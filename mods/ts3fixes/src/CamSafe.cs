@@ -213,6 +213,26 @@ namespace Ts3Fixes
             return true;
         }
 
+        // CsDecide's NPC rule for a Sim seated in a vehicle (cartrip, CarTrip.cs, docs/693): TownieUnseen refuses any posture
+        // but standing, so the rider's checks are made here on the same shared path: never a household or selected Sim
+        // (IsPlayerSim), seated in this vehicle, not in a hidden room, its camera half judged by CsTownieCamera (the Sim's
+        // position is the vehicle's; camsafe off = the old test, UcOnScreen + FarFromViewers), the vehicle off screen, the spots
+        // away from every viewer.
+        static bool CsDecideRider(Sim s, Sims3.Gameplay.Abstracts.GameObject vehicle, params Vector3[] spots)
+        {
+            int[] c = PatchCounters();
+            c[kCsDecides]++;
+            if (s == null || s.HasBeenDestroyed || vehicle == null || s == PlumbBob.SelectedActor || IsPlayerSim(s) || s.Parent != vehicle) return false;
+            if (Sims3.Gameplay.Controllers.TombRoomManager.IsObjectInATombOrHiddenRoom(s, true)) return false;
+            if (!CsTownieCamera(s, UtbBits(s))) return false;
+            if (UcOnScreen(vehicle)) return false;
+            if (spots != null)
+                foreach (Vector3 p in spots)
+                    if (p != Vector3.Invalid && !FarFromViewers(p)) return false;
+            c[kCsDecideUnseen]++;
+            return true;
+        }
+
         // Mid-shortcut: true when, with camsafe on, the Sim or its end spot came into view since the decision; the caller
         // then finishes into a valid end state at once (see the rule above). Counts a snap.
         static bool CsSnap(Sim s, Vector3 end)
