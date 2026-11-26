@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using Sims3.Gameplay.Abstracts;
 using Sims3.Gameplay.Actors;
+using Sims3.Gameplay.CAS;
 using Sims3.Gameplay.Core;
 using Sims3.Gameplay.Interactions;
 using Sims3.Gameplay.Objects.Vehicles;
@@ -122,6 +123,8 @@ namespace Ts3Fixes
         }
 
         // Only the Sim and EA's pool drivers aboard; no followers, no GoHereWith group (as alibiwalk).
+        static bool CtActiveLot(Lot l) { return l != null && !l.IsWorldLot && (l == LotManager.ActiveLot || l == Household.ActiveHouseholdLot); }
+
         static bool CtRidersOk(Sim sim, Vehicle car)
         {
             NpcDriversManager pool = CarNpcManager.Singleton != null ? CarNpcManager.Singleton.NpcDriversManager : null;
@@ -216,7 +219,7 @@ namespace Ts3Fixes
                     bool lot = false, unseen = false;
                     if (!d.Done && left >= Instantiator.kCarTripMinM)
                     {
-                        lot = AlwActiveLot(LotManager.GetLotAtPoint(d.Car.Position)) || AlwActiveLot(LotManager.GetLotAtPoint(d.End)) || AlwActiveLot(LotManager.GetLotAtPoint(d.RouteEnd));
+                        lot = CtActiveLot(LotManager.GetLotAtPoint(d.Car.Position)) || CtActiveLot(LotManager.GetLotAtPoint(d.End)) || CtActiveLot(LotManager.GetLotAtPoint(d.RouteEnd));
                         if (!lot) unseen = CsDecideRider(d.Sim, d.Car, d.End, d.RouteEnd);
                     }
                     int v = CarTripCore.Check(true, d.Done, left, Instantiator.kCarTripMinM, lot, unseen);
