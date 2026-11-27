@@ -69,6 +69,8 @@ namespace Ts3Fixes
         // summed over passes, passes with drives, snaps, household car legs, hook us
         static long sCtSpawns, sCtSpawnUs, sCtDrivenM, sCtWouldFirst, sCtWouldLater, sCtConc, sCtPasses, sCtSnapped, sCtHhLegs, sCtHookUs;
         static string sCtLast = "", sCtLastError = "";
+        static readonly long[] sCtLostRes = new long[6];  // lost kills by EA's ActionResult (Terminate, Continue, PopPath, PopPathAndReplan, FollowPath, Restart)
+        static long sCtLostGone, sCtLostOff, sCtLostNoParent;
 
         static void CtError(Exception e)
         {
@@ -155,15 +157,21 @@ namespace Ts3Fixes
                     }
                     return res;
                 }
-                if (!CarTripCore.Placeable((int)res) || d.Car.HasBeenDestroyed || d.Sim.HasBeenDestroyed || d.Sim.Parent != d.Car)
-                { c[kCtKillLost]++; return res; }
-                Vector3 dir = d.Dir;
-                dir.y = 0f;
-                if (dir.LengthSqr() < 1e-4f) dir = d.Car.ForwardVector;
-                bool snap = CsSnap(d.Sim, d.End);
-                if (snap) { sCtSnapped++; d.Car.FadeOut(true, false, 0.3f); }
-                d.Car.PlaceAt(d.End, dir, d.Sim);
-                if (snap) d.Car.FadeIn(false, 0.3f);
+                // why a kill is lost, as plain numbers
+                bool notPlace = !CarTripCore.Placeable((int)res), gone = d.Car.HasBeenDestroyed || d.Sim.HasBeenDestroyed;
+                float simOff = gone ? -1f : (d.Sim.Position - d.End).Length();
+                bool off = !gone && d.Sim.Parent != d.Car && !(simOff <= kCtNearEndM);
+                if (notPlace || gone || off)
+                {
+                    int ri = (int)res;
+                    if (ri >= 0 && ri < sCtLostRes.Length) sCtLostRes[ri]++;
+                    if (gone) sCtLostGone++;
+                    if (off) { sCtLostOff++; if (d.Sim.Parent == null) sCtLostNoParent++; }
+                    c[kCtKillLost]++;
+                    return res;
+                }
+                if (d.Sim.Parent == d.Car) { if ((d.Car.Position - d.End).Length() > 1f) CtPlace(d); sCtEndSeated++; }
+                else sCtEndOut++;  // EA's stop got the Sim out beside the car, at the leg end
                 c[kCtPlaced]++;
                 if (sCtAudit.Count < 128) sCtAudit[d.Sim.ObjectId.Value] = System.Environment.TickCount;
                 sCtLast = d.Sim.FullName + ": drive ended " + (int)(d.End - d.Car.Position).Length() + " m from its end, set at " + BuAt(d.End) + " (" + d.Car.GetType().Name + ")";
@@ -171,6 +179,22 @@ namespace Ts3Fixes
             catch (ResetException) { throw; }
             catch (Exception e) { CtError(e); }
             return res;
+        }
+
+        const float kCtNearEndM = 15f;  // a Sim out of the car this close to the leg end is where EA's get-out would set it
+        static long sCtEndSeated, sCtEndOut;
+
+        // The car (and the seated Sim) set at the leg end, facing the planned stop direction: Car.PlaceAt, EA's get-in call.
+        // With camsafe on, a Sim or end that came into view since the decision gets the move behind a fade (CsSnap).
+        static void CtPlace(CtDrive d)
+        {
+            Vector3 dir = d.Dir;
+            dir.y = 0f;
+            if (dir.LengthSqr() < 1e-4f) dir = d.Car.ForwardVector;
+            bool snap = CsSnap(d.Sim, d.End);
+            if (snap) { sCtSnapped++; d.Car.FadeOut(false, false, 0.3f); }
+            d.Car.PlaceAt(d.End, dir, d.Sim);
+            if (snap) d.Car.FadeIn(false, 0.3f);
         }
 
         static void CtEnsureAlarm()
@@ -234,6 +258,9 @@ namespace Ts3Fixes
                     if (!act) { c[kCtWould]++; continue; }
                     d.Cut = true;
                     c[kCtCut]++;
+                    // s675: after the kill the Sim is no longer parented to the car (EA's stop gets it out where the car stands),
+                    // so the car, with the Sim seated, is set at the leg end first; the kill then ends the drive there.
+                    CtPlace(d);
                     d.Act.Kill(FollowRouteAction.KillType.Success, StopMode.kStop_Hard);  // RoutingComponent.KillRoute(true)'s call
                 }
                 sCtPass.Clear();
@@ -281,7 +308,7 @@ namespace Ts3Fixes
                     + (sCtPasses > 0 ? ((double)sCtConc / sCtPasses).ToString("0.0") : "0") + " per pass (" + sCtPasses + " passes), NPC spawns " + sCtSpawns + " ("
                     + (sCtSpawns > 0 ? (sCtSpawnUs / sCtSpawns).ToString() : "0") + " us each, " + (sCtSpawnUs / 1000) + " ms), hook " + (sCtHookUs / 1000) + " ms, errors " + c[kCtErrors];
                 if (what == "result")
-                    return "cartrip result (" + sw + "): " + counts + (sCtLast.Length > 0 ? "; last " + sCtLast : "") + (sCtLastError.Length > 0 ? "; error " + sCtLastError : "");
+                    return "cartrip result (" + sw + "): " + "ends seated " + sCtEndSeated + " out " + sCtEndOut + ", LOST res " + sCtLostRes[0] + "/" + sCtLostRes[1] + "/" + sCtLostRes[2] + "/" + sCtLostRes[3] + "/" + sCtLostRes[4] + "/" + sCtLostRes[5] + " gone " + sCtLostGone + " off " + sCtLostOff + " noparent " + sCtLostNoParent + "; " + counts + (sCtLast.Length > 0 ? "; last " + sCtLast : "") + (sCtLastError.Length > 0 ? "; error " + sCtLastError : "");
                 bool ok = CarTripCore.Track(true, true, true, CarTripCore.kVehiclePath, 3) == CarTripCore.kTrack
                     && CarTripCore.Track(false, true, true, CarTripCore.kVehiclePath, 3) == CarTripCore.kNotCar
                     && CarTripCore.Track(true, true, true, CarTripCore.kVehiclePath, 1) == CarTripCore.kNoWalkAfter
