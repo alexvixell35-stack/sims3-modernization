@@ -1768,7 +1768,11 @@ objects | kept, <why>`, `...: snap out from ... to ...`; errors always: `woohoos
   2026-11-24 (after §21.4) these are kept too: a lot trip (any head on a `Lot`, `ITakeSimToWorkLocation`, or a type
   named GoToLot / Visit / Arrive / Travel / GoHome), and a partner in a conversation (any `SocialInteraction` head,
   e.g. Be Chatted To). Both are counted as "busy" (4587).
-- One switch for every Sim, household included (user-approved). Off = compare mode (would). `partnerpulllog`: one
+- Household rule (2026-11-28, maintainer ask on #712): a pull ends the partner's head, and a linked head ends its
+  other half too, so the case is kept (4586, line "kept, household or selected Sim") when the partner or the Sim linked
+  to the head is `IsPlayerSim` (household, selected or unknown scope). `partnerpullhh` (off) lifts it, the household
+  variant on the same code path. The waiter is not acted on and is not checked. Before: one switch for every Sim,
+  household included (user-approved). Off = compare mode (would). `partnerpulllog`: one
   line per pull or kept case. The waits are measured in both modes (count, sim-minutes, longest) for the A/B.
 
 ### 21.3 Limits [inferred]

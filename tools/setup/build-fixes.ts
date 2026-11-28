@@ -177,6 +177,7 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
     <kQueueWake value="False" />
     <kQueueWakeLog value="False" />
     <kPartnerPull value="False" />
+    <kPartnerPullHh value="False" />
     <kPartnerPullLog value="False" />
     <kLineSwitch value="True" />
     <kLineSwitchHh value="False" />

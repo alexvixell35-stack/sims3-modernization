@@ -36,6 +36,7 @@ export const EXEMPT: Record<string, string> = {
   queuewake: 'built 2026-11-24, default off: forced repro pending (docs/686 §23)',
   queuewakelog: 'log only (queuewake lines, docs/686 §23): forced repro pending',
   partnerpull: 'built 2026-11-24, default off: forced repro pending (docs/686 §21)',
+  partnerpullhh: 'contributor: default off, household variant of partnerpull (same code path, the household gate lifted; docs/686 §21): forced repro pending',
   partnerpulllog: 'log only (partnerpull lines, docs/686 §21): forced repro pending',
   woohoosnaplog: 'built, not run in the game yet: forced repro pending (docs/686 §20)',
   unstucklog: 'built, not run in the game as a forced repro yet (pending); storms s520-s529 in docs/686 §18.6',

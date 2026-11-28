@@ -486,6 +486,7 @@ namespace Ts3Fixes
         [Tunable] public static bool kQueueWake = false;  // queuewake (docs/686 §23): the first action added to an idle household or selected Sim wakes its loop at once instead of after its 10 or 20 tick sleep
         [Tunable] public static bool kQueueWakeLog = false;  // queuewakelog: one ts3native.log line per wake
         [Tunable] public static bool kPartnerPull = false;  // partnerpull (docs/686 §21): a Sim that waits (read to sleep, a social) on a partner whose linked half is queued behind an autonomous, cancellable action of the partner gets the half moved up after 1 sim-minute with EA's own prioritize; the action ends through its own exit; never a player's action or queue; every Sim
+        [Tunable] public static bool kPartnerPullHh = false;  // partnerpullhh: partnerpull for household and selected partners (and heads linked to one) too
         [Tunable] public static bool kPartnerPullLog = false;  // partnerpulllog: one ts3native.log line per pull or kept case
         [Tunable] public static bool kLineSwitch = true;  // lineswitch (docs/686 §25): an NPC waiting in a toilet, sink, shower or bath line takes a free, reachable object of the same kind on the lot after kLineSwitchMinutes
         [Tunable] public static bool kLineSwitchHh = false;  // lineswitchhh: household and selected Sims too (actions they picked themselves only)
