@@ -224,11 +224,12 @@ namespace Ts3Agent
         static object StairStacks(Args a)
         {
             List<object> res = new List<object>();
+            bool basements = a.Bool("basements", false);  // {basements: true}: every flight whose bottom end is below level 0 instead
             foreach (Lot lot in LotManager.AllLots)
             {
                 if (lot == null) continue;
                 Sims3.Gameplay.Core.Stairs[] st = lot.GetObjects<Sims3.Gameplay.Core.Stairs>();
-                if (st.Length < 2) continue;
+                if (st.Length < (basements ? 1 : 2)) continue;
                 int n = st.Length;
                 Vector3[] b = new Vector3[n], t = new Vector3[n];
                 int[] lb = new int[n], lt = new int[n];
@@ -240,7 +241,11 @@ namespace Ts3Agent
                     World.GetLotLocation(b[i], ref x);
                     World.GetLotLocation(t[i], ref y);
                     lb[i] = x.mLevel; lt[i] = y.mLevel;
+                    if (basements && lb[i] < 0)
+                        res.Add(lot.Name + " | " + (lot.Household != null ? lot.Household.Name : "") + " | lot " + lot.LotId + " | " + st[i].ObjectId.Value
+                            + " L" + lb[i] + "->L" + lt[i] + " bottom " + StP(b[i]) + " top " + StP(t[i]));
                 }
+                if (basements) continue;
                 for (int i = 0; i < n; i++)
                     for (int j = 0; j < n; j++)
                     {

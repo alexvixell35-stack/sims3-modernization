@@ -1,6 +1,6 @@
 # 871: stacked stairs (basement flight under a ground flight) and the stair placement test
 
-Status 2026-11-28: investigation only. No fix: bug 1 was not reproduced (EA-built stacked pairs route correctly on every level; true same-footprint stacking is refused by EA's placement test), and
+Status 2026-11-28: investigation only. Multi-Sim and basement trials (s713-s715): every drop, late Sim and reversal was in the off arm; the planned-on portal set removes them, so no new switch. No fix: bug 1 was not reproduced (EA-built stacked pairs route correctly on every level; true same-footprint stacking is refused by EA's placement test), and
 the placement test in bug 2 is EA's intended strictness as far as the code shows. Two community reports:
 
 1. A basement flight placed directly under the flight to the next floor breaks routing: Sims go down and come straight back
@@ -74,6 +74,72 @@ It lists pairs where the lower flight's top level is the upper flight's bottom l
 - **Verdict: not reproduced.** No fix was built, under the bug-fixes-only rule. A player save with the failing layout is
   the next step. Read it with `StairStackCheck` (and `"plan"`) before writing any code.
 
+## Multi-Sim and basement trials (sessions s713-s715, 2026-11-28)
+
+Agent step `stair_trial` (`mods/ts3agent`, hot-reloadable) runs the trials:
+- Each Sim first walks to its start with a Go Here, one Sim at a time. That walk is not measured and nobody is placed.
+  (Placing a Sim on an upper floor leaves it with a stale routing level, so the s714 batches that placed Sims are not
+  counted below.)
+- Then every Sim gets a timed, user-directed Go Here, and the game is sampled every frame.
+- Counted per Sim:
+  - arrival, within 30 sim-min (a single Sim takes 5-13 sim-min, so a 5 sim-min cap would mark every walk late);
+  - Go Here dropped early (a route fail);
+  - level reversals x,y,x (down then back up, or up then back down);
+  - stand-waits: 1 s or more without moving, within 2.5 m of a flight end.
+- Arms run back to back for each mix:
+  - off: everything off;
+  - on: the planned-on portal set (`sharelanes`, `simpass`, `angleentry`, `standwaitfix`, `standwaitlocked`,
+    `clipwait`, each with its hh switch).
+- `stair_stacks {basements: true}` found no basement flight on any Sunset Valley lot. The basement was dug on an empty
+  lot, with three basement flights: L-1 to L0, about 4.8 m long.
+
+Results. Runs = Sim walks. Waits = stand-waits and their total length.
+
+| Case | Arm | Runs | Arrived | Dropped | Late | Reversals | Waits (total) |
+|---|---|---|---|---|---|---|---|
+| Wagner's Repose L2->L3->L4, up+down (s715) | off | 20 | 20 | 0 | 0 | 1 (setup) | 0 |
+| | on | 20 | 20 | 0 | 0 | 0 | 0 |
+| Wagner's Repose, down+down (s715) | off | 20 | 20 | 0 | 0 | 0 | 19 (29.7 s) |
+| | on | 20 | 20 | 0 | 0 | 0 | 19 (23.4 s) |
+| Wagner's Repose, up+down (s713) | off | 20 | 19 | 1 | 0 | 0 | 25 (49.5 s) |
+| | on | 20 | 20 | 0 | 0 | 0 | 11 (12.0 s) |
+| Wagner's Repose, 4 Sims (s713) | off | 40 | 31 | 6 | 3 | 0 | 52 (122 s) |
+| | on | not run (a Sim died in a fire) | | | | | |
+| Basement, single up / single down | both | 5 each | all | 0 | 0 | 0 | about 1.3 s per trip |
+| Basement, up+down | off | 20 | 20 | 0 | 0 | 0 | 38 (94.5 s) |
+| | on | 20 | 20 | 0 | 0 | 0 | 20 (34.0 s) |
+| Basement, down+down | off | 20 | 20 | 0 | 0 | 0 | 33 (48.0 s) |
+| | on | 20 | 20 | 0 | 0 | 0 | 24 (33.6 s) |
+| Basement, up+up | off | 20 | 20 | 0 | 0 | 0 | 34 (58.7 s) |
+| | on | 20 | 20 | 0 | 0 | 0 | 22 (50.2 s) |
+| Basement, 4 Sims | off | 40 | 37 | 2 | 1 | 2 (one Sim: 0>-1>0>-1) | 126 (385 s) |
+| | on | 40 | 40 | 0 | 0 | 0 | 52 (98.2 s) |
+| Basement object (one Sim to a basement bookshelf, one Sim up) | off | 20 | 13 | 7 | 0 | 0 | 20 (43.9 s) |
+| | on | 20 | 20 | 0 | 0 | 0 | 22 (31.1 s) |
+
+The level-reversal check also catches a setup that did not finish. The one "up+down off" reversal in s715 followed two
+setup walks that failed.
+
+What the logs show (`routefaillog`, `lanewaitlog`):
+- **EA's lane rule.** EA gives one lane to one direction at a time (docs/686 §8.1), and Wagner's stacked flights have
+  one lane each. Sims meeting at the shared landing wait up to 5 sim-min for the lane (`lanewait` lines), and a Sim in
+  the dead-end L4 turret gets plan fails while the lane is held. That explains the s713 off-arm drops and late Sims.
+- **Basement drops.**
+  - In the object case, 7 off-arm Go Heres from the basement up were dropped at plan time with
+    `FailedBecauseNoDestinationSpecified` while the other Sim came down to the bookshelf. Cause not traced.
+  - One basement Sim went down, back up and down again (0>-1>0>-1) in a 4-Sim off trial.
+- **On arm.** Every multi-Sim on arm ran with 0 drops, 0 late Sims and 0 reversals, and the stand-wait time fell by
+  25-75 %.
+- No snap lines. No `clipwait` line for a household Sim; `simpass` walk-throughs are not logged one by one.
+
+Verdict:
+- The failures players describe (drops, down-and-back-up, Sims stuck at a landing) show up only in the off arm, at
+  low rates. They come from EA's one-direction lane rule on narrow flights and in small landings, with basements and
+  stacked flights alike, not from the stacking itself.
+- The planned-on portal set already removes them. No new switch was built.
+- Not reproduced: a wrong entry or exit level on a basement flight. Every flight end read the right level and room,
+  and every plan to level -1 succeeded.
+
 ## Bug 2: the placement test (verified static)
 
 - `0xCB97B0` (scratch name `ModularStairsPlacementHelper/DoesModularStairsIntersectObjects`) walks the flight step by step.
@@ -112,8 +178,10 @@ It lists pairs where the lower flight's top level is the upper flight's bottom l
   - without `home`, vacant residential lots with an L0->L1 flight not on a foundation;
   - with `home: true`, the home lot's flights with their ids and end tiles.
 - `destroy_object {id}`.
+- `stair_trial {legs, trials, timeout_min, landings}`: timed multi-Sim Go Here trials measured every frame (see the
+  multi-Sim section); `{result: true}` reads them, `{stop: true}` ends a batch.
 - `stair_stacks {}`: stacked flight pairs on every lot (lower top level = upper bottom level, plan overlap, relation
-  same / opposite / cross).
+  same / opposite / cross); `{basements: true}` lists every flight whose bottom is below level 0.
 
 Basement repro steps:
 - `reflect_call Sims3.UI.BuildController.sController.SetItemState [16]`;
