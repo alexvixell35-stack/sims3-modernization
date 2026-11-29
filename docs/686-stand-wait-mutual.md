@@ -3733,8 +3733,11 @@ Dshh = D + `sharelaneshh`. FULL = the planned-on portal set (all twelve on).
 | | FULL + fix | 40 | 40 | 0 | 0 | 10 (12.6 s) | not reached |
 | Wagner's Repose up+down | D | 20 | 20 | 0 | 0 | 7 (12.4 s) | - |
 | | Dfix | 20 | 20 | 0 | 0 | 4 (6.6 s) | - |
+| Wagner's Repose 4 Sims, second set (same session, 2 x 40 runs per arm, D and Dfix alternating) | D | 80 | 79 | 1 | 0 | 36 (83.1 s) + 34 (69.4 s) | would +1 in the batch that dropped |
+| | Dfix | 80 | 80 | 0 | 0 | 31 (57.0 s) + 43 (118.9 s) | waited in place 1 (last batch) |
 
-A second Wagner 4-Sim D vs Dfix pair (2 x 40 runs per arm, same session) was still running when this was written.
+Wagner's Repose 4 Sims over all three sets: D 2 of 120 dropped, Dfix 0 of 120; errors 0. The game closed normally after
+the run and the Bin pair matched the s612 baseline again.
 
 - The basement D arm also had 5 drops of the Sim walking down and 5 level reversals (-1>0>-1) of the Sim walking up, in
   the trials between the up-walk drops. Logged: the down-walker standing at the flight's top end is pushed by the Sim
