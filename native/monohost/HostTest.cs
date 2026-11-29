@@ -458,6 +458,30 @@ namespace MonoHostTest
         public static int SweepFound, SweepForeign, SweepAsms, CensusTypes;
         static readonly string[] kGame = { "mscorlib", "System", "System.Xml", "ScriptCore", "SimIFace", "Sims3GameplaySystems",
             "Sims3GameplayObjects", "Sims3Metadata", "Sims3StoreObjects", "UI" };
+        // docs/51 §646: ts3fixes UnseenService88.SvcRunBehavior's bind path (Fixes.BodyOn + Fixes.Bind, DelegateBind.cs) on
+        // each service kind's real order type, under the game's Mono. k 0/1/2 = OrderConversation / OrderDrink / OrderFood.
+        // 0 = the override bound and ran (its body throws on the blank instance); 1 BodyOn threw, 2 Bind threw, 3 the call
+        // threw something else, 4 no throw, 5 BodyOn picked the wrong body, 6 type missing. SvcBindWhy: the exception.
+        public delegate bool SvcRunFn();
+        public static string SvcBindWhy = "";
+        public static int SvcBind(int k)
+        {
+            const System.Reflection.BindingFlags all = System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.NonPublic;
+            Type bar = Type.GetType("Sims3.Gameplay.Objects.Counters.BarAdvanced, Sims3GameplayObjects");
+            Type t = bar == null ? null : bar.GetNestedType(k == 0 ? "OrderConversation" : k == 1 ? "OrderDrink" : "OrderFood", all);
+            Type bi = bar == null ? null : bar.GetNestedType("BarInteraction", all);
+            if (t == null || bi == null) return 6;
+            System.Reflection.MethodInfo m = bi.GetMethod("RunBehavior", all, null, Type.EmptyTypes, null), o;
+            try { o = Fixes.BodyOn(t, m); } catch (Exception e) { SvcBindWhy = e.GetType().Name + ": " + e.Message; return 1; }
+            if (o.DeclaringType != t) { SvcBindWhy = o.DeclaringType.Name; return 5; }
+            object target = System.Runtime.Serialization.FormatterServices.GetUninitializedObject(t);
+            SvcRunFn f;
+            try { f = (SvcRunFn)Fixes.Bind(typeof(SvcRunFn), target, o); } catch (Exception e) { SvcBindWhy = e.GetType().Name + ": " + e.Message; return 2; }
+            try { f(); } catch (NullReferenceException) { return 0; } catch (Exception e) { SvcBindWhy = e.GetType().Name + ": " + e.Message; return 3; }
+            return 4;
+        }
+        public static int SvcBindWhyLen() { return SvcBindWhy.Length; }
+        public static int SvcBindWhyChar(int i) { return SvcBindWhy[i]; }
         public static int GuardSweep()
         {
             System.Collections.Generic.List<System.Reflection.Assembly> game = new System.Collections.Generic.List<System.Reflection.Assembly>(), other = new System.Collections.Generic.List<System.Reflection.Assembly>();

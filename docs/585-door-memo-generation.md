@@ -56,7 +56,7 @@ plus the ts3fixes switch `doorgen` on (`EARLYFIX` / settings). Counters: `ts3nat
   `door memo x misses:` line (no row / other generation / older than DoorMemoXMs / answer not unlocked) splits the rest in the
   next run.
 
-## 4. With [DoorFast] (PR #395, docs/548, open)
+## 4. With [DoorFast] (PR #395, docs/269, imported 2026-11-29, default off)
 
 DoorFast predicts the same door asks natively from mirrored door data and runs first in the same stub; an ask it answers never
 reaches DoorMemo / DoorMemoX, and an ask it lets through is memoized as now. Both are exact under their own self-checks, so both

@@ -26,6 +26,7 @@ A maintenance release on top of v0.3.1: mostly fixes for stuck Sims, crashes and
 ### Sims you do not control
 
 Fixes by Dalexlol (PRs #478 to #592, #605 to #618, #622, #623, #632) unless noted. Each was tested by him in soak runs and repros; our side only checked that they are exact for your household. On by default:
+- **Door fast path for the route worker (`[DoorFast] Mode=2` + `doormirror`, on; by Dalexlol, PR #395, docs/269).** With the ts3fixes door mirror on, ts3native predicts EA's answer to the route worker's door asks for rules it can prove (plain doors, rule-free portals, elevators, single-gender doors, ladders, diving boards, non-Sim routers): Mode 1 compares only, Mode 2 answers NPC asks without the sim-thread round trip and still asks every 16th; household Sims always get the real ask and the first mismatch stops answers for the session. His runs: 0 mismatches in every shadow and answer run (IP, BP, SV); no hitch gain proven yet.
 
 - Townies you cannot see: drive off and park without long walks, enter rabbit holes without the trip, arrive at visits and community lots at once, skip repeated safe-spot searches, snap to the planned lane or trip end, choose a nearer community lot, and relax a failed plan instead of looping.
 - Boats: boat trips, placing and unsticking boats, houseboat gangway rescue and a cap on endless boat roaming.

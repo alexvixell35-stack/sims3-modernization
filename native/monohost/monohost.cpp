@@ -1751,6 +1751,20 @@ static int M5() {
 
 // docs/128 G-M4 / G-M5 one-time cost under the game's Mono 1.2.3 (mint): ts3fixes' closure list resolved by reflection in
 // the loaded script assemblies, an L3 klass read per method, then the override census over the non-game assemblies.
+// docs/51 §646: ts3fixes bar-service RunBehavior bind path (HostTest.SvcBind) on OrderConversation / OrderDrink / OrderFood
+static int SvcBindTest() {
+    static const char* kKind[3] = {"OrderConversation", "OrderDrink", "OrderFood"};
+    for (int k = 0; k < 3; k++) {
+        void* a[1] = {&k};
+        const int r = I32(T("SvcBind", 1, a));
+        char why[160] = {0};
+        const int n = I32(T("SvcBindWhyLen", 0, NULL));
+        for (int i = 0; i < n && i < 159; i++) { void* b[1] = {&i}; why[i] = (char)I32(T("SvcBindWhyChar", 1, b)); }
+        Check("svc-bind", r == 0, "%s.RunBehavior through Fixes.BodyOn + Fixes.Bind: code %d (0 = override ran) %s", kKind[k], r, why);
+    }
+    return 0;
+}
+
 static int GuardSweepTest() {
     LARGE_INTEGER f, t0, t1;
     QueryPerformanceFrequency(&f);
@@ -2220,7 +2234,8 @@ static int SelfTest(void* domain) {
     JitAtomic(false);  // docs/207 verify: M5 installs P3 detours on the GC entry points
     if (!rc) rc = M5();
     HookHostRoots();  // M5 gave [0x11949CC] back to the game's push: the host tasks run after it need their roots again
-    if (!rc) rc = GuardSweepTest();  // after M5: M5-arena-dedupe expects M1.5's arena state
+    if (!rc) rc = GuardSweepTest();
+    if (!rc) rc = SvcBindTest();  // after M5: M5-arena-dedupe expects M1.5's arena state
     MintDump("selftest-rest");
     // docs/207: the JIT runs go on past an early stop (M5's [AutShadow] install check belongs to another lane)
     if (!rc || g_jitMode) MintBench();

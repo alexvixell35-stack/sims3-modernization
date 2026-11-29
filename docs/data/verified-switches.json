@@ -668,6 +668,125 @@
         "docs/686-stand-wait-mutual.md (§48)"
       ],
       "reason": "Rodney 2026-11-29 (#752 + #743 planner): ON; bundle job clean. Master default ON since the merge."
+    },
+    {
+      "id": "minirelset",
+      "status": "verified",
+      "on": {
+        "tunables": {
+          "kMiniRelSet": "True"
+        }
+      },
+      "off": {
+        "tunables": {
+          "kMiniRelSet": "False"
+        }
+      },
+      "evidence": [
+        "docs/data/results/2026-11-29-queue-dalexlol-hotpaths-correct-1129-i669.md (ip-hotpaths-correct PASS: 1943=20/4, 0 of 245 lists differ, 0 errors; ip-hotpaths-natural PASS, minirelset_ours 0->3822)"
+      ],
+      "reason": "Rodney 2026-11-29 (#669): exact O(n) dedup, same lists; master default ON"
+    },
+    {
+      "id": "nearestlotlazy",
+      "status": "verified",
+      "on": {
+        "tunables": {
+          "kNearestLotLazy": "True"
+        }
+      },
+      "off": {
+        "tunables": {
+          "kNearestLotLazy": "False"
+        }
+      },
+      "evidence": [
+        "docs/data/results/2026-11-29-queue-dalexlol-hotpaths-correct-1129-i669.md (ip-hotpaths-correct PASS: 0 of 8 answers differ, EA 190 ms vs ours 4 ms)"
+      ],
+      "reason": "Rodney 2026-11-29 (#669): same lot as EA, nearest first; master default ON"
+    },
+    {
+      "id": "stucktaskflag",
+      "status": "verified",
+      "on": {
+        "tunables": {
+          "kStuckTaskFlag": "True"
+        }
+      },
+      "off": {
+        "tunables": {
+          "kStuckTaskFlag": "False"
+        }
+      },
+      "evidence": [
+        "docs/data/results/2026-11-29-queue-dalexlol-hotpaths-correct-1129-i669.md (ip-hotpaths-correct PASS: 1946=2, check FIXED; ip-hotpaths-natural PASS, other_tasks 0->44)"
+      ],
+      "reason": "Rodney 2026-11-29 (#669): bug fix in our own stuck-check wrapper; master default ON"
+    },
+    {
+      "id": "doorfast",
+      "status": "verified",
+      "on": {
+        "ini": {
+          "DoorFast": {
+            "Mode": "2"
+          }
+        },
+        "tunables": {
+          "kDoorMirror": "True"
+        }
+      },
+      "off": {
+        "ini": {
+          "DoorFast": {
+            "Mode": "0"
+          }
+        },
+        "tunables": {
+          "kDoorMirror": "False"
+        }
+      },
+      "evidence": [
+        "docs/data/results/2026-11-29-queue-doorfast-shadow-ip-1129.md (ip-doorfast-shadow PASS 12.2 min, Baseline-IP-Spring, Mode=1 shadow + doormirror + EaCrashFixes.LotLevelPastEnd=1: dfAsks +128716, dfMatch +89195, dfFail 0, dfMisA..dfMisG 0, 0 crashes)",
+        "docs/269-door-fast-path.md"
+      ],
+      "reason": "Rodney 2026-11-29 (#395): clean IP shadow = ON; master default [DoorFast] Mode=2 (NPC asks only: household, selected and unknown-scope actors and doors predicted locked always asked) + doormirror ON since the merge"
+    },
+    {
+      "id": "watchdogbusydefer",
+      "status": "unverified",
+      "on": {
+        "tunables": {
+          "kWatchdogBusyDefer": "True"
+        }
+      },
+      "off": {
+        "tunables": {
+          "kWatchdogBusyDefer": "False"
+        }
+      },
+      "evidence": [
+        "docs/data/results/2026-11-29-queue-dalexlol-hotpaths-correct-1129-i669.md (watchdogbusydefer-check HOLLOW: 1947-1949 = 0 both arms)"
+      ],
+      "reason": "repro hollow; forcing fix on bugfix/watchdogbusydefer-force-1129 (unverified), rerun needed"
+    },
+    {
+      "id": "safespotnospot",
+      "status": "unverified",
+      "on": {
+        "tunables": {
+          "kSafeSpotNoSpot": "True"
+        }
+      },
+      "off": {
+        "tunables": {
+          "kSafeSpotNoSpot": "False"
+        }
+      },
+      "evidence": [
+        "docs/data/results/2026-11-29-queue-dalexlol-hotpaths-correct-1129-i669.md (safespotnospot loop HOLLOW: recorded 1, skipped 0, 0 of 8 events per arm)"
+      ],
+      "reason": "loop repro hollow; needs a forcing fix and rerun"
     }
   ],
   "knownIssues": [

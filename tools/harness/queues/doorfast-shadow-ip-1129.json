@@ -1,0 +1,80 @@
+{
+  "note": "NOT STARTED. [DoorFast] shadow job (PR #395, docs/269 §9; Rodney 2026-11-29): one Isla Paradiso natural-play job, Mode=1 (predict, still ask the sim thread, compare). Pass = 0 mismatches and 0 crashes: dfMisA .. dfMisG and dfFail stay 0 (early gate from 60 s), dfAsks and dfMatch show the compare really ran, no 'door fast mismatch:' / 'FAIL door fast' line, no crash. Pass flips [DoorFast] Mode to 2 (ON, household / selected / unknown scope always asked live). [EaCrashFixes] LotLevelPastEnd=1 is set because the 3 Bridgeport crashes in his PR comments were EA's lot level-Group getter (docs/67 §40). ts3fixes doormirror must be on (its default is off). Build dl395-1129 = master 430428419 + PR #395. To share one IP job with the #671 NoPathMemo shadow: add the ini keys DoorFast.Mode=1, DoorFast.LogMismatch=100, EaCrashFixes.LotLevelPastEnd=1 and the fixesOn name doormirror, take the asi / ts3fixes of the combined build, and keep this job's earlyGates and logRequire / logForbid lines (+ their regexCases).",
+  "rewind": "auto",
+  "stopQueueOnFail": false,
+  "regexCases": {
+    "^ts3native 0\\.36\\.308-dl3951129 ": {
+      "match": ["ts3native 0.36.308-dl3951129 2026-11-29 16:00:00"],
+      "noMatch": ["ts3native 0.36.308-lrv1129e 2026-11-29 16:00:00", "ts3native 0.36.261-dl395 2026-11-15 11:00:00", "ts3native 0.36.308-dl39511290 2026-11-29 16:00:00"]
+    },
+    "^OK   door fast: Mode=1 \\(shadow: predict, ask and compare\\)": {
+      "match": ["OK   door fast: Mode=1 (shadow: predict, ask and compare), actor records 10000 ms, needs ts3fixes doormirror (switch dfAnswer +0x6428, --ab doorfast)"],
+      "noMatch": [
+        "OK   door fast: Mode=2 (answer non-household asks, compare the rest), actor records 10000 ms, needs ts3fixes doormirror (switch dfAnswer +0x6428, --ab doorfast)",
+        "SKIP door fast: Mode=1 needs [RouteSnap] Enabled=1 with its World_FireEvent hook and IC slots (snReady 0x0)"
+      ]
+    },
+    "^SKIP door fast: ": {
+      "match": ["SKIP door fast: the door stub is not in", "SKIP door fast: Mode=3 is not 0, 1 or 2"],
+      "noMatch": ["OK   door fast: Mode=1 (shadow: predict, ask and compare), actor records 10000 ms, needs ts3fixes doormirror (switch dfAnswer +0x6428, --ab doorfast)"]
+    },
+    "^door fast mismatch: ": {
+      "match": ["door fast mismatch: lot 0000000300000123 owner 00000000000000A1 rule a kind 0x1 initialLocked 0 predicted 1 real 2 (actor 0000000200000051 flags 0xF, rooms 1 -> 2)"],
+      "noMatch": ["door fast guess differed: lot 0000000300000123 owner 00000000000000A1 router no Sim kind 0 initialLocked 0 guessed 1 real 2 (actor 0000000000000000)"]
+    },
+    "^FAIL door fast: ": {
+      "match": ["FAIL door fast: a prediction differed from the live answer in Mode=2: no more answers this session"],
+      "noMatch": ["OK   door fast: Mode=1 (shadow: predict, ask and compare), actor records 10000 ms, needs ts3fixes doormirror (switch dfAnswer +0x6428, --ab doorfast)"]
+    },
+    "^ea fix: LotLevelPastEnd: ": {
+      "match": ["ea fix: LotLevelPastEnd: lot 05A0B000 id 0000000100000001 has 3 level Group(s) from level 5, object 05A0B000 id 0000000200000002 (lot 05A0B000) caller 0x6824D0"],
+      "noMatch": ["ea fix: GeomBoneIndex: mesh x index 5 of 4"]
+    }
+  },
+  "jobs": [
+    {
+      "id": "ip-doorfast-shadow",
+      "note": "[est 14 min] Isla Paradiso (Baseline-IP-Spring), 10 min natural play, [DoorFast] Mode=1 shadow with ts3fixes doormirror on, DoorMemoX=3 + doorgen as in the shipped ini (they coexist: DoorFast is first in the stub, a memo or share answer skips the compare). Read after the run: dfAsks, dfMatch, dfMisA .. dfMisG (want 0), dfFail 0, dfNo[*] / dfLotNo (where it had no prediction), dfGuessOk / dfGuessBad, dfPredC .. dfPredG (rules c-g were hit), crash dirs. His shadow runs saw 148,582 IP asks in ~10 min.",
+      "asi": "game-copy/ts3native.asi.dl395-1129",
+      "iniBase": "game-copy/ts3native.ini.dl395-1129",
+      "fixesPackage": "game-copy/ts3fixes.package.dl395-1129",
+      "pinReason": "build dl395-1129 = master 430428419 + Dalexlol PR #395 [DoorFast] (branch import/dalexlol-395-1129); native selftest ok, selftest-all 415 PASS 0 FAIL; ini = the branch's ts3native.ini (DoorFast Mode=0 in the file, Mode=1 set by this job)",
+      "releaseDefaults": true,
+      "gameArgs": [],
+      "noiseCheck": false,
+      "shadowCheck": false,
+      "scriptErrorsMax": 0,
+      "save": "Baseline-IP-Spring",
+      "timeoutMin": 25,
+      "ini": {
+        "DoorFast.Mode": 1,
+        "DoorFast.LogMismatch": 100,
+        "EaCrashFixes.LotLevelPastEnd": 1
+      },
+      "earlyGates": [
+        { "afterSec": 60, "counter": "dfMisA+dfMisB+dfMisC+dfMisD+dfMisE+dfMisF+dfMisG", "op": "<=", "value": 0, "why": "a DoorFast prediction differed from EA's live answer (rule a-g): stop and read the 'door fast mismatch:' lines" },
+        { "afterSec": 60, "counter": "dfFail", "op": "==", "value": 0, "why": "dfFail latched" },
+        { "afterSec": 240, "counter": "dfAsks", "op": ">=", "value": 1000, "why": "DoorFast saw almost no door asks: doormirror off, RouteSnap off or the stub not in" },
+        { "afterSec": 240, "counter": "dfMatch", "op": ">=", "value": 1, "why": "no prediction was compared with a live answer: the shadow compare did not run" }
+      ],
+      "logRequire": {
+        "^ts3native 0\\.36\\.308-dl3951129 ": 1,
+        "^OK   door fast: Mode=1 \\(shadow: predict, ask and compare\\)": 1
+      },
+      "logForbid": {
+        "^SKIP door fast: ": 0,
+        "^door fast mismatch: ": 0,
+        "^FAIL door fast: ": 0
+      },
+      "run": {
+        "profile": {
+          "seed": 12345,
+          "minutes": 10,
+          "noSamplers": true,
+          "noProf": true,
+          "fixesOn": "doormirror"
+        }
+      }
+    }
+  ]
+}

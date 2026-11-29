@@ -96,6 +96,7 @@ namespace Ts3Fixes
             ApplyRouteFailLog();  // docs/226: logging only (routefaillog)
             ApplyDoorGen();       // DoorGen.cs: door-answer generation for ts3native DoorMemoX=3 (switch doorgen, on)
             ApplyDoorShare();     // DoorShare.cs (docs/674): Sim class and shareable door answers for ts3native DoorShare (switch doorshare, off)
+            ApplyNearestLot();    // NearestLot.cs (docs/677): nearestlotlazy (on)
             ApplyFglInBound();    // FglInBound.cs (docs/682 §9): FindGoodLocationNearby swap, the indoors stage announced to ts3native [FglInside] (switch fglinbound, off)
             ApplyRouteRelax();    // RouteRelax.cs (docs/675): fglnonescan, fglnnearspot (inside FglInBound.cs's FindGoodLocationNearby swap), followerlasttry (all off)
             ApplyOverwatchStuck(false);
@@ -1732,6 +1733,10 @@ namespace Ts3Fixes
         // left the queue before Run / dropped (table full or stale) / errors / lines written / plans inside records / summed queued -> act ms / longest queued -> act ms.
         // [4280-4289] actdelay overlays (ActDelay.cs, docs/684 §8): outfit waits that slept / their summed ms / longest ms / of them household or selected /
         // instances with a sync wait / their summed sync ms / instances whose Run began in a vehicle / inside a rabbit hole / long outfit waits with the Sim on screen / long outfit waits.
+        // [1943-1945] minirelset (AlgoSweep665.cs, docs/665 �3.1): GetMiniRelationships calls answered by the O(n) path / calls to EA's body while on / errors.
+        // [1946-1949] docs/662 stutter sweep (StutterSweep.cs): [1946] stucktaskflag: other tasks' plans inside a stuck check's window (the old flag marked them);
+        //   watchdogbusydefer: [1947] refused A1 STARTs seen, [1948] checks deferred, [1949] deferral cap reached (planned sync as before).
+        // [1950-1951] safespotnospot (Fixes.cs SafeSpotBody, the s152-s189 runs): fresh searches skipped by the no-spot memo / failed fresh searches remembered.
         // [4462-4469] makebedboth (MakeBedBoth.cs, docs/686 §13): Make Bed runs on a bed with exactly one unmade free half / second half made from the first
         // [4220-4239] docs/661 (lot gameplay): [4220-4229] visitwalkfinish VwfPass reasons (UnseenVisitTrip.cs / LotGameplayCore.cs, §4): walkers past the mark / not routing / resort or dive lot / pets / group / other lot refusal / not unseen / near viewers / asked, still walking / dropped; [4230-4232] barcloseorphan (BarCloseOrphan.cs, §3.1): NPC pushes skipped in open hours / exempt let through / errors; [4236-4239] venueintensity (VenueIntensity.cs, §3.2): venue types logged / NPC calls swapped / exempt calls that would swap / errors (4233-4235 left for another branch)
         // [4200-4219] docs/658 (CAS audit fixes): [4200-4203] caspropagateoutfits (CasPropagate.cs, §6.1): outfits EA dropped for age / gender / current index realigned / CareerOutfitIndex realigned / errors; [4204-4206] caspropagateextra (§6.2): outfits rebuilt / left (age / gender) / errors; [4207-4209] casdefaultskin (CasDefaultSkin.cs, §6.3): LoadDB runs / default changed / errors; [4210-4212] casoccultlog (CasOccultLog.cs, §6.4): occult change exceptions / werewolf age rebuilds that threw / errors; [4213-4214] castintreset (CasTintReset.cs, §6.6): stale HighlightIndex cleared / errors; [4215-4217] elevatorlightrig (ElevatorLightRig.cs, §7.1): rigs cleared / seen with the switch off / errors; [4218-4219] optionsnoopapply (OptionsNoopApply.cs, §7.3): no-op graphics sets found (skipped with the switch on) / errors.
@@ -2373,6 +2378,11 @@ namespace Ts3Fixes
                 case "firegreet": return Instantiator.kFireGreet;
                 case "horseshoesolo": return Instantiator.kHorseshoeSolo;
                 case "fglinbound": return Instantiator.kFglInBound;  // FglInBound.cs (docs/682 §9): FindGoodLocationNearby's indoors stage announced to ts3native [FglInside] (no placement tests on tiles without a room; EA's answer), off
+                case "minirelset": return Instantiator.kMiniRelSet;  // on (AlgoSweep665.cs, docs/665 �3.1), exact speedup
+                case "nearestlotlazy": return Instantiator.kNearestLotLazy;  // NearestLot.cs (docs/677): GetNearestLot tests the nearest lots first, on
+                case "stucktaskflag": return Instantiator.kStuckTaskFlag;  // docs/662 �2: the stuck check's flag per task (FewerPlans.cs), on
+                case "watchdogbusydefer": return Instantiator.kWatchdogBusyDefer;  // docs/662 �3: a refused A1 watchdog START answers no verdict now (StutterSweep.cs), off
+                case "safespotnospot": return Instantiator.kSafeSpotNoSpot;  // Fixes.cs SafeSpotBody (the s152-s189 runs): one failed fresh search ends the call, remembered 30 sim-min, off
                 case "fglnonescan": return Instantiator.kFglnOneScan;  // RouteRelax.cs (docs/675): one scan for FindGoodLocationNearby's lot-wide stages, ON (2026-11-28 import)
                 case "fglnnearspot": return Instantiator.kFglnNearSpot;  // RouteRelax.cs (docs/675): nearest valid spot instead of any indoor spot first (NPC Sims), relaxed rule, off
                 case "followerlasttry": return Instantiator.kFollowerLastTry;  // RouteRelax.cs (docs/675): full ring on an NPC follower's last meet-up try, relaxed rule, ON (2026-11-28 import)
@@ -3467,6 +3477,16 @@ namespace Ts3Fixes
             try { return SafeSpotBody(sim, lot, near, out pos, out fwd); }
             finally { if (had) sSpotCtx[task] = was; else sSpotCtx.Remove(task); }
         }
+        // safespotnospot: the footprint FindGoodLocation(sim, ...) places, species and age flags (0 = unknown)
+        static uint NoSpotKind(Sims3.Gameplay.Actors.Sim sim)
+        {
+            try
+            {
+                Sims3.Gameplay.CAS.SimDescription d = sim == null ? null : sim.SimDescription;
+                return d == null ? 0u : (uint)(d.Species | d.Age);
+            }
+            catch (Exception) { return 0u; }
+        }
         static bool SafeSpotBody(Sims3.Gameplay.Actors.Sim sim, Lot lot, Sims3.SimIFace.Vector3 near, out Sims3.SimIFace.Vector3 pos, out Sims3.SimIFace.Vector3 fwd)
         {
             SpotVerdicts v = Verdicts(lot);
@@ -3483,6 +3503,14 @@ namespace Ts3Fixes
             // [1477] another spot, [1478] none; [1479] a spot after none. With the switch on, such a repeat stops the fresh tries
             // [1480], and the second verified try is skipped when it would start from the same spot [1481].
             bool dedupe = ShortcutOn("safespotdedupe");
+            // safespotnospot (default off; the s152-s189 runs, s152 -> s153): a fresh search that found nothing tested every tile of the lot
+            // in every facing (s152: 15,072 placement tests, 115-145 ms each time), and the same start gives the same answer: the
+            // three fresh tries were three identical failed searches in one call, and every next Sim bound for the lot repeated
+            // them. With the switch on, one failed fresh search ends the call, and its start is remembered for kNoSpotTicks
+            // (30 sim-minutes) per Sim footprint (species and age), so the caller runs the game's trip at once. Counters [1950]
+            // fresh searches skipped by the memo, [1951] failed fresh searches remembered.
+            bool noSpot = ShortcutOn("safespotnospot") && !HouseholdExempt(sim);  // household, selected and unknown-scope Sims keep EA's three fresh tries
+            uint nsKind = noSpot ? NoSpotKind(sim) : 0u;
             Sims3.SimIFace.Vector3 lastFresh = Sims3.SimIFace.Vector3.Invalid;
             int freshTries = 0;
             bool lastFound = false;
@@ -3511,8 +3539,17 @@ namespace Ts3Fixes
                     }
                     verify = true; // 1 in 8: also search, return the game's answer, count a different spot
                 }
+                long nowNs = Sims3.Gameplay.Utilities.SimClock.CurrentTicks;
+                if (noSpot && fresh && v.NoSpotSet && v.NoSpotWho == nsKind && nowNs >= v.NoSpotAt && nowNs - v.NoSpotAt < kNoSpotTicks
+                    && (near - v.NoSpotNear).Length() < 0.5f) { c[1950]++; break; }
                 c[91]++;
                 bool found = GlobalFunctions.FindGoodLocation(sim, new World.FindGoodLocationParams(start), out pos, out fwd);
+                if (noSpot && fresh && !found)
+                {
+                    v.NoSpotSet = true; v.NoSpotAt = nowNs; v.NoSpotNear = near; v.NoSpotWho = nsKind;
+                    c[1951]++;
+                    break;
+                }
                 if (fresh)
                 {
                     bool same = found && lastFound && (pos - lastFresh).Length() < 0.001f;
@@ -3585,6 +3622,10 @@ namespace Ts3Fixes
             public long Created;
             public ulong Household;
             public Sims3.SimIFace.Vector3 LotPos;
+            public bool NoSpotSet;                       // safespotnospot: a fresh FindGoodLocation from NoSpotNear found nothing at NoSpotAt
+            public long NoSpotAt;
+            public Sims3.SimIFace.Vector3 NoSpotNear;
+            public uint NoSpotWho;                       // NoSpotKind of the Sim whose search failed
             public readonly Dictionary<VerdictKey, bool> Cells = new Dictionary<VerdictKey, bool>(new VerdictKeyComparer());
             public readonly List<Sims3.SimIFace.Vector3> Good = new List<Sims3.SimIFace.Vector3>();
             public readonly Dictionary<VerdictKey, bool> PlanOk = new Dictionary<VerdictKey, bool>(new VerdictKeyComparer()); // docs/202 D only: cells a normal plan proved (UfFillNote)
@@ -3593,6 +3634,7 @@ namespace Ts3Fixes
         }
         static readonly Dictionary<ulong, SpotVerdicts> sSpotVerdicts = new Dictionary<ulong, SpotVerdicts>();
         static readonly long kVerdictTicks = Sims3.Gameplay.Utilities.SimClock.ConvertToTicks(1f, Sims3.Gameplay.Utilities.TimeUnit.Days);
+        static readonly long kNoSpotTicks = Sims3.Gameplay.Utilities.SimClock.ConvertToTicks(30f, Sims3.Gameplay.Utilities.TimeUnit.Minutes);
         const int kMaxGoodSpots = 8, kMaxSpotChecksPerTick = 1;
         static long sSpotCheckTick = -1;
         static int sSpotChecks;
@@ -3877,7 +3919,9 @@ namespace Ts3Fixes
             SpotCtx sc;
             bool async = sSpotCtx.TryGetValue(task, out sc) && sc.AsyncOk && SpotAsyncWould(sim);
             int t0 = System.Environment.TickCount, starts = 0;
+            bool wdA1 = sWdA1Task != 0 && sWdA1Task == task;  // docs/662 §3: the watchdog's A1 check (its refused START may defer)
             if (async) { sSpotAsyncTasks[task] = 0; sSpotDeferred.Remove(task); sSpotCut.Remove(task); }
+            else if (wdA1) sSpotDeferred.Remove(task);
             sInOwnCheck = true;
             try { ok = sim.IsPointInLotSafelyRoutable(lot, pos); }
             finally
@@ -3885,8 +3929,9 @@ namespace Ts3Fixes
                 sInOwnCheck = false;
                 if (async) { sSpotAsyncTasks.TryGetValue(task, out starts); sSpotAsyncTasks.Remove(task); }
             }
-            bool deferred = async && SpotDeferTake(task);
-            if (deferred) { c[3800]++; return null; }   // docs/635: no verdict, nothing cached; the caller takes EA's own trip
+            bool deferred = (async || wdA1) && SpotDeferTake(task);
+            if (deferred) { c[async ? 3800 : 1948]++; return null; }   // docs/635: no verdict, nothing cached; the caller takes EA's own trip (docs/662 §3: the watchdog retries)
+            if (wdA1) WdDeferDone(sim);
             if (async && SpotCutTake(task)) return null;   // docs/635 spotcut: the job was cut, no verdict, nothing cached
             if (async) SpotAsyncDone(sim, lot, pos, ok, starts, unchecked(System.Environment.TickCount - t0));
             if (p.Ok) v.Cells[key] = ok;

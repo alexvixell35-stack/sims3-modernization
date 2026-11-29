@@ -11168,6 +11168,16 @@
       "by": "dalexlol-752",
       "what": "nextplan (PR #752, docs/686 §38)",
       "at": "2026-11-27T11:49:24.498Z"
+    },
+    {
+      "id": "fixes-1943",
+      "kind": "fixes",
+      "from": 1943,
+      "to": 1951,
+      "by": "dalexlol-669",
+      "what": "hotpaths PR #669: minirelset, stucktaskflag, watchdogbusydefer, safespotnospot counters",
+      "at": "2026-11-29T08:15:24.176Z",
+      "worktree": "C:\\Users\\<user>\\IdeaProjects\\sims-3-modernization\\.claude\\worktrees\\import-dalexlol-669-1129"
     }
   ]
 }

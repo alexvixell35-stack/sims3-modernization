@@ -10003,6 +10003,41 @@ static void TestSnapImages() {
     assert(!msg(SDM_Q_HI, 3) && k.spDoor[3] >= 1);
     // through the GetOption hook (GetOption2 only; GetOption with the same bits is not ours)
     assert(GetOptionHook(0, 0, 0x84000000 | SDM_INV_ALL << 16, 1) == 1);
+    // [DoorFast] extras (docs/548; tools/selftest/doormirror replays this too): rule-b ids and the lot flags end the door being
+    // described; actors need no open lot, a second push of one replaces its record, invalidate-all drops them
+    assert(msg(SDM_LOT_LO, 0x123) && msg(SDM_LOT_HI, 3) && msg(SDM_OBJ_LO, 0xA1) && msg(SDM_OBJ_HI, 0) && msg(SDM_KIND, 1));
+    assert(msg(SDM_B_LO, 0xB1) && msg(SDM_B_HI, 0) && !msg(SDM_KIND, 1));
+    assert(msg(SDM_LOT_LO, 0x123) && msg(SDM_LOT_HI, 3) && msg(SDM_OBJ_LO, 0xA1) && msg(SDM_OBJ_HI, 0) && msg(SDM_LOCK, 3));
+    assert(msg(SDM_B_LO, 0xB1) && msg(SDM_B_HI, 0) && msg(SDM_B_LO, 0xB2) && msg(SDM_B_HI, 1) && msg(SDM_LOT_FLAGS, 3) && msg(SDM_END, 1));
+    dl = SpDoorLotFor(lot, false);
+    assert(dl->valid && dl->n == 1 && dl->d[0].lock == 3 && dl->nB == 2 && dl->b[0] == 0xB1 && dl->b[1] == 0x1000000B2ull && dl->flags == 3);
+    assert(!msg(SDM_B_LO, 0xB3) && !msg(SDM_LOT_FLAGS, 1));  // outside BEGIN .. END
+    assert(!msg(SDM_ACT_FLAGS, 7) && msg(SDM_ACT_LO, 0) && !msg(SDM_ACT_HI, 0));  // no actor id; id 0
+    assert(msg(SDM_ACT_LO, 0x51) && msg(SDM_ACT_HI, 2) && msg(SDM_ACT_FLAGS, 7) && msg(SDM_ACT_LO, 0x51) && msg(SDM_ACT_HI, 2) && msg(SDM_ACT_FLAGS, 15));
+    const DWORD tk = GetTickCount();
+    int nAct = 0;
+    for (int i = 0; i < kSpActors; i++) nAct += g_spActors[i].id == 0x200000051ull;
+    assert(nAct == 1 && SpActorFind(0x200000051ull, tk, 10000)->flags == 15 && !SpActorFind(0x51, tk, 10000) && !SpActorFind(0x200000051ull, tk + 20000, 10000));
+    assert(msg(SDM_LOT_LO, 0x123) && msg(SDM_LOT_HI, 3) && msg(SDM_END, 0) && SpDoorLotFor(lot, false)->nB == 0 && SpDoorLotFor(lot, false)->flags == 0);
+    // v919: invalidate-all over the channel keeps the actors (only a world change drops them)
+    assert(msg(SDM_INV_ALL, 0) && SpActorFind(0x200000051ull, tk, 10000));
+    // [DoorFast] coverage (v919, docs/548): CAPS; typed owners (sticky kind, then lo / hi) and hidden room ids inside an open lot,
+    // after its doors; a typed id before any kind, a kind past kSpTypes, either outside a lot: errors; an empty missed-lot ring
+    memset(g_spMiss, 0, sizeof(g_spMiss));
+    const LONG e1 = k.spDoor[4];
+    assert(msg(SDM_CAPS, 0) && !msg(SDM_MISS_NEXT, 0) && !msg(SDM_MISS_BIT, 5) && !msg(SDM_MISS_BIT, 64));
+    assert(msg(SDM_LOT_LO, 0x123) && msg(SDM_LOT_HI, 3) && msg(SDM_OBJ_LO, 0xA1) && msg(SDM_OBJ_HI, 0) && msg(SDM_KIND, 1));
+    assert(msg(SDM_T_KIND, 0) && msg(SDM_T_LO, 0xD0) && msg(SDM_T_HI, 0) && msg(SDM_T_LO, 0xD1) && msg(SDM_T_HI, 1));
+    assert(msg(SDM_T_KIND, 9) && msg(SDM_T_LO, 0xD9) && msg(SDM_T_HI, 0) && msg(SDM_HIDDEN, 3) && msg(SDM_HIDDEN, 0xFFFF8FFF));
+    assert(msg(SDM_LOT_FLAGS, 1) && msg(SDM_END, 1));
+    dl = SpDoorLotFor(lot, false);
+    assert(dl->valid && dl->n == 1 && dl->nT == 3 && dl->t[0].id == 0xD0 && dl->t[0].kind == 0 && dl->t[1].id == 0x1000000D1ull && dl->t[1].kind == 0);
+    assert(dl->t[2].id == 0xD9 && dl->t[2].kind == 9 && dl->nH == 2 && dl->h[0] == 3 && dl->h[1] == -28673 && dl->flags == 1);
+    assert(SpRoomHidden(dl, 3) && SpRoomHidden(dl, 0x8FFF) && !SpRoomHidden(dl, 4) && k.spDoor[4] == e1 + 1);
+    assert(msg(SDM_LOT_LO, 0x123) && msg(SDM_LOT_HI, 3) && !msg(SDM_T_HI, 0));  // reopened: no kind yet
+    assert(msg(SDM_LOT_LO, 0x123) && msg(SDM_LOT_HI, 3) && !msg(SDM_T_KIND, 10));
+    assert(!msg(SDM_T_KIND, 0) && !msg(SDM_HIDDEN, 1) && k.spDoor[4] == e1 + 5);  // outside BEGIN .. END
+    assert(msg(SDM_LOT_LO, 0x123) && msg(SDM_LOT_HI, 3) && msg(SDM_END, 0) && SpDoorLotFor(lot, false)->nT == 0 && SpDoorLotFor(lot, false)->nH == 0);
     printf("snap: K1 %ld cuts over %ld writes (3 seeds), audit 0 mismatches and incremental == full at each; negative control "
            "found; K2 lazy state not imaged; K5 held version kept its images, references back to 0; lazy Gtiles (built only for a reader, carried == live); lot strategy none: world audit only; door channel ok\n", cuts, writes);
     g_spEpoch = 0;
@@ -13477,6 +13512,7 @@ static void TestP5() {
 #include "fgrender-test.h"     // TestForegroundRender ([Harness] ForegroundRender, docs/162 §7)
 #include "syncphases-test.h"   // TestSyncPhases ([RouteJobPhases] SyncPlans, docs/164)
 #include "hostcalls-test.h"    // TestHostCalls (HostSplit + DoorMemo, docs/159)
+#include "doorfast-test.h"     // TestDoorFast ([DoorFast], docs/548)
 #include "asklent-test.h"      // TestAskLent ([RouteSnap] AskLent + DoorMemoX, docs/189 phase 3)
 #include "tailunlock-test.h"  // TestTailUnlock ([RouteAsync] TailUnlock, docs/150 §11)
 #include "cellmemo-test.h"  // TestCellMemoProbe ([CellMemoProbe], docs/150 §12)
@@ -15093,6 +15129,7 @@ int main(int argc, char** argv) {
     TestSyncPhases();
     TestForegroundRender();
     TestHostCalls();
+    TestDoorFast();
     TestAskLent();
     TestDoorMemoXGrow();
     TestTailUnlock();

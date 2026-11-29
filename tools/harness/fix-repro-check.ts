@@ -52,6 +52,7 @@ export const EXEMPT: Record<string, string> = {
   fridgeline: 'his harness repro fridge-line-full (#738, his local tree): off 16 balloons in 3 jobs, on 1 (a HigherPriorityNext one left to EA)',
   fridgelinehh: 'as fridgeline (#738), household and selected Sims',
   fridgelinefill: 'stage 2 of fridgeline (#738), judged in the same runs',
+  doorfast: 'native [DoorFast] Mode=2 answer switch (dfAnswer, docs/269), next version, exact answers judged by its own shadow compare and 1-in-16 self-check in both arms (dfMisA .. dfMisG must stay 0, dfFail 0; runs df1-df3 and ds3: 0 mismatches); no forced repro yet (docs/269 §8: gain not proven)',
   buyiconleak: '2026-11-11 leak fixes (docs/545 §1): off/on in one session by ts3agent phase runs (switch on mid-session via patches, leak_census counters before/after); no harness queue repro yet',
   casrowleak: '2026-11-11 leak fixes (docs/545 §1): off/on in one session by ts3agent phase runs (switch on mid-session via patches, leak_census counters before/after); no harness queue repro yet',
   compositorleak: '2026-11-11 leak fixes (docs/545 §1): off/on in one session by ts3agent phase runs (switch on mid-session via patches, leak_census counters before/after); no harness queue repro yet',

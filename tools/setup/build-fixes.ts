@@ -84,7 +84,7 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
     <kWildflowerTask value="True" />
     <kCaneEarlyOut value="False" />
     <kTooltipThrottle value="False" />
-    <kDoorMirror value="False" />
+    <kDoorMirror value="True" />
     <kAutShadow value="False" />
     <kReplanDefer value="False" />
     <kReplanSpread value="False" />
@@ -941,6 +941,12 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
     <kFglnNearSpot value="False" />
     <kFglnNearSpotMargin value="4" />
     <kFollowerLastTry value="True" />
+    <kMiniRelSet value="True" />
+    <kNearestLotLazy value="True" />
+    <kNearestLotLazyShadow value="False" />
+    <kStuckTaskFlag value="True" />
+    <kWatchdogBusyDefer value="False" />
+    <kSafeSpotNoSpot value="False" />
     <kFglInBoundHousehold value="False" />
     <kFglInBoundShadow value="False" />
     <kStandWaitFix value="True" />
