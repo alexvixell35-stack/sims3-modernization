@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "updated": "2026-11-23",
+  "updated": "2026-11-29",
   "about": "Switch evidence for experimental builds (tools/release/experimental.ts). status verified = correctness gate PASSED: its on values go into the experimental ini/package; blocked = force its off values; unverified = master default stays. Agents update an entry when a correctness job passes or fails, with the result page as evidence.",
   "switches": [
     {
@@ -538,6 +538,136 @@
         "docs/869-blank-notification-sender.md (diagnostic; Dalexlol PR #647 offline selftest, import = build + selftests)"
       ],
       "reason": "Rodney 2026-11-23: diagnostic for testers, ON in experimental builds only, OFF in the release (master default False). Only effect: a notification with empty text shows '[blank notice] sent by ...'; no Sim, save or household effect. No in-game correctness job run yet (docs/869 §6)."
+    },
+    {
+      "id": "woohoosnap",
+      "status": "verified",
+      "on": {
+        "tunables": {
+          "kWooHooSnap": "True",
+          "kWooHooSnapHousehold": "True",
+          "kPairSnap": "True",
+          "kPairSnapHousehold": "True"
+        }
+      },
+      "off": {
+        "tunables": {
+          "kWooHooSnap": "False",
+          "kWooHooSnapHousehold": "False",
+          "kPairSnap": "False",
+          "kPairSnapHousehold": "False"
+        }
+      },
+      "evidence": [
+        "docs/data/results/2026-11-29-queue-dalexlol-on-correct-1129.md (bp-dalexlol-on-bundle PASS: BP 10 min, switches read back on, 0 script errors; sv-dalexlol-on-repros PASS: woohoosnap-force, pairsnap-force, pairsnapjig-force on arms act, errors 0)",
+        "docs/686-stand-wait-mutual.md (§48)"
+      ],
+      "reason": "Rodney 2026-11-29 (#659, #713): ON, household too as an explicit exception (a backup after EA's route failed); forced repros pass. Master default ON since the merge."
+    },
+    {
+      "id": "queuewake",
+      "status": "verified",
+      "on": {
+        "tunables": {
+          "kQueueWake": "True"
+        }
+      },
+      "off": {
+        "tunables": {
+          "kQueueWake": "False"
+        }
+      },
+      "evidence": [
+        "docs/data/results/2026-11-29-queue-dalexlol-on-correct-1129.md (bp-dalexlol-on-bundle PASS: BP 10 min, switches read back on, 0 script errors; sv-dalexlol-on-repros PASS: woohoosnap-force, pairsnap-force, pairsnapjig-force on arms act, errors 0)",
+        "docs/686-stand-wait-mutual.md (§48)"
+      ],
+      "reason": "Rodney 2026-11-29 (#711): ON; bundle job clean. Master default ON since the merge."
+    },
+    {
+      "id": "partnerpull",
+      "status": "verified",
+      "on": {
+        "tunables": {
+          "kPartnerPull": "True"
+        }
+      },
+      "off": {
+        "tunables": {
+          "kPartnerPull": "False"
+        }
+      },
+      "evidence": [
+        "docs/data/results/2026-11-29-queue-dalexlol-on-correct-1129.md (bp-dalexlol-on-bundle PASS: BP 10 min, switches read back on, 0 script errors; sv-dalexlol-on-repros PASS: woohoosnap-force, pairsnap-force, pairsnapjig-force on arms act, errors 0)",
+        "docs/686-stand-wait-mutual.md (§48)"
+      ],
+      "reason": "Rodney 2026-11-29 (#712 + #785): ON with the household/selected exemption; partnerpullhh stays off. Master default ON since the merge."
+    },
+    {
+      "id": "standwaitsocial",
+      "status": "verified",
+      "on": {
+        "tunables": {
+          "kStandWaitSocial": "True",
+          "kStandWaitFix": "True"
+        }
+      },
+      "off": {
+        "tunables": {
+          "kStandWaitSocial": "False",
+          "kStandWaitFix": "False"
+        }
+      },
+      "evidence": [
+        "docs/data/results/2026-11-29-queue-dalexlol-on-correct-1129.md (bp-dalexlol-on-bundle PASS: BP 10 min, switches read back on, 0 script errors; sv-dalexlol-on-repros PASS: woohoosnap-force, pairsnap-force, pairsnapjig-force on arms act, errors 0)",
+        "docs/686-stand-wait-mutual.md (§48)"
+      ],
+      "reason": "Rodney 2026-11-29 (#729): ON with its dependency standwaitfix; standwaitsocialhh off. Master default ON since the merge."
+    },
+    {
+      "id": "privacyroom",
+      "status": "verified",
+      "on": {
+        "tunables": {
+          "kPrivacyRoom": "True",
+          "kBathroomWait": "True"
+        }
+      },
+      "off": {
+        "tunables": {
+          "kPrivacyRoom": "False",
+          "kBathroomWait": "False"
+        }
+      },
+      "evidence": [
+        "docs/data/results/2026-11-29-queue-dalexlol-on-correct-1129.md (bp-dalexlol-on-bundle PASS: BP 10 min, switches read back on, 0 script errors; sv-dalexlol-on-repros PASS: woohoosnap-force, pairsnap-force, pairsnapjig-force on arms act, errors 0)",
+        "docs/686-stand-wait-mutual.md (§48)"
+      ],
+      "reason": "Rodney 2026-11-29 (#741): privacyroom + bathroomwait ON; both acted in the BP bundle job. Master default ON since the merge."
+    },
+    {
+      "id": "nextplan",
+      "status": "verified",
+      "on": {
+        "tunables": {
+          "kNextPlan": "True",
+          "kNextPlanHh": "True",
+          "kFacilityPlan": "True",
+          "kFacilityPlanHh": "True"
+        }
+      },
+      "off": {
+        "tunables": {
+          "kNextPlan": "False",
+          "kNextPlanHh": "False",
+          "kFacilityPlan": "False",
+          "kFacilityPlanHh": "False"
+        }
+      },
+      "evidence": [
+        "docs/data/results/2026-11-29-queue-dalexlol-on-correct-1129.md (bp-dalexlol-on-bundle PASS: BP 10 min, switches read back on, 0 script errors; sv-dalexlol-on-repros PASS: woohoosnap-force, pairsnap-force, pairsnapjig-force on arms act, errors 0)",
+        "docs/686-stand-wait-mutual.md (§48)"
+      ],
+      "reason": "Rodney 2026-11-29 (#752 + #743 planner): ON; bundle job clean. Master default ON since the merge."
     }
   ],
   "knownIssues": [

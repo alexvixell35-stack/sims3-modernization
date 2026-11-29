@@ -134,6 +134,28 @@ export function clean(e: Env, c = classify(e.procs())) {
   return did;
 }
 
+// Leaked log watchers (2026-11-26..29: 87 tail.exe + 83 grep.exe): a `tail -F log | grep` outlives its Monitor or agent. Kills by PID only,
+// never ourselves or our ancestors. names: tail/grep whose command line names one of them, plus the grep next to such a tail in the same
+// pipeline (same parent; its own command line never names the log). olderThanH: any tail/grep started more than that many hours ago.
+// Returns the pids killed. Watchers go through watch.ts now; this is the guard for the ones started by hand.
+export function reapWatchers(e: Env, o: { names?: string[]; olderThanH?: number }, now = Date.now(), ps = e.procs()): number[] {
+  const byPid = new Map(ps.map(p => [p.pid, p])), mine = new Set<number>();
+  for (const todo = [process.pid]; todo.length;) { const x = todo.pop()!; if (!x || mine.has(x)) continue; mine.add(x); const q = byPid.get(x); if (q) todo.push(q.ppid, q.mppid ?? 0); }
+  const names = (o.names ?? []).filter(Boolean).map(n => n.toLowerCase());
+  const named = (p: Proc) => names.some(n => p.cmd.toLowerCase().includes(n));
+  const tail = (p: Proc) => /^tail(\.exe)?$/i.test(p.name), grep = (p: Proc) => /^e?grep(\.exe)?$/i.test(p.name);
+  const hit = new Set<number>();
+  const tails = ps.filter(p => tail(p) && named(p));
+  const kin = (p: Proc) => tails.some(t => (t.ppid && t.ppid === p.ppid) || (t.mppid && (t.mppid === p.mppid || t.mppid === p.ppid)));
+  for (const p of ps) {
+    if (mine.has(p.pid) || !(tail(p) || grep(p))) continue;
+    const t = p.start ? Date.parse(p.start) : NaN;
+    if ((names.length && (named(p) || (grep(p) && kin(p)))) || (o.olderThanH !== undefined && t < now - o.olderThanH * 3600e3)) hit.add(p.pid);
+  }
+  for (const pid of hit) e.kill(pid);
+  return [...hit];
+}
+
 const holdFile = (e: Env) => join(e.dir, 'hold');
 function setHold(e: Env, reason: string) { mkdirSync(e.dir, { recursive: true }); writeFileSync(holdFile(e), `${holdText(reason, e.me ?? CHECKOUT)}\n`); }
 const mayReleaseHold = (e: Env, h: string | null, force: boolean) => mayRelease(h, e.me ?? CHECKOUT, e.main ?? MAIN_ROOT, force);
@@ -270,6 +292,8 @@ export async function stop(e: Env, afterJob: boolean, forceHold = false, everyth
   const all = new Set([...kids].flatMap(k => [k, ...descendants(psK, k)]).filter(pid => !c.self.has(pid)));
   for (const pid of all) e.kill(pid);
   for (const p of queues) e.kill(p.pid);
+  const reaped = reapWatchers(e, { names: queues.map(p => p.queue.replace(/\.json$/i, '')).filter(n => n !== '?') }, Date.now(), ps0);
+  if (reaped.length) did.push(`killed ${reaped.length} leftover tail/grep watcher(s) of the stopped queue(s) (by pid)`);
   if (chains.length || queues.length) did.push(`${afterJob ? 'stopped' : 'killed'} ${chains.map(p => `${p.script}(${p.pid})`).concat(queues.map(p => `queue ${p.queue}(${p.pid})`)).join(', ')}${all.size ? ` (${all.size} process(es) under the chains)` : ''}`);
   did.push(...trapped);
   if (!afterJob) {
@@ -364,6 +388,16 @@ if (import.meta.main) {
       const did = clean(e);
       assert.ok(!existsSync(join(d, 'job-running')) && !existsSync(join(d, 'main.lock')), 'stale markers removed');
       assert.ok(did.some(l => /orphan tail/.test(l)) && killed.includes(13) && !killed.includes(14));
+      // reapWatchers: by log name (tail, its grep sibling by shared parent, not an unrelated grep), by age, never self
+      const now = Date.parse('2026-11-29T12:00:00'), W = (pid: number, name: string, cmd: string, start: string, ppid = 1): Proc => ({ pid, ppid, name, cmd, start, mppid: ppid });
+      const wp = [W(50, 'tail.exe', 'tail -F probe-out/queue/q1-1127.log', '2026-11-29T11:00:00', 49), W(51, 'grep.exe', 'grep --line-buffered PASS', '2026-11-29T11:00:00', 49),
+        W(52, 'grep.exe', 'grep foo', '2026-11-29T11:00:00', 77), W(53, 'tail.exe', 'tail -F other.log', '2026-11-28T01:00:00'), W(54, 'bash.exe', 'bash q1', '2026-11-28T01:00:00'),
+        W(55, 'tail.exe', 'tail -f q1.out', '2026-11-29T11:30:00')];
+      const kl: number[] = [], eK: Env = { ...e, kill: pid => { kl.push(pid); } };
+      assert.deepEqual(reapWatchers(eK, { names: ['q1-1127'] }, now, wp), [50, 51], 'named tail + its pipeline grep only');
+      assert.deepEqual(reapWatchers(eK, { olderThanH: 6 }, now, wp), [53], 'older than 6 h; not shells, not young ones');
+      assert.deepEqual(reapWatchers(eK, {}, now, wp), [], 'no criteria kills nothing');
+      assert.deepEqual(kl, [50, 51, 53]);
       // fresh lock with a build running stays
       mkdirSync(join(d, 'main.lock')); ps.push({ pid: 20, ppid: 1, name: 'cl.exe', cmd: 'cl' });
       clean(e); assert.ok(existsSync(join(d, 'main.lock')), 'lock kept while a build runs');
@@ -518,6 +552,13 @@ if (import.meta.main) {
       ch.unref();
       console.log(`started ${basename(script)} pid ${ch.pid}, out ${outF}, markers ${join(e.dir, `${chainName(script)}.markers`)}`);
     }
+  } else if (cmd === 'reap-watchers') {
+    // reap-watchers [--older-than-h N] [--log <name>...]: tail/grep started more than N h ago (default 6, unless --log is given) or naming a log
+    const g = (f: string) => { const i = rest.indexOf(f); return i >= 0 ? rest[i + 1] : undefined; };
+    const names = rest.flatMap((a, i) => a === '--log' && rest[i + 1] ? [rest[i + 1]] : []);
+    const olderThanH = g('--older-than-h') !== undefined ? Number(g('--older-than-h')) : names.length ? undefined : 6;
+    const k = reapWatchers(env(), { names, olderThanH });
+    console.log(`reap-watchers: killed ${k.length} tail/grep process(es) by pid${k.length ? ` (${k.join(', ')})` : ''}`);
   } else if (cmd === 'marker' && rest.length) {
     // never fails a chain: without a chain name the text still goes to stdout (the .out)
     const ci = rest.indexOf('--chain'), chain = ci >= 0 ? rest[ci + 1] : process.env.TS3_CHAIN;
@@ -538,5 +579,5 @@ if (import.meta.main) {
     if (h?.startsWith('build-window') && !mayReleaseHold(e, h, forceHold)) { console.log(`WARN: build-window hold ${keptLine(h)}`); process.exit(1); }
     else if (h?.startsWith('build-window')) { rmSync(holdFile(e), { force: true }); console.log(`released: ${h}`); }
     else console.log(`WARN: ${h ? `hold is not a build-window hold (${h}), left in place` : 'no hold set'}`);
-  } else { console.error('usage: node tools/harness/track.ts status | stop [--after-job] [--force-hold] [--all] | switch <script.sh> [--after-job] [--force-hold] [--all] | wait-chain <script.sh> | build-window <reason> | build-done [--force-hold] | --self-check'); process.exit(2); }
+  } else { console.error('usage: node tools/harness/track.ts status | stop [--after-job] [--force-hold] [--all] | switch <script.sh> [--after-job] [--force-hold] [--all] | wait-chain <script.sh> | reap-watchers [--older-than-h N] [--log <name>] | build-window <reason> | build-done [--force-hold] | --self-check'); process.exit(2); }
 }

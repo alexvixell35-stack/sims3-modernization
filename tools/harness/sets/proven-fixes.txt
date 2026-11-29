@@ -37,7 +37,7 @@
 # surfline (EA surf-line ghost id) is ON by default since the 2026-11-28 Dalexlol #766 import, so no longer listed
 # skateoccult (EA autonomous occult skater time-out) is ON by default since the 2026-11-28 Dalexlol #769 import (natural off/on runs, two seeds), so no longer listed
 #   fglinbound fglinboundhh
-#   standwaitfix standwaitfixhh standwaitlog standwaitsocial standwaitsocialhh reactoverlayhh reactoverlaylog
+#   standwaitfixhh standwaitlog standwaitsocialhh reactoverlayhh reactoverlaylog
 #   sharelaneshh laddersharehh spiralsharehh simpass simpasshh angleentry angleentryhh lanewaitlog
 #   stairflowhh stairtimelog
 #   blockedusehh
@@ -52,7 +52,7 @@
 #   unstuckhh unstucklog
 #   lineswitchhh lineswitchlog
 #   fridgelinehh fridgelinefill
-#   woohoosnap woohoosnaphh pairsnap pairsnaphh woohoosnaplog pairsnaplog
+#   woohoosnaplog pairsnaplog
 #   crowdporthh crowdportlog
 #   awardkeep boatgetoutguard bsrefund convturn eanullguards indoorcap
 #   ageupdupinst boatroutenull motivesnohousehold overwatchresetgone stagedarrival
@@ -115,8 +115,8 @@
 #   fglnnearspot
 # docs/645-652, 654, 655 NPC loop fixes (built 2026-11-17..19), default off, no recorded in-game off/on verdict yet; move to the set once proven:
 # termlenguard (docs/692, EA IndexOutOfRange on every Sims University class change) is ON by default since the 2026-11-27 Dalexlol #751 import, so no longer listed
-# docs/686 §38 nextplan (Dalexlol #752, import 2026-11-27): next action picked as soon as the queue empties; changes household timing and picks, not proven exact, default off:
-#   nextplan nextplanhh nextplanlog
+# docs/686 §38 nextplan (Dalexlol #752, import 2026-11-27): next action picked as soon as the queue empties; changes household timing and picks, not proven exact, nextplan + nextplanhh ON since 2026-11-29 (Rodney), only the log stays off:
+#   nextplanlog
 # docs/686 section 39 doorseat, doorseathh, seatreach, seatreachhh, seatsnap (EA chairs near doors) are ON by default since the 2026-11-28 Dalexlol #764 import, so no longer listed
 # perf: viewer push ride set from hooks (docs/335 LC-4, 2026-11-23) and its diagnostic shadow, default off, NOT RUN:
 #   viewerridehooks viewerridehookshadow
@@ -133,18 +133,19 @@
 # unseenskip (docs/686 37): rhskipunseen, bookskipunseen and gymtwin are ON by default since the 2026-11-27 Dalexlol #744 import; household opt-ins, no-gain and not-proven parts stay off:
 #   rhskiphhunseen bookskiphhunseen servingsharehhunseen lineswitchpc slidehang slidehanghh
 # Dalexlol PR #743 / #741 (import 2026-11-27), default off, partly tested / no measured gain yet (docs/686 §36; fridgeff is ON, only its household opt-in and log are listed):
-#   privacyroom bathroomwait facilityplan facilityplanhh facilityplanlog facilityquick facilityquickhh facilitychain facilitychainhh
+#   facilityplanlog facilityquick facilityquickhh facilitychain facilitychainhh
 #   showerpeeplan showerpeeplanhh showerdirty fridgeffunseen fridgefflog
 # Dalexlol PR #711 (import 2026-11-27), default off by choice: household-only timing change (a new action of an idle household or selected Sim starts up to 10-20 ticks sooner), storm A/B only, no forced repro (docs/686 §23):
-#   queuewake queuewakelog
-# Dalexlol PR #712 (import 2026-11-27), default off by choice: partnerpull ends a partner's autonomous action (household included) so a waiting linked half starts; storm A/B only, known side effect (a seated partner pulled at a computer can freeze ~21 sim-min near its spot, 4 of 6 Bridgeport storms), repro pending (docs/686 §21):
-#   partnerpull partnerpulllog
+#   queuewakelog
+# Dalexlol PR #712 (import 2026-11-27; partnerpull ON since 2026-11-29 with the #785 household exemption, partnerpullhh and the log stay off): partnerpull ends a partner's autonomous action (household included) so a waiting linked half starts; storm A/B only, known side effect (a seated partner pulled at a computer can freeze ~21 sim-min near its spot, 4 of 6 Bridgeport storms), repro pending (docs/686 §21):
+#   partnerpullhh partnerpulllog
 # docs/686 §45 cleandefer (2026-11-27): a toilet clean waits while Sims wait for the toilet; storm A/B only, default off:
 #   cleandeferlog
 # docs/686 section 40 sinkfree (NPC dish cleanup at a free sink, Dalexlol #763) is ON by default since the 2026-11-28 import; household and log variants stay opt-in (household exempt, not proven):
 #   sinkfreehh sinkfreelog
 # docs/686 section 22 readwalk (Dalexlol #710) is ON by default since the 2026-11-28 import; its log line stays off:
 #   readwalklog
+# docs/686 2026-11-29 (Rodney): woohoosnap, woohoosnaphh, pairsnap, pairsnaphh, queuewake, partnerpull, standwaitfix, standwaitsocial, privacyroom, bathroomwait, nextplan, nextplanhh, facilityplan, facilityplanhh are ON by default, so no longer listed; their household opt-ins (except woohoosnaphh / pairsnaphh, an explicit exception) and logs stay:
 # docs/686 §42 seatclash + seatclashhh (Dalexlol #771) are ON by default since the 2026-11-28 import (forced repro: push wait, 5 off cases of 15 sim-min, 0 in 113 on); the log line and seatclasharrive (taken on arrival, not proven) stay off:
 #   seatclashlog seatclasharrive
 # docs/686 §43 mopclaim (Dalexlol #772) is ON by default since the 2026-11-28 import (forced repro: failed walk or shrug 9/16 off, 2/14 on); the household variant is not shown in the repro, so it stays opt-in; the log line stays off:

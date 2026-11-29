@@ -25,6 +25,11 @@ namespace Ts3Fixes
             return kPull;
         }
 
+        // Household rule (PlayerSims.cs, docs/249): a pull ends the partner's head, and a linked head ends its other half
+        // too, so the case is kept when the partner or the Sim linked to the head is a household, selected or unknown-scope
+        // Sim (IsPlayerSim), unless partnerpullhh is on. The waiter is not acted on and is not checked.
+        public static bool Exempt(bool partnerPlayer, bool headLinkPlayer, bool hhOn) { return !hhOn && (partnerPlayer || headLinkPlayer); }
+
         // Off = compare mode: the case is counted, nothing is done.
         public static bool Act(bool on) { return on; }
     }

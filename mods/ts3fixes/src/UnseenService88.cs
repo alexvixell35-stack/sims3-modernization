@@ -218,7 +218,12 @@ namespace Ts3Fixes
 
         static bool SvcRunBehavior(BarAdvanced.BarInteraction ia)
         {
-            return (bool)sSvcRunBehavior.Invoke(ia, null);   // virtual: the order's own RunBehavior
+            // The order's own override through a delegate, never MethodInfo.Invoke: Invoke enters the interpreter through
+            // runtime_invoke, a state that may not yield (state+0x148 clear, docs/119 §9.5), and OrderDrink.RunBehavior ->
+            // CarrySystem.PickUpWithoutRouting -> StateMachineClient.RequestState yields: "Attempting to yield in a non-yielding
+            // context!" (11 refusals in the jit1129b smoke, docs/51 §646). A delegate call stays in the task's activation.
+            // Bind alone would bind the base body (RunBehavior is virtual, not abstract): BodyOn picks the override.
+            return ((SvcRunOrderFn)Fixes.Bind(typeof(SvcRunOrderFn), ia, Fixes.BodyOn(ia.GetType(), sSvcRunBehavior)))();
         }
 
         // EA's end steps for one order, no animation, no sync wait. True when served (sSvcDone holds RunBehavior's answer);

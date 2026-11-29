@@ -28,6 +28,9 @@ static class PartnerPullTest
         Check(PartnerPullCore.Step(2f, true, true, true, true, true, -1) == PartnerPullCore.kKeepTrip, "trip first among the keeps");
         Check(PartnerPullCore.Step(2f, false, true, false, true, true, 0) == KP, "player first, before trip or conversation");
         Check(PartnerPullCore.Act(true) && !PartnerPullCore.Act(false), "off = compare mode");
+        Check(PartnerPullCore.Exempt(true, false, false) && PartnerPullCore.Exempt(false, true, false), "a household partner, or a household Sim linked to the head, is kept");
+        Check(!PartnerPullCore.Exempt(false, false, false), "an NPC partner with an NPC (or no) linked Sim is not exempt");
+        Check(!PartnerPullCore.Exempt(true, true, true), "partnerpullhh lifts the household exemption");
         Console.WriteLine((sFail == 0 ? "ok " : "FAILED ") + (sRun - sFail) + "/" + sRun);
         return sFail == 0 ? 0 : 1;
     }

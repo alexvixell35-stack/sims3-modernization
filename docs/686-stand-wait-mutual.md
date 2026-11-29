@@ -1742,7 +1742,7 @@ Forced repros, not built as entries; `crowdporthh` and `crowdportlog` on, each o
 Route storms s520-s529 with the switch on in half: 3 rabbit-hole-in acts at a busy diner and grocery (`is set on
 enter slot ... 2 Sims there, waited 1.3 sim-min`), 7 NPC exit waits ended by the game's own pacing, errors 0.
 **Not run in the game as a forced repro yet** (pending): crowded elevators, the exit burst and stations did not occur.
-## 20. WooHoo partners and paired socials are snapped onto their spots (`woohoosnap`, `pairsnap`; 2026-11-22, `feat/woohoosnap-1122`, built, default off, NOT RUN)
+## 20. WooHoo partners and paired socials are snapped onto their spots (`woohoosnap`, `pairsnap`; 2026-11-22, `feat/woohoosnap-1122`, built, ON since 2026-11-29 incl. woohoosnaphh / pairsnaphh (Rodney: household-rule exception), §48)
 
 A player's wish: "WooHoo. If they get to kissing and just can't reach the bed, one of them, or the shower or wherever
 they are woohooing, you can teleport them, that's a big issue a lot of times." `WooHooSnap.cs`, rules in
@@ -1932,7 +1932,7 @@ objects | kept, <why>`, `...: snap out from ... to ...`; errors always: `woohoos
 - The look: the fight plays on the jig's own slots (the game's slot routes end on them), so no 2 mm alignment step is
   involved; Bo stands outside the ring afterwards. Not run: an NPC pair (`pairsnap` alone), rule b.
 
-## 21. A partner busy with an autonomous action is pulled to the waiting half (`partnerpull`; 2026-11-24, `post/partnerpull-1124`, built, default off, run §21.4)
+## 21. A partner busy with an autonomous action is pulled to the waiting half (`partnerpull`; 2026-11-24, `post/partnerpull-1124`, built, ON since 2026-11-29 with the #785 household exemption (partnerpullhh off), run §21.4, §48)
 
 ### 21.1 The wait [verified, decompiled `Sims3GameplayObjects` `Bed.cs`, `Sims3GameplaySystems` `Sim.cs`, `SocialInteraction.cs`, `InteractionInstance.cs`, `InteractionQueue.cs`]
 - Bedtime story: `Sim.ReadToSleep.Run` adds the child's `Bed_BeReadToSleep` with `InteractionQueue.Add` (end of the
@@ -1963,7 +1963,11 @@ objects | kept, <why>`, `...: snap out from ... to ...`; errors always: `woohoos
   2026-11-24 (after §21.4) these are kept too: a lot trip (any head on a `Lot`, `ITakeSimToWorkLocation`, or a type
   named GoToLot / Visit / Arrive / Travel / GoHome), and a partner in a conversation (any `SocialInteraction` head,
   e.g. Be Chatted To). Both are counted as "busy" (4587).
-- One switch for every Sim, household included (user-approved). Off = compare mode (would). `partnerpulllog`: one
+- Household rule (2026-11-28, maintainer ask on #712): a pull ends the partner's head, and a linked head ends its
+  other half too, so the case is kept (4586, line "kept, household or selected Sim") when the partner or the Sim linked
+  to the head is `IsPlayerSim` (household, selected or unknown scope). `partnerpullhh` (off) lifts it, the household
+  variant on the same code path. The waiter is not acted on and is not checked. Before: one switch for every Sim,
+  household included (user-approved). Off = compare mode (would). `partnerpulllog`: one
   line per pull or kept case. The waits are measured in both modes (count, sim-minutes, longest) for the A/B.
 
 ### 21.3 Limits [inferred]
@@ -1983,7 +1987,7 @@ objects | kept, <why>`, `...: snap out from ... to ...`; errors always: `woohoos
 - Changed after this run: a partner's lot trip and a partner's running conversation are now kept as busy (§21.2).
   Of the 11 pulls above, 3 (Go to Lot twice, Be Chatted To) would now be kept. Not re-run.
 
-## 23. An idle household Sim starts a new action at once (`queuewake`; 2026-11-24, `post/queuewake-1124`, built, default off, run §23.4)
+## 23. An idle household Sim starts a new action at once (`queuewake`; 2026-11-24, `post/queuewake-1124`, built, ON since 2026-11-29, run §23.4, §48)
 
 ### 23.1 The sleep [verified, decompiled `Sim.DoInteraction`, `Sim.LoopIdle`; docs/684 E1]
 With an empty queue, `Sim.DoInteraction` runs `LoopIdle()` and then, with no yield in between, one of three sleeps:
@@ -2021,7 +2025,7 @@ autonomy's pick) waits for that sleep to end. `LoopIdle` itself can yield: its `
 - Off: 40-42 would, 10 ticks each (all in the autonomy-queue sleep), 62-85 adds after the deadline (left alone).
 - On: 42 idle loops woken, 420 ticks in all (10 each, about 0.27 s at speed 1 per action), for BedSleep, socials,
   baths, homework, toilets and chores; 113 adds after the deadline, 0 errors. No odd starts were seen.
-## 30. A social's stand-and-wait for a spot that cannot be reached without people either (`standwaitsocial`; 2026-11-24, `post/standwaitsocial-1124`, built, default off, PROVEN by storm s549a)
+## 30. A social's stand-and-wait for a spot that cannot be reached without people either (`standwaitsocial`; 2026-11-24, `post/standwaitsocial-1124`, built, ON since 2026-11-29 with standwaitfix (standwaitsocialhh off), PROVEN by storm s549a)
 - Numbered as on the combo branch (§21-§29 there: partnerpull, readwalk, queuewake, slotretry, lineswitch, reactoverlay,
   linestale, their PRs pending).
 - Lead (s543a, Bridgeport, upper floor, lot 0xF5900033BA9E8C10, room 8): Indie Girl and later Kirby Wise
@@ -2270,7 +2274,7 @@ the stop anim 25 (would 130), without the start anim 23 (would 123), kept 6, err
 - Fix: a Sim whose current action is an `AgeUp` keeps EA's way (new reason "age transition"). The guests' waves during
   `ParticipateInBirthdayCelebration` stay overlays.
 
-## 36. The facility planner: who is in which bathroom until when (`facilityplan`, `facilityquick`, `facilitychain`, `showerpeeplan`, `showerdirty`; 2026-11-25, `post/facilityplan-1125`, built, default off, forced repros s590a-c, storms s590d/e)
+## 36. The facility planner: who is in which bathroom until when (`facilityplan`, `facilityquick`, `facilitychain`, `showerpeeplan`, `showerdirty`; 2026-11-25, `post/facilityplan-1125`, built, facilityplan + facilityplanhh ON since 2026-11-29 (with nextplan, §48; the rest off), forced repros s590a-c, storms s590d/e)
 
 User (2026-11-25): "not only checking when the bathroom will be free but when the sims really needs it, or having both
 or sending to other bathroom, maybe be more holistic"; "if sims are needy they know what rooms are with sims until when
@@ -2665,7 +2669,7 @@ never ran. NOT PROVEN: needs a forced repro (`poolshare-check`) or a storm on a 
 - `node tools/selftest/elevskip/run.ts` (17), `elevparked` (7), `poolshare` (9), `sharelanes` (kind names updated);
   `build-fixes.ts`; `swap-stack-audit.ts` (three new swaps, all yield, stub remap: `TryTeleportSkip`,
   `ElevatorPortalComponent.OnPortalStart`, `ElevatorDoorsPortalComponent.OnApproachingPortalObject`); `fix-repro-check.ts`.
-## 38. The next action is picked at once when the queue runs empty (`nextplan`, `nextplanhh`, `nextplanlog`; 2026-11-26, `post/nextplan-1126`, built, default off, storm A/B s660)
+## 38. The next action is picked at once when the queue runs empty (`nextplan`, `nextplanhh`, `nextplanlog`; 2026-11-26, `post/nextplan-1126`, built, nextplan + nextplanhh ON since 2026-11-29 (§48), storm A/B s660)
 
 User (2026-11-26): "we shouldn't notice the sims stopped waiting"; the next plan should be one "that would make more sense
 combining with others".
@@ -3512,3 +3516,31 @@ with the stander fix and clean-out ordering. Household fridge waits from `hhwait
 Imported with Rodney's OK to switch the main switches ON: #481 gohomespot2, #668 standwaitlocked + standwaitlockedhh, #670 caspropagateoutfits / caspropagateextra / casdefaultskin / elevatorlightrig / optionsnoopapply, #674 barcloseorphan / venueintensity, #675 picnicexit / poolfailmemo / trashoutsidefallback / shuffleboardnpccap / paparazzicooldown / dishpilecap / npcstallend / objfailmemo / socialunlinkend / perfjobmissedlistener / owelevidle / streetparkinglisten (counters moved to 1926-1940), #676 fglnonescan + followerlasttry (followerlasttry for every follower, household and selected included: Rodney 2026-11-28), #677 [SwarmGuard] Enabled=1 Repair=0, #683 PlayerFirst bound, #714 slotretry, #718 DoorGen Service hooks and op 42, #737 stairflow, #749 skateloop, #774 cleandefer + cleandeferhh.
 Held OFF: fglnnearspot (#676; the pure check has no in-game verdict; NPC-only exemption kept, Rodney decides), reachcache / reachcachehh / reachcachelog (#747; 3 of 9 launches crashed in the contributor runs), stairflowhh and stairtimelog (#737), castintreset and casoccultlog (#670), slotretrylog, cleandeferlog.
 **seatsnaphh (new, ON, Rodney 2026-11-28):** seatreach's snap onto a seat slot for a household, selected or unknown-scope Sim runs only when nobody can see the Sim at BOTH points: where it stands and the seat slot (camsafe's household test: not the selected Sim, off screen, away from the camera). Either point seen: no teleport, the game's own walk. NPCs are unchanged (snap faded when seen). Pure rule `DoorSeatCore.HhSnapOk`, selftest `tools/selftest/doorseat` covers the four visibility combinations; hook `SrHhSnapOk` in DoorSeat.cs, called from blockeduse's snap step. Counters: none (a `seatreach:` log line per decision).
+
+## 48. Rodney's 2026-11-29 decisions: imported Dalexlol fixes ON (`feature/dalexlol-on-1129`)
+
+ON by default since this merge (Instantiator.cs and the tuning XML of build-fixes.ts; logs stay off):
+- #659 + #713: `woohoosnap`, `pairsnap`, **`woohoosnaphh`, `pairsnaphh`**. The household switches are an explicit
+  exception to the household rule, for these two switches only (Rodney 2026-11-29): the snap is a backup that acts only
+  after EA's own route has failed, so a household WooHoo or paired social goes on instead of ending.
+- #711: `queuewake`.
+- #712 + #785: `partnerpull`, on top of the #785 import (a pull is kept when the partner, or the Sim linked to the
+  partner's head, is a household, selected or unknown-scope Sim; counter 4586). `partnerpullhh` stays off.
+- #729: `standwaitsocial` and its dependency `standwaitfix` (the passes are standwaitfix's plans).
+  `standwaitsocialhh` stays off: the code does not need it.
+- #741: `privacyroom`, `bathroomwait`.
+- #752: `nextplan`, `nextplanhh`, and the #743 facility planner `facilityplan` + `facilityplanhh` (nextplan's claims and
+  the planner share the pick hook; bathroomwait uses the planner only with both on). `facilityquick`, `facilitychain`,
+  `showerpeeplan`, `showerdirty` and their household switches stay off.
+
+Static checks [verified]: every dependency is in master (#743 imported 2026-11-27, #785 imported on
+`import/dalexlol-785-1129`); no switch reads another's state except standwaitsocial -> standwaitfix and
+bathroomwait -> facilityplan(hh); no new counter slots (#785 uses 4586 in its own 4582-4589 block);
+`fix-repro-check.ts` ok (1198 switches), `proven-fixes.ts --self-check` ok.
+
+Runs [verified], queue `dalexlol-on-correct-1129` (ts3fixes + ts3agent `dalexlol-on-1129` on the sweep5-1128 native
+set, release defaults): `bp-dalexlol-on-bundle` PASS (Baseline-BP 10 min natural play, the 14 switches read back on,
+0 script errors, no crash; bathroomwait and privacyroom acted); `sv-dalexlol-on-repros` PASS (Baseline-SV-Spring:
+woohoosnap-force snaps at a bed 1 and a shower 2, Beds.WooHoo runs; pairsnap-force placed 2 by snap;
+pairsnapjig-force walk through objects 1 and Pillow Fighting runs; errors 0 in every check, 0 script errors).
+Results: `docs/data/results/2026-11-29-queue-dalexlol-on-correct-1129.md`.

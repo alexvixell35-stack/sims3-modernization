@@ -408,7 +408,7 @@ namespace Ts3Fixes
         [Tunable] public static bool kFollowerLastTry = true;   // followerlasttry (docs/675, relaxed rule): an NPC follower's last meet-up try plans to the full ring around the meeting point instead of the two side arcs
         [Tunable] public static bool kFglInBoundHousehold = false;  // fglinboundhh: fglinbound for household and selected Sims too (EA's answer; own switch until the shadow counts are in)
         [Tunable] public static bool kFglInBoundShadow = false;  // fglinbound: also run EA's indoors stage, return its answer and count / log a difference (costs EA's full time; for the first runs only)
-        [Tunable] public static bool kStandWaitFix = false;  // standwaitfix (docs/686): in a blocked cycle of the obstacle stand-and-wait (replan failed) a Sim obeys a push or cancel, pushes the Sims in its way and, when only people block, walks on with the game's ignore-obstacles timer
+        [Tunable] public static bool kStandWaitFix = true;  // standwaitfix (docs/686): in a blocked cycle of the obstacle stand-and-wait (replan failed) a Sim obeys a push or cancel, pushes the Sims in its way and, when only people block, walks on with the game's ignore-obstacles timer
         [Tunable] public static bool kStandWaitFixHousehold = false;  // standwaitfixhh: standwaitfix for household and selected Sims too (their result differs from EA's 50-minute wait)
         [Tunable] public static bool kStandWaitLog = false;  // standwaitlog: one ts3native.log line per stand-and-wait that had blocked cycles (either switch state)
         [Tunable] public static bool kReactOverlay = true;  // reactoverlay (docs/686 §26): an NPC busy standing or seated reacts at once as EA's overlay instead of a ReactionInteraction queued behind its action; a queued one is dropped after kReactOverlayStaleMs
@@ -420,7 +420,7 @@ namespace Ts3Fixes
         [Tunable] public static int kReactOverlayStaleMs = 2000;  // reactoverlay: ms of real time after which a queued reaction with no safe overlay moment is dropped (500-10000)
         [Tunable] public static int kStandWaitPassCycle = 2;  // blocked cycle from which the route is planned once without people (0 = never)
         [Tunable] public static int kStandWaitPassEvery = 3;  // blocked cycles between two such plans
-        [Tunable] public static bool kStandWaitSocial = false;  // standwaitsocial (docs/686 §30): an NPC social half (SocialInteractionA/B) whose stand-and-wait failed kStandWaitSocialPasses people-free passes ends the wait as the timeout does (needs standwaitfix)
+        [Tunable] public static bool kStandWaitSocial = true;  // standwaitsocial (docs/686 §30): an NPC social half (SocialInteractionA/B) whose stand-and-wait failed kStandWaitSocialPasses people-free passes ends the wait as the timeout does (needs standwaitfix)
         [Tunable] public static bool kStandWaitSocialHh = false;  // standwaitsocialhh: household and selected Sims too
         [Tunable] public static int kStandWaitSocialPasses = 2;  // standwaitsocial: failed people-free passes before the wait ends (1-10)
         [Tunable] public static float kStandWaitPassMinutes = 5f;  // sim-minutes of the game's ignore-obstacles timer after a pass
@@ -500,17 +500,18 @@ namespace Ts3Fixes
         [Tunable] public static bool kViewLenientHousehold = false;  // viewlenienthh: viewlenient for household and selected Sims (stands alone)
         [Tunable] public static bool kViewLenientLog = false;  // viewlenientlog: one ts3native.log line per act
         [Tunable] public static bool kSocialReach = true;  // socialreach (docs/686 §17): two Sims the player does not control whose talk social (a plain social with a one-person jig: chat, joke, gossip; never a paired or jig social such as hug, kiss, slap, fight, dance, never with a pet or a baby) cannot be placed, or whose route to it fails, talk from where they stand when within 3 m on one level with no wall between; else the starter walks to the nearest place within 2 m of the partner with no wall between
-        [Tunable] public static bool kWooHooSnap = false;  // woohoosnap (docs/686 §20): a Sim the player does not control whose route to its WooHoo spot (bed side, shower, wardrobe, any WooHoo object on the lot) fails is put on the slot and the WooHoo goes on; the game's own tests stay
-        [Tunable] public static bool kWooHooSnapHousehold = false;  // woohoosnaphh: woohoosnap for pairs with a household or selected Sim (stands alone)
+        [Tunable] public static bool kWooHooSnap = true;  // woohoosnap (docs/686 §20): a Sim the player does not control whose route to its WooHoo spot (bed side, shower, wardrobe, any WooHoo object on the lot) fails is put on the slot and the WooHoo goes on; the game's own tests stay
+        [Tunable] public static bool kWooHooSnapHousehold = true;  // woohoosnaphh: woohoosnap for pairs with a household or selected Sim (stands alone); ON since 2026-11-29 (Rodney): an explicit exception to the household rule for woohoosnaphh / pairsnaphh only, because the snap is a backup that acts only after EA's own route has failed
         [Tunable] public static bool kWooHooSnapLog = false;  // woohoosnaplog: one ts3native.log line per act
-        [Tunable] public static bool kPairSnap = false;  // pairsnap (docs/686 §20): a paired social (kiss, hug) of two Sims the player does not control, within 3 m on one level, whose placement or route fails is lined up by a short snap
-        [Tunable] public static bool kPairSnapHousehold = false;  // pairsnaphh: pairsnap for pairs with a household or selected Sim (stands alone)
+        [Tunable] public static bool kPairSnap = true;  // pairsnap (docs/686 §20): a paired social (kiss, hug) of two Sims the player does not control, within 3 m on one level, whose placement or route fails is lined up by a short snap
+        [Tunable] public static bool kPairSnapHousehold = true;  // pairsnaphh: pairsnap for pairs with a household or selected Sim (stands alone); ON since 2026-11-29 (Rodney): an explicit exception to the household rule for woohoosnaphh / pairsnaphh only, because the snap is a backup that acts only after EA's own route has failed
         [Tunable] public static bool kPairSnapLog = false;  // pairsnaplog: one ts3native.log line per act
         [Tunable] public static bool kSlotRetry = true;   // slotretry (docs/686 §24): a failed walk to an object's slot list or seats is retried quietly (next free slot or seat, at most 2 tries), every human Sim
         [Tunable] public static bool kSlotRetryLog = false;  // slotretrylog: one ts3native.log line per case
-        [Tunable] public static bool kQueueWake = false;  // queuewake (docs/686 §23): the first action added to an idle household or selected Sim wakes its loop at once instead of after its 10 or 20 tick sleep
+        [Tunable] public static bool kQueueWake = true;  // queuewake (docs/686 §23): the first action added to an idle household or selected Sim wakes its loop at once instead of after its 10 or 20 tick sleep
         [Tunable] public static bool kQueueWakeLog = false;  // queuewakelog: one ts3native.log line per wake
-        [Tunable] public static bool kPartnerPull = false;  // partnerpull (docs/686 §21): a Sim that waits (read to sleep, a social) on a partner whose linked half is queued behind an autonomous, cancellable action of the partner gets the half moved up after 1 sim-minute with EA's own prioritize; the action ends through its own exit; never a player's action or queue; every Sim
+        [Tunable] public static bool kPartnerPull = true;  // partnerpull (docs/686 §21): a Sim that waits (read to sleep, a social) on a partner whose linked half is queued behind an autonomous, cancellable action of the partner gets the half moved up after 1 sim-minute with EA's own prioritize; the action ends through its own exit; never a player's action or queue; every Sim
+        [Tunable] public static bool kPartnerPullHh = false;  // partnerpullhh: partnerpull for household and selected partners (and heads linked to one) too
         [Tunable] public static bool kPartnerPullLog = false;  // partnerpulllog: one ts3native.log line per pull or kept case
         [Tunable] public static bool kLineSwitch = true;  // lineswitch (docs/686 §25): an NPC waiting in a toilet, sink, shower or bath line takes a free, reachable object of the same kind on the lot after kLineSwitchMinutes
         [Tunable] public static bool kLineSwitchHh = false;  // lineswitchhh: household and selected Sims too (actions they picked themselves only)
@@ -531,16 +532,16 @@ namespace Ts3Fixes
         [Tunable] public static bool kSeatReachHh = true;  // seatreachhh: the same for household and selected Sims
         [Tunable] public static bool kSeatSnapHh = true;  // seatsnaphh: household, selected and unknown-scope Sims snap onto a seat only when unseen at the Sim and at the seat (camsafe household test); off = they never snap
         [Tunable] public static bool kSeatSnap = true;  // seatsnap: seatreach's last step, the snap onto the seat's slot (faded on screen)
-        [Tunable] public static bool kNextPlan = false;  // nextplan (docs/686 §38): a Sim whose queue ran empty runs EA's own autonomy pass on its own task at once, not after the manager's one-a-frame queue (NPCs: high LOD, kNextPlanNpcPerTick)
-        [Tunable] public static bool kNextPlanHh = false;  // nextplanhh: household and selected Sims too; a non-active household Sim also skips EA's 5 sim-min delay after a player's action (the active Sim keeps it)
+        [Tunable] public static bool kNextPlan = true;  // nextplan (docs/686 §38): a Sim whose queue ran empty runs EA's own autonomy pass on its own task at once, not after the manager's one-a-frame queue (NPCs: high LOD, kNextPlanNpcPerTick)
+        [Tunable] public static bool kNextPlanHh = true;  // nextplanhh: household and selected Sims too; a non-active household Sim also skips EA's 5 sim-min delay after a player's action (the active Sim keeps it)
         [Tunable] public static bool kNextPlanLog = false;  // nextplanlog: one ts3native.log line per pass (capped)
         [Tunable] public static bool kSinkFree = true;  // sinkfree (docs/686 §40, ON for NPCs since the 2026-11-28 import): an NPC's dish cleanup whose EA sink is in use or has a line washes at the nearest free sink of the lot
         [Tunable] public static bool kSinkFreeHh = false;  // sinkfreehh: the same for household and selected Sims (with sinkfree)
         [Tunable] public static bool kSinkFreeLog = false;  // sinkfreelog: one ts3native.log line per busy pick (switched / would / none free)
         [Tunable] public static int kNextPlanNpcPerTick = 1;  // nextplan: NPC passes per sim tick at most (household Sims are not counted)
         [Tunable] public static float kNextPlanClaimMinutes = 5f;  // nextplan: a claimed single-use target expires after this many sim-min (or when its entry leaves the queue)
-        [Tunable] public static bool kFacilityPlan = false;  // facilityplan (docs/686 §36): NPCs pick the toilet, shower, bath or sink that frees soonest including the walk, move from a slow line to a sooner object or do something else first when not urgent
-        [Tunable] public static bool kFacilityPlanHh = false;  // facilityplanhh: household and selected Sims too (a visible change; a player's order keeps its object)
+        [Tunable] public static bool kFacilityPlan = true;  // facilityplan (docs/686 §36): NPCs pick the toilet, shower, bath or sink that frees soonest including the walk, move from a slow line to a sooner object or do something else first when not urgent
+        [Tunable] public static bool kFacilityPlanHh = true;  // facilityplanhh: household and selected Sims too (a visible change; a player's order keeps its object)
         [Tunable] public static bool kFacilityPlanLog = false;  // facilityplanlog: one ts3native.log line per case (picks, waits, uses, quick ends, chains)
         [Tunable] public static bool kFacilityQuick = false;  // facilityquick (docs/686 §36.5): an NPC user ends its shower, bath or toilet use through EA's finish at 85 % of the motive when a waiter is urgent
         [Tunable] public static bool kFacilityQuickHh = false;  // facilityquickhh: household and selected users too
@@ -856,8 +857,8 @@ namespace Ts3Fixes
         [Tunable] public static bool kFireplaceHerb = true; // fireplaceherb (docs/611 §3): Fireplace.AddHerb removes a burning herb first (EA leaked the first herb's VFX and haze broadcaster)
         [Tunable] public static bool kRummageBcast = true; // rummagebcast (docs/611 §4): a reset outdoor-trash rummage disposes the can's rummage broadcaster (EA left it queueing reactions)
         [Tunable] public static bool kStairWaitEnd = true; // stairwaitend (docs/612 §2): a stair traversal wait ends at EA's 30 sim-minute portal failsafe (elevator sibling) for NPCs; EA's loop had no deadline
-        [Tunable] public static bool kPrivacyRoom = false; // privacyroom (PrivacyRoom.cs): autonomy no longer picks objects in a bathroom another Sim uses with privacy (EA let every Sim "in" after a minute, then the door refused the route)
-        [Tunable] public static bool kBathroomWait = false; // bathroomwait (BathroomWait.cs): a household Sim who needs the toilet while every toilet at home is busy goes as soon as one frees (use with privacyroom)
+        [Tunable] public static bool kPrivacyRoom = true; // privacyroom (PrivacyRoom.cs): autonomy no longer picks objects in a bathroom another Sim uses with privacy (EA let every Sim "in" after a minute, then the door refused the route)
+        [Tunable] public static bool kBathroomWait = true; // bathroomwait (BathroomWait.cs): a household Sim who needs the toilet while every toilet at home is busy goes as soon as one frees (use with privacyroom)
         [Tunable] public static bool kFridgeLine = true; // fridgeline (FridgeBusy.cs): an NPC's soft fail at a fridge's line (line full, pushed out, timed out, wait walk failed) is quiet; a clicked action waits and asks again
         [Tunable] public static bool kFridgeLineHousehold = false; // fridgelinehh: fridgeline for household and selected Sims too
         [Tunable] public static bool kFridgeLineFill = false; // fridgelinefill: with fridgeline(hh), a clicked Sim washes its hands at a free sink while the fridge line is full, then tries the fridge again

@@ -1,7 +1,7 @@
 // Mandatory disk cleanup (docs/283). Drive C: hit 0 bytes on 2026-11-17 (~120 bridge worktrees, agent worktrees, build
 // intermediates, harness saves, dumps) and broke builds and game runs. Dry run unless --apply; every line also goes to
 // probe-out/cleanup/<date>.log (main checkout).
-//   node tools/harness/cleanup.ts [all|worktrees|builds|saves] [--apply] [--min-free-gb N] [--days 3] [--branch <b>] [--target <ref>]
+//   node tools/harness/cleanup.ts [all|worktrees|builds|saves|backups|...] [--apply] [--harness-only] [--min-free-gb N] [--days 3] [--branch <b>] [--target <ref>]
 //   node tools/harness/cleanup.ts gate [--auto-gb 60] [--min-free-gb 20]   free < auto: all --apply; still < min: exit 3 (REFUSED)
 //   node tools/harness/cleanup.ts --self-check
 // worktrees: agent worktrees of this repo (.claude/worktrees) and every worktree of the separate repos under game-copy
@@ -18,9 +18,12 @@
 //   git-IGNORED rebuildable intermediates: dirs obj (beside a .csproj/.vcxproj/.sln), *.tlog, meson *.p (beside build.ninja),
 //   files .obj .o .iobj .ipdb .pch .ilk .idb. Outputs (.asi .dll .exe .pdb .package) stay. Never follows links, never enters
 //   a nested repo, game-copy or probe-out.
-// saves: Saves/ harness temp saves (ApexRunner-*, Matrix-*, QuitCrash-*, QuitStop-*, Repro-<tag>-HHMM*; .sims3 + .backup),
-//   probe-out dumps (dumps rule below), *-frames dirs, probe-out/rewind-* dirs: older than --days, not referenced (as above); the newest
-//   save per family (name without its trailing -N) always stays. Baseline/story saves never match.
+// saves: live Saves pruning (pruneSaves below, docs/283 §8): a save goes only when a backup-docs.ts backup holds it unchanged and
+//   it is not baseline/story, not named in a queue json < 14 d, tools/harness/*.ts, repros.json, docs/*.md, PLAN.md, and not among
+//   the newest 2 of its family; --harness-only (queue-end sweep, `all`, the gate) limits deletes to TEMP_SAVE names (ApexRunner-*,
+//   Matrix-*, QuitCrash-*, QuitStop-*, Repro-<tag>-HHMM*). Apply refuses while the game or a job runs. Then probe-out dumps (dumps
+//   rule below), *-frames dirs, probe-out/rewind-* dirs: older than --days, not referenced (as above).
+// backups: rotation of backup-docs.ts backups and older backup sets (doBackups below, docs/283 §7).
 // dumps: any .dmp under probe-out/dumps (any depth) and CrashDumps TS3W*/NvRemixBridge*: deleted once <name>-stacks.txt holds cdb stacks (marker line; extracted by
 //   dump-stacks.ts first); no stacks and extraction fails: kept --days, then deleted. Kept: `keep` file in the folder, name in docs/ or the ledger.
 //   Every delete logs its path relative to its dump dir + size; dry run unless --apply. Never through a junction/symlink, never outside these dirs.
@@ -43,6 +46,7 @@ import { parseArgs } from 'node:util';
 import { CDB_MARK, extractStacks, hasStacks } from './dump-stacks.ts';
 import { removeWorktree } from '../worktree-clean.ts';
 import { classify, realProcs, type Proc } from './track.ts';
+import { BASELINE_BACKUP, backup as backupDocs, backupRoots, collect as collectFiles, listBackups, type Entry } from './backup-docs.ts';
 
 const win = process.platform === 'win32';
 const H = 3600e3, GB = 1024 ** 3;
@@ -64,7 +68,7 @@ export const refRe = (name: string) => new RegExp(`(^|[^\\w-])${name.toLowerCase
 type Ctx = {
   main: string; apply: boolean; days: number; recentH: number; now: number; savesDir: string; log: (m: string) => void;
   procs: Proc[]; gh: (repo: string, branch: string) => string; target?: string;
-  tempDays: number; probeDays: number; gcDays: number; tempDir?: string; rm?: (p: string) => void;
+  tempDays: number; probeDays: number; gcDays: number; tempDir?: string; rm?: (p: string) => void; harnessOnly?: boolean; backupRoots?: string[];
 };
 type Wt = { repo: string; path: string; head: string; branch: string; locked: string | null; ours: boolean };
 
@@ -296,35 +300,80 @@ export function doDumps(x: Ctx, refs: string, extra: string[] = []): number {
   }
   return freed;
 }
-// Full-profile backups pile up (20 GB each): keep the newest of each family, delete the older ones with their robocopy log (docs/283).
-// ts3-save-backups/*-full: newest 2; Documents/ts3-backup-gate-*: newest 1; game-copy/backups/*: newest 1. Other names (baseline saves) are never touched.
+// Backup rotation (docs/283 §7). Per backup root (backup-docs.ts backupRoots: D:\Sims3-backup, ts3-save-backups): docs-* scoped
+// newest 2, *-full newest 1; Documents/ts3-backup-gate-*: newest 1; game-copy/backups/*: newest 1. Baseline sets (BASELINE_BACKUP)
+// and other names are never listed; a family always keeps >= 1, so the only backup never goes. Hard-linked files free less than listed.
+export const SCOPED_BACKUP = /^docs-(?!.*-full$)/;
 export function backupDrops(dir: string, re: RegExp, keep: number): string[] {
-  let es: string[] = []; try { es = readdirSync(dir).filter(n => re.test(n) && statSync(join(dir, n)).isDirectory()); } catch { return []; }
-  return es.sort((a, b) => mtime(join(dir, b)) - mtime(join(dir, a))).slice(keep).map(n => join(dir, n));
+  let es: string[] = []; try { es = readdirSync(dir).filter(n => re.test(n) && !BASELINE_BACKUP.test(n) && statSync(join(dir, n)).isDirectory()); } catch { return []; }
+  return es.sort((a, b) => mtime(join(dir, b)) - mtime(join(dir, a))).slice(Math.max(1, keep)).map(n => join(dir, n));
 }
 function doBackups(x: Ctx): number {
-  const docs = dirname(dirname(dirname(x.savesDir))), ea = join(docs, 'Electronic Arts');
-  const sets: [string, RegExp, number][] = [[join(ea, 'ts3-save-backups'), /-full$/, 2], [docs, /^ts3-backup-gate-/, 1], [join(x.main, 'game-copy', 'backups'), /./, 1]];
+  const docs = dirname(dirname(dirname(x.savesDir)));
+  const sets: [string, RegExp, number][] = [...(x.backupRoots ?? backupRoots(dirname(x.savesDir))).flatMap(r => [[r, SCOPED_BACKUP, 2], [r, /-full$/, 1]] as [string, RegExp, number][]),
+    [docs, /^ts3-backup-gate-/, 1], [join(x.main, 'game-copy', 'backups'), /./, 1]];
   let freed = 0;
   for (const [dir, re, keep] of sets) for (const p of backupDrops(dir, re, keep)) {
     const r = scan(p); if (r.links) { x.log(`keep ${p}: contains a junction/symlink`); continue; }
-    if (x.apply) try { rmSync(p, { recursive: true, force: true }); rmSync(p.replace(/-full$/, '-robocopy.log'), { force: true }); } catch { x.log(`keep ${p}: locked`); continue; }
+    if (x.apply) try { rmSync(p, { recursive: true, force: true }); if (/-full$/.test(p)) rmSync(p.replace(/-full$/, '-robocopy.log'), { force: true }); } catch { x.log(`keep ${p}: locked`); continue; }
     freed += r.s; x.log(`backups: ${x.apply ? 'deleted' : 'would delete'} ${p} ${gb(r.s)} (older than the newest ${keep})`);
   }
   x.log(`backups: ${x.apply ? 'freed' : 'would free'} ${gb(freed)}`); return 0;
+}
+
+// Live Saves pruning (docs/283 §8). A save = X.sims3 + X.sims3.backup. Kept: Baseline-*/Story-* (queue.ts guards them), a name in a
+// queue json < 14 d, tools/harness/*.ts, repros.json, docs/*.md, PLAN.md or a running chain/queue, the newest 2 of its family
+// (saveFamily), every save no backup-docs backup holds byte-for-byte (same files, sizes, mtimes), and with harnessOnly (queue-end
+// sweep, `all`) every name TEMP_SAVE does not match. Apply refuses while the game or a job runs (track.ts status game/job).
+// harness names (TEMP_SAVE, ApexTest-*): one family per prefix (Repro, Matrix, ApexRunner, ...); other names: without trailing -N / -rN
+export const saveFamily = (n: string) => TEMP_SAVE.exec(n)?.[1].replace(/-.*$/, '') ?? (/^ApexTest-/.test(n) ? 'ApexTest' : n.replace(/(-r?\d+)+$/, '') || n);
+export function saveRefs(main: string, now: number): Set<string> {
+  const ls = (d: string) => { try { return readdirSync(d); } catch { return []; } }, texts: string[] = [read(join(main, 'PLAN.md'))];
+  for (const d of [join(main, 'tools', 'harness', 'queues'), join(main, 'probe-out', 'queue')]) for (const f of ls(d)) if (f.endsWith('.json') && now - mtime(join(d, f)) < 14 * 24 * H) texts.push(read(join(d, f)));
+  for (const f of ls(join(main, 'tools', 'harness'))) if (f.endsWith('.ts') || f === 'repros.json') texts.push(read(join(main, 'tools', 'harness', f)));
+  for (const f of ls(join(main, 'docs'))) if (f.endsWith('.md')) texts.push(read(join(main, 'docs', f)));
+  const set = new Set<string>();
+  for (const t of texts) for (const m of t.matchAll(/[A-Za-z0-9][\w.-]*/g)) set.add(m[0].toLowerCase().replace(/\.+$/, '').replace(/\.sims3(\.backup)?$/, ''));
+  return set;
+}
+function pruneSaves(x: Ctx): number {
+  const user = dirname(x.savesDir), c = classify(x.procs), job = read(join(x.main, 'probe-out', 'queue', 'job-running')).split(' ');
+  const busy = c.game.length ? `${c.game[0].name} pid ${c.game[0].pid} runs` : job[0] && c.alive(Number(job[1])) ? `job ${job[0]} runs` : '';
+  if (x.apply && busy) { x.log(`saves: REFUSED live Saves pruning: ${busy} (track.ts status)`); return 0; }
+  const refs = saveRefs(x.main, x.now), live = references(x.main, x.procs);
+  const held = (x.backupRoots ?? backupRoots(user)).flatMap(r => listBackups(r)).map(b => ({ dir: b.dir, s: new Set(b.m.files.map(e => e.join('\0'))) }));
+  const units = new Map<string, { ents: string[]; files: Entry[] }>();
+  for (const e of collectFiles(user, false)) {
+    const m = e[0].match(/^Saves\/((.+?)\.sims3(\.backup)?)(\/|$)/i); if (!m) continue;
+    const u = units.get(m[2]) ?? { ents: [], files: [] }; if (!u.ents.includes(m[1])) u.ents.push(m[1]); u.files.push(e); units.set(m[2], u);
+  }
+  const fams = new Map<string, string[]>();
+  for (const n of units.keys()) fams.set(saveFamily(n), [...(fams.get(saveFamily(n)) ?? []), n]);
+  const keep: Record<string, [number, number]> = {}, k = (why: string, b: number) => { const v = keep[why] ??= [0, 0]; v[0]++; v[1] += b; };
+  let del = 0, delB = 0;
+  for (const [fam, ns] of fams) {
+    const at = (n: string) => Math.max(...units.get(n)!.ents.map(e => mtime(join(x.savesDir, e))));
+    ns.sort((a, b) => at(b) - at(a)).forEach((n, i) => {
+      const u = units.get(n)!, b = u.files.reduce((s, e) => s + e[1], 0);
+      if (/^(baseline|story)-/i.test(n)) return k('baseline', b);
+      if (refs.has(n.toLowerCase()) || referenced(live, n)) return k('referenced', b);
+      if (i < 2) return k('newest 2 of family', b);
+      if (x.harnessOnly && !TEMP_SAVE.test(n)) return k('not harness-generated', b);
+      const h = held.find(hb => u.files.every(e => hb.s.has(e.join('\0'))));
+      if (!h) return k('no backup holds it', b);
+      del++; delB += b; x.log(`${x.apply ? 'deleted' : 'would delete'} Saves/${u.ents.sort((a, c) => a.length - c.length).join(' + ')} ${gb(b)} (family ${fam}, #${i + 1}; in ${h.dir})`);
+      if (x.apply) for (const e of u.ents) rmSync(join(x.savesDir, e), { recursive: true, force: true });
+    });
+  }
+  const kn = Object.values(keep).reduce((s, v) => s + v[0], 0), kb = Object.values(keep).reduce((s, v) => s + v[1], 0);
+  x.log(`saves: live Saves keep ${kn} (${gb(kb)}: ${Object.entries(keep).map(([w, v]) => `${w} ${v[0]} ${gb(v[1])}`).join(', ')}); ${x.apply ? 'deleted' : 'would delete'} ${del} (${gb(delB)})${x.harnessOnly ? ' [harness families only]' : ''}${busy ? ` [${busy}: dry run only]` : ''}`);
+  return delB;
 }
 function doSaves(x: Ctx): number {
   const refs = references(x.main, x.procs), old = (p: string) => x.now - mtime(p) > x.days * 24 * H; let freed = 0;
   const drop = (p: string, why: string) => { const s = size(p); freed += s; x.log(`${x.apply ? 'deleted' : 'would delete'} ${p} ${gb(s)} (${why})`); if (x.apply) rmSync(p, { recursive: true, force: true }); };
   const ls = (d: string) => { try { return readdirSync(d); } catch { return []; } };
-  // Saves: newest per family stays
-  const fam = new Map<string, string[]>();
-  for (const f of ls(x.savesDir)) { const m = f.match(/^(.*?)\.sims3(\.backup)?$/); if (m && TEMP_SAVE.test(m[1])) { const k = m[1].replace(/-\d+$/, ''); fam.set(k, [...(fam.get(k) ?? []), f]); } }
-  for (const fs of fam.values()) {
-    const newestBase = fs.map(f => f.replace(/\.backup$/, '')).sort((a, b) => mtime(join(x.savesDir, b)) - mtime(join(x.savesDir, a)))[0];
-    for (const f of fs) { const p = join(x.savesDir, f), base = f.replace(/\.sims3(\.backup)?$/, '');
-      if (f.replace(/\.backup$/, '') !== newestBase && old(p) && !referenced(refs, base)) drop(p, `harness save > ${x.days} d`); }
-  }
+  freed += pruneSaves(x);
   // probe-out artifacts
   const po = join(x.main, 'probe-out');
   freed += doDumps(x, refs, ls(po).filter(f => /\.dmp$/i.test(f)).map(f => join(po, f)));
@@ -497,7 +546,7 @@ function ctxNow(apply: boolean, v: Record<string, any>): Ctx {
   const log = (m: string) => { const l = `${new Date().toISOString().slice(11, 19)} cleanup: ${m}`; console.log(l); try { appendFileSync(join(dir, `${day}.log`), l + '\n'); } catch { /* disk full: console only */ } };
   const user = process.env.TS3_USER ?? join(homedir(), 'Documents', 'Electronic Arts', 'The Sims 3');
   return { main, apply, days: Number(v.days ?? 3), recentH: 2, now: Date.now(), savesDir: join(user, 'Saves'), log, procs: procsNow(), gh: ghState, target: v.target,
-    tempDays: Number(v['temp-days'] ?? 2), probeDays: Number(v['probe-days'] ?? 7), gcDays: Number(v['gc-days'] ?? 14) };
+    tempDays: Number(v['temp-days'] ?? 2), probeDays: Number(v['probe-days'] ?? 7), gcDays: Number(v['gc-days'] ?? 14), harnessOnly: !!v['harness-only'] };
 }
 export const MODES = ['all', 'worktrees', 'builds', 'saves', 'temp', 'probe', 'gamecopy', 'backups', 'leftovers', 'lane', 'dropped', 'gate'];
 function runAll(x: Ctx, what: string, branch?: string): number {
@@ -506,7 +555,7 @@ function runAll(x: Ctx, what: string, branch?: string): number {
   if (what === 'all' || what === 'worktrees') rc |= doWorktrees(x, branch);
   if (branch) return rc;
   if (what === 'all' || what === 'builds') rc |= doBuilds(x);
-  if (what === 'all' || what === 'saves') rc |= doSaves(x);
+  if (what === 'all' || what === 'saves') rc |= doSaves(what === 'all' ? { ...x, harnessOnly: true } : x);
   if (what === 'all' || what === 'backups') rc |= doBackups(x);
   const left = what === 'all' || what === 'leftovers', refs = left || ['temp', 'probe', 'gamecopy'].includes(what) ? references(x.main, x.procs) : '';
   if (left || what === 'temp') doTemp(x, refs);
@@ -522,14 +571,17 @@ export function diskGate(): { ok: boolean; line: string } {
   return { ok: r.status === 0, line: out };
 }
 export function sweepSaves(): string {
-  const r = spawnSync(process.execPath, [join(import.meta.dirname, 'cleanup.ts'), 'saves', '--apply'], { encoding: 'utf8', timeout: 600e3 });
-  const last = `${r.stdout ?? ''}`.trim().split(/\r?\n/).pop() ?? `cleanup saves exit ${r.status}`;
+  const r = spawnSync(process.execPath, [join(import.meta.dirname, 'cleanup.ts'), 'saves', '--apply', '--harness-only'], { encoding: 'utf8', timeout: 600e3 });
+  const sl = `${r.stdout ?? ''}`.trim().split(/\r?\n/), last = [sl.filter(l => /saves: (live Saves|REFUSED)/.test(l)).pop(), sl.pop()].filter(Boolean).map(l => l!.replace(/^.*?cleanup: /, '')).join('; ') || `cleanup saves exit ${r.status}`;
+  // backup-docs.ts rotation (docs/283 §7): queue start made a new backup
+  const b = spawnSync(process.execPath, [join(import.meta.dirname, 'cleanup.ts'), 'backups', '--apply'], { encoding: 'utf8', timeout: 1800e3 });
+  const bl = `${b.stdout ?? ''}`.trim().split(/\r?\n/).filter(l => /backups: .*fre/.test(l)).pop()?.replace(/^.*?cleanup: /, '') ?? `backups exit ${b.status}`;
   // merged worktrees whose agent-merge finish was blocked by a running chain never got a retry, and the gate sweep only runs below 30 GB free
   const w = spawnSync(process.execPath, [join(import.meta.dirname, 'cleanup.ts'), 'worktrees', '--apply'], { encoding: 'utf8', timeout: 1800e3 });
   // %TEMP%, raw probe-out outputs, game-copy experiment copies (docs/283 §6); own child: the first %TEMP% pass walks ~165 GB
   const o = spawnSync(process.execPath, [join(import.meta.dirname, 'cleanup.ts'), 'leftovers', '--apply'], { encoding: 'utf8', timeout: 3600e3 });
   const ol = `${o.stdout ?? ''}`.trim().split(/\r?\n/).filter(l => /cleanup: (temp|probe-out|game-copy): .*fre/.test(l)).map(l => l.replace(/^.*?cleanup: /, '')).join('; ') || `leftovers exit ${o.status}`;
-  return `${last}; ${`${w.stdout ?? ''}`.trim().split(/\r?\n/).filter(l => /worktrees: /.test(l)).pop() ?? `worktrees exit ${w.status}`}; ${ol}`;
+  return `${last}; ${bl}; ${`${w.stdout ?? ''}`.trim().split(/\r?\n/).filter(l => /worktrees: /.test(l)).pop() ?? `worktrees exit ${w.status}`}; ${ol}`;
 }
 
 function selfCheck(): number {
@@ -653,7 +705,7 @@ frames`); if (keep) writeFileSync(join(D, n, 'keep'), ''); if (aged) old(f); con
     lines.length = 0; doSaves(ctx({ procs: chainProc }));
     assert.ok(lines.some(l => /^deleted dumps\/with-stacks\/a\.dmp 0\.0 MB/.test(l)), 'apply logs every deleted dump');
     assert.ok(existsSync(join(outside, 'b.dmp')), 'dump behind the junction kept');
-    assert.ok(!existsSync(join(S, 'Repro-x-1200-1.sims3')) && existsSync(join(S, 'Repro-x-1200-2.sims3')), 'older family member deleted, newest kept');
+    assert.ok(existsSync(join(S, 'Repro-x-1200-1.sims3')) && existsSync(join(S, 'Repro-x-1200-2.sims3')), 'newest 2 of a family kept (and no backup holds them)');
     assert.ok(existsSync(join(S, 'Baseline-BP.sims3')), 'baseline never touched');
     assert.ok(existsSync(join(S, 'Matrix-BP-off-1.sims3')), 'save named by a running queue kept');
     assert.ok(existsSync(join(S, 'QuitCrash-0412.sims3')), 'sole family member kept');
@@ -663,6 +715,32 @@ frames`); if (keep) writeFileSync(join(D, n, 'keep'), ''); if (aged) old(f); con
     assert.ok(existsSync(join(D, 'keep-marker', 'a.dmp')), 'keep marker: kept');
     assert.ok(existsSync(join(D, 'lock-only', 'a.dmp')), 'lock-wait text only (no cdb stacks): dmp kept');
     assert.ok(!existsSync(join(D, 'no-stacks-old', 'a.dmp')), 'no stacks, > 3 d: deleted');
+
+    // live Saves pruning: backup-held, newest 2 of a family, references, baseline, harness-only, busy game
+    { const u = join(d, 'pu'), S2 = join(u, 'Saves'), r = join(d, 'pbk'), q = 'Repro-q-2026-11-01-';
+      const mk = (n: string, agoH: number) => { for (const e of [`${n}.sims3`, `${n}.sims3.backup`]) { mkdirSync(join(S2, e), { recursive: true }); writeFileSync(join(S2, e, 'Meta.data'), n); const t = new Date(Date.now() - agoH * H); utimesSync(join(S2, e, 'Meta.data'), t, t); utimesSync(join(S2, e), t, t); } };
+      mk(`${q}ref-0050`, 40); mk(`${q}a-0100`, 30); mk(`${q}b-0200`, 20); mk(`${q}c-0300`, 10); mk(`${q}d-0400`, 5); mk('MyHouse-1', 30); mk('MyHouse-2', 20); mk('MyHouse-3', 10); mk('Baseline-X', 50);
+      assert.equal(backupDocs({ full: false, root: r, user: u, log: () => {} }), 0);
+      writeFileSync(join(S2, `${q}a-0100.sims3`, 'Meta.data'), 'changed after the backup'); mk(`${q}new-0500`, 1);
+      const qd = join(main, 'tools', 'harness', 'queues'); mkdirSync(qd, { recursive: true }); writeFileSync(join(qd, 'zz-prune.json'), `[{ "save": "${q}ref-0050" }]`);
+      const px = (o: Partial<Ctx>) => { lines.length = 0; pruneSaves(ctx({ savesDir: S2, backupRoots: [r], ...o })); return lines.filter(l => /^(would delete|deleted) /.test(l)).map(l => l.split(' ')[2 - +/^deleted/.test(l)].replace(/^Saves\/|\.sims3$/g, '')).sort(); };
+      assert.deepEqual(px({ apply: false }), ['MyHouse-1', `${q}b-0200`, `${q}c-0300`], 'dry run: held, not newest 2, not referenced/baseline/changed');
+      assert.ok(lines.some(l => [/keep 7 /, /referenced 1 /, /newest 2 of family 4 /, /no backup holds it 1 /, /baseline 1 /, /would delete 3 /].every(re => re.test(l))), `keep counts: ${lines.at(-1)}`);
+      assert.ok(existsSync(join(S2, `${q}c-0300.sims3`)), 'dry run deletes nothing');
+      assert.deepEqual(px({ procs: [{ pid: 7, ppid: 0, name: 'TS3W.exe', cmd: 'TS3W.exe' }] }), [], 'game running: apply refused');
+      assert.ok(lines.some(l => /REFUSED live Saves pruning: TS3W\.exe pid 7/.test(l)));
+      assert.deepEqual(px({ harnessOnly: true }), [`${q}b-0200`, `${q}c-0300`], 'harness-only: TEMP_SAVE names only');
+      assert.ok(!existsSync(join(S2, `${q}c-0300.sims3.backup`)) && existsSync(join(S2, 'MyHouse-1.sims3')) && existsSync(join(S2, `${q}a-0100.sims3`)) && existsSync(join(S2, `${q}ref-0050.sims3`)) && existsSync(join(S2, 'Baseline-X.sims3')));
+      assert.deepEqual(px({}), ['MyHouse-1'], 'full apply: other held saves too'); assert.ok(!existsSync(join(S2, 'MyHouse-1.sims3')) && existsSync(join(S2, 'MyHouse-3.sims3')));
+      rmSync(join(qd, 'zz-prune.json'));
+      for (const [n, f] of [['ApexRunner-261117-113910-make-night-1117-1-on-6', 'ApexRunner'], ['Repro-castrim-live-2026-11-08-bp-castrim-live-off-0440', 'Repro'], ['Repro-x-1200-1', 'Repro'], ['Repro-family-v021', 'Repro-family-v021'],
+        ['ApexTest-Night', 'ApexTest'], ['Matrix-NewDowntownWorld-ow-1', 'Matrix'], ['LaneA-cp4b-1123', 'LaneA-cp4b'], ['QuitExit-stock-r2-3', 'QuitExit-stock'], ['Baseline-BP-Spring', 'Baseline-BP-Spring'], ['2026', '2026']] as const)
+        assert.equal(saveFamily(n), f, `saveFamily ${n}`);
+      // rotation: scoped newest 2, full newest 1, baselines never, a family keeps >= 1
+      const rb = join(d, 'rot'); for (const [n, ago] of [['docs-20261101-000000', 5], ['docs-20261102-000000', 4], ['docs-20261103-000000-q', 3], ['docs-20261101-000000-full', 5], ['docs-20261102-000000-full', 4], ['spring-2026-10-17', 9], ['test-saves', 9]] as const) { mkdirSync(join(rb, n), { recursive: true }); const t = new Date(Date.now() - ago * 24 * H); utimesSync(join(rb, n), t, t); }
+      lines.length = 0; doBackups(ctx({ apply: false, backupRoots: [rb], savesDir: join(d, 'x', 'y', 'z', 'Saves') }));
+      assert.deepEqual(lines.filter(l => /would delete/.test(l)).map(l => basename(l.split(' ')[3])).sort(), ['docs-20261101-000000', 'docs-20261101-000000-full'], 'rotation drops');
+      assert.deepEqual(backupDrops(rb, SCOPED_BACKUP, 0).length, 2, 'keep 0 still keeps the newest'); }
 
     // leftovers regexes on real source lines / names
     const src = (t: string) => [...t.matchAll(TEMP_SRC)].map(m => m[1] ?? m[2]);
@@ -751,7 +829,7 @@ frames`); if (keep) writeFileSync(join(D, n, 'keep'), ''); if (aged) old(f); con
 
 if (import.meta.main) {
   const { values: v, positionals } = parseArgs({ allowPositionals: true, options: {
-    apply: { type: 'boolean' }, 'dry-run': { type: 'boolean' }, 'self-check': { type: 'boolean' }, days: { type: 'string' }, branch: { type: 'string' },
+    apply: { type: 'boolean' }, 'harness-only': { type: 'boolean' }, 'dry-run': { type: 'boolean' }, 'self-check': { type: 'boolean' }, days: { type: 'string' }, branch: { type: 'string' },
     target: { type: 'string' }, 'min-free-gb': { type: 'string' }, 'auto-gb': { type: 'string' }, 'temp-days': { type: 'string' }, 'probe-days': { type: 'string' }, 'gc-days': { type: 'string' } } });
   if (v['self-check']) process.exit(selfCheck());
   const what = positionals[0] ?? 'all';

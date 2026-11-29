@@ -144,7 +144,9 @@ function finish(b,cwd=process.cwd()){
   if(r.status!==0){console.error(`finish: worktree cleanup for ${b} failed (exit ${r.status ?? r.signal}): see the keep/REFUSED line above; fix it, then rerun finish`);return 1}
   // the lane's own game-copy build copies (superseded by the merge rebuild; hashes stay in builds.json); a keep line is not a failure
   const l=require('child_process').spawnSync(process.execPath,[path.join(__dirname,'harness','cleanup.ts'),'lane','--apply','--branch',b],{cwd,stdio:'inherit',timeout:600000});
-  console.log(`finish: ${b} merged, worktree cleaned${l.status===0?'':`; lane build cleanup exit ${l.status ?? l.signal} (see above)`}`);return 0
+  // backup-docs.ts rotation (docs/283 §7): scoped newest 2, full newest 1, baselines kept; lists what it deletes
+  const k=require('child_process').spawnSync(process.execPath,[path.join(__dirname,'harness','cleanup.ts'),'backups','--apply'],{cwd,stdio:'inherit',timeout:1800000});
+  console.log(`finish: ${b} merged, worktree cleaned${l.status===0?'':`; lane build cleanup exit ${l.status ?? l.signal} (see above)`}${k.status===0?'':`; backups rotation exit ${k.status ?? k.signal}`}`);return 0
 }
 if(process.argv[2]==='finish')process.exit(finish(process.argv[3]));
 else process.argv.includes('--self-check')?selfCheck():main();

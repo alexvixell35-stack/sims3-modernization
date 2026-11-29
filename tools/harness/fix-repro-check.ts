@@ -38,6 +38,7 @@ export const EXEMPT: Record<string, string> = {
   queuewake: 'built 2026-11-24, default off: forced repro pending (docs/686 §23)',
   queuewakelog: 'log only (queuewake lines, docs/686 §23): forced repro pending',
   partnerpull: 'built 2026-11-24, default off: forced repro pending (docs/686 §21)',
+  partnerpullhh: 'contributor: default off, household variant of partnerpull (same code path, the household gate lifted; docs/686 §21): forced repro pending',
   partnerpulllog: 'log only (partnerpull lines, docs/686 §21): forced repro pending',
   slotretry: 'storm A/B only (docs/686 §24.4, s534/s535): a failed slot-list or part route has no forced trigger yet; judged by counters 4602-4609',
   slotretrylog: 'log only for slotretry (docs/686 §24): one line per case',

@@ -9,6 +9,9 @@ Dry run first. It prints what would go and the sizes:
 node tools/harness/cleanup.ts                     # all: worktrees + builds + saves
 node tools/harness/cleanup.ts worktrees|builds|saves [--days 3]
 node tools/harness/cleanup.ts leftovers           # temp + probe (docs/283 §6)
+node tools/harness/cleanup.ts saves [--harness-only]     # live Saves: backed-up saves past the newest 2 of their family, not baseline/referenced (§8)
+node tools/harness/cleanup.ts backups                    # rotation: docs-* scoped newest 2, *-full newest 1 per root, baselines kept (§7)
+node tools/harness/backup-docs.ts [--full] [--tag t]     # THE user-folder backup (Saves, Mods, CurrentGame, top .ini/.xml); skip when identical
 node tools/harness/cleanup.ts temp [--temp-days 2]        # %TEMP% frida-* and ts3-publish-* only
 node tools/harness/cleanup.ts probe [--probe-days 14]     # raw probe-out/{profile,queue} data (frames, hitches, shadow...) not linked from docs
 node tools/harness/cleanup.ts gamecopy [--gc-days 14]     # by name only (Rodney keeps cc-synth / compat-mods): cc-synth unused 14 d, compat-mods with a verdict
@@ -25,6 +28,7 @@ Rules for agents:
 - After a merge commit: `node tools/agent-merge.cjs finish <branch>`. It runs `cleanup.ts worktrees --apply --branch <b> --target HEAD`, and a non-zero exit names the blocker.
 - After a PR is opened and pushed (Apex etc.): `node tools/harness/cleanup.ts worktrees --apply --branch <b>`. It removes the worktree only once the PR is merged or closed, or the branch is in a target.
 - A chain script starts with `node tools/harness/cleanup.ts gate || exit 1`. queue.ts, apex-run.ts and night-run.ts already gate by themselves. queue.ts also sweeps old saves, dumps, frames, merged worktrees and `leftovers` at its end.
+- Never copy `Documents\Electronic Arts\The Sims 3` by hand: `node tools/harness/backup-docs.ts` (queue.ts and apex-run.ts run it; `--full` only before a save-path test). `saves --apply` (without `--harness-only`) only with the game closed and after reading the dry run.
 - A design judged not good (parked or dropped): `node tools/harness/cleanup.ts dropped --branch <b>` (dry run first, then `--apply`).
 
 A worktree is never removed while it is dirty, has commits that are on no remote, is git-locked, is named by a running chain, queue or process, has an agent reservation younger than 24 h, or had a checkout in the last 2 h (`--branch` skips the last two). `game-copy` junctions are unlinked first and never followed. Log: `probe-out/cleanup/<date>.log`.

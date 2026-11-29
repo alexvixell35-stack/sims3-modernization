@@ -12,7 +12,7 @@ Read first: `CLAUDE.md` (constraints and tooling), `PLAN.md` ("Resume here" and 
 - .NET Framework `csc.exe` (ships with Windows) for `tools/setup/build-fixes.ts` and `tools/harness/build-agent.ts`.
 - Visual Studio 2022 C++ build tools for `native/ts3native/build.cmd` (edit the `vcvars32.bat` path if your edition is not Professional).
 - Optional: Ghidra (`tools/ghidra/run-headless.sh`), x32dbg, REA.
-- A backup of `Documents\Electronic Arts\The Sims 3\` and of `Game\Bin` before you install anything. `tools/setup/install-fixes.ts` backs up what it overwrites and `uninstall` restores it.
+- Before you install anything, back up `Game\Bin`, plus these from `Documents\Electronic Arts\The Sims 3\`: `Saves`, the top-level `.ini`/`.xml` files and `Mods`. A full copy of that folder is only worth it before testing a change to saving. `node tools/harness/backup-docs.ts` makes that scoped copy (`--full` for the whole folder); the test queue runs it for you at its start. `tools/setup/install-fixes.ts` backs up what it overwrites and `uninstall` restores it.
 
 ## Workflow
 

@@ -36,7 +36,10 @@ namespace Ts3Fixes
     // could not cancel or that must run, a partner in a posture transition, a head linked to the waiter, a head that
     // outranks the half.
     //
-    // Scope: one switch for every Sim, household included (user-approved 2026-11-24). Off = compare mode: counted.
+    // Scope: partnerpull for NPC partners; partnerpullhh (off) for household and selected Sims too. A pull ends the
+    // partner's head, and a linked head ends its other half as well, so the case is kept (counted with the player's
+    // keeps, 4586) when the partner or the Sim linked to the head is IsPlayerSim (household, selected or unknown scope;
+    // not HouseholdExempt, as StandWait's push). The waiter is not acted on. Off = compare mode: counted.
     // partnerpulllog writes one line per pull and per kept case. The waits are measured either way (first pass that
     // sees one to the first pass that does not), in tenths of a sim-minute, for the off/on A/B.
     // Counters 4582-4589. Check: PartnerPullCheck. No swap (alarm only).
@@ -150,6 +153,12 @@ namespace Ts3Fixes
                     : step == PartnerPullCore.kKeepSocial ? "partner in a conversation" : "head busy") + ": " + what);
                 return;
             }
+            if (PartnerPullCore.Exempt(IsPlayerSim(partner), headLinkSim != null && IsPlayerSim(headLinkSim), ShortcutOn("partnerpullhh")))
+            {
+                c[kPpKeptPlayer]++;
+                PpLine("kept, household or selected Sim: " + what);
+                return;
+            }
             if (!PartnerPullCore.Act(ShortcutOn("partnerpull"))) { c[kPpWould]++; PpLine("would pull: " + what); return; }
             if (!q.PrioritizeInteraction(link)) { c[kPpRefused]++; PpLine("refused by the game (about to finish): " + what); return; }
             head.ShouldReenque = false;  // cancelled, not queued again behind the half
@@ -173,7 +182,7 @@ namespace Ts3Fixes
         {
             int[] c = PatchCounters();
             return "partnerpull: waits past the grace " + c[kPpSeen] + "; pulled: read to sleep " + c[kPpPullRts] + ", socials " + c[kPpPullSoc]
-                + "; off: would " + c[kPpWould] + "; kept: player's action or queue " + c[kPpKeptPlayer] + ", busy (lot trip, conversation, must run, transition) or outranking head " + c[kPpKeptBusy]
+                + "; off: would " + c[kPpWould] + "; kept: player's action or queue, or a household or selected Sim " + c[kPpKeptPlayer] + ", busy (lot trip, conversation, must run, transition) or outranking head " + c[kPpKeptBusy]
                 + ", refused by the game " + c[kPpRefused] + "; errors " + c[kPpErrors] + (sPpLastError.Length > 0 ? " (last: " + sPpLastError + ")" : "")
                 + "; waits measured: read to sleep " + sPpWaits[0] + " (" + (sPpWaitTenths[0] / 10f).ToString("0.0") + " sim-min, max " + (sPpWaitMax[0] / 10f).ToString("0.0")
                 + "), socials " + sPpWaits[1] + " (" + (sPpWaitTenths[1] / 10f).ToString("0.0") + " sim-min, max " + (sPpWaitMax[1] / 10f).ToString("0.0") + "), open " + sPpWait.Count
@@ -192,9 +201,10 @@ namespace Ts3Fixes
             bool controls = PartnerPullCore.Step(0.5f, true, true, false, false, false, 0) == PartnerPullCore.kWaitGrace
                 && PartnerPullCore.Step(2f, false, true, false, false, false, 0) == PartnerPullCore.kKeepPlayer && PartnerPullCore.Step(2f, true, false, false, false, false, 0) == PartnerPullCore.kKeepPlayer
                 && PartnerPullCore.Step(2f, true, true, true, false, false, 0) == PartnerPullCore.kKeepBusy && PartnerPullCore.Step(2f, true, true, false, false, false, -1) == PartnerPullCore.kKeepRank
-                && PartnerPullCore.Step(2f, true, true, false, true, false, 0) == PartnerPullCore.kKeepTrip && PartnerPullCore.Step(2f, true, true, false, false, true, 0) == PartnerPullCore.kKeepSocial;
-            return "partnerpull check (switch " + (on ? "on" : "off") + "): an autonomous action of the partner ahead of a linked half is ended after the grace and the half moved up=" + fixedNow
-                + "; control: grace, player's head or queue, lot trip, conversation, busy head, outranking head kept=" + controls + "; verdict: " + GlVerdict(on, fixedNow, controls, sPpRtsType != null) + "; " + PpCounters();
+                && PartnerPullCore.Step(2f, true, true, false, true, false, 0) == PartnerPullCore.kKeepTrip && PartnerPullCore.Step(2f, true, true, false, false, true, 0) == PartnerPullCore.kKeepSocial
+                && PartnerPullCore.Exempt(true, false, false) && PartnerPullCore.Exempt(false, true, false);
+            return "partnerpull check (switch " + (on ? "on" : "off") + (ShortcutOn("partnerpullhh") ? " +hh" : "") + "): an autonomous action of the partner ahead of a linked half is ended after the grace and the half moved up=" + fixedNow
+                + "; control: grace, player's head or queue, lot trip, conversation, busy head, outranking head, household partner or linked Sim kept=" + controls + "; verdict: " + GlVerdict(on, fixedNow, controls, sPpRtsType != null) + "; " + PpCounters();
         }
     }
 }

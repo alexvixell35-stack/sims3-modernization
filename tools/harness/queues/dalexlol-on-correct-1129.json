@@ -1,0 +1,78 @@
+{
+  "note": "worlds: Baseline-BP because partnerpull freezes and seated social receivers (standwaitsocial, s543a-s549a) were seen in Bridgeport; Baseline-SV-Spring because woohoosnap-force, pairsnap-force and pairsnapjig-force name Sunset Valley (an empty lot, their places are that lot's). dalexlol-on-correct-1129 (2026-11-29, feature/dalexlol-on-1129): Rodney's 11-29 decisions ON in the package defaults: woohoosnap, woohoosnaphh, pairsnap, pairsnaphh (household too: explicit exception), queuewake, partnerpull (with #785's household/selected exemption; partnerpullhh off), standwaitsocial + standwaitfix, privacyroom, bathroomwait, nextplan, nextplanhh, facilityplan, facilityplanhh. Logs off. Native set sweep5-1128 (last registered master asi/ini), release defaults (Mode as shipped). Pass = no crash or hang, 0 script errors, switches read back on, the three repros' on arms pass.",
+  "agentPackage": "game-copy/ts3agent.package.dalexlol-on-1129",
+  "rewind": "auto",
+  "stopQueueOnFail": true,
+  "jobs": [
+    {
+      "id": "bp-dalexlol-on-bundle",
+      "note": "[est 20 min] [natural play, no cheats] all eleven decisions ON (package defaults, read back by fixesOn), Baseline-BP, 10 min.",
+      "asi": "game-copy/ts3native.asi.sweep5-1128",
+      "iniBase": "game-copy/ts3native.ini.sweep5-1128",
+      "fixesPackage": "game-copy/ts3fixes.package.dalexlol-on-1129",
+      "pinReason": "dalexlol-on-1129 ts3fixes/ts3agent (11-29 decisions ON) on the sweep5-1128 native set",
+      "releaseDefaults": true,
+      "noiseCheck": false,
+      "gameArgs": ["-disablestoryprogression"],
+      "save": "Baseline-BP",
+      "logRequire": { "^ts3native 0.36.308-sweep5 ": 1 },
+      "logForbid": { "(nextplan|partnerpull|queuewake|woohoosnap|pairsnap|standwaitsocial|facilityplan|bathroomwait|privacyroom): error": 0 },
+      "run": {
+        "profile": {
+          "seed": 12345,
+          "noSamplers": true,
+          "minutes": 10,
+          "fixesOn": "woohoosnap,woohoosnaphh,pairsnap,pairsnaphh,queuewake,partnerpull,standwaitfix,standwaitsocial,privacyroom,bathroomwait,nextplan,nextplanhh,facilityplan,facilityplanhh",
+          "fixesReport": "nextplan,partnerpull,queuewake,woohoosnap,pairsnap,standwait,facility,bathroom,privacy"
+        }
+      },
+      "timeoutMin": 30,
+      "scriptErrorsMax": 0,
+      "regexCases": {
+        "^ts3native 0.36.308-sweep5 ": {
+          "match": ["ts3native 0.36.308-sweep5 2026-11-28 22:40:00"],
+          "noMatch": ["ts3native 0.36.308-sweep4 2026-11-28 14:11:04"]
+        },
+        "(nextplan|partnerpull|queuewake|woohoosnap|pairsnap|standwaitsocial|facilityplan|bathroomwait|privacyroom): error": {
+          "match": ["ts3fixes: nextplan: error: NullReferenceException: x"],
+          "noMatch": ["nextplan: passes 12 (queued 3)"]
+        }
+      }
+    },
+    {
+      "id": "sv-dalexlol-on-repros",
+      "note": "[est 35 min] [forced repros, each switches its own off then on arm in one load] woohoosnap-force, pairsnap-force, pairsnapjig-force on Baseline-SV-Spring, all decisions ON in the package.",
+      "asi": "game-copy/ts3native.asi.sweep5-1128",
+      "iniBase": "game-copy/ts3native.ini.sweep5-1128",
+      "fixesPackage": "game-copy/ts3fixes.package.dalexlol-on-1129",
+      "pinReason": "dalexlol-on-1129 ts3fixes/ts3agent (11-29 decisions ON) on the sweep5-1128 native set",
+      "releaseDefaults": true,
+      "noiseCheck": false,
+      "gameArgs": ["-disablestoryprogression"],
+      "save": "Baseline-SV-Spring",
+      "reuseSession": { "maxJobs": 4 },
+      "logRequire": { "^ts3native 0.36.308-sweep5 ": 1 },
+      "run": {
+        "profile": {
+          "seed": 12345,
+          "noSamplers": true,
+          "minutes": 3,
+          "repros": [
+            { "id": "woohoosnap-force", "minutes": 12 },
+            { "id": "pairsnap-force", "minutes": 8 },
+            { "id": "pairsnapjig-force", "minutes": 8 }
+          ]
+        }
+      },
+      "timeoutMin": 60,
+      "scriptErrorsMax": 0,
+      "regexCases": {
+        "^ts3native 0.36.308-sweep5 ": {
+          "match": ["ts3native 0.36.308-sweep5 2026-11-28 22:40:00"],
+          "noMatch": ["ts3native 0.36.308-sweep4 2026-11-28 14:11:04"]
+        }
+      }
+    }
+  ],
+  "regexCases": {}
+}
