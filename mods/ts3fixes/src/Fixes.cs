@@ -1884,7 +1884,9 @@ namespace Ts3Fixes
         // gave way / would give way / would share / exempt / no spot beside / waited at the fridge / timed out / clean-outs released /
         // errors / overlapping uses / stepped in / capped / kept for a player's order / shared from the line / dish wait / gave way
         // then waited / quick grab before a clean-out.
-        const int kCounterSlots = 5110;  // seatclash 5020-5039, fridgeshare 5040-5059, mopclaim 5060-5079, sinkfree 5080-5089, familybath 5090-5099, cleandefer 5100-5109
+        // [5110-5116] lanewaitspot (LaneWaitSpot.cs, docs/686 ง49; 5117-5119 spare): lane waits whose waiting-spot walk had a failed plan / waited where they
+        // stood (on) / would (off) / exempt (household without lanewaitspothh) / of the waits in place: got the lane / gave up / errors.
+        const int kCounterSlots = 5120;  // 5120: lanewaitspot 5110-5119 (docs/686 ง49); seatclash 5020-5039, fridgeshare 5040-5059, mopclaim 5060-5079, sinkfree 5080-5089, familybath 5090-5099, cleandefer 5100-5109
         static int[] sCountersCache;
         static int[] PatchCounters()
         {
@@ -2234,6 +2236,8 @@ namespace Ts3Fixes
                 case "simpasshh": return Instantiator.kSimPassHousehold;  // ShareLanes.cs: simpass for household and selected Sims too (as walker and as the Sim walked through), off
                 case "angleentry": return Instantiator.kAngleEntry;  // ShareLanes.cs (docs/686 ยง8): stairs and ladders climbed from below are approached by a point plan without facing, off
                 case "angleentryhh": return Instantiator.kAngleEntryHousehold;  // ShareLanes.cs: angleentry for household and selected Sims too, off
+                case "lanewaitspot": return Instantiator.kLaneWaitSpot;  // LaneWaitSpot.cs (docs/686 ง49): a lane wait whose waiting-spot walk has a failed plan waits where the Sim stands instead of failing the route, off
+                case "lanewaitspothh": return Instantiator.kLaneWaitSpotHousehold;  // LaneWaitSpot.cs: lanewaitspot for household and selected Sims too, off
                 case "lanewaitlog": return Instantiator.kLaneWaitLog;  // ShareLanes.cs (docs/686 ยง8): one line per wait for a portal lane, off
                 case "clipwait": return Instantiator.kClipWait;  // ClipWait.cs (docs/686 ยง9): a Sim that stood past the grace with only Sims or pets in its way walks through them, off
                 case "clipwaithh": return Instantiator.kClipWaitHousehold;  // ClipWait.cs: clipwait for household and selected Sims too (as walker and as the Sim walked through), off

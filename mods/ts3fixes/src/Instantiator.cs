@@ -603,6 +603,8 @@ namespace Ts3Fixes
         [Tunable] public static bool kStrandProbe = false;  // strandprobe (docs/670 §29): diagnostic for a household Sim with no path to another level of its lot: what the planner says about each lane end, then three resets (discourage footprints, Sim footprints, the link's portals) with a test plan after each; off
         [Tunable] public static bool kAngleEntry = false;  // angleentry (docs/686 §8): the approach to stairs, and to a ladder climbed from below, is a plan to the lane's start point without facing; the stair walk and the climb set the Sim's facing themselves
         [Tunable] public static bool kAngleEntryHousehold = false;  // angleentryhh: angleentry for household and selected Sims too
+        [Tunable] public static bool kLaneWaitSpot = false;  // lanewaitspot (docs/686 §49): when the game's walk to a lane-waiting spot has no spot (failed plan), the Sim waits for the lane where it stands instead of the whole route failing
+        [Tunable] public static bool kLaneWaitSpotHousehold = false;  // lanewaitspothh: lanewaitspot for household and selected Sims too
         [Tunable] public static bool kLaneWaitLog = false;  // lanewaitlog (docs/686 §8): one "lanewait:" line per wait for a portal lane (who, which portal, how long, who held it); test runs
         [Tunable] public static bool kActDelay = false;  // actdelay (docs/684): read-only probe, per interaction instance the time from queued to the Sim acting, split into buckets; one log line per instance over kActDelayLogMs and a summary a minute; test runs only
         [Tunable] public static int kActDelayLogMs = 500;  // actdelay: an instance whose queued -> act time reaches this gets its own log line

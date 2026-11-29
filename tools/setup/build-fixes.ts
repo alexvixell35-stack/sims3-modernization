@@ -359,6 +359,8 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
     <kPetRelaxLog value="False" />
     <kAngleEntry value="False" />
     <kAngleEntryHousehold value="False" />
+    <kLaneWaitSpot value="False" />
+    <kLaneWaitSpotHousehold value="False" />
     <kLaneWaitLog value="False" />
     <kActDelay value="False" />
     <kActDelayLogMs value="500" />
