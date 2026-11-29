@@ -3544,3 +3544,40 @@ set, release defaults): `bp-dalexlol-on-bundle` PASS (Baseline-BP 10 min natural
 woohoosnap-force snaps at a bed 1 and a shower 2, Beds.WooHoo runs; pairsnap-force placed 2 by snap;
 pairsnapjig-force walk through objects 1 and Pillow Fighting runs; errors 0 in every check, 0 script errors).
 Results: `docs/data/results/2026-11-29-queue-dalexlol-on-correct-1129.md`.
+
+## 49. The shoo before a toilet, shower or bath waits 7 sim-min for a room that is already empty (`privacyshoo`, `privacyshoohh`, `privacyshoolog`)
+
+Branch `post/privacyshoo-1129`, ts3fixes `PrivacyShoo.cs` + `PrivacyShooCore.cs`, all three switches **off** by default.
+
+**EA's room clearing** [verified, decompiled `GenericPrivacySituation.ClearRoom.Init`, Steam 1.67]. When a Sim starts a
+toilet, shower or bath with privacy, the situation's first state clears the room on that Sim's script thread. Each round
+(up to `kMaxShooAttempts` = 3) it lists the other Sims in the room that may not stay (toddlers and carried Sims may), plays
+the shoo, pushes `BeShooedToNextRoom` (priority Privacy, a route 1.5 to 5 m past a door of the room) with an exit callback,
+and waits up to `kWaitBetweenShooAttempts` = 7 sim-min. The callback takes a Sim off the list when its pushed interaction
+ends; when the list is empty it sets the `StageComplete` exit reason, which ends the wait. After 3 rounds with someone
+still listed the state is `FailedToShoo`: an angry reaction, and the toilet or shower is cancelled.
+
+**The bug.** Two kinds of listed Sims get no push and so no callback: a Sim whose running interaction aims at a spot
+outside the room (it is heading out), and a Sim that still holds a `BeShooedToNextRoom` for this room from an earlier
+round. Both stay on the list until the wait times out. One Sim leaving the bathroom as the next one walks in costs the
+newcomer the full 7 sim-min, standing at the toilet with an empty room; a slow shoo route costs a second round of 7.
+
+**The fix.** While `ClearRoom.Init` runs, an alarm every 0.25 sim-min reads the round's list and EA's
+`mWaitingForShooedSimsToLeave` flag. During a wait, once no listed Sim is in the shooer's room on the shooer's lot, it sets
+`StageComplete` on the shooer, the exit reason EA's own callback sets. EA's next round then finds nobody to shoo and goes
+to `Undisturbed`, the result it reached 7 sim-min later. Nobody is moved, pushed or cancelled; Sims still in the room keep
+EA's rounds and timeout. Scope (docs/289): `privacyshoo` ends the wait of a shooer the player does not control,
+`privacyshoohh` adds household and selected shooers (`HouseholdExempt`).
+
+**Log.** `privacyshoolog` (switch on or off) writes one `privacyshoo:` line per room clearing: the shooer, rounds,
+sim-min until the outcome state, sim-min the room was clear while the wait still ran (with the fix off: EA's waste), waits
+ended by the fix, and the first list with what each Sim was doing. Two waits less than one tick apart count as one round
+(log only).
+
+**Not done.** Sims walking into a bathroom whose toilet another Sim is walking to: the privacy situation starts only when
+that Sim reaches the object, so there is nothing to lock before then. The `list:` field (what the shooed Sims were doing)
+shows how often that happens, before a fix is written.
+
+Checks: `node tools/selftest/privacyshoo/run.ts` (the watch: waste measured with the fix off, one end per wait, a new round
+detected when EA consumes our `StageComplete`, a returning Sim resets the clear time, scope). In game: pending, party A/B
+on Baseline-BP (`party-small-house-normal`), `privacyshoolog` on in both arms.

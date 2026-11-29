@@ -865,6 +865,9 @@ namespace Ts3Fixes
         [Tunable] public static bool kStairWaitEnd = true; // stairwaitend (docs/612 §2): a stair traversal wait ends at EA's 30 sim-minute portal failsafe (elevator sibling) for NPCs; EA's loop had no deadline
         [Tunable] public static bool kPrivacyRoom = true; // privacyroom (PrivacyRoom.cs): autonomy no longer picks objects in a bathroom another Sim uses with privacy (EA let every Sim "in" after a minute, then the door refused the route)
         [Tunable] public static bool kBathroomWait = true; // bathroomwait (BathroomWait.cs): a household Sim who needs the toilet while every toilet at home is busy goes as soon as one frees (use with privacyroom)
+        [Tunable] public static bool kPrivacyShoo = false; // privacyshoo (PrivacyShoo.cs, docs/686 §49): the shoo wait before a toilet, shower or bath with privacy ends as soon as the room is clear (EA waited its full 7 sim-min whenever a Sim on the list was already heading out); NPC shooers
+        [Tunable] public static bool kPrivacyShooHousehold = false; // privacyshoohh: privacyshoo for household and selected shooers too
+        [Tunable] public static bool kPrivacyShooLog = false; // privacyshoolog: one privacyshoo: line per room clearing (rounds, sim-min, time the room was clear while EA waited), switch on or off
         [Tunable] public static bool kFridgeLine = true; // fridgeline (FridgeBusy.cs): an NPC's soft fail at a fridge's line (line full, pushed out, timed out, wait walk failed) is quiet; a clicked action waits and asks again
         [Tunable] public static bool kFridgeLineHousehold = false; // fridgelinehh: fridgeline for household and selected Sims too
         [Tunable] public static bool kFridgeLineFill = false; // fridgelinefill: with fridgeline(hh), a clicked Sim washes its hands at a free sink while the fridge line is full, then tries the fridge again

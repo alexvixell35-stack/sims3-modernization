@@ -127,6 +127,9 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
     <kStairWaitEnd value="True" />
     <kPrivacyRoom value="True" />
     <kBathroomWait value="True" />
+    <kPrivacyShoo value="False" />
+    <kPrivacyShooHousehold value="False" />
+    <kPrivacyShooLog value="False" />
     <kFridgeLine value="True" />
     <kFridgeLineHousehold value="False" />
     <kFridgeLineFill value="False" />

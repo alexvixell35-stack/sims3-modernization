@@ -409,6 +409,8 @@ namespace Ts3Fixes
                 case "preplancb": return EpLive(typeof(RouteBackoffHook), 4);
                 case "privacyothers": return EpLive(typeof(B12PoHook), 1);
                 case "privacyroom": return EpLive(typeof(PrivacyRoomHook), 1);
+                case "privacyshoo": return EpLive(typeof(PrivacyShooHook), 1);
+                case "privacyshoolog": return EpLive(typeof(PrivacyShooHook), 1);
                 case "privateeyecase": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(PeBreakHook), 0, "sPeDoor", sPeDoor, null), EpLive(typeof(PeGarbageHook), 0, "sPeGarbageOk", sPeGarbageOk, typeof(bool))), EpLive(typeof(PeMailboxHook), 0)), EpLive(typeof(PeMailHook), 0)), EpLive(typeof(PeSnoopHook), 0)), EpLive(typeof(PeStakeoutHook), 0, "sPeResult", sPeResult, null));
                 case "professorterm": return EpLive(typeof(ProfessorTermHook), 1);
                 case "promcarpool": return EpLive(typeof(PromCarpoolHook), 0, "sPcCarpool", sPcCarpool, null);
