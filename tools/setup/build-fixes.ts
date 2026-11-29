@@ -43,6 +43,7 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
     <kNoStationDetourOffscreen value="True" />
     <kPortalAdaptorLeak value="True" />
     <kCasGrid value="False" />
+    <kCastFill value="False" />
     <kSpatialCache value="False" />
     <kRoutableCache value="False" />
     <kStuckCheckBusy value="False" />
