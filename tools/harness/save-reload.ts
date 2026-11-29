@@ -40,6 +40,20 @@ export function markFields(logText: string, tag: string): Record<string, number 
   return parseLog(logText).samples.filter(s => s.tag === 'mark' && s.ev === tag).at(-1)?.v ?? null;
 }
 export const scratchOk = (name: string) => /^[\w.-]+$/.test(name) && !/^baseline-/i.test(name);
+// --native-flat "jitCodeKB:64,jitMethods:32" (docs/data/monojit-j9-research-1129.md, no-leaks rule): /native counters read at each
+// mark; a counter that grows more than its slack from the first warm mark (sr-reload10: one reload and a play) to the last
+// (sr-reload10-N) fails the run. A counter missing at either mark fails too (no read is no proof).
+export function flatFails(marks: Record<string, { native?: Record<string, number | null> }>, rule: string): string[] {
+  const tags = Object.keys(marks).filter(t => /^sr-reload10(-\d+)?$/.test(t));
+  if (tags.length < 2) return [`native-flat: ${tags.length} warm reload marks (need --cycles >= 2)`];
+  const a = marks[tags[0]].native ?? {}, b = marks[tags.at(-1)!].native ?? {}, fails: string[] = [];
+  for (const part of rule.split(',').map(x => x.trim()).filter(Boolean)) {
+    const [name, slack] = part.split(':'), lim = Number(slack ?? 0), x = a[name], y = b[name];
+    if (typeof x !== 'number' || typeof y !== 'number') fails.push(`native-flat ${name}: no value at ${tags[0]} / ${tags.at(-1)}`);
+    else if (y - x > lim) fails.push(`native-flat ${name}: ${x} at ${tags[0]} -> ${y} at ${tags.at(-1)} (+${y - x} > ${lim})`);
+  }
+  return fails;
+}
 
 function selfCheck() {
   const log = 'ts3native 0.36.118 2026-10-30 01:00:00\nsave: end #1 result 1 after 8123 ms\nx\nsave: end #2 result 0 after 99 ms\n'
@@ -53,6 +67,17 @@ function selfCheck() {
   const pk = peakOf({ largestFreeMB: 900, commitMB: 2000 }, [{ largestFreeMB: 880, commitMB: 2050, freeMB: 1500 }, { largestFreeMB: 640, commitMB: 2300, freeMB: 1300 }, null]);
   assert.deepEqual([pk.reads, pk.minBig, pk.bigNeedMB, pk.minFree, pk.commitPeakMB], [3, 640, 260, 1300, 300]);
   assert.equal(peakOf(null, []).bigNeedMB, null);
+  const mk = (v: Record<string, number | null>) => ({ native: v });
+  const ms = { 'sr-reload': mk({ k: 1 }), 'sr-reload10': mk({ k: 100, m: 5 }), 'sr-reload10-2': mk({ k: 120, m: 5 }), 'sr-reload10-3': mk({ k: 130, m: 5 }) };
+  assert.deepEqual(flatFails(ms, 'k:30,m:0'), []);
+  assert.deepEqual(flatFails(ms, 'k:29'), ['native-flat k: 100 at sr-reload10 -> 130 at sr-reload10-3 (+30 > 29)']);
+  assert.equal(flatFails(ms, 'q:5')[0], 'native-flat q: no value at sr-reload10 / sr-reload10-3');
+  assert.equal(flatFails({ 'sr-reload10': mk({ k: 1 }) }, 'k:0')[0], 'native-flat: 1 warm reload marks (need --cycles >= 2)');
+  // bp-lrv-on-m1-reload 11-29 (LazyRetVt): lazy bodies are compiled methods (one cell a method, capped by MaxMethods), so their slack
+  // is jitMethods' 256; the real warm-window marks pass with it and failed with the old 64
+  const lrv = { 'sr-reload10': mk({ jitMethods: 6864, jitLazyBodies: 5822 }), 'sr-reload10-2': mk({ jitMethods: 7009, jitLazyBodies: 5958 }) };
+  assert.deepEqual(flatFails(lrv, 'jitMethods:256,jitLazyBodies:256'), []);
+  assert.equal(flatFails(lrv, 'jitLazyBodies:64')[0], 'native-flat jitLazyBodies: 5822 at sr-reload10 -> 5958 at sr-reload10-2 (+136 > 64)');
   console.log('save-reload self-check ok');
 }
 
@@ -61,15 +86,24 @@ function selfCheck() {
 const { values } = parseArgs({ options: {
   world: { type: 'string' }, play: { type: 'string', default: '25' }, after: { type: 'string', default: '10' }, name: { type: 'string' },
   control: { type: 'boolean' }, 'no-visits': { type: 'boolean' }, 'no-direct': { type: 'boolean' }, port: { type: 'string', default: '47891' },
+  native: { type: 'string' }, 'native-flat': { type: 'string' }, // /native counters at each mark; slack per counter (flatFails)
+  'fixes-on': { type: 'string' }, 'fixes-report': { type: 'string' }, // ts3fixes test switches on after every load; patches keys with these prefixes at each mark
   cycles: { type: 'string', default: '1' }, // menu-route reloads in a row (memory stress; marks sr-reload, sr-reload-2 ...)
   'self-check': { type: 'boolean' },
 } });
+// --native-flat compares the first warm reload mark with the last: one cycle gives one mark, so refuse before the play (2026-11-29 bp-ybc-on-m1-reload)
+if (values['native-flat'] && !values.control && Number(values.cycles) < 2) { console.error('save-reload: --native-flat needs --cycles >= 2 (2 warm reload marks)'); process.exit(2); }
 if (values['self-check']) { selfCheck(); process.exit(0); }
 if (!values.world || !/^\w+$/.test(values.world)) { console.error('usage: save-reload.ts --world BP [--control] [--play 25] [--after 10] [--name SaveReload-BP] | --self-check'); process.exit(2); }
 const NAME = values.name ?? `SaveReload-${values.world}`;
 if (!scratchOk(NAME)) { console.error(`--name ${NAME}: letters, digits, . _ - and never Baseline-*`); process.exit(2); }
+const NATIVE = [...new Set([...(values.native ?? '').split(','), ...(values['native-flat'] ?? '').split(',').map(x => x.split(':')[0])].map(x => x.trim()).filter(Boolean))];
 const PORT = Number(values.port), base = `http://127.0.0.1:${PORT}`;
 const sleep = (ms: number) => new Promise(r => setTimeout(r, ms));
+const FIXES_ON = (values['fixes-on'] ?? '').split(',').map(x => x.trim()).filter(Boolean);
+const REPORT = [...new Set([...(values['fixes-report'] ?? '').split(','), ...FIXES_ON].map(x => x.trim()).filter(Boolean))];
+// the switches live in the script domain's data: set them again after every load
+const fixesOn = async () => { if (FIXES_ON.length) { const r = await ag('patches', Object.fromEntries(FIXES_ON.map(k => [k, true]))); if (!r.ok) throw new Error(`patches ${FIXES_ON}: ${r.error}`); } };
 const log = (m: string) => console.log(`${new Date().toISOString().slice(11, 19)} ${m}`);
 const ag = async (cmd: string, args?: object): Promise<any> => {
   const q = new URLSearchParams({ cmd, timeout: '8000' });
@@ -110,6 +144,16 @@ async function mark(tag: string) {
   const r = await ag('mem_mark', { tag });
   if (!r.ok || !r.result?.accepted) throw new Error(`mem_mark ${tag}: ${r.error ?? 'not accepted ([MemDiag] / [UserDiag] off?)'}`);
   out.marks[tag] = { at: new Date().toISOString(), memory: await get('memory'), gc: await gcState() };
+  if (NATIVE.length) {
+    const n = await get('native');
+    out.marks[tag].native = Object.fromEntries(NATIVE.map(k => [k, typeof n?.[k] === 'number' ? n[k] : null]));
+    log(`mark ${tag} native: ${NATIVE.map(k => `${k}=${out.marks[tag].native[k]}`).join(' ')}`);
+  }
+  if (REPORT.length) {
+    const p = (await ag('patches'))?.result ?? {};
+    out.marks[tag].fixes = Object.fromEntries(Object.keys(p).filter(k => REPORT.some(x => k.startsWith(x)) && typeof p[k] === 'number').map(k => [k, p[k]]));
+    log(`mark ${tag} fixes: ${Object.entries(out.marks[tag].fixes).map(([k, v]) => `${k}=${v}`).join(' ')}`);
+  }
   const m = out.marks[tag].memory, g = out.marks[tag].gc;
   log(`mark ${tag}: commit ${m?.commitMB} private ${m?.privateMB} largest free ${m?.largestFreeMB} MB; bl spacing ${g.spacingKB} KB, strict/lenient ${g.gcStrictN}/${g.gcLenientN}, black ok ${g.gcBlackOk}, streak max ${g.gcExpandStreakMax}`);
   flush();
@@ -199,6 +243,7 @@ const inLive = async () => (await get('agentstatus'))?.worldLoaded === true && (
 try {
   const st = await ag('game_state');
   if (!st.ok || st.result.sub_state !== 'LiveModeState') throw new Error(`needs a world in live mode (${st.error ?? st.result?.sub_state})`);
+  await fixesOn();
   if (values.control) {
     if (!String(st.result.load_file ?? '').includes(NAME)) throw new Error(`control needs ${NAME} loaded, not ${st.result.load_file}`);
     try {
@@ -233,6 +278,7 @@ try {
       (out.reloadPeak ??= {})[`menu${sfx}`] = await stopM(); // unload + load: the compaction itself must not run out of address space
       log(`menu route${sfx}: unload ${out.phases[`menuMs${sfx}`]} ms, load ${out.phases[`loadMs${sfx}`]} ms, cycle ${out.phases[`reloadCycleMs${sfx}`]} ms (save included)`);
       await ag('quiet_ui', { memories_off: true });
+      await fixesOn();
       await mark(`sr-reload${sfx}`);
       await play(Number(values.after));
       await mark(`sr-reload10${sfx}`);
@@ -248,11 +294,13 @@ try {
       out.phases.directCycleMs = Date.now() - td;
       out.reloadPeak.direct = await stopD();
       log(`direct route: cycle ${out.phases.directCycleMs} ms (save included)`);
+      await fixesOn();
       await mark('sr-direct');
       await play(Number(values.after));
       await mark('sr-direct10');
     }
   }
+  if (values['native-flat']) for (const f of flatFails(out.marks, values['native-flat'])) { out.errors.push(f); log(`FAIL: ${f}`); process.exitCode = 1; }
 } catch (e) {
   out.errors.push(String(e).split('\n')[0]);
   log(`FAIL: ${out.errors.at(-1)}`);

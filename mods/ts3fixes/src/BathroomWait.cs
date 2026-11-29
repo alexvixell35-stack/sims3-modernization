@@ -138,7 +138,7 @@ namespace Ts3Fixes
             if (d == null || !d.IsHuman || !d.ChildOrAbove) return "not a toilet user";
             if (s.IsSleeping) return "asleep";
             foreach (InteractionInstance i in s.InteractionQueue.InteractionList)
-                if (!i.Autonomous) return "user command";
+                if (HhDirected(i)) return "user command";  // the shared order test (HhShared.cs)
             if (s.InteractionQueue.GetInteractionSatisfying(CommodityKind.Bladder) != null) return "already going";
             InteractionInstance cur = s.CurrentInteraction;
             if (cur != null && cur.SatisfiesCommodity(CommodityKind.Hunger)) return "eating";
@@ -158,7 +158,7 @@ namespace Ts3Fixes
                 SimQueue line = t.SimLine;
                 if (line != null && line.HasMembers()) continue;  // somebody is in its line: the push would only join it
                 if (t.Repairable != null && t.Repairable.Broken) continue;
-                if (home.RoomLockedByPrivacy(s, t.RoomId)) continue;
+                if (home.RoomLockedByPrivacy(s, t.RoomId) && !FbOpenFor(s, t, true)) continue;  // familybath (docs/686 §44): a room held only by a household member's shower or bath is open for the toilet
                 BwClaim c;
                 if (claim.TryGetValue(t.ObjectId.Value, out c) && c.S != s)
                 {

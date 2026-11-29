@@ -116,6 +116,8 @@ static const BYTE* const g_jitSse2 = (const BYTE*)(uintptr_t)0x01234374;  // EA'
 static bool g_jitSse3;  // MONOHOST_JITWIDE=1: group 512 and methods with clauses are unchanged here (docs/537 §10)
 static bool g_jitC5 = true;  // MONOHOST_JITC2 bit 256: the direct internal calls (the templates of the group go by table)
 static bool g_jitLazy, g_jitLazyPass;  // MONOHOST_JITLAZY (docs/207 §12); the lazy body is being emitted
+#define JYB_SWITCH_DECLARED
+static bool g_jitYbInline;  // MONOHOST_JITYBI (docs/537 §39, ../ts3native/monojit-ybi.h)
 // docs/537 §20 A, off by default. MONOHOST_JITCALLEXIT=1 ([MonoJit] CallExit): a callee with hot exits still gets a lazy body
 // (its exits write the frame first, as the cold ones do), the pure Array icalls GetLength / GetLowerBound / GetRank run inline,
 // and a guarded callvirt takes a boxed value-type receiver (this = box + 4, as EA's 0xE54B3E).
@@ -126,6 +128,11 @@ static bool g_jitVtOps;
 // docs/537 §20 B2b, off by default. MONOHOST_JITNEWVT=1 ([MonoJit] NewVt, game key not added yet): newobj of a value-type class
 // calls the ctor's lazy body natively (this = the vt cursor, EA's 0xE5620C), see EmitLazyCall
 static bool g_jitNewVt;
+// docs/537 §35 (J5), off by default. MONOHOST_JITLAZYRETVT=1 ([MonoJit] LazyRetVt): ret.vt in a lazy body returns natively (EA's
+// 0xE5923E memcpy into retval->data.p, then the call site's 8-byte retval copy), same code as monojit.cpp
+static bool g_jitLazyRetVt;
+static DWORD g_jitRetVtOp = 0xFFFF;
+static LONG g_jitLazyRetVtN;
 static int g_jitNewVtSites;
 // handoff C3, off by default. MONOHOST_JITFASTCOPY=1 (game key not added yet): Array.FastCopy runs inline at its call site for
 // same-element value-type arrays without references (EA's memmove path); every other input exits to EA's call (JitFastCopy)
@@ -148,6 +155,14 @@ static void JcLazyStub();
 static void JcInlineStub();
 static void* g_jcInlineStubP = (void*)JcInlineStub;  // an inlined site calls through this cell: its code is built in a scratch buffer
 static void JitCompiled(u8* rm);  // compiler (below)
+// docs/537 §37, the game's [MonoJit] YieldBodiesClauses in the host (MONOHOST_JITYBC=1): HostTest.JitYbClauseBody joins the list and
+// compiles as the game's clause yield body: every call is an exit, the catch / finally handler positions keep EA's words and have
+// no entry, a native run ends at each clause boundary (ip stored, re-entered through JitEnter). JitYbClauseTask runs it as a task,
+// interpreted and compiled: sleeps inside try regions and a catch handler, throws out of compiled runs, nested finallys.
+static bool g_jitYbc;
+static volatile LONG g_jitYbcSplitRuns;
+static int g_jitYbcMeth, g_jitYbcHnd, g_jitYbcSplits, g_jitYbcPos;
+static const char kJitYbcBody[] = "MonoHostTest.HostTest.JitYbClauseBody";
 static void JitPreTransform(u8* rm, void* ctx);  // inliner (below)
 static u8* g_xformTramp;
 // ---- round 10 C2 (docs/207 §13): static fields, stobj, the array and string stores ----
@@ -193,7 +208,7 @@ static void* __cdecl JitTransformHook(u8* rm, void* ctx) {
     JitMethodName(rm, name, sizeof(name));
     if (!JitListed(name)) return exc;
     EnterCriticalSection(&g_jitCs);
-    if (g_jitMode >= 2 && (g_jitInline || g_jitLazy)) JitPreTransform(rm, ctx);  // first: callees dump and compile before rm
+    if (g_jitMode >= 2 && (g_jitInline || g_jitLazy || g_jitYbInline)) JitPreTransform(rm, ctx);  // first: callees dump and compile before rm
     JitDumpMethod(rm, name);
     if (g_jitMode >= 2) JitCompiled(rm);
     LeaveCriticalSection(&g_jitCs);
@@ -221,6 +236,7 @@ enum JitKind : u8 {
     K_INITOBJ, K_ISINST, K_SHRUN8, K_LDFP, K_STFP, K_STINARGFP, K_LDCFP,  // round 10 C5 (docs/207 §16.3)
     K_STFLDVT, K_LDELEMVT, K_STELEMVT, K_LDOBJVT, K_STOBJVT,  // docs/537 §20 B1, group 1024 (MONOHOST_JITVTOPS=1)
     K_FCMP, K_FBRS, K_FBR,  // docs/221, the float compares
+    K_BC8S, K_BC8, K_LDC8,  // docs/537 §39, group 2048 (MONOHOST_JITI8=1, the game's [MonoJit] I8Tmpl): the i8 compare-and-branches and ldc.i8
     K_FARITH, K_FNEG, K_FILD, K_FR4R8, K_CVT, K_FISTT, K_LDINDFP, K_STINDFP, K_LDSTR, K_LDTOKEN, K_CASTCLASS  // S5, group 512: stay last
 };
 // width: 1 = i1, 2 = u1, 3 = i2, 4 = u2, 5 = 32-bit, 6 = 64-bit, 7 = r4 (x87), 8 = typed by the field or class at compile
@@ -277,6 +293,14 @@ static const struct { const char* name; u8 kind, width; int x; } kJitTmpl[] = {
     {"beq.i4", K_BC, 0, 0x84}, {"bne.un.i4", K_BC, 0, 0x85}, {"blt.i4", K_BC, 0, 0x8C}, {"ble.i4", K_BC, 0, 0x8E},
     {"bgt.i4", K_BC, 0, 0x8F}, {"bge.i4", K_BC, 0, 0x8D}, {"blt.un.i4", K_BC, 0, 0x82}, {"ble.un.i4", K_BC, 0, 0x86},
     {"bgt.un.i4", K_BC, 0, 0x87}, {"bge.un.i4", K_BC, 0, 0x83},
+    // docs/537 §39 I8Tmpl (group 2048): x = jcc | 0x100 b - a | 0x200 equality (EmitBr8, ../ts3native/monojit-ybi.h)
+    {"ldc.i8", K_LDC8, 6, 0},
+    {"beq.i8.s", K_BC8S, 0, 0x284}, {"bne.un.i8.s", K_BC8S, 0, 0x285}, {"blt.i8.s", K_BC8S, 0, 0x8C}, {"bge.i8.s", K_BC8S, 0, 0x8D},
+    {"bgt.i8.s", K_BC8S, 0, 0x18C}, {"ble.i8.s", K_BC8S, 0, 0x18D}, {"blt.un.i8.s", K_BC8S, 0, 0x82}, {"bge.un.i8.s", K_BC8S, 0, 0x83},
+    {"bgt.un.i8.s", K_BC8S, 0, 0x182}, {"ble.un.i8.s", K_BC8S, 0, 0x183},
+    {"beq.i8", K_BC8, 0, 0x284}, {"bne.un.i8", K_BC8, 0, 0x285}, {"blt.i8", K_BC8, 0, 0x8C}, {"bge.i8", K_BC8, 0, 0x8D},
+    {"bgt.i8", K_BC8, 0, 0x18C}, {"ble.i8", K_BC8, 0, 0x18D}, {"blt.un.i8", K_BC8, 0, 0x82}, {"bge.un.i8", K_BC8, 0, 0x83},
+    {"bgt.un.i8", K_BC8, 0, 0x182}, {"ble.un.i8", K_BC8, 0, 0x183},
     {"ldlen", K_LDLEN, 0, 0},
     {"ldelem.i1", K_LDELEM, 1, 0}, {"ldelem.u1", K_LDELEM, 2, 0}, {"ldelem.i2", K_LDELEM, 3, 0}, {"ldelem.u2", K_LDELEM, 4, 0},
     {"ldelem.i4", K_LDELEM, 5, 0}, {"ldelem.u4", K_LDELEM, 5, 0}, {"ldelem.i", K_LDELEM, 5, 0}, {"ldelem.ref", K_LDELEM, 5, 0},
@@ -920,6 +944,16 @@ static bool JitTryInline(Em& e, const unsigned short* ip, DWORD op, const u8* ca
     { char nm[256]; Log("jitinline %s\n", JitMethodName(c, nm, sizeof(nm))); }
     return true;
 }
+// docs/537 §39: the game's I8Tmpl emitters and YbInline (MONOHOST_JITI8, MONOHOST_JITYBI); the corpus kernels JitKYB.* use the same rules
+#define JYB_FORCEJIT 0x00E5637Du
+#define JYB_PROXY 0x01220EC0u
+#define JYB_OPLEN(w) (((const u8*)(uintptr_t)OPLEN)[w])
+#define JYB_SUPER(w) ((const u8*)(uintptr_t)(SUPERDESC + 0x48 * ((w) - 0x1AA)))
+#define JYB_OPNAME(op) (((const char* const*)(uintptr_t)0x11949E0)[op])
+#define JYB_LOG(...) (Log(__VA_ARGS__), Log("\n"))
+#define JYB_TESTKEY "JitKYB"
+#include "../ts3native/monojit-ybi.h"
+static bool JybCalleeKeyed(const u8* c) { char nm[256]; return JybKeyName(JitMethodName(c, nm, sizeof(nm))); }
 // con.callvirt (0xED, round 10 C1 leftovers): EA's callvirt handler 0xE549EB serves both and reads the constrained class
 // from word 3 and the method from word 4 (width 5). A struct class (0xE52160: byval type VALUETYPE and not an enum, or a
 // generic instance of a struct) is copied to the vt stack; any other type goes through stackval_from_data (0xE521A0),
@@ -955,6 +989,29 @@ static void JitMarkCold(int n, const unsigned short* posOp, bool* cold) {
 // (words); handler length at +0x10 [inferred: Mono's MonoExceptionClause; the dump line checks it lies in the code]. The lazy body
 // never runs a protected word: EA's frame is written first (JitLazyMat), so EA's clause search and leave / endfinally see the frame
 // an uncompiled call leaves, and a handler resumes in the normal body.
+// docs/537 §37: same code as the game's JitYbClauseMap (native/ts3native/monojit.cpp)
+static const char* JitYbClauseMap(const u8* rm, int n, const int* posW, const bool* posReal, int words, bool* hnd, bool* split) {
+    for (int k = 0; k < n; k++) hnd[k] = split[k] = false;
+    const DWORD* cl = *(const DWORD* const*)(rm + 0x18);
+    if (!cl) return "a yield body without its clause table";
+    for (int i = 0; i < rm[0x41]; i++, cl += 6) {
+        if (cl[0] != 0 && cl[0] != 2) return "a yield body clause that is not a catch or a finally";
+        for (int r = 1; r <= 3; r += 2) {
+            if (cl[r] > (DWORD)words || cl[r + 1] > (DWORD)words - cl[r]) return "a yield body clause range past the code";
+            const DWORD lo = cl[r], hi = cl[r] + cl[r + 1];
+            bool atLo = false, atHi = hi == (DWORD)words;
+            for (int k = 0; k < n; k++) {
+                const DWORD w = (DWORD)posW[k];
+                if (r == 3 && w >= lo && w < hi) hnd[k] = true;
+                if (w != lo && w != hi) continue;
+                if (!posReal[k]) return "a clause boundary inside a superop";
+                split[k] = true, atLo |= w == lo, atHi |= w == hi;
+            }
+            if (!atLo || !atHi) return "a clause boundary that is not an instruction start";
+        }
+    }
+    return NULL;
+}
 static bool JitClauseMark(const u8* rm, int n, const int* posW, int words, bool* prot) {
     for (int k = 0; k < n; k++) prot[k] = false;
     const DWORD* cl = *(const DWORD* const*)(rm + 0x18);
@@ -1192,6 +1249,24 @@ static void EmitLazyRet(Em& e, const unsigned short* ip, DWORD op, const u8* rm,
     Fix(slow, e.p);
     EmitExit(e, ip, op, true);
 }
+// LazyRetVt (docs/537 §35): see monojit.cpp EmitLazyRetVt (same bytes)
+static void EmitLazyRetVt(Em& e, const unsigned short* ip, DWORD op, const u8* rm) {
+    const unsigned short w3E = *(const unsigned short*)(rm + 0x3E);
+    const DWORD size = *(const DWORD*)(ip + 1);
+    e.op(0x8D, EAX, EBX, w3E + 8); e.rr(0x39, ESI, EAX);
+    u8* slow = e.jcc(0x87);
+    e.opEsp(0x8B, EAX, 4 + B_RSLOT); e.op(0x8B, EAX, EAX, 0);
+    e.op(0x8B, ECX, ESI, -8);
+    VtCopy(e, EAX, ECX, size);
+    e.op(0x8B, EAX, EBP, 8); e.op(0x8B, EAX, EAX, 0x13C); e.op(0x89, EBX, EAX, 0);
+    e.b(0xC3);
+    Fix(slow, e.p);
+    EmitExit(e, ip, op, true);
+    if (InterlockedIncrement(&g_jitLazyRetVtN) <= 32) {
+        char nm[256];
+        Log("jitlazy retvt %s (%lu bytes)\n", JitMethodName(rm, nm, sizeof(nm)), (unsigned long)size);
+    }
+}
 
 // before a listed method is compiled: transform the instance callees of its call / callvirt sites that are not transformed
 // yet (EA would at their first call), so the inliner can read their mint code. Transform builds code only; a failure
@@ -1212,7 +1287,7 @@ static void JitPreTransform(u8* rm, void* ctx) {
             // instance callees for the inliner; with lazy frames static ones too (a lazy call site bakes in the callee's frame layout).
             // A virtual one is left to its guard site, except a con.call's: that target is static, and an interface implementation
             // such as UInt64.Equals(ulong) is "virtual final" in metadata (round 10 C1: its site compiled as an exit before).
-            if (c && mm && !(*(const DWORD*)(c + 0x44) & 0x100) && ((*(const DWORD*)(c + 0x44) & 0x200) || g_jitLazy) && (w == 0xEB || !(*(const unsigned short*)mm & 0x40)))
+            if (c && mm && !(*(const DWORD*)(c + 0x44) & 0x100) && ((*(const DWORD*)(c + 0x44) & 0x200) || g_jitLazy || (g_jitYbInline && !*(const DWORD*)(c + 0x24) && JybCalleeKeyed(c))) && (w == 0xEB || !(*(const unsigned short*)mm & 0x40)))
                 JitTransformHook(c, ctx);
         }
         if (w == 0xF4 && g_jitNewVt && g_jitLazy) {  // B2b: a value-type ctor's site bakes in its frame sizes too
@@ -1269,8 +1344,11 @@ static void JitCompiled(u8* rm) {
     // first gets its lazy body, then the normal one; label[] and fix[] end as the normal body's.
     char clName[256];
     const bool clauseOk = g_jitClauseLazy && (!g_jitClauseList || (rm[0x41] == 2 && words == 408 && !strcmp(JitMethodName(rm, clName, sizeof(clName)), "System.Array.Copy")));
-    bool lazyOk = g_jitLazy && !g_jitExitAll && (!rm[0x41] || clauseOk);
-    static bool posCold[4096], posProt[4096];
+    static bool posCold[4096], posProt[4096], posHnd[4096], posSplit[4096];
+    const bool ybc = g_jitYbc && rm[0x41] && !strcmp(JitMethodName(rm, clName, sizeof(clName)), kJitYbcBody);  // docs/537 §37
+    int ybcHnd = 0, ybcSplit = 0;
+    if (ybc) if (const char* no = JitYbClauseMap(rm, n, posW, posReal, words, posHnd, posSplit)) { Log("jit: clause yield body %s refused: %s\n", clName, no); return; }
+    bool lazyOk = g_jitLazy && !g_jitExitAll && (!rm[0x41] || clauseOk) && !ybc;
     if (lazyOk) JitMarkCold(n, posOp, posCold), lazyOk = JitClauseMark(rm, n, posW, words, posProt);
     for (int k = 0; k < n && lazyOk; k++) {
         const JitOpInfo t = posOp[k] < 0x1C1 ? g_opInfo[posOp[k]] : JitOpInfo{K_EXIT, 0, 0};
@@ -1281,10 +1359,10 @@ static void JitCompiled(u8* rm) {
         if ((g_jitPureIcalls || g_jitFastCopy) && (posOp[k] == 0xEA || posOp[k] == 0xEC) && posReal[k])  // native, not a call (the game's rule)
             if (const int pk = JitPureIcall(code + posW[k], posOp[k], rm)) if (pk == 4 ? g_jitFastCopy : g_jitPureIcalls) continue;
         // CallExit: a hot exit (and ret.vt) writes the frame first and then is EA's, as a cold one: the body stays lazy
-        if ((t.kind == K_EXIT && !posCold[k] && !ce) || (t.kind == K_RET && posOp[k] != 0x06 && posOp[k] != 0x07 && !ce)) lazyOk = false;
+        if ((t.kind == K_EXIT && !posCold[k] && !ce) || (t.kind == K_RET && posOp[k] != 0x06 && posOp[k] != 0x07 && !(g_jitLazyRetVt && posOp[k] == g_jitRetVtOp) && !ce)) lazyOk = false;
     }
     if (g_jitCodeEnd - (g_jitCode + g_jitCodeUsed) < (lazyOk ? 512 : 256) * n + 512) { Log("jit: code pool full\n"); return; }
-    static u8* label[4096];
+    static u8* label[4096], *entry[4096];  // entry: JitEnter's address of a position (behind the §37 split stub)
     static struct { u8* rel; int targetW; bool abs; } fix[4096];  // abs: a switch table slot takes the label itself
     static int wordToPos[65536];
     for (int k = 0; k < words; k++) wordToPos[k] = -1;
@@ -1304,6 +1382,16 @@ static void JitCompiled(u8* rm) {
         }
         for (int k = 0; k < n; k++) {
             label[k] = e.p;
+            if (ybc && posSplit[k] && !posHnd[k]) {  // §37: a native run ends at a clause boundary (the game's EmitYbSplit)
+                e.incAbs(&g_jitYbcSplitRuns);
+                e.b(0xBF); e.d((DWORD)(uintptr_t)(code + posW[k]));  // mov edi, ip
+                e.op(0x89, EDI, EBP, -4);                             // mov [ebp-4], edi
+                e.movRI(EAX, JIT_OP);
+                e.rr(0x8B, EAX, EDX);
+                e.b(0xFF); e.b(0x25); e.d(MINT_TABLE + JIT_OP * 4);
+                ybcSplit++;
+            }
+            entry[k] = e.p;
             if (g_jitCover || g_jitBench) JitGateEmit(e, k, posOp[k]);
             if (g_jitCountOn && g_jitMethN < 4096) e.incAbs(&g_jitPosRun[g_jitMethN]);  // the index this method gets if it compiles
             const unsigned short* ip = code + posW[k];
@@ -1311,6 +1399,7 @@ static void JitCompiled(u8* rm) {
             JitOpInfo t = op < 0x1C1 ? g_opInfo[op] : JitOpInfo{K_EXIT, 0, 0};
             if (g_jitExitAll) t.kind = t.kind == K_RET ? K_RET : K_EXIT;
             if (g_jitLazyPass && posProt[k]) { EmitExit(e, ip, op, false); ex++; continue; }  // ClauseLazy: EA runs the region on its frame
+            if (ybc && posHnd[k]) { EmitExit(e, ip, op, false); ex++, ybcHnd++; continue; }  // §37: a handler word is EA's
             int w = t.width, o16 = (short)ip[1];
             unsigned u16 = ip[1];
             u8* exitRel[3] = {NULL, NULL, NULL};
@@ -1508,6 +1597,11 @@ static void JitCompiled(u8* rm) {
                 e.op(0x8B, EAX, ESI, -16); e.addEsi(-16); e.op(0x3B, EAX, ESI, 8);
                 fix[nf].rel = e.jcc(t.x), fix[nf].abs = false, fix[nf++].targetW = tw; break;
             }
+            case K_BC8S: case K_BC8: {  // docs/537 §39 I8Tmpl
+                const int tw = posW[k] + (t.kind == K_BC8S ? o16 : *(const int*)(ip + 1));
+                fix[nf].rel = EmitBr8(e, t.x), fix[nf].abs = false, fix[nf++].targetW = tw; break;
+            }
+            case K_LDC8: EmitLdc8(e, ip); break;
             case K_LDLEN: e.op(0x8B, EAX, ESI, -8); e.rr(0x85, EAX, EAX); exitRel[0] = e.jcc(0x84); e.op(0x8B, EAX, EAX, 8); e.op(0x89, EAX, ESI, -8); break;
             case K_LDELEM: {  // null and bounds checks exit before any change; element at data + 0x10
                 int sz = w <= 2 ? 1 : w <= 4 ? 2 : w == 5 || w == 7 ? 4 : 8, sc = sz == 1 ? 0 : sz == 2 ? 1 : sz == 4 ? 2 : 3;
@@ -1676,14 +1770,16 @@ static void JitCompiled(u8* rm) {
                 break;  // conv.i4.i8: the low word already is the result
             default:
                 if (g_jitLazyPass && (op == 0x06 || op == 0x07)) { EmitLazyRet(e, ip, op, rm, op == 0x06); nat++; continue; }
-                if (op == 0xEA && g_jitC5 && !g_jitLazyPass) {
+                if (g_jitLazyPass && g_jitLazyRetVt && op == g_jitRetVtOp) { EmitLazyRetVt(e, ip, op, rm); nat++; continue; }
+                if (op == 0xEA && g_jitC5 && !g_jitLazyPass && !ybc) {
                     if (const DWORD fn = JitIcallFn(ip, rm)) { exitRel[0] = EmitIcall(e, fn); break; }
                 }
-                if ((op == 0xEA || op == 0xEC) && (g_jitPureIcalls || g_jitFastCopy) && posReal[k])
+                if ((op == 0xEA || op == 0xEC) && (g_jitPureIcalls || g_jitFastCopy) && posReal[k] && !ybc)  // §37: region code, every call an exit
                     if (const int pk = JitPureIcall(ip, op, rm))
                         if (pk == 4 ? g_jitFastCopy : g_jitPureIcalls) { EmitPureIcall(e, pk, exitRel); break; }
-                if ((op == 0xEA || op == 0xEC || (op == 0xEB && g_jitInline >= 2)) && g_jitInline && posReal[k] && JitTryInline(e, ip, op, rm)) { nat++; continue; }
-                if ((op == 0xEA || op == 0xEB || op == 0xEC || op == 0xED || (op == 0xF4 && g_jitNewVt)) && g_jitLazy && !(g_jitLeafOnly && g_jitLazyPass) && posReal[k] && EmitLazyCall(e, ip, op, rm)) { nat++; continue; }
+                if ((op == 0xEA || op == 0xEC || (op == 0xEB && g_jitInline >= 2)) && g_jitInline && !ybc && posReal[k] && JitTryInline(e, ip, op, rm)) { nat++; continue; }
+                if (g_jitYbInline && !ybc && posReal[k] && JitYbiSite(e, ip, op, rm)) { nat++; continue; }  // docs/537 §39
+                if ((op == 0xEA || op == 0xEB || op == 0xEC || op == 0xED || (op == 0xF4 && g_jitNewVt)) && g_jitLazy && !ybc && !(g_jitLeafOnly && g_jitLazyPass) && posReal[k] && EmitLazyCall(e, ip, op, rm)) { nat++; continue; }
                 EmitExit(e, ip, op, t.kind == K_RET);
                 ex++;
                 continue;
@@ -1722,9 +1818,10 @@ static void JitCompiled(u8* rm) {
     for (int f = 0; f < nf; f++) branch0 |= fix[f].targetW == 0;
     M.verifyOk = !rm[0x41] && !branch0;
     for (int k = 0; k < n; k++) {
+        if (ybc && posHnd[k]) continue;  // §37: never patched, never entered
         JitEnt* en = JitAdd((DWORD)(uintptr_t)(code + posW[k]));
         if (!en) return;
-        en->native = label[k], en->orig = code[posW[k]], en->rm = rm;
+        en->native = entry[k], en->orig = code[posW[k]], en->rm = rm;
         g_jitPos[g_jitPosN] = (unsigned short)posW[k];
         g_jitOrigW[g_jitPosN++] = code[posW[k]];
     }
@@ -1735,6 +1832,12 @@ static void JitCompiled(u8* rm) {
     g_jitCodeUsed += M.bytes + 1;
     g_jitCodeUsed = (g_jitCodeUsed + 15) & ~(size_t)15;
     if (g_jitPatched) for (int k = M.pos0; k < M.posN; k++) code[g_jitPos[k]] = JitWord(g_jitOrigW[k]);
+    if (ybc) {
+        g_jitYbcMeth++, g_jitYbcHnd += ybcHnd, g_jitYbcSplits += ybcSplit, g_jitYbcPos += n;
+        Log("jit: clause yield body %s (docs/537 §37): %d clauses, %d of %d positions in handlers stay EA's, %d split sites, %d native, %d exits\n", M.name, rm[0x41], ybcHnd, n, ybcSplit, nat, ex);
+        const DWORD* cl = *(const DWORD* const*)(rm + 0x18);
+        for (int i = 0; i < rm[0x41]; i++) Log("jit:   clause %d: kind %lu try %lu+%lu handler %lu+%lu\n", i, cl[6 * i], cl[6 * i + 1], cl[6 * i + 2], cl[6 * i + 3], cl[6 * i + 4]);
+    }
     if (lazyEntry) {
         bool leaf = true;  // the jit-hot.ts --coverage row: leaf = DirectLeaf=1 can enter it (no call but in a cold run)
         for (int k = 0; k < n; k++) leaf &= !(posOp[k] >= 0xEA && posOp[k] <= 0xED) || posCold[k];
@@ -2413,6 +2516,7 @@ static void JitStats() {
     if (g_jitRtOn || g_jrtCtr.rtdKillWhy)
         Log("jit ret teardown: on %ld, sites %ld, bails %ld, verified %ld, MISMATCH %ld, skipped %ld, faults %ld, kill %ld\n", g_jrtCtr.rtdOn, g_jrtCtr.rtdSites,
             g_jrtCtr.rtdBails, g_jrtCtr.rtdVerified, g_jrtCtr.rtdMismatch, g_jrtCtr.rtdVSkipped, g_jrtCtr.rtdFaults, g_jrtCtr.rtdKillWhy);
+    if (g_jitYbInline) Log("jit: ybinline sites static %ld, guard %ld, bound %ld; keyed sites refused %ld; bound calls run %ld\n", g_jybHits[0], g_jybHits[1], g_jybHits[2], g_jybNo, g_jybRuns);
     if (g_jitInline) Log("jit: inlined call sites %ld, sites refused by the inliner %ld, fast paths run %ld (count mode)\n", g_jitInlined, g_jitInlineNo, g_jitInlineHits);
     if (g_jitLazy) {
         int gf = 0;
@@ -2563,6 +2667,52 @@ static int JitMotiveYieldOnce(bool compiled, int n, int* runs) {
     const int r = k.done && !k.exc && !k.fault && k.result ? I32(k.result) : INT_MIN;
     if (k.state) ((TaskFree)0xE53E80)(k.state), k.state = NULL;
     return r;
+}
+// docs/537 §37: HostTest.JitYbClause(n) as a task, interpreted then compiled. The same hash, the same number of runs (yields) and
+// the same counts of throws / finally bodies / sleeps prove that EA's clause search, leave and endfinally find the same clauses for
+// throws out of compiled runs, and that a yield inside a try resumes into compiled code with the try still in force.
+static int JitYbClauseOnce(bool compiled, int n, int* runs, int* st) {
+    static int arg;
+    static void* targs[1] = {&arg};
+    arg = n;
+    JitSetPatched(compiled);
+    FakeHostOnce();
+    HostTask& k = g_tasks[3];
+    k = HostTask{};
+    k.id = 0x0000ABCD00000045ULL;
+    k.state = ((TaskNew)0xE52D70)(Meth(g_testK, "JitYbClause", 1), NULL, targs, &k.exc);
+    k.wake = g_tick;
+    for (int i = 0; i < 8 * n + 64 && !k.done; i++, g_tick++) {
+        if (k.wake <= g_tick) RunTask(k);
+        HostTickGc();
+    }
+    *runs = k.runs;
+    if (k.exc) {
+        char t[128] = "", msg[256] = ""; void* in = NULL;
+        Describe(k.exc, t, msg, &in);
+        Log("jit ybclause: %s task ended by %s: %s\n", compiled ? "compiled" : "interpreted", t, msg);
+    }
+    const int r = k.done && !k.exc && !k.fault && k.result ? I32(k.result) : INT_MIN;
+    if (k.state) ((TaskFree)0xE53E80)(k.state), k.state = NULL;
+    for (int s = 0; s < 3; s++) { static int ka; static void* a1[1] = {&ka}; ka = s; st[s] = I32(T("JitYbClauseStat", 1, a1)); }
+    return r;
+}
+static void JitYbClauseTask() {
+    if (!g_jitYbc || !Meth(g_testK, "JitYbClause", 1)) return;
+    const int n = 120, vOn = g_jitVerifyOn;
+    int ri = 0, rc = 0, si[3] = {0}, sc[3] = {0};
+    g_jitVerifyOn = 0;
+    const int hi = JitYbClauseOnce(false, n, &ri, si);
+    const LONG sp0 = g_jitYbcSplitRuns;
+    const int hc = JitYbClauseOnce(true, n, &rc, sc);
+    g_jitVerifyOn = vOn;
+    JitSetPatched(true);
+    const bool same = hi != INT_MIN && hi == hc && ri == rc && !memcmp(si, sc, sizeof(si));
+    const bool ran = g_jitYbcMeth == 1 && g_jitYbcHnd > 0 && g_jitYbcSplits > 0 && g_jitYbcSplitRuns > sp0 && sp0 == 0 && si[0] > 0 && si[2] > 0 && ri > 1;
+    Log("jit ybclause: %d rounds, interpreted %08X in %d runs (thrown %d, finally %d, slept %d), compiled %08X in %d runs (thrown %d, finally %d, slept %d); "
+        "body %d positions, %d in handlers, %d split sites, %ld split runs: %s\n",
+        n, hi, ri, si[0], si[1], si[2], hc, rc, sc[0], sc[1], sc[2], g_jitYbcPos, g_jitYbcHnd, g_jitYbcSplits, g_jitYbcSplitRuns - sp0,
+        !same ? "DIFFER" : !ran ? "NOT PROVEN (the body did not compile as a clause yield body, or nothing threw / slept)" : "same");
 }
 static bool JitMotiveListed() { return JitListed("Sims3.Gameplay.Autonomy.Motive.UpdateMotiveWithDecay") && Meth(g_testK, "JitMotiveYield", 1); }
 static void JitMotiveCoverage(bool log) {  // reads and clears the counters
@@ -2733,6 +2883,7 @@ static bool JitQuickRun() {
 static void JitBenchRun() {
     JitPrepRun();
     char cv[8] = "";
+    if (g_jitMode >= 2) JitYbClauseTask();  // docs/537 §37 (MONOHOST_JITYBC=1); before the corpus, as the motive yield task
     if (g_jitMode >= 2 && GetEnvironmentVariableA("MONOHOST_JITCORPUS", cv, sizeof(cv)) && cv[0] == '1') JitCorpusRun();
     if (g_jitMode < 2) {
         if (g_jitMode) for (int c = 0; c < JIT_CASES; c++) Log("jitbench warm case %d (%s): checksum %d\n", c, kJitCase[c], JitCase(c, 4096));
@@ -2926,7 +3077,12 @@ static bool InstallJit() {
         g_jitCallExit = GetEnvironmentVariableA("MONOHOST_JITCALLEXIT", x, sizeof(x)) && x[0] == '1';
         g_jitPureIcalls = g_jitCallExit && JitPureIcallsOk();
         if ((g_jitVtOps = GetEnvironmentVariableA("MONOHOST_JITVTOPS", x, sizeof(x)) && x[0] == '1')) c2 |= 1024;
+        if (GetEnvironmentVariableA("MONOHOST_JITI8", x, sizeof(x)) && x[0] == '1') c2 |= 2048;  // docs/537 §39 I8Tmpl
+        g_jitYbInline = GetEnvironmentVariableA("MONOHOST_JITYBI", x, sizeof(x)) && x[0] == '1';  // docs/537 §39 YbInline
+        Log("jit: switches I8Tmpl=%d YbInline=%d\n", (c2 & 2048) ? 1 : 0, g_jitYbInline ? 1 : 0);
         g_jitNewVt = GetEnvironmentVariableA("MONOHOST_JITNEWVT", x, sizeof(x)) && x[0] == '1';
+        g_jitLazyRetVt = GetEnvironmentVariableA("MONOHOST_JITLAZYRETVT", x, sizeof(x)) && x[0] == '1';
+        if (g_jitLazyRetVt) Log("jit lazyretvt: on (docs/537 §35)\n");
         g_jitBind = GetEnvironmentVariableA("MONOHOST_JITBIND", x, sizeof(x)) && x[0] == '1';  // docs/537 §22: the game's String bodies
         if (GetEnvironmentVariableA("MONOHOST_JITBOUNDCALL", x, sizeof(x)) && atoi(x) > 0)    // docs/537 §22: kJitBound row mask
             Log("jit boundcall: mask %s asked, 0x%X in force (rows whose EA bytes match)\n", x, JitBoundInit((unsigned)atoi(x)));
@@ -2940,7 +3096,7 @@ static bool InstallJit() {
         Log("jit: switches FastCopy=%d Ldsflda=%d ClauseLazy=%d DirectLeaf=%d\n", g_jitFastCopy ? 1 : 0, g_jitLdsflda ? 1 : 0, g_jitClauseLazy ? (g_jitClauseList ? 2 : 1) : 0, g_jitLeafOnly ? 1 : 0);
         if (g_jitCallExit && !g_jitPureIcalls) Log("jit: CallExit: the Array icall bytes differ, pure icalls stay EA calls\n");
         for (auto& t : kJitTmpl) {
-            const unsigned g = t.kind >= K_FARITH ? 512 : t.kind == K_LDFLDA || !strcmp(t.name, "ldfld.r4") || !strcmp(t.name, "ldfld.r8") || !strcmp(t.name, "stfld.r4") || !strcmp(t.name, "stfld.r8") ? 1
+            const unsigned g = t.kind >= K_FARITH ? 512 : t.kind == K_BC8S || t.kind == K_BC8 || t.kind == K_LDC8 ? 2048 : t.kind == K_LDFLDA || !strcmp(t.name, "ldfld.r4") || !strcmp(t.name, "ldfld.r8") || !strcmp(t.name, "stfld.r4") || !strcmp(t.name, "stfld.r8") ? 1
                 : t.kind == K_LDSFLD || t.kind == K_LDSFLDA || t.kind == K_STSFLD ? 2
                 : t.kind == K_STELEM || t.kind == K_STELEMREF || !strcmp(t.name, "ldelem.r4") || !strcmp(t.name, "ldelem.r8") ? 4
                 : t.kind == K_STOBJ ? 8 : t.kind == K_CKNULL || t.kind == K_STRLEN || t.kind == K_GETCHR ? 16
@@ -2952,6 +3108,8 @@ static bool InstallJit() {
             for (DWORD op = 0; op <= 0x1A8; op++)
                 if (!strcmp(names[op], t.name)) { g_opInfo[op] = {t.kind, t.width, t.x}; break; }
         }
+        for (DWORD op = 0; op <= 0x1A8; op++)
+            if (!strcmp(names[op], "ret.vt")) { g_jitRetVtOp = op; break; }
         g_jitTab = (JitEnt*)VirtualAlloc(NULL, sizeof(JitEnt) * (JIT_TAB_N + 4096), MEM_COMMIT | MEM_RESERVE, PAGE_READWRITE);
         g_jitCode = (u8*)VirtualAlloc(NULL, 8 << 20, MEM_COMMIT | MEM_RESERVE, PAGE_EXECUTE_READWRITE);  // the game's CodeKB default (T4096)
         g_jitCodeEnd = g_jitCode + (8 << 20);
@@ -2972,6 +3130,7 @@ static bool InstallJit() {
         if (g_jitCountOn) g_jitSite = (JitSite*)calloc(65536, sizeof(JitSite));
         g_jitInline = GetEnvironmentVariableA("MONOHOST_JITINLINE", x, sizeof(x)) ? atoi(x) : 0;
         g_jitLazy = GetEnvironmentVariableA("MONOHOST_JITLAZY", x, sizeof(x)) && x[0] == '1';
+        g_jitYbc = GetEnvironmentVariableA("MONOHOST_JITYBC", x, sizeof(x)) && x[0] == '1';  // docs/537 §37
         g_jitDumpCode = GetEnvironmentVariableA("MONOHOST_JITDUMPCODE", x, sizeof(x)) && x[0] == '1';
         g_jitVerifyOn = g_jitMode == 3 ? 1 : g_jitCountOn ? 2 : 0;
         if (g_jitMode == 3 && GetEnvironmentVariableA("MONOHOST_JITVERIFY", x, sizeof(x)) && !strcmp(x, "bench")) g_jitVerifyOn = 0;
@@ -3002,6 +3161,7 @@ static bool InstallJit() {
     } else
         for (const char* n : kJitList) g_jitNames[g_jitNameN++] = n;
     // MONOHOST_JITLISTADD=<comma list>: extra names after the default list (jit-piece-bench cases of methods the host list lacks)
+    if (g_jitYbc && g_jitNameN < 256) g_jitNames[g_jitNameN++] = "HostTest.JitYbClauseBody";  // docs/537 §37
     static char addBuf[2048];
     if (GetEnvironmentVariableA("MONOHOST_JITLISTADD", addBuf, sizeof(addBuf))) {
         char* ctx = NULL;

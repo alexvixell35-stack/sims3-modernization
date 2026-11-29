@@ -88,7 +88,7 @@ static void TestDoorMemoXGrow() {
 static void TestAskLent() {
     static_assert(offsetof(Ts3nCounters, auMode) == 0x4FFC && offsetof(Ts3nCounters, auStaleAfter) == 0x500C &&
                       offsetof(Ts3nCounters, dmxMode) == 0x5014 && offsetof(Ts3nCounters, dmxMismatch) == 0x5028 &&
-                      offsetof(Ts3nCounters, auSpare) == 0x5030 && sizeof(Ts3nCounters) == 6894 * 4,
+                      offsetof(Ts3nCounters, auSpare) == 0x5030 && sizeof(Ts3nCounters) == 6898 * 4,
                   "counters v126 layout (docs/registry.md)");
     Ts3nCounters& k = ts3native_counters;
     assert(k.version == 912);
@@ -202,11 +202,16 @@ static void TestAskLent() {
     t_hcScope = 2;  // an unseen job: the memo may answer it (household rule cases below)
     LONG c0 = g_hcFakeCalls;
     t_hcJob = 10, g_hcFakeAns = 2;
+    t_jobDoor = JobDoor();  // docs/183 §8: the job's asks for its "routefail job:" text (the worker clears it per job)
     assert(HcAsk(400) == 2 && k.dmxClear == 1 && k.dmxMiss == 1 && g_hcFakeCalls == c0 + 1);  // flip clears, miss, kept
+    assert(t_jobDoor.asks == 1 && t_jobDoor.live == 1 && !t_jobDoor.locked && t_jobDoor.nativeLocked == 1);
     t_hcJob = 11, g_hcFakeAns = 1;
     assert(HcAsk(400) == 2 && HcAsk(400, 0x77770000) == 2 && k.dmxHit == 2 && g_hcFakeCalls == c0 + 1);  // other job: memo
+    assert(t_jobDoor.asks == 3 && t_jobDoor.live == 1 && !t_jobDoor.locked);  // a memo answer is an ask, not a live one
     t_hcJob = 12;
     assert(HcAsk(401) == 1 && k.dmxMiss == 2);  // "locked": asked, not kept
+    assert(t_jobDoor.asks == 4 && t_jobDoor.live == 2 && t_jobDoor.locked == 1 && t_jobDoor.first[0] == 9 && !t_jobDoor.first[1] &&
+           t_jobDoor.first[2] == 3 && t_jobDoor.first[3] == 4 && t_jobDoor.first[4] == 1);  // the first locked: portal 9, rooms 3 > 4
     t_hcJob = 13;
     assert(HcAsk(401) == 1 && k.dmxMiss == 3 && g_hcFakeCalls == c0 + 3);
     k.snIc[14]++;  // SetPortalLockStatus: the row no longer holds
@@ -253,6 +258,23 @@ static void TestAskLent() {
     assert(HcAsk(500) == 2 && k.dmxClear == 2 && g_hcFakeCalls == c0 + 1);
     t_hcJob = 21, g_hcFakeAns = 1;
     assert(HcAsk(500) == 1 && k.dmxShadow == 1 && k.dmxMismatch == 1 && g_hcFakeCalls == c0 + 2);
+    // op 42: the mismatch waits for ts3fixes, bit by bit (live answer 1 at bits 288+, memo answer 2 at 320+), then frees the slot
+    assert(DmxKeyOp(0, 0) == 1 && DmxKeyOp(288, 1) == 1 && DmxKeyOp(289, 1) == 0 && DmxKeyOp(320, 1) == 0 && DmxKeyOp(321, 1) == 1);
+    assert(DmxKeyOp(352, 1) == 0 && DmxKeyOp(0, 2) == 1 && DmxKeyOp(0, 0) == 0);
+    // docs/585 §10: a door input changed while the checked ask was out (generation, delegate or lot hold): the row went stale
+    // during the ask, so it is not compared (no mismatch, the memo stays on) and the live answer is the one used
+    {
+        const LONG st0 = ts3native_doorgen.staleAsk, sd0 = ts3native_doorgen.staleDiff, sh0 = k.dmxShadow;
+        t_hcJob = 23, g_hcFakeAns = 1, g_hcFakeBump = 14;  // SetPortalLockStatus served before the ask
+        assert(HcAsk(500) == 1 && k.dmxShadow == sh0 && k.dmxMismatch == 1 && k.dmxMode == 2 && ts3native_doorgen.staleAsk == st0 + 1 &&
+               ts3native_doorgen.staleDiff == sd0 + 1);
+        g_hcFakeBump = 0, g_hcFakeAns = 2;
+        t_hcJob = 24;
+        assert(HcAsk(500) == 2);  // kept under the new generation
+        t_hcJob = 25, g_hcFakeAns = 1;
+        assert(HcAsk(500) == 1 && k.dmxShadow == sh0 + 1 && k.dmxMismatch == 2 && ts3native_doorgen.staleAsk == st0 + 1 &&
+               ts3native_doorgen.staleDiff == sd0 + 1);  // no change: still a mismatch
+    }
     // back to 1: rows from shadow mode are dropped; off: straight through, nothing counted
     k.dmxMode = 1, g_hcFakeAns = 2;
     t_hcJob = 22;

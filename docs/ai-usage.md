@@ -2830,3 +2830,11 @@ Budget per usage window (PLAN.md "Action plan"): lanes G + M 30%, lane H 50%, of
 | 2026-11-24 | 15:55 | 5h -, 7d 86% | G | bp-lothook-edit-town | |
 | 2026-11-24 | 16:13 | 5h -, 7d 87% | G | ip-tuneiso-off | |
 | 2026-11-24 | 16:30 | 5h -, 7d 87% | G | bp-lothook-edit-town | |
+| 2026-11-29 | 09:44 | 5h -, 7d 79% | G | bp-yb-on-m2 | |
+| 2026-11-29 | 10:00 | 5h -, 7d 79% | G | bp-yb-off-m2 | |
+| 2026-11-29 | 10:17 | 5h -, 7d 79% | G | sv-yb-on-m2 | |
+| 2026-11-29 | 10:31 | 5h -, 7d 79% | G | sv-yb-off-m2 | |
+| 2026-11-29 | 10:51 | 5h -, 7d 80% | G | bp-yb-on-m1 | |
+| 2026-11-29 | 10:51 | 5h -, 7d 80% | G | bp-yb-reload | |
+| 2026-11-29 | 10:51 | 5h -, 7d 80% | G | bp-yb-reload | |
+| 2026-11-29 | 12:44 | 5h -, 7d 81% | G | bp-ybc-on-m1-reload | |

@@ -46,6 +46,7 @@ namespace Ts3Agent
             RegisterDesignedRepros(); // DesignedReproHandlers.cs (lane L10 2026-11-15)
             RegisterStoveWall();
             RegisterLayout();
+            RegisterForcedRepro();
             RegisterPkgAbba();
             RegisterStory();
             RegisterHouseholds();
@@ -70,13 +71,200 @@ namespace Ts3Agent
             Dispatcher.Register("queues", Queues);
             Dispatcher.Register("seed_rng", SeedRng);
             Dispatcher.Register("test_env", TestEnv);
+            Dispatcher.Register("pond_skate", PondSkate);
+            Dispatcher.Register("skate_occult", SkateOccult);
             Dispatcher.Register("weather", WeatherCmd);  // gated live-only in GateHandlers
             RegisterFreshWorld();
             Dispatcher.Register("quiet_ui", QuietUi);
             Dispatcher.Register("autopilot", Autopilot);
             Dispatcher.Register("dialog_expect", DialogExpect);
+            Dispatcher.Register("rink_state", RinkState);
+            Dispatcher.Register("surf_line", SurfLine);
             RegisterGates(); // docs/179: game-mode gates wrap the handlers registered above
             StartAutopilot();
+        }
+
+        // Pond skating (2026-11-27, skate hang / frozen skater hunt, ts3fixes skateoccult: 33826 hang and 33883 frozen skater were both on the
+        // Central Park pond). The LotPond on the lot whose name has `lot` (default "Central Park"): corners, size, lanes (vertex
+        // count, length, shortest step, near-zero steps), every Sim whose current interaction targets it (skate state, minutes
+        // skated, route distance left, current route action), and the path EA would build for `sim` (default the first skater) on
+        // each lane. EA's CreateIceSkatingPath marks the route Succeeded whenever a lane has a vertex, so a bad lane is never caught
+        // by a plan: a path that cannot be followed returns from DoRoute at once (DoSkate then loops without a yield) or leaves the
+        // Sim routing in place (the skate callbacks that end a skate only run while the Sim travels).
+        static object PondSkate(Args a)
+        {
+            RequireLive();
+            string want = a.Str("lot", "Central Park").ToLowerInvariant();
+            Dictionary<string, object> r = Util.Obj();
+            Sims3.Gameplay.Pools.LotPond pond = null;
+            List<object> all = new List<object>();
+            foreach (Sims3.Gameplay.Pools.LotPond p in Sims3.Gameplay.Queries.GetObjects<Sims3.Gameplay.Pools.LotPond>())
+            {
+                string ln = p.LotCurrent != null ? p.LotCurrent.Name ?? "" : "";
+                all.Add(ln + " " + p.ObjectId.Value + ": outer " + PsLane(PsGet(p, "mOuterRouteVerts") as List<Vector3>[]));
+                if (pond == null && ln.ToLowerInvariant().IndexOf(want) >= 0) pond = p;
+            }
+            r["ponds"] = all;
+            if (pond == null) { r["pond"] = "none on a lot named like " + want; return r; }
+            r["pond"] = pond.LotCurrent.Name + " " + pond.ObjectId.Value + ", use count " + pond.UseCount;
+            r["pond_id"] = PsGet(pond, "mPondId");
+            r["clockwise"] = PsGet(pond, "mIsClockwise");
+            Vector3[] cv = PsGet(pond, "mCornerVectors") as Vector3[];
+            List<object> cs = new List<object>();
+            if (cv != null) foreach (Vector3 v in cv) cs.Add(v.x.ToString("F1") + "," + v.z.ToString("F1"));
+            r["corners"] = cs;
+            if (cv != null && cv.Length == 4) r["size"] = PsFlat(cv[1] - cv[0]).ToString("F2") + " x " + PsFlat(cv[1] - cv[2]).ToString("F2");
+            r["outer"] = PsLane(PsGet(pond, "mOuterRouteVerts") as List<Vector3>[]);
+            r["inner"] = PsLane(PsGet(pond, "mInnerRouteVerts") as List<Vector3>[]);
+            r["outer_route"] = PsLoop(pond.GetAllRouteVerts(Sims3.Gameplay.Objects.SkatingRink.Lane.Outside));  // EA's own vertex order
+            Dictionary<ulong, Sims3.Gameplay.Objects.SkatingRink.Lane> lanes = pond.Skaters;
+            r["skaters_registered"] = lanes != null ? lanes.Count : 0;
+            List<object> sk = new List<object>();
+            Sim first = null;
+            foreach (Sim s in Sims3.Gameplay.Queries.GetObjects<Sim>())
+            {
+                InteractionInstance c = s.InteractionQueue != null ? s.CurrentInteraction : null;
+                if (c == null || !object.ReferenceEquals(c.Target, pond)) continue;
+                if (first == null) first = s;
+                Sims3.Gameplay.ObjectComponents.RoutingComponent rc = s.SimRoutingComponent;
+                Sims3.Gameplay.Routing.RouteAction ra = rc != null ? rc.GetCurrentRouteAction() : null;
+                Dictionary<string, object> e = Util.Obj();
+                e["sim"] = s.FullName;
+                e["interaction"] = c.GetType().Name + (c.Autonomous ? " autonomous" : " pushed") + (c.Cancelled ? " cancelled" : "");
+                e["at"] = s.Position.x.ToString("F2") + "," + s.Position.z.ToString("F2");
+                e["routing"] = s.IsRouting;
+                e["left"] = rc != null ? Math.Round(rc.GetDistanceRemainingOnRoute(), 2) : -1;
+                e["action"] = ra != null ? ra.GetType().Name : "-";
+                Sims3.Gameplay.Objects.SkatingRink.Lane ln;
+                e["lane"] = lanes != null && lanes.TryGetValue(s.SimDescription.SimDescriptionId, out ln) ? ln.ToString() : "not registered";
+                object state = PsGet(c, "mSkateState"), started = PsGet(c, "mStartedSkatingTime"), limit = PsGet(c, "mTimeToSkateAutonomously");
+                e["state"] = state != null ? state.ToString() : "?";
+                if (started is Sims3.Gameplay.Utilities.DateAndTime)
+                    e["minutes_skated"] = Math.Round(Sims3.Gameplay.Utilities.SimClock.ElapsedTime(Sims3.Gameplay.Utilities.TimeUnit.Minutes, (Sims3.Gameplay.Utilities.DateAndTime)started), 1);
+                if (limit != null) e["autonomous_limit_min"] = limit;
+                e["queue"] = s.InteractionQueue.Count;
+                e["occult_skater"] = PsGet(c, "mIsOccultSkater");  // EA's SkatingRouteCallback skips the autonomous time-out for these
+                e["exit"] = ((ulong)s.ExitReason).ToString("X");
+                e["occult"] = s.SimDescription.OccultManager != null ? s.SimDescription.OccultManager.CurrentOccultTypes.ToString() : "-";
+                e["transform"] = s.BuffManager != null && s.BuffManager.TransformBuff != null ? s.BuffManager.TransformBuff.GetType().Name : "-";
+                e["ghost"] = s.IsGhostOrHasGhostBuff;
+                e["walk"] = s.CurrentWalkStyle.ToString();
+                sk.Add(e);
+            }
+            r["skating"] = sk;
+            Sim ts = a.Has("sim") ? Util.FindSim(a, "sim") : first;
+            if (ts != null)
+            {
+                Dictionary<string, object> tp = Util.Obj();
+                foreach (Sims3.Gameplay.Objects.SkatingRink.Lane lane in new Sims3.Gameplay.Objects.SkatingRink.Lane[] { Sims3.Gameplay.Objects.SkatingRink.Lane.Outside, Sims3.Gameplay.Objects.SkatingRink.Lane.Inside })
+                {
+                    try
+                    {
+                        List<Vector3> verts = pond.GetAllRouteVerts(lane);
+                        if (verts == null) { tp[lane.ToString()] = "no lane"; continue; }
+                        Route rt = ts.CreateIceSkatingPath(verts, pond, true);
+                        tp[lane.ToString()] = verts.Count + " verts, plan " + rt.PlanResult.mType + ", length " + rt.GetDistanceRemaining().ToString("F2");
+                    }
+                    catch (Exception ex) { tp[lane.ToString()] = ex.GetType().Name + ": " + ex.Message; }
+                }
+                r["test_path_" + ts.FullName] = tp;
+            }
+            return r;
+        }
+
+        // skate_occult {lot?: "Central Park", max?: 2} (2026-11-27, ts3fixes skateoccult): the next autonomous skater on the lot's pond
+        // that is in state Skating and not yet an occult skater gets mIsOccultSkater = true (what Skate.Run stores for an occult
+        // Sim: SimBot, genie, mummy, fairy, zombie, vampire, werewolf form, ...) and a 1 sim-minute autonomous limit, at most `max`
+        // Sims per session. Every call also reports each Sim forced so far: still skating the pond, state, minutes, limit. EA's
+        // SkatingRouteCallback skips the time-out for occult skaters (a forced Sim keeps skating); skateoccult ends it.
+        static readonly List<ulong> sSkOccForced = new List<ulong>();
+        static object SkateOccult(Args a)
+        {
+            RequireLive();
+            string want = a.Str("lot", "Central Park").ToLowerInvariant();
+            Sims3.Gameplay.Pools.LotPond pond = null;
+            foreach (Sims3.Gameplay.Pools.LotPond p in Sims3.Gameplay.Queries.GetObjects<Sims3.Gameplay.Pools.LotPond>())
+                if (pond == null && p.LotCurrent != null && (p.LotCurrent.Name ?? "").ToLowerInvariant().IndexOf(want) >= 0 && PsGet(p, "mOuterRouteVerts") != null) pond = p;
+            if (pond == null) throw new McpException("skate_occult: no pond with a lane on a lot named like " + want);
+            BindingFlags bf = BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public;
+            Type kt = typeof(Sims3.Gameplay.Objects.SkatingRink.Skate);
+            FieldInfo occ = kt.GetField("mIsOccultSkater", bf), lim = kt.GetField("mTimeToSkateAutonomously", bf);
+            if (occ == null || lim == null) throw new McpException("skate_occult: Skate.mIsOccultSkater / mTimeToSkateAutonomously not found");
+            Dictionary<string, object> r = Util.Obj();
+            r["forced"] = "-";
+            if (sSkOccForced.Count < (int)a.Long("max", 2))
+                foreach (Sim s in Sims3.Gameplay.Queries.GetObjects<Sim>())
+                {
+                    Sims3.Gameplay.Objects.SkatingRink.Skate k = s.CurrentInteraction as Sims3.Gameplay.Objects.SkatingRink.Skate;
+                    if (k == null || !object.ReferenceEquals(k.Target, pond) || !k.IsSkating || !k.Autonomous || k.IsOccultSkater) continue;
+                    if (sSkOccForced.Contains(s.SimDescription.SimDescriptionId)) continue;
+                    occ.SetValue(k, true);
+                    lim.SetValue(k, 1f);
+                    sSkOccForced.Add(s.SimDescription.SimDescriptionId);
+                    r["forced"] = s.FullName;
+                    break;
+                }
+            List<object> st = new List<object>();
+            foreach (ulong id in sSkOccForced)
+            {
+                SimDescription d = SimDescription.Find(id);
+                Sim s = d != null ? d.CreatedSim : null;
+                Sims3.Gameplay.Objects.SkatingRink.Skate k = s != null ? s.CurrentInteraction as Sims3.Gameplay.Objects.SkatingRink.Skate : null;
+                Dictionary<string, object> e = Util.Obj();
+                e["sim"] = d != null ? d.FullName : id.ToString();
+                e["on_pond"] = k != null && object.ReferenceEquals(k.Target, pond);
+                if (k != null)
+                {
+                    object started = PsGet(k, "mStartedSkatingTime");
+                    e["state"] = PsGet(k, "mSkateState").ToString();
+                    e["occult_skater"] = k.IsOccultSkater;
+                    if (started is Sims3.Gameplay.Utilities.DateAndTime)
+                        e["minutes_skated"] = Math.Round(Sims3.Gameplay.Utilities.SimClock.ElapsedTime(Sims3.Gameplay.Utilities.TimeUnit.Minutes, (Sims3.Gameplay.Utilities.DateAndTime)started), 1);
+                    e["limit"] = lim.GetValue(k);
+                    e["exit"] = ((ulong)s.ExitReason).ToString("X");
+                }
+                else e["now"] = s != null && s.CurrentInteraction != null ? s.CurrentInteraction.GetType().Name : "-";
+                st.Add(e);
+            }
+            r["forced_sims"] = st;
+            return r;
+        }
+
+        // a field by name anywhere in the object's type chain (null when absent: SkateEx and EA's Skate differ)
+        static object PsGet(object o, string name)
+        {
+            for (Type t = o.GetType(); t != null; t = t.BaseType)
+            {
+                FieldInfo f = t.GetField(name, BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public | BindingFlags.DeclaredOnly);
+                if (f != null) return f.GetValue(o);
+            }
+            return null;
+        }
+
+        static float PsFlat(Vector3 d) { return (float)Math.Sqrt(d.x * d.x + d.z * d.z); }
+
+        // a lane (EA: 4 vertex lists, one per side) in list order
+        static object PsLane(List<Vector3>[] lane)
+        {
+            if (lane == null) return "none";
+            List<Vector3> v = new List<Vector3>();
+            foreach (List<Vector3> l in lane) if (l != null) v.AddRange(l);
+            return lane.Length + " lists, " + PsLoop(v);
+        }
+
+        // a vertex loop: vertices, length, shortest and longest step, steps under 5 cm
+        static string PsLoop(List<Vector3> v)
+        {
+            if (v == null) return "none";
+            if (v.Count == 0) return "0 verts";
+            float len = 0f, lo = float.MaxValue, hi = 0f;
+            int tiny = 0;
+            for (int i = 0; i < v.Count; i++)
+            {
+                float d = PsFlat(v[(i + 1) % v.Count] - v[i]);
+                len += d; if (d < lo) lo = d; if (d > hi) hi = d; if (d < 0.05f) tiny++;
+            }
+            return v.Count + " verts, loop " + len.ToString("F2") + " m, step " + lo.ToString("F3") + "-" + hi.ToString("F2") + " m, " + tiny + " under 5 cm";
         }
 
         // Less on screen during unattended runs: turn the memory system off (no memory popups, photos or
@@ -825,6 +1013,129 @@ namespace Ts3Agent
             sent["wind"] = Math.Round(ws.WindStrength, 3);
             r["sent"] = sent;
             return r;
+        }
+
+        // The skating rink nearest the selected Sim (LOCAL 2026-11-27, EA exit-queue bug hunt): skaters with their current interaction,
+        // and each exit queue head first as Sim names; an id whose Sim is not using the rink is shown "ghost <name or id>".
+        // reset_second:true resets the Sim 2nd in each exit queue (read before the reset), the case EA's dequeue gets wrong.
+        // sim_a + sim_b: EA's own call on exit 0 without timing luck: queue A then B, FinishedWaitingAtExit(0, B); EA right = [A],
+        // EA bug = [B] (the head A removed, B's id left behind as a ghost that blocks exit 0).
+        // EA FinishedWaitingAtExit dequeues the head when the leaving Sim is anywhere in the queue, so a ghost can block an exit.
+        static object RinkState(Args a)
+        {
+            RequireLive();
+            Sims3.Gameplay.Objects.SkatingRink rink = NearestOfType("SkatingRink") as Sims3.Gameplay.Objects.SkatingRink;
+            if (rink == null) throw new McpException("no SkatingRink in this world");
+            BindingFlags bf = BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public;
+            Dictionary<string, object> r = Util.Obj();
+            r["rink"] = rink.GetType().Name + " " + rink.ObjectId.Value;
+            List<object> sk = new List<object>();
+            foreach (Sim s in rink.ActorsUsingMe)
+                sk.Add(s.FullName + ": " + (s.CurrentInteraction != null ? s.CurrentInteraction.GetType().Name : "-"));
+            r["using"] = sk;
+            Array exits = typeof(Sims3.Gameplay.Objects.SkatingRink).GetField("mExits", bf).GetValue(rink) as Array;
+            List<object> ex = new List<object>();
+            List<Sim> second = new List<Sim>();
+            if (a.Has("sim_a") && a.Has("sim_b") && exits != null && exits.Length > 0)
+            {
+                Sim sa = Util.FindSim(a, "sim_a"), sb = Util.FindSim(a, "sim_b");
+                object e0 = exits.GetValue(0);
+                FieldInfo qf = e0.GetType().GetField("SimQueue", bf);
+                Queue<ulong> q0 = qf.GetValue(e0) as Queue<ulong>;
+                if (q0 == null) { q0 = new Queue<ulong>(); qf.SetValue(e0, q0); }
+                q0.Enqueue(sa.SimDescription.SimDescriptionId);
+                q0.Enqueue(sb.SimDescription.SimDescriptionId);
+                r["dequeue_test_before"] = q0.Count + " in exit 0, " + sa.FullName + " then " + sb.FullName;
+                rink.FinishedWaitingAtExit(0, sb, null);
+                Queue<ulong> q1 = qf.GetValue(e0) as Queue<ulong>;
+                List<object> left = new List<object>();
+                if (q1 != null) foreach (ulong id in q1) { SimDescription d = SimDescription.Find(id); left.Add(d != null ? d.FullName : id.ToString()); }
+                r["dequeue_test_after"] = left;
+                r["dequeue_test"] = left.Count == 1 && (string)left[0] == sb.FullName ? "EA bug: the head was removed, the leaving Sim's id stays"
+                    : left.Count == 1 && (string)left[0] == sa.FullName ? "right Sim removed" : "other";
+            }
+            if (exits != null)
+                foreach (object e in exits)
+                {
+                    Queue<ulong> q = e == null ? null : e.GetType().GetField("SimQueue", bf).GetValue(e) as Queue<ulong>;
+                    List<object> names = new List<object>();
+                    int at = 0;
+                    if (q != null)
+                        foreach (ulong id in q)
+                        {
+                            Sims3.Gameplay.CAS.SimDescription d = SimDescription.Find(id);
+                            Sim s = d != null ? d.CreatedSim : null;
+                            if (at++ == 1 && s != null) second.Add(s);
+                            string n = d != null ? d.FullName : id.ToString();
+                            names.Add(s != null && rink.IsActorUsingMe(s) ? n : "ghost " + n);
+                        }
+                    ex.Add(names);
+                }
+            r["exit_queues"] = ex;
+            if (a.Bool("reset_second", false))
+            {
+                List<object> done = new List<object>();
+                foreach (Sim s in second) { s.SetObjectToReset(); done.Add(s.FullName); }
+                r["reset"] = done;
+            }
+            return r;
+        }
+
+        // The surf area's waiting line (2026-11-27, ts3fixes surfline): SurfArea.mSimQueue (Sim ids). sim_a + sim_b: queue A then B,
+        // then run EA's own Cleanup of a fresh Surf interaction for B (B leaves while 2nd in line, as a time-out, reset or cancel
+        // does). EA leaves [A, B] (its Cleanup does not touch the line, so B's id stays behind as a ghost); surfline removes B and
+        // every id whose Sim is not surfing there (A in this test). The line is put back as it was afterwards. The area: the nearest
+        // in the world, else a catalogue product made out of the world (a surf area does not place on land; destroyed afterwards).
+        static object SurfLine(Args a)
+        {
+            RequireLive();
+            Sim sa = Util.FindSim(a, "sim_a"), sb = Util.FindSim(a, "sim_b");
+            BindingFlags bf = BindingFlags.Instance | BindingFlags.Static | BindingFlags.NonPublic | BindingFlags.Public;
+            Dictionary<string, object> r = Util.Obj();
+            List<object> left = new List<object>();
+            bool made = false;
+            Sims3.Gameplay.Abstracts.GameObject area = SlArea(a.Str("hint", "surf"), r, ref made);
+            try
+            {
+                Type at = area.GetType();
+                while (at != null && at.Name != "SurfArea") at = at.BaseType;
+                FieldInfo qf = at != null ? at.GetField("mSimQueue", bf) : null;
+                Type st = at != null ? at.GetNestedType("Surf", BindingFlags.NonPublic) : null;
+                FieldInfo sf = st != null ? st.GetField("Singleton", bf) : null;
+                InteractionDefinition def = sf != null ? sf.GetValue(null) as InteractionDefinition : null;
+                Queue<ulong> q = qf != null ? qf.GetValue(area) as Queue<ulong> : null;
+                if (q == null || def == null) throw new McpException("SurfArea.mSimQueue / SurfArea.Surf.Singleton not found");
+                ulong[] keep = q.ToArray();
+                q.Clear(); q.Enqueue(sa.SimDescription.SimDescriptionId); q.Enqueue(sb.SimDescription.SimDescriptionId);
+                try { def.CreateInstance(area, sb, new InteractionPriority(InteractionPriorityLevel.UserDirected), false, true).Cleanup(); }
+                catch (Exception e) { r["cleanup_error"] = e.GetType().Name + ": " + e.Message; }
+                foreach (ulong id in q) { SimDescription d = SimDescription.Find(id); left.Add(d != null ? d.FullName : id.ToString()); }
+                q.Clear(); foreach (ulong id in keep) q.Enqueue(id);
+                r["verdict"] = left.Count == 2 ? "EA: the leaving Sim's id stays (ghost)" : left.Count == 0 ? "leaving Sim and ghost removed"
+                    : left.Count == 1 && (string)left[0] == sa.FullName ? "leaving Sim removed" : "other";
+            }
+            finally { if (made) try { area.Destroy(); } catch (Exception) { } }
+            r["before"] = sa.FullName + " then " + sb.FullName + " (" + sb.FullName + " leaving)";
+            r["after"] = left;
+            return r;
+        }
+
+        // surf_line's area: the nearest SurfArea in the world, else the first catalogue product (name has `hint`) that makes one,
+        // made out of the world (made = true: the caller destroys it)
+        static Sims3.Gameplay.Abstracts.GameObject SlArea(string hint, Dictionary<string, object> r, ref bool made)
+        {
+            Sims3.Gameplay.Abstracts.GameObject g = null;
+            try { g = NearestOfType("SurfArea"); } catch (McpException) { }  // throws "no SurfArea in this world"
+            if (g != null) { r["area"] = "in the world: " + g.GetType().Name; return g; }
+            foreach (Sims3.SimIFace.BuildBuy.BuildBuyProduct p in Catalog())
+            {
+                if ((p.CatalogName ?? "").ToLowerInvariant().IndexOf(hint) < 0) continue;
+                Sims3.Gameplay.Abstracts.GameObject o = null;
+                try { o = GlobalFunctions.CreateObjectOutOfWorld(p.ProductResourceKey) as Sims3.Gameplay.Abstracts.GameObject; } catch (Exception) { }
+                if (o != null && IsOfTypeName(o.GetType(), "SurfArea")) { made = true; r["area"] = "out of the world: " + p.CatalogName; return o; }
+                if (o != null) try { o.Destroy(); } catch (Exception) { }
+            }
+            throw new McpException("no SurfArea in the world or the catalogue (store object not installed?)");
         }
 
         // test_env: world conditions that skew measurements, corrected without making runs unrealistic (Rodney, 2026-10-17:

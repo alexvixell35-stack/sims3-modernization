@@ -120,6 +120,8 @@ static int g_dmxMax = 4096;  // 4096 rows = 240 KB (a test lowers it)
 static LONG g_dmxLast;               // the mode the table was filled under
 static LONGLONG g_dmxTicks;          // DoorMemoXMs in QPC ticks
 static const DWORD* g_dmxDelegate;   // the event 59 delegate slot (0x11D72C4; NULL in tests)
+static volatile LONG g_dmxKeyWait;  // 1 = g_dmxKeyOut holds a mismatch ts3fixes has not read yet (DmxKeyOp)
+static DWORD g_dmxKeyOut[11];       // key[9], live answer, memo answer
 static volatile LONG g_dmxMismatchLog, g_dmxSelf;  // g_dmxSelf: mode-1 hits, every 8th asked anyway (self-check)
 // docs/585 §9: test-only [RouteSnap] DoorMemoXCheckEvery (1-8, default 8): every Nth valid row is asked live and compared;
 // 1 = every valid row (no memo answer at all, the most compares per job for a verify run)
@@ -256,6 +258,20 @@ static void DmxShadow(const DmxRow* row, DWORD r, const DWORD* key) {  // mode 2
         Log("door memo x shadow: answer %lu, other job's %lu (%ld ms before), key %08lX %08lX %08lX %08lX %08lX %08lX %04lX %04lX %02lX",
             r, row->ans, (LONG)((HcNow() - row->t) * 1000 / g_qpf.QuadPart), key[0], key[1], key[2], key[3], key[4], key[5], key[6],
             key[7], key[8]);
+    if (!g_dmxKeyWait) {  // for ts3fixes to name the lot, Sim and door (op 42); a mismatch while one waits is not kept
+        memcpy(g_dmxKeyOut, key, sizeof(DWORD) * 9);
+        g_dmxKeyOut[9] = r, g_dmxKeyOut[10] = row->ans;
+        InterlockedExchange(&g_dmxKeyWait, 1);
+    }
+}
+// UserDiag op 42 (sim thread, ts3fixes DoorGen.cs): the last door memo x mismatch, read one bit per call (DiagSend returns a
+// bool). sub 0: 1 = one waits; sub 1: bit lo (0-351) of key[9] (lot, Sim, portal owner ids, rooms, initialLocked), the live
+// answer and the memo's; sub 2: read, the next mismatch may take the slot. An older ts3native answers 0 to every op 42 call.
+static u8 DmxKeyOp(DWORD lo, DWORD sub) {
+    if (sub == 0) return (u8)(g_dmxKeyWait != 0);
+    if (sub == 1) return lo < 352 ? (u8)((g_dmxKeyOut[lo >> 5] >> (lo & 31)) & 1) : 0;
+    if (sub == 2) InterlockedExchange(&g_dmxKeyWait, 0);
+    return 1;
 }
 
 static void HcCross(const DWORD* key, DWORD ans, LONGLONG now) {
@@ -276,6 +292,17 @@ static void HcCross(const DWORD* key, DWORD ans, LONGLONG now) {
     w.ans = ans, w.job = t_hcJob, w.t = now;
 }
 
+// docs/183 §8: one answered ask of the running job, for its "routefail job:" text (JobDoor, ts3native.cpp). Worker only.
+static void HcJobDoorNote(const DWORD* key, DWORD ans, bool live) {
+    JobDoor& d = t_jobDoor;
+    d.asks++;
+    if (live) d.live++;
+    if (key[8]) d.nativeLocked++;
+    if (ans == 3) d.discouraged++;
+    if (ans != 1) return;
+    if (!d.locked++) d.first[0] = key[4], d.first[1] = key[5], d.first[2] = key[6], d.first[3] = key[7], d.first[4] = key[8];
+}
+
 // slot = the call's return slot: slot[1..9] = the arguments. 0 = pass through to the next, 1 = return g_hcDoorAns
 static int __cdecl HcDoorEnter(DWORD* slot) {
     Ts3nCounters& k = ts3native_counters;
@@ -293,6 +320,7 @@ static int __cdecl HcDoorEnter(DWORD* slot) {
     // is left to the live ask, as for DoorMemoX=3.
     DsAsk ds = {};
     if (share && !DmxHeld(key[0]) && DsBefore(key, DmxDeleg(), HcNow(), &ds)) {
+        HcJobDoorNote(key, 2, false);
         g_hcDoorAns = 2;
         return 1;
     }
@@ -318,6 +346,7 @@ static int __cdecl HcDoorEnter(DWORD* slot) {
         if ((xm == 1 || xm == 3) && !npc) InterlockedIncrement(&ts3native_doorgen.exempt);
         if (xRow && (xm == 1 || xm == 3) && npc && ((DWORD)InterlockedIncrement(&g_dmxSelf) % (DWORD)g_dmxEvery)) {
             InterlockedIncrement(&k.dmxHit);
+            HcJobDoorNote(key, xRow->ans, false);
             g_hcDoorAns = xRow->ans;
             return 1;
         }
@@ -333,6 +362,7 @@ static int __cdecl HcDoorEnter(DWORD* slot) {
     }
     if (hit && mode == 1) {
         InterlockedIncrement(&k.dmHits);
+        HcJobDoorNote(key, hit->ans, false);
         g_hcDoorAns = hit->ans;
         return 1;
     }
@@ -344,6 +374,7 @@ static int __cdecl HcDoorEnter(DWORD* slot) {
     t_hcDoor = 0;
     const LONGLONG now = HcNow();
     const LONG us = HcUs(now - t0);
+    HcJobDoorNote(key, r, true);
     DsAfter(&ds, key, r, us);
     if (split) InterlockedExchangeAdd(&k.hcDoorWaitUs, us);
     if (hit) {
@@ -373,6 +404,14 @@ static int __cdecl HcDoorEnter(DWORD* slot) {
         if (split) HcCross(key, r, now);
     }
     if (xm) {
+        // docs/585 §10: the sim thread serves the posted ask after its own script work (a task run, a pump site), so a change
+        // made meanwhile (a PrivacySituation handler add with its hold, a lock set) is in the live answer: a row whose
+        // generation, delegate or lot hold moved during the ask is stale, not wrong (DoorShare's DsAfter has the same rule)
+        if (xRow && (DmxGen() != xGen || DmxDeleg() != xDel || (xm == 3 && DmxHeld(key[0])))) {
+            InterlockedIncrement(&ts3native_doorgen.staleAsk);
+            if (r != xRow->ans) InterlockedIncrement(&ts3native_doorgen.staleDiff);  // the old compare failed the self-check here
+            xRow = NULL;
+        }
         if (xRow) DmxShadow(xRow, r, key);
         if (xm != 3 || r != 2 || DmxNoted(key)) DmxPut(key, r, xGen, xDel, now);
         else InterlockedIncrement(&ts3native_doorgen.unnoted);  // docs/585 §9: an answer doorgen did not vouch for: live, not kept

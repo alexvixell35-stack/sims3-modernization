@@ -1,0 +1,168 @@
+{
+ "note": "worlds: BP because the yield-body targets (DistressIdle, DoInteraction, WaitForExitReason, Lot.Simulate, CommonTests) all compile and run there (run 2 ybrow counts); no world-specific content or known world issue for this compiler change, SV/IP cut (Rodney 11-29). stress: BP crowd only. jit-yb-stress-1129 (PREPARED, NOT RUN; docs/537 §36): crash + leak checks of [MonoJit] YieldBodies=1 on 0.36.308-yb1129c: BP crowd stress 25 min, 4 save/reload cycles (one world, Rodney 11-29) with the JIT table and code counters flat (save-reload.ts --native-flat). Run after jit-yb-correct-1129 passes. Apex + bridge; TS3_NO_PUBLISH=1; holdOnFail.",
+ "agentPackage": "game-copy/ts3agent.package.harness-1128",
+ "rewind": "auto",
+ "jobs": [
+  {
+   "id": "bp-yb-crowd-stress",
+   "note": "[est 35 min] STRESS (labelled, not natural play): [MonoJit] YieldBodies=1 ON, BP 25 min, repro aut-live-crowd-view (30 spawned Sims inside the first minute, household needs maxed, the crowd sent onto the home lot every 150 s: yield-heavy interactions and Simulate / Lot updates on many Sims). Mode=1 + Count=1 (jitcount ybrow lines at save and exit). Pass: no crash, 0 script errors, no fault; watch commitMB.",
+   "asi": "game-copy/ts3native.asi.jit-yieldbodies-1129c",
+   "iniBase": "game-copy/ts3native.ini.jit-yieldbodies-1129c",
+   "fixesPackage": "game-copy/ts3fixes.package.harness-1128",
+   "pinReason": "feature/jit-yieldbodies-1129 (PR #570 rebased onto master 3fd078bbd): asi 0.36.308-yb1129c, branch ini, ts3fixes + ts3agent of the harness-1128 master set",
+   "stopQueueOnFail": true,
+   "gameArgs": [
+    "-disablestoryprogression"
+   ],
+   "save": "Baseline-BP-Spring",
+   "ini": {
+    "MonoJit.YieldBodies": 1,
+    "MonoJit.Mode": 1,
+    "MonoJit.Count": 1
+   },
+   "logRequire": {
+    "^ts3native 0\\.36\\.308-yb1129c ": 1,
+    "^jit: compiled ": 1,
+    "^jit: refusals by reason \\(first tick\\)": 1,
+    "^OK   mono jit yield bodies \\(docs/537 .{1,2}36\\): YieldBodies=1, \\d+ rows; region code only": 1
+   },
+   "logForbid": {
+    "jit verify MISMATCH": 0,
+    "jit: fault": 0,
+    "jit verify: .* off for the session": 0,
+    "^FAIL mono jit": 0
+   },
+   "scriptErrorsMax": 0,
+   "run": {
+    "profile": {
+     "seed": 12345,
+     "noSamplers": true,
+     "minutes": 25,
+     "repro": "aut-live-crowd-view"
+    }
+   },
+   "timeoutMin": 50
+  },
+  {
+   "id": "bp-yb-reload-leak",
+   "note": "[est 60 min] LEAK + save/load: [MonoJit] YieldBodies=1 ON, save-reload.ts 4 menu-route reload cycles (5 min play before, 5 min after each), JIT counters read at every mark; --native-flat fails the run when the code in use (jitCodeKB), the method table (jitMethods) or the feature's own body count grow from the first warm mark to the last beyond the slack (a recompile per reload = a leak). Needs [MemDiag] + [UserDiag].",
+   "asi": "game-copy/ts3native.asi.jit-yieldbodies-1129c",
+   "iniBase": "game-copy/ts3native.ini.jit-yieldbodies-1129c",
+   "fixesPackage": "game-copy/ts3fixes.package.harness-1128",
+   "pinReason": "feature/jit-yieldbodies-1129 (PR #570 rebased onto master 3fd078bbd): asi 0.36.308-yb1129c, branch ini, ts3fixes + ts3agent of the harness-1128 master set",
+   "stopQueueOnFail": true,
+   "gameArgs": [
+    "-disablestoryprogression"
+   ],
+   "save": "Baseline-BP-Spring",
+   "ini": {
+    "MonoJit.YieldBodies": 1,
+    "MonoJit.Mode": 1,
+    "MonoJit.Count": 0,
+    "MemDiag.Enabled": 1,
+    "UserDiag.Enabled": 1
+   },
+   "logRequire": {
+    "^ts3native 0\\.36\\.308-yb1129c ": 1,
+    "^jit: compiled ": 1,
+    "^jit: refusals by reason \\(first tick\\)": 1,
+    "^OK   mono jit yield bodies \\(docs/537 .{1,2}36\\): YieldBodies=1, \\d+ rows; region code only": 1
+   },
+   "logForbid": {
+    "jit verify MISMATCH": 0,
+    "jit: fault": 0,
+    "jit verify: .* off for the session": 0,
+    "^FAIL mono jit": 0
+   },
+   "scriptErrorsMax": 0,
+   "run": {
+    "script": [
+     "save-reload.ts",
+     "--world",
+     "BP",
+     "--play",
+     "5",
+     "--after",
+     "5",
+     "--cycles",
+     "4",
+     "--no-direct",
+     "--name",
+     "SaveReload-BP-yb",
+     "--native",
+     "jitRegionKB,jitFaults,jitMismatch,jitRefused",
+     "--native-flat",
+     "jitCodeKB:1024,jitMethods:256,jitYbMeth:0"
+    ]
+   },
+   "timeoutMin": 90
+  }
+ ],
+ "regexCases": {
+  "^ts3native 0\\.36\\.308-yb1129c ": {
+   "match": [
+    "ts3native 0.36.308-yb1129c 2026-11-29 12:00:00"
+   ],
+   "noMatch": [
+    "ts3native 0.36.308-sweep5 2026-11-29 07:40:09",
+    "ts3native 0.36.308-yb1129cx 2026-11-29 12:00:00"
+   ]
+  },
+  "jit verify MISMATCH": {
+   "match": [
+    "jit verify MISMATCH Sims3.Gameplay.Core.Lot.Simulate at word 12"
+   ],
+   "noMatch": [
+    "jit verify: 1200 checks, 0 mismatches"
+   ]
+  },
+  "jit: fault": {
+   "match": [
+    "jit: fault at 0x12345678 in Sims3.Gameplay.Core.Lot.Simulate, recovered"
+   ],
+   "noMatch": [
+    "jit: compiled System.Single.IsNaN: 6 positions, 5 native, 1 exits, 357 bytes, lazy body"
+   ]
+  },
+  "jit verify: .* off for the session": {
+   "match": [
+    "jit verify: 3 mismatches, off for the session"
+   ],
+   "noMatch": [
+    "jit verify: 1200 checks, 0 mismatches"
+   ]
+  },
+  "^FAIL mono jit": {
+   "match": [
+    "FAIL mono jit clause lazy: bad table"
+   ],
+   "noMatch": [
+    "OK   mono jit (docs/527): Mode=1, 254 templates (Groups=1023), 117 list rows, VerifyEvery=16, code region 12288 KB (CodeKB), 8192 methods (MaxMethods), Direct=2 (docs/537), Trap=0, VtOps=0, CallExit=0, NewVt=0, Count=0, FastCopy=0, Ldsflda=0, BoundCall=0x3, ClauseLazy=1, RetTeardown=0, FaultRecover=1, YRows=0"
+   ]
+  },
+  "^jit: refusals by reason \\(first tick\\)": {
+   "match": [
+    "jit: refusals by reason (first tick): none; code region 36 of 12288 KB, 19 methods, 0 refused \"code region full\" asking 0 KB"
+   ],
+   "noMatch": [
+    "jit: refusals by reason (save): none; code region 36 of 12288 KB, 19 methods, 0 refused \"code region full\" asking 0 KB"
+   ]
+  },
+  "^jit: compiled ": {
+   "match": [
+    "jit: compiled System.Single.IsNaN: 6 positions, 5 native, 1 exits, 357 bytes, lazy body"
+   ],
+   "noMatch": [
+    "jit: refusals by reason (first tick): none; code region 36 of 12288 KB, 19 methods, 0 refused \"code region full\" asking 0 KB"
+   ]
+  },
+  "^OK   mono jit yield bodies \\(docs/537 .{1,2}36\\): YieldBodies=1, \\d+ rows; region code only": {
+   "match": [
+    "OK   mono jit yield bodies (docs/537 §36): YieldBodies=1, 10 rows; region code only (calls, rets and yield opcodes exit to EA), no clause bodies, never verified"
+   ],
+   "noMatch": [
+    "OK   mono jit yield bodies (docs/537 §34): YieldBodies=1, 10 rows; region code only (calls, rets and yield opcodes exit to EA), no clause bodies, never verified"
+   ]
+  }
+ }
+}

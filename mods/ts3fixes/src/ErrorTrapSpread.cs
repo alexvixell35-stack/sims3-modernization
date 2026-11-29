@@ -31,6 +31,10 @@ namespace Ts3Fixes
     // [171] name lookups skipped (no inventory), [172] objects destroyed while we slept (skipped), [173] upstream marker
     // version (-1 = faked), [174] checks left to ErrorTrap's own path, [175] corrections logged by the last verified
     // pass, [176] our passes that failed and fell back to ErrorTrap's own check.
+    // Diagnostic switch errortrapspreaddiag (test runs only, docs/51 §645): [1941] index of the object or household about to be
+    // checked (households after the objects), [1942] diag passes started; one applied-log line rewritten in place with that index
+    // and name (no line per object), plus pass start / end lines, a progress line at most every 30 s (index, inventories, ticks, mean and longest
+    // slice in us) and one "left at" line when the pass ends any other way.
     public static partial class Fixes
     {
         static bool sEtTried, sEtReady, sEtUpstream;
@@ -134,6 +138,17 @@ namespace Ts3Fixes
             return Math.Max(1, n);
         }
 
+        // errortrapspreaddiag: the object about to be checked, in one applied-log line rewritten in place.
+        static int sEtDiagLine = -1;
+        static void EtDiagAt(int[] c, int i, string name)
+        {
+            c[1941] = i;
+            List<object> a = AppliedLog();
+            string line = "errortrapspread: diag: checking #" + i + " " + name;
+            if (sEtDiagLine >= 0 && sEtDiagLine < a.Count && a[sEtDiagLine] is string && ((string)a[sEtDiagLine]).StartsWith("errortrapspread: diag: checking #")) a[sEtDiagLine] = line;
+            else { sEtDiagLine = a.Count; a.Add(line); }
+        }
+
         // Our inventory check, sliced over sim ticks; runs in its own task.
         static void EtPass(object log, object debugLog, bool checkDestroyed)
         {
@@ -144,14 +159,21 @@ namespace Ts3Fixes
             List<Household> houses = new List<Household>(Household.sHouseholdList);
             int ticks = 1, checkedBefore = c[168], noInv = 0, gone = 0, sliceItems = 0, mostItems = 0;
             long maxUs = 0;
+            bool diag = ShortcutOn("errortrapspreaddiag"), done = false;
+            int at = -1, diagT = System.Environment.TickCount;
+            long sliceUsSum = 0;
+            if (diag) { c[1942]++; c[1941] = -1; EtLog("diag: pass " + c[1942] + " start, " + objects.Length + " objects, " + houses.Count + " households"); }
+            try {
             sEtWatch.Restart();
             for (int i = 0; i < objects.Length + houses.Count; i++)
             {
+                at = i;
                 long us = sEtWatch.GetElapsedTime();
                 if (ErrorTrapSpreadCore.SliceFull(sliceItems, us))
                 {
                     if (us > maxUs) maxUs = us;
                     if (sliceItems > mostItems) mostItems = sliceItems;
+                    if (diag) { sliceUsSum += us; if (System.Environment.TickCount - diagT >= 30000) { diagT = System.Environment.TickCount; EtLog("diag: progress #" + i + " of " + (objects.Length + houses.Count) + ", " + (c[168] - checkedBefore) + " inventories, " + ticks + " ticks, slice mean " + (sliceUsSum / ticks) + " us, longest " + maxUs + " us"); } }
                     sliceItems = 0;
                     EtSleep(WorldGone);
                     if (GameStates.IsWorldShuttingDown || !GameStates.IsInWorld()) { EtLog("inventory pass stopped: world gone"); return; }
@@ -165,10 +187,12 @@ namespace Ts3Fixes
                     Inventory inv = o.Inventory;
                     if (inv == null) { noInv++; continue; }       // their check returns at once; the name only fed its log
                     sliceItems += EtItems(inv);
+                    if (diag) EtDiagAt(c, i, (string)sEtGetName.Invoke(null, new object[] { o }));
                     EtCheckOne(log, debugLog, (string)sEtGetName.Invoke(null, new object[] { o }), inv, checkDestroyed);
                     continue;
                 }
                 Household h = houses[i - objects.Length];
+                if (diag) EtDiagAt(c, i, "household " + h.Name);
                 if (h.SharedFamilyInventory != null) sliceItems += EtItems(h.SharedFamilyInventory.Inventory);
                 if (h.SharedFridgeInventory != null) sliceItems += EtItems(h.SharedFridgeInventory.Inventory);
                 if (h.SharedFamilyInventory != null) EtCheckOne(log, debugLog, h.Name + " Family", h.SharedFamilyInventory.Inventory, checkDestroyed);
@@ -185,6 +209,10 @@ namespace Ts3Fixes
             if (maxUs > c[170]) c[170] = (int)maxUs;
             EtLog("inventory pass: " + objects.Length + " objects, " + (c[168] - checkedBefore) + " inventories checked, "
                 + noInv + " name lookups skipped, " + gone + " destroyed meanwhile, " + ticks + " ticks, longest " + (maxUs / 1000.0).ToString("0.0") + " ms, most items in a tick " + mostItems + ", largest inventory " + PatchCounters()[211] + " items");
+            done = true;
+            if (diag) EtLog("diag: pass " + c[1942] + " end, " + (objects.Length + houses.Count) + " checked");
+            }
+            finally { if (diag && !done) EtLog("diag: pass " + c[1942] + " left at #" + at + " (no end: an exception or the task stopped)"); }
         }
 
         // One check now, through the switches (the load-up hook) or forced: "ours" or "theirs".

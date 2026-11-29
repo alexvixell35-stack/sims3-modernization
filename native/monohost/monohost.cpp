@@ -20,6 +20,55 @@
 #include <string.h>
 #include <limits.h>
 #include <intrin.h>  // _ReturnAddress (ts3native simloop.cpp SppHook)
+#include <stdarg.h>
+#pragma warning(disable : 4505)  // the copied helpers below: not every one is called in the host (selftest.cpp builds with /wd4505)
+// ts3native.cpp's fail-soft string helpers (docs/323 lane B), copied: the shared ts3native sources call them since 2026-11-22
+static void PathLongNote(size_t) {}  // ts3native.cpp logs a cut path once; the host has no log line for it
+static int SFmtV(char* d, size_t cap, const char* fmt, va_list ap) {
+    if (!d || !cap) return 0;
+    const int n = _vsnprintf_s(d, cap, _TRUNCATE, fmt, ap);
+    return n >= 0 ? n : (int)strlen(d);
+}
+static int SFmt(char* d, size_t cap, const char* fmt, ...) {
+    va_list ap;
+    va_start(ap, fmt);
+    const int n = SFmtV(d, cap, fmt, ap);
+    va_end(ap);
+    return n;
+}
+template <size_t N> static int SFmt(char (&d)[N], const char* fmt, ...) {
+    va_list ap;
+    va_start(ap, fmt);
+    const int n = SFmtV(d, N, fmt, ap);
+    va_end(ap);
+    return n;
+}
+static errno_t SCpy(char* d, size_t cap, const char* s) { return d && cap ? strncpy_s(d, cap, s ? s : "", _TRUNCATE) : EINVAL; }
+template <size_t N> static errno_t SCpy(char (&d)[N], const char* s) { return SCpy(d, N, s); }
+static errno_t SCat(char* d, size_t cap, const char* s) {
+    if (!d || !cap) return EINVAL;
+    if (strnlen(d, cap) == cap) d[cap - 1] = 0;  // an unterminated destination is the CRT's kill too
+    return strncat_s(d, cap, s ? s : "", _TRUNCATE);
+}
+template <size_t N> static errno_t SCat(char (&d)[N], const char* s) { return SCat(d, N, s); }
+static errno_t WCpy(wchar_t* d, size_t cap, const wchar_t* s) {
+    if (!d || !cap) return EINVAL;
+    const size_t n = s ? wcslen(s) : 0;
+    if (n >= cap) { d[0] = 0; PathLongNote(cap); return STRUNCATE; }
+    if (n) memmove(d, s, n * sizeof(wchar_t));
+    d[n] = 0;
+    return 0;
+}
+template <size_t N> static errno_t WCpy(wchar_t (&d)[N], const wchar_t* s) { return WCpy(d, N, s); }
+static errno_t WCat(wchar_t* d, size_t cap, const wchar_t* s) {
+    if (!d || !cap) return EINVAL;
+    const size_t dl = wcsnlen(d, cap), n = s ? wcslen(s) : 0;
+    if (!dl || dl + n >= cap) { d[0] = 0; if (dl) PathLongNote(cap); return STRUNCATE; }
+    memmove(d + dl, s, n * sizeof(wchar_t));
+    d[dl + n] = 0;
+    return 0;
+}
+template <size_t N> static errno_t WCat(wchar_t (&d)[N], const wchar_t* s) { return WCat(d, N, s); }
 #include "../ts3native/ts3addr.h"  // TS3A() in the ts3native sources included below; no /DTS3A_TABLE here, so the host stays on Steam addresses
 
 typedef unsigned char u8;
@@ -92,6 +141,13 @@ static LONG CALLBACK Veh(EXCEPTION_POINTERS* e) {
         c->Eip - (DWORD)(uintptr_t)mod, GetCurrentThreadId());
     if (code == EXCEPTION_ACCESS_VIOLATION) Log(" (%s 0x%08lX)", e->ExceptionRecord->ExceptionInformation[0] ? "write" : "read", (DWORD)e->ExceptionRecord->ExceptionInformation[1]);
     Log("\n  eax=%08lX ebx=%08lX ecx=%08lX edx=%08lX esi=%08lX edi=%08lX ebp=%08lX esp=%08lX\n  exe return addresses on stack:", c->Eax, c->Ebx, c->Ecx, c->Edx, c->Esi, c->Edi, c->Ebp, c->Esp);
+    {  // the code bytes around EIP: game-copy disassembly can be misaligned, these are what ran
+        MEMORY_BASIC_INFORMATION m;
+        if (VirtualQuery((LPCVOID)(uintptr_t)(c->Eip - 16), &m, sizeof(m)) && m.State == MEM_COMMIT) {
+            Log("\n  bytes EIP-16:");
+            for (int i = -16; i < 16; i++) Log(" %02X", ((const u8*)(uintptr_t)c->Eip)[i]);
+        }
+    }
     DWORD* sp = (DWORD*)(uintptr_t)c->Esp;
     int n = 0;
     for (int i = 0; i < 2048 && n < 24; i++) {
@@ -881,6 +937,14 @@ static void __cdecl PushHostRoots() {
     g_pushOtherOrig();
     ((PushRange)0xE4CEE0)(g_tasks, g_tasks + 4);
 }
+// (re)chain PushHostRoots over whatever [0x11949CC] holds: M5 hands the hook back to the game's push and its quit puts
+// EA's back, so task states made after M5 (JitMotiveYieldOnce in the corpus) were collected, then GC_free'd at 0xE4BEE1
+static void HookHostRoots() {
+    void** at = (void**)(uintptr_t)0x11949CC;
+    if (*at == (void*)PushHostRoots) return;
+    g_pushOtherOrig = (void(__cdecl*)())*at;
+    *at = (void*)PushHostRoots;
+}
 
 static void __cdecl FakeTrap(int slot) {  // every vtable slot outside the contract: fail loud
     Log("FAIL fake host %s vtable slot +0x%X called (outside the M1.5 contract)\n", slot >= 1000 ? "host+8" : "main", (slot % 1000) * 4);
@@ -939,8 +1003,7 @@ static void FakeHostOnce() {  // M1.5 and the docs/139 §8 task test (which runs
     if (done) return;
     done = true;
     InstallFakeHost();
-    g_pushOtherOrig = *(void(__cdecl**)())(uintptr_t)0x11949CC;
-    *(void**)(uintptr_t)0x11949CC = (void*)PushHostRoots;  // without it the task state was collected before the 2nd resume
+    HookHostRoots();  // without it the task state was collected before the 2nd resume
 }
 static int M15() {
     FakeHostOnce();
@@ -1080,7 +1143,14 @@ static EqCtr g_eqCtr;
 #include "../ts3native/equalsfast.cpp"
 static void* g_ilpNext;  // [IlPatch] (ilpatch.cpp) is not in the host: satb.cpp keeps its own cold site 0
 static void (*g_ilpColdEnter)(int site, DWORD arg0);
+#include "../ts3native/caps.h"  // autshadow.cpp's CapSee / CapFull (docs/321 lane 0)
+// shortcut: routegate.cpp is not in the host, so the IsSimThread internal call (docs/362) answers false here; point it at a
+// host thread id if a host test ever needs it
+static DWORD g_hostSimTid;
+static const DWORD* g_rtSimTidSlot = &g_hostSimTid;
 #include "../ts3native/autshadow.cpp"
+static void LaAsApply() {}  // lanea.cpp (docs/321 §10 lot hub) is not in the host: no lot events to apply at a cut
+static int __cdecl MhIc(int) { return -1; }  // memdiag.cpp (docs/362 main-heap reader) is not in the host: no answer
 static int AsTierOf(AsU64) { return 1; }  // unseen.cpp's tier rule (TierMs is 0 in the host: never asked)
 #pragma warning(pop)
 }  // namespace mt
@@ -1420,7 +1490,7 @@ static int AsG2() {
     mt::g_asMode = 1;  // R: reference on this thread, then the worker
     mt::MtTick();      // first Simulate entry: the AutShadowNative ICs register
     const int ver = I32(TA("Setup", 0, NULL));
-    if (!Check("AS-install", guards && k.descIcs == nIc && k.icRegistered == 35 && ver == 11 && p.workerState == 2,
+    if (!Check("AS-install", guards && k.descIcs == nIc && k.icRegistered == 38 && ver == 11 && p.workerState == 2,
                "guards %d (%ld descriptor ICs), AutShadowNative ICs %ld, Setup -> Version %d, worker state %ld", guards, k.descIcs,
                k.icRegistered, ver, p.workerState))
         return 160;
@@ -2149,6 +2219,7 @@ static int SelfTest(void* domain) {
     if (!rc) rc = M15();
     JitAtomic(false);  // docs/207 verify: M5 installs P3 detours on the GC entry points
     if (!rc) rc = M5();
+    HookHostRoots();  // M5 gave [0x11949CC] back to the game's push: the host tasks run after it need their roots again
     if (!rc) rc = GuardSweepTest();  // after M5: M5-arena-dedupe expects M1.5's arena state
     MintDump("selftest-rest");
     // docs/207: the JIT runs go on past an early stop (M5's [AutShadow] install check belongs to another lane)

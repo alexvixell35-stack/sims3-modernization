@@ -13,6 +13,8 @@
 # -1 2026-11-25: seasonimposter moved to default ON as a rare-case fix after a static review (docs/44 §6.1, docs/51 §610), so no longer listed.
 
 # ---- excluded (default off, not in the set), by reason
+# docs/686 §46 fridgeshare + fridgesharehh (Dalexlol #768) are ON by default since the 2026-11-28 import (8-Sim A/B and 12-min storm: 0 errors, 0 snaps, 0 clips; gain not proven; Rodney 2026-11-28); household and selected Sims are never unseen (no off-screen instant grab); the log line stays off:
+#   fridgesharelog
 # perf experiments / sim-thread offload and caching (not EA gameplay fixes):
 #   autlivelate cachedreflection caneearly casmemo detailprio disposespread doormirror drivertaskasync failrepeat farthestsorted
 #   hoursmemo idlememo legreplanskip preplancb replandefer replanspread routablecache safespotcap safespotreuse safespotyield
@@ -31,9 +33,13 @@
 # gameplay fixes not proven yet: opt-in until verified, or built with no recorded in-game off/on verdict:
 #   simresetalarms
 #   firegreet
+# rinkexit (EA skater exit-queue ghost) is ON by default since the 2026-11-28 Dalexlol #765 import, so no longer listed
+# surfline (EA surf-line ghost id) is ON by default since the 2026-11-28 Dalexlol #766 import, so no longer listed
+# skateoccult (EA autonomous occult skater time-out) is ON by default since the 2026-11-28 Dalexlol #769 import (natural off/on runs, two seeds), so no longer listed
 #   fglinbound fglinboundhh
 #   standwaitfix standwaitfixhh standwaitlog standwaitsocial standwaitsocialhh reactoverlayhh reactoverlaylog
 #   sharelaneshh laddersharehh spiralsharehh simpass simpasshh angleentry angleentryhh lanewaitlog
+#   stairflowhh stairtimelog
 #   blockedusehh
 #   makebedbothhh makebedbothlog
 #   petrelaxhh petrelaxlog
@@ -85,6 +91,9 @@
 #   zdemptyout decaymemo burnttilefloor
 # autonomy quality PR #575 (import 2026-11-20): fightorphanwait poolnolane autonomyfailcooldown venuepicktime default ON; still off, no verdict (timing only):
 #   venuepickfast
+# built 2026-11-19 (docs/661 lot gameplay, contributor PR), default off, NOT RUN in game (pure checks only: barcloseorphan-check, venueintensity-check):
+# built 2026-11-19 (docs/658 CAS audit, contributor PR), default off, NOT RUN in game (castintreset is an unconfirmed candidate; casoccultlog is log only):
+#   casoccultlog castintreset
 # Dalexlol PR 2026-11-20 (docs/202 §3.10), default off: unseenhouseboatview, a scope-rule change never run in game (unseenfbghost, unseenfbnosync, safespotplanyield are ON by default, natural play only, no off/on verdict):
 #   unseenhouseboatview
 # Dalexlol PRs #503 / #490 (import 2026-11-20), default off by choice (gohomeshell: apartment arrivals, test with LotLevelPastEnd; spawnoffworld: Rodney call):
@@ -97,10 +106,18 @@
 #   unseenfbgohere
 # docs/183 §9 (ladder foot 2026-11-21): ladderfootshoo is ON by default since the 2026-11-22 import (forced case in game, retry ok, errors 0). Household and selected Sims as planner / asked Sim stay opt-in, no household run:
 #   ladderfootshoohh
+# docs/684 (2026-11-20), default off: read-only probe for test runs (ran s223-s226 on the contributor's combo branch), not a fix:
+#   actdelay
+# docs/686 §7 (2026-11-21, contributor PR post/standwaitlocked-1123), default off, NOT RUN: a stand-and-wait at a privacy-locked room ends after 2 cycles; household behind standwaitlockedhh:
 # EA bug fixes firenre (docs/867) and firecount (docs/868) are ON by default since the 2026-11-23 Dalexlol 645-653 import, so no longer listed
+# contributor PR routerelax (docs/675, 2026-11-23), default off; one storm (s169: fglnonescan 3 fires), parked by the owner's "no per-rule relaxations"
+# call; fglnnearspot and followerlasttry are relaxed rules (another result than EA's), not fixes:
+#   fglnnearspot
+# docs/645-652, 654, 655 NPC loop fixes (built 2026-11-17..19), default off, no recorded in-game off/on verdict yet; move to the set once proven:
 # termlenguard (docs/692, EA IndexOutOfRange on every Sims University class change) is ON by default since the 2026-11-27 Dalexlol #751 import, so no longer listed
 # docs/686 §38 nextplan (Dalexlol #752, import 2026-11-27): next action picked as soon as the queue empties; changes household timing and picks, not proven exact, default off:
 #   nextplan nextplanhh nextplanlog
+# docs/686 section 39 doorseat, doorseathh, seatreach, seatreachhh, seatsnap (EA chairs near doors) are ON by default since the 2026-11-28 Dalexlol #764 import, so no longer listed
 # perf: viewer push ride set from hooks (docs/335 LC-4, 2026-11-23) and its diagnostic shadow, default off, NOT RUN:
 #   viewerridehooks viewerridehookshadow
 # far features (docs/358, 2026-11-26), default off, NOT RUN: FarHold parked-lot hook, FarLight pulse skip, their shadows and the pulse probe:
@@ -122,3 +139,19 @@
 #   queuewake queuewakelog
 # Dalexlol PR #712 (import 2026-11-27), default off by choice: partnerpull ends a partner's autonomous action (household included) so a waiting linked half starts; storm A/B only, known side effect (a seated partner pulled at a computer can freeze ~21 sim-min near its spot, 4 of 6 Bridgeport storms), repro pending (docs/686 §21):
 #   partnerpull partnerpulllog
+# docs/686 §45 cleandefer (2026-11-27): a toilet clean waits while Sims wait for the toilet; storm A/B only, default off:
+#   cleandeferlog
+# docs/686 section 40 sinkfree (NPC dish cleanup at a free sink, Dalexlol #763) is ON by default since the 2026-11-28 import; household and log variants stay opt-in (household exempt, not proven):
+#   sinkfreehh sinkfreelog
+# docs/686 section 22 readwalk (Dalexlol #710) is ON by default since the 2026-11-28 import; its log line stays off:
+#   readwalklog
+# docs/686 §42 seatclash + seatclashhh (Dalexlol #771) are ON by default since the 2026-11-28 import (forced repro: push wait, 5 off cases of 15 sim-min, 0 in 113 on); the log line and seatclasharrive (taken on arrival, not proven) stay off:
+#   seatclashlog seatclasharrive
+# docs/686 §43 mopclaim (Dalexlol #772) is ON by default since the 2026-11-28 import (forced repro: failed walk or shrug 9/16 off, 2/14 on); the household variant is not shown in the repro, so it stays opt-in; the log line stays off:
+#   mopclaimhh mopclaimlog
+# docs/686 §44 familybath + familybathhh (Dalexlol #773) are ON by default since the 2026-11-28 import (storm A/B s703: 8 Sims, 25 min, 0 errors, 0 snaps; Rodney 2026-11-28); changes an EA privacy rule for household members, never past a player lock; the log line stays off:
+#   familybathlog
+# contributor PR spotwaitattr (docs/641, 2026-11-23): log and counters only, default off, NOT RUN:
+#   spotwaitattr
+# sweep5 2026-11-28: held OFF by Rodney (crash question, 3 of 9 launches) or log only
+#   reachcache reachcachehh reachcachelog slotretrylog

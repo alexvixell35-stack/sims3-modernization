@@ -176,6 +176,9 @@ namespace Ts3Fixes
                 Sim other;
                 if (ShsDecide(forSim, o, kShsShower, out other) == ShowerShareCore.kGo) { join = true; return 0f; }
             }
+            // docs/686 §41 (FridgeShare.cs): a fridge with room for a second short use: forSim waits only for the user's rest (beside
+            // the slot, no line); one answer to "busy until when" with fridgeshare's FrsRoom (nextplan's pick uses it too)
+            if (kind == FacilityPlanCore.kFridge && user != null && FrsRoom(o, forSim)) return b;
             SimQueue line = o.SimLine;
             List<Sim> inLine = line == null ? null : line.SimsInQueue;
             if (inLine != null)
@@ -188,7 +191,7 @@ namespace Ts3Fixes
             Lot lot = o.LotCurrent;
             // a room another Sim holds with privacy (a toilet, shower or bath use; a sink use starts none): its door stays
             // locked for forSim until that use ends, so a free sink or toilet in there is not free for it
-            if (lot != null && !lot.IsWorldLot && sFpUses.Count > 0 && lot.RoomLockedByPrivacy(forSim, o.RoomId))
+            if (lot != null && !lot.IsWorldLot && sFpUses.Count > 0 && lot.RoomLockedByPrivacy(forSim, o.RoomId) && !FbOpenFor(forSim, o, false))  // familybath (docs/686 §44): open for a household member that comes for another fixture
                 foreach (FpUse pu in sFpUses.Values)
                     if (pu.Obj != o && pu.Obj.RoomId == o.RoomId && pu.Obj.LotCurrent == lot && pu.Kind != FacilityPlanCore.kSink && pu.User != forSim)
                         b = Math.Max(b, FpRemaining(pu));
@@ -319,7 +322,7 @@ namespace Ts3Fixes
             int[] c = PatchCounters();
             c[kFpChecks]++;
             if (!w.FpSeen) { w.FpSeen = true; c[kFpWaits]++; }
-            bool on = ShortcutOn("facilityplan"), human = LswHuman(sim), auto = w.Ia.Autonomous;
+            bool on = ShortcutOn("facilityplan"), human = LswHuman(sim), auto = !HhDirected(w.Ia);  // an ordered action keeps its object (HhShared.cs)
             bool scope = ShlScope(sim, ShortcutOn("facilityplanhh"));
             bool joinUnused; Sim user;
             float cur = FpBusy(w.Target, sim, kind, out joinUnused, out user);

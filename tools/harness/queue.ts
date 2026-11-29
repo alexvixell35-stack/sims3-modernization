@@ -1268,7 +1268,7 @@ export function asyncIdle(ini: string, c0: any, c1: any, saveOnly = false): stri
 // record: counters only (before/after in the row and the verdict line), never a void or a note (docs/163 §10.1: stuck-check
 // outcomes 297-301 for reset parity on every job with stuckcheckown or stuckcheckcap on)
 // margin: sim minutes after the event before an idle counter voids (default 10, eventCovered)
-export const ACTIVITY: { what: string; on: string[]; counters: string[]; fix?: string; when?: '3am' | 'load'; margin?: number; standDown?: RegExp; record?: boolean; after?: [string, string] }[] = [
+export const ACTIVITY: { what: string; on: string[]; counters: string[]; fix?: string; when?: '3am' | 'load'; margin?: number; standDown?: RegExp; record?: boolean; after?: [string, string]; progress?: [string, string] }[] = [
   { what: '[RouteGate] Enforce', on: ['RouteGate.Enabled', 'RouteGate.Enforce'], counters: ['rgEntries'] },
   { what: '[Discourage] DeferFootprint', on: ['RouteAsync.Enabled', 'RouteAsync.Mode', 'Discourage.Enabled', 'Discourage.DeferFootprint'], counters: ['usfDeferred'] },
   { what: '[RouteAsync] RefcountGuard', on: ['RouteAsync.Enabled', 'RouteAsync.Mode', 'RouteAsync.RefcountGuard'], counters: ['rcDeferred', 'rcWould'] },
@@ -1284,7 +1284,10 @@ export const ACTIVITY: { what: string; on: string[]; counters: string[]; fix?: s
   // EaSpread.cs LotCleanupTask) only after its sliced lot pass, which counts easpread_lots_passes when it ends; slow-tick jobs
   // (MonoJit Mode=2 verify) passed 03:00 by 136-244 sim min with no check queued (bp-m1112b-jit 11-12, bp-jb-verify 11-13)
   { what: 'ts3fixes stuckcheckasync', on: [], fix: 'stuckcheckasync', when: '3am', counters: ['stuckcheckasync_queued', 'stuckcheckasync_run'], after: ['easpreadlots', 'easpread_lots_passes'] },
-  { what: 'ts3fixes errortrapspread', on: [], fix: 'errortrapspread', when: 'load', counters: ['etspread_passes'], standDown: /^errortrapspread: .*\boff\b/ },
+  // progress: [work counter, failure counter]: ErrorTrapSpread is slow by design (a small per-tick budget; Mode=2 verify doubles each
+  // compiled get_Current), so 0 passes with the work counter still rising between the end read and one 30 s later is a pass in
+  // progress (Rodney 11-29, docs/51 §645); FAIL only on a stall (no rise between those two reads) or a failure count
+  { what: 'ts3fixes errortrapspread', on: [], fix: 'errortrapspread', when: 'load', counters: ['etspread_passes'], standDown: /^errortrapspread: .*\boff\b/, progress: ['etspread_inventories', 'etspread_failed'] },
   ...['stuckcheckown', 'stuckcheckcap'].map(fix => ({ what: `ts3fixes ${fix} outcomes`, on: [], fix, when: '3am' as const, record: true,
     counters: ['stuckcheckcap_marked', 'stuckcheck_noplan', 'stuckcheck_notstuck', 'stuckcheck_rearmed', 'stuckcheck_reset'] })),
 ];
@@ -1324,7 +1327,9 @@ export function patchCensus(p0: any, p1: any): { on: string[]; rose: Record<stri
   for (const [k, v] of Object.entries(p1)) if (typeof v === 'number') { const d = v - (typeof p0?.[k] === 'number' ? p0[k] : 0); if (d > 0) rose[k] = d; }
   return { on: Object.keys(p1).filter(k => p1[k] === true).sort(), rose };
 }
-export function fixActivity(p0: any, p1: any, t0: any, t1: any, cfg: { fixesOn?: string; fixesOff?: string; report?: string } = {}) {
+// p2: a patches read ~30 s after p1, taken by the caller only when needLater is set: the progress rows' stall check
+export function fixActivity(p0: any, p1: any, t0: any, t1: any, cfg: { fixesOn?: string; fixesOff?: string; report?: string } = {}, p2?: any) {
+  let needLater = false;
   const fails: string[] = [], notes: string[] = [], counters: Record<string, { before: number | null; after: number }> = {}, lists: Record<string, unknown[]> = {};
   const pre = cfg.report?.split(',').filter(Boolean) ?? [];
   for (const k of p1 && pre.length ? Object.keys(p1).filter(k => pre.some(x => k.startsWith(x))) : []) {
@@ -1346,6 +1351,16 @@ export function fixActivity(p0: any, p1: any, t0: any, t1: any, cfg: { fixesOn?:
     // load: the pass may predate the before read (load, then job), so the session total counts; 3am: this job's rise
     const d = a.counters.reduce((s, k) => s + Number(p1[k]) - (a.when === 'load' ? 0 : Number(p0?.[k] ?? 0)), 0);
     if (d > 0) continue;
+    if (a.progress) {
+      const [work, failed] = a.progress, n = (x: any, k: string) => Number(x?.[k] ?? 0);
+      if (n(p1, failed) > n(p0, failed)) { fails.push(`self check: ${a.what}: ${failed} rose ${n(p1, failed) - n(p0, failed)} (a pass failed)`); continue; }
+      if (work in p1) {
+        if (!p2) { needLater = true; notes.push(`${a.what}: no pass yet, ${work} ${n(p1, work)}: second read pending`); continue; }
+        const rise = n(p2, work) - n(p1, work);
+        if (rise > 0) { notes.push(`${a.what}: pass in progress (${work} ${n(p0, work)} -> ${n(p1, work)} -> ${n(p2, work)} 30 s later; slow by design)`); continue; }
+        if (eventCovered(a.when!, t0, t1, a.margin)) { fails.push(`self check: ${a.what}: stalled, no pass and ${work} stayed ${n(p1, work)} over the last two reads`); continue; }
+      }
+    }
     const gate = a.after && p1[a.after[0]] === true && a.after[1] in p1 ? a.after[1] : '';
     if (gate) {
       counters[gate] = { before: p0 && gate in p0 ? Number(p0[gate]) : null, after: Number(p1[gate]) };
@@ -1360,7 +1375,7 @@ export function fixActivity(p0: any, p1: any, t0: any, t1: any, cfg: { fixesOn?:
     if (eventCovered(a.when!, t0, t1, a.margin)) fails.push(`self check: ${a.what} on but ${a.counters.join('+')} ${a.when === 'load' ? 'is' : 'rose'} ${d} although sim time ${t0?.clock}+${Math.round(Number(t1?.minutes_total) - Number(t0?.minutes_total))} min covered ${a.when === '3am' ? '03:00' : 'the after-load pass'}: fix idle, run void`);
     else notes.push(`${a.what}: not reached (sim ${t0?.clock ?? '?'} +${Math.round(Number(t1?.minutes_total) - Number(t0?.minutes_total)) || 0} min, no ${a.when === '3am' ? '03:00' : 'after-load pass'})`);
   }
-  return { fails, notes, counters, lists };
+  return { fails, notes, counters, lists, needLater };
 }
 // fixActivity's cfg: the job profile's fixesOn plus every repro item's own fixesOn (on in some window), the job's fixesOff;
 // report = fixesReport + those fixesOn names + the profile.ab switches (2026-11-01: without them an --ab job's row lost the
@@ -2026,7 +2041,17 @@ if (values['self-check']) {
   const noEt = { ...fx, etspread_passes: 0, applied: ['errortrapspread: ErrorTrap not loaded, off'] };
   const etR = fixActivity(noEt, noEt, night[0], { minutes_total: 20 });
   assert.deepEqual(etR.fails, []); assert.equal(etR.notes.at(-1), 'ts3fixes errortrapspread: stood down (errortrapspread: ErrorTrap not loaded, off)');
-  assert.match(fixActivity({ ...fx, etspread_passes: 0 }, { ...fx, etspread_passes: 0 }, night[0], { minutes_total: 20 }).fails.join(), /errortrapspread on but etspread_passes is 0/);
+  assert.match(fixActivity({ ...fx, etspread_passes: 0 }, { ...fx, etspread_passes: 0 }, night[0], { minutes_total: 20 }).fails.join(), /errortrapspread on but etspread_passes is 0/); // no work counter: as before
+  { // docs/51 §645: slow pass (rising) = note, stall (flat over the last two reads) or a failure = FAIL
+    const e0 = { ...fx, etspread_passes: 0, etspread_inventories: 0, etspread_failed: 0 }, e1 = { ...e0, etspread_inventories: 531 };
+    const first = fixActivity(e0, e1, night[0], { minutes_total: 20 });
+    assert.equal(first.needLater, true); assert.deepEqual(first.fails, []);
+    const slow = fixActivity(e0, e1, night[0], { minutes_total: 20 }, {}, { ...e1, etspread_inventories: 539 });
+    assert.deepEqual(slow.fails, []); assert.match(slow.notes.join(), /pass in progress \(etspread_inventories 0 -> 531 -> 539/);
+    assert.match(fixActivity(e0, e1, night[0], { minutes_total: 20 }, {}, e1).fails.join(), /stalled, no pass and etspread_inventories stayed 531/);
+    assert.match(fixActivity(e0, { ...e1, etspread_failed: 1 }, night[0], { minutes_total: 20 }).fails.join(), /etspread_failed rose 1/);
+    assert.equal(fixActivity(e0, { ...e1, etspread_passes: 1 }, night[0], { minutes_total: 20 }).needLater, false); // a finished pass: no wait
+  }
   // docs/196 §4 step 1: the agent reads an unset default-on switch as false (shipped package): counters recorded, never judged
   const relR = fixActivity(fx, { ...fx, overwatchchain: false, stuckcheckasync: false, errortrapspread: false, owchain_alarms: 5 }, night[0], night[1]);
   assert.deepEqual([relR.fails, relR.notes, relR.counters.owchain_alarms, relR.counters.etspread_passes], [[], [], { before: 2, after: 5 }, { before: 1, after: 1 }]);
@@ -4120,8 +4145,9 @@ for (const [n, j] of jobs.entries()) {
       Object.assign(row, { exitCode: r.code, verdict: silentFail(r.code, r.out, r.timedOut), timedOut: r.timedOut });
       const lost = r.timedOut || stall ? '' : await childLost(basename(args[0], '.ts'), r, closeLost, s => log(`${j.id}: ${s}`));
       if (lost) row.error = lost;
-      // release mode: the matrix's reload case runs here (two restarts, as its printed commands), not by hand
-      if (j.saveMatrix?.fixes === 'shipped' && !lost && !r.timedOut && !stall && /\breload: PENDING/.test(r.out)) {
+      // the matrix's reload case runs here (two restarts, as its printed commands), not by hand: release mode and any other matrix job
+      // (2026-11-29 bp-yb-reload: a plain run.matrix reload job left PENDING and was rowed PASS)
+      if (j.run.matrix && !lost && !r.timedOut && !stall && /\breload: PENDING/.test(r.out)) {
         afterRun = { mem: await get('memory'), native: await get('native') }; // the matrix load's numbers, not the reload loads'
         if (existsSync(LOG)) { const f = join(OUT, `${queueName}-${date}-${j.id}-${t0.slice(11, 16).replace(':', '')}-matrix-ts3native.log`); copyFileSync(LOG, f); row.phaseLogs = [...(row.phaseLogs ?? []), f]; }
         const pend = JSON.parse(readFileSync(join(ROOT, 'probe-out', 'save-matrix', 'reload-pending.json'), 'utf8'));
@@ -4204,7 +4230,9 @@ for (const [n, j] of jobs.entries()) {
       for (const f of fails) { row.verdict.push(`FAIL: our mods present: ${f}`); row.selfCheckFail ||= f; }
       if (!fails.length) row.verdict.push(`PASS: clean baseline: ${row.ourMods.proof}`);
     } else if (fx0) {
-      const fx1 = await fixRead(), fa = fixActivity(fx0.p, fx1.p, fx0.t, fx1.t, jobFixesCfg(j.run.profile ?? scriptFixesCfg(j.run.script)));
+      const fx1 = await fixRead(), fcfg = jobFixesCfg(j.run.profile ?? scriptFixesCfg(j.run.script));
+      let fa = fixActivity(fx0.p, fx1.p, fx0.t, fx1.t, fcfg);
+      if (fa.needLater) { await new Promise(r => setTimeout(r, 30000)); fa = fixActivity(fx0.p, fx1.p, fx0.t, fx1.t, fcfg, (await fixRead()).p); } // a slow pass: still moving?
       row.fixActivity = { simStart: fx0.t?.clock, simMinutes: Number(fx1.t?.minutes_total) - Number(fx0.t?.minutes_total), counters: fa.counters, lists: fa.lists, notes: fa.notes };
       row.fixCensus = patchCensus(fx0.p, fx1.p);
       // 0->0 counters stay in the row only (a fixesReport prefix can match ~30 gates)
