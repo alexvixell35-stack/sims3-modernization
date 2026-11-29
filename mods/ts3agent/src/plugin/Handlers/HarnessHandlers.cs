@@ -37,6 +37,7 @@ namespace Ts3Agent
             RegisterInvGhost();   // InvGhostProbe.cs, docs/191 inventory A2
             RegisterBuffDrift();  // MoodCensus.cs, docs/191 moodlet drift
             RegisterCas();
+            RegisterCast();
             RegisterContent();
             RegisterFocus();
             RegisterMainThreadRepro();
