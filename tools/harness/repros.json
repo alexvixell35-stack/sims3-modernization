@@ -127333,7 +127333,8 @@
       {
         "cmd": "sim_visit_lot",
         "args": {
-          "lot": "far"
+          "lot": "far",
+          "autonomous": false
         },
         "waitS": 120,
         "note": "the selected Sim goes to the farthest community lot: go-near on every lot it comes within 150 m of"
@@ -127350,11 +127351,10 @@
         "note": "away: go-near >= 1, hh skip 0"
       },
       {
-        "cmd": "sim_visit_lot",
-        "args": {
-          "lot": "home"
-        },
-        "waitS": 90
+        "cmd": "sim_go_home",
+        "args": {},
+        "waitS": 90,
+        "note": "back home by the game's own GoHome (a visit to the own home lot is refused, Def_TestFailed)"
       },
       {
         "cmd": "reflect_call",
@@ -127377,6 +127377,52 @@
         },
         "waitS": 1,
         "note": "errors 0"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "farobj": false,
+          "farobjlight": false,
+          "farobjshadow": false,
+          "farobjpulseprobe": false,
+          "farhold": false,
+          "farholdshadow": false
+        },
+        "waitS": 3,
+        "note": "end step (copy of cleanup: profile-world runs cleanup only on failure): switch off: the hub drops every record on its next running frame"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarObjDiag",
+          "args": [
+            "dwell:30"
+          ]
+        },
+        "waitS": 1,
+        "note": "end step (copy of cleanup: profile-world runs cleanup only on failure): defaults back"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarObjDiag",
+          "args": [
+            "passmin:5"
+          ]
+        },
+        "waitS": 1,
+        "note": "end step (copy of cleanup: profile-world runs cleanup only on failure): defaults back"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarObjDiag",
+          "args": [
+            "counts"
+          ]
+        },
+        "waitS": 1,
+        "note": "end step (copy of cleanup: profile-world runs cleanup only on failure): records 0 after the switch-off drop"
       }
     ],
     "cleanup": [
@@ -127785,7 +127831,8 @@
       {
         "cmd": "sim_visit_lot",
         "args": {
-          "lot": "far"
+          "lot": "far",
+          "autonomous": false
         },
         "waitS": 120,
         "note": "return: go-near, timers reset, the zombie body gets the skipped minutes once"
@@ -127802,11 +127849,10 @@
         "note": "catch-up >= 1, owed lots back to 0 for the visited lot"
       },
       {
-        "cmd": "sim_visit_lot",
-        "args": {
-          "lot": "home"
-        },
-        "waitS": 90
+        "cmd": "sim_go_home",
+        "args": {},
+        "waitS": 90,
+        "note": "back home by the game's own GoHome (a visit to the own home lot is refused, Def_TestFailed)"
       }
     ],
     "cleanup": [
