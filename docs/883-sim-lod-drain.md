@@ -57,8 +57,30 @@ the camera) and the job lists are not touched: two builds at once are not attemp
 Ini: `[LodDrain] Enabled=0 Mode=2 Ready=4 Factor=3 MaxBudget=40`. EA 1.69 and retail 1.67: the two rows (`0x608270`,
 `0x608660`) are 0 (no exe on hand), the feature logs SKIP there. Selftest `TestLodDrain` (thumbstall-test.h). No counters.
 
-## 4. Status
+## 4. Results (s760, MSVC CI asi 0.36.308-m395 + `[LodDrain]`, PR #808 CI run 46471697649) [measured]
 
-Built from source (syntax checked for Steam, EA 1.69 and retail tables; MSVC build and selftest need CI); NOT RUN in
-game. Measurement plan: the s742 setup with arms defaults (Mode 1), defaults + `[LodDrain]` Mode 2, and Mode 2 +
-`CacheOverflowBudget` 64 MB; table as §2 plus the `loddrain:` frame p50/p99.
+Same setup as §2, one run per arm. Frame ms = interval between two TextureCompositorQueue updates (`loddrain:` lines,
+per-minute p50 / p99, range over the 9 minutes).
+
+| arm | LOD 0-1 jobs | p50 / p90 / max ms | > 2 s | ready list max | frame p50 / p99 ms | boosted frames | decompressed |
+|---|---|---|---|---|---|---|---|
+| defaults + `[LodDrain]` Mode 1 | 347 | 96 / 1284 / 5181 | 12 | 5 | 8.5 / 9.5-36.0 | 0 of 58,419 | 15.0 GB |
+| Mode 2 | 346 | 99 / 1357 / 4976 | 13 | 5 | 8.5 / 9.5-28.5 | 275 of 58,845 | 14.9 GB |
+| Mode 2 + `CacheOverflowBudget` 64 MB | 293 | 107 / 1396 / 5539 | 15 | 6 | 8.5 / 9.5-36.0 | 448 of 59,757 | 10.8 GB |
+
+- The game's budget is 5 (`EA budget 5`); the unit is ms [inferred: EAStdC Stopwatch units, `0x4F30E0` mode 4 =
+  milliseconds; consistent with single updates of 10-35 ms that overrun a 5 ms slice by one composite].
+- The queue does not use its slice: update avg 0.03-0.76 ms per frame against 5 ms, boosted updates 1.8-4.7 ms against
+  15. The boost fires rarely (ready list >= 4 on < 1% of frames) and changes nothing measurable; frame p99 is the same.
+- Where the build time goes: the probe sampled the current job's state (+0x190) in the m2o arm. State 11 (the compositor
+  wait, `0x5EBC50`) holds 3,548 of 3,634 samples (98%), with or without jobs waiting behind it. So the job does wait on
+  its composite, but the composite is not short of CPU time: the queue's run `0x608270` leaves its loop when a
+  composite's step reports it is waiting (`0x5FDEF0` returns 2 or 3), most likely for its part textures to load
+  [inferred, not traced]. The lever is the texture load path (the ResourceCache cold list: `CacheOverflowBudget`
+  64 MB cut decompression 15.0 -> 10.8 GB here), not the compositor slice.
+
+## 5. Status
+
+`[LodDrain]`: built (MSVC CI), selftest `TestLodDrain` PASS, run in game s760: no gain. Keep default off (Mode 1 stays useful
+as a measurement); not a fix candidate. Next lead: what a waiting composite waits for (`0x5FDEF0` states 2 / 3) and whether
+its part texture loads can be requested when the job enters the loading list instead of at composite time.
