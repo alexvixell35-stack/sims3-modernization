@@ -168977,6 +168977,696 @@
     ]
   },
   {
+    "id": "rhexitshare-force",
+    "bug": "Household Sims ordered into one rabbit hole at once go in one after the other (WaitForEnterSlot, docs/686 §14.1) and come out one after the other: GetExitSlot reserves an exit slot for a Sim's whole fade-in, door and walk-out animation, and with every exit slot held the next Sim sleeps until one is free (docs/686 §50)",
+    "fix": "ts3fixes RhExitShare.cs: rhexitshare + rhexitsharehh (default off; exit), with ObjShare.cs rhsharehh (default off; entry), docs/686 §50",
+    "save": "Sunset Valley new game (x 1035.5 z 1065 is 12 m before City Hall's doors; the household is made by the repro)",
+    "note": "Built 2026-11-30 from rhshare-force with six Sims; the second arm's setup_sims puts the six back before the door. Entry and exit time are the 'until met after N s' lines (real seconds at speed x1, 1 s polls).",
+    "expect": "off: entry rhdoor waits (4474) up, exit: game's exit slot waits up, verdict BROKEN. on: walked to a held slot (4479) up, shared a held exit slot up, errors 0, verdict FIXED; entry and exit times shorter than off.",
+    "steps": [
+      {
+        "cmd": "make_household",
+        "args": {
+          "name": "Rabbit",
+          "empty_lot": true,
+          "sims": [
+            {
+              "key": "a",
+              "first": "Bea",
+              "last": "Rabbit",
+              "age": "YoungAdult",
+              "gender": "Female",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            },
+            {
+              "key": "b",
+              "first": "Bo",
+              "last": "Rabbit",
+              "age": "YoungAdult",
+              "gender": "Male",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            },
+            {
+              "key": "c",
+              "first": "Cy",
+              "last": "Rabbit",
+              "age": "YoungAdult",
+              "gender": "Male",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            },
+            {
+              "key": "d",
+              "first": "Di",
+              "last": "Rabbit",
+              "age": "YoungAdult",
+              "gender": "Female",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            },
+            {
+              "key": "e",
+              "first": "Eve",
+              "last": "Rabbit",
+              "age": "YoungAdult",
+              "gender": "Female",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            },
+            {
+              "key": "f",
+              "first": "Fay",
+              "last": "Rabbit",
+              "age": "YoungAdult",
+              "gender": "Female",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            }
+          ]
+        },
+        "note": "Edit Town: six young adults on a vacant empty lot",
+        "waitS": 5
+      },
+      {
+        "cmd": "switch_household",
+        "args": {
+          "household": "Rabbit"
+        },
+        "note": "Edit Town: Change Active Household",
+        "waitS": 30
+      },
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 11
+        },
+        "note": "daylight",
+        "setup": true,
+        "waitS": 1
+      },
+      {
+        "cmd": "autonomy",
+        "args": {
+          "sim": "household",
+          "enabled": false
+        },
+        "note": "nothing but the orders moves the Sims",
+        "setup": true,
+        "waitS": 1
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "note": "speed x1 (the Deck runner's idle phase is paused)",
+        "waitS": 2
+      },
+      {
+        "cmd": "setup_sims",
+        "args": {
+          "sims": [
+            "Bea Rabbit",
+            "Bo Rabbit",
+            "Cy Rabbit",
+            "Di Rabbit",
+            "Eve Rabbit",
+            "Fay Rabbit"
+          ],
+          "near": "@type:Mailbox",
+          "autonomy": false,
+          "motives": true
+        },
+        "note": "everybody at the home mailbox, queues empty",
+        "max": 300,
+        "waitS": 8
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "linewaitlog": true,
+          "routefaillog": true,
+          "servingshare": false,
+          "servingsharehh": false
+        },
+        "note": "log lines on",
+        "waitS": 1
+      },
+      {
+        "cmd": "setup_sims",
+        "args": {
+          "sims": [
+            "Bea Rabbit",
+            "Bo Rabbit",
+            "Cy Rabbit",
+            "Di Rabbit",
+            "Eve Rabbit",
+            "Fay Rabbit"
+          ],
+          "x": 1035.5,
+          "z": 1065,
+          "autonomy": false,
+          "motives": true
+        },
+        "note": "off: all six on the City Hall lot, 12 m before its doors (Sunset Valley)",
+        "max": 300,
+        "waitS": 14
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "rhsharehh": false,
+          "rhexitshare": false,
+          "rhexitsharehh": false
+        },
+        "note": "arm off: entry rhsharehh, exit rhexitshare + rhexitsharehh",
+        "waitS": 1
+      },
+      {
+        "cmd": "mem_mark",
+        "args": {
+          "tag": "rhexitshare-off"
+        },
+        "note": "log marker rhexitshare-off"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.RhExitShareCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "note": "off: exit counters before",
+        "max": 1800,
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ObjShareCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "note": "off: entry counters before",
+        "max": 1800,
+        "waitS": 1
+      },
+      {
+        "cmd": "do_interaction",
+        "args": {
+          "sim": "Bea Rabbit",
+          "target": "@type:CityHall",
+          "interaction": "Tour City Hall"
+        },
+        "note": "off order: Tour City Hall",
+        "max": 160
+      },
+      {
+        "cmd": "do_interaction",
+        "args": {
+          "sim": "Bo Rabbit",
+          "target": "@type:CityHall",
+          "interaction": "Tour City Hall"
+        },
+        "note": "off order: Tour City Hall",
+        "max": 160
+      },
+      {
+        "cmd": "do_interaction",
+        "args": {
+          "sim": "Cy Rabbit",
+          "target": "@type:CityHall",
+          "interaction": "Tour City Hall"
+        },
+        "note": "off order: Tour City Hall",
+        "max": 160
+      },
+      {
+        "cmd": "do_interaction",
+        "args": {
+          "sim": "Di Rabbit",
+          "target": "@type:CityHall",
+          "interaction": "Tour City Hall"
+        },
+        "note": "off order: Tour City Hall",
+        "max": 160
+      },
+      {
+        "cmd": "do_interaction",
+        "args": {
+          "sim": "Eve Rabbit",
+          "target": "@type:CityHall",
+          "interaction": "Tour City Hall"
+        },
+        "note": "off order: Tour City Hall",
+        "max": 160
+      },
+      {
+        "cmd": "do_interaction",
+        "args": {
+          "sim": "Fay Rabbit",
+          "target": "@type:CityHall",
+          "interaction": "Tour City Hall"
+        },
+        "note": "off order: Tour City Hall",
+        "max": 160
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.RhExitShareCheck",
+          "args": [
+            "count"
+          ]
+        },
+        "note": "off: entry time = 'until met after N s' (all six inside City Hall)",
+        "max": 300,
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Ts3Fixes.Fixes.RhExitShareCheck",
+            "args": [
+              "count"
+            ]
+          },
+          "all": [
+            {
+              "path": "inside",
+              "atLeast": 6
+            }
+          ],
+          "maxS": 300,
+          "everyS": 1,
+          "hollow": "the six never all got inside City Hall"
+        }
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ObjShareCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "note": "off: entry: rhdoor waits (4474) / sim-min (4475); on: walked to a held slot (4479)",
+        "max": 1800,
+        "waitS": 1
+      },
+      {
+        "cmd": "cancel_interactions",
+        "args": {
+          "sim": "Bea Rabbit"
+        },
+        "note": "off: leave now (the player cancels the tour)",
+        "max": 200
+      },
+      {
+        "cmd": "cancel_interactions",
+        "args": {
+          "sim": "Bo Rabbit"
+        },
+        "note": "off: leave now (the player cancels the tour)",
+        "max": 200
+      },
+      {
+        "cmd": "cancel_interactions",
+        "args": {
+          "sim": "Cy Rabbit"
+        },
+        "note": "off: leave now (the player cancels the tour)",
+        "max": 200
+      },
+      {
+        "cmd": "cancel_interactions",
+        "args": {
+          "sim": "Di Rabbit"
+        },
+        "note": "off: leave now (the player cancels the tour)",
+        "max": 200
+      },
+      {
+        "cmd": "cancel_interactions",
+        "args": {
+          "sim": "Eve Rabbit"
+        },
+        "note": "off: leave now (the player cancels the tour)",
+        "max": 200
+      },
+      {
+        "cmd": "cancel_interactions",
+        "args": {
+          "sim": "Fay Rabbit"
+        },
+        "note": "off: leave now (the player cancels the tour)",
+        "max": 200
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.RhExitShareCheck",
+          "args": [
+            "count"
+          ]
+        },
+        "note": "off: exit time = 'until met after N s' (all six out, no exit slot held)",
+        "max": 300,
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Ts3Fixes.Fixes.RhExitShareCheck",
+            "args": [
+              "count"
+            ]
+          },
+          "all": [
+            {
+              "path": "inside",
+              "atMost": 0
+            },
+            {
+              "path": "exit_held",
+              "atMost": 0
+            }
+          ],
+          "maxS": 300,
+          "everyS": 1,
+          "hollow": "the six never all came out of City Hall"
+        }
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.RhExitShareCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "note": "off: exit: off = game's exit slot waits up, would up; on = shared a held exit slot up, errors 0",
+        "max": 1800,
+        "waitS": 1,
+        "mustMatch": "game's exit slot waits [1-9]"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.RhExitShareCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "note": "off: verdict (off BROKEN, on FIXED)",
+        "max": 1800,
+        "mustMatch": "verdict: BROKEN",
+        "waitS": 1
+      },
+      {
+        "cmd": "setup_sims",
+        "args": {
+          "sims": [
+            "Bea Rabbit",
+            "Bo Rabbit",
+            "Cy Rabbit",
+            "Di Rabbit",
+            "Eve Rabbit",
+            "Fay Rabbit"
+          ],
+          "x": 1035.5,
+          "z": 1065,
+          "autonomy": false,
+          "motives": true
+        },
+        "note": "on: all six on the City Hall lot, 12 m before its doors (Sunset Valley)",
+        "max": 300,
+        "waitS": 14
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "rhsharehh": true,
+          "rhexitshare": true,
+          "rhexitsharehh": true
+        },
+        "note": "arm on: entry rhsharehh, exit rhexitshare + rhexitsharehh",
+        "waitS": 1
+      },
+      {
+        "cmd": "mem_mark",
+        "args": {
+          "tag": "rhexitshare-on"
+        },
+        "note": "log marker rhexitshare-on"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.RhExitShareCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "note": "on: exit counters before",
+        "max": 1800,
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ObjShareCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "note": "on: entry counters before",
+        "max": 1800,
+        "waitS": 1
+      },
+      {
+        "cmd": "do_interaction",
+        "args": {
+          "sim": "Bea Rabbit",
+          "target": "@type:CityHall",
+          "interaction": "Tour City Hall"
+        },
+        "note": "on order: Tour City Hall",
+        "max": 160
+      },
+      {
+        "cmd": "do_interaction",
+        "args": {
+          "sim": "Bo Rabbit",
+          "target": "@type:CityHall",
+          "interaction": "Tour City Hall"
+        },
+        "note": "on order: Tour City Hall",
+        "max": 160
+      },
+      {
+        "cmd": "do_interaction",
+        "args": {
+          "sim": "Cy Rabbit",
+          "target": "@type:CityHall",
+          "interaction": "Tour City Hall"
+        },
+        "note": "on order: Tour City Hall",
+        "max": 160
+      },
+      {
+        "cmd": "do_interaction",
+        "args": {
+          "sim": "Di Rabbit",
+          "target": "@type:CityHall",
+          "interaction": "Tour City Hall"
+        },
+        "note": "on order: Tour City Hall",
+        "max": 160
+      },
+      {
+        "cmd": "do_interaction",
+        "args": {
+          "sim": "Eve Rabbit",
+          "target": "@type:CityHall",
+          "interaction": "Tour City Hall"
+        },
+        "note": "on order: Tour City Hall",
+        "max": 160
+      },
+      {
+        "cmd": "do_interaction",
+        "args": {
+          "sim": "Fay Rabbit",
+          "target": "@type:CityHall",
+          "interaction": "Tour City Hall"
+        },
+        "note": "on order: Tour City Hall",
+        "max": 160
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.RhExitShareCheck",
+          "args": [
+            "count"
+          ]
+        },
+        "note": "on: entry time = 'until met after N s' (all six inside City Hall)",
+        "max": 300,
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Ts3Fixes.Fixes.RhExitShareCheck",
+            "args": [
+              "count"
+            ]
+          },
+          "all": [
+            {
+              "path": "inside",
+              "atLeast": 6
+            }
+          ],
+          "maxS": 300,
+          "everyS": 1,
+          "hollow": "the six never all got inside City Hall"
+        }
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ObjShareCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "note": "on: entry: rhdoor waits (4474) / sim-min (4475); on: walked to a held slot (4479)",
+        "max": 1800,
+        "waitS": 1
+      },
+      {
+        "cmd": "cancel_interactions",
+        "args": {
+          "sim": "Bea Rabbit"
+        },
+        "note": "on: leave now (the player cancels the tour)",
+        "max": 200
+      },
+      {
+        "cmd": "cancel_interactions",
+        "args": {
+          "sim": "Bo Rabbit"
+        },
+        "note": "on: leave now (the player cancels the tour)",
+        "max": 200
+      },
+      {
+        "cmd": "cancel_interactions",
+        "args": {
+          "sim": "Cy Rabbit"
+        },
+        "note": "on: leave now (the player cancels the tour)",
+        "max": 200
+      },
+      {
+        "cmd": "cancel_interactions",
+        "args": {
+          "sim": "Di Rabbit"
+        },
+        "note": "on: leave now (the player cancels the tour)",
+        "max": 200
+      },
+      {
+        "cmd": "cancel_interactions",
+        "args": {
+          "sim": "Eve Rabbit"
+        },
+        "note": "on: leave now (the player cancels the tour)",
+        "max": 200
+      },
+      {
+        "cmd": "cancel_interactions",
+        "args": {
+          "sim": "Fay Rabbit"
+        },
+        "note": "on: leave now (the player cancels the tour)",
+        "max": 200
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.RhExitShareCheck",
+          "args": [
+            "count"
+          ]
+        },
+        "note": "on: exit time = 'until met after N s' (all six out, no exit slot held)",
+        "max": 300,
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Ts3Fixes.Fixes.RhExitShareCheck",
+            "args": [
+              "count"
+            ]
+          },
+          "all": [
+            {
+              "path": "inside",
+              "atMost": 0
+            },
+            {
+              "path": "exit_held",
+              "atMost": 0
+            }
+          ],
+          "maxS": 300,
+          "everyS": 1,
+          "hollow": "the six never all came out of City Hall"
+        }
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.RhExitShareCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "note": "on: exit: off = game's exit slot waits up, would up; on = shared a held exit slot up, errors 0",
+        "max": 1800,
+        "waitS": 1,
+        "mustMatch": "shared a held exit slot [1-9].*errors 0"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.RhExitShareCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "note": "on: verdict (off BROKEN, on FIXED)",
+        "max": 1800,
+        "mustMatch": "verdict: FIXED",
+        "waitS": 1
+      }
+    ]
+  },
+  {
     "id": "viewlenient-force",
     "bug": "A Genius Sim that contemplates its surroundings plans to a ring 0.3-1 m round its own place, limited to the room of the object the game picked: an object behind a wall (another room) leaves the ring empty, the plan fails with 'no destination', the Sim plays the route-fail balloon and the interaction ends (Terrain.Contemplate, docs/686 §16.1)",
     "fix": "ts3fixes ViewLenient.cs: viewlenient + viewlenienthh (default off), viewlenientlog, docs/686 §16",

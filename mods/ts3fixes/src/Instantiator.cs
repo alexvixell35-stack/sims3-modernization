@@ -611,6 +611,9 @@ namespace Ts3Fixes
         [Tunable] public static bool kCrowdPortLog = false;  // crowdportlog: one ts3native.log line per act
         [Tunable] public static int kCrowdPortMin = 3;  // crowdport: Sims waiting for or using the portal, this one included, that make a crowd (2 at least)
         [Tunable] public static float kCrowdPortWait = 1f;  // crowdport: sim-minutes a Sim waits behind another Sim before it skips without a crowd (0-15)
+        [Tunable] public static bool kRhExitShare = false;  // rhexitshare (docs/686 §50): a Sim the player does not control that leaves a rabbit hole while every exit slot is held comes out by the held slot whose last Sim came out longest ago, kRhExitGap after it (Sims clip at the door). Mounted exits, horses, riders, carriers and toddlers keep the game's wait
+        [Tunable] public static bool kRhExitShareHh = false;  // rhexitsharehh: rhexitshare for household and selected Sims too
+        [Tunable] public static float kRhExitGap = 1f;  // rhexitshare: sim-minutes between two Sims coming out of one exit slot (0-5)
         [Tunable] public static bool kDoorShare = false;  // doorshare (docs/674): tell ts3native which door answers do not depend on the Sim ([RouteSnap] DoorShare shares them between route jobs); needs doorgen; off until its in-game A/B
         [Tunable] public static bool kTrainBoost = true;    // trainboost (docs/569 §1): a trainer reset during Train Sim leaves the trainee's doubled Athletic / shape gain for good
         [Tunable] public static bool kInitStackTrace = true;    // initstacktrace (docs/594 §1): InteractionInstance.Init / OnAddedToQueue without the dead O(depth^2) StackTrace walks (fields only read by compiled-out debug code; exact)
