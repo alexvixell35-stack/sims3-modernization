@@ -17,7 +17,7 @@
 #   fridgesharelog
 # doormirror moved to default ON 2026-11-29 with [DoorFast] Mode=2 (#395, ip-doorfast-shadow PASS, docs/269), so no longer listed.
 # perf experiments / sim-thread offload and caching (not EA gameplay fixes):
-#   autlivelate cachedreflection caneearly casmemo detailprio disposespread drivertaskasync failrepeat farthestsorted
+#   autlivelate cachedreflection caneearly casmemo castfill detailprio disposespread drivertaskasync failrepeat farthestsorted
 #   hoursmemo idlememo legreplanskip preplancb replandefer replanspread routablecache safespotcap safespotreuse safespotyield
 #   seasonimpostercold seasonmarkercache spatialcache stuckcheckbusy stuckcheckcap stuckchecknear stuckcheckown
 #   tooltipthrottle unseenbroadcast unseencars unseenenv unseenfbfinish unseenfbloopbreak unseenfbsites unseenfbtrip
