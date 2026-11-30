@@ -142,7 +142,7 @@
 #   queuewakelog
 # Dalexlol PR #712 (import 2026-11-27; partnerpull ON since 2026-11-29 with the #785 household exemption, partnerpullhh and the log stay off): partnerpull ends a partner's autonomous action (household included) so a waiting linked half starts; storm A/B only, known side effect (a seated partner pulled at a computer can freeze ~21 sim-min near its spot, 4 of 6 Bridgeport storms), repro pending (docs/686 §21):
 #   partnerpullhh partnerpulllog
-# docs/686 §45 cleandefer (2026-11-27): a toilet clean waits while Sims wait for the toilet; storm A/B only, default off:
+# docs/686 §45 cleandefer + cleandeferhh (Dalexlol #774, ts3native 0.36.308-sweep5) are ON by default since that import (a toilet clean waits while Sims wait for the toilet), so no longer listed; the log line stays off:
 #   cleandeferlog
 # docs/686 section 40 sinkfree (NPC dish cleanup at a free sink, Dalexlol #763) is ON by default since the 2026-11-28 import; household and log variants stay opt-in (household exempt, not proven):
 #   sinkfreehh sinkfreelog
