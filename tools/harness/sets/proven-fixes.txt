@@ -110,6 +110,8 @@
 # docs/684 (2026-11-20), default off: read-only probe for test runs (ran s223-s226 on the contributor's combo branch), not a fix:
 #   actdelay
 # docs/686 §7 (2026-11-21, contributor PR post/standwaitlocked-1123), default off, NOT RUN: a stand-and-wait at a privacy-locked room ends after 2 cycles; household behind standwaitlockedhh:
+# docs/643 §7 (2026-11-19), default off, ran in the 2026-11-20 storms on the combo branch without acting (served 0; docs/680):
+#   npmfuzzy npmhousehold
 # EA bug fixes firenre (docs/867) and firecount (docs/868) are ON by default since the 2026-11-23 Dalexlol 645-653 import, so no longer listed
 # contributor PR routerelax (docs/675, 2026-11-23), default off; one storm (s169: fglnonescan 3 fires), parked by the owner's "no per-rule relaxations"
 # call; fglnnearspot and followerlasttry are relaxed rules (another result than EA's), not fixes:

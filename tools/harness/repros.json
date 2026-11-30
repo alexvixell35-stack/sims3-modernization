@@ -119491,15 +119491,22 @@
     "id": "clipwait-check",
     "bug": "A Sim waits because another Sim or a pet is in its way outside portals: the obstacle stand-and-wait (ObstacleEncounteredRouteInterruptAction) and the destination wait (DestinationObstructedRouteInterruptAction) stand for up to 20 sim-minutes while the game pushes and replans; a Sim in an interaction or a conversation cannot be pushed, so the walker stands until it leaves or the route fails (docs/686 §9)",
     "fix": "ts3fixes ClipWait.cs: clipwait (clipwaithh for household and selected Sims), default off, docs/686 §9",
+    "id": "nopathmemo-check",
+    "bug": "An NPC's repeat of a plan EA already failed with no path searches again every time (water and boat plans, FollowerMeetUpAtPoint retries around a moving goal: 10 tries in one tick were a 1 s hitch); docs/643",
+    "fix": "ts3native [RouteAsync] NoPathMemo (nopathmemo.cpp) with ts3fixes npmfuzzy / npmhousehold (NoPathMemoSwitches.cs), all default off, docs/643",
     "save": "any world (pure check)",
     "note": "UNVERIFIED (2026-11-22, offline only, never run). ClipWaitCheck 'run' evaluates the rule with controls (read-only); 'result' shows the counters 4398-4413 and the last clipwait: line. The behaviour itself is shown by storms (docs/686 §9.5): destination waits 4409-4411 and 'would' 4402 off against walks 4399 / 4400 on.",
     "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'. 'members found=True' and 'controls ok=True' in both.",
+    "note": "Rule check only (2026-11-23): NpmCheck 'run' checks the op 38 flag encoding and the player-command rule with controls and shows counters 4240-4243. The native memo's own checks are TestNoPathMemo* in selftest.exe. The forced stale-answer sequence of docs/643 §8.3 (nopathmemo-stale-force) needs agent steps that are not upstream (build_layout, put_in_front, move_object) and is not in this entry.",
+    "expect": "'flags ok' and 'player command rule ok' in both arms; with [RouteAsync] NoPathMemo=1 in the ini, 4240 counts up once the switches change.",
     "steps": [
       {
         "cmd": "patches",
         "args": {
           "clipwait": false,
           "clipwaithh": false
+          "npmfuzzy": false,
+          "npmhousehold": false
         },
         "note": "off first",
         "waitS": 1
@@ -119508,6 +119515,7 @@
         "cmd": "reflect_call",
         "args": {
           "path": "Ts3Fixes.Fixes.ClipWaitCheck",
+          "path": "Ts3Fixes.Fixes.NpmCheck",
           "args": [
             "run"
           ]
@@ -119524,6 +119532,8 @@
           ]
         },
         "note": "off: counters",
+        "note": "off",
+        "max": 1500,
         "waitS": 2
       },
       {
@@ -119531,6 +119541,8 @@
         "args": {
           "clipwait": true,
           "clipwaithh": true
+          "npmfuzzy": true,
+          "npmhousehold": true
         },
         "note": "on",
         "waitS": 1
@@ -119539,6 +119551,7 @@
         "cmd": "reflect_call",
         "args": {
           "path": "Ts3Fixes.Fixes.ClipWaitCheck",
+          "path": "Ts3Fixes.Fixes.NpmCheck",
           "args": [
             "run"
           ]
@@ -119735,6 +119748,7 @@
         },
         "note": "on: counters",
         "max": 2500,
+        "max": 1500,
         "waitS": 2
       }
     ],
@@ -119747,6 +119761,8 @@
           "showerpee": false,
           "showerpeehh": false,
           "showersharelog": false
+          "npmfuzzy": false,
+          "npmhousehold": false
         },
         "note": "default off again",
         "waitS": 1
