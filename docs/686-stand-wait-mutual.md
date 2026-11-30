@@ -3545,7 +3545,7 @@ woohoosnap-force snaps at a bed 1 and a shower 2, Beds.WooHoo runs; pairsnap-for
 pairsnapjig-force walk through objects 1 and Pillow Fighting runs; errors 0 in every check, 0 script errors).
 Results: `docs/data/results/2026-11-29-queue-dalexlol-on-correct-1129.md`.
 
-## 50. Several Sims go in and come out of one rabbit hole door at once (`rhexitshare`, `rhexitsharehh`; 2026-11-30, `post/rhexitshare-1130`, built, default off, forced repro `rhexitshare-force`, see §50.4)
+## 50. Several Sims go in and come out of one rabbit hole door at once (`rhexitshare`, `rhexitsharehh`; 2026-11-30, `post/rhexitshare-1130`, built, default off, forced repro run s734: off BROKEN / on FIXED, errors 0, §50.5)
 
 A player's wish: several Sims ordered into one rabbit hole (a store, City Hall) go in and come out together through
 the same door, not one at a time, and not through more doors. Clipping at the door is fine. Source `RhExitShare.cs`,
@@ -3597,3 +3597,18 @@ enter slot is objshare's hook, and nothing touched the exit slot before. EA desi
 - Repro `rhexitshare-force` (Sunset Valley new game): six household young adults 12 m before City Hall's doors, all
   ordered Tour City Hall at once, then all cancelled at once; off arm (`rhsharehh`, `rhexitshare`, `rhexitsharehh` off),
   then on. Entry and exit times are the repro's `until met after N s` lines.
+
+### 50.5 Run in the game (2026-11-30, Deck, Sunset Valley new game, runner s734, combo `combo/rhexitshare-1130`) [verified]
+
+`rhexitshare-force`, one load, off arm then on arm; PASS, verdict off `BROKEN` / on `FIXED`, controls ok, errors 0,
+no new script error. City Hall has 3 exit slots. Times are real seconds at speed x1 (1 s polls) and the sim clock.
+
+| | off | on (`rhsharehh rhexitshare rhexitsharehh`) |
+|---|---|---|
+| In: all six inside | 24 s, 19 sim-min; door (enter slot) waits 4, 9.6 sim-min | 25 s, 19.9 sim-min; 4 walked to a held slot, door waits 0.0 sim-min |
+| Out: all six out, no exit slot held | 7 s, 5.9 sim-min; the game's exit slot waits 3, 7.5 sim-min, longest 2.5 | 5 s, 4.2 sim-min; 3 shared a held exit slot (`rhexitshare: Eve Rabbit household comes out of CityHall by exit slot ... another Sim still uses, waited 0.9 sim-min`), gap waits 3.0 sim-min |
+
+- Going in, rhsharehh removes the door wait, but the time until all six are inside stays the same: from 12 m away
+  the walk and the stand at the door (the Sim ahead stands on the slot until it fades out) set it, not the reservation.
+- Coming out, no Sim waits for a free slot any more; with 3 exit slots the gain is small (2 s). At a rabbit hole
+  with one exit slot the off arm would serialise all six (about 2.5 sim-min each, inferred from the longest wait).
