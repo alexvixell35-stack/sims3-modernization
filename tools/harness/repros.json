@@ -119109,20 +119109,12 @@
     ]
   },
   {
-    "id": "ip-skipretry-storm",
-    "bug": "docs/670 §20: with [RouteAsync] M1Retry=1 the sync plans left in the s170-s187 route storms (2026-11-20) are led by reason Skipped (13 lines / 1.2 s over ten on arms, max 142 ms; VisitCommunityLot / GoToLot PlanToLotEx, PlanToMailbox, PlanToSlot): the job was queued, but when the worker took it the world was not quiet (pending lot updates, a dirty lot index, a save), so the job is dropped and the task's next READY poll runs the whole plan on the sim thread, behind the job that runs then (key 0x760BFF).",
-    "fix": "ts3native [RouteAsync] SkipRetry=1 (default 0, needs FallbackAsync=1): READY parks the skipped START again (J_PEND) and FbRetry tries it each poll as M1Retry does (pending updates applied under a +0x918 try, then queued); 30 polls or 3 skips in all, then today's synchronous plan. Only routes known unseen at START (UnseenFallback mark or scope 2; every route with [Experimental] HouseholdToo=1), never a PlayerFirst-marked route. Exported block ts3native_skipretry, runtime switch native_set skipretry.",
-    "id": "ip-workerhold-storm",
-    "bug": "docs/673: in the s151 / s153 / s155 storms (Isla Paradiso, 2 min) the route worker held +0x918 for 36-52 s of job time in 1548-2239 jobs and the sim thread waited on it 167-244 times (5.6-7.0 s). The logs give no job length distribution, no plan count per candidate count, and cannot say where in a job the sim starts to wait",
-    "fix": "none (measurement): ts3native [RouteJobPhases] HoldProbe=1 (default 0, observe only; docs/673)",
     "id": "ip-wpsnap-storm",
     "bug": "docs/679: World.ArePointsConnectedByLand gives sim-thread frames of 322-563 ms (s149, s161, s170, s189; hitch cause sim-cpu). Each call is two closest-waypoint snaps; a snap that misses the game's short area cache gathers every waypoint of 1-36 chunks, and managed loops (GetNearestLot, HasValidStreetParking, EnterHouseboatThroughGangway, simler90's StrayPetInactiveLotCheck) call it once per lot or parking spot. No log says how many calls and gathers one frame holds",
     "fix": "ts3native [WaypointSnap] Memo (1 answer, 2 shadow: per-thread answers under the exact coordinate words, the routing objects and [RouteSnap]'s write sequence) and Probe=1 (calls, gathers, candidates, burst lines; observe only); both default 0 (docs/679)",
     "save": "Baseline-IP-Spring",
-    "note": "UNVERIFIED in the game (2026-11-20: clang-cl syntax check; selftest case 2c in TestFallback written for the MSVC CI build). Needs the MSVC asi with [RouteAsync] FallbackAsync=1 M1Retry=1 LogFallbackMs=40 and the unseen marks on (UnseenFallback, or main's [RouteAsync] Kinds=7 with its docs/288 §4 unseen-only gate), as the s170 arm.",
-    "expect": "on arms: 'route skip retry:' line with parked > 0 and queued near parked, gave up small, max ticks well under 30; 'route async: sync plan ... reason Skipped' lines and their ms well below the off arms (what is left: routes not known unseen = 'not parked: scope'); no new watchdog, no 'route async: sim waited' line; read the hitch totals' +0x918 wait sum (docs/670 §7.1).",
-    "note": "UNVERIFIED in the game (2026-11-20: clang-cl syntax check, Linux host test). Job ini: [RouteJobPhases] HoldProbe=1 CandidateSplit=1 CandidateSplitLogMs=100, the s155 on-arm switches otherwise. Nothing changes a plan: one arm is enough",
-    "expect": "'OK   worker hold probe:' with 'plans by candidates'. After the storm: a 'worker hold:' line with jobs in the buckets, a 'worker hold plans by candidates' line, a 'worker hold boundaries' line with boundaries reached > 0. No crash, the 'route async: mode' job count as in s155 (about 2000)",
+    "note": "UNVERIFIED in the game (2026-11-20: clang-cl syntax check, Linux host test of the memo against a brute-force reference). Job ini: [WaypointSnap] Memo=2 Probe=1 LogMs=20, [RouteSnap] Enabled=1, the s189 on-arm switches otherwise. Arm 1 is shadow (the game's answer is used; the mismatch count is the result), arm 2 answers from the memo. The storm does not force the callers; a run without a 'waypoint snap burst:' line is N/A, not a pass",
+    "expect": "'OK   waypoint snap: ready 0x3'. After arm 1: a 'waypoint snap: mode 2' line with calls > 0, shadow checks > 0 and mismatch 0, and no 'WAYPOINT SNAP MISMATCH' line; 'waypoint snap burst:' lines next to the hitch frames under ArePointsConnectedByLand. After arm 2 (mode 1): memo hits > 0 and fewer ms per call than arm 1. No crash",
     "steps": [
       {
         "cmd": "set_speed",
@@ -119132,6 +119124,14 @@
         "waitS": 2
       },
       {
+        "cmd": "native_set",
+        "args": {
+          "waypointsnap": 2
+        },
+        "waitS": 1,
+        "note": "arm 1: shadow (the ini value)"
+      },
+      {
         "cmd": "route_storm",
         "args": {
           "count": 40,
@@ -119139,7 +119139,7 @@
           "seed": 143
         },
         "waitS": 120,
-        "note": "40 forced routes every 30 s (lot, home, boat, meet, no-path), as ip-placetestro-storm; 2 min"
+        "note": "40 forced routes every 30 s (lot, home, boat, meet, no-path), as ip-workerhold-storm; 2 min"
       },
       {
         "cmd": "route_storm",
@@ -119147,6 +119147,145 @@
           "stop": true
         },
         "waitS": 5
+      },
+      {
+        "cmd": "native_set",
+        "args": {
+          "waypointsnap": 1
+        },
+        "waitS": 1,
+        "note": "arm 2: repeat questions answered from the memo"
+      },
+      {
+        "cmd": "route_storm",
+        "args": {
+          "count": 40,
+          "repeatS": 30,
+          "seed": 143
+        },
+        "waitS": 120,
+        "note": "40 forced routes every 30 s (lot, home, boat, meet, no-path), as ip-workerhold-storm; 2 min"
+      },
+      {
+        "cmd": "route_storm",
+        "args": {
+          "stop": true
+        },
+        "waitS": 5
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "route_storm",
+        "args": {
+          "stop": true
+        }
+      },
+      {
+        "cmd": "native_set",
+        "args": {
+          "waypointsnap": 2
+        },
+        "note": "back to shadow (the ini value)"
+      }
+    ]
+  },
+  {
+    "id": "ip-wpgather-storm",
+    "bug": "docs/679 §5: a loop over the world's lots calls World.ArePointsConnectedByLand once per lot; each lot is in another chunk, so nearly every snap misses the game's list of ten recent candidate areas and gathers its 1-36 chunks again (0x654790: every waypoint, a link walk each, a lot lookup per lot waypoint). Sim-thread frames of 322-563 ms (s149-s189). [WaypointSnap] Memo only answers the same question twice",
+    "fix": "ts3native [WaypointSnap] Gather (1 serve, 2 shadow; default 0): each chunk's candidate rows are kept per thread and an area's list is built from them at the gather's call site 0x659787, in the game's order through the game's append; dropped by the gather write sequence ([RouteSnap] lot / blocked-bit / G build / terrain rows and non-footprint ICs) and any change of the routing objects (docs/679 §5)",
+    "save": "Baseline-IP-Spring",
+    "note": "UNVERIFIED in the game (2026-11-20: clang-cl syntax check, Linux host test against a brute-force gather model). Job ini: [WaypointSnap] Gather=2 Probe=1 LogMs=20, the s189 on-arm switches otherwise (Gather turns the [RouteSnap] counters on by itself). Arm 1 is shadow (the game's gather runs and is used; mismatch and stale counts are the result), arm 2 serves. The storm does not force the lot-loop callers; a run whose 'waypoint gather:' line has 0 gathers asked is N/A, not a pass",
+    "expect": "'OK   waypoint gather: ready 0x7'. After arm 1: a 'waypoint gather: mode 2' line with gathers asked > 0, shadow checks > 0, mismatch 0 and stale 0, and no 'WAYPOINT GATHER MISMATCH' line. After arm 2 (mode 1): avoided > 0, chunks from the table > chunks gathered, and less 'hook' ms per gather asked than arm 1's game gather ms per game gather. No crash",
+    "steps": [
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2
+      },
+      {
+        "cmd": "native_set",
+        "args": {
+          "waypointgather": 2
+        },
+        "waitS": 1,
+        "note": "arm 1: shadow (the ini value)"
+      },
+      {
+        "cmd": "route_storm",
+        "args": {
+          "count": 40,
+          "repeatS": 30,
+          "seed": 143
+        },
+        "waitS": 120,
+        "note": "40 forced routes every 30 s (lot, home, boat, meet, no-path), as ip-wpsnap-storm; 2 min"
+      },
+      {
+        "cmd": "route_storm",
+        "args": {
+          "stop": true
+        },
+        "waitS": 5
+      },
+      {
+        "cmd": "native_set",
+        "args": {
+          "waypointgather": 1
+        },
+        "waitS": 1,
+        "note": "arm 2: areas built from stored chunk rows"
+      },
+      {
+        "cmd": "route_storm",
+        "args": {
+          "count": 40,
+          "repeatS": 30,
+          "seed": 143
+        },
+        "waitS": 120,
+        "note": "40 forced routes every 30 s (lot, home, boat, meet, no-path), as ip-wpsnap-storm; 2 min"
+      },
+      {
+        "cmd": "route_storm",
+        "args": {
+          "stop": true
+        },
+        "waitS": 5
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "route_storm",
+        "args": {
+          "stop": true
+        }
+      },
+      {
+        "cmd": "native_set",
+        "args": {
+          "waypointgather": 2
+        },
+        "note": "back to shadow (the ini value)"
+      }
+    ]
+  },
+  {
+    "id": "ip-skipretry-storm",
+    "bug": "docs/670 §20: with [RouteAsync] M1Retry=1 the sync plans left in the s170-s187 route storms (2026-11-20) are led by reason Skipped (13 lines / 1.2 s over ten on arms, max 142 ms; VisitCommunityLot / GoToLot PlanToLotEx, PlanToMailbox, PlanToSlot): the job was queued, but when the worker took it the world was not quiet (pending lot updates, a dirty lot index, a save), so the job is dropped and the task's next READY poll runs the whole plan on the sim thread, behind the job that runs then (key 0x760BFF).",
+    "fix": "ts3native [RouteAsync] SkipRetry=1 (default 0, needs FallbackAsync=1): READY parks the skipped START again (J_PEND) and FbRetry tries it each poll as M1Retry does (pending updates applied under a +0x918 try, then queued); 30 polls or 3 skips in all, then today's synchronous plan. Only routes known unseen at START (UnseenFallback mark or scope 2; every route with [Experimental] HouseholdToo=1), never a PlayerFirst-marked route. Exported block ts3native_skipretry, runtime switch native_set skipretry.",
+    "save": "Baseline-IP-Spring",
+    "note": "UNVERIFIED in the game (2026-11-20: clang-cl syntax check; selftest case 2c in TestFallback written for the MSVC CI build). Needs the MSVC asi with [RouteAsync] FallbackAsync=1 M1Retry=1 LogFallbackMs=40 and the unseen marks on (UnseenFallback, or main's [RouteAsync] Kinds=7 with its docs/288 §4 unseen-only gate), as the s170 arm.",
+    "expect": "on arms: 'route skip retry:' line with parked > 0 and queued near parked, gave up small, max ticks well under 30; 'route async: sync plan ... reason Skipped' lines and their ms well below the off arms (what is left: routes not known unseen = 'not parked: scope'); no new watchdog, no 'route async: sim waited' line; read the hitch totals' +0x918 wait sum (docs/670 §7.1).",
+    "steps": [
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2
       }
     ],
     "loop": {
@@ -119211,14 +119350,9 @@
     "id": "ip-foreignkindsunseen-storm",
     "bug": "PlanFromPoint plans of unseen NPC boats / vehicles planned in their rider's task (foreign STARTs, ts3fixes bit 61) run synchronously on the sim thread: the release ini's [RouteAsync] ForeignKinds=4 has no PlanFromPoint bit, the START is refused Foreign, and the kind-2 pass-through (ArPass) logs the plan only as 'entry Route_PlanLocked (no IC)' (s189: 16 of 18 sync plans >= 40 ms, 41-93 ms each, plus their waits on key 0x760BFF caller 0x764400; docs/670 §23.3, §24.1)",
     "fix": "ts3native [RouteAsync] ForeignKindsUnseen (bits as Kinds, default 0): a foreign START of those kinds starts as an A10 foreign job only for a route ts3fixes scoped unseen right before it; household / selected / seen / unknown scope stay refused Foreign and sync (docs/670 §24.2). Log only, always on: 'route async: kind K call of route ... runs the game's IC with no job (reason)' tallies the pass-through calls by START refusal reason (§24.3)",
-    "id": "ip-holdoutside-storm",
-    "bug": "docs/673 §9: in the s159 storm (Isla Paradiso, 2 min) 12.4 s of the route worker's 33.7 s of job time (+0x918 hold) is outside PlanHierarchical, and no log says what it is: the goal step and its door asks before the plan, our Route_PlanLocked wrappers, the EditPath tail, our job end. The sim thread's wait pump tries +0x918 once a millisecond, so a TailUnlock window shorter than that is missed, and the job's tail after its plan is held although the search is over",
-    "fix": "ts3native [RouteJobPhases] HoldProbe=1 (the 'worker hold parts' line, observe only), [RouteAsync] PlanEndLend=1 (the job's +0x918 lent to a waiting sim taker when the plan has returned, worker parked) and LendWake=1 (a TailUnlock window wakes the sim's wait pump); all default 0 (docs/673 §9)",
     "save": "Baseline-IP-Spring",
     "note": "UNVERIFIED (static + clang-cl syntax check only, 2026-11-20): never run; selftest TestA10 case 13c written for the MSVC CI build. ini-only switch, so the arms are two loads: off = ForeignKindsUnseen=0, on = ForeignKindsUnseen=2, both with WatchdogKind2=1 ForeignKinds=4 and [RouteAsync] LogFallbackMs=40, [HitchAttr] RouteLockMs=20 RouteLockCallers=1 (no rewind between them). Spawned townies cross the island by boat while the camera stays on the household lot. Off arm: read the 'runs the game's IC with no job' lines: Foreign should carry most kind-2 calls (if NoStartMsg or NoYield leads instead, the cause of docs/670 §24.1 is wrong for that share). On arm: 'ForeignKindsUnseen: foreign kind 2 START of unseen route' lines present; count 'entry Route_PlanLocked (no IC)' lines with managed caller Route_PlanFromPoint and 'route lock wait' lines with key 00760BFF and first caller 00764400 against the off arm.",
     "expect": "off: 'runs the game's IC with no job' lines for kind 2, mostly Foreign. on: foreign kind-2 passes logged, fewer (no IC) PlanFromPoint sync plans and 0x760BFF / 0x764400 waits; 'not unseen' counts the household and seen boats that stay sync; no new stuck boat rider, no crash; household lines unchanged.",
-    "note": "UNVERIFIED in the game (2026-11-20: clang-cl syntax check, Linux host test of the probe; the selftest of the lend is single-threaded and was not run). Off arm: the s159 on-arm ini with [RouteJobPhases] HoldProbe=1 CandidateSplit=1 HostSplit=1 and [RouteAsync] PlanEndLend=2 (count only). On arm: PlanEndLend=1 LendWake=1 on top. Compare 'hitch totals' +0x918 waits and the 'route lock wait' lines",
-    "expect": "'OK   plan end lend: PlanEndLend=1' and 'OK   worker hold probe:'. After the storm: a 'worker hold parts' line whose parts sum to the job time of 'route async:', a 'plan end lend:' line with plan ends about the job count, windows > 0, 'closed while parked 0', and no 'TailUnlock: worker waited' line. Off arm: windows 0, the same plan ends. No crash, no stuck Sim, the same plans and fails as the off arm within storm noise",
     "steps": [
       {
         "cmd": "patches",
@@ -119251,109 +119385,19 @@
       },
       {
         "cmd": "crowd_go",
-        "cmd": "route_storm",
         "args": {
           "to": "far"
-          "count": 40,
-          "repeatS": 30,
-          "seed": 143
         },
         "waitS": 240,
         "note": "unseen townies route across the island: own replans in their own tasks"
-        "waitS": 120,
-        "note": "40 forced routes every 30 s (lot, home, boat, meet, no-path), as ip-placetestro-storm; 2 min"
       },
       {
         "cmd": "crowd_go",
-        "cmd": "route_storm",
         "args": {
           "to": "far"
-          "stop": true
         },
         "waitS": 240,
         "note": "second wave"
-        "waitS": 5
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "route_storm",
-        "args": {
-          "stop": true
-        }
-      }
-    ]
-  },
-  {
-    "id": "ip-worldpre-storm",
-    "bug": "docs/676: in the s160-s168 storms (Isla Paradiso, 2 min) the water plan is 5.3-8.1 s of planner time in 218-316 searches (22-30 ms each), the world A* 4.0-7.0 s in 1001-1203 searches and the post pass 4.8-6.0 s. The water search walks straight rays over two byte grids that change only when a footprint or the water grid is written; no log says how often a world or water query repeats, nor which of the post pass's 19 node passes carry its time",
-    "fix": "ts3native [WorldPrecompute] WaterScanTable (1 use, 2 shadow: per map pair a table of every straight ray's run, compared with the live grids at each search; identical results) and Probe=1 (repeat counts of water and world searches, the post pass by node pass; observe only); both default 0 (docs/676)",
-    "save": "Baseline-IP-Spring",
-    "note": "UNVERIFIED in the game (2026-11-20: clang-cl syntax check, Linux host test of the table, its updates, the slot manager and the probe counts). Job ini: [WorldPrecompute] WaterScanTable=2 WaterScanAll=1 Probe=1, [WaterJps] Enabled=1, [RouteJobPhases] CandidateSplit=1 CandidateSplitLogMs=100, the s168 on-arm switches otherwise. Arm 1 is shadow (every jump runs both ways: the water time rises, the mismatch count is the result), arm 2 serves",
-    "expect": "'OK   world precompute: ready 0xF' (0x7 without the post pass sites). After arm 1: a 'world precompute: water scan table mode 2' line with searches > 0, 'with a table' > 0, shadow checks > 0 and mismatch 0, and no 'WATER SCAN TABLE MISMATCH' line; 'world precompute probe water / world / post passes' lines with searches > 0. After arm 2 (mode 1): 'straight rays from it' > 0, and in 'route candidate split totals' the water ms per call below arm 1's and below the s160-s168 on arms (22-30 ms a call). No crash, plans / failed in 'route plans:' as in s168",
-    "note": "UNVERIFIED in the game (2026-11-20: clang-cl syntax check, Linux host test of the memo against a brute-force reference). Job ini: [WaypointSnap] Memo=2 Probe=1 LogMs=20, [RouteSnap] Enabled=1, the s189 on-arm switches otherwise. Arm 1 is shadow (the game's answer is used; the mismatch count is the result), arm 2 answers from the memo. The storm does not force the callers; a run without a 'waypoint snap burst:' line is N/A, not a pass",
-    "expect": "'OK   waypoint snap: ready 0x3'. After arm 1: a 'waypoint snap: mode 2' line with calls > 0, shadow checks > 0 and mismatch 0, and no 'WAYPOINT SNAP MISMATCH' line; 'waypoint snap burst:' lines next to the hitch frames under ArePointsConnectedByLand. After arm 2 (mode 1): memo hits > 0 and fewer ms per call than arm 1. No crash",
-    "steps": [
-      {
-        "cmd": "set_speed",
-        "args": {
-          "speed": "normal"
-        },
-        "waitS": 2
-      },
-      {
-        "cmd": "native_set",
-        "args": {
-          "waterscantable": 2
-          "waypointsnap": 2
-        },
-        "waitS": 1,
-        "note": "arm 1: shadow (the ini value)"
-      },
-      {
-        "cmd": "route_storm",
-        "args": {
-          "count": 40,
-          "repeatS": 30,
-          "seed": 143
-        },
-        "waitS": 120,
-        "note": "40 forced routes every 30 s (lot, home, boat, meet, no-path), as ip-workerhold-storm; 2 min"
-      },
-      {
-        "cmd": "route_storm",
-        "args": {
-          "stop": true
-        },
-        "waitS": 5
-      },
-      {
-        "cmd": "native_set",
-        "args": {
-          "waterscantable": 1
-          "waypointsnap": 1
-        },
-        "waitS": 1,
-        "note": "arm 2: the jump's straight rays come from the table"
-        "note": "arm 2: repeat questions answered from the memo"
-      },
-      {
-        "cmd": "route_storm",
-        "args": {
-          "count": 40,
-          "repeatS": 30,
-          "seed": 143
-        },
-        "waitS": 120,
-        "note": "the same storm with the table serving; 2 min"
-        "note": "40 forced routes every 30 s (lot, home, boat, meet, no-path), as ip-workerhold-storm; 2 min"
-      },
-      {
-        "cmd": "route_storm",
-        "args": {
-          "stop": true
-        },
-        "waitS": 5
       }
     ],
     "cleanup": [
@@ -119434,8 +119478,6 @@
         "cmd": "native_set",
         "args": {
           "goalhitsro": 1
-          "waterscantable": 2
-          "waypointsnap": 2
         },
         "note": "back to the ini value"
       }
@@ -121555,7 +121597,6 @@
         },
         "note": "autonomy back on",
         "optional": true
-        "note": "back to shadow (the ini value)"
       }
     ]
   },
@@ -121623,21 +121664,471 @@
     ]
   },
   {
+    "id": "ip-worldalt-storm",
+    "bug": "docs/676 §10, §12, §14: in s172 (Isla Paradiso, 3 min storm) the world A* 0x676260 is 9.4 s of worker time in 911 searches, all under the routing lock: 761 with water links allowed carry 9.0 s (212 that cross land components 3.2 s, 549 inside one component 5.8 s at 10.5 ms each against 2.6 ms without the flag). Its heuristic is the straight line at 1 per metre against costs of 2-13 per metre, and a water crossing costs 2 x 10 x body cells, so the search pops close to everything cheaper than the path",
+    "fix": "ts3native [WorldPrecompute] WorldAlt (1 use, 2 shadow; default 0): landmark distance tables on a lower-bound copy of the waypoint graph with one node per water body raise the heuristic part of every pushed node's f; the search, costs, walls, heap and tie rule stay the game's, so the path cost is the same and only the choice among equally cheap paths can differ (docs/676 §14)",
+    "save": "Baseline-IP-Spring",
+    "note": "UNVERIFIED in the game (2026-11-20: clang-cl syntax check, Linux host test of the bound against a brute-force shortest distance on random worlds with random blocking; no MSVC build, the Windows selftest of the thunks and install checks has not run). Job ini: [WorldPrecompute] WorldAlt=2 WorldAltAll=1 WorldAltLandmarks=32, [RouteJobPhases] CandidateSplit=1 CandidateSplitLogMs=100, the s172 on-arm switches otherwise. Arm 0 is off (the sites stay installed and count nodes generated, the baseline), arm 1 is shadow (every eligible search runs three times: its world A* time is not a timing result, the compare counts are), arm 2 serves. Read the counter lines as differences between the arm ends. In mode 1 with water links the game's own heuristic can exceed the cost of the path it finds (a type-0x15 water link costs the flat water-lot value): such pairs can differ either way and are counted apart ('plain cost below the game's own first heuristic')",
+    "steps": [
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2
+      },
+      {
+        "cmd": "native_set",
+        "args": {
+          "worldalt": 0
+        },
+        "waitS": 1,
+        "note": "arm 0: off (baseline; 'nodes generated ... plain' still counts)"
+      },
+      {
+        "cmd": "route_storm",
+        "args": {
+          "count": 40,
+          "repeatS": 30,
+          "seed": 143
+        },
+        "waitS": 180,
+        "note": "40 forced routes every 30 s (lot, home, boat, meet, no-path), as ip-worldpre-storm; 3 min"
+      },
+      {
+        "cmd": "route_storm",
+        "args": {
+          "stop": true
+        },
+        "waitS": 5
+      },
+      {
+        "cmd": "native_set",
+        "args": {
+          "worldalt": 2
+        },
+        "waitS": 1,
+        "note": "arm 1: shadow (the ini value): plain and bound runs compared, the game's route used"
+      },
+      {
+        "cmd": "route_storm",
+        "args": {
+          "count": 40,
+          "repeatS": 30,
+          "seed": 143
+        },
+        "waitS": 180,
+        "note": "the same storm in shadow; 3 min"
+      },
+      {
+        "cmd": "route_storm",
+        "args": {
+          "stop": true
+        },
+        "waitS": 5
+      },
+      {
+        "cmd": "native_set",
+        "args": {
+          "worldalt": 1
+        },
+        "waitS": 1,
+        "note": "arm 2: the bound serves"
+      },
+      {
+        "cmd": "route_storm",
+        "args": {
+          "count": 40,
+          "repeatS": 30,
+          "seed": 143
+        },
+        "waitS": 180,
+        "note": "the same storm with the bound; 3 min"
+      },
+      {
+        "cmd": "route_storm",
+        "args": {
+          "stop": true
+        },
+        "waitS": 5
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "route_storm",
+        "args": {
+          "stop": true
+        }
+      },
+      {
+        "cmd": "native_set",
+        "args": {
+          "worldalt": 2
+        },
+        "note": "back to shadow (the ini value)"
+      }
+    ],
+    "expect": "'OK   world alt: ready 0x3'. After arm 1: a 'world alt shadow: searches compared N' line with N > 0, 'bound dearer' no higher than 'plain cost below the game's own first heuristic', 'one found 0', and 'nodes generated P plain / B bound' with B well below P (the offline model gave 1.9-2.5 times fewer on land; crossings should gain more); at most the WORLD ALT MISMATCH lines of the game-heuristic pairs. 'world alt:' line: graphs 1-2, landmarks up to 64, dropped 0 unless a lot or the terrain was edited, 'checks' ms small against the storm's world A* ms. After arm 2: 'with the bound' > 0 and, in 'route candidate split totals', world ms per call below arm 0's (s172: 10.3 ms a search). No crash, plans / failed in 'route plans:' as in arm 0"
+  },
+  {
+    "id": "ip-floodmemo-crowd",
+    "bug": "docs/667 §1, §3: a hierarchical plan that cannot reach its goal runs the in-room cell A* 0x61E500 once or twice per candidate and each search floods the same closed region to an empty open list: failed sync plans of 290-550 ms with cell 290-500 ms over 95-136 searches (Isla Paradiso 2026-11-19: 5 identical plans in the first 23 min of s140, 54 of one houseboat Sim in phase-20261119-2149); failed plans' cell time was 17,477 ms of 27,760 ms on 2026-11-19 (docs/663 §1)",
+    "fix": "ts3native [RouteSpeed] FloodMemo (default 0): a failed flood's closed cells are kept per search context until Q's table clear, a routing write or a managed call; a later search that starts inside them with no goal linked to them leaves through the game's own failure exit at its first pop (docs/667 §4). Also the split's new host column (docs/667 §2)",
+    "save": "Baseline-IP-Spring",
+    "note": "UNVERIFIED (static + clang syntax check + Linux host test, 2026-11-19): never run. Job ini must have [RouteSpeed] FloodMemo=2 (shadow: hooks installed, every search runs), [RouteAsync] Enabled=1 and [RouteJobPhases] CandidateSplit=1 CandidateSplitLogMs=100 (per-plan cell ms and the host column); [RouteSnap] counting is turned on by the FloodMemo key. Three arms in one load: the first crowd pass runs with floodmemo 0 (off), then the loop alternates shadow (2, its 'off' firings) and serve (1, its 'on' firings) by export (native_set floodmemo). Read per arm: 'route candidate split' lines with code 5 (cell ms and calls per failed plan), the 'route speed: flood memo' line (hits, stores, managed-call resets, checks, mismatch, saved ~ms) and hitches >= 200 ms led by a failed sync plan. The off pass must show failed plans with cell >= 100 ms, else the crowd did not reach a closed region (rerun, or use a houseboat household). Same crowd as ip-neighbourmemo-crowd.",
+    "expect": "shadow arms: fmChecks > 0 and fmMismatch 0, no FLOOD MEMO MISMATCH line. on arms: fmHits > 0, failed plans' cell ms per plan well below the off pass (one or two floods per plan instead of one per candidate), route results (ufplansplit codes, routefail lines, stuck Sims) unchanged; no crash",
+    "steps": [
+      {
+        "cmd": "spawn_sims",
+        "args": {
+          "count": 10
+        },
+        "waitS": 20
+      },
+      {
+        "cmd": "spawn_sims",
+        "args": {
+          "count": 10
+        },
+        "waitS": 20
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2
+      },
+      {
+        "cmd": "native_set",
+        "args": {
+          "floodmemo": 0
+        },
+        "waitS": 1,
+        "note": "off arm: the memo looks at nothing"
+      },
+      {
+        "cmd": "crowd_go",
+        "args": {
+          "to": "far"
+        },
+        "waitS": 180,
+        "note": "off pass: 3 counter lines without the memo"
+      }
+    ],
+    "loop": {
+      "steps": [
+        {
+          "cmd": "native_set",
+          "setup": true,
+          "args": {
+            "floodmemo": "$on:1:2"
+          },
+          "waitS": 1,
+          "note": "arm: on = 1 serve, off = 2 shadow"
+        },
+        {
+          "cmd": "crowd_go",
+          "setup": false,
+          "args": {
+            "to": "far"
+          },
+          "waitS": 180,
+          "note": "unseen townies route across the island; 3 minutes = 3 counter lines per arm"
+        }
+      ],
+      "arms": [
+        "off",
+        "on",
+        "on",
+        "off"
+      ],
+      "until": {
+        "perArm": 2
+      },
+      "maxMinutes": 30
+    },
+    "cleanup": [
+      {
+        "cmd": "native_set",
+        "args": {
+          "floodmemo": 2
+        },
+        "note": "back to shadow (the ini value)"
+      }
+    ]
+  },
+  {
+    "id": "ip-smoothmemo-storm",
+    "bug": "docs/676 §11, §14: the path smoothing pass 0x64DD40 is about 6.9 s of route worker time per 3-minute storm (2,420 calls, 2.85 ms each), all under the routing lock. On a lot each of its 2-3 segment tests per sample asks the quadtree cell evaluator 0x66B090 for every cell the segment crosses, on fresh stack cursors, so no answer is reused between the neighbouring tests of one pass",
+    "fix": "ts3native [WorldPrecompute] SmoothMemo (1 serve, 2 shadow; default 0): one pass's cell evaluations are kept under what the evaluator reads and replayed; identical results (docs/676 §14)",
+    "save": "Baseline-IP-Spring",
+    "note": "UNVERIFIED in the game (2026-11-20: clang-cl syntax check, Linux host test of the table and the three hooks). Job ini: [WorldPrecompute] SmoothMemo=2 (the hooks install only with a non-zero ini value), [RouteSnap] Enabled=1, the s189 on-arm switches otherwise; SmoothMemoAll=0. Arm 1 is off (pass 3 time without the memo), arm 2 shadow (every evaluation runs and is compared: the mismatch count and 'would have replaced N ms' are the result), arm 3 serves. The share of pass 3 that the memo can touch is not measured yet: lot tests with the smoother's byte +0x72 clear only; a storm of off-lot routes shows few evaluations",
+    "expect": "'OK   world precompute smooth memo: SmoothMemo=2' with ready 0x7 or 0xF. After arm 2: 'world precompute: smooth memo mode 2' with cell evaluations asked > 0, shadow checks > 0 and mismatch 0, and no 'SMOOTH MEMO MISMATCH' line. After arm 3 (mode 1): 'from a record' > 0, and pass 3 ms per call 'with the memo' below arm 1's 'without'. No crash, plans / failed in 'route plans:' as in the off arm",
+    "steps": [
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2
+      },
+      {
+        "cmd": "native_set",
+        "args": {
+          "smoothmemo": 0
+        },
+        "waitS": 1,
+        "note": "arm 1: off (the pass is timed, nothing is looked at)"
+      },
+      {
+        "cmd": "route_storm",
+        "args": {
+          "count": 40,
+          "repeatS": 30,
+          "seed": 143
+        },
+        "waitS": 120,
+        "note": "40 forced routes every 30 s (lot, home, boat, meet, no-path), as ip-worldpre-storm; 2 min"
+      },
+      {
+        "cmd": "route_storm",
+        "args": {
+          "stop": true
+        },
+        "waitS": 5
+      },
+      {
+        "cmd": "native_set",
+        "args": {
+          "smoothmemo": 2
+        },
+        "waitS": 1,
+        "note": "arm 2: shadow"
+      },
+      {
+        "cmd": "route_storm",
+        "args": {
+          "count": 40,
+          "repeatS": 30,
+          "seed": 143
+        },
+        "waitS": 120,
+        "note": "the same storm, every record compared with the game's evaluation; 2 min"
+      },
+      {
+        "cmd": "route_storm",
+        "args": {
+          "stop": true
+        },
+        "waitS": 5
+      },
+      {
+        "cmd": "native_set",
+        "args": {
+          "smoothmemo": 1
+        },
+        "waitS": 1,
+        "note": "arm 3: records answer (NPC routers; others stay shadow)"
+      },
+      {
+        "cmd": "route_storm",
+        "args": {
+          "count": 40,
+          "repeatS": 30,
+          "seed": 143
+        },
+        "waitS": 120,
+        "note": "the same storm with the memo serving; 2 min"
+      },
+      {
+        "cmd": "route_storm",
+        "args": {
+          "stop": true
+        },
+        "waitS": 5
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "route_storm",
+        "args": {
+          "stop": true
+        }
+      },
+      {
+        "cmd": "native_set",
+        "args": {
+          "smoothmemo": 2
+        },
+        "note": "back to shadow (the ini value)"
+      }
+    ]
+  },
+  {
+    "id": "ip-cellspeed-storm",
+    "bug": "docs/669 §8-§9: the in-room cell A* 0x61E500 costs about 2.8 s of route-worker time per 2-minute Isla Paradiso storm (s159: 3,018 found searches, 1.26 M node pops), all under the routing lock. In the s140 hitch windows its class tests are 20% of it (QuadLeaf_ClassFromMaskedEntries 0x667DB0 alone 8.3% of the routing samples: a class 1 cell is recomputed on every use) and its open list 18% (AStarBucket_InsertSorted 0x61B880 6.9%: a walk from the bucket head per insert)",
+    "fix": "ts3native [RouteSpeed] ClassMemo (per-thread results of QuadCell_Recompute 0x66B090 under tree, node, shape, X+0x50, X+0x4C and the agent, until a table clear, routing write or managed call) and OpenHint (the sorted insert 0x61B880 starts at a kept node of the same bucket after a local proof); both default 0, 1 serve, 2 shadow (docs/669 §8-§10)",
+    "save": "Baseline-IP-Spring",
+    "note": "UNVERIFIED in the game (2026-11-20: clang-cl syntax check, Linux host test with a reference sorted insert and a fake recompute, 12 mutants caught). Job ini: [RouteSpeed] ClassMemo=2 OpenHint=2 FloodMemo=2, [RouteSnap] Enabled=1, [RouteAsync] Enabled=1, [RouteJobPhases] Enabled=1 CandidateSplit=1, the s159 on-arm switches otherwise. Arm 1 is shadow for both (the game's functions run; the mismatch counts and the measured walk lengths are the result). Arm 2 serves both to NPC routers. Read per arm: 'route candidate split totals' (cell ms / calls), 'route speed: flood exits' (found ms and pops), 'route speed: class memo' (calls, hits, uncached by the game, the game's recompute us) and 'route speed: open hint' (the game's walk nodes, share of 8 or more, hits and nodes a hinted walk). If the shadow walk is under 3 nodes or 'uncached by the game' is a small share of calls, that feature has nothing to give: leave it off.",
+    "expect": "'OK   route speed class memo' and 'OK   route speed open hint'. After arm 1: a 'route speed: class memo mode 2' line with checks > 0 and mismatch 0, a 'route speed: open hint mode 2' line with shadow checks > 0 and mismatch 0, no 'CLASS MEMO MISMATCH' or 'OPEN HINT MISMATCH' line. After arm 2 (mode 1): class memo hits > 0, open hint 'from a hint' > 0, cell ms per call and found ms per pop below arm 1, route results (ufplansplit codes, stuck Sims) unchanged. No crash",
+    "steps": [
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2
+      },
+      {
+        "cmd": "native_set",
+        "args": {
+          "classmemo": 2,
+          "openhint": 2
+        },
+        "waitS": 1,
+        "note": "arm 1: shadow (the ini values)"
+      },
+      {
+        "cmd": "route_storm",
+        "args": {
+          "count": 40,
+          "repeatS": 30,
+          "seed": 143
+        },
+        "waitS": 120,
+        "note": "40 forced routes every 30 s (lot, home, boat, meet, no-path), as ip-workerhold-storm; 2 min"
+      },
+      {
+        "cmd": "route_storm",
+        "args": {
+          "stop": true
+        },
+        "waitS": 5
+      },
+      {
+        "cmd": "native_set",
+        "args": {
+          "classmemo": 1,
+          "openhint": 1
+        },
+        "waitS": 1,
+        "note": "arm 2: both serve (NPC routers)"
+      },
+      {
+        "cmd": "route_storm",
+        "args": {
+          "count": 40,
+          "repeatS": 30,
+          "seed": 143
+        },
+        "waitS": 120,
+        "note": "the same storm with both on; 2 min"
+      },
+      {
+        "cmd": "route_storm",
+        "args": {
+          "stop": true
+        },
+        "waitS": 5
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "route_storm",
+        "args": {
+          "stop": true
+        }
+      },
+      {
+        "cmd": "native_set",
+        "args": {
+          "classmemo": 2,
+          "openhint": 2
+        },
+        "note": "back to shadow (the ini values)"
+      }
+    ]
+  },
+  {
+    "id": "ip-cellindex-crowd",
+    "bug": "docs/669 §2-§3: in the s140 Isla Paradiso hitches of 2026-11-19 (perf, sim thread) AStarCellTable_Find 0x664370 is 14.8% of the routing samples of the five cell A* hitches and the top leaf of three; 352 of its 417 samples sit on the chain walk's key compare. The table has 10007 chained buckets with bucket = (k0 xor k1) mod 10007, and the key's shape byte is xor-ed into the x index bits, so sub-cells of neighbouring leaves share buckets and a lookup walks several cell objects",
+    "fix": "ts3native [RouteSpeed] CellIndex (default 0): per-thread 2-way side index (table, key) -> (cell, bucket) of the game's own answers until Q's table clear 0x61C020; a repeat lookup is served after a check of the cell's key words, 'not found' always runs the game's function (docs/669 §4)",
+    "save": "Baseline-IP-Spring",
+    "note": "UNVERIFIED (static + clang-cl syntax check + Linux host test, 2026-11-19): never run in the game. Job ini must have [RouteSpeed] CellIndex=2 (shadow: hook installed, the game's function always runs) and [RouteJobPhases] Enabled=1 CandidateSplit=1 (cell ms per call). Arms flip the runtime mode by export (native_set cellindex: off = 0, on = 1 serve; CellIndexAll=0 serves NPC routers only). Read per arm: 'route candidate split' totals (cell ms per call) and the 'route speed: cell index' line (hits, stores, the game's chain cells a walk, most cells in a table, saved ~ms); in a shadow-only pass first, mismatch 0 and stale 0. The chain length line also decides the load question of docs/669 §3 (inferred from perf, not yet measured). Same crowd as ip-neighbourmemo-crowd; run with NeighbourMemo off first, then with both on.",
+    "expect": "shadow pass: ciChecks > 0, ciMismatch 0, ciStale 0, no CELL INDEX MISMATCH line. on arms: ciHits > 0, cell ms per call below the off arms (expected about 10% of cell time when the measured chain is several cells a walk; no gain when it is near 1), route results (ufplansplit codes, stuck Sims) unchanged; no crash",
+    "steps": [
+      {
+        "cmd": "spawn_sims",
+        "args": {
+          "count": 10
+        },
+        "waitS": 20
+      },
+      {
+        "cmd": "spawn_sims",
+        "args": {
+          "count": 10
+        },
+        "waitS": 20
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2
+      }
+    ],
+    "loop": {
+      "steps": [
+        {
+          "cmd": "native_set",
+          "setup": true,
+          "args": {
+            "cellindex": "$on"
+          },
+          "waitS": 1,
+          "note": "arm: 0 off, 1 serve"
+        },
+        {
+          "cmd": "crowd_go",
+          "setup": false,
+          "args": {
+            "to": "far"
+          },
+          "waitS": 180,
+          "note": "unseen townies route across the island; 3 minutes = 3 counter lines per arm"
+        }
+      ],
+      "arms": [
+        "off",
+        "on",
+        "on",
+        "off"
+      ],
+      "until": {
+        "perArm": 2
+      },
+      "maxMinutes": 30
+    },
+    "cleanup": [
+      {
+        "cmd": "native_set",
+        "args": {
+          "cellindex": 2
+        },
+        "note": "back to shadow (the ini value)"
+      }
+    ]
+  },
+  {
     "id": "lc6a-buy-edit-verify",
     "bug": "LC-6a per-lot lists must follow objects that live mode and Buy mode move and Buy mode sells (a car and a dartboard); a stale or missing per-lot entry is a verify miss / extra",
     "fix": "ts3fixes DeadRefsPerLot.cs (deadrefperlot, default off), docs/336 section 9",
     "save": "Baseline-BP",
     "note": "UNVERIFIED (static only, 2026-11-23, never run). With deadrefdelta, deadrefslimuse, deadrefperlot and deadrefdeltaverify ON: a dartboard and a car are made in live mode (place_objects name match, own_vehicle) and moved next to the home lot in live mode, then moved again inside Buy mode (agent lc6a2: move_object replays the hand tool pickup / movement / placed callbacks), Buy mode closed for a delta pass, reopened and both are sold (sell_object destroys them), Buy mode closed, spread passes run. Targets: @type:Dartboard / @vehicle. The queue gate is the verify counters (deadrefperlot_verify_miss, _verify_extra, _verify_over_live, deadrefdelta_verify_miss 0); deadrefperlot_gathers must rise so a hollow run fails. Needs agent ts3agent.package.lc6a2 or later (older agents refuse move_object in Buy mode; the step is optional so the run would only lose the Buy-mode move).",
     "expect": "no step error (optional ones may skip); after the sell the verify counters stay 0; deadrefperlot_gathers >= 2 over the run.",
-    "id": "ip-cellindex-crowd",
-    "bug": "docs/669 §2-§3: in the s140 Isla Paradiso hitches of 2026-11-19 (perf, sim thread) AStarCellTable_Find 0x664370 is 14.8% of the routing samples of the five cell A* hitches and the top leaf of three; 352 of its 417 samples sit on the chain walk's key compare. The table has 10007 chained buckets with bucket = (k0 xor k1) mod 10007, and the key's shape byte is xor-ed into the x index bits, so sub-cells of neighbouring leaves share buckets and a lookup walks several cell objects",
-    "fix": "ts3native [RouteSpeed] CellIndex (default 0): per-thread 2-way side index (table, key) -> (cell, bucket) of the game's own answers until Q's table clear 0x61C020; a repeat lookup is served after a check of the cell's key words, 'not found' always runs the game's function (docs/669 §4)",
-    "id": "ip-wpgather-storm",
-    "bug": "docs/679 §5: a loop over the world's lots calls World.ArePointsConnectedByLand once per lot; each lot is in another chunk, so nearly every snap misses the game's list of ten recent candidate areas and gathers its 1-36 chunks again (0x654790: every waypoint, a link walk each, a lot lookup per lot waypoint). Sim-thread frames of 322-563 ms (s149-s189). [WaypointSnap] Memo only answers the same question twice",
-    "fix": "ts3native [WaypointSnap] Gather (1 serve, 2 shadow; default 0): each chunk's candidate rows are kept per thread and an area's list is built from them at the gather's call site 0x659787, in the game's order through the game's append; dropped by the gather write sequence ([RouteSnap] lot / blocked-bit / G build / terrain rows and non-footprint ICs) and any change of the routing objects (docs/679 §5)",
-    "save": "Baseline-IP-Spring",
-    "note": "UNVERIFIED (static + clang-cl syntax check + Linux host test, 2026-11-19): never run in the game. Job ini must have [RouteSpeed] CellIndex=2 (shadow: hook installed, the game's function always runs) and [RouteJobPhases] Enabled=1 CandidateSplit=1 (cell ms per call). Arms flip the runtime mode by export (native_set cellindex: off = 0, on = 1 serve; CellIndexAll=0 serves NPC routers only). Read per arm: 'route candidate split' totals (cell ms per call) and the 'route speed: cell index' line (hits, stores, the game's chain cells a walk, most cells in a table, saved ~ms); in a shadow-only pass first, mismatch 0 and stale 0. The chain length line also decides the load question of docs/669 §3 (inferred from perf, not yet measured). Same crowd as ip-neighbourmemo-crowd; run with NeighbourMemo off first, then with both on.",
-    "expect": "shadow pass: ciChecks > 0, ciMismatch 0, ciStale 0, no CELL INDEX MISMATCH line. on arms: ciHits > 0, cell ms per call below the off arms (expected about 10% of cell time when the measured chain is several cells a walk; no gain when it is near 1), route results (ufplansplit codes, stuck Sims) unchanged; no crash",
     "steps": [
       {
         "cmd": "reflect_call",
@@ -123157,8 +123648,6 @@
     "save": "Baseline-IP-Spring",
     "note": "UNVERIFIED in the game (2026-11-20: clang-cl syntax check, Linux host test of the table, its updates, the slot manager and the probe counts). Job ini: [WorldPrecompute] WaterScanTable=2 WaterScanAll=1 Probe=1, [WaterJps] Enabled=1, [RouteJobPhases] CandidateSplit=1 CandidateSplitLogMs=100, the s168 on-arm switches otherwise. Arm 1 is shadow (every jump runs both ways: the water time rises, the mismatch count is the result), arm 2 serves",
     "expect": "'OK   world precompute: ready 0xF' (0x7 without the post pass sites). After arm 1: a 'world precompute: water scan table mode 2' line with searches > 0, 'with a table' > 0, shadow checks > 0 and mismatch 0, and no 'WATER SCAN TABLE MISMATCH' line; 'world precompute probe water / world / post passes' lines with searches > 0. After arm 2 (mode 1): 'straight rays from it' > 0, and in 'route candidate split totals' the water ms per call below arm 1's and below the s160-s168 on arms (22-30 ms a call). No crash, plans / failed in 'route plans:' as in s168",
-    "note": "UNVERIFIED in the game (2026-11-20: clang-cl syntax check, Linux host test against a brute-force gather model). Job ini: [WaypointSnap] Gather=2 Probe=1 LogMs=20, the s189 on-arm switches otherwise (Gather turns the [RouteSnap] counters on by itself). Arm 1 is shadow (the game's gather runs and is used; mismatch and stale counts are the result), arm 2 serves. The storm does not force the lot-loop callers; a run whose 'waypoint gather:' line has 0 gathers asked is N/A, not a pass",
-    "expect": "'OK   waypoint gather: ready 0x7'. After arm 1: a 'waypoint gather: mode 2' line with gathers asked > 0, shadow checks > 0, mismatch 0 and stale 0, and no 'WAYPOINT GATHER MISMATCH' line. After arm 2 (mode 1): avoided > 0, chunks from the table > chunks gathered, and less 'hook' ms per gather asked than arm 1's game gather ms per game gather. No crash",
     "steps": [
       {
         "cmd": "set_speed",
@@ -123171,7 +123660,6 @@
         "cmd": "native_set",
         "args": {
           "waterscantable": 2
-          "waypointgather": 2
         },
         "waitS": 1,
         "note": "arm 1: shadow (the ini value)"
@@ -123185,7 +123673,6 @@
         },
         "waitS": 120,
         "note": "40 forced routes every 30 s (lot, home, boat, meet, no-path), as ip-workerhold-storm; 2 min"
-        "note": "40 forced routes every 30 s (lot, home, boat, meet, no-path), as ip-wpsnap-storm; 2 min"
       },
       {
         "cmd": "route_storm",
@@ -123198,11 +123685,9 @@
         "cmd": "native_set",
         "args": {
           "waterscantable": 1
-          "waypointgather": 1
         },
         "waitS": 1,
         "note": "arm 2: the jump's straight rays come from the table"
-        "note": "arm 2: areas built from stored chunk rows"
       },
       {
         "cmd": "route_storm",
@@ -123213,7 +123698,6 @@
         },
         "waitS": 120,
         "note": "the same storm with the table serving; 2 min"
-        "note": "40 forced routes every 30 s (lot, home, boat, meet, no-path), as ip-wpsnap-storm; 2 min"
       },
       {
         "cmd": "route_storm",
@@ -123234,7 +123718,6 @@
         "cmd": "native_set",
         "args": {
           "waterscantable": 2
-          "waypointgather": 2
         },
         "note": "back to shadow (the ini value)"
       }
@@ -168213,20 +168696,9 @@
     "save": "any world with a vacant empty lot of 16 x 16 tiles (Sunset Valley new game; the household is made by the repro)",
     "note": "VERIFIED 2026-11-22 (Deck, Sunset Valley new game): automated run ru-r2 (exit 0, phase-20261122-1550), docs/686 §12.7. What the first design (ru-r1) missed: every chore ring of the game starts at about 1 m and has no outer limit (RadialRangeDestination.mfMaxRadius -1), in the target's room; a target ringed by furniture in a big room is done from any free place of the room, so the game only fails where the target's room has no place 1 m away. Tried by hand in session fr-m1 (phase-20261122-1451): a nook ringed by fridges (the game cleans from a place exactly 1.0 m away), a closet 1 x 1 (cannot be entered at all, the door is the blocker: the game fails and reachuse keeps, 'no place within 2.0 m can be walked to'), a closet 1 x 2 with the pile in its middle (the game stands at the far wall, exactly 1.0 m away). This entry: a closet 1 x 2 (build_layout map E / E, margin 0, the door on its short wall), the pile 1.3 m behind the door (add_trash, the game's own TrashPileIndoor object): the far wall is 0.7 m from the pile and the places 1 m away lie in the doorway. A puddle on the closet's far tile is no case: the game mops it from the closet's middle (run ru-r2, which had that probe as extra steps). Objects moved with set_transform after buy_object did not close a tile to routing (fr-m1), so layouts are built with build_layout only.",
     "expect": "off arm: 'routefail: ... DisposeTrash target TrashPile, Plan ... FailedBecauseNoPathToDestination blocker Object ... DoorSingleCountry', counters 4446 (tries) and 4447 (would) up, 'reachuse lot: TrashPile (small) ... closed, a place in reach ...; targets 1' after. on arm: 'reachuse: selected <Sim>, DisposeTrash -> TrashPile at ... (small, FailedBecauseNoPathToDestination): from 0.0 m at ..., walked up', small (4451) up, the Sim carries the pile to the outdoor can, 'targets 0' after, errors 0.",
-    "id": "ip-floodmemo-crowd",
-    "bug": "docs/667 §1, §3: a hierarchical plan that cannot reach its goal runs the in-room cell A* 0x61E500 once or twice per candidate and each search floods the same closed region to an empty open list: failed sync plans of 290-550 ms with cell 290-500 ms over 95-136 searches (Isla Paradiso 2026-11-19: 5 identical plans in the first 23 min of s140, 54 of one houseboat Sim in phase-20261119-2149); failed plans' cell time was 17,477 ms of 27,760 ms on 2026-11-19 (docs/663 §1)",
-    "fix": "ts3native [RouteSpeed] FloodMemo (default 0): a failed flood's closed cells are kept per search context until Q's table clear, a routing write or a managed call; a later search that starts inside them with no goal linked to them leaves through the game's own failure exit at its first pop (docs/667 §4). Also the split's new host column (docs/667 §2)",
-    "id": "ip-worldalt-storm",
-    "bug": "docs/676 §10, §12, §14: in s172 (Isla Paradiso, 3 min storm) the world A* 0x676260 is 9.4 s of worker time in 911 searches, all under the routing lock: 761 with water links allowed carry 9.0 s (212 that cross land components 3.2 s, 549 inside one component 5.8 s at 10.5 ms each against 2.6 ms without the flag). Its heuristic is the straight line at 1 per metre against costs of 2-13 per metre, and a water crossing costs 2 x 10 x body cells, so the search pops close to everything cheaper than the path",
-    "fix": "ts3native [WorldPrecompute] WorldAlt (1 use, 2 shadow; default 0): landmark distance tables on a lower-bound copy of the waypoint graph with one node per water body raise the heuristic part of every pushed node's f; the search, costs, walls, heap and tie rule stay the game's, so the path cost is the same and only the choice among equally cheap paths can differ (docs/676 §14)",
-    "save": "Baseline-IP-Spring",
-    "note": "UNVERIFIED (static + clang syntax check + Linux host test, 2026-11-19): never run. Job ini must have [RouteSpeed] FloodMemo=2 (shadow: hooks installed, every search runs), [RouteAsync] Enabled=1 and [RouteJobPhases] CandidateSplit=1 CandidateSplitLogMs=100 (per-plan cell ms and the host column); [RouteSnap] counting is turned on by the FloodMemo key. Three arms in one load: the first crowd pass runs with floodmemo 0 (off), then the loop alternates shadow (2, its 'off' firings) and serve (1, its 'on' firings) by export (native_set floodmemo). Read per arm: 'route candidate split' lines with code 5 (cell ms and calls per failed plan), the 'route speed: flood memo' line (hits, stores, managed-call resets, checks, mismatch, saved ~ms) and hitches >= 200 ms led by a failed sync plan. The off pass must show failed plans with cell >= 100 ms, else the crowd did not reach a closed region (rerun, or use a houseboat household). Same crowd as ip-neighbourmemo-crowd.",
-    "expect": "shadow arms: fmChecks > 0 and fmMismatch 0, no FLOOD MEMO MISMATCH line. on arms: fmHits > 0, failed plans' cell ms per plan well below the off pass (one or two floods per plan instead of one per candidate), route results (ufplansplit codes, routefail lines, stuck Sims) unchanged; no crash",
-    "note": "UNVERIFIED in the game (2026-11-20: clang-cl syntax check, Linux host test of the bound against a brute-force shortest distance on random worlds with random blocking; no MSVC build, the Windows selftest of the thunks and install checks has not run). Job ini: [WorldPrecompute] WorldAlt=2 WorldAltAll=1 WorldAltLandmarks=32, [RouteJobPhases] CandidateSplit=1 CandidateSplitLogMs=100, the s172 on-arm switches otherwise. Arm 0 is off (the sites stay installed and count nodes generated, the baseline), arm 1 is shadow (every eligible search runs three times: its world A* time is not a timing result, the compare counts are), arm 2 serves. Read the counter lines as differences between the arm ends. In mode 1 with water links the game's own heuristic can exceed the cost of the path it finds (a type-0x15 water link costs the flat water-lot value): such pairs can differ either way and are counted apart ('plain cost below the game's own first heuristic')",
     "steps": [
       {
         "cmd": "make_household",
-        "cmd": "spawn_sims",
         "args": {
           "name": "Reach",
           "empty_lot": true,
@@ -168254,7 +168726,6 @@
               ]
             }
           ]
-          "count": 10
         },
         "waitS": 5,
         "note": "Edit Town: two-Sim household on a vacant empty lot"
@@ -170624,10 +171095,8 @@
       },
       {
         "cmd": "cancel_interactions",
-        "cmd": "spawn_sims",
         "args": {
           "sim": "Bea Platter"
-          "count": 10
         },
         "note": "on places: Bea's queue empty",
         "max": 60,
@@ -171277,7 +171746,6 @@
       },
       {
         "cmd": "setup_sims",
-        "cmd": "native_set",
         "args": {
           "sims": [
             "Bea Rabbit",
@@ -171288,23 +171756,18 @@
           "near": "@type:Mailbox",
           "autonomy": false,
           "motives": true
-          "floodmemo": 0
         },
         "note": "everybody at the home mailbox, queues empty (run sh-r4: Bo had left the lot on his own in the 30 s before autonomy went off)",
         "max": 300,
         "waitS": 8
-        "waitS": 1,
-        "note": "off arm: the memo looks at nothing"
       },
       {
         "cmd": "patches",
-        "cmd": "crowd_go",
         "args": {
           "linewaitlog": true,
           "routefaillog": true,
           "servingshare": false,
           "servingsharehh": false
-          "to": "far"
         },
         "note": "log lines on",
         "waitS": 1
@@ -174719,34 +175182,25 @@
           "speed": "ultra"
         },
         "waitS": 5
-        "waitS": 180,
-        "note": "off pass: 3 counter lines without the memo"
       }
     ],
     "loop": {
       "steps": [
         {
           "cmd": "patches",
-          "cmd": "native_set",
           "setup": true,
           "args": {
             "safespotnospot": "$on"
-            "cellindex": "$on"
-            "floodmemo": "$on:1:2"
           },
           "waitS": 1,
           "note": "arm"
-          "note": "arm: 0 off, 1 serve"
-          "note": "arm: on = 1 serve, off = 2 shadow"
         },
         {
           "cmd": "go_to_work",
-          "cmd": "crowd_go",
           "setup": false,
           "args": {
             "sim": "picked:1",
             "school": true
-            "to": "far"
           },
           "waitS": 1,
           "optional": true,
@@ -174789,8 +175243,6 @@
           "count": {
             "counter": "safespotnospot_recorded"
           }
-          "waitS": 180,
-          "note": "unseen townies route across the island; 3 minutes = 3 counter lines per arm"
         }
       ],
       "arms": [
@@ -174801,163 +175253,18 @@
       ],
       "until": {
         "perArm": 8
-        "perArm": 2
       },
       "maxMinutes": 10
-      "maxMinutes": 30
     },
     "expect": "on arms: safespotnospot_recorded > 0 when a fresh search fails, safespotnospot_skipped > 0 for the next Sims of the same lot; off arms: both 0; no FAIL lines",
     "cleanup": [
       {
         "cmd": "patches",
-        "cmd": "native_set",
         "args": {
           "safespotyield": false
         }
-          "cellindex": 2
-          "floodmemo": 2
-        },
-        "note": "back to shadow (the ini value)"
       }
     ]
-  },
-  {
-    "id": "ip-cellspeed-storm",
-    "bug": "docs/669 §8-§9: the in-room cell A* 0x61E500 costs about 2.8 s of route-worker time per 2-minute Isla Paradiso storm (s159: 3,018 found searches, 1.26 M node pops), all under the routing lock. In the s140 hitch windows its class tests are 20% of it (QuadLeaf_ClassFromMaskedEntries 0x667DB0 alone 8.3% of the routing samples: a class 1 cell is recomputed on every use) and its open list 18% (AStarBucket_InsertSorted 0x61B880 6.9%: a walk from the bucket head per insert)",
-    "fix": "ts3native [RouteSpeed] ClassMemo (per-thread results of QuadCell_Recompute 0x66B090 under tree, node, shape, X+0x50, X+0x4C and the agent, until a table clear, routing write or managed call) and OpenHint (the sorted insert 0x61B880 starts at a kept node of the same bucket after a local proof); both default 0, 1 serve, 2 shadow (docs/669 §8-§10)",
-    "id": "ip-smoothmemo-storm",
-    "bug": "docs/676 §11, §14: the path smoothing pass 0x64DD40 is about 6.9 s of route worker time per 3-minute storm (2,420 calls, 2.85 ms each), all under the routing lock. On a lot each of its 2-3 segment tests per sample asks the quadtree cell evaluator 0x66B090 for every cell the segment crosses, on fresh stack cursors, so no answer is reused between the neighbouring tests of one pass",
-    "fix": "ts3native [WorldPrecompute] SmoothMemo (1 serve, 2 shadow; default 0): one pass's cell evaluations are kept under what the evaluator reads and replayed; identical results (docs/676 §14)",
-    "save": "Baseline-IP-Spring",
-    "note": "UNVERIFIED in the game (2026-11-20: clang-cl syntax check, Linux host test with a reference sorted insert and a fake recompute, 12 mutants caught). Job ini: [RouteSpeed] ClassMemo=2 OpenHint=2 FloodMemo=2, [RouteSnap] Enabled=1, [RouteAsync] Enabled=1, [RouteJobPhases] Enabled=1 CandidateSplit=1, the s159 on-arm switches otherwise. Arm 1 is shadow for both (the game's functions run; the mismatch counts and the measured walk lengths are the result). Arm 2 serves both to NPC routers. Read per arm: 'route candidate split totals' (cell ms / calls), 'route speed: flood exits' (found ms and pops), 'route speed: class memo' (calls, hits, uncached by the game, the game's recompute us) and 'route speed: open hint' (the game's walk nodes, share of 8 or more, hits and nodes a hinted walk). If the shadow walk is under 3 nodes or 'uncached by the game' is a small share of calls, that feature has nothing to give: leave it off.",
-    "expect": "'OK   route speed class memo' and 'OK   route speed open hint'. After arm 1: a 'route speed: class memo mode 2' line with checks > 0 and mismatch 0, a 'route speed: open hint mode 2' line with shadow checks > 0 and mismatch 0, no 'CLASS MEMO MISMATCH' or 'OPEN HINT MISMATCH' line. After arm 2 (mode 1): class memo hits > 0, open hint 'from a hint' > 0, cell ms per call and found ms per pop below arm 1, route results (ufplansplit codes, stuck Sims) unchanged. No crash",
-    "note": "UNVERIFIED in the game (2026-11-20: clang-cl syntax check, Linux host test of the table and the three hooks). Job ini: [WorldPrecompute] SmoothMemo=2 (the hooks install only with a non-zero ini value), [RouteSnap] Enabled=1, the s189 on-arm switches otherwise; SmoothMemoAll=0. Arm 1 is off (pass 3 time without the memo), arm 2 shadow (every evaluation runs and is compared: the mismatch count and 'would have replaced N ms' are the result), arm 3 serves. The share of pass 3 that the memo can touch is not measured yet: lot tests with the smoother's byte +0x72 clear only; a storm of off-lot routes shows few evaluations",
-    "expect": "'OK   world precompute smooth memo: SmoothMemo=2' with ready 0x7 or 0xF. After arm 2: 'world precompute: smooth memo mode 2' with cell evaluations asked > 0, shadow checks > 0 and mismatch 0, and no 'SMOOTH MEMO MISMATCH' line. After arm 3 (mode 1): 'from a record' > 0, and pass 3 ms per call 'with the memo' below arm 1's 'without'. No crash, plans / failed in 'route plans:' as in the off arm",
-    "steps": [
-      {
-        "cmd": "set_speed",
-        "args": {
-          "speed": "normal"
-        },
-        "waitS": 2
-      },
-      {
-        "cmd": "native_set",
-        "args": {
-          "classmemo": 2,
-          "openhint": 2
-          "smoothmemo": 0
-          "worldalt": 0
-        },
-        "waitS": 1,
-        "note": "arm 1: shadow (the ini values)"
-        "note": "arm 1: off (the pass is timed, nothing is looked at)"
-        "note": "arm 0: off (baseline; 'nodes generated ... plain' still counts)"
-      },
-      {
-        "cmd": "route_storm",
-        "args": {
-          "count": 40,
-          "repeatS": 30,
-          "seed": 143
-        },
-        "waitS": 120,
-        "note": "40 forced routes every 30 s (lot, home, boat, meet, no-path), as ip-workerhold-storm; 2 min"
-        "note": "40 forced routes every 30 s (lot, home, boat, meet, no-path), as ip-worldpre-storm; 2 min"
-        "waitS": 180,
-        "note": "40 forced routes every 30 s (lot, home, boat, meet, no-path), as ip-worldpre-storm; 3 min"
-      },
-      {
-        "cmd": "route_storm",
-        "args": {
-          "stop": true
-        },
-        "waitS": 5
-      },
-      {
-        "cmd": "native_set",
-        "args": {
-          "classmemo": 1,
-          "openhint": 1
-          "smoothmemo": 2
-          "worldalt": 2
-        },
-        "waitS": 1,
-        "note": "arm 2: both serve (NPC routers)"
-        "note": "arm 2: shadow"
-        "note": "arm 1: shadow (the ini value): plain and bound runs compared, the game's route used"
-      },
-      {
-        "cmd": "route_storm",
-        "args": {
-          "count": 40,
-          "repeatS": 30,
-          "seed": 143
-        },
-        "waitS": 120,
-        "note": "the same storm with both on; 2 min"
-        "note": "the same storm, every record compared with the game's evaluation; 2 min"
-        "waitS": 180,
-        "note": "the same storm in shadow; 3 min"
-      },
-      {
-        "cmd": "route_storm",
-        "args": {
-          "stop": true
-        },
-        "waitS": 5
-      },
-      {
-        "cmd": "native_set",
-        "args": {
-          "smoothmemo": 1
-          "worldalt": 1
-        },
-        "waitS": 1,
-        "note": "arm 3: records answer (NPC routers; others stay shadow)"
-        "note": "arm 2: the bound serves"
-      },
-      {
-        "cmd": "route_storm",
-        "args": {
-          "count": 40,
-          "repeatS": 30,
-          "seed": 143
-        },
-        "waitS": 120,
-        "note": "the same storm with the memo serving; 2 min"
-        "waitS": 180,
-        "note": "the same storm with the bound; 3 min"
-      },
-      {
-        "cmd": "route_storm",
-        "args": {
-          "stop": true
-        },
-        "waitS": 5
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "route_storm",
-        "args": {
-          "stop": true
-        }
-      },
-      {
-        "cmd": "native_set",
-        "args": {
-          "classmemo": 2,
-          "openhint": 2
-          "smoothmemo": 2
-          "worldalt": 2
-        },
-        "note": "back to shadow (the ini values)"
-        "note": "back to shadow (the ini value)"
-      }
-    ]
-    ],
-    "expect": "'OK   world alt: ready 0x3'. After arm 1: a 'world alt shadow: searches compared N' line with N > 0, 'bound dearer' no higher than 'plain cost below the game's own first heuristic', 'one found 0', and 'nodes generated P plain / B bound' with B well below P (the offline model gave 1.9-2.5 times fewer on land; crossings should gain more); at most the WORLD ALT MISMATCH lines of the game-heuristic pairs. 'world alt:' line: graphs 1-2, landmarks up to 64, dropped 0 unless a lot or the terrain was edited, 'checks' ms small against the storm's world A* ms. After arm 2: 'with the bound' > 0 and, in 'route candidate split totals', world ms per call below arm 0's (s172: 10.3 ms a search). No crash, plans / failed in 'route plans:' as in arm 0"
   },
   {
     "id": "sweep-ep1",
