@@ -752,7 +752,6 @@ static u8 UdTextMsg(DWORD lo, DWORD hi) {
         case 63: return AdOp(lo, hi);  // docs/316 [AdaptDiag]: activity tag / install check missing / world quit / swapinvokediag wanted
         case 62: return PcOp(lo, hi);  // docs/299 [PcCheck]: problem flag lo set? / sim hour ended / world quit (62: same op as the docs/298 diag branch)
         case 37: PfSet(lo); return g_pfMode ? 1 : 0;  // docs/631 [RouteAsync] PlayerFirst: route lo is the player's (ts3fixes playerfirst), before its START; 1 = honoured
-        case 37: PfSet(lo); return g_pfMode == 1 ? 1 : 0;  // docs/631 [RouteAsync] PlayerFirst: route lo is the player's (ts3fixes playerfirst), before its START; 1 = honoured
         case 38: return NpmOptMsg(lo);  // docs/643 §7: ts3fixes npmfuzzy (bit 0) / npmhousehold (bit 1); 1 = the memo took them
         case 39: return NpmCmdMsg();    // docs/643 §7: route lo is the selected Sim's own command (noted above); 1 = NoPathMemoHousehold on
         case 36: return DmxScriptOp(lo, hi & 0xFFFF);  // hostcalls.cpp: DoorMemoX=3 managed door-input generation (ts3fixes DoorGen.cs)
