@@ -1612,8 +1612,10 @@ Next: when #144 merges, move Bin to the Apex release that has it (always-latest-
 - **Next:** stress `cp2xos-edit-town-stress-1124` (detector on the cp2 build, `[CrashForensics] Enabled=1` for a dump, stop at first hit). Ledger I-578.
 
 ## 47. Exit crash (player report 2026-11-27, Apex 4.1.7 normal mode + RTX Remix bridge, Steam 1.67): wild call from EA's UI/TriggerService teardown
+## 47. rs-C4 (2026-11-23): wild call at `0x74E4E9` in `IC_Route_DestroyRoute`, and the 11-20 `0xE6463F` series
 
 Static only (Apex crash text + 2 MB minidump + Apex log; no game run). `C0000005` at `0xA8EAB8A2` (not mapped), main thread, EIP == EDX, ECX == EBX = `0x5166B754`. ts3native was loaded and active (Apex's `[MemoryBudget]` names ts3native's save detour); no ts3native, Apex or other-mod frame is on the faulting chain.
+### 47.1 rs-C4: route destroy vs the route job
 
 | Item | Finding |
 |---|---|
@@ -1623,24 +1625,58 @@ Static only (Apex crash text + 2 MB minidump + Apex log; no game run). `C0000005
 | Whose window | Trigger hooks are created by `WindowBase.AddTriggerHook` (script: scene window `script_ingame` 0 / `userTools` 1, modal dialogs 17/18, panels 1, gameflow on the main window 0) [verified, decompiled]; the window with a priority-1 hook and several others is probably the scene window [inferred], destroyed with the world while its hooks stayed registered [inferred] |
 | Modules | 149 modules, all with ranges; the dump has no unloaded-module stream, so a module unloaded earlier cannot be ruled out from the dump; `0xA8EAB8A2` is outside every listed module [verified] |
 | Not the 11-14 quit crash | That one was a Mono finalizer AV in ntdll at quit (`bugfix/quit-stop-mono-workers`, QuitStop); this one is after the script side, in native service teardown [verified: different chain] |
+**Signature.** Sim thread, `exception C0000096` (or an AV) at a heap address; `[esp]` = `0x74E4E9`; stack refs
+`0074E4E9 00750424 00D86DAB 00E526C4`; `ecx` = the route interface, its vtable on the heap (not .rdata). Seen once in
+818 phase dirs (`phase-20261123-1347`, rs-C4: Isla Paradiso, seed 152, storm wave 5, asi ci-44920506251 0.36.267-mc1116,
+PlayerFirst=1, JobYield=1, DestroyPark parks, RO set on, doorshare on; `[RouteSnap] FreeLock=0`, so the "P5c park" lines
+are design G DestroyPark). Before rate: 1 crash in 176 loads of that asi, 1 in 12 rs-chain loads, 1 in the 4 C-arm loads.
+No fault inside `0x74E490..0x74E50A` or the route dtor `0x75D640` anywhere else in the phase dirs [verified: grep].
 
 - **Owner:** the faulting code is EA's [verified]. Who freed the window without removing its hooks is not proven: EA's own world teardown, a script mod, Apex or us [unknown]. Apex 4.1.7 has no hook on `0x7F10B0` / `0x7F0EF0` / `0x589410` and no UTFWin window code (source grep of the fork at `bfafc850`) [verified]; FastMemory only changes the allocator's spin count and big-block release, not small-block reuse [verified: its header].
 - **Harness gap fixed:** `quit-cycle.ts` judged exits only from ts3native.log lines in TS3W/ntdll ranges, so a wild-EIP exit like this one passed; it now also fails on an `ApexRadiance_Crash.txt` or EA `xcpt` file written after the quit (`bugfix/quit-cycle-apex-crash-1127`).
 - **Repro:** queues `exit-crash-1127-stock` (Bin state `apex-stock`) and `exit-crash-1127-fork` (Bin state `apex`), 3 x (SV load, 2 min, save, quit to desktop) each, ts3native m1126b release ini.
 - **Next:** detector (bug-diag lifecycle, logging only): at `0x7F10B0` entry, one line per live hook (handle, priority, flags, window, whether the window's vtable lies in TS3W.exe `.rdata`); and on UTFWin window destruction, one line when the window still has active trigger hooks (handle, map name if readable, caller return address). Fix design (behind a switch, EA bug): drop a window's trigger hooks when the window is destroyed, or skip the `+0x10C` calls in `0x7F0EF0` for a window whose vtable is not a TS3W window vtable. Ledger I-628-1.
 - **Built 2026-11-27 (not run):** fix + detector on `bugfix/exit-hook-uaf-1127` (ts3native 0.36.307-exithooks1, `exithooks.cpp`, docs/68 row): `[Fixes] ExitStaleHooks=1` routes both calls of `0x7F0EF0` (`0x7797A0`, `0x7F10EF`) through a check under the service lock; an active hook whose window is unreadable or whose vtable / slot `+0x10C` is in no loaded module loses its active bit (`+0x1C` bit `0x10`), so EA's own remove erases it without calling the window. `ExitHookDiag=1` (log only) records each hook's map name at the AddTriggerHook IC (slot `0x1161FF8`), lists every live hook before the teardown (vtable slot `0x101E5F0`) and logs one `exit hooks: stale` line per stale remove. Ini: ExitStaleHooks=0 (rare-crash rule: on once the repro shows it), ExitHookDiag=1. Not built: a hook on the moment a window dies (no generic UTFWin destructor mapped). Fix-check queue `exit-crash-fix-1127` (Bin state `apex`). Player diagnostics kit (logging only, standalone `zzzExitDiag.asi`, `bugfix/exit-diag-kit-1127`): module load / unload, App_Shutdown / `0xECA300` / `0x58B310` entry and exit, the call targets at `0x58941D` / `0x59F083` / `0x7F0F4E` / `0x7F0F61` with owning modules, the live hook list, an unhandled-exception report with module ranges, Bin and Mods listing; one zip via `collect.cmd`. Not sent.
+**What faulted** [verified: disassembly TS3W 1.67]. `0x750400` -> `0x74E490`: host lock, handle type test `0x25..0x27`,
+script host `0x7692B0` slot `+0xCC` (handle -> interface), unlock, then `call [[edi]+0]` at `0x74E4E7` (return
+`0x74E4E9`), unregister `0x74E410`, Release. The handle table still named a route whose block had been reused: a route
+freed while still registered.
 
 ## 48. `0xF6B?804F` on the main or sim thread (2026-11-14 to 11-27): the process-teardown line, not a cause; the Bridgeport storm crashes under it are §40
+**The race** [verified: disassembly; inferred: that it happened in rs-C4]. `~Route` is the only caller of
+`Route_DestroyRoute` (ScriptCore Route.cs; `Dispose` has no callers), on the sim thread, with no wait for a route job.
+The worker's `IC_Route_Plan 0x765160` resolves the same handle through `0x74B2C0` (host lock, slot `+0xCC`, unlock, no
+reference), then AddRefs (slot `+0x10`), plans, Releases (slot `+0x14` = `0x8ABE60`). A Route finalized while its job is
+queued or running (its task dropped without the CANCEL `finally`, e.g. a Sim destroyed mid-plan; DestroyPark lines show
+destroys during jobs every storm) either lands between the worker's lookup and AddRef (the route is freed; the worker
+AddRefs, plans on and Releases the freed block: a double free, the block later serves two objects), or after the AddRef
+(the worker's Release is the last and the route destructor runs on the worker thread). The forensics ring has no free of
+the faulting block (light mode); the DestroyPark released ring has no object within 0x400 of any register, so our flush
+did not free it.
 
 **Symptom** [verified: grep over the local run folders]. `exception C0000005 at 0xF6BB804F (info 00000000 FFFFFFFF)` (also `0xF6BA804F`, and with other bases `0xF59E604F`, `0xF6BE404F`, `0xF6BF404F`, `0xF6C6B04F`, `0xF722C04F`: the low 12 bits `0x04F` never change) is the last exception line of 148 phase/autotest logs since 2026-11-14, on every build (0.36.247 to 0.36.305) and every world. Thread: main (232/228, esp `0xFF8xxxxx`-`0xFFFxxxxx`, ebx = esp+0x170) or the sim thread (esp `0xF7Cxx044`, ebx `...E9C8`, esi `...FD90`); eax = ecx = 0, edx = 0x21; no stack code refs. docs/689 §6 (s598a) and docs/691 (s640c/s641c/s641d) read it as the crash.
+**Fix** (`[RouteAsync] DestroyDefer`, default 0, `routedefer.cpp`, selftest `TestRouteDestroyDefer`): on the owner thread a
+destroy of a handle that a QUEUED or RUNNING job names, or the running job's handle, is queued (256) and run on the sim
+once no job holds it (START / READY polls, the next destroy, save / closing / teardown entries; at closing, held ones are
+dropped, never run in the next world). Only the sim moves a job to QUEUED and only the worker moves QUEUED to RUNNING, so a
+handle with no such job cannot be picked up later. Lines `route destroy defer:`. Not with `[Crash2Diag]` (same prologue).
 
 **What it is.**
+### 47.2 `0xE6463F` (2026-11-20, Bridgeport): ours, fixed the same day
 
 - It is written at teardown, whatever ends the process [verified]. Phase sessions end with `wineserver -k` (`phasesoakr.sh` line 127), and the line is at the end of runs whose measurement finished (phase-20261124-1044: 5-min storm, `measurement end`, `snap end`, then the line). It never follows a clean exit: 0 of the 75 logs with `diag: exit after` have it. In the same second the Steam console (Steam's `logs/console-linux.txt`, which holds Wine's stderr) has `wine client error:<tid>: write: Bad file descriptor` for the same thread ids (`e8` = 232 main), for every forced end and every crash.
 - The address is outside every PE module (the crash log names no module) and high in the 4 GB space, as the stacks are. Our reading [inferred, not traced]: it is Wine's thread teardown after the wineserver connection is gone, reported with a 32-bit view of the context. It is not ts3native, Mono or a JIT stub: the line looks the same on builds with and without `[MonoJit]` and on all 0.36.2xx/3xx asi builds.
 - So the line tells you the process died. It does not tell you why. Look at the AVs before it.
+**Signature.** Sim thread, AV reading `0x8` at `0xE6463F` (`cmp word [ecx+8], 0x2710`: `header->max_stack < 10000` in
+Mono's `interpreter/transform.c`, header NULL), stack refs `00E6441B 00E5265D 00E5638C`. Five logs, all Bridgeport,
+all 0.36.267-mc1116 with ts3fixes `unseenservice` on: s142 (`phase-20261120-0000`), s177 / s180 / s181 / s182 on arms
+(`-1402`, `-1421`, `-1426`, `-1431`). None in any other phase dir [verified: grep].
 
 **The Bridgeport crashes under it** (autotest `RESULT: CRASH`, build 0.36.305-m1124d, 30-min storms, LotLevelPastEnd **off** in every arm because the storm ini keeps the shipped default).
+**Cause** [verified on master: docs/51 I-531-1, the no-IL-header log line of 0.36.286-nohdr1 names the method]. ts3fixes
+`UnseenService88.cs` made a delegate on the abstract `BarAdvanced.BarInteraction.RunOrderBehavior`; the game's Mono calls
+that exact method with no virtual dispatch and transforms a method with no body. Bridgeport only, because it needs a
+bar (BarAdvanced) lot served while unseen. No managed frame is in our crash log (no Mono stack dump).
 
 | run (phase / autotest) | arm | min | first real fault (sim thread) | code words | cause |
 |---|---|---|---|---|---|
@@ -1649,6 +1685,12 @@ Static only (Apex crash text + 2 MB minidump + Apex log; no game run). `C0000005
 | s641d auto-1351 | alibiwalk | 14 | none logged | - | unknown |
 | s676d auto-20261127-0136 (docs/693) | cartrip | 6 | none logged; no `wine client error`, no kernel line | - | unknown |
 | 2026-11-15 auto-1335 | (older build) | 22 | same code words | `0094E601 0094E653` | §40 |
+**Fix and stop** [verified: git, run times in GMT]. `7a3d4bbf` (2026-11-20 14:34:44 UTC; on combo as `DelegateTarget`,
+`ccebde90`) calls the instance's own override. Bridgeport with unseenservice on, before: 4 crashes in the 6 on
+arm loads s177..s182 (14:02..14:31; 0 in the 2 off arm loads), after: 0 in 5 (s183..s187, 14:36..14:56). No Bridgeport run since, so the absence after 11-20
+is that fix plus no exposure; Isla Paradiso (no such bar) never had it. Master also carries a native guard for the class,
+`[IlPatch] HeaderGuard=1` (0.36.288, docs/51 I-537-hdr2: a NullReferenceException instead of the AV); combo-1117
+(0.36.267) does not have it and gets it with the next master sync. No new change needed.
 
 A wild second fault in the same thread usually follows (`0x7E54000F`, `0xA20E3300`, `Sims3SettingsSetter+0x4E313`), then the teardown line on the main thread. The 2026-11-20 `0xE6463F` read-8 series at 1-4 min is a different, earlier crash. In s641d and s676d the address space was as tight as in the runs that survived (probe `memory.csv`: about 24 MB free, largest block 0.9-1.4 MB the whole game), and nothing was logged; the owner is open.
 
@@ -1668,3 +1710,12 @@ s641c setup (asi ci-45754579321 = 0.36.305-m1124d, packages alibi-1126e/alibi-11
 The s690f hit is the §40 case: `lot ... has 4 level Group(s) from level 0, object ... asks for level 4 (index 4, caller 0x00C713A0): answered the top Group ... instead of the word past the table`, from `Slots.AttachToSlot` [verified: phase-20261127-0417 ts3native-full.log]. With the fix off, that same read takes whatever word follows the table. All three on games end with the teardown line (`0xF59E604F`, `0xF6C6B04F`) at the `wineserver -k` after `snap end`, which shows again that the line is not a crash. Bin pair restored after every arm.
 
 Proof status: **safe in game, one natural hit served, crash rate not proven**: 0 of 3 on against 2 of 4 off is a small sample (p ≈ 0.43). Next: keep `EaCrashFixes.LotLevelPastEnd=1` in the Bridgeport storm keys, so other A/B runs stop losing games to §40, and count crashes as the runs pile up. Default-on stays the owner's call (§40 "Next").
+**Proof runs (2026-11-23, NOT PROVEN).** `rs-dd.sh` (clone of `rs-chain2.sh`: the C-arm keys, managed set and packages,
+seed 152, 2-minute storms) with the CI asi `ci-45223965879` (fix branch, selftest ok) and `DestroyDefer=1`: 8 loads
+(`phase-20261123-1710` .. `-1745`), switch read back on all 8, 0 fatal faults, Bin pair restored after each. But 0
+`route destroy defer: route` lines: no Route was finalized while a job held its handle in these 8 loads, so the guarded
+path never ran and these runs say nothing about rs-C4 (before: 1 in 176 loads of the same asi; 0 in 8 is expected either
+way). The exit-time AV with `info 00000000 FFFFFFFF` and no stack after `measurement end` is in 74 of 97 baseline loads
+since 11-22 and is not counted. Open: whether the race happens at all in play (a deferral line in a long soak would show
+it), and what else frees a still-registered route; the next step is `[CrashForensics] Enabled=1` (full heap ring) on the
+rs-C storm, or `[Crash2Diag]` (its DestroyRoute ring) without DestroyDefer.
