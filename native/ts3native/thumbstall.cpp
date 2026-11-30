@@ -633,6 +633,128 @@ static void ApplyOutfitFirst(const wchar_t* ini) {
         OF_CALL_AT + 6, g_ofMode, g_ofLogMs, g_ofMaxAgeMs);
 }
 
+// ---- [LodDrain] (docs/883, 2026-11-30). Off by default. ----
+// A Sim stays at a low LOD (blurry, low poly) until the SimService has built its high-LOD job. One job is built at a
+// time (+0x68), and a job whose texture is composited waits for the TextureCompositorQueue: the job's compositor goes
+// into that queue (0x5EBC50 -> 0x5FD3E0), and the queue works through its composites for a time budget per frame (its
+// Update 0x608630 -> 0x608270(budget), budget = [queue owner +0x18], the `[Timeslices] TextureCompositor` value; -1 =
+// unlimited while thumbnails are generated). A crowd coming into view queues 10-28 ready jobs behind that one slot
+// (lodprobe s742-s744: jobs ready up to 36 s). With Mode 2 the queue gets Factor x its budget (at most MaxBudget, same
+// unit) on the frames when the SimService's ready list holds at least Ready jobs. Same composites, same order, same
+// code; only the per-frame slice is longer while the queue is backed up, as a higher `[Timeslices]` value would give.
+// Mode 1 measures only. Both modes log once a minute: frames, boosted frames, frame interval p50/p99 (ms between two
+// queue updates), queue update ms, the ready list's largest size and the budget EA passed. Lines "loddrain:".
+// The call at 0x608660 (push eax; call 0x608270; pop esi; ret 8) is re-pointed; anything else there = SKIP.
+//   Enabled=0  1 = install;  Mode=2 (1 measure, 2 boost);  Ready=4;  Factor=3 (2-10);  MaxBudget=40 (EA's unit, 1-100)
+static const DWORD LD_CALL_AT = TS3A(0x00608660), LD_RUN = TS3A(0x00608270);
+static const u8 kLdSite[10] = {0x50, 0xE8, 0x0A, 0xFC, 0xFF, 0xFF, 0x5E, 0xC2, 0x08, 0x00};  // push eax; call 0x608270; pop esi; ret 8
+static void LdSiteBytes(u8 out[10]) { TsCallBytes(out, kLdSite, 10, 2, LD_RUN, LD_CALL_AT + 6); }
+typedef void(__fastcall* LdRunFn)(void* queue, void* edx, int budget);
+static LdRunFn g_ldRunOrig = (LdRunFn)(uintptr_t)LD_RUN;  // selftest: its own
+static int g_ldMode, g_ldReady = 4, g_ldFactor = 3, g_ldMax = 40;
+static bool g_ldInstalled;
+static LONG g_ldFrames, g_ldBoosted, g_ldReadyMax, g_ldBudget = -2, g_ldHist[64];
+static double g_ldCallMs, g_ldCallMsBoost, g_ldCallMax;
+static LARGE_INTEGER g_ldLast, g_ldFreq;
+static DWORD g_ldSumAt;
+// the SimService's ready list size, at most cap (0 = no service); same thread as SimService_Update (main)
+static int LdReadyCount(int cap) {
+    __try {
+        const u8* const svc = *(const u8* const*)(uintptr_t)g_tsSvcAt;
+        if (!svc || !Readable(svc, 0x70) || *(const DWORD*)svc != TS_SVC_VT) return 0;
+        const u8* const head = svc + 0x60;
+        int n = 0;
+        for (const u8* p = *(const u8* const*)head; p && p != head && n < cap; p = *(const u8* const*)p) n++;
+        return n;
+    } __except (EXCEPTION_EXECUTE_HANDLER) { return 0; }
+}
+// frame interval histogram: 0-31 ms by 1 ms, then 32-63 = 32 ms + 8 ms steps (up to ~280 ms), last bin = more
+static int LdBin(double ms) { return ms < 32 ? (int)ms : ms < 280 ? 32 + (int)((ms - 32) / 8) : 63; }
+static double LdBinMs(int b) { return b < 32 ? b + 0.5 : 32 + (b - 32) * 8 + 4; }
+static double LdPct(const LONG* h, LONG n, double q) {
+    LONG want = (LONG)(n * q), acc = 0;
+    for (int b = 0; b < 64; b++) if ((acc += h[b]) > want) return LdBinMs(b);
+    return LdBinMs(63);
+}
+static void LdSummary(DWORD now) {
+    const LONG f = g_ldFrames;
+    if (f) Log("loddrain: mode %d, frames %ld, boosted %ld (ready >= %d), frame ms p50 %.1f p99 %.1f, queue update ms avg %.2f "
+               "(boosted %.2f) max %.1f, ready list max %ld, EA budget %ld",
+               g_ldMode, f, g_ldBoosted, g_ldReady, LdPct(g_ldHist, f, 0.5), LdPct(g_ldHist, f, 0.99), g_ldCallMs / f,
+               g_ldBoosted ? g_ldCallMsBoost / g_ldBoosted : 0.0, g_ldCallMax, g_ldReadyMax, g_ldBudget);
+    g_ldFrames = g_ldBoosted = g_ldReadyMax = 0;
+    g_ldCallMs = g_ldCallMsBoost = g_ldCallMax = 0;
+    memset(g_ldHist, 0, sizeof(g_ldHist));
+    g_ldSumAt = now;
+}
+static void __fastcall LdRun(void* queue, void* edx, int budget) {
+    LARGE_INTEGER t0, t1;
+    QueryPerformanceCounter(&t0);
+    const int ready = LdReadyCount(64);
+    int use = budget;
+    bool boost = false;
+    if (g_ldMode == 2 && budget > 0 && ready >= g_ldReady) {
+        const int want = budget * g_ldFactor;
+        use = want > g_ldMax ? (g_ldMax > budget ? g_ldMax : budget) : want;
+        boost = use > budget;
+    }
+    g_ldRunOrig(queue, edx, use);
+    QueryPerformanceCounter(&t1);
+    const double ms = (double)(t1.QuadPart - t0.QuadPart) * 1000.0 / (double)g_ldFreq.QuadPart;
+    if (g_ldLast.QuadPart) g_ldHist[LdBin((double)(t0.QuadPart - g_ldLast.QuadPart) * 1000.0 / (double)g_ldFreq.QuadPart)]++;
+    else g_ldHist[0]++;
+    g_ldLast = t0;
+    g_ldFrames++;
+    g_ldCallMs += ms;
+    if (ms > g_ldCallMax) g_ldCallMax = ms;
+    if (boost) g_ldBoosted++, g_ldCallMsBoost += ms;
+    if (ready > g_ldReadyMax) g_ldReadyMax = ready;
+    g_ldBudget = budget;
+    const DWORD now = GetTickCount();
+    if (now - g_ldSumAt >= 60000) LdSummary(now);
+}
+static void LdRevert() {
+    if (!g_ldInstalled) return;
+    u8* const call = (u8*)(uintptr_t)LD_CALL_AT;
+    const DWORD ours = (DWORD)(uintptr_t)&LdRun - (LD_CALL_AT + 1 + 5);
+    u8 orig[sizeof(kLdSite)];
+    LdSiteBytes(orig);
+    if (Readable(call, sizeof(orig)) && *(const DWORD*)(call + 2) == ours) Write(call, orig, sizeof(orig));
+    g_ldInstalled = false;
+    g_ldMode = 0;
+}
+static void ApplyLodDrain(const wchar_t* ini) {
+    if (!GetPrivateProfileIntW(L"LodDrain", L"Enabled", 0, ini)) return;
+#if defined(TS3A_TABLE)
+    // its two rows are 0 in ts3addr-ea169.h and ts3addr-retail167.h (not mapped yet); a runtime flag keeps /W4 /WX quiet
+    static volatile bool noRow = true;
+    if (noRow) { Log("SKIP lod drain ([LodDrain]): no address on this build, docs/883"); return; }
+#endif
+    const int mode = GetPrivateProfileIntW(L"LodDrain", L"Mode", 2, ini);
+    const int ready = GetPrivateProfileIntW(L"LodDrain", L"Ready", 4, ini), factor = GetPrivateProfileIntW(L"LodDrain", L"Factor", 3, ini);
+    const int mx = GetPrivateProfileIntW(L"LodDrain", L"MaxBudget", 40, ini);
+    g_ldReady = ready < 1 ? 1 : ready > 64 ? 64 : ready;
+    g_ldFactor = factor < 2 ? 2 : factor > 10 ? 10 : factor;
+    g_ldMax = mx < 1 ? 1 : mx > 100 ? 100 : mx;
+    u8* const site = (u8*)(uintptr_t)LD_CALL_AT;
+    u8 want[sizeof(kLdSite)];
+    LdSiteBytes(want);
+    if (!Matches(site, want, sizeof(want))) {
+        Log("SKIP lod drain: the texture compositor queue call at 0x%08X differs: not installed", LD_CALL_AT + 1);
+        return;
+    }
+    QueryPerformanceFrequency(&g_ldFreq);
+    g_ldSumAt = GetTickCount();
+    u8 call[5] = {0xE8, 0, 0, 0, 0};
+    const DWORD rel = (DWORD)(uintptr_t)&LdRun - (LD_CALL_AT + 1 + 5);
+    memcpy(call + 1, &rel, 4);
+    if (!Write(site + 1, call, 5)) { Log("FAIL lod drain: cannot write 0x%08X", LD_CALL_AT + 1); return; }
+    g_ldInstalled = true;
+    g_ldMode = mode == 2 ? 2 : 1;
+    Log("OK   lod drain ([LodDrain], docs/883): texture compositor queue call at 0x%08X, mode %d (1 measure, 2 boost: the queue's "
+        "time slice x%d, at most %d, while the SimService ready list holds >= %d jobs)", LD_CALL_AT + 1, g_ldMode, g_ldFactor, g_ldMax, g_ldReady);
+}
+
 // ---- [ThumbCallers] (2026-11-12): who asks for thumbnails. Log only, off by default. ----
 // Detours on the two enqueue entries a Sim portrait can come through [verified callers, TS3W 1.67]:
 //   0xD614E0  household-Sim request (thiscall, manager in ecx; stack: +4 key pointer, +0x14 size mask, +0x24 notifier

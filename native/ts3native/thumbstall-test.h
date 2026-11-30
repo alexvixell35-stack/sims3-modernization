@@ -232,3 +232,59 @@ static void TestTsCallBytes() {
     static const u8 pickRetail[4] = {0x66, 0xC8, 0xFF, 0xFF};
     assert(memcmp(b + 3, pickRetail, 4) == 0);
 }
+
+// TestLodDrain ([LodDrain], thumbstall.cpp, docs/883): the queue call's check bytes; the budget the queue gets per mode and
+// ready-list size (fake SimService, fake queue run); the summary resets its window.
+static int g_ldTestBudget, g_ldTestCalls;
+static void __fastcall LdTestRun(void*, void*, int budget) { g_ldTestBudget = budget, g_ldTestCalls++; }
+static void TestLodDrain() {
+    u8 b[10];
+    LdSiteBytes(b);
+    assert(memcmp(b, kLdSite, sizeof(kLdSite)) == 0);
+    static u8 svc[0x80], nodes[6][0x198];
+    static u8* svcp = svc;
+    const DWORD savedAt = g_tsSvcAt;
+    const LdRunFn savedRun = g_ldRunOrig;
+    const int savedMode = g_ldMode;
+    g_tsSvcAt = (DWORD)(uintptr_t)&svcp;
+    g_ldRunOrig = &LdTestRun;
+    QueryPerformanceFrequency(&g_ldFreq);
+    *(DWORD*)svc = TS_SVC_VT;
+    u8* const h60 = svc + 0x60;
+    const auto ring = [&](int n) {  // n ready jobs
+        u8* prev = h60;
+        for (int i = 0; i < n; i++) *(u8**)prev = nodes[i], prev = nodes[i];
+        *(u8**)prev = h60;
+    };
+    g_ldReady = 4, g_ldFactor = 3, g_ldMax = 40;
+    ring(5);
+    assert(LdReadyCount(64) == 5 && LdReadyCount(3) == 3);
+    g_ldMode = 1;  // measure: EA's budget
+    LdRun(0, 0, 10);
+    assert(g_ldTestBudget == 10 && g_ldBoosted == 0);
+    g_ldMode = 2;  // boost: 10 x 3 = 30
+    LdRun(0, 0, 10);
+    assert(g_ldTestBudget == 30 && g_ldBoosted == 1);
+    LdRun(0, 0, 25);  // 75 capped at 40
+    assert(g_ldTestBudget == 40 && g_ldBoosted == 2);
+    LdRun(0, 0, 50);  // EA's own budget above the cap: kept, not a boost
+    assert(g_ldTestBudget == 50 && g_ldBoosted == 2);
+    LdRun(0, 0, -1);  // unlimited (thumbnails): untouched
+    assert(g_ldTestBudget == -1 && g_ldBoosted == 2);
+    ring(3);  // below Ready: EA's budget
+    LdRun(0, 0, 10);
+    assert(g_ldTestBudget == 10 && g_ldBoosted == 2 && g_ldReadyMax == 5 && g_ldFrames == 6);
+    *(DWORD*)svc = 0;  // no service: 0 ready, EA's budget
+    assert(LdReadyCount(64) == 0);
+    LdRun(0, 0, 10);
+    assert(g_ldTestBudget == 10 && g_ldBoosted == 2 && g_ldTestCalls == 7);
+    LdSummary(GetTickCount());
+    assert(g_ldFrames == 0 && g_ldBoosted == 0 && g_ldReadyMax == 0);
+    LONG h[64] = {};
+    h[5] = 98, h[40] = 2;  // 98 frames at ~5 ms, 2 at ~100 ms
+    assert(LdPct(h, 100, 0.5) == 5.5 && LdPct(h, 100, 0.99) == LdBinMs(40));
+    assert(LdBin(5.2) == 5 && LdBin(40) == 33 && LdBin(1000) == 63);
+    g_tsSvcAt = savedAt, g_ldRunOrig = savedRun, g_ldMode = savedMode;
+    g_ldLast.QuadPart = 0;
+    printf("lod drain ok\n");
+}
