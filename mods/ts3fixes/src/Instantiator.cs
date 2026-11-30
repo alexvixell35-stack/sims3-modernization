@@ -451,6 +451,8 @@ namespace Ts3Fixes
         [Tunable] public static float kClipPortalNear = 1.5f;  // simpass, petrelax: metres from a door, gate, stair, ladder or elevator lane within which the walk-through needs no grace (0 = the grace everywhere)
         [Tunable] public static bool kAngleEntry = false;  // angleentry (docs/686 §8): the approach to stairs, and to a ladder climbed from below, is a plan to the lane's start point without facing; the stair walk and the climb set the Sim's facing themselves
         [Tunable] public static bool kAngleEntryHousehold = false;  // angleentryhh: angleentry for household and selected Sims too
+        [Tunable] public static bool kLaneWaitSpot = false;  // lanewaitspot (docs/686 §49): when the game's walk to a lane-waiting spot has no spot (failed plan), the Sim waits for the lane where it stands instead of the whole route failing
+        [Tunable] public static bool kLaneWaitSpotHousehold = false;  // lanewaitspothh: lanewaitspot for household and selected Sims too
         [Tunable] public static bool kLaneWaitLog = false;  // lanewaitlog (docs/686 §8): one "lanewait:" line per wait for a portal lane (who, which portal, how long, who held it); test runs
         [Tunable] public static bool kBlockedUse = true;   // blockeduse (docs/686 §10): a Sim the player does not control whose route to an object's routing slot fails because furniture or a wall closes the slot or the last stretch walks up to the object, then walks the last stretch through objects, or is put on the slot and back where it came from afterwards
         [Tunable] public static bool kBlockedUseHousehold = false;  // blockedusehh: blockeduse for household and selected Sims (stands alone)

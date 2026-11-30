@@ -3593,3 +3593,80 @@ set, release defaults): `bp-dalexlol-on-bundle` PASS (Baseline-BP 10 min natural
 woohoosnap-force snaps at a bed 1 and a shower 2, Beds.WooHoo runs; pairsnap-force placed 2 by snap;
 pairsnapjig-force walk through objects 1 and Pillow Fighting runs; errors 0 in every check, 0 script errors).
 Results: `docs/data/results/2026-11-29-queue-dalexlol-on-correct-1129.md`.
+
+## 49. A lane wait with no waiting spot fails the whole route (`lanewaitspot`, `lanewaitspothh`; 2026-11-29, `post/lanewaitspot-1129`, built, default off)
+
+Found while chasing the off-arm drops of the docs/871 stair trials: (a) a Sim in Wagner's Repose's small landings whose
+Go Here was dropped while the one-direction lane was held, and (b) the basement object case, where 7 of 20 up-walks were
+dropped with `FailedBecauseNoDestinationSpecified`. Both are the same EA bug.
+
+### 49.1 The bug [verified, decompiled + logs]
+
+- `PortalAction.PerformAction`: when every lane is refused (another Sim holds the lane from the other end), the route is
+  interrupted with `PortalComponent.WaitForLaneAndPlantToItRouteInterruptCallback` (elevator doors go another way).
+- For every portal but elevator doors the callback queues two route actions:
+  1. a `BasicFollowRouteAction` on `PlanToPointRadialRange(null, Sim position, 0.75 m, 3 m, cone away from the portal,
+     45 degrees, PreferNearestToRouteDestination, NoPreference, Sim's lot, { Sim's room })`, the walk to a waiting spot;
+  2. `AcquireLaneRouteAction`, which asks for the lane every quarter sim-minute for up to 20 sim-minutes.
+- The callback never checks the plan in 1. In a room with no free floor 0.75-3 m away in that cone (a small dead-end
+  landing, a basement corner next to the stairs) the plan fails with `FailedBecauseNoDestinationSpecified` (candidates
+  0/0/0), the walk returns Terminate, `RoutingComponent`'s action loop clears every action and the route fails. The
+  order (a player's Go Here too) is dropped while the lane is only busy, and the wait in 2 is never reached; so the Sim
+  does not try again when the lane frees up.
+- Elevator doors queue 2 alone: the game already has a "wait where you stand" path.
+- Logs: in s713 (Wagner's Repose) every one of the 14 Go Here route failures, and in s715 every one of the 7 basement
+  object drops, is this plan: `gohere plan: attempt 2, Plan async FailedBecauseNoDestinationSpecified, candidates 0/0/0`
+  some 30 ms after a successful attempt 1, with the logged goal equal to the Sim's own position (the radial centre). It is
+  not a goal slot, not a destination cleared on route fail and not a portal reservation.
+
+### 49.2 What is built (`LaneWaitSpot.cs`, `LaneWaitSpotCore.cs`)
+
+- After the game's own callback (ShareLanes.cs's `WaitHook`, the one patch on that method), when the waiting-spot walk it
+  queued has a failed plan, that walk is taken out of the route's action list. The Sim waits for the lane where it stands
+  (the elevator path) and the order goes on when the lane is given, or fails after the game's own 20 sim-minutes.
+- Nothing is redirected and nobody is moved: no snap, no clip. A walk whose plan worked is never touched.
+- Works with: `sharelanes` / `sharelaneshh` share the lane, so the callback is never reached for Sims they cover; this
+  fix only acts where they did not (switch off, exempt Sim, a lane held by an exempt Sim, another portal kind). The lane
+  wait timing of `lanewaitlog` (4370-4374) counts these waits too; with `lanewaitlog` on each act is one `lanewaitspot:`
+  line. A Sim coming off the portal next to a Sim waiting at the lane end is let through by EA's
+  `HandleIntersectionsAtDestination` (and `simpass` / `clipwait` where on).
+- Scope: Sims the player does not control; household and selected Sims need `lanewaitspothh`. Off = compare mode.
+- Counters 5110-5116 (`fixes-5110`, block 5110-5119; the contributor range is full): failed waiting-spot walks / waited in
+  place (on) / would (off) / exempt / of the waits in place: got the lane / gave up / errors. Check: the
+  `ShareLanesCheck result` line ends with them. Rule: `LaneWaitSpotCore.Decide`, `tools/selftest/lanewaitspot`.
+
+### 49.3 A/B s716 (Deck, Sunset Valley new game, ts3native ci-46094846892, household Sims, autonomy off)
+
+`stair_trial` (docs/871, agent step on `post/stairstack-1128`). Only log switches early; every arm sets all portal
+switches. D = upstream defaults (`sharelanes`, `standwaitfix`, `standwaitlocked` + `standwaitlockedhh` on; `sharelaneshh`,
+`simpass(hh)`, `angleentry(hh)`, `standwaitfixhh`, `clipwait(hh)` off). Dfix = D + `lanewaitspot` + `lanewaitspothh`.
+Dshh = D + `sharelaneshh`. FULL = the planned-on portal set (all twelve on).
+
+| Case | Arm | Runs | Arrived | Dropped | Reversals | Stand-waits (total) | lanewaitspot |
+|---|---|---|---|---|---|---|---|
+| Basement object (one Sim down to the bookshelf, one up) | D | 20 | 11 | 9 | 5 | 20 (51.4 s) | would 4 |
+| | Dfix | 20 | 20 | 0 | 0 | 20 (79.8 s) | waited in place 10, got the lane 10, gave up 0 |
+| | Dshh | 20 | 20 | 0 | 0 | 20 (28.7 s) | not reached |
+| Wagner's Repose 4 Sims | D | 40 | 39 | 1 | 0 | 30 (75.9 s) | would 1 |
+| | Dfix | 40 | 40 | 0 | 0 | 32 (72.1 s) | waited in place 1, got the lane 1 |
+| | Dshh | 40 | 40 | 0 | 0 | 16 (22.9 s) | not reached |
+| | FULL | 40 | 40 | 0 | 0 | 10 (16.9 s) | not reached |
+| | FULL + fix | 40 | 40 | 0 | 0 | 10 (12.6 s) | not reached |
+| Wagner's Repose up+down | D | 20 | 20 | 0 | 0 | 7 (12.4 s) | - |
+| | Dfix | 20 | 20 | 0 | 0 | 4 (6.6 s) | - |
+| Wagner's Repose 4 Sims, second set (same session, 2 x 40 runs per arm, D and Dfix alternating) | D | 80 | 79 | 1 | 0 | 36 (83.1 s) + 34 (69.4 s) | would +1 in the batch that dropped |
+| | Dfix | 80 | 80 | 0 | 0 | 31 (57.0 s) + 43 (118.9 s) | waited in place 1 (last batch) |
+
+Wagner's Repose 4 Sims over all three sets: D 2 of 120 dropped, Dfix 0 of 120; errors 0. After the run the game was closed and the Bin pair restored by hand;
+it matched the s612 baseline again.
+
+- The basement D arm also had 5 drops of the Sim walking down and 5 level reversals (-1>0>-1) of the Sim walking up, in
+  the trials between the up-walk drops. Logged: the down-walker standing at the flight's top end is pushed by the Sim
+  coming up (`PushSimsAtPortalDestRouteInterruptCallback` -> `BePushed`), and `BePushed` finds no spot either
+  (`FailedBecauseNoDestinationSpecified` in a loop, `ufloop` restarts). [inferred] Those follow from the state the failed
+  up-walk of the trial before left (who stands where when the next trial starts); with the fix none of them happened.
+- With the fix the Sim waits out the lane (the basement up-walk took 12-13 sim-min instead of 7-8: EA's one-direction
+  lane rule), so stand-wait time can rise; `sharelaneshh` removes the wait itself and is the switch that ends the drops
+  in the upstream defaults (the planned-on set has it). On-screen snaps 0 and clips 0 by the fix in every arm; `simpass`
+  portal walk-throughs 8 per FULL batch, `clipwait` walk-throughs 0; errors 0.
+- The rebuilt basement's 2nd flight sits 1 m further +x than s715's; flight 1, the one the object case uses, is the same.

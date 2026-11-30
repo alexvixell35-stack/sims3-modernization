@@ -160,3 +160,5 @@
 # contributor PR hotpaths #669: minirelset, nearestlotlazy and stucktaskflag moved to default ON 2026-11-29 (ip-hotpaths-correct PASS),
 # so no longer listed; watchdogbusydefer and safespotnospot stay default off: their 2026-11-29 repros were hollow (no off/on verdict yet):
 #   watchdogbusydefer safespotnospot
+# docs/686 §49 lanewaitspot (2026-11-29): a lane wait whose waiting-spot walk failed to plan waits where the Sim stands; stair_trial A/B only, not proven yet, default off:
+#   lanewaitspot lanewaitspothh

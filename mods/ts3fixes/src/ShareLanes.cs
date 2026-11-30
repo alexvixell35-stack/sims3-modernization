@@ -265,7 +265,9 @@ namespace Ts3Fixes
             public bool WaitHook(Sim s, Route interruptedPath)
             {
                 ShlWaitBegin(this, s);
-                return WaitOrig(s, interruptedPath);
+                bool r = WaitOrig(s, interruptedPath);
+                LwsAfterWait(s);  // docs/686 §49 (LaneWaitSpot.cs): a waiting-spot walk with a failed plan is taken out, the Sim waits where it stands
+                return r;
             }
             public bool WaitOrig(Sim s, Route interruptedPath) { return true; }  // receives WaitForLaneAndPlantToItRouteInterruptCallback's original body
 
@@ -336,7 +338,13 @@ namespace Ts3Fixes
             {
                 RouteAction.ActionResult r = RouteAction.ActionResult.Terminate;
                 try { r = PerformOrig(); }
-                finally { ShlWaitEnd(sShlAcqSim.GetValue(this) as Sim, sShlAcqPortal.GetValue(this) as GameObject, r == RouteAction.ActionResult.Continue); }
+                finally
+                {
+                    Sim s = sShlAcqSim.GetValue(this) as Sim;
+                    bool got = r == RouteAction.ActionResult.Continue;
+                    ShlWaitEnd(s, sShlAcqPortal.GetValue(this) as GameObject, got);
+                    LwsWaitEnd(s, got);  // docs/686 §49 (LaneWaitSpot.cs)
+                }
                 return r;
             }
             public RouteAction.ActionResult PerformOrig() { return RouteAction.ActionResult.Terminate; }  // receives PerformAction's original body
@@ -642,7 +650,8 @@ namespace Ts3Fixes
                 + "; simpass: at the obstacle event (near a portal) " + c[kSpsEvents] + ", at the wait " + c[kSpsActions] + " (this session: after the grace " + sSpsGrace
                 + ", waits begun away from a portal and left to the grace " + sSpsDeferred + "), would " + c[kSpsWould] + ", exempt " + c[kSpsExempt] + ", kept (object or Sim at the route's end) " + c[kSpsKept]
                 + "; angleentry: stairs " + c[kAneStairs] + ", ladder " + c[kAneLadder] + ", would " + c[kAneWould] + ", kept " + c[kAneKept]
-                + "; errors " + c[kShlErrors] + ShlErrorSites() + ", open waits " + sShlWaitOf.Count + "; " + GlMembers(sShlMissing) + (sShlLast.Length > 0 ? "; last: " + sShlLast : "");
+                + "; errors " + c[kShlErrors] + ShlErrorSites() + ", open waits " + sShlWaitOf.Count + "; " + GlMembers(sShlMissing) + (sShlLast.Length > 0 ? "; last: " + sShlLast : "")
+                + "; " + LwsCheck();  // docs/686 §49
         }
 
         // ShareLanesCheck run: the rules with controls (read-only). Bug case: a Sim wants lane 0 of a one-lane door from the

@@ -990,6 +990,8 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
     <kClipPortalNear value="1.5" />
     <kAngleEntry value="False" />
     <kAngleEntryHousehold value="False" />
+    <kLaneWaitSpot value="False" />
+    <kLaneWaitSpotHousehold value="False" />
     <kLaneWaitLog value="False" />
     <kBlockedUse value="True" />
     <kBlockedUseHousehold value="False" />
