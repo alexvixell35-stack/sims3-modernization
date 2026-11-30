@@ -120566,11 +120566,16 @@
     "id": "ip-obstructat-storm",
     "bug": "docs/670 §21: in the s189 route storm (2026-11-20, every lock fix on, [HitchAttr] RouteLockCallers=1) the largest named gate wait is key 0x62EF7A with caller 0x655ABE: 13 'route lock wait' lines >= 20 ms / 508 ms in 3 min. It is the lot transform of RouteObstructionAtPoint 0x655880 (the obstruction-at-point IC and one planner call), which then also takes +0x918 itself in its obstacle query 0x82EDB0.",
     "fix": "ts3native [ObstructAtRO] Enabled=1 (default 0, gvro.cpp): while a job runs the function is answered by [ObstructedRO]'s read-only clone with this function's own loop (first footprint of type 0x14 / 1, not the caller's own id, not in its ignore list); no lot, the class-flag form with footprints, the job's own route and any S2 doubt call the game. Shadow=1 compares with the game when no job runs. Runtime switch native_set obstructat.",
+    "id": "ip-skipretry-storm",
+    "bug": "docs/670 §20: with [RouteAsync] M1Retry=1 the sync plans left in the s170-s187 route storms (2026-11-20) are led by reason Skipped (13 lines / 1.2 s over ten on arms, max 142 ms; VisitCommunityLot / GoToLot PlanToLotEx, PlanToMailbox, PlanToSlot): the job was queued, but when the worker took it the world was not quiet (pending lot updates, a dirty lot index, a save), so the job is dropped and the task's next READY poll runs the whole plan on the sim thread, behind the job that runs then (key 0x760BFF).",
+    "fix": "ts3native [RouteAsync] SkipRetry=1 (default 0, needs FallbackAsync=1): READY parks the skipped START again (J_PEND) and FbRetry tries it each poll as M1Retry does (pending updates applied under a +0x918 try, then queued); 30 polls or 3 skips in all, then today's synchronous plan. Only routes known unseen at START (UnseenFallback mark or scope 2; every route with [Experimental] HouseholdToo=1), never a PlayerFirst-marked route. Exported block ts3native_skipretry, runtime switch native_set skipretry.",
     "save": "Baseline-IP-Spring",
     "note": "UNVERIFIED in the game (2026-11-20: clang-cl syntax check, Linux host test). Job ini: [RouteJobPhases] HoldProbe=1 CandidateSplit=1 CandidateSplitLogMs=100, the s155 on-arm switches otherwise. Nothing changes a plan: one arm is enough",
     "expect": "'OK   worker hold probe:' with 'plans by candidates'. After the storm: a 'worker hold:' line with jobs in the buckets, a 'worker hold plans by candidates' line, a 'worker hold boundaries' line with boundaries reached > 0. No crash, the 'route async: mode' job count as in s155 (about 2000)",
     "note": "UNVERIFIED in the game and offline (2026-11-20: clang-cl syntax check only, Steam and TS3A_TABLE; no selftest case and no steerro-test section yet). Needs the MSVC asi with [ObstructAtRO] Enabled=1 Shadow=1 and [RouteGate] Enforce=1, [RouteAsync] on in both arms. First pass: Mode=0 Shadow=1 (compare only).",
     "expect": "shadow pass: 'obstruction at point RO:' line with shadow runs > 0, mismatch 0, no 'SHADOW MISMATCH' line. on arms: answered in a job > 0; 'route lock wait' lines with key 0062EF7A and first caller word 00655ABE (needs [HitchAttr] RouteLockMs=20 RouteLockCallers=1) and their ms well below the off arms; read the hitch totals' +0x918 wait sum, not the key alone (docs/670 §7.1).",
+    "note": "UNVERIFIED in the game (2026-11-20: clang-cl syntax check; selftest case 2c in TestFallback written for the MSVC CI build). Needs the MSVC asi with [RouteAsync] FallbackAsync=1 M1Retry=1 LogFallbackMs=40 and the unseen marks on (UnseenFallback, or main's [RouteAsync] Kinds=7 with its docs/288 §4 unseen-only gate), as the s170 arm.",
+    "expect": "on arms: 'route skip retry:' line with parked > 0 and queued near parked, gave up small, max ticks well under 30; 'route async: sync plan ... reason Skipped' lines and their ms well below the off arms (what is left: routes not known unseen = 'not parked: scope'); no new watchdog, no 'route async: sim waited' line; read the hitch totals' +0x918 wait sum (docs/670 §7.1).",
     "steps": [
       {
         "cmd": "set_speed",
@@ -172201,6 +172206,7 @@
           "args": {
             "safespotnospot": "$on"
             "obstructat": "$on"
+            "skipretry": "$on"
           },
           "waitS": 1,
           "note": "arm"
@@ -172299,16 +172305,59 @@
     "id": "ip-blocker2dro-storm",
     "bug": "docs/670 §21 / §24: in the s189 route storm (2026-11-20, every lock fix on, [HitchAttr] RouteLockCallers=1) key 0x62EF7A with first caller word 0x82E696 has 5 'route lock wait' lines >= 20 ms / 413 ms in 3 min. It is the lot transform inside RoutingWorld_BlockerCheck2d 0x82E340 called by the script IC RouteManager.RoutingBlockerCheck2d (0x74E110); the same function then waits again in its segment gather 0x631E20.",
     "fix": "ts3native [Blocker2dRO] Enabled=1 (default 0, rtoro.cpp): while a job runs the IC's call at 0x74E261 is answered by [RouteToObjRO]'s read-only clone of BlockerCheck2d (transforms, segment gather, per-footprint rules, merge; the physics samples after QL with Tail=1); a lot table miss, option 0x100000 with a slot component, the debug-draw switch and any S2 doubt call the game. Shadow=1 compares with the game when no job runs. Runtime switch native_set blocker2dro.",
+    "id": "ip-foreignkindsunseen-storm",
+    "bug": "PlanFromPoint plans of unseen NPC boats / vehicles planned in their rider's task (foreign STARTs, ts3fixes bit 61) run synchronously on the sim thread: the release ini's [RouteAsync] ForeignKinds=4 has no PlanFromPoint bit, the START is refused Foreign, and the kind-2 pass-through (ArPass) logs the plan only as 'entry Route_PlanLocked (no IC)' (s189: 16 of 18 sync plans >= 40 ms, 41-93 ms each, plus their waits on key 0x760BFF caller 0x764400; docs/670 §23.3, §24.1)",
+    "fix": "ts3native [RouteAsync] ForeignKindsUnseen (bits as Kinds, default 0): a foreign START of those kinds starts as an A10 foreign job only for a route ts3fixes scoped unseen right before it; household / selected / seen / unknown scope stay refused Foreign and sync (docs/670 §24.2). Log only, always on: 'route async: kind K call of route ... runs the game's IC with no job (reason)' tallies the pass-through calls by START refusal reason (§24.3)",
     "save": "Baseline-IP-Spring",
     "note": "UNVERIFIED in the game (2026-11-20). Offline: steerro-test section B2 (60000 calls against the game's own 0x82E340, 56324 compared, 0 differ) and selftest case TestBlocker2dRO in a clang-cl build under Wine; no MSVC build yet (docs/670 §24.4). Needs the MSVC asi with [Blocker2dRO] Enabled=1 Shadow=1 and [RouteGate] Enforce=1, [RouteAsync] on in both arms. First pass: Mode=0 Shadow=1 (compare only).",
     "expect": "shadow pass: 'blocker check 2d RO:' line with shadow runs > 0, mismatch 0, no 'SHADOW MISMATCH' line. on arms: answered > 0; 'route lock wait' lines with key 0062EF7A and first caller word 0082E696 (needs [HitchAttr] RouteLockMs=20 RouteLockCallers=1) and their ms well below the off arms; no new lines with first caller 0082E6C7; read the hitch totals' +0x918 wait sum, not the key alone (docs/670 §7.1).",
+    "note": "UNVERIFIED (static + clang-cl syntax check only, 2026-11-20): never run; selftest TestA10 case 13c written for the MSVC CI build. ini-only switch, so the arms are two loads: off = ForeignKindsUnseen=0, on = ForeignKindsUnseen=2, both with WatchdogKind2=1 ForeignKinds=4 and [RouteAsync] LogFallbackMs=40, [HitchAttr] RouteLockMs=20 RouteLockCallers=1 (no rewind between them). Spawned townies cross the island by boat while the camera stays on the household lot. Off arm: read the 'runs the game's IC with no job' lines: Foreign should carry most kind-2 calls (if NoStartMsg or NoYield leads instead, the cause of docs/670 §24.1 is wrong for that share). On arm: 'ForeignKindsUnseen: foreign kind 2 START of unseen route' lines present; count 'entry Route_PlanLocked (no IC)' lines with managed caller Route_PlanFromPoint and 'route lock wait' lines with key 00760BFF and first caller 00764400 against the off arm.",
+    "expect": "off: 'runs the game's IC with no job' lines for kind 2, mostly Foreign. on: foreign kind-2 passes logged, fewer (no IC) PlanFromPoint sync plans and 0x760BFF / 0x764400 waits; 'not unseen' counts the household and seen boats that stay sync; no new stuck boat rider, no crash; household lines unchanged.",
     "steps": [
+      {
+        "cmd": "patches",
+        "args": {
+          "ufplansplit": true
+        },
+        "waitS": 1,
+        "note": "log the split of every slow plan"
+      },
+      {
+        "cmd": "spawn_sims",
+        "args": {
+          "count": 10
+        },
+        "waitS": 20
+      },
+      {
+        "cmd": "spawn_sims",
+        "args": {
+          "count": 10
+        },
+        "waitS": 20
+      },
       {
         "cmd": "set_speed",
         "args": {
           "speed": "normal"
         },
         "waitS": 2
+      },
+      {
+        "cmd": "crowd_go",
+        "args": {
+          "to": "far"
+        },
+        "waitS": 240,
+        "note": "unseen townies route across the island: own replans in their own tasks"
+      },
+      {
+        "cmd": "crowd_go",
+        "args": {
+          "to": "far"
+        },
+        "waitS": 240,
+        "note": "second wave"
       }
     ],
     "loop": {
@@ -172501,6 +172550,7 @@
         "cmd": "patches",
         "args": {
           "safespotyield": false
+          "ufplansplit": false
         }
           "playerfirst": false,
           "npmfuzzy": false,
