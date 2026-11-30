@@ -127560,6 +127560,17 @@
         "args": {
           "path": "Ts3Fixes.Fixes.FarHoldDiag",
           "args": [
+            "parkfar"
+          ]
+        },
+        "waitS": 1,
+        "note": "park again just before the save: a Sim reaching the first lot makes FarObj drop it, and the drop releases the park (FarObjModel.Drop); parking a lot that is still parked changes nothing"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarHoldDiag",
+          "args": [
             "counts"
           ]
         },
