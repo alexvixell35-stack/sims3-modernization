@@ -548,7 +548,7 @@ namespace Ts3Agent
             new[] { new[] { "started a rumour", "started a rumor" }, new[] { "accept the rumour", "accept the rumor" } },
             // A household Sim leaves a young Sim alone (2026-11-07 al269 old save: "UWU cannot be left home alone. She needs a babysitter."
             // buttons 'Call Babysitter' / 'Stay Here'): no safe word, 60 s pause stop. Staying brings in no NPC and costs nothing.
-            // Same dialog away from home (2026-11-23 prtd-bed, 2 runs: "Alex cannot be left here alone. Do you want to call a babysitter to take him home?").
+            // Same dialog away from home (2026-11-23 prtd-bed, 2 runs: "<Sim> cannot be left here alone. Do you want to call a babysitter to take him home?").
             new[] { new[] { "cannot be left home alone", "needs a babysitter", "cannot be left here alone" }, new[] { "stay here" } },
             // Romance prompt (2026-11-11 sp4 ip + sv soaks, active household: "Should we try for a baby?" buttons 'Yes!' / 'Eh... We should wait?'):
             // no safe word, 60 s pause stop at 20 and 26 min. Accepting starts a pregnancy in a household Sim, so only the declining answer.
