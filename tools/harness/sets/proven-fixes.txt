@@ -156,3 +156,5 @@
 #   spotwaitattr
 # sweep5 2026-11-28: held OFF by Rodney (crash question, 3 of 9 launches) or log only
 #   reachcache reachcachehh reachcachelog slotretrylog
+# docs/686 §49 lanewaitspot (2026-11-29): a lane wait whose waiting-spot walk failed to plan waits where the Sim stands; stair_trial A/B only, not proven yet, default off:
+#   lanewaitspot lanewaitspothh
