@@ -548,7 +548,8 @@ namespace Ts3Agent
             new[] { new[] { "started a rumour", "started a rumor" }, new[] { "accept the rumour", "accept the rumor" } },
             // A household Sim leaves a young Sim alone (2026-11-07 al269 old save: "UWU cannot be left home alone. She needs a babysitter."
             // buttons 'Call Babysitter' / 'Stay Here'): no safe word, 60 s pause stop. Staying brings in no NPC and costs nothing.
-            new[] { new[] { "cannot be left home alone", "needs a babysitter" }, new[] { "stay here" } },
+            // Same dialog away from home (2026-11-23 prtd-bed, 2 runs: "Alex cannot be left here alone. Do you want to call a babysitter to take him home?").
+            new[] { new[] { "cannot be left home alone", "needs a babysitter", "cannot be left here alone" }, new[] { "stay here" } },
             // Romance prompt (2026-11-11 sp4 ip + sv soaks, active household: "Should we try for a baby?" buttons 'Yes!' / 'Eh... We should wait?'):
             // no safe word, 60 s pause stop at 20 and 26 min. Accepting starts a pregnancy in a household Sim, so only the declining answer.
             new[] { new[] { "try for a baby" }, new[] { "wait" } },
@@ -556,6 +557,20 @@ namespace Ts3Agent
             // to grow up on its homeworld?" buttons 'raise' / 'send to homeworld'): no safe word, run stopped. Raising adds a new Sim to the household,
             // sending it away leaves the household as it is, so take send to homeworld.
             new[] { new[] { "raise the alien baby" }, new[] { "send to homeworld" } },
+            // Mod and career events that stopped runs with "no safe button" (2026-11-15 to 11-26 queue logs, 1-2 runs each). Every rule
+            // takes the answer that changes the least: no new relationship, no money spent, no Sim fired, nobody stepping in.
+            // "Hey <Sim>! I hope you don't mind me coming over unannounced... let's go steady!" buttons 'Yes!' / 'Eh... We should wait?'
+            new[] { new[] { "go steady" }, new[] { "wait" } },
+            // "One of the kids are doing other people's homework, but for a fee of 200 simoleons... Should you go for it?" buttons 'Nah' / 'Of course!'
+            new[] { new[] { "homework, but for a fee" }, new[] { "nah" } },
+            // "A fight has broken out between the pastry chef and the saucier... Should <Sim> try to stop or just watch like everyone else?" buttons 'Help' / 'Sit back'
+            new[] { new[] { "fight has broken out between the pastry chef" }, new[] { "sit back" } },
+            // "One of your coworkers just placed a farting pillow on your chair..." buttons 'Pretend it didn't happen' / 'Report to HR.' / 'Start an investigation'
+            new[] { new[] { "farting pillow" }, new[] { "pretend" } },
+            // "<Sim> is given the name of a co-worker ... Should <Sim> keep the co-worker or let them go?" buttons 'Keep' / 'Let go'
+            new[] { new[] { "keep the co-worker or let them go" }, new[] { "keep" } },
+            // "At the coffee machine, your coworker ... ask: "Rain Or Snow?!"" buttons 'Rain..?' / 'Uhhh...what?!' / 'Snow???': any answer is fine.
+            new[] { new[] { "rain or snow" }, new[] { "rain" } },
             new[] { new[] { "mod scripts found" }, new[] { "accept", "ok", "continue" } },
         };
 
