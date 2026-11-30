@@ -1065,6 +1065,9 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
     <kCrowdPortLog value="False" />
     <kCrowdPortMin value="3" />
     <kCrowdPortWait value="1" />
+    <kRhExitShare value="False" />
+    <kRhExitShareHh value="False" />
+    <kRhExitGap value="1" />
     <kTreasureSpawnInvDup value="True" />
     <kRouteFailProbe value="True" />
     <kRhEntryRelax value="True" />
