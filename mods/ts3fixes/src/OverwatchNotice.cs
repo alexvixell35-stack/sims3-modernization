@@ -75,7 +75,7 @@ namespace Ts3Fixes
         {
             public void PerformHook()
             {
-                if (!ShortcutOn("overwatchstucknotice")) { PerformOrig(); return; }
+                if (!ShortcutOn("overwatchstucknotice")) { PerformOrig(); OwResetHiddenAfter(this); return; }
                 Sim sim = null;
                 string suffix = null, name = null;
                 ulong id = 0;
@@ -92,8 +92,42 @@ namespace Ts3Fixes
                 catch (Exception e) { OwNoticeFailed(e); ours = null; }
                 try { PerformOrig(); }
                 finally { if (ours != null) OwNoticeSort(ours, prev, sim, suffix, id, name); }
+                OwResetHiddenAfter(this);
             }
             public void PerformOrig() { } // receives StuckCheck.ResetTask.OnPerform's original header
+        }
+
+        // owresethidden (docs/552 sec 13, default off). Overwatch's route-fail Stuck Check (StuckCheck.OnPostPlan: 10 failed
+        // plans from one spot over 30 sim-minutes) resets the Sim AT THE FAILED ROUTE'S DESTINATION: ResetTask.OnPerform ->
+        // Instantiation.AttemptToPutInSafeLocation(sim, r.GetDestPoint()) -> SetPosition(FindRoutableLocation(dest)), a
+        // FindGoodLocation (Routable | PreferEmptyTiles, then None) with no StayInRoom, no routability and no room test
+        // [verified, NRaas source]. The destination it could not reach, or the nearest free tile to it (a busy bar slot:
+        // across the wall into the venue's hidden void), can be a world-builder hidden room or a room the Sim cannot leave.
+        // After Overwatch's reset, a Sim standing in such a spot (HrSpotBad) is placed by EA's own reset placement
+        // (AttemptToPutInSafeLocation: rejects hidden rooms, HiddenSafeSpotCheck scan 0 of 82 accepted) in the same tick:
+        // Overwatch's reset already moved it, only the landing changes; a door the player locked is never crossed (the Sim
+        // lands outside the room). Tomb mummies are left (EA locks them in on purpose). Counters: [5124] re-placed, [5125]
+        // still in a bad spot after EA's placement, [5126] errors, [5127] seen (switch off: what would have been re-placed).
+        static void OwResetHiddenAfter(object task)
+        {
+            try
+            {
+                Sim sim = sOwnSim != null ? sOwnSim.GetValue(task) as Sim : null;
+                if (sim == null || sim.HasBeenDestroyed || !sim.InWorld || sim.SimDescription == null || sim.SimDescription.IsTombMummy) return;
+                if (!HrSpotBad(sim.Position, sim)) return;
+                int[] c = PatchCounters();
+                if (!ShortcutOn("owresethidden")) { c[5127]++; return; }
+                int room = sim.RoomId;
+                Lot lot = sim.LotCurrent;
+                sim.AttemptToPutInSafeLocation(false);
+                bool still = HrSpotBad(sim.Position, sim);
+                c[still ? 5125 : 5124]++;
+                string what = "owresethidden: Overwatch reset left the Sim in hidden/closed room " + room + " on " + (lot != null ? lot.Name : "?") + (still ? ", EA's placement kept it there" : ", re-placed by the game's safe-spot placement");
+                ShortcutLog(sim.FullName + " -> " + what);
+                MovedSims()[sim.FullName] = what + " @" + Math.Round(sim.Position.x, 1) + "," + Math.Round(sim.Position.z, 1) + " " + SimClock.CurrentTime().ToString();
+            }
+            catch (ResetException) { throw; }
+            catch (Exception) { PatchCounters()[5126]++; }
         }
 
         static bool sOwNoticeFailLogged;
