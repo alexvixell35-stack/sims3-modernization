@@ -129,6 +129,25 @@ if (argv[0] === '--self-check') {
   assert.equal(matchKnown(xml(nre, [...wed, 'NRaas.NRaas.ErrorTrap:Wrap']).replace('<Content>', hdr), known), undefined, 'real mod exception is not rescued by deref text');
   assert.equal(matchKnown(xml('System.InvalidCastException', wed).replace('<Content>', hdr), known), undefined, 'real unknown exception is not rescued by deref text');
   assert.equal(matchKnown('<Content>\n-- Dereferencing --\nno object</Content>', known), undefined, 'header without Potential Object is not known');
+  // world-quit teardown race of an in-session reload (real 2026-11-30 frames and messages)
+  const msg = (x: string, m: string) => x.replace('A null value was found where an object instance was required.', m);
+  const sim = 'Sims3.Gameplay.Actors.Sims3.Gameplay.Actors.Sim:';
+  const simTail = [sim + 'DoInteraction', sim + 'Simulate', 'ScriptCore.ScriptCore.ScriptProxy:Simulate'];
+  const nse = 'System.NotSupportedException', yieldMsg = 'Attempting to yield in a non-yielding context!';
+  const exitSlot = ['Sims3.Gameplay.Abstracts.Sims3.Gameplay.Abstracts.GameObject:FindAvailableExitSlot',
+    'Sims3.Gameplay.Objects.Seating.Sims3.Gameplay.Objects.Seating.ChairBarStool:StateMachineStandAndExit',
+    'Sims3.Gameplay.InteractionsShared.Sims3.Gameplay.InteractionsShared.Stand:Run',
+    'Sims3.Gameplay.Interactions.Sims3.Gameplay.Interactions.InteractionInstance:RunInteractionWithoutCleanup',
+    'Sims3.Gameplay.ActorSystems.Sims3.Gameplay.ActorSystems.InteractionQueue:ProcessOneInteraction', ...simTail];
+  assert.equal(matchKnown(msg(xml(nse, exitSlot), yieldMsg), known)?.id, 'ea-worldquit-exitslot-yield', 'all-EA bar stool exit-slot yield at world quit is known');
+  assert.equal(matchKnown(msg(xml(nse, exitSlot), 'Specified method is not supported.'), known), undefined, 'another NotSupportedException message is not known');
+  const loopMsg = 'Attempt to call LoopIdle from another thread: 0x0000000000000000 != 0x48ee0034e9d68570 (no sync target)';
+  const idle = [sim + 'IdleOrig', 'Ts3Fixes.Fixes+LoopIdleBridgeHook:IdleOrig', 'Ts3Fixes.Fixes+NpIdleHook:IdleOrig',
+    'Ts3Fixes.Fixes+QwIdleHook:IdleOrig', 'Ts3Fixes.Fixes+RwIdleHook:LoopIdle', ...simTail];
+  assert.equal(matchKnown(msg(xml(ae, idle), loopMsg), known)?.id, 'ea-worldquit-loopidle-no-task', 'the four stacked idle hooks fold into EA LoopIdle');
+  assert.equal(matchKnown(msg(xml(ae, [sim + 'LoopIdle', ...simTail]), loopMsg), known)?.id, 'ea-worldquit-loopidle-no-task', 'all-EA LoopIdle stack is known');
+  assert.equal(matchKnown(msg(xml(ae, idle), loopMsg.replace('0x0000000000000000', '0x48ee0034e9d68571')), known), undefined, 'a real cross-thread call (a task id, not 0) is not known');
+  assert.equal(matchKnown(msg(xml(ae, idle.map(f => f.replace('NpIdleHook:', 'NpIdle:'))), loopMsg), known), undefined, 'a non-hook ts3fixes frame in the idle chain never matches');
   console.log('known-script-errors self-check: PASS');
 } else if (argv.length) {
   const known = loadKnown();

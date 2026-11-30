@@ -701,6 +701,15 @@ namespace Ts3Agent
                         if (words == w || words.StartsWith(w + " ") || words.StartsWith(w + ",") || (w.Length > 2 && words.IndexOf(w) >= 0)) { best = kv; how = "safe default"; break; }
                     }
                 }
+                // A mod's phone call ("Hello, It's <Sim>, ... what do I have for dinner?", 2026-11-30 save-reload A/B; the #241 rule is
+                // the same family): every answer is quoted speech and none has a safe word, so the run stopped. Take the least
+                // accepting answer (lowest Score, the first on a tie).
+                if (best == null && live.Count > 1 && live.TrueForAll(kv => Words(kv.Key).StartsWith("\"") || Words(kv.Key).StartsWith("“")))
+                {
+                    int low = int.MaxValue;
+                    foreach (KeyValuePair<WindowBase, object> kv in live) { int s = Score(Words(kv.Key)); if (s < low) { low = s; best = kv; } }
+                    how = "speech answer";
+                }
                 if (best == null) throw new McpException("no safe button, nothing clicked: '" + (r["title"] ?? "") + "' buttons: " + string.Join(", ", seen.ConvertAll(o => (string)o).ToArray()));
                 bestScore = 0;
             }
