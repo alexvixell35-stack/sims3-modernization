@@ -13839,6 +13839,9 @@ static void TestNoPathMemoStub() {
 #include "cellspeed-test.h"   // TestCellSpeed ([RouteSpeed] ClassMemo / OpenHint, docs/669 §8-§10)
 #include "smoothmemo-test.h"  // TestSmoothMemo ([WorldPrecompute] SmoothMemo, docs/676 §14)
 #include "worldalt-test.h"    // TestWorldAlt ([WorldPrecompute] WorldAlt, docs/676 §14)
+#include "wpsnap-test.h"      // TestWpSnap ([WaypointSnap], docs/679)
+#include "wpgather-core.h"
+#include "wpgather-test.h"    // TestWpGather ([WaypointSnap] Gather, docs/679 §5)
 #include "gate0ro-test.h"     // TestGate0Ro ([Gate0RO], docs/152 §G1)
 #include "rtotail-test.h"  // TestRouteToObjTail ([RouteToObjRO] Tail); its stubs serve rtoro-test.h
 #include "rtoro-test.h"  // TestRouteToObjRO ([RouteToObjRO], docs/140 §12)
@@ -15471,6 +15474,8 @@ int main(int argc, char** argv) {
     TestCellSpeed();   // docs/669 §8-§10
     TestSmoothMemo();  // docs/676 §14
     TestWorldAlt();    // docs/676 §14
+    TestWpSnap();      // docs/679
+    TestWpGather();    // docs/679 §5
     TestUncutCeil();   // docs/264: [RouteAsync] KdUncutCeilMs
     TestGate0Ro();
     TestRouteToObjRO();

@@ -315,10 +315,12 @@ constexpr unsigned long ts3addr_pairs[][2] = {
     {0x00654CC0, 0x00000000},
     {0x00654790, 0x00000000},
     {0x00655880, 0x00000000},
+    {0x00654240, 0x00000000},
     {0x00655AFB, 0x0065612B},
     {0x00656277, 0x00000000},
     {0x00657650, 0x00657BF0},
     {0x006583E0, 0x00658830},
+    {0x006595B0, 0x00000000},
     {0x0065BB90, 0x0065BFE0},
     {0x0065BC20, 0x00000000},
     {0x0065DF90, 0x00000000},
@@ -615,6 +617,7 @@ constexpr unsigned long ts3addr_pairs[][2] = {
     {0x00782BC0, 0x00782F50},
     {0x007868A0, 0x00786C80},
     {0x007868E0, 0x00786CC0},
+    {0x00787240, 0x00000000},
     {0x00788310, 0x007886A0},
     {0x007883C0, 0x00788750},
     {0x00788800, 0x00788B90},
@@ -1721,6 +1724,9 @@ constexpr unsigned long ts3addr_pairs[][2] = {
 constexpr int ts3addr_count = 1697;
 // unresolved: 0x0061A340 no-retail-row native/ts3native/eafix.cpp (VbFreeDelay, retail stub logs SKIP; docs/314 §5)
 // unresolved: 0x0061A410 no-retail-row native/ts3native/eafix.cpp (VbFreeDelay, retail stub logs SKIP; docs/314 §5)
+// unresolved: 0x006595B0 no-retail-1.67-address native/ts3native/wpsnap.cpp
+// unresolved: 0x00787240 no-retail-1.67-address native/ts3native/wpsnap.cpp
+// unresolved: 0x00654240 no-retail-1.67-address native/ts3native/wpgather.cpp
 constexpr int ts3addr_count = 1666;
 constexpr int ts3addr_count = 1668;
 // unresolved: 0x00664370 no-retail-1.67-address native/ts3native/cellindex.cpp

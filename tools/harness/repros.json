@@ -119115,6 +119115,9 @@
     "id": "ip-workerhold-storm",
     "bug": "docs/673: in the s151 / s153 / s155 storms (Isla Paradiso, 2 min) the route worker held +0x918 for 36-52 s of job time in 1548-2239 jobs and the sim thread waited on it 167-244 times (5.6-7.0 s). The logs give no job length distribution, no plan count per candidate count, and cannot say where in a job the sim starts to wait",
     "fix": "none (measurement): ts3native [RouteJobPhases] HoldProbe=1 (default 0, observe only; docs/673)",
+    "id": "ip-wpsnap-storm",
+    "bug": "docs/679: World.ArePointsConnectedByLand gives sim-thread frames of 322-563 ms (s149, s161, s170, s189; hitch cause sim-cpu). Each call is two closest-waypoint snaps; a snap that misses the game's short area cache gathers every waypoint of 1-36 chunks, and managed loops (GetNearestLot, HasValidStreetParking, EnterHouseboatThroughGangway, simler90's StrayPetInactiveLotCheck) call it once per lot or parking spot. No log says how many calls and gathers one frame holds",
+    "fix": "ts3native [WaypointSnap] Memo (1 answer, 2 shadow: per-thread answers under the exact coordinate words, the routing objects and [RouteSnap]'s write sequence) and Probe=1 (calls, gathers, candidates, burst lines; observe only); both default 0 (docs/679)",
     "save": "Baseline-IP-Spring",
     "note": "UNVERIFIED in the game (2026-11-20: clang-cl syntax check; selftest case 2c in TestFallback written for the MSVC CI build). Needs the MSVC asi with [RouteAsync] FallbackAsync=1 M1Retry=1 LogFallbackMs=40 and the unseen marks on (UnseenFallback, or main's [RouteAsync] Kinds=7 with its docs/288 §4 unseen-only gate), as the s170 arm.",
     "expect": "on arms: 'route skip retry:' line with parked > 0 and queued near parked, gave up small, max ticks well under 30; 'route async: sync plan ... reason Skipped' lines and their ms well below the off arms (what is left: routes not known unseen = 'not parked: scope'); no new watchdog, no 'route async: sim waited' line; read the hitch totals' +0x918 wait sum (docs/670 §7.1).",
@@ -119288,6 +119291,8 @@
     "save": "Baseline-IP-Spring",
     "note": "UNVERIFIED in the game (2026-11-20: clang-cl syntax check, Linux host test of the table, its updates, the slot manager and the probe counts). Job ini: [WorldPrecompute] WaterScanTable=2 WaterScanAll=1 Probe=1, [WaterJps] Enabled=1, [RouteJobPhases] CandidateSplit=1 CandidateSplitLogMs=100, the s168 on-arm switches otherwise. Arm 1 is shadow (every jump runs both ways: the water time rises, the mismatch count is the result), arm 2 serves",
     "expect": "'OK   world precompute: ready 0xF' (0x7 without the post pass sites). After arm 1: a 'world precompute: water scan table mode 2' line with searches > 0, 'with a table' > 0, shadow checks > 0 and mismatch 0, and no 'WATER SCAN TABLE MISMATCH' line; 'world precompute probe water / world / post passes' lines with searches > 0. After arm 2 (mode 1): 'straight rays from it' > 0, and in 'route candidate split totals' the water ms per call below arm 1's and below the s160-s168 on arms (22-30 ms a call). No crash, plans / failed in 'route plans:' as in s168",
+    "note": "UNVERIFIED in the game (2026-11-20: clang-cl syntax check, Linux host test of the memo against a brute-force reference). Job ini: [WaypointSnap] Memo=2 Probe=1 LogMs=20, [RouteSnap] Enabled=1, the s189 on-arm switches otherwise. Arm 1 is shadow (the game's answer is used; the mismatch count is the result), arm 2 answers from the memo. The storm does not force the callers; a run without a 'waypoint snap burst:' line is N/A, not a pass",
+    "expect": "'OK   waypoint snap: ready 0x3'. After arm 1: a 'waypoint snap: mode 2' line with calls > 0, shadow checks > 0 and mismatch 0, and no 'WAYPOINT SNAP MISMATCH' line; 'waypoint snap burst:' lines next to the hitch frames under ArePointsConnectedByLand. After arm 2 (mode 1): memo hits > 0 and fewer ms per call than arm 1. No crash",
     "steps": [
       {
         "cmd": "set_speed",
@@ -119300,6 +119305,7 @@
         "cmd": "native_set",
         "args": {
           "waterscantable": 2
+          "waypointsnap": 2
         },
         "waitS": 1,
         "note": "arm 1: shadow (the ini value)"
@@ -119325,9 +119331,11 @@
         "cmd": "native_set",
         "args": {
           "waterscantable": 1
+          "waypointsnap": 1
         },
         "waitS": 1,
         "note": "arm 2: the jump's straight rays come from the table"
+        "note": "arm 2: repeat questions answered from the memo"
       },
       {
         "cmd": "route_storm",
@@ -119338,6 +119346,7 @@
         },
         "waitS": 120,
         "note": "the same storm with the table serving; 2 min"
+        "note": "40 forced routes every 30 s (lot, home, boat, meet, no-path), as ip-workerhold-storm; 2 min"
       },
       {
         "cmd": "route_storm",
@@ -119426,6 +119435,7 @@
         "args": {
           "goalhitsro": 1
           "waterscantable": 2
+          "waypointsnap": 2
         },
         "note": "back to the ini value"
       }
@@ -121622,6 +121632,9 @@
     "id": "ip-cellindex-crowd",
     "bug": "docs/669 §2-§3: in the s140 Isla Paradiso hitches of 2026-11-19 (perf, sim thread) AStarCellTable_Find 0x664370 is 14.8% of the routing samples of the five cell A* hitches and the top leaf of three; 352 of its 417 samples sit on the chain walk's key compare. The table has 10007 chained buckets with bucket = (k0 xor k1) mod 10007, and the key's shape byte is xor-ed into the x index bits, so sub-cells of neighbouring leaves share buckets and a lookup walks several cell objects",
     "fix": "ts3native [RouteSpeed] CellIndex (default 0): per-thread 2-way side index (table, key) -> (cell, bucket) of the game's own answers until Q's table clear 0x61C020; a repeat lookup is served after a check of the cell's key words, 'not found' always runs the game's function (docs/669 §4)",
+    "id": "ip-wpgather-storm",
+    "bug": "docs/679 §5: a loop over the world's lots calls World.ArePointsConnectedByLand once per lot; each lot is in another chunk, so nearly every snap misses the game's list of ten recent candidate areas and gathers its 1-36 chunks again (0x654790: every waypoint, a link walk each, a lot lookup per lot waypoint). Sim-thread frames of 322-563 ms (s149-s189). [WaypointSnap] Memo only answers the same question twice",
+    "fix": "ts3native [WaypointSnap] Gather (1 serve, 2 shadow; default 0): each chunk's candidate rows are kept per thread and an area's list is built from them at the gather's call site 0x659787, in the game's order through the game's append; dropped by the gather write sequence ([RouteSnap] lot / blocked-bit / G build / terrain rows and non-footprint ICs) and any change of the routing objects (docs/679 §5)",
     "save": "Baseline-IP-Spring",
     "note": "UNVERIFIED (static + clang-cl syntax check + Linux host test, 2026-11-19): never run in the game. Job ini must have [RouteSpeed] CellIndex=2 (shadow: hook installed, the game's function always runs) and [RouteJobPhases] Enabled=1 CandidateSplit=1 (cell ms per call). Arms flip the runtime mode by export (native_set cellindex: off = 0, on = 1 serve; CellIndexAll=0 serves NPC routers only). Read per arm: 'route candidate split' totals (cell ms per call) and the 'route speed: cell index' line (hits, stores, the game's chain cells a walk, most cells in a table, saved ~ms); in a shadow-only pass first, mismatch 0 and stale 0. The chain length line also decides the load question of docs/669 §3 (inferred from perf, not yet measured). Same crowd as ip-neighbourmemo-crowd; run with NeighbourMemo off first, then with both on.",
     "expect": "shadow pass: ciChecks > 0, ciMismatch 0, ciStale 0, no CELL INDEX MISMATCH line. on arms: ciHits > 0, cell ms per call below the off arms (expected about 10% of cell time when the measured chain is several cells a walk; no gain when it is near 1), route results (ufplansplit codes, stuck Sims) unchanged; no crash",
@@ -123144,6 +123157,8 @@
     "save": "Baseline-IP-Spring",
     "note": "UNVERIFIED in the game (2026-11-20: clang-cl syntax check, Linux host test of the table, its updates, the slot manager and the probe counts). Job ini: [WorldPrecompute] WaterScanTable=2 WaterScanAll=1 Probe=1, [WaterJps] Enabled=1, [RouteJobPhases] CandidateSplit=1 CandidateSplitLogMs=100, the s168 on-arm switches otherwise. Arm 1 is shadow (every jump runs both ways: the water time rises, the mismatch count is the result), arm 2 serves",
     "expect": "'OK   world precompute: ready 0xF' (0x7 without the post pass sites). After arm 1: a 'world precompute: water scan table mode 2' line with searches > 0, 'with a table' > 0, shadow checks > 0 and mismatch 0, and no 'WATER SCAN TABLE MISMATCH' line; 'world precompute probe water / world / post passes' lines with searches > 0. After arm 2 (mode 1): 'straight rays from it' > 0, and in 'route candidate split totals' the water ms per call below arm 1's and below the s160-s168 on arms (22-30 ms a call). No crash, plans / failed in 'route plans:' as in s168",
+    "note": "UNVERIFIED in the game (2026-11-20: clang-cl syntax check, Linux host test against a brute-force gather model). Job ini: [WaypointSnap] Gather=2 Probe=1 LogMs=20, the s189 on-arm switches otherwise (Gather turns the [RouteSnap] counters on by itself). Arm 1 is shadow (the game's gather runs and is used; mismatch and stale counts are the result), arm 2 serves. The storm does not force the lot-loop callers; a run whose 'waypoint gather:' line has 0 gathers asked is N/A, not a pass",
+    "expect": "'OK   waypoint gather: ready 0x7'. After arm 1: a 'waypoint gather: mode 2' line with gathers asked > 0, shadow checks > 0, mismatch 0 and stale 0, and no 'WAYPOINT GATHER MISMATCH' line. After arm 2 (mode 1): avoided > 0, chunks from the table > chunks gathered, and less 'hook' ms per gather asked than arm 1's game gather ms per game gather. No crash",
     "steps": [
       {
         "cmd": "set_speed",
@@ -123156,6 +123171,7 @@
         "cmd": "native_set",
         "args": {
           "waterscantable": 2
+          "waypointgather": 2
         },
         "waitS": 1,
         "note": "arm 1: shadow (the ini value)"
@@ -123169,6 +123185,7 @@
         },
         "waitS": 120,
         "note": "40 forced routes every 30 s (lot, home, boat, meet, no-path), as ip-workerhold-storm; 2 min"
+        "note": "40 forced routes every 30 s (lot, home, boat, meet, no-path), as ip-wpsnap-storm; 2 min"
       },
       {
         "cmd": "route_storm",
@@ -123181,9 +123198,11 @@
         "cmd": "native_set",
         "args": {
           "waterscantable": 1
+          "waypointgather": 1
         },
         "waitS": 1,
         "note": "arm 2: the jump's straight rays come from the table"
+        "note": "arm 2: areas built from stored chunk rows"
       },
       {
         "cmd": "route_storm",
@@ -123194,6 +123213,7 @@
         },
         "waitS": 120,
         "note": "the same storm with the table serving; 2 min"
+        "note": "40 forced routes every 30 s (lot, home, boat, meet, no-path), as ip-wpsnap-storm; 2 min"
       },
       {
         "cmd": "route_storm",
@@ -123214,6 +123234,7 @@
         "cmd": "native_set",
         "args": {
           "waterscantable": 2
+          "waypointgather": 2
         },
         "note": "back to shadow (the ini value)"
       }

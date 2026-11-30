@@ -312,6 +312,7 @@ constexpr unsigned long ts3addr_pairs[][2] = {
     {0x00654CC0, 0x00000000},
     {0x00654790, 0x00000000},
     {0x00655880, 0x00000000},
+    {0x00654240, 0x00000000},
     {0x00655AFB, 0x00656D9B},
     {0x00656277, 0x00000000},
     {0x00657650, 0x00658860},
@@ -320,6 +321,7 @@ constexpr unsigned long ts3addr_pairs[][2] = {
     {0x0065BB90, 0x00000000},
     {0x0065BC20, 0x00000000},
     {0x0065DF90, 0x00000000},
+    {0x006595B0, 0x00000000},
     {0x0065E0D0, 0x0065F190},
     {0x0065EF77, 0x00000000},
     {0x0065F3DF, 0x00000000},
@@ -606,6 +608,7 @@ constexpr unsigned long ts3addr_pairs[][2] = {
     {0x00782BC0, 0x00783D90},
     {0x007868A0, 0x00787A70},
     {0x007868E0, 0x00787AB0},
+    {0x00787240, 0x00000000},
     {0x00788310, 0x00789490},
     {0x007883C0, 0x00789540},
     {0x00788800, 0x00789980},
@@ -1727,6 +1730,9 @@ constexpr unsigned long ts3addr_pairs[][2] = {
 // unresolved: 0x00D7FB53 no-ea-1.69-address native/ts3native/taskserve.cpp
 // unresolved: 0x00D7FE01 no-ea-1.69-address native/ts3native/taskserve.cpp
 // unresolved: 0x00D800FC no-ea-1.69-address native/ts3native/taskserve.cpp
+// unresolved: 0x006595B0 no-ea-1.69-address native/ts3native/wpsnap.cpp
+// unresolved: 0x00787240 no-ea-1.69-address native/ts3native/wpsnap.cpp
+// unresolved: 0x00654240 no-ea-1.69-address native/ts3native/wpgather.cpp
 constexpr int ts3addr_count = 1619;
 constexpr int ts3addr_count = 1621;
 // unresolved: 0x0065BB90 no-ea-1.69-address native/ts3native/plancand.cpp

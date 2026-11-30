@@ -3699,6 +3699,8 @@ static void GvhLogCounters();   // gvhits.cpp (docs/670 §11)
 static void DsLogCounters();   // doorshare.cpp (docs/674)
 static void PfaLogCounters();  // discourage.cpp (docs/670 §16)
 static void ScLogCounters();   // smoothcut.cpp (docs/676 §15)
+static void WpsLogCounters();  // wpsnap.cpp (docs/679)
+static void WpgLogCounters();  // wpgather.cpp (docs/679 §5)
 static void UbLogCounters();   // unseenband.cpp (docs/322)
 static void PccLogCounters();  // plancand.cpp (docs/644)
 static void CiLogCounters();   // cellindex.cpp (docs/669)
@@ -3775,6 +3777,8 @@ static void MaybeLogCounters(ULONGLONG now) {
     DsLogCounters();   // docs/674 (nothing until [RouteSnap] DoorShare is installed)
     PfaLogCounters();  // docs/670 §16 (nothing until DeferPrivateFpAdd is installed)
     ScLogCounters();   // docs/676 §15 (nothing until [WorldPrecompute] SmoothCut is installed)
+    WpsLogCounters();  // docs/679 (nothing until [WaypointSnap] is installed and the IC was called)
+    WpgLogCounters();  // docs/679 §5 (nothing until [WaypointSnap] Gather is installed and a gather was asked)
     UbLogCounters();   // docs/322 (nothing until [UnseenProbe] Bands is set)
     if (c.asyncReady)  // docs/183: n / ms / yieldable per site
         Log("route jobs sim waits: runplan %ld/%ld/%ld rtwait %ld/%ld/%ld disc %ld/%ld/%ld collect %ld/%ld/%ld drop %ld/%ld/%ld "
@@ -7216,6 +7220,8 @@ static bool CostStubsWanted(bool routeBudget, int asyncMode) {
 #include "routespeed.cpp"  // docs/663: [RouteSpeed] NeighbourMemo (after routesnap.cpp: g_snTreeSeq; plandeadline.cpp: t_pd.scope)
 #include "cellspeed.cpp"   // docs/669 §8-§10: [RouteSpeed] ClassMemo / OpenHint (after routespeed.cpp: the Q clear stub; routesnap.cpp: g_snWriteSeq; plancand.cpp: PccScopeNow)
 #include "smoothcut.cpp"   // docs/676 §15: [WorldPrecompute] SmoothCut (no dependencies beyond the helpers above)
+#include "wpsnap.cpp"        // docs/679: [WaypointSnap] (after routesnap.cpp: g_snWriteSeq, g_snOn)
+#include "wpgather.cpp"      // docs/679 §5: [WaypointSnap] Gather (after wpsnap.cpp: its call-site helpers; routesnap.cpp: g_snGatherSeq)
 #include "doorshare.cpp"   // docs/674: [RouteSnap] DoorShare (before hostcalls.cpp: the door stub calls it)
 #include "doorfast.cpp"   // docs/548: [DoorFast] (after snap.cpp: the door tables; before hostcalls.cpp: its door stub calls it)
 #include "cellindex.cpp"   // docs/669: [RouteSpeed] CellIndex (after routespeed.cpp: the Q clear stub; plancand.cpp: PccScopeNow)
@@ -7522,6 +7528,8 @@ static void Run(HMODULE self) {
         InstallCellIndex(ini);   // docs/669: after InstallRouteSpeed (the Q table clear stub; installs it when NeighbourMemo is off)
         InstallFloodMemo(ini);   // docs/667: after InstallPlanCand (cell A* entry hook, loop stub) and InstallRouteSpeed
         InstallSmoothMemo(ini);  // docs/676 §14: after InstallWorldPre (its probe's stubs sit on the same pass 3 call; this hook chains into them)
+        InstallWpSnap(ini);      // docs/679: after [RouteSnap] (the write sequence); two call sites of its own
+        InstallWpGather(ini);    // docs/679 §5: after InstallWpSnap (chains over its two call sites)
         keepLog = ApplyHostCalls(ini) || keepLog;       // docs/159: after [RouteJobPhases] (rjpReady) and P4 / [ProbeValues] (door chain)
         keepLog = ApplyVerify(ini) || keepLog;  // last: probes skip whatever another section already hooked
         P5Snapshot();                           // P5 M2-1: the code bytes of every site the clone run passes, after every install

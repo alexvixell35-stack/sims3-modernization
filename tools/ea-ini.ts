@@ -141,6 +141,7 @@ export const DEPENDS: Record<string, string[]> = {
     UnseenProbe: ["RouteAsync"], UnseenThrottle: ["RouteAsync"], UnseenFallback: ["RouteAsync"], HitchAttr: ["RouteAsync"],
     CellMemoProbe: ["RouteJobPhases"], SaveFlush: ["SaveWrite"], Compaction: ["UserDiag", "SaveWrite"], MemDiag: ["UserDiag"], AutShadow: ["MonoThread", "RouteSnap"],
     WorldPrecompute: ["WaterJps"],
+    WaypointSnap: ["RouteSnap"],
 };
 
 export type Row = { section: string; shipped: string; state: "kept" | "zeroed"; reason: string };

@@ -22,6 +22,8 @@
  "WorldPrecompute": ["smoothcut.cpp", "worldpre.cpp"],
  "WorldPrecompute": ["smoothcut.cpp", "smoothmemo.cpp", "worldpre.cpp"],
  "WorldPrecompute": ["smoothcut.cpp", "worldalt.cpp", "worldpre.cpp"],
+ "WorldPrecompute": ["smoothcut.cpp"],
+ "WaypointSnap": ["wpgather.cpp", "wpsnap.cpp"],
  "RouteEarlyOut": ["earlyout.cpp"],
  "SaveWrite": ["savewrite.cpp"],
  "Startup": ["dxdiagcache.cpp"],
