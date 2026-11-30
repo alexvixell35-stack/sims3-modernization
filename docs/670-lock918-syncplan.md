@@ -941,9 +941,12 @@ and `0x62EF7A`. Read the hitch totals' wait sums, not one key (§7.1).
 
 > **Port note (post/roclone-1123, 2026-11-23):** §21-§26 below come from the combo branch with the read-only clone set ([ObstructAtRO], [Blocker2dRO], [LandCheckRO], the §26 shadow fix, [SteerRO] RetryWait). §19, §20 and §24's `ForeignKindsUnseen` part are not in this PR (other PRs / not posted), which is why the numbering has gaps; the two §24 headings are kept as the code comments name them. **None of this has run in the game**, and docs/631 §5 suspects the set of the s229 / s241 third-floor stranding.
 ## 20. `[RouteAsync] SkipRetry`: a skipped job is parked and retried (ts3native, default off, NOT RUN); the `rtwait` site
+## 19. s170-s187 read: callers, sync-plan reasons, `[HitchAttr] RouteLockCallers` (log only, default off; ran s189: 82 lines by key and first caller, docs/680)
 
 ## 21. s189 read: every gate wait has its caller (`RouteLockCallers`) [verified: log + disassembly]
 ### 20.1 What it does [built: `ts3native.cpp` `SkPark`, `FbRetry`, `GetOptionHook` READY, `IcCollect`]
+Ten on-arm logs (s170, s173, s174-s176 Isla Paradiso; s183-s187 Bridgeport), `RouteLockMs` lines >= 20 ms, branch
+`feat/lock918-readers5`. Nothing here changes a lock path.
 
 2026-11-20, branch `feat/lock918-readers6`. Input: s189 (3-min storm, Isla Paradiso, every fix on, `[HitchAttr] RouteLockMs=20
 RouteLockCallers=1`), 63 `route lock wait:` lines, 3,369 ms. No s190 log existed when this was read. Functions found with
@@ -955,6 +958,7 @@ index) and marks it `J_SKIPPED`; the task's next READY poll then frees the slot 
 later one: it applies the pending lot updates under one `+0x918` try (`FbApplyPending`, as M1Retry) and queues the job; a
 busy lock or queued discourage records wait a tick. Nothing else changes: the same IC on the worker, the same result, later
 by READY polls of the Sim's own task (the Sim waits on its own timeline; the sim thread does not block).
+### 19.1 Logged waits by key and the callers the logs can name [verified: logs]
 
 | ms | lines | max | key | first caller word | who | class |
 |---|---|---|---|---|---|---|
@@ -971,6 +975,9 @@ by READY polls of the Sim's own task (the Sim waits on its own timeline; the sim
 | 109 | 2 | 73 | `0x62FB74` | `77FA1526` (not image: stale) | unknown | - |
 | 53 / 51 / 48 / 32 | 1 each | | `0x846D21`, `0x85F6CB`, `0x631F40`, `0x62EF7A` from `0x75167F` | | RouteFollow_A, EditPath given back, FGL footprints, `IsPointObstructedBySim` given back by `[ObstructedRO]` | - |
 Falls back to today's synchronous plan when:
+A caller is "named" when a stall-watch sample of the sim thread sits beside the wait line, its native scan holds
+`Lock_Acquire+0x45` and the gate's return address, and the script stack names the IC. That needs a stall of about 170 ms,
+so 85-98 % of the lines of each key carry no name.
 
 ### 21.1 `0x655ABE`: `RouteObstructionAtPoint 0x655880` [verified disassembly 0x655880..0x655ED1]
 - the route is not known unseen at START (`uf` mark or scope 2), i.e. household, selected or unknown scope, unless
@@ -981,6 +988,16 @@ Falls back to today's synchronous plan when:
 - `FbRetry` meets a refusal that waiting does not cure (closing, dirty lot index, `rtBusy`, `Los`, an active route): the
   plan runs at once with that reason, so a dirty index is still cleaned by the sync plan as today;
 - the switch or `FallbackAsync` goes off while parked, or the plan is collected without a READY (`IcCollect`: `gave up`).
+| key | lines / ms (10 logs) | named lines / ms | who |
+|---|---|---|---|
+| `0x760BFF` | 94 / 4,283 | 2 / 151 | a sync plan's goal step (§19.2) |
+| `0x62FB74` | 68 / 3,393 | 6 / 624 `World_ArePointsConnectedByLand`; 2 / 44 `World_FindGoodLocation` | the named share is `ArePointsConnectedByLand` (§12.2's path); 57 lines / 2,519 ms unnamed |
+| `0x62EF7A` | 61 / 3,251 | 1 / 217 `Route_GetObstructionAtWorldOrLotPoint` (scan word above the gate: `0x7328C3`) | 60 lines / 3,034 ms unnamed; no line names `RoutingBlockerCheck2d` |
+| `0x62F782` | 42 / 2,032 | 4 / 318 `RouteManager_SetPortalCost` (writer; one under `Route_HandPathsToSteering+0x57F`), 2 / 315 `Slots_GetPositionOfSlotImpl` (SH, `[SlotEnabledRO]`) | |
+| `0x833697` | 32 / 1,670 | writer | keeps the lock |
+| `0x85FE10` | 24 / 1,523 | - | §14.3 |
+| `0xD882D7` | 23 / 1,015 | 2 / 185 `GetConnectedRooms` | `[ConnRoomsRO]` give-backs |
+| `0x631F40` | 8 / 757 | 3 / 531 `World_FindGoodLocation` | footprints near point, under FGL |
 
 thiscall(self; ctx, Vector3 point, bool classFlag), `ret 0x14`, result EDX:EAX. Two callers: `0x7519D9` (an IC body after
 `IsPointObstructedBySim`; it builds ctx on its stack from the route: option word `route+0x3C`, own id `route+0x40/+0x44`,
@@ -997,11 +1014,16 @@ refcounts (+1/-1) and a lot-table entry on a miss. So the gate wait buys nothing
 wait at `0x82EDB0` instead. Both touches must be answered together: §22.
 A parked slot is sim-thread only (the worker never sees `J_PEND`); the worker is finished with a `J_SKIPPED` slot before
 READY reads it, so no new shared state. CANCEL and the stale-slot reclaim treat it as any parked START.
+The two `Route_PlanFromPoint` lines once listed under `0x62FB74` show `Route_PlanCommon+0x51F` in the scan: they are
+`0x760BFF` waits sampled late. So the logs cannot settle the callers of `0x62FB74` and `0x62EF7A`: one fifth of the first
+key's time is `ArePointsConnectedByLand`, the rest of both keys is short waits no sample sees. `[ProbeP1b]` would name them
+but installs the QL writer stubs and the portal count thunks, and no arm has had it.
 
 ### 21.2 `0x834201`: `0x8341D0` [verified disassembly, 0x831710 not read]
 Counters: exported block `ts3native_skipretry` (no layout change): `+0x00` mode (`native_set skipretry`), parked, queued,
 gave up, max ticks, not parked: scope, not parked: cap. Line: `route skip retry: mode M parked P queued Q gave up G max
 ticks T, not parked: scope S cap C (skipped N)`.
+### 19.2 `[HitchAttr] RouteLockCallers=1` [built: `hitchsum.cpp` `HsChain`, `ts3native.cpp` `LockAcquireHook`]
 
 thiscall(RoutingWorld; object, level), called from `0x834C12` (`0x834B80`) and `0x835DED` (`0x835240`), the object
 footprint update family (`0x833697` is the writer key next to it). It skips objects with `+0x408 == 1 && +0x40C == 0x50`,
@@ -1012,9 +1034,18 @@ would only cover the "bit already set" case and would move the callers' followin
 caller in this pass.
 Limit [inferred]: the seen-NPC share of the `Skipped` plans is not covered (scope unknown to the native side counts as
 household). `not parked: scope` in the first arm says how large that share is.
+With `RouteLockMs` set, each `route lock wait:` line ends with `; callers A ~B ~C`. For a gate wait the line is written while
+the gate's frame is still open, so `A` is read at the leaf's known frame layout (the `kP1b` table of `[ProbeP1b]`: keys
+`0x62FB74`, `0x62EF7A`, `0x62F782`, `0x631814`, `0x631F40`, `0x760BFF`): exact. The words marked `~` are a scan of up to 192
+stack words above it for values that follow a call (`CrAfterCall`); they may be stale. For a plain `Lock_Acquire` caller
+(`0x85FE10`, `0x833697`) only scanned words exist, from the acquire's own return slot (a thread-local written in the hook only
+with the switch on). Log only: no hook, no stub, no counter added; cost = one scan per logged line (30 a minute).
+Expected `A` for the known paths: `0x62FB74` under `ArePointsConnectedByLand`: the return of call `0x654BE0`; `0x62EF7A`
+under `RoutingBlockerCheck2d`: `0x82E696` / `0x82E6C7`.
 
 ### 21.3 `0x7581A6`: `0x758110` = `RouteManager_SetPortalCost` [verified disassembly]
 ### 20.2 The `rtwait` line names its site [built: `rtsites.cpp` `RtSiteName`, `SwNote`]
+### 19.3 Sync plans that still wait (`route async: sync plan`, `LogFallbackMs=40`, `M1Retry=1`) [verified: logs + source]
 
 `PortalsForObject 0x62F760` into a vector, then `portal+0x2C = cost` for each, then the references released. **Writer of
 portal cost: keeps the lock** (§12.2 had it from the script name; now from the code).
@@ -1022,9 +1053,17 @@ portal cost: keeps the lock** (§12.2 had it from the script name; now from the 
 gate site that waited (`quadtree read / write / leaf`, `destroy`, `lot grid`, `pending updates`, `index rebuild`, `save`,
 `build routing data`, `lot save`, `teardown`, `closing`, `steer`, `lost-removal flush`). Appended inside the bracket; the
 report tools match the line's head only.
+37 lines / 2,397 ms in ten logs; `M1Pending` 0.
 
 ## 22. `[ObstructAtRO]`: `RouteObstructionAtPoint` on the clone (ts3native, default off, NOT RUN)
 ### 20.3 Checks run (2026-11-20, no game)
+| reason | lines / ms / max | meaning in our code | managed callers |
+|---|---|---|---|
+| `Skipped` | 13 / 1,223 / 142 | the job was queued, and when the worker took it the world was not quiet (`k.rtBusy`, `!RtQuietWorld`: pending lot updates or a dirty lot index; or wrong world / closing): `J_SKIPPED`, the READY poll then plans on the sim thread (`ts3native.cpp` worker loop, `AsyncReady`) | `Lot.PlanToLotEx` < `VisitCommunityLot` 4 / 370, < `GoToLot` 1; `PlanToPointRadialRange` < `Lot.PlanToMailbox` 2 / 160, `RouteToDoor` 1; `PlanToSlot` < `RabbitHole.Enter` 1, `RouteToSlot` 1; `PlanToLot` < boat `GetOutOfBoat` 1, `GoHome` 1 |
+| `Los` | 11 / 777 / 116 | START refused: the route has `ForcePhysicsBasedRaycast` (option bit `0x2000000`), whose plan reads physics on the planning thread (docs/134 §17.9) | all 11: `ViewObjects.RouteToObject` (view an object) |
+| `QueueFull` | 3 / 205 / 90 | START refused: no free job slot | `Lot.Plan`, `GoHere.RouteActorToDestination`, `VisitCommunityLot` |
+| `NoStart` | 2 / 140 / 76 | no START was made for this handle (kind not hooked or not armed, or no point argument) | `ExitHouseboatThroughGangway` (ReplanFromPosition), `RouteTurnToFace` (`PlanToMatrix`) |
+| `M1NoLock` | 1 / 52 | the lock was not free at the START probe | `RouteTurnToFace` |
 
 ### 22.1 What it does [built: `gvro.cpp` `OaHook`, `OaRun`, `OaLocked`, `OaScan`]
 - clang-cl `/Zs /W4`: `ts3native.cpp` (Steam and `/DTS3A_TABLE`), `selftest.cpp`: 0 errors, the same warning counts as before
@@ -1037,11 +1076,18 @@ report tools match the line's head only.
 - §19.2's `HsChain` block in `TestHitchSum`: run under Wine in the same build, passed (the run then stopped at a later,
   untouched assert of that test that expects earlier cases' state).
 - `node tools/selftest-all.ts --ci`: pass.
+`Skipped` is the same world condition that `M1Pending` / `M1DirtyIndex` refuse at START, met a little later (at dequeue). It
+need not be synchronous: the job can go back to `J_PEND` and be retried on the task's READY polls exactly as `M1Retry` does
+for a refused START (bounded by its retry cap, then today's sync plan). **Not built** in this pass (time); it is the next
+build for this key: about 30-45 min with a selftest case beside the M1Retry ones. `Los` must stay synchronous until the
+physics raycast has a worker-safe form (not a lock question). The selected Sim's Go Here is `QueueFull` once (60 ms): a
+queue-depth matter, not a reason class.
 
 An entry detour on `0x655880` (6 bytes `55 8B EC 83 E4 F0`, the prologue `[ObstructedRO]` checks on its sibling). On the
 sim thread while a route job runs, and only when the thread holds no `+0x918`, serves no job callback and has no gate frame
 open (`OrHook`'s conditions):
 ### 20.4 Next storm, on arm
+### 19.4 Job waits (`route jobs: sim waited`, 10 logs) [verified: logs]
 
 - phase 1, no lock, the game's own calls in its order: `World_LotLookup(self+0xC)`, the level `0xADD860`, `0x82EDB0`'s own
   lookup on `world+0x964`. The height is not computed (the query reads x, z and the level; as `[ObstructedRO]`).
@@ -1052,6 +1098,13 @@ open (`OrHook`'s conditions):
 On top of §19.6: `[RouteAsync] SkipRetry=1` (with `FallbackAsync=1 M1Retry=1 LogFallbackMs=40`), repro `ip-skipretry-storm`
 (`native_set skipretry`). Read `route skip retry:` (queued near parked, gave up small, max ticks far under 30, `scope`
 against parked), the `sync plan ... reason Skipped` lines against the off arm, and the `site` word of the `rtwait` lines.
+`runplan` 228 / 10.6 s (the task's own plan: the Sim's timeline, not a frame cost when the task yields), `rtwait` 180 / 8.9 s
+(own job 119 / 5.3 s, foreign 61 / 3.6 s; 39 lines / 1.65 s with "task could yield no"), `disc` 84 / 4.2 s. The `rtwait` line
+does not carry its site key. Named by a stall-watch sample beside it: `Objects_SetPosition` 3 / 362 ms and
+`Slots_AttachToSlotImpl` 4 / 326 ms (both the object-move flush of a queued record before the object changes: `RT_*` site
+through `RtWaitJob`); 81 lines sit beside a `ufplan` line of the same tick (a plan's collect in ts3fixes); 88 lines have
+nothing beside them. `RouteLockCallers` does not cover these (not a lock wait); the cheap next step is the site key
+(`0x02000000 | RT_*`, already passed to `RtWaitJob`) in the line.
 
 Given back to the game (it waits as today), each with its own count: no lot at the point (the `0x62D0D0` path is not
 cloned), classFlag 1 with footprints found (slot `+8` is not read for this call; `gvhits.cpp` has it for the validator),
@@ -1139,6 +1192,7 @@ refused at the own kind gate (or no point); `NoStartMsg` = no START was recorded
 another route's START came between). It takes the note as `SyncIc` does, so a later plan of the route does not inherit it.
 
 ### 24.4 Checks (2026-11-20, no game)
+### 19.5 Checks run (2026-11-20, no game)
 
 - clang-cl `/Zs /W4`: `ts3native.cpp` (Steam and `/DTS3A_TABLE`), `selftest.cpp`: 0 errors, no warning in the new lines.
 - Selftest `TestA10` case 13c (switch off = refused `Foreign`, tallied; no START = `NoStartMsg`; no answer / household /
@@ -1171,8 +1225,12 @@ another route's START came between). It takes the note as `SyncIc` does, so a la
   **`Mode=0 Shadow=1` first stays the order** (§23.4).
 - Not known: how many job-time calls are classFlag 1 with footprints (given back), i.e. how much of the 508 ms it removes.
   The `class flag with footprints` count of the first arm says it.
+- Selftest block in `TestHitchSum` (exact second frame at the `kP1b` offset, repeated word not a frame, scan-only form, text
+  form, no room, null slot): written, **not run** (needs the MSVC CI build or the Wine harness).
+- `node tools/selftest-all.ts --ci`: 199 PASS, 0 FAIL.
 
 ## 23. Read, not built
+### 19.6 Next storm, on arm
 
 ### 23.1 `0x62FB74` from `0x654BE5` (476 ms, the second largest)
 
@@ -1807,3 +1865,6 @@ point): swap arms c and d in the repro, and run arm c with one shadow word at a 
 | C | B + `[Discourage] DeferObjInsert=2` | `object footprint insert:` `would defer` against `calls`, and its `ms in the flush and the game's call` against the `lost removal flush:` line |
 | D | B + `[Discourage] DeferObjInsert=1` | no `rtwait ... site lost-removal flush` line, key `00833697` gone, `deferred` = `applied` + `replaced` + `gone` + `dropped at its destroy` at a quiet point, `applied in batch mode 0`; `disc` waits must not rise by what `rtwait` fell (moved waits); no Sim walking through a parked car or boat, no stuck Sim |
 | E | D + `[RouteAsync] DiscYieldOwn=1`, `DiscYieldForeign=1` | `disc ... drain point READY` lines, `disc yield:` totals (`parked capped` near 0, `READY kept for a queued job`) |
+On top of §18: `[HitchAttr] RouteLockMs=20`, `RouteLockCallers=1`. Read the `; callers` word of the `0062FB74` and `0062EF7A`
+lines (sum ms by the first word) and resolve the addresses with Ghidra; build the SH hold around `0x654790` (§12.2, §17)
+only if `ArePointsConnectedByLand` carries most of `0x62FB74`.
