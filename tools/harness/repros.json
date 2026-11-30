@@ -157511,5 +157511,77 @@
       }
     ],
     "cleanup": []
+  },
+  {
+    "id": "owreset-hidden-room",
+    "bug": "NRaas Overwatch's route-fail Stuck Check (StuckCheck.OnPostPlan, 10 failed plans from one spot over 30 sim-min) resets the Sim at the failed route's destination: Instantiation.AttemptToPutInSafeLocation(sim, r.GetDestPoint()) -> FindRoutableLocation = FindGoodLocation with no room test. A bartender whose bar-slot route keeps failing can be dropped into the world-builder hidden void next to the bar (docs/552 sec 13).",
+    "fix": "owresethidden (ts3fixes OverwatchNotice.cs OwResetHiddenAfter, default off): after Overwatch's reset, a Sim left in a hidden/closed room (HrSpotBad) is placed by EA's AttemptToPutInSafeLocation in the same tick",
+    "save": "Bridgeport new game with NRaas Overwatch (Eugi's, Bridgeport Sports Zone)",
+    "note": "two bartenders per arm, off then on in one game; the on arm starts with the Sims still inside from the off arm",
+    "expect": "off: owresult BROKEN (Sim in the target hidden room), [5127] +1 each; on: FIXED, [5124] +1 each, [5125]/[5126] 0. s740 2026-11-30: off 2/2 BROKEN, on 2/2 FIXED.",
+    "steps": [
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        }
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "owresethidden": false,
+          "hiddenroomnpc": false
+        },
+        "note": "hiddenroomnpc off so only Overwatch's reset and owresethidden act"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.HiddenSafeSpotCheck",
+          "args": [
+            "owreset"
+          ]
+        },
+        "note": "calls NRaas StuckCheck.ResetTask.Perform(sim, hidden-room spot, \"Unroutable\") as its route-fail check does; read owresult 25 s later (task runs after 1 sim-minute)",
+        "waitS": 25
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.HiddenSafeSpotCheck",
+          "args": [
+            "owresult"
+          ]
+        }
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "owresethidden": true,
+          "hiddenroomnpc": false
+        },
+        "note": "hiddenroomnpc off so only Overwatch's reset and owresethidden act"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.HiddenSafeSpotCheck",
+          "args": [
+            "owreset"
+          ]
+        },
+        "note": "calls NRaas StuckCheck.ResetTask.Perform(sim, hidden-room spot, \"Unroutable\") as its route-fail check does; read owresult 25 s later (task runs after 1 sim-minute)",
+        "waitS": 25
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.HiddenSafeSpotCheck",
+          "args": [
+            "owresult"
+          ]
+        }
+      }
+    ]
   }
 ]

@@ -396,7 +396,7 @@ namespace Ts3Fixes
         {
             public void PerformHook()
             {
-                if (!ShortcutOn("owresettime")) { PerformOrig(); return; }
+                if (!ShortcutOn("owresettime")) { PerformOrig(); OwResetHiddenAfter(this); return; }
                 uint t0 = SrcNowUs();
                 string who = "null", suffix = "null";
                 try
