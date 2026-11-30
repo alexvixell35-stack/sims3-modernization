@@ -13837,6 +13837,7 @@ static void TestNoPathMemoStub() {
 #include "cellindex-test.h"   // TestCellIndex ([RouteSpeed] CellIndex, docs/669)
 #include "floodmemo-test.h"   // TestFloodMemo ([RouteSpeed] FloodMemo, docs/667)
 #include "cellspeed-test.h"   // TestCellSpeed ([RouteSpeed] ClassMemo / OpenHint, docs/669 §8-§10)
+#include "smoothmemo-test.h"  // TestSmoothMemo ([WorldPrecompute] SmoothMemo, docs/676 §14)
 #include "gate0ro-test.h"     // TestGate0Ro ([Gate0RO], docs/152 §G1)
 #include "rtotail-test.h"  // TestRouteToObjTail ([RouteToObjRO] Tail); its stubs serve rtoro-test.h
 #include "rtoro-test.h"  // TestRouteToObjRO ([RouteToObjRO], docs/140 §12)
@@ -15467,6 +15468,7 @@ int main(int argc, char** argv) {
     TestCellIndex();   // docs/669
     TestFloodMemo();   // docs/667
     TestCellSpeed();   // docs/669 §8-§10
+    TestSmoothMemo();  // docs/676 §14
     TestUncutCeil();   // docs/264: [RouteAsync] KdUncutCeilMs
     TestGate0Ro();
     TestRouteToObjRO();
