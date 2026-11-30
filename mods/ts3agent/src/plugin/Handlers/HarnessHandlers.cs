@@ -571,6 +571,9 @@ namespace Ts3Agent
             new[] { new[] { "keep the co-worker or let them go" }, new[] { "keep" } },
             // "At the coffee machine, your coworker ... ask: "Rain Or Snow?!"" buttons 'Rain..?' / 'Uhhh...what?!' / 'Snow???': any answer is fine.
             new[] { new[] { "rain or snow" }, new[] { "rain" } },
+            // Political career event (2026-11-30 BP apartment save, both runs stopped at 38-40 min: "<Sim> is trying to figure out how to vote on a really
+            // big proposition ... Should <Sim> vote for it or against it?" buttons 'Vote Yes' / 'Vote No'): neither answer is clearly safer, take the no vote.
+            new[] { new[] { "really big proposition" }, new[] { "vote no" } },
             new[] { new[] { "mod scripts found" }, new[] { "accept", "ok", "continue" } },
         };
 
