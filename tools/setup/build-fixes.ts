@@ -207,6 +207,10 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
     <kSeatSnap value="True" />
     <kNextPlan value="True" />
     <kNextPlanHh value="True" />
+    <kLineStale value="False" />
+    <kLineStaleHh value="False" />
+    <kLineStaleLog value="False" />
+    <kLineStaleMinutes value="5" />
     <kNextPlanLog value="False" />
     <kSinkFree value="True" />
     <kSinkFreeHh value="False" />
