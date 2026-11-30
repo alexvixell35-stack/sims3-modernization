@@ -257,3 +257,35 @@ newest ~11 files (by 22:10 the 19:12-19:39 files are gone as well), so the earli
 correlation with the hr packages was an artifact. No ts3fixes change; `etderefdiag` stays (holder lines now also mark
 destroyed holders with their id). Open, minor: the dead `MovieSet` alarms (EA leaves its alarms when the object is
 dropped at load; AlarmManager drops a timer whose object is gone).
+
+## 12. "Bartenders still getting stuck on hidden rooms" (player report 2026-11-30): not reproduced, diagnostics added
+
+**Report.** A bartender in a black, unlit world-builder hidden room next to a venue, route-fail balloon, with
+`hiddenroomnpc` and `hiddenroomspawn` on (both default ON upstream and on the combo).
+
+**Angles checked [verified, decompiled + in game, Bridgeport new game, ts3native ci-46094846892, upstream/main defaults].**
+- Spawn: the Bartender role (`Bartending.Bartender`, base `Role.StartRole`) instantiates through
+  `SimDescription.Instantiate(lot)` (virtual home NPC door slots skip hidden slots; elevator and corner fallbacks are
+  `hiddenroomspawn`'s hooks) and pushes `Tend` (`RouteToSlot(bar, RoutingSlot_0)`); `SimulateRole` re-pushes `Tend` only
+  while the Sim is off the bar's lot. No placement of its own.
+- Bar slots in a hidden room: `HiddenSafeSpotCheck barslots`: 20 bars, 120 routing slots, 0 in a hidden or closed room;
+  `BarStaffCheck scan`: every bartender spot `reach out`.
+- EA's reset keeps a Sim inside a hidden room with a door: suspected because `IsPointInLotSafelyRoutable` plans with an
+  anonymous adult route and `Sim.OnPortalPathPlan` applies door rules only when the route has an actor
+  (`if (args.Actor != null)`). Disproven in game: `HiddenSafeSpotCheck scan`: 84 hidden rooms (40 with portals), 82 with
+  an FGL spot inside, EA's test accepts 0 (the native planner closes hidden-room portals without an actor). A
+  `hiddenroomsafespot` switch built on that idea was dropped before commit.
+- A trapped bartender with the defaults (`HiddenSafeSpotCheck run`): Ruby Muddler (Eugi's, hidden void r12 beside the bar)
+  and Ti Bellino (Bridgeport Sports Zone, r11): the reset placement lands outside the room; put back inside,
+  `hiddenroomnpc` moved them out after 15 and 11 sim-min, and neither went back in over 3-6 sim-hours (counters 2379 = 2,
+  2380-2383 = 0).
+- Natural: two Bridgeport sessions (12 min at double speed, 25 min at ultra, the 1-minute in/out watcher on): no Sim
+  entered a hidden room.
+
+**Open.** How the reported bartender got in is not known. Fits: a lot or world not in these runs (a custom venue whose
+bar stands against a hidden room, other worlds), or a third time in one sim-day (`hiddenroomnpc` stops after two tries a
+sim-day; a seen Sim then waits for StuckWatchdog's sim-day rule). Next: the player's `HiddenRoomCheck who` /
+`HiddenSafeSpotCheck barslots` output on that lot, or its lot file, then repro `bar-hidden-room-trap` there.
+
+**Also fixed.** `hiddenroomnpc`'s log line named the room after the move ("from hidden room 3") when
+`AttemptToPutInSafeLocation` had already moved the Sim; it now names the room it left.
