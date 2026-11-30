@@ -173,6 +173,7 @@ namespace Ts3Fixes
         static void HrMoveOut(Sim s, Lot lot, ref HrTrap t, int[] c)
         {
             t.Tries++;
+            int fromRoom = s.RoomId;  // before the move: AttemptToPutInSafeLocation moves at once, so s.RoomId after it is the new room
             string how;
             if (t.Tries == 1)
             {
@@ -187,7 +188,7 @@ namespace Ts3Fixes
                 if (home != null && home != lot) { s.SetToResetAndSendHome(); how = "reset and sent home"; }
                 else { s.SetObjectToReset(); how = "reset again"; }
             }
-            string what = "hiddenroomnpc: " + how + " from hidden room " + s.RoomId + " on " + lot.Name;
+            string what = "hiddenroomnpc: " + how + " from hidden room " + fromRoom + " on " + lot.Name;
             ShortcutLog(s.FullName + " -> " + what);
             ulong id = s.SimDescription.SimDescriptionId;
             if (sHrMovedBy.Count > 256) { sHrMovedBy.Clear(); sHrMovedAt.Clear(); }

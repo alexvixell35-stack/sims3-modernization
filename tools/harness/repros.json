@@ -157443,5 +157443,73 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
+  },
+  {
+    "id": "bar-hidden-room-trap",
+    "bug": "Player report 2026-11-30: a bartender stuck in a black world-builder hidden room next to a bar with a route-fail balloon, with hiddenroomnpc / hiddenroomspawn on (docs/552 sec 12). Entry path not found yet.",
+    "fix": "none (diagnostics): ts3fixes HiddenSafeSpot.cs HiddenSafeSpotCheck; the rescue is hiddenroomnpc (HiddenRoom.cs)",
+    "save": "Bridgeport new game (Eugi's, Bridgeport Sports Zone and other venues have hidden voids next to their bars)",
+    "note": "scan: hidden rooms whose FGL spot EA's reset test accepts (accepted = a reset leaves a Sim inside); barslots: bar routing slots in a hidden or closed room; run: a Bartender role Sim is put in a hidden room on its bar's lot, the reset placement runs once, then it is put back and followed by HiddenRoomCheck who.",
+    "expect": "scan accepted 0 and barslots 0 (s731/s732 2026-11-30, Bridgeport); run: reset lands outside the room; who: 'moved by fix (moved by the game's safe-spot placement) after N sim-min' with N <= 20, and no 'event in' for the same Sim afterwards. A row in scan/barslots, or the Sim back inside, names the case for a fix.",
+    "steps": [
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        }
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.HiddenSafeSpotCheck",
+          "args": [
+            "scan"
+          ]
+        },
+        "note": "read-only"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.HiddenSafeSpotCheck",
+          "args": [
+            "barslots"
+          ]
+        },
+        "note": "read-only"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.HiddenSafeSpotCheck",
+          "args": [
+            "run auto"
+          ]
+        },
+        "waitS": 40,
+        "note": "trap a bartender"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.HiddenRoomCheck",
+          "args": [
+            "who"
+          ]
+        },
+        "waitS": 40
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.HiddenRoomCheck",
+          "args": [
+            "who"
+          ]
+        },
+        "note": "moved by fix, not back inside"
+      }
+    ],
+    "cleanup": []
   }
 ]
