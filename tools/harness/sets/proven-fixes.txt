@@ -160,5 +160,5 @@
 # contributor PR hotpaths #669: minirelset, nearestlotlazy and stucktaskflag moved to default ON 2026-11-29 (ip-hotpaths-correct PASS),
 # so no longer listed; watchdogbusydefer and safespotnospot stay default off: their 2026-11-29 repros were hollow (no off/on verdict yet):
 #   watchdogbusydefer safespotnospot
-# owresethidden (docs/552 sec 13, 2026-11-30): forced repro owreset-hidden-room off 2/2 trapped, on 2/2 out (s740); no soak yet:
+# owresethidden (docs/552 sec 13, 2026-11-30): forced repro owreset-hidden-room off 3/3 trapped, on 3/3 prevented (s741); no soak yet:
 #   owresethidden

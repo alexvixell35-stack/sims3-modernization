@@ -127,7 +127,7 @@ namespace Ts3Fixes
             return "hiddensafespot owresult: " + sim.FullName + " lot " + (now != null ? now.Name : "none") + " room " + room + (inRoom ? " (the target hidden room)" : "")
                 + " hidden=" + (now != null && !now.IsWorldLot && now.IsRoomHidden(room)) + " bad=" + bad + " doing " + (sim.CurrentInteraction != null ? sim.CurrentInteraction.GetType().Name : "nothing")
                 + "; owresethidden " + (ShortcutOn("owresethidden") ? "on" : "off") + "; " + (bad ? "BROKEN (Overwatch's reset left the Sim in a hidden or closed room)" : "FIXED (the Sim stands outside the hidden room)")
-                + "; counters 5124-5127: " + c[5124] + " " + c[5125] + " " + c[5126] + " " + c[5127] + d;
+                + "; counters 5124-5127: " + c[5124] + " " + c[5125] + " " + c[5126] + " " + c[5127] + d + ", 5140 prevented " + c[5140] + (sHssOwC0 == null ? "" : " (+" + (c[5140] - sHssOwC0[5140]) + ")") + ", 5141 " + c[5141];
         }
 
         static Sim HssProbe()
