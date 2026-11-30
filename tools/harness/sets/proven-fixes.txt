@@ -122,3 +122,5 @@
 #   cleandefer cleandeferhh cleandeferlog
 # docs/686 §40 sinkfree (2026-11-27): dish washing joins a busy kitchen sink instead of EA's line; changes household timing, not proven, default off:
 #   sinkfree sinkfreehh sinkfreelog
+# docs/686 §49 lanewaitspot (2026-11-29): a lane wait whose waiting-spot walk failed to plan waits where the Sim stands; stair_trial A/B only, not proven yet, default off:
+#   lanewaitspot lanewaitspothh
