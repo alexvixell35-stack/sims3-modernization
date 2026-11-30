@@ -174,6 +174,8 @@ constexpr unsigned long ts3addr_pairs[][2] = {
     {0x00600850, 0x00600E40},
     {0x00602380, 0x00602920},
     {0x0060733E, 0x006078DE},
+    {0x00608270, 0x00000000},
+    {0x00608660, 0x00000000},
     {0x0060AA00, 0x00000000},
     {0x0060D290, 0x0060D8E0},
     {0x006112A4, 0x006119C4},
@@ -1717,7 +1719,9 @@ constexpr unsigned long ts3addr_pairs[][2] = {
     {0x01234374, 0x01235374},
 };
 // cullrace-1123 (docs/338): 0x0059A500 0x006E4720 0x006F3C3B 0x006F401B verified in the retail 1.67 exe (call targets, prologues)
-constexpr int ts3addr_count = 1711;
+// unresolved: 0x00608270 no-retail-address native/ts3native/thumbstall.cpp ([LodDrain], docs/883)
+// unresolved: 0x00608660 no-retail-address native/ts3native/thumbstall.cpp ([LodDrain], docs/883)
+constexpr int ts3addr_count = 1713;
 // unresolved: 0x0061A340 no-retail-row native/ts3native/eafix.cpp (VbFreeDelay, retail stub logs SKIP; docs/314 §5)
 // unresolved: 0x0061A410 no-retail-row native/ts3native/eafix.cpp (VbFreeDelay, retail stub logs SKIP; docs/314 §5)
 // unresolved: 0x006595B0 no-retail-1.67-address native/ts3native/wpsnap.cpp

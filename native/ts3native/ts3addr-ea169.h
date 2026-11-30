@@ -169,6 +169,8 @@ constexpr unsigned long ts3addr_pairs[][2] = {
     {0x00600850, 0x00601920},
     {0x00602380, 0x00603450},
     {0x0060733E, 0x0060840E},
+    {0x00608270, 0x00000000},
+    {0x00608660, 0x00000000},
     {0x0060D290, 0x0060E310},
     {0x0060F020, 0x006100B0},
     {0x0060F030, 0x006100C0},
@@ -1729,7 +1731,9 @@ constexpr unsigned long ts3addr_pairs[][2] = {
 // unresolved: 0x006595B0 no-ea-1.69-address native/ts3native/wpsnap.cpp
 // unresolved: 0x00787240 no-ea-1.69-address native/ts3native/wpsnap.cpp
 // unresolved: 0x00654240 no-ea-1.69-address native/ts3native/wpgather.cpp
-constexpr int ts3addr_count = 1690;
+// unresolved: 0x00608270 no-ea-1.69-address native/ts3native/thumbstall.cpp ([LodDrain], docs/883)
+// unresolved: 0x00608660 no-ea-1.69-address native/ts3native/thumbstall.cpp ([LodDrain], docs/883)
+constexpr int ts3addr_count = 1692;
 // unresolved: 0x0065BB90 no-ea-1.69-address native/ts3native/plancand.cpp
 // unresolved: 0x0065DF90 no-ea-1.69-address native/ts3native/plancand.cpp
 // unresolved: 0x00650D80 no-ea-1.69-address native/ts3native/plancand.cpp
