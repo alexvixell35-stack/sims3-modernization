@@ -305,15 +305,27 @@ ts3fixes, ts3native). The one confirmed path:
   sim-day, so a bar whose slot keeps failing can put the Sim back in again.
 - Forced (repro `owreset-hidden-room`, s740 2026-11-30, Bridgeport, `hiddenroomnpc` off): Overwatch's own
   `ResetTask.Perform` with a destination inside the hidden void beside the bar. Off: Daisy Swizzle (Eugi's, r12) and
-  Ryan Atkins (Bridgeport Sports Zone, r11) both left inside the hidden room (2/2 BROKEN). On: both placed outside
-  (r3, r2) in the same tick (2/2 FIXED); counters [5124] 2, [5125] 0, [5126] 0, [5127] 2 (off arm).
+  Ryan Atkins (Bridgeport Sports Zone, r11) both left inside the hidden room (2/2 BROKEN). On (backstop only, first
+  version): both placed outside (r3, r2) in the same tick (2/2 FIXED).
 
-**Fix `owresethidden`** (OverwatchNotice.cs `OwResetHiddenAfter`, on the existing `StuckCheck.ResetTask.OnPerform` hook):
-after Overwatch's reset, a Sim standing in a hidden or closed room (`HrSpotBad`, the `hiddenroomnpc` test) is placed by
-EA's `AttemptToPutInSafeLocation(false)` (rejects hidden rooms: scan 0 of 82 accepted, sec 12). Overwatch already
-teleported the Sim; only the landing changes, so nothing new becomes visible. Locked doors are not crossed (the Sim lands
-outside the room). Tomb mummies are left alone. Counters [5124] re-placed, [5125] still in a bad spot after EA's
-placement, [5126] errors, [5127] would re-place (switch off).
+**Fix `owresethidden`** (OverwatchNotice.cs, on the existing `StuckCheck.ResetTask.OnPerform` hook):
+- **Prevention** (`OwResetHiddenBefore`): before Overwatch's reset runs, its `mDestination` is checked the way Overwatch
+  will use it (the same FindGoodLocation search as `FindRoutableLocation`). If that landing is in a hidden or closed room
+  (`HrSpotBad`), the destination is replaced by a spot EA's reset accepts: FindGoodLocation from the destination that
+  passes `Sim.IsPointInLotSafelyRoutable` (the visible side of the wall), else EA's `AttemptToFindSafeLocation`, else
+  the lot's entry point. Overwatch then runs unchanged, so the Sim never stands in the room, not even for a tick. A good
+  landing (or an NRaas build that already rejects hidden rooms) is left alone.
+- **Backstop** (`OwResetHiddenAfter`): a Sim still in a hidden or closed room after the reset is placed by EA's
+  `AttemptToPutInSafeLocation(false)` in the same tick. If even that leaves it inside, `hiddenroomnpc`'s two tries a
+  sim-day start over once for that Sim (a new entry by another path, not a snap loop; HiddenRoom.cs `HrOwRetrapped`).
+- Overwatch already teleports the Sim; only the landing changes. No door is crossed. Tomb mummies are left alone.
+- Counters: [5140] destinations replaced (prevented), [5124] backstop re-placed, [5125] still in a bad spot after EA's
+  placement, [5126] errors, [5127] landing predicted bad with the switch off, [5141] hiddenroomnpc tries restarted.
+- s741 (2026-11-30, `hiddenroomnpc` at its default, on): off 3/3 left inside ([5127] 3); on 3/3 outside with the
+  destination replaced before the reset ([5140] 3, backstop [5124] 0, [5125]/[5126] 0). The cap restart ([5141]) is
+  static only: it needs EA's placement to fail too, which the repro does not force.
+- Upstream: Chain-Reaction/NRaas PR #55 (the same check inside `Instantiation.AttemptToPutInSafeLocation`). With it,
+  the prevention finds nothing to change.
 
 Judged and not a path (static, with the in-game scans from sec 12):
 

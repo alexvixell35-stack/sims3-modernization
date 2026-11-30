@@ -1524,7 +1524,8 @@ namespace Ts3Fixes
         // [2443-2447] putdownplace (PutDownPlace.cs, docs/558 ยง2): put-down searches failed on routes (also off) / put down in place / children moved to a safe spot / declined / errors.
         // [2415-2416] etderefdiag (ErrorTrapDerefDiag.cs, docs/552 ยง11, log only, on): etderef: lines written / errors.
         // [2412-2414] cookclicklistener (CookClickListener.cs, docs/546 ยง17): clicked-object listeners of destroyed servings removed / ObjectDisposed handlers unhooked from the original object / errors.
-        // [5124-5127] owresethidden (OverwatchNotice.cs, docs/552 sec 13): Overwatch resets re-placed out of a hidden/closed room / still bad after EA's placement / errors / seen with the switch off.
+        // [5124-5127] owresethidden (OverwatchNotice.cs, docs/552 sec 13): Overwatch resets re-placed out of a hidden/closed room after the reset (backstop) / still bad after EA's placement / errors / landing predicted bad with the switch off.
+        // [5140-5141] owresethidden: Overwatch reset destinations replaced before the reset (prevented) / hiddenroomnpc daily tries restarted for an Overwatch re-trap (HiddenRoom.cs).
         // [2387-2390] hiddenroomspawn (HiddenRoomSpawn.cs, docs/552): reset fallbacks re-picked / corner spots re-picked / created service NPCs moved / errors.
         // [2400-2404] party fixes (PartyFixes.cs, docs/554; 2398-2399 unused): partyoutcome lame restored / guest tier changed / errors; partymotive motives removed / errors.
         // [2391-2397] aptleave (AptLeave.cs, docs/553): apartment room-change calls skipped (not leaving) / run with the switch on / seen (any state) / errors / deferred party removals applied at the real lot exit / deferrals dropped (back in the apartment) / household skips (of 2391).
@@ -1889,7 +1890,7 @@ namespace Ts3Fixes
         // [5110-5116] lanewaitspot (LaneWaitSpot.cs, docs/686 ง49; 5117-5119 spare): lane waits whose waiting-spot walk had a failed plan / waited where they
         // stood (on) / would (off) / exempt (household without lanewaitspothh) / of the waits in place: got the lane / gave up / errors.
         // [5120-5123] castfill (CastFill.cs, docs/875; reserved 2026-11-29 after lanewaitspot 5110-5119): fills run by the hook / tiles added / yields / debug-only name builds skipped
-        const int kCounterSlots = 5128;  // 5128: owresethidden 5124-5127; 5124: castfill 5120-5123; 5120: lanewaitspot 5110-5119 (docs/686 ง49); seatclash 5020-5039, fridgeshare 5040-5059, mopclaim 5060-5079, sinkfree 5080-5089, familybath 5090-5099, cleandefer 5100-5109
+        const int kCounterSlots = 5142;  // 5142: owresethidden 5124-5127, 5140-5141 (5128-5139 rhexitshare on other branches); 5124: castfill 5120-5123; 5120: lanewaitspot 5110-5119 (docs/686 ง49); seatclash 5020-5039, fridgeshare 5040-5059, mopclaim 5060-5079, sinkfree 5080-5089, familybath 5090-5099, cleandefer 5100-5109
         static int[] sCountersCache;
         static int[] PatchCounters()
         {
