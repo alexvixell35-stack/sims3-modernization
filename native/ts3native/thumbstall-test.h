@@ -249,6 +249,7 @@ static void TestLodDrain() {
     g_tsSvcAt = (DWORD)(uintptr_t)&svcp;
     g_ldRunOrig = &LdTestRun;
     QueryPerformanceFrequency(&g_ldFreq);
+    g_ldSumAt = GetTickCount();  // no summary (it resets the window) during the checks
     *(DWORD*)svc = TS_SVC_VT;
     u8* const h60 = svc + 0x60;
     const auto ring = [&](int n) {  // n ready jobs
