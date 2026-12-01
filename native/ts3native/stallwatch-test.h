@@ -49,6 +49,19 @@ static void TestStallWatch() {
                g_ssMain && g_ssNames && g_ssManaged == 16);
         g_ssHang = 0, g_ssStallMs = st, g_ssEveryMs = ev, g_ssLines = ln, g_ssFrames = fr, g_ssKeepNoSim = ke, g_ssMain = ma, g_ssNames = na, g_ssManaged = mg;
     }
+    // [HangStack]: the last first-chance exception per thread (ts3native.cpp XcptNote), read back by thread id
+    {
+        XcptLast keep[8];
+        memcpy(keep, g_xcptLast, sizeof(keep));
+        EXCEPTION_RECORD r = {};
+        r.ExceptionCode = EXCEPTION_ACCESS_VIOLATION, r.NumberParameters = 2, r.ExceptionInformation[1] = 0x484;
+        XcptNote(&r, 0x12345678);
+        r.ExceptionInformation[1] = 0x488;
+        XcptNote(&r, 0x12345679);
+        const XcptLast* const x = XcptLastOf(GetCurrentThreadId());
+        assert(x && x->code == EXCEPTION_ACCESS_VIOLATION && x->eip == 0x12345679 && x->addr == 0x488 && x->n >= 2 && !XcptLastOf(0));
+        memcpy(g_xcptLast, keep, sizeof(keep));
+    }
     // the real capture on a thread in Sleep: a context and a stack scan, no Simulate frame
     DWORD tid = 0;
     HANDLE th = CreateThread(NULL, 0, SwSleeper, NULL, 0, &tid);
@@ -58,5 +71,5 @@ static void TestStallWatch() {
     assert(th && SsCapture(tid, line, sizeof(line), &inSim) && !inSim && !strncmp(line, "eip ", 4));
     WaitForSingleObject(th, INFINITE), CloseHandle(th);
     g_ssTick = 0, g_ssSt = {}, k.ssOpenMs = 0;
-    printf("stall watch: line at 5 s, every 10 s up to 6, end line, no line without a Simulate frame (backs off EveryS), [HangStack] preset, real capture: %s\n", line);
+    printf("stall watch: line at 5 s, every 10 s up to 6, end line, no line without a Simulate frame (backs off EveryS), [HangStack] preset, last exception per thread, real capture: %s\n", line);
 }

@@ -338,6 +338,21 @@ static void SsMainSample(DWORD age) {
     InterlockedIncrement(&g_ssMainLines);
 }
 
+// [HangStack] first line of a freeze: the last first-chance exception of the sim and main threads (ts3native.cpp XcptNote;
+// [Crash] Log=1, the default), e.g. a handled AV in another module a moment before the freeze ([Crash] Log=0: none kept)
+static void SsXcptLines(DWORD now) {
+    const DWORD tids[2] = {g_ssSimTid, g_mainTid};
+    const char* const who[2] = {"sim", "main"};
+    for (int i = 0; i < 2; i++) {
+        const XcptLast* const x = XcptLastOf(tids[i]);
+        if (!x) { Log("stall watch: %s thread %lu: no exception seen this session", who[i], tids[i]); continue; }
+        char at[200];
+        SsFrameText(x->eip, at, sizeof(at));
+        Log("stall watch: %s thread %lu last exception %08lX at %s (address %08lX), %lu s before this line, %ld on this thread", who[i],
+            tids[i], x->code, at, x->addr, (now - x->tick) / 1000, x->n);
+    }
+}
+
 // one check (watchdog thread, also the selftest): now = GetTickCount
 // ep = the open iteration is past StallMs (an episode, logged or not); age = its age at the last check
 struct SsState { bool in, ep; LONG lines; DWORD next, logged, age; };
@@ -379,6 +394,7 @@ static void SsCheck(DWORD now, bool (*capture)(DWORD, char*, size_t, bool*)) {
     for (int i = 0; i < g_ssMoreN; i++) Log("%s", g_ssMore[i]);
     g_ssMoreN = 0;
     if (g_ssMain && got && g_mainTid && g_mainTid != g_ssSimTid && capture == SsCaptureDeep) SsMainSample(age);
+    if (g_ssHang && s.lines == 1) SsXcptLines(now);
 }
 
 static DWORD WINAPI SsMain(LPVOID) {

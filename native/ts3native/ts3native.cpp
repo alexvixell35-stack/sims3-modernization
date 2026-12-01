@@ -562,6 +562,27 @@ static bool XcptWild(DWORD code) { return code == EXCEPTION_ILLEGAL_INSTRUCTION 
 static bool XcptPure(const EXCEPTION_RECORD* r) {
     return r->ExceptionCode == EXCEPTION_BREAKPOINT && (DWORD)(uintptr_t)r->ExceptionAddress == TS3A(0x0058D996);
 }
+// docs/884 §2: the last first-chance exception per thread (8 threads, the oldest slot is reused), for [HangStack]: a freeze
+// right after a handled fault (Apex's light-colour AVs) shows whether that thread faulted just before. Written without a
+// lock in the handler; a torn read only garbles one log field.
+struct XcptLast { DWORD tid, code, eip, addr, tick; LONG n; };
+static XcptLast g_xcptLast[8];
+static volatile LONG g_xcptLastI;
+static void XcptNote(const EXCEPTION_RECORD* r, DWORD eip) {
+    const DWORD tid = GetCurrentThreadId();
+    XcptLast* s = NULL;
+    for (XcptLast& x : g_xcptLast)
+        if (x.tid == tid) { s = &x; break; }
+    if (!s) s = &g_xcptLast[InterlockedIncrement(&g_xcptLastI) & 7], s->n = 0, s->tid = tid;
+    s->code = r->ExceptionCode, s->eip = eip, s->addr = r->NumberParameters > 1 ? (DWORD)r->ExceptionInformation[1] : 0;
+    s->tick = GetTickCount();
+    InterlockedIncrement(&s->n);
+}
+static const XcptLast* XcptLastOf(DWORD tid) {
+    for (const XcptLast& x : g_xcptLast)
+        if (tid && x.tid == tid && x.n) return &x;
+    return NULL;
+}
 static LONG CALLBACK XcptLog(EXCEPTION_POINTERS* e) {
     const EXCEPTION_RECORD* r = e->ExceptionRecord;
     const DWORD code = r->ExceptionCode;
@@ -569,6 +590,7 @@ static LONG CALLBACK XcptLog(EXCEPTION_POINTERS* e) {
     // 0xE0503401: P4's lazy stop (p4.cpp kP4LazyCode), caught by P4Guarded; not a crash (docs/94 §21.8.1)
     if (code == 0x406D1388 || code == 0x40010006 || code == 0x4001000A || code == DBG_CONTROL_C || code == 0xE0503401)
         return EXCEPTION_CONTINUE_SEARCH;
+    XcptNote(r, e->ContextRecord->Eip);
     if (code == 0xE06D7363 && InterlockedIncrement(&g_xcptCpp) > 2) return EXCEPTION_CONTINUE_SEARCH;
     HcdOnXcpt(e);  // docs/51 §948: [Crash] HeapCall, eip outside every module / C0000096 / C000001D, before the line caps (log only)
     // [CrashForensics] dump before the 16-line cap; not for our own probes' guarded reads (caught in ts3native)
