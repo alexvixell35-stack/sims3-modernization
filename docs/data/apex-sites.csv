@@ -40,10 +40,10 @@ address,apex_name,apex_source,class,verdict
 0x5FDBF0,CompTileFetch,framework/game_addresses.cpp,,
 0x5FDC8A,CompReadbackCall,framework/game_addresses.cpp,,
 0x5FDDE0,CompTileRender,framework/game_addresses.cpp,,
-0x5FDEF0,CompDispatch,framework/game_addresses.cpp,,
+0x5FDEF0,CompDispatch,framework/game_addresses.cpp,C0,Apex CompositorReadback (call_chain layer) is never started in release (performance_patches.cpp: made textures slower); ours [LodPrefetch] Steps (off) retargets 0x6082F8; none in release
 0x5FDFEC,CompState2Call,framework/game_addresses.cpp,,
 0x5FDFFF,CompState3Call,framework/game_addresses.cpp,,
-0x6082F8,CompQueueCall,framework/game_addresses.cpp,,
+0x6082F8,CompQueueCall,framework/game_addresses.cpp,C0,Apex CompositorReadback (call_chain layer) is never started in release (performance_patches.cpp: made textures slower); ours [LodPrefetch] Steps (off) retargets 0x6082F8; none in release
 0x608630,,features/frame_profiler.cpp,,
 0x60CD10,TexelPack,framework/game_addresses.cpp,,
 0x60CEA0,TexCreate,features/frame_profiler.cpp+framework/game_addresses.cpp,,
