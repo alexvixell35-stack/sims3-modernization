@@ -71,6 +71,15 @@ namespace Ts3Fixes
         static string sCtLast = "", sCtLastError = "";
         static readonly long[] sCtLostRes = new long[6];  // lost kills by EA's ActionResult (Terminate, Continue, PopPath, PopPathAndReplan, FollowPath, Restart)
         static long sCtLostGone, sCtLostOff, sCtLostNoParent;
+        // docs/693 §5.3 lockguard: drives of a Sim with a FailedBecauseDestinationPortalLocked plan in the last kCtLockMin
+        // sim-minutes are left to EA (the drive keeps EA's spacing between its retries). Side statistics: drives kept,
+        // locked plan fails of NPCs seen (humans / pets), of them by a Sim cut / a pet whose household had a cut in the last
+        // kCtLockMin sim-minutes, lines written.
+        const float kCtLockMin = 30f;
+        const int kCtLockLines = 300;
+        static long sCtLockKept, sCtLockFails, sCtLockFailsPet, sCtLockAfterCut, sCtLockPetAfterCut, sCtLockLines;
+        static readonly Dictionary<ulong, float> sCtCutSim = new Dictionary<ulong, float>();  // SimDescriptionId -> sim-min of its last cut
+        static readonly Dictionary<ulong, float> sCtCutHh = new Dictionary<ulong, float>();   // household id -> sim-min of a member's last cut
 
         static void CtError(Exception e)
         {
@@ -248,6 +257,12 @@ namespace Ts3Fixes
                     }
                     int v = CarTripCore.Check(true, d.Done, left, Instantiator.kCarTripMinM, lot, unseen);
                     d.Passes++;
+                    if (v == CarTripCore.kCut && CtRecentLock(d.Sim))
+                    {
+                        d.Done = true;  // lockguard: EA drives it (its target refused the Sim lately; the drive spaces the retries)
+                        sCtLockKept++;
+                        continue;
+                    }
                     if (v == CarTripCore.kShort) c[kCtShort]++;
                     else if (v == CarTripCore.kActiveLot) c[kCtActiveLot]++;
                     else if (v == CarTripCore.kSeen) c[kCtSeen]++;
@@ -258,6 +273,7 @@ namespace Ts3Fixes
                     if (!act) { c[kCtWould]++; continue; }
                     d.Cut = true;
                     c[kCtCut]++;
+                    CtNoteCut(d.Sim);
                     // s675: after the kill the Sim is no longer parented to the car (EA's stop gets it out where the car stands),
                     // so the car, with the Sim seated, is set at the leg end first; the kill then ends the drive there.
                     CtPlace(d);
@@ -285,6 +301,72 @@ namespace Ts3Fixes
             foreach (ulong id in sCtAuditDone) sCtAudit.Remove(id);
         }
 
+        // lockguard: a FailedBecauseDestinationPortalLocked plan of this Sim in the last kCtLockMin sim-minutes (sAfcLock,
+        // AutonomyFailCooldown.cs: recorded for every Sim's plan, whatever the switches).
+        static bool CtRecentLock(Sim sim)
+        {
+            long t;
+            if (!sAfcLock.TryGetValue(sim.ObjectId.Value, out t)) return false;
+            return SimClock.ConvertFromTicks(SimClock.CurrentTicks - t, TimeUnit.Minutes) < kCtLockMin;
+        }
+
+        static void CtNoteCut(Sim sim)
+        {
+            float now = SimClock.ElapsedTime(TimeUnit.Minutes);
+            if (sCtCutSim.Count >= 512) sCtCutSim.Clear();
+            sCtCutSim[sim.SimDescription.SimDescriptionId] = now;
+            Household h = sim.Household;
+            if (h != null) { if (sCtCutHh.Count >= 256) sCtCutHh.Clear(); sCtCutHh[h.HouseholdId] = now; }
+        }
+
+        // RflPlan (RouteFailLog.cs): an NPC's FailedBecauseDestinationPortalLocked plan while cartrip or cartriplog is on.
+        // One line per fail (up to kCtLockLines): species, the head interaction and its target lot, the Sim's lot, the doors
+        // of that lot locked to the Sim (EA's CommonDoor.IsAllowedThrough(Sim)), sim-minutes since
+        // this Sim's last cut and since its household's last cut. Logging only.
+        internal static void CtPlanLocked(Sim sim)
+        {
+            if (!sCtAny || sim == null || sim.SimDescription == null || IsPlayerSim(sim)) return;
+            try
+            {
+                float now = SimClock.ElapsedTime(TimeUnit.Minutes), cutAgo = -1f, hhAgo = -1f, at;
+                bool pet = !sim.IsHuman;
+                sCtLockFails++;
+                if (pet) sCtLockFailsPet++;
+                if (sCtCutSim.TryGetValue(sim.SimDescription.SimDescriptionId, out at)) cutAgo = now - at;
+                Household h = sim.Household;
+                if (h != null && sCtCutHh.TryGetValue(h.HouseholdId, out at)) hhAgo = now - at;
+                if (cutAgo >= 0f && cutAgo < kCtLockMin) sCtLockAfterCut++;
+                if (pet && hhAgo >= 0f && hhAgo < kCtLockMin) sCtLockPetAfterCut++;
+                if (sCtLockLines >= kCtLockLines) return;
+                sCtLockLines++;
+                InteractionInstance head = sim.InteractionQueue != null ? sim.InteractionQueue.GetHeadInteraction() : null;
+                Lot target = head != null ? head.Target as Lot : null;
+                Lot lot = target ?? sim.LotCurrent;
+                int doors = 0, locked = 0;
+                if (lot != null && !lot.IsWorldLot)
+                    foreach (CommonDoor door in lot.GetObjects<CommonDoor>())
+                    {
+                        doors++;
+                        if (!door.IsAllowedThrough(sim)) locked++;  // EA's own test (either way through, DoorRestriction)
+                    }
+                DiagLine("cartrip locked: " + sim.FullName + " " + sim.SimDescription.Species + " " + sim.SimDescription.Age
+                    + ", head " + (head != null ? head.GetType().Name : "none") + (target != null ? " target " + CtLotName(target) : "")
+                    + ", at " + CtLotName(sim.LotCurrent) + (sim.LotCurrent != null && sim.LotCurrent == sim.LotHome ? " (home)" : "")
+                    + ", doors locked to it " + locked + "/" + doors + (target == null && lot != null ? " (current lot)" : "")
+                    + ", since own cut " + (cutAgo < 0f ? "never" : cutAgo.ToString("0.0")) + ", since household cut " + (hhAgo < 0f ? "never" : hhAgo.ToString("0.0"))
+                    + ", sim-min " + now.ToString("0.0"));
+            }
+            catch (ResetException) { throw; }
+            catch (Exception e) { CtError(e); }
+        }
+
+        static string CtLotName(Lot l)
+        {
+            if (l == null) return "none";
+            if (l.IsWorldLot) return "world";
+            return "0x" + l.LotId.ToString("X") + " " + (l.IsResidentialLot ? "res" : "com") + " '" + l.Name + "'";
+        }
+
         // VlGetVehicleHook (VehicleLeaks.cs): the car spawn / fetch time of an NPC's get-in, measured while cartrip(log) is on.
         internal static void CtSpawnTimed(uint us)
         {
@@ -303,7 +385,7 @@ namespace Ts3Fixes
                     + ", riders / group " + c[kCtRiders] + ", no walk after " + c[kCtNoWalk] + "; tracked " + c[kCtTracked] + " (now " + sCtDrives.Count + "), checks " + c[kCtChecks]
                     + " (short " + c[kCtShort] + ", active lot " + c[kCtActiveLot] + ", seen " + c[kCtSeen] + "); would cut " + c[kCtWould] + ", cut " + c[kCtCut]
                     + " (first pass " + sCtWouldFirst + ", later " + sCtWouldLater + "), placed " + c[kCtPlaced] + " (snaps " + sCtSnapped + "), kill lost " + c[kCtKillLost]
-                    + ", late-seen " + c[kCtLateSeen] + ", skipped " + c[kCtSkippedM] + " m; driven uncut " + c[kCtDriven] + " (" + c[kCtDriveS] + " real s, "
+                    + ", late-seen " + c[kCtLateSeen] + ", lockguard kept " + sCtLockKept + ", NPC locked plan fails " + sCtLockFails + " (pets " + sCtLockFailsPet + "; within " + kCtLockMin + " sim-min of own cut " + sCtLockAfterCut + ", pet after household cut " + sCtLockPetAfterCut + ")" + ", skipped " + c[kCtSkippedM] + " m; driven uncut " + c[kCtDriven] + " (" + c[kCtDriveS] + " real s, "
                     + (c[kCtDriveMin10] / 10f).ToString("0.0") + " sim-min, " + sCtDrivenM + " m), concurrent drives "
                     + (sCtPasses > 0 ? ((double)sCtConc / sCtPasses).ToString("0.0") : "0") + " per pass (" + sCtPasses + " passes), NPC spawns " + sCtSpawns + " ("
                     + (sCtSpawns > 0 ? (sCtSpawnUs / sCtSpawns).ToString() : "0") + " us each, " + (sCtSpawnUs / 1000) + " ms), hook " + (sCtHookUs / 1000) + " ms, errors " + c[kCtErrors];
