@@ -8,7 +8,7 @@
 // this build's .map). Only a stack that holds a return address inside MonoScriptHost_Simulate 0xD81840-0xD82110 counts as a
 // stuck iteration: a world load or travel runs outside the Simulate loop (no stamp, no Simulate frame) and logs nothing.
 // One line now, then every EveryS up to Lines per stall; `stall watch: ... finished after N s` when the iteration ends.
-// [HangStack] (docs/884) is the player preset of this watch for freezes: 30 s, every 60 s, 5 per freeze, deep and named.
+// [HangStack] (docs/885) is the player preset of this watch for freezes: 30 s, every 60 s, 5 per freeze, deep and named.
 // ssOpenMs is the open iteration's age at the last check, so a reader of /native (stutter profiler, (d)) sees a stuck
 // iteration as such instead of a gap. Logging only: the game's code is not changed (one rel32 of simloop.cpp's hook).
 // shortcut: (b) of the proposal (route follower id from the frame when 0x8538B0 / 0x84B590 is on the stack) is not built:
@@ -81,7 +81,7 @@ static bool SsCapture(DWORD tid, char* out, size_t cap, bool* inSim) {
 static volatile LONG g_ssNoSimLines, g_ssMainLines;  // lines kept without a Simulate frame / main-thread samples
 static bool (*g_ssCapture)(DWORD, char*, size_t, bool*) = SsCapture;  // SsCaptureDeep with a deep key
 static LONG g_ssDeep, g_ssFrames = 24, g_ssKeepNoSim, g_ssMain, g_ssNames, g_ssManaged;
-static LONG g_ssHang;  // 1 = [HangStack] set this watch up (docs/884)
+static LONG g_ssHang;  // 1 = [HangStack] set this watch up (docs/885)
 static DWORD g_ssExe, g_ssExeSize;  // the game image (Names)
 enum { SS_HITS = 256, SS_MORE = 8 };
 struct SsHit { DWORD a; int n, fp; };  // n = times on the stack, fp = the frame-pointer chain holds one of them
@@ -405,7 +405,7 @@ static DWORD WINAPI SsMain(LPVOID) {
 }
 
 // [StallWatch] Enabled=1 (default 0 until a correctness run; the design wants it in every run)
-// [HangStack] Enabled=1 (docs/884, default 0): the freeze preset for players. With [StallWatch] off it sets this watch up for
+// [HangStack] Enabled=1 (docs/885, default 0): the freeze preset for players. With [StallWatch] off it sets this watch up for
 // a frozen game: AfterSec (30) without a finished Simulate iteration, then every RepeatSec (60) up to MaxDumps (5) per
 // freeze, a 1 MB stack copy (a script freeze is deeper than 8 KB, so the Simulate frame that tells a freeze from a load
 // screen is in it), names for TS3W and [MonoJit] frames, the innermost 16 script frames, a main-thread sample, and
@@ -466,7 +466,7 @@ static bool ApplyStallWatch(const wchar_t* ini) {
     CloseHandle(t);
     ts3native_counters.ssReady = 1;
     if (g_ssHang)
-        Log("OK   hang stack ([HangStack], docs/884): sim thread stack logged after %lu s without a finished Simulate iteration "
+        Log("OK   hang stack ([HangStack], docs/885): sim thread stack logged after %lu s without a finished Simulate iteration "
             "(not on load screens), every %lu s, up to %ld per freeze",
             g_ssStallMs / 1000, g_ssEveryMs / 1000, g_ssLines);
     else

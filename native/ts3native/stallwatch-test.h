@@ -40,7 +40,7 @@ static void TestStallWatch() {
     SsCheck(200000, SwFakeCapture);
     assert(g_swFakeCalls == 8 && !g_ssSt.in);
     g_swFakeInSim = true;
-    // [HangStack] (docs/884): an ini without the keys gives 30 s / 60 s / 5 and the deep capture keys
+    // [HangStack] (docs/885): an ini without the keys gives 30 s / 60 s / 5 and the deep capture keys
     {
         const DWORD st = g_ssStallMs, ev = g_ssEveryMs;
         const LONG ln = g_ssLines, fr = g_ssFrames, ke = g_ssKeepNoSim, ma = g_ssMain, na = g_ssNames, mg = g_ssManaged;

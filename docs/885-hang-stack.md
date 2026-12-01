@@ -1,4 +1,4 @@
-# 884. Freeze reports: `[HangStack]`
+# 885. Freeze reports: `[HangStack]`
 
 2026-12-01. A player's game froze: Sims3Performance logged `[SIMSTALL] stage=TaskObjects ... still-running` for 17+ min
 (one script task run that never returned) while the game kept drawing. It did not reproduce here, and ts3native.log had no

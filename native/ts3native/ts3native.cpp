@@ -562,7 +562,7 @@ static bool XcptWild(DWORD code) { return code == EXCEPTION_ILLEGAL_INSTRUCTION 
 static bool XcptPure(const EXCEPTION_RECORD* r) {
     return r->ExceptionCode == EXCEPTION_BREAKPOINT && (DWORD)(uintptr_t)r->ExceptionAddress == TS3A(0x0058D996);
 }
-// docs/884 §2: the last first-chance exception per thread (8 threads, the oldest slot is reused), for [HangStack]: a freeze
+// docs/885 §2: the last first-chance exception per thread (8 threads, the oldest slot is reused), for [HangStack]: a freeze
 // right after a handled fault (Apex's light-colour AVs) shows whether that thread faulted just before. Written without a
 // lock in the handler; a torn read only garbles one log field.
 struct XcptLast { DWORD tid, code, eip, addr, tick; LONG n; };

@@ -5,7 +5,7 @@ using Sims3.SimIFace;
 
 namespace Ts3Agent
 {
-    // TEST-ONLY freeze triggers for ts3native [HangStack] (docs/884): a one-shot script task freezes the sim thread for `sec`
+    // TEST-ONLY freeze triggers for ts3native [HangStack] (docs/885): a one-shot script task freezes the sim thread for `sec`
     // seconds (default 45, 1-300) in a method with a known name, so the hang stack line can be checked against it. The
     // command returns at once; the freeze starts on the next sim tick. Rendering goes on, as in a player's freeze.
     //   hang_spin {sec?}   busy loop in managed code (Ts3Agent.Handlers.HangStackSpin)
