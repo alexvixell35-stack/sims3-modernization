@@ -81,11 +81,28 @@ exist until their own state 10, and making them early means running states 9 / 1
 `0x5CFBC0` prepares the builder and `0x5DC800` writes the builder's slot tables (`+0x234` / `+0x244`, `0x5DD473`), and a
 second state 10 would append to the same vector. Not safe without more RE.
 
-## 4. Status
+## 4. Results (s832 / s833, CI run 46647389636, PR #813) [measured]
 
-Built on `post/lodprefetch-1201` (on `post/loddrain-1130`, PR #808). clang-cl compile check of the Steam, EA 1.69 and
-retail table builds; `TestLodDrain`, `TestLodPrefetch` and `TestTsCallBytes` pass (clang-cl build under Wine; the full
-selftest needs MSVC). **No MSVC CI build yet and not run in game**: CI (`build.yml`) runs on pull requests and pushes to
-main only. Proof plan (local runner s832, same drive): defaults + `[LodDrain]` Mode 1 + `[LodPrefetch]` Mode 1; Mode 2;
-Mode 2 + `CacheOverflowBudget` 64 MB. Compare LOD 0-1 p50 / p90 / max, jobs > 2 s, ready max, the textures-loading share
-of state 11, frame p50 / p99 (`loddrain:`), PrivateUsage. Expected at most the loading share (a quarter of the wait).
+Same drive, 415 s per arm, two runs per arm, `[LodDrain]` Mode 1 for frame ms in every arm.
+
+| arm | LOD 0-1 p50 / p90 / max ms | > 2 s | ready max | loading share of state 11 | load wait / job p50 / p90 ms | frame p50 / p99 ms | working set max |
+|---|---|---|---|---|---|---|---|
+| Mode 1 | 102 / 1002 / 4874; 102 / 1287 / 6525 | 12; 22 | 6; 7 | 27%; 25% | 164 / 318; 137 / 241 | 8.5 / 9.5-36.0; 8.5 / 9.5-30.5 | 1,831; 1,808 MB |
+| Mode 2 | 97 / 1337 / 20505; 131 / 1305 / 5384 | 17; 18 | 7; 7 | 23%; 22% | 112 / 263; 117 / 224 | 8.5 / 9.5-36.0 (both) | 1,809; 1,816 MB |
+| Mode 2 + `CacheOverflowBudget` 64 MB | 105 / 1652 / 5746; 121 / 1312 / 4110 | 29; 13 | 9; 5 | 18%; 20% | 87 / 174; 84 / 184 | 8.5 / 9.5-36.0; 8.5 / 9.5-29.5 | 1,909; 1,890 MB |
+
+- Mode 2 asked 3.9 compositors per job early (`Max` 4); jobs have ~8.8 composites (`lodprefetch:` done composites / jobs).
+  A job's texture wait fell by about a quarter (with the cache budget by ~45%), but LOD 0-1 job time did not move beyond
+  run-to-run noise. Frame ms unchanged. lodprobe's PrivateUsage reads 1,622 MB in every arm (constant under Wine: not used).
+- `Steps` (241k+ steps over 6 arms): returns 0 or 1 only, never 2 / 3 / 4; step 0.37-0.44 ms avg, 2-14 steps >= 5 ms per
+  arm (max 14.6 ms); 31-34 steps (~13 ms CPU) per composite. The queue's run ends on its 5 ms slice (~3 frames per
+  composite), and composites are posted one at a time (the next one at the SimService's next update). A per-tile GPU
+  wait that ends the run (2 after the readback `0x5FDCB2`) does not happen in the stock game here: only Apex's
+  CompositorReadback returns 2 [measured: 0 of 241k].
+
+## 5. Status
+
+Built, CI green (native jobs of run 46647389636), run in game s832 / s833: no visible gain. Keep default off; Mode 1
+and `Steps` stay useful as measurements. The remaining levers are the queue slice while a Sim LOD composite is at the
+front (docs/883's `[LodDrain]` boosted only on a backed-up ready list, < 1% of frames) and posting a job's next loaded
+compositor in the same queue run; both cost frame time and are not built.
