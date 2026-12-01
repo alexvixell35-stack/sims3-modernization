@@ -173,11 +173,13 @@ constexpr unsigned long ts3addr_pairs[][2] = {
     {0x005F1302, 0x00000000},
     {0x005FA6D4, 0x005FACA4},
     {0x005FB890, 0x00000000},
+    {0x005FDEF0, 0x00000000},
     {0x00600280, 0x006007F0},
     {0x00600850, 0x00600E40},
     {0x00602380, 0x00602920},
     {0x0060733E, 0x006078DE},
     {0x00608270, 0x00000000},
+    {0x006082F2, 0x00000000},
     {0x00608660, 0x00000000},
     {0x0060AA00, 0x00000000},
     {0x0060D290, 0x0060D8E0},
@@ -1713,7 +1715,9 @@ constexpr unsigned long ts3addr_pairs[][2] = {
 // unresolved: 0x005DC800 no-retail-address native/ts3native/thumbstall.cpp ([LodPrefetch], docs/884)
 // unresolved: 0x005F1302 no-retail-address native/ts3native/thumbstall.cpp ([LodPrefetch], docs/884)
 // unresolved: 0x005FB890 no-retail-address native/ts3native/thumbstall.cpp ([LodPrefetch], docs/884)
-constexpr int ts3addr_count = 1702;
+// unresolved: 0x005FDEF0 no-retail-address native/ts3native/thumbstall.cpp ([LodPrefetch], docs/884)
+// unresolved: 0x006082F2 no-retail-address native/ts3native/thumbstall.cpp ([LodPrefetch], docs/884)
+constexpr int ts3addr_count = 1704;
 // unresolved: 0x0061A340 no-retail-row native/ts3native/eafix.cpp (VbFreeDelay, retail stub logs SKIP; docs/314 §5)
 // unresolved: 0x0061A410 no-retail-row native/ts3native/eafix.cpp (VbFreeDelay, retail stub logs SKIP; docs/314 §5)
 // unresolved: 0x005A2C00 xref-none native/ts3native/allocsites-owners.h:16 (+1)

@@ -768,12 +768,27 @@ static void ApplyLodDrain(const wchar_t* ini) {
 // build slot; the later ones' loads run while the first one waits. State 11 then finds them asked or loaded (its own
 // branches for +0x97 / +0x96). Mode 1 measures only. Both log "lodprefetch:" once a minute: jobs set up, compositors per
 // job, compositors asked early, and how many were already loaded or asked.
+// Steps=1 (both modes) also counts the TextureCompositorQueue's composite steps: its run 0x608270 calls 0x5FDEF0 once per
+// step at 0x6082F8 (re-pointed at LpStep, which calls it unchanged) and leaves its loop on 2 / 3 (wait), drops the entry
+// on 4 and goes on on 0 / 1 until its time slice ends (docs/884 §2: a composite spans many frames). Logged: steps per
+// return value, step ms avg / max, steps of 5 ms or more.
 // The call at 0x5F130D (mov ecx,[esi+20h]; push edx; push 1Fh; push eax; lea eax,[esi+24h]; push eax; call 0x5DC800,
-// 16 bytes from 0x5F1302, this build's rel32) is re-pointed; anything else there = SKIP.
-//   Enabled=0  1 = install;  Mode=2 (1 measure, 2 ask early);  Max=4 (compositors asked early per job, 1-8)
+// 16 bytes from 0x5F1302, this build's rel32) is re-pointed; anything else there = SKIP. Steps: 14 bytes from 0x6082F2
+// (add esi,4; push esi; mov ecx,edi; call 0x5FDEF0; cmp eax,2), else that part alone is SKIPped.
+//   Enabled=0  1 = install;  Mode=2 (1 measure, 2 ask early);  Max=4 (compositors asked early per job, 1-8);  Steps=1
 static const DWORD LP_SITE = TS3A(0x005F1302), LP_SETUP = TS3A(0x005DC800), LP_ASK = TS3A(0x005FB890);
 static const u8 kLpSite[16] = {0x8B, 0x4E, 0x20, 0x52, 0x6A, 0x1F, 0x50, 0x8D, 0x46, 0x24, 0x50, 0xE8, 0xEE, 0xB4, 0xFE, 0xFF};
 static void LpSiteBytes(u8 out[16]) { TsCallBytes(out, kLpSite, 16, 12, LP_SETUP, LP_SITE + 16); }
+static const DWORD LP_STEP_SITE = TS3A(0x006082F2), LP_STEP = TS3A(0x005FDEF0);
+static const u8 kLpStepSite[14] = {0x83, 0xC6, 0x04, 0x56, 0x8B, 0xCF, 0xE8, 0xF3, 0x5B, 0xFF, 0xFF, 0x83, 0xF8, 0x02};
+static void LpStepBytes(u8 out[14]) { TsCallBytes(out, kLpStepSite, 14, 7, LP_STEP, LP_STEP_SITE + 11); }
+// 0x5FDEF0: thiscall on a compositor: (queue entry + 4), ret 4; 0 / 1 = go on, 2 / 3 = wait, 4 = finished or failed
+typedef int(__fastcall* LpStepFn)(void* comp, void* edx, void* entry);
+static LpStepFn g_lpStepOrig = (LpStepFn)(uintptr_t)LP_STEP;  // selftest: its own
+static bool g_lpStepInstalled;
+static LONG g_lpSteps[6], g_lpStepSlow;  // per return value 0-4, [5] other; steps of 5 ms or more
+static double g_lpStepMs, g_lpStepMax;
+static LARGE_INTEGER g_lpFreq;
 // 0x5DC800: thiscall on the job's builder (+0x20): (vector*, map flags, group 0x1F, priority), ret 10h
 typedef void(__fastcall* LpSetupFn)(void* builder, void* edx, void* vec, int flags, int group, int prio);
 // 0x5FB890: thiscall on a compositor: (1, 1, priority), ret 0Ch; returns at once when +0x96 or +0x97 is set
@@ -785,11 +800,17 @@ static bool g_lpInstalled;
 static LONG g_lpJobs, g_lpComp[4], g_lpAsked, g_lpReady, g_lpFault;  // g_lpComp: jobs with 0, 1, 2, 3+ compositors
 static DWORD g_lpSumAt;
 static void LpSummary(DWORD now) {
-    if (g_lpJobs)
-        Log("lodprefetch: mode %d, jobs %ld (compositors 0/1/2/3+: %ld/%ld/%ld/%ld), asked early %ld, already loaded or asked %ld%s",
-            g_lpMode, g_lpJobs, g_lpComp[0], g_lpComp[1], g_lpComp[2], g_lpComp[3], g_lpAsked, g_lpReady, g_lpFault ? ", FAULT" : "");
-    g_lpJobs = g_lpAsked = g_lpReady = 0;
+    const LONG st = g_lpSteps[0] + g_lpSteps[1] + g_lpSteps[2] + g_lpSteps[3] + g_lpSteps[4] + g_lpSteps[5];
+    if (g_lpJobs || st)
+        Log("lodprefetch: mode %d, jobs %ld (compositors 0/1/2/3+: %ld/%ld/%ld/%ld), asked early %ld, already loaded or asked %ld%s; "
+            "composite steps %ld (returned 0/1/2/3/4/other: %ld/%ld/%ld/%ld/%ld/%ld), step ms avg %.2f max %.1f, >= 5 ms %ld",
+            g_lpMode, g_lpJobs, g_lpComp[0], g_lpComp[1], g_lpComp[2], g_lpComp[3], g_lpAsked, g_lpReady, g_lpFault ? ", FAULT" : "",
+            st, g_lpSteps[0], g_lpSteps[1], g_lpSteps[2], g_lpSteps[3], g_lpSteps[4], g_lpSteps[5], st ? g_lpStepMs / st : 0.0,
+            g_lpStepMax, g_lpStepSlow);
+    g_lpJobs = g_lpAsked = g_lpReady = g_lpStepSlow = 0;
     memset(g_lpComp, 0, sizeof(g_lpComp));
+    memset(g_lpSteps, 0, sizeof(g_lpSteps));
+    g_lpStepMs = g_lpStepMax = 0;
     g_lpSumAt = now;
 }
 // After EA's set-up: count the job's compositors and (Mode 2) ask for the textures of each one that has not asked yet.
@@ -819,7 +840,27 @@ static void __fastcall LpSetup(void* builder, void* edx, void* vec, int flags, i
     const DWORD now = GetTickCount();
     if (now - g_lpSumAt >= 60000) LpSummary(now);
 }
+// one composite step, counted (main thread: the queue runs inside the frame, as SimService_Update)
+static int __fastcall LpStep(void* comp, void* edx, void* entry) {
+    LARGE_INTEGER t0, t1;
+    QueryPerformanceCounter(&t0);
+    const int r = g_lpStepOrig(comp, edx, entry);
+    QueryPerformanceCounter(&t1);
+    const double ms = g_lpFreq.QuadPart ? (double)(t1.QuadPart - t0.QuadPart) * 1000.0 / (double)g_lpFreq.QuadPart : 0.0;
+    g_lpSteps[r >= 0 && r <= 4 ? r : 5]++;
+    g_lpStepMs += ms;
+    if (ms > g_lpStepMax) g_lpStepMax = ms;
+    if (ms >= 5.0) g_lpStepSlow++;
+    return r;
+}
 static void LpRevert() {
+    if (g_lpStepInstalled) {
+        u8* const step = (u8*)(uintptr_t)LP_STEP_SITE;
+        u8 orig[sizeof(kLpStepSite)];
+        LpStepBytes(orig);
+        if (Readable(step, sizeof(orig)) && *(const DWORD*)(step + 7) == (DWORD)(uintptr_t)&LpStep - (LP_STEP_SITE + 11)) Write(step + 7, orig + 7, 4);
+        g_lpStepInstalled = false;
+    }
     if (!g_lpInstalled) return;
     u8* const site = (u8*)(uintptr_t)LP_SITE;
     const DWORD ours = (DWORD)(uintptr_t)&LpSetup - (LP_SITE + 16);
@@ -850,8 +891,19 @@ static void ApplyLodPrefetch(const wchar_t* ini) {
     const DWORD rel = (DWORD)(uintptr_t)&LpSetup - (LP_SITE + 16);
     if (!Write(site + 12, &rel, 4)) { g_lpMode = 0; Log("FAIL lod prefetch: cannot write 0x%08X", LP_SITE + 11); return; }
     g_lpInstalled = true;
+    if (GetPrivateProfileIntW(L"LodPrefetch", L"Steps", 1, ini)) {
+        u8* const step = (u8*)(uintptr_t)LP_STEP_SITE;
+        u8 sw[sizeof(kLpStepSite)];
+        LpStepBytes(sw);
+        QueryPerformanceFrequency(&g_lpFreq);
+        const DWORD srel = (DWORD)(uintptr_t)&LpStep - (LP_STEP_SITE + 11);
+        if (!Matches(step, sw, sizeof(sw))) Log("SKIP lod prefetch steps: the composite step call at 0x%08X differs", LP_STEP_SITE + 6);
+        else if (Write(step + 7, &srel, 4)) g_lpStepInstalled = true;
+        else Log("FAIL lod prefetch steps: cannot write 0x%08X", LP_STEP_SITE + 6);
+    }
     Log("OK   lod prefetch ([LodPrefetch], docs/884): compositor set-up call at 0x%08X, mode %d (1 measure, 2 a LOD job's "
-        "compositors ask for their textures right after set-up, at most %d per job)", LP_SITE + 11, g_lpMode, g_lpMax);
+        "compositors ask for their textures right after set-up, at most %d per job), composite steps %s", LP_SITE + 11, g_lpMode, g_lpMax,
+        g_lpStepInstalled ? "counted (0x6082F8)" : "not counted");
 }
 
 // ---- [ThumbCallers] (2026-11-12): who asks for thumbnails. Log only, off by default. ----

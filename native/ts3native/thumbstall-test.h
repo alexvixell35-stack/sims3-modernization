@@ -291,7 +291,8 @@ static void TestLodDrain() {
 }
 
 // TestLodPrefetch ([LodPrefetch], thumbstall.cpp, docs/884): the set-up call's check bytes; EA's set-up runs first with the
-// same arguments; Mode 2 asks (1, 1, priority) for each compositor with +0x96 / +0x97 clear, up to Max; Mode 1 asks none.
+// same arguments; Mode 2 asks (1, 1, priority) for each compositor with +0x96 / +0x97 clear, up to Max; Mode 1 asks none;
+// the composite step counter passes the step's return value through and counts it.
 static void* g_lpTestSetupVec;
 static int g_lpTestSetupCalls, g_lpTestPrio, g_lpTestAskCalls, g_lpTestAskArgs;
 static u8 g_lpTestComp[4][0xA0];
@@ -307,6 +308,8 @@ static void __fastcall LpTestAsk(void* comp, void*, int a, int b, int prio) {
     ((u8*)comp)[0x97] = 1;  // as 0x5FB890 does
     g_lpTestAskCalls++, g_lpTestAskArgs++;
 }
+static int g_lpTestStepRet;
+static int __fastcall LpTestStep(void*, void*, void*) { return g_lpTestStepRet; }
 static void TestLodPrefetch() {
     u8 b[16];
     LpSiteBytes(b);
@@ -342,8 +345,18 @@ static void TestLodPrefetch() {
     g_lpTestPtrs[1] = 0;  // a null slot is skipped
     LpSetup(0, 0, vec, 0xC, 0x1F, 9);
     assert(g_lpTestAskCalls == 2 && g_lpFault == 0 && g_lpJobs == 5);
+    u8 sb[14];
+    LpStepBytes(sb);
+    assert(memcmp(sb, kLpStepSite, sizeof(kLpStepSite)) == 0);
+    const LpStepFn savedStep = g_lpStepOrig;
+    g_lpStepOrig = &LpTestStep;
+    QueryPerformanceFrequency(&g_lpFreq);
+    static const int rets[6] = {0, 0, 3, 4, 2, 7};
+    for (int i = 0; i < 6; i++) { g_lpTestStepRet = rets[i]; assert(LpStep(0, 0, 0) == rets[i]); }
+    assert(g_lpSteps[0] == 2 && g_lpSteps[2] == 1 && g_lpSteps[3] == 1 && g_lpSteps[4] == 1 && g_lpSteps[5] == 1);
+    g_lpStepOrig = savedStep;
     LpSummary(GetTickCount());
-    assert(g_lpJobs == 0 && g_lpAsked == 0 && g_lpReady == 0 && g_lpComp[3] == 0);
+    assert(g_lpJobs == 0 && g_lpAsked == 0 && g_lpReady == 0 && g_lpComp[3] == 0 && g_lpSteps[0] == 0 && g_lpStepMax == 0);
     g_lpSetupOrig = savedSetup, g_lpAsk = savedAsk, g_lpMode = savedMode, g_lpMax = savedMax;
     printf("lod prefetch ok\n");
 }

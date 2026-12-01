@@ -168,11 +168,13 @@ constexpr unsigned long ts3addr_pairs[][2] = {
     {0x005F1302, 0x00000000},
     {0x005FA6D4, 0x005FB324},
     {0x005FB890, 0x00000000},
+    {0x005FDEF0, 0x00000000},
     {0x00600280, 0x00601260},
     {0x00600850, 0x00601920},
     {0x00602380, 0x00603450},
     {0x0060733E, 0x0060840E},
     {0x00608270, 0x00000000},
+    {0x006082F2, 0x00000000},
     {0x00608660, 0x00000000},
     {0x0060D290, 0x0060E310},
     {0x0060F020, 0x006100B0},
@@ -1800,7 +1802,9 @@ constexpr unsigned long ts3addr_pairs[][2] = {
 // unresolved: 0x005DC800 no-ea-1.69-address native/ts3native/thumbstall.cpp ([LodPrefetch], docs/884)
 // unresolved: 0x005F1302 no-ea-1.69-address native/ts3native/thumbstall.cpp ([LodPrefetch], docs/884)
 // unresolved: 0x005FB890 no-ea-1.69-address native/ts3native/thumbstall.cpp ([LodPrefetch], docs/884)
-constexpr int ts3addr_count = 1681;
+// unresolved: 0x005FDEF0 no-ea-1.69-address native/ts3native/thumbstall.cpp ([LodPrefetch], docs/884)
+// unresolved: 0x006082F2 no-ea-1.69-address native/ts3native/thumbstall.cpp ([LodPrefetch], docs/884)
+constexpr int ts3addr_count = 1683;
 
 
 
