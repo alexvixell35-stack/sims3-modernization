@@ -111,3 +111,41 @@ and error files; BP unaffected. Not yet repeated on another machine.
 The first s612b start raced camsafe's s605b: both waiters saw the same gap between games and one game served both
 scripts (phase-20261126-0656, our package, mixed ini). s612-run.sh now waits for every other `sNNN-run.sh`, game and
 `phasesoakr.sh` to end first.
+
+## 7. Follow-up 2026-12-02: script errors left, and the SU game-start frames (rhimportcache)
+
+Runs s940 (off = no ts3native, no ts3fixes; base = upstream main f06c7baf ts3fixes defaults) and s941 (base / on / ver),
+Sims University new game from the world file, fine stall sampling (`StallMs=100 EveryMs=25 Managed=16`). Tags as above.
+
+**Script errors [measured].** Vanilla (s940 off): 6 ErrorTrap files, 11 exceptions in 18 game minutes, every one the §2
+`IndexOutOfRangeException` in `Motive.UpdateMotiveWithDecay` (fixed by `termlenguard`, on). With upstream defaults
+(s940 base, s941 x3): 0 exceptions; the only file per load is ErrorTrap's correction log (destroyed doors / clothing
+piles in the world file). Older logs agree: since 2026-11-27 no phase log has an NRaas `ResetSimTask` stack, and the 11
+ErrorTrap files in the user folder (2026-12-01/02) are all correction-only. No new EA error to fix from this data.
+
+**Game start [measured].** The "1.1 s `RemoveRabbitHolesThatCantHaveJobs`" frame of §5 is EA's world-file character
+import (`CharacterImportOnGameLoad.PostWorldInitializerStartup`, one call): every student is enrolled and each course
+asks `Occupation.InitializeBaseJobCreationSpec` for a rabbit hole. `RemoveRabbitHolesThatCantHaveJobs` itself is a
+short loop; the cost under it is `RabbitHole.GetRabbitHolesOfType`, a world query of every rabbit hole per call: 912
+calls in one SU import, 987 ms in total (counter [5226], s941 base), the largest import leaf in the stall samples.
+The rest of the import (outfits, inventories, life events, alarms) has no single hot spot. The Sun 8 AM wish setup
+(`DreamsAndPromisesManager.SetupForNewSim` for every Sim, 0.66 s in s940 base) is spread over tree activation, check
+functions, `SimDescription.Find` and listener adds: no same-result cache with a clear gain, left as is.
+
+**Fix `rhimportcache` (`RhImportCache.cs`, off by default; rides callcensus's `GetRabbitHolesOfType` hook).** While EA's
+own flag `sbIsCharacterImportOnGameLoadInProgress` is set, the first call takes `Queries.GetObjects<RabbitHole>()` once
+and later calls copy that array and filter it with EA's loop (a new list per call, same order). The import creates no
+rabbit hole [verified decompiled: Sims, outfits, inventory objects only]; the array is retaken when one of its rabbit
+holes was destroyed and dropped by the first call after the import and at world quit. `rhimportcacheverify` runs EA's
+query on every cached call and returns EA's list on a difference. Counters 5220-5227 (registry).
+
+| s941 arm | import calls | queries taken | import-call time (5226) | verify mismatches | import stall total (sampler) | exceptions |
+|---|---|---|---|---|---|---|
+| base (off) | 912 | 912 | 987 ms | - | 3022 ms (3 stalls) | 0 |
+| on | 891 | 1 | 10.8 ms | - | 2493 ms (2 stalls) | 0 |
+| ver (on + verify) | 896 | 1 | 961 ms (EA query again) | 0 | 3794 ms | 0 |
+
+Proof status: one run per arm; same result proven by the verify arm (895 cached answers, 0 differences); the
+call-time counter shows about -0.98 s of the game-start frame. The stall totals are noisy (the same stalls hold the
+rest of the load). Only a new game from a world file with a character import (SU and other worlds with students)
+gains; saved games never run the import.
