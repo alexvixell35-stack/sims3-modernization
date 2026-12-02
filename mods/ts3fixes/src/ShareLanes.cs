@@ -585,6 +585,11 @@ namespace Ts3Fixes
         // Stairs, before the game's portal step (PortalAdaptorLeak.cs's hook of PortalAnimateThroughAction.DoPortal): the
         // first path of the route, the planned approach to the lane's start, is replaced by the game's own "path to lane"
         // when that plan succeeds; a failed plan leaves the route as it was.
+        // Frame budget (issue #92, docs/130 §11: 63 interpreter frames): this plan runs where the stack is already deep
+        // (interaction, DoRoute, route action, DoPortal hook, then the plan hooks), and it overflowed there ("error at stairs
+        // approach: StackOverflowException", s605c/s606c; a depth limit, no recursion). GetPathToLane's body is run here
+        // for the exact stairs component (no override of ComponentCreateRoute or GetPathToLane): the same route, without
+        // the GetPathToLane frame and our PathToLaneHook + stub (2 frames; the hook only acts on ladders).
         internal static void AneStairs(Sim sim, Route route, GameObject portal, Vector3 portalStart, ref PortalComponent.LaneInfo laneInfo, bool preferredLaneSelected)
         {
             int[] c = PatchCounters();
@@ -596,7 +601,16 @@ namespace Ts3Fixes
                 if (d == ShareLanesCore.kWould) c[kAneWould]++;
                 else if (d == ShareLanesCore.kExempt) c[kAneKept]++;
                 if (d != ShareLanesCore.kGo) return;
-                Route approach = pc.GetPathToLane(sim, ref laneInfo);
+                // PortalComponent.GetPathToLane's body [verified, decompiled], inline: a helper method would cost a frame again
+                GameObject owner = pc.Owner;
+                Route approach = pc.ComponentCreateRoute(sim);
+                if (approach != null)
+                {
+                    approach.SetOption(Route.RouteOption.CreateSubPaths, false);
+                    if (laneInfo.PortalPlanIgnoresPortalObject) approach.AddObjectToIgnoreForRoute(owner.ObjectId);
+                    if (laneInfo.PlanToSlotNotPosition) approach.PlanToSlot(owner, laneInfo.mLaneSlots[0], true);
+                    else approach.PlanToPoint(owner.GetPositionOfSlot(laneInfo.mLaneSlots[0], sim.SimDescription.AgeGenderSpecies, false));
+                }
                 if (approach == null || !approach.PlanResult.Succeeded()) { c[kAneKept]++; return; }
                 PathData data = new PathData();
                 data.ObjectId = portal.ObjectId;
