@@ -545,7 +545,8 @@ static u8* MtEmitBlock(u8* p, const MtBlock& b, DWORD site) {
 #ifdef TS3A_TABLE
     const u8* in = (const u8*)(uintptr_t)site;  // the live block (checked against b.bytes; on EA its globals are the EA ones)
 #else
-    const u8* in = b.bytes;  // Steam: live = b.bytes (checked); kept so the Steam asi stays identical
+    u8 live[37];
+    const u8* in = IdLive(b.addr, b.bytes, b.len, live);  // Steam: live = b.bytes (checked), with [Interp] Depth128's record offset (interpdepth.h)
 #endif
     for (int i = 0; i < b.nIns; i++) {
         const u8 l = b.insLen[i];
@@ -617,11 +618,13 @@ static bool MtBuildP4(u8* stubs, const DWORD* sites, const DWORD* globals) {
 // P4 install on the sim thread at a tick boundary (no thread inside the blocks; only the sim thread runs managed code).
 static void MtInstallP4() {
     Ts3nMtProbe& m = ts3native_mtprobe;
-    for (int i = 0; i < 3; i++)
-        if (!Matches((void*)(uintptr_t)kMtBlocks[i].addr, kMtBlocks[i].bytes, kMtBlocks[i].len)) {
+    for (int i = 0; i < 3; i++) {
+        u8 live[37];  // the entry block holds `lea eax, [ebp-0x4C74]`, rewritten by [Interp] Depth128 (interpdepth.h)
+        if (!Matches((void*)(uintptr_t)kMtBlocks[i].addr, IdLive(kMtBlocks[i].addr, kMtBlocks[i].bytes, kMtBlocks[i].len, live), kMtBlocks[i].len)) {
             Log("SKIP mono thread P4: block 0x%08X differs (MonoPatcher? docs/68 conflict 12), nothing written", kMtBlocks[i].addr);
             return;
         }
+    }
     if (!Matches((void*)(uintptr_t)MT_FRAME_AT, kMtFrameAt, sizeof(kMtFrameAt)) || !Readable((void*)(uintptr_t)MT_FRAME_G, 4)) {
         Log("SKIP mono thread P4: 0xE534E0 differs, nothing written");
         return;

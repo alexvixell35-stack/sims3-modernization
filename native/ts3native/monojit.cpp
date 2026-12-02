@@ -1117,7 +1117,7 @@ static bool EmitLazyCall(Em& e, const unsigned short* ip, DWORD op, const u8* ca
     e.b(0x40);                                                    // eax = depth + 1 (+ pending)
     e.op(0x3B, EAX, EBP, -0x30); why[nb] = 8, bail[nb++] = e.jcc(0x8D);        // the slot must hold a MonoInvocation (JitLazyMat needs it; slots fill in order)
     e.b(0x69); e.b(0xC0); e.d(0x130);                             // imul eax, eax, 0x130
-    e.b(0x83); e.b(0xBC); e.b(0x05); e.d((DWORD)-0x4C74); e.b(0); why[nb] = 9, bail[nb++] = e.jcc(0x84);  // cmp dword [ebp+eax-0x4C74], 0
+    e.b(0x83); e.b(0xBC); e.b(0x05); e.d((DWORD)g_idRecBase); e.b(0); why[nb] = 9, bail[nb++] = e.jcc(0x84);  // cmp dword [ebp+eax-0x4C74], 0
     e.op(0x8B, EDX, EDX, 0x13C); e.rr(0x85, EDX, EDX); why[nb] = 10, bail[nb++] = e.jcc(0x84);              // arena chunk with room
     e.op(0x8B, EAX, EDX, 0);
     if (guard) { e.b(0x03); e.b(0x05); e.d((DWORD)(uintptr_t)&gs->w38); } else { e.b(0x05); e.d(w38); }
@@ -1174,7 +1174,7 @@ static bool EmitLazyCall(Em& e, const unsigned short* ip, DWORD op, const u8* ca
         e.op(0x8B, EDX, EBP, 8); e.op(0x8B, EAX, EDX, 0x140);
         if (lazy) e.opEsp(0x03, EAX, 4 + B_LVL);
         e.b(0x69); e.b(0xC0); e.d(0x130);                         // imul eax, eax, 0x130
-        e.b(0x8B); e.b(0x84); e.b(0x05); e.d((DWORD)(-0x4C74 + 0x24));  // mov eax, [ebp + eax - 0x4C74 + 0x24]
+        e.b(0x8B); e.b(0x84); e.b(0x05); e.d((DWORD)(g_idRecBase + 0x24));  // mov eax, [ebp + eax - 0x4C74 + 0x24]
         e.op(0x89, EAX, ESI, 4); e.addEsi(8);
     }
     u8* skip = e.jmp();
@@ -2806,7 +2806,7 @@ static LONG CALLBACK JitTrapVeh(EXCEPTION_POINTERS* e) {
 static void JitTrapPoison(u8* ebp, DWORD d) {
     const DWORD hwm = *(const DWORD*)(ebp - 0x30);
     for (DWORD i = d + 1; i < hwm && i <= d + 8; i++) {
-        DWORD* rec = (DWORD*)(ebp + i * 0x130 - 0x4C74);
+        DWORD* rec = (DWORD*)(ebp + i * 0x130 + g_idRecBase);
         rec[1] = rec[2] = rec[3] = rec[4] = rec[5] = JIT_TRAP_POISON | i;
         rec[0x128 / 4] = rec[0x12C / 4] = JIT_TRAP_POISON | i;
         if (DWORD* inv = (DWORD*)(uintptr_t)rec[0]) for (int w = 0; w < 10; w++) inv[w] = JIT_TRAP_POISON | i;
@@ -2821,7 +2821,7 @@ static void __cdecl JitTrapOpen(u8* ebp) {
     if (*g_curState != g_jitTrapState) g_jitTrapNotCur++;
     JitTrapPoison(ebp, d);
     ts3native_counters.jitTrapWindows++;
-    const u8* slot = *(const u8* const*)(ebp + (d + 1) * 0x130 - 0x4C74);
+    const u8* slot = *(const u8* const*)(ebp + (d + 1) * 0x130 + g_idRecBase);
     g_jitTrapOther[0] = (DWORD)(uintptr_t)(ctx + 8), g_jitTrapOther[1] = (DWORD)(uintptr_t)(st + 0x140);
     g_jitTrapOpen = true;
     JitTrapArm(g_jitTrapOther[0], g_jitTrapOther[1], (DWORD)(uintptr_t)(slot + 4), TS3A(0x011F4170));
@@ -2924,7 +2924,7 @@ static void __cdecl JitLazyMatC(JitRegs* r) {
         const DWORD ebx = i == 0 ? r->ebx : blk[i - 1][B_EBX / 4];  // this frame's arena base: the inner call site saved it
         const DWORD d = ++*(DWORD*)(st + 0x140);
         if ((int)d > *(const int*)(st + 0x144)) *(DWORD*)(st + 0x144) = d;
-        u8* rec = ebp + d * 0x130 - 0x4C74;
+        u8* rec = ebp + d * 0x130 + g_idRecBase;
         DWORD* prev = (DWORD*)(rec - 0x130);
         prev[0] = F(-8), prev[1] = B[B_RIP / 4], prev[2] = B[B_RSP / 4], prev[3] = F(-0xC), prev[4] = F(-0x14);
         *(DWORD*)(uintptr_t)(F(-8) + 0x1C) = B[B_CIP / 4];  // caller's throw ip
@@ -3493,11 +3493,14 @@ static bool ApplyMonoJit(const wchar_t* ini) {
     const u8* base = (const u8*)GetModuleHandleW(NULL);
     const IMAGE_NT_HEADERS* nt = (const IMAGE_NT_HEADERS*)(base + ((const IMAGE_DOS_HEADER*)base)->e_lfanew);
     if (nt->FileHeader.TimeDateStamp != JIT_PE_STAMP || !Ts3HostImageOk(nt)) { Log("SKIP mono jit: not the " JIT_EXE_NAME " exe"); return false; }
-    for (const auto& c : kMcCode)  // [GcRootCheck] TailWatch and any other owner of the call path
-        if (McFnv((const u8*)(uintptr_t)c.at, c.n) != c.fnv && (!c.fnv2 || McFnv((const u8*)(uintptr_t)c.at, c.n) != c.fnv2)) {
+    for (const auto& c : kMcCode) {  // [GcRootCheck] TailWatch and any other owner of the call path
+        u8 ea[0x200];  // EA's bytes: [Interp] Depth128 rewrites record offsets in two of these spans (interpdepth.h)
+        const DWORD h = McFnv(IdOrig(c.at, c.n, ea), c.n);
+        if (h != c.fnv && (!c.fnv2 || h != c.fnv2)) {
             Log("SKIP mono jit: EA code at 0x%08lX (%lu bytes) is not the stock " JIT_EXE_NAME " bytes", c.at, c.n);
             return false;
         }
+    }
     const DWORD ent = (DWORD)(uintptr_t)JitEnter;
     const bool mcChain = g_jitTableP[JIT_OP] == (DWORD)(uintptr_t)McVCatch;  // [MonoFast] CallPath=2: chain behind its verify catch
     if (g_jitTableP[JIT_OP] != JIT_EA_UNIMPLEMENTED && !mcChain) { Log("SKIP mono jit: jump-table entry 0x%03lX is 0x%08lX, not EA's (another owner)", JIT_OP, g_jitTableP[JIT_OP]); return false; }
