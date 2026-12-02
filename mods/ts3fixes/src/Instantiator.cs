@@ -787,6 +787,7 @@ namespace Ts3Fixes
         [Tunable] public static bool kFirefighterCount = true;    // firefightercount (B13 §13, docs/593 V8): no more firefighters come than the pool's maximum
         [Tunable] public static bool kRepairmanSkill = true;    // repairmanskill (B13 §14, docs/593 V9): a repairman's handiness is the rolled level, not the roll added on every visit
         [Tunable] public static bool kRoundUpReturn = true;    // roundupreturn (B13 §15, docs/593 V3): a curfew round-up with no active Sim leaves instead of throwing in Init
+        [Tunable] public static bool kRoundUpGone = false;      // off by default (2026-12-02, #814 §1): a prankster round-up whose requesting Sim was disposed sends the officer away instead of a NullReferenceException in Init (RoundUpGone.cs)
         [Tunable] public static bool kPetHarvestVfx = true;    // petharvestvfx (B13 §17, docs/593 H1): a pet eating from a harvest plant stops its eating effect
         [Tunable] public static bool kSuatGradeBonus = true;    // suatgradebonus (docs/587 EP1 §2): SUAT grade bonus indexed best-first on both paths (GPA order inverted, school A skipped)
         [Tunable] public static bool kCatToyPickerRel = true;    // cattoypickerrel (docs/587 EP1 §17): cat wall dancer Play With lists Sims with no relationship at the shipped -10 threshold

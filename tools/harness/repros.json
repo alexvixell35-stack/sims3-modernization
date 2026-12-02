@@ -93021,6 +93021,87 @@
     ]
   },
   {
+    "id": "roundupgone-check",
+    "bug": "A prankster round-up whose requesting Sim was disposed sends the officer away instead of a NullReferenceException in RoundUpTeens.Init (#814 §1)",
+    "fix": "ts3fixes RoundUpGone.cs: roundupgone (default off), #814 §1",
+    "save": "any world (pure check)",
+    "note": "RoundUpGoneCheck 'run' evaluates the fix's decision with controls (read-only); 'result' shows the counters and members found.",
+    "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'.",
+    "steps": [
+      {
+        "cmd": "patches",
+        "args": {
+          "roundupgone": false
+        },
+        "note": "off first",
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.RoundUpGoneCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "waitS": 2,
+        "note": "off: EA's path"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.RoundUpGoneCheck",
+          "args": [
+            "result"
+          ]
+        }
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "roundupgone": true
+        },
+        "note": "on",
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.RoundUpGoneCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "waitS": 2,
+        "note": "on: the fix"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.RoundUpGoneCheck",
+          "args": [
+            "result"
+          ]
+        }
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "roundupgone": false
+        },
+        "note": "back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "roundupgone": false
+        }
+      }
+    ]
+  },
+  {
     "id": "petharvestvfx-check",
     "bug": "A pet eating from a harvest plant stops its eating effect (B13 §17, docs/593 H1)",
     "fix": "ts3fixes Batch593Logic.cs: petharvestvfx (default off), B13 §17, docs/593 H1",

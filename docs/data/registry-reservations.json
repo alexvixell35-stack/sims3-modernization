@@ -11178,6 +11178,15 @@
       "what": "hotpaths PR #669: minirelset, stucktaskflag, watchdogbusydefer, safespotnospot counters",
       "at": "2026-11-29T08:15:24.176Z",
       "worktree": "C:\\Users\\<user>\\IdeaProjects\\sims-3-modernization\\.claude\\worktrees\\import-dalexlol-669-1129"
+    },
+    {
+      "id": "fixes-2020",
+      "kind": "fixes",
+      "from": 2020,
+      "to": 2021,
+      "by": "alexvixell35-stack",
+      "what": "roundupgone (RoundUpGone.cs, #814 §1), contributor range, reserved by hand: free in source, registry and open PRs",
+      "at": "2026-12-02T23:00:00.000Z"
     }
   ]
 }
