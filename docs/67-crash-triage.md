@@ -1637,7 +1637,7 @@ Static only (Apex crash text + 2 MB minidump + Apex log; no game run). `C0000005
 **What it is.**
 
 - It is written at teardown, whatever ends the process [verified]. Phase sessions end with `wineserver -k` (`phasesoakr.sh` line 127), and the line is at the end of runs whose measurement finished (phase-20261124-1044: 5-min storm, `measurement end`, `snap end`, then the line). It never follows a clean exit: 0 of the 75 logs with `diag: exit after` have it. In the same second the Steam console (Steam's `logs/console-linux.txt`, which holds Wine's stderr) has `wine client error:<tid>: write: Bad file descriptor` for the same thread ids (`e8` = 232 main), for every forced end and every crash.
-- The address is outside every PE module (the crash log names no module) and high in the 4 GB space, as the stacks are. Our reading [inferred, not traced]: it is Wine's thread teardown after the wineserver connection is gone, reported with a 32-bit view of the context. It is not ts3native, Mono or a JIT stub: the line looks the same on builds with and without `[MonoJit]` and on all 0.36.2xx/3xx asi builds.
+- The address is outside every PE module (the crash log names no module) and high in the 4 GB space, as the stacks are. Traced in §48.2 [verified, s920]: a #GP in the host `libgcc_s.so.1` forced unwind (`pthread_exit`) while Wine ends each thread after the wineserver connection is gone. It is not ts3native, Mono or a JIT stub: the line looks the same on builds with and without `[MonoJit]` and on all 0.36.2xx/3xx asi builds.
 - So the line tells you the process died. It does not tell you why. Look at the AVs before it.
 
 **The Bridgeport crashes under it** (autotest `RESULT: CRASH`, build 0.36.305-m1124d, 30-min storms, LotLevelPastEnd **off** in every arm because the storm ini keeps the shipped default).
@@ -1668,3 +1668,20 @@ s641c setup (asi ci-45754579321 = 0.36.305-m1124d, packages alibi-1126e/alibi-11
 The s690f hit is the §40 case: `lot ... has 4 level Group(s) from level 0, object ... asks for level 4 (index 4, caller 0x00C713A0): answered the top Group ... instead of the word past the table`, from `Slots.AttachToSlot` [verified: phase-20261127-0417 ts3native-full.log]. With the fix off, that same read takes whatever word follows the table. All three on games end with the teardown line (`0xF59E604F`, `0xF6C6B04F`) at the `wineserver -k` after `snap end`, which shows again that the line is not a crash. Bin pair restored after every arm.
 
 Proof status: **safe in game, one natural hit served, crash rate not proven**: 0 of 3 on against 2 of 4 off is a small sample (p ≈ 0.43). Next: keep `EaCrashFixes.LotLevelPastEnd=1` in the Bridgeport storm keys, so other A/B runs stop losing games to §40, and count crashes as the runs pile up. Default-on stays the owner's call (§40 "Next").
+
+### 48.2 Traced: libgcc_s forced unwind on a misaligned stack at thread exit (s920, 2026-12-02)
+
+Trigger for this pass: 14 local logs since 11-24 (11 Bridgeport phase sessions, 3 of them with their autotest log too) end in this line, which read like a main-thread crash 12-15 min in. In 11 of the 11 sessions the line comes after `measurement end` / `snap end`, i.e. at phasesoakr's `wineserver -k`. The 3 real deaths in that set (s640c, s641c, s641d) are the §48 table: §40 or unknown. No Bridgeport game since 11-27 has a new crash under the line; the 11-30 `auto-1146` crash at 2 min is a different one (`Sims3SettingsSetter.asi+0x4E313` after a msvcr80 first-chance AV; about 41 MB of free address space at world load).
+
+**Repro s920** (Bin pair = s612 baseline unchanged, ts3fixes package removed = managed fixes off, new Bridgeport game, idle 3 min, then phasesoakr's `wineserver -k`; `/proc/<TS3W>/maps` copied every 2 s): the log ends in `exception C0000005 at 0xF6BB804F (info 00000000 FFFFFFFF) thread 232`, registers `eax 0 ecx 0 edx 21 ebp FFB7F8F0 esp FFB7F818`, the same line as the storm runs, after a game with no storm and no crash. Bin pair restored.
+
+**Where it is** [verified: s920 maps + objdump/readelf of the host library]:
+
+- `0xF6BB804F` lies in `/usr/lib32/libgcc_s.so.1` (Arch `lib32-gcc-libs` 16.1.1, the host library 32-bit Wine links), mapped at `0xF6B90000`: offset `0x2804F`.
+- The instruction there is `movaps %xmm0,-0xb8(%ebp)`. With ebp `FFB7F8F0` the target `FFB7F838` is 8 mod 16, and `movaps` on a misaligned address raises #GP. Wine reports #GP as C0000005 with `info 0 FFFFFFFF` (no fault address), which is the odd `FFFFFFFF` in every one of these lines.
+- The function (FDE `0x27FE0..0x281E1`, just before `_Unwind_RaiseException`) has just compared the frame result against mask `0x21` (`_URC_NO_REASON` or `_URC_END_OF_STACK`). That is the check in `_Unwind_ForcedUnwind_Phase2`, the forced unwind `pthread_exit` runs. The constant `edx = 0x21` in every log is that mask.
+- So: wineserver dies, each Wine thread hits `write: Bad file descriptor` (Steam console) and exits through `pthread_exit`. The 32-bit Windows-side stack is only 4-byte aligned, the libgcc build assumes 16, and the unwind takes a #GP that our crash logger records. The thread was being ended anyway.
+- The page base moves with the library load address (`0xF59E6000` to `0xF722C000` in older logs), while the offset `0x04F` within the page stays fixed. Thread 232 is the main thread. The sim-thread variant (esp `0xF7Cxx044`) is the same unwind on that thread.
+
+**Verdict.** Host Wine plus libgcc_s at process teardown. Not TS3W, ts3native, DXVK or Apex, and no in-game guard can apply. Nothing to fix. Triage rule: a log whose last exception is `C0000005 ... 0x????804F (info 00000000 FFFFFFFF)` with no earlier non-first-chance fault died for another reason, or was killed. Read the lines before it (§40 for Bridgeport storms).
+
