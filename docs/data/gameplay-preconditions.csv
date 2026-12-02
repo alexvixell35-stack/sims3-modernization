@@ -321,3 +321,5 @@ route_points,ForcedReproHandlers,Any,none (agent plumbing: reads the last sim_ro
 box_in,ForcedReproHandlers,Live,"none: buys and places fridges round a Sim to box it in (test set-up, docs/686 §17-§18; moveobjects cheat)",cheat,the Sim stands at the given x / z,handler,live
 slot_close,ForcedReproHandlers,Live,"none: puts one object on an object's routing slot (test set-up, docs/686 §20; moveobjects cheat)",cheat,,handler,live
 trigger_battery,TriggerBatteryHandlers,Live,"none: cheap live triggers for ts3fixes fixes that never fired in a test run, each setting up the bug's precondition with EA's API (docs/653)",stress,"NPC couples / Sims of non-active households; the active Sim for the speed triggers",handler,live
+hang_spin,HangStackHandlers,Live,none (TEST-ONLY: a script task freezes the sim thread for sec; docs/885),stress,forced freeze for the [HangStack] capture test only,handler,live
+hang_native,HangStackHandlers,Live,none (TEST-ONLY: a script task loops GC.Collect for sec; docs/885),stress,forced freeze for the [HangStack] capture test only,handler,live
