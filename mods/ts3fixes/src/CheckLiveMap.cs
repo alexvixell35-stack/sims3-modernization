@@ -69,6 +69,7 @@ namespace Ts3Fixes
                 case "bouncerskip": return EpJoin(EpJoin(EpLive(typeof(BoatLegHook), 1), EpLive(typeof(BouncerHook), 1)), EpLive(typeof(VehicleLegHook), 1));
                 case "bowlinglane": return EpJoin(EpLive(typeof(BlBowlHook), 0), EpLive(typeof(BlLaneHook), 0));
                 case "bribeguard": return EpLive(typeof(BrHook), 1, "sBrDict", sBrDict, null);
+                case "bridgeguard": return EpJoin(EpLive(typeof(BridgeGuardHook), 1, "sBgSim", sBgSim, null), EpLive(typeof(BridgeGuardStanceHook), 1));
                 case "bsrefund": return EpLive(typeof(BoardingRefundHook), 2);
                 case "bubblepipeguard": return EpLive(typeof(BbHook), 0);
                 case "buffbufcheck": return EpLive(typeof(MotivesUpdateHook), 1, "sMbMotives", sMbMotives, null);
@@ -93,7 +94,6 @@ namespace Ts3Fixes
                 case "careerskillnull": return EpLive(typeof(CareerSkillNullHook), 1);
                 case "carnoroute": return EpLive(typeof(CarNoRouteHook), 1);
                 case "carpoolschoolskip": return EpLive(typeof(BCsHook), 1, "sCsData", sCsData, null);
-                case "carseatbridge": return EpLive(typeof(CarSeatBridgeHook), 1, "sCsbSim", sCsbSim, null);
                 case "casdefaultskin": return EpLive(typeof(CasSkinHook), 1);
                 case "casfiltergrid": return EpLive(typeof(CesHook), 0, "sBilDict", sBilDict, null, "sBilDict", sBilDict, "static", "sCfgSingleton", sCfgSingleton, null, "sCfgSingleton", sCfgSingleton, "static");
                 case "casgrid": return EpJoin(EpLive(typeof(CasHairHook), 1), EpLive(typeof(CasMakeupHook), 1, "sMakeupVisible", sMakeupVisible, 1));

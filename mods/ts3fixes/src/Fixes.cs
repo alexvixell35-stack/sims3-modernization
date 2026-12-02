@@ -849,7 +849,7 @@ namespace Ts3Fixes
         // [2785-2787] socialnoeffect guard (SocialNoEffectGuard.cs): socials with no rule ended at GetStateMachine / no rule with the switch off (EA throws) / errors.
         // [2775-2777] rolenullpurge (RoleNullPurge.cs): null role lists removed / null Roles removed / errors, before EA's VerifyRoleGivingObjectRoles.
         // [2797-2799] loopidlebridge (LoopIdleBridge.cs): stale bridges (host reset, no C++ driver) dropped in Sim.LoopIdle / seen with the switch off (EA throws) / guard errors.
-        // [2016-2019] carseatbridge (CarSeatBridge.cs): SittingInVehicle.Idle bridges into a disposed state machine dropped / seen with the switch off (EA throws) / bridge on a busy live machine (counted only) / guard errors.
+        // [2016-2019] bridgeguard (BridgeGuard.cs): bridges RequestState is certain to throw on (SittingInVehicle.Idle, SocialComponent.GoToStance): on a disposed machine dropped / seen with the switch off (EA throws) / on a busy machine dropped / guard errors.
         // [2719-2721] fightstaycap (FightStayCap.cs): Sims released from a snow/water fight after 120 sim min / hook errors / fight members not found.
         // [2780-2782] fireworkswatchlate (FireworksWatchLate.cs): late watchers sent through LoopWatch before Exit / members not found (EA's Run used) / EA's Run threw SacsErrorException (switch off).
         // [4078-4079] unseenrelax (RouteBackoff.cs UrxBegin, contributor range): unseen townie plans run without ReplanToFindObstacleWhenPathPlanFails / BlockedByPeople / BlockedByDynamicFootprints / of them still failed.
@@ -3005,7 +3005,7 @@ namespace Ts3Fixes
                 case "errortraploop": return Instantiator.kErrorTrapLoop;
                 case "fightstaycap": return Instantiator.kFightStayCap;
                 case "loopidlebridge": return Instantiator.kLoopIdleBridge;
-                case "carseatbridge": return Instantiator.kCarSeatBridge;
+                case "bridgeguard": return Instantiator.kBridgeGuard;
                 case "bookhand": return Instantiator.kBookHand;
                 case "bookhanddiag": return Instantiator.kBookHandDiag;
                 case "petpoolorphan": return Instantiator.kPetPoolOrphan;

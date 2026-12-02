@@ -11185,7 +11185,7 @@
       "from": 2016,
       "to": 2019,
       "by": "alexvixell35-stack",
-      "what": "carseatbridge (CarSeatBridge.cs), contributor range, reserved by hand: free in source and registry",
+      "what": "bridgeguard (BridgeGuard.cs; first built as carseatbridge), contributor range, reserved by hand: free in source and registry",
       "at": "2026-12-02T16:00:00.000Z"
     }
   ]

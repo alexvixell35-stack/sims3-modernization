@@ -135,7 +135,8 @@ namespace Ts3Fixes
             Patch(typeof(Sims3.Gameplay.Socializing.SocialInteractionA), "GetStateMachine", Type.EmptyTypes, typeof(SocialNoEffectHook), "GsmHook", "GsmOrig");  // SocialNoEffectGuard.cs
             Patch(typeof(Sims3.Gameplay.Objects.SnowWaterFight), "ControllerCallback", typeof(FightStayCapHook), "ControllerHook", "ControllerOrig");  // FightStayCap.cs
             Patch(typeof(Sims3.Gameplay.Actors.Sim), "LoopIdle", Type.EmptyTypes, typeof(LoopIdleBridgeHook), "IdleHook", "IdleOrig");  // LoopIdleBridge.cs
-            Patch(typeof(Sims3.Gameplay.Objects.Vehicles.SittingInVehicle), "Idle", new Type[] { typeof(bool) }, typeof(CarSeatBridgeHook), "IdleHook", "IdleOrig");  // CarSeatBridge.cs
+            Patch(typeof(Sims3.Gameplay.Objects.Vehicles.SittingInVehicle), "Idle", new Type[] { typeof(bool) }, typeof(BridgeGuardHook), "IdleHook", "IdleOrig");  // BridgeGuard.cs
+            Patch(typeof(Sims3.Gameplay.Socializing.SocialComponent), "GoToStance", new Type[] { typeof(bool), typeof(string) }, typeof(BridgeGuardStanceHook), "GoToStanceHook", "GoToStanceOrig");  // BridgeGuard.cs
             Patch(typeof(CarrySystem), "PutDown", new Type[] { typeof(Sim), typeof(Sims3.Gameplay.ObjectComponents.SurfaceType), typeof(bool) }, typeof(BookHandPutDownHook), "PutDownHook", "PutDownOrig");  // BookHand.cs, docs/251
             Patch(typeof(InteractionQueue), "PutDownCarriedObjects", typeof(BookHandQueueHook), "PdcoHook", "PdcoOrig");  // BookHand.cs, docs/251
             Patch(typeof(Sims3.Gameplay.PetSystems.PetPool), "RandomRemovePet", typeof(PetPoolOrphanHook), "RandomHook", "RandomOrig");  // PetPoolOrphan.cs, docs/534
