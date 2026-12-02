@@ -71790,6 +71790,7 @@
   },
   {
     "id": "follower-vehicle-deleted",
+    "switches": ["followveh", "followvehhh"],
     "bug": "SimRoutingComponent.GetProperLeader asks each follower CanBePreferredLeader when the leader has no car; a follower Sim that was already deleted (components gone) throws a NullReferenceException in Sim.GetOwnedAndUsableVehicle (Inventory.FindAll), which ends the leader's trip (known script error ea-follower-vehicle-nre).",
     "fix": "ts3fixes FollowVeh.cs: followveh / followvehhh (default off), docs/886",
     "save": "any world with an NPC household",
