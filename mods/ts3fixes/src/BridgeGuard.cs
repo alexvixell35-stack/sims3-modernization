@@ -199,10 +199,11 @@ namespace Ts3Fixes
                 dead.Dispose();
                 int deadK = BgDoomed(bDead, false);
                 string eaDead = BgEaTry(bDead);
-                bool ok = live == 0 && busyK == 2 && busyY == 2 && deadK == 1 && eaBusy.StartsWith("SacsErrorException") && eaDead.StartsWith("SacsErrorException");
+                string hooks = CkLive("bridgeguard");  // the three swaps in place and their reflection handles usable
+                bool ok = hooks == "" && live == 0 && busyK == 2 && busyY == 2 && deadK == 1 && eaBusy.StartsWith("SacsErrorException") && eaDead.StartsWith("SacsErrorException");
                 sBgResult = (ok ? "as expected (" : "WRONG (") + "live " + live + ", busy " + busyK + "/" + busyY + " (yield), disposed " + deadK
                     + "; flags " + bBusy.GetRequestFlags() + "; EA MakeRequest on busy: " + eaBusy + ", on disposed: " + eaDead
-                    + "); switch " + ShortcutOn("bridgeguard");
+                    + "; hooks " + (hooks == "" ? "live" : hooks) + "); switch " + ShortcutOn("bridgeguard");
             }
             catch (ResetException) { sBgResult = "check task reset"; throw; }
             catch (Exception e) { sBgResult = "error " + e.GetType().Name + ": " + e.Message; }
