@@ -574,6 +574,9 @@ namespace Ts3Agent
             // Political career event (2026-11-30 BP apartment save, both runs stopped at 38-40 min: "<Sim> is trying to figure out how to vote on a really
             // big proposition ... Should <Sim> vote for it or against it?" buttons 'Vote Yes' / 'Vote No'): neither answer is clearly safer, take the no vote.
             new[] { new[] { "really big proposition" }, new[] { "vote no" } },
+            // Actor career event (2026-12-02 BP natural run stopped at 38 min: "A fellow actor approached <Sim> and asked if she would be willing to share
+            // more screen time with them..." buttons 'Share the Spotlight' / 'Deny Fellow Actor'): either is normal play; deny keeps performance as it was.
+            new[] { new[] { "share more screen time" }, new[] { "deny" } },
             new[] { new[] { "mod scripts found" }, new[] { "accept", "ok", "continue" } },
         };
 
