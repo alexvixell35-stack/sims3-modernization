@@ -49,7 +49,7 @@ namespace Ts3Fixes
     // another Sim); household autonomous actions done per sim-hour. actdelay measures pick -> move.
     // Switches: nextplan (NPCs), nextplanhh (household and selected Sims too), nextplanlog (one line per pass, capped).
     // Off = compare mode (would counts; claims tracked, not applied). Counters 4940-4959. Check: NextPlanCheck.
-    // Swaps (stacked, with a stub): Sim.LoopIdle, GameObject.GetInUseAutonomyMultiplier, InteractionInstance.OnAddedToQueue,
+    // Swaps (stacked, with a stub): Sim.LoopIdle (its step in LoopIdleHook.cs), GameObject.GetInUseAutonomyMultiplier, InteractionInstance.OnAddedToQueue,
     // InteractionInstance.OnRemovedFromQueue, Autonomy.RunAutonomy(bool).
     public static partial class Fixes
     {
@@ -91,7 +91,7 @@ namespace Ts3Fixes
             sNpExit = typeof(Sim).GetField("mExitReason", inst);
             sNpCanRun = typeof(Sim).GetMethod("CanRunAutonomyImmediately", inst, null, Type.EmptyTypes, null);
             if (sNpWasAuto == null || sNpOk == null || sNpExit == null || sNpCanRun == null) sNpMissing += " Sim autonomy-delay members";
-            if (!Patch(typeof(Sim), "LoopIdle", Type.EmptyTypes, typeof(NpIdleHook), "IdleHook", "IdleOrig")) sNpMissing += " Sim.LoopIdle";
+            if (!sLoopIdleSwapped) sNpMissing += " Sim.LoopIdle";  // the step runs in LoopIdleHook (LoopIdleHook.cs)
             if (!Patch(typeof(GameObject), "GetInUseAutonomyMultiplier", new Type[] { typeof(Sim) }, typeof(NpPickHook), "PickHook", "PickOrig")) sNpMissing += " GameObject.GetInUseAutonomyMultiplier";
             if (!Patch(typeof(InteractionInstance), "OnAddedToQueue", Type.EmptyTypes, typeof(NpInstHook), "AddedHook", "AddedOrig")) sNpMissing += " InteractionInstance.OnAddedToQueue";
             if (!Patch(typeof(InteractionInstance), "OnRemovedFromQueue", new Type[] { typeof(bool) }, typeof(NpInstHook), "RemovedHook", "RemovedOrig")) sNpMissing += " InteractionInstance.OnRemovedFromQueue";
@@ -303,17 +303,15 @@ namespace Ts3Fixes
             if (n < 3) DiagLine(sNpLastError);
         }
 
-        public class NpIdleHook
+        // Sim.LoopIdle step, before the idle (LoopIdleHook, LoopIdleHook.cs). true = an action is queued now: skip the idle
+        // (with a head, EA's loop never idles either)
+        static bool NpIdleBefore(Sim me)
         {
-            public void IdleHook()
-            {
-                bool queued = false;
-                try { if (sNpGaps.Count != 0) queued = NpPass((Sim)(object)this); }
-                catch (ResetException) { throw; }
-                catch (Exception e) { NpError(e); }
-                if (!queued) IdleOrig();  // with a head, EA's loop never idles either
-            }
-            public void IdleOrig() { }  // receives Sim.LoopIdle's body (or the hook stacked before ours)
+            bool queued = false;
+            try { if (sNpGaps.Count != 0) queued = NpPass(me); }
+            catch (ResetException) { throw; }
+            catch (Exception e) { NpError(e); }
+            return queued;
         }
 
         public abstract class NpPickHook : GameObject

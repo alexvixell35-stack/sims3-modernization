@@ -22,7 +22,7 @@ namespace Ts3Fixes
     // drops the mark; past the deadline the loop has woken by itself and may be in another sleep (an animation's), so it
     // is never woken then. NPCs are never marked.
     // Scope: household and selected Sims (user-approved 2026-11-24). Off = compare mode: counted with the ticks it would
-    // save. queuewakelog writes one line per wake (capped). Counters 4596-4601. Check: QueueWakeCheck. Swaps: Sim.LoopIdle,
+    // save. queuewakelog writes one line per wake (capped). Counters 4596-4601. Check: QueueWakeCheck. Swaps: Sim.LoopIdle (its step in LoopIdleHook.cs),
     // InteractionInstance.OnAddedToQueue (both stacked, with a stub).
     public static partial class Fixes
     {
@@ -37,7 +37,7 @@ namespace Ts3Fixes
         {
             sQwMissing = "";
             sQwOff = QwTicks("kSimLoopSleepTicksWhenAutonomyDisabled", 20); sQwIn = QwTicks("kSimLoopSleepTicksWhenInAutonomyQueue", 10); sQwNot = QwTicks("kSimLoopSleepTicksWhenNotInQueue", 2);
-            if (!Patch(typeof(Sim), "LoopIdle", Type.EmptyTypes, typeof(QwIdleHook), "IdleHook", "IdleOrig")) sQwMissing += "Sim.LoopIdle ";
+            if (!sLoopIdleSwapped) sQwMissing += "Sim.LoopIdle ";  // the step runs in LoopIdleHook (LoopIdleHook.cs)
             if (!Patch(typeof(InteractionInstance), "OnAddedToQueue", Type.EmptyTypes, typeof(QwAddHook), "AddedHook", "AddedOrig")) sQwMissing += "InteractionInstance.OnAddedToQueue";
             sQwMissing = sQwMissing.Trim();
             if (sQwMissing.Length > 0) AppliedLog().Add("queuewake: not found: " + sQwMissing);
@@ -55,27 +55,22 @@ namespace Ts3Fixes
         static void QueueWakeWorldLoad() { sQwMarks.Clear(); }
 
         // queuewake (docs/686 §23): the idle loop of a household Sim is about to sleep: note until when.
-        public class QwIdleHook
+        // Sim.LoopIdle step, after the idle (LoopIdleHook, LoopIdleHook.cs): the posture's idle can yield (RequestState); after it
+        // nothing yields before the loop's sleep
+        static void QwIdleAfter(Sim me)
         {
-            public void IdleHook()
+            try
             {
-                IdleOrig();  // first: the posture's idle can yield (RequestState); after it nothing yields before the loop's sleep
-                Sim me = (Sim)(object)this;
-                try
+                Sims3.Gameplay.ActorSystems.InteractionQueue q = me.InteractionQueue;
+                if (q != null && q.Count == 0 && q.GetCurrentInteraction() == null && q.TransitionInteraction == null && Simulator.CurrentTask == me.ObjectId && IsPlayerSim(me))
                 {
-                    Sims3.Gameplay.ActorSystems.InteractionQueue q = me.InteractionQueue;
-                    if (q != null && q.Count == 0 && q.GetCurrentInteraction() == null && q.TransitionInteraction == null && Simulator.CurrentTask == me.ObjectId && IsPlayerSim(me))
-                    {
-                        uint t = QueueWakeCore.Sleep(AutonomyRestrictions.IsAnyAutonomyEnabled(me), me.Autonomy != null && me.Autonomy.InAutonomyManagerQueue, sQwOff, sQwIn, sQwNot);
-                        if (t != 0) { if (sQwMarks.Count < 512) sQwMarks[me.ObjectId.Value] = Simulator.TicksElapsed() + t; }
-                        else sQwMarks.Remove(me.ObjectId.Value);
-                    }
+                    uint t = QueueWakeCore.Sleep(AutonomyRestrictions.IsAnyAutonomyEnabled(me), me.Autonomy != null && me.Autonomy.InAutonomyManagerQueue, sQwOff, sQwIn, sQwNot);
+                    if (t != 0) { if (sQwMarks.Count < 512) sQwMarks[me.ObjectId.Value] = Simulator.TicksElapsed() + t; }
+                    else sQwMarks.Remove(me.ObjectId.Value);
                 }
-                catch (ResetException) { throw; }
-                catch (Exception e) { QwError(e); }
             }
-
-            public void IdleOrig() { }  // receives Sim.LoopIdle's original body (or the hook stacked before ours)
+            catch (ResetException) { throw; }
+            catch (Exception e) { QwError(e); }
         }
 
         // queuewake: an entry was added; wake the Sim's idle loop when this is its first entry.
