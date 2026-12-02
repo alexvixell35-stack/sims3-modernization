@@ -172232,6 +172232,7 @@
       }
     ]
   },
+  {"id": "cartrip-check", "switches": ["cartrip", "cartriplog"], "bug": "An NPC nobody can see still drives every metre of a car leg across town (79-90 % of long NPC routes have one, docs/691 §4); the trip shortcuts act only at the trip start (docs/693)", "fix": "ts3fixes CarTrip.cs / CarTripCore.cs: cartrip (a tracked NPC drive that camsafe CsDecideRider calls unseen, with >= kCarTripMinM m left, is ended through FollowRouteAction.Kill(Success) and the car set at the leg end; EA gets the Sim out and walks the last path), cartriplog (measure, count would-cuts)", "save": "a new game from Sunset Valley or Bridgeport, speed fast, route storm", "note": "Read with CarTripCheck result | run (reflect_call Ts3Fixes.Fixes.CarTripCheck); compare cartriplog vs cartrip arms"},
   {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
@@ -175417,6 +175418,5 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
-  },
-  {"id": "cartrip-check", "bug": "An NPC nobody can see still drives every metre of a car leg across town (79-90 % of long NPC routes have one, docs/691 §4); the trip shortcuts act only at the trip start (docs/693)", "fix": "ts3fixes CarTrip.cs / CarTripCore.cs: cartrip (a tracked NPC drive that camsafe CsDecideRider calls unseen, with >= kCarTripMinM m left, is ended through FollowRouteAction.Kill(Success) and the car set at the leg end; EA gets the Sim out and walks the last path), cartriplog (measure, count would-cuts)", "save": "a new game from Sunset Valley or Bridgeport, speed fast, route storm", "note": "Read with CarTripCheck result | run (reflect_call Ts3Fixes.Fixes.CarTripCheck); compare cartriplog vs cartrip arms"}
+  }
 ]
