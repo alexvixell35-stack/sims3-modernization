@@ -157,6 +157,12 @@ namespace Ts3Fixes
                 if (d == NextPlanCore.kActiveDelay) c[kNpKeptDelay]++; else if (d == NextPlanCore.kBudget) c[kNpBudget]++; else c[kNpSkipped]++;
                 return false;
             }
+            // EA's AutonomyManager already holds this Sim (queued from an idle before its last action, or its search runs and has
+            // yielded: the flag clears only after TryFindBestAction), or a search of another kind (social, posture, generic) of
+            // this Sim has yielded: a second search on the same Autonomy shares its scorer and best-score table with that one
+            // (RunAutonomy's ClearScoring frees the other's table; "List has changed" on the scorer's ArrayLists). EA's pass
+            // comes anyway. Search type Autonomy alone is not asked: EA leaves it set after an interrupted search.
+            if (a.InAutonomyManagerQueue || a.CurrentSearchType > AutonomySearchType.Autonomy) { c[kNpSkipped]++; return false; }
             if (!NpOn(me, g.Hh)) { c[kNpWould]++; return false; }
             if (!g.Hh) sNpBudgetLeft--;
             c[kNpPass]++;
@@ -296,10 +302,25 @@ namespace Ts3Fixes
             if (g.SearchAt == t0) { g.SearchMs = System.Environment.TickCount - t0; PatchCounters()[kNpSearches]++; }
         }
 
+        // the innermost frame of the stack, so a logged error names its site
+        static string NpWhere(Exception e)
+        {
+            try
+            {
+                string st = e.StackTrace;
+                if (st == null) return "";
+                st = st.Trim();
+                int nl = st.IndexOf('\n');
+                if (nl > 0) st = st.Substring(0, nl).Trim();
+                return st.Length == 0 ? "" : " [" + (st.Length > 160 ? st.Substring(0, 160) : st) + "]";
+            }
+            catch (Exception) { return ""; }
+        }
+
         static void NpError(Exception e)
         {
             int n = PatchCounters()[kNpErrors]++;
-            sNpLastError = "nextplan: error: " + e.GetType().Name + ": " + e.Message;
+            sNpLastError = "nextplan: error: " + e.GetType().Name + ": " + e.Message + NpWhere(e);
             if (n < 3) DiagLine(sNpLastError);
         }
 
