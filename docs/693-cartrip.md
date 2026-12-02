@@ -1,6 +1,6 @@
 # 693. cartrip: an unseen NPC's car drive ended mid-trip at its leg end
 
-Status: built 2026-11-26, default off (`cartrip`, `cartriplog`). Proof: placement proven in game (99 %); **not pushed**: Sunset Valley route fails rise (GoToLot locked-portal plans), §5.
+Status: built 2026-11-26, lockguard 2026-12-01, default off (`cartrip`, `cartriplog`). Proof: placement proven in game (99 %); the Sunset Valley locked-portal rise of s676b is NPC pets, not cut drives (§5.3, s960).
 
 ## 1. Why
 
@@ -135,13 +135,72 @@ Readings:
   30 min in BP), not CPU.
 - **Route fails: SV up, BP down.** SV 415 -> 607 (v1 765); the rise is GoToLot plans failing with
   FailedBecauseDestinationPortalLocked (97 -> 538, spread over many NPCs, top Sim 47). BP 305 -> 206, no such fails in either
-  arm. Cause [inferred]: an NPC whose GoToLot target is closed to it (locked door) retries the trip; EA's drive spaced the
+  arm. Cause [inferred at the time, refuted in §5.3]: an NPC whose GoToLot target is closed to it (locked door) retries the trip; EA's drive spaced the
   retries ~15 sim-min apart, the cut makes them back to back. Not checked per Sim.
-- **Not pushed** (task rule: SV route fails must be no higher than the off arm). Next: confirm the retry loop per Sim
+- (s676) Next: confirm the retry loop per Sim (done in §5.3)
   (log the GoToLot target lot and its lock state at each r18 fail), then either leave drives whose trip target refuses
   the Sim (`Lot` portal locked for it) to EA, or ask EA's own GoToLot test before cutting; rerun SV.
 
-Proof status: **built, placement proven in game (SV + BP), no CPU gain measured, SV route-fail regression open; default off.**
+Proof status (s676/s677): built, placement proven in game (SV + BP), no CPU gain measured; the SV locked-portal rise is
+explained in §5.3.
+
+### 5.3 The SV locked-portal rise: NPC pets, not cut drives (s678b, s960) [measured]
+
+**Where the fails sit.** The `sim_health` census, last snapshot of each arm (cumulative over the run), split by group.
+Pets are dogs and cats:
+
+| run | build | NPC route fails, all | human NPCs | pets | locked-portal fails, all | human NPCs | pets |
+|---|---|---:|---:|---:|---:|---:|---:|
+| s670a | off | 419 | 216 | 149 | 112 | 2 | 95 |
+| s676b | v2 | 609 | 132 | 474 | 418 | 3 | 414 |
+| s678b | v2 + target-lot lock skip | 633 | 256 | 363 | 309 | 0 | 300 |
+| s960a | off (upstream main base) | 270 | 210 | 52 | 43 | 0 | 40 |
+| s960b | v2 + lockguard (upstream main base) | 574 | 269 | 280 | 247 | 0 | 241 |
+| SV arms of other fixes, no cartrip (s640a/b, s642b, s693a/b) | - | 289-1,030 | 167-392 | 19-811 | 20-702 | 0-33 | 15-700 |
+
+- Every arm's locked-portal fails are NPC pets, mostly puppies and kittens. Human NPCs have 0-3 in every arm, and
+  **0 human NPC GoToLot locked fails** in any of them. Cartrip never tracks pets: `CtBegin` takes only humans driving a car.
+- What the pets do: an NPC puppy or kitten at home keeps queueing GoToLot to a community lot, and every plan fails
+  FailedBecauseDestinationPortalLocked for hours (s960b: Miley Wolff 4,433 -> 13,920 sim-min and Nashira Clavell 8,794 ->
+  14,190 sim-min, about 230 of the 300 logged lines). That is EA's behaviour and runs with or without cartrip: s960a's
+  CC Langerak does the same.
+- Which pets get stuck changes between runs (a different 2-5 pets each time). The pet count swings 15-700 across SV
+  arms that have nothing to do with cartrip. The rise from s670a to s676b is that swing.
+
+**Per-plan log (s960, `CtPlanLocked` lines from RflPlan, both arms).** Each FailedBecauseDestinationPortalLocked plan of
+an NPC is logged with its target lot, the doors on that lot that refuse the Sim (EA's `CommonDoor.IsAllowedThrough`),
+and the sim-minutes since the Sim's own last cut and its household's last cut:
+
+| | s960a off | s960b on |
+|---|---:|---:|
+| NPC locked plan fails | **284** (pets 283) | **268** (pets 266) |
+| of them within 30 sim-min of the Sim's own cut | - | **0** |
+| pet fails within 30 sim-min of a household member's cut | - | 10 |
+| lockguard kept (drive left to EA: the Sim had a locked plan in the last 30 sim-min) | - | 0 |
+
+The stuck kittens' household cuts came 48-567 sim-min before their fails, and their retry loop runs before and after
+them. s678b agrees: lock skips 0, and of 333 NPC locked fails, 0 came within 60 sim-min of the Sim's own cut.
+
+**Cut drives (s960b).** 982 cut, 962 placed (the Sim gets out beside the car at the leg end), 20 kills lost (15 car or
+Sim gone, 5 terminated), 1 snap, 1 late-seen, errors 0. 452 km of driving skipped in 30 min.
+
+**Readings.**
+- The rule "SV locked-portal fails at or below the off arm" holds on the per-plan count (268 vs 284). Locked fails of
+  the Sims cartrip acts on are 0 in both counts.
+- The census total (247 vs 43) depends on which pets EA leaves stuck at home in that run. It is not tied to cut drives.
+- Human NPC route fails in the census: 210 off, 269 on (s960); 216 off, 132 on (s676b); 256 on (s678b). Across unrelated
+  SV arms the range is 167-392, so no direction is shown.
+- **lockguard** (CarTrip.cs `CtRecentLock`) stays as a guard. A drive whose Sim had a FailedBecauseDestinationPortalLocked
+  plan in the last 30 sim-min (`sAfcLock`, AutonomyFailCooldown.cs) is left to EA, so a lot that refused the Sim is
+  never reached sooner. It never fired in s960b. No door lock is touched or bypassed, no player Sim is in scope, and the
+  Sim walks from the curb as EA planned.
+- Setup note: s800 (the same package on native ci-45754579321) crashed right after the game loaded (eip 0, an old native
+  under a package built on upstream main). s960 used native ci-46647389636 (0.36.308) in both arms.
+- Lead, not cartrip: NPC puppies and kittens retrying GoToLot for hours against a locked home portal are an EA autonomy
+  loop on their own. A separate pet fix could look at it.
+
+Proof status: **built, placement proven in game (SV + BP); in SV the locked-portal fails are pets and not tied to cut
+drives; per-plan locked fails 268 on vs 284 off (s960); no CPU gain measured; default off.**
 
 ## 6. Lead: NPC car spawn cost (not built)
 

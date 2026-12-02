@@ -1,5 +1,5 @@
 // Offline self-check of the game-independent rules of cartrip
-// (mods/ts3fixes/src/CarTripCore.cs, docs/691). Windows (.NET Framework csc), or TS3_CSC on Linux.
+// (mods/ts3fixes/src/CarTripCore.cs, docs/693). Windows (.NET Framework csc), or TS3_CSC on Linux.
 //   node tools/selftest/cartrip/run.ts
 import { execFileSync, CSC } from '../csc-shim.ts';
 import { mkdirSync } from 'node:fs';
