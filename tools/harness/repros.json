@@ -112031,6 +112031,73 @@
     ]
   },
   {
+    "id": "carseatbridge-check",
+    "bug": "SittingInVehicle.Idle (Vehicle.PutIn, car passengers in GoHereWith trips) calls MakeRequest(false) on the Sim's BridgeOrigin; when that bridge's state machine was disposed (driver handle 0, HandleEventsAsynchronously false) RequestState throws SacsErrorException('') and the passenger is reset (Isla Paradiso natural runs 2026-11-30..12-02, 3 in one 60 min run; #814 error 4)",
+    "fix": "ts3fixes CarSeatBridge.cs: carseatbridge (default off)",
+    "save": "Baseline-BP",
+    "note": "No Sim is touched: the check makes a service car out of world, acquires and disposes a state machine on it. 3 rounds in one load. The switch itself is proven by natural Isla Paradiso runs (counter 2016).",
+    "expect": "every result step passes",
+    "steps": [
+      {
+        "cmd": "reflect_call_async",
+        "args": {
+          "path": "Ts3Fixes.Fixes.CarSeatBridgeCheck",
+          "args": [
+            ""
+          ]
+        },
+        "waitS": 10,
+        "note": "round 1: a service car's state machine is disposed; the detector must see it (and not the live one) and EA's MakeRequest(false) on a bridge to it must throw SacsErrorException"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.CarSeatBridgeResult"
+        },
+        "waitS": 1,
+        "note": "throws unless the check ended as expected"
+      },
+      {
+        "cmd": "reflect_call_async",
+        "args": {
+          "path": "Ts3Fixes.Fixes.CarSeatBridgeCheck",
+          "args": [
+            ""
+          ]
+        },
+        "waitS": 10,
+        "note": "round 2: a service car's state machine is disposed; the detector must see it (and not the live one) and EA's MakeRequest(false) on a bridge to it must throw SacsErrorException"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.CarSeatBridgeResult"
+        },
+        "waitS": 1,
+        "note": "throws unless the check ended as expected"
+      },
+      {
+        "cmd": "reflect_call_async",
+        "args": {
+          "path": "Ts3Fixes.Fixes.CarSeatBridgeCheck",
+          "args": [
+            ""
+          ]
+        },
+        "waitS": 10,
+        "note": "round 3: a service car's state machine is disposed; the detector must see it (and not the live one) and EA's MakeRequest(false) on a bridge to it must throw SacsErrorException"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.CarSeatBridgeResult"
+        },
+        "waitS": 1,
+        "note": "throws unless the check ended as expected"
+      }
+    ]
+  },
+  {
     "id": "rolenullpurge-check",
     "bug": "RoleManagerTask dies on a NullReferenceException in RoleManager.VerifyRoleGivingObjectRoles (sl1 2026-11-17, Starlight Shores): a null list or null Role in mRoles; the task catches only ResetException, so roles stop refilling",
     "fix": "ts3fixes RoleNullPurge.cs: rolenullpurge (default off)",

@@ -356,6 +356,7 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
     <kErrorTrapLoop value="True" />
     <kFightStayCap value="True" />
     <kLoopIdleBridge value="True" />
+    <kCarSeatBridge value="False" />
     <kBookHand value="True" />
     <kBookHandDiag value="False" />
     <kPetPoolOrphan value="True" />
