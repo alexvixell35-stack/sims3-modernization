@@ -71789,6 +71789,96 @@
     ]
   },
   {
+    "id": "follower-vehicle-deleted",
+    "bug": "SimRoutingComponent.GetProperLeader asks each follower CanBePreferredLeader when the leader has no car; a follower Sim that was already deleted (components gone) throws a NullReferenceException in Sim.GetOwnedAndUsableVehicle (Inventory.FindAll), which ends the leader's trip (known script error ea-follower-vehicle-nre).",
+    "fix": "ts3fixes FollowVeh.cs: followveh / followvehhh (default off), docs/886",
+    "save": "any world with an NPC household",
+    "note": "FollowVehCheck 'prep' makes a throwaway NPC next to an NPC leader with no car and deletes it; 'run' (a few seconds later) calls the game's GetProperLeader with [deleted Sim], then with the list the hook gives the game.",
+    "expect": "off: 'verdict: BROKEN' (game's list threw NullReferenceException, list given 1 follower, threw). on: 'verdict: FIXED' (list given 0 followers, ok), 5250 +1, 5251 +1, 5252 +1, 5255 +0.",
+    "steps": [
+      {
+        "cmd": "patches",
+        "args": {
+          "followveh": false
+        },
+        "note": "off first",
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FollowVehCheck",
+          "args": [
+            "prep"
+          ]
+        },
+        "waitS": 15
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FollowVehCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "note": "off: EA's path"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "followveh": true
+        },
+        "note": "on",
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FollowVehCheck",
+          "args": [
+            "prep"
+          ]
+        },
+        "waitS": 15
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FollowVehCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "note": "on: the fix"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FollowVehCheck",
+          "args": [
+            "result"
+          ]
+        }
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "followveh": false
+        },
+        "note": "back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "followveh": false
+        }
+      }
+    ]
+  },
+  {
     "id": "bubblebar-pipe-null",
     "bug": "BubbleBar+BlowBubbles.Run uses the pipe prop (SetHiddenFlags) before its null check, so a pipe that was not created throws a NullReferenceException instead of EA's StandardExit/return false (docs/555 §7)",
     "fix": "ts3fixes BubblePipeGuard.cs: bubblepipeguard (default off), docs/555 §7",
