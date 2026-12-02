@@ -1856,7 +1856,7 @@ namespace Ts3Fixes
         // would / no better sink / exempt / errors / EA's sink free / not a sink / lines / to kitchen / handed in / hand-in would / capped / washed / left down / moved while hidden / washer stopped first / shown again / merged dishes; 5080-5087 merge would / stack full / spare / carrier stopped or full / locked-room sink skipped / no surface by the sink (seen) / floor put-down (unseen) / put-down on screen; 5088-5089 spare.
         // [4692-4699] stairflow / stairtimelog (StairFlow.cs, docs/686 §32): stair, ladder and spiral uses timed / approaches without the stop anim / would, off / kept (angle over kStairFlowDeg) / exits without the start anim / exit would, off / exempt / errors.
         // [4820-4839] reachcache (ReachCache.cs, docs/688): verdicts / refuse / acted / right / WRONG / missed locked / unknown dest / start unplaced / order exempt / out of scope / autonomy pairs left out / memo records / memo stale / floods / flood hits / errors / household acted / right with locked / dest overflow; 4839 spare.
-        const int kCounterSlots = 5110;  // 4960 from #752 (nextplan 4940-4959); 5110: doorseat 4980-4999, sinkfree 5000-5019 and 5080-5089, seatclash 5020-5039, fridgeshare 5040-5059, mopclaim 5060-5079, familybath 5090-5099, cleandefer 5100-5109 (other branches)
+        const int kCounterSlots = 5250;  // 5250: petlock 5240-5249 (post/petlock-1202); 4960 from #752 (nextplan 4940-4959); 5110: doorseat 4980-4999, sinkfree 5000-5019 and 5080-5089, seatclash 5020-5039, fridgeshare 5040-5059, mopclaim 5060-5079, familybath 5090-5099, cleandefer 5100-5109 (other branches)
         // [5090-5099] familybath (FamilyBath.cs, docs/686 §44; reserved 2026-11-27): household members let in / would / joined Sim accepted /
         // modest / not family / door locked by the player / let in on screen / errors / lines / planner asks answered open.
         // [4590-4595] readwalk (ReadWalk.cs, docs/686 §22): walks to the sit slot instead of the 3-5 m walk / while the child gets in / would, off /
@@ -2832,6 +2832,9 @@ namespace Ts3Fixes
                 case "futuredescendantsize0": return Instantiator.kFutureDescendantSize0;
                 case "junglegymexitqueue": return Instantiator.kJungleGymExitQueue;
                 case "wildhorselot": return Instantiator.kWildHorseLot;
+                case "petlock": return Instantiator.kPetLock;  // PetLock.cs (docs/694): an NPC pet's trips from a spot it failed locked from end at once, off
+                case "petlockhh": return Instantiator.kPetLockHh;  // PetLock.cs: the same for household and selected pets, off
+                case "petlocklog": return Instantiator.kPetLockLog;  // PetLock.cs: records and counts (no refusal), one line per record / refusal
                 case "wildlotskip": return Instantiator.kWildLotSkip;        // off (WildLotSkip.cs, docs/656 §8.3)
                 case "petstartleskip": return Instantiator.kPetStartleSkip;  // off (PetStartleSkip.cs, docs/656 §8.1)
                 case "petlonghome": return Instantiator.kPetLongHome;        // off (PetLongHome.cs, docs/656 §8.2)
@@ -4168,9 +4171,13 @@ namespace Ts3Fixes
             public bool RunHook()
             {
                 Sims3.Gameplay.Actors.Sim sim = Actor as Sims3.Gameplay.Actors.Sim;
+                if (PlkBefore(sim, Target, this, "GoToLot")) return false;  // petlock (PetLock.cs, docs/694): a pet's trip that failed locked from this spot
+                Lot from = sim != null ? sim.LotCurrent : null;
                 PlhBefore(sim, Target, Followers, "gotolot");  // docs/656 §8.2 petlonghome (PetLongHome.cs): pets only, off by default
                 if (sim != null && (Followers == null || Followers.Count == 0)) ShortcutToLot(sim, Target, "gotolot", 13);
-                return RunOrig();
+                bool r = RunOrig();
+                PlkAfter(sim, Target, r, from, "GoToLot");
+                return r;
             }
             public bool RunOrig() { return false; } // receives GoToLot.Run's original header
         }
@@ -4200,6 +4207,8 @@ namespace Ts3Fixes
                     mFollowers = new List<Sims3.Gameplay.Actors.Sim>();
                     return Arrive();
                 }
+                if (PlkBefore(Actor, Target, this, "VisitCommunityLot")) return false;  // petlock (PetLock.cs, docs/694): a pet's trip that failed locked from this spot
+                Lot plkFrom = Actor.LotCurrent;
                 if (mFollowers == null || mFollowers.Count == 0) PlhBefore(Actor, Target, null, "visit");  // petlongvisit (PetLongHome.cs, docs/656 §4.3)
                 if ((mFollowers == null || mFollowers.Count == 0) && ShortcutToLot(Actor, Target, "visit", 7))
                 {
@@ -4211,6 +4220,7 @@ namespace Ts3Fixes
                 try
                 {
                     bool r = RunOrig();
+                    PlkAfter(actor, Target, r, plkFrom, "VisitCommunityLot");  // petlock (PetLock.cs, docs/694): a pet's trip that failed locked
                     if (r || trip == null || !trip.Finished || actor.HasBeenDestroyed || actor.LotCurrent != Target) return r;
                     // visitwalkfinish ended the walk on the lot and Run took it as a failed route: Run's own arrival step
                     actor.RemoveExitReason(Sims3.Gameplay.Actors.ExitReason.RouteFailed);
