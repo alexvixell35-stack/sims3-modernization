@@ -31,6 +31,7 @@ namespace Ts3Fixes
             public void IdleHook()
             {
                 Sim sim = (Sim)(object)this;
+                if (sim.BridgeOrigin != null) BgLoopIdle(sim, ShortcutOn("bridgeguard"));  // BridgeGuard.cs
                 BridgeOrigin bo = sim.BridgeOrigin;
                 if (bo == null) { IdleOrig(); return; }
                 try { IdleOrig(); }

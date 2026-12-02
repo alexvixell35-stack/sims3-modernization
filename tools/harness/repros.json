@@ -112032,7 +112032,7 @@
   },
   {
     "id": "bridgeguard-check",
-    "bug": "SittingInVehicle.Idle (car passengers) and SocialComponent.GoToStance (social stance changes) play the Sim's BridgeOrigin on its old state machine; when that machine was disposed, or another task is inside a yielding request on it (HandleEventsAsynchronously false), and the bridge's flags carry kClearQueue or kInterrupt, RequestState throws SacsErrorException('') and the Sim is reset (Isla Paradiso natural runs 2026-11-30..12-02: car seat in 5 of 10 runs, up to 3 in one 60 min run, #814 error 4; GoToStance in 3 of 10)",
+    "bug": "SittingInVehicle.Idle (car passengers), SocialComponent.GoToStance (social stance changes) and Sim.LoopIdle play the Sim's BridgeOrigin on its old state machine; when that machine was disposed, or another task is inside a yielding request on it (HandleEventsAsynchronously false), and the request yields or the bridge's flags carry kClearQueue or kInterrupt, RequestState throws SacsErrorException('') and the Sim is reset (Isla Paradiso natural runs 2026-11-30..12-02: car seat in 5 of 10 runs, up to 3 in one 60 min run, #814 error 4; GoToStance in 3 of 10; LoopIdle 4 times in Twinbrook and Isla Paradiso)",
     "fix": "ts3fixes BridgeGuard.cs: bridgeguard (default off)",
     "save": "Baseline-BP",
     "note": "No Sim is touched: the check makes a service car out of world and acquires two state machines on it; one is made busy (HandleEventsAsynchronously false), both are then disposed. 3 rounds in one load. The switch itself is proven by natural Isla Paradiso runs (counters 2016 and 2018, bridgeguard: lines).",
