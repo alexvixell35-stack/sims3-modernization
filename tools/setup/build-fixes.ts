@@ -276,6 +276,9 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
     <kFamilyBathHh value="True" />
     <kFamilyBathLog value="False" />
     <kWildLotSkip value="False" />
+    <kPetFloor value="False" />
+    <kPetFloorHh value="False" />
+    <kPetFloorLog value="False" />
     <kWildLotSkipHours value="6" />
     <kWildLotSkipWalkHours value="8" />
     <kUnseenBoatGenBoat value="True" />
