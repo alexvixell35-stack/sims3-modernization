@@ -1,0 +1,156 @@
+// A chain of game test queues run one at a time, outside any AI session (replaces the hand-written probe-out/queue/chain-*.sh).
+//   node tools/harness/chain.ts start <name> [--stop-on-fail] <queue-spec>...   detach, print PID and log path
+//   node tools/harness/chain.ts status <name>                                   current queue, done / left, exit codes
+//   node tools/harness/chain.ts stop <name>                                     kill the chain and its queue child, by PID only
+//   node tools/harness/chain.ts --self-test
+// queue-spec: `path/to/queue.json` (relative to this checkout's repo root) or `<worktree-dir>:<queue.json path>` (the queue lives in
+// that worktree; it runs with cwd = the worktree, so its own queue.ts, game-copy junction and pinned builds are used). A relative
+// worktree-dir is resolved from the repo root.
+// Before each queue the chain waits (poll 30 s) until `track.ts status` shows no job, no game and no queue, then runs
+// `node tools/harness/queue.ts <q> < /dev/null`. A FAIL (non-zero exit) goes on to the next queue unless --stop-on-fail.
+// State probe-out/queue/chain-<name>.json, log chain-<name>.log (hold.ts QUEUE_DIR: shared by all worktrees). track.ts lists the
+// running chain in "chains:" as chain-<name>.ts and `track.ts stop|switch` kills it like a chain script. Two chains never start
+// a queue at the same moment: chain-run.lock (mkdir, holder pid) is held while a queue runs.
+import { execFileSync, spawn, spawnSync } from 'node:child_process';
+import { closeSync, existsSync, mkdirSync, openSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
+import { isAbsolute, join, resolve } from 'node:path';
+import { QUEUE_DIR } from './hold.ts';
+
+const HERE = import.meta.dirname, ROOT = resolve(HERE, '..', '..');
+const stamp = () => new Date().toISOString().replace('T', ' ').slice(0, 19);
+const sleep = (ms: number) => new Promise(r => setTimeout(r, ms));
+
+export type Q = { spec: string; cwd: string; queue: string; status: 'wait' | 'run' | 'done'; start?: string; end?: string; exit?: number };
+export type State = { name: string; pid: number; child?: number; stopOnFail: boolean; started: string; ended?: string; stopped?: string; queues: Q[] };
+
+// `C:\x\wt:tools/..json` has a drive colon: split at the last colon that is not a drive letter prefix
+export function parseSpec(spec: string, root = ROOT): { cwd: string; queue: string } {
+  if (!/\.json$/i.test(spec)) throw new Error(`queue spec "${spec}": expected path/to/queue.json or <worktree-dir>:<queue.json>`);
+  const m = /^((?:[A-Za-z]:)?[^:]+?):(?![\\/])(.+)$/.exec(spec); // an optional drive colon (C:\) is not the separator
+  if (!m) return { cwd: root, queue: spec };
+  return { cwd: isAbsolute(m[1]) ? resolve(m[1]) : resolve(root, m[1]), queue: m[2] };
+}
+
+// track.ts status text -> what is busy ('' = idle)
+export function busyFrom(statusText: string): string {
+  const busy: string[] = [];
+  for (const k of ['job', 'game', 'queues']) { const m = new RegExp(`^${k}:\\s+(.*)$`, 'm').exec(statusText); if (!m) return `no "${k}:" line in track.ts status`; if (m[1].trim() !== '-') busy.push(`${k} ${m[1].trim()}`); }
+  return busy.join('; ');
+}
+
+const paths = (name: string, dir = QUEUE_DIR) => ({ state: join(dir, `chain-${name}.json`), log: join(dir, `chain-${name}.log`), lock: join(dir, 'chain-run.lock') });
+const readState = (f: string): State | null => { try { return JSON.parse(readFileSync(f, 'utf8')); } catch { return null; } };
+const writeState = (f: string, s: State) => { writeFileSync(f + '.tmp', JSON.stringify(s, null, 1)); renameSync(f + '.tmp', f); };
+const alive = (pid: number) => { try { process.kill(pid, 0); return true; } catch (e: any) { return e.code === 'EPERM'; } };
+
+export type Deps = { idle: () => string; runQueue: (q: Q, onPid: (pid: number) => void) => Promise<number>; sleep: (ms: number) => Promise<void>; log: (m: string) => void; save: (s: State) => void; lock: () => boolean; unlock: () => void; pollMs: number };
+export async function runChain(s: State, d: Deps): Promise<State> {
+  for (const q of s.queues) {
+    for (let n = 0; ; n++) {
+      const why = d.idle();
+      if (!why && d.lock()) break;
+      if (n % 20 === 0) d.log(`waiting before ${q.queue}: ${why || 'another chain starts a queue'}`);
+      await d.sleep(d.pollMs);
+    }
+    q.status = 'run'; q.start = stamp(); d.save(s); d.log(`start ${q.queue} (cwd ${q.cwd})`);
+    try { q.exit = await d.runQueue(q, pid => { s.child = pid; d.save(s); }); } finally { d.unlock(); }
+    q.status = 'done'; q.end = stamp(); s.child = undefined; d.save(s);
+    d.log(`end ${q.queue} exit=${q.exit}`);
+    if (q.exit !== 0 && s.stopOnFail) { d.log(`stop: ${q.queue} failed and --stop-on-fail`); break; }
+  }
+  s.ended = stamp(); s.child = undefined; d.save(s); d.log('chain done');
+  return s;
+}
+
+export const summary = (s: State) => {
+  const cur = s.queues.find(q => q.status === 'run'), left = s.queues.filter(q => q.status === 'wait'), done = s.queues.filter(q => q.status === 'done');
+  const up = !s.ended && !s.stopped && alive(s.pid);
+  return [`chain ${s.name}: ${s.ended ? `ended ${s.ended}` : s.stopped ? `stopped ${s.stopped}` : up ? `running (pid ${s.pid}${s.child ? `, queue pid ${s.child}` : ''})` : 'DEAD (process gone without ending)'}`,
+    `current:  ${cur ? `${cur.queue} since ${cur.start}` : '-'}`, `done:     ${done.length}${done.length ? ` ${done.map(q => `${q.queue.replace(/^.*[\\/]/, '').replace(/\.json$/, '')}=${q.exit}`).join(' ')}` : ''}`,
+    `left:     ${left.length}${left.length ? ` ${left.map(q => q.queue.replace(/^.*[\\/]/, '').replace(/\.json$/, '')).join(' ')}` : ''}`];
+};
+
+function killPid(pid: number) { // by PID only, with its children
+  try { if (process.platform === 'win32') execFileSync('taskkill', ['/T', '/F', '/PID', String(pid)], { stdio: 'ignore', timeout: 15000 }); else process.kill(pid, 'SIGTERM'); return true; } catch { return false; }
+}
+
+function realDeps(name: string): Deps {
+  const p = paths(name);
+  return {
+    pollMs: 30000, sleep, save: s => writeState(p.state, s), log: m => console.log(`${stamp()} chain ${name}: ${m}`),
+    idle: () => { const r = spawnSync(process.execPath, [join(HERE, 'track.ts'), 'status'], { encoding: 'utf8', timeout: 90000, stdio: ['ignore', 'pipe', 'pipe'] }); return r.error || r.status !== 0 ? `track.ts status failed (${r.error?.message ?? `exit ${r.status}`})` : busyFrom(r.stdout); },
+    lock: () => {
+      try { mkdirSync(p.lock); } catch (e: any) {
+        if (e.code !== 'EEXIST') throw e;
+        const pid = Number(readFileSync(join(p.lock, 'pid'), 'utf8').trim());
+        if (pid && alive(pid)) return false;
+        rmSync(p.lock, { recursive: true, force: true }); try { mkdirSync(p.lock); } catch { return false; }
+      }
+      writeFileSync(join(p.lock, 'pid'), String(process.pid)); return true;
+    },
+    unlock: () => rmSync(p.lock, { recursive: true, force: true }),
+    runQueue: (q, onPid) => new Promise(res => {
+      const c = spawn(process.execPath, ['tools/harness/queue.ts', q.queue], { cwd: q.cwd, stdio: ['ignore', 'inherit', 'inherit'] });
+      if (c.pid) onPid(c.pid);
+      c.on('error', e => { console.log(`${stamp()} chain ${name}: spawn failed: ${e.message}`); res(127); });
+      c.on('exit', (code, sig) => res(code ?? (sig ? 128 : 1)));
+    }),
+  };
+}
+
+const [cmd, ...rest] = process.argv.slice(2);
+if (cmd === '--self-test') {
+  const assert = (await import('node:assert')).strict;
+  assert.deepEqual(parseSpec('tools/harness/queues/a.json', '/r'), { cwd: '/r', queue: 'tools/harness/queues/a.json' });
+  assert.deepEqual(parseSpec('/x/wt:tools/harness/queues/a.json', '/r'), { cwd: resolve('/x/wt'), queue: 'tools/harness/queues/a.json' });
+  if (process.platform === 'win32') assert.deepEqual(parseSpec('C:\\x\\wt:tools/q/a.json', 'C:\\r'), { cwd: resolve('C:\\x\\wt'), queue: 'tools/q/a.json' });
+  assert.deepEqual(parseSpec('C:\\r\\q\\a.json', 'C:\\r'), { cwd: 'C:\\r', queue: 'C:\\r\\q\\a.json' });
+  assert.deepEqual(parseSpec('.claude/worktrees/w:q/a.json', '/r'), { cwd: resolve('/r', '.claude/worktrees/w'), queue: 'q/a.json' });
+  assert.throws(() => parseSpec('/x/wt:q/a.txt', '/r'), /\.json/); assert.throws(() => parseSpec('nope', '/r'), /expected/);
+  const st = (j: string, g: string, q: string) => `hold:        -\njob:         ${j}\ngame:        ${g}\nchains:      -\nqueues:      ${q}\nmain.lock:   -\n`;
+  assert.equal(busyFrom(st('-', '-', '-')), '');
+  assert.equal(busyFrom(st('x pid 5 alive', '-', 'a.json pid 9')), 'job x pid 5 alive; queues a.json pid 9');
+  assert.equal(busyFrom(st('-', 'TS3W.exe 4', '-')), 'game TS3W.exe 4'); assert.match(busyFrom('garbage'), /no "job:" line/);
+  const mkS = (stop: boolean): State => ({ name: 't', pid: process.pid, stopOnFail: stop, started: stamp(), queues: ['a', 'b', 'c'].map(n => ({ spec: n, cwd: '/r', queue: `${n}.json`, status: 'wait' as const })) });
+  const mkD = (exits: number[], busyFor = 0) => { const ev: string[] = []; let b = busyFor, locked = false, saves = 0;
+    const d: Deps = { pollMs: 0, sleep: async () => { ev.push('sleep'); }, log: m => ev.push(m), save: () => { saves++; }, idle: () => (b-- > 0 ? 'job x' : ''), lock: () => { assert.equal(locked, false); locked = true; return true; }, unlock: () => { locked = false; },
+      runQueue: async (q, onPid) => { onPid(77); return exits.shift()!; } };
+    return { d, ev, saves: () => saves, locked: () => locked }; };
+  { const m = mkD([0, 3, 0], 2), r = await runChain(mkS(false), m.d);
+    assert.deepEqual(r.queues.map(q => q.exit), [0, 3, 0], 'FAIL does not stop the chain'); assert.ok(r.ended && !r.child && !m.locked());
+    assert.equal(m.ev.filter(e => e === 'sleep').length, 2, 'waited 2 polls while busy'); assert.ok(m.saves() >= 7); assert.deepEqual(summary(r)[3], 'left:     0'); }
+  { const m = mkD([0, 3, 0]), r = await runChain(mkS(true), m.d);
+    assert.deepEqual(r.queues.map(q => q.status), ['done', 'done', 'wait'], '--stop-on-fail stops after the failure'); assert.match(summary(r)[3], /^left:     1 c$/); assert.match(summary(r)[2], /^done:     2 a=0 b=3$/); }
+  { // state file + lock round trip in a temp queue dir
+    const d = join(QUEUE_DIR, '..', `chain-selftest-${process.pid}`); mkdirSync(d, { recursive: true });
+    try { const p = paths('t', d); writeState(p.state, mkS(false)); assert.equal(readState(p.state)!.queues.length, 3); assert.equal(readState(join(d, 'none.json')), null);
+      mkdirSync(p.lock); writeFileSync(join(p.lock, 'pid'), String(process.pid)); assert.ok(existsSync(p.lock)); } finally { rmSync(d, { recursive: true, force: true }); } }
+  console.log('chain self-test ok');
+} else if (cmd === 'run') { // internal: the detached process
+  const name = rest[0], p = paths(name), s = readState(p.state);
+  if (!s) { console.error(`no state ${p.state}`); process.exit(2); }
+  s.pid = process.pid; writeState(p.state, s);
+  await runChain(s, realDeps(name));
+} else if (cmd === 'start') {
+  const stopOnFail = rest.includes('--stop-on-fail'), [name, ...specs] = rest.filter(a => a !== '--stop-on-fail');
+  if (!name || !/^[\w.-]+$/.test(name) || !specs.length) { console.error('usage: node tools/harness/chain.ts start <name> [--stop-on-fail] <queue-spec>...'); process.exit(2); }
+  const p = paths(name), old = readState(p.state);
+  if (old && !old.ended && !old.stopped && alive(old.pid)) { console.error(`chain ${name} already runs (pid ${old.pid})`); process.exit(2); }
+  const queues: Q[] = specs.map(spec => { const { cwd, queue } = parseSpec(spec); const f = resolve(cwd, queue); if (!existsSync(f)) { console.error(`queue not found: ${f}`); process.exit(2); } return { spec, cwd, queue, status: 'wait' as const }; });
+  mkdirSync(QUEUE_DIR, { recursive: true });
+  writeState(p.state, { name, pid: 0, stopOnFail, started: stamp(), queues });
+  const out = openSync(p.log, 'a');
+  const c = spawn(process.execPath, [join(HERE, 'chain.ts'), 'run', name], { detached: true, stdio: ['ignore', out, out], cwd: ROOT, windowsHide: true });
+  c.unref(); closeSync(out);
+  const s = readState(p.state)!; s.pid = c.pid ?? 0; writeState(p.state, s);
+  console.log(`chain ${name}: pid ${c.pid}, ${queues.length} queue(s), log ${p.log}`);
+} else if (cmd === 'status') {
+  const s = readState(paths(rest[0] ?? '').state); if (!s) { console.error(`no chain "${rest[0]}" (${paths(rest[0] ?? '').state})`); process.exit(2); }
+  for (const l of summary(s)) console.log(l);
+} else if (cmd === 'stop') {
+  const p = paths(rest[0] ?? ''), s = readState(p.state); if (!s) { console.error(`no chain "${rest[0]}"`); process.exit(2); }
+  const did = [s.child ? `queue ${s.child}: ${killPid(s.child) ? 'killed' : 'not running'}` : '', s.pid ? `chain ${s.pid}: ${killPid(s.pid) ? 'killed' : 'not running'}` : ''].filter(Boolean);
+  s.stopped = stamp(); s.child = undefined; for (const q of s.queues) if (q.status === 'run') { q.status = 'done'; q.exit = 130; q.end = stamp(); }
+  writeState(p.state, s); rmSync(p.lock, { recursive: true, force: true });
+  console.log(did.join('; ') || 'nothing running'); console.log('a running game is not closed here: node tools/harness/track.ts stop --after-job is the clean stop');
+} else { console.error('usage: node tools/harness/chain.ts start <name> [--stop-on-fail] <queue-spec>... | status <name> | stop <name> | --self-test'); process.exit(2); }

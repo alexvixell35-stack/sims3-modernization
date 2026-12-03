@@ -79,7 +79,10 @@ export function classify(all: Proc[], self = process.pid) {
   // a shell that only waits on a chain (an agent's `... track.ts wait-chain <chain>.sh`) is not that chain: counting it made waiters wait on each other forever
   const bashes = ps.filter(p => /^(bash|sh)(\.exe)?$/i.test(p.name) && CHAIN.test(p.cmd) && !/\bwait-chain\b/.test(p.cmd));
   // nohup'd scripts show as a bash with a bash parent running the same script: keep the outermost; an exec'd subshell has only an MSYS parent link
-  const chains = bashes.filter(p => !bashes.some(q => q.pid === p.ppid || (!!p.mppid && q.pid === p.mppid))).map(p => ({ ...p, script: basename(CHAIN.exec(p.cmd)![1].replace(/\\/g, '/')) }));
+  // chain.ts (docs/283): a detached `node chain.ts run <name>` is a chain too, listed as chain-<name>.ts
+  const nodeChains = ps.filter(p => /^node(\.exe)?$/i.test(p.name) && /harness[\\/]chain\.ts"?\s+run\s+[\w.-]+/.test(p.cmd)).map(p => ({ ...p, script: `chain-${/chain\.ts"?\s+run\s+([\w.-]+)/.exec(p.cmd)![1]}.ts` }));
+  const shChains = bashes.filter(p => !bashes.some(q => q.pid === p.ppid || (!!p.mppid && q.pid === p.mppid))).map(p => ({ ...p, script: basename(CHAIN.exec(p.cmd)![1].replace(/\\/g, '/')) }));
+  const chains = [...shChains, ...nodeChains];
   const queues = ps.filter(p => p.pid !== self && isQueue(p))
     .map(p => ({ ...p, queue: /--queue[ =]"?([^\s"]+)/.exec(p.cmd)?.[1] ?? /([^\s"\\/]+\.json)/.exec(p.cmd)?.[1] ?? '?' }));
   const tails = ps.filter(p => /^tail(\.exe)?$/i.test(p.name) && /-F/.test(p.cmd) && /probe-out[\\/]queue/.test(p.cmd))
@@ -191,7 +194,7 @@ export async function waitChain(e: Env, script: string) {
 // without an error (echo, tee), native ones (node, python) succeed, so the .out only had node lines [verified: repro in the
 // self-check]. bash now opens the .out itself (>>, MSYS append) and every child inherits that handle. TS3_CHAIN names the chain
 // for `track.ts marker`.
-export const chainName = (script: string) => basename(script).replace(/\.sh$/, '');
+export const chainName = (script: string) => basename(script).replace(/\.(sh|ts)$/, '');
 export function startChain(script: string, outF: string, cwd: string) {
   const git = 'C:\\Program Files\\Git\\bin\\bash.exe'; // not System32 bash.exe (WSL)
   const fwd = (p: string) => p.replace(/\\/g, '/');
@@ -382,6 +385,9 @@ if (import.meta.main) {
       // another process's shell waiting on the chain is not the chain (two waiters used to wait on each other forever)
       const waiter = [...ps, { pid: 40, ppid: 1, name: 'bash.exe', cmd: 'bash -c "source x.sh && timeout 7000 node tools/harness/track.ts wait-chain probe-out/queue/chain-mono.sh"' }];
       assert.deepEqual(classify(waiter, 0).chains.map(p => p.pid), [10], 'wait-chain shells are not chains');
+      // chain.ts run <name> (detached node) is a chain named chain-<name>.ts; its self-test / start / status calls are not
+      const nc = classify([...ps, { pid: 70, ppid: 1, name: 'node.exe', cmd: 'node C:/r/tools/harness/chain.ts run night1' }, { pid: 71, ppid: 1, name: 'node.exe', cmd: 'node tools/harness/chain.ts status night1' }], 0).chains;
+      assert.deepEqual(nc.filter(p => p.pid >= 70).map(p => [p.pid, p.script]), [[70, 'chain-night1.ts']]); assert.equal(chainName('chain-night1.ts'), 'chain-night1');
       // stale job-running (dead pid) + stale main.lock (no build process)
       writeFileSync(join(d, 'job-running'), 'j1 777'); mkdirSync(join(d, 'main.lock'));
       assert.ok(status(e).some(l => /DEAD/.test(l)) && status(e).some(l => /main\.lock: .*STALE/.test(l)));

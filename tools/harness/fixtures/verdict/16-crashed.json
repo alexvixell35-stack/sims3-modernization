@@ -1,0 +1,22 @@
+{
+ "note": "crashed:true, no verdict lines (queue.ts crash row shape)",
+ "queue": "fx",
+ "job": {
+  "id": "a"
+ },
+ "row": {
+  "job": "a",
+  "pass": false,
+  "exitCode": 1,
+  "start": "fresh",
+  "crashed": true,
+  "timedOut": false,
+  "crash": "EA crash report: fault at 0x00401000",
+  "verdict": []
+ },
+ "expect": {
+  "kind": "FAIL",
+  "suggest": "suggest OFF",
+  "agent": true
+ }
+}

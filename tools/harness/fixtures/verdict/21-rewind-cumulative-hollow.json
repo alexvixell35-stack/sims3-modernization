@@ -1,0 +1,39 @@
+{
+ "note": "rewind keeps ts3fixes counters cumulative: before = after = 5, the switch did nothing during this job",
+ "queue": "fx",
+ "job": {
+  "id": "a",
+  "run": {
+   "profile": {
+    "minutes": 5,
+    "fixesOn": "doormirror",
+    "fixesRequire": "doormirror_builds>=1"
+   }
+  }
+ },
+ "row": {
+  "job": "a",
+  "pass": true,
+  "exitCode": 0,
+  "start": "fresh",
+  "crashed": false,
+  "timedOut": false,
+  "verdict": [
+   "PASS: profile 5 min",
+   "PASS: fixes counters doormirror_builds>=1"
+  ],
+  "fixActivity": {
+   "counters": {
+    "doormirror_builds": {
+     "before": 5,
+     "after": 5
+    }
+   }
+  }
+ },
+ "expect": {
+  "kind": "HOLLOW",
+  "suggest": "RERUN",
+  "agent": true
+ }
+}

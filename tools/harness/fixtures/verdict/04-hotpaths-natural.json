@@ -1,0 +1,125 @@
+{
+ "note": "#669 ip-hotpaths-natural (15 min natural window): same counters, watchdogbusydefer 0",
+ "queue": "dalexlol-hotpaths-correct-1129-i669",
+ "job": {
+  "id": "ip-hotpaths-natural",
+  "run": {
+   "profile": {
+    "seed": 12345,
+    "noSamplers": true,
+    "minutes": 15,
+    "fixesOn": "minirelset,nearestlotlazy,stucktaskflag,watchdogbusydefer,safespotnospot",
+    "fixesReport": "minirelset_,stucktaskflag_,watchdogbusydefer_,safespotnospot_",
+    "fixesRequire": "minirelset_ours>=1,minirelset_errors<1"
+   }
+  }
+ },
+ "row": {
+  "job": "ip-hotpaths-natural",
+  "pass": true,
+  "exitCode": 0,
+  "start": "fresh",
+  "verdict": [
+   "PASS: profile 15 min, seed 12345 (rng-compare.ts)",
+   "ts3fixes activity: safespotnospot_recorded 0->2, stucktaskflag_other_tasks 0->44, minirelset_ours 0->3822, owchain_alarms 0->9, owspread_types_run 0->180, stuckcheckasync_queued 0->431, stuckcheckasync_run 0->431, etspread_passes 1->1, stuckcheck_noplan 0->385, stuckcheck_notstuck 0->24, stuckcheck_rearmed 0->20, stuckcheck_reset 0->3",
+   "PASS: repro events fired",
+   "REPORT: ErrorTrap correction lines (not a FAIL, data loss to review): 21 SimDescription Removed, 0 Destroyed: Sims3, 0 Out of World in ScriptError_<host>__11-29-2026__19-30-14__3D460AE1.xml",
+   "PASS: 0 new script errors (max 0, 1 known EA ignored)"
+  ],
+  "crashed": false,
+  "timedOut": false,
+  "noise": "medium",
+  "na": false,
+  "counters": {
+   "delta": {}
+  },
+  "fixActivity": {
+   "counters": {
+    "safespotnospot_recorded": {
+     "before": 0,
+     "after": 2
+    },
+    "watchdogbusydefer_capped": {
+     "before": 0,
+     "after": 0
+    },
+    "safespotnospot_skipped": {
+     "before": 0,
+     "after": 0
+    },
+    "stucktaskflag_other_tasks": {
+     "before": 0,
+     "after": 44
+    },
+    "minirelset_ours": {
+     "before": 0,
+     "after": 3822
+    },
+    "watchdogbusydefer_deferred": {
+     "before": 0,
+     "after": 0
+    },
+    "minirelset_errors": {
+     "before": 0,
+     "after": 0
+    },
+    "watchdogbusydefer_refused": {
+     "before": 0,
+     "after": 0
+    },
+    "minirelset_ea": {
+     "before": 0,
+     "after": 0
+    },
+    "owchain_alarms": {
+     "before": 0,
+     "after": 9
+    },
+    "owspread_types_run": {
+     "before": 0,
+     "after": 180
+    },
+    "stuckcheckasync_queued": {
+     "before": 0,
+     "after": 431
+    },
+    "stuckcheckasync_run": {
+     "before": 0,
+     "after": 431
+    },
+    "etspread_passes": {
+     "before": 1,
+     "after": 1
+    },
+    "stuckcheckcap_marked": {
+     "before": 0,
+     "after": 0
+    },
+    "stuckcheck_noplan": {
+     "before": 0,
+     "after": 385
+    },
+    "stuckcheck_notstuck": {
+     "before": 0,
+     "after": 24
+    },
+    "stuckcheck_rearmed": {
+     "before": 0,
+     "after": 20
+    },
+    "stuckcheck_reset": {
+     "before": 0,
+     "after": 3
+    }
+   }
+  }
+ },
+ "expect": {
+  "kind": "HOLLOW",
+  "suggest": "RERUN",
+  "agent": true,
+  "switches": {
+   "watchdogbusydefer": "HOLLOW"
+  }
+ }
+}

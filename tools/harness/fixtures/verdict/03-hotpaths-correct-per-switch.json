@@ -1,0 +1,155 @@
+{
+ "note": "#669 ip-hotpaths-correct: minirelset / nearestlotlazy / stucktaskflag fired (suggest ON each); watchdogbusydefer counters 0 and safespotnospot 0 of 8 events = HOLLOW",
+ "queue": "dalexlol-hotpaths-correct-1129-i669",
+ "job": {
+  "id": "ip-hotpaths-correct",
+  "run": {
+   "profile": {
+    "seed": 12345,
+    "noSamplers": true,
+    "minutes": 2,
+    "fixesOn": "minirelset,nearestlotlazy,stucktaskflag,watchdogbusydefer,safespotnospot",
+    "fixesReport": "minirelset_,stucktaskflag_,watchdogbusydefer_,safespotnospot_",
+    "repros": [
+     {
+      "id": "minirelset-check",
+      "minutes": 2,
+      "fixesRequire": "minirelset_errors<1"
+     },
+     {
+      "id": "nearestlotlazy-check",
+      "minutes": 3
+     },
+     {
+      "id": "stucktaskflag-check",
+      "minutes": 2
+     },
+     {
+      "id": "watchdogbusydefer-check",
+      "minutes": 2
+     },
+     {
+      "id": "ip-school-run-safespot-nospot-loop",
+      "minutes": 12
+     }
+    ]
+   }
+  }
+ },
+ "row": {
+  "job": "ip-hotpaths-correct",
+  "pass": true,
+  "exitCode": 0,
+  "start": "fresh",
+  "verdict": [
+   "PASS: minirelset-check: profile 2 min, first window after load",
+   "PASS: nearestlotlazy-check: profile 3 min, reused session (#1 since load)",
+   "PASS: stucktaskflag-check: profile 2 min, reused session (#2 since load)",
+   "PASS: watchdogbusydefer-check: profile 2 min, reused session (#3 since load)",
+   "PASS: ip-school-run-safespot-nospot-loop: profile loop cap reached: 0 events after 9.7 min, rule not met (off 0, on 0; 52 firings, 13 cycles; rule 8 events per arm), cap 12 min, first window after load",
+   "ts3fixes activity: safespotnospot_recorded 0->1, stucktaskflag_other_tasks 0->10, minirelset_ours 0->2325, owchain_alarms 0->6, owspread_types_run 0->120, stuckcheckasync_queued 0->279, stuckcheckasync_run 0->279, etspread_passes 1->1, stuckcheck_noplan 0->261, stuckcheck_notstuck 0->16, stuckcheck_rearmed 0->2",
+   "PASS: repro events fired",
+   "REPORT: ErrorTrap correction lines (not a FAIL, data loss to review): 42 SimDescription Removed, 0 Destroyed: Sims3, 0 Out of World in ScriptError_<host>__11-29-2026__18-41-18__1D35F541.xml, ScriptError_<host>__11-29-2026__18-52-53__D1555638.xml",
+   "PASS: 0 new script errors (max 0, 2 known EA ignored)"
+  ],
+  "crashed": false,
+  "timedOut": false,
+  "noise": "high",
+  "na": false,
+  "counters": {
+   "delta": {}
+  },
+  "fixActivity": {
+   "counters": {
+    "safespotnospot_recorded": {
+     "before": 0,
+     "after": 1
+    },
+    "watchdogbusydefer_capped": {
+     "before": 0,
+     "after": 0
+    },
+    "safespotnospot_skipped": {
+     "before": 0,
+     "after": 0
+    },
+    "stucktaskflag_other_tasks": {
+     "before": 0,
+     "after": 10
+    },
+    "minirelset_ours": {
+     "before": 0,
+     "after": 2325
+    },
+    "watchdogbusydefer_deferred": {
+     "before": 0,
+     "after": 0
+    },
+    "minirelset_errors": {
+     "before": 0,
+     "after": 0
+    },
+    "watchdogbusydefer_refused": {
+     "before": 0,
+     "after": 0
+    },
+    "minirelset_ea": {
+     "before": 0,
+     "after": 0
+    },
+    "owchain_alarms": {
+     "before": 0,
+     "after": 6
+    },
+    "owspread_types_run": {
+     "before": 0,
+     "after": 120
+    },
+    "stuckcheckasync_queued": {
+     "before": 0,
+     "after": 279
+    },
+    "stuckcheckasync_run": {
+     "before": 0,
+     "after": 279
+    },
+    "etspread_passes": {
+     "before": 1,
+     "after": 1
+    },
+    "stuckcheckcap_marked": {
+     "before": 0,
+     "after": 0
+    },
+    "stuckcheck_noplan": {
+     "before": 0,
+     "after": 261
+    },
+    "stuckcheck_notstuck": {
+     "before": 0,
+     "after": 16
+    },
+    "stuckcheck_rearmed": {
+     "before": 0,
+     "after": 2
+    },
+    "stuckcheck_reset": {
+     "before": 0,
+     "after": 0
+    }
+   }
+  }
+ },
+ "expect": {
+  "kind": "HOLLOW",
+  "suggest": "RERUN",
+  "agent": true,
+  "switches": {
+   "minirelset": "PASS",
+   "nearestlotlazy": "PASS",
+   "stucktaskflag": "PASS",
+   "watchdogbusydefer": "HOLLOW",
+   "safespotnospot": "HOLLOW"
+  }
+ }
+}

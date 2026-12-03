@@ -79,7 +79,7 @@ import { classify } from './shadow-compare-report.ts';
 import { lastLockWaitLineInFile } from './lock-wait-line.ts';
 import { parseArgs } from 'node:util';
 import { loadWorldLive } from './live-wait.ts';
-import { checkRequire, mustMatchFail, nativeWindowStep, numericFields, parseRequire, stepTally } from './fixes-require.ts';
+import { checkRequire, checkRequireDelta, mustMatchFail, nativeWindowStep, numericFields, parseRequire, stepTally } from './fixes-require.ts';
 import { checkHitchTasks, parseHitchTasks } from './hitch-tasks.ts';
 import { checkTag, parseRule } from './frame-lead.ts';
 import { HOLLOW, isSetup, runLoop, runSteps, stopLine, untilUnlocked, withRule } from './repro-loop.ts';
@@ -302,6 +302,7 @@ const clockGuard = (async () => {
     process.exit(1);
   }
 })();
+const fixes0 = fixesRequire ? (await ag('patches').catch(() => null))?.result ?? null : null; // fixesRequire judges the change since here (fixes-require.ts)
 const boats0 = (await ag('houseboats')).result ?? []; // empty outside Isla Paradiso
 if (values.taskstall) console.log(`${stamp()} taskstall: ${JSON.stringify(await get(`taskstall?start=1&ms=${Number(values.taskstall)}`))}`);
 // --routelock-diag (docs/367 §1e): the probe's routing-lock hold / wait per thread (sim vs route worker) for the whole window, <tag>-routelock.json
@@ -687,7 +688,7 @@ if (abNames.length) await get('native').then(c => appendFileSync(`${pre}-ab-nati
 if (abNames.length) await ag('patches').then(r => appendFileSync(`${pre}-ab-fixes.jsonl`, JSON.stringify({ i: slices.length, s: (Date.now() - t0) / 1000, c: numericFields(r.result),
   logs: Object.fromEntries(Object.entries(r.result ?? {}).filter(([k]) => /_log$/.test(k))) }) + '\n')).catch(() => {});
 if (fixesRequire) {
-  const fails = checkRequire(fixesRequire, (await ag('patches')).result);
+  const fails = checkRequireDelta(fixesRequire, fixes0, (await ag('patches')).result);
   console.log(`${stamp()} ${fails.length ? `FAIL: fixes counters: ${fails.join('; ')}` : `PASS: fixes counters ${fixesRequire}`}`);
   if (fails.length) process.exitCode = 1;
 }

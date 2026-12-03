@@ -1271,6 +1271,7 @@ constexpr unsigned long ts3addr_pairs[][2] = {
     {0x00E591FF, 0x00E5924F},
     {0x00E59218, 0x00E59268},
     {0x00E59236, 0x00E59286},
+    {0x00E593B7, 0x00000000},  // yieldrefuse.cpp (docs/537 §40): unresolved, the diag SKIPs on other builds
     {0x00E593DF, 0x00E5942F},
     {0x00E596C2, 0x00E59712},
     {0x00E597BA, 0x00E5980A},
@@ -1790,7 +1791,7 @@ constexpr unsigned long ts3addr_pairs[][2] = {
 // unresolved: 0x011F43E4 no-ea-1.69-address native/ts3native/satb.cpp:1477
 // unresolved: 0x011F4574 no-ea-1.69-address native/ts3native/satb.cpp:1477
 // unresolved: 0x011F45A0 no-ea-1.69-address native/ts3native/satb.cpp:1477
-constexpr int ts3addr_count = 1676;
+constexpr int ts3addr_count = 1677;
 
 
 

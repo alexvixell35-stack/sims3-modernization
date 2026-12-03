@@ -1,0 +1,31 @@
+{
+ "note": "verify_diff counter above 0",
+ "queue": "fx",
+ "job": {
+  "id": "a"
+ },
+ "row": {
+  "job": "a",
+  "pass": true,
+  "exitCode": 0,
+  "start": "fresh",
+  "crashed": false,
+  "timedOut": false,
+  "verdict": [
+   "PASS: profile"
+  ],
+  "fixActivity": {
+   "counters": {
+    "jit_verify_diff": {
+     "before": 0,
+     "after": 1
+    }
+   }
+  }
+ },
+ "expect": {
+  "kind": "MISMATCH",
+  "suggest": "suggest OFF",
+  "agent": true
+ }
+}

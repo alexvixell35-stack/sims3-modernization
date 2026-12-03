@@ -1,0 +1,29 @@
+{
+ "note": "profile.ab switch with no proof counter, check line or family counter",
+ "queue": "fx",
+ "job": {
+  "id": "a",
+  "run": {
+   "profile": {
+    "minutes": 5,
+    "ab": "mysteryswitch"
+   }
+  }
+ },
+ "row": {
+  "job": "a",
+  "pass": true,
+  "exitCode": 0,
+  "start": "fresh",
+  "crashed": false,
+  "timedOut": false,
+  "verdict": [
+   "PASS: profile 5 min"
+  ]
+ },
+ "expect": {
+  "kind": "HOLLOW",
+  "suggest": "RERUN",
+  "agent": true
+ }
+}
