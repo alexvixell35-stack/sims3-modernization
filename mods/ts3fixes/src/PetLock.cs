@@ -23,7 +23,7 @@ namespace Ts3Fixes
     // in that Run failed DestinationPortalLocked (any plan: EA's route-failure step plans a short walk after it), it still stands on the same lot, level and room, and no door of its lot or
     // the target lot refuses it (CommonDoor.IsAllowedThrough: a door lock the player set is never part of the memo), unless it is
     // a puppy or kitten on an upper level or whose locked plan named stairs (stairs refuse it before any door; s1001a: Morgan
-    // Alto, level 1, 13 locked plans; s1121: 3 puppies and a kitten in Central Park, 87 GoHome plans, docs/694 section 7). The memo
+    // Alto, level 1, 13 locked plans; s1121: 3 puppies and a kitten in Central Park, 87 GoHome plans, docs/694 section 6). The memo
     // row is (pet; lot, level, room, age; the lot's portal cache version, which EA bumps on every lock change, privacy and
     // build / buy refresh) with the target lots that failed.
     // Refuse: a later trip of that pet to a remembered lot, or to any lot once 2 different lots failed from that spot (the

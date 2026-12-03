@@ -3259,7 +3259,7 @@ namespace Ts3Fixes
             public bool RunHook()
             {
                 PlhBefore(Actor, Target, SimFollowers, "gohome");  // docs/656 §8.2 petlonghome (PetLongHome.cs): pets only, off by default
-                // petlock (PetLock.cs, docs/694 section 7): a pet's walk home that failed locked from this spot ends at once; after
+                // petlock (PetLock.cs, docs/694 section 6): a pet's walk home that failed locked from this spot ends at once; after
                 // petlonghome, so an unseen pet that petlonghome can place is placed first
                 if (PlkBefore(Actor, Target, this, "GoHome")) return false;
                 Lot plkFrom = Actor.LotCurrent;
