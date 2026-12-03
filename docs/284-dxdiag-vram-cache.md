@@ -94,3 +94,26 @@ a stale sidecar; the key covers driver, GPU, RAM and OS changes. Mode 2 stays te
 fallback, which can change presets on plain d3d9).
 
 Note (probe `0x6135E0`, docs/51 §508): `Cores:` in DeviceConfig.log depends on the process affinity at launch (EA sets and restores the mask while probing, racing the harness pin), so the menu-ddc jobs run `pin:false` and `devcfg-check.ts` should treat `Cores:` as unstable; nothing EA sizes depends on 6 vs 8.
+
+## 7. Wine / Linux: the hit also keeps the GL stack out of the 32-bit address space (2026-12-03, measured, run s1160)
+
+Under Wine, DxDiag's display node is filled by Wine's `dxdiagn.dll`, which asks DirectDraw for the video memory; DirectDraw
+is `wined3d`, which brings up OpenGL: Mesa's `libLLVM` (168 MB), `libgallium` (38 MB), `libicudata` (32 MB), `libEGL_mesa`,
+`libgbm` and a render node map. This is the GL stack docs/191 found ("`TS3W.exe` imports `DDRAW.dll`"): the import alone
+maps `ddraw.dll` / `wined3d.dll` / `opengl32.dll` but no Mesa library; the load happens inside `VRAM_DxDiag`.
+`VRAM_QueryDirectDraw 0x612130` is not involved: its one call (`0x613E97`) is behind the Cider check `0x58E110` and never
+runs on Wine (docs/40 §1).
+
+Run s1160 (Steam Deck class AMD APU, Wine 11.6 staging + DXVK, ts3native 0.36.308, Sunset Valley, ~3 min in live mode,
+`/proc/<pid>/maps` polled every 50 ms from launch to exit, `tools/harness/linux-address-space.py` in world):
+
+| Arm | DxDiagCache | VRAM answer | GL stack | Free VA (Linux maps) | Largest free block | Unix-side mapped |
+|---|---|---|---|---|---|---|
+| miss (= vanilla query) | 1, no sidecar | 528 MB | `dxdiagn.dll` at +0.89 s, `libLLVM`/`libgallium`/`libicudata` 53 ms later, mapped until exit | 1247 MB | 1082 MB | 477 MB |
+| hit | 1, sidecar | 528 MB | never mapped (launch to exit) | 1632 MB | 1461 MB | 216 MB |
+
+So on Wine the hit gives **+385 MB free and +379 MB largest free block** in world (one sample per arm; the libraries are
+~245 MB of it, the rest is the GL driver's own maps), with the same VRAM answer, so the same `GraphicsRules.sgr` result.
+Nothing else maps the GL stack later in the hit arm (world load, live mode, quit). The miss arm pays it once, at the launch that
+writes the sidecar. A separate VRAM source for Wine (DXGI or `GetAvailableTextureMem` through DXVK) was not built: it would
+change the answer (528 MB is wined3d's figure), while the sidecar replays the game's own one.
