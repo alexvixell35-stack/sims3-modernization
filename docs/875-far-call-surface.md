@@ -1,4 +1,4 @@
-# 871. Far call surface (FX-1): interface for review (2026-11-29)
+# 875. Far call surface (FX-1): interface for review (2026-11-29)
 
 2026-11-29 (UTC). Interface only: names, signatures, units, threading, error answers, versioning. Nothing is built.
 This is step 1 of package FX-1 (maintainers' build plan, atlas prep, §7.3; rules §7.2 and §2.1). No implementation
