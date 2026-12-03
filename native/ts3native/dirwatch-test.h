@@ -48,5 +48,5 @@ static void TestDirWatchGuard() {
     memset(b, 0, sizeof(b));
     DwgPut(b, 0, 0xFFFFFFF0, 10);
     DwgWalk(b, DWG_BUF, &r);
-    assert(r.reason == DWG_HDR_OUT && r.kept == 1 && DwgRd(b) == 0);
+    assert(r.reason == DWG_HDR_OUT && r.kept == 1 && r.badAt == 0xFFFFFFF0 && DwgRd(b) == 0);
 }

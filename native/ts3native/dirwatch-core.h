@@ -44,7 +44,7 @@ static void DwgWalk(unsigned char* buf, unsigned long limit, DwgWalkResult* r) {
         if (len > limit - o - DWG_HDR) { r->reason = DWG_NAME_OUT; r->badLen = len; break; }
         r->kept++, last = o;
         if (next == 0) return;
-        if (next >= limit - o) { r->reason = DWG_HDR_OUT; o += next < limit ? next : limit; break; }  // the next header cannot fit
+        if (next >= limit - o) { r->reason = DWG_HDR_OUT; o += next; break; }  // the next header cannot fit (badAt: its offset, mod 2^32)
         o += next;
     }
     r->badAt = o;
