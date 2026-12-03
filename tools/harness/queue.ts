@@ -1603,7 +1603,7 @@ function publishAtEnd(queueName: string): void {
   const failed = join(OUT, 'publish-failed');
   if (!plan.run) { log(`publish: skipped: ${plan.why}`); return; }
   try {
-    const git = (...a: string[]) => execFileSync('git', a, { cwd: ROOT, encoding: 'utf8', timeout: 30000 }).trim();
+    const git = (...a: string[]) => execFileSync('git', a, { windowsHide: true, cwd: ROOT, encoding: 'utf8', timeout: 30000 }).trim();
     const MAIN = defaultBranch(ROOT);
     const sha = git('rev-parse', '--short=8', MAIN);
     let subjects: string[] = [];
@@ -1614,7 +1614,7 @@ function publishAtEnd(queueName: string): void {
     const msg = join(OUT, 'publish-message.txt');
     writeFileSync(msg, publishMessage(sha, queueName, subjects));
     const out = execFileSync(process.execPath, [join(ROOT, 'tools', 'publish-public.ts'), 'sync', '--if-behind', '--yes', '--message-file', msg],
-      { cwd: ROOT, encoding: 'utf8', timeout: 15 * 60000, killSignal: 'SIGKILL', env: { ...process.env, GH_TOKEN: plan.token, GIT_TERMINAL_PROMPT: '0', GCM_INTERACTIVE: 'never' }, stdio: ['ignore', 'pipe', 'pipe'] });
+      { windowsHide: true, cwd: ROOT, encoding: 'utf8', timeout: 15 * 60000, killSignal: 'SIGKILL', env: { ...process.env, GH_TOKEN: plan.token, GIT_TERMINAL_PROMPT: '0', GCM_INTERACTIVE: 'never' }, stdio: ['ignore', 'pipe', 'pipe'] });
     const lines = out.split(/\r?\n/).filter(Boolean);
     log(`publish: ${lines.find(l => /^publish-public: /.test(l))?.replace(/^publish-public: /, '') ?? lines.pop() ?? 'done'}${/^done$/m.test(out) ? ' (synced)' : ''}`);
     rmSync(failed, { force: true });
@@ -2803,13 +2803,13 @@ if (values['self-check']) {
 const fixesTool = join(ROOT, 'tools', 'setup', 'install-fixes.ts');
 // the Steam TS3W.exe exits on its own ("application-requested") when Steam is not running: start it silently, wait up to 180 s
 // for its web helper (2026-10-17: Steam had closed, so one job's game quit mid-run and the next two quit at launch)
-const steamUp = () => { try { return execFileSync('tasklist', ['/NH', '/FI', 'IMAGENAME eq steamwebhelper.exe']).toString().includes('steamwebhelper'); } catch { return false; } };
+const steamUp = () => { try { return execFileSync('tasklist', ['/NH', '/FI', 'IMAGENAME eq steamwebhelper.exe'], { windowsHide: true }).toString().includes('steamwebhelper'); } catch { return false; } };
 async function ensureSteam() {
   if (!isSteamGame()) return; // EA app edition: no Steam
   if (steamUp()) return;
   const exe = join(process.env['ProgramFiles(x86)'] ?? 'C:\\Program Files (x86)', 'Steam', 'steam.exe');
   log(`Steam not running: starting ${exe} -silent`);
-  spawn(exe, ['-silent'], { detached: true, stdio: 'ignore' }).unref();
+  spawn(exe, ['-silent'], { detached: true, stdio: 'ignore' }).unref(); // visible: Steam is a GUI app, SW_HIDE would hide its window
   for (let i = 0; i < 180 && !steamUp(); i++) await sleep(1000);
   if (!steamUp()) throw new Error('Steam is not running and did not start in 180 s (the Steam game quits without it)');
   await sleep(15000); // login
@@ -2833,7 +2833,7 @@ if (values['restore-content']) {
     for (const p of r.problems) console.error(`  ${p}`);
     if (r.problems.length) { console.error(`manifest kept: ${manifestOf(d)}; fix by hand, then rerun --restore-content`); process.exit(1); }
   }
-  execFileSync(process.execPath, [fixesTool, 'install', '--only', 'cache-clear'], { stdio: 'inherit' });
+  execFileSync(process.execPath, [fixesTool, 'install', '--only', 'cache-clear'], { windowsHide: true, stdio: 'inherit' });
   process.exit(0);
 }
 
@@ -3011,13 +3011,13 @@ if (!values['dry-run'] && process.env.TS3_LIGHTS !== 'on' && existsSync(AFX)) {
 // Spotify costs CPU beside timing runs: stopped at night-run starts (TS3_NIGHT=1) or with --close-spotify (Rodney 2026-10-24);
 // daytime runs keep his work apps (Rodney 2026-10-26); other apps stay behind night-run.ts --close
 if (!values['dry-run'] && (process.env.TS3_NIGHT === '1' || values['close-spotify'])) {
-  const spotify = () => { try { return execFileSync('tasklist', ['/NH', '/FI', 'IMAGENAME eq Spotify.exe']).toString().split(/\r?\n/).filter(l => /^Spotify\.exe/i.test(l)).length; } catch { return 0; } };
+  const spotify = () => { try { return execFileSync('tasklist', ['/NH', '/FI', 'IMAGENAME eq Spotify.exe'], { windowsHide: true }).toString().split(/\r?\n/).filter(l => /^Spotify\.exe/i.test(l)).length; } catch { return 0; } };
   const n = spotify();
-  if (n) { try { execFileSync('taskkill', ['/F', '/T', '/IM', 'Spotify.exe'], { stdio: 'ignore', timeout: 15000 }); } catch { /* checked below */ } }
+  if (n) { try { execFileSync('taskkill', ['/F', '/T', '/IM', 'Spotify.exe'], { windowsHide: true, stdio: 'ignore', timeout: 15000 }); } catch { /* checked below */ } }
   log(n ? `Spotify: ${n} processes stopped${spotify() ? ` (${spotify()} still running)` : ''}` : 'Spotify: not running');
 }
 let fixesSrcAt = 0; // last commit time of the ts3fixes source (ms), for the stale package pin warning
-try { fixesSrcAt = 1000 * Number(execFileSync('git', ['-C', ROOT, 'log', '-1', '--format=%ct', '--', 'mods/ts3fixes', 'tools/setup/build-fixes.ts']).toString().trim()); } catch { /* not a repo */ }
+try { fixesSrcAt = 1000 * Number(execFileSync('git', ['-C', ROOT, 'log', '-1', '--format=%ct', '--', 'mods/ts3fixes', 'tools/setup/build-fixes.ts'], { windowsHide: true }).toString().trim()); } catch { /* not a repo */ }
 const pairs = [...pairWarnings(all), ...pinWarnings(all, SRC_VERSION, p => (existsSync(resolve(ROOT, p)) ? asiVersion(readFileSync(resolve(ROOT, p))) : undefined),
   p => existsSync(resolve(ROOT, p)) && statSync(resolve(ROOT, p)).mtimeMs < fixesSrcAt)];
 const iniRefuse = VANILLA ? [] : iniPinRefusals(all, SRC_VERSION, p => (existsSync(resolve(ROOT, p)) ? asiVersion(readFileSync(resolve(ROOT, p))) : undefined));
@@ -3027,7 +3027,7 @@ if (iniRefuse.length && !values['dry-run']) { console.error(iniRefuse.map(r => `
 const smoke = values['no-smoke'] || timingMinutes(jobs) <= SMOKE_OVER_MIN ? null : smokeJob(queueJson, jobs);
 const smokeHeavy = smoke ? [...jobs.filter(isTimingJob), smoke].flatMap(j => heavyTools(j, readFileSync(REPO_INI, 'utf8')).map(t => `${j.id}: ${t}`)) : [];
 let harnessCommit = '';
-try { harnessCommit = execFileSync('git', ['-C', ROOT, 'log', '-1', '--format=%H', '--', 'tools/harness']).toString().trim(); } catch { /* not a repo */ }
+try { harnessCommit = execFileSync('git', ['-C', ROOT, 'log', '-1', '--format=%H', '--', 'tools/harness'], { windowsHide: true }).toString().trim(); } catch { /* not a repo */ }
 // shortcut: uncommitted harness edits do not change the key, upgrade if smoke runs from a dirty tree ever matter
 const smokeKey = smoke ? createHash('sha256').update(readFileSync(resolve(file))).update(existsSync(asiPath(smoke)) ? readFileSync(asiPath(smoke)) : 'no asi').update(harnessCommit).digest('hex') : '';
 const SMOKE_CACHE = join(OUT, 'smoke-cache.json');
@@ -3171,14 +3171,14 @@ if (smoke) {
     writeFileSync(qf, JSON.stringify({ ...queueLevel, jobs: [smoke] }, null, 1));
     await waitHold(log); // crash-triage build running (hold.ts): no smoke until it is done
     const code = await new Promise<number | null>(res => spawn(process.execPath, [import.meta.filename, qf, '--no-smoke', '--port', values.port!],
-      { cwd: ROOT, stdio: 'inherit', env: { ...process.env, TS3_SMOKE_PARENT: String(process.pid) } }).on('exit', c => res(c)));
+      { windowsHide: true, cwd: ROOT, stdio: 'inherit', env: { ...process.env, TS3_SMOKE_PARENT: String(process.pid) } }).on('exit', c => res(c)));
     const qj = queueFile(name, undefined, OUT), row = qj ? jsonlRows(qj).filter(r => r.job === smoke.id || r.job === `${smoke.id}-rerun`).at(-1) ?? null : null;
     const p: any = smoke.run.profile, read = (f: string) => { try { return readFileSync(f, 'latin1'); } catch { return ''; } };
     const wins: SmokeWin[] = (row?.repros?.length ? row.repros.map((r: any) => ({ tag: r.tag, repro: r.id })) : row?.profileTag ? [{ tag: row.profileTag, repro: p.repro }] : [])
       .map(({ tag, repro }: { tag: string; repro?: string }) => {
         let iters = null, invalid: string | null = null, wait = null;
         try { const r = hitchRun(tag); iters = runIters(r); invalid = r.invalid; } catch (e) { invalid = `no hitch files (${String(e).split('\n')[0]})`; }
-        try { const m = /: on (\d+) s, off (\d+) s/.exec(execFileSync(process.execPath, [H('wait-ab.ts'), tag], { cwd: ROOT, stdio: ['ignore', 'pipe', 'ignore'] }).toString()); if (m) wait = { on: +m[1], off: +m[2] }; } catch { /* no <tag>-ab.json */ }
+        try { const m = /: on (\d+) s, off (\d+) s/.exec(execFileSync(process.execPath, [H('wait-ab.ts'), tag], { windowsHide: true, cwd: ROOT, stdio: ['ignore', 'pipe', 'ignore'] }).toString()); if (m) wait = { on: +m[1], off: +m[2] }; } catch { /* no <tag>-ab.json */ }
         return { tag, arms: !!p.ab || (loopOfId(repro)?.arms.length ?? 0) > 1, iters, invalid, wait };
       });
     const probs = smokeProblems({ row, wins, log: qj && row ? read(qj.replace(/\.jsonl$/, `-${row.job}.log`)) : '', p6: Number(smoke.ini?.['P6Waits.Enabled']) === 1, nativeLog: row ? callsiteLogs(row).map(read).join('\n') : '' });
@@ -3194,7 +3194,7 @@ async function get(path: string, timeoutMs = 20000): Promise<any> {
   try { return await (await fetch(`${base}/${path}`, { signal: AbortSignal.timeout(timeoutMs) })).json(); } catch { return null; }
 }
 const agent = (cmd: string, args?: object) => { const q = new URLSearchParams({ cmd, timeout: '8000' }); if (args) q.set('args', JSON.stringify(args)); return get(`agent?${q}`); };
-const killTree = (pid?: number) => { if (pid) try { execFileSync('taskkill', ['/T', '/F', '/PID', String(pid)], { stdio: 'ignore' }); } catch { /* gone */ } };
+const killTree = (pid?: number) => { if (pid) try { execFileSync('taskkill', ['/T', '/F', '/PID', String(pid)], { windowsHide: true, stdio: 'ignore' }); } catch { /* gone */ } };
 
 // set while a job's game runs: '' when the game and the probe server are up, else why not; stall = the guard's verdict
 let jobGuard: (() => string) | null = null, stall = '';
@@ -3213,7 +3213,7 @@ export function killedByHarness(kill: { at: number; why: string } | null, xcptMs
   if (!kill) return '';
   return xcptMs === 0 || (xcptMs >= kill.at - 2000 && xcptMs - kill.at <= windowMs) ? kill.why : '';
 }
-const stopGameFirst = () => { if (gameRunning()) { guardClosed = true; noteKill(stall); try { execFileSync('taskkill', ['/F', '/IM', GAME_EXE], { stdio: 'ignore' }); } catch { /* gone */ } } };
+const stopGameFirst = () => { if (gameRunning()) { guardClosed = true; noteKill(stall); try { execFileSync('taskkill', ['/F', '/IM', GAME_EXE], { windowsHide: true, stdio: 'ignore' }); } catch { /* gone */ } } };
 // set while a timing (profile) job's child runs: '' = fine or not judged yet, else the early noise verdict (stops the child at once)
 let noiseGuard: (() => string) | null = null;
 // set while a routingFailFast job's profile runs: '' or the FAIL reason (stops the child at once, like noiseGuard)
@@ -3301,7 +3301,7 @@ function earlyGateGuard(gs: EarlyGate[], report?: string[]): () => string {
 // child process with output to the console and the job log; killed (whole tree) at the deadline
 function run(cmd: string, args: string[], logFile: string, deadline: number, onLine?: (l: string) => void, plannedEnd = false): Promise<{ code: number | null; signal: string | null; out: string; timedOut: boolean }> {
   return new Promise(res => {
-    const p = spawn(cmd, args, { cwd: ROOT }), f = createWriteStream(logFile, { flags: 'a' });
+    const p = spawn(cmd, args, { windowsHide: true, cwd: ROOT }), f = createWriteStream(logFile, { flags: 'a' });
     let out = '', timedOut = false, part = '';
     f.write(`\n${new Date().toISOString()} $ ${cmd} ${args.join(' ')}\n`);
     const on = (d: Buffer) => {
@@ -3349,7 +3349,7 @@ async function closeGame(probePid?: number) {
   killTree(probePid);
   // the kill is retried every 10 s: one kill did not take (2026-11-17), the game ran on for 2 min with the asi locked,
   // and the Bin restore failed with EBUSY
-  const kill = () => { if (gameRunning()) noteKill(stall); try { execFileSync('taskkill', ['/F', '/IM', GAME_EXE], { stdio: 'ignore' }); } catch { /* gone, or it failed: the loop tries again */ } };
+  const kill = () => { if (gameRunning()) noteKill(stall); try { execFileSync('taskkill', ['/F', '/IM', GAME_EXE], { windowsHide: true, stdio: 'ignore' }); } catch { /* gone, or it failed: the loop tries again */ } };
   kill();
   for (let i = 0; i < 60 && gameRunning(); i++) { await sleep(1000); if (i % 10 === 9) kill(); }
   if (gameRunning()) log(`closeGame: ${GAME_EXE} still running after 60 s`);
@@ -3369,7 +3369,7 @@ export function newScriptErrors(dir: string, since: number): { files: string[]; 
 // docs/16 §5 #2: every harness launch skips the DirtySock UPnP discovery (0xF73760, SSDP + AddPortMapping on the LAN); no firewall rule
 export function launchArgs(a: string[] = []): string[] { return a.some(x => x.toLowerCase() === '-noupnp') ? a : ['-noupnp', ...a]; }
 const triage = (since: string) => {
-  try { return execFileSync(process.execPath, [H('crash-ledger.ts'), 'triage', '--since', since, ...(seenPids.size ? ['--pids', [...seenPids].join(',')] : [])]).toString().trim().split(/\n\s*\n/).at(-1) ?? ''; }
+  try { return execFileSync(process.execPath, [H('crash-ledger.ts'), 'triage', '--since', since, ...(seenPids.size ? ['--pids', [...seenPids].join(',')] : [])], { windowsHide: true }).toString().trim().split(/\n\s*\n/).at(-1) ?? ''; }
   catch (e) { return `crash-ledger triage failed: ${String(e).split('\n')[0]}`; }
 };
 
@@ -3437,7 +3437,7 @@ const jsonl = join(OUT, `${queueName}-${date}.jsonl`), md = join(ROOT, 'docs', '
 const earlier: any[] = existsSync(jsonl) ? readFileSync(jsonl, 'utf8').split('\n').filter(Boolean).map(l => JSON.parse(l)) : [];
 const pht = (iso: string) => new Date(Date.parse(iso) + 8 * 3600e3).toISOString().slice(11, 16);
 let build = 'unknown';
-try { build = execFileSync('git', ['-C', ROOT, 'rev-parse', '--short', 'HEAD']).toString().trim(); } catch { /* not a repo */ }
+try { build = execFileSync('git', ['-C', ROOT, 'rev-parse', '--short', 'HEAD'], { windowsHide: true }).toString().trim(); } catch { /* not a repo */ }
 if (!existsSync(md)) writeFileSync(md, `# Queue ${queueName} ${date}\n\nTool: \`tools/harness/queue.ts\` (docs/TESTING.md). Times UTC (PHT in brackets). Rows: \`probe-out/queue/${queueName}-${date}.jsonl\`.\n${machineTag() ? `\nMachine: ${MACHINE}\n` : ''}`);
 appendFileSync(md, `\n## ${new Date().toISOString().slice(0, 16)} UTC, build ${build}, jobs ${jobs.map(j => j.id).join(', ')}\n\n| job | start | min | result | verdict | exit | commit / private / largest free MB (before -> after) | counters changed | note |${machineCols(machineTag()).head}\n|---|---|---|---|---|---|---|---|---|${machineCols(machineTag()).sep}\n`);
 
@@ -3474,7 +3474,7 @@ const MODS_BEFORE = join(OUT, 'mods-before'), MODS_PKGS = join(USER, 'Mods', 'Pa
 // game: each restart killed the other's TS3W.exe)
 if (!values['dry-run']) {
   const others = execFileSync('powershell', ['-NoProfile', '-NonInteractive', '-Command',
-    `Get-CimInstance Win32_Process -Filter "Name='node.exe'" | Where-Object { $_.ProcessId -ne ${process.pid} -and $_.ProcessId -ne ${Number(process.env.TS3_SMOKE_PARENT) || 0} -and $_.CommandLine -match 'harness[\\/]queue\.ts' -and $_.CommandLine -notmatch '--dry-run|--self-check' } | ForEach-Object { $_.ProcessId }`]).toString().trim();
+    `Get-CimInstance Win32_Process -Filter "Name='node.exe'" | Where-Object { $_.ProcessId -ne ${process.pid} -and $_.ProcessId -ne ${Number(process.env.TS3_SMOKE_PARENT) || 0} -and $_.CommandLine -match 'harness[\\/]queue\.ts' -and $_.CommandLine -notmatch '--dry-run|--self-check' } | ForEach-Object { $_.ProcessId }`], { windowsHide: true }).toString().trim();
   if (others) { console.error(`another queue is running (node PID ${others.split(/\s+/).join(', ')}): stop it first (taskkill /PID <pid> /T /F)`); process.exit(3); }
 }
 // disk gate (docs/283, 2026-11-17: C: at 0 bytes broke builds and runs mid-job): < 30 GB free runs cleanup.ts --apply, < 15 GB refuses here
@@ -3495,7 +3495,7 @@ process.on('exit', () => { // a throw outside the job's try, a signal: with the 
 });
 for (const sig of ['SIGINT', 'SIGTERM', 'SIGHUP'] as const) process.on(sig, () => process.exit(130));
 // tail/grep watchers of this queue's logs that outlived their Monitor (87 piled up 2026-11-29): reaped by pid on exit, count logged (watch.ts is the way to follow logs)
-if (!values['dry-run']) process.on('exit', () => { try { const o = execFileSync(process.execPath, [join(import.meta.dirname, 'track.ts'), 'reap-watchers', '--log', queueName], { encoding: 'utf8', timeout: 40000 }).trim(); if (!/killed 0 /.test(o)) log(o); } catch { /* best effort */ } });
+if (!values['dry-run']) process.on('exit', () => { try { const o = execFileSync(process.execPath, [join(import.meta.dirname, 'track.ts'), 'reap-watchers', '--log', queueName], { windowsHide: true, encoding: 'utf8', timeout: 40000 }).trim(); if (!/killed 0 /.test(o)) log(o); } catch { /* best effort */ } });
 mkdirSync(BEFORE, { recursive: true });
 // a d3d9Dll job of a killed queue left the proxy in Bin: the DXVK dll is in d3d9.dll.dxvk-bak, put it back before anything starts
 if (!values['dry-run'] && existsSync(D3D9_BAK)) {
@@ -3591,12 +3591,12 @@ const startProbe = (j: Job, world?: string) => { // world: the save of a launch 
   lastBuild = bc.rec;
   if (bc.fails.length) throw new Error(`build check: ${bc.fails.join('; ')}; refused before the game started`);
   }
-  const sc = spawnSync('python', [join(ROOT, 'tools', 'probe', 'ts3probe.py'), 'session-check'], { encoding: 'utf8', timeout: 30000 });
+  const sc = spawnSync('python', [join(ROOT, 'tools', 'probe', 'ts3probe.py'), 'session-check'], { windowsHide: true, encoding: 'utf8', timeout: 30000 });
   const scOut = sc.stdout.split(/\r?\n/);
   log(`${j.id}: ${scOut[0]}`);
   if (sc.status === 3) throw new Error(`${scOut[1]}; refused before the game started`); // FAIL, never PASS
   const pf =createWriteStream(join(OUT, `${queueName}-${date}-${j.id}-probe.log`), { flags: 'a' });
-  const pr = probe = spawn('python', [join(ROOT, 'tools', 'probe', 'ts3probe.py'), 'serve', '--launch', '--port', values.port!, ...(j.probeTestSqueeze ? ['--test-squeeze'] : []), ...(world ? ['--world', world] : []), '--', ...launchArgs(j.gameArgs)], { cwd: ROOT });
+  const pr = probe = spawn('python', [join(ROOT, 'tools', 'probe', 'ts3probe.py'), 'serve', '--launch', '--port', values.port!, ...(j.probeTestSqueeze ? ['--test-squeeze'] : []), ...(world ? ['--world', world] : []), '--', ...launchArgs(j.gameArgs)], { windowsHide: true, cwd: ROOT });
   if (world) log(`${j.id}: launch direct: -worldFile:"${world}" (Apex launcher path: no main menu, no load_save)${LAUNCH === 'steam' ? ', through steam://run' : ''}`);
   apexLogOff = sizeOf(APEX_LOG); apexLogHead = headOf(APEX_LOG); apexHitchesOff = j.apexProfiler ? sizeOf(APEX_HITCHES) : -1;
   pr.stdout?.pipe(pf); pr.stderr?.pipe(pf); launched = true;
@@ -3815,7 +3815,7 @@ for (const [n, j] of jobs.entries()) {
   if (j.retryOf) row.retryOf = j.retryOf;
   if (j.kcOf) row.kcOf = j.kcOf;
   let miss: string[] = [];
-  if (j.skipIfMissing) try { miss = missingFixes(execFileSync(process.execPath, [fixesTool, 'plan', '--only', j.fixes!.install!.join(',')], { cwd: ROOT, encoding: 'utf8' })); } catch (e) { log(`${j.id}: install-fixes plan: ${String(e).split('\n')[0]}`); } // the install below then decides
+  if (j.skipIfMissing) try { miss = missingFixes(execFileSync(process.execPath, [fixesTool, 'plan', '--only', j.fixes!.install!.join(',')], { windowsHide: true, cwd: ROOT, encoding: 'utf8' })); } catch (e) { log(`${j.id}: install-fixes plan: ${String(e).split('\n')[0]}`); } // the install below then decides
   if (miss.length) {
     row.verdict = [`N/A: skipped, download missing: ${miss.join('; ')}`]; row.end = t0; row.minutes = 0; row.na = naRow(row);
     appendFileSync(jsonl, JSON.stringify(row) + '\n');
@@ -3873,7 +3873,7 @@ for (const [n, j] of jobs.entries()) {
       const rc = await node([fixesTool, 'install', '--only', 'cache-clear'], logFile, noGameDeadline(deadline));
       if (rc.code !== 0) throw new Error(`install-fixes cache-clear exit ${rc.code}`);
       // inventory (docs/302 §5): what was installed; before ccSet, so the scan never walks a 20k-package CC set; read-only, a failure is noted, not fatal
-      const sc = spawnSync(process.execPath, [join(ROOT, 'tools', 'offload-override-scan.ts'), '--summary'], { cwd: ROOT, encoding: 'utf8', timeout: 600000 });
+      const sc = spawnSync(process.execPath, [join(ROOT, 'tools', 'offload-override-scan.ts'), '--summary'], { windowsHide: true, cwd: ROOT, encoding: 'utf8', timeout: 600000 });
       const scan = sc.status === 0 ? sc.stdout.slice(Math.max(0, sc.stdout.lastIndexOf('\n{'))) : `scan failed (exit ${sc.status}${sc.error ? `, ${sc.error.message}` : ''}): ${(sc.stderr ?? '').slice(-300)}`;
       writeFileSync(row.modInventory = join(OUT, `${queueName}-${date}-${j.id}-modset.txt`), modInventory(j.modSet, join(ROOT, j.modSet), files, scan));
       log(`${j.id}: modSet inventory: ${row.modInventory}${sc.status === 0 ? '' : ' (offload-override-scan failed, see file)'}`);
@@ -4521,7 +4521,7 @@ for (const [n, j] of jobs.entries()) {
   // AI budget (best effort): pause at >= 80% in either window, or at the percent in probe-out/queue/ai-pause-pct (a day's raised line)
   try {
     const pausePct = (() => { try { return Number(readFileSync(join(ROOT, 'probe-out', 'queue', 'ai-pause-pct'), 'utf8').trim()) || 80; } catch { return 80; } })();
-    const first = execFileSync(process.execPath, [join(ROOT, 'tools', 'ai-usage.ts'), 'G', j.id], { cwd: ROOT }).toString().split(/\r?\n/)[0];
+    const first = execFileSync(process.execPath, [join(ROOT, 'tools', 'ai-usage.ts'), 'G', j.id], { windowsHide: true, cwd: ROOT }).toString().split(/\r?\n/)[0];
     const u = parseUsage(first);
     log(`ai usage: ${first}`);
     if (next && Math.max(u.h5 ?? 0, u.d7 ?? 0) >= pausePct) {

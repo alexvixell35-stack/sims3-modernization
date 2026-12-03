@@ -1001,7 +1001,7 @@ if (values.list) {
 mkdirSync(OUT, { recursive: true }); mkdirSync(RES, { recursive: true });
 const jsonl = join(OUT, `${date}.jsonl`), md = join(RES, `${date}-save-matrix.md`);
 let build = '';
-try { build = execFileSync('git', ['-C', ROOT, 'rev-parse', '--short', 'HEAD']).toString().trim() + (execFileSync('git', ['-C', ROOT, 'status', '--porcelain', '-uno']).toString().trim() ? '+dirty' : ''); } catch { build = '?'; }
+try { build = execFileSync('git', ['-C', ROOT, 'rev-parse', '--short', 'HEAD'], { windowsHide: true }).toString().trim() + (execFileSync('git', ['-C', ROOT, 'status', '--porcelain', '-uno'], { windowsHide: true }).toString().trim() ? '+dirty' : ''); } catch { build = '?'; }
 const rows: { id: string; pass: boolean; pending?: boolean; failed: string[] }[] = [];
 const mdRows: string[] = [];
 function record(c: { id: string; desc: string }, r: Result | null, err: string | null, before: Counters | null, after: Counters | null) {

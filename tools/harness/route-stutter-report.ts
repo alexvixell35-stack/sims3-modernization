@@ -270,7 +270,7 @@ export async function attachPerf(hs: Hitch[], src: string, hz: number, offsetMs:
   if (!hs.length) return 0;
   const win = hs.map(h => ({ h, lo: h.at - h.ms - 20, hi: h.at + 10 })).sort((a, b) => a.lo - b.lo);
   for (const w of win) { w.h.perf = []; w.h.perfMain = []; w.h.perfHz = hz; }
-  const input = /\.data$/.test(src) ? spawn('perf', ['script', '-i', src, '-F', 'comm,tid,time,ip,dso'], { stdio: ['ignore', 'pipe', 'ignore'] }).stdout : createReadStream(src);
+  const input = /\.data$/.test(src) ? spawn('perf', ['script', '-i', src, '-F', 'comm,tid,time,ip,dso'], { windowsHide: true, stdio: ['ignore', 'pipe', 'ignore'] }).stdout : createReadStream(src);
   let cur: { comm: string; t: number; fr: string[] } | null = null, k = 0, n = 0;
   const flush = () => {
     if (!cur || !cur.fr.length) return;

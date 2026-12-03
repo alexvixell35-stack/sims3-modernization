@@ -100,6 +100,7 @@
  "UnseenGhost": ["ghost.cpp"],
  "UnseenAnim": ["unseenanim.cpp"],
  "AnimPhase": ["unseenanim.cpp"],
+ "HangStack": ["stallwatch.cpp"],
  "StallWatch": ["stallwatch.cpp"],
  "UnseenRootMotion": ["unseenanim.cpp", "unseenrm.cpp"],
  "UnseenTable": ["unseentable.cpp"],
@@ -130,5 +131,6 @@
  "Diag": ["modtime.cpp", "nonsim.cpp", "taskseam.cpp"],
  "PcCheck": ["pccheck.cpp"],
  "AdaptDiag": ["adaptdiag.cpp"],
- "ImageGuard": ["imgguard.cpp"]
+ "ImageGuard": ["imgguard.cpp"],
+ "DirWatchGuard": ["dirwatch.cpp"]
 }

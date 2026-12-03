@@ -137,7 +137,7 @@ function withLock<T>(lock: string, fn: () => T): T {
 function roots(args: string[]) {
   const i = args.indexOf('--root');
   if (i >= 0) { const r = resolve(args[i + 1]); return { wt: r, main: r }; }
-  const git = (...a: string[]) => execFileSync('git', a, { encoding: 'utf8' }).trim();
+  const git = (...a: string[]) => execFileSync('git', a, { windowsHide: true, encoding: 'utf8' }).trim();
   const wt = resolve(git('rev-parse', '--show-toplevel'));
   const common = resolve(wt, git('rev-parse', '--git-common-dir'));
   return { wt, main: common.endsWith('.git') ? dirname(common) : wt };
@@ -265,7 +265,7 @@ async function selfCheck() {
     const ledgerText = '# 51. Ledger\n\n## 314. a\n\n## 315. b, see ledger §9\n\ntext ## 400. not a heading\n';
     writeFileSync(join(d, LEDGER), ledgerText);
     const self = import.meta.filename;
-    const run = (a: string[]) => new Promise<number>(res => spawn(process.execPath, [self, ...a, '--root', d], { stdio: ['ignore', 'ignore', 'inherit'] }).on('exit', c => res(c ?? 1)));
+    const run = (a: string[]) => new Promise<number>(res => spawn(process.execPath, [self, ...a, '--root', d], { windowsHide: true, stdio: ['ignore', 'ignore', 'inherit'] }).on('exit', c => res(c ?? 1)));
     const codes = await Promise.all([...Array(6)].flatMap((_, i) => [
       run(['reserve', 'native', '6', '--by', `n${i}`, '--what', `native ${i}`]), run(['reserve', 'fixes', '5', '--by', `f${i}`, '--what', `fixes ${i}`]),
       run(['reserve', 'ledger', '--for', `topic ${i}`])]));
@@ -283,7 +283,7 @@ async function selfCheck() {
     ok(sc.collisions.length === 0, 'doc has no collisions');
     ok(doc.includes('| **290+** | next free |') && doc.includes('| **v118** | next | after v117 (+0x46F0) |'), 'next rows recomputed (290+, v118 at 0x46F0)');
     ok(doc.split('\n').filter(isNext).length === 2 && doc.includes('## ts3native `ts3native_mtprobe` export'), 'one next row per table, later sections kept');
-    await new Promise<void>(r => spawn(process.execPath, [self, 'release', 'fixes-285', '--root', d], { stdio: 'ignore' }).on('exit', () => r()));
+    await new Promise<void>(r => spawn(process.execPath, [self, 'release', 'fixes-285', '--root', d], { windowsHide: true, stdio: 'ignore' }).on('exit', () => r()));
     ok(!loadRes(d).some(r => r.id === 'fixes-285') && readFileSync(join(d, 'docs', 'registry.md'), 'utf8').includes('| **285+** | next free |'), 'release of the top fixes range frees it');
     const dup = fixNext(doc.replace('| v113 |', '| v112 |'));
     ok(scanDoc(dup).collisions.some(c => c.includes('v112 taken 2')), 'fix-next reports a version taken twice');

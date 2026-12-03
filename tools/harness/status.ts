@@ -166,11 +166,11 @@ function processList(): Proc[] {
     if (process.platform === 'win32') {
       const j = execFileSync('powershell', ['-NoProfile', '-NonInteractive', '-Command',
         `Get-CimInstance Win32_Process -Filter "Name='node.exe'" | Where-Object { $_.CommandLine -match 'harness[\\/]queue\.ts' } | Select-Object ProcessId,CommandLine | ConvertTo-Json -Compress`],
-        { timeout: 20000 }).toString().trim();
+        { windowsHide: true, timeout: 20000 }).toString().trim();
       if (!j) return [];
       return [JSON.parse(j)].flat().map((r: { ProcessId: number; CommandLine: string }) => ({ pid: r.ProcessId, cmd: r.CommandLine ?? '' }));
     }
-    return execFileSync('ps', ['-eo', 'pid=,args='], { timeout: 20000 }).toString().split('\n').flatMap(l => {
+    return execFileSync('ps', ['-eo', 'pid=,args='], { windowsHide: true, timeout: 20000 }).toString().split('\n').flatMap(l => {
       const m = /^\s*(\d+)\s+(.*)$/.exec(l); if (!m || !/harness[\\/]queue\.ts/.test(m[2])) return [];
       let cwd: string | undefined; try { cwd = readlinkSync(`/proc/${m[1]}/cwd`); } catch { /* not Linux: no cwd */ }
       return [{ pid: Number(m[1]), cmd: m[2], cwd }];
@@ -235,7 +235,7 @@ export function renderApex(a: AStatus, now = Date.now(), game?: boolean): string
   return out.join('\n');
 }
 export const apexDirs = (root: string) => { const d = join(root, 'probe-out', 'apex'); return existsSync(d) ? readdirSync(d).map(x => join(d, x)).filter(x => existsSync(join(x, 'run.json'))).sort((x, y) => mtime(join(x, 'run.json')) - mtime(join(y, 'run.json'))) : []; };
-const ts3wRunning = () => { if (process.platform !== 'win32') return undefined; try { return new RegExp(`^${GAME_EXE.replace(/\./g, '\\.')}`, 'im').test(execFileSync('tasklist', ['/NH', '/FI', `IMAGENAME eq ${GAME_EXE}`], { timeout: 15000 }).toString()); } catch { return undefined; } };
+const ts3wRunning = () => { if (process.platform !== 'win32') return undefined; try { return new RegExp(`^${GAME_EXE.replace(/\./g, '\\.')}`, 'im').test(execFileSync('tasklist', ['/NH', '/FI', `IMAGENAME eq ${GAME_EXE}`], { windowsHide: true, timeout: 15000 }).toString()); } catch { return undefined; } };
 
 function selfCheck() {
   const tmp = mkdtempSync(join(tmpdir(), 'ts3-status-')), dir = join(tmp, 'q'), defs = join(tmp, 'defs');

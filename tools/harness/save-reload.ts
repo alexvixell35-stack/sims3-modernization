@@ -247,7 +247,7 @@ try {
   if (values.control) {
     if (!String(st.result.load_file ?? '').includes(NAME)) throw new Error(`control needs ${NAME} loaded, not ${st.result.load_file}`);
     try {
-      const startedAt = execFileSync('powershell', ['-NoProfile', '-Command', `(Get-Process ${GAME_NAME}).StartTime.ToUniversalTime().ToString('o')`], { timeout: 15000 }).toString().trim();
+      const startedAt = execFileSync('powershell', ['-NoProfile', '-Command', `(Get-Process ${GAME_NAME}).StartTime.ToUniversalTime().ToString('o')`], { windowsHide: true, timeout: 15000 }).toString().trim();
       out.phases.restartMs = Date.now() - Date.parse(startedAt);
     } catch (e) { out.errors.push(`process start time: ${String(e).split('\n')[0]}`); }
     await mark('sr-ctl');

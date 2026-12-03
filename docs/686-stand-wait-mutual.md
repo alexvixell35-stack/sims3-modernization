@@ -3544,3 +3544,184 @@ set, release defaults): `bp-dalexlol-on-bundle` PASS (Baseline-BP 10 min natural
 woohoosnap-force snaps at a bed 1 and a shower 2, Beds.WooHoo runs; pairsnap-force placed 2 by snap;
 pairsnapjig-force walk through objects 1 and Pillow Fighting runs; errors 0 in every check, 0 script errors).
 Results: `docs/data/results/2026-11-29-queue-dalexlol-on-correct-1129.md`.
+
+## 49. A lane wait with no waiting spot fails the whole route (`lanewaitspot`, `lanewaitspothh`; 2026-11-29, `post/lanewaitspot-1129`, built, `lanewaitspot` ON since the 2026-12-03 import, `lanewaitspothh` off)
+
+Found while chasing the off-arm drops of the docs/871 stair trials: (a) a Sim in Wagner's Repose's small landings whose
+Go Here was dropped while the one-direction lane was held, and (b) the basement object case, where 7 of 20 up-walks were
+dropped with `FailedBecauseNoDestinationSpecified`. Both are the same EA bug.
+
+### 49.1 The bug [verified, decompiled + logs]
+
+- `PortalAction.PerformAction`: when every lane is refused (another Sim holds the lane from the other end), the route is
+  interrupted with `PortalComponent.WaitForLaneAndPlantToItRouteInterruptCallback` (elevator doors go another way).
+- For every portal but elevator doors the callback queues two route actions:
+  1. a `BasicFollowRouteAction` on `PlanToPointRadialRange(null, Sim position, 0.75 m, 3 m, cone away from the portal,
+     45 degrees, PreferNearestToRouteDestination, NoPreference, Sim's lot, { Sim's room })`, the walk to a waiting spot;
+  2. `AcquireLaneRouteAction`, which asks for the lane every quarter sim-minute for up to 20 sim-minutes.
+- The callback never checks the plan in 1. In a room with no free floor 0.75-3 m away in that cone (a small dead-end
+  landing, a basement corner next to the stairs) the plan fails with `FailedBecauseNoDestinationSpecified` (candidates
+  0/0/0), the walk returns Terminate, `RoutingComponent`'s action loop clears every action and the route fails. The
+  order (a player's Go Here too) is dropped while the lane is only busy, and the wait in 2 is never reached; so the Sim
+  does not try again when the lane frees up.
+- Elevator doors queue 2 alone: the game already has a "wait where you stand" path.
+- Logs: in s713 (Wagner's Repose) every one of the 14 Go Here route failures, and in s715 every one of the 7 basement
+  object drops, is this plan: `gohere plan: attempt 2, Plan async FailedBecauseNoDestinationSpecified, candidates 0/0/0`
+  some 30 ms after a successful attempt 1, with the logged goal equal to the Sim's own position (the radial centre). It is
+  not a goal slot, not a destination cleared on route fail and not a portal reservation.
+
+### 49.2 What is built (`LaneWaitSpot.cs`, `LaneWaitSpotCore.cs`)
+
+- After the game's own callback (ShareLanes.cs's `WaitHook`, the one patch on that method), when the waiting-spot walk it
+  queued has a failed plan, that walk is taken out of the route's action list. The Sim waits for the lane where it stands
+  (the elevator path) and the order goes on when the lane is given, or fails after the game's own 20 sim-minutes.
+- Nothing is redirected and nobody is moved: no snap, no clip. A walk whose plan worked is never touched.
+- Works with: `sharelanes` / `sharelaneshh` share the lane, so the callback is never reached for Sims they cover; this
+  fix only acts where they did not (switch off, exempt Sim, a lane held by an exempt Sim, another portal kind). The lane
+  wait timing of `lanewaitlog` (4370-4374) counts these waits too; with `lanewaitlog` on each act is one `lanewaitspot:`
+  line. A Sim coming off the portal next to a Sim waiting at the lane end is let through by EA's
+  `HandleIntersectionsAtDestination` (and `simpass` / `clipwait` where on).
+- Scope: Sims the player does not control; household and selected Sims need `lanewaitspothh`. Off = compare mode.
+- Counters 5110-5116 (`fixes-5110`, block 5110-5119; the contributor range is full): failed waiting-spot walks / waited in
+  place (on) / would (off) / exempt / of the waits in place: got the lane / gave up / errors. Check: the
+  `ShareLanesCheck result` line ends with them. Rule: `LaneWaitSpotCore.Decide`, `tools/selftest/lanewaitspot`.
+
+### 49.3 A/B s716 (Deck, Sunset Valley new game, ts3native ci-46094846892, household Sims, autonomy off)
+
+`stair_trial` (docs/871, agent step on `post/stairstack-1128`). Only log switches early; every arm sets all portal
+switches. D = upstream defaults (`sharelanes`, `standwaitfix`, `standwaitlocked` + `standwaitlockedhh` on; `sharelaneshh`,
+`simpass(hh)`, `angleentry(hh)`, `standwaitfixhh`, `clipwait(hh)` off). Dfix = D + `lanewaitspot` + `lanewaitspothh`.
+Dshh = D + `sharelaneshh`. FULL = the planned-on portal set (all twelve on).
+
+| Case | Arm | Runs | Arrived | Dropped | Reversals | Stand-waits (total) | lanewaitspot |
+|---|---|---|---|---|---|---|---|
+| Basement object (one Sim down to the bookshelf, one up) | D | 20 | 11 | 9 | 5 | 20 (51.4 s) | would 4 |
+| | Dfix | 20 | 20 | 0 | 0 | 20 (79.8 s) | waited in place 10, got the lane 10, gave up 0 |
+| | Dshh | 20 | 20 | 0 | 0 | 20 (28.7 s) | not reached |
+| Wagner's Repose 4 Sims | D | 40 | 39 | 1 | 0 | 30 (75.9 s) | would 1 |
+| | Dfix | 40 | 40 | 0 | 0 | 32 (72.1 s) | waited in place 1, got the lane 1 |
+| | Dshh | 40 | 40 | 0 | 0 | 16 (22.9 s) | not reached |
+| | FULL | 40 | 40 | 0 | 0 | 10 (16.9 s) | not reached |
+| | FULL + fix | 40 | 40 | 0 | 0 | 10 (12.6 s) | not reached |
+| Wagner's Repose up+down | D | 20 | 20 | 0 | 0 | 7 (12.4 s) | - |
+| | Dfix | 20 | 20 | 0 | 0 | 4 (6.6 s) | - |
+| Wagner's Repose 4 Sims, second set (same session, 2 x 40 runs per arm, D and Dfix alternating) | D | 80 | 79 | 1 | 0 | 36 (83.1 s) + 34 (69.4 s) | would +1 in the batch that dropped |
+| | Dfix | 80 | 80 | 0 | 0 | 31 (57.0 s) + 43 (118.9 s) | waited in place 1 (last batch) |
+
+Wagner's Repose 4 Sims over all three sets: D 2 of 120 dropped, Dfix 0 of 120; errors 0. After the run the game was closed and the Bin pair restored by hand;
+it matched the s612 baseline again.
+
+- The basement D arm also had 5 drops of the Sim walking down and 5 level reversals (-1>0>-1) of the Sim walking up, in
+  the trials between the up-walk drops. Logged: the down-walker standing at the flight's top end is pushed by the Sim
+  coming up (`PushSimsAtPortalDestRouteInterruptCallback` -> `BePushed`), and `BePushed` finds no spot either
+  (`FailedBecauseNoDestinationSpecified` in a loop, `ufloop` restarts). [inferred] Those follow from the state the failed
+  up-walk of the trial before left (who stands where when the next trial starts); with the fix none of them happened.
+- With the fix the Sim waits out the lane (the basement up-walk took 12-13 sim-min instead of 7-8: EA's one-direction
+  lane rule), so stand-wait time can rise; `sharelaneshh` removes the wait itself and is the switch that ends the drops
+  in the upstream defaults (the planned-on set has it). On-screen snaps 0 and clips 0 by the fix in every arm; `simpass`
+  portal walk-throughs 8 per FULL batch, `clipwait` walk-throughs 0; errors 0.
+- The rebuilt basement's 2nd flight sits 1 m further +x than s715's; flight 1, the one the object case uses, is the same.
+
+## 50. Several Sims go in and come out of one rabbit hole door at once (`rhexitshare`, `rhexitsharehh`; 2026-11-30, `post/rhexitshare-1130`, built, `rhexitshare` ON since the 2026-12-03 import (`rhexitsharehh` off), forced repro run s734: off BROKEN / on FIXED, errors 0, §50.5)
+
+A player's wish: several Sims ordered into one rabbit hole (a store, City Hall) go in and come out together through
+the same door, not one at a time, and not through more doors. Clipping at the door is fine. Source `RhExitShare.cs`,
+rules `RhExitShareCore.cs`, counters 5128-5139 (`kCounterSlots` 5140), check `RhExitShareCheck`, selftest
+`tools/selftest/rhexitshare`, repro `rhexitshare-force`.
+
+### 50.1 What serialises a rabbit hole [verified, decompiled `Sims3.Gameplay.Abstracts.RabbitHole`]
+
+| Step | Where | One at a time because | Our switch |
+|---|---|---|---|
+| In: the walk to the door | `AnimateEnterRabbitHole` -> `WaitForEnterSlot` | one Sim holds an enter slot (`ReservedEnterSlotsPerPerson`) for its whole walk to it; the others sleep 10 ticks a round | `rhshare` (NPCs, ON) / `rhsharehh` (household, off): §14 |
+| In: at the door | the Sim's route to the slot | the Sim ahead stands on the slot with its dynamic footprint until it fades out; the next one stand-and-waits a few seconds | `simpass` / `clipwait` (§8, §9) |
+| In: door, walk-in | `AnimateDoorOpen` / `AnimateDoorClose`, `PlayWalkOutAnimation` | nothing: the door keeps an open count per door (`mDoorOpenCounts`), so two Sims at one door are the game's own case | - |
+| Out: NPC pacing | `AnimateExitRabbitHole` | one NPC per `kNpcExitFreq` (15 sim-min); `CanSimSkipExitWait` = selectable Sims skip it | `crowdport` burst (ON), `rhexitunseen` (§19, docs/613) |
+| Out: the exit slot | `GetExitSlot(bool isMounted)` | a slot stays in `ReservedExitSlots` from the ask until the Sim has faded in on it, the door opened, the walk-out animation played and the door closed (the caller's `finally`); with every exit slot held the next Sim, household too, sleeps 30 ticks a round; after 15 sim-min the game clears all reservations | **new: `rhexitshare` / `rhexitsharehh`** |
+
+Rabbit holes are not `PortalComponent` lanes: `sharelanes`, `lineswitch` and `lanewaitspot` never see them; the
+enter slot is objshare's hook, and nothing touched the exit slot before. EA design (a deliberate reservation), not a bug.
+
+### 50.2 What is built
+
+- Swap of `RabbitHole.GetExitSlot` (yields, stub `SlotOrig`; the only caller is `AnimateExitRabbitHole`, after the NPC
+  pacing). A free exit slot: the game's pick, unchanged. Every exit slot held and the Sim in scope: the Sim takes the held
+  slot whose last Sim was given it longest ago, as soon as `kRhExitGap` sim-minutes (default 1, 0-5) have passed since
+  then. The slot gets one more `ReservedExitSlots` entry, so each Sim's `finally` removes one and Sims out of scope still
+  see the slot held until the last sharer has come out. A slot that comes free during the gap, or 15 sim-minutes of
+  waiting (the game's own age), hands the Sim back to the game's code. The fade-in, door, walk-out animation, posture
+  and events are the game's: the next Sim fades in on the slot while the one before walks out (a small crowd leaving
+  through one door, clipping at the door, no two Sims playing the same frames on one spot).
+- Scope: `rhexitshare` = Sims the player does not control; `rhexitsharehh` = household and selected Sims too. The Sim is
+  the one whose task runs the exit (unknown = the game's wait). Mounted exits, horses, riders, carriers and toddlers keep
+  the game's wait. Nothing is bypassed: the Sim is already inside, so a locked door or rabbit hole never comes into it,
+  and no order is redirected.
+- Counters (counted with the switches off): 5128 exits asked, 5129 every exit slot held, 5130 / 5131 the game's exit
+  slot waits / tenths of sim-min, 5139 the longest, 5132 shared a held slot, 5133 tenths in our gap wait, 5134 would
+  (off), 5135 exempt, 5136 horse / rider / carrier / toddler / mounted / unknown, 5137 back to the game's code, 5138
+  errors. With `linewaitlog` on, one `rhexitshare:` line per shared exit. `RhExitShareCheck run|result|lot|count`.
+
+### 50.3 Limits [inferred unless marked]
+
+- A Sim that leaves on another Sim's task (a leader taking followers out) is judged by the task's Sim.
+- The holder of a slot is not asked: coming out is no route (`SetPosition`, fade, solo animation, dynamic footprint
+  off until after it), so a holder's result is not changed by a sharer behind it.
+- Going in for household Sims needs `rhsharehh` (§14, off by default); the forced repro turns it on with the exit pair.
+
+### 50.4 Checks and forced repro
+
+- `node tools/selftest/rhexitshare/run.ts`: 19 checks. `build-fixes.ts` builds; `swap-stack-audit` has the new row.
+- Repro `rhexitshare-force` (Sunset Valley new game): six household young adults 12 m before City Hall's doors, all
+  ordered Tour City Hall at once, then all cancelled at once; off arm (`rhsharehh`, `rhexitshare`, `rhexitsharehh` off),
+  then on. Entry and exit times are the repro's `until met after N s` lines.
+
+### 50.5 Run in the game (2026-11-30, Deck, Sunset Valley new game, runner s734, combo `combo/rhexitshare-1130`) [verified]
+
+`rhexitshare-force`, one load, off arm then on arm; PASS, verdict off `BROKEN` / on `FIXED`, controls ok, errors 0,
+no new script error. City Hall has 3 exit slots. Times are real seconds at speed x1 (1 s polls) and the sim clock.
+
+| | off | on (`rhsharehh rhexitshare rhexitsharehh`) |
+|---|---|---|
+| In: all six inside | 24 s, 19 sim-min; door (enter slot) waits 4, 9.6 sim-min | 25 s, 19.9 sim-min; 4 walked to a held slot, door waits 0.0 sim-min |
+| Out: all six out, no exit slot held | 7 s, 5.9 sim-min; the game's exit slot waits 3, 7.5 sim-min, longest 2.5 | 5 s, 4.2 sim-min; 3 shared a held exit slot (`rhexitshare: Eve Rabbit household comes out of CityHall by exit slot ... another Sim still uses, waited 0.9 sim-min`), gap waits 3.0 sim-min |
+
+- Going in, rhsharehh removes the door wait, but the time until all six are inside stays the same: from 12 m away
+  the walk and the stand at the door (the Sim ahead stands on the slot until it fades out) set it, not the reservation.
+- Coming out, no Sim waits for a free slot any more; with 3 exit slots the gain is small (2 s). At a rabbit hole
+  with one exit slot the off arm would serialise all six (about 2.5 sim-min each, inferred from the longest wait).
+## 51. The shoo before a toilet, shower or bath waits 7 sim-min for a room that is already empty (`privacyshoo`, `privacyshoohh`, `privacyshoolog`)
+
+Branch `post/privacyshoo-1129`, ts3fixes `PrivacyShoo.cs` + `PrivacyShooCore.cs`, all three switches **off** by default.
+
+**EA's room clearing** [verified, decompiled `GenericPrivacySituation.ClearRoom.Init`, Steam 1.67]. When a Sim starts a
+toilet, shower or bath with privacy, the situation's first state clears the room on that Sim's script thread. Each round
+(up to `kMaxShooAttempts` = 3) it lists the other Sims in the room that may not stay (toddlers and carried Sims may), plays
+the shoo, pushes `BeShooedToNextRoom` (priority Privacy, a route 1.5 to 5 m past a door of the room) with an exit callback,
+and waits up to `kWaitBetweenShooAttempts` = 7 sim-min. The callback takes a Sim off the list when its pushed interaction
+ends; when the list is empty it sets the `StageComplete` exit reason, which ends the wait. After 3 rounds with someone
+still listed the state is `FailedToShoo`: an angry reaction, and the toilet or shower is cancelled.
+
+**The bug.** Two kinds of listed Sims get no push and so no callback: a Sim whose running interaction aims at a spot
+outside the room (it is heading out), and a Sim that still holds a `BeShooedToNextRoom` for this room from an earlier
+round. Both stay on the list until the wait times out. One Sim leaving the bathroom as the next one walks in costs the
+newcomer the full 7 sim-min, standing at the toilet with an empty room; a slow shoo route costs a second round of 7.
+
+**The fix.** While `ClearRoom.Init` runs, an alarm every 0.25 sim-min reads the round's list and EA's
+`mWaitingForShooedSimsToLeave` flag. During a wait, once no listed Sim is in the shooer's room on the shooer's lot, it sets
+`StageComplete` on the shooer, the exit reason EA's own callback sets. EA's next round then finds nobody to shoo and goes
+to `Undisturbed`, the result it reached 7 sim-min later. Nobody is moved, pushed or cancelled; Sims still in the room keep
+EA's rounds and timeout. Scope (docs/289): `privacyshoo` ends the wait of a shooer the player does not control,
+`privacyshoohh` adds household and selected shooers (`HouseholdExempt`).
+
+**Log.** `privacyshoolog` (switch on or off) writes one `privacyshoo:` line per room clearing: the shooer, rounds,
+sim-min until the outcome state, sim-min the room was clear while the wait still ran (with the fix off: EA's waste), waits
+ended by the fix, and the first list with what each Sim was doing. Two waits less than one tick apart count as one round
+(log only).
+
+**Not done.** Sims walking into a bathroom whose toilet another Sim is walking to: the privacy situation starts only when
+that Sim reaches the object, so there is nothing to lock before then. The `list:` field (what the shooed Sims were doing)
+shows how often that happens, before a fix is written.
+
+Checks: `node tools/selftest/privacyshoo/run.ts` (the watch: waste measured with the fix off, one end per wait, a new round
+detected when EA consumes our `StageComplete`, a returning Sim resets the clear time, scope). In game: pending, party A/B
+on Baseline-BP (`party-small-house-normal`), `privacyshoolog` on in both arms.

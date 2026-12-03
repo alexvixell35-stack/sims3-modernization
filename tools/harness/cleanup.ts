@@ -52,8 +52,8 @@ const win = process.platform === 'win32';
 const H = 3600e3, GB = 1024 ** 3;
 const low = (p: string) => p.replace(/\\/g, '/').toLowerCase();
 const gb = (b: number) => `${(b / GB).toFixed(1)} GB`;
-const git = (cwd: string, ...a: string[]) => execFileSync('git', a, { cwd, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], timeout: 300e3 }).trim();
-const gitOk = (cwd: string, ...a: string[]) => spawnSync('git', a, { cwd, stdio: 'ignore', timeout: 300e3 }).status === 0;
+const git = (cwd: string, ...a: string[]) => execFileSync('git', a, { windowsHide: true, cwd, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], timeout: 300e3 }).trim();
+const gitOk = (cwd: string, ...a: string[]) => spawnSync('git', a, { windowsHide: true, cwd, stdio: 'ignore', timeout: 300e3 }).status === 0;
 const mtime = (p: string) => { try { return lstatSync(p).mtimeMs; } catch { return 0; } };
 const read = (f: string) => { try { return readFileSync(f, 'utf8'); } catch { return ''; } };
 export const freeBytes = (p: string) => { const s = statfsSync(p); return s.bavail * s.bsize; };
@@ -80,7 +80,7 @@ function procsNow(): Proc[] {
   let all: Proc[];
   if (win) all = realProcs();
   else {
-    const out = execFileSync('ps', ['-eo', 'pid=,ppid=,comm=,args='], { encoding: 'utf8', timeout: 30e3 });
+    const out = execFileSync('ps', ['-eo', 'pid=,ppid=,comm=,args='], { windowsHide: true, encoding: 'utf8', timeout: 30e3 });
     all = out.split('\n').map(l => l.trim().match(/^(\d+)\s+(\d+)\s+(\S+)\s+(.*)$/)).filter(Boolean).map(m => ({ pid: +m![1], ppid: +m![2], name: basename(m![3]), cmd: m![4] }));
   }
   return notSelf(all, process.pid);
@@ -96,7 +96,7 @@ export function notSelf(all: Proc[], pid: number): Proc[] {
 }
 function ghState(repo: string, branch: string): string {
   const env = { ...process.env, ...(process.env.PERSONAL_GITHUB_TOKEN ? { GH_TOKEN: process.env.PERSONAL_GITHUB_TOKEN } : {}) };
-  const r = spawnSync('gh', ['pr', 'list', '--repo', repo, '--head', branch, '--state', 'all', '--limit', '1', '--json', 'state', '--jq', '.[0].state // ""'], { env, encoding: 'utf8', timeout: 60e3 });
+  const r = spawnSync('gh', ['pr', 'list', '--repo', repo, '--head', branch, '--state', 'all', '--limit', '1', '--json', 'state', '--jq', '.[0].state // ""'], { windowsHide: true, env, encoding: 'utf8', timeout: 60e3 });
   return r.status === 0 ? r.stdout.trim() : '';
 }
 
@@ -185,7 +185,7 @@ function blocker(w: Wt, x: Ctx, refs: string, named: boolean, dropped = false): 
   const targets = cands.filter(t => gitOk(w.repo, 'rev-parse', '-q', '--verify', `${t}^{commit}`));
   let done = targets.some(t => gitOk(w.repo, 'merge-base', '--is-ancestor', w.head, t)), how = 'merged';
   if (!done && w.branch) {
-    const url = spawnSync('git', ['remote', 'get-url', 'origin'], { cwd: w.repo, encoding: 'utf8', timeout: 300e3 }).stdout ?? '';
+    const url = spawnSync('git', ['remote', 'get-url', 'origin'], { windowsHide: true, cwd: w.repo, encoding: 'utf8', timeout: 300e3 }).stdout ?? '';
     const repo = (url.trim().match(GH_REPO) || [])[1];
     const st = repo ? x.gh(repo, w.branch) : '';
     done = st === 'MERGED' || st === 'CLOSED'; how = `PR ${st.toLowerCase()}`;
@@ -566,20 +566,20 @@ function runAll(x: Ctx, what: string, branch?: string): number {
 
 // Free-space gate for queue.ts / apex-run.ts / night-run.ts: runs this script as a child (own PID, timeout 30 min).
 export function diskGate(): { ok: boolean; line: string } {
-  const r = spawnSync(process.execPath, [join(import.meta.dirname, 'cleanup.ts'), 'gate'], { encoding: 'utf8', timeout: 1800e3 });
+  const r = spawnSync(process.execPath, [join(import.meta.dirname, 'cleanup.ts'), 'gate'], { windowsHide: true, encoding: 'utf8', timeout: 1800e3 });
   const out = `${r.stdout ?? ''}${r.stderr ?? ''}`.trim().split(/\r?\n/).filter(l => / gate|REFUSED/.test(l)).pop() ?? `cleanup gate exit ${r.status}`;
   return { ok: r.status === 0, line: out };
 }
 export function sweepSaves(): string {
-  const r = spawnSync(process.execPath, [join(import.meta.dirname, 'cleanup.ts'), 'saves', '--apply', '--harness-only'], { encoding: 'utf8', timeout: 600e3 });
+  const r = spawnSync(process.execPath, [join(import.meta.dirname, 'cleanup.ts'), 'saves', '--apply', '--harness-only'], { windowsHide: true, encoding: 'utf8', timeout: 600e3 });
   const sl = `${r.stdout ?? ''}`.trim().split(/\r?\n/), last = [sl.filter(l => /saves: (live Saves|REFUSED)/.test(l)).pop(), sl.pop()].filter(Boolean).map(l => l!.replace(/^.*?cleanup: /, '')).join('; ') || `cleanup saves exit ${r.status}`;
   // backup-docs.ts rotation (docs/283 §7): queue start made a new backup
-  const b = spawnSync(process.execPath, [join(import.meta.dirname, 'cleanup.ts'), 'backups', '--apply'], { encoding: 'utf8', timeout: 1800e3 });
+  const b = spawnSync(process.execPath, [join(import.meta.dirname, 'cleanup.ts'), 'backups', '--apply'], { windowsHide: true, encoding: 'utf8', timeout: 1800e3 });
   const bl = `${b.stdout ?? ''}`.trim().split(/\r?\n/).filter(l => /backups: .*fre/.test(l)).pop()?.replace(/^.*?cleanup: /, '') ?? `backups exit ${b.status}`;
   // merged worktrees whose agent-merge finish was blocked by a running chain never got a retry, and the gate sweep only runs below 30 GB free
-  const w = spawnSync(process.execPath, [join(import.meta.dirname, 'cleanup.ts'), 'worktrees', '--apply'], { encoding: 'utf8', timeout: 1800e3 });
+  const w = spawnSync(process.execPath, [join(import.meta.dirname, 'cleanup.ts'), 'worktrees', '--apply'], { windowsHide: true, encoding: 'utf8', timeout: 1800e3 });
   // %TEMP%, raw probe-out outputs, game-copy experiment copies (docs/283 §6); own child: the first %TEMP% pass walks ~165 GB
-  const o = spawnSync(process.execPath, [join(import.meta.dirname, 'cleanup.ts'), 'leftovers', '--apply'], { encoding: 'utf8', timeout: 3600e3 });
+  const o = spawnSync(process.execPath, [join(import.meta.dirname, 'cleanup.ts'), 'leftovers', '--apply'], { windowsHide: true, encoding: 'utf8', timeout: 3600e3 });
   const ol = `${o.stdout ?? ''}`.trim().split(/\r?\n/).filter(l => /cleanup: (temp|probe-out|game-copy): .*fre/.test(l)).map(l => l.replace(/^.*?cleanup: /, '')).join('; ') || `leftovers exit ${o.status}`;
   return `${last}; ${bl}; ${`${w.stdout ?? ''}`.trim().split(/\r?\n/).filter(l => /worktrees: /.test(l)).pop() ?? `worktrees exit ${w.status}`}; ${ol}`;
 }
@@ -822,7 +822,7 @@ frames`); if (keep) writeFileSync(join(D, n, 'keep'), ''); if (aged) old(f); con
   finally {
     for (const p of [join(main, 'build', 'linked')]) try { rmSync(p); } catch { /* gone */ }
     // unlink every junction left in fixtures before the recursive delete (never through a link)
-    const unlinkAll = (dir: string) => { let es; try { es = readdirSync(dir, { withFileTypes: true }); } catch { return; } for (const e of es) { const p = join(dir, e.name); if (e.isSymbolicLink() || lstatSync(p).isSymbolicLink()) { try { rmSync(p); } catch { try { execFileSync('cmd', ['/c', 'rmdir', p]); } catch { /* */ } } } else if (e.isDirectory()) unlinkAll(p); } };
+    const unlinkAll = (dir: string) => { let es; try { es = readdirSync(dir, { withFileTypes: true }); } catch { return; } for (const e of es) { const p = join(dir, e.name); if (e.isSymbolicLink() || lstatSync(p).isSymbolicLink()) { try { rmSync(p); } catch { try { execFileSync('cmd', ['/c', 'rmdir', p], { windowsHide: true }); } catch { /* */ } } } else if (e.isDirectory()) unlinkAll(p); } };
     unlinkAll(d); rmSync(d, { recursive: true, force: true });
   }
 }

@@ -102,7 +102,7 @@ export function backup(o: { full: boolean; tag?: string; root: string; user: str
 
 // queue.ts / apex-run.ts start: this script as a child (own PID, 2 h timeout); the last result line for their log
 export function backupGate(full: boolean, tag: string): { ok: boolean; line: string } {
-  const r = spawnSync(process.execPath, [join(import.meta.dirname, 'backup-docs.ts'), ...(full ? ['--full'] : []), '--tag', tag], { encoding: 'utf8', timeout: 7200e3 });
+  const r = spawnSync(process.execPath, [join(import.meta.dirname, 'backup-docs.ts'), ...(full ? ['--full'] : []), '--tag', tag], { windowsHide: true, encoding: 'utf8', timeout: 7200e3 });
   const line = `${r.stdout ?? ''}${r.stderr ?? ''}`.trim().split(/\r?\n/).filter(l => /^backup-docs: /.test(l) && !/ copied$/.test(l)).pop() ?? `backup-docs exit ${r.status ?? r.signal}`;
   return { ok: r.status === 0, line };
 }

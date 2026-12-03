@@ -39,7 +39,7 @@ async function agent(cmd: string, args?: object): Promise<any> {
 }
 // Windows marks a window "Not Responding" when its UI thread stops pumping messages for ~5 s.
 function windowStatus(): string {
-  const csv = execFileSync('tasklist', ['/V', '/FO', 'CSV', '/NH', '/FI', `IMAGENAME eq ${GAME_EXE}`]).toString().trim();
+  const csv = execFileSync('tasklist', ['/V', '/FO', 'CSV', '/NH', '/FI', `IMAGENAME eq ${GAME_EXE}`], { windowsHide: true }).toString().trim();
   const cols = csv.split('","');
   return cols.length > 6 ? cols[5] : 'unknown';
 }
@@ -84,7 +84,7 @@ function fail(reason: string, details: string[]): never {
   for (const d of details) log(`  ${d}`);
   // a crash leaves an xcpt report: show which change set it ran under (only reports of this watch: since its start, game PIDs it saw;
   // 7e2 printed an older run's xcpt)
-  if (!gameRunning()) log(execFileSync(process.execPath, [join(import.meta.dirname, 'crash-ledger.ts'), 'triage', '--since', STARTED, ...(seenPids.size ? ['--pids', [...seenPids].join(',')] : [])]).toString().trim());
+  if (!gameRunning()) log(execFileSync(process.execPath, [join(import.meta.dirname, 'crash-ledger.ts'), 'triage', '--since', STARTED, ...(seenPids.size ? ['--pids', [...seenPids].join(',')] : [])], { windowsHide: true }).toString().trim());
   process.exit(1);
 }
 

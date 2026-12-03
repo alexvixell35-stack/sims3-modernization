@@ -64,7 +64,7 @@ export async function logUntrackedGame(log: (l: string) => void, seconds = 150) 
   for (let t = 0; t < seconds; t += 5) {
     await new Promise(r => setTimeout(r, 5000));
     let out = '';
-    try { out = execFileSync('powershell', ['-NoProfile', '-Command', `Get-CimInstance Win32_Process -Filter "Name='${GAME_EXE}'" | % { "$($_.ProcessId) $($_.CommandLine)" }`], { timeout: 20000 }).toString(); } catch { continue; }
+    try { out = execFileSync('powershell', ['-NoProfile', '-Command', `Get-CimInstance Win32_Process -Filter "Name='${GAME_EXE}'" | % { "$($_.ProcessId) $($_.CommandLine)" }`], { windowsHide: true, timeout: 20000 }).toString(); } catch { continue; }
     for (const p of untrackedPids(out, seenPids)) if (!logged.has(p.pid)) { logged.add(p.pid); log(`untracked ${GAME_EXE} PID ${p.pid} ${t + 5} s after the game left: ${p.cmd} (not launched or seen by this run; not killed, not assumed a relaunch)`); }
   }
 }
@@ -78,7 +78,7 @@ export function noteSeen(seen: Set<number>, rel: Set<number>, alive: number[]) {
 export const csvPids = (csv: string): number[] => [...csv.matchAll(/^"[^"]*","(\d+)"/gm)].map(m => Number(m[1]));
 export const gameRunning = () => {
   try {
-    const out = execFileSync('tasklist', ['/NH', '/FO', 'CSV', '/FI', `IMAGENAME eq ${GAME_EXE}`]).toString();
+    const out = execFileSync('tasklist', ['/NH', '/FO', 'CSV', '/FI', `IMAGENAME eq ${GAME_EXE}`], { windowsHide: true }).toString();
     noteSeen(seenPids, relaunched, csvPids(out));
     return out.includes(GAME_EXE);
   } catch { return true; } // tasklist failed: no verdict
@@ -91,11 +91,11 @@ export function killLeftovers(): string[] {
   const found: string[] = [];
   for (const n of LEFTOVER_EXES()) {
     let out = '';
-    try { out = execFileSync('tasklist', ['/NH', '/FO', 'CSV', '/FI', `IMAGENAME eq ${n}`]).toString(); } catch { continue; }
+    try { out = execFileSync('tasklist', ['/NH', '/FO', 'CSV', '/FI', `IMAGENAME eq ${n}`], { windowsHide: true }).toString(); } catch { continue; }
     const pids = csvPids(out);
     if (!pids.length) continue;
     found.push(`${n} ${pids.join(',')}`);
-    try { execFileSync('taskkill', ['/F', '/T', '/IM', n], { stdio: 'ignore' }); } catch { /* gone meanwhile */ }
+    try { execFileSync('taskkill', ['/F', '/T', '/IM', n], { windowsHide: true, stdio: 'ignore' }); } catch { /* gone meanwhile */ }
   }
   return found;
 }
@@ -106,7 +106,7 @@ export function killLeftovers(): string[] {
 export const VRAM_HELPER = join(import.meta.dirname, '..', '..', 'native', 'ts3native', 'out', 'dxdiag-vram.exe');
 export function ensureVramSidecar(bin = BIN, helper = VRAM_HELPER): string {
   if (!existsSync(helper)) return `dxdiag-vram: ${helper} not built (native\\ts3native\\build.cmd), the first DxDiagCache=1 launch probes`;
-  try { return execFileSync(helper, [bin], { timeout: 300_000, stdio: ['ignore', 'pipe', 'pipe'] }).toString().trim().split(/\r?\n/).pop() ?? ''; }
+  try { return execFileSync(helper, [bin], { windowsHide: true, timeout: 300_000, stdio: ['ignore', 'pipe', 'pipe'] }).toString().trim().split(/\r?\n/).pop() ?? ''; }
   catch (e: any) { return `dxdiag-vram: failed (${e.status ?? e.code ?? e}): ${String(e.stdout ?? '').trim().split(/\r?\n/).pop() ?? ''}`; }
 }
 
@@ -148,7 +148,7 @@ export function configBin(bin = BIN): string {
   if (configBinCache === undefined) {
     let pick: string | null = null;
     const key = isSteamGame() ? 'HKLM\\SOFTWARE\\WOW6432Node\\Sims(Steam)' : 'HKLM\\SOFTWARE\\WOW6432Node\\Sims';
-    try { pick = pickConfigBin(execFileSync('reg', ['query', key, '/s'], { timeout: 30_000, stdio: ['ignore', 'pipe', 'ignore'] }).toString()); } catch { /* no key: the exe's folder */ }
+    try { pick = pickConfigBin(execFileSync('reg', ['query', key, '/s'], { windowsHide: true, timeout: 30_000, stdio: ['ignore', 'pipe', 'ignore'] }).toString()); } catch { /* no key: the exe's folder */ }
     configBinCache = pick && existsSync(join(pick, 'Default.ini')) ? pick : bin;
   }
   return configBinCache;

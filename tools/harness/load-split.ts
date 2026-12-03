@@ -45,7 +45,7 @@ export const atMenu = (gs: any) => gs?.ok === true && gs.result?.in_world === fa
 export function peakPrivateMB(exe = 'TS3W'): number | null {
   if (process.platform !== 'win32') return null;
   try {
-    const out = execFileSync('powershell', ['-NoProfile', '-NonInteractive', '-Command', `(Get-Process -Name ${exe} -ErrorAction Stop | Select-Object -First 1).PeakPagedMemorySize64`], { encoding: 'utf8', timeout: 15000, stdio: ['ignore', 'pipe', 'ignore'] });
+    const out = execFileSync('powershell', ['-NoProfile', '-NonInteractive', '-Command', `(Get-Process -Name ${exe} -ErrorAction Stop | Select-Object -First 1).PeakPagedMemorySize64`], { windowsHide: true, encoding: 'utf8', timeout: 15000, stdio: ['ignore', 'pipe', 'ignore'] });
     const b = Number(out.trim());
     return Number.isFinite(b) && b > 0 ? Math.round(b / 1048576) : null;
   } catch { return null; }

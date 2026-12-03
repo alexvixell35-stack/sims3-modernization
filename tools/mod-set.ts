@@ -34,7 +34,7 @@ const sha = (p: string) => createHash('sha256').update(readFileSync(p)).digest('
 const TAR = process.platform === 'win32' ? join(process.env.SystemRoot ?? 'C:\\Windows', 'System32', 'tar.exe') : process.platform === 'darwin' ? 'tar' : 'bsdtar';
 // GNU tar cannot read or write zip: only a libarchive tar counts (the self-check skips its zip cases without one)
 const ZIP_TAR_RE = /bsdtar|libarchive/i;
-const hasZipTar = () => { const r = spawnSync(TAR, ['--version'], { encoding: 'utf8', timeout: 10000 }); return r.status === 0 && ZIP_TAR_RE.test(r.stdout ?? ''); };
+const hasZipTar = () => { const r = spawnSync(TAR, ['--version'], { windowsHide: true, encoding: 'utf8', timeout: 10000 }); return r.status === 0 && ZIP_TAR_RE.test(r.stdout ?? ''); };
 const packagesIn = (dir: string): string[] => readdirSync(dir, { recursive: true, withFileTypes: true })
   .filter(e => e.isFile() && e.name.toLowerCase().endsWith('.package')).map(e => join(e.parentPath, e.name));
 
@@ -79,7 +79,7 @@ function resolveMod(m: Mod, mf: Manifest, tmp: string, root: string): { files: s
     }
     if (!/\.zip$/i.test(path)) { if (/\.package$/i.test(path)) files.push(path); else missing.push(`${spec} (not a .package or .zip)`); continue; }
     const x = mkdtempSync(join(tmp, 'x-'));
-    execFileSync(TAR, ['-xf', path, '-C', x], { stdio: 'pipe', timeout: 120000 });
+    execFileSync(TAR, ['-xf', path, '-C', x], { windowsHide: true, stdio: 'pipe', timeout: 120000 });
     const inner = packagesIn(x).filter(p => !pick || basename(p).toLowerCase() === pick.toLowerCase());
     if (!inner.length) missing.push(`${spec} (no ${pick || '.package'} inside)`);
     files.push(...inner);
@@ -134,7 +134,7 @@ if (import.meta.main) {
       writeFileSync(join(comp, '1-a', 'A.package'), 'a');
       mkdirSync(join(t, 'z')); writeFileSync(join(t, 'z', 'B.package'), 'b'); writeFileSync(join(t, 'z', 'C.package'), 'c');
       if (hasZipTar()) {
-      execFileSync(TAR, ['-a', '-cf', join(comp, '1-a', 'bc.zip'), '-C', join(t, 'z'), 'B.package', 'C.package']);
+      execFileSync(TAR, ['-a', '-cf', join(comp, '1-a', 'bc.zip'), '-C', join(t, 'z'), 'B.package', 'C.package'], { windowsHide: true });
       writeFileSync(join(dl, 'NRaas_Thing_V12.package'), 'n'); writeFileSync(join(dl, 'NRaas_ThingElse_V1.package'), 'x');
       const mf: Manifest = { set: name, out, sources: { compat: comp, downloads: dl }, mods: [
         { name: 'A', page: 'p', version: '1', status: 'include', from: 'compat', files: ['1-a/A.package', '1-a/bc.zip!C.package'] },

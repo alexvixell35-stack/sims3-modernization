@@ -209,7 +209,7 @@ function main() {
   if (argv.includes('--self-check')) return selfCheck();
   const arg = (k: string, d?: string) => { const i = argv.indexOf(k); return i >= 0 ? argv[i + 1] : d; };
   const repo = resolve(dirname(new URL(import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1')), '..');
-  const common = execFileSync('git', ['-C', repo, 'rev-parse', '--git-common-dir']).toString().trim();
+  const common = execFileSync('git', ['-C', repo, 'rev-parse', '--git-common-dir'], { windowsHide: true }).toString().trim();
   const mainRepo = resolve(repo, common, '..');
   const gc = existsSync(join(repo, 'game-copy')) ? join(repo, 'game-copy') : join(mainRepo, 'game-copy');
   const apex = arg('--apex'); if (!apex) { console.error('--apex <path> required'); process.exit(2); }
@@ -218,7 +218,7 @@ function main() {
   let fpath = arg('--functions', join(gc, 'analysis', 'functions.csv'))!;
   if (argv.includes('--ghidra')) {
     fpath = join(process.env.TEMP ?? '/tmp', 'apex-map-functions.csv');
-    execFileSync('bash', [join(mainRepo, 'tools/ghidra/run-headless.sh'), 'ExportFunctions.java', fpath], { stdio: 'inherit', timeout: 1800000 });
+    execFileSync('bash', [join(mainRepo, 'tools/ghidra/run-headless.sh'), 'ExportFunctions.java', fpath], { windowsHide: true, stdio: 'inherit', timeout: 1800000 });
   }
   if (!existsSync(fpath)) { console.error('no function list: ' + fpath + ' (use --ghidra)'); process.exit(2); }
   const fns = loadFunctions(fpath);
@@ -226,7 +226,7 @@ function main() {
   const names = loadNames([join(sym, 'ts3w-1.67.symbols.csv'), join(sym, 'ts3w-1.67.mainthread.csv')]);
   const native = arg('--native', join(repo, 'native'))!;
   const out = resolve(arg('--out', join(repo, 'docs/data/apex-address-map'))!);
-  let commit = ''; try { commit = execFileSync('git', ['-C', apex, 'rev-parse', '--short', 'HEAD']).toString().trim(); } catch { /* not a git checkout */ }
+  let commit = ''; try { commit = execFileSync('git', ['-C', apex, 'rev-parse', '--short', 'HEAD'], { windowsHide: true }).toString().trim(); } catch { /* not a git checkout */ }
 
   const enrich = (h: Hit) => {
     const f = h.address === null ? null : findFn(fns, h.address);

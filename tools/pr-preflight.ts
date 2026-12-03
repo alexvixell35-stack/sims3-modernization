@@ -144,7 +144,7 @@ export function analyze(x: Input): Finding[] {
 }
 
 // --- git plumbing ---
-const run = (cmd: string, args: string[], cwd: string) => execFileSync(cmd, args, { cwd, encoding: 'utf8', maxBuffer: 256 << 20, stdio: ['ignore', 'pipe', 'pipe'] });
+const run = (cmd: string, args: string[], cwd: string) => execFileSync(cmd, args, { windowsHide: true, cwd, encoding: 'utf8', maxBuffer: 256 << 20, stdio: ['ignore', 'pipe', 'pipe'] });
 function tree(cwd: string, ref: string): Tree {
   const cache = new Map<string, string | null>();
   return {
@@ -167,7 +167,7 @@ export function gather(cwd: string, baseRef: string, headRef: string, claims: Ma
   const headAdded = status.filter(s => s[0] === 'A' || s[0].startsWith('R')).map(s => s[s.length - 1]);
   const headFiles = new Set(status.map(s => s[s.length - 1]));
   const baseFiles = run('git', ['diff', '--name-only', mbRef, baseRef], cwd).split('\n').filter(Boolean);
-  const mt = spawnSync('git', ['merge-tree', '--write-tree', '--name-only', '--no-messages', baseRef, headRef], { cwd, encoding: 'utf8' });
+  const mt = spawnSync('git', ['merge-tree', '--write-tree', '--name-only', '--no-messages', baseRef, headRef], { windowsHide: true, cwd, encoding: 'utf8' });
   const conflicts = mt.status === 1 ? mt.stdout.split('\n').slice(1).filter(Boolean) : [];
   if (mt.status !== 0 && mt.status !== 1) throw new Error(`git merge-tree failed (needs git 2.38+): ${mt.stderr.trim()}`);
   return {
@@ -193,7 +193,7 @@ function openClaims(cwd: string, repo: string | undefined, self: number | undefi
 // check-docs-code and the self-checks of changed scripts (selftest-all.ts --only), in dir
 function checks(dir: string, changed: string[]): Finding[] {
   const out: Finding[] = [];
-  const node = (args: string[]) => spawnSync(process.execPath, args, { cwd: dir, encoding: 'utf8', timeout: 600_000 });
+  const node = (args: string[]) => spawnSync(process.execPath, args, { windowsHide: true, cwd: dir, encoding: 'utf8', timeout: 600_000 });
   const d = node(['tools/check-docs-code.ts']);
   out.push({ kind: 'check', problem: d.status !== 0, text: `check-docs-code: ${d.status === 0 ? 'ok' : 'FAILED: ' + (d.stdout + d.stderr).trim().split('\n').slice(-3).join(' | ')}` });
   const scripts = changed.filter(f => /^(tools|mods)\/.*\.(ts|mts|cts|js|mjs|cjs)$/.test(f));

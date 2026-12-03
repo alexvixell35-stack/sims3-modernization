@@ -84,7 +84,7 @@ export function summarize(arms: Arm[], samples: Map<string, Map<number, { interp
 function gameMask(): number {
   if (process.platform !== 'win32') return 0;
   try {
-    const out = execFileSync('powershell', ['-NoProfile', '-Command', '(Get-Process TS3W -ErrorAction SilentlyContinue | Select-Object -First 1).ProcessorAffinity'], { encoding: 'utf8', timeout: 20000 }).trim();
+    const out = execFileSync('powershell', ['-NoProfile', '-Command', '(Get-Process TS3W -ErrorAction SilentlyContinue | Select-Object -First 1).ProcessorAffinity'], { windowsHide: true, encoding: 'utf8', timeout: 20000 }).trim();
     return out ? Number(out) : 0;
   } catch { return 0; }
 }
@@ -135,7 +135,7 @@ if (import.meta.main) {
     if (gm && (gm >> core & 1) && !args.includes('--force')) throw new Error(`core ${core} is in the running game's affinity mask 0x${gm.toString(16)}: pick a free --core or stop the game (--force to run anyway)`);
     const gc = gameCopy();
     let commit = '';
-    try { commit = execFileSync('git', ['rev-parse', '--short', 'HEAD'], { encoding: 'utf8' }).trim(); } catch { /* not a checkout */ }
+    try { commit = execFileSync('git', ['rev-parse', '--short', 'HEAD'], { windowsHide: true, encoding: 'utf8' }).trim(); } catch { /* not a checkout */ }
     const samples = new Map<string, Map<number, { interp: number[]; compiled: number[] }>>(), sums = new Map<string, Map<number, number>>(), rsums = new Map<string, Map<number, { off: number; on: number }>>();
     const rettd = new Map<string, Map<number, { bails: number; iters: number; sites: number }>>(), tsums = new Map<string, Map<number, Set<string>>>();
     for (let round = 0; round < rounds; round++)

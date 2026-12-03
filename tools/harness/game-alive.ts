@@ -37,7 +37,7 @@ export function deadReason(s: { running: boolean; now: number; lastBeatAt: numbe
 
 function lastTriage(): string {
   try {
-    const out = execFileSync(process.execPath, [join(import.meta.dirname, 'crash-ledger.ts'), 'triage', '--since', STARTED, ...(seenPids.size ? ['--pids', [...seenPids].join(',')] : [])]).toString().trim();
+    const out = execFileSync(process.execPath, [join(import.meta.dirname, 'crash-ledger.ts'), 'triage', '--since', STARTED, ...(seenPids.size ? ['--pids', [...seenPids].join(',')] : [])], { windowsHide: true }).toString().trim();
     return out.split(/\n\s*\n/).at(-1) ?? out;
   } catch (e) { return `crash-ledger triage failed: ${String(e).split('\n')[0]}`; }
 }
@@ -94,7 +94,7 @@ async function progressMark(): Promise<string> {
   let log = 0, ws = '';
   try { log = statSync(join(BIN, 'ts3native.log')).size; } catch { /* no plugin */ }
   const m = await fetch('http://127.0.0.1:47891/memory', { signal: AbortSignal.timeout(8000) }).then(r => r.json()).catch(() => null);
-  try { ws = execFileSync('tasklist', ['/NH', '/FO', 'CSV', '/FI', `IMAGENAME eq ${GAME_EXE}`]).toString().split('","').at(-1)?.replace(/\D/g, '') ?? ''; } catch { /* no verdict */ }
+  try { ws = execFileSync('tasklist', ['/NH', '/FO', 'CSV', '/FI', `IMAGENAME eq ${GAME_EXE}`], { windowsHide: true }).toString().split('","').at(-1)?.replace(/\D/g, '') ?? ''; } catch { /* no verdict */ }
   return [log, typeof m?.commitMB === 'number' ? Math.round(m.commitMB) : '', ws].join('|');
 }
 
@@ -369,10 +369,10 @@ export function dumpPlan(o: { pid: number | null; freeBytes: number; existing: s
 
 const findProcdump = (): string | null => {
   if (process.env.TS3_PROCDUMP) return existsSync(process.env.TS3_PROCDUMP) ? process.env.TS3_PROCDUMP : null;
-  try { return execFileSync('where', ['procdump'], { timeout: 10000, stdio: ['ignore', 'pipe', 'ignore'] }).toString().split(/\r?\n/)[0].trim() || null; } catch { return null; }
+  try { return execFileSync('where', ['procdump'], { windowsHide: true, timeout: 10000, stdio: ['ignore', 'pipe', 'ignore'] }).toString().split(/\r?\n/)[0].trim() || null; } catch { return null; }
 };
 const gamePid = (image: string): number | null => {
-  try { return Number(/^"[^"]+","(\d+)"/m.exec(execFileSync('tasklist', ['/NH', '/FO', 'CSV', '/FI', `IMAGENAME eq ${image}`], { timeout: 15000 }).toString())?.[1]) || null; } catch { return null; }
+  try { return Number(/^"[^"]+","(\d+)"/m.exec(execFileSync('tasklist', ['/NH', '/FO', 'CSV', '/FI', `IMAGENAME eq ${image}`], { windowsHide: true, timeout: 15000 }).toString())?.[1]) || null; } catch { return null; }
 };
 
 export function dumpHungGame(reason: string, o: { pid?: number; image?: string; dir?: string; timeoutMs?: number } = {}): string {

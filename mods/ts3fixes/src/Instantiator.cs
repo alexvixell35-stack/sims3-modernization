@@ -29,6 +29,7 @@ namespace Ts3Fixes
         [Tunable] public static bool kRouteFailureBackoff = true;  // unseen townies do not re-plan a route that just failed (30 sim-minutes)
         [Tunable] public static bool kNoStationDetourOffscreen = true; // unseen townies keep their route instead of a subway/hover train detour
         [Tunable] public static bool kPortalAdaptorLeak = true;    // ocean/houseboat portals no longer leave a dead route callback on the Sim
+        [Tunable] public static bool kCastFill = true;            // opt-in: Create-a-Style pattern bin fills by frame time, no debug-only compositor build per tile (docs/875)
         [Tunable] public static bool kCasGrid = false;             // opt-in: CAS hair/makeup grids fill a few tiles per tick; hair preset data cached per CAS session (docs/21)
         [Tunable] public static bool kSpatialCache = false;        // opt-in: repeated "objects of type T on lot L" queries in one sim tick share one native lot walk (docs/20)
 
@@ -125,6 +126,7 @@ namespace Ts3Fixes
         [Tunable] public static bool kDisposeSpread = false;       // opt-in until measured: Sims leaving the world, service Sims and traffic cars at despawn are destroyed one per sim tick by our task instead of in one tick (DisposeSpread.cs, docs/74 §12)
         [Tunable] public static bool kIdlePlanMemo = false;        // opt-in until measured: the idle watchdog skips Sims that planned a route from their spot since they went still, at most 4 checks a pass (RouteFixes.cs, docs/151 D5)
         [Tunable] public static bool kSeasonMarkerCache = false;   // opt-in until measured: Queries.GetGlobalObjects(typeof(SeasonalLotMarker)) (every world-lot object Dispose) answered from a live marker list, 1 in 8 checked against the game (SeasonMarkerCache.cs, docs/74 §11 (a))
+        [Tunable] public static bool kOwResetHidden = true; // owresethidden (docs/552 sec 13, OverwatchNotice.cs): an NRaas Overwatch route-fail reset that lands a Sim in a hidden/closed room is re-placed by EA's safe-spot placement
         [Tunable] public static bool kOverwatchStuckNoticeSummary = false; // opt-in until tried: NRaas Overwatch's per-Sim stuck-reset notices held, one summary per 2 sim-hours (OverwatchNotice.cs, docs/145 §13)
         [Tunable] public static bool kOverwatchIgnoreStuckProbes = true; // NRaas Overwatch's Stuck Check V2 does not count the game's own stuck-check probe plans as the Sim's route failures (no double resets; OverwatchProbe.cs, docs/163 §9)
         [Tunable] public static bool kSpotCheck = true;           // opt-in: a GoHome / lot-trip teleport whose landing spot is in view walks instead (Fixes.cs, docs/560 §7)
@@ -232,6 +234,7 @@ namespace Ts3Fixes
         [Tunable] public static bool kRoleNullPurge = true;       // ON 2026-11-18 (PR #559 evidence; built 2026-11-17): null role lists / Roles dropped from RoleManager.mRoles before EA's verify, which otherwise ends the role task with an NRE (RoleNullPurge.cs)
         [Tunable] public static bool kFightStayCap = true;        // ON 2026-11-18 (PR #559 evidence; built 2026-11-18): a non-household Sim idle in a snow/water fight for over 120 sim min is released (FightStayCap.cs)
         [Tunable] public static bool kLoopIdleBridge = true;      // ON 2026-11-18 (PR #559 evidence; built 2026-11-18): Sim.LoopIdle drops a bridge whose state machine lost its C++ driver (host reset) instead of the Sim reset (LoopIdleBridge.cs)
+        [Tunable] public static bool kBridgeGuard = true;      // ON 2026-12-03 (PR #828 import, forced repro): SittingInVehicle.Idle, SocialComponent.GoToStance and Sim.LoopIdle drop a bridge RequestState is certain to throw on (disposed or busy machine) instead of the Sim reset (BridgeGuard.cs)
         [Tunable] public static bool kFireworksWatchLate = true;  // ON 2026-11-18 (PR #559 evidence; built 2026-11-17): a watcher arriving after the show ends exits via LoopWatch instead of EA's Enter-to-Exit SacsErrorException (FireworksWatchLate.cs)
         [Tunable] public static bool kBoatRouteNull = false;      // off by default (2026-11-17): Boat.RouteBoatToLandOnWayToPosition returns false (EA's failed-plan result) when the boat has no RoutingComponent, instead of a NullReferenceException (BoatRouteNull.cs)
         [Tunable] public static bool kUnseenRelax = true;        // ON (his 17-job soak, all PASS, counters moved; import 2026-11-20): unseen townies plan without ReplanToFindObstacleWhenPathPlanFails / BlockedByPeople / BlockedByDynamicFootprints (RouteBackoff.cs)
@@ -451,6 +454,8 @@ namespace Ts3Fixes
         [Tunable] public static float kClipPortalNear = 1.5f;  // simpass, petrelax: metres from a door, gate, stair, ladder or elevator lane within which the walk-through needs no grace (0 = the grace everywhere)
         [Tunable] public static bool kAngleEntry = false;  // angleentry (docs/686 §8): the approach to stairs, and to a ladder climbed from below, is a plan to the lane's start point without facing; the stair walk and the climb set the Sim's facing themselves
         [Tunable] public static bool kAngleEntryHousehold = false;  // angleentryhh: angleentry for household and selected Sims too
+        [Tunable] public static bool kLaneWaitSpot = true;  // lanewaitspot (docs/686 §49): when the game's walk to a lane-waiting spot has no spot (failed plan), the Sim waits for the lane where it stands instead of the whole route failing
+        [Tunable] public static bool kLaneWaitSpotHousehold = false;  // lanewaitspothh: lanewaitspot for household and selected Sims too
         [Tunable] public static bool kLaneWaitLog = false;  // lanewaitlog (docs/686 §8): one "lanewait:" line per wait for a portal lane (who, which portal, how long, who held it); test runs
         [Tunable] public static bool kBlockedUse = true;   // blockeduse (docs/686 §10): a Sim the player does not control whose route to an object's routing slot fails because furniture or a wall closes the slot or the last stretch walks up to the object, then walks the last stretch through objects, or is put on the slot and back where it came from afterwards
         [Tunable] public static bool kBlockedUseHousehold = false;  // blockedusehh: blockeduse for household and selected Sims (stands alone)
@@ -488,6 +493,8 @@ namespace Ts3Fixes
         [Tunable] public static float kPetRelaxMinutes = 3f;  // petrelax: sim-minutes the ignore-obstacles timer runs per walk (simpass and clipwait use 3)
         [Tunable] public static float kPetRelaxPortalClear = 1.25f;  // petrelax: a pet that would lie down within this many metres of a portal lane end walks off it first (0 = never)
         [Tunable] public static bool kPetRelaxLog = false;  // petrelaxlog: one ts3native.log line per act
+        [Tunable] public static bool kDnpSubjZero = true;  // dnpsubjzero (docs/695): a wish subject without a Sim (id 0) answers its SimDescription miss at once instead of walking every household and querying every Urnstone (same answer)
+        [Tunable] public static bool kLwishLog = false;  // lwishlog (docs/695): one ts3native.log line per new wish manager (game-start lifetime-wish pick cost), diagnostics only
         [Tunable] public static bool kClipWaitLog = false;  // clipwaitlog: one ts3native.log line per walk
         [Tunable] public static bool kReachUse = true;  // reachuse (docs/686 §12): a Sim the player does not control whose chore (put out a fire, mop, pick up or clean away a small thing, tend a plant) cannot reach its spot does it from the nearest place within reach (fire 4 m, floor 2.5 m, small things and plants 2 m; same level, no wall between); chores at an object's own routing slot get blockeduse's rules
         [Tunable] public static bool kReachUseHousehold = false;  // reachusehh: reachuse for household and selected Sims (stands alone)
@@ -579,6 +586,8 @@ namespace Ts3Fixes
         [Tunable] public static bool kAlibiWalkLog = false;  // alibiwalklog: count what alibiwalk would cut (and long NPC walks by interaction), behaviour unchanged
         [Tunable] public static float kAlibiWalkMinM = 60f;  // alibiwalk: shortest planned route (m) that is cut
         [Tunable] public static float kAlibiWalkTailM = 10f;  // alibiwalk: metres of the route's last walking path the Sim still walks
+        [Tunable] public static bool kFollowVeh = true;   // followveh (docs/886): a Sim already deleted is dropped from a trip's follower list before the game picks the group leader (EA NullReferenceException in Sim.GetOwnedAndUsableVehicle); NPC trips
+        [Tunable] public static bool kFollowVehHh = true;   // followvehhh (docs/886): the same for trips with a household or selectable Sim
         [Tunable] public static bool kCleanDefer = true;   // cleandefer (docs/686 §45): an NPC's own pick to clean a toilet ends quietly while other Sims wait for that toilet (line, queued, claimed, household bladder need); ordered cleans and toilets deferred 120 sim-min are cleaned (CleanDefer.cs)
         [Tunable] public static bool kCleanDeferHh = true;   // cleandeferhh: the same for household and selected Sims
         [Tunable] public static bool kCleanDeferLog = false;  // cleandeferlog: one ts3native.log line per deferred, would-be, ordered or capped clean
@@ -592,6 +601,10 @@ namespace Ts3Fixes
         [Tunable] public static bool kFamilyBath = true;  // familybath (docs/686 §44): in households the player does not control, a household member may enter a room with shower, bath or toilet privacy to use another fixture (EA lets only toddlers and partners in); never past a door the player locked (FamilyBath.cs)
         [Tunable] public static bool kFamilyBathHh = true;  // familybathhh: the same for the active household
         [Tunable] public static bool kFamilyBathLog = false;  // familybathlog: one ts3native.log line per new answer
+        [Tunable] public static bool kCarTrip = false;  // cartrip (docs/693, CarTrip.cs): an NPC's car drive nobody sees (camsafe CsDecideRider) is ended mid-trip: the car is set at the leg's planned end and EA's get-out and last walk follow; never household Sims, carpools, service cars
+        [Tunable] public static bool kCarTripLog = false;  // cartriplog: track and measure NPC drives and count what cartrip would cut, behaviour unchanged
+        [Tunable] public static float kCarTripMinM = 80f;  // cartrip: least metres of the leg still to drive for a cut
+        [Tunable] public static float kCarTripCheckMin = 0.25f;  // cartrip: sim-minutes between passes over the tracked drives
         [Tunable] public static float kCamSafeMarginPct = 25f;  // camsafe: the camera reach (largest of the last kCamSafeHoldS s) grown by this many percent (screen-border margin)
         [Tunable] public static float kCamSafeLeadS = 2f;  // camsafe: plus how far the camera travels in this many seconds at its smoothed speed (prediction)
         [Tunable] public static float kCamSafeSpeedMax = 150f;  // camsafe: speed cap, m/s (a jump is handled by the jump pause, not the speed)
@@ -611,6 +624,9 @@ namespace Ts3Fixes
         [Tunable] public static bool kCrowdPortLog = false;  // crowdportlog: one ts3native.log line per act
         [Tunable] public static int kCrowdPortMin = 3;  // crowdport: Sims waiting for or using the portal, this one included, that make a crowd (2 at least)
         [Tunable] public static float kCrowdPortWait = 1f;  // crowdport: sim-minutes a Sim waits behind another Sim before it skips without a crowd (0-15)
+        [Tunable] public static bool kRhExitShare = true;   // rhexitshare (docs/686 §50): a Sim the player does not control that leaves a rabbit hole while every exit slot is held comes out by the held slot whose last Sim came out longest ago, kRhExitGap after it (Sims clip at the door). Mounted exits, horses, riders, carriers and toddlers keep the game's wait
+        [Tunable] public static bool kRhExitShareHh = false;  // rhexitsharehh: rhexitshare for household and selected Sims too
+        [Tunable] public static float kRhExitGap = 1f;  // rhexitshare: sim-minutes between two Sims coming out of one exit slot (0-5)
         [Tunable] public static bool kDoorShare = false;  // doorshare (docs/674): tell ts3native which door answers do not depend on the Sim ([RouteSnap] DoorShare shares them between route jobs); needs doorgen; off until its in-game A/B
         [Tunable] public static bool kTrainBoost = true;    // trainboost (docs/569 §1): a trainer reset during Train Sim leaves the trainee's doubled Athletic / shape gain for good
         [Tunable] public static bool kInitStackTrace = true;    // initstacktrace (docs/594 §1): InteractionInstance.Init / OnAddedToQueue without the dead O(depth^2) StackTrace walks (fields only read by compiled-out debug code; exact)
@@ -699,6 +715,8 @@ namespace Ts3Fixes
         [Tunable] public static bool kPetPoolGhost = true;    // petpoolghost (docs/588 B10 §19): pet pool ids whose pet is gone are dropped before a random removal
         [Tunable] public static bool kEatPostOnce = true;    // eatpostonce (docs/589 B11 §1): a finished eat is not posted a second time by EatHeldFood.Cleanup (kEatIEdible, Stuffed, food-truck rolls once)
         [Tunable] public static bool kMotiveMultOnce = true;    // motivemultonce (docs/589 B11 §2): the Carefree / LaidbackLemon / EfficientChip multiplier is applied once per motive update, not per matching delta
+        [Tunable] public static bool kRhImportCache = true;  // rhimportcache (docs/692 §7): during a world-file character import, RabbitHole.GetRabbitHolesOfType reuses one world query (same list as EA)
+        [Tunable] public static bool kRhImportCacheVerify = false;  // rhimportcacheverify (diagnostic): every cached call is checked against EA's query
         [Tunable] public static bool kTermLenGuard = true;  // termlenguard (docs/692 §2): EA's unguarded academic-performance multiplier tables (term length kInvalid in a world-file Sims University game, 3-4 week terms, 0 courses) multiply by 1 instead of throwing and resetting the Sim
         [Tunable] public static bool kFightBroadcastEnd = true;    // fightbroadcastend (docs/589 B11 §3): a fight's reaction broadcaster ends with the social when the fight never reaches AfterFight
         [Tunable] public static bool kReactionCopy = true;    // reactioncopy (docs/589 B11 §4): each nearby Sim starts a one-shot reaction from the caller's reaction, not an earlier Sim's trait reaction
@@ -787,6 +805,7 @@ namespace Ts3Fixes
         [Tunable] public static bool kFirefighterCount = true;    // firefightercount (B13 §13, docs/593 V8): no more firefighters come than the pool's maximum
         [Tunable] public static bool kRepairmanSkill = true;    // repairmanskill (B13 §14, docs/593 V9): a repairman's handiness is the rolled level, not the roll added on every visit
         [Tunable] public static bool kRoundUpReturn = true;    // roundupreturn (B13 §15, docs/593 V3): a curfew round-up with no active Sim leaves instead of throwing in Init
+        [Tunable] public static bool kRoundUpGone = true;      // ON 2026-12-03 (PR #829 import, #814 §1): a prankster round-up whose requesting Sim was disposed sends the officer away instead of a NullReferenceException in Init (RoundUpGone.cs)
         [Tunable] public static bool kPetHarvestVfx = true;    // petharvestvfx (B13 §17, docs/593 H1): a pet eating from a harvest plant stops its eating effect
         [Tunable] public static bool kSuatGradeBonus = true;    // suatgradebonus (docs/587 EP1 §2): SUAT grade bonus indexed best-first on both paths (GPA order inverted, school A skipped)
         [Tunable] public static bool kCatToyPickerRel = true;    // cattoypickerrel (docs/587 EP1 §17): cat wall dancer Play With lists Sims with no relationship at the shipped -10 threshold
@@ -865,6 +884,9 @@ namespace Ts3Fixes
         [Tunable] public static bool kStairWaitEnd = true; // stairwaitend (docs/612 §2): a stair traversal wait ends at EA's 30 sim-minute portal failsafe (elevator sibling) for NPCs; EA's loop had no deadline
         [Tunable] public static bool kPrivacyRoom = true; // privacyroom (PrivacyRoom.cs): autonomy no longer picks objects in a bathroom another Sim uses with privacy (EA let every Sim "in" after a minute, then the door refused the route)
         [Tunable] public static bool kBathroomWait = true; // bathroomwait (BathroomWait.cs): a household Sim who needs the toilet while every toilet at home is busy goes as soon as one frees (use with privacyroom)
+        [Tunable] public static bool kPrivacyShoo = false; // privacyshoo (PrivacyShoo.cs, docs/686 §51): the shoo wait before a toilet, shower or bath with privacy ends as soon as the room is clear (EA waited its full 7 sim-min whenever a Sim on the list was already heading out); NPC shooers
+        [Tunable] public static bool kPrivacyShooHousehold = false; // privacyshoohh: privacyshoo for household and selected shooers too
+        [Tunable] public static bool kPrivacyShooLog = false; // privacyshoolog: one privacyshoo: line per room clearing (rounds, sim-min, time the room was clear while EA waited), switch on or off
         [Tunable] public static bool kFridgeLine = true; // fridgeline (FridgeBusy.cs): an NPC's soft fail at a fridge's line (line full, pushed out, timed out, wait walk failed) is quiet; a clicked action waits and asks again
         [Tunable] public static bool kFridgeLineHousehold = false; // fridgelinehh: fridgeline for household and selected Sims too
         [Tunable] public static bool kFridgeLineFill = false; // fridgelinefill: with fridgeline(hh), a clicked Sim washes its hands at a free sink while the fridge line is full, then tries the fridge again

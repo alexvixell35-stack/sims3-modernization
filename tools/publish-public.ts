@@ -22,7 +22,7 @@
 // (personal account: GH_TOKEN="$PERSONAL_GITHUB_TOKEN"); the script never prints it.
 import { execFileSync } from 'node:child_process';
 import { existsSync, mkdtempSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync, copyFileSync } from 'node:fs';
-import { join, resolve, relative } from 'node:path';
+import { basename, join, resolve, relative } from 'node:path';
 import { tmpdir } from 'node:os';
 import { createHash } from 'node:crypto';
 import { parseArgs } from 'node:util';
@@ -46,7 +46,7 @@ const SECRETS: [string, RegExp][] = [
 const SHORTCUTS = ['GoHome', 'BuildingTrip', 'LotTrip', 'VirtualHome'];
 // the main checkout's probe-out: a queue run from a worktree reads the same marker (2026-11-16/17: each worktree had none, so
 // every worktree queue end re-synced as "no sync marker yet")
-const MAIN = (() => { try { return resolve(execFileSync('git', ['rev-parse', '--path-format=absolute', '--git-common-dir'], { cwd: ROOT, encoding: 'utf8', timeout: 30_000, stdio: ['ignore', 'pipe', 'ignore'] }).trim(), '..'); } catch { return ROOT; } })();
+const MAIN = (() => { try { return resolve(execFileSync('git', ['rev-parse', '--path-format=absolute', '--git-common-dir'], { windowsHide: true, cwd: ROOT, encoding: 'utf8', timeout: 30_000, stdio: ['ignore', 'pipe', 'ignore'] }).trim(), '..'); } catch { return ROOT; } })();
 export const MARKER = join(MAIN, 'probe-out', 'publish-public-last.json');
 const sha256 = (b: Buffer | string) => createHash('sha256').update(b).digest('hex');
 
@@ -121,6 +121,10 @@ export function publicStrip(clone: string): string[] {
   if (left.length) throw new Error(`public-strip: banned text left in:\n${left.join('\n')}`);
   return s.edits.map(e => e.file);
 }
+
+// built files and kits never go public as tree files (Atlas asi/kit zips, our asi, EA exe/dll/package): release assets only
+const BINARY_PATH = /\.(asi|dll|exe|zip|7z|package|world)$/i;
+export const binaryPaths = (paths: string[]) => paths.filter(p => BINARY_PATH.test(p));
 
 export function enabledSections(ini: string): string[] {
   let s = ''; const on: string[] = [];
@@ -201,7 +205,7 @@ const BIG = { maxBuffer: 1 << 30 };
 function run(cmd: string, args: string[], cwd?: string, input?: Buffer | string): string {
   const timeout = timeoutFor(cmd, args);
   try {
-    return execFileSync(cmd, args, { cwd, input, ...BIG, timeout, killSignal: 'SIGKILL', env: childEnv(process.env, token()),
+    return execFileSync(cmd, args, { windowsHide: true, cwd, input, ...BIG, timeout, killSignal: 'SIGKILL', env: childEnv(process.env, token()),
       stdio: [input === undefined ? 'ignore' : 'pipe', 'pipe', 'pipe'] }).toString().trim();
   } catch (e: any) {
     if (e?.code === 'ETIMEDOUT') {
@@ -264,6 +268,8 @@ export function publish(o: Opts): { clone: string; commit: string } {
   step('public-strip.json: held-back files and hooks');
   const stripped = publicStrip(clone);
   log(`   ${stripped.length} files edited`);
+  const bins = binaryPaths(walk(clone).map(f => relative(clone, f).replaceAll('\\', '/')));
+  if (bins.length) throw new Error(`binary or kit files in the tree (release assets only, never synced):\n${bins.join('\n')}`);
 
   step('scrub personal names');
   let changed = 0; const left: string[] = [];
@@ -322,7 +328,7 @@ export function publish(o: Opts): { clone: string; commit: string } {
     // code as a failed check: wait for the rollup to list any, then watch
     waitUntil(() => Number(run('gh', ['pr', 'view', pr, ...R, '--json', 'statusCheckRollup', '-q', '.statusCheckRollup | length'])) > 0,
       `checks on ${pr}`, 180_000, 10_000, sleep);
-    try { execFileSync('gh', ['pr', 'checks', pr, ...R, '--watch', '--interval', '20'], { stdio: 'inherit', timeout: 45 * 60_000, env: childEnv(process.env, token()) }); }
+    try { execFileSync('gh', ['pr', 'checks', pr, ...R, '--watch', '--interval', '20'], { windowsHide: true, stdio: 'inherit', timeout: 45 * 60_000, env: childEnv(process.env, token()) }); }
     catch { throw new Error(`gh pr checks ${pr}: a check failed`); }
   }, undefined);
   remote(`gh pr merge ${pr} --squash --admin`, () => run('gh', ['pr', 'merge', pr, ...R, '--squash', '--admin']), '');
@@ -337,7 +343,7 @@ export function publish(o: Opts): { clone: string; commit: string } {
     for (let i = 0; ; i++) {
       const runs = JSON.parse(run('gh', ['run', 'list', ...R, '--workflow', 'build.yml', '--branch', tag, '--json', 'databaseId,headSha,createdAt']) || '[]');
       const id = pickTagRun(runs, sha, pushedAt);
-      if (id) { execFileSync('gh', ['run', 'watch', String(id), ...R, '--exit-status', '--interval', '30'], { stdio: 'inherit', timeout: 45 * 60_000, env: childEnv(process.env, token()) }); return; }
+      if (id) { execFileSync('gh', ['run', 'watch', String(id), ...R, '--exit-status', '--interval', '30'], { windowsHide: true, stdio: 'inherit', timeout: 45 * 60_000, env: childEnv(process.env, token()) }); return; }
       if (i >= 18) throw new Error(`no build.yml run for ${tag} at ${sha} after 3 min (older runs of the tag name are skipped)`);
       sleep(10_000);
     }
@@ -347,20 +353,36 @@ export function publish(o: Opts): { clone: string; commit: string } {
     run('gh', ['release', 'download', tag, ...R, '--pattern', `ts3native-${tag}.zip`, '--dir', dl]);
     log(`   ok, enabled: ${verifyZip(readFileSync(join(dl, `ts3native-${tag}.zip`)), o.nativeVersion!, testedIni!).join(' ')}`);
   }, undefined);
-  remote(`gh release upload ${tag} ts3fixes.package`, () => run('gh', ['release', 'upload', tag, o.pkg, ...R]), '');
+  remote(`gh release upload ${tag} ts3fixes.package`, () => run('gh', ['release', 'upload', tag, assetAs(o.pkg, 'ts3fixes.package', tmp), ...R]), '');
   remote(`gh release edit ${tag} --draft=false --latest`, () => run('gh', ['release', 'edit', tag, ...R, '--draft=false', '--latest']), '');
   return { clone, commit };
+}
+
+// gh names an asset after the file (path#label is only a display label), so a differently named local file is copied under the asset name first.
+export function assetAs(file: string, name: string, dir: string): string {
+  if (basename(file) === name) return file;
+  const d = mkdtempSync(join(dir, 'asset-')), p = join(d, name);
+  copyFileSync(file, p);
+  return p;
 }
 
 // --- self-check (offline) ---
 
 function selfCheck(): void {
+  { // asset upload name
+    const d = mkdtempSync(join(tmpdir(), 'ts3-asset-check-')), f = join(d, 'ts3fixes.package.m1203d');
+    writeFileSync(f, 'x');
+    const p = assetAs(f, 'ts3fixes.package', d);
+    assert.equal(basename(p), 'ts3fixes.package'); assert.equal(readFileSync(p, 'latin1'), 'x');
+    assert.equal(assetAs(p, 'ts3fixes.package', d), p, 'right name: no copy');
+    rmSync(d, { recursive: true, force: true });
+  }
   { // non-interactive env + timeouts
     const e = childEnv({ A: '1' }, 'tok');
     assert.equal(e.GIT_TERMINAL_PROMPT, '0'); assert.equal(e.GCM_INTERACTIVE, 'never'); assert.equal(e.GIT_CONFIG_VALUE_0, '');
     assert.match(e.GIT_CONFIG_VALUE_1!, /^AUTHORIZATION: basic /); assert.equal(childEnv({}, '').GIT_CONFIG_COUNT, undefined);
     assert.equal(timeoutFor('git', ['clone', 'x']), 600_000); assert.equal(timeoutFor('git', ['fetch']), 120_000); assert.equal(timeoutFor('git', ['status']), 30_000); assert.equal(timeoutFor('git', ['-c', 'core.autocrlf=false', 'add', '-A']), 300_000); assert.equal(timeoutFor('gh', ['api']), 120_000);
-    assert.throws(() => execFileSync(process.execPath, ['-e', 'setTimeout(()=>{},9e4)'], { timeout: 300, killSignal: 'SIGKILL' }), (x: any) => x.code === 'ETIMEDOUT');
+    assert.throws(() => execFileSync(process.execPath, ['-e', 'setTimeout(()=>{},9e4)'], { windowsHide: true, timeout: 300, killSignal: 'SIGKILL' }), (x: any) => x.code === 'ETIMEDOUT');
   }
   const user = 'rod' + 'ne', pc = 'LAPTOP' + '-M15', pc2 = 'ALRPan' + 'tonial1', user2 = 'RPan' + 'tonial';
   assert.equal(scrub(`C:\\Users\\${user}\\x ${pc} ${user}y`), `C:\\Users\\<user>\\x <pc> ${user}y`, 'scrub');
@@ -426,6 +448,8 @@ function selfCheck(): void {
       assert.throws(() => publicStrip(d), /banned text left in:\s+a\.ts/, 'banned hit refused');
     } finally { rmSync(d, { recursive: true, force: true }); }
   }
+  assert.deepEqual(binaryPaths(['docs/367-atlas-x.md', 'tools/harness/queues/atlas-p0.json', 'game-copy/atlas-main/atlas.asi', 'kits/atlas-kit-12.zip', 'Bin/TS3W.EXE', 'a/ts3fixes.package']),
+    ['game-copy/atlas-main/atlas.asi', 'kits/atlas-kit-12.zip', 'Bin/TS3W.EXE', 'a/ts3fixes.package'], 'binaries and kits refused, Atlas docs and queues pass');
   if (existsSync(join(import.meta.dirname, 'public-strip.json'))) { // private only: the strip list is not in the public tree; repros.json strip rule: pretty-printed gif_* steps go, other steps stay, result is JSON (after trailing comma fix)
     const cfg = JSON.parse(readFileSync(join(import.meta.dirname, 'public-strip.json'), 'utf8')) as { edits: { file: string; replace: [string, string][] }[] };
     const re = new RegExp(cfg.edits.find(e => e.file === 'tools/harness/repros.json')!.replace[0][0], 'gm');
