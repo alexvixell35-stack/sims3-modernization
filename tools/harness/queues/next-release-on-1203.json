@@ -1,15 +1,15 @@
 {
- "note": "next-release-on-1203 (2026-12-03, written not run): correctness suite on master set m1203m (0.36.311-m1203m) for the next release. (a) the 10 wave-2 tunings that ship ON untested on the merged set (kCastFill #799, kBridgeGuard #828, kRoundUpGone #829, kFollowVeh and kFollowVehHh #826, kOwResetHidden #806, kRhExitShare #805, kDnpSubjZero #832, kRhImportCache #819, kLaneWaitSpot #793): all ten are read back from the 'ts3fixes: settings on' line on every job; forced repros cover cast-fill, bridgeguard, followveh, roundupgone, owresethidden, rhexitshare. (b) ON candidates for default-off fixes: #86-90 preferredservice / socialworkeronlot / eanullguards / showstagethrowables / firepitchair (bp-eafixes-check, bp-socialworker-onlot), posturepopcycle (posture-pop-loop-check, static only), #151 outfitwaitend (outfitwaitend-check), #553 ageupdupinst (ageupdupinst-check). NEEDS REPRO (no repro in tools/harness/repros.json): dnpsubjzero #832, rhimportcache #819, lanewaitspot #793 (measured only), privacyshoo #798 NPC party (also OFF by default, NPC arm unmeasured), castfill saved-colour check (docs/875: no saved colours in the test game), followvehhh arm, socialworkeronlot forced trigger, posturepopcycle looped chain. Shared jobs carry all read-backs (fold-into-one-suite). Do not run during timing; one game at a time via chain.ts.",
+ "note": "next-release-on-1203 (2026-12-03, written not run): correctness suite on master set m1203m (0.36.311-m1203m, pinned to set m1203n) for the next release. (a) the 10 wave-2 tunings that ship ON untested on the merged set (kCastFill #799, kBridgeGuard #828, kRoundUpGone #829, kFollowVeh and kFollowVehHh #826, kOwResetHidden #806, kRhExitShare #805, kDnpSubjZero #832, kRhImportCache #819, kLaneWaitSpot #793): all ten are read back from the 'ts3fixes: settings on' line on every job; forced repros cover cast-fill, bridgeguard, followveh, roundupgone, owresethidden, rhexitshare. (b) ON candidates for default-off fixes: #86-90 preferredservice / socialworkeronlot / eanullguards / showstagethrowables / firepitchair (bp-eafixes-check, bp-socialworker-onlot), posturepopcycle (posture-pop-loop-check, static only), #151 outfitwaitend (outfitwaitend-check), #553 ageupdupinst (ageupdupinst-check). NEEDS REPRO (no repro in tools/harness/repros.json): dnpsubjzero #832, rhimportcache #819, lanewaitspot #793 (measured only), privacyshoo #798 NPC party (also OFF by default, NPC arm unmeasured), castfill saved-colour check (docs/875: no saved colours in the test game), followvehhh arm, socialworkeronlot forced trigger, posturepopcycle looped chain. Shared jobs carry all read-backs (fold-into-one-suite). Do not run during timing; one game at a time via chain.ts. (f) #837 burnttilefloor: sv-on1203-burnttilefloor, SV-Spring natural play, kBurntTileFloor read back.",
  "stopQueueOnFail": false,
- "agentPackage": "game-copy/ts3agent.package.m1203m",
+ "agentPackage": "game-copy/ts3agent.package.m1203n",
  "jobs": [
   {
    "id": "bp-on1203-wave2-checks",
    "note": "(a) wave-2 ON tunings with a forced repro on the merged set: roundupgone-check (#829), bridgeguard-check (#828), follower-vehicle-deleted (#826 followveh; followvehhh arm read via the settings-on line only), plus (b) ON candidates for default-off fixes: bp-eafixes-check (#86-90 preferredservice, eanullguards, showstagethrowables, firepitchair), bp-socialworker-onlot (#87 socialworkeronlot, natural-only: swstate read, no forced trigger), outfitwaitend-check (#151; kOutfitWaitEnd is already true in Instantiator.cs, so this is a read-back that it works), ageupdupinst-check (#553). Every repro runs its own off arm then on arm. Pass = each repro's expect line (BROKEN off / FIXED on, every result step passes), 0 script errors, every settings-on / version / Depth128 / DoorFast read-back. Needs repro: see queue note tail. [est 35 min]",
-   "asi": "game-copy/ts3native.asi.m1203m",
-   "iniBase": "game-copy/ts3native.ini.m1203m",
-   "fixesPackage": "game-copy/ts3fixes.package.m1203m",
-   "pinReason": "pinned 2026-12-03 to master set m1203m (master 31f9c6de4, ts3native 0.36.311-m1203m: ts3native.asi.m1203m 38fb0c3caa37, ts3native.ini.m1203m 7c238f17486a, ts3fixes.package.m1203m 8e78ba483d43, ts3agent.package.m1203m 3e391ec938b7)",
+   "asi": "game-copy/ts3native.asi.m1203n",
+   "iniBase": "game-copy/ts3native.ini.m1203n",
+   "fixesPackage": "game-copy/ts3fixes.package.m1203n",
+   "pinReason": "repinned 2026-12-03 to m1203n (master 51723b1a7): ts3native.asi.m1203n 38fb0c3caa37 and ts3native.ini.m1203n 7c238f17486a (same bytes as m1203m, native unchanged), ts3fixes.package.m1203n be674b3bb48b (+#837 burnttilefloor), ts3agent.package.m1203n (+#838); version read-back stays 0.36.311-m1203m",
    "releaseDefaults": true,
    "noiseCheck": false,
    "save": "Baseline-BP",
@@ -283,15 +283,19 @@
       "lines in <user>/AppData"
      ]
     }
+   },
+   "ini": {
+    "MemDiag.Enabled": 1,
+    "UserDiag.Enabled": 1
    }
   },
   {
    "id": "ip-on1203-posture",
    "note": "(b) posturepopcycle (#90, ON candidate): posture-pop-loop-check on Baseline-IP. WEAK: the repro is static-only (no agent action builds the looped chain), pass = posture_chain_check looped empty and deepest < 8, posturepopcycle_unwinds counted; ON decision still needs a real looped chain. [est 12 min]",
-   "asi": "game-copy/ts3native.asi.m1203m",
-   "iniBase": "game-copy/ts3native.ini.m1203m",
-   "fixesPackage": "game-copy/ts3fixes.package.m1203m",
-   "pinReason": "pinned 2026-12-03 to master set m1203m (master 31f9c6de4, ts3native 0.36.311-m1203m: ts3native.asi.m1203m 38fb0c3caa37, ts3native.ini.m1203m 7c238f17486a, ts3fixes.package.m1203m 8e78ba483d43, ts3agent.package.m1203m 3e391ec938b7)",
+   "asi": "game-copy/ts3native.asi.m1203n",
+   "iniBase": "game-copy/ts3native.ini.m1203n",
+   "fixesPackage": "game-copy/ts3fixes.package.m1203n",
+   "pinReason": "repinned 2026-12-03 to m1203n (master 51723b1a7): ts3native.asi.m1203n 38fb0c3caa37 and ts3native.ini.m1203n 7c238f17486a (same bytes as m1203m, native unchanged), ts3fixes.package.m1203n be674b3bb48b (+#837 burnttilefloor), ts3agent.package.m1203n (+#838); version read-back stays 0.36.311-m1203m",
    "releaseDefaults": true,
    "noiseCheck": false,
    "save": "Baseline-IP",
@@ -541,15 +545,19 @@
       "lines in <user>/AppData"
      ]
     }
+   },
+   "ini": {
+    "MemDiag.Enabled": 1,
+    "UserDiag.Enabled": 1
    }
   },
   {
    "id": "sv-on1203-castfill-rhexit",
    "note": "(a) kCastFill (#799) cast-fill: CAS twice + Buy once, off/on tile counts (no saved-colour read-back in this repro: needs repro) and kRhExitShare (#805) rhexitshare-force (Sunset Valley new game, six household young adults, off then on arm, verdict BROKEN / FIXED, errors 0). One new-game load for both. [est 30 min]",
-   "asi": "game-copy/ts3native.asi.m1203m",
-   "iniBase": "game-copy/ts3native.ini.m1203m",
-   "fixesPackage": "game-copy/ts3fixes.package.m1203m",
-   "pinReason": "pinned 2026-12-03 to master set m1203m (master 31f9c6de4, ts3native 0.36.311-m1203m: ts3native.asi.m1203m 38fb0c3caa37, ts3native.ini.m1203m 7c238f17486a, ts3fixes.package.m1203m 8e78ba483d43, ts3agent.package.m1203m 3e391ec938b7)",
+   "asi": "game-copy/ts3native.asi.m1203n",
+   "iniBase": "game-copy/ts3native.ini.m1203n",
+   "fixesPackage": "game-copy/ts3fixes.package.m1203n",
+   "pinReason": "repinned 2026-12-03 to m1203n (master 51723b1a7): ts3native.asi.m1203n 38fb0c3caa37 and ts3native.ini.m1203n 7c238f17486a (same bytes as m1203m, native unchanged), ts3fixes.package.m1203n be674b3bb48b (+#837 burnttilefloor), ts3agent.package.m1203n (+#838); version read-back stays 0.36.311-m1203m",
    "releaseDefaults": true,
    "noiseCheck": false,
    "save": "menu",
@@ -804,15 +812,19 @@
       "lines in <user>/AppData"
      ]
     }
+   },
+   "ini": {
+    "MemDiag.Enabled": 1,
+    "UserDiag.Enabled": 1
    }
   },
   {
    "id": "br-on1203-owreset",
    "note": "(a) kOwResetHidden (#806) owreset-hidden-room: Bridgeport new game with NRaas Overwatch installed (Eugi's, Bridgeport Sports Zone); off 3/3 trapped, on 3/3 FIXED by prevention, [5127]/[5140] counters. PREREQUISITE: Overwatch in Mods and Bridgeport.world present (not checked by dry-run). [est 20 min]",
-   "asi": "game-copy/ts3native.asi.m1203m",
-   "iniBase": "game-copy/ts3native.ini.m1203m",
-   "fixesPackage": "game-copy/ts3fixes.package.m1203m",
-   "pinReason": "pinned 2026-12-03 to master set m1203m (master 31f9c6de4, ts3native 0.36.311-m1203m: ts3native.asi.m1203m 38fb0c3caa37, ts3native.ini.m1203m 7c238f17486a, ts3fixes.package.m1203m 8e78ba483d43, ts3agent.package.m1203m 3e391ec938b7)",
+   "asi": "game-copy/ts3native.asi.m1203n",
+   "iniBase": "game-copy/ts3native.ini.m1203n",
+   "fixesPackage": "game-copy/ts3fixes.package.m1203n",
+   "pinReason": "repinned 2026-12-03 to m1203n (master 51723b1a7): ts3native.asi.m1203n 38fb0c3caa37 and ts3native.ini.m1203n 7c238f17486a (same bytes as m1203m, native unchanged), ts3fixes.package.m1203n be674b3bb48b (+#837 burnttilefloor), ts3agent.package.m1203n (+#838); version read-back stays 0.36.311-m1203m",
    "releaseDefaults": true,
    "noiseCheck": false,
    "save": "menu",
@@ -1008,6 +1020,154 @@
       "ts3fixes: settings on: kFireworksFizzle, kLaneWaitSpotDiag, kPetPoolOrphan",
       "ts3fixes: settings on: kBookCarry, kAgeUpAbort",
       "ts3fixes: test switches (override the settings): lanewaitspot=on"
+     ]
+    },
+    "^FAIL\\b": {
+     "match": [
+      "FAIL cas trim: WriteTrap=1 needs Detect=1 (the save's inventory pass picks the cells): off",
+      "FAIL uaf check: ring (err 8)"
+     ],
+     "noMatch": [
+      "OK   cas trim realm shape sites: 5 call sites",
+      "FAILED to open x",
+      "SKIP uaf check: EA heap Free not as expected"
+     ]
+    },
+    "watchdogasync shadow mismatch:": {
+     "match": [
+      "watchdogasync shadow mismatch: Wogan Hemlock A1 True sync False @41.2,-17.85"
+     ],
+     "noMatch": [
+      "watchdogasync shadow: checks 12, mismatches 0"
+     ]
+    },
+    "^OK   door fast: Mode=2": {
+     "match": [
+      "OK   door fast: Mode=2 (answer non-household asks, compare the rest), actor records 10000 ms, needs ts3fixes doormirror (switch dfAnswer +0x6428, --ab doorfast)"
+     ],
+     "noMatch": [
+      "OK   door fast: Mode=1 (shadow: predict, ask and compare), actor records 10000 ms, needs ts3fixes doormirror (switch dfAnswer +0x6428, --ab doorfast)"
+     ]
+    },
+    "^FAIL door fast": {
+     "match": [
+      "FAIL door fast: mismatch rule a"
+     ],
+     "noMatch": [
+      "OK   door fast: Mode=1 (shadow: predict, ask and compare), actor records 10000 ms, needs ts3fixes doormirror (switch dfAnswer +0x6428, --ab doorfast)"
+     ]
+    },
+    "^FAIL( |$)": {
+     "match": [
+      "FAIL cas trim: WriteTrap=1 needs Detect=1",
+      "FAIL uaf check: ring (err 8)"
+     ],
+     "noMatch": [
+      "OK   cas trim realm shape sites: 5 call sites",
+      "FAILED to open x"
+     ]
+    },
+    "[\\/]Users[\\/][^<]": {
+     "match": [
+      "lines in C:/Users/<user>/x.log"
+     ],
+     "noMatch": [
+      "lines in <user>/AppData"
+     ]
+    }
+   },
+   "ini": {
+    "MemDiag.Enabled": 1,
+    "UserDiag.Enabled": 1
+   }
+  },
+  {
+   "id": "sv-on1203-burnttilefloor",
+   "note": "#837 burnttilefloor (ON since 2026-12-03, docs/277 s8): SV-Spring natural play with the switch on (burnttilefloor-natural repro: switch on, list burnt tiles once, no push). Read back kBurntTileFloor from the settings-on line; expect burnttile_learned > 0 in the repro counters and far fewer MopBurnt routefail lines than the ~5000/h off runs (verdict by eye on the repro jsonl; est 20 min)",
+   "asi": "game-copy/ts3native.asi.m1203n",
+   "iniBase": "game-copy/ts3native.ini.m1203n",
+   "fixesPackage": "game-copy/ts3fixes.package.m1203n",
+   "pinReason": "repinned 2026-12-03 to m1203n (master 51723b1a7): ts3native.asi.m1203n 38fb0c3caa37 and ts3native.ini.m1203n 7c238f17486a (same bytes as m1203m, native unchanged), ts3fixes.package.m1203n be674b3bb48b (+#837 burnttilefloor), ts3agent.package.m1203n (+#838); version read-back stays 0.36.311-m1203m",
+   "releaseDefaults": true,
+   "noiseCheck": false,
+   "save": "Baseline-SV-Spring",
+   "gameArgs": [
+    "-disablestoryprogression"
+   ],
+   "scriptErrorsMax": 0,
+   "minCounters": 912,
+   "ini": {
+    "MemDiag.Enabled": 1,
+    "UserDiag.Enabled": 1
+   },
+   "run": {
+    "profile": {
+     "minutes": 3,
+     "seed": 12345,
+     "noSamplers": true,
+     "noProf": true,
+     "repros": [
+      {
+       "id": "burnttilefloor-natural",
+       "minutes": 15
+      }
+     ]
+    }
+   },
+   "timeoutMin": 40,
+   "logRequire": {
+    "^ts3native 0[.]36[.]311-m1203m ": 1,
+    "^OK   interp depth [(]\\[Interp\\] Depth128[)]: 128 frames per activation": 1,
+    "^OK   door fast: Mode=1 [(]shadow: predict, ask and compare[)]": 1,
+    "^ts3fixes: settings on: (.*, )?kBurntTileFloor(, |$)": 1
+   },
+   "logForbid": {
+    "^FAIL\\b": 0,
+    "watchdogasync shadow mismatch:": 0,
+    "^OK   door fast: Mode=2": 0,
+    "^FAIL door fast": 0,
+    "^FAIL( |$)": 0,
+    "[\\/]Users[\\/][^<]": 0
+   },
+   "regexCases": {
+    "^ts3native 0[.]36[.]311-m1203m ": {
+     "match": [
+      "ts3native 0.36.311-m1203m 2026-12-03 12:00:00"
+     ],
+     "noMatch": [
+      "ts3native 0.36.310-m1203d 2026-12-03 08:00:00",
+      "ts3native 0.36.311-m1203mx 2026-12-03 12:00:00",
+      "ts3native 0.36.311-m1203 2026-12-03 12:00:00"
+     ]
+    },
+    "^OK   interp depth [(]\\[Interp\\] Depth128[)]: 128 frames per activation": {
+     "match": [
+      "OK   interp depth ([Interp] Depth128): 128 frames per activation (was 63), C frame 0x99A4 bytes (was 0x4C74), 22 fields 0x00E53EB3-0x00E59872; pauses refused above depth 64"
+     ],
+     "noMatch": [
+      "SKIP interp depth ([Interp] Depth128): Steam 1.67 only so far, docs/873",
+      "SKIP interp depth: bytes at 0x00E53EB3 differ (found B8 00 00 00 00), nothing written",
+      "interp depth: pause refused at depth 65 (EA's table holds 64 frames), 1 so far"
+     ]
+    },
+    "^OK   door fast: Mode=1 [(]shadow: predict, ask and compare[)]": {
+     "match": [
+      "OK   door fast: Mode=1 (shadow: predict, ask and compare), actor records 10000 ms, needs ts3fixes doormirror (switch dfAnswer +0x6428, --ab doorfast)"
+     ],
+     "noMatch": [
+      "OK   door fast: Mode=2 (answer: predict, skip the ask), actor records 10000 ms, needs ts3fixes doormirror (switch dfAnswer +0x6428, --ab doorfast)",
+      "SKIP door fast: Mode=0"
+     ]
+    },
+    "^ts3fixes: settings on: (.*, )?kBurntTileFloor(, |$)": {
+     "match": [
+      "ts3fixes: settings on: kBookHand, kBurntTileFloor",
+      "ts3fixes: settings on: kBurntTileFloor, kCastFill"
+     ],
+     "noMatch": [
+      "ts3fixes: settings on: kBookHand, kBurntTileFloorDiag",
+      "ts3fixes: settings on: kBookCarry, kAgeUpAbort",
+      "ts3fixes: test switches (override the settings): burnttilefloor=on"
      ]
     },
     "^FAIL\\b": {

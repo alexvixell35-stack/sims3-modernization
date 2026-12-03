@@ -1,0 +1,687 @@
+{
+ "note": "leak-release-1203 (2026-12-03, written + dry-run, NOT RUN): memory-release correctness jobs, not timing arms (noiseCheck false, MemDiag + UserDiag on, no profiler): (1) world switch Bridgeport <-> France x3, (2) return to main menu + save/reload loops x3 on BP, x2 on IP, direct reload, (3) full-restart control. Memory returns via the `diag: mem` mark lines (priv, big, rc, gcHeap) read by tools/mem-report.ts + save-reload-report.ts; queue gates are mark presence (logRequire), no '!' suspect marks and save result 0. Sets Phase A diag rules (own saves only, Steam 1.67, Bin state apex). Run with --no-smoke (no timing jobs: queue.ts never smokes it).",
+ "stopQueueOnFail": false,
+ "agentPackage": "game-copy/ts3agent.package.m1203n",
+ "jobs": [
+  {
+   "id": "bp-leak-travel-x3",
+   "note": "World switch: Bridgeport -> France and back x3 (save-matrix travel case, --mem-marks: mark base, then per trip away / home / gc-before / gc-after). Pass: travel case PASS (3 round trips), every mark present, no '!' suspect mark. Memory-return read: node tools/mem-report.ts report --log <job ts3native.log> section repeated marks (per-trip gc-after deltas of priv, big, rc, miCom, gcHeap must not repeat trip after trip). Real log lines for the regexes: format of docs/191 + tools/mem-report.ts fixtures (no probe-out log of an earlier run is in the checkout). [est 45 min]",
+   "asi": "game-copy/ts3native.asi.m1203n",
+   "iniBase": "game-copy/ts3native.ini.m1203n",
+   "fixesPackage": "game-copy/ts3fixes.package.m1203n",
+   "pinReason": "pinned 2026-12-03 to m1203n (master 51723b1a7): ts3native.asi.m1203n 38fb0c3caa37 and ts3native.ini.m1203n 7c238f17486a (same bytes as m1203m), ts3fixes.package.m1203n be674b3bb48b (+#837 burnttilefloor), ts3agent.package.m1203n (+#838); version read-back stays 0.36.311-m1203m. Orchestrator repins if a newer set lands.",
+   "releaseDefaults": true,
+   "noiseCheck": false,
+   "callSites": false,
+   "save": "Baseline-BP-Spring",
+   "gameArgs": [
+    "-disablestoryprogression"
+   ],
+   "scriptErrorsMax": 0,
+   "minCounters": 912,
+   "ini": {
+    "MemDiag.Enabled": 1,
+    "UserDiag.Enabled": 1
+   },
+   "run": {
+    "matrix": [
+     "--travel",
+     "--cases",
+     "travel",
+     "--to",
+     "france",
+     "--trips",
+     "3",
+     "--mem-marks"
+    ]
+   },
+   "timeoutMin": 90,
+   "logRequire": {
+    "^ts3native 0[.]36[.]311-m1203m ": 1,
+    "^diag: mem #\\d+ load ev=(travel,)?world-switch ": 6,
+    "^diag: mem #\\d+ save-start ev=travel-save ": 3,
+    "^diag: mem #\\d+ mark ev=base ": 1,
+    "^diag: mem #\\d+ mark ev=away ": 3,
+    "^diag: mem #\\d+ mark ev=home ": 3,
+    "^diag: mem #\\d+ mark ev=gc-before ": 4,
+    "^diag: mem #\\d+ mark ev=gc-after ": 4,
+    "^diag: memsus #\\d+ mark ev=gc-after ": 4
+   },
+   "logForbid": {
+    "^FAIL\\b": 0,
+    "^diag: mem(sus)? .*=[-\\d.]+! ": 0,
+    "[\\/]Users[\\/][^<]": 0
+   },
+   "regexCases": {
+    "^ts3native 0[.]36[.]311-m1203m ": {
+     "match": [
+      "ts3native 0.36.311-m1203m 2026-12-03 12:00:00"
+     ],
+     "noMatch": [
+      "ts3native 0.36.310-m1203d 2026-12-03 08:00:00",
+      "ts3native 0.36.311-m1203mx 2026-12-03 12:00:00",
+      "ts3native 0.36.311-m1203 2026-12-03 12:00:00"
+     ]
+    },
+    "^FAIL\\b": {
+     "match": [
+      "FAIL cas trim: WriteTrap=1 needs Detect=1",
+      "FAIL uaf check: ring (err 8)"
+     ],
+     "noMatch": [
+      "OK   cas trim realm shape sites: 5 call sites",
+      "FAILED to open x"
+     ]
+    },
+    "[\\/]Users[\\/][^<]": {
+     "match": [
+      "lines in C:/Users/<user>/x.log"
+     ],
+     "noMatch": [
+      "lines in <user>/AppData"
+     ]
+    },
+    "^diag: mem(sus)? .*=[-\\d.]+! ": {
+     "match": [
+      "diag: mem #7 periodic priv=1839 big=1275! rp=0.0 t=1534",
+      "diag: memsus #7 periodic cc=104! ppc=6 t=1534"
+     ],
+     "noMatch": [
+      "diag: mem #7 periodic priv=1839 wPriv=1780 big=1275? rp=0.0 t=1534",
+      "diag: memsus #7 periodic cc=104 ppc=6 t=1534"
+     ]
+    },
+    "^diag: mem #\\d+ load ev=(travel,)?world-switch ": {
+     "match": [
+      "diag: mem #6 load ev=travel,world-switch priv=1900 big=600? t=120",
+      "diag: mem #6 load ev=world-switch priv=1900 big=600? t=120"
+     ],
+     "noMatch": [
+      "diag: mem #6 load ev=travel priv=1900 t=120",
+      "diag: mem #7 periodic priv=1839 t=1534"
+     ]
+    },
+    "^diag: mem #\\d+ save-start ev=travel-save ": {
+     "match": [
+      "diag: mem #3 save-start ev=travel-save mov stbl=88.4/3187/7919 rs=48/106/7 t=90"
+     ],
+     "noMatch": [
+      "diag: mem #3 save-start mov stbl=88.4/3187/7919 rs=48/106/7 t=90"
+     ]
+    },
+    "^diag: memsus #\\d+ mark ev=gc-after ": {
+     "match": [
+      "diag: memsus #4 mark ev=gc-after cc=3 lag=10 t=61"
+     ],
+     "noMatch": [
+      "diag: mem #4 mark ev=gc-after priv=1900 t=9"
+     ]
+    },
+    "^diag: mem #\\d+ mark ev=base ": {
+     "match": [
+      "diag: mem #4 mark ev=base priv=1900 big=600? rc=300? t=60",
+      "diag: mem #12 mark ev=base priv=1905 big=598 t=900"
+     ],
+     "noMatch": [
+      "diag: memsus #4 mark ev=base cc=3 lag=10 t=61",
+      "diag: mem #4 mark ev=basex priv=1900 t=60",
+      "diag: mem #7 periodic priv=1839 wPriv=1780 t=1534"
+     ]
+    },
+    "^diag: mem #\\d+ mark ev=away ": {
+     "match": [
+      "diag: mem #4 mark ev=away priv=1900 big=600? rc=300? t=60",
+      "diag: mem #12 mark ev=away priv=1905 big=598 t=900"
+     ],
+     "noMatch": [
+      "diag: memsus #4 mark ev=away cc=3 lag=10 t=61",
+      "diag: mem #4 mark ev=awayx priv=1900 t=60",
+      "diag: mem #7 periodic priv=1839 wPriv=1780 t=1534"
+     ]
+    },
+    "^diag: mem #\\d+ mark ev=home ": {
+     "match": [
+      "diag: mem #4 mark ev=home priv=1900 big=600? rc=300? t=60",
+      "diag: mem #12 mark ev=home priv=1905 big=598 t=900"
+     ],
+     "noMatch": [
+      "diag: memsus #4 mark ev=home cc=3 lag=10 t=61",
+      "diag: mem #4 mark ev=homex priv=1900 t=60",
+      "diag: mem #7 periodic priv=1839 wPriv=1780 t=1534"
+     ]
+    },
+    "^diag: mem #\\d+ mark ev=gc-before ": {
+     "match": [
+      "diag: mem #4 mark ev=gc-before priv=1900 big=600? rc=300? t=60",
+      "diag: mem #12 mark ev=gc-before priv=1905 big=598 t=900"
+     ],
+     "noMatch": [
+      "diag: memsus #4 mark ev=gc-before cc=3 lag=10 t=61",
+      "diag: mem #4 mark ev=gc-beforex priv=1900 t=60",
+      "diag: mem #7 periodic priv=1839 wPriv=1780 t=1534"
+     ]
+    },
+    "^diag: mem #\\d+ mark ev=gc-after ": {
+     "match": [
+      "diag: mem #4 mark ev=gc-after priv=1900 big=600? rc=300? t=60",
+      "diag: mem #12 mark ev=gc-after priv=1905 big=598 t=900"
+     ],
+     "noMatch": [
+      "diag: memsus #4 mark ev=gc-after cc=3 lag=10 t=61",
+      "diag: mem #4 mark ev=gc-afterx priv=1900 t=60",
+      "diag: mem #7 periodic priv=1839 wPriv=1780 t=1534"
+     ]
+    }
+   }
+  },
+  {
+   "id": "bp-leak-savereload-x3",
+   "note": "Return to main menu + save/reload loop, Bridgeport: play 5 min, normal save, then 3 menu-route reloads (save, Quit to Main Menu, load_save, play 3 min each) and one direct reload (ReloadWorld). marks sr-pre .. sr-direct10. Pass: exit 0 (every save result 0, every reload back in live mode), all marks, no '!' suspect mark; commit / private / largest-free per mark go to probe-out/save-reload/BP-play-<UTC>.json, compare with node tools/harness/save-reload-report.ts (memory after cycle 3 vs cycle 1 must be flat). [est 60 min]",
+   "asi": "game-copy/ts3native.asi.m1203n",
+   "iniBase": "game-copy/ts3native.ini.m1203n",
+   "pinReason": "pinned 2026-12-03 to m1203n (master 51723b1a7): ts3native.asi.m1203n 38fb0c3caa37 and ts3native.ini.m1203n 7c238f17486a (same bytes as m1203m), ts3fixes.package.m1203n be674b3bb48b (+#837 burnttilefloor), ts3agent.package.m1203n (+#838); version read-back stays 0.36.311-m1203m. Orchestrator repins if a newer set lands.",
+   "releaseDefaults": true,
+   "noiseCheck": false,
+   "callSites": false,
+   "save": "Baseline-BP-Spring",
+   "gameArgs": [
+    "-disablestoryprogression"
+   ],
+   "scriptErrorsMax": 0,
+   "minCounters": 912,
+   "ini": {
+    "MemDiag.Enabled": 1,
+    "UserDiag.Enabled": 1
+   },
+   "run": {
+    "saveReload": [
+     "--world",
+     "BP",
+     "--name",
+     "SaveReload-BP-m1203n",
+     "--play",
+     "5",
+     "--after",
+     "3",
+     "--cycles",
+     "3"
+    ]
+   },
+   "timeoutMin": 100,
+   "logRequire": {
+    "^ts3native 0[.]36[.]311-m1203m ": 1,
+    "^diag: mem #\\d+ mark ev=sr-pre ": 1,
+    "^diag: mem #\\d+ mark ev=sr-save ": 1,
+    "^diag: mem #\\d+ mark ev=sr-reload ": 1,
+    "^diag: mem #\\d+ mark ev=sr-reload10 ": 1,
+    "^diag: mem #\\d+ mark ev=sr-reload-2 ": 1,
+    "^diag: mem #\\d+ mark ev=sr-reload10-2 ": 1,
+    "^diag: mem #\\d+ mark ev=sr-reload-3 ": 1,
+    "^diag: mem #\\d+ mark ev=sr-reload10-3 ": 1,
+    "^diag: mem #\\d+ mark ev=sr-direct ": 1,
+    "^diag: mem #\\d+ mark ev=sr-direct10 ": 1,
+    "^save: result 0 ": 5
+   },
+   "logForbid": {
+    "^FAIL\\b": 0,
+    "^diag: mem(sus)? .*=[-\\d.]+! ": 0,
+    "[\\/]Users[\\/][^<]": 0
+   },
+   "regexCases": {
+    "^ts3native 0[.]36[.]311-m1203m ": {
+     "match": [
+      "ts3native 0.36.311-m1203m 2026-12-03 12:00:00"
+     ],
+     "noMatch": [
+      "ts3native 0.36.310-m1203d 2026-12-03 08:00:00",
+      "ts3native 0.36.311-m1203mx 2026-12-03 12:00:00",
+      "ts3native 0.36.311-m1203 2026-12-03 12:00:00"
+     ]
+    },
+    "^FAIL\\b": {
+     "match": [
+      "FAIL cas trim: WriteTrap=1 needs Detect=1",
+      "FAIL uaf check: ring (err 8)"
+     ],
+     "noMatch": [
+      "OK   cas trim realm shape sites: 5 call sites",
+      "FAILED to open x"
+     ]
+    },
+    "[\\/]Users[\\/][^<]": {
+     "match": [
+      "lines in C:/Users/<user>/x.log"
+     ],
+     "noMatch": [
+      "lines in <user>/AppData"
+     ]
+    },
+    "^diag: mem(sus)? .*=[-\\d.]+! ": {
+     "match": [
+      "diag: mem #7 periodic priv=1839 big=1275! rp=0.0 t=1534",
+      "diag: memsus #7 periodic cc=104! ppc=6 t=1534"
+     ],
+     "noMatch": [
+      "diag: mem #7 periodic priv=1839 wPriv=1780 big=1275? rp=0.0 t=1534",
+      "diag: memsus #7 periodic cc=104 ppc=6 t=1534"
+     ]
+    },
+    "^diag: mem #\\d+ mark ev=sr-pre ": {
+     "match": [
+      "diag: mem #4 mark ev=sr-pre priv=1900 big=600? rc=300? t=60",
+      "diag: mem #12 mark ev=sr-pre priv=1905 big=598 t=900"
+     ],
+     "noMatch": [
+      "diag: memsus #4 mark ev=sr-pre cc=3 lag=10 t=61",
+      "diag: mem #4 mark ev=sr-prex priv=1900 t=60",
+      "diag: mem #7 periodic priv=1839 wPriv=1780 t=1534"
+     ]
+    },
+    "^diag: mem #\\d+ mark ev=sr-save ": {
+     "match": [
+      "diag: mem #4 mark ev=sr-save priv=1900 big=600? rc=300? t=60",
+      "diag: mem #12 mark ev=sr-save priv=1905 big=598 t=900"
+     ],
+     "noMatch": [
+      "diag: memsus #4 mark ev=sr-save cc=3 lag=10 t=61",
+      "diag: mem #4 mark ev=sr-savex priv=1900 t=60",
+      "diag: mem #7 periodic priv=1839 wPriv=1780 t=1534"
+     ]
+    },
+    "^diag: mem #\\d+ mark ev=sr-reload ": {
+     "match": [
+      "diag: mem #4 mark ev=sr-reload priv=1900 big=600? rc=300? t=60",
+      "diag: mem #12 mark ev=sr-reload priv=1905 big=598 t=900"
+     ],
+     "noMatch": [
+      "diag: memsus #4 mark ev=sr-reload cc=3 lag=10 t=61",
+      "diag: mem #4 mark ev=sr-reloadx priv=1900 t=60",
+      "diag: mem #7 periodic priv=1839 wPriv=1780 t=1534"
+     ]
+    },
+    "^diag: mem #\\d+ mark ev=sr-reload10 ": {
+     "match": [
+      "diag: mem #4 mark ev=sr-reload10 priv=1900 big=600? rc=300? t=60",
+      "diag: mem #12 mark ev=sr-reload10 priv=1905 big=598 t=900"
+     ],
+     "noMatch": [
+      "diag: memsus #4 mark ev=sr-reload10 cc=3 lag=10 t=61",
+      "diag: mem #4 mark ev=sr-reload10x priv=1900 t=60",
+      "diag: mem #7 periodic priv=1839 wPriv=1780 t=1534"
+     ]
+    },
+    "^diag: mem #\\d+ mark ev=sr-direct ": {
+     "match": [
+      "diag: mem #4 mark ev=sr-direct priv=1900 big=600? rc=300? t=60",
+      "diag: mem #12 mark ev=sr-direct priv=1905 big=598 t=900"
+     ],
+     "noMatch": [
+      "diag: memsus #4 mark ev=sr-direct cc=3 lag=10 t=61",
+      "diag: mem #4 mark ev=sr-directx priv=1900 t=60",
+      "diag: mem #7 periodic priv=1839 wPriv=1780 t=1534"
+     ]
+    },
+    "^diag: mem #\\d+ mark ev=sr-direct10 ": {
+     "match": [
+      "diag: mem #4 mark ev=sr-direct10 priv=1900 big=600? rc=300? t=60",
+      "diag: mem #12 mark ev=sr-direct10 priv=1905 big=598 t=900"
+     ],
+     "noMatch": [
+      "diag: memsus #4 mark ev=sr-direct10 cc=3 lag=10 t=61",
+      "diag: mem #4 mark ev=sr-direct10x priv=1900 t=60",
+      "diag: mem #7 periodic priv=1839 wPriv=1780 t=1534"
+     ]
+    },
+    "^diag: mem #\\d+ mark ev=sr-reload-2 ": {
+     "match": [
+      "diag: mem #4 mark ev=sr-reload-2 priv=1900 big=600? rc=300? t=60",
+      "diag: mem #12 mark ev=sr-reload-2 priv=1905 big=598 t=900"
+     ],
+     "noMatch": [
+      "diag: memsus #4 mark ev=sr-reload-2 cc=3 lag=10 t=61",
+      "diag: mem #4 mark ev=sr-reload-2x priv=1900 t=60",
+      "diag: mem #7 periodic priv=1839 wPriv=1780 t=1534"
+     ]
+    },
+    "^diag: mem #\\d+ mark ev=sr-reload10-2 ": {
+     "match": [
+      "diag: mem #4 mark ev=sr-reload10-2 priv=1900 big=600? rc=300? t=60",
+      "diag: mem #12 mark ev=sr-reload10-2 priv=1905 big=598 t=900"
+     ],
+     "noMatch": [
+      "diag: memsus #4 mark ev=sr-reload10-2 cc=3 lag=10 t=61",
+      "diag: mem #4 mark ev=sr-reload10-2x priv=1900 t=60",
+      "diag: mem #7 periodic priv=1839 wPriv=1780 t=1534"
+     ]
+    },
+    "^diag: mem #\\d+ mark ev=sr-reload-3 ": {
+     "match": [
+      "diag: mem #4 mark ev=sr-reload-3 priv=1900 big=600? rc=300? t=60",
+      "diag: mem #12 mark ev=sr-reload-3 priv=1905 big=598 t=900"
+     ],
+     "noMatch": [
+      "diag: memsus #4 mark ev=sr-reload-3 cc=3 lag=10 t=61",
+      "diag: mem #4 mark ev=sr-reload-3x priv=1900 t=60",
+      "diag: mem #7 periodic priv=1839 wPriv=1780 t=1534"
+     ]
+    },
+    "^diag: mem #\\d+ mark ev=sr-reload10-3 ": {
+     "match": [
+      "diag: mem #4 mark ev=sr-reload10-3 priv=1900 big=600? rc=300? t=60",
+      "diag: mem #12 mark ev=sr-reload10-3 priv=1905 big=598 t=900"
+     ],
+     "noMatch": [
+      "diag: memsus #4 mark ev=sr-reload10-3 cc=3 lag=10 t=61",
+      "diag: mem #4 mark ev=sr-reload10-3x priv=1900 t=60",
+      "diag: mem #7 periodic priv=1839 wPriv=1780 t=1534"
+     ]
+    },
+    "^save: result 0 ": {
+     "match": [
+      "save: result 0 travel 0/0 total 2310 ms: info 12, write 1800, backup 300 (worker, worker 280, wait 0), copy 0, final 40 ms, flushes deferred 1"
+     ],
+     "noMatch": [
+      "save: result 1 travel 0/0 total 2310 ms",
+      "save backup: worker copy not used (ok 0, same folder 1), game copies"
+     ]
+    }
+   },
+   "fixesBuild": "ts3fixes.package.m1203n"
+  },
+  {
+   "id": "ip-leak-savereload-x2",
+   "note": "Same loop on Isla Paradiso (heaviest world): play 5 min, 2 menu-route reloads, one direct reload. [est 55 min]",
+   "asi": "game-copy/ts3native.asi.m1203n",
+   "iniBase": "game-copy/ts3native.ini.m1203n",
+   "pinReason": "pinned 2026-12-03 to m1203n (master 51723b1a7): ts3native.asi.m1203n 38fb0c3caa37 and ts3native.ini.m1203n 7c238f17486a (same bytes as m1203m), ts3fixes.package.m1203n be674b3bb48b (+#837 burnttilefloor), ts3agent.package.m1203n (+#838); version read-back stays 0.36.311-m1203m. Orchestrator repins if a newer set lands.",
+   "releaseDefaults": true,
+   "noiseCheck": false,
+   "callSites": false,
+   "save": "Baseline-IP-Spring",
+   "gameArgs": [
+    "-disablestoryprogression"
+   ],
+   "scriptErrorsMax": 0,
+   "minCounters": 912,
+   "ini": {
+    "MemDiag.Enabled": 1,
+    "UserDiag.Enabled": 1
+   },
+   "run": {
+    "saveReload": [
+     "--world",
+     "IP",
+     "--name",
+     "SaveReload-IP-m1203n",
+     "--play",
+     "5",
+     "--after",
+     "3",
+     "--cycles",
+     "2"
+    ]
+   },
+   "timeoutMin": 110,
+   "logRequire": {
+    "^ts3native 0[.]36[.]311-m1203m ": 1,
+    "^diag: mem #\\d+ mark ev=sr-pre ": 1,
+    "^diag: mem #\\d+ mark ev=sr-save ": 1,
+    "^diag: mem #\\d+ mark ev=sr-reload ": 1,
+    "^diag: mem #\\d+ mark ev=sr-reload10 ": 1,
+    "^diag: mem #\\d+ mark ev=sr-reload-2 ": 1,
+    "^diag: mem #\\d+ mark ev=sr-reload10-2 ": 1,
+    "^diag: mem #\\d+ mark ev=sr-direct ": 1,
+    "^diag: mem #\\d+ mark ev=sr-direct10 ": 1,
+    "^save: result 0 ": 4
+   },
+   "logForbid": {
+    "^FAIL\\b": 0,
+    "^diag: mem(sus)? .*=[-\\d.]+! ": 0,
+    "[\\/]Users[\\/][^<]": 0
+   },
+   "regexCases": {
+    "^ts3native 0[.]36[.]311-m1203m ": {
+     "match": [
+      "ts3native 0.36.311-m1203m 2026-12-03 12:00:00"
+     ],
+     "noMatch": [
+      "ts3native 0.36.310-m1203d 2026-12-03 08:00:00",
+      "ts3native 0.36.311-m1203mx 2026-12-03 12:00:00",
+      "ts3native 0.36.311-m1203 2026-12-03 12:00:00"
+     ]
+    },
+    "^FAIL\\b": {
+     "match": [
+      "FAIL cas trim: WriteTrap=1 needs Detect=1",
+      "FAIL uaf check: ring (err 8)"
+     ],
+     "noMatch": [
+      "OK   cas trim realm shape sites: 5 call sites",
+      "FAILED to open x"
+     ]
+    },
+    "[\\/]Users[\\/][^<]": {
+     "match": [
+      "lines in C:/Users/<user>/x.log"
+     ],
+     "noMatch": [
+      "lines in <user>/AppData"
+     ]
+    },
+    "^diag: mem(sus)? .*=[-\\d.]+! ": {
+     "match": [
+      "diag: mem #7 periodic priv=1839 big=1275! rp=0.0 t=1534",
+      "diag: memsus #7 periodic cc=104! ppc=6 t=1534"
+     ],
+     "noMatch": [
+      "diag: mem #7 periodic priv=1839 wPriv=1780 big=1275? rp=0.0 t=1534",
+      "diag: memsus #7 periodic cc=104 ppc=6 t=1534"
+     ]
+    },
+    "^diag: mem #\\d+ mark ev=sr-pre ": {
+     "match": [
+      "diag: mem #4 mark ev=sr-pre priv=1900 big=600? rc=300? t=60",
+      "diag: mem #12 mark ev=sr-pre priv=1905 big=598 t=900"
+     ],
+     "noMatch": [
+      "diag: memsus #4 mark ev=sr-pre cc=3 lag=10 t=61",
+      "diag: mem #4 mark ev=sr-prex priv=1900 t=60",
+      "diag: mem #7 periodic priv=1839 wPriv=1780 t=1534"
+     ]
+    },
+    "^diag: mem #\\d+ mark ev=sr-save ": {
+     "match": [
+      "diag: mem #4 mark ev=sr-save priv=1900 big=600? rc=300? t=60",
+      "diag: mem #12 mark ev=sr-save priv=1905 big=598 t=900"
+     ],
+     "noMatch": [
+      "diag: memsus #4 mark ev=sr-save cc=3 lag=10 t=61",
+      "diag: mem #4 mark ev=sr-savex priv=1900 t=60",
+      "diag: mem #7 periodic priv=1839 wPriv=1780 t=1534"
+     ]
+    },
+    "^diag: mem #\\d+ mark ev=sr-reload ": {
+     "match": [
+      "diag: mem #4 mark ev=sr-reload priv=1900 big=600? rc=300? t=60",
+      "diag: mem #12 mark ev=sr-reload priv=1905 big=598 t=900"
+     ],
+     "noMatch": [
+      "diag: memsus #4 mark ev=sr-reload cc=3 lag=10 t=61",
+      "diag: mem #4 mark ev=sr-reloadx priv=1900 t=60",
+      "diag: mem #7 periodic priv=1839 wPriv=1780 t=1534"
+     ]
+    },
+    "^diag: mem #\\d+ mark ev=sr-reload10 ": {
+     "match": [
+      "diag: mem #4 mark ev=sr-reload10 priv=1900 big=600? rc=300? t=60",
+      "diag: mem #12 mark ev=sr-reload10 priv=1905 big=598 t=900"
+     ],
+     "noMatch": [
+      "diag: memsus #4 mark ev=sr-reload10 cc=3 lag=10 t=61",
+      "diag: mem #4 mark ev=sr-reload10x priv=1900 t=60",
+      "diag: mem #7 periodic priv=1839 wPriv=1780 t=1534"
+     ]
+    },
+    "^diag: mem #\\d+ mark ev=sr-direct ": {
+     "match": [
+      "diag: mem #4 mark ev=sr-direct priv=1900 big=600? rc=300? t=60",
+      "diag: mem #12 mark ev=sr-direct priv=1905 big=598 t=900"
+     ],
+     "noMatch": [
+      "diag: memsus #4 mark ev=sr-direct cc=3 lag=10 t=61",
+      "diag: mem #4 mark ev=sr-directx priv=1900 t=60",
+      "diag: mem #7 periodic priv=1839 wPriv=1780 t=1534"
+     ]
+    },
+    "^diag: mem #\\d+ mark ev=sr-direct10 ": {
+     "match": [
+      "diag: mem #4 mark ev=sr-direct10 priv=1900 big=600? rc=300? t=60",
+      "diag: mem #12 mark ev=sr-direct10 priv=1905 big=598 t=900"
+     ],
+     "noMatch": [
+      "diag: memsus #4 mark ev=sr-direct10 cc=3 lag=10 t=61",
+      "diag: mem #4 mark ev=sr-direct10x priv=1900 t=60",
+      "diag: mem #7 periodic priv=1839 wPriv=1780 t=1534"
+     ]
+    },
+    "^diag: mem #\\d+ mark ev=sr-reload-2 ": {
+     "match": [
+      "diag: mem #4 mark ev=sr-reload-2 priv=1900 big=600? rc=300? t=60",
+      "diag: mem #12 mark ev=sr-reload-2 priv=1905 big=598 t=900"
+     ],
+     "noMatch": [
+      "diag: memsus #4 mark ev=sr-reload-2 cc=3 lag=10 t=61",
+      "diag: mem #4 mark ev=sr-reload-2x priv=1900 t=60",
+      "diag: mem #7 periodic priv=1839 wPriv=1780 t=1534"
+     ]
+    },
+    "^diag: mem #\\d+ mark ev=sr-reload10-2 ": {
+     "match": [
+      "diag: mem #4 mark ev=sr-reload10-2 priv=1900 big=600? rc=300? t=60",
+      "diag: mem #12 mark ev=sr-reload10-2 priv=1905 big=598 t=900"
+     ],
+     "noMatch": [
+      "diag: memsus #4 mark ev=sr-reload10-2 cc=3 lag=10 t=61",
+      "diag: mem #4 mark ev=sr-reload10-2x priv=1900 t=60",
+      "diag: mem #7 periodic priv=1839 wPriv=1780 t=1534"
+     ]
+    },
+    "^save: result 0 ": {
+     "match": [
+      "save: result 0 travel 0/0 total 2310 ms: info 12, write 1800, backup 300 (worker, worker 280, wait 0), copy 0, final 40 ms, flushes deferred 1"
+     ],
+     "noMatch": [
+      "save: result 1 travel 0/0 total 2310 ms",
+      "save backup: worker copy not used (ok 0, same folder 1), game copies"
+     ]
+    }
+   },
+   "fixesBuild": "ts3fixes.package.m1203n"
+  },
+  {
+   "id": "bp-leak-savereload-control",
+   "note": "Full-restart reference for bp-leak-savereload-x3: fresh game start + load of SaveReload-BP-m1203n (needs bp-leak-savereload-x3 to have run first), marks sr-ctl / sr-ctl10. Compare restart vs warm-reload memory with save-reload-report.ts. [est 12 min]",
+   "asi": "game-copy/ts3native.asi.m1203n",
+   "iniBase": "game-copy/ts3native.ini.m1203n",
+   "pinReason": "pinned 2026-12-03 to m1203n (master 51723b1a7): ts3native.asi.m1203n 38fb0c3caa37 and ts3native.ini.m1203n 7c238f17486a (same bytes as m1203m), ts3fixes.package.m1203n be674b3bb48b (+#837 burnttilefloor), ts3agent.package.m1203n (+#838); version read-back stays 0.36.311-m1203m. Orchestrator repins if a newer set lands.",
+   "releaseDefaults": true,
+   "noiseCheck": false,
+   "callSites": false,
+   "save": "SaveReload-BP-m1203n",
+   "gameArgs": [
+    "-disablestoryprogression"
+   ],
+   "scriptErrorsMax": 0,
+   "minCounters": 912,
+   "ini": {
+    "MemDiag.Enabled": 1,
+    "UserDiag.Enabled": 1
+   },
+   "run": {
+    "saveReload": [
+     "--control",
+     "--world",
+     "BP",
+     "--name",
+     "SaveReload-BP-m1203n",
+     "--after",
+     "3"
+    ]
+   },
+   "timeoutMin": 35,
+   "logRequire": {
+    "^ts3native 0[.]36[.]311-m1203m ": 1,
+    "^diag: mem #\\d+ mark ev=sr-ctl ": 1,
+    "^diag: mem #\\d+ mark ev=sr-ctl10 ": 1
+   },
+   "logForbid": {
+    "^FAIL\\b": 0,
+    "^diag: mem(sus)? .*=[-\\d.]+! ": 0,
+    "[\\/]Users[\\/][^<]": 0
+   },
+   "regexCases": {
+    "^ts3native 0[.]36[.]311-m1203m ": {
+     "match": [
+      "ts3native 0.36.311-m1203m 2026-12-03 12:00:00"
+     ],
+     "noMatch": [
+      "ts3native 0.36.310-m1203d 2026-12-03 08:00:00",
+      "ts3native 0.36.311-m1203mx 2026-12-03 12:00:00",
+      "ts3native 0.36.311-m1203 2026-12-03 12:00:00"
+     ]
+    },
+    "^FAIL\\b": {
+     "match": [
+      "FAIL cas trim: WriteTrap=1 needs Detect=1",
+      "FAIL uaf check: ring (err 8)"
+     ],
+     "noMatch": [
+      "OK   cas trim realm shape sites: 5 call sites",
+      "FAILED to open x"
+     ]
+    },
+    "[\\/]Users[\\/][^<]": {
+     "match": [
+      "lines in C:/Users/<user>/x.log"
+     ],
+     "noMatch": [
+      "lines in <user>/AppData"
+     ]
+    },
+    "^diag: mem(sus)? .*=[-\\d.]+! ": {
+     "match": [
+      "diag: mem #7 periodic priv=1839 big=1275! rp=0.0 t=1534",
+      "diag: memsus #7 periodic cc=104! ppc=6 t=1534"
+     ],
+     "noMatch": [
+      "diag: mem #7 periodic priv=1839 wPriv=1780 big=1275? rp=0.0 t=1534",
+      "diag: memsus #7 periodic cc=104 ppc=6 t=1534"
+     ]
+    },
+    "^diag: mem #\\d+ mark ev=sr-ctl ": {
+     "match": [
+      "diag: mem #4 mark ev=sr-ctl priv=1900 big=600? rc=300? t=60",
+      "diag: mem #12 mark ev=sr-ctl priv=1905 big=598 t=900"
+     ],
+     "noMatch": [
+      "diag: memsus #4 mark ev=sr-ctl cc=3 lag=10 t=61",
+      "diag: mem #4 mark ev=sr-ctlx priv=1900 t=60",
+      "diag: mem #7 periodic priv=1839 wPriv=1780 t=1534"
+     ]
+    },
+    "^diag: mem #\\d+ mark ev=sr-ctl10 ": {
+     "match": [
+      "diag: mem #4 mark ev=sr-ctl10 priv=1900 big=600? rc=300? t=60",
+      "diag: mem #12 mark ev=sr-ctl10 priv=1905 big=598 t=900"
+     ],
+     "noMatch": [
+      "diag: memsus #4 mark ev=sr-ctl10 cc=3 lag=10 t=61",
+      "diag: mem #4 mark ev=sr-ctl10x priv=1900 t=60",
+      "diag: mem #7 periodic priv=1839 wPriv=1780 t=1534"
+     ]
+    }
+   },
+   "fixesBuild": "ts3fixes.package.m1203n"
+  }
+ ]
+}

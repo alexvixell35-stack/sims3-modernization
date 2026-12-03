@@ -91,7 +91,8 @@
 # passed in game 2026-11-17 (s75) but kept OFF by choice: near off-screen Sims could be noticed and it rarely applies (docs/632):
 #   unseenloopskip_offscreen
 # maintainer switches added on master, not reviewed for this set (merge 2026-11-18):
-#   zdemptyout decaymemo burnttilefloor
+#   zdemptyout decaymemo
+# (burnttilefloor moved to default ON at the PR #837 import 2026-12-03: natural play docs/277 §8.4, so no longer listed)
 # autonomy quality PR #575 (import 2026-11-20): fightorphanwait poolnolane autonomyfailcooldown venuepicktime default ON; still off, no verdict (timing only):
 #   venuepickfast
 # built 2026-11-19 (docs/661 lot gameplay, contributor PR), default off, NOT RUN in game (pure checks only: barcloseorphan-check, venueintensity-check):

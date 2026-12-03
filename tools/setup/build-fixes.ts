@@ -469,7 +469,7 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
     <kSocialFinish value="True" />
     <kSocialReceiveFail value="True" />
     <kPetFirePlan value="True" />
-    <kBurntTileFloor value="False" />
+    <kBurntTileFloor value="True" />
     <kSplashRoof value="False" />
     <kShuffleboardBcast value="True" />
     <kCookClickListener value="True" />
