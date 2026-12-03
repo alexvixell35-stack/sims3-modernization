@@ -86,14 +86,18 @@ export function analyze(x: Input): Finding[] {
   // counter slots and versions: rows the branch adds against rows and reservations the base has and the branch does not
   const mbR = registryRows(x.mb.read(REGISTRY)), baseR = registryRows(x.base.read(REGISTRY)), headR = registryRows(x.head.read(REGISTRY));
   const baseFix = [...baseR.fixes].filter(([k]) => !headR.fixes.has(k)), baseNat = [...baseR.native].filter(([k]) => !headR.native.has(k));
+  // a row whose slots or version the merge base already had is an edit of that row (status text), not a new claim
+  const mbSlots = new Set([...mbR.fixes.values()].map(([a, b]) => `${a}-${b}`)), mbVers = new Set(mbR.native.values());
+  const oldFix = (line: string, a: number, b: number) => mbR.fixes.has(line) || mbSlots.has(`${a}-${b}`);
+  const oldNat = (line: string, v: number) => mbR.native.has(line) || mbVers.has(v);
   for (const [line, [a, b]] of headR.fixes) {
-    if (mbR.fixes.has(line)) continue;
+    if (oldFix(line, a, b)) continue;
     const hit = baseFix.find(([, [c, d]]) => a <= d && c <= b)?.[0] ?? otherRes.find(r => r.kind === 'fixes' && a <= r.to && r.from <= b)?.id;
     if (hit) bad('registry', `ts3fixes slots ${a}-${b}: ${x.baseName} already uses them (${hit.slice(0, 70)}); reserve again with tools/registry.ts`);
     else ok('registry', `ts3fixes slots ${a}-${b} are free`);
   }
   for (const [line, v] of headR.native) {
-    if (mbR.native.has(line)) continue;
+    if (oldNat(line, v)) continue;
     const hit = baseNat.find(([, w]) => w === v)?.[0] ?? otherRes.find(r => r.kind === 'native' && r.version === v)?.id;
     if (hit) bad('registry', `ts3native counters v${v}: ${x.baseName} already has it (${hit.slice(0, 70)}); reserve again with tools/registry.ts`);
     else ok('registry', `ts3native counters v${v} is free`);
@@ -125,13 +129,13 @@ export function analyze(x: Input): Finding[] {
     // ts3fixes slots and ts3native counters versions
     const inBlock = ([a, b]: readonly number[]) => fxr.some(([x0, x1]) => a >= x0 && b <= x1); // rows that will move (outside or straddling) do not count
     let lf = Math.max(fxr[0][0] - 1, ...[...baseR.fixes.values(), ...headR.fixes.values(), ...baseRes.filter(r => r.kind === 'fixes').map(r => [r.from, r.to] as [number, number])].filter(inBlock).map(([, b]) => b));
-    for (const [line, [a, b]] of headR.fixes) if (!mbR.fixes.has(line) && !inBlock([a, b])) {
+    for (const [line, [a, b]] of headR.fixes) if (!oldFix(line, a, b) && !inBlock([a, b])) {
       const nf = contribFrom(fxr, lf, b - a + 1);
       bad('range', `ts3fixes slots ${a}-${b}: ${note(`next free: ${free(nf, `${nf}-${nf + b - a} (reserve --contributor fixes <n> --by <who> --what <text>)`)}`)}`);
       if (nf >= 0) lf = nf + b - a;
     }
     let nv = Math.max(v0, ...[...baseR.native.values(), ...headR.native.values(), ...baseRes.filter(r => r.kind === 'native').map(r => r.version!)].filter(v => v >= v0).map(v => v + 1));
-    for (const [line, v] of headR.native) if (!mbR.native.has(line) && v < v0) bad('range', `ts3native counters v${v}: ${note(`next free: v${nv++} (reserve --contributor native <n> --by <who> --what <text>)`)}`);
+    for (const [line, v] of headR.native) if (!oldNat(line, v) && v < v0) bad('range', `ts3native counters v${v}: ${note(`next free: v${nv++} (reserve --contributor native <n> --by <who> --what <text>)`)}`);
     // ts3native version string: maintainers assign it at merge
     const a = nativeVersion(x.mb.read(NATIVE_CPP)), b = nativeVersion(x.head.read(NATIVE_CPP));
     if (a && b && cmpVer(a, b) !== 0) bad('range', `TS3NATIVE_VERSION changed (${vstr(a)} -> ${vstr(b)}): maintainers assign ts3native versions at merge; keep the define as on ${x.baseName} and write "next version" in docs and changelog`);
@@ -292,6 +296,12 @@ async function selfCheck() {
     t(!f2.some(i => i.problem) && f2.some(i => i.text.startsWith('docs/13-ok.md: 13 is free')), 'clean branch has no problems');
     const f4 = analyze(gather(dir, 'main', 'clean', new Map([[13, [77]]])));
     t(f4.some(i => i.problem && i.text.includes('open PR #77 also adds docs/13')), 'open PR claim on the same number');
+    // a status edit of rows main already has (same slots, same version) is not a claim, in or out of the ranges
+    g('checkout', '-qb', 'edit', 'main');
+    put({ [REGISTRY]: reg(['| 0-3 | a | x, now run |', '| 4-6 | them | z |'], ['| v1 | a | 0x0000-0x0010 | x, now run |', '| v2 | them | 0x0014-0x0030 | z |']) });
+    g('add', '-A'); g('commit', '-qm', 'edit');
+    const fe = analyze({ ...gather(dir, 'main', 'edit', new Map()), ranges: true });
+    t(!fe.some(i => i.problem && (i.kind === 'registry' || i.kind === 'range')), 'registry row status edit is not a new claim');
     // two new docs with one number in the same branch
     const f3 = analyze({ ...gather(dir, 'main', 'clean', new Map()), headAdded: ['docs/13-x.md', 'docs/13-y.md'] });
     t(f3.some(i => i.problem && i.text.includes("taken by this branch's docs/13-x.md")), 'same number twice in a branch');
