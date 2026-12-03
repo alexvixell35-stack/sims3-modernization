@@ -116,7 +116,7 @@ export function rmSave(saves: string, name: string) {
 }
 
 const robo = (a: string, b: string) => { // robocopy exit codes 0-7 are fine
-  try { execFileSync('robocopy', [a, b, '/MIR', '/R:1', '/W:1', '/NFL', '/NDL', '/NJH', '/NP', '/MT:8'], { stdio: 'ignore' }); } catch (e: any) { if (e.status > 7) throw new Error(`robocopy ${a} -> ${b} exit ${e.status}`); }
+  try { execFileSync('robocopy', [a, b, '/MIR', '/R:1', '/W:1', '/NFL', '/NDL', '/NJH', '/NP', '/MT:8'], { windowsHide: true, stdio: 'ignore' }); } catch (e: any) { if (e.status > 7) throw new Error(`robocopy ${a} -> ${b} exit ${e.status}`); }
 };
 const savesCopy = (s: Spec) => join(`${s.stash} saves`, 'Saves'); // outside the stash: restore() deletes the stash
 export const savesBackup = (s: Spec) => robo(join(s.user, 'Saves'), savesCopy(s));

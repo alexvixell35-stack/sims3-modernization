@@ -112,16 +112,16 @@ export function runnerArgs(o: { bin: string; job: string; apexAsi?: string; vari
 
 const gameRunning = () => {
   if (process.platform !== 'win32') return false;
-  try { return new RegExp(`^${GAME_EXE.replace(/\./g, '\\.')}`, 'im').test(execFileSync('tasklist', ['/NH', '/FI', `IMAGENAME eq ${GAME_EXE}`], { timeout: 15000 }).toString()); } catch { return false; }
+  try { return new RegExp(`^${GAME_EXE.replace(/\./g, '\\.')}`, 'im').test(execFileSync('tasklist', ['/NH', '/FI', `IMAGENAME eq ${GAME_EXE}`], { windowsHide: true, timeout: 15000 }).toString()); } catch { return false; }
 };
 function waitGameGone(log: (s: string) => void, maxMs = 180000) {
   const t0 = Date.now();
   while (gameRunning()) {
-    if (Date.now() - t0 > maxMs) { log(`${GAME_EXE} still running after 3 min: killed; ${dumpHungGame('apex-run: still running after 3 min')}`); try { execFileSync('taskkill', ['/F', '/T', '/IM', GAME_EXE], { stdio: 'ignore', timeout: 15000 }); } catch { /* checked by the loop */ } sleep(3000); if (gameRunning()) return; }
+    if (Date.now() - t0 > maxMs) { log(`${GAME_EXE} still running after 3 min: killed; ${dumpHungGame('apex-run: still running after 3 min')}`); try { execFileSync('taskkill', ['/F', '/T', '/IM', GAME_EXE], { windowsHide: true, stdio: 'ignore', timeout: 15000 }); } catch { /* checked by the loop */ } sleep(3000); if (gameRunning()) return; }
     sleep(5000);
   }
 }
-const killTree = (c?: ChildProcess) => { if (c?.pid && c.exitCode === null) try { execFileSync('taskkill', ['/T', '/F', '/PID', String(c.pid)], { stdio: 'ignore', timeout: 15000 }); } catch { c.kill(); } };
+const killTree = (c?: ChildProcess) => { if (c?.pid && c.exitCode === null) try { execFileSync('taskkill', ['/T', '/F', '/PID', String(c.pid)], { windowsHide: true, stdio: 'ignore', timeout: 15000 }); } catch { c.kill(); } };
 
 function restoreCmd() {
   if (!existsSync(MARKER)) { console.log('nothing to restore (no probe-out/apex/restore-pending.json)'); return 0; }
@@ -163,7 +163,7 @@ async function main(v: Record<string, any>) {
   const agentPkg = join(apex, 'outputs', 'ingame', 'agent', 'ApexTestAgent.package');
   if (!existsSync(agentPkg)) {
     console.log(`no ${agentPkg}: building it (node tools/ingame_runner/build_agent.mjs)`);
-    try { execFileSync('node', [join('tools', 'ingame_runner', 'build_agent.mjs'), '-GameBin', BIN], { cwd: apex, stdio: 'inherit', timeout: 600000 }); } catch (e) { fail(`test agent build failed in ${apex}: ${(e as Error).message.split('\n')[0]}`); }
+    try { execFileSync('node', [join('tools', 'ingame_runner', 'build_agent.mjs'), '-GameBin', BIN], { windowsHide: true, cwd: apex, stdio: 'inherit', timeout: 600000 }); } catch (e) { fail(`test agent build failed in ${apex}: ${(e as Error).message.split('\n')[0]}`); }
     if (!existsSync(agentPkg)) fail(`test agent build wrote no ${agentPkg}`);
   }
 
@@ -188,7 +188,7 @@ async function main(v: Record<string, any>) {
     waitGameGone(say);
     const ok = restoreBin(MARKER, say, db);
     clearJob();
-    if (lights) try { execFileSync(AFX, ['setall=0,0,0'], { stdio: 'ignore', timeout: 15000 }); } catch { /* no lights tool */ }
+    if (lights) try { execFileSync(AFX, ['setall=0,0,0'], { windowsHide: true, stdio: 'ignore', timeout: 15000 }); } catch { /* no lights tool */ }
     say(`done${stopWhy ? ` (stopped: ${stopWhy})` : ''}; ${crashes} crash(es); summary ${summary}`);
     return ok;
   };
@@ -231,7 +231,7 @@ async function main(v: Record<string, any>) {
       if (c.crashed) {
         crashes++;
         let tri = '';
-        try { tri = execFileSync(process.execPath, [join(HERE, 'tools', 'harness', 'crash-ledger.ts'), 'triage'], { encoding: 'utf8', timeout: 60000 }); } catch (e) { tri = `crash-ledger triage failed: ${String(e).split('\n')[0]}`; }
+        try { tri = execFileSync(process.execPath, [join(HERE, 'tools', 'harness', 'crash-ledger.ts'), 'triage'], { windowsHide: true, encoding: 'utf8', timeout: 60000 }); } catch (e) { tri = `crash-ledger triage failed: ${String(e).split('\n')[0]}`; }
         appendFileSync(summary, `  triage: ${(xcpt && triageBlock(tri, xcpt)) || (xcpt ? 'report not in triage output' : 'no xcpt report written')}\n`.replace(/\n(?!$)/g, '\n    '));
         appendFileSync(summary, fx.length ? `  ts3native.log forensic lines (${fx.length}${fx.length > 40 ? ', first 40' : ''}):\n${fx.slice(0, 40).map(l => `    ${l}`).join('\n')}\n` : `  ts3native.log: no DRAW BAD / HEAP / crash forensics: DUMP lines${haveLog ? '' : ' (no log this load)'}\n`);
       }

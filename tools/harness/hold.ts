@@ -17,7 +17,7 @@ import { dirname, join, resolve } from 'node:path';
 
 export const CHECKOUT = resolve(import.meta.dirname, '..', '..');
 export function mainRoot(cwd = import.meta.dirname) {
-  try { return dirname(execFileSync('git', ['rev-parse', '--path-format=absolute', '--git-common-dir'], { cwd, timeout: 10000, stdio: ['ignore', 'pipe', 'ignore'] }).toString().trim()); }
+  try { return dirname(execFileSync('git', ['rev-parse', '--path-format=absolute', '--git-common-dir'], { windowsHide: true, cwd, timeout: 10000, stdio: ['ignore', 'pipe', 'ignore'] }).toString().trim()); }
   catch { return CHECKOUT; } // no git: this checkout
 }
 export const MAIN_ROOT = mainRoot();

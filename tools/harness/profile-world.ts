@@ -144,7 +144,7 @@ const ag = async (cmd: string, args?: object, timeoutMs = 8000): Promise<any> =>
 if (values.travel) {
   if (!/^[a-z]+$/i.test(values.travel)) throw new Error('--travel must be a world name (university, future, france, china, egypt)');
   console.log(`${stamp()} travel to ${values.travel} (save-matrix.ts --stay)`);
-  const code = await new Promise<number | null>(res => spawn(process.execPath, [join(ROOT, 'tools', 'harness', 'save-matrix.ts'), '--cases', 'travel', '--to', values.travel!, '--stay'], { stdio: 'inherit' }).on('exit', res));
+  const code = await new Promise<number | null>(res => spawn(process.execPath, [join(ROOT, 'tools', 'harness', 'save-matrix.ts'), '--cases', 'travel', '--to', values.travel!, '--stay'], { windowsHide: true, stdio: 'inherit' }).on('exit', res));
   if (code !== 0) throw new Error(`travel to ${values.travel} failed: save-matrix.ts exit ${code}`);
 }
 // --load-world <x.world> (queue run.profile.loadWorld, save "menu"): a new game from the main menu, then wait for live mode (live-wait.ts)
@@ -309,7 +309,7 @@ if (values.taskstall) console.log(`${stamp()} taskstall: ${JSON.stringify(await 
 if (values['routelock-diag']) console.log(`${stamp()} routelock: ${JSON.stringify(await get('routelock?start=1'))}`);
 
 const prof = values.watchstalk || values['no-prof'] ? null : spawn('python', ['-m', 'frida_tools.repl', '-n', GAME_EXE, '-l', join(ROOT, 'tools', 'frida', 'stutter-profile.js'),
-  '-P', JSON.stringify({ ...profOpts, out: `${pre}-${secs}`.replace(/\\/g, '/'), hitchMs: 50, ...((reproLoop || untilN) && { stopFile: stopFlag.replace(/\\/g, '/') }) }), '-q', '-t', String(secs)], { stdio: ['ignore', 'pipe', 'pipe'] });
+  '-P', JSON.stringify({ ...profOpts, out: `${pre}-${secs}`.replace(/\\/g, '/'), hitchMs: 50, ...((reproLoop || untilN) && { stopFile: stopFlag.replace(/\\/g, '/') }) }), '-q', '-t', String(secs)], { windowsHide: true, stdio: ['ignore', 'pipe', 'pipe'] });
 if (prof) {
   const plog = createWriteStream(`${pre}-${secs}.log`); prof.stdout.pipe(plog); prof.stderr.pipe(plog);
   prof.stdout.on('data', (d: Buffer) => { if (String(d).includes('[ts3prof] stopped early')) profHalted(); });
@@ -348,7 +348,7 @@ const side = (on: boolean | undefined, file: string, name: string, extra = {}, k
     const iv = setInterval(() => { if (stopped || Date.now() >= end) { clearInterval(iv); r(undefined); } }, 1000);
     return;
   }
-  const p = spawn('python', args, { stdio: ['ignore', 'pipe', 'pipe'] });
+  const p = spawn('python', args, { windowsHide: true, stdio: ['ignore', 'pipe', 'pipe'] });
   const log = createWriteStream(`${pre}-${name}.log`);
   p.stdout.on('data', (d: Buffer) => { log.write(d); for (const l of String(d).split(/\r?\n/)) if (l.includes(`[${name}]`)) console.log(`${stamp()} ${l.trim()}`); });
   p.stderr.pipe(log);
@@ -628,7 +628,7 @@ const upkeep = (async () => {
 })();
 
 const run = (args: string[], file: string) => new Promise(r => {
-  const p = spawn(process.execPath, args, { stdio: ['ignore', 'pipe', 'inherit'] });
+  const p = spawn(process.execPath, args, { windowsHide: true, stdio: ['ignore', 'pipe', 'inherit'] });
   p.stdout.pipe(createWriteStream(file)); p.on('exit', r);
 });
 // none with --taskstall: two samplers suspending the sim thread deadlocked the probe agent (bp-detour, 2026-10-13)

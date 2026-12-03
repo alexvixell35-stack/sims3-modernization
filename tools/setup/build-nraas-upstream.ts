@@ -23,14 +23,14 @@ if (!CSC) throw new Error('Roslyn csc.exe (Visual Studio 2022) not found');
 
 function compile(ref: string, proj: string, dll: string) {
   const tree = join(OUT, 'src', ref.replace(/[^\w.-]/g, '_'));
-  if (!existsSync(tree)) execFileSync('git', ['-C', clone, 'worktree', 'add', '-f', '--detach', tree, ref], { stdio: 'ignore' });
+  if (!existsSync(tree)) execFileSync('git', ['-C', clone, 'worktree', 'add', '-f', '--detach', tree, ref], { windowsHide: true, stdio: 'ignore' });
   const dir = join(tree, proj);
   const csproj = readFileSync(join(dir, proj + '.csproj'), 'utf8');
   const files = [...csproj.matchAll(/<Compile Include="([^"]+)"/g)].map(m => join(dir, m[1].replace(/&amp;/g, '&')));
   const refs = [...csproj.matchAll(/<HintPath>([^<]+)<\/HintPath>/g)].map(m => '/r:' + join(dir, m[1]));
   const rsp = dll + '.rsp';
   writeFileSync(rsp, ['/nologo', '/nostdlib+', '/target:library', '/langversion:7.3', '/define:TRACE', '/warn:0', '/out:' + dll, ...refs, ...files].map(a => `"${a}"`).join('\n'));
-  execFileSync(CSC, ['/noconfig', '@' + rsp], { stdio: 'inherit', timeout: 280000 });
+  execFileSync(CSC, ['/noconfig', '@' + rsp], { windowsHide: true, stdio: 'inherit', timeout: 280000 });
 }
 
 // the installed package with its S3SA for `module` replaced; other resources copied (decompressed)
@@ -61,6 +61,6 @@ for (const [variant, ow, et] of [['base', baseRef, baseRef], ['v2', owRef, etRef
 }
 for (const r of new Set([baseRef, owRef, etRef])) {
   const tree = join(OUT, 'src', r.replace(/[^\w.-]/g, '_'));
-  execFileSync('git', ['-C', clone, 'worktree', 'remove', '--force', tree], { stdio: 'ignore' });
+  execFileSync('git', ['-C', clone, 'worktree', 'remove', '--force', tree], { windowsHide: true, stdio: 'ignore' });
 }
 rmSync(join(OUT, 'src'), { recursive: true, force: true });

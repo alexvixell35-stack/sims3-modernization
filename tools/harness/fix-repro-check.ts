@@ -28,6 +28,10 @@ export const EXEMPT: Record<string, string> = {
   petlock: 'skips lot trips that already failed locked for a stranded pet (docs/694): measured on the s960 route-storm setup, not a repros.json repro yet',
   petlockhh: 'household gate of petlock (docs/694); not run in game yet',
   petlocklog: DIAG,
+  rhimportcache: 'load-time cache during the world-file character import (docs/130): measured by new-game load A/B on Sims University, not a forced live-mode repro',
+  rhimportcacheverify: DIAG,
+  lanewaitspot: 'docs/686 §49: stair_trial A/B s716 (docs/871 cases, agent step on post/stairstack-1128, not on main yet); a forced repro needs that step',
+  lanewaitspothh: 'household gate of lanewaitspot (docs/686 §49), same stair_trial A/B; rule LaneWaitSpotCore.Decide in tools/selftest/lanewaitspot',
   spotwaitattr: DIAG + ' (log and counters only, docs/641: slow lot-edge check waits split frame-bound / job-bound; read in natural play with ufplansplit)',
   gohomespot2: 'docs/802 (Dalexlol PR 481): second SafeSpot search for the GoHome shortcut, judged by his Sunset Valley and Bridgeport GoHome runs gm4 vs gm6; no forced repro',
   seatsnaphh: 'household snap gate of seatsnap (docs/686 §47): pure rule DoorSeatCore.HhSnapOk with the four visibility combinations in tools/selftest/doorseat; the forced seat repro doorseat-force is exempt above',
@@ -52,6 +56,9 @@ export const EXEMPT: Record<string, string> = {
   equalsfast: 'exact speedup, no hitch to repro (docs/258 option C): judged by the native selftest and the monohost exactness corpus (MONOHOST_EQFAST=1, 0 mismatches) and the BP/IP --ab equalsfast timing pair (queues/equalsfast-1112.json)',
   bathroomwait: 'storm proof (#741, 2026-11-24 A/B on the other PC: 79 waits); with facilityplan on it is the planner\'s "go when one frees" step (docs/686 §36.7); no forced repro yet',
   privacyroom: 'EA bug fix (#741): judged by the 11-24 A/B runs\' privacyroom: lines; no forced repro yet',
+  privacyshoo: 'EA bug fix (docs/686 §51): judged by party A/B runs\' privacyshoo: lines (privacyshoolog on in both arms); no forced repro yet',
+  privacyshoohh: 'as privacyshoo (docs/686 §51), household and selected shooers',
+  privacyshoolog: DIAG,
   fridgeline: 'his harness repro fridge-line-full (#738, his local tree): off 16 balloons in 3 jobs, on 1 (a HigherPriorityNext one left to EA)',
   fridgelinehh: 'as fridgeline (#738), household and selected Sims',
   fridgelinefill: 'stage 2 of fridgeline (#738), judged in the same runs',
@@ -240,6 +247,7 @@ export const EXEMPT: Record<string, string> = {
   iafailmemo: 'Dalexlol unseen route cost PR: default off (his own advice: until a watchdog A/B), route-cost memo for townies, judged by natural games (no off arm); no forced repro',
   // contributor PR post/fglinbound-1121 (docs/682 §9)
   fglinboundhh: 'contributor: default off, household variant of fglinbound (same code path, the household gate lifted); its repro is fglinbound-check, whose live / live:big compares call the path directly; turned on only after fglinbound shadow runs (docs/682 §9.8 step 3)',
+  bridgeguard: 'proven by natural play (3 worlds x 60 min, 0 errors on, 8+2 errors off); bridgeguard-check asserts the three hooks are live and the guard decision, with no off/on steps (PR #828, #814 error 3)',
   cleandefer: 'measured by the household storm A/B of docs/686 §45 (8 Sims, one bathroom); no forced repro: the case needs a toilet line and an autonomous clean at the same time, which the storm gives',
   cleandeferhh: 'measured by the household storm A/B of docs/686 §45 (8 Sims, one bathroom); no forced repro: the case needs a toilet line and an autonomous clean at the same time, which the storm gives',
   cleandeferlog: 'measured by the household storm A/B of docs/686 §45 (8 Sims, one bathroom); no forced repro: the case needs a toilet line and an autonomous clean at the same time, which the storm gives',
@@ -253,6 +261,8 @@ export const EXEMPT: Record<string, string> = {
   familybath: 'measured by the household storm A/B of docs/686 §44 (8 Sims, one bathroom); no forced repro: the case needs a bath in progress and a second Sim with a bladder need, which the storm gives',
   familybathhh: 'measured by the household storm A/B of docs/686 §44 (8 Sims, one bathroom); no forced repro: the case needs a bath in progress and a second Sim with a bladder need, which the storm gives',
   familybathlog: 'measured by the household storm A/B of docs/686 §44 (8 Sims, one bathroom); no forced repro: the case needs a bath in progress and a second Sim with a bladder need, which the storm gives',
+  dnpsubjzero: 'measured by the lwishlog off/on A/B at a Sims University new-game start (docs/695); a shadow lookup every 64th answer counts any disagreement ([5312]); no forced repro: every wish check that reads a non-Sim subject exercises it',
+  lwishlog: 'diagnostics only (docs/695): one log line per new wish manager with its cost and the SimDescription.Find calls in it; changes no game state, nothing to repro',
 };
 
 // Every ts3fixes switch (a ShortcutOn("x") call or a SwDefault case in mods/ts3fixes/src) must be in the agent's names list,

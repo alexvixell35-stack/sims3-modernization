@@ -396,7 +396,7 @@ Edit a summary in docs/index.md (the source), then rerun; areas come from keywor
 - [683-load-crash-tmp-quota](683-load-crash-tmp-quota.md): (2026-11-20, static: s194 log + probe + journal + disassembly, tool built, no game run) the Isla Paradiso load crash of run s194 (C0000005 writes in `ucrtbase` `memset`, called by DXVK's new-texture zero fill under `Texture_CreateD3D 0x619540`, main thread) is a rig failure: `/tmp` (tmpfs, 12.25 GiB user quota) was over quota in the same seconds, and Wine backs unnamed file mappings (DXVK texture memory) with files there; not ours, not the `W+0xE0` race; the rig runs DXVK 2.7.1 on Wine 11.6, not Apex + bridge; `tools/harness/tmp-headroom.ts` (exit 2 = low) for the rig scripts; proof run and triage rule in §5.
 - [TESTING-AND-BUG-HUNTING](TESTING-AND-BUG-HUNTING.md): harness overview and the crash/hang/hitch hunting method.
 
-## Hitches and the main thread (31)
+## Hitches and the main thread (32)
 
 - [03-prior-art-re](03-prior-art-re.md): prior reverse-engineering work, S3SS anchors on the Steam exe, routing and GC background
 - [04-re-findings](04-re-findings.md): our verified findings (routing, sim loop, GC) and the ranked big wins
@@ -429,6 +429,7 @@ Edit a summary in docs/index.md (the source), then rerun; areas come from keywor
 - [71-main-thread-profile](71-main-thread-profile.md): (PLAN gap 2) render/UI thread (`MainLoop 0xECA960`) wall time in BP and IP, `tools/harness/main-profile.ts`.
 - [72-dropped-frames](72-dropped-frames.md): dropped sim frames (by design: newest-2 interpolation, every message drained)
 - [96-worst-hitches](96-worst-hitches.md): worst hitches
+- [875-create-a-style-fill](875-create-a-style-fill.md): Create-a-Style pattern bin fill speed (`castfill`), Faster CASt check
 
 ## Travel and gameplay (27)
 

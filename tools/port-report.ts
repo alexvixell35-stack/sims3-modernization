@@ -244,7 +244,7 @@ function selfCheck(refPath: string | undefined, ps: boolean) {
     try {
         const asmDir = join(dirname(real), "..", "assemblies"), t0 = Date.now();
         execFileSync("powershell.exe", ["-NoProfile", "-ExecutionPolicy", "Bypass", "-File", join(repo, "tools", "port-probe", "Sims3PortProbe.ps1"), "-ImageFile", real, "-ReportOut", rp, "-SigFile", SIG_FILE, ...(existsSync(asmDir) ? ["-AssemblyDir", asmDir] : [])],
-            { stdio: ["ignore", "ignore", "inherit"], timeout: 600000 });
+            { windowsHide: true, stdio: ["ignore", "ignore", "inherit"], timeout: 600000 });
         const text = readReport(rp), body = /^(S|F|summary:|P|M|Z|R|W|I|A|t|m) /;
         const got = text.split(/\r?\n/).filter((l) => body.test(l));
         const want = [...lines, ...fingerprints({ img: pe.img, prefBase: pe.base, runBase: pe.base }), ...(existsSync(asmDir) ? assemblies(asmDir) : [])].filter((l) => body.test(l));

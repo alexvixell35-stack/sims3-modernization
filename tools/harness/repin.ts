@@ -15,7 +15,7 @@ import { tmpdir } from 'node:os';
 import { basename, dirname, join } from 'node:path';
 
 const ROOT = join(import.meta.dirname, '..', '..');
-const mainRoot = (() => { try { return dirname(execFileSync('git', ['rev-parse', '--path-format=absolute', '--git-common-dir'], { cwd: ROOT, encoding: 'utf8', timeout: 15000 }).trim()); } catch { return ROOT; } })();
+const mainRoot = (() => { try { return dirname(execFileSync('git', ['rev-parse', '--path-format=absolute', '--git-common-dir'], { windowsHide: true, cwd: ROOT, encoding: 'utf8', timeout: 15000 }).trim()); } catch { return ROOT; } })();
 
 export type Build = { name: string; kind?: string; version?: string };
 const KEYS: Record<string, string> = { asi: 'native.asi', iniBase: 'native.ini', fixesPackage: 'fixes.package', fixesBuild: 'fixes.package', agentPackage: 'agent.package' };
@@ -128,7 +128,7 @@ function main(argv: string[]) {
       try { r = repinText(text, set, builds); } catch (e) { r = { status: 'fail', why: `parse: ${(e as Error).message}`, oldBuild: '-' }; }
       if (r.status === 'ok') { // queue.ts parse checks (regexCases, version pin, missing files) on a copy first
         const t = join(tmp, f); writeFileSync(t, r.text!);
-        try { execFileSync(process.execPath, [join(ROOT, 'tools', 'harness', 'queue.ts'), t, '--dry-run'], { cwd: ROOT, stdio: 'pipe', timeout: 120000 }); }
+        try { execFileSync(process.execPath, [join(ROOT, 'tools', 'harness', 'queue.ts'), t, '--dry-run'], { windowsHide: true, cwd: ROOT, stdio: 'pipe', timeout: 120000 }); }
         catch (e: any) { r = { status: 'fail', why: `queue.ts --dry-run: ${String(e.stderr || e.stdout || e.message).trim().split('\n').filter(Boolean).slice(-1)[0]?.slice(0, 160)}`, oldBuild: r.oldBuild }; }
       }
       if (r.status === 'ok' && !dry) writeFileSync(p, r.text!);

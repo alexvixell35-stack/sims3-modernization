@@ -301,7 +301,7 @@ export const withBaseIni = <R extends { ini?: Record<string, unknown> | null }>(
 const iniAt = new Map<string, string | null>();
 export function repoIniAt(build: unknown): string | null {
   if (typeof build !== 'string' || !/^[0-9a-f]{4,40}$/.test(build)) return null;
-  if (!iniAt.has(build)) try { iniAt.set(build, execFileSync('git', ['-C', ROOT, 'show', `${build}:native/ts3native/ts3native.ini`], { stdio: ['ignore', 'pipe', 'ignore'], timeout: 30000 }).toString()); } catch { iniAt.set(build, null); }
+  if (!iniAt.has(build)) try { iniAt.set(build, execFileSync('git', ['-C', ROOT, 'show', `${build}:native/ts3native/ts3native.ini`], { windowsHide: true, stdio: ['ignore', 'pipe', 'ignore'], timeout: 30000 }).toString()); } catch { iniAt.set(build, null); }
   return iniAt.get(build)!;
 }
 const TOOL_COSTS = resolve(import.meta.dirname, '..', '..', 'docs', 'data', 'tool-costs.json');

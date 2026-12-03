@@ -36,7 +36,7 @@
    "id": "ea-follower-vehicle-nre",
    "exception": "System.NullReferenceException",
    "frames": ["Sim:GetOwnedAndUsableVehicle", "Sim:GetOwnedAndUsableVehicle", "SimRoutingComponent:CanBePreferredLeader", "SimRoutingComponent:GetProperLeader", "SimRoutingComponent:CreateGoHereWithInteractionInstance"],
-   "why": "Game script NRE in Sim.GetOwnedAndUsableVehicle (IL ~0x15f) when DoRouteWithFollowers picks the group leader and CanBePreferredLeader asks a follower for its vehicle; seen from the LynMods StudentUnionLibrary VisitCommunityLotLabLecture visit (a Sims3.Gameplay.* namespace mod, runs every community visit in this install). Same stack and offsets with no ts3fixes frame [verified: probe-out/20261016-181827 and 20261020-111857 events.jsonl, VisitCommunityLotLabLecture:Run 0x3f7, before VclSubHook existed]; since unseenfbtrip the mod's Run is renamed RunOrig under Ts3Fixes.Fixes+VclSubHookN:Run (ret at 0x6: Shortcut() then RunOrig, which only presets an empty follower list when it moves an unseen actor; the NRE needs a non-empty follower list). Also matches through GoHome:RunOrig under GoHomeHook:Run (2026-11-11, probe-out/20261111-003952).",
+   "why": "Game script NRE in Sim.GetOwnedAndUsableVehicle (IL ~0x15f) when DoRouteWithFollowers picks the group leader and CanBePreferredLeader asks a follower for its vehicle; seen from the LynMods StudentUnionLibrary VisitCommunityLotLabLecture visit (a Sims3.Gameplay.* namespace mod, runs every community visit in this install). Same stack and offsets with no ts3fixes frame [verified: probe-out/20261016-181827 and 20261020-111857 events.jsonl, VisitCommunityLotLabLecture:Run 0x3f7, before VclSubHook existed]; since unseenfbtrip the mod's Run is renamed RunOrig under Ts3Fixes.Fixes+VclSubHookN:Run (ret at 0x6: Shortcut() then RunOrig, which only presets an empty follower list when it moves an unseen actor; the NRE needs a non-empty follower list). Also matches through GoHome:RunOrig under GoHomeHook:Run (2026-11-11, probe-out/20261111-003952). Cause: a follower Sim that was already deleted (no inventory component); fix followveh / followvehhh, default off (docs/886).",
    "first_seen": "2026-10-16",
    "evidence": [
     "probe-out/20261016-181827/events.jsonl",
@@ -79,6 +79,29 @@
     "probe-out/20261012-205047/events.jsonl",
     "probe-out/20261017-224726/events.jsonl",
     "<Documents>/Electronic Arts/The Sims 3/ScriptError_*__11-18-2026__12-07-15__E3B750DE.xml (through AgeUpAbortHook, NPC Kaelee Kalani, active household Dregg)"
+   ]
+  },
+  {
+   "id": "ea-worldquit-exitslot-yield",
+   "exception": "System.NotSupportedException",
+   "message": "^Attempting to yield in a non-yielding context!",
+   "frames": ["GameObject:FindAvailableExitSlot", "ChairBarStool:StateMachineStandAndExit", "Stand:Run"],
+   "why": "EA teardown race at the world quit of an in-session reload (load_save reload): a seated townie that is already invalid (IsValid False, position 0, no household) still runs one interaction step outside a task, and Stand -> ChairBarStool.StateMachineStandAndExit -> GameObject.FindAvailableExitSlot sleeps, which Mono refuses in a non-yielding state (docs/119 §9.5). All-EA stack, no ts3fixes frame [verified: 2026-11-30 BP save-reload runs]. Not from the far machines: the same error came in the far-off arm (save + reload, no far switch), 1 of 8 runs, against 2 of 10 with the far switches on [verified: farobj-save-reload-ab2-1130-local off-ab6, PR #802].",
+   "first_seen": "2026-11-30",
+   "evidence": [
+    "<Documents>/Electronic Arts/The Sims 3/ScriptError_*__11-30-2026__02-30-27__BD61EEEA.xml and __FA8311AD.xml (far on, at the reload's world quit)",
+    "<Documents>/Electronic Arts/The Sims 3/ScriptError_*__11-30-2026__10-28-22__15FDB542.xml and __D90262B2.xml (far off, at the reload's world quit)"
+   ]
+  },
+  {
+   "id": "ea-worldquit-loopidle-no-task",
+   "exception": "System.ApplicationException",
+   "message": "^Attempt to call LoopIdle from another thread: 0x0+ != 0x[0-9a-fA-F]+ \\(no sync target\\)$",
+   "frames": ["Sim:LoopIdle", "Sim:DoInteraction", "Sim:Simulate"],
+   "why": "The same world-quit teardown race as ea-worldquit-exitslot-yield, reached through EA's own Sim.LoopIdle thread check: Simulator.CurrentTask is 0 (no task) while an invalid seated townie's DoInteraction calls LoopIdle, so EA throws 'no sync target'. The message is pinned to CurrentTask 0: a real cross-thread call (another task's id) stays unknown. The ts3fixes idle hooks on this stack (RwIdle, QwIdle, NpIdle, LoopIdleBridge) only pass the call on to EA's body, so unhook folds them into Sim:LoopIdle [verified: 2026-11-30 BP save-reload run, report 5217689D, at the reload's world quit].",
+   "first_seen": "2026-11-30",
+   "evidence": [
+    "<Documents>/Electronic Arts/The Sims 3/ScriptError_*__11-30-2026__02-05-21__5217689D.xml and __758768E8.xml (far on, at the reload's world quit, through the four idle hooks)"
    ]
   }
  ]

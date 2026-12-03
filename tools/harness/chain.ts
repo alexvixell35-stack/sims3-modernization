@@ -12,7 +12,7 @@
 // running chain in "chains:" as chain-<name>.ts and `track.ts stop|switch` kills it like a chain script. Two chains never start
 // a queue at the same moment: chain-run.lock (mkdir, holder pid) is held while a queue runs.
 import { execFileSync, spawn, spawnSync } from 'node:child_process';
-import { closeSync, existsSync, mkdirSync, openSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
+import { closeSync, existsSync, mkdirSync, openSync, readdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import { isAbsolute, join, resolve } from 'node:path';
 import { QUEUE_DIR } from './hold.ts';
 
@@ -71,14 +71,14 @@ export const summary = (s: State) => {
 };
 
 function killPid(pid: number) { // by PID only, with its children
-  try { if (process.platform === 'win32') execFileSync('taskkill', ['/T', '/F', '/PID', String(pid)], { stdio: 'ignore', timeout: 15000 }); else process.kill(pid, 'SIGTERM'); return true; } catch { return false; }
+  try { if (process.platform === 'win32') execFileSync('taskkill', ['/T', '/F', '/PID', String(pid)], { windowsHide: true, stdio: 'ignore', timeout: 15000 }); else process.kill(pid, 'SIGTERM'); return true; } catch { return false; }
 }
 
 function realDeps(name: string): Deps {
   const p = paths(name);
   return {
     pollMs: 30000, sleep, save: s => writeState(p.state, s), log: m => console.log(`${stamp()} chain ${name}: ${m}`),
-    idle: () => { const r = spawnSync(process.execPath, [join(HERE, 'track.ts'), 'status'], { encoding: 'utf8', timeout: 90000, stdio: ['ignore', 'pipe', 'pipe'] }); return r.error || r.status !== 0 ? `track.ts status failed (${r.error?.message ?? `exit ${r.status}`})` : busyFrom(r.stdout); },
+    idle: () => { const r = spawnSync(process.execPath, [join(HERE, 'track.ts'), 'status'], { windowsHide: true, encoding: 'utf8', timeout: 90000, stdio: ['ignore', 'pipe', 'pipe'] }); return r.error || r.status !== 0 ? `track.ts status failed (${r.error?.message ?? `exit ${r.status}`})` : busyFrom(r.stdout); },
     lock: () => {
       try { mkdirSync(p.lock); } catch (e: any) {
         if (e.code !== 'EEXIST') throw e;
@@ -90,7 +90,7 @@ function realDeps(name: string): Deps {
     },
     unlock: () => rmSync(p.lock, { recursive: true, force: true }),
     runQueue: (q, onPid) => new Promise(res => {
-      const c = spawn(process.execPath, ['tools/harness/queue.ts', q.queue], { cwd: q.cwd, stdio: ['ignore', 'inherit', 'inherit'] });
+      const c = spawn(process.execPath, ['tools/harness/queue.ts', q.queue], { windowsHide: true, cwd: q.cwd, stdio: ['ignore', 'inherit', 'inherit'] });
       if (c.pid) onPid(c.pid);
       c.on('error', e => { console.log(`${stamp()} chain ${name}: spawn failed: ${e.message}`); res(127); });
       c.on('exit', (code, sig) => res(code ?? (sig ? 128 : 1)));
@@ -98,9 +98,33 @@ function realDeps(name: string): Deps {
   };
 }
 
+// A detached chain has no console, so every child_process call without windowsHide flashes a new console window on Windows.
+// Returns "file:line" for each spawn/exec call in `src` that lacks windowsHide, unless a `// visible: <reason>` comment sits on its first or last line.
+export function lintHide(src: string, file = ''): string[] {
+  const bad: string[] = [], lines = src.split('\n'), re = /(?<![\w.])(?:(?:cp|child_process)\.)?\b(?:spawn|spawnSync|execFile|execFileSync|exec|execSync)\(/g;
+  for (let m: RegExpExecArray | null; (m = re.exec(src));) {
+    let i = re.lastIndex, d = 1, q = '';
+    for (; i < src.length && d > 0; i++) { const c = src[i]; // shortcut: quote-aware paren match, a regex literal with an unbalanced quote or paren would confuse it; the self-test scans the real files
+      if (q) { if (c === '\\') i++; else if (c === q) q = ''; } else if (c === '\'' || c === '"' || c === '`') q = c; else if (c === '(') d++; else if (c === ')') d--; }
+    if (/windowsHide/.test(src.slice(m.index, i))) continue;
+    const a = src.slice(0, m.index).split('\n').length, b = a + src.slice(m.index, i).split('\n').length - 1;
+    if (/\/\/ visible: \S/.test(lines[a - 1] + (lines[b - 1] ?? ''))) continue;
+    bad.push(`${file}:${a}`);
+  }
+  return bad;
+}
+
 const [cmd, ...rest] = process.argv.slice(2);
 if (cmd === '--self-test') {
   const assert = (await import('node:assert')).strict;
+  const SP = 'spawn('; // built from parts so the lint does not flag its own test text
+  assert.deepEqual(lintHide(`exec${'FileSync'}('a', [], { windowsHide: true });`), []);
+  assert.deepEqual(lintHide(`x
+${SP}'a', ['b'], {
+  stdio: 'ignore' });`, 'f'), ['f:2']);
+  assert.deepEqual(lintHide(`${SP}'a'); // visible: GUI app`), []); assert.deepEqual(lintHide(`${SP}'a'); // visible:`), [':1']);
+  { const bad = readdirSync(HERE).filter(f => f.endsWith('.ts')).flatMap(f => lintHide(readFileSync(join(HERE, f), 'utf8'), `tools/harness/${f}`));
+    assert.deepEqual(bad, [], `child_process calls without windowsHide (add it, or a "// visible: <reason>" comment for GUI launches): ${bad.join(' ')}`); }
   assert.deepEqual(parseSpec('tools/harness/queues/a.json', '/r'), { cwd: '/r', queue: 'tools/harness/queues/a.json' });
   assert.deepEqual(parseSpec('/x/wt:tools/harness/queues/a.json', '/r'), { cwd: resolve('/x/wt'), queue: 'tools/harness/queues/a.json' });
   if (process.platform === 'win32') assert.deepEqual(parseSpec('C:\\x\\wt:tools/q/a.json', 'C:\\r'), { cwd: resolve('C:\\x\\wt'), queue: 'tools/q/a.json' });

@@ -66,7 +66,7 @@ export function packageTuning(pkg: Buffer): { digest: string; tuning: Record<str
 }
 // the TUNING_XML literal of tools/setup/build-fixes.ts (build-fixes writes it as UTF-8 bytes, so its digest is the package's)
 export const tuningXmlOf = (src: string) => { const m = /const TUNING_XML = `([^`]*)`;/.exec(src); if (!m) throw new Error('no TUNING_XML in build-fixes.ts'); return m[1]; };
-const git = (...a: string[]) => execFileSync('git', ['-C', ROOT, ...a], { maxBuffer: 64 << 20 }).toString();
+const git = (...a: string[]) => execFileSync('git', ['-C', ROOT, ...a], { windowsHide: true, maxBuffer: 64 << 20 }).toString();
 export const srcDigestAt = (commit: string) => sha256(git('ls-tree', '-r', commit, '--', 'mods/ts3fixes/src'));
 
 // queue.ts asi "tested" = the newest master build set asi (ts3native.asi.m<mmdd>[letter], copied to game-copy/ by the merger),

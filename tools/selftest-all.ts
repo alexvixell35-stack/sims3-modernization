@@ -186,6 +186,7 @@ const LOCAL_ONLY: Record<string, { why: string; needs?: string }> = {
   'tools/selftest/camsafe/run.ts': CSC,
   'tools/selftest/alibiwalk/run.ts': CSC,
   'tools/selftest/termlenguard/run.ts': CSC,
+  'tools/selftest/cartrip/run.ts': CSC,
   'tools/selftest/elevskip/run.ts': CSC,
   'tools/selftest/elevparked/run.ts': CSC,
   'tools/selftest/poolshare/run.ts': CSC,
@@ -204,13 +205,16 @@ const LOCAL_ONLY: Record<string, { why: string; needs?: string }> = {
   'tools/selftest/slotretry/run.ts': CSC,
   'tools/selftest/queuewake/run.ts': CSC,
   'tools/selftest/partnerpull/run.ts': CSC,
+  'tools/selftest/privacyshoo/run.ts': CSC,
   'tools/selftest/readwalk/run.ts': CSC,
   'tools/selftest/sinkfree/run.ts': CSC,
   'tools/selftest/showershare/run.ts': CSC,
   'tools/selftest/viewlenient/run.ts': CSC,
   'tools/selftest/socialreach/run.ts': CSC,
   'tools/selftest/unstuck/run.ts': CSC,
+  'tools/selftest/lanewaitspot/run.ts': CSC,
   'tools/selftest/crowdport/run.ts': CSC,
+  'tools/selftest/rhexitshare/run.ts': CSC,
   'tools/selftest/failreplanboat/run.ts': CSC,
   'tools/selftest/unseenboatwide/run.ts': CSC,
   'tools/selftest/cleandefer/run.ts': CSC,
@@ -337,13 +341,13 @@ for (const k of Object.keys(CHILD_ENV)) if (/^(TS3_(EXE|LAUNCH|MACHINE|BIN)|PSMo
 function run(args: string[], timeoutS: number): Promise<Res> {
   return new Promise(res => {
     const t0 = Date.now();
-    const c = spawn(process.execPath, args, { cwd: ROOT, stdio: ['ignore', 'pipe', 'pipe'], env: CHILD_ENV });
+    const c = spawn(process.execPath, args, { windowsHide: true, cwd: ROOT, stdio: ['ignore', 'pipe', 'pipe'], env: CHILD_ENV });
     let out = '', timedOut = false;
     c.stdout.on('data', d => out += d); c.stderr.on('data', d => out += d);
     const t = setTimeout(() => {
       timedOut = true;
       // kill the tree (a self-check may start csc or a test exe)
-      if (process.platform === 'win32') spawn('taskkill', ['/T', '/F', '/PID', String(c.pid)], { stdio: 'ignore' }); else c.kill('SIGKILL');
+      if (process.platform === 'win32') spawn('taskkill', ['/T', '/F', '/PID', String(c.pid)], { windowsHide: true, stdio: 'ignore' }); else c.kill('SIGKILL');
     }, timeoutS * 1000);
     c.on('close', code => { clearTimeout(t); res({ code, out, timedOut, ms: Date.now() - t0 }); });
   });

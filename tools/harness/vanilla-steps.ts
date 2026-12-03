@@ -44,7 +44,7 @@ export const allEnded = (lines: string[]) => lines.some(l => /dialog_expect acce
 export const notTriggered = (title: string, minutes: number, windows: number, steam: boolean) =>
   `N/A: not triggered: no dialog matching "${title}" in ${minutes} min (${windows} windows); the offer never appeared${steam ? ' (Steam edition: never seen there)' : ''}; nothing accepted`;
 const snap = async (): Promise<Snap | null> => { const g = await agent('game_state'); return g.ok && g.result ? { inWorld: !!g.result.in_world, sub: g.result.sub_state ?? null, hh: g.result.active_household ?? null } : null; };
-const triageNow = (since: string) => { try { return execFileSync(process.execPath, [join(import.meta.dirname, 'crash-ledger.ts'), 'triage', '--since', since], { timeout: 60000 }).toString().trim().split(/\n\s*\n/).at(-1) ?? ''; } catch (e) { return `crash-ledger triage failed: ${String(e).split('\n')[0]}`; } };
+const triageNow = (since: string) => { try { return execFileSync(process.execPath, [join(import.meta.dirname, 'crash-ledger.ts'), 'triage', '--since', since], { windowsHide: true, timeout: 60000 }).toString().trim().split(/\n\s*\n/).at(-1) ?? ''; } catch (e) { return `crash-ledger triage failed: ${String(e).split('\n')[0]}`; } };
 
 // the ts3agent keeps every click line (dialog_expect {status:true}, never drained): the queue's `autopilot` poll drains `cleared`, and a poll the game answered
 // too late (world load) loses its lines (Round 6 vh-move run 1)
@@ -188,7 +188,7 @@ async function stateCmd() {
 async function killGame() {
   await sleep(Number(values.after ?? 60) * 1000);
   log(`fault: taskkill /F /IM ${GAME_EXE}`);
-  try { execFileSync('taskkill', ['/F', '/IM', GAME_EXE], { stdio: 'ignore' }); } catch { /* already gone */ }
+  try { execFileSync('taskkill', ['/F', '/IM', GAME_EXE], { windowsHide: true, stdio: 'ignore' }); } catch { /* already gone */ }
   await sleep(150000); // the queue's jobGuard ends this child within ~60 s
   console.log('FAIL: kill-game: the queue did not stop this job within 150 s of the kill');
   process.exit(1);

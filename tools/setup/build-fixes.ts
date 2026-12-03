@@ -43,6 +43,7 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
     <kNoStationDetourOffscreen value="True" />
     <kPortalAdaptorLeak value="True" />
     <kCasGrid value="False" />
+    <kCastFill value="True" />
     <kSpatialCache value="False" />
     <kRoutableCache value="False" />
     <kStuckCheckBusy value="False" />
@@ -127,6 +128,9 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
     <kStairWaitEnd value="True" />
     <kPrivacyRoom value="True" />
     <kBathroomWait value="True" />
+    <kPrivacyShoo value="False" />
+    <kPrivacyShooHousehold value="False" />
+    <kPrivacyShooLog value="False" />
     <kFridgeLine value="True" />
     <kFridgeLineHousehold value="False" />
     <kFridgeLineFill value="False" />
@@ -265,6 +269,11 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
     <kCleanDefer value="True" />
     <kCleanDeferHh value="True" />
     <kCleanDeferLog value="False" />
+    <kFollowVeh value="True" />
+    <kFollowVehHh value="True" />
+    <kRhImportCache value="True" />
+    <kDnpSubjZero value="True" />
+    <kOwResetHidden value="True" />
     <kSeatClash value="True" />
     <kSeatClashHh value="True" />
     <kSeatClashLog value="False" />
@@ -360,6 +369,7 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
     <kErrorTrapLoop value="True" />
     <kFightStayCap value="True" />
     <kLoopIdleBridge value="True" />
+    <kBridgeGuard value="True" />
     <kBookHand value="True" />
     <kBookHandDiag value="False" />
     <kPetPoolOrphan value="True" />
@@ -709,6 +719,7 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
     <kFirefighterCount value="True" />
     <kRepairmanSkill value="True" />
     <kRoundUpReturn value="True" />
+    <kRoundUpGone value="True" />
     <kPetHarvestVfx value="True" />
     <kSuatGradeBonus value="True" />
     <kCatToyPickerRel value="True" />
@@ -990,6 +1001,8 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
     <kClipPortalNear value="1.5" />
     <kAngleEntry value="False" />
     <kAngleEntryHousehold value="False" />
+    <kLaneWaitSpot value="True" />
+    <kLaneWaitSpotHousehold value="False" />
     <kLaneWaitLog value="False" />
     <kBlockedUse value="True" />
     <kBlockedUseHousehold value="False" />
@@ -1062,6 +1075,9 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
     <kCrowdPortLog value="False" />
     <kCrowdPortMin value="3" />
     <kCrowdPortWait value="1" />
+    <kRhExitShare value="True" />
+    <kRhExitShareHh value="False" />
+    <kRhExitGap value="1" />
     <kTreasureSpawnInvDup value="True" />
     <kRouteFailProbe value="True" />
     <kRhEntryRelax value="True" />
@@ -1110,7 +1126,7 @@ const tagXml = (xml: string) => tag ? xml.replace('<base>', `<base>\n  <!-- buil
 const src = join(ROOT, 'mods', 'ts3fixes', 'src');
 const dll = join(outDir, `${ASSEMBLY}.dll`);
 // CheckLiveMap.cs (the batch Checks' live-path assert) is generated from the source; it also gates the constant gap.
-execFileSync(process.execPath, [join(ROOT, 'tools', 'static', 'check-live-map.ts')], { stdio: 'inherit' });
+execFileSync(process.execPath, [join(ROOT, 'tools', 'static', 'check-live-map.ts')], { windowsHide: true, stdio: 'inherit' });
 // EA's Mono never attaches a MonoThread, so any [ThreadStatic] / [ContextStatic] field access faults in
 // mono_get_special_static_data (TS3W 0x00EBAB5B, null+0x40; docs/191). Refuse to build them.
 const lintStatics = (srcDir: string) => {
@@ -1134,11 +1150,11 @@ const compile = (srcDir: string, out: string, extraRefs: string[] = []) => (lint
   execFileSync(CSC, ['/nologo', '/nostdlib+', '/noconfig', '/target:library', '/optimize+', '/langversion:5', '/warn:4',
     '/nowarn:414,169,649', `/out:${out}`, ...REFS.map(r => `/reference:${refPath(r)}`), ...extraRefs.map(r => `/reference:${r}`),
     // file names relative to cwd: absolute paths from a worktree overflow Windows' 32 K command line
-    ...readdirSync(srcDir).filter(f => f.endsWith('.cs'))], { stdio: 'inherit', cwd: srcDir }));
+    ...readdirSync(srcDir).filter(f => f.endsWith('.cs'))], { windowsHide: true, stdio: 'inherit', cwd: srcDir }));
 compile(src, dll);
 // what only the game's Mono finds: unresolved refs and name-only GetMethod lookups that are ambiguous in the game's
 // assemblies (one in a static initializer killed every fix in r43). Local-only: skipped without game-copy.
-execFileSync(process.execPath, [join(ROOT, 'tools', 'static', 'refs-resolve-check.ts'), dll, '--src', src], { stdio: 'inherit' });
+execFileSync(process.execPath, [join(ROOT, 'tools', 'static', 'refs-resolve-check.ts'), dll, '--src', src], { windowsHide: true, stdio: 'inherit' });
 const pkg = writePackage([
   { type: TYPE_S3SA, group: 0, instance: fnv64(ASSEMBLY), data: s3saEncode(readFileSync(dll)) },
   { type: TYPE_XML, group: 0, instance: fnv64(`${ASSEMBLY}.Instantiator`), data: Buffer.from(tagXml(TUNING_XML), 'utf8') },
@@ -1182,7 +1198,7 @@ if (!existsSync(MP_PKG)) {
 } else {
   const refDir = join(outDir, 'refs');
   mkdirSync(refDir, { recursive: true });
-  execFileSync(process.execPath, [join(ROOT, 'tools', 'extract-assemblies.ts'), refDir, MP_PKG], { stdio: ['ignore', 'ignore', 'inherit'] });
+  execFileSync(process.execPath, [join(ROOT, 'tools', 'extract-assemblies.ts'), refDir, MP_PKG], { windowsHide: true, stdio: ['ignore', 'ignore', 'inherit'] });
   const TEST = 'Ts3PortalPlanTest';
   const testDll = join(outDir, `${TEST}.dll`);
   compile(join(ROOT, 'mods', 'portalplan-test', 'src'), testDll, [join(refDir, 'MonoPatcher.dll')]);

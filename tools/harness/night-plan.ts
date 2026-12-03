@@ -52,7 +52,7 @@ import { queueRewind } from './queue-rewind.ts';
 import { pickRewindExe } from './rewind-smoke.ts';
 
 // the main checkout (also when this runs from a worktree): the chain, probe-out and game-copy live there
-const M = resolve(execFileSync('git', ['rev-parse', '--path-format=absolute', '--git-common-dir'], { cwd: import.meta.dirname, encoding: 'utf8', timeout: 30000 }).trim(), '..');
+const M = resolve(execFileSync('git', ['rev-parse', '--path-format=absolute', '--git-common-dir'], { windowsHide: true, cwd: import.meta.dirname, encoding: 'utf8', timeout: 30000 }).trim(), '..');
 const QOUT = join(M, 'probe-out', 'queue');
 // this checkout: turbo-compat.ts (imported) resolves its state sources here, so binStage reads and writes here too
 const OWN = resolve(import.meta.dirname, '..', '..');
@@ -214,7 +214,7 @@ export function triage(out: string, o: { est: number; minutes: number; rc: numbe
 }
 
 // ---------------------------------------------------------------- machine parts
-const git = (cwd: string, ...a: string[]) => execFileSync('git', a, { cwd, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'], timeout: 60000 }).trim();
+const git = (cwd: string, ...a: string[]) => execFileSync('git', a, { windowsHide: true, cwd, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'], timeout: 60000 }).trim();
 function worktreeOf(r: Run): string {
   if (r.worktree) return r.worktree === '.' ? M : join(M, '.claude', 'worktrees', r.worktree);
   const list = git(M, 'worktree', 'list', '--porcelain').split(/\r?\n\r?\n/);
@@ -245,7 +245,7 @@ const buildsCheck = (wt: string, file: string): string => {
   let hit = db.find(b => b.sha256 === sha);
   if (!hit && /ts3fixes/.test(basename(file))) { try { const d = packageTuning(buf).digest; hit = db.find(b => (b as any).tuningDigest === d); } catch { /* not a package */ } }
   if (!hit) return `not registered in builds.json (sha ${sha.slice(0, 12)})`;
-  try { execFileSync(process.execPath, ['tools/builds.ts', 'check', file, '--expect', hit.name], { cwd: wt, stdio: ['ignore', 'pipe', 'pipe'], timeout: 120000 }); return ''; }
+  try { execFileSync(process.execPath, ['tools/builds.ts', 'check', file, '--expect', hit.name], { windowsHide: true, cwd: wt, stdio: ['ignore', 'pipe', 'pipe'], timeout: 120000 }); return ''; }
   catch (e: any) { return `${String(e.stdout ?? '')}${String(e.stderr ?? '')}`.trim().split('\n')[0] || 'builds.ts check failed'; }
 };
 
@@ -302,7 +302,7 @@ export function preflight(plan: Plan, now = new Date()): { problems: string[]; n
     const unmarked = expectFailUnmarked(q);
     if (unmarked.length) problems.push(`${at}: note says FAIL by design but no expectFail: true: ${unmarked.join(', ')}`);
     try {
-      const out = execFileSync(process.execPath, ['tools/harness/queue.ts', qf, '--dry-run'], { cwd: wt, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], timeout: 180000 });
+      const out = execFileSync(process.execPath, ['tools/harness/queue.ts', qf, '--dry-run'], { windowsHide: true, cwd: wt, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], timeout: 180000 });
       const bad = out.split(/\r?\n/).filter(l => /\*\*[^*]*(MISSING|REFUSED|refuses)[^*]*\*\*/.test(l));
       if (bad.length) problems.push(`${at}: dry-run: ${bad.length} refusal line(s): ${bad[0].trim().slice(0, 160)}`);
     } catch (e: any) { problems.push(`${at}: dry-run refused: ${String(e.stderr ?? e.stdout ?? e.message).trim().split('\n').slice(-1)[0].slice(0, 200)}`); }
@@ -312,7 +312,7 @@ export function preflight(plan: Plan, now = new Date()): { problems: string[]; n
   }
   const dup = runs.map(r => r.name).filter((n, i, a) => a.indexOf(n) !== i);
   if (dup.length) problems.push(`queue names twice (their .out files would mix): ${[...new Set(dup)].join(', ')}`);
-  try { execFileSync(process.execPath, ['tools/harness/cleanup.ts', 'gate'], { cwd: M, stdio: ['ignore', 'pipe', 'pipe'], timeout: 600000 }); }
+  try { execFileSync(process.execPath, ['tools/harness/cleanup.ts', 'gate'], { windowsHide: true, cwd: M, stdio: ['ignore', 'pipe', 'pipe'], timeout: 600000 }); }
   catch (e: any) { problems.push(`disk gate: ${String(e.stdout ?? e.message).trim().split('\n').slice(-1)[0]}`); }
   if (plan.cutoff) {
     const cut = nextAt(plan.cutoff, now), total = runs.reduce((s, r) => s + r.est, 0), end = new Date(now.getTime() + total * 60000);
@@ -486,10 +486,10 @@ function selfCheck() {
     assert.ok(h.includes('> $O/$N.held') && h.includes("grep -oE 'queue: \\S+: (FAIL|N/A|VOID|CRASH|KILLED) in'"), '.held file with the failed ids');
     assert.match(chainScript({ night: 'night-test', cutoff: '07:45', runs: [] }, runs, now, ''), /RUNS=".*\|off\|0\|0"/, 'no hold: 0');
     assert.deepEqual(scriptProblems(h), []);
-    try { execFileSync('bash', ['-n'], { input: h, stdio: ['pipe', 'ignore', 'pipe'], timeout: 30000 }); } catch (e: any) { if (e.code !== 'ENOENT') assert.fail(`bash -n: ${e.stderr}`); }
+    try { execFileSync('bash', ['-n'], { windowsHide: true, input: h, stdio: ['pipe', 'ignore', 'pipe'], timeout: 30000 }); } catch (e: any) { if (e.code !== 'ENOENT') assert.fail(`bash -n: ${e.stderr}`); }
     // the .held id list from real queue.ts rows: FAIL ids only (an N/A row has no " in "), never PASS
     const rows = '11:01:04 queue: atlas-sealocal-load-a-8192: FAIL in 6.6 min | FAIL: step failed\n11:08:04 queue: atlas-sealocal-frames-a-8192: N/A: save AtlasSea-8192-1127 missing in Saves/\n11:09:00 queue: ok-sv: PASS in 1 min\n';
-    try { const o = execFileSync('bash', ['-c', "grep -oE 'queue: \\S+: (FAIL|N/A|VOID|CRASH|KILLED) in' | cut -d' ' -f2 | tr -d ':' | tr '\\n' ' '"], { input: rows, encoding: 'utf8', timeout: 30000 });
+    try { const o = execFileSync('bash', ['-c', "grep -oE 'queue: \\S+: (FAIL|N/A|VOID|CRASH|KILLED) in' | cut -d' ' -f2 | tr -d ':' | tr '\\n' ' '"], { windowsHide: true, input: rows, encoding: 'utf8', timeout: 30000 });
       assert.equal(o.trim(), 'atlas-sealocal-load-a-8192', 'FAIL id only'); } catch (e: any) { if (e.code !== 'ENOENT') throw e; }
   }
   // Bin state per queue: declared, unknown, staged, undeclared; the chain asks night-plan and puts apex back after a queue
@@ -541,7 +541,7 @@ function selfCheck() {
     assert.deepEqual(tryLock(lf, 'night-d', 101, al), { ok: true }, 'unreadable lock: taken over');
     assert.ok(pidAlive(process.pid));
   } finally { rmSync(td, { recursive: true, force: true }); }
-  try { execFileSync('bash', ['-n'], { input: sh, stdio: ['pipe', 'ignore', 'pipe'], timeout: 30000 }); } catch (e: any) { if (e.code !== 'ENOENT') assert.fail(`bash -n: ${e.stderr}`); }
+  try { execFileSync('bash', ['-n'], { windowsHide: true, input: sh, stdio: ['pipe', 'ignore', 'pipe'], timeout: 30000 }); } catch (e: any) { if (e.code !== 'ENOENT') assert.fail(`bash -n: ${e.stderr}`); }
   // triage: the night-all-1124 lines
   { const o = '08:45:11 queue: atlas-main-smoke-on-sv: FAIL in 2.3 min | FAIL: reflect_call failed: {"result":"p1: RESULT FAIL native inspect -99, inspect lots 93 pageable 0"}\n08:12:39 queue: atlas-main20c-smoke-lotseam-sv: FAIL in 2.8 min | FAIL: atlas.log log rules: x\n08:13:00 queue: ok-job: PASS in 1 min\n';
     assert.deepEqual(noRerunJobs(o), ['atlas-main-smoke-on-sv'], 'the P1 inspect fault row is not rerun');
@@ -637,12 +637,12 @@ const lint = scriptProblems(sh);
 if (lint.length) { console.log(`REFUSED: generated script: ${lint.join('; ')}`); process.exit(1); }
 const file = join(QOUT, `chain-${plan.night}.sh`);
 writeFileSync(file, sh);
-try { execFileSync('bash', ['-n', file], { stdio: ['ignore', 'ignore', 'pipe'], timeout: 30000 }); } catch (e: any) { console.log(`REFUSED: bash -n ${file}: ${e.stderr}`); process.exit(1); }
+try { execFileSync('bash', ['-n', file], { windowsHide: true, stdio: ['ignore', 'ignore', 'pipe'], timeout: 30000 }); } catch (e: any) { console.log(`REFUSED: bash -n ${file}: ${e.stderr}`); process.exit(1); }
 console.log(`wrote ${file}`);
 if (values.start) {
   const log = join(QOUT, `${plan.night}.log`);
   try { const o = JSON.parse(readFileSync(LOCK, 'utf8')); if (pidAlive(o.pid)) console.log(`note: chain ${o.night} (pid ${o.pid}) holds the chain lock: ${plan.night} waits for it to end`); } catch { /* no lock */ }
   // nohup + disown inside a detached bash, stdin /dev/null: the chain outlives this process and the session's shell
-  spawn('bash', ['-c', `nohup bash '${posix(file)}' < /dev/null >> '${posix(log)}' 2>&1 & disown`], { detached: true, stdio: 'ignore' }).unref();
+  spawn('bash', ['-c', `nohup bash '${posix(file)}' < /dev/null >> '${posix(log)}' 2>&1 & disown`], { windowsHide: true, detached: true, stdio: 'ignore' }).unref();
   console.log(`started detached; log ${log}\nwatch: node tools/harness/night-plan.ts --watch ${plan.night}   (run_in_background; restart after each wake)`);
 }

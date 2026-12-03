@@ -54,7 +54,10 @@ namespace Ts3Fixes
         static readonly FieldInfo sRovBefore = typeof(ReactionInteraction).GetField("mPlayBeforeReactionCallback", kRovFlags);
         static readonly FieldInfo sRovPlayed = typeof(ReactionInteraction).GetField("mPlayedReaction", kRovFlags);
         static readonly Dictionary<Sim, RovEntry> sRovQueue = new Dictionary<Sim, RovEntry>();
-        static readonly List<Sim> sRovGone = new List<Sim>();
+        // RovPass walks a copy: a callback it runs (the before callback, the overlay, a queue removal) can reach Sim.PlayReaction
+        // again, whose RovAfterQueued writes sRovQueue ("out of sync" on a live enumerator)
+        static readonly List<KeyValuePair<Sim, RovEntry>> sRovWork = new List<KeyValuePair<Sim, RovEntry>>();
+        static readonly List<KeyValuePair<Sim, RovEntry>> sRovGone = new List<KeyValuePair<Sim, RovEntry>>();
         static readonly LineCapCore sRovCap = new LineCapCore(30, 60000, 300);
         static readonly string[] kRovWhy = { "", "not a human", "routing", "posture", "posture transition", "carrying", "toilet, bath, bed or pool",
             "conversation", "arms or head busy", "no overlay clip", "household without reactoverlayhh", "asleep or no reactions", "age transition" };
@@ -215,12 +218,17 @@ namespace Ts3Fixes
             int now = System.Environment.TickCount;
             bool on = ShortcutOn("reactoverlay"), hh = ShortcutOn("reactoverlayhh");
             sRovGone.Clear();
-            foreach (KeyValuePair<Sim, RovEntry> kv in sRovQueue)
+            sRovWork.Clear();
+            sRovWork.AddRange(sRovQueue);
+            for (int w = 0; w < sRovWork.Count; w++)
             {
+                KeyValuePair<Sim, RovEntry> kv = sRovWork[w];
                 Sim s = kv.Key;
                 RovEntry e = kv.Value;
+                RovEntry live;
+                if (!sRovQueue.TryGetValue(s, out live) || live != e) continue;  // replaced or removed by a callback earlier in this pass
                 int age = now - e.Start;
-                if (s.HasBeenDestroyed || s.InteractionQueue == null) { sRovGone.Add(s); continue; }
+                if (s.HasBeenDestroyed || s.InteractionQueue == null) { sRovGone.Add(kv); continue; }
                 int at = RovIndex(s, e.Ia);
                 if (at < 0 || s.CurrentInteraction == e.Ia)
                 {
@@ -229,7 +237,7 @@ namespace Ts3Fixes
                         c[kRovRan]++; c[kRovRanMs] += age; if (age > c[kRovRanMaxMs]) c[kRovRanMaxMs] = age;
                         RovLine("queued reaction ran after " + age + " ms: " + RovHead(s, e.Type));
                     }
-                    sRovGone.Add(s);
+                    sRovGone.Add(kv);
                     continue;
                 }
                 if (at == 0) continue;  // the head: EA's own turn, never removed there
@@ -249,7 +257,7 @@ namespace Ts3Fixes
                         s.InteractionQueue.RemoveInteractionByRef(e.Ia);
                         c[kRovLater]++;
                         RovLine("overlaid from the queue after " + age + " ms: " + RovHead(s, e.Type));
-                        sRovGone.Add(s);
+                        sRovGone.Add(kv);
                         continue;
                     }
                 }
@@ -263,9 +271,15 @@ namespace Ts3Fixes
                 s.InteractionQueue.RemoveInteractionByRef(e.Ia);
                 c[kRovDropped]++;
                 RovLine("dropped stale after " + age + " ms (" + (why == 0 ? "safe only after the stale time" : kRovWhy[why]) + "): " + RovHead(s, e.Type));
-                sRovGone.Add(s);
+                sRovGone.Add(kv);
             }
-            foreach (Sim s in sRovGone) sRovQueue.Remove(s);
+            for (int g = 0; g < sRovGone.Count; g++)
+            {
+                RovEntry live;  // a reaction queued by a callback during the pass replaced the entry: keep the new one
+                if (sRovQueue.TryGetValue(sRovGone[g].Key, out live) && live == sRovGone[g].Value) sRovQueue.Remove(sRovGone[g].Key);
+            }
+            sRovGone.Clear();
+            sRovWork.Clear();
         }
 
         // reactoverlay (docs/686 §26): EA's Now overlay for a busy Sim; `this` is the game's Sim.

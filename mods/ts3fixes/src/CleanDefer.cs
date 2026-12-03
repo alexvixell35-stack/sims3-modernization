@@ -52,7 +52,7 @@ namespace Ts3Fixes
             public bool RunOrig() { return false; }
         }
 
-        // other Sims waiting for the toilet (the cleaner itself never counts)
+        // other Sims waiting for the toilet (the cleaner itself never counts; each Sim counts once)
         static int CdWaiters(Toilet t, Sim cleaner, out string who)
         {
             who = "";
@@ -60,22 +60,31 @@ namespace Ts3Fixes
             ulong tid = t.ObjectId.Value;
             SimQueue line = t.SimLine;
             List<Sim> inLine = line == null ? null : line.SimsInQueue;  // null when the line is empty
-            if (inLine != null) foreach (Sim s in inLine) if (s != null && s != cleaner) { n++; who = s.FullName + " (in line)"; }
+            if (inLine != null)
+                foreach (Sim s in inLine)
+                    if (CdLive(s) && s != cleaner) { n++; who = CdName(s) + " (in line)"; }
             ulong h = HhHolder(tid);
-            if (h != 0 && h != cleaner.ObjectId.Value && HhSim(h) != null) { n++; who = HhSim(h).FullName + " (claimed)"; }
-            if (t.LotCurrent == null) return n;
-            foreach (Sim s in t.LotCurrent.GetSims())
+            Sim holder = h != 0 && h != cleaner.ObjectId.Value ? HhSim(h) : null;
+            if (holder != null && (inLine == null || !inLine.Contains(holder))) { n++; who = CdName(holder) + " (claimed)"; }
+            Sims3.Gameplay.Core.Lot lot = t.LotCurrent;
+            if (lot == null) return n;
+            foreach (Sim s in lot.GetSims())
             {
-                if (s == null || s == cleaner || s.HasBeenDestroyed || s.InteractionQueue == null || !LswHuman(s)) continue;
+                if (s == null || s == cleaner || s == holder || !CdLive(s) || s.InteractionQueue == null || !LswHuman(s)) continue;
+                if (inLine != null && inLine.Contains(s)) continue;  // counted in the line already
                 bool queued = false;
                 foreach (InteractionInstance ii in s.InteractionQueue.InteractionList)
                     if (ii != null && object.ReferenceEquals(ii.Target, t) && !(ii is Toilet.Clean)) { queued = true; break; }
-                if (queued) { n++; who = s.FullName + " (queued)"; continue; }
-                if (s.Household != null && s.Household.LotHome == t.LotCurrent && s.Motives != null && s.Motives.GetValue(CommodityKind.Bladder) <= kCdBladder && !t.IsActorUsingMe(s))
-                { n++; who = s.FullName + " (bladder " + s.Motives.GetValue(CommodityKind.Bladder).ToString("0") + ")"; }
+                if (queued) { n++; who = CdName(s) + " (queued)"; continue; }
+                if (s.Household != null && s.Household.LotHome == lot && s.Motives != null && s.Motives.GetValue(CommodityKind.Bladder) <= kCdBladder && !t.IsActorUsingMe(s))
+                { n++; who = CdName(s) + " (bladder " + s.Motives.GetValue(CommodityKind.Bladder).ToString("0") + ")"; }
             }
             return n;
         }
+
+        // a Sim that is still a Sim: a destroyed one can stay in a line or a table with no SimDescription (FullName throws)
+        static bool CdLive(Sim s) { return s != null && !s.HasBeenDestroyed && s.SimDescription != null; }
+        static string CdName(Sim s) { return CdLive(s) ? s.FullName : "?"; }
 
         static bool CdDefer(Toilet.Clean ia)
         {
@@ -93,7 +102,7 @@ namespace Ts3Fixes
                 float deferred = sCdFirst.TryGetValue(tid, out first) ? (now - first) / (float)HhTicks(1f) : 0f;
                 int scope = HhSharedCore.Scope(true, LswHuman(a), IsPlayerSim(a), ShortcutOn("cleandefer"), ShortcutOn("cleandeferhh"));
                 int d = CleanDeferCore.Decide(HhDirected(ia), waiters, deferred, scope);
-                string head = BuWho(a) + " " + a.FullName + " -> clean " + t.GetType().Name + " 0x" + tid.ToString("X") + ", " + waiters + " waiting (" + who + ")";
+                string head = BuWho(a) + " " + CdName(a) + " -> clean " + t.GetType().Name + " 0x" + tid.ToString("X") + ", " + waiters + " waiting (" + who + ")";
                 if (d == CleanDeferCore.kDefer)
                 {
                     if (!sCdFirst.ContainsKey(tid)) { if (sCdFirst.Count >= 64) sCdFirst.Clear(); sCdFirst[tid] = now; }
@@ -123,7 +132,10 @@ namespace Ts3Fixes
         {
             int[] c = PatchCounters();
             c[kCdErrors]++;
-            sCdLastError = "cleandefer: error: " + e.GetType().Name + ": " + e.Message;
+            string where = "";
+            try { string st = e.StackTrace; if (st != null) { st = st.Trim(); int nl = st.IndexOf('\n'); if (nl > 0) st = st.Substring(0, nl).Trim(); if (st.Length > 0) where = " [" + (st.Length > 160 ? st.Substring(0, 160) : st) + "]"; } }
+            catch (Exception) { }
+            sCdLastError = "cleandefer: error: " + e.GetType().Name + ": " + e.Message + where;  // with the innermost frame
             if (c[kCdErrors] <= 3) DiagLine(sCdLastError);
         }
 

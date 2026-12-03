@@ -2,7 +2,9 @@
 // the top stack frames in order (+ optional `message` regex on the exception message). Only all-EA stacks can match: one
 // frame from ts3fixes, ts3agent, NRaas or any other mod and the error is never known, except a ts3fixes hook pair (unhook):
 // a Ts3Fixes.Fixes+*Hook*:<method> frame whose callee is EA's original body renamed <x>Orig (ts3fixes Patch) is dropped and
-// that body counts as EA's <method>; a hook frame without such a callee (a throw in our own code) still never matches. Callers report matches as 'known EA error <id> (ignored)' and count them.
+// that body counts as EA's <method>; a frame of the same hook class right above a folded one (a hook body calling its own
+// helper, e.g. BuRouteHook:DoRoute -> AlwRoute -> RouteOrig) folds too; a hook frame without such a callee (a throw in our
+// own code) still never matches. Callers report matches as 'known EA error <id> (ignored)' and count them.
 //   node tools/harness/known-script-errors.ts <ScriptError.xml>...   print the known id (or 'unknown') per file
 //   node tools/harness/known-script-errors.ts --self-check
 import { readFileSync } from 'node:fs';
@@ -27,13 +29,14 @@ export function parseScriptError(xml: string): { exception: string; message: str
 const DEREF: KnownError = { id: 'errortrap-deref-report', exception: '', frames: [], why: 'ErrorTrap correction/dereferencing report, no exception and no stack', first_seen: '2026-11-15', evidence: ['probe-out/script-errors-1115'] };
 
 // a ts3fixes hook class frame, e.g. 'Ts3Fixes.Fixes+VclSubHook0:Run'
-const HOOK = /^Ts3Fixes\.Fixes\+\w*Hook\w*:(\w+)$/;
+const HOOK = /^Ts3Fixes\.Fixes\+(\w*Hook\w*):(\w+)$/;
 export function unhook(frames: string[]): string[] {
   const out: string[] = [];
+  let folded = '';  // hook class of the frame just folded into out's last frame
   for (const f of frames) {
     const h = f.match(HOOK), prev = out[out.length - 1];
-    if (h && prev && EA.test(prev) && /Orig$/.test(prev)) out[out.length - 1] = prev.replace(/:\w+Orig$/, ':' + h[1]);
-    else out.push(f);
+    if (h && prev && EA.test(prev) && (/Orig$/.test(prev) || h[1] === folded)) { out[out.length - 1] = prev.replace(/:\w+$/, ':' + h[2]); folded = h[1]; }
+    else { out.push(f); folded = ''; }
   }
   return out;
 }
@@ -116,6 +119,13 @@ if (argv[0] === '--self-check') {
   assert.equal(matchKnown(sx(hookBoat), known)?.id, 'ea-boat-getout-onto-land-sacs', 'boat SACS stack through BoatGetOutDiagHook is known');
   assert.equal(matchKnown(xml(nre, hookBoat), known), undefined, 'boat stack with an NRE (the guard case) is not known');
   assert.equal(matchKnown(sx([smc, smc, boat + 'GetOutIntoWater', ...tail]), known), undefined, 'other boat frame is not known');
+  // the same boat SACS on a route through BuRouteHook (real 2026-12-01 frames): DoRoute calls its helper AlwRoute, which calls RouteOrig
+  const src = 'Sims3.Gameplay.Actors.Sims3.Gameplay.Actors.SimRoutingComponent:';
+  const buRoute = [src + 'RouteOrig', 'Ts3Fixes.Fixes+BuRouteHook:AlwRoute', 'Ts3Fixes.Fixes+BuRouteHook:DoRoute', 'Sims3.Gameplay.Abstracts.Sims3.Gameplay.Abstracts.GameObject:DoRoute', ...tail];
+  assert.equal(matchKnown(sx([...hookBoat.slice(0, 7), src + 'DoSingleRoute', ...buRoute]), known)?.id, 'ea-boat-getout-onto-land-sacs', 'a hook body and its helper of one class (BuRouteHook DoRoute over AlwRoute) fold');
+  assert.equal(matchKnown(sx([...hookBoat.slice(0, 7), src + 'DoSingleRoute', ...buRoute.map(f => f.replace('BuRouteHook:DoRoute', 'BuRouteHelper:DoRoute'))]), known), undefined, 'a non-hook ts3fixes frame above a folded helper never matches');
+  assert.equal(matchKnown(sx([...hookBoat.slice(0, 7), src + 'DoSingleRoute', ...buRoute.map(f => f.replace('BuRouteHook:DoRoute', 'SflRouteHook:DoRoute'))]), known), undefined, 'a hook frame of another class above a folded helper never matches');
+  assert.equal(matchKnown(sx([...hookBoat.slice(0, 7), src + 'DoSingleRoute', ...buRoute.slice(1)]), known), undefined, 'a hook helper with no Orig callee never matches');
   // boat GetOutIntoWater SacsErrorException (real frames: EA-only probe-out 2026-10-19..11-09; through BoatGetOutDiagHook 2026-11-17)
   const water = [smc, smc, boat + 'DoSpecificBoatStateMachineBehaviorOnGetOutIntoWater', boat + 'GetOutIntoWater'];
   assert.equal(matchKnown(sx([...water, boat + 'GetOut', boat + 'GetOut', 'Sims3.Gameplay.Objects.Vehicles.Boat+GetOutOfBoat:Run', ...tail]), known)?.id, 'ea-boat-getout-into-water-sacs', 'all-EA boat water SACS stack is known');
@@ -129,6 +139,25 @@ if (argv[0] === '--self-check') {
   assert.equal(matchKnown(xml(nre, [...wed, 'NRaas.NRaas.ErrorTrap:Wrap']).replace('<Content>', hdr), known), undefined, 'real mod exception is not rescued by deref text');
   assert.equal(matchKnown(xml('System.InvalidCastException', wed).replace('<Content>', hdr), known), undefined, 'real unknown exception is not rescued by deref text');
   assert.equal(matchKnown('<Content>\n-- Dereferencing --\nno object</Content>', known), undefined, 'header without Potential Object is not known');
+  // world-quit teardown race of an in-session reload (real 2026-11-30 frames and messages)
+  const msg = (x: string, m: string) => x.replace('A null value was found where an object instance was required.', m);
+  const sim = 'Sims3.Gameplay.Actors.Sims3.Gameplay.Actors.Sim:';
+  const simTail = [sim + 'DoInteraction', sim + 'Simulate', 'ScriptCore.ScriptCore.ScriptProxy:Simulate'];
+  const nse = 'System.NotSupportedException', yieldMsg = 'Attempting to yield in a non-yielding context!';
+  const exitSlot = ['Sims3.Gameplay.Abstracts.Sims3.Gameplay.Abstracts.GameObject:FindAvailableExitSlot',
+    'Sims3.Gameplay.Objects.Seating.Sims3.Gameplay.Objects.Seating.ChairBarStool:StateMachineStandAndExit',
+    'Sims3.Gameplay.InteractionsShared.Sims3.Gameplay.InteractionsShared.Stand:Run',
+    'Sims3.Gameplay.Interactions.Sims3.Gameplay.Interactions.InteractionInstance:RunInteractionWithoutCleanup',
+    'Sims3.Gameplay.ActorSystems.Sims3.Gameplay.ActorSystems.InteractionQueue:ProcessOneInteraction', ...simTail];
+  assert.equal(matchKnown(msg(xml(nse, exitSlot), yieldMsg), known)?.id, 'ea-worldquit-exitslot-yield', 'all-EA bar stool exit-slot yield at world quit is known');
+  assert.equal(matchKnown(msg(xml(nse, exitSlot), 'Specified method is not supported.'), known), undefined, 'another NotSupportedException message is not known');
+  const loopMsg = 'Attempt to call LoopIdle from another thread: 0x0000000000000000 != 0x48ee0034e9d68570 (no sync target)';
+  const idle = [sim + 'IdleOrig', 'Ts3Fixes.Fixes+LoopIdleBridgeHook:IdleOrig', 'Ts3Fixes.Fixes+NpIdleHook:IdleOrig',
+    'Ts3Fixes.Fixes+QwIdleHook:IdleOrig', 'Ts3Fixes.Fixes+RwIdleHook:LoopIdle', ...simTail];
+  assert.equal(matchKnown(msg(xml(ae, idle), loopMsg), known)?.id, 'ea-worldquit-loopidle-no-task', 'the four stacked idle hooks fold into EA LoopIdle');
+  assert.equal(matchKnown(msg(xml(ae, [sim + 'LoopIdle', ...simTail]), loopMsg), known)?.id, 'ea-worldquit-loopidle-no-task', 'all-EA LoopIdle stack is known');
+  assert.equal(matchKnown(msg(xml(ae, idle), loopMsg.replace('0x0000000000000000', '0x48ee0034e9d68571')), known), undefined, 'a real cross-thread call (a task id, not 0) is not known');
+  assert.equal(matchKnown(msg(xml(ae, idle.map(f => f.replace('NpIdleHook:', 'NpIdle:'))), loopMsg), known), undefined, 'a non-hook ts3fixes frame in the idle chain never matches');
   console.log('known-script-errors self-check: PASS');
 } else if (argv.length) {
   const known = loadKnown();

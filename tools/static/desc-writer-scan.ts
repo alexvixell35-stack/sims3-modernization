@@ -15,10 +15,10 @@ const out = join(ROOT, 'build', 'desc-writer-scan');
 const dlls = join(out, 'dlls');
 mkdirSync(dlls, { recursive: true });
 const pkgs = inputs.filter(f => f.endsWith('.package'));
-if (pkgs.length) execFileSync(process.execPath, [join(ROOT, 'tools', 'extract-assemblies.ts'), dlls, ...pkgs], { stdio: ['ignore', 'ignore', 'inherit'] });
+if (pkgs.length) execFileSync(process.execPath, [join(ROOT, 'tools', 'extract-assemblies.ts'), dlls, ...pkgs], { windowsHide: true, stdio: ['ignore', 'ignore', 'inherit'] });
 const files = [...inputs.filter(f => f.endsWith('.dll')), ...(pkgs.length ? readdirSync(dlls).filter(f => f.endsWith('.dll')).map(f => join(dlls, f)) : [])];
 const exe = join(out, 'desc-writer-scan.exe');
 execFileSync(CSC, ['/nologo', '/optimize+', '/platform:x86', '/langversion:5', `/out:${exe}`,
   join(import.meta.dirname, 'desc-writer-scan', 'Scan.cs'), join(ROOT, 'mods', 'ts3fixes', 'src', 'DescWriterScan.cs'),
-  join(ROOT, 'mods', 'ts3fixes', 'src', 'AutShadowCore.cs')], { stdio: 'inherit' });
-execFileSync(exe, [join(ROOT, 'game-copy', 'assemblies'), ...files], { stdio: 'inherit' });
+  join(ROOT, 'mods', 'ts3fixes', 'src', 'AutShadowCore.cs')], { windowsHide: true, stdio: 'inherit' });
+execFileSync(exe, [join(ROOT, 'game-copy', 'assemblies'), ...files], { windowsHide: true, stdio: 'inherit' });

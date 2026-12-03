@@ -27,7 +27,7 @@ namespace Ts3Fixes
     // no sit slot, or the plan fails (planned with DoRouteFail off: no route-fail balloon; EA then walks as before). One
     // try per story.
     // Scope: one switch for every Sim, household included (user-approved 2026-11-24). Off = compare mode: counted.
-    // readwalklog writes one line per act. Counters 4590-4595. Check: ReadWalkCheck. Swaps: Sim.LoopIdle,
+    // readwalklog writes one line per act. Counters 4590-4595. Check: ReadWalkCheck. Swaps: Sim.LoopIdle (its step in LoopIdleHook.cs),
     // Sim.RouteToObjectRadialRange (both with a stub).
     public static partial class Fixes
     {
@@ -44,7 +44,7 @@ namespace Ts3Fixes
         static void ApplyReadWalk()
         {
             sRwMissing = (sRwType == null ? "Bed.Bed_ReadToSleep " : "") + (sRwEntryPart == null ? "EnterRelaxing.mEntryPart " : "");
-            if (!Patch(typeof(Sim), "LoopIdle", Type.EmptyTypes, typeof(RwIdleHook), "IdleHook", "IdleOrig")) sRwMissing += "Sim.LoopIdle ";
+            if (!sLoopIdleSwapped) sRwMissing += "Sim.LoopIdle ";  // the step runs in LoopIdleHook (LoopIdleHook.cs)
             if (!Patch(typeof(Sim), "RouteToObjectRadialRange", new Type[] { typeof(IGameObject), typeof(float), typeof(float) }, typeof(RwRadialHook), "RadialHook", "RadialOrig"))
                 sRwMissing += "Sim.RouteToObjectRadialRange";
             sRwMissing = sRwMissing.Trim();
@@ -52,20 +52,14 @@ namespace Ts3Fixes
         }
 
         // readwalk (docs/686 §22): the story's parent idles while the child gets into bed: walk to the sit slot now.
-        public class RwIdleHook
+        // Sim.LoopIdle step, before the idle (LoopIdleHook, LoopIdleHook.cs)
+        static void RwIdleBefore(Sim me)
         {
-            public void IdleHook()
+            if (sRwType != null && me.InteractionQueue != null)
             {
-                Sim me = (Sim)(object)this;
-                if (sRwType != null && me.InteractionQueue != null)
-                {
-                    InteractionInstance ii = me.InteractionQueue.GetCurrentInteraction();
-                    if (ii != null && ii.GetType() == sRwType) RwTry(me, ii, null);
-                }
-                IdleOrig();
+                InteractionInstance ii = me.InteractionQueue.GetCurrentInteraction();
+                if (ii != null && ii.GetType() == sRwType) RwTry(me, ii, null);
             }
-
-            public void IdleOrig() { }  // receives Sim.LoopIdle's original body (or the hook stacked before ours)
         }
 
         // readwalk: the 3-5 m walk to the child's bed becomes the walk to the sit slot when the part is known.
