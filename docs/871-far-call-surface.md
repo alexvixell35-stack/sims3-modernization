@@ -27,9 +27,9 @@ read, and every place where code and docs disagree is listed in §13 and not res
   always false because no Sim can be held yet. The signatures below are fixed now so callers can be written.
 - `FarParkLot` has a blocker the review must decide: the owner table accepts only owner tag `FO` for lots, and any
   other tag raises `ownerConflict`, a counter that must stay 0 (§6, Q5).
-- 22 numbered open questions in §14. The biggest: what a Sim with no `SimDescription` answers (today: `Unknown`, so it can
-  never be far), how the native struct reaches managed state, and whether a miss callback may change what
-  `SimDescription.Find` returns when docs/359 states the hook is exact.
+- 22 numbered questions in §14, each decided in §15 (2026-12-03). The biggest: a Sim with no `SimDescription`
+  answers `Unknown` and is never far; the native struct reads a mirror that ts3fixes pushes each generation; the
+  miss callback is dropped from version 1, so `SimDescription.Find` stays exact (docs/359).
 
 ## 1. What exists today (the forward targets)
 
@@ -386,7 +386,7 @@ must stay 0 in every job.
 
 ## 14. Open questions for review
 
-Code against design docs (not resolved here):
+Code against design docs (each decided in §15):
 
 - **Q0. Sims with no `SimDescription`.** The plan's reason for the surface is Sims and lots "in tiers with no EA
   object". Every existing predicate answers unknown scope for such an id [verified `PlayerSims.cs:32-34`, `:78`,
@@ -448,3 +448,38 @@ Interface choices:
   the plan's file list), or leave them as source literals and hash the test file?
 - **Q21.** Three jobs (plan §7.3) or four with the `HouseholdToo=1` job (plan §7.2)?
 - docs/365 is not on this branch; the list of private copies this surface replaces (plan §7.3 goal) is missing.
+
+## 15. Decisions (2026-12-03)
+
+Every question in §14 is decided below, so FX-1 step 2 can build against this page. Three rules guide the
+decisions. FX-1 forwards to code that exists and adds no new rule. Anything not proven far-able answers as
+household (`Unknown` counts as household). Where a target is missing, the call answers "not available" (0, false or
+`Unknown`) instead of guessing. A maintainer can override any line here; a changed line changes only the build
+step that uses it.
+
+| Q | Decision | Why |
+|---|---|---|
+| Q0 | An id with no `SimDescription` answers `Unknown`, so it is never far. The surface owns that answer, through the existing predicates. A later package that makes tiers with no EA object registers its ids and their scope itself. | Unknown scope counts as household. FX-1 adds no rule. |
+| Q1 | `ScopeOfLot` forwards to `FarLotExempt` as built. "Routes to", "camera is showing" and the unbuilt docs/350 §4.3 rows are listed as gaps. Adding them is FO's rule work, not FX-1's. | Forward only. A missing row keeps the lot non-exempt, so FO's own pass still decides. |
+| Q2 | Managed live state defines the answer. Native's 2 s wall-clock table can only turn an answer into "not available" (0), never into a scope. | A wall clock may not decide scope. A stale mirror fails closed. |
+| Q5 | The surface parks as `OwnerFO`. No new owner tag. | No rule change, and `ownerConflict` stays 0. A new tag waits for a non-FO caller. |
+| Q6 | Sim ids are `SimDescriptionId` (`ulong`) everywhere, the held set included. docs/351 §2 "object id value" is read as that. | Far Sims may have no object. The far-Sim records already key on it. |
+| Q7 | `AdvanceObject` answers false ("not available") in version 1. The float note on `FarObjModel` is recorded for the docs/350 owner, not changed here. | No object model exists, and FX-1 edits no model file. |
+| Q8 | `Version` reports `fo = 0` until the object model has a version constant. | Same as Q7. |
+| Q10 | `WorldSeed` answers 0 until the sidecar exists. The session seed is not exposed. | A per-session seed would look persistent and is not. |
+| Q11 | `SaveOrderRegister` answers 0 in version 1. When the hub is built, caller steps sit after the hub's own steps 1-8 in registration order, and a caller `pre` may not yield. | The hub is not built. No yield keeps the save atomic. |
+| Q12 | The miss callback is dropped from version 1: call 14 always answers false. The slot stays `simdescindex`'s, and `Find` stays the game's answer. | docs/359 §1: the answer is always the game's. A callback answer would trip the shadow check and switch the index off. |
+| Q13 | `TraceFormat` answers 0 in version 1. When DT-1 is built, the constant lives in the surface file, not in a model. | DT-1 is not built, and models may not change. |
+| Predicate | Entry points test `IsPlayerSim`, as the code does, over EP1-EP9 (docs/345 §10). The specs' `HouseholdExempt` wording is the odd one. | Both give the same answer with `HouseholdToo=0`. The code is what runs. |
+| Q3 | `ScopeOfObject` never answers `Other` in version 1. Anything not proven gets `Unknown`. The X5 test is a later package. | Fails closed. |
+| Q4 | `ScopeGeneration` changes every sim tick. No hook-driven counter in version 1. | Correct with no new hooks. Caching is a later optimisation with its own check. |
+| Q9 | The surface keeps its own set of lots it parked. `FarReleaseLot` releases only those and answers false for any other lot. | Keeps the docs/351 §2 order rule: the surface cannot release a lot FO parked. |
+| Q14 | Keep `Unregister` and `ReportVersionMismatch`. | Clean quit and tests need `Unregister`. The mismatch report only logs. |
+| Q15 | `EvalSim` returns state only. Drift for `fromTick .. toTick` is a later call. | Smallest surface. Drift has no caller yet. |
+| Q16 | `Cfg` is an explicit argument (sixth parameter). `EvalSim`, `Version` and `TraceFormat` may be called off the sim thread. | Reproducible offline and with `farsim` off. They read no game state. |
+| Q17 | Yes. With the sim-thread internal call missing (old ts3native), every native call answers "not available". Managed calls are unaffected. | Fails closed. |
+| Q18 | `Selected` is a Sim-only answer. The selected Sim's lot answers `Household` (exempt). | The lot is exempt either way. One meaning per answer. |
+| Q19 | (a): ts3fixes pushes a mirror per generation (scope of the asked ids, the parked set). Native answers 0 when the mirror is not current. (b) is rejected, and (c) is the fallback until (a) lands. | No existing code calls script from native for this. A stale mirror fails closed (Q2). |
+| Q20 | Golden vectors stay source literals in `FarSimTest.cs`. The test hashes its own file. | No test edit outside the plan's file list. |
+| Q21 | Four jobs: the plan §7.3 three, plus one `HouseholdToo=1` job (plan §7.2). | The far rules ask for one `HouseholdToo=1` job per correctness queue. |
+| docs/365 | The list of private copies this surface replaces is added when docs/365 reaches main. It does not block step 2. | The list names callers. It does not change the calls. |
