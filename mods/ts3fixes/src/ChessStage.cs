@@ -22,7 +22,7 @@ namespace Ts3Fixes
     // exits), of every Sim: this is EA's own exit path, so household Sims playing on their own get it too. A game the
     // player directed, and the opponent a directed challenge pulled in, stay as shipped: EA's shipped game never ends
     // those after 3 hours, so this fix does not either. PlayChessWithDeath has its own stages and is never autonomous.
-    // Counters [2714] timed stages started, [2715] unstarted stage seen with the switch off.
+    // Counters [4044] timed stages started, [4045] unstarted stage seen with the switch off.
     public static partial class Fixes
     {
         static readonly Type sChsType = typeof(ChessTable).GetNestedType("PracticeChess", BindingFlags.Public | BindingFlags.NonPublic);
@@ -48,8 +48,8 @@ namespace Ts3Fixes
                     bool auto = ii.Autonomous || ii.GetPriority().Level <= InteractionPriorityLevel.Autonomous;
                     if (ChsStart(auto, st != null, st != null && (bool)sChsTimer.GetValue(st)))
                     {
-                        if (ShortcutOn("chessstage")) { st.Start(); PatchCounters()[2714]++; }
-                        else PatchCounters()[2715]++;
+                        if (ShortcutOn("chessstage")) { st.Start(); PatchCounters()[4044]++; }
+                        else PatchCounters()[4045]++;
                     }
                 }
                 catch (Exception) { }  // EA's Run runs as before
@@ -73,7 +73,7 @@ namespace Ts3Fixes
                 c = !ChsStart(false, true, false) && !ChsStart(true, false, false) && !ChsStart(true, true, true);
             }
             catch (Exception) { }
-            return B12Check(what, "chessstage", 2714, new string[] { "timed stages started", "unstarted stage seen (switch off)" },
+            return B12Check(what, "chessstage", 4044, new string[] { "timed stages started", "unstarted stage seen (switch off)" },
                 CkLive("chessstage"), "autonomous game, timed stage not started: started", f, "player-directed, no timed stage, or timer running: EA's Run", c);
         }
     }

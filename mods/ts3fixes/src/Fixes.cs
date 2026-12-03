@@ -814,7 +814,7 @@ namespace Ts3Fixes
         // [850-853] unseenboatstart (docs/248 §10): Sims leaving a houseboat: candidates, shortcuts, no spot, left dirty (must stay 0). Subsets of [845], [839], [840].
         // [2033-2034] buffupdate (BuffUpdate.cs, issue #166 build 20, docs/510): out-of-sync exceptions from UpdateBuffs, caught.
         // [2020-2021] roundupgone (RoundUpGone.cs, #814 �1): prankster round-ups with a disposed requester sent away / seen with the switch off (EA throws).
-        // [2714-2715] chessstage (ChessStage.cs): autonomous chess games whose timed stage was started / seen unstarted with the switch off.
+        // [4044-4045] chessstage (ChessStage.cs): autonomous chess games whose timed stage was started / seen unstarted with the switch off.
         // [2620-2621] funtimeoutlod (FunTimeoutLod.cs): stale IsRunningLocalAutonomy flags of low-LOD NPCs in an autonomous DoLoop refreshed / seen with the switch off (once per interaction).
         // [2039-2040] carnoroute (CarNoRoute.cs, issue #166 build 33, docs/513): car drives with no car routing component, returned false.
         // [2031-2032] convturn (ConvTurn.cs, issue #166 build 19, docs/509): stuck conversation turns seen by a scoring call, turns taken.

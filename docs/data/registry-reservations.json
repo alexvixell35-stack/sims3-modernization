@@ -11198,10 +11198,10 @@
       "at": "2026-12-02T16:00:00.000Z"
     },
     {
-      "id": "fixes-2714",
+      "id": "fixes-4044",
       "kind": "fixes",
-      "from": 2714,
-      "to": 2715,
+      "from": 4044,
+      "to": 4045,
       "by": "Dalexlol",
       "what": "chessstage (ChessStage.cs), contributor range, reserved by hand: free in source, registry and open PRs",
       "at": "2026-12-03T20:00:00.000Z"
