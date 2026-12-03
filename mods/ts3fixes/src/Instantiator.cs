@@ -480,6 +480,8 @@ namespace Ts3Fixes
         [Tunable] public static bool kStrayLeave = false;              // strayleave (docs/656 §4.2): a non-exempt instantiated stray without the StrayPet buff for kStrayLeaveHours gets EA's MakeSimGoHome (what the buff's timeout does)
         [Tunable] public static float kStrayLeaveHours = 3f;           // strayleave: sim-hours without the buff (and not leaving, busy or held) before the push
         [Tunable] public static bool kWildLotSkip = false;             // wildlotskip (docs/656 §8.3): wild horses and NPC animals (raccoon, deer) skip a lot their GoToLot could not reach lately (EA's weights over the rest), and a GoToLot walk past kWildLotSkipWalkHours is cancelled
+        [Tunable] public static bool kWildStuck = false;               // wildstuck (docs/917): a wild horse or NPC animal's stuck check first plans EA's four 2 m world-lot probes; one success ends it (no flood of the whole world per random lot point)
+        [Tunable] public static bool kWildStuckLog = false;            // wildstucklog: one line per stuck check of a wild animal (plans, ms, which path)
         [Tunable] public static float kWildLotSkipHours = 6f;          // wildlotskip: sim-hours an (animal, lot) pair stays remembered
         [Tunable] public static float kWildLotSkipWalkHours = 8f;      // wildlotskip: sim-hours one GoToLot may run before the guard cancels it
         [Tunable] public static bool kMakeBedBothHousehold = false;  // makebedbothhh: makebedboth for household and selected Sims (stands alone)

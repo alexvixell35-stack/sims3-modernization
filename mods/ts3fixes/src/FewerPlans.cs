@@ -168,11 +168,13 @@ namespace Ts3Fixes
             sStuckOn = true;
             try
             {
+                if (known && WstBefore(sim, (Vector3)sStuckLoc.GetValue(helper))) return;  // wildstuck (WildStuck.cs, docs/917)
                 if (ShortcutOn("stuckchecknear") && StuckCheckNear(helper, sim)) return;
                 helper.RunOrig(sim);
             }
             finally
             {
+                WstAfter();
                 sStuckOn = sStuckCap = false;
                 PatchCounters()[NoStartCore.StuckOutcome(sStuckPlans, sStuckOk, last)]++;
                 UnGameSignal(sim, sStuckPlans, sStuckOk);  // unstuck (Unstuck.cs, docs/686 §18): a Sim with no way is looked at on its next failed plan
