@@ -64,6 +64,25 @@ gap is per stranded pet, not a paired A/B.
 
 ## 5. Open
 
-- Carried put-downs upstairs (EA design) still strand a pet until its family carries it out; docs/694 `petlock` covers the
-  failed trips meanwhile.
+- Carried put-downs: closed by §6 (built, see §6 for proof status).
 - Only one on arm; household pets (`petfloorhh`) not run.
+
+## 6. Carried put-downs (Sim.PutDownPet.Run) [measured s1201 / s1203, decompiled 1.67]
+
+Cause: a Sim carrying a puppy or kitten drops it with `Sim.PutDownPet`. The jig goes to `Destination` when the
+interaction has one, otherwise at the carrier's feet. Both can be a spot the pet cannot leave on its own:
+- s1201 (off): 14 `level 0 -> 1 ... doing PutDownPet, held by Sim` lines; NPC pets were left on home porches and in a
+  Central Park corner ringed by outdoor stairs. From there every GoHome failed in a few ms (results 16/18; s1121 had 87,
+  with the three pets sharing the first locked portal, the stairs at the start pocket).
+- s1203 (diag line on every put-down): all 12 level-ups came from put-downs where EA had already set `Destination`
+  (the same upstairs spot at Goth Manor, Mojo Goth); put-downs at the carrier's feet were never stranded.
+
+Fix (`PfPutDownHook` on `Sim.PutDownPet.Run`, same `petfloor` / `petfloorhh` scopes):
+- The drop spot (EA's `Destination`, else the carrier's position) is checked with the §3 stranded test, extended to level 0
+  (own route out fails while EA's adult check passes: a pocket behind stairs).
+- Stranded: `Destination` becomes the mailbox spot (§3), else the nearest of 8 random outdoor lot points the pet's own
+  route can leave. The carrier walks there; nothing pops or teleports. No such spot: EA's spot stays (5267).
+- Players' orders (priority UserDirected and up) are never changed.
+- `petlonghome`: a refused stranded spot falls back to the mailbox spot when the pet is unseen (5270).
+- Counters: 5271 put-downs moved, 5263 stranded put-downs seen, 5269 would-move with the fix off.
+- `petfloorlog`: one line per put-down (spot, room, lot, priority, stranded and why, or "player's order").

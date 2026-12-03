@@ -247,18 +247,20 @@ namespace Ts3Fixes
         {
             Sim actor = ia.Actor, pet = ia.Target;
             if (actor == null || !actor.IsHuman || !PfYoungPet(pet) || !PfAny()) return;
-            if (ia.Destination != Vector3.Invalid || ia.GetPriority().Level >= InteractionPriorityLevel.UserDirected)
+            if (ia.GetPriority().Level >= InteractionPriorityLevel.UserDirected)
             {
-                if (ShortcutOn("petfloorlog")) PfNote("put down asked: " + pet.FullName + " by " + actor.FullName + ", left to EA (" + (ia.Destination != Vector3.Invalid ? "destination set" : "player's order") + ")");
+                if (ShortcutOn("petfloorlog")) PfNote("put down asked: " + pet.FullName + " by " + actor.FullName + ", left to EA (player's order)");
                 return;
             }
-            Vector3 at = actor.Position;
+            // EA's own destination (a carry to a spot, e.g. up the porch stairs) is checked like the carrier's position (docs/887 section 6)
+            bool set = ia.Destination != Vector3.Invalid;
+            Vector3 at = set ? ia.Destination : actor.Position;
             Lot lot = LotManager.GetLotAtPoint(at);
             string why;
             bool stranded = PfStranded(pet, lot, at, out why);
             if (ShortcutOn("petfloorlog"))
-                PfNote("put down asked: " + pet.FullName + " by " + actor.FullName + " at " + Math.Round(at.x, 1) + "," + Math.Round(at.y, 1) + "," + Math.Round(at.z, 1)
-                    + " level " + actor.Level + " room " + actor.RoomId + " on " + (lot == null ? "none" : lot.Name) + ", priority " + ia.GetPriority().Level
+                PfNote("put down asked: " + pet.FullName + " by " + actor.FullName + (set ? " to its destination" : "") + " at " + Math.Round(at.x, 1) + "," + Math.Round(at.y, 1) + "," + Math.Round(at.z, 1)
+                    + " room " + World.GetRoomId(at) + " on " + (lot == null ? "none" : lot.Name) + ", priority " + ia.GetPriority().Level
                     + ", stranded " + (stranded ? "yes" : "no" + (why != null ? " (" + why + ")" : "")));
             if (!stranded) return;
             int[] c = PatchCounters();
