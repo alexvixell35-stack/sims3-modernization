@@ -121,7 +121,7 @@ Cost: three compares per updated effect.
   null word, skip and repair, the scan with null entries, the once-per-pair dump); the call-site stub against a fake
   update (runs with `ecx` = the effect, caller's `ebx` / `esi` / `edi` / `esp` kept, not run when skipped, runs after a
   repair). The stub test is compiled by MSVC only; it has not been executed here.
-- EA 1.69: five rows with no address yet; the section logs SKIP there.
+- EA 1.69: five rows with no address yet; the section logs SKIP there. Mapped 2026-12-03, see §10.
 - Not verified: anything in the game. The crash is about 1 in 100 sessions, so one run proves only that the hook is
   harmless.
 
@@ -202,3 +202,30 @@ wins, wrap), the vtable search, and (MSVC only, not executed here) the allocatio
 allocator, including a null return. EA 1.69: one more 0 row (`0x91A8CC`); the section logs SKIP there.
 
 Run with `[SwarmGuard] Enabled=1 Scan=1 Trace=1` on the storm jobs.
+
+## 10. EA app 1.69.47 addresses (2026-12-03, `bugfix/swarmguard-ea169-1203`) [verified: static, no game run]
+
+Method as for the other EA rows (docs/232, docs/68 §7): `tools/sigmap.ts gen` on the Steam exe with the sites below,
+`sigmap.ts match` against the EA memory image (`probe-out/ts3-ea169.bin`), then dumpbin disassembly of both builds
+(Steam `game-copy/bin/TS3W.exe`, EA `probe-out/ts3-ea169-file.exe`) with every 6-8 digit hex operand masked and the two
+listings diffed. Every signature matched exactly once in EA.
+
+| Steam 1.67 | EA 1.69.47 | What | Evidence |
+|---|---|---|---|
+| `0x91BC0A` | `0x91C2DA` | effect update call site | sigmap unique; `mov ecx, edi` / `call 0x92E690` in both; the whole caller `0x91BAB0` -> `0x91C180` (0x3F0 bytes, 304 instructions) is identical with addresses masked (group `+0x30` / `+0x34`, `+0x18`, effect flags `+0x44` bit 2, `+0x40`, `+0x258`) |
+| `0x92E0C0` | `0x92E690` | effect update | sigmap unique; the site's rel32 targets it; first 0x300 bytes identical masked (`and [esi+44h], ~4`, `call [[esi+4]+44h]`, plain thiscall) |
+| `0x1042570` | `0x108D598` | cVisualEffect vtable (+0) | constructor `0x92FA00` -> `0x92FFD0` (sigmap unique, identical masked) writes `+0` / `+4` / `+8` in the same order; each of the three dwords occurs exactly once in the EA image (the constructor), as on Steam |
+| `0x1042528` | `0x108D550` | interface vtable (+4) | the constructor's third word; `tools/exe-addr-map.ts` vtable vote 47 of 47, shift 0; slot `+0x44` holds `0x930800` (Steam `0x930230`, +0x5D0 like the other effect code) |
+| `0x1042520` | `0x108D548` | +8 vtable | the constructor's fourth word; slots 0..11 shift +0x5D0 like the other two |
+| `0x91A8CC` | `0x91AF9C` | Trace: allocation call | sigmap unique; same six pushes (`0x280` and a pointer operand) and `call 0x4E41E0` (`0x4E3F90`'s existing EA row), `add esp, 18h` after; `0x91A870` -> `0x91AF40` identical masked |
+
+The effect layout the guard reads (`+0x14` refs, `+0x18` / `+0x1C` name, `+0x40`, `+0x44`) is the constructor's and
+the update's on both builds (identical instructions). One limit: the Trace dump's vtable search window
+`vt4 - 0xAD000 .. vt4 + 0x103000` is Steam's `.rdata`; on EA it covers `0xFE0550..0x1190550` of `.rdata`
+`0xFDF000..0x119AB29`, so a vtable in the first 0x1550 or the last ~0xA5D9 bytes of EA `.rdata` reads "none found"
+(log text only, Trace=1 only).
+
+Code: the EA rows are filled in `ts3addr-ea169.h`; the `ts3a_noaddr` SKIP in `InstallSwarmGuard` is now retail-only
+(`TS3A_RETAIL`, whose rows stay 0), so the Steam and retail asi compile as before. `tools/ea-ini.ts` keeps
+`[SwarmGuard]` for EA. Read-back on EA: the same `OK   swarm guard: ...` line as Steam, with `0x0108D550` as the wanted
+word. Ledger docs/51 §647.

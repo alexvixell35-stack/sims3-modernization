@@ -16,3 +16,16 @@ Rodney chose: stable v0.3.3 after the gates (option 2). #724 closed (superseded 
 5. Atlas scrub: `node tools/publish-public.ts release v0.3.3 --native-version 0.36.309 --message-file <msg> --ini game-copy/ts3native.ini.m1203 --package game-copy/ts3fixes.package.m1203` dry run; stop on any Atlas doc, result or queue in the file list.
 6. Same with `--yes` (GH_TOKEN="$PERSONAL_GITHUB_TOKEN"). Then: public CI on the sync and the tag build including the `release` job all green (non-`-exp.` tag); record run ids. Zero failures; no contributor PR merges.
 7. Close-out: release URL + assets, PLAN.md entry, re-enable the "TS3 Experimental Release" task if still disabled, remove worktrees (junction link only).
+
+## EA 1.69 parity (Lenovo, 2026-12-03)
+
+Notes for the v0.3.3 release notes.
+
+- EA smoke of m1203 run 1: everything passed (`ts3native 0.36.309-m1203` + `release: 0.36.309-m1203 EA`, 8 MonoJit read-backs, JIT no faults, save/quit/reload PASS, 0 script errors) except the [YieldRefuseDiag] read-back. Fixed by 8758b2a28; rerun in progress on Lenovo.
+- EA-only gaps:
+  1. [YieldRefuseDiag] is off on EA (throw-block bytes checked on TS3W 1.67 only; EA row 0x00E593B7 unresolved; logging only).
+  2. [SwarmGuard] is ON on Steam, zeroed on EA (swarmguard.cpp row unresolved).
+  No other Steam-ON section is off on EA.
+- The tag must build from a master that contains cd6c2692e (EA version) and 8758b2a28 (EA ini).
+- Follow-up, not v0.3.3: tools/ini-sections.json misses 15 sections (incl. LotHub, PcCheck, YieldRefuseDiag) and is stale for 18. A refresh changes other EA sections ([Rewind] zeroed via a file-level hit in dxdiagcache.cpp) and needs its own EA review.
+- Lenovo EA queues run with --no-publish (one auto-publish attempt failed and pushed nothing).
