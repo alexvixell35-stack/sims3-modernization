@@ -163,6 +163,24 @@ export function loadRuns(dir: string): Run[] {
   return out;
 }
 
+// Load screens (docs/901 §1.2): a hitch before the first `Handlers.LoadWorld` line is game start (main menu boot, the
+// initializers' Assembly.GetTypes walks), one from a `Handlers.LoadWorld` line to the next `routesnap world event 7` line is
+// the world load (every object's OnStartup / AddInteraction). Those frames are load-screen time, not play hitches.
+export type LoadPhase = 'startup' | 'world load' | null;
+export function loadPhases(lines: string[]): (i: number) => LoadPhase {
+  const loads: [number, number][] = [];
+  let first = -1;
+  for (let i = 0; i < lines.length; i++) {
+    if (!lines[i].includes('Handlers.LoadWorld')) continue;
+    if (first < 0) first = i;
+    let j = i + 1;
+    while (j < lines.length && !lines[j].includes('routesnap world event 7') && !lines[j].includes('Handlers.LoadWorld')) j++;
+    loads.push([i, j]);
+    i = j - 1;
+  }
+  return (i: number) => first < 0 ? null : i < first ? 'startup' : loads.some(([a, b]) => i > a && i < b) ? 'world load' : null;
+}
+
 export const LOCK_KINDS = new Set(['lock', 'held', 'reserved', 'synclock']);
 const unit = (i: Issue) => i.kind === 'lock' ? `, wait ${(i.ms / 1000).toFixed(1)} s total, max ${i.max} ms` : i.kind === 'held' && i.ms ? `, ${i.ms} sim-min total, max ${i.max}` : '';
 export function renderRows(rows: Issue[]): string[] {
@@ -171,6 +189,8 @@ export function renderRows(rows: Issue[]): string[] {
 
 function selfCheck() {
   const ok = (x: boolean, w: string) => { if (!x) { console.error('log-issues self-check FAILED: ' + w); process.exit(1); } };
+  const lp = loadPhases(['boot', 'ts3fixes: play: ui tasks 0 -> 1 by OneShotFunctionTask..ctor < Handlers.RunAsync < Handlers.LoadWorld', 'hitch', 'routesnap world event 7 #3', 'live']);
+  ok(lp(0) === 'startup' && lp(2) === 'world load' && lp(4) === null && loadPhases(['x'])(0) === null, 'load phases');
   const log = [
     'ts3fixes: routefail: Matty Crewe 0x14BC00F55FA12DB0 YoungAdult active, ReadBook target BookGeneral, PlanFromPoint sync FailedBecauseDestinationPortalLocked blocker None, goal 815.1,29.4,1658.2',
     ...Array(5).fill('ts3fixes: routefail: William Fangmann 0x14BC00F55FA12DD0 YoungAdult active, SocialInteractionB target Sim, Replan sync FailedBecauseNoPathToDestination blocker Object 0x48EE0034EA1BE0E0 Sim at 501.9,34.1,1535.6'),
