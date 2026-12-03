@@ -19,10 +19,11 @@ namespace Ts3Fixes
     // nothing remembers it: GoToLot / VisitCommunityLot have no failure memory, autonomyfailcooldown never counts a locked
     // plan (a privacy lock clears on its own), objfailmemo leaves Lot targets to the trip code. So each new trip plans
     // again (2-3 plans, 0.2-1 s of route worker each) and fails again (SV storm runs: 15-700 such plans a run, 2-5 pets).
-    // Record: GoToLot.Run / VisitCommunityLot.Run (the trip hooks in Fixes.cs) of an owned pet returned false, a plan
+    // Record: GoToLot.Run / VisitCommunityLot.Run / GoHome.Run (the trip hooks in Fixes.cs) of an owned pet returned false, a plan
     // in that Run failed DestinationPortalLocked (any plan: EA's route-failure step plans a short walk after it), it still stands on the same lot, level and room, and no door of its lot or
     // the target lot refuses it (CommonDoor.IsAllowedThrough: a door lock the player set is never part of the memo), unless it is
-    // a puppy or kitten on an upper level (stairs refuse it before any door; s1001a: Morgan Alto, level 1, 13 locked plans). The memo
+    // a puppy or kitten on an upper level or whose locked plan named stairs (stairs refuse it before any door; s1001a: Morgan
+    // Alto, level 1, 13 locked plans; s1121: 3 puppies and a kitten in Central Park, 87 GoHome plans, docs/694 section 7). The memo
     // row is (pet; lot, level, room, age; the lot's portal cache version, which EA bumps on every lock change, privacy and
     // build / buy refresh) with the target lots that failed.
     // Refuse: a later trip of that pet to a remembered lot, or to any lot once 2 different lots failed from that spot (the
@@ -38,7 +39,7 @@ namespace Ts3Fixes
     public static partial class Fixes
     {
         sealed class PlkRow { public ulong Lot; public int Level, Room, Age, Version; public long Until; public List<ulong> Lots = new List<ulong>(); }
-        sealed class PlkRun { public bool Locked; public string Blocker; }
+        sealed class PlkRun { public bool Locked; public string Blocker; public ulong BlockerId; }
 
         static readonly Dictionary<ulong, PlkRow> sPlkRows = new Dictionary<ulong, PlkRow>();
         static readonly Dictionary<ulong, PlkRun> sPlkRuns = new Dictionary<ulong, PlkRun>();
@@ -83,6 +84,8 @@ namespace Ts3Fixes
             return null;
         }
 
+        static bool PlkStairs(ulong id) { return id != 0 && GameObject.GetObject(new ObjectGuid(id)) is Stairs; }
+
         static bool PlkCovers(PlkRow r, Lot target) { return r.Lots.Count >= 2 || r.Lots.Contains(target.LotId); }
 
         static string PlkWho(Sim s)
@@ -93,7 +96,7 @@ namespace Ts3Fixes
 
         static string PlkLotName(Lot l) { return l == null ? "?" : "'" + l.Name + "'" + (l.IsCommunityLot ? " com" : " res"); }
 
-        // the trip hooks (Fixes.cs GoToLotHook / VisitCommunityLotHook), before EA's Run: true = end the trip now
+        // the trip hooks (Fixes.cs GoToLotHook / VisitCommunityLotHook / GoHomeHook), before EA's Run: true = end the trip now
         static bool PlkBefore(Sim s, Lot target, InteractionInstance ia, string kind)
         {
             if (sPlkRows.Count == 0 && sPlkRuns.Count == 0 && !PlkAny()) return false;
@@ -119,7 +122,7 @@ namespace Ts3Fixes
                 }
                 PlkRun run;
                 if (!sPlkRuns.TryGetValue(s.ObjectId.Value, out run)) { run = new PlkRun(); sPlkRuns[s.ObjectId.Value] = run; }
-                run.Locked = false; run.Blocker = null;
+                run.Locked = false; run.Blocker = null; run.BlockerId = 0;
                 return false;
             }
             catch (Exception) { PatchCounters()[5246]++; return false; }
@@ -134,6 +137,7 @@ namespace Ts3Fixes
             if (ok || res.mType != RoutePlanResultType.FailedBecauseDestinationPortalLocked) return;
             run.Locked = true;  // any locked plan of the trip (EA's route-failure step plans a short walk after it, which may succeed)
             run.Blocker = res.mBlockerType + (res.mBlockerObjectId != 0 ? " " + RflBlocker(res.mBlockerObjectId) : "");
+            run.BlockerId = res.mBlockerObjectId;
         }
 
         // the trip hooks, after EA's Run
@@ -153,9 +157,10 @@ namespace Ts3Fixes
                 string where = PlkWho(s) + " " + kind + " to " + PlkLotName(target) + " from " + PlkLotName(cur) + (cur == s.LotHome ? " (home)" : "")
                     + " level " + s.Level + " room " + s.RoomId + (s.IsOutside ? " outside" : " inside") + " at " + V(s.Position)
                     + ", doors refusing it here " + doors + ", there " + tdoors + ", blocker " + run.Blocker;
-                // a puppy or kitten on an upper level: Stairs.IsAllowedThrough refuses it whatever the doors say, so a door lock
-                // on the lot is not what holds it (the row still drops at any lock change: the portal version)
-                bool upstairs = s.Level > 0 && (s.SimDescription.IsPuppy || s.SimDescription.IsKitten);
+                // a puppy or kitten on an upper level, or whose locked plan named stairs (a level-0 spot ringed by outdoor stairs):
+                // Stairs.IsAllowedThrough refuses it whatever the doors say, so a door lock on the lot is not what holds it (the row
+                // still drops at any lock change: the portal version)
+                bool upstairs = (s.SimDescription.IsPuppy || s.SimDescription.IsKitten) && (s.Level > 0 || PlkStairs(run.BlockerId));
                 if (!upstairs && (doors > 0 || tdoors > 0)) { c[5244]++; if (log) PlkLine("not recorded (a door lock) " + where); return; }
                 int version = cur.GetObjectCacheVersion<IPortalConnectionObject>();
                 PlkRow r = PlkLive(s, cur);

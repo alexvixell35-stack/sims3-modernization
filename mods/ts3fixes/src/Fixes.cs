@@ -3219,6 +3219,10 @@ namespace Ts3Fixes
             public bool RunHook()
             {
                 PlhBefore(Actor, Target, SimFollowers, "gohome");  // docs/656 §8.2 petlonghome (PetLongHome.cs): pets only, off by default
+                // petlock (PetLock.cs, docs/694 section 7): a pet's walk home that failed locked from this spot ends at once; after
+                // petlonghome, so an unseen pet that petlonghome can place is placed first
+                if (PlkBefore(Actor, Target, this, "GoHome")) return false;
+                Lot plkFrom = Actor.LotCurrent;
                 // docs/560 gohomewalk: EA requests WalkStyle on the Sim and never unrequests it
                 int ghBefore = -1;
                 if (WalkStyle != Sims3.Gameplay.Actors.Sim.WalkStyle.AutoSelect && ShortcutOn("gohomewalk")) ghBefore = GhWalkCount(Actor, WalkStyle);
@@ -3268,7 +3272,11 @@ namespace Ts3Fixes
                     EndCommodityUpdates(true);
                     return true;
                 }
-                finally { if (ghBefore >= 0) GhWalkRelease(Actor, WalkStyle, ghBefore); }
+                finally
+                {
+                    if (ghBefore >= 0) GhWalkRelease(Actor, WalkStyle, ghBefore);
+                    PlkAfter(Actor, Target, Actor.LotCurrent == Target, plkFrom, "GoHome");  // petlock: on the home lot = success (Run has many exits)
+                }
             }
             public bool RunOrig() { return false; } // receives GoHome.Run's original header
             // houseboatgangwayrescue (HouseboatGangwayRescue.cs): EA's GoHome.Run gave up; a Sim marked by a no-path gangway leg
