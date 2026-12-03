@@ -11198,10 +11198,10 @@
       "at": "2026-12-02T16:00:00.000Z"
     },
     {
-      "id": "fixes-2716",
+      "id": "fixes-4046",
       "kind": "fixes",
-      "from": 2716,
-      "to": 2716,
+      "from": 4046,
+      "to": 4046,
       "by": "alexvixell35-stack",
       "what": "burnttilefloor expired tiles renewed together (BurntTileFloor.cs), contributor range, reserved by hand: free in source, registry and open PRs",
       "at": "2026-12-03T21:30:00.000Z"
