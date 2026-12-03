@@ -535,7 +535,9 @@ namespace Ts3Agent
             new[] { new[] { "romantically approached" }, new[] { "brush off" } },
             // Career event (2026-11-05 v027-numbers-clean bp: "Lala now has a higher ranking position ... asked to think about whether or not that
             // employee should keep their job", buttons 'fire fire' / 'k...' / one more): no safe word, 60 s pause stop. Keep the employee.
-            new[] { new[] { "tough decision" }, new[] { "keep", "retain", "don't fire" } },
+            // Political career variant (2026-12-03 BP apartment save, run stopped at 11.6 min: "<Sim> is given the name of a co-worker ... Should
+            // <Sim> keep the co-worker or let them go?" buttons 'let go' / 'keep'): same choice, keep the co-worker.
+            new[] { new[] { "tough decision", "keep the co-worker or let them go" }, new[] { "keep", "retain", "don't fire" } },
             // A Sim asks the active Sim for advice (#241, 2026-11-03 old-play-sample: "...I'm absolutely in love with 3 different people... What do I do?"
             // buttons '"have a casual date with all 3..."' / '"i'm not a dating hotline..."'): both answers are quoted speech, no safe word,
             // AutoDialog threw and the run stopped. The declining answer starts no date and changes no relationship.
