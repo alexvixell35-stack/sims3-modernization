@@ -219,6 +219,7 @@ export const EXEMPT: Record<string, string> = {
   // alexvixell35-stack autonomy quality PR (2026-11-18): soak counters, no forced trigger yet
   poolnolane: 'EA bug fix (PoolNoLane.cs): needs a pool whose Inside lane slots are all disabled; no forced trigger yet, judged by soak counters 1348-1350',
   autonomyfailcooldown: 'route-failure cooldown for NPC autonomy (AutonomyFailCooldown.cs): needs an NPC whose route to one object keeps failing; judged by soak counters 1360-1369 and its routefail lines, no forced repro',
+  autonomyfailcooldownhh: 'household scope of autonomyfailcooldown (AutonomyFailCooldown.cs, 2026-12-03): pure rules AfcRow.HhScope / HhRefuse checked in tools/selftest/autonomyfailcooldown; needs a household Sim whose route to one object keeps failing; judged by soak counters 2711-2713 next to 1360-1369 in natural runs with the switch on, no forced repro',
   venuepicktime: DIAG + ' (VenuePickTime.cs: venue arrival pick timing, logging only)',
   venuepickfast: 'timing only (VenuePickTime.cs): one yield before each venue arrival motive search of an NPC; judged by venuepicktime in soaks, no forced repro',
   // 2026-11-20 import of Dalexlol #503: natural soak runs are the evidence (counters moved, 0 problems); no forced repro

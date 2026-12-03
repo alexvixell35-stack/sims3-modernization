@@ -69,6 +69,16 @@ namespace Ts3Fixes
         // an autonomy scoring call may be refused: the search's flags say autonomous and not user-directed (EA:
         // Autonomy.GetDefaultSearchFlags gives PieMenuChoices UserDirected, every other search Autonomous)
         public static bool AutonomousOffer(bool autonomousFlag, bool userDirectedFlag) { return autonomousFlag && !userDirectedFlag; }
+
+        // household scope (autonomyfailcooldownhh, 2026-12-03): a Sim the player does not control is always covered; a
+        // household, selected or unknown-scope Sim (IsPlayerSim) only with the hh switch on, else exempt as before
+        public const int kHhNo = 0, kHhCovered = 1, kHhExempt = 2;
+        public static int HhScope(bool playerSim, bool hhOn) { return !playerSim ? kHhNo : hhOn ? kHhCovered : kHhExempt; }
+
+        // a covered household Sim's cooled offer is refused only while its lowest physical need (hunger, bladder, energy,
+        // hygiene; EA's scale -100..100) is above kHhNeedFloor: a Sim in need may try an object again as EA would
+        public const float kHhNeedFloor = -40f;
+        public static bool HhRefuse(int scope, float lowestNeed) { return scope != kHhExempt && (scope == kHhNo || lowestNeed > kHhNeedFloor); }
     }
 
     // One row per Sim and interaction definition type (2026-11-18): the distinct targets whose route failed inside the window,

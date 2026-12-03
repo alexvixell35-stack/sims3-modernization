@@ -136,6 +136,14 @@ static class AutonomyFailCooldownTest
                 Check(row.Cooling(now, L) == cool, "random cooling " + round + "/" + i);
             }
         }
+        // household scope (autonomyfailcooldownhh): exempt without the switch, covered with it, refused only above the need floor
+        Check(AfcRow.HhScope(false, false) == AfcRow.kHhNo && AfcRow.HhScope(false, true) == AfcRow.kHhNo, "hh: a townie is always covered");
+        Check(AfcRow.HhScope(true, false) == AfcRow.kHhExempt, "hh: household exempt with the switch off");
+        Check(AfcRow.HhScope(true, true) == AfcRow.kHhCovered, "hh: household covered with the switch on");
+        Check(AfcRow.HhRefuse(AfcRow.kHhNo, -100f), "hh: a townie in need is still refused (old behaviour)");
+        Check(!AfcRow.HhRefuse(AfcRow.kHhExempt, 100f), "hh: an exempt Sim is never refused");
+        Check(AfcRow.HhRefuse(AfcRow.kHhCovered, 0f) && AfcRow.HhRefuse(AfcRow.kHhCovered, AfcRow.kHhNeedFloor + 1f), "hh: covered, needs fine: refused");
+        Check(!AfcRow.HhRefuse(AfcRow.kHhCovered, AfcRow.kHhNeedFloor) && !AfcRow.HhRefuse(AfcRow.kHhCovered, -90f), "hh: covered, a need at or below the floor: let through");
         Console.WriteLine(sFail == 0 ? "autonomyfailcooldown self-test: OK" : "autonomyfailcooldown self-test: " + sFail + " FAILED");
         return sFail == 0 ? 0 : 1;
     }
