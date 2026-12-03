@@ -18,7 +18,8 @@
 #ifdef TS3N_RFTEST
 #define TS3NATIVE_VERSION "0.36.189-rftest1"  // docs/89 §18: repro ops 30-34, never a release
 #else
-#define TS3NATIVE_VERSION "0.36.309-m1203"  // master set m1203 (stable v0.3.3 gate set: m1201 + yieldrefuse.cpp fix; counters v229, 6902 int32)
+#define TS3NATIVE_VERSION "0.36.310-m1203d"  // release/v033-depth128 set m1203d: m1203 + [Interp] Depth128 ON (#816, docs/873); counters v229, 6902 int32
+// was "0.36.309-m1203"  // master set m1203 (stable v0.3.3 gate set: m1201 + yieldrefuse.cpp fix; counters v229, 6902 int32)
 // was "0.36.308-m1201"  // master set m1201 (merge of feature/monojit-lazyretvt-1129 jit1129c: bar service RunBehavior via a delegate, [YieldRefuseDiag]; counters v229, 6902 int32)
 // was "0.36.308-m395"  // master set m395-1129
 // was "0.36.308-jit1129c"  // feature/monojit-lazyretvt-1129 on master 81da78314
@@ -6736,6 +6737,8 @@ static void SlimWait();
 #include "p10.cpp"
 #include "a10.cpp"
 #include "simloop.cpp"
+#include "interpdepth.h"  // docs/873: [Interp] Depth128 record base (before monothread, mintcall, monojit)
+#include "interpdepth.cpp"
 #include "monothread.cpp"
 #include "lotstream.cpp"
 #include "jobqueue.cpp"
@@ -7136,6 +7139,7 @@ static void Run(HMODULE self) {
         RewindOfflineInit(ini);  // before the game's online code runs
         InstallCrashReport(ini, log);
         ApplyGc(ini);
+        keepLog = ApplyInterpDepth(ini) || keepLog;  // docs/873: before any script runs and before [MonoThread], [MonoFast], [MonoJit]
         bool cache = ApplyRouteCache(ini);
         bool worker = ApplyRouteWorker(ini);
         g_hhToo = Clamp(GetPrivateProfileIntW(L"Experimental", L"HouseholdToo", 0, ini), 0, 1);  // docs/271

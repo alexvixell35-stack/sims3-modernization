@@ -729,7 +729,7 @@
       "on": {
         "ini": {
           "DoorFast": {
-            "Mode": "2"
+            "Mode": "1"
           }
         },
         "tunables": {
@@ -750,7 +750,7 @@
         "docs/data/results/2026-11-29-queue-doorfast-shadow-ip-1129.md (ip-doorfast-shadow PASS 12.2 min, Baseline-IP-Spring, Mode=1 shadow + doormirror + EaCrashFixes.LotLevelPastEnd=1: dfAsks +128716, dfMatch +89195, dfFail 0, dfMisA..dfMisG 0, 0 crashes)",
         "docs/269-door-fast-path.md"
       ],
-      "reason": "Rodney 2026-11-29 (#395): clean IP shadow = ON; master default [DoorFast] Mode=2 (NPC asks only: household, selected and unknown-scope actors and doors predicted locked always asked) + doormirror ON since the merge"
+      "reason": "Rodney 2026-11-29 (#395): clean IP shadow = ON; master default [DoorFast] Mode=1 since 2026-12-03 (Rodney: Dalexlol saw the first Mode=2 mismatch; Mode=2 returns after the fix is re-proven); was Mode=2 (NPC asks only: household, selected and unknown-scope actors and doors predicted locked always asked) + doormirror ON since the merge"
     },
     {
       "id": "watchdogbusydefer",

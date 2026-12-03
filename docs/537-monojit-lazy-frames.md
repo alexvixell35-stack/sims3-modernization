@@ -1268,3 +1268,24 @@ I8Tmpl turns 114 exits into native code. YbInline's sites replace lazy calls in 
 **`[YieldRefuseDiag]`** (yieldrefuse.cpp, counters v229 yr*, Enabled=1 in code and ini, MaxLines 16: light key logging): a detour at 0xE593B7 re-runs that test on the same state and records and logs once per refusal `yieldrefuse: EA yield refused #n (thread t): cause <which> at record i; depth (state+0x140) d, state+0x148 f; in <method> ip 0x..; records: [0] fin=.. <method> ...` (first 16 records, the rest counted). Logging only: the stolen bytes run unchanged and the exception stays EA's. Bytes checked at install (else SKIP); TS3W 1.67 only (EA 1.69: SKIP). Selftest: the decoder (flag clear, finally at 1, .cctor at 2, none, 21 records capped at 16, unreadable state) and the hook on a fake interpreter frame (counters, line cap). Counters: yrOn, yrRefusals, yrFlagClear, yrLinesDropped.
 
 **Release smoke jit-release-smoke-1129** (0.36.308-jit1129b + shipped ini, BP Mode=1, 1 save/reload cycle): the known ScriptError is reported, not a FAIL; if it fires, its `yieldrefuse:` line must be in ts3native.log. Result: see docs/data/results/2026-11-29-queue-jit-release-smoke-1129.md.
+
+### 40.1 EA app 1.69.47 address (2026-12-03, `bugfix/swarmguard-ea169-1203`) [verified: static, no game run]
+
+The throw block `0xE593B7` is `0xE59407` on EA 1.69.47 (+0x50, like the mapped neighbours `0xE59236` -> `0xE59286` and
+`0xE593DF` -> `0xE5942F`). Evidence: `tools/sigmap.ts` masked signatures of `0xE593B7`, the `sim_sleep` call `0xE593A7`,
+the CheckYieldingContext paths `0xE5450C` / `0xE5454C` and the may-yield test `0xE53550` each match once in the EA memory
+image (`0xE59407`, `0xE593F7`, `0xE5455C`, `0xE5459C`, `0xE535A0`; the last equals its existing row); `0xE593F7` calls
+`0xE535A0`. dumpbin listings of the whole interpreter function (Steam `0xE53EB0`, EA `0xE53F00`, frame `0x4C74` in both)
+are identical up to its `ret` with 6-8 digit operands masked, so everything `YrThrowHook` reads holds: `[ebp+8]` state,
+`[ebp-8]` frame, records at `ebp-0x4C74` (`lea ecx, [ebp-4C74h]` at `0xE593EF`), `edi` = ip (`mov [ebx+1Ch], edi`
+after the throw block), and the test's offsets `+0x140`, `+0x148`, stride `0x130`, `+0x128` (`0xE53550` -> `0xE535A0`
+identical masked). The 8 stolen bytes differ in the push operand only: EA `8B 5D F8 68 CC 91 0D 01` (`push 0x10D91CC`);
+both pointers hold the string `Attempting to yield in a non-yielding context!`. That is a new `ts3bytes-ea169.h` row
+(`0xE59407`, 8 bytes, "ported"), which `ExpectedAt` uses instead of the Steam literal on EA; the Steam `kYrThrow` and the
+Steam path are unchanged. The trampoline copies the live bytes, so the push operand is EA's own. The same identity (all 7025 instructions at +0x50, ebp/esp operands identical unmasked) maps the 22 `[Interp] Depth128` fields, docs/873 §8.
+
+Code: `ts3addr-ea169.h` row filled; the SKIP in `ApplyYieldRefuseDiag` is retail-only (`TS3A_RETAIL`, row still 0) and
+`tools/ea-ini.ts` `eaSkipKeys` ignores SKIP lines inside retail-only blocks (`#ifdef TS3A_RETAIL`, non-negated `defined(TS3A_RETAIL)`), so it no longer reads it
+as an EA SKIP: the EA ini keeps `[YieldRefuseDiag]`. Read-back on EA: `OK   detour yield refusal throw (yieldrefusediag)
+at 0x00E59407` and `OK   yield refusal diag (docs/537 §40): EA yield refusals logged with cause, depth and records
+(MaxLines 16), logging only`. Ledger docs/51 §648.

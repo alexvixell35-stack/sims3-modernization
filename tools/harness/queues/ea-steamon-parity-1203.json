@@ -1,0 +1,404 @@
+{
+ "note": "ea-steamon-parity-1203 (2026-12-03, EA laptop, TS3_MACHINE=ea-laptop TS3_LAUNCH=ea, correctness only): first live read-back of the EA 1.69.47 rows for the six Steam-ON features that had an EA gap (docs/369 audit): [SwarmGuard] (docs/678 §10), [YieldRefuseDiag] (docs/537 §40.1), [Crash] HeapCall (docs/260 §10), [S3SSCompat] StaleWriteGuard (docs/539 §22.1; this laptop has no S3SS, so only 'not loaded' is expected), [AutShadow] Satb cold park (docs/206 §18.1; no start-up line, SKIP forbidden), [Fixes] ExitHookDiag (docs/67 §47.1) on kit game-copy/eam1203sg/. Job 1: BP smoke as ea-smoke-v033-m1203 plus every feature's line. Job 2: repro swarm-guard-storm on Baseline-IP-Spring with Scan=1: the guard's update counter rises. Total [est 24 min].",
+ "agentPackage": "game-copy/ts3agent.package.eam1203sg",
+ "rewind": "auto",
+ "jobs": [
+  {
+   "id": "bp-ea-parity-smoke-m1203sg",
+   "note": "[est 12 min] [natural play, no cheats] EA eam1203sg smoke, Baseline-BP-Spring, shipped EA rc ini: ONE save-reload cycle (play 3 min, save, quit to menu, load, play 2 min). Pass: read-backs (version, release EA, host, 8 MonoJit switches) plus the new EA lines of [SwarmGuard] (call site, Repair=0 Scan=0), [YieldRefuseDiag] (detour at 0x00E59407 + OK line), [Crash] HeapCall (AV count at 0x00657517), [Fixes] ExitHookDiag (2 of 2 calls, diag on), [S3SSCompat] (not loaded, or on and redirecting), no SKIP of any and no 'SKIP autshadow satb cold park', JIT clean, 0 script errors. Known rare quit-time ScriptError and NRaas StackOverflowException are REPORTED, not FAIL.",
+   "asi": "game-copy/eam1203sg/ts3native.asi",
+   "iniBase": "game-copy/eam1203sg/ts3native.ini",
+   "fixesPackage": "game-copy/eam1203sg/ts3fixes.package",
+   "stopQueueOnFail": true,
+   "gameArgs": [
+    "-disablestoryprogression"
+   ],
+   "save": "Baseline-BP-Spring",
+   "ini": {
+    "UserDiag.Enabled": 1
+   },
+   "logRequire": {
+    "OK   mono jit \\(docs/527\\): Mode=1, .*VtOps=1, .*NewVt=1, ": 1,
+    "^OK   mono jit yield bodies \\(docs/537 .{1,2}36, .{1,2}37\\): YieldBodies=1, \\d+ rows; region code only .*YieldBodiesClauses=1 \\(\\d+ clause rows": 1,
+    "^OK   mono jit i8 templates \\(docs/537 .{1,2}39\\): I8Tmpl=1, 21 templates": 1,
+    "^OK   mono jit yield-body inlining \\(docs/537 .{1,2}39\\): YbInline=1, 4 keys": 1,
+    "^jit: LazyRetVt=1: ret\\.vt returns natively.*rows in force$": 1,
+    "^OK   mono jit core-mod match \\(docs/537 .{1,2}34\\): CoreModMatch=1, \\d+ normalized rows": 1,
+    "^jit: compiled ": 1,
+    "^jit: refusals by reason \\(first tick\\)": 1,
+    "^jit: lazy ret\\.vt \\S+ \\(\\d+ bytes\\)": 1,
+    "^ts3native 0\\.36\\.309-m1203 ": 1,
+    "^release: 0\\.36\\.309-m1203 EA$": 1,
+    "^ts3native 0.36.309-m1203 ": 1,
+    "^release: 0.36.309-m1203 EA$": 1,
+    "^host build: EA app 1.69.47": 1,
+    "^OK   swarm guard \\(effect update call in SwarmManager_UpdateEffectGroup\\): 1 call sites": 1,
+    "^OK   swarm guard: Repair=0 Scan=0 ": 1,
+    "^OK   detour yield refusal throw \\(yieldrefusediag\\) at 0x00E59407": 1,
+    "^OK   yield refusal diag \\(docs/537 .{1,2}40\\): EA yield refusals logged": 1,
+    "^OK   crash log: heapcall detector \\(docs/51 .{1,2}948\\): .*AV count at 0x00657517$": 1,
+    "^OK   exit hooks \\(docs/67 .{1,2}47\\): TriggerService remove calls 2 of 2 checked \\(0x0077A8F0 IC, 0x007F103F teardown\\), log only \\(ExitStaleHooks=0\\); diag on \\(teardown list on, map names on\\)": 1,
+    "^s3ss compat: (Sims3SettingsSetter\\.asi not loaded at start, stale write guard not installed|stale write guard on .*redirected to the live WorldManager\\+0xEC)": 1
+   },
+   "logForbid": {
+    "jit verify MISMATCH": 0,
+    "jit: fault": 0,
+    "jit verify: .* off for the session": 0,
+    "^FAIL mono jit": 0,
+    "^SKIP (swarm guard|yield refusal diag)": 0,
+    "^(SKIP|PART) exit hooks": 0,
+    "^SKIP autshadow satb cold park": 0,
+    "skipped \\(EA 1\\.69\\)": 0
+   },
+   "scriptErrorsMax": 0,
+   "scriptErrorsReport": [
+    "Attempting to yield in a non-yielding context",
+    "StackOverflowException: The maximum stack depth for the interpreter has been exceeded"
+   ],
+   "run": {
+    "script": [
+     "save-reload.ts",
+     "--world",
+     "BP",
+     "--play",
+     "3",
+     "--after",
+     "2",
+     "--cycles",
+     "1",
+     "--no-direct",
+     "--name",
+     "SaveReload-BP-eam1203sg",
+     "--native",
+     "jitRegionKB,jitFaults,jitMismatch,jitRefused"
+    ]
+   },
+   "timeoutMin": 25,
+   "pinReason": "EA 1.69.47 set eam1203sg (bugfix/swarmguard-ea169-1203 6da7fabdf = dev/master 110b6ac8e + EA 1.69.47 rows for [SwarmGuard] (docs/678 §10), [YieldRefuseDiag] (docs/537 §40.1), [Crash] HeapCall (docs/260 §10), [S3SSCompat] StaleWriteGuard (docs/539 §22.1), [AutShadow] Satb cold park (docs/206 §18.1), [Fixes] ExitHookDiag (docs/67 §47.1)): ts3native-ea169.asi.eam1203sg (0.36.309-m1203, sha256 52028979f911; the version string equals eam1203's, the OK lines below tell them apart: eam1203 logs SKIP), ts3native-ea169.ini.eam1203sg (EA rc ini 6fecdbd6301d = eam1203's + [SwarmGuard] / [YieldRefuseDiag] Enabled=1), ts3fixes.package.eam1203sg (c3999e5bdcd1, = eam1203), ts3agent.package.eam1203sg (22696c34c103, = eam1203)"
+  },
+  {
+   "id": "ip-ea-swarm-guard-storm-m1203sg",
+   "note": "[est 12 min] [stress: forced route storm] repro swarm-guard-storm (repros.json, docs/678) on EA eam1203sg, Baseline-IP-Spring, job ini [SwarmGuard] Scan=1 (Repair=0): 40 forced routes every 30 s for 4 min. Pass: the guard's start lines with Scan=1, its minute line 'swarm guard: updates N, ...' with N > 0 (the effect update runs through our stub on EA), the [YieldRefuseDiag] OK line and the HeapCall / ExitHookDiag / S3SSCompat start lines, no SKIP of any (incl. the Satb cold park), no crash, 0 script errors. A hit ('update found' / 'scan found') is reported in the log, not a FAIL.",
+   "asi": "game-copy/eam1203sg/ts3native.asi",
+   "iniBase": "game-copy/eam1203sg/ts3native.ini",
+   "fixesPackage": "game-copy/eam1203sg/ts3fixes.package",
+   "stopQueueOnFail": true,
+   "gameArgs": [
+    "-disablestoryprogression"
+   ],
+   "save": "Baseline-IP-Spring",
+   "noiseCheck": false,
+   "ini": {
+    "UserDiag.Enabled": 1,
+    "SwarmGuard.Scan": 1
+   },
+   "run": {
+    "profile": {
+     "seed": 12345,
+     "minutes": 6,
+     "noSamplers": true,
+     "noProf": true,
+     "repro": "swarm-guard-storm"
+    }
+   },
+   "logRequire": {
+    "^ts3native 0.36.309-m1203 ": 1,
+    "^release: 0.36.309-m1203 EA$": 1,
+    "^host build: EA app 1.69.47": 1,
+    "^OK   swarm guard \\(effect update call in SwarmManager_UpdateEffectGroup\\): 1 call sites": 1,
+    "^OK   swarm guard: Repair=0 Scan=1 ": 1,
+    "^swarm guard: updates [1-9]\\d*, bad \\+4 ": 1,
+    "^OK   detour yield refusal throw \\(yieldrefusediag\\) at 0x00E59407": 1,
+    "^OK   yield refusal diag \\(docs/537 .{1,2}40\\): EA yield refusals logged": 1,
+    "^OK   crash log: heapcall detector \\(docs/51 .{1,2}948\\): .*AV count at 0x00657517$": 1,
+    "^OK   exit hooks \\(docs/67 .{1,2}47\\): TriggerService remove calls 2 of 2 checked \\(0x0077A8F0 IC, 0x007F103F teardown\\), log only \\(ExitStaleHooks=0\\); diag on \\(teardown list on, map names on\\)": 1,
+    "^s3ss compat: (Sims3SettingsSetter\\.asi not loaded at start, stale write guard not installed|stale write guard on .*redirected to the live WorldManager\\+0xEC)": 1
+   },
+   "logForbid": {
+    "^SKIP (swarm guard|yield refusal diag)": 0,
+    "^(SKIP|PART) exit hooks": 0,
+    "^SKIP autshadow satb cold park": 0,
+    "skipped \\(EA 1\\.69\\)": 0
+   },
+   "scriptErrorsMax": 0,
+   "scriptErrorsReport": [
+    "Attempting to yield in a non-yielding context",
+    "StackOverflowException: The maximum stack depth for the interpreter has been exceeded"
+   ],
+   "timeoutMin": 25,
+   "pinReason": "EA 1.69.47 set eam1203sg (bugfix/swarmguard-ea169-1203 6da7fabdf = dev/master 110b6ac8e + EA 1.69.47 rows for [SwarmGuard] (docs/678 §10), [YieldRefuseDiag] (docs/537 §40.1), [Crash] HeapCall (docs/260 §10), [S3SSCompat] StaleWriteGuard (docs/539 §22.1), [AutShadow] Satb cold park (docs/206 §18.1), [Fixes] ExitHookDiag (docs/67 §47.1)): ts3native-ea169.asi.eam1203sg (0.36.309-m1203, sha256 52028979f911; the version string equals eam1203's, the OK lines below tell them apart: eam1203 logs SKIP), ts3native-ea169.ini.eam1203sg (EA rc ini 6fecdbd6301d = eam1203's + [SwarmGuard] / [YieldRefuseDiag] Enabled=1), ts3fixes.package.eam1203sg (c3999e5bdcd1, = eam1203), ts3agent.package.eam1203sg (22696c34c103, = eam1203)"
+  }
+ ],
+ "regexCases": {
+  "^ts3native 0\\.36\\.309-m1203 ": {
+   "match": [
+    "ts3native 0.36.309-m1203 2026-12-03 12:30:00"
+   ],
+   "noMatch": [
+    "ts3native 0.36.305-eam1124d2 2026-11-25 00:30:00",
+    "ts3native 0.36.303-eam1124b2 2026-11-25 00:30:00",
+    "ts3native 0.36.308-m1201 2026-12-01 10:00:00",
+    "ts3native 0.36.309-m12031 2026-12-03 12:30:00"
+   ]
+  },
+  "^release: 0\\.36\\.309-m1203 EA$": {
+   "match": [
+    "release: 0.36.309-m1203 EA"
+   ],
+   "noMatch": [
+    "release: 0.36.309-m1203 retail",
+    "release: 0.36.305-eam1124d2 EA",
+    "release: 0.36.303-eam1124b2 EA",
+    "release: 0.36.308-m1201 EA"
+   ]
+  },
+  "^host build: EA app 1.69.47": {
+   "match": [
+    "host build: EA app 1.69.47"
+   ],
+   "noMatch": [
+    "host build: Steam 1.67",
+    "host build: retail 1.67"
+   ]
+  },
+  "OK   mono jit \\(docs/527\\): Mode=1, .*VtOps=1, .*NewVt=1, ": {
+   "match": [
+    "OK   mono jit (docs/527): Mode=1, 259 templates (Groups=511), 117 list rows, VerifyEvery=16, code region 12288 KB (CodeKB), 8192 methods (MaxMethods), Direct=1 (docs/537), Trap=0, VtOps=1, CallExit=0, NewVt=1, Count=0, FastCopy=0, Ldsflda=0, BoundCall=0x1, ClauseLazy=1, RetTeardown=0, FaultRecover=1, YRows=0"
+   ],
+   "noMatch": [
+    "OK   mono jit (docs/527): Mode=1, 259 templates (Groups=511), 117 list rows, VerifyEvery=16, code region 12288 KB (CodeKB), 8192 methods (MaxMethods), Direct=1 (docs/537), Trap=0, VtOps=0, CallExit=0, NewVt=0, Count=0, FastCopy=0"
+   ]
+  },
+  "^OK   mono jit yield bodies \\(docs/537 .{1,2}36, .{1,2}37\\): YieldBodies=1, \\d+ rows; region code only .*YieldBodiesClauses=1 \\(\\d+ clause rows": {
+   "match": [
+    "OK   mono jit yield bodies (docs/537 §36, §37): YieldBodies=1, 16 rows; region code only (calls, rets and yield opcodes exit to EA), YieldBodiesClauses=1 (6 clause rows: handler bodies stay EA's, runs end at clause boundaries), never verified"
+   ],
+   "noMatch": [
+    "OK   mono jit yield bodies (docs/537 §36): YieldBodies=1, 10 rows; region code only (calls, rets and yield opcodes exit to EA), no clause bodies, never verified"
+   ]
+  },
+  "^OK   mono jit i8 templates \\(docs/537 .{1,2}39\\): I8Tmpl=1, 21 templates": {
+   "match": [
+    "OK   mono jit i8 templates (docs/537 §39): I8Tmpl=1, 21 templates (ldc.i8 and the i8 compare-and-branches, short and long)"
+   ],
+   "noMatch": [
+    "OK   mono jit i8 templates (docs/537 §39): I8Tmpl=1, 0 templates (ldc.i8 and the i8 compare-and-branches, short and long)"
+   ]
+  },
+  "^OK   mono jit yield-body inlining \\(docs/537 .{1,2}39\\): YbInline=1, 4 keys": {
+   "match": [
+    "OK   mono jit yield-body inlining (docs/537 §39): YbInline=1, 4 keys (GameUtils.IsInstalled, Lot.UpdateDoorPrivacy guard, SimClock.get_CurrentTicks bound, List`1.get_Count with Inline=2)"
+   ],
+   "noMatch": [
+    "OK   mono jit yield-body inlining (docs/537 §39): YbInline=1, 0 keys (GameUtils.IsInstalled, Lot.UpdateDoorPrivacy guard, SimClock.get_CurrentTicks bound, List`1.get_Count with Inline=2)"
+   ]
+  },
+  "^jit: LazyRetVt=1: ret\\.vt returns natively.*rows in force$": {
+   "match": [
+    "jit: LazyRetVt=1: ret.vt returns natively from lazy bodies (docs/537 §35); 3 get_Current rows in force"
+   ],
+   "noMatch": [
+    "jit: LazyRetVt=1: ret.vt returns natively from lazy bodies (docs/537 §35); 3 get_Current rows off (need Direct=1, NewVt=1 and VtOps=1)",
+    "jit: LazyRetVt=1: ret.vt returns natively from lazy bodies (docs/537 §35); inert: Direct=0; 3 get_Current rows off (need Direct=1, NewVt=1 and VtOps=1)"
+   ]
+  },
+  "^OK   mono jit core-mod match \\(docs/537 .{1,2}34\\): CoreModMatch=1, \\d+ normalized rows": {
+   "match": [
+    "OK   mono jit core-mod match (docs/537 §34): CoreModMatch=1, 117 normalized rows + 0 YRows, form jn1"
+   ],
+   "noMatch": [
+    "jit: System.Single.IsNaN matched by the token-normalized IL hash (12 bytes, CoreModMatch, docs/537 §34)"
+   ]
+  },
+  "^jit: compiled ": {
+   "match": [
+    "jit: compiled System.Single.IsNaN: 6 positions, 5 native, 1 exits, 357 bytes, lazy body"
+   ],
+   "noMatch": [
+    "jit: refusals by reason (first tick): none; code region 36 of 12288 KB, 19 methods, 0 refused \"code region full\" asking 0 KB"
+   ]
+  },
+  "^jit: refusals by reason \\(first tick\\)": {
+   "match": [
+    "jit: refusals by reason (first tick): none; code region 36 of 12288 KB, 19 methods, 0 refused \"code region full\" asking 0 KB",
+    "jit: refusals by reason (first tick): none; code region 47 of 12288 KB, 19 methods, 0 refused \"code region full\" asking 0 KB"
+   ],
+   "noMatch": [
+    "jit: refusals by reason (save): none; code region 36 of 12288 KB, 19 methods, 0 refused \"code region full\" asking 0 KB"
+   ]
+  },
+  "^jit: lazy ret\\.vt \\S+ \\(\\d+ bytes\\)": {
+   "match": [
+    "jit: lazy ret.vt System.Collections.Generic.List`1.get_Item (28 bytes)"
+   ],
+   "noMatch": [
+    "jit: lazy ret.vt  (28 bytes)"
+   ]
+  },
+  "jit verify MISMATCH": {
+   "match": [
+    "jit verify MISMATCH Sims3.Gameplay.Core.Lot.Simulate at word 12"
+   ],
+   "noMatch": [
+    "jit verify: 1200 checks, 0 mismatches"
+   ]
+  },
+  "jit: fault": {
+   "match": [
+    "jit: fault at 0x12345678 in Sims3.Gameplay.Core.Lot.Simulate, recovered"
+   ],
+   "noMatch": [
+    "jit: compiled System.Single.IsNaN: 6 positions, 5 native, 1 exits, 357 bytes, lazy body"
+   ]
+  },
+  "jit verify: .* off for the session": {
+   "match": [
+    "jit verify: 3 mismatches, off for the session"
+   ],
+   "noMatch": [
+    "jit verify: 1200 checks, 0 mismatches"
+   ]
+  },
+  "^FAIL mono jit": {
+   "match": [
+    "FAIL mono jit clause lazy: bad table"
+   ],
+   "noMatch": [
+    "OK   mono jit (docs/527): Mode=1, 254 templates (Groups=1023), 117 list rows, VerifyEvery=16, code region 12288 KB (CodeKB), 8192 methods (MaxMethods), Direct=2 (docs/537), Trap=0, VtOps=0, CallExit=0, NewVt=0, Count=0, FastCopy=0, Ldsflda=0, BoundCall=0x3, ClauseLazy=1, RetTeardown=0, FaultRecover=1, YRows=0"
+   ]
+  },
+  "Attempting to yield in a non-yielding context": {
+   "match": [
+    "System.NotSupportedException: Attempting to yield in a non-yielding context!"
+   ],
+   "noMatch": [
+    "System.NullReferenceException: Object reference not set to an instance of an object."
+   ]
+  },
+  "StackOverflowException: The maximum stack depth for the interpreter has been exceeded": {
+   "match": [
+    "System.StackOverflowException: The maximum stack depth for the interpreter has been exceeded."
+   ],
+   "noMatch": [
+    "System.NotSupportedException: Attempting to yield in a non-yielding context!"
+   ]
+  },
+  "^OK   swarm guard \\(effect update call in SwarmManager_UpdateEffectGroup\\): 1 call sites": {
+   "match": [
+    "OK   swarm guard (effect update call in SwarmManager_UpdateEffectGroup): 1 call sites"
+   ],
+   "noMatch": [
+    "SKIP swarm guard (effect update call in SwarmManager_UpdateEffectGroup): call at 0x0091C2DA is not a call to 0x0092E690, nothing written",
+    "SKIP swarm guard: no EA 1.69 address, docs/678"
+   ]
+  },
+  "^OK   swarm guard: Repair=0 Scan=0 ": {
+   "match": [
+    "OK   swarm guard: Repair=0 Scan=0 (a cVisualEffect whose +4 is not 0x0108D550: its update is skipped for the frame; docs/678)"
+   ],
+   "noMatch": [
+    "OK   swarm guard: Repair=0 Scan=1 (a cVisualEffect whose +4 is not 0x0108D550: its update is skipped for the frame; docs/678)",
+    "SKIP swarm guard: no EA 1.69 address, docs/678"
+   ]
+  },
+  "^OK   swarm guard: Repair=0 Scan=1 ": {
+   "match": [
+    "OK   swarm guard: Repair=0 Scan=1 (a cVisualEffect whose +4 is not 0x0108D550: its update is skipped for the frame; docs/678)"
+   ],
+   "noMatch": [
+    "OK   swarm guard: Repair=0 Scan=0 (a cVisualEffect whose +4 is not 0x0108D550: its update is skipped for the frame; docs/678)",
+    "SKIP swarm guard: the interface vtable 0x0108D550 is not readable, nothing written"
+   ]
+  },
+  "^swarm guard: updates [1-9]\\d*, bad \\+4 ": {
+   "match": [
+    "swarm guard: updates 18342, bad +4 0 (skipped 0, put back 0), other classes 0, scans 912 (bad found 0), dumps 0, births 0"
+   ],
+   "noMatch": [
+    "swarm guard: updates 0, bad +4 0 (skipped 0, put back 0), other classes 0, scans 0 (bad found 0), dumps 0, births 0"
+   ]
+  },
+  "^OK   detour yield refusal throw \\(yieldrefusediag\\) at 0x00E59407": {
+   "match": [
+    "OK   detour yield refusal throw (yieldrefusediag) at 0x00E59407"
+   ],
+   "noMatch": [
+    "SKIP detour yield refusal throw (yieldrefusediag) at 0x00E59407: prologue differs",
+    "OK   detour yield refusal throw (yieldrefusediag) at 0x00E593B7"
+   ]
+  },
+  "^OK   yield refusal diag \\(docs/537 .{1,2}40\\): EA yield refusals logged": {
+   "match": [
+    "OK   yield refusal diag (docs/537 §40): EA yield refusals logged with cause, depth and records (MaxLines 16), logging only"
+   ],
+   "noMatch": [
+    "SKIP yield refusal diag ([YieldRefuseDiag]): the throw block's bytes are checked on TS3W 1.67 only, docs/537 §40",
+    "SKIP yield refusal diag ([YieldRefuseDiag]): bytes at 0x00E59407 differ"
+   ]
+  },
+  "^SKIP (swarm guard|yield refusal diag)": {
+   "match": [
+    "SKIP swarm guard: no EA 1.69 address, docs/678",
+    "SKIP yield refusal diag ([YieldRefuseDiag]): the throw block's bytes are checked on TS3W 1.67 only, docs/537 §40"
+   ],
+   "noMatch": [
+    "OK   swarm guard: Repair=0 Scan=0 (a cVisualEffect whose +4 is not 0x0108D550: its update is skipped for the frame; docs/678)",
+    "OK   yield refusal diag (docs/537 §40): EA yield refusals logged with cause, depth and records (MaxLines 16), logging only"
+   ]
+  },
+  "^OK   crash log: heapcall detector \\(docs/51 .{1,2}948\\): .*AV count at 0x00657517$": {
+   "match": [
+    "OK   crash log: heapcall detector (docs/51 §948): eip outside every module, C0000096 or C000001D -> context + 16 return addresses, 48 + 8 lines, 0 minidumps at most ([Crash] HeapCallDump=0); tags in GC heap, handled/continued after 3000 ms; AV count at 0x00657517"
+   ],
+   "noMatch": [
+    "OK   crash log: heapcall detector (docs/51 §948): eip outside every module, C0000096 or C000001D -> context + 16 return addresses, 48 + 8 lines, 0 minidumps at most ([Crash] HeapCallDump=0); tags in GC heap, handled/continued after 3000 ms; AV count at 0x00000000",
+    "crash log: heapcall detector off ([Crash] HeapCall=0)"
+   ]
+  },
+  "^OK   exit hooks \\(docs/67 .{1,2}47\\): TriggerService remove calls 2 of 2 checked \\(0x0077A8F0 IC, 0x007F103F teardown\\), log only \\(ExitStaleHooks=0\\); diag on \\(teardown list on, map names on\\)": {
+   "match": [
+    "OK   exit hooks (docs/67 §47): TriggerService remove calls 2 of 2 checked (0x0077A8F0 IC, 0x007F103F teardown), log only (ExitStaleHooks=0); diag on (teardown list on, map names on)"
+   ],
+   "noMatch": [
+    "PART exit hooks (docs/67 §47): TriggerService remove calls 0 of 2 checked (0x0077A8F0 IC, 0x007F103F teardown), log only (ExitStaleHooks=0); diag on (teardown list SKIP, map names SKIP)",
+    "SKIP exit hooks (docs/67 §47): Steam 1.67 addresses only, not this build",
+    "OK   exit hooks (docs/67 §47): TriggerService remove calls 2 of 2 checked (0x007797A0 IC, 0x007F10EF teardown), log only (ExitStaleHooks=0); diag on (teardown list on, map names on)"
+   ]
+  },
+  "^s3ss compat: (Sims3SettingsSetter\\.asi not loaded at start, stale write guard not installed|stale write guard on .*redirected to the live WorldManager\\+0xEC)": {
+   "match": [
+    "s3ss compat: Sims3SettingsSetter.asi not loaded at start, stale write guard not installed",
+    "s3ss compat: stale write guard on (S3SS 1.6.3 sha 69ce87ee, known-buggy): SafeReassert call S3SS+0x28CDB retargeted; stale 4-byte heap targets (not the live [0x01246C54]+0xEC camera speed threshold) redirected to the live WorldManager+0xEC; exe-global targets untouched; Log=1"
+   ],
+   "noMatch": [
+    "s3ss compat: stale write guard on (S3SS 1.6.3 sha 69ce87ee, known-buggy): SafeReassert call S3SS+0x28CDB retargeted; stale 4-byte heap targets (not the live [0x01246C54]+0xEC camera speed threshold) skipped (EA 1.69); exe-global targets untouched; Log=1",
+    "s3ss compat: stale write guard stands aside (S3SS 12345678 not in the known-buggy list)"
+   ]
+  },
+  "^(SKIP|PART) exit hooks": {
+   "match": [
+    "SKIP exit hooks (docs/67 §47): Steam 1.67 addresses only, not this build",
+    "PART exit hooks (docs/67 §47): TriggerService remove calls 1 of 2 checked (0x0077A8F0 IC, 0x007F103F teardown), log only (ExitStaleHooks=0); diag on (teardown list on, map names on)"
+   ],
+   "noMatch": [
+    "OK   exit hooks (docs/67 §47): TriggerService remove calls 2 of 2 checked (0x0077A8F0 IC, 0x007F103F teardown), log only (ExitStaleHooks=0); diag on (teardown list on, map names on)"
+   ]
+  },
+  "^SKIP autshadow satb cold park": {
+   "match": [
+    "SKIP autshadow satb cold park (site 2): no EA 1.69 address, docs/232 §8"
+   ],
+   "noMatch": [
+    "autshadow satb cold park: let go at site 2 after 812 us (parked 1, let go 1, worker cap 0, nested 0, sim skips 0, sim cap 0)"
+   ]
+  },
+  "skipped \\(EA 1\\.69\\)": {
+   "match": [
+    "s3ss compat: stale write guard on (S3SS 1.6.3 sha 69ce87ee, known-buggy): SafeReassert call S3SS+0x28CDB retargeted; stale 4-byte heap targets (not the live [0x01246C54]+0xEC camera speed threshold) skipped (EA 1.69); exe-global targets untouched; Log=1"
+   ],
+   "noMatch": [
+    "s3ss compat: stale maintained write 0x2A4C10EC -> 0x2B1E00EC (value 0x40A00000, size 4); WorldManager 0x2B1E0000; world load #2; stale 1 (redirected 1, skipped 0), calls 9"
+   ]
+  }
+ }
+}

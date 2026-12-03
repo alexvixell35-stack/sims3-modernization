@@ -1630,6 +1630,28 @@ Static only (Apex crash text + 2 MB minidump + Apex log; no game run). `C0000005
 - **Next:** detector (bug-diag lifecycle, logging only): at `0x7F10B0` entry, one line per live hook (handle, priority, flags, window, whether the window's vtable lies in TS3W.exe `.rdata`); and on UTFWin window destruction, one line when the window still has active trigger hooks (handle, map name if readable, caller return address). Fix design (behind a switch, EA bug): drop a window's trigger hooks when the window is destroyed, or skip the `+0x10C` calls in `0x7F0EF0` for a window whose vtable is not a TS3W window vtable. Ledger I-628-1.
 - **Built 2026-11-27 (not run):** fix + detector on `bugfix/exit-hook-uaf-1127` (ts3native 0.36.307-exithooks1, `exithooks.cpp`, docs/68 row): `[Fixes] ExitStaleHooks=1` routes both calls of `0x7F0EF0` (`0x7797A0`, `0x7F10EF`) through a check under the service lock; an active hook whose window is unreadable or whose vtable / slot `+0x10C` is in no loaded module loses its active bit (`+0x1C` bit `0x10`), so EA's own remove erases it without calling the window. `ExitHookDiag=1` (log only) records each hook's map name at the AddTriggerHook IC (slot `0x1161FF8`), lists every live hook before the teardown (vtable slot `0x101E5F0`) and logs one `exit hooks: stale` line per stale remove. Ini: ExitStaleHooks=0 (rare-crash rule: on once the repro shows it), ExitHookDiag=1. Not built: a hook on the moment a window dies (no generic UTFWin destructor mapped). Fix-check queue `exit-crash-fix-1127` (Bin state `apex`). Player diagnostics kit (logging only, standalone `zzzExitDiag.asi`, `bugfix/exit-diag-kit-1127`): module load / unload, App_Shutdown / `0xECA300` / `0x58B310` entry and exit, the call targets at `0x58941D` / `0x59F083` / `0x7F0F4E` / `0x7F0F61` with owning modules, the live hook list, an unhandled-exception report with module ranges, Bin and Mods listing; one zip via `collect.cmd`. Not sent.
 
+### 47.1 EA app 1.69.47 port of `[Fixes] ExitHookDiag` / `ExitStaleHooks` (2026-12-03, `bugfix/swarmguard-ea169-1203`) [verified: static, no game run]
+
+`exithooks.cpp` was `#ifndef TS3A_TABLE`: the EA asi logged `SKIP exit hooks (docs/67 §47): Steam 1.67 addresses only` while
+the EA ini kept `ExitHookDiag=1`. An EA-only block now holds the seven EA addresses (raw literals, as `eadiag.cpp`: `TS3A` literals would need retail rows, and the retail asi carries its address table for `stallwatch.cpp` names, so it would change); the same pairs are rows in `ts3addr-ea169.h`; retail still stands down:
+
+| Steam 1.67 | EA 1.69.47 | What | Evidence |
+|---|---|---|---|
+| `0x7F0EF0` | `0x7F0E40` | TriggerService remove | sigmap unique; identical (96 instructions, only image addresses masked); same 9 prologue bytes |
+| `0x7F10B0` | `0x7F1000` | teardown (slot +0x18) | sigmap unique; identical to `ret` (80 instructions); same 5 prologue bytes |
+| `0x77CC00` | `0x77DD70` | AddTriggerHook IC | sigmap unique; identical to `ret` (51); bytes `53 57 E8` |
+| `0x7797A0` | `0x77A8F0` | remove call in the RemoveTriggerHook IC | no own signature; the IC `0x779790` -> `0x77A8E0` (sigmap unique) is identical and the call sits at +0x10 in both (`call 0x7F0E40`), with the same 7 bytes before it |
+| `0x7F10EF` | `0x7F103F` | remove call in the teardown | no own signature; +0x3F in the identical teardown, `call 0x7F0E40`, same 7 bytes before it |
+| `0x101E5F0` | `0x1069778` | service vtable slot +0x18 | vtable `0x101E5D8` -> `0x1069760` (both `.text` xrefs match once, both carry it); slot +0x18 holds `0x7F1000` (the mapped teardown) |
+| `0x1161FF8` | `0x11B7DE8` | IC table slot of `UIManager_AddTriggerHookImpl` | the only dword in the EA image holding `0x77DD70`; the next dword names `ScriptCore.UIManager::UIManager_AddTriggerHookImpl` in both |
+
+The struct offsets the code reads (service `+0x14`, `+0x18`, `+0x380` lock, node `+0x18`, `+0x1C`, `+0x24`, window vtable
+`+0x10C`) are in the remove, find (`0x7FF6B0` -> `0x7F6410`, identical) and add (`0x7F0E50` -> `0x7F0DA0`, identical)
+functions, compared with offsets kept. EA read-back with the shipped ini (`ExitHookDiag=1`, `ExitStaleHooks=0`):
+`OK   exit hooks (docs/67 §47): TriggerService remove calls 2 of 2 checked (0x0077A8F0 IC, 0x007F103F teardown), log only
+(ExitStaleHooks=0); diag on (teardown list on, map names on)`; at quit, `exit hooks: TriggerService teardown with N hooks
+...`. Ledger docs/51 §653.
+
 ## 48. `0xF6B?804F` on the main or sim thread (2026-11-14 to 11-27): the process-teardown line, not a cause; the Bridgeport storm crashes under it are §40
 
 **Symptom** [verified: grep over the local run folders]. `exception C0000005 at 0xF6BB804F (info 00000000 FFFFFFFF)` (also `0xF6BA804F`, and with other bases `0xF59E604F`, `0xF6BE404F`, `0xF6BF404F`, `0xF6C6B04F`, `0xF722C04F`: the low 12 bits `0x04F` never change) is the last exception line of 148 phase/autotest logs since 2026-11-14, on every build (0.36.247 to 0.36.305) and every world. Thread: main (232/228, esp `0xFF8xxxxx`-`0xFFFxxxxx`, ebx = esp+0x170) or the sim thread (esp `0xF7Cxx044`, ebx `...E9C8`, esi `...FD90`); eax = ecx = 0, edx = 0x21; no stack code refs. docs/689 §6 (s598a) and docs/691 (s640c/s641c/s641d) read it as the crash.

@@ -6,7 +6,7 @@ import { homedir } from 'node:os';
 import { join } from 'node:path';
 
 const BUDGET: Record<string, number> = { G: 30, M: 30, H: 50 }; // % per window; G and M share 30; 20% kept outside the project
-const STOP_AT = 90; // Rodney 2026-11-29: feature work stops at 90% weekly; the rest is for the Thursday release before reset
+const STOP_AT = 100; // Rodney 2026-12-03: up to 100% weekly before the 14:00 PHT reset, to finish the release candidate
 
 let u: any;
 try {

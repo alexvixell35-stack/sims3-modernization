@@ -185,7 +185,7 @@ static __declspec(naked) void SwgStub() {
 
 static void InstallSwarmGuard(const wchar_t* ini) {
     if (!GetPrivateProfileIntW(L"SwarmGuard", L"Enabled", 0, ini)) return;
-#ifdef TS3A_TABLE
+#if defined(TS3A_TABLE) && defined(TS3A_RETAIL)  // EA 1.69 has its rows since 2026-12-03 (docs/678 §10); retail's are 0
     if (ts3a_noaddr) { Log("SKIP swarm guard: no EA 1.69 address, docs/678"); return; }
 #endif
     g_swgk.repair = GetPrivateProfileIntW(L"SwarmGuard", L"Repair", 0, ini) != 0;

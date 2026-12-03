@@ -1497,8 +1497,9 @@ static void SatbParkLog(const char* what, int site, LONG us) {
 }
 // worker, act, at a cold-site entry after the give-up
 static void SatbColdPark(int site) {
-#ifdef TS3A_TABLE
-    // 4 of the 5 Mono locks it checks have no EA row: no park, the cold call runs as before the park (docs/206 §18)
+#if defined(TS3A_TABLE) && defined(TS3A_RETAIL)
+    // retail: 4 of the 5 Mono locks it checks have no row: no park, the cold call runs as before the park (docs/206 §18;
+    // EA 1.69 has them since 2026-12-03, docs/206 §18.1)
     static volatile LONG s_said;
     if (ts3a_noaddr) { if (!InterlockedExchange(&s_said, 1)) Log("SKIP autshadow satb cold park (site %d): no EA 1.69 address, docs/232 §8", site); return; }
 #endif

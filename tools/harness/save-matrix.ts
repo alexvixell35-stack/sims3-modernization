@@ -160,6 +160,13 @@ export function judgeDiff(diff: Map<string, string>, unstable: Set<string>) {
   const bad = [...diff.keys()].filter(t => !unstable.has(t)), ignored = [...diff.keys()].filter(t => unstable.has(t));
   return { ok: bad.length === 0, bad: bad.map(t => `${t} (${diff.get(t)})`), ignored };
 }
+// per-fix with a closing off save E (v0.3.3 gate 2026-12-03: an EA image 00b2d882 first written ~2.5 min into live mode sat
+// in every later save, all-off ones too, and failed per-fix): a type counts only if B differs from both off saves A and E
+export function judgeBracket(a: Snap, e: Snap, b: Snap, unstable: Set<string>) {
+  const ja = judgeDiff(differingTypes(a, b), unstable), late = new Set(differingTypes(e, b).keys());
+  const bad = ja.bad.filter(x => late.has(x.split(' ')[0])), drift = ja.bad.filter(x => !late.has(x.split(' ')[0])).map(x => x.split(' ')[0]);
+  return { ok: bad.length === 0, bad, ignored: ja.ignored, drift };
+}
 // [SaveWrite] Enabled=0 (apex-ab-saveprep, docs/148 §10) logs no `save:` line: a save is done when its folder exists and the
 // game says no save in progress (exists = folder changed since the save call), after it was seen saving or after one idle guard period (a save shorter than one poll)
 export function savedWithoutLine(exists: boolean, inProgress: unknown, seenBusy: boolean, idle: number): boolean {
@@ -246,6 +253,14 @@ if (values['self-check']) {
   const j = judgeDiff(d, new Set(['d84e7fc6', 'raw:thumb.jpg']));
   assert.equal(j.ok, false); assert.deepEqual(j.ignored.sort(), ['d84e7fc6', 'raw:thumb.jpg']); assert.equal(j.bad.length, 2);
   assert.equal(judgeDiff(differingTypes(A, A), new Set()).ok, true);
+  { // per-fix bracket: an image that appears between the off saves (in E and B) is drift; one only in B fails
+    const img = (x: Record<string, string>) => snap({ 'w.nhd': { '0166038c:0:1': 'x', ...x } });
+    const a = img({}), e = img({ '00b2d882:1:7000000000000': 'i' });
+    const jb = judgeBracket(a, e, img({ '00b2d882:1:7000000000000': 'i' }), new Set());
+    assert.equal(jb.ok, true); assert.deepEqual(jb.drift, ['00b2d882']);
+    assert.equal(judgeBracket(a, a, img({ '00b2d882:1:7000000000000': 'i' }), new Set()).ok, false, 'only in the fix save: FAIL');
+    assert.equal(judgeBracket(a, e, img({ '00b2d882:1:7000000000000': 'j' }), new Set()).ok, false, 'differs from both off saves: FAIL');
+  }
   const xe = (t: string) => `<NRaas.ErrorTrap>\n<Content>\n\n${t}\n\nLoaded Assemblies:\n Ts3Fixes\n</Content>`;
   assert.equal(errSig(xe('Destroyed Object Found: Glass 0x1A2B id 42')), errSig(xe('Destroyed Object Found: Glass 0xFFFF id 7')));
   const side = (sigs: string[], hh = ['A:2']) => ({ save: 's', households: hh, files: sigs.map((_, i) => `f${i}`), sigs });
@@ -505,11 +520,11 @@ const fileHashes = (dir: string) => existsSync(dir) ? Object.fromEntries(readdir
 let unstable: Set<string> | null = null;
 const snaps = new Map<string, Snap>(); // per-fix compares one off save four times
 const snap = (n: string) => snaps.get(n) ?? snaps.set(n, snapshot(dirOf(n))).get(n)!;
-function diffCheck(a: SaveRec, b: SaveRec, what: string): Check {
-  if (!a.ok || !b.ok) return { name: `${what} identical`, status: 'fail', why: 'a save failed, nothing to compare' };
-  const j = judgeDiff(differingTypes(snap(a.name), snap(b.name)), unstable ?? new Set());
+function diffCheck(a: SaveRec, b: SaveRec, what: string, e?: SaveRec): Check {
+  if (!a.ok || !b.ok || (e && !e.ok)) return { name: `${what} identical`, status: 'fail', why: 'a save failed, nothing to compare' };
+  const j = e ? judgeBracket(snap(a.name), snap(e.name), snap(b.name), unstable ?? new Set()) : { ...judgeDiff(differingTypes(snap(a.name), snap(b.name)), unstable ?? new Set()), drift: [] as string[] };
   return { name: `${what} identical`, status: j.ok ? 'pass' : 'fail',
-    why: `${j.ok ? 'all stable resources identical' : 'differs: ' + j.bad.join('; ')}${j.ignored.length ? `; ignored (unstable in control): ${j.ignored.join(', ')}` : ''}` };
+    why: `${j.ok ? 'all stable resources identical' : 'differs: ' + j.bad.join('; ')}${j.ignored.length ? `; ignored (unstable in control): ${j.ignored.join(', ')}` : ''}${j.drift.length ? `; ignored (same in the closing off save): ${j.drift.join(', ')}` : ''}` };
 }
 function missingCheck(fixes: Record<string, boolean | null>, want: Fix[]): Check[] {
   const miss = want.filter(f => fixes[f] !== true);
@@ -809,7 +824,7 @@ const CASES: Case[] = [
     const b = await save('on');
     return { fixes, saves: [a, b], checks: [...availableCheck(fixes), ...ROUTEGATE_NA, ...saveChecks(a), ...saveChecks(b), diffCheck(a, b, 'off vs on')] };
   } },
-  { id: 'per-fix', desc: 'each fix alone on vs all off (one off save), identical check; names the fix that changes a save', run: async () => {
+  { id: 'per-fix', desc: 'each fix alone on vs all off (an off save before and after), identical check: a type fails only if the fix save differs from both off saves; names the fix that changes a save', run: async () => {
     await setFixes({});
     const a = await save('pf-off');
     const saves = [a], checks = [...ROUTEGATE_NA, ...saveChecks(a)], fixes: Record<string, unknown> = {};
@@ -817,9 +832,13 @@ const CASES: Case[] = [
       const got = await setFixes({ [f]: true });
       fixes[f] = got[f];
       if (got[f] !== true) { checks.push({ name: `${f} alone`, status: SHIPPED || ready[f] || broken.has(f) ? 'fail' : 'skip', why: `fix not available or did not switch: ${notReady[f] || 'no reason logged'}` }); continue; }
-      const b = await save(`pf-${f}`);
-      saves.push(b); checks.push(...saveChecks(b), diffCheck(a, b, `${f} alone vs off`));
+      saves.push(await save(`pf-${f}`));
     }
+    await setFixes({});
+    const e = await save('pf-off');  // closing off save: a type that changed in both off saves is the world's drift, not the fix
+    checks.push(...saveChecks(e));
+    for (const b of saves.slice(1)) checks.push(...saveChecks(b), diffCheck(a, b, `${b.name.replace(/^.*-pf-|-\d+$/g, '')} alone vs off`, e));
+    saves.push(e);
     return { fixes, saves, checks };
   } },
   { id: 'overwrite', desc: 'fixes on: new save, then save over it twice; result 0, .backup equals the previous save byte for byte, no mismatches/fails/fallbacks', run: async () => {
