@@ -979,7 +979,10 @@ static bool ApplyUserDiag(const wchar_t* ini) {
     char ver[40];
     UdModVersion(GetModuleHandleW(NULL), ver, sizeof(ver));
     const int cls = UdInstallClass(exe);
-    const bool steam = cls == UD_STEAM;
+    // Steam = the exe itself (PE timestamp + SizeOfImage, the host check), not its folder: the Steam TS3W.exe in a library
+    // outside steamapps\common (another drive, a moved or copied install) is still the supported exe.
+    const u8* hexe = (const u8*)GetModuleHandleW(NULL);
+    const bool steam = Ts3HostImageOk((const IMAGE_NT_HEADERS*)(hexe + ((const IMAGE_DOS_HEADER*)hexe)->e_lfanew));
     Log("diag: ts3native " TS3NATIVE_VERSION " (built " __DATE__ "), send this whole file (ts3native.log next to TS3W.exe) with a report");
 #ifdef TS3A_TABLE
     // EA build: supported = the exe the address table was made for (same PE timestamp + SizeOfImage as the host check)
