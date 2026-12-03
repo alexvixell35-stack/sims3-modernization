@@ -8,7 +8,8 @@
 //        --n <N>: that exact section (one already written, e.g. renumbered at a merge); refused if a reservation holds it
 //   node tools/registry.ts reserve doc --for <topic> [--by <who>]      next free docs/NNN number (docs/ files + reservations)
 //   Add --contributor to any reserve: numbers come from the contributor ranges (CONTRIB below, docs/registry.md "Contributor
-//        ranges"); without it, the contributor ranges are skipped.
+//        ranges"); without it, the contributor ranges are skipped. reserve doc --contributor --author <login>: that author's
+//        own doc block (AUTHOR_DOC: alexvixell35-stack -> 900-999).
 //   node tools/registry.ts list | release <id> | fix-next <file> | --self-check
 // Options: --root <dir> uses <dir> as both worktree and main checkout (tests).
 import { execFileSync, spawn } from 'node:child_process';
@@ -32,6 +33,10 @@ type Ranges = readonly (readonly [number, number])[];
 export const CONTRIB = {
   doc: [[500, 599], [600, 899]], ledger: [[900, 999], [1000, 1499]], fixes: [[2000, 2199], [2200, 2799], [2800, 3999], [4000, 4089]], nativeV: 900,
 } as const satisfies { doc: Ranges; ledger: Ranges; fixes: Ranges; nativeV: number };
+// Per-author doc blocks (Rodney 2026-12-03): Dalexlol's PRs (alexvixell35-stack) take docs 900-999; every other author stays below 900.
+export const AUTHOR_DOC: Record<string, Ranges> = { 'alexvixell35-stack': [[900, 999]] };
+export const docRanges = (author?: string): Ranges => (author && AUTHOR_DOC[author.toLowerCase()]) || CONTRIB.doc;
+const ALL_DOC: Ranges = [...CONTRIB.doc, ...Object.values(AUTHOR_DOC).flat()];
 export const inRanges = (n: number, rs: Ranges) => rs.some(([a, b]) => n >= a && n <= b);
 export const rangesText = (rs: Ranges) => rs.map(([a, b]) => `${a}-${b}`).join(', ');
 // First number of a run of n past max that fits inside one block (a run never straddles a block end such as 2199/2200
@@ -63,7 +68,8 @@ export function udCheck(doc: string, cpp: string | null): string[] {
 }
 const LEDGER = join('docs', '51-inference-ledger.md');
 export const ledgerMax = (text: string, contrib = false) => Math.max(contrib ? CONTRIB.ledger[0][0] - 1 : 0, ...[...text.matchAll(/^## (\d+)\./gm)].map(m => +m[1]).filter(n => inRanges(n, CONTRIB.ledger) === contrib));
-export const docMax = (names: string[], contrib = false) => Math.max(contrib ? CONTRIB.doc[0][0] - 1 : 0, ...names.map(f => +(f.match(/^(\d+)-.*\.md$/)?.[1] ?? -1)).filter(n => n >= 0 && inRanges(n, CONTRIB.doc) === contrib));
+// contrib: highest in rs (one author's blocks); maintainer: highest outside every contributor block
+export const docMax = (names: string[], contrib = false, rs: Ranges = CONTRIB.doc) => Math.max(contrib ? rs[0][0] - 1 : 0, ...names.map(f => +(f.match(/^(\d+)-.*\.md$/)?.[1] ?? -1)).filter(n => n >= 0 && (contrib ? inRanges(n, rs) : !inRanges(n, ALL_DOC))));
 const hex = (n: number) => '0x' + n.toString(16).toUpperCase().padStart(4, '0');
 
 // Lines of a `## ` section that starts with head: [start, end) indices.
@@ -170,12 +176,13 @@ function reserveLedger(args: string[], c: boolean) {
 
 function reserveDoc(args: string[], c: boolean) {
   const what = opt(args, '--for'), { wt, main } = roots(args), by = opt(args, '--by') ?? basename(wt);
-  if (!what) throw new Error('usage: reserve doc --for <topic> [--by <who>]');
+  if (!what) throw new Error('usage: reserve doc --for <topic> [--by <who>] [--author <login>]');
+  const rs = docRanges(opt(args, '--author'));
   return withLock(join(main, 'docs', 'registry.md.lock'), () => {
     const res = loadRes(main), dirs = [...new Set([join(wt, 'docs'), join(main, 'docs')])].filter(existsSync);
-    const max = Math.max(c ? CONTRIB.doc[0][0] - 1 : 0, ...dirs.map(d => docMax(readdirSync(d), c)), ...res.filter(r => r.kind === 'doc').map(r => r.to ?? r.from).filter(n => Number.isFinite(n) && inRanges(n, CONTRIB.doc) === c));
-    const n = c ? contribFrom(CONTRIB.doc, max) : max + 1;
-    if (n < 0) throw new Error(`contributor doc ranges ${rangesText(CONTRIB.doc)} are full`);
+    const max = Math.max(c ? rs[0][0] - 1 : 0, ...dirs.map(d => docMax(readdirSync(d), c, rs)), ...res.filter(r => r.kind === 'doc').map(r => r.to ?? r.from).filter(n => Number.isFinite(n) && (c ? inRanges(n, rs) : !inRanges(n, ALL_DOC))));
+    const n = c ? contribFrom(rs, max) : max + 1;
+    if (n < 0) throw new Error(`contributor doc ranges ${rangesText(rs)} are full`);
     const r: Res = { id: `doc-${n}`, kind: 'doc', from: n, to: n, by, what, at: new Date().toISOString(), worktree: shownPath(wt) };
     saveRes(main, [...res, r]);
     console.log(`reserved docs/${n}-*.md id=${r.id} (unused: node tools/registry.ts release ${r.id})`);
@@ -309,6 +316,8 @@ async function selfCheck() {
     ok(contribFixFrom(4087, 2) === 4088 && contribFixFrom(4087, 3) === -1 && contribFixFrom(4089, 1) === -1, 'contributor fixes: 4089 is the end, a run past it is full (-1)');
     ok(contribFrom(CONTRIB.doc, 585) === 586 && contribFrom(CONTRIB.doc, 598) === 599 && contribFrom(CONTRIB.doc, 599) === 600 && contribFrom(CONTRIB.doc, 899) === -1, 'contributor docs: 586, then 599, then 600; full after 899');
     ok(contribFrom(CONTRIB.ledger, 947) === 948 && contribFrom(CONTRIB.ledger, 999) === 1000 && contribFrom(CONTRIB.ledger, 1499) === -1, 'contributor ledger: §999 -> §1000; full after §1499');
+    ok(contribFrom(docRanges('alexvixell35-stack'), 890) === 900 && contribFrom(docRanges('Alexvixell35-stack'), 999) === -1 && docRanges('someone') === CONTRIB.doc && docRanges() === CONTRIB.doc, 'author docs: alexvixell35-stack 900-999 (full after 999), others the shared blocks');
+    ok(docMax(['950-a.md', '600-b.md', '400-c.md']) === 400 && docMax(['950-a.md', '600-b.md'], true) === 600 && docMax(['950-a.md', '600-b.md'], true, docRanges('alexvixell35-stack')) === 950, 'docMax: maintainer skips 900-999 too; contributor max per author block');
     ok(inRanges(650, CONTRIB.doc) && !inRanges(499, CONTRIB.doc) && !inRanges(900, CONTRIB.doc) && inRanges(1200, CONTRIB.ledger) && !inRanges(899, CONTRIB.ledger), 'inRanges: block bounds');
     // through the CLI: doc 599 exists -> next contributor doc 600; ledger §999 exists -> §1000; a run that fits no block fails
     writeFileSync(join(d, 'docs', '599-z.md'), 'x'); writeFileSync(join(d, LEDGER), ledgerText + '\n## 999. z\n');
@@ -316,6 +325,9 @@ async function selfCheck() {
     const big = await r1(['reserve', 'fixes', '1201', '--contributor', '--by', 'c', '--what', 'too big']);
     const br = loadRes(d);
     ok(br.some(r => r.id === 'doc-600') && br.some(r => r.id === 'ledger-1000'), 'CLI: contributor doc 600 after 599, ledger §1000 after §999');
+    await r1(['reserve', 'doc', '--contributor', '--author', 'alexvixell35-stack', '--for', 'c3']); await r1(['reserve', 'doc', '--for', 'm3']);
+    const ar = loadRes(d);
+    ok(ar.some(r => r.id === 'doc-900' && r.what === 'c3') && ar.some(r => r.kind === 'doc' && r.what === 'm3' && r.from < 500), 'CLI: --author alexvixell35-stack gets doc 900; a maintainer doc after it stays below 500');
     ok(big !== 0 && !br.some(r => r.what === 'too big'), 'CLI: a fixes run larger than any free block is refused, nothing reserved');
     const udDoc = [UD_HEAD, '', '| Op | Owner | Meaning |', '|---|---|---|', '| 0-2 | a | b |', '| 36 | c | d |', '| **37+** | next free | x |', ''].join('\n');
     ok(udCheck(udDoc, 'static u8 UdTextMsg(DWORD lo) {\n case 0: case 36: return 1;\n}').length === 0, 'UserDiag ops: every case has a row');
