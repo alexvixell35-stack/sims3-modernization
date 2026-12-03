@@ -1,0 +1,535 @@
+{
+ "note": "timing-wave2-ab-1203 (2026-12-03, written + dry-run, NOT RUN): in-load --ab A/B (arm off = baseline, ABBA slices, same world, same load) of the 10 wave-2 ON tunings (kCastFill #799, kBridgeGuard #828, kRoundUpGone #829, kFollowVeh + kFollowVehHh #826, kOwResetHidden #806, kRhExitShare #805, kDnpSubjZero #832, kRhImportCache #819, kLaneWaitSpot #793) plus burnttilefloor (#837): two bundle jobs (BP, IP) and per-fix jobs (IP, one BP). Metrics: hitch p99 / p99.9 / max (hitch-ab.ts) and ms/s per arm (arm-ms.ts). 8 timing jobs x 10 min = 80 timing minutes > 60: queue.ts runs its measurement smoke job first by itself (queue-smoke, per-arm split checked, heavy tools off, switch read-back); noise check (>=10% other CPU or clock drop) is on by default for these jobs and reruns a noisy job at the end. NEEDS QUIET MACHINE: start with TS3_NIGHT=1 in the chain's environment (closes Spotify at queue start) after night-run.ts --close. Diag off (MemDiag.Enabled 0, noSamplers, noProf). Run one game at a time.",
+ "stopQueueOnFail": false,
+ "agentPackage": "game-copy/ts3agent.package.m1203n",
+ "jobs": [
+  {
+   "id": "bp-w2-bundle-ab",
+   "note": "TIMING (Bridgeport): bundle of all 11 wave-2 / #837 switches as ONE arm, in-load --ab, slices off,on,on,off x 2 min = 8 min of 10. Judge with node tools/harness/arm-ms.ts <tag> (script ms/s per arm, on - off) and hitch-ab.ts (p99 / p99.9 / max). Diag off (MemDiag 0, noSamplers, noProf). Switch read-back by profile-world --ab. [est 12 min]",
+   "asi": "game-copy/ts3native.asi.m1203n",
+   "iniBase": "game-copy/ts3native.ini.m1203n",
+   "fixesPackage": "game-copy/ts3fixes.package.m1203n",
+   "pinReason": "pinned 2026-12-03 to m1203n (master 51723b1a7): ts3native.asi.m1203n 38fb0c3caa37 and ts3native.ini.m1203n 7c238f17486a (same bytes as m1203m), ts3fixes.package.m1203n be674b3bb48b (+#837 burnttilefloor), ts3agent.package.m1203n (+#838); version read-back stays 0.36.311-m1203m. Orchestrator repins if a newer set lands.",
+   "releaseDefaults": true,
+   "save": "Baseline-BP-Spring",
+   "gameArgs": [
+    "-disablestoryprogression"
+   ],
+   "scriptErrorsMax": 0,
+   "minCounters": 912,
+   "ini": {
+    "MemDiag.Enabled": 0
+   },
+   "run": {
+    "profile": {
+     "minutes": 10,
+     "seed": 12345,
+     "noSamplers": true,
+     "noProf": true,
+     "ab": "castfill,bridgeguard,roundupgone,followveh,followvehhh,owresethidden,rhexitshare,dnpsubjzero,rhimportcache,lanewaitspot,burnttilefloor",
+     "slice": 2
+    }
+   },
+   "timeoutMin": 30,
+   "logRequire": {
+    "^ts3native 0[.]36[.]311-m1203m ": 1
+   },
+   "logForbid": {
+    "^FAIL\\b": 0,
+    "[\\/]Users[\\/][^<]": 0
+   },
+   "regexCases": {
+    "^ts3native 0[.]36[.]311-m1203m ": {
+     "match": [
+      "ts3native 0.36.311-m1203m 2026-12-03 12:00:00"
+     ],
+     "noMatch": [
+      "ts3native 0.36.310-m1203d 2026-12-03 08:00:00",
+      "ts3native 0.36.311-m1203mx 2026-12-03 12:00:00",
+      "ts3native 0.36.311-m1203 2026-12-03 12:00:00"
+     ]
+    },
+    "^FAIL\\b": {
+     "match": [
+      "FAIL cas trim: WriteTrap=1 needs Detect=1",
+      "FAIL uaf check: ring (err 8)"
+     ],
+     "noMatch": [
+      "OK   cas trim realm shape sites: 5 call sites",
+      "FAILED to open x"
+     ]
+    },
+    "[\\/]Users[\\/][^<]": {
+     "match": [
+      "lines in C:/Users/<user>/x.log"
+     ],
+     "noMatch": [
+      "lines in <user>/AppData"
+     ]
+    }
+   }
+  },
+  {
+   "id": "ip-w2-bundle-ab",
+   "note": "TIMING (Isla Paradiso, the hitch world): same bundle arm as bp-w2-bundle-ab. [est 12 min]",
+   "asi": "game-copy/ts3native.asi.m1203n",
+   "iniBase": "game-copy/ts3native.ini.m1203n",
+   "fixesPackage": "game-copy/ts3fixes.package.m1203n",
+   "pinReason": "pinned 2026-12-03 to m1203n (master 51723b1a7): ts3native.asi.m1203n 38fb0c3caa37 and ts3native.ini.m1203n 7c238f17486a (same bytes as m1203m), ts3fixes.package.m1203n be674b3bb48b (+#837 burnttilefloor), ts3agent.package.m1203n (+#838); version read-back stays 0.36.311-m1203m. Orchestrator repins if a newer set lands.",
+   "releaseDefaults": true,
+   "save": "Baseline-IP-Spring",
+   "gameArgs": [
+    "-disablestoryprogression"
+   ],
+   "scriptErrorsMax": 0,
+   "minCounters": 912,
+   "ini": {
+    "MemDiag.Enabled": 0
+   },
+   "run": {
+    "profile": {
+     "minutes": 10,
+     "seed": 12345,
+     "noSamplers": true,
+     "noProf": true,
+     "ab": "castfill,bridgeguard,roundupgone,followveh,followvehhh,owresethidden,rhexitshare,dnpsubjzero,rhimportcache,lanewaitspot,burnttilefloor",
+     "slice": 2
+    }
+   },
+   "timeoutMin": 30,
+   "logRequire": {
+    "^ts3native 0[.]36[.]311-m1203m ": 1
+   },
+   "logForbid": {
+    "^FAIL\\b": 0,
+    "[\\/]Users[\\/][^<]": 0
+   },
+   "regexCases": {
+    "^ts3native 0[.]36[.]311-m1203m ": {
+     "match": [
+      "ts3native 0.36.311-m1203m 2026-12-03 12:00:00"
+     ],
+     "noMatch": [
+      "ts3native 0.36.310-m1203d 2026-12-03 08:00:00",
+      "ts3native 0.36.311-m1203mx 2026-12-03 12:00:00",
+      "ts3native 0.36.311-m1203 2026-12-03 12:00:00"
+     ]
+    },
+    "^FAIL\\b": {
+     "match": [
+      "FAIL cas trim: WriteTrap=1 needs Detect=1",
+      "FAIL uaf check: ring (err 8)"
+     ],
+     "noMatch": [
+      "OK   cas trim realm shape sites: 5 call sites",
+      "FAILED to open x"
+     ]
+    },
+    "[\\/]Users[\\/][^<]": {
+     "match": [
+      "lines in C:/Users/<user>/x.log"
+     ],
+     "noMatch": [
+      "lines in <user>/AppData"
+     ]
+    }
+   }
+  },
+  {
+   "id": "ip-w2-dnpsubjzero-ab",
+   "note": "TIMING per-fix (#832 kDnpSubjZero, wish subject id 0 walk). [est 12 min]",
+   "asi": "game-copy/ts3native.asi.m1203n",
+   "iniBase": "game-copy/ts3native.ini.m1203n",
+   "fixesPackage": "game-copy/ts3fixes.package.m1203n",
+   "pinReason": "pinned 2026-12-03 to m1203n (master 51723b1a7): ts3native.asi.m1203n 38fb0c3caa37 and ts3native.ini.m1203n 7c238f17486a (same bytes as m1203m), ts3fixes.package.m1203n be674b3bb48b (+#837 burnttilefloor), ts3agent.package.m1203n (+#838); version read-back stays 0.36.311-m1203m. Orchestrator repins if a newer set lands.",
+   "releaseDefaults": true,
+   "save": "Baseline-IP-Spring",
+   "gameArgs": [
+    "-disablestoryprogression"
+   ],
+   "scriptErrorsMax": 0,
+   "minCounters": 912,
+   "ini": {
+    "MemDiag.Enabled": 0
+   },
+   "run": {
+    "profile": {
+     "minutes": 10,
+     "seed": 12345,
+     "noSamplers": true,
+     "noProf": true,
+     "ab": "dnpsubjzero",
+     "slice": 2
+    }
+   },
+   "timeoutMin": 30,
+   "logRequire": {
+    "^ts3native 0[.]36[.]311-m1203m ": 1
+   },
+   "logForbid": {
+    "^FAIL\\b": 0,
+    "[\\/]Users[\\/][^<]": 0
+   },
+   "regexCases": {
+    "^ts3native 0[.]36[.]311-m1203m ": {
+     "match": [
+      "ts3native 0.36.311-m1203m 2026-12-03 12:00:00"
+     ],
+     "noMatch": [
+      "ts3native 0.36.310-m1203d 2026-12-03 08:00:00",
+      "ts3native 0.36.311-m1203mx 2026-12-03 12:00:00",
+      "ts3native 0.36.311-m1203 2026-12-03 12:00:00"
+     ]
+    },
+    "^FAIL\\b": {
+     "match": [
+      "FAIL cas trim: WriteTrap=1 needs Detect=1",
+      "FAIL uaf check: ring (err 8)"
+     ],
+     "noMatch": [
+      "OK   cas trim realm shape sites: 5 call sites",
+      "FAILED to open x"
+     ]
+    },
+    "[\\/]Users[\\/][^<]": {
+     "match": [
+      "lines in C:/Users/<user>/x.log"
+     ],
+     "noMatch": [
+      "lines in <user>/AppData"
+     ]
+    }
+   }
+  },
+  {
+   "id": "ip-w2-rhimportcache-ab",
+   "note": "TIMING per-fix (#819 kRhImportCache, world-file import query cache; only active in a world-file import, so may show no change on a loaded save). [est 12 min]",
+   "asi": "game-copy/ts3native.asi.m1203n",
+   "iniBase": "game-copy/ts3native.ini.m1203n",
+   "fixesPackage": "game-copy/ts3fixes.package.m1203n",
+   "pinReason": "pinned 2026-12-03 to m1203n (master 51723b1a7): ts3native.asi.m1203n 38fb0c3caa37 and ts3native.ini.m1203n 7c238f17486a (same bytes as m1203m), ts3fixes.package.m1203n be674b3bb48b (+#837 burnttilefloor), ts3agent.package.m1203n (+#838); version read-back stays 0.36.311-m1203m. Orchestrator repins if a newer set lands.",
+   "releaseDefaults": true,
+   "save": "Baseline-IP-Spring",
+   "gameArgs": [
+    "-disablestoryprogression"
+   ],
+   "scriptErrorsMax": 0,
+   "minCounters": 912,
+   "ini": {
+    "MemDiag.Enabled": 0
+   },
+   "run": {
+    "profile": {
+     "minutes": 10,
+     "seed": 12345,
+     "noSamplers": true,
+     "noProf": true,
+     "ab": "rhimportcache",
+     "slice": 2
+    }
+   },
+   "timeoutMin": 30,
+   "logRequire": {
+    "^ts3native 0[.]36[.]311-m1203m ": 1
+   },
+   "logForbid": {
+    "^FAIL\\b": 0,
+    "[\\/]Users[\\/][^<]": 0
+   },
+   "regexCases": {
+    "^ts3native 0[.]36[.]311-m1203m ": {
+     "match": [
+      "ts3native 0.36.311-m1203m 2026-12-03 12:00:00"
+     ],
+     "noMatch": [
+      "ts3native 0.36.310-m1203d 2026-12-03 08:00:00",
+      "ts3native 0.36.311-m1203mx 2026-12-03 12:00:00",
+      "ts3native 0.36.311-m1203 2026-12-03 12:00:00"
+     ]
+    },
+    "^FAIL\\b": {
+     "match": [
+      "FAIL cas trim: WriteTrap=1 needs Detect=1",
+      "FAIL uaf check: ring (err 8)"
+     ],
+     "noMatch": [
+      "OK   cas trim realm shape sites: 5 call sites",
+      "FAILED to open x"
+     ]
+    },
+    "[\\/]Users[\\/][^<]": {
+     "match": [
+      "lines in C:/Users/<user>/x.log"
+     ],
+     "noMatch": [
+      "lines in <user>/AppData"
+     ]
+    }
+   }
+  },
+  {
+   "id": "ip-w2-lanewaitspot-ab",
+   "note": "TIMING per-fix (#793 kLaneWaitSpot). [est 12 min]",
+   "asi": "game-copy/ts3native.asi.m1203n",
+   "iniBase": "game-copy/ts3native.ini.m1203n",
+   "fixesPackage": "game-copy/ts3fixes.package.m1203n",
+   "pinReason": "pinned 2026-12-03 to m1203n (master 51723b1a7): ts3native.asi.m1203n 38fb0c3caa37 and ts3native.ini.m1203n 7c238f17486a (same bytes as m1203m), ts3fixes.package.m1203n be674b3bb48b (+#837 burnttilefloor), ts3agent.package.m1203n (+#838); version read-back stays 0.36.311-m1203m. Orchestrator repins if a newer set lands.",
+   "releaseDefaults": true,
+   "save": "Baseline-IP-Spring",
+   "gameArgs": [
+    "-disablestoryprogression"
+   ],
+   "scriptErrorsMax": 0,
+   "minCounters": 912,
+   "ini": {
+    "MemDiag.Enabled": 0
+   },
+   "run": {
+    "profile": {
+     "minutes": 10,
+     "seed": 12345,
+     "noSamplers": true,
+     "noProf": true,
+     "ab": "lanewaitspot",
+     "slice": 2
+    }
+   },
+   "timeoutMin": 30,
+   "logRequire": {
+    "^ts3native 0[.]36[.]311-m1203m ": 1
+   },
+   "logForbid": {
+    "^FAIL\\b": 0,
+    "[\\/]Users[\\/][^<]": 0
+   },
+   "regexCases": {
+    "^ts3native 0[.]36[.]311-m1203m ": {
+     "match": [
+      "ts3native 0.36.311-m1203m 2026-12-03 12:00:00"
+     ],
+     "noMatch": [
+      "ts3native 0.36.310-m1203d 2026-12-03 08:00:00",
+      "ts3native 0.36.311-m1203mx 2026-12-03 12:00:00",
+      "ts3native 0.36.311-m1203 2026-12-03 12:00:00"
+     ]
+    },
+    "^FAIL\\b": {
+     "match": [
+      "FAIL cas trim: WriteTrap=1 needs Detect=1",
+      "FAIL uaf check: ring (err 8)"
+     ],
+     "noMatch": [
+      "OK   cas trim realm shape sites: 5 call sites",
+      "FAILED to open x"
+     ]
+    },
+    "[\\/]Users[\\/][^<]": {
+     "match": [
+      "lines in C:/Users/<user>/x.log"
+     ],
+     "noMatch": [
+      "lines in <user>/AppData"
+     ]
+    }
+   }
+  },
+  {
+   "id": "ip-w2-rhexitshare-ab",
+   "note": "TIMING per-fix (#805 kRhExitShare, NPC rabbit-hole exits; household exempt, rhexitsharehh stays off). [est 12 min]",
+   "asi": "game-copy/ts3native.asi.m1203n",
+   "iniBase": "game-copy/ts3native.ini.m1203n",
+   "fixesPackage": "game-copy/ts3fixes.package.m1203n",
+   "pinReason": "pinned 2026-12-03 to m1203n (master 51723b1a7): ts3native.asi.m1203n 38fb0c3caa37 and ts3native.ini.m1203n 7c238f17486a (same bytes as m1203m), ts3fixes.package.m1203n be674b3bb48b (+#837 burnttilefloor), ts3agent.package.m1203n (+#838); version read-back stays 0.36.311-m1203m. Orchestrator repins if a newer set lands.",
+   "releaseDefaults": true,
+   "save": "Baseline-IP-Spring",
+   "gameArgs": [
+    "-disablestoryprogression"
+   ],
+   "scriptErrorsMax": 0,
+   "minCounters": 912,
+   "ini": {
+    "MemDiag.Enabled": 0
+   },
+   "run": {
+    "profile": {
+     "minutes": 10,
+     "seed": 12345,
+     "noSamplers": true,
+     "noProf": true,
+     "ab": "rhexitshare",
+     "slice": 2
+    }
+   },
+   "timeoutMin": 30,
+   "logRequire": {
+    "^ts3native 0[.]36[.]311-m1203m ": 1
+   },
+   "logForbid": {
+    "^FAIL\\b": 0,
+    "[\\/]Users[\\/][^<]": 0
+   },
+   "regexCases": {
+    "^ts3native 0[.]36[.]311-m1203m ": {
+     "match": [
+      "ts3native 0.36.311-m1203m 2026-12-03 12:00:00"
+     ],
+     "noMatch": [
+      "ts3native 0.36.310-m1203d 2026-12-03 08:00:00",
+      "ts3native 0.36.311-m1203mx 2026-12-03 12:00:00",
+      "ts3native 0.36.311-m1203 2026-12-03 12:00:00"
+     ]
+    },
+    "^FAIL\\b": {
+     "match": [
+      "FAIL cas trim: WriteTrap=1 needs Detect=1",
+      "FAIL uaf check: ring (err 8)"
+     ],
+     "noMatch": [
+      "OK   cas trim realm shape sites: 5 call sites",
+      "FAILED to open x"
+     ]
+    },
+    "[\\/]Users[\\/][^<]": {
+     "match": [
+      "lines in C:/Users/<user>/x.log"
+     ],
+     "noMatch": [
+      "lines in <user>/AppData"
+     ]
+    }
+   }
+  },
+  {
+   "id": "ip-w2-guards-ab",
+   "note": "TIMING per-fix group (crash guards #828 / #829 / #826 / #806: no-regression check only, they act on rare events). [est 12 min]",
+   "asi": "game-copy/ts3native.asi.m1203n",
+   "iniBase": "game-copy/ts3native.ini.m1203n",
+   "fixesPackage": "game-copy/ts3fixes.package.m1203n",
+   "pinReason": "pinned 2026-12-03 to m1203n (master 51723b1a7): ts3native.asi.m1203n 38fb0c3caa37 and ts3native.ini.m1203n 7c238f17486a (same bytes as m1203m), ts3fixes.package.m1203n be674b3bb48b (+#837 burnttilefloor), ts3agent.package.m1203n (+#838); version read-back stays 0.36.311-m1203m. Orchestrator repins if a newer set lands.",
+   "releaseDefaults": true,
+   "save": "Baseline-IP-Spring",
+   "gameArgs": [
+    "-disablestoryprogression"
+   ],
+   "scriptErrorsMax": 0,
+   "minCounters": 912,
+   "ini": {
+    "MemDiag.Enabled": 0
+   },
+   "run": {
+    "profile": {
+     "minutes": 10,
+     "seed": 12345,
+     "noSamplers": true,
+     "noProf": true,
+     "ab": "bridgeguard,roundupgone,followveh,followvehhh,owresethidden",
+     "slice": 2
+    }
+   },
+   "timeoutMin": 30,
+   "logRequire": {
+    "^ts3native 0[.]36[.]311-m1203m ": 1
+   },
+   "logForbid": {
+    "^FAIL\\b": 0,
+    "[\\/]Users[\\/][^<]": 0
+   },
+   "regexCases": {
+    "^ts3native 0[.]36[.]311-m1203m ": {
+     "match": [
+      "ts3native 0.36.311-m1203m 2026-12-03 12:00:00"
+     ],
+     "noMatch": [
+      "ts3native 0.36.310-m1203d 2026-12-03 08:00:00",
+      "ts3native 0.36.311-m1203mx 2026-12-03 12:00:00",
+      "ts3native 0.36.311-m1203 2026-12-03 12:00:00"
+     ]
+    },
+    "^FAIL\\b": {
+     "match": [
+      "FAIL cas trim: WriteTrap=1 needs Detect=1",
+      "FAIL uaf check: ring (err 8)"
+     ],
+     "noMatch": [
+      "OK   cas trim realm shape sites: 5 call sites",
+      "FAILED to open x"
+     ]
+    },
+    "[\\/]Users[\\/][^<]": {
+     "match": [
+      "lines in C:/Users/<user>/x.log"
+     ],
+     "noMatch": [
+      "lines in <user>/AppData"
+     ]
+    }
+   }
+  },
+  {
+   "id": "bp-w2-burnttilefloor-ab",
+   "note": "TIMING per-fix (#837 burnttilefloor, mop plan skips unreachable burnt tiles). kCastFill (CAS only) is not here: the bundle arm carries it, its effect is a CAS-time one covered by the correctness queue. [est 12 min]",
+   "asi": "game-copy/ts3native.asi.m1203n",
+   "iniBase": "game-copy/ts3native.ini.m1203n",
+   "fixesPackage": "game-copy/ts3fixes.package.m1203n",
+   "pinReason": "pinned 2026-12-03 to m1203n (master 51723b1a7): ts3native.asi.m1203n 38fb0c3caa37 and ts3native.ini.m1203n 7c238f17486a (same bytes as m1203m), ts3fixes.package.m1203n be674b3bb48b (+#837 burnttilefloor), ts3agent.package.m1203n (+#838); version read-back stays 0.36.311-m1203m. Orchestrator repins if a newer set lands.",
+   "releaseDefaults": true,
+   "save": "Baseline-BP-Spring",
+   "gameArgs": [
+    "-disablestoryprogression"
+   ],
+   "scriptErrorsMax": 0,
+   "minCounters": 912,
+   "ini": {
+    "MemDiag.Enabled": 0
+   },
+   "run": {
+    "profile": {
+     "minutes": 10,
+     "seed": 12345,
+     "noSamplers": true,
+     "noProf": true,
+     "ab": "burnttilefloor",
+     "slice": 2
+    }
+   },
+   "timeoutMin": 30,
+   "logRequire": {
+    "^ts3native 0[.]36[.]311-m1203m ": 1
+   },
+   "logForbid": {
+    "^FAIL\\b": 0,
+    "[\\/]Users[\\/][^<]": 0
+   },
+   "regexCases": {
+    "^ts3native 0[.]36[.]311-m1203m ": {
+     "match": [
+      "ts3native 0.36.311-m1203m 2026-12-03 12:00:00"
+     ],
+     "noMatch": [
+      "ts3native 0.36.310-m1203d 2026-12-03 08:00:00",
+      "ts3native 0.36.311-m1203mx 2026-12-03 12:00:00",
+      "ts3native 0.36.311-m1203 2026-12-03 12:00:00"
+     ]
+    },
+    "^FAIL\\b": {
+     "match": [
+      "FAIL cas trim: WriteTrap=1 needs Detect=1",
+      "FAIL uaf check: ring (err 8)"
+     ],
+     "noMatch": [
+      "OK   cas trim realm shape sites: 5 call sites",
+      "FAILED to open x"
+     ]
+    },
+    "[\\/]Users[\\/][^<]": {
+     "match": [
+      "lines in C:/Users/<user>/x.log"
+     ],
+     "noMatch": [
+      "lines in <user>/AppData"
+     ]
+    }
+   }
+  }
+ ]
+}
