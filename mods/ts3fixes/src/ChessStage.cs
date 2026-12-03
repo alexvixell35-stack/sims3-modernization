@@ -1,0 +1,80 @@
+using System;
+using System.Reflection;
+using Sims3.Gameplay.Interactions;
+using Sims3.Gameplay.Objects.HobbiesSkills;
+
+namespace Ts3Fixes
+{
+    // chessstage (tuning kChessStage, default off; local 2026-12-03).
+    // Natural runs: npcstallend cancelled ChessTable+PracticeChess 2223 times in 49 of 73 one-hour jobs (its top entry).
+    // [verified, decompiled] ChessTable.PracticeChess.ConfigureInteraction gives the game two stages: a ChessTimedStage of
+    // ChessTable.kTimeToCompleteStage hours (3 in the shipped tuning) and a skill stage. SetStages makes the timed stage
+    // the active one through the field, so nothing starts it. A TimedStage counts only after Start() (mbTimerActive), and
+    // Start is called from InteractionInstance.StartStages and from the ActiveStage setter (a stage picked in the UI) only.
+    // No ChessTable method calls StartStages (callgraph: 267 callers, none in ChessTable; 228 of the 236 classes that
+    // build a TimedStage start it in their own type family). So CompletionFraction stays 0, UpdateLoop never adds
+    // ExitReason.StageComplete, and the game's own 3-hour end never comes. What is left: the fun exit (Fun +15, and only
+    // with live motives), the stress exit, and for a low-LOD Sim EA's low-LOD cap (360 min by day).
+    // Fix: PracticeChess.Run starts the active timed stage first (TimedStage.Start, the call EA's ActiveStage setter makes;
+    // it does nothing on a running timer). EA's UpdateLoop then ends the game with StageComplete after the tuned hours and
+    // EA's Run finishes as for any other exit (commodities, Exit animation, the opponent's TwoPlayerGame step).
+    // Scope: autonomous games only (Autonomous, or priority level Autonomous or lower: EA's own test for its autonomous
+    // exits), of every Sim: this is EA's own exit path, so household Sims playing on their own get it too. A game the
+    // player directed, and the opponent a directed challenge pulled in, stay as shipped: EA's shipped game never ends
+    // those after 3 hours, so this fix does not either. PlayChessWithDeath has its own stages and is never autonomous.
+    // Counters [2714] timed stages started, [2715] unstarted stage seen with the switch off.
+    public static partial class Fixes
+    {
+        static readonly Type sChsType = typeof(ChessTable).GetNestedType("PracticeChess", BindingFlags.Public | BindingFlags.NonPublic);
+        static readonly FieldInfo sChsTimer = B12F(typeof(TimedStage), "mbTimerActive");
+
+        static void ApplyChessStage()
+        {
+            if (sChsType == null || sChsTimer == null) { AppliedLog().Add("chessstage: not found: " + (sChsType == null ? "ChessTable+PracticeChess " : "") + (sChsTimer == null ? "TimedStage.mbTimerActive" : "")); return; }
+            Patch(typeof(ChessTable).GetNestedType("PracticeChess", BindingFlags.Public | BindingFlags.NonPublic), "Run", Type.EmptyTypes, typeof(ChessStageHook), "RunHook", "RunOrig");
+        }
+
+        // true: an autonomous game whose active stage is a timed stage that nobody started
+        internal static bool ChsStart(bool autonomous, bool timedStage, bool timerRunning) { return autonomous && timedStage && !timerRunning; }
+
+        public class ChessStageHook
+        {
+            public bool RunHook()
+            {
+                try
+                {
+                    InteractionInstance ii = (InteractionInstance)(object)this;
+                    TimedStage st = ii.ActiveStage as TimedStage;
+                    bool auto = ii.Autonomous || ii.GetPriority().Level <= InteractionPriorityLevel.Autonomous;
+                    if (ChsStart(auto, st != null, st != null && (bool)sChsTimer.GetValue(st)))
+                    {
+                        if (ShortcutOn("chessstage")) { st.Start(); PatchCounters()[2714]++; }
+                        else PatchCounters()[2715]++;
+                    }
+                }
+                catch (Exception) { }  // EA's Run runs as before
+                return RunOrig();
+            }
+
+            public bool RunOrig() { return false; }  // receives ChessTable+PracticeChess.Run
+        }
+
+        // repro chessstage-check: the decision with controls, EA's stage rule on a real TimedStage (read-only: a stage of
+        // its own, in no interaction), the hook's live path, and the counters
+        public static object ChessStageCheck(string what)
+        {
+            bool f = false, c = false;
+            try
+            {
+                TimedStage st = new TimedStage("chessstage-check", 180f, false, true, false);
+                bool idle = !(bool)sChsTimer.GetValue(st) && !st.IsComplete(null);  // not started: never complete
+                st.Start();
+                f = ChsStart(true, true, false) && idle && (bool)sChsTimer.GetValue(st);
+                c = !ChsStart(false, true, false) && !ChsStart(true, false, false) && !ChsStart(true, true, true);
+            }
+            catch (Exception) { }
+            return B12Check(what, "chessstage", 2714, new string[] { "timed stages started", "unstarted stage seen (switch off)" },
+                CkLive("chessstage"), "autonomous game, timed stage not started: started", f, "player-directed, no timed stage, or timer running: EA's Run", c);
+        }
+    }
+}

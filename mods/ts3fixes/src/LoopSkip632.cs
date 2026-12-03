@@ -274,8 +274,8 @@ namespace Ts3Fixes
         // autonomous test, on the actor's own task with no yield in between.
         public static class LsCapHook
         {
-            public static float DayHook() { return LsCap(DayOrig()); }
-            public static float NightHook() { return LsCap(NightOrig()); }
+            public static float DayHook() { FtlRefresh(ShortcutOn("funtimeoutlod")); return LsCap(DayOrig()); }  // FunTimeoutLod.cs: before the cap is answered
+            public static float NightHook() { FtlRefresh(ShortcutOn("funtimeoutlod")); return LsCap(NightOrig()); }
             public static float DayOrig() { return 420f; }   // receives Autonomy.get_MaxTimeForLowLODInteractionDuringTheDay
             public static float NightOrig() { return 120f; } // receives Autonomy.get_MaxTimeForLowLODInteractionDuringTheNight
         }

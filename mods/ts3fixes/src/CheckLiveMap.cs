@@ -110,6 +110,7 @@ namespace Ts3Fixes
                 case "celebalarmnull": return EpLive(typeof(BCaHook), 2);
                 case "ceremonyspot": return EpJoin(EpLive(typeof(CeremonySpotHook), 1), EpLive(typeof(EventCrowdRingHook), 1));
                 case "chessdefeated": return EpLive(typeof(B12CdHook), 1, "sCdRank", sCdRank, typeof(int), "sCdBest", sCdBest, typeof(int), "sCdWho", sCdWho, null, "sCdBest", sCdBest, null);
+                case "chessstage": return EpLive(typeof(ChessStageHook), 1, "sChsTimer", sChsTimer, typeof(bool));
                 case "chestuselist": return EpLive(typeof(ChestUseListHook), 0);
                 case "cleandefer": return EpLive(typeof(CdHook), 1);
                 case "cleandeferhh": return EpLive(typeof(CdHook), 1);
@@ -234,6 +235,7 @@ namespace Ts3Fixes
                 case "fridgetestnull": return EpLive(typeof(BFtHook), 1);
                 case "frolicexit": return EpLive(typeof(B12FeHook), 1, "sFeSustained", sFeSustained, typeof(long));
                 case "frontstageowner": return EpLive(typeof(FrontStageOwnerHook), 1);
+                case "funtimeoutlod": return EpJoin(EpLive(typeof(LsCapHook), 2), EpLive(typeof(LsWaitHook), 0));
                 case "genealogycycle": return EpLive(typeof(GgHook), 4, "sGgAnc", sGgAnc, null);
                 case "geniebanish": return EpLive(typeof(GbHook), 0);
                 case "ghostspawnargs": return EpLive(typeof(GsHook), 1);
