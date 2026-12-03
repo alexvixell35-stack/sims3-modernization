@@ -7042,6 +7042,7 @@ static bool CostStubsWanted(bool routeBudget, int asyncMode) {
 #include "castrim.cpp"   // docs/191 step 2: [CasTrim] part compositor registry trim (off by default)
 #include "lptrim.cpp"    // docs/541: [LotPool] Trim, lot message pool cores freed after a world load (off by default)
 #include "allocsites.cpp"  // docs/201: [MemDiag] AllocSites, TEST-RUN TOOL (needs memdiag.cpp, alloc.cpp, apex.cpp)
+#include "freedelay.cpp"   // docs/913: [FreeDelay] delayed free on EA's main heap (production; off); FdFree is called by uafcheck.cpp's Free detour
 #include "uafcheck.cpp"    // docs/539 §17: [UafCheck] delayed-free quarantine, TEST-RUN TOOL (needs allocsites.cpp, watchpt.cpp, userdiag.cpp)
 #include "slotguard.cpp"   // docs/539 §18: [SlotGuard] float-5 SlotComponent slot arrays, CRASH-TRIAGE (needs uafcheck.cpp, castrim.cpp)
 #include "float5free.cpp"  // docs/539 §19: [Float5Free] float-5 pointers at EA Free / deque dtor 0x727E10, CRASH-TRIAGE (needs uafcheck.cpp, slotguard.cpp)
@@ -7250,6 +7251,7 @@ static void Run(HMODULE self) {
         keepLog = ApplyCrashForensics(ini) || keepLog;  // docs/157 §11.7: after [Alloc] (reads its Free detour for the heap check)
         keepLog = ApplyAllocSites(ini) || keepLog;  // docs/201 (off): after [Alloc] (chains its jmps) and [CrashForensics] (its heap check reads the Free prologue)
         keepLog = ApplyUafCheck(ini) || keepLog;  // docs/539 §17 (off): after [MemDiag] AllocSites (chains its Free jmp)
+        keepLog = ApplyFreeDelay(ini) || keepLog;  // docs/913 (off): after [UafCheck] (shares its EA Free detour; refused with it on)
         keepLog = ApplySlotGuard(ini) || keepLog;  // docs/539 §18 (off): float-5 site 0x951A00
         keepLog = ApplyFloat5Free(ini) || keepLog;  // docs/539 §19 (off): after [UafCheck] (shares its EA Free detour)
         keepLog = ApplyFloat5Watch(ini) || keepLog;  // docs/539 §21 (off): [Float5Sticky], [Float5Watch]
@@ -7355,6 +7357,7 @@ BOOL WINAPI DllMain(HINSTANCE inst, DWORD reason, LPVOID) {
         MpExit();   // [MonoFast] PairCount: the last pair report
         LuExit();  // [RouteSnap] LotUseReadout: the exit summary (last walk's bytes, final job counts)
         UdExit();
+        FdSessionLog();  // docs/913: [FreeDelay] session totals
         AdExit();  // docs/316: final report, Clean=1
         CrCleanExit();
         FgRevert();  // [Harness] ForegroundRender: original bytes back
