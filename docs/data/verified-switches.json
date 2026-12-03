@@ -787,12 +787,55 @@
         "docs/data/results/2026-11-29-queue-dalexlol-hotpaths-correct-1129-i669.md (safespotnospot loop HOLLOW: recorded 1, skipped 0, 0 of 8 events per arm)"
       ],
       "reason": "loop repro hollow; needs a forcing fix and rerun"
+    },
+    {
+      "id": "monojit-1129",
+      "status": "verified",
+      "on": {
+        "ini": {
+          "MonoJit": {
+            "YieldBodies": "1",
+            "YieldBodiesClauses": "1",
+            "I8Tmpl": "1",
+            "YbInline": "1",
+            "LazyRetVt": "1",
+            "NewVt": "1",
+            "VtOps": "1",
+            "CoreModMatch": "1"
+          }
+        }
+      },
+      "off": {
+        "ini": {
+          "MonoJit": {
+            "YieldBodies": "0",
+            "YieldBodiesClauses": "0",
+            "I8Tmpl": "0",
+            "YbInline": "0",
+            "LazyRetVt": "0",
+            "NewVt": "0",
+            "VtOps": "0",
+            "CoreModMatch": "0"
+          }
+        }
+      },
+      "evidence": [
+        "docs/data/results/2026-11-29-queue-jit-yb-correct-1129.md",
+        "docs/data/results/2026-11-29-queue-jit-ybc-correct-1129.md",
+        "docs/data/results/2026-11-29-queue-jit-i8-inline-gate-1129.md",
+        "docs/data/results/2026-11-29-queue-jit-lrv-correct-1129.md",
+        "docs/data/results/2026-11-29-queue-jit-final-1129.md",
+        "docs/data/results/2026-11-29-queue-jit-release-smoke-1129.md",
+        "docs/537-monojit-lazy-frames.md (§35-§40)"
+      ],
+      "reason": "Mono script compiler, more script code runs as native code (exact speedups, same results as the game's interpreter): yield bodies (YieldBodies, docs/537 §36) and yield bodies with exception clauses (YieldBodiesClauses, §37); i8 compare templates and yield-body inlining of 4 small callees (I8Tmpl + YbInline, §39); value-type returns from compiled helper bodies (LazyRetVt with NewVt, VtOps and CoreModMatch, §35). Includes the K_STINARGFP fix (a value-type argument store in compiled helper bodies, found by the LazyRetVt game test). BP correctness (Mode=2 verify MISMATCH 0, Mode=1 save/reload, 0 faults); ON in the development ini too."
     }
   ],
   "knownIssues": [
     "Apex Radiance 4.0.1 with its RTX Remix bridge can crash on a backbuffer error; fixed in Apex PR #89, not released yet.",
     "Fixed in this build, please retest: the garden script error from harvestextras and chessdefeated (no MethodInfo.Invoke on a swapped method), imported from Dalexlol PR #739. twopointjj reported it still happening on v0.3.3-exp.20261126; report back if it still happens.",
     "Apex LightEval5 misalignment: Apex issue, fix in Apex PR #92, not released yet.",
+    "Rare, under investigation: one script error \"Attempting to yield in a non-yielding context!\" (Services.Simulate) at a quit to the main menu or a world switch, seen twice in tests (2026-11-26 on the older build too, so not from this build's new script compiler parts). Harmless as far as seen (the game went on); this build logs its cause (\"yieldrefuse:\" lines in ts3native.log): please attach ts3native.log and the ScriptError file if you see it.",
     "Experimental builds have passed self-tests and the per-switch correctness tests listed above, not the full release check (save matrix, soaks) a stable release gets."
   ]
 }

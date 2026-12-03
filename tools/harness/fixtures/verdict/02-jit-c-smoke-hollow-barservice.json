@@ -1,0 +1,55 @@
+{
+ "note": "bp-jit1129c-smoke: queue says PASS, but the bar service work counters (unseenservice served/drinks/food/conv, `--fixes-report unseenservice`) stayed 0 at every mark while errors rose 22->31 = HOLLOW, not PASS (results md lane verdict FAIL)",
+ "queue": "jit-release-smoke-1129",
+ "job": {
+  "id": "bp-jit1129c-smoke",
+  "run": {
+   "script": [
+    "save-reload.ts",
+    "--world",
+    "BP",
+    "--play",
+    "4",
+    "--after",
+    "2",
+    "--cycles",
+    "1",
+    "--no-direct",
+    "--name",
+    "SaveReload-BP-jit1129c",
+    "--native",
+    "jitRegionKB,jitFaults,jitMismatch,jitRefused",
+    "--fixes-on",
+    "errortrapspreaddiag",
+    "--fixes-report",
+    "etspread,unseenservice"
+   ]
+  }
+ },
+ "row": {
+  "job": "bp-jit1129c-smoke",
+  "pass": true,
+  "exitCode": 0,
+  "start": "fresh",
+  "verdict": [
+   "PASS: <repo>\\probe-out\\save-reload\\BP-play-2026-11-29T1113Z.json",
+   "PASS: repro events fired",
+   "PASS: no forbidden log lines",
+   "REPORT: 0 script errors matching Attempting to yield in a non-yielding context | StackOverflowException: The maximum stack depth for the interpreter has been exceeded",
+   "PASS: 0 new script errors (max 0, 1 known EA ignored)"
+  ],
+  "crashed": false,
+  "timedOut": false,
+  "noise": "medium",
+  "na": false,
+  "counters": {
+   "delta": {}
+  }
+ },
+ "expect": {
+  "kind": "HOLLOW",
+  "suggest": "RERUN",
+  "agent": true
+ },
+ "log": "mark sr-pre fixes: unseenservice_runbehavior_false=0 etspread_corrections=0 unseenservice_conv_unseen=0 unseenservice_drinks_unseen=0 unseenservice_made_destroyed=0 etspread_gone=1 unseenservice_updates_ended=0 etspread_inventories=659 etspread_max_items_tick=91 unseenservice_failures_logged=22 etspread_failed=0 etspread_diag_passes=1 unseenservice_drinks_offscreen=0 etspread_names_skipped=10302 unseenservice_food_unseen=0 etspread_upstream=0 etspread_ticks=49 unseenservice_food_offscreen=0 etspread_passes=1 etspread_largest_inventory_items=24 unseenservice_errors=22 etspread_theirs=0 unseenservice_conv_offscreen=0 etspread_max_tick_us=2319 etspread_diag_at=10906\nmark sr-save fixes: unseenservice_runbehavior_false=0 etspread_corrections=0 unseenservice_conv_unseen=0 unseenservice_drinks_unseen=0 unseenservice_made_destroyed=0 etspread_gone=1 unseenservice_updates_ended=0 etspread_inventories=659 etspread_max_items_tick=91 unseenservice_failures_logged=22 etspread_failed=0 etspread_diag_passes=1 unseenservice_drinks_offscreen=0 etspread_names_skipped=10302 unseenservice_food_unseen=0 etspread_upstream=0 etspread_ticks=49 unseenservice_food_offscreen=0 etspread_passes=1 etspread_largest_inventory_items=24 unseenservice_errors=22 etspread_theirs=0 unseenservice_conv_offscreen=0 etspread_max_tick_us=2319 etspread_diag_at=10906\nmark sr-reload fixes: unseenservice_runbehavior_false=0 etspread_corrections=0 unseenservice_conv_unseen=0 unseenservice_drinks_unseen=0 unseenservice_made_destroyed=0 etspread_gone=1 unseenservice_updates_ended=0 etspread_inventories=659 etspread_max_items_tick=91 unseenservice_failures_logged=22 etspread_failed=0 etspread_diag_passes=1 unseenservice_drinks_offscreen=0 etspread_names_skipped=10302 unseenservice_food_unseen=0 etspread_upstream=0 etspread_ticks=49 unseenservice_food_offscreen=0 etspread_passes=1 etspread_largest_inventory_items=24 unseenservice_errors=22 etspread_theirs=0 unseenservice_conv_offscreen=0 etspread_max_tick_us=2319 etspread_diag_at=10906\nmark sr-reload10 fixes: unseenservice_runbehavior_false=0 etspread_corrections=0 unseenservice_conv_unseen=0 unseenservice_drinks_unseen=0 unseenservice_made_destroyed=0 etspread_gone=2 unseenservice_updates_ended=0 etspread_inventories=1303 etspread_max_items_tick=110 unseenservice_failures_logged=31 etspread_failed=0 etspread_diag_passes=2 unseenservice_drinks_offscreen=0 etspread_names_skipped=20604 unseenservice_food_unseen=0 etspread_upstream=0 etspread_ticks=96 unseenservice_food_offscreen=0 etspread_passes=2 etspread_largest_inventory_items=24 unseenservice_errors=31 etspread_theirs=0 unseenservice_conv_offscreen=0 etspread_max_tick_us=2319 etspread_diag_at=10891\n"
+}

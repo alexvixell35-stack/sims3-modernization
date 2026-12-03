@@ -1,0 +1,98 @@
+{
+ "note": "fmx-crowd-shadow: PASS, shadow compares ran, repro fired",
+ "queue": "fmx-crowd-shadow-1129",
+ "job": {
+  "id": "fmx-crowd-shadow",
+  "run": {
+   "profile": {
+    "seed": 12345,
+    "noSamplers": true,
+    "minutes": 14,
+    "repro": "bp-diner-crowd-memo-shadow"
+   }
+  }
+ },
+ "row": {
+  "job": "fmx-crowd-shadow",
+  "pass": true,
+  "exitCode": 0,
+  "start": "fresh",
+  "verdict": [
+   "PASS: profile 14 min, seed 12345 (rng-compare.ts)",
+   "ts3fixes activity: owchain_alarms 0->6, owspread_types_run 0->120, stuckcheckasync_queued 0->502, stuckcheckasync_run 0->502, etspread_passes 0->1, stuckcheck_noplan 0->350, stuckcheck_notstuck 0->77, stuckcheck_rearmed 0->65, stuckcheck_reset 0->14",
+   "PASS: repro events fired",
+   "PASS: no forbidden log lines",
+   "PASS: 0 new script errors (max 0)"
+  ],
+  "crashed": false,
+  "timedOut": false,
+  "noise": "low",
+  "na": false,
+  "counters": {
+   "delta": {
+    "asyncStarted": 14239,
+    "asyncRefused": 461,
+    "asyncCollected": 14231,
+    "asyncDropped": 6,
+    "asyncUs": 235167555,
+    "asyncMaxUs": 317367,
+    "asyncPumpUs": 27689603,
+    "asyncPumpWaits": 5738,
+    "asyncRefusedM1Pending": 80,
+    "asyncSkipped": 2,
+    "asyncBackoffs": 40,
+    "asyncQueueFull": 22,
+    "asyncQueueMax": 12
+   }
+  },
+  "fixActivity": {
+   "counters": {
+    "owchain_alarms": {
+     "before": 0,
+     "after": 6
+    },
+    "owspread_types_run": {
+     "before": 0,
+     "after": 120
+    },
+    "stuckcheckasync_queued": {
+     "before": 0,
+     "after": 502
+    },
+    "stuckcheckasync_run": {
+     "before": 0,
+     "after": 502
+    },
+    "etspread_passes": {
+     "before": 0,
+     "after": 1
+    },
+    "stuckcheckcap_marked": {
+     "before": 0,
+     "after": 0
+    },
+    "stuckcheck_noplan": {
+     "before": 0,
+     "after": 350
+    },
+    "stuckcheck_notstuck": {
+     "before": 0,
+     "after": 77
+    },
+    "stuckcheck_rearmed": {
+     "before": 0,
+     "after": 65
+    },
+    "stuckcheck_reset": {
+     "before": 0,
+     "after": 14
+    }
+   }
+  }
+ },
+ "expect": {
+  "kind": "PASS",
+  "suggest": "suggest ON",
+  "agent": false
+ }
+}

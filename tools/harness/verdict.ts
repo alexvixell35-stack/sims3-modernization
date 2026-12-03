@@ -1,0 +1,393 @@
+// One-screen verdict of a finished queue (or chain) by our rules, so no agent has to read results to learn "passed" (AGENTS.md
+// "Token discipline" (2)/(4)). READ-ONLY and SUGGESTIONS ONLY: the only output is stdout; it never edits an ini, a queue, builds.json
+// or verified-switches and never merges (the self-test asserts the script has no write call outside the self-test).
+//   node tools/harness/verdict.ts <results.md | queue name | chain name> [--json]
+//   node tools/harness/verdict.ts --self-test      (also runs the golden set, tools/harness/fixtures/verdict/*.json)
+// Per job (last row of the queue jsonl, probe-out/queue/<queue>-<date>.jsonl):
+//   PASS      queue.ts verdict PASS, and the proof fired
+//   FAIL      verdict FAIL, crash, timeout, new script errors (classify() of run-verdict.ts)
+//   HOLLOW    nothing proven: a "hollow" verdict line; every work counter of a switch family the job names stayed 0 (fixActivity of the
+//             row, or the `mark ... fixes:` lines of the job log for `--fixes-report fam`); a repro line "rule not met" / "0 events";
+//             proof counters of fixesRequire / nativeRequire at 0; a single-repro job without its "repro events fired" line.
+//             A family named by the job is a counter prefix before "_" (error / fail / refused counters do not count as work).
+//   VOID      cancelled, noisy machine, refused or errored before the game ran, job has no row
+//   MISMATCH  a mismatch counter (...mismatch, dfMisA, autshadow_a1..a3) or verdict line above 0: a shadow compare found a difference
+// Suggestion: PASS -> "suggest ON", FAIL / MISMATCH -> "suggest OFF", HOLLOW / VOID -> "RERUN"; a measuring job (id has "profile", no
+// switch under test) gets none. Several switches in one job are judged one by one (verdict lines "PASS: <switch>-check: ..." and counter
+// families). `needs agent: yes` for FAIL, MISMATCH, HOLLOW, VOID with errors and anything unclear; no only for PASS and plain VOID.
+// A chain name reads probe-out/queue/chain-<name>.json (a list of queue names, or { queues: [...] }; chain.ts writes it).
+// Inputs are searched in TS3_REPO, this checkout, the main checkout and the other worktrees (results stay in the worktree that ran).
+import assert from 'node:assert/strict';
+import { execFileSync } from 'node:child_process';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
+import { basename, dirname, join, resolve } from 'node:path';
+import { classify, jsonlRowsChecked } from './run-verdict.ts';
+
+const HERE = join(import.meta.dirname, '..', '..');
+const mainRoot = (() => { try { return dirname(execFileSync('git', ['rev-parse', '--path-format=absolute', '--git-common-dir'], { cwd: HERE, encoding: 'utf8', timeout: 15000 }).trim()); } catch { return HERE; } })();
+const worktreeRoots = () => { const d = join(mainRoot, '.claude', 'worktrees'); return existsSync(d) ? readdirSync(d).map(x => join(d, x)).filter(x => existsSync(join(x, 'probe-out', 'queue'))) : []; };
+const baseRoots = () => [...new Set([process.env.TS3_REPO, HERE, mainRoot, ...worktreeRoots()].filter((x): x is string => !!x).map(x => resolve(x)))];
+
+export type Kind = 'PASS' | 'FAIL' | 'HOLLOW' | 'VOID' | 'MISMATCH';
+export type SwitchV = { sw: string; kind: Kind; why: string; unclear?: boolean };
+export type JobVerdict = { queue: string; job: string; kind: Kind; suggest: string; switch: string; why: string; unclear?: boolean; voidErr?: boolean; measuring?: boolean; switches: SwitchV[] };
+export const SUGGEST: Record<Kind, string> = { PASS: 'suggest ON', FAIL: 'suggest OFF', MISMATCH: 'suggest OFF', HOLLOW: 'RERUN', VOID: 'RERUN' };
+const RANK: Kind[] = ['MISMATCH', 'FAIL', 'HOLLOW', 'VOID', 'PASS'];
+
+// counters (name -> delta) of a row: /native deltas plus ts3fixes activity (after - before, as fixes:<name>)
+export function deltas(row: any): Record<string, number> {
+  const out: Record<string, number> = {};
+  for (const [k, v] of Object.entries(row?.counters?.delta ?? {})) if (typeof v === 'number') out[k] = v;
+  for (const [k, v] of Object.entries(row?.fixActivity?.counters ?? {})) { const c = v as any; if (typeof c?.after === 'number' && typeof c?.before === 'number') out[`fixes:${k}`] = c.after - c.before; }
+  return out;
+}
+// "name>=1,name<5000" -> names with a lower bound (a counter that must move)
+export const proofNames = (rule: unknown): string[] =>
+  typeof rule !== 'string' ? [] : rule.split(',').map(s => /^\s*(@?[\w.]+)\s*(>=|>|=>)\s*(-?\d+)/.exec(s)).filter((m): m is RegExpExecArray => !!m && Number(m[3]) >= (m[2] === '>' ? 0 : 1)).map(m => m[1]);
+const MIS_KEY = /mismatch|diverg|(?:^|[_:])diffs?(?:$|_)|[a-z]Diffs?$|verify_?diff/i, MIS_KEY_CASE = /Mis(?!s)[A-Z0-9_]|^(?:fixes:)?autshadow_a[123]$/; // case-insensitive: wdMismatch, verify_diff, wdDiverge
+export const misKey = (k: string) => MIS_KEY.test(k) || MIS_KEY_CASE.test(k);
+// a verdict line that talks about mismatches / diffs / divergence with a count above 0. Zero phrases ("0 mismatches", "mismatches 0", "no mismatch")
+// are removed first; a zero phrase followed by another positive clause ("0 mismatches in pass 1, 5 in pass 2") still counts.
+const MIS_TERM = String.raw`(?:mismatch\w*|diverg\w*|\w*diffs?\b|\w*Diff\w*)`;
+const MIS_LINE = new RegExp(MIS_TERM + String.raw`[^\n]{0,30}?(?<![A-Za-z0-9])[1-9]\d*|(?<![A-Za-z0-9.])[1-9]\d*\s+` + MIS_TERM, 'i');
+const MIS_ZERO = new RegExp(String.raw`(?<![A-Za-z0-9.])0\s+` + MIS_TERM + '|' + MIS_TERM + String.raw`[:=]?\s*0\b|\bno\s+` + MIS_TERM, 'gi');
+const MIS_LATER = /(?:^|[,;(]|\bthen\b|\bbut\b)\s*[1-9]\d*\s+(?:\w+\s+)?in\s+(?:pass|run|round|cycle|window|arm|step|load|slice)/i;
+export const misLine = (l: string): boolean => {
+  if (!new RegExp(MIS_TERM, 'i').test(l)) return false;
+  const rest = l.replace(MIS_ZERO, ' ');
+  return MIS_LINE.test(rest) || (rest !== l && MIS_LATER.test(rest));
+};
+// NOT_WORK: counters that rise when the switch is broken, not when it works; CALLS: a call counter only says the hook was reached, not that work was done
+const NOT_WORK = /error|fail|refus|false|logged|noplan/i, CALLS = /(?:_|[a-z])calls?$/i;
+const INFRA = /^(owchain|owspread|stuckcheck|stuckcheckasync|etspread|errortrap|ts3fixes)$/; // always-on background families
+const norm = (s: string) => s.toLowerCase().replace(/[^a-z0-9]/g, '');
+const NEVER_RAN = /refused before touching the game|asi missing|job refuses/;
+
+// counter CHANGE per family (the change during the job, never the absolute value: rewind keeps counters cumulative, so before = after > 0 is no work):
+// fixActivity after - before, else last - first of the \`mark <n> fixes: k=v ...\` lines of the job log (sr-pre vs sr-end; one mark = no change known)
+export function familyCounters(row: any, log?: string): Map<string, Record<string, number>> {
+  const out = new Map<string, Record<string, number>>(), put = (k: string, v: number) => {
+    const f = k.split('_')[0]; if (!k.includes('_') || !Number.isFinite(v)) return;
+    const o = out.get(f) ?? {}; o[k] = v; out.set(f, o);
+  };
+  const act = new Set<string>();
+  for (const [k, c] of Object.entries(row?.fixActivity?.counters ?? {})) { const x = c as any; if (typeof x?.after === 'number' && typeof x?.before === 'number') { put(k, x.after - x.before); act.add(k); } }
+  const seen = new Map<string, number[]>();
+  for (const l of (log ?? '').split('\n')) if (/(?:^|\s)mark \S+ fixes: /.test(l)) for (const m of l.split(' fixes: ')[1].matchAll(/([A-Za-z0-9]+_[A-Za-z0-9_]+)=(-?\d+)/g)) seen.set(m[1], [...(seen.get(m[1]) ?? []), Number(m[2])]);
+  for (const [k, v] of seen) if (!act.has(k) && v.length >= 2) put(k, v.at(-1)! - v[0]);
+  return out;
+}
+// work done in a family: the sum of its work counters (errors / refusals and bare _calls counters do not count); calls only = 0, no counters = undefined
+const workSum = (o: Record<string, number>) => { const w = Object.entries(o).filter(([k]) => !NOT_WORK.test(k) && !CALLS.test(k)); return w.length ? w.reduce((a, [, v]) => a + v, 0) : Object.keys(o).some(k => CALLS.test(k)) ? 0 : undefined; };
+
+// the switches of one job, each judged: verdict lines "PASS: <switch>-check: ..." plus the counter families the job names
+export function switchVerdicts(row: any, job: any, log?: string, hasProof = false): SwitchV[] {
+  const lines: string[] = row?.verdict ?? [], jobText = norm(JSON.stringify(job ?? {}));
+  const sw = new Map<string, SwitchV>();
+  for (const l of lines) {
+    const m = /^(PASS|FAIL)[^:]*: ([A-Za-z][\w.-]*?)(?:-check|-force)?: (.*)$/.exec(l);
+    if (!m) continue;
+    const hollow = /rule not met|\b0 events\b|\b0 of \d+ events/.test(m[3]);
+    sw.set(m[2], { sw: m[2], kind: m[1] === 'FAIL' ? 'FAIL' : hollow ? 'HOLLOW' : 'PASS', why: hollow ? m[3].slice(0, 110) : '' });
+  }
+  const fams = familyCounters(row, log), reported = [...String(JSON.stringify(job?.run?.script ?? []).match(/--fixes-report","([^"]+)/)?.[1] ?? '').split(','), ...String(job?.run?.profile?.fixesReport ?? '').split(',')].filter(Boolean);
+  for (const [f, o] of fams) {
+    if (!(jobText.includes(norm(f)) || reported.includes(f)) || (INFRA.test(f) && !reported.includes(f))) continue;
+    const sum = workSum(o);
+    if (sum === undefined) continue;
+    const key = [...sw.keys()].find(k => norm(k).includes(norm(f)) || norm(f).includes(norm(k))) ?? f, cur = sw.get(key);
+    const hollow = sum === 0, why = hollow ? `family ${f}: work counters stayed 0${Object.keys(o).some(k => NOT_WORK.test(k) && o[k] > 0) ? ' (error counters rose)' : ''}${Object.keys(o).every(k => CALLS.test(k)) ? ' (only _calls counters)' : ''}` : '';
+    if (!cur) sw.set(key, { sw: key, kind: hollow ? 'HOLLOW' : 'PASS', why });
+    else if (cur.kind === 'PASS' && hollow) sw.set(key, { sw: key, kind: 'HOLLOW', why });
+  }
+  // a family named by --fixes-report with no counter series at all (prefix differs from the switch name, one mark only, no fixActivity): cannot be judged
+  for (const f of reported) if (!fams.has(f) && ![...sw.keys()].some(k => norm(k).includes(norm(f)) || norm(f).includes(norm(k))) && !hasProof)
+    sw.set(f, { sw: f, kind: 'HOLLOW', why: `family ${f}: no counters found (prefix differs, or one mark only) and no proof counter maps it`, unclear: true });
+  return [...sw.values()];
+}
+
+// proof value of a rule name: nativeRequire reads row.nativeDelta (queue.ts flatDelta; "@name" = the after value), fixesRequire the ts3fixes
+// counter change; a repros window's own row counts too. undefined = the row does not carry the counter at all
+function proofValue(n: string, row: any): number | undefined {
+  const rows = [row, ...(row?.repros ?? [])], vals: number[] = [];
+  for (const r of rows) {
+    const d = deltas(r), v = n.startsWith('@') ? (r?.nativeDelta?.[n] ?? r?.counters?.after?.[n.slice(1)] ?? d[n.slice(1)]) : (r?.nativeDelta?.[n] ?? d[n] ?? d[`fixes:${n}`] ?? r?.counters?.delta?.[n.replace(/\.(\d+)$/, '_$1')]);
+    if (typeof v === 'number') vals.push(v);
+  }
+  return vals.length ? Math.max(...vals) : undefined;
+}
+const BAD_LINE = /^(FAIL|STOP)\b|FAIL:|ERROR/, NOT_A_FAIL = /^(PASS|note:|REPORT:|first attempt|\(failed as expected\)|\(hung as expected\))/;
+const quiet = (s: string) => /noisy machine|machine load|cancel/i.test(s);
+const EXPLAINED = /noisy machine|machine load|NOT comparable|^FAIL: profile \d+ min|\brun void\b|child stopped|cancel|events not fired|log rules not checked/i; // FAIL lines a noise stop writes itself
+const same = (a: unknown, b: unknown) => String(a).replace(/\\/g, '/') === String(b).replace(/\\/g, '/');
+
+// one row (+ its queue job, + the job log text) -> verdict. Fail closed: anything unknown, missing, partial, stale or unparsed is unclear (needs agent), never PASS.
+export function judge(queue: string, row: any, job?: any, log?: string): JobVerdict {
+  const id = String(row?.job ?? job?.id ?? '?'), prof = job?.run?.profile ?? {};
+  const sw0 = String(prof.ab ?? prof.fixesOn ?? (typeof prof.repro === 'string' ? prof.repro : '') ?? '') || id;
+  const measuring = /profile/.test(id) && !prof.ab && !prof.fixesOn;
+  const mk = (kind: Kind, why: string, x: Partial<JobVerdict> = {}): JobVerdict => ({ queue, job: id, kind, suggest: measuring && kind === 'PASS' ? 'none (measuring job)' : SUGGEST[kind], switch: sw0, why: why.slice(0, 160), measuring, switches: [], ...x });
+  if (!row) return mk('VOID', 'no row: job not run (or the queue stopped before it)', { unclear: true });
+  if (typeof job?.asi === 'string' && !same(job.asi, row.asi)) return mk('VOID', `stale row: it ran asi ${row.asi ?? '?'}, the queue pins ${job.asi}`, { unclear: true });
+  const lines: string[] = [...(row.verdict ?? []), ...(row.error ? [String(row.error)] : [])];
+  const d = deltas(row);
+  const misKeys = Object.entries(d).filter(([k, v]) => misKey(k) && v > 0).map(([k, v]) => `${k}=${v}`);
+  const misL = lines.find(l => misLine(l) && !/^PASS/.test(l) && !NOT_A_FAIL.test(l));
+  if (misKeys.length || misL) return mk('MISMATCH', misKeys.length ? misKeys.join(', ') : misL!);
+  if (row.error && NEVER_RAN.test(String(row.error))) return mk('VOID', `never reached the game: ${String(row.error).split('\n')[0]}`, { voidErr: true });
+  // a crash, a timeout or a real FAIL line always wins, also over a noise / cancel / void line in the same row
+  const failLines = lines.filter(l => BAD_LINE.test(l) && !NOT_A_FAIL.test(l));
+  if (row.crashed || row.timedOut || (row.pass === true && failLines.length)) return mk('FAIL', [row.crashed && `crash${row.crash ? `: ${String(row.crash).split('\n')[0].slice(0, 120)}` : ''}`, row.timedOut && 'timed out', ...failLines].filter(Boolean).join('; '));
+  const base = classify(row);
+  const hollowLine = lines.find(l => /hollow/i.test(l));
+  if (hollowLine) return mk('HOLLOW', hollowLine);
+  if (base.v === 'VOID') {
+    const noise = lines.some(quiet), real = failLines.filter(l => !EXPLAINED.test(l));
+    if (noise && real.length) return mk('FAIL', real.join('; ')); // noise does not hide a real FAIL
+    return mk('VOID', base.why, { voidErr: (!!row.error && !quiet(String(row.error))) || (!noise && failLines.length > 0) }); // noise / cancel alone is plain VOID; other errors need a look
+  }
+  if (base.v === 'N/A') return mk('VOID', base.why || 'N/A: not applicable here', { unclear: !base.why });
+  if (base.v === 'FAIL') return mk('FAIL', base.why, { unclear: !base.why || /^exit code \?$/.test(base.why) });
+  // expectFail OFF arm (queue.ts expectedFail rewrote the failure into a PASS): it proves the repro separates the arms, never "suggest ON"
+  if (job?.expectFail || lines.some(l => /^PASS: failed as expected \(expectFail\)/.test(l))) return mk('PASS', lines.find(l => /^PASS: failed as expected/.test(l)) ?? 'expectFail arm', { suggest: 'none (expectFail arm)' });
+  // PASS: did the proof fire?
+  const nat = [...proofNames(job?.nativeRequire), ...(prof.repros ?? []).flatMap((r: any) => proofNames(r?.nativeRequire))], names = [...proofNames(prof.fixesRequire), ...(prof.repros ?? []).flatMap((r: any) => proofNames(r?.fixesRequire)), ...nat];
+  const natChecked = lines.some(l => /^PASS: repro events fired/.test(l)); // queue.ts checkRequire already failed a missing nativeRequire counter (row kept no nativeDelta)
+  const switches = switchVerdicts(row, job, log, names.length > 0);
+  const bad = switches.filter(s => s.kind !== 'PASS');
+  if (bad.length) return mk(bad.some(s => s.kind === 'FAIL') ? 'FAIL' : 'HOLLOW', bad.map(s => `${s.sw}: ${s.why || s.kind}`).join('; '), { switches, unclear: bad.some(s => s.unclear) });
+  const vals = names.map(n => [n, proofValue(n, row)] as const);
+  const missing = vals.filter(([n, v]) => v === undefined && !(natChecked && nat.includes(n))).map(([n]) => n);
+  if (missing.length) return mk('HOLLOW', `proof counters missing from the row: ${missing.join(', ')}`, { switches, unclear: true });
+  const still0 = vals.filter(([, v]) => v !== undefined && !(v > 0)).map(([n]) => n); // every proof term must move, not only one
+  if (still0.length) return mk('HOLLOW', `proof counters did not move: ${still0.join(', ')}`, { switches });
+  if (names.length && names.every(n => CALLS.test(n))) return mk('HOLLOW', `only _calls proof counters (a call is not work): ${names.join(', ')}`, { switches, unclear: true });
+  // a switch under test (profile.ab / fixesOn) needs some proof: a proof counter, a "PASS: <sw>-check" line or a family counter that moved
+  const under = String(prof.ab ?? prof.fixesOn ?? '').split(',').filter(Boolean);
+  if (under.length && !names.length && !under.every(u => switches.some(x => norm(x.sw).includes(norm(u)) || norm(u).includes(norm(x.sw)))))
+    return mk('HOLLOW', `switch ${under.join(',')}: no proof counter, check line or family counter maps to it`, { switches, unclear: true });
+  if (typeof prof.repro === 'string' && prof.repro && !lines.some(l => /repro events fired/.test(l))) return mk('HOLLOW', `repro ${prof.repro}: no "repro events fired" line`, { switches });
+  if (!lines.length) return mk('PASS', 'no verdict lines', { unclear: true, switches });
+  return mk('PASS', lines.find(l => /^ts3fixes activity/.test(l)) ?? lines[0], { switches });
+}
+
+// ---- input resolution
+export type Src = { name: string; jsonl?: string; queueJson?: any; problem?: string };
+const parseMd = (f: string) => { const m = /^(\d{4}-\d\d-\d\d)-queue-([\w-]+?)(?:\.[A-Za-z0-9-]+)?\.md$/.exec(basename(f)); return m ? { date: m[1], name: m[2] } : undefined; };
+// the results jsonl of a queue: exact date when given, else the newest date. Same-date files in several checkouts are ambiguous (problem set, no file)
+// unless they are the same path: pass the .jsonl path to pick one. No any-date fallback when a date is asked for.
+export function findJsonl(name: string, roots: string[], date?: string): { file?: string; problem?: string } {
+  const re = new RegExp(`^${name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}-(\\d{4}-\\d\\d-\\d\\d)\\.jsonl$`);
+  const hits = [...new Set(roots.map(r => resolve(r)))].flatMap(r => { const d = join(r, 'probe-out', 'queue'); return existsSync(d) ? readdirSync(d).filter(f => re.test(f)).map(f => ({ f: join(d, f), date: re.exec(f)![1] })) : []; })
+    .filter(h => !date || h.date === date).sort((a, b) => a.date.localeCompare(b.date) || (a.f < b.f ? -1 : 1));
+  if (!hits.length) return { problem: date ? `no ${name}-${date}.jsonl in any checkout (a different date is never used)` : undefined };
+  const top = hits.filter(h => h.date === hits.at(-1)!.date);
+  return top.length > 1 ? { problem: `ambiguous: ${top.length} same-date results files in several checkouts (${top.map(h => h.f).join(' | ')}); pass the .jsonl path` } : { file: top[0].f };
+}
+export const newestJsonl = (name: string, roots: string[], date?: string): string | undefined => findJsonl(name, roots, date).file;
+export function loadQueueJson(name: string, roots: string[]): any {
+  for (const r of roots) { const f = join(r, 'tools', 'harness', 'queues', `${name}.json`); if (existsSync(f)) try { return JSON.parse(readFileSync(f, 'utf8')); } catch { /* next */ } }
+  return undefined;
+}
+export function chainQueues(name: string, roots: string[]): string[] | undefined {
+  for (const r of roots) {
+    const f = join(r, 'probe-out', 'queue', `chain-${name}.json`);
+    if (!existsSync(f)) continue;
+    const j = JSON.parse(readFileSync(f, 'utf8')), l = Array.isArray(j) ? j : (j.queues ?? j.jobs ?? []);
+    return l.map((x: any) => typeof x === 'string' ? x : x.queue ?? x.name).filter(Boolean);
+  }
+  return undefined;
+}
+// the job log next to the jsonl: <queue>-<date>-<job>.log (its `mark <n> fixes:` lines)
+const jobLog = (jsonl: string, queue: string, job: string) => {
+  const date = /-(\d{4}-\d\d-\d\d)\.jsonl$/.exec(jsonl)?.[1], f = join(dirname(jsonl), `${queue}-${date}-${job}.log`);
+  try { return existsSync(f) ? readFileSync(f, 'utf8') : undefined; } catch { return undefined; }
+};
+// queue.ts adds job ids at run time: <id>-retry / retriedAs (deadlock retry), <id>-kc / relaunchedAs (known cause), <id>-rerun / rerun (noisy machine).
+// The row that points to a follow-up is superseded; the final attempt of the chain decides.
+const nextId = (r: any): string | undefined => r?.retriedAs ?? r?.relaunchedAs ?? r?.rerun ?? undefined;
+export function verdictQueue(name: string, jsonl: string | undefined, qj: any, problem?: string): JobVerdict[] {
+  const star = (why: string): JobVerdict => ({ queue: name, job: '*', kind: 'VOID', suggest: 'RERUN', switch: name, why, unclear: true, switches: [] });
+  const { rows, bad } = jsonl ? jsonlRowsChecked(jsonl) : { rows: [] as any[], bad: 0 };
+  const out: JobVerdict[] = problem ? [star(problem)] : [];
+  if (!rows.length) return [...out, star('no results rows (queue not run, results file missing, or wrong checkout: set TS3_REPO)')];
+  if (bad) out.push(star(`${bad} results line(s) did not parse (half-written jsonl?): rows may be missing`));
+  if (!qj) out.push(star('queue json not found: cannot check for missing jobs or the pinned build'));
+  const last = new Map<string, any>(); for (const r of rows) last.set(String(r.job), r);
+  const jobs: any[] = qj ? (Array.isArray(qj) ? qj : qj.jobs ?? []) : [];
+  const byId = new Map(jobs.map(j => [String(j.id), j]));
+  const seen = new Set<string>(), finals = new Map<string, any>();
+  for (const id of [...jobs.map(j => String(j.id)), ...last.keys()]) {
+    if (seen.has(id)) continue;
+    let cur = id, r = last.get(cur); seen.add(cur);
+    for (let n = nextId(r); n; n = nextId(r)) { if (seen.has(n)) break; cur = n; seen.add(n); r = last.get(n); if (!r) break; }
+    const def = { ...(byId.get(cur) ?? byId.get(id) ?? {}), id: cur };
+    if (r && def.asi === undefined && byId.get(id)?.asi !== undefined) def.asi = byId.get(id).asi;
+    if (r) finals.set(cur, r);
+    out.push(judge(name, r, def, r && jsonl ? jobLog(jsonl, name, cur) : undefined));
+  }
+  const shas = new Map<string, Set<string>>(); // one pinned asi path, two shas = rebuilt mid-queue
+  for (const r of finals.values()) if (r.asi && r.asiSha) shas.set(String(r.asi), (shas.get(String(r.asi)) ?? new Set()).add(String(r.asiSha)));
+  for (const [a, set] of shas) if (set.size > 1) out.push(star(`mixed build: ${a} ran as ${set.size} different asi shas in one queue`));
+  return out;
+}
+// no agent for PASS and plain VOID; FAIL, MISMATCH, HOLLOW, VOID with errors and anything unclear need one
+export const needsAgent = (v: JobVerdict[]) => v.some(x => x.kind === 'FAIL' || x.kind === 'MISMATCH' || x.kind === 'HOLLOW' || x.unclear || (x.kind === 'VOID' && x.voidErr));
+
+export function resolve3(arg: string): { name: string; queues: Src[] } {
+  const roots = baseRoots();
+  if (/\.jsonl$/i.test(arg)) { // explicit results file: no search, no ambiguity
+    const f = resolve(arg), m = /^(.*)-\d{4}-\d\d-\d\d\.jsonl$/.exec(basename(f));
+    if (!m) throw new Error(`${arg}: not a results jsonl (<queue>-<date>.jsonl)`);
+    return { name: m[1], queues: [{ name: m[1], jsonl: f, queueJson: loadQueueJson(m[1], [resolve(dirname(f), '..', '..'), ...roots]) }] };
+  }
+  if (/\.md$/i.test(arg)) {
+    const f = resolve(arg), p = parseMd(f);
+    if (!p) throw new Error(`${arg}: not a results md (<date>-queue-<name>.md)`);
+    const root = resolve(dirname(f), '..', '..', '..'), rs = [root, ...roots], own = findJsonl(p.name, [root], p.date), hit = own.file ? own : findJsonl(p.name, rs, p.date);
+    return { name: p.name, queues: [{ name: p.name, jsonl: hit.file, problem: hit.problem, queueJson: loadQueueJson(p.name, rs) }] };
+  }
+  const names = chainQueues(arg, roots) ?? [arg];
+  return { name: arg, queues: names.map(n => { const h = findJsonl(n, roots); return { name: n, jsonl: h.file, problem: h.problem, queueJson: loadQueueJson(n, roots) }; }) };
+}
+
+export function render(all: JobVerdict[]): string {
+  const out: string[] = [];
+  for (const v of all) {
+    out.push(`${v.queue}/${v.job}: ${v.kind} -> ${v.suggest}${v.measuring || v.switches.length > 1 ? '' : ` [${v.switch}]`} ${v.why}`);
+    if (v.switches.length > 1) for (const s of v.switches) out.push(`    ${s.sw}: ${s.kind} -> ${SUGGEST[s.kind]}${s.why ? ` (${s.why})` : ''}`);
+  }
+  out.push(RANK.slice().reverse().map(k => `${all.filter(v => v.kind === k).length} ${k}`).join(', '), `needs agent: ${needsAgent(all) ? 'yes' : 'no'}`);
+  return out.join('\n');
+}
+
+// ---- self-test: unit cases, then the golden set (real past rows, compacted; tools/harness/fixtures/verdict/*.json)
+export const FIXTURES = join(import.meta.dirname, 'fixtures', 'verdict');
+function selfTest() {
+  const fs = process.getBuiltinModule('node:fs'), os = process.getBuiltinModule('node:os');
+  // read-only: no write call in the code above this function (the only output is stdout)
+  const src = readFileSync(import.meta.filename, 'utf8'), code = src.slice(0, src.indexOf('function selfTest()'));
+  assert.doesNotMatch(code.replace(/^\s*\/\/.*$/gm, ''), /\b(write|append|rm|rename|copyFile|unlink|mkdir|truncate|chmod|symlink|cp|createWriteStream|copyFileSync|cpSync)\w*\s*\(|\bfs\.promises\b|\bwriteFile\w*\b|\bexecFileSync\(\s*'(?:gh|git)',\s*\[\s*'(?:commit|push|merge|add)'/, 'verdict.ts must stay read-only');
+  const base = { job: 'a', exitCode: 0, pass: true, start: 'fresh' };
+  const J = (row: any, job?: any, log?: string) => judge('q', { ...base, ...row }, job, log);
+  assert.equal(J({ verdict: ['PASS: profile 10 min', 'ts3fixes activity: x 0->3', 'PASS: repro events fired'] }).kind, 'PASS');
+  assert.equal(J({ verdict: ['PASS: profile 10 min'] }).suggest, 'suggest ON');
+  assert.equal(J({ pass: false, crashed: true, crash: 'fault at 0x1', verdict: [] }).kind, 'FAIL');
+  assert.equal(J({ pass: false, verdict: ['FAIL: 2 new script errors (max 0)'] }).suggest, 'suggest OFF');
+  assert.equal(J({ pass: false, verdict: ['VOID: runInvalid: noisy machine (other CPU 14% >= 10%); noise high'] }).kind, 'VOID');
+  assert.equal(J({ pass: false, error: 'asi missing: x (refused before touching the game)' }).voidErr, true);
+  assert.equal(judge('q', undefined, { id: 'z' }).kind, 'VOID');
+  assert.equal(J({ na: true, verdict: ['N/A: vanilla'] }).kind, 'VOID');
+  assert.equal(J({ pass: false, verdict: ['FAIL: hollow repro: the P4 internal calls were never registered'] }).kind, 'HOLLOW');
+  const prof = (p: any) => ({ id: 'a', run: { profile: { minutes: 5, ...p } } });
+  const zero = { fixActivity: { counters: { doormirror_builds: { before: 0, after: 0 }, other_x: { before: 0, after: 9 } } }, verdict: ['PASS: profile'] };
+  assert.equal(J(zero, prof({ fixesRequire: 'doormirror_builds>=1' })).kind, 'HOLLOW');
+  assert.equal(J(zero, prof({ fixesRequire: 'other_x>=1,doormirror_builds>=1' })).kind, 'HOLLOW'); // the named family doormirror never worked, even though other_x moved
+  assert.equal(J(zero, prof({ fixesRequire: 'other_x<5000' })).kind, 'PASS'); // upper bound only: not a proof counter
+  assert.equal(J({ verdict: ['PASS: profile'] }, prof({ repro: 'doorfast' })).kind, 'HOLLOW');
+  assert.equal(J({ verdict: ['PASS: profile', 'PASS: repro events fired'] }, prof({ repro: 'doorfast' })).kind, 'PASS');
+  // switch families of the job: all-zero work counters (errors do not count) = HOLLOW, even when the queue said PASS
+  const fam = { fixActivity: { counters: { barsvc_served: { before: 0, after: 0 }, barsvc_errors: { before: 0, after: 7 } } }, verdict: ['PASS: profile', 'PASS: repro events fired'] };
+  const hf = J(fam, { id: 'a', run: { script: ['x.ts', '--fixes-report', 'barsvc'] } });
+  assert.deepEqual([hf.kind, hf.suggest], ['HOLLOW', 'RERUN']); assert.match(hf.why, /barsvc: family barsvc: work counters stayed 0 \(error counters rose\)/);
+  assert.equal(J(fam, { id: 'a', run: { script: ['x.ts'] } }).kind, 'PASS'); // job does not name the family
+  const log = 'x mark sr-pre fixes: barsvc_served=0 barsvc_errors=22\nx mark sr-end fixes: barsvc_served=0 barsvc_errors=31\n';
+  assert.equal(J({ verdict: ['PASS: x'] }, { id: 'a', run: { script: ['x.ts', '--fixes-report', 'etspread,barsvc'] } }, log).kind, 'HOLLOW');
+  assert.equal(J({ verdict: ['PASS: x'] }, { id: 'a', run: { script: ['x.ts', '--fixes-report', 'barsvc'] } }, log.replace('served=0 barsvc_errors=31', 'served=4 barsvc_errors=31')).kind, 'PASS');
+  // several switches in one job, judged one by one
+  const multi = J({ verdict: ['PASS: aa-check: profile 2 min', 'PASS: bb-check: profile 2 min', 'PASS: cc-loop: loop cap reached: 0 events after 9 min, rule not met'] }, { id: 'a', run: {} });
+  assert.deepEqual(multi.switches.map(s => `${s.sw}:${s.kind}`), ['aa:PASS', 'bb:PASS', 'cc-loop:HOLLOW']);
+  assert.equal(multi.kind, 'HOLLOW');
+  // MISMATCH: counters (dfMisA, Mode R lines, a fixes counter), not dfMissRec / "0 mismatches"
+  const mis = J({ counters: { delta: { dfMisA: 2, dfMissRec: 108 } }, verdict: ['PASS: profile'] });
+  assert.deepEqual([mis.kind, mis.suggest, mis.why], ['MISMATCH', 'suggest OFF', 'dfMisA=2']);
+  assert.equal(J({ counters: { delta: { dfMisA: 0, dfMissRec: 108, dfMisB: 0 } }, verdict: ['PASS: profile', 'ts3fixes activity: a 0->1'] }).kind, 'PASS');
+  assert.equal(J({ pass: false, verdict: ['FAIL: [AutShadow] Mode R mismatch: A1 3, A3 1 (must be 0)'] }).kind, 'MISMATCH');
+  assert.equal(J({ verdict: ['PASS: 0 mismatches, 120 pairs'] }).kind, 'PASS');
+  assert.equal(J({ pass: false, verdict: ['FAIL: world alt compare mismatches 0, events not fired'] }).kind, 'FAIL');
+  assert.equal(J({ pass: false, verdict: ['FAIL: world alt compare: pairs 120, mismatches 3'] }).kind, 'MISMATCH');
+  assert.equal(J({ fixActivity: { counters: { autshadow_a2: { before: 0, after: 4 } } }, verdict: ['PASS'] }).kind, 'MISMATCH');
+  assert.equal(J({ fixActivity: { counters: { widget_mismatch: { before: 1, after: 1 } } }, verdict: ['PASS: x'] }).kind, 'PASS');
+  // mismatch regexes: case-insensitive keys, diff / diverge forms, zero-then-positive lines (regexCases)
+  const regexCases: [(s: string) => boolean, string[], string[]][] = [
+    [misKey, ['wdMismatch', 'fixes:wd_mismatch', 'verify_diff', 'fixes:jit_verify_diff', 'wdDiff', 'wdDiverge', 'dfMisA', 'autshadow_a2'], ['dfMissRec', 'wd_missing', 'diffusion', 'jitRefused', 'unified']],
+    [misLine, ['FAIL: world alt compare: pairs 120, mismatches 3', '0 mismatches in pass 1, 5 in pass 2', 'wdMismatch: 2', 'FAIL: 4 diverged runs', 'FAIL: verify diff 7'], ['0 mismatches, 120 pairs', 'mismatches 0, events not fired', 'no mismatch found', 'FAIL: 0 diverge in 40 runs', 'FAIL: nothing happened']],
+  ];
+  for (const [fn, yes, no] of regexCases) { for (const y of yes) assert.equal(fn(y), true, y); for (const n of no) assert.equal(fn(n), false, n); }
+  assert.equal(J({ pass: false, verdict: ['FAIL: shadow: 0 mismatches in pass 1, 5 in pass 2'] }).kind, 'MISMATCH');
+  assert.equal(J({ counters: { delta: { wdMismatch: 2 } }, verdict: ['PASS: x'] }).kind, 'MISMATCH');
+  // noise / cancel never hide a crash, a timeout or a real FAIL line
+  assert.equal(J({ pass: false, crashed: true, verdict: ['VOID: runInvalid: noisy machine (x); noise high', 'FAIL: 3 new script errors (max 0)'] }).kind, 'FAIL');
+  assert.equal(J({ pass: false, timedOut: true, error: 'cancelled', verdict: [] }).kind, 'FAIL');
+  assert.equal(J({ pass: false, error: 'cancelled by user', verdict: ['FAIL: 2 new script errors (max 0)'] }).kind, 'FAIL');
+  assert.equal(J({ pass: false, error: 'noisy machine early: x', verdict: ['FAIL: noisy machine early: x; child stopped'] }).voidErr, false);
+  // hollow = the change during the job, not the absolute value
+  assert.equal(J({ fixActivity: { counters: { doormirror_builds: { before: 5, after: 5 } } }, verdict: ['PASS: profile'] }, prof({ fixesRequire: 'doormirror_builds>=1' })).kind, 'HOLLOW');
+  assert.equal(J({ verdict: ['PASS: x'], fixActivity: { counters: { a_one: { before: 0, after: 1 } } } }, prof({ fixesRequire: 'a_one>=1,b_two>=1' })).unclear, true); // b_two missing from the row
+  // expectFail arm: never "suggest ON"
+  assert.equal(J({ verdict: ['PASS: failed as expected (expectFail): FAIL: x'] }, { id: 'a', expectFail: true, run: {} }).suggest, 'none (expectFail arm)');
+  // measuring job: PASS, no switch suggestion
+  const me = J({ job: 'bp-lot-profile', verdict: ['PASS: profile 10 min', 'PASS: repro events fired'] }, { id: 'bp-lot-profile', run: { profile: { repro: 'et-lot-cycle' } } });
+  assert.deepEqual([me.kind, me.suggest], ['PASS', 'none (measuring job)']);
+  // needs agent: no for PASS and plain VOID; yes for FAIL / MISMATCH / HOLLOW / VOID with errors / unclear
+  assert.equal(needsAgent([J({ verdict: ['PASS: a'] }), J({ pass: false, verdict: ['VOID: noisy machine'] })]), false);
+  for (const r of [{ pass: false, exitCode: undefined, verdict: [] }, { verdict: [] }, { pass: false, crashed: true, crash: 'x', verdict: [] }, { counters: { delta: { dfMisB: 1 } } },
+    { pass: false, verdict: ['FAIL: hollow repro: x'] }, { pass: false, error: 'asi missing: x (refused before touching the game)' }]) assert.equal(needsAgent([J(r)]), true, JSON.stringify(r));
+  assert.match(render([J({ verdict: ['PASS: a'] })]), /needs agent: no$/);
+  assert.doesNotMatch(render([J({ verdict: ['PASS: a'] })]), /-> ON\b/); // suggestions only
+  assert.equal(J({ verdict: ['PASS: a'] }, prof({ ab: 'yieldbodies' })).switch, 'yieldbodies');
+  assert.deepEqual(parseMd('x/2026-11-29-queue-doorfast-shadow-ip-1129.md'), { date: '2026-11-29', name: 'doorfast-shadow-ip-1129' });
+  assert.deepEqual(parseMd('2026-11-29-queue-jit-yb-correct-1129.ea-laptop.md'), { date: '2026-11-29', name: 'jit-yb-correct-1129' });
+  assert.equal(parseMd('notes.md'), undefined);
+  const t = fs.mkdtempSync(join(os.tmpdir(), 'verdict-'));
+  try {
+    for (const d of ['probe-out/queue', 'docs/data/results', 'tools/harness/queues']) fs.mkdirSync(join(t, d), { recursive: true });
+    const rows = [{ job: 'a', pass: true, exitCode: 0, start: 1, verdict: ['PASS: x', 'ts3fixes activity: k 0->2'] }, { job: 'b', pass: false, exitCode: 1, start: 1, verdict: ['FAIL: boom'] }, { job: 'b', pass: true, exitCode: 0, start: 1, verdict: ['PASS: rerun'] }];
+    fs.writeFileSync(join(t, 'probe-out/queue/qq-2026-11-29.jsonl'), rows.map(r => JSON.stringify(r)).join('\n') + '\n');
+    fs.writeFileSync(join(t, 'probe-out/queue/qq-2026-11-28.jsonl'), '{"job":"a","pass":false,"verdict":["FAIL: old"]}\n');
+    fs.writeFileSync(join(t, 'docs/data/results/2026-11-29-queue-qq.md'), '# q');
+    fs.writeFileSync(join(t, 'tools/harness/queues/qq.json'), JSON.stringify({ jobs: [{ id: 'a' }, { id: 'b' }, { id: 'c' }] }));
+    fs.writeFileSync(join(t, 'probe-out/queue/chain-nightx.json'), JSON.stringify({ queues: ['qq', 'qq2'] }));
+    const r = resolve3(join(t, 'docs/data/results/2026-11-29-queue-qq.md'));
+    const v = verdictQueue(r.name, r.queues[0].jsonl, r.queues[0].queueJson);
+    assert.deepEqual(v.map(x => `${x.job}:${x.kind}`), ['a:PASS', 'b:PASS', 'c:VOID']); // last row per job; c has no row
+    assert.equal(newestJsonl('qq', [t]), join(t, 'probe-out/queue/qq-2026-11-29.jsonl'));
+    assert.deepEqual(chainQueues('nightx', [t]), ['qq', 'qq2']);
+    assert.equal(chainQueues('nope', [t]), undefined);
+    assert.equal(verdictQueue('qq2', undefined, undefined)[0].kind, 'VOID');
+  } finally { fs.rmSync(t, { recursive: true, force: true }); }
+  // golden set: real past rows, each with the verdict our rules must give (per job, per switch, needs agent)
+  const files = readdirSync(FIXTURES).filter(f => f.endsWith('.json')).sort();
+  assert.ok(files.length >= 10, `golden set: ${files.length} fixtures, want >= 10`);
+  const gt = fs.mkdtempSync(join(os.tmpdir(), 'verdict-gold-'));
+  try {
+    for (const f of files) {
+      const x = JSON.parse(readFileSync(join(FIXTURES, f), 'utf8')), e = x.expect;
+      if (x.jsonlLines) { // queue level: rows + queue json through verdictQueue (chains, missing rows, bad lines, stale builds)
+        const p = join(gt, `${x.queue}-2026-11-30.jsonl`);
+        fs.writeFileSync(p, x.jsonlLines.map((l: any) => typeof l === 'string' ? l : JSON.stringify(l)).join('\n') + '\n');
+        const v = verdictQueue(x.queue, p, x.queueJson);
+        for (const [id, k] of Object.entries(e.jobs)) assert.equal(v.find(j => j.job === id)?.kind, k, `${f}: job ${id} (${v.map(j => j.job + ':' + j.kind).join(' ')})`);
+        assert.equal(needsAgent(v), e.agent, `${f}: needs agent (${v.map(j => j.job + ':' + j.kind + ':' + j.why).join(' | ')})`);
+        continue;
+      }
+      const v = judge(x.queue, x.row, x.job, x.log);
+      assert.equal(v.kind, e.kind, `${f}: kind ${v.kind} (${v.why}), want ${e.kind}`);
+      assert.equal(v.suggest, e.suggest, `${f}: suggest ${v.suggest}, want ${e.suggest}`);
+      assert.equal(needsAgent([v]), e.agent, `${f}: needs agent`);
+      for (const [sw, k] of Object.entries(e.switches ?? {})) assert.equal(v.switches.find(s => s.sw === sw || norm(s.sw).includes(norm(sw)))?.kind, k, `${f}: switch ${sw} (${JSON.stringify(v.switches)})`);
+    }
+  } finally { fs.rmSync(gt, { recursive: true, force: true }); }
+  console.log(`verdict self-test: ok (golden set ${files.length} fixtures)`);
+}
+
+if (import.meta.main) {
+  const args = process.argv.slice(2);
+  if (args.includes('--self-test')) selfTest();
+  else {
+    const arg = args.find(a => !a.startsWith('--'));
+    if (!arg) { console.error('usage: node tools/harness/verdict.ts <results.md | queue name | chain name> [--json]'); process.exit(2); }
+    const r = resolve3(arg), all = r.queues.flatMap(q => verdictQueue(q.name, q.jsonl, q.queueJson, q.problem));
+    console.log(args.includes('--json') ? JSON.stringify({ input: arg, jobs: all, needsAgent: needsAgent(all) }, null, 1) : render(all));
+  }
+}

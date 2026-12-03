@@ -8,7 +8,7 @@
 // stuck, left_dirty and a dead game still fail.
 // --require "name>=n,...": ts3fixes counter rules (fixes-require.ts) on the final patches answer; a failed rule turns PASS into FAIL.
 import { parseArgs } from 'node:util';
-import { checkRequire, parseRequire } from './fixes-require.ts';
+import { checkRequireDelta, parseRequire } from './fixes-require.ts';
 import { reproSave } from './repro-save.ts';
 import { mayBeStuck } from './stuck-rule.ts';
 import { watchGame } from './game-alive.ts';
@@ -74,7 +74,7 @@ const fin = (await ag('patches')).result ?? {};
 for (const g of lastGot) console.log(`${stamp()} ${g.n}: candidates ${g.cand}, shortcuts ${g.shortcuts}, no_spot ${g.noSpot}, left_dirty ${g.dirty}, not taken (candidates - shortcuts - no_spot) ${Math.max(0, g.cand - g.shortcuts - g.noSpot)}`);
 const tele = ((fin.recent ?? []) as string[]).filter(r => r.includes('=>'));
 console.log(`${stamp()} teleports (Sim => destination): ${tele.length ? tele.join(' | ') : 'none in the recent list'}`);
-const reqFails = values.require ? checkRequire(values.require, fin) : [];
+const reqFails = values.require ? checkRequireDelta(values.require, start, fin) : [];
 if (values.require) console.log(`${stamp()} --require ${reqFails.length ? reqFails.join('; ') : 'all hold'}`);
 if (reqFails.length && verdict.startsWith('PASS')) verdict = `FAIL: --require ${reqFails.join('; ')}`;
 console.log(`${stamp()} ${verdict}; recent: ${((await ag('patches')).result?.recent ?? []).slice(-6).join(' | ')}`);

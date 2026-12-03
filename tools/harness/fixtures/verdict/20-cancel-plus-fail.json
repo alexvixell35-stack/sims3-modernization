@@ -1,0 +1,24 @@
+{
+ "note": "a cancel line next to a FAIL line is not a plain VOID",
+ "queue": "fx",
+ "job": {
+  "id": "a"
+ },
+ "row": {
+  "job": "a",
+  "pass": false,
+  "exitCode": 0,
+  "start": "fresh",
+  "crashed": false,
+  "timedOut": false,
+  "error": "cancelled by user",
+  "verdict": [
+   "FAIL: 2 new script errors (max 0)"
+  ]
+ },
+ "expect": {
+  "kind": "FAIL",
+  "suggest": "suggest OFF",
+  "agent": true
+ }
+}

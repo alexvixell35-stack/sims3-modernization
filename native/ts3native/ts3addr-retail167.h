@@ -1276,6 +1276,7 @@ constexpr unsigned long ts3addr_pairs[][2] = {
     {0x00E591FF, 0x00E594EF},
     {0x00E59218, 0x00E59508},
     {0x00E59236, 0x00E59526},
+    {0x00E593B7, 0x00000000},  // yieldrefuse.cpp (docs/537 §40): unresolved, the diag SKIPs on other builds
     {0x00E593DF, 0x00E596CF},
     {0x00E596C2, 0x00E599B2},
     {0x00E597BA, 0x00E59AAA},
@@ -1703,7 +1704,7 @@ constexpr unsigned long ts3addr_pairs[][2] = {
     {0x01234374, 0x01235374},
 };
 // cullrace-1123 (docs/338): 0x0059A500 0x006E4720 0x006F3C3B 0x006F401B verified in the retail 1.67 exe (call targets, prologues)
-constexpr int ts3addr_count = 1697;
+constexpr int ts3addr_count = 1698;
 // unresolved: 0x0061A340 no-retail-row native/ts3native/eafix.cpp (VbFreeDelay, retail stub logs SKIP; docs/314 §5)
 // unresolved: 0x0061A410 no-retail-row native/ts3native/eafix.cpp (VbFreeDelay, retail stub logs SKIP; docs/314 §5)
 // unresolved: 0x005A2C00 xref-none native/ts3native/allocsites-owners.h:16 (+1)

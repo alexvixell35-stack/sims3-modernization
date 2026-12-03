@@ -1,0 +1,176 @@
+{
+ "note": "wdasync-fix2-1110 shadow job: watchdogasync_shadow_mismatch 0->1 (want <1) = MISMATCH, suggest OFF",
+ "queue": "wdasync-fix2-1110",
+ "job": {
+  "id": "bp-wdasync-shadow-wdfix2",
+  "run": {
+   "profile": {
+    "minutes": 15,
+    "seed": 12345,
+    "noSamplers": true,
+    "fixesOn": "watchdogasync,watchdogasyncshadow,watchdoglockskip",
+    "fixesReport": "watchdogasync_,watchdog_,wd",
+    "fixesRequire": "watchdogasync_shadow_mismatch<1,watchdogasync_shadow_runs>=1,watchdogasync_started>=1,wdLockSkip>=0"
+   }
+  },
+  "nativeRequire": "arStartedPlanFromPoint>=1,wdJobN>=1,arWdPass>=0"
+ },
+ "row": {
+  "job": "bp-wdasync-shadow-wdfix2",
+  "pass": false,
+  "exitCode": 1,
+  "verdict": [
+   "FAIL: profile 15 min, seed 12345 (rng-compare.ts)",
+   "FAIL: fixes counters: watchdogasync_shadow_mismatch=1 (want <1)",
+   "ts3fixes activity: watchdogasync_ticks 0->26109, watchdog_route_fail_sims 0->191, watchdog_route_fails 0->1, watchdogasync_shadow_mismatch 0->1, watchdogasync_sent 0->810, watchdog_idle_stationary 0->5, watchdogasync_refused 0->596, watchdog_home_house 0->3, wdLockSkip 0->593, watchdogasync_started 0->810, watchdog_idle_verdicts 0->1277, watchdogasync_shadow_runs 0->810, watchdog_shortcuts 0->6, watchdogasync_stale 0->16, watchdog_home_shell 0->3, owchain_alarms 0->6, owspread_types_run 0->120, stuckcheckasync_queued 0->352, stuckcheckasync_run 0->352, etspread_passes 0->1, stuckcheck_noplan 0...",
+   "PASS: repro events fired",
+   "FAIL: forbidden log lines: log /watchdogasync shadow mismatch:/ 1 lines (want <= 0)",
+   "FAIL: 1 new script errors (max 0, 1 known EA ignored): ScriptError_<host>__11-10-2026__03-20-43__E171031B.xml"
+  ],
+  "crashed": false,
+  "timedOut": false,
+  "noise": "medium",
+  "na": false,
+  "counters": {
+   "delta": {
+    "asyncStarted": 25251,
+    "asyncRefused": 335,
+    "asyncCollected": 25203,
+    "asyncDropped": 11,
+    "asyncUs": 293033697,
+    "asyncMaxUs": 393209,
+    "asyncPumpUs": 43373097,
+    "asyncPumpWaits": 36963,
+    "asyncRefusedM1Pending": 176,
+    "asyncSkipped": 36,
+    "asyncBackoffs": 176,
+    "asyncQueueMax": 16
+   }
+  },
+  "fixActivity": {
+   "counters": {
+    "watchdogasync_ticks": {
+     "before": 0,
+     "after": 26109
+    },
+    "watchdog_route_fail_sims": {
+     "before": 0,
+     "after": 191
+    },
+    "watchdog_route_fails": {
+     "before": 0,
+     "after": 1
+    },
+    "watchdog_idle_hidden_room": {
+     "before": 0,
+     "after": 0
+    },
+    "watchdogasync_shadow_mismatch": {
+     "before": 0,
+     "after": 1
+    },
+    "watchdogasync_sent": {
+     "before": 0,
+     "after": 810
+    },
+    "watchdog_idle_stationary": {
+     "before": 0,
+     "after": 5
+    },
+    "watchdogasync_refused": {
+     "before": 0,
+     "after": 596
+    },
+    "watchdog_second": {
+     "before": 0,
+     "after": 0
+    },
+    "watchdog_home_house": {
+     "before": 0,
+     "after": 3
+    },
+    "wdLockSkip": {
+     "before": 0,
+     "after": 593
+    },
+    "watchdogasync_started": {
+     "before": 0,
+     "after": 810
+    },
+    "watchdog_idle_verdicts": {
+     "before": 0,
+     "after": 1277
+    },
+    "watchdogasync_shadow_runs": {
+     "before": 0,
+     "after": 810
+    },
+    "watchdog_shortcuts": {
+     "before": 0,
+     "after": 6
+    },
+    "watchdog_home_none": {
+     "before": 0,
+     "after": 0
+    },
+    "watchdogasync_stale": {
+     "before": 0,
+     "after": 16
+    },
+    "watchdog_home_shell": {
+     "before": 0,
+     "after": 3
+    },
+    "watchdog_idle_unroutable": {
+     "before": 0,
+     "after": 0
+    },
+    "owchain_alarms": {
+     "before": 0,
+     "after": 6
+    },
+    "owspread_types_run": {
+     "before": 0,
+     "after": 120
+    },
+    "stuckcheckasync_queued": {
+     "before": 0,
+     "after": 352
+    },
+    "stuckcheckasync_run": {
+     "before": 0,
+     "after": 352
+    },
+    "etspread_passes": {
+     "before": 0,
+     "after": 1
+    },
+    "stuckcheckcap_marked": {
+     "before": 0,
+     "after": 0
+    },
+    "stuckcheck_noplan": {
+     "before": 0,
+     "after": 285
+    },
+    "stuckcheck_notstuck": {
+     "before": 0,
+     "after": 33
+    },
+    "stuckcheck_rearmed": {
+     "before": 0,
+     "after": 35
+    },
+    "stuckcheck_reset": {
+     "before": 0,
+     "after": 9
+    }
+   }
+  }
+ },
+ "expect": {
+  "kind": "MISMATCH",
+  "suggest": "suggest OFF",
+  "agent": true
+ }
+}

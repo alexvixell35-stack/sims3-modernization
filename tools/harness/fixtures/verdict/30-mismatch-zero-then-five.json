@@ -1,0 +1,23 @@
+{
+ "note": "\"0 mismatches in pass 1, 5 in pass 2\"",
+ "queue": "fx",
+ "job": {
+  "id": "a"
+ },
+ "row": {
+  "job": "a",
+  "pass": false,
+  "exitCode": 0,
+  "start": "fresh",
+  "crashed": false,
+  "timedOut": false,
+  "verdict": [
+   "FAIL: shadow compare: 0 mismatches in pass 1, 5 in pass 2"
+  ]
+ },
+ "expect": {
+  "kind": "MISMATCH",
+  "suggest": "suggest OFF",
+  "agent": true
+ }
+}

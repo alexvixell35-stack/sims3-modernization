@@ -1,0 +1,26 @@
+{
+ "note": "noise stop (error + machine-load lines) plus a real FAIL line, not crashed",
+ "queue": "fx",
+ "job": {
+  "id": "a"
+ },
+ "row": {
+  "job": "a",
+  "pass": false,
+  "exitCode": 0,
+  "start": "fresh",
+  "crashed": false,
+  "timedOut": false,
+  "error": "noisy machine early: other CPU 14%",
+  "verdict": [
+   "FAIL: profile 10 min, seed 12345 (rng-compare.ts)",
+   "FAIL: noisy machine early: machine load: other CPU mean 10.8% max 15% (grep 12.4, claude 0.7, audiodg 0.2), TS3W 12.0%, clock 184% -> min 182% (3 samples): NOT comparable: other CPU 10.8% >= 10%; game CPUs 4-15: others 23.2%, rest CPUs 25.5% busy, TS3W pinned 3/3 samples; clock avg/min 4223/4201 MHz; GPU 3D 14.0% (others 0.7%), video decode 0.0%; noise: high (other apps 23.2% of game CPUs, NOT comparable (load or clock)); child stopped",
+   "FAIL: 3 new script errors (max 0)"
+  ]
+ },
+ "expect": {
+  "kind": "FAIL",
+  "suggest": "suggest OFF",
+  "agent": true
+ }
+}

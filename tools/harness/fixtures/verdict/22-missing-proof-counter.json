@@ -1,0 +1,37 @@
+{
+ "note": "fixesRequire names a counter the row does not carry (old asi / renamed): unclear, not PASS",
+ "queue": "fx",
+ "job": {
+  "id": "a",
+  "run": {
+   "profile": {
+    "minutes": 5,
+    "fixesRequire": "zzzmissing_x>=1"
+   }
+  }
+ },
+ "row": {
+  "job": "a",
+  "pass": true,
+  "exitCode": 0,
+  "start": "fresh",
+  "crashed": false,
+  "timedOut": false,
+  "verdict": [
+   "PASS: profile 5 min"
+  ],
+  "fixActivity": {
+   "counters": {
+    "other_y": {
+     "before": 0,
+     "after": 3
+    }
+   }
+  }
+ },
+ "expect": {
+  "kind": "HOLLOW",
+  "suggest": "RERUN",
+  "agent": true
+ }
+}

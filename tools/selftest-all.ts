@@ -27,6 +27,9 @@ const SKIP_DIRS = new Set(['node_modules', 'bin', 'obj', 'build', 'out']);
 
 // Self-checks not started with --self-check / --self-test: the args that run them.
 const ARGS: Record<string, string[]> = {
+  'tools/local-re/run.ts': ['--selftest'],
+  'tools/local-re/coverage.ts': ['--selftest'],
+  'tools/local-re/score.ts': ['--selftest'],
   'tools/check-docs-code.ts': [],              // own self-check first, then scans docs/
   'tools/dbpf.ts': [],
   'tools/github/create-issues.ts': ['--dry-run'], // validates labels/milestones/issues.json, no gh call
@@ -236,6 +239,9 @@ const MTS_EXT = 'Chrome extension script (chrome.* APIs); its parsers run in too
 // Paths kept out of the public repo by .gitattributes export-ignore (maintainer-only tools).
 const INTERNAL = ['tools/mts-helper/'];
 const NO_SELF_CHECK: Record<string, string> = {
+  'tools/local-re/validate.ts': 'library; run.ts --selftest exercises it',
+  'tools/local-re/prep.ts': 'one-off pilot data prep (docs/871); needs game copy + packets',
+  'tools/local-re/buildB.ts': 'one-off pilot arm B builder (docs/871); needs graph.json from Ghidra',
   'tools/selftest/csc-shim.ts': 'library imported by the C# self-check runners (they exercise it); no entry point',
   'tools/probe/ep-gate-probe.js': 'Frida script injected into the game; no self-check possible',
   'tools/ai-usage.ts': 'appends the local Claude usage file to docs/ai-usage.md; no logic to test',

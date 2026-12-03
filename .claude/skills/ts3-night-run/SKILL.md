@@ -4,6 +4,8 @@ description: Start or resume unattended game test queues (night runs, chains of 
 ---
 # Night / chained runs
 
+Plain chain of existing queues (no night plan needed; since 2026-11-30, docs/283 section 9): `node tools/harness/chain.ts start <name> [--stop-on-fail] <queue.json | worktree-dir:queue.json>...` (detached, one game at a time, waits for `track.ts status` idle, keeps going after a FAIL); `chain.ts status <name>`, `chain.ts stop <name>`; log `probe-out/queue/chain-<name>.log`. Never hand-write a `chain-*.sh` for this, and no agent waits on it. `queue.ts` refuses the whole queue up front when `game-copy`, a pinned build file or a repro is missing (a worktree gets its junction made).
+
 A night chain is set up with `tools/harness/night-plan.ts` (since 2026-11-24): the rules below are code there, not memory.
 Hand-written chain scripts are no longer the way: they missed the watcher, a junction, a timeoutS, an expectFail and a regex
 on 2026-11-24 (probe-out/queue/day-reruns-1124.md).

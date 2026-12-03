@@ -1,0 +1,38 @@
+{
+ "note": "a family with only _calls counters: calls are not work",
+ "queue": "fx",
+ "job": {
+  "id": "a",
+  "run": {
+   "script": [
+    "x.ts",
+    "--fixes-report",
+    "callfam"
+   ]
+  }
+ },
+ "row": {
+  "job": "a",
+  "pass": true,
+  "exitCode": 0,
+  "start": "fresh",
+  "crashed": false,
+  "timedOut": false,
+  "verdict": [
+   "PASS: x"
+  ],
+  "fixActivity": {
+   "counters": {
+    "callfam_calls": {
+     "before": 0,
+     "after": 900
+    }
+   }
+  }
+ },
+ "expect": {
+  "kind": "HOLLOW",
+  "suggest": "RERUN",
+  "agent": true
+ }
+}

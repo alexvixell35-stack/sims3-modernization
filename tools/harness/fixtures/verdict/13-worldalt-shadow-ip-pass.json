@@ -1,0 +1,102 @@
+{
+ "note": "worldalt-shadow-ip: PASS, repro events fired",
+ "queue": "worldalt-shadow-ip-1129",
+ "job": {
+  "id": "worldalt-shadow-ip",
+  "run": {
+   "profile": {
+    "seed": 12345,
+    "noSamplers": true,
+    "minutes": 15,
+    "repro": "worldalt-shadow-storm"
+   }
+  }
+ },
+ "row": {
+  "job": "worldalt-shadow-ip",
+  "pass": true,
+  "exitCode": 0,
+  "start": "fresh",
+  "verdict": [
+   "PASS: profile 15 min, seed 12345 (rng-compare.ts)",
+   "ts3fixes activity: etspread_passes 0->1; ts3fixes overwatchchain: not reached (sim 03:32 +736 min, no 03:00); ts3fixes stuckcheckasync: not reached (easpread_lots_passes rose 0: the 3 AM venue cleanup had not armed the stuck checks yet)",
+   "PASS: repro events fired",
+   "PASS: no forbidden log lines",
+   "REPORT: ErrorTrap correction lines (not a FAIL, data loss to review): 1 SimDescription Removed, 0 Destroyed: Sims3, 0 Out of World in ScriptError_<host>__11-29-2026__23-11-57__233E04B4.xml",
+   "PASS: 0 new script errors (max 0, 1 known EA ignored)"
+  ],
+  "crashed": false,
+  "timedOut": false,
+  "noise": "medium",
+  "na": false,
+  "counters": {
+   "delta": {
+    "asyncStarted": 1782,
+    "asyncRefused": 32,
+    "asyncCollected": 1779,
+    "asyncUs": 57552102,
+    "asyncMaxUs": 345581,
+    "asyncPumpUs": 6692122,
+    "asyncPumpWaits": 233,
+    "asyncRefusedM1Pending": 8,
+    "asyncSkipped": 3,
+    "asyncBackoffs": 1,
+    "asyncQueueFull": 5,
+    "asyncQueueMax": 6
+   }
+  },
+  "fixActivity": {
+   "counters": {
+    "owchain_alarms": {
+     "before": 0,
+     "after": 0
+    },
+    "owspread_types_run": {
+     "before": 0,
+     "after": 0
+    },
+    "stuckcheckasync_queued": {
+     "before": 0,
+     "after": 0
+    },
+    "stuckcheckasync_run": {
+     "before": 0,
+     "after": 0
+    },
+    "easpread_lots_passes": {
+     "before": 0,
+     "after": 0
+    },
+    "etspread_passes": {
+     "before": 0,
+     "after": 1
+    },
+    "stuckcheckcap_marked": {
+     "before": 0,
+     "after": 0
+    },
+    "stuckcheck_noplan": {
+     "before": 0,
+     "after": 0
+    },
+    "stuckcheck_notstuck": {
+     "before": 0,
+     "after": 0
+    },
+    "stuckcheck_rearmed": {
+     "before": 0,
+     "after": 0
+    },
+    "stuckcheck_reset": {
+     "before": 0,
+     "after": 0
+    }
+   }
+  }
+ },
+ "expect": {
+  "kind": "PASS",
+  "suggest": "suggest ON",
+  "agent": false
+ }
+}

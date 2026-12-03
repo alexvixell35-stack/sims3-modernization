@@ -1,0 +1,31 @@
+{
+ "note": "queue.ts expectedFail rewrote the OFF arm FAIL into a PASS: no suggestion, never \"suggest ON\"",
+ "queue": "fx",
+ "job": {
+  "id": "a-off",
+  "expectFail": true,
+  "run": {
+   "profile": {
+    "minutes": 5,
+    "ab": "sw"
+   }
+  }
+ },
+ "row": {
+  "job": "a-off",
+  "pass": true,
+  "exitCode": 0,
+  "start": "fresh",
+  "crashed": false,
+  "timedOut": false,
+  "verdict": [
+   "PASS: failed as expected (expectFail): FAIL: events not fired: x_y missing",
+   "(failed as expected) FAIL: events not fired: x_y missing"
+  ]
+ },
+ "expect": {
+  "kind": "PASS",
+  "suggest": "none (expectFail arm)",
+  "agent": false
+ }
+}

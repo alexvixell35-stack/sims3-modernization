@@ -1,0 +1,84 @@
+{
+ "note": "lot-place-profile-1129: a measuring job (profile of Edit Town lot placement): PASS, no switch suggestion",
+ "queue": "lot-place-profile-1129",
+ "job": {
+  "id": "bp-lot-place-profile",
+  "run": {
+   "profile": {
+    "minutes": 10,
+    "seed": 12345,
+    "noSamplers": true,
+    "repro": "et-lot-cycle"
+   }
+  }
+ },
+ "row": {
+  "job": "bp-lot-place-profile",
+  "pass": true,
+  "exitCode": 0,
+  "start": "fresh",
+  "verdict": [
+   "PASS: profile 10 min, seed 12345 (rng-compare.ts)",
+   "ts3fixes activity: owchain_alarms 0->3, owspread_types_run 0->60, stuckcheckasync_queued 0->196, stuckcheckasync_run 0->196, etspread_passes 0->1, stuckcheck_noplan 0->115, stuckcheck_notstuck 0->45, stuckcheck_rearmed 0->35, stuckcheck_reset 0->7",
+   "PASS: repro events fired",
+   "PASS: no forbidden log lines",
+   "PASS: 0 new script errors (max 0)"
+  ],
+  "crashed": false,
+  "timedOut": false,
+  "noise": "medium",
+  "na": false,
+  "counters": {
+   "delta": {}
+  },
+  "fixActivity": {
+   "counters": {
+    "owchain_alarms": {
+     "before": 0,
+     "after": 3
+    },
+    "owspread_types_run": {
+     "before": 0,
+     "after": 60
+    },
+    "stuckcheckasync_queued": {
+     "before": 0,
+     "after": 196
+    },
+    "stuckcheckasync_run": {
+     "before": 0,
+     "after": 196
+    },
+    "etspread_passes": {
+     "before": 0,
+     "after": 1
+    },
+    "stuckcheckcap_marked": {
+     "before": 0,
+     "after": 0
+    },
+    "stuckcheck_noplan": {
+     "before": 0,
+     "after": 115
+    },
+    "stuckcheck_notstuck": {
+     "before": 0,
+     "after": 45
+    },
+    "stuckcheck_rearmed": {
+     "before": 0,
+     "after": 35
+    },
+    "stuckcheck_reset": {
+     "before": 0,
+     "after": 7
+    }
+   }
+  }
+ },
+ "expect": {
+  "kind": "PASS",
+  "suggest": "none (measuring job)",
+  "agent": false
+ }
+}
