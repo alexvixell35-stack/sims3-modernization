@@ -73,3 +73,22 @@ Readings:
 - The pets stay stranded upstairs. Bringing them down (EA's carry, or a placement downstairs) would change what EA does
   with them and is not part of this fix.
 - Only one on arm.
+
+## 6. GoHome memo and stairs on level 0 (2026-12-03)
+
+[measured s1121, Sunset Valley combo set with petfloor (#827) on] With petfloor on, the NPC puppies and kittens that used
+to be stranded upstairs roam. 3 puppies and 1 kitten then looped GoHome from a corner of Central Park ringed by outdoor
+stairs: 87 failed GoHome plans (30 / 28 / 27 / 2), each try one DestinationPortalLocked (result 18) plus 3-5
+NoPathToDestination (result 16, 8-12 ms, 4-8 portals asked, all locked, the same first locked portal for all three pets =
+the stairs around them). EA re-pushes GoHome every few sim-minutes, and petlonghome refused ("pet seen", or "spot it
+cannot leave" for the home porch). How they got there is in docs/887 §6: a Sim carries them in and puts them down.
+
+Change, behind the existing switches (`petlock` NPC, `petlockhh` household): GoHome.Run (GoHomeHook) is a tracked trip
+like GoToLot and VisitCommunityLot (same row, same refusal, same player-order exemption). It runs after petlonghome, so an
+unseen pet that petlonghome can place is placed first; success = the pet ends on its home lot. A puppy or kitten whose
+locked plan names `Stairs` as the blocker is recorded on level 0 too, whatever the lot's doors say (before, only an
+upper-level spot skipped the door rule).
+
+Measured: s1202 (on, with petfloor's put-down and mailbox changes) had 4 failed GoHome plans in 30 min, and the memo
+recorded nothing (no repeated locked GoHome). s1201 (off) had 5, s1121 had 87. The Central Park loop did not recur in
+either 2026-12-03 rerun, so the memo itself is **not proven in game yet**. Build-checked only.
