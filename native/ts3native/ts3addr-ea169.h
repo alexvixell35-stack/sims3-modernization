@@ -30,6 +30,10 @@ constexpr unsigned long ts3addr_pairs[][2] = {
     {0x004B2EA4, 0x004B2D14},
     {0x004B2EC0, 0x004B2D30},
     {0x004D9AD0, 0x004D9A80},
+    {0x004DAE40, 0x00000000},  // dirwatch.cpp (docs/890): unresolved, [DirWatchGuard] SKIPs on other builds
+    {0x004DAED1, 0x00000000},  // dirwatch.cpp (docs/890): unresolved, [DirWatchGuard] SKIPs on other builds
+    {0x004DAF06, 0x00000000},  // dirwatch.cpp (docs/890): unresolved, [DirWatchGuard] SKIPs on other builds
+    {0x004DAF22, 0x00000000},  // dirwatch.cpp (docs/890): unresolved, [DirWatchGuard] SKIPs on other builds
     {0x004E16F0, 0x004E18E0},
     {0x004E17B0, 0x004E19A0},
     {0x004E1DF0, 0x004E1FE0},
@@ -1791,7 +1795,7 @@ constexpr unsigned long ts3addr_pairs[][2] = {
 // unresolved: 0x011F43E4 no-ea-1.69-address native/ts3native/satb.cpp:1477
 // unresolved: 0x011F4574 no-ea-1.69-address native/ts3native/satb.cpp:1477
 // unresolved: 0x011F45A0 no-ea-1.69-address native/ts3native/satb.cpp:1477
-constexpr int ts3addr_count = 1677;
+constexpr int ts3addr_count = 1681;
 
 
 
@@ -1801,3 +1805,7 @@ constexpr int ts3addr_count = 1677;
 // unresolved: 0x01042520 no-ea-1.69-address native/ts3native/swarmguard.cpp
 // unresolved: 0x01042528 no-ea-1.69-address native/ts3native/swarmguard.cpp
 // unresolved: 0x01042570 no-ea-1.69-address native/ts3native/swarmguard.cpp
+// unresolved: 0x004DAE40 no-ea-1.69-address native/ts3native/dirwatch.cpp
+// unresolved: 0x004DAED1 no-ea-1.69-address native/ts3native/dirwatch.cpp
+// unresolved: 0x004DAF06 no-ea-1.69-address native/ts3native/dirwatch.cpp
+// unresolved: 0x004DAF22 no-ea-1.69-address native/ts3native/dirwatch.cpp

@@ -13464,6 +13464,7 @@ static void TestP5() {
 #include "threadstack-test.h"  // TestThreadStack ([ThreadStack], docs/66 §6)
 #include "userdiag-test.h"  // TestUserDiag ([UserDiag], docs/188)
 #include "swarmguard-test.h"   // TestSwarmGuardCore, TestSwarmGuardStub ([SwarmGuard], docs/678)
+#include "dirwatch-test.h"   // TestDirWatchGuard ([DirWatchGuard], docs/890)
 #include "played-test.h"    // TestPlayed (played.cpp, docs/14 section 8.6)
 #include "memdiag-test.h"   // TestMemDiag ([MemDiag], docs/190 phase 1, docs/191)
 #include "memaccess-test.h"  // TestMemAccess ([MemDiag] Access, docs/190 phase 2)
@@ -15066,6 +15067,7 @@ int main(int argc, char** argv) {
     TestUserDiag();
     TestSwarmGuardCore();   // docs/678
     TestSwarmGuardStub();
+    TestDirWatchGuard();    // docs/890
     TestPlayed();
     TestMemDiag();
     TestMemAccess();
