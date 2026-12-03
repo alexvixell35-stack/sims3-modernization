@@ -9,7 +9,7 @@
 // text in a temp .mjs (.cjs for .cts, or when the module parse fails). Plain `node --check x.ts` is not used: on Node 24 it
 // passes ESM-looking .ts files without parsing them (a broken file exits 0) and rejects CJS-looking ones on any type.
 // Self-checks: ARGS below, else tools/selftest/*/run.ts with no args, else the script's own `--self-check` / `--self-test`
-// (found by its parseArgs or argv literal); 4 in parallel, 60 s each unless TIMEOUT_S says more. A check FAILs on a non-zero
+// (found by its parseArgs or argv literal); 4 in parallel (the TIMEOUT_S ones in a lane of their own), 60 s each unless TIMEOUT_S says more. A check FAILs on a non-zero
 // exit or a console.assert failure. Exit 1 on a compile error, FAIL, TIMEOUT, or a script with neither a self-check nor a
 // NO_SELF_CHECK entry.
 import { spawn } from 'node:child_process';
@@ -27,6 +27,9 @@ const SKIP_DIRS = new Set(['node_modules', 'bin', 'obj', 'build', 'out']);
 
 // Self-checks not started with --self-check / --self-test: the args that run them.
 const ARGS: Record<string, string[]> = {
+  'tools/local-re/run.ts': ['--selftest'],
+  'tools/local-re/coverage.ts': ['--selftest'],
+  'tools/local-re/score.ts': ['--selftest'],
   'tools/check-docs-code.ts': [],              // own self-check first, then scans docs/
   'tools/dbpf.ts': [],
   'tools/github/create-issues.ts': ['--dry-run'], // validates labels/milestones/issues.json, no gh call
@@ -236,6 +239,9 @@ const MTS_EXT = 'Chrome extension script (chrome.* APIs); its parsers run in too
 // Paths kept out of the public repo by .gitattributes export-ignore (maintainer-only tools).
 const INTERNAL = ['tools/mts-helper/'];
 const NO_SELF_CHECK: Record<string, string> = {
+  'tools/local-re/validate.ts': 'library; run.ts --selftest exercises it',
+  'tools/local-re/prep.ts': 'one-off pilot data prep (docs/871); needs game copy + packets',
+  'tools/local-re/buildB.ts': 'one-off pilot arm B builder (docs/871); needs graph.json from Ghidra',
   'tools/selftest/csc-shim.ts': 'library imported by the C# self-check runners (they exercise it); no entry point',
   'tools/probe/ep-gate-probe.js': 'Frida script injected into the game; no self-check possible',
   'tools/ai-usage.ts': 'appends the local Claude usage file to docs/ai-usage.md; no logic to test',
@@ -298,7 +304,7 @@ const NO_SELF_CHECK: Record<string, string> = {
 };
 
 const TIMEOUT_S: Record<string, number> = {
-  'tools/harness/rewind-smoke.ts': 300, // two cl builds + ~25 toy processes
+  'tools/harness/rewind-smoke.ts': 300, // two cl builds + ~25 toy processes (its own build.cmd spawn stops at 280 s)
   'tools/selftest/deadrefs/run.ts': 180, // csc of DeadRefs + the LC-5..7 cores: ~50 s alone, over 60 s with 4 in parallel
 };
 
@@ -323,10 +329,15 @@ function walk(dir: string, out: string[]) {
 }
 
 type Res = { code: number | null; out: string; timedOut: boolean; ms: number };
+// Self-checks get a machine-neutral env: the EA laptop's harness vars (TS3_EXE=Sims3Launcher.exe, TS3_LAUNCH=ea, ...) failed
+// game-alive / cleanup / queue / track checks there, and a PSModulePath inherited from pwsh 7 hides Get-FileHash from the
+// Windows PowerShell 5.1 that kitbench starts (2026-12-03).
+const CHILD_ENV: NodeJS.ProcessEnv = { ...process.env, NODE_NO_WARNINGS: '1' };
+for (const k of Object.keys(CHILD_ENV)) if (/^(TS3_(EXE|LAUNCH|MACHINE|BIN)|PSModulePath)$/i.test(k)) delete CHILD_ENV[k];
 function run(args: string[], timeoutS: number): Promise<Res> {
   return new Promise(res => {
     const t0 = Date.now();
-    const c = spawn(process.execPath, args, { cwd: ROOT, stdio: ['ignore', 'pipe', 'pipe'], env: { ...process.env, NODE_NO_WARNINGS: '1' } });
+    const c = spawn(process.execPath, args, { cwd: ROOT, stdio: ['ignore', 'pipe', 'pipe'], env: CHILD_ENV });
     let out = '', timedOut = false;
     c.stdout.on('data', d => out += d); c.stderr.on('data', d => out += d);
     const t = setTimeout(() => {
@@ -413,7 +424,10 @@ async function main() {
 
   const checks = sel.filter(f => args.get(f));
   const counts: Record<string, number> = { PASS: 0, FAIL: 0, TIMEOUT: 0, SKIP: 0 };
-  await pool(checks, 4, async f => {
+  // the heavy checks (TIMEOUT_S: cl / csc builds, timing toys) run one at a time in their own lane beside 3 light workers:
+  // all 4 in one pool let both overlap each other and 2 more checks, and under load deadrefs passed 180 s (TIMEOUT) and the
+  // rewind toy build passed its 200 s (2026-11-27 / 11-28, on a machine with a game job running)
+  const check = async (f: string) => {
     const a = args.get(f)!, lo = LOCAL_ONLY[f];
     const skip = lo && (values.ci ? `local-only: ${lo.why}` : lo.needs && !existsSync(join(ROOT, lo.needs)) ? `local-only, no ${lo.needs}` : '');
     if (skip) { counts.SKIP++; console.log(`  SKIP    ${f} (${skip})`); return; }
@@ -424,7 +438,9 @@ async function main() {
     counts[st]++;
     console.log(`  ${st.padEnd(7)} ${f} ${a.join(' ')} (${(r.ms / 1000).toFixed(1)} s)`);
     if (st !== 'PASS') console.log(tail(r.out));
-  });
+  };
+  const heavy = checks.filter(f => TIMEOUT_S[f]);
+  await Promise.all([pool(heavy, 1, check), pool(checks.filter(f => !TIMEOUT_S[f]), 3, check)]);
   const none = sel.filter(f => NO_SELF_CHECK[f]);
   console.log(`self-checks: ${counts.PASS} PASS, ${counts.FAIL} FAIL, ${counts.TIMEOUT} TIMEOUT, ${counts.SKIP} SKIP`);
   console.log(`without self-check: ${none.length} listed in NO_SELF_CHECK${unlisted.length ? `, ${unlisted.length} UNLISTED (add a self-check or a NO_SELF_CHECK entry):` : ''}`);

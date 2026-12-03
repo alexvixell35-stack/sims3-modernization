@@ -1,0 +1,53 @@
+{
+ "note": "same pinned asi path, two different shas in one queue (rebuilt mid-queue)",
+ "queue": "qq-fx",
+ "queueJson": {
+  "jobs": [
+   {
+    "id": "a",
+    "asi": "game-copy/x.m2"
+   },
+   {
+    "id": "b",
+    "asi": "game-copy/x.m2"
+   }
+  ]
+ },
+ "jsonlLines": [
+  {
+   "job": "a",
+   "pass": true,
+   "exitCode": 0,
+   "start": "fresh",
+   "crashed": false,
+   "timedOut": false,
+   "verdict": [
+    "PASS: ok",
+    "ts3fixes activity: k 0->3"
+   ],
+   "asi": "game-copy/x.m2",
+   "asiSha": "aaa"
+  },
+  {
+   "job": "b",
+   "pass": true,
+   "exitCode": 0,
+   "start": "fresh",
+   "crashed": false,
+   "timedOut": false,
+   "verdict": [
+    "PASS: ok",
+    "ts3fixes activity: k 0->3"
+   ],
+   "asi": "game-copy/x.m2",
+   "asiSha": "bbb"
+  }
+ ],
+ "expect": {
+  "jobs": {
+   "a": "PASS",
+   "b": "PASS"
+  },
+  "agent": true
+ }
+}

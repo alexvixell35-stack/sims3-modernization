@@ -4,6 +4,8 @@ description: Results of a finished game test queue without reading logs: PASS/FA
 ---
 # Queue verdict
 
+First call, always (AGENTS.md "Token discipline"): `node tools/harness/verdict.ts <results.md | queue name | chain name>` (`--json`). One line per job: PASS / FAIL / HOLLOW / VOID / MISMATCH, suggest ON / suggest OFF / RERUN (suggestions only, never edits anything), `needs agent: yes/no`. Spawn an agent only on yes; HOLLOW / VOID mean rerun, not a read. From a worktree set `TS3_REPO=<main checkout>`. Use the table below only for hitch numbers and timing validity.
+
 ```
 node tools/harness/run-verdict.ts <queue name> [--date YYYY-MM-DD] [--baseline <tag>]
 ```

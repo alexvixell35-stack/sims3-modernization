@@ -17,6 +17,8 @@ const ROOT = process.env.TS3_REPO ?? join(import.meta.dirname, '..', '..');
 export const QUEUE_DIR = join(ROOT, 'probe-out', 'queue');
 
 export const jsonlRows = (f: string): any[] => existsSync(f) ? readFileSync(f, 'utf8').split('\n').filter(Boolean).flatMap(l => { try { return [JSON.parse(l)]; } catch { return []; } }) : [];
+// rows plus the count of lines that did not parse (a half-written last line): verdict.ts treats a bad line as missing data
+export const jsonlRowsChecked = (f: string): { rows: any[]; bad: number } => { const rows: any[] = []; let bad = 0; if (existsSync(f)) for (const l of readFileSync(f, 'utf8').split('\n').filter(Boolean)) { try { rows.push(JSON.parse(l)); } catch { bad++; } } return { rows, bad }; };
 // newest <queue>-<date>.jsonl of a queue in dir (date sorts as text)
 export function queueFile(name: string, date?: string, dir = QUEUE_DIR): string | null {
   if (date) { const f = join(dir, `${name}-${date}.jsonl`); return existsSync(f) ? f : null; }

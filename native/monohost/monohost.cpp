@@ -70,6 +70,7 @@ static errno_t WCat(wchar_t* d, size_t cap, const wchar_t* s) {
 }
 template <size_t N> static errno_t WCat(wchar_t (&d)[N], const wchar_t* s) { return WCat(d, N, s); }
 #include "../ts3native/ts3addr.h"  // TS3A() in the ts3native sources included below; no /DTS3A_TABLE here, so the host stays on Steam addresses
+#include "../ts3native/interpdepth.h"  // g_idRecBase / IdLive / IdOrig for mintcall, monothread-m5, monojit-ret.h (EA's values: nothing is patched here)
 
 typedef unsigned char u8;
 static const DWORD IMG_LO = 0x00400000, IMG_HI = 0x0125A000;  // SizeOfImage 0xE5A000 (Steam 1.67)

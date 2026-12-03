@@ -27,7 +27,9 @@ export const ALWAYS_OFF: Record<string, string> = {
 // The other rows came with the merge of main (2026-11-06): on in the Steam ini, off on the port, never run on EA. Each leaves here after its EA smoke.
 // [UnseenRootMotion] Mode left 2026-11-13: all 29 unseenrm.cpp addresses compared on the decrypted exe (code 12 instructions,
 // the steering slot 0x10445C0 -> 0x108F5D0 holds 0x954C70 = TS3A(0x954580)), every byte expectation ok or ported
-export const RC_ZERO_KEYS: Record<string, string[]> = {};
+// [Diag] ModTimeHz held 0 (2026-12-03, docs/369 §6): the ini-sections refresh stopped zeroing [Diag] for taskseam.cpp, which
+// would ship the Steam 10 on EA for the first time; held until an EA run covers [Diag] ModTime, then this row leaves
+export const RC_ZERO_KEYS: Record<string, string[]> = { Diag: ["ModTimeHz"] };
 const rcZeroKey = (sec: string, key: string) => (RC_ZERO_KEYS[sec] ?? []).includes(key);
 // One key of a section that is clean otherwise: its unresolved rows zero that key on EA instead of flagging the whole file (eafix.cpp, wastar.cpp,
 // rtoro.cpp and idlero.cpp hold other, working features). The key comes back by itself once port-run resolves its addresses.
@@ -55,6 +57,8 @@ export const KEY_ADDRS: Record<string, number[]> = {
     "EaCrashFixes.BridgeHeightNaN": [0x00B745A0, 0x00C6133B, 0x00C61342, 0x00C6137B, 0x00C6A46B, 0x00C6A472, 0x00C6A4B3, 0x00C6A709, 0x00C6A710, 0x00C6A772],
     "EaCrashFixes.LotLevelPastEnd": [0x00AB70B0, 0x010652D4],
     "EaCrashFixes.FglStaleObject": [0x00B11A95, 0x00B11A9C, 0x00B11ABF],
+    // taskseam.cpp's 4 rows serve [Diag] TaskSeam only (NonSimSplit needs it and SKIPs by itself); modtime.cpp ([Diag] ModTime) is clean
+    "Diag.TaskSeam": [0x00D748C2, 0x00D80D14, 0x00E6F720, 0x00EA1090],
 };
 // Keys whose code the EA asi compiles out or stands down (#ifdef TS3A_TABLE / ts3a_noaddr): the EA asi logs SKIP, so every EA
 // ini writes them 0, never on. Found by eaSkipKeys in the cpp SKIP lines that name "([Section] Key / Key2)" and say
@@ -70,11 +74,30 @@ export const EA_SKIP_KEYS: Record<string, [string, string]> = {
 };
 // EA_SKIP_KEYS entries whose SKIP text is in the given source text
 export const handSkipKeys = (src: string) => Object.entries(EA_SKIP_KEYS).filter(([, [m]]) => src.includes(m)).map(([k]) => k);
+// cpp text without the lines of retail-only blocks (`#ifdef TS3A_RETAIL`, or `#if` with `defined(TS3A_RETAIL)` not negated and no
+// `||`) up to their #else / #elif / #endif: a SKIP there is retail 1.67's stand-down, never compiled into the EA asi
+export const dropRetailOnly = (cpp: string) => {
+    const out: string[] = [];
+    let depth = 0, skipAt = 0;  // skipAt: depth of the retail-only block being dropped (0 = none)
+    for (const l of cpp.split("\n")) {
+        const d = /^\s*#\s*(ifdef|ifndef|if|elif|else|endif)\b(.*)/.exec(l);
+        if (d && d[1].startsWith("if")) {
+            depth++;
+            const retail = d[1] === "ifdef" ? /^\s*TS3A_RETAIL\b/.test(d[2])
+                : d[1] === "if" && /(?<!!\s*)defined\s*\(\s*TS3A_RETAIL\s*\)/.test(d[2]) && !d[2].includes("||");
+            if (!skipAt && retail) { skipAt = depth; continue; }
+        } else if (d && skipAt === depth) { if (d[1] === "endif") depth--; skipAt = 0; continue; }
+        else if (d && d[1] === "endif") depth--;
+        if (!skipAt) out.push(l);
+    }
+    return out.join("\n");
+};
 // "Section.Key" named by EA SKIP lines in one cpp file's text; EA_SET keys are skipped (AutShadow.Races: bits 0-1 SKIP, bit 2 runs)
-export const eaSkipKeys = (cpp: string) => new Set([...cpp.matchAll(/Log\("SKIP [^"\n]*?\(\[(\w+)\](?: (\w+(?: \/ \w+)*))?[^)"\n]*\)[^"\n]*(?:no EA 1\.69 address|Steam 1\.67 only)/g)]
+export const eaSkipKeys = (cpp: string) => new Set([...dropRetailOnly(cpp).matchAll(/Log\("SKIP [^"\n]*?\(\[(\w+)\](?: (\w+(?: \/ \w+)*))?[^)"\n]*\)[^"\n]*(?:no EA 1\.69 address|(?:Steam|TS3W) 1\.67 only)/g)]
     .flatMap((m) => (m[2] ?? "Enabled").split(" / ").map((k) => m[1] + "." + k)).filter((k) => EA_SET[k] === undefined));
 const keyed = new Set(Object.values(KEY_ADDRS).flat());
-const unresolvedRows = (addrHdr: string) => [...addrHdr.matchAll(/^\/\/ unresolved: (\S+) \S+ (?:native\/ts3native\/)?([\w-]+\.(?:cpp|h))/gm)];
+// a parenthesised note may sit before the kind: `// unresolved: 0x00869360 (docs/51 ...) no-ea-1.69-address native/ts3native/f.cpp`
+const unresolvedRows = (addrHdr: string) => [...addrHdr.matchAll(/^\/\/ unresolved: (\S+) (?:\([^)\n]*\) )?\S+ (?:native\/ts3native\/)?([\w-]+\.(?:cpp|h))/gm)];
 // "Section.Key" of every key with an unresolved address
 export const keysOff = (addrHdr: string) => { const un = new Set(unresolvedRows(addrHdr).map((m) => parseInt(m[1], 16))); return new Set(Object.keys(KEY_ADDRS).filter((k) => KEY_ADDRS[k].some((a) => un.has(a)))); };
 // EA-only shipped defaults: values both EA inis take in place of the Steam ini's (sections that are not zeroed only); the Steam
@@ -126,7 +149,10 @@ export function addEaKeys(lines: string[], add: Record<string, string[]> = EA_AD
 // [Decompress] RepeatLog are ea169-port only, not in the v0.2.11 tree)
 export const TEST_SET: Record<string, string> = { "CrashReport.Enabled": "1" };
 // a file that only serves one key group of a section (GC: memexp.cpp reads SqrtHeapLimit, shipped 0) does not count for that section
-export const IGNORE_FILE: Record<string, string[]> = { GC: ["memexp.cpp"] };
+// Rewind: dxdiagcache.cpp reads only [Rewind] Park (test-only ping-loop skip); its unresolved row is [Startup] DxDiagCache's
+export const IGNORE_FILE: Record<string, string[]> = { GC: ["memexp.cpp"], Rewind: ["dxdiagcache.cpp"] };
+// ini sections (EA_ADD included) with no tools/ini-sections.json entry: an unmapped section would count as clean and keep its shipped values on EA
+export const unmapped = (sections: string[], map: Record<string, string[]>) => sections.filter((s) => !map[s] && !EA_ONLY.has(s));
 const RG = ["RouteGate", "RouteAsync"];
 export const DEPENDS: Record<string, string[]> = {
     RouteGate: ["RouteAsync"], RouteAsync: ["RouteGate"], Discourage: RG, RouteSnap: RG, Watchpoint: ["RouteSnap"],
@@ -194,6 +220,8 @@ function load() {
     }
     for (const k of handSkipKeys(all)) skip.add(k);
     const map = JSON.parse(readFileSync(join(repo, "tools", "ini-sections.json"), "utf8"));
+    const miss = unmapped(sections, map);
+    if (miss.length) throw new Error("ini sections missing from tools/ini-sections.json (rebuild it, see its _how): " + miss.join(" "));
     const addrHdr = readFileSync(join(SRC, "ts3addr-ea169.h"), "utf8"), bad = badFiles(addrHdr, readFileSync(join(SRC, "ts3bytes-ea169.h"), "utf8"), includes);
     return { ini, sections, enabled, map, bad, off: keysOff(addrHdr), skip };
 }
@@ -221,8 +249,13 @@ function selfCheck() {
     ok(addEaKeys(["[A]", "x=1", "", "[B]", "y=1"], { A: ["k=2"], C: ["z=3"] }).join() === "[A],x=1,k=2,,[B],y=1,,[C],z=3", "addEaKeys");
     const eaRc = render(addEaKeys(readFileSync(join(SRC, "ts3native.ini"), "utf8").split(/\r?\n/)), () => false, () => false, rcZeroKey, EA_SET);
     ok(/^SimNoTexture=1\s*$/m.test(eaRc) && /\r\n\[ImageGuard\]\r\n(;[^\r]*\r\n)*Enabled=0\r\n/.test(eaRc), "EA rc ini: SimNoTexture=1, [ImageGuard] Enabled=0");
-    const sk = eaSkipKeys('Log("SKIP a ([A] X / Y): no EA 1.69 address");\nLog("SKIP b ([B]): Steam 1.67 only");\nLog("SKIP c ([C] Z): bytes differ");\nLog("SKIP r ([GC] BlackListCapKB, cap): no EA 1.69 address");');
-    ok([...sk].sort().join() === "A.X,A.Y,B.Enabled", "eaSkipKeys " + [...sk]);
+    const sk = eaSkipKeys('Log("SKIP a ([A] X / Y): no EA 1.69 address");\nLog("SKIP b ([B]): Steam 1.67 only");\nLog("SKIP d ([D]): bytes checked on TS3W 1.67 only");\nLog("SKIP c ([C] Z): bytes differ");\nLog("SKIP r ([GC] BlackListCapKB, cap): no EA 1.69 address");');
+    ok([...sk].sort().join() === "A.X,A.Y,B.Enabled,D.Enabled", "eaSkipKeys " + [...sk]);
+    const rs = eaSkipKeys(['#if defined(TS3A_TABLE) && defined(TS3A_RETAIL)', 'Log("SKIP r ([R]): TS3W 1.67 only");', '#ifdef X', '#endif', '#else',
+        'Log("SKIP e ([E]): no EA 1.69 address");', '#endif', '#ifdef TS3A_RETAIL', 'Log("SKIP q ([Q]): Steam 1.67 only");', '#endif',
+        '#if defined(TS3A_TABLE) && !defined(TS3A_RETAIL)', 'Log("SKIP n ([N]): no EA 1.69 address");', '#endif',
+        '#if defined(TS3N_EA_PORT) || defined(TS3A_RETAIL)', 'Log("SKIP o ([O]): no EA 1.69 address");', '#endif', 'Log("SKIP t ([T]): Steam 1.67 only");'].join("\n"));
+    ok([...rs].sort().join() === "E.Enabled,N.Enabled,O.Enabled,T.Enabled", "eaSkipKeys ignores retail-only blocks " + [...rs]);
     // the real sources: keys the EA asi SKIPs come out 0 in the rc ini (they were on until 2026-11-23)
     const L = load(), z = (s: string, k: string) => L.off.has(s + "." + k) || L.skip.has(s + "." + k);
     ok(L.skip.has("Startup.DxDiagCache") && L.skip.has("ResourceCache.TrimEveryMin"), "scan finds the named SKIP keys");
@@ -230,6 +263,9 @@ function selfCheck() {
     ok(handSkipKeys('Log("SKIP crash forensics VB guard: Steam 1.67 only");').join() === "CrashForensics.VbGuard", "hand list follows its SKIP text");
     ok(handSkipKeys("mapped now, no SKIP line").length === 0, "hand list retires once the SKIP line is gone");
     for (const k of ["SlaveUnlink", "DeadSlaveTrip", "VbFreeDelayMs"]) if (L.skip.has("EaCrashFixes." + k)) ok(new RegExp("^" + k + "=0\\s*$", "m").test(eaFix), "EA rc ini [EaCrashFixes] " + k + " must be 0");
+    ok(badFiles("// unresolved: 0x00869360 (docs/51 I-604-8: EA 0x8680B0 likely, inferred) no-ea-1.69-address native/ts3native/n.cpp (docs/670)\n", "", new Map()).has("n.cpp"), "trailer with a note before the kind");
+    ok(/^ModTimeHz=0\s*$/m.test(render(L.ini, () => false, () => false, rcZeroKey, EA_SET)), "EA rc ini holds [Diag] ModTimeHz=0");
+    ok(unmapped(["A", "EaDiag", "B"], { B: ["b.cpp"] }).join() === "A", "unmapped section guard");
     console.log("ea-ini self-check: ok");
 }
 

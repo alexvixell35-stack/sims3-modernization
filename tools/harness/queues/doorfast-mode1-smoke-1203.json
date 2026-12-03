@@ -1,0 +1,108 @@
+{
+  "note": "doorfast-mode1-smoke-1203 (2026-12-03): NOT STARTED, run after release-verify-v033-m1203 ends. Release ini change smoke: [DoorFast] Mode=2 -> 1 (Rodney 2026-12-03, Dalexlol saw the first Mode=2 mismatch), ini-only. asi, ts3fixes, agent stay m1203; ini = ts3native.ini.m1203dm1 (sha 4ad6cfd2). One BP job, one save-reload cycle, DoorFast Mode=1 read back in the log, 0 script errors.",
+  "stopQueueOnFail": true,
+  "agentPackage": "game-copy/ts3agent.package.m1203",
+  "jobs": [
+    {
+      "id": "bp-doorfast-mode1-smoke-1203",
+      "note": "[est 13 min] Copy of bp-bar-service-m1203 (release-verify-v033-m1203) on the Mode=1 ini: BP Spring, play 4 min, save, quit to menu, load, play 2 min. Pass: log reads back DoorFast Mode=1 (shadow), no FAIL door fast, no dfFail, 0 script errors, no crash.",
+      "asi": "game-copy/ts3native.asi.m1203",
+      "iniBase": "game-copy/ts3native.ini.m1203dm1",
+      "fixesPackage": "game-copy/ts3fixes.package.m1203",
+      "pinReason": "ini-only change on the stable v0.3.3 gate set m1203: asi 7c55d66e5563, ts3fixes 12fd00ced1da, agent 22696c34c103 unchanged; ini 4ad6cfd26b7c (m1203 d905e47f58a2 + [DoorFast] Mode=1).",
+      "stopQueueOnFail": true,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "save": "Baseline-BP-Spring",
+      "ini": {
+        "MemDiag.Enabled": 1,
+        "UserDiag.Enabled": 1
+      },
+      "logRequire": {
+        "^OK   door fast: Mode=1 [(]shadow: predict, ask and compare[)]": 1,
+        "^ts3native 0[.]36[.]309-m1203 ": 1
+      },
+      "logForbid": {
+        "^OK   door fast: Mode=2": 0,
+        "^FAIL door fast": 0,
+        "^FAIL( |$)": 0,
+        "[\\/]Users[\\/][^<]": 0
+      },
+      "scriptErrorsMax": 0,
+      "run": {
+        "script": [
+          "save-reload.ts",
+          "--world",
+          "BP",
+          "--play",
+          "4",
+          "--after",
+          "2",
+          "--cycles",
+          "1",
+          "--no-direct",
+          "--name",
+          "SaveReload-BP-doorfast-mode1-1203"
+        ]
+      },
+      "timeoutMin": 25,
+      "scriptErrorsReport": [
+        "Attempting to yield in a non-yielding context",
+        "StackOverflowException: The maximum stack depth for the interpreter has been exceeded"
+      ]
+    }
+  ],
+  "regexCases": {
+    "^OK   door fast: Mode=1 [(]shadow: predict, ask and compare[)]": {
+      "match": [
+        "OK   door fast: Mode=1 (shadow: predict, ask and compare), actor records 10000 ms, needs ts3fixes doormirror (switch dfAnswer +0x6428, --ab doorfast)"
+      ],
+      "noMatch": [
+        "OK   door fast: Mode=2 (answer non-household asks, compare the rest), actor records 10000 ms, needs ts3fixes doormirror (switch dfAnswer +0x6428, --ab doorfast)"
+      ]
+    },
+    "^OK   door fast: Mode=2": {
+      "match": [
+        "OK   door fast: Mode=2 (answer non-household asks, compare the rest), actor records 10000 ms, needs ts3fixes doormirror (switch dfAnswer +0x6428, --ab doorfast)"
+      ],
+      "noMatch": [
+        "OK   door fast: Mode=1 (shadow: predict, ask and compare), actor records 10000 ms, needs ts3fixes doormirror (switch dfAnswer +0x6428, --ab doorfast)"
+      ]
+    },
+    "^FAIL door fast": {
+      "match": [
+        "FAIL door fast: mismatch rule a"
+      ],
+      "noMatch": [
+        "OK   door fast: Mode=1 (shadow: predict, ask and compare), actor records 10000 ms, needs ts3fixes doormirror (switch dfAnswer +0x6428, --ab doorfast)"
+      ]
+    },
+    "^ts3native 0[.]36[.]309-m1203 ": {
+      "match": [
+        "ts3native 0.36.309-m1203 loaded"
+      ],
+      "noMatch": [
+        "ts3native 0.36.308-m395 loaded"
+      ]
+    },
+    "^FAIL( |$)": {
+      "match": [
+        "FAIL cas trim: WriteTrap=1 needs Detect=1",
+        "FAIL uaf check: ring (err 8)"
+      ],
+      "noMatch": [
+        "OK   cas trim realm shape sites: 5 call sites",
+        "FAILED to open x"
+      ]
+    },
+    "[\\/]Users[\\/][^<]": {
+      "match": [
+        "lines in C:/Users/<user>/x.log"
+      ],
+      "noMatch": [
+        "lines in <user>/AppData"
+      ]
+    }
+  }
+}

@@ -1,0 +1,35 @@
+{
+ "note": "npm-shadow-ip first attempt: asi missing, refused before touching the game = VOID (never reached the game)",
+ "queue": "npm-shadow-ip-1129",
+ "job": {
+  "id": "npm-shadow-ip",
+  "run": {
+   "profile": {
+    "seed": 12345,
+    "noSamplers": true,
+    "minutes": 14,
+    "repro": "nopathmemo-ip-shadow"
+   }
+  }
+ },
+ "row": {
+  "job": "npm-shadow-ip",
+  "pass": false,
+  "exitCode": null,
+  "start": "fresh",
+  "verdict": [
+   "FAIL: UNKNOWN: no ts3native.log copy, log rules not checked",
+   "FAIL: events not fired: log /^ts3native 0\\.36\\.308-npm1129a / 0 lines (want >= 1); log /^OK   route nopath memo: je at 0x[0-9A-F]+ -> NpmPcStub/ 0 lines (want >= 1); log /^route nopath memo: NoPathMemo=2 NoPathMemoMinutes=120 / 0 lines (want >= 1); log /^route nopath memo: NoPathMemoShadow=1: / 0 lines (want >= 1); log /^route nopath memo: NoPathMemoFuzzy=0 NoPathMemoHousehold=0 / 0 lines (want >= 1); log /^route nopath memo: mode 2 ready 9 / 0 lines (want >= 1); log /^route nopath memo: recorded route [0-9A-F]+ kind / 0 lines (want >= 1); log /^route nopath memo: shadow hits [1-9]\\d* match [1...",
+   "PASS: 0 new script errors (max 0)"
+  ],
+  "crashed": false,
+  "timedOut": false,
+  "error": "asi missing: game-copy/ts3native.asi.npm671-1129a (refused before touching the game)",
+  "na": false
+ },
+ "expect": {
+  "kind": "VOID",
+  "suggest": "RERUN",
+  "agent": true
+ }
+}

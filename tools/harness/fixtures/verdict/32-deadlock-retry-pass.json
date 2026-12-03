@@ -1,0 +1,61 @@
+{
+ "note": "deadlock retry row pair (queue.ts neutralizeRetried): a is N/A + retriedAs, a-retry passes -> only the final attempt counts",
+ "queue": "qq-fx",
+ "queueJson": {
+  "jobs": [
+   {
+    "id": "a"
+   },
+   {
+    "id": "b"
+   }
+  ]
+ },
+ "jsonlLines": [
+  {
+   "job": "a",
+   "pass": false,
+   "exitCode": 0,
+   "start": "fresh",
+   "crashed": false,
+   "timedOut": false,
+   "verdict": [
+    "N/A: retry: EA package-lock deadlock, rerun queued as a-retry",
+    "first attempt (hung): FAIL: world load: nothing moved"
+   ],
+   "retriedAs": "a-retry"
+  },
+  {
+   "job": "a-retry",
+   "pass": true,
+   "exitCode": 0,
+   "start": "fresh",
+   "crashed": false,
+   "timedOut": false,
+   "verdict": [
+    "PASS: ok",
+    "ts3fixes activity: k 0->3"
+   ],
+   "retryOf": "a"
+  },
+  {
+   "job": "b",
+   "pass": true,
+   "exitCode": 0,
+   "start": "fresh",
+   "crashed": false,
+   "timedOut": false,
+   "verdict": [
+    "PASS: ok",
+    "ts3fixes activity: k 0->3"
+   ]
+  }
+ ],
+ "expect": {
+  "jobs": {
+   "a-retry": "PASS",
+   "b": "PASS"
+  },
+  "agent": false
+ }
+}

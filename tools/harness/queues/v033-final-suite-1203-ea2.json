@@ -1,0 +1,1309 @@
+{
+  "note": "v033-final-suite-1203-ea (2026-12-03): EA app 1.69.47 copy of v033-final-suite-1203 (Steam, dev bugfix/v033-gate-fails-1203 185d9344e) on the EA kit game-copy/eam1203d2/ (ts3native 0.36.310-m1203d with [Interp] Depth128 on EA, docs/873 §8, ledger docs/51 §658). Three jobs: bp-rel-matrix-rc1119 (save matrix incl. save/quit/reload, per-fix closing off save 7632782b5), bp-wdasync-stuck-repro-rc1119 (repro v10, held_min >= 25), ip-natural-combined-rc1119 (arWdPass>=0 from 185d9344e; wdJobN>=1 + arStartedPlanFromPoint>=1 kept as the EA m1203 job, PASS on EA 2026-12-03 in 32.1 min). EA laptop only: TS3_MACHINE=ea-laptop TS3_LAUNCH=ea; correctness only, no timing. [ea2 2026-12-03: same four jobs on the kit game-copy/eam1203d2/ (eam1203d + the P4 fix: monothread-m5 MtInstallP4 compares EA's table bytes with the live block's Depth128 fields put back); each job also requires the P4 OK line and forbids any SKIP mono thread]",
+  "stopQueueOnFail": true,
+  "agentPackage": "game-copy/ts3agent.package.eam1203d",
+  "jobs": [
+    {
+      "id": "bp-rel-matrix-rc1119",
+      "note": "[EA copy 2026-12-03 of v033-final-suite-1203 (Steam, bp-rel-matrix-rc1119) on game-copy/eam1203d2/: EA laptop, TS3_MACHINE=ea-laptop TS3_LAUNCH=ea, correctness only (no timing); read-backs version 0.36.310-m1203d + release EA + host build EA app 1.69.47, Depth128 OK line with the EA field span 0x00E53F03-0x00E598C2, DoorFast Mode=1 (no Mode=2, no FAIL door fast), the Steam-ON parity OK lines + SKIP forbid as release-verify-v033-m1203-ea; run.profile.noProf where profiled (the stutter profiler cannot inject on this laptop)] [release-verify-1112e: copy of release-verify-1111 on rc1111d asi/ini + rc1111e package] [release-verify-1111: copy of release-validate bp-rel-matrix on pair rc1111] [est 40 min] Release check part b (tools/release-check.ts): BP save matrix, save-matrix.ts --fixes shipped (release mode: save fixes as the release ini sets them), default cases (control, identical, per-fix, overwrite, back-to-back, unpaused, build-mode, reload print). Pass: every case PASS, 0 crashes, ts3native 0.36.240 version line.",
+      "asi": "game-copy/eam1203d2/ts3native.asi",
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "script": [
+          "save-matrix.ts",
+          "--fixes",
+          "shipped"
+        ]
+      },
+      "minCounters": 912,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "timeoutMin": 60,
+      "iniBase": "game-copy/eam1203d2/ts3native.ini",
+      "fixesPackage": "game-copy/eam1203d2/ts3fixes.package",
+      "pinReason": "EA 1.69.47 set eam1203d (bugfix/depth128-ea169-1203, from release/v033-depth128 a67a76af4 + the 22 [Interp] Depth128 EA rows, docs/873 §8): ts3native-ea169.asi.eam1203d2 (0.36.310-m1203d, sha256 562118d8a866, eam1203d + the P4 fix, ea-build.bat), ts3native-ea169.ini.eam1203d (EA rc ini 714d242c398c: [Interp] Depth128=1, [DoorFast] Mode=1), ts3fixes.package.eam1203d (65251cf7ee17: the m1203d trim a18c322f113e source rebuilt against the EA 1.69 reference assemblies), ts3agent.package.eam1203d (2a34eeaa8850 = m1203d agent = wdheld1203, repro v10) [Steam] repinned 2026-12-03 to set m1203d (release/v033-depth128 8bfeb6c6a, ts3native 0.36.310-m1203d: [Interp] Depth128=1 (#816, docs/873 §7), [DoorFast] Mode=1, ts3fixes v033gf1203 trim a18c322f113e, agent 2a34eeaa8850 with repro v10 ccacac5e1); read-backs Depth128 / DoorFast Mode=1 / version; 0 script errors",
+      "releaseDefaults": true,
+      "noiseCheck": false,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kBookHand(, |$)": 1,
+        "^OK   door fast: Mode=1 [(]shadow: predict, ask and compare[)]": 1,
+        "^ts3native 0\\.36\\.310-m1203d ": 1,
+        "^release: 0\\.36\\.310-m1203d EA$": 1,
+        "^host build: EA app 1.69.47": 1,
+        "^OK   interp depth [(]\\[Interp\\] Depth128[)]: 128 frames per activation .*22 fields 0x00E53F03-0x00E598C2": 1,
+        "^OK   swarm guard \\(effect update call in SwarmManager_UpdateEffectGroup\\): 1 call sites": 1,
+        "^OK   detour yield refusal throw \\(yieldrefusediag\\) at 0x00E59407": 1,
+        "^OK   yield refusal diag \\(docs/537 .{1,2}40\\): EA yield refusals logged": 1,
+        "^OK   crash log: heapcall detector \\(docs/51 .{1,2}948\\): .*AV count at 0x00657517$": 1,
+        "^OK   exit hooks \\(docs/67 .{1,2}47\\): TriggerService remove calls 2 of 2 checked \\(0x0077A8F0 IC, 0x007F103F teardown\\), log only \\(ExitStaleHooks=0\\); diag on \\(teardown list on, map names on\\)": 1,
+        "^OK   mono thread P4: frame globals -> TLS": 1
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kBookHand(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kMetricSkillMissing, kFireworksFizzle, kBookHand, kPetPoolOrphan",
+            "ts3fixes: settings on: kDatingProfile, kBookHand"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kFireworksFizzle, kBookHandDiag, kPetPoolOrphan",
+            "ts3fixes: settings on: kBookCarry, kAgeUpAbort",
+            "ts3fixes: test switches (override the settings): bookhand=on"
+          ]
+        },
+        "^OK   door fast: Mode=1 [(]shadow: predict, ask and compare[)]": {
+          "match": [
+            "OK   door fast: Mode=1 (shadow: predict, ask and compare), actor records 10000 ms, needs ts3fixes doormirror (switch dfAnswer +0x6428, --ab doorfast)"
+          ],
+          "noMatch": [
+            "OK   door fast: Mode=2 (answer: predict, skip the ask), actor records 10000 ms, needs ts3fixes doormirror (switch dfAnswer +0x6428, --ab doorfast)",
+            "SKIP door fast: Mode=0"
+          ]
+        },
+        "^OK   door fast: Mode=2": {
+          "match": [
+            "OK   door fast: Mode=2 (answer non-household asks, compare the rest), actor records 10000 ms, needs ts3fixes doormirror (switch dfAnswer +0x6428, --ab doorfast)"
+          ],
+          "noMatch": [
+            "OK   door fast: Mode=1 (shadow: predict, ask and compare), actor records 10000 ms, needs ts3fixes doormirror (switch dfAnswer +0x6428, --ab doorfast)"
+          ]
+        },
+        "^FAIL door fast": {
+          "match": [
+            "FAIL door fast: mismatch rule a"
+          ],
+          "noMatch": [
+            "OK   door fast: Mode=1 (shadow: predict, ask and compare), actor records 10000 ms, needs ts3fixes doormirror (switch dfAnswer +0x6428, --ab doorfast)"
+          ]
+        },
+        "^FAIL( |$)": {
+          "match": [
+            "FAIL cas trim: WriteTrap=1 needs Detect=1",
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "OK   cas trim realm shape sites: 5 call sites",
+            "FAILED to open x"
+          ]
+        },
+        "[\\/]Users[\\/][^<]": {
+          "match": [
+            "lines in C:/Users/<user>/x.log"
+          ],
+          "noMatch": [
+            "lines in <user>/AppData"
+          ]
+        },
+        "^host build: EA app 1.69.47": {
+          "match": [
+            "host build: EA app 1.69.47"
+          ],
+          "noMatch": [
+            "host build: Steam 1.67",
+            "host build: retail 1.67"
+          ]
+        },
+        "^OK   swarm guard \\(effect update call in SwarmManager_UpdateEffectGroup\\): 1 call sites": {
+          "match": [
+            "OK   swarm guard (effect update call in SwarmManager_UpdateEffectGroup): 1 call sites"
+          ],
+          "noMatch": [
+            "SKIP swarm guard (effect update call in SwarmManager_UpdateEffectGroup): call at 0x0091C2DA is not a call to 0x0092E690, nothing written",
+            "SKIP swarm guard: no EA 1.69 address, docs/678"
+          ]
+        },
+        "^OK   detour yield refusal throw \\(yieldrefusediag\\) at 0x00E59407": {
+          "match": [
+            "OK   detour yield refusal throw (yieldrefusediag) at 0x00E59407"
+          ],
+          "noMatch": [
+            "SKIP detour yield refusal throw (yieldrefusediag) at 0x00E59407: prologue differs",
+            "OK   detour yield refusal throw (yieldrefusediag) at 0x00E593B7"
+          ]
+        },
+        "^OK   yield refusal diag \\(docs/537 .{1,2}40\\): EA yield refusals logged": {
+          "match": [
+            "OK   yield refusal diag (docs/537 §40): EA yield refusals logged with cause, depth and records (MaxLines 16), logging only"
+          ],
+          "noMatch": [
+            "SKIP yield refusal diag ([YieldRefuseDiag]): the throw block's bytes are checked on TS3W 1.67 only, docs/537 §40",
+            "SKIP yield refusal diag ([YieldRefuseDiag]): bytes at 0x00E59407 differ"
+          ]
+        },
+        "^OK   crash log: heapcall detector \\(docs/51 .{1,2}948\\): .*AV count at 0x00657517$": {
+          "match": [
+            "OK   crash log: heapcall detector (docs/51 §948): eip outside every module, C0000096 or C000001D -> context + 16 return addresses, 48 + 8 lines, 0 minidumps at most ([Crash] HeapCallDump=0); tags in GC heap, handled/continued after 3000 ms; AV count at 0x00657517"
+          ],
+          "noMatch": [
+            "OK   crash log: heapcall detector (docs/51 §948): eip outside every module, C0000096 or C000001D -> context + 16 return addresses, 48 + 8 lines, 0 minidumps at most ([Crash] HeapCallDump=0); tags in GC heap, handled/continued after 3000 ms; AV count at 0x00000000",
+            "crash log: heapcall detector off ([Crash] HeapCall=0)"
+          ]
+        },
+        "^OK   exit hooks \\(docs/67 .{1,2}47\\): TriggerService remove calls 2 of 2 checked \\(0x0077A8F0 IC, 0x007F103F teardown\\), log only \\(ExitStaleHooks=0\\); diag on \\(teardown list on, map names on\\)": {
+          "match": [
+            "OK   exit hooks (docs/67 §47): TriggerService remove calls 2 of 2 checked (0x0077A8F0 IC, 0x007F103F teardown), log only (ExitStaleHooks=0); diag on (teardown list on, map names on)"
+          ],
+          "noMatch": [
+            "PART exit hooks (docs/67 §47): TriggerService remove calls 0 of 2 checked (0x0077A8F0 IC, 0x007F103F teardown), log only (ExitStaleHooks=0); diag on (teardown list SKIP, map names SKIP)",
+            "SKIP exit hooks (docs/67 §47): Steam 1.67 addresses only, not this build",
+            "OK   exit hooks (docs/67 §47): TriggerService remove calls 2 of 2 checked (0x007797A0 IC, 0x007F10EF teardown), log only (ExitStaleHooks=0); diag on (teardown list on, map names on)"
+          ]
+        },
+        "^SKIP (swarm guard|yield refusal diag|autshadow satb cold park)": {
+          "match": [
+            "SKIP swarm guard: no EA 1.69 address, docs/678",
+            "SKIP yield refusal diag ([YieldRefuseDiag]): the throw block's bytes are checked on TS3W 1.67 only, docs/537 §40",
+            "SKIP autshadow satb cold park (site 2): no EA 1.69 address, docs/232 §8"
+          ],
+          "noMatch": [
+            "OK   swarm guard: Repair=0 Scan=0 (a cVisualEffect whose +4 is not 0x0108D550: its update is skipped for the frame; docs/678)",
+            "OK   yield refusal diag (docs/537 §40): EA yield refusals logged with cause, depth and records (MaxLines 16), logging only",
+            "autshadow satb cold park: let go at site 2 after 812 us (parked 1, let go 1, worker cap 0, nested 0, sim skips 0, sim cap 0)"
+          ]
+        },
+        "^ts3native 0\\.36\\.310-m1203d ": {
+          "match": [
+            "ts3native 0.36.310-m1203d 2026-12-03 16:00:00"
+          ],
+          "noMatch": [
+            "ts3native 0.36.309-m1203 2026-12-03 12:30:00",
+            "ts3native 0.36.310-m1203dx 2026-12-03 16:00:00",
+            "ts3native 0.36.305-eam1124d2 2026-11-25 00:30:00"
+          ]
+        },
+        "^release: 0\\.36\\.310-m1203d EA$": {
+          "match": [
+            "release: 0.36.310-m1203d EA"
+          ],
+          "noMatch": [
+            "release: 0.36.310-m1203d retail",
+            "release: 0.36.310-m1203d",
+            "release: 0.36.309-m1203 EA"
+          ]
+        },
+        "^OK   interp depth [(]\\[Interp\\] Depth128[)]: 128 frames per activation .*22 fields 0x00E53F03-0x00E598C2": {
+          "match": [
+            "OK   interp depth ([Interp] Depth128): 128 frames per activation (was 63), C frame 0x99A4 bytes (was 0x4C74), 22 fields 0x00E53F03-0x00E598C2; pauses refused above depth 64"
+          ],
+          "noMatch": [
+            "OK   interp depth ([Interp] Depth128): 128 frames per activation (was 63), C frame 0x99A4 bytes (was 0x4C74), 22 fields 0x00E53EB3-0x00E59872; pauses refused above depth 64",
+            "SKIP interp depth ([Interp] Depth128): Steam 1.67 only so far, docs/873",
+            "SKIP interp depth: bytes at 0x00E53F03 differ (found B8 74 4C 00 01), nothing written"
+          ]
+        },
+        "^OK   mono thread P4: frame globals -> TLS": {
+          "match": [
+            "OK   mono thread P4: frame globals -> TLS 33/34 (fs:0xE94/0xE98), blocks 0xF of 0xF"
+          ],
+          "noMatch": [
+            "SKIP mono thread P4: block 0x00E53F0D differs (MonoPatcher? docs/68 conflict 12), nothing written",
+            "mono thread P4: TLS pair reserved at load: 33/34"
+          ]
+        },
+        "^SKIP mono thread": {
+          "match": [
+            "SKIP mono thread P4: block 0x00E53F0D differs (MonoPatcher? docs/68 conflict 12), nothing written",
+            "SKIP mono thread P3: prologue at 0x00E4B3F0 differs, nothing written"
+          ],
+          "noMatch": [
+            "OK   mono thread P4: frame globals -> TLS 33/34 (fs:0xE94/0xE98), blocks 0xF of 0xF",
+            "OK   mono thread P3: 17 lock detours, 0xE4B3F0 replaced"
+          ]
+        }
+      },
+      "scriptErrorsMax": 0,
+      "logForbid": {
+        "^OK   door fast: Mode=2": 0,
+        "^FAIL door fast": 0,
+        "^FAIL( |$)": 0,
+        "[\\/]Users[\\/][^<]": 0,
+        "^SKIP (swarm guard|yield refusal diag|autshadow satb cold park)": 0,
+        "^SKIP mono thread": 0
+      },
+      "scriptErrorsReport": [
+        "Attempting to yield in a non-yielding context",
+        "StackOverflowException: The maximum stack depth for the interpreter has been exceeded"
+      ]
+    },
+    {
+      "asi": "game-copy/eam1203d2/ts3native.asi",
+      "pinReason": "EA 1.69.47 set eam1203d (bugfix/depth128-ea169-1203, from release/v033-depth128 a67a76af4 + the 22 [Interp] Depth128 EA rows, docs/873 §8): ts3native-ea169.asi.eam1203d2 (0.36.310-m1203d, sha256 562118d8a866, eam1203d + the P4 fix, ea-build.bat), ts3native-ea169.ini.eam1203d (EA rc ini 714d242c398c: [Interp] Depth128=1, [DoorFast] Mode=1), ts3fixes.package.eam1203d (65251cf7ee17: the m1203d trim a18c322f113e source rebuilt against the EA 1.69 reference assemblies), ts3agent.package.eam1203d (2a34eeaa8850 = m1203d agent = wdheld1203, repro v10) [Steam] repinned 2026-12-03 to set m1203d (release/v033-depth128 8bfeb6c6a, ts3native 0.36.310-m1203d: [Interp] Depth128=1 (#816, docs/873 §7), [DoorFast] Mode=1, ts3fixes v033gf1203 trim a18c322f113e, agent 2a34eeaa8850 with repro v10 ccacac5e1); read-backs Depth128 / DoorFast Mode=1 / version; 0 script errors",
+      "releaseDefaults": true,
+      "ini": {
+        "HitchAttr.Enabled": 1,
+        "HitchAttr.Holders": 1
+      },
+      "logRequire": {
+        "route async A10: .*WatchdogKind2=1": 1,
+        "watchdog idle verdict: Wogan Hemlock (A1|sync) False": 1,
+        "^OK   door fast: Mode=1 [(]shadow: predict, ask and compare[)]": 1,
+        "^ts3native 0\\.36\\.310-m1203d ": 1,
+        "^release: 0\\.36\\.310-m1203d EA$": 1,
+        "^host build: EA app 1.69.47": 1,
+        "^OK   interp depth [(]\\[Interp\\] Depth128[)]: 128 frames per activation .*22 fields 0x00E53F03-0x00E598C2": 1,
+        "^OK   swarm guard \\(effect update call in SwarmManager_UpdateEffectGroup\\): 1 call sites": 1,
+        "^OK   detour yield refusal throw \\(yieldrefusediag\\) at 0x00E59407": 1,
+        "^OK   yield refusal diag \\(docs/537 .{1,2}40\\): EA yield refusals logged": 1,
+        "^OK   crash log: heapcall detector \\(docs/51 .{1,2}948\\): .*AV count at 0x00657517$": 1,
+        "^OK   exit hooks \\(docs/67 .{1,2}47\\): TriggerService remove calls 2 of 2 checked \\(0x0077A8F0 IC, 0x007F103F teardown\\), log only \\(ExitStaleHooks=0\\); diag on \\(teardown list on, map names on\\)": 1,
+        "^OK   mono thread P4: frame globals -> TLS": 1
+      },
+      "logForbid": {
+        "^FAIL\\b": 0,
+        "watchdogasync shadow mismatch:": 0,
+        "^OK   door fast: Mode=2": 0,
+        "^FAIL door fast": 0,
+        "^FAIL( |$)": 0,
+        "[\\/]Users[\\/][^<]": 0,
+        "^SKIP (swarm guard|yield refusal diag|autshadow satb cold park)": 0,
+        "^SKIP mono thread": 0
+      },
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "id": "bp-wdasync-stuck-repro-rc1119",
+      "note": "[EA copy 2026-12-03 of v033-final-suite-1203 (Steam, bp-wdasync-stuck-repro-rc1119) on game-copy/eam1203d2/: EA laptop, TS3_MACHINE=ea-laptop TS3_LAUNCH=ea, correctness only (no timing); read-backs version 0.36.310-m1203d + release EA + host build EA app 1.69.47, Depth128 OK line with the EA field span 0x00E53F03-0x00E598C2, DoorFast Mode=1 (no Mode=2, no FAIL door fast), the Steam-ON parity OK lines + SKIP forbid as release-verify-v033-m1203-ea; run.profile.noProf where profiled (the stutter profiler cannot inject on this laptop)] [release-verify-1112e: copy of release-verify-1111 on rc1111d asi/ini + rc1111e package] [release-verify-1111: copy of wdasync-fix3-1110 bp-wdasync-stuck-repro-wdfix3 on pair rc1111] [est 18 min] [retry of wdasync-fix3-1110 bp-wdasync-stuck-repro-wdfix3, which FAILed in setup: \"no unroutable spot in 40 samples\"; repro bp-idle-unroutable sim_strand now samples tries 400 (repros.json); pass criteria unchanged] PASS rule (wdfix3): watchdog_idle_unroutable>=1 AND a \"watchdog idle verdict: Wogan Hemlock (A1|sync) False\" line (his own spot judged unroutable, not any Sim) (the no-True-verdict forbid was dropped 2026-11-13 as in release-verify-1111: True verdicts are normal at load and after the fix moves him); unseenfbteleport off for this job so \"unseenfb route goal\" cannot move him first. docs/250 §7.1 correctness (3): repro bp-idle-unroutable (Wogan Hemlock stranded on an unroutable diner spot, unseen, ultra speed) with watchdogasync + watchdogasyncshadow on: the watchdog must still catch him (watchdog_idle_unroutable >= 1, the repro's expect line). watchdogasync_* shows whether his check went through A1 (only when a job held +0x918 at that moment).",
+      "save": "Baseline-BP",
+      "noiseCheck": false,
+      "scriptErrorsMax": 0,
+      "run": {
+        "profile": {
+          "minutes": 10,
+          "seed": 12345,
+          "noSamplers": true,
+          "repro": "bp-idle-unroutable",
+          "fixesOn": "watchdogasync,watchdogasyncshadow,watchdoglockskip",
+          "fixesReport": "watchdogasync_,watchdog_,wd",
+          "fixesRequire": "watchdog_idle_unroutable>=1,watchdogasync_shadow_mismatch<1,watchdogasync_started>=1,wdLockSkip>=0",
+          "fixesOff": "unseenfbteleport",
+          "noProf": true
+        }
+      },
+      "timeoutMin": 20,
+      "iniBase": "game-copy/eam1203d2/ts3native.ini",
+      "regexCases": {
+        "^FAIL\\b": {
+          "match": [
+            "FAIL cas trim: WriteTrap=1 needs Detect=1 (the save's inventory pass picks the cells): off",
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "OK   cas trim realm shape sites: 5 call sites",
+            "FAILED to open x",
+            "SKIP uaf check: EA heap Free not as expected"
+          ]
+        },
+        "watchdogasync shadow mismatch:": {
+          "match": [
+            "watchdogasync shadow mismatch: Wogan Hemlock A1 True sync False @41.2,-17.85"
+          ],
+          "noMatch": [
+            "watchdogasync shadow: checks 12, mismatches 0"
+          ]
+        },
+        "route async A10: .*WatchdogKind2=1": {
+          "match": [
+            "route async A10: Kinds=0 KindsMode=1 ForeignKinds=4 ForeignKindsMode=1, hooked mask 6, WatchdogKind2=1"
+          ],
+          "noMatch": [
+            "route async A10: Kinds=0 KindsMode=1 ForeignKinds=4 ForeignKindsMode=1, hooked mask 4, WatchdogKind2=0",
+            "route async A10: Kinds=0 KindsMode=1 ForeignKinds=4 ForeignKindsMode=1, hooked mask 4"
+          ]
+        },
+        "watchdog idle verdict: Wogan Hemlock (A1|sync) False": {
+          "match": [
+            "ts3fixes: watchdog idle verdict: Wogan Hemlock A1 False @307.55999755859375,1495.1800537109375 on Community Lot",
+            "ts3fixes: watchdog idle verdict: Wogan Hemlock sync False stale @307.56,1495.18 on Community Lot"
+          ],
+          "noMatch": [
+            "ts3fixes: watchdog idle verdict: Lenny Shutter A1 False @1335.48,1856.96 on Cliff Cottage - 1br, 2 ba",
+            "ts3fixes: watchdog idle verdict: Wogan Hemlock cache True @307.56,1495.18 on Community Lot",
+            "ts3fixes: watchdogasync shadow mismatch: Wogan Hemlock A1 True sync False @41.2,-17.85"
+          ]
+        },
+        "^OK   door fast: Mode=1 [(]shadow: predict, ask and compare[)]": {
+          "match": [
+            "OK   door fast: Mode=1 (shadow: predict, ask and compare), actor records 10000 ms, needs ts3fixes doormirror (switch dfAnswer +0x6428, --ab doorfast)"
+          ],
+          "noMatch": [
+            "OK   door fast: Mode=2 (answer: predict, skip the ask), actor records 10000 ms, needs ts3fixes doormirror (switch dfAnswer +0x6428, --ab doorfast)",
+            "SKIP door fast: Mode=0"
+          ]
+        },
+        "^OK   door fast: Mode=2": {
+          "match": [
+            "OK   door fast: Mode=2 (answer non-household asks, compare the rest), actor records 10000 ms, needs ts3fixes doormirror (switch dfAnswer +0x6428, --ab doorfast)"
+          ],
+          "noMatch": [
+            "OK   door fast: Mode=1 (shadow: predict, ask and compare), actor records 10000 ms, needs ts3fixes doormirror (switch dfAnswer +0x6428, --ab doorfast)"
+          ]
+        },
+        "^FAIL door fast": {
+          "match": [
+            "FAIL door fast: mismatch rule a"
+          ],
+          "noMatch": [
+            "OK   door fast: Mode=1 (shadow: predict, ask and compare), actor records 10000 ms, needs ts3fixes doormirror (switch dfAnswer +0x6428, --ab doorfast)"
+          ]
+        },
+        "^FAIL( |$)": {
+          "match": [
+            "FAIL cas trim: WriteTrap=1 needs Detect=1",
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "OK   cas trim realm shape sites: 5 call sites",
+            "FAILED to open x"
+          ]
+        },
+        "[\\/]Users[\\/][^<]": {
+          "match": [
+            "lines in C:/Users/<user>/x.log"
+          ],
+          "noMatch": [
+            "lines in <user>/AppData"
+          ]
+        },
+        "^host build: EA app 1.69.47": {
+          "match": [
+            "host build: EA app 1.69.47"
+          ],
+          "noMatch": [
+            "host build: Steam 1.67",
+            "host build: retail 1.67"
+          ]
+        },
+        "^OK   swarm guard \\(effect update call in SwarmManager_UpdateEffectGroup\\): 1 call sites": {
+          "match": [
+            "OK   swarm guard (effect update call in SwarmManager_UpdateEffectGroup): 1 call sites"
+          ],
+          "noMatch": [
+            "SKIP swarm guard (effect update call in SwarmManager_UpdateEffectGroup): call at 0x0091C2DA is not a call to 0x0092E690, nothing written",
+            "SKIP swarm guard: no EA 1.69 address, docs/678"
+          ]
+        },
+        "^OK   detour yield refusal throw \\(yieldrefusediag\\) at 0x00E59407": {
+          "match": [
+            "OK   detour yield refusal throw (yieldrefusediag) at 0x00E59407"
+          ],
+          "noMatch": [
+            "SKIP detour yield refusal throw (yieldrefusediag) at 0x00E59407: prologue differs",
+            "OK   detour yield refusal throw (yieldrefusediag) at 0x00E593B7"
+          ]
+        },
+        "^OK   yield refusal diag \\(docs/537 .{1,2}40\\): EA yield refusals logged": {
+          "match": [
+            "OK   yield refusal diag (docs/537 §40): EA yield refusals logged with cause, depth and records (MaxLines 16), logging only"
+          ],
+          "noMatch": [
+            "SKIP yield refusal diag ([YieldRefuseDiag]): the throw block's bytes are checked on TS3W 1.67 only, docs/537 §40",
+            "SKIP yield refusal diag ([YieldRefuseDiag]): bytes at 0x00E59407 differ"
+          ]
+        },
+        "^OK   crash log: heapcall detector \\(docs/51 .{1,2}948\\): .*AV count at 0x00657517$": {
+          "match": [
+            "OK   crash log: heapcall detector (docs/51 §948): eip outside every module, C0000096 or C000001D -> context + 16 return addresses, 48 + 8 lines, 0 minidumps at most ([Crash] HeapCallDump=0); tags in GC heap, handled/continued after 3000 ms; AV count at 0x00657517"
+          ],
+          "noMatch": [
+            "OK   crash log: heapcall detector (docs/51 §948): eip outside every module, C0000096 or C000001D -> context + 16 return addresses, 48 + 8 lines, 0 minidumps at most ([Crash] HeapCallDump=0); tags in GC heap, handled/continued after 3000 ms; AV count at 0x00000000",
+            "crash log: heapcall detector off ([Crash] HeapCall=0)"
+          ]
+        },
+        "^OK   exit hooks \\(docs/67 .{1,2}47\\): TriggerService remove calls 2 of 2 checked \\(0x0077A8F0 IC, 0x007F103F teardown\\), log only \\(ExitStaleHooks=0\\); diag on \\(teardown list on, map names on\\)": {
+          "match": [
+            "OK   exit hooks (docs/67 §47): TriggerService remove calls 2 of 2 checked (0x0077A8F0 IC, 0x007F103F teardown), log only (ExitStaleHooks=0); diag on (teardown list on, map names on)"
+          ],
+          "noMatch": [
+            "PART exit hooks (docs/67 §47): TriggerService remove calls 0 of 2 checked (0x0077A8F0 IC, 0x007F103F teardown), log only (ExitStaleHooks=0); diag on (teardown list SKIP, map names SKIP)",
+            "SKIP exit hooks (docs/67 §47): Steam 1.67 addresses only, not this build",
+            "OK   exit hooks (docs/67 §47): TriggerService remove calls 2 of 2 checked (0x007797A0 IC, 0x007F10EF teardown), log only (ExitStaleHooks=0); diag on (teardown list on, map names on)"
+          ]
+        },
+        "^SKIP (swarm guard|yield refusal diag|autshadow satb cold park)": {
+          "match": [
+            "SKIP swarm guard: no EA 1.69 address, docs/678",
+            "SKIP yield refusal diag ([YieldRefuseDiag]): the throw block's bytes are checked on TS3W 1.67 only, docs/537 §40",
+            "SKIP autshadow satb cold park (site 2): no EA 1.69 address, docs/232 §8"
+          ],
+          "noMatch": [
+            "OK   swarm guard: Repair=0 Scan=0 (a cVisualEffect whose +4 is not 0x0108D550: its update is skipped for the frame; docs/678)",
+            "OK   yield refusal diag (docs/537 §40): EA yield refusals logged with cause, depth and records (MaxLines 16), logging only",
+            "autshadow satb cold park: let go at site 2 after 812 us (parked 1, let go 1, worker cap 0, nested 0, sim skips 0, sim cap 0)"
+          ]
+        },
+        "^ts3native 0\\.36\\.310-m1203d ": {
+          "match": [
+            "ts3native 0.36.310-m1203d 2026-12-03 16:00:00"
+          ],
+          "noMatch": [
+            "ts3native 0.36.309-m1203 2026-12-03 12:30:00",
+            "ts3native 0.36.310-m1203dx 2026-12-03 16:00:00",
+            "ts3native 0.36.305-eam1124d2 2026-11-25 00:30:00"
+          ]
+        },
+        "^release: 0\\.36\\.310-m1203d EA$": {
+          "match": [
+            "release: 0.36.310-m1203d EA"
+          ],
+          "noMatch": [
+            "release: 0.36.310-m1203d retail",
+            "release: 0.36.310-m1203d",
+            "release: 0.36.309-m1203 EA"
+          ]
+        },
+        "^OK   interp depth [(]\\[Interp\\] Depth128[)]: 128 frames per activation .*22 fields 0x00E53F03-0x00E598C2": {
+          "match": [
+            "OK   interp depth ([Interp] Depth128): 128 frames per activation (was 63), C frame 0x99A4 bytes (was 0x4C74), 22 fields 0x00E53F03-0x00E598C2; pauses refused above depth 64"
+          ],
+          "noMatch": [
+            "OK   interp depth ([Interp] Depth128): 128 frames per activation (was 63), C frame 0x99A4 bytes (was 0x4C74), 22 fields 0x00E53EB3-0x00E59872; pauses refused above depth 64",
+            "SKIP interp depth ([Interp] Depth128): Steam 1.67 only so far, docs/873",
+            "SKIP interp depth: bytes at 0x00E53F03 differ (found B8 74 4C 00 01), nothing written"
+          ]
+        },
+        "^OK   mono thread P4: frame globals -> TLS": {
+          "match": [
+            "OK   mono thread P4: frame globals -> TLS 33/34 (fs:0xE94/0xE98), blocks 0xF of 0xF"
+          ],
+          "noMatch": [
+            "SKIP mono thread P4: block 0x00E53F0D differs (MonoPatcher? docs/68 conflict 12), nothing written",
+            "mono thread P4: TLS pair reserved at load: 33/34"
+          ]
+        },
+        "^SKIP mono thread": {
+          "match": [
+            "SKIP mono thread P4: block 0x00E53F0D differs (MonoPatcher? docs/68 conflict 12), nothing written",
+            "SKIP mono thread P3: prologue at 0x00E4B3F0 differs, nothing written"
+          ],
+          "noMatch": [
+            "OK   mono thread P4: frame globals -> TLS 33/34 (fs:0xE94/0xE98), blocks 0xF of 0xF",
+            "OK   mono thread P3: 17 lock detours, 0xE4B3F0 replaced"
+          ]
+        }
+      },
+      "fixesPackage": "game-copy/eam1203d2/ts3fixes.package",
+      "nativeRequire": "arStartedPlanFromPoint>=1,wdJobN>=1,arWdPass>=0",
+      "scriptErrorsReport": [
+        "Attempting to yield in a non-yielding context",
+        "StackOverflowException: The maximum stack depth for the interpreter has been exceeded"
+      ]
+    },
+    {
+      "id": "ip-natural-combined-rc1119",
+      "save": "Baseline-IP",
+      "noiseCheck": false,
+      "releaseDefaults": true,
+      "minCounters": 912,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "ini": {
+        "RouteAsync.ForeignKinds": 4,
+        "RouteAsync.ForeignKindsMode": 1,
+        "RouteAsync.KdA10ForeignMs": 1000,
+        "HitchAttr.Enabled": 1,
+        "HitchAttr.Holders": 1,
+        "RouteAsync.LogFallbackMs": 20
+      },
+      "note": "[EA copy 2026-12-03 of v033-final-suite-1203 (Steam, ip-natural-combined-rc1119) on game-copy/eam1203d2/: EA laptop, TS3_MACHINE=ea-laptop TS3_LAUNCH=ea, correctness only (no timing); read-backs version 0.36.310-m1203d + release EA + host build EA app 1.69.47, Depth128 OK line with the EA field span 0x00E53F03-0x00E598C2, DoorFast Mode=1 (no Mode=2, no FAIL door fast), the Steam-ON parity OK lines + SKIP forbid as release-verify-v033-m1203-ea; run.profile.noProf where profiled (the stutter profiler cannot inject on this laptop)] [v033-final-suite 2026-12-03: added after the v0.3.3 gate FAIL (33.4 min): arWdPass=0 is by design since [RouteAsync] Kinds=2 (11-19, routableasync): every PlanFromPoint is an own async job (arStartedPlanFromPoint 2537, wdJobN 1829), none pass straight to the game, so arWdPass>=0 as in the BP jobs; the 1 script error (StackOverflow at 64 frames, AlwRoute frame on the stack) is the same frame-budget path as bp-wdasync-stuck-repro, fixed by the AlwRoute fold + Depth128] [release-verify-1112e: copy of release-verify-1111 on rc1111d asi/ini + rc1111e package] [release-verify-1111: copy of wdasync-fix2-1110 ip-natural-combined-wdfix2 on pair rc1111] [est 38 min] Correctness, one Baseline-IP natural load replacing ip-ubrel-hbstart-verify (unseenboat-release), ip-wdasync-shadow (wdasync-verify) and ip-foreignscope-natural (foreignscope-verify); all three were Baseline-IP natural, release config. Pass = all of: (a) unseenboatstart ((c) Natural houseboat starts on Baseline-IP (15 tries in 28 min on 11-07): --soft-tries runs the full 30 min and reports the count; FAIL only on stuck teleported, left_dirty or a dead game.) verify-shortcut.ts --soft-tries 30 min; (b) watchdog A1 shadow (docs/250 §7.1 correctness (1): IP natural play 15 min, watchdogasync + watchdogasyncshadow on. Pass: fixesRequire (0 mismatches, shadow ran, A1 started), 0 new script errors, no crash; read watchdogasync_stale and watchdog_* (against the ABBA off arms), and grep the run log for \"watchdog .* -> watchdog reset\": no active-household or selectable Sim. Correctness, not timing (the shadow re-check waits on +0x918 like today).) rules kept: --require watchdogasync_shadow_mismatch<1, _shadow_runs>=1, _started>=1, logForbid \"watchdogasync shadow mismatch:\", 0 script errors; (c) foreign scope (Correctness, IP natural play 10 min, pair foreignscope-1109 (ts3native 0.36.222 + ts3fixes from bugfix/foreign-job-scope). Copy of correctness-1109 ip-foreign-natural-on-1 (ForeignKinds=4 Mode=1 KdA10ForeignMs=1000). Pass: A10 foreign long jobs of NPC-only boat riders now log scope unseen (logRequire), no household-or-seen or unknown scope cut (logForbid on the kind-deadline summary), no watchdog. Then read: grep \"A10 foreign START\" lines by scope (gangway / boat stacks should be unseen, the rest seen-npc or household-or-seen) and node tools/harness/kd-arm-cuts.ts <ts3native.log>.) rules kept: logRequire \"A10 foreign START.*scope unseen\" >= 1, logForbid unknown-scope cuts, nativeRequire kdScopeN>=1, watchdogs<=0. Why sharing is safe: the shadow re-checks each A1 verdict sync on the same Sim, so which routes run does not change its mismatch rule; foreign scope is a per-START label; unseenboat/unseenboatstart remove some boat replans, so (c) can see fewer boat riders: if (c) alone fails with scope unseen 0 while unseenboat_shortcuts is high, rerun ip-foreignscope-natural from foreignscope-verify.json (git history) on master1109c, not a fix FAIL. Config change vs the old foreign-scope job: release ini (Mono stack, AutShadow Unseen=1 on) instead of its pre-autunseen pins; ForeignKinds 4 / Mode 1 / KdA10ForeignMs 1000 and LogFallbackMs 20 kept (long-job lines carry the scope).",
+      "run": {
+        "script": [
+          "verify-shortcut.ts",
+          "--name",
+          "unseenboatstart",
+          "--on",
+          "unseenboat,unseenboatstart,boatreplanlog,watchdogasync,watchdogasyncshadow,watchdoglockskip",
+          "--tries",
+          "15",
+          "--minutes",
+          "30",
+          "--soft-tries",
+          "--require",
+          "watchdogasync_shadow_mismatch<1,watchdogasync_shadow_runs>=1,watchdogasync_started>=1"
+        ]
+      },
+      "logRequire": {
+        "A10 foreign START.*scope unseen": 1,
+        "route async A10: .*WatchdogKind2=1": 1,
+        "^OK   door fast: Mode=1 [(]shadow: predict, ask and compare[)]": 1,
+        "^ts3native 0\\.36\\.310-m1203d ": 1,
+        "^release: 0\\.36\\.310-m1203d EA$": 1,
+        "^host build: EA app 1.69.47": 1,
+        "^OK   interp depth [(]\\[Interp\\] Depth128[)]: 128 frames per activation .*22 fields 0x00E53F03-0x00E598C2": 1,
+        "^OK   swarm guard \\(effect update call in SwarmManager_UpdateEffectGroup\\): 1 call sites": 1,
+        "^OK   detour yield refusal throw \\(yieldrefusediag\\) at 0x00E59407": 1,
+        "^OK   yield refusal diag \\(docs/537 .{1,2}40\\): EA yield refusals logged": 1,
+        "^OK   crash log: heapcall detector \\(docs/51 .{1,2}948\\): .*AV count at 0x00657517$": 1,
+        "^OK   exit hooks \\(docs/67 .{1,2}47\\): TriggerService remove calls 2 of 2 checked \\(0x0077A8F0 IC, 0x007F103F teardown\\), log only \\(ExitStaleHooks=0\\); diag on \\(teardown list on, map names on\\)": 1,
+        "^OK   mono thread P4: frame globals -> TLS": 1
+      },
+      "logForbid": {
+        "^FAIL\\b": 0,
+        "watchdogasync shadow mismatch:": 0,
+        "cuts by scope unknown [1-9]": 0,
+        "cuts by scope unknown \\d+ seen [1-9]": 0,
+        "^OK   door fast: Mode=2": 0,
+        "^FAIL door fast": 0,
+        "^FAIL( |$)": 0,
+        "[\\/]Users[\\/][^<]": 0,
+        "^SKIP (swarm guard|yield refusal diag|autshadow satb cold park)": 0,
+        "^SKIP mono thread": 0
+      },
+      "nativeRequire": "kdScopeN>=1,watchdogs<=0,arStartedPlanFromPoint>=1,wdJobN>=1,arWdPass>=0",
+      "timeoutMin": 45,
+      "asi": "game-copy/eam1203d2/ts3native.asi",
+      "pinReason": "EA 1.69.47 set eam1203d (bugfix/depth128-ea169-1203, from release/v033-depth128 a67a76af4 + the 22 [Interp] Depth128 EA rows, docs/873 §8): ts3native-ea169.asi.eam1203d2 (0.36.310-m1203d, sha256 562118d8a866, eam1203d + the P4 fix, ea-build.bat), ts3native-ea169.ini.eam1203d (EA rc ini 714d242c398c: [Interp] Depth128=1, [DoorFast] Mode=1), ts3fixes.package.eam1203d (65251cf7ee17: the m1203d trim a18c322f113e source rebuilt against the EA 1.69 reference assemblies), ts3agent.package.eam1203d (2a34eeaa8850 = m1203d agent = wdheld1203, repro v10) [Steam] repinned 2026-12-03 to set m1203d (release/v033-depth128 8bfeb6c6a, ts3native 0.36.310-m1203d: [Interp] Depth128=1 (#816, docs/873 §7), [DoorFast] Mode=1, ts3fixes v033gf1203 trim a18c322f113e, agent 2a34eeaa8850 with repro v10 ccacac5e1); read-backs Depth128 / DoorFast Mode=1 / version; 0 script errors",
+      "iniBase": "game-copy/eam1203d2/ts3native.ini",
+      "regexCases": {
+        "A10 foreign START.*scope unseen": {
+          "match": [
+            "route async: long job 249 ms, A10 foreign START, IC kind 3, route 25A37C23, arm -, scope unseen, at 342546203 ms"
+          ],
+          "noMatch": [
+            "route async: long job 249 ms, A10 foreign START, IC kind 3, route 25A37C23, arm -, scope household, at 342546203 ms"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL cas trim: WriteTrap=1 needs Detect=1 (the save's inventory pass picks the cells): off",
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "OK   cas trim realm shape sites: 5 call sites",
+            "FAILED to open x",
+            "SKIP uaf check: EA heap Free not as expected"
+          ]
+        },
+        "watchdogasync shadow mismatch:": {
+          "match": [
+            "watchdogasync shadow mismatch: Wogan Hemlock A1 True sync False @41.2,-17.85"
+          ],
+          "noMatch": [
+            "watchdogasync shadow: checks 12, mismatches 0"
+          ]
+        },
+        "cuts by scope unknown [1-9]": {
+          "match": [
+            "cuts by scope unknown 2 seen 0 unseen 5 npc 0; npc ceiling 2000 ms cuts 0; camera recheck"
+          ],
+          "noMatch": [
+            "cuts by scope unknown 0 seen 0 unseen 0 npc 0; npc ceiling 2000 ms cuts 0; camera recheck"
+          ]
+        },
+        "cuts by scope unknown \\d+ seen [1-9]": {
+          "match": [
+            "cuts by scope unknown 0 seen 3 unseen 5 npc 0; npc ceiling 2000 ms cuts 0; camera recheck"
+          ],
+          "noMatch": [
+            "cuts by scope unknown 0 seen 0 unseen 0 npc 0; npc ceiling 2000 ms cuts 0; camera recheck"
+          ]
+        },
+        "route async A10: .*WatchdogKind2=1": {
+          "match": [
+            "route async A10: Kinds=0 KindsMode=1 ForeignKinds=4 ForeignKindsMode=1, hooked mask 6, WatchdogKind2=1"
+          ],
+          "noMatch": [
+            "route async A10: Kinds=0 KindsMode=1 ForeignKinds=4 ForeignKindsMode=1, hooked mask 4, WatchdogKind2=0",
+            "route async A10: Kinds=0 KindsMode=1 ForeignKinds=4 ForeignKindsMode=1, hooked mask 4"
+          ]
+        },
+        "^OK   door fast: Mode=1 [(]shadow: predict, ask and compare[)]": {
+          "match": [
+            "OK   door fast: Mode=1 (shadow: predict, ask and compare), actor records 10000 ms, needs ts3fixes doormirror (switch dfAnswer +0x6428, --ab doorfast)"
+          ],
+          "noMatch": [
+            "OK   door fast: Mode=2 (answer: predict, skip the ask), actor records 10000 ms, needs ts3fixes doormirror (switch dfAnswer +0x6428, --ab doorfast)",
+            "SKIP door fast: Mode=0"
+          ]
+        },
+        "^OK   door fast: Mode=2": {
+          "match": [
+            "OK   door fast: Mode=2 (answer non-household asks, compare the rest), actor records 10000 ms, needs ts3fixes doormirror (switch dfAnswer +0x6428, --ab doorfast)"
+          ],
+          "noMatch": [
+            "OK   door fast: Mode=1 (shadow: predict, ask and compare), actor records 10000 ms, needs ts3fixes doormirror (switch dfAnswer +0x6428, --ab doorfast)"
+          ]
+        },
+        "^FAIL door fast": {
+          "match": [
+            "FAIL door fast: mismatch rule a"
+          ],
+          "noMatch": [
+            "OK   door fast: Mode=1 (shadow: predict, ask and compare), actor records 10000 ms, needs ts3fixes doormirror (switch dfAnswer +0x6428, --ab doorfast)"
+          ]
+        },
+        "^FAIL( |$)": {
+          "match": [
+            "FAIL cas trim: WriteTrap=1 needs Detect=1",
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "OK   cas trim realm shape sites: 5 call sites",
+            "FAILED to open x"
+          ]
+        },
+        "[\\/]Users[\\/][^<]": {
+          "match": [
+            "lines in C:/Users/<user>/x.log"
+          ],
+          "noMatch": [
+            "lines in <user>/AppData"
+          ]
+        },
+        "^host build: EA app 1.69.47": {
+          "match": [
+            "host build: EA app 1.69.47"
+          ],
+          "noMatch": [
+            "host build: Steam 1.67",
+            "host build: retail 1.67"
+          ]
+        },
+        "^OK   swarm guard \\(effect update call in SwarmManager_UpdateEffectGroup\\): 1 call sites": {
+          "match": [
+            "OK   swarm guard (effect update call in SwarmManager_UpdateEffectGroup): 1 call sites"
+          ],
+          "noMatch": [
+            "SKIP swarm guard (effect update call in SwarmManager_UpdateEffectGroup): call at 0x0091C2DA is not a call to 0x0092E690, nothing written",
+            "SKIP swarm guard: no EA 1.69 address, docs/678"
+          ]
+        },
+        "^OK   detour yield refusal throw \\(yieldrefusediag\\) at 0x00E59407": {
+          "match": [
+            "OK   detour yield refusal throw (yieldrefusediag) at 0x00E59407"
+          ],
+          "noMatch": [
+            "SKIP detour yield refusal throw (yieldrefusediag) at 0x00E59407: prologue differs",
+            "OK   detour yield refusal throw (yieldrefusediag) at 0x00E593B7"
+          ]
+        },
+        "^OK   yield refusal diag \\(docs/537 .{1,2}40\\): EA yield refusals logged": {
+          "match": [
+            "OK   yield refusal diag (docs/537 §40): EA yield refusals logged with cause, depth and records (MaxLines 16), logging only"
+          ],
+          "noMatch": [
+            "SKIP yield refusal diag ([YieldRefuseDiag]): the throw block's bytes are checked on TS3W 1.67 only, docs/537 §40",
+            "SKIP yield refusal diag ([YieldRefuseDiag]): bytes at 0x00E59407 differ"
+          ]
+        },
+        "^OK   crash log: heapcall detector \\(docs/51 .{1,2}948\\): .*AV count at 0x00657517$": {
+          "match": [
+            "OK   crash log: heapcall detector (docs/51 §948): eip outside every module, C0000096 or C000001D -> context + 16 return addresses, 48 + 8 lines, 0 minidumps at most ([Crash] HeapCallDump=0); tags in GC heap, handled/continued after 3000 ms; AV count at 0x00657517"
+          ],
+          "noMatch": [
+            "OK   crash log: heapcall detector (docs/51 §948): eip outside every module, C0000096 or C000001D -> context + 16 return addresses, 48 + 8 lines, 0 minidumps at most ([Crash] HeapCallDump=0); tags in GC heap, handled/continued after 3000 ms; AV count at 0x00000000",
+            "crash log: heapcall detector off ([Crash] HeapCall=0)"
+          ]
+        },
+        "^OK   exit hooks \\(docs/67 .{1,2}47\\): TriggerService remove calls 2 of 2 checked \\(0x0077A8F0 IC, 0x007F103F teardown\\), log only \\(ExitStaleHooks=0\\); diag on \\(teardown list on, map names on\\)": {
+          "match": [
+            "OK   exit hooks (docs/67 §47): TriggerService remove calls 2 of 2 checked (0x0077A8F0 IC, 0x007F103F teardown), log only (ExitStaleHooks=0); diag on (teardown list on, map names on)"
+          ],
+          "noMatch": [
+            "PART exit hooks (docs/67 §47): TriggerService remove calls 0 of 2 checked (0x0077A8F0 IC, 0x007F103F teardown), log only (ExitStaleHooks=0); diag on (teardown list SKIP, map names SKIP)",
+            "SKIP exit hooks (docs/67 §47): Steam 1.67 addresses only, not this build",
+            "OK   exit hooks (docs/67 §47): TriggerService remove calls 2 of 2 checked (0x007797A0 IC, 0x007F10EF teardown), log only (ExitStaleHooks=0); diag on (teardown list on, map names on)"
+          ]
+        },
+        "^SKIP (swarm guard|yield refusal diag|autshadow satb cold park)": {
+          "match": [
+            "SKIP swarm guard: no EA 1.69 address, docs/678",
+            "SKIP yield refusal diag ([YieldRefuseDiag]): the throw block's bytes are checked on TS3W 1.67 only, docs/537 §40",
+            "SKIP autshadow satb cold park (site 2): no EA 1.69 address, docs/232 §8"
+          ],
+          "noMatch": [
+            "OK   swarm guard: Repair=0 Scan=0 (a cVisualEffect whose +4 is not 0x0108D550: its update is skipped for the frame; docs/678)",
+            "OK   yield refusal diag (docs/537 §40): EA yield refusals logged with cause, depth and records (MaxLines 16), logging only",
+            "autshadow satb cold park: let go at site 2 after 812 us (parked 1, let go 1, worker cap 0, nested 0, sim skips 0, sim cap 0)"
+          ]
+        },
+        "^ts3native 0\\.36\\.310-m1203d ": {
+          "match": [
+            "ts3native 0.36.310-m1203d 2026-12-03 16:00:00"
+          ],
+          "noMatch": [
+            "ts3native 0.36.309-m1203 2026-12-03 12:30:00",
+            "ts3native 0.36.310-m1203dx 2026-12-03 16:00:00",
+            "ts3native 0.36.305-eam1124d2 2026-11-25 00:30:00"
+          ]
+        },
+        "^release: 0\\.36\\.310-m1203d EA$": {
+          "match": [
+            "release: 0.36.310-m1203d EA"
+          ],
+          "noMatch": [
+            "release: 0.36.310-m1203d retail",
+            "release: 0.36.310-m1203d",
+            "release: 0.36.309-m1203 EA"
+          ]
+        },
+        "^OK   interp depth [(]\\[Interp\\] Depth128[)]: 128 frames per activation .*22 fields 0x00E53F03-0x00E598C2": {
+          "match": [
+            "OK   interp depth ([Interp] Depth128): 128 frames per activation (was 63), C frame 0x99A4 bytes (was 0x4C74), 22 fields 0x00E53F03-0x00E598C2; pauses refused above depth 64"
+          ],
+          "noMatch": [
+            "OK   interp depth ([Interp] Depth128): 128 frames per activation (was 63), C frame 0x99A4 bytes (was 0x4C74), 22 fields 0x00E53EB3-0x00E59872; pauses refused above depth 64",
+            "SKIP interp depth ([Interp] Depth128): Steam 1.67 only so far, docs/873",
+            "SKIP interp depth: bytes at 0x00E53F03 differ (found B8 74 4C 00 01), nothing written"
+          ]
+        },
+        "^OK   mono thread P4: frame globals -> TLS": {
+          "match": [
+            "OK   mono thread P4: frame globals -> TLS 33/34 (fs:0xE94/0xE98), blocks 0xF of 0xF"
+          ],
+          "noMatch": [
+            "SKIP mono thread P4: block 0x00E53F0D differs (MonoPatcher? docs/68 conflict 12), nothing written",
+            "mono thread P4: TLS pair reserved at load: 33/34"
+          ]
+        },
+        "^SKIP mono thread": {
+          "match": [
+            "SKIP mono thread P4: block 0x00E53F0D differs (MonoPatcher? docs/68 conflict 12), nothing written",
+            "SKIP mono thread P3: prologue at 0x00E4B3F0 differs, nothing written"
+          ],
+          "noMatch": [
+            "OK   mono thread P4: frame globals -> TLS 33/34 (fs:0xE94/0xE98), blocks 0xF of 0xF",
+            "OK   mono thread P3: 17 lock detours, 0xE4B3F0 replaced"
+          ]
+        }
+      },
+      "fixesPackage": "game-copy/eam1203d2/ts3fixes.package",
+      "scriptErrorsReport": [
+        "Attempting to yield in a non-yielding context",
+        "StackOverflowException: The maximum stack depth for the interpreter has been exceeded"
+      ]
+    },
+    {
+      "id": "bookcarry-crowd-check-rc1119",
+      "note": "[v033-final-suite-1203-ea job 4, 2026-12-03: rerun of the m1203 EA gate bookcarry job, VOID there on the DoorFast Mode=2 mismatch; on eam1203d with Mode=1] [release-verify-1112e: copy of release-verify-1111 on rc1111d asi/ini + rc1111e package] [release-verify-1111: copy of release-verify-1110 bookcarry-crowd-check on pair rc1111] [est 20 min] Rerun of sf1108-book-carry-check (FAIL x3 at game hour 3: Tiara's queued read never ran) with the crowd form of repro book-carry-check (docs/515 §3): per arm up to 20 non-household Sims read at bookshelves on their own home lots (max 2 per shelf), all reads cancelled once one holds the book. Pass: the repro's crowd expect steps pass (off: >=1 crowd drop left with its driver held; on: every drop ended, driver released), bookcarry_ended>=1, 0 new script errors, no crash; report N of M Sims dropped from the expect lines. Correctness only, no timing.",
+      "asi": "game-copy/eam1203d2/ts3native.asi",
+      "pinReason": "EA 1.69.47 set eam1203d (bugfix/depth128-ea169-1203, from release/v033-depth128 a67a76af4 + the 22 [Interp] Depth128 EA rows, docs/873 §8): ts3native-ea169.asi.eam1203d2 (0.36.310-m1203d, sha256 562118d8a866, eam1203d + the P4 fix, ea-build.bat), ts3native-ea169.ini.eam1203d (EA rc ini 714d242c398c: [Interp] Depth128=1, [DoorFast] Mode=1), ts3fixes.package.eam1203d (65251cf7ee17: the m1203d trim a18c322f113e source rebuilt against the EA 1.69 reference assemblies), ts3agent.package.eam1203d (2a34eeaa8850 = m1203d agent = wdheld1203, repro v10) [Steam] repinned 2026-12-03 to set m1203d (release/v033-depth128 8bfeb6c6a, ts3native 0.36.310-m1203d: [Interp] Depth128=1 (#816, docs/873 §7), [DoorFast] Mode=1, ts3fixes v033gf1203 trim a18c322f113e, agent 2a34eeaa8850 with repro v10 ccacac5e1); read-backs Depth128 / DoorFast Mode=1 / version; 0 script errors",
+      "save": "Baseline-BP",
+      "noiseCheck": false,
+      "scriptErrorsMax": 0,
+      "run": {
+        "profile": {
+          "minutes": 12,
+          "seed": 12345,
+          "noSamplers": true,
+          "repro": "book-carry-check",
+          "fixesRequire": "bookcarry_ended>=1",
+          "noProf": true
+        }
+      },
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "timeoutMin": 20,
+      "iniBase": "game-copy/eam1203d2/ts3native.ini",
+      "fixesPackage": "game-copy/eam1203d2/ts3fixes.package",
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kBookHand(, |$)": 1,
+        "^host build: EA app 1.69.47": 1,
+        "^OK   swarm guard \\(effect update call in SwarmManager_UpdateEffectGroup\\): 1 call sites": 1,
+        "^OK   detour yield refusal throw \\(yieldrefusediag\\) at 0x00E59407": 1,
+        "^OK   yield refusal diag \\(docs/537 .{1,2}40\\): EA yield refusals logged": 1,
+        "^OK   crash log: heapcall detector \\(docs/51 .{1,2}948\\): .*AV count at 0x00657517$": 1,
+        "^OK   exit hooks \\(docs/67 .{1,2}47\\): TriggerService remove calls 2 of 2 checked \\(0x0077A8F0 IC, 0x007F103F teardown\\), log only \\(ExitStaleHooks=0\\); diag on \\(teardown list on, map names on\\)": 1,
+        "^OK   door fast: Mode=1 [(]shadow: predict, ask and compare[)]": 1,
+        "^ts3native 0\\.36\\.310-m1203d ": 1,
+        "^release: 0\\.36\\.310-m1203d EA$": 1,
+        "^OK   interp depth [(]\\[Interp\\] Depth128[)]: 128 frames per activation .*22 fields 0x00E53F03-0x00E598C2": 1,
+        "^OK   mono thread P4: frame globals -> TLS": 1
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kBookHand(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kMetricSkillMissing, kFireworksFizzle, kBookHand, kPetPoolOrphan",
+            "ts3fixes: settings on: kDatingProfile, kBookHand"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kFireworksFizzle, kBookHandDiag, kPetPoolOrphan",
+            "ts3fixes: settings on: kBookCarry, kAgeUpAbort",
+            "ts3fixes: test switches (override the settings): bookhand=on"
+          ]
+        },
+        "^host build: EA app 1.69.47": {
+          "match": [
+            "host build: EA app 1.69.47"
+          ],
+          "noMatch": [
+            "host build: Steam 1.67",
+            "host build: retail 1.67"
+          ]
+        },
+        "^OK   swarm guard \\(effect update call in SwarmManager_UpdateEffectGroup\\): 1 call sites": {
+          "match": [
+            "OK   swarm guard (effect update call in SwarmManager_UpdateEffectGroup): 1 call sites"
+          ],
+          "noMatch": [
+            "SKIP swarm guard (effect update call in SwarmManager_UpdateEffectGroup): call at 0x0091C2DA is not a call to 0x0092E690, nothing written",
+            "SKIP swarm guard: no EA 1.69 address, docs/678"
+          ]
+        },
+        "^OK   detour yield refusal throw \\(yieldrefusediag\\) at 0x00E59407": {
+          "match": [
+            "OK   detour yield refusal throw (yieldrefusediag) at 0x00E59407"
+          ],
+          "noMatch": [
+            "SKIP detour yield refusal throw (yieldrefusediag) at 0x00E59407: prologue differs",
+            "OK   detour yield refusal throw (yieldrefusediag) at 0x00E593B7"
+          ]
+        },
+        "^OK   yield refusal diag \\(docs/537 .{1,2}40\\): EA yield refusals logged": {
+          "match": [
+            "OK   yield refusal diag (docs/537 §40): EA yield refusals logged with cause, depth and records (MaxLines 16), logging only"
+          ],
+          "noMatch": [
+            "SKIP yield refusal diag ([YieldRefuseDiag]): the throw block's bytes are checked on TS3W 1.67 only, docs/537 §40",
+            "SKIP yield refusal diag ([YieldRefuseDiag]): bytes at 0x00E59407 differ"
+          ]
+        },
+        "^OK   crash log: heapcall detector \\(docs/51 .{1,2}948\\): .*AV count at 0x00657517$": {
+          "match": [
+            "OK   crash log: heapcall detector (docs/51 §948): eip outside every module, C0000096 or C000001D -> context + 16 return addresses, 48 + 8 lines, 0 minidumps at most ([Crash] HeapCallDump=0); tags in GC heap, handled/continued after 3000 ms; AV count at 0x00657517"
+          ],
+          "noMatch": [
+            "OK   crash log: heapcall detector (docs/51 §948): eip outside every module, C0000096 or C000001D -> context + 16 return addresses, 48 + 8 lines, 0 minidumps at most ([Crash] HeapCallDump=0); tags in GC heap, handled/continued after 3000 ms; AV count at 0x00000000",
+            "crash log: heapcall detector off ([Crash] HeapCall=0)"
+          ]
+        },
+        "^OK   exit hooks \\(docs/67 .{1,2}47\\): TriggerService remove calls 2 of 2 checked \\(0x0077A8F0 IC, 0x007F103F teardown\\), log only \\(ExitStaleHooks=0\\); diag on \\(teardown list on, map names on\\)": {
+          "match": [
+            "OK   exit hooks (docs/67 §47): TriggerService remove calls 2 of 2 checked (0x0077A8F0 IC, 0x007F103F teardown), log only (ExitStaleHooks=0); diag on (teardown list on, map names on)"
+          ],
+          "noMatch": [
+            "PART exit hooks (docs/67 §47): TriggerService remove calls 0 of 2 checked (0x0077A8F0 IC, 0x007F103F teardown), log only (ExitStaleHooks=0); diag on (teardown list SKIP, map names SKIP)",
+            "SKIP exit hooks (docs/67 §47): Steam 1.67 addresses only, not this build",
+            "OK   exit hooks (docs/67 §47): TriggerService remove calls 2 of 2 checked (0x007797A0 IC, 0x007F10EF teardown), log only (ExitStaleHooks=0); diag on (teardown list on, map names on)"
+          ]
+        },
+        "^SKIP (swarm guard|yield refusal diag|autshadow satb cold park)": {
+          "match": [
+            "SKIP swarm guard: no EA 1.69 address, docs/678",
+            "SKIP yield refusal diag ([YieldRefuseDiag]): the throw block's bytes are checked on TS3W 1.67 only, docs/537 §40",
+            "SKIP autshadow satb cold park (site 2): no EA 1.69 address, docs/232 §8"
+          ],
+          "noMatch": [
+            "OK   swarm guard: Repair=0 Scan=0 (a cVisualEffect whose +4 is not 0x0108D550: its update is skipped for the frame; docs/678)",
+            "OK   yield refusal diag (docs/537 §40): EA yield refusals logged with cause, depth and records (MaxLines 16), logging only",
+            "autshadow satb cold park: let go at site 2 after 812 us (parked 1, let go 1, worker cap 0, nested 0, sim skips 0, sim cap 0)"
+          ]
+        },
+        "^OK   door fast: Mode=1 [(]shadow: predict, ask and compare[)]": {
+          "match": [
+            "OK   door fast: Mode=1 (shadow: predict, ask and compare), actor records 10000 ms, needs ts3fixes doormirror (switch dfAnswer +0x6428, --ab doorfast)"
+          ],
+          "noMatch": [
+            "OK   door fast: Mode=2 (answer: predict, skip the ask), actor records 10000 ms, needs ts3fixes doormirror (switch dfAnswer +0x6428, --ab doorfast)",
+            "SKIP door fast: Mode=0"
+          ]
+        },
+        "^ts3native 0\\.36\\.310-m1203d ": {
+          "match": [
+            "ts3native 0.36.310-m1203d 2026-12-03 16:00:00"
+          ],
+          "noMatch": [
+            "ts3native 0.36.309-m1203 2026-12-03 12:30:00",
+            "ts3native 0.36.310-m1203dx 2026-12-03 16:00:00",
+            "ts3native 0.36.305-eam1124d2 2026-11-25 00:30:00"
+          ]
+        },
+        "^release: 0\\.36\\.310-m1203d EA$": {
+          "match": [
+            "release: 0.36.310-m1203d EA"
+          ],
+          "noMatch": [
+            "release: 0.36.310-m1203d retail",
+            "release: 0.36.310-m1203d",
+            "release: 0.36.309-m1203 EA"
+          ]
+        },
+        "^OK   interp depth [(]\\[Interp\\] Depth128[)]: 128 frames per activation .*22 fields 0x00E53F03-0x00E598C2": {
+          "match": [
+            "OK   interp depth ([Interp] Depth128): 128 frames per activation (was 63), C frame 0x99A4 bytes (was 0x4C74), 22 fields 0x00E53F03-0x00E598C2; pauses refused above depth 64"
+          ],
+          "noMatch": [
+            "OK   interp depth ([Interp] Depth128): 128 frames per activation (was 63), C frame 0x99A4 bytes (was 0x4C74), 22 fields 0x00E53EB3-0x00E59872; pauses refused above depth 64",
+            "SKIP interp depth ([Interp] Depth128): Steam 1.67 only so far, docs/873",
+            "SKIP interp depth: bytes at 0x00E53F03 differ (found B8 74 4C 00 01), nothing written"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL cas trim: WriteTrap=1 needs Detect=1 (the save's inventory pass picks the cells): off",
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "OK   cas trim realm shape sites: 5 call sites",
+            "FAILED to open x",
+            "SKIP uaf check: EA heap Free not as expected"
+          ]
+        },
+        "^OK   door fast: Mode=2": {
+          "match": [
+            "OK   door fast: Mode=2 (answer non-household asks, compare the rest), actor records 10000 ms, needs ts3fixes doormirror (switch dfAnswer +0x6428, --ab doorfast)"
+          ],
+          "noMatch": [
+            "OK   door fast: Mode=1 (shadow: predict, ask and compare), actor records 10000 ms, needs ts3fixes doormirror (switch dfAnswer +0x6428, --ab doorfast)"
+          ]
+        },
+        "^FAIL door fast": {
+          "match": [
+            "FAIL door fast: mismatch rule a"
+          ],
+          "noMatch": [
+            "OK   door fast: Mode=1 (shadow: predict, ask and compare), actor records 10000 ms, needs ts3fixes doormirror (switch dfAnswer +0x6428, --ab doorfast)"
+          ]
+        },
+        "^FAIL( |$)": {
+          "match": [
+            "FAIL cas trim: WriteTrap=1 needs Detect=1",
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "OK   cas trim realm shape sites: 5 call sites",
+            "FAILED to open x"
+          ]
+        },
+        "[\\/]Users[\\/][^<]": {
+          "match": [
+            "lines in C:/Users/<user>/x.log"
+          ],
+          "noMatch": [
+            "lines in <user>/AppData"
+          ]
+        },
+        "^OK   mono thread P4: frame globals -> TLS": {
+          "match": [
+            "OK   mono thread P4: frame globals -> TLS 33/34 (fs:0xE94/0xE98), blocks 0xF of 0xF"
+          ],
+          "noMatch": [
+            "SKIP mono thread P4: block 0x00E53F0D differs (MonoPatcher? docs/68 conflict 12), nothing written",
+            "mono thread P4: TLS pair reserved at load: 33/34"
+          ]
+        },
+        "^SKIP mono thread": {
+          "match": [
+            "SKIP mono thread P4: block 0x00E53F0D differs (MonoPatcher? docs/68 conflict 12), nothing written",
+            "SKIP mono thread P3: prologue at 0x00E4B3F0 differs, nothing written"
+          ],
+          "noMatch": [
+            "OK   mono thread P4: frame globals -> TLS 33/34 (fs:0xE94/0xE98), blocks 0xF of 0xF",
+            "OK   mono thread P3: 17 lock detours, 0xE4B3F0 replaced"
+          ]
+        }
+      },
+      "logForbid": {
+        "^SKIP (swarm guard|yield refusal diag|autshadow satb cold park)": 0,
+        "^FAIL\\b": 0,
+        "^OK   door fast: Mode=2": 0,
+        "^FAIL door fast": 0,
+        "^FAIL( |$)": 0,
+        "[\\/]Users[\\/][^<]": 0,
+        "^SKIP mono thread": 0
+      }
+    }
+  ],
+  "regexCases": {
+    "^jit: compiled ": {
+      "match": [
+        "jit: compiled System.Single.IsNaN: 6 positions, 5 native, 1 exits, 357 bytes, lazy body"
+      ],
+      "noMatch": [
+        "jit: refusals by reason (first tick): none; code region 36 of 12288 KB, 19 methods, 0 refused \"code region full\" asking 0 KB"
+      ]
+    },
+    "^jit: refusals by reason \\(first tick\\)": {
+      "match": [
+        "jit: refusals by reason (first tick): none; code region 36 of 12288 KB, 19 methods, 0 refused \"code region full\" asking 0 KB",
+        "jit: refusals by reason (first tick): none; code region 47 of 12288 KB, 19 methods, 0 refused \"code region full\" asking 0 KB"
+      ],
+      "noMatch": [
+        "jit: refusals by reason (save): none; code region 36 of 12288 KB, 19 methods, 0 refused \"code region full\" asking 0 KB"
+      ]
+    },
+    "OK   mono jit \\(docs/527\\): Mode=1, .*VtOps=1, .*NewVt=1, ": {
+      "match": [
+        "OK   mono jit (docs/527): Mode=1, 259 templates (Groups=511), 117 list rows, VerifyEvery=16, code region 12288 KB (CodeKB), 8192 methods (MaxMethods), Direct=1 (docs/537), Trap=0, VtOps=1, CallExit=0, NewVt=1, Count=0, FastCopy=0, Ldsflda=0, BoundCall=0x1, ClauseLazy=1, RetTeardown=0, FaultRecover=1, YRows=0"
+      ],
+      "noMatch": [
+        "OK   mono jit (docs/527): Mode=1, 259 templates (Groups=511), 117 list rows, VerifyEvery=16, code region 12288 KB (CodeKB), 8192 methods (MaxMethods), Direct=1 (docs/537), Trap=0, VtOps=0, CallExit=0, NewVt=0, Count=0, FastCopy=0"
+      ]
+    },
+    "^OK   mono jit yield bodies \\(docs/537 .{1,2}36(, .{1,2}37)?\\): YieldBodies=1, \\d+ rows; region code only": {
+      "match": [
+        "OK   mono jit yield bodies (docs/537 §36): YieldBodies=1, 10 rows; region code only (calls, rets and yield opcodes exit to EA), no clause bodies, never verified",
+        "OK   mono jit yield bodies (docs/537 §36, §37): YieldBodies=1, 16 rows; region code only (calls, rets and yield opcodes exit to EA), YieldBodiesClauses=1 (6 clause rows: handler bodies stay EA's, runs end at clause boundaries), never verified"
+      ],
+      "noMatch": [
+        "OK   mono jit yield bodies (docs/537 §34): YieldBodies=1, 10 rows; region code only (calls, rets and yield opcodes exit to EA), no clause bodies, never verified"
+      ]
+    },
+    "^OK   mono jit i8 templates \\(docs/537 .{1,2}39\\): I8Tmpl=1, 21 templates": {
+      "match": [
+        "OK   mono jit i8 templates (docs/537 §39): I8Tmpl=1, 21 templates (ldc.i8 and the i8 compare-and-branches, short and long)"
+      ],
+      "noMatch": [
+        "OK   mono jit i8 templates (docs/537 §39): I8Tmpl=1, 0 templates (ldc.i8 and the i8 compare-and-branches, short and long)"
+      ]
+    },
+    "^OK   mono jit yield-body inlining \\(docs/537 .{1,2}39\\): YbInline=1, 4 keys": {
+      "match": [
+        "OK   mono jit yield-body inlining (docs/537 §39): YbInline=1, 4 keys (GameUtils.IsInstalled, Lot.UpdateDoorPrivacy guard, SimClock.get_CurrentTicks bound, List`1.get_Count with Inline=2)"
+      ],
+      "noMatch": [
+        "OK   mono jit yield-body inlining (docs/537 §39): YbInline=1, 0 keys (GameUtils.IsInstalled, Lot.UpdateDoorPrivacy guard, SimClock.get_CurrentTicks bound, List`1.get_Count with Inline=2)"
+      ]
+    },
+    "^jit: LazyRetVt=1: ret\\.vt returns natively.*rows in force$": {
+      "match": [
+        "jit: LazyRetVt=1: ret.vt returns natively from lazy bodies (docs/537 §35); 3 get_Current rows in force"
+      ],
+      "noMatch": [
+        "jit: LazyRetVt=1: ret.vt returns natively from lazy bodies (docs/537 §35); 3 get_Current rows off (need Direct=1, NewVt=1 and VtOps=1)",
+        "jit: LazyRetVt=1: ret.vt returns natively from lazy bodies (docs/537 §35); inert: Direct=0; 3 get_Current rows off (need Direct=1, NewVt=1 and VtOps=1)"
+      ]
+    },
+    "^jit: lazy ret\\.vt \\S+ \\(\\d+ bytes\\)": {
+      "match": [
+        "jit: lazy ret.vt System.Collections.Generic.List`1.get_Item (28 bytes)"
+      ],
+      "noMatch": [
+        "jit: lazy ret.vt  (28 bytes)"
+      ]
+    },
+    "jit verify MISMATCH": {
+      "match": [
+        "jit verify MISMATCH Sims3.Gameplay.Core.Lot.Simulate at word 12"
+      ],
+      "noMatch": [
+        "jit verify: 1200 checks, 0 mismatches"
+      ]
+    },
+    "jit: fault": {
+      "match": [
+        "jit: fault at 0x12345678 in Sims3.Gameplay.Core.Lot.Simulate, recovered"
+      ],
+      "noMatch": [
+        "jit: compiled System.Single.IsNaN: 6 positions, 5 native, 1 exits, 357 bytes, lazy body"
+      ]
+    },
+    "jit verify: .* off for the session": {
+      "match": [
+        "jit verify: 3 mismatches, off for the session"
+      ],
+      "noMatch": [
+        "jit verify: 1200 checks, 0 mismatches"
+      ]
+    },
+    "^FAIL mono jit": {
+      "match": [
+        "FAIL mono jit clause lazy: bad table"
+      ],
+      "noMatch": [
+        "OK   mono jit (docs/527): Mode=1, 254 templates (Groups=1023), 117 list rows, VerifyEvery=16, code region 12288 KB (CodeKB), 8192 methods (MaxMethods), Direct=2 (docs/537), Trap=0, VtOps=0, CallExit=0, NewVt=0, Count=0, FastCopy=0, Ldsflda=0, BoundCall=0x3, ClauseLazy=1, RetTeardown=0, FaultRecover=1, YRows=0"
+      ]
+    },
+    "^OK   yield refusal diag \\(docs/537 .{1,2}40\\): EA yield refusals logged": {
+      "match": [
+        "OK   yield refusal diag (docs/537 §40): EA yield refusals logged with cause, depth and records (MaxLines 16), logging only"
+      ],
+      "noMatch": [
+        "SKIP yield refusal diag ([YieldRefuseDiag]): the throw block's bytes are checked on TS3W 1.67 only, docs/537 §40",
+        "SKIP yield refusal diag ([YieldRefuseDiag]): bytes at 0x00E59407 differ"
+      ]
+    },
+    "Attempting to yield in a non-yielding context": {
+      "match": [
+        "System.NotSupportedException: Attempting to yield in a non-yielding context!"
+      ],
+      "noMatch": [
+        "System.NullReferenceException: Object reference not set to an instance of an object."
+      ]
+    },
+    "^yieldrefuse: .*RunBehavior": {
+      "match": [
+        "yieldrefuse: EA yield refused #1 (thread 27128): cause state+0x148 clear (not a yieldable state); depth (state+0x140) 5, state+0x148 0; in Sims3.SimIFace.StateMachineClient.RequestState ip 0xF5B0DA76; records: [0] fin=0 OrderDrink.RunBehavior [1] fin=0 Sims3.Gameplay.ActorSystems.CarrySystem.PickUpWithoutRouting"
+      ],
+      "noMatch": [
+        "yieldrefuse: EA yield refused #1 (thread 1): cause state+0x148 clear (not a yieldable state); depth (state+0x140) 1, state+0x148 0; in Sims3.Gameplay.Services.Services.Simulate ip 0x37; records: [0] fin=0 ScriptCore.ScriptProxy.Simulate"
+      ]
+    },
+    "StackOverflowException: The maximum stack depth for the interpreter has been exceeded": {
+      "match": [
+        "System.StackOverflowException: The maximum stack depth for the interpreter has been exceeded."
+      ],
+      "noMatch": [
+        "System.NotSupportedException: Attempting to yield in a non-yielding context!"
+      ]
+    },
+    "^OK   door fast: Mode=1 [(]shadow: predict, ask and compare[)]": {
+      "match": [
+        "OK   door fast: Mode=1 (shadow: predict, ask and compare), actor records 10000 ms, needs ts3fixes doormirror (switch dfAnswer +0x6428, --ab doorfast)"
+      ],
+      "noMatch": [
+        "OK   door fast: Mode=2 (answer: predict, skip the ask), actor records 10000 ms, needs ts3fixes doormirror (switch dfAnswer +0x6428, --ab doorfast)",
+        "SKIP door fast: Mode=0"
+      ]
+    },
+    "^OK   door fast: Mode=2": {
+      "match": [
+        "OK   door fast: Mode=2 (answer non-household asks, compare the rest), actor records 10000 ms, needs ts3fixes doormirror (switch dfAnswer +0x6428, --ab doorfast)"
+      ],
+      "noMatch": [
+        "OK   door fast: Mode=1 (shadow: predict, ask and compare), actor records 10000 ms, needs ts3fixes doormirror (switch dfAnswer +0x6428, --ab doorfast)"
+      ]
+    },
+    "^FAIL door fast": {
+      "match": [
+        "FAIL door fast: mismatch rule a"
+      ],
+      "noMatch": [
+        "OK   door fast: Mode=1 (shadow: predict, ask and compare), actor records 10000 ms, needs ts3fixes doormirror (switch dfAnswer +0x6428, --ab doorfast)"
+      ]
+    },
+    "^FAIL( |$)": {
+      "match": [
+        "FAIL cas trim: WriteTrap=1 needs Detect=1",
+        "FAIL uaf check: ring (err 8)"
+      ],
+      "noMatch": [
+        "OK   cas trim realm shape sites: 5 call sites",
+        "FAILED to open x"
+      ]
+    },
+    "[\\/]Users[\\/][^<]": {
+      "match": [
+        "lines in C:/Users/<user>/x.log"
+      ],
+      "noMatch": [
+        "lines in <user>/AppData"
+      ]
+    },
+    "^host build: EA app 1.69.47": {
+      "match": [
+        "host build: EA app 1.69.47"
+      ],
+      "noMatch": [
+        "host build: Steam 1.67",
+        "host build: retail 1.67"
+      ]
+    },
+    "^OK   mono jit yield bodies \\(docs/537 .{1,2}36, .{1,2}37\\): YieldBodies=1, \\d+ rows; region code only .*YieldBodiesClauses=1 \\(\\d+ clause rows": {
+      "match": [
+        "OK   mono jit yield bodies (docs/537 §36, §37): YieldBodies=1, 16 rows; region code only (calls, rets and yield opcodes exit to EA), YieldBodiesClauses=1 (6 clause rows: handler bodies stay EA's, runs end at clause boundaries), never verified"
+      ],
+      "noMatch": [
+        "OK   mono jit yield bodies (docs/537 §36): YieldBodies=1, 10 rows; region code only (calls, rets and yield opcodes exit to EA), no clause bodies, never verified"
+      ]
+    },
+    "^OK   mono jit core-mod match \\(docs/537 .{1,2}34\\): CoreModMatch=1, \\d+ normalized rows": {
+      "match": [
+        "OK   mono jit core-mod match (docs/537 §34): CoreModMatch=1, 117 normalized rows + 0 YRows, form jn1"
+      ],
+      "noMatch": [
+        "jit: System.Single.IsNaN matched by the token-normalized IL hash (12 bytes, CoreModMatch, docs/537 §34)"
+      ]
+    },
+    "^OK   swarm guard \\(effect update call in SwarmManager_UpdateEffectGroup\\): 1 call sites": {
+      "match": [
+        "OK   swarm guard (effect update call in SwarmManager_UpdateEffectGroup): 1 call sites"
+      ],
+      "noMatch": [
+        "SKIP swarm guard (effect update call in SwarmManager_UpdateEffectGroup): call at 0x0091C2DA is not a call to 0x0092E690, nothing written",
+        "SKIP swarm guard: no EA 1.69 address, docs/678"
+      ]
+    },
+    "^OK   detour yield refusal throw \\(yieldrefusediag\\) at 0x00E59407": {
+      "match": [
+        "OK   detour yield refusal throw (yieldrefusediag) at 0x00E59407"
+      ],
+      "noMatch": [
+        "SKIP detour yield refusal throw (yieldrefusediag) at 0x00E59407: prologue differs",
+        "OK   detour yield refusal throw (yieldrefusediag) at 0x00E593B7"
+      ]
+    },
+    "^OK   crash log: heapcall detector \\(docs/51 .{1,2}948\\): .*AV count at 0x00657517$": {
+      "match": [
+        "OK   crash log: heapcall detector (docs/51 §948): eip outside every module, C0000096 or C000001D -> context + 16 return addresses, 48 + 8 lines, 0 minidumps at most ([Crash] HeapCallDump=0); tags in GC heap, handled/continued after 3000 ms; AV count at 0x00657517"
+      ],
+      "noMatch": [
+        "OK   crash log: heapcall detector (docs/51 §948): eip outside every module, C0000096 or C000001D -> context + 16 return addresses, 48 + 8 lines, 0 minidumps at most ([Crash] HeapCallDump=0); tags in GC heap, handled/continued after 3000 ms; AV count at 0x00000000",
+        "crash log: heapcall detector off ([Crash] HeapCall=0)"
+      ]
+    },
+    "^OK   exit hooks \\(docs/67 .{1,2}47\\): TriggerService remove calls 2 of 2 checked \\(0x0077A8F0 IC, 0x007F103F teardown\\), log only \\(ExitStaleHooks=0\\); diag on \\(teardown list on, map names on\\)": {
+      "match": [
+        "OK   exit hooks (docs/67 §47): TriggerService remove calls 2 of 2 checked (0x0077A8F0 IC, 0x007F103F teardown), log only (ExitStaleHooks=0); diag on (teardown list on, map names on)"
+      ],
+      "noMatch": [
+        "PART exit hooks (docs/67 §47): TriggerService remove calls 0 of 2 checked (0x0077A8F0 IC, 0x007F103F teardown), log only (ExitStaleHooks=0); diag on (teardown list SKIP, map names SKIP)",
+        "SKIP exit hooks (docs/67 §47): Steam 1.67 addresses only, not this build",
+        "OK   exit hooks (docs/67 §47): TriggerService remove calls 2 of 2 checked (0x007797A0 IC, 0x007F10EF teardown), log only (ExitStaleHooks=0); diag on (teardown list on, map names on)"
+      ]
+    },
+    "^SKIP (swarm guard|yield refusal diag|autshadow satb cold park)": {
+      "match": [
+        "SKIP swarm guard: no EA 1.69 address, docs/678",
+        "SKIP yield refusal diag ([YieldRefuseDiag]): the throw block's bytes are checked on TS3W 1.67 only, docs/537 §40",
+        "SKIP autshadow satb cold park (site 2): no EA 1.69 address, docs/232 §8"
+      ],
+      "noMatch": [
+        "OK   swarm guard: Repair=0 Scan=0 (a cVisualEffect whose +4 is not 0x0108D550: its update is skipped for the frame; docs/678)",
+        "OK   yield refusal diag (docs/537 §40): EA yield refusals logged with cause, depth and records (MaxLines 16), logging only",
+        "autshadow satb cold park: let go at site 2 after 812 us (parked 1, let go 1, worker cap 0, nested 0, sim skips 0, sim cap 0)"
+      ]
+    },
+    "^ts3native 0\\.36\\.310-m1203d ": {
+      "match": [
+        "ts3native 0.36.310-m1203d 2026-12-03 16:00:00"
+      ],
+      "noMatch": [
+        "ts3native 0.36.309-m1203 2026-12-03 12:30:00",
+        "ts3native 0.36.310-m1203dx 2026-12-03 16:00:00",
+        "ts3native 0.36.305-eam1124d2 2026-11-25 00:30:00"
+      ]
+    },
+    "^release: 0\\.36\\.310-m1203d EA$": {
+      "match": [
+        "release: 0.36.310-m1203d EA"
+      ],
+      "noMatch": [
+        "release: 0.36.310-m1203d retail",
+        "release: 0.36.310-m1203d",
+        "release: 0.36.309-m1203 EA"
+      ]
+    },
+    "^OK   interp depth [(]\\[Interp\\] Depth128[)]: 128 frames per activation .*22 fields 0x00E53F03-0x00E598C2": {
+      "match": [
+        "OK   interp depth ([Interp] Depth128): 128 frames per activation (was 63), C frame 0x99A4 bytes (was 0x4C74), 22 fields 0x00E53F03-0x00E598C2; pauses refused above depth 64"
+      ],
+      "noMatch": [
+        "OK   interp depth ([Interp] Depth128): 128 frames per activation (was 63), C frame 0x99A4 bytes (was 0x4C74), 22 fields 0x00E53EB3-0x00E59872; pauses refused above depth 64",
+        "SKIP interp depth ([Interp] Depth128): Steam 1.67 only so far, docs/873",
+        "SKIP interp depth: bytes at 0x00E53F03 differ (found B8 74 4C 00 01), nothing written"
+      ]
+    },
+    "^OK   mono thread P4: frame globals -> TLS": {
+      "match": [
+        "OK   mono thread P4: frame globals -> TLS 33/34 (fs:0xE94/0xE98), blocks 0xF of 0xF"
+      ],
+      "noMatch": [
+        "SKIP mono thread P4: block 0x00E53F0D differs (MonoPatcher? docs/68 conflict 12), nothing written",
+        "mono thread P4: TLS pair reserved at load: 33/34"
+      ]
+    },
+    "^SKIP mono thread": {
+      "match": [
+        "SKIP mono thread P4: block 0x00E53F0D differs (MonoPatcher? docs/68 conflict 12), nothing written",
+        "SKIP mono thread P3: prologue at 0x00E4B3F0 differs, nothing written"
+      ],
+      "noMatch": [
+        "OK   mono thread P4: frame globals -> TLS 33/34 (fs:0xE94/0xE98), blocks 0xF of 0xF",
+        "OK   mono thread P3: 17 lock detours, 0xE4B3F0 replaced"
+      ]
+    }
+  }
+}
