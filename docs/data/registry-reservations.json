@@ -11198,10 +11198,10 @@
       "at": "2026-12-02T16:00:00.000Z"
     },
     {
-      "id": "fixes-2174",
+      "id": "fixes-4040",
       "kind": "fixes",
-      "from": 2174,
-      "to": 2177,
+      "from": 4040,
+      "to": 4043,
       "by": "Dalexlol",
       "what": "boatexitbusy (BoatExitBusy.cs), contributor range, reserved by hand: free in source and registry",
       "at": "2026-12-03T14:58:45.000Z"

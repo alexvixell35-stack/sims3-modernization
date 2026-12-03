@@ -814,7 +814,7 @@ namespace Ts3Fixes
         // [850-853] unseenboatstart (docs/248 §10): Sims leaving a houseboat: candidates, shortcuts, no spot, left dirty (must stay 0). Subsets of [845], [839], [840].
         // [2033-2034] buffupdate (BuffUpdate.cs, issue #166 build 20, docs/510): out-of-sync exceptions from UpdateBuffs, caught.
         // [2020-2021] roundupgone (RoundUpGone.cs, #814 �1): prankster round-ups with a disposed requester sent away / seen with the switch off (EA throws).
-        // [2174-2177] boatexitbusy (BoatExitBusy.cs): boat exit requests RequestState is certain to throw on (Boat.GetOutOntoLand): skipped on a busy machine / on a disposed machine / seen with the switch off (EA throws) / guard errors.
+        // [4040-4043] boatexitbusy (BoatExitBusy.cs): boat exit requests RequestState is certain to throw on (Boat.GetOutOntoLand): skipped on a busy machine / on a disposed machine / seen with the switch off (EA throws) / guard errors.
         // [2756-2757] sitonsimseat (SitOnSimSeat.cs): SitOnSim.Run ended as false on a seat posture with no Seat / seen with the switch off (EA throws).
         // [2758-2759] snowcatchnosm (SnowCatchNoSm.cs): fight catchers with no state machine that quit without the two clips / seen with the switch off (EA throws).
         // [2039-2040] carnoroute (CarNoRoute.cs, issue #166 build 33, docs/513): car drives with no car routing component, returned false.

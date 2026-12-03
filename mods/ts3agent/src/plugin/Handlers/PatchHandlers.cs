@@ -275,7 +275,7 @@ namespace Ts3Agent
             if (c.Length > 2040) { r["carnoroute_seen"] = c[2039]; r["carnoroute_false"] = c[2040]; } // CarNoRoute.cs, docs/513
             if (c.Length > 2032) { r["convturn_seen"] = c[2031]; r["convturn_taken"] = c[2032]; } // ConvTurn.cs, docs/509
             if (c.Length > 2021) { r["roundupgone_left"] = c[2020]; r["roundupgone_seen_off"] = c[2021]; } // RoundUpGone.cs, #814
-            if (c.Length > 2177) { r["boatexitbusy_busy"] = c[2174]; r["boatexitbusy_disposed"] = c[2175]; r["boatexitbusy_seen_off"] = c[2176]; r["boatexitbusy_errors"] = c[2177]; } // BoatExitBusy.cs
+            if (c.Length > 4043) { r["boatexitbusy_busy"] = c[4040]; r["boatexitbusy_disposed"] = c[4041]; r["boatexitbusy_seen_off"] = c[4042]; r["boatexitbusy_errors"] = c[4043]; } // BoatExitBusy.cs
             if (c.Length > 2757) { r["sitonsimseat_ended"] = c[2756]; r["sitonsimseat_seen_off"] = c[2757]; } // SitOnSimSeat.cs
             if (c.Length > 2759) { r["snowcatchnosm_quit"] = c[2758]; r["snowcatchnosm_seen_off"] = c[2759]; } // SnowCatchNoSm.cs
             if (c.Length > 2216) foreach (KeyValuePair<string, object> kv in VehLeakCounters(c)) r[kv.Key] = kv.Value; // VehicleLeaks.cs, docs/544

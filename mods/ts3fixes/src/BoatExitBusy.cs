@@ -17,7 +17,7 @@ namespace Ts3Fixes
     // the task's Sim: the leader was taking a passenger out.
     // [inferred] The machine is busy: the passenger's own task is inside a yielding request on it (SittingInBoat.Idle calls
     // GetSimIntoIdleForSpecificBoat with yield true). A disposed machine fails the same way, but SittingInBoat.OnReset sets
-    // the field to null after Dispose, so that case should be rare. Counters [2174] and [2175] tell the two apart.
+    // the field to null after Dispose, so that case should be rare. Counters [4040] and [4041] tell the two apart.
     // Fix: in front of EA's GetOutOntoLand, when its request is certain to throw (EA's own test: not on reset, a usable
     // position, a machine with HandleEventsAsynchronously false, and a disposed machine or a caller on a task), the
     // posture's CurrentStateMachine is null for the length of that one call and restored after it. EA then runs its own
@@ -29,11 +29,11 @@ namespace Ts3Fixes
     // Not covered: the houseboat branch of Boat.GetOut makes the same request inline after a yielding fade, where a hook
     // on GetOut cannot test the machine at the right time; and the water path
     // (DoSpecificBoatStateMachineBehaviorOnGetOutIntoWater).
-    // Counters [2174] exit requests skipped on a busy machine, [2175] skipped on a disposed machine, [2176]
-    // certain-to-throw requests seen with the switch off (EA throws), [2177] errors in the guard (EA then runs as before).
+    // Counters [4040] exit requests skipped on a busy machine, [4041] skipped on a disposed machine, [4042]
+    // certain-to-throw requests seen with the switch off (EA throws), [4043] errors in the guard (EA then runs as before).
     public static partial class Fixes
     {
-        const int cBxb = 2174;
+        const int cBxb = 4040;
 
         static void ApplyBoatExitBusy()
         {
