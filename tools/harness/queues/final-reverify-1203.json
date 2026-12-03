@@ -43,7 +43,7 @@
       },
       {
        "id": "ageupdupinst-check",
-       "minutes": 5
+       "minutes": 10
       },
       {
        "id": "bp-eafixes-check",
@@ -600,7 +600,7 @@
      "repros": [
       {
        "id": "cast-fill",
-       "minutes": 6
+       "minutes": 8
       },
       {
        "id": "rhexitshare-force",
