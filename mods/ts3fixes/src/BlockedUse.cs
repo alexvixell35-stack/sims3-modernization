@@ -396,8 +396,15 @@ namespace Ts3Fixes
                 if (r.PlanResult.mType != RoutePlanResultType.Succeeded) PrxPlanFailed(OwnerSim, r);  // petrelax (PetRelax.cs) may plan again
                 int s;
                 if (r.PlanResult.mType != RoutePlanResultType.Succeeded) s = RouteBlocked(r, false);
-                else if (AlwRoute(r)) return true;  // alibiwalk (AlibiWalk.cs, docs/691): an unseen NPC's long walk cut to its tail first, off by default
-                else s = RouteEnded(r);
+                else
+                {
+                    // alibiwalk (AlibiWalk.cs, docs/691): an unseen NPC's long walk cut to its tail first, off by default. Called
+                    // here, not in a helper that runs the body: a helper frame under every walk hit the 63-frame interpreter
+                    // limit (docs/130 §11, v0.3.3 gate 2026-12-03).
+                    AlwBefore(OwnerSim, r);
+                    if (RouteOrig(r)) return true;
+                    s = RouteEnded(r);
+                }
                 if (s == kStOrig) return RouteOrig(r);
                 if (s != kStQuiet) return s == kStYes;
                 bool show = r.DoRouteFail;  // viewlenient: the game's answer for a failed plan, its balloon switched off
@@ -407,8 +414,6 @@ namespace Ts3Fixes
             }
 
             public bool RouteOrig(Route r) { return false; }  // receives DoRoute's original body
-
-            bool AlwRoute(Route r) { AlwBefore(OwnerSim, r); return RouteOrig(r); }
 
             // The walk answered false. A plan that failed on the way (a replan) with no exit reason on the Sim gets the
             // rules of a failed first plan; a walk that was cancelled or interrupted keeps its answer.

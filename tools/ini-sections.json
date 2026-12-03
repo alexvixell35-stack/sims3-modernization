@@ -106,6 +106,7 @@
  "UnseenCost": ["unseencost.cpp"],
  "PlanRepeat": ["planrepeat.cpp", "routesnap.cpp", "ts3native.cpp"],
  "MintFuse": ["mintfuse.cpp"],
+ "Interp": ["interpdepth.cpp"],
  "MonoFast": ["mintcall.cpp", "mintpairs.cpp"],
  "MonoDiag": ["yielddiag.cpp"],
  "MonoJit": ["monojit.cpp"],

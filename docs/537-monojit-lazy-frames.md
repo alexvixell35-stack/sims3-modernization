@@ -1282,7 +1282,7 @@ after the throw block), and the test's offsets `+0x140`, `+0x148`, stride `0x130
 identical masked). The 8 stolen bytes differ in the push operand only: EA `8B 5D F8 68 CC 91 0D 01` (`push 0x10D91CC`);
 both pointers hold the string `Attempting to yield in a non-yielding context!`. That is a new `ts3bytes-ea169.h` row
 (`0xE59407`, 8 bytes, "ported"), which `ExpectedAt` uses instead of the Steam literal on EA; the Steam `kYrThrow` and the
-Steam path are unchanged. The trampoline copies the live bytes, so the push operand is EA's own.
+Steam path are unchanged. The trampoline copies the live bytes, so the push operand is EA's own. The same identity (all 7025 instructions at +0x50, ebp/esp operands identical unmasked) maps the 22 `[Interp] Depth128` fields, docs/873 §8.
 
 Code: `ts3addr-ea169.h` row filled; the SKIP in `ApplyYieldRefuseDiag` is retail-only (`TS3A_RETAIL`, row still 0) and
 `tools/ea-ini.ts` `eaSkipKeys` ignores SKIP lines inside retail-only blocks (`#ifdef TS3A_RETAIL`, non-negated `defined(TS3A_RETAIL)`), so it no longer reads it

@@ -1,0 +1,12 @@
+# Queue v033-final-suite-1203-ea 2026-12-03
+
+Tool: `tools/harness/queue.ts` (docs/TESTING.md). Times UTC (PHT in brackets). Rows: `probe-out/queue/v033-final-suite-1203-ea-2026-12-03.jsonl`.
+
+Machine: ea-laptop
+
+## 2026-12-03T08:45 UTC, build 8296cce35, jobs bp-rel-matrix-rc1119, bp-wdasync-stuck-repro-rc1119, ip-natural-combined-rc1119, bookcarry-crowd-check-rc1119
+
+| job | start | min | result | verdict | exit | commit / private / largest free MB (before -> after) | counters changed | note | machine |
+|---|---|---|---|---|---|---|---|---|---|
+| bp-rel-matrix-rc1119 | 08:45 (16:45) | 5.9 | PASS | overwrite: PASS<br>back-to-back: PASS<br>unpaused: PASS<br>build-mode: PASS<br>verify-counters: PASS<br>== reload: paused: save all off, then all on; load each (two restarts): households match, 60 s at speed 3, game alive; FAIL only on ScriptErrors with ON that OFF does not have<br>reload: PENDING (reload commands above)<br>summary: 8 cases, 8 passed, 0 failed, pending: reload [cut: full row in the jsonl] | 0 | 2013.4/1672.2/1814.8 -> 2084/1755.9/1721.9 | - | timing: invalid (noise medium; correctness-only tool ProbeSnap.CallSites); build: asi 42513480a9e4 ts3native-ea169.asi.eam1203d ts3native 0.36.310-m1203d (log ok); ts3fixes tuning 01bc191ed225 ts3fixes.package.eam1203d (expected game-copy/eam1203d/ts3fixes.package); noise: medium (other apps 6.9% of game CPUs); others on game CPUs 6.9%; clock avg/min 2970/2780 MHz [cut: full row in the jsonl] | ea-laptop |
+| bp-wdasync-stuck-repro-rc1119 | 08:51 (16:51) | 11.9 | PASS | PASS: profile 10 min, seed 12345 (rng-compare.ts)<br>ts3fixes activity: wdLockSkip 0->180, watchdog_idle_verdicts 0->601, watchdogasync_refused 0->181, watchdog_idle_stationary 0->2, watchdogasync_started 0->412, watchdog_route_fail_sims 0->133, watchdogasync_ticks 0->9182, watchdog_route_fails 0->2, watchdogasync_shadow_runs 0->407, watchdogasync_sent 0->412, watchdogasync_stale 0->5 [cut: full row in the jsonl] | 0 | 2007.1/1671/1812.8 -> 2126/1801.4/1524.9 | - | timing: invalid (noise medium; correctness-only tool ProbeSnap.CallSites); build: asi 42513480a9e4 ts3native-ea169.asi.eam1203d ts3native 0.36.310-m1203d (log ok); ts3fixes tuning 01bc191ed225 ts3fixes.package.eam1203d (expected game-copy/eam1203d/ts3fixes.package); noise: medium (other apps 19.5% of game CPUs); others on game CPUs 19.5%; clock avg/min 3030/2690 MHz [cut: full row in the jsonl] | ea-laptop |
