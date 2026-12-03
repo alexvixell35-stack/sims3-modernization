@@ -1454,6 +1454,7 @@ PfSafeHook.FindHook,Sim,AttemptToFindSafeLocation,PetFloor.cs,FindOrig,yes,Sim::
 PfSafeHook.MoveHook,Sim,MoveToRoutablePointInsideNearFrontDoor,PetFloor.cs,MoveOrig,yes,Sim::MoveToRoutablePointInsideNearFrontDoor > Sim::FindRoutablePointInsideNearFrontDoor > .. 2 .. > StateMachineClient::RequestState,PetFloor,"keep, stub remap (SavedStacks.cs)"
 PfLevelHook.LevelHook,Sim,InternalOnSetLevel,PetFloor.cs,LevelOrig,no,no path to a yield in 1 overload(s),petfloorlog: level changes of puppies and kittens (callers only when the change is,keep
 PfAddHook.AddHook,Sim,AddToWorld,PetFloor.cs,AddOrig,yes,Sim::AddToWorld > GameObject::AddToWorld > .. 2 .. > StateMachineClient::RequestState,petfloorlog: a puppy or kitten put into the world above or below level 0 (managed,"keep, stub remap (SavedStacks.cs)"
+PfPutDownHook.RunHook,Sim.PutDownPet,Run,PetFloor.cs,RunOrig,yes,Sim+PutDownPet::Run > StateMachineClient::RequestState,PetFloor,"keep, stub remap (SavedStacks.cs)"
 FvRouteHook.DrwHook,SimRoutingComponent,DoRouteWithFollowers,FollowVeh.cs,DrwOrig,yes,SimRoutingComponent::DoRouteWithFollowers > Harvester+Harvest::Cleanup > StateMachineClient::RequestState,FollowVeh,"keep, stub remap (SavedStacks.cs)"
 LwSubjectHook.SdHook,ActiveNodeBase.NodeSubject,get_SimDescription,LifetimeWishCost.cs,SdOrig,no,no path to a yield in 1 overload(s),LifetimeWishCost,keep
 PrivacyShooHook.InitHook,sPvClear,Init,PrivacyShoo.cs,InitOrig,?,not found in the index: sPvClear::Init,PrivacyShoo,"keep, stub remap (SavedStacks.cs)"

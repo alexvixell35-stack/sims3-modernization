@@ -5,6 +5,7 @@ using Sims3.Gameplay;
 using Sims3.Gameplay.Abstracts;
 using Sims3.Gameplay.Actors;
 using Sims3.Gameplay.Core;
+using Sims3.Gameplay.Interactions;
 using Sims3.Gameplay.Interfaces;
 using Sims3.Gameplay.ObjectComponents;
 using Sims3.Gameplay.Objects.Elevator;
@@ -35,19 +36,27 @@ namespace Ts3Fixes
     // spot is not on level 0, and no door around the pet's room refuses it, so a player's door lock is never worked
     // around), the spot is replaced by one near the lot's mailbox (FindGoodLocation with the pet) that the pet's own route
     // can leave; with no such spot EA's choice stays. petlonghome refuses such a spot (EA's walk home runs instead).
-    // Level 0 (docs/887 section 9, s1121: 3 puppies and a kitten put in a Central Park corner ringed by outdoor stairs, then
+    // Level 0 (docs/887 section 6, s1121: 3 puppies and a kitten put in a Central Park corner ringed by outdoor stairs, then
     // 87 failed GoHome plans): a level-0 spot counts as stranded only when the pet's own route out fails AND EA's adult-route
     // verdict (IsPointInLotSafelyRoutable) passes there, i.e. what holds the pet is a portal that refuses it for its age
     // (stairs), never a door or gate lock (those refuse an adult pet too). petlonghome / petlongvisit refuse such a spot as
     // above; on a lot with a mailbox (its home) petlonghome takes the reachable spot by the mailbox instead of refusing
     // (PfLongHomeLowSpot; the spot passes petlonghome's unseen test again), so an unseen pet stuck away from home gets home.
+    // Carried in (docs/887 section 6, s1201 petfloorlog: every level change into a stranded spot that run was "doing
+    // PutDownPet, held by Sim"): a Sim carrying a puppy or kitten (an owner bringing it along, FollowerMeetUpAtPoint, or a
+    // pick-up) puts it down where the Sim stands (Sim.PutDownPet.Run: the jig at Actor.Position unless Destination is set), on
+    // a porch up the stairs or a park corner ringed by stairs. PfPutDownHook: before EA's Run, when that spot is stranded for
+    // the pet (PfStranded, both levels), Destination is set to a spot the pet's own route can leave: by the lot's mailbox
+    // (PfLowSpot) or the nearest of up to 8 of the lot's random outdoor points that passes the same check (PfNearSpot), so
+    // the carrier walks there with the pet (EA's own route to the jig) and puts it down there. A player's order (UserDirected
+    // or higher) and a put-down with a Destination already (Put Down Here) are never changed; no spot found = EA's spot.
     // Scope: petfloor = NPC puppies and kittens, petfloorhh = household and selected ones (HouseholdExempt / IsPlayerSim).
     // petfloorlog: one line per level change of a puppy or kitten (with the managed callers when they are synchronous),
     // per placement into the world, a census at world load; with the fix off it logs and counts what it would do.
     // Counters: [5260] level changes seen, [5261] of those upward, [5262] errors, [5263] stranded spots found at a placement,
     // [5264] reset spots replaced, [5265] new-pet spots replaced, [5266] petlonghome spots refused, [5267] no reachable spot
     // found (EA's spot kept), [5268] left: a door refuses the pet near its spot, [5269] would act (fix off for that scope),
-    // [5270] petlonghome spots replaced by the spot by the mailbox.
+    // [5270] petlonghome spots replaced by the spot by the mailbox, [5271] put-downs moved to a spot the pet can leave.
     // Check: PetFloorCheck.
     public static partial class Fixes
     {
@@ -62,6 +71,7 @@ namespace Ts3Fixes
             Patch(typeof(Sim), "MoveToRoutablePointInsideNearFrontDoor", new Type[] { typeof(Lot) }, typeof(PfSafeHook), "MoveHook", "MoveOrig");
             Patch(typeof(Sim), "InternalOnSetLevel", new Type[] { typeof(int) }, typeof(PfLevelHook), "LevelHook", "LevelOrig");
             Patch(typeof(Sim), "AddToWorld", Type.EmptyTypes, typeof(PfAddHook), "AddHook", "AddOrig");
+            Patch(typeof(Sim.PutDownPet), "Run", Type.EmptyTypes, typeof(PfPutDownHook), "RunHook", "RunOrig");
         }
 
         static void PfLog(string s)
@@ -216,6 +226,55 @@ namespace Ts3Fixes
             catch (Exception) { PatchCounters()[5262]++; return false; }
         }
 
+        // Up to 8 random outdoor points of the lot (level 0 terrain), each checked like PfLowSpot; the nearest to `near` wins
+        static bool PfNearSpot(Sim s, Lot lot, Vector3 near, out Vector3 pos)
+        {
+            pos = Vector3.Invalid;
+            float best = float.MaxValue;
+            for (int i = 0; i < 8; i++)
+            {
+                Vector3 p = lot.GetRandomPosition(false, true);
+                if (p == Vector3.Invalid || LotManager.GetLotAtPoint(p) != lot || World.GetRoomId(p) != 0 || World.IsInPool(p)) continue;
+                float d = (p - near).LengthSqr();
+                if (d >= best || !PfOwnRouteOk(s, lot, p)) continue;
+                best = d; pos = p;
+            }
+            return pos != Vector3.Invalid;
+        }
+
+        // PfPutDownHook: a carried puppy or kitten about to be put down where it could not leave
+        static void PfPutDownPre(Sim.PutDownPet ia)
+        {
+            Sim actor = ia.Actor, pet = ia.Target;
+            if (actor == null || !actor.IsHuman || !PfYoungPet(pet) || ia.Destination != Vector3.Invalid || !PfAny()) return;
+            if (ia.GetPriority().Level >= InteractionPriorityLevel.UserDirected) return;
+            Vector3 at = actor.Position;
+            Lot lot = LotManager.GetLotAtPoint(at);
+            string why;
+            if (!PfStranded(pet, lot, at, out why)) return;
+            int[] c = PatchCounters();
+            c[5263]++;
+            string who = pet.FullName + " (" + pet.SimDescription.Species + ", " + (IsPlayerSim(pet) ? "household" : "npc") + ") carried by " + actor.FullName + " on " + lot.Name + " " + why;
+            if (!PfOn(pet)) { c[5269]++; PfNote("put down: would move " + who + " (switch off)"); return; }
+            Vector3 pos, fwd;
+            string where = "by the mailbox";
+            if (!PfLowSpot(pet, lot, out pos, out fwd)) { where = "on a reachable spot"; if (!PfNearSpot(pet, lot, at, out pos)) { c[5267]++; PfNote("put down: " + who + ", no reachable spot, the game's spot kept"); return; } }
+            ia.Destination = pos;
+            c[5271]++;
+            PfNote("put down: " + who + " -> " + where + " at " + Math.Round(pos.x, 1) + "," + Math.Round(pos.z, 1));
+        }
+
+        public class PfPutDownHook
+        {
+            public bool RunHook()
+            {
+                try { PfPutDownPre((Sim.PutDownPet)(object)this); }
+                catch (Exception) { PatchCounters()[5262]++; }
+                return RunOrig();
+            }
+            public bool RunOrig() { return false; } // receives Sim.PutDownPet.Run's original body
+        }
+
         // petlonghome (PetLongHome.cs), after PfLongHomeRefuse refused its spot: the spot by the lot's mailbox the pet's own
         // route can leave, in the same scope (switch on for this pet), or false (petlonghome refuses as before)
         static bool PfLongHomeLowSpot(Sim s, Lot lot, out Vector3 pos, out Vector3 fwd)
@@ -293,7 +352,7 @@ namespace Ts3Fixes
             }
             return "petfloor (petfloor " + (ShortcutOn("petfloor") ? "on" : "off") + ", hh " + (ShortcutOn("petfloorhh") ? "on" : "off")
                 + "): stranded now " + stranded + "; stranded spots at placements " + c[5263] + ", reset moved " + c[5264] + ", new pet moved " + c[5265]
-                + ", petlonghome refused " + c[5266] + ", petlonghome by the mailbox " + c[5270] + ", no spot " + c[5267] + ", door left " + c[5268] + ", would " + c[5269]
+                + ", petlonghome refused " + c[5266] + ", petlonghome by the mailbox " + c[5270] + ", put-downs moved " + c[5271] + ", no spot " + c[5267] + ", door left " + c[5268] + ", would " + c[5269]
                 + ", level changes " + c[5260] + " (up " + c[5261] + "), errors " + c[5262]
                 + "; pets: " + string.Join(" | ", rows.ToArray()) + "; events: " + string.Join(" || ", sPfEvents.ToArray());
         }

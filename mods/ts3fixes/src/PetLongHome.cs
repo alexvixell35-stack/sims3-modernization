@@ -143,7 +143,7 @@ namespace Ts3Fixes
                     return;
                 }
                 // petfloor (PetFloor.cs, docs/887): a puppy or kitten is not put where only stairs lead away (EA's walk home runs)
-                // (docs/887 section 9) unless the lot has a spot by its mailbox the pet can leave, still unseen: that one is taken
+                // (docs/887 section 6) unless the lot has a spot by its mailbox the pet can leave, still unseen: that one is taken
                 if (PfLongHomeRefuse(sim, lot, pos))
                 {
                     Vector3 lowPos, lowFwd;
