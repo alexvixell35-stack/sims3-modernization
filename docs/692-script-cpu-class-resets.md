@@ -102,7 +102,7 @@ and error files; BP unaffected. Not yet repeated on another machine.
 ## 5. Leads left
 
 - SU game start: `Occupation.RemoveRabbitHolesThatCantHaveJobs` under `AcademicCareer` course setup (`ComboJobHook`
-  `InitializeBaseJobCreationSpec`), 1.1 s once at Sun 9 AM (s612d); the Sun 8 AM lifetime-wish pick (0.8-1.1 s, once).
+  `InitializeBaseJobCreationSpec`), 1.1 s once at Sun 9 AM (s612d); the Sun 8 AM lifetime-wish pick (0.8-1.1 s, once). Split and partial fix: docs/695 (`dnpsubjzero`).
 - Remaining in-play SU frames are single 300-470 ms object-query / route frames, no repeat pattern.
 - Harness frames (agent `MemGc` `GC.Collect`, leak census) are tooling, not gameplay; save/load is out of scope.
 

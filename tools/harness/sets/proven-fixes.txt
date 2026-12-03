@@ -160,3 +160,6 @@
 # contributor PR hotpaths #669: minirelset, nearestlotlazy and stucktaskflag moved to default ON 2026-11-29 (ip-hotpaths-correct PASS),
 # so no longer listed; watchdogbusydefer and safespotnospot stay default off: their 2026-11-29 repros were hollow (no off/on verdict yet):
 #   watchdogbusydefer safespotnospot
+# docs/695 (2026-12-03), default off: dnpsubjzero (id-0 wish subject lookups answered without the walk, result-identical), one off/on
+# pair at a Sims University new-game start only; lwishlog is diagnostics (times each new wish manager), not a fix:
+#   dnpsubjzero lwishlog

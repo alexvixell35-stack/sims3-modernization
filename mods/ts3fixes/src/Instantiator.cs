@@ -488,6 +488,8 @@ namespace Ts3Fixes
         [Tunable] public static float kPetRelaxMinutes = 3f;  // petrelax: sim-minutes the ignore-obstacles timer runs per walk (simpass and clipwait use 3)
         [Tunable] public static float kPetRelaxPortalClear = 1.25f;  // petrelax: a pet that would lie down within this many metres of a portal lane end walks off it first (0 = never)
         [Tunable] public static bool kPetRelaxLog = false;  // petrelaxlog: one ts3native.log line per act
+        [Tunable] public static bool kDnpSubjZero = false;  // dnpsubjzero (docs/695): a wish subject without a Sim (id 0) answers its SimDescription miss at once instead of walking every household and querying every Urnstone (same answer)
+        [Tunable] public static bool kLwishLog = false;  // lwishlog (docs/695): one ts3native.log line per new wish manager (game-start lifetime-wish pick cost), diagnostics only
         [Tunable] public static bool kClipWaitLog = false;  // clipwaitlog: one ts3native.log line per walk
         [Tunable] public static bool kReachUse = true;  // reachuse (docs/686 §12): a Sim the player does not control whose chore (put out a fire, mop, pick up or clean away a small thing, tend a plant) cannot reach its spot does it from the nearest place within reach (fire 4 m, floor 2.5 m, small things and plants 2 m; same level, no wall between); chores at an object's own routing slot get blockeduse's rules
         [Tunable] public static bool kReachUseHousehold = false;  // reachusehh: reachuse for household and selected Sims (stands alone)
