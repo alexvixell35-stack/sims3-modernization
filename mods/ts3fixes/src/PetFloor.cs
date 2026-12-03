@@ -246,12 +246,21 @@ namespace Ts3Fixes
         static void PfPutDownPre(Sim.PutDownPet ia)
         {
             Sim actor = ia.Actor, pet = ia.Target;
-            if (actor == null || !actor.IsHuman || !PfYoungPet(pet) || ia.Destination != Vector3.Invalid || !PfAny()) return;
-            if (ia.GetPriority().Level >= InteractionPriorityLevel.UserDirected) return;
+            if (actor == null || !actor.IsHuman || !PfYoungPet(pet) || !PfAny()) return;
+            if (ia.Destination != Vector3.Invalid || ia.GetPriority().Level >= InteractionPriorityLevel.UserDirected)
+            {
+                if (ShortcutOn("petfloorlog")) PfNote("put down asked: " + pet.FullName + " by " + actor.FullName + ", left to EA (" + (ia.Destination != Vector3.Invalid ? "destination set" : "player's order") + ")");
+                return;
+            }
             Vector3 at = actor.Position;
             Lot lot = LotManager.GetLotAtPoint(at);
             string why;
-            if (!PfStranded(pet, lot, at, out why)) return;
+            bool stranded = PfStranded(pet, lot, at, out why);
+            if (ShortcutOn("petfloorlog"))
+                PfNote("put down asked: " + pet.FullName + " by " + actor.FullName + " at " + Math.Round(at.x, 1) + "," + Math.Round(at.y, 1) + "," + Math.Round(at.z, 1)
+                    + " level " + actor.Level + " room " + actor.RoomId + " on " + (lot == null ? "none" : lot.Name) + ", priority " + ia.GetPriority().Level
+                    + ", stranded " + (stranded ? "yes" : "no" + (why != null ? " (" + why + ")" : "")));
+            if (!stranded) return;
             int[] c = PatchCounters();
             c[5263]++;
             string who = pet.FullName + " (" + pet.SimDescription.Species + ", " + (IsPlayerSim(pet) ? "household" : "npc") + ") carried by " + actor.FullName + " on " + lot.Name + " " + why;
