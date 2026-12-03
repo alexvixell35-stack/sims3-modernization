@@ -181629,5 +181629,86 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
+  },
+  {
+    "id": "careerbeeper-check",
+    "bug": "A Law Enforcement or Medical page whose END alarm went with its Sim object (travel, reset) never ends: mIsSpecialWorkTime and mPunishForMissingWork stay true, the career panel stays on the page and the Sim counts as missing work",
+    "fix": "ts3fixes CareerBeeper.cs: careerbeeper (default off)",
+    "save": "any world with a Law Enforcement or Medical Sim (pure check plus one live Sim)",
+    "note": "CareerBeeperCheck 'run' evaluates the decision with controls and the live path on one real Law Enforcement / Medical Sim (flag set with no END alarm, then put back); 'result' shows the counters. Each run adds 1 to [4047] or [4048].",
+    "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'.",
+    "steps": [
+      {
+        "cmd": "patches",
+        "args": {
+          "careerbeeper": false
+        },
+        "waitS": 1,
+        "note": "off first"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.CareerBeeperCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "waitS": 2,
+        "note": "off: EA's path"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.CareerBeeperCheck",
+          "args": [
+            "result"
+          ]
+        }
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "careerbeeper": true
+        },
+        "waitS": 1,
+        "note": "on"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.CareerBeeperCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "waitS": 2,
+        "note": "on: the fix"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.CareerBeeperCheck",
+          "args": [
+            "result"
+          ]
+        }
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "careerbeeper": false
+        },
+        "note": "back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "careerbeeper": false
+        }
+      }
+    ]
   }
 ]
