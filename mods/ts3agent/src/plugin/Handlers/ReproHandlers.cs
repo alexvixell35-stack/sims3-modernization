@@ -564,6 +564,9 @@ namespace Ts3Agent
 
         static readonly Dictionary<ulong, Vector3> sStrandSpot = new Dictionary<ulong, Vector3>();
         static readonly Dictionary<ulong, int> sStrandStreak = new Dictionary<ulong, int>();
+        // sim clock ticks at the first held poll of the current streak: sim_strand hold reports held_min, so the repro can wait
+        // until a StuckWatchdog pass (every 10 sim-minutes) has seen him on the spot before watchdog_idle_now jumps the clock
+        static readonly Dictionary<ulong, long> sStrandHeldAt = new Dictionary<ulong, long>();
 
         // ts3fixes counter 46 (watchdog_idle_unroutable, PatchHandlers) at the strand: sim_strand hold watch reports a rise as judged
         static readonly Dictionary<ulong, int> sStrandBase = new Dictionary<ulong, int>();
@@ -656,7 +659,7 @@ namespace Ts3Agent
         // sim clock one hour (SimClock.AddOneHour, the debug clock cheat test_env {hour} uses) while the Sim stands on its
         // recorded strand spot, so the next StuckWatchdog pass finds him still >= 60 sim-minutes and runs CheckIdle's own
         // queue, verdict (A1 or sync) and Act unchanged; ts3fixes is not touched. Needs one watchdog pass to have seen him on the
-        // spot first (the hold poll's >= 2 s at Triple is >= 15 sim-minutes, a pass every 10). Refuses household, selected and
+        // spot first (the hold poll now waits held_min >= 25 sim-minutes, a pass every 10; v10). Refuses household, selected and
         // unknown-scope Sims, and a Sim off its spot (> 1 m), routing or not standing. The 60 sim-minute timer is not covered.
         // v8 (wdasync-stuck-rerun2-1125) lost him 1-5 s after the strand: EA Go Home, routing, 50-61 m away, before the timer.
         static object WatchdogIdleNow(Args a)
@@ -672,7 +675,8 @@ namespace Ts3Agent
             bool routing = s.SimRoutingComponent != null && s.SimRoutingComponent.IsRouting;
             if (d > 1 || routing || s.Posture != s.Standing)
                 throw new McpException("watchdog_idle_now: " + s.FullName + " is not still on the strand spot (" + Math.Round(d, 2) + " m, routing " + routing + ", posture " + (s.Posture != null ? s.Posture.GetType().Name : "none") + ")");
-            long t0 = Sims3.Gameplay.Utilities.SimClock.CurrentTicks;
+            long t0 = Sims3.Gameplay.Utilities.SimClock.CurrentTicks, heldAt;
+            double heldMin = sStrandHeldAt.TryGetValue(s.SimDescription.SimDescriptionId, out heldAt) ? Math.Round(Sims3.Gameplay.Utilities.SimClock.ConvertFromTicks(t0 - heldAt, Sims3.Gameplay.Utilities.TimeUnit.Minutes), 1) : 0;
             Sims3.Gameplay.Utilities.SimClock.AddOneHour();
             Dictionary<string, object> r = Util.Obj();
             r["sim"] = s.FullName;
@@ -680,6 +684,7 @@ namespace Ts3Agent
             r["advanced_min"] = Math.Round(Sims3.Gameplay.Utilities.SimClock.ConvertFromTicks(Sims3.Gameplay.Utilities.SimClock.CurrentTicks - t0, Sims3.Gameplay.Utilities.TimeUnit.Minutes), 1);
             r["hour"] = Sims3.Gameplay.Utilities.SimClock.Hours24;
             r["from_strand"] = Math.Round(d, 2);
+            r["held_min_before"] = heldMin;
             return r;
         }
 
@@ -731,8 +736,9 @@ namespace Ts3Agent
                 return r;
             }
             bool held = d <= 1 && standing && !routing && queued == 0;
-            if (held) streak++;
-            else
+            long now = Sims3.Gameplay.Utilities.SimClock.CurrentTicks;
+            if (held && ++streak == 1) sStrandHeldAt[id] = now;
+            if (!held)
             {
                 s.InteractionQueue.CancelAllInteractions();
                 s.SetPosition(spot);
@@ -740,8 +746,10 @@ namespace Ts3Agent
                 streak = 0;
             }
             sStrandStreak[id] = streak;
+            long at;
             r["held"] = held;
             r["streak"] = streak;
+            r["held_min"] = held && sStrandHeldAt.TryGetValue(id, out at) ? Math.Round(Sims3.Gameplay.Utilities.SimClock.ConvertFromTicks(now - at, Sims3.Gameplay.Utilities.TimeUnit.Minutes), 1) : 0;
             return r;
         }
 

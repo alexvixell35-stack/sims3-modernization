@@ -18,7 +18,9 @@
 #ifdef TS3N_RFTEST
 #define TS3NATIVE_VERSION "0.36.189-rftest1"  // docs/89 §18: repro ops 30-34, never a release
 #else
-#define TS3NATIVE_VERSION "0.36.308-m1201"  // master set m1201 (merge of feature/monojit-lazyretvt-1129 jit1129c: bar service RunBehavior via a delegate, [YieldRefuseDiag]; counters v229, 6902 int32)
+#define TS3NATIVE_VERSION "0.36.310-m1203d"  // release/v033-depth128 set m1203d: m1203 + [Interp] Depth128 ON (#816, docs/873); counters v229, 6902 int32
+// was "0.36.309-m1203"  // master set m1203 (stable v0.3.3 gate set: m1201 + yieldrefuse.cpp fix; counters v229, 6902 int32)
+// was "0.36.308-m1201"  // master set m1201 (merge of feature/monojit-lazyretvt-1129 jit1129c: bar service RunBehavior via a delegate, [YieldRefuseDiag]; counters v229, 6902 int32)
 // was "0.36.308-m395"  // master set m395-1129
 // was "0.36.308-jit1129c"  // feature/monojit-lazyretvt-1129 on master 81da78314
 // was "0.36.308-lrv1129e"  // review 11-29: get_Current rows need Direct=1 too; was lrv1129d: on master 151108230 (K_STINARGFP lazy-body fix); get_Current rows admitted only with NewVt=1 + VtOps=1 (+ normalized twins for CoreModMatch=1); feature/monojit-lazyretvt-1129: kJitLrvRows (get_Current, LazyRetVt + NewVt + VtOps)
@@ -63,13 +65,8 @@
 // + feature/pccheck-1120 ([PcCheck] read-only PC check, docs/299, Notify default 0); its own builds keep "0.36.295-pccheck3"
 // + feature/keep-options-gpu-1119 ([EaCrashFixes] KeepOptionsOnGpuChange, docs/37 §12, default 0); its own builds keep "0.36.296-keepopt2"
 #endif
-// EA app 1.69 asi only (the Steam and retail asi keep their bytes): m1124b + the EA parity port (bugfix/ea-parity-into-m1124b).
-// Not a quoted TS3NATIVE_VERSION define, so queue.ts / pr-preflight.ts / experimental.ts still read the Steam version above.
-#if defined(TS3A_TABLE) && !defined(TS3A_RETAIL) && !defined(TS3N_RFTEST)
-#define TS3NATIVE_VERSION_EA "0.36.303-eam1124b2"
-#undef TS3NATIVE_VERSION
-#define TS3NATIVE_VERSION TS3NATIVE_VERSION_EA
-#endif
+// The EA app 1.69 asi reports the Steam version above (its "release: <version> EA" line names the edition). Its own define
+// (0.36.303-eam1124b2, until 2026-12-03) was never bumped after the EA parity port merged, so m1201 / m1203 EA builds misreported.
 
 typedef unsigned char u8;
 
@@ -6742,6 +6739,8 @@ static void SlimWait();
 #include "p10.cpp"
 #include "a10.cpp"
 #include "simloop.cpp"
+#include "interpdepth.h"  // docs/873: [Interp] Depth128 record base (before monothread, mintcall, monojit)
+#include "interpdepth.cpp"
 #include "monothread.cpp"
 #include "lotstream.cpp"
 #include "jobqueue.cpp"
@@ -7144,6 +7143,7 @@ static void Run(HMODULE self) {
         RewindOfflineInit(ini);  // before the game's online code runs
         InstallCrashReport(ini, log);
         ApplyGc(ini);
+        keepLog = ApplyInterpDepth(ini) || keepLog;  // docs/873: before any script runs and before [MonoThread], [MonoFast], [MonoJit]
         bool cache = ApplyRouteCache(ini);
         bool worker = ApplyRouteWorker(ini);
         g_hhToo = Clamp(GetPrivateProfileIntW(L"Experimental", L"HouseholdToo", 0, ini), 0, 1);  // docs/271

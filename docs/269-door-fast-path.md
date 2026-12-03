@@ -1,6 +1,6 @@
 # 269. `[DoorFast]`: native answers for the route worker's door asks (2026-11-12)
 
-Built, selftests pass; run in game in shadow and answer mode with 0 mismatches, gain not proven (§8). **Default ON since 2026-11-29**
+Built, selftests pass; run in game in shadow and answer mode with 0 mismatches, gain not proven (§8). **Default ON since 2026-11-29; Mode dropped from 2 to 1 (shadow) on 2026-12-03**: Rodney's call after Dalexlol saw the first Mode=2 mismatch (it voids runs, PR #395 comments); correctness first, Mode=2 returns after the mismatch is fixed and re-proven. Text below describing the ship as Mode=2 is the 2026-11-29 state
 (`[DoorFast] Mode=2` + ts3fixes `doormirror` on, master set m395-1129 = 0.36.308-m395; code default stays 0): Rodney's call after the
 clean IP shadow job `docs/data/results/2026-11-29-queue-doorfast-shadow-ip-1129.md` (dfAsks +128716, dfMatch +89195, dfFail 0,
 dfMisA..dfMisG 0, 0 crashes). `[EaCrashFixes] LotLevelPastEnd` is not needed by DoorFast and stays default 0. Counters v921a `df*` at 0x6424, v921b coverage at 0x6484, v921c rules c-g at 0x64FC, after
@@ -184,3 +184,19 @@ Imported again on master 430428419 (branch `import/dalexlol-395-1129`, build `dl
 - **No duplicated work:** doorgen / DoorMemoX=3 answers "same router class, same generation" asks from other jobs' live answers and needs live asks to fill; DoorFast answers from the door mirror's data without any earlier ask. They share nothing but the stub: different inputs (doormirror records vs doorgen's generation stamps), different switches (`doorfast` vs `doorgen`, `doormemox`, `doorshare`), separate counters. Both may be on: what DoorFast answers needs no row, what it lets through is filled and served by DoorMemoX as now.
 - **Household and holds:** DoorFast Mode 2 never answers a household / selected / unknown-scope actor (`IsPlayerSim`, unknown = household) and never answers "locked" for a Sim; DoorMemoX=3 answers only scope 2 / 3 jobs (docs/585 §5). Lots with a privacy or mod door handler: DoorMemoX holds them out (`DmxHeld`), DoorFast predicts only on lots with one handler (EA's), so both leave those lots to the live ask.
 - **Shadow job (Mode 1):** needs `[RouteSnap] Enabled=1`, ts3fixes `doormirror` on; compare lines `door fast mismatch:` and counters `dfMatch`, `dfAsks`, `dfMisA` .. `dfMisG`, `dfFail`. The 3 Bridgeport crashes his comments name (Realm_AddShape use-after-free) were EA's lot level-Group getter (docs/67 §40), fixed by `[EaCrashFixes] LotLevelPastEnd=1` (default 0, set it in the job).
+
+## 10. First Mode=2 mismatch: EA 1.69, 2026-12-03
+
+Start point for the Mode=2 fix (Dalexlol, PR #395). [verified: one in-game occurrence; cause not yet analyzed]
+
+- Run: EA laptop, EA app 1.69.47, set m1203 (EA asi 80000d4ea8c6, EA rc ini 4df2349ce527 with `[DoorFast] Mode=2`), queue
+  `release-verify-v033-m1203-ea`, job `bookcarry-crowd-check-rc1119` (crowd repro book-carry-check: up to 20 non-household
+  Sims reading at bookshelves on their own home lots), seed 12345, about 3.9 min into the job.
+- Log lines (ts3native.log, verbatim):
+  - `FAIL door fast: a prediction differed from the live answer in Mode=2: no more answers this session`
+  - `door fast mismatch: lot 6C1100337657B720 owner 6C1100337D232D70 rule a kind 0x11 initialLocked 0 predicted 2 real 1 (actor 48EE0034E1D3CE90 flags 0x20F, rooms 18 -> 10)`
+- Rule a predicted 2 where the live answer was 1, for door kind 0x11 that was not initially locked, on the owner's own home lot,
+  for a visiting actor (flags 0x20F) routing from room 18 to room 10.
+- The other 8 jobs of the same EA gate (BP, IP, boats, houseboats, natural IP) had 0 `FAIL door fast` lines on Mode=2.
+- v0.3.3 ships `[DoorFast] Mode=1` (shadow), so this does not reach players; the EA final suite v033-final-suite-1203-ea
+  reruns the same job on Mode=1.

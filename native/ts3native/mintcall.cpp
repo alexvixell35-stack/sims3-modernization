@@ -48,6 +48,7 @@ static const DWORD MC_EA[4] = {TS3A(0x00E591FF), TS3A(0x00E59236), TS3A(0x00E549
 // MonoPatcher 0.3.0 (docs/68 §1.3) is accepted: its DllMain patch 0xE59218 `jbe` -> `90 E9` only drops the "ret: more
 // values on stack" print (our ret bails on that case and EA's then returns either way), and its on-demand ForceJIT
 // (0xE5637D `jne` -> `90 90`: transform on every call) is tested per call (byte 0x75 expected): calls go to EA then.
+#include "interpdepth.h"  // g_idRecBase, IdOrig ([Interp] Depth128; monohost: EA's values)
 static const struct { DWORD at, n, fnv, fnv2; } kMcCode[5] = {
     {TS3A(0x00E5493E), 0xAD, TS3A_PICK(0x51DF97BD, 0xFF2CE6AE, 0x312CB54D), 0},           // call / con.call
     {TS3A(0x00E549EB), 0x160, TS3A_PICK(0x65BD44CB, 0x402BED6F, 0x79F060E0), 0},          // callvirt family
@@ -209,7 +210,8 @@ static __declspec(naked) void McCall() {  // 0xEA
         cmp ecx, [ebp - 0x30]           // slot below the high-water mark: its MonoInvocation exists, no alloca
         jge c_slow
         imul ecx, ecx, 0x130
-        lea edx, [ebp + ecx - 0x4C74]
+        lea edx, [ebp + ecx]
+        add edx, g_idRecBase            // record array start (interpdepth.h)
         cmp dword ptr [edx], 0
         je c_slow
         mov eax, [eax + 0x13C]          // arena chunk with room
@@ -291,7 +293,8 @@ static __declspec(naked) void McCallvirt() {  // 0xEC (con.callvirt / con.boxcal
         cmp ecx, [ebp - 0x30]
         jge v_slow
         imul ecx, ecx, 0x130
-        lea edx, [ebp + ecx - 0x4C74]
+        lea edx, [ebp + ecx]
+        add edx, g_idRecBase            // record array start (interpdepth.h)
         cmp dword ptr [edx], 0
         je v_slow
         mov eax, [eax + 0x13C]
@@ -447,7 +450,8 @@ static __declspec(naked) void McRetTail() {
         dec ebx
         mov [edx + 0x140], ebx
         imul ebx, ebx, 0x130
-        lea ebx, [ebp + ebx - 0x4C74]   // caller record
+        lea ebx, [ebp + ebx]
+        add ebx, g_idRecBase            // caller record
         push dword ptr [ebp - 0x2C]     // callee record (EA keeps it in [ebp-0x34])
         mov edi, [ebx + 4]
         mov esi, [ebx + 8]
@@ -537,13 +541,13 @@ static void __cdecl McVPre(int kind, DWORD* regs) {
     v.nr = 0;
     bool ok = McVAdd(v, ebp - MC_VFRAME, MC_VFRAME) && McVAdd(v, st + 0x13C, 0x10) && McVAdd(v, chunk, 0x10) && McVAdd(v, ctx, 0x18);
     if (kind >= 2) {
-        const DWORD rec0 = ebp - 0x4C74 + d * 0x130, rm = r->ebx, top = *(DWORD*)(uintptr_t)chunk;
+        const DWORD rec0 = ebp + (DWORD)g_idRecBase + d * 0x130, rm = r->ebx, top = *(DWORD*)(uintptr_t)chunk;
         ok = ok && McVAdd(v, rec0, 0x260) && McVAdd(v, *(DWORD*)(uintptr_t)(rec0 + 0x130), 0x28) &&
              McVAdd(v, *(DWORD*)(uintptr_t)(ebp - 8), 0x28) && McVAdd(v, r->esi - 0x10, 0x18) &&
              McVAdd(v, top, *(const WORD*)(uintptr_t)(rm + 0x38));
         v.rm = rm;
     } else {
-        const DWORD inv = r->ecx, rec0 = ebp - 0x4C74 + (d - 1) * 0x130;
+        const DWORD inv = r->ecx, rec0 = ebp + (DWORD)g_idRecBase + (d - 1) * 0x130;
         ok = ok && McVAdd(v, rec0, 0x260) && McVAdd(v, inv, 0x28) && McVAdd(v, *(DWORD*)(uintptr_t)rec0, 0x28) &&
              McVAdd(v, *(DWORD*)(uintptr_t)(inv + 8), 8) && McVAdd(v, *(DWORD*)(uintptr_t)(rec0 + 8), 8) &&
              McVAdd(v, r->esi - 0x10, 0x10);
@@ -687,12 +691,15 @@ static bool McVChain(const DWORD* table, DWORD op, DWORD stock, DWORD mine) {
 static int McInstall(int mode, DWORD every) {
     MC_CTR.mcReady = 0;
     if (mode <= 0) return 0;
-    for (const auto& c : kMcCode)
-        if (McFnv((const u8*)(uintptr_t)c.at, c.n) != c.fnv && (!c.fnv2 || McFnv((const u8*)(uintptr_t)c.at, c.n) != c.fnv2)) {
+    for (const auto& c : kMcCode) {
+        u8 ea[0x200];  // EA's bytes: [Interp] Depth128 rewrites record offsets in two of these spans (interpdepth.h)
+        const DWORD h = McFnv(IdOrig(c.at, c.n, ea), c.n);
+        if (h != c.fnv && (!c.fnv2 || h != c.fnv2)) {
             Log("SKIP mintcall: EA code at 0x%08lX (%lu bytes) is not the stock Steam 1.67 bytes (another hook in the call path)", c.at, c.n);
             MC_CTR.mcReady = -1;
             return -1;
         }
+    }
     DWORD* table = (DWORD*)(uintptr_t)MC_TABLE;
     for (int i = 0; i < 4; i++)
         if (table[MC_OPS[i]] != MC_EA[i]) {

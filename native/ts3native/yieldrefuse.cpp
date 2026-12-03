@@ -95,10 +95,12 @@ static __declspec(naked) void YrThrowHook() {  // at 0xE593B7: ebp = the interpr
 }
 
 #pragma warning(push)
-#pragma warning(disable : 4702)  // the TS3A_TABLE early return makes the detour install unreachable by design
+#pragma warning(disable : 4702)  // the TS3A_RETAIL early return makes the detour install unreachable by design
 static bool ApplyYieldRefuseDiag(const wchar_t* ini) {
     if (GetPrivateProfileIntW(L"YieldRefuseDiag", L"Enabled", 1, ini) <= 0) return false;
-#ifdef TS3A_TABLE
+    // EA 1.69 runs it (row 0xE59407 + its bytes in ts3bytes-ea169.h, docs/537 §40.1); retail's row is 0. tools/ea-ini.ts
+    // eaSkipKeys ignores SKIP lines in retail-only blocks.
+#if defined(TS3A_TABLE) && defined(TS3A_RETAIL)
     Log("SKIP yield refusal diag ([YieldRefuseDiag]): the throw block's bytes are checked on TS3W 1.67 only, docs/537 §40");
     return false;
 #endif

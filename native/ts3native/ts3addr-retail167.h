@@ -1189,11 +1189,24 @@ constexpr unsigned long ts3addr_pairs[][2] = {
     {0x00E535E0, 0x00000000},
     {0x00E53740, 0x00E53A30},
     {0x00E53EB0, 0x00E541A0},
+    {0x00E53EB3, 0x00000000},
     {0x00E53EBD, 0x00E541AD},
+    {0x00E53ECF, 0x00000000},
+    {0x00E53F34, 0x00000000},
     {0x00E5404D, 0x00000000},
+    {0x00E5405E, 0x00000000},
+    {0x00E54068, 0x00000000},
+    {0x00E5406F, 0x00000000},
     {0x00E543C7, 0x00E546B7},
+    {0x00E543EA, 0x00000000},
+    {0x00E543F1, 0x00000000},
+    {0x00E543F8, 0x00000000},
+    {0x00E543FF, 0x00000000},
     {0x00E54453, 0x00E54743},
+    {0x00E544BA, 0x00000000},
     {0x00E544D5, 0x00E547C5},
+    {0x00E544FA, 0x00000000},
+    {0x00E54535, 0x00000000},
     {0x00E5493E, 0x00E54C2E},
     {0x00E549EB, 0x00E54CDB},
     {0x00E54B28, 0x00E54E18},
@@ -1218,6 +1231,9 @@ constexpr unsigned long ts3addr_pairs[][2] = {
     {0x00E55C0F, 0x00E55EFF},
     {0x00E560CD, 0x00E563BD},
     {0x00E56287, 0x00E56577},
+    {0x00E56290, 0x00000000},
+    {0x00E562A4, 0x00000000},
+    {0x00E562F2, 0x00000000},
     {0x00E5637D, 0x00E5666D},
     {0x00E563B2, 0x00E566A2},
     {0x00E563BF, 0x00E566AF},
@@ -1280,11 +1296,17 @@ constexpr unsigned long ts3addr_pairs[][2] = {
     {0x00E591FF, 0x00E594EF},
     {0x00E59218, 0x00E59508},
     {0x00E59236, 0x00E59526},
+    {0x00E5939F, 0x00000000},
     {0x00E593B7, 0x00000000},  // yieldrefuse.cpp (docs/537 §40): unresolved, the diag SKIPs on other builds
     {0x00E593DF, 0x00E596CF},
     {0x00E596C2, 0x00E599B2},
+    {0x00E59796, 0x00000000},
     {0x00E597BA, 0x00E59AAA},
+    {0x00E597C5, 0x00000000},
+    {0x00E597F0, 0x00000000},
+    {0x00E59841, 0x00000000},
     {0x00E59866, 0x00E59B56},
+    {0x00E59872, 0x00000000},
     {0x00E59880, 0x00E59B70},
     {0x00E598D0, 0x00000000},
     {0x00E59B70, 0x00000000},
@@ -1708,7 +1730,33 @@ constexpr unsigned long ts3addr_pairs[][2] = {
     {0x01234374, 0x01235374},
 };
 // cullrace-1123 (docs/338): 0x0059A500 0x006E4720 0x006F3C3B 0x006F401B verified in the retail 1.67 exe (call targets, prologues)
-constexpr int ts3addr_count = 1702;
+// unresolved: 0x00E53EB3 no-retail-row native/ts3native/interpdepth.cpp ([Interp] Depth128, kIdSites in interpdepth.h; Steam 1.67 only, docs/873)
+// unresolved: 0x00E53ECF no-retail-row native/ts3native/interpdepth.cpp ([Interp] Depth128, kIdSites in interpdepth.h; Steam 1.67 only, docs/873)
+// unresolved: 0x00E53F34 no-retail-row native/ts3native/interpdepth.cpp ([Interp] Depth128, kIdSites in interpdepth.h; Steam 1.67 only, docs/873)
+// unresolved: 0x00E5405E no-retail-row native/ts3native/interpdepth.cpp ([Interp] Depth128, kIdSites in interpdepth.h; Steam 1.67 only, docs/873)
+// unresolved: 0x00E54068 no-retail-row native/ts3native/interpdepth.cpp ([Interp] Depth128, kIdSites in interpdepth.h; Steam 1.67 only, docs/873)
+// unresolved: 0x00E5406F no-retail-row native/ts3native/interpdepth.cpp ([Interp] Depth128, kIdSites in interpdepth.h; Steam 1.67 only, docs/873)
+// unresolved: 0x00E543EA no-retail-row native/ts3native/interpdepth.cpp ([Interp] Depth128, kIdSites in interpdepth.h; Steam 1.67 only, docs/873)
+// unresolved: 0x00E543F1 no-retail-row native/ts3native/interpdepth.cpp ([Interp] Depth128, kIdSites in interpdepth.h; Steam 1.67 only, docs/873)
+// unresolved: 0x00E543F8 no-retail-row native/ts3native/interpdepth.cpp ([Interp] Depth128, kIdSites in interpdepth.h; Steam 1.67 only, docs/873)
+// unresolved: 0x00E543FF no-retail-row native/ts3native/interpdepth.cpp ([Interp] Depth128, kIdSites in interpdepth.h; Steam 1.67 only, docs/873)
+// unresolved: 0x00E544BA no-retail-row native/ts3native/interpdepth.cpp ([Interp] Depth128, kIdSites in interpdepth.h; Steam 1.67 only, docs/873)
+// unresolved: 0x00E544FA no-retail-row native/ts3native/interpdepth.cpp ([Interp] Depth128, kIdSites in interpdepth.h; Steam 1.67 only, docs/873)
+// unresolved: 0x00E54535 no-retail-row native/ts3native/interpdepth.cpp ([Interp] Depth128, kIdSites in interpdepth.h; Steam 1.67 only, docs/873)
+// unresolved: 0x00E56290 no-retail-row native/ts3native/interpdepth.cpp ([Interp] Depth128, kIdSites in interpdepth.h; Steam 1.67 only, docs/873)
+// unresolved: 0x00E562A4 no-retail-row native/ts3native/interpdepth.cpp ([Interp] Depth128, kIdSites in interpdepth.h; Steam 1.67 only, docs/873)
+// unresolved: 0x00E562F2 no-retail-row native/ts3native/interpdepth.cpp ([Interp] Depth128, kIdSites in interpdepth.h; Steam 1.67 only, docs/873)
+// unresolved: 0x00E5939F no-retail-row native/ts3native/interpdepth.cpp ([Interp] Depth128, kIdSites in interpdepth.h; Steam 1.67 only, docs/873)
+// unresolved: 0x00E59796 no-retail-row native/ts3native/interpdepth.cpp ([Interp] Depth128, kIdSites in interpdepth.h; Steam 1.67 only, docs/873)
+// unresolved: 0x00E597C5 no-retail-row native/ts3native/interpdepth.cpp ([Interp] Depth128, kIdSites in interpdepth.h; Steam 1.67 only, docs/873)
+// unresolved: 0x00E597F0 no-retail-row native/ts3native/interpdepth.cpp ([Interp] Depth128, kIdSites in interpdepth.h; Steam 1.67 only, docs/873)
+// unresolved: 0x00E59841 no-retail-row native/ts3native/interpdepth.cpp ([Interp] Depth128, kIdSites in interpdepth.h; Steam 1.67 only, docs/873)
+// unresolved: 0x00E59872 no-retail-row native/ts3native/interpdepth.cpp ([Interp] Depth128, kIdSites in interpdepth.h; Steam 1.67 only, docs/873)
+// unresolved: 0x004DAE40 no-retail-1.67-address native/ts3native/dirwatch.cpp
+// unresolved: 0x004DAED1 no-retail-1.67-address native/ts3native/dirwatch.cpp
+// unresolved: 0x004DAF06 no-retail-1.67-address native/ts3native/dirwatch.cpp
+// unresolved: 0x004DAF22 no-retail-1.67-address native/ts3native/dirwatch.cpp
+constexpr int ts3addr_count = 1724;
 // unresolved: 0x0061A340 no-retail-row native/ts3native/eafix.cpp (VbFreeDelay, retail stub logs SKIP; docs/314 §5)
 // unresolved: 0x0061A410 no-retail-row native/ts3native/eafix.cpp (VbFreeDelay, retail stub logs SKIP; docs/314 §5)
 // unresolved: 0x005A2C00 xref-none native/ts3native/allocsites-owners.h:16 (+1)
@@ -1840,7 +1888,3 @@ constexpr int ts3addr_count = 1702;
 // unresolved: 0x01042520 no-retail-1.67-address native/ts3native/swarmguard.cpp
 // unresolved: 0x01042528 no-retail-1.67-address native/ts3native/swarmguard.cpp
 // unresolved: 0x01042570 no-retail-1.67-address native/ts3native/swarmguard.cpp
-// unresolved: 0x004DAE40 no-retail-1.67-address native/ts3native/dirwatch.cpp
-// unresolved: 0x004DAED1 no-retail-1.67-address native/ts3native/dirwatch.cpp
-// unresolved: 0x004DAF06 no-retail-1.67-address native/ts3native/dirwatch.cpp
-// unresolved: 0x004DAF22 no-retail-1.67-address native/ts3native/dirwatch.cpp
