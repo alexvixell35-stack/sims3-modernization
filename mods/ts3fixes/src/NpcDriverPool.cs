@@ -36,7 +36,14 @@ namespace Ts3Fixes
                     }
                 }
                 catch (Exception) { } // the check must never stop EA's method
-                return CreateOrig(driverType);
+                if (!CplLogOn()) return CreateOrig(driverType);
+                Stack<SimDescription> p = null;
+                string st = "?";
+                try { p = NdPool((NpcDriversManager)(object)this, driverType); st = CplDriverState(p); } catch (Exception) { }
+                uint t = SrcNowUs();  // carpoollog (CarPool.cs, docs/890): driver pick timed by pool state
+                Sim r = CreateOrig(driverType);
+                CplDriverTimed(driverType + " " + st, unchecked(SrcNowUs() - t), p != null ? p.Count : 0);
+                return r;
             }
             public Sim CreateOrig(NpcDriversManager.NpcDrivers driverType) { return null; } // receives NpcDriversManager.CreateNpcDriver's original header
         }

@@ -190,6 +190,7 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
     <kBookSkipUnseen value="True" />
     <kAlibiWalk value="False" />
     <kAlibiWalkLog value="False" />
+    <kCarPoolLog value="False" />
     <kAlibiWalkMinM value="60" />
     <kAlibiWalkTailM value="10" />
     <kTermLenGuard value="True" />

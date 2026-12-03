@@ -87,7 +87,11 @@ namespace Ts3Fixes
             public static IGameObject CreateHook(string instanceName, ProductVersion productVersion)
             {
                 if (instanceName == "CarTaxiLightweight" && ShortcutOn("jobyieldroad") && ShortcutOn("jobyieldroadow")) RouteBackoffHook.TrafficStepAside();
-                return CreateOrig(instanceName, productVersion);
+                if (!sCplTimed) return CreateOrig(instanceName, productVersion);
+                uint t = SrcNowUs();  // carpoollog: an object made inside an NPC GetVehicle (CarPool.cs, docs/890)
+                IGameObject r = CreateOrig(instanceName, productVersion);
+                CplCreated(instanceName, unchecked(SrcNowUs() - t));
+                return r;
             }
             public static IGameObject CreateOrig(string instanceName, ProductVersion productVersion) { return null; } // receives GlobalFunctions.CreateObjectOutOfWorld(string, ProductVersion)'s original header
         }

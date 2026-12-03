@@ -357,7 +357,10 @@ namespace Ts3Fixes
         {
             public Vehicle GetHook(Lot lot, bool allowUFO)
             {
-                Vehicle v = GetOrig(lot, allowUFO);
+                CplGetBegin((Sim)(object)this);  // carpoollog timing (CarPool.cs, docs/890)
+                Vehicle v = null;
+                try { v = GetOrig(lot, allowUFO); }
+                finally { CplGetEnd((Sim)(object)this, v); }
                 try
                 {
                     if (sVlGiActive.Count > 0)
