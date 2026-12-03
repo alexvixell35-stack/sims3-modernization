@@ -37,6 +37,7 @@ namespace Ts3Agent
             RegisterInvGhost();   // InvGhostProbe.cs, docs/191 inventory A2
             RegisterBuffDrift();  // MoodCensus.cs, docs/191 moodlet drift
             RegisterCas();
+            RegisterCast();
             RegisterContent();
             RegisterFocus();
             RegisterMainThreadRepro();
@@ -548,7 +549,8 @@ namespace Ts3Agent
             new[] { new[] { "started a rumour", "started a rumor" }, new[] { "accept the rumour", "accept the rumor" } },
             // A household Sim leaves a young Sim alone (2026-11-07 al269 old save: "UWU cannot be left home alone. She needs a babysitter."
             // buttons 'Call Babysitter' / 'Stay Here'): no safe word, 60 s pause stop. Staying brings in no NPC and costs nothing.
-            new[] { new[] { "cannot be left home alone", "needs a babysitter" }, new[] { "stay here" } },
+            // Same dialog away from home (2026-11-23 prtd-bed, 2 runs: "<Sim> cannot be left here alone. Do you want to call a babysitter to take him home?").
+            new[] { new[] { "cannot be left home alone", "needs a babysitter", "cannot be left here alone" }, new[] { "stay here" } },
             // Romance prompt (2026-11-11 sp4 ip + sv soaks, active household: "Should we try for a baby?" buttons 'Yes!' / 'Eh... We should wait?'):
             // no safe word, 60 s pause stop at 20 and 26 min. Accepting starts a pregnancy in a household Sim, so only the declining answer.
             new[] { new[] { "try for a baby" }, new[] { "wait" } },
@@ -556,6 +558,26 @@ namespace Ts3Agent
             // to grow up on its homeworld?" buttons 'raise' / 'send to homeworld'): no safe word, run stopped. Raising adds a new Sim to the household,
             // sending it away leaves the household as it is, so take send to homeworld.
             new[] { new[] { "raise the alien baby" }, new[] { "send to homeworld" } },
+            // Mod and career events that stopped runs with "no safe button" (2026-11-15 to 11-26 queue logs, 1-2 runs each). Every rule
+            // takes the answer that changes the least: no new relationship, no money spent, no Sim fired, nobody stepping in.
+            // "Hey <Sim>! I hope you don't mind me coming over unannounced... let's go steady!" buttons 'Yes!' / 'Eh... We should wait?'
+            new[] { new[] { "go steady" }, new[] { "wait" } },
+            // "One of the kids are doing other people's homework, but for a fee of 200 simoleons... Should you go for it?" buttons 'Nah' / 'Of course!'
+            new[] { new[] { "homework, but for a fee" }, new[] { "nah" } },
+            // "A fight has broken out between the pastry chef and the saucier... Should <Sim> try to stop or just watch like everyone else?" buttons 'Help' / 'Sit back'
+            new[] { new[] { "fight has broken out between the pastry chef" }, new[] { "sit back" } },
+            // "One of your coworkers just placed a farting pillow on your chair..." buttons 'Pretend it didn't happen' / 'Report to HR.' / 'Start an investigation'
+            new[] { new[] { "farting pillow" }, new[] { "pretend" } },
+            // "<Sim> is given the name of a co-worker ... Should <Sim> keep the co-worker or let them go?" buttons 'Keep' / 'Let go'
+            new[] { new[] { "keep the co-worker or let them go" }, new[] { "keep" } },
+            // "At the coffee machine, your coworker ... ask: "Rain Or Snow?!"" buttons 'Rain..?' / 'Uhhh...what?!' / 'Snow???': any answer is fine.
+            new[] { new[] { "rain or snow" }, new[] { "rain" } },
+            // Political career event (2026-11-30 BP apartment save, both runs stopped at 38-40 min: "<Sim> is trying to figure out how to vote on a really
+            // big proposition ... Should <Sim> vote for it or against it?" buttons 'Vote Yes' / 'Vote No'): neither answer is clearly safer, take the no vote.
+            new[] { new[] { "really big proposition" }, new[] { "vote no" } },
+            // Actor career event (2026-12-02 BP natural run stopped at 38 min: "A fellow actor approached <Sim> and asked if she would be willing to share
+            // more screen time with them..." buttons 'Share the Spotlight' / 'Deny Fellow Actor'): either is normal play; deny keeps performance as it was.
+            new[] { new[] { "share more screen time" }, new[] { "deny" } },
             new[] { new[] { "mod scripts found" }, new[] { "accept", "ok", "continue" } },
         };
 
@@ -700,6 +722,15 @@ namespace Ts3Agent
                         // "w," too: a mod's neighbour cleaning offer (2026-11-04 al203) had 'no, thank you' / 'yes, please' and stopped the run
                         if (words == w || words.StartsWith(w + " ") || words.StartsWith(w + ",") || (w.Length > 2 && words.IndexOf(w) >= 0)) { best = kv; how = "safe default"; break; }
                     }
+                }
+                // A mod's phone call ("Hello, It's <Sim>, ... what do I have for dinner?", 2026-11-30 save-reload A/B; the #241 rule is
+                // the same family): every answer is quoted speech and none has a safe word, so the run stopped. Take the least
+                // accepting answer (lowest Score, the first on a tie).
+                if (best == null && live.Count > 1 && live.TrueForAll(kv => Words(kv.Key).StartsWith("\"") || Words(kv.Key).StartsWith("“")))
+                {
+                    int low = int.MaxValue;
+                    foreach (KeyValuePair<WindowBase, object> kv in live) { int s = Score(Words(kv.Key)); if (s < low) { low = s; best = kv; } }
+                    how = "speech answer";
                 }
                 if (best == null) throw new McpException("no safe button, nothing clicked: '" + (r["title"] ?? "") + "' buttons: " + string.Join(", ", seen.ConvertAll(o => (string)o).ToArray()));
                 bestScore = 0;

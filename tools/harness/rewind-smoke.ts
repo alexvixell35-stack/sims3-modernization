@@ -42,13 +42,13 @@ export function pickRewindExe(own: string, main: string | null, sha: (p: string)
   if (diff.length) return { exe: exe(own), from: 'none', why: `the main checkout's exe is built from other sources (${diff.join(', ')} differ)` };
   return { exe: exe(main), from: 'main', why: `the main checkout's (sources sha256 equal, exe ${sha(exe(main))?.slice(0, 12)})` };
 }
-const mainDir = (() => { try { return join(resolve(execFileSync('git', ['rev-parse', '--path-format=absolute', '--git-common-dir'], { cwd: import.meta.dirname, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'], timeout: 30000 }).trim(), '..'), 'tools', 'harness', 'rewind'); } catch { return null; } })();
+const mainDir = (() => { try { return join(resolve(execFileSync('git', ['rev-parse', '--path-format=absolute', '--git-common-dir'], { windowsHide: true, cwd: import.meta.dirname, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'], timeout: 30000 }).trim(), '..'), 'tools', 'harness', 'rewind'); } catch { return null; } })();
 const DIR = resolve(import.meta.dirname, 'rewind'), PICK = pickRewindExe(DIR, mainDir), EXE = PICK.exe;
 export { EXE, PICK as REWIND_PICK };
 const sleep = (ms: number) => new Promise(r => setTimeout(r, ms));
 export const TASK_ROW = /^"[^"]+","(\d+)"/m;
 export const pidOf = (name: string): number => {  // not imported from rewind-census.ts: that script runs its own command line on import
-  const m = execFileSync('tasklist', ['/FI', `IMAGENAME eq ${name}`, '/FO', 'CSV', '/NH'], { encoding: 'utf8', timeout: 30000 }).match(TASK_ROW);
+  const m = execFileSync('tasklist', ['/FI', `IMAGENAME eq ${name}`, '/FO', 'CSV', '/NH'], { windowsHide: true, encoding: 'utf8', timeout: 30000 }).match(TASK_ROW);
   if (!m) throw new Error(`${name} not running`);
   return +m[1];
 };
@@ -87,7 +87,7 @@ export const rendererOk = (want: string | undefined, bridgeRuns: boolean, rewind
 
 // One `rewind-spike serve` process: send a command, get its result row.
 export function serve(pid: number, flags: string[], exe = EXE) {
-  const child = spawn(exe, ['serve', String(pid), ...flags], { stdio: ['pipe', 'pipe', 'inherit'] });
+  const child = spawn(exe, ['serve', String(pid), ...flags], { windowsHide: true, stdio: ['pipe', 'pipe', 'inherit'] });
   let buf = '', exit: number | null = null;
   const rows: Row[] = [];
   child.stdout.on('data', d => {
@@ -143,12 +143,12 @@ async function selfCheck() {
   const tmp = mkdtempSync(join(tmpdir(), 'rewind-selfcheck-')), tExe = join(tmp, 'rewind-spike.exe'), tToy = join(tmp, 'rewind-toy.exe');
   try {
   let out = '';
-  try { out = execFileSync('cmd', ['/c', join(DIR, 'build.cmd')], { encoding: 'utf8', timeout: 280000, stdio: ['ignore', 'pipe', 'pipe'], env: { ...process.env, REWIND_OUT: tmp } }); }
+  try { out = execFileSync('cmd', ['/c', join(DIR, 'build.cmd')], { windowsHide: true, encoding: 'utf8', timeout: 280000, stdio: ['ignore', 'pipe', 'pipe'], env: { ...process.env, REWIND_OUT: tmp } }); }
   catch (e: any) { console.error(String(e.stdout ?? '').split('\n').filter((l: string) => /FAIL|error|result/.test(l)).join('\n')); throw new Error(`toy selftest failed: ${e.message.split('\n')[0]}`); }
   const oks = out.split('\n').filter(l => l.startsWith('  ok')).length;
   assert.ok(/^PASS\s*$/m.test(out) && !/^\s+FAIL/m.test(out) && oks >= 80, `toy selftest: ${oks} ok, no PASS line`);
   // the serve protocol on a toy, as a game job uses it
-  const toy = spawn(tToy, [], { stdio: 'ignore' });
+  const toy = spawn(tToy, [], { windowsHide: true, stdio: 'ignore' });
   try {
     await sleep(700);
     const s = serve(toy.pid!, [], tExe);

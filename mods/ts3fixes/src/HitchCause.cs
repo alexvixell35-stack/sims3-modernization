@@ -396,7 +396,8 @@ namespace Ts3Fixes
         {
             public void PerformHook()
             {
-                if (!ShortcutOn("owresettime")) { PerformOrig(); return; }
+                OwResetHiddenBefore(this);
+                if (!ShortcutOn("owresettime")) { PerformOrig(); OwResetHiddenAfter(this); return; }
                 uint t0 = SrcNowUs();
                 string who = "null", suffix = "null";
                 try
@@ -410,6 +411,7 @@ namespace Ts3Fixes
                 r.OnPerform = true;
                 try { PerformOrig(); }
                 finally { HcOnPerformDone(r, t0, who, suffix); }
+                OwResetHiddenAfter(this);
             }
             public void PerformOrig() { } // receives StuckCheck.ResetTask.OnPerform's original header
         }

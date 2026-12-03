@@ -19,7 +19,7 @@ async function agent(cmd: string, args?: object): Promise<any> {
   return r.result;
 }
 
-execFileSync(process.execPath, [join(ROOT, 'tools', 'harness', 'build-agent.ts'), '--hot'], { stdio: 'inherit' });
+execFileSync(process.execPath, [join(ROOT, 'tools', 'harness', 'build-agent.ts'), '--hot'], { windowsHide: true, stdio: 'inherit' });
 const dll = readFileSync(join(ROOT, 'build', 'hot-plugin.txt'), 'utf8').trim();
 const b64 = readFileSync(dll).toString('base64');
 const CHUNK = 40000; // base64 chars per request; well under the mailbox's 64 KB request cap with JSON overhead

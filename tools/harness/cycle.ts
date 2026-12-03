@@ -60,13 +60,13 @@ async function until(what: string, limitS: number, check: () => Promise<boolean>
   }
   log(`${what} after ${Math.round((Date.now() - t0) / 1000)} s`);
 }
-const gameRunning = () => execFileSync('tasklist', ['/NH', '/FI', `IMAGENAME eq ${GAME_EXE}`]).toString().includes(GAME_EXE);
+const gameRunning = () => execFileSync('tasklist', ['/NH', '/FI', `IMAGENAME eq ${GAME_EXE}`], { windowsHide: true }).toString().includes(GAME_EXE);
 
 if (values.restart) {
   // stop cleanly: detaching first matters, killing a host mid-call can take the game down with it
   await get('detach', 10000).catch(() => {});
   if (gameRunning()) {
-    try { execFileSync('taskkill', ['/F', '/IM', GAME_EXE], { stdio: 'ignore' }); } catch { /* already gone */ }
+    try { execFileSync('taskkill', ['/F', '/IM', GAME_EXE], { windowsHide: true, stdio: 'ignore' }); } catch { /* already gone */ }
     await until('game closed', 60, async () => !gameRunning(), 1000, null);
   }
   if (vanilla()) { // TS3_VANILLA=1 (docs/236): no asi, ts3fixes or main-tree agent install; vanilla.ts install owns the Mods set
@@ -88,12 +88,12 @@ if (values.restart) {
   const agentPkg = join(ROOT, 'build', 'ts3agent.package'), agentBuilt = `${agentPkg}.built`;
   if (existsSync(agentPkg) && existsSync(agentBuilt) && sha(agentPkg) !== readFileSync(agentBuilt, 'utf8').trim())
     log(`build/ts3agent.package ${sha(agentPkg).slice(0, 12)} is not this checkout's last agent build: installed as is, not rebuilt`);
-  else execFileSync(process.execPath, [join(ROOT, 'tools', 'harness', 'build-agent.ts')], { stdio: ['ignore', 'ignore', 'inherit'] });
+  else execFileSync(process.execPath, [join(ROOT, 'tools', 'harness', 'build-agent.ts')], { windowsHide: true, stdio: ['ignore', 'ignore', 'inherit'] });
   // the player mod with the fixes (mods/ts3fixes); the agent only reads and switches it
-  execFileSync(process.execPath, [join(ROOT, 'tools', 'setup', 'build-fixes.ts')], { stdio: ['ignore', 'ignore', 'inherit'] });
+  execFileSync(process.execPath, [join(ROOT, 'tools', 'setup', 'build-fixes.ts')], { windowsHide: true, stdio: ['ignore', 'ignore', 'inherit'] });
   // the intro skip is built by nointro.ts, which no other step runs: a fresh worktree had none and every job failed at the
   // copy below (ENOENT, 2026-11-04)
-  if (!existsSync(join(ROOT, 'build', 'ts3-nointro.package'))) execFileSync(process.execPath, [join(ROOT, 'tools', 'harness', 'nointro.ts')], { stdio: ['ignore', 'ignore', 'inherit'] });
+  if (!existsSync(join(ROOT, 'build', 'ts3-nointro.package'))) execFileSync(process.execPath, [join(ROOT, 'tools', 'harness', 'nointro.ts')], { windowsHide: true, stdio: ['ignore', 'ignore', 'inherit'] });
   // the game does not notice changed script mods, but rebuilding the cache costs startup time: clear it only when the
   // agent source or the Mods folder changed (the old csc builds differ byte-wise every time, so hash the inputs)
   const stampFile = join(ROOT, 'probe-out', 'scriptcache.stamp');
@@ -261,5 +261,5 @@ if (values.save) {
   log(loadSplitLine(tStart, tMenu, tLoad, tLive, peakPrivateMB(GAME_EXE.replace(/\.exe$/i, ''))));
   log(`ready: ${JSON.stringify((await agent('game_state')).result)}; focus: ${giveFocusBack()}; window ${focusGame() ? 'focused' : 'NOT focused'}`);
   // record the change set this run uses, so a later crash can be tied to it (crash-ledger.ts triage)
-  log(execFileSync(process.execPath, [join(ROOT, 'tools', 'harness', 'crash-ledger.ts'), 'snapshot']).toString().trim());
+  log(execFileSync(process.execPath, [join(ROOT, 'tools', 'harness', 'crash-ledger.ts'), 'snapshot'], { windowsHide: true }).toString().trim());
 }

@@ -60,7 +60,7 @@ if ((cmd !== 'run' && cmd !== 'run-many') || !r) { console.error('usage: repro.t
 
 console.log(`${stamp()} ${r.id}: ${r.bug}\n  fix under test: ${r.fix}`);
 if (!process.argv.includes('--no-load'))
-  execFileSync(process.execPath, [join(ROOT, 'tools', 'harness', 'cycle.ts'), '--save', `${r.save}.sims3`], { stdio: 'inherit' });
+  execFileSync(process.execPath, [join(ROOT, 'tools', 'harness', 'cycle.ts'), '--save', `${r.save}.sims3`], { windowsHide: true, stdio: 'inherit' });
 const alive = watchGame(); // FAIL as soon as the game dies, never a PASS on a dead game
 await ag('autopilot', { enabled: true, speed: 'ultra', dialogs: true });
 // --set a=true,b=false: switch fixes for this run (patches command), e.g. to bisect which one causes a bug

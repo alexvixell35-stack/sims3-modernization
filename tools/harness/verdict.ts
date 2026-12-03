@@ -24,7 +24,7 @@ import { basename, dirname, join, resolve } from 'node:path';
 import { classify, jsonlRowsChecked } from './run-verdict.ts';
 
 const HERE = join(import.meta.dirname, '..', '..');
-const mainRoot = (() => { try { return dirname(execFileSync('git', ['rev-parse', '--path-format=absolute', '--git-common-dir'], { cwd: HERE, encoding: 'utf8', timeout: 15000 }).trim()); } catch { return HERE; } })();
+const mainRoot = (() => { try { return dirname(execFileSync('git', ['rev-parse', '--path-format=absolute', '--git-common-dir'], { windowsHide: true, cwd: HERE, encoding: 'utf8', timeout: 15000 }).trim()); } catch { return HERE; } })();
 const worktreeRoots = () => { const d = join(mainRoot, '.claude', 'worktrees'); return existsSync(d) ? readdirSync(d).map(x => join(d, x)).filter(x => existsSync(join(x, 'probe-out', 'queue'))) : []; };
 const baseRoots = () => [...new Set([process.env.TS3_REPO, HERE, mainRoot, ...worktreeRoots()].filter((x): x is string => !!x).map(x => resolve(x)))];
 

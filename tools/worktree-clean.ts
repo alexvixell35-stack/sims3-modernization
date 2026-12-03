@@ -13,11 +13,11 @@ import { dirname, join, resolve, sep } from 'node:path';
 const win = process.platform === 'win32';
 const norm = (p: string) => { const r = resolve(p); return win ? r.toLowerCase() : r; };
 const lexists = (p: string) => { try { lstatSync(p); return true; } catch { return false; } };
-const git = (cwd: string, ...a: string[]) => execFileSync('git', a, { cwd, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).trim();
+const git = (cwd: string, ...a: string[]) => execFileSync('git', a, { windowsHide: true, cwd, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).trim();
 
 function isLink(p: string): boolean {
   if (!lstatSync(p).isSymbolicLink()) return false; // Node reports junctions as symbolic links too
-  return !win || spawnSync('fsutil', ['reparsepoint', 'query', p], { stdio: 'ignore' }).status === 0;
+  return !win || spawnSync('fsutil', ['reparsepoint', 'query', p], { windowsHide: true, stdio: 'ignore' }).status === 0;
 }
 // Links under dir (not followed), and how many real files sit beside them.
 function scan(dir: string, out = { links: [] as string[], files: 0 }) {
@@ -34,12 +34,12 @@ function run(args: string[], cwd = process.cwd()): number {
   const bi = args.indexOf('--base'), pathArg = args.find((a, i) => !a.startsWith('--') && args[i - 1] !== '--base');
   const top = git(cwd, 'rev-parse', '--show-toplevel'), common = resolve(top, git(cwd, 'rev-parse', '--git-common-dir'));
   const main = common.endsWith('.git') ? dirname(common) : top, root = norm(join(main, '.claude', 'worktrees')) + sep;
-  const base = bi >= 0 ? args[bi + 1] : (spawnSync('git', ['rev-parse', '-q', '--verify', 'master'], { cwd: main }).status === 0 ? 'master' : 'main');
+  const base = bi >= 0 ? args[bi + 1] : (spawnSync('git', ['rev-parse', '-q', '--verify', 'master'], { windowsHide: true, cwd: main }).status === 0 ? 'master' : 'main');
   const wts = git(main, 'worktree', 'list', '--porcelain').split(/\r?\n\r?\n/).map(b => ({
     path: resolve((b.match(/^worktree (.+)$/m) || [])[1] ?? ''), head: (b.match(/^HEAD (\w+)/m) || [])[1], branch: (b.match(/^branch refs\/heads\/(.+)$/m) || [])[1] ?? '(detached)',
     locked: /^locked/m.test(b),
   })).filter(w => w.head && norm(w.path).startsWith(root));
-  const merged = (w: { head?: string }) => spawnSync('git', ['merge-base', '--is-ancestor', w.head!, base], { cwd: main }).status === 0;
+  const merged = (w: { head?: string }) => spawnSync('git', ['merge-base', '--is-ancestor', w.head!, base], { windowsHide: true, cwd: main }).status === 0;
   let targets = wts;
   if (pathArg) {
     const want = existsSync(pathArg) ? realpathSync.native(pathArg) : pathArg;  // expands 8.3 short names (TEMP is C:\Users\<user> on some machines); git lists long ones

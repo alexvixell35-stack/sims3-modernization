@@ -265,7 +265,9 @@ namespace Ts3Fixes
             public bool WaitHook(Sim s, Route interruptedPath)
             {
                 ShlWaitBegin(this, s);
-                return WaitOrig(s, interruptedPath);
+                bool r = WaitOrig(s, interruptedPath);
+                LwsAfterWait(s);  // docs/686 §49 (LaneWaitSpot.cs): a waiting-spot walk with a failed plan is taken out, the Sim waits where it stands
+                return r;
             }
             public bool WaitOrig(Sim s, Route interruptedPath) { return true; }  // receives WaitForLaneAndPlantToItRouteInterruptCallback's original body
 
@@ -336,7 +338,13 @@ namespace Ts3Fixes
             {
                 RouteAction.ActionResult r = RouteAction.ActionResult.Terminate;
                 try { r = PerformOrig(); }
-                finally { ShlWaitEnd(sShlAcqSim.GetValue(this) as Sim, sShlAcqPortal.GetValue(this) as GameObject, r == RouteAction.ActionResult.Continue); }
+                finally
+                {
+                    Sim s = sShlAcqSim.GetValue(this) as Sim;
+                    bool got = r == RouteAction.ActionResult.Continue;
+                    ShlWaitEnd(s, sShlAcqPortal.GetValue(this) as GameObject, got);
+                    LwsWaitEnd(s, got);  // docs/686 §49 (LaneWaitSpot.cs)
+                }
                 return r;
             }
             public RouteAction.ActionResult PerformOrig() { return RouteAction.ActionResult.Terminate; }  // receives PerformAction's original body
@@ -585,6 +593,11 @@ namespace Ts3Fixes
         // Stairs, before the game's portal step (PortalAdaptorLeak.cs's hook of PortalAnimateThroughAction.DoPortal): the
         // first path of the route, the planned approach to the lane's start, is replaced by the game's own "path to lane"
         // when that plan succeeds; a failed plan leaves the route as it was.
+        // Frame budget (issue #92, docs/130 §11: 63 interpreter frames): this plan runs where the stack is already deep
+        // (interaction, DoRoute, route action, DoPortal hook, then the plan hooks), and it overflowed there ("error at stairs
+        // approach: StackOverflowException", s605c/s606c; a depth limit, no recursion). GetPathToLane's body is run here
+        // for the exact stairs component (no override of ComponentCreateRoute or GetPathToLane): the same route, without
+        // the GetPathToLane frame and our PathToLaneHook + stub (2 frames; the hook only acts on ladders).
         internal static void AneStairs(Sim sim, Route route, GameObject portal, Vector3 portalStart, ref PortalComponent.LaneInfo laneInfo, bool preferredLaneSelected)
         {
             int[] c = PatchCounters();
@@ -596,7 +609,16 @@ namespace Ts3Fixes
                 if (d == ShareLanesCore.kWould) c[kAneWould]++;
                 else if (d == ShareLanesCore.kExempt) c[kAneKept]++;
                 if (d != ShareLanesCore.kGo) return;
-                Route approach = pc.GetPathToLane(sim, ref laneInfo);
+                // PortalComponent.GetPathToLane's body [verified], inline: a helper method would cost a frame again
+                GameObject owner = pc.Owner;
+                Route approach = pc.ComponentCreateRoute(sim);
+                if (approach != null)
+                {
+                    approach.SetOption(Route.RouteOption.CreateSubPaths, false);
+                    if (laneInfo.PortalPlanIgnoresPortalObject) approach.AddObjectToIgnoreForRoute(owner.ObjectId);
+                    if (laneInfo.PlanToSlotNotPosition) approach.PlanToSlot(owner, laneInfo.mLaneSlots[0], true);
+                    else approach.PlanToPoint(owner.GetPositionOfSlot(laneInfo.mLaneSlots[0], sim.SimDescription.AgeGenderSpecies, false));
+                }
                 if (approach == null || !approach.PlanResult.Succeeded()) { c[kAneKept]++; return; }
                 PathData data = new PathData();
                 data.ObjectId = portal.ObjectId;
@@ -641,7 +663,8 @@ namespace Ts3Fixes
                 + "; simpass: at the obstacle event (near a portal) " + c[kSpsEvents] + ", at the wait " + c[kSpsActions] + " (this session: after the grace " + sSpsGrace
                 + ", waits begun away from a portal and left to the grace " + sSpsDeferred + "), would " + c[kSpsWould] + ", exempt " + c[kSpsExempt] + ", kept (object or Sim at the route's end) " + c[kSpsKept]
                 + "; angleentry: stairs " + c[kAneStairs] + ", ladder " + c[kAneLadder] + ", would " + c[kAneWould] + ", kept " + c[kAneKept]
-                + "; errors " + c[kShlErrors] + ShlErrorSites() + ", open waits " + sShlWaitOf.Count + "; " + GlMembers(sShlMissing) + (sShlLast.Length > 0 ? "; last: " + sShlLast : "");
+                + "; errors " + c[kShlErrors] + ShlErrorSites() + ", open waits " + sShlWaitOf.Count + "; " + GlMembers(sShlMissing) + (sShlLast.Length > 0 ? "; last: " + sShlLast : "")
+                + "; " + LwsCheck();  // docs/686 §49
         }
 
         // ShareLanesCheck run: the rules with controls (read-only). Bug case: a Sim wants lane 0 of a one-lane door from the

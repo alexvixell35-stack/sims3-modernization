@@ -28,7 +28,7 @@ namespace Ts3Fixes
     public static partial class Fixes
     {
         static bool sOwNoticeTried, sOwNoticeReady;
-        static FieldInfo sOwnSim, sOwnSuffix, sOwnNotices, sOwnText; // ResetTask.mSim / mSuffix, Common.sNotices, StoredNotice.mText
+        static FieldInfo sOwnSim, sOwnSuffix, sOwnNotices, sOwnText, sOwnDest; // ResetTask.mSim / mSuffix, Common.sNotices, StoredNotice.mText, ResetTask.mDestination
         static MethodInfo sOwnLocalize, sOwnNotify, sOwnPerform;     // Common.Localize(string, bool, object[]), Common.Notify(StoredNotice), ResetTask.Perform
         static readonly OverwatchNoticeCore sOwNotice = new OverwatchNoticeCore();
 
@@ -49,6 +49,8 @@ namespace Ts3Fixes
                 stored = ow.GetType("NRaas.Common+StoredNotice");
             sOwnSim = reset == null ? null : reset.GetField("mSim", kInstAll);
             sOwnSuffix = reset == null ? null : reset.GetField("mSuffix", kInstAll);
+            sOwnDest = reset == null ? null : reset.GetField("mDestination", kInstAll);
+            if (sOwnDest != null && sOwnDest.FieldType != typeof(Vector3)) sOwnDest = null;  // owresethidden's prevention needs it; the backstop does not
             sOwnPerform = reset == null ? null : reset.GetMethod("Perform", kStaticAll, null, new Type[] { typeof(Sim), typeof(Vector3), typeof(string) }, null);
             sOwnNotices = common == null ? null : common.GetField("sNotices", kStaticAll);
             sOwnText = stored == null ? null : stored.GetField("mText");
@@ -75,7 +77,8 @@ namespace Ts3Fixes
         {
             public void PerformHook()
             {
-                if (!ShortcutOn("overwatchstucknotice")) { PerformOrig(); return; }
+                OwResetHiddenBefore(this);
+                if (!ShortcutOn("overwatchstucknotice")) { PerformOrig(); OwResetHiddenAfter(this); return; }
                 Sim sim = null;
                 string suffix = null, name = null;
                 ulong id = 0;
@@ -92,8 +95,94 @@ namespace Ts3Fixes
                 catch (Exception e) { OwNoticeFailed(e); ours = null; }
                 try { PerformOrig(); }
                 finally { if (ours != null) OwNoticeSort(ours, prev, sim, suffix, id, name); }
+                OwResetHiddenAfter(this);
             }
             public void PerformOrig() { } // receives StuckCheck.ResetTask.OnPerform's original header
+        }
+
+        // owresethidden, prevention: before Overwatch's reset runs, its destination is checked the way Overwatch will use it
+        // (Instantiation.FindRoutableLocation: FindGoodLocation Routable | PreferEmptyTiles from the destination, else None).
+        // If that landing is in a hidden or closed room (HrSpotBad), the destination is replaced by a spot EA's reset would
+        // accept: FindGoodLocation from the destination passing Sim.IsPointInLotSafelyRoutable (the visible side of the
+        // wall, next to where Overwatch meant to put the Sim), else EA's AttemptToFindSafeLocation from where the Sim stands,
+        // else the lot's entry point (HrGoodSpot). Overwatch then runs unchanged with that destination, so the Sim never
+        // stands in the hidden room, not even for a tick. A good landing (or an NRaas build that already rejects hidden
+        // rooms) is left alone: nothing changes then. [5140] destinations replaced; [5127] would replace (switch off).
+        static void OwResetHiddenBefore(object task)
+        {
+            if (sOwnDest == null || sOwnSim == null) return;
+            try
+            {
+                Sim sim = sOwnSim.GetValue(task) as Sim;
+                if (sim == null || sim.HasBeenDestroyed || !sim.InWorld || sim.SimDescription == null || sim.SimDescription.IsTombMummy) return;
+                Vector3 dest = (Vector3)sOwnDest.GetValue(task);
+                if (dest == Vector3.Invalid) return;  // Overwatch uses EA's own placement then
+                Vector3 land = OwFindRoutable(sim, dest);
+                if (!HrSpotBad(land, sim)) return;
+                int[] c = PatchCounters();
+                if (!ShortcutOn("owresethidden")) { c[5127]++; return; }
+                LotLocation loc = LotLocation.Invalid;
+                Lot lot = LotManager.GetLot(World.GetLotLocation(dest, ref loc));
+                Vector3 safe = Vector3.Invalid, fwd;
+                if (lot != null && !lot.IsWorldLot && GlobalFunctions.FindGoodLocation(sim, new World.FindGoodLocationParams(dest), out safe, out fwd)
+                    && (!sim.IsPointInLotSafelyRoutable(lot, safe) || HrSpotBad(safe, sim))) safe = Vector3.Invalid;
+                if (safe == Vector3.Invalid && (!sim.AttemptToFindSafeLocation(false, out safe, out fwd) || HrSpotBad(safe, sim))) safe = Vector3.Invalid;
+                if (safe == Vector3.Invalid && lot != null && !lot.IsWorldLot) safe = HrGoodSpot(lot, sim);
+                if (safe == Vector3.Invalid || HrSpotBad(safe, sim)) return;  // nothing better: the after-check is the backstop
+                sOwnDest.SetValue(task, safe);
+                c[5140]++;
+                string what = "owresethidden: Overwatch's reset would have landed in hidden/closed room " + World.GetRoomId(land) + " on " + (lot != null ? lot.Name : "?") + ", destination moved to room " + World.GetRoomId(safe);
+                ShortcutLog(sim.FullName + " -> " + what);
+            }
+            catch (ResetException) { throw; }
+            catch (Exception) { PatchCounters()[5126]++; }
+        }
+
+        // NRaas Instantiation.FindRoutableLocation's search (V123 source), for the prediction above.
+        static Vector3 OwFindRoutable(Sim sim, Vector3 start)
+        {
+            Vector3 result, fwd;
+            World.FindGoodLocationParams p = new World.FindGoodLocationParams(start);
+            p.BooleanConstraints = FindGoodLocationBooleans.Routable | FindGoodLocationBooleans.PreferEmptyTiles;
+            if (GlobalFunctions.FindGoodLocation(sim, p, out result, out fwd)) return result;
+            p.BooleanConstraints = FindGoodLocationBooleans.None;
+            GlobalFunctions.FindGoodLocation(sim, p, out result, out fwd);
+            return result;
+        }
+
+        // owresethidden (docs/552 sec 13, default off). Overwatch's route-fail Stuck Check (StuckCheck.OnPostPlan: 10 failed
+        // plans from one spot over 30 sim-minutes) resets the Sim AT THE FAILED ROUTE'S DESTINATION: ResetTask.OnPerform ->
+        // Instantiation.AttemptToPutInSafeLocation(sim, r.GetDestPoint()) -> SetPosition(FindRoutableLocation(dest)), a
+        // FindGoodLocation (Routable | PreferEmptyTiles, then None) with no StayInRoom, no routability and no room test
+        // [verified, NRaas source]. The destination it could not reach, or the nearest free tile to it (a busy bar slot:
+        // across the wall into the venue's hidden void), can be a world-builder hidden room or a room the Sim cannot leave.
+        // After Overwatch's reset, a Sim standing in such a spot (HrSpotBad) is placed by EA's own reset placement
+        // (AttemptToPutInSafeLocation: rejects hidden rooms, HiddenSafeSpotCheck scan 0 of 82 accepted) in the same tick:
+        // Overwatch's reset already moved it, only the landing changes; a door the player locked is never crossed (the Sim
+        // lands outside the room). Tomb mummies are left (EA locks them in on purpose). This is the backstop behind
+        // OwResetHiddenBefore (a landing it could not predict or fix). Counters: [5124] re-placed, [5125] still in a bad
+        // spot after EA's placement, [5126] errors, [5127] (OwResetHiddenBefore) would have been prevented with the switch on.
+        static void OwResetHiddenAfter(object task)
+        {
+            try
+            {
+                Sim sim = sOwnSim != null ? sOwnSim.GetValue(task) as Sim : null;
+                if (sim == null || sim.HasBeenDestroyed || !sim.InWorld || sim.SimDescription == null || sim.SimDescription.IsTombMummy) return;
+                if (!HrSpotBad(sim.Position, sim)) return;
+                int[] c = PatchCounters();
+                if (!ShortcutOn("owresethidden")) return;  // counted as [5127] by OwResetHiddenBefore
+                int room = sim.RoomId;
+                Lot lot = sim.LotCurrent;
+                sim.AttemptToPutInSafeLocation(false);
+                bool still = HrSpotBad(sim.Position, sim);
+                c[still ? 5125 : 5124]++;
+                if (still) HrOwRetrapped(sim.SimDescription.SimDescriptionId);  // hiddenroomnpc may try again today (HiddenRoom.cs)
+                string what = "owresethidden: Overwatch reset left the Sim in hidden/closed room " + room + " on " + (lot != null ? lot.Name : "?") + (still ? ", EA's placement kept it there" : ", re-placed by the game's safe-spot placement");
+                ShortcutLog(sim.FullName + " -> " + what);
+                MovedSims()[sim.FullName] = what + " @" + Math.Round(sim.Position.x, 1) + "," + Math.Round(sim.Position.z, 1) + " " + SimClock.CurrentTime().ToString();
+            }
+            catch (ResetException) { throw; }
+            catch (Exception) { PatchCounters()[5126]++; }
         }
 
         static bool sOwNoticeFailLogged;

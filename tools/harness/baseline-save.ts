@@ -83,6 +83,6 @@ if (process.argv[1]?.endsWith('baseline-save.ts')) {
   const steps = plan(w);
   console.log(`Preconditions: Default.ini [Config] SimulatorRandomSeed = ${r.seed}; community layer only; game at the main menu (cycle.ts --restart); back up your Saves folder first (a save with the name ${w.save} is overwritten).`);
   for (const s of steps) console.log(`  node tools/harness/${s.join(' ')}`);
-  if (values.run) for (const s of steps) execFileSync(process.execPath, [join(here, s[0]), ...s.slice(1)], { stdio: 'inherit', timeout: 4 * 3600_000 });
+  if (values.run) for (const s of steps) execFileSync(process.execPath, [join(here, s[0]), ...s.slice(1)], { windowsHide: true, stdio: 'inherit', timeout: 4 * 3600_000 });
   else console.log('Dry run. Add --run to execute, then --check.');
 }

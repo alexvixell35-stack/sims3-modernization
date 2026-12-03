@@ -72,7 +72,7 @@ if (process.argv[1] && resolve(process.argv[1]) === resolve(import.meta.filename
     const dir = join(resolve(import.meta.dirname, '..', '..'), 'build', 'selftest', 'publicize');
     mkdirSync(dir, { recursive: true });
     const w = (n: string, s: string) => (writeFileSync(join(dir, n), s), n);
-    const csc = (args: string[]) => execFileSync(CSC, ['/nologo', '/target:library', ...args], { cwd: dir, stdio: 'pipe' });
+    const csc = (args: string[]) => execFileSync(CSC, ['/nologo', '/target:library', ...args], { windowsHide: true, cwd: dir, stdio: 'pipe' });
     csc(['/out:Fix.dll', w('Fix.cs', 'namespace N { public class Lot { private interface IObjectCache { int Version { get; } } private class Other { } public interface IOpen { } } public class IObjectCacheUser { } }')]);
     const user = w('User.cs', 'class C : N.Lot.IObjectCache { public int Version { get { return 1; } } }');
     let refused = false;

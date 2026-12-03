@@ -40,7 +40,7 @@ const sleep = (ms: number) => new Promise(r => setTimeout(r, ms));
 
 export function realProcs(): Proc[] {
   const ps = `Get-CimInstance Win32_Process | Select-Object ProcessId,ParentProcessId,Name,CommandLine,@{n='S';e={$_.CreationDate.ToString('s')}} | ConvertTo-Json -Compress`;
-  const out = execFileSync('powershell', ['-NoProfile', '-Command', ps], { timeout: 30000, maxBuffer: 64 << 20 }).toString();
+  const out = execFileSync('powershell', ['-NoProfile', '-Command', ps], { windowsHide: true, timeout: 30000, maxBuffer: 64 << 20 }).toString();
   const mp = msysParents();
   return (JSON.parse(out) as any[]).map(p => ({ pid: p.ProcessId, ppid: p.ParentProcessId, name: p.Name ?? '', cmd: p.CommandLine ?? '', start: p.S, mppid: mp.get(p.ProcessId) }));
 }
@@ -53,11 +53,11 @@ export function parseMsysPs(out: string) {
   return m;
 }
 function msysParents() {
-  try { return parseMsysPs(execFileSync('ps', [], { timeout: 15000 }).toString()); } catch { return new Map<number, number>(); }   // no Git Bash ps: Windows links only
+  try { return parseMsysPs(execFileSync('ps', [], { windowsHide: true, timeout: 15000 }).toString()); } catch { return new Map<number, number>(); }   // no Git Bash ps: Windows links only
 }
-const realKill = (pid: number) => { try { execFileSync('taskkill', ['/T', '/F', '/PID', String(pid)], { stdio: 'ignore', timeout: 15000 }); } catch { /* gone */ } };
+const realKill = (pid: number) => { try { execFileSync('taskkill', ['/T', '/F', '/PID', String(pid)], { windowsHide: true, stdio: 'ignore', timeout: 15000 }); } catch { /* gone */ } };
 // Git Bash kill -W: SIGTERM to an MSYS bash by Windows pid; bash runs its EXIT trap at once, also while it waits on a pipeline [verified 11-27]
-const realTerm = (pid: number) => { try { execFileSync('kill', ['-W', '-s', 'TERM', String(pid)], { stdio: 'ignore', timeout: 15000 }); return true; } catch { return false; } };
+const realTerm = (pid: number) => { try { execFileSync('kill', ['-W', '-s', 'TERM', String(pid)], { windowsHide: true, stdio: 'ignore', timeout: 15000 }); return true; } catch { return false; } };
 const isQueue = (p: Proc) => /^node(\.exe)?$/i.test(p.name) && /harness[\\/]queue\.ts/.test(p.cmd) && !/--self-check|--dry-run/.test(p.cmd);
 // pids under root by Windows or MSYS parent (a subshell's exec breaks the Windows link); a "child" started before its parent is a reused pid
 export function descendants(all: Proc[], root: number) {
@@ -261,7 +261,7 @@ async function termChain(e: Env, ch: Proc & { script: string }) {
 function realRescue(n: string) {
   const D = join(QUEUE_DIR, '..', n), out: string[] = [];
   if (!existsSync(D)) return `no snapshot ${D}: not a night-plan chain, nothing restored`;
-  const run = (args: string[]) => { try { execFileSync('node', ['--no-warnings', ...args], { cwd: MAIN_ROOT, timeout: 300000, stdio: 'ignore' }); return true; } catch { return false; } };
+  const run = (args: string[]) => { try { execFileSync('node', ['--no-warnings', ...args], { windowsHide: true, cwd: MAIN_ROOT, timeout: 300000, stdio: 'ignore' }); return true; } catch { return false; } };
   out.push(run(['tools/turbo-compat.ts', 'restore', D]) ? 'track restored Bin from the snapshot' : `BIN RESTORE FAILED: node tools/turbo-compat.ts restore ${D}`);
   for (const f of readdirSync(D).filter(f => /^agent-.*\.bak$/.test(f))) {
     const wt = join(D, f.replace(/\.bak$/, '.wt'));
@@ -340,7 +340,7 @@ export function status(e: Env) {
 }
 
 function worktreeRoots() {
-  try { return execFileSync('git', ['worktree', 'list', '--porcelain'], { cwd: MAIN_ROOT, timeout: 15000 }).toString().split(/\r?\n/).filter(l => l.startsWith('worktree ')).map(l => resolve(l.slice(9))); }
+  try { return execFileSync('git', ['worktree', 'list', '--porcelain'], { windowsHide: true, cwd: MAIN_ROOT, timeout: 15000 }).toString().split(/\r?\n/).filter(l => l.startsWith('worktree ')).map(l => resolve(l.slice(9))); }
   catch { return [MAIN_ROOT]; }
 }
 function env(): Env {
@@ -523,7 +523,7 @@ if (import.meta.main) {
         const tsh = join(d, 'trap.sh'), tf = join(d, 'trap.out');
         writeFileSync(tsh, [`restore() { trap '' INT TERM HUP; sleep 3; echo restored > '${tf.replace(/\\/g, '/')}'; }`, 'trap restore EXIT',
           'echo x | while read -r l; do sleep 60; done', ''].join('\n'));
-        const b = spawn('bash', [tsh], { stdio: 'ignore' });
+        const b = spawn('bash', [tsh], { windowsHide: true, stdio: 'ignore' });
         const gone = new Promise(r => b.on('exit', r));
         await sleep(1500);
         assert.ok(realTerm(b.pid!), 'TERM sent');
@@ -531,7 +531,7 @@ if (import.meta.main) {
         realTerm(b.pid!);   // second TERM inside the trap's sleep
         await Promise.race([gone, sleep(20000)]);
         assert.equal(existsSync(tf) && readFileSync(tf, 'utf8').trim(), 'restored', 'EXIT trap ran to its end under two TERMs');
-        try { execFileSync('taskkill', ['/T', '/F', '/PID', String(b.pid)], { stdio: 'ignore' }); } catch { /* gone */ }
+        try { execFileSync('taskkill', ['/T', '/F', '/PID', String(b.pid)], { windowsHide: true, stdio: 'ignore' }); } catch { /* gone */ }
       }
       // the real start path: echo, tee and node lines of the chain all land in the .out (2026-11-16: echo and tee lines were lost)
       const sh = join(d, 'chain-echo.sh'), chOut = join(d, 'chain-echo.out');

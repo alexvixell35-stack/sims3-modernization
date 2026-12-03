@@ -28,9 +28,9 @@ const fileHash = (p: string) => (existsSync(p) ? sha(readFileSync(p)) : 'missing
 function current(note?: string): Entry {
   let git = 'unknown';
   try {
-    git = execFileSync('git', ['-C', ROOT, 'rev-parse', '--short', 'HEAD']).toString().trim();
+    git = execFileSync('git', ['-C', ROOT, 'rev-parse', '--short', 'HEAD'], { windowsHide: true }).toString().trim();
     // docs/ (incl. this ledger) changes do not alter what runs
-    if (execFileSync('git', ['-C', ROOT, 'status', '--porcelain', '--', '.', ':!docs']).toString().trim()) git += '+dirty';
+    if (execFileSync('git', ['-C', ROOT, 'status', '--porcelain', '--', '.', ':!docs'], { windowsHide: true }).toString().trim()) git += '+dirty';
   } catch { /* not a repo */ }
   const state: Record<string, { version: string | null; files: { path: string }[] }> = existsSync(STATE) ? JSON.parse(readFileSync(STATE, 'utf8')) : {};
   const files: Record<string, string> = { [GAME_EXE]: fileHash(join(BIN, GAME_EXE)), 'GraphicsRules.sgr': fileHash(join(BIN, 'GraphicsRules.sgr')) };

@@ -134,7 +134,7 @@ const walk = (d: string, pre = ''): string[] => readdirSync(d, { withFileTypes: 
 const hashTree = (d: string) => Object.fromEntries(walk(d).map(f => [f, sha(join(d, f))]));
 const DRY = process.env.TURBO_COMPAT_DRY === '1'; // test runs on a fake TS3_BIN/TS3_USER while a game runs: skip the "TS3W.exe runs" guard
 const gamePids = (): number[] => {
-  const out = execFileSync('tasklist', ['/FI', 'IMAGENAME eq TS3W.exe', '/FO', 'CSV', '/NH'], { encoding: 'utf8' });
+  const out = execFileSync('tasklist', ['/FI', 'IMAGENAME eq TS3W.exe', '/FO', 'CSV', '/NH'], { windowsHide: true, encoding: 'utf8' });
   return [...out.matchAll(/^"TS3W\.exe","(\d+)"/gim)].map(m => Number(m[1]));
 };
 function verify(s: { path: string; sha: string }) {
@@ -176,7 +176,7 @@ async function fetchApex(dir: string, name = 'apex-unz') {
   const tmp = join(dir, 'apex-zip'), unz = join(dir, name);
   for (const d of [tmp, unz]) { rmSync(d, { recursive: true, force: true }); mkdirSync(d, { recursive: true }); }
   // Windows bsdtar reads zip; Git Bash's GNU tar would take "C:" for a remote host
-  execFileSync(join(process.env.SystemRoot ?? 'C:\\Windows', 'System32', 'tar.exe'), ['-xf', pin.zip, '-C', tmp]);
+  execFileSync(join(process.env.SystemRoot ?? 'C:\\Windows', 'System32', 'tar.exe'), ['-xf', pin.zip, '-C', tmp], { windowsHide: true });
   const files = walk(tmp), asi = files.find(f => /(^|\/)ApexRadiance\.asi$/i.test(f));
   const bdir = files.map(f => /^(.*?RTX Remix bridge\/)/i.exec(f)?.[1]).find(Boolean);
   if (!asi || !bdir) throw new Error(`apex zip ${pin.zip}: no ApexRadiance.asi or "RTX Remix bridge" folder`);
@@ -197,14 +197,14 @@ async function fetchApex(dir: string, name = 'apex-unz') {
 // (a timing chain may run), log REWIND/build-<sha8>.log. Windows only (MSVC, cmd).
 function buildFork() {
   const repo = join(REWIND, 'apex-repo'), rb = join(repo, 'native', 'remix-bridge'), venv = join(REWIND, 'venv', 'Scripts');
-  const git = (...a: string[]) => execFileSync('git', ['-C', repo, ...a], { encoding: 'utf8', timeout: 300000 }).trim();
-  if (!existsSync(join(repo, '.git'))) execFileSync('git', ['clone', '-q', '--filter=blob:limit=2m', '-b', FORK.branch, FORK.remote, repo], { timeout: 600000 });
+  const git = (...a: string[]) => execFileSync('git', ['-C', repo, ...a], { windowsHide: true, encoding: 'utf8', timeout: 300000 }).trim();
+  if (!existsSync(join(repo, '.git'))) execFileSync('git', ['clone', '-q', '--filter=blob:limit=2m', '-b', FORK.branch, FORK.remote, repo], { windowsHide: true, timeout: 600000 });
   git('fetch', '-q', FORK.remote, FORK.branch);
   git('checkout', '-q', '--detach', FORK.sha);
   rmSync(join(rb, 'src'), { recursive: true, force: true }); // patches may have changed: refetch + apply
   if (!existsSync(join(venv, 'meson.exe'))) {
-    execFileSync('python', ['-m', 'venv', join(REWIND, 'venv')], { timeout: 120000 });
-    execFileSync(join(venv, 'python.exe'), ['-m', 'pip', 'install', '-q', '--disable-pip-version-check', 'meson', 'ninja'], { timeout: 300000 });
+    execFileSync('python', ['-m', 'venv', join(REWIND, 'venv')], { windowsHide: true, timeout: 120000 });
+    execFileSync(join(venv, 'python.exe'), ['-m', 'pip', 'install', '-q', '--disable-pip-version-check', 'meson', 'ninja'], { windowsHide: true, timeout: 300000 });
   }
   // the server test on DXVK needs Apex's DXVK next to the package; the release copy has it
   const dxvk = join(REWIND, 'install', 'apex-unz', '.trex', 'd3d9vk_x64.dll');
@@ -214,7 +214,7 @@ function buildFork() {
   // start /affinity 1: ninja's jobs share one core, so a running timing job keeps its CPUs. .\ because cmd does not look in
   // the current folder when NoDefaultCurrentDirectoryInExePath is set (agent shells set it): 'build.cmd' is not recognized
   execFileSync('cmd', ['/d', '/c', `start "" /wait /low /affinity 1 cmd /d /c "cd /d "${rb}" && set "PATH=${venv};%PATH%" && call .\\build.cmd && call .\\test-rewind.cmd > "${log}" 2>&1"`],
-    { stdio: 'inherit', timeout: 3600000, windowsVerbatimArguments: true });
+    { windowsHide: true, stdio: 'inherit', timeout: 3600000, windowsVerbatimArguments: true });
   if (!/rewind tests passed/.test(readFileSync(log, 'utf8'))) throw new Error(`build: offline rewind tests did not pass, see ${log}`);
   say('build: pair built, rewind tests passed');
 }
@@ -228,10 +228,10 @@ function ciAsi(): string | null {
   for (const r of [APEX_REPO, 'rodneypantonial/Sims3-ApexRadiance']) {
     let id = '';
     // a repo without the workflow on its default branch (the fork: HTTP 404) has no CI build: next repo, then the local build
-    try { id = execFileSync('gh', ['run', 'list', '-R', r, '--commit', FORK.sha, '--workflow', 'build.yml', '--status', 'success', '-L', '1', '--json', 'databaseId', '--jq', '.[0].databaseId // ""'], { encoding: 'utf8', env, timeout: 60000, stdio: ['ignore', 'pipe', 'pipe'] }).trim(); }
+    try { id = execFileSync('gh', ['run', 'list', '-R', r, '--commit', FORK.sha, '--workflow', 'build.yml', '--status', 'success', '-L', '1', '--json', 'databaseId', '--jq', '.[0].databaseId // ""'], { windowsHide: true, encoding: 'utf8', env, timeout: 60000, stdio: ['ignore', 'pipe', 'pipe'] }).trim(); }
     catch (e: any) { say(`asi: no CI build list for ${r} (${String(e.stderr ?? e).split('\n')[0].slice(0, 120)})`); }
     if (!id) continue;
-    execFileSync('gh', ['run', 'download', id, '-R', r, '-n', `ApexRadiance-public-${FORK.sha}`, '-D', join(d, `ApexRadiance-public-${FORK.sha}`)], { env, timeout: 300000 });
+    execFileSync('gh', ['run', 'download', id, '-R', r, '-n', `ApexRadiance-public-${FORK.sha}`, '-D', join(d, `ApexRadiance-public-${FORK.sha}`)], { windowsHide: true, env, timeout: 300000 });
     if (existsSync(f)) return f;
   }
   return null;
@@ -242,7 +242,7 @@ function ciAsi(): string | null {
 const localAsiDir = () => join(REWIND, `asi-${FORK.sha.slice(0, 8)}`, 'local');
 function buildLocalAsi() {
   const repo = join(REWIND, 'apex-repo'), d = localAsiDir(), log = join(REWIND, `build-asi-${FORK.sha.slice(0, 8)}.log`);
-  const head = execFileSync('git', ['-C', repo, 'rev-parse', 'HEAD'], { encoding: 'utf8' }).trim();
+  const head = execFileSync('git', ['-C', repo, 'rev-parse', 'HEAD'], { windowsHide: true, encoding: 'utf8' }).trim();
   if (head !== FORK.sha) throw new Error(`build: ${repo} is at ${head.slice(0, 8)}, not FORK.sha ${FORK.sha.slice(0, 8)}`);
   // the repo's own recipe (CONTRIBUTING.md): setup.ps1 once (pinned vcpkg deps), then build.ps1 -Flavor Public. Deps of
   // another Apex clone in game-copy with the same vcpkg baseline are linked (junction) instead of rebuilt on one CPU.
@@ -253,14 +253,14 @@ function buildLocalAsi() {
     const donor = pickVcpkgDonor(vcpkgBaseline(repo), cands);
     if (donor) {
       const target = realpathSync(join(donor, 'vcpkg_installed')); // a donor's own junction: link its target, not a chain
-      execFileSync('cmd', ['/d', '/c', 'mklink', '/J', join(repo, 'vcpkg_installed'), target], { stdio: 'ignore' });
+      execFileSync('cmd', ['/d', '/c', 'mklink', '/J', join(repo, 'vcpkg_installed'), target], { windowsHide: true, stdio: 'ignore' });
       say(`build: vcpkg deps linked from ${target} (same baseline)`);
     }
   }
   const setup = deps(repo) ? '' : `pwsh -NoProfile -File tools\\development\\setup.ps1 && `;
   say(`build: no CI asi for ${FORK.sha.slice(0, 8)}: Public asi from ${repo} (one CPU, log ${log})`);
   execFileSync('cmd', ['/d', '/c', `start "" /wait /low /affinity 1 cmd /d /c "cd /d "${repo}" && ${setup}pwsh -NoProfile -File tools\\development\\build.ps1 -Flavor Public > "${log}" 2>&1"`],
-    { stdio: 'inherit', timeout: 3600000, windowsVerbatimArguments: true });
+    { windowsHide: true, stdio: 'inherit', timeout: 3600000, windowsVerbatimArguments: true });
   const asi = join(repo, 'Public', 'ApexRadiance.asi');
   if (!existsSync(asi) || !/SHA256/.test(readFileSync(log, 'utf8'))) throw new Error(`build: Public asi build failed, see ${log}`);
   rmSync(d, { recursive: true, force: true }); mkdirSync(d, { recursive: true });
@@ -301,7 +301,7 @@ export const chooseTs3wrap = (cands: { path: string; want?: string | null }[], f
 
 // is release tag <tag> an ancestor of (or equal to) commit sha in git repo <repo>? false when the tag is unknown there
 export function releaseInFork(repo: string, tag: string, sha: string): boolean {
-  try { execFileSync('git', ['-C', repo, 'merge-base', '--is-ancestor', `refs/tags/${tag}^{commit}`, sha], { stdio: 'ignore', timeout: 60000 }); return true; }
+  try { execFileSync('git', ['-C', repo, 'merge-base', '--is-ancestor', `refs/tags/${tag}^{commit}`, sha], { windowsHide: true, stdio: 'ignore', timeout: 60000 }); return true; }
   catch { return false; }
 }
 
@@ -311,7 +311,7 @@ async function installCopy(build: boolean) {
   const dir = join(REWIND, 'install'), unz = join(dir, 'apex-unz'), rb = join(REWIND, 'apex-repo', 'native', 'remix-bridge'), out = join(rb, 'out');
   const pair = ['d3d9.dll', '.trex/NvRemixBridge.exe'];
   if (build) buildFork();
-  const head = execFileSync('git', ['-C', join(REWIND, 'apex-repo'), 'rev-parse', 'HEAD'], { encoding: 'utf8' }).trim();
+  const head = execFileSync('git', ['-C', join(REWIND, 'apex-repo'), 'rev-parse', 'HEAD'], { windowsHide: true, encoding: 'utf8' }).trim();
   if (head !== FORK.sha) throw new Error(`install-copy: ${REWIND}/apex-repo is at ${head.slice(0, 8)}, FORK.sha is ${FORK.sha.slice(0, 8)}: run install-copy --build`);
   for (const p of pair) if (!existsSync(join(out, p))) throw new Error(`install-copy: ${join(out, p)} missing: run install-copy --build`);
   const { path: asi, source: asiSource } = forkAsi(build);
@@ -319,7 +319,7 @@ async function installCopy(build: boolean) {
   await fetchApex(dir);
   const tag = JSON.parse(readFileSync(join(dir, 'apex.json'), 'utf8')).tag;
   const repo = join(REWIND, 'apex-repo');
-  try { execFileSync('git', ['-C', repo, 'fetch', '-q', '--no-tags', `https://github.com/${APEX_REPO}.git`, `+refs/tags/${tag}:refs/tags/${tag}`], { stdio: 'ignore', timeout: 120000 }); }
+  try { execFileSync('git', ['-C', repo, 'fetch', '-q', '--no-tags', `https://github.com/${APEX_REPO}.git`, `+refs/tags/${tag}:refs/tags/${tag}`], { windowsHide: true, stdio: 'ignore', timeout: 120000 }); }
   catch { say(`install-copy: WARN could not fetch tag ${tag} from ${APEX_REPO}; using the local tag if present`); }
   if (!releaseInFork(repo, tag, FORK.sha)) throw new Error(`install-copy: the latest Apex release ${tag} is not merged into FORK.sha ${FORK.sha.slice(0, 8)}: merge it into ${FORK.branch} in the fork, then update FORK.sha (and REWIND_BUILT_ON)`);
   if (tag !== REWIND_BUILT_ON) say(`install-copy: release ${tag} is merged into ${FORK.sha.slice(0, 8)} (REWIND_BUILT_ON ${REWIND_BUILT_ON} is older: update it with the next pin)`);
@@ -471,7 +471,7 @@ function monitor(dir: string, arm: string, o: { allOn: boolean; f7: boolean; max
     while (gamePids().includes(pid) && Date.now() - start < o.maxMin * 60000) {
       const sec = Math.round((Date.now() - start) / 1000);
       try {
-        const s: Sample = { t: sec, ...JSON.parse(execFileSync(PS32, ['-NoProfile', '-NonInteractive', '-Command', SAMPLE_PS(pid)], { encoding: 'utf8', timeout: 30000 })) };
+        const s: Sample = { t: sec, ...JSON.parse(execFileSync(PS32, ['-NoProfile', '-NonInteractive', '-Command', SAMPLE_PS(pid)], { windowsHide: true, encoding: 'utf8', timeout: 30000 })) };
         appendFileSync(jl, JSON.stringify({ pid, ...s }) + '\n');
         const d = digest(s);
         if (d.hist !== hist) { note(`+${sec}s base priorities (priority:threads) ${d.hist}, class ${s.cls}`); hist = d.hist; }
@@ -489,7 +489,7 @@ function monitor(dir: string, arm: string, o: { allOn: boolean; f7: boolean; max
         wrote = true; note(`Turbo.txt rewritten by Turbo after the start (${old[0] === 0xFF ? 'UTF-16' : '8-bit'}); all-on file written (Patch=1, ThreadPriorityBoost=1, SmartRamManager=1, ...)`);
       }
       if (o.f7 && f7 < 2 && Date.now() - start >= (6 + f7) * 60000) {
-        try { note(`F7 ${f7 ? 'close' : 'open'} posted: ${execFileSync(PS32, ['-NoProfile', '-NonInteractive', '-Command', F7_PS(pid)], { encoding: 'utf8', timeout: 30000 }).trim()}`); } catch (e) { note(`F7 post failed: ${(e as Error).message.split('\n')[0]}`); }
+        try { note(`F7 ${f7 ? 'close' : 'open'} posted: ${execFileSync(PS32, ['-NoProfile', '-NonInteractive', '-Command', F7_PS(pid)], { windowsHide: true, encoding: 'utf8', timeout: 30000 }).trim()}`); } catch (e) { note(`F7 post failed: ${(e as Error).message.split('\n')[0]}`); }
         f7++;
       }
       sleep(Date.now() - start < 120000 ? 5000 : 30000);
@@ -601,7 +601,7 @@ function selfCheck() {
   assert.equal(pickVcpkgDonor(null, [{ dir: 'a', baseline: null, hasDeps: true }]), null, 'unknown repo baseline: setup.ps1');
   assert.match(REWIND_BUILT_ON,/^v\d+\.\d+\.\d+$/);
   // release check on a throwaway repo: main = A (tag v1) - B (merge target); side branch C (tag v2) not merged
-  const gr = mkdtempSync(join(tmpdir(), 'tc-rel-')), g = (...a: string[]) => execFileSync('git', ['-C', gr, '-c', 'user.name=t', '-c', 'user.email=t@t', ...a], { encoding: 'utf8' }).trim();
+  const gr = mkdtempSync(join(tmpdir(), 'tc-rel-')), g = (...a: string[]) => execFileSync('git', ['-C', gr, '-c', 'user.name=t', '-c', 'user.email=t@t', ...a], { windowsHide: true, encoding: 'utf8' }).trim();
   try {
     g('init', '-q'); g('commit', '-q', '--allow-empty', '-m', 'A'); g('tag', '-a', 'v1', '-m', 'v1');
     g('commit', '-q', '--allow-empty', '-m', 'B'); const b = g('rev-parse', 'HEAD');

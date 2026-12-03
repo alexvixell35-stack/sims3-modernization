@@ -49,7 +49,7 @@ namespace Ts3Fixes
     // another Sim); household autonomous actions done per sim-hour. actdelay measures pick -> move.
     // Switches: nextplan (NPCs), nextplanhh (household and selected Sims too), nextplanlog (one line per pass, capped).
     // Off = compare mode (would counts; claims tracked, not applied). Counters 4940-4959. Check: NextPlanCheck.
-    // Swaps (stacked, with a stub): Sim.LoopIdle, GameObject.GetInUseAutonomyMultiplier, InteractionInstance.OnAddedToQueue,
+    // Swaps (stacked, with a stub): Sim.LoopIdle (its step in LoopIdleHook.cs), GameObject.GetInUseAutonomyMultiplier, InteractionInstance.OnAddedToQueue,
     // InteractionInstance.OnRemovedFromQueue, Autonomy.RunAutonomy(bool).
     public static partial class Fixes
     {
@@ -91,7 +91,7 @@ namespace Ts3Fixes
             sNpExit = typeof(Sim).GetField("mExitReason", inst);
             sNpCanRun = typeof(Sim).GetMethod("CanRunAutonomyImmediately", inst, null, Type.EmptyTypes, null);
             if (sNpWasAuto == null || sNpOk == null || sNpExit == null || sNpCanRun == null) sNpMissing += " Sim autonomy-delay members";
-            if (!Patch(typeof(Sim), "LoopIdle", Type.EmptyTypes, typeof(NpIdleHook), "IdleHook", "IdleOrig")) sNpMissing += " Sim.LoopIdle";
+            if (!sLoopIdleSwapped) sNpMissing += " Sim.LoopIdle";  // the step runs in LoopIdleHook (LoopIdleHook.cs)
             if (!Patch(typeof(GameObject), "GetInUseAutonomyMultiplier", new Type[] { typeof(Sim) }, typeof(NpPickHook), "PickHook", "PickOrig")) sNpMissing += " GameObject.GetInUseAutonomyMultiplier";
             if (!Patch(typeof(InteractionInstance), "OnAddedToQueue", Type.EmptyTypes, typeof(NpInstHook), "AddedHook", "AddedOrig")) sNpMissing += " InteractionInstance.OnAddedToQueue";
             if (!Patch(typeof(InteractionInstance), "OnRemovedFromQueue", new Type[] { typeof(bool) }, typeof(NpInstHook), "RemovedHook", "RemovedOrig")) sNpMissing += " InteractionInstance.OnRemovedFromQueue";
@@ -157,6 +157,12 @@ namespace Ts3Fixes
                 if (d == NextPlanCore.kActiveDelay) c[kNpKeptDelay]++; else if (d == NextPlanCore.kBudget) c[kNpBudget]++; else c[kNpSkipped]++;
                 return false;
             }
+            // EA's AutonomyManager already holds this Sim (queued from an idle before its last action, or its search runs and has
+            // yielded: the flag clears only after TryFindBestAction), or a search of another kind (social, posture, generic) of
+            // this Sim has yielded: a second search on the same Autonomy shares its scorer and best-score table with that one
+            // (RunAutonomy's ClearScoring frees the other's table; "List has changed" on the scorer's ArrayLists). EA's pass
+            // comes anyway. Search type Autonomy alone is not asked: EA leaves it set after an interrupted search.
+            if (a.InAutonomyManagerQueue || a.CurrentSearchType > AutonomySearchType.Autonomy) { c[kNpSkipped]++; return false; }
             if (!NpOn(me, g.Hh)) { c[kNpWould]++; return false; }
             if (!g.Hh) sNpBudgetLeft--;
             c[kNpPass]++;
@@ -296,24 +302,37 @@ namespace Ts3Fixes
             if (g.SearchAt == t0) { g.SearchMs = System.Environment.TickCount - t0; PatchCounters()[kNpSearches]++; }
         }
 
+        // the innermost frame of the stack, so a logged error names its site
+        static string NpWhere(Exception e)
+        {
+            try
+            {
+                string st = e.StackTrace;
+                if (st == null) return "";
+                st = st.Trim();
+                int nl = st.IndexOf('\n');
+                if (nl > 0) st = st.Substring(0, nl).Trim();
+                return st.Length == 0 ? "" : " [" + (st.Length > 160 ? st.Substring(0, 160) : st) + "]";
+            }
+            catch (Exception) { return ""; }
+        }
+
         static void NpError(Exception e)
         {
             int n = PatchCounters()[kNpErrors]++;
-            sNpLastError = "nextplan: error: " + e.GetType().Name + ": " + e.Message;
+            sNpLastError = "nextplan: error: " + e.GetType().Name + ": " + e.Message + NpWhere(e);
             if (n < 3) DiagLine(sNpLastError);
         }
 
-        public class NpIdleHook
+        // Sim.LoopIdle step, before the idle (LoopIdleHook, LoopIdleHook.cs). true = an action is queued now: skip the idle
+        // (with a head, EA's loop never idles either)
+        static bool NpIdleBefore(Sim me)
         {
-            public void IdleHook()
-            {
-                bool queued = false;
-                try { if (sNpGaps.Count != 0) queued = NpPass((Sim)(object)this); }
-                catch (ResetException) { throw; }
-                catch (Exception e) { NpError(e); }
-                if (!queued) IdleOrig();  // with a head, EA's loop never idles either
-            }
-            public void IdleOrig() { }  // receives Sim.LoopIdle's body (or the hook stacked before ours)
+            bool queued = false;
+            try { if (sNpGaps.Count != 0) queued = NpPass(me); }
+            catch (ResetException) { throw; }
+            catch (Exception e) { NpError(e); }
+            return queued;
         }
 
         public abstract class NpPickHook : GameObject

@@ -95,7 +95,7 @@ export function problemsCsv(ps: Problem[]): string {
 export const aiLine = (ps: Problem[], file: string) => { const n = ps.filter((p) => p.ai).length; return n ? `AI needed: ${n} rows (see ${file})` : "AI needed: none"; };
 
 const node = (args: string[]) => {
-    try { return execFileSync(process.execPath, args, { cwd: repo, encoding: "utf8", maxBuffer: 64 << 20, stdio: ["ignore", "pipe", "pipe"] }); }
+    try { return execFileSync(process.execPath, args, { windowsHide: true, cwd: repo, encoding: "utf8", maxBuffer: 64 << 20, stdio: ["ignore", "pipe", "pipe"] }); }
     catch (e: any) { console.error(`${args[0]} failed (exit ${e.status}):\n${String(e.stdout ?? "").split("\n").slice(-5).join("\n")}${e.stderr ?? ""}`); process.exit(1); }
 };
 

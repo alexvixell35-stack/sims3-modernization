@@ -46,7 +46,7 @@ function readRoom(dir: string): Room {
   const s = statfsSync(dir);
   const freeMb = (Number(s.bavail) * Number(s.bsize)) / 1048576;
   let out = '';
-  try { out = execFileSync('python3', ['-I', '-c', QUOTA_PY, dir], { encoding: 'utf8', timeout: 10000, stdio: ['ignore', 'pipe', 'ignore'] }); } catch { /* no python3 or no quotactl_fd: free space only */ }
+  try { out = execFileSync('python3', ['-I', '-c', QUOTA_PY, dir], { windowsHide: true, encoding: 'utf8', timeout: 10000, stdio: ['ignore', 'pipe', 'ignore'] }); } catch { /* no python3 or no quotactl_fd: free space only */ }
   return { freeMb, ...parseQuota(out) };
 }
 

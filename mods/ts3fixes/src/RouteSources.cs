@@ -220,7 +220,10 @@ namespace Ts3Fixes
             public ActionResult PerformActionHook()
             {
                 bool wasSim = FollowerIsSim(mRoute);
-                return LegEnd(this, mRoute, PerformActionOrig(), ReplanWhenFinished, wasSim);
+                CtDrive d = CtBegin(this, mRoute);  // cartrip (CarTrip.cs, docs/693): an unseen NPC's drive tracked, off by default
+                ActionResult r = PerformActionOrig();
+                if (d != null) r = CtAfter(d, r);
+                return LegEnd(this, mRoute, r, ReplanWhenFinished, wasSim);
             }
             public ActionResult PerformActionOrig() { return ActionResult.Terminate; } // receives VehicleFollowSubPathRouteAction.PerformAction's original header
         }
