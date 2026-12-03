@@ -11196,6 +11196,33 @@
       "by": "alexvixell35-stack",
       "what": "bridgeguard (BridgeGuard.cs; first built as carseatbridge), contributor range, reserved by hand: free in source and registry",
       "at": "2026-12-02T16:00:00.000Z"
+    },
+    {
+      "id": "fixes-2174",
+      "kind": "fixes",
+      "from": 2174,
+      "to": 2177,
+      "by": "Dalexlol",
+      "what": "boatexitbusy (BoatExitBusy.cs), contributor range, reserved by hand: free in source and registry",
+      "at": "2026-12-03T14:58:45.000Z"
+    },
+    {
+      "id": "fixes-2756",
+      "kind": "fixes",
+      "from": 2756,
+      "to": 2757,
+      "by": "Dalexlol",
+      "what": "sitonsimseat (SitOnSimSeat.cs), contributor range, reserved by hand: free in source and registry",
+      "at": "2026-12-03T14:58:45.000Z"
+    },
+    {
+      "id": "fixes-2758",
+      "kind": "fixes",
+      "from": 2758,
+      "to": 2759,
+      "by": "Dalexlol",
+      "what": "snowcatchnosm (SnowCatchNoSm.cs), contributor range, reserved by hand: free in source and registry",
+      "at": "2026-12-03T14:58:45.000Z"
     }
   ]
 }
