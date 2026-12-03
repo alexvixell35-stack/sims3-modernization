@@ -6,13 +6,13 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 
 // "@name" reads the /native after value instead of after - before (nativeRequire): for values set once at install/startup
-export const RULE = /^(@?[A-Za-z0-9_.]+)(>=|<=|==|>|<)(-?\d+)$/;
+export const RULE = /^(@?[A-Za-z0-9_.]+)(:abs)?(>=|<=|==|>|<)(-?\d+)$/;
 
-export function parseRequire(s: string): { name: string; op: string; value: number }[] {
+export function parseRequire(s: string): { name: string; op: string; value: number; abs: boolean }[] {
   return s.split(',').map(r => {
     const m = RULE.exec(r.trim());
-    if (!m) throw new Error(`fixes-require: "${r}" is not name<op>number (ops >= <= == > <; @name = the after value)`);
-    return { name: m[1], op: m[2], value: Number(m[3]) };
+    if (!m) throw new Error(`fixes-require: "${r}" is not name<op>number (ops >= <= == > <; @name = the after value; name:abs = absolute value)`);
+    return { name: m[1], op: m[3], value: Number(m[4]), abs: !!m[2] };
   });
 }
 
@@ -24,6 +24,25 @@ export const STARTUP_COUNTERS = ['tdOn', 'jitRegionKB', 'bcFills', 'rwMode', 'ji
 export function startupDeltaLint(s: string): string[] {
   return parseRequire(s).filter(r => STARTUP_COUNTERS.includes(r.name)).map(r =>
     `nativeRequire "${r.name}${r.op}${r.value}": ${r.name} is set at startup, its after - before is always 0; write @${r.name}${r.op}${r.value}`);
+}
+
+// fixesRequire (profile-world.ts, verify-shortcut.ts): rules are judged on the CHANGE during the job, end - start of the
+// `patches` counters, because a reused session (rewind, save/reload) carries earlier work in the absolute values (a "foo>=1" passed
+// with the fix never firing in this job). "name:abs>=1" opts out for a rule that checks a total or a state (a switch read back,
+// a cumulative counter). A delta rule with no start reading, or a counter missing at start, FAILs (unknown is not PASS).
+export function checkRequireDelta(s: string, start: Record<string, unknown> | null | undefined, end: Record<string, unknown> | null | undefined): string[] {
+  const fails: string[] = [];
+  for (const r of parseRequire(s)) {
+    const rule = `${r.name}${r.abs ? ':abs' : ''}${r.op}${r.value}`;
+    if (r.abs || r.name.startsWith('@') || /_ready$/.test(r.name)) { fails.push(...checkRequire(`${r.name}${r.op}${r.value}`, end)); continue; }
+    const pick = (a: Record<string, unknown> | null | undefined) => a?.[r.name] ?? a?.[r.name.replace(/\.(\d+)$/, '_$1')];
+    const e = pick(end), b = pick(start);
+    if (typeof e !== 'number') { fails.push(`${r.name} missing`); continue; }
+    if (!start) { fails.push(`${rule}: UNKNOWN, no start reading of the counters (use ${r.name}:abs for a total)`); continue; }
+    if (typeof b !== 'number') { fails.push(`${rule}: UNKNOWN, ${r.name} missing at start (use ${r.name}:abs for a total)`); continue; }
+    fails.push(...checkRequire(`${r.name}${r.op}${r.value}`, { [r.name]: e - b }).map(x => `${x} as change ${b} -> ${e}`));
+  }
+  return fails;
 }
 
 // Failed rules as text; [] = all hold. A counter missing from the answer fails (old agent or wrong name).
@@ -141,6 +160,18 @@ if (import.meta.url === `file:///${process.argv[1]?.replace(/\\/g, '/').replace(
   assert.deepEqual(checkRequire('c==0', {}), ['c missing']);
   assert.deepEqual(checkRequire('c==-1', { c: -1 }), []);
   assert.throws(() => parseRequire('a=>1'), /not name<op>number/);
+  // fixesRequire by change: rewind-cumulative (5 -> 5) FAILs, +2 passes, no start reading FAILs, :abs keeps the old total check
+  assert.deepEqual(checkRequireDelta('a>=1', { a: 5 }, { a: 5 }), ['a=0 (want >=1) as change 5 -> 5']);
+  assert.deepEqual(checkRequireDelta('a>=1,b<5000', { a: 5, b: 1 }, { a: 7, b: 4000 }), []);
+  assert.match(checkRequireDelta('a>=1', null, { a: 7 })[0], /UNKNOWN, no start reading/);
+  assert.match(checkRequireDelta('a>=1', { b: 1 }, { a: 7 })[0], /UNKNOWN, a missing at start/);
+  assert.deepEqual(checkRequireDelta('a:abs>=1', null, { a: 5 }), []);
+  assert.deepEqual(checkRequireDelta('a:abs>=9', { a: 5 }, { a: 5 }), ['a=5 (want >=9)']);
+  assert.deepEqual(checkRequireDelta('x_ready>=1', { x_ready: 1 }, { x_ready: 1 }), []);
+  assert.deepEqual(checkRequireDelta('c==0', { c: 1 }, {}), ['c missing']);
+  assert.deepEqual(checkRequireDelta('p.1>=1', { p_1: 2 }, { p_1: 3 }), []);
+  assert.deepEqual(parseRequire('a:abs>=1'), [{ name: 'a', op: '>=', value: 1, abs: true }]);
+  assert.throws(() => parseRequire('a:abs:abs>=1'), /not name<op>number/);
   assert.deepEqual(numericFields({ a: 1, b: true, c: 'x', d: [1] }), { a: 1, b: true });
   const tally = stepTally([{ cmd: 'v', r: { ok: true, result: { queued: false } } }, { cmd: 'v', r: { ok: true, result: { queued: true } } },
     { cmd: 'v', r: { ok: false } }, { cmd: 'w', r: { ok: true, result: null } }]);
@@ -155,7 +186,7 @@ if (import.meta.url === `file:///${process.argv[1]?.replace(/\\/g, '/').replace(
   assert.deepEqual(checkRequire('tdOn>=1', td), ['tdOn=0 (want >=1)']);
   assert.deepEqual(checkRequire('@tdOn>=1,@bcFills>=1,bcHits>=1', td), []);
   assert.deepEqual(checkRequire('@jitRegionKB>=4096', td), ['@jitRegionKB missing']);
-  assert.deepEqual(parseRequire('@x.1>=2'), [{ name: '@x.1', op: '>=', value: 2 }]);
+  assert.deepEqual(parseRequire('@x.1>=2'), [{ name: '@x.1', op: '>=', value: 2, abs: false }]);
   assert.throws(() => parseRequire('@@x>=1'), /not name<op>number/);
   assert.throws(() => parseRequire('x@>=1'), /not name<op>number/);
   assert.equal(startupDeltaLint('tdOn>=1,bcHits>=1,@jitRegionKB>=4096').length, 1);

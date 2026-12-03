@@ -1,0 +1,29 @@
+{
+ "note": "/native counter wdMismatch (camel case, not \"mismatch\")",
+ "queue": "fx",
+ "job": {
+  "id": "a"
+ },
+ "row": {
+  "job": "a",
+  "pass": true,
+  "exitCode": 0,
+  "start": "fresh",
+  "crashed": false,
+  "timedOut": false,
+  "verdict": [
+   "PASS: profile"
+  ],
+  "counters": {
+   "delta": {
+    "wdMismatch": 2,
+    "wdRuns": 40
+   }
+  }
+ },
+ "expect": {
+  "kind": "MISMATCH",
+  "suggest": "suggest OFF",
+  "agent": true
+ }
+}

@@ -1,0 +1,63 @@
+{
+ "note": "noisy row + a-rerun that passes: the rerun counts",
+ "queue": "qq-fx",
+ "queueJson": {
+  "jobs": [
+   {
+    "id": "a"
+   },
+   {
+    "id": "b"
+   }
+  ]
+ },
+ "jsonlLines": [
+  {
+   "job": "a",
+   "pass": false,
+   "exitCode": 0,
+   "start": "fresh",
+   "crashed": false,
+   "timedOut": false,
+   "verdict": [
+    "FAIL: profile 10 min, seed 12345 (rng-compare.ts)",
+    "FAIL: noisy machine early: machine load: other CPU mean 10.8% max 15% (grep 12.4, claude 0.7, audiodg 0.2), TS3W 12.0%, clock 184% -> min 182% (3 samples): NOT comparable: other CPU 10.8% >= 10%; game CPUs 4-15: others 23.2%, rest CPUs 25.5% busy, TS3W pinned 3/3 samples; clock avg/min 4223/4201 MHz; GPU 3D 14.0% (others 0.7%), video decode 0.0%; noise: high (other apps 23.2% of game CPUs, NOT comparable (load or clock)); child stopped"
+   ],
+   "error": "noisy machine early: other CPU 14%",
+   "noise": "high",
+   "rerun": "a-rerun"
+  },
+  {
+   "job": "b",
+   "pass": true,
+   "exitCode": 0,
+   "start": "fresh",
+   "crashed": false,
+   "timedOut": false,
+   "verdict": [
+    "PASS: ok",
+    "ts3fixes activity: k 0->3"
+   ]
+  },
+  {
+   "job": "a-rerun",
+   "pass": true,
+   "exitCode": 0,
+   "start": "fresh",
+   "crashed": false,
+   "timedOut": false,
+   "verdict": [
+    "PASS: ok",
+    "ts3fixes activity: k 0->3"
+   ],
+   "rerunOf": "a"
+  }
+ ],
+ "expect": {
+  "jobs": {
+   "a-rerun": "PASS",
+   "b": "PASS"
+  },
+  "agent": false
+ }
+}

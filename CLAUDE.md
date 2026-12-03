@@ -33,6 +33,7 @@ See `PLAN.md` ("Where things stand" and "Next tasks"): it is the source of truth
 
 ## Working style
 - **The main agent is only the orchestrator:** it hands work off to sub-agents as much as possible (triage, static analysis, fixes, builds, merges, syncs, releases, queue and doc work) and does the work itself only when a sub-agent cannot (`AGENTS.md` Rules, "Main agent orchestrates").
+- **Token discipline (always):** one task per fresh agent with a handoff (stop past ~120k context), no agent waits on a game job (`chain.ts` runs queues, `verdict.ts` reads them, agents only for FAIL/HOLLOW), Sonnet for mechanical work and Opus only for RE/root cause/design, one final report per agent (`AGENTS.md` Rules, "Token discipline").
 - Rodney wants every avenue tried, including binary patches and DLL hooks.
 - Mark claims as verified, community-reported, or inferred, and confirm inferred ones in the disassembly or by measurement.
 - Change one thing at a time and compare against the baseline table.

@@ -1257,11 +1257,15 @@
             {
               "path": "streak",
               "atLeast": 2
+            },
+            {
+              "path": "held_min",
+              "atLeast": 25
             }
           ],
           "everyS": 1,
           "maxS": 60,
-          "hollow": "Wogan never held the boxed strand spot (moved, routing, queued or not standing on every poll)"
+          "hollow": "Wogan never held the boxed strand spot for 25 sim-minutes (moved, routing, queued or not standing; re-stranded each time)"
         }
       },
       {
@@ -1280,7 +1284,7 @@
         "args": {
           "sim": "Wogan Hemlock"
         },
-        "note": "v9 2026-11-25 TEST-ONLY (Rodney: forced idle check): sim clock +1 h while he is still on the boxed spot, so the next StuckWatchdog pass runs CheckIdle (queue, A1 / sync verdict, Act) unchanged with only the 60 sim-minute idle timer skipped; the timer itself is NOT covered by this repro. v8 (wdasync-stuck-rerun2-1125, 3/3) lost him 1-5 s after the strand: interaction Go Home, routing, 50-61 m off, HoldingUmbrella in 2 of 3; who moved him (from the logs): EA Go Home (no ts3fixes watchdog / go-home-shortcut moved line for him in any ts3native.log; try 1 has one unseen-fallback plan mark for his route, ufplan kind 0 203 ms marked Wogan Hemlock own task); how he left the counter ring is not shown."
+        "note": "v10 2026-12-03 (EA v0.3.3 gate, 2.1 min FAIL left_unjudged, as v9 1/3 on Steam and EA 11-25): the strand_box hold was met after 1 s (~7 sim-minutes at Triple), shorter than one StuckWatchdog pass (10 sim-minutes), so no pass had recorded him still before the jump; CheckIdle's still timer then started after the jump and EA Go Home took him ~6 s later. The hold now also needs held_min >= 25 (sim-minutes on the spot since the first held poll: at least one full pass), and this step reports held_min_before. v9 2026-11-25 TEST-ONLY (Rodney: forced idle check): sim clock +1 h while he is still on the boxed spot, so the next StuckWatchdog pass runs CheckIdle (queue, A1 / sync verdict, Act) unchanged with only the 60 sim-minute idle timer skipped; the timer itself is NOT covered by this repro. v8 (wdasync-stuck-rerun2-1125, 3/3) lost him 1-5 s after the strand: interaction Go Home, routing, 50-61 m off, HoldingUmbrella in 2 of 3; who moved him (from the logs): EA Go Home (no ts3fixes watchdog / go-home-shortcut moved line for him in any ts3native.log; try 1 has one unseen-fallback plan mark for his route, ufplan kind 0 203 ms marked Wogan Hemlock own task); how he left the counter ring is not shown."
       },
       {
         "cmd": "sim_strand",

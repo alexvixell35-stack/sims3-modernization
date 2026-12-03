@@ -2,6 +2,58 @@
 
 Player-facing changes per release. Each `## vX.Y.Z` section becomes the GitHub release notes for that tag (`.github/workflows/build.yml`).
 
+## v0.3.3 (2026-12-03, stable release)
+
+A stable release on top of v0.3.2: all eight parts of the script compiler are now on, the script stack is 128 frames deep instead of a smaller limit, the unseen bar service works again, many more fixes for Sims you do not control (by Dalexlol), and the EA app 1.69.47 gets the same crash guards and diagnostics as Steam. Sims you play keep the game's own behavior. There is no new overall speed number in this release: no new timing run was made for it, so the v0.3.1 table in the README stands. Everything from v0.3.0 to v0.3.2 stays.
+
+### Download
+
+- `ts3native-v0.3.3.zip` (Steam 1.67): `ts3native.asi` and `ts3native.ini`; replace both. The log shows `ts3native 0.36.310-m1203d`.
+- `ts3native-ea169-v0.3.3.zip` (EA app 1.69.47, `TS3.exe`): `ts3native.asi`, `ts3native.ini` and an EA `ts3fixes.package`; replace all three. EA app (1.69) players: use `ts3native-ea169-v0.3.3.zip`. It includes its own ts3fixes.package built for EA; use it instead of the Steam one.
+- `ts3fixes.package`: replace the v0.3.2 file.
+- Same setup as before (Apex Radiance with its RTX Remix bridge recommended), and nothing of ours is written into your save.
+
+### New
+
+- **The script compiler is complete.** The last parts of the compiler for hot script methods are on: value-type calls, the lazy return path, yield bodies with their clauses, the small-integer template and the yield-body inline, plus the core-mod match. Methods stay compiled across more of the game's own loops. Checked in game on the Bridgeport save, with save and reload.
+- **Deeper script stack (by Dalexlol, PR #816).** A script call chain may now nest 128 frames inside one interpreter step, so a deep mod or EA call chain no longer overflows the stack and breaks a Sim. On Steam and the EA app; the retail 1.67 build skips it.
+- **Unseen bar service works again.** NPC Sims you cannot see who order at a bar get their drink and food and leave, instead of waiting at the counter. The fix is in how the game's run-behavior step is called.
+- **A faster door check for the route worker (`[DoorFast] Mode=1`, by Dalexlol, PR #395).** It compares our prediction of the game's door answer with the real answer and counts mismatches. It does not answer in the game's place in this release: the answering mode (Mode 2) showed a mismatch in a test and stays off until that is understood.
+
+### Sims you do not control
+
+Fixes by Dalexlol (PRs #669 to #785 and others), tested by him in soak runs and repros; our side only checked that they are exact for your household. On by default:
+- Fewer wait loops: NPC Sims queue for a free seat, slot or twin fixture, take the next free slot after a failed one, and give up stalled errands after a few game hours.
+- Family and shared places: families use bathrooms with a private fixture together, share a fridge and a sink, and a puddle being mopped is not mopped twice.
+- Partners and social: partners walk to each other instead of waiting, and WooHoo and paired social partners snap into place (household Sims only when unseen).
+- Skating, stairs and doors: skaters leave the ice at the game's own time-out, NPCs flow straight into stairs, venue gender doors and the door service answer are covered.
+- Costs: several hourly passes are linear instead of quadratic, nearest-lot searches are lazy, and stuck-check and watchdog work defers when busy.
+- Create-a-Sim: outfits after the game's copy step, physique, default skin, the elevator light rig and an options apply that does nothing.
+
+### EA app 1.69.47
+
+More of the Steam features now run on the EA app, where they were off before: the swarm guard, the yield-refusal diagnostic, the heap-call crash tag (and the Apex lamp crash count), the stale-write guard for S3SS, the exit-hook diagnostic, the cold-park for the allocation shadow, and the deeper script stack. The EA build reports the same `ts3native` version as Steam.
+
+### EA app only: still off
+
+Features that are on in Steam but still not ported to the EA app (docs/369): about 24 default-off features and some diagnostics have no address rows on 1.69.47 yet. The timing diagnostic `[Diag] ModTimeHz` is held at 0 on EA until an EA run covers it. Nothing that is on in Steam by default is silently missing on the EA app any more.
+
+### Known issues
+
+- A rare yield script error can show up at quit or when switching worlds. The game continues; it is being looked at.
+- Rare EA bug: if a boat is removed while an NPC is still sitting in it, getting out of the boat can show a script error (vanilla does the same). A guard (`kBoatRouteNull`, off by default) is being tested for the next release.
+- The door fast path's answering mode (`[DoorFast] Mode=2`) showed a mismatch in a test and is off. Mode=1 ships.
+- Apex Radiance 4.1.0: see the v0.3.2 note; update Apex if you see the lamp crash.
+- Everything listed under v0.3.0's, v0.3.1's and v0.3.2's known issues still applies.
+
+### Thanks
+
+Dalexlol, for the fixes for Sims you do not control, the door fast path and the deeper script stack (PRs #395, #669 to #785, #816).
+
+### Tested
+
+Steam 1.67 with Apex Radiance and its RTX Remix bridge, on the exact files above: the final suite on set m1203d (the stable gate, `v033-final-suite-1203`), the bar-service and compiler read-backs, and the save matrix. EA app 1.69.47 (laptop run): the parity items and the Depth128 rows; the EA suite (`ea2`) passed the release save matrix, the natural Isla Paradiso run and the book-carry crowd check, and the watchdog repro passed on both Steam and the EA app (the EA repro is still flaky and tracked). The results are listed in `docs/release-notes/v0.3.3.md`. We do not publish new speed numbers for this release.
+
 ## v0.3.2 (2026-11-25, maintenance release)
 
 A maintenance release on top of v0.3.1: mostly fixes for stuck Sims, crashes and mod compatibility, plus many fixes for Sims you do not control (townies, pets, boats, firefighters). Sims you play keep the game's own behavior. There is no new overall speed number in this release: no timing run was made for it, so the v0.3.1 table in the README stands. Everything from v0.3.0 and v0.3.1 stays.
@@ -26,7 +78,6 @@ A maintenance release on top of v0.3.1: mostly fixes for stuck Sims, crashes and
 ### Sims you do not control
 
 Fixes by Dalexlol (PRs #478 to #592, #605 to #618, #622, #623, #632) unless noted. Each was tested by him in soak runs and repros; our side only checked that they are exact for your household. On by default:
-- **Door fast path for the route worker (`[DoorFast] Mode=2` + `doormirror`, on; by Dalexlol, PR #395, docs/269).** With the ts3fixes door mirror on, ts3native predicts EA's answer to the route worker's door asks for rules it can prove (plain doors, rule-free portals, elevators, single-gender doors, ladders, diving boards, non-Sim routers): Mode 1 compares only, Mode 2 answers NPC asks without the sim-thread round trip and still asks every 16th; household Sims always get the real ask and the first mismatch stops answers for the session. His runs: 0 mismatches in every shadow and answer run (IP, BP, SV); no hitch gain proven yet.
 
 - Townies you cannot see: drive off and park without long walks, enter rabbit holes without the trip, arrive at visits and community lots at once, skip repeated safe-spot searches, snap to the planned lane or trip end, choose a nearer community lot, and relax a failed plan instead of looping.
 - Boats: boat trips, placing and unsticking boats, houseboat gangway rescue and a cap on endless boat roaming.

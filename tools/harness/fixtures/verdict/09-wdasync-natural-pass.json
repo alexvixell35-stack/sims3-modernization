@@ -1,0 +1,59 @@
+{
+ "note": "wdasync-fix2-1110 ip-natural-combined: PASS, repro events fired",
+ "queue": "wdasync-fix2-1110",
+ "job": {
+  "id": "ip-natural-combined-wdfix2",
+  "run": {
+   "script": [
+    "verify-shortcut.ts",
+    "--name",
+    "unseenboatstart",
+    "--on",
+    "unseenboat,unseenboatstart,boatreplanlog,watchdogasync,watchdogasyncshadow,watchdoglockskip",
+    "--tries",
+    "15",
+    "--minutes",
+    "30",
+    "--soft-tries",
+    "--require",
+    "watchdogasync_shadow_mismatch<1,watchdogasync_shadow_runs>=1,watchdogasync_started>=1"
+   ]
+  },
+  "nativeRequire": "kdScopeN>=1,watchdogs<=0,arStartedPlanFromPoint>=1,wdJobN>=1,arWdPass>=1"
+ },
+ "row": {
+  "job": "ip-natural-combined-wdfix2",
+  "pass": true,
+  "exitCode": 0,
+  "verdict": [
+   "PASS (soft tries): unseenboatstart 14 of 15 tries; recent: Phillip Han => route goal (unseenfb, cut plan) | Karlie Goldberg => Cruzita's Groceries and Diner from Holiday House - 3br, 1ba | Florita Hernandez => Cruzita's Groceries and Diner from Fiesta House - 1br, 2ba | Matteo Torres => Smuggler's Lair from Casita Azulita - 0br, 1ba | Doug Rodel => Cruzita's Groceries and Diner from Casa del Sol, 2br, 2ba | Alfonso Alto => route goal (unseenfb, cut plan)",
+   "PASS: repro events fired",
+   "PASS: no forbidden log lines",
+   "PASS: 0 new script errors (max 0, 1 known EA ignored)"
+  ],
+  "crashed": false,
+  "timedOut": false,
+  "noise": "medium",
+  "na": false,
+  "counters": {
+   "delta": {
+    "asyncStarted": 18072,
+    "asyncRefused": 241,
+    "asyncCollected": 18059,
+    "asyncDropped": 9,
+    "asyncUs": 578638826,
+    "asyncPumpUs": 94336897,
+    "asyncPumpWaits": 60929,
+    "asyncRefusedM1Pending": 72,
+    "asyncSkipped": 4,
+    "asyncBackoffs": 195,
+    "asyncQueueMax": 8
+   }
+  }
+ },
+ "expect": {
+  "kind": "PASS",
+  "suggest": "suggest ON",
+  "agent": false
+ }
+}

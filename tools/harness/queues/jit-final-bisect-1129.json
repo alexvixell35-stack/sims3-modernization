@@ -1,0 +1,253 @@
+{
+  "note": "Switch bisect for the bp-jit-final-m1-reload FAIL (1x NotSupportedException \"Attempting to yield in a non-yielding context!\" at Services.Simulate sim_sleep during the first quit-to-menu, 2026-11-29). NOT RUN: needs Rodney's ok bisect. One switch off per job, 4 save-reload cycles (the error hit 1 of 2 unloads, so one clean 2-cycle run proves little). Run the NewVt job first.",
+  "agentPackage": "game-copy/ts3agent.package.harness-etdiag-1129",
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "bp-jit-bisect-nonvt-m1-reload",
+      "note": "[est 26 min] jit-final set with [MonoJit] NewVt=0 only; else as bp-jit-final-m1-reload, 4 cycles. PASS (0 script errors) + the yb job FAIL points at NewVt with yield bodies.",
+      "asi": "game-copy/ts3native.asi.jit-1129",
+      "iniBase": "game-copy/ts3native.ini.jit-1129",
+      "fixesPackage": "game-copy/ts3fixes.package.harness-etdiag-1129",
+      "pinReason": "master final JIT set: asi 0.36.308-jit1129 + shipped ini (builds.json ts3native.asi.jit-1129 / ts3native.ini.jit-1129), ts3fixes + ts3agent harness-etdiag-1129",
+      "stopQueueOnFail": true,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "save": "Baseline-BP-Spring",
+      "ini": {
+        "MemDiag.Enabled": 1,
+        "UserDiag.Enabled": 1,
+        "MonoJit.NewVt": 0
+      },
+      "logRequire": {
+        "^ts3native 0\\.36\\.308-jit1129 ": 1,
+        "^jit: compiled ": 1,
+        "^jit: refusals by reason \\(first tick\\)": 1,
+        "^OK   mono jit yield bodies \\(docs/537 .{1,2}36(, .{1,2}37)?\\): YieldBodies=1, \\d+ rows; region code only": 1,
+        "^OK   mono jit i8 templates \\(docs/537 .{1,2}39\\): I8Tmpl=1, 21 templates": 1,
+        "^OK   mono jit yield-body inlining \\(docs/537 .{1,2}39\\): YbInline=1, 4 keys": 1,
+        "^jit: LazyRetVt=1: ret\\.vt returns natively.*rows in force$": 1,
+        "^jit: lazy ret\\.vt \\S+ \\(\\d+ bytes\\)": 1,
+        "^OK   mono jit \\(docs/527\\): Mode=1, .*NewVt=0, ": 1,
+        "^OK   mono jit \\(docs/527\\): Mode=1, .*VtOps=1, ": 1
+      },
+      "logForbid": {
+        "jit verify MISMATCH": 0,
+        "jit: fault": 0,
+        "jit verify: .* off for the session": 0,
+        "^FAIL mono jit": 0
+      },
+      "scriptErrorsMax": 0,
+      "run": {
+        "script": [
+          "save-reload.ts",
+          "--world",
+          "BP",
+          "--play",
+          "4",
+          "--after",
+          "2",
+          "--cycles",
+          "4",
+          "--no-direct",
+          "--name",
+          "SaveReload-BP-jitfinal",
+          "--native",
+          "jitRegionKB,jitFaults,jitMismatch,jitRefused",
+          "--native-flat",
+          "jitCodeKB:1024,jitMethods:256,jitLazyBodies:256",
+          "--fixes-on",
+          "errortrapspreaddiag",
+          "--fixes-report",
+          "etspread"
+        ]
+      },
+      "timeoutMin": 50
+    },
+    {
+      "id": "bp-jit-bisect-noyb-m1-reload",
+      "note": "[est 26 min] jit-final set with [MonoJit] YieldBodies=0 only (YieldBodiesClauses and YbInline then do nothing); else as bp-jit-final-m1-reload, 4 cycles.",
+      "asi": "game-copy/ts3native.asi.jit-1129",
+      "iniBase": "game-copy/ts3native.ini.jit-1129",
+      "fixesPackage": "game-copy/ts3fixes.package.harness-etdiag-1129",
+      "pinReason": "master final JIT set: asi 0.36.308-jit1129 + shipped ini (builds.json ts3native.asi.jit-1129 / ts3native.ini.jit-1129), ts3fixes + ts3agent harness-etdiag-1129",
+      "stopQueueOnFail": true,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "save": "Baseline-BP-Spring",
+      "ini": {
+        "MemDiag.Enabled": 1,
+        "UserDiag.Enabled": 1,
+        "MonoJit.YieldBodies": 0
+      },
+      "logRequire": {
+        "^ts3native 0\\.36\\.308-jit1129 ": 1,
+        "^jit: compiled ": 1,
+        "^jit: refusals by reason \\(first tick\\)": 1,
+        "OK   mono jit \\(docs/527\\): Mode=1, .*VtOps=1, .*NewVt=1, ": 1,
+        "^OK   mono jit i8 templates \\(docs/537 .{1,2}39\\): I8Tmpl=1, 21 templates": 1,
+        "^jit: LazyRetVt=1: ret\\.vt returns natively.*rows in force$": 1,
+        "^jit: lazy ret\\.vt \\S+ \\(\\d+ bytes\\)": 1
+      },
+      "logForbid": {
+        "jit verify MISMATCH": 0,
+        "jit: fault": 0,
+        "jit verify: .* off for the session": 0,
+        "^FAIL mono jit": 0
+      },
+      "scriptErrorsMax": 0,
+      "run": {
+        "script": [
+          "save-reload.ts",
+          "--world",
+          "BP",
+          "--play",
+          "4",
+          "--after",
+          "2",
+          "--cycles",
+          "4",
+          "--no-direct",
+          "--name",
+          "SaveReload-BP-jitfinal",
+          "--native",
+          "jitRegionKB,jitFaults,jitMismatch,jitRefused",
+          "--native-flat",
+          "jitCodeKB:1024,jitMethods:256,jitLazyBodies:256",
+          "--fixes-on",
+          "errortrapspreaddiag",
+          "--fixes-report",
+          "etspread"
+        ]
+      },
+      "timeoutMin": 50
+    }
+  ],
+  "regexCases": {
+    "^OK   mono jit yield bodies \\(docs/537 .{1,2}36(, .{1,2}37)?\\): YieldBodies=1, \\d+ rows; region code only": {
+      "match": [
+        "OK   mono jit yield bodies (docs/537 §36): YieldBodies=1, 10 rows; region code only (calls, rets and yield opcodes exit to EA), no clause bodies, never verified",
+        "OK   mono jit yield bodies (docs/537 §36, §37): YieldBodies=1, 16 rows; region code only (calls, rets and yield opcodes exit to EA), YieldBodiesClauses=1 (6 clause rows: handler bodies stay EA's, runs end at clause boundaries), never verified"
+      ],
+      "noMatch": [
+        "OK   mono jit yield bodies (docs/537 §34): YieldBodies=1, 10 rows; region code only (calls, rets and yield opcodes exit to EA), no clause bodies, never verified"
+      ]
+    },
+    "^OK   mono jit i8 templates \\(docs/537 .{1,2}39\\): I8Tmpl=1, 21 templates": {
+      "match": [
+        "OK   mono jit i8 templates (docs/537 §39): I8Tmpl=1, 21 templates (ldc.i8 and the i8 compare-and-branches, short and long)"
+      ],
+      "noMatch": [
+        "OK   mono jit i8 templates (docs/537 §39): I8Tmpl=1, 0 templates (ldc.i8 and the i8 compare-and-branches, short and long)"
+      ]
+    },
+    "^OK   mono jit yield-body inlining \\(docs/537 .{1,2}39\\): YbInline=1, 4 keys": {
+      "match": [
+        "OK   mono jit yield-body inlining (docs/537 §39): YbInline=1, 4 keys (GameUtils.IsInstalled, Lot.UpdateDoorPrivacy guard, SimClock.get_CurrentTicks bound, List`1.get_Count with Inline=2)"
+      ],
+      "noMatch": [
+        "OK   mono jit yield-body inlining (docs/537 §38): YbInline=1, 4 keys (GameUtils.IsInstalled, Lot.UpdateDoorPrivacy guard, SimClock.get_CurrentTicks bound, List`1.get_Count with Inline=2)"
+      ]
+    },
+    "^jit: compiled ": {
+      "match": [
+        "jit: compiled System.Single.IsNaN: 6 positions, 5 native, 1 exits, 357 bytes, lazy body"
+      ],
+      "noMatch": [
+        "jit: refusals by reason (first tick): none; code region 36 of 12288 KB, 19 methods, 0 refused \"code region full\" asking 0 KB"
+      ]
+    },
+    "^jit: refusals by reason \\(first tick\\)": {
+      "match": [
+        "jit: refusals by reason (first tick): none; code region 36 of 12288 KB, 19 methods, 0 refused \"code region full\" asking 0 KB",
+        "jit: refusals by reason (first tick): none; code region 47 of 12288 KB, 19 methods, 0 refused \"code region full\" asking 0 KB"
+      ],
+      "noMatch": [
+        "jit: refusals by reason (save): none; code region 36 of 12288 KB, 19 methods, 0 refused \"code region full\" asking 0 KB"
+      ]
+    },
+    "jit verify MISMATCH": {
+      "match": [
+        "jit verify MISMATCH Sims3.Gameplay.Core.Lot.Simulate at word 12"
+      ],
+      "noMatch": [
+        "jit verify: 1200 checks, 0 mismatches"
+      ]
+    },
+    "jit: fault": {
+      "match": [
+        "jit: fault at 0x12345678 in Sims3.Gameplay.Core.Lot.Simulate, recovered"
+      ],
+      "noMatch": [
+        "jit: compiled System.Single.IsNaN: 6 positions, 5 native, 1 exits, 357 bytes, lazy body"
+      ]
+    },
+    "jit verify: .* off for the session": {
+      "match": [
+        "jit verify: 3 mismatches, off for the session"
+      ],
+      "noMatch": [
+        "jit verify: 1200 checks, 0 mismatches"
+      ]
+    },
+    "^FAIL mono jit": {
+      "match": [
+        "FAIL mono jit clause lazy: bad table"
+      ],
+      "noMatch": [
+        "OK   mono jit (docs/527): Mode=1, 254 templates (Groups=1023), 117 list rows, VerifyEvery=16, code region 12288 KB (CodeKB), 8192 methods (MaxMethods), Direct=2 (docs/537), Trap=0, VtOps=0, CallExit=0, NewVt=0, Count=0, FastCopy=0, Ldsflda=0, BoundCall=0x3, ClauseLazy=1, RetTeardown=0, FaultRecover=1, YRows=0"
+      ]
+    },
+    "^ts3native 0\\.36\\.308-jit1129 ": {
+      "match": [
+        "ts3native 0.36.308-jit1129 2026-11-29 16:00:00"
+      ],
+      "noMatch": [
+        "ts3native 0.36.308-lrv1129d 2026-11-29 14:45:46",
+        "ts3native 0.36.308-jit1129x 2026-11-29 16:00:00"
+      ]
+    },
+    "^jit: LazyRetVt=1: ret\\.vt returns natively.*rows in force$": {
+      "match": [
+        "jit: LazyRetVt=1: ret.vt returns natively from lazy bodies (docs/537 §35); 17 get_Current rows in force"
+      ],
+      "noMatch": [
+        "jit: LazyRetVt=1: ret.vt returns natively from lazy bodies (docs/537 §35); 17 get_Current rows off (need Direct=1, NewVt=1 and VtOps=1)"
+      ]
+    },
+    "OK   mono jit \\(docs/527\\): Mode=1, .*VtOps=1, .*NewVt=1, ": {
+      "match": [
+        "OK   mono jit (docs/527): Mode=1, 259 templates (Groups=2047), 117 list rows, VerifyEvery=16, code region 12288 KB (CodeKB), 8192 methods (MaxMethods), Direct=2 (docs/537), Trap=0, VtOps=1, CallExit=0, NewVt=1, Count=0, FastCopy=0"
+      ],
+      "noMatch": [
+        "OK   mono jit (docs/527): Mode=1, 259 templates (Groups=2047), 117 list rows, VerifyEvery=16, code region 12288 KB (CodeKB), 8192 methods (MaxMethods), Direct=2 (docs/537), Trap=0, VtOps=0, CallExit=0, NewVt=0, Count=0"
+      ]
+    },
+    "^jit: lazy ret\\.vt \\S+ \\(\\d+ bytes\\)": {
+      "match": [
+        "jit: lazy ret.vt System.Collections.Generic.List`1.get_Item (28 bytes)"
+      ],
+      "noMatch": [
+        "jit: lazy ret.vt  (28 bytes)"
+      ]
+    },
+    "^OK   mono jit \\(docs/527\\): Mode=1, .*NewVt=0, ": {
+      "match": [
+        "OK   mono jit (docs/527): Mode=1, 254 templates (Groups=1023), 117 list rows, VerifyEvery=16, code region 8192 KB (CodeKB), 4096 methods (MaxMethods), Direct=2 (docs/537), Trap=0, VtOps=0, CallExit=0, NewVt=0, Count=0, FastCopy=0, Ldsflda=0, BoundCall=0x3, ClauseLazy=1, RetTeardown=0, FaultRecover=1, YRows=0"
+      ],
+      "noMatch": [
+        "OK   mono jit (docs/527): Mode=1, 259 templates (Groups=2047), 117 list rows, VerifyEvery=16, code region 12288 KB (CodeKB), 8192 methods (MaxMethods), Direct=2 (docs/537), Trap=0, VtOps=1, CallExit=0, NewVt=1, Count=0, FastCopy=0, Ldsflda=0, BoundCall=0x3, ClauseLazy=1, RetTeardown=0, FaultRecover=1, YRows=0"
+      ]
+    },
+    "^OK   mono jit \\(docs/527\\): Mode=1, .*VtOps=1, ": {
+      "match": [
+        "OK   mono jit (docs/527): Mode=1, 259 templates (Groups=2047), 117 list rows, VerifyEvery=16, code region 12288 KB (CodeKB), 8192 methods (MaxMethods), Direct=2 (docs/537), Trap=0, VtOps=1, CallExit=0, NewVt=1, Count=0, FastCopy=0, Ldsflda=0, BoundCall=0x3, ClauseLazy=1, RetTeardown=0, FaultRecover=1, YRows=0"
+      ],
+      "noMatch": [
+        "OK   mono jit (docs/527): Mode=1, 254 templates (Groups=1023), 117 list rows, VerifyEvery=16, code region 8192 KB (CodeKB), 4096 methods (MaxMethods), Direct=2 (docs/537), Trap=0, VtOps=0, CallExit=0, NewVt=0, Count=0, FastCopy=0, Ldsflda=0, BoundCall=0x3, ClauseLazy=1, RetTeardown=0, FaultRecover=1, YRows=0"
+      ]
+    }
+  }
+}

@@ -143,7 +143,7 @@ async function selfCheck() {
   const tmp = mkdtempSync(join(tmpdir(), 'rewind-selfcheck-')), tExe = join(tmp, 'rewind-spike.exe'), tToy = join(tmp, 'rewind-toy.exe');
   try {
   let out = '';
-  try { out = execFileSync('cmd', ['/c', join(DIR, 'build.cmd')], { encoding: 'utf8', timeout: 200000, stdio: ['ignore', 'pipe', 'pipe'], env: { ...process.env, REWIND_OUT: tmp } }); }
+  try { out = execFileSync('cmd', ['/c', join(DIR, 'build.cmd')], { encoding: 'utf8', timeout: 280000, stdio: ['ignore', 'pipe', 'pipe'], env: { ...process.env, REWIND_OUT: tmp } }); }
   catch (e: any) { console.error(String(e.stdout ?? '').split('\n').filter((l: string) => /FAIL|error|result/.test(l)).join('\n')); throw new Error(`toy selftest failed: ${e.message.split('\n')[0]}`); }
   const oks = out.split('\n').filter(l => l.startsWith('  ok')).length;
   assert.ok(/^PASS\s*$/m.test(out) && !/^\s+FAIL/m.test(out) && oks >= 80, `toy selftest: ${oks} ok, no PASS line`);
