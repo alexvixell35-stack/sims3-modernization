@@ -175421,5 +175421,41 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
+  },
+  {
+    "id": "burnttilefloor-natural",
+    "bug": "SV-Spring active lot: 80 burnt tiles on an L2 floor with no route up; autonomy offers Sim+MopBurntTiles again after every failed try. In 4 local SV natural runs without the fix (2026-12-01 to 12-03, release defaults, mopunreachable on) 4690-6030 failed MopBurnt plans per 60 min, all FailedBecauseNoDestinationSpecified, all at one goal tile",
+    "fix": "ts3fixes BurntTileFloor.cs, burnttilefloor (default off, docs/277 s8): the goal tile of an autonomous MopBurnt whose last plan ends FailedBecauseNoDestinationSpecified is learned unreachable for 7 sim-days and left out of MopBurntTiles",
+    "save": "Baseline-SV-Spring",
+    "note": "Natural-play arm: only switches burnttilefloor on and lists the burnt tiles once; no push, so the Sims try on their own. Compare the MopBurnt routefail lines with switch-off SV natural runs. Cleanup only runs on a failed step, so the switch stays on for the natural play.",
+    "expect": "far fewer MopBurnt routefail lines than the off runs (2026-12-03: 902 and 920 per 60 min against 4690-6030); burnttile_learned > 0; burnttile_repeat small (19 and 32)",
+    "steps": [
+      {
+        "cmd": "patches",
+        "args": {
+          "burnttilefloor": true
+        },
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BurntTileCheck",
+          "args": [
+            "list"
+          ]
+        },
+        "note": "burnt tiles on the active lot: levels, floor, learned unreachable"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "burnttilefloor": false
+        },
+        "note": "back to the default"
+      }
+    ]
   }
 ]

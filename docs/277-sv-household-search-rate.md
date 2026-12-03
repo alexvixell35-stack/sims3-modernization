@@ -275,7 +275,7 @@ Hook points (all read-only; household Sims are only counted):
 - Repros `burnt-tile-floor-off` / `-on` force MopBurntTiles 3 times, 60 s apart, on the Keaton lot.
 - Queue `tools/harness/queues/burnttilefloor-sv-1116.json`: the off arm must show the routefail line for goal 1064.7,52.8,1243.2, the on arm must not.
 
-## 8. `burnttilefloor` design 2: EA's planner decides (2026-11-17, branch `bugfix/burnttile-reach-1117`, NOT RUN)
+## 8. `burnttilefloor` design 2: EA's planner decides (2026-11-17, branch `bugfix/burnttile-reach-1117`; natural play 2026-12-03, §8.4)
 
 ### 8.1 Why design 1 missed [verified data, cause inferred]
 
@@ -338,3 +338,36 @@ Hook points (all read-only; household Sims are only counted):
   `burnttile-reach-1117b`, same agent).
 - Seen in the list step: all 80 burnt tiles are L2, room 0 at their world position, with a solid floor (ledger I-497-1: an
   outdoor L2 floor, e.g. a deck or roof floor, with no route up; still inferred).
+
+### 8.4 Natural play (2026-12-03)
+
+rerun3 (forced, 2026-11-17) passed both arms: on arm `burnttile_learned` 0 -> 7, `burnttile_dropped` 0 -> 1870
+(`docs/data/results/2026-11-17-queue-burnttilefloor-sv-1116-rerun3-1117.md`). This section is the first natural play
+with the switch on: the Sims' own autonomy, no push.
+
+- Setup: two local SV-Spring jobs of 60 min (67 min with load), release defaults plus `Interp.Depth128=1` and
+  `EaCrashFixes.FglStaleObject=1`, build = master plus `bridgeguard` and `roundupgone`, seeds 27391 and 27392. Repro
+  `burnttilefloor-natural` switches the fix on and lists the tiles; no push. The jobs passed, so the switch stayed on
+  for the hour (`fixCensus`). `mopunreachable` was on in every run below, both arms.
+- Failed `MopBurnt` plans per run (ts3fixes `routefail` summary lines) [measured]:
+
+  | | Runs | Failed plans | Distinct goal tiles |
+  |---|---|---|---|
+  | off (1201g, 1202b, 1202f, 1202j; seeds 13-23) | 4 | 4690, 5544, 5578, 6030 (mean 5460) | 1 |
+  | on (1202k, 1202l) | 2 | 902, 920 | 80 |
+
+- Off, every failed plan aims at the same goal tile: Run always takes the first tile `World.GetBurntTiles` returns.
+  The two household Sims make all of them.
+- On, all 80 burnt tiles (all L2, from the list step) are tried, learned and left out. Counters
+  (hour 1 / hour 2): learned 432 / 428, tiles left out 284218 / 486160, lists that lost a tile 3948 / 6581, lists left
+  empty 1964 / 4521, NoDestination fails on a tile already learned 19 / 32 [measured]. Empty lists mean
+  `MopBurntTiles` was not offered at all.
+- Why ~900 remain [inferred]: an hour at ultra speed is ~36 sim-days, so the 7 sim-day memo expires ~5 times. Each
+  of the 80 tiles is learned ~5.4 times, and each learn costs ~2 failed plans (EA's try and its fallback with the
+  footprint check off): 432 x 2 + 19 = 883. A longer memo (28 sim-days) would cut the rest by about 4x, but a tile
+  that becomes reachable without a build/buy object change on the lot would be picked up later. Not tested.
+- The 19 / 32 repeats are probably plans already in flight when their tile was learned [inferred; not traced].
+- Script errors: 0 in both hours. The only ScriptError files were WishVariety status logs and NRaas ErrorTrap load
+  correction logs. No crash.
+- Household rule: only autonomous `MopBurntTiles` targets are filtered. The outcome is vanilla's: EA's planner already
+  finds no destination, so the tile is never mopped either way. Nothing is written to the save.
