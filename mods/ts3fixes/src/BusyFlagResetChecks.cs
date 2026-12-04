@@ -56,7 +56,7 @@ namespace Ts3Fixes
             if (lb == null || sBfLbRun == null) r += "no self-cleaning litter box in the world; ";
             else
             {
-                Sims3.Gameplay.Function f = (Sims3.Gameplay.Function)Delegate.CreateDelegate(typeof(Sims3.Gameplay.Function), lb, sBfLbRun);  // bind-ok: LitterBox.RunSelfCleanOneShotTask, private instance void()
+                Sims3.Gameplay.Function f = (Sims3.Gameplay.Function)Fixes.Bind(typeof(Sims3.Gameplay.Function), lb, sBfLbRun);  // LitterBox.RunSelfCleanOneShotTask, private instance void()
                 lb.StartOneShotFunction(f, GameObject.OneShotFunctionDisposeFlag.OnReset);
                 r += "litter box " + lb.ObjectId.Value + " self-clean started; ";
             }
