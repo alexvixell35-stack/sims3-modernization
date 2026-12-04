@@ -264,6 +264,13 @@ export const EXEMPT: Record<string, string> = {
   landmemoverify: DIAG,
   vehpick: 'docs/984 §3: VehPickCheck run sets the active Sim preferred vehicle to a home-lot bike and asks GetOwnedAndUsableVehicle with bAllowBikes false (EA answers the bike, fixed answers another vehicle or none; spool job s1921); with simler90 core mod installed EA already answers right',
   vehpickhh: 'household variant of vehpick (docs/984 §3), same check (the active Sim is household)',
+  limoleak: 'docs/984 §6: needs a FortuneTeller ScamArtist Sim at level 8+ (no such Sim in the test saves); counted in natural play ([6635] destroyed, [6637] would); no forced repro yet',
+  mailroute: 'docs/984 §6: RworldLeadsCheck run asks a mailbox route of a lot with no mailbox with doRoute false and reports null (fixed) or an unplanned route (EA); natural VisitLot result-10 rows in the run logs',
+  mailroutehh: 'household variant of mailroute (docs/984 §6), same check',
+  lockvisit: 'docs/984 §6: natural autonomous GoToLot failures to fully locked lots (6,753 result-18 rows in the run logs); counters 6645-6650; no forced repro yet',
+  lockvisithh: 'household variant of lockvisit (docs/984 §6), same counters',
+  islandmemo: 'docs/984 §6: RworldLeadsCheck run asks every lot twice (second pass hits, same answers as EA); result-identical memo',
+  islandmemoverify: DIAG,
 };
 
 // Every ts3fixes switch (a ShortcutOn("x") call or a SwDefault case in mods/ts3fixes/src) must be in the agent's names list,

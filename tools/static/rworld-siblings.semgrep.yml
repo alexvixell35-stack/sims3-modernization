@@ -57,3 +57,33 @@ rules:
               $V.Destroy();
           - pattern: $V is CarUFO
       - pattern: $S.GetOwnedAndUsableVehicle(...) as IOwnableVehicle
+  - id: unplanned-route-out-param-run
+    languages: [csharp]
+    severity: WARNING
+    message: >-
+      mailroute shape: a route handed back through `ref` by a doRoute-false helper is run when it is merely non-null,
+      without a test that its plan succeeded (the helper leaves an unplanned or failed route there).
+    patterns:
+      - pattern-either:
+          - pattern-inside: |
+              $L.RouteToMailbox(..., ref $R, doRoute: false);
+              ...
+          - pattern-inside: |
+              $L.RouteToMailbox(..., ref $R, false);
+              ...
+      - pattern-either:
+          - pattern: $A.DoRoute($R)
+          - pattern: $A.DoRouteWithFollowers($R, ...)
+  - id: per-call-object-count-predicate
+    languages: [csharp]
+    severity: INFO
+    message: >-
+      islandmemo shape: a static yes/no predicate about a lot answered by counting the lot's objects of one type on
+      every call (native Query_CountObjectsOnLot); a per-lot answer cleared on object add/remove would serve repeats.
+    patterns:
+      - pattern-inside: |
+          static bool $M(Lot $LOT) { ... }
+      - pattern-either:
+          - pattern: $LOT.CountObjects<$T>() != 0
+          - pattern: $LOT.CountObjects<$T>() > 0
+          - pattern: $LOT.GetObjects<$T>().Length > 0

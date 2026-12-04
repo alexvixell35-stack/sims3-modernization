@@ -85,7 +85,9 @@ namespace Ts3Fixes
         {
             public void SetRouteOptionsHook(Route r, uint ageGenderFlags)
             {
-                SetRouteOptionsOrig(r, ageGenderFlags);
+                int limoMark = LimoEnter();  // limoleak (RworldLeads.cs, docs/984 §6): the Seasons UFO test's dropped limo
+                try { SetRouteOptionsOrig(r, ageGenderFlags); }
+                finally { LimoExit(limoMark, OwnerSim); }
                 if (ShortcutOn("failreplan") && TownieUnseen(OwnerSim, null))
                 {
                     r.SetOption(Route.RouteOption.ReplanToFindObstacleWhenPathPlanFails, false);

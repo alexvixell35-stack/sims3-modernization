@@ -282,6 +282,8 @@ namespace Ts3Fixes
                 case "invcache": return EpLive(typeof(PortalInvCacheHook), 0, "sInvField", sInvField, null);
                 case "invitecallreply": return EpLive(typeof(InviteReplyHook), 0, "sPiAccepted", sPiAccepted, typeof(bool), "sPiCaller", sPiCaller, null);
                 case "invnotyet": return EpLive(typeof(InvNotYetHook), 1);
+                case "islandmemo": return EpJoin(EpJoin(EpJoin(EpLive(typeof(IslandMarkerHook), 0), EpLive(typeof(IslandMemoHook), 0)), EpLive(typeof(LimoGoHomeHook), 0)), EpLive(typeof(LimoLeaderHook), 0));
+                case "islandmemoverify": return EpJoin(EpJoin(EpJoin(EpLive(typeof(IslandMarkerHook), 0), EpLive(typeof(IslandMemoHook), 0)), EpLive(typeof(LimoGoHomeHook), 0)), EpLive(typeof(LimoLeaderHook), 0));
                 case "jazzparam": return EpLive(typeof(JazzParamHook), 1);
                 case "jetpackflyingbuff": return EpLive(typeof(JetpackBuffHook), 1);
                 case "jobyield": return EpLive(typeof(RouteBackoffHook), 4);
@@ -307,8 +309,11 @@ namespace Ts3Fixes
                 case "lifeguardsurvey": return EpLive(typeof(BLgHook), 1, "sLgAlarm", sLgAlarm, null, "sLgRemove", sLgRemove, 0);
                 case "lightcustom": return EpLive(typeof(B12LcHook), 2);
                 case "lightningweights": return EpLive(typeof(B13LwHook), 1, "sLwWeights", sLwWeights, null, "sLwWeights", sLwWeights, "static");
+                case "limoleak": return EpJoin(EpJoin(EpLive(typeof(IslandMarkerHook), 0), EpLive(typeof(LimoGoHomeHook), 0)), EpLive(typeof(LimoLeaderHook), 0));
                 case "linewaitlog": return EpJoin(EpJoin(EpLive(typeof(LdsQueueHook), 0), EpLive(typeof(ShlAcquireHook), 0)), EpLive(typeof(ShlLaneHook), 0));
                 case "littercap": return EpLive(typeof(LitterCapHook), 1);
+                case "lockvisit": return EpJoin(EpJoin(EpLive(typeof(IslandMarkerHook), 0), EpLive(typeof(LimoGoHomeHook), 0)), EpLive(typeof(LimoLeaderHook), 0));
+                case "lockvisithh": return EpJoin(EpJoin(EpLive(typeof(IslandMarkerHook), 0), EpLive(typeof(LimoGoHomeHook), 0)), EpLive(typeof(LimoLeaderHook), 0));
                 case "lookatcopy": return EpLive(typeof(B12LaHook), 1);
                 case "lotmgrcallbacks": return EpLive(typeof(LmcLoadHook), 2);
                 case "lotprune": return EpLive(typeof(B12LpHook), 1, "sLpMap", sLpMap, null, "sLpMap", sLpMap, "static", "sLpCount", sLpCount, "get");
@@ -317,6 +322,8 @@ namespace Ts3Fixes
                 case "ltrhistorybits": return EpLive(typeof(BLtHook), 2, "sLtBits", sLtBits, null);
                 case "lunacysocials": return EpLive(typeof(LunacyHook), 0);
                 case "maildogchaser": return EpLive(typeof(BMdHook), 1, "sMdDog", sMdDog, null);
+                case "mailroute": return EpJoin(EpJoin(EpJoin(EpLive(typeof(IslandMarkerHook), 0), EpLive(typeof(LimoGoHomeHook), 0)), EpLive(typeof(LimoLeaderHook), 0)), EpLive(typeof(MailRouteHook), 0));
+                case "mailroutehh": return EpJoin(EpJoin(EpJoin(EpLive(typeof(IslandMarkerHook), 0), EpLive(typeof(LimoGoHomeHook), 0)), EpLive(typeof(LimoLeaderHook), 0)), EpLive(typeof(MailRouteHook), 0));
                 case "maptagtaskalive": return EpJoin(EpLive(typeof(MtkCtlHook), 1), EpLive(typeof(MtkVisHook), 0));
                 case "mapviewkeep": return EpLive(typeof(MapViewKeepHook), 0);
                 case "megaphonerun": return EpLive(typeof(WsMegaHook), 1);
