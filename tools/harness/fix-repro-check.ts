@@ -259,6 +259,9 @@ export const EXEMPT: Record<string, string> = {
   familybathhh: 'measured by the household storm A/B of docs/686 §44 (8 Sims, one bathroom); no forced repro: the case needs a bath in progress and a second Sim with a bladder need, which the storm gives',
   familybathlog: 'measured by the household storm A/B of docs/686 §44 (8 Sims, one bathroom); no forced repro: the case needs a bath in progress and a second Sim with a bladder need, which the storm gives',
   dnpsubjzero: 'measured by the lwishlog off/on A/B at a Sims University new-game start (docs/695); a shadow lookup every 64th answer counts any disagreement ([5312]); no forced repro: every wish check that reads a non-Sim subject exercises it',
+  repickmemo: 'docs/994: natural repeated autonomous failures of one NPC pick (in use, failed to start, test at run; socials behind a locked door); counters 6760-6773 report would / refused; no forced repro yet',
+  repickmemohh: 'household variant of repickmemo (docs/994): 12,472 repeated household route plans on one goal in the run logs; same counters; game run planned (s1980-s1981)',
+  rolerepush: 'docs/994: natural Bartender Tend role re-pushes whose route failed (292 repeated plans, 48 runs); counters 6780-6786; no forced repro yet',
   lwishlog: 'diagnostics only (docs/695): one log line per new wish manager with its cost and the SimDescription.Find calls in it; changes no game state, nothing to repro',
 };
 

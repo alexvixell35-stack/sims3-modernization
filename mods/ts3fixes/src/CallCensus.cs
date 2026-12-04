@@ -205,7 +205,7 @@ namespace Ts3Fixes
         }
         public class CcQueue : InteractionQueue
         {
-            public bool InsertHook(InteractionInstance entry, int index) { if (!CcOn()) return InsertOrig(entry, index); CcCount(14); uint t = CcT0(); try { return InsertOrig(entry, index); } finally { CcTime(14, t); } }
+            public bool InsertHook(InteractionInstance entry, int index) { if (RpmInsert(entry)) return false; /* repickmemo / rolerepush (RepickMemo.cs, docs/994) */ if (!CcOn()) return InsertOrig(entry, index); CcCount(14); uint t = CcT0(); try { return InsertOrig(entry, index); } finally { CcTime(14, t); } }
             public bool InsertOrig(InteractionInstance entry, int index) { return false; } // receives InteractionQueue.InsertInteraction's original header
         }
         public abstract class CcTv : TV

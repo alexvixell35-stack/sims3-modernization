@@ -114,6 +114,7 @@ namespace Ts3Fixes
             Patch(typeof(InteractionObjectPair), "TestAndCalculateScore", new Type[] { typeof(AutonomyT), typeof(AutonomySearchType), typeof(InteractionFlags) },
                 typeof(AutonomyFailCooldownHook), "ScoreHook", "ScoreOrig");
             // the failure side rides AibHook (AutonomyInUseBlock.cs, InteractionQueue.DeQueue) and RflPlan (RouteFailLog.cs)
+            ApplyRepickMemo();  // RepickMemo.cs (docs/994): rides this hook, AibHook and CcQueue
         }
 
         public class AutonomyFailCooldownHook
@@ -121,6 +122,7 @@ namespace Ts3Fixes
             public float ScoreHook(AutonomyT autonomy, AutonomySearchType autonomySearchType, InteractionFlags flags)
             {
                 if (sAfcUntilMax != 0 && AfcRefuse((InteractionObjectPair)(object)this, autonomy, flags)) return 0f;
+                if (sRpm.BlockedCount != 0 && RpmRefuse((InteractionObjectPair)(object)this, autonomy, flags)) return 0f;  // repickmemo(hh) (RepickMemo.cs, docs/994)
                 return ScoreOrig(autonomy, autonomySearchType, flags);
             }
             public float ScoreOrig(AutonomyT autonomy, AutonomySearchType autonomySearchType, InteractionFlags flags) { return 0f; } // InteractionObjectPair.TestAndCalculateScore
