@@ -15,8 +15,10 @@ namespace Ts3Fixes
     // SimDescription.Instantiate(Vector3, ResourceKey, bool, bool): the other Instantiate overloads, InstantiateOffScreen and
     // Sim.Placeholder.Rematerialize call it, and so do NRaas's instantiation helpers [verified, docs/324 §4]. Its body returns
     // CreatedSim when set, then may sleep in AgingState.PreInstantiateSim for a deferred age-up before it creates the Sim; a
-    // second call in that window builds again (#553: EA's NullReferenceException, docs/512; ageupdupinst answers that one
-    // exception after the fact). On: the hook marks a build in progress per SimDescriptionId; a second call from another task
+    // second call in that window waits on the same builder and throws when the first nulls it (#553: EA's
+    // NullReferenceException, docs/512; ageupdupinst answers that one exception after the fact) [verified, decompiled
+    // 12-04]: two EA calls never build two Sims. A caller that clears SimBuilderTaskDeferred and builds without the wait
+    // does (EA has no CreatedSim recheck after the sleep); it is seen here only through Instantiate. On: the hook marks a build in progress per SimDescriptionId; a second call from another task
     // waits for the first and gets its Sim, never a second build; a failed build drops the mark, logs, and the next caller
     // builds. FarSimBuild is the far queue's build call (FS-11): never beside a build in progress (a deferred age-up's own
     // instantiate goes first, the queue's op becomes a no-op promotion) and never for a household Sim.
@@ -105,9 +107,9 @@ namespace Ts3Fixes
         // FarSimAgeUpBuildCheck "expect broken"|"expect fixed", then reflect_call Ts3Fixes.Fixes.FarSimBuildResult). A townie
         // that is not instantiated gets a deferred age-up (AgeUpDupCheck's setup); while the first build sleeps in the age-up a
         // second build path runs: dup-build InstantiateOffScreen + Instantiate(Vector3) (two EA paths), ageup-build the age-up's
-        // own InstantiateOffScreen + the far queue's FarSimBuild. ageupdupinst stays off, so the off arm shows EA's #553
-        // exception and the on arm this guard alone. On: both calls get the one Sim, one Sim object carries the description,
-        // the townie aged once. ageup-build also sends the active Sim's description to the queue: refused in both arms, no
+        // own InstantiateOffScreen + the far queue's FarSimBuild. ageupdupinst stays off, so the on arm shows this guard
+        // alone. On: both calls get the one Sim, one Sim object carries the description, the townie aged once. The repros
+        // run the on arm only (12-04): EA's off arm ends in #553, not a second Sim, and a b35 core answers even that. ageup-build also sends the active Sim's description to the queue: refused in both arms, no
         // build. Test saves only (the townie stays aged and instantiated).
         public static string sFiResult = "not run";
 

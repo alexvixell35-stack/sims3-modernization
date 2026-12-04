@@ -380,7 +380,7 @@ only changes are spelled out. **Repo:** Mod = this repo; Atlas = Boundless Atlas
 | DT-2 | Mod | In-game replay: one rewind snapshot run twice, `[Diag] FarTrace` hash per sim-hour | F>S | 45 + 2 jobs | FS-3 | hashes equal across the two runs |
 | ME-4 | Mod | Digest of the ME-1 band rerun, T3 edge per world | F>S | 25 | - | per-world edge written |
 | FS-4 | Mod | Shadow calibration queue BP / IP / SV | F>S | 20 + ~50 min | FS-3, ME-4 | 3 jobs PASS; error tables read |
-| FS-5 | Mod | One-instance guard | F>O | 60 + 2 jobs | CP-0 | 2 repros PASS |
+| FS-5 | Mod | One-instance guard | F>O | 60 + 2 jobs | CP-0 | 2 repros PASS (guard checks, on arm only since 12-04: two EA build paths end in #553, never a second Sim, so there is no broken arm) |
 | FS-6 | Mod | Ownership table, T2 hand-off tier | F>O | 60 | FS-4, FS-5 | std |
 | FS-7 | Mod | Go-far / go-live per SD-3 | F>O | 60 | FS-6, SD-3 | std; flush before save |
 | FS-8 | Mod | Held alarms, on-demand guard; computed work shifts (`FarWork` / `FarSchool`) behind `farsimwork`, default off: EA runs shifts in the first build (docs/345 §6.2, Rodney 2026-11-26) | F>O | 60 | FS-7, FO-3 | std |
