@@ -93284,6 +93284,91 @@
     ]
   },
   {
+    "id": "jamexitstuck-check",
+    "bug": "JamController.RemoveJammer waits in a Sleep loop with no exit test for Playing (sweet-move states) and then for Exited (PendingExit); only the jam update driven by the first jammer's animation event writes them, so a leaving jammer hangs when that update stops",
+    "fix": "ts3fixes JamExitStuck.cs: jamexitstuck (NPCs) / jamexitstuckhh (household and selected Sims), default off",
+    "save": "any world (pure check)",
+    "note": "JamExitStuckCheck 'run' runs three passes of the fix's per-controller code on a throwaway JamController (never attached to an instrument) holding placeholder jammers, plus the NPC decision, with controls; 'result' shows the counters and members found. Nothing in the world changes.",
+    "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'.",
+    "steps": [
+      {
+        "cmd": "patches",
+        "args": {
+          "jamexitstuck": false,
+          "jamexitstuckhh": false
+        },
+        "note": "off first",
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.JamExitStuckCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "waitS": 2,
+        "note": "off: EA's path"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.JamExitStuckCheck",
+          "args": [
+            "result"
+          ]
+        }
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "jamexitstuck": true,
+          "jamexitstuckhh": true
+        },
+        "note": "on",
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.JamExitStuckCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "waitS": 2,
+        "note": "on: the fix"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.JamExitStuckCheck",
+          "args": [
+            "result"
+          ]
+        }
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "jamexitstuck": false,
+          "jamexitstuckhh": false
+        },
+        "note": "back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "jamexitstuck": false,
+          "jamexitstuckhh": false
+        }
+      }
+    ]
+  },
+  {
     "id": "petharvestvfx-check",
     "bug": "A pet eating from a harvest plant stops its eating effect (B13 §17, docs/593 H1)",
     "fix": "ts3fixes Batch593Logic.cs: petharvestvfx (default off), B13 §17, docs/593 H1",
