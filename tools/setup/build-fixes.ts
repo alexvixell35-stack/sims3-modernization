@@ -945,6 +945,10 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
     <kSeasonListener value="True" />
     <kCasFilterGrid value="True" />
     <kUnseenLoopSkipStep value="False" />
+    <kDoorBumpDedup value="False" />
+    <kSendHomeNull value="False" />
+    <kSendHomeNullHousehold value="False" />
+    <kNpcPopCensus value="False" />
     <kDoorGen value="True" />
     <kDoorShare value="False" />
     <kFglInBound value="False" />

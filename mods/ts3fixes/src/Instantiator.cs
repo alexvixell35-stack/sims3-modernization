@@ -403,6 +403,10 @@ namespace Ts3Fixes
         [Tunable] public static string kKitArm = "";          // off (""): tester kit A/B arm letter; set only in kit packages: world-load notice + session hitch stats lines (KitArm.cs, docs/314)
         [Tunable] public static string kKitArmNotice = "";    // the kit arm notice text (kKitArm set)
         [Tunable] public static string kKitArmSwitches = "";  // switch names the kit lines read back, space separated (kKitArm set)
+        [Tunable] public static bool kDoorBumpDedup = false;  // doorbumpdedup (docs/997): no DoorGen bump for a greeting, Household.Add or FillInWorldRole call that changed nothing (fewer door / replan memo clears)
+        [Tunable] public static bool kSendHomeNull = false;  // sendhomenull (docs/997): SendSimHome instantiates at home with a null check (EA's NRE ends the role task)
+        [Tunable] public static bool kSendHomeNullHousehold = false;  // sendhomenullhh: sendhomenull for household and selected Sims too
+        [Tunable] public static bool kNpcPopCensus = false;  // npcpopcensus (docs/997): role / instantiation churn census, log only
         [Tunable] public static bool kDoorGen = true;    // doorgen (docs/585, by Dalexlol, PR #430): bump ts3native's door generation for DoorMemoX=3; memo answers only unseen / seen-NPC jobs (docs/585 §5)
         [Tunable] public static bool kFglInBound = false;  // fglinbound (docs/682 §9): FindGoodLocationNearby's lot-wide indoors search is made by ts3fixes and announced to ts3native, whose [FglInside] skips the placement tests on tiles without a room (EA's answer); needs ts3native [FglInside] Enabled=1; NPC task Sims; off until the maintainer's run
         [Tunable] public static bool kFglnOneScan = true;   // fglnonescan (docs/675): FindGoodLocationNearby's indoors, outdoors and same-lot searches as one scan with EA's stage order (same spot, no second and third whole-lot scan); ON (2026-11-28 import)

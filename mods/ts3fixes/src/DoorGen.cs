@@ -296,11 +296,34 @@ namespace Ts3Fixes
 
         public class DoorGenHouseholdHook
         {
-            public void GreetHook(Lot lot, ObjectGuid sim) { GreetOrig(lot, sim); DoorGenBump(DoorShareCore.kSrcGreet, 0); }
+            // docs/997 doorbumpdedup (NpcPop.cs): no bump when the call left the greeted state / membership as it was
+            public void GreetHook(Lot lot, ObjectGuid sim)
+            {
+                int l0 = -1, s0 = -1, l1, s1;
+                if (sDoorGenOn) NpGreetState((Household)(object)this, lot, out l0, out s0);
+                GreetOrig(lot, sim);
+                if (!sDoorGenOn) return;
+                NpGreetState((Household)(object)this, lot, out l1, out s1);
+                if (NpGreetBump(l0, s0, l1, s1)) DoorGenBump(DoorShareCore.kSrcGreet, 0);
+            }
             public void GreetOrig(Lot lot, ObjectGuid sim) { }
-            public void UngreetHook(Lot lot, ObjectGuid sim) { UngreetOrig(lot, sim); DoorGenBump(DoorShareCore.kSrcGreet, 0); }
+            public void UngreetHook(Lot lot, ObjectGuid sim)
+            {
+                int l0 = -1, s0 = -1, l1, s1;
+                if (sDoorGenOn) NpGreetState((Household)(object)this, lot, out l0, out s0);
+                UngreetOrig(lot, sim);
+                if (!sDoorGenOn) return;
+                NpGreetState((Household)(object)this, lot, out l1, out s1);
+                if (NpGreetBump(l0, s0, l1, s1)) DoorGenBump(DoorShareCore.kSrcGreet, 0);
+            }
             public void UngreetOrig(Lot lot, ObjectGuid sim) { }
-            public void AddHook(SimDescription d) { AddOrig(d); DoorGenBump(DoorShareCore.kSrcHousehold, 0); }
+            public void AddHook(SimDescription d)
+            {
+                bool was = false;
+                if (sDoorGenOn) { try { was = d != null && ((Household)(object)this).Contains(d); } catch (Exception) { was = false; } }
+                AddOrig(d);
+                if (sDoorGenOn && NpAddBump(was)) DoorGenBump(DoorShareCore.kSrcHousehold, 0);
+            }
             public void AddOrig(SimDescription d) { }
             public void RemoveHook(SimDescription d) { RemoveOrig(d); DoorGenBump(DoorShareCore.kSrcHousehold, 0); }
             public void RemoveOrig(SimDescription d) { }
@@ -407,7 +430,7 @@ namespace Ts3Fixes
 
         public class DoorGenRoleTaskHook
         {
-            public Role FillHook(Role.RoleType t, IRoleGiver g, List<SimDescription> res, List<SimDescription> town) { Role r = FillOrig(t, g, res, town); DoorGenBump(DoorShareCore.kSrcRole, 0); return r; }
+            public Role FillHook(Role.RoleType t, IRoleGiver g, List<SimDescription> res, List<SimDescription> town) { Role r = FillOrig(t, g, res, town); if (sDoorGenOn && NpFillBump(r)) DoorGenBump(DoorShareCore.kSrcRole, 0); return r; }
             public Role FillOrig(Role.RoleType t, IRoleGiver g, List<SimDescription> res, List<SimDescription> town) { return null; }
         }
 
