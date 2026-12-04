@@ -66,17 +66,43 @@ chi-square difference); EA local catches (6065) and the cost table per definitio
 
 Rule `task-loop-reset-only` (`tools/static/ea-loop-logic.semgrep.yml`): a `try { ... while (true) ... } catch (ResetException)`
 with no other handler. Run on the local decompile (`semgrep --no-git-ignore`, 9,696 files): 16 hits; on `mods/`: 0 (our own
-loops are fine). None of these has a ScriptError in the 1,195 runs (docs/970), so they are leads, not fixes:
+loops are fine). None of these has a ScriptError in the 1,195 runs (docs/970). The service ones are guarded in §6:
 
 | Hit | Serves | Impact if one item throws [inferred] |
 |---|---|---|
-| `AutonomyManager.Simulate` | every Sim's autonomy | fixed here (`autmgrguard`) |
-| `RoleManagerTask.Simulate` | every role (bartenders, bouncers, servers, vendors) | roles stop being filled for the session; lead 1 |
-| `TrafficManager.UpdateTrafficTask.Simulate` | ambient cars and food trucks | traffic stops; lead 2 |
-| `IceCreamTruckManager` task | ice-cream truck | truck stops; lead |
-| `SimUpdate.Simulate` | one Sim's update | that Sim freezes; EA resets Sims through other paths; lead (overlaps the stuck-Sim work) |
-| `ReferenceWatchdog`, `FinalizerTask` (SimIFace) | object clean-up | leaks grow; lead |
+| `AutonomyManager.Simulate` | every Sim's autonomy | guarded by `autmgrguard` |
+| `RoleManagerTask.Simulate` | every role (bartenders, bouncers, servers, vendors) | roles stop being filled for the session; `taskloopguard` |
+| `TrafficManager.UpdateTrafficTask.Simulate` | ambient cars and food trucks | traffic stops; `taskloopguard` |
+| `IceCreamTruckManager` task | ice-cream truck | truck stops; `taskloopguard` |
+| `SimUpdate.Simulate` | one Sim's update | that Sim's update stops; `taskloopsim` |
+| `ReferenceWatchdog`, `FinalizerTask` (SimIFace) | object clean-up | the rest of that disposal batch leaks; the watchdog is idle in release builds; `taskloopguard` |
 | `Gameflow`, `Camera`, `BirdCage`, `MarineLifeBase`, `MinorPet`, UI `FeedbackBalloonManager`, `MapTagController` (2), `TooltipManager` | one object or the UI | local; low |
 
 Bug shape 2 (a per-item loop without a handler where a sibling loop has one) was checked only for the autonomy scorers
 (§2.2); the pair hook covers all six unguarded callers.
+
+## 6. Task-loop guards (`taskloopguard`, `taskloopsim`; TaskLoopGuard.cs, counters 6093-6099)
+
+Each guarded loop has no code before its `while (true)` [verified], so running `Simulate` again is simply the loop's next
+pass. The hook runs the game's `Simulate`. On a non-reset exception it logs a `taskloopguard:` line, sleeps 1, 2, 4 ... 60
+sim-minutes and runs it again. After 10 caught exceptions on one task (`AutGuardCore.TaskLoopSleepMinutes`) it gives up and
+rethrows, which is EA's end of the task, so a loop that throws on every pass costs at most 10 restarts. `ResetException` is
+never caught. Off: EA's path.
+
+| Switch | Loops |
+|---|---|
+| `taskloopguard` | `RoleManagerTask`, `TrafficManager.UpdateTrafficTask`, `IceCreamTruckManager.UpdateIceCreamTruckTask`, `FinalizerTask`, `ReferenceWatchdog`, UI `FeedbackBalloonManager`, `MapTagController`, `TooltipManager` |
+| `taskloopsim` | each Sim's `SimUpdate`; it gives up at once when the Sim is destroyed |
+
+Limits:
+- A task restored from a save resumes in EA's original code (the load remap, docs/242), so the guard covers it only once it
+  runs fresh. [inferred] `RoleManagerTask` and `SimUpdate` are persistable, so in a loaded save they are covered only after
+  a restart. Traffic and ice-cream tasks are `Persistable(false)`; the SimIFace and UI tasks start with the session.
+- A restart re-runs the loop from the top. Items after a poisoned one get their turn again, but a poisoned item that throws
+  on every pass still blocks the items behind it, until the guard gives up.
+
+Left out: `MapTagController+MapTagVisibilityUpdate` (private nested type; its loop also ends on its own), `Gameflow` (the
+game-state machine; too risky to re-enter), `Camera`, and the per-object loops of `BirdCage`, `MarineLifeBase` and `MinorPet`
+(local, and ScriptProxy resets the object).
+
+Proof: built and offline self-check only (restart policy in `tools/selftest/autguard`), **not yet run in game**.

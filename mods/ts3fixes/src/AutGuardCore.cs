@@ -30,6 +30,17 @@ namespace Ts3Fixes
         public bool Remove(object pair) { return pair != null && mPairs.Remove(pair); }
         public void Clear() { mPairs.Clear(); }
 
+        // how many times this object was hit, this one included; 0 when the memo is full and the object is new
+        public int Hit(object o)
+        {
+            if (o == null) return 0;
+            int n;
+            if (mPairs.TryGetValue(o, out n)) { mPairs[o] = n + 1; return n + 1; }
+            if (mPairs.Count >= mCap) return 0;
+            mPairs[o] = 1;
+            return 1;
+        }
+
         // 1 added, 0 already in, -1 full (not added)
         public int Add(object pair)
         {
@@ -50,6 +61,17 @@ namespace Ts3Fixes
         {
             if (!on) return false;
             return !playerSim || hhOn;
+        }
+
+        // taskloopguard (docs/938 §6): what a service loop does after its n-th caught exception (n >= 1; 0 = memo full, give
+        // up): sleep this many sim-minutes and run the loop again (1, 2, 4 ... 60), or -1 = give up (EA's end of
+        // the task) after kTaskLoopMaxThrows, so a loop that throws on every pass costs at most that many restarts.
+        public const int kTaskLoopMaxThrows = 10;
+        public static int TaskLoopSleepMinutes(int n)
+        {
+            if (n <= 0 || n > kTaskLoopMaxThrows) return -1;
+            int m = 1 << Math.Min(n - 1, 6);
+            return m > 60 ? 60 : m;
         }
 
         // Search time buckets (us): < 1, 1-2, 2-5, 5-10, 10-16, 16-50, >= 50 ms

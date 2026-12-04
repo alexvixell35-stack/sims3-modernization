@@ -25,6 +25,8 @@ const MONO ='Mono offload, parked: no Mono game runs allowed now (memory mono-pa
 const DEADSIM = 'opt-in, Dalexlol leak stress (#40, al342-al358)';
 // Switches with no repro on purpose. Dead ends: "dead end: <evidence>"; diagnostics; parked work.
 export const EXEMPT: Record<string, string> = {
+  taskloopguard: 'docs/938 §6: restart of a service task loop after an exception; no forced throw into EA service loops without a mod that breaks one; restart policy AutGuardCore.TaskLoopSleepMinutes in tools/selftest/autguard',
+  taskloopsim: 'docs/938 §6: SimUpdate variant of taskloopguard, same policy and self-check (tools/selftest/autguard); give-up on a destroyed Sim',
   autprof: DIAG + ' (docs/938: autonomy ms per search, pairs, cost per definition type and pick histogram; read with AutProfReport in the s1630 A/B)',
   rhimportcache: 'load-time cache during the world-file character import (docs/130): measured by new-game load A/B on Sims University, not a forced live-mode repro',
   rhimportcacheverify: DIAG,

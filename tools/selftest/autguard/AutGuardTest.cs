@@ -28,6 +28,16 @@ static class AutGuardTest
         m.Clear();
         Check(m.Count == 0, "clear");
 
+        // hit counts per object; full memo answers 0
+        ThrowMemo h = new ThrowMemo(1);
+        Check(h.Hit(a) == 1 && h.Hit(a) == 2 && h.Hit(b) == 0 && h.Hit(null) == 0, "hit counts");
+
+        // task loop restarts: 1, 2, 4, 8, 16, 32, 60, 60, 60, 60 sim-min, then give up; 0 (memo full) gives up
+        int[] want = { 1, 2, 4, 8, 16, 32, 60, 60, 60, 60 };
+        for (int n = 1; n <= want.Length; n++) Check(AutGuardCore.TaskLoopSleepMinutes(n) == want[n - 1], "sleep " + n);
+        Check(AutGuardCore.TaskLoopSleepMinutes(AutGuardCore.kTaskLoopMaxThrows + 1) == -1, "give up after max");
+        Check(AutGuardCore.TaskLoopSleepMinutes(0) == -1, "memo full gives up");
+
         // scope: NPC with the switch; player Sims only with the hh switch
         Check(!AutGuardCore.PairGuarded(false, true, false), "off");
         Check(AutGuardCore.PairGuarded(true, false, false), "npc on");
