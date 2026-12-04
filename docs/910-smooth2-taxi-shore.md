@@ -4,7 +4,8 @@ Written 2026-12-04. Sources: the hitch reports in the run folder (`s*-report.md`
 lead queue (`tools/harness/lead-queue.ts --family hitch`, branch `post/leadq-1203`), docs/692, docs/695, docs/890
 (branch `post/carpool-1202`) and decompiled C#. Tags: [measured], [verified] (decompiled or our source), [inferred].
 
-Proof status: **both fixes built from code + log evidence, default off, not yet run in game.** The spool jobs
+Proof status: **all three fixes (`taxiwarm`, `shorememo`, `servicewarm`) built from code + log evidence, default off,
+not yet run in game.** Offline self-check of their rules: `tools/selftest/smooth2` (SmoothCore.cs). The spool jobs
 s1520 (off) / s1521 (on) / s1522 (on + verify) are queued (§5); the numbers below are from older runs.
 
 ## 1. The three leads of the brief
@@ -67,24 +68,25 @@ is enough (the native call takes the Sim's object id) [inferred, to measure].
 Counters [5890-5898]: calls / EA calls / hits / EA µs / largest EA call / EA calls >= 100 ms / verify mismatches /
 rows expired / errors.
 
-## 4. Other script frames > 300 ms in the lead queue, not built here
+## 4. Other script frames > 300 ms in the lead queue
 
 From the same `--family hitch` list (fixes-on runs only; most of the family are native route job / lock waits that
-docs/670 and the ufplan docs cover):
+docs/670 and the ufplan docs cover). Second pass 2026-12-04 (report rows, gc column, deeper stall stacks):
 
-- `CAS.SimDescription.Find` (9 frames, 2.9 s): wish check functions and our leak census (`LcDreamSubject`, harness);
-  `simdescindex` (docs/359) does not patch on this build. Lead.
-- `SortedList.get_Values` < `SimRoutingComponent.UpdateWalkStyle` (5 frames, 2.9 s, avg 573 ms): stack too short to name
-  the cost; lead.
-- `CASUtils_PartDataGetPresetImpl` (4 frames, 2.9 s): NPC outfit builds; likely the §6 service-pool sibling. Lead.
-- `Simulator_DestroyObjectImpl` (5 frames, malloc on main): fade-out destroy of Sims, docs/88 area.
-- `WorldBuilderDataHelper.Get`, `RemapKey`, `Dictionary.DoAdd` (tuning parse, `EnumParser`): world start-up frames.
+| frame | what it is [measured] | here |
+|---|---|---|
+| `SortedList.get_Values` < `SimRoutingComponent.UpdateWalkStyle` (5 frames, 448-658 ms) | every row has `gc 1` and GC leaves (`GC_BuildFreeListSzN`, `GC_build_fl_generic_with_marks`): a Mono collection that started at the small allocation of `SortedList.Values` (`new ListValues(this)` per get, [verified ilspycmd System.dll]) | not built: the frame is the collection, and the trigger site only decides where it lands. Removing the allocation moves the next collection to another one. Mono GC is out of scope (agent rules) |
+| `CASUtils_PartDataGetPresetImpl` (4 frames, 451-1459 ms) | `gc 1`-`2`, GC leaves; Isla Paradiso, Sun ~10 AM of a new game, next to ice cream truck / service lines | as above, the frame is GC; the allocation burst around it is a new NPC's outfit build. The build is moved to the loading screen by §7 `servicewarm` (and §2 for taxi drivers) [inferred: the frames have no managed caller] |
+| `Simulator_DestroyObjectImpl` off-cpu, main in `GeneralAllocator_MallocCore` (5 frames) | `FadeDestroyHook.DestroyObjectOnFadeOutCallBack` > `Sim.Destroy`: NPCs faded out and destroyed in an alarm | already covered: `disposespread` (DisposeSpread.cs, docs/74 §12, default off) queues these Sims and destroys one per tick. All five frames were in runs with it off (earlyfix.txt of phase-20261120-0000, -20261125-1554, -20261126-0231, -20261126-1720, -20261127-0343). No new code; the lead is its A/B |
+| `CAS.SimDescription.Find` (9 frames) | wish check functions and our leak census | docs/359 owns it |
+| `WorldBuilderDataHelper.Get`, `RemapKey`, `Dictionary.DoAdd` (`EnumParser`, `TuningControl`) | world start-up and tuning parse | skipped (start-up) |
 
 ## 5. Runs queued (not yet run)
 
 Spool jobs (one Sunset Valley new-game load each, route storm 40 / 30 s, seed 156, 12 min, `hitch_watch` 100/300 ms,
 `patches` counters at the end): `s1520-smooth2-off` (both switches off), `s1521-smooth2-on` (earlyfix `taxiwarm`,
-`shorememo`), `s1522-smooth2-ver` (+ `shorememoverify`). Pass rule: s1521 [5885] 0-1 in play against s1520's 4-6 and no
+`shorememo`, `servicewarm`), `s1522-smooth2-ver` (+ `shorememoverify`). servicewarm: s1521 [5906] in-play adds near 0
+against s1520's, [5901] / [5902] the load-time cost. Pass rule: s1521 [5885] 0-1 in play against s1520's 4-6 and no
 in-play frame >= 300 ms from a driver build; [5892] > 0 with s1522 [5896] 0; hitch_watch frames >= 300 ms on vs off.
 
 ## 6. Siblings (tools/static/smooth2-siblings.semgrep.yml)
@@ -94,8 +96,26 @@ Run over the decompiled gameplay assemblies and `mods/`:
 - `native-shore-query-at-fixed-spot`: 9 sites (FishHere 3, PondManager 6; Terrain's drink call is a 10th the parser
   skipped). Every one calls `World.FindPlacesOnShoreline` or its result: the World-level swap covers all of them.
 - `play-time-npc-description-build`: 20 sites. The one pool besides the drivers that grows during play is EA's service
-  pool: `Service.Simulate` > `CheckIfSimShouldBeAddedToPool` builds one NPC per call when the pool is short
-  (`Service.cs`); a new game fills every service pool in its first minutes. Lead: a load-time fill with EA's own call,
-  as taxiwarm, once its frames are measured (`CASUtils_PartDataGetPresetImpl` frames above). The rest (mermaids,
-  genies, Bonehilda, roommates, ghost hunter, wishing well, time statue) are one-off builds tied to a player action. Not
-  built here.
+  pool (`Service.cs`): built as §7 `servicewarm`. The rest (mermaids, genies, Bonehilda, roommates, ghost hunter,
+  wishing well, time statue) are one-off builds tied to a player action. Not built.
+
+## 7. servicewarm: service NPC pools filled under the loading screen
+
+EA's service pools fill in play [verified decompiled]: the `Services` task wakes every `kSimulatorSleepCount` ticks and
+runs one service's `Simulate`, whose `CheckIfSimShouldBeAddedToPool` builds one new NPC when the pool is below its
+tuning `kMaxNumNPCsInPool` and `Services.AllowAddNPC` is set: `CreateSimDescription` (or a servobot), virtual home,
+traits, the uniform overlay. Same kind of build as a taxi driver (~0.5 s, docs/890) [inferred, to measure]. A new game
+from a world file starts with empty pools; saves keep them.
+
+**Fix (`ServiceWarm.cs`, switch `servicewarm`, tuning `kServiceWarmMax` = 24).** At `World.OnWorldLoadFinished` every
+service pool is topped up with EA's own `CheckIfSimShouldBeAddedToPool` (called by reflection, it is private) until the
+pool stops growing or reaches its tuning, at most `kServiceWarmMax` builds per load. EA's gates stay: the method tests
+`AllowAddNPC` itself, and nothing runs when autonomy is off for all Sims (the `Services` task's own gate).
+`FakeMetaAutonomy` (venue townies, a lot-dependent pool) and the Grim Reaper keep EA's in-play path. Same NPCs as EA
+would build minutes later (random, not in the world); household Sims untouched. Load cost: up to one build per service
+on a new game (~0.5 s each [inferred]), 0 on a save whose pools are full. A swap of `CheckIfSimShouldBeAddedToPool`
+(yields through the Reaper's override: stub remap, swap table row) times every in-play call that added an NPC, both arms.
+The world-load handler runs inside the game's state-machine task (`StateMachine.Simulate` > `InWorldState.Startup` in
+the stall stacks), so a yield in EA's call is allowed there [inferred from the stacks].
+Counters [5900-5908]: loads acted / NPCs added at load / load us / errors / pools topped up / largest add at load (us) /
+in-play adds / their us / largest (us).

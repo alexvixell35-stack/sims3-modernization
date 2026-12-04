@@ -66,7 +66,7 @@ namespace Ts3Fixes
                         k.X = pos.x; k.Y = pos.y; k.Z = pos.z; k.N = requestCount; k.Above = bAllowPointsAboveGroundLevel; k.Cls = cls;
                         keyed = true;
                         now = SimClock.CurrentTicks;
-                        if (sShore.TryGetValue(k, out row) && now - row.At > SimClock.ConvertToTicks(Math.Max(Instantiator.kShoreMemoMinutes, 0f), TimeUnit.Minutes))
+                        if (sShore.TryGetValue(k, out row) && !SmoothCore.ShoreFresh(now, row.At, SimClock.ConvertToTicks(Math.Max(Instantiator.kShoreMemoMinutes, 0f), TimeUnit.Minutes)))
                         {
                             sShore.Remove(k); row = null; c[5897]++;
                         }

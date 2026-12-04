@@ -61,9 +61,9 @@ namespace Ts3Fixes
             NpcDriversManager m = cm != null ? cm.NpcDriversManager : null;
             if (m == null) return;
             const NpcDriversManager.NpcDrivers taxi = NpcDriversManager.NpcDrivers.Taxi;
-            int want = Math.Min(Math.Max(Instantiator.kTaxiWarmCount, 0), 8);
             int free = TwFreeOnTop(NdPool(m, taxi));
-            if (free >= want) return;
+            int want = SmoothCore.TaxiTake(free, Instantiator.kTaxiWarmCount);
+            if (want == 0) return;
             int[] c = PatchCounters();
             uint t0 = TwNow();
             List<Sim> made = new List<Sim>(want);
@@ -89,7 +89,7 @@ namespace Ts3Fixes
                 }
                 sTwWarming = false;
             }
-            int built = Math.Max(made.Count - free, 0);
+            int built = SmoothCore.TaxiBuilt(made.Count, free);
             uint us = unchecked(TwNow() - t0);
             c[5880]++;
             c[5881] += built;

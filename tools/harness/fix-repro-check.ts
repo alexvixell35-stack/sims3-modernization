@@ -30,6 +30,7 @@ export const EXEMPT: Record<string, string> = {
   taxiwarm: 'load-time top-up of the taxi driver pool (docs/910): measured by route-storm spool A/B (s1520-s1522, driver build counters 5884-5888), not a forced live-mode repro',
   shorememo: 'docs/910: natural fishing shoreline asks in route-storm spool A/B (s1520-s1522), verify arm compares every kept answer; no forced fishing repro yet',
   shorememoverify: DIAG,
+  servicewarm: 'load-time top-up of the service NPC pools (docs/910 §7): measured by new-game load A/B (counters 5900-5908), not a forced live-mode repro',
   lanewaitspot: 'docs/686 §49: stair_trial A/B s716 (docs/871 cases, agent step on post/stairstack-1128, not on main yet); a forced repro needs that step',
   lanewaitspothh: 'household gate of lanewaitspot (docs/686 §49), same stair_trial A/B; rule LaneWaitSpotCore.Decide in tools/selftest/lanewaitspot',
   spotwaitattr: DIAG + ' (log and counters only, docs/641: slow lot-edge check waits split frame-bound / job-bound; read in natural play with ufplansplit)',

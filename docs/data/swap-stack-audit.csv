@@ -1454,3 +1454,4 @@ FvRouteHook.DrwHook,SimRoutingComponent,DoRouteWithFollowers,FollowVeh.cs,DrwOri
 LwSubjectHook.SdHook,ActiveNodeBase.NodeSubject,get_SimDescription,LifetimeWishCost.cs,SdOrig,no,no path to a yield in 1 overload(s),LifetimeWishCost,keep
 PrivacyShooHook.InitHook,sPvClear,Init,PrivacyShoo.cs,InitOrig,?,not found in the index: sPvClear::Init,PrivacyShoo,"keep, stub remap (SavedStacks.cs)"
 ShoreMemoHook.FindHook,World,FindPlacesOnShoreline,ShoreMemo.cs,FindOrig,no,no path to a yield in 2 overload(s),ShoreMemo,keep
+ServiceWarmHook.AddHook,Service,CheckIfSimShouldBeAddedToPool,ServiceWarm.cs,AddOrig,yes,Service::CheckIfSimShouldBeAddedToPool > GrimReaper::CreateNewNPCForPool > .. 4 .. > Simulator::Sleep,ServiceWarm,"keep, stub remap (SavedStacks.cs)"
