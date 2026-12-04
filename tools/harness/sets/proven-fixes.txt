@@ -178,3 +178,5 @@
 #   cartrip cartriplog
 # docs/990 placeleak (post/robust-1204), default off, proof pending (forced repro place-leak-fix off/on):
 #   placeleak
+# docs/990 trampolineleak (post/robust-1204), default off, built from code + static rule, not yet run in game (forced repro trampoline-leak-fix off/on):
+#   trampolineleak

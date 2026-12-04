@@ -183169,6 +183169,84 @@
     ]
   },
   {
+    "id": "trampoline-leak-fix",
+    "bug": "Trampoline+Play.Run adds TrampolineSkill_SkillLevelUpEvent to the Sim's Trampoline skill and never removes it: every finished play stays on the skill and runs again at each later level-up (docs/990 §5a, sibling of placeleak)",
+    "fix": "ts3fixes TrampolineLeak.cs: trampolineleak (default off), docs/990 §5a",
+    "switches": [
+      "trampolineleak"
+    ],
+    "save": "Baseline-BP-Spring",
+    "note": "Forced repro: the active Sim plays a bought trampoline twice, each play cancelled (EA Cleanup). TrampolineLeakCheck result throws (step error = FAIL) when the Sim's skill still holds a handler of a play that no longer runs. Arms set trampolineleak; the steps do not touch it.",
+    "expect": "trampolineleak off: FAIL 'TrampolineLeakCheck LEAK: ... play handlers 2, stale 2'. on: PASS 'no leak', removed 2, errors 0.",
+    "steps": [
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.TrampolineLeakCheck",
+          "args": [
+            "run"
+          ]
+        }
+      },
+      {
+        "cmd": "cancel_interactions",
+        "args": {},
+        "waitS": 2,
+        "note": "active Sim idle"
+      },
+      {
+        "cmd": "buy_object",
+        "args": {
+          "type": "Trampoline",
+          "free": true
+        },
+        "waitS": 3,
+        "note": "a trampoline next to the active Sim (class match)"
+      },
+      {
+        "cmd": "do_interaction",
+        "args": {
+          "sim": "active",
+          "target": "@type:Trampoline",
+          "interaction": "def:Trampoline+Play"
+        },
+        "waitS": 25,
+        "note": "play 1: Run adds its handler to the Sim's Trampoline skill"
+      },
+      {
+        "cmd": "cancel_interactions",
+        "args": {},
+        "waitS": 5,
+        "note": "play 1 ends (Cleanup)"
+      },
+      {
+        "cmd": "do_interaction",
+        "args": {
+          "sim": "active",
+          "target": "@type:Trampoline",
+          "interaction": "def:Trampoline+Play"
+        },
+        "waitS": 25,
+        "note": "play 2: Run adds its handler to the Sim's Trampoline skill"
+      },
+      {
+        "cmd": "cancel_interactions",
+        "args": {},
+        "waitS": 5,
+        "note": "play 2 ends (Cleanup)"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.TrampolineLeakCheck",
+          "args": [
+            "result"
+          ]
+        }
+      }
+    ]
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",

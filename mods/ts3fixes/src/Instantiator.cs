@@ -391,6 +391,7 @@ namespace Ts3Fixes
         [Tunable] public static bool kConvMerge = true;    // convmerge (docs/566 §2): merged conversations leave their discourage-route footprint objects in the world
         [Tunable] public static bool kPortraitPose = true;    // portraitpose (docs/566 §4): portrait subject keeps waiting / posing after the painter failed or was reset
         [Tunable] public static bool kPlaceLeak = false;  // placeleak (docs/990 §5): a finished placement (IPlaceableObject_Place) leaves its two handlers on the camera and game-state events; off until proven (PlaceLeak.cs)
+        [Tunable] public static bool kTrampolineLeak = false;  // trampolineleak (docs/990 §5a): a finished trampoline play stays on the Sim's Trampoline skill level-up event; off until proven (TrampolineLeak.cs)
         [Tunable] public static bool kPicnicCamera = true;    // picniccamera (docs/566 §5): served picnic leaves its map-view callback on the camera (closes placement tools on map view)
         [Tunable] public static bool kUpgradeFailAlarm = true;    // upgradefailalarm (docs/567 §1): a failed upgrade cut short leaves its alarm, which later cancels whatever the Sim is doing
         [Tunable] public static bool kRepairTimeCache = true;    // repairtimecache (docs/567 §2): repair time cached for the last Sim that started (and dropped) a repair is used for the next Sim
