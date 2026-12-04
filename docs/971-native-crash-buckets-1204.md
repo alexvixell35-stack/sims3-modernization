@@ -77,8 +77,37 @@ re-tests the same node): a no-exit loop. `0x8015D0`, the only adder found, never
 
 ## 4. Next
 
-- **Probe (not built):** a log-only `[SacsReentry]` in ts3native: a per-thread depth counter around `0x804580`, and at `0x8047E0` one
-  line with the driver, the depth and the caller when the reset runs while an update of the same driver is on the stack. Pair it
-  with the queued s1471 (`[UafCheck] Enabled=1`, Bridgeport storm seed 156): a reset-inside-update line before a B5 fault makes the
-  guard obvious (defer the reset to after the loop); none in a B5 game rules this shape out.
+- **Probe: built, §5.** Pair it with s1471 (`[UafCheck] Enabled=1`, Bridgeport, the B5 worlds). If a B5 fault follows a
+  reset-inside-update line, the guard is clear: defer the reset until the loop ends. If B5 games show no such line, this shape is
+  ruled out.
 - Directory-watch overrun: nothing left; any new `+0xC776` / `+0xC6E3` line with `[DirWatchGuard] Enabled=1` would be a guard bug.
+
+## 5. `[SacsReentry]` (sacsre.cpp, sacsre-core.h; default off, log only)
+
+**Proof status:** built from code. Native is built by CI and has not run in game. Host selftest passes.
+
+- **Install:** two 5-byte jmp detours, installed only when both prologues match the Steam 1.67 bytes:
+  - the driver update `0x804580`: 11 bytes, `push ecx; push esi; mov esi,ecx; cmp byte [esi+147h],0`;
+  - the driver reset `0x8047E0`: 5 bytes, `sub esp,24h; push ebx; push esi`.
+  An objdump scan of .text finds no branch into either prologue. Both addresses are 0 (SKIP) in the EA 1.69 and retail tables.
+  The update detour goes live first, so no reset counts as plain while the update side is still missing.
+- **Counting:** the update hook pushes its driver onto a per-thread stack (`__declspec(thread)`, 8 levels kept; deeper levels
+  are counted), runs the game's update and pops it. The reset hook sorts each reset into one of three kinds:
+  - plain: no update on the stack;
+  - inside another driver's update;
+  - **inside its own update**: the B5 shape.
+  It then runs the game's reset unchanged.
+- **Lines:**
+  - `sacs reentry: driver ... reset (graph old -> new, N walkers) INSIDE ITS OWN UPDATE (thread, own depth, update depth);
+    stack: ...`: the first 32. The stack is up to 12 TS3W.exe addresses from the stack scan.
+  - Resets inside another driver's update, and nested updates of the same driver: the first 8 of each.
+  - The counter line `sacs reentry: updates ... resets P plain, O inside another driver's update, S INSIDE ITS OWN UPDATE` at exit.
+- **Cost:** two hooked calls per SACS driver update and reset, and a TLS read. No allocation, no lock.
+- **Checks:**
+  - `sacsre-test.h` (`TestSacsReentry`, in selftest.exe) and `sacsre-host-test.cpp` (Linux, no libc): pass. They cover enter and
+    leave, per-driver and per-thread depth, the three reset kinds, an unmatched leave, levels past 8, and the stack-reference filter.
+  - clang-cl `/Zs /W4` with the xwin headers on `ts3native.cpp` (Steam, `/DTS3A_TABLE`, `/DTS3A_TABLE /DTS3A_RETAIL`) and
+    `selftest.cpp`: 0 errors and no warnings in `sacsre*`.
+  - `ts3addr-check`, `hook-sites --check`, `fix-repro-check` and `swap-stack-audit`: ok.
+- **Game check (later, CI MSVC asi only):** spool job `ncrash-sacsre`. It runs a Bridgeport world load with `[UafCheck]
+  Enabled=1`, `[Float5Free] Enabled=1 Guard=0` (the s1471 set) and `[SacsReentry] Enabled=1`, and reads the `sacs reentry` lines.
