@@ -34,6 +34,10 @@ namespace Ts3Fixes
         // docs/350 §14 defaults; read at use, so a harness can shorten them
         public static float ParkEdgeM = 200f, NearEdgeM = 150f, MinPulseM = 10f;
         public static int ParkDwellMin = 30, BoundaryPassMin = 5, MinParkMin = 30, TimerRowsMax = 512;
+        // RX-5: the boundary pass judges at most LotsPerSlice lots per sim tick, a count: real time never decides which
+        // lots are judged on which tick (the FarHub 2 ms budget did).
+        public static int LotsPerSlice = 32;
+        public static int SliceEnd(int idx, int n) { return Math.Min(n, idx + Math.Max(1, LotsPerSlice)); }
 
         public sealed class Rec
         {
@@ -134,13 +138,41 @@ namespace Ts3Fixes
         static readonly ulong[] sTrLot = new ulong[kTraceMax];
         static readonly int[] sTrInfo = new int[kTraceMax];
         public static int TraceCount;
-        public static ulong TraceHash;
+        // RX-5: the hash folds its lines sorted by (tick, lot, object, info), per batch of one call tick (sNow), as docs/350
+        // §13.1 and the FS trace do: the order events are handled in (dictionary walks, lot order) cannot change it. A read
+        // folds the open batch into a copy, so reading never splits a batch.
+        static ulong sTraceHash;
+        static long sBatchAt = long.MinValue;
+        static readonly List<long> sBT = new List<long>();
+        static readonly List<ulong> sBL = new List<ulong>(), sBO = new List<ulong>(), sBI = new List<ulong>();
+        static readonly List<int> sBIdx = new List<int>();
+        public static ulong TraceHash { get { return Fold(sTraceHash); } }
+        public static void TraceAdd(long tick, ulong lot, ulong obj, ulong info)
+        {
+            if (sNow != sBatchAt) { sTraceHash = Fold(sTraceHash); sBT.Clear(); sBL.Clear(); sBO.Clear(); sBI.Clear(); sBatchAt = sNow; }
+            sBT.Add(tick); sBL.Add(lot); sBO.Add(obj); sBI.Add(info);
+        }
+        static ulong Fold(ulong h)
+        {
+            sBIdx.Clear();
+            for (int i = 0; i < sBT.Count; i++) sBIdx.Add(i);
+            sBIdx.Sort(delegate(int a, int b)
+            {
+                int c = sBT[a].CompareTo(sBT[b]);
+                if (c == 0) c = sBL[a].CompareTo(sBL[b]);
+                if (c == 0) c = sBO[a].CompareTo(sBO[b]);
+                if (c == 0) c = sBI[a].CompareTo(sBI[b]);
+                return c;
+            });
+            foreach (int i in sBIdx) h = TraceMix(h, sBT[i], sBL[i], sBO[i], sBI[i]);
+            return h;
+        }
         static void Log(ulong lot, Rec r, long tick, int from, int to, int why)
         {
             r.Ti++; r.Why = why;
             int i = TraceCount++ % kTraceMax;
             sTrTick[i] = tick; sTrLot[i] = lot; sTrInfo[i] = (r.Ti & 0xFFFF) << 16 | from << 12 | to << 8 | why;
-            TraceHash = TraceMix(TraceHash, tick, lot, 0, (ulong)(from << 12 | to << 8 | why));
+            TraceAdd(tick, lot, 0, (ulong)(from << 12 | to << 8 | why));
         }
         // One trace line into a running hash. Lot lines (obj 0, info = from << 12 | to << 8 | why) hash as FO-4 did; an
         // object line of a named model (FarObjClasses, FO-6) also mixes its object id, info = from << 32 | to << 8 | why.
@@ -361,6 +393,7 @@ namespace Ts3Fixes
         {
             sTmp.Clear();
             foreach (KeyValuePair<ulong, Rec> kv in sRecs) if (kv.Value.Pass != pass) sTmp.Add(kv.Key);
+            sTmp.Sort();  // RX-5: lot id order, never dictionary order
             foreach (ulong id in sTmp) { Drop(id, WhyGone); Gone++; }
             int n = sTmp.Count;
             sTmp.Clear();
@@ -377,6 +410,7 @@ namespace Ts3Fixes
             if (n == 0) return 0;
             sTmp.Clear();
             sTmp.AddRange(sRecs.Keys);
+            sTmp.Sort();  // RX-5: lot id order: the EA callbacks of the applies run in it, never in dictionary order
             foreach (ulong id in sTmp) Drop(id, why);
             sTmp.Clear();
             Drops += n;
@@ -393,7 +427,7 @@ namespace Ts3Fixes
             RecordsHigh = LightLots = LightIn = GoNear = Gone = BlockSim = ExclHousehold = ExclOther = Drops = NearCall = SimArrive = HhCaught = LeftLost = 0;
             ParkEdgeM = 200f; NearEdgeM = 150f; MinPulseM = 10f; ParkDwellMin = 30; BoundaryPassMin = 5; MinParkMin = 30; TimerRowsMax = 512;
             ParkedLots = ParkedHigh = Parks = Promotes = PromoteDue = PromoteWrite = Orphans = Late = Resnaps = TimerRows = BlockSoon = BlockRows = BlockRead = BlockHold = HhParked = TraceCount = 0;
-            TraceHash = 0; sNow = 0;
+            sTraceHash = 0; sNow = 0; sBatchAt = long.MinValue; sBT.Clear(); sBL.Clear(); sBO.Clear(); sBI.Clear(); LotsPerSlice = 32;
             ShadowParks = ShadowDiff = FlushLots = 0; ShadowTicks = 0;
             FarObjApply.Reset();
         }

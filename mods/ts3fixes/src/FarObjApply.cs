@@ -119,7 +119,7 @@ namespace Ts3Fixes
                 sBefore.Clear(); host.Owned(obj[i], sBefore);
                 if (!host.Call(i)) { Fallback++; return false; }
                 Replayed++; ByClass[cls[i]]++;
-                FarObjModel.TraceHash = FarObjModel.TraceMix(FarObjModel.TraceHash, sTick[k], lot, obj[i], (ulong)(uint)(cls[i] << 4 | 15));  // kind 15 = applied
+                FarObjModel.TraceAdd(sTick[k], lot, obj[i], (ulong)(uint)(cls[i] << 4 | 15));  // kind 15 = applied
                 sAfter.Clear(); host.Owned(obj[i], sAfter);
                 foreach (ulong x in sAfter) if (!sBefore.Contains(x)) pend[i].Add(x);
             }

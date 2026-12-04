@@ -56,9 +56,7 @@ namespace Ts3Fixes
         static ulong FsSeed()
         {
             if (sFsSeed != 0) return sFsSeed;
-            ulong h = 14695981039346656037UL;
-            foreach (char c in GameUtils.GetCurrentWorld().ToString()) h = unchecked((h ^ c) * 1099511628211UL);
-            return sFsSeed = FarObjModel.M(h ^ (ulong)SimClock.CurrentTicks) | 1UL;
+            return sFsSeed = FarSeedCore.WorldSeed(GameUtils.GetCurrentWorld().ToString(), sFarLoadTicks, sFarLoadSims);  // RX-5: one helper for FO and FS
         }
 
         static List<string> FsBuild()

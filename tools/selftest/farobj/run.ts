@@ -12,7 +12,7 @@ const out = join(ROOT, 'build', 'selftest');
 mkdirSync(out, { recursive: true });
 const exe = join(out, 'farobj-test.exe');
 execFileSync(CSC, ['/nologo', '/optimize+', '/platform:x86', '/langversion:5', `/out:${exe}`,
-  join(import.meta.dirname, 'FarObjTest.cs'), join(import.meta.dirname, 'FarObjClassTest.cs'), join(import.meta.dirname, 'FarObjApplyTest.cs'), join(SRC, 'FarObjClasses.cs'), join(SRC, 'FarObjApply.cs'), join(SRC, 'FarObjModel.cs'), join(SRC, 'FarHoldCore.cs')], { stdio: 'inherit' });
+  join(import.meta.dirname, 'FarObjTest.cs'), join(import.meta.dirname, 'FarObjClassTest.cs'), join(import.meta.dirname, 'FarObjApplyTest.cs'), join(SRC, 'FarObjClasses.cs'), join(SRC, 'FarObjApply.cs'), join(SRC, 'FarObjModel.cs'), join(SRC, 'FarHoldCore.cs'), join(SRC, 'FarSeedCore.cs')], { stdio: 'inherit' });
 execFileSync(exe, [], { stdio: 'inherit' });
 
 // docs/350 D9 on the named models: no EA or wall-clock randomness, no object-keyed table, no float state.

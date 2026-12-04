@@ -326,6 +326,7 @@ namespace Ts3Fixes
         static bool sFoX8;
         static readonly int[] sFoCounts = new int[6], sFoByState = new int[6];
 
+        static long sFoSliceAt = -1;
         static readonly FarHubCore.StepFn sFoStep = delegate(FarHubCore.More more)
         {
             if (sFoGen != FarSwGen()) FoRefresh();
@@ -348,17 +349,16 @@ namespace Ts3Fixes
                 if (sFoLot || sFoLotShadow) FsSample(now);  // FO-5: world-history ring, once per pass
                 Array.Clear(sFoCounts, 0, sFoCounts.Length);
             }
+            if (now == sFoSliceAt) { FoCounters(); return; }  // RX-5: one slice per sim tick
+            sFoSliceAt = now;
             uint t0 = SrcNowUs();
             try
             {
                 FoSliceSetup();
                 FoTick(now);  // the extra viewers of this slice's player list
                 long dwell = SimClock.ConvertToTicks(FarObjModel.ParkDwellMin, TimeUnit.Minutes);
-                while (sFoIdx < sFoIds.Count)
-                {
-                    if ((sFoIdx & 7) == 7 && !more()) break;
-                    FoJudge(sFoIds[sFoIdx++], now, dwell);
-                }
+                int end = FarObjModel.SliceEnd(sFoIdx, sFoIds.Count);  // RX-5: a count, not the hub's real-time budget (more)
+                while (sFoIdx < end) FoJudge(sFoIds[sFoIdx++], now, dwell);
             }
             catch (Exception) { sFoErrors++; sFoIdx = sFoIds.Count; }  // a pass that threw ends; the next one starts clean
             int us = (int)unchecked(SrcNowUs() - t0);
@@ -708,6 +708,7 @@ namespace Ts3Fixes
                 if (sFoGen != FarSwGen()) FoRefresh();
                 if (what == "pass") sFoNextPass = 0;
                 else if (what != null && what.StartsWith("dwell:")) FarObjModel.ParkDwellMin = Math.Max(0, int.Parse(what.Substring(6)));
+                else if (what != null && what.StartsWith("slice:")) FarObjModel.LotsPerSlice = Math.Max(1, int.Parse(what.Substring(6)));
                 else if (what != null && what.StartsWith("passmin:")) { FarObjModel.BoundaryPassMin = Math.Max(1, int.Parse(what.Substring(8))); sFoNextPass = 0; }
                 else if (what != null && what.StartsWith("edges:"))
                 {

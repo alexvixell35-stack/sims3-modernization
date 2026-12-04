@@ -116,6 +116,46 @@ static class FarObjApplyTest
             if (why == FarObjModel.WhyGone) Check(FarObjApply.Left == 0 && FarObjApply.Replayed == 0 && FarObjModel.Records == 0, "world quit: nothing applied, nothing left (FO-8)");
             else Check(FarObjApply.Replayed == 1 && FarObjApply.Left == 0 && wq.Fired[11] == 1, "switch off / Edit Town: DropAll applies (FO-8)");
         }
+        // RX-5 (1): DropAll applies lots in lot id order, whatever order their records were made in
+        List<ulong> calls = new List<ulong>();
+        foreach (bool rev in new bool[] { false, true })
+        {
+            FarObjModel.Reset(); FarHoldCore.Reset();
+            calls.Clear();
+            ulong[] lots = rev ? new ulong[] { 90, 80 } : new ulong[] { 80, 90 };
+            Dictionary<ulong, FarObjApply.FakeHost> hosts = new Dictionary<ulong, FarObjApply.FakeHost>();
+            FarObjApply.Host = delegate(ulong l) { calls.Add(l); return hosts[l]; };
+            foreach (ulong l in lots)
+            {
+                FarObjApply.FakeHost fh = new FarObjApply.FakeHost(); hosts[l] = fh; fh.Now = 1100 + T;
+                FarObjModel.Judge(l, 1, 0, 0, 300f, 0, false, true, 0f, 0f, 0f, 10f);
+                ulong[] hl = { fh.Add(0, due[0]), fh.Add(11, due[1]) };
+                FarObjModel.Park(l, 1000, FarObjClasses.Min(30), due, new long[2], 2, true, true, false, new int[] { 0, FarObjClasses.CFood }, new ulong[] { 0, 11 }, hl, new object[] { null, Food(11, 1100) }, new int[] { 0, 60 });
+            }
+            FarObjModel.Due(80, 1100 + T, 2); FarObjModel.Due(90, 1100 + T, 2);
+            FarObjModel.DropAll();
+            Check(calls.Count == 2 && calls[0] == 80 && calls[1] == 90, "RX-5: DropAll applies in lot id order (" + (rev ? "reverse" : "forward") + " insert)");
+        }
+        // RX-5 (2): the trace hash does not depend on the order lines of one call tick arrive in
+        ulong[] th = new ulong[2];
+        for (int k = 0; k < 2; k++)
+        {
+            FarObjModel.Reset(); FarHoldCore.Reset();
+            FarObjModel.Evict(1, 500);  // sets the call tick
+            if (k == 0) { FarObjModel.TraceAdd(500, 3, 7, 1); FarObjModel.TraceAdd(499, 4, 0, 2); }
+            else { FarObjModel.TraceAdd(499, 4, 0, 2); FarObjModel.TraceAdd(500, 3, 7, 1); }
+            th[k] = FarObjModel.TraceHash;
+        }
+        Check(th[0] == th[1] && th[0] != 0, "RX-5: trace hash sorted per call tick");
+        FarObjModel.Reset();
+        FarObjModel.Evict(1, 500); FarObjModel.TraceAdd(500, 3, 7, 1); FarObjModel.TraceAdd(499, 4, 0, 3);
+        Check(FarObjModel.TraceHash != th[0], "RX-5: a different line changes the hash");
+        // RX-5 (3): slices are a count; (4): the world seed is a pure function of its three inputs
+        FarObjModel.LotsPerSlice = 32;
+        Check(FarObjModel.SliceEnd(0, 100) == 32 && FarObjModel.SliceEnd(96, 100) == 100 && FarObjModel.SliceEnd(5, 5) == 5, "RX-5: slice end by count");
+        ulong ws = FarSeedCore.WorldSeed("Bridgeport", 54000, 120);
+        Check(ws == FarSeedCore.WorldSeed("Bridgeport", 54000, 120) && ws != FarSeedCore.WorldSeed("Bridgeport", 54001, 120) && ws != FarSeedCore.WorldSeed("Bridgeport", 54000, 121)
+            && ws != FarSeedCore.WorldSeed("Sunset Valley", 54000, 120) && (ws & 1) == 1, "RX-5: world seed");
         FarObjApply.Host = null;
         FarObjModel.Reset(); FarHoldCore.Reset();
         Console.WriteLine("farobj apply (FO-7): " + (fails == 0 ? "ok" : fails + " failed"));

@@ -508,3 +508,16 @@ Counters 4722-4726 (`fixes-4722`, owner approval pending): `farobjApplyFood`, `f
 The EA setter read (decompiled) shows no draw-free apply for three of the four seeded classes: see
 `docs/handoff/fo8-fo9-1204.md`.
 
+### 13.4 RX-5 non-determinism fixes (2026-12-04)
+
+- `FarObjModel.Sweep` and `DropAll` walk their lot ids sorted, never in dictionary order; `DropAll`'s applies (EA
+  callbacks) run in lot id order.
+- The FO trace hash folds its lines sorted by (tick, lot, object, info) per batch of one call tick (docs/350 §13.1, as
+  the FS trace); a read folds the open batch into a copy. Hash values differ from FO-4..FO-7 builds (none was pinned).
+- The boundary pass judges `LotsPerSlice` lots (default 32, `FarObjDiag("slice:N")`) per sim tick, at most one slice
+  per tick, instead of stopping on the FarHub 2 ms real-time budget. Left: the hub still skips whole frames after an
+  over-long frame (`kFrameMaxMs`, real time), which delays a slice to a later tick; not fixed here.
+- `FarSeedCore.WorldSeed(world, ticksAtLoad, sims)`: one pure seed (world name, sim ticks and Sim description count read
+  at world load); `FarSidecar.FsSeed` reads it. The FS shadow seed can switch to the same helper (not done: FS side).
+- Self-tests in `tools/selftest/farobj/FarObjApplyTest.cs`; with the two sorts removed, two of them fail. No new counter.
+

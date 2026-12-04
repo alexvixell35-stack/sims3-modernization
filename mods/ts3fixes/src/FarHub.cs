@@ -28,11 +28,23 @@ namespace Ts3Fixes
         {
             if (!load) { sFarTaskGen++; sFarTaskOn = false; }  // the running task ends
             sFarWorld = load;
+            if (load) FarSeedLoad();  // RX-5: the world seed's inputs, read once at load
             FarHubCore.World(load);
             if (load) { if (!sFarModeHooked) { InWorldState.InWorldSubStateChanging += FarHubMode; sFarModeHooked = true; } FarHubEnsure(); }
             else if (sFarModeHooked) { InWorldState.InWorldSubStateChanging -= FarHubMode; sFarModeHooked = false; }
             FarHubCounters();
         };
+
+        // RX-5 (FarSeedCore.WorldSeed): sim ticks and Sim descriptions of the households at load. -1 = not readable.
+        static long sFarLoadTicks;
+        static int sFarLoadSims;
+        static void FarSeedLoad()
+        {
+            sFarLoadTicks = SimClock.CurrentTicks;
+            sFarLoadSims = -1;
+            try { int n = 0; foreach (Sims3.Gameplay.CAS.Household h in Sims3.Gameplay.CAS.Household.sHouseholdList) if (h != null && h.AllSimDescriptions != null) n += h.AllSimDescriptions.Count; sFarLoadSims = n; }
+            catch (Exception) { }
+        }
 
         static void ApplyFarHub() { LotHubOnWorldChange(sFarWorldFn); }
 
