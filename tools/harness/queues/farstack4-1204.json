@@ -477,7 +477,7 @@
         "^ts3fixes: far surface: check .*, eval no inputs [Ff]alse, advance [Ff]alse, park home [Ff]alse, release [Ff]alse, parked [Ff]alse, held [Ff]alse, seed 0, save 0, miss [Ff]alse, trace 1, unregister [Ff]alse$": 2,
         "^ts3fixes: far surface: counts (all|mismatch): mirror generations [1-9]\\d* rows [1-9]\\d* drops \\d+ dead False; answered [1-9]\\d*, not available [1-9]\\d*, park refused 0, callbacks 0, dropped 0, wrong thread 0, mismatches [01], errors 0$": 2,
         "^ts3fixes: far surface: caller reports version mismatch, caller surface 0 fs 0 fo 0, ours 1 / 1 / 0$": 1,
-        "^ts3native 0[.]36[.]308-m395 ": 1
+        "^ts3native 0[.]36[.]311-m1203m ": 1
       },
       "logForbid": {
         "^ts3fixes: far surface: error ": 0,
@@ -595,12 +595,12 @@
             "ts3fixes: far surface v1 on, models fs=2 fo=0"
           ]
         },
-        "^ts3native 0[.]36[.]308-m395 ": {
+        "^ts3native 0[.]36[.]311-m1203m ": {
           "match": [
-            "ts3native 0.36.308-m395 2026-11-29 22:48:53"
+            "ts3native 0.36.311-m1203m 2026-12-03 20:00:00"
           ],
           "noMatch": [
-            "ts3native 0.36.311-m1203m 2026-12-03 20:00:00"
+            "ts3native 0.36.308-m395 2026-11-29 22:48:53"
           ]
         },
         "^ts3fixes: far surface: error ": {
@@ -974,7 +974,7 @@
         "^ts3fixes: far surface: check .*, eval no inputs [Ff]alse, advance [Ff]alse, park home [Ff]alse, release [Ff]alse, parked [Ff]alse, held [Ff]alse, seed 0, save 0, miss [Ff]alse, trace 1, unregister [Ff]alse$": 2,
         "^ts3fixes: far surface: counts (all|mismatch): mirror generations [1-9]\\d* rows [1-9]\\d* drops \\d+ dead False; answered [1-9]\\d*, not available [1-9]\\d*, park refused 0, callbacks 0, dropped 0, wrong thread 0, mismatches [01], errors 0$": 2,
         "^ts3fixes: far surface: caller reports version mismatch, caller surface 0 fs 0 fo 0, ours 1 / 1 / 0$": 1,
-        "^ts3native 0[.]36[.]308-m395 ": 1
+        "^ts3native 0[.]36[.]311-m1203m ": 1
       },
       "logForbid": {
         "^ts3fixes: far surface: error ": 0,
@@ -1091,12 +1091,12 @@
             "ts3fixes: far surface v1 on, models fs=2 fo=0"
           ]
         },
-        "^ts3native 0[.]36[.]308-m395 ": {
+        "^ts3native 0[.]36[.]311-m1203m ": {
           "match": [
-            "ts3native 0.36.308-m395 2026-11-29 22:48:53"
+            "ts3native 0.36.311-m1203m 2026-12-03 20:00:00"
           ],
           "noMatch": [
-            "ts3native 0.36.311-m1203m 2026-12-03 20:00:00"
+            "ts3native 0.36.308-m395 2026-11-29 22:48:53"
           ]
         },
         "^ts3fixes: far surface: error ": {
