@@ -206,6 +206,7 @@ const LOCAL_ONLY: Record<string, { why: string; needs?: string }> = {
   'tools/selftest/queuewake/run.ts': CSC,
   'tools/selftest/partnerpull/run.ts': CSC,
   'tools/selftest/privacyshoo/run.ts': CSC,
+  'tools/selftest/simblockmemo/run.ts': CSC,
   'tools/selftest/readwalk/run.ts': CSC,
   'tools/selftest/sinkfree/run.ts': CSC,
   'tools/selftest/showershare/run.ts': CSC,

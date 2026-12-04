@@ -887,6 +887,15 @@ namespace Ts3Fixes
         [Tunable] public static bool kPrivacyShoo = false; // privacyshoo (PrivacyShoo.cs, docs/686 §51): the shoo wait before a toilet, shower or bath with privacy ends as soon as the room is clear (EA waited its full 7 sim-min whenever a Sim on the list was already heading out); NPC shooers
         [Tunable] public static bool kPrivacyShooHousehold = false; // privacyshoohh: privacyshoo for household and selected shooers too
         [Tunable] public static bool kPrivacyShooLog = false; // privacyshoolog: one privacyshoo: line per room clearing (rounds, sim-min, time the room was clear while EA waited), switch on or off
+        [Tunable] public static bool kSimBlockMemo = false; // simblockmemo (SimBlockMemo.cs, docs/977 §2): a people-blocked failed route replanned in a stand-and-wait while nothing near the walker or the goal moved returns its failure without planning (at most kSimBlockMemoMaxSkips in a row), NPC walkers
+        [Tunable] public static bool kSimBlockMemoHousehold = false; // simblockmemohh: simblockmemo for household and selected walkers
+        [Tunable] public static int kSimBlockMemoMaxSkips = 2; // simblockmemo: answers in a row before a real plan (2 = every third wait cycle plans)
+        [Tunable] public static float kSimBlockMemoMaxAgeMin = 15f; // simblockmemo: sim-minutes after the real plan the memo may answer
+        [Tunable] public static bool kSimDetour = false; // simdetour (SimDetour.cs, docs/977 §3): a Sim that stopped for Sims keeps its route instead of the game's long detour round them, then walks through after the grace, NPC walkers
+        [Tunable] public static bool kSimDetourHousehold = false; // simdetourhh: simdetour for household and selected walkers
+        [Tunable] public static bool kSimDetourLog = false; // simdetourlog: one simdetour: line per long detour (held or would hold)
+        [Tunable] public static float kSimDetourRatio = 2f; // simdetour: a detour is long at this many times the route's remaining length ...
+        [Tunable] public static float kSimDetourExtraM = 8f; // simdetour: ... and at least this many metres more (one wait cycle of about 3.7 sim-min is about that much walking)
         [Tunable] public static bool kFridgeLine = true; // fridgeline (FridgeBusy.cs): an NPC's soft fail at a fridge's line (line full, pushed out, timed out, wait walk failed) is quiet; a clicked action waits and asks again
         [Tunable] public static bool kFridgeLineHousehold = false; // fridgelinehh: fridgeline for household and selected Sims too
         [Tunable] public static bool kFridgeLineFill = false; // fridgelinefill: with fridgeline(hh), a clicked Sim washes its hands at a free sink while the fridge line is full, then tries the fridge again

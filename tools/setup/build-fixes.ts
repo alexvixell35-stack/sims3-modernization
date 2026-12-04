@@ -131,6 +131,11 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
     <kPrivacyShoo value="False" />
     <kPrivacyShooHousehold value="False" />
     <kPrivacyShooLog value="False" />
+    <kSimBlockMemo value="False" />
+    <kSimBlockMemoHousehold value="False" />
+    <kSimDetour value="False" />
+    <kSimDetourHousehold value="False" />
+    <kSimDetourLog value="False" />
     <kFridgeLine value="True" />
     <kFridgeLineHousehold value="False" />
     <kFridgeLineFill value="False" />

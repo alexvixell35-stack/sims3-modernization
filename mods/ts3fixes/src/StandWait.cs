@@ -67,6 +67,9 @@ namespace Ts3Fixes
             public string LockText = "";
             public bool ClwCounted;  // ClipWait.cs: this wait is in its counters
             public bool PrxCounted;  // PetRelax.cs: this wait is in its kept / would counters
+            public bool SdtHeld;  // SimDetour.cs: the people-free route is kept instead of the game's detour
+            public float SdtDirect, SdtDetour;
+            public string SdtWho = "";
             public readonly ulong[] Named = new ulong[kSwfMaxBlockers];
             public int NamedN;
             public string Plan = "", Mutual = "";
@@ -111,8 +114,13 @@ namespace Ts3Fixes
             public bool CycleHook(object controller, object userData)
             {
                 bool failedBefore = SwfPlanFailed(mInterruptedPath);
+                // simdetour (SimDetour.cs, docs/977 §3), off by default: a held wait runs without the game's body and its replans
+                bool held;
+                if (SdtHeldCycle(this, mRoutingSim, mInterruptedPath, out held)) return held;
+                float d0 = failedBefore ? float.NaN : SdtRemaining(mInterruptedPath);
+                bool keep = SdtAfter(this, mRoutingSim, mInterruptedPath, d0, CycleOrig(controller, userData));
                 // simpass (ShareLanes.cs, docs/686 §8.8) and clipwait (ClipWait.cs, §9), off by default: a wait that goes on past the grace with only Sims in the way ends
-                return SwfCycle(this, mRoutingSim, mInterruptedPath, failedBefore, CycleOrig(controller, userData)) && SpsObstacleCycle(this, mRoutingSim, mInterruptedPath)
+                return SwfCycle(this, mRoutingSim, mInterruptedPath, failedBefore, keep) && SpsObstacleCycle(this, mRoutingSim, mInterruptedPath)
                     && ClwObstacleCycle(this, mRoutingSim, mInterruptedPath);
             }
             public bool CycleOrig(object controller, object userData) { return true; } // receives StandAndWaitCycleHandler's original body

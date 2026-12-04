@@ -1,0 +1,37 @@
+# Sibling rules of docs/977 (Siblings rule, 2026-12-04). Rules name EA types and members only; no EA code here.
+# Run: semgrep --config tools/static/rcong-siblings.semgrep.yml game-copy/decompiled mods/ts3fixes/src
+rules:
+  # simblockmemo shape: a route replanned once per wait cycle (or loop pass) with no test that anything changed since the
+  # last failed plan. Each pass is a full plan on the sim thread that gives the same failure while the scene stands still.
+  - id: rcong-wait-cycle-replan
+    languages: [csharp]
+    severity: WARNING
+    message: route replanned every wait cycle / loop pass without a change test (same failure, full plan cost each time)
+    metadata:
+      seeds:
+        - simblockmemo ObstacleEncounteredRouteInterruptAction.StandAndWaitCycleHandler
+    pattern-either:
+      - patterns:
+          - pattern: $R.Replan();
+          - pattern-inside: |
+              bool $M(StandAndWaitController $C, object $U) { ... }
+      - patterns:
+          - pattern: $R.Replan();
+          - pattern-either:
+              - pattern-inside: while (...) { ... }
+              - pattern-inside: do { ... } while (...);
+              - pattern-inside: for (...; ...; ...) { ... }
+          - pattern-not-inside: |
+              if (<... $R.PlanResult ...>) { ... }
+  # simdetour shape: "blocked by people" switched on, the route replanned, and a successful plan followed whatever its
+  # length (no GetDistanceRemaining / mDistanceTotal compared): a standing Sim turns a short walk into a long way round.
+  - id: rcong-people-replan-no-length
+    languages: [csharp]
+    severity: WARNING
+    message: route replanned with BlockedByPeople and its success taken without comparing the new length
+    metadata:
+      seeds:
+        - simdetour ObstacleEncounteredRouteInterruptAction.StandAndWaitCycleHandler / PerformAction
+    # the "no length compared" half is checked by hand on the few hits (semgrep's C# parser takes no method-wide
+    # pattern-not-inside here): a hit whose method reads GetDistanceRemaining or mDistanceTotal is not the shape.
+    pattern: '$R.SetOption(Route.RouteOption.BlockedByPeople, value: true);'

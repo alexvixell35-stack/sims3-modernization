@@ -32,6 +32,7 @@ namespace Ts3Fixes
         {
             public RoutePlanResult PlanHook()
             {
+                if (sSbm.Count > 0) SbmForget(this);  // simblockmemo: a new plan of the route ends its memo
                 DoorMirror.SyncRoute(this, Vector3.Invalid); // doormirror: push the start/goal lots' doors to ts3native (DoorMirror.cs)
                 uint rflT0 = SrcNowUs(); // routefaillog (RouteFailLog.cs)
                 RouteSrcCall src = RouteSrcBegin(this, 0, Vector3.Invalid); // routesrc: source of this plan (RouteSources.cs, docs/151)
@@ -363,6 +364,7 @@ namespace Ts3Fixes
                 RouteSrcCall src = RouteSrcBegin(this, 1, Vector3.Invalid);
                 RoutePlanResult iam;
                 if (IaAnswer(1, Vector3.Invalid, out iam)) { RouteSrcEnd(this, src, false); return iam; }
+                if (SbmAnswer(this, out iam)) { RouteSrcEnd(this, src, false); return iam; }  // simblockmemo (SimBlockMemo.cs, docs/977 §2), off by default
                 ActPlanBegin();
                 byte urx = UrxBegin();
                 RoutePlanResult r;
@@ -372,6 +374,7 @@ namespace Ts3Fixes
                 ActPlanEnd(r.mType == RoutePlanResultType.Succeeded);
                 RflPlan(this, 1, rflT0, r);
                 IaNote(1, Vector3.Invalid, r, rflT0);
+                SbmNote(this, r, rflT0);  // simblockmemo: remember a people-blocked failure, forget anything else
                 if (urx != 0) UrxAfter(urx, 1, Vector3.Invalid, r);
                 r = LfsAfterPlan(1, Vector3.Invalid, r);  // ladderfootshoo (LadderFoot.cs, docs/183 §9), off by default
                 return BuAfterPlan(this, 1, r);  // blockeduse's way out (BlockedUse.cs, docs/686 §10), off by default
