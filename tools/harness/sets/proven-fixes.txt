@@ -176,3 +176,5 @@
 #   lanewaitspothh
 # cartrip (docs/693), default off at the 2026-12-03 import, not proven: placement proven in game (SV, BP), no CPU gain (docs/693 §5):
 #   cartrip cartriplog
+# turnrealwalk (docs/906 §2), default off, forced-state repro only (s1351/s1352 off/on), no natural in-game case yet:
+#   turnrealwalk

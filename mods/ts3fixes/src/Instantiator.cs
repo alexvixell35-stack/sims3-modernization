@@ -1051,6 +1051,7 @@ namespace Ts3Fixes
         [Tunable] public static bool kFireDoorKeep = true;     // firedoorkeep (docs/864): a firefighter job's end keeps the lot's own door locks (EA's large-fire cleanup unlocks every door) and undoes the job's locks after other job types
         [Tunable] public static bool kFireGreet = false;    // firegreet (docs/681): the firefighter is greeted on the emergency lot again after EA drops the greeting (stepped out) or never gave it
         [Tunable] public static bool kHorseshoeSolo = true;     // horseshoesolo (docs/865): a non-household Sim playing horseshoes alone stops (EA never ends a solo game) and gone or idle Sims leave a court's queue
+        [Tunable] public static bool kTurnRealWalk = false;  // turnrealwalk (docs/906 �2): an imaginary friend reset while running to turn real keeps the Run walk style for good (Cleanup skips base); EA's base release runs after it
         [Tunable] public static float kHorseshoeSoloHours = 2f;    // horseshoesolo: sim-hours of solo play before the turn ends (0 = only when a non-autonomous interaction waits behind it)
         [Tunable] public static bool kPicnicExit = true;               // picnicexit (docs/645 §1): a finished picnic (EA CleanUpPicnic state, basket released) with no Sim and no queued cleanup is exited (EA never exits it)
         [Tunable] public static bool kPoolFailMemo = true;             // poolfailmemo (docs/645 §2): an NPC whose GetInPool plan found no path / no destination is refused that pool for autonomous picks for kPoolFailMemoHours

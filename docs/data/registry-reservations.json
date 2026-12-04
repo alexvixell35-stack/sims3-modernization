@@ -11196,6 +11196,15 @@
       "by": "alexvixell35-stack",
       "what": "bridgeguard (BridgeGuard.cs; first built as carseatbridge), contributor range, reserved by hand: free in source and registry",
       "at": "2026-12-02T16:00:00.000Z"
+    },
+    {
+      "id": "fixes-5600",
+      "kind": "fixes",
+      "from": 5600,
+      "to": 5699,
+      "by": "alexvixell35-stack",
+      "what": "sibfix (SibFix.cs, docs/906): turnrealwalk + SibFixCheck repro counters, reserved by hand: free in source and registry",
+      "at": "2026-12-04T10:00:00.000Z"
     }
   ]
 }

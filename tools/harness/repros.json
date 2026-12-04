@@ -178445,6 +178445,490 @@
     ]
   },
   {
+    "id": "sibfix-force",
+    "bug": "Siblings of proven fixes (docs/905 leads, docs/906). Reproduced: OccultImaginaryFriend+AcceptOfferToTurnReal.Cleanup skips base, so a Sim reset during its Run route keeps the Run walk style. Not reproduced (kept as evidence): the use-list leads (the reset also resets the object in use), hopscotch / slide queue heads, shared leaf tile, AbsorbPuddle blocked puddle.",
+    "fix": "ts3fixes SibFix.cs: turnrealwalk (default off), docs/906 §2",
+    "save": "any world with a vacant lot; EPs: World Adventures, Generations, Seasons, University Life",
+    "note": "SibFixCheck drives EA's own interactions on a 4-Sim household (Ada, Ben YA; Cal, Dee children); the 'cleanup' op forces each lead's state at the cut and calls EA's Cleanup, 'reset' resets Ada. Driver: sibfix-drive.sh (runs folder), BLOCKS selects blocks.",
+    "expect": "off: cleanup/after 'run walk style STILL REQUESTED' for AcceptOfferToTurnReal, result 'left, switch off' 1. on: 'walk style released', result 'walk styles released 1'. errors 0, repro errors 0. The use-list leads show STILL ON only in the forced 'cleanup' step; reportafter shows Ben off the station's use list in both arms (not reproduced).",
+    "switches": [],
+    "steps": [
+      {
+        "cmd": "make_household",
+        "args": {
+          "name": "Sibfix",
+          "empty_lot": true,
+          "sims": [
+            {
+              "key": "a",
+              "first": "Ada",
+              "last": "Sibfix",
+              "age": "YoungAdult",
+              "gender": "Female"
+            },
+            {
+              "key": "b",
+              "first": "Ben",
+              "last": "Sibfix",
+              "age": "YoungAdult",
+              "gender": "Male"
+            },
+            {
+              "key": "c",
+              "first": "Cal",
+              "last": "Sibfix",
+              "age": "Child",
+              "gender": "Male"
+            },
+            {
+              "key": "d",
+              "first": "Dee",
+              "last": "Sibfix",
+              "age": "Child",
+              "gender": "Female"
+            }
+          ]
+        },
+        "note": "4-Sim household on a vacant lot",
+        "waitS": 5
+      },
+      {
+        "cmd": "switch_household",
+        "args": {
+          "household": "Sibfix"
+        },
+        "waitS": 25
+      },
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        }
+      },
+      {
+        "cmd": "autonomy",
+        "args": {
+          "sim": "household",
+          "enabled": false
+        },
+        "note": "only the pushes move the Sims"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        }
+      },
+      {
+        "cmd": "buy_object",
+        "args": {
+          "type": "SleepingBag",
+          "free": true
+        },
+        "waitS": 2
+      },
+      {
+        "cmd": "buy_object",
+        "args": {
+          "type": "MobileRadioStation",
+          "free": true
+        },
+        "waitS": 2
+      },
+      {
+        "cmd": "buy_object",
+        "args": {
+          "type": "PlayCatchObject",
+          "free": true
+        },
+        "waitS": 2
+      },
+      {
+        "cmd": "buy_object",
+        "args": {
+          "type": "Hamper",
+          "free": true
+        },
+        "waitS": 2
+      },
+      {
+        "cmd": "make_occult",
+        "args": {
+          "sim": "Ada Sibfix",
+          "type": "PlantSim"
+        },
+        "note": "for AbsorbPuddle"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "turnrealwalk": false
+        }
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SibFixCheck",
+          "args": [
+            "result"
+          ]
+        }
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SibFixCheck",
+          "args": [
+            "cleanup"
+          ]
+        },
+        "note": "forced state at the cut for the seven docs/905 Cleanup leads, then EA's Cleanup",
+        "waitS": 3
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SibFixCheck",
+          "args": [
+            "reset"
+          ]
+        },
+        "note": "Ada reset (EA ResetSim path)",
+        "waitS": 15
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SibFixCheck",
+          "args": [
+            "after"
+          ]
+        },
+        "note": "state after the reset"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SibFixCheck",
+          "args": [
+            "undo"
+          ]
+        }
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SibFixCheck",
+          "args": [
+            "stop:Ben"
+          ]
+        },
+        "waitS": 3
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SibFixCheck",
+          "args": [
+            "report:Ben"
+          ]
+        },
+        "note": "the real MobileRadioStation ReportEvents"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SibFixCheck",
+          "args": [
+            "reportcut"
+          ]
+        },
+        "note": "poll until \": reset\" (Ben reset while reporting)",
+        "waitS": 20
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SibFixCheck",
+          "args": [
+            "reportafter"
+          ]
+        }
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SibFixCheck",
+          "args": [
+            "stop:Ben"
+          ]
+        },
+        "waitS": 5
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SibFixCheck",
+          "args": [
+            "leaves:Ada,Ben"
+          ]
+        },
+        "note": "lead 6: two rakers next to each other, EA picker per Sim",
+        "waitS": 150
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SibFixCheck",
+          "args": [
+            "leafstate"
+          ]
+        }
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SibFixCheck",
+          "args": [
+            "stop:Ada,Ben"
+          ]
+        },
+        "waitS": 8
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SibFixCheck",
+          "args": [
+            "absorb:Ada,Ben"
+          ]
+        },
+        "note": "lead 8: plant Sim ordered on a puddle Ben stands on",
+        "waitS": 90
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SibFixCheck",
+          "args": [
+            "absorbstate"
+          ]
+        }
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SibFixCheck",
+          "args": [
+            "stop:Ada,Ben"
+          ]
+        }
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SibFixCheck",
+          "args": [
+            "result"
+          ]
+        }
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "turnrealwalk": true
+        }
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SibFixCheck",
+          "args": [
+            "result"
+          ]
+        }
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SibFixCheck",
+          "args": [
+            "cleanup"
+          ]
+        },
+        "note": "forced state at the cut for the seven docs/905 Cleanup leads, then EA's Cleanup",
+        "waitS": 3
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SibFixCheck",
+          "args": [
+            "reset"
+          ]
+        },
+        "note": "Ada reset (EA ResetSim path)",
+        "waitS": 15
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SibFixCheck",
+          "args": [
+            "after"
+          ]
+        },
+        "note": "state after the reset"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SibFixCheck",
+          "args": [
+            "undo"
+          ]
+        }
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SibFixCheck",
+          "args": [
+            "stop:Ben"
+          ]
+        },
+        "waitS": 3
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SibFixCheck",
+          "args": [
+            "report:Ben"
+          ]
+        },
+        "note": "the real MobileRadioStation ReportEvents"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SibFixCheck",
+          "args": [
+            "reportcut"
+          ]
+        },
+        "note": "poll until \": reset\" (Ben reset while reporting)",
+        "waitS": 20
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SibFixCheck",
+          "args": [
+            "reportafter"
+          ]
+        }
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SibFixCheck",
+          "args": [
+            "stop:Ben"
+          ]
+        },
+        "waitS": 5
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SibFixCheck",
+          "args": [
+            "leaves:Ada,Ben"
+          ]
+        },
+        "note": "lead 6: two rakers next to each other, EA picker per Sim",
+        "waitS": 150
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SibFixCheck",
+          "args": [
+            "leafstate"
+          ]
+        }
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SibFixCheck",
+          "args": [
+            "stop:Ada,Ben"
+          ]
+        },
+        "waitS": 8
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SibFixCheck",
+          "args": [
+            "absorb:Ada,Ben"
+          ]
+        },
+        "note": "lead 8: plant Sim ordered on a puddle Ben stands on",
+        "waitS": 90
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SibFixCheck",
+          "args": [
+            "absorbstate"
+          ]
+        }
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SibFixCheck",
+          "args": [
+            "stop:Ada,Ben"
+          ]
+        }
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SibFixCheck",
+          "args": [
+            "result"
+          ]
+        }
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "turnrealwalk": false
+        }
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "sibuselist": false,
+          "sibhopscotch": false,
+          "sibleafclaim": false,
+          "sibleafclaimhh": false,
+          "sibabsorbreach": false,
+          "sibabsorbreachhh": false
+        }
+      }
+    ]
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",
