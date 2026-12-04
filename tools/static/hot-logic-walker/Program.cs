@@ -8,7 +8,7 @@
 //   --files <list>: scan every method of the listed files instead (one path per line, relative to the root)
 // also writes <out.tsv>.ranges: file, first line, last line, method of every scanned method
 //
-// Classes: INFLOOP, MODENUM, FWDREMOVE, FIRSTEXIT, NESTEDSCAN, WRONGVAR, OFFBYONE, NULLAFTERDEREF,
+// Classes: INFLOOP, MODENUM, FWDREMOVE, FIRSTEXIT, NESTEDSCAN, WRONGVAR, OFFBYONE, NULLAFTERDEREF, LINEAROP, WAITNOCAP, DEEPNEST,
 //          EVENTNOREMOVE, REPEATCALL. Heuristics are syntax-only; every hit needs a hand check.
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
@@ -282,6 +282,9 @@ static class P
                     Hit("REPEATCALL", inv, $"'{Short(inv)}' runs every iteration with loop-invariant inputs");
             }
         }
+        CheckLinearOps(loop, body, loopVars);
+        CheckWaitNoCap(loop, body, cond);
+        CheckDeepNest(loop);
         // MODENUM: foreach over C while body mutates C and does not leave right after
         if (loop is ForEachStatementSyntax fe)
         {
@@ -357,6 +360,67 @@ static class P
                     if (AlwaysExits(pb.Statements[k])) return true;
         }
         return false;
+    }
+
+    // ---- loop cost classes (docs/958). Syntax only: CodeQL's LinearOpInLoop.ql checks the receiver type.
+    // LINEAROP: a linear search or removal (List/array/LINQ) on a collection the loop does not build, inside the loop:
+    // O(n*m), or O(n^2) when it is the collection the loop walks (SAME).
+    static readonly HashSet<string> LinearOps = new() { "Contains", "IndexOf", "LastIndexOf", "Remove", "Find", "FindIndex", "FindAll",
+        "Exists", "RemoveAll", "Any", "All", "First", "FirstOrDefault", "Where", "Count", "ToList", "ToArray", "Last", "LastOrDefault" };
+    static readonly string[] HashedNames = { "dict", "map", "set", "lookup", "table", "hash", "cache" };
+    static void CheckLinearOps(SyntaxNode loop, StatementSyntax body, HashSet<string> loopVars)
+    {
+        var walked = loop is ForEachStatementSyntax fe ? Norm(fe.Expression.ToString()) : null;
+        foreach (var inv in Own(body).OfType<InvocationExpressionSyntax>())
+        {
+            var name = CalleeName(inv);
+            if (!LinearOps.Contains(name) || inv.Ancestors().First(IsLoop) != loop) continue;
+            if (name == "Count" && inv.ArgumentList.Arguments.Count == 0) continue;   // Count() with no predicate: cheap on lists
+            if (inv.Expression is not MemberAccessExpressionSyntax ma) continue;
+            var recv = Norm(ma.Expression.ToString());
+            var root = Root(ma.Expression);
+            if (loopVars.Contains(root) || recv.Length == 0 || char.IsUpper(recv[0]) && !recv.Contains('.')) continue;   // built in the loop, or a static type call
+            var low = recv.ToLowerInvariant();
+            if (HashedNames.Any(low.Contains) || low.EndsWith("name") || low.EndsWith("text") || low.EndsWith("str")) continue;
+            Hit("LINEAROP", inv, $"{(recv == walked ? "SAME " : "")}'{recv}.{name}' in loop over '{Short(loop is ForEachStatementSyntax f2 ? f2.Expression : (SyntaxNode)LoopCond(loop) ?? loop)}'");
+        }
+    }
+    static ExpressionSyntax LoopCond(SyntaxNode loop) => loop switch { ForStatementSyntax f => f.Condition, WhileStatementSyntax w => w.Condition, DoStatementSyntax d => d.Condition, _ => null };
+
+    // WAITNOCAP: a loop that sleeps/yields each pass and whose only way out is a condition some other actor must change:
+    // no counter, no clock read and no break/return/throw. Stuck forever if that actor is reset or gone.
+    static readonly string[] ClockWords = { "Time", "Clock", "Elapsed", "Ticks", "Timeout", "Timer", "Duration", "Minutes", "Hours", "Seconds", "Count", "Tries", "Attempt", "Retry", "Loops", "Iter" };
+    static void CheckWaitNoCap(SyntaxNode loop, StatementSyntax body, ExpressionSyntax cond)
+    {
+        if (loop is ForEachStatementSyntax) return;
+        var sleeps = Own(body).OfType<InvocationExpressionSyntax>().Where(i => Yields.Contains(CalleeName(i)) && i.Ancestors().First(IsLoop) == loop).ToList();
+        if (sleeps.Count == 0) return;
+        foreach (var n in Own(body))
+        {
+            if (n is ReturnStatementSyntax || n is ThrowStatementSyntax || n is GotoStatementSyntax || n is YieldStatementSyntax) return;
+            if (n is BreakStatementSyntax br && br.Ancestors().First(x => IsLoop(x) || x is SwitchSectionSyntax) == loop) return;
+        }
+        var text = (cond?.ToString() ?? "") + " " + (loop is ForStatementSyntax fs ? string.Join(" ", fs.Incrementors) : "");
+        if (ClockWords.Any(w => text.Contains(w, StringComparison.OrdinalIgnoreCase))) return;
+        if (text.Contains("HasExitReason")) return;   // cancellable: SocializingFailed, Default, ... are masks of most exit reasons
+        var written = new HashSet<string>(WrittenNames(body));
+        if (cond != null) written.UnionWith(WrittenNames(cond));   // '--n > 0' in the condition is a counter too
+        if (cond != null && Idents(cond).Overlaps(written)) return;   // the loop itself steps its condition
+        Hit("WAITNOCAP", loop, $"sleeps '{Short(sleeps[0])}' until '{(cond == null ? "true" : Short(cond))}' with no cap or clock");
+    }
+
+    // DEEPNEST: three or more nested loops that each walk a collection (not a fixed small range): O(n^3) shapes.
+    static void CheckDeepNest(SyntaxNode loop)
+    {
+        if (Own(LoopBody(loop)).Any(n => IsLoop(n) && n.Ancestors().First(IsLoop) == loop)) return;   // report at the innermost loop only
+        int depth = 0; var srcs = new List<string>();
+        for (SyntaxNode n = loop; n != null; n = n.Parent)
+        {
+            if (n is AnonymousFunctionExpressionSyntax || n is LocalFunctionStatementSyntax || n is BaseMethodDeclarationSyntax) break;
+            if (n is ForEachStatementSyntax f) { depth++; srcs.Insert(0, Short(f.Expression)); }
+            else if (n is ForStatementSyntax fo && fo.Condition != null && (fo.Condition.ToString().Contains(".Count") || fo.Condition.ToString().Contains(".Length"))) { depth++; srcs.Insert(0, Short(fo.Condition)); }
+        }
+        if (depth >= 3) Hit("DEEPNEST", loop, $"{depth} nested collection loops: {string.Join(" > ", srcs)}");
     }
 
     static string Short(SyntaxNode n) { var s = n.ToString().Replace("\n", " ").Replace("\t", " "); return s.Length > 80 ? s.Substring(0, 80) + "..." : s; }
