@@ -1713,6 +1713,7 @@ namespace Ts3Fixes
         // most objects / most pairs; NearVenue groups over 32 / most open lots; spawnerskip hw / clears; backoff hw / clears; cookclick hw.
         // [1658-1661] deadrefexact (DeadRefs.cs, docs/334): partitions, objects in the last one, shared event lists, re-reads; [1669-1670] deadrefexactverify lists compared / differed
         // [1662-1668] viewerridehooks (docs/335, UnseenViewers.cs): see the list there
+        // [5192-5199] far-object save flush, sidecar block, history ring, farobjlotshadow (FarSidecar.cs, docs/358 section 10, FO-5); list in that file
         // [5180-5191] farobjlot, FarParked (FarObj.cs, docs/358 §9, FO-4); list in that file
         // [1834-1897] far features (docs/358): [1834-1847] farhold (FarHold.cs), [1848-1855] farhub (FarHub.cs), [1856-1897] farobj FarLight (FarObj.cs); lists in those files
         // One size for every slot a fix may take (maintainer slots below 2000, contributor ranges up to 3999 since 2026-11-17, then
@@ -3091,6 +3092,7 @@ namespace Ts3Fixes
                 case "farobjlight": return Instantiator.kFarObjLight;  // docs/358, off
                 case "farobjshadow": return Instantiator.kFarObjShadow;  // docs/358 diagnostic, off
                 case "farobjlot": return Instantiator.kFarObjLot;  // docs/358 §9 (FO-4), off
+                case "farobjlotshadow": return Instantiator.kFarObjLotShadow;  // docs/358 section 10 (FO-5) diagnostic, off
                 case "farobjpulseprobe": return Instantiator.kFarObjPulseProbe;  // docs/358 diagnostic, off
                 case "savecleanupaggressive": return Instantiator.kSaveCleanupAggressive;
                 case "vacexport": return Instantiator.kVacExport;

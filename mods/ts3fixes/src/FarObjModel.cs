@@ -24,7 +24,7 @@ namespace Ts3Fixes
         // per-pulse answers
         public const int Run = 0, Skip = 1, Would = 2;
         // reason of a logged transition (docs/350 §5.2, the part built)
-        public const int WhyDwell = 1, WhyNear = 2, WhySim = 3, WhyScope = 4, WhyDue = 5, WhyWrite = 6, WhyExcl = 7, WhySwitch = 8, WhyGone = 9, WhyAll = 10, WhyOrphan = 11;
+        public const int WhyDwell = 1, WhyNear = 2, WhySim = 3, WhyScope = 4, WhyDue = 5, WhyWrite = 6, WhyExcl = 7, WhySwitch = 8, WhyGone = 9, WhyAll = 10, WhyOrphan = 11, WhyFlush = 12;
         // G-model bits that kept a lot out of FarParked: a timer due soon, too many rows, manager not readable, FarHold refused
         public const int BSoon = 1, BRows = 2, BRead = 4, BHold = 8;
         public const ulong ModelVersion = 1;  // mv.fo (docs/343 W line): a new slot or a changed model bumps it
@@ -44,6 +44,7 @@ namespace Ts3Fixes
             public long ParkStart = -1, NextDue = long.MaxValue, RetryAt;
             public int Ti, Why, Block, Rows; // logged transitions, last reason, G-model bits of the last refused park, snapshot rows
             public long[] Due, Period;       // park snapshot (docs/350 §9.1 step 2): one row per armed timer, numbers only
+            public bool Shadow;              // FO-5: a would-park (farobjlotshadow): record and snapshot only, no FarHold row
         }
 
         static readonly Dictionary<ulong, Rec> sRecs = new Dictionary<ulong, Rec>();
@@ -53,6 +54,9 @@ namespace Ts3Fixes
         // FO-4. LightLots counts every lot whose pulses stop (FarLight and FarParked).
         public static int ParkedLots, ParkedHigh, Parks, Promotes, PromoteDue, PromoteWrite, Orphans, Late, Resnaps, TimerRows, BlockSoon, BlockRows, BlockRead, BlockHold, HhParked;
         static long sNow;  // tick of the last call that carried one (trace stamp of a drop)
+        // FO-5: would-parks, would-parks whose timers changed with nothing due, sim ticks spent would-parked, lots promoted by a save flush
+        public static int ShadowParks, ShadowDiff, FlushLots;
+        public static long ShadowTicks;
 
         // L6 work for the caller: lots that left FarLight after a real skip, with the zombie time they are owed. The caller
         // takes the rows in the same call that produced them (pulse timers reset, zombie body paid once on its next run).
@@ -149,7 +153,8 @@ namespace Ts3Fixes
 
         // L3 / L5. due / period: the lot manager's armed timers as read on this tick (n rows, copied). readOk: the manager
         // was readable. holdOk: FarHold would take the lot (switch on, not shadow, lot not exempt: EP2). False = not parked.
-        public static bool Park(ulong lot, long now, long minTicks, long[] due, long[] period, int n, bool readOk, bool holdOk)
+        // shadow (FO-5): every guard is asked, the record and the snapshot are kept, FarHold is not touched.
+        public static bool Park(ulong lot, long now, long minTicks, long[] due, long[] period, int n, bool readOk, bool holdOk, bool shadow = false)
         {
             Rec r;
             sNow = now;
@@ -158,7 +163,7 @@ namespace Ts3Fixes
             long min = long.MaxValue;
             if (b == 0) for (int i = 0; i < n; i++) if (due[i] < min) min = due[i];
             if (b == 0 && min - now < minTicks) { b = BSoon; r.RetryAt = min + 1; }   // once that timer has fired, the lot asks again
-            if (b == 0 && (!holdOk || !FarHoldCore.ParkLotModel(lot))) b = BHold;
+            if (b == 0 && (!holdOk || (!shadow && !FarHoldCore.ParkLotModel(lot)))) b = BHold;
             r.Block = b;
             if (b != 0)
             {
@@ -170,7 +175,9 @@ namespace Ts3Fixes
             r.State = FarParked; r.ParkStart = now; r.NextDue = min; r.Rows = n;
             r.Due = new long[n]; r.Period = new long[n];
             Array.Copy(due, r.Due, n); Array.Copy(period, r.Period, n);
-            Parks++; TimerRows += n;
+            r.Shadow = shadow;
+            if (shadow) ShadowParks++; else Parks++;
+            TimerRows += n;
             if (++ParkedLots > ParkedHigh) ParkedHigh = ParkedLots;
             Log(lot, r, now, from, FarParked, WhyDwell);
             return true;
@@ -179,7 +186,8 @@ namespace Ts3Fixes
         // L8-L10 in one step: nothing was skipped that EA has to get back, so the lot only leaves FarHold and keeps FarLight.
         static void Unpark(ulong lot, Rec r, long now, int why)
         {
-            FarHoldCore.ReleaseLotModel(lot);
+            if (r.Shadow) ShadowTicks += now - r.ParkStart; else FarHoldCore.ReleaseLotModel(lot);
+            r.Shadow = false;
             ParkedLots--; Promotes++; TimerRows -= r.Rows;
             if (why == WhyDue) PromoteDue++; else if (why == WhyWrite) PromoteWrite++; else if (why == WhyScope) HhParked++;
             r.State = FarLight; r.ParkStart = -1; r.NextDue = long.MaxValue; r.Rows = 0; r.Due = null; r.Period = null;
@@ -199,19 +207,44 @@ namespace Ts3Fixes
             return true;
         }
 
+        // Save flush (docs/350 §9.4, FO-5): every FarParked lot leaves FarHold before EA writes and asks to park again
+        // only from retryAt on. Returns how many.
+        public static int FlushParked(long now, long retryAt)
+        {
+            if (ParkedLots == 0) return 0;
+            sNow = now;
+            int n = 0;
+            sTmp.Clear();
+            foreach (KeyValuePair<ulong, Rec> kv in sRecs) if (kv.Value.State == FarParked) sTmp.Add(kv.Key);
+            sTmp.Sort();  // lot id order: the trace does not depend on dictionary order
+            foreach (ulong id in sTmp) { Rec r = sRecs[id]; Unpark(id, r, now, WhyFlush); r.RetryAt = retryAt; n++; }
+            sTmp.Clear();
+            FlushLots += n;
+            return n;
+        }
+
         // Hook A found the lot exempt (EP5: world / active / home lot, a household, selected or unknown-scope Sim on it).
         public static bool Evict(ulong lot, long now) { sNow = now; return Drop(lot, WhyScope); }
 
         // Boundary pass, a FarParked lot: its timers read again. A timer re-timed while parked (UpdateAlarmTime,
         // SetNewAlarmTime: same count, so Hook A cannot see it) moves NextDue; one already past its due fires late (Late, must be 0).
         // shortcut: such a timer is seen at the next pass (BoundaryPassMin), not on its tick; hook the two setters once a game run shows Late above 0.
-        public static void Resnap(ulong lot, long now, long[] due, long[] period, int n)
+        // shadow (FO-5): the same read as the compare of a would-park. EA simulated the manager, so until the first due
+        // row nothing may have changed; a change with nothing due is what Hook A's count check or Late would have met (ShadowDiff).
+        public static void Resnap(ulong lot, long now, long[] due, long[] period, int n, bool shadow = false)
         {
             Rec r;
             sNow = now;
             if (!sRecs.TryGetValue(lot, out r) || r.State != FarParked) return;
             long min = long.MaxValue;
             for (int i = 0; i < n; i++) if (due[i] < min) min = due[i];
+            if (r.Shadow != shadow) { Unpark(lot, r, now, WhySwitch); return; }
+            if (shadow)
+            {
+                if (r.NextDue < now) Unpark(lot, r, now, WhyDue);
+                else if (n != r.Rows || min != r.NextDue) { if (n >= 0) ShadowDiff++; Unpark(lot, r, now, WhyWrite); }
+                return;
+            }
             if (n < 0 || min < now) { if (n >= 0 && min < r.NextDue) Late++; Unpark(lot, r, now, n < 0 || min < r.NextDue ? WhyWrite : WhyDue); return; }
             if (n == r.Rows && min == r.NextDue) return;
             Resnaps++; TimerRows += n - r.Rows;
@@ -257,7 +290,7 @@ namespace Ts3Fixes
                 Drop(lot, edgeDist < NearEdgeM ? WhyNear : WhySim);
                 return Live;
             }
-            if (rec.State == FarParked && (!lotOn || !FarHoldCore.IsModel(lot)))   // V2: a FarParked record without its FarHold row
+            if (rec.State == FarParked && (!lotOn || (!rec.Shadow && !FarHoldCore.IsModel(lot))))   // V2: a FarParked record without its FarHold row
             {
                 if (lotOn) Orphans++;
                 Unpark(lot, rec, now, lotOn ? WhyOrphan : WhySwitch);
@@ -327,6 +360,7 @@ namespace Ts3Fixes
             ParkEdgeM = 200f; NearEdgeM = 150f; MinPulseM = 10f; ParkDwellMin = 30; BoundaryPassMin = 5; MinParkMin = 30; TimerRowsMax = 512;
             ParkedLots = ParkedHigh = Parks = Promotes = PromoteDue = PromoteWrite = Orphans = Late = Resnaps = TimerRows = BlockSoon = BlockRows = BlockRead = BlockHold = HhParked = TraceCount = 0;
             TraceHash = 0; sNow = 0;
+            ShadowParks = ShadowDiff = FlushLots = 0; ShadowTicks = 0;
         }
     }
 }

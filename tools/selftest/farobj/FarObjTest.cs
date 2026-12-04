@@ -76,6 +76,27 @@ static class FarObjTest
         int light = FarObjModel.LightLots;
         Check(FarObjModel.State(9) == P && FarObjModel.WantsPark(9, kDwell, kDwell) && Pk(9, kDwell, far, 1) && FarObjModel.State(9) == K && FarObjModel.LightLots == light + 1, "L3: park straight from GoFarPending stops the pulses");
 
+        // FO-5: shadow (would-park) and the save flush
+        FarObjModel.Reset(); FarHoldCore.Reset();
+        Light(1);
+        Check(FarObjModel.Park(1, kDwell, kMinPark, far, sPer, 1, true, true, true) && FarObjModel.State(1) == K && FarObjModel.Get(1).Shadow && FarHoldCore.Lots == 0 && FarObjModel.ShadowParks == 1 && FarObjModel.Parks == 0, "shadow: record and snapshot, no FarHold row");
+        Check(J(1, 3, kDwell + kMin, 300f, 0, false, true) == K && FarObjModel.Orphans == 0, "shadow: a would-park is not an orphan");
+        FarObjModel.Resnap(1, kDwell + 5 * kMin, far, sPer, 1, true);
+        Check(FarObjModel.State(1) == K && FarObjModel.ShadowDiff == 0, "shadow compare: nothing due, nothing changed");
+        FarObjModel.Resnap(1, kDwell + 6 * kMin, due, sPer, 3, true);
+        Check(FarObjModel.State(1) == F && FarObjModel.ShadowDiff == 1 && FarObjModel.ShadowTicks == 6 * kMin, "shadow compare: timers changed with nothing due is counted");
+        FarObjModel.Park(1, kDwell + 6 * kMin, kMinPark, far, sPer, 1, true, true, true);
+        FarObjModel.Resnap(1, far[0] + 1, far, sPer, 0, true);
+        Check(FarObjModel.State(1) == F && FarObjModel.ShadowDiff == 1 && FarObjModel.PromoteDue == 1, "shadow compare: past the first due the would-park ends, no diff");
+        FarObjModel.Park(1, kDwell, kMinPark, far, sPer, 1, true, true, true);
+        FarObjModel.Resnap(1, kDwell + kMin, far, sPer, 1, false);
+        Check(FarObjModel.State(1) == F, "shadow switched off: the would-park ends at the next pass");
+        Check(!FarObjModel.Park(1, kDwell, kMinPark, far, sPer, 1, true, false, true) && FarObjModel.BlockHold == 1, "shadow asks the same guards");
+        for (ulong i = 2; i <= 6; i++) { Light(i); Pk(i, kDwell, far, 1); }
+        long retry = kDwell + 40 * kMin;
+        Check(FarObjModel.FlushParked(kDwell + 10 * kMin, retry) == 5 && FarHoldCore.Lots == 0 && FarObjModel.ParkedLots == 0 && FarObjModel.FlushLots == 5 && FarObjModel.State(2) == F && FarObjModel.FlushParked(kDwell + 10 * kMin, retry) == 0, "save flush: every parked lot leaves FarHold");
+        Check(!FarObjModel.WantsPark(2, retry - 1, kDwell) && FarObjModel.WantsPark(2, retry, kDwell), "save flush: a lot parks again only after a dwell");
+
         long tick; ulong lot; int ti, from, to, why;
         ulong h1 = Mini(), h2 = Mini();
         Check(h1 == h2 && h1 != 0 && FarObjModel.TraceCount == 7 && FarObjModel.TraceAt(0, out tick, out lot, out ti, out from, out to, out why) && lot == 1 && tick == kDwell && ti == 1 && from == F && to == K && why == FarObjModel.WhyDwell, "trace: same inputs, same hash; first line");

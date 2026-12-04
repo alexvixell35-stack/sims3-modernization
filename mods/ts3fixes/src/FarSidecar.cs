@@ -1,0 +1,157 @@
+using System;
+using System.Collections.Generic;
+using Sims3.Gameplay.CAS;
+using Sims3.Gameplay.Core;
+using Sims3.Gameplay.Seasons;
+using Sims3.Gameplay.Utilities;
+using Sims3.SimIFace;
+
+namespace Ts3Fixes
+{
+    // FO-5 (docs/350 §9.4, §12; docs/343; build notes docs/358 §10): save flush of the far-object machine, the sidecar
+    // world block, the world-history ring's sampling and the shadow read-back. Runs only with farobj and farobjlot or
+    // farobjlotshadow on; nothing here is a switch of its own except the shadow.
+    //
+    // Save flush: before OptionsModel.SaveGame (DisposeSaveHook) every FarParked lot leaves FarHold, so no manager is
+    // skipped while EA writes. A park never changes EA's timer queue (FO-4), so the .sims3 holds EA's own state with or
+    // without the flush; the flush is the guard for the builds that will change it (FO-6 / FO-7). Nothing of ours goes
+    // into the save.
+    // Sidecar: after a save that returned true the block (W, K, H, E lines) is built, its household lines refused, its
+    // line count and CRC-32 logged. The file and the transport belong to ts3native and are not built: nothing is written
+    // to disk yet, and the world seed is per session (docs/343 §9, "open answers 0").
+    //
+    // Counters [5192-5199]: lots promoted by a save flush, lots still in FarHold after the flush (must be 0), lines of the
+    // last block, lot lines the writer refused on the household test (must be 0), history ring entries, lots that would
+    // have parked (farobjlotshadow), shadow lots whose timers changed with nothing due, blocks built.
+    public static partial class Fixes
+    {
+        const int kFs = 5192;
+        static readonly string[] kFsStates = { "Live", "GoFarPending", "FarLight", "FarParked", "PendingLive", "Excluded" };
+        static int sFsFlushLots, sFsSaveParked, sFsSkippedHh, sFsErrors, sFsSaves, sFsMarkTimers = -1;
+        static ulong sFsSeed, sFsMarkHash;
+
+        // DisposeSaveHook, before EA's save.
+        static void FarSaveFlush()
+        {
+            if (FarObjModel.ParkedLots == 0) return;
+            long now = SimClock.CurrentTicks;
+            int n = FarObjModel.FlushParked(now, now + SimClock.ConvertToTicks(FarObjModel.ParkDwellMin, TimeUnit.Minutes));
+            sFsFlushLots += n;
+            if (FarHoldCore.ModelLots != 0) sFsSaveParked += FarHoldCore.ModelLots;
+            DiagLine("farsidecar: flush before save, " + n + " lots left FarHold, still parked " + FarHoldCore.ModelLots);
+            FoCounters();
+        }
+
+        // DisposeSaveHook, after EA's save returned.
+        static void FarSaveDone(bool saved)
+        {
+            if (!saved || !sFoRun || (!sFoLot && !sFoLotShadow)) return;
+            sFsSaves++;
+            List<string> b = FsBuild();
+            DiagLine("farsidecar: save, block of " + b.Count + " lines, crc " + FarSidecarCore.LastCrc.ToString("x8") + ", refused " + FarSidecarCore.HouseholdRefused + ", not written (no transport)");
+            FoCounters();
+        }
+
+        // Per session until ts3native keeps it (docs/343 §9): from the world name and the sim clock at first use, never the wall clock.
+        static ulong FsSeed()
+        {
+            if (sFsSeed != 0) return sFsSeed;
+            ulong h = 14695981039346656037UL;
+            foreach (char c in GameUtils.GetCurrentWorld().ToString()) h = unchecked((h ^ c) * 1099511628211UL);
+            return sFsSeed = FarObjModel.M(h ^ (ulong)SimClock.CurrentTicks) | 1UL;
+        }
+
+        static List<string> FsBuild()
+        {
+            FarSidecarCore.Block b = new FarSidecarCore.Block();
+            long now = SimClock.CurrentTicks;
+            b.World = GameUtils.GetCurrentWorld().ToString(); b.Ticks = now; b.Sims = Household.EverySimDescription().Count;
+            b.Seed = FsSeed(); b.MvFo = (int)FarObjModel.ModelVersion;
+            FarSidecarCore.Key(b, "parkEdgeM", (int)FarObjModel.ParkEdgeM, "default");
+            FarSidecarCore.History(b);
+            if (now != sFoTick) FoTick(now);
+            for (int i = 0; ; i++)
+            {
+                long tick; ulong lot; int ti, from, to, why;
+                if (!FarObjModel.TraceAt(i, out tick, out lot, out ti, out from, out to, out why)) break;
+                // the builder's own test first (the pass's household lots); the writer's test below must then never refuse
+                bool hh = !sFoScopeOk;
+                for (int k = 0; k < sFoHhLotCount && !hh; k++) hh = sFoHhLots[k] == lot;
+                Lot l = hh ? null : LotManager.GetLot(lot);
+                if (l == null || l.HasBeenDestroyed) { if (hh) sFsSkippedHh++; continue; }
+                FarSidecarCore.Event(b, tick, lot, ti, kFsStates[from], kFsStates[to], FarLotExempt(l));
+            }
+            return FarSidecarCore.Lines(b);
+        }
+
+        // Once per boundary pass: the inputs the models will read (docs/350 J6). Holidays are not sampled yet.
+        static void FsSample(long now)
+        {
+            try
+            {
+                if (!SeasonsManager.Enabled) return;
+                object s = SeasonsManager.CurrentSeason, w = SeasonsManager.CurrentWeather;
+                FarSidecarCore.HistAdd(now, FarSidecarCore.HSeason, Convert.ToInt32(s), s.ToString());
+                FarSidecarCore.HistAdd(now, FarSidecarCore.HWeather, Convert.ToInt32(w), w.ToString());
+                FarSidecarCore.HistAdd(now, FarSidecarCore.HTemp, (int)Math.Round(Convert.ToDouble(SeasonsManager.Temperature)), null);
+            }
+            catch (Exception) { sFsErrors++; }
+        }
+
+        static void FsWorldQuit() { FarSidecarCore.HistClear(); sFsSeed = 0; sFsMarkTimers = -1; }
+
+        // Every lot manager's armed timers (lot id, due, period), lots in id order, rows of a lot in any order.
+        static int FsAlarms(out ulong hash)
+        {
+            List<ulong> ids = new List<ulong>();
+            foreach (Lot l in LotManager.AllLots) if (l != null && !l.HasBeenDestroyed) ids.Add(l.LotId);
+            ids.Sort();
+            int timers = 0;
+            hash = 0;
+            foreach (ulong id in ids)
+            {
+                int n = FoReadTimers(LotManager.GetLot(id));
+                ulong sum = 0;
+                for (int i = 0; i < n; i++) sum = unchecked(sum + FarObjModel.M((ulong)sFpDueBuf[i] ^ FarObjModel.M((ulong)sFpPerBuf[i])));
+                if (n > 0) timers += n;
+                hash = FarObjModel.M(FarObjModel.M(hash ^ id) ^ sum ^ (ulong)(long)n);
+            }
+            return timers;
+        }
+
+        // Harness entry (reflect_call), diagnostics only. "" / "counts": the read-back line; "block": builds the block now
+        // and answers its W line; "flush": the save flush without a save; "sample": one history sample; "mark" / "compare":
+        // the timers of every lot manager before and after (use with the game paused: equal = park, flush and save changed none).
+        public static string FarSidecarCheck(string what)
+        {
+            string r = "";
+            try
+            {
+                if (sFoGen != FarSwGen()) FoRefresh();
+                if (what == "block") { List<string> b = FsBuild(); r = b[0] + " z " + FarSidecarCore.ZLine(b); }
+                else if (what == "flush") { int before = sFsFlushLots; FarSaveFlush(); r = (sFsFlushLots - before) + " lots"; }
+                else if (what == "sample") FsSample(SimClock.CurrentTicks);
+                else if (what == "mark") { sFsMarkTimers = FsAlarms(out sFsMarkHash); r = "timers " + sFsMarkTimers + " hash " + sFsMarkHash.ToString("x16"); }
+                else if (what == "compare")
+                {
+                    ulong h; int n = FsAlarms(out h);
+                    r = sFsMarkTimers < 0 ? "no mark" : "timers " + sFsMarkTimers + " -> " + n + ", equal " + (n == sFsMarkTimers && h == sFsMarkHash);
+                }
+            }
+            catch (Exception e) { sFsErrors++; r = "error " + e.GetType().Name; }
+            FoCounters();
+            r = "farsidecar: " + what + (r.Length > 0 ? ": " + r : "") + "; lot " + sFoLot + ", lotshadow " + sFoLotShadow + ", hist " + FarSidecarCore.HistCount + " (dropped " + FarSidecarCore.HistDropped
+                + "), blocks " + FarSidecarCore.Blocks + ", lines " + FarSidecarCore.LastLines + ", crc " + FarSidecarCore.LastCrc.ToString("x8") + ", refused " + FarSidecarCore.HouseholdRefused + ", skipped hh " + sFsSkippedHh
+                + ", flush lots " + sFsFlushLots + ", save parked " + sFsSaveParked + ", saves " + sFsSaves + ", shadow parks " + FarObjModel.ShadowParks + ", diff " + FarObjModel.ShadowDiff + ", ticks " + FarObjModel.ShadowTicks
+                + ", seed " + sFsSeed.ToString("x16") + ", errors " + sFsErrors;
+            DiagLine(r);
+            return r;
+        }
+
+        static void FsCounters(int[] c)
+        {
+            c[kFs] = sFsFlushLots; c[kFs + 1] = sFsSaveParked; c[kFs + 2] = FarSidecarCore.LastLines; c[kFs + 3] = FarSidecarCore.HouseholdRefused;
+            c[kFs + 4] = FarSidecarCore.HistCount; c[kFs + 5] = FarObjModel.ShadowParks; c[kFs + 6] = FarObjModel.ShadowDiff; c[kFs + 7] = FarSidecarCore.Blocks;
+        }
+    }
+}

@@ -427,6 +427,7 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
     <kFarObjLight value="False" />
     <kFarObjShadow value="False" />
     <kFarObjLot value="False" />
+    <kFarObjLotShadow value="False" />
     <kFarObjPulseProbe value="False" />
     <kDeadRefConvo value="True" />
     <kTakeARiskGuard value="True" />

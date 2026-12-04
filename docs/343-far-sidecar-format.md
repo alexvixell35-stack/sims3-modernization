@@ -2,6 +2,8 @@
 
 2026-11-26. Design only: nothing built, nothing run, no REA. Package ST-14 of docs/332 §2.2 and docs/340 §3.7.
 Gate (docs/332): one schema, versioned, load-time cleanup rule. Builders: FO-5 (first writer), FS-18, LZ-2 / LZ-3 / LZ-9.
+Build status: the ts3fixes side of one world block (W, K, H, E lines, CRC, history ring) built 2026-12-04, docs/358 §10;
+the file, the header, the stamp check and the transport (ts3native) are not built.
 
 Claims are marked [verified] (read in our source or an earlier verified doc), [inferred] (to confirm at build) or
 [community-reported].

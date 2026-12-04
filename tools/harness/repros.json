@@ -133258,6 +133258,371 @@
     "expect": "vector line with seed 3fabc6462c6bae00, draw 3ca939b5cab4eeb8, range 23; counts with parks >= 1; 'foreign: lot 0x.., still parked True' and foreignRelease >= 1; 'parkhome: .. parked False'; later promotes and due >= 1; after farobjlot off 'parked 0'; parkedHousehold 0, orphans 0, late 0 on every line; no script errors; household untouched"
   },
   {
+    "id": "farobj-park-save",
+    "bug": "none (feature check, docs/358 §10, docs/350 §9.4 and D6, FO-5): a save taken while lots are parked must hold EA's own state. Every parked lot leaves FarHold before EA writes, no timer of any lot manager changes across park + flush + save, nothing of ours goes into the .sims3, and the sidecar block of the save holds no household lot",
+    "fix": "ts3fixes farobjlot save flush and sidecar block (FarSidecar.cs, FarSidecarCore.cs; DisposeSaveHook). Default off",
+    "save": "Baseline-BP-Spring",
+    "note": "NOT RUN (written 2026-12-04). Forced: dwell 1, pass 1, minpark 5 sim minutes. The timer compare (mark / compare) runs with the game paused so the clock stands still across the save. Saves Repro-farpark-1204, a TEMP_SAVE name that tools/harness/cleanup.ts removes. The sidecar file is not written in this build (no ts3native transport): the block is built, counted and logged only. The two 'block' lines carry the stamp (ticks, sims) before the save and after the reload: read them for docs/343 question 1.",
+    "steps": [
+      {
+        "cmd": "patches",
+        "args": {
+          "farobj": true,
+          "farobjlight": true,
+          "farobjlot": true,
+          "farhold": true
+        },
+        "waitS": 1,
+        "note": "arm"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarObjDiag",
+          "args": [
+            "dwell:1"
+          ]
+        },
+        "waitS": 1,
+        "note": "test setting"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarObjDiag",
+          "args": [
+            "passmin:1"
+          ]
+        },
+        "waitS": 1,
+        "note": "test setting"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarParkCheck",
+          "args": [
+            "minpark:5"
+          ]
+        },
+        "waitS": 1,
+        "note": "test setting"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "ultra"
+        },
+        "waitS": 2
+      },
+      {
+        "cmd": "time",
+        "args": {},
+        "waitS": 45,
+        "optional": true,
+        "note": "far lots park"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "pause"
+        },
+        "waitS": 2,
+        "note": "the clock stands still from here to the compare"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarParkCheck",
+          "args": [
+            "counts"
+          ]
+        },
+        "waitS": 1,
+        "note": "parks >= 1",
+        "mustMatch": "lot True, read True, .*, parks [1-9]\\d*, .*, parkedHousehold 0, orphans 0, late 0, ",
+        "hollow": "no lot parked before the save"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarSidecarCheck",
+          "args": [
+            "mark"
+          ]
+        },
+        "waitS": 1,
+        "note": "every lot manager's timers before the save",
+        "mustMatch": "mark: timers [1-9]\\d* hash [0-9a-f]{16};"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarSidecarCheck",
+          "args": [
+            "block"
+          ]
+        },
+        "waitS": 1,
+        "note": "stamp before the save: W line with ticks and sims",
+        "mustMatch": "block: \\{\"t\":\"W\",\"w\":\"[^\"]+\",\"ticks\":\"\\d+\",\"sims\":\\d+,\"seed\":\"[0-9a-f]{16}\",\"mv\":\\{\"fs\":0,\"fo\":1,\"lz\":0\\},\"n\":\\d+\\} z "
+      },
+      {
+        "cmd": "save_game",
+        "args": {
+          "name": "Repro-farpark-1204"
+        },
+        "waitS": 1,
+        "until": {
+          "cmd": "game_state",
+          "all": [
+            {
+              "path": "save_in_progress",
+              "equals": false
+            },
+            {
+              "path": "modal",
+              "equals": false
+            }
+          ],
+          "everyS": 1,
+          "maxS": 180
+        },
+        "note": "scratch name, never a Baseline save"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarSidecarCheck",
+          "args": [
+            "compare"
+          ]
+        },
+        "waitS": 1,
+        "note": "the same timers after flush + save: equal True",
+        "mustMatch": "compare: timers \\d+ -> \\d+, equal True;"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarSidecarCheck",
+          "args": [
+            "counts"
+          ]
+        },
+        "waitS": 1,
+        "note": "flush lots >= 1, save parked 0, a block built, refused 0",
+        "mustMatch": ", blocks [1-9]\\d*, lines [1-9]\\d*, crc [0-9a-f]{8}, refused 0, skipped hh \\d+, flush lots [1-9]\\d*, save parked 0, saves [1-9]\\d*, .*, errors 0$",
+        "hollow": "no lot was parked at the save"
+      },
+      {
+        "cmd": "load_save",
+        "args": {
+          "file": "Repro-farpark-1204.sims3",
+          "reload": true
+        },
+        "waitS": 10,
+        "until": {
+          "cmd": "game_state",
+          "all": [
+            {
+              "path": "in_world",
+              "equals": true
+            },
+            {
+              "path": "load_file",
+              "equals": "Repro-farpark-1204.sims3"
+            },
+            {
+              "path": "sub_state",
+              "equals": "LiveModeState"
+            }
+          ],
+          "everyS": 5,
+          "maxS": 300
+        },
+        "note": "reload the save in the same session: world quit empties every far table"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarHoldDiag",
+          "args": [
+            "counts"
+          ]
+        },
+        "waitS": 1,
+        "note": "after the reload: lots 0",
+        "mustMatch": "farhold: counts; .*, lots 0 \\(high [1-9]"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarSidecarCheck",
+          "args": [
+            "block"
+          ]
+        },
+        "waitS": 1,
+        "note": "stamp after the reload (compare ticks and sims with the line before the save)",
+        "mustMatch": "block: \\{\"t\":\"W\",\"w\":\"[^\"]+\",\"ticks\":\"\\d+\",\"sims\":\\d+,\"seed\":\"[0-9a-f]{16}\",\"mv\":\\{\"fs\":0,\"fo\":1,\"lz\":0\\},\"n\":\\d+\\} z "
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "ultra"
+        },
+        "waitS": 2
+      },
+      {
+        "cmd": "time",
+        "args": {},
+        "waitS": 45,
+        "optional": true,
+        "note": "the reloaded world: lots park again"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarParkCheck",
+          "args": [
+            "counts"
+          ]
+        },
+        "waitS": 1,
+        "note": "after the reload: parkedHousehold, orphans, late 0",
+        "mustMatch": "lot True, read True, .*, parks [1-9]\\d*, .*, parkedHousehold 0, orphans 0, late 0, "
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarHubDiag",
+          "args": [
+            "end"
+          ]
+        },
+        "waitS": 1,
+        "note": "loads 2, quits 1, errors 0"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "farobj": false,
+          "farobjlight": false,
+          "farobjlot": false,
+          "farobjshadow": false,
+          "farobjpulseprobe": false,
+          "farhold": false,
+          "farholdshadow": false,
+          "farobjlotshadow": false
+        },
+        "waitS": 3,
+        "note": "switch off: the hub drops every record on its next running frame"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarObjDiag",
+          "args": [
+            "dwell:30"
+          ]
+        },
+        "waitS": 1,
+        "note": "default back"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarObjDiag",
+          "args": [
+            "passmin:5"
+          ]
+        },
+        "waitS": 1,
+        "note": "default back"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarParkCheck",
+          "args": [
+            "minpark:30"
+          ]
+        },
+        "waitS": 1,
+        "note": "default back"
+      }
+    ],
+    "regexCases": {
+      "lot True, read True, .*, parks [1-9]\\d*, .*, parkedHousehold 0, orphans 0, late 0, ": {
+        "match": [
+          "farpark: counts; lot True, read True, parked 3 (high 5), parks 9, promotes 6, due 5, write 0, hh caught 0, parkedHousehold 0, orphans 0, late 0, resnaps 1, rows 14, block 31/0/0/0, foreignRelease 1, stateless 0, trace 15 hash 5a1c0e9b7d3f2a44, minpark 5 min"
+        ],
+        "noMatch": [
+          "farpark: counts; lot True, read True, parked 0 (high 0), parks 0, promotes 0, due 0, write 0, hh caught 0, parkedHousehold 0, orphans 0, late 0, resnaps 0, rows 0, block 12/0/0/0, foreignRelease 0, stateless 0, trace 0 hash 0000000000000000, minpark 5 min",
+          "farpark: counts; lot True, read True, parked 3 (high 5), parks 9, promotes 6, due 5, write 0, hh caught 0, parkedHousehold 1, orphans 0, late 0, resnaps 1, rows 14, block 31/0/0/0, foreignRelease 1, stateless 0, trace 15 hash 5a1c0e9b7d3f2a44, minpark 5 min",
+          "farpark: counts; lot False, read True, parked 0 (high 5), parks 9, promotes 9, due 5, write 0, hh caught 0, parkedHousehold 0, orphans 0, late 0, resnaps 1, rows 0, block 31/0/0/0, foreignRelease 1, stateless 0, trace 18 hash 77aa0e9b7d3f2a44, minpark 5 min"
+        ]
+      },
+      "mark: timers [1-9]\\d* hash [0-9a-f]{16};": {
+        "match": [
+          "farsidecar: mark: timers 1482 hash 5a1c0e9b7d3f2a44; lot True, lotshadow False"
+        ],
+        "noMatch": [
+          "farsidecar: mark: timers 0 hash 0000000000000000; lot True",
+          "farsidecar: mark: error NullReferenceException; lot True"
+        ]
+      },
+      "compare: timers \\d+ -> \\d+, equal True;": {
+        "match": [
+          "farsidecar: compare: timers 1482 -> 1482, equal True; lot True, lotshadow False"
+        ],
+        "noMatch": [
+          "farsidecar: compare: timers 1482 -> 1480, equal False; lot True",
+          "farsidecar: compare: no mark; lot True"
+        ]
+      },
+      ", blocks [1-9]\\d*, lines [1-9]\\d*, crc [0-9a-f]{8}, refused 0, skipped hh \\d+, flush lots [1-9]\\d*, save parked 0, saves [1-9]\\d*, .*, errors 0$": {
+        "match": [
+          "farsidecar: counts; lot True, lotshadow False, hist 3 (dropped 0), blocks 1, lines 12, crc 5f0a91c3, refused 0, skipped hh 0, flush lots 4, save parked 0, saves 1, shadow parks 0, diff 0, ticks 0, seed 3fabc6462c6bae01, errors 0"
+        ],
+        "noMatch": [
+          "farsidecar: counts; lot True, lotshadow False, hist 3 (dropped 0), blocks 1, lines 12, crc 5f0a91c3, refused 2, skipped hh 0, flush lots 4, save parked 0, saves 1, shadow parks 0, diff 0, ticks 0, seed 3fabc6462c6bae01, errors 0",
+          "farsidecar: counts; lot True, lotshadow False, hist 3 (dropped 0), blocks 1, lines 12, crc 5f0a91c3, refused 0, skipped hh 0, flush lots 0, save parked 0, saves 1, shadow parks 0, diff 0, ticks 0, seed 3fabc6462c6bae01, errors 0",
+          "farsidecar: counts; lot True, lotshadow False, hist 3 (dropped 0), blocks 1, lines 12, crc 5f0a91c3, refused 0, skipped hh 0, flush lots 4, save parked 1, saves 1, shadow parks 0, diff 0, ticks 0, seed 3fabc6462c6bae01, errors 0",
+          "farsidecar: counts; lot True, lotshadow False, hist 3 (dropped 0), blocks 0, lines 12, crc 5f0a91c3, refused 0, skipped hh 0, flush lots 4, save parked 0, saves 1, shadow parks 0, diff 0, ticks 0, seed 3fabc6462c6bae01, errors 0",
+          "farsidecar: counts; lot True, lotshadow False, hist 3 (dropped 0), blocks 1, lines 12, crc 5f0a91c3, refused 0, skipped hh 0, flush lots 4, save parked 0, saves 1, shadow parks 0, diff 0, ticks 0, seed 3fabc6462c6bae01, errors 3"
+        ]
+      },
+      "block: \\{\"t\":\"W\",\"w\":\"[^\"]+\",\"ticks\":\"\\d+\",\"sims\":\\d+,\"seed\":\"[0-9a-f]{16}\",\"mv\":\\{\"fs\":0,\"fo\":1,\"lz\":0\\},\"n\":\\d+\\} z ": {
+        "match": [
+          "farsidecar: block: {\"t\":\"W\",\"w\":\"Bridgeport\",\"ticks\":\"1834200\",\"sims\":212,\"seed\":\"3fabc6462c6bae01\",\"mv\":{\"fs\":0,\"fo\":1,\"lz\":0},\"n\":11} z {\"t\":\"Z\",\"lines\":12,\"crc\":\"5f0a91c3\"}; lot True"
+        ],
+        "noMatch": [
+          "farsidecar: block: error NullReferenceException; lot True",
+          "farsidecar: block: {\"t\":\"W\",\"w\":\"Bridgeport\",\"ticks\":\"1834200\",\"sims\":212,\"seed\":\"0\",\"mv\":{\"fs\":0,\"fo\":1,\"lz\":0},\"n\":11} z {\"t\":\"Z\",\"lines\":12,\"crc\":\"5f0a91c3\"}; lot True"
+        ]
+      },
+      "farhold: counts; .*, lots 0 \\(high [1-9]": {
+        "match": [
+          "farhold: counts; on True, shadow False, hook True, lots 0 (high 6), sims 0, parks 9"
+        ],
+        "noMatch": [
+          "farhold: counts; on True, shadow False, hook True, lots 2 (high 6), sims 0, parks 9",
+          "farhold: counts; on True, shadow False, hook True, lots 0 (high 0), sims 0"
+        ]
+      }
+    },
+    "watch": {
+      "kind": "stuck",
+      "sims": [],
+      "minutes": 1
+    },
+    "expect": "parks >= 1 before the save; 'compare: timers N -> N, equal True'; counts with a block (lines >= 1, refused 0), flush lots >= 1, save parked 0; after the reload farhold 'lots 0', then lots park again; parkedHousehold 0, orphans 0, late 0 on every farpark line; the two W lines to compare by hand (ticks, sims); no script errors; household untouched"
+  },
+  {
     "id": "atlas-p1-probe-sv",
     "memory": true,
     "bug": "Boundless Atlas docs/007 P1 (its docs/020): can EA's lot object save and load run a second time during play for one far lot? One far, unoccupied, unpinned lot of Sunset Valley is paged out to a page file, its objects are destroyed, and the page is loaded back; then the same lot once more, to see that freed memory is used again",

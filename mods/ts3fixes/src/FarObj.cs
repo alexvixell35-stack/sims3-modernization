@@ -64,7 +64,7 @@ namespace Ts3Fixes
         static FieldInfo sFoSaved, sFoReactions, sFoBrTime;
 
         const int kFp = 5180;
-        static bool sFoLot, sFpRead;
+        static bool sFoLot, sFoLotShadow, sFpRead;
         static FieldInfo sFpTimers, sFpDue, sFpLen;
         static PropertyInfo sFpRepeating, sFpUnit;
         static long[] sFpDueBuf = new long[64], sFpPerBuf = new long[64];
@@ -100,6 +100,7 @@ namespace Ts3Fixes
             sFoShadow = ShortcutOn("farobjshadow");
             sFoProbe = ShortcutOn("farobjpulseprobe");
             sFoLot = ShortcutOn("farobjlot");
+            sFoLotShadow = ShortcutOn("farobjlotshadow");  // FO-5 diagnostic: wins over farobjlot
             sFoRun = sFoIn && sFoOn;  // pass and records: with the master switch, so an A/B on farobjlight keeps its records
             sFoHook = sFoRun && (sFoLight || sFoShadow || sFoProbe);
             sFoGen = FarSwGen();
@@ -333,6 +334,7 @@ namespace Ts3Fixes
                 foreach (Lot l in LotManager.AllLots) if (l != null) sFoIds.Add(l.LotId);
                 sFoIds.Sort();  // lot id order (docs/350 §4.2)
                 sFoIdx = 0; sFoPass++;
+                if (sFoLot || sFoLotShadow) FsSample(now);  // FO-5: world-history ring, once per pass
                 Array.Clear(sFoCounts, 0, sFoCounts.Length);
             }
             uint t0 = SrcNowUs();
@@ -469,14 +471,14 @@ namespace Ts3Fixes
                     }
                 }
             }
-            bool lotOn = sFoLot && sFoLight && !sFoShadow && sFpRead && FhParkOn();
+            bool lotOn = sFoLight && !sFoShadow && sFpRead && (sFoLotShadow || (sFoLot && FhParkOn()));
             int st = FarObjModel.Judge(id, sFoPass, now, dwell, FoViewerDist(c.x, c.y, c.z) - r, excl, simNear, sFoLight || sFoShadow, c.x, c.y, c.z, r, lotOn);
-            if (st == FarObjModel.FarParked) { int n = FoReadTimers(lot); FarObjModel.Resnap(id, now, sFpDueBuf, sFpPerBuf, n); }
+            if (st == FarObjModel.FarParked) { int n = FoReadTimers(lot); FarObjModel.Resnap(id, now, sFpDueBuf, sFpPerBuf, n, sFoLotShadow); }
             else if (lotOn && FarObjModel.WantsPark(id, now, dwell))
             {
                 // L5 (EP2: FarLotExempt on the tick of the park, after the pass's rows). A pass-through row means Hook A would not skip.
                 int n = FoReadTimers(lot);
-                if (FarObjModel.Park(id, now, SimClock.ConvertToTicks(FarObjModel.MinParkMin, TimeUnit.Minutes), sFpDueBuf, sFpPerBuf, n < 0 ? 0 : n, n >= 0, FarHoldCore.PassThroughs == 0 && !FarLotExempt(lot))) st = FarObjModel.FarParked;
+                if (FarObjModel.Park(id, now, SimClock.ConvertToTicks(FarObjModel.MinParkMin, TimeUnit.Minutes), sFpDueBuf, sFpPerBuf, n < 0 ? 0 : n, n >= 0, FarHoldCore.PassThroughs == 0 && !FarLotExempt(lot), sFoLotShadow)) st = FarObjModel.FarParked;
             }
             sFoCounts[st]++;
         }
@@ -598,6 +600,7 @@ namespace Ts3Fixes
         {
             sFoIdx = -1; sFoNextPass = 0; sFoTick = -1; sFoHhLotCount = 0; sFoSimCount = 0; sFoXvCount = 0; sFoScopeOk = false;
             sFoIds.Clear(); sFoExcl.Clear(); sFoPlayers.Clear();
+            if (!sFarWorld) FsWorldQuit();    // FO-5: history ring, session seed
             if (!sFarWorld) sFoOwed.Clear();  // world quit: the lots are gone. Switch off / Edit Town: the owed zombie time stays
             Array.Clear(sFoByState, 0, 6);
             FoCounters();
@@ -612,6 +615,7 @@ namespace Ts3Fixes
             c[kFo + 8] = sFoPasses; c[kFo + 9] = FarObjModel.LightIn; c[kFo + 10] = FarObjModel.GoNear; c[kFo + 11] = FarObjModel.Gone;
             c[kFo + 18] = sFoHhSkip; c[kFo + 19] = FarObjModel.HhCaught; c[kFo + 20] = FarObjModel.SimArrive; c[kFo + 21] = FarObjModel.NearCall;
             c[kFo + 22] = FarObjModel.BlockSim; c[kFo + 24] = FarObjModel.ExclHousehold; c[kFo + 25] = FarObjModel.ExclOther; c[kFo + 26] = sFoErrors;
+            FsCounters(c);  // FO-5 [5192-5199], FarSidecar.cs
             c[kFp] = FarObjModel.ParkedLots; c[kFp + 1] = FarObjModel.ParkedHigh; c[kFp + 2] = FarObjModel.Parks; c[kFp + 3] = FarObjModel.Promotes; c[kFp + 4] = FarObjModel.PromoteDue; c[kFp + 5] = FarObjModel.PromoteWrite;
             c[kFp + 6] = FarObjModel.HhParked; c[kFp + 7] = sFpParkedHh; c[kFp + 8] = FarObjModel.Orphans; c[kFp + 9] = FarObjModel.Late; c[kFp + 10] = FarHoldCore.ForeignRelease;
             c[kFp + 11] = FarObjModel.BlockSoon + FarObjModel.BlockRows + FarObjModel.BlockRead + FarObjModel.BlockHold;
