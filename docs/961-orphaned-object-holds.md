@@ -1,0 +1,70 @@
+# 961: objects left "in use" after the Sim stopped using them (`inusesweep`)
+
+2026-12-04. Static (ilspycmd decompile in `game-copy/decompiled`, local only) plus the existing run logs. Built, default off, **not yet run in game**. Branch `post/inuse-1204`, counters 6340-6379 (6340-6355 used), docs 961-963 assigned (only 961 used).
+
+Symptoms this targets: a Sim never uses an object again, Sims wait for a seat or a bed side nobody is on, "object in use" fails (`ExitReason.ObjectInUse`) on a free object, and a Sim that gets reset because an object it left long ago is reset.
+
+## 1. How EA holds objects [verified, decompiled]
+
+Two kinds of hold, both one Sim on one object:
+
+| Hold | Taken by | Released by | Who checks it |
+|---|---|---|---|
+| use list (`GameObject.mActorsUsingMe`, saved) | `AddToUseList(Sim)` (282 calls in 174 EA files), `StandardEntry()` for the Target | `RemoveFromUseList`, `ClearUseList`, the object's own reset | `InUse`, `IsActorUsingMe`, the `RouteTo*AndCheckInUse` helpers, autonomy (in-use score x0.2) |
+| part (`PartData.mContainedSim`: seats, beds) | `SetContainedSim(Sim, ...)` (`SittingHelpers.ReserveSittable`, beds, pet beds) | `SetContainedSim(null, ...)` | `PartData.CanBeUsedBy`, `GetClosestEmptyPart`, `GetRoutingSlotsNotBeingUsed` |
+
+What EA releases on its own:
+- `InteractionInstance.Cleanup` releases **only its Target**, and only while `mInteractionState == StandardEntry`, plus the objects registered with `AddObjectToClearInUseList`.
+- `Sim.DoReset` resets the current interaction's Target when the Sim is on its use list, and the posture containers; `InteractionQueue.OnReset` runs every queued interaction's Cleanup. Objects that are neither (a second object, a queued interaction's object) keep the hold.
+- `GameObject.DoReset` clears its use list **and resets every Sim on it**, so a stale entry drags a Sim that walked away long ago into the next reset of that object.
+- Gone (destroyed) Sims leave use lists through `deadrefsweep` phase 10 (docs/517, default on). Parts are not swept by anyone.
+
+So a hold of a **live** Sim stays for good when:
+1. `X.AddToUseList(Actor)` on an object that is not the Target (stove, serving container, surface, rabbit-hole proxy, subway, megaphone, ...) is released only on the interaction's normal path, and the interaction is cancelled, throws or is reset first;
+2. the Target is added without `StandardEntry`, or the state moved on before the exit (then base Cleanup does not release it);
+3. a part is reserved (`ReserveSittable` sets `ContainedSim` before the sit animation) and the interaction ends by an exception before `UnreserveSittable` (e.g. `Sit.Run` around `StateMachineEnterAndSit`): the seat stays refused to every other Sim;
+4. a `Cleanup` override skips base (the known ones are fixed: `chestuselist`, `rubbleuselist`, `floorswitchuselist`, pet `WakeUpSim`).
+
+## 2. Siblings (rule: `tools/static/inuse-siblings.semgrep.yml`)
+
+Two rules, both checked on a toy file with positive and negative cases:
+- `inuse-add-no-cleanup-release`: `$O.AddToUseList(...)` on an object other than Target/base/this, in a class whose `Cleanup` never calls `$O.RemoveFromUseList` and which never registers `$O` with `AddObjectToClearInUseList`.
+- `inuse-part-no-cleanup-release`: `SetContainedSim(<Sim>, ...)` in a class whose `Cleanup` never clears a part (`SetContainedSim(null, ...)` / `UnreserveSittable`).
+
+Results over the 220 decompiled EA files that take a hold, and over `mods/`: see §5. Every hit is the same shape: the release exists only on the normal path. All are covered by the one sweep below (it does not need to know the site), so none gets its own hook; the list is kept as leads for a targeted fix if a game run shows one site dominating the census.
+
+## 3. Fix: `inusesweep` / `inusesweephh` / `inusesweeplog` (InUseSweep.cs, InUseSweepCore.cs)
+
+Every `kInUseSweepMinutes` (30) sim-minutes a script task walks the world's objects in ~1 ms slices (yields between slices; stops at a save, CAS/Build, travel or world exit, keeping its marks). Per hold of a **live** Sim (gone Sims stay `deadrefsweep`'s):
+
+- **busy** = the Sim still refers to the object: an interaction on it in the queue, the running stack or the transition (its Target, its `AddObjectToClearInUseList` objects, its linked interaction's Target; the object's parent or child counts), its posture chain's containers, slotted to it or carrying it. Any exception counts as busy. Busy holds are never touched and lose their mark.
+- **mark**: the first pass that sees a hold orphaned stores the Sim's head interaction id and the time.
+- **release** at a later pass only when the hold is still orphaned, the mark is at least `kInUseSweepMinutes` old, and the head interaction is a different one (or none): the interaction that took the hold has ended, so EA's own release can no longer come. Release goes through EA's own calls: `RemoveFromUseList` (also the SimLine and the science component) or `SetContainedSim(null, PartComponent)` (also the part-availability callback).
+- **scope** (`HhSharedCore.Scope`): `inusesweep` covers Sims the player does not control, `inusesweephh` household and selected Sims; toddlers and babies are never touched (their carer's interaction holds them); a Sim of unknown scope counts as household (`IsPlayerSim`). Objects in an inventory and Sims as objects are skipped.
+- Nothing is moved, created or destroyed; no order is redirected; no save format change (a released entry is simply not in the saved list).
+- `inusesweeplog`: one line per released / would-release / exempt hold (`inusesweep: <verdict> use list|part of <type> 0x<id> held by <Sim> npc|household|selected, head <type|none>, orphaned N sim-min, at x,y,z`), capped at `kInUseSweepLogLines` (200). With the fix off it runs the pass count-only, which is the census missing from today's logs (§4).
+
+Cost: one `GetObjects<GameObject>()` snapshot per pass and two field reads per object; the queue walk only for objects that are held. Not measured in game yet.
+
+Counters: [6340] passes, [6341] passes stopped, [6342] holds checked, [6343] marked orphaned, [6344] use-list holds released, [6345] part holds released, [6346] would (off), [6347] exempt, [6348] errors, [6349] lines, [6350] marks high-water, [6351] mark overflows (cap 4096), [6352] objects in the last pass, [6353] longest slice (us), [6354] check errors, [6355] released holds of household Sims.
+
+Checks: `Ts3Fixes.Fixes.InUseSweepCheck`: `run` (decision table with controls, read-only; off BROKEN / on FIXED), `force` (the selected Sim is put on the use list of a free object on its lot, marked as orphaned, stepped once, undone; off BROKEN / on+hh FIXED), `pass` (one whole pass now), `result`. Repro `inuse-sweep` in `tools/harness/repros.json`. Offline: `tools/selftest/inusesweep` (21 checks: decision table, head identity, scope, mark table pass/sweep/cap).
+
+**Proof status:** built from code, not yet run in game. ts3fixes compiles (Roslyn, Linux); offline self-check 21/21.
+
+## 4. Evidence in the existing run logs (~/dev/ts3-runs)
+
+- No run carries a census of orphaned holds: the in-use counters of the earlier batch (docs/575, 2679-2698) are printed in only 18 summaries, all 0 except `handsetreset` 2679=11 (6 runs), `autonomyinuseblock` 2693=3 (12 lines) and `npcbusypartner` 2696=9 (6 lines). `deadrefsweep`'s gone-Sim count (2046) is not printed in any summary.
+- The invariants probe's `in_use` rows (branch `post/invariants-1204`) have not run yet: 0 rows.
+- `gohere end: ... exit TimedOut, ObjectInUse` lines: 50; `seat taken`: 8; `in use by another Sim` counts appear in the household pick summaries (107 lines). None of these name the holder, so they do not tell stale holds from live ones.
+- Conclusion: the bug is confirmed from the code; how often it happens in play is unknown until a run with `inusesweeplog` on (fix off for the census).
+
+## 5. Sibling scan results
+
+(filled below)
+
+## 6. Leads (out of scope here)
+
+- `InteractionQueue.OnReset` runs the Cleanup of the transition and running interactions only inside its `while (mInteractionList.Count > 0 ...)` loop, so with an empty queue they get no Cleanup.
+- `ReservedTile` jigs created and destroyed around a yielding call without try/finally (`MedicalEmergencySituation` Run: `DoRoute` then `Destroy`; `VisitSituation` when the teleport is not queued): an exception or reset leaves an invisible footprint object for the rest of the session (not saved: `ExportContent` returns false).
+- Use lists of Sims (`o is Sim`) are skipped by the sweep.

@@ -11196,6 +11196,15 @@
       "by": "alexvixell35-stack",
       "what": "bridgeguard (BridgeGuard.cs; first built as carseatbridge), contributor range, reserved by hand: free in source and registry",
       "at": "2026-12-02T16:00:00.000Z"
+    },
+    {
+      "id": "fixes-6340",
+      "kind": "fixes",
+      "from": 6340,
+      "to": 6379,
+      "by": "alexvixell35-stack",
+      "what": "inusesweep (InUseSweep.cs, docs/961), assigned range, branch post/inuse-1204",
+      "at": "2026-12-04T15:00:00.000Z"
     }
   ]
 }

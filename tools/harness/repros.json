@@ -183063,6 +183063,130 @@
     ]
   },
   {
+    "id": "inuse-sweep",
+    "bug": "Objects, seats and bed sides stay 'in use' by a live Sim that stopped using them: an AddToUseList on a second object (or without StandardEntry) is released only on the normal path, a part's ContainedSim only by the interaction that set it, so a cancel, exception or reset leaves the hold; other Sims wait for or skip the object for good (docs/961)",
+    "fix": "ts3fixes InUseSweep.cs: inusesweep / inusesweephh / inusesweeplog (default off), docs/961",
+    "save": "any world with the selected Sim on a lot with free objects",
+    "note": "InUseSweepCheck 'run' evaluates the decision table with controls (read-only); 'force' puts the selected Sim on the use list of a free object, marks it orphaned, steps it once and undoes it; 'pass' runs one whole pass (count-only with the fix off).",
+    "expect": "off: run 'verdict: BROKEN', force 'verdict: BROKEN'. on (+hh): run 'verdict: FIXED', force 'verdict: FIXED'; errors 0",
+    "steps": [
+      {
+        "cmd": "patches",
+        "args": {
+          "inusesweep": false,
+          "inusesweephh": false,
+          "inusesweeplog": true
+        },
+        "note": "off first",
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.InUseSweepCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "note": "off: EA's path"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.InUseSweepCheck",
+          "args": [
+            "force"
+          ]
+        }
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.InUseSweepCheck",
+          "args": [
+            "pass"
+          ]
+        },
+        "note": "census"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.InUseSweepCheck",
+          "args": [
+            "result"
+          ]
+        }
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "inusesweep": true,
+          "inusesweephh": true,
+          "inusesweeplog": true
+        },
+        "note": "on",
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.InUseSweepCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "note": "on: the fix"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.InUseSweepCheck",
+          "args": [
+            "force"
+          ]
+        }
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.InUseSweepCheck",
+          "args": [
+            "pass"
+          ]
+        }
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.InUseSweepCheck",
+          "args": [
+            "result"
+          ]
+        }
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "inusesweep": false,
+          "inusesweephh": false,
+          "inusesweeplog": false
+        },
+        "note": "back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "inusesweep": false,
+          "inusesweephh": false,
+          "inusesweeplog": false
+        }
+      }
+    ]
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",
