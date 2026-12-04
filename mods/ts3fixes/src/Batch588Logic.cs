@@ -892,6 +892,7 @@ namespace Ts3Fixes
         {
             public bool AcquireHook(AcquireOccupationParameters occupationParameters)
             {
+                if (sPpSd != null) FsnTouch(sPpSd.GetValue(this) as SimDescription, FarSimNraasCore.KJoin);  // FS-14: a far Sim wakes first (FarSimNraas.cs)
                 string text = null;
                 if (sPpMissing.Length == 0)
                 {

@@ -135,6 +135,7 @@ namespace Ts3Fixes
                 sFs = new FM.Machine(c, new FsInputs());
                 sFs.OnDrop = delegate(ulong id) { sFsSnap.Remove(id); };
                 FsoClamp(c, true);  // FS-6: live ring and pass, dwell and radius clamps (FarSimOwn.cs)
+                FsnStart();  // FS-14: NRaas StoryProgression compat stand-down while farsimnraas is off (FarSimNraas.cs)
                 sFsSaid = false;
                 sFsNextPass = sFsNextSample = sFsNextVenues = 0;
                 sFsSwitches = -1;

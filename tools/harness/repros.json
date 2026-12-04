@@ -187931,6 +187931,119 @@
     ]
   },
   {
+    "id": "farsim-fs14-story",
+    "bug": "FS-14 (docs/355 §8.6): a story action (NRaas StoryProgression or EA story progression) must never act on a parked Sim behind the far machine: the Sim wakes first",
+    "fix": "ts3fixes FarSimNraas.cs (FS-14 of docs/340 §6.3) + the FarSimCorrect.cs story line over the FS chain: FarInst (FS-5), FarSimOwn (FS-6), FarSimPark (FS-7), FarHoldSims (FS-8), FarSimLive (FS-9); switches farsim + farsimt3 + farhold + farsimnraas, all default off",
+    "save": "Baseline-BP",
+    "note": "1 round off/on, a story move. Household.Remove then Household.Add of a parked Sim whose household has 2 or more members (as a story mod moves a Sim out and in); on: the Sim leaves the park before EA's Remove body ([4912] moves), ownerConflict [4917] 0. N/A when no parked Sim has a household of 2 or more (the check says so and fails: rerun with a later force). Never selects an NPC.",
+    "expect": "every result step passes",
+    "steps": [
+      {
+        "cmd": "patches",
+        "args": {
+          "farsim": true,
+          "farsimshadow": false,
+          "farsimt3": false,
+          "farhold": false,
+          "farsimdrift": false,
+          "farsimnraas": false
+        },
+        "waitS": 2,
+        "note": "off arm: farsimt3, farhold and farsimnraas off (farsim on, shadow off)"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarSimCorrectCheck",
+          "args": [
+            "story expect broken"
+          ]
+        },
+        "waitS": 1,
+        "note": "off: throws unless no live driver and nothing parked"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "farsimt3": true,
+          "farhold": true,
+          "farsimnraas": true
+        },
+        "waitS": 1,
+        "note": "on arm: farsim + farsimt3 + farhold + farsimnraas (docs/355 §5, §8.6)"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarSimShadow",
+          "args": [
+            "start"
+          ]
+        },
+        "waitS": 40,
+        "mustMatch": "farsim: shadow started, model v",
+        "note": "live driver up; boundary passes sample the viewer points"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarSimCorrectCheck",
+          "args": [
+            "force-arm 4"
+          ]
+        },
+        "waitS": 90,
+        "note": "forced go-far through the real path: eligible NPCs farther than R_far, dwell skipped only; their own park points run GF2-GF7 and the FS-8 hold"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarSimCorrectCheck",
+          "args": [
+            "parked expect fixed"
+          ]
+        },
+        "waitS": 1,
+        "note": "on: throws unless at least one forced Sim parked"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarSimCorrectCheck",
+          "args": [
+            "story-arm"
+          ]
+        },
+        "waitS": 10,
+        "note": "on: Household.Remove then Household.Add on the lowest-id parked Sim in a household of 2 or more"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarSimCorrectCheck",
+          "args": [
+            "story expect fixed"
+          ]
+        },
+        "waitS": 1,
+        "note": "on: throws unless the Sim left the park, a story wake counted, ownerConflict and errors 0, nothing half built"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "farsimt3": false,
+          "farhold": false,
+          "farsimdrift": false,
+          "farsim": false,
+          "farsimnraas": false
+        },
+        "note": "back to the defaults (off)"
+      }
+    ]
+  },
+  {
     "id": "farsim-fs10-push",
     "bug": "eaPush (docs/355 §3.2, §8.2): an interaction EA adds to a parked Sim wakes its task; the Sim restores inline and runs it",
     "fix": "ts3fixes FarSimCorrect.cs (FS-10 of docs/340 §6.3, harness checks) over the FS chain: FarInst (FS-5), FarSimOwn (FS-6), FarSimPark (FS-7), FarHoldSims (FS-8), FarSimLive (FS-9); switches farsim + farsimt3 + farhold (+ farsimdrift), all default off",

@@ -507,6 +507,29 @@ Open for the owner:
 - Jumps restore with reason `observed`; a `jump` reason in the model (and the trace) would keep the two apart. Worth a model version bump?
 - Real camera speeds (§8 P6) still unmeasured: `RingLeadMs` 2000 and `NearStepM` 20 are first values.
 
+### 8.6 Decisions taken by FS-14 (2026-12-04; the owner may override each)
+
+FS-14 builds NRaas StoryProgression precedence in `FarSimNraas.cs` / `FarSimNraasCore.cs` under `farsimnraas` (default
+off). Counters 4909-4919 (docs/registry.md).
+
+| # | Decision | Basis |
+|---|---|---|
+| Precedence | **The Sim wakes first; the action never waits.** A story action that reaches a held or parked Sim makes it leave the park through FS-7's restore (T15 `eaPush`, forced, outside the budget) before EA's body runs; the action then runs on a live EA-owned Sim. A wait would need a deferred-action queue inside NRaas's own flow (not ours to patch) and would leave a parked Sim exposed to whatever runs next. StoryProgression never takes a row (§5.3 `modOwned` is not used) | docs/324 §4 decision 4 ("promotes it first ... the scenario then runs on a real Sim"), docs/347 §3.1 ("promote first, then let it run"), docs/345 §5.3 |
+| Already covered | Interaction pushes (SP's `ManagerSituation` push helpers end in EA's queue: FS-8 `eaPush`), alarms of the Sim or its description (EA's ageing and go-to-work: Hook A), career level changes (FS-8), `ManagerSim.Instantiate` / `PushVisit` (stage 2a keeps the object, so they build nothing), a destroy (FS-7 T24: the park loop's `finally`, `FsGonePoll`). Additive writers (relationships, skills, funds, `JobPerformanceScenario`): no hook (docs/347 §3.3) | §8.1, §8.2, §8.3 |
+| Added | EA entry points that EA's and NRaas's story progression both reach; no NRaas method is patched: `Household.Add` (move-in, marriage, adoption; DoorGen's swap), `Household.Remove(SimDescription,bool)` (move-out, split, death; doorlockowner's swap), `CareerManager.AcquireOccupation` (job join; sppensionprompt's swap), `Career.LeaveJob` (quit, fired, retire; leavejobdispose's swap), `AgeUp.Execute` (every age-up of a Sim with a body; one new swap, row in `docs/data/swap-stack-audit.csv`). One line each, before EA's body; cost one set lookup while nothing is parked | `Household.Add` / `Remove`, `AgeUp.Execute` [verified, decompiled]; that SP calls these [inferred: docs/347 §3.1, its managers go through EA's household and occupation calls] |
+| Detection | Assembly `NRaasStoryProgression` and the types `ManagerSim`, `ManagerHousehold`, `ManagerSituation` (`NRaas.StoryProgressionSpace.Managers`), by name at the first machine start; no reference. Found types are logged and counted (4910); missing names change nothing, since the guard sits on EA's methods | names [verified, docs/data/nraas-source-map.csv] |
+| Switch off | No wake; a touch on a parked Sim is counted (4916, read). With StoryProgression loaded and `farsimnraas` off, the machine stands down at its start (docs/345 §14 compat rule: logged once, counter 4919, not `farsimStoodDown`) | docs/345 §14 |
+| `ownerConflict` | A touch that finds the Sim still parked after the wake (4917) adds to the machine's `COwnerConflict`, so the next audit stands the machine down. Must be 0 | docs/345 §13.3 V1 |
+| Repro | `farsim-fs14-story`: `force-arm 4`, then `Household.Remove` and `Household.Add` of the lowest-id parked Sim whose household has 2 or more members; the Sim leaves the park before EA's Remove body. No NPC is selected (§8.4) | - |
+
+Open for the owner:
+
+- Other job entry points (`Occupation.AssignOccupation`, `CareerManager.AssignJob` / `AssignSchool`) are not guarded: a
+  job assigned that way to a parked Sim counts nothing. Which ones does StoryProgression's job finder call?
+- Situations SP starts (`PushGathering`, `PushMeetUp`) assign roles before their first push; the push wakes the Sim, so
+  the role is set on a parked Sim for a moment. Guard `SituationComponent.AssignRole` too?
+- EA's own story progression goes through the same guard (FS-15 runs both nights).
+
 ## 9. 4x and streamed worlds
 
 - The near detector's cost follows the machine-owned places inside the scan box, not the town: a 4x world with

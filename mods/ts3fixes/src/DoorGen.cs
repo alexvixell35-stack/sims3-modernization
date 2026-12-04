@@ -300,7 +300,7 @@ namespace Ts3Fixes
             public void GreetOrig(Lot lot, ObjectGuid sim) { }
             public void UngreetHook(Lot lot, ObjectGuid sim) { UngreetOrig(lot, sim); DoorGenBump(DoorShareCore.kSrcGreet, 0); }
             public void UngreetOrig(Lot lot, ObjectGuid sim) { }
-            public void AddHook(SimDescription d) { AddOrig(d); DoorGenBump(DoorShareCore.kSrcHousehold, 0); }
+            public void AddHook(SimDescription d) { FsnTouch(d, FarSimNraasCore.KAdd); AddOrig(d); DoorGenBump(DoorShareCore.kSrcHousehold, 0); }
             public void AddOrig(SimDescription d) { }
             public void RemoveHook(SimDescription d) { RemoveOrig(d); DoorGenBump(DoorShareCore.kSrcHousehold, 0); }
             public void RemoveOrig(SimDescription d) { }

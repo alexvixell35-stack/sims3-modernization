@@ -390,7 +390,7 @@ only changes are spelled out. **Repo:** Mod = this repo; Atlas = Boundless Atlas
 | ME-10 | Mod | EA visit-rate baseline | F>S | 30 + 25 min | ST-13 | rate table |
 | FS-12 | Mod | Prebuild, loading-screen batching, visits live | F>O | 45 + 3 jobs | FS-11, ME-10 | 3 jobs PASS |
 | FS-13 | Mod | Timing A/B by band, incl. the arm EA shifts against `farsimwork` (docs/345 §17 M20) | F>S | 30 + ~130 min | FS-12 | §7 verdict |
-| FS-14 | Mod | NRaas StoryProgression precedence | F>O | 60 | FS-10, ST-2 | std |
+| FS-14 | Mod | NRaas StoryProgression precedence. **Built 2026-12-04, NOT RUN:** `FarSimNraas.cs` / `FarSimNraasCore.cs` under `farsimnraas` (default off): the Sim wakes first, a story action never waits or owns; EA entry points `Household.Add` / `Remove`, `CareerManager.AcquireOccupation`, `Career.LeaveJob`, `AgeUp.Execute` wake a held or parked Sim before EA's body (pushes, alarms, level changes, builds and destroys were already covered by FS-7..FS-9); StoryProgression found by name only; with it loaded and `farsimnraas` off the machine stands down (docs/345 §14); `ownerConflict` counts a touch still parked after the wake; repro `farsim-fs14-story`; decisions docs/355 §8.6 | F>O | 60 | FS-10, ST-2 | std |
 | FS-15 | Mod | EA and NRaas story nights on far Sims | F>S | 30 + 3 jobs | FS-14 | 3 jobs PASS; `ownerConflict` 0 |
 | ME-7 | Mod | Native-create split for build spacing | F>O | 45 + smoke + 3 jobs | CP-0 | split sums to the native row |
 

@@ -24,7 +24,8 @@ namespace Ts3Fixes
     //     (Camera.FocusOnSim), follow (Camera.FollowSim, unlocked by the check; replaces a select line: PlumbBob.ForceSelectActor
     //     on an NPC runs CheckForChangeInActiveHousehold, which changes the active household and marks its Sims protected), contact
     //     (the active Sim adds Chat on it), travel (the travel hook's body; EA's travel itself is not run). Each check: the
-    //     Sim left the park, the line's counter moved, nothing half built.
+    //     Sim left the park, the line's counter moved, nothing half built. FS-14 story (farsimnraas, FarSimNraas.cs): Household.Remove
+    //     then Household.Add on a parked Sim in a household of 2 or more; the Sim wakes before EA's Remove body, ownerConflict 0.
     //   - "save expect fixed" (flush before EA's save), "reload expect fixed" (after load_save: nothing parked, no row, no
     //     far record), "household expect fixed" (every household Sim refused by the forced go-far and never parked),
     //     "whole expect fixed" (must-be-0 counters: half built, [5177], [5207], [5218], [5219], the machine's household
@@ -74,13 +75,14 @@ namespace Ts3Fixes
         }
 
         // The parked Sim a line uses: lowest id, not used by an earlier line of this load; career: one with a Career.
-        static Sim FscParked(bool career)
+        static Sim FscParked(bool career, bool pair)
         {
             foreach (ulong id in Fp.Ids())
             {
                 Sim s;
                 if (sFscUsed.Contains(id) || !sFpSims.TryGetValue(id, out s) || s == null || s.HasBeenDestroyed || !FpAsleep(s)) continue;
                 if (career && !(s.SimDescription.Occupation is Career)) continue;
+                if (pair && (s.SimDescription.Household == null || s.SimDescription.Household.NumMembers < 2)) continue;  // FS-14 story: the household stays
                 sFscUsed.Add(id);
                 return s;
             }
@@ -160,10 +162,10 @@ namespace Ts3Fixes
             // contract lines on one parked Sim
             if (arm)
             {
-                sFscSim = FscParked(mode == "level");
-                if (sFscSim == null) return "armed: no parked Sim" + (mode == "level" ? " with a career" : "");
+                sFscSim = FscParked(mode == "level", mode == "story");
+                if (sFscSim == null) return "armed: no parked Sim" + (mode == "level" ? " with a career" : mode == "story" ? " in a household of 2 or more" : "");
                 Sim s = sFscSim;
-                sFscBase = mode == "timer" ? k[kFhs + 3] : mode == "level" ? k[kFhs + 5] : mode == "push" ? Fp.Foreign : mode == "camera" || mode == "follow" || mode == "contact" ? k[kFsl + 1] : mode == "travel" ? k[kFsl + 2] : 0;
+                sFscBase = mode == "timer" ? k[kFhs + 3] : mode == "level" ? k[kFhs + 5] : mode == "push" ? Fp.Foreign : mode == "camera" || mode == "follow" || mode == "contact" ? k[kFsl + 1] : mode == "travel" ? k[kFsl + 2] : mode == "story" ? k[kFsn + 2] + k[kFsn + 3] : 0;
                 if (mode == "timer") { sFscFire = -1; sFscDue = now + SimClock.ConvertToTicks(1f, TimeUnit.Minutes); AlarmManager.Global.AddAlarm(1f, TimeUnit.Minutes, FscFired, "Ts3Fixes farsim correct", AlarmType.NeverPersisted, s); }
                 else if (mode == "level") ((Career)s.SimDescription.Occupation).PromoteIfShould();
                 else if (mode == "push") Sim.MakeSimGoHome(s, false);
@@ -177,8 +179,9 @@ namespace Ts3Fixes
                     a.InteractionQueue.Add(sFscChat);
                 }
                 else if (mode == "travel") FslTravel();
+                else if (mode == "story") { Household h = s.SimDescription.Household; h.Remove(s.SimDescription); h.Add(s.SimDescription); }  // FS-14: move-out and back, as a story mod does
                 else return "WRONG: unknown line " + mode;
-                return "armed: " + mode + " on " + s.FullName + (mode == "level" || mode == "travel" ? ", parked after the call " + FpAsleep(s) : "");
+                return "armed: " + mode + " on " + s.FullName + (mode == "level" || mode == "travel" || mode == "story" ? ", parked after the call " + FpAsleep(s) : "");
             }
             Sim t = sFscSim;
             if (t == null) return "WRONG: no parked Sim for " + mode + " (the forced go-far did not park)";
@@ -193,6 +196,7 @@ namespace Ts3Fixes
                 if (sFscChat != null) { try { Sim.ActiveActor.InteractionQueue.CancelInteraction(sFscChat, false); } catch (Exception) { } sFscChat = null; }
                 if (mode == "follow") Camera.UnlockFromSim();
             }
+            else if (mode == "story") { ok = k[kFsn + 2] + k[kFsn + 3] > sFscBase && k[kFsn + 8] == 0 && k[kFsn + 9] == 0; res = "story wakes " + (k[kFsn + 2] + k[kFsn + 3] - sFscBase) + ", ownerConflict [4917] " + k[kFsn + 8] + ", errors [4918] " + k[kFsn + 9] + ", household kept " + (t.SimDescription.Household != null); }
             else if (mode == "travel") { ok = k[kFsl + 2] > sFscBase && Fp.Count == 0; res = "travel flushes " + (k[kFsl + 2] - sFscBase) + ", parked now " + Fp.Count; }
             else return "WRONG: unknown line " + mode;
             bool whole = FscWhole(out why);
