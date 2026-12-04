@@ -9,8 +9,8 @@ fallback, radial destinations, lot destinations left unknown, the route's own in
 252 of 280 locked fails predicted (90 %), **0 wrong** in 2,000+ answered household plans: **the household gate passes**;
 NPC coverage stays low (10 of 28 in the storm). Step 2 built (§7): `reachskip` / `reachskiphh`, default off; one off/on
 pair in game (s1382): 155 plans skipped, 0 wrong, 0 errors. §8: the faster retry is explained and fixed: a skipped plan
-handed EA no locked doors, so EA's walk to the door was skipped. Fix built (1204f); its off/on run s1385 is **pending**
-(queued behind other agents' runs).
+handed EA no locked doors, so EA's walk to the door was skipped. Fixed (1204f): s1385 measured 3.36 attempts per doomed
+pair against EA's 3.74, and balloon lines per minute about equal (+3 %). One pair: not yet proven.
 
 ## 1. Who fails: the lead queue (docs/901 §4.1, `lead-queue.ts --family door-privacy|facility|lot-entry`)
 
@@ -299,8 +299,20 @@ pair. All runs: Bunch house, natural play, then forced locks. Each arm is a sepa
   failed plan, so it already counts skips as route failures (NPCs). Its household rule (never refuse household Sims) is
   kept.
 
-**s1385** (1204f, off/on, same setup, attempts per pair + locked lines per minute): **pending**, queued under the game
-lock. Success = on-arm attempts per doomed pair and locked lines per minute ≤ off, with the plan time still saved.
+**s1385** (1204f, off/on, the same setup, about 19 min per arm) [measured]:
+
+| arm | locked routefail lines (per min) | doomed pairs | attempts per pair (max) | skipped (household) | skips handed doors | WRONG | errors |
+|---|---|---:|---|---:|---:|---:|---:|
+| off (`reachcensus`) | 146 (7.7) | 39 | 3.74 (42) | - | - | 0 | 0 |
+| on (+ `reachskip reachskiphh`) | 151 (7.9) | 45 | **3.36 (16)** | 127 (121) | 127 of 127 | 0 | 0 |
+
+- **Retry fixed:** attempts per doomed pair are below EA (3.36 against 3.74; the worst pair 16 against 42). Every skip
+  found its locked door, so EA's walk to the door ran each time. The pair memo left 132 autonomy offers out.
+- **Balloon lines per minute about equal** (+3 %, 5 lines, with 6 more doomed pairs in this load). That is within the
+  noise of separate loads, but it is not strictly at or below off. A same-load A/B/A would settle it.
+- **Plan time saved:** 127 skips at the off arm's 36 ms per doomed plan (3,689 ms over 103) ≈ 4.5 s in 19 min.
+- **Proof status:** `reachskiphh` is exact (0 wrong over 6 runs) and the retry criterion is met per pair. One pair only:
+  promising, NOT PROVEN until a second pair or an A/B/A confirms the per-minute numbers.
 
 ### 8.1 `reachskip` (NPC) storm A/B: s1384 [measured]
 
