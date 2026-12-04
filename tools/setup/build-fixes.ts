@@ -717,7 +717,6 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
     <kRoundUpReturn value="True" />
     <kRoundUpGone value="True" />
     <kChessStage value="False" />
-    <kFunTimeoutLod value="False" />
     <kPetHarvestVfx value="True" />
     <kSuatGradeBonus value="True" />
     <kCatToyPickerRel value="True" />

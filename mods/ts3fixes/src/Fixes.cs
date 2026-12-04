@@ -815,7 +815,6 @@ namespace Ts3Fixes
         // [2033-2034] buffupdate (BuffUpdate.cs, issue #166 build 20, docs/510): out-of-sync exceptions from UpdateBuffs, caught.
         // [2020-2021] roundupgone (RoundUpGone.cs, #814 �1): prankster round-ups with a disposed requester sent away / seen with the switch off (EA throws).
         // [4044-4045] chessstage (ChessStage.cs): autonomous chess games whose timed stage was started / seen unstarted with the switch off.
-        // [2620-2621] funtimeoutlod (FunTimeoutLod.cs): stale IsRunningLocalAutonomy flags of low-LOD NPCs in an autonomous DoLoop refreshed / seen with the switch off (once per interaction).
         // [2039-2040] carnoroute (CarNoRoute.cs, issue #166 build 33, docs/513): car drives with no car routing component, returned false.
         // [2031-2032] convturn (ConvTurn.cs, issue #166 build 19, docs/509): stuck conversation turns seen by a scoring call, turns taken.
         // [2041-2042] npcdriverpool (NpcDriverPool.cs, issue #166 build 37, docs/514): bad pooled driver descriptions EA would hand out, dropped.
@@ -2825,7 +2824,6 @@ namespace Ts3Fixes
                 case "roundupreturn": return Instantiator.kRoundUpReturn;
                 case "roundupgone": return Instantiator.kRoundUpGone;
                 case "chessstage": return Instantiator.kChessStage;
-                case "funtimeoutlod": return Instantiator.kFunTimeoutLod;
                 case "petharvestvfx": return Instantiator.kPetHarvestVfx;
                 case "displaycasereset": return Instantiator.kDisplayCaseReset;
                 case "suatgradebonus": return Instantiator.kSuatGradeBonus;

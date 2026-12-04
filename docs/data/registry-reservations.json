@@ -11205,15 +11205,6 @@
       "by": "Dalexlol",
       "what": "chessstage (ChessStage.cs), contributor range, reserved by hand: free in source, registry and open PRs",
       "at": "2026-12-03T20:00:00.000Z"
-    },
-    {
-      "id": "fixes-2620",
-      "kind": "fixes",
-      "from": 2620,
-      "to": 2621,
-      "by": "Dalexlol",
-      "what": "funtimeoutlod (FunTimeoutLod.cs), contributor range, reserved by hand: free in source, registry and open PRs",
-      "at": "2026-12-03T20:00:00.000Z"
     }
   ]
 }

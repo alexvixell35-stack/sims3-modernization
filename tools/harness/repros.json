@@ -93284,83 +93284,50 @@
     ]
   },
   {
-    "id": "funtimeoutlod-check",
-    "bug": "A low-LOD NPC in an autonomous loop gets its stale local-autonomy flag refreshed, so EA's own 3-hour fun/stress timeout applies",
-    "fix": "ts3fixes FunTimeoutLod.cs: funtimeoutlod (default off)",
-    "save": "any world (pure check)",
-    "note": "FunTimeoutLodCheck 'run' evaluates the fix's decision with controls (read-only); 'result' shows the counters and members found.",
-    "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'.",
+    "id": "chessstage-live",
+    "bug": "chessstage on, but npcstallend still ended ChessTable+PracticeChess games at 3 sim-hours (local natural run 1203a): which games does the fix skip?",
+    "fix": "ts3fixes ChessStage.cs: chessstage (default off); this repro only reads",
+    "save": "any world with chess tables in use (natural play)",
+    "note": "Read-only, sets no switch: run it in a job that turns chessstage on with fixesOn. ChessStageCheck 'live' lists the running chess games: autonomous flag, priority level, active stage, timer running, hours since start, household or NPC (no names), and how many started games run past 3.1 h.",
+    "expect": "With the switch on: every autonomous game has its timer running and none runs past 3.1 h. Games with timer False show what the fix skips.",
     "steps": [
       {
-        "cmd": "patches",
-        "args": {
-          "funtimeoutlod": false
-        },
-        "note": "off first",
-        "waitS": 1
+        "cmd": "time",
+        "args": {},
+        "waitS": 1500,
+        "note": "natural play first: games start and some reach 3 hours"
       },
       {
         "cmd": "reflect_call",
         "args": {
-          "path": "Ts3Fixes.Fixes.FunTimeoutLodCheck",
+          "path": "Ts3Fixes.Fixes.ChessStageCheck",
           "args": [
-            "run"
+            "live"
           ]
         },
-        "waitS": 2,
-        "note": "off: EA's path"
+        "waitS": 900,
+        "note": "live games, minute 25"
       },
       {
         "cmd": "reflect_call",
         "args": {
-          "path": "Ts3Fixes.Fixes.FunTimeoutLodCheck",
+          "path": "Ts3Fixes.Fixes.ChessStageCheck",
           "args": [
-            "result"
+            "live"
           ]
-        }
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "funtimeoutlod": true
         },
-        "note": "on",
-        "waitS": 1
+        "waitS": 900,
+        "note": "minute 40"
       },
       {
         "cmd": "reflect_call",
         "args": {
-          "path": "Ts3Fixes.Fixes.FunTimeoutLodCheck",
+          "path": "Ts3Fixes.Fixes.ChessStageCheck",
           "args": [
-            "run"
+            "live"
           ]
         },
-        "waitS": 2,
-        "note": "on: the fix"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.FunTimeoutLodCheck",
-          "args": [
-            "result"
-          ]
-        }
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "funtimeoutlod": false
-        },
-        "note": "back to the default"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "funtimeoutlod": false
-        }
+        "note": "minute 55"
       }
     ]
   },
