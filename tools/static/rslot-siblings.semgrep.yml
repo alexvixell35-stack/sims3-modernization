@@ -1,0 +1,34 @@
+# Sibling rules for docs/981 (rslot): the bug shapes found in SimRoutingComponent.PlanToUnusedPart, run over the
+# decompiled gameplay code (game-copy/decompiled, never committed) and our mods/.
+#   semgrep --metrics=off --no-git-ignore --config tools/static/rslot-siblings.semgrep.yml game-copy/decompiled mods
+# Result 2026-12-04 (10,641 files): rslot-inuse-zero-weight 1 (PlanToUnusedPart, fixed: rslotfull), rslot-claim-by-slot-name
+# 1 (PlanToUnusedPart, fixed: rslotclaim), rslot-plan-per-slot-loop 2 (Pool.RouteToEdge, FishHere.CreateRouteToPool: leads,
+# docs/981 §5); mods/ 0.
+rules:
+- id: rslot-inuse-zero-weight
+  languages: [csharp]
+  severity: WARNING
+  message: in-use candidate gets weight 0 but stays a destination
+  patterns:
+    - pattern: |
+        if ($P.InUse) { $D.Weight = 0f; } else ...
+    - pattern-inside: |
+        $T $M(...) { ... $R.AddDestination($X); ... }
+- id: rslot-claim-by-slot-name
+  languages: [csharp]
+  severity: WARNING
+  message: another Sim's claim matched by slot name only
+  patterns:
+    - pattern-either:
+      - pattern: $S == (Slot)$PR.mDestSlotNameHash
+      - pattern: (Slot)$PR.mDestSlotNameHash == $S
+    - pattern-inside: |
+        foreach ($T $V in $C.RoutingReferenceList) { ... }
+- id: rslot-plan-per-slot-loop
+  languages: [csharp]
+  severity: INFO
+  message: plans the slot list again after dropping one slot (one plan per slot)
+  patterns:
+    - pattern: $R.PlanToSlot($O, $L.ToArray())
+    - pattern-inside: |
+        while ($L.Count > 0) { ... $L.Remove(...); ... }

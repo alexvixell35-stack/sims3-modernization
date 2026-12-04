@@ -180,6 +180,13 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
     <kPairSnapLog value="False" />
     <kSlotRetry value="True" />
     <kSlotRetryLog value="False" />
+    <kRslotFull value="False" />
+    <kRslotFullHh value="False" />
+    <kRslotClaim value="False" />
+    <kRslotClaimHh value="False" />
+    <kRslotNear value="False" />
+    <kRslotNearHh value="False" />
+    <kRslotLog value="False" />
     <kQueueWake value="True" />
     <kQueueWakeLog value="False" />
     <kPartnerPull value="True" />

@@ -160,6 +160,9 @@ namespace Ts3Fixes
             public bool PartsHook(List<PartData> parts, PartData preferredPart, bool ignoreSlotObstruction, out Slot slotRoutedTo, out PartData partRoutedTo, out bool reachedObject)
             {
                 Sim s = OwnerSim;
+                bool full;
+                if (RslPartsPre(s, parts, ref preferredPart, out full))  // rslotfull / rslotnear (RouteSlot.cs, docs/981), off by default
+                { slotRoutedTo = Slot.None; partRoutedTo = null; reachedObject = false; return full; }
                 if (s == null || sSlrBusy || parts == null || parts.Count == 0 || !SlrHuman(s) || Simulator.CurrentTask != s.ObjectId)
                     return PartsOrig(parts, preferredPart, ignoreSlotObstruction, out slotRoutedTo, out partRoutedTo, out reachedObject);
                 bool on = ShortcutOn("slotretry");
