@@ -58,7 +58,6 @@ namespace Ts3Fixes
         }
 
         static readonly Dictionary<Sim, LswWait> sLswWaits = new Dictionary<Sim, LswWait>();
-        static readonly List<GameObject> sLswBuf = new List<GameObject>();
         static readonly LineCapCore sLswCap = new LineCapCore(20, 60000, 300);
         static readonly string[] kLswWhy = { "", "not a human", "player's action", "no free object", "household without lineswitchhh", "refused by the game" };
         static readonly int[] sLswWhy = new int[6];
@@ -198,24 +197,26 @@ namespace Ts3Fixes
             if (lot == null || lot.IsWorldLot) return null;
             GameObject[] objs = LswObjects(lot, LswKind(t, w.Ia));
             if (objs == null || objs.Length < 2) return null;
-            sLswBuf.Clear();
+            // A list of this call's own: the plan below is async and yields, and another waiter's check runs LswFind meanwhile
+            // (a shared buffer threw "Collection was modified" here, SU dorm toilet stalls, s941 2026-12-02).
+            List<GameObject> free = new List<GameObject>(objs.Length);
             foreach (GameObject o in objs)
             {
                 if (o == null || object.ReferenceEquals(o, t) || o.HasBeenDestroyed || !o.InWorld || o.InUse || o.ActorsUsingMe.Count > 0) continue;
                 SimQueue line = o.SimLine;
                 if (line != null && line.HasMembers()) continue;
-                sLswBuf.Add(o);
+                free.Add(o);
             }
             // best first; at most two plans per check
-            sLswBuf.Sort(delegate (GameObject a, GameObject b)
+            free.Sort(delegate (GameObject a, GameObject b)
             {
                 return LineSwitchCore.Rank(a.RoomId == t.RoomId, a.Level == t.Level, (a.Position - sim.Position).Length())
                     .CompareTo(LineSwitchCore.Rank(b.RoomId == t.RoomId, b.Level == t.Level, (b.Position - sim.Position).Length()));
             });
             int plans = 0;
-            foreach (GameObject o in sLswBuf)
+            foreach (GameObject o in free)
             {
-                if (LswClaimed(o, sim)) continue;
+                if (o.HasBeenDestroyed || LswClaimed(o, sim)) continue;
                 InteractionInstance ni = w.Ia.InteractionDefinition.CreateInstance(o, sim, w.Ia.GetPriority(), w.Ia.Autonomous, w.Ia.CancellableByPlayer);
                 if (ni == null || !ni.Test()) { refused = true; continue; }
                 if (plans++ >= 2) break;
@@ -225,6 +226,7 @@ namespace Ts3Fixes
                 r.PlanToPointRadialRange(o, o.PositionOnFloor, 0f, 1.5f, RouteDistancePreference.PreferNearestToRouteDestination,
                     RouteOrientationPreference.TowardsObject, lot.LotId, new int[] { o.RoomId });
                 if (!r.PlanResult.Succeeded()) continue;
+                if (o.HasBeenDestroyed || o.InUse || LswClaimed(o, sim)) continue;  // taken while the plan yielded
                 repl = ni;
                 return o;
             }
@@ -244,9 +246,13 @@ namespace Ts3Fixes
             bool human = LswHuman(sim), auto = !HhDirected(w.Ia);  // an ordered action keeps its object (HhShared.cs)
             InteractionInstance repl = null;
             bool refused = false;
-            GameObject to = human && auto ? LswFind(sim, w, out repl, out refused) : null;
+            bool inScope = UnseenSkipCore.InScope(w.Group, !IsPlayerSim(sim), ShortcutOn("lineswitchhh"));
+            // on and out of scope (household without lineswitchhh): kept whatever the search finds, so no search (it plans up
+            // to two async routes per minute of waiting)
+            bool search = human && auto && (!on || inScope);
+            GameObject to = search ? LswFind(sim, w, out repl, out refused) : null;
             int why;
-            int d = LineSwitchCore.Decide(on, human, auto, to != null, UnseenSkipCore.InScope(w.Group, !IsPlayerSim(sim), ShortcutOn("lineswitchhh")), out why);
+            int d = LineSwitchCore.Decide(on, human, auto, to != null || (human && auto && !search), inScope, out why);
             if (why == LineSwitchCore.kWhyNoFree && refused) why = LineSwitchCore.kWhyRefused;
             w.Why = why;
             string where = to == null ? "" : " (" + (to.RoomId == w.Target.RoomId ? "same room" : "other room") + ", " + (to.Position - sim.Position).Length().ToString("0.0") + " m, waited " + waited.ToString("0.0") + " sim-min)";
