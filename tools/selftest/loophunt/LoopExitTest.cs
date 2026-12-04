@@ -72,6 +72,25 @@ static class LoopExitTest
         Check(Drive(delegate(long n) { return LoopExitCore.PartnerWait(false, true, false, n, kCapN); }, 100000, out last) == kCapN && last == LoopExitCore.kCap, "partner held: the fix stops at the cap");
         Check(Drive(delegate(long n) { return LoopExitCore.PartnerWait(false, n < 9, false, n, kCapN); }, 100000, out last) == 9 && last == D, "partner leaves after 9 turns: done after 9, as EA");
 
+        // siblingwaitcap
+        foreach (bool h in kB) foreach (bool gone in kB) foreach (bool self in kB) foreach (bool c in kB) foreach (long n in kN)
+        {
+            int fix = LoopExitCore.SimWait(h, gone, self, c, n, kCapN), ea = LoopExitCore.EaSimWait(h, gone, self, c);
+            string s = "sib held=" + h + " gone=" + gone + " self=" + self + " cancel=" + c + " n=" + n;
+            if (ea == D) Check(fix == D, s + ": EA leaves, the fix leaves the same way");
+            if (fix == W) Check(ea == W, s + ": the fix only waits where EA waits");
+            if (ea == LoopExitCore.kThrow) Check(fix == LoopExitCore.kGone, s + ": EA throws on a missing Sim, the fix ends the wait");
+            if (!gone && h && self) Check(fix == LoopExitCore.kSelf, s + ": a wait on its own task (deadlock) ends at once");
+            if (!gone && h && !self && c) Check(fix == LoopExitCore.kCancel, s + ": a cancelled Sim stops waiting");
+            if (!gone && h && !self && !c && n < kCapN) Check(fix == W, s + ": a held Sim is waited for");
+        }
+        Check(Drive(delegate(long n) { return LoopExitCore.EaSimWait(true, false, false, false); }, 100000, out last) == 100000, "sibling wait held: EA never leaves");
+        Check(Drive(delegate(long n) { return LoopExitCore.SimWait(true, false, false, false, n, kCapN); }, 100000, out last) == kCapN && last == LoopExitCore.kCap, "sibling wait held: the fix stops at the cap");
+        Check(Drive(delegate(long n) { return LoopExitCore.SimWait(n < 6, false, false, false, n, kCapN); }, 100000, out last) == 6 && last == D, "sibling wait released after 6 turns: done after 6, as EA");
+        Check(Drive(delegate(long n) { return LoopExitCore.SimWait(true, false, true, false, n, kCapN); }, 100000, out last) == 0 && last == LoopExitCore.kSelf, "sibling wait on its own task: ends at once");
+        // playpen spin: no yield for the first kSpinPasses passes (EA's terminating cases), yields after
+        Check(!LoopExitCore.SpinYield(0) && !LoopExitCore.SpinYield(LoopExitCore.kSpinPasses - 1) && LoopExitCore.SpinYield(LoopExitCore.kSpinPasses), "playpen spin: EA's first passes unchanged, then a yield");
+
         Console.WriteLine(sFails == 0 ? "loophunt selftest: ok (" + sChecks + " checks)" : "loophunt selftest: " + sFails + " FAIL of " + sChecks);
         Environment.Exit(sFails == 0 ? 0 : 1);
     }

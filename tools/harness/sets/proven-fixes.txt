@@ -176,8 +176,9 @@
 #   lanewaitspothh
 # cartrip (docs/693), default off at the 2026-12-03 import, not proven: placement proven in game (SV, BP), no CPU gain (docs/693 §5):
 #   cartrip cartriplog
-# hhcreatecap, cleanpetwait, babywaitcap (docs/958 §7), default off, built from code, not yet run in game
+# hhcreatecap, cleanpetwait, babywaitcap, siblingwaitcap (docs/958 §7, §7.2), default off, built from code, not yet run in game
 # (forced repros hhcreatecap-force, cleanpetwait-force, babywaitcap-force queued; logic self-check tools/selftest/loophunt):
 #   hhcreatecap
 #   cleanpetwait
 #   babywaitcap
+#   siblingwaitcap

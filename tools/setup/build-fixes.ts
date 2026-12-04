@@ -859,6 +859,9 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
     <kCleanPetWaitMinutes value="60" />
     <kBabyWaitCap value="False" />
     <kBabyWaitCapMinutes value="180" />
+    <kSiblingWaitCap value="False" />
+    <kSiblingWaitCapMinutes value="120" />
+    <kSiblingWaitLongMinutes value="1440" />
     <kRoutableAsync value="True" />
     <kRouteCauseLog value="False" />
     <kScarePriority value="True" />

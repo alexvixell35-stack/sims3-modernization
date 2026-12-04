@@ -136,7 +136,7 @@ decompile and over `mods/ts3fixes/src`:
 | `lh-sib-flag-no-finally` (busy flag set and cleared without `finally`, next to a null-wait) | 8 | 0 | the seven `Create*Household` creators (covered) + `Lifeguard` rescue `Run`: false positive, its wait reads an exit reason and the head interaction [verified] |
 | `lh-sib-other-sim-wait` (bare sleep loop on another Sim's queue, posture or current interaction) | 43 | 0 | 31 read an exit reason, end when the queue drops the instance or have a time cap (bounded); 2 are the fixed sites (`Counter+Clean`, `CreateBabyWith.AfterExitingRabbitHole`); 10 are leads below |
 
-Leads (bare waits with no cancel test and no cap; each ends in EA's normal flow, not proven stuck, not built) [inferred]:
+Leads (bare waits with no cancel test and no cap; each ends in EA's normal flow, not proven stuck; built as `siblingwaitcap`, §7.2) [inferred]:
 `MagicWand` (~2819, wait for a ghost's queue to empty after `CancelAllInteractions`), `SocialWorkerChildAbuseSituation.
 ShiftKidsToNewHouseholds` (~597, same after `CancelAllInteractions`), `Phone` (~8593, wait for the actor's current
 interaction to end after `CancelAllInteractions`), `PlaypenClassic` (~628, ~677, ~1307, toddler's current interaction),
@@ -144,3 +144,31 @@ interaction to end after `CancelAllInteractions`), `PlaypenClassic` (~628, ~677,
 opportunity's win function), `Seesaw` exit (~763, ~771, partner's `Join` after its `Finished` exit reason), `ActivityTable`
 (~153, the blocks' knock-down interaction). A non-cancellable current interaction would hold each of the
 `CancelAllInteractions` waits. Line numbers are of the ilspycmd decompile.
+
+### 7.2 `siblingwaitcap`: the ten sibling waits (built from code, not yet run in game)
+
+One default-off switch (`SiblingWaits.cs`; `kSiblingWaitCapMinutes` 120, `kSiblingWaitLongMinutes` 1440 for the rabbit-hole
+wait). Each hooked method is EA's body with only the wait replaced by `SwWait` (rule `LoopExitCore.SimWait`): it ends as
+in EA when EA's condition turns false, and else when the waited Sim is gone (EA throws or waits forever), when the wait runs
+on the waited Sim's own task (its queue cannot move while it waits: a deadlock), on a cancel of the waiting Sim
+(`ExitReason.CancelExternal`) or at the hard time limit. The self-check (`tools/selftest/loophunt`, now 179 checks) covers
+the rule for every input, the same way as §7.
+
+| Site | Hooked method | Wait | After an extra exit |
+|---|---|---|---|
+| 0 | `MagicWand.CastReanimate.GhostSpawn` | ghost's queue after `CancelAllInteractions` | continues as EA (ghost placed) |
+| 1 | `SocialWorkerChildAbuseSituation.RouteToLot.ShiftKidsToNewHouseholds` | unicorn's queue after `CancelAllInteractions` | continues as EA (`UnicornReturnToWild` at MaxDeath priority) |
+| 2 | `Phone.SendWooHootyText.GoToLotSuccess` | caller's current interaction after `CancelAllInteractions`, on the visitor's task | no WooHoo push (caller still busy or gone) |
+| 3 | `PlaypenClassic.TakeOut.Run` (start) | toddler's current interaction | take-out ends (false), before any change |
+| 4 | `PlaypenClassic.TakeOut.Run` (after `StandardEntry`) | `while (queue) { CancelAll; while (current) Sleep }` | continues as EA; EA's outer loop also spins with no yield when the queue stays non-empty with nothing current: the first 100 passes stay as EA, then a yield per pass, counted toward the limit |
+| 5 | `PlaypenClassic.PlayWithOutsideSim.Run` | toddler's current interaction after `CancelAllInteractions` | continues as EA (posture test) |
+| 6 | `OpportunitiesOnCompletionFunctions.SetOffRainbowCloudVFX` | Sim in a rabbit hole | on the Sim's own task the wait and the chat spawn move to a new task (EA: deadlock); a gone Sim or the long limit: no chat |
+| 7 | `Seesaw.Stand.Run` (start) | another Stand's exit (`mIsInExit`) | returns true, as EA does after the wait |
+| 8, 9 | `Seesaw.Stand.Run` | partner's `Join` after its `Finished` exit reason | continues as EA (exit animation, postures popped) |
+| 10 | `ActivityTable.PlayWithBlocks.Run` (end) | the blocks' knock-down interaction | continues as EA (exit, route away) |
+
+Private EA members are read through reflection with literal names (refs-resolve-check: 0 unresolved); EA's private
+handlers are bound with `Fixes.Bind`. Counters 5795-5799 (by the cap, a cancel, a gone Sim, errors, an own-task wait) and
+6300-6313 (per site, rainbow moved, playpen yields, forced repro). Forced repro `siblingwaitcap-force` runs the shared
+`SwWait` on a held stuck input (5 sim-minute limit) against EA's loop shape, in the same spool job as §7. It proves the
+exit and that the swaps are live, not a real scene.

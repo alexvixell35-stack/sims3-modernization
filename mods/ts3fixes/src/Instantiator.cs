@@ -983,6 +983,9 @@ namespace Ts3Fixes
         [Tunable] public static float kCleanPetWaitMinutes = 60f;  // cleanpetwait: sim minutes the cleaner waits for a jump-off still queued (hard ceiling; 0.1.., else 0.1)
         [Tunable] public static bool kBabyWaitCap = false;   // babywaitcap (docs/958 §7): CreateBabyWith's wait for the partner to leave the hospital ends on a cancel, a missing partner or after kBabyWaitCapMinutes
         [Tunable] public static float kBabyWaitCapMinutes = 180f;  // babywaitcap: sim minutes the Sim waits for a partner still in a rabbit hole (hard ceiling, above the 41-minute stage; 0.1.., else 0.1)
+        [Tunable] public static bool kSiblingWaitCap = false;   // siblingwaitcap (docs/958 §7.2): ten sibling waits on another Sim end on a cancel, a gone Sim, an own-task deadlock or after kSiblingWaitCapMinutes
+        [Tunable] public static float kSiblingWaitCapMinutes = 120f;  // siblingwaitcap: sim minutes a sibling wait may last (hard ceiling; 0.1.., else 0.1)
+        [Tunable] public static float kSiblingWaitLongMinutes = 1440f;  // siblingwaitcap: the same for the rainbow-cloud wait on a Sim in a rabbit hole (a shift can be long)
         [Tunable] public static bool kRoutableAsync = true; // routableasync (docs/584 §3, PR #469): async PlanFromPoint only for unseen NPCs' IsPointInLotSafelyRoutable; needs [RouteAsync] Kinds=2. ON 2026-11-19 (Rodney): his 13 soak jobs 12 PASS 0 stuck, 17-job soak 11-19 clean; no A/B yet (routableasync-ab-1119)
         [Tunable] public static bool kDetailPriorityExact = true; // detailprioexact (docs/605 §3): Lot.CalculateDetailPriority gives EA's answer without building the household actor lists on every lot pass (exact, DetailPrio603.cs)
         [Tunable] public static bool kQueueProximity = true;    // queueproximity (docs/597 §2): SimQueue OrderByProximity places a new Sim by squared distance on both sides (elevator lines)

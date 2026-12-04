@@ -183366,6 +183366,107 @@
     ]
   },
   {
+    "id": "siblingwaitcap-force",
+    "bug": "Ten sibling waits on another Sim's queue, posture or current interaction (MagicWand ghost spawn, social worker unicorn, phone WooHoo text, playpen take-out x2 and play, rainbow-cloud opportunity, seesaw stand x3, activity table blocks): bare Sleep loops with no cancel test and no cap; five follow CancelAllInteractions, which a non-cancellable current interaction outlives (docs/958 \u00a77.2)",
+    "fix": "ts3fixes SiblingWaits.cs: siblingwaitcap (default off), docs/958 \u00a77.2",
+    "save": "any world (pure check)",
+    "note": "Forced state (the shared wait only, no scene): SiblingWaitCapCheck 'force' starts a task that runs SwWait on a held condition for the first active-household Sim with a 5 sim-minute cap (on) or EA's loop shape (off). 'run' after 60 s: off = still waiting (EA: forever; the check then releases it), on = ended by the cap. Needs the sim clock running. 'result' shows counters 5795-5799 and 6300-6313.",
+    "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'.",
+    "steps": [
+      {
+        "cmd": "patches",
+        "args": {
+          "siblingwaitcap": false
+        },
+        "note": "off first",
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SiblingWaitCapCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "waitS": 60,
+        "note": "off: EA's waiter"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SiblingWaitCapCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "waitS": 2
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SiblingWaitCapCheck",
+          "args": [
+            "result"
+          ]
+        }
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "siblingwaitcap": true
+        },
+        "note": "on",
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SiblingWaitCapCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "waitS": 60,
+        "note": "on: the fix"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SiblingWaitCapCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "waitS": 2
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SiblingWaitCapCheck",
+          "args": [
+            "result"
+          ]
+        }
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "siblingwaitcap": false
+        },
+        "note": "back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "siblingwaitcap": false
+        }
+      }
+    ]
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",

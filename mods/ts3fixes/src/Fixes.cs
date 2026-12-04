@@ -417,6 +417,7 @@ namespace Ts3Fixes
             ApplyHhCreateCap();   // docs/958 §7 (HhCreateCap.cs)
             ApplyCleanPetWait();   // docs/958 §7 (CleanPetWait.cs)
             ApplyBabyWaitCap();   // docs/958 §7 (BabyWaitCap.cs)
+            ApplySiblingWaitCap();   // docs/958 §7.2 (SiblingWaits.cs)
             ApplyTreasureSpawnInvDup();   // docs/607 §2 (TreasureSpawn74.cs)
             ApplySarcMummyNpc();   // docs/607 §3 (TreasureSpawn74.cs)
             ApplySpeedSkipLevel();   // docs/609 §2-3 (GameSpeed78.cs): speedskiplevel, speedskipnoactor
@@ -1623,6 +1624,7 @@ namespace Ts3Fixes
         // [5780-5784] hhcreatecap (HhCreateCap.cs, docs/958 §7): waits ended by the cap / creations that threw / waits ended by the creator / waits on EA's body (switch off) / errors
         // [5785-5789] cleanpetwait (CleanPetWait.cs, docs/958 §7): pet waits run by the fix / waits ended by the cap / waits ended by a cancel / pet still on after jump-off / errors
         // [5790-5794] babywaitcap (BabyWaitCap.cs, docs/958 §7): waits ended by the cap / by a cancel / by a missing partner / as in EA / errors
+        // [5795-5799] siblingwaitcap (SiblingWaits.cs, docs/958 §7.2): ended by the cap / by a cancel / by a gone Sim / errors / by an own-task wait; [6300-6313] per site, rainbow moved, playpen yields, forced
         // [2790-2792] pushwaitskip (PushWait604.cs, docs/604 §2): done Sims EA's double-step wait pass would have skipped / waiting calls on EA's body (switch off) / errors.
         // [2793-2796] detailprioexact (DetailPrio603.cs, docs/605 §3): exact answers / EA's body (null list or description, error) / check mismatches / errors.
         // [2260-2268] dreamrootorphan / blogorphan / dnpupdateguard (WishListenerFixes.cs): root listeners left by a thrown-away test (also off) / removed / errors / blog one-off listeners left (also off) / removed / errors / Update exceptions seen / swallowed / errors.
@@ -1883,7 +1885,7 @@ namespace Ts3Fixes
         // [5120-5123] castfill (CastFill.cs, docs/875; reserved 2026-11-29 after lanewaitspot 5110-5119): fills run by the hook / tiles added / yields / debug-only name builds skipped
         // [5110-5116] lanewaitspot (LaneWaitSpot.cs, docs/686 �49; 5117-5119 spare): lane waits whose waiting-spot walk had a failed plan / waited where they
         // stood (on) / would (off) / exempt (household without lanewaitspothh) / of the waits in place: got the lane / gave up / errors.
-        const int kCounterSlots = 5800;  // 5780-5799 hhcreatecap, cleanpetwait, babywaitcap (docs/958);  // 5220-5227 rhimportcache (#819, docs/692); 5310-5319 dnpsubjzero (#832, docs/695); 5124-5127, 5140-5141 owresethidden (#806, below 5260), 5128-5139 rhexitshare (#805); 5260: followveh 5250-5259 (post/followveh-1202); 4960 from #752 (nextplan 4940-4959); 5110: doorseat 4980-4999, sinkfree 5000-5019 and 5080-5089, seatclash 5020-5039, fridgeshare 5040-5059, mopclaim 5060-5079, familybath 5090-5099, cleandefer 5100-5109 (other branches)
+        const int kCounterSlots = 6320;  // 5780-5799, 6300-6319 hhcreatecap, cleanpetwait, babywaitcap, siblingwaitcap (docs/958);  // 5220-5227 rhimportcache (#819, docs/692); 5310-5319 dnpsubjzero (#832, docs/695); 5124-5127, 5140-5141 owresethidden (#806, below 5260), 5128-5139 rhexitshare (#805); 5260: followveh 5250-5259 (post/followveh-1202); 4960 from #752 (nextplan 4940-4959); 5110: doorseat 4980-4999, sinkfree 5000-5019 and 5080-5089, seatclash 5020-5039, fridgeshare 5040-5059, mopclaim 5060-5079, familybath 5090-5099, cleandefer 5100-5109 (other branches)
         // [5090-5099] familybath (FamilyBath.cs, docs/686 §44; reserved 2026-11-27): household members let in / would / joined Sim accepted /
         // modest / not family / door locked by the player / let in on screen / errors / lines / planner asks answered open.
         // [4590-4595] readwalk (ReadWalk.cs, docs/686 §22): walks to the sit slot instead of the 3-5 m walk / while the child gets in / would, off /
@@ -2650,6 +2652,7 @@ namespace Ts3Fixes
                 case "hhcreatecap": return Instantiator.kHhCreateCap;  // docs/958 §7 (HhCreateCap.cs), EA bug fix, off
                 case "cleanpetwait": return Instantiator.kCleanPetWait;  // docs/958 §7 (CleanPetWait.cs), EA bug fix, off
                 case "babywaitcap": return Instantiator.kBabyWaitCap;  // docs/958 §7 (BabyWaitCap.cs), EA bug fix, off
+                case "siblingwaitcap": return Instantiator.kSiblingWaitCap;  // docs/958 §7.2 (SiblingWaits.cs), EA bug fix, off
                 case "pushwaitskip": return Instantiator.kPushWaitSkip;  // docs/604 §2 (PushWait604.cs), EA bug fix, off
                 case "newcartest": return Instantiator.kNewCarTest;
                 case "outerwearautoloop": return Instantiator.kOuterwearAutoLoop;
