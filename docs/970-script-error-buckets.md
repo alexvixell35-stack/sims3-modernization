@@ -59,7 +59,7 @@ ErrorTrap correction reports with no exception (destroyed objects, removed SimDe
 | bucket | state | evidence |
 |---|---|---|
 | ours nextplan "List has changed" (ArrayList enumerator, autonomy scorer) | fixed upstream #840 (NpPass skips a Sim whose own search is queued or yielded) | 9 default runs 11-30..12-02, none since |
-| ours lineswitch "Collection was modified" | **built here, unproven** (§4) | 2 of 4 ts3fixes arms of the s941 SU new game (12-02); not triggered in s1420 (0 of 4 base arms) |
+| ours lineswitch "Collection was modified" | **fixed here, proven by forced repro** (s1421: upstream 28 errors in 4 BROKEN firings, fix 0 in 4 FIXED, §4) | 2 of 4 ts3fixes arms of the s941 SU new game (12-02); not triggered in s1420 (0 of 4 base arms) |
 | ours reactoverlay "out of sync" | fixed upstream #840 (RovPass walks a copy) | 2 runs 11-26..11-27 |
 | ours sharelanes stairs StackOverflow (interpreter depth) | fixed upstream #840 (stairs plan inlines GetPathToLane) | 2 runs 11-26 |
 | ours sharelanes ladder line NRE | fixed in the version imported 11-23 (null line checked) | 1 run 11-22 on a pre-import build |
@@ -89,9 +89,20 @@ skipped. On and out of scope (household Sim without lineswitchhh) the search is 
 and it planned up to two async routes per minute of waiting; such a wait now counts as kept with the reason "household
 without lineswitchhh".
 
-Proof status: unproven in game. s1420 (Sims University new game, 5 min live per arm, base = upstream main ts3fixes, new = this
-fix, 4 + 4 arms alternating): `lineswitch: error` 0 in every arm, base included, so the repro did not trigger. A forced repro
-needs two NPC waiters whose checks fall due on the same tick with a free twin each; not built.
+Proof status: **proven in game (forced repro), s1421**. `LineSwitchCheck race` (repro `lineswitch-search-race`) starts six toilet-line
+searches (`LswFind`, three rounds each) in their own tasks on one tick at the Sims University student union (8 toilet stalls),
+so their async route plans yield into each other. Sims University new game, base = upstream main LineSwitch.cs + the race check,
+new = this fix + the race check, arms rb1 rn1 rb2 rn2, three firings each a minute apart:
+
+| arm | build | firings with overlapping searches | `Collection was modified` errors | verdict |
+|---|---|---|---|---|
+| rb1 | upstream main | 2 of 3 (17, 15 overlaps) | 7 + 8 | BROKEN, BROKEN |
+| rb2 | upstream main | 2 of 3 (15, 16) | 4 + 9 | BROKEN, BROKEN |
+| rn1 | fix | 2 of 3 (15, 15) | 0 + 0 | FIXED, FIXED |
+| rn2 | fix | 2 of 3 (15, 15) | 0 + 0 | FIXED, FIXED |
+
+The first firing of every arm came 2 min after load with no plans (0 overlaps, N/A). s1420 (natural play, 8 arms, 5 min live
+each) had 0 errors in base and fix alike: the natural race needs two checks due on the same tick.
 
 ## 6. balloondepth: thought balloon under a deep idle (EA, ActiveTopic comparer)
 
@@ -124,7 +135,9 @@ Proof status: **built from code + log evidence, not yet run in game**. Game chec
 code or the stack shows why (no exception before it, the state machine is the interaction's own, the bed part's machine was
 handed to BedSleep). A timeout is decided in the native animation system, so a managed guard would only hide the symptom; per
 the policy (build only when the code and the logs show the cause) no fix is built. Next step: the Bed bucket sweep with a
-household child actor (s1421 bed arm) to see whether it repeats.
+household child actor (s1421 bed arm): 84 Bed rows per actor (adult, then a child of the household selected), 0 ran (every
+picked bed was off the home lot, so `Tuning_LotAvailability` refused the NPC actors and the household actor got no test row),
+0 exceptions. The bucket stays open, not reproduced.
 
 ## 8. Runs
 
@@ -132,3 +145,6 @@ household child actor (s1421 bed arm) to see whether it repeats.
 |---|---|---|
 | s1420 b1-b4 / n1-n4 | SU new game, lineswitch base / fix | 0 / 0 errors (not triggered); 1 ErrorTrap correction report per arm (no exception) |
 | s1420 sw | interaction_sweep Bed + Bicycle, SU | 104 rows, 0 ran (lot availability), 0 script errors |
+| s1421 rb1 rn1 rb2 rn2 | SU new game, forced lineswitch race, upstream / fix | upstream 4 BROKEN firings (28 `Collection was modified`), fix 4 FIXED (0); 1 ErrorTrap correction report per arm (destroyed objects, no exception) |
+| s1421 bed | Sunset Valley new game, Bed sweep, household adult then child selected | 84 + 84 rows, 0 ran (beds off the home lot), 0 script errors |
+| s1422 (spool) | forced repro balloondepth-depth-limit off / on | queued |
