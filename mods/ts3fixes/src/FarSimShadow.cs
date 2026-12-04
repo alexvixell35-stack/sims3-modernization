@@ -85,7 +85,7 @@ namespace Ts3Fixes
             World.OnWorldLoadFinishedEventHandler += delegate { try { if (FsOn()) FsStart(); } catch (Exception) { PatchCounters()[kFsErrors]++; } };
         }
 
-        static bool FsOn() { return ShortcutOn("farsim") && ShortcutOn("farsimshadow"); }
+        static bool FsOn() { return ShortcutOn("farsim") && (ShortcutOn("farsimshadow") || ShortcutOn("farsimt3")); }  // farsimt3: live mode (FarSimOwn.cs)
 
         static int FsSwitchBits() { return (ShortcutOn("farsimwork") ? 1 : 0) | (ShortcutOn("farsimvenue") ? 2 : 0) | (ShortcutOn("farsimvisit") ? 4 : 0) | (ShortcutOn("farsimdrift") ? 8 : 0); }
 
@@ -112,6 +112,7 @@ namespace Ts3Fixes
                 c.FarRadiusCm = FsFarRadiusCm();
                 sFs = new FM.Machine(c, new FsInputs());
                 sFs.OnDrop = delegate(ulong id) { sFsSnap.Remove(id); };
+                FsoClamp(c, true);  // FS-6: live ring and pass, dwell and radius clamps (FarSimOwn.cs)
                 sFsSaid = false;
                 sFsNextPass = sFsNextSample = sFsNextVenues = 0;
                 sFsSwitches = -1;
@@ -128,6 +129,7 @@ namespace Ts3Fixes
             sFsTaskUp = false;
             if (sFs != null) { sFs.Reset(); FsCounters(); }
             sFs = null;
+            sFso.Clear();  // FS-6 ownership table (FarSimOwn.cs)
             sFsSnap.Clear(); sFsSims.Clear(); sFsPass.Clear(); sFsSeen.Clear(); sFsVenues.Clear(); sFsOnHhLot.Clear(); sFsViewers.Clear(); sFsHhLots.Clear();
             sFsPassAt = -1;
             sFsHh = null; sFsSel = null; sFsCamLot = null;
@@ -187,7 +189,8 @@ namespace Ts3Fixes
                 sFsSaid = true;
                 k[kFsVersion] = FM.kModelVersion;
                 DiagLine("farsim: shadow on (docs/345), model v" + FM.kModelVersion + ", seed " + c.WorldSeed.ToString("x16") + ", work " + (c.Work ? 1 : 0) + " venue " + (c.Venue ? 1 : 0) + " visit " + (c.Visit ? 1 : 0)
-                    + " drift " + (sFsDrift ? 1 : 0) + ", R_live " + c.LiveRadiusCm / 100 + " R_far " + c.FarRadiusCm / 100 + " m, pass " + c.BoundaryPassMin + " min; compare only, nothing is parked, moved, held or written");
+                    + " drift " + (sFsDrift ? 1 : 0) + ", R_live " + c.LiveRadiusCm / 100 + " R_far " + c.FarRadiusCm / 100 + " m, pass " + c.BoundaryPassMin + " min; "
+                    + (FsoLive() ? "live (farsimt3): ring " + c.RingCm / 100 + " m, T4 only at the park point" : "compare only, nothing is parked, moved, held or written"));
             }
             FsGonePoll();                     // T24 by polling
             FsScopePoll(now);                 // EP6 by polling, before anything is drained
@@ -322,6 +325,7 @@ namespace Ts3Fixes
             k[kFsOnHhLot] = sFsOnHhLot.Count;
             sFs.EndPass(sFsSeen);   // T24: records of Sims that are gone
             sFs.Audit(now);         // V2, V4, stand-down
+            FsoPassEnd(now);        // FS-6: tier gauge, ownership audit
             FsFinishPending(now);
             if (now >= sFsNextSample)
             {
@@ -350,6 +354,7 @@ namespace Ts3Fixes
             sFs.Sizes();
             for (int i = 0; i < FM.kCounters; i++) k[kFsC + i] = (int)Math.Min(sFs.N[i], int.MaxValue);
             for (int i = 0; i < FM.kStates; i++) k[kFsByState + i] = (int)sFs.ByState[i];
+            FsoCounters();
         }
 
         // Exclusion reason of one Sim now (docs/345 §5.3), scope first. Read-only getters.
@@ -453,7 +458,7 @@ namespace Ts3Fixes
             int dCm = FsDistCm(s.Position);
             bool trigger = FsTrigger(s, lc);
             bool parked = s.SimInRabbitHolePosture || (lc != null && !lc.IsWorldLot && !sFsHhLots.Contains(lc));
-            bool safe = before == FM.GoFarPending && !trigger && lc != null && FsSafe(s) && !World.IsObjectOnScreen(s.ObjectId);
+            bool safe = !FsoLive() && before == FM.GoFarPending && !trigger && lc != null && FsSafe(s) && !World.IsObjectOnScreen(s.ObjectId);
             if (before >= FM.FarHome && before <= FM.VisitProposed)
             {
                 // I9: job, level or home changed since the snapshot
@@ -466,6 +471,7 @@ namespace Ts3Fixes
                 }
             }
             if (safe && !sFsSnap.ContainsKey(id)) FsSnapTake(s, d, id, now);  // the plan reads it at T4
+            if (pass) FsoOne(r, before, dCm, trigger);  // FS-6: dwell clock (docs/355 §2.4), tier count
             sFs.Boundary(id, now, FM.XNone, dCm, parked, trigger, safe, home != null ? home.LotId : 0);
             FsAfter(s, id, before, now);
         }
@@ -758,6 +764,7 @@ namespace Ts3Fixes
                             case "StatesOff": c.StatesOff = v & 0x1FC; break;
                             default: return "farsim: unknown key " + a[1];
                         }
+                        FsoClamp(c, false);  // FS-6: docs/355 §2.3 / §2.4 clamps first (stand-down when R_live + 50 m does not fit)
                         if (c.LiveRadiusCm + 5000 > c.FarRadiusCm) c.LiveRadiusCm = Math.Max(0, c.FarRadiusCm - 5000);  // the radii never touch (§4.2 rule 2)
                         sFs.Reconfigure(SimClock.CurrentTicks);
                         FsFinishPending(SimClock.CurrentTicks);

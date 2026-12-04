@@ -11196,6 +11196,15 @@
       "by": "alexvixell35-stack",
       "what": "bridgeguard (BridgeGuard.cs; first built as carseatbridge), contributor range, reserved by hand: free in source and registry",
       "at": "2026-12-02T16:00:00.000Z"
+    },
+    {
+      "id": "fixes-5160",
+      "kind": "fixes",
+      "from": 5160,
+      "to": 5179,
+      "by": "alexvixell35-stack",
+      "what": "far-Sim FS-6 farsimt3 ownership table, dwell clock, clamps (FarSimOwn.cs, 5160-5169) + FS-7 go-far / go-live park point (FarSimPark.cs, 5170-5179), docs/340, reserved by hand: free in source, registry, reservations and open PRs",
+      "at": "2026-12-04T13:00:00.000Z"
     }
   ]
 }
