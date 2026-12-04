@@ -174,6 +174,7 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
     <kSafeSpotDedupe value="True" />
     <kWooHooSnap value="True" />
     <kWooHooSnapHousehold value="True" />
+    <kModSubclass value="False" />
     <kWooHooSnapLog value="False" />
     <kPairSnap value="True" />
     <kPairSnapHousehold value="True" />

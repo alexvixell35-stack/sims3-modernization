@@ -45,8 +45,8 @@ namespace Ts3Fixes
         {
             if (ia == null) return false;
             if (ia is GoHome || ia is Sim.GoToVirtualHome || ia is Sim.GoToVirtualHome.GoToVirtualHomeInternal || ia is GoToLot) return true;
-            string n = ia.GetType().Name;
-            return n == "StrayGoToLot" || n == "ReactToStrayGnome";
+            // by name (internal EA classes); a mod's subclass counts too (NRaas GoHere StrayGoToLotEx, docs/948 §2)
+            return IaNamedOrSub(ia, "StrayGoToLot", 6140) || IaNamedOrSub(ia, "ReactToStrayGnome", 6140);
         }
 
         static bool SlBusy(Sim s)
