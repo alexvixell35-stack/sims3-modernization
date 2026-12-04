@@ -37,10 +37,14 @@ namespace Ts3Fixes
         static long sWspRowTot;
         static int sWspPasses, sWspYielded, sWspOver, sWspLines, sWspFires, sWspSumBad, sWspErrors;
 
-        // from FhRefresh (every switch write and world load): a fresh pass and minute
+        // from FhRefresh, on every switch generation: a fresh pass and minute only when the switch itself changed. The
+        // agent bumps the generation on every `patches` read and the harness reads each 30 s, so a reset per generation
+        // never filled a minute (2026-12-04: 30 min, 0 lines, counters 0). A minute over a world load keeps its window.
         static void WspRefresh()
         {
-            sWspOn = ShortcutOn("worldlotsplit") && sAzDue != null && sFaObjRef != null;
+            bool on = ShortcutOn("worldlotsplit") && sAzDue != null && sFaObjRef != null;
+            if (on == sWspOn) return;
+            sWspOn = on;
             sWspAlarms = sWspMinSet = false;
             sWsp = new WorldLotPass();
         }

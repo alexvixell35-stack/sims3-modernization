@@ -10,7 +10,7 @@
       "asi": "game-copy/worldlot-1204/ts3native.asi",
       "iniBase": "game-copy/worldlot-1204/ts3native.ini",
       "fixesPackage": "game-copy/worldlot-1204/ts3fixes.package",
-      "pinReason": "worldlot-1204 stage (branch feature/worldlot-split-1204 on fo15 346c1a48): ts3fixes.package sha256 89adaf2f4b0d2977222cb275edd864107cc587cf742918b73d3ada2813098b78 and ts3agent.package 8536b73e36efa85c9e3622feacfbe47aa80a944f6be1d088f40260b7528b2439 built from the branch; ts3native.asi 127a3a63b2b77128 / .ini d90ab83b1abd54cf copied from the fo15-1204 stage (no native change).",
+      "pinReason": "worldlot-1204 stage (branch feature/worldlot-split-1204 on fo15 346c1a48): ts3fixes.package sha256 6773c412f45031672ff9881907d2fc544d25de68fcd841b1d1b86897ae75b7e9 and ts3agent.package 8536b73e36efa85c9e3622feacfbe47aa80a944f6be1d088f40260b7528b2439 built from the branch; ts3native.asi 127a3a63b2b77128 / .ini d90ab83b1abd54cf copied from the fo15-1204 stage (no native change).",
       "releaseDefaults": true,
       "gameArgs": [
         "-disablestoryprogression"
@@ -61,7 +61,7 @@
       "asi": "game-copy/worldlot-1204/ts3native.asi",
       "iniBase": "game-copy/worldlot-1204/ts3native.ini",
       "fixesPackage": "game-copy/worldlot-1204/ts3fixes.package",
-      "pinReason": "worldlot-1204 stage (branch feature/worldlot-split-1204 on fo15 346c1a48): ts3fixes.package sha256 89adaf2f4b0d2977222cb275edd864107cc587cf742918b73d3ada2813098b78 and ts3agent.package 8536b73e36efa85c9e3622feacfbe47aa80a944f6be1d088f40260b7528b2439 built from the branch; ts3native.asi 127a3a63b2b77128 / .ini d90ab83b1abd54cf copied from the fo15-1204 stage (no native change).",
+      "pinReason": "worldlot-1204 stage (branch feature/worldlot-split-1204 on fo15 346c1a48): ts3fixes.package sha256 6773c412f45031672ff9881907d2fc544d25de68fcd841b1d1b86897ae75b7e9 and ts3agent.package 8536b73e36efa85c9e3622feacfbe47aa80a944f6be1d088f40260b7528b2439 built from the branch; ts3native.asi 127a3a63b2b77128 / .ini d90ab83b1abd54cf copied from the fo15-1204 stage (no native change).",
       "releaseDefaults": true,
       "gameArgs": [
         "-disablestoryprogression"

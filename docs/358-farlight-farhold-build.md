@@ -710,6 +710,14 @@ over, lines, fires, ms since game start per bucket (6165-6172) and of the row (6
 0), errors (6175, must be 0). Queue `tools/harness/queues/worldlot-split-1204.json`: BP and SV 30 min natural, build
 set `game-copy/worldlot-1204/` (native from `fo15-1204`).
 
+Run 1 (2026-12-04, sv-worldlot-split, 30 min): 0 lines, every `wlSplit*` counter 0, switch read back on. Cause: the
+pass and the minute were reset on every switch generation, and the agent bumps the generation on every `patches` read
+(PatchHandlers.cs, also a read with no write); the harness reads `patches` in its 30 s upkeep (60 samples in that
+run), so no minute reached 60 s and nothing was flushed. The counters, errors too, are written only at a flush, so
+the run showed no error either. Fix: `WspRefresh` starts a fresh pass and minute only when the switch itself changes;
+a minute that spans a world load keeps its (long) window. Not rerun yet. The BP job of that run died earlier from a
+native access violation (eip 0) after 15 min with 0 lines too; the crash itself was not looked into here.
+
 ### 16.3 What it cannot see
 
 - A pass that sleeps (an inline callback or a pulse yields) is dropped: its wall time holds other tasks. `yielded`
