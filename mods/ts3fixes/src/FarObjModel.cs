@@ -69,18 +69,6 @@ namespace Ts3Fixes
             return true;
         }
 
-        // docs/350 §8 (M of docs/345 §8.1, the SplitMix64 finaliser). No draw is used by a built model yet: FO-6's models call these.
-        public static ulong M(ulong z)
-        {
-            unchecked
-            {
-                z += 0x9E3779B97F4A7C15UL;
-                z = (z ^ (z >> 30)) * 0xBF58476D1CE4E5B9UL;
-                z = (z ^ (z >> 27)) * 0x94D049BB133111EBUL;
-                return z ^ (z >> 31);
-            }
-        }
-
         // The slow near test (every Sim against the lot's circle) is only worth asking for a lot that is, or is about to be, FarLight.
         public static bool NeedsNear(ulong lot, long now, long dwellTicks)
         {
