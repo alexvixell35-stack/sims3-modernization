@@ -37,7 +37,7 @@ namespace Ts3Fixes
     public static partial class Fixes
     {
         const int kFsc = 5230;
-        static readonly List<ulong> sFscUsed = new List<ulong>();
+        static readonly List<ulong> sFsCorUsed = new List<ulong>();
         static Sim sFscSim;
         static InteractionInstance sFscChat;
         static long sFscDue = -1, sFscFire = -1;
@@ -80,10 +80,10 @@ namespace Ts3Fixes
             foreach (ulong id in Fp.Ids())
             {
                 Sim s;
-                if (sFscUsed.Contains(id) || !sFpSims.TryGetValue(id, out s) || s == null || s.HasBeenDestroyed || !FpAsleep(s)) continue;
+                if (sFsCorUsed.Contains(id) || !sFpSims.TryGetValue(id, out s) || s == null || s.HasBeenDestroyed || !FpAsleep(s)) continue;
                 if (career && !(s.SimDescription.Occupation is Career)) continue;
                 if (pair && (s.SimDescription.Household == null || s.SimDescription.Household.NumMembers < 2)) continue;  // FS-14 story: the household stays
-                sFscUsed.Add(id);
+                sFsCorUsed.Add(id);
                 return s;
             }
             return null;

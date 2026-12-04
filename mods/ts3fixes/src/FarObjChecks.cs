@@ -23,7 +23,7 @@ namespace Ts3Fixes
     // (must be 0); 4296-4299 spare.
     public static partial class Fixes
     {
-        const int kFx = 4259;
+        const int kFoExp = 4259;
         static int sFxLots;
         static readonly List<FarObjExposure.ExposureRow> sFxRows = new List<FarObjExposure.ExposureRow>();
 
@@ -59,12 +59,12 @@ namespace Ts3Fixes
 
         static void FxCounters(int[] c)
         {
-            c[kFx] = FarObjExposure.Reads; c[kFx + 1] = FarObjExposure.RowsOut; c[kFx + 2] = sFxLots; c[kFx + 3] = FarObjExposure.Bad;
-            c[kFt] = FarObjModel.BlockThread; c[kFt + 1] = sFtObjects; c[kFt + 2] = FarObjModel.DoorWake; c[kFt + 3] = sFtParked; c[kFt + 4] = sFtForced; c[kFt + 5] = sFtBad;
+            c[kFoExp] = FarObjExposure.Reads; c[kFoExp + 1] = FarObjExposure.RowsOut; c[kFoExp + 2] = sFxLots; c[kFoExp + 3] = FarObjExposure.Bad;
+            c[kFoGuard] = FarObjModel.BlockThread; c[kFoGuard + 1] = sFtObjects; c[kFoGuard + 2] = FarObjModel.DoorWake; c[kFoGuard + 3] = sFtParked; c[kFoGuard + 4] = sFtForced; c[kFoGuard + 5] = sFtBad;
         }
 
         // ---- FO-10 -------------------------------------------------------------------------------------------------------
-        const int kFt = 4290;
+        const int kFoGuard = 4290;
         static FieldInfo sFdNeed;  // Lot.mbNeedPrivacyUpdate (private): FarObj.cs reads it at setup, FarLight is not patched without it
         static readonly Dictionary<Type, int> sFtOf = new Dictionary<Type, int>();
         static int sFtObjects, sFtParked, sFtForced, sFtBad;
