@@ -11286,6 +11286,15 @@
       "by": "alexvixell35-stack",
       "what": "far-Sim FS-16 T4 placeholder (FarSimT4.cs), docs/340, pending RX-9 sign-off, reserved by hand: free in source, registry, reservations and open PRs",
       "at": "2026-12-04T23:00:00.000Z"
+    },
+    {
+      "id": "fixes-4328",
+      "kind": "fixes",
+      "from": 4328,
+      "to": 4339,
+      "by": "alexvixell35-stack",
+      "what": "far-Sim FS-12 prebuild, loading-screen batching, visits live (FarSimVisit.cs), docs/340, reserved by hand: free in source, registry, reservations and open PRs (4328-4329 sit in FailReplanBoat's block note 4320-4329, unused there)",
+      "at": "2026-12-04T23:00:00.000Z"
     }
   ]
 }

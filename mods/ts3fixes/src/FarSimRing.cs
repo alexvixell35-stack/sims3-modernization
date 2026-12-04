@@ -99,7 +99,7 @@ namespace Ts3Fixes
         // The park point asks before the first write: false = over this frame's go-far budget, wait for the next idle pass.
         static bool FrGoFarOk()
         {
-            if (!FrOn() || sFr.TakeGoFar()) return true;
+            if (!FrOn() || sFsvLoadOpen || sFr.TakeGoFar()) return true;  // FS-12: no park budget inside a load window
             PatchCounters()[kFr + 5]++;
             return false;
         }
@@ -114,6 +114,7 @@ namespace Ts3Fixes
                 if (!sFr.TakeGoLive()) break;
                 Sim s = sFpSims[e.Value];
                 if (World.IsObjectOnScreen(s.ObjectId)) k[kFr + 3]++;
+                FsvRestored(e.Value);  // FS-12: prebuild hit or miss
                 FpRestore(s, e.Value, now);
             }
             if (sFr.GoLiveUsed > sFr.GoLiveOps) { sFr.BudgetOver++; }

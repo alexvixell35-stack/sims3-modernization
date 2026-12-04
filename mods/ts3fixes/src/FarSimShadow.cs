@@ -92,7 +92,7 @@ namespace Ts3Fixes
             {
                 // RX-5: the world seed's inputs, taken at every load (also with farsim off), so a later "start" seeds the same
                 FsSeedLoad();
-                try { if (FsOn()) FsStart(); } catch (Exception) { PatchCounters()[kFsErrors]++; }
+                try { if (FsOn()) { FsStart(); FsvLoad(); } } catch (Exception) { PatchCounters()[kFsErrors]++; }  // FS-12 farsimloadbatch (FarSimVisit.cs)
             };
         }
 
@@ -156,6 +156,7 @@ namespace Ts3Fixes
             sFs = null;
             FpUnparkAll(false);  // FS-7: every parked Sim unparked and woken first (FarSimPark.cs)
             FrReset();  // FS-11 place grid and viewer slots
+            FsvReset();  // FS-12 prebuilt set, visit tables, load window
             sFslSeen.Clear();  // FS-9 observation requests
             sFso.Clear();  // FS-6 ownership table (FarSimOwn.cs)
             sFsSnap.Clear(); sFsSims.Clear(); sFsPass.Clear(); sFsSeen.Clear(); sFsVenues.Clear(); sFsOnHhLot.Clear(); sFsViewers.Clear(); sFsHhLots.Clear();
@@ -203,6 +204,7 @@ namespace Ts3Fixes
                 return false;
             }
             if (SimFrozenOrNotLive()) { k[kFsSkippedPaused]++; return true; }
+            if (sFsvLoadOpen) FsvLoadEnd();  // FS-12: the first running live frame closes the load window
             FM.Cfg c = sFs.C;
             int sw = FsSwitchBits();
             if (sw != sFsSwitches)
@@ -229,6 +231,7 @@ namespace Ts3Fixes
             FrFrame(now);                     // FS-11: viewers, near scan along the lead segments, budgets (FarSimRing.cs)
             FpFrame(now);                     // FS-7: restores of parked Sims (FarSimPark.cs)
             Ft4Frame(now);                    // FS-16: T4 placeholders, demote and rebuild (FarSimT4.cs)
+            FsvFrame(now);                    // FS-12: visits live, prebuild with the budget left, due visit pushes (FarSimVisit.cs)
             if (sFsPassAt < 0 && now >= sFsNextPass) FsPassBegin(now);
             if (sFsPassAt >= 0)
             {
@@ -795,7 +798,7 @@ namespace Ts3Fixes
                             case "DueBudget": c.DueBudget = v; break;
                             case "VenueGoPct": c.VenueGoPct = Math.Min(100, v); break;
                             case "StatesOff": c.StatesOff = v & 0x1FC; break;
-                            default: if (!FrSet(a[1], v)) return "farsim: unknown key " + a[1]; break;  // FS-11 keys (FarSimRing.cs)
+                            default: if (!FrSet(a[1], v) && !FsvSet(a[1], v)) return "farsim: unknown key " + a[1]; break;  // FS-11 keys (FarSimRing.cs), FS-12 keys (FarSimVisit.cs)
                         }
                         FsoClamp(c, false);  // FS-6: docs/355 §2.3 / §2.4 clamps first (stand-down when R_live + 50 m does not fit)
                         if (c.LiveRadiusCm + 5000 > c.FarRadiusCm) c.LiveRadiusCm = Math.Max(0, c.FarRadiusCm - 5000);  // the radii never touch (§4.2 rule 2)

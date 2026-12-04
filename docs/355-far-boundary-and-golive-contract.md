@@ -561,6 +561,36 @@ Open for the owner:
 - A placeholder misses its Sim-owned alarms and buffs (docs/349 §1.5 risk 2) and its inventory is re-seeded at the
   rebuild (vanilla NPC age-up does the same); FS-18 owns career drift and inventory.
 
+### 8.8 Decisions taken by FS-12 (2026-12-04; the owner may override each)
+
+FS-12 builds prebuild, loading-screen batching and visits live in `FarSimVisit.cs` / `FarSimVisitCore.cs` under three
+switches, all default off: `farsimprebuild`, `farsimloadbatch`, `farsimvisitlive` (each on the live driver; prebuild and
+visits also need `farsimring`). Counters 4328-4339 (docs/registry.md). ME-10 (EA's visit rate) does not exist yet: the two
+visit caps are tunables with first values from docs, marked "needs ME-10". NOT RUN.
+
+| # | Decision | Basis |
+|---|---|---|
+| Prebuild | On near-scan frames, parked Sims whose TTV (§2.6) is under `PrebuildLeadMs` 4000 (2 x `RingLeadMs`) are prebuilt in TTV order, ties by id, once per park episode, each taking one unit of the frame's `GoLiveOpsPerFrame` left after the restores. A prebuild is FS-5's `FarSimBuild` (stage 2a answers with the parked Sim, never a second body; stage 2b builds there) and the apply of the Sim's deferred outfit (`unseenoutfitdefer`'s own apply). Budgeted restores count a hit or a miss (4330 / 4331) | docs/324 §6.3, §6.6; lead [inferred] |
+| Load window | The machine starts in `World.OnWorldLoadFinished` at world load and travel return. That runs under the loading screen: EA's own handler (`ToInWorldState`) only queues a task that waits for frame evaluation, detailed lots and scene readiness, then enters `InWorld` [verified, decompiled]. There the first boundary pass runs whole, and every eligible NPC farther than `R_far + LoadMarginM` (50) from every load viewer gets FS-10's dwell credit (it cannot have been seen since the load) and takes T1. The window closes at the first running live frame | docs/324 §6.4 |
+| Park in the window | With `farsimloadbatch` on, the park point may park while the window is open (docs/345 §11 has no go-far on a loading screen; this switch overrides that row) and those parks take no `GoFarOpsPerFrame` budget. Whether EA runs Sim idle loops before the scene is ready is [inferred]: 4334 counts parks inside the window. Without them the batch moves go-far earlier by `FarDwellMin` and the parks run at 4 a frame in play | docs/324 §6.4 |
+| Go-live at load | None in stage 2a: after a load every Sim is `Live` (docs/345 §9.1) and travel unparks everyone before EA's save (§8.3). The "promote everyone on the destination lot" half of docs/324 §6.4 is stage 2b work | docs/345 §9.1 |
+| Venue visits | On near-scan frames a parked Sim whose `F(t)` is `FarVenue` on a lot inside the ring (§2.3 lead segments) is a candidate; only a community lot no household owns (else held back, 4336). Candidates go in draw order (`FarSimModel.Draw`, slot 8 `visitLive` after docs/910's slot 7, the tick's day, ties by id) while the lot had fewer than `VisitLotMax` and the town fewer than `VisitsPerHour` visit go-lives in the last sim hour. Each takes T15 reason `visit` (budgeted, TTV order) | docs/345 T11, docs/910 §3.1 |
+| Visit push | After T18, on the Sim's own task only (never in the save or travel flush): EA's `VisitCommunityLot` at autonomous priority, so EA routes the Sim in from where it went live (`farsimplace` refuses a lot inside the ring). `InteractionQueue.Add` runs the definition's Test. This is the one push §4 line 3 allows | §4 line 3, docs/324 §3.9 |
+| Household visits | A T16 hand-over (`farsimvisit`) gets EA's `VisitLot` to the active household's home at the visit hour (T16 tick + `PrebuildMin`), only where EA's own visit logic would send it: hours since `Lot.TimeOfLastVisit` at least `kMinTimeSinceLastVisitForActiveLot` (24) or `...ForNPCLot` (3), read from EA's tuning; no relationship below zero with a member; `VisitLot.Definition.Test` (`Lot.CommonVisitTest`, autonomous: visitor cooldowns, 24:00-05:00, someone home) | docs/347 §2.3-2.5 [verified gates] |
+| Caps | `VisitLotMax` 4 (the lowest `DesiredNumSims` cap of EA's meta autonomy, docs/347 §2.3 step 3) and `VisitsPerHour` 10 (the 10-Sim visitor burst, docs/324 §6.1): **needs ME-10**. Keys: `FarSimShadow "set <key> <n>"` with `VisitLotMax`, `VisitsPerHour`, `PrebuildLeadMs`, `LoadMarginM` | - |
+| Household | Never parked, so never prebuilt, armed or sent; every push re-checks `IsPlayerSim` (4339 must be 0); `HouseholdToo` is not read | docs/345 §10 |
+| Repros | `farsim-fs12-prebuild`: force-arm 6, FS-11's camera lerp onto the parked Sims (prebuild, then restore), then save + reload with `farsimloadbatch`. `farsim-fs12-visit`: force-arm 6; "visit-arm" takes the lowest parked Sim as `FarVenue` on the community lot nearest the camera, 300 m or more from its parked spot (a test override of the model state only), camera there; EA queues the push; then `Camera.FollowSim`, never a selection. Queue `fs12-1204` | §8.4 |
+
+Open for the owner:
+
+- Model v2 (docs/910) is on `feature/farsim-calib-1204`, not in this branch. FS-12 reads the `FarVenue` blocks of whatever plan is
+  built (v1 here: one try, 40 %, 60-180 min); v2 trips go live once that branch merges. Nothing in FS-12 reads the version.
+- Slot 8 is new, but only orders go-lives (`F(t)`, the trace and the sidecar never read it), so the model version is not bumped
+  (a bump would also collide with v2). docs/345 §8.3 says any new slot bumps it: keep, or bump with v2?
+- Parks inside the load window override docs/345 §11. Keep, or arm only (no park before the first running frame)?
+- The per-lot cap counts only FS-12's own visits; EA's desired-Sims test counts every Sim on the lot. ME-10 should give both.
+- T16 household visits have no repro (they need a visit draw); the venue repro overrides the model state.
+
 ## 9. 4x and streamed worlds
 
 - The near detector's cost follows the machine-owned places inside the scan box, not the town: a 4x world with
@@ -573,3 +603,5 @@ Open for the owner:
   needs no bounds.
 - A parked Sim's only standing cost is one sleep-map visit per `ScriptTick` (§3.2); 4x Sims is 4x of a number
   that is far below the noise.
+- FS-12: the venue and prebuild walks cover the parked set once per near scan (shortcut in `FarSimVisit.cs`); venue places in
+  the place grid would make them follow the nearby lots.

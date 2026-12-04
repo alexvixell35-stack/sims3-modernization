@@ -121,7 +121,7 @@ namespace Ts3Fixes
             if (d == null) return;
             ulong id = d.SimDescriptionId;
             FM.Rec r = sFs.Find(id);
-            if (r == null || r.State != FM.GoFarPending || !FsoLive() || SimFrozenOrNotLive()) return;
+            if (r == null || r.State != FM.GoFarPending || !FsoLive() || (SimFrozenOrNotLive() && !sFsvLoadOpen)) return;  // FS-12: a load window may park
             long tried;
             if (sFpTried.TryGetValue(id, out tried) && tried == r.EnteredAt) return;  // the hold refused this episode: T3 at the timeout
             long now = SimClock.CurrentTicks;
@@ -147,6 +147,7 @@ namespace Ts3Fixes
             catch (Exception) { PatchCounters()[kFsErrors]++; return; }
             if (res != FarSimParkCore.kOk) return;
             sFpSims[id] = me;
+            if (sFsvLoadOpen) PatchCounters()[kFsv + 6]++;  // FS-12: parked inside a load window
             FpkCounters();
             try { FslPhase(me, id); } catch (Exception) { PatchCounters()[kFsl + 8]++; }  // FS-9: the model's motive phase (FarSimLive.cs)
             FpSleep(me, id);  // yields; a ResetException passes through after the undo
@@ -173,9 +174,14 @@ namespace Ts3Fixes
 
         static void FpDone(ulong id, long now, bool ok)
         {
+            Sim s;
+            sFpSims.TryGetValue(id, out s);
             sFpSims.Remove(id);
             FM.Rec r = sFs != null ? sFs.Find(id) : null;
+            bool visit = r != null && r.State == FM.PendingLive && r.Why == FM.WVisit;
+            long at = visit ? r.EnteredAt : 0;
             if (r != null && r.State == FM.PendingLive) sFs.GoLiveDone(id, now, ok);  // T18 / T19 when EA runs the Sim (docs/355 §3.3)
+            if (visit) FsvGoneLive(s, id, ok, at);  // FS-12 farsimvisitlive: EA's visit push after T18 (FarSimVisit.cs)
         }
 
         // Foreign wake or GF6: the Sim's own task is running, so the restore runs here, without a wake.
