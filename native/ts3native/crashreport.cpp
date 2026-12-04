@@ -38,7 +38,7 @@ static void CrPut(const char* fmt, ...) {
 }
 
 static void CrUtf8(const wchar_t* w, char* out, int cap) {
-    if (!WideCharToMultiByte(CP_UTF8, 0, w, -1, out, cap, NULL, NULL)) out[0] = 0;
+    WToA(CP_UTF8, w, out, cap);
 }
 
 // --- scrubber: user paths, user name and machine name never leave the PC ---
@@ -165,8 +165,13 @@ static bool CrFileSha(const wchar_t* path, char out[65]) {
 
 // --- modules and stack ---
 struct CrMod { DWORD base; char name[64]; };
+// docs/942 §4: CrModOf runs on any thread (crash report, [F5Watch] / [Float5Free] / [ArenaTail] stack lines from hooks and
+// the vectored handler). A row is claimed with an interlocked count and its base is published after its name, so a
+// racing reader never matches a half-written row, and the count can pass 32 without a read past the table (it used to:
+// two threads at 31 both took ++, and the scan then read row 32). Past 32 modules a thread names into its own row.
 static CrMod g_crMods[32];
-static int g_crModN;
+static volatile LONG g_crModN;  // rows claimed; may pass 32 (not cached then)
+static __declspec(thread) CrMod t_crModOver;
 
 // "TS3W" for TS3W.exe; NULL if the address is in no image. No loader lock: VirtualQuery + K32GetMappedFileNameW.
 static const char* CrModOf(DWORD a, DWORD* base, bool needExec) {
@@ -174,14 +179,17 @@ static const char* CrModOf(DWORD a, DWORD* base, bool needExec) {
     if (a < 0x10000 || !VirtualQuery((const void*)(uintptr_t)a, &mbi, sizeof(mbi)) || mbi.State != MEM_COMMIT || mbi.Type != MEM_IMAGE) return NULL;
     if (needExec && !(mbi.Protect & (PAGE_EXECUTE | PAGE_EXECUTE_READ | PAGE_EXECUTE_READWRITE | PAGE_EXECUTE_WRITECOPY))) return NULL;
     *base = (DWORD)(uintptr_t)mbi.AllocationBase;
-    for (int i = 0; i < g_crModN; i++) if (g_crMods[i].base == *base) return g_crMods[i].name;
-    CrMod& m = g_crMods[g_crModN < 32 ? g_crModN++ : 31];
-    m.base = *base;
+    const LONG n = g_crModN < 32 ? g_crModN : 32;
+    for (LONG i = 0; i < n; i++) if (*(volatile DWORD*)&g_crMods[i].base == *base) return g_crMods[i].name;
+    const LONG k = g_crModN < 32 ? InterlockedIncrement(&g_crModN) - 1 : 32;
+    CrMod& m = k < 32 ? g_crMods[k] : t_crModOver;
     wchar_t w[MAX_PATH];
     if (!K32GetMappedFileNameW(GetCurrentProcess(), mbi.AllocationBase, w, MAX_PATH)) WCpy(w, L"?");
     const wchar_t* s = wcsrchr(w, L'\\');
     CrUtf8(s ? s + 1 : w, m.name, sizeof(m.name));
     if (char* dot = strrchr(m.name, '.')) *dot = 0;
+    MemoryBarrier();
+    *(volatile DWORD*)&m.base = *base;  // published last
     return m.name;
 }
 

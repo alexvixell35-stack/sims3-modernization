@@ -252,7 +252,7 @@ static void PcStaticFacts() {
         planErr = rn ? rn(NULL, scheme, NULL, NULL, NULL, &wsz) : ERROR_PROC_NOT_FOUND;
         wchar_t* wn = planErr == 0 && wsz ? (wchar_t*)calloc(wsz + 2, 1) : NULL;
         if (wn) planErr = rn(NULL, scheme, NULL, NULL, (UCHAR*)wn, &wsz);
-        if (wn && planErr == 0 && wn[0]) WideCharToMultiByte(CP_UTF8, 0, wn, -1, plan, sizeof(plan), NULL, NULL);
+        if (wn && planErr == 0 && wn[0] && !WToA(CP_UTF8, wn, plan)) SCpy(plan, "?");  // too long: by GUID below (docs/942 §5)
         free(wn);
         if (plan[0] == '?') {  // the stock schemes by GUID; else the error code
             const GUID& g = *scheme;
