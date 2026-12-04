@@ -280,6 +280,18 @@ namespace Ts3Agent
                 string[] fo10n = { "farobjBlockThread", "farobjThreadObjects", "farobjDoorWake", "farobjParkedThread", "farobjForced", "farobjForcedBad" };
                 for (int fo10i = 0; fo10i < fo10n.Length; fo10i++) r[fo10n[fo10i]] = c[4290 + fo10i];
             }
+            if (c.Length > 6102) // docs/358 §16 (FO-12), FarTraffic.cs [6090-6102]: wake before the nightly clean-up, X5 vehicles, blocks by kind; farobjVehHhParked, farobjVehGone, farobjTrafficAlarmParked, farobjTrafficErrors must stay 0
+            {
+                string[] fo12n = { "farobjWakeCleanup", "farobjBlockHhVehicle", "farobjVehHhParked", "farobjVehGone", "farobjVehSeen", "farobjTrafficAlarmParked", "farobjTrafficErrors",
+                    "farobjBlockKindOther", "farobjBlockKindPuddle", "farobjBlockKindSnowAngel", "farobjBlockKindSculpture", "farobjBlockKindSeasonKick", "farobjBlockKindVehicle" };
+                for (int fo12i = 0; fo12i < fo12n.Length; fo12i++) r[fo12n[fo12i]] = c[6090 + fo12i];
+            }
+            if (c.Length > 6125) // docs/358 §17 (FO-15), FarWorldLot.cs [6110-6125]: census of AlarmManager.Global, world-lot invariants, lot-less vehicles; farobjWlLate, farobjWlWorldBad, farobjWlErrors must stay 0
+            {
+                string[] fo15n = { "farobjWlCensus", "farobjWlTimers", "farobjWlNone", "farobjWlSim", "farobjWlLotless", "farobjWlOnLot", "farobjWlOther", "farobjWlLotlessFar",
+                    "farobjWlLotlessPerDay", "farobjWlLate", "farobjWlOnLotParked", "farobjWlBroadcasters", "farobjWlWorldBad", "farobjWlRoaming", "farobjWlRoamMoved", "farobjWlErrors" };
+                for (int fo15i = 0; fo15i < fo15n.Length; fo15i++) r[fo15n[fo15i]] = c[6110 + fo15i];
+            }
             if (c.Length > 4726) // docs/358 §13 (FO-8), FarApply.cs [4722-4726]: replays by class, forced seed; farobjSeedBad must stay 0
             {
                 string[] fo8n = { "farobjApplyFood", "farobjApplyDish", "farobjApplyTrash", "farobjSeeded", "farobjSeedBad" };

@@ -225,6 +225,8 @@ static class FarObjTest
         fails += FarObjApplyTest.Run();  // FO-7 apply at promote, D12 (FarObjApplyTest.cs)
         fails += FarObjExposureTest.Run();  // FO-9 exposure tables (FarObjExposureTest.cs)
         fails += FarObjGuardTest.Run();  // FO-10 own-thread, door and Sim wake guards (FarObjGuardTest.cs)
+        fails += FarTrafficTest.Run();   // FO-12 wake, X5 vehicles, block kinds (FarTrafficTest.cs)
+        fails += FarWorldLotTest.Run();  // FO-15 world-lot census rules (FarWorldLotTest.cs)
         Console.WriteLine(fails == 0 ? "farobj selftest: ok" : "farobj selftest: " + fails + " failed");
         return fails == 0 ? 0 : 1;
     }

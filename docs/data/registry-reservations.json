@@ -11322,6 +11322,24 @@
       "by": "alexvixell35-stack",
       "what": "far-object FO-10 door privacy wake, own-thread park block, forced checks (FarObjChecks.cs; docs/358 §15); 4296-4299 spare; reserved by hand: free in source, registry and reservations; outside the contributor range, owner approval pending",
       "at": "2026-12-04T14:10:00.000Z"
+    },
+    {
+      "id": "fixes-6090",
+      "kind": "fixes",
+      "from": 6090,
+      "to": 6109,
+      "by": "alexvixell35-stack",
+      "what": "far-object FO-12 traffic and seasons lot effects (FarTraffic.cs, FarTrafficCore.cs; docs/358 §16): wake before the nightly clean-up, X5 vehicles, refusals by kind; 6103-6109 spare; assigned by the coordinator, outside the contributor range, owner approval pending",
+      "at": "2026-12-04T23:59:00.000Z"
+    },
+    {
+      "id": "fixes-6110",
+      "kind": "fixes",
+      "from": 6110,
+      "to": 6129,
+      "by": "alexvixell35-stack",
+      "what": "far-object FO-15 world-lot and lot-less objects (FarWorldLot.cs, FarWorldLotCore.cs; docs/358 §17): census of AlarmManager.Global by owner kind, world-lot invariants, lot-less vehicles; 6126-6129 spare; assigned by the coordinator, outside the contributor range, owner approval pending",
+      "at": "2026-12-04T23:59:30.000Z"
     }
   ]
 }
