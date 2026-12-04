@@ -66,7 +66,10 @@
             "ts3fixes: farsimt4: Bob Smith is a placeholder on the home lot (T4)"
           ]
         }
-      }
+      },
+      "scriptErrorsReport": [
+        "===== WishVariety (status|wish log)"
+      ]
     },
     {
       "id": "bp-fs18-life",
@@ -144,7 +147,10 @@
             "ts3fixes: farsimt4: sidecar {\"t\":\"E\",\"ticks\":\"1834100\",\"id\":\"7215113988226514\",\"ti\":40,\"from\":\"FarHome\",\"to\":\"T4\",\"why\":\"far\"}"
           ]
         }
-      }
+      },
+      "scriptErrorsReport": [
+        "===== WishVariety (status|wish log)"
+      ]
     }
   ]
 }
