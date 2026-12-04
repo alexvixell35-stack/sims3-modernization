@@ -183063,6 +183063,1450 @@
     ]
   },
   {
+    "id": "dooradj",
+    "bug": "Objects next to a door or arch (dining chairs, counter, stove, fridge) cannot be used even when placed without MoveObjects: the plan to a routing slot by a doorway fails (docs/914)",
+    "fix": "ts3fixes DoorAdj.cs: dooradjport / dooradjslot / dooradjsnap, each with an hh variant, default off (docs/914)",
+    "save": "any world, new game (the household is made by the repro)",
+    "note": "Tables by a door and by an arch (in front and beside), a counter and the stove beside a door above an inner wall, a fridge and a counter beside the same door below it. Chairs are slotted with the buy tool's own test (no MoveObjects). 'DoorAdjCheck lot' lists each slot's plan, also with the doorway area ignored and through objects; per arm each object by a door is used (fridge: a snack, seats: sit), then a stove recipe is cooked.",
+    "expect": "off: some slots by the doors fail to plan, those uses NOT SEATED or route-fail; on: dooradj counters > 0 for those slots, the uses succeed; no new route fails elsewhere, no stuck Sims, errors 0.",
+    "steps": [
+      {
+        "cmd": "make_household",
+        "args": {
+          "name": "Dooradj",
+          "empty_lot": true,
+          "sims": [
+            {
+              "key": "a",
+              "first": "Ada",
+              "last": "Dooradj",
+              "age": "YoungAdult",
+              "gender": "Female",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            },
+            {
+              "key": "b",
+              "first": "Abe",
+              "last": "Dooradj",
+              "age": "YoungAdult",
+              "gender": "Male",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            }
+          ]
+        },
+        "waitS": 5,
+        "note": "two-Sim household on a vacant lot"
+      },
+      {
+        "cmd": "switch_household",
+        "args": {
+          "household": "Dooradj"
+        },
+        "waitS": 30
+      },
+      {
+        "cmd": "clock_hour",
+        "setup": true,
+        "args": {
+          "hour": 11
+        },
+        "waitS": 1
+      },
+      {
+        "cmd": "autonomy",
+        "setup": true,
+        "args": {
+          "sim": "household",
+          "enabled": false
+        },
+        "waitS": 1,
+        "note": "only the orders move the Sims"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2
+      },
+      {
+        "cmd": "build_layout",
+        "args": {
+          "map": [
+            "E E E E E E E E E E E",
+            "E t E E E t E E E E E",
+            "E E E E E E E E c E s",
+            "w w w E w w w w w w w",
+            "E E E E E E E E f E c",
+            "E E t E E E t E E E E",
+            "E E E E E E E E E E X"
+          ],
+          "house": true,
+          "margin": 0,
+          "origin": [
+            6,
+            6
+          ],
+          "roof": false,
+          "lights": 0,
+          "sim_timeout_s": 120,
+          "legend": {
+            "t": {
+              "name": "",
+              "class": "TableDiningBistro",
+              "first": true
+            },
+            "c": {
+              "name": "",
+              "class": "Counter"
+            },
+            "f": {
+              "name": "",
+              "class": "Fridge"
+            }
+          },
+          "doors": [
+            {
+              "tile": [
+                1,
+                2
+              ],
+              "side": "S",
+              "kind": "door"
+            },
+            {
+              "tile": [
+                5,
+                2
+              ],
+              "side": "S",
+              "kind": "arch"
+            },
+            {
+              "tile": [
+                9,
+                2
+              ],
+              "side": "S",
+              "kind": "door"
+            }
+          ]
+        },
+        "waitS": 3,
+        "until": {
+          "cmd": "build_layout",
+          "args": {
+            "result": true
+          },
+          "all": [
+            {
+              "path": "passed",
+              "equals": true
+            }
+          ],
+          "failOn": "error",
+          "everyS": 3,
+          "maxS": 420
+        },
+        "note": "room 11x7, inner wall z=3 (open tile x3 for the floor tool); door x1 (table in front, table beside it below), arch x5 (table in front, table beside it below), door x9 between a counter (x8) and the stove (x10) above and a fridge (x8) and a counter (x10) below"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2
+      },
+      {
+        "cmd": "doors",
+        "args": {},
+        "max": 2000,
+        "waitS": 1,
+        "optional": true
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DoorSeatCheck",
+          "args": [
+            "furnish"
+          ]
+        },
+        "max": 3000,
+        "waitS": 3,
+        "note": "chairs slotted the way the buy tool does: a slot its buy-mode test refuses stays empty (no MoveObjects)"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DoorAdjCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "max": 1500,
+        "waitS": 2
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DoorSeatCheck",
+          "args": [
+            "lot"
+          ]
+        },
+        "max": 6000,
+        "waitS": 2
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DoorAdjCheck",
+          "args": [
+            "lot"
+          ]
+        },
+        "max": 12000,
+        "waitS": 2,
+        "note": "every object within 3 m of a door or arch: each routing slot's plan, and when it fails, with the doorway area ignored and through objects"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "dooradjport": false,
+          "dooradjporthh": false,
+          "dooradjslot": false,
+          "dooradjslothh": false,
+          "dooradjsnap": false,
+          "dooradjsnaphh": false
+        },
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "mem_mark",
+        "args": {
+          "tag": "dooradj-off"
+        }
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DoorAdjCheck",
+          "args": [
+            "use 0"
+          ]
+        },
+        "max": 600,
+        "waitS": 18,
+        "note": "off: object 0"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DoorSeatCheck",
+          "args": [
+            "seated"
+          ]
+        },
+        "max": 800,
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DoorAdjCheck",
+          "args": [
+            "seen"
+          ]
+        },
+        "max": 4000,
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DoorAdjCheck",
+          "args": [
+            "use 1"
+          ]
+        },
+        "max": 600,
+        "waitS": 18,
+        "note": "off: object 1"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DoorSeatCheck",
+          "args": [
+            "seated"
+          ]
+        },
+        "max": 800,
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DoorAdjCheck",
+          "args": [
+            "seen"
+          ]
+        },
+        "max": 4000,
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DoorAdjCheck",
+          "args": [
+            "use 2"
+          ]
+        },
+        "max": 600,
+        "waitS": 18,
+        "note": "off: object 2"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DoorSeatCheck",
+          "args": [
+            "seated"
+          ]
+        },
+        "max": 800,
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DoorAdjCheck",
+          "args": [
+            "seen"
+          ]
+        },
+        "max": 4000,
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DoorAdjCheck",
+          "args": [
+            "use 3"
+          ]
+        },
+        "max": 600,
+        "waitS": 18,
+        "note": "off: object 3"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DoorSeatCheck",
+          "args": [
+            "seated"
+          ]
+        },
+        "max": 800,
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DoorAdjCheck",
+          "args": [
+            "seen"
+          ]
+        },
+        "max": 4000,
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DoorAdjCheck",
+          "args": [
+            "use 4"
+          ]
+        },
+        "max": 600,
+        "waitS": 18,
+        "note": "off: object 4"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DoorSeatCheck",
+          "args": [
+            "seated"
+          ]
+        },
+        "max": 800,
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DoorAdjCheck",
+          "args": [
+            "seen"
+          ]
+        },
+        "max": 4000,
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DoorAdjCheck",
+          "args": [
+            "use 5"
+          ]
+        },
+        "max": 600,
+        "waitS": 18,
+        "note": "off: object 5"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DoorSeatCheck",
+          "args": [
+            "seated"
+          ]
+        },
+        "max": 800,
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DoorAdjCheck",
+          "args": [
+            "seen"
+          ]
+        },
+        "max": 4000,
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DoorAdjCheck",
+          "args": [
+            "use 6"
+          ]
+        },
+        "max": 600,
+        "waitS": 18,
+        "note": "off: object 6"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DoorSeatCheck",
+          "args": [
+            "seated"
+          ]
+        },
+        "max": 800,
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DoorAdjCheck",
+          "args": [
+            "seen"
+          ]
+        },
+        "max": 4000,
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DoorAdjCheck",
+          "args": [
+            "use 7"
+          ]
+        },
+        "max": 600,
+        "waitS": 18,
+        "note": "off: object 7"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DoorSeatCheck",
+          "args": [
+            "seated"
+          ]
+        },
+        "max": 800,
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DoorAdjCheck",
+          "args": [
+            "seen"
+          ]
+        },
+        "max": 4000,
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DoorAdjCheck",
+          "args": [
+            "use 8"
+          ]
+        },
+        "max": 600,
+        "waitS": 18,
+        "note": "off: object 8"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DoorSeatCheck",
+          "args": [
+            "seated"
+          ]
+        },
+        "max": 800,
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DoorAdjCheck",
+          "args": [
+            "seen"
+          ]
+        },
+        "max": 4000,
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DoorAdjCheck",
+          "args": [
+            "use 9"
+          ]
+        },
+        "max": 600,
+        "waitS": 18,
+        "note": "off: object 9"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DoorSeatCheck",
+          "args": [
+            "seated"
+          ]
+        },
+        "max": 800,
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DoorAdjCheck",
+          "args": [
+            "seen"
+          ]
+        },
+        "max": 4000,
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DoorAdjCheck",
+          "args": [
+            "use 10"
+          ]
+        },
+        "max": 600,
+        "waitS": 18,
+        "note": "off: object 10"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DoorSeatCheck",
+          "args": [
+            "seated"
+          ]
+        },
+        "max": 800,
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DoorAdjCheck",
+          "args": [
+            "seen"
+          ]
+        },
+        "max": 4000,
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DoorAdjCheck",
+          "args": [
+            "use 11"
+          ]
+        },
+        "max": 600,
+        "waitS": 18,
+        "note": "off: object 11"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DoorSeatCheck",
+          "args": [
+            "seated"
+          ]
+        },
+        "max": 800,
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DoorAdjCheck",
+          "args": [
+            "seen"
+          ]
+        },
+        "max": 4000,
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DoorAdjCheck",
+          "args": [
+            "use 12"
+          ]
+        },
+        "max": 600,
+        "waitS": 18,
+        "note": "off: object 12"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DoorSeatCheck",
+          "args": [
+            "seated"
+          ]
+        },
+        "max": 800,
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DoorAdjCheck",
+          "args": [
+            "seen"
+          ]
+        },
+        "max": 4000,
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DoorAdjCheck",
+          "args": [
+            "use 13"
+          ]
+        },
+        "max": 600,
+        "waitS": 18,
+        "note": "off: object 13"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DoorSeatCheck",
+          "args": [
+            "seated"
+          ]
+        },
+        "max": 800,
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DoorAdjCheck",
+          "args": [
+            "seen"
+          ]
+        },
+        "max": 4000,
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DoorAdjCheck",
+          "args": [
+            "use 14"
+          ]
+        },
+        "max": 600,
+        "waitS": 18,
+        "note": "off: object 14"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DoorSeatCheck",
+          "args": [
+            "seated"
+          ]
+        },
+        "max": 800,
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DoorAdjCheck",
+          "args": [
+            "seen"
+          ]
+        },
+        "max": 4000,
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DoorAdjCheck",
+          "args": [
+            "use 15"
+          ]
+        },
+        "max": 600,
+        "waitS": 18,
+        "note": "off: object 15"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DoorSeatCheck",
+          "args": [
+            "seated"
+          ]
+        },
+        "max": 800,
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DoorAdjCheck",
+          "args": [
+            "seen"
+          ]
+        },
+        "max": 4000,
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DoorAdjCheck",
+          "args": [
+            "cook"
+          ]
+        },
+        "max": 600,
+        "waitS": 120,
+        "note": "off: a stove recipe from the fridge (fridge, counter by the door, stove by the door)"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DoorAdjCheck",
+          "args": [
+            "seen"
+          ]
+        },
+        "max": 6000,
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DoorAdjCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "max": 3000,
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DoorSeatCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "max": 3000,
+        "waitS": 1
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "dooradjport": true,
+          "dooradjporthh": true,
+          "dooradjslot": true,
+          "dooradjslothh": true,
+          "dooradjsnap": true,
+          "dooradjsnaphh": true
+        },
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "mem_mark",
+        "args": {
+          "tag": "dooradj-on"
+        }
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DoorAdjCheck",
+          "args": [
+            "use 0"
+          ]
+        },
+        "max": 600,
+        "waitS": 18,
+        "note": "on: object 0"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DoorSeatCheck",
+          "args": [
+            "seated"
+          ]
+        },
+        "max": 800,
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DoorAdjCheck",
+          "args": [
+            "seen"
+          ]
+        },
+        "max": 4000,
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DoorAdjCheck",
+          "args": [
+            "use 1"
+          ]
+        },
+        "max": 600,
+        "waitS": 18,
+        "note": "on: object 1"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DoorSeatCheck",
+          "args": [
+            "seated"
+          ]
+        },
+        "max": 800,
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DoorAdjCheck",
+          "args": [
+            "seen"
+          ]
+        },
+        "max": 4000,
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DoorAdjCheck",
+          "args": [
+            "use 2"
+          ]
+        },
+        "max": 600,
+        "waitS": 18,
+        "note": "on: object 2"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DoorSeatCheck",
+          "args": [
+            "seated"
+          ]
+        },
+        "max": 800,
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DoorAdjCheck",
+          "args": [
+            "seen"
+          ]
+        },
+        "max": 4000,
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DoorAdjCheck",
+          "args": [
+            "use 3"
+          ]
+        },
+        "max": 600,
+        "waitS": 18,
+        "note": "on: object 3"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DoorSeatCheck",
+          "args": [
+            "seated"
+          ]
+        },
+        "max": 800,
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DoorAdjCheck",
+          "args": [
+            "seen"
+          ]
+        },
+        "max": 4000,
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DoorAdjCheck",
+          "args": [
+            "use 4"
+          ]
+        },
+        "max": 600,
+        "waitS": 18,
+        "note": "on: object 4"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DoorSeatCheck",
+          "args": [
+            "seated"
+          ]
+        },
+        "max": 800,
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DoorAdjCheck",
+          "args": [
+            "seen"
+          ]
+        },
+        "max": 4000,
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DoorAdjCheck",
+          "args": [
+            "use 5"
+          ]
+        },
+        "max": 600,
+        "waitS": 18,
+        "note": "on: object 5"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DoorSeatCheck",
+          "args": [
+            "seated"
+          ]
+        },
+        "max": 800,
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DoorAdjCheck",
+          "args": [
+            "seen"
+          ]
+        },
+        "max": 4000,
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DoorAdjCheck",
+          "args": [
+            "use 6"
+          ]
+        },
+        "max": 600,
+        "waitS": 18,
+        "note": "on: object 6"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DoorSeatCheck",
+          "args": [
+            "seated"
+          ]
+        },
+        "max": 800,
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DoorAdjCheck",
+          "args": [
+            "seen"
+          ]
+        },
+        "max": 4000,
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DoorAdjCheck",
+          "args": [
+            "use 7"
+          ]
+        },
+        "max": 600,
+        "waitS": 18,
+        "note": "on: object 7"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DoorSeatCheck",
+          "args": [
+            "seated"
+          ]
+        },
+        "max": 800,
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DoorAdjCheck",
+          "args": [
+            "seen"
+          ]
+        },
+        "max": 4000,
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DoorAdjCheck",
+          "args": [
+            "use 8"
+          ]
+        },
+        "max": 600,
+        "waitS": 18,
+        "note": "on: object 8"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DoorSeatCheck",
+          "args": [
+            "seated"
+          ]
+        },
+        "max": 800,
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DoorAdjCheck",
+          "args": [
+            "seen"
+          ]
+        },
+        "max": 4000,
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DoorAdjCheck",
+          "args": [
+            "use 9"
+          ]
+        },
+        "max": 600,
+        "waitS": 18,
+        "note": "on: object 9"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DoorSeatCheck",
+          "args": [
+            "seated"
+          ]
+        },
+        "max": 800,
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DoorAdjCheck",
+          "args": [
+            "seen"
+          ]
+        },
+        "max": 4000,
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DoorAdjCheck",
+          "args": [
+            "use 10"
+          ]
+        },
+        "max": 600,
+        "waitS": 18,
+        "note": "on: object 10"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DoorSeatCheck",
+          "args": [
+            "seated"
+          ]
+        },
+        "max": 800,
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DoorAdjCheck",
+          "args": [
+            "seen"
+          ]
+        },
+        "max": 4000,
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DoorAdjCheck",
+          "args": [
+            "use 11"
+          ]
+        },
+        "max": 600,
+        "waitS": 18,
+        "note": "on: object 11"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DoorSeatCheck",
+          "args": [
+            "seated"
+          ]
+        },
+        "max": 800,
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DoorAdjCheck",
+          "args": [
+            "seen"
+          ]
+        },
+        "max": 4000,
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DoorAdjCheck",
+          "args": [
+            "use 12"
+          ]
+        },
+        "max": 600,
+        "waitS": 18,
+        "note": "on: object 12"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DoorSeatCheck",
+          "args": [
+            "seated"
+          ]
+        },
+        "max": 800,
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DoorAdjCheck",
+          "args": [
+            "seen"
+          ]
+        },
+        "max": 4000,
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DoorAdjCheck",
+          "args": [
+            "use 13"
+          ]
+        },
+        "max": 600,
+        "waitS": 18,
+        "note": "on: object 13"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DoorSeatCheck",
+          "args": [
+            "seated"
+          ]
+        },
+        "max": 800,
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DoorAdjCheck",
+          "args": [
+            "seen"
+          ]
+        },
+        "max": 4000,
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DoorAdjCheck",
+          "args": [
+            "use 14"
+          ]
+        },
+        "max": 600,
+        "waitS": 18,
+        "note": "on: object 14"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DoorSeatCheck",
+          "args": [
+            "seated"
+          ]
+        },
+        "max": 800,
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DoorAdjCheck",
+          "args": [
+            "seen"
+          ]
+        },
+        "max": 4000,
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DoorAdjCheck",
+          "args": [
+            "use 15"
+          ]
+        },
+        "max": 600,
+        "waitS": 18,
+        "note": "on: object 15"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DoorSeatCheck",
+          "args": [
+            "seated"
+          ]
+        },
+        "max": 800,
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DoorAdjCheck",
+          "args": [
+            "seen"
+          ]
+        },
+        "max": 4000,
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DoorAdjCheck",
+          "args": [
+            "cook"
+          ]
+        },
+        "max": 600,
+        "waitS": 120,
+        "note": "on: a stove recipe from the fridge (fridge, counter by the door, stove by the door)"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DoorAdjCheck",
+          "args": [
+            "seen"
+          ]
+        },
+        "max": 6000,
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DoorAdjCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "max": 3000,
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DoorSeatCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "max": 3000,
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DoorAdjCheck",
+          "args": [
+            "lot"
+          ]
+        },
+        "max": 12000,
+        "waitS": 2,
+        "note": "after the on arm: the same plans (nothing walks)"
+      }
+    ]
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",

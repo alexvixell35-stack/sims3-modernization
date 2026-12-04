@@ -208,6 +208,12 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
     <kSeatReach value="True" />
     <kSeatReachHh value="True" />
     <kSeatSnapHh value="True" />
+    <kDoorAdjPort value="False" />
+    <kDoorAdjPortHh value="False" />
+    <kDoorAdjSlot value="False" />
+    <kDoorAdjSlotHh value="False" />
+    <kDoorAdjSnap value="False" />
+    <kDoorAdjSnapHh value="False" />
     <kSeatSnap value="True" />
     <kNextPlan value="True" />
     <kNextPlanHh value="True" />

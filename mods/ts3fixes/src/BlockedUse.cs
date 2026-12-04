@@ -73,6 +73,7 @@ namespace Ts3Fixes
             public GameObject Obj; public BuRec Rec; public Route Near; public Vector3 Origin, Goal;
             public RoutePlanResult Saved; public bool OptObjects, OptOverride, OptChecks;
             public bool Seat;  // seatreach (DoorSeat.cs, docs/686 §39): a seat case; grace replan first, snap only with seatsnap, faded on screen
+            public bool Door;  // dooradjsnap (DoorAdj.cs, docs/914): a slot by a door or arch; grace replan first, faded when seen
         }
         // a Sim that was let onto a slot
         // Obj: the object whose slot it is (0 = none). Owner: 0 blockeduse, 1 woohoosnap, 2 pairsnap (WooHooSnap.cs)
@@ -251,6 +252,8 @@ namespace Ts3Fixes
             if (kind && d != BlockedUseCore.kGo && RuSlotCase(sim, obj)) d = BlockedUseCore.kGo;  // reachuse (ReachUse.cs, docs/686 §12): a chore at its target's own slots
             bool seat = kind && d != BlockedUseCore.kGo && SrSeatCase(sim, obj);  // seatreach (DoorSeat.cs, docs/686 §39): a seat's own slots
             if (seat) d = BlockedUseCore.kGo;
+            bool door = kind && d != BlockedUseCore.kGo && DaSnapCase(sim, obj, rec);  // dooradjsnap (DoorAdj.cs, docs/914): a slot by a door or arch
+            if (door) d = BlockedUseCore.kGo;
             if (d == BlockedUseCore.kNone) { c[kBuNotKind]++; return null; }
             if (d == BlockedUseCore.kWould) { c[kBuWould]++; return null; }
             if (d == BlockedUseCore.kExempt) { c[kBuExempt]++; return null; }
@@ -259,7 +262,7 @@ namespace Ts3Fixes
             { c[kBuCooling]++; return null; }
 
             BuCase k = new BuCase();
-            k.Obj = obj; k.Rec = rec; k.Saved = pr; k.Seat = seat;
+            k.Obj = obj; k.Rec = rec; k.Saved = pr; k.Seat = seat; k.Door = door;
             BuSlots s = BuReadSlots(sim, rec, false);
             float nearest = float.MaxValue;
             for (int i = 0; i < s.N; i++) if (s.Usable[i] && s.Dist[i] < nearest) nearest = s.Dist[i];
@@ -318,7 +321,7 @@ namespace Ts3Fixes
             bool clipOk = false, simAtGoal = false;
             float len = 0f;
             RoutePlanResult pr = k.Saved;
-            if (k.Seat && here && SrGrace(sim, r, k)) return BlockedUseCore.kClip;  // the slot opened during the grace: walked as planned, options unchanged
+            if ((k.Seat || k.Door) && here && SrGrace(sim, r, k)) return BlockedUseCore.kClip;  // the slot opened during the grace: walked as planned, options unchanged
             if (here)
             {
                 r.SetOption(Route.RouteOption.PassThroughObjects, true);
@@ -341,6 +344,7 @@ namespace Ts3Fixes
                 k.Goal = pr.mDestination;
                 c[kBuClip]++;
                 if (k.Seat) c[kSrClip]++;
+                if (k.Door) c[kDaClip]++;
                 BuLine(head + ": clip " + len.ToString("0.0") + " m to slot 0x" + pr.mDestSlotNameHash.ToString("X") + " at " + BuAt(k.Goal) + (k.Near != null ? ", walked up first" : ""));
                 return step;
             }
@@ -356,6 +360,7 @@ namespace Ts3Fixes
                 bool fade = HhSnapSeen(sim, pos);  // every snap that can be seen is faded (HhShared.cs, docs/686 §41)
                 HhSnap(sim, pos, fwd, BuValid(fwd), fade);
                 if (k.Seat) SrSnapped(fade);
+                if (k.Door) { c[kDaSnap]++; if (fade) c[kDaFaded]++; }
                 RoutePlanResult ok = new RoutePlanResult();
                 ok.mType = RoutePlanResultType.Succeeded;
                 ok.mDestSlotNameHash = (uint)s.Name[pick];

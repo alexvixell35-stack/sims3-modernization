@@ -221,7 +221,7 @@ namespace Ts3Fixes
             catch (Exception e) { DsError(e); return false; }
         }
 
-        // The grace: the Sim stands kSrGraceMs, then the route is planned again as the game planned it. True = it
+        // The grace (seatreach and dooradjsnap, DoorAdj.cs): the Sim stands kSrGraceMs, then the route is planned again as the game planned it. True = it
         // succeeded (r holds that plan, the caller walks it). A cancelled or reset Sim keeps the failed plan.
         static bool SrGrace(Sim sim, Route r, BuCase k)
         {
@@ -233,8 +233,8 @@ namespace Ts3Fixes
             }
             RoutePlanResult pr = r.Plan();
             if (!pr.Succeeded()) { r.PlanResult = k.Saved; return false; }
-            PatchCounters()[kSrGraceWalked]++;
-            DsLine("seatreach: " + sim.FullName + " -> " + k.Obj.GetType().Name + " 0x" + k.Obj.ObjectId.Value.ToString("X") + ": slot open after the grace, walks");
+            PatchCounters()[k.Door && !k.Seat ? kDaGraceWalked : kSrGraceWalked]++;
+            DsLine((k.Door && !k.Seat ? "dooradjsnap: " : "seatreach: ") + sim.FullName + " -> " + k.Obj.GetType().Name + " 0x" + k.Obj.ObjectId.Value.ToString("X") + ": slot open after the grace, walks");
             return true;
         }
 
