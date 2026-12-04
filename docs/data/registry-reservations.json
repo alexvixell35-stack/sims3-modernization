@@ -11232,6 +11232,15 @@
       "by": "alexvixell35-stack",
       "what": "far-object FO-8 queue and FO-9 apply (FarApply.cs, FarObjApply.cs; docs/358 §13): replays by class, forced seed, seed mismatches; 4727-4739 spare for FO-9; reserved by hand: free in source, registry, reservations and open PRs; outside the contributor range, owner approval pending",
       "at": "2026-12-04T23:30:00.000Z"
+    },
+    {
+      "id": "fixes-6020",
+      "kind": "fixes",
+      "from": 6020,
+      "to": 6039,
+      "by": "alexvixell35-stack",
+      "what": "far-object FO-11 fire model (FarFire.cs, FarObjFire.cs; docs/358 §14): fire rows skipped / kept / kept for a household near, fireNearHousehold (must be 0), rows left to EA at promote, checks covered, forced seeds, seed mismatches (must be 0), test fires, errors; 6030-6039 spare; inside the far block 6000-6199 (checked free in source, registry, reservations and open PRs), owner approval pending",
+      "at": "2026-12-04T23:59:00.000Z"
     }
   ]
 }

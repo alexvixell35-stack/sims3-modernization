@@ -188070,5 +188070,674 @@
       "minutes": 1
     },
     "expect": "home lines with state 0-2 and held False; parkhome refused; counts with parks >= 1 and parkedHousehold 0"
+  },
+  {
+    "id": "farfire-block",
+    "bug": "none (feature check, docs/358 §14, docs/350 §4.3 X10 and §5.3 G-safe, FO-11): with farobjfire off a lit fireplace's 5 min catch-fire check ends every park of its lot (counted as farobjBlockByFire), and a lot with a live fire is Excluded (X10): never parked, no FarHold row",
+    "fix": "ts3fixes farobjlot / farobjapply (FarObj.cs X10, FmBlockClass; FarFire.cs, FarObjFire.cs, FarApply.cs, FarObjApply.cs FarFireCheck; default off; needs farobj, farobjlight, farhold)",
+    "save": "Baseline-BP-Spring",
+    "note": "NOT RUN (written 2026-12-04, FO-11). Forced: FarFireCheck(\"seed\") lights (EA StartFire) the first unlit fireplace on the first far lot that is not exempt, gate-false and has no household Sim near; then FarFireCheck(\"burn\") starts a test fire in front of it through EA's Fire.CreateFire (test only: AddFire refuses NPC lots). HOLLOW if no far lot has a fireplace.",
+    "steps": [
+      {
+        "cmd": "patches",
+        "args": {
+          "farobj": true,
+          "farobjlight": true,
+          "farobjlot": true,
+          "farobjapply": true,
+          "farhold": true
+        },
+        "waitS": 1,
+        "note": "arm"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarObjDiag",
+          "args": [
+            "dwell:1"
+          ]
+        },
+        "waitS": 1,
+        "note": "test setting"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarObjDiag",
+          "args": [
+            "passmin:1"
+          ]
+        },
+        "waitS": 1,
+        "note": "test setting"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarParkCheck",
+          "args": [
+            "minpark:30"
+          ]
+        },
+        "waitS": 1,
+        "note": "test setting"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "ultra"
+        },
+        "waitS": 2
+      },
+      {
+        "cmd": "time",
+        "args": {},
+        "waitS": 30,
+        "optional": true,
+        "note": "far lots take FarLight"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "pause"
+        },
+        "waitS": 2
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarFireCheck",
+          "args": [
+            "seed"
+          ]
+        },
+        "waitS": 1
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "ultra"
+        },
+        "waitS": 2
+      },
+      {
+        "cmd": "time",
+        "args": {},
+        "waitS": 60,
+        "optional": true,
+        "note": "the seeded lot asks to park and its fireplace check refuses it"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "pause"
+        },
+        "waitS": 2
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarParkCheck",
+          "args": [
+            "models"
+          ]
+        },
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarFireCheck",
+          "args": [
+            "counts"
+          ]
+        },
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarFireCheck",
+          "args": [
+            "burn"
+          ]
+        },
+        "waitS": 1
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "ultra"
+        },
+        "waitS": 2
+      },
+      {
+        "cmd": "time",
+        "args": {},
+        "waitS": 20,
+        "optional": true,
+        "note": "one boundary pass: X10"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "pause"
+        },
+        "waitS": 2
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarFireCheck",
+          "args": [
+            "seeded"
+          ]
+        },
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarParkCheck",
+          "args": [
+            "counts"
+          ]
+        },
+        "waitS": 1
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "farobj": false,
+          "farobjlight": false,
+          "farobjlot": false,
+          "farobjapply": false,
+          "farhold": false
+        },
+        "waitS": 3
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarObjDiag",
+          "args": [
+            "dwell:30"
+          ]
+        },
+        "waitS": 1,
+        "note": "default back"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarObjDiag",
+          "args": [
+            "passmin:5"
+          ]
+        },
+        "waitS": 1,
+        "note": "default back"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarParkCheck",
+          "args": [
+            "minpark:30"
+          ]
+        },
+        "waitS": 1,
+        "note": "default back"
+      }
+    ],
+    "regexCases": {
+      "seeded: lot 0x[0-9A-F]+, state 5, held False, .*burned True, .*equal True;": {
+        "match": [
+          "farfire: seeded: lot 0x5A1, state 5, held False, lit True, check armed True, gate False, hh near False, burned True, ea fires 1, model starts 0, equal True; fire False"
+        ],
+        "noMatch": [
+          "farfire: seeded: lot 0x5A1, state 3, held True, lit True, check armed True, gate False, hh near False, burned True, ea fires 1, model starts 0, equal False; fire False",
+          "farfire: seeded: not seeded; fire False"
+        ]
+      }
+    },
+    "watch": {
+      "kind": "stuck",
+      "sims": [],
+      "minutes": 1
+    },
+    "expect": "seed line names a lot and a fireplace with check armed True; models line with a Fire block count >= 1; burn line with fires >= 1; seeded line state 5 (Excluded), held False, equal True; farpark parkedHousehold 0; no script errors"
+  },
+  {
+    "id": "farfire-model-promote",
+    "bug": "none (feature check, docs/358 §14, docs/350 §6.2 row 11 and §9.2, FO-11): a lit fireplace's catch-fire check on a gate-false far lot is skipped while the lot is parked (the model starts no fire: EA's AddFire refuses lots the active household does not own); at promote the row is left to EA, which fires the overdue check once; EA's fire count on the lot stays 0, as the model",
+    "fix": "ts3fixes farobjfire (FarFire.cs, FarObjFire.cs, FarApply.cs, FarObjApply.cs; default off; needs farobjapply, farobjlot, farobj, farobjlight, farhold)",
+    "save": "Baseline-BP-Spring",
+    "note": "NOT RUN (written 2026-12-04, FO-11). Forced: FarFireCheck(\"seed\") as in farfire-block; dwell 1, pass 1, minpark 30 (the 5 min check is inside it, so the lot parks only because the row is skipped). About 2 sim hours run parked, then farobjlot off promotes every parked lot. HOLLOW if no far lot has a fireplace.",
+    "steps": [
+      {
+        "cmd": "patches",
+        "args": {
+          "farobj": true,
+          "farobjlight": true,
+          "farobjlot": true,
+          "farobjapply": true,
+          "farobjfire": true,
+          "farhold": true
+        },
+        "waitS": 1,
+        "note": "arm"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarObjDiag",
+          "args": [
+            "dwell:1"
+          ]
+        },
+        "waitS": 1,
+        "note": "test setting"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarObjDiag",
+          "args": [
+            "passmin:1"
+          ]
+        },
+        "waitS": 1,
+        "note": "test setting"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarParkCheck",
+          "args": [
+            "minpark:30"
+          ]
+        },
+        "waitS": 1,
+        "note": "test setting"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "ultra"
+        },
+        "waitS": 2
+      },
+      {
+        "cmd": "time",
+        "args": {},
+        "waitS": 30,
+        "optional": true,
+        "note": "far lots take FarLight"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "pause"
+        },
+        "waitS": 2
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarFireCheck",
+          "args": [
+            "seed"
+          ]
+        },
+        "waitS": 1
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "ultra"
+        },
+        "waitS": 2
+      },
+      {
+        "cmd": "time",
+        "args": {},
+        "waitS": 120,
+        "optional": true,
+        "note": "the seeded lot parks with its fireplace check skipped"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "pause"
+        },
+        "waitS": 2
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarFireCheck",
+          "args": [
+            "counts"
+          ]
+        },
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarParkCheck",
+          "args": [
+            "counts"
+          ]
+        },
+        "waitS": 1
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "farobjlot": false
+        },
+        "waitS": 8,
+        "note": "switch off: every parked lot is promoted on the next running frame"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 3,
+        "note": "EA fires the overdue check once"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "pause"
+        },
+        "waitS": 2
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarFireCheck",
+          "args": [
+            "seeded"
+          ]
+        },
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarFireCheck",
+          "args": [
+            "counts"
+          ]
+        },
+        "waitS": 1
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "farobj": false,
+          "farobjlight": false,
+          "farobjlot": false,
+          "farobjapply": false,
+          "farobjfire": false,
+          "farhold": false
+        },
+        "waitS": 3
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarObjDiag",
+          "args": [
+            "dwell:30"
+          ]
+        },
+        "waitS": 1,
+        "note": "default back"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarObjDiag",
+          "args": [
+            "passmin:5"
+          ]
+        },
+        "waitS": 1,
+        "note": "default back"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarParkCheck",
+          "args": [
+            "minpark:30"
+          ]
+        },
+        "waitS": 1,
+        "note": "default back"
+      }
+    ],
+    "regexCases": {
+      "seeded: lot 0x[0-9A-F]+, .*burned False, ea fires 0, model starts 0, equal True;": {
+        "match": [
+          "farfire: seeded: lot 0x5A1, state 2, held False, lit True, check armed True, gate False, hh near False, burned False, ea fires 0, model starts 0, equal True; fire True"
+        ],
+        "noMatch": [
+          "farfire: seeded: lot 0x5A1, state 2, held False, lit True, check armed True, gate False, hh near False, burned False, ea fires 2, model starts 0, equal False; fire True",
+          "farfire: seeded: not seeded; fire True"
+        ]
+      }
+    },
+    "watch": {
+      "kind": "stuck",
+      "sims": [],
+      "minutes": 1
+    },
+    "expect": "seed line names a lot with check armed True; counts with skip >= 1 and parked >= 1 before the switch off; after it left >= 1, checks >= 1, fireNearHousehold 0, seedBad 0; seeded line equal True; no script errors"
+  },
+  {
+    "id": "farfire-household-never",
+    "bug": "none (feature check, docs/358 §14, docs/350 §4.3 X1-X8, FO-11): the active household's home lot is gate-true for EA's fire start, is never parked or held, and no fire row is modelled on a household lot or near a household Sim (fireNearHousehold 0), with every far switch on and the park guards at their shortest",
+    "fix": "ts3fixes farobjfire (FarFire.cs, FarObjFire.cs, FarApply.cs, FarObjApply.cs FarFireCheck \"home\"; default off)",
+    "save": "Baseline-BP-Spring",
+    "note": "NOT RUN (written 2026-12-04, FO-11). Nothing is lit or burned on the home lot. shortcut: the camera stays where the save puts it; a run with the camera far from home is the stronger form.",
+    "steps": [
+      {
+        "cmd": "patches",
+        "args": {
+          "farobj": true,
+          "farobjlight": true,
+          "farobjlot": true,
+          "farobjapply": true,
+          "farobjfire": true,
+          "farhold": true
+        },
+        "waitS": 1,
+        "note": "arm"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarObjDiag",
+          "args": [
+            "dwell:1"
+          ]
+        },
+        "waitS": 1,
+        "note": "test setting"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarObjDiag",
+          "args": [
+            "passmin:1"
+          ]
+        },
+        "waitS": 1,
+        "note": "test setting"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarParkCheck",
+          "args": [
+            "minpark:5"
+          ]
+        },
+        "waitS": 1,
+        "note": "test setting"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "ultra"
+        },
+        "waitS": 2
+      },
+      {
+        "cmd": "time",
+        "args": {},
+        "waitS": 60,
+        "optional": true
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarFireCheck",
+          "args": [
+            "home"
+          ]
+        },
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarParkCheck",
+          "args": [
+            "home"
+          ]
+        },
+        "waitS": 1
+      },
+      {
+        "cmd": "time",
+        "args": {},
+        "waitS": 60,
+        "optional": true
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarFireCheck",
+          "args": [
+            "home"
+          ]
+        },
+        "waitS": 1
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "pause"
+        },
+        "waitS": 2
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarFireCheck",
+          "args": [
+            "counts"
+          ]
+        },
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarParkCheck",
+          "args": [
+            "counts"
+          ]
+        },
+        "waitS": 1
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "farobj": false,
+          "farobjlight": false,
+          "farobjlot": false,
+          "farobjapply": false,
+          "farobjfire": false,
+          "farhold": false
+        },
+        "waitS": 3
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarObjDiag",
+          "args": [
+            "dwell:30"
+          ]
+        },
+        "waitS": 1,
+        "note": "default back"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarObjDiag",
+          "args": [
+            "passmin:5"
+          ]
+        },
+        "waitS": 1,
+        "note": "default back"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarParkCheck",
+          "args": [
+            "minpark:30"
+          ]
+        },
+        "waitS": 1,
+        "note": "default back"
+      }
+    ],
+    "regexCases": {
+      "home: home 0x[0-9A-F]+, gate True, state [0-25], held False;.*fireNearHousehold 0,": {
+        "match": [
+          "farfire: home: home 0x5A1, gate True, state 5, held False; fire True, apply True, skip 3, block 1, hh block 1, fireNearHousehold 0, left 2"
+        ],
+        "noMatch": [
+          "farfire: home: home 0x5A1, gate True, state 3, held True; fire True, apply True, skip 3, block 1, hh block 1, fireNearHousehold 0, left 2",
+          "farfire: home: home 0x5A1, gate True, state 5, held False; fire True, apply True, skip 3, block 1, hh block 1, fireNearHousehold 1, left 2"
+        ]
+      }
+    },
+    "watch": {
+      "kind": "stuck",
+      "sims": [],
+      "minutes": 1
+    },
+    "expect": "home lines gate True, state 0, 2 or 5, held False; counts fireNearHousehold 0; farpark parkedHousehold 0; no script errors"
   }
 ]

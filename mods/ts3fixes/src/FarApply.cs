@@ -65,6 +65,7 @@ namespace Ts3Fixes
         static void FaRowOf(int i, ulong handle, object t, bool rows)
         {
             sFaCls[i] = 0; sFaH[i] = handle; sFaObj[i] = 0; sFaRow[i] = null; sFaTune[i] = 0;
+            if (sFoFire && FfRowOf(i, t, rows)) return;  // FO-11 (FarFire.cs): a lit fireplace's repeating catch-fire check
             if ((bool)sFpRepeating.GetValue(t, null) || Convert.ToBoolean(FaGet(sFaYield, t))) return;  // a yielding callback runs later, not inline
             Delegate cb = sFmCallBack.GetValue(t) as Delegate;
             GameObject go = FaGet(sFaObjRef, t) as GameObject;
@@ -114,6 +115,7 @@ namespace Ts3Fixes
         {
             FarObjModel.Rec r = FarObjModel.Get(lot);
             if (!FaOn() || r == null || r.Skips == 0 || n < 0) return null;
+            if (!sFoFire && Array.IndexOf(r.Cls, FarObjClasses.CFire) >= 0) return null;  // FO-11: farobjfire turned off promotes the lot (WhySwitch)
             for (int i = 0; i < n; i++) { int j = Array.IndexOf(r.H, sFaH[i]); sFaCls[i] = j < 0 ? 0 : r.Cls[j]; }
             return sFaCls;
         }

@@ -16,8 +16,8 @@ namespace Ts3Fixes
         public static readonly string[] Names = { "none", "Plant", "HarvestPlant", "ObjectSpawner", "Wildflower", "PreparedFood", "ServingContainer",
             "TrashPile", "FishingSpot", "FishTank", "PuddleManager", "Fire", "TreeOfProsperity", "MinorPet" };
         // classes whose model is built (docs/358 §11)
-        public static bool Built(int c) { return c >= CPlant && c <= CFishingSpot || c == CTree; }
-        public const int BuiltCount = 9;
+        public static bool Built(int c) { return c >= CPlant && c <= CFishingSpot || c == CTree || c == CFire; }  // CFire: FO-11, FarObjFire.cs
+        public const int BuiltCount = 10;
 
         // Declaring type of a timer callback (simple name) -> machine id; class-machine CSV rows with an N-* machine.
         public static int ClassOf(string type)
