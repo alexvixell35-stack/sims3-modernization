@@ -451,6 +451,32 @@ Open for the owner:
 - The in-game repros hold an NPC with a row only (no FS-7 park: that needs FS-10's forced go-far). The walk, the wake
   and the release are the same code; the park and unpark path itself is covered offline by `tools/selftest/farsimpark`.
 
+### 8.3 Decisions taken by FS-9 (2026-12-04; the owner may override each)
+
+FS-9 builds the observation hooks and drift live in `FarSimLive.cs` / `FarSimLiveCore.cs`, no new switch (the far
+machine's switches, all default off; drift only with `farsimdrift`). Counters 5211-5219 (docs/registry.md).
+
+| # | Decision | Basis |
+|---|---|---|
+| Sites | `Camera.FocusOnSim` (the 6-argument overload the other three call) and `Camera.FollowSim(Sim, bool)` (U8), `MapTag.ClickedOn` and `NPCSimMapTag.ClickedOn` (U6; the override does not call the base), the `HudModel.CurrentRelationships` getter (U1, every row of the returned list), and a household Sim adding an interaction whose target is a parked Sim (QueueWake's existing `OnAddedToQueue` swap, one line in `FpPushed`). Six new swaps, rows in `docs/data/swap-stack-audit.csv` | docs/342 §3-4 [verified sites]; `FollowSim`, `ClickedOn` bodies [verified, decompiled] |
+| Not hooked | U5 pickers (19 call sites): a picked far Sim gets an EA push or a household interaction, both wake it (FS-8 `eaPush`, the contact line above). U7 selection: a selected Sim is selected scope, so the per-frame scope poll (EP6) promotes it in the frame the restore queue runs; no swap on `PlumbBob.DoSelectActor`, which HitchCause swaps only in diagnostic builds | docs/345 §5.3 scope rule |
+| Timing | A hook only queues the id. The far task drains the queue after the scope poll, in id order: T2 (pending) or T15 (far) with reason `observed`, then FS-7's restore at once (forced reason). The Sim is unhidden one frame after EA's camera code read it; stage 2a never moves a parked object, so that read is right, and line 2 accepts the on-screen restore for `observed`. While paused nothing drains (docs/345 §11, no go-live while paused) | docs/355 §8.1 line 2 |
+| Travel | `GameStates.StopOperationsThatCannotTravel`, the first call of `TravelToVacationWorld`, unparks every parked Sim before EA's travel save (as the save flush). That it is the first step of every travel entry is [inferred] | `TravelToVacationWorld` [verified, decompiled] |
+| Motives | At the park (after T4) a motive with an auto-satisfy curve that EA has not phased (`AutoUpdated` false) gets the snapshot's seeded phase in `MotiveTimeDelta`, `AutoUpdated` true. EA's first update after the go-live then takes the curve at the model's phase instead of a `RandomUtil` draw. No motive value is written; docs/345 §16 Q6 (write access) is answered: both are public fields | `Motive.Update`, `AutoSatisfyMotive` [verified, decompiled]; docs/910 §2.4 |
+| Drift | At each restore (before the checks) and at the save / travel flush: every snapshot pair whose other side is far gets the model drift of the midnights both spent far (not the go-far day, so a pair never counts a midnight twice across restores), `RelDriftDay` with the lower id's episode, the per-stretch cap 15, at most 14 days; cut so `CalculateLTRState` keeps the current state; written with `SetLiking(current + delta)` on the existing relationship. The pair then leaves the other side's snapshot (one write per pair). Never a pair with a player side (IsPlayerSim / IsPlayerDesc on both, again at the write), never a pet pair (EA's pet best-friend check draws from `RandomUtil`) | docs/345 §6.4, docs/347 §1.1-1.2 [verified setter and state check]; offline `tools/selftest/farsimlive` |
+| Line 5 | The check now fails on a drift write that reached a player pair (`driftHousehold`, counter 5218, also the machine's `CDriftHousehold`, which stands the machine down) instead of on any drift write | docs/345 §6.4 |
+| Not built | Skill drift (shadow only until docs/347 I-616-3), career drift (needs FarWork, not built), the move to the place of `F(t)` (FS-11 place grid) | §8.1 line 2, §8.2 |
+
+Open for the owner:
+
+- Place: a restored Sim stands where EA's routing left it, not at the place of `F(t)`. Should FS-9's restore already move
+  it (EA placement on the model's lot, out of view), or does that wait for FS-11's place grid as decided in §8.1?
+- Drift counts only midnights both sides spent far (the shadow counts the go-far day too). docs/910 §4 item 3 found model
+  drift too high on IP; this halves short stretches. Keep, or match the shadow's rule?
+- The relationship-panel hook promotes every listed far Sim while the panel is open (docs/342 decision 8). Should a
+  listed Sim also be held live while the panel stays open (B4), or is the dwell enough?
+
+## 9. 4x and streamed worlds
 
 - The near detector's cost follows the machine-owned places inside the scan box, not the town: a 4x world with
   the same density near the viewers costs the same.

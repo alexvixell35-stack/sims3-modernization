@@ -151,7 +151,7 @@ namespace Ts3Fixes
             public bool SpotFromEa, OnScreen, ViewReason;    // 2: EA's placement; out of view unless jump / observed
             public bool MotivesInRange, QueueEmpty, EaPush;  // 3: no motive write, empty queue unless EA pushed (eaPush)
             public bool Held;                                // 4: still held after the release (must be false)
-            public int DriftWrites;                          // 5: FS-7 writes no drift (docs/345 §6.4 is not built)
+            public int DriftWrites;                          // 5: drift writes that reached a player pair (FS-9 FvDrift; must be 0)
             public bool OutfitOk, AgeOk, AtWork, Standing, NoCarry;  // 6
         }
 

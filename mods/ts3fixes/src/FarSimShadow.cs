@@ -130,6 +130,7 @@ namespace Ts3Fixes
             if (sFs != null) { sFs.Reset(); FsCounters(); }
             sFs = null;
             FpUnparkAll(false);  // FS-7: every parked Sim unparked and woken first (FarSimPark.cs)
+            sFslSeen.Clear();  // FS-9 observation requests
             sFso.Clear();  // FS-6 ownership table (FarSimOwn.cs)
             sFsSnap.Clear(); sFsSims.Clear(); sFsPass.Clear(); sFsSeen.Clear(); sFsVenues.Clear(); sFsOnHhLot.Clear(); sFsViewers.Clear(); sFsHhLots.Clear();
             sFsPassAt = -1;
@@ -195,6 +196,7 @@ namespace Ts3Fixes
             }
             FsGonePoll();                     // T24 by polling
             FsScopePoll(now);                 // EP6 by polling, before anything is drained
+            FslDrain(now);                     // FS-9: observation requests, id order (FarSimLive.cs)
             sFs.Drain(now, c.DueBudget);      // EP3 inside
             FsFinishPending(now);
             FpFrame(now);                     // FS-7: restores of parked Sims (FarSimPark.cs)
