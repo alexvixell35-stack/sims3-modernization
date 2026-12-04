@@ -275,7 +275,7 @@ namespace Ts3Agent
             if (c.Length > 2040) { r["carnoroute_seen"] = c[2039]; r["carnoroute_false"] = c[2040]; } // CarNoRoute.cs, docs/513
             if (c.Length > 2032) { r["convturn_seen"] = c[2031]; r["convturn_taken"] = c[2032]; } // ConvTurn.cs, docs/509
             if (c.Length > 2021) { r["roundupgone_left"] = c[2020]; r["roundupgone_seen_off"] = c[2021]; } // RoundUpGone.cs, #814
-            if (c.Length > 4045) { r["chessstage_started"] = c[4044]; r["chessstage_seen_off"] = c[4045]; } // ChessStage.cs
+            if (c.Length > 4045) { r["chessstage_started"] = c[4044]; r["chessstage_seen_off"] = c[4045]; } if (c.Length > 4051) { r["chessstage_stage_ended"] = c[4049]; r["chessstage_already_over"] = c[4050]; r["chessstage_ended_waiting_other"] = c[4051]; } // ChessStage.cs
             if (c.Length > 2216) foreach (KeyValuePair<string, object> kv in VehLeakCounters(c)) r[kv.Key] = kv.Value; // VehicleLeaks.cs, docs/544
             if (c.Length > 2042) { r["npcdriverpool_seen"] = c[2041]; r["npcdriverpool_dropped"] = c[2042]; } // NpcDriverPool.cs, docs/514
             for (int i = 3982; i < 3998 && i < c.Length; i++) r["slot" + i] = c[i]; // boatroutenull 3982-3984, outfitmissing 3985-3987, ageupdupinst 3988-3990, overwatchrelretry 3991-3993, overwatchresetgone 3994-3995, motivesnohousehold 3996-3997
