@@ -470,6 +470,7 @@ namespace Ts3Fixes
                 case "scarepriority": return EpJoin(EpJoin(EpLive(typeof(SpMegaHook), 0), EpLive(typeof(SpScareHook), 0)), EpLive(typeof(SpShockHook), 0));
                 case "scavengernolot": return EpLive(typeof(BScHook), 1);
                 case "sciencefxstop": return EpLive(typeof(B12SfHook), 1, "sSfSet", sSfSet, null, "sSfStop", sSfStop, 0);
+                case "scraptestnull": return EpJoin(EpLive(typeof(StnComicHook), 1), EpLive(typeof(StnWritingHook), 1));
                 case "sculptpose": return EpLive(typeof(SpHook), 1, "sSpSculptee", sSpSculptee, null, "sSpSculptor", sSpSculptor, null);
                 case "seasickpaused": return EpLive(typeof(SeasickHook), 1);
                 case "seasondup": return EpJoin(EpLive(typeof(LfDnp), 0), EpLive(typeof(LfSeason), 0));

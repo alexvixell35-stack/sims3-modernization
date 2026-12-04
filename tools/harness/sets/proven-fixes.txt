@@ -180,3 +180,7 @@
 #   placeleak
 # docs/990 trampolineleak (post/robust-1204), default off, built from code + static rule, not yet run in game (forced repro trampoline-leak-fix off/on):
 #   trampolineleak
+# docs/990 scraptestnull (post/robust-1204), default off, built from code, not yet run in game (exempt from forced repro, see fix-repro-check):
+#   scraptestnull
+# docs/990 traitlistenerdeadsim (post/robust-1204), default off, built from code + docs/918 invariants evidence, not yet run in game:
+#   traitlistenerdeadsim
