@@ -183063,6 +183063,78 @@
     ]
   },
   {
+    "id": "autguard-check",
+    "bug": "docs/938: AutonomyManager.Simulate catches only ResetException, outside its loop, so any other exception from a search (meta, situation, solo pairs, the pick, the push) ends the manager task and every queued Sim stops running autonomy; only the local commodity loop catches a throwing pair, so one throwing pair elsewhere ends the Sim's whole search (it picks nothing)",
+    "fix": "ts3fixes autmgrguard / autpairguard / autpairguardhh (AutGuard.cs): Autonomy.TryFindBestAction catches a non-reset exception and frees the search's candidates; the shared pair hook catches a throwing pair and keeps it in a throw memo so later calls skip it; 6060 search catches, 6061 pair catches, 6062 memo skips",
+    "save": "any world (pure check)",
+    "note": "Forced. AutGuardCheck run scores one pair whose test throws (our own throwing definition, target the NPC itself) on an NPC's autonomy, scores it again, then runs the TryFindBestAction hook with one injected throw. Nothing is queued; the pair is dropped from the memo afterwards.",
+    "expect": "off: 'verdict: BROKEN' (both throw out). on: 'verdict: FIXED' (pair caught, then skipped; manager search caught); 'autpairguard:' and 'autmgrguard:' log lines",
+    "steps": [
+      {
+        "cmd": "patches",
+        "args": {
+          "autmgrguard": false,
+          "autpairguard": false,
+          "autpairguardhh": false
+        },
+        "waitS": 1,
+        "note": "off first"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.AutGuardCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "waitS": 1,
+        "note": "off: EA's path"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "autmgrguard": true,
+          "autpairguard": true,
+          "autpairguardhh": true
+        },
+        "waitS": 1,
+        "note": "on"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.AutGuardCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "waitS": 1,
+        "note": "on: the fix"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "autmgrguard": false,
+          "autpairguard": false,
+          "autpairguardhh": false
+        },
+        "waitS": 1,
+        "note": "back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "autmgrguard": false,
+          "autpairguard": false,
+          "autpairguardhh": false
+        }
+      }
+    ]
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",

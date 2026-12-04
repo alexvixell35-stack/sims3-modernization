@@ -29,9 +29,13 @@ namespace Ts3Fixes
                 case "asyncroute": return EpLive(typeof(RouteBackoffHook), 4);
                 case "attractionalarm": return EpLive(typeof(RagHook), 0, "sRagParent", sRagParent, null);
                 case "autlastsearch": return EpLive(typeof(AutPushHook), 0);
+                case "autmgrguard": return EpJoin(EpLive(typeof(AgFindHook), 0), EpLive(typeof(AgRemoveHook), 1));
                 case "autonomyfailblock": return EpLive(typeof(AfbHook), 1);
                 case "autonomyfailcooldown": return EpLive(typeof(AutonomyFailCooldownHook), 1);
                 case "autonomyinuseblock": return EpLive(typeof(AibHook), 1, "sAibHeadActive", sAibHeadActive, typeof(bool));
+                case "autpairguard": return EpJoin(EpLive(typeof(AgFindHook), 0), EpLive(typeof(AgRemoveHook), 1));
+                case "autpairguardhh": return EpJoin(EpLive(typeof(AgFindHook), 0), EpLive(typeof(AgRemoveHook), 1));
+                case "autprof": return EpJoin(EpLive(typeof(AgFindHook), 0), EpLive(typeof(AgRemoveHook), 1));
                 case "autroommemo": return EpJoin(EpLive(typeof(ArmLotCacheHook), 0), EpLive(typeof(ArmPairHook), 0));
                 case "autslicetime": return EpJoin(EpLive(typeof(ArmLotCacheHook), 0), EpLive(typeof(ArmPairHook), 0));
                 case "awardkeep": return EpLive(typeof(AwardKeepHook), 1);

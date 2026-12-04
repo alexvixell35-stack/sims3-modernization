@@ -1251,6 +1251,7 @@ namespace Ts3Fixes
                 bool r = PushOrig(best);
                 if (hhProbe) HhSearchNote((AutonomyT)(object)this, best, r, hhBusy);
                 if (ShortcutOn("autlastsearch")) LastSearchNote(((AutonomyT)(object)this).Actor, best, r);
+                if (sAgProf) ApPick((AutonomyT)(object)this, best, r);  // autprof (AutGuard.cs, docs/938): pick histogram
                 // Mode 3 only: the hook is in every package since O6, and G8Note walks every Sim each sim-hour
                 try { if (sLiveMode) G8Note((AutonomyT)(object)this, best, r); } catch (Exception) { PatchCounters()[121]++; }
                 if (best != null && ReferenceEquals(best, sDirectInst))
