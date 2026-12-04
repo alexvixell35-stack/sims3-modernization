@@ -188151,11 +188151,11 @@
     ]
   },
   {
-    "id": "farsim-fs10-select",
-    "bug": "Observation U7 (docs/342 §3): a selected Sim is never far (selected scope, EP6)",
+    "id": "farsim-fs10-follow",
+    "bug": "Observation U8 (docs/342 §3): a Sim the camera follows is never far (FS-9 Camera.FollowSim hook)",
     "fix": "ts3fixes FarSimCorrect.cs (FS-10 of docs/340 §6.3, harness checks) over the FS chain: FarInst (FS-5), FarSimOwn (FS-6), FarSimPark (FS-7), FarHoldSims (FS-8), FarSimLive (FS-9); switches farsim + farsimt3 + farhold (+ farsimdrift), all default off",
     "save": "Baseline-BP",
-    "note": "1 round off/on, selection. PlumbBob.ForceSelectActor on a parked Sim, the check selects the original Sim again; on: the scope poll restores it in the same frame as the restore queue.",
+    "note": "1 round off/on, camera follow. Camera.FollowSim on a parked Sim, the check unlocks the camera; on: the FS-9 hook restores it (observed). Replaces a select line: PlumbBob.ForceSelectActor on an NPC changes the active household (EA CheckForChangeInActiveHousehold).",
     "expect": "every result step passes",
     "steps": [
       {
@@ -188175,7 +188175,7 @@
         "args": {
           "path": "Ts3Fixes.Fixes.FarSimCorrectCheck",
           "args": [
-            "select expect broken"
+            "follow expect broken"
           ]
         },
         "waitS": 1,
@@ -188229,18 +188229,18 @@
         "args": {
           "path": "Ts3Fixes.Fixes.FarSimCorrectCheck",
           "args": [
-            "select-arm"
+            "follow-arm"
           ]
         },
         "waitS": 10,
-        "note": "on: selection on the lowest-id parked Sim"
+        "note": "on: camera follow on the lowest-id parked Sim"
       },
       {
         "cmd": "reflect_call",
         "args": {
           "path": "Ts3Fixes.Fixes.FarSimCorrectCheck",
           "args": [
-            "select expect fixed"
+            "follow expect fixed"
           ]
         },
         "waitS": 1,

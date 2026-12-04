@@ -21,7 +21,8 @@ namespace Ts3Fixes
     //     Boundary call, then each Sim's own park point runs GF2-GF7, the snapshot, the FS-8 hold and the park.
     //   - Contract lines on a parked Sim (docs/340 §3.5, docs/355 §4), "<line>-arm" then "<line> expect fixed": timer (an
     //     alarm the Sim owns comes due), level (Career.PromoteIfShould), push (Sim.MakeSimGoHome, an EA push), camera
-    //     (Camera.FocusOnSim), select (PlumbBob.ForceSelectActor, the original selection restored by the check), contact
+    //     (Camera.FocusOnSim), follow (Camera.FollowSim, unlocked by the check; replaces a select line: PlumbBob.ForceSelectActor
+    //     on an NPC runs CheckForChangeInActiveHousehold, which changes the active household and marks its Sims protected), contact
     //     (the active Sim adds Chat on it), travel (the travel hook's body; EA's travel itself is not run). Each check: the
     //     Sim left the park, the line's counter moved, nothing half built.
     //   - "save expect fixed" (flush before EA's save), "reload expect fixed" (after load_save: nothing parked, no row, no
@@ -36,7 +37,7 @@ namespace Ts3Fixes
     {
         const int kFsc = 5230;
         static readonly List<ulong> sFscUsed = new List<ulong>();
-        static Sim sFscSim, sFscSel;
+        static Sim sFscSim;
         static InteractionInstance sFscChat;
         static long sFscDue = -1, sFscFire = -1;
         static bool sFscFireParked;
@@ -162,12 +163,12 @@ namespace Ts3Fixes
                 sFscSim = FscParked(mode == "level");
                 if (sFscSim == null) return "armed: no parked Sim" + (mode == "level" ? " with a career" : "");
                 Sim s = sFscSim;
-                sFscBase = mode == "timer" ? k[kFhs + 3] : mode == "level" ? k[kFhs + 5] : mode == "push" ? Fp.Foreign : mode == "camera" || mode == "contact" ? k[kFsl + 1] : mode == "travel" ? k[kFsl + 2] : 0;
+                sFscBase = mode == "timer" ? k[kFhs + 3] : mode == "level" ? k[kFhs + 5] : mode == "push" ? Fp.Foreign : mode == "camera" || mode == "follow" || mode == "contact" ? k[kFsl + 1] : mode == "travel" ? k[kFsl + 2] : 0;
                 if (mode == "timer") { sFscFire = -1; sFscDue = now + SimClock.ConvertToTicks(1f, TimeUnit.Minutes); AlarmManager.Global.AddAlarm(1f, TimeUnit.Minutes, FscFired, "Ts3Fixes farsim correct", AlarmType.NeverPersisted, s); }
                 else if (mode == "level") ((Career)s.SimDescription.Occupation).PromoteIfShould();
                 else if (mode == "push") Sim.MakeSimGoHome(s, false);
                 else if (mode == "camera") Camera.FocusOnSim(s);
-                else if (mode == "select") { sFscSel = PlumbBob.SelectedActor; PlumbBob.ForceSelectActor(s); }
+                else if (mode == "follow") Camera.FollowSim(s, false);  // never PlumbBob.ForceSelectActor: it switches the active household
                 else if (mode == "contact")
                 {
                     Sim a = Sim.ActiveActor;
@@ -186,15 +187,11 @@ namespace Ts3Fixes
             if (mode == "timer") { ok = sFscFire >= 0 && !sFscFireParked && sFscFire - sFscDue <= kFhsLateTicks && k[kFhs + 3] > sFscBase; res = "fired " + (sFscFire >= 0) + " late " + (sFscFire - sFscDue) + " ticks, parked at the fire " + sFscFireParked + ", wakes " + (k[kFhs + 3] - sFscBase); }
             else if (mode == "level") { ok = k[kFhs + 5] > sFscBase; res = "level wakes " + (k[kFhs + 5] - sFscBase); }
             else if (mode == "push") { ok = Fp.Foreign > sFscBase; res = "foreign wakes " + (Fp.Foreign - sFscBase); }
-            else if (mode == "camera" || mode == "contact")
+            else if (mode == "camera" || mode == "follow" || mode == "contact")
             {
                 ok = k[kFsl + 1] > sFscBase; res = "observed go-lives " + (k[kFsl + 1] - sFscBase);
                 if (sFscChat != null) { try { Sim.ActiveActor.InteractionQueue.CancelInteraction(sFscChat, false); } catch (Exception) { } sFscChat = null; }
-            }
-            else if (mode == "select")
-            {
-                ok = true; res = "selected " + (PlumbBob.SelectedActor == t);
-                if (sFscSel != null) PlumbBob.ForceSelectActor(sFscSel);
+                if (mode == "follow") Camera.UnlockFromSim();
             }
             else if (mode == "travel") { ok = k[kFsl + 2] > sFscBase && Fp.Count == 0; res = "travel flushes " + (k[kFsl + 2] - sFscBase) + ", parked now " + Fp.Count; }
             else return "WRONG: unknown line " + mode;
