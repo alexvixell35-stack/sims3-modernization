@@ -183063,6 +183063,112 @@
     ]
   },
   {
+    "id": "place-leak-fix",
+    "bug": "IPlaceableObject_Place.Run adds OnGameStateChanging to Responder.GameStateChanging and OnMapViewEnabled to CameraController.OnCameraMapViewEnabledCallback and never removes them: +1 handler on each per placement for the rest of the session, each pinning the interaction, its Sim and the item; later map-view toggles and game-state changes run Cancel on every past placement (docs/990 §5, docs/192 #1)",
+    "fix": "ts3fixes PlaceLeak.cs: placeleak (default off), docs/990 §5",
+    "switches": [
+      "placeleak"
+    ],
+    "save": "Baseline-BP-Spring",
+    "note": "Forced repro: place_cancel_loop runs the game's own IPlaceableObject_Place from the selected Sim's inventory 10 times (hand tool closed after 10 ticks, EA's Cancel path). PlaceLeakCheck 'result 10' throws (step error = FAIL) when either event grew by 10 or more since 'mark'. Arms set placeleak; the steps do not touch it.",
+    "expect": "placeleak off: FAIL 'PlaceLeakCheck LEAK: camera N -> N+10, game state M -> M+10'. on: PASS 'no leak', removed 10, errors 0.",
+    "steps": [
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PlaceLeakCheck",
+          "args": [
+            "run"
+          ]
+        }
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PlaceLeakCheck",
+          "args": [
+            "mark"
+          ]
+        }
+      },
+      {
+        "cmd": "place_cancel_loop",
+        "args": {
+          "name": "sleeping bag",
+          "n": 10,
+          "mark_every": 100,
+          "dwell_ticks": 10
+        },
+        "until": {
+          "cmd": "place_cancel_loop",
+          "args": {
+            "result": true
+          },
+          "all": [
+            {
+              "path": "done",
+              "equals": true
+            }
+          ],
+          "failOn": "error",
+          "everyS": 5,
+          "maxS": 300
+        },
+        "max": 800
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PlaceLeakCheck",
+          "args": [
+            "result 10"
+          ]
+        },
+        "max": 400
+      }
+    ]
+  },
+  {
+    "id": "stairflow-prune-smoke",
+    "bug": "StairFlow kept one entry per Sim that ever used stairs, each holding its last portal action (route, Sim), for the whole session (docs/990 §4, our own leak)",
+    "fix": "ts3fixes StairFlow.cs SflPrune (no switch: entries of gone Sims only), docs/990 §4",
+    "save": "Baseline-BP-Spring",
+    "note": "Smoke: the town runs a few minutes, then StairFlowCheck prune runs one pass and result prints the counters. PASS = both answer (no error).",
+    "expect": "'StairFlowCheck prune: entries a -> b' with b <= a; result without errors growth",
+    "steps": [
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.StairFlowCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "waitS": 90
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.StairFlowCheck",
+          "args": [
+            "prune"
+          ]
+        },
+        "max": 300
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.StairFlowCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "max": 600
+      }
+    ]
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",

@@ -522,6 +522,7 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
     <kConvMerge value="True" />
     <kPortraitPose value="True" />
     <kPicnicCamera value="True" />
+    <kPlaceLeak value="False" />
     <kUpgradeFailAlarm value="True" />
     <kRepairTimeCache value="True" />
     <kBurglarIdle value="True" />
