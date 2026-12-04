@@ -106,6 +106,15 @@ no such line and a new `.mdmp`. It cannot go through the slot spool (the game di
 Offline proof so far: the code compiles with clang-cl (test asi and a standalone selftest build); the selftest logic is in
 `TestS3ssCrashLogArgs` (runs in CI's selftest.exe). The selftest has not been run locally (Wine in a scratch prefix crashed).
 
+## 6. Siblings of the arity bug
+
+Rule `tools/native-arity-check.py` (capstone): every ts3native cast `(FnType)(uintptr_t)TS3A(0x...)` whose `FnType` is a
+`__thiscall` / `__fastcall` / `__stdcall` / `__cdecl` typedef is checked against the callee's `ret N` in TS3W.exe (stack bytes the
+type pushes vs bytes the callee pops). Run 2026-12-04 on the Steam 1.67 image: **187 typed EA calls checked, 0 mismatches**.
+Limits: the first `ret` of a linear disassembly (a function with an early `ret` of another size would be missed; none seen),
+naked `__asm` calls are not covered. In S3SS 1.6.3 itself the other crash-log calls (`openSection` / `closeSection`, one
+argument, `ret 4`) are right; only the three `writeLine` sites are wrong (§3).
+
 ## 5. Next
 
 - B5 (SACS / EA heap, early live mode, Bridgeport): the remaining EA crash on current builds. Next step: run Bridgeport loads
