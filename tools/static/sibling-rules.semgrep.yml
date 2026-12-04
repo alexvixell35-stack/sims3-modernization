@@ -1,0 +1,151 @@
+# Sibling rules (docs/901 §4.5, B5; results docs/905): one rule per recurring fix shape of docs/901 §1.1, written from the
+# EA methods three proven switches patch. Each rule must match its three seed methods (tools/static/sibling-scan.py
+# --self-check reads the `seeds` metadata and fails on a miss). Rules name EA types and members only; no EA code here.
+# Run: tools/static/sibling-scan.py (semgrep over game-copy/decompiled, patched methods dropped, ranked).
+rules:
+  # Shape 1, "EA never ends X": a turn queue whose head is compared with the waiting Sim, or whose head is dropped
+  # without checking who it is. A head that left (reset, deleted, routed away) blocks every Sim behind it for ever, or
+  # a Dequeue removes another Sim's turn.
+  - id: sib-turn-queue-head
+    languages: [csharp]
+    severity: WARNING
+    message: turn queue head compared with a Sim, or dequeued blind (stale head blocks the line; wrong Sim dequeued)
+    metadata:
+      shape: never-ends
+      seeds:
+        - rinkexit SkatingRink.CanSimExitNow
+        - junglegymexitqueue JungleGymLookOutTower.RouteOutOfJungleGym
+        - statueline BoxOfDanger+DoTrick.Cleanup
+    pattern-either:
+      - patterns:
+          - pattern-either:
+              - pattern: $Q.Peek() == $X
+              - pattern: $Q.Peek() != $X
+              - pattern: $X == $Q.Peek()
+              - pattern: $X != $Q.Peek()
+          # the head is a Sim (or its id): Actor, s, sim, ...SimDescriptionId
+          - metavariable-regex:
+              metavariable: $X
+              regex: (?i)^(actor|s|sim|\w*\.?sim\w*|.*SimDescriptionId)$
+      - patterns:
+          - pattern: |
+              $Q.Dequeue();
+          # a line of Sims (mStatueLine, mExitQueue, mExits[i].SimQueue, mPlayerQueue, ...), not a work queue
+          - metavariable-regex:
+              metavariable: $Q
+              regex: (?i).*(line|exitqueue|simqueue|turnqueue|playerqueue|sliderqueue)$
+  # Shape 2, "a Sim re-plans a route that cannot succeed": the next target is picked again by the same closest / best /
+  # first-valid rule after the last one failed, and nothing remembers the failed target.
+  - id: sib-repick-no-fail-memo
+    languages: [csharp]
+    severity: WARNING
+    message: target picked again by the same rule with no memory of a target that failed (route loop on an unreachable target)
+    metadata:
+      shape: replan
+      seeds:
+        - mopunreachable Terrain+Mopping.Run
+        - subroutefail SimQueue.TryReplacementInteraction
+        - burnttilefloor Sim+MopFloor.Run
+    patterns:
+      - pattern-either:
+          - patterns:
+              - pattern-either:
+                  - pattern: |
+                      while (true) { ... $V = $PICK(...); ... }
+                  - pattern: |
+                      $V = $O.$PICK(...);
+                      ...
+                      $A.InteractionQueue.PushAsContinuation($V, ...);
+                  - pattern: |
+                      $TY $V = $O.$PICK(...);
+                      ...
+                      $A.InteractionQueue.PushAsContinuation($V, ...);
+              - metavariable-regex:
+                  metavariable: $PICK
+                  regex: ^(Get|Find)(Closest|Nearest|Best)\w*$
+          # first valid candidate of a list pushed straight away, no reachability test in the loop
+          - pattern: |
+              foreach ($T $V in $ARR) { ... return $A.InteractionQueue.PushAsContinuation(...); ... }
+      - pattern-not: |
+          while (true) { ... $SET.Add($V); ... }
+      - pattern-not-inside: |
+          $R $M(..., List<$E> $IGNORE, ...) { ... }
+  # Shape 3, "a dead object or Sim is still held": an interaction's Cleanup override that never calls base.Cleanup,
+  # the step that takes the Sim off the target's use list when the interaction ends early (reset, exception, cancel).
+  - id: sib-cleanup-skips-base
+    languages: [csharp]
+    severity: WARNING
+    message: Cleanup override without base.Cleanup (Sim left on the target's use list after an early end)
+    metadata:
+      shape: held
+      seeds:
+        - floorswitchuselist FloorSwitch+StandOn.Cleanup
+        - chestuselist TreasureChest+OpenWithAnimation.Cleanup
+        - rubbleuselist RubblePile+Clear.Cleanup
+    patterns:
+      - pattern: |
+          public override void Cleanup() { ... }
+      - pattern-not: |
+          public override void Cleanup() { ... base.Cleanup(); ... }
+  # Shape 4, "a whole-world scan where a lot or a list would do": a world-wide object or lot enumeration inside a
+  # per-Sim test or a nearest pick (runs per autonomy candidate or per Sim; usually filters to one lot afterwards).
+  - id: sib-world-scan-in-test
+    languages: [csharp]
+    severity: INFO
+    message: world-wide object / lot enumeration in a per-Sim test or nearest pick (memo or lot-local list)
+    metadata:
+      shape: world-scan
+      seeds:
+        - hovertraintest Sim+NPCUseHoverTrain+Definition.Test
+        - newcartest SocialTest.TestHasNewCar
+        - nearestlotlazy LotManager.GetNearestLot
+    patterns:
+      - pattern-inside: |
+          $R $M(...) { ... }
+      - metavariable-regex:
+          metavariable: $M
+          regex: ^(Test\w*|Get(Nearest|Closest)\w*|Has\w*|Can\w*|Is\w*Available\w*)$
+      - pattern-either:
+          - pattern: Queries.GetObjects<$U>()
+          - pattern: Sims3.Gameplay.Queries.GetObjects<$U>()
+          - patterns:
+              - pattern: |
+                  foreach ($T $X in $ALL) { ... }
+              - metavariable-regex:
+                  metavariable: $ALL
+                  regex: ^(LotManager\.)?(AllLots\w*)$
+  # Shape 5, "two Sims want one thing": a closest / best free target is chosen by distance and returned without a
+  # claim, so two Sims that ask before either arrives get the same chair, puddle or sink.
+  - id: sib-pick-free-no-claim
+    languages: [csharp]
+    severity: INFO
+    message: closest free target chosen and returned unclaimed (two Sims pick the same one)
+    metadata:
+      shape: one-thing
+      seeds:
+        - mopclaim Terrain+PuddleInteraction.GetClosestPuddle
+        - seatclash EatingSurfaceImpl.GetClosestFreeSlotPair
+        - sinkfree ServingContainer+ServingContainer_CleanUp.GetBestObjectToWashDishes
+    patterns:
+      - pattern-inside: |
+          $R $M(...) { ... }
+      - metavariable-regex:
+          metavariable: $M
+          regex: ^(Get|Find|Pick|Choose)(Closest|Nearest|Best)(?!\w*(Point|Corner|Boundary|Color|CareerLocation))\w*$
+      - pattern-either:
+          - pattern: |
+              if ($D < $BEST) { ... $BEST = $D; ... }
+          - pattern: |
+              GlobalFunctions.GetClosestObject<$U>(..., skipObjectsInUse: false, ...)
+      # a claim taken in the picker itself (reserve / use list / claim) is not this shape
+      - pattern-not-inside: |
+          $R $M(...) { ... $O.AddToUseList(...); ... }
+      - pattern-not-inside: |
+          $R $M(...) { ... $O.Reserve(...); ... }
+      - pattern-not-inside: |
+          $R $M(...) { ... $O.SetReserved(...); ... }
+      - pattern-not-inside: |
+          $R $M(...) { ... $O.Claim(...); ... }
+      # lots are no shared target (shape 4 covers lot scans)
+      - pattern-not-inside: |
+          foreach (Lot $X in $ALL) { ... }

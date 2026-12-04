@@ -304,6 +304,9 @@ function selfCheck(): void {
   console.log('swap-stack-audit self-check ok');
 }
 
-if (process.argv.includes('--self-check')) selfCheck();
-else if (process.argv.includes('--recompute')) await recompute();
-else process.exit(runGate());
+// importable (tools/static/sibling-scan.ts uses sourcePatches): the CLI runs only when this file is the entry point
+if (process.argv[1] && resolve(process.argv[1]) === import.meta.filename) {
+  if (process.argv.includes('--self-check')) selfCheck();
+  else if (process.argv.includes('--recompute')) await recompute();
+  else process.exit(runGate());
+}
