@@ -348,10 +348,10 @@ only changes are spelled out. **Repo:** Mod = this repo; Atlas = Boundless Atlas
 | RX-1 | Mod | Sim / object loop entry map, go-home entry | F>O | 60 | - | every row has an address or method [verified] |
 | RX-2a | Mod | World-wide query census, EA scripts. **Done 2026-11-26: docs/356** (object half by type in docs/344 §3; 1,270 sites classified in `docs/data/world-query-census.csv` by `tools/world-query-census.ts`; second native choke point `0xD74C00` for counts; 88 types on the materialise list; 6 open points in its §7, none for Rodney) | F>O | 60 | - | every site classified; choke points named |
 | RX-2b | Mod | Same for the top-100 mods | F>S | 60 | RX-2a | every mod row classified or "none" |
-| RX-3 | Mod | Instantiation and destroy path, id allocation | F>O | 60 | - | create-with-id answered yes / no [verified] |
-| RX-4 | Mod | Save / load object ids, load skip | F>O | 60 | - | id stability answered [verified] |
+| RX-3 | Mod | Instantiation and destroy path, id allocation. **Done 2026-12-04: docs/901 §1** (with docs/344 §2): create with a chosen id is yes natively (`0x937F60` / `0x93A1E0` take the id pair, `ReserveId 0x9399F0` fails only on a live holder), no from script (every script create passes 0 / 0); a re-create still makes a new managed instance, and EA's destroy disposes with side effects (alarms, interactions, listeners) | F>O | 60 | - | create-with-id answered yes / no [verified] |
+| RX-4 | Mod | Save / load object ids, load skip. **Done 2026-12-04: docs/901 §2** (with docs/344 §4): ids stable [verified, `0x939B60`]; a reference to an object missing at load becomes an unbound instance (`HasBeenDestroyed` true; drain `0x94EF80`); EA has no per-lot load skip (`0x11E90F4` = global `ResetScriptState`); a `.sims3` lot can be skipped only by refill from the world file (docs/370 manifest) | F>O | 60 | - | id stability answered [verified] |
 | RX-5 | Mod | Non-determinism sources | F>O | 45 | - | allowed-inputs list |
-| RX-6 | Mod | Readers that need a Sim object | F>O | 45 | - | reader table |
+| RX-6 | Mod | Readers that need a Sim object. **Done 2026-12-04: docs/901 §3** (with docs/349 §2; table `docs/data/rx6-createdsim-readers.csv`, 9 systems, 50 rows): 7 throw sites, all career level change or work-day end (4 new: ProSports, Journalism, LawEnforcement rewards, Astronomer), 3 wrong-state; ageing, death, decay, parties, school, bills, services null-safe | F>O | 45 | - | reader table |
 | RX-7 | Atlas | moved to Boundless Atlas; cross-reference only | | | | |
 | RX-8 | Atlas | moved to Boundless Atlas; cross-reference only | | | | |
 | RX-9 | Mod | Feasibility verdict per lazy stage | F>O | 45 | RX-2a, RX-2b, RX-3, RX-4, RX-6, ST-6 | go / no-go per stage, signed off by Rodney |
