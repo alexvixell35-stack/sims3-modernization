@@ -16,6 +16,9 @@ static class NextPlanTest
     {
         // Decide(on, idle, autonomyOn, eaNow, keepWindow, household, highLod, budgetLeft)
         Check(NextPlanCore.Decide(true, true, true, true, false, true, true, 0) == NextPlanCore.kGo, "household, EA at once: go (no budget needed)");
+        // repickhh (docs/935): only a household Sim in EA's delay, outside the active window, not yet in the manager
+        Check(NextPlanCore.RepickNow(true, false, false, false), "repickhh: household in EA's delay joins the manager");
+        Check(!NextPlanCore.RepickNow(false, false, false, false) && !NextPlanCore.RepickNow(true, true, false, false) && !NextPlanCore.RepickNow(true, false, true, false) && !NextPlanCore.RepickNow(true, false, false, true), "repickhh controls: NPC, EA at once, active window, already queued");
         Check(NextPlanCore.Decide(true, true, true, false, false, true, false, 0) == NextPlanCore.kGo, "non-active household in EA's delay: go");
         Check(NextPlanCore.Decide(true, true, true, false, true, true, true, 5) == NextPlanCore.kActiveDelay, "active Sim keeps EA's delay");
         Check(NextPlanCore.Decide(true, true, true, true, true, true, true, 5) == NextPlanCore.kGo, "active Sim with EA at once: go");

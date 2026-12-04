@@ -181,6 +181,10 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
     <kSlotRetry value="True" />
     <kSlotRetryLog value="False" />
     <kQueueWake value="True" />
+    <kIdleGapLog value="False" />
+    <kLineWake value="False" />
+    <kLineWakeHh value="False" />
+    <kRepickHh value="False" />
     <kQueueWakeLog value="False" />
     <kPartnerPull value="True" />
     <kPartnerPullHh value="False" />

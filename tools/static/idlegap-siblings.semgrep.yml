@@ -1,0 +1,26 @@
+# Sibling rule for linewake (docs/935 §4): a wait loop whose only sleep is a fixed-length exit-reason poll, so the loop's own
+# condition (place in line, object free, partner ready) is read again only when the period ends. Seed: SimQueue.WaitForTurn
+# (WaitForExitReasonOnSim(sim, kCheckPeriodInMinutes = 1 sim-min)). Rules name EA types and members only; no EA code here.
+# Run: semgrep --config tools/static/idlegap-siblings.semgrep.yml <game-copy>/decompiled mods/
+rules:
+  - id: idlegap-fixed-poll-loop
+    languages: [csharp]
+    severity: INFO
+    message: wait loop re-reads its condition only after a fixed exit-reason poll ($T); a change in between waits out the period
+    metadata:
+      shape: fixed-poll-handoff
+      seeds:
+        - linewake SimQueue.WaitForTurn
+    patterns:
+      - pattern-either:
+          - pattern-inside: |
+              while ($C) { ... }
+          - pattern-inside: |
+              do { ... } while ($C);
+      - pattern-either:
+          - pattern: $S.WaitForExitReason($T, ...)
+          - pattern: WaitForExitReasonOnSim($S, $T, ...)
+      # a period, not "until the end": float.MaxValue / remaining-time arguments are left out
+      - metavariable-regex:
+          metavariable: $T
+          regex: ^(k\w+|\d+(\.\d+)?f?|\w+\.k\w+)$
