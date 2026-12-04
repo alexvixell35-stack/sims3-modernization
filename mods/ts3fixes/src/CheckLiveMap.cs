@@ -109,6 +109,7 @@ namespace Ts3Fixes
                 case "catnamecache": return EpJoin(EpLive(typeof(BuffParseHook), 0), EpLive(typeof(CatalogNameHook), 0));
                 case "celebalarmnull": return EpLive(typeof(BCaHook), 2);
                 case "ceremonyspot": return EpJoin(EpLive(typeof(CeremonySpotHook), 1), EpLive(typeof(EventCrowdRingHook), 1));
+                case "ceventstale": return EpJoin(EpLive(typeof(CesRunHook), 1), EpLive(typeof(CesSureHook), 1));
                 case "chessdefeated": return EpLive(typeof(B12CdHook), 1, "sCdRank", sCdRank, typeof(int), "sCdBest", sCdBest, typeof(int), "sCdWho", sCdWho, null, "sCdBest", sCdBest, null);
                 case "chestuselist": return EpLive(typeof(ChestUseListHook), 0);
                 case "cleandefer": return EpLive(typeof(CdHook), 1);
@@ -468,6 +469,7 @@ namespace Ts3Fixes
                 case "savedstacks": return EpLive(typeof(SavedStackHook), 1);
                 case "scarepriority": return EpJoin(EpJoin(EpLive(typeof(SpMegaHook), 0), EpLive(typeof(SpScareHook), 0)), EpLive(typeof(SpShockHook), 0));
                 case "scavengernolot": return EpLive(typeof(BScHook), 1);
+                case "schooloppkeep": return EpLive(typeof(SokHook), 1);
                 case "sciencefxstop": return EpLive(typeof(B12SfHook), 1, "sSfSet", sSfSet, null, "sSfStop", sSfStop, 0);
                 case "sculptpose": return EpLive(typeof(SpHook), 1, "sSpSculptee", sSpSculptee, null, "sSpSculptor", sSpSculptor, null);
                 case "seasickpaused": return EpLive(typeof(SeasickHook), 1);

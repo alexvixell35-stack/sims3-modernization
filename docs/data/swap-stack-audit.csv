@@ -1453,3 +1453,6 @@ NearestLotHook.NearestHook,LotManager,GetNearestLot,NearestLot.cs,NearestOrig,no
 FvRouteHook.DrwHook,SimRoutingComponent,DoRouteWithFollowers,FollowVeh.cs,DrwOrig,yes,SimRoutingComponent::DoRouteWithFollowers > Harvester+Harvest::Cleanup > StateMachineClient::RequestState,FollowVeh,"keep, stub remap (SavedStacks.cs)"
 LwSubjectHook.SdHook,ActiveNodeBase.NodeSubject,get_SimDescription,LifetimeWishCost.cs,SdOrig,no,no path to a yield in 1 overload(s),LifetimeWishCost,keep
 PrivacyShooHook.InitHook,sPvClear,Init,PrivacyShoo.cs,InitOrig,?,not found in the index: sPvClear::Init,PrivacyShoo,"keep, stub remap (SavedStacks.cs)"
+CesRunHook.Hook,CareerEventManager,RunEventDelegate,CEventStale.cs,Orig,yes,CareerEventManager::RunEventDelegate > Career+EventOpportunity::RunEvent > .. 4 .. > Simulator::Sleep,CEventStale,"keep, stub remap (SavedStacks.cs)"
+CesSureHook.Hook,CareerEventManager,SureShotEventDelegate,CEventStale.cs,Orig,yes,CareerEventManager::SureShotEventDelegate > Career+EventOpportunity::RunEvent > .. 4 .. > Simulator::Sleep,CEventStale,"keep, stub remap (SavedStacks.cs)"
+SokHook.Hook,OpportunityManager,CancelOpportunityByCategory,SchoolOppKeep.cs,Orig,yes,OpportunityManager::CancelOpportunityByCategory > Opportunity::OnCanceled > .. 4 .. > StateMachineClient::RequestState,SchoolOppKeep,"keep, stub remap (SavedStacks.cs)"

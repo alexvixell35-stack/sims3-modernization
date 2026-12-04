@@ -1,0 +1,29 @@
+# Sibling rules of docs/969 (ceventstale) and docs/972 (schooloppkeep). Run over the decompiled gameplay code and mods/:
+#   semgrep --config tools/static/career-event-siblings.semgrep.yml <dir> --include '*.cs'
+rules:
+  # docs/972 shape: a whole opportunity category slot is cancelled without looking at which opportunity is in it. A slot
+  # is shared by every source of that category (school and job share Career; lots, activities and the almanac share
+  # Special), so a cancel that is not behind a test of the active opportunity can remove somebody else's.
+  - id: opp-category-cancel-no-owner-test
+    languages: [csharp]
+    severity: WARNING
+    message: CancelOpportunityByCategory with no test of the active opportunity's Guid (docs/972)
+    patterns:
+      - pattern: $OM.CancelOpportunityByCategory(...)
+      - pattern-not-inside: |
+          if (<... $X.GetActiveOpportunity(...).Guid ...>) { ... }
+      # AfterschoolActivity.CancelAllAfterschoolActivityOpportunities tests the Guid range in a switch first
+      - pattern-not-inside: |
+          $RET CancelAllAfterschoolActivityOpportunities(...) { ... }
+  # docs/969 shape: the place of work is read behind an IsAtWork test only. IsAtWork is a flag FinishWorking clears;
+  # LeaveJobNow nulls CareerLoc without it, so a callback that outlives the job (alarm, listener) can still pass the test.
+  - id: careerloc-behind-isatwork-only
+    languages: [csharp]
+    severity: WARNING
+    message: CareerLoc dereferenced behind an IsAtWork test with no null test (docs/969)
+    patterns:
+      - pattern-inside: |
+          if ($C.IsAtWork) { ... }
+      - pattern: $C.CareerLoc.$M
+      - pattern-not-inside: |
+          if (<... $C.CareerLoc != null ...>) { ... }
