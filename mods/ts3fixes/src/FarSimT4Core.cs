@@ -100,6 +100,20 @@ namespace Ts3Fixes
             return go;
         }
 
+        // FS-18 restore of one held inventory item (docs/355 §8.9). An item destroyed while held is gone; one that someone put
+        // into an inventory while held stays there (never added twice); else the rebuilt Sim, then the household's family
+        // inventory; an item that fits nowhere is destroyed by EA's own rule (lost, must be 0): nothing is saved loose.
+        public const int IBack = 0, IFamily = 1, IGone = 2, ITaken = 3, ILost = 4;
+        public delegate bool AddFn();
+        public static int InvPlace(bool alive, bool inInventory, AddFn toSim, AddFn toFamily)
+        {
+            if (!alive) return IGone;
+            if (inInventory) return ITaken;
+            if (toSim != null && toSim()) return IBack;
+            if (toFamily != null && toFamily()) return IFamily;
+            return ILost;
+        }
+
         public interface IOps
         {
             bool HasSim(ulong id);          // the description has a Sim object (any path)

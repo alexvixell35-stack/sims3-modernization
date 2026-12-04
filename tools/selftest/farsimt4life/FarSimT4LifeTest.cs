@@ -6,7 +6,7 @@ using C = Ts3Fixes.FarSimT4Core;
 // Offline self-check of FS-18 (docs/355 §8.9): the build-spacing queue (FarSimT4Core.Space), the career drift of a placeholder
 // stretch (FarSimLiveCore.CareerDrift over FarSimModel.CareerDriftDay) and the docs/343 E line of a demote / restore.
 // Mutation cases: a queue that ignores the gap or the TTV order, a drift that counts a day twice or leaves its bounds, and an
-// E line with a wrong field order each fail a check.
+// E line with a wrong field order, and an inventory restore that adds a destroyed or re-homed item, each fail a check.
 static class FarSimT4LifeTest
 {
     static int fails;
@@ -65,6 +65,18 @@ static class FarSimT4LifeTest
         Check(C.ELine(1834100, 7215113988226514UL, 40, "FarHome", "T4", "far", 12345) == "{\"t\":\"E\",\"ticks\":\"1834100\",\"id\":\"7215113988226514\",\"ti\":40,\"from\":\"FarHome\",\"to\":\"T4\",\"why\":\"far\",\"lot\":\"12345\"}", "demote line");
         Check(C.ELine(5, 9, 41, "T4", "Live", C.kKWhy[C.KNear], 0) == "{\"t\":\"E\",\"ticks\":\"5\",\"id\":\"9\",\"ti\":41,\"from\":\"T4\",\"to\":\"Live\",\"why\":\"near\"}", "restore line, no lot");
         Check(C.kKWhy.Length == C.kK, "a why name per wake kind");
+
+        // held inventory restore (InvPlace): the Sim first, then the family inventory; a destroyed or re-homed item is never added
+        int simN = 0, famN = 0;
+        C.AddFn simOk = delegate { simN++; return true; }, simNo = delegate { simN++; return false; };
+        C.AddFn famOk = delegate { famN++; return true; }, famNo = delegate { famN++; return false; };
+        Check(C.InvPlace(true, false, simOk, famOk) == C.IBack && simN == 1 && famN == 0, "back to the Sim, family untouched");
+        Check(C.InvPlace(true, false, simNo, famOk) == C.IFamily && famN == 1, "Sim refuses: family inventory");
+        Check(C.InvPlace(true, false, null, famOk) == C.IFamily && famN == 2, "no Sim (failed rebuild): family inventory");
+        Check(C.InvPlace(true, false, null, null) == C.ILost && C.InvPlace(true, false, simNo, famNo) == C.ILost, "fits nowhere: lost");
+        simN = 0; famN = 0;
+        Check(C.InvPlace(false, false, simOk, famOk) == C.IGone && simN + famN == 0, "mutation guard: a destroyed item is not added");
+        Check(C.InvPlace(true, true, simOk, famOk) == C.ITaken && simN + famN == 0, "mutation guard: an item in another inventory is not added twice");
 
         Console.WriteLine(fails == 0 ? "farsimt4life selftest: all checks passed" : "farsimt4life selftest: " + fails + " check(s) FAILED");
         return fails == 0 ? 0 : 1;

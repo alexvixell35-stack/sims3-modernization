@@ -10,7 +10,7 @@
       "asi": "game-copy/fs17-1204/ts3native.asi",
       "iniBase": "game-copy/fs17-1204/ts3native.ini",
       "fixesPackage": "game-copy/fs17-1204/ts3fixes.package",
-      "pinReason": "asi + ini of the far baseline (ts3native 0.36.308-m395, asi sha256 127a3a63, ini d90ab83b, copied from game-copy/fs16-1204/) in game-copy/fs17-1204/ (a new set: fs16-1204 keeps the FS-16 queue's packages); ts3fixes.package (sha256 de73bb9f) and ts3agent.package (7ee12f6b) built by build-fixes.ts / build-agent.ts from branch feature/fs17-fs18-1204 (FS-18 commit d0b678f4: FarSimT4.cs on FS-17 3abc7b2a, FS-16)",
+      "pinReason": "asi + ini of the far baseline (ts3native 0.36.308-m395, asi sha256 127a3a63, ini d90ab83b, copied from game-copy/fs16-1204/) in game-copy/fs17-1204/ (a new set: fs16-1204 keeps the FS-16 queue's packages); ts3fixes.package (sha256 4ec3978b) and ts3agent.package (7ee12f6b) built by build-fixes.ts / build-agent.ts from branch feature/fs17-fs18-1204 (FS-18 commit d0b678f4: FarSimT4.cs on FS-17 3abc7b2a, FS-16)",
       "releaseDefaults": true,
       "save": "Baseline-BP",
       "gameArgs": [
@@ -74,7 +74,7 @@
       "asi": "game-copy/fs17-1204/ts3native.asi",
       "iniBase": "game-copy/fs17-1204/ts3native.ini",
       "fixesPackage": "game-copy/fs17-1204/ts3fixes.package",
-      "pinReason": "asi + ini of the far baseline (ts3native 0.36.308-m395, asi sha256 127a3a63, ini d90ab83b, copied from game-copy/fs16-1204/) in game-copy/fs17-1204/ (a new set: fs16-1204 keeps the FS-16 queue's packages); ts3fixes.package (sha256 de73bb9f) and ts3agent.package (7ee12f6b) built by build-fixes.ts / build-agent.ts from branch feature/fs17-fs18-1204 (FS-18 commit d0b678f4: FarSimT4.cs on FS-17 3abc7b2a, FS-16)",
+      "pinReason": "asi + ini of the far baseline (ts3native 0.36.308-m395, asi sha256 127a3a63, ini d90ab83b, copied from game-copy/fs16-1204/) in game-copy/fs17-1204/ (a new set: fs16-1204 keeps the FS-16 queue's packages); ts3fixes.package (sha256 4ec3978b) and ts3agent.package (7ee12f6b) built by build-fixes.ts / build-agent.ts from branch feature/fs17-fs18-1204 (FS-18 commit d0b678f4: FarSimT4.cs on FS-17 3abc7b2a, FS-16)",
       "releaseDefaults": true,
       "save": "Baseline-BP",
       "gameArgs": [

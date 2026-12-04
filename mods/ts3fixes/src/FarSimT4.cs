@@ -57,11 +57,15 @@ namespace Ts3Fixes
     // placeholder / NRaas assemblies with RecoverMissingSimTask / with the Instantiation helper; 6135-6139 spare.
     // FS-18 (docs/340 §6.5, decisions docs/355 §8.9, same switch and sign-off):
     //   - Inventory: it lives on the Sim object (InventoryComponent; Sim.Destroy disposes it and Inventory.Dispose destroys
-    //     the items) [verified, decompiled]. At the demote EA's Inventory.DestroyInventoryAndStoreInList takes every item out
-    //     (removed, not destroyed); the list is ours while there is no Sim, so no EA owner path reaches the items (in no
-    //     inventory, not in the world). The rebuild is EA's Rematerialize steps with addInitialObjects false (no fresh seed
-    //     items) and EA's RestoreInventoryFromList puts the same objects back. A demote is refused when the inventory does not
-    //     empty. No Sim after a rebuild: the household's family inventory, else destroyed (EA's own rule) and counted lost.
+    //     the items) [verified, decompiled]. EA's own hold for a Sim that leaves (BoardingSchoolInfo and PassportTaskInfo
+    //     RemoveInventoryItems / ReturnInventoryItems) is followed: DestroyInventoryAndStoreInList at the demote (each item
+    //     removed, InInventory cleared, added to the scene, InventoryParent null, not destroyed), the list held while there is
+    //     no Sim, then the held ones added back (FarSimT4Core.InvPlace; built without initial objects, so there are no
+    //     fresh items to destroy). Added with EA's private TryToAdd(obj, false): the public add purges an NPC Sim's items.
+    //     No Sim (also a failed save-flush rebuild): the household's family inventory; an item that fits nowhere is
+    //     destroyed (EA's rule, counted lost); one put in another inventory while held is left there. A held item is out of
+    //     the world (EA's add moved it to Vector3.OutOfWorld), so lot queries and Lot.MagicallyCleanUp do not reach it, and
+    //     no ts3fixes sweep destroys a loose object it did not make. A demote is refused when the inventory does not empty.
     //   - Build spacing: approach rebuilds go through FarSimT4Core.Space (one per 3 sim frames, TTV order); needs ME-7 for
     //     the part split. Wake-first kinds never wait.
     //   - Sidecar log: one docs/343 E line per demote and restore, one D line per career drift. The transport (op 51, FO-5,
@@ -72,7 +76,9 @@ namespace Ts3Fixes
     //     counter or setter on Career / Occupation (member search): that gap is recorded, nothing is written.
     // Counters [6140-6159]: inventory items held now / put back / must be 0: lost / demotes refused, inventory not emptied /
     // approach rebuilds spaced out (frame waits) / sidecar lines / career drifts applied / their points (sum of |v|) / drifts
-    // skipped (farsimdrift off, no Career) / must be 0: a level change after a drift write; 6150-6159 spare.
+    // skipped (farsimdrift off, no Career) / must be 0: a level change after a drift write / of the lost: destroyed while held /
+    // items put in another inventory while held (left there) / must be 0: items still held when EA saves / items put in the
+    // family inventory (no Sim, or the Sim's inventory refused them); 6154-6159 spare.
     public static partial class Fixes
     {
         const int kFt4 = 6040, kFt4LogCap = 20, kFt4GapCm = 5000, kFt4DwellMin = 30;
@@ -92,6 +98,7 @@ namespace Ts3Fixes
         static readonly Dictionary<ulong, Ft4X> sFt4X = new Dictionary<ulong, Ft4X>();
         static readonly Dictionary<ulong, long> sFt4InvNo = new Dictionary<ulong, long>();  // id -> park episode whose inventory did not empty
         static int sFt4Why, sFt4InvHeld, sFt4InvBack, sFt4InvLost, sFt4InvRefused, sFt4Side, sFt4Drifts, sFt4DriftPts, sFt4DriftSkip, sFt4DriftLevel;
+        static int sFt4InvGone, sFt4InvTaken, sFt4InvLoose, sFt4InvFamily;
         static long sFt4FrameNo;
         static FieldInfo sFt4DescF;
 
@@ -239,6 +246,7 @@ namespace Ts3Fixes
             }
             catch (Exception) { sFt4.Errors++; left = sFt4.Count; }
             if (left != 0) ShortcutLog("farsimt4: " + left + " description(s) with no Sim after the " + (save ? "save" : "unpark") + " flush (must be 0)");
+            if (save && sFt4InvHeld != 0) { sFt4InvLoose += sFt4InvHeld; ShortcutLog("farsimt4: " + sFt4InvHeld + " held item(s) still loose when EA saves (must be 0)"); }
             Ft4Counters();
         }
 
@@ -330,19 +338,20 @@ namespace Ts3Fixes
             {
                 FieldInfo f = Ft4DescField();
                 if (f == null) { sFt4.Errors++; return; }
+                if (inv != null && sFt4AddNp == null && !inv.IsEmpty) { sFt4InvRefused++; sFt4InvNo[id] = r != null ? r.EnteredAt : -1; return; }  // no purge-free add: nothing held
                 if (inv != null)
                 {
                     x.Inv = inv.DestroyInventoryAndStoreInList();  // FS-18: every item out (removed, not destroyed), ours while there is no Sim
                     if (!inv.IsEmpty)
                     {
-                        inv.RestoreInventoryFromList(x.Inv);
+                        Ft4Return(x.Inv, inv, d);
                         sFt4InvRefused++; sFt4InvNo[id] = r != null ? r.EnteredAt : -1;  // once a park episode: a parked Sim's inventory does not change
                         return;
                     }
                 }
                 x.InvN = x.Inv != null ? x.Inv.Count : 0;
                 p = Sim.Placeholder.CreatePlaceholder(s);
-                if (p == null) { if (inv != null) inv.RestoreInventoryFromList(x.Inv); x.Inv = null; sFt4.Errors++; return; }
+                if (p == null) { if (inv != null) Ft4Return(x.Inv, inv, d); x.Inv = null; sFt4.Errors++; return; }
                 f.SetValue(p, d);  // as RunDematerialize
                 x.Ep = r != null ? r.Ep : 0; x.Ti = r != null ? r.Ti : 0; x.Since = now; x.Lot = d.LotHome != null ? d.LotHome.LotId : 0;
                 sFt4Desc[id] = d; sFt4Ph[id] = p; sFt4Pos[id] = s.Position; sFt4X[id] = x; sFt4InvHeld += x.InvN;
@@ -362,7 +371,7 @@ namespace Ts3Fixes
                 {
                     if (sFt4X.Remove(id)) sFt4InvHeld -= x.InvN;
                     sFt4Desc.Remove(id); sFt4Ph.Remove(id); sFt4Pos.Remove(id);
-                    if (x.Inv != null && !s.HasBeenDestroyed && inv != null) { try { inv.RestoreInventoryFromList(x.Inv); } catch (Exception) { } }
+                    if (x.Inv != null && !s.HasBeenDestroyed && inv != null) { try { Ft4Return(x.Inv, inv, d); } catch (Exception) { } }
                     if (p != null && !p.HasBeenDestroyed) { try { if (d.CreatedSim == null) p.Rematerialize(); else p.Destroy(); } catch (Exception) { } }
                 }
             }
@@ -382,23 +391,46 @@ namespace Ts3Fixes
             SimDescription d;
             sFt4Desc.TryGetValue(id, out d);
             Sim s = d != null ? d.CreatedSim : null;
-            if (x.Inv != null)
-            {
-                List<InventoryItem> keep = new List<InventoryItem>();
-                foreach (InventoryItem it in x.Inv) if (it != null && it.Object != null && !it.Object.HasBeenDestroyed) keep.Add(it); else sFt4InvLost++;
-                Inventory to = s != null && s.Inventory != null ? s.Inventory
-                    : d != null && d.Household != null && d.Household.SharedFamilyInventory != null ? d.Household.SharedFamilyInventory.Inventory : null;
-                if (to != null) to.RestoreInventoryFromList(keep);  // EA's rule: an item that does not fit is destroyed
-                foreach (InventoryItem it in keep)
-                {
-                    if (to == null) it.Object.Destroy();  // no Sim and no family inventory: nothing far may reach the .sims3
-                    if (to == null || it.Object.HasBeenDestroyed) sFt4InvLost++; else sFt4InvBack++;
-                }
-            }
+            if (x.Inv != null) Ft4Return(x.Inv, s != null ? s.Inventory : null, d);
             if (s != null) Ft4Drift(id, d, x);
             x.Last = T4.ELine(SimClock.CurrentTicks, id, x.Ti + 1, "T4", s != null ? "Live" : "Gone", sFt4Why >= 0 && sFt4Why < T4.kK ? T4.kKWhy[sFt4Why] : "p4", x.Lot);
             if (id == sFt4TId) sFt4TLine = x.Last;
             Ft4Sidecar(x.Last);
+        }
+
+        // EA's Inventory.TryToAdd(obj) passes testPurge true: AddInternal destroys every item that is not
+        // INonPurgeableFromNPCInventory when the owner is an NPC Sim, and a far Sim is always an NPC [verified, decompiled].
+        // EA's private TryToAdd(obj, false) is the same add without the purge, as at the demote the items were in this
+        // inventory already. Missing (an other game build): no demote holds items (Ft4Demote).
+        static readonly MethodInfo sFt4AddNp = typeof(Inventory).GetMethod("TryToAdd", BindingFlags.Instance | BindingFlags.NonPublic, null,
+            new Type[] { typeof(Sims3.Gameplay.Interfaces.IGameObject), typeof(bool) }, null);
+
+        // EA's BoardingSchoolInfo / PassportTaskInfo hold (RemoveInventoryItems / ReturnInventoryItems): held items back to the
+        // Sim (built without initial objects, so EA's DestroyItems of fresh items is not needed and not done), else (no Sim: a
+        // failed rebuild, also in the save flush) the household's family inventory (not a Sim owner: no purge); fits nowhere:
+        // destroyed as EA's RestoreInventoryFromList does, counted lost. Nothing is left loose for EA's save.
+        static void Ft4Return(List<InventoryItem> list, Inventory sim, SimDescription d)
+        {
+            if (list == null) return;
+            Inventory fam = d != null && d.Household != null && d.Household.SharedFamilyInventory != null ? d.Household.SharedFamilyInventory.Inventory : null;
+            foreach (InventoryItem it in list)
+            {
+                Sims3.Gameplay.Interfaces.IGameObject o = it != null ? it.Object : null;
+                int r;
+                try
+                {
+                    r = T4.InvPlace(o != null && !o.HasBeenDestroyed, o != null && !o.HasBeenDestroyed && o.InInventory,
+                        sim == null || sFt4AddNp == null ? null : (T4.AddFn)delegate { return (bool)sFt4AddNp.Invoke(sim, new object[] { o, false }); },
+                        fam == null ? null : (T4.AddFn)delegate { return fam.TryToAdd(o); });
+                }
+                catch (Exception) { r = T4.ILost; sFt4.Errors++; }
+                if (r == T4.ILost && o != null && !o.HasBeenDestroyed && !o.InInventory) { try { o.Destroy(); } catch (Exception) { } }  // fits nowhere: EA's rule, never saved loose
+                if (r == T4.IBack) sFt4InvBack++;
+                else if (r == T4.IFamily) sFt4InvFamily++;
+                else if (r == T4.ITaken) sFt4InvTaken++;
+                else { sFt4InvLost++; if (r == T4.IGone) sFt4InvGone++; }
+                if (r >= T4.IGone && sFt4Lines++ < kFt4LogCap) ShortcutLog("farsimt4: held item of " + (d != null ? d.FullName : "?") + (r == T4.ITaken ? " was put in another inventory while held; left there" : r == T4.IGone ? " was destroyed while held (lost)" : " fits nowhere; destroyed (lost)"));
+            }
         }
 
         // FS-18 career drift (farsimdrift): the placeholder stretch's model drift, once, through EA's performance setter.
@@ -429,6 +461,7 @@ namespace Ts3Fixes
             k[kFt4b + 3] = Math.Max(0, sFt4NrRec); k[kFt4b + 4] = sFt4NrInst;
             k[kFt4c] = sFt4InvHeld; k[kFt4c + 1] = sFt4InvBack; k[kFt4c + 2] = sFt4InvLost; k[kFt4c + 3] = sFt4InvRefused; k[kFt4c + 4] = t.SpacedOut;
             k[kFt4c + 5] = sFt4Side; k[kFt4c + 6] = sFt4Drifts; k[kFt4c + 7] = sFt4DriftPts; k[kFt4c + 8] = sFt4DriftSkip; k[kFt4c + 9] = sFt4DriftLevel;
+            k[kFt4c + 10] = sFt4InvGone; k[kFt4c + 11] = sFt4InvTaken; k[kFt4c + 12] = sFt4InvLoose; k[kFt4c + 13] = sFt4InvFamily;
         }
 
         // ---- harness check -------------------------------------------------------------------------------------------
