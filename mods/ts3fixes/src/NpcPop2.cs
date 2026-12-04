@@ -51,12 +51,12 @@ namespace Ts3Fixes
 
         static void ApplyNpcPop2()
         {
-            if (sNpRoommateType != null) Patch(sNpRoommateType, "Execute", Type.EmptyTypes, typeof(NpcPopRoommateHook), "ExecHook", "ExecOrig");
-            else AppliedLog().Add("instnullguard: AddRoommate not found");
-            Patch(typeof(Urnstone), "GhostSpawn", new Type[] { typeof(bool), typeof(Vector3), typeof(Lot), typeof(bool), typeof(float) }, typeof(NpcPopGhostHook), "SpawnHook", "SpawnOrig");
+            if (Instantiator.kInstNullGuard && sNpRoommateType != null) Patch(sNpRoommateType, "Execute", Type.EmptyTypes, typeof(NpcPopRoommateHook), "ExecHook", "ExecOrig");
+            else if (Instantiator.kInstNullGuard) AppliedLog().Add("instnullguard: AddRoommate not found");
+            if (Instantiator.kInstNullGuard) Patch(typeof(Urnstone), "GhostSpawn", new Type[] { typeof(bool), typeof(Vector3), typeof(Lot), typeof(bool), typeof(float) }, typeof(NpcPopGhostHook), "SpawnHook", "SpawnOrig");
             sNpSvcIndex = typeof(Services).GetField("mServiceIndex", BindingFlags.Instance | BindingFlags.NonPublic);
-            Patch(typeof(Services), "Simulate", Type.EmptyTypes, typeof(NpcPopServicesHook), "LoopHook", "LoopOrig");
-            Patch(typeof(Service), "CreateOrUpdateServiceNpc", new Type[] { typeof(SimDescription), typeof(Lot) }, typeof(NpcPopServiceNpcHook), "CreateHook", "CreateOrig");
+            if (Instantiator.kServicesLoopGuard) Patch(typeof(Services), "Simulate", Type.EmptyTypes, typeof(NpcPopServicesHook), "LoopHook", "LoopOrig");
+            if (Instantiator.kServiceRobotNull) Patch(typeof(Service), "CreateOrUpdateServiceNpc", new Type[] { typeof(SimDescription), typeof(Lot) }, typeof(NpcPopServiceNpcHook), "CreateHook", "CreateOrig");
         }
 
         // true = swallow

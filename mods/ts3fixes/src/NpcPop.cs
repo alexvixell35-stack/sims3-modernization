@@ -46,17 +46,22 @@ namespace Ts3Fixes
     {
         static void ApplyNpcPop()
         {
-            Patch(typeof(SimDescription), "SendSimHome", Type.EmptyTypes, typeof(NpcPopSendHook), "SendHook", "SendOrig");
-            Patch(typeof(Role), "CreateRole", new Type[] { typeof(RoleData), typeof(SimDescription), typeof(Sims3.Gameplay.Interfaces.IRoleGiver) }, typeof(NpcPopRoleHook), "CreateHook", "CreateOrig");
-            Patch(typeof(Role), "RemoveSimFromRole", Type.EmptyTypes, typeof(NpcPopRoleHook), "RemoveHook", "RemoveOrig");
-            Patch(typeof(RoleManagerTask), "AddMoreInWorldSims", Type.EmptyTypes, typeof(NpcPopTaskHook), "AddHook", "AddOrig");
-            Patch(typeof(SimDescription), "Instantiate", new Type[] { typeof(Vector3), typeof(ResourceKey), typeof(bool), typeof(bool) }, typeof(NpcPopInstHook), "InstHook", "InstOrig");
+            // Each swap goes in only when one of its own switches is True in the package (as portalask / handoffwake): with
+            // every switch off nothing here is patched and the DoorGen hooks do no dedup reads (sNpDedupWork false).
+            // tools/selftest/npcpop checks this source gate.
+            sNpDedupWork = Instantiator.kDoorBumpDedup || Instantiator.kNpcPopCensus;
+            if (Instantiator.kSendHomeNull || Instantiator.kSendHomeNullHousehold) Patch(typeof(SimDescription), "SendSimHome", Type.EmptyTypes, typeof(NpcPopSendHook), "SendHook", "SendOrig");
+            if (Instantiator.kNpcPopCensus) Patch(typeof(Role), "CreateRole", new Type[] { typeof(RoleData), typeof(SimDescription), typeof(Sims3.Gameplay.Interfaces.IRoleGiver) }, typeof(NpcPopRoleHook), "CreateHook", "CreateOrig");
+            if (Instantiator.kNpcPopCensus) Patch(typeof(Role), "RemoveSimFromRole", Type.EmptyTypes, typeof(NpcPopRoleHook), "RemoveHook", "RemoveOrig");
+            if (Instantiator.kNpcPopCensus) Patch(typeof(RoleManagerTask), "AddMoreInWorldSims", Type.EmptyTypes, typeof(NpcPopTaskHook), "AddHook", "AddOrig");
+            if (Instantiator.kNpcPopCensus || Instantiator.kInstNullGuard) Patch(typeof(SimDescription), "Instantiate", new Type[] { typeof(Vector3), typeof(ResourceKey), typeof(bool), typeof(bool) }, typeof(NpcPopInstHook), "InstHook", "InstOrig");
             ApplyNpcPop2();  // NpcPop2.cs: instnullguard, servicesloopguard, servicerobotnull
         }
 
         // ---- doorbumpdedup helpers (called from DoorGen.cs) ----
 
         static FieldInfo sNpSimsGreeted;
+        static bool sNpDedupWork;  // kDoorBumpDedup or kNpcPopCensus True in the package: DoorGen hooks read before / after state
 
         // greeted-lot count and the lot's per-Sim list count (-1: none); lots -1 when unreadable (then never skipped)
         static void NpGreetState(Household h, Lot lot, out int lots, out int sims)
@@ -228,7 +233,7 @@ namespace Ts3Fixes
                 SimDescription d = (SimDescription)(object)this;
                 bool census = d.CreatedSim == null && ShortcutOn("npcpopcensus");
                 Sim s = InstOrig(position, outfitKey, addInitialObjects, forceAlwaysAnimate);
-                if (s == null) sNpInstNullSeq++;  // instnullguard (NpcPop2.cs) reads it, whatever the switches
+                if (s == null) sNpInstNullSeq++;  // instnullguard (NpcPop2.cs) reads it; patched only with npcpopcensus or instnullguard in the package
                 if (census)
                 {
                     try

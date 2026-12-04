@@ -6,6 +6,15 @@
 GameplayData.package (read locally, not committed). Built, default off, **not yet run in game** (built from code + log
 evidence). Branch `post/npcpop-1204`, counters 6800-6839 and 6880-6919, `NpcPop.cs` / `NpcPop2.cs` / `NpcPopCore.cs`, selftest `tools/selftest/npcpop`.
 
+**Install gate.** Each swap goes in at startup only when one of its own switches is True in the package (as `portalask` and
+`handoffwake`); with every switch off nothing here is patched and the DoorGen hooks skip the dedup reads, so they run as
+upstream. `SendSimHome`: `kSendHomeNull` or `kSendHomeNullHousehold`. `Role.CreateRole`, `Role.RemoveSimFromRole`,
+`RoleManagerTask.AddMoreInWorldSims`: `kNpcPopCensus`. `SimDescription.Instantiate`: `kNpcPopCensus` or `kInstNullGuard`.
+`AddRoommate.Execute`, `Urnstone.GhostSpawn`: `kInstNullGuard`. `Services.Simulate`: `kServicesLoopGuard`.
+`Service.CreateOrUpdateServiceNpc`: `kServiceRobotNull`. DoorGen dedup reads: `kDoorBumpDedup` or `kNpcPopCensus`. So
+the Instantiate null count exists only when the census or `instnullguard` is in the package. Turning a switch on at run
+time (`fix <name> on`) needs the package value True to take effect. The selftest checks this gate in the source.
+
 ## 1. What the logs show [measured]
 
 | question | evidence | verdict |
