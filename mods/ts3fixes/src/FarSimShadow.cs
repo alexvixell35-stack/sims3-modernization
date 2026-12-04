@@ -26,6 +26,8 @@ namespace Ts3Fixes
     // in SimDescriptionId order with a count budget). EA keeps every Sim; "go-far" and "go-live" here are trace entries.
     // On: switches farsim (master) and farsimshadow, both default off, then FarSimShadow("start") (or a world load).
     // farsimwork / farsimvenue / farsimvisit / farsimdrift (default off) add those parts of the model to the comparison.
+    // farsimrecord (default off, read at shadow start): every machine call, input answer and trace line goes to ts3native.log
+    // as a "farrec" line for the offline replay (DT-1, docs/920); it needs [UserDiag] and costs about two lines per far Sim per pass.
     // Household, selected and unknown-scope Sims: excluded at every entry (the pass EP1 / EP2, the drain EP3 through
     // FsInputs.Excl, the per-frame scope poll EP6, both ids of a drift pair EP7); the test is IsPlayerSim, so
     // [Experimental] HouseholdToo is not read (docs/345 §10). Counter householdInFar must stay 0.
@@ -62,7 +64,7 @@ namespace Ts3Fixes
             public long PlaceLotSame, PlaceLotN;
         }
 
-        static FM.Machine sFs;
+        static FarSimRecord.RecMachine sFs;  // the machine behind the DT-1 recorder (docs/920), which only forwards unless farsimrecord
         static readonly Dictionary<ulong, FsSnap> sFsSnap = new Dictionary<ulong, FsSnap>();
         static readonly Dictionary<ulong, Sim> sFsSims = new Dictionary<ulong, Sim>();   // this pass's Sims by id; cleared with every table
         static readonly List<Sim> sFsPass = new List<Sim>();
@@ -110,7 +112,7 @@ namespace Ts3Fixes
                 // no sidecar in the shadow build: a per-session seed (docs/345 §14), from the clock and the world
                 c.WorldSeed = FM.M(FM.M((ulong)(uint)System.Environment.TickCount ^ ((ulong)SimClock.CurrentTicks << 20)) ^ (ulong)(uint)(int)GameUtils.GetCurrentWorld());
                 c.FarRadiusCm = FsFarRadiusCm();
-                sFs = new FM.Machine(c, new FsInputs());
+                sFs = new FarSimRecord.RecMachine(c, new FsInputs(), ShortcutOn("farsimrecord") ? new FarSimRecord.Sink(DiagLine) : null);
                 sFs.OnDrop = delegate(ulong id) { sFsSnap.Remove(id); };
                 sFsSaid = false;
                 sFsNextPass = sFsNextSample = sFsNextVenues = 0;

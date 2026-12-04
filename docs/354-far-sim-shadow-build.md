@@ -40,6 +40,7 @@ assumption of this build, listed in docs/51 §623; "not built" = left to the pac
 | `farsimvenue` | the plan has venue blocks (`FarVenue`) |
 | `farsimvisit` | the plan proposes visits (`VisitProposed`) |
 | `farsimdrift` | the snapshot keeps relationship baselines and the drift table is filled |
+| `farsimrecord` | DT-1 (docs/920): machine calls, input answers and trace as `farrec` lines in `ts3native.log` for the offline replay; read at shadow start |
 
 In this build the four feature switches only add parts of the model to the comparison. Ownership (`farsimt3`, parking,
 the alarm hold, object moves, needs phase write) is FS-6 .. FS-9; `farsim` without `farsimshadow` does nothing.
