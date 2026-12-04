@@ -586,6 +586,8 @@ namespace Ts3Fixes
             ApplyCloudedRabbitHoleLive();   // docs/370 sec. 68 (CloudedRabbitHoleLive.cs): rabbit-hole query / job-list page-in, GetJob held-Sim guard (inert while no rabbit-hole row is out)
             ApplyUnloadDesim();    // docs/370 sec. 42 (UnloadDesim.cs): unloaddesim, off; pre-hooks SimDescription.Instantiate(Lot|Vector3)/InstantiateOffScreen(Lot), Sim.MakeSimGoHome (inert without born lots)
             ApplyCloudedCensus();  // docs/370 P1 (CloudedCensus.cs): cloudedcensus, off; measurement only, a world-load handler
+            ApplyLandMemo();      // docs/984 ง2 (LandMemo.cs): landmemo / landmemoverify, off; swaps World.ArePointsConnectedByLand
+            ApplyVehPick();       // docs/984 ง3 (VehPick.cs): vehpick / vehpickhh, off; swaps Sim.GetOwnedAndUsableVehicle(Lot, bool, bool, bool, bool)
         }
 
         // issue #92 (docs/130 ยง11): each extra hook on one method is one more interpreter frame on every call through it.
@@ -2082,6 +2084,9 @@ namespace Ts3Fixes
         // [6666-6671] boxstallwait (BoxStallWait.cs, docs/987 ยง5): waits seen / capped / horse gone / NRE caught / household left waiting / errors.
         // [6660-6665] portalask (PortalAsk.cs, docs/987 ยง2): spiral refused asks / locked / bookcase refused asks / locked / household left vanilla / errors.
         // [7240-7248] ladderkeep / spiralkeep (LadderKeep.cs, docs/992; block 7240-7279): ladder kept / would (off) / exempt / too far / spiral kept /
+        // [6620-6629] landmemo (LandMemo.cs, docs/984 ง2): calls / EA calls / hits / EA us / largest EA us / EA calls >= 50 ms /
+        // verify mismatches / not memoable / clears / errors. [6630-6634] vehpick (VehPick.cs, docs/984 ง3): bike hidden / household
+        // left / would hide (off) / answer changed / errors. 6635-6659 spare (post/rworld-1204).
         // [5090-5099] familybath (FamilyBath.cs, docs/686 ยง44; reserved 2026-11-27): household members let in / would / joined Sim accepted /
         // modest / not family / door locked by the player / let in on screen / errors / lines / planner asks answered open.
         // [4590-4595] readwalk (ReadWalk.cs, docs/686 ยง22): walks to the sit slot instead of the 3-5 m walk / while the child gets in / would, off /
@@ -2461,6 +2466,10 @@ namespace Ts3Fixes
                 case "horsejumploop": return Instantiator.kHorseJumpLoop;  // ON in the v0.3.4 RC Stab1205.cs (docs/993): a cavaletti Jump that never ran is cleaned up without EA's next-jump continuation (unbounded Cleanup re-entry, StackOverflowException), NPC riders
                 case "horsejumploophh": return Instantiator.kHorseJumpLoopHh;  // the same for household and selected riders
                 case "errfirstlog": return Instantiator.kErrFirstLog;  // Stab1205.cs (docs/993): each script error's type and message noted before the handler runs, diagnostics only, off
+                case "landmemo": return Instantiator.kLandMemo;  // LandMemo.cs (docs/984 ง2)
+                case "landmemoverify": return Instantiator.kLandMemoVerify;
+                case "vehpick": return Instantiator.kVehPick;  // VehPick.cs (docs/984 ง3)
+                case "vehpickhh": return Instantiator.kVehPickHh;
                 case "cleandefer": return Instantiator.kCleanDefer;  // CleanDefer.cs (docs/686 ยง45): a Sim's own pick to clean a toilet waits while other Sims wait for that toilet, NPCs, ON (2026-11-28 import)
                 case "cleandeferhh": return Instantiator.kCleanDeferHh;  // CleanDefer.cs: the same for household and selected Sims (stands alone), ON (2026-11-28 import)
                 case "cleandeferlog": return Instantiator.kCleanDeferLog;  // CleanDefer.cs: one line per deferred, would-be, ordered or capped clean

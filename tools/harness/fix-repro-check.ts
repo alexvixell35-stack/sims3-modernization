@@ -404,6 +404,10 @@ export const EXEMPT: Record<string, string> = {
   skipworkstale: 'docs/978 section 4: needs a teen leaving a part-time job or school in the 30 sim-minutes after the shift start (no agent step drives the quit yet); rule SkipWorkStaleCore.Fire offline in tools/selftest/career2, handle and swap by SkipWorkStaleCheck',
   medalarmnull: 'docs/979: needs a doctor of emergency level (Ambitions) with a rolled emergency alarm whose description is disposed with no Sim object; EA path is a NullReferenceException read in the decompile; rule MedAlarmNullCore.Remove offline in tools/selftest/career2, census by MedAlarmNullCheck',
   houseboatlegcut: 'docs/702: unseen-NPC only (the cut exists only for an unseen NPC, which a forced seen repro cannot show); judged by the held Isla Paradiso soak A/B hblegcut1211 (counters 6941-6943, PlanFromPoint sync-plan hitches with a houseboat leg), no forced repro',
+  landmemo: 'docs/984 §2: result-identical memo of World.ArePointsConnectedByLand; LandMemoCheck run asks HasValidStreetParking twice per lot and compares every kept row with EA (spool job s1920); natural street-parking asks in any NPC car trip, no forced repro',
+  landmemoverify: DIAG,
+  vehpick: 'docs/984 §3: VehPickCheck run sets the active Sim preferred vehicle to a home-lot bike and asks GetOwnedAndUsableVehicle with bAllowBikes false (EA answers the bike, fixed answers another vehicle or none; spool job s1921); with simler90 core mod installed EA already answers right',
+  vehpickhh: 'household variant of vehpick (docs/984 §3), same check (the active Sim is household)',
 };
 
 // Every ts3fixes switch (a ShortcutOn("x") call or a SwDefault case in mods/ts3fixes/src) must be in the agent's names list,
