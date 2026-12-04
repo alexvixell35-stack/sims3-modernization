@@ -53,9 +53,14 @@ Not built, and why: per-pair reorders inside `CheckAvailability` (the expensive 
 tuning, are already memoized by `autroommemo` / `venuememo`; the rest are a few field reads), caching the meta object list
 (docs/97 R2: < 1 ms/s). The probe's cost table (§4) decides whether another exact cut is worth it.
 
-## 4. Proof
+## 4. Proof status
 
-Pending: spool A/B s1630 (Sunset Valley, `autprof` on in both arms, arms off/on ABBA, 5 min each, then `autguard-check`).
+Built from code + log evidence, **not yet run in game**. Done: Roslyn build of ts3fixes, offline self-check
+`tools/selftest/autguard` PASS, fix-repro-check / swap-stack-audit / proven-fixes / interaction-sweep-report self-checks and
+pr-preflight clean. Queued, not run: spool job `s1630-autguard` (Sunset Valley, `autprof` on in both arms, arms off/on ABBA,
+5 min each, `AutProfReport` dump per firing, then `autguard-check`). What it must show: `autguard-check` BROKEN off / FIXED
+on; ms per search and pairs per search within noise between arms; household pick histograms the same (TVD near 0, no
+chi-square difference); EA local catches (6065) and the cost table per definition type for the next cut.
 
 ## 5. Siblings
 
