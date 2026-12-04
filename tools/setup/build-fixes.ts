@@ -340,6 +340,7 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
     <kFightOrphanWait value="True" />
     <kPoolNoLane value="True" />
     <kAutonomyFailCooldown value="True" />
+    <kAutonomyFailCooldownHh value="False" />
     <kVenuePickTime value="True" />
     <kVenuePickFast value="False" />
     <kFireworksFizzle value="True" />

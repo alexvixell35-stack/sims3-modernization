@@ -33,7 +33,8 @@ namespace Ts3Fixes
     //   gives the PieMenuChoices search UserDirected); player-queued interactions never pass this method and are never
     //   counted (not Autonomous). A refused offer is only a pick autonomy does not make: no route, plan or running interaction
     //   changes. Household rule: it is still a skip, so household, selected and unknown-scope Sims (IsPlayerSim, not the
-    //   HouseholdToo-liftable HouseholdExempt) are never recorded or refused; their failures are only counted [1364].
+    //   HouseholdToo-liftable HouseholdExempt) are never recorded or refused; their failures are only counted [1364]
+    //   (autonomyfailcooldownhh, below, lifts this).
     // - A continuation counts against the autonomous interaction that pushed it (2026-11-18): EA's continuation takes the
     //   pusher's GroupId (InteractionQueue.PushAsContinuation -> SetAsContinuation) [verified, decompiled]. Sim+MopBurntTiles
     //   (target the Sim) pushes Terrain.MopBurnt and itself ends succeeded, so a success with a continuation of its group
@@ -81,6 +82,23 @@ namespace Ts3Fixes
     //   cancel), EA's own Pianist.TakeABreak (the AskToTakeBreak social's call) pauses the re-push for kAfcPianistBreakMin
     //   sim-minutes; the next role pass retries. Household and selected Sims are never touched (IsPlayerSim); gated by this
     //   switch.
+    // - Household (2026-12-04, autonomyfailcooldownhh, tuning kAutonomyFailCooldownHh, off; needs autonomyfailcooldown).
+    //   12-03/12-04 natural runs, failed plans of one household Sim per hour [verified, logs]: IP a pet's RunAround
+    //   477-570; BP a pet's RunAround 151-180, DoggyGetInPool 90-92, DoggySwimAround 83-96, DrinkPuddle 71-87 (one goal),
+    //   a Sim's GetInPool 88-94; SV a pet's RunAround 52-157; TB DoLaundry 15-49 per Sim on 5 Sims. All EA code, no copy
+    //   of ours [verified, decompiled]: Sim+RunAround's circular path (GameObject.CreateCircularPath) plans one radial
+    //   goal per ring point around the pet, every one fails in a room smaller than the ring, and Run returns false;
+    //   DoggyGetInPool.Run is one PlanToSlot; Sim+DrinkPuddle pushes Terrain.DrinkPuddle on the first valid puddle of
+    //   the lot with no reach test (the continuation rule above puts its failure on the pusher); WashingMachine+DoLaundry
+    //   goes on to the next hamper after a failed route. EA remembers none of it, so autonomy picks each again. NRaas
+    //   Overwatch's Stuck Check V2 counts every failed plan of a Sim that stays put and resets it (docs/07) [inferred
+    //   for these loops: no log line records a reset]. With the switch on, household, selected and unknown-scope Sims
+    //   are recorded and refused like NPCs (the player's own commands never pass the scoring call). Off: unchanged,
+    //   counted [1364] only. Not covered: DoggySwimAround (Hidden alarm push [1369]; its Run tries every wander
+    //   whatever the last one did), a RunAround that ends succeeded after failed sub-paths, LookOutWindow (above).
+    //   Limit: the refusal lasts kAfcLenMin even when the way opens earlier (a moved object), also for a need object;
+    //   the player's own commands are never refused.
+    //   Harness check: AfcHhCheck ("push", "result"), repros afc-hh-force and afc-hh-natural.
     // In memory only (never saved), capped, cleared at world quit and load.
     // Counters [1360] autonomous offers refused, [1361] would have been refused (switch off), [1362] route failures recorded,
     // [1363] cooldowns started, [1364] route failures of a household, selected or unknown-scope Sim not recorded, [1365] errors, [1366] route failures of a
@@ -88,6 +106,8 @@ namespace Ts3Fixes
     // route failures not counted after a locked door, [1369] route failures of a Hidden (script-pushed) head not recorded,
     // [1374] route failures of a head not made by an autonomy search (search type None) not recorded, [1375] NPC pianist
     // breaks after a failed PianistPerform route.
+    // [6180] household offers refused (autonomyfailcooldownhh on), [6181] household offers that would have been refused (rows
+    // of an on phase, a switch off), [6182] household cooldowns started, [6183] household all-targets cooldowns started.
     // One "routefail autonomyfailcooldown:" line per new cooldown (first kAfcLines): the
     // "routefail" prefix has its own ts3native cap (userdiag.cpp); plain lines share one 400-line cap that play/nearvenue/
     // iaoutcome lines use up early (etl14d j: capped at log line 1709, first cooldown at 19041, 0 lines). Self-test:
@@ -162,7 +182,7 @@ namespace Ts3Fixes
                 if (s == null) return false;
                 bool have = sAfcRows.TryGetValue(s.ObjectId.Value, out rows);
                 if (sAfcDefRows.Count > 0 && sAfcDefRows.TryGetValue(s.ObjectId.Value, out drows)) have = true;
-                if (!have || IsPlayerSim(s)) return false;  // a Sim that joined the household after its rows were made
+                if (!have) return false;
                 IGameObject t = p.Target;
                 InteractionDefinition d = p.InteractionDefinition;
                 if (t == null || d == null) return false;
@@ -174,9 +194,10 @@ namespace Ts3Fixes
                     cool = dr != null && dr.Cooling(now, AfcLen());  // the definition on every target (3 distinct targets failed)
                 }
                 if (!cool) return false;
-                if (!ShortcutOn("autonomyfailcooldown")) { PatchCounters()[1361]++; return false; }
-                PatchCounters()[1360]++;
-                return true;
+                // household rule: a household, selected or unknown-scope Sim (also one that joined after its rows were made) only with autonomyfailcooldownhh
+                int v = AfcRow.Verdict(ShortcutOn("autonomyfailcooldown"), IsPlayerSim(s), ShortcutOn("autonomyfailcooldownhh"));
+                PatchCounters()[AfcRow.VerdictCounter(v)]++;
+                return AfcRow.Refused(v);
             }
             catch (Exception) { PatchCounters()[1365]++; return false; }
         }
@@ -258,7 +279,8 @@ namespace Ts3Fixes
                 bool recentLock = sAfcLock.Count > 0 && sAfcLock.TryGetValue(sid, out lockAt) && SimClock.CurrentTicks - lockAt < SimClock.ConvertToTicks(kAfcLockMin, TimeUnit.Minutes);
                 if (recentLock && (routeFailed || planFail)) PatchCounters()[1368]++;
                 if (!AfcRow.CountsAsRouteFailure(true, i.Cancelled, a.HasExitReason(ExitReason.CancelExternal), routeFailed, planFail, recentLock)) return;
-                if (IsPlayerSim(a)) { PatchCounters()[1364]++; return; }  // household rule (header): never recorded
+                bool hh = IsPlayerSim(a);
+                if (hh) { PatchCounters()[1364]++; if (!ShortcutOn("autonomyfailcooldownhh")) return; }  // household rule (header): recorded only with the hh switch
                 List<AfcRow> rows = null;
                 if (!sAfcRows.TryGetValue(sid, out rows))
                 {
@@ -277,8 +299,7 @@ namespace Ts3Fixes
                     rows.Add(r);
                 }
                 int[] c = PatchCounters();
-                c[1362]++;
-                if (row == AfcRow.kPusher) c[1366]++;
+                if (!hh) { c[1362]++; if (row == AfcRow.kPusher) c[1366]++; }  // household failures stay in [1364]
                 long now = SimClock.CurrentTicks;
                 bool one = r.Fail(now, AfcWin(), AfcLen());
                 AfcDefRow dr = null;
@@ -286,10 +307,11 @@ namespace Ts3Fixes
                 if (!one && !all) return;
                 if (one && r.Until > sAfcUntilMax) sAfcUntilMax = r.Until;
                 if (all && dr.Until > sAfcUntilMax) sAfcUntilMax = dr.Until;
-                if (one) c[1363]++;
-                if (all) c[1367]++;
+                if (one) c[hh ? 6182 : 1363]++;
+                if (all) c[hh ? 6183 : 1367]++;
                 string who = a.FullName + ", " + what + " on " + t.GetType().Name + " 0x" + t.ObjectId.Value.ToString("X");
-                string last = " (last " + (planFail ? pf.Value.ToString() : "RouteFailed") + "), autonomous offers " + (ShortcutOn("autonomyfailcooldown") ? "refused" : "would be refused (switch off)");
+                string last = " (last " + (planFail ? pf.Value.ToString() : "RouteFailed") + "), " + (hh ? "household, " : "") + "autonomous offers "
+                    + AfcRow.VerdictText(AfcRow.Verdict(ShortcutOn("autonomyfailcooldown"), hh, ShortcutOn("autonomyfailcooldownhh")));
                 // "routefail" prefix: ts3native's own line cap (header); no ", route " in the line, so no job fields are appended
                 if (one && sAfcLogged < kAfcLines)
                 {
@@ -303,6 +325,38 @@ namespace Ts3Fixes
                 }
             }
             catch (Exception) { PatchCounters()[1365]++; }
+        }
+
+        // Harness check (test only, agent reflect_call), on the active Sim's lot:
+        //   push    queues EA's MopBurntTiles on every household Sim there as an autonomy pick (search type Autonomy, so its
+        //           failed MopBurnt continuation counts on it); BurntTileCheck's push has search type None and never counts
+        //   result  counters 1360-1365 and 6180-6183
+        public static object AfcHhCheck(string what)
+        {
+            int[] c = PatchCounters();
+            if (what == "result")
+                return "autonomyfailcooldownhh: refused 6180=" + c[6180] + ", would 6181=" + c[6181] + ", cooldowns 6182=" + c[6182] + ", all targets 6183=" + c[6183]
+                    + ", household failures 1364=" + c[1364] + ", errors 1365=" + c[1365] + ", npc refused 1360=" + c[1360] + ", npc cooldowns 1363=" + c[1363]
+                    + " (switches " + (ShortcutOn("autonomyfailcooldown") ? "on" : "off") + " / hh " + (ShortcutOn("autonomyfailcooldownhh") ? "on" : "off") + ")";
+            if (what != "push") return "autonomyfailcooldownhh <push|result>";
+            Sim sim = Sim.ActiveActor;
+            Lot lot = sim != null ? sim.LotCurrent : null;
+            if (lot == null || lot.IsWorldLot) return "autonomyfailcooldownhh check: no active Sim on a lot";
+            InteractionDefinition def = Sim.MopBurntTiles.Singleton as InteractionDefinition;
+            if (def == null) return "autonomyfailcooldownhh check: MopBurntTiles is not an InteractionDefinition";
+            int n = 0, skipped = 0, noIa = 0, refused = 0;
+            foreach (Sim s in lot.GetSims())
+            {
+                if (s == null || s.Household != sim.Household || s.IsPet) { skipped++; continue; }
+                InteractionInstanceParameters p = new InteractionInstanceParameters(new InteractionObjectPair(def, s), s,
+                    new InteractionPriority(InteractionPriorityLevel.Autonomous), AutonomySearchType.Autonomy, InteractionFlags.Autonomous, new GameObjectHit(GameObjectHitType.Object), null, false);
+                InteractionInstance ii = def.CreateInstanceFromParameters(ref p);
+                if (ii == null) noIa++;
+                else if (s.InteractionQueue.Add(ii)) n++;
+                else refused++;
+            }
+            return "autonomyfailcooldownhh: MopBurntTiles queued as an autonomy pick for " + n + " household Sims on lot " + lot.LotId.ToString("X")
+                + " (skipped " + skipped + ", no instance " + noIa + ", queue refused " + refused + ")";
         }
 
         // made by an autonomy search (EA's origin label, header); an unreadable instance counts as one (the old behaviour)

@@ -136,6 +136,17 @@ static class AutonomyFailCooldownTest
                 Check(row.Cooling(now, L) == cool, "random cooling " + round + "/" + i);
             }
         }
+        // autonomyfailcooldownhh: a household row refuses only with both switches on, and counts apart from NPC rows
+        Check(AfcRow.Verdict(true, false, false) == AfcRow.kRefuse && AfcRow.Verdict(true, false, true) == AfcRow.kRefuse, "NPC row, switch on: refused, hh switch irrelevant");
+        Check(AfcRow.Verdict(false, false, true) == AfcRow.kWould, "NPC row, switch off: would");
+        Check(AfcRow.Verdict(true, true, true) == AfcRow.kRefuseHh, "household row, both switches on: refused");
+        Check(AfcRow.Verdict(true, true, false) == AfcRow.kWouldHh && AfcRow.Verdict(false, true, true) == AfcRow.kWouldHh && AfcRow.Verdict(false, true, false) == AfcRow.kWouldHh,
+            "household row, either switch off: not refused");
+        Check(AfcRow.Refused(AfcRow.kRefuse) && AfcRow.Refused(AfcRow.kRefuseHh) && !AfcRow.Refused(AfcRow.kWould) && !AfcRow.Refused(AfcRow.kWouldHh), "only the two refuse verdicts refuse");
+        Check(AfcRow.VerdictCounter(AfcRow.kRefuse) == 1360 && AfcRow.VerdictCounter(AfcRow.kWould) == 1361 && AfcRow.VerdictCounter(AfcRow.kRefuseHh) == 6180
+            && AfcRow.VerdictCounter(AfcRow.kWouldHh) == 6181, "verdict counters: NPC 1360/1361, household 6180/6181");
+        Check(AfcRow.VerdictText(AfcRow.kRefuseHh) == "refused" && AfcRow.VerdictText(AfcRow.kWould) == "would be refused (switch off)"
+            && AfcRow.VerdictText(AfcRow.kWouldHh) == "would be refused (household, switch off)", "verdict text");
         Console.WriteLine(sFail == 0 ? "autonomyfailcooldown self-test: OK" : "autonomyfailcooldown self-test: " + sFail + " FAILED");
         return sFail == 0 ? 0 : 1;
     }

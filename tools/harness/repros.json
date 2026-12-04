@@ -183063,6 +183063,124 @@
     ]
   },
   {
+    "id": "afc-hh-force",
+    "bug": "EA autonomy keeps no per-Sim memory of a failed route (one sim-minute block on the object for every Sim), so a household Sim picks the same failing interaction again: 12-03/12-04 natural logs, failed plans of one household Sim per hour: IP a pet's RunAround 477-570, BP a pet's RunAround 151-180 / DoggyGetInPool 90-92 / DrinkPuddle 71-87 and a Sim's GetInPool 88-94, SV MopBurnt 174-620, TB DoLaundry 15-49 per Sim; NRaas Overwatch's Stuck Check V2 counts the failed plans of a Sim that stays put and resets it (attribution inferred: no reset log line)",
+    "fix": "ts3fixes AutonomyFailCooldown.cs, switch autonomyfailcooldownhh (default off, needs autonomyfailcooldown): the existing cooldown (2 failed routes of one autonomous interaction on one target within 60 sim-minutes refuse that autonomous offer for 120) also records and refuses household, selected and unknown-scope Sims. Counters 6180-6183",
+    "save": "Baseline-SV-Spring",
+    "note": "Forced arm. Needs the active household on its lot with the 80 unreachable burnt tiles (all L2). burnttilefloor and mopunreachable are switched off so EA's own run fails at the first tile (2 plans) each time. AfcHhCheck push queues EA's MopBurntTiles as an autonomy pick (search type Autonomy); its MopBurnt continuation fails and counts on the pusher. Three pushes 20 s apart: two failures of one Sim start its cooldown, then autonomy's own MopBurntTiles offers are refused.",
+    "expect": "on: one \"routefail autonomyfailcooldown: <Sim>, MopBurntTiles via MopBurnt on Sim 0x...: 2 failed routes within 60 sim-minutes (last ...), household, autonomous offers refused for 120 sim-minutes\" line per household Sim that failed twice; result: cooldowns 6182 >= 1, refused 6180 >= 1, errors 1365 0. off (autonomyfailcooldownhh false): no household line, 6180 and 6182 stay 0, household failures 1364 >= 2",
+    "steps": [
+      {
+        "cmd": "patches",
+        "args": {
+          "autonomyfailcooldownhh": true,
+          "burnttilefloor": false,
+          "mopunreachable": false
+        },
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.AfcHhCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "note": "counters before"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.AfcHhCheck",
+          "args": [
+            "push"
+          ]
+        },
+        "note": "try 1: MopBurntTiles as an autonomy pick on every household Sim on the lot",
+        "waitS": 20
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.AfcHhCheck",
+          "args": [
+            "push"
+          ]
+        },
+        "note": "try 2",
+        "waitS": 20
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.AfcHhCheck",
+          "args": [
+            "push"
+          ]
+        },
+        "note": "try 3 (a Sim that was busy during an earlier try)",
+        "waitS": 40
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.AfcHhCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "note": "counters after: cooldowns 6182 >= 1, refused 6180 >= 1, errors 1365 0"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "autonomyfailcooldownhh": false,
+          "burnttilefloor": true,
+          "mopunreachable": true
+        },
+        "note": "back to the defaults"
+      }
+    ]
+  },
+  {
+    "id": "afc-hh-natural",
+    "bug": "EA autonomy keeps no per-Sim memory of a failed route (one sim-minute block on the object for every Sim), so a household Sim picks the same failing interaction again: 12-03/12-04 natural logs, failed plans of one household Sim per hour: IP a pet's RunAround 477-570, BP a pet's RunAround 151-180 / DoggyGetInPool 90-92 / DrinkPuddle 71-87 and a Sim's GetInPool 88-94, SV MopBurnt 174-620, TB DoLaundry 15-49 per Sim; NRaas Overwatch's Stuck Check V2 counts the failed plans of a Sim that stays put and resets it (attribution inferred: no reset log line)",
+    "fix": "ts3fixes AutonomyFailCooldown.cs, switch autonomyfailcooldownhh (default off, needs autonomyfailcooldown): the existing cooldown (2 failed routes of one autonomous interaction on one target within 60 sim-minutes refuse that autonomous offer for 120) also records and refuses household, selected and unknown-scope Sims. Counters 6180-6183",
+    "note": "Natural-play arm, any save: switches autonomyfailcooldownhh on and reads the counters once; no push, the Sims fail on their own. Cleanup only runs on a failed step, so the switch stays on for the natural play. Compare per household Sim and interaction the routefail lines of the job's ts3native.log with the 12-03/12-04 natural runs of the same save, and WishVariety's rebuild lines (Overwatch resets).",
+    "expect": "on: afchh_cooldowns >= 1 where the save has a household loop (SV MopBurntTiles, BP pet pool and puddle, IP pet RunAround, TB laundry), afchh_refused > 0 after it, afchh_errors 0; fewer routefail lines of the cooled interaction per hour than the runs without the switch; fewer household rebuilds",
+    "steps": [
+      {
+        "cmd": "patches",
+        "args": {
+          "autonomyfailcooldownhh": true
+        },
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.AfcHhCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "note": "counters at the start"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "autonomyfailcooldownhh": false
+        },
+        "note": "back to the default (off)"
+      }
+    ]
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",

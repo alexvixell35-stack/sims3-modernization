@@ -69,6 +69,20 @@ namespace Ts3Fixes
         // an autonomy scoring call may be refused: the search's flags say autonomous and not user-directed (EA:
         // Autonomy.GetDefaultSearchFlags gives PieMenuChoices UserDirected, every other search Autonomous)
         public static bool AutonomousOffer(bool autonomousFlag, bool userDirectedFlag) { return autonomousFlag && !userDirectedFlag; }
+
+        // What a cooling row does to an offer. household = household, selected or unknown scope: refused only with both switches on.
+        public const int kRefuse = 0, kWould = 1, kRefuseHh = 2, kWouldHh = 3;
+        public static int Verdict(bool on, bool household, bool hhOn)
+        {
+            if (household) return on && hhOn ? kRefuseHh : kWouldHh;
+            return on ? kRefuse : kWould;
+        }
+        public static bool Refused(int verdict) { return verdict == kRefuse || verdict == kRefuseHh; }
+        public static int VerdictCounter(int verdict) { return verdict == kRefuse ? 1360 : verdict == kWould ? 1361 : verdict == kRefuseHh ? 6180 : 6181; }
+        public static string VerdictText(int verdict)
+        {
+            return Refused(verdict) ? "refused" : verdict == kWould ? "would be refused (switch off)" : "would be refused (household, switch off)";
+        }
     }
 
     // One row per Sim and interaction definition type (2026-11-18): the distinct targets whose route failed inside the window,
