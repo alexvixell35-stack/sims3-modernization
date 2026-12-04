@@ -15,7 +15,7 @@
 // 150 m apart; a named area, e.g. "services", clashes with the same name) and no shared Sims, total minutes within --max-min.
 // Jobs run one after another inside the load (the agent mailbox takes one command at a time); a job with two arms A,B fires
 // A,B,B,A (repro-loop.ts ABBA order) and REPEAT times that cycle.
-import { execFileSync, spawnSync } from 'node:child_process';
+import { spawnSync } from 'node:child_process';
 import { existsSync, mkdirSync, readdirSync, readFileSync, renameSync, statSync, writeFileSync, appendFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { basename, join, resolve } from 'node:path';
@@ -182,7 +182,7 @@ async function drive(planFile: string) {
   const t = { driveStart: Date.now(), saveLoaded: 0, jobs: {} as Record<string, number> };
   if (plan.save !== ANY) {
     // one save load for the whole pack (repro.ts run would load it once per repro)
-    const r = spawnSync(process.execPath, [join(ROOT, 'tools', 'harness', 'cycle.ts'), '--save', `${plan.save}.sims3`], { encoding: 'utf8', timeout: 1200_000 });
+    const r = spawnSync(process.execPath, [join(ROOT, 'tools', 'harness', 'cycle.ts'), '--save', `${plan.save}.sims3`], { encoding: 'utf8', timeout: 1200_000, windowsHide: true });
     tl(`save ${plan.save} load exit ${r.status}`);
     if (r.status !== 0) { tl('save load failed: every job VOID'); writeFileSync(join(planFile, '..', 'timing.json'), JSON.stringify(t)); return; }
     t.saveLoaded = Date.now();
@@ -198,7 +198,7 @@ async function drive(planFile: string) {
       if (j.repros) {
         for (const id of j.repros) {
           const a = ['tools/harness/repro.ts', 'run', id, '--no-load', ...(set.length ? ['--set', set.map(([k, v]) => `${k}=${v}`).join(',')] : [])];
-          const r = spawnSync(process.execPath, a, { cwd: j.repo, encoding: 'utf8', timeout: cap * 1000 });
+          const r = spawnSync(process.execPath, a, { cwd: j.repo, encoding: 'utf8', timeout: cap * 1000, windowsHide: true });
           out += `$ node ${a.join(' ')}\n${r.stdout ?? ''}${r.stderr ?? ''}exit ${r.status ?? 'timeout'}\n`;
           pass &&= r.status === 0;
         }
