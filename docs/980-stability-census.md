@@ -121,6 +121,24 @@ Limits: the first `ret` of a linear disassembly (a function with an early `ret` 
 naked `__asm` calls are not covered. In S3SS 1.6.3 itself the other crash-log calls (`openSection` / `closeSection`, one
 argument, `ret 4`) are right; only the three `writeLine` sites are wrong (§3).
 
+## 5b. B5 code pass (2026-12-04, Ghidra headless + objdump, no fix built)
+
+The six B5 faults are six different sites, each seen once [verified: grep of every log, each address in 1 game]:
+- `0x007F56A2` (12-04, Bridgeport storm 1 min): `FUN_007F5400` pops a node from a worklist deque and walks nested hash maps
+  (node -> type key `0x011D8C70` -> id); the inner map's bucket entry points into a decommitted page (`0x93ABEC64`, MEM_RESERVE):
+  a map node freed while still linked. Caller `0x80295F`.
+- `0x00800AD0` (11-28): `0x800AC0` walks the SACS Walker message list (`Walker+0x58`, `SACS/Walker/mMessageQueue`); it calls each
+  message's handler, then reads `node->next` (`0x800AF4` / `0x800B13`). `edi = 0` there: the node was gone after the handler.
+  A handler that changes the queue during the walk fits [inferred]; callers `0x801573`, `0x8030B5`, `0x803ABD`.
+- `0x004E5200` / `0x004E521D` (11-26, 12-03): EA Free on a chunk with a bad header, from SACS teardown (`0x801645` Walker deleting
+  dtor in the 11-26 stack) and from `0x53B170`.
+- `0x0081C944`, `0x004E6378`: one each, older builds.
+
+So B5 is a family of SACS / heap use-after-free sites, not one bug. No source guard is built: none of the sites shows who frees
+the block, and a guard on a guess would change animation behaviour. Confirmation run s1471 (`ts3-runs/s1471-go.sh`: Bridgeport
+storm seed 156 as the two 0.36.308 hits, shipped ini + `[UafCheck] Enabled=1` + `[Float5Free] Enabled=1 Guard=0`, 8 loads) is
+queued; a `uaf: write after free` line or a fault reading `0xFEEEFEEE` names the block and its free stack.
+
 ## 6. Next
 
 - B5 (SACS / EA heap, early live mode, Bridgeport): the remaining EA crash on current builds. Next step: run Bridgeport loads
