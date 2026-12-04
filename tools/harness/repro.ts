@@ -154,6 +154,15 @@ for (const s of r.steps ?? []) {
     while (!ok(last = await ag(u.cmd, u.args ?? {}))) {
       const why = await guard();
       if (why) await fail(`${stamp()} FAIL: ${why}`);
+      // "retryOn": {"path","matches","maxS"}: a failOn answer whose text at path matches is a transient refusal (P1 page-out of a lot a Sim is routing near): re-send the step every everyS until maxS, then FAIL as before
+      const ro = u.retryOn, rt = ro && u.failOn && get(last?.result, u.failOn) ? String(get(last.result, ro.path) ?? '') : '';
+      if (ro && rt && new RegExp(ro.matches).test(rt) && Date.now() - t0 <= (ro.maxS ?? 60) * 1000) {
+        console.log(`${stamp()}   retry: ${rt.slice(0, 200)}`);
+        await sleep((u.everyS ?? 5) * 1000);
+        await ag(s.cmd, args);
+        await sleep(2000); // let State leave the refused answer
+        continue;
+      }
       if (u.failOn && get(last?.result, u.failOn)) await fail(`${stamp()} FAIL: ${s.cmd} ${u.failOn}: ${JSON.stringify(last.result).slice(0, 400)}`);
       if (Date.now() - t0 > (u.maxS ?? 300) * 1000) await fail(`${stamp()} FAIL: ${u.hollow ? `hollow repro: ${u.hollow}; ` : ''}${s.cmd} until ${JSON.stringify(u.all)} not met in ${u.maxS ?? 300} s: ${JSON.stringify(show(last?.result, u.show) ?? last?.error).slice(0, u.show ? 1200 : 2000)}`); // 2000: a timed-out poll keeps the whole state (travel_state travel_phase / inworld_post_init were cut at 200)
       await sleep((u.everyS ?? 5) * 1000);

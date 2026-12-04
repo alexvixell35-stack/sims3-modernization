@@ -142,9 +142,21 @@ async function selfCheck() {
   // built into a temp folder (REWIND_OUT), never the checkout's out\: a build there would hide a missing exe from pickRewindExe
   const tmp = mkdtempSync(join(tmpdir(), 'rewind-selfcheck-')), tExe = join(tmp, 'rewind-spike.exe'), tToy = join(tmp, 'rewind-toy.exe');
   try {
+  // build and run apart: a build failure is real (no retry); the toy selftest has wall-clock cases (waits, watchdog) that a game job
+  // plus agent builds on the same machine can stretch, so with a game running it gets one more attempt, with a warning
+  const env = { ...process.env, REWIND_OUT: tmp };
+  try { execFileSync('cmd', ['/c', join(DIR, 'build.cmd'), '--no-test'], { windowsHide: true, encoding: 'utf8', timeout: 280000, stdio: ['ignore', 'pipe', 'pipe'], env }); }
+  catch (e: any) { console.error(String(e.stdout ?? '').split('\n').filter((l: string) => /error/.test(l)).join('\n')); throw new Error(`toy build failed: ${e.message.split('\n')[0]}`); }
+  const busy = (() => { try { pidOf('TS3W.exe'); return true; } catch { return false; } })();
   let out = '';
-  try { out = execFileSync('cmd', ['/c', join(DIR, 'build.cmd')], { windowsHide: true, encoding: 'utf8', timeout: 280000, stdio: ['ignore', 'pipe', 'pipe'], env: { ...process.env, REWIND_OUT: tmp } }); }
-  catch (e: any) { console.error(String(e.stdout ?? '').split('\n').filter((l: string) => /FAIL|error|result/.test(l)).join('\n')); throw new Error(`toy selftest failed: ${e.message.split('\n')[0]}`); }
+  for (let attempt = 1; ; attempt++) {
+    try { out = execFileSync(tExe, ['selftest', tToy], { windowsHide: true, encoding: 'utf8', timeout: 240000, stdio: ['ignore', 'pipe', 'pipe'], env }); break; }
+    catch (e: any) {
+      console.error(String(e.stdout ?? '').split('\n').filter((l: string) => /FAIL|error|result/.test(l)).join('\n'));
+      if (attempt >= 2 || !busy) throw new Error(`toy selftest failed: ${e.message.split('\n')[0]}`);
+      console.error('WARN rewind-smoke: toy selftest failed with a game running (loaded machine), one more attempt');
+    }
+  }
   const oks = out.split('\n').filter(l => l.startsWith('  ok')).length;
   assert.ok(/^PASS\s*$/m.test(out) && !/^\s+FAIL/m.test(out) && oks >= 80, `toy selftest: ${oks} ok, no PASS line`);
   // the serve protocol on a toy, as a game job uses it

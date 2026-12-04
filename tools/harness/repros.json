@@ -133110,6 +133110,11 @@
             }
           ],
           "failOn": "failed",
+          "retryOn": {
+            "path": "result",
+            "matches": "^p1: RESULT REFUSED .*a Sim is routing",
+            "maxS": 60
+          },
           "everyS": 2,
           "maxS": 240
         },
@@ -133235,6 +133240,11 @@
             }
           ],
           "failOn": "failed",
+          "retryOn": {
+            "path": "result",
+            "matches": "^p1: RESULT REFUSED .*a Sim is routing",
+            "maxS": 60
+          },
           "everyS": 2,
           "maxS": 240
         },
@@ -133360,6 +133370,11 @@
             }
           ],
           "failOn": "failed",
+          "retryOn": {
+            "path": "result",
+            "matches": "^p1: RESULT REFUSED .*a Sim is routing",
+            "maxS": 60
+          },
           "everyS": 2,
           "maxS": 240
         },
@@ -133485,6 +133500,11 @@
             }
           ],
           "failOn": "failed",
+          "retryOn": {
+            "path": "result",
+            "matches": "^p1: RESULT REFUSED .*a Sim is routing",
+            "maxS": 60
+          },
           "everyS": 2,
           "maxS": 240
         },
@@ -133610,6 +133630,11 @@
             }
           ],
           "failOn": "failed",
+          "retryOn": {
+            "path": "result",
+            "matches": "^p1: RESULT REFUSED .*a Sim is routing",
+            "maxS": 60
+          },
           "everyS": 2,
           "maxS": 240
         },
@@ -133735,6 +133760,11 @@
             }
           ],
           "failOn": "failed",
+          "retryOn": {
+            "path": "result",
+            "matches": "^p1: RESULT REFUSED .*a Sim is routing",
+            "maxS": 60
+          },
           "everyS": 2,
           "maxS": 240
         },
@@ -134508,6 +134538,11 @@
             }
           ],
           "failOn": "failed",
+          "retryOn": {
+            "path": "result",
+            "matches": "^p1: RESULT REFUSED .*a Sim is routing",
+            "maxS": 60
+          },
           "everyS": 2,
           "maxS": 240
         },
@@ -134633,6 +134668,11 @@
             }
           ],
           "failOn": "failed",
+          "retryOn": {
+            "path": "result",
+            "matches": "^p1: RESULT REFUSED .*a Sim is routing",
+            "maxS": 60
+          },
           "everyS": 2,
           "maxS": 240
         },
@@ -134788,6 +134828,11 @@
             }
           ],
           "failOn": "failed",
+          "retryOn": {
+            "path": "result",
+            "matches": "^p1: RESULT REFUSED .*a Sim is routing",
+            "maxS": 60
+          },
           "everyS": 2,
           "maxS": 240
         },
@@ -134913,6 +134958,11 @@
             }
           ],
           "failOn": "failed",
+          "retryOn": {
+            "path": "result",
+            "matches": "^p1: RESULT REFUSED .*a Sim is routing",
+            "maxS": 60
+          },
           "everyS": 2,
           "maxS": 240
         },
@@ -135038,6 +135088,11 @@
             }
           ],
           "failOn": "failed",
+          "retryOn": {
+            "path": "result",
+            "matches": "^p1: RESULT REFUSED .*a Sim is routing",
+            "maxS": 60
+          },
           "everyS": 2,
           "maxS": 240
         },
@@ -135193,6 +135248,11 @@
             }
           ],
           "failOn": "failed",
+          "retryOn": {
+            "path": "result",
+            "matches": "^p1: RESULT REFUSED .*a Sim is routing",
+            "maxS": 60
+          },
           "everyS": 2,
           "maxS": 240
         },
@@ -135318,6 +135378,11 @@
             }
           ],
           "failOn": "failed",
+          "retryOn": {
+            "path": "result",
+            "matches": "^p1: RESULT REFUSED .*a Sim is routing",
+            "maxS": 60
+          },
           "everyS": 2,
           "maxS": 240
         },
@@ -135443,6 +135508,11 @@
             }
           ],
           "failOn": "failed",
+          "retryOn": {
+            "path": "result",
+            "matches": "^p1: RESULT REFUSED .*a Sim is routing",
+            "maxS": 60
+          },
           "everyS": 2,
           "maxS": 240
         },
@@ -135646,6 +135716,11 @@
             }
           ],
           "failOn": "failed",
+          "retryOn": {
+            "path": "result",
+            "matches": "^p1: RESULT REFUSED .*a Sim is routing",
+            "maxS": 60
+          },
           "everyS": 2,
           "maxS": 240
         },
@@ -135921,6 +135996,11 @@
             }
           ],
           "failOn": "failed",
+          "retryOn": {
+            "path": "result",
+            "matches": "^p1: RESULT REFUSED .*a Sim is routing",
+            "maxS": 60
+          },
           "everyS": 2,
           "maxS": 240
         },
@@ -136420,6 +136500,11 @@
             }
           ],
           "failOn": "failed",
+          "retryOn": {
+            "path": "result",
+            "matches": "^p1: RESULT REFUSED .*a Sim is routing",
+            "maxS": 60
+          },
           "everyS": 2,
           "maxS": 240
         },
@@ -140645,6 +140730,11 @@
             }
           ],
           "failOn": "failed",
+          "retryOn": {
+            "path": "result",
+            "matches": "^p1: RESULT REFUSED .*a Sim is routing",
+            "maxS": 60
+          },
           "everyS": 2,
           "maxS": 240
         },
@@ -140770,6 +140860,11 @@
             }
           ],
           "failOn": "failed",
+          "retryOn": {
+            "path": "result",
+            "matches": "^p1: RESULT REFUSED .*a Sim is routing",
+            "maxS": 60
+          },
           "everyS": 2,
           "maxS": 240
         },
@@ -142668,6 +142763,11 @@
             }
           ],
           "failOn": "failed",
+          "retryOn": {
+            "path": "result",
+            "matches": "^p1: RESULT REFUSED .*a Sim is routing",
+            "maxS": 60
+          },
           "everyS": 2,
           "maxS": 240
         },
@@ -144580,6 +144680,11 @@
             }
           ],
           "failOn": "failed",
+          "retryOn": {
+            "path": "result",
+            "matches": "^p1: RESULT REFUSED .*a Sim is routing",
+            "maxS": 60
+          },
           "everyS": 2,
           "maxS": 240
         },
@@ -144705,6 +144810,11 @@
             }
           ],
           "failOn": "failed",
+          "retryOn": {
+            "path": "result",
+            "matches": "^p1: RESULT REFUSED .*a Sim is routing",
+            "maxS": 60
+          },
           "everyS": 2,
           "maxS": 240
         },
@@ -146670,6 +146780,11 @@
             }
           ],
           "failOn": "failed",
+          "retryOn": {
+            "path": "result",
+            "matches": "^p1: RESULT REFUSED .*a Sim is routing",
+            "maxS": 60
+          },
           "everyS": 2,
           "maxS": 240
         },
@@ -146825,6 +146940,11 @@
             }
           ],
           "failOn": "failed",
+          "retryOn": {
+            "path": "result",
+            "matches": "^p1: RESULT REFUSED .*a Sim is routing",
+            "maxS": 60
+          },
           "everyS": 2,
           "maxS": 240
         },
@@ -146980,6 +147100,11 @@
             }
           ],
           "failOn": "failed",
+          "retryOn": {
+            "path": "result",
+            "matches": "^p1: RESULT REFUSED .*a Sim is routing",
+            "maxS": 60
+          },
           "everyS": 2,
           "maxS": 240
         },
@@ -147135,6 +147260,11 @@
             }
           ],
           "failOn": "failed",
+          "retryOn": {
+            "path": "result",
+            "matches": "^p1: RESULT REFUSED .*a Sim is routing",
+            "maxS": 60
+          },
           "everyS": 2,
           "maxS": 240
         },
@@ -147290,6 +147420,11 @@
             }
           ],
           "failOn": "failed",
+          "retryOn": {
+            "path": "result",
+            "matches": "^p1: RESULT REFUSED .*a Sim is routing",
+            "maxS": 60
+          },
           "everyS": 2,
           "maxS": 240
         },
@@ -147445,6 +147580,11 @@
             }
           ],
           "failOn": "failed",
+          "retryOn": {
+            "path": "result",
+            "matches": "^p1: RESULT REFUSED .*a Sim is routing",
+            "maxS": 60
+          },
           "everyS": 2,
           "maxS": 240
         },
@@ -150386,6 +150526,11 @@
             }
           ],
           "failOn": "failed",
+          "retryOn": {
+            "path": "result",
+            "matches": "^p1: RESULT REFUSED .*a Sim is routing",
+            "maxS": 60
+          },
           "everyS": 2,
           "maxS": 240
         },
@@ -150541,6 +150686,11 @@
             }
           ],
           "failOn": "failed",
+          "retryOn": {
+            "path": "result",
+            "matches": "^p1: RESULT REFUSED .*a Sim is routing",
+            "maxS": 60
+          },
           "everyS": 2,
           "maxS": 240
         },
@@ -150696,6 +150846,11 @@
             }
           ],
           "failOn": "failed",
+          "retryOn": {
+            "path": "result",
+            "matches": "^p1: RESULT REFUSED .*a Sim is routing",
+            "maxS": 60
+          },
           "everyS": 2,
           "maxS": 240
         },
@@ -150851,6 +151006,11 @@
             }
           ],
           "failOn": "failed",
+          "retryOn": {
+            "path": "result",
+            "matches": "^p1: RESULT REFUSED .*a Sim is routing",
+            "maxS": 60
+          },
           "everyS": 2,
           "maxS": 240
         },
@@ -151006,6 +151166,11 @@
             }
           ],
           "failOn": "failed",
+          "retryOn": {
+            "path": "result",
+            "matches": "^p1: RESULT REFUSED .*a Sim is routing",
+            "maxS": 60
+          },
           "everyS": 2,
           "maxS": 240
         },
@@ -151161,6 +151326,11 @@
             }
           ],
           "failOn": "failed",
+          "retryOn": {
+            "path": "result",
+            "matches": "^p1: RESULT REFUSED .*a Sim is routing",
+            "maxS": 60
+          },
           "everyS": 2,
           "maxS": 240
         },
@@ -178441,6 +178611,4454 @@
           "burnttilefloor": true
         },
         "note": "back to the default (on since the PR #837 import 2026-12-03)"
+      }
+    ]
+  },
+  {
+    "id": "atlas-p1-ra-npc-through-sv",
+    "memory": true,
+    "bug": "RouteAware: does an NPC that is routing through a lot (not to it) get planned around the lot once it is paged out?",
+    "fix": "none: a correctness queue for [PagedLots] RouteAware=1 with [Rings] CrossGate=1 (boundless-atlas PR #48 + #51, docs/020 section 13)",
+    "save": "Baseline-SV",
+    "note": "Written 2026-12-04 for queue atlas-p1-routeaware-1204 (handoff docs/handoff/atlas-p1-routeaware-1204.md). Household autonomy is off while the lot is out. Page-out steps retry only a transient \"a Sim is on the lot\" refusal; the old \"a Sim is routing within 250 m\" refusal must never appear (queue logForbid). Job 1 of 5: npc-through running.",
+    "expect": "page-out of the lot passes with the NPC route running (no deferral); the lot is marked unroutable; the running NPC replans (replansNpc >= 1); a new NPC route through it is planned around (aroundNpc >= 1); page-in and verify pass; the lot is routable again.",
+    "steps": [
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Atlas.AtlasNative.Groups"
+        },
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Atlas.AtlasNative.Groups"
+          },
+          "all": [
+            {
+              "path": "log",
+              "equals": true
+            },
+            {
+              "path": "ready",
+              "equals": 3
+            },
+            {
+              "path": "waiting",
+              "equals": 0
+            }
+          ],
+          "everyS": 2,
+          "maxS": 120,
+          "hollow": "atlas.asi never set the log internal-call flag or never reported every internal-call group final (Groups ready 3), or a script boot still waits (atlas.log: 'atlas:icalls log:', 'atlas:icalls ready 3' and 'atlas:ready ... decided' lines; with Oop=1 the held installs run at world load start)"
+        },
+        "note": "wait until Atlas main's script half is settled (boundless-atlas docs/031 §16.2): log flag set, every group final (ready 3: the registry released the held installs) and no boot waiting, before the first Atlas step"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Atlas.PagedLots.State"
+        },
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Atlas.PagedLots.State"
+          },
+          "all": [
+            {
+              "path": "native",
+              "equals": true
+            },
+            {
+              "path": "task",
+              "equals": true
+            }
+          ],
+          "everyS": 2,
+          "maxS": 120,
+          "hollow": "the P1 internal calls were never registered (atlas.log: no 'paged lots: probe on' / 'atlas:icalls p1:' line, look for 'atlas:icalls p1 waiting' or SKIP); or task stayed false: the P1 poll task never started (atlas.log: no 'p1: script half ready' line; docs/052 §4)"
+        },
+        "note": "wait for the probe's internal calls (atlas.asi 'paged lots: probe on' = group 2 flag, asked through AtlasNative.Has, which never calls a missing call) before the first PagedLots.Start: the 0.3.6 run reached a missing call and crashed at EIP 0 (boundless-atlas docs/031 §12); and for the poll task (task=true), the only runner of queued commands (docs/052 §4)"
+      },
+      {
+        "cmd": "autonomy",
+        "args": {
+          "sim": "household",
+          "enabled": false
+        },
+        "note": "household Sims start nothing by themselves while a lot is out"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Atlas.RouteAware.Drive",
+          "args": [
+            "npc",
+            "through"
+          ]
+        },
+        "mustMatch": "\"queued\":true",
+        "hollow": "Drive(npc, through) did not queue a Go Here (no npc Sim, no lot, or the queue refused it)",
+        "waitS": 3,
+        "max": 400,
+        "note": "nearest non-household Sim goes to the point mirrored across the lot (route passes through it)"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Atlas.PagedLots.Start",
+          "args": [
+            "out same"
+          ]
+        },
+        "waitS": 1,
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Atlas.PagedLots.State"
+          },
+          "all": [
+            {
+              "path": "pass",
+              "equals": true
+            },
+            {
+              "path": "command",
+              "equals": "out same"
+            }
+          ],
+          "failOn": "failed",
+          "retryOn": {
+            "path": "result",
+            "matches": "^p1: RESULT REFUSED lot 0x[0-9A-F]{16}: a Sim is on the lot$",
+            "maxS": 60
+          },
+          "everyS": 2,
+          "maxS": 240
+        },
+        "note": "page-out of the driven lot while the NPC route is running"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Atlas.PagedLots.Start",
+          "args": [
+            "drop"
+          ]
+        },
+        "waitS": 1,
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Atlas.PagedLots.State"
+          },
+          "all": [
+            {
+              "path": "pass",
+              "equals": true
+            },
+            {
+              "path": "command",
+              "equals": "drop"
+            }
+          ],
+          "failOn": "failed",
+          "everyS": 2,
+          "maxS": 180
+        },
+        "note": "every object checked, destroyed through the script destroy path; the lot gets the impassable route footprint"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Atlas.RouteAware.Status"
+        },
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Atlas.RouteAware.Status"
+          },
+          "all": [
+            {
+              "path": "replansNpc",
+              "atLeast": 1
+            }
+          ],
+          "everyS": 2,
+          "maxS": 60,
+          "hollow": "the running NPC route was never replanned around the marked lot (no \"replans around a marked lot\" line)"
+        },
+        "note": "the running NPC replans around the lot"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Atlas.RouteAware.Drive",
+          "args": [
+            "npc",
+            "through"
+          ]
+        },
+        "mustMatch": "\"queued\":true",
+        "hollow": "Drive(npc, through) did not queue a Go Here (no npc Sim, no lot, or the queue refused it)",
+        "waitS": 5,
+        "max": 400,
+        "note": "a new NPC route through the paged-out lot"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Atlas.RouteAware.Status"
+        },
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Atlas.RouteAware.Status"
+          },
+          "all": [
+            {
+              "path": "aroundNpc",
+              "atLeast": 1
+            }
+          ],
+          "everyS": 2,
+          "maxS": 60,
+          "hollow": "no NPC route was planned around the marked lot (no \"planned around a marked lot\" line)"
+        },
+        "note": "the new route went around the lot"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Atlas.RouteAware.Status"
+        },
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Atlas.RouteAware.Status"
+          },
+          "all": [
+            {
+              "path": "noWayNpc",
+              "atMost": 0
+            }
+          ],
+          "everyS": 2,
+          "maxS": 10,
+          "hollow": "noWayNpc is not 0"
+        },
+        "note": "no NPC found the lot to be the only way"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Atlas.RouteAware.Drive",
+          "args": [
+            "npc",
+            "cancel"
+          ]
+        },
+        "waitS": 3,
+        "note": "stop the NPC"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Atlas.PagedLots.Start",
+          "args": [
+            "in"
+          ]
+        },
+        "waitS": 1,
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Atlas.PagedLots.State"
+          },
+          "all": [
+            {
+              "path": "pass",
+              "equals": true
+            },
+            {
+              "path": "command",
+              "equals": "in"
+            }
+          ],
+          "failOn": "failed",
+          "everyS": 2,
+          "maxS": 300
+        },
+        "note": "page-in, EA path; the mark is removed"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Atlas.PagedLots.Start",
+          "args": [
+            "verify"
+          ]
+        },
+        "waitS": 1,
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Atlas.PagedLots.State"
+          },
+          "all": [
+            {
+              "path": "pass",
+              "equals": true
+            },
+            {
+              "path": "command",
+              "equals": "verify"
+            }
+          ],
+          "failOn": "failed",
+          "everyS": 2,
+          "maxS": 240
+        },
+        "note": "census against the page header (ids and classes), dangling walk"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Atlas.RouteAware.Status"
+        },
+        "max": 700,
+        "optional": true,
+        "note": "log only: every route-aware counter"
+      },
+      {
+        "cmd": "autonomy",
+        "args": {
+          "sim": "household",
+          "enabled": true
+        },
+        "note": "household autonomy back on"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Atlas.RouteAware.Drive",
+          "args": [
+            "npc",
+            "cancel"
+          ]
+        },
+        "note": "cancel the driven Sim queue"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Atlas.PagedLots.Pace",
+          "args": [
+            0,
+            0
+          ]
+        },
+        "note": "harness pace off"
+      },
+      {
+        "cmd": "autonomy",
+        "args": {
+          "sim": "household",
+          "enabled": true
+        }
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Atlas.PagedLots.Command",
+          "args": [
+            "clean"
+          ]
+        }
+      }
+    ],
+    "regexCases": {
+      "\"queued\":true": {
+        "match": [
+          "{\"sim\":\"Ann Doe\",\"household\":false,\"lot\":\"0x0908001F82494770\",\"queued\":true,\"x\":10.5,\"z\":3,\"distM\":412.2}"
+        ],
+        "noMatch": [
+          "{\"sim\":\"Ann Doe\",\"household\":false,\"lot\":\"0x0908001F82494770\",\"queued\":false,\"x\":10.5,\"z\":3,\"distM\":412.2}"
+        ]
+      }
+    }
+  },
+  {
+    "id": "atlas-p1-ra-defer-complete-sv",
+    "memory": true,
+    "bug": "RouteAware: is a page-out deferred while an NPC targets the lot, and does it complete once the route ends?",
+    "fix": "none: a correctness queue for [PagedLots] RouteAware=1 with [Rings] CrossGate=1 (boundless-atlas PR #48 + #51, docs/020 section 13)",
+    "save": "Baseline-SV",
+    "note": "Written 2026-12-04 for queue atlas-p1-routeaware-1204 (handoff docs/handoff/atlas-p1-routeaware-1204.md). Household autonomy is off while the lot is out. Page-out steps retry only a transient \"a Sim is on the lot\" refusal; the old \"a Sim is routing within 250 m\" refusal must never appear (queue logForbid). Job 2 of 5: target defer then complete.",
+    "expect": "out same logs \"page-out deferred: a route targets the lot\" while the NPC walks to the lot; after the cancel the page-out PASSes; deferrals >= 1, deferGiveUps 0; drop, in and verify pass.",
+    "steps": [
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Atlas.AtlasNative.Groups"
+        },
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Atlas.AtlasNative.Groups"
+          },
+          "all": [
+            {
+              "path": "log",
+              "equals": true
+            },
+            {
+              "path": "ready",
+              "equals": 3
+            },
+            {
+              "path": "waiting",
+              "equals": 0
+            }
+          ],
+          "everyS": 2,
+          "maxS": 120,
+          "hollow": "atlas.asi never set the log internal-call flag or never reported every internal-call group final (Groups ready 3), or a script boot still waits (atlas.log: 'atlas:icalls log:', 'atlas:icalls ready 3' and 'atlas:ready ... decided' lines; with Oop=1 the held installs run at world load start)"
+        },
+        "note": "wait until Atlas main's script half is settled (boundless-atlas docs/031 §16.2): log flag set, every group final (ready 3: the registry released the held installs) and no boot waiting, before the first Atlas step"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Atlas.PagedLots.State"
+        },
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Atlas.PagedLots.State"
+          },
+          "all": [
+            {
+              "path": "native",
+              "equals": true
+            },
+            {
+              "path": "task",
+              "equals": true
+            }
+          ],
+          "everyS": 2,
+          "maxS": 120,
+          "hollow": "the P1 internal calls were never registered (atlas.log: no 'paged lots: probe on' / 'atlas:icalls p1:' line, look for 'atlas:icalls p1 waiting' or SKIP); or task stayed false: the P1 poll task never started (atlas.log: no 'p1: script half ready' line; docs/052 §4)"
+        },
+        "note": "wait for the probe's internal calls (atlas.asi 'paged lots: probe on' = group 2 flag, asked through AtlasNative.Has, which never calls a missing call) before the first PagedLots.Start: the 0.3.6 run reached a missing call and crashed at EIP 0 (boundless-atlas docs/031 §12); and for the poll task (task=true), the only runner of queued commands (docs/052 §4)"
+      },
+      {
+        "cmd": "autonomy",
+        "args": {
+          "sim": "household",
+          "enabled": false
+        },
+        "note": "household Sims start nothing by themselves while a lot is out"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Atlas.RouteAware.Drive",
+          "args": [
+            "npc",
+            "target"
+          ]
+        },
+        "mustMatch": "\"queued\":true",
+        "hollow": "Drive(npc, target) did not queue a Go Here (no npc Sim, no lot, or the queue refused it)",
+        "waitS": 3,
+        "max": 400,
+        "note": "nearest non-household Sim goes to the lot centre"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Atlas.PagedLots.Start",
+          "args": [
+            "out same"
+          ]
+        },
+        "waitS": 1,
+        "note": "page-out request; it defers on the probe task while the route targets the lot"
+      },
+      {
+        "cmd": "game_state",
+        "waitS": 6,
+        "note": "6 s of deferral"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Atlas.RouteAware.Drive",
+          "args": [
+            "npc",
+            "cancel"
+          ]
+        },
+        "waitS": 1,
+        "note": "end the route: the deferral completes"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Atlas.PagedLots.State"
+        },
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Atlas.PagedLots.State"
+          },
+          "all": [
+            {
+              "path": "pass",
+              "equals": true
+            },
+            {
+              "path": "command",
+              "equals": "out same"
+            }
+          ],
+          "failOn": "failed",
+          "everyS": 2,
+          "maxS": 180
+        },
+        "note": "the deferred page-out completes"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Atlas.RouteAware.Status"
+        },
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Atlas.RouteAware.Status"
+          },
+          "all": [
+            {
+              "path": "deferrals",
+              "atLeast": 1
+            }
+          ],
+          "everyS": 2,
+          "maxS": 10,
+          "hollow": "the page-out was never deferred (Status deferrals 0): the NPC route was not recorded as targeting the lot"
+        },
+        "note": "at least one deferral"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Atlas.RouteAware.Status"
+        },
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Atlas.RouteAware.Status"
+          },
+          "all": [
+            {
+              "path": "deferGiveUps",
+              "atMost": 0
+            }
+          ],
+          "everyS": 2,
+          "maxS": 10,
+          "hollow": "deferGiveUps is not 0"
+        },
+        "note": "the deferral did not run into its 120 s safety net"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Atlas.PagedLots.Start",
+          "args": [
+            "drop"
+          ]
+        },
+        "waitS": 1,
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Atlas.PagedLots.State"
+          },
+          "all": [
+            {
+              "path": "pass",
+              "equals": true
+            },
+            {
+              "path": "command",
+              "equals": "drop"
+            }
+          ],
+          "failOn": "failed",
+          "everyS": 2,
+          "maxS": 180
+        },
+        "note": "drop the paged-out lot"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Atlas.PagedLots.Start",
+          "args": [
+            "in"
+          ]
+        },
+        "waitS": 1,
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Atlas.PagedLots.State"
+          },
+          "all": [
+            {
+              "path": "pass",
+              "equals": true
+            },
+            {
+              "path": "command",
+              "equals": "in"
+            }
+          ],
+          "failOn": "failed",
+          "everyS": 2,
+          "maxS": 300
+        },
+        "note": "page-in"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Atlas.PagedLots.Start",
+          "args": [
+            "verify"
+          ]
+        },
+        "waitS": 1,
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Atlas.PagedLots.State"
+          },
+          "all": [
+            {
+              "path": "pass",
+              "equals": true
+            },
+            {
+              "path": "command",
+              "equals": "verify"
+            }
+          ],
+          "failOn": "failed",
+          "everyS": 2,
+          "maxS": 240
+        },
+        "note": "census against the page header (ids and classes), dangling walk"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Atlas.RouteAware.Status"
+        },
+        "max": 700,
+        "optional": true,
+        "note": "log only: every route-aware counter"
+      },
+      {
+        "cmd": "autonomy",
+        "args": {
+          "sim": "household",
+          "enabled": true
+        },
+        "note": "household autonomy back on"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Atlas.RouteAware.Drive",
+          "args": [
+            "npc",
+            "cancel"
+          ]
+        },
+        "note": "cancel the driven Sim queue"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Atlas.PagedLots.Pace",
+          "args": [
+            0,
+            0
+          ]
+        },
+        "note": "harness pace off"
+      },
+      {
+        "cmd": "autonomy",
+        "args": {
+          "sim": "household",
+          "enabled": true
+        }
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Atlas.PagedLots.Command",
+          "args": [
+            "clean"
+          ]
+        }
+      }
+    ],
+    "regexCases": {
+      "\"queued\":true": {
+        "match": [
+          "{\"sim\":\"Ann Doe\",\"household\":false,\"lot\":\"0x0908001F82494770\",\"queued\":true,\"x\":10.5,\"z\":3,\"distM\":412.2}"
+        ],
+        "noMatch": [
+          "{\"sim\":\"Ann Doe\",\"household\":false,\"lot\":\"0x0908001F82494770\",\"queued\":false,\"x\":10.5,\"z\":3,\"distM\":412.2}"
+        ]
+      }
+    }
+  },
+  {
+    "id": "atlas-p1-ra-priority-in-sv",
+    "memory": true,
+    "bug": "RouteAware: does a Sim that targets a paged-out lot trigger a priority page-in?",
+    "fix": "none: a correctness queue for [PagedLots] RouteAware=1 with [Rings] CrossGate=1 (boundless-atlas PR #48 + #51, docs/020 section 13)",
+    "save": "Baseline-SV",
+    "note": "Written 2026-12-04 for queue atlas-p1-routeaware-1204 (handoff docs/handoff/atlas-p1-routeaware-1204.md). Household autonomy is off while the lot is out. Page-out steps retry only a transient \"a Sim is on the lot\" refusal; the old \"a Sim is routing within 250 m\" refusal must never appear (queue logForbid). Job 3 of 5: target of a paged-out lot.",
+    "expect": "out auto + drop; an NPC sent to the lot logs \"mark ignored for this route\" (or \"only way\"), then \"priority page-in\" with p1: RESULT PASS loadA; priorityIn >= 1; verify passes.",
+    "steps": [
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Atlas.AtlasNative.Groups"
+        },
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Atlas.AtlasNative.Groups"
+          },
+          "all": [
+            {
+              "path": "log",
+              "equals": true
+            },
+            {
+              "path": "ready",
+              "equals": 3
+            },
+            {
+              "path": "waiting",
+              "equals": 0
+            }
+          ],
+          "everyS": 2,
+          "maxS": 120,
+          "hollow": "atlas.asi never set the log internal-call flag or never reported every internal-call group final (Groups ready 3), or a script boot still waits (atlas.log: 'atlas:icalls log:', 'atlas:icalls ready 3' and 'atlas:ready ... decided' lines; with Oop=1 the held installs run at world load start)"
+        },
+        "note": "wait until Atlas main's script half is settled (boundless-atlas docs/031 §16.2): log flag set, every group final (ready 3: the registry released the held installs) and no boot waiting, before the first Atlas step"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Atlas.PagedLots.State"
+        },
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Atlas.PagedLots.State"
+          },
+          "all": [
+            {
+              "path": "native",
+              "equals": true
+            },
+            {
+              "path": "task",
+              "equals": true
+            }
+          ],
+          "everyS": 2,
+          "maxS": 120,
+          "hollow": "the P1 internal calls were never registered (atlas.log: no 'paged lots: probe on' / 'atlas:icalls p1:' line, look for 'atlas:icalls p1 waiting' or SKIP); or task stayed false: the P1 poll task never started (atlas.log: no 'p1: script half ready' line; docs/052 §4)"
+        },
+        "note": "wait for the probe's internal calls (atlas.asi 'paged lots: probe on' = group 2 flag, asked through AtlasNative.Has, which never calls a missing call) before the first PagedLots.Start: the 0.3.6 run reached a missing call and crashed at EIP 0 (boundless-atlas docs/031 §12); and for the poll task (task=true), the only runner of queued commands (docs/052 §4)"
+      },
+      {
+        "cmd": "autonomy",
+        "args": {
+          "sim": "household",
+          "enabled": false
+        },
+        "note": "household Sims start nothing by themselves while a lot is out"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Atlas.PagedLots.Start",
+          "args": [
+            "out auto"
+          ]
+        },
+        "waitS": 1,
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Atlas.PagedLots.State"
+          },
+          "all": [
+            {
+              "path": "pass",
+              "equals": true
+            },
+            {
+              "path": "command",
+              "equals": "out auto"
+            }
+          ],
+          "failOn": "failed",
+          "retryOn": {
+            "path": "result",
+            "matches": "^p1: RESULT REFUSED lot 0x[0-9A-F]{16}: a Sim is on the lot$",
+            "maxS": 60
+          },
+          "everyS": 2,
+          "maxS": 240
+        },
+        "note": "page out the lot the probe picks (farthest from camera and household)"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Atlas.PagedLots.Start",
+          "args": [
+            "drop"
+          ]
+        },
+        "waitS": 1,
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Atlas.PagedLots.State"
+          },
+          "all": [
+            {
+              "path": "pass",
+              "equals": true
+            },
+            {
+              "path": "command",
+              "equals": "drop"
+            }
+          ],
+          "failOn": "failed",
+          "everyS": 2,
+          "maxS": 180
+        },
+        "note": "drop it"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Atlas.RouteAware.Drive",
+          "args": [
+            "npc",
+            "target"
+          ]
+        },
+        "mustMatch": "\"queued\":true",
+        "hollow": "Drive(npc, target) did not queue a Go Here (no npc Sim, no lot, or the queue refused it)",
+        "waitS": 3,
+        "max": 400,
+        "note": "an NPC is sent to the paged-out lot centre"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Atlas.RouteAware.Status"
+        },
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Atlas.RouteAware.Status"
+          },
+          "all": [
+            {
+              "path": "priorityIn",
+              "atLeast": 1
+            }
+          ],
+          "everyS": 2,
+          "maxS": 120,
+          "hollow": "no route-aware priority page-in happened (no \"priority page-in of lot\" line)"
+        },
+        "note": "the target route paged the lot in"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Atlas.RouteAware.Drive",
+          "args": [
+            "npc",
+            "cancel"
+          ]
+        },
+        "waitS": 3,
+        "note": "stop the NPC"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Atlas.PagedLots.State"
+        },
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Atlas.PagedLots.State"
+          },
+          "all": [
+            {
+              "path": "busy",
+              "equals": false
+            }
+          ],
+          "everyS": 2,
+          "maxS": 120
+        },
+        "note": "the loader is idle"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Atlas.PagedLots.Start",
+          "args": [
+            "verify"
+          ]
+        },
+        "waitS": 1,
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Atlas.PagedLots.State"
+          },
+          "all": [
+            {
+              "path": "pass",
+              "equals": true
+            },
+            {
+              "path": "command",
+              "equals": "verify"
+            }
+          ],
+          "failOn": "failed",
+          "everyS": 2,
+          "maxS": 240
+        },
+        "note": "census against the page header (ids and classes), dangling walk"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Atlas.RouteAware.Status"
+        },
+        "max": 700,
+        "optional": true,
+        "note": "log only: every route-aware counter"
+      },
+      {
+        "cmd": "autonomy",
+        "args": {
+          "sim": "household",
+          "enabled": true
+        },
+        "note": "household autonomy back on"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Atlas.RouteAware.Drive",
+          "args": [
+            "npc",
+            "cancel"
+          ]
+        },
+        "note": "cancel the driven Sim queue"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Atlas.PagedLots.Pace",
+          "args": [
+            0,
+            0
+          ]
+        },
+        "note": "harness pace off"
+      },
+      {
+        "cmd": "autonomy",
+        "args": {
+          "sim": "household",
+          "enabled": true
+        }
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Atlas.PagedLots.Command",
+          "args": [
+            "clean"
+          ]
+        }
+      }
+    ],
+    "regexCases": {
+      "\"queued\":true": {
+        "match": [
+          "{\"sim\":\"Ann Doe\",\"household\":false,\"lot\":\"0x0908001F82494770\",\"queued\":true,\"x\":10.5,\"z\":3,\"distM\":412.2}"
+        ],
+        "noMatch": [
+          "{\"sim\":\"Ann Doe\",\"household\":false,\"lot\":\"0x0908001F82494770\",\"queued\":false,\"x\":10.5,\"z\":3,\"distM\":412.2}"
+        ]
+      }
+    }
+  },
+  {
+    "id": "atlas-p1-ra-hh-target-sv",
+    "memory": true,
+    "bug": "RouteAware: is a lot that a household Sim is heading to never paged out?",
+    "fix": "none: a correctness queue for [PagedLots] RouteAware=1 with [Rings] CrossGate=1 (boundless-atlas PR #48 + #51, docs/020 section 13)",
+    "save": "Baseline-SV",
+    "note": "Written 2026-12-04 for queue atlas-p1-routeaware-1204 (handoff docs/handoff/atlas-p1-routeaware-1204.md). Household autonomy is off while the lot is out. Page-out steps retry only a transient \"a Sim is on the lot\" refusal; the old \"a Sim is routing within 250 m\" refusal must never appear (queue logForbid). Job 4 of 5: household target. The route is not cancelled before the refusal, or the page-out could pass.",
+    "expect": "Drive(household, target) then out same: deferred, then refused by \"nearer than 250 m to a household Sim\" (or the 120 s safety net); no page-out or drop PASS in the log.",
+    "steps": [
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Atlas.AtlasNative.Groups"
+        },
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Atlas.AtlasNative.Groups"
+          },
+          "all": [
+            {
+              "path": "log",
+              "equals": true
+            },
+            {
+              "path": "ready",
+              "equals": 3
+            },
+            {
+              "path": "waiting",
+              "equals": 0
+            }
+          ],
+          "everyS": 2,
+          "maxS": 120,
+          "hollow": "atlas.asi never set the log internal-call flag or never reported every internal-call group final (Groups ready 3), or a script boot still waits (atlas.log: 'atlas:icalls log:', 'atlas:icalls ready 3' and 'atlas:ready ... decided' lines; with Oop=1 the held installs run at world load start)"
+        },
+        "note": "wait until Atlas main's script half is settled (boundless-atlas docs/031 §16.2): log flag set, every group final (ready 3: the registry released the held installs) and no boot waiting, before the first Atlas step"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Atlas.PagedLots.State"
+        },
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Atlas.PagedLots.State"
+          },
+          "all": [
+            {
+              "path": "native",
+              "equals": true
+            },
+            {
+              "path": "task",
+              "equals": true
+            }
+          ],
+          "everyS": 2,
+          "maxS": 120,
+          "hollow": "the P1 internal calls were never registered (atlas.log: no 'paged lots: probe on' / 'atlas:icalls p1:' line, look for 'atlas:icalls p1 waiting' or SKIP); or task stayed false: the P1 poll task never started (atlas.log: no 'p1: script half ready' line; docs/052 §4)"
+        },
+        "note": "wait for the probe's internal calls (atlas.asi 'paged lots: probe on' = group 2 flag, asked through AtlasNative.Has, which never calls a missing call) before the first PagedLots.Start: the 0.3.6 run reached a missing call and crashed at EIP 0 (boundless-atlas docs/031 §12); and for the poll task (task=true), the only runner of queued commands (docs/052 §4)"
+      },
+      {
+        "cmd": "autonomy",
+        "args": {
+          "sim": "household",
+          "enabled": false
+        },
+        "note": "household Sims start nothing by themselves while a lot is out"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Atlas.RouteAware.Drive",
+          "args": [
+            "household",
+            "target"
+          ]
+        },
+        "mustMatch": "\"queued\":true",
+        "hollow": "Drive(household, target) did not queue a Go Here (no household Sim, no lot, or the queue refused it)",
+        "waitS": 3,
+        "max": 400,
+        "note": "the active Sim goes to the centre of the auto lot (pinned for out same)"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Atlas.PagedLots.Start",
+          "args": [
+            "out same"
+          ]
+        },
+        "waitS": 1,
+        "note": "page-out request: deferred while the household route targets the lot"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Atlas.PagedLots.State"
+        },
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Atlas.PagedLots.State"
+          },
+          "all": [
+            {
+              "path": "busy",
+              "equals": false
+            },
+            {
+              "path": "command",
+              "equals": "out same"
+            }
+          ],
+          "everyS": 3,
+          "maxS": 240,
+          "hollow": "out same neither finished nor refused within 240 s"
+        },
+        "note": "wait until the page-out request ends (refusal expected)"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Atlas.PagedLots.State"
+        },
+        "mustMatch": "\"result\":\"p1: RESULT REFUSED lot 0x[0-9A-F]{16}: (nearer than 250 m to a household Sim|Sim reference: queued interaction|[^\"]*\\(deferred 120000 ms, safety net\\))\"",
+        "hollow": "out same did not end in the allowed refusal (it passed, or another refusal)",
+        "max": 400,
+        "note": "the only allowed refusal: a household Sim near the lot, or the safety net while it still defers"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Atlas.RouteAware.Drive",
+          "args": [
+            "household",
+            "cancel"
+          ]
+        },
+        "waitS": 2,
+        "note": "stop the household Sim"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Atlas.RouteAware.Status"
+        },
+        "max": 700,
+        "optional": true,
+        "note": "log only: every route-aware counter"
+      },
+      {
+        "cmd": "autonomy",
+        "args": {
+          "sim": "household",
+          "enabled": true
+        },
+        "note": "household autonomy back on"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Atlas.RouteAware.Drive",
+          "args": [
+            "npc",
+            "cancel"
+          ]
+        },
+        "note": "cancel the driven Sim queue"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Atlas.PagedLots.Pace",
+          "args": [
+            0,
+            0
+          ]
+        },
+        "note": "harness pace off"
+      },
+      {
+        "cmd": "autonomy",
+        "args": {
+          "sim": "household",
+          "enabled": true
+        }
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Atlas.PagedLots.Command",
+          "args": [
+            "clean"
+          ]
+        }
+      }
+    ],
+    "regexCases": {
+      "\"result\":\"p1: RESULT REFUSED lot 0x[0-9A-F]{16}: (nearer than 250 m to a household Sim|Sim reference: queued interaction|[^\"]*\\(deferred 120000 ms, safety net\\))\"": {
+        "match": [
+          "{\"pass\":false,\"command\":\"out same\",\"stage\":0,\"busy\":false,\"pkg\":\"28df90b4\",\"task\":true,\"taskWhy\":\"\",\"result\":\"p1: RESULT REFUSED lot 0x0908001FDB5CDC40: Sim reference: queued interaction\",\"native\":true,\"damaged\":false,\"failed\":true}",
+          "{\"busy\":false,\"pass\":false,\"failed\":true,\"result\":\"p1: RESULT REFUSED lot 0x0908001F82494770: nearer than 250 m to a household Sim\",\"command\":\"out same\"}",
+          "{\"busy\":false,\"pass\":false,\"failed\":true,\"result\":\"p1: RESULT REFUSED lot 0x0908001F82494770: a route targets the lot (deferred 120000 ms, safety net)\",\"command\":\"out same\"}"
+        ],
+        "noMatch": [
+          "{\"busy\":false,\"pass\":true,\"failed\":false,\"result\":\"p1: RESULT PASS out lot 0x0908001F82494770 objects 12\",\"command\":\"out same\"}",
+          "{\"busy\":false,\"pass\":false,\"failed\":true,\"result\":\"p1: RESULT REFUSED lot 0x0908001F82494770: a Sim is routing within 250 m\",\"command\":\"out same\"}",
+          "{\"pass\":false,\"command\":\"out same\",\"stage\":0,\"busy\":false,\"result\":\"p1: RESULT REFUSED lot 0x0908001FDB5CDC40: Sim reference: interaction target\",\"failed\":true}"
+        ]
+      },
+      "\"queued\":true": {
+        "match": [
+          "{\"sim\":\"Ann Doe\",\"household\":false,\"lot\":\"0x0908001F82494770\",\"queued\":true,\"x\":10.5,\"z\":3,\"distM\":412.2}"
+        ],
+        "noMatch": [
+          "{\"sim\":\"Ann Doe\",\"household\":false,\"lot\":\"0x0908001F82494770\",\"queued\":false,\"x\":10.5,\"z\":3,\"distM\":412.2}"
+        ]
+      }
+    }
+  },
+  {
+    "id": "atlas-p1-ra-hh-through-sv",
+    "memory": true,
+    "bug": "RouteAware: does a household Sim route around a paged-out lot that is not its destination?",
+    "fix": "none: a correctness queue for [PagedLots] RouteAware=1 with [Rings] CrossGate=1 (boundless-atlas PR #48 + #51, docs/020 section 13)",
+    "save": "Baseline-SV",
+    "note": "Written 2026-12-04 for queue atlas-p1-routeaware-1204 (handoff docs/handoff/atlas-p1-routeaware-1204.md). Household autonomy is off while the lot is out. Page-out steps retry only a transient \"a Sim is on the lot\" refusal; the old \"a Sim is routing within 250 m\" refusal must never appear (queue logForbid). Job 5 of 5: household through (Rodney approved the household exemption for this).",
+    "expect": "out auto + drop; Drive(household, through) logs \"planned around a marked lot (household=1)\"; aroundHousehold >= 1, noWayHousehold 0; the lot pages in and verifies.",
+    "steps": [
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Atlas.AtlasNative.Groups"
+        },
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Atlas.AtlasNative.Groups"
+          },
+          "all": [
+            {
+              "path": "log",
+              "equals": true
+            },
+            {
+              "path": "ready",
+              "equals": 3
+            },
+            {
+              "path": "waiting",
+              "equals": 0
+            }
+          ],
+          "everyS": 2,
+          "maxS": 120,
+          "hollow": "atlas.asi never set the log internal-call flag or never reported every internal-call group final (Groups ready 3), or a script boot still waits (atlas.log: 'atlas:icalls log:', 'atlas:icalls ready 3' and 'atlas:ready ... decided' lines; with Oop=1 the held installs run at world load start)"
+        },
+        "note": "wait until Atlas main's script half is settled (boundless-atlas docs/031 §16.2): log flag set, every group final (ready 3: the registry released the held installs) and no boot waiting, before the first Atlas step"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Atlas.PagedLots.State"
+        },
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Atlas.PagedLots.State"
+          },
+          "all": [
+            {
+              "path": "native",
+              "equals": true
+            },
+            {
+              "path": "task",
+              "equals": true
+            }
+          ],
+          "everyS": 2,
+          "maxS": 120,
+          "hollow": "the P1 internal calls were never registered (atlas.log: no 'paged lots: probe on' / 'atlas:icalls p1:' line, look for 'atlas:icalls p1 waiting' or SKIP); or task stayed false: the P1 poll task never started (atlas.log: no 'p1: script half ready' line; docs/052 §4)"
+        },
+        "note": "wait for the probe's internal calls (atlas.asi 'paged lots: probe on' = group 2 flag, asked through AtlasNative.Has, which never calls a missing call) before the first PagedLots.Start: the 0.3.6 run reached a missing call and crashed at EIP 0 (boundless-atlas docs/031 §12); and for the poll task (task=true), the only runner of queued commands (docs/052 §4)"
+      },
+      {
+        "cmd": "autonomy",
+        "args": {
+          "sim": "household",
+          "enabled": false
+        },
+        "note": "household Sims start nothing by themselves while a lot is out"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Atlas.PagedLots.Start",
+          "args": [
+            "out auto"
+          ]
+        },
+        "waitS": 1,
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Atlas.PagedLots.State"
+          },
+          "all": [
+            {
+              "path": "pass",
+              "equals": true
+            },
+            {
+              "path": "command",
+              "equals": "out auto"
+            }
+          ],
+          "failOn": "failed",
+          "retryOn": {
+            "path": "result",
+            "matches": "^p1: RESULT REFUSED lot 0x[0-9A-F]{16}: a Sim is on the lot$",
+            "maxS": 60
+          },
+          "everyS": 2,
+          "maxS": 240
+        },
+        "note": "page out the lot the probe picks"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Atlas.PagedLots.Start",
+          "args": [
+            "drop"
+          ]
+        },
+        "waitS": 1,
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Atlas.PagedLots.State"
+          },
+          "all": [
+            {
+              "path": "pass",
+              "equals": true
+            },
+            {
+              "path": "command",
+              "equals": "drop"
+            }
+          ],
+          "failOn": "failed",
+          "everyS": 2,
+          "maxS": 180
+        },
+        "note": "drop it"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Atlas.RouteAware.Drive",
+          "args": [
+            "household",
+            "through"
+          ]
+        },
+        "mustMatch": "\"queued\":true",
+        "hollow": "Drive(household, through) did not queue a Go Here (no household Sim, no lot, or the queue refused it)",
+        "waitS": 5,
+        "max": 400,
+        "note": "the active Sim goes to the point mirrored across the paged-out lot"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Atlas.RouteAware.Status"
+        },
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Atlas.RouteAware.Status"
+          },
+          "all": [
+            {
+              "path": "aroundHousehold",
+              "atLeast": 1
+            }
+          ],
+          "everyS": 2,
+          "maxS": 90,
+          "hollow": "the household route was not planned around the marked lot (no \"planned around a marked lot (household=1)\" line)"
+        },
+        "note": "the household route went around the lot"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Atlas.RouteAware.Status"
+        },
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Atlas.RouteAware.Status"
+          },
+          "all": [
+            {
+              "path": "noWayHousehold",
+              "atMost": 0
+            }
+          ],
+          "everyS": 2,
+          "maxS": 10,
+          "hollow": "noWayHousehold is not 0"
+        },
+        "note": "the lot was never the only way for the household"
+      },
+      {
+        "cmd": "game_state",
+        "waitS": 45,
+        "note": "45 s of walking around the lot"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Atlas.RouteAware.Drive",
+          "args": [
+            "household",
+            "cancel"
+          ]
+        },
+        "waitS": 2,
+        "note": "stop the household Sim"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Atlas.PagedLots.Start",
+          "args": [
+            "in"
+          ]
+        },
+        "waitS": 1,
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Atlas.PagedLots.State"
+          },
+          "all": [
+            {
+              "path": "pass",
+              "equals": true
+            },
+            {
+              "path": "command",
+              "equals": "in"
+            }
+          ],
+          "failOn": "failed",
+          "everyS": 2,
+          "maxS": 300
+        },
+        "note": "page-in"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Atlas.PagedLots.Start",
+          "args": [
+            "verify"
+          ]
+        },
+        "waitS": 1,
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Atlas.PagedLots.State"
+          },
+          "all": [
+            {
+              "path": "pass",
+              "equals": true
+            },
+            {
+              "path": "command",
+              "equals": "verify"
+            }
+          ],
+          "failOn": "failed",
+          "everyS": 2,
+          "maxS": 240
+        },
+        "note": "census against the page header (ids and classes), dangling walk"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Atlas.RouteAware.Status"
+        },
+        "max": 700,
+        "optional": true,
+        "note": "log only: every route-aware counter"
+      },
+      {
+        "cmd": "autonomy",
+        "args": {
+          "sim": "household",
+          "enabled": true
+        },
+        "note": "household autonomy back on"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Atlas.RouteAware.Drive",
+          "args": [
+            "npc",
+            "cancel"
+          ]
+        },
+        "note": "cancel the driven Sim queue"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Atlas.PagedLots.Pace",
+          "args": [
+            0,
+            0
+          ]
+        },
+        "note": "harness pace off"
+      },
+      {
+        "cmd": "autonomy",
+        "args": {
+          "sim": "household",
+          "enabled": true
+        }
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Atlas.PagedLots.Command",
+          "args": [
+            "clean"
+          ]
+        }
+      }
+    ],
+    "regexCases": {
+      "\"queued\":true": {
+        "match": [
+          "{\"sim\":\"Ann Doe\",\"household\":false,\"lot\":\"0x0908001F82494770\",\"queued\":true,\"x\":10.5,\"z\":3,\"distM\":412.2}"
+        ],
+        "noMatch": [
+          "{\"sim\":\"Ann Doe\",\"household\":false,\"lot\":\"0x0908001F82494770\",\"queued\":false,\"x\":10.5,\"z\":3,\"distM\":412.2}"
+        ]
+      }
+    }
+  },
+  {
+    "id": "atlas-lazyslide-pond",
+    "memory": true,
+    "save": "menu",
+    "bug": "Boundless Atlas docs/022 §8.8.29: the script half (Rd) walked the whole managed heap at every slide behind a black layer; [Rebase] RdRegistry walks only the census roots and BlackLayerSkipMs drops the black layer after a short in-window part",
+    "fix": "none: a correctness check of atlas.asi [Rebase] SplitRender=1 HoldMain=0 HoldFallback=1 NoBlackLayer=1 BlackLayerSkipMs=0 ParkTileLocal=1 StripBackground=1 RdRegistry=1|2 (default 0), Atlas main ac6021b",
+    "note": "New 2026-12-04. Updated 2026-12-04 for Atlas main ac6021b (all-ON queue atlas-lazyslide-pond-1204: RdRegistry 1 or 2, no black layer). Load AtlasPondSet.world (generated test world, no household), wait 150 s for the Rd registry census, then four real one-way slides (0,-256) (-256,0) and back (256,0) (0,256), then the round trip rebase 32 0. Steps 0-6 as atlas-pond-window. Household rule: generated world, no household; nothing touches a household Sim; no save written.",
+    "expect": "4 hub slide PASS, 4 native slide PASS, black layer off on the normal path (Rd cost black layer 0 ms, Rd view 0 late), one Rd cost line per run, Rd registry check equal when RdRegistry=2, round trip PASS (32, 0) with mismatches 0, 0 script errors",
+    "steps": [
+      {
+        "cmd": "game_state",
+        "until": {
+          "cmd": "auto_dialog",
+          "args": {
+            "accept": true
+          },
+          "all": [
+            {
+              "path": "title"
+            }
+          ],
+          "everyS": 2,
+          "maxS": 330
+        },
+        "note": "wait at the main menu for the Mod Scripts Found dialog and accept it: a load requested under it never reaches the world (cycle.ts, new-save.ts)"
+      },
+      {
+        "cmd": "game_state",
+        "waitS": 8,
+        "note": "menu quiet"
+      },
+      {
+        "cmd": "dialog_expect",
+        "args": {
+          "seconds": 600,
+          "accept_all": true,
+          "all_seconds": 600
+        },
+        "note": "the autopilot accepts dialogs of the new-game flow"
+      },
+      {
+        "cmd": "load_world",
+        "args": {
+          "file": "AtlasPondSet.world",
+          "state": "LiveMode"
+        },
+        "waitS": 10,
+        "until": {
+          "cmd": "game_state",
+          "all": [
+            {
+              "path": "in_world",
+              "equals": true
+            }
+          ],
+          "everyS": 5,
+          "maxS": 600
+        },
+        "note": "new game in the generated world, live mode; the step time is the load time",
+        "timeoutS": 900
+      },
+      {
+        "cmd": "game_state",
+        "waitS": 20,
+        "note": "world settled after the load"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Atlas.AtlasNative.Groups"
+        },
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Atlas.AtlasNative.Groups"
+          },
+          "all": [
+            {
+              "path": "rebase",
+              "equals": true
+            },
+            {
+              "path": "ready",
+              "equals": 3
+            },
+            {
+              "path": "waiting",
+              "equals": 0
+            }
+          ],
+          "everyS": 2,
+          "maxS": 120,
+          "hollow": "atlas.asi never set the rebase internal-call flag, or not every group is final (Groups ready 3) or a script boot still waits (boundless-atlas docs/031 §16.2; atlas.log: 'atlas:icalls ready 3' and 'atlas:ready ... decided' lines; atlas.log: no 'atlas:icalls rebase:' line; look for 'atlas:icalls ... waiting' or SKIP)"
+        },
+        "note": "wait for atlas.asi's internal calls (rebase) before the first reflect_call into native code: AtlasNative.Groups never calls a missing call, a second call to a missing one crashes at EIP 0 (boundless-atlas docs/031 §12)"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Atlas.RebaseNative.Version"
+        },
+        "waitS": 1,
+        "note": "fail-fast prep: the rebase group is registered (Groups said so), so this call is safe"
+      },
+      {
+        "cmd": "game_state",
+        "waitS": 150,
+        "note": "world running: the background Rd registry census (4 ms slices on the rebase task, every 300 s) logs \"Rd registry census:\" before the first command; a queued command would cut it short"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Atlas.Rebase.Start",
+          "args": [
+            "rebase slide 0 -256"
+          ]
+        },
+        "waitS": 1,
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Atlas.Rebase.State"
+          },
+          "all": [
+            {
+              "path": "done",
+              "equals": true
+            },
+            {
+              "path": "command",
+              "equals": "rebase slide 0 -256"
+            }
+          ],
+          "failOn": "fail",
+          "everyS": 2,
+          "maxS": 300
+        },
+        "note": "slide 1 (first of the session: black layer on, in-window part measured)"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Atlas.Rebase.Start",
+          "args": [
+            "rebase slide -256 0"
+          ]
+        },
+        "waitS": 1,
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Atlas.Rebase.State"
+          },
+          "all": [
+            {
+              "path": "done",
+              "equals": true
+            },
+            {
+              "path": "command",
+              "equals": "rebase slide -256 0"
+            }
+          ],
+          "failOn": "fail",
+          "everyS": 2,
+          "maxS": 300
+        },
+        "note": "slide 2 (black layer skipped when slide 1 took < 33 ms in-window)"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Atlas.Rebase.Start",
+          "args": [
+            "rebase slide 256 0"
+          ]
+        },
+        "waitS": 1,
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Atlas.Rebase.State"
+          },
+          "all": [
+            {
+              "path": "done",
+              "equals": true
+            },
+            {
+              "path": "command",
+              "equals": "rebase slide 256 0"
+            }
+          ],
+          "failOn": "fail",
+          "everyS": 2,
+          "maxS": 300
+        },
+        "note": "slide back (-dx -dz) of slide 2"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Atlas.Rebase.Start",
+          "args": [
+            "rebase slide 0 256"
+          ]
+        },
+        "waitS": 1,
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Atlas.Rebase.State"
+          },
+          "all": [
+            {
+              "path": "done",
+              "equals": true
+            },
+            {
+              "path": "command",
+              "equals": "rebase slide 0 256"
+            }
+          ],
+          "failOn": "fail",
+          "everyS": 2,
+          "maxS": 300
+        },
+        "note": "slide back (-dx -dz) of slide 1: the window is at its origin again"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Atlas.Rebase.Start",
+          "args": [
+            "rebase 32 0"
+          ]
+        },
+        "waitS": 1,
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Atlas.Rebase.State"
+          },
+          "all": [
+            {
+              "path": "done",
+              "equals": true
+            },
+            {
+              "path": "command",
+              "equals": "rebase 32 0"
+            }
+          ],
+          "failOn": "fail",
+          "everyS": 2,
+          "maxS": 300
+        },
+        "note": "round trip +32 / -32 m: bit-for-bit position check, expect RESULT PASS roundtrip step (32, 0), verify mismatches 0"
+      },
+      {
+        "cmd": "main_menu",
+        "args": {},
+        "waitS": 5,
+        "until": {
+          "cmd": "game_state",
+          "all": [
+            {
+              "path": "in_world",
+              "equals": false
+            }
+          ],
+          "everyS": 2,
+          "maxS": 120
+        },
+        "note": "world quit"
+      }
+    ]
+  },
+  {
+    "id": "atlas-allon-edgehold-pond",
+    "memory": true,
+    "save": "menu",
+    "bug": "Boundless Atlas docs/022 §8.8.29 item 5: a household Sim whose route enters a terrain-pending tile waits at the edge and is released when the tile is ready; never moved by Atlas",
+    "fix": "none: a correctness check of atlas.asi [Rings] FogStages=1 CrossGate=1 Prefetch=1 (default 0), Atlas main ac6021b",
+    "note": "New 2026-12-04, never run. Load AtlasPondSet.world (generated, 4 empty lots, no road), new household on an empty lot (make_household empty_lot), place the Sim 18 m before tile 1,0 (x 2030 z 500), Atlas.Fog.Mark(1,0,pending), go_here x 2100 z 500, wait for the hold (Fog.Status held 1), 4 s, Fog.Mark(1,0,done) and wait for the release. Household rule: the harness places and routes the Sim; Atlas only holds the route (never teleports); the hold is about 5 s, under the 10 s top-priority limit. No save written. UNVERIFIED: the placement and walk geometry.",
+    "expect": "Edge hold line household=1 why=terrain held, then released after N ms (N < 10000), no gave up, Fog.Status held back to 0, gate chain line logged, 0 script errors",
+    "steps": [
+      {
+        "cmd": "game_state",
+        "until": {
+          "cmd": "auto_dialog",
+          "args": {
+            "accept": true
+          },
+          "all": [
+            {
+              "path": "title"
+            }
+          ],
+          "everyS": 2,
+          "maxS": 330
+        },
+        "note": "wait at the main menu for the Mod Scripts Found dialog and accept it: a load requested under it never reaches the world (cycle.ts, new-save.ts)"
+      },
+      {
+        "cmd": "game_state",
+        "waitS": 8,
+        "note": "menu quiet"
+      },
+      {
+        "cmd": "dialog_expect",
+        "args": {
+          "seconds": 600,
+          "accept_all": true,
+          "all_seconds": 600
+        },
+        "note": "the autopilot accepts dialogs of the new-game flow"
+      },
+      {
+        "cmd": "load_world",
+        "args": {
+          "file": "AtlasPondSet.world",
+          "state": "LiveMode"
+        },
+        "waitS": 10,
+        "until": {
+          "cmd": "game_state",
+          "all": [
+            {
+              "path": "in_world",
+              "equals": true
+            }
+          ],
+          "everyS": 5,
+          "maxS": 600
+        },
+        "note": "new game in the generated world, live mode; the step time is the load time",
+        "timeoutS": 900
+      },
+      {
+        "cmd": "game_state",
+        "waitS": 20,
+        "note": "world settled after the load"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Atlas.AtlasNative.Groups"
+        },
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Atlas.AtlasNative.Groups"
+          },
+          "all": [
+            {
+              "path": "rebase",
+              "equals": true
+            },
+            {
+              "path": "ready",
+              "equals": 3
+            },
+            {
+              "path": "waiting",
+              "equals": 0
+            }
+          ],
+          "everyS": 2,
+          "maxS": 120,
+          "hollow": "atlas.asi never set the rebase internal-call flag, or not every group is final (Groups ready 3) or a script boot still waits (boundless-atlas docs/031 §16.2; atlas.log: 'atlas:icalls ready 3' and 'atlas:ready ... decided' lines; atlas.log: no 'atlas:icalls rebase:' line; look for 'atlas:icalls ... waiting' or SKIP)"
+        },
+        "note": "wait for atlas.asi's internal calls (rebase) before the first reflect_call into native code: AtlasNative.Groups never calls a missing call, a second call to a missing one crashes at EIP 0 (boundless-atlas docs/031 §12)"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Atlas.RebaseNative.Version"
+        },
+        "waitS": 1,
+        "note": "fail-fast prep: the rebase group is registered (Groups said so), so this call is safe"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Atlas.AtlasNative.Groups"
+        },
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Atlas.AtlasNative.Groups"
+          },
+          "all": [
+            {
+              "path": "rings",
+              "equals": true
+            },
+            {
+              "path": "p1",
+              "equals": true
+            }
+          ],
+          "everyS": 2,
+          "maxS": 120,
+          "hollow": "atlas.asi never set the rings / p1 internal-call flag (atlas.log: no 'atlas:icalls rings:' line; look for 'atlas:icalls ... waiting' or SKIP)"
+        },
+        "note": "wait for atlas.asi internal calls (rings, p1) before the first reflect_call into the fog code: AtlasNative.Groups never calls a missing call (boundless-atlas docs/031 §12)"
+      },
+      {
+        "cmd": "game_state",
+        "waitS": 20,
+        "note": "world settled; the rings task starts with the world"
+      },
+      {
+        "cmd": "make_household",
+        "args": {
+          "name": "Hold",
+          "empty_lot": true,
+          "sims": [
+            {
+              "key": "a",
+              "first": "Ed",
+              "last": "Hold",
+              "age": "YoungAdult",
+              "gender": "Male",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            }
+          ]
+        },
+        "waitS": 5,
+        "note": "Edit Town style move-in on a vacant empty lot of the generated world (the Sim is household=1)"
+      },
+      {
+        "cmd": "switch_household",
+        "args": {
+          "household": "Hold"
+        },
+        "waitS": 30,
+        "note": "the new household active, its Sim selected"
+      },
+      {
+        "cmd": "household_where",
+        "args": {},
+        "optional": true,
+        "max": 900,
+        "waitS": 2,
+        "note": "where the Sim stands after the move-in"
+      },
+      {
+        "cmd": "place_sim",
+        "args": {
+          "sim": "Ed Hold",
+          "x": 2030,
+          "z": 500
+        },
+        "waitS": 3,
+        "note": "harness setup: 18 m before tile 1,0 (x 2048); not Atlas"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Atlas.Fog.Mark",
+          "args": [
+            1,
+            0,
+            1,
+            -1,
+            -1
+          ]
+        },
+        "waitS": 6,
+        "note": "tile 1,0 terrain-pending: \"Fog tile 1,0: stage general\""
+      },
+      {
+        "cmd": "go_here",
+        "args": {
+          "x": 2100,
+          "z": 500
+        },
+        "waitS": 2,
+        "note": "Go Here into the pending tile: the DoRoute swap holds the route, the Sim walks to 3 m before the edge and waits"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Atlas.Fog.Status"
+        },
+        "waitS": 1,
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Atlas.Fog.Status"
+          },
+          "all": [
+            {
+              "path": "held",
+              "equals": 1
+            }
+          ],
+          "everyS": 2,
+          "maxS": 240,
+          "hollow": "no Edge hold was recorded (Fog.Status held stayed 0): the route never entered the gate, the Sim is not where place_sim put it, or CrossGate is off (atlas.log: atlas:fog gate fog-1 hooks, Edge hold lines)"
+        },
+        "note": "the route is held (Fog.Status held 1)"
+      },
+      {
+        "cmd": "game_state",
+        "waitS": 4,
+        "note": "the Sim waits at the edge (about 4 s of hold, under the 10 s household top-priority limit)"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Atlas.Fog.Mark",
+          "args": [
+            1,
+            0,
+            0,
+            500,
+            40
+          ]
+        },
+        "waitS": 2,
+        "note": "tile 1,0 ready: the hold is released, \"Edge hold: ... released after N ms\""
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Atlas.Fog.Status"
+        },
+        "waitS": 1,
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Atlas.Fog.Status"
+          },
+          "all": [
+            {
+              "path": "held",
+              "equals": 0
+            }
+          ],
+          "everyS": 2,
+          "maxS": 90,
+          "hollow": "the hold did not end after the tile was marked done (Fog.Status held stayed 1): see the Edge hold lines"
+        },
+        "note": "the hold ended (held 0)"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Atlas.Fog.Status"
+        },
+        "waitS": 2,
+        "note": "counters: holds, hold ms, household max ms, hookCalls"
+      },
+      {
+        "cmd": "game_state",
+        "waitS": 15,
+        "note": "the released route runs"
+      },
+      {
+        "cmd": "main_menu",
+        "args": {},
+        "waitS": 5,
+        "until": {
+          "cmd": "game_state",
+          "all": [
+            {
+              "path": "in_world",
+              "equals": false
+            }
+          ],
+          "everyS": 2,
+          "maxS": 120
+        },
+        "note": "world quit (no save: scratch household in a generated world)"
+      }
+    ]
+  },
+  {
+    "id": "atlas-allon-lots-sv",
+    "memory": true,
+    "save": "Baseline-SV",
+    "bug": "Boundless Atlas docs/022 §8.8.29 items 5-6: progressive fog per tile (general, terrain, lot-ready), clouded lot budget in loader A, page decode on a worker",
+    "fix": "none: a correctness check of atlas.asi [Rings] FogStages=1 CrossGate=1 Prefetch=1 EdgeClouds=1, [PagedLots] Probe=1 LoaderA=1 TileLocal=1 CloudedBudgetMs=7 DecodeAhead=1 (default 0), Atlas main ac6021b",
+    "note": "New 2026-12-04, never run. Baseline-SV, one small lot paged out and back with the fog marked around it: Fog.Mark(0,0,pending) gives \"stage general\", out small + drop make the lot pending, Fog.Mark(0,0,done,350,40) gives \"stage terrain\", the selected Sim walks to a terrain point beside home meanwhile, the page is decoded ahead on the worker, loadA same pages it in (clouded budget 7 ms), \"Fog lot clear\" and \"stage lot-ready\" + \"Fog cost\". Household rule: as atlas-loader-a-sv: P1 refuses household lots and lots near any Sim, household autonomy is off from page-out to page-in. UNVERIFIED: the paged lot is in tile 0,0; go_at near home finds a walkable point. No save written.",
+    "expect": "tile 0,0 stage general, terrain, lot-ready lines, Fog lot clear after N ms, Fog cost with terrain 350 ms routing 40 ms, P1 cost decode (worker) budget 7 ms (clouded), no household Edge hold, verify PASS, 0 script errors",
+    "steps": [
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Atlas.AtlasNative.Groups"
+        },
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Atlas.AtlasNative.Groups"
+          },
+          "all": [
+            {
+              "path": "log",
+              "equals": true
+            },
+            {
+              "path": "ready",
+              "equals": 3
+            },
+            {
+              "path": "waiting",
+              "equals": 0
+            }
+          ],
+          "everyS": 2,
+          "maxS": 120,
+          "hollow": "atlas.asi never set the log internal-call flag or never reported every group final (atlas.log: 'atlas:icalls log:', 'atlas:icalls ready 3' and 'atlas:ready ... decided' lines)"
+        },
+        "note": "wait until the script half is settled (boundless-atlas docs/031 §16.2)"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Atlas.AtlasNative.Groups"
+        },
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Atlas.AtlasNative.Groups"
+          },
+          "all": [
+            {
+              "path": "rings",
+              "equals": true
+            },
+            {
+              "path": "p1",
+              "equals": true
+            }
+          ],
+          "everyS": 2,
+          "maxS": 120,
+          "hollow": "atlas.asi never set the rings / p1 internal-call flag (atlas.log: no 'atlas:icalls rings:' line; look for 'atlas:icalls ... waiting' or SKIP)"
+        },
+        "note": "wait for atlas.asi internal calls (rings, p1) before the first reflect_call into the fog code: AtlasNative.Groups never calls a missing call (boundless-atlas docs/031 §12)"
+      },
+      {
+        "cmd": "game_state",
+        "waitS": 20,
+        "note": "world loaded; the rings task starts with the world"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Atlas.Fog.Status"
+        },
+        "waitS": 2,
+        "note": "counters at the start (hooks, gate, stages)"
+      },
+      {
+        "cmd": "autonomy",
+        "args": {
+          "sim": "household",
+          "enabled": false
+        },
+        "note": "household Sims start nothing by themselves while a lot is out (as atlas-loader-a-sv)"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Atlas.PagedLots.Start",
+          "args": [
+            "inspect"
+          ]
+        },
+        "waitS": 2,
+        "note": "read-backs and the list of pageable lots with the reason each is refused"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Atlas.Fog.Mark",
+          "args": [
+            0,
+            0,
+            1,
+            -1,
+            -1
+          ]
+        },
+        "waitS": 8,
+        "note": "tile 0,0 terrain-pending: \"Fog tile 0,0: stage general\""
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Atlas.PagedLots.Start",
+          "args": [
+            "out small"
+          ]
+        },
+        "waitS": 1,
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Atlas.PagedLots.State"
+          },
+          "all": [
+            {
+              "path": "pass",
+              "equals": true
+            },
+            {
+              "path": "command",
+              "equals": "out small"
+            }
+          ],
+          "failOn": "failed",
+          "retryOn": {
+            "path": "result",
+            "matches": "^p1: RESULT REFUSED .*a Sim is routing",
+            "maxS": 60
+          },
+          "everyS": 2,
+          "maxS": 120
+        },
+        "note": "small non-household lot: EA save cycle over one lot into the page package"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Atlas.PagedLots.Start",
+          "args": [
+            "drop"
+          ]
+        },
+        "waitS": 1,
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Atlas.PagedLots.State"
+          },
+          "all": [
+            {
+              "path": "pass",
+              "equals": true
+            },
+            {
+              "path": "command",
+              "equals": "drop"
+            }
+          ],
+          "failOn": "failed",
+          "everyS": 2,
+          "maxS": 120
+        },
+        "note": "objects destroyed: the P1 dropped lot is pending (a cloud)"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Atlas.Fog.Mark",
+          "args": [
+            0,
+            0,
+            0,
+            350,
+            40
+          ]
+        },
+        "waitS": 8,
+        "note": "terrain ready: \"stage terrain\" (ground clears, the lot keeps its cloud)"
+      },
+      {
+        "cmd": "go_at",
+        "args": {
+          "near": "home",
+          "forward": 30,
+          "exact": true
+        },
+        "waitS": 20,
+        "note": "the selected Sim walks on cleared terrain while the lot is clouded (route must succeed; no household Edge hold)"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Atlas.PagedLots.Start",
+          "args": [
+            "ahead"
+          ]
+        },
+        "waitS": 1,
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Atlas.PagedLots.State"
+          },
+          "all": [
+            {
+              "path": "pass",
+              "equals": true
+            },
+            {
+              "path": "command",
+              "equals": "ahead"
+            }
+          ],
+          "failOn": "failed",
+          "everyS": 2,
+          "maxS": 60
+        },
+        "note": "decode the page on the worker now (step 7b)"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Atlas.PagedLots.Start",
+          "args": [
+            "loadA same"
+          ]
+        },
+        "waitS": 1,
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Atlas.PagedLots.State"
+          },
+          "all": [
+            {
+              "path": "pass",
+              "equals": true
+            },
+            {
+              "path": "command",
+              "equals": "loadA same"
+            }
+          ],
+          "failOn": "failed",
+          "everyS": 2,
+          "maxS": 180
+        },
+        "note": "loader A pages the lot in: P1 cost line (worker decode, clouded budget), lot clears, tile lot-ready, Fog cost"
+      },
+      {
+        "cmd": "game_state",
+        "waitS": 10,
+        "note": "the fog task logs the clear and the cost line on its next update"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Atlas.PagedLots.Start",
+          "args": [
+            "verify"
+          ]
+        },
+        "waitS": 1,
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Atlas.PagedLots.State"
+          },
+          "all": [
+            {
+              "path": "pass",
+              "equals": true
+            },
+            {
+              "path": "command",
+              "equals": "verify"
+            }
+          ],
+          "failOn": "failed",
+          "everyS": 2,
+          "maxS": 60
+        },
+        "note": "census against the page header"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Atlas.Fog.Status"
+        },
+        "waitS": 2,
+        "note": "counters at the end"
+      },
+      {
+        "cmd": "autonomy",
+        "args": {
+          "sim": "household",
+          "enabled": true
+        },
+        "note": "household autonomy back on"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Atlas.PagedLots.Start",
+          "args": [
+            "clean"
+          ]
+        },
+        "waitS": 2,
+        "note": "removes every page file and the last-page pointer"
+      }
+    ]
+  },
+  {
+    "id": "atlas-kc-park-npc",
+    "memory": true,
+    "save": "menu",
+    "bug": "Boundless Atlas docs/022 §8.8.31: a non-household Sim in the dropped column refused the one-way slide (dropped-column-occupied); now it is parked (destroyed, description kept) and instantiated again when its place re-enters the window",
+    "fix": "none: a dev check of boundless-atlas main dec7ebe (PR #25, feature/slide-known-cases-1204) (docs/022 §8.8.27..§8.8.37); atlas.asi [Rebase] Enable=1 SplitRender=1 HoldFallback=1",
+    "note": "Written 2026-12-04, never run. AtlasPondSet.world, a two-human household (Kara and Sam) made and switched to, make_sim (a random non-household YA at the active Sim), pick_sims townies, autonomy off, place_sim at (128, 1024): x in [0, 256) is the dropped column of (-256, 0). Then rebase slide -256 0 (the NPC parked) and rebase slide 256 0 (its place is inside the window again: restored). Household rule: the generated world has no household until the job makes one; a slide never drops a household, selected or unknown-scope Sim (the hub takes a smaller step or waits; both lines are forbidden here); the hhwatch step proves the household was never in a dropped column.",
+    "expect": "slide check: Sims in the dropped column >= 1 (household scope 0); hub: parked 1 non-household Sims; both slides PASS; the second hub PASS line ends with parked Sims: restored 1; hhwatch clean; 0 script errors",
+    "steps": [
+      {
+        "cmd": "game_state",
+        "until": {
+          "cmd": "auto_dialog",
+          "args": {
+            "accept": true
+          },
+          "all": [
+            {
+              "path": "title"
+            }
+          ],
+          "everyS": 2,
+          "maxS": 330
+        },
+        "note": "wait at the main menu for the Mod Scripts Found dialog and accept it: a load requested under it never reaches the world (cycle.ts, new-save.ts)"
+      },
+      {
+        "cmd": "game_state",
+        "waitS": 8,
+        "note": "menu quiet"
+      },
+      {
+        "cmd": "dialog_expect",
+        "args": {
+          "seconds": 600,
+          "accept_all": true,
+          "all_seconds": 600
+        },
+        "note": "the autopilot accepts dialogs of the new-game flow"
+      },
+      {
+        "cmd": "load_world",
+        "args": {
+          "file": "AtlasPondSet.world",
+          "state": "LiveMode"
+        },
+        "waitS": 10,
+        "until": {
+          "cmd": "game_state",
+          "all": [
+            {
+              "path": "in_world",
+              "equals": true
+            }
+          ],
+          "everyS": 5,
+          "maxS": 600
+        },
+        "note": "new game in the generated world, live mode; the step time is the load time",
+        "timeoutS": 900
+      },
+      {
+        "cmd": "game_state",
+        "waitS": 20,
+        "note": "world settled after the load"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Atlas.AtlasNative.Groups"
+        },
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Atlas.AtlasNative.Groups"
+          },
+          "all": [
+            {
+              "path": "rebase",
+              "equals": true
+            },
+            {
+              "path": "ready",
+              "equals": 3
+            },
+            {
+              "path": "waiting",
+              "equals": 0
+            }
+          ],
+          "everyS": 2,
+          "maxS": 120,
+          "hollow": "atlas.asi never set the rebase internal-call flag, or not every group is final (Groups ready 3) or a script boot still waits (boundless-atlas docs/031 §16.2; atlas.log: 'atlas:icalls ready 3' and 'atlas:ready ... decided' lines; atlas.log: no 'atlas:icalls rebase:' line; look for 'atlas:icalls ... waiting' or SKIP)"
+        },
+        "note": "wait for atlas.asi's internal calls (rebase) before the first reflect_call into native code: AtlasNative.Groups never calls a missing call, a second call to a missing one crashes at EIP 0 (boundless-atlas docs/031 §12)"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Atlas.RebaseNative.Version"
+        },
+        "waitS": 1,
+        "note": "fail-fast prep: the rebase group is registered (Groups said so), so this call is safe"
+      },
+      {
+        "cmd": "make_household",
+        "args": {
+          "name": "AtlasKc",
+          "funds": 300000,
+          "empty_lot": true,
+          "sims": [
+            {
+              "key": "a",
+              "first": "Kara",
+              "last": "Case",
+              "age": "YoungAdult",
+              "gender": "Female",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            },
+            {
+              "key": "b",
+              "first": "Sam",
+              "last": "Case",
+              "age": "YoungAdult",
+              "gender": "Male",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            }
+          ]
+        },
+        "timeoutS": 300,
+        "waitS": 5,
+        "note": "live mode: a two-human household (Kara, Sam: make_household needs 2..8 humans, R-HH-1; Kara is the tested household Sim) moves into a vacant empty residential lot of AtlasPondSet (make_household empty_lot, as build_layout); an active household is needed: with none, Scope.HouseholdExempt counts every Sim as household (never parked) and PagedLots refuses every lot (active household unknown)"
+      },
+      {
+        "cmd": "switch_household",
+        "args": {
+          "household": "AtlasKc"
+        },
+        "timeoutS": 300,
+        "waitS": 30,
+        "note": "the new household is active, its Sim selected"
+      },
+      {
+        "cmd": "make_sim",
+        "args": {
+          "age": "YoungAdult"
+        },
+        "waitS": 10,
+        "note": "Sim.MakeRandomSim at the active Sim: a non-household Sim"
+      },
+      {
+        "cmd": "pick_sims",
+        "args": {
+          "townies": true,
+          "count": 1
+        },
+        "waitS": 2,
+        "note": "the made Sim is the one instantiated Sim outside the active household: picked:1"
+      },
+      {
+        "cmd": "autonomy",
+        "args": {
+          "sim": "picked:1",
+          "enabled": false
+        },
+        "waitS": 1,
+        "note": "it stays where it is put"
+      },
+      {
+        "cmd": "place_sim",
+        "args": {
+          "sim": "picked:1",
+          "x": 128,
+          "z": 1024
+        },
+        "waitS": 10,
+        "note": "into the dropped column of (-256, 0): x in [0, 256)"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Atlas.Rebase.Start",
+          "args": [
+            "rebase slide -256 0"
+          ]
+        },
+        "waitS": 1,
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Atlas.Rebase.State"
+          },
+          "all": [
+            {
+              "path": "done",
+              "equals": true
+            },
+            {
+              "path": "command",
+              "equals": "rebase slide -256 0"
+            }
+          ],
+          "failOn": "fail",
+          "everyS": 2,
+          "maxS": 120
+        },
+        "note": "one-way slide west: the NPC is parked before the native dry run"
+      },
+      {
+        "cmd": "game_state",
+        "waitS": 10,
+        "note": "settle"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Atlas.Rebase.Start",
+          "args": [
+            "rebase slide 256 0"
+          ]
+        },
+        "waitS": 1,
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Atlas.Rebase.State"
+          },
+          "all": [
+            {
+              "path": "done",
+              "equals": true
+            },
+            {
+              "path": "command",
+              "equals": "rebase slide 256 0"
+            }
+          ],
+          "failOn": "fail",
+          "everyS": 2,
+          "maxS": 120
+        },
+        "note": "slide back: the parked NPC (now at x 128 - 256 + 256) is inside the window again and instantiated"
+      },
+      {
+        "cmd": "game_state",
+        "waitS": 10,
+        "note": "settle"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Atlas.Rebase.Start",
+          "args": [
+            "rebase hhwatch 600 256 0"
+          ]
+        },
+        "waitS": 1,
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Atlas.Rebase.State"
+          },
+          "all": [
+            {
+              "path": "done",
+              "equals": true
+            },
+            {
+              "path": "command",
+              "equals": "rebase hhwatch 600 256 0"
+            },
+            {
+              "path": "pass",
+              "equals": true
+            }
+          ],
+          "failOn": "failed",
+          "everyS": 2,
+          "maxS": 900
+        },
+        "note": "household-untouched check: 600 ticks of household counts for this step (Sims and household-held positions in the dropped column); PASS = clean ticks 600, dirty 0"
+      },
+      {
+        "cmd": "main_menu",
+        "waitS": 5,
+        "until": {
+          "cmd": "game_state",
+          "all": [
+            {
+              "path": "in_world",
+              "equals": false
+            }
+          ],
+          "everyS": 3,
+          "maxS": 600
+        },
+        "note": "world quit (counters at world quit)"
+      }
+    ]
+  },
+  {
+    "id": "atlas-kc-gridkeys",
+    "memory": true,
+    "save": "menu",
+    "bug": "Boundless Atlas docs/022 §8.8.32: G entries (shoreline, reverse shoreline, blocked nodes) in the dropped column refused the one-way slide (grid-keys-in-dropped-column); now pass Rt erases them with EA primitives (GridKeys=1)",
+    "fix": "none: a dev check of boundless-atlas main dec7ebe (PR #25, feature/slide-known-cases-1204) (docs/022 §8.8.27..§8.8.37); atlas.asi [Rebase] Enable=1 SplitRender=1 HoldFallback=1",
+    "note": "Written 2026-12-04, never run. AtlasPondSet.world: rebase slide -256 0, then rebase slide 256 0, whose dropped column x in [1792, 2048) holds the ponds at x 1792..2027 (shoreline entries). Household rule: the generated world has no household until the job makes one; a slide never drops a household, selected or unknown-scope Sim (the hub takes a smaller step or waits; both lines are forbidden here); the hhwatch step proves the household was never in a dropped column.",
+    "expect": "precheck slide P3 lines name G entries in the dropped column; a seam line with G entries of the dropped column erased >= 1; both slides PASS; no grid-keys refusal; hhwatch clean",
+    "steps": [
+      {
+        "cmd": "game_state",
+        "until": {
+          "cmd": "auto_dialog",
+          "args": {
+            "accept": true
+          },
+          "all": [
+            {
+              "path": "title"
+            }
+          ],
+          "everyS": 2,
+          "maxS": 330
+        },
+        "note": "wait at the main menu for the Mod Scripts Found dialog and accept it: a load requested under it never reaches the world (cycle.ts, new-save.ts)"
+      },
+      {
+        "cmd": "game_state",
+        "waitS": 8,
+        "note": "menu quiet"
+      },
+      {
+        "cmd": "dialog_expect",
+        "args": {
+          "seconds": 600,
+          "accept_all": true,
+          "all_seconds": 600
+        },
+        "note": "the autopilot accepts dialogs of the new-game flow"
+      },
+      {
+        "cmd": "load_world",
+        "args": {
+          "file": "AtlasPondSet.world",
+          "state": "LiveMode"
+        },
+        "waitS": 10,
+        "until": {
+          "cmd": "game_state",
+          "all": [
+            {
+              "path": "in_world",
+              "equals": true
+            }
+          ],
+          "everyS": 5,
+          "maxS": 600
+        },
+        "note": "new game in the generated world, live mode; the step time is the load time",
+        "timeoutS": 900
+      },
+      {
+        "cmd": "game_state",
+        "waitS": 20,
+        "note": "world settled after the load"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Atlas.AtlasNative.Groups"
+        },
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Atlas.AtlasNative.Groups"
+          },
+          "all": [
+            {
+              "path": "rebase",
+              "equals": true
+            },
+            {
+              "path": "ready",
+              "equals": 3
+            },
+            {
+              "path": "waiting",
+              "equals": 0
+            }
+          ],
+          "everyS": 2,
+          "maxS": 120,
+          "hollow": "atlas.asi never set the rebase internal-call flag, or not every group is final (Groups ready 3) or a script boot still waits (boundless-atlas docs/031 §16.2; atlas.log: 'atlas:icalls ready 3' and 'atlas:ready ... decided' lines; atlas.log: no 'atlas:icalls rebase:' line; look for 'atlas:icalls ... waiting' or SKIP)"
+        },
+        "note": "wait for atlas.asi's internal calls (rebase) before the first reflect_call into native code: AtlasNative.Groups never calls a missing call, a second call to a missing one crashes at EIP 0 (boundless-atlas docs/031 §12)"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Atlas.RebaseNative.Version"
+        },
+        "waitS": 1,
+        "note": "fail-fast prep: the rebase group is registered (Groups said so), so this call is safe"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Atlas.Rebase.Start",
+          "args": [
+            "rebase slide -256 0"
+          ]
+        },
+        "waitS": 1,
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Atlas.Rebase.State"
+          },
+          "all": [
+            {
+              "path": "done",
+              "equals": true
+            },
+            {
+              "path": "command",
+              "equals": "rebase slide -256 0"
+            }
+          ],
+          "failOn": "fail",
+          "everyS": 2,
+          "maxS": 120
+        },
+        "note": "one-way slide west"
+      },
+      {
+        "cmd": "game_state",
+        "waitS": 10,
+        "note": "settle"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Atlas.Rebase.Start",
+          "args": [
+            "rebase slide 256 0"
+          ]
+        },
+        "waitS": 1,
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Atlas.Rebase.State"
+          },
+          "all": [
+            {
+              "path": "done",
+              "equals": true
+            },
+            {
+              "path": "command",
+              "equals": "rebase slide 256 0"
+            }
+          ],
+          "failOn": "fail",
+          "everyS": 2,
+          "maxS": 120
+        },
+        "note": "slide back east: the pond shorelines at x 1792..2048 are in the dropped column"
+      },
+      {
+        "cmd": "game_state",
+        "waitS": 10,
+        "note": "settle"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Atlas.Rebase.Start",
+          "args": [
+            "rebase hhwatch 600 256 0"
+          ]
+        },
+        "waitS": 1,
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Atlas.Rebase.State"
+          },
+          "all": [
+            {
+              "path": "done",
+              "equals": true
+            },
+            {
+              "path": "command",
+              "equals": "rebase hhwatch 600 256 0"
+            },
+            {
+              "path": "pass",
+              "equals": true
+            }
+          ],
+          "failOn": "failed",
+          "everyS": 2,
+          "maxS": 900
+        },
+        "note": "household-untouched check: 600 ticks of household counts for this step (Sims and household-held positions in the dropped column); PASS = clean ticks 600, dirty 0"
+      },
+      {
+        "cmd": "main_menu",
+        "waitS": 5,
+        "until": {
+          "cmd": "game_state",
+          "all": [
+            {
+              "path": "in_world",
+              "equals": false
+            }
+          ],
+          "everyS": 3,
+          "maxS": 600
+        },
+        "note": "world quit (counters at world quit)"
+      }
+    ]
+  },
+  {
+    "id": "atlas-kc-rebuild",
+    "memory": true,
+    "save": "menu",
+    "bug": "Boundless Atlas docs/022 §8.8.33: a pending whole-graph routing rebuild (RW+0x97C) refused the one-way slide (routing-rebuild-pending); now EA's rebuild 0x8349C0 runs first",
+    "fix": "none: a dev check of boundless-atlas main dec7ebe (PR #25, feature/slide-known-cases-1204) (docs/022 §8.8.27..§8.8.37); atlas.asi [Rebase] Enable=1 SplitRender=1 HoldFallback=1",
+    "note": "Written 2026-12-04, never run. AtlasPondSet.world loaded straight into Edit Town (load_world state EditTown), et_lot_cycle (one library lot placed on an empty plot and bulldozed: EA's lot place / bulldoze path), Play, then rebase slidecheck -256 0 (logs the pending flag) and rebase slide -256 0. Inferred, not proven: the place / bulldoze sets RW+0x97C (0x829500); the slidecheck line shows it. Household rule: the generated world has no household until the job makes one; a slide never drops a household, selected or unknown-scope Sim (the hub takes a smaller step or waits; both lines are forbidden here); the hhwatch step proves the household was never in a dropped column.",
+    "expect": "slidecheck: routing: whole-graph rebuild pending (RW+0x97C); slide: routing: EA whole-graph rebuild before the slide: N ms, then PASS; never routing-rebuild-pending; hhwatch clean",
+    "steps": [
+      {
+        "cmd": "game_state",
+        "until": {
+          "cmd": "auto_dialog",
+          "args": {
+            "accept": true
+          },
+          "all": [
+            {
+              "path": "title"
+            }
+          ],
+          "everyS": 2,
+          "maxS": 330
+        },
+        "note": "wait at the main menu for the Mod Scripts Found dialog and accept it: a load requested under it never reaches the world (cycle.ts, new-save.ts)"
+      },
+      {
+        "cmd": "game_state",
+        "waitS": 8,
+        "note": "menu quiet"
+      },
+      {
+        "cmd": "dialog_expect",
+        "args": {
+          "seconds": 600,
+          "accept_all": true,
+          "all_seconds": 600
+        },
+        "note": "the autopilot accepts dialogs of the new-game flow"
+      },
+      {
+        "cmd": "load_world",
+        "args": {
+          "file": "AtlasPondSet.world",
+          "state": "EditTown"
+        },
+        "waitS": 10,
+        "until": {
+          "cmd": "game_state",
+          "all": [
+            {
+              "path": "sub_state",
+              "equals": "EditTownState"
+            }
+          ],
+          "everyS": 5,
+          "maxS": 900
+        },
+        "note": "new game in the generated world straight into Edit Town (load_world state EditTown, the proven path of atlas-born-edittown-pre-sv; the earlier reflect_call_async TransitionToEditTown from live mode never left LiveModeState in 180 s on this world, rerun 03:37, and its sub_state value was wrong: game_state says EditTownState, not EditTown); the step time is the load time",
+        "timeoutS": 900
+      },
+      {
+        "cmd": "game_state",
+        "waitS": 20,
+        "note": "world settled after the load"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Atlas.AtlasNative.Groups"
+        },
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Atlas.AtlasNative.Groups"
+          },
+          "all": [
+            {
+              "path": "rebase",
+              "equals": true
+            },
+            {
+              "path": "ready",
+              "equals": 3
+            },
+            {
+              "path": "waiting",
+              "equals": 0
+            }
+          ],
+          "everyS": 2,
+          "maxS": 120,
+          "hollow": "atlas.asi never set the rebase internal-call flag, or not every group is final (Groups ready 3) or a script boot still waits (boundless-atlas docs/031 §16.2; atlas.log: 'atlas:icalls ready 3' and 'atlas:ready ... decided' lines; atlas.log: no 'atlas:icalls rebase:' line; look for 'atlas:icalls ... waiting' or SKIP)"
+        },
+        "note": "wait for atlas.asi's internal calls (rebase) before the first reflect_call into native code: AtlasNative.Groups never calls a missing call, a second call to a missing one crashes at EIP 0 (boundless-atlas docs/031 §12)"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Atlas.RebaseNative.Version"
+        },
+        "waitS": 1,
+        "note": "fail-fast prep: the rebase group is registered (Groups said so), so this call is safe"
+      },
+      {
+        "cmd": "et_lot_cycle",
+        "args": {
+          "cycles": 1,
+          "library": true,
+          "stay": true,
+          "prefix": "kc",
+          "dwell_ticks": 60
+        },
+        "waitS": 10,
+        "until": {
+          "cmd": "et_lot_cycle",
+          "args": {
+            "result": true
+          },
+          "all": [
+            {
+              "path": "done",
+              "equals": true
+            },
+            {
+              "path": "cycles_done",
+              "atLeast": 1
+            }
+          ],
+          "failOn": "error",
+          "hollow": "no lot placed and bulldozed (no lot-only game bin entry or no empty unowned plot it fits)",
+          "everyS": 3,
+          "maxS": 300
+        },
+        "note": "HOLLOW GUARD: et_lot_cycle picks the entry and the plot before it places anything; no lot-only entry or no empty plot sets result.error, which failOn turns into an immediate FAIL (done alone would pass a run that placed nothing). Then one library lot placed on an empty plot, then EditTownModel.BulldozeLot (bulldoze path 0xB04B70 -> 0xC63840; the water grid rebuild loads its own height map, 0xC2A370 -> 0xAA86FB); marks <prefix>-full / <prefix>-empty; stays in Edit Town"
+      },
+      {
+        "cmd": "enter_live_mode",
+        "waitS": 40,
+        "note": "the Edit Town Play button; EditTownModel unloads the height data (forced, EditTownModel.cs:741)"
+      },
+      {
+        "cmd": "game_state",
+        "waitS": 20,
+        "note": "live mode settled after Edit Town"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Atlas.Rebase.Start",
+          "args": [
+            "rebase slidecheck -256 0"
+          ]
+        },
+        "waitS": 1,
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Atlas.Rebase.State"
+          },
+          "all": [
+            {
+              "path": "done",
+              "equals": true
+            },
+            {
+              "path": "command",
+              "equals": "rebase slidecheck -256 0"
+            }
+          ],
+          "failOn": "fail",
+          "everyS": 2,
+          "maxS": 120
+        },
+        "note": "dry run: logs a pending whole-graph rebuild (RW+0x97C)"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Atlas.Rebase.Start",
+          "args": [
+            "rebase slide -256 0"
+          ]
+        },
+        "waitS": 1,
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Atlas.Rebase.State"
+          },
+          "all": [
+            {
+              "path": "done",
+              "equals": true
+            },
+            {
+              "path": "command",
+              "equals": "rebase slide -256 0"
+            }
+          ],
+          "failOn": "fail",
+          "everyS": 2,
+          "maxS": 120
+        },
+        "note": "one-way slide: EA's whole-graph rebuild runs first"
+      },
+      {
+        "cmd": "game_state",
+        "waitS": 10,
+        "note": "settle"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Atlas.Rebase.Start",
+          "args": [
+            "rebase hhwatch 600 -256 0"
+          ]
+        },
+        "waitS": 1,
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Atlas.Rebase.State"
+          },
+          "all": [
+            {
+              "path": "done",
+              "equals": true
+            },
+            {
+              "path": "command",
+              "equals": "rebase hhwatch 600 -256 0"
+            },
+            {
+              "path": "pass",
+              "equals": true
+            }
+          ],
+          "failOn": "failed",
+          "everyS": 2,
+          "maxS": 900
+        },
+        "note": "household-untouched check: 600 ticks of household counts for this step (Sims and household-held positions in the dropped column); PASS = clean ticks 600, dirty 0"
+      },
+      {
+        "cmd": "main_menu",
+        "waitS": 5,
+        "until": {
+          "cmd": "game_state",
+          "all": [
+            {
+              "path": "in_world",
+              "equals": false
+            }
+          ],
+          "everyS": 3,
+          "maxS": 600
+        },
+        "note": "world quit (counters at world quit)"
+      }
+    ]
+  },
+  {
+    "id": "atlas-kc-pageshift",
+    "memory": true,
+    "save": "menu",
+    "bug": "Boundless Atlas docs/022 §8.8.27 D-set page shift (PR #18, I-022-107): a lot paged out before a slide came back in the old frame; now <page>.shift is written at page-out and page-in moves the new root transforms by now - recorded",
+    "fix": "none: a dev check of boundless-atlas main dec7ebe (PR #25, feature/slide-known-cases-1204) (docs/022 §8.8.27..§8.8.37); atlas.asi [Rebase] Enable=1 SplitRender=1 HoldFallback=1",
+    "note": "Written 2026-12-04, never run. AtlasPondSet.world, a two-human household (Kara and Sam, R-HH-1; paging needs an active household), PagedLots out small + drop (an empty plot of the generated set unless the set lots hold objects), rebase slide -256 0, PagedLots in + verify. Household rule: the generated world has no household until the job makes one; a slide never drops a household, selected or unknown-scope Sim (the hub takes a smaller step or waits; both lines are forbidden here); the hhwatch step proves the household was never in a dropped column.",
+    "expect": "p1 in: shift: page frame (0, 0), window (step): N objects moved, 0 inexact left in place; verify PASS; slide PASS; hhwatch clean",
+    "steps": [
+      {
+        "cmd": "game_state",
+        "until": {
+          "cmd": "auto_dialog",
+          "args": {
+            "accept": true
+          },
+          "all": [
+            {
+              "path": "title"
+            }
+          ],
+          "everyS": 2,
+          "maxS": 330
+        },
+        "note": "wait at the main menu for the Mod Scripts Found dialog and accept it: a load requested under it never reaches the world (cycle.ts, new-save.ts)"
+      },
+      {
+        "cmd": "game_state",
+        "waitS": 8,
+        "note": "menu quiet"
+      },
+      {
+        "cmd": "dialog_expect",
+        "args": {
+          "seconds": 600,
+          "accept_all": true,
+          "all_seconds": 600
+        },
+        "note": "the autopilot accepts dialogs of the new-game flow"
+      },
+      {
+        "cmd": "load_world",
+        "args": {
+          "file": "AtlasPondSet.world",
+          "state": "LiveMode"
+        },
+        "waitS": 10,
+        "until": {
+          "cmd": "game_state",
+          "all": [
+            {
+              "path": "in_world",
+              "equals": true
+            }
+          ],
+          "everyS": 5,
+          "maxS": 600
+        },
+        "note": "new game in the generated world, live mode; the step time is the load time",
+        "timeoutS": 900
+      },
+      {
+        "cmd": "game_state",
+        "waitS": 20,
+        "note": "world settled after the load"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Atlas.AtlasNative.Groups"
+        },
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Atlas.AtlasNative.Groups"
+          },
+          "all": [
+            {
+              "path": "rebase",
+              "equals": true
+            },
+            {
+              "path": "ready",
+              "equals": 3
+            },
+            {
+              "path": "waiting",
+              "equals": 0
+            }
+          ],
+          "everyS": 2,
+          "maxS": 120,
+          "hollow": "atlas.asi never set the rebase internal-call flag, or not every group is final (Groups ready 3) or a script boot still waits (boundless-atlas docs/031 §16.2; atlas.log: 'atlas:icalls ready 3' and 'atlas:ready ... decided' lines; atlas.log: no 'atlas:icalls rebase:' line; look for 'atlas:icalls ... waiting' or SKIP)"
+        },
+        "note": "wait for atlas.asi's internal calls (rebase) before the first reflect_call into native code: AtlasNative.Groups never calls a missing call, a second call to a missing one crashes at EIP 0 (boundless-atlas docs/031 §12)"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Atlas.RebaseNative.Version"
+        },
+        "waitS": 1,
+        "note": "fail-fast prep: the rebase group is registered (Groups said so), so this call is safe"
+      },
+      {
+        "cmd": "make_household",
+        "args": {
+          "name": "AtlasKc",
+          "funds": 300000,
+          "empty_lot": true,
+          "sims": [
+            {
+              "key": "a",
+              "first": "Kara",
+              "last": "Case",
+              "age": "YoungAdult",
+              "gender": "Female",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            },
+            {
+              "key": "b",
+              "first": "Sam",
+              "last": "Case",
+              "age": "YoungAdult",
+              "gender": "Male",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            }
+          ]
+        },
+        "timeoutS": 300,
+        "waitS": 5,
+        "note": "live mode: a two-human household (Kara, Sam: make_household needs 2..8 humans, R-HH-1; Kara is the tested household Sim) moves into a vacant empty residential lot of AtlasPondSet (make_household empty_lot, as build_layout); an active household is needed: with none, Scope.HouseholdExempt counts every Sim as household (never parked) and PagedLots refuses every lot (active household unknown)"
+      },
+      {
+        "cmd": "switch_household",
+        "args": {
+          "household": "AtlasKc"
+        },
+        "timeoutS": 300,
+        "waitS": 30,
+        "note": "the new household is active, its Sim selected"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Atlas.PagedLots.Start",
+          "args": [
+            "out small"
+          ]
+        },
+        "waitS": 1,
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Atlas.PagedLots.State"
+          },
+          "all": [
+            {
+              "path": "pass",
+              "equals": true
+            },
+            {
+              "path": "command",
+              "equals": "out small"
+            }
+          ],
+          "failOn": "failed",
+          "retryOn": {
+            "path": "result",
+            "matches": "^p1: RESULT REFUSED .*a Sim is routing",
+            "maxS": 60
+          },
+          "everyS": 2,
+          "maxS": 240
+        },
+        "note": "page out the smallest pageable lot (writes <page>.shift = (0, 0))"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Atlas.PagedLots.Start",
+          "args": [
+            "drop"
+          ]
+        },
+        "waitS": 1,
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Atlas.PagedLots.State"
+          },
+          "all": [
+            {
+              "path": "pass",
+              "equals": true
+            },
+            {
+              "path": "command",
+              "equals": "drop"
+            }
+          ],
+          "failOn": "failed",
+          "everyS": 2,
+          "maxS": 180
+        },
+        "note": "drop it"
+      },
+      {
+        "cmd": "game_state",
+        "waitS": 5,
+        "note": "settle"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Atlas.Rebase.Start",
+          "args": [
+            "rebase slide -256 0"
+          ]
+        },
+        "waitS": 1,
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Atlas.Rebase.State"
+          },
+          "all": [
+            {
+              "path": "done",
+              "equals": true
+            },
+            {
+              "path": "command",
+              "equals": "rebase slide -256 0"
+            }
+          ],
+          "failOn": "fail",
+          "everyS": 2,
+          "maxS": 120
+        },
+        "note": "one-way slide while the lot is paged out"
+      },
+      {
+        "cmd": "game_state",
+        "waitS": 10,
+        "note": "settle"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Atlas.PagedLots.Start",
+          "args": [
+            "in"
+          ]
+        },
+        "waitS": 1,
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Atlas.PagedLots.State"
+          },
+          "all": [
+            {
+              "path": "pass",
+              "equals": true
+            },
+            {
+              "path": "command",
+              "equals": "in"
+            }
+          ],
+          "failOn": "failed",
+          "everyS": 2,
+          "maxS": 240
+        },
+        "note": "page in after the slide: root transforms moved by now - recorded"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Atlas.PagedLots.Start",
+          "args": [
+            "verify"
+          ]
+        },
+        "waitS": 1,
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Atlas.PagedLots.State"
+          },
+          "all": [
+            {
+              "path": "pass",
+              "equals": true
+            },
+            {
+              "path": "command",
+              "equals": "verify"
+            }
+          ],
+          "failOn": "failed",
+          "everyS": 2,
+          "maxS": 240
+        },
+        "note": "compare the lot against its page"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Atlas.Rebase.Start",
+          "args": [
+            "rebase hhwatch 600 -256 0"
+          ]
+        },
+        "waitS": 1,
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Atlas.Rebase.State"
+          },
+          "all": [
+            {
+              "path": "done",
+              "equals": true
+            },
+            {
+              "path": "command",
+              "equals": "rebase hhwatch 600 -256 0"
+            },
+            {
+              "path": "pass",
+              "equals": true
+            }
+          ],
+          "failOn": "failed",
+          "everyS": 2,
+          "maxS": 900
+        },
+        "note": "household-untouched check: 600 ticks of household counts for this step (Sims and household-held positions in the dropped column); PASS = clean ticks 600, dirty 0"
+      },
+      {
+        "cmd": "main_menu",
+        "waitS": 5,
+        "until": {
+          "cmd": "game_state",
+          "all": [
+            {
+              "path": "in_world",
+              "equals": false
+            }
+          ],
+          "everyS": 3,
+          "maxS": 600
+        },
+        "note": "world quit (counters at world quit)"
+      }
+    ]
+  },
+  {
+    "id": "atlas-kc-pond-reentry",
+    "memory": true,
+    "save": "menu",
+    "bug": "Boundless Atlas docs/022 §8.8.34 (+ §8.8.31 / §8.8.37): the pond re-entry case of atlas-pond-rerun4-1204 (slide (0, -256) refused dropped-column-occupied: 37 items, ponds unmapped); ponds now follow a slide (clamp, surface buffer, scene entry)",
+    "fix": "none: a dev check of boundless-atlas main dec7ebe (PR #25, feature/slide-known-cases-1204) (docs/022 §8.8.27..§8.8.37); atlas.asi [Rebase] Enable=1 SplitRender=1 HoldFallback=1",
+    "note": "Written 2026-12-04, never run. Same world and flow as atlas-pond-window-slid up to the first slide (AtlasPondSet.world, rebase slide 0 -256), then rebase slide 0 256 back, one camera pose per pond with a screenshot. Household rule: the generated world has no household until the job makes one; a slide never drops a household, selected or unknown-scope Sim (the hub takes a smaller step or waits; both lines are forbidden here); the hhwatch step proves the household was never in a dropped column.",
+    "expect": "both slides PASS (native and hub); ponds: follow-up sites 7/7; no pond in the unmapped list, no pond-buffer-range; hhwatch clean",
+    "steps": [
+      {
+        "cmd": "game_state",
+        "until": {
+          "cmd": "auto_dialog",
+          "args": {
+            "accept": true
+          },
+          "all": [
+            {
+              "path": "title"
+            }
+          ],
+          "everyS": 2,
+          "maxS": 330
+        },
+        "note": "wait at the main menu for the Mod Scripts Found dialog and accept it: a load requested under it never reaches the world (cycle.ts, new-save.ts)"
+      },
+      {
+        "cmd": "game_state",
+        "waitS": 8,
+        "note": "menu quiet"
+      },
+      {
+        "cmd": "dialog_expect",
+        "args": {
+          "seconds": 600,
+          "accept_all": true,
+          "all_seconds": 600
+        },
+        "note": "the autopilot accepts dialogs of the new-game flow"
+      },
+      {
+        "cmd": "load_world",
+        "args": {
+          "file": "AtlasPondSet.world",
+          "state": "LiveMode"
+        },
+        "waitS": 10,
+        "until": {
+          "cmd": "game_state",
+          "all": [
+            {
+              "path": "in_world",
+              "equals": true
+            }
+          ],
+          "everyS": 5,
+          "maxS": 600
+        },
+        "note": "new game in the generated world, live mode; the step time is the load time",
+        "timeoutS": 900
+      },
+      {
+        "cmd": "game_state",
+        "waitS": 20,
+        "note": "world settled after the load"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Atlas.AtlasNative.Groups"
+        },
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Atlas.AtlasNative.Groups"
+          },
+          "all": [
+            {
+              "path": "rebase",
+              "equals": true
+            },
+            {
+              "path": "ready",
+              "equals": 3
+            },
+            {
+              "path": "waiting",
+              "equals": 0
+            }
+          ],
+          "everyS": 2,
+          "maxS": 120,
+          "hollow": "atlas.asi never set the rebase internal-call flag, or not every group is final (Groups ready 3) or a script boot still waits (boundless-atlas docs/031 §16.2; atlas.log: 'atlas:icalls ready 3' and 'atlas:ready ... decided' lines; atlas.log: no 'atlas:icalls rebase:' line; look for 'atlas:icalls ... waiting' or SKIP)"
+        },
+        "note": "wait for atlas.asi's internal calls (rebase) before the first reflect_call into native code: AtlasNative.Groups never calls a missing call, a second call to a missing one crashes at EIP 0 (boundless-atlas docs/031 §12)"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Atlas.RebaseNative.Version"
+        },
+        "waitS": 1,
+        "note": "fail-fast prep: the rebase group is registered (Groups said so), so this call is safe"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Atlas.Rebase.Start",
+          "args": [
+            "rebase slide 0 -256"
+          ]
+        },
+        "waitS": 1,
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Atlas.Rebase.State"
+          },
+          "all": [
+            {
+              "path": "done",
+              "equals": true
+            },
+            {
+              "path": "command",
+              "equals": "rebase slide 0 -256"
+            }
+          ],
+          "failOn": "fail",
+          "everyS": 2,
+          "maxS": 120
+        },
+        "note": "one-way slide south (the rerun-4 case)"
+      },
+      {
+        "cmd": "game_state",
+        "waitS": 10,
+        "note": "settle"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Atlas.Rebase.Start",
+          "args": [
+            "rebase slide 0 256"
+          ]
+        },
+        "waitS": 1,
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Atlas.Rebase.State"
+          },
+          "all": [
+            {
+              "path": "done",
+              "equals": true
+            },
+            {
+              "path": "command",
+              "equals": "rebase slide 0 256"
+            }
+          ],
+          "failOn": "fail",
+          "everyS": 2,
+          "maxS": 120
+        },
+        "note": "slide back north"
+      },
+      {
+        "cmd": "game_state",
+        "waitS": 10,
+        "note": "settle"
+      },
+      {
+        "cmd": "camera",
+        "args": {
+          "pos": {
+            "x": 1880,
+            "y": 90,
+            "z": 1831
+          },
+          "target": {
+            "x": 1880,
+            "y": 14,
+            "z": 1891
+          }
+        },
+        "waitS": 20,
+        "note": "pond 0 corner (world 2136, 2147): surface drawn at its new place"
+      },
+      {
+        "cmd": "screenshot",
+        "args": {
+          "name": "atlas-pond-corner"
+        },
+        "waitS": 5,
+        "optional": true,
+        "note": "G-625 evidence: pond 0 corner (world 2136, 2147): surface drawn at its new place"
+      },
+      {
+        "cmd": "camera",
+        "args": {
+          "pos": {
+            "x": 1792,
+            "y": 90,
+            "z": 819
+          },
+          "target": {
+            "x": 1792,
+            "y": 14,
+            "z": 879
+          }
+        },
+        "waitS": 20,
+        "note": "pond 1 seam (world 2048, 1135): water across the old window edge"
+      },
+      {
+        "cmd": "screenshot",
+        "args": {
+          "name": "atlas-pond-seam"
+        },
+        "waitS": 5,
+        "optional": true,
+        "note": "G-625 evidence: pond 1 seam (world 2048, 1135): water across the old window edge"
+      },
+      {
+        "cmd": "camera",
+        "args": {
+          "pos": {
+            "x": 2027,
+            "y": 90,
+            "z": 319
+          },
+          "target": {
+            "x": 2027,
+            "y": 14,
+            "z": 379
+          }
+        },
+        "waitS": 20,
+        "note": "pond 2 edge (world 2283, 635): water to 1 m before the window edge"
+      },
+      {
+        "cmd": "screenshot",
+        "args": {
+          "name": "atlas-pond-edge"
+        },
+        "waitS": 5,
+        "optional": true,
+        "note": "G-625 evidence: pond 2 edge (world 2283, 635): water to 1 m before the window edge"
+      },
+      {
+        "cmd": "camera",
+        "args": {
+          "pos": {
+            "x": 1950,
+            "y": 90,
+            "z": 1348
+          },
+          "target": {
+            "x": 1950,
+            "y": 14,
+            "z": 1408
+          }
+        },
+        "waitS": 20,
+        "note": "coast basin (world 2206, 1664): sea at the entered strip"
+      },
+      {
+        "cmd": "screenshot",
+        "args": {
+          "name": "atlas-pond-coast"
+        },
+        "waitS": 5,
+        "optional": true,
+        "note": "G-625 evidence: coast basin (world 2206, 1664): sea at the entered strip"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Atlas.Rebase.Start",
+          "args": [
+            "rebase hhwatch 600 0 256"
+          ]
+        },
+        "waitS": 1,
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Atlas.Rebase.State"
+          },
+          "all": [
+            {
+              "path": "done",
+              "equals": true
+            },
+            {
+              "path": "command",
+              "equals": "rebase hhwatch 600 0 256"
+            },
+            {
+              "path": "pass",
+              "equals": true
+            }
+          ],
+          "failOn": "failed",
+          "everyS": 2,
+          "maxS": 900
+        },
+        "note": "household-untouched check: 600 ticks of household counts for this step (Sims and household-held positions in the dropped column); PASS = clean ticks 600, dirty 0"
+      },
+      {
+        "cmd": "main_menu",
+        "waitS": 5,
+        "until": {
+          "cmd": "game_state",
+          "all": [
+            {
+              "path": "in_world",
+              "equals": false
+            }
+          ],
+          "everyS": 3,
+          "maxS": 600
+        },
+        "note": "world quit (counters at world quit)"
+      }
+    ]
+  },
+  {
+    "id": "atlas-kc-objects-park",
+    "memory": true,
+    "save": "menu",
+    "bug": "Boundless Atlas docs/022 §8.8.37: world objects outside lots in the dropped column refused the one-way slide (dropped-column-occupied: 37 items on AtlasPondSet); now they are parked and re-created when their place re-enters the window",
+    "fix": "none: a dev check of boundless-atlas main dec7ebe (PR #25, feature/slide-known-cases-1204) (docs/022 §8.8.27..§8.8.37); atlas.asi [Rebase] Enable=1 SplitRender=1 HoldFallback=1",
+    "note": "Written 2026-12-04, never run. AtlasPondSet.world: rebase slide -256 0 (the 37 objects outside lots of x in [0, 256) parked), rebase slide 256 0 (restored). Household rule: the generated world has no household until the job makes one; a slide never drops a household, selected or unknown-scope Sim (the hub takes a smaller step or waits; both lines are forbidden here); the hhwatch step proves the household was never in a dropped column.",
+    "expect": "both slides PASS; objects parked and restored (hub: parked N objects outside lots, precheck parked ids >= 1, the PASS line of the slide back says parked objects: restored >= 1); no dropped-column-occupied; hhwatch clean",
+    "steps": [
+      {
+        "cmd": "game_state",
+        "until": {
+          "cmd": "auto_dialog",
+          "args": {
+            "accept": true
+          },
+          "all": [
+            {
+              "path": "title"
+            }
+          ],
+          "everyS": 2,
+          "maxS": 330
+        },
+        "note": "wait at the main menu for the Mod Scripts Found dialog and accept it: a load requested under it never reaches the world (cycle.ts, new-save.ts)"
+      },
+      {
+        "cmd": "game_state",
+        "waitS": 8,
+        "note": "menu quiet"
+      },
+      {
+        "cmd": "dialog_expect",
+        "args": {
+          "seconds": 600,
+          "accept_all": true,
+          "all_seconds": 600
+        },
+        "note": "the autopilot accepts dialogs of the new-game flow"
+      },
+      {
+        "cmd": "load_world",
+        "args": {
+          "file": "AtlasPondSet.world",
+          "state": "LiveMode"
+        },
+        "waitS": 10,
+        "until": {
+          "cmd": "game_state",
+          "all": [
+            {
+              "path": "in_world",
+              "equals": true
+            }
+          ],
+          "everyS": 5,
+          "maxS": 600
+        },
+        "note": "new game in the generated world, live mode; the step time is the load time",
+        "timeoutS": 900
+      },
+      {
+        "cmd": "game_state",
+        "waitS": 20,
+        "note": "world settled after the load"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Atlas.AtlasNative.Groups"
+        },
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Atlas.AtlasNative.Groups"
+          },
+          "all": [
+            {
+              "path": "rebase",
+              "equals": true
+            },
+            {
+              "path": "ready",
+              "equals": 3
+            },
+            {
+              "path": "waiting",
+              "equals": 0
+            }
+          ],
+          "everyS": 2,
+          "maxS": 120,
+          "hollow": "atlas.asi never set the rebase internal-call flag, or not every group is final (Groups ready 3) or a script boot still waits (boundless-atlas docs/031 §16.2; atlas.log: 'atlas:icalls ready 3' and 'atlas:ready ... decided' lines; atlas.log: no 'atlas:icalls rebase:' line; look for 'atlas:icalls ... waiting' or SKIP)"
+        },
+        "note": "wait for atlas.asi's internal calls (rebase) before the first reflect_call into native code: AtlasNative.Groups never calls a missing call, a second call to a missing one crashes at EIP 0 (boundless-atlas docs/031 §12)"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Atlas.RebaseNative.Version"
+        },
+        "waitS": 1,
+        "note": "fail-fast prep: the rebase group is registered (Groups said so), so this call is safe"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Atlas.Rebase.Start",
+          "args": [
+            "rebase slide -256 0"
+          ]
+        },
+        "waitS": 1,
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Atlas.Rebase.State"
+          },
+          "all": [
+            {
+              "path": "done",
+              "equals": true
+            },
+            {
+              "path": "command",
+              "equals": "rebase slide -256 0"
+            }
+          ],
+          "failOn": "fail",
+          "everyS": 2,
+          "maxS": 120
+        },
+        "note": "one-way slide west: objects outside lots parked"
+      },
+      {
+        "cmd": "game_state",
+        "waitS": 10,
+        "note": "settle"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Atlas.Rebase.Start",
+          "args": [
+            "rebase slide 256 0"
+          ]
+        },
+        "waitS": 1,
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Atlas.Rebase.State"
+          },
+          "all": [
+            {
+              "path": "done",
+              "equals": true
+            },
+            {
+              "path": "command",
+              "equals": "rebase slide 256 0"
+            }
+          ],
+          "failOn": "fail",
+          "everyS": 2,
+          "maxS": 120
+        },
+        "note": "slide back: parked objects re-created"
+      },
+      {
+        "cmd": "game_state",
+        "waitS": 10,
+        "note": "settle"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Atlas.Rebase.Start",
+          "args": [
+            "rebase hhwatch 600 256 0"
+          ]
+        },
+        "waitS": 1,
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Atlas.Rebase.State"
+          },
+          "all": [
+            {
+              "path": "done",
+              "equals": true
+            },
+            {
+              "path": "command",
+              "equals": "rebase hhwatch 600 256 0"
+            },
+            {
+              "path": "pass",
+              "equals": true
+            }
+          ],
+          "failOn": "failed",
+          "everyS": 2,
+          "maxS": 900
+        },
+        "note": "household-untouched check: 600 ticks of household counts for this step (Sims and household-held positions in the dropped column); PASS = clean ticks 600, dirty 0"
+      },
+      {
+        "cmd": "main_menu",
+        "waitS": 5,
+        "until": {
+          "cmd": "game_state",
+          "all": [
+            {
+              "path": "in_world",
+              "equals": false
+            }
+          ],
+          "everyS": 3,
+          "maxS": 600
+        },
+        "note": "world quit (counters at world quit)"
+      }
+    ]
+  },
+  {
+    "id": "atlas-kc-forcefallback-sv",
+    "memory": true,
+    "save": "Baseline-SV",
+    "bug": "Boundless Atlas docs/022 §8.8.30 HoldFallback: a SplitRender R-set that cannot finish rolls back and the slide runs again under HoldMain (ForceFallback=1 forces trigger r-readback once)",
+    "fix": "none: a dev check of boundless-atlas main dec7ebe (PR #25, feature/slide-known-cases-1204) (docs/022 §8.8.27..§8.8.37); atlas.asi [Rebase] Enable=1 SplitRender=1 HoldFallback=1",
+    "note": "Written 2026-12-04, never run. The steps of atlas-rebase-p1-sv (identity, round trips -32 0 and 0 -32, identity) plus a household watch. Household rule: a round trip ends with every value as it was, proved bit for bit; the watch proves no household Sim in the dropped column.",
+    "expect": "fallback: ForceFallback=1 forces r-readback once; split R: fallback r-readback; rollback for the fallback; hold fallback: trigger r-readback, re-run under HoldMain: result 1; every run PASS; hhwatch clean",
+    "steps": [
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Atlas.AtlasNative.Groups"
+        },
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Atlas.AtlasNative.Groups"
+          },
+          "all": [
+            {
+              "path": "log",
+              "equals": true
+            },
+            {
+              "path": "ready",
+              "equals": 3
+            },
+            {
+              "path": "waiting",
+              "equals": 0
+            }
+          ],
+          "everyS": 2,
+          "maxS": 120,
+          "hollow": "atlas.asi never set the log internal-call flag or never reported every internal-call group final (Groups ready 3), or a script boot still waits (atlas.log: 'atlas:icalls log:', 'atlas:icalls ready 3' and 'atlas:ready ... decided' lines; with Oop=1 the held installs run at world load start)"
+        },
+        "note": "wait until Atlas main's script half is settled (boundless-atlas docs/031 §16.2): log flag set, every group final (ready 3: the registry released the held installs) and no boot waiting, before the first Atlas step"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Atlas.AtlasNative.Groups"
+        },
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Atlas.AtlasNative.Groups"
+          },
+          "all": [
+            {
+              "path": "rebase",
+              "equals": true
+            }
+          ],
+          "everyS": 2,
+          "maxS": 120,
+          "hollow": "atlas.asi never set the rebase internal-call flag (atlas.log: no 'atlas:icalls rebase:' line; look for 'atlas:icalls ... waiting' or SKIP)"
+        },
+        "note": "wait for atlas.asi's internal calls (rebase) before the first reflect_call into native code: AtlasNative.Groups never calls a missing call, a second call to a missing one crashes at EIP 0 (boundless-atlas docs/031 §12)"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Atlas.Rebase.Start",
+          "args": [
+            "rebase 0 0"
+          ]
+        },
+        "waitS": 1,
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Atlas.Rebase.State"
+          },
+          "all": [
+            {
+              "path": "done",
+              "equals": true
+            },
+            {
+              "path": "command",
+              "equals": "rebase 0 0"
+            },
+            {
+              "path": "pass",
+              "equals": true
+            }
+          ],
+          "failOn": "failed",
+          "everyS": 2,
+          "maxS": 120
+        },
+        "note": "identity: every built pass runs with a step of 0 (bits written back as read), then every holder compared with the snapshot taken at the gate"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Atlas.Rebase.Start",
+          "args": [
+            "rebase -32 0"
+          ]
+        },
+        "waitS": 1,
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Atlas.Rebase.State"
+          },
+          "all": [
+            {
+              "path": "done",
+              "equals": true
+            },
+            {
+              "path": "command",
+              "equals": "rebase -32 0"
+            }
+          ],
+          "failOn": "fail",
+          "everyS": 2,
+          "maxS": 180
+        },
+        "note": "round trip one chunk west and back inside one gate; REFUSED allowed (binade, physics root)"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Atlas.Rebase.Start",
+          "args": [
+            "rebase 0 -32"
+          ]
+        },
+        "waitS": 1,
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Atlas.Rebase.State"
+          },
+          "all": [
+            {
+              "path": "done",
+              "equals": true
+            },
+            {
+              "path": "command",
+              "equals": "rebase 0 -32"
+            }
+          ],
+          "failOn": "fail",
+          "everyS": 2,
+          "maxS": 180
+        },
+        "note": "round trip one chunk north and back inside one gate; REFUSED allowed"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Atlas.Rebase.Start",
+          "args": [
+            "rebase 0 0"
+          ]
+        },
+        "waitS": 1,
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Atlas.Rebase.State"
+          },
+          "all": [
+            {
+              "path": "done",
+              "equals": true
+            },
+            {
+              "path": "command",
+              "equals": "rebase 0 0"
+            },
+            {
+              "path": "pass",
+              "equals": true
+            }
+          ],
+          "failOn": "failed",
+          "everyS": 2,
+          "maxS": 120
+        },
+        "note": "identity again: the world after the two round trips still matches itself"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Atlas.Rebase.Start",
+          "args": [
+            "rebase hhwatch 600 -32 0"
+          ]
+        },
+        "waitS": 1,
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Atlas.Rebase.State"
+          },
+          "all": [
+            {
+              "path": "done",
+              "equals": true
+            },
+            {
+              "path": "command",
+              "equals": "rebase hhwatch 600 -32 0"
+            },
+            {
+              "path": "pass",
+              "equals": true
+            }
+          ],
+          "failOn": "failed",
+          "everyS": 2,
+          "maxS": 900
+        },
+        "note": "household-untouched check: 600 ticks of household counts for this step (Sims and household-held positions in the dropped column); PASS = clean ticks 600, dirty 0"
       }
     ]
   },

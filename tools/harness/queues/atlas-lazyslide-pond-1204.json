@@ -1,0 +1,1085 @@
+{
+ "note": "atlas-lazyslide-pond-1204 (2026-12-04): all-ON correctness queue for the Boundless Atlas slide speedups, main ac6021b (docs/022 §8.8.29 items 1-6, §8.8.30, §8.8.38; handoff slide-speedups-1204): jobs slide-allon-pond (black layer 0, registry 1), registry-compare-pond (RdRegistry=2), edge-hold-pond (household held at a terrain-pending tile, released), lots-fog-sv (fog stages, clouded loader A budget, decode on the worker, a Sim walking while a lot is clouded). Replaces the affa93e queue (RdRegistry=2, BlackLayerSkipMs=33). Correctness only, no timing A/B: the in-window and black-layer ms are a first measurement. Bin state apex (Apex + RTX Remix bridge) is set by the chain. Dry run only; not started. Not expressed: \"P1 cost ... (visible)\" (see lots-fog-sv).",
+ "agentPackage": "game-copy/ts3agent.package.m1203n",
+ "stopQueueOnFail": false,
+ "regexCases": {
+  "paged lots: TileLocal=1 ": {
+   "match": [
+    "atlas:paged lots: TileLocal=1 (docs/022 8.8.29: page sidecar as tile id + tile origin)"
+   ],
+   "noMatch": [
+    "atlas:paged lots: TileLocal=0 (docs/022 8.8.29: page sidecar as tile id + tile origin)"
+   ]
+  },
+  "atlas:loadA start version 5 LoaderA=1 BudgetMs=3 CloudedBudgetMs=7 DecodeAhead=1": {
+   "match": [
+    "atlas:loadA start version 5 LoaderA=1 BudgetMs=3 CloudedBudgetMs=7 DecodeAhead=1 Verbose=0 shape 12/12 self-check PASS: ok"
+   ],
+   "noMatch": [
+    "atlas:loadA start version 5 LoaderA=1 BudgetMs=3 CloudedBudgetMs=0 DecodeAhead=0 Verbose=0 shape 12/12 self-check PASS: ok"
+   ]
+  },
+  "p1: script half ready \\(loadA-5\\), native probe version 3": {
+   "match": [
+    "p1: script half ready (loadA-5), native probe version 3"
+   ],
+   "noMatch": [
+    "p1: script half ready (loadA-4), native probe version 2"
+   ]
+  },
+  "RdRegistry=1 BlackLayerSkipMs=0 NoBlackLayer=1 ParkTileLocal=1 ": {
+   "match": [
+    "atlas:rebase RdRegistry=1 BlackLayerSkipMs=0 NoBlackLayer=1 ParkTileLocal=1 (docs/022 §8.8.29: script Rd by the type registry)"
+   ],
+   "noMatch": [
+    "atlas:rebase RdRegistry=1 BlackLayerSkipMs=33 NoBlackLayer=0 ParkTileLocal=0 (docs/022 §8.8.29: script Rd by the type registry)"
+   ]
+  },
+  "RdRegistry=2 BlackLayerSkipMs=0 NoBlackLayer=1 ParkTileLocal=1 ": {
+   "match": [
+    "atlas:rebase RdRegistry=2 BlackLayerSkipMs=0 NoBlackLayer=1 ParkTileLocal=1 (docs/022 §8.8.29: script Rd by the type registry)"
+   ],
+   "noMatch": [
+    "atlas:rebase RdRegistry=1 BlackLayerSkipMs=0 NoBlackLayer=1 ParkTileLocal=1 (docs/022 §8.8.29: script Rd by the type registry)"
+   ]
+  },
+  "NoBlackLayer: commit frame on": {
+   "match": [
+    "atlas:rebase NoBlackLayer: commit frame on (acts with SplitRender=1, HoldMain=0): in-view scene models, effects and fog move in the main S job"
+   ],
+   "noMatch": [
+    "atlas:rebase NoBlackLayer: commit frame off"
+   ]
+  },
+  "StripBackground=1 \\(docs/022 §8\\.8\\.38": {
+   "match": [
+    "atlas:rebase StripBackground=1 (docs/022 §8.8.38: R-9 strip built after the commit in SliceMs=8 slices on the frame-begin hook; its tiles not terrain-ready until the last slice)"
+   ],
+   "noMatch": [
+    "atlas:rebase StripBackground=0 (docs/022 §8.8.38: R-9 strip built after the commit in SliceMs=8 slices on the frame-begin hook)"
+   ]
+  },
+  "gate: HoldMain=0 Offload=\\d+ SplitRender=1": {
+   "match": [
+    "atlas:rebase gate: HoldMain=0 Offload=1 SplitRender=1 SplitBudgetMs=2 HoldFallback=1 ForceFallback=0, lists read in one walk each, one cost line per run"
+   ],
+   "noMatch": [
+    "atlas:rebase gate: HoldMain=1 Offload=1 SplitRender=0 SplitBudgetMs=2 HoldFallback=0 ForceFallback=0, lists read in one walk each, one cost line per run"
+   ]
+  },
+  "atlas:fog stages start version 1 FogStages=1 CrossGate=1 Prefetch=1": {
+   "match": [
+    "atlas:fog stages start version 1 FogStages=1 CrossGate=1 Prefetch=1 tile 2048 m"
+   ],
+   "noMatch": [
+    "atlas:fog stages start version 1 FogStages=0 CrossGate=0 Prefetch=0 tile 2048 m"
+   ]
+  },
+  "atlas:fog gate fog-1 hooks": {
+   "match": [
+    "atlas:fog gate fog-1 hooks sim in, car in, boat in, houseboat in"
+   ],
+   "noMatch": [
+    "atlas:fog gate chain: alone (ts3fixes BlockedUse not loaded): ours -> EA; hooks sim in, car in, boat in, houseboat in"
+   ]
+  },
+  "atlas:rings script ready \\(rings-7\\)": {
+   "match": [
+    "atlas:rings script ready (rings-7) live=287"
+   ],
+   "noMatch": [
+    "atlas:rings script ready (rings-6) live=31"
+   ]
+  },
+  "hub: .*black layer off \\(NoBlackLayer, normal path\\)": {
+   "match": [
+    "atlas:rebase hub: 'rebase slide 0 -256' black layer off (NoBlackLayer, normal path), draining the route worker"
+   ],
+   "noMatch": [
+    "atlas:rebase hub: 'rebase slide 0 -256' black layer on, draining the route worker"
+   ]
+  },
+  "Rd cost: .*black layer 0 ms": {
+   "match": [
+    "atlas:rebase Rd cost: in-window 41 ms, black layer 0 ms (NoBlackLayer), registry 3 of 9 roots, pending at commit 0 (LazyOutside not built)"
+   ],
+   "noMatch": [
+    "atlas:rebase Rd cost: in-window 41 ms, black layer 215 ms, registry 3 of 9 roots, pending at commit 0 (LazyOutside not built)"
+   ]
+  },
+  "Rd view: 0 in-view models .*late kinds: none": {
+   "match": [
+    "atlas:rebase Rd view: 0 in-view models not moved in the commit frame (camera in the S job of frame 1200, first R chunk at frame 1200, nearest 12 m; in view = frustum); commit frame: models 40 (1.20 ms), effects + fog yes; late kinds: none"
+   ],
+   "noMatch": [
+    "atlas:rebase Rd view: 3 in-view models not moved in the commit frame (camera in the S job of frame 1200, first R chunk at frame 1201, nearest 12 m; in view = frustum); commit frame: models 40 (1.20 ms), effects + fog yes; late kinds: models"
+   ]
+  },
+  "split R: models born since the commit frame \\d+": {
+   "match": [
+    "atlas:rebase split R: models born since the commit frame 2 (placed in the new frame, never shifted), list 5"
+   ],
+   "noMatch": [
+    "atlas:rebase split R done: ok, models 5 (in view 2, frustum yes), chunks 3 over 2 frames"
+   ]
+  },
+  "hub: '[^']+' black layer (on|skipped)": {
+   "match": [
+    "atlas:rebase hub: 'rebase slide 0 -256' black layer on, draining the route worker"
+   ],
+   "noMatch": [
+    "atlas:rebase hub: 'rebase slide 0 -256' black layer off (NoBlackLayer, normal path), draining the route worker"
+   ]
+  },
+  "Rd cost: .*black layer [1-9]\\d* ms": {
+   "match": [
+    "atlas:rebase Rd cost: in-window 41 ms, black layer 215 ms, registry 3 of 9 roots"
+   ],
+   "noMatch": [
+    "atlas:rebase Rd cost: in-window 41 ms, black layer 0 ms (NoBlackLayer), registry 3 of 9 roots"
+   ]
+  },
+  "Fog tile -?\\d+,-?\\d+: stage general": {
+   "match": [
+    "atlas:fog Fog tile 0,0: stage general (lots pending 0/0)"
+   ],
+   "noMatch": [
+    "atlas:fog Fog tile 0,0: stage terrain after 800 ms (lots pending 1/2)"
+   ]
+  },
+  "Fog tile -?\\d+,-?\\d+: stage terrain": {
+   "match": [
+    "atlas:fog Fog tile 0,0: stage terrain after 800 ms (lots pending 1/2)"
+   ],
+   "noMatch": [
+    "atlas:fog Fog tile 0,0: stage general (lots pending 1/2)"
+   ]
+  },
+  "Fog tile -?\\d+,-?\\d+: stage lot-ready": {
+   "match": [
+    "atlas:fog Fog tile -1,0: stage lot-ready after 1200 ms (lots pending 0/2)"
+   ],
+   "noMatch": [
+    "atlas:fog Fog tile 0,0: stage terrain after 800 ms (lots pending 1/2)"
+   ]
+  },
+  "Fog lot 0x[0-9a-fA-F]+: clear after \\d+ ms": {
+   "match": [
+    "atlas:fog Fog lot 0x000000000000000A: clear after 1500 ms (tile 1,0)"
+   ],
+   "noMatch": [
+    "atlas:fog Fog lot 0x0000000000000010: clouded (tile 0,0)"
+   ]
+  },
+  "Fog cost: tile .* terrain \\d+ ms, routing \\d+ ms": {
+   "match": [
+    "atlas:fog Fog cost: tile 1,0 terrain 700 ms, routing 120 ms, lots 2/2, prefetch hits 0, edge holds 2 (13000 ms, household max 4000 ms)"
+   ],
+   "noMatch": [
+    "atlas:fog Fog cost: tile 2,2 terrain 2500 ms, routing - ms, lots 0/0, prefetch hits 0, edge holds 0 (0 ms, household max 0 ms)"
+   ]
+  },
+  "Edge hold: sim 0x\\w+ lot 0x\\w+ household=\\d .*held": {
+   "match": [
+    "atlas:fog Edge hold: sim 0x0000000000001234 lot 0x0000000000000000 household=1 tile 1,0 why=terrain held path 18/60 m"
+   ],
+   "noMatch": [
+    "atlas:fog Edge hold: sim 0x0000000000001234 lot 0x0000000000000000 household=1 released after 4100 ms"
+   ]
+  },
+  "Edge hold: .*released after \\d+ ms": {
+   "match": [
+    "atlas:fog Edge hold: sim 0x0000000000001234 lot 0x0000000000000000 household=1 released after 4100 ms"
+   ],
+   "noMatch": [
+    "atlas:fog Edge hold: sim 0x0000000000001234 lot 0x0000000000000000 household=1 gave up after 60000 ms (route fails, NPC replans)"
+   ]
+  },
+  "Edge hold: .*household=1 .*gave up": {
+   "match": [
+    "atlas:fog Edge hold: sim 0x0000000000001234 lot 0x0000000000000000 household=1 gave up after 60000 ms (route fails, NPC replans)"
+   ],
+   "noMatch": [
+    "atlas:fog Edge hold: sim 0x0000000000001234 lot 0x0000000000000000 household=0 gave up after 60000 ms (route fails, NPC replans)"
+   ]
+  },
+  "Edge hold: .*household=1 .*(released|ceiling) after \\d{5,} ms": {
+   "match": [
+    "atlas:fog Edge hold: sim 0x0000000000001234 lot 0x0000000000000000 household=1 released after 12000 ms"
+   ],
+   "noMatch": [
+    "atlas:fog Edge hold: sim 0x0000000000001234 lot 0x0000000000000000 household=1 released after 4100 ms"
+   ]
+  },
+  "Edge hold: .*household=1 .*held": {
+   "match": [
+    "atlas:fog Edge hold: sim 0x0000000000001234 lot 0x0000000000000000 household=1 tile 1,0 why=terrain held path 18/60 m"
+   ],
+   "noMatch": [
+    "atlas:fog Edge hold: sim 0x0000000000001234 lot 0x0000000000000000 household=0 tile 1,0 why=terrain held path 18/60 m"
+   ]
+  },
+  "Edge hold: sim 0x\\w+ lot 0x\\w+ household=1 ": {
+   "match": [
+    "atlas:fog Edge hold: sim 0x0000000000001234 lot 0x0000000000000000 household=1 tile 1,0 why=lot held path 18/60 m"
+   ],
+   "noMatch": [
+    "atlas:fog Edge hold: sim 0x0000000000001234 lot 0x0000000000000000 household=0 tile 1,0 why=lot held path 18/60 m"
+   ]
+  },
+  "atlas:fog gate chain: ": {
+   "match": [
+    "atlas:fog gate chain: chained: ours -> BlockedUse -> EA; hooks sim in, car in, boat in, houseboat in"
+   ],
+   "noMatch": [
+    "atlas:fog gate fog-1 hooks sim in, car in, boat in, houseboat in"
+   ]
+  },
+  "P1 cost: lot 0x\\w+ .*budget \\d+ ms \\(clouded\\)": {
+   "match": [
+    "atlas:loadA P1 cost: lot 0x00000000000000AB decode 3.20 ms (worker), create 41.00 ms (sim), budget 7 ms (clouded), ticks 9"
+   ],
+   "noMatch": [
+    "atlas:loadA P1 cost: lot 0x00000000000000AB decode 3.20 ms (worker), create 41.00 ms (sim), budget 3 ms (visible), ticks 9"
+   ]
+  },
+  "P1 cost: lot 0x\\w+ decode [\\d.]+ ms \\(worker\\)": {
+   "match": [
+    "atlas:loadA P1 cost: lot 0x00000000000000AB decode 3.20 ms (worker), create 41.00 ms (sim), budget 7 ms (clouded), ticks 9"
+   ],
+   "noMatch": [
+    "atlas:loadA P1 cost: lot 0x00000000000000AB decode 3.20 ms (inline), create 41.00 ms (sim), budget 7 ms (clouded), ticks 9"
+   ]
+  },
+  "Strip cost: .*\\(background 1, \\d+ cells, ok\\)": {
+   "match": [
+    "atlas:rebase Strip cost: column z -256 0, terrain cells 1.00 ms, meshes 2.00 ms, kd-trees 0.50 ms, keys 0.30 ms, roads and sea 0.10 ms, total 3.90 ms over 3 slices, cloud up 40.00 ms (background 1, 96 cells, ok)"
+   ],
+   "noMatch": [
+    "atlas:rebase Strip cost: column z -256 0, terrain cells 1.00 ms, meshes 2.00 ms, kd-trees 0.50 ms, keys 0.30 ms, roads and sea 0.10 ms, total 3.90 ms over 3 slices, cloud up 0.00 ms (background 0, 96 cells, ok)"
+   ]
+  },
+  "Rd registry check: equal": {
+   "match": [
+    "atlas:rebase Rd registry check: equal (registry 311 objects, full 311 objects)"
+   ],
+   "noMatch": [
+    "atlas:rebase Rd registry check: DIFF objects 311 vs 312 (registry 311 objects, full 312 objects)"
+   ]
+  },
+  "Rd registry check: DIFF": {
+   "match": [
+    "atlas:rebase Rd registry check: DIFF objects 311 vs 312 (registry 311 objects, full 312 objects)"
+   ],
+   "noMatch": [
+    "atlas:rebase Rd registry check: equal (registry 311 objects, full 311 objects)"
+   ]
+  },
+  "^atlas 0\\.3\\.21 p1=\\d+ loadA=\\d+ w8192=\\d+ rings=\\d+ fz=\\d+ rebase=\\d+ oop=\\d+ seed=\\d+ born=\\d+ tiles=\\d+ paint=\\d+ heights=\\d+ fd=\\d+ lr=\\d+ built .*, TS3W\\.exe link stamp 0x[0-9A-F]{8}$": {
+   "match": [
+    "atlas 0.3.21 p1=3 loadA=5 w8192=1 rings=7 fz=1 rebase=14 oop=1 seed=1 born=1 tiles=1 paint=1 heights=1 fd=1 lr=1 built Dec  4 2026 10:00:00, TS3W.exe link stamp 0x4D8F1A2B"
+   ],
+   "noMatch": [
+    "atlas 0.3.20 p1=3 loadA=5 w8192=1 rings=7 fz=1 rebase=14 oop=1 seed=1 born=1 tiles=1 paint=1 heights=1 fd=1 lr=1 built Dec  4 2026 10:00:00, TS3W.exe link stamp 0x4D8F1A2B"
+   ]
+  },
+  "^atlas:rebase self-check: PASS \\(\\d+ checks, 0 failed\\)$": {
+   "match": [
+    "atlas:rebase self-check: PASS (307 checks, 0 failed)"
+   ],
+   "noMatch": [
+    "atlas:rebase self-check: FAIL (307 checks, 4 failed)"
+   ]
+  },
+  "^atlas:icalls ready 3: groups 0x[0-9A-F]{4}$": {
+   "match": [
+    "atlas:icalls ready 3: groups 0x03FE"
+   ],
+   "noMatch": [
+    "atlas:icalls ready 1: groups 0x03FE",
+    "atlas:icalls ready 3: groups 0x3FE"
+   ]
+  },
+  "^atlas:rebase R-9: StripBuild=1, EA builders 12/12 match; strip pack .*AtlasPondSet\\.strip\\.package; StripProve=1 ": {
+   "match": [
+    "atlas:rebase R-9: StripBuild=1, EA builders 12/12 match; strip pack D:\\g\\ts3native\\atlas\\sets\\AtlasPondSet\\AtlasPondSet.strip.package; StripProve=1 (test only: one-way slides with a ready strip pack pass the unmapped entry)"
+   ],
+   "noMatch": [
+    "atlas:rebase R-9: StripBuild=1, EA builders 12/12 match; strip pack D:\\g\\ts3native\\atlas\\sets\\AtlasStripSet\\AtlasStripSet.strip.package; StripProve=1 (x)"
+   ]
+  },
+  "^atlas:rebase R-9 strip pack: .*AtlasPondSet\\.strip\\.package registered, priority -2000 ": {
+   "match": [
+    "atlas:rebase R-9 strip pack: D:\\g\\AtlasPondSet.strip.package registered, priority -2000 (adds 1, drops 0, failures 0)"
+   ],
+   "noMatch": [
+    "atlas:rebase R-9 strip pack: D:\\g\\AtlasPondSet.strip.package not registered (open failed): entered strips refuse r9-no-source"
+   ]
+  },
+  "^atlas:rebase P3: load hook 0xC6CF80 on; G map sites 5/5 ": {
+   "match": [
+    "atlas:rebase P3: load hook 0xC6CF80 on; G map sites 5/5 (GridKeys=1); R-7 key sites 7/7 match (CellKeys=1); InferredSlots=0"
+   ],
+   "noMatch": [
+    "atlas:rebase P3: load hook 0xC6CF80 on; G map sites 3/5 (GridKeys=1, off: shape); R-7 key sites 7/7 match (CellKeys=1); InferredSlots=0",
+    "atlas:rebase P3: load hook 0xC6CF80 SKIP shape; G map sites 5/5 (GridKeys=0); R-7 key sites 2/2 (I-patches not built); InferredSlots=0"
+   ]
+  },
+  "^atlas:rebase UH: WorldLotTree=1 .*, sites (\\d+)/\\1 ": {
+   "match": [
+    "atlas:rebase UH: WorldLotTree=1 LotEntries=1 FrameBlock=1 SceneMaps=1 Effects=1 RoutePaths=1 LooseFootprints=1, sites 31/31 (one-way slides stay refused while any other holder is unmapped)"
+   ],
+   "noMatch": [
+    "atlas:rebase UH: WorldLotTree=1 LotEntries=1 FrameBlock=1 SceneMaps=1 Effects=1 RoutePaths=1 LooseFootprints=1, sites 30/31 (one-way slides stay refused while any other holder is unmapped)"
+   ]
+  },
+  "^atlas:rebase RESULT PASS slide": {
+   "match": [
+    "atlas:rebase RESULT PASS slide step (-256, 0)"
+   ],
+   "noMatch": [
+    "atlas:rebase RESULT REFUSED one-way-unmapped: terrain entered strip"
+   ]
+  },
+  "^atlas:rebase SplitRender: frame-begin hook at 0x00ECA9B4, R-set budget \\d+ ms per frame$": {
+   "match": [
+    "atlas:rebase SplitRender: frame-begin hook at 0x00ECA9B4, R-set budget 2 ms per frame"
+   ],
+   "noMatch": [
+    "atlas:rebase ERROR SplitRender: frame-begin site 0x00ECA9B4 not as expected: SplitRender off"
+   ]
+  },
+  "^atlas:script pkg=[0-9a-f]{8} ": {
+   "match": [
+    "atlas:script pkg=3ebc2ddb (script half 12)"
+   ],
+   "noMatch": [
+    "atlas:script pkg=3ebc2dd (script half 12)",
+    "atlas:script init failed: x"
+   ]
+  },
+  "^atlas:rebase Rd registry census: \\d+ root types with positions, depth \\d+, root types seen \\d+, ": {
+   "match": [
+    "atlas:rebase Rd registry census: 14 root types with positions, depth 6, root types seen 212, objects 236000"
+   ],
+   "noMatch": [
+    "atlas:rebase Rd registry census: cut short (900 ms), registry kept"
+   ]
+  },
+  "^atlas:rebase hub: RESULT PASS rebase slide -?\\d+ -?\\d+": {
+   "match": [
+    "atlas:rebase hub: RESULT PASS rebase slide 0 -256: lists ok, black layer off"
+   ],
+   "noMatch": [
+    "atlas:rebase hub: RESULT REFUSED code -9, black layer off",
+    "atlas:rebase hub: RESULT CHECKED rebase slidecheck 0 -256: native code -9 (refused)"
+   ]
+  },
+  "^atlas:rebase RESULT PASS roundtrip step \\(32, 0\\)": {
+   "match": [
+    "atlas:rebase RESULT PASS roundtrip step (32, 0): 3 passes"
+   ],
+   "noMatch": [
+    "atlas:rebase RESULT REFUSED binade (code -5)",
+    "atlas:rebase RESULT PASS roundtrip step (-32, 0): 3 passes"
+   ]
+  },
+  "^atlas:rebase verify: slots [1-9]\\d*, mismatches 0, physics drops 0$": {
+   "match": [
+    "atlas:rebase verify: slots 4210, mismatches 0, physics drops 0"
+   ],
+   "noMatch": [
+    "atlas:rebase verify: slots 4210, mismatches 3, physics drops 0",
+    "atlas:rebase verify: slots 0, mismatches 0, physics drops 0"
+   ]
+  },
+  "^atlas:rebase hub: slide check: window x \\[[-\\d.]+, [-\\d.]+\\) z \\[[-\\d.]+, [-\\d.]+\\), Sims in the dropped column \\d+ \\(household scope 0\\)": {
+   "match": [
+    "atlas:rebase hub: slide check: window x [0, 2048) z [0, 2048), Sims in the dropped column 0 (household scope 0), paging on"
+   ],
+   "noMatch": [
+    "atlas:rebase hub: slide check: window x [0, 2048) z [0, 2048), Sims in the dropped column 2 (household scope 1), paging on"
+   ]
+  },
+  "^atlas:rebase R-9 (REFUSED|ERROR|FAIL) ": {
+   "match": [
+    "atlas:rebase R-9 REFUSED r9-grid-quant: grid half not moved, no cell built (step FAIL, rollback)",
+    "atlas:rebase R-9 FAIL strip step"
+   ],
+   "noMatch": [
+    "atlas:rebase R-9 plan: step (-256, 0), entered 8 cells, sources 24/24, lots in the leaving strip 0 (paged shells 0): ready"
+   ]
+  },
+  "^atlas:rebase (FAULT|ERROR|DAMAGED) ": {
+   "match": [
+    "atlas:rebase FAULT in pass O"
+   ],
+   "noMatch": [
+    "atlas:rebase gate out: 1.00 ms, frames 2, slices 1"
+   ]
+  },
+  "^atlas:rebase (hub: )?RESULT FAIL ": {
+   "match": [
+    "atlas:rebase RESULT FAIL roundtrip step (-32, 0)",
+    "atlas:rebase hub: RESULT FAIL fault (damaged)"
+   ],
+   "noMatch": [
+    "atlas:rebase RESULT PASS identity step (0, 0) slots 9"
+   ]
+  },
+  "^atlas:rebase (SKIP|off) ": {
+   "match": [
+    "atlas:rebase SKIP shape 0x66CE10",
+    "atlas:rebase off (Enable=0)"
+   ],
+   "noMatch": [
+    "atlas:rebase on (Enable=1, SliceMs=8, FallbackMs=200, Verbose=0), version 4, shape 77/77, 9 internal calls registered"
+   ]
+  },
+  "^atlas:rebase R-9 grid: .*FAILED$": {
+   "match": [
+    "atlas:rebase R-9 grid: region (1, 0) x.world: header version 0, scratch TerrainData FAILED"
+   ],
+   "noMatch": [
+    "atlas:rebase R-9 grid: region (1, 0) x.world: header version 11, scratch TerrainData loaded"
+   ]
+  },
+  "^atlas:rebase RESULT REFUSED ": {
+   "match": [
+    "atlas:rebase RESULT REFUSED one-way-unmapped: x"
+   ],
+   "noMatch": [
+    "atlas:rebase RESULT PASS slide step (-256, 0)"
+   ]
+  },
+  "^atlas:icalls rebase SKIP ": {
+   "match": [
+    "atlas:icalls rebase SKIP no script domain in 600 s (host 0x00000000): 9 internal calls not registered"
+   ],
+   "noMatch": [
+    "atlas:icalls rebase: 9 registered 4210 ms after start of wait (domain 0x0A1B2C3D), group 5 flag set"
+   ]
+  },
+  "^atlas:rebase sea rollback: ": {
+   "match": [
+    "atlas:rebase sea rollback: 4 tiles rebuilt at the old place"
+   ],
+   "noMatch": [
+    "atlas:rebase sea step: 4 of 12 tiles rebuilt for the shift (-256, 0) in 38.4 ms"
+   ]
+  },
+  "^atlas:rebase R-9 FAIL sea tiles not rebuilt": {
+   "match": [
+    "atlas:rebase R-9 FAIL sea tiles not rebuilt (rollback)"
+   ],
+   "noMatch": [
+    "atlas:rebase R-9 step: 8 cells built, 0 differ from the plan"
+   ]
+  },
+  "^atlas:rebase sea (window|range|local): .*: off$": {
+   "match": [
+    "atlas:rebase sea local: SeaLocal=1 but 0xB60A11 differs: off",
+    "atlas:rebase sea window: SeaWindow=1 but an EA site differs: off"
+   ],
+   "noMatch": [
+    "atlas:rebase sea window: SeaWindow=1, sites 4/4"
+   ]
+  },
+  "^atlas:rebase sea step: .*: FAIL$": {
+   "match": [
+    "atlas:rebase sea step: 3 of 12 tiles rebuilt for the shift (-256, 0) in 38.4 ms: FAIL"
+   ],
+   "noMatch": [
+    "atlas:rebase sea step: 4 of 12 tiles rebuilt for the shift (-256, 0) in 38.4 ms"
+   ]
+  },
+  "^atlas: world script load: .* threw": {
+   "match": [
+    "atlas: world script load: rebase boot threw NullReferenceException: Object reference not set to an instance of an object"
+   ],
+   "noMatch": [
+    "atlas: world script load: rebase boot ok"
+   ]
+  },
+  "^atlas:script init failed: ": {
+   "match": [
+    "atlas:script init failed: Instantiator threw TypeInitializationException"
+   ],
+   "noMatch": [
+    "atlas:script pkg=6ca205e2 (script half loadA-4)",
+    "atlas:ready 3 early lines written late (said before the log call was registered)"
+   ]
+  },
+  "^atlas:rebase P3: .*, off: shape\\)": {
+   "match": [
+    "atlas:rebase P3: load hook 0xC6CF80 on; G map sites 3/5 (GridKeys=1, off: shape); R-7 key sites 7/7 match (CellKeys=1); InferredSlots=0"
+   ],
+   "noMatch": [
+    "atlas:rebase P3: load hook 0xC6CF80 on; G map sites 5/5 (GridKeys=1); R-7 key sites 7/7 match (CellKeys=1); InferredSlots=0"
+   ]
+  },
+  "^atlas:rebase UH off: ": {
+   "match": [
+    "atlas:rebase UH off: site 30/31, first mismatch: UH-6 update recomputes a dirty effect 0x92E0C0"
+   ],
+   "noMatch": [
+    "atlas:rebase UH: WorldLotTree=1 LotEntries=1"
+   ]
+  },
+  "^atlas:rebase Rd registry census: cut short": {
+   "match": [
+    "atlas:rebase Rd registry census: cut short (900 ms), registry kept"
+   ],
+   "noMatch": [
+    "atlas:rebase Rd registry census: 14 root types with positions, depth 6, root types seen 212, objects 236000"
+   ]
+  },
+  "^atlas:rebase verify: .*mismatches [1-9]": {
+   "match": [
+    "atlas:rebase verify: slots 4210, mismatches 3, physics drops 0"
+   ],
+   "noMatch": [
+    "atlas:rebase verify: slots 4210, mismatches 0, physics drops 0"
+   ]
+  },
+  "^atlas:rebase hub: slide check: .*household scope [1-9]": {
+   "match": [
+    "atlas:rebase hub: slide check: window x [0, 2048) z [0, 2048), Sims in the dropped column 2 (household scope 1), paging on"
+   ],
+   "noMatch": [
+    "atlas:rebase hub: slide check: window x [0, 2048) z [0, 2048), Sims in the dropped column 0 (household scope 0), paging on"
+   ]
+  },
+  "^ts3native 0\\.36\\.311-m1203m ": {
+   "match": [
+    "ts3native 0.36.311-m1203m 2026-11-26 10:00:00"
+   ],
+   "noMatch": [
+    "ts3native 0.36.305-m1124d 2026-11-24 13:40:00",
+    "ts3native 0.36.306-m1126 2026-11-26 10:00:00"
+   ]
+  },
+  "^\\[Rewind\\] Park on: ": {
+   "match": [
+    "[Rewind] Park on: the route worker parks in its idle wait when Local\\rewind-ts3n-59840 asks"
+   ],
+   "noMatch": [
+    "[Rewind] PoolPark on: EA thread-pool workers wait for a job without the 500 ms idle end (004E1EEE, test-only)",
+    "FAIL [Rewind] Park: mapping Local\\rewind-ts3n-1 (err 5)"
+   ]
+  },
+  "tuning: broken script mod AtlasMod": {
+   "match": [
+    "ts3fixes: tuning: broken script mod AtlasMod: GetTypes failed, missing assembly Sims3StoreBuilder; skipped, other mods tuned"
+   ],
+   "noMatch": [
+    "ts3fixes: tuning: broken script mod icarusallsorts.WOBakeWithAnyIngredient: GetTypes failed, missing assembly icarusallsorts.CookWithAnyIngredient; skipped"
+   ]
+  }
+ },
+ "jobs": [
+  {
+   "asi": "game-copy/ts3native.asi.m1203n",
+   "iniBase": "game-copy/ts3native.ini.m1203n",
+   "fixesPackage": "game-copy/ts3fixes.package.m1203n",
+   "rewind": false,
+   "noiseCheck": false,
+   "scriptErrorsMax": 0,
+   "gameArgs": [
+    "-disablestoryprogression"
+   ],
+   "id": "slide-allon-pond",
+   "note": "[est 25 min] Boundless Atlas main ac6021b (slide speedups, docs/022 §8.8.29 + §8.8.38, handoff docs/handoff/slide-speedups-1204.md), all switches ON. Pinned build: game-copy/atlas-allon-1204/atlas.asi sha256 e991d6d1, mod set game-copy/mod-sets/atlas-allon-1204 (atlas.package sha256 ba721a75), atlas.ini sha256 56268153 (staged copy; every key is overridden by extraAsi.ini). Master set m1203n. Dry run only, not started (2026-12-04). Check 1 (and the all-ON read-backs, strip cost, fog gate hooks and chain): AtlasPondSet, four one-way slides + round trip with SplitRender=1 HoldMain=0 HoldFallback=1 NoBlackLayer=1 BlackLayerSkipMs=0 RdRegistry=1 ParkTileLocal=1 StripBackground=1. Required: hub \"black layer off (NoBlackLayer, normal path)\" x4, \"Rd cost: ... black layer 0 ms\" x4, \"Rd view: 0 in-view models ... late kinds: none\" x4, \"split R: models born since the commit frame N\" x4, \"Strip cost: ... (background 1, N cells, ok)\". Forbidden: any hub \"black layer on|skipped\" or a Rd cost with black layer > 0 ms (a HoldFallback to the black-layer path is a FAIL here: the normal path must show none). Household: generated world, no household, slide check says household scope 0. Not asserted here (own jobs): fog stages and holds (edge-hold-pond, lots-fog-sv), registry compare (registry-compare-pond).",
+   "atlasSet": {
+    "world": "game-copy/worlds/p0/AtlasPond_8192.world",
+    "sha256": "a169797b50f32086c890eb9f3ecf3190d686ebb2492c32de6ed0543523896731",
+    "set": "AtlasPondSet",
+    "sea": 5,
+    "stage": "game-copy/worlds/p0/sets/AtlasPondSet"
+   },
+   "modSet": "game-copy/mod-sets/atlas-allon-1204",
+   "save": "menu",
+   "timeoutMin": 45,
+   "ini": {
+    "Rewind.Park": 1,
+    "IlPatch.Enabled": 1,
+    "IlPatch.ilp_tuneisolate": 1
+   },
+   "pinReason": "Pinned 2026-12-04 to boundless-atlas main ac6021b, build folder boundless-atlas game-copy/slide-allon-1204: atlas.asi sha256 e991d6d11631cde5664a233470e5c71c39e70ecdad2f439d6d24437d745a16a4, atlas.package sha256 ba721a7515209e4d7ee28be1f6dfd3c1d32072ec2a7af051c4f5f7a51b34557e, atlas.ini sha256 56268153af0902308f317a54684d1f9417cc2e6c5e1ca73c123cc1d98bba2d9b; staged copies game-copy/atlas-allon-1204 (asi, ini) and game-copy/mod-sets/atlas-allon-1204 (package). Master set m1203n as the pond queues.",
+   "extraAsi": {
+    "asi": "game-copy/atlas-allon-1204/atlas.asi",
+    "sha256": "e991d6d11631cde5664a233470e5c71c39e70ecdad2f439d6d24437d745a16a4",
+    "ini": {
+     "WorldSize.PhysicsRootM": 0,
+     "PagedLots.Probe": 1,
+     "PagedLots.LoaderA": 1,
+     "PagedLots.TileLocal": 1,
+     "PagedLots.CloudedBudgetMs": 7,
+     "PagedLots.DecodeAhead": 1,
+     "Rings.FogStages": 1,
+     "Rings.CrossGate": 1,
+     "Rings.Prefetch": 1,
+     "Rings.EdgeClouds": 1,
+     "Rebase.Enable": 1,
+     "Rebase.SliceMs": 8,
+     "Rebase.FallbackMs": 200,
+     "Rebase.Verbose": 0,
+     "Rebase.GridKeys": 1,
+     "Rebase.InferredSlots": 1,
+     "Rebase.CellKeys": 1,
+     "Rebase.TerrainSlide": 1,
+     "Rebase.StripBuild": 1,
+     "Rebase.StripPack": "AtlasPondSet",
+     "Rebase.StripProve": 1,
+     "Rebase.StripBackground": 1,
+     "Rebase.WorldLotTree": 1,
+     "Rebase.LotEntries": 1,
+     "Rebase.FrameBlock": 1,
+     "Rebase.SceneMaps": 1,
+     "Rebase.Effects": 1,
+     "Rebase.RoutePaths": 1,
+     "Rebase.LooseFootprints": 1,
+     "Rebase.SeaWindow": 1,
+     "Rebase.SeaRange": 1,
+     "Rebase.SeaLocal": 1,
+     "Rebase.HoldMain": 0,
+     "Rebase.HoldFallback": 1,
+     "Rebase.SplitRender": 1,
+     "Rebase.BlackLayerSkipMs": 0,
+     "Rebase.NoBlackLayer": 1,
+     "Rebase.ParkTileLocal": 1,
+     "Rebase.RdRegistry": 1
+    },
+    "logRequire": {
+     "paged lots: TileLocal=1 ": 1,
+     "atlas:loadA start version 5 LoaderA=1 BudgetMs=3 CloudedBudgetMs=7 DecodeAhead=1": 1,
+     "p1: script half ready \\(loadA-5\\), native probe version 3": 1,
+     "atlas:fog stages start version 1 FogStages=1 CrossGate=1 Prefetch=1": 1,
+     "atlas:fog gate fog-1 hooks": 1,
+     "atlas:rings script ready \\(rings-7\\)": 1,
+     "^atlas:icalls ready 3: groups 0x[0-9A-F]{4}$": 1,
+     "^atlas 0\\.3\\.21 p1=\\d+ loadA=\\d+ w8192=\\d+ rings=\\d+ fz=\\d+ rebase=\\d+ oop=\\d+ seed=\\d+ born=\\d+ tiles=\\d+ paint=\\d+ heights=\\d+ fd=\\d+ lr=\\d+ built .*, TS3W\\.exe link stamp 0x[0-9A-F]{8}$": 1,
+     "RdRegistry=1 BlackLayerSkipMs=0 NoBlackLayer=1 ParkTileLocal=1 ": 1,
+     "NoBlackLayer: commit frame on": 1,
+     "StripBackground=1 \\(docs/022 §8\\.8\\.38": 1,
+     "gate: HoldMain=0 Offload=\\d+ SplitRender=1": 1,
+     "^atlas:rebase self-check: PASS \\(\\d+ checks, 0 failed\\)$": 1,
+     "^atlas:rebase R-9: StripBuild=1, EA builders 12/12 match; strip pack .*AtlasPondSet\\.strip\\.package; StripProve=1 ": 1,
+     "^atlas:rebase R-9 strip pack: .*AtlasPondSet\\.strip\\.package registered, priority -2000 ": 1,
+     "^atlas:rebase P3: load hook 0xC6CF80 on; G map sites 5/5 ": 1,
+     "^atlas:rebase UH: WorldLotTree=1 .*, sites (\\d+)/\\1 ": 1,
+     "^atlas:rebase SplitRender: frame-begin hook at 0x00ECA9B4, R-set budget \\d+ ms per frame$": 1,
+     "^atlas:script pkg=[0-9a-f]{8} ": 1,
+     "^atlas:rebase RESULT PASS slide": 4,
+     "^atlas:rebase hub: RESULT PASS rebase slide -?\\d+ -?\\d+": 4,
+     "^atlas:rebase RESULT PASS roundtrip step \\(32, 0\\)": 1,
+     "^atlas:rebase verify: slots [1-9]\\d*, mismatches 0, physics drops 0$": 1,
+     "^atlas:rebase hub: slide check: window x \\[[-\\d.]+, [-\\d.]+\\) z \\[[-\\d.]+, [-\\d.]+\\), Sims in the dropped column \\d+ \\(household scope 0\\)": 1,
+     "^atlas:rebase Rd registry census: \\d+ root types with positions, depth \\d+, root types seen \\d+, ": 1,
+     "hub: .*black layer off \\(NoBlackLayer, normal path\\)": 4,
+     "Rd cost: .*black layer 0 ms": 4,
+     "Rd view: 0 in-view models .*late kinds: none": 4,
+     "split R: models born since the commit frame \\d+": 4,
+     "Strip cost: .*\\(background 1, \\d+ cells, ok\\)": 1
+    },
+    "logForbid": {
+     "^atlas:rebase R-9 (REFUSED|ERROR|FAIL) ": 0,
+     "^atlas:rebase (FAULT|ERROR|DAMAGED) ": 0,
+     "^atlas:rebase (hub: )?RESULT FAIL ": 0,
+     "^atlas:rebase (SKIP|off) ": 0,
+     "^atlas:rebase R-9 grid: .*FAILED$": 0,
+     "^atlas:rebase RESULT REFUSED ": 0,
+     "^atlas:icalls rebase SKIP ": 0,
+     "^atlas:rebase sea rollback: ": 0,
+     "^atlas:rebase R-9 FAIL sea tiles not rebuilt": 0,
+     "^atlas:rebase sea (window|range|local): .*: off$": 0,
+     "^atlas:rebase sea step: .*: FAIL$": 0,
+     "^atlas: world script load: .* threw": 0,
+     "^atlas:script init failed: ": 0,
+     "^atlas:rebase P3: .*, off: shape\\)": 0,
+     "^atlas:rebase UH off: ": 0,
+     "^atlas:rebase Rd registry census: cut short": 0,
+     "^atlas:rebase verify: .*mismatches [1-9]": 0,
+     "^atlas:rebase hub: slide check: .*household scope [1-9]": 0,
+     "hub: '[^']+' black layer (on|skipped)": 0,
+     "Rd cost: .*black layer [1-9]\\d* ms": 0,
+     "Rd registry check: DIFF": 0
+    }
+   },
+   "run": {
+    "repro": "atlas-lazyslide-pond"
+   },
+   "logRequire": {
+    "^ts3native 0\\.36\\.311-m1203m ": 1,
+    "^\\[Rewind\\] Park on: ": 1
+   },
+   "logForbid": {
+    "tuning: broken script mod AtlasMod": 0
+   }
+  },
+  {
+   "asi": "game-copy/ts3native.asi.m1203n",
+   "iniBase": "game-copy/ts3native.ini.m1203n",
+   "fixesPackage": "game-copy/ts3fixes.package.m1203n",
+   "rewind": false,
+   "noiseCheck": false,
+   "scriptErrorsMax": 0,
+   "gameArgs": [
+    "-disablestoryprogression"
+   ],
+   "id": "registry-compare-pond",
+   "note": "[est 25 min] Boundless Atlas main ac6021b (slide speedups, docs/022 §8.8.29 + §8.8.38, handoff docs/handoff/slide-speedups-1204.md), all switches ON. Pinned build: game-copy/atlas-allon-1204/atlas.asi sha256 e991d6d1, mod set game-copy/mod-sets/atlas-allon-1204 (atlas.package sha256 ba721a75), atlas.ini sha256 56268153 (staged copy; every key is overridden by extraAsi.ini). Master set m1203n. Dry run only, not started (2026-12-04). Check 7: the same AtlasPondSet slide flow with [Rebase] RdRegistry=2 (registry walk compared with the full walk): \"Rd registry check: equal\" required (>= 1), \"Rd registry check: DIFF\" forbidden; every other all-ON switch as slide-allon-pond (black layer 0, strip cost). Household: generated world, none.",
+   "atlasSet": {
+    "world": "game-copy/worlds/p0/AtlasPond_8192.world",
+    "sha256": "a169797b50f32086c890eb9f3ecf3190d686ebb2492c32de6ed0543523896731",
+    "set": "AtlasPondSet",
+    "sea": 5,
+    "stage": "game-copy/worlds/p0/sets/AtlasPondSet"
+   },
+   "modSet": "game-copy/mod-sets/atlas-allon-1204",
+   "save": "menu",
+   "timeoutMin": 45,
+   "ini": {
+    "Rewind.Park": 1,
+    "IlPatch.Enabled": 1,
+    "IlPatch.ilp_tuneisolate": 1
+   },
+   "pinReason": "Pinned 2026-12-04 to boundless-atlas main ac6021b, build folder boundless-atlas game-copy/slide-allon-1204: atlas.asi sha256 e991d6d11631cde5664a233470e5c71c39e70ecdad2f439d6d24437d745a16a4, atlas.package sha256 ba721a7515209e4d7ee28be1f6dfd3c1d32072ec2a7af051c4f5f7a51b34557e, atlas.ini sha256 56268153af0902308f317a54684d1f9417cc2e6c5e1ca73c123cc1d98bba2d9b; staged copies game-copy/atlas-allon-1204 (asi, ini) and game-copy/mod-sets/atlas-allon-1204 (package). Master set m1203n as the pond queues.",
+   "extraAsi": {
+    "asi": "game-copy/atlas-allon-1204/atlas.asi",
+    "sha256": "e991d6d11631cde5664a233470e5c71c39e70ecdad2f439d6d24437d745a16a4",
+    "ini": {
+     "WorldSize.PhysicsRootM": 0,
+     "PagedLots.Probe": 1,
+     "PagedLots.LoaderA": 1,
+     "PagedLots.TileLocal": 1,
+     "PagedLots.CloudedBudgetMs": 7,
+     "PagedLots.DecodeAhead": 1,
+     "Rings.FogStages": 1,
+     "Rings.CrossGate": 1,
+     "Rings.Prefetch": 1,
+     "Rings.EdgeClouds": 1,
+     "Rebase.Enable": 1,
+     "Rebase.SliceMs": 8,
+     "Rebase.FallbackMs": 200,
+     "Rebase.Verbose": 0,
+     "Rebase.GridKeys": 1,
+     "Rebase.InferredSlots": 1,
+     "Rebase.CellKeys": 1,
+     "Rebase.TerrainSlide": 1,
+     "Rebase.StripBuild": 1,
+     "Rebase.StripPack": "AtlasPondSet",
+     "Rebase.StripProve": 1,
+     "Rebase.StripBackground": 1,
+     "Rebase.WorldLotTree": 1,
+     "Rebase.LotEntries": 1,
+     "Rebase.FrameBlock": 1,
+     "Rebase.SceneMaps": 1,
+     "Rebase.Effects": 1,
+     "Rebase.RoutePaths": 1,
+     "Rebase.LooseFootprints": 1,
+     "Rebase.SeaWindow": 1,
+     "Rebase.SeaRange": 1,
+     "Rebase.SeaLocal": 1,
+     "Rebase.HoldMain": 0,
+     "Rebase.HoldFallback": 1,
+     "Rebase.SplitRender": 1,
+     "Rebase.BlackLayerSkipMs": 0,
+     "Rebase.NoBlackLayer": 1,
+     "Rebase.ParkTileLocal": 1,
+     "Rebase.RdRegistry": 2
+    },
+    "logRequire": {
+     "paged lots: TileLocal=1 ": 1,
+     "atlas:loadA start version 5 LoaderA=1 BudgetMs=3 CloudedBudgetMs=7 DecodeAhead=1": 1,
+     "p1: script half ready \\(loadA-5\\), native probe version 3": 1,
+     "atlas:fog stages start version 1 FogStages=1 CrossGate=1 Prefetch=1": 1,
+     "atlas:fog gate fog-1 hooks": 1,
+     "atlas:rings script ready \\(rings-7\\)": 1,
+     "^atlas:icalls ready 3: groups 0x[0-9A-F]{4}$": 1,
+     "^atlas 0\\.3\\.21 p1=\\d+ loadA=\\d+ w8192=\\d+ rings=\\d+ fz=\\d+ rebase=\\d+ oop=\\d+ seed=\\d+ born=\\d+ tiles=\\d+ paint=\\d+ heights=\\d+ fd=\\d+ lr=\\d+ built .*, TS3W\\.exe link stamp 0x[0-9A-F]{8}$": 1,
+     "RdRegistry=2 BlackLayerSkipMs=0 NoBlackLayer=1 ParkTileLocal=1 ": 1,
+     "NoBlackLayer: commit frame on": 1,
+     "StripBackground=1 \\(docs/022 §8\\.8\\.38": 1,
+     "gate: HoldMain=0 Offload=\\d+ SplitRender=1": 1,
+     "^atlas:rebase self-check: PASS \\(\\d+ checks, 0 failed\\)$": 1,
+     "^atlas:rebase R-9: StripBuild=1, EA builders 12/12 match; strip pack .*AtlasPondSet\\.strip\\.package; StripProve=1 ": 1,
+     "^atlas:rebase R-9 strip pack: .*AtlasPondSet\\.strip\\.package registered, priority -2000 ": 1,
+     "^atlas:rebase P3: load hook 0xC6CF80 on; G map sites 5/5 ": 1,
+     "^atlas:rebase UH: WorldLotTree=1 .*, sites (\\d+)/\\1 ": 1,
+     "^atlas:rebase SplitRender: frame-begin hook at 0x00ECA9B4, R-set budget \\d+ ms per frame$": 1,
+     "^atlas:script pkg=[0-9a-f]{8} ": 1,
+     "^atlas:rebase RESULT PASS slide": 4,
+     "^atlas:rebase hub: RESULT PASS rebase slide -?\\d+ -?\\d+": 4,
+     "^atlas:rebase RESULT PASS roundtrip step \\(32, 0\\)": 1,
+     "^atlas:rebase verify: slots [1-9]\\d*, mismatches 0, physics drops 0$": 1,
+     "^atlas:rebase hub: slide check: window x \\[[-\\d.]+, [-\\d.]+\\) z \\[[-\\d.]+, [-\\d.]+\\), Sims in the dropped column \\d+ \\(household scope 0\\)": 1,
+     "^atlas:rebase Rd registry census: \\d+ root types with positions, depth \\d+, root types seen \\d+, ": 1,
+     "hub: .*black layer off \\(NoBlackLayer, normal path\\)": 4,
+     "Rd cost: .*black layer 0 ms": 4,
+     "Rd view: 0 in-view models .*late kinds: none": 4,
+     "split R: models born since the commit frame \\d+": 4,
+     "Strip cost: .*\\(background 1, \\d+ cells, ok\\)": 1,
+     "Rd registry check: equal": 1
+    },
+    "logForbid": {
+     "^atlas:rebase R-9 (REFUSED|ERROR|FAIL) ": 0,
+     "^atlas:rebase (FAULT|ERROR|DAMAGED) ": 0,
+     "^atlas:rebase (hub: )?RESULT FAIL ": 0,
+     "^atlas:rebase (SKIP|off) ": 0,
+     "^atlas:rebase R-9 grid: .*FAILED$": 0,
+     "^atlas:rebase RESULT REFUSED ": 0,
+     "^atlas:icalls rebase SKIP ": 0,
+     "^atlas:rebase sea rollback: ": 0,
+     "^atlas:rebase R-9 FAIL sea tiles not rebuilt": 0,
+     "^atlas:rebase sea (window|range|local): .*: off$": 0,
+     "^atlas:rebase sea step: .*: FAIL$": 0,
+     "^atlas: world script load: .* threw": 0,
+     "^atlas:script init failed: ": 0,
+     "^atlas:rebase P3: .*, off: shape\\)": 0,
+     "^atlas:rebase UH off: ": 0,
+     "^atlas:rebase Rd registry census: cut short": 0,
+     "^atlas:rebase verify: .*mismatches [1-9]": 0,
+     "^atlas:rebase hub: slide check: .*household scope [1-9]": 0,
+     "hub: '[^']+' black layer (on|skipped)": 0,
+     "Rd cost: .*black layer [1-9]\\d* ms": 0,
+     "Rd registry check: DIFF": 0
+    }
+   },
+   "run": {
+    "repro": "atlas-lazyslide-pond"
+   },
+   "logRequire": {
+    "^ts3native 0\\.36\\.311-m1203m ": 1,
+    "^\\[Rewind\\] Park on: ": 1
+   },
+   "logForbid": {
+    "tuning: broken script mod AtlasMod": 0
+   }
+  },
+  {
+   "asi": "game-copy/ts3native.asi.m1203n",
+   "iniBase": "game-copy/ts3native.ini.m1203n",
+   "fixesPackage": "game-copy/ts3fixes.package.m1203n",
+   "rewind": false,
+   "noiseCheck": false,
+   "scriptErrorsMax": 0,
+   "gameArgs": [
+    "-disablestoryprogression"
+   ],
+   "id": "edge-hold-pond",
+   "note": "[est 20 min] Boundless Atlas main ac6021b (slide speedups, docs/022 §8.8.29 + §8.8.38, handoff docs/handoff/slide-speedups-1204.md), all switches ON. Pinned build: game-copy/atlas-allon-1204/atlas.asi sha256 e991d6d1, mod set game-copy/mod-sets/atlas-allon-1204 (atlas.package sha256 ba721a75), atlas.ini sha256 56268153 (staged copy; every key is overridden by extraAsi.ini). Master set m1203n. Dry run only, not started (2026-12-04). Check 4 (and the fog gate chain read-back): AtlasPondSet LiveMode, make_household on an empty lot (one Sim, household=1), place_sim at x 2030 z 500 (tile 0,0, 18 m from tile 1,0; harness setup, Atlas never moves the Sim), Atlas.Fog.Mark(1,0,1) marks tile 1,0 terrain-pending, go_here x 2100 z 500: the crossing gate holds the route (\"Edge hold: ... household=1 tile 1,0 why=terrain held path\"), the Sim walks to the edge and waits; after the hold shows in Atlas.Fog.Status (held 1) and 4 s more, Fog.Mark(1,0,0,500,40) clears the tile, \"Edge hold: ... released after N ms\" must follow. Required: held line (household=1), released line, \"atlas:fog gate chain: \" (value recorded in the log, any state accepted; Mono reflection may print UNKNOWN). Forbidden: \"gave up\" for household=1, a household=1 hold over 10 s (released|ceiling after >= 10000 ms; the design is a hold of about 5 s, so a longer one is a finding, a top-priority line is not asserted). Household rule: the household Sim is only ever routed by the harness; nothing teleports it. UNVERIFIED geometry: the Sim position and the walkability of x 2030..2100 z 500 on AtlasPondSet are from the CAW template (lot at 500,500; no road, open terrain) and have never been run; if place_sim or the route fails the job FAILs (read the step result).",
+   "atlasSet": {
+    "world": "game-copy/worlds/p0/AtlasPond_8192.world",
+    "sha256": "a169797b50f32086c890eb9f3ecf3190d686ebb2492c32de6ed0543523896731",
+    "set": "AtlasPondSet",
+    "sea": 5,
+    "stage": "game-copy/worlds/p0/sets/AtlasPondSet"
+   },
+   "modSet": "game-copy/mod-sets/atlas-allon-1204",
+   "save": "menu",
+   "timeoutMin": 40,
+   "ini": {
+    "Rewind.Park": 1,
+    "IlPatch.Enabled": 1,
+    "IlPatch.ilp_tuneisolate": 1
+   },
+   "pinReason": "Pinned 2026-12-04 to boundless-atlas main ac6021b, build folder boundless-atlas game-copy/slide-allon-1204: atlas.asi sha256 e991d6d11631cde5664a233470e5c71c39e70ecdad2f439d6d24437d745a16a4, atlas.package sha256 ba721a7515209e4d7ee28be1f6dfd3c1d32072ec2a7af051c4f5f7a51b34557e, atlas.ini sha256 56268153af0902308f317a54684d1f9417cc2e6c5e1ca73c123cc1d98bba2d9b; staged copies game-copy/atlas-allon-1204 (asi, ini) and game-copy/mod-sets/atlas-allon-1204 (package). Master set m1203n as the pond queues.",
+   "extraAsi": {
+    "asi": "game-copy/atlas-allon-1204/atlas.asi",
+    "sha256": "e991d6d11631cde5664a233470e5c71c39e70ecdad2f439d6d24437d745a16a4",
+    "ini": {
+     "WorldSize.PhysicsRootM": 0,
+     "PagedLots.Probe": 1,
+     "PagedLots.LoaderA": 1,
+     "PagedLots.TileLocal": 1,
+     "PagedLots.CloudedBudgetMs": 7,
+     "PagedLots.DecodeAhead": 1,
+     "Rings.FogStages": 1,
+     "Rings.CrossGate": 1,
+     "Rings.Prefetch": 1,
+     "Rings.EdgeClouds": 1,
+     "Rebase.Enable": 1,
+     "Rebase.SliceMs": 8,
+     "Rebase.FallbackMs": 200,
+     "Rebase.Verbose": 0,
+     "Rebase.GridKeys": 1,
+     "Rebase.InferredSlots": 1,
+     "Rebase.CellKeys": 1,
+     "Rebase.TerrainSlide": 1,
+     "Rebase.StripBuild": 1,
+     "Rebase.StripPack": "AtlasPondSet",
+     "Rebase.StripProve": 1,
+     "Rebase.StripBackground": 1,
+     "Rebase.WorldLotTree": 1,
+     "Rebase.LotEntries": 1,
+     "Rebase.FrameBlock": 1,
+     "Rebase.SceneMaps": 1,
+     "Rebase.Effects": 1,
+     "Rebase.RoutePaths": 1,
+     "Rebase.LooseFootprints": 1,
+     "Rebase.SeaWindow": 1,
+     "Rebase.SeaRange": 1,
+     "Rebase.SeaLocal": 1,
+     "Rebase.HoldMain": 0,
+     "Rebase.HoldFallback": 1,
+     "Rebase.SplitRender": 1,
+     "Rebase.BlackLayerSkipMs": 0,
+     "Rebase.NoBlackLayer": 1,
+     "Rebase.ParkTileLocal": 1,
+     "Rebase.RdRegistry": 1
+    },
+    "logRequire": {
+     "paged lots: TileLocal=1 ": 1,
+     "atlas:loadA start version 5 LoaderA=1 BudgetMs=3 CloudedBudgetMs=7 DecodeAhead=1": 1,
+     "p1: script half ready \\(loadA-5\\), native probe version 3": 1,
+     "atlas:fog stages start version 1 FogStages=1 CrossGate=1 Prefetch=1": 1,
+     "atlas:fog gate fog-1 hooks": 1,
+     "atlas:rings script ready \\(rings-7\\)": 1,
+     "^atlas:icalls ready 3: groups 0x[0-9A-F]{4}$": 1,
+     "^atlas 0\\.3\\.21 p1=\\d+ loadA=\\d+ w8192=\\d+ rings=\\d+ fz=\\d+ rebase=\\d+ oop=\\d+ seed=\\d+ born=\\d+ tiles=\\d+ paint=\\d+ heights=\\d+ fd=\\d+ lr=\\d+ built .*, TS3W\\.exe link stamp 0x[0-9A-F]{8}$": 1,
+     "RdRegistry=1 BlackLayerSkipMs=0 NoBlackLayer=1 ParkTileLocal=1 ": 1,
+     "NoBlackLayer: commit frame on": 1,
+     "StripBackground=1 \\(docs/022 §8\\.8\\.38": 1,
+     "gate: HoldMain=0 Offload=\\d+ SplitRender=1": 1,
+     "^atlas:rebase self-check: PASS \\(\\d+ checks, 0 failed\\)$": 1,
+     "^atlas:rebase R-9: StripBuild=1, EA builders 12/12 match; strip pack .*AtlasPondSet\\.strip\\.package; StripProve=1 ": 1,
+     "^atlas:rebase R-9 strip pack: .*AtlasPondSet\\.strip\\.package registered, priority -2000 ": 1,
+     "^atlas:rebase P3: load hook 0xC6CF80 on; G map sites 5/5 ": 1,
+     "^atlas:rebase UH: WorldLotTree=1 .*, sites (\\d+)/\\1 ": 1,
+     "^atlas:rebase SplitRender: frame-begin hook at 0x00ECA9B4, R-set budget \\d+ ms per frame$": 1,
+     "^atlas:script pkg=[0-9a-f]{8} ": 1,
+     "Edge hold: sim 0x\\w+ lot 0x\\w+ household=\\d .*held": 1,
+     "Edge hold: .*household=1 .*held": 1,
+     "Edge hold: .*released after \\d+ ms": 1,
+     "atlas:fog gate chain: ": 1,
+     "Fog tile -?\\d+,-?\\d+: stage general": 1,
+     "Fog tile -?\\d+,-?\\d+: stage lot-ready": 1
+    },
+    "logForbid": {
+     "^atlas:rebase R-9 (REFUSED|ERROR|FAIL) ": 0,
+     "^atlas:rebase (FAULT|ERROR|DAMAGED) ": 0,
+     "^atlas:rebase (hub: )?RESULT FAIL ": 0,
+     "^atlas:rebase (SKIP|off) ": 0,
+     "^atlas:rebase R-9 grid: .*FAILED$": 0,
+     "^atlas:rebase RESULT REFUSED ": 0,
+     "^atlas:icalls rebase SKIP ": 0,
+     "^atlas:rebase sea rollback: ": 0,
+     "^atlas:rebase R-9 FAIL sea tiles not rebuilt": 0,
+     "^atlas:rebase sea (window|range|local): .*: off$": 0,
+     "^atlas:rebase sea step: .*: FAIL$": 0,
+     "^atlas: world script load: .* threw": 0,
+     "^atlas:script init failed: ": 0,
+     "^atlas:rebase P3: .*, off: shape\\)": 0,
+     "^atlas:rebase UH off: ": 0,
+     "^atlas:rebase Rd registry census: cut short": 0,
+     "^atlas:rebase verify: .*mismatches [1-9]": 0,
+     "^atlas:rebase hub: slide check: .*household scope [1-9]": 0,
+     "Edge hold: .*household=1 .*gave up": 0,
+     "Edge hold: .*household=1 .*(released|ceiling) after \\d{5,} ms": 0,
+     "Rd registry check: DIFF": 0
+    }
+   },
+   "run": {
+    "repro": "atlas-allon-edgehold-pond"
+   },
+   "logRequire": {
+    "^ts3native 0\\.36\\.311-m1203m ": 1,
+    "^\\[Rewind\\] Park on: ": 1
+   },
+   "logForbid": {
+    "tuning: broken script mod AtlasMod": 0
+   }
+  },
+  {
+   "asi": "game-copy/ts3native.asi.m1203n",
+   "iniBase": "game-copy/ts3native.ini.m1203n",
+   "fixesPackage": "game-copy/ts3fixes.package.m1203n",
+   "rewind": false,
+   "noiseCheck": false,
+   "scriptErrorsMax": 0,
+   "gameArgs": [
+    "-disablestoryprogression"
+   ],
+   "id": "lots-fog-sv",
+   "note": "[est 40 min] Boundless Atlas main ac6021b (slide speedups, docs/022 §8.8.29 + §8.8.38, handoff docs/handoff/slide-speedups-1204.md), all switches ON. Pinned build: game-copy/atlas-allon-1204/atlas.asi sha256 e991d6d1, mod set game-copy/mod-sets/atlas-allon-1204 (atlas.package sha256 ba721a75), atlas.ini sha256 56268153 (staged copy; every key is overridden by extraAsi.ini). Master set m1203n. Dry run only, not started (2026-12-04). Checks 2, 3, 5, 6 on Sunset Valley (Baseline-SV; AtlasPondSet has 4 empty lots, no objects and no community lots, so it cannot page a lot): [PagedLots] Probe LoaderA TileLocal CloudedBudgetMs=7 DecodeAhead and all four [Rings] switches ON, [Rebase] off (the slide switches are proven by the pond jobs). Flow: inspect; Atlas.Fog.Mark(0,0,1) puts tile 0,0 at \"stage general\"; \"out small\" + \"drop\" page a small non-household lot out (the P1 dropped lot is pending, so it gets a cloud); Fog.Mark(0,0,0,350,40) clears the terrain: \"stage terrain\" + one cloud per pending lot; the selected Sim walks (go_at home, forward 30 m: a terrain point beside the home lot, route must succeed and no household Edge hold may appear); \"ahead\" decodes the page on the worker, \"loadA same\" pages it in: \"P1 cost: ... decode N ms (worker) ... budget 7 ms (clouded)\", \"Fog lot 0x..: clear after N ms\", \"stage lot-ready\", \"Fog cost: tile 0,0 terrain 350 ms, routing 40 ms\". Household rule: P1 refuses household lots and lots near any Sim; household autonomy off while the lot is out (as atlas-loader-a-sv). UNVERIFIED: the paged lot lies in tile 0,0 (if it lies in tile 1,0 the three stage lines still appear but not on one tile); go_at near home is not proven to find a walkable point. NOT EXPRESSED: \"P1 cost ... (visible)\": loader A only runs on a dropped lot, which the fog always calls clouded (FogStages=1) and which no Sim or camera can be near at page-in; no step puts the camera on the dropped lot. Needs a quiet machine only for the correctness read.",
+   "save": "Baseline-SV",
+   "modSet": "game-copy/mod-sets/atlas-allon-1204",
+   "timeoutMin": 60,
+   "ini": {
+    "Rewind.Park": 1
+   },
+   "pinReason": "Pinned 2026-12-04 to boundless-atlas main ac6021b, build folder boundless-atlas game-copy/slide-allon-1204: atlas.asi sha256 e991d6d11631cde5664a233470e5c71c39e70ecdad2f439d6d24437d745a16a4, atlas.package sha256 ba721a7515209e4d7ee28be1f6dfd3c1d32072ec2a7af051c4f5f7a51b34557e, atlas.ini sha256 56268153af0902308f317a54684d1f9417cc2e6c5e1ca73c123cc1d98bba2d9b; staged copies game-copy/atlas-allon-1204 (asi, ini) and game-copy/mod-sets/atlas-allon-1204 (package). Master set m1203n as the pond queues.",
+   "extraAsi": {
+    "asi": "game-copy/atlas-allon-1204/atlas.asi",
+    "sha256": "e991d6d11631cde5664a233470e5c71c39e70ecdad2f439d6d24437d745a16a4",
+    "ini": {
+     "WorldSize.PhysicsRootM": 0,
+     "PagedLots.FarM": 250,
+     "PagedLots.BudgetMs": 3,
+     "PagedLots.Verbose": 0,
+     "PagedLots.Probe": 1,
+     "PagedLots.LoaderA": 1,
+     "PagedLots.TileLocal": 1,
+     "PagedLots.CloudedBudgetMs": 7,
+     "PagedLots.DecodeAhead": 1,
+     "Rings.FogStages": 1,
+     "Rings.CrossGate": 1,
+     "Rings.Prefetch": 1,
+     "Rings.EdgeClouds": 1,
+     "Rebase.Enable": 0,
+     "Rebase.RdRegistry": 1
+    },
+    "logRequire": {
+     "paged lots: TileLocal=1 ": 1,
+     "atlas:loadA start version 5 LoaderA=1 BudgetMs=3 CloudedBudgetMs=7 DecodeAhead=1": 1,
+     "p1: script half ready \\(loadA-5\\), native probe version 3": 1,
+     "atlas:fog stages start version 1 FogStages=1 CrossGate=1 Prefetch=1": 1,
+     "atlas:fog gate fog-1 hooks": 1,
+     "atlas:rings script ready \\(rings-7\\)": 1,
+     "^atlas:icalls ready 3: groups 0x[0-9A-F]{4}$": 1,
+     "^atlas 0\\.3\\.21 p1=\\d+ loadA=\\d+ w8192=\\d+ rings=\\d+ fz=\\d+ rebase=\\d+ oop=\\d+ seed=\\d+ born=\\d+ tiles=\\d+ paint=\\d+ heights=\\d+ fd=\\d+ lr=\\d+ built .*, TS3W\\.exe link stamp 0x[0-9A-F]{8}$": 1,
+     "Fog tile -?\\d+,-?\\d+: stage general": 1,
+     "Fog tile -?\\d+,-?\\d+: stage terrain": 1,
+     "Fog tile -?\\d+,-?\\d+: stage lot-ready": 1,
+     "Fog lot 0x[0-9a-fA-F]+: clear after \\d+ ms": 1,
+     "Fog cost: tile .* terrain \\d+ ms, routing \\d+ ms": 1,
+     "P1 cost: lot 0x\\w+ .*budget \\d+ ms \\(clouded\\)": 1,
+     "P1 cost: lot 0x\\w+ decode [\\d.]+ ms \\(worker\\)": 1,
+     "atlas:fog gate chain: ": 1
+    },
+    "logForbid": {
+     "^atlas:rebase R-9 (REFUSED|ERROR|FAIL) ": 0,
+     "^atlas:rebase (FAULT|ERROR|DAMAGED) ": 0,
+     "^atlas:rebase (hub: )?RESULT FAIL ": 0,
+     "^atlas:rebase (SKIP|off) ": 0,
+     "^atlas:rebase R-9 grid: .*FAILED$": 0,
+     "^atlas:rebase RESULT REFUSED ": 0,
+     "^atlas:icalls rebase SKIP ": 0,
+     "^atlas:rebase sea rollback: ": 0,
+     "^atlas:rebase R-9 FAIL sea tiles not rebuilt": 0,
+     "^atlas:rebase sea (window|range|local): .*: off$": 0,
+     "^atlas:rebase sea step: .*: FAIL$": 0,
+     "^atlas: world script load: .* threw": 0,
+     "^atlas:script init failed: ": 0,
+     "^atlas:rebase P3: .*, off: shape\\)": 0,
+     "^atlas:rebase UH off: ": 0,
+     "^atlas:rebase Rd registry census: cut short": 0,
+     "^atlas:rebase verify: .*mismatches [1-9]": 0,
+     "^atlas:rebase hub: slide check: .*household scope [1-9]": 0,
+     "Edge hold: sim 0x\\w+ lot 0x\\w+ household=1 ": 0
+    }
+   },
+   "run": {
+    "repro": "atlas-allon-lots-sv"
+   },
+   "logRequire": {
+    "^ts3native 0\\.36\\.311-m1203m ": 1,
+    "^\\[Rewind\\] Park on: ": 1
+   },
+   "logForbid": {
+    "tuning: broken script mod AtlasMod": 0
+   }
+  }
+ ]
+}

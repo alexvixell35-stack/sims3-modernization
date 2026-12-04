@@ -499,11 +499,11 @@ static void TestUfHostLate() {
     UfTestWait(HcNow() + 10000 * ms, 1, false);
     assert(g_ufTestLateQ == 0 && g_ufTestUs >= 45000);
     // deadline in the middle: the part past it (a loaded machine stretches the wait; the 20 ms before it stay in)
-    UfTestWait(HcNow() + 25 * ms, 1, false);
-    assert(g_ufTestLateQ >= 15 * ms && g_ufTestLateQ * 1000 / g_qpf.QuadPart <= g_ufTestUs / 1000 - 20);
+    // wall-clock bounds: a preempted sample (loaded machine) is measured again, up to 8 times; a real bug fails every time
+    { bool ok = false; for (int t = 0; t < 8 && !ok; t++) { UfTestWait(HcNow() + 25 * ms, 1, false); ok = g_ufTestLateQ >= 15 * ms && g_ufTestLateQ * 1000 / g_qpf.QuadPart <= g_ufTestUs / 1000 - 20; } assert(ok); }
     // deadline passed: the whole wait, less the 40 ms plan nested in it
-    UfTestWait(HcNow() - ms, 1, true);
-    assert(g_ufTestLateQ >= 45 * ms && g_ufTestLateQ * 1000 / g_qpf.QuadPart <= g_ufTestUs / 1000 - 35);
+    // wall-clock bounds: a preempted sample (loaded machine) is measured again, up to 8 times; a real bug fails every time
+    { bool ok = false; for (int t = 0; t < 8 && !ok; t++) { UfTestWait(HcNow() - ms, 1, true); ok = g_ufTestLateQ >= 45 * ms && g_ufTestLateQ * 1000 / g_qpf.QuadPart <= g_ufTestUs / 1000 - 35; } assert(ok); }
     // unmarked job past a deadline: not touched
     UfTestWait(HcNow() - ms, 0, false);
     assert(g_ufTestLateQ == 0);

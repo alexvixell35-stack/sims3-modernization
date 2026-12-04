@@ -163,3 +163,39 @@ Harness tooling, same rule as cleanup: scripts before agents (AGENTS.md "Token d
 - `chain.ts status <name>`: current queue, done with exit codes, left. `chain.ts stop <name>`: kills the chain and its queue child by PID (no game close: `track.ts stop --after-job` is the clean stop). `track.ts status` lists a running chain as `chain-<name>.ts`; `track.ts stop|switch|wait-chain` treat it like a chain script.
 - `queue.ts` preflight (also `--dry-run`, first second, before any job): `game-copy` must exist in the cwd (a worktree without it gets the junction to the main checkout's `game-copy`, logged); every pinned file a job names (`asi` unless `tested`, `iniBase`, `fixesPackage`, `agentPackage`, `extraAsi.asi`, `d3d9Dll`, `defaultIni`, `optionsIni`, `s3ppIni`) must exist; every repro id must be in `repros.json`. One `preflight: <job>: <key> missing: <path>` line per problem, exit 2. Past miss: `asi missing: game-copy/ts3native.asi.npm671-1129a` in a worktree without its junction (2026-11-29).
 - Self-tests: `node tools/harness/chain.ts --self-test`, `queue.ts --self-check` (preflight cases), `track.ts --self-check` (chain.ts process classified as a chain).
+
+## 10. Build-aware preflight: `preflight.ts` (2026-12-04, branch `bugfix/preflight-1204`)
+
+About 65% of the 12-04 FAIL/hollow jobs were harness bugs: required log regexes written from source that no longer matched how the
+pinned Atlas build words the line, and builds pinned before a fix. `node tools/harness/preflight.ts <queue.json> [--cwd <root>] [--all]`
+checks a queue against the binaries it pins, no game, no model:
+
+- **Log rules.** Every `extraAsi.logRequire` / `logForbid` (atlas.log) and job `logRequire` / `logForbid` (ts3native.log) regex is
+  intersected (`regex-intersect.ts`, exact NFA product) with the line language of the pinned build: `log-formats.json` next to the asi
+  when present (boundless-atlas manifest), else the asi's strings as printf formats (any module-tag prefix) and the pinned packages'
+  #US strings (C# literals, `{0}` formats, concatenation fragments; managed non-ASCII is `_`, as IcAtlasLog writes it). Coverage: the
+  share of the rule's literal letters that only a `%s` / `{n}` value could supply (module tag not counted). <= 60% OK, <= 75% WARN,
+  more or no common line = FAIL. A lower-case rule word no build string holds = FAIL ("Rd registry census"). Forbid rules that cannot
+  match = WARN (silent no-op) unless listed in `preflightGone` (queue or job). Runtime values cannot be checked statically
+  (`G map sites 5/5` vs 13/13, internal call counts) [verified: self-check fixtures].
+- **Pins.** `extraAsi.sha256` vs the file, modSet `set.json` `files[].sha256` vs the package, asi vs package build commit
+  (`commit <sha>` in the version line / `atlas:script pkg=` line, once Atlas stamps it).
+- **`atlasRequires`** (queue or job): Atlas commits the build must contain. Proof: commit stamp (`git merge-base --is-ancestor` in
+  `../boundless-atlas`, `ATLAS_REPO` overrides), else commits in the set.json note; a commit authored after the asi build stamp = FAIL;
+  else WARN unproven.
+- **Wiring.** `queue.ts` (also `--dry-run`) runs it after reading the queue; FAIL refuses the start with exit 4 (`--no-preflight`
+  skips). `chain.ts start` refuses to arm on FAIL (`--no-preflight`); the chain runner checks each queue with its own copy before it
+  starts it (queues in older worktrees are covered) and logs `FAIL-preflight <queue>`, then follows `--stop-on-fail`.
+- **Lines built at run time (fixed 12-04).** A required rule with no whole-format match is WARN, not FAIL, when it is a run-time
+  line: (a) on a manifest build it matches only `partial` formats, checked with boundless-atlas `tools/log-formats.ts` `ruleMatches`
+  / `segsOf` (loaded from `../boundless-atlas`, else `git show` of the manifest commit / origin/main, copied as `.mts`); (b) the
+  build's managed pieces spell it without the one-string anchor gate (`matchRule(..., relaxed)`) and at least half of the rule's
+  adjacent word pairs are explained (`pieceCover`: a pair one string holds, or a join of two pieces of the rule's own text, one of
+  them 2+ words: `"p1: RESULT " + "PASS drop "`, `"atlas:save bracket SaveGame " + "ok"`). A lower-case rule word no build string
+  holds stays FAIL, and so does a rule that generic one-word fragments spell word by word (`Rd registry census: N root types with
+  positions`: 1 of 8 pairs). Forbid rules that can match such a line are OK (not silent no-ops). Module tag letters no longer count
+  against the concatenation path. [verified: self-check fixtures + mutation runs (7 mutants killed)]
+- **Commit stamp.** Atlas PR #74 (main 593c30f): the start line ends `link stamp 0x%08X, commit <sha7>[+dirty]`, the script half
+  says `atlas:script pkg=<id> (script half loadA-5), commit <sha7>[+dirty]`. Preflight reads `-dirty` and `+dirty`; older builds
+  without a stamp fall back to the set.json note / build date. Queue regexes ending `link stamp 0x[0-9A-F]{8}$` or `loadA-5\)$`
+  stop matching on stamped builds (preflight FAILs them): drop the `$` when repinning.

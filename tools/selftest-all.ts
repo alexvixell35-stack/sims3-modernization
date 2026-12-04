@@ -309,6 +309,12 @@ const NO_SELF_CHECK: Record<string, string> = {
 
 const TIMEOUT_S: Record<string, number> = {
   'tools/harness/rewind-smoke.ts': 300, // two cl builds + ~25 toy processes (its own build.cmd spawn stops at 280 s)
+  // each of these 3 parses the 37 MB call-graph index (~25-30 s alone, over 60 s with a game and agents on the machine), so they run in the heavy lane, one at a time
+  'tools/offload3-closure.ts': 180,
+  'tools/autonomy-tier2.ts': 180,
+  'tools/tier2-blockers.ts': 180,
+  'tools/harness/cleanup.ts': 180, // ~16 s alone: temp git repos and worktrees, 61 s under load
+  'tools/worktree-clean.ts': 120, // ~5 s alone: temp repo + junctions
   'tools/selftest/deadrefs/run.ts': 180, // csc of DeadRefs + the LC-5..7 cores: ~50 s alone, over 60 s with 4 in parallel
 };
 

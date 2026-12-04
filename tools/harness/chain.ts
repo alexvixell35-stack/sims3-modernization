@@ -16,12 +16,13 @@ import { execFileSync, spawn, spawnSync } from 'node:child_process';
 import { closeSync, existsSync, mkdirSync, openSync, readdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import { isAbsolute, join, resolve } from 'node:path';
 import { QUEUE_DIR } from './hold.ts';
+import { failed, preflight, PREFLIGHT_EXIT, report as preflightReport } from './preflight.ts';
 
 const HERE = import.meta.dirname, ROOT = resolve(HERE, '..', '..');
 const stamp = () => new Date().toISOString().replace('T', ' ').slice(0, 19);
 const sleep = (ms: number) => new Promise(r => setTimeout(r, ms));
 
-export type Q = { spec: string; cwd: string; queue: string; status: 'wait' | 'run' | 'done'; start?: string; end?: string; exit?: number };
+export type Q = { spec: string; cwd: string; queue: string; status: 'wait' | 'run' | 'done'; preflight?: string; start?: string; end?: string; exit?: number };
 export type State = { name: string; pid: number; child?: number; stopOnFail: boolean; after?: string[]; started: string; ended?: string; stopped?: string; queues: Q[] };
 
 // `C:\x\wt:tools/..json` has a drive colon: split at the last colon that is not a drive letter prefix
@@ -44,7 +45,7 @@ const readState = (f: string): State | null => { try { return JSON.parse(readFil
 const writeState = (f: string, s: State) => { writeFileSync(f + '.tmp', JSON.stringify(s, null, 1)); renameSync(f + '.tmp', f); };
 const alive = (pid: number) => { try { process.kill(pid, 0); return true; } catch (e: any) { return e.code === 'EPERM'; } };
 
-export type Deps = { afterBusy?: (names: string[]) => string; idle: () => string; runQueue: (q: Q, onPid: (pid: number) => void) => Promise<number>; sleep: (ms: number) => Promise<void>; log: (m: string) => void; save: (s: State) => void; lock: () => boolean; unlock: () => void; pollMs: number };
+export type Deps = { afterBusy?: (names: string[]) => string; idle: () => string; runQueue: (q: Q, onPid: (pid: number) => void) => Promise<number>; sleep: (ms: number) => Promise<void>; log: (m: string) => void; save: (s: State) => void; lock: () => boolean; unlock: () => void; pollMs: number; preflight?: (q: Q) => string };
 export async function runChain(s: State, d: Deps): Promise<State> {
   for (let n = 0; s.after?.length && d.afterBusy; n++) {
     const why = d.afterBusy(s.after); if (!why) break;
@@ -58,8 +59,14 @@ export async function runChain(s: State, d: Deps): Promise<State> {
       if (n % 20 === 0) d.log(`waiting before ${q.queue}: ${why || 'another chain starts a queue'}`);
       await d.sleep(d.pollMs);
     }
-    q.status = 'run'; q.start = stamp(); d.save(s); d.log(`start ${q.queue} (cwd ${q.cwd})`);
-    try { q.exit = await d.runQueue(q, pid => { s.child = pid; d.save(s); }); } finally { d.unlock(); }
+    q.status = 'run'; q.start = stamp(); d.save(s);
+    // preflight.ts with this chain's copy (the queue's own worktree may predate it): FAIL = FAIL-preflight, the queue never starts
+    const pf = d.preflight?.(q) ?? '';
+    if (pf) { q.exit = PREFLIGHT_EXIT; q.preflight = pf; d.unlock(); d.log(`FAIL-preflight ${q.queue}: ${pf}`); }
+    else {
+      d.log(`start ${q.queue} (cwd ${q.cwd})`);
+      try { q.exit = await d.runQueue(q, pid => { s.child = pid; d.save(s); }); } finally { d.unlock(); }
+    }
     q.status = 'done'; q.end = stamp(); s.child = undefined; d.save(s);
     d.log(`end ${q.queue} exit=${q.exit}`);
     if (q.exit !== 0 && s.stopOnFail) { d.log(`stop: ${q.queue} failed and --stop-on-fail`); break; }
@@ -96,6 +103,7 @@ function realDeps(name: string): Deps {
       writeFileSync(join(p.lock, 'pid'), String(process.pid)); return true;
     },
     unlock: () => rmSync(p.lock, { recursive: true, force: true }),
+    preflight: q => { try { const rows = preflight(resolve(q.cwd, q.queue), { cwd: q.cwd }); return failed(rows) ? preflightReport(rows).filter(l => /^s+FAIL/.test(l)).map(l => l.trim()).join(' | ') : ''; } catch (e) { return `preflight error: ${e}`; } },
     runQueue: (q, onPid) => new Promise(res => {
       const c = spawn(process.execPath, ['tools/harness/queue.ts', q.queue], { windowsHide: true, cwd: q.cwd, stdio: ['ignore', 'inherit', 'inherit'] });
       if (c.pid) onPid(c.pid);
@@ -143,15 +151,21 @@ ${SP}'a', ['b'], {
   assert.equal(busyFrom(st('x pid 5 alive', '-', 'a.json pid 9')), 'job x pid 5 alive; queues a.json pid 9');
   assert.equal(busyFrom(st('-', 'TS3W.exe 4', '-')), 'game TS3W.exe 4'); assert.match(busyFrom('garbage'), /no "job:" line/);
   const mkS = (stop: boolean): State => ({ name: 't', pid: process.pid, stopOnFail: stop, started: stamp(), queues: ['a', 'b', 'c'].map(n => ({ spec: n, cwd: '/r', queue: `${n}.json`, status: 'wait' as const })) });
+  let pfBad = '';
   const mkD = (exits: number[], busyFor = 0) => { const ev: string[] = []; let b = busyFor, locked = false, saves = 0;
     const d: Deps = { pollMs: 0, sleep: async () => { ev.push('sleep'); }, log: m => ev.push(m), save: () => { saves++; }, idle: () => (b-- > 0 ? 'job x' : ''), lock: () => { assert.equal(locked, false); locked = true; return true; }, unlock: () => { locked = false; },
       runQueue: async (q, onPid) => { onPid(77); return exits.shift()!; } };
+    d.preflight = q => (q.queue === pfBad ? 'atlas.log require /x/ matches no format' : '');
     return { d, ev, saves: () => saves, locked: () => locked }; };
   { const m = mkD([0, 3, 0], 2), r = await runChain(mkS(false), m.d);
     assert.deepEqual(r.queues.map(q => q.exit), [0, 3, 0], 'FAIL does not stop the chain'); assert.ok(r.ended && !r.child && !m.locked());
     assert.equal(m.ev.filter(e => e === 'sleep').length, 2, 'waited 2 polls while busy'); assert.ok(m.saves() >= 7); assert.deepEqual(summary(r)[3], 'left:     0'); }
   { const m = mkD([0, 3, 0]), r = await runChain(mkS(true), m.d);
     assert.deepEqual(r.queues.map(q => q.status), ['done', 'done', 'wait'], '--stop-on-fail stops after the failure'); assert.match(summary(r)[3], /^left:     1 c$/); assert.match(summary(r)[2], /^done:     2 a=0 b=3$/); }
+  { pfBad = 'b.json'; const m = mkD([0, 0]), r = await runChain(mkS(false), m.d); pfBad = '';
+    assert.deepEqual(r.queues.map(q => q.exit), [0, PREFLIGHT_EXIT, 0], 'preflight FAIL: queue skipped, chain goes on'); assert.ok(m.ev.some(e => /^FAIL-preflight b.json/.test(e)) && !m.locked()); }
+  { pfBad = 'a.json'; const m = mkD([]), r = await runChain(mkS(true), m.d); pfBad = '';
+    assert.deepEqual(r.queues.map(q => q.status), ['done', 'wait', 'wait'], 'preflight FAIL + --stop-on-fail stops'); }
   { const m = mkD([0, 0, 0]); let w = 2; m.d.afterBusy = n => (w-- > 0 ? n.join(' ') : ''); const s = mkS(false); s.after = ['p']; await runChain(s, m.d);
     assert.equal(m.ev.filter(e => e === 'sleep').length, 2, '--after waits until the named chain ends'); assert.match(m.ev[0], /waiting for chain\(s\) to end: p/); }
   { // state file + lock round trip in a temp queue dir
@@ -168,11 +182,13 @@ ${SP}'a', ['b'], {
   const ai = rest.indexOf('--after'), after = ai >= 0 ? rest.splice(ai, 2)[1]?.split(',').filter(Boolean) ?? [] : [];
   if (ai >= 0 && !after.length) { console.error('--after needs <chain>[,<chain>]'); process.exit(2); }
   for (const a of after) if (!readState(paths(a).state)) { console.error(`--after: no chain "${a}" (${paths(a).state})`); process.exit(2); }
-  const stopOnFail = rest.includes('--stop-on-fail'), [name, ...specs] = rest.filter(a => a !== '--stop-on-fail');
+  const stopOnFail = rest.includes('--stop-on-fail'), noPreflight = rest.includes('--no-preflight'), [name, ...specs] = rest.filter(a => a !== '--stop-on-fail' && a !== '--no-preflight');
   if (!name || !/^[\w.-]+$/.test(name) || !specs.length) { console.error('usage: node tools/harness/chain.ts start <name> [--stop-on-fail] [--after <chain>[,<chain>]] <queue-spec>...'); process.exit(2); }
   const p = paths(name), old = readState(p.state);
   if (old && !old.ended && !old.stopped && alive(old.pid)) { console.error(`chain ${name} already runs (pid ${old.pid})`); process.exit(2); }
   const queues: Q[] = specs.map(spec => { const { cwd, queue } = parseSpec(spec); const f = resolve(cwd, queue); if (!existsSync(f)) { console.error(`queue not found: ${f}`); process.exit(2); } return { spec, cwd, queue, status: 'wait' as const }; });
+  // preflight.ts at arm time: a FAIL refuses to arm the chain (--no-preflight skips; the run still checks each queue before it starts)
+  if (!noPreflight) for (const q of queues) { const rows = preflight(resolve(q.cwd, q.queue), { cwd: q.cwd }); if (failed(rows)) { console.error(`refusing to arm ${name}: preflight FAIL in ${q.queue}`); for (const l of preflightReport(rows)) console.error(`  ${l}`); process.exit(2); } }
   mkdirSync(QUEUE_DIR, { recursive: true });
   writeState(p.state, { name, pid: 0, stopOnFail, ...(after.length ? { after } : {}), started: stamp(), queues });
   const out = openSync(p.log, 'a');

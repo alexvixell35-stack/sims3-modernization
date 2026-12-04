@@ -326,6 +326,15 @@ static void TestP5b() {
             // bodies, and the rare classes, 1-2 in 32, then had none: all[p][c] > 0 failed)
             static const DWORD kFirst[C_N] = {0, 16, 22, 20, 25, 26};  // one act per class, in enum order
             for (int c = 0; g_p5bBody && c < C_N; c++) if (!all[ph][c]) { act = kFirst[c]; break; }
+            // 2026-12-03: the gate counters (p5bGateAcq / p5bGateMiss) move only for an acquire made while the window is open;
+            // the forced acts above only start in a body, and under CPU load every gate-0 miss landed in held parts (0 given
+            // back, the assert below failed in the experimental release gate). With a window open now, a gate class whose
+            // counter has not moved yet goes first
+            if (ph == 2 && g_p5bWin) {
+                if (k.p5bGateMiss == miss0) act = 25;
+                else if (k.p5bGateAcq[1] == g0a0) act = 22;
+                else if (k.p5bGateAcq[0] == g12a0) act = 16;
+            }
             if (act >= 14 && act < 16) {  // a try outside a steering frame: the worker's hold, lent out or not
                 const bool lent = g_p5bWin != 0;
                 const LONG r = LockAcquireHook(lock, NULL, &kP5bTry);
