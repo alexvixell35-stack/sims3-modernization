@@ -60,8 +60,7 @@ and count the ticks the fix would save (`LineWakeCheck("result")`). `HauntedHous
 Shape: a wait loop whose only sleep is a fixed exit-reason poll, so the loop's own condition is read again only when the
 period ends. Run over the decompiled gameplay code (Systems, Objects, Store) and `mods/`: 43 hits, 0 in `mods/`. Most are
 activity loops (stirring, computer, career, rabbit-hole time), where the poll is the activity's tick, not a wait. The
-hand-off shaped ones (another Sim must leave or start something), as **leads, not fixed here** (each needs its own hook
-and a repro):
+hand-off shaped ones (another Sim must leave or start something); seven of them are built in §4.1 with one shared helper:
 
 | EA site | waits for | poll |
 |---|---|---|
@@ -72,6 +71,34 @@ and a repro):
 | `MurphyBed` | Sims in the footprint to move off (shoo) | `kSimMinutesBeforeShooingAgain` |
 | `Seesaw`, `DeliverInteraction.Run`, `InteriorDesigner` | the target to take its linked action | 1 / 1 / 5 min |
 | `GenericPrivacySituation` | shoo targets to leave (see `privacyshoo`, docs/686 §51) | `kWaitBetweenShooAttempts` |
+
+### 4.1 `handoffwake` / `handoffwakehh` (HandoffWake.cs, HandoffWakeCore.cs; counters 6042-6054; default off; built, not yet run in game)
+
+The hand-off leads above share one helper. The hook is on `Sim.WaitForExitReason`, and it is installed only when the
+package has `kHandoffWake`, `kHandoffWakeHh` or `kIdleGapLog` True, so the default build carries no extra frame. It acts
+only when the Sim's running interaction is one of the sites, the asked period is that site's poll, and the site's exit
+condition is false when the wait begins. EA's own wait then runs in 2-tick slices. The first slice after which the condition
+holds returns false (no exit reason), as EA's wait does at the end of the period, so EA's loop reads its condition at once.
+Edge-triggered (`HandoffWakeCore.Step`): a condition already true at the start never ends a wait, so a wrong site entry
+cannot spin a loop. Exit reasons, timeouts, shoo retries, the period cap and the order of Sims are EA's. Each condition is
+EA's loop condition, or the part of it that implies the loop ends, read with EA's own members:
+
+| id | site (interaction) | poll | ends when |
+|---|---|---|---|
+| 0 | `Fireplace+PutOutFireInteraction`, `FirePit+PutOutFire` (`WaitToPutOut`) | 2 min | `ActorsUsingMe.Count == 0` |
+| 1 | `PicnicBasket+CleanUp` | `kWaitForExitReasonDefaultTime` | no one on the blanket (`GetReferrersUsersAndContainedActors(Actor)`) |
+| 2 | `FirePit+PutAway` | `kWaitForExitReasonDefaultTime` | no one at the fire pit (same call) |
+| 3 | `HotTubBase+GetOut` (seat swap) | 1 min | every pending `ChangeSeat` on this tub has a free `OldSeat` |
+| 4 | `MurphyBed+PullDown` (shoo) | `kSimMinutesBeforeShooingAgain` (3) | footprint `bedMurphyDouble_ftp_pathingToggleShape` holds no Sim but the actor |
+| 5 | `Seesaw+Join` | 1 min | `Participant1` is gone or runs a `Teeter` |
+| 6 | `DeliverInteraction` (and subclasses) | 1 min | the loop's break condition: the recipient is on the delivery lot, greeted or reachable, not swimming |
+
+Not built: the privacy shoo (`privacyshoo`, docs/686 §51, already ends that wait), and the interior designer's evaluation
+wait (the instance it waits on lives only in its base class's frame, so no exact condition can be read: lead). NPCs use
+`handoffwake`; household and selected Sims use `handoffwakehh`. With `idlegaplog` on and both switches off, compare mode
+counts the would-be early ends (`HandoffWakeCheck("result")`). Self-test: `tools/selftest/idlegap` (+8 checks, incl. 100,000
+random polls: early ends never outnumber real false-to-true changes). A test package needs `--on kHandoffWakeHh` (or
+`kIdleGapLog`) so the hook goes in at load.
 
 ## 5. `repickhh` (NextPlan.cs, `NextPlanCore.RepickNow`; counters 6040-6041; default off)
 

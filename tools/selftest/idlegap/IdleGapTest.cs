@@ -52,6 +52,23 @@ static class IdleGapTest
         for (int i = 0; i < 200000; i++) { d.Add((ulong)rnd.Next(10), rnd.Next(2), rnd.Next(IdleGapCore.kBuckets), 0.2, rnd.Next(3) == 0 ? null : new object(), "h", rnd.Next(2) == 0 ? "c" + rnd.Next(1000) : "", "s"); n++; }
         Check(Math.Abs(d.SimHours(0) + d.SimHours(1) - n * 0.2 / 60.0) < 1e-6, "random totals");
         Check(d.Callers.Count <= 513, "caller table bounded");
+        // handoffwake (HandoffWakeCore): edge-triggered, never spins, scope and period
+        Check(HandoffWakeCore.Step(1, false, true, false) == HandoffWakeCore.kEnd, "hand-off met during the wait ends it");
+        Check(HandoffWakeCore.Step(1, true, true, false) == HandoffWakeCore.kKeep, "true at start never ends a wait (no spin)");
+        Check(HandoffWakeCore.Step(1, false, false, false) == HandoffWakeCore.kKeep, "not met: EA's wait");
+        Check(HandoffWakeCore.Step(2, false, true, false) == HandoffWakeCore.kWould && HandoffWakeCore.Step(2, false, true, true) == HandoffWakeCore.kKeep, "compare mode counts once");
+        Check(HandoffWakeCore.Step(0, false, true, false) == HandoffWakeCore.kKeep, "off: EA");
+        Check(HandoffWakeCore.Mode(true, true, false, false) == 0 && HandoffWakeCore.Mode(true, false, true, false) == 1 && HandoffWakeCore.Mode(false, true, false, false) == 1 && HandoffWakeCore.Mode(false, false, true, true) == 2, "scope: hh needs handoffwakehh, NPC handoffwake");
+        Check(HandoffWakeCore.PeriodMatch(2f, 2f) && !HandoffWakeCore.PeriodMatch(2f, 1f) && HandoffWakeCore.PeriodMatch(-1f, 3f) && !HandoffWakeCore.PeriodMatch(-1f, float.MaxValue), "period match");
+        // a loop of polls: at most one early end per false->true change (simulated wait loop, condition flips at random)
+        Random r2 = new Random(11); int ends = 0, flips = 0; bool cond = false;
+        for (int i = 0; i < 100000; i++)
+        {
+            bool atStart = cond;
+            bool next = r2.Next(5) == 0 ? !cond : cond; if (next && !cond) flips++; cond = next;
+            if (HandoffWakeCore.Step(1, atStart, cond, false) == HandoffWakeCore.kEnd) ends++;
+        }
+        Check(ends <= flips, "early ends never outnumber real hand-offs: " + ends + " / " + flips);
         Console.WriteLine((sFail == 0 ? "PASS" : "FAIL") + " (" + sChecks + " checks)");
         return sFail == 0 ? 0 : 1;
     }

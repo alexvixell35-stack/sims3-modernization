@@ -184,6 +184,8 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
     <kIdleGapLog value="False" />
     <kLineWake value="False" />
     <kLineWakeHh value="False" />
+    <kHandoffWake value="False" />
+    <kHandoffWakeHh value="False" />
     <kRepickHh value="False" />
     <kQueueWakeLog value="False" />
     <kPartnerPull value="True" />

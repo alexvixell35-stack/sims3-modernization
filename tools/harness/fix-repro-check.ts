@@ -42,6 +42,8 @@ export const EXEMPT: Record<string, string> = {
   queuewake: 'built 2026-11-24, default off: forced repro pending (docs/686 §23)',
   linewake: 'built 2026-12-04, default off: storm A/B only (docs/935), forced repro pending',
   linewakehh: 'built 2026-12-04, default off: household A/B only (docs/935), forced repro pending',
+  handoffwake: 'built 2026-12-04, default off: not yet run in game (docs/935 §4.1)',
+  handoffwakehh: 'built 2026-12-04, default off: not yet run in game (docs/935 §4.1)',
   repickhh: 'built 2026-12-04, default off: household A/B pending (docs/935), not yet run in game',
   idlegaplog: 'census only (household dead time by cause, docs/935): no repro, read by IdleGapCheck',
   queuewakelog: 'log only (queuewake lines, docs/686 §23): forced repro pending',

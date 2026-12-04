@@ -525,6 +525,8 @@ namespace Ts3Fixes
         [Tunable] public static bool kIdleGapLog = false;  // idlegaplog: household dead-time census (IdleGap.cs, docs/935)
         [Tunable] public static bool kLineWake = false;  // linewake: an NPC in a line steps up at once when the Sim before it leaves (LineWake.cs, docs/935)
         [Tunable] public static bool kRepickHh = false;  // repickhh: after an empty nextplan pass a household Sim joins the autonomy manager now (NextPlan.cs, docs/935)
+        [Tunable] public static bool kHandoffWake = false;  // handoffwake: an NPC hand-off poll ends when the hand-off happened (HandoffWake.cs, docs/935); also installs the Sim.WaitForExitReason hook
+        [Tunable] public static bool kHandoffWakeHh = false;  // handoffwakehh: the same for household and selected Sims; also installs the hook
         [Tunable] public static bool kLineWakeHh = false;  // linewakehh: the same for household and selected Sims
         [Tunable] public static bool kQueueWakeLog = false;  // queuewakelog: one ts3native.log line per wake
         [Tunable] public static bool kPartnerPull = true;  // partnerpull (docs/686 §21): a Sim that waits (read to sleep, a social) on a partner whose linked half is queued behind an autonomous, cancellable action of the partner gets the half moved up after 1 sim-minute with EA's own prioritize; the action ends through its own exit; never a player's action or queue; every Sim
