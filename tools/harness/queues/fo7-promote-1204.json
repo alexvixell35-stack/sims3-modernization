@@ -1,0 +1,121 @@
+{
+  "note": "fo7-promote-1204 (docs/358 §12, FO-7, WRITTEN, NOT RUN): apply at promote. A parked lot skips the due timers of food spoilage, dish dirt and trash age and gets their FO-6 model fires through EA's callbacks at promote; every other timer still ends the park. Four jobs: skipped timer applied, promote order + D12 in game, save while parked with applied results, HouseholdToo=1. Gate: queue PASS, farobjApplyDiff 0, farobjGoNearFallback 0, farobjParkedHousehold 0, farobjSaveWhileParked 0. Build set game-copy/fo7-1204/ (packages from branch feature/fo7-promote-1204; ts3native.asi / .ini copied from fo6-1204, no native change). Repin to the current master set before a game run.",
+  "agentPackage": "game-copy/fo7-1204/ts3agent.package",
+  "rewind": "auto",
+  "stopQueueOnFail": false,
+  "jobs": [
+    {
+      "id": "bp-fo7-apply-skip",
+      "note": "[est 14 min] repro farobj-apply-skip: parks with skipped rows, promote applies them. rows 0 on a quiet run = HOLLOW for FO-7, not a fail: the counters must stay clean either way.",
+      "asi": "game-copy/fo7-1204/ts3native.asi",
+      "iniBase": "game-copy/fo7-1204/ts3native.ini",
+      "fixesPackage": "game-copy/fo7-1204/ts3fixes.package",
+      "pinReason": "fo7-1204 stage (branch feature/fo7-promote-1204): ts3fixes.package and ts3agent.package built from the branch tip (build-fixes.ts, build-agent.ts; farobjapply and every other switch default off, turned on here by fixesOn or the repro). ts3native.asi / .ini: copies of the fo6-1204 stage, no native change in FO-7.",
+      "releaseDefaults": true,
+      "gameArgs": ["-disablestoryprogression"],
+      "minCounters": 1,
+      "shadowCheck": false,
+      "scriptErrorsMax": 0,
+      "noiseCheck": false,
+      "save": "Baseline-BP-Spring",
+      "timeoutMin": 25,
+      "run": {
+        "profile": {
+          "seed": 12345,
+          "minutes": 8,
+          "noSamplers": true,
+          "fixesOn": "farobj,farobjlight,farobjlot,farobjapply,farhold",
+          "repro": "farobj-apply-skip",
+          "fixesRequire": "farobjPark>=1,farobjApplyDiff<=0,farobjGoNearFallback<=0,farobjApplyLeft<=0,farobjParkedHousehold<=0,farobjOrphans<=0,farobjLate<=0,farobjHhPulseSkip<=0,farobjErrors<=0,farHubErrors<=0,farHoldErrors<=0,ownerConflict<=0",
+          "fixesReport": "farobj,farHold,farHub,farSidecar,ownerConflict"
+        }
+      },
+      "logForbid": { "^ts3fixes: farobj: HOUSEHOLD CHECK MISSED": 0 }
+    },
+    {
+      "id": "bp-fo7-apply-order",
+      "note": "[est 9 min] repro farobj-apply-order: 'farapply: d12: ok' in the game's interpreter, then natural promotes with fallback 0, diff 0.",
+      "asi": "game-copy/fo7-1204/ts3native.asi",
+      "iniBase": "game-copy/fo7-1204/ts3native.ini",
+      "fixesPackage": "game-copy/fo7-1204/ts3fixes.package",
+      "pinReason": "fo7-1204 stage, as bp-fo7-apply-skip.",
+      "releaseDefaults": true,
+      "gameArgs": ["-disablestoryprogression"],
+      "minCounters": 1,
+      "shadowCheck": false,
+      "scriptErrorsMax": 0,
+      "noiseCheck": false,
+      "save": "Baseline-BP-Spring",
+      "timeoutMin": 20,
+      "run": {
+        "profile": {
+          "seed": 12345,
+          "minutes": 4,
+          "noSamplers": true,
+          "fixesOn": "farobj,farobjlight,farobjlot,farobjapply,farhold",
+          "repro": "farobj-apply-order",
+          "fixesRequire": "farobjApplyDiff<=0,farobjGoNearFallback<=0,farobjParkedHousehold<=0,farobjOrphans<=0,farobjErrors<=0,farHubErrors<=0,farHoldErrors<=0,ownerConflict<=0",
+          "fixesReport": "farobj,farHold,farHub,ownerConflict"
+        }
+      },
+      "logForbid": { "^ts3fixes: farobj: HOUSEHOLD CHECK MISSED": 0 }
+    },
+    {
+      "id": "bp-fo7-apply-save",
+      "note": "[est 16 min] repro farobj-apply-save: save while parked; the flush applies every overdue skipped row before OptionsModel.SaveGame, parked 0 after it, saveWhileParked 0, reload clean.",
+      "asi": "game-copy/fo7-1204/ts3native.asi",
+      "iniBase": "game-copy/fo7-1204/ts3native.ini",
+      "fixesPackage": "game-copy/fo7-1204/ts3fixes.package",
+      "pinReason": "fo7-1204 stage, as bp-fo7-apply-skip.",
+      "releaseDefaults": true,
+      "gameArgs": ["-disablestoryprogression"],
+      "minCounters": 1,
+      "shadowCheck": false,
+      "scriptErrorsMax": 0,
+      "noiseCheck": false,
+      "save": "Baseline-BP-Spring",
+      "timeoutMin": 27,
+      "run": {
+        "profile": {
+          "seed": 12345,
+          "minutes": 8,
+          "noSamplers": true,
+          "fixesOn": "farobj,farobjlight,farobjlot,farobjapply,farhold",
+          "repro": "farobj-apply-save",
+          "fixesRequire": "farobjPark>=1,farobjFlushLots>=1,farobjSaveWhileParked<=0,farobjApplyDiff<=0,farobjGoNearFallback<=0,farobjApplyLeft<=0,farSidecarHouseholdRefused<=0,farobjParkedHousehold<=0,farobjOrphans<=0,farobjLate<=0,farobjErrors<=0,farHubErrors<=0,farHoldErrors<=0,ownerConflict<=0",
+          "fixesReport": "farobj,farHold,farHub,farSidecar,ownerConflict"
+        }
+      },
+      "logForbid": { "^ts3fixes: farobj: HOUSEHOLD CHECK MISSED": 0 }
+    },
+    {
+      "id": "bp-fo7-apply-hhtoo",
+      "note": "[est 14 min] [Experimental] HouseholdToo=1 with repro farobj-apply-skip: household lots are never parked, so the switch must change nothing. Pass as without it: farobjParkedHousehold 0, farSidecarHouseholdRefused 0, diff 0.",
+      "asi": "game-copy/fo7-1204/ts3native.asi",
+      "iniBase": "game-copy/fo7-1204/ts3native.ini",
+      "fixesPackage": "game-copy/fo7-1204/ts3fixes.package",
+      "pinReason": "fo7-1204 stage, as bp-fo7-apply-skip.",
+      "releaseDefaults": true,
+      "gameArgs": ["-disablestoryprogression"],
+      "minCounters": 1,
+      "shadowCheck": false,
+      "scriptErrorsMax": 0,
+      "noiseCheck": false,
+      "save": "Baseline-BP-Spring",
+      "timeoutMin": 25,
+      "run": {
+        "profile": {
+          "seed": 12345,
+          "minutes": 8,
+          "noSamplers": true,
+          "fixesOn": "farobj,farobjlight,farobjlot,farobjapply,farhold",
+          "repro": "farobj-apply-skip",
+          "fixesRequire": "farobjPark>=1,farobjApplyDiff<=0,farobjGoNearFallback<=0,farobjApplyLeft<=0,farSidecarHouseholdRefused<=0,farobjParkedHousehold<=0,farobjOrphans<=0,farobjLate<=0,farobjHhPulseSkip<=0,farobjErrors<=0,farHubErrors<=0,farHoldErrors<=0,ownerConflict<=0",
+          "fixesReport": "farobj,farHold,farHub,farSidecar,ownerConflict"
+        }
+      },
+      "logForbid": { "^ts3fixes: farobj: HOUSEHOLD CHECK MISSED": 0 },
+      "ini": { "Experimental.HouseholdToo": 1 }
+    }
+  ]
+}

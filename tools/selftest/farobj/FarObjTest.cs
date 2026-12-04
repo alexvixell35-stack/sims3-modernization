@@ -222,6 +222,7 @@ static class FarObjTest
         Parked();
         FarObjModel.Reset(); FarHoldCore.Reset();
         fails += FarObjClassTest.Run();  // FO-6 named models (FarObjClassTest.cs)
+        fails += FarObjApplyTest.Run();  // FO-7 apply at promote, D12 (FarObjApplyTest.cs)
         Console.WriteLine(fails == 0 ? "farobj selftest: ok" : "farobj selftest: " + fails + " failed");
         return fails == 0 ? 0 : 1;
     }

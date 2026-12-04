@@ -14,8 +14,9 @@ namespace Ts3Fixes
     public static class FarSidecarCore
     {
         public const int kLineMax = 4096, kHistMax = 512, kEventMax = 256;
-        public const int HSeason = 0, HWeather = 1, HTemp = 2, HHoliday = 3, kKinds = 4;
-        public static readonly string[] KindNames = { "season", "weather", "temp", "holiday" };
+        // HFrost (FO-7, docs/350 J6): SeasonsManager.FrostLevel x 100, the value Plant compares with kDormantFrostThreshold
+        public const int HSeason = 0, HWeather = 1, HTemp = 2, HHoliday = 3, HFrost = 4, kKinds = 5;
+        public static readonly string[] KindNames = { "season", "weather", "temp", "holiday", "frost" };
 
         // ---- world-history ring: an entry only when a kind's value changes; kHistMax entries, the oldest goes first ----
         static readonly long[] sHTick = new long[kHistMax];

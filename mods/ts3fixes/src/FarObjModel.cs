@@ -11,7 +11,9 @@ namespace Ts3Fixes
     // G-model as built: no timer row has a machine yet (FO-6), so a park is exact only while none of the lot's timers
     // comes due. The park therefore ends on the tick of the first due row (Due, asked by Hook A on every call) and a lot
     // whose first timer is nearer than MinParkMin does not park. EA fires every timer itself, on its own tick.
-    // Not built: PendingLive as a state that lasts, L7, L15, release actions (FO-7), due queue (Hook A asks per lot), sidecar (FO-5).
+    // FO-7 (FarObjApply.cs, docs/358 §12): a row whose class has a model and an apply step (Cls > 0) does not bound
+    // NextDue; Unpark applies its model fires through EA's callbacks and re-arms it. Every other row still ends the park.
+    // Not built: PendingLive as a state that lasts, L7, L15, the Leave / Remove actions as such, due queue (Hook A asks per lot).
     // A record exists only for GoFarPending, FarLight and FarParked lots (Live and Excluded lots have none) and holds ids
     // and numbers only. One drop function removes a record and releases the lot's own park from FarHold. A FarHold row
     // without the state flag (a diagnostic park) is not this machine's and is never released here.
@@ -45,6 +47,12 @@ namespace Ts3Fixes
             public int Ti, Why, Block, Rows; // logged transitions, last reason, G-model bits of the last refused park, snapshot rows
             public long[] Due, Period;       // park snapshot (docs/350 §9.1 step 2): one row per armed timer, numbers only
             public bool Shadow;              // FO-5: a would-park (farobjlotshadow): record and snapshot only, no FarHold row
+            // FO-7, per snapshot row: machine id of a skipped row (0 = ends the park when due), owner object id, handle id,
+            // the model row read at park (J4, numbers only) and its tuning value (J5). Skips = rows with Cls > 0.
+            public int[] Cls, Tune;
+            public ulong[] Obj, H;
+            public object[] Row;
+            public int Skips;
         }
 
         static readonly Dictionary<ulong, Rec> sRecs = new Dictionary<ulong, Rec>();
@@ -161,14 +169,16 @@ namespace Ts3Fixes
         // L3 / L5. due / period: the lot manager's armed timers as read on this tick (n rows, copied). readOk: the manager
         // was readable. holdOk: FarHold would take the lot (switch on, not shadow, lot not exempt: EP2). False = not parked.
         // shadow (FO-5): every guard is asked, the record and the snapshot are kept, FarHold is not touched.
-        public static bool Park(ulong lot, long now, long minTicks, long[] due, long[] period, int n, bool readOk, bool holdOk, bool shadow = false)
+        // FO-7: cls / obj / h / row / tune per row (null = no row is skipped); a row with cls > 0 does not bound the park.
+        public static bool Park(ulong lot, long now, long minTicks, long[] due, long[] period, int n, bool readOk, bool holdOk, bool shadow = false,
+            int[] cls = null, ulong[] obj = null, ulong[] h = null, object[] row = null, int[] tune = null)
         {
             Rec r;
             sNow = now;
             if (!sRecs.TryGetValue(lot, out r) || r.State == FarParked) return false;
             int b = !readOk ? BRead : n > TimerRowsMax ? BRows : 0;
             long min = long.MaxValue;
-            if (b == 0) for (int i = 0; i < n; i++) if (due[i] < min) min = due[i];
+            if (b == 0) for (int i = 0; i < n; i++) if (due[i] < min && (cls == null || cls[i] == 0)) min = due[i];
             if (b == 0 && min - now < minTicks) { b = BSoon; r.RetryAt = min + 1; }   // once that timer has fired, the lot asks again
             if (b == 0 && (!holdOk || (!shadow && !FarHoldCore.ParkLotModel(lot)))) b = BHold;
             r.Block = b;
@@ -182,6 +192,13 @@ namespace Ts3Fixes
             r.State = FarParked; r.ParkStart = now; r.NextDue = min; r.Rows = n;
             r.Due = new long[n]; r.Period = new long[n];
             Array.Copy(due, r.Due, n); Array.Copy(period, r.Period, n);
+            r.Cls = new int[n]; r.Tune = new int[n]; r.Obj = new ulong[n]; r.H = new ulong[n]; r.Row = new object[n]; r.Skips = 0;
+            if (cls != null)
+            {
+                Array.Copy(cls, r.Cls, n); Array.Copy(tune, r.Tune, n); Array.Copy(obj, r.Obj, n); Array.Copy(h, r.H, n); Array.Copy(row, r.Row, n);
+                for (int i = 0; i < n; i++) if (cls[i] > 0) r.Skips++;
+                FarObjApply.Rows += r.Skips;
+            }
             r.Shadow = shadow;
             if (shadow) ShadowParks++; else Parks++;
             TimerRows += n;
@@ -194,11 +211,18 @@ namespace Ts3Fixes
         static void Unpark(ulong lot, Rec r, long now, int why)
         {
             if (r.Shadow) ShadowTicks += now - r.ParkStart; else FarHoldCore.ReleaseLotModel(lot);
+            // FO-7: the skipped rows' model fires through EA's callbacks, before anything else of EA runs on the lot (Hook A
+            // returns into Simulate, the flush into SaveGame). A gone lot has nothing to apply to. The record is FarLight
+            // before any callback runs (a nested drop of this lot then finds a consistent record): Run gets a detached copy.
+            Rec ap = null;
+            if (r.Skips > 0 && !r.Shadow && why != WhyGone) { ap = new Rec(); ap.Rows = r.Rows; ap.Due = r.Due; ap.Cls = r.Cls; ap.Tune = r.Tune; ap.Obj = r.Obj; ap.H = r.H; ap.Row = r.Row; }
             r.Shadow = false;
             ParkedLots--; Promotes++; TimerRows -= r.Rows;
             if (why == WhyDue) PromoteDue++; else if (why == WhyWrite) PromoteWrite++; else if (why == WhyScope) HhParked++;
             r.State = FarLight; r.ParkStart = -1; r.NextDue = long.MaxValue; r.Rows = 0; r.Due = null; r.Period = null;
+            r.Cls = r.Tune = null; r.Obj = r.H = null; r.Row = null; r.Skips = 0;
             Log(lot, r, now, FarParked, FarLight, why);
+            if (ap != null) try { FarObjApply.Run(lot, ap, now, why == WhyFlush); } catch (Exception) { FarObjApply.Fallback++; }
         }
 
         // Hook A, every call for a lot whose FarHold row has the state flag. timers: the manager's armed timer count now
@@ -238,14 +262,15 @@ namespace Ts3Fixes
         // shortcut: such a timer is seen at the next pass (BoundaryPassMin), not on its tick; hook the two setters once a game run shows Late above 0.
         // shadow (FO-5): the same read as the compare of a would-park. EA simulated the manager, so until the first due
         // row nothing may have changed; a change with nothing due is what Hook A's count check or Late would have met (ShadowDiff).
-        public static void Resnap(ulong lot, long now, long[] due, long[] period, int n, bool shadow = false)
+        // FO-7: cls as at Park; a lot with skipped rows is promoted (and applied) on any change instead of re-snapped.
+        public static void Resnap(ulong lot, long now, long[] due, long[] period, int n, bool shadow = false, int[] cls = null)
         {
             Rec r;
             sNow = now;
             if (!sRecs.TryGetValue(lot, out r) || r.State != FarParked) return;
             long min = long.MaxValue;
-            for (int i = 0; i < n; i++) if (due[i] < min) min = due[i];
-            if (r.Shadow != shadow) { Unpark(lot, r, now, WhySwitch); return; }
+            for (int i = 0; i < n; i++) if (due[i] < min && (cls == null || cls[i] == 0)) min = due[i];
+            if (r.Shadow != shadow || (cls == null && r.Skips > 0)) { Unpark(lot, r, now, WhySwitch); return; }  // FO-7: farobjapply turned off
             if (shadow)
             {
                 if (r.NextDue < now) Unpark(lot, r, now, WhyDue);
@@ -254,6 +279,7 @@ namespace Ts3Fixes
             }
             if (n < 0 || min < now) { if (n >= 0 && min < r.NextDue) Late++; Unpark(lot, r, now, n < 0 || min < r.NextDue ? WhyWrite : WhyDue); return; }
             if (n == r.Rows && min == r.NextDue) return;
+            if (r.Skips > 0) { Unpark(lot, r, now, WhyWrite); return; }
             Resnaps++; TimerRows += n - r.Rows;
             r.Rows = n; r.NextDue = min; r.Due = new long[n]; r.Period = new long[n];
             Array.Copy(due, r.Due, n); Array.Copy(period, r.Period, n);
@@ -368,6 +394,7 @@ namespace Ts3Fixes
             ParkedLots = ParkedHigh = Parks = Promotes = PromoteDue = PromoteWrite = Orphans = Late = Resnaps = TimerRows = BlockSoon = BlockRows = BlockRead = BlockHold = HhParked = TraceCount = 0;
             TraceHash = 0; sNow = 0;
             ShadowParks = ShadowDiff = FlushLots = 0; ShadowTicks = 0;
+            FarObjApply.Reset();
         }
     }
 }

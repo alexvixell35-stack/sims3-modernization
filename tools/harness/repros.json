@@ -188519,5 +188519,594 @@
         "note": "back to the default (off)"
       }
     ]
+  },
+  {
+    "id": "farobj-apply-skip",
+    "bug": "none (feature check, docs/358 §12, docs/350 §9.2-§9.3, FO-7): a parked lot skips the due timer of a class with a model and an apply step (food spoilage, dish dirt, trash age) and at promote gets the model's fires through EA's own callbacks, the chain re-timed to the model's next due; every other timer still ends the park on its tick",
+    "fix": "ts3fixes farobjapply (FarApply.cs, FarObjApply.cs, FarObjModel.cs; default off; needs farobjlot, farobj, farobjlight, farhold)",
+    "save": "Baseline-BP-Spring",
+    "note": "NOT RUN (written 2026-12-04). Forced: dwell 1, pass 1, minpark 5 sim minutes. BP natural play has few far lots with food or trash out: rows can be 0 on a quiet run (then the job is HOLLOW for FO-7, not a fail); the counters must stay clean either way.",
+    "steps": [
+      {
+        "cmd": "patches",
+        "args": {
+          "farobj": true,
+          "farobjlight": true,
+          "farobjlot": true,
+          "farobjapply": true,
+          "farhold": true
+        },
+        "waitS": 1,
+        "note": "arm"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarObjDiag",
+          "args": [
+            "dwell:1"
+          ]
+        },
+        "waitS": 1,
+        "note": "test setting"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarObjDiag",
+          "args": [
+            "passmin:1"
+          ]
+        },
+        "waitS": 1,
+        "note": "test setting"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarParkCheck",
+          "args": [
+            "minpark:5"
+          ]
+        },
+        "waitS": 1,
+        "note": "test setting"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "ultra"
+        },
+        "waitS": 2
+      },
+      {
+        "cmd": "time",
+        "args": {},
+        "waitS": 90,
+        "optional": true,
+        "note": "far lots park; food, dish and trash timers on them are skipped"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "pause"
+        },
+        "waitS": 2
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarApplyCheck",
+          "args": [
+            "counts"
+          ]
+        },
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarParkCheck",
+          "args": [
+            "counts"
+          ]
+        },
+        "waitS": 1
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "ultra"
+        },
+        "waitS": 2
+      },
+      {
+        "cmd": "time",
+        "args": {},
+        "waitS": 45,
+        "optional": true
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarApplyCheck",
+          "args": [
+            "counts"
+          ]
+        },
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarParkCheck",
+          "args": [
+            "counts"
+          ]
+        },
+        "waitS": 1
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "farobj": false,
+          "farobjlight": false,
+          "farobjlot": false,
+          "farobjapply": false,
+          "farhold": false
+        },
+        "waitS": 3,
+        "note": "switch off: every parked lot is promoted (and applied) on the next running frame"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarObjDiag",
+          "args": [
+            "dwell:30"
+          ]
+        },
+        "waitS": 1,
+        "note": "default back"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarObjDiag",
+          "args": [
+            "passmin:5"
+          ]
+        },
+        "waitS": 1,
+        "note": "default back"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarParkCheck",
+          "args": [
+            "minpark:30"
+          ]
+        },
+        "waitS": 1,
+        "note": "default back"
+      }
+    ],
+    "regexCases": {
+      "farapply: counts; apply True, read True, rows [1-9]\\d*, lots [1-9]\\d*, replayed [1-9]\\d*, rearmed \\d+, removed \\d+, fallback 0, diff 0, left 0, ": {
+        "match": [
+          "farapply: counts; apply True, read True, rows 3, lots 2, replayed 4, rearmed 2, removed 0, fallback 0, diff 0, left 0, at flush 0, refused 0, parked 4"
+        ],
+        "noMatch": [
+          "farapply: counts; apply True, read True, rows 0, lots 0, replayed 0, rearmed 0, removed 0, fallback 0, diff 0, left 0, at flush 0, refused 0, parked 0",
+          "farapply: counts; apply True, read True, rows 3, lots 2, replayed 4, rearmed 1, removed 0, fallback 1, diff 1, left 0, at flush 0, refused 0, parked 4"
+        ]
+      }
+    },
+    "watch": {
+      "kind": "stuck",
+      "sims": [],
+      "minutes": 1
+    },
+    "expect": "farapply counts with rows >= 1, lots >= 1, replayed >= 1, fallback 0, diff 0, left 0, refused read; farpark lines with parkedHousehold 0, orphans 0, late 0; no script errors; household untouched"
+  },
+  {
+    "id": "farobj-apply-order",
+    "bug": "none (feature check, docs/358 §12, docs/350 §9.2-§9.3, FO-7): promote order: the fires of all skipped rows of a lot run in (nominal tick, object id, handle) order, and a self re-arming callback replayed 5 times leaves exactly one timer at the stepped run's due (D12, run in the game's interpreter on FarObjApply's test manager; offline the same code runs against a stepped run in tools/selftest/farobj)",
+    "fix": "ts3fixes farobjapply (FarApply.cs, FarObjApply.cs, FarObjModel.cs; default off; needs farobjlot, farobj, farobjlight, farhold)",
+    "save": "Baseline-BP-Spring",
+    "note": "NOT RUN (written 2026-12-04). Forced: dwell 1, pass 1, minpark 5 sim minutes. The d12 line touches no EA timer.",
+    "steps": [
+      {
+        "cmd": "patches",
+        "args": {
+          "farobj": true,
+          "farobjlight": true,
+          "farobjlot": true,
+          "farobjapply": true,
+          "farhold": true
+        },
+        "waitS": 1,
+        "note": "arm"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarObjDiag",
+          "args": [
+            "dwell:1"
+          ]
+        },
+        "waitS": 1,
+        "note": "test setting"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarObjDiag",
+          "args": [
+            "passmin:1"
+          ]
+        },
+        "waitS": 1,
+        "note": "test setting"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarParkCheck",
+          "args": [
+            "minpark:5"
+          ]
+        },
+        "waitS": 1,
+        "note": "test setting"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarApplyCheck",
+          "args": [
+            "d12"
+          ]
+        },
+        "waitS": 1
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "ultra"
+        },
+        "waitS": 2
+      },
+      {
+        "cmd": "time",
+        "args": {},
+        "waitS": 60,
+        "optional": true,
+        "note": "far lots park; food, dish and trash timers on them are skipped"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "pause"
+        },
+        "waitS": 2
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarApplyCheck",
+          "args": [
+            "counts"
+          ]
+        },
+        "waitS": 1
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "farobj": false,
+          "farobjlight": false,
+          "farobjlot": false,
+          "farobjapply": false,
+          "farhold": false
+        },
+        "waitS": 3,
+        "note": "switch off: every parked lot is promoted (and applied) on the next running frame"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarObjDiag",
+          "args": [
+            "dwell:30"
+          ]
+        },
+        "waitS": 1,
+        "note": "default back"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarObjDiag",
+          "args": [
+            "passmin:5"
+          ]
+        },
+        "waitS": 1,
+        "note": "default back"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarParkCheck",
+          "args": [
+            "minpark:30"
+          ]
+        },
+        "waitS": 1,
+        "note": "default back"
+      }
+    ],
+    "regexCases": {
+      "farapply: d12: ok; ": {
+        "match": [
+          "farapply: d12: ok; apply True, read True, rows 0, lots 0, replayed 0, rearmed 0, removed 0, fallback 0, diff 0, left 0, at flush 0, refused 0, parked 0"
+        ],
+        "noMatch": [
+          "farapply: d12: FAILED D12: 2 timers, due -1 (stepped 1501); apply True, read True, rows 0"
+        ]
+      }
+    },
+    "watch": {
+      "kind": "stuck",
+      "sims": [],
+      "minutes": 1
+    },
+    "expect": "'farapply: d12: ok'; counts with fallback 0, diff 0; no script errors"
+  },
+  {
+    "id": "farobj-apply-save",
+    "bug": "none (feature check, docs/358 §12, docs/350 §9.2-§9.3, FO-7): a save taken while lots are parked with skipped rows: the flush before OptionsModel.SaveGame applies every overdue skipped row and re-times its chain, then no lot is parked while EA writes and nothing far is in the .sims3",
+    "fix": "ts3fixes farobjapply (FarApply.cs, FarObjApply.cs, FarObjModel.cs; default off; needs farobjlot, farobj, farobjlight, farhold)",
+    "save": "Baseline-BP-Spring",
+    "note": "NOT RUN (written 2026-12-04). Forced: dwell 1, pass 1, minpark 5 sim minutes. Saves Repro-farapply-1204, a TEMP_SAVE name that tools/harness/cleanup.ts removes. The save happens paused, so no lot parks again between the flush and the write.",
+    "steps": [
+      {
+        "cmd": "patches",
+        "args": {
+          "farobj": true,
+          "farobjlight": true,
+          "farobjlot": true,
+          "farobjapply": true,
+          "farhold": true
+        },
+        "waitS": 1,
+        "note": "arm"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarObjDiag",
+          "args": [
+            "dwell:1"
+          ]
+        },
+        "waitS": 1,
+        "note": "test setting"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarObjDiag",
+          "args": [
+            "passmin:1"
+          ]
+        },
+        "waitS": 1,
+        "note": "test setting"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarParkCheck",
+          "args": [
+            "minpark:5"
+          ]
+        },
+        "waitS": 1,
+        "note": "test setting"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "ultra"
+        },
+        "waitS": 2
+      },
+      {
+        "cmd": "time",
+        "args": {},
+        "waitS": 90,
+        "optional": true,
+        "note": "far lots park; food, dish and trash timers on them are skipped"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "pause"
+        },
+        "waitS": 2
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarApplyCheck",
+          "args": [
+            "counts"
+          ]
+        },
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarParkCheck",
+          "args": [
+            "counts"
+          ]
+        },
+        "waitS": 1
+      },
+      {
+        "cmd": "save_game",
+        "args": {
+          "name": "Repro-farapply-1204"
+        },
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarApplyCheck",
+          "args": [
+            "counts"
+          ]
+        },
+        "waitS": 1,
+        "note": "after the save: parked 0, at flush counts the lots applied by the flush"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarSidecarCheck",
+          "args": [
+            "counts"
+          ]
+        },
+        "waitS": 1,
+        "note": "saveWhileParked 0"
+      },
+      {
+        "cmd": "load_save",
+        "args": {
+          "file": "Repro-farapply-1204.sims3",
+          "reload": true
+        },
+        "waitS": 10
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarHoldDiag",
+          "args": [
+            "counts"
+          ]
+        },
+        "waitS": 1
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "ultra"
+        },
+        "waitS": 2
+      },
+      {
+        "cmd": "time",
+        "args": {},
+        "waitS": 45,
+        "optional": true
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarApplyCheck",
+          "args": [
+            "counts"
+          ]
+        },
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarHubDiag",
+          "args": [
+            "end"
+          ]
+        },
+        "waitS": 1
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "farobj": false,
+          "farobjlight": false,
+          "farobjlot": false,
+          "farobjapply": false,
+          "farhold": false
+        },
+        "waitS": 3,
+        "note": "switch off: every parked lot is promoted (and applied) on the next running frame"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarObjDiag",
+          "args": [
+            "dwell:30"
+          ]
+        },
+        "waitS": 1,
+        "note": "default back"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarObjDiag",
+          "args": [
+            "passmin:5"
+          ]
+        },
+        "waitS": 1,
+        "note": "default back"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarParkCheck",
+          "args": [
+            "minpark:30"
+          ]
+        },
+        "waitS": 1,
+        "note": "default back"
+      }
+    ],
+    "regexCases": {
+      "farapply: counts; apply True, read True, .*, fallback 0, diff 0, left 0, .*, parked 0$": {
+        "match": [
+          "farapply: counts; apply True, read True, rows 3, lots 2, replayed 4, rearmed 2, removed 0, fallback 0, diff 0, left 0, at flush 1, refused 0, parked 0"
+        ],
+        "noMatch": [
+          "farapply: counts; apply True, read True, rows 3, lots 2, replayed 4, rearmed 2, removed 0, fallback 0, diff 0, left 0, at flush 0, refused 0, parked 4",
+          "farapply: counts; apply True, read True, rows 3, lots 2, replayed 4, rearmed 2, removed 0, fallback 0, diff 0, left 2, at flush 0, refused 0, parked 0"
+        ]
+      }
+    },
+    "watch": {
+      "kind": "stuck",
+      "sims": [],
+      "minutes": 1
+    },
+    "expect": "before the save parked >= 1; after it parked 0, at flush >= 1 when a parked lot had an overdue skipped row, left 0, diff 0; farsidecar saveWhileParked 0; after the reload farhold lots 0, then lots park again; no script errors; household untouched"
   }
 ]

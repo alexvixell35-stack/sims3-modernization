@@ -11241,6 +11241,15 @@
       "by": "alexvixell35-stack",
       "what": "far-Sim FS-8 hold (FarHoldSims.cs, 5200-5210) + FS-9 (5211-5219), docs/340, reserved by hand: free in source, registry, reservations and open PRs",
       "at": "2026-12-04T18:00:00.000Z"
+    },
+    {
+      "id": "fixes-4870",
+      "kind": "fixes",
+      "from": 4870,
+      "to": 4879,
+      "by": "alexvixell35-stack",
+      "what": "far-object apply at promote (FarApply.cs, FarObjApply.cs; FO-7, docs/358 §12): skipped rows, lots applied, replays, re-arms, bracket removals, fallbacks, model / EA disagreements, rows left to EA, lots applied by the save flush, reader refusals; reserved by hand: free in source, registry, reservations and open PRs; outside the contributor range, owner approval pending",
+      "at": "2026-12-04T22:00:00.000Z"
     }
   ]
 }

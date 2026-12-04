@@ -147,6 +147,7 @@ namespace Ts3Fixes
                 FarSidecarCore.HistAdd(now, FarSidecarCore.HSeason, Convert.ToInt32(s), s.ToString());
                 FarSidecarCore.HistAdd(now, FarSidecarCore.HWeather, Convert.ToInt32(w), w.ToString());
                 FarSidecarCore.HistAdd(now, FarSidecarCore.HTemp, (int)Math.Round(Convert.ToDouble(SeasonsManager.Temperature)), null);
+                FarSidecarCore.HistAdd(now, FarSidecarCore.HFrost, (int)Math.Round(SeasonsManager.FrostLevel * 100f), null);  // FO-7: J6 frost
             }
             catch (Exception) { sFsErrors++; }
         }
@@ -163,7 +164,7 @@ namespace Ts3Fixes
             hash = 0;
             foreach (ulong id in ids)
             {
-                int n = FoReadTimers(LotManager.GetLot(id));
+                int n = FoReadTimers(LotManager.GetLot(id), false);
                 ulong sum = 0;
                 for (int i = 0; i < n; i++) sum = unchecked(sum + FarObjModel.M((ulong)sFpDueBuf[i] ^ FarObjModel.M((ulong)sFpPerBuf[i])));
                 if (n > 0) timers += n;

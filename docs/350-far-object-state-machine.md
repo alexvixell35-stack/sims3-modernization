@@ -807,6 +807,6 @@ beyond 150 m, household rows apart), scaled by the census counts. docs/322 gives
 - **FO-5**: history ring, sidecar lines of §12, flush, `[Diag] FarObjShadow`.
 - **FO-6**: named models of §6.2 as pure functions with D2, D5, D10, one class at a time; the class-machine CSV is
   its work list.
-- **FO-7**: go-near (§9.2) with the four release actions, the re-arm bracket (D12), compaction, fallback.
+- **FO-7**: go-near (§9.2) with the four release actions, the re-arm bracket (D12), compaction, fallback. Built 2026-12-04 for the closed-form one-shot classes (food, dishes, trash): docs/358 §12.
 - **FO-9**: spawners, harvests, exposure tables, G-F filters (`Wildflower` first). **FO-10**: pause hooks, zombies.
   **FO-11 / FO-12**: fire, traffic, seasons, unchanged.

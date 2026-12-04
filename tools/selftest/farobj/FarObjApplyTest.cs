@@ -1,0 +1,102 @@
+// FO-7 self-check (mods/ts3fixes/src/FarObjApply.cs, docs/350 §9.2-§9.3 and D12, docs/358 §12): skipped rows do not end
+// a park, promote applies the model's fires through the callbacks in (tick, object, handle) order and re-arms each chain at
+// the model's next due, equal to a stepped run of the same manager; fallback, no host, save flush.
+using System;
+using System.Collections.Generic;
+using Ts3Fixes;
+
+static class FarObjApplyTest
+{
+    static int fails;
+    static void Check(bool ok, string what) { if (!ok) { fails++; Console.WriteLine("FAIL " + what); } }
+    const ulong kLot = 77;
+    static readonly long T = FarObjClasses.Min(60);
+
+    static FarObjClasses.FoodRow Food(ulong obj, long due) { FarObjClasses.FoodRow f = new FarObjClasses.FoodRow(); f.Obj = obj; f.Due = due; return f; }
+    static List<ulong> Mine(FarObjApply.FakeHost h, ulong o) { List<ulong> l = new List<ulong>(); h.Owned(o, l); return l; }
+    static List<ulong> Fires(FarObjApply.FakeHost h) { List<ulong> l = new List<ulong>(); foreach (ulong o in h.Log) if (o != 0) l.Add(o); return l; }
+
+    // Two food chains (objects 11, 12, interleaved) and one row with no model (object 0) on one lot, parked at 1000; the
+    // row without a model ends the park at end. Returns the trace hash.
+    static ulong Scenario(FarObjApply.FakeHost live, int throwAt, bool flush, out long end)
+    {
+        FarObjModel.Reset(); FarHoldCore.Reset();
+        FarObjApply.Host = delegate(ulong l) { return l == kLot ? live : null; };
+        live.Period = T; live.Max = 4; live.ThrowAt = throwAt;
+        const long now = 1000;
+        ulong[] obj = { 0, 11, 12 };
+        long[] due = { now + 2 * T + 300, now + 100, now + 100 + T / 2 };
+        ulong[] h = new ulong[3];
+        for (int i = 0; i < 3; i++) h[i] = live.Add(obj[i], due[i]);
+        FarObjModel.Judge(kLot, 1, 0, 0, 300f, 0, false, true, 0f, 0f, 0f, 10f);
+        Check(FarObjModel.Park(kLot, now, FarObjClasses.Min(30), due, new long[3], 3, true, true, false,
+            new int[] { 0, FarObjClasses.CFood, FarObjClasses.CFood }, obj, h, new object[] { null, Food(11, due[1]), Food(12, due[2]) }, new int[] { 0, 60, 60 }),
+            "a lot whose near timers all have a model and an apply step parks");
+        Check(FarObjModel.Get(kLot).NextDue == due[0] && FarObjApply.Rows == 2, "skipped rows do not bound NextDue");
+        Check(!FarObjModel.Due(kLot, now + T, 3), "a skipped row past its due does not end the park");
+        end = due[0] + 1;
+        live.Now = end;
+        if (flush) Check(FarObjModel.FlushParked(end, end + 100) == 1, "flush");
+        else Check(FarObjModel.Due(kLot, end, 3) && FarObjModel.State(kLot) == FarObjModel.FarLight, "the row without a model ends the park on its tick");
+        return FarObjModel.TraceHash;
+    }
+
+    public static int Run()
+    {
+        string d12 = FarObjApply.D12();
+        Check(d12 == "", "D12: " + d12);
+
+        long end;
+        FarObjApply.FakeHost live = new FarObjApply.FakeHost();
+        ulong hash = Scenario(live, -1, false, out end);
+        FarObjApply.FakeHost step = new FarObjApply.FakeHost(); step.Period = T; step.Max = 4;
+        step.Add(0, 1000 + 2 * T + 300); step.Add(11, 1100); step.Add(12, 1100 + T / 2);
+        step.Step(end);
+        Check(string.Join(",", Fires(live).ConvertAll(x => x.ToString()).ToArray()) == string.Join(",", Fires(step).ConvertAll(x => x.ToString()).ToArray())
+            && Fires(live).Count == 5, "promote order: the fires of both chains in (tick, object) order, as the stepped run");
+        foreach (ulong o in new ulong[] { 11, 12 })
+        {
+            List<ulong> a = Mine(live, o), b = Mine(step, o);
+            Check(a.Count == 1 && b.Count == 1 && live.DueOf(a[0]) == step.DueOf(b[0]) && live.Fired[o] == step.Fired[o], "object " + o + ": one timer at the stepped run's due, same calls");
+        }
+        Check(Mine(live, 0).Count == 1 && FarObjApply.Replayed == 5 && FarObjApply.Rearmed == 2 && FarObjApply.Diff == 0 && FarObjApply.Fallback == 0 && FarObjApply.Lots == 1,
+            "row without a model left to EA; counters (replayed " + FarObjApply.Replayed + ", rearmed " + FarObjApply.Rearmed + ", diff " + FarObjApply.Diff + ")");
+        Check(Scenario(new FarObjApply.FakeHost(), -1, false, out end) == hash && hash != 0, "D2: the same park and promote twice give the same trace hash");
+
+        // fallback (§9.3): the second call throws; the chain not yet started keeps its own timer, the first keeps its re-arm
+        FarObjApply.FakeHost fb = new FarObjApply.FakeHost();
+        Scenario(fb, 2, false, out end);
+        Check(FarObjApply.Fallback == 1 && Mine(fb, 11).Count == 1 && Mine(fb, 12).Count == 0 && fb.Fired[11] == 1, "fallback: stops, the started chain stays armed");
+        FarObjApply.FakeHost fb2 = new FarObjApply.FakeHost();
+        Scenario(fb2, 1, false, out end);
+        Check(FarObjApply.Fallback == 1 && Mine(fb2, 12).Count == 1 && fb2.DueOf(Mine(fb2, 12)[0]) == 1100 + T / 2, "fallback on the first call: the other row keeps its timer for EA");
+
+        // save flush: applied before EA writes, nothing parked after
+        FarObjApply.FakeHost sv = new FarObjApply.FakeHost();
+        Scenario(sv, -1, true, out end);
+        Check(FarObjApply.AtFlush == 1 && FarObjApply.Rearmed == 2 && FarObjModel.ParkedLots == 0 && Mine(sv, 11).Count == 1, "save flush applies, then nothing is parked");
+
+        // no host (no live world): the rows are left to EA untouched
+        FarObjApply.FakeHost nh = new FarObjApply.FakeHost();
+        Scenario(nh, -1, false, out end);
+        FarObjApply.Host = null;
+        FarObjModel.Reset(); FarHoldCore.Reset();
+        nh = new FarObjApply.FakeHost();
+        FarObjModel.Judge(kLot, 1, 0, 0, 300f, 0, false, true, 0f, 0f, 0f, 10f);
+        long[] due = { 1000 + 2 * T, 1100 };
+        ulong[] hs = { nh.Add(0, due[0]), nh.Add(11, due[1]) };
+        FarObjModel.Park(kLot, 1000, FarObjClasses.Min(30), due, new long[2], 2, true, true, false, new int[] { 0, FarObjClasses.CFood }, new ulong[] { 0, 11 }, hs, new object[] { null, Food(11, 1100) }, new int[] { 0, 60 });
+        FarObjModel.Due(kLot, due[0] + 1, 2);
+        Check(FarObjApply.Left == 1 && FarObjApply.Replayed == 0 && nh.Calls == 0 && nh.H.Count == 2, "no host: the overdue row is left to EA");
+
+        // a row a reader did not mark bounds the park as in FO-4; Resnap with apply off promotes
+        FarObjModel.Reset(); FarHoldCore.Reset();
+        FarObjModel.Judge(kLot, 1, 0, 0, 300f, 0, false, true, 0f, 0f, 0f, 10f);
+        Check(!FarObjModel.Park(kLot, 1000, FarObjClasses.Min(30), due, new long[2], 2, true, true), "without cls a near timer refuses the park (FO-4)");
+        Check(FarObjApply.Applies(FarObjClasses.CFood) && FarObjApply.Applies(FarObjClasses.CTrash) && FarObjApply.Applies(FarObjClasses.CDish) && !FarObjApply.Applies(FarObjClasses.CPlant) && !FarObjApply.Applies(FarObjClasses.CSpawner), "apply steps: food, dishes, trash only");
+        FarObjApply.Host = null;
+        FarObjModel.Reset(); FarHoldCore.Reset();
+        Console.WriteLine("farobj apply (FO-7): " + (fails == 0 ? "ok" : fails + " failed"));
+        return fails;
+    }
+}
