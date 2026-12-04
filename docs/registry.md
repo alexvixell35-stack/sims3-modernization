@@ -68,6 +68,7 @@ The public repo lags the private one, so contributor PRs (currently alexvixell35
 - **ts3native version:** a `TS3NATIVE_VERSION` bump the base already passed (with the next version), and version strings in added lines that the base has used since the branch started.
 - **files:** files that would not merge (`git merge-tree`, git 2.38+); `--all` also lists files both sides changed that merge cleanly.
 - **checks:** `tools/check-docs-code.ts` and the self-checks of the scripts the branch changed (`selftest-all.ts --only`); with `--pr` they run in a temporary worktree of the PR head. `--no-checks` skips them.
+- **log sinks:** `tools/harness/log-sinks.ts` on the queues the branch changes: a `logRequire` rule whose text only `ShortcutLog` writes (a 40-line memory ring, not `ts3native.log`), that no source line writes, or that needs `DiagLine` in a job with `UserDiag.Enabled` 0 is a problem. Its count over all queues is one report-only `note` line, never a problem.
 
 Read-only: it never commits, and uncommitted changes are not part of the check. `--all` prints what is fine as well, `--json` everything; the last line is `needs review: ...`, and the exit code is 1 when there is a problem.
 
