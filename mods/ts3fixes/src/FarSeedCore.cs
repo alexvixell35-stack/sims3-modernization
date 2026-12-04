@@ -10,7 +10,19 @@ namespace Ts3Fixes
         {
             ulong h = 14695981039346656037UL;
             foreach (char c in world ?? "") h = unchecked((h ^ c) * 1099511628211UL);
-            return FarObjModel.M(FarObjModel.M(h ^ (ulong)ticksAtLoad) ^ (ulong)(uint)sims) | 1UL;
+            return Mix(Mix(h ^ (ulong)ticksAtLoad) ^ (ulong)(uint)sims) | 1UL;
+        }
+
+        // the same splitmix64 step as FarObjModel.M, kept here so the FS branch can carry this file without FarObjModel
+        static ulong Mix(ulong z)
+        {
+            unchecked
+            {
+                z += 0x9E3779B97F4A7C15UL;
+                z = (z ^ (z >> 30)) * 0xBF58476D1CE4E5B9UL;
+                z = (z ^ (z >> 27)) * 0x94D049BB133111EBUL;
+                return z ^ (z >> 31);
+            }
         }
     }
 }
