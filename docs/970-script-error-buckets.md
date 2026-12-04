@@ -104,6 +104,16 @@ new = this fix + the race check, arms rb1 rn1 rb2 rn2, three firings each a minu
 The first firing of every arm came 2 min after load with no plans (0 overlaps, N/A). s1420 (natural play, 8 arms, 5 min live
 each) had 0 errors in base and fix alike: the natural race needs two checks due on the same tick.
 
+## 5. Runs
+
+| run | what | result |
+|---|---|---|
+| s1420 b1-b4 / n1-n4 | SU new game, lineswitch base / fix | 0 / 0 errors (not triggered); 1 ErrorTrap correction report per arm (no exception) |
+| s1420 sw | interaction_sweep Bed + Bicycle, SU | 104 rows, 0 ran (lot availability), 0 script errors |
+| s1421 rb1 rn1 rb2 rn2 | SU new game, forced lineswitch race, upstream / fix | upstream 4 BROKEN firings (28 `Collection was modified`), fix 4 FIXED (0); 1 ErrorTrap correction report per arm (destroyed objects, no exception) |
+| s1421 bed | Sunset Valley new game, Bed sweep, household adult then child selected | 84 + 84 rows, 0 ran (beds off the home lot), 0 script errors |
+| s1422 (spool) | forced repro balloondepth-depth-limit off / on | queued |
+
 ## 6. balloondepth: thought balloon under a deep idle (EA, ActiveTopic comparer)
 
 [verified decompiled + logged stack] The 2026-12-02 error (phase-20261202-1454, Sims University, ts3fixes on) is
@@ -135,16 +145,33 @@ Proof status: **built from code + log evidence, not yet run in game**. Game chec
 code or the stack shows why (no exception before it, the state machine is the interaction's own, the bed part's machine was
 handed to BedSleep). A timeout is decided in the native animation system, so a managed guard would only hide the symptom; per
 the policy (build only when the code and the logs show the cause) no fix is built. Next step: the Bed bucket sweep with a
-household child actor (s1421 bed arm): 84 Bed rows per actor (adult, then a child of the household selected), 0 ran (every
+household child actor (s1421 bed arm, §5): 84 Bed rows per actor (adult, then a child of the household selected), 0 ran (every
 picked bed was off the home lot, so `Tuning_LotAvailability` refused the NPC actors and the household actor got no test row),
 0 exceptions. The bucket stays open, not reproduced.
 
-## 8. Runs
+## 8. Siblings of the lineswitch bug (shared collection walked across a yield)
 
-| run | what | result |
+Rule `tools/static/shared-list-yield.semgrep.yml` (semgrep, `--no-git-ignore` for game-copy):
+`shared-collection-walk-across-yield` = a static `List` / `ArrayList` / `Dictionary` / `HashSet` / `Queue` / `Stack` field walked with
+`foreach` whose body calls a yielding method (route plan or route, `Simulator.Sleep`, animation / sync waits, interaction runs);
+`member-collection-walk-across-yield` (wider net, leads) = any `foreach` over `a.Member` with a strong yield (plan, route, Sleep,
+timed loop) in the body. Recall: the upstream LineSwitch.cs (static `sLswBuf`) is found.
+
+Scan 2026-12-04 over Sims3GameplaySystems, Sims3GameplayObjects, Sims3StoreObjects (8133 files) and mods/ (865 files):
+rule 1 has 0 hits (the fixed LineSwitch.cs included); rule 2 has 8, hand-checked:
+
+| hit | walked | verdict |
 |---|---|---|
-| s1420 b1-b4 / n1-n4 | SU new game, lineswitch base / fix | 0 / 0 errors (not triggered); 1 ErrorTrap correction report per arm (no exception) |
-| s1420 sw | interaction_sweep Bed + Bicycle, SU | 104 rows, 0 ran (lot availability), 0 script errors |
-| s1421 rb1 rn1 rb2 rn2 | SU new game, forced lineswitch race, upstream / fix | upstream 4 BROKEN firings (28 `Collection was modified`), fix 4 FIXED (0); 1 ErrorTrap correction report per arm (destroyed objects, no exception) |
-| s1421 bed | Sunset Valley new game, Bed sweep, household adult then child selected | 84 + 84 rows, 0 ran (beds off the home lot), 0 script errors |
-| s1422 (spool) | forced repro balloondepth-depth-limit off / on | queued |
+| Counter (ShooOff pets) | `Target.ActorsUsingMe` (live list) | safe: `break` right after the wait, no further `MoveNext` |
+| Urnstone (load fix-up) | `LotManager.Actors` (live static list) | safe: `break` right after `Destroy` + `Sleep(0)` |
+| LifeEventManager task | static `sData` tuning table | safe: filled at parse, only replaced (not changed) at world quit |
+| TrafficManager | static `sLotTuning.Keys` tuning table | safe: filled once at startup |
+| ScavengerOpportunity, AnimationMovieTool, TravelUtil | opportunity data / debug tool / household description list | safe: not changed by other tasks while the loop yields (TravelUtil runs in the travel load) |
+| ts3agent StoveWallHandlers (test handler) | `s.Household.Sims` (a copy) | safe: copy, and `break` after one Sim |
+
+Confirmed siblings: none. Limitation (lead): the rules see only yields called in the loop body itself, not yields inside a
+helper the loop calls; such a helper path needs the call graph (`managed-callgraph.ts` YIELD sets), not done here.
+
+balloondepth's shape (a cosmetic call that runs a deep sort or search under an already deep idle stack) is not scanned:
+interpreter depth depends on the run-time stack, not on one method, so a static rule cannot tell a hit; the bucket tool
+(`--buckets`, StackOverflowException signature) is the net for it.
