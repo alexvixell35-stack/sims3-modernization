@@ -588,6 +588,11 @@ namespace Ts3Fixes
         [Tunable] public static float kAlibiWalkTailM = 10f;  // alibiwalk: metres of the route's last walking path the Sim still walks
         [Tunable] public static bool kFollowVeh = true;   // followveh (docs/886): a Sim already deleted is dropped from a trip's follower list before the game picks the group leader (EA NullReferenceException in Sim.GetOwnedAndUsableVehicle); NPC trips
         [Tunable] public static bool kFollowVehHh = true;   // followvehhh (docs/886): the same for trips with a household or selectable Sim
+        [Tunable] public static bool kLandMemo = false;  // landmemo (LandMemo.cs, docs/984 §2): World.ArePointsConnectedByLand answers kept per exact pair of points in live mode (street parking, carpool and nearest-lot asks)
+        [Tunable] public static bool kLandMemoVerify = false;  // landmemoverify (diagnostic): every kept answer is checked against EA's call
+        [Tunable] public static float kLandMemoMinutes = 240f;  // landmemo: sim-minutes a kept answer is served
+        [Tunable] public static bool kVehPick = false;  // vehpick (VehPick.cs, docs/984 §3): a no-bikes vehicle ask no longer answers the preferred bike or broom (EA tests the wrong variable); NPCs
+        [Tunable] public static bool kVehPickHh = false;  // vehpickhh: the same for household and selectable Sims (group trips and a parent carrying a child take the car or taxi)
         [Tunable] public static bool kCleanDefer = true;   // cleandefer (docs/686 §45): an NPC's own pick to clean a toilet ends quietly while other Sims wait for that toilet (line, queued, claimed, household bladder need); ordered cleans and toilets deferred 120 sim-min are cleaned (CleanDefer.cs)
         [Tunable] public static bool kCleanDeferHh = true;   // cleandeferhh: the same for household and selected Sims
         [Tunable] public static bool kCleanDeferLog = false;  // cleandeferlog: one ts3native.log line per deferred, would-be, ordered or capped clean
