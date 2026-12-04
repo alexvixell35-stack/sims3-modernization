@@ -172,6 +172,8 @@
 # contributor PR #798 privacyshoo privacyshoohh privacyshoolog: default off at the 2026-12-03 import (ABBA measured only the household arm; the NPC arm had nothing to act on; log is diagnostics):
 #   privacyshoo privacyshoohh privacyshoolog
 # contributor PR #799 castfill: moved to default ON at the 2026-12-03 import (Create a Style pattern bins 5-8x faster, measured s718/s719), so no longer listed
+# castquick castcolornow (CastFill.cs, docs/930): default off, Create a Style 25 ms fill budget + finished colour pick applied at once (measured, not player-proven):
+#   castquick castcolornow
 # contributor PR #793 lanewaitspot (NPC): moved to default ON at the 2026-12-03 import (stair_trial A/B s716: dropped orders 9/20 to 0/20, all sets 2/120 to 0/120); the household variant stays off (household Sims stay vanilla):
 #   lanewaitspothh
 # cartrip (docs/693), default off at the 2026-12-03 import, not proven: placement proven in game (SV, BP), no CPU gain (docs/693 §5):

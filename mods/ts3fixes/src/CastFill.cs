@@ -25,14 +25,30 @@ namespace Ts3Fixes
     // missing thumbnail still builds it through Pattern.GetCompositor, as before). The saved-colour part (ColorInfo
     // presets) is unchanged, including its wait for ObjectDesigner per preset. Off: the original runs.
     // Counters: [5120] fills run by the hook, [5121] tiles added, [5122] yields, [5123] debug-only name builds skipped.
+    //
+    // castquick (tuning kCastQuick, default off; docs/930): with castfill on, a category switch still takes 0.45-0.7 s on a
+    // 120-160 pattern category, about 130-140 ms of it tile work [measured s1240-s1242, counter 5362]: the rest is
+    // frames. castfill yields once 15 ms of tile work ran in a frame; the sim frame in CAS / Buy is a fixed 33.3 ms with
+    // slack. castquick (runs the hook above, castfill on or off): (1) a 25 ms budget per frame while the locked bin
+    // fills (measured: frames stay 33.3 ms on average, like EA's and castfill's fills); (2) the yield after the last
+    // pattern tile is skipped when there are no saved colours at all (it only starts the saved-colour part on a new
+    // frame); (3) in the saved-colour part, the yield after each preset tile is taken once the same budget is used up
+    // instead of after every preset (EA's wait for ObjectDesigner per preset stays). Same tiles, order, data,
+    // thumbnails and end steps. Not done on purpose: a thumbnail preload of the categories (what the third-party
+    // Faster CASt does at start-up; castquick stacks with it), keeping parsed patterns across fills (measured gain
+    // under 10 %), enabling the tool before the last tile.
+    // Counters: [5360] fills with castquick, [5361] saved-colour yields skipped, [5362] tile work of the last fill in
+    // ms, [5363] yields of the last fill, [5364] post-tile yields skipped (no saved colours).
     public static partial class Fixes
     {
         static void ApplyCastFill()
         {
             Patch(typeof(CASCompositorController), "PopulateMaterialsBinGridTimeslicedTask", typeof(CastFillHook), "FillHook", "FillOrig");
+            Patch(typeof(CASCompositorController), "OnColorFinalized", typeof(CastColorHook), "FinalHook", "FinalOrig");
         }
 
         const uint kCastBudgetUs = 15000;  // tile work per sim frame before the fill yields: under half of the 33 ms sim frame measured in CAS and Buy
+        const uint kCastQuickBudgetUs = 25000;  // castquick: the same while the locked bin fills, still under the 33 ms frame
         const BindingFlags kCastAll = BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public;
 
         static FieldInfo sCfFilterButton, sCfGrid, sCfFilter, sCfSkewerSel, sCfNoContent, sCfDebugTips;
@@ -64,8 +80,9 @@ namespace Ts3Fixes
 
             public void FillHook(object inArg)
             {
-                if (!ShortcutOn("castfill") || !CastFillBind()) { FillOrig(inArg); return; }
-                CastFillRun(this, (bool)inArg);
+                bool quick = ShortcutOn("castquick");
+                if ((!quick && !ShortcutOn("castfill")) || !CastFillBind()) { FillOrig(inArg); return; }
+                CastFillRun(this, (bool)inArg, quick);
             }
 
             public void FillOrig(object inArg) { } // receives PopulateMaterialsBinGridTimeslicedTask's original header
@@ -82,12 +99,15 @@ namespace Ts3Fixes
         }
 
         // The original task body (EA's order and calls), with the per-tile yield replaced by a per-frame time budget and
-        // the debug-only name lookup skipped when the debug tooltips are off.
-        static void CastFillRun(CASCompositorController self, bool changeTemp)
+        // the debug-only name lookup skipped when the debug tooltips are off. quick = castquick (header).
+        static void CastFillRun(CASCompositorController self, bool changeTemp, bool quick)
         {
             if (CASCompositorController.Instance == null) return;
             int[] pc = PatchCounters();
             pc[5120]++;
+            uint budget = quick ? kCastQuickBudgetUs : kCastBudgetUs;
+            if (quick) pc[5360]++;
+            float work = 0f; int yields = 0;
             Button filterButton = (Button)sCfFilterButton.GetValue(self);
             bool debugTips = (bool)sCfDebugTips.GetValue(self);
             StopWatch sw = StopWatch.Create(StopWatch.TickStyles.Microseconds);
@@ -108,21 +128,33 @@ namespace Ts3Fixes
                         if (debugTips) tip = Pattern.GetComplateName(key); else pc[5123]++;
                         CastAdd(self, layoutKey, Pattern.GetComplate(key), thumb, tip, type);
                         pc[5121]++;
-                        if (sw.GetElapsedTimeFloat() >= kCastBudgetUs)
+                        if (sw.GetElapsedTimeFloat() >= budget)
                         {
                             pc[5122]++;
+                            work += sw.GetElapsedTimeFloat(); yields++;
                             Simulator.Sleep(0u);
                             if (CASCompositorController.Instance == null) return;
                             sw.Restart();
                         }
                     }
                 }
-                // The original's yield after the last pattern tile, so the saved-colour part starts on a new frame as before.
-                Simulator.Sleep(0u);
-                if (CASCompositorController.Instance == null) return;
+                work += sw.GetElapsedTimeFloat();
+                pc[5362] = (int)(work / 1000f); pc[5363] = yields;
+                // The original's yield after the last pattern tile, so the saved-colour part starts on a new frame as
+                // before (castquick: only when there are saved colours to show).
+                List<ResourceKey> infos = null;
+                if (quick) infos = ColorInfo.GetColorInfos(Sims3.ResourceTypes.kCASColorInfoResourceID);
+                if (infos != null && infos.Count == 0) pc[5364]++;
+                else
+                {
+                    Simulator.Sleep(0u);
+                    if (CASCompositorController.Instance == null) return;
+                }
+                if (infos == null) infos = ColorInfo.GetColorInfos(Sims3.ResourceTypes.kCASColorInfoResourceID);
+                sw.Restart();
                 ItemGrid grid = (ItemGrid)sCfGrid.GetValue(self);
-                // saved colours and favourites: EA's loop, unchanged
-                foreach (ResourceKey item in ColorInfo.GetColorInfos(Sims3.ResourceTypes.kCASColorInfoResourceID))
+                // saved colours and favourites: EA's loop (castquick: the per-preset yield by budget)
+                foreach (ResourceKey item in infos)
                 {
                     if (filterButton.Selected && !UIUtils.IsCustomFiltered(UIUtils.GetCustomContentType(item))) continue;
                     ColorInfo info = ColorInfo.FromResourceKey(item);
@@ -147,8 +179,10 @@ namespace Ts3Fixes
                     else
                         CastAdd(self, layoutKey, item, num, complate.Name, (ResourceKeyContentCategory)info.FavoriteContentType);
                     pc[5121]++;
+                    if (quick && sw.GetElapsedTimeFloat() < budget) { pc[5361]++; continue; }
                     Simulator.Sleep(0u);
                     if (CASCompositorController.Instance == null) return;
+                    sw.Restart();
                 }
                 if ((int)sCfSkewerSel.GetValue(self) >= 0) sCfSelect.Invoke(self, new object[] { changeTemp });
                 if (grid.Count == 0) ((WindowBase)sCfNoContent.GetValue(self)).Visible = true;
@@ -156,6 +190,65 @@ namespace Ts3Fixes
                 Pattern.FlushPatternComplates();
             }
             finally { sw.Dispose(); }
+        }
+    }
+
+    // castcolornow (tuning kCastColorNow, default off; docs/930 §6). EA's colour picker throttles live updates while the
+    // player drags on the wheel: OnColorChanged / OnColorFinalized start mPatternUpdateTimer, and OnTick applies the colour
+    // (ApplyColor) only once that timer passed 150 ms and the design object is not processing [verified IL]. The release
+    // (OnColorFinalized) waits for the same timer, so every finished colour pick is shown 150-200 ms late (measured s1240:
+    // applied_ms 187-203 in every arm). The hook runs EA's OnColorFinalized, then, when EA's own OnTick test would pass
+    // except for the timer (tool active, design object not processing, colour accepted: mColorFinalized set), does what
+    // OnTick does at the timer's end now: ApplyColor() and mPatternUpdateTimer.Reset(). Drag updates keep EA's throttle;
+    // a busy design object leaves it to OnTick as before. Counters: [5366] finished picks applied at once, [5367] left to
+    // OnTick (busy).
+    public static partial class Fixes
+    {
+        static FieldInfo sCcnTimer, sCcnActive, sCcnObject, sCcnFinal;
+        static MethodInfo sCcnApply;
+        static PropertyInfo sCcnProcessing;
+
+        static bool CastColorBind()
+        {
+            if (sCcnApply != null) return true;
+            Type t = typeof(CASCompositorController);
+            sCcnTimer = t.GetField("mPatternUpdateTimer", kCastAll);
+            sCcnActive = t.GetField("mDesignModeToolActive", kCastAll);
+            sCcnObject = t.GetField("mCurrentDesignObject", kCastAll);
+            sCcnFinal = t.GetField("mColorFinalized", kCastAll);
+            MethodInfo apply = t.GetMethod("ApplyColor", kCastAll, null, Type.EmptyTypes, null);
+            if (sCcnTimer == null || sCcnActive == null || sCcnObject == null || sCcnFinal == null || apply == null) return false;
+            sCcnApply = apply;
+            return true;
+        }
+
+        public class CastColorHook : CASCompositorController
+        {
+            public CastColorHook(uint h) : base(h) { }
+
+            public void FinalHook()
+            {
+                FinalOrig();
+                if (!ShortcutOn("castcolornow") || !CastColorBind()) return;
+                CastColorNow(this);
+            }
+
+            public void FinalOrig() { } // receives OnColorFinalized's original header
+        }
+
+        static void CastColorNow(CASCompositorController self)
+        {
+            if (!(bool)sCcnFinal.GetValue(self) || !(bool)sCcnActive.GetValue(self)) return;  // EA did not accept it / tool closed
+            object d = sCcnObject.GetValue(self);
+            if (d == null) return;
+            if (sCcnProcessing == null) sCcnProcessing = d.GetType().GetProperty("Processing", kCastAll);
+            int[] pc = PatchCounters();
+            if (sCcnProcessing == null || (bool)sCcnProcessing.GetValue(d, null)) { pc[5367]++; return; }  // OnTick applies it later, as EA
+            StopWatch timer = sCcnTimer.GetValue(self) as StopWatch;
+            if (timer == null || !timer.IsRunning()) return;
+            sCcnApply.Invoke(self, null);
+            timer.Reset();
+            pc[5366]++;
         }
     }
 }

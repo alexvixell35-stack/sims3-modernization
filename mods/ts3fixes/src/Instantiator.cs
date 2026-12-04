@@ -30,6 +30,8 @@ namespace Ts3Fixes
         [Tunable] public static bool kNoStationDetourOffscreen = true; // unseen townies keep their route instead of a subway/hover train detour
         [Tunable] public static bool kPortalAdaptorLeak = true;    // ocean/houseboat portals no longer leave a dead route callback on the Sim
         [Tunable] public static bool kCastFill = true;            // opt-in: Create-a-Style pattern bin fills by frame time, no debug-only compositor build per tile (docs/875)
+        [Tunable] public static bool kCastQuick = false;          // opt-in: Create-a-Style keeps parsed patterns for the tool visit and fills with a 25 ms frame budget (CastFill.cs)
+        [Tunable] public static bool kCastColorNow = false;       // opt-in: Create-a-Style applies a finished colour pick at once instead of after the 150 ms drag throttle (CastFill.cs)
         [Tunable] public static bool kCasGrid = false;             // opt-in: CAS hair/makeup grids fill a few tiles per tick; hair preset data cached per CAS session (docs/21)
         [Tunable] public static bool kSpatialCache = false;        // opt-in: repeated "objects of type T on lot L" queries in one sim tick share one native lot walk (docs/20)
 

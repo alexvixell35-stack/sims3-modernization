@@ -102,8 +102,10 @@ namespace Ts3Fixes
                 case "caspropagateoutfits": return EpLive(typeof(CasPropHook), 1);
                 case "caspuckevents": return EpLive(typeof(CplHook), 0, "sCplDashRemove", sCplDashRemove, 1, "sBilDict", sBilDict, null, "sBilDict", sBilDict, "static", "sBilHandle", sBilHandle, "get", "sBilDeregister", sBilDeregister, 1);
                 case "casrowleak": return EpLive(typeof(CrlCategoryHook), 0);
+                case "castcolornow": return EpLive(typeof(CastColorHook), 1);
                 case "castfill": return EpLive(typeof(CastFillHook), 1);
                 case "castintreset": return EpLive(typeof(CasTintHook), 2);
+                case "castquick": return EpLive(typeof(CastFillHook), 1);
                 case "catchpreyodds": return EpLive(typeof(B12CpHook), 1, "sCpSkill", sCpSkill, null, "sCpAdjust", sCpAdjust, 2, "sCpChance", sCpChance, null, "sCpChance", sCpChance, "static");
                 case "catgymwatch": return EpLive(typeof(BCgHook), 1);
                 case "catnamecache": return EpJoin(EpLive(typeof(BuffParseHook), 0), EpLive(typeof(CatalogNameHook), 0));

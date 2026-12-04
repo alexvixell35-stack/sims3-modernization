@@ -971,6 +971,98 @@
     "expect": "cas_state cast_bench rows (CAS twice, Buy once): open / category steps with fill_ms, frames and tiles; the same tiles per category on and off. On: frames well under tiles (several tiles per frame), fill_ms well under the off run's; patches castfill_fills > 0, castfill_names_skipped = castfill_tiles minus saved colours. Pattern and colour steps (applied_ms, done_ms, max_frame_ms) about the same on and off. Check by eye: same tiles, thumbnails and order in the bin, the worn pattern selected after a fill. No script errors."
   },
   {
+    "id": "cast-quick",
+    "bug": "Create-a-Style (CAS and Buy/Build design): with castfill on, every pattern-category switch still takes 0.45-0.7 s on a 120-160 pattern category while only ~130-140 ms of it is tile work: castfill's 15 ms per-frame budget and an extra yield after the last tile spread it over 16-23 sim frames. Separately, a finished colour pick on the wheel is applied only after EA's 150 ms drag throttle",
+    "fix": "ts3fixes CastFill.cs: switch castquick (tuning kCastQuick, default off) fills with a 25 ms frame budget and skips the post-tile yield when there are no saved colours; switch castcolornow (tuning kCastColorNow, default off) applies a finished colour pick at once when the design object is idle. Run twice on a new game: switches on, then off",
+    "save": "new game",
+    "steps": [
+      {
+        "cmd": "patches",
+        "args": {
+          "castfill": true,
+          "castquick": "$on",
+          "castcolornow": "$on"
+        },
+        "waitS": 1
+      },
+      {
+        "cmd": "cas_open",
+        "args": {},
+        "waitS": 30
+      },
+      {
+        "cmd": "cas_category",
+        "args": {
+          "category": "everyday"
+        },
+        "waitS": 10
+      },
+      {
+        "cmd": "cast_bench",
+        "args": {
+          "where": "cas",
+          "cats": 4,
+          "clicks": 4,
+          "colors": 3
+        },
+        "waitS": 120
+      },
+      {
+        "cmd": "cast_bench",
+        "args": {
+          "where": "cas",
+          "cats": 4,
+          "clicks": 4,
+          "colors": 3
+        },
+        "waitS": 120
+      },
+      {
+        "cmd": "cas_close",
+        "waitS": 20
+      },
+      {
+        "cmd": "buy_open",
+        "args": {},
+        "waitS": 15
+      },
+      {
+        "cmd": "cast_bench",
+        "args": {
+          "where": "buy",
+          "cats": 4,
+          "clicks": 4,
+          "colors": 3
+        },
+        "waitS": 120
+      },
+      {
+        "cmd": "cas_state",
+        "waitS": 2
+      },
+      {
+        "cmd": "patches",
+        "waitS": 1,
+        "args": {
+          "castfill": true,
+          "castquick": "$on",
+          "castcolornow": "$on"
+        }
+      },
+      {
+        "cmd": "buy_close",
+        "args": {},
+        "waitS": 10
+      }
+    ],
+    "watch": {
+      "kind": "stuck",
+      "sims": [],
+      "minutes": 1
+    },
+    "expect": "cas_state cast_bench rows: category steps with fill_ms, frames and tiles; the same tiles per category on and off. On: fill_ms and frames about 30-45 % under the off run's; colour steps applied_ms near 0 instead of ~190-200; patches castquick_fills > 0, castcolornow_applied > 0. Pattern clicks apply as off. No script errors."
+  },
+  {
     "id": "bp-apartment-gohome",
     "bug": "Townies living in Bridgeport shell apartments stand stuck in Go Home (GoHomeHook skips BuildableShells homes; elevator rides at the home)",
     "fix": "docs/12 §5.3 fix 1 (watchdog: home-kind logging, second reset at a new spot, fade for homeless/virtual townies), then fix 2 if confirmed",
