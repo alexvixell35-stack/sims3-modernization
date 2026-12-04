@@ -594,6 +594,7 @@ namespace Ts3Fixes
             ApplyUnseenLoopSkipStep();   // docs/632 option (a), after WakePark: its WaitForExitReason hook chains under ours
             ApplyAutLiveB14();
             ApplyHitchCause();
+            ApplyPaparazziRadius();    // PaparazziRadius.cs (docs/960 ง4.6): paparazziradius, off; swaps FollowCelebrity.RouteCloseToSim
             ApplyCarpetFailMemo();     // CarpetFailMemo.cs (docs/960 ง4.4): carpetfailmemo / carpetfailmemohh, off; swaps Sim+PetPlayOnCarpet.GetCarpetLocation
             ApplyHotCallCensus();      // HotCallCensus.cs (docs/960): FindGoodLocation / Queries.GetObjects caller census, swaps only with tuning kHotCallCensus (off)
             ApplyStandWait();          // docs/686 (StandWait.cs): standwaitfix / standwaitfixhh, and ยง7 standwaitlocked / standwaitlockedhh (StandWaitLocked.cs), off by default (counts either way)
@@ -2930,6 +2931,7 @@ namespace Ts3Fixes
                 case "safespotradius": return Instantiator.kSafeSpotRadiusOn;  // Fixes.cs SafeSpotParams (docs/960 ง4.5): SafeSpot's searches bounded to kSafeSpotRadius m, off
                 case "safespotnonestop": return Instantiator.kSafeSpotNoneStop;  // Fixes.cs SafeSpotBody (docs/960 ง4.1): a failed fresh search ends the fresh tries (the retries repeat it exactly), off
                 case "watchdogactors": return Instantiator.kWatchdogActors;  // RouteFixes.cs StuckWatchdog (docs/960 ง4.2): the pass walks LotManager.Actors instead of a world query, off
+                case "paparazziradius": return Instantiator.kPaparazziRadius;  // PaparazziRadius.cs (docs/960 ง4.6): a paparazzo's spot search stops at the refollow range (10 m), NPC actors only, off
                 case "carpetfailmemo": return Instantiator.kCarpetFailMemo;  // CarpetFailMemo.cs (docs/960 ง4.4): a pet's failed carpet search in a rugless room is not repeated for 10 sim-minutes, off
                 case "carpetfailmemohh": return Instantiator.kCarpetFailMemoHh;  // CarpetFailMemo.cs: household and selected pets too, off
                 case "horseshoeactors": return Instantiator.kHorseshoeActors;  // HorseshoeSolo.cs (docs/960 ง4.3): courts from the Sims' interactions instead of a world query, off

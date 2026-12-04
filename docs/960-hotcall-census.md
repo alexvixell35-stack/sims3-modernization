@@ -1,8 +1,9 @@
 # 960. Hot-call caller census: who calls `World_FindGoodLocation` and `Query_GetObjects` in play (docs/901 B4) (2026-12-04)
 
 Status: built, default off. Census `hotcallcensus` run in game (s1400, s1401). Fixes `safespotnonestop`, `watchdogactors`,
-`horseshoeactors` measured off/on in one storm pair (s1401); `carpetfailmemo` / `carpetfailmemohh` built from code + census,
-**not yet run in game**. Counter slots 5720-5739. Data: run logs under the local run folder (not committed).
+`horseshoeactors` measured off/on in one storm pair (s1401); `safespotradius` measured in two storm pairs (s1402, no
+clear gain); `carpetfailmemo` / `carpetfailmemohh` and `paparazziradius` built from code + census, **not yet run in game**.
+Run s1403 (SafeSpot: `safespotnonestop` + the existing `safespotnospot`, two pairs) was queued, not read here. Counter slots 5720-5739. Data: run logs under the local run folder (not committed).
 Tools: `tools/harness/hotcall-join.ts` (join with docs/872), `reflect_call Ts3Fixes.Fixes.HotCallCheck result|fixes|reset`.
 
 ## 0. Short answer
@@ -91,7 +92,10 @@ Covered by docs/872's AP table: `SimDescription.Find` (rows 6, 14, 23, 27: `simd
 `UnchartedIslandMarker.GetDiscoveredAndUnchartedLots`, `DaylightLight.OnUpdateLighting`,
 `RoleManagerTask.FillRoleGiverObjects`. In docs/356 only: `SimDescription.IsSimDescriptionIdUnique`.
 
-Not covered (33 rows). Ours (12): SafeSpot, StuckWatchdog, HsPass, RrNearby / FglnScan, RhHolesOfType, DpcPass, VlParkPass
+`RhHolesOfType < CcStatic.GetRabbitHolesOfType` is EA's `RabbitHole.GetRabbitHolesOfType` under our pass-through hook,
+so it is docs/872's row too (the join matches a renamed hook by its unique method name).
+
+Not covered (32 rows). Ours (11): SafeSpot, StuckWatchdog, HsPass, RrNearby / FglnScan, DpcPass, VlParkPass
 (x2), DeadRefSweep, ExitCbSweepPass, the agent's StormCandidates. EA (21): the `FindGoodLocation` callers of §0 and rows
 34-41; `GetObjects` from `Lot.Simulate` alarms (IBoat), `CallPet.FindPetsForSimPicker` (a pie-menu / autonomy test),
 the spawners (InsectSpawner, SeedSpawnerRarity, RockGemMetalSpawner: MinorPet, Wildflower), `SimDescriptionEnumereator`.
@@ -128,6 +132,22 @@ unless `carpetfailmemohh` is on. Staleness: a carpet spot freed inside the windo
 **Built from code + census, not yet run in game**: the case showed up in one of three storms, so a storm off/on would
 likely be hollow; it needs a pet household repro (a room with carpet tiles all blocked).
 
+### 4.5 `safespotradius` (Fixes.cs `SafeSpotParams`; tuning `kSafeSpotRadius` 12 m; counter 5729)
+SafeSpot's searches get `MaximumSearchRadius` = 12 m. [verified, docs/671] the native spiral tests the radius per tile before
+the placement tests, so a spot within 12 m is the same spot; a farther one is not used and the caller runs the game's trip.
+Measured (s1402, two pairs, §5.1): no clear gain. Max single SafeSpot call stayed 253-299 ms (a 12 m disc still holds
+hundreds of tiles x 8 facings), and 46-52 spots per 10 min that EA's search finds lie past 12 m (lost shortcuts, more EA
+trips). Kept, off; not recommended.
+
+### 4.6 `paparazziradius` (PaparazziRadius.cs; counts in `HotCallCheck fixes`, no counter slots left)
+[verified, decompiled] `RolePaparazzi.FollowCelebrity.RouteCloseToSim` searches from the celebrity (room-bound, a managed
+`IsValidPaparazziPosition` check per candidate, no radius; 241 ms single calls in s1400). The follow loop routes again
+as soon as the paparazzo is farther than `kRefollowCelebrityRange` (10 m) from the celebrity, so a spot found farther out
+buys a walk and a new search at the next check (a futile re-route loop). The swap runs EA's step order with the search
+bounded to that range: the same spot when EA's lies within it, else EA's own no-spot path (wander and idle, or end the
+follow). NPC actors only (household, selected and unknown-scope actors keep EA's body). **Built from code + census, not yet
+run in game**; needs a celebrity household with paparazzi (EP Late Night) to show.
+
 ## 5. Off/on, s1401 (same package, same seed, arm b = the three switches of §4.1-4.3) [measured]
 
 | | arm a (off) | arm b (on) |
@@ -148,23 +168,56 @@ designed. Hitches did not move outside run-to-run noise (one pair, whole-session
 smoothness claim is made from them. FGL in arm b also had 1.6 s of `FglnScan` (ours, `fglnonescan`), absent in arm a:
 storm variation in which lots the shortcuts hit.
 
+### 5.1 `safespotradius` off/on, s1402 (two pairs, same seed; b/b2 = `safespotnonestop safespotradius`) [measured]
+
+| arm | SafeSpot FGL ms | max ms | calls >= 50 ms | failed | spots past 12 m (off) / none within (on) | hitches (whole session) | FGL leaf hitches |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| a (off) | 9,446 | 212 | 65 | 30 | 46 | 55, 44.3 s | 4, 1.3 s |
+| b (on) | 8,340 | 253 | 55 | 51 | 53 | 72, 50.2 s | 4, 1.8 s |
+| a2 (off) | 15,234 | 408 | 103 | 66 | 52 | 132, 80.6 s | 11, 5.3 s |
+| b2 (on) | 9,322 | 299 | 62 | 63 | 57 | 71, 68.0 s | 3, 1.4 s |
+
+Reading: the two off arms differ by 60 % (9.4 vs 15.2 s) on the same seed, so one pair proves nothing; the means (off 12.3 s,
+84 slow calls, max 408; on 8.8 s, 58.5 slow calls, max 299) lean to the switches but within that spread. The radius does not
+bound the worst call as hoped, and it turns far finds into failures (51-63 failed searches on vs 30-66 off).
+
 Stability (user request 2026-12-04): no script error or exception names any census caller in s1400 / s1401; the only
 stale-state pattern seen is the pet carpet fail loop (§4.4). Census errors 0.
 
-## 6. Next (not built)
+## 6. Next, and the EA single calls looked at
 
-- SafeSpot is the real FGL budget (8.9 s per 10 min after §4.1): most of it is successful whole-lot searches from the
-  lot's entrance. `safespotreuse` (answer from a verified spot) exists but is off and unproven; an off/on with it is the
-  next step, before any new design.
-- EA single-call hitches: `TeleportChildHome`, `AttemptToFindSafeLocation` / `FindPositionNearFrontDoor`,
-  `FollowCelebrity.RouteCloseToSim`, `SpiritMaker.MoveToNewLocation` (62 % failed searches). Each needs a look at its
-  parameters (search radius, start point) before any cut.
+- SafeSpot remains the real FGL budget. The four ideas, against what exists: a per-lot spot cache is `safespotreuse`
+  (exists, off, unproven); spreading over frames is `safespotyield` (exists, off; it splits one call's searches over ticks
+  but not a single 300 ms search); the failure memo across calls is `safespotnospot` (exists, off, hollow repros); a cheaper
+  first search is `safespotradius` (§4.5, no clear gain). Next: the queued s1403 (`safespotnonestop` + `safespotnospot`) and
+  then `safespotreuse`, each with two pairs, since one pair is inside run-to-run spread (§5.1).
+- `CaregiverRoutingMonitor.TeleportChildHome` and `Sim.AttemptToFindSafeLocation` / `FindPositionNearFrontDoor` /
+  `FindRoutablePointInsideNearFrontDoor` [verified, decompiled]: the reset / rematerialize / child-home placement near the
+  front door of the Sim's lot, unbounded. Rare (4-13 calls per 10 min), they place household Sims and children where the
+  player sees them, and no exact cut exists (a radius changes where they land). Not built.
+- `SpiritMaker.MoveToNewLocation` [verified]: up to 20 tries, each from a new random point (`Lot.GetRandomPosition`) with
+  `StayInRoom`; the 62 % failures are random points in full rooms. A cut would change the random draws (EA design). Not built.
+- `FollowCelebrity.RouteCloseToSim`: built, §4.6.
 - The other ours-and-uncovered GetObjects passes (RhHolesOfType, DpcPass, VlParkPass, DeadRefSweep, ExitCbSweepPass) each
   cost ~0.2 s per 10 min; the same "list instead of world query" shape applies (docs/901 §1.1 "a whole-world scan where a
   lot or a list would do").
 
-## 7. What this does not claim
+## 7. Siblings (user rule 2026-12-04)
+
+Rules in `tools/static/`: `hotcall-siblings.semgrep.yml` (hc-world-scan: world-wide `GetObjects<T>()`) and
+`hotcall-fgl-retry.astgrep.yml` (hc-fgl-retry-loop: a placement search inside a loop, the §4.1 shape).
+- hc-world-scan over `mods/ts3fixes/src`: 139 sites in 60 files, most in on-demand checks. Hot in play by the census (each
+  ~0.2 s per 10 min on Isla Paradiso), leads, not fixed: `DpcPass` (dish piles, ServingContainer), `VlParkPass` (MooringPost,
+  ParkingSpace), `DeadRefSweepRun` (GameObject), `ExitCbSweepPass` (Sim). The two hot ones are fixed (§4.2, §4.3).
+- hc-fgl-retry-loop over `mods/ts3fixes/src`: 2 hits (HiddenRoomChecks, EventChecks), both test aids that take a new start per
+  try: not the shape. SafeSpot's loop is not matched (its start is chosen in the loop) and is fixed by §4.1.
+- hc-fgl-retry-loop over the local decompile (Sims3GameplaySystems + Objects): 48 sites. The only one hot in the census is
+  `SpiritMaker.MoveToNewLocation` (new random start per try: not the shape). The rest are leads for a census in other worlds
+  (spawners, meteors, weather stone, time portal, resort, carry systems).
+
+## 8. What this does not claim
 
 - One world (Isla Paradiso) and one off/on pair; calm households call SafeSpot less.
 - The hitch-report match of B4 holds for s1400 (-20 %), not for s1401 (§1).
-- `carpetfailmemo` has not run in game.
+- `carpetfailmemo` and `paparazziradius` have not run in game; `safespotradius` showed no clear gain.
+- s1402 shows that one 10-min storm pair is inside run-to-run spread for SafeSpot time; s1401's §5 numbers are one pair.

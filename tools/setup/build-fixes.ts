@@ -974,6 +974,7 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
     <kWatchdogActors value="False" />
     <kHorseshoeActors value="False" />
     <kCarpetFailMemo value="False" />
+    <kPaparazziRadius value="False" />
     <kCarpetFailMemoHh value="False" />
     <kReachCache value="False" />
     <kReachCacheHh value="False" />

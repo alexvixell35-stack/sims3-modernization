@@ -230,7 +230,7 @@ namespace Ts3Fixes
                     + "; horseshoeactors " + (ShortcutOn("horseshoeactors") ? "on" : "off") + " passes " + c[5733] + " courts " + c[5734] + " errors " + c[5735]
                     + "; safespot FGL calls " + c[91] + ", fresh retry same " + c[1476] + " / other " + c[1477] + " / none " + c[1478] + " / spot after none " + c[1479]
                     + ", dedupe stopped " + c[1480] + "; safespotradius " + (ShortcutOn("safespotradius") ? "on, none within " : "off, found past ") + Instantiator.kSafeSpotRadius + " m: " + c[5729]
-                    + "; carpetfailmemo " + (ShortcutOn("carpetfailmemo") ? "on" : "off") + " memo answers " + c[5736] + " stored " + c[5737] + " household exempt " + c[5738] + " errors " + c[5739];
+                    + "; carpetfailmemo " + (ShortcutOn("carpetfailmemo") ? "on" : "off") + " memo answers " + c[5736] + " stored " + c[5737] + " household exempt " + c[5738] + " errors " + c[5739] + "; " + PaparazziRadiusLine();
             }
             return "hotcallcensus (switch " + (ShortcutOn("hotcallcensus") ? "on" : "off") + "): " + HccTable(30);
         }

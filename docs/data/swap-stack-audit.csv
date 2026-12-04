@@ -1457,3 +1457,4 @@ HccWorldHook.FglHook,ScriptCore.World,FindGoodLocation,HotCallCensus.cs,FglOrig,
 HccWorldHook.FglWorldHook,ScriptCore.World,FindGoodLocationOnWorld,HotCallCensus.cs,FglWorldOrig,no,no path to a yield in 1 overload(s),HotCallCensus,keep
 HccQueryHook.GetObjectsHook,ScriptCore.Queries,GetObjects,HotCallCensus.cs,GetObjectsOrig,no,no path to a yield in 3 overload(s),HotCallCensus,keep
 CfmHook.CarpetHook,Sim.PetPlayOnCarpet,GetCarpetLocation,CarpetFailMemo.cs,CarpetOrig,no,no path to a yield in 1 overload(s),CarpetFailMemo,keep
+PrHook.RouteHook,RolePaparazzi.FollowCelebrity,RouteCloseToSim,PaparazziRadius.cs,RouteOrig,yes,RolePaparazzi+FollowCelebrity::RouteCloseToSim > ScubaBuoy::AddToWorld > ScubaBuoy::StartUpStateMachine > StateMachineClient::RequestState,PaparazziRadius,"keep, stub remap (SavedStacks.cs)"
