@@ -11214,6 +11214,15 @@
       "by": "alexvixell35-stack",
       "what": "far-Sim FS-8 hold (FarHoldSims.cs, 5200-5210) + FS-9 (5211-5219), docs/340, reserved by hand: free in source, registry, reservations and open PRs",
       "at": "2026-12-04T18:00:00.000Z"
+    },
+    {
+      "id": "fixes-5230",
+      "kind": "fixes",
+      "from": 5230,
+      "to": 5239,
+      "by": "alexvixell35-stack",
+      "what": "far-Sim FS-10 correctness checks (FarSimCorrect.cs), docs/340, reserved by hand: free in source, registry, reservations and open PRs",
+      "at": "2026-12-04T20:00:00.000Z"
     }
   ]
 }

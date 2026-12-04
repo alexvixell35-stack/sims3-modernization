@@ -476,6 +476,15 @@ Open for the owner:
 - The relationship-panel hook promotes every listed far Sim while the panel is open (docs/342 decision 8). Should a
   listed Sim also be held live while the panel stays open (B4), or is the dwell enough?
 
+### 8.4 Decisions taken by FS-10 (2026-12-04; the owner may override each)
+
+| # | Decision | Basis |
+|---|---|---|
+| Forced go-far | `FarSimCorrectCheck "force-arm N"`: the N lowest-id NPCs that are eligible (GF1), outside rabbit holes and farther than R_far from every viewer point of the last pass get their dwell clock moved back by `FarDwellMin` and their queue cancelled (as `setup_sims`); then the machine's own T1. GF2-GF7, the snapshot, the hold and the park run unchanged on each Sim's task. No `far_force_far` console command: the harness calls the check by `reflect_call` | §5 test hooks |
+| Lines | One repro per line on the lowest-id parked Sim not used before: timer (`farsim-fs10-timer`), level change, EA push (`Sim.MakeSimGoHome`), camera fly-to (`Camera.FocusOnSim`), selection (`PlumbBob.ForceSelectActor`, the original selection put back), household contact (the active Sim adds Chat), travel (the hook's body; EA's travel is not run), drift (`farsimdrift`, ~7 min at speed 3, then the travel flush), save + reload (`farsim-fs10-save-rt`). Each check: the Sim left the park, the line's counter moved, every must-be-0 counter is 0 | §4 lines 1-8 |
+| Not built | `far_fail` (G2 / C8: FS-7's `FailStep` covers the park offline and in `farsim-gf5-abort`), `far_hold_add` (the timer line adds its own alarm), C1 / C2 / C3 / C7 jobs and B1-B6 (FS-11 boundary), G1 / G3 / G4 in game | - |
+| Save compare | No byte compare in the queue: two saves of a running town always differ. The round trip checks the reload in game; `node tools/harness/save-diff.ts FS10-RT-Off FS10-RT-On` by hand must show no resource type only in the on save | - |
+
 ## 9. 4x and streamed worlds
 
 - The near detector's cost follows the machine-owned places inside the scan box, not the town: a 4x world with
