@@ -11241,6 +11241,15 @@
       "by": "alexvixell35-stack",
       "what": "far-object FO-9 exposure tables (FarObjChecks.cs, FarObjExposure.cs; docs/358 §14): reads, rows, lots, bad rows; 4263-4269 spare; reserved by hand: free in source, registry and reservations; outside the contributor range, owner approval pending",
       "at": "2026-12-04T14:00:00.000Z"
+    },
+    {
+      "id": "fixes-4290",
+      "kind": "fixes",
+      "from": 4290,
+      "to": 4299,
+      "by": "alexvixell35-stack",
+      "what": "far-object FO-10 door privacy wake, own-thread park block, forced checks (FarObjChecks.cs; docs/358 §15); 4296-4299 spare; reserved by hand: free in source, registry and reservations; outside the contributor range, owner approval pending",
+      "at": "2026-12-04T14:10:00.000Z"
     }
   ]
 }

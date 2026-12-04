@@ -266,6 +266,11 @@ namespace Ts3Agent
                 string[] fo9n = { "farobjExposureReads", "farobjExposureRows", "farobjExposureLots", "farobjExposureBad" };
                 for (int fo9i = 0; fo9i < fo9n.Length; fo9i++) r[fo9n[fo9i]] = c[4259 + fo9i];
             }
+            if (c.Length > 4295) // docs/358 §15 (FO-10), FarObjChecks.cs [4290-4295]: own-thread park block, door wake, forced checks; farobjParkedThread and farobjForcedBad must stay 0
+            {
+                string[] fo10n = { "farobjBlockThread", "farobjThreadObjects", "farobjDoorWake", "farobjParkedThread", "farobjForced", "farobjForcedBad" };
+                for (int fo10i = 0; fo10i < fo10n.Length; fo10i++) r[fo10n[fo10i]] = c[4290 + fo10i];
+            }
             if (c.Length > 4726) // docs/358 §13 (FO-8), FarApply.cs [4722-4726]: replays by class, forced seed; farobjSeedBad must stay 0
             {
                 string[] fo8n = { "farobjApplyFood", "farobjApplyDish", "farobjApplyTrash", "farobjSeeded", "farobjSeedBad" };

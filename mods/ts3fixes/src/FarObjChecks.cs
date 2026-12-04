@@ -1,14 +1,26 @@
 using System;
 using System.Collections.Generic;
+using System.Reflection;
+using Sims3.Gameplay.Abstracts;
+using Sims3.Gameplay.Actors;
+using Sims3.Gameplay.ActorSystems;
+using Sims3.Gameplay.CAS;
 using Sims3.Gameplay.Core;
+using Sims3.Gameplay.Interactions;
 using Sims3.Gameplay.Utilities;
+using Sims3.SimIFace;
 
 namespace Ts3Fixes
 {
     // Far-object FO-9 exposure dump (build notes docs/358 §14). Diagnostics only: nothing in the game reads the table yet.
+    // FO-10 (docs/358 §15): door privacy wakes a far lot, an own-thread object keeps a lot from parking, plus forced checks.
     //
     // Counters [4259-4269] (`fixes-4259`): [4259] parked records read into an exposure table, [4260] rows built, [4261] lots
     // with at least one row (last dump), [4262] rows outside their park span (must be 0); 4263-4269 spare.
+    // Counters [4290-4299] (`fixes-4290`): [4290] parks refused by an own-thread object, [4291] own-thread objects found at
+    // park attempts (summed), [4292] far lots woken by queued door privacy work, [4293] parked lots found holding an
+    // own-thread object by the "thread" check (must be 0), [4294] forced checks set up, [4295] forced checks that failed
+    // (must be 0); 4296-4299 spare.
     public static partial class Fixes
     {
         const int kFx = 4259;
@@ -48,6 +60,157 @@ namespace Ts3Fixes
         static void FxCounters(int[] c)
         {
             c[kFx] = FarObjExposure.Reads; c[kFx + 1] = FarObjExposure.RowsOut; c[kFx + 2] = sFxLots; c[kFx + 3] = FarObjExposure.Bad;
+            c[kFt] = FarObjModel.BlockThread; c[kFt + 1] = sFtObjects; c[kFt + 2] = FarObjModel.DoorWake; c[kFt + 3] = sFtParked; c[kFt + 4] = sFtForced; c[kFt + 5] = sFtBad;
+        }
+
+        // ---- FO-10 -------------------------------------------------------------------------------------------------------
+        const int kFt = 4290;
+        static FieldInfo sFdNeed;  // Lot.mbNeedPrivacyUpdate (private): FarObj.cs reads it at setup, FarLight is not patched without it
+        static readonly Dictionary<Type, int> sFtOf = new Dictionary<Type, int>();
+        static int sFtObjects, sFtParked, sFtForced, sFtBad;
+        static ulong sFtDoorLot, sFtZombieLot;
+        static int sFtArrive0, sFtPromote0;
+        static Sim sFtZombie;
+
+        // Door privacy. Lot.UpdateDoorPrivacy works only while mbNeedPrivacyUpdate is set; EA sets it when a privacy situation
+        // starts or ends (Lot.PortalPathPlan add / remove), when a door is created or loaded (Door.RecalculatePortalCost ->
+        // RequestPrivacyUpdate) and on the lot's build / load path [verified decompiled]. Each of those needs a Sim on the lot
+        // or a write to it, so it is rare on a far lot; when it happens the lot wakes (FarObjModel.Wake: record gone, a parked
+        // lot promoted) and EA's body runs now, so doors open or close at EA's time. Locks change only through a Sim or a
+        // situation (CommonDoor.SetLockType*) and are read per routing Sim: nothing to do while far. True = run the body.
+        static bool FoDoorWake(Lot lot)
+        {
+            if (FarObjModel.LightLots == 0) return false;
+            try
+            {
+                ulong id = lot.LotId;
+                int st = FarObjModel.State(id);
+                if (st != FarObjModel.FarLight && st != FarObjModel.FarParked) return false;
+                if (!(bool)sFdNeed.GetValue(lot)) return false;
+                if (FarObjModel.Wake(id, SimClock.CurrentTicks, FarObjModel.WhyDoor)) FoDrainLeft();
+                return true;
+            }
+            catch (Exception) { sFoErrors++; return false; }
+        }
+
+        // Own-thread objects on the lot (FarObjModel.OwnThread, base classes included), read at a park attempt only.
+        // Not readable = one: the park is refused.
+        static int FoOwnThreads(Lot lot)
+        {
+            int n = FtCount(lot);
+            sFtObjects += n;
+            return n;
+        }
+        static int FtCount(Lot lot)
+        {
+            int n = 0;
+            try
+            {
+                foreach (GameObject o in lot.GetObjects<GameObject>())
+                {
+                    if (o == null) continue;
+                    Type t = o.GetType();
+                    int c;
+                    if (!sFtOf.TryGetValue(t, out c))
+                    {
+                        for (Type b = t; b != null && c == 0; b = b.BaseType) c = FarObjModel.OwnThreadOf(b.Name);
+                        sFtOf[t] = c;
+                    }
+                    if (c > 0) n++;
+                }
+            }
+            catch (Exception) { sFoErrors++; return 1; }
+            return n;
+        }
+
+        // The lowest-id parked lot that is not exempt and has no actor (repro target); with doors when asked.
+        static Lot FtParkedLot(bool doors)
+        {
+            Lot pick = null;
+            foreach (Lot l in LotManager.AllLots)
+                if (l != null && !l.IsWorldLot && !l.HasBeenDestroyed && FarObjModel.State(l.LotId) == FarObjModel.FarParked && l.GetAllActorsCount() == 0
+                    && !FarLotExempt(l) && (pick == null || l.LotId < pick.LotId) && (!doors || l.GetObjects<Door>().Length > 0)) pick = l;
+            return pick;
+        }
+
+        // Harness forced checks (FarParkCheck): "thread": far lots holding an own-thread object, by state (a parked one counts
+        // 4293); "door": EA's own RequestPrivacyUpdate on a parked lot with doors (as a new door does), "doored": that lot woke
+        // and EA's body ran (flag clear); "zombie": a non-household NPC made a zombie as EA's full moon does
+        // (BuffNames.Zombie, Origin.FromFullMoon, LunarCycleManager.TriggerLunarEvents) and sent onto a parked lot with EA's
+        // Teleport Me Here, "zombied": that lot is not far while the zombie stands on it. Test setup only.
+        static string FtCheck(string what)
+        {
+            if (!sFarWorld) return "no world";
+            if (what == "thread")
+            {
+                int lots = 0, parked = 0, objects = 0;
+                foreach (Lot l in LotManager.AllLots)
+                {
+                    if (l == null || l.HasBeenDestroyed) continue;
+                    int st = FarObjModel.State(l.LotId);
+                    if (st != FarObjModel.FarLight && st != FarObjModel.FarParked) continue;
+                    int n = FtCount(l);
+                    if (n == 0) continue;
+                    lots++; objects += n;
+                    if (st == FarObjModel.FarParked) parked++;
+                }
+                sFtParked += parked;
+                return "far lots with an own-thread object " + lots + " (parked " + parked + "), objects " + objects + ", blocks " + FarObjModel.BlockThread + ", found at parks " + sFtObjects;
+            }
+            if (what == "door")
+            {
+                Lot l = FtParkedLot(true);
+                if (l == null) return "no parked lot with doors";
+                l.RequestPrivacyUpdate();
+                sFtDoorLot = l.LotId; sFtForced++;
+                return "lot 0x" + l.LotId.ToString("X") + ", doors " + l.GetObjects<Door>().Length + ", door wakes " + FarObjModel.DoorWake;
+            }
+            if (what == "doored")
+            {
+                Lot l = sFtDoorLot == 0 ? null : LotManager.GetLot(sFtDoorLot);
+                if (l == null) return "not forced";
+                bool pending = (bool)sFdNeed.GetValue(l), ok = !pending && FarObjModel.DoorWake >= 1;
+                if (!ok) sFtBad++;
+                return "lot 0x" + l.LotId.ToString("X") + ", pending " + pending + ", state " + FarObjModel.State(l.LotId) + ", door wakes " + FarObjModel.DoorWake + ", ok " + ok;
+            }
+            if (what == "zombie")
+            {
+                Lot l = FtParkedLot(false);
+                if (l == null) return "no parked lot";
+                Household hh = Household.ActiveHousehold;
+                Sim pick = null;
+                foreach (Sim s in Sims3.Gameplay.Queries.GetObjects<Sim>())
+                    if (s != null && !s.HasBeenDestroyed && s.SimDescription != null && s.Household != hh && !s.IsSelectable && s.SimDescription.TeenOrAbove
+                        && s.SimDescription.IsHuman && !s.SimDescription.IsZombie && s.BuffManager != null && s.InteractionQueue != null
+                        && (pick == null || s.SimDescription.SimDescriptionId < pick.SimDescription.SimDescriptionId)) pick = s;
+                if (pick == null) return "no NPC Sim";
+                if (!pick.BuffManager.AddElement(BuffNames.Zombie, Origin.FromFullMoon)) return "zombie buff refused for " + pick.SimDescription.SimDescriptionId;
+                Vector3 c; float rad;
+                UfLotShape(l, SimClock.CurrentTicks, out c, out rad);
+                pick.InteractionQueue.CancelAllInteractions();
+                // EA's own teleport (testingcheats Teleport Me Here), as the agent's setup_sims: a bare SetPosition leaves LotCurrent behind
+                TerrainInteraction tp = new Terrain.TeleportMeHere.Definition(false).CreateInstance(Terrain.Singleton, pick, new InteractionPriority(InteractionPriorityLevel.UserDirected), false, true) as TerrainInteraction;
+                FieldInfo dest = typeof(TerrainInteraction).GetField("Destination", kInstAll);
+                if (tp == null || dest == null) return "Teleport Me Here not available";
+                dest.SetValue(tp, c);
+                if (!pick.InteractionQueue.Add(tp)) return "Teleport Me Here refused";
+                sFtZombieLot = l.LotId; sFtZombie = pick; sFtForced++; sFtArrive0 = FarObjModel.SimArrive; sFtPromote0 = FarObjModel.Promotes;
+                return "lot 0x" + l.LotId.ToString("X") + ", zombie " + pick.SimDescription.SimDescriptionId + ", sim arrive " + FarObjModel.SimArrive;
+            }
+            if (what == "zombied")
+            {
+                Lot l = sFtZombieLot == 0 ? null : LotManager.GetLot(sFtZombieLot);
+                if (l == null || sFtZombie == null || sFtZombie.HasBeenDestroyed) return "not forced";
+                int st = FarObjModel.State(l.LotId);
+                // on the lot: it must not be far; walked off already: the lot must have woken by a Sim since the force
+                bool on = sFtZombie.LotCurrent == l, woke = FarObjModel.SimArrive > sFtArrive0 && FarObjModel.Promotes > sFtPromote0;
+                bool ok = sFtZombie.SimDescription.IsZombie && (on ? st != FarObjModel.FarParked && st != FarObjModel.FarLight : woke);
+                if (!ok) sFtBad++;
+                string r = "lot 0x" + l.LotId.ToString("X") + ", zombie on lot " + on + ", zombies " + l.NumZombiesOnLot() + ", state " + st + ", sim arrive " + FarObjModel.SimArrive + ", ok " + ok;
+                sFtZombie = null;  // no Sim reference kept past the check
+                return r;
+            }
+            return "";
         }
     }
 }

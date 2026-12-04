@@ -563,3 +563,38 @@ docs/331 §4.1. The spawner and harvest apply of FO-9 is NOT built: it waits on 
   `farobjExposureRows` (4260), `farobjExposureLots` (4261, last dump), `farobjExposureBad` (4262, must be 0); 4263-4269 spare.
 - Selftest `tools/selftest/farobj/FarObjExposureTest.cs`: fresh, spoiled / Old and Ancient rows, horizons, L15 (rows, hash,
   trace untouched), D2, and a trash model mutation the table must show.
+
+## 15. FO-10: door privacy, zombies, own-thread objects (2026-12-04)
+
+Built, selftests pass, queue written and dry-run, NOT RUN in the game. Branch `feature/fo8-fo9-1204`, on top of §14. Specs:
+docs/350 §6.6, §6.8; docs/331 §4.9-§4.10; docs/348 §2; docs/340 row FO-10. EA bodies read 2026-12-04 (decompiled, not
+copied). No new switch: everything runs under `farobjlight` (wake) and `farobjlot` (park guard), both default off. Each
+case blocks the park or wakes the lot; nothing new is modelled (no owner sign-off needed).
+
+| Case | EA (read) | Decision | Where |
+|---|---|---|---|
+| Door privacy | `Lot.UpdateDoorPrivacy` works only while `mbNeedPrivacyUpdate` is set; EA sets it when a privacy situation starts or ends (`Lot.PortalPathPlan` add / remove, `PrivacySituation`), when a door is created or loaded (`Door.RecalculatePortalCost` -> `RequestPrivacyUpdate`) and on the lot's build / load path; the body enables or disables privacy on the lot's doors [verified] | **wake**: a FarLight or FarParked lot with that flag set leaves its far state (`FarObjModel.Wake`, why `door`, a parked lot promoted) and EA's body runs in the same call, at EA's time | `FarObj.cs` `DoorHook`, `FarObjChecks.cs` `FoDoorWake` |
+| Door locks | lock state changes only through `CommonDoor.SetLockType*` (a Sim's interaction or a situation) and is read per routing Sim (`DoorPortalComponent.IsPortalLockedForSim`, `LotManager.PortalLockedCallback`); a pending door close is a lot timer (`Door.Close`, `kMinimumTimeBeforeClosingDoor` minutes, census row) [verified] | **block** (no new code): the close timer refuses the park while due within `MinParkMin` (FO-4 `BSoon`); a Sim that comes to lock or route wakes the lot | FO-4 |
+| Zombies | `Lot.NumZombiesOnLot` counts the lot's `GetSims()`; full moon zombifies instantiated non-household Sims (`BuffNames.Zombie`) and spawns new ones on the selected Sim's lot (`PossiblySpawnZombie`); `UpdateNumZombiesOnLot` adds the dance stereo only with zombies on the lot [verified] | **wake**: a zombie is a Sim, so the pulse's actor count wakes the lot before EA's zombie body runs (FarLight `WhySim`, built). Spawns land on X2 (never far). The skipped dance time-out is paid back at go-near (FarLight L6, built) | `FarObjModel.Pulse` |
+| Full moon, objects | `Urnstone.AlarmCallbackSpawnGhost` (more ghosts at night under a full moon) is a daily lot timer; `RockGemMetalSpawner` reads the lunar phase in its spawn roll [verified] | **block** (no new code): their timers end the park on their tick (FO-4 A2, no timer frozen); a ghost or spawn is EA's own | FO-4 |
+| Own-thread objects | `BirdCage.Simulate`, `MinorPet.Simulate`, `TreeOfProsperity.SimulateTree`, `CrowdMonsterUpdate.Simulate` (per `CrowdMonster`), `HoloDiscManager.Simulate` -> `HoloDisc.Update` run their own script loops [verified: methods in the IL index; bodies docs/348 §2]. No pause hook is built | **block**: a lot holding an object of one of these classes (or a subclass) is refused the park (`BThread`, G-model `ownThread`) and stays FarLight, where the loop and its timers run as EA wrote them; it asks again one `MinParkMin` later | `FarObjModel.Park`, `FarObjChecks.cs` `FoOwnThreads` |
+
+- Not built: pause hooks (docs/350 §6.6). `BirdCage`, `CrowdMonster` and `HoloDisc` are visual only and could stand down
+  without a model; `MinorPet` (age, death) and `TreeOfProsperity` (fruit index) need a model at release: owner sign-off.
+  Mods' own-thread classes (X12) are not detected.
+- An own-thread object that arrives on an already parked lot is not seen until the next park (it needs a Sim or an outside
+  write, which wakes the lot first [inferred]).
+- Selftest `tools/selftest/farobj/FarObjGuardTest.cs`: the class list, the own-thread refusal (counted, `RetryAt`, no FarHold
+  row), the door wake (once; a Live lot is not woken), a Sim (zombie) on a parked lot; each with a mutation
+  (`FarObjModel.Mutate`) the same check catches.
+- Forced checks `Fixes.FarParkCheck`: `thread` (far lots holding an own-thread object, by state), `door` / `doored` (EA's
+  `RequestPrivacyUpdate` on a parked lot with doors; the flag must clear and the wake count), `zombie` / `zombied` (a
+  non-household NPC gets the Zombie buff as the full moon gives it and EA's Teleport Me Here onto a parked lot; the lot must
+  not be far while the zombie is on it). Test setup only, never a household Sim.
+- Repros `farobj-door-wake`, `farobj-zombie-wake`, `farobj-ownthread-block` (a free `BirdCage` on the far community lot),
+  `farobj-exposure` (FO-9); queue `tools/harness/queues/fo10-1204.json` (4 jobs, dry-run ok), build set `game-copy/fo10-1204/`
+  (packages from the branch tip, native copied from `fo89-1204`).
+- Counters 4290-4299 (`fixes-4290`, outside the contributor range: owner approval pending): `farobjBlockThread` (4290),
+  `farobjThreadObjects` (4291), `farobjDoorWake` (4292), `farobjParkedThread` (4293, must be 0), `farobjForced` (4294),
+  `farobjForcedBad` (4295, must be 0); 4296-4299 spare. The FarLight hooks now also need `Lot.mbNeedPrivacyUpdate`;
+  without it none is patched (as for the other two fields).
