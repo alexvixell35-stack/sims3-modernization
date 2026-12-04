@@ -211,6 +211,8 @@ namespace Ts3Fixes
                 case "fightbroadcastend": return EpLive(typeof(BFbHook), 1);
                 case "fightstaycap": return EpLive(typeof(FightStayCapHook), 1);
                 case "filtergridleak": return EpLive(typeof(FglHook), 0);
+                case "firebrave": return EpLive(typeof(FpoRunHook), 1);
+                case "firebravehh": return EpLive(typeof(FpoRunHook), 1);
                 case "firecount": return EpLive(typeof(FcHook), 3, "sFcSituation", sFcSituation, null);
                 case "firedoorkeep": return EpLive(typeof(FdkJobHook), 2);
                 case "firefalsefail": return EpJoin(EpLive(typeof(FffFireHook), 1, "sFffFire", sFffFire, null), EpLive(typeof(FffSimHook), 1, "sFffSim", sFffSim, null));

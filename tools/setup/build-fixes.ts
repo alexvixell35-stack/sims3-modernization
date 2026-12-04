@@ -805,6 +805,12 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
     <kFirePutOut value="False" />
     <kFirePutOutHh value="False" />
     <kFireFalseFail value="False" />
+    <kFireBrave value="False" />
+    <kFireBraveHh value="False" />
+    <kFireGoneTile value="False" />
+    <kFireGoneTileHh value="False" />
+    <kFireWatchList value="False" />
+    <kFireWatchListHh value="False" />
     <kFireCount value="True" />
     <kBirthdayAgers value="True" />
     <kSneakOutListener value="True" />

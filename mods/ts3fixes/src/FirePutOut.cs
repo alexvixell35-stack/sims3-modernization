@@ -3,6 +3,10 @@ using System.Collections.Generic;
 using System.Reflection;
 using Sims3.Gameplay.Core;
 using Sims3.Gameplay.Actors;
+using Sims3.SimIFace.CAS;
+using Sims3.Gameplay.EventSystem;
+using Sims3.Gameplay.Services;
+using Sims3.Gameplay.Socializing;
 using Sims3.Gameplay.ActorSystems;
 using Sims3.Gameplay.Interactions;
 using Sims3.Gameplay.Utilities;
@@ -53,10 +57,78 @@ namespace Ts3Fixes
 
         static void ApplyFirePutOut()
         {
-            if (!Instantiator.kFirePutOut && !Instantiator.kFirePutOutHh) return;  // default off: no hook, no alarm
+            if (!Instantiator.kFirePutOut && !Instantiator.kFirePutOutHh && !Instantiator.kFireBrave && !Instantiator.kFireBraveHh) return;  // default off: no hook, no alarm
             Patch(typeof(Sim.ExtinguishSim), "Run", Type.EmptyTypes, typeof(FpoRunHook), "RunHook", "RunOrig");
             World.OnWorldQuitEventHandler += delegate { sFpoRows.Clear(); sFpoAlarm = AlarmHandle.kInvalidHandle; };
             World.OnWorldLoadFinishedEventHandler += delegate { try { FpoWorldLoad(); } catch (Exception) { PatchCounters()[kFpo + 6]++; } };
+        }
+
+        // ---- firebrave / firebravehh (tuning kFireBrave / kFireBraveHh, off by default; docs/982 §3a) ----
+        // [verified, decompiled] ExtinguishSim.Run copies kTimeToExtinguishSim into a local, multiplies the local by
+        // kBraveSimExtinguishMultiplier ("If set to 0.5f, a Brave Sim extinguishes twice as fast") for a Brave or
+        // OddlyPowerful helper, and then calls DoTimedLoop with the tunable, not the local. The multiplier has no effect.
+        // Fix: for such a helper the run is done by FbrRun, the same steps in the same order with the time EA computed.
+        // Every other helper runs EA's body. Counters: [7176] runs with the Brave time, [7177] would (off), [7178] errors.
+        const int kFbr = 7176;
+        static readonly FieldInfo sFbrMult = typeof(Sim.ExtinguishSim).GetField("kBraveSimExtinguishMultiplier", kFpoAll);
+
+        static float FbrEaTime() { return sFpoTime != null ? (float)sFpoTime.GetValue(null) : 0f; }
+        static float FbrMult() { return sFbrMult != null ? (float)sFbrMult.GetValue(null) : 0f; }
+
+        static bool FbrTake(InteractionInstance ii)
+        {
+            Sim.ExtinguishSim helper = ii as Sim.ExtinguishSim;
+            Sim actor = helper != null ? helper.InstanceActor : null;
+            Sim burning = helper != null ? helper.Target as Sim : null;
+            if (actor == null || burning == null || actor.BuffManager == null) return false;
+            bool fast = actor.IsBrave || actor.BuffManager.HasElement(BuffNames.OddlyPowerful);
+            if (!FirePutOutCore.BraveTake(true, fast, FbrEaTime(), FbrMult())) return false;
+            bool household = FirePutOutCore.Household(IsPlayerSim(actor), IsPlayerSim(burning));
+            if (!ShortcutOn(household ? "firebravehh" : "firebrave")) { PatchCounters()[kFbr + 1]++; return false; }
+            return true;
+        }
+
+        // Sim.ExtinguishSim.Run's steps for a Brave / OddlyPowerful helper; the timed loop takes EA's computed time.
+        static bool FbrRun(Sim.ExtinguishSim es)
+        {
+            Sim actor = es.Actor;
+            Sim sim = es.Target as Sim;
+            if (sim == null) return false;
+            if (!actor.RouteToDynamicObjectRadius(es.Target, 2f, null, Route.RouteOption.UseMostDirectPath)) return false;
+            if (sim.HasBeenDestroyed || !FirefighterSituation.IsSimOnFire(sim)) return false;
+            if (sim.CurrentInteraction is Sim.BeExtinguished) return false;
+            es.CancellableByPlayer = false;
+            Sim.BeExtinguished be = Sim.BeExtinguished.Singleton.CreateInstance(actor, sim, new InteractionPriority(InteractionPriorityLevel.Fire, 10f), false, false) as Sim.BeExtinguished;
+            be.ExtinguishInst = es;
+            be.LinkedInteractionInstance = es;
+            sim.InteractionQueue.AddNext(be);
+            actor.LoopIdle();
+            while (!actor.WaitForExitReason(Sim.kWaitForExitReasonDefaultTime, ExitReason.Default) && !sim.HasBeenDestroyed && !es.PutOut) { }
+            if (!es.PutOut || sim.HasBeenDestroyed) return false;
+            sim.BuffManager.PauseBuff(BuffNames.OnFire);
+            sim.BuffManager.PauseBuff(BuffNames.Torched);
+            be.BeingPutOut = true;
+            es.mCurrentStateMachine = StateMachineClient.Acquire(actor, "Extinguish");
+            es.mCurrentStateMachine.SetActor("x", actor);
+            es.mCurrentStateMachine.SetParameter("isFireman", true);
+            es.mCurrentStateMachine.EnterState("x", "Enter");
+            es.BeginCommodityUpdates();
+            es.AnimateSim("Extinguish");
+            PatchCounters()[kFbr]++;
+            bool done = es.DoTimedLoop(FirePutOutCore.BraveTime(FbrEaTime(), FbrMult()));
+            bool keepsClothes = sim.OccultManager.DisallowClothesChange() || sim.BuffManager.DisallowClothesChange(OutfitCategories.Singed);
+            if (done)
+            {
+                if (!keepsClothes)
+                    while (!be.OutfitReady && !sim.HasBeenDestroyed) Simulator.Sleep(5u);  // the fireputout alarm sets a flag nobody else can
+                sim.AddExitReason(ExitReason.Finished);
+            }
+            else sim.AddExitReason(ExitReason.CanceledByScript);
+            es.EndCommodityUpdates(done);
+            EventTracker.SendEvent(EventTypeId.kExtinguisehdSim, actor, sim);
+            es.AnimateSim("Exit");
+            ActiveTopic.AddToSim(actor, "General Thank");
+            return done;
         }
 
         static bool FpoOn(bool household) { return ShortcutOn(household ? "fireputouthh" : "fireputout"); }
@@ -69,7 +141,11 @@ namespace Ts3Fixes
                 try { row = FpoEnter((InteractionInstance)(object)this); }
                 catch (ResetException) { throw; }
                 catch (Exception) { PatchCounters()[kFpo + 6]++; }
-                try { return RunOrig(); }
+                bool brave = false;
+                try { brave = FbrTake((InteractionInstance)(object)this); }
+                catch (ResetException) { throw; }
+                catch (Exception) { PatchCounters()[kFbr + 2]++; brave = false; }
+                try { return brave ? FbrRun((Sim.ExtinguishSim)(object)this) : RunOrig(); }
                 finally { if (row != null) row.Ended = true; }  // the alarm does the rest; nothing here yields
             }
             public bool RunOrig() { return false; } // receives Sim.ExtinguishSim.Run()'s original body
@@ -183,6 +259,23 @@ namespace Ts3Fixes
                 if (!s.BuffManager.HasAnyElement(BuffNames.OnFire, BuffNames.Torched)) continue;
                 FpoUnpause(s, FpoOn(IsPlayerSim(s)), kFpo + 3);
             }
+        }
+
+        public static object FireBraveCheck(string what)
+        {
+            int[] c = PatchCounters();
+            if (what == "run")
+            {
+                bool ok = FirePutOutCore.BraveTime(15f, 0.5f) == 7.5f && FirePutOutCore.BraveTime(15f, 0f) == 15f
+                    && FirePutOutCore.BraveTake(true, true, 15f, 0.5f)
+                    && !FirePutOutCore.BraveTake(true, false, 15f, 0.5f)   // control: not Brave, EA's body
+                    && !FirePutOutCore.BraveTake(true, true, 15f, 1f)      // control: multiplier 1 changes nothing, EA's body
+                    && !FirePutOutCore.BraveTake(false, true, 15f, 0.5f);  // control: switch off
+                return "FireBraveCheck run: rules " + (ok ? "ok" : "WRONG") + ", tunables " + (sFpoTime != null && sFbrMult != null ? "ok" : "MISSING")
+                    + ", EA time " + FbrEaTime() + " x " + FbrMult() + ", live " + CkLive("firebrave");
+            }
+            return "FireBraveCheck result: Brave-time runs " + c[kFbr] + ", would " + c[kFbr + 1] + " (off), errors " + c[kFbr + 2]
+                + ", switches firebrave " + (ShortcutOn("firebrave") ? "on" : "off") + " firebravehh " + (ShortcutOn("firebravehh") ? "on" : "off");
         }
 
         public static object FirePutOutCheck(string what)

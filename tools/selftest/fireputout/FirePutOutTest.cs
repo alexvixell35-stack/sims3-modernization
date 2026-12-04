@@ -32,6 +32,25 @@ static class FirePutOutTest
         Check(FirePutOutCore.Household(true, false) && FirePutOutCore.Household(false, true) && FirePutOutCore.Household(true, true), "household on either side: hh switch");
         Check(!FirePutOutCore.Household(false, false), "NPC pair: plain switch");
 
+        // firebrave: EA's time x EA's multiplier (defaults 15 and 0.5)
+        Check(FirePutOutCore.BraveTime(15f, 0.5f) == 7.5f, "Brave time = 15 x 0.5");
+        Check(FirePutOutCore.BraveTime(15f, 0f) == 15f && FirePutOutCore.BraveTime(15f, -1f) == 15f, "unusable multiplier keeps EA's time");
+        Check(FirePutOutCore.BraveTime(20f, 0.25f) == 5f, "tuned values are followed");
+        Check(FirePutOutCore.BraveTake(true, true, 15f, 0.5f), "Brave helper: the run with EA's computed time");
+        Check(!FirePutOutCore.BraveTake(true, false, 15f, 0.5f), "control: other helpers run EA's body");
+        Check(!FirePutOutCore.BraveTake(true, true, 15f, 1f), "control: multiplier 1 changes nothing, EA's body");
+        Check(!FirePutOutCore.BraveTake(false, true, 15f, 0.5f), "control: switch off");
+        // firegonetile
+        Check(FirePutOutCore.GoneTileTime(true, true, 15f) == 0f, "destroyed tile: no spraying time");
+        Check(FirePutOutCore.GoneTileTime(true, false, 15f) == 15f, "control: live tile keeps EA's time");
+        Check(FirePutOutCore.GoneTileTime(false, true, 15f) == 15f, "control: switch off");
+        // firewatchlist: on, finished, result, listed
+        Check(FirePutOutCore.WatchRemove(true, true, false, true), "watch returned false: removed");
+        Check(FirePutOutCore.WatchRemove(true, false, false, true), "watch threw: removed");
+        Check(!FirePutOutCore.WatchRemove(true, true, true, true), "control: a watch that ran keeps EA's list");
+        Check(!FirePutOutCore.WatchRemove(true, true, false, false), "control: EA already removed the Sim");
+        Check(!FirePutOutCore.WatchRemove(false, true, false, true), "control: switch off");
+
         if (sFails > 0) { Console.WriteLine("fireputout selftest: " + sFails + " FAIL"); Environment.Exit(1); }
         Console.WriteLine("fireputout selftest: ok");
     }

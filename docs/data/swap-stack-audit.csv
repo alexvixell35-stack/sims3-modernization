@@ -1456,3 +1456,5 @@ PrivacyShooHook.InitHook,sPvClear,Init,PrivacyShoo.cs,InitOrig,?,not found in th
 FpoRunHook.RunHook,Sim.ExtinguishSim,Run,FirePutOut.cs,RunOrig,yes,,fireputout (docs/982),"keep, stub remap (SavedStacks.cs)"
 FffFireHook.FailHook,FirefighterSituation.ExtinguishFire,FailedToExtinguish,FireFalseFail.cs,FailOrig,yes,,firefalsefail (docs/982),"keep, stub remap (SavedStacks.cs)"
 FffSimHook.FailHook,FirefighterSituation.ExtinguishSim,FailedToExtinguish,FireFalseFail.cs,FailOrig,yes,,firefalsefail (docs/982),"keep, stub remap (SavedStacks.cs)"
+FgtTimeHook.TimeHook,Fire,TimeToExtinguish,FireSmallFixes.cs,TimeOrig,no,no path to a yield in 1 overload(s),firegonetile (docs/982),keep
+FwlRunHook.RunHook,FireSource.WatchFire,Run,FireSmallFixes.cs,RunOrig,yes,,firewatchlist (docs/982),"keep, stub remap (SavedStacks.cs)"

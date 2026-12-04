@@ -1049,6 +1049,12 @@ namespace Ts3Fixes
         [Tunable] public static bool kFirePutOut = false;    // fireputout (docs/982): a put-out that stops after EA paused the burning Sim's OnFire / Torched timers no longer leaves them frozen, and the helper's wait for the singed outfit is bounded; NPC helper and NPC burning Sim; off until proven (FirePutOut.cs)
         [Tunable] public static bool kFirePutOutHh = false;  // fireputouthh (docs/982): the same when the helper or the burning Sim is in the household; off until proven
         [Tunable] public static bool kFireFalseFail = false; // firefalsefail (docs/982): the fire department no longer counts a fire or Sim that is already out, or a stale state callback, as "can't reach"; off until proven (FireFalseFail.cs)
+        [Tunable] public static bool kFireBrave = false;       // firebrave (docs/982): a Brave / OddlyPowerful Sim puts another Sim out in EA's computed time (kTimeToExtinguishSim x kBraveSimExtinguishMultiplier); EA computes it and loops for the unscaled time; NPC pair; off until proven (FirePutOut.cs)
+        [Tunable] public static bool kFireBraveHh = false;     // firebravehh: the same when the helper or the burning Sim is in the household
+        [Tunable] public static bool kFireGoneTile = false;    // firegonetile (docs/982): a Sim no longer sprays a fire tile that was destroyed while it walked there; NPCs; off until proven (FireSmallFixes.cs)
+        [Tunable] public static bool kFireGoneTileHh = false;  // firegonetilehh: the same for household Sims
+        [Tunable] public static bool kFireWatchList = false;   // firewatchlist (docs/982): a Sim whose watch-the-fire walk failed leaves the fire's watcher list, so it can react to the fire again; NPCs; off until proven (FireSmallFixes.cs)
+        [Tunable] public static bool kFireWatchListHh = false; // firewatchlisthh: the same for household Sims
         [Tunable] public static bool kAptGasLeak = true;     // aptgasleak (docs/863): an earthquake gas leak on a stove inside a hidden apartment unit (nobody can reach it) is dropped instead of holding the job open
         [Tunable] public static bool kAptPossess = true;     // aptpossess (docs/863): a ghost-hunter spirit that hops after a failed exorcise never lands in a hidden apartment unit
         [Tunable] public static bool kFireDoorKeep = true;     // firedoorkeep (docs/864): a firefighter job's end keeps the lot's own door locks (EA's large-fire cleanup unlocks every door) and undoes the job's locks after other job types

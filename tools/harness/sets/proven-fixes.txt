@@ -176,5 +176,5 @@
 #   lanewaitspothh
 # cartrip (docs/693), default off at the 2026-12-03 import, not proven: placement proven in game (SV, BP), no CPU gain (docs/693 §5):
 #   cartrip cartriplog
-# docs/982 fireputout fireputouthh firefalsefail (post/fire2-1204), default off, built from code, not yet run in game (exempt from forced repro, see fix-repro-check):
-#   fireputout fireputouthh firefalsefail
+# docs/982 fireputout fireputouthh firefalsefail firebrave firebravehh firegonetile firegonetilehh firewatchlist firewatchlisthh (post/fire2-1204), default off, built from code, not yet run in game (exempt from forced repro, see fix-repro-check):
+#   fireputout fireputouthh firefalsefail firebrave firebravehh firegonetile firegonetilehh firewatchlist firewatchlisthh

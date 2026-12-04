@@ -1,6 +1,6 @@
 # 982: Fire, second pass: put-outs that never end (`fireputout`) and false "can't reach" (`firefalsefail`)
 
-2026-12-04 (UTC). Static: EA code read in a local decompile (not committed), run logs from ~1,280 runs. Three switches
+2026-12-04 (UTC). Static: EA code read in a local decompile (not committed), run logs from ~1,280 runs. Nine switches
 built, default off, **built from code, not yet run in game**. Follows docs/570, 681, 862-868 (firefighter career), docs/941
 (emergency lag), docs/995 (`firereplanmemo`), docs/546 §10.1 (`petfireplan`); none of that is redone here.
 
@@ -75,6 +75,40 @@ is steered, so there is no `hh` variant. `FireFalseFail.cs`, `FireFalseFailCore.
 To prove in game: a kitchen fire of 6+ tiles, the fire department called, a household Sim putting tiles out next to the
 firefighter. Off: "can't reach" notices with every tile reachable. On: `firefalsefail_fire_gone` counts, no notice.
 
+## 3a. `firebrave` / `firebravehh`: EA's unused Brave multiplier
+
+[verified] `Sim.ExtinguishSim.Run` copies `kTimeToExtinguishSim` (15) into a local and multiplies the local by
+`kBraveSimExtinguishMultiplier` (0.5) for a Brave or OddlyPowerful helper. The tunable's own comment: "Multiplier on the
+amount of time it takes a Brave Sim to extinguish another Sim. If set to 0.5f, a Brave Sim extinguishes twice as fast."
+The next line calls `DoTimedLoop(kTimeToExtinguishSim)`: the local is never read, so the multiplier does nothing.
+
+Fix (`FirePutOut.cs`, counters 7176-7178): the timed loop's argument is read inside EA's body with no call to hook
+between, so for a Brave / OddlyPowerful helper the hook of §2 runs `FbrRun`, the same steps in the same order with the
+time EA computed (both tunables are read live, so tuning mods are followed). Every other helper runs EA's body.
+`FbrRun`'s outfit wait also ends when the burning Sim is deleted. `firebravehh` when either Sim is in the household.
+This changes gameplay as EA intended it: such a put-out takes 7.5 sim-minutes, not 15 (owner decision 2026-12-04).
+
+## 3b. `firegonetile` / `firegonetilehh`: spraying a tile that is gone
+
+[verified] After the walk, `ExtinguishBase.RemoveFire` tests the tile only for `UseCount != 0` (someone else is on it: go
+on to the next tile). A tile destroyed during the walk has `UseCount` 0, so the Sim sprays the empty spot for the full
+`Fire.TimeToExtinguish` (15 sim-minutes for a full fire, 5 for a smolder).
+
+Fix (`FireSmallFixes.cs`, counters 7180-7182): `Fire.TimeToExtinguish` answers 0 for a destroyed tile. EA's timed loop
+ends on its next tick and the Sim goes on to the next tile, as it does for a tile in use. Not changed: EA's code after
+the loop still runs for that tile (its second `ExtinguishFire` call and the `kFirefighterPutOutFire` event), so the tile
+still counts as put out by that Sim. Removing that needs a hook inside `Run`.
+
+## 3c. `firewatchlist` / `firewatchlisthh`: a failed watch stays in the watcher list
+
+[verified] `FireSource.WatchFire.Run` adds the Sim to `mSimsWatchingFire` first. Its three failed-route exits (route to
+an outdoor fire, route to the front door or mailbox, turn to face) return false without removing it; the exit for a
+Brave / Daredevil Sim who will not watch does remove it. `FireSource.FireReaction` skips every Sim in the list, so a Sim
+whose walk failed no longer reacts to that fire, and the list's count picks the road spots of later watchers.
+
+Fix (`FireSmallFixes.cs`, counters 7184-7186): a watch that returns false or throws removes its Sim from the list. A
+watch that ran keeps EA's list.
+
 ## 4. Siblings
 
 Rules in `tools/static/semgrep-fire2/` (run with `--no-git-ignore --max-target-bytes 0` on the decompile; `Sim.cs` is
@@ -99,18 +133,19 @@ with their own animation or load [inferred, not read one by one]. Leads, a flag 
 | # | Where | What | Why not built |
 |---|---|---|---|
 | 1 | `Fire.GetObjectsOnFireTile` | a 2 m object query plus fire positions per object, from every tile's spread / burn alarms; 39 alarm rows of 20-76 ms | performance; needs a measured run (docs/941 track) |
-| 2 | `ExtinguishBase.RemoveFire` | a tile destroyed during the walk is still sprayed for the full time, then `ExtinguishFire` runs on it and `kFirefighterPutOutFire` is sent | needs a hook inside `Run`; visible but harmless |
+| 2 | `ExtinguishBase.RemoveFire` | the spraying of a destroyed tile is built (§3b); its put-out event is still sent | needs a hook inside `Run` |
 | 3 | `ExtinguishBase.Run` | the chain stops at the first route that fails while walked (docs/862 row 2) | by design / not confirmed |
-| 4 | `Sim.ExtinguishSim.Run` | the Brave multiplier is computed into a local and the timed loop uses the unscaled 15 minutes | changes timing; owner decision |
+| 4 | `Sim.ExtinguishSim.Run` | the Brave multiplier | built (§3a) |
 | 5 | `FirefighterSituation.HangAroundThenExtinguish.Init` | the `as RouteCloseToFire` result is used with no null test | no path to null found |
-| 6 | `FireSource.WatchFire.Run` | a failed route returns without removing the Sim from `mSimsWatchingFire`; the non-emergency watch loop has no exit callback when the fire ends [inferred] | needs a run with 10+ tiles and passers-by |
-| 7 | `FireManager.UnregisterFire` | insurance is paid from `mHouseholdValuePreFire`, which is only set when the lot's household is active at the first tile | effect small [inferred] |
+| 6 | `FireSource.WatchFire.Run` | the watcher list is built (§3c); the non-emergency watch loop has no exit callback when the fire ends [inferred] | needs a run with 10+ tiles and passers-by |
+| 7 | `FireManager.UnregisterFire` | insurance is paid from `mHouseholdValuePreFire`, which is only set when the lot's household is active at the first tile | EA's intent for other households is not clear from the code; not built |
 | 8 | `Firefighter.NeedsAssignment` | `HasBeenRequestedOnce` survives a firefighter who exits another way (docs/570 row 7) | open from docs/570 |
 | 9 | `FireManager.RemoveAllFires` | loops `mFires` while tiles are destroyed | ruled out [inferred]: `Dispose` runs later as its own task (docs/74 §11: every sampled Dispose has no script caller), and EA's reaper path relies on it |
 | 10 | `FireFightingJob.SetupTask`, `GoToOccupationJobLocation` (docs/968 §5) | not reached in this pass | - |
 
 ## 6. Checks
 
-- `node tools/selftest/fireputout/run.ts`, `node tools/selftest/firefalsefail/run.ts` (rules, offline).
-- In game: `FirePutOutCheck run`, `FireFalseFailCheck run` (rules, handles, live swaps); agent read-back
-  `fireputout_*`, `firefalsefail_*`.
+- `node tools/selftest/fireputout/run.ts` (also the rules of §3a-§3c), `node tools/selftest/firefalsefail/run.ts`.
+- In game: `FirePutOutCheck run`, `FireBraveCheck run`, `FireSmallFixesCheck run`, `FireFalseFailCheck run` (rules,
+  handles, live swaps); agent read-back `fireputout_*`, `firebrave_*`, `firegonetile_*`, `firewatchlist_*`,
+  `firefalsefail_*`.
