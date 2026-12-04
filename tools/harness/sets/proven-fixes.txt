@@ -33,6 +33,7 @@
 #   savecleanupaggressive seasonsdeadsim showstagethrowables simrefsdeadsim
 # gameplay fixes not proven yet: opt-in until verified, or built with no recorded in-game off/on verdict:
 #   simresetalarms
+#   wwagonexit burglarreact copbreakleave timetravelleave
 #   firegreet
 # rinkexit (EA skater exit-queue ghost) is ON by default since the 2026-11-28 Dalexlol #765 import, so no longer listed
 # surfline (EA surf-line ghost id) is ON by default since the 2026-11-28 Dalexlol #766 import, so no longer listed

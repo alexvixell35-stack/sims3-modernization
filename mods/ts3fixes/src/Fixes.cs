@@ -191,6 +191,7 @@ namespace Ts3Fixes
             ApplyUpgradeFailAlarm();    // docs/567 §1 (UpgradeFailAlarm.cs)
             ApplyRepairTimeCache();    // docs/567 §2 (RepairTimeCache.cs)
             ApplyBurglarIdle();    // docs/568 §1 (BurglarIdle.cs)
+            ApplySituWatch();      // docs/964 (SituWatch.cs): wwagonexit, burglarreact, copbreakleave, off by default
             ApplyBurglarApt();     // docs/866 (BurglarApt.cs)
             ApplyGigWaitLeave();    // docs/568 §2 (GigWaitLeave.cs)
             ApplySculptPose();    // docs/568 §3 (SculptPose.cs)
@@ -939,6 +940,8 @@ namespace Ts3Fixes
         // [2548-2549] picniccamera (PicnicCamera.cs, docs/566 §5): picnic Serve map-view callbacks removed / errors.
         // [2550-2552] upgradefailalarm (UpgradeFailAlarm.cs, docs/567 §1): pending failed-upgrade cancel alarms removed at booking / at restart / errors.
         // [2553-2555] repairtimecache (RepairTimeCache.cs, docs/567 §2): stale repair times dropped / own time while another Sim repairs / errors.
+        // [6380-6389] situwatch (SituWatch.cs, docs/964; 6390-6419 spare): wagons exited / burglar alarm left / burglar pet back to
+        // stealing / cop left (teen) / cop left (kegger) / watches armed / armed at world load / idle ticks / errors / time traveler teleported away.
         // [2556-2558] burglaridle (BurglarIdle.cs, docs/568 §1): burglar leaves with no household / after a fire reaction that did not leave / errors.
         // [2195-2198] burglarapt (BurglarApt.cs, docs/866): burglar loot answers turned to no in hidden / public apartment rooms / would be with the switch off / spare / errors.
         // [2559-2561] gigwaitleave (GigWaitLeave.cs, docs/568 §2): Stylist / Singer gig wait pulses stopped after their own timeout leave / errors.
@@ -1877,7 +1880,7 @@ namespace Ts3Fixes
         // [5120-5123] castfill (CastFill.cs, docs/875; reserved 2026-11-29 after lanewaitspot 5110-5119): fills run by the hook / tiles added / yields / debug-only name builds skipped
         // [5110-5116] lanewaitspot (LaneWaitSpot.cs, docs/686 �49; 5117-5119 spare): lane waits whose waiting-spot walk had a failed plan / waited where they
         // stood (on) / would (off) / exempt (household without lanewaitspothh) / of the waits in place: got the lane / gave up / errors.
-        const int kCounterSlots = 5320;  // 5220-5227 rhimportcache (#819, docs/692); 5310-5319 dnpsubjzero (#832, docs/695); 5124-5127, 5140-5141 owresethidden (#806, below 5260), 5128-5139 rhexitshare (#805); 5260: followveh 5250-5259 (post/followveh-1202); 4960 from #752 (nextplan 4940-4959); 5110: doorseat 4980-4999, sinkfree 5000-5019 and 5080-5089, seatclash 5020-5039, fridgeshare 5040-5059, mopclaim 5060-5079, familybath 5090-5099, cleandefer 5100-5109 (other branches)
+        const int kCounterSlots = 6420;  // 6380-6419 situwatch (post/situ-1204, docs/964); 5220-5227 rhimportcache (#819, docs/692); 5310-5319 dnpsubjzero (#832, docs/695); 5124-5127, 5140-5141 owresethidden (#806, below 5260), 5128-5139 rhexitshare (#805); 5260: followveh 5250-5259 (post/followveh-1202); 4960 from #752 (nextplan 4940-4959); 5110: doorseat 4980-4999, sinkfree 5000-5019 and 5080-5089, seatclash 5020-5039, fridgeshare 5040-5059, mopclaim 5060-5079, familybath 5090-5099, cleandefer 5100-5109 (other branches)
         // [5090-5099] familybath (FamilyBath.cs, docs/686 §44; reserved 2026-11-27): household members let in / would / joined Sim accepted /
         // modest / not family / door locked by the player / let in on screen / errors / lines / planner asks answered open.
         // [4590-4595] readwalk (ReadWalk.cs, docs/686 §22): walks to the sit slot instead of the 3-5 m walk / while the child gets in / would, off /
@@ -2392,6 +2395,10 @@ namespace Ts3Fixes
                 case "upgradefailalarm": return Instantiator.kUpgradeFailAlarm;
                 case "repairtimecache": return Instantiator.kRepairTimeCache;
                 case "burglaridle": return Instantiator.kBurglarIdle;
+                case "wwagonexit": return Instantiator.kWwagonExit;  // off (SituWatch.cs, docs/964 s3.1)
+                case "burglarreact": return Instantiator.kBurglarReact;  // off (SituWatch.cs, docs/964 s3.2)
+                case "copbreakleave": return Instantiator.kCopBreakLeave;  // off (SituWatch.cs, docs/964 s3.3)
+                case "timetravelleave": return Instantiator.kTimeTravelLeave;  // off (SituWatch.cs, docs/964 s3.4)
                 case "burglarapt": return Instantiator.kBurglarApt;
                 case "gigwaitleave": return Instantiator.kGigWaitLeave;
                 case "sculptpose": return Instantiator.kSculptPose;

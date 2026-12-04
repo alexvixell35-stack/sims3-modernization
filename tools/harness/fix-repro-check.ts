@@ -25,6 +25,10 @@ const MONO ='Mono offload, parked: no Mono game runs allowed now (memory mono-pa
 const DEADSIM = 'opt-in, Dalexlol leak stress (#40, al342-al358)';
 // Switches with no repro on purpose. Dead ends: "dead end: <evidence>"; diagnostics; parked work.
 export const EXEMPT: Record<string, string> = {
+  wwagonexit: 'docs/964 §3.1: stuck-state watch, rule SituWatchCore.Decide in tools/selftest/situwatch; a forced repro needs a welcome wagon whose visits fail (agent step not built yet), spool job s1820 natural',
+  burglarreact: 'docs/964 §3.2: same watch (tools/selftest/situwatch); a forced repro needs a burglar plus a deleted alarm or a reset guard pet (agent step not built yet)',
+  timetravelleave: 'docs/964 §3.4: same watch (tools/selftest/situwatch); a forced repro needs a time traveler whose leave is cancelled (agent step not built yet)',
+  copbreakleave: 'docs/964 §3.3: same watch (tools/selftest/situwatch); a forced repro needs a teen-party / juice-kegger police call with the teen away (agent step not built yet)',
   rhimportcache: 'load-time cache during the world-file character import (docs/130): measured by new-game load A/B on Sims University, not a forced live-mode repro',
   rhimportcacheverify: DIAG,
   lanewaitspot: 'docs/686 §49: stair_trial A/B s716 (docs/871 cases, agent step on post/stairstack-1128, not on main yet); a forced repro needs that step',

@@ -525,6 +525,10 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
     <kUpgradeFailAlarm value="True" />
     <kRepairTimeCache value="True" />
     <kBurglarIdle value="True" />
+    <kWwagonExit value="False" />
+    <kBurglarReact value="False" />
+    <kCopBreakLeave value="False" />
+    <kTimeTravelLeave value="False" />
     <kBurglarApt value="True" />
     <kGigWaitLeave value="True" />
     <kSculptPose value="True" />
