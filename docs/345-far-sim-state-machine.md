@@ -562,7 +562,7 @@ covers each row].
 | live, running | runs | runs | runs | everything |
 | paused | no | no (sim tick does not advance, nothing comes due) | no | hooks queue I7 / I8 requests by id; drained in (tick, id) order on the first running tick; counter `farsimSkippedPaused` |
 | CAS, Build / Buy, Edit Town | no | no | no | as paused; entering Build / Buy or Edit Town on a lot is a near trigger for Sims placed on it, queued |
-| loading screen, world load | no | no | no | table reset, sidecar read, `CleanOnLoad` (docs/343 §7) |
+| loading screen, world load | no | no | no | table reset, sidecar read, `CleanOnLoad` (docs/343 §7); with `farsimloadbatch` (FS-12, docs/355 §8.7) also the first boundary pass with the dwell credit, and parks at the park point until the first running frame |
 | save in progress | no | no | flush only (§9.4) | flush |
 | travel start, quit to menu, world shutdown | no | no | T15 reason `quit` for all, at once, then table reset | restore and reset only |
 | main menu | no | no | no | nothing; tables empty (`farsimRecords` = 0) |
@@ -662,6 +662,9 @@ All default off. Names follow docs/324 §1.2 and docs/332; registry rows and ini
 | `farsimwork` (own switch for `FarWork` / `FarSchool`; default 0 in the first build and after) | EA runs shifts through `eaPush` (§6.2). On = computed shifts (T7-T9). Goes on by default only after M20 shows a clear gain and the correctness queue passes |
 | `farsimvisit` | T14 never fires; a pending `VisitProposed` takes T17 |
 | `farsimdrift` | no drift computed or applied |
+| `farsimprebuild` (FS-12) | no build ahead of a go-live; the restore builds what it needs |
+| `farsimloadbatch` (FS-12) | the first pass after a load runs in slices in play; no dwell credit, no park before the first running frame |
+| `farsimvisitlive` (FS-12) | a `FarVenue` lot near a viewer starts no go-live; no visit push after T18 (a T16 Sim goes live and starts from idle) |
 | `farhold` (shared with the far-object model, docs/346) | no alarm is held, so no T4 (§6.5) |
 | `farsimt4` | stage 2b (SD-4); stays off even with `farsim` on (docs/324 decision 5) |
 | `[Diag] FarTrace` (DT-2) | no trace file |

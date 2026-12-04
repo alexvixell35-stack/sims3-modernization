@@ -189364,5 +189364,332 @@
         "note": "back to the defaults (off)"
       }
     ]
+  },
+  {
+    "id": "farsim-fs12-prebuild",
+    "bug": "Go-live hitch (docs/324 §6.3, §6.4): a far Sim builds its body or waiting outfit in the frame it goes live; at a load the first pass is sliced into the first frames of play",
+    "fix": "ts3fixes FarSimVisit.cs / FarSimVisitCore.cs (FS-12 of docs/340 §6.3, docs/355 §8.7) over FS-5..FS-14; switches farsim + farsimt3 + farhold + farsimring plus farsimprebuild, then farsimloadbatch, all default off; prebuild through FS-5 FarSimBuild and UnseenOutfitDefer only, inside FS-11's GoLiveOpsPerFrame",
+    "save": "Baseline-BP",
+    "note": "1 round off/on. Forced Sims park; the camera lerps onto them (FS-11 sweep \"in\"); parked Sims under PrebuildLeadMs of time-to-view are prebuilt with the budget left, then restored. Then a save and reload with farsimloadbatch on: the window opens under the loading screen and closes at the first running frame. Never selects an NPC. NOT RUN.",
+    "expect": "every result step passes",
+    "steps": [
+      {
+        "cmd": "patches",
+        "args": {
+          "farsim": true,
+          "farsimshadow": false,
+          "farsimt3": false,
+          "farhold": false,
+          "farsimring": false,
+          "farsimprebuild": false,
+          "farsimloadbatch": false,
+          "farsimvisitlive": false
+        },
+        "waitS": 2,
+        "note": "off arm: farsimt3, farhold, farsimring and the FS-12 switches off (farsim on, shadow off)"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarSimVisitCheck",
+          "args": [
+            "expect broken"
+          ]
+        },
+        "waitS": 1,
+        "note": "off: throws unless the FS-12 switches are off, nothing prebuilt, no window"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "farsimt3": true,
+          "farhold": true,
+          "farsimring": true,
+          "farsimprebuild": true
+        },
+        "waitS": 1,
+        "note": "on arm: farsim + farsimt3 + farhold + farsimring + farsimprebuild"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarSimShadow",
+          "args": [
+            "start"
+          ]
+        },
+        "waitS": 40,
+        "mustMatch": "farsim: shadow started, model v",
+        "note": "live driver up; viewers sampled every far frame"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarSimCorrectCheck",
+          "args": [
+            "force-arm 6"
+          ]
+        },
+        "waitS": 90,
+        "note": "forced go-far through the real path (dwell skipped only); parks at most GoFarOpsPerFrame a frame"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarSimCorrectCheck",
+          "args": [
+            "parked expect fixed"
+          ]
+        },
+        "waitS": 1,
+        "note": "on: throws unless at least one forced Sim parked"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarSimVisitCheck",
+          "args": [
+            "arm"
+          ]
+        },
+        "waitS": 1,
+        "note": "base counters"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarSimRingCheck",
+          "args": [
+            "sweep-arm"
+          ]
+        },
+        "waitS": 1,
+        "note": "camera home target"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarSimRingCheck",
+          "args": [
+            "in"
+          ]
+        },
+        "waitS": 10,
+        "note": "camera lerps to the parked Sims: prebuilds on the approach, then ring restores"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarSimVisitCheck",
+          "args": [
+            "prebuild expect fixed"
+          ]
+        },
+        "waitS": 1,
+        "note": "on: throws unless prebuilds > 0, restores found prebuilt > 0, budget over 0, nothing half built"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarSimRingCheck",
+          "args": [
+            "out"
+          ]
+        },
+        "waitS": 2,
+        "note": "camera home"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "farsimloadbatch": true
+        },
+        "waitS": 1,
+        "note": "load batch on for the reload"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarSimVisitCheck",
+          "args": [
+            "arm"
+          ]
+        },
+        "waitS": 1,
+        "note": "base counters before the load"
+      },
+      {
+        "cmd": "save_game",
+        "args": {
+          "name": "FS12-Load"
+        },
+        "waitS": 5,
+        "note": "FS-7 flush unparks everything before EA saves"
+      },
+      {
+        "cmd": "load_save",
+        "args": {
+          "file": "FS12-Load.sims3",
+          "reload": true
+        },
+        "waitS": 20,
+        "note": "world load: FsStart + FsvLoad under the loading screen"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarSimVisitCheck",
+          "args": [
+            "load expect fixed"
+          ]
+        },
+        "waitS": 1,
+        "note": "on: throws unless a load window opened (and closed once the game runs), no player Sim reached, nothing half built"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "farsimprebuild": false,
+          "farsimloadbatch": false,
+          "farsimvisitlive": false,
+          "farsimring": false,
+          "farsimt3": false,
+          "farhold": false,
+          "farsim": false
+        },
+        "note": "back to the defaults (off)"
+      }
+    ]
+  },
+  {
+    "id": "farsim-fs12-visit",
+    "bug": "Visits (docs/324 §3.9, docs/345 T11 / T16): a far Sim whose modelled venue trip ends at a lot near a viewer never shows up there; EA's visit push after a visit go-live is not made",
+    "fix": "ts3fixes FarSimVisit.cs / FarSimVisitCore.cs (FS-12 of docs/340 §6.3, docs/355 §8.7) over FS-5..FS-14; switches farsim + farsimt3 + farhold + farsimring plus farsimvisitlive, default off; T15 reason visit under VisitLotMax / VisitsPerHour (needs ME-10), then EA's VisitCommunityLot at autonomous priority; never a household-owned lot except through EA's VisitLot test",
+    "save": "Baseline-BP",
+    "note": "1 round off/on. Forced Sims park; \"visit-arm\" takes the lowest parked Sim as FarVenue on the community lot nearest the camera (300 m or more from its parked spot; test override of the model state only) and moves the camera there; the near scan requests the visit, the restore wakes it, EA queues VisitCommunityLot; then Camera.FollowSim on it (never a selection). NOT RUN; EA may refuse the push (closed venue): the log line names the reason.",
+    "expect": "every result step passes",
+    "steps": [
+      {
+        "cmd": "patches",
+        "args": {
+          "farsim": true,
+          "farsimshadow": false,
+          "farsimt3": false,
+          "farhold": false,
+          "farsimring": false,
+          "farsimprebuild": false,
+          "farsimloadbatch": false,
+          "farsimvisitlive": false
+        },
+        "waitS": 2,
+        "note": "off arm: farsimt3, farhold, farsimring and the FS-12 switches off (farsim on, shadow off)"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarSimVisitCheck",
+          "args": [
+            "expect broken"
+          ]
+        },
+        "waitS": 1,
+        "note": "off: throws unless the FS-12 switches are off and no visit is requested"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "farsimt3": true,
+          "farhold": true,
+          "farsimring": true,
+          "farsimvisitlive": true
+        },
+        "waitS": 1,
+        "note": "on arm: farsim + farsimt3 + farhold + farsimring + farsimvisitlive"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarSimShadow",
+          "args": [
+            "start"
+          ]
+        },
+        "waitS": 40,
+        "mustMatch": "farsim: shadow started, model v",
+        "note": "live driver up; viewers sampled every far frame"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarSimCorrectCheck",
+          "args": [
+            "force-arm 6"
+          ]
+        },
+        "waitS": 90,
+        "note": "forced go-far through the real path (dwell skipped only); parks at most GoFarOpsPerFrame a frame"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarSimCorrectCheck",
+          "args": [
+            "parked expect fixed"
+          ]
+        },
+        "waitS": 1,
+        "note": "on: throws unless at least one forced Sim parked"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarSimVisitCheck",
+          "args": [
+            "visit-arm"
+          ]
+        },
+        "waitS": 20,
+        "note": "a parked Sim taken as FarVenue on a community lot; camera there; the scan, restore, wake and push follow"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarSimVisitCheck",
+          "args": [
+            "visit expect fixed"
+          ]
+        },
+        "waitS": 10,
+        "note": "on: throws unless requested > 0, EA queued the push, the Sim is live, no player Sim reached, nothing half built; camera follows it"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarSimVisitCheck",
+          "args": [
+            "unfollow"
+          ]
+        },
+        "waitS": 1,
+        "note": "camera unlocked"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "farsimprebuild": false,
+          "farsimloadbatch": false,
+          "farsimvisitlive": false,
+          "farsimring": false,
+          "farsimt3": false,
+          "farhold": false,
+          "farsim": false
+        },
+        "note": "back to the defaults (off)"
+      }
+    ]
   }
 ]
