@@ -718,6 +718,26 @@ the run showed no error either. Fix: `WspRefresh` starts a fresh pass and minute
 a minute that spans a world load keeps its (long) window. Not rerun yet. The BP job of that run died earlier from a
 native access violation (eip 0) after 15 min with 0 lines too; the crash itself was not looked into here.
 
+Run 2 (2026-12-04, same queue on 087b6755, BP then SV, 30 min natural each): both PASS, 30 lines each, 0 SUMFAIL.
+Every minute of both jobs points the same way: `none` (global timers with no owner) is 78-89 % of the row, Sims 4-11 %,
+objects on real lots under 1 %. Last minute of each:
+
+| | BP | SV |
+|---|---|---|
+| row ms/s (range over 30 min) | 44.1 (37.9-55.9) | 57.4 (42.9-62.5) |
+| passes / min | 1992 | 3668 |
+| `none` ms (share), fires | 2194.2 (83 %), 16963 | 2806.4 (81 %), 28685 |
+| `sim` ms (share), fires | 194.8 (7 %), 2077 | 308.9 (9 %), 2972 |
+| `pulses` ms (share) | 141.7 (5 %) | 109.2 (3 %) |
+| `nonobj` / `object` / `lotless` / `roaming` ms | 16.8 / 9.6 / 13.8 / 16.5 | 62.5 / 22.0 / 35.7 / 0.5 |
+| `rest` ms | 59.8 | 109.3 |
+| yielded | 0 | 1 (>= 2.8 ms) |
+
+The row is about twice docs/331's 20.0-27.5 ms/s. These are two single runs, and other programs may have run on the
+PC, so trust the shares more than the ms. Answer to Q-W2: the world-lot row is mostly ownerless global timers, about
+280 (BP) to 480 (SV) fires a second, not far objects or pulses. Next: split `none` by callback (declaring type and
+method, top entries per minute) to name those timers.
+
 ### 16.3 What it cannot see
 
 - A pass that sleeps (an inline callback or a pulse yields) is dropped: its wall time holds other tasks. `yielded`
