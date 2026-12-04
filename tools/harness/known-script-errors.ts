@@ -5,7 +5,12 @@
 // that body counts as EA's <method>; a frame of the same hook class right above a folded one (a hook body calling its own
 // helper, e.g. BuRouteHook:DoRoute -> AlwRoute -> RouteOrig) folds too; a hook frame without such a callee (a throw in our
 // own code) still never matches. Callers report matches as 'known EA error <id> (ignored)' and count them.
-//   node tools/harness/known-script-errors.ts <ScriptError.xml>...   print the known id (or 'unknown') per file
+// Triage for the queue job summary (triage, triageLines): mod report dumps (known-script-errors.json "dumps": a mod's own
+// status / log text written as a ScriptError file, matched by its first line, never counted as a script error) and
+// "Attempting to yield in a non-yielding context!" errors grouped by their top 3 frames, each group marked for a Ts3Fixes
+// frame on the stack and paired with a "yieldrefuse:" line of the job's ts3native.log ([YieldRefuseDiag], docs/537 §40).
+// Its output holds type and method names, counts and that log line only: never the xml's other text (Sim and user names).
+//   node tools/harness/known-script-errors.ts <ScriptError.xml>... [--log <ts3native.log>]   per file: the known id, 'dump <id>' or 'unknown'; then the triage lines
 //   node tools/harness/known-script-errors.ts --self-check
 import { readFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
@@ -50,6 +55,47 @@ export function matchKnown(xml: string, known: KnownError[] = loadKnown()): Know
     return fs.length > 0 && fs.every(f => EA.test(f)) && k.exception === exception && (!k.message || new RegExp(k.message).test(message))
       && k.frames.length <= fs.length && k.frames.every((w, i) => is(fs[i], w));
   });
+}
+
+export type Dump = { id: string; head: string; why: string; first_seen: string; evidence: string[] };
+export const loadDumps = (path = LIST): Dump[] => JSON.parse(readFileSync(path, 'utf8')).dumps ?? [];
+// a mod report dump: the first text line (xml tags aside) matches a dump head, and the file has no exception line and no stack frame
+export function matchDump(xml: string, dumps: Dump[] = loadDumps()): Dump | undefined {
+  if (/^\s*#\d+:\s*0x[0-9a-f]+/im.test(xml) || parseScriptError(xml).exception) return undefined;
+  const first = xml.split(/\r?\n/).map(l => l.replace(/^(\s*<[^>]*>)+/, '').trim()).find(Boolean) ?? '';
+  return dumps.find(d => new RegExp(d.head).test(first));
+}
+
+export const YIELD_MSG = 'Attempting to yield in a non-yielding context!';
+export type YieldGroup = { top: string[]; n: number; hook: boolean; refuse: string };
+// 'Sims3.Gameplay.Services.Sims3.Gameplay.Services.Services:Simulate' -> 'Services:Simulate' (identifier characters only)
+const shortFrame = (f: string) => f.replace(/[^\w.+:<>\[\],`]/g, '').replace(/^.*\.(?=[^.:]*:)/, '');
+const methodTail = (s: string) => s.split(/[^\w]+/).filter(Boolean).slice(-2).join(':');
+export function triage(xmls: string[], nativeLog = '', dumps: Dump[] = loadDumps()): { dumps: Record<string, number>; yields: YieldGroup[] } {
+  const d: Record<string, number> = {}, groups = new Map<string, YieldGroup>();
+  for (const x of xmls) {
+    const dump = matchDump(x, dumps);
+    if (dump) { d[dump.id] = (d[dump.id] ?? 0) + 1; continue; }
+    const p = parseScriptError(x);
+    if (!p.message.includes(YIELD_MSG)) continue;
+    const top = p.frames.slice(0, 3).map(shortFrame), key = top.join(' < '), g = groups.get(key) ?? { top, n: 0, hook: false, refuse: '' };
+    g.n++; g.hook ||= p.frames.some(f => /^Ts3Fixes\./.test(f)); groups.set(key, g);
+  }
+  // yieldrefuse.cpp: "yieldrefuse: EA yield refused #n (thread t): cause ...; depth ...; in <method> ip 0x..; records: ..." (method names
+  // and numbers only). Per group the first unused line whose throwing method is the group's top frame, else the first unused line.
+  const lines = nativeLog.split(/\r?\n/).filter(l => /^yieldrefuse: EA yield refused #\d+ /.test(l))
+    .map(l => ({ text: l.replace(/^yieldrefuse: EA yield refused /, '').replace(/; records:.*$/, '').slice(0, 240), at: methodTail(/\bin (\S+) ip /.exec(l)?.[1] ?? ''), used: false }));
+  for (const g of groups.values()) {
+    const want = methodTail(g.top[0] ?? ''), same = lines.find(x => !x.used && want && x.at === want), l = same ?? lines.find(x => !x.used);
+    if (l) { l.used = true; g.refuse = `${l.text} (${same ? 'same method' : 'next unused line'})`; }
+  }
+  return { dumps: d, yields: [...groups.values()] };
+}
+export function triageLines(t: ReturnType<typeof triage>): string[] {
+  const out: string[] = [], dn = Object.values(t.dumps).reduce((a, b) => a + b, 0);
+  if (dn) out.push(`${dn} mod report dump(s) written as ScriptError files: not exceptions, not counted (${Object.entries(t.dumps).map(([k, n]) => `${k} ${n}`).join(', ')})`);
+  for (const g of t.yields) out.push(`yield in a non-yielding context x${g.n} at ${g.top.join(' < ') || '(no stack)'}; Ts3Fixes frame on the stack: ${g.hook ? 'yes' : 'no'}; yieldrefuse ${g.refuse || 'line: none in ts3native.log'}`);
+  return out;
 }
 
 // only when run directly: save-matrix.ts imports this module
@@ -158,8 +204,42 @@ if (argv[0] === '--self-check') {
   assert.equal(matchKnown(msg(xml(ae, [sim + 'LoopIdle', ...simTail]), loopMsg), known)?.id, 'ea-worldquit-loopidle-no-task', 'all-EA LoopIdle stack is known');
   assert.equal(matchKnown(msg(xml(ae, idle), loopMsg.replace('0x0000000000000000', '0x48ee0034e9d68571')), known), undefined, 'a real cross-thread call (a task id, not 0) is not known');
   assert.equal(matchKnown(msg(xml(ae, idle.map(f => f.replace('NpIdleHook:', 'NpIdle:'))), loopMsg), known), undefined, 'a non-hook ts3fixes frame in the idle chain never matches');
+  // mod report dumps: the first lines the mods' report writers produce (their format strings), with and without an xml wrapper
+  const dumps = loadDumps();
+  assert.ok(dumps.length >= 1 && dumps.every(x => x.id && x.head && x.why && x.first_seen && x.evidence.length) && new Set(dumps.map(x => x.id)).size === dumps.length, 'every dump has id, head, why, first_seen, evidence');
+  const status = '===== WishVariety status =====\nWishVariety 3.04: ledger connected, log on\nhousehold: Some Player Sim, wishes 3\n===== end of status =====\n';
+  const wishLog = '<?xml version="1.0" encoding="utf-8"?>\n<ScriptError>\n<Content>===== WishVariety wish log (periodic) ===== engine 3.04\n-- last 2 events --\n12:01 Some Player Sim wish shown\n===== end of wish log =====\n</Content></ScriptError>';
+  assert.equal(matchDump(status, dumps)?.id, 'wishvariety-dump'); assert.equal(matchDump(wishLog, dumps)?.id, 'wishvariety-dump', 'behind xml tags');
+  assert.equal(matchDump('===== LagScope 2.64 quit report =====\nframes 100\n', dumps)?.id, 'lagscope-report');
+  assert.equal(matchDump('===== OtherMod status =====\n', dumps), undefined, 'a mod that is not listed still counts');
+  assert.equal(matchDump('note\n' + status, dumps), undefined, 'the head must be the first text line');
+  assert.equal(matchDump(status + fr('Sims3.Gameplay.Actors.Sims3.Gameplay.Actors.Sim:Simulate').replace('X', '0') + '\n', dumps), undefined, 'a stack frame: a real error, never a dump');
+  assert.equal(matchDump(status + 'System.NullReferenceException: x\n', dumps), undefined, 'an exception line: never a dump');
+  assert.equal(matchDump(xml(nre, wed), dumps), undefined); assert.equal(matchKnown(status, known), undefined, 'a dump is not a known EA error either');
+  assert.equal(matchDump(status, []), undefined, 'mutation: without the allowlist the same file is not excused');
+  // yield triage: the 2026-11-29 shape (Services.Simulate sim_sleep from ScriptProxy.Simulate, docs/537 §40) and the bar stool stack above
+  const svc = ['Sims3.Gameplay.Services.Sims3.Gameplay.Services.Services:Simulate', 'ScriptCore.ScriptCore.ScriptProxy:Simulate'];
+  const yx = (frames: string[]) => msg(xml(nse, frames), yieldMsg);
+  const refuse = (n: number, m: string) => `yieldrefuse: EA yield refused #${n} (thread 4242): cause state+0x148 clear (not a yieldable state); depth (state+0x140) 1, state+0x148 0; in ${m} ip 0x37; records: [0] fin=0 ${m} [1] fin=0 ScriptCore.ScriptProxy:Simulate`;
+  const log = ['ts3native 0.36.309-m1203 x', refuse(1, 'Sims3.Gameplay.Abstracts.GameObject:FindAvailableExitSlot'), 'gcsize: gc=1', refuse(2, 'Sims3.Gameplay.Services.Services:Simulate')].join('\r\n');
+  const hooked = [exitSlot[0], exitSlot[1] + 'Orig', 'Ts3Fixes.Fixes+BarStoolHook:StateMachineStandAndExit', ...exitSlot.slice(2)];
+  const tri = triage([yx(svc), status, yx(svc), yx(hooked), xml(nre, wed), wishLog], log, dumps);
+  assert.deepEqual(tri.dumps, { 'wishvariety-dump': 2 });
+  assert.deepEqual(tri.yields.map(g => [g.top.join(' < '), g.n, g.hook]), [['Services:Simulate < ScriptProxy:Simulate', 2, false], ['GameObject:FindAvailableExitSlot < ChairBarStool:StateMachineStandAndExitOrig < Fixes+BarStoolHook:StateMachineStandAndExit', 1, true]]);
+  assert.match(tri.yields[0].refuse, /^#2 \(thread 4242\): cause state\+0x148 clear .* in Sims3\.Gameplay\.Services\.Services:Simulate ip 0x37 \(same method\)$/, 'paired by the throwing method, records cut');
+  assert.match(tri.yields[1].refuse, /^#1 .*FindAvailableExitSlot ip 0x37 \(same method\)$/);
+  const lines = triageLines(tri);
+  assert.equal(lines.length, 3); assert.match(lines[0], /^2 mod report dump\(s\) .* not counted \(wishvariety-dump 2\)$/);
+  assert.match(lines[1], /^yield in a non-yielding context x2 at Services:Simulate < ScriptProxy:Simulate; Ts3Fixes frame on the stack: no; yieldrefuse #2 /); assert.match(lines[2], /x1 at GameObject:FindAvailableExitSlot .* Ts3Fixes frame on the stack: yes; /);
+  assert.ok(!lines.join('\n').includes('Some Player Sim') && !lines.join('\n').includes('Sparkling Sands'), 'no name or lot from the xml reaches the summary');
+  const noLog = triage([yx(svc), yx(hooked)], refuse(7, 'Other.Type:Method'), dumps);
+  assert.match(noLog.yields[0].refuse, /^#7 .* \(next unused line\)$/); assert.equal(noLog.yields[1].refuse, '', 'one log line pairs once');
+  assert.match(triageLines(noLog)[1], /yieldrefuse line: none in ts3native\.log$/);
+  assert.deepEqual(triage([xml(nre, wed)], log, dumps), { dumps: {}, yields: [] }, 'another exception is not grouped');
   console.log('known-script-errors self-check: PASS');
 } else if (argv.length) {
-  const known = loadKnown();
-  for (const f of argv) console.log(`${f}: ${matchKnown(readFileSync(f, 'utf8'), known)?.id ?? 'unknown'}`);
+  const known = loadKnown(), li = argv.indexOf('--log'), logFile = li >= 0 ? argv[li + 1] : undefined, files = argv.filter((a, i) => a !== '--log' && (li < 0 || i !== li + 1));
+  const xmls = files.map(f => readFileSync(f, 'utf8'));
+  files.forEach((f, i) => { const dump = matchDump(xmls[i]); console.log(`${f}: ${dump ? 'dump ' + dump.id : matchKnown(xmls[i], known)?.id ?? 'unknown'}`); });
+  for (const l of triageLines(triage(xmls, logFile ? readFileSync(logFile, 'utf8') : ''))) console.log(l);
 }

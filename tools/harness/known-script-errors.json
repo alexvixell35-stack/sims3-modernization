@@ -1,5 +1,21 @@
 {
  "_doc": "Known EA script errors that fire without our code (ScriptError_*.xml / ErrorTrap). Matched by exception type + the top stack frames in order (suffix of 'Namespace.Type:Method'); a stack with any frame outside EA game script (Sims3.Gameplay*, Sims3.SimIFace, Sims3.UI, ScriptCore, System) never matches, except a ts3fixes hook frame (Ts3Fixes.Fixes+*Hook*:<method>) directly below EA's original body renamed <x>Orig: that pair counts as EA's <method> (known-script-errors.ts unhook); optional message = regex on the exception message. Matched errors are reported as 'known EA error <id> (ignored)' and counted, never dropped. Loader + matcher: tools/harness/known-script-errors.ts.",
+ "dumps": [
+  {
+   "id": "wishvariety-dump",
+   "head": "^===== WishVariety (status|wish log \\(.*\\)) =====",
+   "why": "WishVariety writes its status report and its wish log through Simulator.CreateScriptErrorFile, so each one is a ScriptError_*.xml in the game's rotation. A report, not an exception: no exception line, no stack frame",
+   "first_seen": "2026-12-04",
+   "evidence": ["the mod's report writer: first line '===== WishVariety status =====' or '===== WishVariety wish log (<why>) ===== engine <version>', last line '===== end of status =====' / '===== end of wish log ====='"]
+  },
+  {
+   "id": "lagscope-report",
+   "head": "^===== LagScope .+ =====",
+   "why": "LagScope (same author, same report writer) writes its quit report, profiler report, startup probe and idle census the same way",
+   "first_seen": "2026-12-04",
+   "evidence": ["the mod's report writer: first line '===== LagScope <version> quit report =====', '===== LagScope profiler report (periodic #<n>, ...) =====', '===== LagScope startup probe (<version>) ====='"]
+  }
+ ],
  "errors": [
   {
    "id": "ea-wedding-cleanup-nre",
