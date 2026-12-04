@@ -485,6 +485,28 @@ Open for the owner:
 | Not built | `far_fail` (G2 / C8: FS-7's `FailStep` covers the park offline and in `farsim-gf5-abort`), `far_hold_add` (the timer line adds its own alarm), C1 / C2 / C3 / C7 jobs and B1-B6 (FS-11 boundary), G1 / G3 / G4 in game | - |
 | Save compare | No byte compare in the queue: two saves of a running town always differ. The round trip checks the reload in game; `node tools/harness/save-diff.ts FS10-RT-Off FS10-RT-On` by hand must show no resource type only in the on save | - |
 
+### 8.5 Decisions taken by FS-11 (2026-12-04; the owner may override each)
+
+FS-11 builds §2.1-2.3, §2.6, §2.7 and line 7 in `FarSimRing.cs` / `FarSimRingCore.cs` under `farsimring` (default off,
+needs the live driver), and the place move under `farsimplace` (default off). Counters 5300-5309 (docs/registry.md).
+
+| # | Decision | Basis |
+|---|---|---|
+| Viewers | Sampled every far frame (camera target, camera position, every household Sim), speed over the last 4 steps in real ms (`Environment.TickCount`, the only real-time input, §2.2) | §2.1, §2.3 |
+| Near scan | When a viewer moved `NearStepM` 20 from its anchor, at a jump, and once per `BoundaryPassMin`. Grid of 64 m cells over parked Sims only (their object never moves in stage 2a); it is re-synced from the park table whenever the park count or the park total changes, so no exit path needs a hook. A `GoFarPending` Sim (EA's, it moves) is tested by its current position: inside the ring it takes T2 reason `ring`, which restarts its dwell | §2.2 |
+| Ring | `RingMinM` is FS-6's `RingCm` (25, clamped there); lead = speed x `RingLeadMs` 2000, capped at `LeadMax = R_far - GapM - R_live - RingMinM`, so no near hit lies within 50 m of `R_far`. With FS-6's `FarDwellMin >= FlapWindowMin + BoundaryPassMin` this is the §2.5 proof; offline the same sweep without the clamp flaps (`tools/selftest/farsimring`) | §2.3, §2.5 |
+| Jump | A step of `JumpM` 150 in one sample: speed 0 for 4 samples, scan at once; hits restore with reason `observed` (priority 0, line 2's out-of-view rule as for observed), since the model has no `jump` reason and adding one changes the trace format | §2.7 |
+| Spread queue | Budgeted reasons (near, ring, trigger, due, visit) restore in TTV order, ties by id, at most `GoLiveOpsPerFrame` 4 a far frame; forced reasons at once. Parks: at most `GoFarOpsPerFrame` 4 a frame, the rest wait for their next idle pass (counter 5305). Keys through `FarSimShadow "set <key> <n>"` | §2.6, line 7 |
+| Place move | `farsimplace`: a restore that passed lines 1-6 moves the Sim, still hidden and asleep, to the lot of `F(t)` with `GlobalFunctions.PlaceAtGoodLocation` (EA's `World.FindGoodLocation` then `SetPosition` / `SetForward` [verified, decompiled]); refused for a world lot, a lot a household owns (`Lot.Household` set, which includes the Sim's own home: FarHome Sims are never moved), a viewer or household-Sim lot, a lot inside the ring, or a Sim on screen. No route push (line 3 allows only `VisitLot`). What EA does with a sleeping hidden Sim that was moved is [inferred] | §8.1 line 2, §2.8 rule 3 |
+| Repros | `farsim-fs11-sweep` (the camera lerps onto the parked Sims and home 4 times, waits past the dwell, sweeps again; flap 0, late on screen 0, budget over 0), `farsim-fs11-place`. B1-B6 are not separate jobs: B1 / B2 are the sweep, B5 is `farsim-own-clamp` (FS-6) | §5.2 |
+
+Open for the owner:
+
+- Place move onto the Sim's own home lot: the rule "never a lot a household owns" refuses it, so a FarHome Sim is never moved. Allow the
+  Sim's own NPC household's lot?
+- Jumps restore with reason `observed`; a `jump` reason in the model (and the trace) would keep the two apart. Worth a model version bump?
+- Real camera speeds (§8 P6) still unmeasured: `RingLeadMs` 2000 and `NearStepM` 20 are first values.
+
 ## 9. 4x and streamed worlds
 
 - The near detector's cost follows the machine-owned places inside the scan box, not the town: a 4x world with

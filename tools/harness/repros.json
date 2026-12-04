@@ -188892,5 +188892,364 @@
         "note": "back to the defaults (off)"
       }
     ]
+  },
+  {
+    "id": "farsim-fs11-sweep",
+    "bug": "Far-Sim boundary (docs/355 §2.5): a Sim at the edge of the radii must never flap between far and live while viewers cross back and forth",
+    "fix": "ts3fixes FarSimRing.cs / FarSimRingCore.cs (FS-11 of docs/340 §6.3, docs/355 §2) over FS-5..FS-10; switches farsim + farsimt3 + farhold + farsimring (+ farsimplace), all default off",
+    "save": "Baseline-BP",
+    "note": "1 round off/on. Forced Sims park; the camera lerps onto them and home 4 times (CameraController, not hooked: the ring sees it, not FS-9), then stays home 120 s so restored Sims may go far again by the normal dwell rule, then sweeps in once more. Pass: ring go-lives > 0, flap 0, late on screen 0, budget over 0, nothing half built.",
+    "expect": "every result step passes",
+    "steps": [
+      {
+        "cmd": "patches",
+        "args": {
+          "farsim": true,
+          "farsimshadow": false,
+          "farsimt3": false,
+          "farhold": false,
+          "farsimring": false,
+          "farsimplace": false
+        },
+        "waitS": 2,
+        "note": "off arm: farsimt3, farhold and farsimring off (farsim on, shadow off)"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarSimRingCheck",
+          "args": [
+            "expect broken"
+          ]
+        },
+        "waitS": 1,
+        "note": "off: throws unless farsimring is off and the grid is empty"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "farsimt3": true,
+          "farhold": true,
+          "farsimring": true
+        },
+        "waitS": 1,
+        "note": "on arm: farsim + farsimt3 + farhold + farsimring (docs/355 §5)"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarSimShadow",
+          "args": [
+            "start"
+          ]
+        },
+        "waitS": 40,
+        "mustMatch": "farsim: shadow started, model v",
+        "note": "live driver up; viewers sampled every far frame"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarSimCorrectCheck",
+          "args": [
+            "force-arm 6"
+          ]
+        },
+        "waitS": 90,
+        "note": "forced go-far through the real path (dwell skipped only); parks at most GoFarOpsPerFrame a frame"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarSimCorrectCheck",
+          "args": [
+            "parked expect fixed"
+          ]
+        },
+        "waitS": 1,
+        "note": "on: throws unless at least one forced Sim parked"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarSimRingCheck",
+          "args": [
+            "sweep-arm"
+          ]
+        },
+        "waitS": 1,
+        "note": "on: base counters, camera home target"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarSimRingCheck",
+          "args": [
+            "in"
+          ]
+        },
+        "waitS": 8,
+        "note": "camera to the parked Sims: the ring restores them (reason ring, TTV order, budget)"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarSimRingCheck",
+          "args": [
+            "out"
+          ]
+        },
+        "waitS": 8,
+        "note": "camera home: no go-far inside FarDwellMin (hysteresis)"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarSimRingCheck",
+          "args": [
+            "in"
+          ]
+        },
+        "waitS": 8,
+        "note": "camera to the parked Sims: the ring restores them (reason ring, TTV order, budget)"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarSimRingCheck",
+          "args": [
+            "out"
+          ]
+        },
+        "waitS": 8,
+        "note": "camera home: no go-far inside FarDwellMin (hysteresis)"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarSimRingCheck",
+          "args": [
+            "in"
+          ]
+        },
+        "waitS": 8,
+        "note": "camera to the parked Sims: the ring restores them (reason ring, TTV order, budget)"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarSimRingCheck",
+          "args": [
+            "out"
+          ]
+        },
+        "waitS": 8,
+        "note": "camera home: no go-far inside FarDwellMin (hysteresis)"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarSimRingCheck",
+          "args": [
+            "in"
+          ]
+        },
+        "waitS": 8,
+        "note": "camera to the parked Sims: the ring restores them (reason ring, TTV order, budget)"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarSimRingCheck",
+          "args": [
+            "out"
+          ]
+        },
+        "waitS": 8,
+        "note": "camera home: no go-far inside FarDwellMin (hysteresis)"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarSimRingCheck",
+          "args": [
+            "out"
+          ]
+        },
+        "waitS": 120,
+        "note": "home for > FarDwellMin + one pass: natural T1 and park of restored Sims"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarSimRingCheck",
+          "args": [
+            "in"
+          ]
+        },
+        "waitS": 10,
+        "note": "second sweep onto any re-parked Sim"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarSimRingCheck",
+          "args": [
+            "sweep expect fixed"
+          ]
+        },
+        "waitS": 1,
+        "note": "on: throws unless ring go-lives > 0, flap 0, late on screen 0, budget over 0, nothing half built"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "farsimring": false,
+          "farsimplace": false,
+          "farsimt3": false,
+          "farhold": false,
+          "farsim": false
+        },
+        "note": "back to the defaults (off)"
+      }
+    ]
+  },
+  {
+    "id": "farsim-fs11-place",
+    "bug": "Place of F(t) (docs/355 §8.1 line 2): a restored Sim stands where EA left it, not at the model place",
+    "fix": "ts3fixes FarSimRing.cs / FarSimRingCore.cs (FS-11 of docs/340 §6.3, docs/355 §2) over FS-5..FS-10; switches farsim + farsimt3 + farhold + farsimring (+ farsimplace), all default off; farsimplace (default off): move to the place lot through EA placement before the unpark, never onto a lot a household owns",
+    "save": "Baseline-BP",
+    "note": "1 round off/on, farsimplace on. Forced Sims park; the camera sweeps onto them; each ring restore tries the move (moved or refused with a logged reason: household-owned lot, viewer lot, ring, on screen). NOT RUN; EA behaviour for a moved sleeping hidden Sim is [inferred].",
+    "expect": "every result step passes",
+    "steps": [
+      {
+        "cmd": "patches",
+        "args": {
+          "farsim": true,
+          "farsimshadow": false,
+          "farsimt3": false,
+          "farhold": false,
+          "farsimring": false,
+          "farsimplace": false
+        },
+        "waitS": 2,
+        "note": "off arm: farsimt3, farhold and farsimring off (farsim on, shadow off)"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarSimRingCheck",
+          "args": [
+            "expect broken"
+          ]
+        },
+        "waitS": 1,
+        "note": "off: throws unless farsimring is off and the grid is empty"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "farsimt3": true,
+          "farhold": true,
+          "farsimring": true,
+          "farsimplace": true
+        },
+        "waitS": 1,
+        "note": "on arm: farsim + farsimt3 + farhold + farsimring (docs/355 §5)"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarSimShadow",
+          "args": [
+            "start"
+          ]
+        },
+        "waitS": 40,
+        "mustMatch": "farsim: shadow started, model v",
+        "note": "live driver up; viewers sampled every far frame"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarSimCorrectCheck",
+          "args": [
+            "force-arm 6"
+          ]
+        },
+        "waitS": 90,
+        "note": "forced go-far through the real path (dwell skipped only); parks at most GoFarOpsPerFrame a frame"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarSimCorrectCheck",
+          "args": [
+            "parked expect fixed"
+          ]
+        },
+        "waitS": 1,
+        "note": "on: throws unless at least one forced Sim parked"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarSimRingCheck",
+          "args": [
+            "sweep-arm"
+          ]
+        },
+        "waitS": 1,
+        "note": "on: base counters, camera home target"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarSimRingCheck",
+          "args": [
+            "in"
+          ]
+        },
+        "waitS": 10,
+        "note": "camera to the parked Sims: restores with the place move"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarSimRingCheck",
+          "args": [
+            "place expect fixed"
+          ]
+        },
+        "waitS": 1,
+        "note": "on: throws unless the move was tried and nothing is half built"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarSimRingCheck",
+          "args": [
+            "out"
+          ]
+        },
+        "waitS": 2,
+        "note": "camera home"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "farsimring": false,
+          "farsimplace": false,
+          "farsimt3": false,
+          "farhold": false,
+          "farsim": false
+        },
+        "note": "back to the defaults (off)"
+      }
+    ]
   }
 ]

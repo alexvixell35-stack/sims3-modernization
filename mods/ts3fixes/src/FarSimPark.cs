@@ -29,7 +29,8 @@ namespace Ts3Fixes
     //     sleeping task undoes everything in the finally (T15 / T24).
     //   - restore on the shadow task (FpFrame): checks of lines 1-6 (line 1 through FS-5's FarSimBuild), the fallback of
     //     line 8, unpark (unhide, SimUpdate back, hold released), wake; T19 after WakeTimeoutTicks 30 without a resume.
-    //     4 restores per frame for near / ring / trigger / due / visit until FS-11's budget (line 7); forced reasons at once.
+    //     4 restores per frame for near / ring / trigger / due / visit in id order; with farsimring (FS-11, FarSimRing.cs) in
+    //     TTV order, GoLiveOpsPerFrame a frame, and parks GoFarOpsPerFrame a frame (line 7); forced reasons at once.
     //   - save flush (docs/355 §3.4, P2): EA saves task stacks (docs/242), so every parked Sim is unparked and woken before
     //     EA's save; the .sims3 holds a plain live EA Sim whose woken task resumes into EA's loop. No sidecar line: model v1
     //     keeps nothing a load needs (docs/345 §9.1, after a load every Sim is Live). Never far state in the .sims3.
@@ -131,6 +132,7 @@ namespace Ts3Fixes
                 int excl, bad = FpGate(me, out excl);
                 if ((bad & kGf1) != 0) { sFs.Boundary(id, now, excl, 0, false, false, false, 0); return; }  // T2; a scope reason counts farsimHhBlockedAtGoFar
                 if (bad != 0) { sFpWait++; return; }  // wait for the next idle pass (GF7)
+                if (!FrGoFarOk()) { sFpWait++; return; }  // FS-11 spread queue: this frame's parks are used up
                 if (!sFsSnap.ContainsKey(id)) FsSnapTake(me, d, id, now);  // GF4: the snapshot before the first write
                 res = Fp.Park(id, IsPlayerSim(me), FpOpsFor(me));
                 if (res == FarSimParkCore.kAborted) sFs.Forced(id, now, FM.WNoSafePoint);  // GF5: undone, then T2
@@ -253,6 +255,7 @@ namespace Ts3Fixes
         {
             if (Fp.Count == 0) return;
             int budget = kFpPerFrame;
+            List<KeyValuePair<long, ulong>> q = FrOn() ? new List<KeyValuePair<long, ulong>>() : null;  // FS-11: TTV order, GoLiveOpsPerFrame
             foreach (ulong id in Fp.Ids())
             {
                 FM.Rec r = sFs.Find(id);
@@ -261,9 +264,11 @@ namespace Ts3Fixes
                 if (s == null || s.HasBeenDestroyed) { Fp.Drop(id, FpOpsFor(s)); sFpSims.Remove(id); continue; }  // T24 came first (FsGonePoll)
                 if (r == null || r.State != FM.PendingLive || Fp.Woken(id)) continue;
                 bool forced = r.Why != FM.WNear && r.Why != FM.WRing && r.Why != FM.WTrigger && r.Why != FM.WDue && r.Why != FM.WVisit;
+                if (!forced && q != null) { q.Add(new KeyValuePair<long, ulong>(FrTtv(s), id)); continue; }
                 if (!forced && budget-- <= 0) continue;
                 FpRestore(s, id, now);
             }
+            if (q != null && q.Count > 0) FrRestoreQueue(q, now);
             List<ulong> late = Fp.TimedOut(now, kFpWakeTicks);
             if (late != null) foreach (ulong id in late)
             {
@@ -283,6 +288,7 @@ namespace Ts3Fixes
             FpOps ops = FpOpsFor(s);
             int bad = FpChecks(s, id, false, FslDrift(s, id, now));  // FS-9: drift before the checks (line 5)
             if (bad != 0) FpFallback(s);
+            else FrPlaceMove(s, id);  // FS-11 farsimplace (default off): to the lot of F(t) while hidden
             if (!Fp.Unpark(id, ops, now, bad != 0)) { sFpMust0++; Fp.Drop(id, ops); try { s.SetObjectToReset(); } catch (Exception) { } }
         }
 

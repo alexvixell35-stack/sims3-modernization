@@ -11223,6 +11223,24 @@
       "by": "alexvixell35-stack",
       "what": "far-Sim FS-10 correctness checks (FarSimCorrect.cs), docs/340, reserved by hand: free in source, registry, reservations and open PRs",
       "at": "2026-12-04T20:00:00.000Z"
+    },
+    {
+      "id": "fixes-5300",
+      "kind": "fixes",
+      "from": 5300,
+      "to": 5309,
+      "by": "alexvixell35-stack",
+      "what": "far-Sim FS-11 ring, spread queue, place move (FarSimRing.cs), docs/340, reserved by hand: free in source, registry, reservations and open PRs",
+      "at": "2026-12-04T22:00:00.000Z"
+    },
+    {
+      "id": "fixes-4909",
+      "kind": "fixes",
+      "from": 4909,
+      "to": 4919,
+      "by": "alexvixell35-stack",
+      "what": "far-Sim FS-14 NRaas StoryProgression precedence (FarSimNraas.cs), docs/340, reserved by hand: free in source, registry, reservations and open PRs",
+      "at": "2026-12-04T22:00:00.000Z"
     }
   ]
 }

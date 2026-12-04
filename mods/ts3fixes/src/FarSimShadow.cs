@@ -152,6 +152,7 @@ namespace Ts3Fixes
             if (sFs != null) { sFs.Reset(); FsCounters(); }
             sFs = null;
             FpUnparkAll(false);  // FS-7: every parked Sim unparked and woken first (FarSimPark.cs)
+            FrReset();  // FS-11 place grid and viewer slots
             sFslSeen.Clear();  // FS-9 observation requests
             sFso.Clear();  // FS-6 ownership table (FarSimOwn.cs)
             sFsSnap.Clear(); sFsSims.Clear(); sFsPass.Clear(); sFsSeen.Clear(); sFsVenues.Clear(); sFsOnHhLot.Clear(); sFsViewers.Clear(); sFsHhLots.Clear();
@@ -222,6 +223,7 @@ namespace Ts3Fixes
             FslDrain(now);                     // FS-9: observation requests, id order (FarSimLive.cs)
             sFs.Drain(now, c.DueBudget);      // EP3 inside
             FsFinishPending(now);
+            FrFrame(now);                     // FS-11: viewers, near scan along the lead segments, budgets (FarSimRing.cs)
             FpFrame(now);                     // FS-7: restores of parked Sims (FarSimPark.cs)
             if (sFsPassAt < 0 && now >= sFsNextPass) FsPassBegin(now);
             if (sFsPassAt >= 0)
@@ -774,7 +776,7 @@ namespace Ts3Fixes
                             case "DueBudget": c.DueBudget = v; break;
                             case "VenueGoPct": c.VenueGoPct = Math.Min(100, v); break;
                             case "StatesOff": c.StatesOff = v & 0x1FC; break;
-                            default: return "farsim: unknown key " + a[1];
+                            default: if (!FrSet(a[1], v)) return "farsim: unknown key " + a[1]; break;  // FS-11 keys (FarSimRing.cs)
                         }
                         FsoClamp(c, false);  // FS-6: docs/355 §2.3 / §2.4 clamps first (stand-down when R_live + 50 m does not fit)
                         if (c.LiveRadiusCm + 5000 > c.FarRadiusCm) c.LiveRadiusCm = Math.Max(0, c.FarRadiusCm - 5000);  // the radii never touch (§4.2 rule 2)
