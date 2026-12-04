@@ -53,6 +53,59 @@ namespace Ts3Fixes
         }
     }
 
+    // autpairguard (docs/938 §3): pairs whose test threw, per actor. Key = (actor, pair) by reference. EA's local loop removes a
+    // throwing pair from the lot's map, so every Sim on the lot loses that interaction after one Sim's test threw (often an
+    // actor-specific state: a missing buff, a null career); here only that actor skips it, the rest of the lot keeps it.
+    // Capped; Prune drops entries whose actor or pair the caller says is gone.
+    public delegate bool GoneTest(object actor, object pair);
+
+    public sealed class PairMemo
+    {
+        struct Key
+        {
+            public readonly object A, P;
+            public Key(object a, object p) { A = a; P = p; }
+        }
+        sealed class KeyEq : IEqualityComparer<Key>
+        {
+            public static readonly KeyEq Instance = new KeyEq();
+            public bool Equals(Key x, Key y) { return ReferenceEquals(x.A, y.A) && ReferenceEquals(x.P, y.P); }
+            public int GetHashCode(Key k) { return RuntimeHelpers.GetHashCode(k.A) * 31 + RuntimeHelpers.GetHashCode(k.P); }
+        }
+
+        readonly Dictionary<Key, int> mRows = new Dictionary<Key, int>(KeyEq.Instance);
+        readonly int mCap;
+        public PairMemo(int cap) { mCap = cap; }
+
+        public int Count { get { return mRows.Count; } }
+        public void Clear() { mRows.Clear(); }
+        public bool Contains(object actor, object pair) { return actor != null && pair != null && mRows.ContainsKey(new Key(actor, pair)); }
+        public bool Remove(object actor, object pair) { return actor != null && pair != null && mRows.Remove(new Key(actor, pair)); }
+
+        // 1 added, 0 already in, -1 full or null (not added)
+        public int Add(object actor, object pair)
+        {
+            if (actor == null || pair == null) return -1;
+            Key k = new Key(actor, pair);
+            int n;
+            if (mRows.TryGetValue(k, out n)) { mRows[k] = n + 1; return 0; }
+            if (mRows.Count >= mCap) return -1;
+            mRows[k] = 1;
+            return 1;
+        }
+
+        // drops every entry for which gone(actor, pair) is true; returns how many
+        public int Prune(GoneTest gone)
+        {
+            List<Key> drop = null;
+            foreach (Key k in mRows.Keys)
+                if (gone(k.A, k.P)) { if (drop == null) drop = new List<Key>(); drop.Add(k); }
+            if (drop == null) return 0;
+            foreach (Key k in drop) mRows.Remove(k);
+            return drop.Count;
+        }
+    }
+
     public static class AutGuardCore
     {
         // Who the pair guard covers: autpairguard = Sims that are not the player's (NPCs), autpairguardhh = household and

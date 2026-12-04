@@ -28,6 +28,23 @@ static class AutGuardTest
         m.Clear();
         Check(m.Count == 0, "clear");
 
+        // per-actor pair memo: one actor's throw does not drop the pair for another actor on the lot
+        PairMemo pm = new PairMemo(3);
+        object actor1 = new object(), actor2 = new object(), pairX = new SameEq(), pairY = new SameEq();
+        Check(pm.Add(actor1, pairX) == 1, "pm add");
+        Check(pm.Contains(actor1, pairX), "pm actor1 skips X");
+        Check(!pm.Contains(actor2, pairX), "pm actor2 keeps X");
+        Check(!pm.Contains(actor1, pairY), "pm actor1 keeps Y (reference identity, Equals says equal)");
+        Check(pm.Add(actor1, pairX) == 0, "pm add again");
+        Check(pm.Add(actor2, pairY) == 1 && pm.Add(actor1, pairY) == 1, "pm two more");
+        Check(pm.Add(actor2, pairX) == -1, "pm cap 3");
+        Check(pm.Add(null, pairX) == -1 && pm.Add(actor1, null) == -1 && !pm.Contains(null, pairX), "pm nulls");
+        Check(pm.Prune(delegate (object x, object y) { return ReferenceEquals(x, actor2); }) == 1 && pm.Count == 2, "pm prune gone actor");
+        Check(pm.Add(actor2, pairX) == 1, "pm room after prune");
+        Check(pm.Remove(actor1, pairX) && !pm.Contains(actor1, pairX) && pm.Contains(actor2, pairX), "pm remove one actor only");
+        pm.Clear();
+        Check(pm.Count == 0, "pm clear");
+
         // hit counts per object; full memo answers 0
         ThrowMemo h = new ThrowMemo(1);
         Check(h.Hit(a) == 1 && h.Hit(a) == 2 && h.Hit(b) == 0 && h.Hit(null) == 0, "hit counts");

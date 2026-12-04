@@ -42,12 +42,12 @@ Tags: [verified] = read in the decompiled code; [measured] = counted in run data
 | Switch | Scope | What it does |
 |---|---|---|
 | `autmgrguard` | every Sim; acts only on an exception | `Autonomy.TryFindBestAction` (only caller: the manager loop) catches a non-reset exception, logs it once (40 lines a session), runs EA's `ClearScoring` and `ClearSearchType(Autonomy)`, returns as a search that found nothing. `ResetException` is never caught. |
-| `autpairguard` | NPCs (`IsPlayerSim` false) | In the shared pair hook (`ArmPairHook`, `CalculateScoreAndAddToCandidates`): a pair's exception is caught; the pair goes into a throw memo (by reference, cap 1024); later calls return at once, as EA's local path drops a throwing pair from its map. Entries with a destroyed target are dropped; wiped at world quit. Out of scope the exception goes on to EA's handling unchanged. |
+| `autpairguard` | NPCs (`IsPlayerSim` false) | In the shared pair hook (`ArmPairHook`, `CalculateScoreAndAddToCandidates`): a pair's exception is caught; (actor, pair) goes into a throw memo (by reference, cap 2048; when full, entries whose actor or target is gone are pruned first); later calls by that actor return at once. Every other Sim keeps scoring the pair and the lot's map keeps it: EA's local catch, which removes the pair from the lot's map for every Sim after one Sim's test threw (often actor-specific state), no longer runs for guarded actors. Entries with a destroyed target are dropped; wiped at world quit. Out of scope the exception goes on to EA's handling unchanged (whole-lot removal in the local loop, an aborted search elsewhere). |
 | `autpairguardhh` | household and selected Sims too | the same; their candidate set differs from EA's only by pairs that would have thrown |
 | `autprof` | read only | per manager search: sim-thread us and pairs offered by class (player / NPC), searches that yielded counted apart; every 4th pair timed per definition type; EA's caught local throws (`RemoveInteractionForObject` inside a manager search); the pick per search by definition type and class. `Fixes.AutProfReport("dump" / "reset")`. |
 
 Forced check: repro `autguard-check` (`Fixes.AutGuardCheck("run")`): an NPC scores a pair of our own throwing definition,
-scores it again, then the search hook runs with one injected throw. Off: `verdict: BROKEN`; on: `verdict: FIXED`.
+scores it again (skipped), a second NPC is checked not to be memoized for it (kept), then the search hook runs with one injected throw. Off: `verdict: BROKEN`; on: `verdict: FIXED`.
 
 Not built, and why: per-pair reorders inside `CheckAvailability` (the expensive parts, `IsAllowedInRoom` and the venue
 tuning, are already memoized by `autroommemo` / `venuememo`; the rest are a few field reads), caching the meta object list

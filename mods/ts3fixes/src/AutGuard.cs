@@ -29,10 +29,13 @@ namespace Ts3Fixes
     //
     // autpairguard / autpairguardhh (EA bug, a Sim picks nothing). One throwing pair outside the local commodity maps ends the whole
     // search (above): the Sim's local candidates already scored are dropped and it stands idle, every search, until the pair stops
-    // throwing. Fix in the shared pair hook (AutRoomMemo.cs ArmPairHook, Autonomy.CalculateScoreAndAddToCandidates): the pair's
-    // exception is caught and the pair goes into a throw memo (by reference, capped); later calls for it return at once, which is
-    // what EA's local path does by removing a throwing pair from its map. The search goes on with the other pairs. A memo entry
-    // whose target is destroyed is dropped (no stale objects kept). The memo is wiped at world quit.
+    // throwing. EA's own catch in the local loop has the opposite flaw: it removes the pair from the lot's map, so after one Sim's
+    // test threw (often an actor-specific state) no Sim on that lot is offered the interaction again. Fix in the shared pair hook
+    // (AutRoomMemo.cs ArmPairHook, Autonomy.CalculateScoreAndAddToCandidates): the pair's exception is caught and (actor, pair)
+    // goes into a throw memo (by reference, capped; a full memo first drops entries whose actor or target is gone); later calls
+    // for that actor and pair return at once, every other Sim keeps scoring it, and the lot's map keeps it (EA's removal never
+    // runs, because the exception no longer reaches its catch). The search goes on with the other pairs. A memo entry whose
+    // target is destroyed is dropped (no stale objects kept). The memo is wiped at world quit.
     // Scope: autpairguard = NPCs (Fixes.IsPlayerSim false), autpairguardhh = household and selected Sims too (their candidate set
     // then differs from EA's only by the pairs that would have thrown). Out of scope: the exception goes to EA's handling as before.
     //
@@ -53,7 +56,7 @@ namespace Ts3Fixes
         const int kAgBase = 6060;
         const int kAgLogCap = 40;
         static bool sAgFindReady, sAgMgrOn, sAgPairOn, sAgPairHh, sAgProf;
-        static readonly ThrowMemo sAgMemo = new ThrowMemo(1024);
+        static readonly PairMemo sAgMemo = new PairMemo(2048);
         static int sAgLines;
         static MethodInfo sAgClearScoring, sAgClearSearchType;
         static bool sAgInject;                      // AutGuardCheck: one injected throw in the next TryFindBestAction hook
@@ -123,10 +126,10 @@ namespace Ts3Fixes
                 sAgCacheAut = a; sAgCacheTick = tick;
             }
             if (!sAgCacheGuard) return false;
-            if (sAgMemo.Count > 0 && sAgMemo.Contains(iop))
+            if (sAgMemo.Count > 0 && sAgMemo.Contains(a, iop))
             {
                 IGameObject t = iop.Target;
-                if (t == null || t.HasBeenDestroyed) { sAgMemo.Remove(iop); PatchCounters()[6063]++; }
+                if (t == null || t.HasBeenDestroyed) { sAgMemo.Remove(a, iop); PatchCounters()[6063]++; }
                 else { PatchCounters()[6062]++; skip = true; }
             }
             return true;
@@ -143,9 +146,26 @@ namespace Ts3Fixes
                 if (iop.Target != null) tgt = iop.Target.GetType().Name;
             }
             catch (Exception) { c[6066]++; }
-            if (sAgMemo.Add(iop) < 0) c[6064]++;
+            if (sAgMemo.Add(a, iop) < 0) { c[6064]++; AgPrune(); if (sAgMemo.Add(a, iop) < 0) c[6064]++; }
             sApThrows.Add("ours " + def, 1);
             AgLog("autpairguard: " + e.GetType().Name + " in " + def + " on " + tgt + " for " + AgWho(a.Actor as Sim) + ": " + e.Message + " [" + AgFrame(e) + "]");
+        }
+
+        // full memo: drop entries whose actor or target is gone (stale), then try again
+        static void AgPrune()
+        {
+            try
+            {
+                PatchCounters()[6063] += sAgMemo.Prune(delegate (object a, object p)
+                {
+                    AutonomyT au = a as AutonomyT;
+                    InteractionObjectPair iop = p as InteractionObjectPair;
+                    if (au == null || iop == null) return true;
+                    IGameObject t = iop.Target;
+                    return au.Actor == null || au.Actor.HasBeenDestroyed || t == null || t.HasBeenDestroyed;
+                });
+            }
+            catch (Exception) { PatchCounters()[6066]++; }
         }
 
         // ---- autprof pair timing (called from ArmPairHook) ----
@@ -356,16 +376,21 @@ namespace Ts3Fixes
             try { npc.Autonomy.CalculateScoreAndAddToCandidates(iop); again = c[6062] > s0 ? "skipped" : "scored"; }
             catch (ResetException) { throw; }
             catch (Exception e) { again = "threw " + e.GetType().Name; }
+            // another NPC: the pair is not memoized for it (EA's local catch would have dropped it for the whole lot)
+            Sim other = null;
+            foreach (Sim s in Sims3.Gameplay.Queries.GetObjects<Sim>())
+                if (s != null && s != npc && !s.HasBeenDestroyed && s.Autonomy != null && !IsPlayerSim(s)) { other = s; break; }
+            string others = other == null ? "n/a" : (sAgMemo.Contains(other.Autonomy, iop) ? "skipped" : "kept");
             sAgInject = true;
             try { npc.Autonomy.TryFindBestAction(); mgr = c[6060] > m0 ? "caught" : (sAgInject ? "hook not run" : "no throw"); }
             catch (ResetException) { throw; }
             catch (Exception e) { mgr = "threw " + e.GetType().Name; }
             sAgInject = false;
-            sAgMemo.Remove(iop);
-            bool fixedPair = pair == "caught" && again == "skipped", fixedMgr = mgr == "caught";
+            sAgMemo.Remove(npc.Autonomy, iop);
+            bool fixedPair = pair == "caught" && again == "skipped" && others != "skipped", fixedMgr = mgr == "caught";
             bool brokenPair = pair.StartsWith("threw"), brokenMgr = mgr.StartsWith("threw");
             string verdict = fixedPair && fixedMgr ? "FIXED" : brokenPair && brokenMgr ? "BROKEN" : "MIXED";
-            return "npc " + npc.FullName + "\npair " + pair + ", again " + again + "\nmanager search " + mgr
+            return "npc " + npc.FullName + "\npair " + pair + ", again " + again + ", other npc " + others + "\nmanager search " + mgr
                 + "\nswitches autpairguard " + sAgPairOn + " autmgrguard " + sAgMgrOn + "\nverdict: " + verdict;
         }
     }
