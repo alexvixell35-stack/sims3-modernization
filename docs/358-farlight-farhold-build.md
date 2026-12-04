@@ -540,3 +540,26 @@ EA bodies re-read 2026-12-04 (decompiled, not copied) before each fix [verified]
 timer harmless as in EA. Self-test `ModelFixes` in `tools/selftest/farobj/FarObjClassTest.cs`: one case per row, each
 fails on the FO-6 model (checked: 9 failures with only the new fields added). The plant and tree still have no apply
 step (Q-F1, Q-F2 open).
+
+## 14. FO-9: exposure tables, read only (2026-12-04)
+
+Built, selftests pass, NOT RUN in the game. Branch `feature/fo8-fo9-1204`, on top of §13. Specs: docs/350 §6.8 and L15,
+docs/331 §4.1. The spawner and harvest apply of FO-9 is NOT built: it waits on Q-F1..Q-F3 (`docs/handoff/fo8-fo9-1204.md`).
+
+- `FarObjExposure.Build(lot, rec, to, rows)` (pure, `FarObjExposure.cs`): per parked lot, one row (object, broadcaster
+  kind, start, end) per reaction broadcaster its skipped model rows carry from the park to `to`. Each row is evaluated on a
+  copy through `FarObjApply.Step`; the record's rows, the edge hash and the trace are left as they were (L15: no side
+  effect). Ends stay open: an object goes only through a Sim or an outside write, and both wake the lot first [inferred].
+- Kinds, EA bodies read 2026-12-04 [verified decompiled]: `foodDisgust` (`PreparedFood.ForceSpoil` adds a disgusted
+  broadcaster on every spoil stage, same params), `trashSmelly` (`TrashPile` Fresh -> Old adds the smelly broadcaster, adult
+  params) and `trashElder` (Old -> Ancient switches it to the elder params). No row: `ServingContainer.AddDirtyCallback`
+  (sets `IsDirty` only), `LitterPile.StartStinkEffect` (visual effect only).
+- Reader: none. `Fixes.FarParkCheck("exposure")` dumps every parked lot's table to now + one sim day: lots, rows by kind,
+  one hash. No switch: it runs under `farobjlot` + `farobjapply` (without skipped rows a table is empty).
+- Not built: rows from EA's live broadcasters at the park (only modelled rows today), room and radius per row (EA's
+  tuning), the docs/345 reader, `ServingContainer`'s dirty reaction broadcaster that `ForceSpoil` also creates for food in
+  a serving container (the model row does not know the container type).
+- Counters 4259-4269 (`fixes-4259`, outside the contributor range: owner approval pending): `farobjExposureReads` (4259),
+  `farobjExposureRows` (4260), `farobjExposureLots` (4261, last dump), `farobjExposureBad` (4262, must be 0); 4263-4269 spare.
+- Selftest `tools/selftest/farobj/FarObjExposureTest.cs`: fresh, spoiled / Old and Ancient rows, horizons, L15 (rows, hash,
+  trace untouched), D2, and a trash model mutation the table must show.

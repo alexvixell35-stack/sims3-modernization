@@ -592,7 +592,7 @@ namespace Ts3Fixes
 
         // Harness entry (reflect_call), diagnostics only. "" / "counts": the read-back line; "minpark:<sim min>": shorter
         // test setting; "vector": the docs/350 §8.2 test vector computed in the game's interpreter; "foreign": asks the
-        // public FarReleaseLot for the first lot the machine parked (must be refused: the lot stays parked).
+        // public FarReleaseLot for the first lot the machine parked (must be refused: the lot stays parked); "exposure": FO-9.
         public static string FarParkCheck(string what)
         {
             string r = "";
@@ -627,6 +627,7 @@ namespace Ts3Fixes
                         r = "home 0x" + home.LotId.ToString("X") + ", state " + st + ", held " + held + ", exempt " + FarLotExempt(home);
                     }
                 }
+                else if (what == "exposure") r = FxDump();  // FO-9 (FarObjChecks.cs): the exposure table of every parked lot
                 else if (what == "foreign")
                 {
                     sFhTmp.Clear();
@@ -695,6 +696,7 @@ namespace Ts3Fixes
             for (int i = 0; i < FarObjClasses.kClasses; i++) c[kFm + i] = sFmBlock[i];
             c[kFm + 14] = sFmUnread; c[kFm + 15] = FarObjClasses.BuiltCount; c[kFm + 16] = sFmVectorBad;
             FaCounters(c);  // FO-7 [4870-4879], FarApply.cs
+            FxCounters(c);  // FO-9 [4259-4269], FarObjChecks.cs
             c[kFo + 23] = sFoOwed.Count; c[kFo + 27] = sFoPassUsMax; c[kFo + 28] = FarObjModel.Drops; c[kFo + 40] = sFoCatchUp; c[kFo + 41] = sFoTimerResets;
         }
 
