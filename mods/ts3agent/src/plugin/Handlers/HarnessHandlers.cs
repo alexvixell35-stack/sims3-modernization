@@ -580,6 +580,10 @@ namespace Ts3Agent
             // Actor career event (2026-12-02 BP natural run stopped at 38 min: "A fellow actor approached <Sim> and asked if she would be willing to share
             // more screen time with them..." buttons 'Share the Spotlight' / 'Deny Fellow Actor'): either is normal play; deny keeps performance as it was.
             new[] { new[] { "share more screen time" }, new[] { "deny" } },
+            // Coworker small-talk events (2026-12-04 farstack4b BP run killed at 59 min: "At the coffee machine, your coworker, <Sim>, ask you
+            // for some advice ... Ice-cream cake or chocolate cake?" buttons 'chocolate cake' / 'ice-cream cake!'). The family is trivia, any
+            // answer is fine, so take the first enabled button ("" matches every caption) instead of one rule per question.
+            new[] { new[] { "at the coffee machine, your coworker" }, new[] { "" } },
             new[] { new[] { "mod scripts found" }, new[] { "accept", "ok", "continue" } },
         };
 
