@@ -26,6 +26,7 @@ namespace Ts3Agent
     //   ff_emergency {"action":"plan"}       times the synchronous Lot.PlanToLot (car allowed) RespondToEmegency.Run starts with.
     //   ff_emergency {"action":"plan_watch", "start":true} / {"action":"plan_watch", "stop":true}   route plans in a window
     //       (count, ms, longest, the firefighter's own, failed), through Route.AboutToPlanCallback / PostPlanCallback
+    //   ff_emergency {"action":"station"}    stand the Sim on a fire station lot with a station alarm (natural alarm path)
     //   ff_emergency {"action":"state"}      job id, lot, tasks, victims, Sims on the job lot.
     //   ff_emergency {"action":"end"}        Occupation.RemoveJob(job, cleanup) for every job of the Sim.
     public static partial class Handlers
@@ -53,6 +54,7 @@ namespace Ts3Agent
         static long sFfPwStart, sFfPwTotal, sFfPwMax;
         static int sFfPwN, sFfPwOwn, sFfPwFail;
         static Sim sFfPwSim;
+        static Dictionary<string, int> sFfPwKinds = new Dictionary<string, int>();
         static void FfPwAbout(Sims3.SimIFace.Route rt, string kind, Sims3.SimIFace.Vector3 pt)
         {
             if (!sFfPwOn) return;
@@ -65,6 +67,8 @@ namespace Ts3Agent
             sFfPwN++; sFfPwTotal += t; if (t > sFfPwMax) sFfPwMax = t;
             if (sFfPwSim != null && rt != null && rt.Follower == sFfPwSim.Proxy) sFfPwOwn++;
             if (result != null && result.IndexOf("Succeeded") < 0) sFfPwFail++;
+            string key = (sFfPwSim != null && rt != null && rt.Follower == sFfPwSim.Proxy ? "own " : "other ") + (result ?? "null");
+            int n; sFfPwKinds.TryGetValue(key, out n); sFfPwKinds[key] = n + 1;
         }
         static bool sFfPwHooked;
         static void FfPwStart(Sim s)
@@ -75,12 +79,15 @@ namespace Ts3Agent
                 Sims3.SimIFace.Route.AboutToPlanCallback += FfPwAbout;
                 Sims3.SimIFace.Route.PostPlanCallback += FfPwPost;
             }
-            sFfPwN = sFfPwOwn = sFfPwFail = 0; sFfPwTotal = sFfPwMax = sFfPwStart = 0; sFfPwSim = s; sFfPwOn = true;
+            sFfPwN = sFfPwOwn = sFfPwFail = 0; sFfPwKinds.Clear(); sFfPwTotal = sFfPwMax = sFfPwStart = 0; sFfPwSim = s; sFfPwOn = true;
         }
         static void FfPwReport(Dictionary<string, object> r)
         {
             r["plans"] = sFfPwN; r["plans_own"] = sFfPwOwn; r["plans_failed"] = sFfPwFail;
             r["plans_ms"] = Math.Round(sFfPwTotal / 10000.0, 1); r["plan_max_ms"] = Math.Round(sFfPwMax / 10000.0, 1);
+            Dictionary<string, object> k = Util.Obj();
+            foreach (KeyValuePair<string, int> e in sFfPwKinds) k[e.Key] = e.Value;
+            r["plan_results"] = k;
         }
 
         static double FfMs(FfWatch w) { return w.Ms; }
@@ -226,13 +233,27 @@ namespace Ts3Agent
                     r["ms_plan"] = FfMs(w); r["paths"] = route.GetNumPaths();
                     break;
                 }
+                case "station":
+                {
+                    // stand the firefighter on a fire station lot that has a station alarm (where EA's StartAlarms rings and
+                    // UpdateMapTag starts the 60 sim-minute respond alarm), like the game's teleport
+                    Lot st = null;
+                    List<Lot> lots = LotManager.GetCommercialLots(Sims3.SimIFace.CommercialLotSubType.kEP2_FireStation);
+                    if (lots != null) foreach (Lot l in lots) if (l.CountObjects<Sims3.Gameplay.Objects.FireFightingObjects.FireStationAlarm>() != 0) { st = l; break; }
+                    if (st == null) throw new McpException("no fire station lot with a station alarm in this world");
+                    s.InteractionQueue.CancelAllInteractions();
+                    Sims3.SimIFace.Vector3 pos = st.GetRandomPosition(false, true);
+                    s.SetPosition(pos);
+                    r["station"] = Util.LotName(st);
+                    return r;
+                }
                 case "plan_watch":
                     if (a.Bool("start", false)) { FfPwStart(s); r["started"] = true; return r; }
                     FfPwReport(r);
                     if (a.Bool("stop", false)) sFfPwOn = false;
                     return r;
                 case "state": break;
-                default: throw new McpException("action must be join, create, setup, respond, plan, plan_watch, state or end");
+                default: throw new McpException("action must be join, create, setup, respond, plan, plan_watch, station, state or end");
             }
             if (job != null)
             {
