@@ -69,7 +69,11 @@ load (the agent mailbox takes one command at a time); a save load is paid once f
 
 Per packed job past the first, one game start + world load (+ save load) and one quit are saved. `summary.txt` in
 `$RUNS/spool/taken/<run>/` and every `verdict.json` carry the measured overhead and the minutes saved against solo runs.
-Smoke s1440 (two pure-check repros, one Sunset Valley load): see the PR text.
+Smoke s1440 (2026-12-04; `observatory-stardust-msg` + `bowling-lane-wait`, pure checks, one Sunset Valley load, CI asi
+ci-47036744316): both PASS with their own verdict and marker; game start to live idle 2.2 min, both jobs 13 s, quit 11 s,
+so the pack saved one 2.4-minute start + load + quit against two solo runs, and one lock wait for the second agent. Bin pair
+back at the s612 baseline after the run. Saves grow with the world (a Bridgeport or save load costs more) and with the
+number of jobs per load; a solo `sNNNN-run.sh` also sits out its whole phase length unless its DRIVE quits early.
 
 ## 5. Checks
 
