@@ -1,0 +1,100 @@
+using System;
+using System.Collections.Generic;
+using Ts3Fixes;
+using C = Ts3Fixes.FarSimT4Core;
+
+// Offline self-check of FS-16 (mods/ts3fixes/src/FarSimT4Core.cs, docs/355 §8.7): demote eligibility (scope first, every
+// refusal reason), the frame's wake reasons, wake first before EA's code, P4 (built by another path), the save flush and
+// the quit reset. Mutation case: a rebuild that leaves the description with no Sim must count a conflict and a save left.
+static class FarSimT4Test
+{
+    static int fails;
+    static void Check(bool ok, string what) { if (!ok) { fails++; Console.WriteLine("FAIL " + what); } }
+
+    // Fake game side: ids with a Sim object; Rebuild gives one unless the mutation is on.
+    sealed class Ops : C.IOps
+    {
+        public readonly HashSet<ulong> Sims = new HashSet<ulong>();
+        public readonly List<ulong> Forgot = new List<ulong>();
+        public bool Broken;
+        public int Rebuilds;
+        public bool HasSim(ulong id) { return Sims.Contains(id); }
+        public bool Rebuild(ulong id) { Rebuilds++; if (!Broken) Sims.Add(id); return !Broken; }
+        public void Forget(ulong id) { Forgot.Add(id); }
+    }
+
+    static C.Facts Good()
+    {
+        C.Facts f = new C.Facts();
+        f.On = f.Parked = f.AtHome = f.OnHomeLot = f.AgeOk = f.CareerOk = true;
+        f.FarCm = 45000; f.GapCm = 5000; f.DistCm = 60000;
+        f.ParkedTicks = 100; f.DwellTicks = 50;
+        return f;
+    }
+
+    static int Main()
+    {
+        // eligibility: the good case, then each reason alone
+        C.Facts f = Good();
+        Check(C.Eligible(f, false) == C.ROk, "eligible");
+        Check(C.Eligible(f, true) == C.RHave, "already held");
+        f = Good(); f.On = false; Check(C.Eligible(f, false) == C.ROff, "switch off");
+        f = Good(); f.Player = true; Check(C.Eligible(f, false) == C.RPlayer, "player");
+        f = Good(); f.Player = true; f.Parked = false; f.AgeOk = false; f.Forced = true; Check(C.Eligible(f, false) == C.RPlayer, "player wins over every other reason, also forced");
+        f = Good(); f.Parked = false; Check(C.Eligible(f, false) == C.RNotParked, "not parked");
+        f = Good(); f.Excl = 8; Check(C.Eligible(f, false) == C.RExcl, "excluded (pregnant)");
+        f = Good(); f.AgeOk = false; Check(C.Eligible(f, false) == C.RAge, "elder / teen");
+        f = Good(); f.CareerOk = false; Check(C.Eligible(f, false) == C.RCareer, "beeper career");
+        f = Good(); f.OnHomeLot = false; Check(C.Eligible(f, false) == C.RNotHome, "off the home lot (P3)");
+        f = Good(); f.AtHome = false; Check(C.Eligible(f, false) == C.RNotHome, "not FarHome");
+        f = Good(); f.OnScreen = true; Check(C.Eligible(f, false) == C.RSeen, "on screen");
+        f = Good(); f.DistCm = 50000; Check(C.Eligible(f, false) == C.RSeen, "inside R_far + gap");
+        f = Good(); f.ParkedTicks = 10; Check(C.Eligible(f, false) == C.RDwell, "dwell");
+        f.Forced = true; Check(C.Eligible(f, false) == C.ROk, "forced skips the dwell only");
+
+        // frame wake reasons, with hysteresis: no wake between R_far and R_far + gap
+        Check(C.MustWake(true, false, true, false, 47000, 45000) == -1, "stay between R_far and the demote line");
+        Check(C.MustWake(true, false, true, false, 45000, 45000) == C.KNear, "inside R_far");
+        Check(C.MustWake(true, false, true, true, 90000, 45000) == C.KNear, "on screen");
+        Check(C.MustWake(true, true, true, false, 90000, 45000) == C.KScope, "joined the active household");
+        Check(C.MustWake(true, false, false, false, 90000, 45000) == C.KScope, "aged into elder");
+        Check(C.MustWake(false, false, true, false, 90000, 45000) == C.KScope, "invalid description");
+
+        // wake first
+        C t = new C();
+        Ops o = new Ops();
+        t.Held(1, 0); t.Held(2, 0); t.Held(3, 0); t.Held(3, 5);
+        Check(t.Count == 3 && t.Demotes == 3, "held 3, a repeat is not a second demote");
+        Check(t.Wake(9, C.KLevel, o) == 0 && o.Rebuilds == 0, "not ours: nothing rebuilt");
+        Check(t.Wake(1, C.KLevel, o) == 1 && o.HasSim(1) && !t.Has(1) && t.Woke[C.KLevel] == 1 && t.Restores == 1, "level change: rebuilt first");
+        Check(o.Forgot.Contains(1), "refs dropped after the rebuild");
+        o.Sims.Add(2);
+        Check(t.Wake(2, C.KAlarm, o) == 0 && t.Foreign == 1 && !t.Has(2) && o.Rebuilds == 1, "P4 at a wake: built by another path, no second build");
+        Check(!t.Built(2, o) && t.Foreign == 1, "P4 twice counts once");
+
+        // save flush: everything rebuilt, nothing left
+        t.Held(4, 0);
+        Check(t.Flush(o, true) == 0 && t.Count == 0 && t.LeftAtSave == 0 && t.Woke[C.KFlush] == 2, "save flush rebuilds all (3, 4)");
+
+        // mutation: a rebuild that leaves no Sim
+        t.Held(5, 0); t.Held(6, 0);
+        o.Broken = true;
+        Check(t.Wake(5, C.KStory, o) == 2 && t.Conflicts == 1 && t.Restores == 3, "mutation: no Sim after the wake counts a conflict, not a rebuild");
+        Check(t.Flush(o, true) == 1 && t.LeftAtSave == 1 && t.Conflicts == 2, "mutation: a save flush that leaves a description with no Sim is counted");
+        Check(t.Count == 0, "the table is empty after a flush either way");
+
+        // quit: nothing rebuilt, refs dropped
+        o.Broken = false;
+        t.Held(7, 0);
+        int rb = o.Rebuilds;
+        t.Reset(o);
+        Check(t.Count == 0 && o.Rebuilds == rb && o.Forgot.Contains(7), "quit drops without a rebuild");
+
+        // refusals count by reason
+        t.Refuse(C.RPlayer); t.Refuse(C.ROk); t.Refuse(99);
+        Check(t.Refused[C.RPlayer] == 1 && t.Refused[C.ROk] == 0, "refusal counters");
+
+        Console.WriteLine(fails == 0 ? "farsimt4 selftest: all checks passed" : "farsimt4 selftest: " + fails + " check(s) FAILED");
+        return fails == 0 ? 0 : 1;
+    }
+}

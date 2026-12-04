@@ -1,0 +1,110 @@
+using System;
+using System.Collections.Generic;
+
+namespace Ts3Fixes
+{
+    // FS-16 rules without game types (game side: FarSimT4.cs; decisions docs/355 §8.7), so tools/selftest/farsimt4 runs them
+    // offline. PENDING RX-9 SIGN-OFF (docs/922 §4.3 is a draft): the game side runs only under farsimt4, default off.
+    public sealed class FarSimT4Core
+    {
+        // Demote refusals (0 = eligible). Order = test order, so a household Sim is always counted as RPlayer.
+        public const int ROk = 0, ROff = 1, RPlayer = 2, RNotParked = 3, RExcl = 4, RAge = 5, RCareer = 6, RNotHome = 7, RSeen = 8, RDwell = 9, RHave = 10, kR = 11;
+        public static readonly string[] kRName = { "ok", "switchOff", "player", "notParked", "excl", "age", "career", "notHome", "seen", "dwell", "have" };
+
+        // Wake-first kinds; counter of kind k is 6043 + k.
+        public const int KLevel = 0, KAlarm = 1, KStory = 2, KNear = 3, KFlush = 4, KScope = 5, kK = 6;
+        public static readonly string[] kKName = { "career level change", "due alarm", "story entry", "approach", "flush", "scope / age / invalid" };
+
+        public struct Facts
+        {
+            public bool On, Player, Parked, AtHome, OnHomeLot, AgeOk, CareerOk, OnScreen, Forced;
+            public int Excl, DistCm, FarCm, GapCm;
+            public long ParkedTicks, DwellTicks;
+        }
+
+        // docs/349 P1-P8 + docs/922 §4.3 as eligibility: scope first (household, selected, unknown: never; HouseholdToo is not
+        // read), parked and asleep at home (P2 safe point, P3 home lot), young adult or adult (P6 elders, M1 teens), no career
+        // with a work-day end or beeper throw site (C-a, C-c, W-1, W-2), unseen with a gap past R_far, dwell (skipped when forced).
+        public static int Eligible(Facts f, bool have)
+        {
+            if (!f.On) return ROff;
+            if (f.Player) return RPlayer;
+            if (have) return RHave;
+            if (!f.Parked) return RNotParked;
+            if (f.Excl != 0) return RExcl;
+            if (!f.AgeOk) return RAge;
+            if (!f.CareerOk) return RCareer;
+            if (!f.AtHome || !f.OnHomeLot) return RNotHome;
+            if (f.OnScreen || f.DistCm <= f.FarCm + f.GapCm) return RSeen;
+            if (!f.Forced && f.ParkedTicks < f.DwellTicks) return RDwell;
+            return ROk;
+        }
+
+        // A held placeholder must be rebuilt now (frame poll): description invalid or no longer an adult NPC of a far home,
+        // in scope, seen, or inside R_far. -1: stay.
+        public static int MustWake(bool valid, bool scope, bool ageOk, bool onScreen, int distCm, int farCm)
+        {
+            if (!valid || scope || !ageOk) return KScope;
+            if (onScreen || distCm <= farCm) return KNear;
+            return -1;
+        }
+
+        public interface IOps
+        {
+            bool HasSim(ulong id);          // the description has a Sim object (any path)
+            bool Rebuild(ulong id);         // EA's Placeholder.Rematerialize (or Instantiate at the spot); true: a Sim exists after
+            void Forget(ulong id);          // the record left the table: drop the game-side refs, destroy a placeholder object left
+        }
+
+        readonly SortedDictionary<ulong, long> mPh = new SortedDictionary<ulong, long>();  // id -> tick held since
+        public int Demotes, Restores, Foreign, Conflicts, LeftAtSave, Errors;
+        public readonly int[] Woke = new int[kK];
+        public readonly int[] Refused = new int[kR];
+
+        public int Count { get { return mPh.Count; } }
+        public bool Has(ulong id) { return mPh.ContainsKey(id); }
+        public List<ulong> Ids() { return new List<ulong>(mPh.Keys); }
+        public void Held(ulong id, long now) { if (!mPh.ContainsKey(id)) { mPh[id] = now; Demotes++; } }
+        public void Refuse(int r) { if (r > ROk && r < kR) Refused[r]++; }
+
+        // Wake first (docs/922 §4.3 rule 1): before EA's code reads a Sim the description has none of. 0: not ours or it
+        // already has a Sim (P4, counted foreign); 1: rebuilt; 2: still no Sim after the rebuild (conflict, must be 0).
+        public int Wake(ulong id, int kind, IOps ops)
+        {
+            if (!mPh.ContainsKey(id)) return 0;
+            if (ops.HasSim(id)) { Built(id, ops); return 0; }
+            bool ok;
+            try { ok = ops.Rebuild(id); } catch (Exception) { ok = false; Errors++; }
+            ok = ok && ops.HasSim(id);
+            mPh.Remove(id);
+            ops.Forget(id);
+            if (!ok) { Conflicts++; return 2; }
+            Restores++;
+            if (kind >= 0 && kind < kK) Woke[kind]++;
+            return 1;
+        }
+
+        // P4 (docs/349): some other path built the Sim (household switch, prom, moving, NRaas): the record and our placeholder
+        // object go. True when the id was ours.
+        public bool Built(ulong id, IOps ops)
+        {
+            if (!mPh.Remove(id)) return false;
+            Foreign++;
+            ops.Forget(id);
+            return true;
+        }
+
+        // Save, travel, switch off (docs/340 §3 L2 save rule): every placeholder rebuilt in id order, no budget. Returns how
+        // many descriptions are left with no Sim (must be 0 when EA saves).
+        public int Flush(IOps ops, bool save)
+        {
+            int left = 0;
+            foreach (ulong id in Ids()) if (Wake(id, KFlush, ops) == 2) left++;
+            if (save) LeftAtSave += left;
+            return left;
+        }
+
+        // World quit: nothing is rebuilt (the world goes away; a save before it was flushed), the refs are dropped.
+        public void Reset(IOps ops) { foreach (ulong id in Ids()) { mPh.Remove(id); ops.Forget(id); } }
+    }
+}

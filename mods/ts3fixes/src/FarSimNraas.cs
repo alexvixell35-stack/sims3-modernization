@@ -72,6 +72,7 @@ namespace Ts3Fixes
             if (!FhsAny()) return;
             try
             {
+                Ft4Wake(d, FarSimT4Core.KStory);  // FS-16: a placeholder is rebuilt first (FarSimT4.cs)
                 Sim s = d == null ? null : d.CreatedSim;
                 int a = FarSimNraasCore.Touch(sFsnPark, s, kind, ShortcutOn("farsimnraas"));
                 if (a == FarSimNraasCore.ANone) return;

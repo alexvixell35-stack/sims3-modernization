@@ -530,6 +530,37 @@ Open for the owner:
   the role is set on a parked Sim for a moment. Guard `SituationComponent.AssignRole` too?
 - EA's own story progression goes through the same guard (FS-15 runs both nights).
 
+### 8.7 Decisions taken by FS-16 (2026-12-04; PENDING RX-9 SIGN-OFF; the owner may override each)
+
+FS-16 builds the T4 placeholder (docs/324 T4, the Sim half of lazy instantiation, docs/340 §6.5) in `FarSimT4.cs` /
+`FarSimT4Core.cs` under `farsimt4` (default off; it also needs `farsim`, `farsimt3` and `farhold` on and
+`farsimshadow` off). RX-9 (docs/922 §4, branch `research/rx5-rx9-1204`) is an unsigned draft: nothing here may turn on
+before the owner signs it. Counters 6040-6059 (docs/registry.md). Built, NOT RUN.
+
+| # | Decision | Basis |
+|---|---|---|
+| What is held | The `SimDescription` (EA keeps it), EA's own `Sim.Placeholder` (base class, object `SimPlaceholder`, P1) at the Sim's spot on its home lot with the description in its field, and our runtime record: description ref, placeholder ref, last position, tick held. No sidecar line: nothing a load needs (every placeholder is rebuilt before a save) | docs/349 §1.3-1.4 [verified, decompiled `Sim.Placeholder`] |
+| Demote | Only a Sim FS-7 has parked and asleep, in `FarHome`, standing on its home lot (P3), past R_far + 50 m and not on screen, after 30 sim-min. EA's `DoDematerialize` loop waits until the Sim is idle and standing; a parked Sim already is, so its tail runs inline on the shadow task: `CreatePlaceholder(sim)`, the description field set as `RunDematerialize` does (reflection on `mSimDescription`), FS-7's marks undone and the FS-8 row released while the object id is valid, `Sim.Destroy`. No EA one-shot task: a save inside its 60-tick sleep would leave vanilla a placeholder nobody rebuilds. One demote a frame | P1, P2; one-shot saved [inferred from docs/242 task stacks] |
+| Model | The model sees T24 (gone, counted in `gone`): it holds ids of Sim objects only. FS-16 owns the T4 Sim until the rebuild; the next boundary pass finds the rebuilt Sim as `Live` | docs/345 T24 |
+| Rebuild | EA's `Placeholder.Rematerialize`: `SimDescription.Instantiate(Position)`, facing, `AttemptToPutInSafeLocation(false)`, outfit, then the placeholder destroys itself (P5). If our placeholder object was destroyed by someone else: the same `Instantiate` at the last position (counted 6056) | [verified, decompiled] |
+| Wake first | Before EA's code runs: every career level-change entry (FS-8's `PromoteIfShould`, `DemoteSim`, `XpBasedCareer.LevelUp` swaps), a due alarm owned by the description or its occupation (FS-8's Hook A: go-to-work, work-day end, ageing; rebuilt right after the read-only walk, before EA's `Simulate`), every FS-14 story entry (`Household.Add` / `Remove`, job join / leave, `AgeUp.Execute`). No new swap | docs/922 §4.3 rule 1; docs/901 §3.2; reach of death into `Household.Remove` / `Career.LeaveJob` [inferred] |
+| Never demoted | Household, selected, unknown scope (`IsPlayerSim`, `FsExcl` scope first; HouseholdToo not read); elders (P6) and teens or younger (M1 prom); `Medical` and `LawEnforcement` careers (C-a, C-c, W-1, W-2: the work-day-end, death-cleanup and beeper sites); every `FsExcl` reason (pregnant P7, situation, service, ties, timed buff) | docs/349 §1.4, §2.3 |
+| Frame rebuild | Inside R_far of a viewer point or the placeholder on screen (2 a frame), the description joined the active household, aged out of young adult / adult, or became invalid. P4: a Sim built by any other path (household switch, moving, prom, NRaas) drops our record and destroys our placeholder | P4, M1-M3 |
+| Save | Every placeholder is rebuilt in the save hook before `OptionsModel.SaveGame` writes, and at the travel flush; the `.sims3` holds plain EA Sims and no placeholder of ours. A description left with no Sim counts 6051 (must be 0). Switch off: rebuilt. World quit: dropped, nothing built | docs/340 §3 L2 save rule; §8.1 P2 |
+| Repros | `farsim-fs16-placeholder` (demote, camera to the home lot, approach rebuild, the rebuilt Sim followed), `farsim-fs16-level` (`PromoteIfShould` on a placeholder), `farsim-fs16-save`, `farsim-fs16-household` (HouseholdToo=1 job); queue `fs16-1204` | - |
+
+Open for the owner:
+
+- RX-9 sign-off (docs/922 §4.3) before any ON, and RX-2b (NRaas walks) is still missing from it.
+- `SocialComponent.FindSimsOfRelationshipType` (docs/922 §4.3 rule 4, O3): its 13 sites are not read; a far friend in
+  T4 is absent from those lists.
+- The death path's reach into `Household.Remove` / `Career.LeaveJob` before the career cleanup is not read; the two
+  careers with throw sites are excluded, so only that cleanup's other careers would run on a placeholder.
+- Load: a save never holds our placeholders, so the P4 load sweep (destroy placeholders whose description has a Sim) is
+  not built; a crash cannot save one. A save through a path that skips the save hook would.
+- A placeholder misses its Sim-owned alarms and buffs (docs/349 §1.5 risk 2) and its inventory is re-seeded at the
+  rebuild (vanilla NPC age-up does the same); FS-18 owns career drift and inventory.
+
 ## 9. 4x and streamed worlds
 
 - The near detector's cost follows the machine-owned places inside the scan box, not the town: a 4x world with

@@ -434,7 +434,7 @@ only changes are spelled out. **Repo:** Mod = this repo; Atlas = Boundless Atlas
 | LZ-7 | Mod | Stage L3 probe only if RX-4 says a load skip exists: skip one far lot at load behind a test switch | F>O | 60 + 3 jobs | LZ-6, RX-4 | repro PASS or written no-go |
 | LZ-8 | Mod | Memory and timing A/B (stress runs, not soaks) | F>S | 30 + ~130 min | LZ-6 | §7 verdict |
 | LZ-9 | Mod | Page-out precondition API that Boundless Atlas streaming can call (old WS-8) | F>O | 45 | LZ-6, FO-15 | selftest; API note |
-| FS-16 | Mod | T4 placeholder variant | F>O | 60 | FS-13, ST-6, RX-9 | std |
+| FS-16 | Mod | T4 placeholder variant. **Built 2026-12-04, NOT RUN, PENDING RX-9 sign-off:** `FarSimT4.cs` under `farsimt4` (default off), decisions docs/355 §8.7, queue `fs16-1204` | F>O | 60 | FS-13, ST-6, RX-9 | std |
 | FS-17 | Mod | NRaas rebuild copies overridden | F>O | 60 | FS-16, ST-2 | repro 15 PASS |
 | FS-18 | Mod | Inventory, build spacing, sidecar log, career drift | F>O | 60 | FS-17, ST-14, ME-7 | std |
 | FS-19 | Mod | Save matrix + repros + timing | F>S | 30 + save matrix + 4 jobs | FS-18 | save matrix PASS |
