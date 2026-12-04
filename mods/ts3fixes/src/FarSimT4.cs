@@ -112,6 +112,15 @@ namespace Ts3Fixes
             public bool HasSim(ulong id) { SimDescription d; return sFt4Desc.TryGetValue(id, out d) && d != null && d.CreatedSim != null; }
             public bool Rebuild(ulong id)
             {
+                // Kept synchronous (sNoYield, RouteBackoff.cs): the rebuild creates the Sim, then EA's safe-spot test plans routes
+                // (AttemptToPutInSafeLocation, also inside Placeholder.Rematerialize). A yield there lets a second wake find the
+                // Sim while the record is still in the table: it counts foreign, and this rebuild then counts a conflict (must
+                // be 0). Same window as FarSimPark.cs FpFallback; found by reading, not seen in a log.
+                sNoYield++;
+                try { return RebuildNow(id); } finally { sNoYield--; }
+            }
+            bool RebuildNow(ulong id)
+            {
                 SimDescription d;
                 Sim.Placeholder p;
                 if (!sFt4Desc.TryGetValue(id, out d) || d == null) return false;
