@@ -34,6 +34,27 @@ static class SibHitsTest
         Check(SibHitsCore.SwitchFor(SibHitsCore.kKindFuture) == 1 && SibHitsCore.SwitchFor(SibHitsCore.kKindBath) == 0, "switchfor");
         for (int m = 0; m < 4; m++) Check(SibHitsCore.TrackFuture(B(m, 0), B(m, 1)) == (B(m, 0) && B(m, 1)), "track " + m);
         Check(!SibHitsCore.TrackFuture(true, false), "aio off = never tracked");
+        // weatherstonestuck: every input against the rule written out again
+        for (int m = 0; m < 128; m++)
+        {
+            bool after = B(m, 0), lis = B(m, 1), cur = B(m, 2), pend = B(m, 3), on = B(m, 4), hhOn = B(m, 5), hh = B(m, 6);
+            bool stuck = after && lis && !cur && !pend;
+            Check(SibHitsCore.WsStuck(after, lis, cur, pend) == stuck, "ws stuck " + m);
+            Check(SibHitsCore.WsAct(on, hhOn, hh, stuck) == (stuck && (hh ? hhOn : on)), "ws act " + m);
+        }
+        // named: weather machine replaced the pending summon (not current, not pending) -> stuck
+        Check(SibHitsCore.WsStuck(true, true, false, false), "ws replaced");
+        // summon still pending (current weather slowly stopping) or summoned weather running -> EA's path
+        Check(!SibHitsCore.WsStuck(true, true, false, true) && !SibHitsCore.WsStuck(true, true, true, false), "ws pending/running");
+        // resting or ready stone, or no listener (EA already done) -> nothing
+        Check(!SibHitsCore.WsStuck(false, true, false, false) && !SibHitsCore.WsStuck(true, false, false, false), "ws not after / no listener");
+        // fertilitybuff: grant only to a Sim without the trait; remove only a recorded Sim that still has it
+        Check(SibHitsCore.FbGrant(false) && !SibHitsCore.FbGrant(true), "fb grant");
+        for (int m = 0; m < 4; m++) Check(SibHitsCore.FbRemove(B(m, 0), B(m, 1)) == (B(m, 0) && B(m, 1)), "fb remove " + m);
+        // named (EA bug): Sim X had the trait already, Sim Y buffed later -> Y is granted and recorded, X never recorded
+        Check(!SibHitsCore.FbGrant(true) && SibHitsCore.FbGrant(false), "fb X had, Y granted");
+        // another Sim's baby: Y not the parent -> Y's record is not looked at (FbRemove only runs for the parent)
+        Check(!SibHitsCore.FbRemove(false, true), "fb other baby");
         Console.WriteLine(sFails == 0 ? "sibhits selftest ok (" + sChecks + " checks)" : "sibhits selftest FAILED " + sFails + "/" + sChecks);
         if (sFails != 0) Environment.Exit(1);
     }

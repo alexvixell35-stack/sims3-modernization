@@ -39,5 +39,26 @@ namespace Ts3Fixes
         {
             return isFutureKind && aioOn;
         }
+
+        // weatherstonestuck (docs/967 §5): EA's stone leaves AfterSuccessfulSummon only through OnWeatherStarted (the
+        // summoned weather starts) and then OnWeatherStopped. The summoned weather starts only as the weather manager's
+        // pending forced weather; another forced request (weather machine, UFO, ...) overwrites it. At the stone's midnight
+        // check it is stuck for good when it is after a successful summon, still holds its listener, and the summoned
+        // weather is neither the current weather nor the pending forced one.
+        public static bool WsStuck(bool afterSuccess, bool hasListener, bool currentIsSummoned, bool pendingIsSummoned)
+        {
+            return afterSuccess && hasListener && !currentIsSummoned && !pendingIsSummoned;
+        }
+
+        public static bool WsAct(bool on, bool onHh, bool household, bool stuck)
+        {
+            return stuck && Gate(on, onHh, household);
+        }
+
+        // fertilitybuff (docs/967 §6): EA's shared HighFertilityStore buff object holds one Sim, one "already had the trait"
+        // flag for everybody and a listener for any baby in the world. Per Sim instead: the trait is granted (and the Sim
+        // recorded) only when the Sim does not have it; it is removed only at that recorded Sim's own new offspring.
+        public static bool FbGrant(bool hasTrait) { return !hasTrait; }
+        public static bool FbRemove(bool recorded, bool hasTrait) { return recorded && hasTrait; }
     }
 }

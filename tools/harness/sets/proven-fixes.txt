@@ -14,7 +14,7 @@
 
 # ---- excluded (default off, not in the set), by reason
 # docs/967 sibhits (post/sibhits-1204), default off, built from code, not yet run in game (exempt from forced repro, see fix-repro-check):
-#   tvdisclisten tvdisclistenhh fryertarget fryertargethh lineswitchaio
+#   tvdisclisten tvdisclistenhh fryertarget fryertargethh lineswitchaio weatherstonestuck weatherstonestuckhh fertilitybuff fertilitybuffhh
 # docs/686 §46 fridgeshare + fridgesharehh (Dalexlol #768) are ON by default since the 2026-11-28 import (8-Sim A/B and 12-min storm: 0 errors, 0 snaps, 0 clips; gain not proven; Rodney 2026-11-28); household and selected Sims are never unseen (no off-screen instant grab); the log line stays off:
 #   fridgesharelog
 # doormirror moved to default ON 2026-11-29 with [DoorFast] Mode=2 (#395, ip-doorfast-shadow PASS, docs/269), so no longer listed.

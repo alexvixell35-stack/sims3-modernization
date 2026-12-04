@@ -206,6 +206,8 @@ namespace Ts3Fixes
                 case "farthestsorted": return EpLive(typeof(FarthestLotHook), 1);
                 case "fastreftable": return EpLive(typeof(RefTableHook), 0);
                 case "fearfaintundo": return EpLive(typeof(B12FfHook), 1, "sFfJig", sFfJig, null);
+                case "fertilitybuff": return EpLive(typeof(ShFbHook), 0);
+                case "fertilitybuffhh": return EpLive(typeof(ShFbHook), 0);
                 case "fglinbound": return EpLive(typeof(FibNearbyHook), 0);
                 case "fieldtripadult": return EpLive(typeof(FtaHook), 2, "sFtaSchoolLot", sFtaSchoolLot, null, "sFtaFailed", sFtaFailed, null, "sFtaCarpool", sFtaCarpool, typeof(bool), "sFtaCarpool", sFtaCarpool, null);
                 case "fightbroadcastend": return EpLive(typeof(BFbHook), 1);
@@ -667,6 +669,8 @@ namespace Ts3Fixes
                 case "weathermanagerthrow": return EpLive(typeof(RfHook), 1, "sRfNextField", sRfNextField, null, "sRfSchedule", sRfSchedule, 1);
                 case "weatherstonelistener": return EpLive(typeof(WslHook), 1, "sWslListener", sWslListener, null);
                 case "weatherstonerelisten": return EpLive(typeof(WsrHook), 1, "sWslListener", sWslListener, null);
+                case "weatherstonestuck": return EpLive(typeof(ShWsHook), 0, "sWsL", sWsL, null, "sWsState", sWsState, null, "sWsWeatherOf", sWsWeatherOf, 1, "sWsType", sWsType, null, "sWsMgr", sWsMgr, null, "sWsInst", sWsInst, null, "sWsInst", sWsInst, "static", "sWsForced", sWsForced, null, "sWsWho", sWsWho, typeof(ulong), "sWsAnimate", sWsAnimate, 2);
+                case "weatherstonestuckhh": return EpLive(typeof(ShWsHook), 0, "sWsL", sWsL, null, "sWsState", sWsState, null, "sWsWeatherOf", sWsWeatherOf, 1, "sWsType", sWsType, null, "sWsMgr", sWsMgr, null, "sWsInst", sWsInst, null, "sWsInst", sWsInst, "static", "sWsForced", sWsForced, null, "sWsWho", sWsWho, typeof(ulong), "sWsAnimate", sWsAnimate, 2);
                 case "weddingarchkeep": return EpJoin(EpLive(typeof(WeddingArchKeepHook), 1), EpLive(typeof(WeddingArchRouteHook), 1));
                 case "weddingcancel": return EpLive(typeof(WcHook), 1, "sWcJilter", sWcJilter, null, "sWcAlarm", sWcAlarm, null, "sWcWait", sWcWait, typeof(float), "sWcWait", sWcWait, "static");
                 case "weddingcleanup": return EpLive(typeof(WeddingCleanupHook), 1, "sWcuGiver", sWcuGiver, null, "sWcuReceiver", sWcuReceiver, null);
