@@ -58,6 +58,8 @@ export const EXEMPT: Record<string, string> = {
   privacyshoolog: DIAG,
   simblockmemo: 'perf fix (docs/977 §2): a skipped replan returns the route\'s own failure; judged by simblockmemo counters 6542/6544 and hitch rows in storm A/B; no forced repro',
   simblockmemohh: 'as simblockmemo (docs/977 §2), household and selected walkers',
+  replanmemo: 'perf fix (docs/977 §7): a skipped replan returns the route\'s own failure; judged by replanmemo counters 6566/6568 and hitch rows in storm A/B; no forced repro',
+  replanmemohh: 'as replanmemo (docs/977 §7), household and selected walkers',
   simdetour: 'routing fix (docs/977 §3): judged by simdetour: lines (simdetourlog on in both arms) in storm A/B; no forced repro yet',
   simdetourhh: 'as simdetour (docs/977 §3), household and selected walkers',
   simdetourlog: DIAG,

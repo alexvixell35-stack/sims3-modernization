@@ -26,11 +26,11 @@ static class SimBlockMemoTest
         {
             float now = cycle * 3.7f;
             if (cycle >= moveAt) scene += 7;
-            int d = SimBlockMemoCore.Decide(e, route, true, e != null, 3, 99UL, scene, now - lastReal, maxSkips, 15f);
+            int d = SimBlockMemoCore.Decide(e, route, true, e != null, 3, 99UL, scene, 5L, false, now - lastReal, maxSkips, 15f);
             if (memoOn && d == SimBlockMemoCore.kAnswer) { e.Skips++; answered++; continue; }
             real++;
             lastReal = now;
-            e = SimBlockMemoCore.Note(e, route, true, true, 3, 99UL, scene, 40);
+            e = SimBlockMemoCore.Note(e, route, true, true, 3, 99UL, scene, 5L, 0u, 40);
         }
         return real;
     }
@@ -51,24 +51,24 @@ static class SimBlockMemoTest
         Check(memo == 12 && ans == 2, "memo, scene moves from cycle 4: answers stop at once (" + memo + ")");
 
         object r = new object(), r2 = new object();
-        SimBlockMemoCore.Entry en = SimBlockMemoCore.Note(null, r, true, true, 3, 5UL, 77, 12);
+        SimBlockMemoCore.Entry en = SimBlockMemoCore.Note(null, r, true, true, 3, 5UL, 77, 9L, 0u, 12);
         Check(en != null && en.Skips == 0 && en.Ms == 12, "a people-blocked failure is remembered");
-        Check(SimBlockMemoCore.Note(en, r, false, true, 3, 5UL, 77, 12) == null, "a plan without people forgets");
-        Check(SimBlockMemoCore.Note(en, r, true, false, 3, 5UL, 77, 12) == null, "a success forgets");
-        en = SimBlockMemoCore.Note(null, r, true, true, 3, 5UL, 77, 12);
-        Check(SimBlockMemoCore.Decide(en, r, true, true, 3, 5UL, 77, 3.7f, 2, 15f) == SimBlockMemoCore.kAnswer, "same ask, same scene: answer");
-        Check(SimBlockMemoCore.Decide(en, r2, true, true, 3, 5UL, 77, 3.7f, 2, 15f) == SimBlockMemoCore.kNo, "another route object: plan");
-        Check(SimBlockMemoCore.Decide(en, r, false, true, 3, 5UL, 77, 3.7f, 2, 15f) == SimBlockMemoCore.kNo, "people not blocking now: plan");
-        Check(SimBlockMemoCore.Decide(en, r, true, false, 3, 5UL, 77, 3.7f, 2, 15f) == SimBlockMemoCore.kNo, "the route holds a success now: plan");
-        Check(SimBlockMemoCore.Decide(en, r, true, true, 4, 5UL, 77, 3.7f, 2, 15f) == SimBlockMemoCore.kNo, "another result type on the route: plan");
-        Check(SimBlockMemoCore.Decide(en, r, true, true, 3, 6UL, 77, 3.7f, 2, 15f) == SimBlockMemoCore.kNo, "another blocker: plan");
-        Check(SimBlockMemoCore.Decide(en, r, true, true, 3, 5UL, 78, 3.7f, 2, 15f) == SimBlockMemoCore.kChanged, "scene moved: plan");
-        Check(SimBlockMemoCore.Decide(en, r, true, true, 3, 5UL, 77, 16f, 2, 15f) == SimBlockMemoCore.kOld, "too old: plan");
-        Check(SimBlockMemoCore.Decide(en, r, true, true, 3, 5UL, 77, -1f, 2, 15f) == SimBlockMemoCore.kOld, "clock went back: plan");
-        Check(SimBlockMemoCore.Decide(en, r, true, true, 3, 5UL, 77, float.NaN, 2, 15f) == SimBlockMemoCore.kOld, "no time known: plan");
-        Check(SimBlockMemoCore.Decide(null, r, true, true, 3, 5UL, 77, 3.7f, 2, 15f) == SimBlockMemoCore.kNo, "no memo: plan");
+        Check(SimBlockMemoCore.Note(null, r, false, true, 3, 5UL, 77, 9L, 0u, 12).People == false, "a plan without people is remembered for replanmemo");
+        Check(SimBlockMemoCore.Note(en, r, true, false, 3, 5UL, 77, 9L, 0u, 12) == null, "a success forgets");
+        en = SimBlockMemoCore.Note(null, r, true, true, 3, 5UL, 77, 9L, 0u, 12);
+        Check(SimBlockMemoCore.Decide(en, r, true, true, 3, 5UL, 77, 9L, false, 3.7f, 2, 15f) == SimBlockMemoCore.kAnswer, "same ask, same scene: answer");
+        Check(SimBlockMemoCore.Decide(en, r2, true, true, 3, 5UL, 77, 9L, false, 3.7f, 2, 15f) == SimBlockMemoCore.kNo, "another route object: plan");
+        Check(SimBlockMemoCore.Decide(en, r, false, true, 3, 5UL, 77, 9L, false, 3.7f, 2, 15f) == SimBlockMemoCore.kNo, "people option differs from the memo: plan");
+        Check(SimBlockMemoCore.Decide(en, r, true, false, 3, 5UL, 77, 9L, false, 3.7f, 2, 15f) == SimBlockMemoCore.kNo, "the route holds a success now: plan");
+        Check(SimBlockMemoCore.Decide(en, r, true, true, 4, 5UL, 77, 9L, false, 3.7f, 2, 15f) == SimBlockMemoCore.kNo, "another result type on the route: plan");
+        Check(SimBlockMemoCore.Decide(en, r, true, true, 3, 6UL, 77, 9L, false, 3.7f, 2, 15f) == SimBlockMemoCore.kNo, "another blocker: plan");
+        Check(SimBlockMemoCore.Decide(en, r, true, true, 3, 5UL, 78, 9L, false, 3.7f, 2, 15f) == SimBlockMemoCore.kChanged, "scene moved: plan");
+        Check(SimBlockMemoCore.Decide(en, r, true, true, 3, 5UL, 77, 9L, false, 16f, 2, 15f) == SimBlockMemoCore.kOld, "too old: plan");
+        Check(SimBlockMemoCore.Decide(en, r, true, true, 3, 5UL, 77, 9L, false, -1f, 2, 15f) == SimBlockMemoCore.kOld, "clock went back: plan");
+        Check(SimBlockMemoCore.Decide(en, r, true, true, 3, 5UL, 77, 9L, false, float.NaN, 2, 15f) == SimBlockMemoCore.kOld, "no time known: plan");
+        Check(SimBlockMemoCore.Decide(null, r, true, true, 3, 5UL, 77, 9L, false, 3.7f, 2, 15f) == SimBlockMemoCore.kNo, "no memo: plan");
         en.Skips = 2;
-        Check(SimBlockMemoCore.Decide(en, r, true, true, 3, 5UL, 77, 3.7f, 2, 15f) == SimBlockMemoCore.kCapped, "cap reached: plan");
+        Check(SimBlockMemoCore.Decide(en, r, true, true, 3, 5UL, 77, 9L, false, 3.7f, 2, 15f) == SimBlockMemoCore.kCapped, "cap reached: plan");
 
         // scene hash: order-free sum, a still Sim keeps its cell, a step of 6 cm or more is seen
         long a = SimBlockMemoCore.Mix(10UL, 1.01f, 0f, 2.01f), b = SimBlockMemoCore.Mix(11UL, 3f, 0f, 4f);
@@ -86,6 +86,44 @@ static class SimBlockMemoTest
             if (SimBlockMemoCore.Mix(id, x, 0f, z) == SimBlockMemoCore.Mix(id, x + 0.2f, 0f, z)) collisions++;
         }
         Check(collisions == 0, "a 20 cm step never hashes the same (" + collisions + ")");
+
+        // ---- replanmemo: the route signature, the kind and the world change log ----
+        en = SimBlockMemoCore.Note(null, r, false, true, 2, 0UL, 77, 9L, 0u, 30);
+        Check(SimBlockMemoCore.Decide(en, r, false, true, 2, 0UL, 77, 9L, false, 3.7f, 2, 15f) == SimBlockMemoCore.kAnswer, "replanmemo: no blocker, nothing changed: answer");
+        Check(SimBlockMemoCore.Decide(en, r, true, true, 2, 0UL, 77, 9L, false, 3.7f, 2, 15f) == SimBlockMemoCore.kNo, "replanmemo entry never answers a people-blocked ask");
+        Check(SimBlockMemoCore.Decide(en, r, false, true, 2, 0UL, 77, 10L, false, 3.7f, 2, 15f) == SimBlockMemoCore.kChanged, "route signature changed (option, destination, ignore list): plan");
+        Check(SimBlockMemoCore.Decide(en, r, false, true, 2, 0UL, 77, 9L, true, 3.7f, 2, 15f) == SimBlockMemoCore.kWorld, "world change near: plan");
+        Check(SimBlockMemoCore.Step(SimBlockMemoCore.Step(17, 1), 2) != SimBlockMemoCore.Step(SimBlockMemoCore.Step(17, 2), 1), "signature is ordered");
+
+        SimBlockMemoCore.Changes ch = new SimBlockMemoCore.Changes();
+        uint since = ch.Epoch;
+        Check(!ch.Near(since, 0f, 0f, true, 10f, 0f, 6f), "no change: nothing near");
+        ch.At(20f, 20f);
+        Check(!ch.Near(since, 0f, 0f, true, 10f, 0f, 6f), "a change 20 m away: not near");
+        ch.At(14f, 0f);
+        Check(ch.Near(since, 0f, 0f, true, 10f, 0f, 6f), "a change 4 m from the goal: near");
+        Check(!ch.Near(since, 0f, 0f, false, 10f, 0f, 6f), "no goal: only the walker counts");
+        since = ch.Epoch;
+        ch.At(5f, 0f);
+        Check(ch.Near(since, 0f, 0f, false, 0f, 0f, 6f), "a change 5 m from the walker: near");
+        since = ch.Epoch;
+        ch.Anywhere();
+        Check(ch.Near(since, 100f, 100f, false, 0f, 0f, 6f), "build/buy or a lot-wide door rule: near everybody");
+        since = ch.Epoch;
+        ch.At(float.NaN, 0f);
+        Check(ch.Near(since, 100f, 100f, false, 0f, 0f, 6f), "a change with no place: anywhere");
+        since = ch.Epoch;
+        for (int i = 0; i < SimBlockMemoCore.Changes.kRing; i++) ch.At(500f, 500f);
+        Check(ch.Near(since, 0f, 0f, false, 0f, 0f, 6f), "more changes than the ring holds: plan");
+        since = ch.Epoch;
+        for (int i = 0; i < SimBlockMemoCore.Changes.kRing - 1; i++) ch.At(500f, 500f);
+        Check(!ch.Near(since, 0f, 0f, false, 0f, 0f, 6f), "a full ring of far changes: not near");
+        // a door 3 m from the walker unlocks while a no-path route waits: the next ask plans
+        SimBlockMemoCore.Changes ch2 = new SimBlockMemoCore.Changes();
+        en = SimBlockMemoCore.Note(null, r, false, true, 2, 0UL, 77, 9L, ch2.Epoch, 30);
+        ch2.At(3f, 0f);
+        bool near = ch2.Near(en.Epoch, 0f, 0f, true, 8f, 0f, SimBlockMemoCore.kSceneRadiusM);
+        Check(SimBlockMemoCore.Decide(en, r, false, true, 2, 0UL, 77, 9L, near, 3.7f, 2, 15f) == SimBlockMemoCore.kWorld, "door unlocked near the walker: real plan");
 
         // ---- simdetour ----
         Check(!SimDetourCore.IsLong(5f, 7f, 2f, 8f), "a 2 m side-step is no long detour");

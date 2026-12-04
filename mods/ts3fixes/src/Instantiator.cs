@@ -891,6 +891,8 @@ namespace Ts3Fixes
         [Tunable] public static bool kSimBlockMemoHousehold = false; // simblockmemohh: simblockmemo for household and selected walkers
         [Tunable] public static int kSimBlockMemoMaxSkips = 2; // simblockmemo: answers in a row before a real plan (2 = every third wait cycle plans)
         [Tunable] public static float kSimBlockMemoMaxAgeMin = 15f; // simblockmemo: sim-minutes after the real plan the memo may answer
+        [Tunable] public static bool kReplanMemo = false; // replanmemo (SimBlockMemo.cs, docs/977 §7): any other failed route replanned while nothing near the walker or the goal changed (Sims, route, objects, doors, build/buy) returns its failure without planning (same skip cap and age as simblockmemo), NPC walkers
+        [Tunable] public static bool kReplanMemoHousehold = false; // replanmemohh: replanmemo for household and selected walkers
         [Tunable] public static bool kSimDetour = false; // simdetour (SimDetour.cs, docs/977 §3): a Sim that stopped for Sims keeps its route instead of the game's long detour round them, then walks through after the grace, NPC walkers
         [Tunable] public static bool kSimDetourHousehold = false; // simdetourhh: simdetour for household and selected walkers
         [Tunable] public static bool kSimDetourLog = false; // simdetourlog: one simdetour: line per long detour (held or would hold)

@@ -113,6 +113,7 @@ namespace Ts3Fixes
         {
             public bool CycleHook(object controller, object userData)
             {
+                sSbmForced = null;  // the cycles' replans are not the forced first one
                 bool failedBefore = SwfPlanFailed(mInterruptedPath);
                 // simdetour (SimDetour.cs, docs/977 §3), off by default: a held wait runs without the game's body and its replans
                 bool held;
@@ -130,8 +131,9 @@ namespace Ts3Fixes
                 // simpass (ShareLanes.cs, docs/686 §8) and petrelax (PetRelax.cs, §11), off by default: only Sims or pets in the way near a portal = walk on, no wait
                 if (SpsAction(mRoutingSim, mInterruptedPath)) return RouteAction.ActionResult.ContinueAndFollowPath;
                 SwfBegin(this, mRoutingSim);
+                sSbmForced = mInterruptedPath;  // replanmemo (SimBlockMemo.cs, docs/977 §7): counts the forced first replan's answers apart
                 try { return PerformOrig(); }
-                finally { SwfEnd(this, mRoutingSim, mInterruptedPath); }
+                finally { sSbmForced = null; SwfEnd(this, mRoutingSim, mInterruptedPath); }
             }
             public RouteAction.ActionResult PerformOrig() { return RouteAction.ActionResult.Terminate; } // receives PerformAction's original body
         }

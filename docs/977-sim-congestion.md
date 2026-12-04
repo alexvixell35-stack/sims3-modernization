@@ -2,7 +2,7 @@
 
 2026-12-04, branch `post/rcong-1204`. Decompiled C# (`Sims3.Gameplay.Routing`, `SimRoutingComponent`, `RoutingComponent`) +
 the routefaillog, standwaitlog and stall-watch lines of the run logs. Built, default off, **not yet run in game**.
-Switches `simblockmemo`, `simblockmemohh`, `simdetour`, `simdetourhh`, `simdetourlog`; counters 6540-6579
+Switches `simblockmemo`, `simblockmemohh`, `replanmemo`, `replanmemohh` (§7), `simdetour`, `simdetourhh`, `simdetourlog`; counters 6540-6579
 (`docs/registry.md`); `SimBlockMemo.cs`, `SimBlockMemoCore.cs`, `SimDetour.cs`, `SimDetourCore.cs`, hooks in
 `RouteBackoff.cs` (Replan / Plan) and `StandWait.cs` (the obstacle wait's cycle). Offline check
 `tools/selftest/simblockmemo/run.ts`. Follows docs/686 (stand-and-wait, `standwaitfix`, `simpass`, `clipwait`, `sharelanes`,
@@ -103,7 +103,7 @@ gameplay assemblies, 12 hits:
 | wait-cycle replan | `GetInBoatRouteAction.StandAndWaitCycleHandler` | covered when its route has `BlockedByPeople`; lead otherwise (Sim or boat at the dock; 4 stall-watch stacks are this handler's obstruction query, not the replan) |
 | wait-cycle replan | `SimRoutingComponent` route loop: Replan after `MidRouteBePushed`, near-goal footprint replan | not the shape (the Sim moved) / covered when it fails |
 | people replan, length not compared | `ObstacleEncountered...StandAndWaitCycleHandler` | fixed (simdetour, the seed) |
-| people replan, length not compared | `ObstacleEncountered...PerformAction` forced initial replan | lead: the forced replan runs for an object or a Sim within 0.3 m before the cycle hook sees a length; an object detour is right, the Sim case is docs/686 standwait's |
+| people replan, length not compared | `ObstacleEncountered...PerformAction` forced initial replan | length: lead (an object detour is right, the Sim case is docs/686 standwait's); a repeat of its failure: answered by the memo (§7, counted apart) |
 | people replan, length not compared | `DestinationObstructed...PerformAction` | not the shape: a new goal spot is the point |
 | people replan, length not compared | `SimRoutingComponent.PlanRouteForPush`, near-goal replan; `HitchingPost`, `ServoBotPedestal` | not the shape (push target, slot placement) |
 
@@ -118,8 +118,8 @@ Leads, not built:
   the pushed Sim back into the pusher's way, which then pushes or is pushed again. Code shape verified; no log line shows
   pairs of push rounds (standwaitlog logs only blocked waits; 24 lines with `mutual with`). A fix (the pushed Sim waits for
   its pusher to pass, within EA's 5 sim-min) needs a log first.
-- The identical failed replans with no blocker named (12,250, §1) are answered by the memo only when the route has
-  `BlockedByPeople`; the rest come from other callers (plain routes) and need their own look.
+- (Was a lead; built as `replanmemo`, §7.) The identical failed replans with no blocker named (12,250) and with an object
+  blocker (690).
 
 ## 6. Run plan (spool, not run)
 
@@ -129,3 +129,36 @@ simblockmemo simblockmemohh simdetour simdetourhh`, 4 + 4 interleaved. Read: cou
 Pass: fewer household Sim-blocked replans and their ms on the on arm, `simdetour:` holds that end `way clear` or
 `walked through after the grace` within one cycle, no new stuck Sims, route-fail balloons, `route false` or errors (6547,
 6561 = 0), no walk through an object.
+
+## 7. `replanmemo`: every other failed replan whose world has not changed (2026-12-04, same branch)
+
+The no-blocker (12,250 identical repeats, 209 s) and object-blocker (690, 15 s) rows of §1 are twice the people-blocked
+case. `replanmemo` / `replanmemohh` extend §2's memo to every failed Replan of a Sim's route; a route with `BlockedByPeople`
+set stays under `simblockmemo` / `simblockmemohh` (the memo entry records which kind it is, and never answers the other).
+Same Replan funnel, same cap (`kSimBlockMemoMaxSkips` 2 in a row) and age (`kSimBlockMemoMaxAgeMin` 15 sim-min).
+
+What must not have changed since the real plan, for either kind:
+
+- the scene: the walker, the goal, every Sim within 6 m of either (5 cm grid);
+- the route signature: every `RouteOption` / `RouteOption2` bit, the destination fields `AddDestination` writes
+  (`mDestObjId`, `mDestinationPoint`, `mbDestObjInvalid`) and the ignore list (`GetObjectsToIgnoreForRoute`);
+- the world near the walker or the goal (6 m): a ring of the last 64 world changes (`SimBlockMemoCore.Changes`), fed by
+  - `World.OnObjectPlacedInLotEventHandler` / `OnObjectPendingDestructionEventHandler` (an object, not a Sim, placed or
+    about to go; at its place), lot added / removed / bounds / type changed (anywhere), world quit (memo cleared);
+  - the existing swaps, no new one: `EnvBcProbes.cs` `ElHooks` (`LotManager.PlaceObjectOnLot`: at the object;
+    `LotManager.ExitBuildBuyMode`: anywhere, the build/buy epoch of docs/274's envlistmemo) and `DoorGen.cs`'s door-input
+    hooks (lock type, owners, one-way room: at the door; greeting, household, role, fire, gender and the other lot-wide door
+    inputs: anywhere). The DoorGen hooks run whatever `doorgen` says; the native bump stays behind it as before;
+  - while build/buy is open nothing is answered.
+  A change with no place, or more than 64 changes since the plan, counts as near.
+
+The forced first replan in `ObstacleEncounteredRouteInterruptAction.PerformAction` goes through the same funnel: a wait that
+starts over on the same route with the same failure and nothing changed is answered too; `StandWait.cs` marks that call so
+its answers are counted apart (6575 / 6576).
+
+What can still differ from the game: an input the memo does not read (a native-only change such as a routing footprint
+switched on by an animation, a portal state with no managed event) is seen at the next real plan, at most two cycles
+later. Counters 6564-6578 (`docs/registry.md`). Selftest: 57 checks (adds the kind split, the signature, the change ring:
+far / near the walker / near the goal / anywhere / no place / ring overflow, and a door unlocked 3 m away forcing a plan).
+Built from code + run logs, **not yet run in game**. Run plan as §6 with `replanmemo replanmemohh` in the on arm; read 6566 /
+6568 (answers, ms), 6571 / 6572 (dropped by a world change), 6575 (forced first replans answered), 6577 (changes logged).

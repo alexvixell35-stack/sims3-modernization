@@ -133,6 +133,8 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
     <kPrivacyShooLog value="False" />
     <kSimBlockMemo value="False" />
     <kSimBlockMemoHousehold value="False" />
+    <kReplanMemo value="False" />
+    <kReplanMemoHousehold value="False" />
     <kSimDetour value="False" />
     <kSimDetourHousehold value="False" />
     <kSimDetourLog value="False" />
