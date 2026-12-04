@@ -1,6 +1,6 @@
 # 918. Run-end invariant rider: every run reports stuck, orphaned and dead-held state
 
-Brief B2 of docs/901 (§4.4). Status: built (agent step, harness hook, offline scan); proof runs in §5. No ts3fixes or
+Brief B2 of docs/901 (§4.4). Status: built (agent step, harness hook, offline scan); game proof PENDING (§5). No ts3fixes or
 ts3native change, no switch, no counter slot.
 
 ## 0. Summary
@@ -85,7 +85,19 @@ the stuck family list. queue.ts rows (in `probe-out/queue`, outside the runs fol
 
 ## 5. Proof
 
-PROOF_PLACEHOLDER
+PENDING: built from code + run data, not yet proven in game. Offline proof done: `invariants.ts --self-check` (dedupe:
+a seeded duplicate row is reported once; by-design rules; draft repro; lead key), `stuck-rule.ts` self-check, the
+lead-queue patch's self-check on post/leadq-1203, `spool.ts --self-check` with the patch, queue.ts self-check, agent
+builds with Roslyn.
+
+Queued runs (patched spool runner, private spool dir, agent package from this branch):
+- s1560 `s1560-invidle`: Sunset Valley new game, speed normal, 10 min idle; expect only by-design rows in
+  `spool/taken/s1560/invariants.jsonl`.
+- s1561 `s1561-invseed`: unstuck-force's set-up (Bo boxed in by eight fridges, `box_in`), `spawn_sims 1` + `hold_sims` +
+  `remove_sims` (a held destroyed Sim), `seed_stale_line` for Cy (a stale line entry on the nearest fridge); expect exactly
+  one `boxed` (Bo), one `line` (Cy, Fridge) and one `dead_held` (`Ts3Agent.Handlers.sHeldSims`) row.
+- Cost: `elapsed_ms` of the close call (target < 1 s). Known risk: leak_census's events section costs 600-2000 ms in soaks;
+  the rider uses a lean pass (totals and gone tables only), not yet timed in game.
 
 ## 6. Finished runs: real violations, new leads
 
@@ -106,8 +118,8 @@ samples, the rest `leak_census` only; the newest `health.jsonl` is from 2026-11-
 | `dead_alarm: Combo*` | 2 | 10 | alarms owned by destroyed combo rabbit-hole parts | docs/551 combo rabbit holes |
 
 The six TraitListener rows and the other `dead_listener_target` rows are one shape (listeners not removed when their
-target's Sim or object is destroyed); one fix at the listener owner (EventTracker.RemoveSimReferences does not reach them)
-would close the family. The etderef lines (ErrorTrap's load scan of the save, e.g. Door portal components, combo rabbit-hole
+target's Sim or object is destroyed); one fix at the listener owner would likely close the family (inferred: EventTracker.RemoveSimReferences does not
+reach them; not checked in the decompiled code). The etderef lines (ErrorTrap's load scan of the save, e.g. Door portal components, combo rabbit-hole
 proxies, WelcomeWagon front doors in 303 runs) are left to lead-queue's `etderef` kind.
 
 ## 7. What this does not claim
