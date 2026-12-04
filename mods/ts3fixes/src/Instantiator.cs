@@ -527,6 +527,12 @@ namespace Ts3Fixes
         [Tunable] public static bool kRslotClaimHh = false;  // rslotclaimhh: the same for household and selected Sims, off
         [Tunable] public static bool kRslotNear = false;  // rslotnear: an NPC's own bed pick no longer prefers the side nearest by air; the planner takes the side it reaches first (RouteSlot.cs, docs/981), off
         [Tunable] public static bool kRslotNearHh = false;  // rslotnearhh: the same for household and selected Sims, off
+        [Tunable] public static bool kRslotList = false;  // rslotlist: an NPC's walk to an object's slot list leaves out the slots other Sims are walking to while one is left (RouteSlot.cs, docs/981), off
+        [Tunable] public static bool kRslotListHh = false;  // rslotlisthh: the same for household and selected Sims, off
+        [Tunable] public static bool kRslotHide = false;  // rslothide: an NPC pet's Hide Under Object plans every free part in one go instead of one plan per part (RouteSlot.cs, docs/981), off
+        [Tunable] public static bool kRslotHideHh = false;  // rslothidehh: the same for household pets, off
+        [Tunable] public static bool kRslotDust = false;  // rslotdust: Dust for Fingerprints on a sofa or picnic table walks to the free seat reached first, not always the first seat (RouteSlot.cs, docs/981), off
+        [Tunable] public static bool kRslotDustHh = false;  // rslotdusthh: the same for household and selected Sims, off
         [Tunable] public static bool kRslotLog = false;  // rslotlog: one ts3native.log line per case
         [Tunable] public static bool kQueueWake = true;  // queuewake (docs/686 §23): the first action added to an idle household or selected Sim wakes its loop at once instead of after its 10 or 20 tick sleep
         [Tunable] public static bool kQueueWakeLog = false;  // queuewakelog: one ts3native.log line per wake

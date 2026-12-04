@@ -186,6 +186,12 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
     <kRslotClaimHh value="False" />
     <kRslotNear value="False" />
     <kRslotNearHh value="False" />
+    <kRslotList value="False" />
+    <kRslotListHh value="False" />
+    <kRslotHide value="False" />
+    <kRslotHideHh value="False" />
+    <kRslotDust value="False" />
+    <kRslotDustHh value="False" />
     <kRslotLog value="False" />
     <kQueueWake value="True" />
     <kQueueWakeLog value="False" />

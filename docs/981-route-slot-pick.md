@@ -1,10 +1,11 @@
-# 981: Which seat, bed side or slot a Sim walks to (`rslotfull`, `rslotclaim`, `rslotnear` + `hh`; 2026-12-04, `post/rslot-1204`, built, default off, not yet run in game)
+# 981: Which seat, bed side or slot a Sim walks to (`rslotfull`, `rslotclaim`, `rslotnear`, `rslotlist`, `rslothide`, `rslotdust` + `hh`; 2026-12-04, `post/rslot-1204`, built, default off, not yet run in game)
 
 Topic: Sims walk to the far side of a bed or sofa when a near part is free, pick a part another Sim is about to take,
 walk to an object whose parts are all taken, and objects that try their slots one plan at a time.
 Code `mods/ts3fixes/src/RouteSlot.cs`, rules `RouteSlotCore.cs`, selftest `tools/selftest/rslot` (26 checks), check
 `RouteSlotCheck run|result` (repro `rslot-check`), sibling rules `tools/static/rslot-siblings.semgrep.yml`.
-Counters 6580-6611 (slots 6580-6619 assigned to this branch).
+Counters 6580-6617 and 6700-6713 (slots 6580-6619 and 6700-6719 assigned to this branch). §8 holds the second batch (the
+leads of §5 built: `rslotlist`, `rslothide`, `rslotdust`).
 
 ## 1. What was there already
 
@@ -80,7 +81,7 @@ No teleport, no clip, no door-lock or stair change; a player's order is never mo
 exempt; claim 6590 differing plans / 6591-6593 causes / 6594 fixed / 6595 would / 6596 exempt / 6597 weight moved; near
 6600 bed preferences / 6601 dropped / 6602 would / 6603 directed kept / 6604 kept / 6605 exempt; 6610 errors, 6611 lines.
 
-Proof status: built from code + logs (§3), selftest 26/26, ts3fixes builds (Roslyn), **not yet run in game**. Game check:
+Proof status: built from code + logs (§3), selftest 33/33 (with §8), ts3fixes builds (Roslyn), **not yet run in game**. Game check:
 a storm A/B with `rslotlog` on (counters show how many cases each switch meets), then a forced layout repro (§6).
 
 ## 5. Siblings and leads (`tools/static/rslot-siblings.semgrep.yml`, run over 10,641 decompiled files and mods/)
@@ -97,8 +98,8 @@ a storm A/B with `rslotlog` on (counters show how many cases each switch meets),
 - `RouteToObjectForDusting` (Private Eye) passes `RoutingSlot_0` as the preferred seat: always the first seat (lead, rare).
 - Autonomy distance (`InteractionScorer.TimeToRoute`): straight-line distance / 100 m an hour plus a level penalty. EA
   design and tuning, not a bug; not changed.
-- `RoutingComponent.RouteToSlot(Slot[])` lists have no "walks to it" test at all; single-user objects end on `InUse`
-  after the walk (slotretry). Lead.
+- `RoutingComponent.RouteToSlot(Slot[])` lists have no "walks to it" test at all: built as `rslotlist` (§8).
+- Pet `HideUnderObject` and the dusting first seat: built as `rslothide` and `rslotdust` (§8).
 
 ## 6. Repro plan (not built)
 
@@ -110,3 +111,33 @@ on arm: shorter walks, no switch at the door, no walk to the full bed. Runs s190
 ## 7. Unbounded worlds
 
 Per-call work only (parts of one object and the Sims filed under them); no tables, no world-size constants.
+
+## 8. Second batch (2026-12-04, same branch, built, default off, not yet run in game)
+
+Built from the §5 leads on the coordinator's request; autonomy distance scoring stays EA's (tuning).
+
+1. `rslotlist` / `rslotlisthh`: `RoutingComponent.RouteToSlot(obj, Slot[], preferred, out index, ...)` (every slot-list
+   route: `RouteToSlotList`, `RouteToSlotListAndCheckInUse`, `Sim.RouteToSlot(Slot[])`; counters, stoves, trash cans,
+   workout benches, doors) plans to all slots with weight 1 and has no "another Sim walks to it" test [verified]. A Sim
+   walking there is filed under the object (`DoRoute`). Fix, a step in slotretry's slot-list hook: without a preferred
+   slot, the slots whose name and place (0.5 m) another Sim's current plan ends on are left out of the first plan while
+   a slot is left; the chosen index is mapped back to the caller's list. When that plan fails where the Sim stands (no
+   other exit reason), the whole list is planned again quietly (EA's answer), so a claimed slot stays the fallback. A
+   preferred slot (the caller's pick) keeps EA's weights. The first plan runs without the route-fail reaction. Counters
+   6612 lists with a claimed slot / 6613 filtered / 6614 would / 6615 exempt / 6616 full list after a failed filtered plan
+   / 6617 every slot claimed (kept). Evidence: code path [verified]; no log line names a slot taken during a walk
+   (single-user objects end on `InUse` after it; slotretry "in use by another Sim" is counted, not split by slot).
+2. `rslothide` / `rslothidehh` (pets; `hh` = household pets): `Sim.HideUnderObject.Run` takes the nearest part, plans and
+   walks to its slot and, on a failed walk, drops the part and plans the next: one full plan and a route-fail reaction
+   per part [verified]. Fix (swap of `Run`, stub `RunOrig`): with two or more free parts, one plan to one slot of each
+   (the slot EA would take: the part's nearest one, or its north-facing seat slot); a part taken on arrival is dropped
+   and the rest planned again; then EA's own `Run` takes the part the pet stands at (a zero-length walk). No part
+   reachable: false after that one plan (EA's end result). Counters 6700 cases / 6701 one plan / 6702 would / 6703
+   exempt / 6704 no part reachable / 6705 reached part taken.
+3. `rslotdust` / `rslotdusthh`: `MultiSeatObject` and `PicnicTable.RouteToObjectForDusting` (Private Eye) pass
+   `RoutingSlot_0` as the preferred seat, so the first seat always weighs 1000 [verified]. Fix (swaps, stubs `DustOrig`):
+   no preferred seat, every free seat 500, the planner takes the free seat it reaches first. `ChairDining` (one seat) is
+   left alone. Counters 6710 cases / 6711 nearest free seat / 6712 would / 6713 exempt.
+
+Swaps added: `Sim.HideUnderObject.Run`, `MultiSeatObject.RouteToObjectForDusting`, `PicnicTable.RouteToObjectForDusting`
+(all can yield, all with stubs; swap-stack-audit rows added). Selftest 33/33.

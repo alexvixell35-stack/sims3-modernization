@@ -41,6 +41,15 @@ namespace Ts3Fixes
             return Weight(inUse, eaClaimed, preferred) != Weight(inUse, claimed, preferred);
         }
 
+        // rslotlist: a slot list without a preferred slot leaves out the slots other Sims walk to while one is left
+        public static bool ListFilter(int slots, int claimed, bool preferredSet)
+        {
+            return !preferredSet && claimed > 0 && claimed < slots;
+        }
+
+        // rslothide: one plan to every free part pays only with two or more (one part is EA's single plan)
+        public static bool HideOnePlan(int freeParts) { return freeParts >= 2; }
+
         // rslotnear: a bed's preferred side that EA took only because it is the nearest by air from where the Sim stands
         // (GetPartClosestToHit with no click point) is dropped for the Sim's own picks, so the planner takes the nearest side
         // it can walk to. A click on a side (directed, or a preference that is not the nearest by air) stays.

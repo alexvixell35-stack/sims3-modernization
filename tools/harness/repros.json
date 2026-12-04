@@ -183065,7 +183065,7 @@
   {
     "id": "rslot-check",
     "bug": "Sims walk to a bed or seat whose parts are all taken (EA computes it and never reads it); EA's 'another Sim walks to this part' test counts the Sim's own walk and misfiles walkers on seating groups, so a Sim switches to another seat or the far bed side; a bed's preferred side is the nearest by air (docs/981)",
-    "fix": "ts3fixes RouteSlot.cs: rslotfull, rslotclaim, rslotnear (+hh), rslotlog, all default off; docs/981",
+    "fix": "ts3fixes RouteSlot.cs: rslotfull, rslotclaim, rslotnear, rslotlist, rslothide, rslotdust (+hh), rslotlog, all default off; docs/981",
     "save": "any lot with beds and sofas and several Sims (storm A/B, e.g. a University dorm or a full household); forced layout repro is a lead (docs/981 §6)",
     "note": "Not yet run in game. Rules and counters; storms give the cases (slotretry 'no free slot' lines: 1,145 walks in 174 logs).",
     "expect": "run: controls ok, members found=True; result: counters, errors 0.",
@@ -183104,6 +183104,12 @@
       "rslotclaimhh",
       "rslotnear",
       "rslotnearhh",
+      "rslotlist",
+      "rslotlisthh",
+      "rslothide",
+      "rslothidehh",
+      "rslotdust",
+      "rslotdusthh",
       "rslotlog"
     ]
   },

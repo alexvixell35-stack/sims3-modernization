@@ -51,6 +51,17 @@ static class RouteSlotTest
         Check(!RouteSlotCore.NearDrop(true, false, false, 2), "preference other than the by-air nearest (a click, a pet shoo): kept");
         Check(!RouteSlotCore.NearDrop(true, false, true, 1), "one free side: nothing to choose, kept");
 
+        // ListFilter(slots, claimed, preferredSet)
+        Check(RouteSlotCore.ListFilter(3, 1, false), "one of three slots claimed: the other two are planned");
+        Check(RouteSlotCore.ListFilter(2, 1, false), "one of two claimed: the free one");
+        Check(!RouteSlotCore.ListFilter(3, 3, false), "every slot claimed: EA's whole list");
+        Check(!RouteSlotCore.ListFilter(3, 0, false), "nothing claimed: EA's list");
+        Check(!RouteSlotCore.ListFilter(3, 1, true), "a preferred slot (the caller's pick): EA's weights");
+
+        // HideOnePlan(freeParts)
+        Check(RouteSlotCore.HideOnePlan(2) && RouteSlotCore.HideOnePlan(5), "two or more free parts: one plan");
+        Check(!RouteSlotCore.HideOnePlan(1) && !RouteSlotCore.HideOnePlan(0), "one or no free part: EA's loop");
+
         Console.WriteLine("rslot selftest: " + (sRun - sFail) + "/" + sRun + " passed");
         return sFail == 0 ? 0 : 1;
     }

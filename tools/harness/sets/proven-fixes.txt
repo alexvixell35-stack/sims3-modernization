@@ -177,4 +177,4 @@
 # cartrip (docs/693), default off at the 2026-12-03 import, not proven: placement proven in game (SV, BP), no CPU gain (docs/693 §5):
 #   cartrip cartriplog
 # rslot (docs/981), default off, not proven yet (built from code + logs, not yet run in game):
-#   rslotfull rslotfullhh rslotclaim rslotclaimhh rslotnear rslotnearhh rslotlog
+#   rslotfull rslotfullhh rslotclaim rslotclaimhh rslotnear rslotnearhh rslotlist rslotlisthh rslothide rslothidehh rslotdust rslotdusthh rslotlog
