@@ -1115,6 +1115,8 @@ namespace Ts3Fixes
         [Tunable] public static bool kCompositorLeak = true;      // ON (Rodney OK 2026-11-13, leaks-offon PASS on master1112b): the CAS design tool and its grids are unregistered when CAS closes instead of staying registered for the session (CompositorLeak.cs, docs/191)
         [Tunable] public static bool kCasRowLeak = true;          // ON (Rodney OK 2026-11-13, leaks-offon PASS on master1112b): CAS clothing rows with no item for this Sim are disposed instead of staying registered for the session (CasRowLeak.cs, docs/191)
         [Tunable] public static bool kVehProtestCar = false;      // opt-in until measured: protest break-up cop cars left with no driver and no drive-away are destroyed after a sim-hour (VehicleLeaks.cs, docs/544 S5)
+        [Tunable] public static bool kPortalAsk = false;              // portalask (docs/987 §2): the route planner locks a spiral stair for a toddler and a secret bookcase (front to back) for a Sim that cannot open it, as their OnPortalStart refuses them (NPCs)
+        [Tunable] public static bool kPortalAskHousehold = false;     // portalaskhh: portalask for household, selected and unknown-scope Sims too
         [Tunable] public static bool kDanceFloorListGuard = true; // ON in release (Rodney 2026-11-09): DanceFloor.FindAndRouteOntoADanceFloorWithFollower no longer throws "Collection was modified" (DanceFloorDiag.cs, docs/253 §11)
 
         public const string Version = "0.1.1";
