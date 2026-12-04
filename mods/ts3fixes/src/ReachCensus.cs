@@ -9,6 +9,7 @@ using Sims3.Gameplay.Interfaces;
 using Sims3.Gameplay.ObjectComponents;
 using Sims3.Gameplay.Objects.Elevator;
 using Sims3.SimIFace;
+using Sims3.SimIFace.RouteDestinations;
 
 namespace Ts3Fixes
 {
@@ -24,22 +25,27 @@ namespace Ts3Fixes
     //  DoorRestriction bit (stairs refuse toddlers, horses and wild animals; doors read lock owner, household, horse,
     //  stray, service); kept per Sim while lot, start room, the lot's portal cache version (EA bumps it on every lock
     //  change, privacy start / end, build / buy) and interaction are the same, 5 s at most.
-    //  target rooms = the route's point / slot destination rooms (ReachCache.cs RcRooms); when those are unknown (radial,
-    //  lot or other destinations) the room of the interaction target (an object's RoomId, a target Sim's RoomId) on the
-    //  same lot.
+    //  target rooms = the route's own goal rooms (RccRooms, docs/904 §5.1): point / slot destination rooms, a radial range's
+    //  rooms (centre + 8 directions at the mid and max radius); lot destinations stay unknown (s1380: the inside point was
+    //  wrong for 37 of 41 answers, the planner ends in the yard).
+    //  No fallback to the interaction target's room (s1331: all 8 WRONG were UseToilet waiting in the adjacent room).
+    //  interaction = the route's own (RccRouteIa, §5.2): current, else transition (what EA's privacy callback reads), else
+    //  the one the same route handle was last planned with; with no live interaction the flood is not cached.
     //  predicted = every target room is placed, indoors and not reached.
     // Counted per caller: plans, plans with a key answer, of them from the target room, predicted, fails (all, locked,
     // no path), right (predicted and failed; with DestinationPortalLocked), WRONG (predicted and the plan succeeded: one
-    // capped line each), EA locked fails missed (key unknown / key said reachable), player orders among the predicted.
+    // capped line each), EA locked fails missed (key unknown / key said reachable: re-asked after the plan, one capped line
+    // with the Sim's interactions then), player orders among the predicted.
     // Counters [5440] plans / [5441] key answers / [5442] predicted / [5443] fails / [5444] locked fails / [5445] right /
-    // [5446] right locked / [5447] WRONG / [5448] WRONG household / [5449] missed locked / [5450] from target room /
-    // [5451] errors / [5452] floods / [5453] flood cache hits / [5454] caller rows overflow; 5455-5459 spare.
+    // [5446] right locked / [5447] WRONG / [5448] WRONG household / [5449] missed locked / [5450] answers with a radial /
+    // [5451] errors / [5452] floods / [5453] flood cache hits / [5454] caller rows overflow / [5455] answers with a lot
+    // destination (unknown) / [5456] answers with the route-memo interaction / [5457] missed-reach re-asked after = refuse / [5458] right plans' wall time (us) / [5459] right plans timed.
     // A plan reachcache itself refused (FailFast) is not seen here: run the census with reachcache off.
     // Check: reflect_call Ts3Fixes.Fixes.ReachCensusCheck result | reset.
     public static partial class Fixes
     {
-        sealed class RccRow { public int Plans, Known, FromTarget, Pred, Fail, Locked, NoPath, Right, RightLocked, Wrong, MissUnknown, MissReach, Orders; }
-        sealed class RccPend { public int Verdict; public bool Hh, Order, FromTarget; public string Caller, Text; }
+        sealed class RccRow { public int Plans, Known, Radial, LotD, IaMemo, Pred, Skipped, Fail, Locked, NoPath, Right, RightLocked, Wrong, MissUnknown, MissReach, Orders; }
+        sealed class RccPend { public uint T0; public int Verdict, Kind, Start, N; public bool Hh, Order, IaMemo; public string Caller, Text; public Sim Sim; public Lot Lot; public int[] Rooms; }
         sealed class RccFlood { public ulong Lot; public int Start, Version, Ia, Tick; public Dictionary<int, bool> Reached; }
 
         const int kRccMaxRows = 400;
@@ -105,44 +111,123 @@ namespace Ts3Fixes
             return reached;
         }
 
-        // the target room fallback: the interaction target's room on lot `lot` (an object or a Sim); false = none
-        static bool RccTargetRoom(InteractionInstance ia, Lot destLot, out Lot lot, out int room)
+        // the route's goal rooms (docs/904 §5.1; no target-room fallback): point and slot destinations (their points' rooms),
+        // radial ranges (centre + 8 directions at the mid and max radius: a disc that reaches into another room counts that
+        // room too, so a "wait outside the door" radial is never refused), lot destinations (PlanToLotCore: the lot's inside
+        // point, World.LotGetPtInside). Unknown (false) when any destination has an outdoor, unplaced or off-lot point, a
+        // radial has no max radius, or the rooms overflow. kind: bit 1 radial, bit 2 lot.
+        static bool RccRooms(RcDests rec, out Lot lot, int[] rooms, out int n, out int kind)
         {
-            lot = null; room = 0;
-            GameObject t = ia != null ? ia.Target as GameObject : null;
-            if (t == null || t.HasBeenDestroyed) return false;
-            Lot l = t.LotCurrent;
-            if (l == null || l.IsWorldLot || (destLot != null && destLot != l)) return false;
-            int r = t.RoomId;
-            if (r <= 0 || r == ReachCacheCore.kNoRoom) return false;  // outdoors or unplaced: no prediction
-            lot = l; room = r;
+            lot = null; n = 0; kind = 0;
+            if (rec == null || rec.Unknown || rec.N == 0) return false;
+            for (int i = 0; i < rec.N; i++)
+            {
+                RouteDestination d = rec.D[i];
+                PointDestination p = d as PointDestination;
+                if (p != null) { if (!RccAdd(p.mPoint, ref lot, rooms, ref n)) return false; continue; }
+                SlotArrayDestination s = d as SlotArrayDestination;
+                if (s != null)
+                {
+                    GameObject o = s.mTargetObject as GameObject;
+                    if (o == null || s.mSlotTargets == null || s.mSlotTargets.Length == 0) return false;
+                    for (int j = 0; j < s.mSlotTargets.Length; j++)
+                    {
+                        SlotArrayDestination.SlotTarget st = s.mSlotTargets[j];
+                        if (st == null || !RccAdd(o.GetPositionOfSlot(st.mSlot), ref lot, rooms, ref n)) return false;
+                    }
+                    continue;
+                }
+                RadialRangeDestination rd = d as RadialRangeDestination;
+                if (rd != null)
+                {
+                    Vector3 c = rd.mCenterPoint;
+                    if (c == Vector3.Origin) { GameObject t = rd.mTargetObject as GameObject; if (t == null || t.HasBeenDestroyed) return false; c = t.Position; }
+                    float max = rd.mfMaxRadius;
+                    if (max < 0f || max > 30f) return false;  // unbounded or lot-sized: no room
+                    if (rd.mfMinRadius <= 0.01f && !RccAdd(c, ref lot, rooms, ref n)) return false;
+                    for (int ring = 1; ring <= 2; ring++)
+                    {
+                        float rad = ring == 1 ? (Math.Max(0f, rd.mfMinRadius) + max) * 0.5f : max;
+                        for (int k = 0; k < 8; k++)
+                        {
+                            double a = k * Math.PI / 4.0;
+                            Vector3 q = new Vector3(c.x + rad * (float)Math.Cos(a), c.y, c.z + rad * (float)Math.Sin(a));
+                            if (!RccAdd(q, ref lot, rooms, ref n)) return false;
+                        }
+                    }
+                    kind |= 1;
+                    continue;
+                }
+                LotDestination ld = d as LotDestination;
+                if (ld != null)
+                {
+                    // s1380: the planner takes any routable point of the lot (yard, porch), not its inside point: 37 of 41 lot
+                    // answers were WRONG (GoHome, GoToGarden). A lot destination stays unknown.
+                    kind |= 2;
+                    return false;
+                }
+                return false;
+            }
+            return n > 0;
+        }
+
+        static bool RccAdd(Vector3 pt, ref Lot lot, int[] rooms, ref int n)
+        {
+            if (pt == Vector3.Invalid || pt == Vector3.OutOfWorld || pt == Vector3.Origin) return false;
+            Lot l = LotManager.GetLotAtPoint(pt);
+            if (l == null || l.IsWorldLot) return false;
+            if (lot == null) lot = l;
+            else if (l != lot) return false;
+            int room = World.GetRoomId(l.LotId, pt, eRoomDefinition.PlacementBlocking);
+            if (room <= 0 || room == ReachCacheCore.kNoRoom) return false;  // outdoors or unplaced: no refusal
+            for (int i = 0; i < n; i++) if (rooms[i] == room) return true;
+            if (n >= rooms.Length) return false;
+            rooms[n++] = room;
             return true;
         }
 
+        // the route's own interaction (docs/904 §5.2): what EA's privacy callback reads (current, else the transition
+        // interaction), else the one this route handle was last planned with (a replan between interactions)
+        static readonly Dictionary<uint, InteractionInstance> sRccIa = new Dictionary<uint, InteractionInstance>();
+        static InteractionInstance RccRouteIa(Sim sim, uint handle, out bool fromMemo)
+        {
+            fromMemo = false;
+            InteractionInstance ia = sim.CurrentInteraction;
+            if (ia == null && sim.InteractionQueue != null) ia = sim.InteractionQueue.TransitionInteraction;
+            if (ia != null)
+            {
+                if (sRccIa.Count >= 256) sRccIa.Clear();
+                sRccIa[handle] = ia;
+                return ia;
+            }
+            InteractionInstance m;
+            if (sRccIa.TryGetValue(handle, out m) && m != null) { fromMemo = true; return m; }
+            return null;
+        }
+
         // before the plan (sim thread; RcBefore calls it when the switch is on)
-        static void RccBefore(ScriptCore.Route r, object destRec)
+        // true = reachskip acted: the caller returns FailFast(DestinationPortalLocked) without planning
+        static bool RccBefore(ScriptCore.Route r, object destRec)
         {
             int[] c = PatchCounters();
             int now0 = System.Environment.TickCount;
-            if (!NoStartCore.Within(now0, sRccSumTick, 600000)) { sRccSumTick = now0; if (c[5440] > 0) DiagLine(RccTotals()); }  // a totals line every 10 min
+            if (sRccOn && !NoStartCore.Within(now0, sRccSumTick, 600000)) { sRccSumTick = now0; if (c[5440] > 0) DiagLine(RccTotals()); }  // a totals line every 10 min
             try
             {
                 IScriptProxy fp = r.Follower;
                 Sim sim = fp != null ? fp.Target as Sim : null;
-                if (sim == null || sim.HasBeenDestroyed) return;
-                InteractionInstance ia = sim.CurrentInteraction;
+                if (sim == null || sim.HasBeenDestroyed) return false;
+                bool fromMemo;
+                InteractionInstance ia = RccRouteIa(sim, r.Handle, out fromMemo);
                 RccPend p = new RccPend();
+                p.IaMemo = fromMemo;
                 p.Hh = IsPlayerSim(sim);
                 p.Order = ia != null && ia.GetPriority().Level >= InteractionPriorityLevel.UserDirected;
                 p.Caller = RflIa(ia);
                 p.Verdict = ReachCacheCore.kUnknown;
-                Lot lot; int n; int[] rooms = new int[kRcMaxDests * 8];
-                bool known = RcRooms(destRec as RcDests, out lot, rooms, out n);
-                if (!known)
-                {
-                    int tr;
-                    if (RccTargetRoom(ia, null, out lot, out tr)) { rooms[0] = tr; n = 1; known = true; p.FromTarget = true; }
-                }
+                Lot lot; int n, kind; int[] rooms = new int[64];
+                bool known = RccRooms(destRec as RcDests, out lot, rooms, out n, out kind);
+                p.Kind = kind;
                 if (known)
                 {
                     Lot cur = sim.LotCurrent;
@@ -156,17 +241,65 @@ namespace Ts3Fixes
                     }
                     if (placed)
                     {
-                        int iaHash = ia != null ? System.Runtime.CompilerServices.RuntimeHelpers.GetHashCode(ia) : 0;
+                        // the flood asks EA's callback, which reads the Sim's live queue: with no live interaction the flood
+                        // is not cached (a replan between interactions must not reuse another moment's privacy answer)
+                        InteractionInstance live = sim.CurrentInteraction ?? (sim.InteractionQueue != null ? sim.InteractionQueue.TransitionInteraction : null);
+                        int iaHash = live != null ? System.Runtime.CompilerServices.RuntimeHelpers.GetHashCode(live) : 0;
+                        if (live == null) sRccFloods.Remove(sim.ObjectId.Value);
                         p.Verdict = ReachCacheCore.Verdict(RccReached(sim, lot, start, iaHash, c), rooms, n, true);
+                        p.Sim = sim; p.Lot = lot; p.Start = start; p.Rooms = rooms; p.N = n;
                         if (p.Verdict == ReachCacheCore.kRefuse)
                             p.Text = sim.FullName + (p.Hh ? " household" : " npc") + ", " + p.Caller + ", rooms " + n + " (first " + rooms[0]
-                                + (p.FromTarget ? ", target room" : ", dest rooms") + ") from room " + start + (cur == lot ? "" : " (outside)") + ", lot 0x" + lot.LotId.ToString("X");
+                                + ((kind & 2) != 0 ? ", lot dest" : (kind & 1) != 0 ? ", radial" : ", dest rooms") + (fromMemo ? ", route ia" : "") + ") from room " + start + (cur == lot ? "" : " (outside)") + ", lot 0x" + lot.LotId.ToString("X");
                     }
                 }
+                if (p.Verdict == ReachCacheCore.kRefuse && sRskOn && RskAct(sim, ia, fromMemo, p, c)) return true;
+                if (!sRccOn) return false;
+                p.T0 = SrcNowUs();
                 if (sRccPend.Count >= 64) sRccPend.Clear();
                 sRccPend[r.Handle] = p;
             }
             catch (Exception e) { c[5451]++; if (sRccCap.Take(System.Environment.TickCount)) DiagLine("reachcensus: error " + e.GetType().Name + ": " + e.Message); }
+            return false;
+        }
+
+        // reachskip / reachskiphh (docs/904 §6, default off): a plan the key refuses is not run; the route gets EA's own
+        // DestinationPortalLocked result at once, so the interaction fails and the Sim picks something else exactly as after
+        // EA's failed plan (the RouteFail balloon included). Never for a direct player order (priority UserDirected or
+        // higher), never without a live interaction (a replan between interactions), never for a lot destination (always
+        // unknown). Nothing opens a door: a player-set lock or privacy is read through EA's own callbacks, never changed.
+        // Counters [5700] skipped / [5701] skipped household / [5702] refused but a player order (planned) / [5703] refused
+        // but no live interaction (planned) / [5704] refused, scope off (planned).
+        static bool sRskOn;
+        static readonly LineCapCore sRskCap = new LineCapCore(20, 60000, 200);
+        static bool RskAct(Sim sim, InteractionInstance ia, bool fromMemo, RccPend p, int[] c)
+        {
+            if (p.Order) { c[5702]++; return false; }
+            if (ia == null || fromMemo) { c[5703]++; return false; }
+            if (!ShortcutOn(p.Hh ? "reachskiphh" : "reachskip")) { c[5704]++; return false; }
+            c[5700]++;
+            if (p.Hh) c[5701]++;
+            if (sRccOn)
+            {
+                RccRow row = RccRowFor(p);
+                row.Plans++; row.Known++; row.Pred++; row.Skipped++;
+                c[5440]++; c[5441]++; c[5442]++;
+            }
+            if (sRskCap.Take(System.Environment.TickCount)) DiagLine("reachskip: skipped " + p.Text);
+            return true;
+        }
+
+        static RccRow RccRowFor(RccPend p)
+        {
+            int[] c = PatchCounters();
+            string key = (p.Hh ? "hh " : "npc ") + p.Caller;
+            RccRow row;
+            if (!sRccRows.TryGetValue(key, out row))
+            {
+                if (sRccRows.Count >= kRccMaxRows) { c[5454]++; key = p.Hh ? "hh (other)" : "npc (other)"; }
+                if (!sRccRows.TryGetValue(key, out row)) { row = new RccRow(); sRccRows[key] = row; }
+            }
+            return row;
         }
 
         // after the plan: EA's result against the key's answer
@@ -178,23 +311,28 @@ namespace Ts3Fixes
             int[] c = PatchCounters();
             try
             {
-                string key = (p.Hh ? "hh " : "npc ") + p.Caller;
-                RccRow row;
-                if (!sRccRows.TryGetValue(key, out row))
-                {
-                    if (sRccRows.Count >= kRccMaxRows) { c[5454]++; key = p.Hh ? "hh (other)" : "npc (other)"; }
-                    if (!sRccRows.TryGetValue(key, out row)) { row = new RccRow(); sRccRows[key] = row; }
-                }
+                RccRow row = RccRowFor(p);
                 bool ok = res.mType == RoutePlanResultType.Succeeded;
                 bool locked = res.mType == RoutePlanResultType.FailedBecauseDestinationPortalLocked;
                 bool pred = p.Verdict == ReachCacheCore.kRefuse;
                 row.Plans++; c[5440]++;
-                if (p.Verdict != ReachCacheCore.kUnknown) { row.Known++; c[5441]++; if (p.FromTarget) { row.FromTarget++; c[5450]++; } }
+                if ((p.Kind & 2) != 0) { row.LotD++; c[5455]++; }  // lot destinations (always unknown)
+                if (p.Verdict != ReachCacheCore.kUnknown)
+                {
+                    row.Known++; c[5441]++;
+                    if ((p.Kind & 1) != 0) { row.Radial++; c[5450]++; }
+                    if (p.IaMemo) { row.IaMemo++; c[5456]++; }
+                }
                 if (pred) { row.Pred++; c[5442]++; if (p.Order) row.Orders++; }
                 if (!ok) { row.Fail++; c[5443]++; }
                 if (locked) { row.Locked++; c[5444]++; }
                 if (res.mType == RoutePlanResultType.FailedBecauseNoPathToDestination) row.NoPath++;
-                if (pred && !ok) { row.Right++; c[5445]++; if (locked) { row.RightLocked++; c[5446]++; } }
+                if (pred && !ok)
+                {
+                    row.Right++; c[5445]++; if (locked) { row.RightLocked++; c[5446]++; }
+                    long us = unchecked(SrcNowUs() - p.T0);  // RouteSources.cs clock (us, wraps after ~71 min)
+                    c[5458] += (int)Math.Min(us, 10000000L); c[5459]++;  // what a skip would save: the plan's wall time
+                }
                 if (pred && ok)
                 {
                     row.Wrong++; c[5447]++;
@@ -204,7 +342,25 @@ namespace Ts3Fixes
                 if (locked && !pred)
                 {
                     c[5449]++;
-                    if (p.Verdict == ReachCacheCore.kUnknown) row.MissUnknown++; else row.MissReach++;
+                    if (p.Verdict == ReachCacheCore.kUnknown) row.MissUnknown++;
+                    else
+                    {
+                        row.MissReach++;
+                        // diagnosis: ask the key again now, uncached, with the Sim's state after the plan (one capped line)
+                        if (p.Sim != null && !p.Sim.HasBeenDestroyed && p.Lot != null)
+                        {
+                            sRccFloods.Remove(p.Sim.ObjectId.Value);
+                            int again = ReachCacheCore.Verdict(RccReached(p.Sim, p.Lot, p.Start, -1, c), p.Rooms, p.N, true);
+                            if (again == ReachCacheCore.kRefuse) c[5457]++;
+                            sRccFloods.Remove(p.Sim.ObjectId.Value);
+                            Sims3.Gameplay.ActorSystems.InteractionQueue q = p.Sim.InteractionQueue;
+                            if (sRccCap.Take(System.Environment.TickCount))
+                                DiagLine("reachcensus: missed locked (key said reachable) " + (p.Hh ? "household " : "npc ") + p.Caller + (p.IaMemo ? " (route ia)" : "")
+                                    + ", rooms " + p.N + " first " + p.Rooms[0] + " from " + p.Start + ", re-asked after: " + (again == ReachCacheCore.kRefuse ? "refuse" : "reach")
+                                    + ", now cur " + RflIa(p.Sim.CurrentInteraction) + " / transition " + RflIa(q != null ? q.TransitionInteraction : null)
+                                    + " / head " + RflIa(q != null ? q.GetHeadInteraction() : null) + ", room now " + p.Sim.RoomId);
+                        }
+                    }
                 }
             }
             catch (Exception e) { c[5451]++; if (sRccCap.Take(System.Environment.TickCount)) DiagLine("reachcensus: error after " + e.GetType().Name); }
@@ -213,28 +369,29 @@ namespace Ts3Fixes
         static string RccTotals()
         {
             int[] c = PatchCounters();
-            return "reachcensus: plans " + c[5440] + ", key answers " + c[5441] + " (target room " + c[5450] + "), predicted " + c[5442]
+            return "reachcensus: plans " + c[5440] + ", key answers " + c[5441] + " (radial " + c[5450] + ", route ia " + c[5456] + "), lot destinations (unknown) " + c[5455] + ", predicted " + c[5442]
                 + ", fails " + c[5443] + " (locked " + c[5444] + "), right " + c[5445] + " (locked " + c[5446] + "), WRONG " + c[5447]
                 + " (household " + c[5448] + "), missed locked " + c[5449] + ", floods " + c[5452] + " (hits " + c[5453] + "), errors " + c[5451]
-                + ", rows " + sRccRows.Count + " (overflow " + c[5454] + ")";
+                + ", rows " + sRccRows.Count + " (overflow " + c[5454] + "), right plans' time " + c[5458] / 1000 + " ms in " + c[5459]
+                + "; reachskip: skipped " + c[5700] + " (household " + c[5701] + "), refused but planned: order " + c[5702] + ", no live interaction " + c[5703] + ", scope off " + c[5704];
         }
 
         // one line per caller with a fail or a prediction, most fails first:
-        // scope caller | plans known target pred | fail locked nopath | right rightLocked WRONG | missUnknown missReach | orders
+        // scope caller | plans known radial lotdest(unknown) routeia pred | fail locked nopath | right rightLocked WRONG | missUnknown missReach | orders
         static string RccTable(int max)
         {
             List<KeyValuePair<string, RccRow>> rows = new List<KeyValuePair<string, RccRow>>();
-            foreach (KeyValuePair<string, RccRow> kv in sRccRows) if (kv.Value.Fail > 0 || kv.Value.Pred > 0) rows.Add(kv);
+            foreach (KeyValuePair<string, RccRow> kv in sRccRows) if (kv.Value.Fail > 0 || kv.Value.Pred > 0 || kv.Value.Skipped > 0) rows.Add(kv);
             rows.Sort(delegate (KeyValuePair<string, RccRow> a, KeyValuePair<string, RccRow> b) { int d = b.Value.Fail.CompareTo(a.Value.Fail); return d != 0 ? d : string.CompareOrdinal(a.Key, b.Key); });
             StringBuilder sb = new StringBuilder(RccTotals());
-            sb.Append("\nrcc scope caller | plans known target pred | fail locked nopath | right rightlocked wrong | missunknown missreach | orders");
+            sb.Append("\nrcc scope caller | plans known radial lotdest(unknown) routeia pred | fail locked nopath | right rightlocked wrong | missunknown missreach | orders | skipped");
             for (int i = 0; i < rows.Count && i < max; i++)
             {
                 RccRow w = rows[i].Value;
-                sb.Append("\nrcc ").Append(rows[i].Key).Append(" | ").Append(w.Plans).Append(' ').Append(w.Known).Append(' ').Append(w.FromTarget).Append(' ').Append(w.Pred)
+                sb.Append("\nrcc ").Append(rows[i].Key).Append(" | ").Append(w.Plans).Append(' ').Append(w.Known).Append(' ').Append(w.Radial).Append(' ').Append(w.LotD).Append(' ').Append(w.IaMemo).Append(' ').Append(w.Pred)
                   .Append(" | ").Append(w.Fail).Append(' ').Append(w.Locked).Append(' ').Append(w.NoPath)
                   .Append(" | ").Append(w.Right).Append(' ').Append(w.RightLocked).Append(' ').Append(w.Wrong)
-                  .Append(" | ").Append(w.MissUnknown).Append(' ').Append(w.MissReach).Append(" | ").Append(w.Orders);
+                  .Append(" | ").Append(w.MissUnknown).Append(' ').Append(w.MissReach).Append(" | ").Append(w.Orders).Append(" | ").Append(w.Skipped);
             }
             return sb.ToString();
         }
@@ -244,9 +401,10 @@ namespace Ts3Fixes
         {
             if (what == "reset")
             {
-                sRccRows.Clear(); sRccPend.Clear(); sRccFloods.Clear();
+                sRccRows.Clear(); sRccPend.Clear(); sRccFloods.Clear(); sRccIa.Clear();
                 int[] c = PatchCounters();
-                for (int i = 5440; i <= 5454; i++) c[i] = 0;
+                for (int i = 5440; i <= 5459; i++) c[i] = 0;
+                for (int i = 5700; i <= 5704; i++) c[i] = 0;
                 return "reachcensus: reset";
             }
             return "reachcensus (switch " + (ShortcutOn("reachcensus") ? "on" : "off") + "): " + RccTable(80);

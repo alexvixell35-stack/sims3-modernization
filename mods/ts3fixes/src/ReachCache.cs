@@ -64,7 +64,8 @@ namespace Ts3Fixes
             sRcLog = ShortcutOn("reachcachelog");
             sRcCache = sRcLog || ShortcutOn("reachcache") || ShortcutOn("reachcachehh");
             sRccOn = ShortcutOn("reachcensus");  // ReachCensus.cs (docs/904): read-only
-            sRcAny = sRcCache || sRccOn;
+            sRskOn = ShortcutOn("reachskip") || ShortcutOn("reachskiphh");  // ReachCensus.cs (docs/904 §6): skips plans the key refuses
+            sRcAny = sRcCache || sRccOn || sRskOn;
             if (!sRcAny && (sRcDests.Count > 0 || sRcMemo.Count > 0)) { sRcDests.Clear(); sRcMemo.Clear(); sRcFloods.Clear(); sRcPending.Clear(); }
             if (!sRccOn && sRccPend.Count > 0) sRccPend.Clear();
         }
@@ -190,7 +191,7 @@ namespace Ts3Fixes
         {
             RcSwitches();
             if (!sRcAny || OnWorker()) return false;
-            if (sRccOn) { RcDests cr; sRcDests.TryGetValue(r.Handle, out cr); RccBefore(r, cr); }  // reachcensus: read-only
+            if (sRccOn || sRskOn) { RcDests cr; sRcDests.TryGetValue(r.Handle, out cr); if (RccBefore(r, cr)) return true; }  // reachcensus (read-only) / reachskip (docs/904)
             if (!sRcCache) return false;
             int[] c = PatchCounters();
             int now0 = System.Environment.TickCount;
