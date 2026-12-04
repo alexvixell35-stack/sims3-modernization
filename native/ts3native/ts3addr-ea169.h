@@ -1046,6 +1046,9 @@ constexpr unsigned long ts3addr_pairs[][2] = {
     {0x00D7FB53, 0x00D7FF13},
     {0x00D7FE01, 0x00D801C1},
     {0x00D800FC, 0x00D804BC},
+    {0x00D80449, 0x00000000},
+    {0x00D804E3, 0x00000000},
+    {0x00D8069C, 0x00000000},
     {0x00D80D14, 0x00000000},
     {0x00D814B6, 0x00D81876},
     {0x00D81840, 0x00D81C00},
@@ -1804,6 +1807,9 @@ constexpr unsigned long ts3addr_pairs[][2] = {
 // unresolved: 0x00C68960 no-ea-1.69-address native/ts3native/ts3native.cpp:4940
 // unresolved: 0x00C6BBC0 no-ea-1.69-address native/ts3native/watergrid.cpp (Steam-only [WaterGrid] Par, docs/100 §14)
 // unresolved: 0x00D748C2 no-ea-1.69-address native/ts3native/taskseam.cpp
+// unresolved: 0x00D80449 no-ea-1.69-address native/ts3native/yieldrefuse.cpp (docs/537 §40.2): teardown caller return address, Steam-only
+// unresolved: 0x00D804E3 no-ea-1.69-address native/ts3native/yieldrefuse.cpp (docs/537 §40.2): teardown caller return address, Steam-only
+// unresolved: 0x00D8069C no-ea-1.69-address native/ts3native/yieldrefuse.cpp (docs/537 §40.2): teardown caller return address, Steam-only
 // unresolved: 0x00D80D14 no-ea-1.69-address native/ts3native/taskseam.cpp
 // unresolved: 0x00D82110 no-ea-1.69-address native/ts3native/stallwatch.cpp:20
 // unresolved: 0x00E535E0 no-ea-1.69-address native/ts3native/yielddiag.cpp (2026-11-19, docs/293 §6: not ported yet)
@@ -1822,4 +1828,4 @@ constexpr unsigned long ts3addr_pairs[][2] = {
 // unresolved: 0x01183538 no-ea-1.69-address native/ts3native/watergrid.cpp (Steam-only [WaterGrid] Par, docs/100 §14)
 // unresolved: 0x0118353C no-ea-1.69-address native/ts3native/watergrid.cpp (Steam-only [WaterGrid] Par, docs/100 §14)
 // unresolved: 0x011835D4 no-ea-1.69-address native/ts3native/fglprof.cpp (docs/670, docs/671)
-constexpr int ts3addr_count = 1710;
+constexpr int ts3addr_count = 1713;
