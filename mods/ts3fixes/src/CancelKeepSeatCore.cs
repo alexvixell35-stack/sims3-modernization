@@ -22,7 +22,30 @@ namespace Ts3Fixes
             if (!window) return kEa;
             if (!seated) return kLoose;
             if (next != kNextNone && next != kNextSatisfied) return kNeedsOther;
+            return Scope(player, onNpc, onHh);
+        }
+
+        // The switch pair of one fix: NPCs with the plain switch, household and selected Sims with its hh variant (each alone).
+        public static int Scope(bool player, bool onNpc, bool onHh)
+        {
             return (player ? onHh : onNpc) ? kKeep : kWould;
+        }
+
+        // rockkeep (docs/991 §6): the get-up EA pushes when a Rock ends is dropped only when the next queued action is satisfied
+        // by the rocking posture; an empty queue or any other next action keeps EA's get-up (rocking done = get up).
+        public static int RockDecide(int next, bool player, bool onNpc, bool onHh)
+        {
+            if (next != kNextSatisfied) return kNeedsOther;
+            return Scope(player, onNpc, onHh);
+        }
+
+        // standdedupe (docs/991 §5): a Stand pushed while the same Sim's queue (first kDupScan entries) or its running
+        // transition already holds a live Stand of the same seat is a duplicate: after the first the Sim stands and the second
+        // only fails its test.
+        public const int kDupScan = 4;
+        public static bool IsDupStand(bool sameActor, bool sameTarget, bool otherIsStand, bool otherCancelled, bool otherIsEntry)
+        {
+            return sameActor && sameTarget && otherIsStand && !otherCancelled && !otherIsEntry;
         }
     }
 }

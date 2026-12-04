@@ -29,12 +29,29 @@ namespace Ts3Fixes
     // selected Sims with cancelkeepseathh (each alone). Rule: CancelKeepSeatCore.Decide.
     // Counters 6720-6727 (seen with either switch state): [6720] cancel-branch stand pushes seen from a seat, [6721] kept
     // seated, [6722] would keep (switch off), [6723] next action needs another posture, [6724] of 6721+6722 with an empty
-    // queue, [6725] not a settled seat, [6726] errors, [6727] AddNext calls checked past the cheap gate.
+    // queue, [6725] not a settled seat, [6726] errors (all three fixes), [6727] AddNext calls checked past the cheap gate.
+    //
+    // Same swap, two siblings found by tools/static/posture-siblings.semgrep.yml:
+    // standdedupe / standdedupehh (docs/991 §5) [verified, decompiled TV.WatchTV.ChannelSpecificGameplayEffectsAndAnimations]
+    //   On the horror channel EA loops over the channel's prerequisite traits and, for every trait the Sim has, adds the
+    //   scared buff and AddNext's the seat's Stand (no break), on every channel event. A Stand pushed while the Sim already
+    //   has a live Stand of the same seat queued (first 4 entries) or running is dropped: after the first the Sim stands
+    //   and the duplicate only fails its test. Counters 6728-6730.
+    // rockkeep / rockkeephh (docs/991 §6) [verified, decompiled RockingChair.Rock.Run, RockingPosture.GetStandingTransition]
+    //   When Rock ends EA AddNext's GetOutOfChair at High priority unless Nap or ReadWhileRocking is queued; a next action
+    //   that rocks on (Rock again, RockWith) gets the Sim out and back in. The get-up is dropped only while the head is the
+    //   running Rock, the Sim is in that chair's RockingPosture and the next queued action is satisfied by the posture
+    //   (EA's Posture.Satisfies); an empty queue keeps EA's get-up. Counters 6731-6734.
     public static partial class Fixes
     {
         const int kCksSeen = 6720, kCksKept = 6721, kCksWould = 6722, kCksOther = 6723, kCksEmpty = 6724, kCksLoose = 6725,
             kCksErrors = 6726, kCksGate = 6727;
+        // standdedupe / standdedupehh (docs/991 §5): 6728 duplicate Stand pushes seen, 6729 dropped, 6730 would (switch off).
+        // rockkeep / rockkeephh (docs/991 §6): 6731 after-rock get-ups seen, 6732 dropped (next action rocks), 6733 would,
+        // 6734 kept (empty queue or the next action needs another posture).
+        const int kSddSeen = 6728, kSddDrop = 6729, kSddWould = 6730, kRkSeen = 6731, kRkDrop = 6732, kRkWould = 6733, kRkKept = 6734;
         static FieldInfo sCksLocked, sCksActive, sCksActor;
+        static Type sRkGetOut, sRkRock, sRkPosture;
         static bool sCksReady;
 
         static void ApplyCancelKeepSeat()
@@ -48,6 +65,15 @@ namespace Ts3Fixes
             {
                 AppliedLog().Add("cancelkeepseat: not found: InteractionQueue fields");
                 return;
+            }
+            Assembly objs = typeof(Sims3.Gameplay.Objects.Seating.RockingChair).Assembly;
+            sRkGetOut = objs.GetType("Sims3.Gameplay.Objects.Seating.RockingChair+GetOutOfChair");
+            sRkRock = objs.GetType("Sims3.Gameplay.Objects.Seating.RockingChair+Rock");
+            sRkPosture = objs.GetType("Sims3.Gameplay.Objects.Seating.RockingChair+RockingPosture");
+            if (sRkGetOut == null || sRkRock == null || sRkPosture == null)
+            {
+                AppliedLog().Add("rockkeep: not found: RockingChair+GetOutOfChair / +Rock / +RockingPosture");
+                sRkGetOut = null;
             }
             sCksReady = Patch(typeof(InteractionQueue), "AddNext", new Type[] { typeof(InteractionInstance) }, typeof(CksQueueHook), "AddNextHook", "AddNextOrig");
         }
@@ -88,16 +114,70 @@ namespace Ts3Fixes
             return false;
         }
 
+        // True: drop a Stand that duplicates one the Sim already has queued or running (TV horror channel: one push per matching
+        // trait and per channel event, TV.WatchTV.ChannelSpecificGameplayEffectsAndAnimations).
+        static bool SddDrop(InteractionQueue q, InteractionInstance entry)
+        {
+            Sim sim = entry.InstanceActor as Sim;
+            if (sim == null) return false;
+            bool dup = false;
+            InteractionInstance tr = q.TransitionInteraction;
+            if (tr != null) dup = CancelKeepSeatCore.IsDupStand(tr.InstanceActor == sim, tr.Target == entry.Target, tr is Stand, tr.Cancelled, tr == entry);
+            int i = 0;
+            if (!dup)
+            {
+                foreach (InteractionInstance x in q.InteractionList)
+                {
+                    if (i++ >= CancelKeepSeatCore.kDupScan) break;
+                    if (x != null && CancelKeepSeatCore.IsDupStand(x.InstanceActor == sim, x.Target == entry.Target, x is Stand, x.Cancelled, x == entry)) { dup = true; break; }
+                }
+            }
+            if (!dup) return false;
+            int[] c = PatchCounters();
+            c[kSddSeen]++;
+            if (CancelKeepSeatCore.Scope(IsPlayerSim(sim), ShortcutOn("standdedupe"), ShortcutOn("standdedupehh")) == CancelKeepSeatCore.kKeep) { c[kSddDrop]++; return true; }
+            c[kSddWould]++;
+            return false;
+        }
+
+        // True: drop the get-up RockingChair.Rock pushes when it ends because the next queued action rocks on (RockingChair.Rock.Run
+        // skips it only for Nap and ReadWhileRocking).
+        static bool RkDrop(InteractionQueue q, InteractionInstance entry)
+        {
+            Sim sim = entry.InstanceActor as Sim;
+            Posture p = sim != null ? sim.Posture : null;
+            if (p == null || p.GetType() != sRkPosture || p.Container != entry.Target) return false;
+            InteractionInstance head = q.GetHeadInteraction();
+            if (head == null || head.GetType() != sRkRock || !(bool)sCksActive.GetValue(q)) return false;
+            int[] c = PatchCounters();
+            c[kRkSeen]++;
+            InteractionInstance n = q.GetNextInteraction();
+            int next = CancelKeepSeatCore.kNextNone;
+            if (n != null)
+                next = !n.Cancelled && n.PosturePreconditions != null && n.Target != null && !n.Target.HasBeenDestroyed
+                    && p.Satisfies(n.PosturePreconditions, n.Target, p.GetRequiredCheck()) ? CancelKeepSeatCore.kNextSatisfied : CancelKeepSeatCore.kNextOther;
+            int d = CancelKeepSeatCore.RockDecide(next, IsPlayerSim(sim), ShortcutOn("rockkeep"), ShortcutOn("rockkeephh"));
+            if (d == CancelKeepSeatCore.kKeep) { c[kRkDrop]++; return true; }
+            if (d == CancelKeepSeatCore.kWould) c[kRkWould]++; else c[kRkKept]++;
+            return false;
+        }
+
         public class CksQueueHook
         {
             public bool AddNextHook(InteractionInstance entry)
             {
-                // cheap gate: EA marks only this push (and a few posture-cancel pushes) Hidden
-                if (sCksReady && entry != null && entry.Hidden)
+                // cheap gate: a type test; only Stand and the rocking chair's get-up go further
+                if (sCksReady && entry != null)
                 {
                     try
                     {
-                        if (CksDrop((InteractionQueue)(object)this, entry)) return false;  // EA's caller ignores the result
+                        InteractionQueue q = (InteractionQueue)(object)this;
+                        if (entry is Stand)
+                        {
+                            if (entry.Hidden && CksDrop(q, entry)) return false;  // EA's callers ignore the result
+                            if (SddDrop(q, entry)) return false;
+                        }
+                        else if (sRkGetOut != null && entry.GetType() == sRkGetOut && RkDrop(q, entry)) return false;
                     }
                     catch (Exception) { PatchCounters()[kCksErrors]++; }
                 }

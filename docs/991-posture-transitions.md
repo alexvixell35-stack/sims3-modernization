@@ -4,7 +4,7 @@
 
 Topic: Sims that stand up and sit down again, stand / walk 0 m / sit chains, posture exits replanned through a full route,
 "can't transition" failures, beds and sofas where the posture graph picks a long transition, and carried objects put
-down before sitting. Docs 992-993 and counters 6728-6759 are kept for follow-ups.
+down before sitting. Counters 6720-6734 are used, 6735-6759 and docs 992-993 are kept for follow-ups.
 
 ## 1. What already covers this area (checked before building)
 
@@ -116,7 +116,7 @@ Rule `stand-push-without-next-check` (a standing transition pushed with AddNext 
 action still needs the seat) gives 10 hits in the decompiled gameplay code and 0 in mods/:
 
 - `RockingChair` (after rocking, Stand at High priority unless Nap or ReadWhileRocking is queued). This is the same shape:
-  the next seated action at the chair re-sits. Lead: the rocking chair is rare in the logs (0 actdelay rows).
+  the next seated action at the chair re-sits. Fixed by `rockkeep` (§6). The rocking chair has 0 actdelay rows.
 - `TV` horror channel and `MovieScreen` horror genre. A scared Sim leaves on purpose: EA design, not a bug.
 - `PetBed` x3, `BorrowHorseSituation` x2, `CarpoolManager` (pets, horses, getting into a car). The Sim must stand: not
   this bug.
@@ -124,14 +124,96 @@ action still needs the seat) gives 10 hits in the decompiled gameplay code and 0
 Rule `push-per-loop-match` (the same Sim's queue pushed once per matching loop element, no break) gives 15 hits. 14 push
 to a different Sim per element, which is fine. The real hit is `TV` horror at TV.cs 611: a Sim with two of the channel's
 prerequisite traits gets the scared buff and a Stand push twice. The second Stand fails its test while standing and is
-dropped, so the effect is a wasted queue entry. Lead, not fixed.
+dropped, so the effect is a wasted queue entry. Fixed by `standdedupe` (§5).
 
-## 5. Leads (not built)
+## 5. Fix: `standdedupe` / `standdedupehh` (same swap, counters 6728-6730)
 
-1. TV horror loop: add `break` after the first matching trait (TV.cs, private nested `ChannelSpecificGameplayEffectsAndAnimations`).
-2. RockingChair: skip the after-rock Stand when the next queued action is satisfied by the rocking posture.
-3. NPCs pulled out of a shopping rabbit hole for `SitAndWait`: 7,675 rows, 12,702 s of ExitRabbitHole time
-   ("queued behind ShoppingRabbitHole+AutonomouslyShopInRabbitHole (asked to exit)"). It is not posture thrash, but it
-   is the largest transition bucket. Who queues the SitAndWait is not yet traced.
-4. Seated responders standing for a social (§2). Possible fix: route the initiator into the target's vision cone. This
+[verified, decompiled `TV.WatchTV.ChannelSpecificGameplayEffectsAndAnimations`] This is the horror-channel sibling from
+§4. For every channel prerequisite trait the Sim has, EA adds the scared buff, sets CanceledByScript and pushes the seat's
+Stand with AddNext. There is no `break`, and the method runs on every channel event. A Sim with two matching traits gets
+two Stands, and a second event adds more. After the first Stand the Sim is standing; each later one only fails its test.
+
+The fix does not copy or replace EA's method. In the shared `AddNext` hook, a `Stand` is dropped when the same Sim
+already has a live `Stand` of the same seat, either running as its transition or in the first 4 queue entries
+(`CancelKeepSeatCore.IsDupStand`). The first Stand, the buff and the cancel stay EA's. Every other duplicate Stand push
+in the game is covered the same way.
+
+Counters:
+
+| counter | meaning |
+|---|---|
+| 6728 | duplicates seen (also with the switch off) |
+| 6729 | dropped |
+| 6730 | would drop |
+
+Proof status: built from code, not yet run in game. Selftest cases cover the duplicate rule (7 checks). Repro: a Sim
+with Coward and Neurotic watches the horror channel.
+
+## 6. Fix: `rockkeep` / `rockkeephh` (same swap, counters 6731-6734)
+
+[verified, decompiled `RockingChair.Rock.Run`, `RockingPosture.GetStandingTransition`] When Rock ends, EA pushes
+`GetOutOfChair` at High priority with AddNext. It skips this only when Nap or ReadWhileRocking is queued. If the next
+action rocks on (Rock again, RockWith), the Sim gets out and climbs back in through StartRocking.
+
+The get-up is dropped only when all of these hold:
+
+- the head is the running `Rock`;
+- the Sim is in that chair's `RockingPosture`;
+- the next queued action is satisfied by the posture (EA's `Posture.Satisfies`).
+
+An empty queue keeps EA's get-up (rocking done means get up).
+
+Counters:
+
+| counter | meaning |
+|---|---|
+| 6731 | after-rock get-ups seen |
+| 6732 | dropped |
+| 6733 | would drop |
+| 6734 | kept (empty queue, or the next action needs another posture) |
+
+Proof status: built from code, not yet run in game. Selftest has 5 `RockDecide` cases. The rocking chair has no rows in
+the actdelay logs, so the effect is rare.
+
+## 7. Rabbit holes: the SitAndWait exits and the 20,100 exits (coordinator follow-up)
+
+**Who queues the SitAndWait.** [verified, decompiled `MetaRabbitHoleInteraction.Run`, `Lot.MakeSimDoSomethingAfterArrivingAtVenue`,
+`SitAndWait`, `Sim.WaitAndGroupTalk`] An NPC's meta visit to a store (AutonomouslyShopInRabbitHole and the other
+MetaRabbitHoleInteractions) waits inside until its venue timer sets `ExitReason.Finished`. Then, still inside, EA calls
+`MakeSimDoSomethingAfterArrivingAtVenue`. That runs `FindBestActionForCommodityOnLot` for the venue's tuned OneShotMotives
+on the store's lot and AddNext's the pick. If nothing is found, it AddNext's `WaitOutsideRabbitHole`. The pick is often
+`SitAndWait` on a lot bench or chair. The NPC then exits, sits, and group-talks for MinSitWaitTime to MaxSitWaitTime
+(Gaussian). The loop ends at once when anything else is queued.
+
+The "asked to exit (hpn), cancelled" in the actdelay line is the visit's own state after its timer ended; the shopping was
+not cut short. So this is EA's design to keep a venue lively after its NPCs shop: the wait has an end, is broken by any
+other action, and gives group chats. It is not futile, and nothing is built for it. A Sim no camera sees still walks out
+and sits; the unseen-Sim work (docs/202, docs/613) covers that kind of cost.
+
+**The exits' time.** ExitRabbitHole time is bimodal:
+
+- 12,394 rows under 1 s (mean 653 ms): fade-in, door and walk-out animation.
+- 6,199 rows of 1.5 s or more hold 22,550 s, 69% of the 32,494 s total. These include 3,205 rows of 3-6 s and 284 rows
+  over 6 s.
+
+[verified, decompiled `RabbitHole.AnimateExitRabbitHole`] Unless `CanSimSkipExitWait` (selectable Sims; school pupils),
+an NPC sleeps until `kNpcExitFreq` (15 sim-min) has passed since the hole's last exit: one NPC out per 15 sim-min per rabbit
+hole. That is waiting, not animation, and it is the likely cause of the long rows [inferred: the actdelay lines carry
+real ms, not sim-minutes].
+
+Three existing switches already cut it, all ON by default:
+
+- `rhexitunseen` (docs/613 §2): an unseen NPC skips the wait.
+- `crowdport` (docs/686 §19): a crowd at one door leaves together.
+- `rhexitshare` (docs/686 §50): held exit slots are shared.
+
+The actdelay logs come from older test builds with no dated switch state, and there are no actdelay logs from runs on
+or after 2026-12-03. What remains with those on is the paced walk-out of an on-screen NPC when fewer than
+`kCrowdPortMin` are waiting. That is EA's staged exit for the camera, and is kept. Nothing new built.
+
+## 8. Leads (not built)
+
+1. Seated responders standing for a social (§2). Possible fix: route the initiator into the target's vision cone. This
    changes EA's social placement and needs a design.
+2. A fresh actdelay run with today's defaults, to split the rabbit-hole exit time into the pacing wait and the animation
+   by switch state (none of the logs is dated after 2026-12-03).

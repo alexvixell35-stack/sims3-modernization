@@ -205,6 +205,10 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
     <kLineSwitchMinutes value="2" />
     <kCancelKeepSeat value="False" />
     <kCancelKeepSeatHh value="False" />
+    <kStandDedupe value="False" />
+    <kStandDedupeHh value="False" />
+    <kRockKeep value="False" />
+    <kRockKeepHh value="False" />
     <kDoorSeat value="True" />
     <kDoorSeatHh value="True" />
     <kSeatReach value="True" />
