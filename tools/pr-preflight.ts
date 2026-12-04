@@ -1,7 +1,8 @@
 // What a branch or PR clashes with on the base, before anyone reviews it (CONTRIBUTING.md "Before opening a PR"):
 // new docs/NNN numbers the base already has, docs/51 ledger sections, counter slots and versions (docs/registry.md and
 // docs/data/registry-reservations.json), ts3native version strings, files both sides changed (git merge-tree), index
-// lines in CLAUDE.md / PLAN.md that name a clashing doc, then check-docs-code and the changed scripts' self-checks.
+// lines in CLAUDE.md / PLAN.md that name a clashing doc, regexCases no run checks (changed repros.json / queues), then
+// check-docs-code and the changed scripts' self-checks.
 //   node tools/pr-preflight.ts [--base origin/main] [--pr <n>] [--repo <owner/name>] [--all] [--json] [--no-checks] [--no-prs] [--maintainer] [--author <login>]
 // Contributor ranges are checked by default (new doc / docs/51 § / ts3fixes slot / ts3native counters version outside them,
 // and a changed TS3NATIVE_VERSION, are problems); --maintainer turns that off. A new doc must sit in the author's own block when it has one
@@ -16,6 +17,7 @@ import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { parseArgs } from 'node:util';
 import { CONTRIB, FIX_HEAD, NAT_HEAD, contribFrom, docRanges, fixRow, inRanges, natRow, section } from './registry.ts';
+import { queueRegexGaps, reproRegexErrors } from './harness/fixes-require.ts';
 
 type Kind = 'range' | 'doc' | 'ledger' | 'registry' | 'version' | 'conflict' | 'index' | 'check' | 'note';
 export interface Finding { kind: Kind; problem: boolean; text: string }
@@ -146,6 +148,15 @@ export function analyze(x: Input): Finding[] {
   if (x.conflicts.length) bad('conflict', `rebase conflicts with ${x.baseName}: ${x.conflicts.join(', ')}`);
   const clean = x.bothChanged.filter(f => !x.conflicts.includes(f));
   if (clean.length) ok('conflict', `both sides changed, merges cleanly: ${clean.join(', ')}`);
+  // regexCases no run checks (fixes-require.ts), in repros.json and the queues the branch changes: old queues keep unused
+  // queue-level cases (docs/handoff/regexcases-gap-1204.md), so only changed ones are held to the rule
+  for (const p of x.headDiff.keys()) {
+    const queue = /^tools\/harness\/queues\/[^/]+\.json$/.test(p);
+    if (!queue && p !== 'tools/harness/repros.json') continue;
+    let j: unknown;
+    try { j = JSON.parse(x.head.read(p) ?? ''); } catch { continue; } // deleted, or bad JSON: queue.ts and the self-checks say so
+    for (const e of queue ? queueRegexGaps(p.split('/').pop()!, j) : reproRegexErrors(j as any[])) bad('check', `regexCases: ${e}`);
+  }
   return out;
 }
 
@@ -315,6 +326,16 @@ async function selfCheck() {
     // two new docs with one number in the same branch
     const f3 = analyze({ ...gather(dir, 'main', 'clean', new Map()), headAdded: ['docs/13-x.md', 'docs/13-y.md'] });
     t(f3.some(i => i.problem && i.text.includes("taken by this branch's docs/13-x.md")), 'same number twice in a branch');
+    // regexCases no run checks, in a changed queue and repros.json; an unchanged queue is not read
+    const ab = { match: ['a'], noMatch: ['b'] }, files: Record<string, string> = {
+      'tools/harness/queues/q.json': JSON.stringify({ regexCases: { a: ab, z: ab }, jobs: [{ id: 'j', logRequire: { a: 1 } }] }),
+      'tools/harness/repros.json': JSON.stringify([{ id: 'r', regexCases: { a: ab }, steps: [], cleanup: [{ cmd: 'c', mustMatch: 'a' }] }]),
+      'tools/harness/queues/old.json': JSON.stringify({ regexCases: { z: ab }, jobs: [] }),
+    };
+    const xr = gather(dir, 'main', 'clean', new Map());
+    const rc = analyze({ ...xr, headDiff: new Map(Object.keys(files).slice(0, 2).map(p => [p, ['x']])), head: { ...xr.head, read: p => files[p] ?? xr.head.read(p) } })
+      .filter(i => i.problem && i.kind === 'check').map(i => i.text);
+    t(rc.length === 2 && rc[0] === 'regexCases: q.json: queue regexCases /z/ is no log rule of any job' && rc[1].startsWith('regexCases: r: regexCases /a/ is no mustMatch'), 'regexCases gaps in changed queue / repros.json only');
   } finally { rmSync(dir, { recursive: true, force: true }); }
   console.log(`pr-preflight self-check: ${n} checks${process.exitCode ? ', FAILED' : ', ok'}`);
 }

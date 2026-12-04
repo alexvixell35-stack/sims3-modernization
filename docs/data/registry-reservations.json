@@ -11295,6 +11295,33 @@
       "by": "alexvixell35-stack",
       "what": "far-Sim FS-12 prebuild, loading-screen batching, visits live (FarSimVisit.cs), docs/340, reserved by hand: free in source, registry, reservations and open PRs (4328-4329 sit in FailReplanBoat's block note 4320-4329, unused there)",
       "at": "2026-12-04T23:00:00.000Z"
+    },
+    {
+      "id": "fixes-4722",
+      "kind": "fixes",
+      "from": 4722,
+      "to": 4739,
+      "by": "alexvixell35-stack",
+      "what": "far-object FO-8 queue and FO-9 apply (FarApply.cs, FarObjApply.cs; docs/358 §13): replays by class, forced seed, seed mismatches; 4727-4739 spare for FO-9; reserved by hand: free in source, registry, reservations and open PRs; outside the contributor range, owner approval pending",
+      "at": "2026-12-04T23:30:00.000Z"
+    },
+    {
+      "id": "fixes-4259",
+      "kind": "fixes",
+      "from": 4259,
+      "to": 4269,
+      "by": "alexvixell35-stack",
+      "what": "far-object FO-9 exposure tables (FarObjChecks.cs, FarObjExposure.cs; docs/358 §14): reads, rows, lots, bad rows; 4263-4269 spare; reserved by hand: free in source, registry and reservations; outside the contributor range, owner approval pending",
+      "at": "2026-12-04T14:00:00.000Z"
+    },
+    {
+      "id": "fixes-4290",
+      "kind": "fixes",
+      "from": 4290,
+      "to": 4299,
+      "by": "alexvixell35-stack",
+      "what": "far-object FO-10 door privacy wake, own-thread park block, forced checks (FarObjChecks.cs; docs/358 §15); 4296-4299 spare; reserved by hand: free in source, registry and reservations; outside the contributor range, owner approval pending",
+      "at": "2026-12-04T14:10:00.000Z"
     }
   ]
 }

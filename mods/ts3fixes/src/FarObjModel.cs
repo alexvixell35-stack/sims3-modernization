@@ -26,14 +26,19 @@ namespace Ts3Fixes
         // per-pulse answers
         public const int Run = 0, Skip = 1, Would = 2;
         // reason of a logged transition (docs/350 §5.2, the part built)
-        public const int WhyDwell = 1, WhyNear = 2, WhySim = 3, WhyScope = 4, WhyDue = 5, WhyWrite = 6, WhyExcl = 7, WhySwitch = 8, WhyGone = 9, WhyAll = 10, WhyOrphan = 11, WhyFlush = 12;
-        // G-model bits that kept a lot out of FarParked: a timer due soon, too many rows, manager not readable, FarHold refused
-        public const int BSoon = 1, BRows = 2, BRead = 4, BHold = 8;
-        public const ulong ModelVersion = 1;  // mv.fo (docs/343 W line): a new slot or a changed model bumps it
+        public const int WhyDwell = 1, WhyNear = 2, WhySim = 3, WhyScope = 4, WhyDue = 5, WhyWrite = 6, WhyExcl = 7, WhySwitch = 8, WhyGone = 9, WhyAll = 10, WhyOrphan = 11, WhyFlush = 12, WhyDoor = 13;
+        // G-model bits that kept a lot out of FarParked: a timer due soon, too many rows, manager not readable, FarHold refused,
+        // FO-10: an object with its own script loop and no pause hook on the lot
+        public const int BSoon = 1, BRows = 2, BRead = 4, BHold = 8, BThread = 16;
+        public const ulong ModelVersion = 2;  // mv.fo (docs/343 W line): a new slot or a changed model bumps it (2: FO-9 model fixes)
 
         // docs/350 §14 defaults; read at use, so a harness can shorten them
         public static float ParkEdgeM = 200f, NearEdgeM = 150f, MinPulseM = 10f;
         public static int ParkDwellMin = 30, BoundaryPassMin = 5, MinParkMin = 30, TimerRowsMax = 512;
+        // RX-5: the boundary pass judges at most LotsPerSlice lots per sim tick, a count: real time never decides which
+        // lots are judged on which tick (the FarHub 2 ms budget did).
+        public static int LotsPerSlice = 32;
+        public static int SliceEnd(int idx, int n) { return Math.Min(n, idx + Math.Max(1, LotsPerSlice)); }
 
         public sealed class Rec
         {
@@ -64,6 +69,9 @@ namespace Ts3Fixes
         static long sNow;  // tick of the last call that carried one (trace stamp of a drop)
         // FO-5: would-parks, would-parks whose timers changed with nothing due, sim ticks spent would-parked, lots promoted by a save flush
         public static int ShadowParks, ShadowDiff, FlushLots;
+        // FO-10: parks refused by an own-thread object, far lots woken by queued door privacy work
+        public static int BlockThread, DoorWake;
+        public static int Mutate;  // selftests only: 1 = own-thread guard off, 2 = door wake off, 4 = a Sim on the lot does not wake it
         public static long ShadowTicks;
 
         // L6 work for the caller: lots that left FarLight after a real skip, with the zombie time they are owed. The caller
@@ -134,13 +142,41 @@ namespace Ts3Fixes
         static readonly ulong[] sTrLot = new ulong[kTraceMax];
         static readonly int[] sTrInfo = new int[kTraceMax];
         public static int TraceCount;
-        public static ulong TraceHash;
+        // RX-5: the hash folds its lines sorted by (tick, lot, object, info), per batch of one call tick (sNow), as docs/350
+        // §13.1 and the FS trace do: the order events are handled in (dictionary walks, lot order) cannot change it. A read
+        // folds the open batch into a copy, so reading never splits a batch.
+        static ulong sTraceHash;
+        static long sBatchAt = long.MinValue;
+        static readonly List<long> sBT = new List<long>();
+        static readonly List<ulong> sBL = new List<ulong>(), sBO = new List<ulong>(), sBI = new List<ulong>();
+        static readonly List<int> sBIdx = new List<int>();
+        public static ulong TraceHash { get { return Fold(sTraceHash); } }
+        public static void TraceAdd(long tick, ulong lot, ulong obj, ulong info)
+        {
+            if (sNow != sBatchAt) { sTraceHash = Fold(sTraceHash); sBT.Clear(); sBL.Clear(); sBO.Clear(); sBI.Clear(); sBatchAt = sNow; }
+            sBT.Add(tick); sBL.Add(lot); sBO.Add(obj); sBI.Add(info);
+        }
+        static ulong Fold(ulong h)
+        {
+            sBIdx.Clear();
+            for (int i = 0; i < sBT.Count; i++) sBIdx.Add(i);
+            sBIdx.Sort(delegate(int a, int b)
+            {
+                int c = sBT[a].CompareTo(sBT[b]);
+                if (c == 0) c = sBL[a].CompareTo(sBL[b]);
+                if (c == 0) c = sBO[a].CompareTo(sBO[b]);
+                if (c == 0) c = sBI[a].CompareTo(sBI[b]);
+                return c;
+            });
+            foreach (int i in sBIdx) h = TraceMix(h, sBT[i], sBL[i], sBO[i], sBI[i]);
+            return h;
+        }
         static void Log(ulong lot, Rec r, long tick, int from, int to, int why)
         {
             r.Ti++; r.Why = why;
             int i = TraceCount++ % kTraceMax;
             sTrTick[i] = tick; sTrLot[i] = lot; sTrInfo[i] = (r.Ti & 0xFFFF) << 16 | from << 12 | to << 8 | why;
-            TraceHash = TraceMix(TraceHash, tick, lot, 0, (ulong)(from << 12 | to << 8 | why));
+            TraceAdd(tick, lot, 0, (ulong)(from << 12 | to << 8 | why));
         }
         // One trace line into a running hash. Lot lines (obj 0, info = from << 12 | to << 8 | why) hash as FO-4 did; an
         // object line of a named model (FarObjClasses, FO-6) also mixes its object id, info = from << 32 | to << 8 | why.
@@ -171,7 +207,7 @@ namespace Ts3Fixes
         // shadow (FO-5): every guard is asked, the record and the snapshot are kept, FarHold is not touched.
         // FO-7: cls / obj / h / row / tune per row (null = no row is skipped); a row with cls > 0 does not bound the park.
         public static bool Park(ulong lot, long now, long minTicks, long[] due, long[] period, int n, bool readOk, bool holdOk, bool shadow = false,
-            int[] cls = null, ulong[] obj = null, ulong[] h = null, object[] row = null, int[] tune = null)
+            int[] cls = null, ulong[] obj = null, ulong[] h = null, object[] row = null, int[] tune = null, int threads = 0)
         {
             Rec r;
             sNow = now;
@@ -180,11 +216,12 @@ namespace Ts3Fixes
             long min = long.MaxValue;
             if (b == 0) for (int i = 0; i < n; i++) if (due[i] < min && (cls == null || cls[i] == 0)) min = due[i];
             if (b == 0 && min - now < minTicks) { b = BSoon; r.RetryAt = min + 1; }   // once that timer has fired, the lot asks again
+            if (b == 0 && threads > 0 && (Mutate & 1) == 0) { b = BThread; r.RetryAt = now + minTicks; }  // FO-10: the object runs on; ask again later
             if (b == 0 && (!holdOk || (!shadow && !FarHoldCore.ParkLotModel(lot)))) b = BHold;
             r.Block = b;
             if (b != 0)
             {
-                if (b == BSoon) BlockSoon++; else if (b == BRows) BlockRows++; else if (b == BRead) BlockRead++; else BlockHold++;
+                if (b == BSoon) BlockSoon++; else if (b == BRows) BlockRows++; else if (b == BRead) BlockRead++; else if (b == BThread) BlockThread++; else BlockHold++;
                 return false;
             }
             int from = r.State;
@@ -336,6 +373,24 @@ namespace Ts3Fixes
         // A skipped UpdateNumZombiesOnLot call: its time is owed (the zombie-dance time-out and the search interval run on it).
         public static void OweZombie(Rec rec, float minutes) { if (rec != null && minutes > 0f) rec.ZombieOwed += minutes; }
 
+        // FO-10 (docs/358 §15): EA work queued on a far lot that has to run at EA's time (door privacy) wakes it: the record goes
+        // (a parked lot is promoted, L8 + L9 in one step) and the caller runs EA's body. False = the lot was not far.
+        public static bool Wake(ulong lot, long now, int why)
+        {
+            Rec r;
+            if ((Mutate & 2) != 0 || !sRecs.TryGetValue(lot, out r) || (r.State != FarLight && r.State != FarParked)) return false;
+            sNow = now;
+            GoNear++;
+            if (why == WhyDoor) DoorWake++;
+            return Drop(lot, why);
+        }
+
+        // FO-10, docs/350 §6.6: classes with their own script loop (docs/348 §2) [verified: each loop method is in the IL index].
+        // No pause hook is built, so a lot holding one does not park (G-model ownThread) and stays FarLight, where its loop and
+        // its alarms run as EA wrote them. Matched on the object's class or a base class, by simple name. 0 = not one.
+        public static readonly string[] OwnThread = { "BirdCage", "MinorPet", "TreeOfProsperity", "CrowdMonster", "HoloDisc" };
+        public static int OwnThreadOf(string type) { return Array.IndexOf(OwnThread, type) + 1; }
+
         // EP4, per call of a pulse hook on a FarLight lot (the three hooks of one lot tick share one answer).
         // frozen: FarHubPaused. scopeOk: an active household and a selected Sim exist. hhLot: X1-X3 re-read (home lot, active
         // lot, a household Sim's current lot). actors: Sims and animals on the lot right now. live: skip for real (else count).
@@ -349,7 +404,7 @@ namespace Ts3Fixes
             sNow = now;
             if (edgeDist < NearEdgeM) { NearCall++; leave = WhyNear; }
             else if (!scopeOk || hhLot) { HhCaught++; leave = WhyScope; }
-            else if (actors != 0) { SimArrive++; leave = WhySim; }
+            else if (actors != 0 && (Mutate & 4) == 0) { SimArrive++; leave = WhySim; }  // any Sim, a zombie too (FO-10)
             if (leave != 0) { GoNear++; Drop(lot, leave); return Run; }
             rec.At = now;
             if (live) rec.Skipped = true;
@@ -361,6 +416,7 @@ namespace Ts3Fixes
         {
             sTmp.Clear();
             foreach (KeyValuePair<ulong, Rec> kv in sRecs) if (kv.Value.Pass != pass) sTmp.Add(kv.Key);
+            sTmp.Sort();  // RX-5: lot id order, never dictionary order
             foreach (ulong id in sTmp) { Drop(id, WhyGone); Gone++; }
             int n = sTmp.Count;
             sTmp.Clear();
@@ -370,13 +426,15 @@ namespace Ts3Fixes
         public static void LotGone(ulong lot) { if (Drop(lot, WhyGone)) Gone++; }
 
         // L14 (world quit, travel, Edit Town, switch off, stand-down): every record goes; FarLight needs no catch-up.
-        public static int DropAll()
+        // FO-8: a world quit passes WhyGone (the lots are gone: nothing is applied and no row counts as left to EA).
+        public static int DropAll(int why = WhyAll)
         {
             int n = sRecs.Count;
             if (n == 0) return 0;
             sTmp.Clear();
             sTmp.AddRange(sRecs.Keys);
-            foreach (ulong id in sTmp) Drop(id);
+            sTmp.Sort();  // RX-5: lot id order: the EA callbacks of the applies run in it, never in dictionary order
+            foreach (ulong id in sTmp) Drop(id, why);
             sTmp.Clear();
             Drops += n;
             return n;
@@ -392,8 +450,9 @@ namespace Ts3Fixes
             RecordsHigh = LightLots = LightIn = GoNear = Gone = BlockSim = ExclHousehold = ExclOther = Drops = NearCall = SimArrive = HhCaught = LeftLost = 0;
             ParkEdgeM = 200f; NearEdgeM = 150f; MinPulseM = 10f; ParkDwellMin = 30; BoundaryPassMin = 5; MinParkMin = 30; TimerRowsMax = 512;
             ParkedLots = ParkedHigh = Parks = Promotes = PromoteDue = PromoteWrite = Orphans = Late = Resnaps = TimerRows = BlockSoon = BlockRows = BlockRead = BlockHold = HhParked = TraceCount = 0;
-            TraceHash = 0; sNow = 0;
+            sTraceHash = 0; sNow = 0; sBatchAt = long.MinValue; sBT.Clear(); sBL.Clear(); sBO.Clear(); sBI.Clear(); LotsPerSlice = 32;
             ShadowParks = ShadowDiff = FlushLots = 0; ShadowTicks = 0;
+            BlockThread = DoorWake = Mutate = 0;
             FarObjApply.Reset();
         }
     }

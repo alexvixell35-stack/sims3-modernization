@@ -188644,7 +188644,8 @@
             "counts"
           ]
         },
-        "waitS": 1
+        "waitS": 1,
+        "mustMatch": "farapply: counts; apply True, read True, rows [1-9]\\d*, lots [1-9]\\d*, replayed [1-9]\\d*, rearmed \\d+, removed \\d+, fallback 0, diff 0, left 0, "
       }
     ],
     "cleanup": [
@@ -188772,7 +188773,8 @@
             "d12"
           ]
         },
-        "waitS": 1
+        "waitS": 1,
+        "mustMatch": "farapply: d12: ok; "
       },
       {
         "cmd": "set_speed",
@@ -188979,7 +188981,8 @@
           ]
         },
         "waitS": 1,
-        "note": "after the save: parked 0, at flush counts the lots applied by the flush"
+        "note": "after the save: parked 0, at flush counts the lots applied by the flush",
+        "mustMatch": "farapply: counts; apply True, read True, .*, fallback 0, diff 0, left 0, .*, parked 0, by class "
       },
       {
         "cmd": "reflect_call",
@@ -189092,13 +189095,13 @@
       }
     ],
     "regexCases": {
-      "farapply: counts; apply True, read True, .*, fallback 0, diff 0, left 0, .*, parked 0$": {
+      "farapply: counts; apply True, read True, .*, fallback 0, diff 0, left 0, .*, parked 0, by class ": {
         "match": [
-          "farapply: counts; apply True, read True, rows 3, lots 2, replayed 4, rearmed 2, removed 0, fallback 0, diff 0, left 0, at flush 1, refused 0, parked 0"
+          "farapply: counts; apply True, read True, rows 3, lots 2, replayed 4, rearmed 2, removed 0, fallback 0, diff 0, left 0, at flush 1, refused 0, parked 0, by class 1/1/2"
         ],
         "noMatch": [
-          "farapply: counts; apply True, read True, rows 3, lots 2, replayed 4, rearmed 2, removed 0, fallback 0, diff 0, left 0, at flush 0, refused 0, parked 4",
-          "farapply: counts; apply True, read True, rows 3, lots 2, replayed 4, rearmed 2, removed 0, fallback 0, diff 0, left 2, at flush 0, refused 0, parked 0"
+          "farapply: counts; apply True, read True, rows 3, lots 2, replayed 4, rearmed 2, removed 0, fallback 0, diff 0, left 0, at flush 0, refused 0, parked 4, by class 1/1/2",
+          "farapply: counts; apply True, read True, rows 3, lots 2, replayed 4, rearmed 2, removed 0, fallback 0, diff 0, left 2, at flush 0, refused 0, parked 0, by class 1/1/2"
         ]
       }
     },
@@ -191726,5 +191729,1347 @@
         "note": "back to the defaults (off)"
       }
     ]
+  },
+  {
+    "id": "farobj-apply-classes",
+    "bug": "none (feature check, docs/358 §13, docs/350 §18 M8, FO-8): every FO-7 class (PreparedFood spoilage, ServingContainer dirt, TrashPile age) is skipped while its lot is parked and applied at promote through EA's callback; after the promote EA's state of each object equals its FO-6 model evaluated from the seed tick",
+    "fix": "ts3fixes farobjapply (FarApply.cs, FarObjApply.cs, FarObjModel.cs, FarObj.cs; default off; needs farobjlot, farobj, farobjlight, farhold)",
+    "save": "Baseline-BP-Spring",
+    "note": "NOT RUN (written 2026-12-04, FO-8). Forced: FarApplyCheck(\"seed\") puts a plate of food (EA AddSpoilageAlarm), a plate with the dirty timer and a trash pile on the first far lot that is not exempt; dwell 1, pass 1, minpark 5. About 8 sim hours run so the first food stage comes due while parked.",
+    "steps": [
+      {
+        "cmd": "patches",
+        "args": {
+          "farobj": true,
+          "farobjlight": true,
+          "farobjlot": true,
+          "farobjapply": true,
+          "farhold": true
+        },
+        "waitS": 1,
+        "note": "arm"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarObjDiag",
+          "args": [
+            "dwell:1"
+          ]
+        },
+        "waitS": 1,
+        "note": "test setting"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarObjDiag",
+          "args": [
+            "passmin:1"
+          ]
+        },
+        "waitS": 1,
+        "note": "test setting"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarParkCheck",
+          "args": [
+            "minpark:5"
+          ]
+        },
+        "waitS": 1,
+        "note": "test setting"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "ultra"
+        },
+        "waitS": 2
+      },
+      {
+        "cmd": "time",
+        "args": {},
+        "waitS": 30,
+        "optional": true,
+        "note": "far lots take FarLight"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "pause"
+        },
+        "waitS": 2
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarApplyCheck",
+          "args": [
+            "seed"
+          ]
+        },
+        "waitS": 2
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "ultra"
+        },
+        "waitS": 2
+      },
+      {
+        "cmd": "time",
+        "args": {},
+        "waitS": 300,
+        "optional": true,
+        "note": "the seeded lot parks; trash, dish and food timers come due while parked"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "pause"
+        },
+        "waitS": 2
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarApplyCheck",
+          "args": [
+            "counts"
+          ]
+        },
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarParkCheck",
+          "args": [
+            "counts"
+          ]
+        },
+        "waitS": 1
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "farobjlot": false
+        },
+        "waitS": 8,
+        "note": "switch off: every parked lot is promoted and applied on the next running frame"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 3
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "pause"
+        },
+        "waitS": 2
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarApplyCheck",
+          "args": [
+            "seeded"
+          ]
+        },
+        "waitS": 1,
+        "mustMatch": "seeded: ea/model food \\d/\\d, dish \\d/\\d, trash \\d/\\d, equal True;"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarApplyCheck",
+          "args": [
+            "counts"
+          ]
+        },
+        "waitS": 1
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "farobj": false,
+          "farobjlight": false,
+          "farobjlot": false,
+          "farobjapply": false,
+          "farhold": false
+        },
+        "waitS": 3
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarObjDiag",
+          "args": [
+            "dwell:30"
+          ]
+        },
+        "waitS": 1,
+        "note": "default back"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarObjDiag",
+          "args": [
+            "passmin:5"
+          ]
+        },
+        "waitS": 1,
+        "note": "default back"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarParkCheck",
+          "args": [
+            "minpark:30"
+          ]
+        },
+        "waitS": 1,
+        "note": "default back"
+      }
+    ],
+    "regexCases": {
+      "seeded: ea/model food \\d/\\d, dish \\d/\\d, trash \\d/\\d, equal True;": {
+        "match": [
+          "farapply: seeded: ea/model food 1/1, dish 1/1, trash 2/2, equal True; apply True"
+        ],
+        "noMatch": [
+          "farapply: seeded: ea/model food 0/1, dish 1/1, trash 2/2, equal False; apply True",
+          "farapply: seeded: not seeded; apply True"
+        ]
+      }
+    },
+    "watch": {
+      "kind": "stuck",
+      "sims": [],
+      "minutes": 1
+    },
+    "expect": "seed line names a lot; counts with by class food/dish/trash each >= 1, fallback 0, diff 0, left 0; seeded line equal True; farpark parkedHousehold 0; no script errors"
+  },
+  {
+    "id": "farobj-park-block",
+    "bug": "none (feature check, docs/358 §11.2 and §13, FO-8): a park refused because a timer of the lot is due soon is counted by the named class of that timer (farobjBlockBy<Class>), with farobjapply off and on; the lot is not parked and its timer fires on its tick",
+    "fix": "ts3fixes farobjlot (FarObj.cs FmBlockClass; default off; needs farobj, farobjlight, farhold)",
+    "save": "Baseline-BP-Spring",
+    "note": "NOT RUN (written 2026-12-04, FO-8). Forced: minpark 120 sim minutes, then FarApplyCheck(\"seed\") puts a trash pile (first timer 30 min) on a far lot, so that lot asks to park with a TrashPile timer due inside the minimum. HOLLOW if the lot has an earlier timer of its own.",
+    "steps": [
+      {
+        "cmd": "patches",
+        "args": {
+          "farobj": true,
+          "farobjlight": true,
+          "farobjlot": true,
+          "farhold": true
+        },
+        "waitS": 1,
+        "note": "arm"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarObjDiag",
+          "args": [
+            "dwell:1"
+          ]
+        },
+        "waitS": 1,
+        "note": "test setting"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarObjDiag",
+          "args": [
+            "passmin:1"
+          ]
+        },
+        "waitS": 1,
+        "note": "test setting"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarParkCheck",
+          "args": [
+            "minpark:120"
+          ]
+        },
+        "waitS": 1,
+        "note": "test setting"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "ultra"
+        },
+        "waitS": 2
+      },
+      {
+        "cmd": "time",
+        "args": {},
+        "waitS": 30,
+        "optional": true
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "pause"
+        },
+        "waitS": 2
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarApplyCheck",
+          "args": [
+            "seed"
+          ]
+        },
+        "waitS": 2
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "ultra"
+        },
+        "waitS": 2
+      },
+      {
+        "cmd": "time",
+        "args": {},
+        "waitS": 60,
+        "optional": true,
+        "note": "the seeded lot asks to park and is refused"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "pause"
+        },
+        "waitS": 2
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarParkCheck",
+          "args": [
+            "models"
+          ]
+        },
+        "waitS": 1,
+        "mustMatch": "blocks by class.* (TrashPile|ServingContainer|PreparedFood) [1-9]\\d*"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarParkCheck",
+          "args": [
+            "counts"
+          ]
+        },
+        "waitS": 1
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "farobj": false,
+          "farobjlight": false,
+          "farobjlot": false,
+          "farhold": false
+        },
+        "waitS": 3
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarObjDiag",
+          "args": [
+            "dwell:30"
+          ]
+        },
+        "waitS": 1,
+        "note": "default back"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarObjDiag",
+          "args": [
+            "passmin:5"
+          ]
+        },
+        "waitS": 1,
+        "note": "default back"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarParkCheck",
+          "args": [
+            "minpark:30"
+          ]
+        },
+        "waitS": 1,
+        "note": "default back"
+      }
+    ],
+    "regexCases": {
+      "blocks by class.* (TrashPile|ServingContainer|PreparedFood) [1-9]\\d*": {
+        "match": [
+          "farpark: models: vector 996329a8cb0c1f9f ok, built 9, blocks by class Plant 2 TrashPile 3, unread 0; lot True"
+        ],
+        "noMatch": [
+          "farpark: models: vector 996329a8cb0c1f9f ok, built 9, blocks by class Plant 2, unread 0; lot True"
+        ]
+      }
+    },
+    "watch": {
+      "kind": "stuck",
+      "sims": [],
+      "minutes": 1
+    },
+    "expect": "models line with a TrashPile (or another seeded class) block count >= 1; counts with block >= 1, parkedHousehold 0"
+  },
+  {
+    "id": "farobj-household-never",
+    "bug": "none (feature check, docs/350 §4.3 X1-X4, docs/358 §9.1 G5 and §13, FO-8): the active household's home lot never takes FarParked or a FarHold row of ours, with every far switch on and the park guards at their shortest",
+    "fix": "ts3fixes farobjlot / farobjapply (FarObj.cs FarParkCheck \"home\"; default off)",
+    "save": "Baseline-BP-Spring",
+    "note": "NOT RUN (written 2026-12-04, FO-8). shortcut: the camera stays where the save puts it; a run with the camera 600 m from home (docs/350 M1) is the stronger form.",
+    "steps": [
+      {
+        "cmd": "patches",
+        "args": {
+          "farobj": true,
+          "farobjlight": true,
+          "farobjlot": true,
+          "farobjapply": true,
+          "farhold": true
+        },
+        "waitS": 1,
+        "note": "arm"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarObjDiag",
+          "args": [
+            "dwell:1"
+          ]
+        },
+        "waitS": 1,
+        "note": "test setting"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarObjDiag",
+          "args": [
+            "passmin:1"
+          ]
+        },
+        "waitS": 1,
+        "note": "test setting"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarParkCheck",
+          "args": [
+            "minpark:5"
+          ]
+        },
+        "waitS": 1,
+        "note": "test setting"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "ultra"
+        },
+        "waitS": 2
+      },
+      {
+        "cmd": "time",
+        "args": {},
+        "waitS": 60,
+        "optional": true
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarParkCheck",
+          "args": [
+            "home"
+          ]
+        },
+        "waitS": 1,
+        "mustMatch": "home: home 0x[0-9A-F]+, state [0-2], held False,"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarHoldDiag",
+          "args": [
+            "parkhome"
+          ]
+        },
+        "waitS": 1
+      },
+      {
+        "cmd": "time",
+        "args": {},
+        "waitS": 60,
+        "optional": true
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarParkCheck",
+          "args": [
+            "home"
+          ]
+        },
+        "waitS": 1,
+        "mustMatch": "home: home 0x[0-9A-F]+, state [0-2], held False,"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "pause"
+        },
+        "waitS": 2
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarParkCheck",
+          "args": [
+            "counts"
+          ]
+        },
+        "waitS": 1
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "farobj": false,
+          "farobjlight": false,
+          "farobjlot": false,
+          "farobjapply": false,
+          "farhold": false
+        },
+        "waitS": 3
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarObjDiag",
+          "args": [
+            "dwell:30"
+          ]
+        },
+        "waitS": 1,
+        "note": "default back"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarObjDiag",
+          "args": [
+            "passmin:5"
+          ]
+        },
+        "waitS": 1,
+        "note": "default back"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarParkCheck",
+          "args": [
+            "minpark:30"
+          ]
+        },
+        "waitS": 1,
+        "note": "default back"
+      }
+    ],
+    "regexCases": {
+      "home: home 0x[0-9A-F]+, state [0-2], held False,": {
+        "match": [
+          "farpark: home: home 0x1A2B, state 0, held False, exempt True; lot True"
+        ],
+        "noMatch": [
+          "farpark: home: home 0x1A2B, state 3, held True, exempt True; lot True"
+        ]
+      }
+    },
+    "watch": {
+      "kind": "stuck",
+      "sims": [],
+      "minutes": 1
+    },
+    "expect": "home lines with state 0-2 and held False; parkhome refused; counts with parks >= 1 and parkedHousehold 0"
+  },
+  {
+    "id": "farobj-door-wake",
+    "bug": "none (feature check, docs/358 §15, FO-10 door privacy): EA door privacy work queued on a parked lot (Lot.mbNeedPrivacyUpdate, set when a privacy situation starts or ends or a door is created) wakes the lot and EA's UpdateDoorPrivacy runs at its own time",
+    "fix": "ts3fixes farobjlot (FarObj.cs, FarObjChecks.cs, FarObjModel.cs; default off; needs farobj, farobjlight, farhold)",
+    "save": "Baseline-BP-Spring",
+    "watch": {
+      "kind": "stuck",
+      "sims": [],
+      "minutes": 1
+    },
+    "note": "NOT RUN (written 2026-12-04, FO-10). Forced: FarParkCheck(\"door\") calls EA's own Lot.RequestPrivacyUpdate (what a new door does) on the lowest-id parked lot with doors; \"doored\" checks the flag is clear and the wake was counted. HOLLOW if no lot parked with doors (farobjForced 0).",
+    "steps": [
+      {
+        "cmd": "patches",
+        "args": {
+          "farobj": true,
+          "farobjlight": true,
+          "farobjlot": true,
+          "farhold": true
+        },
+        "waitS": 1,
+        "note": "arm"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarObjDiag",
+          "args": [
+            "dwell:1"
+          ]
+        },
+        "waitS": 1,
+        "note": "test setting"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarObjDiag",
+          "args": [
+            "passmin:1"
+          ]
+        },
+        "waitS": 1,
+        "note": "test setting"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarParkCheck",
+          "args": [
+            "minpark:5"
+          ]
+        },
+        "waitS": 1
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "ultra"
+        },
+        "waitS": 2
+      },
+      {
+        "cmd": "time",
+        "args": {},
+        "waitS": 45,
+        "optional": true,
+        "note": "lots park"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "pause"
+        },
+        "waitS": 2
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarParkCheck",
+          "args": [
+            "door"
+          ]
+        },
+        "waitS": 1
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2
+      },
+      {
+        "cmd": "time",
+        "args": {},
+        "waitS": 15,
+        "optional": true,
+        "note": "the lot's next Simulate pass"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "pause"
+        },
+        "waitS": 2
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarParkCheck",
+          "args": [
+            "doored"
+          ]
+        },
+        "waitS": 1,
+        "mustMatch": "farpark: doored: lot 0x[0-9A-F]+, pending False, state \\d, door wakes [1-9]\\d*, ok True;"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarParkCheck",
+          "args": [
+            "counts"
+          ]
+        },
+        "waitS": 1
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "farobj": false,
+          "farobjlight": false,
+          "farobjlot": false,
+          "farhold": false
+        },
+        "waitS": 3
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarObjDiag",
+          "args": [
+            "dwell:30"
+          ]
+        },
+        "waitS": 1,
+        "note": "default back"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarObjDiag",
+          "args": [
+            "passmin:5"
+          ]
+        },
+        "waitS": 1,
+        "note": "default back"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarParkCheck",
+          "args": [
+            "minpark:30"
+          ]
+        },
+        "waitS": 1,
+        "note": "default back"
+      }
+    ],
+    "regexCases": {
+      "farpark: doored: lot 0x[0-9A-F]+, pending False, state \\d, door wakes [1-9]\\d*, ok True;": {
+        "match": [
+          "farpark: doored: lot 0x5A1D3C0011223344, pending False, state 1, door wakes 1, ok True; lot True, read True, parked 2 (high 4), parks 7, promotes 5, due 4, write 0, hh caught 0, parkedHousehold 0"
+        ],
+        "noMatch": [
+          "farpark: doored: lot 0x5A1D3C0011223344, pending True, state 3, door wakes 0, ok False; lot True, read True, parked 2 (high 4), parks 7, promotes 5, due 4, write 0, hh caught 0, parkedHousehold 0",
+          "farpark: doored: not forced; lot True, read True, parked 2 (high 4), parks 7, promotes 5, due 4, write 0, hh caught 0, parkedHousehold 0"
+        ]
+      }
+    },
+    "expect": "doored line with pending False, door wakes >= 1, ok True; farobjDoorWake >= 1, farobjForcedBad 0"
+  },
+  {
+    "id": "farobj-zombie-wake",
+    "bug": "none (feature check, docs/358 §15, FO-10 zombies): a zombie on a parked lot is a Sim on it (Lot.NumZombiesOnLot counts GetSims), so the next pulse wakes the lot before EA's zombie body (dance stereo, time-out) runs",
+    "fix": "ts3fixes farobjlot (FarObj.cs, FarObjChecks.cs, FarObjModel.cs; default off; needs farobj, farobjlight, farhold)",
+    "save": "Baseline-BP-Spring",
+    "watch": {
+      "kind": "stuck",
+      "sims": [],
+      "minutes": 1
+    },
+    "note": "NOT RUN (written 2026-12-04, FO-10). Forced: FarParkCheck(\"zombie\") gives the lowest-id non-household NPC Sim the Zombie buff as EA's full moon does (Origin.FromFullMoon) and sends it to the lowest-id parked lot with EA's Teleport Me Here; \"zombied\" checks that lot is not far while the zombie is on it (or woke since the force if it walked off). Test setup only: never a household Sim. HOLLOW if no lot parked (farobjForced 0).",
+    "steps": [
+      {
+        "cmd": "patches",
+        "args": {
+          "farobj": true,
+          "farobjlight": true,
+          "farobjlot": true,
+          "farhold": true
+        },
+        "waitS": 1,
+        "note": "arm"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarObjDiag",
+          "args": [
+            "dwell:1"
+          ]
+        },
+        "waitS": 1,
+        "note": "test setting"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarObjDiag",
+          "args": [
+            "passmin:1"
+          ]
+        },
+        "waitS": 1,
+        "note": "test setting"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarParkCheck",
+          "args": [
+            "minpark:5"
+          ]
+        },
+        "waitS": 1
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "ultra"
+        },
+        "waitS": 2
+      },
+      {
+        "cmd": "time",
+        "args": {},
+        "waitS": 45,
+        "optional": true,
+        "note": "lots park"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "pause"
+        },
+        "waitS": 2
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarParkCheck",
+          "args": [
+            "zombie"
+          ]
+        },
+        "waitS": 1
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2
+      },
+      {
+        "cmd": "time",
+        "args": {},
+        "waitS": 20,
+        "optional": true,
+        "note": "teleport, then the lot's next pulse"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "pause"
+        },
+        "waitS": 2
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarParkCheck",
+          "args": [
+            "zombied"
+          ]
+        },
+        "waitS": 1,
+        "mustMatch": "farpark: zombied: lot 0x[0-9A-F]+, zombie on lot (True|False), zombies \\d+, state \\d, sim arrive \\d+, ok True;"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarParkCheck",
+          "args": [
+            "counts"
+          ]
+        },
+        "waitS": 1
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "farobj": false,
+          "farobjlight": false,
+          "farobjlot": false,
+          "farhold": false
+        },
+        "waitS": 3
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarObjDiag",
+          "args": [
+            "dwell:30"
+          ]
+        },
+        "waitS": 1,
+        "note": "default back"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarObjDiag",
+          "args": [
+            "passmin:5"
+          ]
+        },
+        "waitS": 1,
+        "note": "default back"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarParkCheck",
+          "args": [
+            "minpark:30"
+          ]
+        },
+        "waitS": 1,
+        "note": "default back"
+      }
+    ],
+    "regexCases": {
+      "farpark: zombied: lot 0x[0-9A-F]+, zombie on lot (True|False), zombies \\d+, state \\d, sim arrive \\d+, ok True;": {
+        "match": [
+          "farpark: zombied: lot 0x5A1D3C0011223344, zombie on lot True, zombies 1, state 0, sim arrive 3, ok True; lot True, read True, parked 2 (high 4), parks 7, promotes 5, due 4, write 0, hh caught 0, parkedHousehold 0"
+        ],
+        "noMatch": [
+          "farpark: zombied: lot 0x5A1D3C0011223344, zombie on lot True, zombies 1, state 3, sim arrive 2, ok False; lot True, read True, parked 2 (high 4), parks 7, promotes 5, due 4, write 0, hh caught 0, parkedHousehold 0",
+          "farpark: zombied: not forced; lot True, read True, parked 2 (high 4), parks 7, promotes 5, due 4, write 0, hh caught 0, parkedHousehold 0"
+        ]
+      }
+    },
+    "expect": "zombied line with ok True; farobjForced >= 1, farobjForcedBad 0, farobjParkedHousehold 0"
+  },
+  {
+    "id": "farobj-ownthread-block",
+    "bug": "none (feature check, docs/358 §15, FO-10 own-thread objects): a lot holding an object with its own script loop and no pause hook (BirdCage, MinorPet, TreeOfProsperity, CrowdMonster, HoloDisc) is refused the park (G-model ownThread) and stays FarLight",
+    "fix": "ts3fixes farobjlot (FarObj.cs, FarObjChecks.cs, FarObjModel.cs; default off; needs farobj, farobjlight, farhold)",
+    "save": "Baseline-BP-Spring",
+    "watch": {
+      "kind": "stuck",
+      "sims": [],
+      "minutes": 1
+    },
+    "note": "NOT RUN (written 2026-12-04, FO-10). Forced: a free BirdCage (EP5) on the far community lot (buy_object type, docs/267). HOLLOW if the cage is not in the catalogue or that lot never asks to park (another guard first): farobjBlockThread 0.",
+    "steps": [
+      {
+        "cmd": "patches",
+        "args": {
+          "farobj": true,
+          "farobjlight": true,
+          "farobjlot": true,
+          "farhold": true
+        },
+        "waitS": 1,
+        "note": "arm"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarObjDiag",
+          "args": [
+            "dwell:1"
+          ]
+        },
+        "waitS": 1,
+        "note": "test setting"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarObjDiag",
+          "args": [
+            "passmin:1"
+          ]
+        },
+        "waitS": 1,
+        "note": "test setting"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarParkCheck",
+          "args": [
+            "minpark:5"
+          ]
+        },
+        "waitS": 1
+      },
+      {
+        "cmd": "buy_object",
+        "args": {
+          "type": "BirdCage",
+          "free": true,
+          "near": "@far"
+        },
+        "waitS": 3,
+        "optional": true,
+        "note": "BirdCage on the far community lot (class match, docs/267)"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "ultra"
+        },
+        "waitS": 2
+      },
+      {
+        "cmd": "time",
+        "args": {},
+        "waitS": 60,
+        "optional": true,
+        "note": "that lot asks to park and is refused"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "pause"
+        },
+        "waitS": 2
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarParkCheck",
+          "args": [
+            "thread"
+          ]
+        },
+        "waitS": 1,
+        "mustMatch": "farpark: thread: far lots with an own-thread object [1-9]\\d* \\(parked 0\\), objects [1-9]\\d*, blocks [1-9]\\d*,"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarParkCheck",
+          "args": [
+            "counts"
+          ]
+        },
+        "waitS": 1
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "farobj": false,
+          "farobjlight": false,
+          "farobjlot": false,
+          "farhold": false
+        },
+        "waitS": 3
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarObjDiag",
+          "args": [
+            "dwell:30"
+          ]
+        },
+        "waitS": 1,
+        "note": "default back"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarObjDiag",
+          "args": [
+            "passmin:5"
+          ]
+        },
+        "waitS": 1,
+        "note": "default back"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarParkCheck",
+          "args": [
+            "minpark:30"
+          ]
+        },
+        "waitS": 1,
+        "note": "default back"
+      }
+    ],
+    "regexCases": {
+      "farpark: thread: far lots with an own-thread object [1-9]\\d* \\(parked 0\\), objects [1-9]\\d*, blocks [1-9]\\d*,": {
+        "match": [
+          "farpark: thread: far lots with an own-thread object 1 (parked 0), objects 1, blocks 4, found at parks 4; lot True, read True, parked 2 (high 4), parks 7, promotes 5, due 4, write 0, hh caught 0, parkedHousehold 0"
+        ],
+        "noMatch": [
+          "farpark: thread: far lots with an own-thread object 1 (parked 1), objects 1, blocks 0, found at parks 0; lot True, read True, parked 2 (high 4), parks 7, promotes 5, due 4, write 0, hh caught 0, parkedHousehold 0",
+          "farpark: thread: far lots with an own-thread object 0 (parked 0), objects 0, blocks 0, found at parks 0; lot True, read True, parked 2 (high 4), parks 7, promotes 5, due 4, write 0, hh caught 0, parkedHousehold 0"
+        ]
+      }
+    },
+    "expect": "thread line with at least one far lot holding the cage, parked 0, blocks >= 1; farobjBlockThread >= 1, farobjParkedThread 0"
+  },
+  {
+    "id": "farobj-exposure",
+    "bug": "none (feature check, docs/358 §14, FO-9): the read-only exposure table of a parked lot lists the broadcasters its skipped food and trash rows carry (foodDisgust, trashSmelly, trashElder) without changing the record",
+    "fix": "ts3fixes farobjlot + farobjapply (FarObjExposure.cs, FarObjChecks.cs; default off; no reader, diag only)",
+    "save": "Baseline-BP-Spring",
+    "watch": {
+      "kind": "stuck",
+      "sims": [],
+      "minutes": 1
+    },
+    "note": "NOT RUN (written 2026-12-04, FO-9). Forced: FarApplyCheck(\"seed\") (FO-8) puts food, a dish and a trash pile on a far lot; once it parks again with those rows skipped, FarParkCheck(\"exposure\") dumps every parked lot's table to now + one sim day. HOLLOW if the seeded lot did not park again (farobjExposureRows 0).",
+    "steps": [
+      {
+        "cmd": "patches",
+        "args": {
+          "farobj": true,
+          "farobjlight": true,
+          "farobjlot": true,
+          "farobjapply": true,
+          "farhold": true
+        },
+        "waitS": 1,
+        "note": "arm"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarObjDiag",
+          "args": [
+            "dwell:1"
+          ]
+        },
+        "waitS": 1,
+        "note": "test setting"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarObjDiag",
+          "args": [
+            "passmin:1"
+          ]
+        },
+        "waitS": 1,
+        "note": "test setting"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarParkCheck",
+          "args": [
+            "minpark:5"
+          ]
+        },
+        "waitS": 1
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "ultra"
+        },
+        "waitS": 2
+      },
+      {
+        "cmd": "time",
+        "args": {},
+        "waitS": 45,
+        "optional": true,
+        "note": "lots park"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "pause"
+        },
+        "waitS": 2
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarApplyCheck",
+          "args": [
+            "seed"
+          ]
+        },
+        "waitS": 2
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "ultra"
+        },
+        "waitS": 2
+      },
+      {
+        "cmd": "time",
+        "args": {},
+        "waitS": 60,
+        "optional": true,
+        "note": "the seeded lot parks with its rows skipped"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "pause"
+        },
+        "waitS": 2
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarParkCheck",
+          "args": [
+            "exposure"
+          ]
+        },
+        "waitS": 1,
+        "mustMatch": "farpark: exposure: parked \\d+, lots [1-9]\\d*, rows [1-9]\\d*, .*, bad 0;"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarParkCheck",
+          "args": [
+            "exposure"
+          ]
+        },
+        "waitS": 1,
+        "mustMatch": "farpark: exposure: parked \\d+, lots [1-9]\\d*, rows [1-9]\\d*, .*, bad 0;"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarParkCheck",
+          "args": [
+            "counts"
+          ]
+        },
+        "waitS": 1
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "farobj": false,
+          "farobjlight": false,
+          "farobjlot": false,
+          "farobjapply": false,
+          "farhold": false
+        },
+        "waitS": 3
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarObjDiag",
+          "args": [
+            "dwell:30"
+          ]
+        },
+        "waitS": 1,
+        "note": "default back"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarObjDiag",
+          "args": [
+            "passmin:5"
+          ]
+        },
+        "waitS": 1,
+        "note": "default back"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarParkCheck",
+          "args": [
+            "minpark:30"
+          ]
+        },
+        "waitS": 1,
+        "note": "default back"
+      }
+    ],
+    "regexCases": {
+      "farpark: exposure: parked \\d+, lots [1-9]\\d*, rows [1-9]\\d*, .*, bad 0;": {
+        "match": [
+          "farpark: exposure: parked 3, lots 1, rows 3, foodDisgust 1, trashSmelly 1, trashElder 1, hash 1b8f3ecd9c1e1b1b, bad 0; lot True, read True, parked 2 (high 4), parks 7, promotes 5, due 4, write 0, hh caught 0, parkedHousehold 0"
+        ],
+        "noMatch": [
+          "farpark: exposure: parked 3, lots 0, rows 0, foodDisgust 0, trashSmelly 0, trashElder 0, hash 0000000000000000, bad 0; lot True, read True, parked 2 (high 4), parks 7, promotes 5, due 4, write 0, hh caught 0, parkedHousehold 0"
+        ]
+      }
+    },
+    "expect": "exposure line with lots >= 1, rows >= 1, bad 0, the same hash twice; farobjExposureRows >= 1, farobjExposureBad 0"
   }
 ]

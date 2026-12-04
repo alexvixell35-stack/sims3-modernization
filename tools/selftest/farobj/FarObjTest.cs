@@ -223,6 +223,8 @@ static class FarObjTest
         FarObjModel.Reset(); FarHoldCore.Reset();
         fails += FarObjClassTest.Run();  // FO-6 named models (FarObjClassTest.cs)
         fails += FarObjApplyTest.Run();  // FO-7 apply at promote, D12 (FarObjApplyTest.cs)
+        fails += FarObjExposureTest.Run();  // FO-9 exposure tables (FarObjExposureTest.cs)
+        fails += FarObjGuardTest.Run();  // FO-10 own-thread, door and Sim wake guards (FarObjGuardTest.cs)
         Console.WriteLine(fails == 0 ? "farobj selftest: ok" : "farobj selftest: " + fails + " failed");
         return fails == 0 ? 0 : 1;
     }

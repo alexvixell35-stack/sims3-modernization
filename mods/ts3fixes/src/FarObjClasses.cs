@@ -84,22 +84,28 @@ namespace Ts3Fixes
         // progress 0, then with kNextGrowthStateChanceForAutoGrowLots (0.5): in Harvest delete the harvestables, else
         // stage + 1 (Mycelium skipped for a non-mushroom). Entering Harvest creates harvestables (HarvestPlant): yield
         // round(Gauss(NumHarvestablesMin, Max)) clamped to the lifetime left (an auto-grow lot never counts it up),
-        // mushrooms their own count, at most one per empty slot; quality Gauss(q - 0.1, q + 0.1) each; then a delete timer in
-        // GetFloat(HarvestStateDurationMin, Max) days. A delete fades the children and 1 sim minute later destroys them and
-        // sets Mature (Mycelium for mushrooms). Not modelled: the leafless-visual dormancy flip, the non-auto-grow path
-        // (water, weeds, death by performance: a lot that has it is a household or owned lot and never parks).
+        // mushrooms their own count when the yield is above 0, at most one per empty slot; quality Gauss(q - 0.1, q + 0.1) each
+        // with q = plant quality + the growth region's boost (kHarvestableQualityBoost: Good 0.05 or Great 0.1, never Average:
+        // GetGrowthPerformanceRegion) + the Green Thumb bonus (kGreenThumbPlantOffspringQualityBonus 0.1) when the planter had
+        // it; then a delete timer in GetFloat(HarvestStateDurationMin, Max) days. A delete fades the children and 1 sim minute
+        // later destroys them; with no children it ends at once. The end, and a revive while in Harvest (PostReviveSuccess),
+        // leave Harvest (SetGrowthStateFromHarvestToNext): Mature (Mycelium for mushrooms) while lifetime is left, else the plant
+        // turns barren and dead and stays in Harvest (a later revive keeps it there). Not modelled: the leafless-visual
+        // dormancy flip, the non-auto-grow path (water, weeds, death by performance: a lot that has it is a household or owned
+        // lot and never parks).
         public sealed class PlantRow
         {
             public ulong Obj, Seed;
             public long Due = NoDue, HarvDue = NoDue, EndAt = NoDue;  // daily evaluation, harvest delete timer, end of a delete fade
             public int Stage, Yield, LifeUsed, Slots = 3, ShroomYield, Days;  // Days: auto-grow days run (water / weeds / fertilizer reset)
-            public bool Alive = true, Dormant, Indoor, NoRevive;
+            public int Boost = 5;  // x100, the growth region's quality boost read at park (5 Good, 10 Great)
+            public bool Alive = true, Dormant, Indoor, NoRevive, GreenThumb, Barren;  // GreenThumb: PlantedByGreenThumbSim
             public readonly int[] Qual = new int[3];  // quality x100 of each harvestable created
         }
         public sealed class PlantTune
         {
             public int Harvest = 5, Mature = 4, Mycelium = -1, GrowPpm = 500000;   // stage ordinals; kNextGrowthStateChanceForAutoGrowLots
-            public int YieldMin = 1, YieldMax = 3, Lifetime = 10, FadeMinMin = 1440, FadeMaxMin = 2880, QualX100 = 300;
+            public int YieldMin = 1, YieldMax = 3, Lifetime = 10, FadeMinMin = 1440, FadeMaxMin = 2880, QualX100 = 300, GreenThumbX100 = 10;
         }
         // ht / hv / hn: J6 frost history, value at t = the last entry with tick <= t; bit 0 = frost above the threshold.
         public static void EvalPlant(PlantRow r, PlantTune t, long[] ht, int[] hv, int hn, ulong lot, long to)
@@ -112,10 +118,10 @@ namespace Ts3Fixes
                 if (f == r.EndAt)
                 {
                     r.EndAt = NoDue;
-                    if (r.Alive) PlantStage(r, t, lot, f, r.ShroomYield > 0 && t.Mycelium >= 0 ? t.Mycelium : t.Mature);
+                    if (r.Alive) FromHarvest(r, t, lot, f);
                     continue;
                 }
-                if (f == fh) { PlantDelete(r, lot, f); continue; }
+                if (f == fh) { PlantDelete(r, t, lot, f); continue; }
                 r.Due += TicksPerDay;
                 int v = 0;
                 for (int i = 0; i < hn && ht[i] <= f; i++) v = hv[i];
@@ -123,11 +129,18 @@ namespace Ts3Fixes
                 if (d != r.Dormant) { Edge(f, lot, r.Obj, CPlant, 2, r.Dormant ? 1 : 0, d ? 1 : 0); r.Dormant = d; }
                 if (d) continue;
                 r.Days++;
-                if (!r.Alive && !r.NoRevive) { r.Alive = true; Edge(f, lot, r.Obj, CPlant, 3, 0, 1); }
+                if (!r.Alive && !r.NoRevive) { r.Alive = true; Edge(f, lot, r.Obj, CPlant, 3, 0, 1); FromHarvest(r, t, lot, f); }  // SetAlive -> PostReviveSuccess
                 if (!r.Alive || !Roll(r.Seed, Mutate == CPlant ? 0x10UL : 0x11UL, f, 0, t.GrowPpm)) continue;
-                if (r.Stage == t.Harvest) PlantDelete(r, lot, f);
+                if (r.Stage == t.Harvest) PlantDelete(r, t, lot, f);
                 else { int s = r.Stage + 1; if (s == t.Mycelium && r.ShroomYield == 0) s++; PlantStage(r, t, lot, f, s); }
             }
+        }
+        // SetGrowthStateFromHarvestToNext: only from Harvest; barren and dead once the lifetime is spent (a barren plant stays).
+        static void FromHarvest(PlantRow r, PlantTune t, ulong lot, long f)
+        {
+            if (r.Stage != t.Harvest) return;
+            if (r.LifeUsed < t.Lifetime) PlantStage(r, t, lot, f, r.ShroomYield > 0 && t.Mycelium >= 0 ? t.Mycelium : t.Mature);
+            else if (!r.Barren) { r.Barren = true; r.Alive = false; Edge(f, lot, r.Obj, CPlant, 3, 1, 0); }
         }
         static void PlantStage(PlantRow r, PlantTune t, ulong lot, long f, int s)
         {
@@ -136,21 +149,24 @@ namespace Ts3Fixes
             if (s != t.Harvest) return;
             int y = (Gauss(r.Seed, 0x12, f, 0, t.YieldMin * 100, t.YieldMax * 100) + 50) / 100;
             y = Math.Max(0, Math.Min(y, t.Lifetime - r.LifeUsed));
-            if (r.ShroomYield > 0) y = r.ShroomYield;
+            if (r.ShroomYield > 0 && y > 0) y = r.ShroomYield;  // EA's mushroom count replaces a yield above 0 only (GetYield gates it)
             y = Math.Min(y, Math.Min(r.Slots, r.Qual.Length));
-            for (int i = 0; i < y; i++) r.Qual[i] = Gauss(r.Seed, 0x13, f, i, t.QualX100 - 10, t.QualX100 + 10);
+            int q = t.QualX100 + r.Boost + (r.GreenThumb ? t.GreenThumbX100 : 0);
+            for (int i = 0; i < y; i++) r.Qual[i] = Gauss(r.Seed, 0x13, f, i, q - 10, q + 10);
             r.Yield = y;
             if (y == 0) return;
             Edge(f, lot, r.Obj, CHarvest, 1, 0, y);
             r.HarvDue = f + Min(t.FadeMinMin + Pick(r.Seed, 0x14, f, 0, t.FadeMaxMin - t.FadeMinMin + 1));
         }
-        static void PlantDelete(PlantRow r, ulong lot, long f)
+        static void PlantDelete(PlantRow r, PlantTune t, ulong lot, long f)
         {
             r.HarvDue = NoDue;
-            if (r.EndAt != NoDue) return;  // a delete already fading
-            Edge(f, lot, r.Obj, CHarvest, 2, r.Yield, 0);
+            if (r.EndAt != NoDue || r.Stage != t.Harvest) return;  // a delete already fading, or no longer in Harvest
+            int y = r.Yield;
+            Edge(f, lot, r.Obj, CHarvest, 2, y, 0);
             r.Yield = 0;
-            r.EndAt = f + Min(1);  // kGlobalObjectFadeTime
+            if (y > 0) r.EndAt = f + Min(1);  // kGlobalObjectFadeTime
+            else if (r.Alive) FromHarvest(r, t, lot, f);  // nothing to fade: DeleteHarvestablesEnd runs at once
         }
 
         // ---- ObjectSpawner (seeded, row 3) ---------------------------------------------------------------------------
@@ -290,9 +306,9 @@ namespace Ts3Fixes
                 {
                     int first = 0;
                     if (r.Force >= 0) { while (first < r.Arr.Length && r.Arr[first] != r.Force) first++; r.Force = -1; }
-                    else do first = Pick(r.Seed, 0x48, f, k++, 3); while (r.Arr[first] == abundance && k < 64);
+                    else do first = Pick(r.Seed, 0x48, f, k++, 4); while (r.Arr[first] == abundance && k < 64);  // EA GetInt(3) is 0..3 inclusive
                     if (first >= r.Arr.Length) { r.Due = NoDue; return; }
-                    for (int j = 0; j < r.Arr.Length; j++) { int s = j == 0 ? first : 1 + Pick(r.Seed, 0x48, f, k++, 3), x = r.Arr[s]; r.Arr[s] = r.Arr[j]; r.Arr[j] = x; }
+                    for (int j = 0; j < r.Arr.Length; j++) { int s = j == 0 ? first : 1 + Pick(r.Seed, 0x48, f, k++, 4), x = r.Arr[s]; r.Arr[s] = r.Arr[j]; r.Arr[j] = x; }
                     r.Idx = 0;
                 }
                 Edge(f, lot, r.Obj, CTree, 1, r.Next, r.Arr[r.Idx]);
@@ -302,7 +318,8 @@ namespace Ts3Fixes
         }
 
         // In-game check (FarParkCheck "models"): the seeded models over 30 days from fixed rows; the selftest pins kVector.
-        public const ulong kVector = 0x996329a8cb0c1f9fUL;
+        // Re-pinned 2026-12-04 (was 0x996329a8cb0c1f9f): ModelVersion 2 seeds, and the tree draws 0..3 as EA GetInt(3) (FO-9).
+        public const ulong kVector = 0x1b8f3ecd9c1e1b1bUL;
         public static ulong Vector()
         {
             ulong h0 = Hash, s = FarObjModel.SeedObj(0x9c41d2e07b53a611UL, 6493412208435789842UL, 1111198233795652UL, FarObjModel.ModelVersion);

@@ -91,8 +91,9 @@ namespace Ts3Fixes
             sFoSaved = typeof(Lot).GetField("mSavedData", kInstAll);
             sFoReactions = sFoSaved == null ? null : sFoSaved.FieldType.GetField("mReactions", kInstAll);
             sFoBrTime = typeof(ReactionBroadcaster).GetField("mTimeSinceLastSimulate", kInstAll);
+            sFdNeed = typeof(Lot).GetField("mbNeedPrivacyUpdate", kInstAll);  // FO-10 door wake (FarObjChecks.cs)
             // L6 needs both: without them a lot could not be given back as the spec says, so nothing is patched
-            if (sFoReactions == null || sFoBrTime == null || sFoBrTime.FieldType != typeof(float)) { AppliedLog().Add("farobj: Lot.mSavedData.mReactions or ReactionBroadcaster.mTimeSinceLastSimulate not found, FarLight hooks not patched"); FarHubRegister(FarHoldCore.OwnerFO, sFsLoad, sFoFlush, sFoReset, sFoStep, sFoLotGone); return; }
+            if (sFoReactions == null || sFoBrTime == null || sFoBrTime.FieldType != typeof(float) || sFdNeed == null || sFdNeed.FieldType != typeof(bool)) { AppliedLog().Add("farobj: Lot.mSavedData.mReactions, ReactionBroadcaster.mTimeSinceLastSimulate or Lot.mbNeedPrivacyUpdate not found, FarLight hooks not patched"); FarHubRegister(FarHoldCore.OwnerFO, sFsLoad, sFoFlush, sFoReset, sFoStep, sFoLotGone); return; }
             // all three or none: a FarLight lot must not skip one pulse and run another
             Type[] rf = { typeof(float), typeof(bool) }, f = { typeof(float) };
             string late = NotPatchable(typeof(Lot), "UpdateReactions", rf) ?? NotPatchable(typeof(Lot), "UpdateNumZombiesOnLot", f) ?? NotPatchable(typeof(Lot), "UpdateDoorPrivacy", Type.EmptyTypes);
@@ -147,7 +148,9 @@ namespace Ts3Fixes
             public void DoorHook()
             {
                 if (sFoGen != FarSwGen()) FoRefresh();
-                if (!sFoHook || !FoPulse((Lot)(object)this, 2, 0f)) DoorOrig();
+                if (!sFoHook) { DoorOrig(); return; }
+                Lot lot = (Lot)(object)this;
+                if (FoDoorWake(lot) || !FoPulse(lot, 2, 0f)) DoorOrig();  // FO-10: queued privacy work wakes a far lot first
             }
             public void DoorOrig() { }  // receives Lot.UpdateDoorPrivacy
         }
@@ -326,6 +329,7 @@ namespace Ts3Fixes
         static bool sFoX8;
         static readonly int[] sFoCounts = new int[6], sFoByState = new int[6];
 
+        static long sFoSliceAt = -1;
         static readonly FarHubCore.StepFn sFoStep = delegate(FarHubCore.More more)
         {
             if (sFoGen != FarSwGen()) FoRefresh();
@@ -348,17 +352,16 @@ namespace Ts3Fixes
                 if (sFoLot || sFoLotShadow) FsSample(now);  // FO-5: world-history ring, once per pass
                 Array.Clear(sFoCounts, 0, sFoCounts.Length);
             }
+            if (now == sFoSliceAt) { FoCounters(); return; }  // RX-5: one slice per sim tick
+            sFoSliceAt = now;
             uint t0 = SrcNowUs();
             try
             {
                 FoSliceSetup();
                 FoTick(now);  // the extra viewers of this slice's player list
                 long dwell = SimClock.ConvertToTicks(FarObjModel.ParkDwellMin, TimeUnit.Minutes);
-                while (sFoIdx < sFoIds.Count)
-                {
-                    if ((sFoIdx & 7) == 7 && !more()) break;
-                    FoJudge(sFoIds[sFoIdx++], now, dwell);
-                }
+                int end = FarObjModel.SliceEnd(sFoIdx, sFoIds.Count);  // RX-5: a count, not the hub's real-time budget (more)
+                while (sFoIdx < end) FoJudge(sFoIds[sFoIdx++], now, dwell);
             }
             catch (Exception) { sFoErrors++; sFoIdx = sFoIds.Count; }  // a pass that threw ends; the next one starts clean
             int us = (int)unchecked(SrcNowUs() - t0);
@@ -490,10 +493,12 @@ namespace Ts3Fixes
                 // L5 (EP2: FarLotExempt on the tick of the park, after the pass's rows). A pass-through row means Hook A would not skip.
                 bool fa = FaOn();
                 int n = FoReadTimers(lot, fa);
+                int thr = n >= 0 ? FoOwnThreads(lot) : 0;  // FO-10 (FarObjChecks.cs): only once the timers could be read
                 if (FarObjModel.Park(id, now, SimClock.ConvertToTicks(FarObjModel.MinParkMin, TimeUnit.Minutes), sFpDueBuf, sFpPerBuf, n < 0 ? 0 : n, n >= 0, FarHoldCore.PassThroughs == 0 && !FarLotExempt(lot), sFoLotShadow,
-                    fa && n > 0 ? sFaCls : null, sFaObj, sFaH, sFaRow, sFaTune)) st = FarObjModel.FarParked;
+                    fa && n > 0 ? sFaCls : null, sFaObj, sFaH, sFaRow, sFaTune, thr)) st = FarObjModel.FarParked;
                 if (fa) Array.Clear(sFaRow, 0, sFaRow.Length);  // no model row outlives the call in the buffer
-                else if (FarObjModel.Get(id) != null && FarObjModel.Get(id).Block == FarObjModel.BSoon) FmBlockClass(lot);
+                FarObjModel.Rec pr = FarObjModel.Get(id);  // FO-8: counted with farobjapply on too (FO-7 counted only without it)
+                if (pr != null && pr.Block == FarObjModel.BSoon) FmBlockClass(lot, pr.RetryAt - 1);
             }
             sFoCounts[st]++;
         }
@@ -535,7 +540,8 @@ namespace Ts3Fixes
         // FO-6 (docs/358 §11): a park refused because a timer is due soon, counted by the named model of that timer's
         // callback (FarObjClasses.ClassOf). Read on a refusal only; RetryAt keeps the lot from asking before that timer fired.
         // shortcut: a subclass of a named class (a pack's own Plant type) counts as none; map subclasses once a run shows them.
-        static void FmBlockClass(Lot lot)
+        // want: the blocking due (the earliest row that is not skipped); the timer with that due is counted, else the earliest.
+        static void FmBlockClass(Lot lot, long want)
         {
             int c = -1;
             try
@@ -543,7 +549,7 @@ namespace Ts3Fixes
                 System.Collections.IDictionary d = sFpTimers.GetValue(lot.AlarmManager) as System.Collections.IDictionary;
                 object first = null;
                 long min = long.MaxValue;
-                if (d != null) foreach (object v in d.Values) { System.Collections.IList l = v as System.Collections.IList; object t = l == null || l.Count == 0 ? null : l[0]; if (t == null) continue; long due = ((DateAndTime)sFpDue.GetValue(t)).Ticks; if (due < min) { min = due; first = t; } }
+                if (d != null) foreach (object v in d.Values) { System.Collections.IList l = v as System.Collections.IList; object t = l == null || l.Count == 0 ? null : l[0]; if (t == null) continue; long due = ((DateAndTime)sFpDue.GetValue(t)).Ticks; if (due < min || due == want) { min = due == want ? long.MinValue : due; first = t; } }
                 if (sFmCallBack == null && first != null) sFmCallBack = first.GetType().GetField("CallBack");
                 Delegate cb = first == null || sFmCallBack == null ? null : sFmCallBack.GetValue(first) as Delegate;
                 Type ty = cb == null ? null : cb.Method.DeclaringType;
@@ -590,7 +596,8 @@ namespace Ts3Fixes
 
         // Harness entry (reflect_call), diagnostics only. "" / "counts": the read-back line; "minpark:<sim min>": shorter
         // test setting; "vector": the docs/350 §8.2 test vector computed in the game's interpreter; "foreign": asks the
-        // public FarReleaseLot for the first lot the machine parked (must be refused: the lot stays parked).
+        // public FarReleaseLot for the first lot the machine parked (must be refused: the lot stays parked); "exposure": FO-9;
+        // "thread", "door" / "doored", "zombie" / "zombied": FO-10 forced checks (FarObjChecks.cs).
         public static string FarParkCheck(string what)
         {
             string r = "";
@@ -611,6 +618,22 @@ namespace Ts3Fixes
                     for (int i = 0; i < FarObjClasses.kClasses; i++) if (sFmBlock[i] != 0) r += " " + FarObjClasses.Names[i] + " " + sFmBlock[i];
                     r += ", unread " + sFmUnread;
                 }
+                else if (what == "home")
+                {
+                    // FO-8 (farobj-household-never): the active household's home lot never has a far state or a FarHold row of ours
+                    Sims3.Gameplay.CAS.Household hh = Sims3.Gameplay.CAS.Household.ActiveHousehold;
+                    Lot home = hh == null ? null : hh.LotHome;
+                    if (home == null) r = "no home lot";
+                    else
+                    {
+                        int st = FarObjModel.State(home.LotId);
+                        bool held = FarHoldCore.IsModel(home.LotId);
+                        if (st == FarObjModel.FarParked || held) sFpParkedHh++;
+                        r = "home 0x" + home.LotId.ToString("X") + ", state " + st + ", held " + held + ", exempt " + FarLotExempt(home);
+                    }
+                }
+                else if (what == "exposure") r = FxDump();  // FO-9 (FarObjChecks.cs): the exposure table of every parked lot
+                else if (what == "thread" || what == "door" || what == "doored" || what == "zombie" || what == "zombied") r = FtCheck(what);  // FO-10 (FarObjChecks.cs)
                 else if (what == "foreign")
                 {
                     sFhTmp.Clear();
@@ -650,13 +673,13 @@ namespace Ts3Fixes
         // ---- hub entries -----------------------------------------------------------------------------------------------
         static readonly FarHubCore.Fn sFoFlush = delegate
         {
-            FarObjModel.DropAll();
+            FarObjModel.DropAll(sFarWorld ? FarObjModel.WhyAll : FarObjModel.WhyGone);  // FO-8: no apply into a world being torn down
             if (sFarWorld) FoDrainLeft(); else FarObjModel.ClearLeft();
         };
         static readonly FarHubCore.Fn sFoReset = delegate
         {
             sFoIdx = -1; sFoNextPass = 0; sFoTick = -1; sFoHhLotCount = 0; sFoSimCount = 0; sFoXvCount = 0; sFoScopeOk = false;
-            sFoIds.Clear(); sFoExcl.Clear(); sFoPlayers.Clear();
+            sFoIds.Clear(); sFoExcl.Clear(); sFoPlayers.Clear(); sFtZombie = null;  // FO-10 check: no Sim reference past a reset
             if (!sFarWorld) FsWorldQuit();    // FO-5: history ring, session seed
             if (!sFarWorld) sFoOwed.Clear();  // world quit: the lots are gone. Switch off / Edit Town: the owed zombie time stays
             Array.Clear(sFoByState, 0, 6);
@@ -675,10 +698,11 @@ namespace Ts3Fixes
             FsCounters(c);  // FO-5 [5192-5199], FarSidecar.cs
             c[kFp] = FarObjModel.ParkedLots; c[kFp + 1] = FarObjModel.ParkedHigh; c[kFp + 2] = FarObjModel.Parks; c[kFp + 3] = FarObjModel.Promotes; c[kFp + 4] = FarObjModel.PromoteDue; c[kFp + 5] = FarObjModel.PromoteWrite;
             c[kFp + 6] = FarObjModel.HhParked; c[kFp + 7] = sFpParkedHh; c[kFp + 8] = FarObjModel.Orphans; c[kFp + 9] = FarObjModel.Late; c[kFp + 10] = FarHoldCore.ForeignRelease;
-            c[kFp + 11] = FarObjModel.BlockSoon + FarObjModel.BlockRows + FarObjModel.BlockRead + FarObjModel.BlockHold;
+            c[kFp + 11] = FarObjModel.BlockSoon + FarObjModel.BlockRows + FarObjModel.BlockRead + FarObjModel.BlockHold + FarObjModel.BlockThread;
             for (int i = 0; i < FarObjClasses.kClasses; i++) c[kFm + i] = sFmBlock[i];
             c[kFm + 14] = sFmUnread; c[kFm + 15] = FarObjClasses.BuiltCount; c[kFm + 16] = sFmVectorBad;
             FaCounters(c);  // FO-7 [4870-4879], FarApply.cs
+            FxCounters(c);  // FO-9 [4259-4269] and FO-10 [4290-4299], FarObjChecks.cs
             c[kFo + 23] = sFoOwed.Count; c[kFo + 27] = sFoPassUsMax; c[kFo + 28] = FarObjModel.Drops; c[kFo + 40] = sFoCatchUp; c[kFo + 41] = sFoTimerResets;
         }
 
@@ -692,6 +716,7 @@ namespace Ts3Fixes
                 if (sFoGen != FarSwGen()) FoRefresh();
                 if (what == "pass") sFoNextPass = 0;
                 else if (what != null && what.StartsWith("dwell:")) FarObjModel.ParkDwellMin = Math.Max(0, int.Parse(what.Substring(6)));
+                else if (what != null && what.StartsWith("slice:")) FarObjModel.LotsPerSlice = Math.Max(1, int.Parse(what.Substring(6)));
                 else if (what != null && what.StartsWith("passmin:")) { FarObjModel.BoundaryPassMin = Math.Max(1, int.Parse(what.Substring(8))); sFoNextPass = 0; }
                 else if (what != null && what.StartsWith("edges:"))
                 {

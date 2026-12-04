@@ -15,7 +15,10 @@ namespace Ts3Fixes
     // farobjlot (and so farobj, farobjlight, farhold) and is ignored under farobjlotshadow. A parked lot's one-shot timer
     // whose callback is one of the whitelisted EA methods of a class with an FO-6 model AND an apply step (FarObjApply.Applies:
     // PreparedFood spoilage, ServingContainer dirty, TrashPile age / LitterPile stink) and whose owner's model row reads
-    // cleanly at park does not end the park. At promote (any reason but a gone lot, incl. the save flush before
+    // cleanly at park does not end the park. Callback names [verified decompiled, FO-8]: PreparedFood arms ForceSpoil (in
+    // AddSpoilageAlarm and ForceSpoil itself; FoodSpoilageAlarmHandler is never armed: FO-7's whitelist named it, so no food
+    // row was ever skipped); ServingContainerSingle (45 min, after eating) and ServingContainerGroup (90 min, last serving
+    // taken) both arm ServingContainer.AddDirtyCallback, which only sets CookingProcess.IsDirty. At promote (any reason but a gone lot, incl. the save flush before
     // OptionsModel.SaveGame) FarObjApply replays the model's fires through that callback in nominal order and re-times the
     // surviving timer to the model's next due. Every other timer still ends the park on its tick (#841).
     // Reads: the model inputs are public EA members (no reflection): PreparedFood.CookingProcess.Quality, IsInFridge,
@@ -27,7 +30,7 @@ namespace Ts3Fixes
     // applied by the save flush, rows a reader refused.
     public static partial class Fixes
     {
-        const int kFa = 4870;
+        const int kFa = 4870, kFa8 = 4722;
         static bool sFoApply, sFaRead;
         static MemberInfo sFaObjRef, sFaYield;
         static FieldInfo sFaHid, sFaAncient;
@@ -68,10 +71,7 @@ namespace Ts3Fixes
             if (cb == null || go == null || !ReferenceEquals(cb.Target, go) || go.HasBeenDestroyed) return;
             int c = FarObjClasses.ClassOf(cb.Method.DeclaringType.Name);
             string m = cb.Method.Name;
-            bool ok = c == FarObjClasses.CFood ? m == "FoodSpoilageAlarmHandler"
-                : c == FarObjClasses.CDish ? m == "AddDirtyCallback"
-                : c == FarObjClasses.CTrash && (m == "AlarmCallbackFreshToOld" || m == "AlarmCallbackOldToAncient" || m == "StartStinkEffect");
-            if (!ok) return;
+            if (!FarObjApply.Callback(c, m)) return;
             sFaObj[i] = go.ObjectId.Value;
             if (!rows) { sFaCls[i] = c; return; }
             int tune;
@@ -181,10 +181,102 @@ namespace Ts3Fixes
             }
         }
 
+        // ---- FO-8 forced repro (farobj-apply-classes): one object per applied class on one far lot --------------------
+        // seed: on the first FarLight / FarParked lot (lot id order) that is not exempt and has no actor, at its centre: a
+        // single plate of food (EA's own AddSpoilageAlarm arms ForceSpoil), a second plate whose dirty timer is armed as
+        // ServingContainerSingle arms it after eating (GameObject.AddAlarm, 45 min, AddDirtyCallback: test setup only, the
+        // handle field is not written), a trash pile (EA's OnCreation arms AlarmCallbackFreshToOld). The lot parks again with
+        // those rows skipped; seeded: EA's state of each now against its model evaluated from the seed tick (M8).
+        static readonly List<GameObject> sFaSeed = new List<GameObject>();
+        static long sFaSeedAt;
+        static int sFaSeeded, sFaSeedBad;
+        static string FaSeed()
+        {
+            if (!sFarWorld) return "no world";
+            foreach (GameObject g in sFaSeed) if (g != null && !g.HasBeenDestroyed) g.Destroy();
+            sFaSeed.Clear();
+            Lot pick = null;
+            foreach (Lot l in LotManager.AllLots)
+                if (l != null && !l.IsWorldLot && !l.HasBeenDestroyed && FarObjModel.State(l.LotId) >= FarObjModel.FarLight && FarObjModel.State(l.LotId) <= FarObjModel.FarParked
+                    && l.GetAllActorsCount() == 0 && !FarLotExempt(l) && (pick == null || l.LotId < pick.LotId)) pick = l;
+            if (pick == null) return "no far lot";
+            Vector3 c; float rad;
+            UfLotShape(pick, SimClock.CurrentTicks, out c, out rad);
+            Sims3.Gameplay.Objects.FoodObjects.Recipe recipe = null;
+            foreach (Sims3.Gameplay.Objects.FoodObjects.Recipe x in Sims3.Gameplay.Objects.FoodObjects.Recipe.Recipes)
+                if (x != null && x.CanSpoil && !string.IsNullOrEmpty(x.SingleServingContainer) && x.SingleServingContainer != "PlateChild") { recipe = x; break; }
+            if (recipe == null) return "no recipe";
+            sFaSeedAt = SimClock.CurrentTicks;
+            for (int k = 0; k < 2; k++)
+            {
+                ServingContainerSingle p = recipe.CreateFinishedFood(Sims3.Gameplay.Objects.FoodObjects.Recipe.MealQuantity.Single, Sims3.Gameplay.Objects.Quality.Nice) as ServingContainerSingle;
+                if (p == null) return "no plate";
+                p.SetPosition(c + new Vector3(k, 0f, 0f)); p.SetForward(Vector3.UnitZ); p.AddToWorld();
+                sFaSeed.Add(p);
+                if (k == 0) { p.AddSpoilageAlarm(); continue; }
+                p.RemoveSpoilageAlarm();  // the second plate is the dish row only
+                MethodInfo dirty = typeof(ServingContainer).GetMethod("AddDirtyCallback", kInstAll);
+                if (dirty == null) return "AddDirtyCallback not found";
+                p.AddAlarm(45f, TimeUnit.Minutes, (AlarmTimerCallback)Bind(typeof(AlarmTimerCallback), p, dirty), "Serving Container: Make Dirty", AlarmType.DeleteOnReset);
+            }
+            GameObject t = Sims3.Gameplay.GlobalFunctions.CreateObject("TrashPileIndoor", c + new Vector3(0f, 0f, 1f), 0, Vector3.UnitZ) as GameObject;
+            if (t == null) return "no trash";
+            sFaSeed.Add(t);
+            sFaSeeded++;
+            return "lot 0x" + pick.LotId.ToString("X") + ", state " + FarObjModel.State(pick.LotId) + ", objects " + sFaSeed.Count + ", tick " + sFaSeedAt;
+        }
+        static string FaSeeded()
+        {
+            if (sFaSeed.Count != 3) return "not seeded";
+            long now = SimClock.CurrentTicks;
+            string r = "";
+            int bad = 0;
+            for (int k = 0; k < 3; k++)
+            {
+                GameObject g = sFaSeed[k];
+                if (g == null || g.HasBeenDestroyed) { r += " gone"; bad++; continue; }
+                int ea, model;
+                if (k == 0)
+                {
+                    PreparedFood p = (PreparedFood)g;
+                    string q = p.CookingProcess == null ? "" : p.CookingProcess.Quality.ToString();
+                    ea = q == "Bad" ? 1 : q == "Foul" ? 2 : q == "Putrid" ? 3 : q == "Horrifying" ? 4 : 0;
+                    FarObjClasses.FoodRow f = new FarObjClasses.FoodRow(); f.Due = sFaSeedAt + SimClock.ConvertToTicks(p.BaseTimeToNextSpoilageStage, TimeUnit.Hours);
+                    FarObjClasses.EvalFood(f, (int)Math.Round(p.BaseTimeToNextSpoilageStage * 60f), 0, now); model = f.Stage;
+                    r += " food " + ea + "/" + model;
+                }
+                else if (k == 1)
+                {
+                    ea = ((ServingContainer)g).CookingProcess != null && ((ServingContainer)g).CookingProcess.IsDirty ? 1 : 0;
+                    FarObjClasses.DishRow d = new FarObjClasses.DishRow(); d.Due = sFaSeedAt + SimClock.ConvertToTicks(45f, TimeUnit.Minutes);
+                    FarObjClasses.EvalDish(d, 0, now); model = d.Dirty ? 1 : 0;
+                    r += ", dish " + ea + "/" + model;
+                }
+                else
+                {
+                    TrashPile tp = g as TrashPile;
+                    ea = tp == null ? -1 : (int)tp.TrashPileAge;
+                    model = -2;
+                    FieldInfo old = typeof(TrashPile).GetField("kMinutesToOld", BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic);
+                    if (old != null && old.FieldType == typeof(float) && sFaAncient != null && sFaAncient.FieldType == typeof(float))
+                    {
+                        FarObjClasses.TrashRow tr = new FarObjClasses.TrashRow(); tr.Due = sFaSeedAt + SimClock.ConvertToTicks((float)old.GetValue(null), TimeUnit.Minutes);
+                        FarObjClasses.EvalTrash(tr, (int)Math.Round((float)sFaAncient.GetValue(null)), 0, now); model = tr.Age;
+                    }
+                    r += ", trash " + ea + "/" + model;
+                }
+                if (ea != model) bad++;
+            }
+            sFaSeedBad += bad;
+            return "ea/model" + r + ", equal " + (bad == 0);
+        }
+
         static void FaCounters(int[] c)
         {
             c[kFa] = FarObjApply.Rows; c[kFa + 1] = FarObjApply.Lots; c[kFa + 2] = FarObjApply.Replayed; c[kFa + 3] = FarObjApply.Rearmed; c[kFa + 4] = FarObjApply.Removed;
             c[kFa + 5] = FarObjApply.Fallback; c[kFa + 6] = FarObjApply.Diff; c[kFa + 7] = FarObjApply.Left; c[kFa + 8] = FarObjApply.AtFlush; c[kFa + 9] = FarObjApply.Refused;
+            for (int k = 0; k < 3; k++) c[kFa8 + k] = FarObjApply.ByClass[FarObjClasses.CFood + k];  // FO-8 [4722-4724]: food, dish, trash replays
+            c[kFa8 + 3] = sFaSeeded; c[kFa8 + 4] = sFaSeedBad;
         }
 
         // Harness entry (reflect_call), diagnostics only. "" / "counts": the read-back line; "d12": docs/350 D12 in the game's
@@ -197,12 +289,15 @@ namespace Ts3Fixes
                 if (sFoGen != FarSwGen()) FoRefresh();
                 if (what == "d12") { string e = FarObjApply.D12(); r = e.Length == 0 ? "ok" : "FAILED " + e; }
                 else if (what == "flush") { FarSaveFlush(); r = "parked after " + FarObjModel.ParkedLots; }
+                else if (what == "seed") r = FaSeed();
+                else if (what == "seeded") r = FaSeeded();
             }
             catch (Exception e) { sFoErrors++; r = "error " + e.GetType().Name; }
             FoCounters();
             r = "farapply: " + what + (r.Length > 0 ? ": " + r : "") + "; apply " + sFoApply + ", read " + sFaRead + ", rows " + FarObjApply.Rows + ", lots " + FarObjApply.Lots
                 + ", replayed " + FarObjApply.Replayed + ", rearmed " + FarObjApply.Rearmed + ", removed " + FarObjApply.Removed + ", fallback " + FarObjApply.Fallback
-                + ", diff " + FarObjApply.Diff + ", left " + FarObjApply.Left + ", at flush " + FarObjApply.AtFlush + ", refused " + FarObjApply.Refused + ", parked " + FarObjModel.ParkedLots;
+                + ", diff " + FarObjApply.Diff + ", left " + FarObjApply.Left + ", at flush " + FarObjApply.AtFlush + ", refused " + FarObjApply.Refused + ", parked " + FarObjModel.ParkedLots
+                + ", by class " + FarObjApply.ByClass[FarObjClasses.CFood] + "/" + FarObjApply.ByClass[FarObjClasses.CDish] + "/" + FarObjApply.ByClass[FarObjClasses.CTrash];
             DiagLine(r);
             return r;
         }

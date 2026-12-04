@@ -270,6 +270,21 @@ namespace Ts3Agent
                 r["farSidecarOpens"] = c[4860]; r["farSidecarUsed"] = c[4861]; r["farSidecarWritten"] = c[4862]; r["farSidecarNotWritten"] = c[4863];
                 r["farSidecarSent"] = c[4864]; r["farSidecarLong"] = c[4865];
             }
+            if (c.Length > 4262) // docs/358 §14 (FO-9), FarObjChecks.cs [4259-4262]: exposure tables, read only; farobjExposureBad must stay 0
+            {
+                string[] fo9n = { "farobjExposureReads", "farobjExposureRows", "farobjExposureLots", "farobjExposureBad" };
+                for (int fo9i = 0; fo9i < fo9n.Length; fo9i++) r[fo9n[fo9i]] = c[4259 + fo9i];
+            }
+            if (c.Length > 4295) // docs/358 §15 (FO-10), FarObjChecks.cs [4290-4295]: own-thread park block, door wake, forced checks; farobjParkedThread and farobjForcedBad must stay 0
+            {
+                string[] fo10n = { "farobjBlockThread", "farobjThreadObjects", "farobjDoorWake", "farobjParkedThread", "farobjForced", "farobjForcedBad" };
+                for (int fo10i = 0; fo10i < fo10n.Length; fo10i++) r[fo10n[fo10i]] = c[4290 + fo10i];
+            }
+            if (c.Length > 4726) // docs/358 §13 (FO-8), FarApply.cs [4722-4726]: replays by class, forced seed; farobjSeedBad must stay 0
+            {
+                string[] fo8n = { "farobjApplyFood", "farobjApplyDish", "farobjApplyTrash", "farobjSeeded", "farobjSeedBad" };
+                for (int fo8i = 0; fo8i < fo8n.Length; fo8i++) r[fo8n[fo8i]] = c[4722 + fo8i];
+            }
             if (c.Length > 4879) // docs/358 §12 (FO-7), FarApply.cs [4870-4879]: apply at promote; farobjApplyDiff must stay 0
             {
                 string[] fo7n = { "farobjSkipRows", "farobjApplyLots", "farobjReplayed", "farobjRearmed", "farobjBracketRemoved", "farobjGoNearFallback", "farobjApplyDiff", "farobjApplyLeft", "farobjApplyAtFlush", "farobjReaderRefused" };

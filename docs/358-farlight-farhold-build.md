@@ -493,3 +493,137 @@ call EA's callback, record the handles it added. 5. Per chain: re-time the one s
 - Q-D: seeded classes (plant, spawner, tree) need the field-setter apply and the EA setter list (docs/350 Q8) before they
   can skip.
 - Q-E: owner approval for 4870-4879.
+
+## 13. FO-8: correctness queue, three fixes to FO-7 (2026-12-04)
+
+Built, selftests pass, queue written and dry-run, NOT RUN in the game. Branch `feature/fo8-fo9-1204`, on top of §12. Specs:
+docs/340 row FO-8, docs/350 §18 (M1, M5, M8, M14). EA bodies read 2026-12-04 (decompiled, not copied).
+
+### 13.1 Fixes
+
+- **Food never skipped (FO-7 bug).** `PreparedFood` arms `ForceSpoil` (in `AddSpoilageAlarm` and in `ForceSpoil` itself);
+  `FoodSpoilageAlarmHandler` exists but is never armed [verified decompiled]. FO-7's whitelist named the handler, so no food
+  row could be skipped. The whitelist is now `FarObjApply.Callback` (pure, pinned by the selftest, the old name must fail).
+- **Q-A closed.** `ServingContainer.AddDirtyCallback` is the dish callback (it only sets `CookingProcess.IsDirty`);
+  `ServingContainerSingle` arms it 45 min after eating (DeleteOnReset), `ServingContainerGroup` 90 min after the last serving
+  is taken (AlwaysPersisted) [verified decompiled].
+- Park refusals by class (`farobjBlockBy<Class>`) were counted only with `farobjapply` off; now always, and by the timer
+  that blocked (the earliest row that is not skipped), not the earliest timer.
+- A world quit (`FarHub` flush with no world) drops records with `WhyGone`: nothing is applied into a world being torn
+  down and no row counts as `farobjApplyLeft` (a save / reload job could fail on it before).
+
+### 13.2 Queue `fo8-correct-1204` (8 jobs, build set `game-copy/fo89-1204/`)
+
+| Job | Repro | Covers |
+|---|---|---|
+| `bp-fo8-park-promote` | `farobj-park-promote` | park and promote, foreign release refused (§9.1 G1-G4) |
+| `bp-fo8-park-block` | `farobj-park-block` (new) | park blocked by a due timer, class counted (`farobjBlockByTrashPile`) |
+| `bp-fo8-apply-classes` | `farobj-apply-classes` (new) | skip + apply for food, dish, trash; EA state equals the model (M8) |
+| `bp-fo8-apply-order` | `farobj-apply-order` | promote order, D12 in the game's interpreter |
+| `bp-fo8-save-parked` | `farobj-apply-save` | save while parked: flush applies before `OptionsModel.SaveGame` |
+| `bp-fo8-save-roundtrip` | `farobj-park-save` (apply on) | timers equal across park + flush + save, reload clean (M14) |
+| `bp-fo8-household-never` | `farobj-household-never` (new) | the home lot never parked or held (M1) |
+| `bp-fo8-hhtoo` | `farobj-apply-classes` | `[Experimental] HouseholdToo=1` changes nothing |
+
+Forced setup: `Fixes.FarApplyCheck("seed")` puts a plate of food (EA's `AddSpoilageAlarm`), a plate with the dirty timer
+(armed as `ServingContainerSingle` arms it: test setup only) and a trash pile (EA's `OnCreation` arms it) on the first far
+lot that is not exempt; `"seeded"` compares EA's state of each with its FO-6 model from the seed tick.
+`Fixes.FarParkCheck("home")`: the home lot's state and FarHold row (a parked or held home lot counts `farobjParkedHousehold`).
+Counters 4722-4726 (`fixes-4722`, owner approval pending): `farobjApplyFood`, `farobjApplyDish`, `farobjApplyTrash`,
+`farobjSeeded`, `farobjSeedBad` (0); 4727-4739 spare for FO-9.
+
+### 13.3 FO-9 not built
+
+The EA setter read (decompiled) shows no draw-free apply for three of the four seeded classes: see
+`docs/handoff/fo8-fo9-1204.md`.
+
+### 13.4 RX-5 non-determinism fixes (2026-12-04)
+
+- `FarObjModel.Sweep` and `DropAll` walk their lot ids sorted, never in dictionary order; `DropAll`'s applies (EA
+  callbacks) run in lot id order.
+- The FO trace hash folds its lines sorted by (tick, lot, object, info) per batch of one call tick (docs/350 §13.1, as
+  the FS trace); a read folds the open batch into a copy. Hash values differ from FO-4..FO-7 builds (none was pinned).
+- The boundary pass judges `LotsPerSlice` lots (default 32, `FarObjDiag("slice:N")`) per sim tick, at most one slice
+  per tick, instead of stopping on the FarHub 2 ms real-time budget. Left: the hub still skips whole frames after an
+  over-long frame (`kFrameMaxMs`, real time), which delays a slice to a later tick; not fixed here.
+- `FarSeedCore.WorldSeed(world, ticksAtLoad, sims)`: one pure seed (world name, sim ticks and Sim description count read
+  at world load); `FarSidecar.FsSeed` reads it. The FS shadow seed can switch to the same helper (not done: FS side).
+- Self-tests in `tools/selftest/farobj/FarObjApplyTest.cs`; with the two sorts removed, two of them fail. No new counter.
+
+
+### 13.5 FO-6 model fixes from the FO-9 setter read (2026-12-04)
+
+EA bodies re-read 2026-12-04 (decompiled, not copied) before each fix [verified]. `FarObjModel.ModelVersion` 1 -> 2
+(a changed model bumps it), so every seeded golden value and `kVector` moved; the closed-form classes are unchanged.
+
+| # | EA (verified) | FO-6 model | Fix (`FarObjClasses.cs`) |
+|---|---|---|---|
+| 1 | `TreeOfProsperity.ChangeFruit` draws `RandomUtil.GetInt(3)` = `GetInt(0, 3)`, 0..3 inclusive | `Pick(.., 3)`, 0..2 | `EvalTree`: `Pick(.., 4)` for the first fruit and the swaps |
+| 2 | `SetAlive` -> `HarvestPlant.PostReviveSuccess` -> `SetGrowthStateFromHarvestToNext` | revive kept Harvest | `EvalPlant` revive calls `FromHarvest` |
+| 3 | `PostCreateHarvestable`: q + `kHarvestableQualityBoost[region]` (Good 0.05, Great 0.1; never Average) + Green Thumb 0.1 | q only | `PlantRow.Boost` (x100, read at park, default 5), `PlantRow.GreenThumb`, `PlantTune.GreenThumbX100` |
+| 4 | `DeleteHarvestables` with no child calls `DeleteHarvestablesEnd` at once | 1 min fade always | `PlantDelete`: fade only with items |
+| 5 | `SetGrowthStateFromHarvestToNext` with no lifetime left: barren + `SetDead`, stays Harvest; a later revive keeps it there | Mature | `FromHarvest`: `Barren`, dead; edge kind 3 (1 -> 0) |
+| 5b | `GetYield` is 0 with no lifetime left, so `CreateHarvestablesLoop` (mushroom count) never runs | mushroom count always | mushroom count only when the yield is above 0 |
+
+`PlantDelete` and `FromHarvest` also keep EA's guard (only in Harvest), so a revive out of Harvest leaves the harvest
+timer harmless as in EA. Self-test `ModelFixes` in `tools/selftest/farobj/FarObjClassTest.cs`: one case per row, each
+fails on the FO-6 model (checked: 9 failures with only the new fields added). The plant and tree still have no apply
+step (Q-F1, Q-F2 open).
+
+## 14. FO-9: exposure tables, read only (2026-12-04)
+
+Built, selftests pass, NOT RUN in the game. Branch `feature/fo8-fo9-1204`, on top of §13. Specs: docs/350 §6.8 and L15,
+docs/331 §4.1. The spawner and harvest apply of FO-9 is NOT built: it waits on Q-F1..Q-F3 (`docs/handoff/fo8-fo9-1204.md`).
+
+- `FarObjExposure.Build(lot, rec, to, rows)` (pure, `FarObjExposure.cs`): per parked lot, one row (object, broadcaster
+  kind, start, end) per reaction broadcaster its skipped model rows carry from the park to `to`. Each row is evaluated on a
+  copy through `FarObjApply.Step`; the record's rows, the edge hash and the trace are left as they were (L15: no side
+  effect). Ends stay open: an object goes only through a Sim or an outside write, and both wake the lot first [inferred].
+- Kinds, EA bodies read 2026-12-04 [verified decompiled]: `foodDisgust` (`PreparedFood.ForceSpoil` adds a disgusted
+  broadcaster on every spoil stage, same params), `trashSmelly` (`TrashPile` Fresh -> Old adds the smelly broadcaster, adult
+  params) and `trashElder` (Old -> Ancient switches it to the elder params). No row: `ServingContainer.AddDirtyCallback`
+  (sets `IsDirty` only), `LitterPile.StartStinkEffect` (visual effect only).
+- Reader: none. `Fixes.FarParkCheck("exposure")` dumps every parked lot's table to now + one sim day: lots, rows by kind,
+  one hash. No switch: it runs under `farobjlot` + `farobjapply` (without skipped rows a table is empty).
+- Not built: rows from EA's live broadcasters at the park (only modelled rows today), room and radius per row (EA's
+  tuning), the docs/345 reader, `ServingContainer`'s dirty reaction broadcaster that `ForceSpoil` also creates for food in
+  a serving container (the model row does not know the container type).
+- Counters 4259-4269 (`fixes-4259`, outside the contributor range: owner approval pending): `farobjExposureReads` (4259),
+  `farobjExposureRows` (4260), `farobjExposureLots` (4261, last dump), `farobjExposureBad` (4262, must be 0); 4263-4269 spare.
+- Selftest `tools/selftest/farobj/FarObjExposureTest.cs`: fresh, spoiled / Old and Ancient rows, horizons, L15 (rows, hash,
+  trace untouched), D2, and a trash model mutation the table must show.
+
+## 15. FO-10: door privacy, zombies, own-thread objects (2026-12-04)
+
+Built, selftests pass, queue written and dry-run, NOT RUN in the game. Branch `feature/fo8-fo9-1204`, on top of §14. Specs:
+docs/350 §6.6, §6.8; docs/331 §4.9-§4.10; docs/348 §2; docs/340 row FO-10. EA bodies read 2026-12-04 (decompiled, not
+copied). No new switch: everything runs under `farobjlight` (wake) and `farobjlot` (park guard), both default off. Each
+case blocks the park or wakes the lot; nothing new is modelled (no owner sign-off needed).
+
+| Case | EA (read) | Decision | Where |
+|---|---|---|---|
+| Door privacy | `Lot.UpdateDoorPrivacy` works only while `mbNeedPrivacyUpdate` is set; EA sets it when a privacy situation starts or ends (`Lot.PortalPathPlan` add / remove, `PrivacySituation`), when a door is created or loaded (`Door.RecalculatePortalCost` -> `RequestPrivacyUpdate`) and on the lot's build / load path; the body enables or disables privacy on the lot's doors [verified] | **wake**: a FarLight or FarParked lot with that flag set leaves its far state (`FarObjModel.Wake`, why `door`, a parked lot promoted) and EA's body runs in the same call, at EA's time | `FarObj.cs` `DoorHook`, `FarObjChecks.cs` `FoDoorWake` |
+| Door locks | lock state changes only through `CommonDoor.SetLockType*` (a Sim's interaction or a situation) and is read per routing Sim (`DoorPortalComponent.IsPortalLockedForSim`, `LotManager.PortalLockedCallback`); a pending door close is a lot timer (`Door.Close`, `kMinimumTimeBeforeClosingDoor` minutes, census row) [verified] | **block** (no new code): the close timer refuses the park while due within `MinParkMin` (FO-4 `BSoon`); a Sim that comes to lock or route wakes the lot | FO-4 |
+| Zombies | `Lot.NumZombiesOnLot` counts the lot's `GetSims()`; full moon zombifies instantiated non-household Sims (`BuffNames.Zombie`) and spawns new ones on the selected Sim's lot (`PossiblySpawnZombie`); `UpdateNumZombiesOnLot` adds the dance stereo only with zombies on the lot [verified] | **wake**: a zombie is a Sim, so the pulse's actor count wakes the lot before EA's zombie body runs (FarLight `WhySim`, built). Spawns land on X2 (never far). The skipped dance time-out is paid back at go-near (FarLight L6, built) | `FarObjModel.Pulse` |
+| Full moon, objects | `Urnstone.AlarmCallbackSpawnGhost` (more ghosts at night under a full moon) is a daily lot timer; `RockGemMetalSpawner` reads the lunar phase in its spawn roll [verified] | **block** (no new code): their timers end the park on their tick (FO-4 A2, no timer frozen); a ghost or spawn is EA's own | FO-4 |
+| Own-thread objects | `BirdCage.Simulate`, `MinorPet.Simulate`, `TreeOfProsperity.SimulateTree`, `CrowdMonsterUpdate.Simulate` (per `CrowdMonster`), `HoloDiscManager.Simulate` -> `HoloDisc.Update` run their own script loops [verified: methods in the IL index; bodies docs/348 §2]. No pause hook is built | **block**: a lot holding an object of one of these classes (or a subclass) is refused the park (`BThread`, G-model `ownThread`) and stays FarLight, where the loop and its timers run as EA wrote them; it asks again one `MinParkMin` later | `FarObjModel.Park`, `FarObjChecks.cs` `FoOwnThreads` |
+
+- Not built: pause hooks (docs/350 §6.6). `BirdCage`, `CrowdMonster` and `HoloDisc` are visual only and could stand down
+  without a model; `MinorPet` (age, death) and `TreeOfProsperity` (fruit index) need a model at release: owner sign-off.
+  Mods' own-thread classes (X12) are not detected.
+- An own-thread object that arrives on an already parked lot is not seen until the next park (it needs a Sim or an outside
+  write, which wakes the lot first [inferred]).
+- Selftest `tools/selftest/farobj/FarObjGuardTest.cs`: the class list, the own-thread refusal (counted, `RetryAt`, no FarHold
+  row), the door wake (once; a Live lot is not woken), a Sim (zombie) on a parked lot; each with a mutation
+  (`FarObjModel.Mutate`) the same check catches.
+- Forced checks `Fixes.FarParkCheck`: `thread` (far lots holding an own-thread object, by state), `door` / `doored` (EA's
+  `RequestPrivacyUpdate` on a parked lot with doors; the flag must clear and the wake count), `zombie` / `zombied` (a
+  non-household NPC gets the Zombie buff as the full moon gives it and EA's Teleport Me Here onto a parked lot; the lot must
+  not be far while the zombie is on it). Test setup only, never a household Sim.
+- Repros `farobj-door-wake`, `farobj-zombie-wake`, `farobj-ownthread-block` (a free `BirdCage` on the far community lot),
+  `farobj-exposure` (FO-9); queue `tools/harness/queues/fo10-1204.json` (4 jobs, dry-run ok), build set `game-copy/fo10-1204/`
+  (packages from the branch tip, native copied from `fo89-1204`).
+- Counters 4290-4299 (`fixes-4290`, outside the contributor range: owner approval pending): `farobjBlockThread` (4290),
+  `farobjThreadObjects` (4291), `farobjDoorWake` (4292), `farobjParkedThread` (4293, must be 0), `farobjForced` (4294),
+  `farobjForcedBad` (4295, must be 0); 4296-4299 spare. The FarLight hooks now also need `Lot.mbNeedPrivacyUpdate`;
+  without it none is patched (as for the other two fields).
