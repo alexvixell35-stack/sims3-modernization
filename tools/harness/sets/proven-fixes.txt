@@ -176,3 +176,7 @@
 #   lanewaitspothh
 # cartrip (docs/693), default off at the 2026-12-03 import, not proven: placement proven in game (SV, BP), no CPU gain (docs/693 §5):
 #   cartrip cartriplog
+# docs/960 hotcallcensus (post/hotcall-1204): read-only caller census of World_FindGoodLocation / Query_GetObjects, default off, diagnostics only:
+#   hotcallcensus
+# docs/960 (post/hotcall-1204): perf cuts of our own world queries, default off, off/on storm s1401 (perf, not EA gameplay fixes):
+#   safespotnonestop watchdogactors horseshoeactors

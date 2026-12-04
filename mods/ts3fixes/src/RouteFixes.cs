@@ -213,6 +213,21 @@ namespace Ts3Fixes
             Simulator.AddObject(new StuckWatchdog());
         }
 
+        // watchdogactors (docs/960 §4.2, off): EA's LotManager.Actors (every Sim placed in the world, dropped when destroyed;
+        // LotManager.AddObjectToLot / RemoveObjectFromLot) instead of Queries.GetObjects<Sim>(), a native walk over every object
+        // of the world (~3 ms a pass on Isla Paradiso, s1400). Same Sims for every case the passes act on (a Sim never placed is
+        // not routing, has no lot and is skipped by CheckIdle's InWorld test); the order differs (placement, not object table),
+        // which only decides which still NPCs get CheckIdle's 16 route checks first. Household Sims are skipped by both passes.
+        static Sim[] WatchdogSims()
+        {
+            if (!ShortcutOn("watchdogactors")) return Sims3.Gameplay.Queries.GetObjects<Sim>();
+            PatchCounters()[5732]++;
+            IList<Sim> a = LotManager.Actors;
+            Sim[] r = new Sim[a.Count];
+            a.CopyTo(r, 0);
+            return r;
+        }
+
         class StuckWatchdog : Task
         {
             struct Seen { public Vector3 Pos; public long Since; }
@@ -231,13 +246,13 @@ namespace Ts3Fixes
                     // no yield runs between the two; destroyed Sims are skipped in the shared one) and reuse their dictionaries.
                     bool shared = ShortcutOn("stuckwatchscan");
                     Sim[] sims = null;
-                    try { if (ShortcutOn("watchdog")) { sims = Sims3.Gameplay.Queries.GetObjects<Sim>(); Check(sims, shared); } } catch (Exception) { mSeen.Clear(); }
+                    try { if (ShortcutOn("watchdog")) { sims = WatchdogSims(); Check(sims, shared); } } catch (Exception) { mSeen.Clear(); }
                     try
                     {
                         if (ShortcutOn("watchdog") && ShortcutOn("watchdogidle"))
                         {
                             bool reuse = shared && sims != null;
-                            CheckIdle(reuse ? sims : Sims3.Gameplay.Queries.GetObjects<Sim>(), reuse, shared);
+                            CheckIdle(reuse ? sims : WatchdogSims(), reuse, shared);
                             PatchCounters()[reuse ? 3499 : 3500]++;
                         }
                     }
