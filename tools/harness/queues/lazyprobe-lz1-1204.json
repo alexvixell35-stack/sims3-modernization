@@ -1,0 +1,428 @@
+{
+ "note": "lazyprobe-lz1-1204 (2026-12-04, written + dry-run, NOT RUN; est ~60 min game time): LZ-1 of docs/340 (docs/920). lazyprobe, default off, read-only: far lots (FarLight boundary rule, 200 m) sampled 4 per sim-minute for objects by class, MB at stake [estimated 2.0-4.5 KB/object, docs/344 5], and count-only hits on the RX-2 choke points (Queries.GetObjects(Type), CountObjects(Type); lot-scoped GetObjects(Type, lot) inside the spatialcache swap). Job 1 smoke (BP 3 min, stops the queue on fail), then SV, BP, IP 10 min each. Gate (docs/340 LZ-1): 3 worlds PASS, MB at stake and hit rate per site per world reported from the 'lazyprobe: table' lines. Per-lot lines 'lazyprobe: lot=0x<16 hex>' join the clouded census lines by lot id once cloudedcensus (docs/370 P1) is in the same build. Pins: game-copy/lz1-1204/ = the far1129 native (0.36.308-m395, as fs5-1204) + ts3fixes / ts3agent built from this branch. Orchestrator: repin to a merged set once LZ-1 lands.",
+ "rewind": "auto",
+ "stopQueueOnFail": false,
+ "agentPackage": "game-copy/lz1-1204/ts3agent.package",
+ "jobs": [
+  {
+   "id": "bp-lz1-smoke",
+   "note": "[est 9 min] SMOKE (stops the queue on fail): BP 3 min natural play with lazyprobe on; read-back, one summary, one far-lot line and the table 150 s in; errors 0, 0 script errors.",
+   "asi": "game-copy/lz1-1204/ts3native.asi",
+   "iniBase": "game-copy/lz1-1204/ts3native.ini",
+   "fixesPackage": "game-copy/lz1-1204/ts3fixes.package",
+   "pinReason": "asi + ini of the far baseline (game-copy/far1129: ts3native 0.36.308-m395, asi sha256 127a3a63, ini d90ab83b, as fs5-1204 and farsim-calib-1204) copied to game-copy/lz1-1204/; ts3fixes.package and ts3agent.package built by build-fixes.ts / build-agent.ts from branch feature/lz1-lazyprobe-1204 (LazyProbe.cs, switch lazyprobe, counters 5272-5289)",
+   "releaseDefaults": true,
+   "gameArgs": [
+    "-disablestoryprogression"
+   ],
+   "minCounters": 1,
+   "shadowCheck": false,
+   "noiseCheck": false,
+   "scriptErrorsMax": 0,
+   "save": "Baseline-BP",
+   "timeoutMin": 20,
+   "run": {
+    "profile": {
+     "seed": 12345,
+     "minutes": 3,
+     "noSamplers": true,
+     "noProf": true,
+     "fixesOn": "lazyprobe",
+     "repro": "lazyprobe-readback",
+     "fixesRequire": "lazyprobe_passes>=10,lazyprobe_sampled>=10,lazyprobe_errors<=0",
+     "fixesReport": "lazyprobe"
+    }
+   },
+   "logRequire": {
+    "^ts3native 0[.]36[.]308-m395 ": 1,
+    "^ts3fixes: lazyprobe: counts; sampler on, switch on, hooks 2/2, ": 1,
+    "^ts3fixes: lazyprobe: table world \\w+, sim-min [0-9.]+, lots [1-9]\\d* sampled [1-9]\\d* far [1-9]\\d*, far objects [1-9]\\d* ": 1,
+    "^ts3fixes: lazyprobe: summary world \\w+, ": 1,
+    "^ts3fixes: lazyprobe: lot=0x[0-9A-F]{16} objects \\d+ ": 1
+   },
+   "logForbid": {
+    "^ts3fixes: lazyprobe: .*errors [1-9]": 0,
+    "^ts3fixes: lazyprobe: \\w+: error ": 0
+   },
+   "stopQueueOnFail": true,
+   "regexCases": {
+    "^ts3native 0[.]36[.]308-m395 ": {
+     "match": [
+      "ts3native 0.36.308-m395 2026-11-29 22:48:53"
+     ],
+     "noMatch": [
+      "ts3native 0.36.311-m1203m 2026-12-03 20:00:00"
+     ]
+    },
+    "^ts3fixes: lazyprobe: counts; sampler on, switch on, hooks 2/2, ": {
+     "match": [
+      "ts3fixes: lazyprobe: counts; sampler on, switch on, hooks 2/2, passes 150, sampled 600, far lots 41, far objects 5230, calls 812/96/40211, lot far 37, pass max 2210 us, lines 2/41, errors 0"
+     ],
+     "noMatch": [
+      "ts3fixes: lazyprobe: counts; sampler off, switch on, hooks 2/2, passes 150, sampled 600, far lots 41, far objects 5230, calls 812/96/40211, lot far 37, pass max 2210 us, lines 2/41, errors 0",
+      "ts3fixes: lazyprobe: counts; sampler on, switch on, hooks 1/2, passes 150, sampled 600, far lots 41, far objects 5230, calls 812/96/40211, lot far 37, pass max 2210 us, lines 2/41, errors 0",
+      "ts3fixes: lazyprobe: counts; sampler on, switch off, hooks 2/2, passes 150, sampled 600, far lots 41, far objects 5230, calls 812/96/40211, lot far 37, pass max 2210 us, lines 2/41, errors 0"
+     ]
+    },
+    "^ts3fixes: lazyprobe: table world \\w+, sim-min [0-9.]+, lots [1-9]\\d* sampled [1-9]\\d* far [1-9]\\d*, far objects [1-9]\\d* ": {
+     "match": [
+      "ts3fixes: lazyprobe: table world Bridgeport, sim-min 150.0, lots 104 sampled 104 far 41, far objects 5230 (233 classes), at stake 10.21-22.98 MB [est], world queries 908 (6.05/sim-min) far hits 377 (2.51/sim-min), lot queries 40211 (268.07/sim-min) far 37 (0.25/sim-min)"
+     ],
+     "noMatch": [
+      "ts3fixes: lazyprobe: table world Bridgeport, sim-min 150.0, lots 104 sampled 104 far 0, far objects 0 (233 classes), at stake 10.21-22.98 MB [est], world queries 908 (6.05/sim-min) far hits 377 (2.51/sim-min), lot queries 40211 (268.07/sim-min) far 37 (0.25/sim-min)",
+      "ts3fixes: lazyprobe: table world Bridgeport, sim-min 150.0, lots 104 sampled 0 far 41, far objects 5230 (233 classes), at stake 10.21-22.98 MB [est], world queries 908 (6.05/sim-min) far hits 377 (2.51/sim-min), lot queries 40211 (268.07/sim-min) far 37 (0.25/sim-min)"
+     ]
+    },
+    "^ts3fixes: lazyprobe: summary world \\w+, ": {
+     "match": [
+      "ts3fixes: lazyprobe: summary world Bridgeport, sim-min 150.0, lots 104 sampled 104 far 41, far objects 5230 (233 classes), at stake 10.21-22.98 MB [est], world queries 908 (6.05/sim-min) far hits 377 (2.51/sim-min), lot queries 40211 (268.07/sim-min) far 37 (0.25/sim-min); top classes Tree 410, Shrub 300, Rock 120; top sites objects-all Lot 1.20, lot-scoped Sim 0.25"
+     ],
+     "noMatch": [
+      "ts3fixes: lazyprobe: table world Bridgeport, sim-min 150.0, lots 104 sampled 104 far 41, far objects 5230 (233 classes), at stake 10.21-22.98 MB [est], world queries 908 (6.05/sim-min) far hits 377 (2.51/sim-min), lot queries 40211 (268.07/sim-min) far 37 (0.25/sim-min)"
+     ]
+    },
+    "^ts3fixes: lazyprobe: lot=0x[0-9A-F]{16} objects \\d+ ": {
+     "match": [
+      "ts3fixes: lazyprobe: lot=0x0A1B2C3D4E5F6071 objects 212 classes 31, 424-954 KB [estimated], edge 412 m"
+     ],
+     "noMatch": [
+      "ts3fixes: lazyprobe: top lot=0x0A1B2C3D4E5F6071 objects 212 classes 31, 424-954 KB [estimated], edge 412 m",
+      "ts3fixes: cloudedcensus lot=0x0A1B2C3D4E5F6071 \"x\" community=False objects=212 -> cloudable"
+     ]
+    },
+    "^ts3fixes: lazyprobe: .*errors [1-9]": {
+     "match": [
+      "ts3fixes: lazyprobe: counts; sampler on, switch on, hooks 2/2, passes 150, sampled 600, far lots 41, far objects 5230, calls 812/96/40211, lot far 37, pass max 2210 us, lines 2/41, errors 3"
+     ],
+     "noMatch": [
+      "ts3fixes: lazyprobe: counts; sampler on, switch on, hooks 2/2, passes 150, sampled 600, far lots 41, far objects 5230, calls 812/96/40211, lot far 37, pass max 2210 us, lines 2/41, errors 0"
+     ]
+    },
+    "^ts3fixes: lazyprobe: \\w+: error ": {
+     "match": [
+      "ts3fixes: lazyprobe: table: error NullReferenceException, errors 1"
+     ],
+     "noMatch": [
+      "ts3fixes: lazyprobe: counts; sampler on, switch on, hooks 2/2, passes 150, sampled 600, far lots 41, far objects 5230, calls 812/96/40211, lot far 37, pass max 2210 us, lines 2/41, errors 0",
+      "ts3fixes: lazyprobe: table world Bridgeport, sim-min 150.0, lots 104 sampled 104 far 41, far objects 5230 (233 classes), at stake 10.21-22.98 MB [est], world queries 908 (6.05/sim-min) far hits 377 (2.51/sim-min), lot queries 40211 (268.07/sim-min) far 37 (0.25/sim-min)"
+     ]
+    }
+   }
+  },
+  {
+   "id": "sv-lz1-probe",
+   "note": "[est 16 min] SV: 10 min natural play with lazyprobe on; table 8 min in. Pass: switch read-back on, both world hooks in, at least one summary line and one far-lot line, a table with far lots and far objects above 0, errors 0, 0 script errors. Read from the table: MB at stake (low-high, [estimated]) and far hits per site per sim-minute for this world.",
+   "asi": "game-copy/lz1-1204/ts3native.asi",
+   "iniBase": "game-copy/lz1-1204/ts3native.ini",
+   "fixesPackage": "game-copy/lz1-1204/ts3fixes.package",
+   "pinReason": "asi + ini of the far baseline (game-copy/far1129: ts3native 0.36.308-m395, asi sha256 127a3a63, ini d90ab83b, as fs5-1204 and farsim-calib-1204) copied to game-copy/lz1-1204/; ts3fixes.package and ts3agent.package built by build-fixes.ts / build-agent.ts from branch feature/lz1-lazyprobe-1204 (LazyProbe.cs, switch lazyprobe, counters 5272-5289)",
+   "releaseDefaults": true,
+   "gameArgs": [
+    "-disablestoryprogression"
+   ],
+   "minCounters": 1,
+   "shadowCheck": false,
+   "noiseCheck": false,
+   "scriptErrorsMax": 0,
+   "save": "Baseline-SV-Spring",
+   "timeoutMin": 30,
+   "run": {
+    "profile": {
+     "seed": 12345,
+     "minutes": 10,
+     "noSamplers": true,
+     "noProf": true,
+     "fixesOn": "lazyprobe",
+     "repro": "lazyprobe-table",
+     "fixesRequire": "lazyprobe_passes>=10,lazyprobe_sampled>=10,lazyprobe_errors<=0",
+     "fixesReport": "lazyprobe"
+    }
+   },
+   "logRequire": {
+    "^ts3native 0[.]36[.]308-m395 ": 1,
+    "^ts3fixes: lazyprobe: counts; sampler on, switch on, hooks 2/2, ": 1,
+    "^ts3fixes: lazyprobe: table world \\w+, sim-min [0-9.]+, lots [1-9]\\d* sampled [1-9]\\d* far [1-9]\\d*, far objects [1-9]\\d* ": 1,
+    "^ts3fixes: lazyprobe: summary world \\w+, ": 1,
+    "^ts3fixes: lazyprobe: lot=0x[0-9A-F]{16} objects \\d+ ": 1
+   },
+   "logForbid": {
+    "^ts3fixes: lazyprobe: .*errors [1-9]": 0,
+    "^ts3fixes: lazyprobe: \\w+: error ": 0
+   },
+   "stopQueueOnFail": false,
+   "regexCases": {
+    "^ts3native 0[.]36[.]308-m395 ": {
+     "match": [
+      "ts3native 0.36.308-m395 2026-11-29 22:48:53"
+     ],
+     "noMatch": [
+      "ts3native 0.36.311-m1203m 2026-12-03 20:00:00"
+     ]
+    },
+    "^ts3fixes: lazyprobe: counts; sampler on, switch on, hooks 2/2, ": {
+     "match": [
+      "ts3fixes: lazyprobe: counts; sampler on, switch on, hooks 2/2, passes 150, sampled 600, far lots 41, far objects 5230, calls 812/96/40211, lot far 37, pass max 2210 us, lines 2/41, errors 0"
+     ],
+     "noMatch": [
+      "ts3fixes: lazyprobe: counts; sampler off, switch on, hooks 2/2, passes 150, sampled 600, far lots 41, far objects 5230, calls 812/96/40211, lot far 37, pass max 2210 us, lines 2/41, errors 0",
+      "ts3fixes: lazyprobe: counts; sampler on, switch on, hooks 1/2, passes 150, sampled 600, far lots 41, far objects 5230, calls 812/96/40211, lot far 37, pass max 2210 us, lines 2/41, errors 0",
+      "ts3fixes: lazyprobe: counts; sampler on, switch off, hooks 2/2, passes 150, sampled 600, far lots 41, far objects 5230, calls 812/96/40211, lot far 37, pass max 2210 us, lines 2/41, errors 0"
+     ]
+    },
+    "^ts3fixes: lazyprobe: table world \\w+, sim-min [0-9.]+, lots [1-9]\\d* sampled [1-9]\\d* far [1-9]\\d*, far objects [1-9]\\d* ": {
+     "match": [
+      "ts3fixes: lazyprobe: table world Bridgeport, sim-min 150.0, lots 104 sampled 104 far 41, far objects 5230 (233 classes), at stake 10.21-22.98 MB [est], world queries 908 (6.05/sim-min) far hits 377 (2.51/sim-min), lot queries 40211 (268.07/sim-min) far 37 (0.25/sim-min)"
+     ],
+     "noMatch": [
+      "ts3fixes: lazyprobe: table world Bridgeport, sim-min 150.0, lots 104 sampled 104 far 0, far objects 0 (233 classes), at stake 10.21-22.98 MB [est], world queries 908 (6.05/sim-min) far hits 377 (2.51/sim-min), lot queries 40211 (268.07/sim-min) far 37 (0.25/sim-min)",
+      "ts3fixes: lazyprobe: table world Bridgeport, sim-min 150.0, lots 104 sampled 0 far 41, far objects 5230 (233 classes), at stake 10.21-22.98 MB [est], world queries 908 (6.05/sim-min) far hits 377 (2.51/sim-min), lot queries 40211 (268.07/sim-min) far 37 (0.25/sim-min)"
+     ]
+    },
+    "^ts3fixes: lazyprobe: summary world \\w+, ": {
+     "match": [
+      "ts3fixes: lazyprobe: summary world Bridgeport, sim-min 150.0, lots 104 sampled 104 far 41, far objects 5230 (233 classes), at stake 10.21-22.98 MB [est], world queries 908 (6.05/sim-min) far hits 377 (2.51/sim-min), lot queries 40211 (268.07/sim-min) far 37 (0.25/sim-min); top classes Tree 410, Shrub 300, Rock 120; top sites objects-all Lot 1.20, lot-scoped Sim 0.25"
+     ],
+     "noMatch": [
+      "ts3fixes: lazyprobe: table world Bridgeport, sim-min 150.0, lots 104 sampled 104 far 41, far objects 5230 (233 classes), at stake 10.21-22.98 MB [est], world queries 908 (6.05/sim-min) far hits 377 (2.51/sim-min), lot queries 40211 (268.07/sim-min) far 37 (0.25/sim-min)"
+     ]
+    },
+    "^ts3fixes: lazyprobe: lot=0x[0-9A-F]{16} objects \\d+ ": {
+     "match": [
+      "ts3fixes: lazyprobe: lot=0x0A1B2C3D4E5F6071 objects 212 classes 31, 424-954 KB [estimated], edge 412 m"
+     ],
+     "noMatch": [
+      "ts3fixes: lazyprobe: top lot=0x0A1B2C3D4E5F6071 objects 212 classes 31, 424-954 KB [estimated], edge 412 m",
+      "ts3fixes: cloudedcensus lot=0x0A1B2C3D4E5F6071 \"x\" community=False objects=212 -> cloudable"
+     ]
+    },
+    "^ts3fixes: lazyprobe: .*errors [1-9]": {
+     "match": [
+      "ts3fixes: lazyprobe: counts; sampler on, switch on, hooks 2/2, passes 150, sampled 600, far lots 41, far objects 5230, calls 812/96/40211, lot far 37, pass max 2210 us, lines 2/41, errors 3"
+     ],
+     "noMatch": [
+      "ts3fixes: lazyprobe: counts; sampler on, switch on, hooks 2/2, passes 150, sampled 600, far lots 41, far objects 5230, calls 812/96/40211, lot far 37, pass max 2210 us, lines 2/41, errors 0"
+     ]
+    },
+    "^ts3fixes: lazyprobe: \\w+: error ": {
+     "match": [
+      "ts3fixes: lazyprobe: table: error NullReferenceException, errors 1"
+     ],
+     "noMatch": [
+      "ts3fixes: lazyprobe: counts; sampler on, switch on, hooks 2/2, passes 150, sampled 600, far lots 41, far objects 5230, calls 812/96/40211, lot far 37, pass max 2210 us, lines 2/41, errors 0",
+      "ts3fixes: lazyprobe: table world Bridgeport, sim-min 150.0, lots 104 sampled 104 far 41, far objects 5230 (233 classes), at stake 10.21-22.98 MB [est], world queries 908 (6.05/sim-min) far hits 377 (2.51/sim-min), lot queries 40211 (268.07/sim-min) far 37 (0.25/sim-min)"
+     ]
+    }
+   }
+  },
+  {
+   "id": "bp-lz1-probe",
+   "note": "[est 16 min] BP: 10 min natural play with lazyprobe on; table 8 min in. Pass: switch read-back on, both world hooks in, at least one summary line and one far-lot line, a table with far lots and far objects above 0, errors 0, 0 script errors. Read from the table: MB at stake (low-high, [estimated]) and far hits per site per sim-minute for this world.",
+   "asi": "game-copy/lz1-1204/ts3native.asi",
+   "iniBase": "game-copy/lz1-1204/ts3native.ini",
+   "fixesPackage": "game-copy/lz1-1204/ts3fixes.package",
+   "pinReason": "asi + ini of the far baseline (game-copy/far1129: ts3native 0.36.308-m395, asi sha256 127a3a63, ini d90ab83b, as fs5-1204 and farsim-calib-1204) copied to game-copy/lz1-1204/; ts3fixes.package and ts3agent.package built by build-fixes.ts / build-agent.ts from branch feature/lz1-lazyprobe-1204 (LazyProbe.cs, switch lazyprobe, counters 5272-5289)",
+   "releaseDefaults": true,
+   "gameArgs": [
+    "-disablestoryprogression"
+   ],
+   "minCounters": 1,
+   "shadowCheck": false,
+   "noiseCheck": false,
+   "scriptErrorsMax": 0,
+   "save": "Baseline-BP-Spring",
+   "timeoutMin": 30,
+   "run": {
+    "profile": {
+     "seed": 12345,
+     "minutes": 10,
+     "noSamplers": true,
+     "noProf": true,
+     "fixesOn": "lazyprobe",
+     "repro": "lazyprobe-table",
+     "fixesRequire": "lazyprobe_passes>=10,lazyprobe_sampled>=10,lazyprobe_errors<=0",
+     "fixesReport": "lazyprobe"
+    }
+   },
+   "logRequire": {
+    "^ts3native 0[.]36[.]308-m395 ": 1,
+    "^ts3fixes: lazyprobe: counts; sampler on, switch on, hooks 2/2, ": 1,
+    "^ts3fixes: lazyprobe: table world \\w+, sim-min [0-9.]+, lots [1-9]\\d* sampled [1-9]\\d* far [1-9]\\d*, far objects [1-9]\\d* ": 1,
+    "^ts3fixes: lazyprobe: summary world \\w+, ": 1,
+    "^ts3fixes: lazyprobe: lot=0x[0-9A-F]{16} objects \\d+ ": 1
+   },
+   "logForbid": {
+    "^ts3fixes: lazyprobe: .*errors [1-9]": 0,
+    "^ts3fixes: lazyprobe: \\w+: error ": 0
+   },
+   "stopQueueOnFail": false,
+   "regexCases": {
+    "^ts3native 0[.]36[.]308-m395 ": {
+     "match": [
+      "ts3native 0.36.308-m395 2026-11-29 22:48:53"
+     ],
+     "noMatch": [
+      "ts3native 0.36.311-m1203m 2026-12-03 20:00:00"
+     ]
+    },
+    "^ts3fixes: lazyprobe: counts; sampler on, switch on, hooks 2/2, ": {
+     "match": [
+      "ts3fixes: lazyprobe: counts; sampler on, switch on, hooks 2/2, passes 150, sampled 600, far lots 41, far objects 5230, calls 812/96/40211, lot far 37, pass max 2210 us, lines 2/41, errors 0"
+     ],
+     "noMatch": [
+      "ts3fixes: lazyprobe: counts; sampler off, switch on, hooks 2/2, passes 150, sampled 600, far lots 41, far objects 5230, calls 812/96/40211, lot far 37, pass max 2210 us, lines 2/41, errors 0",
+      "ts3fixes: lazyprobe: counts; sampler on, switch on, hooks 1/2, passes 150, sampled 600, far lots 41, far objects 5230, calls 812/96/40211, lot far 37, pass max 2210 us, lines 2/41, errors 0",
+      "ts3fixes: lazyprobe: counts; sampler on, switch off, hooks 2/2, passes 150, sampled 600, far lots 41, far objects 5230, calls 812/96/40211, lot far 37, pass max 2210 us, lines 2/41, errors 0"
+     ]
+    },
+    "^ts3fixes: lazyprobe: table world \\w+, sim-min [0-9.]+, lots [1-9]\\d* sampled [1-9]\\d* far [1-9]\\d*, far objects [1-9]\\d* ": {
+     "match": [
+      "ts3fixes: lazyprobe: table world Bridgeport, sim-min 150.0, lots 104 sampled 104 far 41, far objects 5230 (233 classes), at stake 10.21-22.98 MB [est], world queries 908 (6.05/sim-min) far hits 377 (2.51/sim-min), lot queries 40211 (268.07/sim-min) far 37 (0.25/sim-min)"
+     ],
+     "noMatch": [
+      "ts3fixes: lazyprobe: table world Bridgeport, sim-min 150.0, lots 104 sampled 104 far 0, far objects 0 (233 classes), at stake 10.21-22.98 MB [est], world queries 908 (6.05/sim-min) far hits 377 (2.51/sim-min), lot queries 40211 (268.07/sim-min) far 37 (0.25/sim-min)",
+      "ts3fixes: lazyprobe: table world Bridgeport, sim-min 150.0, lots 104 sampled 0 far 41, far objects 5230 (233 classes), at stake 10.21-22.98 MB [est], world queries 908 (6.05/sim-min) far hits 377 (2.51/sim-min), lot queries 40211 (268.07/sim-min) far 37 (0.25/sim-min)"
+     ]
+    },
+    "^ts3fixes: lazyprobe: summary world \\w+, ": {
+     "match": [
+      "ts3fixes: lazyprobe: summary world Bridgeport, sim-min 150.0, lots 104 sampled 104 far 41, far objects 5230 (233 classes), at stake 10.21-22.98 MB [est], world queries 908 (6.05/sim-min) far hits 377 (2.51/sim-min), lot queries 40211 (268.07/sim-min) far 37 (0.25/sim-min); top classes Tree 410, Shrub 300, Rock 120; top sites objects-all Lot 1.20, lot-scoped Sim 0.25"
+     ],
+     "noMatch": [
+      "ts3fixes: lazyprobe: table world Bridgeport, sim-min 150.0, lots 104 sampled 104 far 41, far objects 5230 (233 classes), at stake 10.21-22.98 MB [est], world queries 908 (6.05/sim-min) far hits 377 (2.51/sim-min), lot queries 40211 (268.07/sim-min) far 37 (0.25/sim-min)"
+     ]
+    },
+    "^ts3fixes: lazyprobe: lot=0x[0-9A-F]{16} objects \\d+ ": {
+     "match": [
+      "ts3fixes: lazyprobe: lot=0x0A1B2C3D4E5F6071 objects 212 classes 31, 424-954 KB [estimated], edge 412 m"
+     ],
+     "noMatch": [
+      "ts3fixes: lazyprobe: top lot=0x0A1B2C3D4E5F6071 objects 212 classes 31, 424-954 KB [estimated], edge 412 m",
+      "ts3fixes: cloudedcensus lot=0x0A1B2C3D4E5F6071 \"x\" community=False objects=212 -> cloudable"
+     ]
+    },
+    "^ts3fixes: lazyprobe: .*errors [1-9]": {
+     "match": [
+      "ts3fixes: lazyprobe: counts; sampler on, switch on, hooks 2/2, passes 150, sampled 600, far lots 41, far objects 5230, calls 812/96/40211, lot far 37, pass max 2210 us, lines 2/41, errors 3"
+     ],
+     "noMatch": [
+      "ts3fixes: lazyprobe: counts; sampler on, switch on, hooks 2/2, passes 150, sampled 600, far lots 41, far objects 5230, calls 812/96/40211, lot far 37, pass max 2210 us, lines 2/41, errors 0"
+     ]
+    },
+    "^ts3fixes: lazyprobe: \\w+: error ": {
+     "match": [
+      "ts3fixes: lazyprobe: table: error NullReferenceException, errors 1"
+     ],
+     "noMatch": [
+      "ts3fixes: lazyprobe: counts; sampler on, switch on, hooks 2/2, passes 150, sampled 600, far lots 41, far objects 5230, calls 812/96/40211, lot far 37, pass max 2210 us, lines 2/41, errors 0",
+      "ts3fixes: lazyprobe: table world Bridgeport, sim-min 150.0, lots 104 sampled 104 far 41, far objects 5230 (233 classes), at stake 10.21-22.98 MB [est], world queries 908 (6.05/sim-min) far hits 377 (2.51/sim-min), lot queries 40211 (268.07/sim-min) far 37 (0.25/sim-min)"
+     ]
+    }
+   }
+  },
+  {
+   "id": "ip-lz1-probe",
+   "note": "[est 16 min] IP: 10 min natural play with lazyprobe on; table 8 min in. Pass: switch read-back on, both world hooks in, at least one summary line and one far-lot line, a table with far lots and far objects above 0, errors 0, 0 script errors. Read from the table: MB at stake (low-high, [estimated]) and far hits per site per sim-minute for this world.",
+   "asi": "game-copy/lz1-1204/ts3native.asi",
+   "iniBase": "game-copy/lz1-1204/ts3native.ini",
+   "fixesPackage": "game-copy/lz1-1204/ts3fixes.package",
+   "pinReason": "asi + ini of the far baseline (game-copy/far1129: ts3native 0.36.308-m395, asi sha256 127a3a63, ini d90ab83b, as fs5-1204 and farsim-calib-1204) copied to game-copy/lz1-1204/; ts3fixes.package and ts3agent.package built by build-fixes.ts / build-agent.ts from branch feature/lz1-lazyprobe-1204 (LazyProbe.cs, switch lazyprobe, counters 5272-5289)",
+   "releaseDefaults": true,
+   "gameArgs": [
+    "-disablestoryprogression"
+   ],
+   "minCounters": 1,
+   "shadowCheck": false,
+   "noiseCheck": false,
+   "scriptErrorsMax": 0,
+   "save": "Baseline-IP-Spring",
+   "timeoutMin": 30,
+   "run": {
+    "profile": {
+     "seed": 12345,
+     "minutes": 10,
+     "noSamplers": true,
+     "noProf": true,
+     "fixesOn": "lazyprobe",
+     "repro": "lazyprobe-table",
+     "fixesRequire": "lazyprobe_passes>=10,lazyprobe_sampled>=10,lazyprobe_errors<=0",
+     "fixesReport": "lazyprobe"
+    }
+   },
+   "logRequire": {
+    "^ts3native 0[.]36[.]308-m395 ": 1,
+    "^ts3fixes: lazyprobe: counts; sampler on, switch on, hooks 2/2, ": 1,
+    "^ts3fixes: lazyprobe: table world \\w+, sim-min [0-9.]+, lots [1-9]\\d* sampled [1-9]\\d* far [1-9]\\d*, far objects [1-9]\\d* ": 1,
+    "^ts3fixes: lazyprobe: summary world \\w+, ": 1,
+    "^ts3fixes: lazyprobe: lot=0x[0-9A-F]{16} objects \\d+ ": 1
+   },
+   "logForbid": {
+    "^ts3fixes: lazyprobe: .*errors [1-9]": 0,
+    "^ts3fixes: lazyprobe: \\w+: error ": 0
+   },
+   "stopQueueOnFail": false,
+   "regexCases": {
+    "^ts3native 0[.]36[.]308-m395 ": {
+     "match": [
+      "ts3native 0.36.308-m395 2026-11-29 22:48:53"
+     ],
+     "noMatch": [
+      "ts3native 0.36.311-m1203m 2026-12-03 20:00:00"
+     ]
+    },
+    "^ts3fixes: lazyprobe: counts; sampler on, switch on, hooks 2/2, ": {
+     "match": [
+      "ts3fixes: lazyprobe: counts; sampler on, switch on, hooks 2/2, passes 150, sampled 600, far lots 41, far objects 5230, calls 812/96/40211, lot far 37, pass max 2210 us, lines 2/41, errors 0"
+     ],
+     "noMatch": [
+      "ts3fixes: lazyprobe: counts; sampler off, switch on, hooks 2/2, passes 150, sampled 600, far lots 41, far objects 5230, calls 812/96/40211, lot far 37, pass max 2210 us, lines 2/41, errors 0",
+      "ts3fixes: lazyprobe: counts; sampler on, switch on, hooks 1/2, passes 150, sampled 600, far lots 41, far objects 5230, calls 812/96/40211, lot far 37, pass max 2210 us, lines 2/41, errors 0",
+      "ts3fixes: lazyprobe: counts; sampler on, switch off, hooks 2/2, passes 150, sampled 600, far lots 41, far objects 5230, calls 812/96/40211, lot far 37, pass max 2210 us, lines 2/41, errors 0"
+     ]
+    },
+    "^ts3fixes: lazyprobe: table world \\w+, sim-min [0-9.]+, lots [1-9]\\d* sampled [1-9]\\d* far [1-9]\\d*, far objects [1-9]\\d* ": {
+     "match": [
+      "ts3fixes: lazyprobe: table world Bridgeport, sim-min 150.0, lots 104 sampled 104 far 41, far objects 5230 (233 classes), at stake 10.21-22.98 MB [est], world queries 908 (6.05/sim-min) far hits 377 (2.51/sim-min), lot queries 40211 (268.07/sim-min) far 37 (0.25/sim-min)"
+     ],
+     "noMatch": [
+      "ts3fixes: lazyprobe: table world Bridgeport, sim-min 150.0, lots 104 sampled 104 far 0, far objects 0 (233 classes), at stake 10.21-22.98 MB [est], world queries 908 (6.05/sim-min) far hits 377 (2.51/sim-min), lot queries 40211 (268.07/sim-min) far 37 (0.25/sim-min)",
+      "ts3fixes: lazyprobe: table world Bridgeport, sim-min 150.0, lots 104 sampled 0 far 41, far objects 5230 (233 classes), at stake 10.21-22.98 MB [est], world queries 908 (6.05/sim-min) far hits 377 (2.51/sim-min), lot queries 40211 (268.07/sim-min) far 37 (0.25/sim-min)"
+     ]
+    },
+    "^ts3fixes: lazyprobe: summary world \\w+, ": {
+     "match": [
+      "ts3fixes: lazyprobe: summary world Bridgeport, sim-min 150.0, lots 104 sampled 104 far 41, far objects 5230 (233 classes), at stake 10.21-22.98 MB [est], world queries 908 (6.05/sim-min) far hits 377 (2.51/sim-min), lot queries 40211 (268.07/sim-min) far 37 (0.25/sim-min); top classes Tree 410, Shrub 300, Rock 120; top sites objects-all Lot 1.20, lot-scoped Sim 0.25"
+     ],
+     "noMatch": [
+      "ts3fixes: lazyprobe: table world Bridgeport, sim-min 150.0, lots 104 sampled 104 far 41, far objects 5230 (233 classes), at stake 10.21-22.98 MB [est], world queries 908 (6.05/sim-min) far hits 377 (2.51/sim-min), lot queries 40211 (268.07/sim-min) far 37 (0.25/sim-min)"
+     ]
+    },
+    "^ts3fixes: lazyprobe: lot=0x[0-9A-F]{16} objects \\d+ ": {
+     "match": [
+      "ts3fixes: lazyprobe: lot=0x0A1B2C3D4E5F6071 objects 212 classes 31, 424-954 KB [estimated], edge 412 m"
+     ],
+     "noMatch": [
+      "ts3fixes: lazyprobe: top lot=0x0A1B2C3D4E5F6071 objects 212 classes 31, 424-954 KB [estimated], edge 412 m",
+      "ts3fixes: cloudedcensus lot=0x0A1B2C3D4E5F6071 \"x\" community=False objects=212 -> cloudable"
+     ]
+    },
+    "^ts3fixes: lazyprobe: .*errors [1-9]": {
+     "match": [
+      "ts3fixes: lazyprobe: counts; sampler on, switch on, hooks 2/2, passes 150, sampled 600, far lots 41, far objects 5230, calls 812/96/40211, lot far 37, pass max 2210 us, lines 2/41, errors 3"
+     ],
+     "noMatch": [
+      "ts3fixes: lazyprobe: counts; sampler on, switch on, hooks 2/2, passes 150, sampled 600, far lots 41, far objects 5230, calls 812/96/40211, lot far 37, pass max 2210 us, lines 2/41, errors 0"
+     ]
+    },
+    "^ts3fixes: lazyprobe: \\w+: error ": {
+     "match": [
+      "ts3fixes: lazyprobe: table: error NullReferenceException, errors 1"
+     ],
+     "noMatch": [
+      "ts3fixes: lazyprobe: counts; sampler on, switch on, hooks 2/2, passes 150, sampled 600, far lots 41, far objects 5230, calls 812/96/40211, lot far 37, pass max 2210 us, lines 2/41, errors 0",
+      "ts3fixes: lazyprobe: table world Bridgeport, sim-min 150.0, lots 104 sampled 104 far 41, far objects 5230 (233 classes), at stake 10.21-22.98 MB [est], world queries 908 (6.05/sim-min) far hits 377 (2.51/sim-min), lot queries 40211 (268.07/sim-min) far 37 (0.25/sim-min)"
+     ]
+    }
+   }
+  }
+ ]
+}

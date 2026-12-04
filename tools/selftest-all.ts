@@ -70,6 +70,7 @@ const LOCAL_ONLY: Record<string, { why: string; needs?: string }> = {
   'tools/selftest/householdtoo/run.ts': CSC,
   'tools/selftest/hhaudit/run.ts': CSC,
   'tools/selftest/instprobe/run.ts': CSC,
+  'tools/selftest/lazyprobe/run.ts': CSC,
   'tools/selftest/farsim/run.ts': CSC,
   'tools/selftest/autoffload/run.ts': CSC,
 'tools/selftest/autshadow/run.ts': CSC,

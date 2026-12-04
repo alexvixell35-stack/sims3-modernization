@@ -186247,5 +186247,115 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
+  },
+  {
+    "id": "lazyprobe-readback",
+    "bug": "none (measurement, LZ-1 of docs/340, docs/920): lazyprobe sizes far objects by class, MB at stake per far lot [estimated] and RX-2 query hits on far lots per sim-minute",
+    "fix": "no fix: Fixes.LazyProbeDiag prints the switch read-back, then the final table (totals, top classes, top sites, top far lots by id)",
+    "save": "Baseline-BP",
+    "note": "NOT RUN (written 2026-12-04). Sets no switch: the queue job does (fixesOn). Smoke form: table 150 s in. Works on any save.",
+    "steps": [
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.LazyProbeDiag",
+          "args": [
+            "counts"
+          ]
+        },
+        "waitS": 1,
+        "note": "switch read-back at the start (sampler can still read off until the first sim-minute pass)"
+      },
+      {
+        "cmd": "time",
+        "args": {},
+        "waitS": 150,
+        "optional": true,
+        "note": "natural play: the sampler runs once a sim-minute"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.LazyProbeDiag",
+          "args": [
+            "counts"
+          ]
+        },
+        "waitS": 1,
+        "note": "read-back: sampler on, switch on, hooks 2/2, errors 0"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.LazyProbeDiag",
+          "args": [
+            "table"
+          ]
+        },
+        "waitS": 1,
+        "note": "final table"
+      }
+    ],
+    "watch": {
+      "kind": "stuck",
+      "sims": [],
+      "minutes": 1
+    },
+    "expect": "'ts3fixes: lazyprobe: counts; sampler on, switch on, hooks 2/2, ..., errors 0' and one 'ts3fixes: lazyprobe: table world ..' line with far lots and far objects above 0, then class / site / top lot rows"
+  },
+  {
+    "id": "lazyprobe-table",
+    "bug": "none (measurement, LZ-1 of docs/340, docs/920): lazyprobe sizes far objects by class, MB at stake per far lot [estimated] and RX-2 query hits on far lots per sim-minute",
+    "fix": "no fix: Fixes.LazyProbeDiag prints the switch read-back, then the final table (totals, top classes, top sites, top far lots by id)",
+    "save": "Baseline-BP",
+    "note": "NOT RUN (written 2026-12-04). Sets no switch: the queue job does (fixesOn). World form: table 8 min in (a 10-minute window). Works on any save.",
+    "steps": [
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.LazyProbeDiag",
+          "args": [
+            "counts"
+          ]
+        },
+        "waitS": 1,
+        "note": "switch read-back at the start (sampler can still read off until the first sim-minute pass)"
+      },
+      {
+        "cmd": "time",
+        "args": {},
+        "waitS": 480,
+        "optional": true,
+        "note": "natural play: the sampler runs once a sim-minute"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.LazyProbeDiag",
+          "args": [
+            "counts"
+          ]
+        },
+        "waitS": 1,
+        "note": "read-back: sampler on, switch on, hooks 2/2, errors 0"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.LazyProbeDiag",
+          "args": [
+            "table"
+          ]
+        },
+        "waitS": 1,
+        "note": "final table"
+      }
+    ],
+    "watch": {
+      "kind": "stuck",
+      "sims": [],
+      "minutes": 1
+    },
+    "expect": "'ts3fixes: lazyprobe: counts; sampler on, switch on, hooks 2/2, ..., errors 0' and one 'ts3fixes: lazyprobe: table world ..' line with far lots and far objects above 0, then class / site / top lot rows"
   }
 ]
