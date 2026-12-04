@@ -111,7 +111,7 @@ DT-2 (docs/340 §6.3, docs/345 D7): one rewind snapshot run twice with recorded 
    §7.3), so an hour's hash closes a day after the hour. Offline, this tool can compute it from the `E` lines.
 4. A harness job pair on one save, with `farsim`, `farsimshadow` and `farsimrecord` on, and the compare step.
 
-## 8. DT-2: hour hash in game (2026-12-04, built, self-checks PASS, NOT RUN)
+## 8. DT-2: hour hash in game and replay mode (2026-12-04, built, self-checks PASS, NOT RUN)
 
 DT-2 of docs/340 §6.3 (docs/345 D7): one rewind snapshot run twice, `[Diag] FarTrace` hash per sim hour, pass = equal.
 Built without a read-back: each run writes its own hour lines, and a script compares the two logs.
@@ -159,16 +159,65 @@ Per hour present in both runs (each log's last shadow session):
 a repro step a few seconds after the snapshot. A HOLLOW pair is then the expected first result and says that the
 check needs §8.4; without the inputs hash the same pair would read as a FAIL of the machine.
 
-### 8.4 Not built: replay mode
+### 8.4 Replay mode (2026-12-04, branch `feature/dt2-replaymode-1204`, built, self-checks PASS, NOT RUN)
 
-D7 asks for "recorded inputs replayed". If the pair is HOLLOW, run 2 must get run 1's inputs:
+D7 asks for "recorded inputs replayed": EA's world after a rewind is timing dependent (§8.3), so without it the pair reads
+HOLLOW. Run 2 now gets run 1's inputs; equal inputs must then give an equal trace, so the pair must PASS, never HOLLOW.
+What it adds over DT-1: the same records through TS3's own Mono (uninitialised locals, collection order), not .NET's.
 
-1. A read-back of run 1's `farrec` lines into the game: the sidecar transport of `feature/fo5-sidecar-native-1204`
-   (6fd1e1e1, `[UserDiag]` op 51). That needs its native in the build set, not `fs5-1204`'s.
-2. `RecMachine` in replay mode: calls and answers from the records (the `Ans` and `Apply` of `Replay.cs` move into
-   `FarSimRecord.cs`), the live pass and `FsInputs` unused; the hour lines as now.
-3. Run 1 with `farsimrecord` on: about 3,500 lines per sim hour, so `UserDiag.LinesPerPrefix` and the text channel's
-   cost need a look first (docs/921 §3 size).
+**Record (run 1, `farsimrecord`).** `FarSimShadow.FrecSink` sends `far: rec open <save key> <world>`; ts3native
+(`farsidecar.cpp`, FO-5 transport merged in, `[Far] Sidecar=1`, `[UserDiag] Enabled=1`) creates
+`<Documents>\Electronic Arts\The Sims 3\ts3native\far\<key>.rec` (key = the sidecar's `PlayedSaveKey`), first line
+`#far-rec 1 <key> <world>`, and answers op 52 lo 3. Then every farrec line goes as `far: rec <line>` (without `farrec `) and
+is written at once, so a killed game loses nothing written. `R` (the shadow's reset) or world quit ends the file with
+`#end <lines>`. Cap 16 MB (`g_frecMax`): the line that would pass it ends the file with `#truncated <lines>` and the
+channel's end op answers 0, so `RecMachine` drops the sink (recording stops, counted). A write failure deletes the file; a
+line over 468 characters stops the recording. Without op 52 lo 3 (older ts3native, switch off, unsaved game) the old log
+lines of §1. The file has the E lines, so `node tools/selftest/farreplay/run.ts <key>.rec` replays it offline (DT-1).
 
-What it would add over DT-1: the same records through TS3's own Mono (uninitialised locals, collection order), not
-.NET's.
+**Read-back (run 2, `farsimreplay`, ts3fixes, default off, read at shadow start).** `FrecSource` sends
+`far: rec read <key> <world> <ticks per sim hour>`; ts3native loads the file (whole, at most 16 MB; read with share write,
+because after a rewind run 1's writer handle may still be open while its memory is reset), checks the first line (key,
+world, format) and that every byte is ASCII text, and serves the record lines but E and `#` lines. Complete = the last
+line is `#end <n>` with n = the record lines. An incomplete file (cap, killed game, no end) is cut before the first timed
+line (B P L X S D A F C) whose tick is in the hour of the file's last timed tick, so run 2 replays only the hours it fully
+covers. Op 52 (new; checked free on main, the 124 open PRs' userdiag.cpp diffs, 774 local branches, and FX-1's 56): lo 0
+loaded, lo 1 complete, lo 2 the next bit of the served text, 7 bits per character, low bit first, character 0 = the end,
+lo 3 writer open. One bit per call (the 0x87 channel answers a bool), so the reader is lazy: `RecMachine` reads one call
+ahead and only as the sim clock reaches it, about 7 x 25 calls per line, ~8,000 calls a real second at ultra with 150
+far Sims. No bulk icall: `g_asAddIc` (`mono_add_internal_call`) would give whole buffers per call but ties the reader to
+`autshadow-run.cpp`; worth it only if the per-bit cost shows in the A/B.
+
+**Replay (`FarSimRecord.RecMachine` with a `Source`).** The first line must be `H` and equal the line this build writes
+for the record's Cfg (format, model version, every Cfg field, seed); else the machine runs live (fail closed,
+`ReplayState`, log `farsim: replay off, the machine runs live: ...`). In replay mode the machine has its own Cfg (the
+record's), nothing is recorded, every live call (`Boundary`, `Drain`, `Reconfigure`, ...) is ignored and a live `PlanOf`
+answers an empty plan, and the shadow's frame only calls `Pump(now)`: every recorded call with tick <= now (an untimed
+one with the call before it) goes through the machine's own methods, so the input hash, the trace and the hour closes are
+run 1's. The machine still runs live in TS3; only its inputs come from the file. Answers queue per key as in `Replay.cs`
+(`Rep`); a call is applied once the next call line is read (a B line follows its answers, every other call precedes
+them). An answer the record lacks gets the fail-closed default (`XUnknownScope` for an exclusion) and stops the replay of
+that Sim: its later calls are skipped (counted). The replay ends at the record's end, R or a next H, a malformed line
+(counted), or when the first timed call is over a sim day older than now (`Stale`: a record of another start). After the
+end the machine stays idle; the shadow does not fall back to live.
+
+**Check.** After replay every hour's `inputs` equals run 1's, so `fartrace-pair.ts` must PASS with every common hour
+compared. Self-checks: `farreplay/run.ts` (synthetic record of §5: the replay on another clock with live calls in between
+writes all 119 hour lines of run 1; two pumps give the same; mutant with one answer dropped: missing >= 1, a Sim stopped,
+calls skipped, lines equal up to the first close after the drop, then the inputs differ, no hour with equal inputs and
+another trace; a record cut like ts3native cuts replays the hours it covers; another format, no record and a stale record
+stay live; then `fartrace-pair.ts` on the logs: run 2 PASS 119 of 119 compared, mutant fewer). Native selftest
+(`TestFarRec`): round trip over op 52 with E dropped, another world refused, a killed game with the handle still open and
+the cap both cut before the last hour, unsaved key, switch off, world quit.
+
+**Counters** [4804-4817] (`FarSimShadow.cs`, docs/registry.md): record lines written, files opened, recordings stopped,
+replays started, replays not used, records incomplete; of the running replay calls applied, answers served, answers
+missing, Sims stopped, calls skipped, malformed lines, stale (1), finished (1). No native counters (the v925 block has no
+spare slot; ts3native logs every open, end, cut and load as `far: rec` lines).
+
+**Queue** `tools/harness/queues/dt2-replaymode-1204.json` (dry-run only): run 1 repro `farsim-trace-record`, run 2 repro
+`farsim-trace-replay` (rewind from run 1's snapshot), build set `game-copy/dt2rm-1204/` (asi, ini, ts3fixes, ts3agent of
+this branch), ini `[Far] Sidecar=1`. Then `node tools/harness/fartrace-pair.ts <run 1 log> <run 2 log>`.
+
+Not done: the per-bit read cost is not measured in game; a shadow restart inside run 1 replaces the record (the last
+session wins).

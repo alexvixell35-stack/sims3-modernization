@@ -130878,6 +130878,193 @@
     ]
   },
   {
+    "id": "farsim-trace-record",
+    "regexCases": {
+      "farsim: shadow started, model v1": {
+        "match": [
+          "farsim: shadow started, model v1"
+        ],
+        "noMatch": [
+          "farsim: shadow not started: switches farsim False farsimshadow False",
+          "farsim: shadow not started: not in a world"
+        ]
+      },
+      "farsim: shadow totals state: model v1 passes [1-9]\\d* ": {
+        "match": [
+          "farsim: shadow totals state: model v1 passes 48 sims 143 records 71 high 74 dwell 12 due 38 plans 61 snaps 38 transitions 212 goFar 30 goLive 2 goLiveFallback 0 noSafePoint 9 flap 0 catchUp 0 gone 0 stateOff 0 edgeOther 1 comparisons 40 skippedPaused 3 errors 0"
+        ],
+        "noMatch": [
+          "farsim: shadow totals state: model v1 passes 0 sims 143 records 71 high 74 dwell 12 due 38 plans 61 snaps 38 transitions 212 goFar 30 goLive 2 goLiveFallback 0 noSafePoint 9 flap 0 catchUp 0 gone 0 stateOff 0 edgeOther 1 comparisons 40 skippedPaused 3 errors 0",
+          "farsim: shadow totals state: off"
+        ]
+      }
+    },
+    "bug": "docs/345 D7 / docs/340 §6.3 DT-2 (determinism check, no bug): the far-Sim machine gives the same trace hash per sim hour when one rewind snapshot is run twice",
+    "fix": "ts3fixes farsimrecord with farsimtrace (docs/921 §8.4, DT-2 replay mode, default off): run 1 of a replay pair; the far-Sim machine's calls and input answers go to ts3native\\far\\<save key>.rec (ts3native farsidecar.cpp, [Far] Sidecar=1), fartrace hour lines as farsim-trace-pair",
+    "save": "any world; run twice from one rewind snapshot (queue dt2-replay-1204), then node tools/harness/fartrace-pair.ts <run 1 log> <run 2 log>",
+    "note": "Run 1 of queue dt2-replaymode-1204 (record); run 2 is farsim-trace-replay from the same rewind snapshot. Shadow only, nothing is parked, moved, held or written; the record file is the only write (ts3native\\far, never the save). Hours close one sim day late, so the window needs more than 24 sim hours.",
+    "steps": [
+      {
+        "cmd": "patches",
+        "args": {
+          "farsim": true,
+          "farsimshadow": true,
+          "farsimwork": true,
+          "farsimvenue": true,
+          "farsimvisit": true,
+          "farsimdrift": true,
+          "farsimtrace": true,
+          "farsimrecord": true
+        },
+        "waitS": 1,
+        "note": "the shadow with the full model and the hour lines (farsimtrace is read at shadow start, so it is set first)"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarSimShadow",
+          "args": [
+            "start"
+          ]
+        },
+        "waitS": 1,
+        "mustMatch": "farsim: shadow started, model v1",
+        "note": "FAILS unless the shadow task started"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "ultra"
+        },
+        "waitS": 2820,
+        "note": "natural play at ultra: more than one sim day, so hours close"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarSimShadow",
+          "args": [
+            "state"
+          ]
+        },
+        "waitS": 1,
+        "mustMatch": "farsim: shadow totals state: model v1 passes [1-9]\\d* ",
+        "note": "boundary passes ran"
+      }
+    ],
+    "expect": "no crash, 0 script errors; \"far: rec <key> <world>: recording\" and at the end \"far: rec <key>: end\" in ts3native.log; at least 6 \"fartrace hour=\" lines, all late=0",
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "farsim": false,
+          "farsimshadow": false,
+          "farsimwork": false,
+          "farsimvenue": false,
+          "farsimvisit": false,
+          "farsimdrift": false,
+          "farsimtrace": false,
+          "farsimrecord": false
+        },
+        "note": "switch off: every record is released and the tables are reset"
+      }
+    ]
+  },
+  {
+    "id": "farsim-trace-replay",
+    "regexCases": {
+      "farsim: shadow started, model v1": {
+        "match": [
+          "farsim: shadow started, model v1"
+        ],
+        "noMatch": [
+          "farsim: shadow not started: switches farsim False farsimshadow False",
+          "farsim: shadow not started: not in a world"
+        ]
+      },
+      "farsim: replay state: calls [1-9]\\d* answers \\d+ missing 0 stopped 0 skipped 0 bad 0 stale 0 ": {
+        "match": [
+          "farsim: replay state: calls 41250 answers 38811 missing 0 stopped 0 skipped 0 bad 0 stale 0 finished 0 records 71"
+        ],
+        "noMatch": [
+          "farsim: replay state: calls 41250 answers 38811 missing 2 stopped 1 skipped 40 bad 0 stale 0 finished 0 records 71",
+          "farsim: replay state: calls 0 answers 0 missing 0 stopped 0 skipped 0 bad 0 stale 1 finished 1 records 0",
+          "farsim: shadow totals state: model v1 passes 48 sims 143 records 71"
+        ]
+      }
+    },
+    "bug": "docs/345 D7 / docs/340 §6.3 DT-2 (determinism check, no bug): the far-Sim machine gives the same trace hash per sim hour when one rewind snapshot is run twice",
+    "fix": "ts3fixes farsimreplay with farsimtrace (docs/921 §8.4, DT-2 replay mode, default off): run 2 of a replay pair; the far-Sim machine gets run 1's recorded calls and answers (ts3native\\far\\<save key>.rec, op 52) paced by the sim clock, the live pass is skipped; then every hour run 2 shares with run 1 has equal inputs and fartrace-pair.ts must PASS, never HOLLOW",
+    "save": "any world; run twice from one rewind snapshot (queue dt2-replay-1204), then node tools/harness/fartrace-pair.ts <run 1 log> <run 2 log>",
+    "note": "Run 2 of queue dt2-replaymode-1204, from the rewind snapshot of run 1 (farsim-trace-record). Shadow only, nothing is parked, moved, held or written. A missing or foreign record leaves the machine live (\"farsim: replay off\" line), which the queue forbids.",
+    "steps": [
+      {
+        "cmd": "patches",
+        "args": {
+          "farsim": true,
+          "farsimshadow": true,
+          "farsimwork": true,
+          "farsimvenue": true,
+          "farsimvisit": true,
+          "farsimdrift": true,
+          "farsimtrace": true,
+          "farsimreplay": true
+        },
+        "waitS": 1,
+        "note": "the shadow with the full model and the hour lines (farsimtrace is read at shadow start, so it is set first)"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarSimShadow",
+          "args": [
+            "start"
+          ]
+        },
+        "waitS": 1,
+        "mustMatch": "farsim: shadow started, model v1",
+        "note": "FAILS unless the shadow task started"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "ultra"
+        },
+        "waitS": 2820,
+        "note": "natural play at ultra: more than one sim day, so hours close"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarSimShadow",
+          "args": [
+            "state"
+          ]
+        },
+        "waitS": 1,
+        "mustMatch": "farsim: replay state: calls [1-9]\\d* answers \\d+ missing 0 stopped 0 skipped 0 bad 0 stale 0 ",
+        "note": "the replay applied run 1's calls: no answer missing, no Sim stopped, no malformed line, not stale (replay mode has no live pass)"
+      }
+    ],
+    "expect": "no crash, 0 script errors; \"farsim: replay on\" line; at least 6 \"fartrace hour=\" lines, all late=0; node tools/harness/fartrace-pair.ts <run 1 log> <run 2 log> PASS with every common hour compared",
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "farsim": false,
+          "farsimshadow": false,
+          "farsimwork": false,
+          "farsimvenue": false,
+          "farsimvisit": false,
+          "farsimdrift": false,
+          "farsimtrace": false,
+          "farsimreplay": false
+        },
+        "note": "switch off: every record is released and the tables are reset"
+      }
+    ]
+  },
+  {
     "id": "atlas-p0-load-2048",
     "memory": true,
     "bug": "Boundless Atlas P0 (its docs/008 §4): first load of a thin generated 2048 m world (shipped Sunset Valley with its lots and waypoints in the origin quadrant, the rest flat and empty, origin (0, 0), WTXT 2048); control for the generator and the install path",
