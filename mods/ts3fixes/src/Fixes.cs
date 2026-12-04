@@ -217,6 +217,9 @@ namespace Ts3Fixes
             ApplyHouseholdLogic();   // docs/574 §1-3 (HouseholdLogic.cs)
             ApplyWaSkillsLogic();    // docs/574 §4-7 (WaSkillsLogic.cs)
             ApplyCareerLogic();      // docs/574 §8-9 (CareerLogic.cs)
+            ApplyBeeperEnd();        // docs/978 (Career2.cs): beeperend / beeperendhh, off by default; installed only when the package has one True; swaps Medical / LawEnforcement.EndOfBeeperEventHandler
+            ApplySkipWorkStale();    // docs/978 section 4 (Career2.cs): skipworkstale, off by default; installed only when the package has it True; swaps Career.SkippingWorkCallback
+            ApplyMedAlarmNull();     // docs/979 (Career2.cs): medalarmnull, off by default; installed only when the package has it True; swaps Medical.RemoveLotAlarm
             ApplyObjectUseLogic();   // docs/575 §2-5 (ObjectUseLogic.cs)
             ApplyInUseLogic();       // docs/576 §2-3 (InUseLogic.cs)
             ApplyAutonomyInUseBlock(); // docs/577 §1 (AutonomyInUseBlock.cs)
@@ -1877,7 +1880,10 @@ namespace Ts3Fixes
         // [5120-5123] castfill (CastFill.cs, docs/875; reserved 2026-11-29 after lanewaitspot 5110-5119): fills run by the hook / tiles added / yields / debug-only name builds skipped
         // [5110-5116] lanewaitspot (LaneWaitSpot.cs, docs/686 �49; 5117-5119 spare): lane waits whose waiting-spot walk had a failed plan / waited where they
         // stood (on) / would (off) / exempt (household without lanewaitspothh) / of the waits in place: got the lane / gave up / errors.
-        const int kCounterSlots = 5320;  // 5220-5227 rhimportcache (#819, docs/692); 5310-5319 dnpsubjzero (#832, docs/695); 5124-5127, 5140-5141 owresethidden (#806, below 5260), 5128-5139 rhexitshare (#805); 5260: followveh 5250-5259 (post/followveh-1202); 4960 from #752 (nextplan 4940-4959); 5110: doorseat 4980-4999, sinkfree 5000-5019 and 5080-5089, seatclash 5020-5039, fridgeshare 5040-5059, mopclaim 5060-5079, familybath 5090-5099, cleandefer 5100-5109 (other branches)
+        // [7080-7085] beeperend / beeperendhh (Career2.cs, docs/978): exit reasons withheld (other Sims) / household / would / EA's body run /
+        // errors / of the withheld: job no longer held; 7086-7089 spare. [7090-7092] skipworkstale (docs/978 section 4): dropped / would / errors;
+        // 7093-7099 spare. [7100-7102] medalarmnull (docs/979): cleared / would / errors; 7103-7119 spare (block 7080-7119 given to branch post/career2-1204).
+        const int kCounterSlots = 7120;  // 7080-7102 beeperend, skipworkstale, medalarmnull (post/career2-1204, docs/976-979); 5220-5227 rhimportcache (#819, docs/692); 5310-5319 dnpsubjzero (#832, docs/695); 5124-5127, 5140-5141 owresethidden (#806, below 5260), 5128-5139 rhexitshare (#805); 5260: followveh 5250-5259 (post/followveh-1202); 4960 from #752 (nextplan 4940-4959); 5110: doorseat 4980-4999, sinkfree 5000-5019 and 5080-5089, seatclash 5020-5039, fridgeshare 5040-5059, mopclaim 5060-5079, familybath 5090-5099, cleandefer 5100-5109 (other branches)
         // [5090-5099] familybath (FamilyBath.cs, docs/686 §44; reserved 2026-11-27): household members let in / would / joined Sim accepted /
         // modest / not family / door locked by the player / let in on screen / errors / lines / planner asks answered open.
         // [4590-4595] readwalk (ReadWalk.cs, docs/686 §22): walks to the sit slot instead of the 3-5 m walk / while the child gets in / would, off /
@@ -2555,6 +2561,10 @@ namespace Ts3Fixes
                 case "artsellnoartist": return Instantiator.kArtSellNoArtist;
                 case "royaltyorphan": return Instantiator.kRoyaltyOrphan;
                 case "promoteshift": return Instantiator.kPromoteShift;
+                case "beeperend": return Instantiator.kBeeperEnd;  // Career2.cs (docs/978): the end of a pager call-out no longer cancels what a Sim outside the work interaction is doing, off
+                case "beeperendhh": return Instantiator.kBeeperEndHousehold;  // Career2.cs (docs/978): beeperend for household Sims, off
+                case "skipworkstale": return Instantiator.kSkipWorkStale;  // Career2.cs (docs/978 section 4): the skipping-work alarm of a left school or part-time job is dropped, off
+                case "medalarmnull": return Instantiator.kMedAlarmNull;  // Career2.cs (docs/979): Medical.RemoveLotAlarm with no Sim object clears the handle instead of throwing, off
                 case "gotoworkstale": return Instantiator.kGoToWorkStale;
                 case "handsetreset": return Instantiator.kHandsetReset;
                 case "flowersinuse": return Instantiator.kFlowersInUse;

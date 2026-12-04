@@ -1,0 +1,128 @@
+# Sibling rules of the career fixes (docs/962, 963, 968, 969, 972), generalised for docs/976. Run over the decompiled
+# gameplay code and mods/:
+#   semgrep --config tools/static/career2-siblings.semgrep.yml <dir> --include '*.cs'
+rules:
+  # docs/968 shape, generalised: a typed view of the Sim's job / school / role that is null for every other kind of
+  # owner is dereferenced with no null test in reach.
+  - id: typed-owner-view-no-null
+    languages: [csharp]
+    severity: WARNING
+    message: "$P dereferenced with no null test; null for a Sim with another kind of job, no school or no role (docs/976)"
+    patterns:
+      - pattern: $X.$P.$M
+      - metavariable-regex:
+          metavariable: $P
+          regex: ^(OccupationAsCareer|OccupationAsActiveCareer|OccupationAsPerformanceCareer|OccupationAsSkillBasedCareer|OccupationAsAcademicCareer|School|AssignedRole|RetiredCareer)$
+      - pattern-not-inside: |
+          if (<... $X.$P != null ...>) { ... }
+      - pattern-not-inside: |
+          if (<... $X.$P != null ...>) $S
+      - pattern-not-inside: $A && $B
+      - pattern-not-inside: |
+          if (<... $X.$P == null ...>) { ... return ...; }
+          ...
+      - pattern-not-inside: |
+          if (<... $X.$P == null ...>) return ...;
+          ...
+      - pattern-not-inside: |
+          if (<... $X.$P == null ...>) { ... continue; }
+          ...
+      - pattern-not-inside: |
+          if (<... $X.$P is $T ...>) { ... }
+      - pattern-not-inside: |
+          if (<... $X.$P is $T $V ...>) { ... }
+      - pattern-not-inside: "$X.$P != null ? $Y : $Z"
+  # docs/972 shape, generalised: a per-Sim slot that several systems share (role, service, school, posture, the
+  # opportunity slots) is cleared with no test that the slot still holds this owner's entry.
+  - id: shared-slot-cleared-no-owner-test
+    languages: [csharp]
+    severity: WARNING
+    message: "shared slot $P cleared with no test that it still holds this owner's entry (docs/976)"
+    patterns:
+      - pattern-either:
+          - pattern: $X.AssignedRole = null;
+          - pattern: $X.$P.RemoveSimFromRole(...);
+          - pattern: $X.CancelOpportunityByCategory(...);
+          - pattern: $X.CancelAllOpportunities(...);
+      - pattern-not-inside: |
+          if (<... $X.AssignedRole == $Y ...>) { ... }
+      - pattern-not-inside: |
+          if (<... $X.GetActiveOpportunity(...).Guid ...>) { ... }
+  # docs/962 shape, generalised: the riders' only trigger sits behind the car / bus / service Sim arriving.
+  - id: arrival-gates-everything
+    languages: [csharp]
+    severity: WARNING
+    message: "everything sits behind a transport arrival test with no else branch (docs/962, docs/976)"
+    patterns:
+      - pattern-either:
+          - pattern: |
+              if (CarNpcManager.Singleton.$M(...)) { ... }
+          - pattern: |
+              if ($CAR.RouteToLot(...)) { ... }
+          - pattern: |
+              if (!$A.RouteToLot(...)) { ... return ...; }
+      - pattern-not: |
+          if (CarNpcManager.Singleton.$M(...)) { ... } else { ... }
+      - pattern-not: |
+          if ($CAR.RouteToLot(...)) { ... } else { ... }
+  # docs/978 shape: a callback that is not the Sim's own interaction (an alarm, a job or situation handler) adds an
+  # exit reason to a Sim it only knows as "the owner", with no test of what that Sim is doing now. The exit reason
+  # lands on whatever interaction is running. EA's own guarded sites test `CurrentInteraction is WorkInRabbitHole`
+  # first (Career.LeaveJob, Career.SetLevel).
+  - id: owner-exit-reason-no-interaction-test
+    languages: [csharp]
+    severity: WARNING
+    message: "exit reason added to the owner Sim with no test of its current interaction (docs/978)"
+    patterns:
+      - pattern-either:
+          - pattern: $X.CreatedSim.AddExitReason(...)
+          - pattern: OwnerSim.AddExitReason(...)
+          - pattern: $X.OwnerSim.AddExitReason(...)
+          - pattern: mSim.AddExitReason(...)
+          - pattern: $X.Worker.AddExitReason(...)
+          - pattern: Worker.AddExitReason(...)
+      - pattern-not-inside: |
+          if (<... $Y.CurrentInteraction ...>) { ... }
+      - pattern-not-inside: |
+          if (<... $Y.InteractionQueue.GetCurrentInteraction() ...>) { ... }
+  # docs/979 shape: a teardown method (leaving a job, cleanup, dispose) dereferences the owner's Sim object with no
+  # null test. Teardown also runs for a Sim that is not in the world (death, another world, story progression), so
+  # the throw leaves the rest of the teardown undone.
+  - id: teardown-derefs-created-sim
+    languages: [csharp]
+    severity: WARNING
+    message: "teardown dereferences the owner's Sim object with no null test (docs/979)"
+    patterns:
+      - pattern-either:
+          - pattern-inside: |
+              $R LeaveJobNow(...) { ... }
+          - pattern-inside: |
+              $R Cleanup(...) { ... }
+          - pattern-inside: |
+              $R CleanUp(...) { ... }
+          - pattern-inside: |
+              $R OnDispose(...) { ... }
+          - pattern-inside: |
+              $R RemoveLotAlarm(...) { ... }
+          - pattern-inside: |
+              $R RemoveSimFromRole(...) { ... }
+          - pattern-inside: |
+              $R EndRole(...) { ... }
+          - pattern-inside: |
+              $R OnRemoved(...) { ... }
+      - pattern-either:
+          - pattern: $X.CreatedSim.$M
+          - pattern: OwnerSim.$M
+      - pattern-not-inside: |
+          if (<... $X.CreatedSim != null ...>) { ... }
+      - pattern-not-inside: |
+          if (<... OwnerSim != null ...>) { ... }
+      - pattern-not-inside: |
+          if (<... $X.CreatedSim == null ...>) { ... return ...; }
+          ...
+      - pattern-not-inside: |
+          if (<... OwnerSim == null ...>) { ... return ...; }
+          ...
+      - pattern-not-inside: |
+          if ($S == null) { ... return ...; }
+          ...

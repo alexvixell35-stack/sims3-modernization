@@ -847,6 +847,10 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
     <kArtSellNoArtist value="True" />
     <kRoyaltyOrphan value="True" />
     <kPromoteShift value="True" />
+    <kBeeperEnd value="False" />
+    <kBeeperEndHousehold value="False" />
+    <kSkipWorkStale value="False" />
+    <kMedAlarmNull value="False" />
     <kGoToWorkStale value="True" />
     <kSocialReplanLog value="False" />
     <kBarOrderLog value="False" />

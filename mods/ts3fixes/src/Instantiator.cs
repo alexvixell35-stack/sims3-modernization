@@ -935,6 +935,10 @@ namespace Ts3Fixes
         [Tunable] public static bool kArtSellNoArtist = true;    // artsellnoartist (docs/574 §6): selling art whose painter is gone pays and keeps the item
         [Tunable] public static bool kRoyaltyOrphan = true;    // royaltyorphan (docs/574 §7): an orphan royalty alarm piles up per trip for each writer
         [Tunable] public static bool kPromoteShift = true;    // promoteshift (docs/574 §8): after a promotion a day off counts as missed work, or the Sim waits in the rabbit hole a day
+        [Tunable] public static bool kBeeperEnd = false;  // beeperend (docs/978): at the end of a Medical / LawEnforcement pager call-out the exit reason is added only when the Sim is in WorkInRabbitHole for that job; a Sim that ignored the page, left early or left the job keeps its current interaction; other Sims; hooks installed only when this or kBeeperEndHousehold is True (Career2.cs)
+        [Tunable] public static bool kBeeperEndHousehold = false;  // beeperendhh (docs/978): beeperend for household Sims
+        [Tunable] public static bool kSkipWorkStale = false;  // skipworkstale (docs/978 section 4): Career.SkippingWorkCallback of a career that is no longer the Sim's occupation or school is dropped instead of reporting the Sim as skipping; hook installed only when True (Career2.cs)
+        [Tunable] public static bool kMedAlarmNull = false;  // medalarmnull (docs/979): Medical.RemoveLotAlarm for a Sim with no Sim object clears the stale emergency alarm handle instead of dereferencing CreatedSim; hook installed only when True (Career2.cs)
         [Tunable] public static bool kGoToWorkStale = true;    // gotoworkstale (docs/574 §9): a stale persisted go-to-work alarm fires for a job the Sim left
         [Tunable] public static bool kSocialReplanLog = false;    // socialreplanlog (docs/577 §2): log only: a social receiver replanning against its own sync partner (route builder, ignore list, positions, outcome)
         [Tunable] public static bool kBarOrderLog = false;    // barorderlog (docs/578 §1): log only: times the bar customer side of a bartender conversation (OrderConversation.RunOrderBehavior)
