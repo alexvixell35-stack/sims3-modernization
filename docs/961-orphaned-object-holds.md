@@ -80,6 +80,27 @@ Our `mods/`: 6 hits, all in `FridgeFf.cs` / `FridgeShare.cs`. They mirror EA's o
 
 ## 6. Leads (out of scope here)
 
-- `InteractionQueue.OnReset` runs the Cleanup of the transition and running interactions only inside its `while (mInteractionList.Count > 0 ...)` loop, so with an empty queue they get no Cleanup.
-- `ReservedTile` jigs created and destroyed around a yielding call without try/finally (`MedicalEmergencySituation` Run: `DoRoute` then `Destroy`; `VisitSituation` when the teleport is not queued): an exception or reset leaves an invisible footprint object for the rest of the session (not saved: `ExportContent` returns false).
+- `GoHereWithSituation+GoHereFailureHelper.Callback`: `CreateTeleportInteractionInstance` makes a ReservedTile (`CreateObjectOutOfWorld`, so `tileguard`'s capture does not see it) for a `TeleportMeHere` that `AddNext` may refuse; then nothing destroys the tile. Same shape as the guest teleport in §7.3; not guarded.
+- `Terrarium.CreateAndPlaceJigForRelease`: flagged by the tile rule but it is a factory that hands the jig to an `mJig` field cleaned by its interaction; not a leak.
 - Use lists of Sims (`o is Sim`) are skipped by the sweep.
+
+## 7. Direct fixes (2026-12-04, second pass; InUseDirect.cs, InUseDirectCore.cs)
+
+All default off, built from code, **not yet run in game**. Scope as `inusesweep`: the base switch covers Sims the player does not control, `hh` household and selected Sims; a Sim of unknown scope counts as household. Counters 6356-6374, `kCounterSlots` 6375. Check `InUseDirectCheck` (`run`: decision table with controls, off BROKEN / on FIXED; `result`), repro `inuse-direct`; offline cases in `tools/selftest/inusesweep` (now 28/28). Swaps are in `docs/data/swap-stack-audit.csv` (stubs; the yielding Run hooks wrap EA's body in try/finally, no exception is caught).
+
+### 7.1 `siteatchair` / `siteatchairhh`: the chair of Sit Here For Eating
+
+`SitHereForEating.Run` (internal, Sims3GameplayObjects) adds the chair to the use list before `CarrySystem.PutDownInSlot` walks to the table and releases it only on its own failure and cancel returns. Run is wrapped: when it ends by any path (also a reset's `ResetException`, which is not caught), each sittable within 5 m of the table that still lists the Sim is released through `RemoveFromUseList`, unless the Sim still refers to it (seated in it, another interaction on it: `IusBusy` with this interaction left out). On the normal path EA has already released it, so nothing changes there.
+
+### 7.2 `napseat` / `napseathh`: the second sofa seat of Nap
+
+`Nap.Run` gives the second seat to the Sim before the walk and clears it on every path but the `one.ContainedSim != Actor` return, the posture-check reset return, and an exception or reset in the walk or nap loop (`Nap.Cleanup` only clears the sleeping flag). Run is wrapped: when it ends, every seat of the Target's seating group that names the Sim, other than the seat it sits in (`SittingPosture.Part`), is cleared with EA's `SetContainedSim(null, Sittable)`.
+
+### 7.3 `tileguard` / `tileguardhh`: ReservedTile jigs around a walk
+
+Rule `tile-jig-local-no-finally` (added to `tools/static/inuse-siblings.semgrep.yml`) over the files that make a ReservedTile: 6 hits. Guarded here: `MedicalEmergencySituation+StartPanic+MedicalEmergencyPanic.Run`, `BuffWretchingRainbows+VomitRainbow.Run` (DoRoute, then Destroy), `BuffNauseous+ThrowUpOutside.Run` (the indoor branch's local tile; `mJig` is destroyed by its Cleanup and is left alone), `VisitSituation+GuestLeftAlone.AddInteractionToTeleportOutside` (the tile goes to a `TeleportMeHere` that `AddAfterCheckingForDuplicates` may refuse). Not guarded: the GoHere teleport and Terrarium (§6). Already safe: `Lot` and `Sim.FindRoutablePointInsideNearFrontDoor` callers (try/finally), EyeOfHorus / BodySculptor (field destroyed in Cleanup), `Terrain.TeleportMeHere` (Cleanup).
+While a guarded method runs, `GlobalFunctions.CreateAtGoodLocation("ReservedTile", ...)` results made on the same script task are captured (EA's result is returned unchanged). When the method ends, a captured tile that is still alive and that no queued `TeleportMeHere` of its Sim holds is destroyed. A leaked tile is not saved (`ReservedTile.ExportContent` is false), so the harm lasts for the session: an invisible footprint at that spot.
+
+### 7.4 `resetcleanuplog`: InteractionQueue.OnReset with an empty queue (probe, no behaviour change)
+
+`InteractionQueue.OnReset` gathers the transition, baby/toddler-transition and running-stack interactions into a list, but runs their `Cleanup` only inside `while (mInteractionList.Count > 0 && num < 3)`. With an empty queue they get no Cleanup from OnReset. **Not fixed at the root:** every interaction on the running stack was pushed by `RunInteractionWithoutCleanup`, and `RunInteraction` runs `Cleanup` in its own finally when its task unwinds, so a Cleanup from OnReset would run twice for those (EA's own non-empty path already does that). The transition interaction is set only while a queued head transitions, so the queue is not empty then. The probe (riding on `resetinusefree`'s existing `OnReset` hook, InUseLogic.cs) counts resets whose empty queue strands interactions and logs their types (100 lines), so a game run can show whether a stranded case without its own finally exists. [6370] resets, [6371] stranded interactions, [6372] lines, [6373] errors.

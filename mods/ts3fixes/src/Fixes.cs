@@ -219,6 +219,7 @@ namespace Ts3Fixes
             ApplyCareerLogic();      // docs/574 ยง8-9 (CareerLogic.cs)
             ApplyObjectUseLogic();   // docs/575 ยง2-5 (ObjectUseLogic.cs)
             ApplyInUseLogic();       // docs/576 ยง2-3 (InUseLogic.cs)
+            ApplyInUseDirect();      // docs/961 ง7 (InUseDirect.cs): siteatchair / napseat / tileguard (+hh), resetcleanuplog probe, all off; swaps SitHereForEating.Run, Nap.Run, GlobalFunctions.CreateAtGoodLocation, MedicalEmergencyPanic / VomitRainbow / ThrowUpOutside.Run, GuestLeftAlone.AddInteractionToTeleportOutside
             ApplyAutonomyInUseBlock(); // docs/577 ยง1 (AutonomyInUseBlock.cs)
             ApplyNpcBusyPartner();   // docs/577 ยง4 (NpcBusyPartner.cs)
             ApplySocialReplanLog();  // docs/577 ยง2 (SocialReplanLog.cs), logging only
@@ -1171,6 +1172,9 @@ namespace Ts3Fixes
         // [6340-6355] inusesweep (InUseSweep.cs, docs/961; 6356-6379 spare): passes / stopped / holds checked / marked orphaned / use-list holds released /
         // part holds released / would (off) / exempt (household without inusesweephh, toddlers) / errors / lines / marks high-water / mark overflows /
         // objects in the last pass / longest slice us / check errors / released holds of household Sims.
+        // [6356-6374] siteatchair / napseat / tileguard / resetcleanuplog (InUseDirect.cs, docs/961 ง7; 6375-6379 spare): chairs released / would / exempt /
+        // errors; seats cleared / would / exempt / errors; tiles destroyed / would / exempt / kept (held) / captured / errors; resets with an empty queue
+        // and stranded interactions / stranded interactions / lines / errors; InUseDirectCheck errors.
         // [2191-2194] horseshoesolo (HorseshoeSolo.cs, docs/865): solo horseshoe turns ended / gone or idle players removed from court queues / seen with the switch off / errors.
         // [2354-2357] firenre (FireNre.cs, docs/867): RestartTimer skipped for a firefighter with no current job / thank-you rolls set to 0 for a pick with no fire career / either seen with the switch off / errors.
         // [2358-2361] firecount (FireCount.cs, docs/868): rescues not counted (passer-by, re-trapped, second rubble pile) / deaths handled / cases seen with the switch off / errors.
@@ -1880,7 +1884,7 @@ namespace Ts3Fixes
         // [5120-5123] castfill (CastFill.cs, docs/875; reserved 2026-11-29 after lanewaitspot 5110-5119): fills run by the hook / tiles added / yields / debug-only name builds skipped
         // [5110-5116] lanewaitspot (LaneWaitSpot.cs, docs/686 ง49; 5117-5119 spare): lane waits whose waiting-spot walk had a failed plan / waited where they
         // stood (on) / would (off) / exempt (household without lanewaitspothh) / of the waits in place: got the lane / gave up / errors.
-        const int kCounterSlots = 6360;  // 6340-6359 inusesweep (docs/961); 5220-5227 rhimportcache (#819, docs/692); 5310-5319 dnpsubjzero (#832, docs/695); 5124-5127, 5140-5141 owresethidden (#806, below 5260), 5128-5139 rhexitshare (#805); 5260: followveh 5250-5259 (post/followveh-1202); 4960 from #752 (nextplan 4940-4959); 5110: doorseat 4980-4999, sinkfree 5000-5019 and 5080-5089, seatclash 5020-5039, fridgeshare 5040-5059, mopclaim 5060-5079, familybath 5090-5099, cleandefer 5100-5109 (other branches)
+        const int kCounterSlots = 6375;  // 6340-6374 inusesweep + direct in-use fixes (docs/961); 5220-5227 rhimportcache (#819, docs/692); 5310-5319 dnpsubjzero (#832, docs/695); 5124-5127, 5140-5141 owresethidden (#806, below 5260), 5128-5139 rhexitshare (#805); 5260: followveh 5250-5259 (post/followveh-1202); 4960 from #752 (nextplan 4940-4959); 5110: doorseat 4980-4999, sinkfree 5000-5019 and 5080-5089, seatclash 5020-5039, fridgeshare 5040-5059, mopclaim 5060-5079, familybath 5090-5099, cleandefer 5100-5109 (other branches)
         // [5090-5099] familybath (FamilyBath.cs, docs/686 ยง44; reserved 2026-11-27): household members let in / would / joined Sim accepted /
         // modest / not family / door locked by the player / let in on screen / errors / lines / planner asks answered open.
         // [4590-4595] readwalk (ReadWalk.cs, docs/686 ยง22): walks to the sit slot instead of the 3-5 m walk / while the child gets in / would, off /
@@ -2412,6 +2416,13 @@ namespace Ts3Fixes
                 case "inusesweep": return Instantiator.kInUseSweep;  // InUseSweep.cs (docs/961), off
                 case "inusesweephh": return Instantiator.kInUseSweepHousehold;  // InUseSweep.cs (docs/961), off
                 case "inusesweeplog": return Instantiator.kInUseSweepLog;  // InUseSweep.cs (docs/961), off
+                case "siteatchair": return Instantiator.kSitEatChair;  // InUseDirect.cs (docs/961 ง7), off
+                case "siteatchairhh": return Instantiator.kSitEatChairHousehold;  // InUseDirect.cs (docs/961 ง7), off
+                case "napseat": return Instantiator.kNapSeat;  // InUseDirect.cs (docs/961 ง7), off
+                case "napseathh": return Instantiator.kNapSeatHousehold;  // InUseDirect.cs (docs/961 ง7), off
+                case "tileguard": return Instantiator.kTileGuard;  // InUseDirect.cs (docs/961 ง7), off
+                case "tileguardhh": return Instantiator.kTileGuardHousehold;  // InUseDirect.cs (docs/961 ง7), off
+                case "resetcleanuplog": return Instantiator.kResetCleanupLog;  // InUseDirect.cs (docs/961 ง7.4), probe, off
                 case "fglinbound": return Instantiator.kFglInBound;  // FglInBound.cs (docs/682 ยง9): FindGoodLocationNearby's indoors stage announced to ts3native [FglInside] (no placement tests on tiles without a room; EA's answer), off
                 case "minirelset": return Instantiator.kMiniRelSet;  // on (AlgoSweep665.cs, docs/665 ๏ฟฝ3.1), exact speedup
                 case "nearestlotlazy": return Instantiator.kNearestLotLazy;  // NearestLot.cs (docs/677): GetNearestLot tests the nearest lots first, on

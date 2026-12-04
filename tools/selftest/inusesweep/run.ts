@@ -11,5 +11,5 @@ mkdirSync(out, { recursive: true });
 const exe = join(out, 'inusesweep-test.exe');
 const src = (name: string) => join(ROOT, 'mods', 'ts3fixes', 'src', name);
 execFileSync(CSC, ['/nologo', '/optimize+', '/platform:x86', '/langversion:5', `/out:${exe}`,
-  join(import.meta.dirname, 'InUseSweepTest.cs'), src('InUseSweepCore.cs'), src('HhSharedCore.cs')], { stdio: 'inherit' });
+  join(import.meta.dirname, 'InUseSweepTest.cs'), src('InUseSweepCore.cs'), src('InUseDirectCore.cs'), src('HhSharedCore.cs')], { stdio: 'inherit' });
 execFileSync(exe, [], { stdio: 'inherit' });

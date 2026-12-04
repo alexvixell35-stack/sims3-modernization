@@ -183187,6 +183187,109 @@
     ]
   },
   {
+    "id": "inuse-direct",
+    "bug": "SitHereForEating.Run leaves the chair in use when its walk to the table is reset; Nap.Run leaves the second sofa seat reserved when it ends early; ReservedTile jigs made around a walk with no try/finally (medical panic, rainbow / nausea vomit, guest teleport) stay on the lot (docs/961 \u00a77)",
+    "fix": "ts3fixes InUseDirect.cs: siteatchair / napseat / tileguard (+hh), resetcleanuplog probe (default off), docs/961 \u00a77",
+    "save": "any world (pure check)",
+    "note": "InUseDirectCheck 'run' evaluates the three release decisions and the probe rule with controls (read-only).",
+    "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'; errors 0",
+    "steps": [
+      {
+        "cmd": "patches",
+        "args": {
+          "siteatchair": false,
+          "siteatchairhh": false,
+          "napseat": false,
+          "napseathh": false,
+          "tileguard": false,
+          "tileguardhh": false,
+          "resetcleanuplog": false
+        },
+        "note": "off first",
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.InUseDirectCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "note": "off: EA's path"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.InUseDirectCheck",
+          "args": [
+            "result"
+          ]
+        }
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "siteatchair": true,
+          "siteatchairhh": true,
+          "napseat": true,
+          "napseathh": true,
+          "tileguard": true,
+          "tileguardhh": true,
+          "resetcleanuplog": true
+        },
+        "note": "on",
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.InUseDirectCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "note": "on: the fixes"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.InUseDirectCheck",
+          "args": [
+            "result"
+          ]
+        }
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "siteatchair": false,
+          "siteatchairhh": false,
+          "napseat": false,
+          "napseathh": false,
+          "tileguard": false,
+          "tileguardhh": false,
+          "resetcleanuplog": false
+        },
+        "note": "back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "siteatchair": false,
+          "siteatchairhh": false,
+          "napseat": false,
+          "napseathh": false,
+          "tileguard": false,
+          "tileguardhh": false,
+          "resetcleanuplog": false
+        }
+      }
+    ]
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",

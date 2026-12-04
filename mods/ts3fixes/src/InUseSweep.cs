@@ -193,9 +193,9 @@ namespace Ts3Fixes
             return object.ReferenceEquals(xp, o) || (op != null && object.ReferenceEquals(op, x));
         }
 
-        static bool IusIiRefers(InteractionInstance ii, GameObject o)
+        static bool IusIiRefers(InteractionInstance ii, GameObject o, InteractionInstance skip)
         {
-            if (ii == null) return false;
+            if (ii == null || object.ReferenceEquals(ii, skip)) return false;
             if (IusRefers(ii.Target, o)) return true;
             IList extra = sIusExtra == null ? null : sIusExtra.GetValue(ii) as IList;
             if (extra != null && extra.Contains(o)) return true;
@@ -205,7 +205,10 @@ namespace Ts3Fixes
 
         // Does the Sim still refer to the object: an interaction on it (queued, running, transition), its posture chain,
         // slotted to it or carrying it. Any doubt (an exception) counts as busy.
-        static bool IusBusy(Sim s, GameObject o)
+        static bool IusBusy(Sim s, GameObject o) { return IusBusy(s, o, null); }
+
+        // skip: an interaction that is ending now (the direct fixes ask from its Run's finally) does not count.
+        static bool IusBusy(Sim s, GameObject o, InteractionInstance skip)
         {
             try
             {
@@ -214,10 +217,10 @@ namespace Ts3Fixes
                 for (Posture p = s.Posture; p != null && n < 8; p = p.PreviousPosture, n++) if (IusRefers(p.Container, o)) return true;
                 InteractionQueue q = s.InteractionQueue;
                 if (q == null) return true;
-                foreach (InteractionInstance ii in q.InteractionList) if (IusIiRefers(ii, o)) return true;
-                if (IusIiRefers(q.TransitionInteraction, o)) return true;
+                foreach (InteractionInstance ii in q.InteractionList) if (IusIiRefers(ii, o, skip)) return true;
+                if (IusIiRefers(q.TransitionInteraction, o, skip)) return true;
                 IEnumerable running = sIusRunning == null ? null : sIusRunning.GetValue(q) as IEnumerable;
-                if (running != null) foreach (object x in running) if (IusIiRefers(x as InteractionInstance, o)) return true;
+                if (running != null) foreach (object x in running) if (IusIiRefers(x as InteractionInstance, o, skip)) return true;
                 return false;
             }
             catch (ResetException) { throw; }

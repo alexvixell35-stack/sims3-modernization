@@ -1057,6 +1057,13 @@ namespace Ts3Fixes
         [Tunable] public static bool kInUseSweepLog = false;  // inusesweeplog (docs/961): one line per orphaned hold released / would be; with the fix off a count-only census pass
         [Tunable] public static float kInUseSweepMinutes = 30f;  // inusesweep: sim-minutes between passes and the least time a hold must stay orphaned
         [Tunable] public static int kInUseSweepLogLines = 200;  // inusesweeplog: line cap per session
+        [Tunable] public static bool kSitEatChair = false;   // siteatchair (docs/961 §7.1): a reset or exception during Sit Here For Eating's walk to the table leaves the chair in use; released when Run ends (Sims the player does not control)
+        [Tunable] public static bool kSitEatChairHousehold = false;  // siteatchairhh: siteatchair for household and selected Sims too
+        [Tunable] public static bool kNapSeat = false;   // napseat (docs/961 §7.2): a sofa nap that ends early leaves the second seat reserved; cleared when Run ends
+        [Tunable] public static bool kNapSeatHousehold = false;  // napseathh: napseat for household and selected Sims too
+        [Tunable] public static bool kTileGuard = false;  // tileguard (docs/961 §7.3): invisible ReservedTile jigs left on the lot by a reset walk (medical panic, rainbow / nausea vomit) or a refused guest teleport are destroyed
+        [Tunable] public static bool kTileGuardHousehold = false;  // tileguardhh: tileguard for household and selected Sims' walks too
+        [Tunable] public static bool kResetCleanupLog = false;  // resetcleanuplog (docs/961 §7.4): probe only, counts resets whose empty queue strands transition / running interactions
         [Tunable] public static bool kPicnicExit = true;               // picnicexit (docs/645 §1): a finished picnic (EA CleanUpPicnic state, basket released) with no Sim and no queued cleanup is exited (EA never exits it)
         [Tunable] public static bool kPoolFailMemo = true;             // poolfailmemo (docs/645 §2): an NPC whose GetInPool plan found no path / no destination is refused that pool for autonomous picks for kPoolFailMemoHours
         [Tunable] public static float kPoolFailMemoHours = 1f;         // poolfailmemo: sim-hours an entry lives

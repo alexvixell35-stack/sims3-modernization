@@ -36,3 +36,15 @@ rules:
           class $C : $B { ... void Cleanup() { ... $X.SetContainedSim(null, ...); ... } ... }
       - pattern-not-inside: |
           class $C : $B { ... void Cleanup() { ... UnreserveSittable(...); ... } ... }
+  # docs/961 §7.3: a ReservedTile jig held in a local variable outside any try/finally. A reset or exception before its
+  # Destroy (or before the interaction it is handed to is queued) leaves an invisible footprint object on the lot.
+  - id: tile-jig-local-no-finally
+    languages: [csharp]
+    severity: WARNING
+    message: ReservedTile jig in a local with no try/finally (leaks on a reset or exception before its Destroy / hand-off)
+    patterns:
+      - pattern-either:
+          - pattern: $TY $T = GlobalFunctions.$CREATE("ReservedTile", ...);
+          - pattern: $TY $T = GlobalFunctions.$CREATE("ReservedTile", ...) as $C;
+      - pattern-not-inside: |
+          try { ... } finally { ... }

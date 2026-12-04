@@ -49,6 +49,14 @@ static class InUseSweepTest
         InUseSweepCore.Marks cap = new InUseSweepCore.Marks(); cap.Cap = 4; cap.BeginPass();
         for (ulong i = 0; i < 9; i++) cap.Seen(i, 1, 0, 0, 0f, out old);
         Check(cap.Count <= 4 && cap.Overflows == 2 && cap.High == 4, "capped: cleared on overflow");
+        // direct fixes (docs/961 §7)
+        Check(InUseDirectCore.Chair(true, false, G) == R && InUseDirectCore.Chair(true, true, G) == K && InUseDirectCore.Chair(false, false, G) == K, "siteatchair: orphaned chair released; seated or not listed kept");
+        Check(InUseDirectCore.Chair(true, false, W) == InUseSweepCore.kWould && InUseDirectCore.Chair(true, false, X) == InUseSweepCore.kExempt, "siteatchair: off would, household exempt");
+        Check(InUseDirectCore.Seat(true, false, G) == R && InUseDirectCore.Seat(true, true, G) == K && InUseDirectCore.Seat(false, false, G) == K, "napseat: the other seat cleared, the Sim's own seat kept");
+        Check(InUseDirectCore.Seat(true, false, W) == InUseSweepCore.kWould, "napseat: off would");
+        Check(InUseDirectCore.Tile(true, false, G) == R && InUseDirectCore.Tile(true, true, G) == K && InUseDirectCore.Tile(false, false, G) == K, "tileguard: orphaned tile destroyed; held or gone kept");
+        Check(InUseDirectCore.Tile(true, false, X) == InUseSweepCore.kExempt, "tileguard: household walk exempt without hh");
+        Check(InUseDirectCore.Stranded(0, 1) && !InUseDirectCore.Stranded(2, 1) && !InUseDirectCore.Stranded(0, 0), "resetcleanuplog: stranded only with an empty queue and pending interactions");
         Console.WriteLine((sFail == 0 ? "OK" : "FAILED") + " inusesweep selftest: " + (sRun - sFail) + "/" + sRun);
         return sFail == 0 ? 0 : 1;
     }
