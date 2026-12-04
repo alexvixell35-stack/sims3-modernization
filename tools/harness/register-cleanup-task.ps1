@@ -9,7 +9,8 @@ $name = 'TS3 Cleanup Daily'
 if ($Unregister) { Unregister-ScheduledTask -TaskName $name -Confirm:$false; "removed $name"; return }
 $root = if ($Root) { (Resolve-Path $Root).Path } else { (Resolve-Path (Join-Path $PSScriptRoot '..\..')).Path }
 $node = (Get-Command node).Source
-$action = New-ScheduledTaskAction -Execute $node -Argument '--no-warnings tools/harness/cleanup.ts all --apply' -WorkingDirectory $root
+# conhost --headless: the job gets a hidden console (no window pops up) that its child git/node/cmd processes inherit
+$action = New-ScheduledTaskAction -Execute "$env:WINDIR/System32/conhost.exe" -Argument "--headless `"$node`" --no-warnings tools/harness/cleanup.ts all --apply" -WorkingDirectory $root
 $trigger = New-ScheduledTaskTrigger -Daily -At $At
 $settings = New-ScheduledTaskSettingsSet -StartWhenAvailable -MultipleInstances IgnoreNew -ExecutionTimeLimit (New-TimeSpan -Hours 2)
 Register-ScheduledTask -TaskName $name -Action $action -Trigger $trigger -Settings $settings -Description 'Daily disk cleanup (docs/283)' -Force | Out-Null

@@ -9,7 +9,8 @@ $name = 'TS3 Experimental Release'
 if ($Unregister) { Unregister-ScheduledTask -TaskName $name -Confirm:$false; "removed $name"; return }
 $root = (Resolve-Path (Join-Path $PSScriptRoot '..\..')).Path
 $node = (Get-Command node).Source
-$action = New-ScheduledTaskAction -Execute $node -Argument 'tools/release/experimental.ts' -WorkingDirectory $root
+# conhost --headless: the job gets a hidden console (no window pops up) that its child git/node/cmd processes inherit
+$action = New-ScheduledTaskAction -Execute "$env:WINDIR/System32/conhost.exe" -Argument "--headless `"$node`" tools/release/experimental.ts" -WorkingDirectory $root
 $trigger = New-ScheduledTaskTrigger -Daily -At $At
 $trigger.Repetition = (New-ScheduledTaskTrigger -Once -At $At -RepetitionInterval (New-TimeSpan -Hours 1) -RepetitionDuration (New-TimeSpan -Hours 10)).Repetition
 $settings = New-ScheduledTaskSettingsSet -StartWhenAvailable -MultipleInstances IgnoreNew -ExecutionTimeLimit (New-TimeSpan -Hours 2)
