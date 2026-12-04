@@ -48,8 +48,8 @@ namespace Ts3Fixes
         static bool OfmOwnedElsewhere(InteractionInstance ia, IGameObject t)
         {
             if (t is Sim || t is Terrain || t is Lot || ia is GetInPool) return true;
-            string n = ia.GetType().Name;  // failed plans only, not a hot path
-            return n == "DisposeOutside" || n == "EmptyTrash";  // trashoutsidefallback's (docs/646 §2)
+            // failed plans only, not a hot path; a mod's subclass is left to that switch too (docs/948 §2.1)
+            return IaNamedOrSub(ia, "DisposeOutside", 6146) || IaNamedOrSub(ia, "EmptyTrash", 6146);  // trashoutsidefallback's (docs/646 §2)
         }
 
         static float OfmHours(float v, float dflt) { return v > 0f && v <= 1000f ? v : dflt; }

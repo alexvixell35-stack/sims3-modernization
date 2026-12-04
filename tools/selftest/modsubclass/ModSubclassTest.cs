@@ -11,13 +11,17 @@ class UseToiletEx2 : UseToiletEx { }
 // a mod's own class that happens to share the EA name, and its subclass
 class ModBase { }
 namespace Other { class UseToilet : ModBase { } class Child : UseToilet { } }
+// an EA subclass of an EA class (stays excluded from exact type tests), and a mod subclass of it
+class EaUseToiletSpecial : UseToilet { }
+class ModOfSpecial : EaUseToiletSpecial { }
 
 // Offline self-check of ModSubclassCore (docs/948 §2).
 static class ModSubclassTest
 {
     static int sFails;
     static void Check(bool ok, string what) { if (!ok) { sFails++; Console.WriteLine("FAIL " + what); } }
-    static bool IsEa(Type t) { return t == typeof(EaInteraction) || t == typeof(UseToilet) || t == typeof(StrayGoToLot); }
+    static bool IsEa(Type t) { return t == typeof(EaInteraction) || t == typeof(UseToilet) || t == typeof(StrayGoToLot) || t == typeof(EaUseToiletSpecial); }
+    static bool DenyToilet(string n) { return n != null && n.IndexOf("UseToilet", StringComparison.Ordinal) >= 0 && n.IndexOf("Ex", StringComparison.Ordinal) < 0 && n.IndexOf("Special", StringComparison.Ordinal) < 0; }
 
     static void Main()
     {
@@ -34,6 +38,20 @@ static class ModSubclassTest
             && ModSubclassCore.IsEaAssemblyName("Sims3StoreObjects"), "EA assemblies");
         Check(!ModSubclassCore.IsEaAssemblyName("NRaasShooless") && !ModSubclassCore.IsEaAssemblyName("NRaasWoohooer")
             && !ModSubclassCore.IsEaAssemblyName("Ts3Fixes") && !ModSubclassCore.IsEaAssemblyName(null), "mod assemblies are not EA");
+        // exact type tests: t == typeof(ea)
+        Check(ModSubclassCore.TypeMatch(typeof(UseToilet), typeof(UseToilet), ea) == ModSubclassCore.kSelf, "type: exact");
+        Check(ModSubclassCore.TypeMatch(typeof(UseToiletEx), typeof(UseToilet), ea) == ModSubclassCore.kSub, "type: mod subclass");
+        Check(ModSubclassCore.TypeMatch(typeof(EaUseToiletSpecial), typeof(UseToilet), ea) == ModSubclassCore.kNone, "type: EA subclass stays excluded");
+        Check(ModSubclassCore.TypeMatch(typeof(ModOfSpecial), typeof(UseToilet), ea) == ModSubclassCore.kSub, "type: mod subclass of an EA subclass");
+        Check(ModSubclassCore.TypeMatch(typeof(StrayGoToLot), typeof(UseToilet), ea) == ModSubclassCore.kNone, "type: unrelated");
+        Check(ModSubclassCore.TypeMatch(typeof(UseToiletEx), null, ea) == ModSubclassCore.kNone, "type: null EA type (not resolved)");
+        // deny lists by name
+        ModSubclassCore.NameTest deny = DenyToilet;
+        Check(ModSubclassCore.DeniedOrSub(typeof(UseToilet), deny, ea) == ModSubclassCore.kSelf, "deny: EA name denied");
+        Check(ModSubclassCore.DeniedOrSub(typeof(UseToiletEx2), deny, ea) == ModSubclassCore.kSub, "deny: mod subclass of a denied EA type denied");
+        Check(ModSubclassCore.DeniedOrSub(typeof(EaUseToiletSpecial), deny, ea) == ModSubclassCore.kNone, "deny: an EA type not in the list stays allowed");
+        Check(ModSubclassCore.DeniedOrSub(typeof(Other.Child), deny, ea) == ModSubclassCore.kNone, "deny: mod class over a non-EA base not denied by its base");
+        Check(ModSubclassCore.DeniedOrSub(typeof(StrayGoToLot), deny, ea) == ModSubclassCore.kNone, "deny: allowed EA type");
         Console.WriteLine(sFails == 0 ? "modsubclass self-check: ok" : "modsubclass self-check: " + sFails + " failures");
         Environment.Exit(sFails == 0 ? 0 : 1);
     }

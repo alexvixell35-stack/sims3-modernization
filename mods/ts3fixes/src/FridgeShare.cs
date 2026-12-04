@@ -134,7 +134,7 @@ namespace Ts3Fixes
             if (ii is Fridge_Have) return object.ReferenceEquals(ii.Target, f);
             string n = ii.GetType().Name;
             if (n == "Fridge_EatLeftovers") return object.ReferenceEquals(ii.Target, f);
-            return n == "ServingContainer_CleanUp";  // putting leftovers away: its Target is the dish, the Sim is in the fridge's use list
+            return IaNamedMod(ii, "ServingContainer_CleanUp", 6153);  // putting leftovers away (modsubclass: a mod subclass too, docs/948 §2.1): its Target is the dish, the Sim is in the fridge's use list
         }
 
         static bool FrsClean(InteractionInstance ii) { return ii != null && ii.GetType().Name == "Fridge_CleanOutBadFood"; }

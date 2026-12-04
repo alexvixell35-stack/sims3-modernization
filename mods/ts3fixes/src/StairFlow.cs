@@ -65,9 +65,9 @@ namespace Ts3Fixes
             kind = null; straight = false;
             if (pc == null) return false;
             Type t = pc.GetType();
-            if (t == typeof(Stairs.StairsPortalComponent)) { kind = "Stairs"; straight = true; }
-            else if (t == typeof(Ladder.LadderPortalComponent)) kind = "Ladder";
-            else if (t == typeof(StaircaseSpiral.StaircaseSpiralPortalComponent)) kind = "SpiralStairs";
+            if (TypeIsMod(t, typeof(Stairs.StairsPortalComponent), 6149)) { kind = "Stairs"; straight = true; }  // modsubclass: a mod subclass too (docs/948 §2.1)
+            else if (TypeIsMod(t, typeof(Ladder.LadderPortalComponent), 6149)) kind = "Ladder";
+            else if (TypeIsMod(t, typeof(StaircaseSpiral.StaircaseSpiralPortalComponent), 6149)) kind = "SpiralStairs";
             return kind != null;
         }
 

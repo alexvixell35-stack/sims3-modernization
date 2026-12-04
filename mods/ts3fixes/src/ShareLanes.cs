@@ -160,12 +160,12 @@ namespace Ts3Fixes
         static int ShlKind(PortalComponent pc)
         {
             Type t = pc.GetType();
-            if (t == typeof(Stairs.StairsPortalComponent)) return ShareLanesCore.kStairs;
-            if (t == typeof(Door.DoorPortalComponent)) return ShareLanesCore.kDoor;
-            if (t == typeof(NonAnimatedDoor.NonAnimatedDoorPortalComponent)) return ShareLanesCore.kGate;
-            if (t == typeof(Ladder.LadderPortalComponent)) return ShareLanesCore.kLadder;
-            if (t == typeof(StaircaseSpiral.StaircaseSpiralPortalComponent)) return ShareLanesCore.kSpiral;
-            if (t == typeof(PoolPortalComponent) && pc.Owner != null && pc.Owner.GetType() == typeof(PoolLadder)) return ShareLanesCore.kPoolLadder;  // poolshare (docs/686 §35)
+            if (TypeIsMod(t, typeof(Stairs.StairsPortalComponent), 6147)) return ShareLanesCore.kStairs;  // modsubclass: a mod subclass too (docs/948 §2.1)
+            if (TypeIsMod(t, typeof(Door.DoorPortalComponent), 6147)) return ShareLanesCore.kDoor;
+            if (TypeIsMod(t, typeof(NonAnimatedDoor.NonAnimatedDoorPortalComponent), 6147)) return ShareLanesCore.kGate;
+            if (TypeIsMod(t, typeof(Ladder.LadderPortalComponent), 6147)) return ShareLanesCore.kLadder;
+            if (TypeIsMod(t, typeof(StaircaseSpiral.StaircaseSpiralPortalComponent), 6147)) return ShareLanesCore.kSpiral;
+            if (t == typeof(PoolPortalComponent) && pc.Owner != null && TypeIsMod(pc.Owner.GetType(), typeof(PoolLadder), 6147)) return ShareLanesCore.kPoolLadder;  // poolshare (docs/686 §35)
             return ShareLanesCore.kOther;
         }
 
@@ -374,7 +374,7 @@ namespace Ts3Fixes
                     Sim a = interaction == null ? null : interaction.InstanceActor;
                     Ladder ladder = a == null ? null : interaction.Target as Ladder;
                     StaircaseSpiral spiral = a == null || ladder != null ? null : interaction.Target as StaircaseSpiral;
-                    bool isLadder = ladder != null && object.ReferenceEquals(ladder.Line, this) && interaction.GetType().Name == "PortalClimb";
+                    bool isLadder = ladder != null && object.ReferenceEquals(ladder.Line, this) && IaNamedMod(interaction, "PortalClimb", 6147);
                     bool isSpiral = spiral != null && object.ReferenceEquals(spiral.SimLine, this) && interaction.GetType().Name == "UseInternal";  // not the railing slide
                     if (isLadder || isSpiral)
                     {

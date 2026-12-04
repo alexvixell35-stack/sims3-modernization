@@ -24,6 +24,30 @@ namespace Ts3Fixes
             return kNone;
         }
 
+        public delegate bool NameTest(string fullTypeName);
+
+        // A type test `t == typeof(ea)`: kSelf when equal; kSub when t is a non-EA (mod) class deriving from ea; else kNone
+        // (EA's own subclasses stay excluded, as the exact test meant).
+        public static int TypeMatch(Type t, Type ea, EaTest isEa)
+        {
+            if (t == null || ea == null) return kNone;
+            if (t == ea) return kSelf;
+            return ea.IsAssignableFrom(t) && isEa != null && !isEa(t) ? kSub : kNone;
+        }
+
+        // A deny list by type name: kSelf when the name itself is denied; kSub when t is a mod class and one of its EA base
+        // classes is denied (a mod's subclass of a denied EA interaction is denied too); else kNone.
+        public static int DeniedOrSub(Type t, NameTest denied, EaTest isEa)
+        {
+            if (t == null || denied == null) return kNone;
+            if (denied(t.FullName)) return kSelf;
+            if (isEa == null || isEa(t)) return kNone;
+            int depth = 0;
+            for (Type b = t.BaseType; b != null && depth < kMaxDepth; b = b.BaseType, depth++)
+                if (isEa(b) && denied(b.FullName)) return kSub;
+            return kNone;
+        }
+
         // EA's script assemblies (Sims3GameplaySystems, Sims3GameplayObjects, Sims3StoreObjects)
         public static bool IsEaAssemblyName(string asm)
         {

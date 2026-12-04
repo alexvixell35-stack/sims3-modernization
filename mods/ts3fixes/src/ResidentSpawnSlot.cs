@@ -87,7 +87,7 @@ namespace Ts3Fixes
             int[] rooms = door.GetRoomConnections();
             bool hidden = lot != null && rooms != null && rooms.Length >= 2 && (lot.IsRoomHidden(rooms[0]) || lot.IsRoomHidden(rooms[1]));
             // EA door types that override CommonDoor.IsAllowedThrough keep their own rules: judged blocking (SecretDoor and NonAnimatedDoor are no Door)
-            int kind = door is DoorSingleGender || door.GetType().Name == "Turnstile" ? 1 : 0;
+            int kind = door is DoorSingleGender || IaNamedOrSub(door, "Turnstile", 6146) ? 1 : 0;
             if (d.IsHorse && !(door is IBarnDoor)) kind = 1;  // EA's horse rule (gates aside): judged blocking
             bool oneWay = (int)sRsOneWay.GetValue(door) != 36863;
             SimDescription owner = door.LockOwner;

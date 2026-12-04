@@ -48,6 +48,42 @@ still matches by name as before.
   subclass of a subclass, same-named non-EA base, null). **Not run in game**: the subclasses exist only with GoHere,
   Woohooer or Shooless installed, and no test set has them (nraas.net asks for no automated downloads).
 
+### 2.1 Sweep of every by-name and exact-type check (2026-12-04, follow-up)
+
+Searched all of `mods/ts3fixes/src` and `mods/ts3agent/src` for `GetType() ==` / `!=`, `GetType().Name` / `.FullName`, `typeof(X) ==`,
+names compared after `string n = x.GetType().Name` or `Type t = x.GetType()`, and string name compares (1,067 lines; 59 stored
+`GetType()` results). Each compared EA name was looked up in the decompiled code: a `sealed` EA class cannot be subclassed, so
+its check is safe (`UseAllInOneBathroom`, `Fridge_CleanOutBadFood`, `Fridge_EatLeftovers`, `HangOutOn`, `PianistPerform`,
+`UseInternal`, the `TryForBaby` classes). `is` tests already accept subclasses.
+
+| site | EA class (open) | was | now |
+|---|---|---|---|
+| unseen fallback pre / finish (UnseenFallbackFinish.cs), unseen boat, boat land, wide (UnseenBoat*.cs) | deny lists by full name (Jog, Walk, GoHere, boat trips ...) | a mod's subclass of a denied EA trip was **not** denied, so the fallback could act on it | always denied too (only skips more) [6145] |
+| objfailmemo `OfmOwnedElsewhere` | `DisposeOutside`, `EmptyTrash` | a subclass was memoised by this switch instead of being left to trashoutsidefallback | always left (skips more) [6146] |
+| residentspawnslot door kind | `Turnstile` | a subclass counted as a plain door | judged by its own rules like EA's (more careful) [6146] |
+| sharelanes portal kind, pool ladder owner, ladder climb | `StairsPortalComponent`, `DoorPortalComponent`, `NonAnimatedDoorPortalComponent`, `LadderPortalComponent`, `StaircaseSpiralPortalComponent`, `PoolLadder`, `Ladder+PortalClimb` | mod subclass skipped | with `modsubclass` [6147/6148] |
+| stairflow portal kind | stairs, ladder, spiral components | mod subclass skipped | with `modsubclass` [6149/6150] |
+| unseenservice88 bar orders, bartender step | `OrderDrink`, the conversation / food order types, direct subclasses of `BartenderInteraction` | mod subclass skipped | with `modsubclass` [6151/6152] |
+| fridgeshare short use | `ServingContainer_CleanUp` | mod subclass counted as a long use | with `modsubclass` [6153/6154] |
+
+Exact type tests in the table above still exclude EA's own subclasses (`ModSubclassCore.TypeMatch` accepts only a non-EA class).
+
+Left as they are, on purpose:
+- Lists that trust the EA class's own code: the autonomy shadow / offload lists (AutShadow*), unseen loop-skip families
+  (LoopSkip632), RabbitHoleDirect and NextPlan (they compare the method body by handle). A mod's subclass may change that
+  code, so it must stay outside the list.
+- `SocialReach.SrExact`: exact `SocialInteractionA` / `B` is part of the coverage rule; a mod's social can route differently.
+- `MakeBedBoth.MbPlain` (exact `BedData` / `BedSingleData`) and `InstProbe` (exact `Sim`): exact by design.
+- `BathroomWait` (substring `UseToilet`), `ViewLenientCore` (base-chain strings), DoorMirror `Proprietor` (walks the chain),
+  WooHooSnap `WhsIsWooHoo` (`IIsWooHoo` or a name pattern): already accept subclasses.
+- Logging, diagnostics, memo keys and census names (RouteFailLog, BoatTaxiMemo, DishPileCap, EaFixes, LoopIdleBridge,
+  ServiceLeave state names, BlockedUse `BuLot`, AptLeave names), and `DoorSeat.DsSit` (a test command).
+- ts3agent: every hit is in the test plugin's handlers (repros, census, sweeps); none decides what a Sim does in play.
+
+Proof status: built (Roslyn), offline self-check extended (`TypeMatch`: exact, mod subclass, EA subclass excluded, mod
+subclass of an EA subclass; `DeniedOrSub`: EA name, mod subclass of a denied type, allowed types). Not run in game: no test set
+holds a mod subclass of these classes.
+
 ## 3. Other cross-checks, nothing to change [verified, source]
 
 - Every `Patch(typeof(X), "M")` target of ts3fixes (942) against overrides or static copies in the six NRaas mods: the known
