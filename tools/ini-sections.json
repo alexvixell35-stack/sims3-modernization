@@ -114,5 +114,6 @@
  "ThumbCallers": ["thumbstall.cpp"],
  "OutfitFirst": ["thumbstall.cpp"],
  "Experimental": ["ts3native.cpp"],
- "SwarmGuard": ["swarmguard.cpp"]
+ "SwarmGuard": ["swarmguard.cpp"],
+ "LodDrain": ["thumbstall.cpp"]
 }
