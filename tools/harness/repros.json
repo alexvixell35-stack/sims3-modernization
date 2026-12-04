@@ -186870,7 +186870,7 @@
     "bug": "T4 gate (docs/345 §6.5, owner review on issue #841): no T4 without the FarHold hold; a park that freezes far timers is refused",
     "fix": "ts3fixes FarSimPark.cs / FarSimParkCore.cs: farsimt3 park point (FS-7 of docs/340, default off): GF1-GF7, T4 gate on FarHoldSim, mechanism c park / unpark, restore checks of lines 1-6 and 8",
     "save": "Baseline-BP",
-    "note": "1 round off/on. On arm: a park of an NPC asks FarHoldSim, which refuses until FS-8: nothing written, would-park [5172] +1. A FailStep after the hold makes the check abort even if FS-8's hold accepts, so it never parks. The Sim stays whole (SimUpdate present, no row, no mark; [5177] stays 0).",
+    "note": "1 round off/on. On arm: a park of an NPC asks FarHoldSim. FS-7 build: refused, nothing written, would-park [5172] +1. FS-8 build (farhold on): accepted, then far_fail aborts at step 1 ([5174] +1) and the row is released. A FailStep after the hold makes the check abort even if FS-8's hold accepts, so it never parks. The Sim stays whole (SimUpdate present, no row, no mark; [5177] stays 0).",
     "expect": "every result step passes",
     "steps": [
       {
@@ -186925,7 +186925,7 @@
           ]
         },
         "waitS": 1,
-        "note": "on: throws unless the hold refuses and nothing is written"
+        "note": "on: throws unless the hold answers as FarHoldSim would (FS-8 build: farhold on, so it accepts and far_fail at step 1 aborts, row released; FS-7 build: refused, nothing written)"
       }
     ],
     "cleanup": [
@@ -187170,6 +187170,444 @@
           "farsim": false
         },
         "note": "back to the defaults (off)"
+      }
+    ]
+  },
+  {
+    "id": "farhold-sim-due",
+    "bug": "Owner review (issue #841): no park may freeze a far Sim's timers; a held Sim's alarm must fire on time, with the Sim out of the park first",
+    "fix": "ts3fixes FarHoldSims.cs / FarHoldSimCore.cs: farhold Sim hold without take mode (FS-8 of docs/340, docs/355 §8.2, default off): the Sim leaves the park in Hook A before EA fires its due alarm, a career level change wakes it first, an EA push wakes it",
+    "save": "Baseline-BP",
+    "note": "1 round off/on. A test alarm owned by an NPC, 1 sim minute out. Off: the hold is refused, EA fires it (its lateness is the baseline). On: the NPC is held (a row, no FS-7 park: that needs FS-10's forced go-far); Hook A releases the row before EA fires the alarm, which fires within 3 ticks of its due tick (or no later than the off arm). [5203] counts the wake.",
+    "expect": "every result step passes",
+    "steps": [
+      {
+        "cmd": "patches",
+        "args": {
+          "farhold": false
+        },
+        "waitS": 2,
+        "note": "switch off"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarHoldSimCheck",
+          "args": [
+            "due-arm"
+          ]
+        },
+        "waitS": 10,
+        "note": "off: arm (the hold is refused, EA fires the test alarm)"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarHoldSimCheck",
+          "args": [
+            "due expect broken"
+          ]
+        },
+        "waitS": 1,
+        "note": "off: throws unless the hold was refused and the alarm fired on time"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "farhold": true
+        },
+        "waitS": 1,
+        "note": "switch on"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarHoldSimCheck",
+          "args": [
+            "due-arm"
+          ]
+        },
+        "waitS": 10,
+        "note": "on: an NPC held through FarHoldSim, test alarm armed"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarHoldSimCheck",
+          "args": [
+            "due expect fixed"
+          ]
+        },
+        "waitS": 1,
+        "note": "on: throws unless the row was gone before each test alarm fired, on time; [5207] [5208] unchanged"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "farhold": false
+        },
+        "note": "back to the default (off)"
+      }
+    ]
+  },
+  {
+    "id": "farhold-sim-retime",
+    "bug": "An alarm re-timed while its owner is held (EA queues a clone, clears the old one): it must fire at the new time, owner released first; the cleared clone must not count",
+    "fix": "ts3fixes FarHoldSims.cs / FarHoldSimCore.cs: farhold Sim hold without take mode (FS-8 of docs/340, docs/355 §8.2, default off): the Sim leaves the park in Hook A before EA fires its due alarm, a career level change wakes it first, an EA push wakes it",
+    "save": "Baseline-BP",
+    "note": "1 round off/on. Alarm A 30 min out re-timed to 1 min; alarm B 1 min out re-timed to 3 min; A's callback holds the NPC again. On: both fire at their new ticks with the row gone. The cleared clone at B's old tick is checked offline (tools/selftest/farholdsim).",
+    "expect": "every result step passes",
+    "steps": [
+      {
+        "cmd": "patches",
+        "args": {
+          "farhold": false
+        },
+        "waitS": 2,
+        "note": "switch off"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarHoldSimCheck",
+          "args": [
+            "retime-arm"
+          ]
+        },
+        "waitS": 15,
+        "note": "off: arm (the hold is refused, EA fires the test alarm)"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarHoldSimCheck",
+          "args": [
+            "retime expect broken"
+          ]
+        },
+        "waitS": 1,
+        "note": "off: throws unless the hold was refused and the alarm fired on time"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "farhold": true
+        },
+        "waitS": 1,
+        "note": "switch on"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarHoldSimCheck",
+          "args": [
+            "retime-arm"
+          ]
+        },
+        "waitS": 15,
+        "note": "on: an NPC held through FarHoldSim, test alarm armed"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarHoldSimCheck",
+          "args": [
+            "retime expect fixed"
+          ]
+        },
+        "waitS": 1,
+        "note": "on: throws unless the row was gone before each test alarm fired, on time; [5207] [5208] unchanged"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "farhold": false
+        },
+        "note": "back to the default (off)"
+      }
+    ]
+  },
+  {
+    "id": "farhold-sim-save",
+    "bug": "Save while held: every held alarm must be in EA's queue when OptionsModel.SaveGame writes; nothing far in the .sims3",
+    "fix": "ts3fixes FarHoldSims.cs / FarHoldSimCore.cs: farhold Sim hold without take mode (FS-8 of docs/340, docs/355 §8.2, default off): the Sim leaves the park in Hook A before EA fires its due alarm, a career level change wakes it first, an EA push wakes it",
+    "save": "Baseline-BP",
+    "note": "1 round off/on, one EA save on the on arm. A NeverPersisted test alarm 6 h out on a held NPC. The NPC's live timers in EA's queue and in its handle table are equal and unchanged across the save (nothing taken out), no Sim parked when EA saved.",
+    "expect": "every result step passes",
+    "steps": [
+      {
+        "cmd": "patches",
+        "args": {
+          "farhold": false
+        },
+        "waitS": 2,
+        "note": "switch off"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarHoldSimCheck",
+          "args": [
+            "save-arm"
+          ]
+        },
+        "waitS": 1,
+        "note": "off: arm (the hold is refused, EA fires the test alarm)"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarHoldSimCheck",
+          "args": [
+            "save expect broken"
+          ]
+        },
+        "waitS": 1,
+        "note": "off: throws unless the hold was refused and the alarm fired on time"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "farhold": true
+        },
+        "waitS": 1,
+        "note": "switch on"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarHoldSimCheck",
+          "args": [
+            "save-arm"
+          ]
+        },
+        "waitS": 1,
+        "note": "on: an NPC held through FarHoldSim, test alarm armed"
+      },
+      {
+        "cmd": "save_game",
+        "args": {
+          "name": "FS8-Hold-Save-BP"
+        },
+        "waitS": 30,
+        "note": "EA save through OptionsModel.SaveGame"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarHoldSimCheck",
+          "args": [
+            "save expect fixed"
+          ]
+        },
+        "waitS": 1,
+        "note": "on: throws unless the row was gone before each test alarm fired, on time; [5207] [5208] unchanged"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "farhold": false
+        },
+        "note": "back to the default (off)"
+      }
+    ]
+  },
+  {
+    "id": "farhold-sim-work",
+    "bug": "Work shift while held (docs/345 §6.2, farsimwork off: EA runs the shift): EA's go-to-work alarm is owned by the description, so the Sim must leave the park before a description-owned alarm fires",
+    "fix": "ts3fixes FarHoldSims.cs / FarHoldSimCore.cs: farhold Sim hold without take mode (FS-8 of docs/340, docs/355 §8.2, default off): the Sim leaves the park in Hook A before EA fires its due alarm, a career level change wakes it first, an EA push wakes it",
+    "save": "Baseline-BP",
+    "note": "1 round off/on. An NPC with a career and an armed go-to-work alarm (its owner must read as the SimDescription: Occupation.CreateGoToWorkHandle). A description-owned test alarm 1 min out: on, the row is gone before it fires; [5204] counts the wake. No real shift is moved.",
+    "expect": "every result step passes",
+    "steps": [
+      {
+        "cmd": "patches",
+        "args": {
+          "farhold": false
+        },
+        "waitS": 2,
+        "note": "switch off"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarHoldSimCheck",
+          "args": [
+            "work-arm"
+          ]
+        },
+        "waitS": 10,
+        "note": "off: arm (the hold is refused, EA fires the test alarm)"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarHoldSimCheck",
+          "args": [
+            "work expect broken"
+          ]
+        },
+        "waitS": 1,
+        "note": "off: throws unless the hold was refused and the alarm fired on time"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "farhold": true
+        },
+        "waitS": 1,
+        "note": "switch on"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarHoldSimCheck",
+          "args": [
+            "work-arm"
+          ]
+        },
+        "waitS": 10,
+        "note": "on: an NPC held through FarHoldSim, test alarm armed"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarHoldSimCheck",
+          "args": [
+            "work expect fixed"
+          ]
+        },
+        "waitS": 1,
+        "note": "on: throws unless the row was gone before each test alarm fired, on time; [5207] [5208] unchanged"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "farhold": false
+        },
+        "note": "back to the default (off)"
+      }
+    ]
+  },
+  {
+    "id": "farhold-sim-level",
+    "bug": "Career level change while held (RX-6, docs/901 §3.2: four EA level-change paths throw without a Sim): no level change may run on a held Sim; the Sim leaves the park first",
+    "fix": "ts3fixes FarHoldSims.cs / FarHoldSimCore.cs: farhold Sim hold without take mode (FS-8 of docs/340, docs/355 §8.2, default off): the Sim leaves the park in Hook A before EA fires its due alarm, a career level change wakes it first, an EA push wakes it",
+    "save": "Baseline-BP",
+    "note": "1 round off/on. On: an NPC with a career above level 1 is held, PromoteSim runs (PromoteIfShould hook releases first, [5205] +1), held again, DemoteSim (hook releases first, [5205] +1); the level is back where it was. Off: the hold is refused and no level change is made.",
+    "expect": "every result step passes",
+    "steps": [
+      {
+        "cmd": "patches",
+        "args": {
+          "farhold": false
+        },
+        "waitS": 2,
+        "note": "switch off"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarHoldSimCheck",
+          "args": [
+            "level expect broken"
+          ]
+        },
+        "waitS": 1,
+        "note": "off: throws unless the hold is refused"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "farhold": true
+        },
+        "waitS": 1,
+        "note": "switch on"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarHoldSimCheck",
+          "args": [
+            "level expect fixed"
+          ]
+        },
+        "waitS": 1,
+        "note": "on: throws unless the contract line holds"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "farhold": false
+        },
+        "note": "back to the default (off)"
+      }
+    ]
+  },
+  {
+    "id": "farhold-sim-player",
+    "bug": "Household, selected and unknown-scope Sims are never held (IsPlayerSim; [Experimental] HouseholdToo is not read)",
+    "fix": "ts3fixes FarHoldSims.cs / FarHoldSimCore.cs: farhold Sim hold without take mode (FS-8 of docs/340, docs/355 §8.2, default off): the Sim leaves the park in Hook A before EA fires its due alarm, a career level change wakes it first, an EA push wakes it",
+    "save": "Baseline-BP",
+    "note": "1 round off/on. FarHoldSim on the active and the selected Sim: refused in both arms (on: counted as player [5201]; off: counted as switch off [5202]). Also run with HouseholdToo=1.",
+    "expect": "every result step passes",
+    "steps": [
+      {
+        "cmd": "patches",
+        "args": {
+          "farhold": false
+        },
+        "waitS": 2,
+        "note": "switch off"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarHoldSimCheck",
+          "args": [
+            "player expect broken"
+          ]
+        },
+        "waitS": 1,
+        "note": "off: throws unless the hold is refused"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "farhold": true
+        },
+        "waitS": 1,
+        "note": "switch on"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarHoldSimCheck",
+          "args": [
+            "player expect fixed"
+          ]
+        },
+        "waitS": 1,
+        "note": "on: throws unless the contract line holds"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "farhold": false
+        },
+        "note": "back to the default (off)"
       }
     ]
   }

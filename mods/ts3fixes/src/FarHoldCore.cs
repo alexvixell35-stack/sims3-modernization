@@ -8,7 +8,7 @@ namespace Ts3Fixes
     // Runtime only, never saved; ids only, no reference to a Sim, a lot, a timer or a delegate.
     // Built here: the tables, the conflict rule, the Hook A decision for a parked lot (docs/346 §3.2 steps 1-2).
     // Not built: take mode for held Sims and for pass-through timers (steps 3-4, Hook B). Until it is, a held Sim id is
-    // only a table row (Fixes.FarHoldSim answers false) and a parked lot is simulated while the pass-through set has a row.
+    // only a table row (FS-8, FarHoldSimCore: never taken out, the Sim wakes before its alarm fires) and a parked lot is simulated while the pass-through set has a row.
     public static class FarHoldCore
     {
         public const int OwnerFS = 1, OwnerFO = 2, OwnerLZ = 3;

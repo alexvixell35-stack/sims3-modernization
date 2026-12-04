@@ -14,15 +14,15 @@ namespace Ts3Fixes
     //
     // Built (FO-3 part 1): parked-lot case of Hook A (docs/346 §3.2 steps 1-2) with the §3.6 exemption re-read on every
     // call, the table API, release on world quit / switch off / Edit Town / lot gone.
-    // NOT built: take mode for held Sims and pass-through timers (§3.2 steps 3-4), Hook B on AlarmManager.Write. So
-    // FarHoldSim refuses every Sim, and nothing of ours is in a save: a parked lot's queue is never changed.
+    // NOT built: take mode for held Sims and pass-through timers (§3.2 steps 3-4), Hook B on AlarmManager.Write. FS-8
+    // (FarHoldSims.cs) holds Sims without take mode, so nothing of ours is in a save: no queue is ever changed.
     // Nothing in this lane parks a lot yet (FarParked needs the FO-4 model); FarHoldDiag parks one test lot for the queue.
     //
     // Household rule: FarLotExempt (world lot, active lot, home lot, a household / selected / unknown-scope Sim on the lot,
     // scope not readable) is asked on every Hook A call for a parked lot and by FarParkLot. [Experimental] HouseholdToo
     // is not read: a hold is a skip (docs/346 §3.6), so the Sim test is IsPlayerSim, not HouseholdExempt.
     //
-    // Counters [1834-1847]: parked lots, their high-water, held Sims (0 in this build), ids added, ids released,
+    // Counters [1834-1847]: parked lots, their high-water, held Sims (FS-8 rows), ids added, ids released,
     // ReleaseAll calls, ownerConflict, managers not simulated, managers that would not be (shadow), exempt lots evicted
     // (EP5), parks refused (switch off, exempt lot, Sim hold), parked lots simulated because the pass-through set has
     // rows, errors, parked ids whose lot was gone.
@@ -58,6 +58,7 @@ namespace Ts3Fixes
             {
                 if (sFhGen != FarSwGen()) FhRefresh();
                 if (FarHoldCore.Lots != 0 && (sFhOn || sFhShadow) && FhSkip(this)) return;
+                if (FhsAny()) FhsDue(this);  // FS-8 (FarHoldSims.cs): a held Sim leaves the park before EA fires its due alarm
                 SimOrig();
             }
             public void SimOrig() { }  // receives AlarmManager.Simulate
@@ -100,8 +101,8 @@ namespace Ts3Fixes
 
         // ---- docs/351 §2 API (FS / FO / LZ call these; the tables are FarHoldCore's) --------------------------------------
 
-        // Take mode is not built: no Sim is held, whoever asks.
-        public static bool FarHoldSim(ulong simId, int owner) { FarHoldCore.Refused++; return false; }
+        // FS-8 (FarHoldSims.cs, docs/355 §8.2): a row only, no take mode; the Sim leaves the park before its first alarm fires.
+        public static bool FarHoldSim(ulong simId, int owner) { return FhsHold(simId, owner); }
         public static void FarReleaseSim(ulong simId) { FarHoldCore.ReleaseSim(simId); }
         public static bool FarIsSimHeld(ulong simId) { return FarHoldCore.IsSimHeld(simId); }
 

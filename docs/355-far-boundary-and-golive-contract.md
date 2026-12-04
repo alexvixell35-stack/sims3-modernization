@@ -421,6 +421,36 @@ with no lead (`RingLeadS` 0) and a shorter `BoundaryPassMin` of 1; the B2, B3 an
 | Line 5 | FS-7 writes no drift (docs/345 §6.4 apply is not built); the check counts any drift write as a failure | - |
 | Line 7 | Until FS-11: 4 restores per sim frame for near / ring / trigger / due / visit, forced reasons at once | §7 |
 
+### 8.2 Decisions taken by FS-8 (2026-12-04; the owner may override each)
+
+The owner's review on issue #841 replaces docs/345 §6.5's take mode (due timers moved to a side list and fired late at
+go-live): no park may freeze a far Sim's timers. FS-8 builds the hold without take mode, in
+`FarHoldSims.cs` / `FarHoldSimCore.cs`, under `farhold` (default off).
+
+| # | Decision | Basis |
+|---|---|---|
+| Hold | `FarHoldSim(ObjectId.Value, OwnerFS)` adds a row to FarHold's Sim set and nothing else. It refuses household, selected and unknown-scope Sims (`IsPlayerSim`, also a Sim it cannot find; `HouseholdToo` is not read), `farhold` off or in shadow, a missing Hook A or queue reader, and a Sim with an alarm already due (a global `Simulate` that slept inside a callback may still fire it, because EA's loop keeps the time it read at its start) | docs/346 §3.6; `Simulate` [verified, decompiled] |
+| Key | The Sim's `ObjectId.Value`, as FS-7 guessed: docs/346 §3.1 keeps held Sim object ids, and a Sim alarm's `ObjectRef` is the Sim object | docs/346 §1, §3.3 |
+| Due alarm | Hook A (prefix on `AlarmManager.Simulate`, every manager, only while a Sim is held or parked) walks the due part of EA's queue read only. A due, not cleared timer whose owner is a held or parked Sim, or that Sim's `SimDescription`, makes the Sim leave the park there: FS-7's restore (lines 1-6, line-8 fallback, unpark, row released, `Simulator.Wake`) with reason `eaPush` (T15), outside the budget. Then EA's own loop fires the alarm on its tick, in its order. The walk runs again (up to two wake passes) because a restore can yield; a timer still due with its owner held counts `farholdLateFire` [5207], must be 0 | queue = 0-based binary min-heap on the due tick, a head fires while due < now [verified, decompiled `PriorityQueue.RemoveAt`, `AlarmManager.Simulate`] |
+| Re-timed | Followed for free: `SetNewAlarmTime` / `UpdateAlarmTime` queue a clone at the new tick and mark the old one cleared; the walk skips cleared timers, so it wakes for the new tick only | [verified, decompiled `SetNewAlarmTime`]; offline `tools/selftest/farholdsim` |
+| Persisted vs NeverPersisted | No difference: nothing leaves EA's queue, so `AlarmManager.Write` (walks the queue, writes `Persisted` timers with a callback) writes exactly what vanilla writes. Hook B (docs/346 §3.5) is not needed | [verified, decompiled `Write`] |
+| Save | FS-7 unparks every Sim before EA's save (§8.1 P2); held alarms were never out of EA's manager. Rows are runtime only; nothing far is in the `.sims3` | §8.1 |
+| eaPush | Wake on push, as this doc's §3.2 says ("the eaPush hook has to"): `InteractionInstance.OnAddedToQueue` (QueueWake's existing swap, one line) wakes the parked Sim's task; the park loop sees a foreign wake and restores inline on the Sim's own task (§3.2 step 6), then the Sim runs the interaction. Cost: one table lookup per add while a Sim is parked | docs/345 §6.2 (work push = eaPush T15) |
+| Level change | `Career.PromoteIfShould`, `Career.DemoteSim`, `XpBasedCareer.LevelUp` (every EA level-change entry: `PromoteSim` calls the first, story progression's `PromoteDemote.Execute` calls `PromoteSim` / `DemoteSim`) wake a held or parked owner before EA's body runs. Never a level change on a held Sim | RX-6, docs/901 §3.2 (four paths throw without a Sim); callers [verified, call graph] |
+| FarWork / FarSchool | Not built. docs/345 §6.2 leaves the push guard of the computed shift "not designed here", and pay / performance at T9 would run beside EA's own shift unless the work-day push is suppressed (a modelled alarm: needs its own contract and switch). Built instead: the guard. EA's go-to-work alarm is owned by the `SimDescription` [verified, decompiled `Occupation.CreateGoToWorkHandle`], so the due walk wakes the Sim before it fires; school uses the same `Occupation` alarm [inferred]. EA runs every shift, also with `farsimwork` on (then a shadow-plan switch only) | docs/345 §6.2, §16 Q3 |
+
+Open for the owner:
+
+- FarWork / FarSchool model: may FS-x suppress EA's work-day push for a far Sim (its own default-off switch, docs/345 §6.2
+  push guard), or should EA always run shifts in stage 2a?
+- Churn: a Sim that owns a short repeating alarm wakes at each fire and goes far again after its dwell. The wake log
+  names the callback (`farhold: <Sim> leaves the park before its alarm <Type.Method> fires`); FS-13 measures. A park
+  could skip Sims whose next own alarm is within the dwell time; not built.
+- Career joins (`Career.JumpStartJob`, `SetStartingLevel`) also run `SetLevel` overrides; FS-8 does not guard them (a
+  far Sim in stage 2a keeps its object, so nothing throws). Guard them too?
+- The in-game repros hold an NPC with a row only (no FS-7 park: that needs FS-10's forced go-far). The walk, the wake
+  and the release are the same code; the park and unpark path itself is covered offline by `tools/selftest/farsimpark`.
+
 
 - The near detector's cost follows the machine-owned places inside the scan box, not the town: a 4x world with
   the same density near the viewers costs the same.

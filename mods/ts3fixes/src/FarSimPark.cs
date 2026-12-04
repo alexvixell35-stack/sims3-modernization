@@ -18,10 +18,13 @@ namespace Ts3Fixes
     //   - the park point (docs/355 §8 P1): the end of LoopIdleHook.IdleHook, i.e. after EA's idle call and before EA's
     //     autonomy test, on the Sim's own task. Every other Sim returns after one record lookup. A GoFarPending Sim tests
     //     GF1-GF3 (scope, safe point on its own task, unseen), takes the snapshot (GF4), then the park (GF5, hold first).
-    //   - the T4 gate (docs/345 §6.5: no T4 without farhold): FarHoldSim refuses every Sim until FS-8, so the go-far stops
-    //     there: nothing is written, one capped "would park" line, counter [5172], and the record stays GoFarPending until
-    //     its T3 timeout (GF7: never forced). No switch parks a Sim without the hold (owner review, issue #841).
-    //   - parked (FS-8 on): the Sim's task sleeps forever (mechanism c). GF6 is asserted at the sleep call. Our wake: T18,
+    //   - the T4 gate (docs/345 §6.5: no T4 without farhold): FarHoldSim (FS-8, FarHoldSims.cs) refuses while farhold is off
+    //     or in shadow and for player Sims; then the go-far stops there: nothing is written, one capped "would park" line,
+    //     counter [5172], and the record stays GoFarPending until its T3 timeout (GF7: never forced). No switch parks a Sim
+    //     without the hold (owner review, issue #841).
+    //   - FS-8 wakes (FpWakeNow, FpPushed): an alarm of the Sim (or its description) about to fire, a career level change,
+    //     an EA push. The first two restore at once from the calling task, before EA's code runs; a push wakes the task.
+    //   - parked (farhold on): the Sim's task sleeps forever (mechanism c). GF6 is asserted at the sleep call. Our wake: T18,
     //     or T19 when the restore fell back; a foreign wake restores inline (eaPush, foreignWake); a reset or destroy of the
     //     sleeping task undoes everything in the finally (T15 / T24).
     //   - restore on the shadow task (FpFrame): checks of lines 1-6 (line 1 through FS-5's FarSimBuild), the fallback of
@@ -255,10 +258,7 @@ namespace Ts3Fixes
                 if (r == null || r.State != FM.PendingLive || Fp.Woken(id)) continue;
                 bool forced = r.Why != FM.WNear && r.Why != FM.WRing && r.Why != FM.WTrigger && r.Why != FM.WDue && r.Why != FM.WVisit;
                 if (!forced && budget-- <= 0) continue;
-                FpOps ops = FpOpsFor(s);
-                int bad = FpChecks(s, id, false);
-                if (bad != 0) FpFallback(s);
-                if (!Fp.Unpark(id, ops, now, bad != 0)) { sFpMust0++; Fp.Drop(id, ops); try { s.SetObjectToReset(); } catch (Exception) { } }
+                FpRestore(s, id, now);
             }
             List<ulong> late = Fp.TimedOut(now, kFpWakeTicks);
             if (late != null) foreach (ulong id in late)
@@ -273,10 +273,54 @@ namespace Ts3Fixes
             FpkCounters();
         }
 
+        // One restore (docs/355 §3.3): checks of lines 1-6, the line-8 fallback, unpark (row released), wake.
+        static void FpRestore(Sim s, ulong id, long now)
+        {
+            FpOps ops = FpOpsFor(s);
+            int bad = FpChecks(s, id, false);
+            if (bad != 0) FpFallback(s);
+            if (!Fp.Unpark(id, ops, now, bad != 0)) { sFpMust0++; Fp.Drop(id, ops); try { s.SetObjectToReset(); } catch (Exception) { } }
+        }
+
+        // Parked and not yet woken: its task still sleeps in our park loop.
+        static bool FpAsleep(Sim s)
+        {
+            SimDescription d = s == null || sFpCore == null ? null : s.SimDescription;
+            return d != null && Fp.Parked(d.SimDescriptionId) && !Fp.Woken(d.SimDescriptionId);
+        }
+
+        // FS-8 (docs/355 §8.2): the Sim leaves the park now, from another task, before EA's code reaches it: one of its alarms
+        // is about to fire (Hook A), or a career level change. EA's event is the forced reason (T15 eaPush), outside the budget.
+        static bool FpWakeNow(Sim s)
+        {
+            if (!FpAsleep(s)) return false;
+            ulong id = s.SimDescription.SimDescriptionId;
+            long now = SimClock.CurrentTicks;
+            if (sFs != null) sFs.Forced(id, now, FM.WEaPush);
+            FpRestore(s, id, now);
+            FpkCounters();
+            return true;
+        }
+
+        // FS-8 eaPush (docs/355 §3.2: EA never wakes a parked Sim): an interaction added to a parked Sim's queue wakes its task;
+        // the park loop finds a foreign wake and restores inline on the Sim's own task (step 6), then the Sim runs it.
+        static void FpPushed(Sims3.Gameplay.Interactions.InteractionInstance ii)
+        {
+            try
+            {
+                Sim s = ii.InstanceActor;
+                if (!FpAsleep(s)) return;
+                PatchCounters()[kFhs + 6]++;
+                Simulator.Wake(s.ObjectId, false);
+            }
+            catch (Exception) { PatchCounters()[kFhs + 8]++; }
+        }
+
         // Before EA's save (DisposeSaveHook.SaveHook). EA saves every script task's stack (TaskStateCollection, docs/242), so a
         // parked Sim would be saved inside our sleep: every parked Sim is unparked and woken first (T15 flush, T18), and the
         // save holds a woken task that resumes into EA's loop after the save or the next load (P2). Re-park by the normal rules.
-        static void FpSaveFlush() { if (sFpCore != null && Fp.Count != 0) FpUnparkAll(true); }
+        static int sFpFlushes, sFpAfterFlush;  // FS-8: parked Sims left when EA saves (must be 0), read by the save check
+        static void FpSaveFlush() { if (sFpCore != null && Fp.Count != 0) FpUnparkAll(true); sFpFlushes++; sFpAfterFlush = sFpCore != null ? Fp.Count : 0; }
 
         // FsReset (switch off, quit) and the save flush: every parked Sim unparked and woken, id order, no budget (docs/355 §3.4).
         static void FpUnparkAll(bool flush)
@@ -324,7 +368,7 @@ namespace Ts3Fixes
             float bd = 0f;
             foreach (Sim s in LotManager.Actors)
             {
-                if (s == null || s.HasBeenDestroyed || s.SimDescription == null || !s.SimDescription.IsHuman || s.SimDescription.LotHome == null || IsPlayerSim(s) || !s.InWorld) continue;  // a home: the fallback sends it there
+                if (s == null || s.HasBeenDestroyed || s.SimDescription == null || !s.SimDescription.IsHuman || s.SimDescription.LotHome == null || IsPlayerSim(s) || !s.InWorld || Fp.Parked(s.SimDescription.SimDescriptionId)) continue;  // a home: the fallback sends it there
                 float dx = s.Position.x - cam.x, dz = s.Position.z - cam.z, dd = dx * dx + dz * dz;
                 if (best == null || (nearCamera ? dd < bd : dd > bd)) { best = s; bd = dd; }
             }
@@ -377,11 +421,13 @@ namespace Ts3Fixes
             }
             else if (mode == "gate")
             {
-                int w0 = Fp.WouldPark;
-                Fp.FailStep = FarSimParkCore.SUnqueue;  // should FS-8's hold accept, the park still aborts here: this check never parks
+                int w0 = Fp.WouldPark, a0 = Fp.Aborted;
+                bool accept = sFhIn && sFhsRead && ShortcutOn("farhold") && !ShortcutOn("farholdshadow");  // FS-8: FarHoldSim's answer for an NPC
+                Fp.FailStep = FarSimParkCore.SUnqueue;  // when the hold accepts, the park still aborts here: this check never parks
                 int res = Fp.Park(nid, IsPlayerSim(n), FpOpsFor(n));
                 Fp.FailStep = -1;
-                ok = res == FarSimParkCore.kHoldRefused && Fp.WouldPark == w0 + 1;
+                ok = accept ? res == FarSimParkCore.kAborted && Fp.Aborted == a0 + 1 && !FarHoldCore.IsSimHeld(n.ObjectId.Value)
+                            : res == FarSimParkCore.kHoldRefused && Fp.WouldPark == w0 + 1;
                 whole = "park " + res + " (2 = hold refused, 3 = hold accepted then aborted), would park " + Fp.WouldPark;
             }
             else if (mode == "abort")
@@ -405,9 +451,9 @@ namespace Ts3Fixes
                 ok = (bad & (1 << FarSimParkCore.LOne)) != 0 && FpFallback(n) && sFpFallback == f0 + 1;
                 whole = "lines 0x" + bad.ToString("x") + " (1 not owned, 2 on screen), fallback home " + ok;
             }
-            else if (mode == "save") { ok = Fp.Count == 0; whole = "parked " + Fp.Count + " after the save"; }
+            else if (mode == "save") { ok = sFpFlushes > 0 && sFpAfterFlush == 0; whole = "flushes " + sFpFlushes + ", parked when EA saved " + sFpAfterFlush + ", parked now " + Fp.Count + " (re-parked by the normal rules)"; }
             else return "WRONG: unknown mode " + mode;
-            bool intact = FpUpdateId(n) != ObjectGuid.InvalidObjectGuid && !sFso.Owned(nid) && Fp.Count == 0 && sFso.HalfBuilt == half0 && sFpMust0 == must0;
+            bool intact = FpUpdateId(n) != ObjectGuid.InvalidObjectGuid && !sFso.Owned(nid) && !Fp.Parked(nid) && sFso.HalfBuilt == half0 && sFpMust0 == must0;  // FS-8: other Sims may park meanwhile
             FpkCounters();
             return (ok && intact ? "as expected: " : "WRONG: ") + whole + "; Sim whole " + intact + " (SimUpdate " + (upd0 != ObjectGuid.InvalidObjectGuid) + "->"
                 + (FpUpdateId(n) != ObjectGuid.InvalidObjectGuid) + "), would park " + Fp.WouldPark + ", aborted " + Fp.Aborted + ", must-0 " + sFpMust0;
