@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# docs/980 §6 sibling rule for the S3SS writeLine bug (a call through a function-pointer type with fewer stack arguments than
+# docs/980 §5 sibling rule for the S3SS writeLine bug (a call through a function-pointer type with fewer stack arguments than
 # the callee pops). For every ts3native cast `(FnType)(uintptr_t)TS3A(0x...)` / `(FnType)TS3A(0x...)` whose FnType is a
 # `typedef R (__thiscall|__fastcall|__stdcall|__cdecl *FnType)(args)` in native/ts3native, compare the stack bytes the type
 # pushes with the callee's `ret N` in TS3W.exe (Steam 1.67; first ret of the function, by linear disassembly with capstone
