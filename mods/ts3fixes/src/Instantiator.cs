@@ -601,6 +601,7 @@ namespace Ts3Fixes
         [Tunable] public static bool kFamilyBath = true;  // familybath (docs/686 §44): in households the player does not control, a household member may enter a room with shower, bath or toilet privacy to use another fixture (EA lets only toddlers and partners in); never past a door the player locked (FamilyBath.cs)
         [Tunable] public static bool kFamilyBathHh = true;  // familybathhh: the same for the active household
         [Tunable] public static bool kFamilyBathLog = false;  // familybathlog: one ts3native.log line per new answer
+        [Tunable] public static bool kCloudedCensus = false;  // cloudedcensus (docs/370): one log line per lot with its clouded-load must-load reason at world load; changes nothing
         [Tunable] public static bool kCarTrip = false;  // cartrip (docs/693, CarTrip.cs): an NPC's car drive nobody sees (camsafe CsDecideRider) is ended mid-trip: the car is set at the leg's planned end and EA's get-out and last walk follow; never household Sims, carpools, service cars
         [Tunable] public static bool kCarTripLog = false;  // cartriplog: track and measure NPC drives and count what cartrip would cut, behaviour unchanged
         [Tunable] public static float kCarTripMinM = 80f;  // cartrip: least metres of the leg still to drive for a cut

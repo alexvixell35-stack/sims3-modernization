@@ -13442,6 +13442,7 @@ static void TestP5() {
 #include "outfitfirst-test.h"  // TestOutfitFirstCore ([OutfitFirst], docs/684 §9)
 #include "unseenanim-test.h"  // TestUnseenAnim ([UnseenAnim], docs/144 §3.4)
 #include "stallwatch-test.h"  // TestStallWatch ([StallWatch], docs/67 §25)
+#include "clouded-test.h"  // TestClouded ([Clouded] Born, docs/370 P2)
 #include "modtime-test.h"  // TestModTime ([Diag] ModTime, docs/298)
 #include "watergrid-test.h"  // TestWaterGrid ([WaterGrid] Prof, docs/100 §13)
 #include "pccheck-test.h"  // TestPcCheck ([PcCheck], docs/299)
@@ -14917,7 +14918,8 @@ static void TestCombasePattern() {
 }
 int main(int argc, char** argv) {
     setvbuf(stdout, NULL, _IONBF, 0);  // a crash keeps what was printed
-    if (argc > 1 && !strcmp(argv[1], "--jitnorm")) return JnCli(argc, argv);  // docs/537 §34: the CoreModMatch rows (tools/jit-hot.ts)
+    if (argc > 1 && !strcmp(argv[1], "--jitnorm")) return JnCli(argc, argv);
+    if (argc > 1 && !strcmp(argv[1], "--clouded")) return TestClouded(), 0;  // docs/370 P2: the clouded checks alone (no timing asserts)  // docs/537 §34: the CoreModMatch rows (tools/jit-hot.ts)
     SetUnhandledExceptionFilter([](EXCEPTION_POINTERS* e) -> LONG {
         char at[160];
         CrFrame((DWORD)(uintptr_t)e->ExceptionRecord->ExceptionAddress, at, sizeof(at));
@@ -15041,6 +15043,7 @@ int main(int argc, char** argv) {
     TestAnimPhase();
     TestStallWatch();
     TestModTime();
+    TestClouded();
     TestWaterGrid();
     TestPcCheck();
     TestAdaptDiag();

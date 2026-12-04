@@ -591,3 +591,11 @@ node tools/port-run.ts --zip Sims3PortReport-xxxxxxxx.zip [--asm <dir>] [same op
 ### 7.6 Retail TS3W.exe 1.67 (docs/273)
 
 The retail (disc / non-Steam) 1.67 exe is the same code as Steam's at other addresses: `ts3addr-retail167.h` + `ts3bytes-retail167.h` from `port-run.ts --overrides docs/data/retail167-overrides.csv`, every row checked by `tools/retail-port-check.ts` (it found 30+ code rows where the signature map picked a look-alike function; votes from call sites and vtable slots win). Per-build literals of the retail asi: mintcall's asm addresses `0x00E59B70` / `0x01221EC0` / `0x00E5666D` (static_assert to `TS3A`), the `[ThreadStack] Skip` translation `0x0076B530`, and the code hash `0x00441C61` (an FNV, not an address); since the master port (docs/273 §8) thumbstall.cpp's asm addresses `0x00D5AB12` / `0x00D5AB65` / `0x00D5AB1D` / `0x0044C4F0` / `0x005A88E9` (static_assert to `TS3A`, retail values of 0xD5A9D2 / 0xD5AA25 / 0xD5A9DD / 0x44C470 / 0x5A80A9). EA app 1.69.47 asi (docs/334 §2): the same five as `0x00D5A9F2` / `0x00D5AA45` / `0x00D5A9FD` / `0x0044C5D0` / `0x005A8759` (EA values, static_assert to `TS3A`).
+
+### [Clouded] Born (docs/370 P2, clouded.cpp, default off)
+
+Writes one slot: lot vtable +0x24 `0x0106528C` (expects `0x00C70320`; Atlas `born.inl` owns the same slot, each refuses
+when the other holds it). Calls only (no patch): stream context `0x007D76F0` / `0x007D7760`, I/O set `0x00936EB0` /
+`0x009375A0` / `0x00936CE0`, reader `0x007D3C30` / `0x007D3C60`, resource table `0x007D69B0` / `0x007D6660` /
+`0x007D71C0`, transform fix-up `0x00AB5130`, names `0x00C71740`, scene add `0x00AC1130`. Save manifest rides
+`SaveGameHook` (savewrite.cpp, `0x742A95`).
