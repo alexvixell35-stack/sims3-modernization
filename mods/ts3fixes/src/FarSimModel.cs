@@ -101,6 +101,13 @@ namespace Ts3Fixes
             return 250 + (int)Range(M(Draw(seed, ep, day, 0, SlotDrift + DriftSkill) ^ skill), 251);
         }
 
+        // §6.4 career drift (T4 only, docs/324 §2.7): one seeded step of -10..+10 performance points per day.
+        // shortcut: the sign is seeded, not "toward EA's level average from the mood at snap"; upgrade with the §10 P1 calibration.
+        public static int CareerDriftDay(ulong worldSeed, ulong id, uint ep, uint day)
+        {
+            return (int)Range(Draw(Seed(worldSeed, id, kModelVersion), ep, day, 0, SlotDrift + DriftCareer), 21) - 10;
+        }
+
         // ---- §13.1 trace ----
         public struct TraceLine { public long Tick; public ulong Id; public uint Ti; public int From, To, Why; }
 

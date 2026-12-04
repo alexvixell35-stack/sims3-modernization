@@ -11259,6 +11259,15 @@
       "by": "alexvixell35-stack",
       "what": "far-Sim FS-17 NRaas rebuild copies overridden (FarSimT4.cs), docs/340, pending RX-9 sign-off, reserved by hand: free in source, registry, reservations and open PRs",
       "at": "2026-12-04T23:30:00.000Z"
+    },
+    {
+      "id": "fixes-6140",
+      "kind": "fixes",
+      "from": 6140,
+      "to": 6159,
+      "by": "alexvixell35-stack",
+      "what": "far-Sim FS-18 inventory, build spacing, sidecar log, career drift (FarSimT4.cs), docs/340, pending RX-9 sign-off, reserved by hand: free in source, registry, reservations and open PRs",
+      "at": "2026-12-04T23:45:00.000Z"
     }
   ]
 }

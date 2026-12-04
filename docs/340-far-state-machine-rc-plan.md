@@ -436,7 +436,7 @@ only changes are spelled out. **Repo:** Mod = this repo; Atlas = Boundless Atlas
 | LZ-9 | Mod | Page-out precondition API that Boundless Atlas streaming can call (old WS-8) | F>O | 45 | LZ-6, FO-15 | selftest; API note |
 | FS-16 | Mod | T4 placeholder variant. **Built 2026-12-04, NOT RUN, PENDING RX-9 sign-off:** `FarSimT4.cs` under `farsimt4` (default off), decisions docs/355 §8.7, queue `fs16-1204` | F>O | 60 | FS-13, ST-6, RX-9 | std |
 | FS-17 | Mod | NRaas rebuild copies overridden. **Built 2026-12-04, NOT RUN, PENDING RX-9 sign-off:** under `farsimt4`, every build of a placeholder (NRaas copies, EA paths) gets our rebuild first at `SimDescription.Instantiate`; NRaas found by type name only, never patched; decisions docs/355 §8.8, repro `farsim-fs17-rebuild`, queue `fs17-fs18-1204` | F>O | 60 | FS-16, ST-2 | repro 15 PASS |
-| FS-18 | Mod | Inventory, build spacing, sidecar log, career drift | F>O | 60 | FS-17, ST-14, ME-7 | std |
+| FS-18 | Mod | Inventory, build spacing, sidecar log, career drift. **Built 2026-12-04, NOT RUN, PENDING RX-9 sign-off:** under `farsimt4`, the inventory is held through EA's `DestroyInventoryAndStoreInList` / `RestoreInventoryFromList` and the rebuild skips the fresh seed; approach rebuilds spaced 1 per 3 sim frames (part split needs ME-7); docs/343 E / D lines to `DiagLine` (op 51 not on the branch); career drift by `Career.AddPerformance` with `farsimdrift` (no days-worked setter in EA); decisions docs/355 §8.9, repro `farsim-fs18-life` | F>O | 60 | FS-17, ST-14, ME-7 | std |
 | FS-19 | Mod | Save matrix + repros + timing | F>S | 30 + save matrix + 4 jobs | FS-18 | save matrix PASS |
 
 ### 6.6 Phase W: test world (5 packages here, 9 in Atlas)

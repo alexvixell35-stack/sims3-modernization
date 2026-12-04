@@ -53,6 +53,16 @@ namespace Ts3Fixes
             return model;
         }
 
+        // FS-18 career drift of one placeholder stretch (docs/345 §6.4): FarSimModel.CareerDriftDay per midnight spent as a
+        // placeholder, the last max days. One write at the restore; a later stretch starts after it, so no day counts twice.
+        public static int CareerDrift(ulong worldSeed, ulong id, uint ep, long since, long now, long ticksPerDay, int max, out int days)
+        {
+            int day0, sum = 0;
+            days = DriftDays(since, since, now, ticksPerDay, max, out day0);
+            for (int day = day0; day < day0 + days; day++) sum += FarSimModel.CareerDriftDay(worldSeed, id, ep, (uint)day);
+            return sum;
+        }
+
         public delegate bool SameFn(int delta);
 
         // The part of delta that keeps the pair in its current state (docs/347 §1.2: then ChangeState returns at its first

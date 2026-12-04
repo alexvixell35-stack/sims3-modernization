@@ -68,6 +68,38 @@ namespace Ts3Fixes
             return -1;
         }
 
+        // FS-18 sidecar (docs/343 §3.2 E line; docs/355 §8.9): one line per demote (far state to "T4", why "far") and per
+        // restore ("T4" to "Live", why = the wake kind, "p4" when another path built it). ti continues the far record's index.
+        public static readonly string[] kKWhy = { "level", "alarm", "story", "near", "flush", "scope", "build" };
+        public static string ELine(long ticks, ulong id, uint ti, string from, string to, string why, ulong lot)
+        {
+            return "{\"t\":\"E\",\"ticks\":\"" + ticks + "\",\"id\":\"" + id + "\",\"ti\":" + ti + ",\"from\":\"" + from + "\",\"to\":\"" + to + "\",\"why\":\"" + why + "\""
+                + (lot != 0 ? ",\"lot\":\"" + lot + "\"" : "") + "}";
+        }
+
+        // FS-18 build spacing (docs/324 §6.1 build budget; docs/355 §8.9): approach rebuilds (KNear) leave this queue at most
+        // PerFrame a sim frame and GapFrames frames apart, on screen first, then nearest, then id (TTV order, deterministic).
+        // Wake-first kinds never wait: they must run before EA's code. The unit is one whole rebuild. needs ME-7: which part
+        // of a rebuild to spread (engine create, AddInitialObjects, OnStartup; docs/325 §3) comes from the native-create split.
+        // No real-time input (docs/922 §3.3), so docs/324's "none after a > 25 ms frame" is not built.
+        public struct Cand { public ulong Id; public bool OnScreen; public int DistCm; }
+        public int PerFrame = 1, GapFrames = 3, SpacedOut;
+        long mLastBuild = long.MinValue / 2;
+        public List<ulong> Space(List<Cand> due, long frame)
+        {
+            due.Sort(delegate (Cand a, Cand b)
+            {
+                if (a.OnScreen != b.OnScreen) return a.OnScreen ? -1 : 1;
+                if (a.DistCm != b.DistCm) return a.DistCm < b.DistCm ? -1 : 1;
+                return a.Id.CompareTo(b.Id);
+            });
+            List<ulong> go = new List<ulong>();
+            if (frame - mLastBuild >= GapFrames) for (int i = 0; i < due.Count && go.Count < PerFrame; i++) go.Add(due[i].Id);
+            if (go.Count > 0) mLastBuild = frame;
+            SpacedOut += due.Count - go.Count;
+            return go;
+        }
+
         public interface IOps
         {
             bool HasSim(ulong id);          // the description has a Sim object (any path)

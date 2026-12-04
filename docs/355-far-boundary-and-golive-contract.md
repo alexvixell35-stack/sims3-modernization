@@ -583,6 +583,28 @@ Open for the owner:
 - Overwatch's installer setting `mRecoverMissingSims` off with `farsimt4` (docs/328) stays a second layer; Overwatch is
   not in the test setup.
 
+### 8.9 Decisions taken by FS-18 (2026-12-04; PENDING RX-9 SIGN-OFF; the owner may override each)
+
+FS-18 (docs/340 §6.5) runs under `farsimt4` (default off); the career drift also needs `farsimdrift` (default off).
+Counters 6140-6159 (docs/registry.md). Built, NOT RUN.
+
+| # | Decision | Basis |
+|---|---|---|
+| Where the inventory lives | On the Sim object: `Sim` holds an `InventoryComponent`; its `Dispose` calls `Inventory.Dispose`, which runs `DestroyItems`. So `Sim.Destroy` at the demote destroyed every item and EA's `Rematerialize` (`Instantiate` with `addInitialObjects`) seeded fresh ones, partly by the script RNG (`SeedNPCInventory`: books, umbrellas, trait items). The description keeps only `mInventoryItemsWhileInPassport` | [verified, decompiled `InventoryComponent.Dispose`, `Inventory.Dispose`, `Sim.AddInitialObjects`, `SeedNPCInventory`] |
+| Inventory rule | At the demote, before the placeholder: EA's `Inventory.DestroyInventoryAndStoreInList` (it removes every item and returns the list; despite its name it destroys none). We hold the list while there is no Sim: the items are in no inventory and not in the world, so no EA owner path reaches them. The rebuild runs `Rematerialize`'s four steps (`Instantiate(position, addInitialObjects: false)`, facing, `AttemptToPutInSafeLocation`, outfit) and then destroys the placeholder. After that, EA's `RestoreInventoryFromList` puts the same objects back. An item that does not fit is destroyed by EA's rule and counted lost (6142, must be 0). If the rebuild leaves no Sim, the items go to the household's family inventory; with none, they are destroyed and counted, so nothing far reaches the `.sims3`. A demote whose inventory does not empty is refused for that park episode (6143). This is docs/324 §5.6 item 4 without a saved holder: every placeholder is rebuilt before a save (§8.7) | [verified bodies of both EA methods]; docs/324 §5.6 |
+| Build spacing | Approach rebuilds (`KNear`) leave `FarSimT4Core.Space`: at most 1 a sim frame, 3 sim frames apart (docs/324 §6.1: one instantiation per 3 sim frames), on screen first, then nearest, then id. Wake-first kinds (level change, due alarm, story entry, flush, scope, foreign build) never wait: they must run before EA's code. docs/324's "none after a > 25 ms frame" is not built, because a real-time input is not allowed in a decision (docs/922 §3.3). **Needs ME-7:** which part of a rebuild to spread (engine create, `AddInitialObjects`, `OnStartup`; docs/325 §3) comes from the native-create split (branch `feature/me7-create-split-1204`); until then one whole rebuild is the unit | docs/324 §6.1; docs/922 §3.3 |
+| Sidecar log | One docs/343 `E` line per demote (`from` the far state, `to` `T4`, `why` `far`, `lot` the home lot) and per restore (`T4` to `Live`, or `Gone` with no Sim; `why` = the wake kind: `level`, `alarm`, `story`, `near`, `flush`, `scope`, `build`, or `p4`). `ti` continues the far record's index. One `D` line `careerDrift` per drift write. The transport (op 51, FO-5, branch `feature/fo5-sidecar-native-1204`) is not on this branch, so the lines go to `DiagLine` as `farsimt4: sidecar <line>` in ts3native.log | docs/343 §3.2 |
+| Career drift | Only with `farsimdrift`, only for a `Career`. For the midnights spent as a placeholder (at most 14, `FarSimLiveCore.DriftDays`), the sum of `FarSimModel.CareerDriftDay` (one seeded step of -10..+10 per day, docs/324 §2.7) is applied once at the restore through EA's `Career.AddPerformance`: clamp -100..100, the set-object multiplier on gains, no promotion or demotion check. A level change after the write counts 6149 (must be 0). No level setter is ever called (RX-6, docs/922 §4.3 rule 1). Parked (T3) days get no drift: the Sim keeps its body, and FS-8 wakes it for every shift (docs/345 §6.4). The sign is seeded, not "toward the level average from the mood at snap"; §10 P1 calibration tunes it | [verified `Career.AddPerformance` body]; docs/345 §6.4 |
+| Vanilla check | EA's own performance update (`Career.UpdatePerformance`) returns at once for an NPC (`createdSim.IsNPC`), so a vanilla NPC's performance changes only through story progression or a level change. The drift is the model's decision 3 (docs/324 §11), not a vanilla equivalent | [verified, decompiled `Career.UpdatePerformance`] |
+| Days worked | EA has no days-worked counter or setter on `Career` / `Occupation` (member search: only `Daycare.mWeekendDaysWorkedThisWeek` and `TraitTipsManager` constants). `Occupation.mDaysOff` (paid days off) has no public setter. Gap recorded; nothing is written | [verified member search] |
+| Repro | `farsim-fs18-life`: the lowest-id placeholder's stretch moved back 2 sim-days (test only), camera to its home lot; the same inventory objects come back, the drift is applied once, the level is kept, the restore `E` line is in the answer | - |
+
+Open for the owner:
+
+- Items held outside any inventory are still in EA's object list. A global object query that does not test `InWorld` or
+  an inventory parent could see them. No such sweep was found for NPC-owned items, but none was searched for.
+- The ME-7 split decides whether a rebuild is spread in parts; the queue's cap and gap are constants until then.
+
 ## 9. 4x and streamed worlds
 
 - The near detector's cost follows the machine-owned places inside the scan box, not the town: a 4x world with

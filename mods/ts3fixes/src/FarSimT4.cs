@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Reflection;
 using Sims3.Gameplay;
+using Sims3.Gameplay.Abstracts;
 using Sims3.Gameplay.Actors;
 using Sims3.Gameplay.CAS;
 using Sims3.Gameplay.Careers;
@@ -31,7 +32,7 @@ namespace Ts3Fixes
     //     story entry (Household.Add / Remove incl. death, job join / leave incl. the career cleanup, AgeUp.Execute).
     //     Careers with the work-day-end and beeper throw sites (Medical, LawEnforcement: C-a, C-c, W-1, W-2) and elders (P6)
     //     are never demoted; teens and younger neither (M1 prom). Pregnant, situations, services, ties: FsExcl.
-    //   - Rebuild by the frame: inside R_far of a viewer point or on screen (2 a frame), scope (the description joined the
+    //   - Rebuild by the frame: inside R_far of a viewer point or on screen (FS-18 spacing: 1 per 3 sim frames), scope (the description joined the
     //     active household), aged out of young adult / adult, invalid. P4: a Sim built by any other path (household switch,
     //     moving, prom, NRaas) drops our record and destroys our placeholder.
     //   - Save (docs/340 §3 L2 save rule, docs/355 §8.1 P2): every placeholder is rebuilt before EA's save and before travel;
@@ -54,9 +55,27 @@ namespace Ts3Fixes
     // Sim keeps its body: Instantiate returns it; a destroy or reset of it is FS-7's T15 / T24 (FarSimPark.cs FpAbandon).
     // Counters [6130-6139]: foreign builds taken over / of them from an NRaas frame / from EA's Rematerialize of our
     // placeholder / NRaas assemblies with RecoverMissingSimTask / with the Instantiation helper; 6135-6139 spare.
+    // FS-18 (docs/340 §6.5, decisions docs/355 §8.9, same switch and sign-off):
+    //   - Inventory: it lives on the Sim object (InventoryComponent; Sim.Destroy disposes it and Inventory.Dispose destroys
+    //     the items) [verified, decompiled]. At the demote EA's Inventory.DestroyInventoryAndStoreInList takes every item out
+    //     (removed, not destroyed); the list is ours while there is no Sim, so no EA owner path reaches the items (in no
+    //     inventory, not in the world). The rebuild is EA's Rematerialize steps with addInitialObjects false (no fresh seed
+    //     items) and EA's RestoreInventoryFromList puts the same objects back. A demote is refused when the inventory does not
+    //     empty. No Sim after a rebuild: the household's family inventory, else destroyed (EA's own rule) and counted lost.
+    //   - Build spacing: approach rebuilds go through FarSimT4Core.Space (one per 3 sim frames, TTV order); needs ME-7 for
+    //     the part split. Wake-first kinds never wait.
+    //   - Sidecar log: one docs/343 E line per demote and restore, one D line per career drift. The transport (op 51, FO-5,
+    //     branch feature/fo5-sidecar-native-1204) is not on this branch: the lines go to DiagLine as "farsimt4: sidecar <line>".
+    //   - Career drift (farsimdrift on): FarSimLiveCore.CareerDrift over the midnights spent as a placeholder, applied once at
+    //     the restore by EA's Career.AddPerformance (clamp -100..100, no promotion or demotion check: RX-6) [verified]. Parked
+    //     (T3) days get none (docs/345 §6.4: the body is kept; farsimwork's FarWork is not built). EA has no days-worked
+    //     counter or setter on Career / Occupation (member search): that gap is recorded, nothing is written.
+    // Counters [6140-6159]: inventory items held now / put back / must be 0: lost / demotes refused, inventory not emptied /
+    // approach rebuilds spaced out (frame waits) / sidecar lines / career drifts applied / their points (sum of |v|) / drifts
+    // skipped (farsimdrift off, no Career) / must be 0: a level change after a drift write; 6150-6159 spare.
     public static partial class Fixes
     {
-        const int kFt4 = 6040, kFt4LogCap = 20, kFt4PerFrame = 2, kFt4GapCm = 5000, kFt4DwellMin = 30;
+        const int kFt4 = 6040, kFt4LogCap = 20, kFt4GapCm = 5000, kFt4DwellMin = 30;
         static readonly FarSimT4Core sFt4 = new FarSimT4Core();
         static readonly Dictionary<ulong, SimDescription> sFt4Desc = new Dictionary<ulong, SimDescription>();
         static readonly Dictionary<ulong, Sim.Placeholder> sFt4Ph = new Dictionary<ulong, Sim.Placeholder>();
@@ -68,6 +87,12 @@ namespace Ts3Fixes
         static readonly List<ulong> sFt4Own = new List<ulong>();  // ids inside our own rebuild (their Instantiate is ours)
         static readonly int[] sFt4Callers = new int[3];
         static int sFt4NrRec = -1, sFt4NrInst, sFt4NrLines;
+        const int kFt4c = 6140;
+        sealed class Ft4X { public List<InventoryItem> Inv; public int InvN; public uint Ep, Ti; public long Since; public ulong Lot; public string Last; }
+        static readonly Dictionary<ulong, Ft4X> sFt4X = new Dictionary<ulong, Ft4X>();
+        static readonly Dictionary<ulong, long> sFt4InvNo = new Dictionary<ulong, long>();  // id -> park episode whose inventory did not empty
+        static int sFt4Why, sFt4InvHeld, sFt4InvBack, sFt4InvLost, sFt4InvRefused, sFt4Side, sFt4Drifts, sFt4DriftPts, sFt4DriftSkip, sFt4DriftLevel;
+        static long sFt4FrameNo;
         static FieldInfo sFt4DescF;
 
         static bool Ft4On() { return ShortcutOn("farsimt4") && FsoLive() && ShortcutOn("farhold"); }
@@ -86,16 +111,22 @@ namespace Ts3Fixes
                 sFt4Own.Add(id);  // FS-17: this build is ours
                 try
                 {
-                    if (sFt4Ph.TryGetValue(id, out p) && p != null && !p.HasBeenDestroyed) p.Rematerialize();  // EA's path (P5)
-                    else if (d.CreatedSim == null && d.IsValidDescription)
+                    // EA's Placeholder.Rematerialize steps (P5) with addInitialObjects false: the held inventory goes back in
+                    // Forget (FS-18), so no fresh seed items. Our placeholder destroyed by someone else (lot reset?): the last spot.
+                    bool live = sFt4Ph.TryGetValue(id, out p) && p != null && !p.HasBeenDestroyed;
+                    if (d.CreatedSim == null && d.IsValidDescription)
                     {
-                        // shortcut: our placeholder object was destroyed by someone else (lot reset?); same EA entry at the last spot
                         Vector3 at;
-                        sFt4Pos.TryGetValue(id, out at);
-                        sFt4Fallback++;
-                        Sim s = d.Instantiate(at);
-                        if (s != null) s.AttemptToPutInSafeLocation(false);
+                        if (live) at = p.Position; else { sFt4Pos.TryGetValue(id, out at); sFt4Fallback++; }
+                        Sim s = d.Instantiate(at, false);
+                        if (s != null)
+                        {
+                            if (live) s.SetForward(p.ForwardVector);
+                            s.AttemptToPutInSafeLocation(false);
+                            s.SwitchToOutfitWithoutSpin(Sim.ClothesChangeReason.GettingOutOfBath);
+                        }
                     }
+                    if (live) p.Destroy();
                 }
                 finally { sFt4Own.Remove(id); }
                 return d.CreatedSim != null;
@@ -104,7 +135,8 @@ namespace Ts3Fixes
             {
                 Sim.Placeholder p;
                 if (sFt4Ph.TryGetValue(id, out p) && p != null && !p.HasBeenDestroyed) { try { p.Destroy(); } catch (Exception) { } }
-                sFt4Ph.Remove(id); sFt4Desc.Remove(id); sFt4Pos.Remove(id);
+                try { Ft4Back(id); } catch (Exception) { sFt4.Errors++; }
+                sFt4Ph.Remove(id); sFt4Desc.Remove(id); sFt4Pos.Remove(id); sFt4X.Remove(id);
             }
         }
 
@@ -117,6 +149,7 @@ namespace Ts3Fixes
             try
             {
                 if (!sFt4.Has(d.SimDescriptionId)) return;
+                sFt4Why = kind;
                 int r = sFt4.Wake(d.SimDescriptionId, kind, sFt4Ops);
                 if (r == 2 || (r == 1 && sFt4Lines++ < kFt4LogCap))
                     ShortcutLog("farsimt4: " + d.FullName + (r == 1 ? " rebuilt before " : " has no Sim after the rebuild before ") + T4.kKName[kind] + (r == 2 ? " (conflict, must be 0)" : ""));
@@ -196,13 +229,13 @@ namespace Ts3Fixes
         // Save (DisposeSaveHook, via FpSaveFlush), travel and switch off (via FpUnparkAll): every placeholder rebuilt first.
         static void Ft4Flush(bool save)
         {
-            if (save) sFt4Flushes++; else sFt4Tried.Clear();
+            if (save) sFt4Flushes++; else { sFt4Tried.Clear(); sFt4InvNo.Clear(); }
             if (sFt4.Count == 0) { Ft4Counters(); return; }
             int left;
             try
             {
-                if (GameStates.IsGameShuttingDown || GameStates.IsWorldShuttingDown) { sFt4.Reset(sFt4Ops); left = 0; }  // world quit
-                else left = sFt4.Flush(sFt4Ops, save);
+                if (GameStates.IsGameShuttingDown || GameStates.IsWorldShuttingDown) { sFt4Why = -2; sFt4.Reset(sFt4Ops); left = 0; }  // world quit
+                else { sFt4Why = T4.KFlush; left = sFt4.Flush(sFt4Ops, save); }
             }
             catch (Exception) { sFt4.Errors++; left = sFt4.Count; }
             if (left != 0) ShortcutLog("farsimt4: " + left + " description(s) with no Sim after the " + (save ? "save" : "unpark") + " flush (must be 0)");
@@ -218,7 +251,8 @@ namespace Ts3Fixes
             {
                 Ft4NraasScan();
                 if (!on || sFs == null) { Ft4Flush(false); return; }  // farsimt4, farsimt3 or farhold switched off
-                int budget = kFt4PerFrame;
+                List<T4.Cand> near = new List<T4.Cand>();
+                sFt4FrameNo++;
                 Household act = Household.ActiveHousehold;
                 foreach (ulong id in sFt4.Ids())
                 {
@@ -227,6 +261,7 @@ namespace Ts3Fixes
                     sFt4Desc.TryGetValue(id, out d);
                     if (d != null && d.CreatedSim != null)
                     {
+                        sFt4Why = -1;
                         if (sFt4.Built(id, sFt4Ops) && sFt4Lines++ < kFt4LogCap) ShortcutLog("farsimt4: " + d.FullName + " was built by another path; our placeholder removed (P4)");
                         continue;
                     }
@@ -234,9 +269,15 @@ namespace Ts3Fixes
                     Vector3 at = live ? p.Position : sFt4Pos.ContainsKey(id) ? sFt4Pos[id] : Vector3.Zero;
                     int k = T4.MustWake(d != null && d.IsValidDescription, d == null || d.Household == act, Ft4AgeOk(d),
                         live && World.IsObjectOnScreen(p.ObjectId), FsDistCm(at), sFs.C.FarRadiusCm);
-                    if (k < 0 || (k == T4.KNear && budget-- <= 0)) continue;
+                    if (k < 0) continue;
+                    if (k == T4.KNear) { T4.Cand c = new T4.Cand(); c.Id = id; c.OnScreen = live && World.IsObjectOnScreen(p.ObjectId); c.DistCm = FsDistCm(at); near.Add(c); continue; }
                     Ft4Wake(d, k);
-                    if (d == null) sFt4.Built(id, sFt4Ops);  // no description: nothing to rebuild, the refs go
+                    if (d == null) { sFt4Why = -1; sFt4.Built(id, sFt4Ops); }  // no description: nothing to rebuild, the refs go
+                }
+                foreach (ulong id in sFt4.Space(near, sFt4FrameNo))  // FS-18 build spacing
+                {
+                    SimDescription d;
+                    if (sFt4Desc.TryGetValue(id, out d)) Ft4Wake(d, T4.KNear);
                 }
                 if (sFpCore == null) return;
                 foreach (ulong id in Fp.Ids())
@@ -245,8 +286,9 @@ namespace Ts3Fixes
                     if (!sFpSims.TryGetValue(id, out s) || s == null || s.HasBeenDestroyed || !FpAsleep(s)) continue;
                     FM.Rec r = sFs.Find(id);
                     int why = T4.Eligible(Ft4Facts(s, r, now), sFt4.Has(id));
-                    if (why == T4.ROk) { Ft4Demote(s, id, now); break; }  // one a frame
                     long ep = r != null ? r.EnteredAt : -1, seen;
+                    if (why == T4.ROk && !(sFt4InvNo.TryGetValue(id, out seen) && seen == ep)) { Ft4Demote(s, id, now, r); break; }  // one a frame
+                    if (why == T4.ROk) continue;  // inventory did not empty this park episode (FS-18)
                     if (why == T4.RSeen || why == T4.RDwell || (sFt4Tried.TryGetValue(id, out seen) && seen == ep)) continue;  // waits are normal; a refusal counts once a park episode
                     sFt4Tried[id] = ep;
                     sFt4.Refuse(why);
@@ -278,19 +320,35 @@ namespace Ts3Fixes
         }
 
         // DoDematerialize's tail on a parked Sim (P1-P3): placeholder at the Sim's spot, FS-7 / FS-8 undone, Sim destroyed.
-        static void Ft4Demote(Sim s, ulong id, long now)
+        static void Ft4Demote(Sim s, ulong id, long now, FM.Rec r)
         {
             SimDescription d = s.SimDescription;
             Sim.Placeholder p = null;
+            Ft4X x = new Ft4X();
+            Inventory inv = s.Inventory;
             try
             {
                 FieldInfo f = Ft4DescField();
-                p = f != null ? Sim.Placeholder.CreatePlaceholder(s) : null;
-                if (p == null) { sFt4.Errors++; return; }
+                if (f == null) { sFt4.Errors++; return; }
+                if (inv != null)
+                {
+                    x.Inv = inv.DestroyInventoryAndStoreInList();  // FS-18: every item out (removed, not destroyed), ours while there is no Sim
+                    if (!inv.IsEmpty)
+                    {
+                        inv.RestoreInventoryFromList(x.Inv);
+                        sFt4InvRefused++; sFt4InvNo[id] = r != null ? r.EnteredAt : -1;  // once a park episode: a parked Sim's inventory does not change
+                        return;
+                    }
+                }
+                x.InvN = x.Inv != null ? x.Inv.Count : 0;
+                p = Sim.Placeholder.CreatePlaceholder(s);
+                if (p == null) { if (inv != null) inv.RestoreInventoryFromList(x.Inv); x.Inv = null; sFt4.Errors++; return; }
                 f.SetValue(p, d);  // as RunDematerialize
-                sFt4Desc[id] = d; sFt4Ph[id] = p; sFt4Pos[id] = s.Position;
+                x.Ep = r != null ? r.Ep : 0; x.Ti = r != null ? r.Ti : 0; x.Since = now; x.Lot = d.LotHome != null ? d.LotHome.LotId : 0;
+                sFt4Desc[id] = d; sFt4Ph[id] = p; sFt4Pos[id] = s.Position; sFt4X[id] = x; sFt4InvHeld += x.InvN;
                 Fp.Drop(id, FpOpsFor(s)); sFpSims.Remove(id);  // unhide, SimUpdate back, FS-8 row released while the object id is valid
                 sFt4.Held(id, now);
+                Ft4Sidecar(T4.ELine(now, id, x.Ti, r != null ? FM.kStateName[r.State] : "FarHome", "T4", "far", x.Lot));
                 s.Destroy();  // the parked task's finally (FpAbandon) finds nothing parked; FsGonePoll drops the record (T24)
                 if (sFt4Force > 0) sFt4Force--;
                 if (sFt4Lines++ < kFt4LogCap) ShortcutLog("farsimt4: " + d.FullName + " is a placeholder on the home lot (T4)");
@@ -299,10 +357,62 @@ namespace Ts3Fixes
             catch (Exception)
             {
                 sFt4.Errors++;
-                if (sFt4.Has(id)) Ft4Wake(d, T4.KScope);
-                else if (p != null && !p.HasBeenDestroyed) { try { if (d.CreatedSim == null) p.Rematerialize(); else p.Destroy(); } catch (Exception) { } }
+                if (sFt4.Has(id)) Ft4Wake(d, T4.KScope);  // Forget puts the items back
+                else
+                {
+                    if (sFt4X.Remove(id)) sFt4InvHeld -= x.InvN;
+                    sFt4Desc.Remove(id); sFt4Ph.Remove(id); sFt4Pos.Remove(id);
+                    if (x.Inv != null && !s.HasBeenDestroyed && inv != null) { try { inv.RestoreInventoryFromList(x.Inv); } catch (Exception) { } }
+                    if (p != null && !p.HasBeenDestroyed) { try { if (d.CreatedSim == null) p.Rematerialize(); else p.Destroy(); } catch (Exception) { } }
+                }
             }
             Ft4Counters();
+        }
+
+        static void Ft4Sidecar(string line) { sFt4Side++; DiagLine("farsimt4: sidecar " + line); }  // docs/343 line; FO-5's op 51 is not on this branch
+
+        // FS-18 restore side, from Forget (after our rebuild, P4, a flush or quit): inventory back, career drift, sidecar line.
+        static void Ft4Back(ulong id)
+        {
+            Ft4X x;
+            if (!sFt4X.TryGetValue(id, out x)) return;
+            sFt4X.Remove(id);
+            sFt4InvHeld -= x.InvN;
+            if (sFt4Why == -2) return;  // world quit: the world and the held items go; a save before it was flushed
+            SimDescription d;
+            sFt4Desc.TryGetValue(id, out d);
+            Sim s = d != null ? d.CreatedSim : null;
+            if (x.Inv != null)
+            {
+                List<InventoryItem> keep = new List<InventoryItem>();
+                foreach (InventoryItem it in x.Inv) if (it != null && it.Object != null && !it.Object.HasBeenDestroyed) keep.Add(it); else sFt4InvLost++;
+                Inventory to = s != null && s.Inventory != null ? s.Inventory
+                    : d != null && d.Household != null && d.Household.SharedFamilyInventory != null ? d.Household.SharedFamilyInventory.Inventory : null;
+                if (to != null) to.RestoreInventoryFromList(keep);  // EA's rule: an item that does not fit is destroyed
+                foreach (InventoryItem it in keep)
+                {
+                    if (to == null) it.Object.Destroy();  // no Sim and no family inventory: nothing far may reach the .sims3
+                    if (to == null || it.Object.HasBeenDestroyed) sFt4InvLost++; else sFt4InvBack++;
+                }
+            }
+            if (s != null) Ft4Drift(id, d, x);
+            x.Last = T4.ELine(SimClock.CurrentTicks, id, x.Ti + 1, "T4", s != null ? "Live" : "Gone", sFt4Why >= 0 && sFt4Why < T4.kK ? T4.kKWhy[sFt4Why] : "p4", x.Lot);
+            if (id == sFt4TId) sFt4TLine = x.Last;
+            Ft4Sidecar(x.Last);
+        }
+
+        // FS-18 career drift (farsimdrift): the placeholder stretch's model drift, once, through EA's performance setter.
+        static void Ft4Drift(ulong id, SimDescription d, Ft4X x)
+        {
+            Career c = d.Occupation as Career;
+            if (!ShortcutOn("farsimdrift") || c == null || sFs == null) { sFt4DriftSkip++; return; }
+            int days, v = FarSimLiveCore.CareerDrift(sFs.C.WorldSeed, id, x.Ep, x.Since, SimClock.CurrentTicks, sFs.C.TicksPerDay, kFsDriftDaysMax, out days);
+            if (days == 0 || v == 0) return;
+            int lvl = c.CareerLevel;
+            c.AddPerformance(v);  // clamp -100..100, no promotion or demotion check (RX-6, docs/347 §1.1)
+            if (c.CareerLevel != lvl) sFt4DriftLevel++;
+            sFt4Drifts++; sFt4DriftPts += Math.Abs(v);
+            Ft4Sidecar(FM.DLine(id, 0, "careerDrift", v));
         }
 
         static void Ft4Counters()
@@ -317,6 +427,8 @@ namespace Ts3Fixes
             k[kFt4 + 14] = refused; k[kFt4 + 15] = t.Refused[T4.RPlayer]; k[kFt4 + 16] = sFt4Fallback; k[kFt4 + 17] = sFt4Flushes;
             k[kFt4b] = t.Woke[T4.KBuild]; k[kFt4b + 1] = sFt4Callers[T4.CNraas]; k[kFt4b + 2] = sFt4Callers[T4.CPlaceholder];
             k[kFt4b + 3] = Math.Max(0, sFt4NrRec); k[kFt4b + 4] = sFt4NrInst;
+            k[kFt4c] = sFt4InvHeld; k[kFt4c + 1] = sFt4InvBack; k[kFt4c + 2] = sFt4InvLost; k[kFt4c + 3] = sFt4InvRefused; k[kFt4c + 4] = t.SpacedOut;
+            k[kFt4c + 5] = sFt4Side; k[kFt4c + 6] = sFt4Drifts; k[kFt4c + 7] = sFt4DriftPts; k[kFt4c + 8] = sFt4DriftSkip; k[kFt4c + 9] = sFt4DriftLevel;
         }
 
         // ---- harness check -------------------------------------------------------------------------------------------
@@ -327,6 +439,9 @@ namespace Ts3Fixes
         static ulong sFt4TId;
         static SimDescription sFt4TDesc;
         static Sim.Placeholder sFt4TPh;
+        static string sFt4TLine;
+        static List<ulong> sFt4TInv;
+        static int sFt4TExp, sFt4TLvl, sFt4TDrifts, sFt4TLost;
         static int sFt4TBase, sFt4TConf;
 
         public static string FarSimT4Check(string what)
@@ -369,6 +484,44 @@ namespace Ts3Fixes
                 string c = sFt4NrRec + " with RecoverMissingSimTask, " + sFt4NrInst + " with Instantiation, of " + asm + " NRaas assemblies loaded";
                 if (asm == 0) return "as expected: N/A, no NRaas assembly loaded (hollow)" + tail;
                 return (sFt4NrRec >= 0 && sFt4NrInst > 0 ? "as expected: " : "WRONG: ") + c + tail;
+            }
+            if (mode == "life-arm")
+            {
+                // FS-18: the lowest-id placeholder, its stretch moved back N days (test only), then the camera to its home lot
+                sFt4TId = 0; sFt4TLine = null;
+                foreach (ulong id in sFt4.Ids()) if (sFt4X.ContainsKey(id)) { sFt4TId = id; break; }
+                if (sFt4TId == 0 || sFs == null) return "armed: no held placeholder" + tail;
+                SimDescription t = sFt4TDesc = sFt4Desc[sFt4TId];
+                Ft4X x = sFt4X[sFt4TId];
+                int days = w.Length > 1 ? int.Parse(w[1]) : 2, nd;
+                x.Since -= days * sFs.C.TicksPerDay;
+                sFt4TInv = new List<ulong>();
+                if (x.Inv != null) foreach (InventoryItem it in x.Inv) sFt4TInv.Add(it.Object.ObjectId.Value);
+                sFt4TInv.Sort();
+                Career c = t.Occupation as Career;
+                sFt4TLvl = c != null ? c.CareerLevel : -1;
+                sFt4TExp = c != null && ShortcutOn("farsimdrift") ? FarSimLiveCore.CareerDrift(sFs.C.WorldSeed, sFt4TId, x.Ep, x.Since, SimClock.CurrentTicks, sFs.C.TicksPerDay, kFsDriftDaysMax, out nd) : 0;
+                sFt4TDrifts = sFt4Drifts; sFt4TLost = sFt4InvLost; sFt4TBase = sFt4.Woke[T4.KNear]; sFt4TConf = sFt4.Conflicts;
+                CameraController.FocusOnLot(t.LotHome.LotId, 20f, 45f, 0f);
+                return "armed: life on " + t.FullName + ", " + sFt4TInv.Count + " items held, stretch " + days + " day(s), model drift " + sFt4TExp + tail;
+            }
+            if (mode == "life")
+            {
+                if (sFt4TId == 0) return "as expected: N/A, nothing was armed (hollow)" + tail;
+                SimDescription d = sFt4TDesc;
+                Sim s = d != null ? d.CreatedSim : null;
+                List<ulong> now = new List<ulong>();
+                if (s != null && s.Inventory != null) foreach (GameObject o in s.Inventory.FindAll<GameObject>(false)) now.Add(o.ObjectId.Value);
+                now.Sort();
+                bool same = now.Count == sFt4TInv.Count;
+                for (int i = 0; same && i < now.Count; i++) same = now[i] == sFt4TInv[i];
+                Career c = d != null ? d.Occupation as Career : null;
+                bool drift = sFt4TExp == 0 ? sFt4Drifts == sFt4TDrifts : sFt4Drifts == sFt4TDrifts + 1;
+                bool ok = s != null && !sFt4.Has(sFt4TId) && sFt4.Woke[T4.KNear] > sFt4TBase && sFt4.Conflicts == sFt4TConf && sFt4.Errors == 0
+                    && same && sFt4InvLost == sFt4TLost && drift && (c == null || c.CareerLevel == sFt4TLvl) && sFt4DriftLevel == 0 && sFt4TLine != null;
+                return (ok ? "as expected: " : "WRONG: ") + (d != null ? d.FullName : "?") + " has a Sim " + (s != null) + ", inventory " + now.Count + " of " + sFt4TInv.Count
+                    + " held items, same objects " + same + ", lost " + (sFt4InvLost - sFt4TLost) + ", career drift " + sFt4TExp + " applied " + (sFt4Drifts - sFt4TDrifts)
+                    + ", level kept " + (c == null || c.CareerLevel == sFt4TLvl) + ", spaced out " + sFt4.SpacedOut + ", sidecar " + (sFt4TLine ?? "none") + tail;
             }
             if (mode == "restore-arm" || mode == "level-arm" || mode == "save-arm" || mode == "rebuild-arm")
             {

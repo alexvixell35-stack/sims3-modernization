@@ -1,0 +1,72 @@
+using System;
+using System.Collections.Generic;
+using Ts3Fixes;
+using C = Ts3Fixes.FarSimT4Core;
+
+// Offline self-check of FS-18 (docs/355 §8.9): the build-spacing queue (FarSimT4Core.Space), the career drift of a placeholder
+// stretch (FarSimLiveCore.CareerDrift over FarSimModel.CareerDriftDay) and the docs/343 E line of a demote / restore.
+// Mutation cases: a queue that ignores the gap or the TTV order, a drift that counts a day twice or leaves its bounds, and an
+// E line with a wrong field order each fail a check.
+static class FarSimT4LifeTest
+{
+    static int fails;
+    static void Check(bool ok, string what) { if (!ok) { fails++; Console.WriteLine("FAIL " + what); } }
+
+    static C.Cand Cand(ulong id, bool on, int dist) { C.Cand c = new C.Cand(); c.Id = id; c.OnScreen = on; c.DistCm = dist; return c; }
+
+    static List<C.Cand> Due() { return new List<C.Cand> { Cand(9, false, 30000), Cand(4, false, 20000), Cand(7, true, 40000), Cand(2, false, 20000) }; }
+
+    static int Main()
+    {
+        // spacing: one a frame, three frames apart, on screen first, then nearest, then id
+        C q = new C();
+        List<ulong> go = q.Space(Due(), 100);
+        Check(go.Count == 1 && go[0] == 7, "on screen first");
+        Check(q.Space(Due(), 101).Count == 0 && q.Space(Due(), 102).Count == 0, "mutation guard: no build inside the gap");
+        go = q.Space(new List<C.Cand> { Cand(9, false, 30000), Cand(4, false, 20000), Cand(2, false, 20000) }, 103);
+        Check(go.Count == 1 && go[0] == 2, "then nearest, ties by id (2 before 4)");
+        Check(q.SpacedOut == 3 + 4 + 4 + 2, "every waiting candidate counted per frame: " + q.SpacedOut);
+        C q2 = new C();
+        q2.PerFrame = 2;
+        go = q2.Space(Due(), 5);
+        Check(go.Count == 2 && go[0] == 7 && go[1] == 2, "per-frame cap 2 takes the first two in TTV order");
+        Check(q2.Space(new List<C.Cand>(), 9).Count == 0, "empty queue");
+        // order does not depend on the input order (determinism)
+        List<C.Cand> rev = Due(); rev.Reverse();
+        Check(new C().Space(rev, 0)[0] == 7 && new C().Space(Due(), 0)[0] == 7, "input order does not change the pick");
+
+        // career drift: per day -10..+10, the same answer on a rerun, the last max days only
+        const ulong seed = 0x9c41d2e07b53a611UL;
+        const long tpd = 1440 * 5;  // any ticks per day
+        bool bounded = true, varied = false;
+        for (uint day = 0; day < 200; day++)
+        {
+            int v = FarSimModel.CareerDriftDay(seed, 77, 3, day);
+            bounded &= v >= -10 && v <= 10;
+            varied |= v != FarSimModel.CareerDriftDay(seed, 77, 3, 0);
+        }
+        Check(bounded && varied, "per-day step inside -10..+10 and not constant");
+        Check(FarSimModel.CareerDriftDay(seed, 77, 3, 5) == FarSimModel.CareerDriftDay(seed, 77, 3, 5), "deterministic");
+        int days;
+        long since = 10 * tpd + 100;
+        int sum = FarSimLiveCore.CareerDrift(seed, 77, 3, since, 13 * tpd + 5, tpd, 14, out days);
+        int want = 0;
+        for (uint d = 11; d <= 13; d++) want += FarSimModel.CareerDriftDay(seed, 77, 3, d);
+        Check(days == 3 && sum == want, "three midnights (days 11..13), each once: " + days + " / " + sum + " vs " + want);
+        Check(FarSimLiveCore.CareerDrift(seed, 77, 3, since, 10 * tpd + 900, tpd, 14, out days) == 0 && days == 0, "no midnight: no drift");
+        FarSimLiveCore.CareerDrift(seed, 77, 3, 0, 40 * tpd, tpd, 14, out days);
+        Check(days == 14, "capped at DriftDaysMax");
+        int a = FarSimLiveCore.CareerDrift(seed, 77, 3, since, 12 * tpd, tpd, 14, out days);
+        int b = FarSimLiveCore.CareerDrift(seed, 77, 3, 12 * tpd + 1, 13 * tpd + 5, tpd, 14, out days);
+        Check(a + b == want, "mutation guard: two stretches split at a restore count each midnight once");
+        Check(FarSimModel.CareerDriftDay(seed, 78, 3, 5) != FarSimModel.CareerDriftDay(seed, 77, 3, 5) || FarSimModel.CareerDriftDay(seed, 78, 3, 6) != FarSimModel.CareerDriftDay(seed, 77, 3, 6), "per-Sim seed");
+
+        // docs/343 E lines: ids and ticks as decimal strings, fields in order, lot optional
+        Check(C.ELine(1834100, 7215113988226514UL, 40, "FarHome", "T4", "far", 12345) == "{\"t\":\"E\",\"ticks\":\"1834100\",\"id\":\"7215113988226514\",\"ti\":40,\"from\":\"FarHome\",\"to\":\"T4\",\"why\":\"far\",\"lot\":\"12345\"}", "demote line");
+        Check(C.ELine(5, 9, 41, "T4", "Live", C.kKWhy[C.KNear], 0) == "{\"t\":\"E\",\"ticks\":\"5\",\"id\":\"9\",\"ti\":41,\"from\":\"T4\",\"to\":\"Live\",\"why\":\"near\"}", "restore line, no lot");
+        Check(C.kKWhy.Length == C.kK, "a why name per wake kind");
+
+        Console.WriteLine(fails == 0 ? "farsimt4life selftest: all checks passed" : "farsimt4life selftest: " + fails + " check(s) FAILED");
+        return fails == 0 ? 0 : 1;
+    }
+}
