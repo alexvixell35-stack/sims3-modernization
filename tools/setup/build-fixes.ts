@@ -782,6 +782,7 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
     <kNpcStallEndHours value="3" />
     <kStreetParkingListen value="True" />
     <kOwElevIdle value="True" />
+    <kOwIdleHome value="False" />
     <kSocialUnlinkEnd value="True" />
     <kPerfJobMissedListener value="True" />
     <kPicnicExit value="True" />

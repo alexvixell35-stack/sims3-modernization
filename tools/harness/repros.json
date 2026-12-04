@@ -178445,6 +178445,38 @@
     ]
   },
   {
+    "id": "owidlehome-natural",
+    "bug": "NRaas Overwatch's StuckCheck resets NPCs that stand idle at home for a sim-day (EA low-LOD design, docs/659) as 'Stationary': destroy and re-make on the same spot, ~5-10 a night in Bridgeport, 50-85 ms each (docs/903)",
+    "fix": "ts3fixes OwIdleHome.cs: owidlehome (default off), docs/903",
+    "save": "Bridgeport new game, no active household, NRaas Overwatch installed; play past two Overwatch alarm hours (05:00 in Bridgeport)",
+    "note": "natural repro: EARLYFIX owresettime (test package with kHitchCauseHooks) shows each owreset Perform line with its caller and the Sim's state; owidlehome lines name the skipped Sims",
+    "expect": "off: owreset Perform lines from StuckCheck for idle-at-home NPCs, owidlehome 'switch off, Overwatch resets it' lines; on: those Sims skipped (owidlehome_skipped > 0), no owreset Perform line for them",
+    "switches": [
+      "owidlehome"
+    ],
+    "steps": [
+      {
+        "cmd": "patches",
+        "args": {
+          "owidlehome": true
+        },
+        "note": "on",
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.OwIdleHomeCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "waitS": 2,
+        "note": "counters after two nights"
+      }
+    ]
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",

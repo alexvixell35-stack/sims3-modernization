@@ -12,6 +12,9 @@
 # +3 2026-11-19, moved to default ON at the 2026-11-20 import (so no longer listed: houseboatlegmemo houseboatgangwayrescue boatroamcap): s128 Isla Paradiso, one load off then on (repro-off/on, roam-off/on), off BROKEN / on FIXED, 0 errors (docs/853 §1).
 # -1 2026-11-25: seasonimposter moved to default ON as a rare-case fix after a static review (docs/44 §6.1, docs/51 §610), so no longer listed.
 
+# +1 2026-12-04: owidlehome (docs/903 §4): Bridgeport natural repro, off (s1302) 20 StuckCheck "Stationary" resets of idle-at-home NPCs in 2 nights, on (s1303) 19 skipped / 0 such resets, 0 errors.
+owidlehome
+
 # ---- excluded (default off, not in the set), by reason
 # docs/686 §46 fridgeshare + fridgesharehh (Dalexlol #768) are ON by default since the 2026-11-28 import (8-Sim A/B and 12-min storm: 0 errors, 0 snaps, 0 clips; gain not proven; Rodney 2026-11-28); household and selected Sims are never unseen (no off-screen instant grab); the log line stays off:
 #   fridgesharelog
