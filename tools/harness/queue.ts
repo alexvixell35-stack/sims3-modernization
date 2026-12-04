@@ -3472,6 +3472,7 @@ function installAgent(src: string): string {
   if (dbp.refuse) throw new Error(`agentPackage ${src} ${dbp.text} (refused before touching the game)`);
   if (dbp.text) console.log(`WARN: agentPackage ${src} ${dbp.text}`);
   if (!agentSaved && existsSync(AGENT_PKG)) { copyFileSync(AGENT_PKG, AGENT_BAK); agentSaved = true; }
+  mkdirSync(join(ROOT, 'build'), { recursive: true }); // a fresh worktree has no build/ (2026-12-04: ENOENT stopped a queue at its first job)
   if (sha(AGENT_PKG) !== sha(p)) copyFileSync(p, AGENT_PKG);
   if (sha(AGENT_PKG) !== sha(p)) throw new Error(`agentPackage ${src}: build/ts3agent.package read-back differs`);
   return sha(p);
