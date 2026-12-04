@@ -42,6 +42,18 @@ namespace Ts3Fixes
     // approach, flush, scope or age (6043-6048) / P4 built by another path / must be 0: conflict (no Sim after a wake-first),
     // left with no Sim when EA saved, errors, placeholder off the home lot / demotes refused (all reasons) / of them player
     // scope / fallback rebuilds (EA placeholder gone) / save flushes.
+    // FS-17 (docs/340 §6.5, decisions docs/355 §8.8, same switch and sign-off): NRaas rebuild copies (MasterController,
+    // ErrorTrap, Register, Overwatch's RecoverMissingSims, the RecoverMissingSimTask and Instantiation helper in every NRaas
+    // assembly) and every EA path end in SimDescription.Instantiate(Vector3, ResourceKey, bool, bool) [verified, docs/324 §4
+    // and §5.6 layer 3]. FarInst's hook there calls Ft4BuildFirst before its own guard: a held description built by anyone
+    // but our rebuild gets our rebuild first (wake kind "foreign build"); EA's body then returns that Sim (its first line
+    // returns CreatedSim). So no copy builds a second Sim or one at its own spot, the placeholder goes with our record, and
+    // the model re-adopts the Sim as Live. The caller is named by stack type names only (FarSimT4Core.Caller); no NRaas
+    // method is patched or called. EA's own Placeholder.Rematerialize of our placeholder: our refs to it are dropped first
+    // (it destroys itself). NRaas assemblies holding the copies are logged once per session by type name. A parked (T3)
+    // Sim keeps its body: Instantiate returns it; a destroy or reset of it is FS-7's T15 / T24 (FarSimPark.cs FpAbandon).
+    // Counters [6130-6139]: foreign builds taken over / of them from an NRaas frame / from EA's Rematerialize of our
+    // placeholder / NRaas assemblies with RecoverMissingSimTask / with the Instantiation helper; 6135-6139 spare.
     public static partial class Fixes
     {
         const int kFt4 = 6040, kFt4LogCap = 20, kFt4PerFrame = 2, kFt4GapCm = 5000, kFt4DwellMin = 30;
@@ -52,6 +64,10 @@ namespace Ts3Fixes
         static readonly Dictionary<ulong, long> sFt4Tried = new Dictionary<ulong, long>();  // id -> park episode already refused (counted once)
         static readonly List<SimDescription> sFt4Due = new List<SimDescription>();
         static int sFt4Lines, sFt4Force, sFt4Flushes, sFt4OffHome, sFt4Fallback;
+        const int kFt4b = 6130;
+        static readonly List<ulong> sFt4Own = new List<ulong>();  // ids inside our own rebuild (their Instantiate is ours)
+        static readonly int[] sFt4Callers = new int[3];
+        static int sFt4NrRec = -1, sFt4NrInst, sFt4NrLines;
         static FieldInfo sFt4DescF;
 
         static bool Ft4On() { return ShortcutOn("farsimt4") && FsoLive() && ShortcutOn("farhold"); }
@@ -67,16 +83,21 @@ namespace Ts3Fixes
                 SimDescription d;
                 Sim.Placeholder p;
                 if (!sFt4Desc.TryGetValue(id, out d) || d == null) return false;
-                if (sFt4Ph.TryGetValue(id, out p) && p != null && !p.HasBeenDestroyed) p.Rematerialize();  // EA's path (P5)
-                else if (d.CreatedSim == null && d.IsValidDescription)
+                sFt4Own.Add(id);  // FS-17: this build is ours
+                try
                 {
-                    // shortcut: our placeholder object was destroyed by someone else (lot reset?); same EA entry at the last spot
-                    Vector3 at;
-                    sFt4Pos.TryGetValue(id, out at);
-                    sFt4Fallback++;
-                    Sim s = d.Instantiate(at);
-                    if (s != null) s.AttemptToPutInSafeLocation(false);
+                    if (sFt4Ph.TryGetValue(id, out p) && p != null && !p.HasBeenDestroyed) p.Rematerialize();  // EA's path (P5)
+                    else if (d.CreatedSim == null && d.IsValidDescription)
+                    {
+                        // shortcut: our placeholder object was destroyed by someone else (lot reset?); same EA entry at the last spot
+                        Vector3 at;
+                        sFt4Pos.TryGetValue(id, out at);
+                        sFt4Fallback++;
+                        Sim s = d.Instantiate(at);
+                        if (s != null) s.AttemptToPutInSafeLocation(false);
+                    }
                 }
+                finally { sFt4Own.Remove(id); }
                 return d.CreatedSim != null;
             }
             public void Forget(ulong id)
@@ -102,6 +123,57 @@ namespace Ts3Fixes
             }
             catch (Exception) { sFt4.Errors++; }
             Ft4Counters();
+        }
+
+        // FS-17, from FarInst's SimDescription.Instantiate hook before anything else: a held description built by anyone but
+        // our rebuild is rebuilt by us first; EA's body then returns that Sim.
+        internal static void Ft4BuildFirst(SimDescription sd)
+        {
+            if (sFt4.Count == 0 || sd == null || sd.CreatedSim != null) return;
+            ulong id = sd.SimDescriptionId;
+            if (!sFt4.Has(id) || sFt4Own.Contains(id)) return;
+            string who = "?";
+            int c = T4.COther;
+            try
+            {
+                System.Diagnostics.StackTrace st = new System.Diagnostics.StackTrace(1, false);
+                int n = st.FrameCount;
+                string[] types = new string[n], methods = new string[n];
+                for (int i = 0; i < n; i++)
+                {
+                    MethodBase m = st.GetFrame(i).GetMethod();
+                    types[i] = m != null && m.DeclaringType != null ? m.DeclaringType.FullName : null;
+                    methods[i] = m != null ? m.Name : null;
+                }
+                c = T4.Caller(types, methods, out who);
+            }
+            catch (Exception) { sFt4.Errors++; }
+            sFt4Callers[c]++;
+            if (c == T4.CPlaceholder) sFt4Ph.Remove(id);  // EA's Rematerialize destroys it after this call; our rebuild takes the fallback
+            if (sFt4NrLines++ < kFt4LogCap) ShortcutLog("farsimt4: Instantiate of placeholder " + sd.FullName + " from " + who + ": our rebuild first (FS-17)");
+            Ft4Wake(sd, T4.KBuild);
+        }
+
+        // FS-17: NRaas assemblies that hold a rebuild copy, by type name only; once a session (assemblies never unload).
+        static void Ft4NraasScan()
+        {
+            if (sFt4NrRec >= 0) return;
+            sFt4NrRec = 0;
+            try
+            {
+                List<Assembly> l = new List<Assembly>();
+                foreach (Assembly a in AppDomain.CurrentDomain.GetAssemblies()) if (a.GetName().Name.StartsWith("NRaas")) l.Add(a);
+                l.Sort(delegate (Assembly x, Assembly y) { return string.CompareOrdinal(x.FullName, y.FullName); });  // log order independent of load order
+                foreach (Assembly a in l)
+                {
+                    bool rec = a.GetType("NRaas.CommonSpace.Tasks.RecoverMissingSimTask") != null, inst = a.GetType("NRaas.CommonSpace.Helpers.Instantiation") != null;
+                    if (!rec && !inst) continue;
+                    if (rec) sFt4NrRec++;
+                    if (inst) sFt4NrInst++;
+                    DiagLine("farsimt4: NRaas copy in " + a.GetName().Name + ": RecoverMissingSimTask " + (rec ? "yes" : "no") + ", Instantiation " + (inst ? "yes" : "no") + "; not patched, a placeholder build is caught at SimDescription.Instantiate (FS-17)");
+                }
+            }
+            catch (Exception) { sFt4.Errors++; }
         }
 
         // Hook A (FarHoldSims.cs FhsHeap.Owner): a due alarm whose owner is a held description or its occupation. Collected
@@ -144,6 +216,7 @@ namespace Ts3Fixes
             if (!on && sFt4.Count == 0) return;
             try
             {
+                Ft4NraasScan();
                 if (!on || sFs == null) { Ft4Flush(false); return; }  // farsimt4, farsimt3 or farhold switched off
                 int budget = kFt4PerFrame;
                 Household act = Household.ActiveHousehold;
@@ -237,19 +310,23 @@ namespace Ts3Fixes
             int[] k = PatchCounters();
             T4 t = sFt4;
             k[kFt4] = t.Count; k[kFt4 + 1] = t.Demotes; k[kFt4 + 2] = t.Restores;
-            for (int i = 0; i < T4.kK; i++) k[kFt4 + 3 + i] = t.Woke[i];
+            for (int i = 0; i < T4.KBuild; i++) k[kFt4 + 3 + i] = t.Woke[i];
             k[kFt4 + 9] = t.Foreign; k[kFt4 + 10] = t.Conflicts; k[kFt4 + 11] = t.LeftAtSave; k[kFt4 + 12] = t.Errors; k[kFt4 + 13] = sFt4OffHome;
             int refused = 0;
             for (int i = 1; i < T4.kR; i++) refused += t.Refused[i];
             k[kFt4 + 14] = refused; k[kFt4 + 15] = t.Refused[T4.RPlayer]; k[kFt4 + 16] = sFt4Fallback; k[kFt4 + 17] = sFt4Flushes;
+            k[kFt4b] = t.Woke[T4.KBuild]; k[kFt4b + 1] = sFt4Callers[T4.CNraas]; k[kFt4b + 2] = sFt4Callers[T4.CPlaceholder];
+            k[kFt4b + 3] = Math.Max(0, sFt4NrRec); k[kFt4b + 4] = sFt4NrInst;
         }
 
         // ---- harness check -------------------------------------------------------------------------------------------
-        // Repros farsim-fs16-placeholder, farsim-fs16-level, farsim-fs16-save, farsim-fs16-household: after FarSimCorrectCheck
+        // Repros farsim-fs16-placeholder, farsim-fs16-level, farsim-fs16-save, farsim-fs16-household, farsim-fs17-rebuild
+        // ("rebuild-arm" = EA's InstantiateOffScreen on a placeholder; "nraas" = the copies found): after FarSimCorrectCheck
         // "force-arm N" and "parked expect fixed", reflect_call Ts3Fixes.Fixes.FarSimT4Check "<mode>-arm" then "<mode> expect
         // fixed". Off arm ("<mode> expect broken"): farsimt4 off, nothing held. Never selects a Sim (camera only).
         static ulong sFt4TId;
         static SimDescription sFt4TDesc;
+        static Sim.Placeholder sFt4TPh;
         static int sFt4TBase, sFt4TConf;
 
         public static string FarSimT4Check(string what)
@@ -285,7 +362,15 @@ namespace Ts3Fixes
                 }
                 return (ok > 0 && ok == sFt4.Count && sFt4.Errors == 0 && sFt4OffHome == 0 ? "as expected: " : "WRONG: ") + ok + " of " + sFt4.Count + " whole (no Sim, EA placeholder on the home lot, no far record, no park, no ownership row)" + tail;
             }
-            if (mode == "restore-arm" || mode == "level-arm" || mode == "save-arm")
+            if (mode == "nraas")
+            {
+                int asm = 0;
+                foreach (Assembly a in AppDomain.CurrentDomain.GetAssemblies()) if (a.GetName().Name.StartsWith("NRaas")) asm++;
+                string c = sFt4NrRec + " with RecoverMissingSimTask, " + sFt4NrInst + " with Instantiation, of " + asm + " NRaas assemblies loaded";
+                if (asm == 0) return "as expected: N/A, no NRaas assembly loaded (hollow)" + tail;
+                return (sFt4NrRec >= 0 && sFt4NrInst > 0 ? "as expected: " : "WRONG: ") + c + tail;
+            }
+            if (mode == "restore-arm" || mode == "level-arm" || mode == "save-arm" || mode == "rebuild-arm")
             {
                 sFt4TId = 0; sFt4TConf = sFt4.Conflicts;
                 foreach (ulong id in sFt4.Ids())
@@ -299,20 +384,34 @@ namespace Ts3Fixes
                 SimDescription t = sFt4TDesc = sFt4Desc[sFt4TId];
                 if (mode == "restore-arm") { sFt4TBase = sFt4.Woke[T4.KNear]; CameraController.FocusOnLot(t.LotHome.LotId, 20f, 45f, 0f); }
                 else if (mode == "level-arm") { sFt4TBase = sFt4.Woke[T4.KLevel]; ((Career)t.Occupation).PromoteIfShould(); }
+                else if (mode == "rebuild-arm")
+                {
+                    // FS-17: an EA build entry on a placeholder, as every NRaas rebuild copy ends (docs/324 §5.6 layer 3)
+                    sFt4TBase = sFt4.Woke[T4.KBuild];
+                    sFt4Ph.TryGetValue(sFt4TId, out sFt4TPh);
+                    t.InstantiateOffScreen(t.LotHome);
+                }
                 else sFt4TBase = sFt4.Woke[T4.KFlush];
                 return "armed: " + mode + " on " + t.FullName + tail;
             }
-            if (mode == "restore" || mode == "level" || mode == "save")
+            if (mode == "restore" || mode == "level" || mode == "save" || mode == "rebuild")
             {
                 if (sFt4TId == 0) return "as expected: N/A, nothing was armed (hollow)" + tail;
                 SimDescription d = sFt4TDesc;
                 Sim s = d != null ? d.CreatedSim : null;
-                int kind = mode == "restore" ? T4.KNear : mode == "level" ? T4.KLevel : T4.KFlush;
+                int kind = mode == "restore" ? T4.KNear : mode == "level" ? T4.KLevel : mode == "rebuild" ? T4.KBuild : T4.KFlush;
                 bool ok = s != null && !s.HasBeenDestroyed && !sFt4.Has(sFt4TId) && sFt4.Woke[kind] > sFt4TBase && sFt4.Conflicts == sFt4TConf && sFt4.Errors == 0;
                 if (mode == "save") ok &= sFt4Flushes > 0 && sFt4.LeftAtSave == 0;
+                int objs = 0;
+                if (mode == "rebuild")
+                {
+                    foreach (Sim a in LotManager.Actors) if (a != null && a.SimDescription == d) objs++;
+                    ok &= objs == 1 && (sFt4TPh == null || sFt4TPh.HasBeenDestroyed) && sFt4Callers[T4.COther] > 0;
+                }
                 if (ok && mode == "restore") { Camera.FollowSim(s, false); Camera.UnlockFromSim(); }  // the rebuilt Sim is a real, followable Sim
                 return (ok ? "as expected: " : "WRONG: ") + (d != null ? d.FullName : "?") + " has a Sim " + (s != null) + ", " + T4.kKName[kind] + " wakes " + (sFt4.Woke[kind] - sFt4TBase)
-                    + (mode == "save" ? ", flushes " + sFt4Flushes + ", left at save " + sFt4.LeftAtSave : "") + tail;
+                    + (mode == "save" ? ", flushes " + sFt4Flushes + ", left at save " + sFt4.LeftAtSave : "")
+                    + (mode == "rebuild" ? ", Sim objects " + objs + ", our placeholder gone " + (sFt4TPh == null || sFt4TPh.HasBeenDestroyed) : "") + tail;
             }
             if (mode == "household")
             {

@@ -11,9 +11,28 @@ namespace Ts3Fixes
         public const int ROk = 0, ROff = 1, RPlayer = 2, RNotParked = 3, RExcl = 4, RAge = 5, RCareer = 6, RNotHome = 7, RSeen = 8, RDwell = 9, RHave = 10, kR = 11;
         public static readonly string[] kRName = { "ok", "switchOff", "player", "notParked", "excl", "age", "career", "notHome", "seen", "dwell", "have" };
 
-        // Wake-first kinds; counter of kind k is 6043 + k.
-        public const int KLevel = 0, KAlarm = 1, KStory = 2, KNear = 3, KFlush = 4, KScope = 5, kK = 6;
-        public static readonly string[] kKName = { "career level change", "due alarm", "story entry", "approach", "flush", "scope / age / invalid" };
+        // Wake-first kinds; counter of kind k is 6043 + k, KBuild (FS-17) is 6130.
+        public const int KLevel = 0, KAlarm = 1, KStory = 2, KNear = 3, KFlush = 4, KScope = 5, KBuild = 6, kK = 7;
+        public static readonly string[] kKName = { "career level change", "due alarm", "story entry", "approach", "flush", "scope / age / invalid", "foreign build" };
+
+        // FS-17 (docs/355 §8.8): who called SimDescription.Instantiate on a held description, from the stack's type names only
+        // (innermost first). Our frames and EA's Instantiate overloads are skipped. CPlaceholder: the first caller is EA's
+        // Sim+Placeholder.Rematerialize, which destroys our placeholder itself after the call. CNraas: any NRaas frame above
+        // (a rebuild copy, MasterController, ErrorTrap, Register). who: that frame's type.method.
+        public const int COther = 0, CNraas = 1, CPlaceholder = 2;
+        public static int Caller(string[] types, string[] methods, out string who)
+        {
+            who = null;
+            bool first = true, ph = false;
+            for (int i = 0; i < types.Length; i++)
+            {
+                string t = types[i];
+                if (t == null || t.StartsWith("Ts3Fixes.") || (t == "Sims3.Gameplay.CAS.SimDescription" && methods[i] != null && methods[i].StartsWith("Instantiate"))) continue;
+                if (first) { ph = t == "Sims3.Gameplay.Actors.Sim+Placeholder" && methods[i] == "Rematerialize"; who = t + "." + methods[i]; first = false; }
+                if (!ph && t.StartsWith("NRaas.")) { who = t + "." + methods[i]; return CNraas; }
+            }
+            return ph ? CPlaceholder : COther;
+        }
 
         public struct Facts
         {

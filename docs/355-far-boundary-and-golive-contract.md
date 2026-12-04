@@ -561,6 +561,28 @@ Open for the owner:
 - A placeholder misses its Sim-owned alarms and buffs (docs/349 §1.5 risk 2) and its inventory is re-seeded at the
   rebuild (vanilla NPC age-up does the same); FS-18 owns career drift and inventory.
 
+### 8.8 Decisions taken by FS-17 (2026-12-04; PENDING RX-9 SIGN-OFF; the owner may override each)
+
+FS-17 (docs/340 §6.5, docs/324 §5.6 risk 1, R1) adds no switch: it runs under `farsimt4` (default off) and only matters
+while FS-16 holds a placeholder. Counters 6130-6139 (docs/registry.md). Built, NOT RUN.
+
+| # | Decision | Basis |
+|---|---|---|
+| Choke point | Every build of a description ends in `SimDescription.Instantiate(Vector3, ResourceKey, bool, bool)`: the other overloads, `InstantiateOffScreen`, EA's `Placeholder.Rematerialize` and NRaas's `Instantiation` helper. FarInst's hook (FS-5) there calls `Ft4BuildFirst` before its own guard, whatever `farsimoneinst` says | [verified, decompiled overloads; docs/324 §4, §5.6 layer 3] |
+| Rule | A held description built by anyone but our own rebuild gets our rebuild first (wake kind "foreign build", 6130): EA's placeholder path at our spot, record closed as a rebuild. EA's body then returns that Sim, because its first line returns `CreatedSim`. Result: one Sim, built where vanilla's resident would stand (its home lot), our placeholder gone, and the model re-adopts the Sim as Live; a later demote needs the 30 sim-min dwell again, so a nightly rebuild costs at most one round trip a day | [verified: Instantiate's first line]; owner rule "detect it and take ownership back" |
+| Not refused | Returning null to a rebuild copy was rejected: NRaas code after `Instantiation.Perform` was not read, and a null Sim there may throw into ErrorTrap | [inferred] |
+| Detection | Callers are named from stack type names only (`FarSimT4Core.Caller`, our frames and EA's Instantiate overloads skipped): an NRaas frame anywhere above counts 6131; EA's `Sim+Placeholder.Rematerialize` as the first caller counts 6132 and our refs to that placeholder are dropped first, since it destroys itself after the call. NRaas assemblies holding `NRaas.CommonSpace.Tasks.RecoverMissingSimTask` or `NRaas.CommonSpace.Helpers.Instantiation` are logged once a session by type name (6133, 6134). No NRaas method is patched, called or copied | owner rule; docs/324 §5.6 asked for a patch per copy, which this replaces |
+| Other entry points | `Sim.Destroy` or a reset of a parked (T3) Sim: FS-7's T15 / T24 (`FpAbandon`, the park loop's `finally`); a parked Sim keeps its body, so `Instantiate` returns it. Outfit rebuilds act on the description and need no Sim. EA has no `SimDescription` copy method (member search: no Clone / Copy on `SimDescription`); a clone (MasterController, DebugEnabler, Hybrid) makes a new description with a new id, which is not ours | [verified member search; inferred for NRaas clones] |
+| Load | ErrorTrap's load rebuild finds no placeholder of ours: every placeholder is rebuilt before a save (§8.7) | §8.7 Save |
+| Repro | `farsim-fs17-rebuild`: EA's `InstantiateOffScreen` on a placeholder (the entry every copy ends in), then the copies found. The NRaas classification itself is covered by the `farsimrebuild` selftest (stack name arrays, mutation cases); a live NRaas call is not made | - |
+
+Open for the owner:
+
+- docs/324 repro 15 asks for "a patched-copy log line per loaded NRaas assembly"; with no NRaas patch the line is a
+  found-copy line, and the gate is one Sim per description plus 6130 > 0.
+- Overwatch's installer setting `mRecoverMissingSims` off with `farsimt4` (docs/328) stays a second layer; Overwatch is
+  not in the test setup.
+
 ## 9. 4x and streamed worlds
 
 - The near detector's cost follows the machine-owned places inside the scan box, not the town: a 4x world with

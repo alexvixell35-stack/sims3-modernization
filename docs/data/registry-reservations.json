@@ -11250,6 +11250,15 @@
       "by": "alexvixell35-stack",
       "what": "far-Sim FS-16 T4 placeholder (FarSimT4.cs), docs/340, pending RX-9 sign-off, reserved by hand: free in source, registry, reservations and open PRs",
       "at": "2026-12-04T23:00:00.000Z"
+    },
+    {
+      "id": "fixes-6130",
+      "kind": "fixes",
+      "from": 6130,
+      "to": 6139,
+      "by": "alexvixell35-stack",
+      "what": "far-Sim FS-17 NRaas rebuild copies overridden (FarSimT4.cs), docs/340, pending RX-9 sign-off, reserved by hand: free in source, registry, reservations and open PRs",
+      "at": "2026-12-04T23:30:00.000Z"
     }
   ]
 }

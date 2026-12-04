@@ -189901,5 +189901,151 @@
         "note": "back to the defaults (off)"
       }
     ]
+  },
+  {
+    "id": "farsim-fs17-rebuild",
+    "bug": "FS-17 (docs/324 §5.6 risk 1, R1): NRaas rebuild copies (MasterController, ErrorTrap, Register, Overwatch RecoverMissingSims, the RecoverMissingSimTask / Instantiation helper copied into every NRaas assembly) and EA paths build a T4 placeholder behind the far model: a second Sim at their own spot, our placeholder and record left behind",
+    "fix": "ts3fixes FarSimT4.cs Ft4BuildFirst / FarSimT4Core.Caller (FS-17 of docs/340 §6.5, docs/355 §8.8, PENDING RX-9 sign-off) at FarInst's SimDescription.Instantiate hook over the FS-16 chain; no NRaas method patched or called; switches farsim + farsimt3 + farhold + farsimt4, all default off",
+    "save": "Baseline-BP",
+    "note": "1 round off/on. EA's InstantiateOffScreen on the lowest-id placeholder (the entry every NRaas rebuild copy ends in): our rebuild runs first, one Sim object, our placeholder gone, counted as a foreign build (script errors 0). Then the NRaas copies found by type name (N/A when no NRaas assembly is loaded). N/A (hollow) when nothing was demoted.",
+    "expect": "every result step passes",
+    "steps": [
+      {
+        "cmd": "patches",
+        "args": {
+          "farsim": true,
+          "farsimshadow": false,
+          "farsimt3": false,
+          "farhold": false,
+          "farsimdrift": false,
+          "farsimt4": false
+        },
+        "waitS": 2,
+        "note": "off arm: farsimt3, farhold and farsimt4 off (farsim on, shadow off)"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarSimT4Check",
+          "args": [
+            "held expect broken"
+          ]
+        },
+        "waitS": 1,
+        "note": "off: throws unless farsimt4 is off and nothing was ever held"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "farsimt3": true,
+          "farhold": true,
+          "farsimt4": true
+        },
+        "waitS": 1,
+        "note": "on arm: farsim + farsimt3 + farhold + farsimt4 (docs/355 §8.7)"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarSimShadow",
+          "args": [
+            "start"
+          ]
+        },
+        "waitS": 40,
+        "mustMatch": "farsim: shadow started, model v",
+        "note": "live driver up; boundary passes sample the viewer points"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarSimCorrectCheck",
+          "args": [
+            "force-arm 4"
+          ]
+        },
+        "waitS": 90,
+        "note": "forced go-far through the real path; their own park points run GF2-GF7 and the FS-8 hold"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarSimCorrectCheck",
+          "args": [
+            "parked expect fixed"
+          ]
+        },
+        "waitS": 1,
+        "note": "on: throws unless at least one forced Sim parked"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarSimT4Check",
+          "args": [
+            "demote-arm 4"
+          ]
+        },
+        "waitS": 30,
+        "note": "the next 4 demotes skip the 30 sim-min dwell; every other T4 rule applies (FarHome, home lot, adult, no Medical / LawEnforcement, unseen past R_far + 50 m)"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarSimT4Check",
+          "args": [
+            "held expect fixed"
+          ]
+        },
+        "waitS": 1,
+        "note": "on: throws unless at least one placeholder is held and each is whole: no Sim object, EA SimPlaceholder on the home lot carrying the description, no far record, no park, no ownership row; errors 0, off home lot 0"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarSimT4Check",
+          "args": [
+            "rebuild-arm"
+          ]
+        },
+        "waitS": 10,
+        "note": "on: SimDescription.InstantiateOffScreen(home lot) on a placeholder description, as an NRaas rebuild copy would"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarSimT4Check",
+          "args": [
+            "rebuild expect fixed"
+          ]
+        },
+        "waitS": 1,
+        "note": "on: throws unless our rebuild ran first (foreign build counted), one Sim object carries the description, our placeholder is destroyed, conflicts and errors 0"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarSimT4Check",
+          "args": [
+            "nraas expect fixed"
+          ]
+        },
+        "waitS": 1,
+        "note": "on: throws unless the NRaas assemblies holding the Instantiation helper were found by type name (N/A without NRaas)"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "farsimt4": false,
+          "farsimt3": false,
+          "farhold": false,
+          "farsimdrift": false,
+          "farsim": false
+        },
+        "note": "back to the defaults (off)"
+      }
+    ]
   }
 ]

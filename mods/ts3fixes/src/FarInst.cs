@@ -22,6 +22,7 @@ namespace Ts3Fixes
     // instantiate goes first, the queue's op becomes a no-op promotion) and never for a household Sim.
     // Household, selected and unknown-scope descriptions (IsPlayerDesc): EA's path at the choke point, refused by the queue;
     // [Experimental] HouseholdToo is not read. Off: EA's path; only the table is kept, so the off arm counts the case.
+    // farsimt4 (FS-17, FarSimT4.cs Ft4BuildFirst) rides on this hook: it runs first, whatever farsimoneinst says.
     // Not covered: Sim objects built without SimDescription.Instantiate (docs/612 §1 census); the dispose side is
     // simdisposelink (docs/612 §3). Leaks: one row per build in progress, dropped by its builder's finally, at a capped wait
     // and on world quit; [5157] is the row count.
@@ -47,6 +48,7 @@ namespace Ts3Fixes
             public Sim InstHook(Vector3 position, ResourceKey outfitKey, bool addInitialObjects, bool forceAlwaysAnimate)
             {
                 SimDescription sd = (SimDescription)(object)this;
+                Ft4BuildFirst(sd);  // FS-17 (FarSimT4.cs): a T4 placeholder built by anyone else gets our rebuild first
                 long task = 0;
                 int d = FiEnter(sd, false, ref task);
                 if (d == FarInstCore.kLive) return sd.CreatedSim;
