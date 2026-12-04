@@ -550,6 +550,8 @@ namespace Ts3Fixes
         [Tunable] public static bool kDoorAdjSlotHh = false;  // dooradjslothh: the same for household and selected Sims, off
         [Tunable] public static bool kDoorAdjSnap = false;  // dooradjsnap: an NPC whose slot by a door or arch stays closed: 2.5 s grace, walk through objects, then snap onto the slot, faded when seen (DoorAdj.cs, docs/914), off
         [Tunable] public static bool kDoorAdjSnapHh = false;  // dooradjsnaphh: the same for household and selected Sims, off
+        [Tunable] public static bool kDoorAdjJig = false;  // dooradjjig: an NPC's umbrella upgrade / horse kick jig refused only by a door's keep-clear area is placed with EA's AllowInFrontOfDoors flag (DoorAdjJig.cs, docs/914 §5), off
+        [Tunable] public static bool kDoorAdjJigHh = false;  // dooradjjighh: the same for household and selected Sims, off
         [Tunable] public static bool kSeatSnap = true;  // seatsnap: seatreach's last step, the snap onto the seat's slot (faded on screen)
         [Tunable] public static bool kNextPlan = true;  // nextplan (docs/686 §38): a Sim whose queue ran empty runs EA's own autonomy pass on its own task at once, not after the manager's one-a-frame queue (NPCs: high LOD, kNextPlanNpcPerTick)
         [Tunable] public static bool kNextPlanHh = true;  // nextplanhh: household and selected Sims too; a non-active household Sim also skips EA's 5 sim-min delay after a player's action (the active Sim keeps it)

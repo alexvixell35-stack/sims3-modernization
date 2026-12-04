@@ -1,8 +1,8 @@
-# 914: Objects next to a door or arch (`dooradjport`, `dooradjslot`, `dooradjsnap` + `hh`; 2026-12-04, `post/dooradj-1204`, built, default off, not yet run in game)
+# 914: Objects next to a door or arch (`dooradjport`, `dooradjslot`, `dooradjsnap`, `dooradjjig` + `hh`; 2026-12-04, `post/dooradj-1204`, built, default off, not yet run in game)
 
 Community report: "chairs and other objects placed next to doors or arches can't be used, even without MoveObjects."
-Code `mods/ts3fixes/src/DoorAdj.cs`, rules `DoorAdjCore.cs`, selftest `tools/selftest/dooradj` (27 checks), repro
-`dooradj` (`tools/harness/repros.json`), sibling rules `tools/static/dooradj-siblings.semgrep.yml`. Counters 5920-5938.
+Code `mods/ts3fixes/src/DoorAdj.cs`, rules `DoorAdjCore.cs`, selftest `tools/selftest/dooradj` (34 checks), repro
+`dooradj` (`tools/harness/repros.json`), sibling rules `tools/static/dooradj-siblings.semgrep.yml`. Counters 5920-5947.
 
 ## 1. What was there already
 
@@ -69,13 +69,31 @@ on for the whole load. Pass reading: off arm lists failed slots with the doorway
 - `dooradj-object-radial-route`: 359 EA sites route to a ring round an object (not a slot). Same destination test, not
   seen by the slot retry: **fixed** by extending `dooradjport` to these plans (same switch, counter 5938, not yet run).
 - `dooradj-usetime-placement-test`: 20 EA methods take a Sim and call `World.TestObjectPlacement` (seeds `ChairDining`
-  x2, `ChairBarStool` matched; covered by doorseat). Leads, not fixed: jig placement at use time (`Umbrella` upgrade jig,
-  `PoolLounger` drift jig, `SocialJigTwoPersonHorseKick`, `RidingSkill`, `DanceFloorStore`), `GardenGnome.RouteToGnome`,
-  `Terrarium` (2), `TombTrap` (2), `PlatformPortalComponent` lane checks (4). `CarrySystem.PutDownOnSpot` /
-  `PetCarrySystem` and our `PutDownPlace` refuse a put-down spot in a doorway on purpose (not a bug). Our `SeatClash`
-  scoot test allows only Sims and runs after doorseat's door retry (no sibling bug).
+  x2, `ChairBarStool` matched; covered by doorseat). Each lead read in the decompiled code:
+
+| lead | test | on refusal | door keep-clear the cause? | result |
+|---|---|---|---|---|
+| `Umbrella.RouteToUpgradeJig` | upgrade jig on the umbrella's spot, `Routable`, umbrella + Sim ignored, no `AllowInFrontOfDoors` | route-fail balloon, the upgrade ends | yes: an umbrella placed legally beside a door is refused | **fixed**, `dooradjjig(hh)` |
+| `SocialJigTwoPersonHorseKick.PlaceJig` | kick jig behind the horse, `TemporaryPlacement`, no flag | balloon + "not enough space" notice | yes: a horse standing by a door | **fixed**, `dooradjjig(hh)` |
+| `GardenGnome.RouteToGnome` | the gnome itself at the slot it is kicked to | that slot dropped | no: the gnome would land in the doorway (refusal is right) | kept |
+| `PoolLounger.TestCanPlace` (drift) | the lounger's drift jig | that drift dropped | no: the lounger itself moves (refusal is right) | kept |
+| `Terrarium` (2), `RidingSkill.CreateAndPlaceJig`, `DanceFloorStore` | a jig at the Sim's spot | `FindGoodLocation` nearby | no failure (another spot is found) | kept |
+| `TombTrap.GetCrossableRoutingSlots` | the Sim at the crossing slots | slot dropped | EA already passes `AllowInFrontOfDoors` | kept |
+| `PlatformPortalComponent.DoAdditionalLaneChecks` (4) | lane slots | next lane | EA already passes `AllowTunnelPortalIntersection` | kept |
+
+  `CarrySystem.PutDownOnSpot` / `PetCarrySystem` and our `PutDownPlace` refuse a put-down spot in a doorway on purpose
+  (not a bug). Our `SeatClash` scoot test allows only Sims and runs after doorseat's door retry (no sibling bug).
+
+`dooradjjig` / `dooradjjighh` (`DoorAdjJig.cs`, counters 5939-5947, default off): swaps of the two methods set a scope
+(their own task only: the methods can yield); swaps of the two `World.TestObjectPlacement` overloads they use pass
+through outside a scope. Inside it, a refused test without the flag and with a door or arch within 2.5 m of the spot is
+made again with EA's own `TestObjectPlacementBooleans.AllowInFrontOfDoors` (0x200, which EA passes for the tomb trap,
+pushable statues and outdoor trash cans). The jig is temporary; door locks are not a placement question and stay. Off =
+compare mode (the retry is counted as "would pass", the game's answer returned). `DoorAdjCheck jig` tests the umbrella
+upgrade jig on every door-adjacent object's spot of the repro lot, with and without the flag (cause check). The horse
+kick is not exercised by the repro (needs a horse).
 
 ## 6. Proof status
 
 - Built from code (decompiled EA routing + existing doorseat data); ts3fixes and ts3agent compile with Roslyn on Linux;
-  selftest 27/27. Not yet run in game: the repro s1540 is queued in the slot spool.
+  selftest 34/34. Not yet run in game: the repro s1540 is queued in the slot spool.

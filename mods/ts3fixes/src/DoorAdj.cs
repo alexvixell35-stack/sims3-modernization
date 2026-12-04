@@ -272,12 +272,13 @@ namespace Ts3Fixes
         {
             try
             {
-                if (what == "result") return DaCounters();
+                if (what == "result") return DaCounters() + "; " + DjCounters();
                 if (what == "lot") return DaLot();
                 if (what == "cook") return DaCook();
                 if (what == "seen") return DaSeen();
+                if (what == "jig") return DjProbe();
                 if (what != null && what.StartsWith("use ")) return DaUse(what.Substring(4).Trim());
-                if (what != "run") return "dooradj <run|result|lot|use <i>|cook|seen>";
+                if (what != "run") return "dooradj <run|result|lot|use <i>|cook|seen|jig>";
                 const int G = DoorAdjCore.kRetryPort, S = DoorAdjCore.kRetrySlot, N = DoorAdjCore.kRetryNone;
                 bool fixedNow = DoorAdjCore.Kind(true, true, 1, false, false) && DoorAdjCore.Next(true, false, 0, true, 0) == G;
                 bool ctl = !DoorAdjCore.Kind(true, true, 1, true, false) && !DoorAdjCore.Kind(true, true, 1, false, true) && !DoorAdjCore.Kind(true, true, 0, false, false)
@@ -287,7 +288,7 @@ namespace Ts3Fixes
                 return "dooradj check (port " + (ShortcutOn("dooradjport") ? "on" : "off") + "/" + (ShortcutOn("dooradjporthh") ? "on" : "off") + ", slot " + (ShortcutOn("dooradjslot") ? "on" : "off") + "/" + (ShortcutOn("dooradjslothh") ? "on" : "off")
                     + ", snap " + (ShortcutOn("dooradjsnap") ? "on" : "off") + "/" + (ShortcutOn("dooradjsnaphh") ? "on" : "off") + "): failed slot plan by a door retried with the doorway area ignored=" + fixedNow
                     + "; controls (locked portal / Sim blocker / no door kept, slot retry only for one-slot callers, a locked door never bypassed) ok=" + ctl
-                    + "; verdict: " + GlVerdict(on, fixedNow, ctl, true) + "; " + DaCounters();
+                    + "; verdict: " + GlVerdict(on, fixedNow, ctl, true) + "; " + DaCounters() + "; " + DjCounters();
             }
             catch (Exception e) { return "dooradj check error: " + e; }
         }

@@ -43,6 +43,19 @@ namespace Ts3Fixes
             return flat > 0.01f && flat <= maxFlat && System.Math.Abs(dy) <= 0.5f && facingDot >= 0.7f;
         }
 
+        // dooradjjig (docs/914 §5): a use-time placement test of a temporary jig (umbrella upgrade, horse kick) that the
+        // game refused. EA's own flag TestObjectPlacementBooleans.AllowInFrontOfDoors (0x200; EA sets it for the tomb trap
+        // crossing, pushable statues, outdoor trash cans) lets the jig stand in a door's keep-clear area. Retried only
+        // inside one of those scopes, for a refused test, with a door or arch within reach of the jig's position.
+        public const uint kAllowInFrontOfDoors = 0x200u;
+
+        public static bool JigCase(bool inScope, bool refused, uint options, int doorsNear)
+        {
+            return inScope && refused && (options & kAllowInFrontOfDoors) == 0 && doorsNear > 0;
+        }
+
+        public static uint WithDoorsAllowed(uint options) { return options | kAllowInFrontOfDoors; }
+
         // A locked door is never bypassed: a Sim the door is locked against is not let into the object's room, and a plan
         // the game answered "destination portal locked" keeps the game's answer.
         public static bool LockOk(bool sameRoom, bool lockedAgainst)

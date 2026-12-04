@@ -52,6 +52,15 @@ static class DoorAdjTest
         Check(DoorAdjCore.LockOk(false, false), "room open to the Sim");
         Check(!DoorAdjCore.LockOk(false, true), "room locked against the Sim: never bypassed");
 
+        // JigCase(inScope, refused, options, doorsNear) and the flag
+        Check(DoorAdjCore.JigCase(true, true, 0x10u, 1), "umbrella upgrade jig refused by a door: case");
+        Check(!DoorAdjCore.JigCase(false, true, 0x10u, 1), "outside the two scopes (build mode, any other caller): no case");
+        Check(!DoorAdjCore.JigCase(true, false, 0x10u, 1), "test passed: no case");
+        Check(!DoorAdjCore.JigCase(true, true, 0x210u, 1), "caller already allows doors: no case");
+        Check(!DoorAdjCore.JigCase(true, true, 0x40u, 0), "no door near: no case");
+        Check(DoorAdjCore.WithDoorsAllowed(0x40u) == 0x240u, "flag added, other options kept");
+        Check(DoorAdjCore.WithDoorsAllowed(0x200u) == 0x200u, "flag already set: unchanged");
+
         Console.WriteLine("dooradj selftest: " + (sRun - sFail) + "/" + sRun + " ok");
         return sFail == 0 ? 0 : 1;
     }

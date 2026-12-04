@@ -183065,7 +183065,7 @@
   {
     "id": "dooradj",
     "bug": "Objects next to a door or arch (dining chairs, counter, stove, fridge) cannot be used even when placed without MoveObjects: the plan to a routing slot by a doorway fails (docs/914)",
-    "fix": "ts3fixes DoorAdj.cs: dooradjport / dooradjslot / dooradjsnap, each with an hh variant, default off (docs/914)",
+    "fix": "ts3fixes DoorAdj.cs / DoorAdjJig.cs: dooradjport / dooradjslot / dooradjsnap / dooradjjig, each with an hh variant, default off (docs/914)",
     "save": "any world, new game (the household is made by the repro)",
     "note": "Tables by a door and by an arch (in front and beside), a counter and the stove beside a door above an inner wall, a fridge and a counter beside the same door below it. Chairs are slotted with the buy tool's own test (no MoveObjects). 'DoorAdjCheck lot' lists each slot's plan, also with the doorway area ignored and through objects; per arm each object by a door is used (fridge: a snack, seats: sit), then a stove recipe is cooked.",
     "expect": "off: some slots by the doors fail to plan, those uses NOT SEATED or route-fail; on: dooradj counters > 0 for those slots, the uses succeed; no new route fails elsewhere, no stuck Sims, errors 0.",
@@ -183277,6 +183277,18 @@
         "note": "every object within 3 m of a door or arch: each routing slot's plan, and when it fails, with the doorway area ignored and through objects"
       },
       {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DoorAdjCheck",
+          "args": [
+            "jig"
+          ]
+        },
+        "max": 4000,
+        "waitS": 1,
+        "note": "umbrella upgrade jig tested on each object's spot by a door, with and without EA's AllowInFrontOfDoors (dooradjjig cause check)"
+      },
+      {
         "cmd": "patches",
         "args": {
           "dooradjport": false,
@@ -183284,7 +183296,9 @@
           "dooradjslot": false,
           "dooradjslothh": false,
           "dooradjsnap": false,
-          "dooradjsnaphh": false
+          "dooradjsnaphh": false,
+          "dooradjjig": false,
+          "dooradjjighh": false
         },
         "waitS": 1,
         "note": "arm off"
@@ -183892,7 +183906,9 @@
           "dooradjslot": true,
           "dooradjslothh": true,
           "dooradjsnap": true,
-          "dooradjsnaphh": true
+          "dooradjsnaphh": true,
+          "dooradjjig": true,
+          "dooradjjighh": true
         },
         "waitS": 1,
         "note": "arm on"
