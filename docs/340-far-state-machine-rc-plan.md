@@ -381,7 +381,7 @@ only changes are spelled out. **Repo:** Mod = this repo; Atlas = Boundless Atlas
 | ME-4 | Mod | Digest of the ME-1 band rerun, T3 edge per world | F>S | 25 | - | per-world edge written |
 | FS-4 | Mod | Shadow calibration queue BP / IP / SV | F>S | 20 + ~50 min | FS-3, ME-4 | 3 jobs PASS; error tables read |
 | FS-5 | Mod | One-instance guard | F>O | 60 + 2 jobs | CP-0 | 2 repros PASS |
-| FS-6 | Mod | Ownership table, T2 hand-off tier | F>O | 60 | FS-4, FS-5 | std |
+| FS-6 | Mod | Ownership table, T2 hand-off tier. **Built 2026-12-04, NOT RUN:** switch `farsimt3` (default off), `FarSimOwn.cs` / `FarSimOwnCore.cs`: ownership table, dwell clock, clamps and edge rule of docs/355 §2.3-2.5 / §2.9, live-mode far detector (T4 only at the park point), tier counters; T2 has no cadence change (docs/324 R3); handoff `docs/handoff/fs6-ownership-1204.md` | F>O | 60 | FS-4, FS-5 | std |
 | FS-7 | Mod | Go-far / go-live per SD-3 | F>O | 60 | FS-6, SD-3 | std; flush before save |
 | FS-8 | Mod | Held alarms, on-demand guard; computed work shifts (`FarWork` / `FarSchool`) behind `farsimwork`, default off: EA runs shifts in the first build (docs/345 §6.2, Rodney 2026-11-26) | F>O | 60 | FS-7, FO-3 | std |
 | FS-9 | Mod | Observation hooks, drift live | F>O | 45 | FS-8, ST-5 | std; `driftHousehold` 0 |

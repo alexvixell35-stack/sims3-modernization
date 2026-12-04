@@ -1524,6 +1524,7 @@ namespace Ts3Fixes
         // [2412-2414] cookclicklistener (CookClickListener.cs, docs/546 §17): clicked-object listeners of destroyed servings removed / ObjectDisposed handlers unhooked from the original object / errors.
         // [5124-5127] owresethidden (OverwatchNotice.cs, docs/552 sec 13): Overwatch resets re-placed out of a hidden/closed room after the reset (backstop) / still bad after EA's placement / errors / landing predicted bad with the switch off.
         // [5140-5141] owresethidden: Overwatch reset destinations replaced before the reset (prevented) / hiddenroomnpc daily tries restarted for an Overwatch re-trap (HiddenRoom.cs).
+        // [5160-5169] farsimt3 (FarSimOwn.cs, FS-6 of docs/340): owned now / claims / releases / second claims (0) / household owned (0) / foreign releases refused (0) / half built (0) / dwell restarts / clamp events / T2 hand-off tier Sims at the last pass.
         // [5150-5157] farsimoneinst (FarInst.cs, FS-5 of docs/340): answered with the first build's Sim / beside a build (off) / queue answered / queue refused household / household left to EA / failed builds / EA path beside a build / builds in progress.
         // [2387-2390] hiddenroomspawn (HiddenRoomSpawn.cs, docs/552): reset fallbacks re-picked / corner spots re-picked / created service NPCs moved / errors.
         // [2400-2404] party fixes (PartyFixes.cs, docs/554; 2398-2399 unused): partyoutcome lame restored / guest tier changed / errors; partymotive motives removed / errors.

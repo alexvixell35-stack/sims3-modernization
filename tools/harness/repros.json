@@ -117069,6 +117069,128 @@
     ]
   },
   {
+    "id": "farsim-own-clamp",
+    "bug": "Far detector without the SD-3 boundary rules (docs/355 §2.3-2.5, §2.9): no ownership table (V1 of docs/345 §4.1 unchecked), a forced T2 or a T3 keeps the old dwell start (T1 re-armed at once), no ring or dwell clamp (a near set that touches the far set flaps), no stand-down when R_live + 50 m does not fit",
+    "fix": "ts3fixes FarSimOwn.cs / FarSimOwnCore.cs: farsimt3 (FS-6 of docs/340, default off): ownership table, dwell clock, clamps, T2 hand-off tier",
+    "save": "Baseline-BP",
+    "note": "2 rounds off/on in one load. Off arm: farsimt3 off, no live driver, no row. On arm (farsim + farsimt3, shadow off; live driver started): the active Sim's claim is refused, an FO-tagged release is refused, live ring 25 m and pass 1 min, FarRadiusM 300 + LiveRadiusM 230 cut the ring to 20 m, LiveRadiusM 260 stands the machine down; [5164] household owned and [5166] half built stay 0. Switching farsimt3 off resets the machine for round 2. Dwell clock and flap 0: tools/selftest/farsimown (offline).",
+    "expect": "every result step passes",
+    "steps": [
+      {
+        "cmd": "patches",
+        "args": {
+          "farsim": true,
+          "farsimshadow": false,
+          "farsimt3": false
+        },
+        "waitS": 2,
+        "note": "switch off (farsim on, shadow off)"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarSimOwnCheck",
+          "args": [
+            "expect broken"
+          ]
+        },
+        "waitS": 1,
+        "note": "round 1 off: throws unless no live driver and no row"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "farsimt3": true
+        },
+        "waitS": 1,
+        "note": "switch on"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarSimShadow",
+          "args": [
+            "start"
+          ]
+        },
+        "waitS": 40,
+        "mustMatch": "farsim: shadow started, model v1",
+        "note": "live driver up; about 30 one-minute passes"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarSimOwnCheck",
+          "args": [
+            "expect fixed"
+          ]
+        },
+        "waitS": 1,
+        "note": "round 1 on: throws unless claim / release / clamp / stand-down as expected"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "farsimt3": false
+        },
+        "waitS": 3,
+        "note": "switch off: machine reset"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarSimOwnCheck",
+          "args": [
+            "expect broken"
+          ]
+        },
+        "waitS": 1,
+        "note": "round 2 off"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "farsimt3": true
+        },
+        "waitS": 1,
+        "note": "switch on"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarSimShadow",
+          "args": [
+            "start"
+          ]
+        },
+        "waitS": 40,
+        "mustMatch": "farsim: shadow started, model v1",
+        "note": "a fresh machine (not stood down)"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarSimOwnCheck",
+          "args": [
+            "expect fixed"
+          ]
+        },
+        "waitS": 1,
+        "note": "round 2 on"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "farsimt3": false,
+          "farsim": false
+        },
+        "note": "back to the defaults (off)"
+      }
+    ]
+  },
+  {
     "id": "ip-boat-raw-dispose2",
     "bug": "EA pure-call BREAKPOINT 0x58D996: a destroyed slave (driver / passenger) left on its vehicle master slave list (docs/143 s8.11)",
     "fix": "ts3native [EaCrashFixes] SlaveUnlink=1; tripwire DeadSlaveTrip=1",
