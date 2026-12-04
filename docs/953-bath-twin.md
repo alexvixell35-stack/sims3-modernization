@@ -2,7 +2,7 @@
 
 2026-12-04, `post/hhwait-1204`. Built from code, **not yet run in game**. Default off. Counters 6190-6196.
 Rules: `mods/ts3fixes/src/BathTwinCore.cs`; game side: `BathTwin.cs`, called from `StandWaitLocked.cs` at its give-up.
-Offline check: `node tools/selftest/bathtwin/run.ts` (8/8). Live check: `BathTwinCheck run`.
+Offline check: `node tools/selftest/bathtwin/run.ts` (18/18). Live check: `BathTwinCheck run`.
 
 ## 1. Review of what already covers household bathroom waits (upstream/main)
 
@@ -33,6 +33,11 @@ object, no user, no line, nobody else heading there, the same definition's `Test
 room / level / nearest first) finds a free twin outside the locked room; the same definition on it is pushed as a
 continuation (`WasInUse` as EA's substitution). The failed route ends, the Sim walks to the twin.
 
+- Kinds (`BathTwinCore.Kind`, added 2026-12-04 after the PR #916 sibling triage): lineswitch's toilet / sink / shower /
+  bath, plus `AllInOneBathroom` (its `UseAllInOneBathroom` only) and `SonicShower` (`QuickieCleanse`, `PowerCleanse`),
+  which derive from `GameObject` only and which `LswKind` leaves out. Their repair, vomit, put-out-self (on fire), woohoo
+  and upgrade interactions are never moved. The search is lineswitch's `LswFind` with the kind passed in; lineswitch's
+  own lines are unchanged (`LswKind` still answers null for these two).
 - A player-locked door makes the plan fail: never crossed. Another private room fails the plan too.
 - A player's order is never redirected (the game never privacy-locks one, and `HhDirected` is checked anyway).
 - No teleport, no lock opened, no line jumped.
@@ -51,9 +56,11 @@ Counters: 6190 sent, 6191 would (off), 6192 household exempt, 6193 no free twin,
 
 79 `WaitForTurn` calls with a behaviour that never substitutes. Bathroom ones `Shower`, `ShowerOutdoor`,
 `ShowerPublic_Dance` (`IShowerable`) and `Bathtub` are covered by lineswitch's free-twin rule and by the planner, and
-bathtwin acts for them. **Lead:** `AllInOneBathroom` and `SonicShower` (Into the Future) derive from `GameObject` only, so
-lineswitch, the planner's kinds and bathtwin all leave them out (`LswKind` answers null); a twin rule for them needs
-their own kind and is left for a follow-up. Leads, not changed (not household waits at a bathroom; a twin rule there would be a new
+bathtwin acts for them. `AllInOneBathroom` and `SonicShower` (Into the Future) derive from `GameObject` only, so lineswitch and the
+planner leave them out (`LswKind` answers null); **bathtwin now handles them** (§3).
+**Lead (facilityplan, on main):** the planner's kinds (`FacilityPlanCore.kKindNames`: toilet, shower, bath, sink, fridge;
+`FpObjects`) do not include them either, so their busy-until, pick factor and line moves are EA's. Adding them needs
+their motive (an all-in-one fills Bladder and Hygiene in one use) and is a follow-up for facilityplan, not built here. Leads, not changed (not household waits at a bathroom; a twin rule there would be a new
 feature): dressers / wardrobes / mirrors (`CutAheadOfLowerPrioritySims`, `DefaultEvict`), fridges and dishwashers
 (fridgeshare, fridgeline exist), bookshelves and computers (`lineswitchpc`), bars and kegs. In mods/: `FridgeShare.cs`
 (its own wait, by design).

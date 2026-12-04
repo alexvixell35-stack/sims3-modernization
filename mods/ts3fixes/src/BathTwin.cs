@@ -2,6 +2,7 @@ using System;
 using Sims3.Gameplay.Abstracts;
 using Sims3.Gameplay.Actors;
 using Sims3.Gameplay.Interactions;
+using Sims3.Gameplay.Objects.Plumbing;
 using Sims3.Gameplay.Utilities;
 using Sims3.SimIFace;
 
@@ -16,7 +17,8 @@ namespace Ts3Fixes
     // Fix: at standwaitlocked's give-up, the same interaction definition on the best free object of the same kind
     // (lineswitch's search: not the locked one, no user, no line, nobody else heading there, its test passes, a plan
     // to it works, nearest first) is pushed as a continuation, so the Sim walks on to it as soon as the failed route
-    // ends. A door the player locked fails the plan and is never crossed; a player's order is never redirected (the game
+    // ends. Kinds: lineswitch's toilet / sink / shower / bath, plus AllInOneBathroom (its use) and SonicShower (quickie
+    // and power cleanse), which lineswitch leaves out (BathTwinCore.Kind). A door the player locked fails the plan and is never crossed; a player's order is never redirected (the game
     // never privacy-locks one, and HhDirected keeps it anyway). Nothing is teleported, no lock opens.
     // Scope: bathtwin for NPCs, bathtwinhh for household and selected Sims as well. Off = compare mode ("would").
     // Counters 6190-6199. Check: BathTwinCheck.
@@ -34,7 +36,11 @@ namespace Ts3Fixes
                 InteractionInstance ia = sim.InteractionQueue.GetCurrentInteraction() ?? sim.InteractionQueue.TransitionInteraction;
                 GameObject t = ia == null ? null : ia.Target as GameObject;
                 Type kind = t == null ? null : LswKind(t, ia);
-                bool facility = kind != null && LswGroup(kind) == UnseenSkipCore.kGroupBath;
+                int k = t == null ? BathTwinCore.kKindNone
+                    : BathTwinCore.Kind(kind != null && LswGroup(kind) == UnseenSkipCore.kGroupBath, t is AllInOneBathroom, t is SonicShower, ia.GetType().Name);
+                if (k == BathTwinCore.kKindAllInOne) kind = typeof(AllInOneBathroom);
+                else if (k == BathTwinCore.kKindSonic) kind = typeof(SonicShower);
+                bool facility = k != BathTwinCore.kKindNone;
                 bool human = LswHuman(sim), auto = ia != null && !HhDirected(ia);
                 int[] c = PatchCounters();
                 if (facility) c[kBtwGiveUps]++;
@@ -45,7 +51,7 @@ namespace Ts3Fixes
                     LswWait w = new LswWait();
                     w.Ia = ia; w.Target = t; w.Start = SimClock.CurrentTicks;
                     bool refused;
-                    to = LswFind(sim, w, out repl, out refused);
+                    to = LswFind(sim, w, kind, out repl, out refused);
                     if (to != null && to.RoomId == t.RoomId) { to = null; repl = null; }  // the locked room itself
                 }
                 int d = BathTwinCore.Decide(ShortcutOn("bathtwin"), ShortcutOn("bathtwinhh") || !IsPlayerSim(sim), facility, human, auto, to != null);
@@ -98,7 +104,10 @@ namespace Ts3Fixes
                     bool ctl = BathTwinCore.Decide(true, true, true, true, false, true) == BathTwinCore.kOrder
                         && BathTwinCore.Decide(true, false, true, true, true, true) == BathTwinCore.kExempt
                         && BathTwinCore.Decide(true, true, true, true, true, false) == BathTwinCore.kNoFree
-                        && BathTwinCore.Decide(true, true, false, true, true, true) == BathTwinCore.kNone;
+                        && BathTwinCore.Decide(true, true, false, true, true, true) == BathTwinCore.kNone
+                        && BathTwinCore.Kind(false, true, false, "UseAllInOneBathroom") == BathTwinCore.kKindAllInOne
+                        && BathTwinCore.Kind(false, false, true, "PowerCleanse") == BathTwinCore.kKindSonic
+                        && BathTwinCore.Kind(false, true, false, "PutOutSelf") == BathTwinCore.kKindNone;
                     bool on = ShortcutOn("bathtwin");
                     return "BathTwinCheck run: verdict " + (on ? (fix ? "FIXED" : "BROKEN") : (off ? "BROKEN" : "?")) + ", controls ok=" + ctl + "; " + BtwCounters();
                 }
