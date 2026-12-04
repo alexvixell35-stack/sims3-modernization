@@ -27,7 +27,15 @@ namespace Ts3Fixes
     // On: switches farsim (master) and farsimshadow, both default off, then FarSimShadow("start") (or a world load).
     // farsimwork / farsimvenue / farsimvisit / farsimdrift (default off) add those parts of the model to the comparison.
     // farsimrecord (default off, read at shadow start): every machine call, input answer and trace line goes to ts3native.log
-    // as a "farrec" line for the offline replay (DT-1, docs/920); it needs [UserDiag] and costs about two lines per far Sim per pass.
+    // as a "farrec" line for the offline replay (DT-1, docs/921); it needs [UserDiag] and costs about two lines per far Sim per pass.
+    // farsimtrace (default off, read at shadow start; [Diag] FarTrace of docs/345 §13.1, DT-2 docs/921 §8): one "fartrace" line per
+    // sim hour (trace hash, input hash), closed a sim day late; the seed is then the world's own, so two runs of one save match.
+    // DT-2 replay (docs/921 §8.4): with farsimrecord the lines go to ts3native\far\<save key>.rec (farsidecar.cpp, ts3native
+    // [Far] Sidecar=1; else the log lines above). farsimreplay (default off, read at shadow start): the machine gets that
+    // record's calls and answers, paced by the sim clock, and the live pass is skipped; a missing or foreign record = live.
+    // Counters [4804-4817]: record lines written, record files opened, recordings stopped by ts3native (cap, write failure,
+    // a line over the channel), replays started, replays not used, records incomplete (cut), then of the running replay: calls
+    // applied, answers served, answers missing, Sims stopped, calls skipped, malformed lines, stale record, finished.
     // Household, selected and unknown-scope Sims: excluded at every entry (the pass EP1 / EP2, the drain EP3 through
     // FsInputs.Excl, the per-frame scope poll EP6, both ids of a drift pair EP7); the test is IsPlayerSim, so
     // [Experimental] HouseholdToo is not read (docs/345 §10). Counter householdInFar must stay 0.
@@ -43,6 +51,9 @@ namespace Ts3Fixes
         const int kFsC = 1780, kFsByState = kFsC + 26, kFsSkippedPaused = kFsC + 37, kFsBelow40 = kFsC + 38, kFsNeedMin = kFsC + 39,
             kFsCurveBelowClamp = kFsC + 40, kFsPasses = kFsC + 41, kFsErrors = kFsC + 42, kFsSamples = kFsC + 43, kFsEaVisits = kFsC + 44,
             kFsPairDays = kFsC + 45, kFsSnaps = kFsC + 46, kFsVersion = kFsC + 47, kFsOnHhLot = 1898;
+        const int kFrecC = 4804, kFrecOp = 52;  // DT-2 record / replay (farsidecar.cpp op 52)
+        static int sFrecLines, sFrecFiles, sFrecStops, sFrecUsed, sFrecNone, sFrecCut;
+        static readonly StringBuilder sFrecB = new StringBuilder();
         const int kFsSlice = 24, kFsPendingPerFrame = 8, kFsLtrCap = 32, kFsDriftDaysMax = 14, kFsStretchCap = 15;
 
         sealed class FsSnap
@@ -64,7 +75,7 @@ namespace Ts3Fixes
             public long PlaceLotSame, PlaceLotN;
         }
 
-        static FarSimRecord.RecMachine sFs;  // the machine behind the DT-1 recorder (docs/920), which only forwards unless farsimrecord
+        static FarSimRecord.RecMachine sFs;  // the machine behind the DT-1 recorder (docs/921), which only forwards unless farsimrecord
         static readonly Dictionary<ulong, FsSnap> sFsSnap = new Dictionary<ulong, FsSnap>();
         static readonly Dictionary<ulong, Sim> sFsSims = new Dictionary<ulong, Sim>();   // this pass's Sims by id; cleared with every table
         static readonly List<Sim> sFsPass = new List<Sim>();
@@ -133,8 +144,16 @@ namespace Ts3Fixes
                 // seed. No real time. Without a load seen (never in game), the ticks and Sim count of now.
                 if (sFsLoadTicks < 0) FsSeedLoad();
                 c.WorldSeed = FarSeedCore.WorldSeed(sFsWorld, sFsLoadTicks, sFsLoadSims);
+                bool trace = ShortcutOn("farsimtrace");  // DT-2 hour lines; RX-5's save seed already gives both runs of one save the same seed
                 c.FarRadiusCm = FsFarRadiusCm();
-                sFs = new FarSimRecord.RecMachine(c, new FsInputs(), ShortcutOn("farsimrecord") ? new FarSimRecord.Sink(DiagLine) : null);
+                FarSimRecord.Source src = ShortcutOn("farsimreplay") ? FrecSource(c) : null;
+                FarSimRecord.Sink rec = !ShortcutOn("farsimreplay") && ShortcutOn("farsimrecord") ? FrecSink() : null;
+                sFs = new FarSimRecord.RecMachine(c, new FsInputs(), rec, trace ? new FarSimRecord.Sink(DiagLine) : null, src);
+                if (ShortcutOn("farsimreplay"))
+                {
+                    if (sFs.Replaying) { sFrecUsed++; DiagLine("farsim: replay on, record " + (sFrecWhole ? "complete" : "incomplete (cut before its last hour)")); }
+                    else { sFrecNone++; DiagLine("farsim: replay off, the machine runs live: " + (src == null ? "no record from ts3native" : sFs.ReplayState)); }
+                }
                 sFs.OnDrop = delegate(ulong id) { sFsSnap.Remove(id); };
                 FsoClamp(c, true);  // FS-6: live ring and pass, dwell and radius clamps (FarSimOwn.cs)
                 FsnStart();  // FS-14: NRaas StoryProgression compat stand-down while farsimnraas is off (FarSimNraas.cs)
@@ -223,6 +242,7 @@ namespace Ts3Fixes
                     + (FsoLive() ? "live (farsimt3): ring " + c.RingCm / 100 + " m, T4 only at the park point" : "compare only, nothing is parked, moved, held or written"));
                 DiagLine("farsim: record " + FM.WLine(sFsWorld, sFsLoadTicks, sFsLoadSims, c.WorldSeed));  // DT-1 record header (docs/343 §3.2 W line)
             }
+            if (sFs.Replaying) { sFs.Pump(now); return true; }  // DT-2 replay: run 1's calls and answers only, no live pass
             FsGonePoll();                     // T24 by polling
             FsScopePoll(now);                 // EP6 by polling, before anything is drained
             FslDrain(now);                     // FS-9: observation requests, id order (FarSimLive.cs)
@@ -391,6 +411,52 @@ namespace Ts3Fixes
             for (int i = 0; i < FM.kCounters; i++) k[kFsC + i] = (int)Math.Min(sFs.N[i], int.MaxValue);
             for (int i = 0; i < FM.kStates; i++) k[kFsByState + i] = (int)sFs.ByState[i];
             FsoCounters();
+            k[kFrecC] = sFrecLines; k[kFrecC + 1] = sFrecFiles; k[kFrecC + 2] = sFrecStops; k[kFrecC + 3] = sFrecUsed; k[kFrecC + 4] = sFrecNone; k[kFrecC + 5] = sFrecCut;
+            FarSimRecord.Rep r = sFs.Replay;
+            if (r == null) return;
+            k[kFrecC + 6] = r.Calls; k[kFrecC + 7] = r.Answers; k[kFrecC + 8] = r.Missing; k[kFrecC + 9] = r.Stopped.Count; k[kFrecC + 10] = r.Skipped;
+            k[kFrecC + 11] = r.Bad; k[kFrecC + 12] = r.Stale ? 1 : 0; k[kFrecC + 13] = r.Done ? 1 : 0;
+        }
+
+        static bool sFrecWhole;
+
+        // farsimrecord: the record file through "far: rec" lines (farsidecar.cpp); ts3native answers op 52 lo 3 once the file is
+        // open. Without it (older ts3native, [UserDiag] or [Far] Sidecar off, an unsaved game) the farrec log lines of DT-1.
+        static FarSimRecord.Sink FrecSink()
+        {
+            if (!DiagLine("far: rec open " + PlayedSaveKey() + " " + GameUtils.GetCurrentWorld()) || !DiagSend(kFrecOp, 3)) return new FarSimRecord.Sink(DiagLine);
+            sFrecFiles++;
+            return delegate(string l)
+            {
+                // a line DiagLine would cut, or one ts3native did not write (its cap or a write failure): recording stops (fail closed)
+                if (l.Length <= 468 && DiagLine("far: rec " + l.Substring(7))) { sFrecLines++; return true; }
+                sFrecStops++;
+                return false;
+            };
+        }
+
+        // farsimreplay: this save's record (ts3native cuts an incomplete one before its last hour), read a line at a time as the
+        // replay needs it; null = none
+        static FarSimRecord.Source FrecSource(FM.Cfg c)
+        {
+            if (!DiagLine("far: rec read " + PlayedSaveKey() + " " + GameUtils.GetCurrentWorld() + " " + c.Ticks(60)) || !DiagSend(kFrecOp, 0)) return null;
+            sFrecWhole = DiagSend(kFrecOp, 1);
+            if (!sFrecWhole) sFrecCut++;
+            return FrecLine;
+        }
+
+        // one line through op 52 lo 2: 7 bits per character, low bit first; character 0 = the end (ts3native serves whole lines)
+        static string FrecLine()
+        {
+            sFrecB.Length = 0;
+            while (true)
+            {
+                int ch = 0;
+                for (int i = 0; i < 7; i++) if (DiagSend(kFrecOp, 2)) ch |= 1 << i;
+                if (ch == 0) return null;
+                if (ch == '\n') return sFrecB.ToString();
+                sFrecB.Append((char)ch);
+            }
         }
 
         // Exclusion reason of one Sim now (docs/345 §5.3), scope first. Read-only getters.
@@ -759,7 +825,16 @@ namespace Ts3Fixes
                         if (!GameStates.IsInWorld()) return "farsim: shadow not started: not in a world";
                         FsStart();
                         return "farsim: shadow started, model v" + FM.kModelVersion;
-                    case "state": return FsTotals("state")[0];
+                    case "state":
+                        if (sFs == null || !sFs.Replaying) return FsTotals("state")[0];
+                        {
+                            // replay mode has no live pass: its own totals (DT-2, docs/921 §8.4)
+                            FarSimRecord.Rep r = sFs.Replay;
+                            string l = "farsim: replay state: calls " + r.Calls + " answers " + r.Answers + " missing " + r.Missing + " stopped " + r.Stopped.Count + " skipped " + r.Skipped
+                                + " bad " + r.Bad + " stale " + (r.Stale ? 1 : 0) + " finished " + (r.Done ? 1 : 0) + " records " + sFs.Count;
+                            DiagLine(l);
+                            return l;
+                        }
                     case "clear": FsClearTabs(); return "farsim: shadow tables cleared";
                     case "summary":
                     {

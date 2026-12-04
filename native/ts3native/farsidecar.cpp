@@ -18,6 +18,7 @@
 // and ts3fixes keeps a per-session seed. Fail closed: a missing, damaged, too big, newer or stale file is never used and
 // never a crash; the game's save is never touched. Not built: the repair file (A / P lines, §7), the travel capture,
 // orphan cleanup, read-back of K / H lines. Sim thread only (the text channel is called from script), so no lock.
+// Also the DT-2 replay record (<key>.rec, "far: rec" lines, op 52): see FrecOpen below.
 
 static int g_fscOn;  // [Far] Sidecar (ts3native.cpp reads it at start)
 static const size_t kFscFileMax = 4u << 20, kFscBlockMax = 1u << 20, kFscLineMax = 4096;
@@ -214,14 +215,15 @@ static bool FscPathIn(const wchar_t* base, const char* key, wchar_t* out) {  // 
 }
 
 // FSC_OK (whole file in b), FSC_MISSING (no file), FSC_TOOBIG, FSC_BAD (unreadable).
-static int FscRead(const wchar_t* path, FscBuf* b) {
+static int FscRead(const wchar_t* path, FscBuf* b, size_t max = kFscFileMax) {
     b->n = 0;
-    HANDLE h = CreateFileW(path, GENERIC_READ, FILE_SHARE_READ, NULL, OPEN_EXISTING, 0, NULL);
+    // share write: after a rewind (docs/270 §30) run 1's record writer may still hold the file open with its memory reset
+    HANDLE h = CreateFileW(path, GENERIC_READ, FILE_SHARE_READ | FILE_SHARE_WRITE, NULL, OPEN_EXISTING, 0, NULL);
     if (h == INVALID_HANDLE_VALUE) return FSC_MISSING;
     LARGE_INTEGER sz;
     int st = FSC_BAD;
     if (!GetFileSizeEx(h, &sz)) st = FSC_BAD;
-    else if (sz.QuadPart > (LONGLONG)kFscFileMax) st = FSC_TOOBIG;
+    else if (sz.QuadPart > (LONGLONG)max) st = FSC_TOOBIG;
     else if (FscReserve(b, (size_t)sz.QuadPart + 1)) {
         DWORD got = 0;
         if (ReadFile(h, b->p, (DWORD)sz.QuadPart, &got, NULL) && got == (DWORD)sz.QuadPart) b->n = got, st = FSC_OK;
@@ -347,20 +349,192 @@ static void FscCommit(const wchar_t* base, const char* key) {
     Log("far: %s %s: written, %ld lines, %ld bytes, %d world blocks", key, g_fscWorld, k.fscLines, k.fscBytes, g_fscBlkN);
 }
 
-// One "far: ..." line (prefix already cut); base = the user folder (UserSims3Dir), a temp folder in the selftest.
-static void FscLineIn(const wchar_t* base, const char* s) {
-    if (!g_fscOn) return;  // [Far] Sidecar=0: nothing read, nothing written, every answer 0
+// ---- DT-2 replay record (docs/921 §8.4): run 1's far-Sim machine inputs, read back by run 2 ----
+//   <Documents>\Electronic Arts\The Sims 3\ts3native\far\<key>.rec
+// Lines (after "far: rec "):
+//   open <key> <world>           a new record of this save key (the old one is replaced); the file starts "#far-rec 1 <key> <world>"
+//   <line>                       one record line (FarSimRecord's farrec line without "farrec "), written at once (a killed game
+//                                loses nothing written); "R" (the shadow's reset) ends the file with "#end <lines>". Over
+//                                g_frecMax the file ends "#truncated <lines>"; a refused line answers 0 on the channel's end op,
+//                                and ts3fixes stops recording. A write failure deletes the file (the next read: missing).
+//   read <key> <world> <ticks per sim hour>   load the record for replay
+// Op 52 answers: lo 0 = a record is loaded, lo 1 = it is complete ("#end", line count equal), lo 2 = the next bit of the
+// served text (7 bits per character, low bit first; character 0 = the end), lo 3 = the writer is open.
+// Served: the record lines but E (trace) and '#' lines. An incomplete record (cap, a killed game) is cut before the first
+// timed line in the hour of its last timed line, so run 2 replays only the hours it fully covers. Fail closed: no file, another
+// key / world, a non-ASCII byte or over the cap = nothing loaded (op 52 lo 0 answers 0, ts3fixes runs the shadow live).
+// "world quit" ends the writer ("#end") and frees the reader. Sim thread only, as the rest of this file.
+static size_t g_frecMax = 16u << 20;  // the cap (the selftest lowers it)
+static HANDLE g_frecH = INVALID_HANDLE_VALUE;
+static size_t g_frecBytes, g_frecAt;
+static unsigned long g_frecLines;
+static int g_frecBit;
+static bool g_frecLoaded, g_frecWhole;
+static FscBuf g_frecRd;  // the served text
+static char g_frecKey[104];
+static wchar_t g_frecPath[MAX_PATH];
+
+static bool FrecPathIn(const wchar_t* base, const char* key, wchar_t* out) {
+    if (!FscPathIn(base, key, out)) return false;
+    const size_t n = wcslen(out);  // "<key>.far.jsonl" -> "<key>.rec"
+    return n > 10 && !wcscpy_s(out + n - 10, MAX_PATH - (n - 10), L".rec");
+}
+
+static void FrecEnd(const char* why) {  // "end" or "truncated"
+    if (g_frecH == INVALID_HANDLE_VALUE) return;
+    char t[48];
+    const int k = SFmt(t, "#%s %lu\n", why, g_frecLines);
+    DWORD w = 0;
+    const bool ok = k > 0 && WriteFile(g_frecH, t, (DWORD)k, &w, NULL) && w == (DWORD)k && FlushFileBuffers(g_frecH);
+    CloseHandle(g_frecH);
+    g_frecH = INVALID_HANDLE_VALUE;
+    if (!ok) DeleteFileW(g_frecPath);
+    Log("far: rec %s: %s, %lu lines, %lu bytes%s", g_frecKey, why, g_frecLines, (unsigned long)g_frecBytes, ok ? "" : " (end not written, file deleted)");
+}
+
+static bool FrecWrite(const char* s, size_t n) {
+    DWORD w = 0;
+    if (WriteFile(g_frecH, s, (DWORD)n, &w, NULL) && w == (DWORD)n) return g_frecBytes += n, true;
+    CloseHandle(g_frecH);
+    g_frecH = INVALID_HANDLE_VALUE;
+    DeleteFileW(g_frecPath);
+    Log("far: rec %s: write failed, file deleted", g_frecKey);
+    return false;
+}
+
+static void FrecOpen(const wchar_t* base, const char* arg) {
+    FrecEnd("end");
+    char key[104] = {0}, world[64] = {0}, head[200];
+    if (sscanf_s(arg, "%103s %63s", key, (unsigned)sizeof(key), world, (unsigned)sizeof(world)) != 2 || !PlKeyOk(key) || PlUnsaved(key) ||
+        !FrecPathIn(base, key, g_frecPath)) {
+        Log("far: rec: not opened ('%.80s')", arg);
+        return;
+    }
+    g_frecH = CreateFileW(g_frecPath, GENERIC_WRITE, FILE_SHARE_READ, NULL, CREATE_ALWAYS, FILE_ATTRIBUTE_NORMAL, NULL);
+    if (g_frecH == INVALID_HANDLE_VALUE) { Log("far: rec %s: cannot create the file (%lu)", key, GetLastError()); return; }
+    SCpy(g_frecKey, key);
+    g_frecBytes = 0, g_frecLines = 0;
+    const int k = SFmt(head, "#far-rec 1 %s %s\n", key, world);
+    if (k > 0 && FrecWrite(head, (size_t)k)) Log("far: rec %s %s: recording", key, world);
+}
+
+static bool FrecPut(const char* s) {
+    if (g_frecH == INVALID_HANDLE_VALUE) return false;
+    char l[480];
+    const size_t n = strlen(s);
+    if (!n || n + 2 > sizeof(l) || s[0] == '#') return false;  // never a line of our own kind
+    if (g_frecBytes + n + 1 + 32 > g_frecMax) { FrecEnd("truncated"); return false; }  // 32: room for the end line
+    memcpy(l, s, n);
+    l[n] = '\n';
+    if (!FrecWrite(l, n + 1)) return false;
+    g_frecLines++;
+    if (n == 1 && s[0] == 'R') FrecEnd("end");  // the shadow's reset: the session is over
+    return true;
+}
+
+static void FrecFree() { FscFree(&g_frecRd), g_frecAt = 0, g_frecBit = 0, g_frecLoaded = g_frecWhole = false; }
+
+// A timed call line (B P L X S D A F C, tick second): its tick.
+static bool FrecTick(const char* s, size_t n, u64* t) {
+    if (n < 3 || s[1] != ' ' || !s[0] || !strchr("BPLXSDAFC", s[0])) return false;
+    u64 v = 0;
+    size_t i = 2;
+    for (; i < n && i < 22 && s[i] >= '0' && s[i] <= '9'; i++) v = v * 10 + (u64)(s[i] - '0');
+    *t = v;
+    return i > 2;
+}
+
+static void FrecRead(const wchar_t* base, const char* arg) {
+    FrecFree();
+    char key[104] = {0}, world[64] = {0}, head[200];
+    u64 tph = 0;
+    wchar_t path[MAX_PATH];
+    if (sscanf_s(arg, "%103s %63s %llu", key, (unsigned)sizeof(key), world, (unsigned)sizeof(world), &tph) != 3 || !tph || !PlKeyOk(key) ||
+        PlUnsaved(key) || !FrecPathIn(base, key, path)) {
+        Log("far: rec: bad read line '%.80s'", arg);
+        return;
+    }
+    const int st = FscRead(path, &g_frecRd, g_frecMax);
+    const int hk = SFmt(head, "#far-rec 1 %s %s\n", key, world);
+    char* p = g_frecRd.p;
+    const size_t len = g_frecRd.n;
+    const char* why = st != FSC_OK ? kFscStatus[st] : hk <= 0 || len < (size_t)hk || memcmp(p, head, (size_t)hk) ? "another key, world or format" : NULL;
+    for (size_t i = 0; !why && i < len; i++)
+        if (p[i] != '\n' && ((u8)p[i] < 0x20 || (u8)p[i] > 0x7E)) why = "not ASCII text";
+    if (why) {
+        FrecFree();
+        Log("far: rec %s %s: not loaded (%s)", key, world, why);
+        return;
+    }
+    // pass 1: complete? (the last line "#end <n>" with n = the record lines) and the last timed tick
+    unsigned long lines = 0, endN = ~0ul;
+    u64 last = 0, t;
+    for (size_t a = (size_t)hk; a < len;) {
+        const char* e = (const char*)memchr(p + a, '\n', len - a);
+        if (!e) break;  // a line cut by a killed game: not served
+        const size_t n = (size_t)(e - (p + a));
+        if (p[a] != '#') lines++;
+        if (FrecTick(p + a, n, &t)) last = t;
+        endN = n > 5 && !memcmp(p + a, "#end ", 5) ? strtoul(p + a + 5, NULL, 10) : ~0ul;
+        a += n + 1;
+    }
+    g_frecWhole = endN == lines && len && p[len - 1] == '\n';
+    const u64 limit = g_frecWhole ? ~0ULL : last - last % tph;
+    // pass 2, in place (the served text is never longer): record lines but E and '#', up to the cut
+    size_t out = 0;
+    unsigned long served = 0;
+    for (size_t a = (size_t)hk; a < len;) {
+        const char* e = (const char*)memchr(p + a, '\n', len - a);
+        if (!e) break;
+        const size_t n = (size_t)(e - (p + a)) + 1;
+        if (FrecTick(p + a, n - 1, &t) && t >= limit) break;
+        if (p[a] != '#' && !(p[a] == 'E' && p[a + 1] == ' ')) memmove(p + out, p + a, n), out += n, served++;
+        a += n;
+    }
+    g_frecRd.n = out;
+    g_frecLoaded = true;
+    Log("far: rec %s %s: loaded, %s, %lu of %lu lines served%s", key, world, g_frecWhole ? "complete" : "incomplete", served, lines,
+        g_frecWhole ? "" : " (cut before the last hour)");
+}
+
+static u8 FrecOp(DWORD lo) {
+    if (!g_fscOn) return 0;
+    if (lo == 0) return g_frecLoaded ? 1 : 0;
+    if (lo == 1) return g_frecLoaded && g_frecWhole ? 1 : 0;
+    if (lo == 3) return g_frecH != INVALID_HANDLE_VALUE ? 1 : 0;
+    if (lo != 2 || !g_frecLoaded || g_frecAt >= g_frecRd.n) return 0;
+    const u8 b = (u8)((u8)g_frecRd.p[g_frecAt] >> g_frecBit & 1);
+    if (++g_frecBit == 7) g_frecBit = 0, g_frecAt++;
+    return b;
+}
+
+static void FrecQuit() { FrecEnd("end"), FrecFree(); }
+
+// "rec ..." lines; false = a record line not written (ts3fixes stops recording)
+static bool FrecLine(const wchar_t* base, const char* s) {
+    if (!strncmp(s, "open ", 5)) FrecOpen(base, s + 5);
+    else if (!strncmp(s, "read ", 5)) FrecRead(base, s + 5);
+    else return FrecPut(s);
+    return true;
+}
+
+// One "far: ..." line (prefix already cut); base = the user folder (UserSims3Dir), a temp folder in the selftest. False only
+// for a record line not written.
+static bool FscLineIn(const wchar_t* base, const char* s) {
+    if (!g_fscOn) return true;  // [Far] Sidecar=0: nothing read, nothing written, every answer 0
     u64 id;
+    if (!strncmp(s, "rec ", 4)) return FrecLine(base, s + 4);
     if (!strncmp(s, "open ", 5)) FscOpen(base, s + 5);
     else if (!strncmp(s, "hh ", 3) && FscDec(s + 3, &id)) { if (g_fscHhN < kFscHhMax) g_fscHh[g_fscHhN++] = id; else g_fscNewBad = true; }
     else if (!strncmp(s, "put ", 4)) FscPut(s + 4);
     else if (!strncmp(s, "commit ", 7)) FscCommit(base, s + 7);
     else Log("far: unknown line '%.80s'", s);
+    return true;
 }
-static void FscLine(const char* s) {
+static bool FscLine(const char* s) {
     wchar_t base[MAX_PATH];
     UserSims3Dir(base);  // apex.cpp
-    FscLineIn(base, s);
+    return FscLineIn(base, s);
 }
 
 static u8 FscOp(DWORD lo) {

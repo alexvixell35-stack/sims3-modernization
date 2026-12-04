@@ -6,7 +6,7 @@ using Ts3Fixes;
 using FM = Ts3Fixes.FarSimModel;
 using FR = Ts3Fixes.FarSimRecord;
 
-// DT-1 (docs/340 §6, format docs/920): offline replay of the far-Sim machine from recorded inputs. Reads the farrec lines
+// DT-1 (docs/340 §6, format docs/921): offline replay of the far-Sim machine from recorded inputs. Reads the farrec lines
 // FarSimRecord writes (ts3native.log of a run with farsimrecord on), replays each session twice in recorded order and then
 // in shuffled Sim order, and prints per-Sim and total trace hashes. Exit 1 when the runs differ; with the same model
 // version also when run 1 differs from the game's own trace or an answer is missing or left over. --self-check: synthetic
@@ -34,18 +34,11 @@ static class FarReplay
     static long L(string s) { return long.Parse(s); }
     static ulong U(string s) { return ulong.Parse(s); }
     static int I(string s) { return int.Parse(s); }
-    static bool Num(string x)
-    {
-        int i = x.Length > 0 && x[0] == '-' ? 1 : 0;
-        if (i >= x.Length) return false;
-        for (; i < x.Length; i++) if (x[i] < '0' || x[i] > '9') return false;
-        return true;
-    }
 
     // Token count per line kind ("a" lines by "a" + answer kind). C and H carry a variable list of Cfg fields.
     static readonly Dictionary<string, int> kArity = new Dictionary<string, int>
     {
-        { "B", 7 }, { "P", 4 }, { "L", 4 }, { "G", 2 }, { "Q", 3 }, { "D", 3 }, { "A", 2 }, { "F", 3 }, { "R", 1 }, { "E", 7 },
+        { "B", 7 }, { "P", 4 }, { "L", 4 }, { "G", 2 }, { "Q", 3 }, { "D", 3 }, { "A", 2 }, { "F", 3 }, { "R", 1 }, { "E", 7 }, { "X", 4 }, { "S", 2 },
         { "ax", 4 }, { "aw", 4 }, { "as", 9 }, { "an", 5 }, { "av", 6 }, { "at", 6 }, { "ap", 5 }, { "ao", 6 },
     };
     static int AnsFields(string kind) { return kind == "s" ? 5 : 1; }
@@ -63,14 +56,14 @@ static class FarReplay
             if (t[0] == "H")
             {
                 s = new Session(); s.No = all.Count + 1; s.Head = t; all.Add(s);
-                if (t.Length < 3 || !Num(t[1]) || !Num(t[2])) s.Bad++; else { s.Fmt = I(t[1]); s.Mv = I(t[2]); }
+                if (t.Length < 3 || !FR.Num(t[1]) || !FR.Num(t[2])) s.Bad++; else { s.Fmt = I(t[1]); s.Mv = I(t[2]); }
                 continue;
             }
             if (s == null) { orphans++; continue; }
             string kind = t[0] == "a" && t.Length > 2 ? "a" + t[2] : t[0];
             int n;
-            bool ok = t[0] == "C" ? t.Length >= 2 && Num(t[1]) : kArity.TryGetValue(kind, out n) && t.Length == n;
-            for (int i = 1; ok && i < t.Length && t[0] != "C"; i++) if (i != 2 || t[0] != "a") ok = Num(t[i]);
+            bool ok = t[0] == "C" ? t.Length >= 2 && FR.Num(t[1]) : kArity.TryGetValue(kind, out n) && t.Length == n;
+            for (int i = 1; ok && i < t.Length && t[0] != "C"; i++) if (i != 2 || t[0] != "a") ok = FR.Num(t[i]);
             if (!ok) { s.Bad++; continue; }
             if (t[0] == "a")
             {
@@ -147,29 +140,10 @@ static class FarReplay
         public bool VisitOk(ulong id, int day, int minute) { string[] a = Get(id + " o " + day + " " + minute); return a != null && a[0] == "1"; }
     }
 
-    // Cfg fields from "name=value" tokens; answers the count of names this model's Cfg does not have.
-    static int SetCfg(FM.Cfg c, string[] t, int from)
-    {
-        int unknown = 0;
-        for (int i = from; i < t.Length; i++)
-        {
-            int eq = t[i].IndexOf('=');
-            FieldInfo f = eq > 0 ? typeof(FM.Cfg).GetField(t[i].Substring(0, eq), BindingFlags.Public | BindingFlags.Instance) : null;
-            string v = eq > 0 ? t[i].Substring(eq + 1) : "";
-            if (f == null || !Num(v)) { unknown++; continue; }
-            if (f.FieldType == typeof(int)) f.SetValue(c, I(v));
-            else if (f.FieldType == typeof(bool)) f.SetValue(c, v == "1");
-            else if (f.FieldType == typeof(ulong)) f.SetValue(c, U(v));
-            else if (f.FieldType == typeof(long)) f.SetValue(c, L(v));
-            else unknown++;
-        }
-        return unknown;
-    }
-
     // Sim of a per-Sim call, 0 for a call on the whole machine (drain, audit, Cfg, promote-all, reset).
     static ulong SimOf(string[] t)
     {
-        switch (t[0]) { case "B": case "P": case "L": return U(t[2]); case "G": case "Q": return U(t[1]); default: return 0; }
+        switch (t[0]) { case "B": case "P": case "L": case "X": return U(t[2]); case "G": case "Q": return U(t[1]); default: return 0; }
     }
 
     static void Apply(FM.Machine m, Ans inp, string[] t)
@@ -184,8 +158,10 @@ static class FarReplay
             case "D": m.Drain(L(t[1]), I(t[2])); break;
             case "A": m.Audit(L(t[1])); break;
             case "F": m.PromoteAll(L(t[1]), I(t[2])); break;
-            case "C": inp.Missing += SetCfg(m.C, t, 2); m.Reconfigure(L(t[1])); break;
+            case "C": inp.Missing += FR.SetCfg(m.C, t, 2); m.Reconfigure(L(t[1])); break;
             case "R": m.Reset(); break;
+            case "X": m.Forced(U(t[2]), L(t[1]), I(t[3])); break;  // format 2
+            case "S": m.StandDown(L(t[1])); break;
         }
     }
 
@@ -239,7 +215,7 @@ static class FarReplay
     {
         FM.Cfg c = new FM.Cfg();
         Ans inp = new Ans(s.Ans, mutant);
-        inp.Missing += SetCfg(c, s.Head, 3);
+        inp.Missing += FR.SetCfg(c, s.Head, 3);
         FM.Machine m = new FM.Machine(c, inp);
         m.Trace = new List<FM.TraceLine>();
         int errors = 0;
@@ -260,7 +236,7 @@ static class FarReplay
     {
         runs = new List<RunOut>();
         bool same = s.Mv == FM.kModelVersion;
-        if (s.Fmt != FR.kFormat)
+        if (s.Fmt < 1 || s.Fmt > FR.kFormat)  // format 1 is format 2 without X and S
         {
             if (print) Console.WriteLine("farreplay: session " + s.No + ": format " + s.Fmt + ", this tool reads format " + FR.kFormat + ": not replayed");
             return false;
@@ -307,6 +283,8 @@ static class FarReplay
             for (string l = r.ReadLine(); l != null; l = r.ReadLine()) yield return l;
     }
 
+    static IEnumerable<string> RecLines(string path) { foreach (string l in ReadLines(path)) if (!l.StartsWith("#", StringComparison.Ordinal)) yield return "farrec " + l; }
+
     static int Main(string[] args)
     {
         string path = null;
@@ -331,7 +309,8 @@ static class FarReplay
         }
         int orphans;
         List<Session> ss;
-        try { ss = Parse(ReadLines(path), out orphans); }
+        // a .rec file (DT-2 record, ts3native/far/<key>.rec): farrec lines without the prefix, '#' lines are ts3native's own
+        try { ss = Parse(path.EndsWith(".rec", StringComparison.OrdinalIgnoreCase) ? RecLines(path) : ReadLines(path), out orphans); }
         catch (Exception e) { Console.WriteLine("farreplay: cannot read " + path + ": " + e.Message); return 2; }
         if (ss.Count == 0) { Console.WriteLine("farreplay: no farrec session (H line) in the file, " + orphans + " farrec lines without one"); return 2; }
         bool ok = true;
@@ -351,9 +330,9 @@ static class FarReplay
     // sim hour), so a replay that gave a Sim another Sim's answer would show in the shuffled run.
     sealed class SynthIn : FM.IInputs
     {
-        public long Now;
+        public long Now, FlipAt = -1;
         int mCalls;
-        public int Excl(ulong id) { return id % 11 == 3 && Now / kTpd == 2 ? FM.XPregnant : id % 13 == 0 ? FM.XService : 0; }
+        public int Excl(ulong id) { if (FlipAt >= 0 && Now >= FlipAt && id % 11 == 4) return FM.XService; return id % 11 == 3 && Now / kTpd == 2 ? FM.XPregnant : id % 13 == 0 ? FM.XService : 0; }
         public int WakeMin(ulong id) { return id % 7 == 0 ? 840 : 300 + (int)(id % 4) * 30; }
         public bool Shift(ulong id, int day, out int s, out int e, out ulong place, out bool school)
         {
@@ -374,12 +353,16 @@ static class FarReplay
     // drain every pass, a boundary pass in id order with go-lives finished at once, one home move (I9), one Sim that leaves
     // (pass end) and one dropped by the gone poll, an audit, the hourly plan reads, a reset. Answers the trace hash kept with
     // the recorder off (0 when it records).
-    static ulong Synth(FR.Sink sink)
+    static ulong Synth(FR.Sink sink) { return Synth(sink, null, -1); }
+
+    // hours: the DT-2 fartrace sink; flipAt >= 0: from that tick one Sim's exclusion answer changes (an input that differs)
+    static ulong Synth(FR.Sink sink, FR.Sink hours, long flipAt)
     {
         SynthIn inp = new SynthIn();
+        inp.FlipAt = flipAt;
         FM.Cfg c = new FM.Cfg();
         c.WorldSeed = 0x2f7a5c19e04b8d63UL;
-        FR.RecMachine m = new FR.RecMachine(c, inp, sink);
+        FR.RecMachine m = new FR.RecMachine(c, inp, sink, hours);
         if (!m.On) m.M.Trace = new List<FM.TraceLine>();
         List<ulong> ids = new List<ulong>(), seen = new List<ulong>();
         for (int i = 0; i < 60; i++) ids.Add(1000003UL + (ulong)i * 7919);
@@ -445,6 +428,8 @@ static class FarReplay
         Ok(runs[0].Hash == Hashes("g", new List<FM.TraceLine>(s.Game)).Hash && runs[0].Hash == offHash,
             "replay hash = recorded trace hash = hash with the recorder off: " + X(runs[0].Hash) + " " + X(offHash));
         foreach (RunOut r in runs) Ok(r.Missing == 0 && r.Leftover == 0 && r.Hash == runs[0].Hash, r.Name + ": " + X(r.Hash) + " missing " + r.Missing + " leftover " + r.Leftover);
+        HourCheck(s);
+        ReplayCheck();
 
         List<RunOut> mut;
         bool mutOk = Verify(s, 3, 1, true, false, out mut);
@@ -463,6 +448,154 @@ static class FarReplay
         Console.WriteLine("farreplay self-check: " + s.Calls.Count + " calls, " + runs[0].Lines + " trace lines, hash " + X(runs[0].Hash) + ", mutant caught by the shuffled run: "
             + (mut[2].Hash != mut[0].Hash ? "yes" : "no") + "; " + (sFail == 0 ? "PASS" : sFail + " FAIL"));
         return sFail == 0 ? 0 : 1;
+    }
+
+    // DT-2 (docs/921 §8): the fartrace hour lines of the synthetic run against the recorded trace of the same run.
+    static string Fld(string line, string key)
+    {
+        foreach (string t in line.Split(' ')) if (t.StartsWith(key + "=", StringComparison.Ordinal)) return t.Substring(key.Length + 1);
+        return null;
+    }
+
+    static void HourCheck(Session s)
+    {
+        const long tph = kTpd / 24;
+        List<string> a = new List<string>(), b = new List<string>(), f = new List<string>();
+        Synth(null, delegate(string l) { a.Add(l); return true; }, -1);                                      // hours only
+        Synth(delegate(string l) { return true; }, delegate(string l) { b.Add(l); return true; }, -1);     // with the recorder
+        long flip = 3 * kTpd + 10 * tph;
+        Synth(null, delegate(string l) { f.Add(l); return true; }, flip);                                   // one input differs from flip on
+        Ok(a.Count >= 100 && string.Join("|", a.ToArray()) == string.Join("|", b.ToArray()), "fartrace: " + a.Count + " hour lines, the same with and without the recorder");
+
+        Dictionary<long, List<FM.TraceLine>> by = new Dictionary<long, List<FM.TraceLine>>();
+        foreach (FM.TraceLine l in s.Game) { List<FM.TraceLine> q; if (!by.TryGetValue(l.Tick / tph, out q)) by[l.Tick / tph] = q = new List<FM.TraceLine>(); q.Add(l); }
+        int bad = 0, n = 0, longest = 0;
+        long first = a.Count > 0 ? long.Parse(Fld(a[0], "hour")) : -1;
+        for (int i = 0; i < a.Count; i++)
+        {
+            long h = long.Parse(Fld(a[i], "hour"));
+            List<FM.TraceLine> q;
+            int cnt = by.TryGetValue(h, out q) ? q.Count : 0;
+            ulong tr = q != null ? FM.TraceHash(new List<FM.TraceLine>(q)) : 0;
+            if (h != first + i || Fld(a[i], "late") != "0" || int.Parse(Fld(a[i], "lines")) != cnt || Fld(a[i], "trace") != X(tr)) bad++;
+            n += cnt;
+            longest = Math.Max(longest, a[i].Length);
+        }
+        Ok(bad == 0 && first == 0 && n > 500 && longest <= 470, "fartrace: hours consecutive from 0, none late, each hour's count and hash = the recorded trace's (" + n + " lines, " + bad + " bad)");
+
+        // an input that differs: equal lines up to the first difference, which is in inputs and comes at the first close after flip
+        int d = 0;
+        while (d < a.Count && d < f.Count && a[d] == f[d]) d++;
+        bool inputsFirst = d < a.Count && d < f.Count && Fld(a[d], "inputs") != Fld(f[d], "inputs");
+        long closeAt = (long.Parse(Fld(a[Math.Min(d, a.Count - 1)], "hour")) + 1) * tph + kTpd;
+        int traceDiff = 0, rule = 0;
+        for (int i = 0; i < Math.Min(a.Count, f.Count); i++)
+        {
+            if (Fld(a[i], "trace") != Fld(f[i], "trace")) traceDiff++;
+            if (Fld(a[i], "inputs") == Fld(f[i], "inputs") && Fld(a[i], "trace") != Fld(f[i], "trace")) rule++;
+        }
+        Ok(inputsFirst && closeAt >= flip && closeAt - flip < 2 * tph && traceDiff > 0 && rule == 0,
+            "fartrace: a changed input shows first in inputs at the first close after it (line " + d + "), " + traceDiff + " hours trace differ later, " + rule + " hours trace differ with equal inputs");
+        Console.WriteLine("farreplay self-check: fartrace " + a.Count + " hour lines, " + n + " trace lines in them, " + bad + " bad; changed input first seen at hour line " + d
+            + " (inputs " + (inputsFirst ? "differ" : "EQUAL") + "), " + traceDiff + " hours with another trace, " + rule + " with equal inputs");
+    }
+
+    // DT-2 replay mode (docs/921 §8.4): run 1 records (the .rec file's lines as ts3native serves them: farrec lines without the
+    // prefix, E lines dropped); run 2 replays them through RecMachine on another live clock, with live calls in between that it
+    // must ignore, and must write every hour line of run 1 (inputs and trace). Mutant: one answer dropped from the record. The
+    // logs go to the exe's folder for run.ts, which runs fartrace-pair.ts on them.
+    static List<string> Replayed(List<string> rec, long step, bool live, out FR.RecMachine m)
+    {
+        int at = 0;
+        List<string> h = new List<string>();
+        FM.Cfg c = new FM.Cfg();  // the caller's Cfg (seed 0): its changes must not reach the replay
+        m = new FR.RecMachine(c, new SynthIn(), null, delegate(string l) { h.Add(l); return true; }, delegate { return at < rec.Count ? rec[at++] : null; });
+        for (long now = 0; now <= 7 * kTpd; now += step)
+        {
+            if (live && m.Replaying)
+            {
+                m.Drain(now, 1); m.Boundary(1000003UL, now, 0, 100, false, true, true, 5); m.Gone(1007922UL);
+                c.Work = !c.Work; m.Reconfigure(now); m.PlanOf(1000003UL, 0); m.PromoteAll(now, 1);
+            }
+            m.Pump(now);
+        }
+        return h;
+    }
+
+    static void WriteLog(string name, List<string> hours)
+    {
+        List<string> l = new List<string>();
+        l.Add("ts3fixes: farsim: shadow on (docs/345), model v" + FM.kModelVersion + ", seed 2f7a5c19e04b8d63, work 1 venue 1 visit 1 drift 0, R_live 150 R_far 450 m, pass 5 min; synthetic");
+        foreach (string x in hours) l.Add("ts3fixes: " + x);
+        File.WriteAllLines(Path.Combine(AppDomain.CurrentDomain.BaseDirectory, name), l.ToArray());
+    }
+
+    static void ReplayCheck()
+    {
+        const long tph = kTpd / 24;
+        List<string> rec = new List<string>(), h1 = new List<string>();
+        int longest = 0;
+        Synth(delegate(string l) { longest = Math.Max(longest, l.Length); if (!l.StartsWith("farrec E ", StringComparison.Ordinal)) rec.Add(l.Substring(7)); return true; },
+            delegate(string l) { h1.Add(l); return true; }, -1);
+        FR.RecMachine m;
+        List<string> h2 = Replayed(rec, 97, true, out m);
+        FR.Rep r = m.Replay;
+        Ok(longest - 7 + 9 <= 470, "every record line fits a \"far: rec \" DiagLine (longest " + (longest - 7 + 9) + ")");
+        Ok(m.Replaying && r.Done && !r.Stale && r.Bad == 0 && r.Missing == 0 && r.Stopped.Count == 0 && r.Calls > 5000 && r.Answers > 1000,
+            "replay: the whole record applied: " + r.Calls + " calls, " + r.Answers + " answers, missing " + r.Missing + ", bad " + r.Bad);
+        Ok(h1.Count >= 100 && string.Join("|", h1.ToArray()) == string.Join("|", h2.ToArray()),
+            "replay on another clock with live calls between: every hour line = run 1's (" + h2.Count + " of " + h1.Count + ")");
+        List<string> h2b = Replayed(rec, kTpd * 7, false, out m);
+        Ok(string.Join("|", h1.ToArray()) == string.Join("|", h2b.ToArray()), "replay in two pumps (day 0, day 7): the same hour lines");
+
+        // mutant: one answer dropped from the record (an "a <id> x" answer in the middle): that Sim stops, the inputs differ
+        // from the first close after it, and no hour with equal inputs has another trace
+        List<string> mut = new List<string>(rec);
+        int drop = mut.Count / 2;
+        while (!mut[drop].StartsWith("a ", StringComparison.Ordinal) || mut[drop].Split(' ')[2] != "x") drop++;
+        mut.RemoveAt(drop);
+        List<string> h3 = Replayed(mut, 97, false, out m);
+        int same = 0, rule = 0;
+        while (same < h1.Count && same < h3.Count && h1[same] == h3[same]) same++;
+        for (int i = 0; i < Math.Min(h1.Count, h3.Count); i++)
+            if (Fld(h1[i], "inputs") == Fld(h3[i], "inputs") && Fld(h1[i], "trace") != Fld(h3[i], "trace")) rule++;
+        Ok(m.Replay.Missing >= 1 && m.Replay.Stopped.Count >= 1 && m.Replay.Skipped > 0 && same > 0 && same < h1.Count && same < h3.Count
+            && Fld(h1[same], "inputs") != Fld(h3[same], "inputs") && rule == 0,
+            "mutant (one answer dropped): missing " + m.Replay.Missing + ", Sims stopped " + m.Replay.Stopped.Count + ", calls skipped " + m.Replay.Skipped
+            + ", hour lines equal up to " + same + " of " + h1.Count + ", then inputs differ, " + rule + " hours with equal inputs and another trace");
+
+        // a record cut as ts3native cuts an incomplete one (before the first timed line in the hour of the last kept tick):
+        // the replay ends there and its hour lines are the start of run 1's
+        List<string> cut = new List<string>();
+        long limit = 4 * kTpd + 5 * tph;
+        foreach (string l in rec)
+        {
+            string[] t = l.Split(' ');
+            if (t[0].Length == 1 && "BPLXSDAFC".IndexOf(t[0][0]) >= 0 && long.Parse(t[1]) >= limit) break;
+            cut.Add(l);
+        }
+        List<string> h4 = Replayed(cut, 97, false, out m);
+        bool prefix = h4.Count > 10 && h4.Count < h1.Count;
+        for (int i = 0; prefix && i < h4.Count; i++) prefix = h4[i] == h1[i];
+        Ok(prefix && m.Replay.Missing == 0 && m.Replay.Done, "a cut record replays the hours it covers: " + h4.Count + " hour lines, the start of run 1's");
+
+        // fail closed: a record of another Cfg, no record, a record older than a sim day at the first pump
+        List<string> other = new List<string>(rec);
+        other[0] = "H 9" + other[0].Substring(3);  // another format
+        Replayed(other, kTpd, false, out m);
+        bool otherLive = !m.Replaying && m.ReplayState.StartsWith("record of another", StringComparison.Ordinal);
+        Replayed(new List<string>(), kTpd, false, out m);
+        Ok(otherLive && !m.Replaying && m.ReplayState == "no record", "a record of another Cfg or none: the machine runs live (" + m.ReplayState + ")");
+        int at = 0;
+        m = new FR.RecMachine(new FM.Cfg(), new SynthIn(), null, null, delegate { return at < rec.Count ? rec[at++] : null; });
+        m.Pump(9 * kTpd);
+        Ok(m.Replay.Stale && m.Replay.Calls == 0, "a record over a sim day older than the first pump is not replayed");
+
+        WriteLog("farreplay-run1.log", h1);
+        WriteLog("farreplay-run2.log", h2);
+        WriteLog("farreplay-mutant.log", h3);
+        Console.WriteLine("farreplay self-check: replay " + r.Calls + " calls, " + r.Answers + " answers, " + h2.Count + " hour lines equal; mutant equal up to hour line "
+            + same + "; cut record " + h4.Count + " hour lines");
     }
 
     static bool SameOrder(List<string[]> a, List<string[]> b)
