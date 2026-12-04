@@ -139,6 +139,10 @@ export function judge(j: Job, fired: { arm: string; pass: boolean; out: string }
   const miss = (v.must ?? []).filter(r => !new RegExp(r).test(all)), bad = (v.mustNot ?? []).filter(r => new RegExp(r).test(all));
   const per = j.arms!.map(a => { const f = fired.filter(x => x.arm === a.name); return `${a.name} ${f.filter(x => x.pass).length}/${f.length} pass`; }).join(', ');
   if (fired.length < firings(j).length) return { verdict: 'VOID', reason: `${fired.length} of ${firings(j).length} firings ran (${per})` };
+  // a repro firing that crashed before printing its verdict line ("<id>: <verdict> (expected: ...)") tested nothing:
+  // VOID, never PASS under the report rule (s1540: ENOENT on probe-out/ before any game step was reported PASS)
+  const unfinished = j.repros?.length ? fired.filter(f => /\$ node \S*repro\.ts run/.test(f.out) && !/\(expected: /.test(f.out)).length : 0;
+  if (unfinished) return { verdict: 'VOID', reason: `${unfinished} firing(s) ended before a repro verdict (${per})` };
   if (miss.length || bad.length) return { verdict: 'FAIL', reason: `${per}; ${miss.length ? `missing /${miss.join('/, /')}/ ` : ''}${bad.length ? `found /${bad.join('/, /')}/` : ''}`.trim() };
   if (v.rule === 'report') return { verdict: 'PASS', reason: `report: ${per}` };
   if (v.rule === 'fix') {
@@ -287,6 +291,9 @@ function selfCheck() {
   const one = mk({ id: 'g', repros: ['p1'], verdict: { must: ['verdict: FIXED'], mustNot: ['UNEXPECTED'] } }, 1);
   console.assert(judge(one, [F('def', true, 'x verdict: FIXED')]).verdict === 'PASS' && judge(one, [F('def', true, 'verdict: BROKEN')]).verdict === 'FAIL'
     && judge(one, [F('def', true, 'verdict: FIXED UNEXPECTED')]).verdict === 'FAIL' && judge(one, []).verdict === 'VOID', 'must / mustNot');
+  const rj = { ...one, verdict: { rule: 'report' as const } }, rc = '$ node tools/harness/repro.ts run p1 --no-load\n';
+  console.assert(judge(rj, [F('def', false, rc + 'Error: ENOENT\nexit 1')]).verdict === 'VOID'
+    && judge(rj, [F('def', false, rc + 'p1: FAIL: 1 stuck (expected: y)\nexit 1')]).verdict === 'PASS', 'unfinished repro is VOID');
   const bad = (j: any) => { try { normalize({ minutes: 5, ...j }, lo); return false; } catch { return true; } };
   console.assert(bad({ id: 'h', repros: ['lp'] }) && bad({ id: 'h', repros: ['nope'] }) && bad({ id: 'h' }) && bad({ id: 'h', repros: ['p1'], steps: [] })
     && bad({ id: 'h b', repros: ['p1'] }) && bad({ id: 'h', repros: ['r1', 's1'] }) && bad({ id: 'h', repros: ['p1'], verdict: { rule: 'fix' } }) && bad({ id: 'h', repros: ['p1'], minutes: 0 }), 'bad jobs refused');
