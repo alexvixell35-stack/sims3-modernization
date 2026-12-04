@@ -62,3 +62,5 @@
 #   unseenhouseboatview
 # Dalexlol PRs #503 / #490 (import 2026-11-20), default off by choice (gohomeshell: apartment arrivals, test with LotLevelPastEnd; spawnoffworld: Rodney call):
 #   gohomeshell spawnoffworld
+# docs/575 §10 (PR #620): sandboxtns, default off, built, not proven in game yet:
+#   sandboxtns
