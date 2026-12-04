@@ -412,6 +412,10 @@ namespace Ts3Fixes
         [Tunable] public static bool kFglnAdjRoom = false; // fglnadjroom (docs/931): EA bug, adjoining rooms of the start room, not of the placed object (NPC tasks)
         [Tunable] public static bool kFglnSaneAny = false; // fglnsaneany (docs/931): a routable lot spot before EA's constraint-free anywhere stage (NPC tasks)
         [Tunable] public static bool kFglnSaneAnyHh = false; // fglnsaneanyhh: household, selected and unknown Sims too
+        [Tunable] public static bool kFglSocialMid = false; // fglsocialmid (docs/931): outdoor two-person social jig from the Sims' midpoint, not the mailbox (NPC pairs)
+        [Tunable] public static bool kFglSocialMidHh = false; // fglsocialmidhh: household, selected and unknown Sims too
+        [Tunable] public static bool kFglRopFloor = false; // fglropfloor (docs/931): outdoor-only PlaceObjectOnLot with no floors given starts on floor 0 (NPC tasks, not the active lot)
+        [Tunable] public static bool kFglRopFloorHh = false; // fglropfloorhh: household Sims and the active household's lot too
         [Tunable] public static bool kFglnAdjRoomHh = false; // fglnadjroomhh: household, selected and unknown Sims too
         [Tunable] public static bool kFglnNearSpot = false;  // fglnnearspot (docs/675, relaxed rule): the nearest valid spot of the lot wins unless an indoor one lies within kFglnNearSpotMargin metres further out (EA: any indoor spot first); NPC Sims only; includes the one scan
         [Tunable] public static float kFglnNearSpotMargin = 4f;  // fglnnearspot: metres an indoor spot may be further out than the nearest spot and still win

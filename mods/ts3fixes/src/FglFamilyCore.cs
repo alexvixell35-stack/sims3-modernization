@@ -42,5 +42,33 @@ namespace Ts3Fixes
             if (adjoining == kNoRoom || adjoining <= 0 || seen.Contains(adjoining)) return false;
             return true;
         }
+        // fglropfloor: GlobalFunctions.PlaceObjectOnLot with an outdoor-only RandomObjectPlacementParams and no ValidFloors.
+        // Lot.GetRandomPosition then draws the level from 0-4; outdoors is room 0 on every level, so most starts are in the
+        // air above the yard (the terrain-type test reads the ground, the height is set after). EA's own outdoor callers
+        // that pass ValidFloors pass { 0 } (Rodents, InsectSwarms, MagicGnome, Telescope, Lot). Fix only that shape.
+        public static bool RopFloorFix(bool insideValid, bool outsideValid, int floors)
+        {
+            return outsideValid && !insideValid && floors <= 0;
+        }
+
+        // fglsocialmid: which step of SocialInteraction.SetupTwoPersonSocial's jig search this FindGoodLocationNearby call is.
+        // 1 = step 1 (from the starter's feet: SamePosition | SameRoom, TemporaryPlacement), partner outdoors;
+        // 2 = step 2 outdoors (SameLot from the lot's mailbox). 0 = anything else.
+        public const int kStepNone = 0, kStepStarter = 1, kStepMailbox = 2;
+        public const int kTemporaryPlacement = 0x40, kRoutable = 0x10;
+        public static int SocialStep(int searches, int bools, bool jig2, bool partnerOutside, bool atStarter, bool atMailbox)
+        {
+            if (!jig2 || !partnerOutside || (bools & kTemporaryPlacement) == 0 || (bools & kRoutable) == 0) return kStepNone;
+            if (searches == (kSamePosition | kSameRoom) && atStarter) return kStepStarter;
+            if (searches == kSameLot && atMailbox) return kStepMailbox;
+            return kStepNone;
+        }
+
+        // EA keeps a step-0/1 spot only within kSocialJigPlacementLimit (6 m, flat) of the partner.
+        public static bool WithinFlat(float ax, float az, float bx, float bz, float limit)
+        {
+            float dx = ax - bx, dz = az - bz;
+            return dx * dx + dz * dz <= limit * limit;
+        }
     }
 }

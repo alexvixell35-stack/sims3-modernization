@@ -6,8 +6,11 @@ using System.Text;
 using Sims3.Gameplay;
 using Sims3.Gameplay.Actors;
 using Sims3.Gameplay.Core;
+using Sims3.Gameplay.CAS;
 using Sims3.Gameplay.Interfaces;
 using Sims3.Gameplay.Abstracts;
+using Sims3.Gameplay.Objects.Miscellaneous;
+using Sims3.Gameplay.Socializing;
 using Sims3.Gameplay.Utilities;
 using Sims3.SimIFace;
 
@@ -46,7 +49,24 @@ namespace Ts3Fixes
     // lot search with the caller's constraints minus PreferEmptyTiles and StayInRoom (the footprint test and Routable stay),
     // then EA's stage if that fails too. Seen: the jig on a free, reachable spot, possibly on a tile with a small object.
     //
-    // Counters 5980-5999 (FgfCounters).
+    // fglsocialmid / fglsocialmidhh (EA bug, outdoor socials): SocialInteraction.SetupTwoPersonSocial places a two-person
+    // jig from the partner's feet (step 0), the starter's feet (step 1), both kept only within kSocialJigPlacementLimit
+    // (6 m) of the partner, then outdoors (step 2) from the lot's MAILBOX, SameLot: a lot with no mailbox (most community
+    // lots, the street) ends the social there, and with one the Sims walk to the mailbox to talk. On (both Sims NPCs, or
+    // hh): step 1 tries the Sims' midpoint (same lot, outdoors) after EA's search from the starter fails or lands past the
+    // limit; step 2 tries the midpoint before the mailbox. Seen: the outdoor chat happens between the two Sims instead of
+    // failing or moving to the mailbox. Calls are told apart by the jig's registered Sims and the exact start (feet /
+    // mailbox position); SetupTwoPersonSocial itself is not swapped here (SocialReach.cs wraps it).
+    //
+    // fglropfloor / fglropfloorhh (EA bug): GlobalFunctions.PlaceObjectOnLot (CreateObjectOnLot) with outdoor-only
+    // RandomObjectPlacementParams and no ValidFloors draws each start's level from 0-4 (Lot.GetRandomPosition); outdoors
+    // is room 0 on every level, so most starts hang in the air above the yard and the search from them fails or lands
+    // on a roof or balcony level. EA's other outdoor callers pass { 0 }; PlayCatchObject.TryCreateJig (Play Catch),
+    // HelpTimeTravelerOpportunity1, MeteoriteObject, BurialGround, Wildflower and AlienSituation do not. On (NPC task, not
+    // the active household's lot, or hh): floor 0 only for that shape. The census (fglcensus) adds a "POOL" row per
+    // caller (lot kind) and start-level counters 6008-6013, which is the in-game proof of the cause.
+    //
+    // Counters 5980-6015 (FgfCounters).
     public static partial class Fixes
     {
         const int kFgfMemoFail = 5980, kFgfMemoSpot = 5981, kFgfSpotStale = 5982, kFgfFailStored = 5983, kFgfSpotStored = 5984,
@@ -72,8 +92,10 @@ namespace Ts3Fixes
         {
             bool census = ShortcutOn("fglcensus");
             uint t0 = census ? SrcNowUs() : 0u;
-            int how = 0;   // 0 searched, 1 failure memo, 2 spot memo, 3 adjoining room (ours)
-            bool r = FgfMemo(obj, ids, ref position, ref forward, offset, searches, bools, ref how);
+            int how = 0;   // 0 searched, 1 failure memo, 2 spot memo, 3 adjoining room (ours), 4 sane lot spot, 5 social midpoint
+            bool handled;
+            bool r = FgsSocial(obj, ids, ref position, ref forward, offset, searches, bools, ref how, out handled);
+            if (!handled) r = FgfMemo(obj, ids, ref position, ref forward, offset, searches, bools, ref how);
             if (census) FgcNote("FGLN", obj, unchecked(SrcNowUs() - t0), r, how);
             return r;
         }
@@ -299,6 +321,163 @@ namespace Ts3Fixes
             return FibNearbyHook.NearbyChain(obj, ids, ref position, ref forward, offset, (GlobalFunctions.FindGoodLocationStrategies)later, bools);
         }
 
+        // ---- fglsocialmid ----
+        const int kFgsStep1 = 5999, kFgsStep1Mid = 6000, kFgsStep2 = 6001, kFgsStep2Mid = 6002, kFgsExempt = 6003, kFgsNoMailbox = 6004;
+        static FieldInfo sFgsSimA, sFgsSimB, sFgsLimit;
+        static bool sFgsInit;
+
+        static void FgsInit()
+        {
+            if (sFgsInit) return;
+            sFgsInit = true;
+            const BindingFlags inst = BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic;
+            sFgsSimA = typeof(SocialJig).GetField("SimA", inst);
+            sFgsSimB = typeof(SocialJig).GetField("SimB", inst);
+            sFgsLimit = typeof(SocialInteraction).GetField("kSocialJigPlacementLimit", BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic);
+        }
+
+        // handled = false: not a SetupTwoPersonSocial outdoor step (or off / exempt), the caller runs the usual chain.
+        static bool FgsSocial(IGameObject obj, ObjectGuid[] ids, ref Vector3 position, ref Vector3 forward, float offset,
+            GlobalFunctions.FindGoodLocationStrategies searches, FindGoodLocationBooleans bools, ref int how, out bool handled)
+        {
+            handled = false;
+            int s = (int)searches;
+            SocialJigTwoPerson jig = obj as SocialJigTwoPerson;
+            if (jig == null || (s != (FglFamilyCore.kSamePosition | FglFamilyCore.kSameRoom) && s != FglFamilyCore.kSameLot) || !ShortcutOn("fglsocialmid"))
+                return false;
+            int[] c = PatchCounters();
+            Sim a, b;
+            Vector3 pa, pb, mid;
+            Lot lot;
+            int step;
+            float limit = 6f;
+            try
+            {
+                FgsInit();
+                if (sFgsSimA == null || sFgsSimB == null) return false;
+                a = sFgsSimA.GetValue(jig) as Sim;
+                b = sFgsSimB.GetValue(jig) as Sim;
+                if (a == null || b == null || a.HasBeenDestroyed || b.HasBeenDestroyed) return false;
+                if (sFgsLimit != null) limit = (float)sFgsLimit.GetValue(null);
+                bool outside = b.IsOutside;
+                pa = a.PositionOnFloor; pb = b.PositionOnFloor;
+                lot = b.LotCurrent;
+                bool atMail = false;
+                if (s == FglFamilyCore.kSameLot && outside && lot != null)
+                {
+                    Mailbox m = lot.FindMailbox();
+                    atMail = m != null && (position - m.Position).LengthSqr() < 1e-4f;
+                }
+                step = FglFamilyCore.SocialStep(s, (int)bools, true, outside, (position - pa).LengthSqr() < 1e-4f, atMail);
+                if (step == FglFamilyCore.kStepNone) return false;
+                if ((HouseholdExempt(a) || HouseholdExempt(b)) && !ShortcutOn("fglsocialmidhh")) { c[kFgsExempt]++; return false; }
+                // the midpoint, on the partner's lot and outdoors (StayInRoom keeps the search in that room)
+                mid = new Vector3((pa.x + pb.x) * 0.5f, pb.y, (pa.z + pb.z) * 0.5f);
+                LotLocation lb = LotLocation.Invalid, lm = LotLocation.Invalid;
+                ulong idB = World.GetLotLocation(pb, ref lb), idM = World.GetLotLocation(mid, ref lm);
+                if (idB == 0 || idM != idB || World.GetRoomId(idM, lm, eRoomDefinition.LightBlocking) != 0) return false;
+            }
+            catch (ResetException) { throw; }
+            catch (Exception) { c[kFgfErrors]++; return false; }
+            handled = true;
+            Vector3 mp = mid, mf = forward;
+            const GlobalFunctions.FindGoodLocationStrategies near = GlobalFunctions.FindGoodLocationStrategies.SamePosition | GlobalFunctions.FindGoodLocationStrategies.SameRoom;
+            if (step == FglFamilyCore.kStepStarter)
+            {
+                c[kFgsStep1]++;
+                bool r = FgfMemo(obj, ids, ref position, ref forward, offset, searches, bools, ref how);
+                if (r && FglFamilyCore.WithinFlat(position.x, position.z, pb.x, pb.z, limit)) return true;   // EA keeps it
+                int h = how;
+                if (FgfMemo(obj, ids, ref mp, ref mf, offset, near, bools, ref h) && FglFamilyCore.WithinFlat(mp.x, mp.z, pb.x, pb.z, limit))
+                {
+                    c[kFgsStep1Mid]++;
+                    if (lot == null || lot.FindMailbox() == null) c[kFgsNoMailbox]++;   // EA's step 2 would have ended the social
+                    position = mp; forward = mf; how = 5;
+                    return true;
+                }
+                return r;   // EA's answer (step 1 rejects a spot past the limit itself)
+            }
+            c[kFgsStep2]++;
+            int h2 = how;
+            if (FgfMemo(obj, ids, ref mp, ref mf, offset, near | GlobalFunctions.FindGoodLocationStrategies.SameLot, bools, ref h2))
+            {
+                c[kFgsStep2Mid]++;
+                position = mp; forward = mf; how = 5;
+                return true;
+            }
+            return FgfMemo(obj, ids, ref position, ref forward, offset, searches, bools, ref how);   // EA's start, the mailbox
+        }
+
+        // ---- fglropfloor (and the POOL census rows) ----
+        const int kFgpFloorFix = 6005, kFgpFloorExempt = 6006, kFgpCalls = 6007, kFgpStartUp = 6008, kFgpStartAir = 6009,
+            kFgpOk0 = 6010, kFgpFail0 = 6011, kFgpOkUp = 6012, kFgpFailUp = 6013, kFgpWorldLot = 6014, kFgpPlaced = 6015;
+        static ObjectGuid sFgpTask = ObjectGuid.InvalidObjectGuid;   // the task inside a census-timed PlaceObjectOnLot
+
+        static void ApplyFglPool()
+        {
+            Patch(typeof(GlobalFunctions), "PlaceObjectOnLot", new Type[] { typeof(IGameObject), typeof(Lot), typeof(RandomObjectPlacementParams) },
+                typeof(FgpPoolHook), "PoolHook", "PoolOrig");
+        }
+
+        // SpkPlaceHook.FglHook (PlaceAtGoodLocation) inside a census-timed PlaceObjectOnLot of this task: the start's level
+        internal static void FgpStart(Vector3 start, bool ok)
+        {
+            if (sFgpTask == ObjectGuid.InvalidObjectGuid || Simulator.CurrentTask != sFgpTask) return;
+            try
+            {
+                int[] c = PatchCounters();
+                LotLocation loc = LotLocation.Invalid;
+                ulong id = World.GetLotLocation(start, ref loc);
+                if (loc.mLevel > 0)
+                {
+                    c[kFgpStartUp]++;
+                    if (id != 0 && !World.HasSolidFloor(id, loc)) c[kFgpStartAir]++;
+                    c[ok ? kFgpOkUp : kFgpFailUp]++;
+                }
+                else c[ok ? kFgpOk0 : kFgpFail0]++;
+            }
+            catch (ResetException) { throw; }
+            catch (Exception) { PatchCounters()[kFgfErrors]++; }
+        }
+
+        static bool FgpHouseholdLot(Lot lot)
+        {
+            Household h = Household.ActiveHousehold;
+            return h == null || lot.Household == h;   // no active household known: counted as household
+        }
+
+        public class FgpPoolHook
+        {
+            public static bool PoolHook(IGameObject obj, Lot lot, RandomObjectPlacementParams ropParams)
+            {
+                bool fix = false;
+                if (obj != null && lot != null && ShortcutOn("fglropfloor")
+                    && FglFamilyCore.RopFloorFix(ropParams.InsideValid, ropParams.OutsideValid, ropParams.ValidFloors == null ? 0 : ropParams.ValidFloors.Length))
+                {
+                    int[] c = PatchCounters();
+                    if ((HouseholdExempt(FibTaskSim()) || FgpHouseholdLot(lot)) && !ShortcutOn("fglropfloorhh")) c[kFgpFloorExempt]++;
+                    else { ropParams.ValidFloors = new sbyte[1]; c[kFgpFloorFix]++; fix = true; }
+                }
+                if (obj == null || lot == null || !ShortcutOn("fglcensus")) return PoolOrig(obj, lot, ropParams);
+                uint t0 = SrcNowUs();
+                ObjectGuid was = sFgpTask;
+                sFgpTask = Simulator.CurrentTask;
+                bool r = false;
+                try { r = PoolOrig(obj, lot, ropParams); }
+                finally
+                {
+                    sFgpTask = was;
+                    int[] c = PatchCounters();
+                    c[kFgpCalls]++;
+                    if (lot.IsWorldLot) c[kFgpWorldLot]++;
+                    if (r) c[kFgpPlaced]++;
+                    FgcNote("POOL" + (lot.IsWorldLot ? "/world" : lot.IsResidentialLot ? "/res" : "/com") + (fix ? "/floor0" : ""), obj, unchecked(SrcNowUs() - t0), r, 0);
+                }
+                return r;
+            }
+            public static bool PoolOrig(IGameObject obj, Lot lot, RandomObjectPlacementParams ropParams) { return false; } // receives GlobalFunctions.PlaceObjectOnLot(obj, lot, ropParams)
+        }
+
         // ---- fglcensus ----
         class FgcRow { public int Calls, Fails, Slow, Memo; public long Us; public uint MaxUs; }
         static readonly Dictionary<string, FgcRow> sFgcRows = new Dictionary<string, FgcRow>();
@@ -371,6 +550,12 @@ namespace Ts3Fixes
                 + ", none " + kFgfAdjNone + "=" + c[kFgfAdjNone] + ", object in another room " + kFgfAdjStale + "=" + c[kFgfAdjStale]
                 + ", household exempt " + kFgfAdjExempt + "=" + c[kFgfAdjExempt]
                 + "; fglnsaneany: runs " + kFgfSaneRuns + "=" + c[kFgfSaneRuns] + ", routable spot found " + kFgfSaneFound + "=" + c[kFgfSaneFound] + ", EA anywhere stage after " + kFgfSaneEa + "=" + c[kFgfSaneEa] + ", household exempt " + kFgfSaneExempt + "=" + c[kFgfSaneExempt]
+                + "; fglsocialmid: step 1 runs " + kFgsStep1 + "=" + c[kFgsStep1] + ", midpoint kept " + kFgsStep1Mid + "=" + c[kFgsStep1Mid] + " (lot with no mailbox " + kFgsNoMailbox + "=" + c[kFgsNoMailbox]
+                + "), step 2 runs " + kFgsStep2 + "=" + c[kFgsStep2] + ", midpoint before the mailbox " + kFgsStep2Mid + "=" + c[kFgsStep2Mid] + ", household exempt " + kFgsExempt + "=" + c[kFgsExempt]
+                + "; fglropfloor: floor 0 set " + kFgpFloorFix + "=" + c[kFgpFloorFix] + ", household exempt " + kFgpFloorExempt + "=" + c[kFgpFloorExempt]
+                + "; PlaceObjectOnLot (census): calls " + kFgpCalls + "=" + c[kFgpCalls] + ", placed " + kFgpPlaced + "=" + c[kFgpPlaced] + ", on the world lot " + kFgpWorldLot + "=" + c[kFgpWorldLot]
+                + ", starts on an upper level " + kFgpStartUp + "=" + c[kFgpStartUp] + " (no solid floor " + kFgpStartAir + "=" + c[kFgpStartAir] + "; found " + kFgpOkUp + "=" + c[kFgpOkUp] + ", failed " + kFgpFailUp + "=" + c[kFgpFailUp]
+                + "), level-0 starts found " + kFgpOk0 + "=" + c[kFgpOk0] + ", failed " + kFgpFail0 + "=" + c[kFgpFail0]
                 + "; census calls " + kFgfCensusCalls + "=" + c[kFgfCensusCalls] + ", errors " + kFgfErrors + "=" + c[kFgfErrors] + ", memo entries " + sFgfMemo.Count;
         }
 
@@ -381,7 +566,7 @@ namespace Ts3Fixes
             {
                 sFgcRows.Clear();
                 int[] c = PatchCounters();
-                for (int i = 5980; i < 6000; i++) c[i] = 0;
+                for (int i = 5980; i < 6016; i++) c[i] = 0;
                 return "fglfamily: census and counters reset";
             }
             if (what == "fixes") return FgfCounters();

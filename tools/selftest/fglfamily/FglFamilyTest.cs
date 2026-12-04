@@ -39,6 +39,22 @@ static class FglFamilyTest
         Check(FglFamilyCore.AdjTake(4, seen), "a new room");
         seen.Add(4);
         Check(!FglFamilyCore.AdjTake(4, seen), "a room already searched");
+        // fglropfloor: outdoor-only with no floors given -> floor 0; anything else untouched
+        Check(FglFamilyCore.RopFloorFix(false, true, 0), "outdoor only, no floors: fix");
+        Check(!FglFamilyCore.RopFloorFix(false, true, 1), "caller gave floors: EA");
+        Check(!FglFamilyCore.RopFloorFix(true, true, 0), "inside valid too: EA (rooms have floors)");
+        Check(!FglFamilyCore.RopFloorFix(true, false, 0), "inside only: EA");
+        // fglsocialmid: SetupTwoPersonSocial's step 1 (starter's feet) and outdoor step 2 (mailbox)
+        const int B = FglFamilyCore.kTemporaryPlacement | FglFamilyCore.kRoutable | 2;
+        Check(FglFamilyCore.SocialStep(P | R, B, true, true, true, false) == FglFamilyCore.kStepStarter, "step 1, partner outside");
+        Check(FglFamilyCore.SocialStep(P | R, B, true, false, true, false) == FglFamilyCore.kStepNone, "partner inside: EA (step 2 indoors is not the mailbox)");
+        Check(FglFamilyCore.SocialStep(P | R, B, false, true, true, false) == FglFamilyCore.kStepNone, "not a two-person jig");
+        Check(FglFamilyCore.SocialStep(P | R, B, true, true, false, false) == FglFamilyCore.kStepNone, "step 0 (partner's feet): EA");
+        Check(FglFamilyCore.SocialStep(P | R, B & ~FglFamilyCore.kTemporaryPlacement, true, true, true, false) == FglFamilyCore.kStepNone, "not the social's constraints");
+        Check(FglFamilyCore.SocialStep(FglFamilyCore.kSameLot, B, true, true, false, true) == FglFamilyCore.kStepMailbox, "step 2 from the mailbox");
+        Check(FglFamilyCore.SocialStep(FglFamilyCore.kSameLot, B, true, true, false, false) == FglFamilyCore.kStepNone, "SameLot not from the mailbox");
+        Check(FglFamilyCore.WithinFlat(0, 0, 6, 0, 6f), "6 m: inside EA's limit");
+        Check(!FglFamilyCore.WithinFlat(0, 0, 4.3f, 4.3f, 6f), "6.08 m: outside");
         if (sFails > 0) { Console.WriteLine("fglfamily selftest: " + sFails + " FAILED"); Environment.Exit(1); }
         Console.WriteLine("fglfamily selftest: ok");
     }
