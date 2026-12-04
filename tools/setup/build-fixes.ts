@@ -806,6 +806,11 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
     <kPenWaitHh value="False" />
     <kPenWaitGraceMinutes value="1" />
     <kPenWaitCapMinutes value="30" />
+    <kFlagWait value="False" />
+    <kFlagWaitHh value="False" />
+    <kFlagWaitGraceMinutes value="1" />
+    <kFlagWaitCapMinutes value="240" />
+    <kFlagWaitToyOvenMinutes value="10" />
     <kFireNre value="True" />
     <kFireCount value="True" />
     <kBirthdayAgers value="True" />

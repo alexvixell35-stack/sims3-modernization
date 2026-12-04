@@ -1,4 +1,4 @@
-# 939 Kids' daily routines: school bus, homework, toddlers (measured, 2 fixes built)
+# 939 Kids' daily routines: school bus, homework, toddlers (measured, 3 fixes built)
 
 2026-12-04, contributor. Static (decompiled gameplay code, semgrep / ast-grep) and the existing run logs
 (`ts3native.log` of ~1,260 phase runs, Nov 10 - Dec 3). Built from code, **not yet run in game**. Switches default off.
@@ -121,17 +121,62 @@ Sims3StoreObjects: 40 hits.
 | PlaypenClassic 677, Seesaw 748 | docs/958 `siblingwaitcap` |
 | Household 2441-2573 (7) | docs/958 `hhcreatecap` |
 | Homework 938 (`HelpingSim != null`) | safe: the helper's `Cleanup` clears it (docs/559) |
-| ToyOven 487 (`servingContainer.Parent != null`, child's toy oven) | lead: ends when animation event 110 moves the plate; a reset mid-exit is the only way out |
-| BabyBasket 47 (`!ExitBabyBasket`) | lead: set by the carrying interaction; same shape as §2 |
-| PingPongTable 317, Shower 650 (WooHoo), TattooChair 198, DJTurntable 347, BarAdvanced 358 | leads, out of this topic: another Sim's flag, same shape as §2 |
+| ToyOven 487, BabyBasket 47, PingPongTable 317, Shower 650 (WooHoo), TattooChair 198, DJTurntable 347 | fixed here (§5 `flagwait`) |
+| BarAdvanced 358 (`PutDownCarriedObjectHelper.Wait`) | already `barputdownwait` (Scan84.cs, same method; finishes the put-down inline when the event never fired); left there |
 | FairyHouse 1655, StageLightObject 820, NonAnimatedDoor 552, ElevatorDoors 1565/1596, BoxOfMystery 561 | animation flags of the object itself; leads only if a log shows a stall |
 | PrivateEyeInteractions 1069, CareerSelectionModel (3), SimBuilderTask (2), SimBuilderTaskSculpture, SculptingStation, AgingState, CASLogic, PhotographySubjects, GreetingCardTakePhotoHelper, TravelUtil, GameStates | UI, loading or engine-side flags; not Sim waits |
 
-## 5. Not built (leads)
+## 5. `flagwait` / `flagwaithh`: the §4 sibling flag waits
+
+### 5.1 Bug [verified, decompiled]
+Each site sleeps in `while (field) Simulator.Sleep(n);` with no cancel test and no cap, until something else flips the
+field:
+
+| # | Waits in (Sim) | Field | Flipped by | Owner test |
+|---|---|---|---|---|
+| 1 | `ToyOven.Bake.Run` (child, after "Exit - Finished") | `plate.Parent != null` (a local) | animation event 111's callback (unparent, inventory) | none: cap `kFlagWaitToyOvenMinutes` (10) from the first pass with cooked food in the oven slot while the Bake is in its state machine (the exit animation takes seconds) |
+| 2 | `BabyBasket.InBabyBasket.Run` (baby) | `!ExitBabyBasket` | the Sim taking the baby out (Pregnancy) | the baby is still parented to this basket and the basket exists |
+| 3 | `PingPongTable.PlayPingPong.Run` (person B) | `!mSimYCanExit` | person A's Run, at its ends | A (`mSimX`) runs PlayPingPong with `mInteractionPersonB` = this |
+| 4 | `Shower.TakeShower.Run` | `HavingWooHoo` | set when the partner's `Shower.WooHoo` is queued; cleared at its end or Cleanup | a Sim within 8 m runs or queues a `Shower.WooHoo` whose `TakeShowerInst` is this |
+| 5 | `TattooChair.GiveTattoo.Run` | `mWaitForFailureTattoo` | an object alarm's callback (try/finally) | none: cap |
+| 6 | `DJTurntable.DoPlay.Run` | `mDjShouldStopWaitingForTurntable` | the 10-minute alarm `CheckForDjToRouteToTableAgain` | the alarm is still pending (`AlarmManager.Global.GetTimeLeft` > 0) |
+
+When the owner stops first (a reset, a WooHoo dropped from the queue before it ran, an alarm lost, an animation without
+its event), the Sim waits for good.
+
+### 5.2 Fix
+`mods/ts3fixes/src/FlagWait.cs`, rule `FlagWaitCore.cs`. Site 2 is EA's 8-line body with one more exit (the baby left
+the basket for `kFlagWaitGraceMinutes`). Sites 1 and 3-6 keep EA's body untouched: a thin `Run` wrapper registers the
+running interaction with one shared watcher task (started on the first registration, ended when the list is empty;
+every 30 ticks it reads each registered field). The watcher acts only when EA would wait forever:
+- the owner stopped for `kFlagWaitGraceMinutes` (1 sim-min) in a row, or
+- the field held for the cap since it was first seen held (`kFlagWaitCapMinutes` 240, a long hard ceiling; site 1 10).
+
+The flip is what the owner would have done:
+- site 1: the callback's unparent and inventory add;
+- site 3: `mSimYCanExit = true`;
+- site 4: `HavingWooHoo = false`;
+- site 5: the flag cleared;
+- site 6: the alarm callback's clear plus the alarm removal.
+
+EA's own loop then ends and EA's code after it runs. While the owner runs and below the cap nothing is written. The
+ping-pong field holds during the whole game for B; the cap flip there only matters once B is in the exit wait (B's
+DoLoop ignores the field). Scope (`HhSharedCore.Scope` on the waiting Sim): `flagwait` = Sims the player does not
+control, `flagwaithh` = household and selected Sims. Cost: one list add and remove per shower, ping-pong game, DJ set,
+tattoo and toy-oven use; one watcher task while any is registered.
+
+### 5.3 Proof status
+Built from code, **not yet run in game**. No log evidence: our logs carry no line for these waits (no stall line
+names them). Offline: `node tools/selftest/kids/run.ts` (EA's end first, grace, cap from the first held pass, fresh cap
+after a normal end, cap-only sites, ping-pong roles). Hook check and natural arm: repro `flagwait-check`. Manual:
+queue a shower WooHoo for a second Sim and cancel the queued WooHoo before it starts (site 4); reset person A during a
+ping-pong game (site 3); remove the DJ Sim's table alarm while it waits, as a mod that clears alarms would (site 6; a save and load mid-wait is not covered: a watch is not saved).
+
+## 6. Not built (leads)
 - The 2 % of home bus pickups that do not reach school (§1) need a run with the `actdelay` queue trace on the kids; the
   traced cases are queue redirections, not an EA bug.
 - Toddler SocialInteractionB route failures (1,349): the toddler is the social target; owned by the social routing
   switches (standwaitsocial, socialreach).
 
-## 6. Unbounded worlds
-Both fixes are per Sim and per object (no world-size constants); the owner test queries 8 m around the object.
+## 7. Unbounded worlds
+All fixes are per Sim and per object (no world-size constants); the owner tests query 8 m around the object.

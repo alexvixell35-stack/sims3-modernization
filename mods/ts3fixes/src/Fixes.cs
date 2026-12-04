@@ -181,6 +181,7 @@ namespace Ts3Fixes
             ApplyVisitGreetAlarm();    // docs/565 §1 (VisitGreetAlarm.cs)
             ApplyFieldTripAdult();    // docs/565 §2 (FieldTripAdult.cs)
             ApplyPenWait();    // docs/939 §2 (PenWait.cs)
+            ApplyFlagWait();    // docs/939 §5 (FlagWait.cs)
             ApplyAutonomyFailBlock();    // docs/565 §3 (AutonomyFailBlock.cs)
             ApplyVisitTooLate();    // docs/565 §5 (VisitTooLate.cs)
             ApplySpoonReset();    // docs/565 §6 (SpoonReset.cs)
@@ -862,6 +863,7 @@ namespace Ts3Fixes
         // [2780-2782] fireworkswatchlate (FireworksWatchLate.cs): late watchers sent through LoopWatch before Exit / members not found (EA's Run used) / EA's Run threw SacsErrorException (switch off).
         // [4078-4079] unseenrelax (RouteBackoff.cs UrxBegin, contributor range): unseen townie plans run without ReplanToFindObstacleWhenPathPlanFails / BlockedByPeople / BlockedByDynamicFootprints / of them still failed.
         // [6840-6849] penwait / penwaithh (PenWait.cs, docs/939 §2): waits ended with the owner gone / per site playpen pick-up, outside play, social, walker pick-up / walker take-out loops capped / stale walker flags cleared at the Test / waits ended as in EA / out of scope / errors
+        // [6850-6859] flagwait / flagwaithh (FlagWait.cs, docs/939 §5): ended with the owner gone / by the cap / per site toy oven, baby basket, ping pong, shower, tattoo, dj / out of scope / errors; [6865] interactions watched, [6866] watcher passes
         // [6860-6864] objfailmemohh (ObjFailMemo.cs, docs/939 §3): household fails counted / not counted (transient result or a blocker) / motive objects skipped / household autonomous candidates refused / household pairs blocked
         // [4080-4082] iafailmemo (RouteBackoff.cs IaAnswer, contributor range): townie failures remembered (Sim + interaction + start lot + goal lot + options) / repeat plans answered from the memo / ms of the remembered plans the answers stood for.
         // [3982-3984] boatroutenull (BoatRouteNull.cs): Boat.RouteBoatToLandOnWayToPosition false for a boat with no RoutingComponent / seen with the switch off (EA throws) / errors.
@@ -2320,6 +2322,8 @@ namespace Ts3Fixes
                 case "objfailmemohh": return Instantiator.kObjFailMemoHh;  // docs/939 §3 (ObjFailMemo.cs), household variant, off
                 case "penwait": return Instantiator.kPenWait;  // docs/939 §2 (PenWait.cs), EA bug fix, off
                 case "penwaithh": return Instantiator.kPenWaitHh;  // docs/939 §2 (PenWait.cs), household variant, off
+                case "flagwait": return Instantiator.kFlagWait;  // docs/939 §5 (FlagWait.cs), EA bug fix, off
+                case "flagwaithh": return Instantiator.kFlagWaitHh;  // docs/939 §5 (FlagWait.cs), household variant, off
                 case "owelevidle": return Instantiator.kOwElevIdle;  // ON (OwElevIdle.cs, docs/655)
                 case "socialunlinkend": return Instantiator.kSocialUnlinkEnd;  // ON (SocialUnlinkEnd.cs, docs/650 §3)
                 case "perfjobmissedlistener": return Instantiator.kPerfJobMissedListener;  // ON (PerfJobMissedListener.cs, docs/654 §1)

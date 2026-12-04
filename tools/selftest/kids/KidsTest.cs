@@ -64,6 +64,26 @@ static class KidsTest
         Check(memo.Test(5, 77, false, false, 300) == ObjFailMemoCore.kPass, "a non-autonomous search (player order) is never refused");
         Check(memo.Test(5, 77, true, false, 1300) == ObjFailMemoCore.kPass, "block ends after its hours");
 
+        // ---- flagwait (FlagWaitCore): EA's end first, owner exit after the grace, cap from the first held pass
+        long fm = -1, fh = -1;
+        Check(FlagWaitCore.Step(false, true, false, 0, 10, 100, ref fm, ref fh) == FlagWaitCore.kDone && fh == -1, "field not held: done, nothing counted");
+        Check(FlagWaitCore.Step(true, true, true, 5, 10, 100, ref fm, ref fh) == FlagWaitCore.kWait && fh == 5, "held, owner runs: waits, clock starts");
+        Check(FlagWaitCore.Step(true, true, true, 104, 10, 100, ref fm, ref fh) == FlagWaitCore.kWait, "owner runs, cap one tick away: waits");
+        Check(FlagWaitCore.Step(true, true, true, 105, 10, 100, ref fm, ref fh) == FlagWaitCore.kCap, "owner runs but the field held for the cap: released");
+        fm = -1; fh = -1;
+        Check(FlagWaitCore.Step(true, true, false, 0, 10, 0, ref fm, ref fh) == FlagWaitCore.kWait, "owner gone: grace starts");
+        Check(FlagWaitCore.Step(true, true, false, 9, 10, 0, ref fm, ref fh) == FlagWaitCore.kWait, "within the grace: waits");
+        Check(FlagWaitCore.Step(true, true, false, 10, 10, 0, ref fm, ref fh) == FlagWaitCore.kOwnerGone, "owner gone for the grace: released");
+        fm = -1; fh = -1;
+        Check(FlagWaitCore.Step(true, false, false, 0, 10, 50, ref fm, ref fh) == FlagWaitCore.kWait && FlagWaitCore.Step(true, false, false, 49, 10, 50, ref fm, ref fh) == FlagWaitCore.kWait, "no owner test (animation event, alarm callback): the owner never counts as gone");
+        Check(FlagWaitCore.Step(true, false, false, 50, 10, 50, ref fm, ref fh) == FlagWaitCore.kCap, "no owner test: cap only");
+        Check(FlagWaitCore.Step(false, false, false, 51, 10, 50, ref fm, ref fh) == FlagWaitCore.kDone && fh == -1 && fm == -1, "field flips (EA's normal end): clocks reset");
+        Check(FlagWaitCore.Step(true, false, false, 60, 10, 50, ref fm, ref fh) == FlagWaitCore.kWait, "held again later: a fresh cap");
+        fm = -1; fh = -1;
+        for (long t = 0; t < 100000; t += 777) Check(FlagWaitCore.Step(true, true, true, t, 10, 0, ref fm, ref fh) == FlagWaitCore.kWait, "owner runs, no cap: waits as long as EA (t " + t + ")");
+        Check(FlagWaitCore.PingPongWaiter(true, false), "ping pong B (has a master, not it) is the waiter");
+        Check(!FlagWaitCore.PingPongWaiter(true, true) && !FlagWaitCore.PingPongWaiter(false, false), "person A, or B before its master is known: not watched");
+
         if (sFails > 0) { Console.WriteLine("kids selftest: " + sFails + " FAIL"); Environment.Exit(1); }
         Console.WriteLine("kids selftest: ok");
     }

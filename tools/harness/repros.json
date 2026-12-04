@@ -183158,6 +183158,89 @@
     "expect": "on arm: [6860] and [6863] rise when a household Sim keeps failing one object; [6862] counts toilets/beds/fridges left alone; no player-directed action refused; no new exceptions, stuck Sims or hitches >= 300 ms"
   },
   {
+    "id": "flagwait-check",
+    "bug": "Flag waits with no exit when the field's owner stops: ToyOven.Bake (plate wait after the exit animation), BabyBasket.InBabyBasket, PlayPingPong person B, Shower.TakeShower (HavingWooHoo after a WooHoo dropped unstarted), TattooChair.GiveTattoo, DJTurntable.DoPlay (table alarm) (docs/939 §5)",
+    "fix": "ts3fixes FlagWait.cs: flagwait / flagwaithh (default off), docs/939 §5",
+    "save": "any world (hook and rule check); natural arm: Baseline-SV household with kids (shower, toy oven)",
+    "note": "FlagWaitCheck reports whether the six hooks are live, runs the rule and shows the watcher counters; the stuck states need a reset of the partner at the right moment (docs/939 §5.3). Built from code, not yet run in game.",
+    "expect": "both arms: 'hooks live True, rule ok'; on arm: 'flagwait on', 'flagwaithh on'; after natural play the watched count rises with showers and no release is logged where EA's wait ended by itself; no exception",
+    "steps": [
+      {
+        "cmd": "patches",
+        "args": {
+          "flagwait": false,
+          "flagwaithh": false
+        },
+        "note": "off first",
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FlagWaitCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "waitS": 1
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "flagwait": true,
+          "flagwaithh": true
+        },
+        "note": "on",
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FlagWaitCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "waitS": 1
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "ultra"
+        },
+        "waitS": 300,
+        "note": "natural play: showers and kids' toys get watched"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FlagWaitCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "waitS": 1
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "flagwait": false,
+          "flagwaithh": false
+        },
+        "note": "back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "flagwait": false,
+          "flagwaithh": false
+        }
+      }
+    ]
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",

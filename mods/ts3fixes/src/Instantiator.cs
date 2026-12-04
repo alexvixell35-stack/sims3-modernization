@@ -1081,6 +1081,11 @@ namespace Ts3Fixes
         [Tunable] public static bool kPenWaitHh = false;               // penwaithh (docs/939 §2): penwait for household and selected toddlers
         [Tunable] public static float kPenWaitGraceMinutes = 1f;       // penwait: sim minutes the owner must be missing in a row before the wait ends (0.1.., else 0.1)
         [Tunable] public static float kPenWaitCapMinutes = 30f;        // penwait: sim minutes WalkerClassic.TakeOut's route/cancel loop runs past EA's first passes before it gives up (1.., else 1)
+        [Tunable] public static bool kFlagWait = false;                // flagwait (docs/939 §5): toy oven, baby basket, ping pong B, shower WooHoo, tattoo and DJ flag waits end when the owner stopped or at the cap (Sims the player does not control)
+        [Tunable] public static bool kFlagWaitHh = false;              // flagwaithh (docs/939 §5): flagwait for household and selected Sims
+        [Tunable] public static float kFlagWaitGraceMinutes = 1f;      // flagwait: sim minutes the owner must be gone in a row (0.1.., else 0.1)
+        [Tunable] public static float kFlagWaitCapMinutes = 240f;      // flagwait: hard ceiling in sim minutes for a held field (1.., else 1)
+        [Tunable] public static float kFlagWaitToyOvenMinutes = 10f;   // flagwait: sim minutes a cooked plate may stay in the toy oven after the child entered the exit (the animation takes seconds; 1.., else 1)
         [Tunable] public static bool kSocialUnlinkEnd = true;          // socialunlinkend (docs/650 §3): an NPC receiver whose SocialInteractionB lost its link (starter gone, not syncing with or aiming at it) ends its Routed / Committed sync wait at once, as the 30 min giveup would
         [Tunable] public static bool kPerfJobMissedListener = true;    // perfjobmissedlistener (docs/654 §1): a PerformanceCareer.OnJobMissed listener whose career its owner left (quit, fired, disposed) is removed when EA's LeaveJobNow runs RemoveCareerItems; a current career keeps its listener
         [Tunable] public static bool kOwElevIdle = true;               // owelevidle (docs/655): before NRaas Overwatch's nightly CleanupElevators resets every Sim in an elevator's assigned list, NPC entries with no sign of a ride are dropped with EA's UnregisterSim (no destroy and re-make at home)
