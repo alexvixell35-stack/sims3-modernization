@@ -362,7 +362,7 @@ if (argv[0] === '--self-check') {
   assert.equal(got(/^ours sharelanes at ladder line NullReferenceException \[Fixes\+LdsQueueHook:WaitForTurn\]/)?.ours, 'sharelanes', 'ours line with its frame');
   const lsw = got(/^ours lineswitch /)!;
   assert.deepEqual([lsw.hits, lsw.runs.on.size, lsw.runs.off.size], [3, 1, 1], 'hits per line, each run once per bucket and mode');
-  assert.equal(lsw.known, 'ours-lineswitch-shared-buffer (fixed)', 'ours state from the json');
+  assert.equal(lsw.known, 'ours-lineswitch-shared-buffer (built, unproven)', 'ours state from the json');
   assert.equal(got(/^ResetException seen by ts3fixes vehgetinleak$/)?.ours, '', 'a reset seen by a report is not ours');
   assert.ok(got(/^stall in ScriptCore\.ExceptionTrap:Notify/), 'stall sample in the report path');
   assert.equal(got(/^IndexOutOfRangeException @ Motive/)?.hits, 2, 'both errors of the file');
