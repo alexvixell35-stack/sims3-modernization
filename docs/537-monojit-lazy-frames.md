@@ -1289,3 +1289,18 @@ Code: `ts3addr-ea169.h` row filled; the SKIP in `ApplyYieldRefuseDiag` is retail
 as an EA SKIP: the EA ini keeps `[YieldRefuseDiag]`. Read-back on EA: `OK   detour yield refusal throw (yieldrefusediag)
 at 0x00E59407` and `OK   yield refusal diag (docs/537 §40): EA yield refusals logged with cause, depth and records
 (MaxLines 16), logging only`. Ledger docs/51 §648.
+
+### 40.2 Depth128 record base and the run that cleared +0x148 (2026-12-04, `fix/vlgetinboat-yield-1204`) [selftest only, NOT RUN in game]
+
+Bug: the hook read the records at `ebp-0x4C74` (EA's base). With `[Interp] Depth128` on (docs/873) they start at `ebp-0x99A4`, so the 12-04 Isla Paradiso
+lines said `records: (unreadable)`. The hook now passes ebp and `YrOnRefuse` reads `ebp + g_idRecBase` (interpdepth.h), the base mintcall.cpp and
+monojit.cpp use. Selftest: the hook on one fake frame per layout, a .cctor at the layout's base and a plain method at the other base.
+
+The line now ends `; run <slice start> at +0x.., ...; state+0xC <class>|empty`. Only three EA writes clear +0x148 on a task state, and each runs
+the state at once [verified disassembly TS3W 1.67]: RunTask 0xD7F000's reset path 0xD7F059 (entry reset byte; ResetException in state+0xC for
+the run), teardown 0xD7F210 at 0xD7F23A (same, immediate), and the new or restored object state at 0xD800BC (first run, call 0xD800FC). A
+cleared state cannot pause, so the clear belongs to the refusing slice. The hook scans the C stack from its own frame to the stack base for
+the return addresses of the 7 calls that start a slice (RunTask calls 0xD7FA74, 0xD7FB53, 0xD7FE01, 0xD800FC; teardown calls 0xD80444,
+0xD804DE, 0xD80697), lists up to 4 innermost first with their offsets, and names state+0xC's class. Read: a RunTask with a ResetException =
+0xD7F059; a teardown = 0xD7F23A; the 0xD800FC call = 0xD800BC. Limit: a stack word, not a walked frame, so a stale return address in an unset
+local can list before the live one (its offset sits inside the interpreter's frame). The teardown rows are Steam-only (0 in both tables).

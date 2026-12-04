@@ -67,21 +67,52 @@ static void TestYieldRefuseDiag() {
     assert(strstr(line, "[5] fin=0 ?"));
     // 6. unreadable state pointer
     assert(YrDescribe((const u8*)(uintptr_t)0x10, recs, NULL, 0, line, sizeof(line), &at) == YR_BAD && strstr(line, "(unreadable)"));
-    // 7. the hook on a fake frame: [ebp+8] state, [ebp-8] frame, records at ebp-0x4C74, edi = ip; counters and the line cap
-    static u8 frame[0x4C74 + 0x20];
-    u8* const ebp = frame + 0x4C74 + 0x8;
+    // 7. the hook on a fake frame: [ebp+8] state, [ebp-8] frame, records at ebp + g_idRecBase, edi = ip; counters and the line
+    // cap. Both layouts (EA -0x4C74, [Interp] Depth128 -0x99A4): record 0 at the layout's base is a .cctor and the other
+    // base holds a plain method, so only the right offset gives YR_CTOR.
+    static u8 frame[0x99A4 + 0x20];
+    u8* const ebp = frame + 0x99A4 + 0x8;
     *(u8**)(ebp + 8) = state, *(u8**)(ebp - 8) = invRun;
-    memset(state, 0, sizeof(state)), *(int*)(state + 0x140) = 0;  // flag clear
-    *(u8**)(ebp - 0x4C74) = invRun;
     void* const t0 = g_yrT;
+    const long base0 = g_idRecBase;
     const LONG max0 = g_yrMaxLines, lines0 = g_yrLines, r0 = k.yrRefusals, f0 = k.yrFlagClear, d0 = k.yrLinesDropped;
     g_yrT = (void*)&YrtLand, g_yrLines = 0, g_yrMaxLines = 1;
+    for (int layout = 0; layout < 2; layout++) {
+        const long base = layout ? -0x99A4 : -0x4C74, other = layout ? -0x4C74 : -0x99A4;
+        g_idRecBase = base;
+        memset(state, 0, sizeof(state)), state[0x148] = 1, *(int*)(state + 0x140) = 0;  // yieldable, depth 0
+        *(u8**)(ebp + base) = invCtor, *(DWORD*)(ebp + base + 0x128) = 0;
+        *(u8**)(ebp + other) = invRun, *(DWORD*)(ebp + other + 0x128) = 0;
+        g_yrLastCause = -1;
+        YrtCall(ebp, 0x37);
+        assert(g_yrLastCause == YR_CTOR);
+    }
+    g_idRecBase = base0;
+    assert(k.yrRefusals == r0 + 2 && k.yrFlagClear == f0 && k.yrLinesDropped == d0 + 1);  // the second line is past MaxLines
+    memset(state, 0, sizeof(state)), *(int*)(state + 0x140) = 0;  // flag clear
     YrtCall(ebp, 0x37);
-    assert(k.yrRefusals == r0 + 1 && k.yrFlagClear == f0 + 1 && k.yrLinesDropped == d0);
-    YrtCall(ebp, 0x37);  // past MaxLines: counted, no line
-    assert(k.yrRefusals == r0 + 2 && k.yrFlagClear == f0 + 2 && k.yrLinesDropped == d0 + 1);
+    assert(g_yrLastCause == YR_FLAG && k.yrRefusals == r0 + 3 && k.yrFlagClear == f0 + 1 && k.yrLinesDropped == d0 + 2);
     g_yrT = t0, g_yrMaxLines = max0, g_yrLines = lines0;
     k.yrRefusals = r0, k.yrFlagClear = f0, k.yrLinesDropped = d0;
+    // 8. §40.2 slice-start decoder on a fake stack: every match innermost first with its offset (cap 4), the innermost
+    // returned; state+0xC names the exception's class
+    static u8 rkl[0x40], rvt[8], rexc[8];
+    *(const char**)(rkl + 0x34) = "ResetException", *(const char**)(rkl + 0x38) = "Sims3.SimIFace";
+    *(u8**)rvt = rkl, *(u8**)rexc = rvt;
+    DWORD stk[16] = {};
+    stk[3] = kYrRunRet[2], stk[9] = kYrRunRet[4];  // a RunTask inside a teardown
+    memset(state, 0, sizeof(state)), *(u8**)(state + 0xC) = rexc;
+    assert(YrRun(stk, stk + 16, state, line, sizeof(line)) == 2);
+    assert(!strcmp(line, "; run RunTask (call 0xD7FE01) at +0xC, teardown 0xD7F210 (call 0xD80444 in 0xD803B0) at +0x24; "
+                         "state+0xC Sims3.SimIFace.ResetException"));
+    assert(YrRun(stk + 4, stk + 16, state, line, sizeof(line)) == 4 && strstr(line, "run teardown 0xD7F210 (call 0xD80444 in 0xD803B0) at +0x14;"));
+    stk[1] = kYrRunRet[3], *(u8**)(state + 0xC) = NULL;
+    assert(YrRun(stk, stk + 16, state, line, sizeof(line)) == 3 && strstr(line, "run first run of a new or restored object") && strstr(line, "state+0xC empty"));
+    stk[11] = stk[12] = kYrRunRet[0];  // 5 matches: 4 listed
+    assert(YrRun(stk, stk + 16, state, line, sizeof(line)) == 3 && strstr(line, "(call 0xD7FA74) at +0x2C;") && !strstr(line, "+0x30"));
+    assert(YrRun(stk + 13, stk + 16, state, line, sizeof(line)) == -1 && !strcmp(line, "; run not found on the stack; state+0xC empty"));
+    assert(YrRun(stk, stk + 16, (const u8*)(uintptr_t)0x10, line, sizeof(line)) == 3 && strstr(line, "+0x2C; state+0xC unreadable"));
+    assert(kYrRunRet[2] == 0x00D7FE06 && kYrRunRet[3] == 0x00D80101 && kYrRunRet[6] == 0x00D8069C);  // Steam 1.67 (E8 calls, 5 bytes)
     // the install site's bytes are EA 1.67's (checked again by InstallDetour at load)
     assert(YR_THROW == 0x00E593B7 && kYrThrow[0] == 0x8B && kYrThrow[3] == 0x68 && *(const DWORD*)(kYrThrow + 4) == 0x0108E7CC);
 }

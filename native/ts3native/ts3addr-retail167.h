@@ -1054,6 +1054,9 @@ constexpr unsigned long ts3addr_pairs[][2] = {
     {0x00D7FB53, 0x00D7FFE3},
     {0x00D7FE01, 0x00D80291},
     {0x00D800FC, 0x00D8058C},
+    {0x00D80449, 0x00000000},  // yieldrefuse.cpp (docs/537 §40.2): teardown caller return address, Steam-only
+    {0x00D804E3, 0x00000000},  // yieldrefuse.cpp (docs/537 §40.2): teardown caller return address, Steam-only
+    {0x00D8069C, 0x00000000},  // yieldrefuse.cpp (docs/537 §40.2): teardown caller return address, Steam-only
     {0x00D80D14, 0x00D811A4},
     {0x00D814B6, 0x00D81946},
     {0x00D81840, 0x00D81CD0},
@@ -1772,7 +1775,7 @@ constexpr unsigned long ts3addr_pairs[][2] = {
 // unresolved: 0x00C6F170 no-retail-row native/ts3native/createsplit.cpp ([CreateSplit] ME-7, Steam 1.67 only)
 // unresolved: 0x00D7BADB no-retail-row native/ts3native/createsplit.cpp ([CreateSplit] ME-7, Steam 1.67 only)
 // unresolved: 0x00D7BB0A no-retail-row native/ts3native/createsplit.cpp ([CreateSplit] ME-7, Steam 1.67 only)
-constexpr int ts3addr_count = 1734;
+constexpr int ts3addr_count = 1737;
 // unresolved: 0x0061A340 no-retail-row native/ts3native/eafix.cpp (VbFreeDelay, retail stub logs SKIP; docs/314 §5)
 // unresolved: 0x0061A410 no-retail-row native/ts3native/eafix.cpp (VbFreeDelay, retail stub logs SKIP; docs/314 §5)
 // unresolved: 0x005A2C00 xref-none native/ts3native/allocsites-owners.h:16 (+1)
