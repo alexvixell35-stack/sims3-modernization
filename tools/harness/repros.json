@@ -194768,7 +194768,8 @@
             "seeded"
           ]
         },
-        "waitS": 1
+        "waitS": 1,
+        "mustMatch": "seeded: lot 0x[0-9A-F]+, state 5, held False, .*burned True, .*equal True;"
       },
       {
         "cmd": "reflect_call",
@@ -195001,7 +195002,8 @@
             "seeded"
           ]
         },
-        "waitS": 1
+        "waitS": 1,
+        "mustMatch": "seeded: lot 0x[0-9A-F]+, .*burned False, ea fires 0, model starts 0, equal True;"
       },
       {
         "cmd": "reflect_call",
@@ -195153,7 +195155,8 @@
             "home"
           ]
         },
-        "waitS": 1
+        "waitS": 1,
+        "mustMatch": "home: home 0x[0-9A-F]+, gate True, state [0-25], held False;.*fireNearHousehold 0,"
       },
       {
         "cmd": "reflect_call",
@@ -195179,7 +195182,8 @@
             "home"
           ]
         },
-        "waitS": 1
+        "waitS": 1,
+        "mustMatch": "home: home 0x[0-9A-F]+, gate True, state [0-25], held False;.*fireNearHousehold 0,"
       },
       {
         "cmd": "set_speed",

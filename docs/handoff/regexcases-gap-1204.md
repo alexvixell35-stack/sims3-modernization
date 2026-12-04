@@ -50,12 +50,15 @@ farobj-apply-save's regex also changed: the counts line ends `, by class f/d/t` 
 - **farobj-apply-classes** (fixed here): `seeded: ea/model food \d/\d, dish \d/\d, trash \d/\d, equal True;`. On: feature/fo11-fire-1204, feature/fo12-traffic-seasons-1204, feature/fo15-worldlot-1204, feature/fo8-fo9-1204.
 - **farobj-park-block** (fixed here): `blocks by class.* (TrashPile|ServingContainer|PreparedFood) [1-9]\d*`. On: feature/fo11-fire-1204, feature/fo12-traffic-seasons-1204, feature/fo15-worldlot-1204, feature/fo8-fo9-1204.
 - **farobj-household-never** (fixed here): `home: home 0x[0-9A-F]+, state [0-2], held False,`. On: feature/fo11-fire-1204, feature/fo12-traffic-seasons-1204, feature/fo15-worldlot-1204, feature/fo8-fo9-1204.
-- **farfire-block** (open): `seeded: lot 0x[0-9A-F]+, state 5, held False, .*burned True, .*equal True;`. On: feature/fo11-fire-1204.
-- **farfire-model-promote** (open): `seeded: lot 0x[0-9A-F]+, .*burned False, ea fires 0, model starts 0, equal True;`. On: feature/fo11-fire-1204.
-- **farfire-household-never** (open): `home: home 0x[0-9A-F]+, gate True, state [0-25], held False;.*fireNearHousehold 0,`. On: feature/fo11-fire-1204.
+- **farfire-block** (fixed on local/farstack4-1204): `seeded: lot 0x[0-9A-F]+, state 5, held False, .*burned True, .*equal True;`. On: feature/fo11-fire-1204.
+- **farfire-model-promote** (fixed on local/farstack4-1204): `seeded: lot 0x[0-9A-F]+, .*burned False, ea fires 0, model starts 0, equal True;`. On: feature/fo11-fire-1204.
+- **farfire-household-never** (fixed on local/farstack4-1204): `home: home 0x[0-9A-F]+, gate True, state [0-25], held False;.*fireNearHousehold 0,`. On: feature/fo11-fire-1204.
 
-Open: the three FO-11 repros on feature/fo11-fire-1204 need the same fix there. Check each regex against the
-source line before it becomes a `mustMatch`, as with farobj-apply-save.
+Fixed on local/farstack4-1204 (far stack 4 merge): each FO-11 regex is now the `mustMatch` of the `FarFireCheck` step
+it describes, checked against FarFire.cs (`farfire: <what>: <line>; fire ..., fireNearHousehold n, left ...`):
+farfire-block on the last `seeded` read (after the boundary pass), farfire-model-promote on the `seeded` read after
+the promote, farfire-household-never on both `home` reads. feature/fo11-fire-1204 itself still has the gaps.
+`fix-repro-check` on the merge: 0 repro gaps.
 
 ## Queue-level gaps on origin/main (517 in 70 queues)
 
