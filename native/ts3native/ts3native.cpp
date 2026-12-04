@@ -6233,6 +6233,8 @@ static bool HhExempt(bool hh) {
     InterlockedIncrement(&ts3native_counters.hhTooLift);
     return false;
 }
+static int g_farOn;      // docs/900 FX-1 [Far] Surface (default 0): the far call surface (far.cpp); ts3fixes asks it once through q 16
+static bool g_farValid;  // far.cpp: a mirror generation is open; a not-live state push (LhOp, lotstream.cpp) ends it
 static int g_ipOn;  // docs/325 [InstProbe] Enabled (default 0): ts3fixes instprobe times Sim instantiate / destroy from game start; asked once through q 15
 static int g_rlOn;  // docs/261 §6 L1 [RouteAsync] ReplanLog (default 0): ts3fixes logs own Replan calls; asked once through q 10
 static u8 ArWould(DWORD handle, DWORD q) {
@@ -6257,6 +6259,7 @@ static u8 ArWould(DWORD handle, DWORD q) {
         case 13: return AsyncLosRoute(handle);         // true = LOS refusal
         case 14: return g_hhToo == 1;                  // docs/271 [Experimental] HouseholdToo (ts3fixes HouseholdTooOn)
         case 15: return g_ipOn == 1;                   // docs/325 [InstProbe] Enabled (ts3fixes IpNativeOn), measurement only
+        case 16: return g_farOn == 1;                  // docs/900 FX-1 [Far] Surface (ts3fixes FarSurface.cs FxSurface)
     }
     return 0;
 }
@@ -7034,6 +7037,7 @@ static bool CostStubsWanted(bool routeBudget, int asyncMode) {
 #include "fgrender.cpp"  // docs/162 §7: [Harness] ForegroundRender (TEST ONLY)
 #include "thumbstall.cpp"  // [ThumbStall]: timeout for state 0x11 of the Sim thumbnail queue (EXPERIMENT, off)
 #include "played.cpp"    // docs/14 section 8.6: played-household sidecar store for ts3fixes (op 6 + "played:" lines on the 0x87 channel)
+#include "far.cpp"  // docs/900 FX-1: [Far] Surface, the ts3native_far export and its mirror (UserDiag op 56, so before userdiag.cpp)
 #include "userdiag.cpp"  // docs/188: [UserDiag] player-report lines (header, world load, save trail)
 #include "memdiag.cpp"   // docs/190 phase 1, docs/191: [MemDiag] "diag: mem" lines + self-test (needs userdiag.cpp)
 #include "memaccess.cpp"  // docs/190 phase 2: [MemDiag] Access, "diag: memaccess" cache find + package read counters (needs memdiag.cpp)
@@ -7171,6 +7175,12 @@ static void Run(HMODULE self) {
         g_hhToo = Clamp(GetPrivateProfileIntW(L"Experimental", L"HouseholdToo", 0, ini), 0, 1);  // docs/271
         if (g_hhToo) Log("EXPERIMENTAL HouseholdToo=1 (docs/271): memo / worker answers also for household, selected and unknown-scope Sims; teleports, cuts and fakes stay exempt");
         g_ipOn = Clamp(GetPrivateProfileIntW(L"InstProbe", L"Enabled", 0, ini), 0, 1);  // docs/325, measurement only
+        g_farOn = Clamp(GetPrivateProfileIntW(L"Far", L"Surface", 0, ini), 0, 1);  // docs/900 FX-1 (far.cpp)
+        if (g_farOn) {
+            ts3native_far.version = 1;
+            InterlockedIncrement(&g_simStateWant);  // the mirror answers only in live mode: ts3fixes pushes the game state (LotHub.cs)
+            Log("OK   far surface (docs/900): [Far] Surface=1, ts3native_far v1; reads are 0 unless the ts3fixes mirror is current");
+        }
         if (g_ipOn) Log("OK   inst probe (docs/325): [InstProbe] Enabled=1, ts3fixes instprobe times each Sim instantiate / destroy by part from game start (instprobe: lines)");
         const int asyncMode = ReadRouteAsync(ini);
         if (asyncMode >= 0 && !worker && !(worker = StartWorker())) Log("FAIL route async: worker thread start (err %lu)", GetLastError());

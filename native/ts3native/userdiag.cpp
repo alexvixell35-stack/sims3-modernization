@@ -753,6 +753,7 @@ static u8 UdTextMsg(DWORD lo, DWORD hi) {
         case 40: return DsClassOp(lo, hi);  // docs/674 doorshare.cpp: route lo's Sim class (hi 0-15), before its START; 1 = DoorShare on
         case 48: return FglInsideOp(lo);    // docs/682 §9: lo 1 = this thread's next FindGoodLocation search is the indoors stage, 0 = over; 1 = [FglInside] installed
         case 49: return LhOp(hi & 0xFFFF);  // docs/321 §9 (lotstream.cpp): ts3fixes LotHub.cs lot event queue (pop / id bit / kind / ready)
+        case 56: return FarOp(lo, hi & 0xFFFF);  // docs/900 FX-1 (far.cpp): the far call surface mirror pushed by ts3fixes FarSurface.cs
         case 41: return DsNoteOp(lo, hi);   // docs/674: the door answer just given is shareable (lo = hash of the ask, hi 0-15 = kind)
         case 13: KdScopeSet(lo, 3, hi & 0xFFFF); return 1;  // docs/197 §7: a seen NPC (KdSeenNpcCeilMs); an old package never sends it
         case 14: case 15: case 16: case 17: case 18: case 19: return CtOp((hi >> 16) & 0xFF, lo);

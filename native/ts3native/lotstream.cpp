@@ -211,6 +211,7 @@ static u8 LhOp(DWORD hi) {
         case 5: {
             const LONG s = (LONG)((hi >> 8) & 0xFF);
             if (s >= SS_N) return 0;
+            if (s != SS_LIVE) g_farValid = false;  // docs/900 FX-1 (far.cpp): a pause or mode change ends the far mirror's generation
             g_simStateAt = GetTickCount();
             InterlockedExchange(&g_simState, s), InterlockedIncrement(&g_simStatePushes);
             return 1;
