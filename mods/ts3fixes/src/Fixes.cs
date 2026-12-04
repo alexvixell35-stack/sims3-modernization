@@ -588,6 +588,7 @@ namespace Ts3Fixes
             ApplyCloudedCensus();  // docs/370 P1 (CloudedCensus.cs): cloudedcensus, off; measurement only, a world-load handler
             ApplyLandMemo();      // docs/984 ง2 (LandMemo.cs): landmemo / landmemoverify, off; swaps World.ArePointsConnectedByLand
             ApplyVehPick();       // docs/984 ง3 (VehPick.cs): vehpick / vehpickhh, off; swaps Sim.GetOwnedAndUsableVehicle(Lot, bool, bool, bool, bool)
+            ApplyRworldLeads();   // docs/984 ง6 (RworldLeads.cs): limoleak, mailroute(hh), lockvisit(hh), islandmemo(verify), off; swaps SimRoutingComponent.UpdateRoutingOptionsFromLeader, Sim.MakeSimGoHome(7), Lot.RouteToMailbox(8), UnchartedIslandMarker.DoesLotHaveUnchartedIslandMarker / OnStartup / Destroy
         }
 
         // issue #92 (docs/130 ยง11): each extra hook on one method is one more interpreter frame on every call through it.
@@ -2086,7 +2087,8 @@ namespace Ts3Fixes
         // [7240-7248] ladderkeep / spiralkeep (LadderKeep.cs, docs/992; block 7240-7279): ladder kept / would (off) / exempt / too far / spiral kept /
         // [6620-6629] landmemo (LandMemo.cs, docs/984 ง2): calls / EA calls / hits / EA us / largest EA us / EA calls >= 50 ms /
         // verify mismatches / not memoable / clears / errors. [6630-6634] vehpick (VehPick.cs, docs/984 ง3): bike hidden / household
-        // left / would hide (off) / answer changed / errors. 6635-6659 spare (post/rworld-1204).
+        // left / would hide (off) / answer changed / errors. [6635-6659] RworldLeads.cs (docs/984 ง6): limoleak 6635-6638, mailroute
+        // 6640-6643, lockvisit 6645-6650, islandmemo 6652-6657.
         // [5090-5099] familybath (FamilyBath.cs, docs/686 ยง44; reserved 2026-11-27): household members let in / would / joined Sim accepted /
         // modest / not family / door locked by the player / let in on screen / errors / lines / planner asks answered open.
         // [4590-4595] readwalk (ReadWalk.cs, docs/686 ยง22): walks to the sit slot instead of the 3-5 m walk / while the child gets in / would, off /
@@ -2470,6 +2472,13 @@ namespace Ts3Fixes
                 case "landmemoverify": return Instantiator.kLandMemoVerify;
                 case "vehpick": return Instantiator.kVehPick;  // VehPick.cs (docs/984 ง3)
                 case "vehpickhh": return Instantiator.kVehPickHh;
+                case "limoleak": return Instantiator.kLimoLeak;  // RworldLeads.cs (docs/984 ง6)
+                case "mailroute": return Instantiator.kMailRoute;
+                case "mailroutehh": return Instantiator.kMailRouteHh;
+                case "lockvisit": return Instantiator.kLockVisit;
+                case "lockvisithh": return Instantiator.kLockVisitHh;
+                case "islandmemo": return Instantiator.kIslandMemo;
+                case "islandmemoverify": return Instantiator.kIslandMemoVerify;
                 case "cleandefer": return Instantiator.kCleanDefer;  // CleanDefer.cs (docs/686 ยง45): a Sim's own pick to clean a toilet waits while other Sims wait for that toilet, NPCs, ON (2026-11-28 import)
                 case "cleandeferhh": return Instantiator.kCleanDeferHh;  // CleanDefer.cs: the same for household and selected Sims (stands alone), ON (2026-11-28 import)
                 case "cleandeferlog": return Instantiator.kCleanDeferLog;  // CleanDefer.cs: one line per deferred, would-be, ordered or capped clean
@@ -4693,7 +4702,10 @@ namespace Ts3Fixes
                 Sims3.Gameplay.Actors.Sim sim = Actor as Sims3.Gameplay.Actors.Sim;
                 PlhBefore(sim, Target, Followers, "gotolot");  // docs/656 ยง8.2 petlonghome (PetLongHome.cs): pets only, off by default
                 if (sim != null && (Followers == null || Followers.Count == 0)) ShortcutToLot(sim, Target, "gotolot", 13);
-                return RunOrig();
+                if (LockVisitBefore(this)) return false;  // lockvisit (RworldLeads.cs, docs/984 ง6), off by default
+                bool ok = RunOrig();
+                LockVisitAfter(this, ok);
+                return ok;
             }
             public bool RunOrig() { return false; } // receives GoToLot.Run's original header
         }

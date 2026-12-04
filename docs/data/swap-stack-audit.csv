@@ -1557,3 +1557,9 @@ LwSubjectHook.SdHook,ActiveNodeBase.NodeSubject,get_SimDescription,LifetimeWishC
 PrivacyShooHook.InitHook,sPvClear,Init,PrivacyShoo.cs,InitOrig,?,not found in the index: sPvClear::Init,PrivacyShoo,"keep, stub remap (SavedStacks.cs)"
 LandMemoHook.LandHook,World,ArePointsConnectedByLand,LandMemo.cs,LandOrig,no,no path to a yield in 2 overload(s),LandMemo,keep
 VehPickHook.OwnedHook,Sim,GetOwnedAndUsableVehicle,VehPick.cs,OwnedOrig,yes,Sim::GetOwnedAndUsableVehicle > Sim::GetOwnedAndUsableVehicle > .. 5 .. > StateMachineClient::RequestState,VehPick,"keep, stub remap (SavedStacks.cs)"
+LimoLeaderHook.LeaderHook,SimRoutingComponent,UpdateRoutingOptionsFromLeader,RworldLeads.cs,LeaderOrig,yes,SimRoutingComponent::UpdateRoutingOptionsFromLeader > Sim::GetOwnedAndUsableVehicle > .. 5 .. > StateMachineClient::RequestState,RworldLeads,"keep, stub remap (SavedStacks.cs)"
+LimoGoHomeHook.GoHomeHook,Sim,MakeSimGoHome,RworldLeads.cs,GoHomeOrig,yes,Sim::MakeSimGoHome > Sim::MakeSimGoHome > .. 7 .. > StateMachineClient::RequestState,RworldLeads,"keep, stub remap (SavedStacks.cs)"
+MailRouteHook.MailHook,Lot,RouteToMailbox,RworldLeads.cs,MailOrig,yes,Lot::RouteToMailbox > Lot::RouteToMailbox > .. 3 .. > Simulator::Sleep,mailroute (RworldLeads.cs),"keep, stub remap (SavedStacks.cs)"
+IslandMemoHook.HasHook,UnchartedIslandMarker,DoesLotHaveUnchartedIslandMarker,RworldLeads.cs,HasOrig,no,no path to a yield in 1 overload(s),RworldLeads,keep
+IslandMarkerHook.StartHook,UnchartedIslandMarker,OnStartup,RworldLeads.cs,StartOrig,yes,UnchartedIslandMarker::OnStartup > UnchartedIslandMarker::RefreshModelVisibility > .. 11 .. > SACS::SACS_AcquireDriverImpl,RworldLeads,"keep, stub remap (SavedStacks.cs)"
+IslandMarkerHook.DestroyHook,UnchartedIslandMarker,Destroy,RworldLeads.cs,DestroyOrig,yes,UnchartedIslandMarker::Destroy > GameObject::Destroy > .. 3 .. > StateMachineClient::RequestState,RworldLeads,"keep, stub remap (SavedStacks.cs)"

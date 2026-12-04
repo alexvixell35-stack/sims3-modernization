@@ -77,7 +77,7 @@ Run over the decompiled Sims3GameplaySystems / Objects / StoreObjects, `mods/` a
 - `owned-vehicle-answer-not-released` (§5.1): EA `SimRoutingComponent.SetRouteOptions` (EP8 UFO test),
   `SetGoHereWithRouteOptions`, `Sim.MakeSimGoHome` (`as IOwnableVehicle`).
 
-## 5. Leads (not built)
+## 5. Leads (the first four are built in §6)
 
 1. **Scam-artist limo leak.** `GetOwnedAndUsableVehicle` builds a new out-of-world `CarLimo` (DestroyOnRelease) on every
    call for a FortuneTeller ScamArtist at level >= `kLevelNeededForLimoRide` (8). Three callers (§4) only test the
@@ -94,7 +94,52 @@ Run over the decompiled Sims3GameplaySystems / Objects / StoreObjects, `mods/` a
 4. `UnchartedIslandMarker.IsUnchartedIsland` counts objects on the lot on every call (inside `GetNearestLot`'s test, the
    `Query_CountObjectsOnLot` stall leaf in docs/677).
 
-## 6. Switches, counters, proof
+## 6. The §5 leads, built (RworldLeads.cs, counters 6635-6659)
+
+Built 2026-12-04 on the same branch, default off, **not yet run in game**. Own approach from EA's code; nothing taken
+from simler90's core mod (which skips the limo branch for one kind of caller; here the three dropping callers destroy it).
+
+- **`limoleak`** (6635-6638). The three sites that drop the scam-artist limo (`SetRouteOptions` through our existing
+  `RouteOptionsHook`, `UpdateRoutingOptionsFromLeader`, `Sim.MakeSimGoHome` with 7 arguments) run inside a scope. While
+  a scope is open, `VehPickHook` notes each fresh out-of-world `CarLimo` it answers for a ScamArtist at the limo level
+  (EA's own branch condition). When the site returns, a noted limo for the same Sim that is still out of the world, has no
+  driver and is not the Sim's reserved vehicle is destroyed, as EA's other callers (`ShouldCarBeUsed`,
+  `GetProperLeader`, `CanBePreferredLeader`, the subway pick) do. Sites can yield, so a limo noted for another Sim is left
+  to its own caller. Nothing visible changes (the car was never placed), so there is no household variant.
+  [inferred: without the core mod, one car object per route plan of such a Sim; no Sim like that in our test saves.]
+- **`mailroute` / `mailroutehh`** (6640-6643). `Lot.RouteToMailbox(..., ref r, doRoute: false)` hands back an
+  unplanned route (no mailbox) or a failed one; `VisitLot.Run` and the Door visit code run it when it is merely non-null.
+  `SimRoutingComponent.DoRoute` on it runs the route-fail behaviour and adds `ExitReason.RouteFailed` before their own
+  `PlanToLotEx` fallback (VisitLot removes that exit reason, the Door code keeps it [inferred: it can end the fallback
+  route]). Fix: with `doRoute` false and a plan that did not succeed, `r` comes back null; all five doRoute-false callers
+  handle null (VisitLot, Door, WelcomeWagonSituation, AskToStayOverDescendantHome; their bool answer is unchanged).
+  NPCs with `mailroute`, household and selectable Sims also with `mailroutehh`.
+- **`lockvisit` / `lockvisithh`** (6645-6650). In the existing `GoToLotHook`: an autonomous `GoToLot` below
+  user-directed priority that fails while every door of the target lot is locked to the Sim (EA's
+  `CommonDoor.IsAllowedThrough`, at least one door, Sim not on the lot) records (Sim, lot); the same trip is refused at
+  once (Run returns false, as EA's failure) for `kLockVisitMinutes` (120) sim-minutes while every door stays locked. A
+  door unlock or the ttl drops the row. Player locks are never bypassed; a player order (not autonomous, or
+  user-directed) is never refused or recorded; household Sims only with `lockvisithh`. 512 Sims at most (full: cleared).
+- **`islandmemo` / `islandmemoverify`** (6652-6657). `UnchartedIslandMarker.DoesLotHaveUnchartedIslandMarker` (a
+  `Lot.CountObjects` per call, inside every lot `GetNearestLot` tests) is kept per lot. Cleared when an
+  `UnchartedIslandMarker` starts up or is destroyed (object add / remove, lot placement and streaming), at build/buy exit,
+  on any call outside live mode and at world quit. Sim thread only. The verify switch counts a kept answer that differs.
+
+Check `RworldLeadsCheck run`: every lot asked twice (island hits, same answer as EA's count) and a mailbox route of a
+lot without a mailbox with `doRoute` false (null = fixed). limoleak and lockvisit are counted in natural play. Spool
+job `s1922-rworldleads` (off/on, dropped, not run). Offline: `tools/selftest/rworld` (LimoDrop, MailDrop, LockScope,
+LockAll, LockRefuse).
+
+Siblings (two more rules in `tools/static/rworld-siblings.semgrep.yml`):
+- `unplanned-route-out-param-run`: VisitLot.cs:194 and Door.cs:833 (both fixed by `mailroute`); the other two hits are
+  the fallback routes, which are planned (false positives of the rule).
+- `per-call-object-count-predicate`: `UnchartedIslandMarker` (fixed), `TombRoomManager.CreateOrRemove...` (has side
+  effects, not hot) and `Trashcan.IsTrashCanOnLot` (2 callers, not in any stall): leads.
+- New lead: `AskToStayOverDescendantHome` plans the mailbox route with `doRoute` false, then tests
+  `Actor.LotCurrent != Target`, which is always true before the route runs, so the planned mailbox route is never used
+  and a second plan to the lot follows (one wasted plan per such visit).
+
+## 7. Switches, counters, proof
 
 | Switch | Default | Counters | Proof status |
 |---|---|---|---|
@@ -102,5 +147,10 @@ Run over the decompiled Sims3GameplaySystems / Objects / StoreObjects, `mods/` a
 | `landmemoverify` | off | 6626 | diagnostic |
 | `vehpick` | off | 6630-6634 | built from code (decompiled EA), not yet run in game; spool job s1921 dropped |
 | `vehpickhh` | off | 6631 | household variant, same status |
+| `limoleak` | off | 6635-6638 | built from code (decompiled EA), not yet run in game; no test Sim; counted in natural play |
+| `mailroute` / `mailroutehh` | off | 6640-6643 | built from code + 3,749 result-10 rows, not yet run in game; spool job s1922 dropped |
+| `lockvisit` / `lockvisithh` | off | 6645-6650 | built from code + 6,753 result-18 rows, not yet run in game; counted in natural play |
+| `islandmemo` | off | 6652-6657 | built from code (docs/677 stall leaf), not yet run in game; spool job s1922 dropped |
+| `islandmemoverify` | off | 6656 | diagnostic |
 
-Offline: `tools/selftest/rworld` (RworldCore: memo freshness, scope, size; hide rule). Spare slots 6635-6659.
+Offline: `tools/selftest/rworld` (RworldCore). Spare slots 6639, 6644, 6651, 6658-6659.

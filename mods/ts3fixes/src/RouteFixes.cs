@@ -88,13 +88,18 @@ namespace Ts3Fixes
         {
             public void SetRouteOptionsHook(Route r, uint ageGenderFlags)
             {
-                if (!RufTrack()) SetRouteOptionsOrig(r, ageGenderFlags);
-                else
+                int limoMark = LimoEnter();  // limoleak (RworldLeads.cs, docs/984 §6): the Seasons UFO test's dropped limo
+                try
                 {
-                    sRufDepth++;  // routeufoskip (RouteUfoSkip.cs, docs/894): EA's UFO vehicle check inside is recognised by this depth
-                    try { SetRouteOptionsOrig(r, ageGenderFlags); }
-                    finally { sRufDepth--; }
+                    if (!RufTrack()) SetRouteOptionsOrig(r, ageGenderFlags);
+                    else
+                    {
+                        sRufDepth++;  // routeufoskip (RouteUfoSkip.cs, docs/894): EA's UFO vehicle check inside is recognised by this depth
+                        try { SetRouteOptionsOrig(r, ageGenderFlags); }
+                        finally { sRufDepth--; }
+                    }
                 }
+                finally { LimoExit(limoMark, OwnerSim); }
                 if (ShortcutOn("failreplan") && TownieUnseen(OwnerSim, null))
                 {
                     r.SetOption(Route.RouteOption.ReplanToFindObstacleWhenPathPlanFails, false);

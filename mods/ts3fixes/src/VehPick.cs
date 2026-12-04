@@ -42,17 +42,18 @@ namespace Ts3Fixes
         {
             public Vehicle OwnedHook(Lot lot, bool bAddPending, bool bAllowBikes, bool bIgnoreCanDrive, bool bAllowUFO)
             {
-                if (bAllowBikes) return OwnedOrig(lot, bAddPending, bAllowBikes, bIgnoreCanDrive, bAllowUFO);
+                if (bAllowBikes) { Vehicle a = OwnedOrig(lot, bAddPending, bAllowBikes, bIgnoreCanDrive, bAllowUFO); LimoNote(this, a); return a; }
                 IOwnableVehicle pref = null;
                 bool hide = false;
                 try { hide = VpShouldHide(this, out pref); }
                 catch (Exception) { PatchCounters()[6634]++; hide = false; }
-                if (!hide) return OwnedOrig(lot, bAddPending, bAllowBikes, bIgnoreCanDrive, bAllowUFO);
+                if (!hide) { Vehicle a = OwnedOrig(lot, bAddPending, bAllowBikes, bIgnoreCanDrive, bAllowUFO); LimoNote(this, a); return a; }
                 SetPreferredVehicle(null);
                 Vehicle v;
                 try { v = OwnedOrig(lot, bAddPending, bAllowBikes, bIgnoreCanDrive, bAllowUFO); }
                 finally { SetPreferredVehicle(pref); }
                 if (!ReferenceEquals(v, pref)) PatchCounters()[6633]++;
+                LimoNote(this, v);  // limoleak (RworldLeads.cs)
                 return v;
             }
             public Vehicle OwnedOrig(Lot lot, bool bAddPending, bool bAllowBikes, bool bIgnoreCanDrive, bool bAllowUFO) { return null; } // receives Sim.GetOwnedAndUsableVehicle(Lot, bool, bool, bool, bool)'s original body
