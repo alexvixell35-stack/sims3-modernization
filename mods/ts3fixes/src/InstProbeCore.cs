@@ -61,7 +61,7 @@ namespace Ts3Fixes
             r[2] = Sub(totalUs, innerUs);
             r[3] = Clip(ageupUs);
             r[4] = Clip(createUs);
-            r[5] = Sub(createUs, (ulong)onCreUs + onStartUs);
+            r[5] = NativeUs(createUs, onCreUs, onStartUs);
             r[6] = Clip(onCreUs);
             r[7] = Clip(onStartUs);
             r[8] = Clip(footUs);
@@ -69,6 +69,9 @@ namespace Ts3Fixes
             r[10] = Sub(innerUs, (ulong)ageupUs + createUs + footUs + initUs);
             return r;
         }
+
+        // the `native` row: create minus OnCreation and OnStartup (also the row ts3native's createsplit splits, ME-7)
+        public static int NativeUs(uint createUs, uint onCreUs, uint onStartUs) { return Sub(createUs, (ulong)onCreUs + onStartUs); }
 
         static int Clip(ulong v) { return v > int.MaxValue ? int.MaxValue : (int)v; }
         static int Sub(ulong a, ulong b) { return a > b ? Clip(a - b) : 0; }
