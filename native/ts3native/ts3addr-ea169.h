@@ -800,8 +800,11 @@ constexpr unsigned long ts3addr_pairs[][2] = {
     {0x0091BC0A, 0x0091C2DA},
     {0x0092E0C0, 0x0092E690},
     {0x00935770, 0x00935BE0},
+    {0x009358E0, 0x00000000},
     {0x00935E1B, 0x009362BB},
+    {0x009361D0, 0x00000000},
     {0x00936BC0, 0x00936F90},
+    {0x00937F60, 0x00000000},
     {0x00938B50, 0x00938F10},
     {0x00938D00, 0x009390C0},
     {0x00939100, 0x009394C0},
@@ -809,6 +812,8 @@ constexpr unsigned long ts3addr_pairs[][2] = {
     {0x00939420, 0x009397E0},
     {0x00939560, 0x00939920},
     {0x009395A0, 0x00939960},
+    {0x0093A21C, 0x00000000},
+    {0x0093A23F, 0x00000000},
     {0x0093E190, 0x0093E730},
     {0x0093E5C0, 0x0093EB80},
     {0x0093F90D, 0x0093FEAD},
@@ -834,6 +839,8 @@ constexpr unsigned long ts3addr_pairs[][2] = {
     {0x00947FA0, 0x00948600},
     {0x00948050, 0x009486B0},
     {0x00948F30, 0x009496B0},
+    {0x0094F1C0, 0x00000000},
+    {0x0094F58B, 0x00000000},
     {0x00951420, 0x00951B50},
     {0x009519C0, 0x009520D0},
     {0x00951AE0, 0x009521F0},
@@ -992,6 +999,7 @@ constexpr unsigned long ts3addr_pairs[][2] = {
     {0x00C6D460, 0x00C6C7E0},
     {0x00C6D970, 0x00C6CCF0},
     {0x00C6D9E8, 0x00C6CD68},
+    {0x00C6F170, 0x00000000},
     {0x00C7BF70, 0x00C7B2A0},
     {0x00C88D80, 0x00C88540},
     {0x00C88FD0, 0x00C88790},
@@ -1038,6 +1046,8 @@ constexpr unsigned long ts3addr_pairs[][2] = {
     {0x00D79CA0, 0x00D7A060},
     {0x00D79EF0, 0x00D7A2B0},
     {0x00D79F50, 0x00D7A310},
+    {0x00D7BADB, 0x00000000},
+    {0x00D7BB0A, 0x00000000},
     {0x00D7E560, 0x00D7E920},
     {0x00D7E62A, 0x00D7E9EA},
     {0x00D7F000, 0x00D7F3C0},
@@ -1822,4 +1832,14 @@ constexpr unsigned long ts3addr_pairs[][2] = {
 // unresolved: 0x01183538 no-ea-1.69-address native/ts3native/watergrid.cpp (Steam-only [WaterGrid] Par, docs/100 §14)
 // unresolved: 0x0118353C no-ea-1.69-address native/ts3native/watergrid.cpp (Steam-only [WaterGrid] Par, docs/100 §14)
 // unresolved: 0x011835D4 no-ea-1.69-address native/ts3native/fglprof.cpp (docs/670, docs/671)
-constexpr int ts3addr_count = 1710;
+// unresolved: 0x009358E0 no-ea-1.69-address native/ts3native/createsplit.cpp ([CreateSplit] ME-7, Steam 1.67 only)
+// unresolved: 0x009361D0 no-ea-1.69-address native/ts3native/createsplit.cpp ([CreateSplit] ME-7, Steam 1.67 only)
+// unresolved: 0x00937F60 no-ea-1.69-address native/ts3native/createsplit.cpp ([CreateSplit] ME-7, Steam 1.67 only)
+// unresolved: 0x0093A21C no-ea-1.69-address native/ts3native/createsplit.cpp ([CreateSplit] ME-7, Steam 1.67 only)
+// unresolved: 0x0093A23F no-ea-1.69-address native/ts3native/createsplit.cpp ([CreateSplit] ME-7, Steam 1.67 only)
+// unresolved: 0x0094F1C0 no-ea-1.69-address native/ts3native/createsplit.cpp ([CreateSplit] ME-7, Steam 1.67 only)
+// unresolved: 0x0094F58B no-ea-1.69-address native/ts3native/createsplit.cpp ([CreateSplit] ME-7, Steam 1.67 only)
+// unresolved: 0x00C6F170 no-ea-1.69-address native/ts3native/createsplit.cpp ([CreateSplit] ME-7, Steam 1.67 only)
+// unresolved: 0x00D7BADB no-ea-1.69-address native/ts3native/createsplit.cpp ([CreateSplit] ME-7, Steam 1.67 only)
+// unresolved: 0x00D7BB0A no-ea-1.69-address native/ts3native/createsplit.cpp ([CreateSplit] ME-7, Steam 1.67 only)
+constexpr int ts3addr_count = 1720;

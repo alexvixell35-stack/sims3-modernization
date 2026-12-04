@@ -7072,6 +7072,7 @@ static bool CostStubsWanted(bool routeBudget, int asyncMode) {
 #include "nonsim.cpp"    // docs/329: [Diag] NonSimSplit (off; after taskseam.cpp: its seam, side table and writer thread)
 #include "hitchsum.cpp"    // docs/666 §5: [HitchAttr] HitchMs / RouteLockMs / JobWaitLogMs (needs stallwatch.cpp, hitchattr.cpp, syncphases.cpp, memexp.cpp)
 #include "adaptdiag.cpp"   // docs/316: [AdaptDiag] adaptive diag kit (off; needs hitchsum.cpp, modtime.cpp, pccheck.cpp, stallwatch.cpp, userdiag.cpp, apex.cpp)
+#include "createsplit.cpp"  // ME-7 (docs/340): [CreateSplit] native split of the instprobe create row (off; needs savewrite.cpp PatchCalls, userdiag.cpp op 60)
 #include "c2diag.cpp"      // docs/259 §9: [Crash2Diag] route destination list lifetime detector, CRASH-TRIAGE (after autshadow.cpp: g_arGate; values.cpp: PvSwClass)
 #include "monosig.cpp"     // docs/539 §20: [MonoSigGuard] EA bug, delegate signature param_count before params[0] at 0xD70F90 (release ini on)
 #include "hostmapiter.cpp"  // docs/67 §43: [HostMapIterFix] EA bug, ProcessTaskState host id map iterator stale after a rehash in 0xD80460 (off)
@@ -7198,6 +7199,7 @@ static void Run(HMODULE self) {
             Log("OK   far surface (docs/900): [Far] Surface=1, ts3native_far v1; reads are 0 unless the ts3fixes mirror is current");
         }
         if (g_ipOn) Log("OK   inst probe (docs/325): [InstProbe] Enabled=1, ts3fixes instprobe times each Sim instantiate / destroy by part from game start (instprobe: lines)");
+        ApplyCreateSplit(ini);  // ME-7: [CreateSplit], call sites on the script create path (off)
         const int asyncMode = ReadRouteAsync(ini);
         if (asyncMode >= 0 && !worker && !(worker = StartWorker())) Log("FAIL route async: worker thread start (err %lu)", GetLastError());
         const bool gate = ReadRouteGate(ini);  // checks every prologue first: nothing is hooked if one differs

@@ -93,6 +93,7 @@
  "DoorFast": ["doorfast.cpp"],
  "OptsInit": ["optsinit.cpp", "p5.cpp"],
  "HitchAttr": ["hitchattr.cpp", "hitchsum.cpp"],
+ "CreateSplit": ["createsplit.cpp"],
  "InstProbe": ["ts3native.cpp"],
  "UnseenProbe": ["unseen.cpp", "unseenanim.cpp", "unseenband.cpp"],
  "UnseenThrottle": ["unseen.cpp"],

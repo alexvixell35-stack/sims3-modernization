@@ -13527,6 +13527,7 @@ static void TestP5() {
 #include "taskserve-test.h"  // TestTaskServe ([RouteAsync] TaskServe, docs/637)
 #include "taskseam-test.h"  // TestTaskSeam ([Diag] TaskSeam, docs/308)
 #include "nonsim-test.h"    // TestNonSimSplit ([Diag] NonSimSplit, docs/329)
+#include "createsplit-test.h"  // TestCreateSplit ([CreateSplit], ME-7 of docs/340)
 #include "routespeed-test.h"  // TestRouteSpeed ([RouteSpeed] NeighbourMemo, docs/663)
 #include "workerhold-test.h"  // TestWorkerHold ([RouteJobPhases] HoldProbe, docs/673)
 #include "worldpre-test.h"    // TestWorldPre ([WorldPrecompute], docs/676)
@@ -15149,6 +15150,7 @@ int main(int argc, char** argv) {
     TestTaskServe();  // docs/637
     TestTaskSeam();   // docs/308
     TestNonSimSplit();  // docs/329
+    TestCreateSplit();  // ME-7 (docs/340): the split sums to the native row
     TestRouteSpeed();  // docs/663
     TestWorkerHold();  // docs/673
     TestWorldPre();    // docs/676
