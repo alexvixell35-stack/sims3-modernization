@@ -4,7 +4,11 @@ Brief B3 of docs/901 §6 (family F1, docs/901 §5). Question: which EA callers p
 can one shared key (Sim rights and species, target room, door generation) predict those failures well enough to skip the
 doomed plans? Gate for step 2 (a fix switch): above 80 % of the failures predicted, 0 wrong predictions for household Sims.
 
-Proof status: census switch built, read-only, run once in game (s1331, §4): 0 errors; prediction 12 % with 8 household-wrong predictions, so the gate fails and step 2 is not built (§5).
+Proof status: census v1 (s1331, §4): prediction 12 %, 8 household-wrong, gate failed. Census v2 (§6: no target-room
+fallback, radial destinations, lot destinations left unknown, the route's own interaction) in three runs: household
+252 of 280 locked fails predicted (90 %), **0 wrong** in 2,000+ answered household plans: **the household gate passes**;
+NPC coverage stays low (10 of 28 in the storm). Step 2 built (§7): `reachskip` / `reachskiphh`, default off; one off/on
+pair in game (s1382): 155 plans skipped, 0 wrong, 0 errors. Gain small and not proven as a net win (§7.2).
 
 ## 1. Who fails: the lead queue (docs/901 §4.1, `lead-queue.ts --family door-privacy|facility|lot-entry`)
 
@@ -142,7 +146,7 @@ Per caller (fails > 0, the F1-relevant rows; full table in the run's census file
   lock at all (VisitLot, GoHere, ViewObjects Wildflower no path), which a reach key does not touch. This matches docs/688
   (NPC locked waste negligible, household locked about 54 / h).
 
-## 5. Decision and build plan for step 2
+## 5. Decision and build plan for step 2 (written after s1331; done in §6-§7)
 
 Step 2 (a fix switch + `hh` variant that skips doomed plans) is **not built**: prediction is far below 80 % and the
 target-room fallback made household-wrong predictions. What a later step needs before the gate can pass:
@@ -158,3 +162,106 @@ target-room fallback made household-wrong predictions. What a later step needs b
 
 Player orders are never filtered (the census counts them apart: 3 orders among the predicted, all CleanUp, all right);
 a player-set door lock is read, never bypassed.
+
+## 6. Census v2 (2026-12-04): the §5 plan, measured
+
+Changes in `ReachCensus.cs` (still read-only):
+
+- **No target-room fallback.** Only the route's own destinations count.
+- **Radial destinations**: the centre and 8 directions at the mid and max radius. A disc that reaches into another room
+  counts that room too, so a "wait outside the door" radial is never refused. A radial with no max radius (or over 30 m)
+  is unknown.
+- **Lot destinations stay unknown.** The first try (s1380) used the lot's inside point (`World.LotGetPtInside`): 37 of its
+  41 lot answers were WRONG (household `GoHome` 4, NPC `GoToGarden` 33). The planner ends anywhere routable on the lot
+  (yard, porch), so a lot has no room to test.
+- **The route's interaction**: current, else the transition interaction (what EA's `PrivacySituation.OnPortalPathPlan`
+  reads), else the one the same route handle was last planned with. With no live interaction the flood is not cached.
+  In all three runs the route memo was never needed (0 answers): the "none" replans of s1331 are gone from the household
+  rows. The likely cause was the flood cache, keyed on `CurrentInteraction` only, which reused an answer from another moment.
+- A missed locked fail the key called reachable is asked again after the plan (one capped line).
+
+### 6.1 Runs [measured]
+
+All runs: current upstream asi (ci-47036744316) at its shipped ini, upstream defaults + `reachcensus`. Bin pair restored
+after each run. No crash, 0 census errors.
+
+- **s1380**: Sunset Valley, Bunch house, natural play with no storm (9 min, low Bladder / Hygiene), then the docs/688
+  forced lock (the doors of the 4 toilet rooms locked to Nobody, 8 min). Lot destinations were still answered here; the
+  rows below leave them out.
+- **s1381**: the s1331 storm (Bridgeport, seed 156, 12 min), lot destinations unknown.
+- **s1382 arm cen**: the s1380 setup again with the final build.
+
+| run | plans | locked fails | of them household | household predicted (right) | household WRONG | all predicted right (locked) | all WRONG (without lot answers) |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| s1380 | 6,909 | 166 | 129 | 124 (124) | 0 (4 lot answers, now unknown) | 128 | 0 (37 lot answers) |
+| s1381 storm | 7,892 | 28 | 10 | 10 (10) | 0 | 72 (10) | 0 |
+| s1382 cen | 7,036 | 183 | 141 | 118 (118) | 0 | 122 (122) | 0 |
+| **sum** | 21,837 | 377 | 280 | **252 (90 %)** | **0** | 322 | 0 |
+
+Per caller (fails > 0 or predictions; household first):
+
+| scope, caller | locked fails (3 runs) | predicted = right | WRONG | missed: unknown / key said reachable |
+|---|---:|---:|---:|---|
+| hh ServingContainer_CleanUp (Plate, Bowl, BowlLarge, PlateChild, PlateServing) | 239 | 239 | 0 | 0 / 0 |
+| hh WashDishes SinkCounterKitchen | 12 | 12 | 0 | 0 / 0 |
+| hh TakeShower ShowerLoft / ShowerBasic | 4 | 1 | 0 | 0 / 3 |
+| hh PlayCatchInteraction / PlayCatchSocialInteraction | 17 | 0 | 0 | 13 / 4 |
+| hh CheckForMonsters, TakeBath, Play DollHouse, UseToilet, birthday | 8 | 0 | 0 | 6 / 2 |
+| npc GoHome / GoToLot (lot destinations) | 79 | 0 | 0 | 79 / 0 |
+| npc LayDownHere Sim | 8 | 8 | 0 | 0 / 0 |
+| npc GoHere Terrain (storm) | 0 (63 other fails) | 62 (other fail types) | 0 | - |
+
+- The household gate (above 80 %, 0 wrong) **passes**: 252 of 280 (90 %). Household WRONG is 0 in every run.
+- NPC locked fails are lot trips (`GoHome`, `GoToLot` to a lot where every way in is locked). A room key cannot answer
+  those, so NPC coverage stays low: 10 of 28 locked fails in the storm.
+- `GoHere Terrain` (storm pushes): 62 predictions, every one a failed plan, but EA's fail type was not
+  DestinationPortalLocked. A skip answers DestinationPortalLocked, so for NPCs the fail type would differ. That is one more
+  reason `reachskip` (NPC) stays off until its own run.
+- What a skip saves: EA's doomed plans took 34 ms each on average in s1382 cen (4,193 ms over 122 plans) and 29 ms in
+  s1380.
+
+## 7. Step 2: `reachskip` / `reachskiphh` (default off)
+
+`ReachCensus.cs` `RskAct`, through the same `Route.Plan` / `Replan` hooks (`RouteBackoff.cs` → `ReachCache.cs`
+`RcBefore`). No new swap. A plan the §6 key refuses is not run: the route gets EA's own `DestinationPortalLocked` result
+at once (`FailFast`, as reachcache does). The interaction fails and the Sim picks something else, exactly as after EA's
+failed plan. `DoRouteFail` is left alone, so the RouteFail balloon shows as in EA. Never skipped:
+
+- a direct player order (priority UserDirected or higher);
+- a route with no live interaction (a replan between interactions);
+- a lot destination or any unknown answer.
+
+Nothing opens a door: a player-set lock and privacy are read through EA's own callbacks and never changed. There are no
+teleports. `reachskip` covers NPCs and `reachskiphh` covers household and selected Sims. Both are default off, and
+`reachskip` is not proven (§6).
+
+Counters 5700-5704: skipped / skipped household / refused but a player order (planned) / refused but no live interaction
+(planned) / refused, scope off. Check: `ReachCensusCheck result` (with `reachcensus` on, skipped plans get their own
+column). Repro: `reachskip-locked-rooms`.
+
+### 7.1 Off / on [measured]
+
+s1382: Sunset Valley, Bunch house. Each arm is a separate load: 9 min natural play, then 8 min with the toilet-room doors
+locked to Nobody. Arm cen = `reachcensus`; arm skip = `reachcensus reachskip reachskiphh`.
+
+| arm | plans | skipped (household) | refused but planned: orders / no live ia | EA locked fails (plans still run) | WRONG (plans still run) | errors | ts3native exception lines |
+|---|---:|---:|---|---:|---:|---:|---:|
+| cen (off) | 7,036 | - | - | 183 | 0 | 0 | 76 |
+| skip (on) | 6,806 | 155 (152) | 19 / 3 | 67 | 0 | 0 | 76 (same as off) |
+
+- The on arm skipped 155 doomed plans (84 + 33 + 30 of them ServingContainer_CleanUp Plate / Bowl / PlateChild). At the
+  off arm's 34 ms per doomed plan, that is about 5.3 s of plan time in 17 min.
+- No crash, no new exception lines, 0 errors. The census still checked every refusal it did not act on (orders) against
+  EA: 0 wrong.
+
+### 7.2 Reading
+
+- **Exact**: 0 wrong in 377 locked fails over three runs. The skip arm ran clean.
+- **Gain small, NOT PROVEN as a net win.** In the on arm the same Sims came back to the same plates sooner (predicted
+  CleanUp plans 166 against 118 in the off arm, separate loads). An instant fail lets autonomy pick the doomed pair again
+  sooner. The RouteFail balloon still plays, so the loop stays at EA's pace for the reaction. The cure is §3's "autonomy
+  asks the key before scoring" (reachcache's pair memo pointed at the key). That would also remove the extra balloons.
+  Until then, `reachskiphh` saves plan time but may show more balloons a minute in a household with a locked room.
+- Next: point reachcache's autonomy pair memo and `autonomyfailcooldown` at the key (§5.4), then a second off/on pair
+  with balloon counts (`routefaillog`). `reachskip` (NPC) needs its own storm A/B: lot trips are not covered, and GoHere's
+  fail type differs.
