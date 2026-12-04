@@ -31,6 +31,7 @@ constexpr unsigned long ts3addr_pairs[][2] = {
     {0x004B2E7E, 0x004B304E},
     {0x004B2EA4, 0x004B3074},
     {0x004B2EC0, 0x004B3090},
+    {0x004D7550, 0x00000000},  // s3sscrashlog.cpp (docs/980): unresolved, [S3SSCrashLog] SKIPs on other builds
     {0x004D9AD0, 0x004D9C90},
     {0x004DAE40, 0x00000000},  // dirwatch.cpp (docs/890): unresolved, [DirWatchGuard] SKIPs on other builds
     {0x004DAED1, 0x00000000},  // dirwatch.cpp (docs/890): unresolved, [DirWatchGuard] SKIPs on other builds
@@ -1752,7 +1753,7 @@ constexpr unsigned long ts3addr_pairs[][2] = {
 // unresolved: 0x00E597F0 no-retail-row native/ts3native/interpdepth.cpp ([Interp] Depth128, kIdSites in interpdepth.h; Steam 1.67 only, docs/873)
 // unresolved: 0x00E59841 no-retail-row native/ts3native/interpdepth.cpp ([Interp] Depth128, kIdSites in interpdepth.h; Steam 1.67 only, docs/873)
 // unresolved: 0x00E59872 no-retail-row native/ts3native/interpdepth.cpp ([Interp] Depth128, kIdSites in interpdepth.h; Steam 1.67 only, docs/873)
-constexpr int ts3addr_count = 1724;
+constexpr int ts3addr_count = 1725;
 // unresolved: 0x0061A340 no-retail-row native/ts3native/eafix.cpp (VbFreeDelay, retail stub logs SKIP; docs/314 §5)
 // unresolved: 0x0061A410 no-retail-row native/ts3native/eafix.cpp (VbFreeDelay, retail stub logs SKIP; docs/314 §5)
 // unresolved: 0x005A2C00 xref-none native/ts3native/allocsites-owners.h:16 (+1)
@@ -1884,6 +1885,7 @@ constexpr int ts3addr_count = 1724;
 // unresolved: 0x01042520 no-retail-1.67-address native/ts3native/swarmguard.cpp
 // unresolved: 0x01042528 no-retail-1.67-address native/ts3native/swarmguard.cpp
 // unresolved: 0x01042570 no-retail-1.67-address native/ts3native/swarmguard.cpp
+// unresolved: 0x004D7550 no-retail-1.67-address native/ts3native/s3sscrashlog.cpp
 // unresolved: 0x004DAE40 no-retail-1.67-address native/ts3native/dirwatch.cpp
 // unresolved: 0x004DAED1 no-retail-1.67-address native/ts3native/dirwatch.cpp
 // unresolved: 0x004DAF06 no-retail-1.67-address native/ts3native/dirwatch.cpp

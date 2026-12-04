@@ -7060,6 +7060,7 @@ static bool CostStubsWanted(bool routeBudget, int asyncMode) {
 #include "exithooks.cpp"   // docs/67 §47: [Fixes] ExitStaleHooks / ExitHookDiag, EA bug, TriggerService teardown calls into a freed window (exit crash)
 #include "bindertd.cpp"    // docs/537 §20.3 E1: [Binder] TypeHandleDirect, GetTypeFromHandle's EA body reads the handle (no n2m call)
 #include "s3sscompat.cpp"  // docs/539 §22: [S3SSCompat] StaleWriteGuard, S3SS 1.6.3 stale camera-threshold write (after crashreport.cpp: CrFileSha; release ini on)
+#include "s3sscrashlog.cpp"  // docs/980: [S3SSCrashLog] S3SS 1.6.3 ExpandedCrashLogs writeLine arity (after s3sscompat.cpp: kS3cBuggy; default off)
 #include "eafix.cpp"       // docs/67 §26.4 / §27.5 / §28: [EaCrashFixes] ConformActor, ThumbPose, GeomBoneIndex (needs footprint.cpp's FpCallOk / FpRedirect)
 #include "pkglock.cpp"     // docs/539 §13.9: [PkgLock] EA package-lock ABBA (after routegate.cpp: LockReleaseFn), off by default
 #include "pkgprobe.cpp"    // docs/549 §4: [PkgProbe] resource manager probe (log only) + RemoveFix, off by default
@@ -7260,6 +7261,7 @@ static void Run(HMODULE self) {
         keepLog = ApplyExitHooks(ini) || keepLog;  // docs/67 §47 (EA bug fix + detector, code default off): IC slots before Mono registers them
         keepLog = ApplyBinderTypeHandle(ini) || keepLog;  // docs/537 §20.3 E1 (default 0): before Mono starts
         keepLog = ApplyS3ssCompat(ini) || keepLog;  // docs/539 §22 (default on): S3SS 1.6.3 stale maintained write, stands aside for other S3SS builds
+        keepLog = ApplyS3ssCrashLog(ini) || keepLog;  // docs/980 (default off): S3SS 1.6.3 crash-handler fault at +0x4E313
         keepLog = ApplyEqualsFast(ini) || keepLog;  // docs/258 option C (off): before [AutShadow] / [MonoJit] start Mono work
         keepLog = ApplyIcLockCheck(ini) || keepLog;
         keepLog = ApplyMonoThread(ini) || keepLog;
