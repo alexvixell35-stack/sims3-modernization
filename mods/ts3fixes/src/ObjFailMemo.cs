@@ -6,6 +6,11 @@ using Sims3.Gameplay.Autonomy;
 using Sims3.Gameplay.Core;
 using Sims3.Gameplay.Interactions;
 using Sims3.Gameplay.Interfaces;
+using Sims3.Gameplay.Objects.Appliances;
+using Sims3.Gameplay.Objects.Beds;
+using Sims3.Gameplay.Objects.ChildrenObjects;
+using Sims3.Gameplay.Objects.Plumbing;
+using Sims3.Gameplay.Objects.Seating;
 using Sims3.Gameplay.Pools;
 using Sims3.Gameplay.Utilities;
 using Sims3.SimIFace;
@@ -52,13 +57,22 @@ namespace Ts3Fixes
             return n == "DisposeOutside" || n == "EmptyTrash";  // trashoutsidefallback's (docs/646 §2)
         }
 
+        // objfailmemohh: objects a motive depends on are never blocked for a household Sim (a busy toilet or bed must never
+        // turn into an accident or a night on the floor; their fails are mostly transient: slot in use, privacy lock)
+        static bool OfmHhMotiveObject(IGameObject t)
+        {
+            return t is Toilet || t is IShowerable || t is Bathtub || t is Sink || t is Fridge || t is Bed || t is Crib
+                || t is HighChairBase || t is PottyChair;
+        }
+
         static float OfmHours(float v, float dflt) { return v > 0f && v <= 1000f ? v : dflt; }
 
         // from RflPlan (RouteFailLog.cs), failed plans of a Sim follower only
         static void OfmPlan(Sim sim, RoutePlanResult res)
         {
             if (!ObjFailMemoCore.Fails((int)res.mType)) return;
-            if (!ShortcutOn("objfailmemo")) { if (sOfm.Count != 0) sOfm.Clear(); return; }
+            bool on = ShortcutOn("objfailmemo"), hh = ShortcutOn("objfailmemohh");
+            if (!on && !hh) { if (sOfm.Count != 0) sOfm.Clear(); return; }
             int[] c = PatchCounters();
             try
             {
@@ -66,18 +80,28 @@ namespace Ts3Fixes
                 IGameObject t = ia != null ? ia.Target : null;
                 if (t == null || t.ObjectId.Value == 0) return;
                 if (OfmOwnedElsewhere(ia, t)) { c[4125]++; return; }
+                bool player = OfmExempt(sim);
+                bool exempt = HhSharedCore.Scope(true, true, player, on, hh) != HhSharedCore.kGo;
+                if (player && !exempt)
+                {
+                    // objfailmemohh: a household Sim's failure counts only when it is structural and the object no motive needs
+                    if (OfmHhMotiveObject(t)) { c[6862]++; return; }
+                    if (!ObjFailMemoCore.HhCounts((int)res.mType, res.mBlockerType == RouteBlockerType.None)) { c[6861]++; return; }
+                    c[6860]++;
+                }
                 float hours = OfmHours(Instantiator.kObjFailMemoHours, 1f);
                 long window = SimClock.ConvertToTicks(OfmHours(Instantiator.kObjFailMemoWindowHours, 2f), TimeUnit.Hours);
                 long block = SimClock.ConvertToTicks(hours, TimeUnit.Hours);
                 int k = Instantiator.kObjFailMemoFails >= 1 && Instantiator.kObjFailMemoFails <= 100 ? Instantiator.kObjFailMemoFails : 2;
                 int fails;
-                int r = sOfm.Record(sim.ObjectId.Value, t.ObjectId.Value, OfmExempt(sim), (int)res.mType, RuntimeHelpers.GetHashCode(ia),
+                int r = sOfm.Record(sim.ObjectId.Value, t.ObjectId.Value, exempt, (int)res.mType, RuntimeHelpers.GetHashCode(ia),
                     SimClock.CurrentTicks, window, block, k, out fails);
                 if (r == ObjFailMemoCore.kExempt) { c[4123]++; return; }
                 if (r == ObjFailMemoCore.kCounted) { c[4120]++; return; }
                 if (r != ObjFailMemoCore.kBlocked) return;
                 c[4120]++;
                 c[4121]++;
+                if (player) c[6864]++;
                 OfmLog(sim.FullName + " " + ia.GetType().Name + " on " + t.GetType().Name + " failed " + fails + " times (" + res.mType
                     + "), skipped for " + hours + " sim-h");
             }
@@ -100,9 +124,12 @@ namespace Ts3Fixes
                 ulong sid = sim.ObjectId.Value, oid = t.ObjectId.Value;
                 // first ask without the exempt check (dictionary only); the Sim's scope is read for a blocked pair only
                 if (sOfm.Test(sid, oid, true, false, now) != ObjFailMemoCore.kRefuse) return false;
-                if (!ShortcutOn("objfailmemo")) { sOfm.Clear(); return false; }
-                if (OfmExempt(sim)) { c[4123]++; return false; }
+                bool on = ShortcutOn("objfailmemo"), hh = ShortcutOn("objfailmemohh");
+                if (!on && !hh) { sOfm.Clear(); return false; }
+                bool player = OfmExempt(sim);
+                if (HhSharedCore.Scope(true, true, player, on, hh) != HhSharedCore.kGo) { c[4123]++; return false; }
                 c[4122]++;
+                if (player) c[6863]++;
                 return true;
             }
             catch (Exception ex) { c[4124]++; OfmLog("error " + ex.GetType().Name); return false; }

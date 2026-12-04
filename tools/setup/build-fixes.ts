@@ -801,6 +801,11 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
     <kObjFailMemoFails value="2" />
     <kObjFailMemoWindowHours value="2" />
     <kObjFailMemoHours value="1" />
+    <kObjFailMemoHh value="False" />
+    <kPenWait value="False" />
+    <kPenWaitHh value="False" />
+    <kPenWaitGraceMinutes value="1" />
+    <kPenWaitCapMinutes value="30" />
     <kFireNre value="True" />
     <kFireCount value="True" />
     <kBirthdayAgers value="True" />
