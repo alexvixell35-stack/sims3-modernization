@@ -7041,6 +7041,7 @@ static bool CostStubsWanted(bool routeBudget, int asyncMode) {
 #include "rctrim.cpp"    // docs/198 §4: [ResourceCache] TrimAfterCleanup experiment (needs userdiag.cpp, memdiag.cpp, apex.cpp)
 #include "castrim.cpp"   // docs/191 step 2: [CasTrim] part compositor registry trim (off by default)
 #include "lptrim.cpp"    // docs/541: [LotPool] Trim, lot message pool cores freed after a world load (off by default)
+#include "eaheapcore.cpp"  // docs/945: [EaHeap] ReleaseEmptyCores, wholly free EA heap cores released (off by default; needs memdiag.cpp, apex.cpp)
 #include "allocsites.cpp"  // docs/201: [MemDiag] AllocSites, TEST-RUN TOOL (needs memdiag.cpp, alloc.cpp, apex.cpp)
 #include "uafcheck.cpp"    // docs/539 §17: [UafCheck] delayed-free quarantine, TEST-RUN TOOL (needs allocsites.cpp, watchpt.cpp, userdiag.cpp)
 #include "slotguard.cpp"   // docs/539 §18: [SlotGuard] float-5 SlotComponent slot arrays, CRASH-TRIAGE (needs uafcheck.cpp, castrim.cpp)
@@ -7226,6 +7227,7 @@ static void Run(HMODULE self) {
         ApplyCasTrim(ini);  // docs/191 step 2: off ([CasTrim] Mode)
         ApplyMemAccess(ini);  // docs/190 phase 2: off ([MemDiag] Access); after ApplyUserDiag (needs g_mdOn), chains the Find slot
         ApplyLotPoolTrim(ini);  // docs/541: off ([LotPool] Trim; needs [UserDiag])
+        ApplyEaHeapCores(ini, g_mdEaCoreSlot[0], g_mdEaCoreSlot[1]);  // docs/945: off ([EaHeap] ReleaseEmptyCores)
         // the NOYIELD query guards ts3fixes' other yields too, so it is answered with async off (START then says no)
         if (!g_getOptOrig)
             g_getOptOrig = (GetOptionFn)InstallDetour("Route_GetOption", ROUTE_GET_OPTION, kGetOptionPrologue, sizeof(kGetOptionPrologue), (void*)GetOptionHook, &g_getOptOrig);

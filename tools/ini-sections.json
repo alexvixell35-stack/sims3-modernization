@@ -40,6 +40,7 @@
  "PkgProbe": ["pkgprobe.cpp"],
  "AudioStateDup": ["audiodup.cpp"],
  "LotPool": ["lptrim.cpp"],
+ "EaHeap": ["eaheapcore.cpp"],
  "Compaction": ["compaction.cpp"],
  "SaveCompress": ["savecompress.cpp"],
  "FootprintIndex": ["footprint.cpp"],
