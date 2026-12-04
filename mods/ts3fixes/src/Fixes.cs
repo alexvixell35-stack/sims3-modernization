@@ -321,6 +321,8 @@ namespace Ts3Fixes
             ApplyEatPostOnce();   // docs/589 B11 §1
             ApplyMotiveMultOnce();   // docs/589 B11 §2
             ApplyRhImportCache();    // docs/692 �7 (RhImportCache.cs): rhimportcache, off; rides callcensus's GetRabbitHolesOfType hook
+            ApplyTaxiWarm();         // docs/910 part 2 (TaxiWarm.cs): taxiwarm, off; in-play driver cost counters ride NpcDriverPoolHook
+            ApplyShoreMemo();        // docs/910 part 3 (ShoreMemo.cs): shorememo, off; swaps World.FindPlacesOnShoreline
             ApplyTermLenGuard();     // docs/692 §2 (TermLenGuard.cs): termlenguard, ON by default since the 2026-11-27 import; its decay step is in ApplyMotiveMultOnce's hook
             ApplyFightBroadcastEnd();   // docs/589 B11 §3
             ApplyReactionCopy();   // docs/589 B11 §4
@@ -1844,6 +1846,10 @@ namespace Ts3Fixes
         // would; bookskip NPC / household / seen kept / would / no spot; gymtwin switched / would / unseen at once; servingsharehhunseen runs;
         // slidehang ended NPC / household / would / kept; errors; line waits begun unseen / their sim-min x10; rhdoor waits begun unseen /
         // their sim-min x10; 4804-4819 spare.
+        // [5880-5889] taxiwarm (TaxiWarm.cs, docs/910): loads topped up / descriptions built at load / load us / errors / in-play
+        // CreateNpcDriver calls / of them with no free description on top / their us / largest (us) / us of reusing calls.
+        // [5890-5899] shorememo (ShoreMemo.cs, docs/910): calls / EA calls / hits / EA-call us / largest EA call us / EA calls >= 100 ms /
+        // verify mismatches / rows expired / errors. 5900-5919 spare (post/smooth2-1204).
         // [5310-5319] dnpsubjzero (LifetimeWishCost.cs, docs/695): id-0 reads answered / shadow lookups / shadow hits (must be 0); 5313-5319 spare
         // [5220-5227] rhimportcache (RhImportCache.cs, docs/692 �7): served from cache / queries taken / verify mismatches /
         // import calls with the switch off / errors / import calls / import-call microseconds / largest import call (us).
@@ -1877,7 +1883,7 @@ namespace Ts3Fixes
         // [5120-5123] castfill (CastFill.cs, docs/875; reserved 2026-11-29 after lanewaitspot 5110-5119): fills run by the hook / tiles added / yields / debug-only name builds skipped
         // [5110-5116] lanewaitspot (LaneWaitSpot.cs, docs/686 �49; 5117-5119 spare): lane waits whose waiting-spot walk had a failed plan / waited where they
         // stood (on) / would (off) / exempt (household without lanewaitspothh) / of the waits in place: got the lane / gave up / errors.
-        const int kCounterSlots = 5320;  // 5220-5227 rhimportcache (#819, docs/692); 5310-5319 dnpsubjzero (#832, docs/695); 5124-5127, 5140-5141 owresethidden (#806, below 5260), 5128-5139 rhexitshare (#805); 5260: followveh 5250-5259 (post/followveh-1202); 4960 from #752 (nextplan 4940-4959); 5110: doorseat 4980-4999, sinkfree 5000-5019 and 5080-5089, seatclash 5020-5039, fridgeshare 5040-5059, mopclaim 5060-5079, familybath 5090-5099, cleandefer 5100-5109 (other branches)
+        const int kCounterSlots = 5920;  // 5220-5227 rhimportcache (#819, docs/692); 5310-5319 dnpsubjzero (#832, docs/695); 5124-5127, 5140-5141 owresethidden (#806, below 5260), 5128-5139 rhexitshare (#805); 5260: followveh 5250-5259 (post/followveh-1202); 4960 from #752 (nextplan 4940-4959); 5110: doorseat 4980-4999, sinkfree 5000-5019 and 5080-5089, seatclash 5020-5039, fridgeshare 5040-5059, mopclaim 5060-5079, familybath 5090-5099, cleandefer 5100-5109 (other branches)
         // [5090-5099] familybath (FamilyBath.cs, docs/686 §44; reserved 2026-11-27): household members let in / would / joined Sim accepted /
         // modest / not family / door locked by the player / let in on screen / errors / lines / planner asks answered open.
         // [4590-4595] readwalk (ReadWalk.cs, docs/686 §22): walks to the sit slot instead of the 3-5 m walk / while the child gets in / would, off /
@@ -2733,6 +2739,9 @@ namespace Ts3Fixes
                 case "motivemultonce": return Instantiator.kMotiveMultOnce;
                 case "rhimportcache": return Instantiator.kRhImportCache;  // RhImportCache.cs (docs/692 �7)
                 case "rhimportcacheverify": return Instantiator.kRhImportCacheVerify;
+                case "taxiwarm": return Instantiator.kTaxiWarm;  // TaxiWarm.cs (docs/910 part 2)
+                case "shorememo": return Instantiator.kShoreMemo;  // ShoreMemo.cs (docs/910 part 3)
+                case "shorememoverify": return Instantiator.kShoreMemoVerify;
                 case "termlenguard": return Instantiator.kTermLenGuard;  // TermLenGuard.cs (docs/692 §2): academic multipliers with an out-of-range term length / course load count as 1 instead of throwing (Sim reset), every Sim, off
                 case "fightbroadcastend": return Instantiator.kFightBroadcastEnd;
                 case "reactioncopy": return Instantiator.kReactionCopy;
