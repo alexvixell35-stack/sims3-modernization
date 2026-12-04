@@ -698,6 +698,7 @@ namespace Ts3Fixes
             c[kFm + 14] = sFmUnread; c[kFm + 15] = FarObjClasses.BuiltCount; c[kFm + 16] = sFmVectorBad;
             FaCounters(c);  // FO-7 [4870-4879], FarApply.cs
             FtCounters(c);  // FO-12 [6090-6109], FarTraffic.cs
+            FwCounters(c);  // FO-15 [6110-6129], FarWorldLot.cs
             c[kFo + 23] = sFoOwed.Count; c[kFo + 27] = sFoPassUsMax; c[kFo + 28] = FarObjModel.Drops; c[kFo + 40] = sFoCatchUp; c[kFo + 41] = sFoTimerResets;
         }
 

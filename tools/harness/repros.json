@@ -188956,5 +188956,652 @@
       "minutes": 1
     },
     "expect": "counts with parks >= 1; both vehicles lines with household 0; the second with gone 0; late 0"
+  },
+  {
+    "id": "farobj-worldlot-never",
+    "bug": "none (feature check, docs/358 §15.1 row 1, FO-15): the world lot (AlarmManager.Global) is never far: no FarLight / FarParked record, no FarHold row, a park request for it is refused, while other lots park",
+    "fix": "ts3fixes FarWorldLot.cs (FO-15; read only, no switch of its own; the parks need farobj, farobjlight, farobjlot, farhold, all default off)",
+    "save": "Baseline-BP-Spring",
+    "note": "NOT RUN (written 2026-12-04, FO-15, docs/358 §15). HOLLOW when no lot parks.",
+    "steps": [
+      {
+        "cmd": "patches",
+        "args": {
+          "farobj": true,
+          "farobjlight": true,
+          "farobjlot": true,
+          "farobjapply": true,
+          "farhold": true
+        },
+        "waitS": 1,
+        "note": "arm"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarObjDiag",
+          "args": [
+            "dwell:1"
+          ]
+        },
+        "waitS": 1,
+        "note": "test setting: dwell 1 sim minute"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarObjDiag",
+          "args": [
+            "passmin:1"
+          ]
+        },
+        "waitS": 1,
+        "note": "test setting: a boundary pass every sim minute"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarParkCheck",
+          "args": [
+            "minpark:5"
+          ]
+        },
+        "waitS": 1,
+        "note": "test setting: park when no timer of the lot is due for 5 sim minutes"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "ultra"
+        },
+        "waitS": 2
+      },
+      {
+        "cmd": "time",
+        "args": {},
+        "waitS": 45,
+        "optional": true,
+        "note": "far lots take FarLight, then park"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "pause"
+        },
+        "waitS": 2
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarParkCheck",
+          "args": [
+            "counts"
+          ]
+        },
+        "waitS": 1,
+        "note": "parks >= 1 (else HOLLOW: no far lot without a timer due inside 5 sim minutes)",
+        "mustMatch": "lot True, read True, .*, parks [1-9]\\d*, .*, parkedHousehold 0, orphans 0, late 0, "
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarWorldLotCheck",
+          "args": [
+            "never"
+          ]
+        },
+        "waitS": 1,
+        "note": "X9: state Live (0) or Excluded (5), no row, park refused",
+        "mustMatch": "never: world lot 0x[0-9A-F]+, state [05], row False, park answered False, exempt True, never far True, bad 0; "
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarWorldLotCheck",
+          "args": [
+            "census"
+          ]
+        },
+        "waitS": 1,
+        "note": "the global manager runs: no timer past due by more than 10 sim minutes",
+        "mustMatch": "census: timers [1-9]\\d*, none \\d+, sim \\d+, lotless [1-9]\\d*, onlot \\d+, other \\d+, lotless far \\d+, lotless repeats/day \\d+, late 0, .*; censuses [1-9]\\d*, late 0, world bad 0, errors 0"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarParkCheck",
+          "args": [
+            "counts"
+          ]
+        },
+        "waitS": 1,
+        "mustMatch": "parkedHousehold 0, orphans 0, late 0, "
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "farobj": false,
+          "farobjlight": false,
+          "farobjlot": false,
+          "farobjapply": false,
+          "farhold": false
+        },
+        "waitS": 3
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarObjDiag",
+          "args": [
+            "dwell:30"
+          ]
+        },
+        "waitS": 1,
+        "note": "default back"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarObjDiag",
+          "args": [
+            "passmin:5"
+          ]
+        },
+        "waitS": 1,
+        "note": "default back"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarParkCheck",
+          "args": [
+            "minpark:30"
+          ]
+        },
+        "waitS": 1,
+        "note": "default back"
+      }
+    ],
+    "regexCases": {
+      "lot True, read True, .*, parks [1-9]\\d*, .*, parkedHousehold 0, orphans 0, late 0, ": {
+        "match": [
+          "farpark: counts; lot True, read True, parked 3 (high 5), parks 9, promotes 6, due 5, write 1, hh caught 0, parkedHousehold 0, orphans 0, late 0, resnaps 1, rows 14, block 31/0/0/0, foreignRelease 0, stateless 0, trace 15 hash 5a1c0e9b7d3f2a44, minpark 5 min"
+        ],
+        "noMatch": [
+          "farpark: counts; lot True, read True, parked 0 (high 0), parks 0, promotes 0, due 0, write 0, hh caught 0, parkedHousehold 0, orphans 0, late 0, resnaps 0, rows 0, block 12/0/0/0, foreignRelease 0, stateless 0, trace 0 hash 0000000000000000, minpark 5 min",
+          "farpark: counts; lot True, read True, parked 3 (high 5), parks 9, promotes 6, due 5, write 1, hh caught 0, parkedHousehold 0, orphans 0, late 2, resnaps 1, rows 14, block 31/0/0/0, foreignRelease 0, stateless 0, trace 15 hash 5a1c0e9b7d3f2a44, minpark 5 min"
+        ]
+      },
+      "parkedHousehold 0, orphans 0, late 0, ": {
+        "match": [
+          "farpark: counts; lot True, read True, parked 3 (high 5), parks 9, promotes 6, due 5, write 1, hh caught 0, parkedHousehold 0, orphans 0, late 0, resnaps 1, rows 14, block 31/0/0/0, foreignRelease 0, stateless 0, trace 15 hash 5a1c0e9b7d3f2a44, minpark 5 min"
+        ],
+        "noMatch": [
+          "farpark: counts; lot True, read True, parked 3 (high 5), parks 9, promotes 6, due 5, write 1, hh caught 0, parkedHousehold 0, orphans 0, late 2, resnaps 1, rows 14, block 31/0/0/0, foreignRelease 0, stateless 0, trace 15 hash 5a1c0e9b7d3f2a44, minpark 5 min"
+        ]
+      },
+      "never: world lot 0x[0-9A-F]+, state [05], row False, park answered False, exempt True, never far True, bad 0; ": {
+        "match": [
+          "farworldlot: never: world lot 0xFFFFFFFFFFFFFFFF, state 5, row False, park answered False, exempt True, never far True, bad 0; censuses 1, late 0, world bad 0, errors 0",
+          "farworldlot: never: world lot 0xFFFFFFFFFFFFFFFF, state 0, row False, park answered False, exempt True, never far True, bad 0; censuses 1, late 0, world bad 0, errors 0"
+        ],
+        "noMatch": [
+          "farworldlot: never: world lot 0xFFFFFFFFFFFFFFFF, state 2, row False, park answered False, exempt True, never far True, bad 1; censuses 1, late 0, world bad 0, errors 0",
+          "farworldlot: never: world lot 0xFFFFFFFFFFFFFFFF, state 5, row False, park answered True, exempt True, never far True, bad 1; censuses 1, late 0, world bad 0, errors 0",
+          "farworldlot: never: world lot 0xFFFFFFFFFFFFFFFF, state 5, row False, park answered False, exempt False, never far True, bad 1; censuses 1, late 0, world bad 0, errors 0",
+          "farworldlot: never: no world lot; censuses 1, late 0, world bad 0, errors 0"
+        ]
+      },
+      "census: timers [1-9]\\d*, none \\d+, sim \\d+, lotless [1-9]\\d*, onlot \\d+, other \\d+, lotless far \\d+, lotless repeats/day \\d+, late 0, .*; censuses [1-9]\\d*, late 0, world bad 0, errors 0": {
+        "match": [
+          "farworldlot: census: timers 412, none 120, sim 230, lotless 31, onlot 22, other 9, lotless far 25, lotless repeats/day 96, late 0, onlot parked 3, world broadcasters 14, lotless types CarNpcWithNoDriver 12 ObjectSpawner 9; censuses 2, late 0, world bad 0, errors 0"
+        ],
+        "noMatch": [
+          "farworldlot: census: timers 412, none 120, sim 230, lotless 0, onlot 22, other 9, lotless far 25, lotless repeats/day 96, late 0, onlot parked 3, world broadcasters 14, lotless types CarNpcWithNoDriver 12 ObjectSpawner 9; censuses 2, late 0, world bad 0, errors 0",
+          "farworldlot: census: timers 412, none 120, sim 230, lotless 31, onlot 22, other 9, lotless far 25, lotless repeats/day 96, late 2, onlot parked 3, world broadcasters 14, lotless types CarNpcWithNoDriver 12 ObjectSpawner 9; censuses 2, late 2, world bad 0, errors 0",
+          "farworldlot: census: timers 412, none 120, sim 230, lotless 31, onlot 22, other 9, lotless far 25, lotless repeats/day 96, late 0, onlot parked 3, world broadcasters 14, lotless types CarNpcWithNoDriver 12 ObjectSpawner 9; censuses 2, late 0, world bad 0, errors 1",
+          "farworldlot: census: global manager not readable; censuses 0, late 0, world bad 0, errors 0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "farobj-worldlot-lotless",
+    "bug": "none (feature check, docs/358 §15.1 rows 2-5, FO-15): timers of lot-less objects (world-placed spawners, fishing spots, traffic cars, props) stay on the live global manager and fire on time while lots are parked; the census logs their count, far share and rate (data for docs/346 Q2)",
+    "fix": "ts3fixes FarWorldLot.cs (FO-15; read only, no switch of its own; the parks need farobj, farobjlight, farobjlot, farhold, all default off)",
+    "save": "Baseline-BP-Spring",
+    "note": "NOT RUN (written 2026-12-04, FO-15, docs/358 §15). FAILs when the world has no lot-less timer owner at the reads (Bridgeport traffic cars own one each [inferred]).",
+    "steps": [
+      {
+        "cmd": "patches",
+        "args": {
+          "farobj": true,
+          "farobjlight": true,
+          "farobjlot": true,
+          "farobjapply": true,
+          "farhold": true
+        },
+        "waitS": 1,
+        "note": "arm"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarObjDiag",
+          "args": [
+            "dwell:1"
+          ]
+        },
+        "waitS": 1,
+        "note": "test setting: dwell 1 sim minute"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarObjDiag",
+          "args": [
+            "passmin:1"
+          ]
+        },
+        "waitS": 1,
+        "note": "test setting: a boundary pass every sim minute"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarParkCheck",
+          "args": [
+            "minpark:5"
+          ]
+        },
+        "waitS": 1,
+        "note": "test setting: park when no timer of the lot is due for 5 sim minutes"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "ultra"
+        },
+        "waitS": 2
+      },
+      {
+        "cmd": "time",
+        "args": {},
+        "waitS": 45,
+        "optional": true,
+        "note": "far lots take FarLight, then park"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "pause"
+        },
+        "waitS": 2
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarParkCheck",
+          "args": [
+            "counts"
+          ]
+        },
+        "waitS": 1,
+        "note": "parks >= 1 (else HOLLOW: no far lot without a timer due inside 5 sim minutes)",
+        "mustMatch": "lot True, read True, .*, parks [1-9]\\d*, .*, parkedHousehold 0, orphans 0, late 0, "
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarWorldLotCheck",
+          "args": [
+            "census"
+          ]
+        },
+        "waitS": 1,
+        "note": "first census, lots parked",
+        "mustMatch": "census: timers [1-9]\\d*, none \\d+, sim \\d+, lotless [1-9]\\d*, onlot \\d+, other \\d+, lotless far \\d+, lotless repeats/day \\d+, late 0, .*; censuses [1-9]\\d*, late 0, world bad 0, errors 0"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "ultra"
+        },
+        "waitS": 2
+      },
+      {
+        "cmd": "time",
+        "args": {},
+        "waitS": 90,
+        "optional": true,
+        "note": "an hour or more of sim time with lots parked"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "pause"
+        },
+        "waitS": 2
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarWorldLotCheck",
+          "args": [
+            "census"
+          ]
+        },
+        "waitS": 1,
+        "note": "second census: still no late timer",
+        "mustMatch": "census: timers [1-9]\\d*, none \\d+, sim \\d+, lotless [1-9]\\d*, onlot \\d+, other \\d+, lotless far \\d+, lotless repeats/day \\d+, late 0, .*; censuses [1-9]\\d*, late 0, world bad 0, errors 0"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarParkCheck",
+          "args": [
+            "counts"
+          ]
+        },
+        "waitS": 1,
+        "mustMatch": "parkedHousehold 0, orphans 0, late 0, "
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "farobj": false,
+          "farobjlight": false,
+          "farobjlot": false,
+          "farobjapply": false,
+          "farhold": false
+        },
+        "waitS": 3
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarObjDiag",
+          "args": [
+            "dwell:30"
+          ]
+        },
+        "waitS": 1,
+        "note": "default back"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarObjDiag",
+          "args": [
+            "passmin:5"
+          ]
+        },
+        "waitS": 1,
+        "note": "default back"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarParkCheck",
+          "args": [
+            "minpark:30"
+          ]
+        },
+        "waitS": 1,
+        "note": "default back"
+      }
+    ],
+    "regexCases": {
+      "lot True, read True, .*, parks [1-9]\\d*, .*, parkedHousehold 0, orphans 0, late 0, ": {
+        "match": [
+          "farpark: counts; lot True, read True, parked 3 (high 5), parks 9, promotes 6, due 5, write 1, hh caught 0, parkedHousehold 0, orphans 0, late 0, resnaps 1, rows 14, block 31/0/0/0, foreignRelease 0, stateless 0, trace 15 hash 5a1c0e9b7d3f2a44, minpark 5 min"
+        ],
+        "noMatch": [
+          "farpark: counts; lot True, read True, parked 0 (high 0), parks 0, promotes 0, due 0, write 0, hh caught 0, parkedHousehold 0, orphans 0, late 0, resnaps 0, rows 0, block 12/0/0/0, foreignRelease 0, stateless 0, trace 0 hash 0000000000000000, minpark 5 min",
+          "farpark: counts; lot True, read True, parked 3 (high 5), parks 9, promotes 6, due 5, write 1, hh caught 0, parkedHousehold 0, orphans 0, late 2, resnaps 1, rows 14, block 31/0/0/0, foreignRelease 0, stateless 0, trace 15 hash 5a1c0e9b7d3f2a44, minpark 5 min"
+        ]
+      },
+      "parkedHousehold 0, orphans 0, late 0, ": {
+        "match": [
+          "farpark: counts; lot True, read True, parked 3 (high 5), parks 9, promotes 6, due 5, write 1, hh caught 0, parkedHousehold 0, orphans 0, late 0, resnaps 1, rows 14, block 31/0/0/0, foreignRelease 0, stateless 0, trace 15 hash 5a1c0e9b7d3f2a44, minpark 5 min"
+        ],
+        "noMatch": [
+          "farpark: counts; lot True, read True, parked 3 (high 5), parks 9, promotes 6, due 5, write 1, hh caught 0, parkedHousehold 0, orphans 0, late 2, resnaps 1, rows 14, block 31/0/0/0, foreignRelease 0, stateless 0, trace 15 hash 5a1c0e9b7d3f2a44, minpark 5 min"
+        ]
+      },
+      "census: timers [1-9]\\d*, none \\d+, sim \\d+, lotless [1-9]\\d*, onlot \\d+, other \\d+, lotless far \\d+, lotless repeats/day \\d+, late 0, .*; censuses [1-9]\\d*, late 0, world bad 0, errors 0": {
+        "match": [
+          "farworldlot: census: timers 412, none 120, sim 230, lotless 31, onlot 22, other 9, lotless far 25, lotless repeats/day 96, late 0, onlot parked 3, world broadcasters 14, lotless types CarNpcWithNoDriver 12 ObjectSpawner 9; censuses 2, late 0, world bad 0, errors 0"
+        ],
+        "noMatch": [
+          "farworldlot: census: timers 412, none 120, sim 230, lotless 0, onlot 22, other 9, lotless far 25, lotless repeats/day 96, late 0, onlot parked 3, world broadcasters 14, lotless types CarNpcWithNoDriver 12 ObjectSpawner 9; censuses 2, late 0, world bad 0, errors 0",
+          "farworldlot: census: timers 412, none 120, sim 230, lotless 31, onlot 22, other 9, lotless far 25, lotless repeats/day 96, late 2, onlot parked 3, world broadcasters 14, lotless types CarNpcWithNoDriver 12 ObjectSpawner 9; censuses 2, late 2, world bad 0, errors 0",
+          "farworldlot: census: timers 412, none 120, sim 230, lotless 31, onlot 22, other 9, lotless far 25, lotless repeats/day 96, late 0, onlot parked 3, world broadcasters 14, lotless types CarNpcWithNoDriver 12 ObjectSpawner 9; censuses 2, late 0, world bad 0, errors 1",
+          "farworldlot: census: global manager not readable; censuses 0, late 0, world bad 0, errors 0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "farobj-worldlot-roaming",
+    "bug": "none (feature check, docs/358 §15.1 row 6, FO-15): roaming lot-less objects (traffic and NPC cars on the world lot) keep moving while lots are parked",
+    "fix": "ts3fixes FarWorldLot.cs (FO-15; read only, no switch of its own; the parks need farobj, farobjlight, farobjlot, farhold, all default off)",
+    "save": "Baseline-BP-Spring",
+    "note": "NOT RUN (written 2026-12-04, FO-15, docs/358 §15). FAILs when no lot-less vehicle exists at both reads (Bridgeport is a downtown world: EP3 traffic runs).",
+    "steps": [
+      {
+        "cmd": "patches",
+        "args": {
+          "farobj": true,
+          "farobjlight": true,
+          "farobjlot": true,
+          "farobjapply": true,
+          "farhold": true
+        },
+        "waitS": 1,
+        "note": "arm"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarObjDiag",
+          "args": [
+            "dwell:1"
+          ]
+        },
+        "waitS": 1,
+        "note": "test setting: dwell 1 sim minute"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarObjDiag",
+          "args": [
+            "passmin:1"
+          ]
+        },
+        "waitS": 1,
+        "note": "test setting: a boundary pass every sim minute"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarParkCheck",
+          "args": [
+            "minpark:5"
+          ]
+        },
+        "waitS": 1,
+        "note": "test setting: park when no timer of the lot is due for 5 sim minutes"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "ultra"
+        },
+        "waitS": 2
+      },
+      {
+        "cmd": "time",
+        "args": {},
+        "waitS": 45,
+        "optional": true,
+        "note": "far lots take FarLight, then park"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "pause"
+        },
+        "waitS": 2
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarParkCheck",
+          "args": [
+            "counts"
+          ]
+        },
+        "waitS": 1,
+        "note": "parks >= 1 (else HOLLOW: no far lot without a timer due inside 5 sim minutes)",
+        "mustMatch": "lot True, read True, .*, parks [1-9]\\d*, .*, parkedHousehold 0, orphans 0, late 0, "
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarWorldLotCheck",
+          "args": [
+            "roaming"
+          ]
+        },
+        "waitS": 1,
+        "note": "first read: positions"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "ultra"
+        },
+        "waitS": 2
+      },
+      {
+        "cmd": "time",
+        "args": {},
+        "waitS": 30,
+        "optional": true,
+        "note": "cars drive"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "pause"
+        },
+        "waitS": 2
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarWorldLotCheck",
+          "args": [
+            "roaming"
+          ]
+        },
+        "waitS": 1,
+        "note": "second read: some moved",
+        "mustMatch": "roaming: lotless vehicles [1-9]\\d*, moved [1-9]\\d*, gone \\d+, parked lots [1-9]\\d*; .*errors 0"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarParkCheck",
+          "args": [
+            "counts"
+          ]
+        },
+        "waitS": 1,
+        "mustMatch": "parkedHousehold 0, orphans 0, late 0, "
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "farobj": false,
+          "farobjlight": false,
+          "farobjlot": false,
+          "farobjapply": false,
+          "farhold": false
+        },
+        "waitS": 3
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarObjDiag",
+          "args": [
+            "dwell:30"
+          ]
+        },
+        "waitS": 1,
+        "note": "default back"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarObjDiag",
+          "args": [
+            "passmin:5"
+          ]
+        },
+        "waitS": 1,
+        "note": "default back"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarParkCheck",
+          "args": [
+            "minpark:30"
+          ]
+        },
+        "waitS": 1,
+        "note": "default back"
+      }
+    ],
+    "regexCases": {
+      "lot True, read True, .*, parks [1-9]\\d*, .*, parkedHousehold 0, orphans 0, late 0, ": {
+        "match": [
+          "farpark: counts; lot True, read True, parked 3 (high 5), parks 9, promotes 6, due 5, write 1, hh caught 0, parkedHousehold 0, orphans 0, late 0, resnaps 1, rows 14, block 31/0/0/0, foreignRelease 0, stateless 0, trace 15 hash 5a1c0e9b7d3f2a44, minpark 5 min"
+        ],
+        "noMatch": [
+          "farpark: counts; lot True, read True, parked 0 (high 0), parks 0, promotes 0, due 0, write 0, hh caught 0, parkedHousehold 0, orphans 0, late 0, resnaps 0, rows 0, block 12/0/0/0, foreignRelease 0, stateless 0, trace 0 hash 0000000000000000, minpark 5 min",
+          "farpark: counts; lot True, read True, parked 3 (high 5), parks 9, promotes 6, due 5, write 1, hh caught 0, parkedHousehold 0, orphans 0, late 2, resnaps 1, rows 14, block 31/0/0/0, foreignRelease 0, stateless 0, trace 15 hash 5a1c0e9b7d3f2a44, minpark 5 min"
+        ]
+      },
+      "parkedHousehold 0, orphans 0, late 0, ": {
+        "match": [
+          "farpark: counts; lot True, read True, parked 3 (high 5), parks 9, promotes 6, due 5, write 1, hh caught 0, parkedHousehold 0, orphans 0, late 0, resnaps 1, rows 14, block 31/0/0/0, foreignRelease 0, stateless 0, trace 15 hash 5a1c0e9b7d3f2a44, minpark 5 min"
+        ],
+        "noMatch": [
+          "farpark: counts; lot True, read True, parked 3 (high 5), parks 9, promotes 6, due 5, write 1, hh caught 0, parkedHousehold 0, orphans 0, late 2, resnaps 1, rows 14, block 31/0/0/0, foreignRelease 0, stateless 0, trace 15 hash 5a1c0e9b7d3f2a44, minpark 5 min"
+        ]
+      },
+      "roaming: lotless vehicles [1-9]\\d*, moved [1-9]\\d*, gone \\d+, parked lots [1-9]\\d*; .*errors 0": {
+        "match": [
+          "farworldlot: roaming: lotless vehicles 9, moved 6, gone 2, parked lots 4; censuses 0, late 0, world bad 0, errors 0"
+        ],
+        "noMatch": [
+          "farworldlot: roaming: lotless vehicles 9, moved 0, gone 2, parked lots 4; censuses 0, late 0, world bad 0, errors 0",
+          "farworldlot: roaming: lotless vehicles 0, moved 0, gone 0, parked lots 4; censuses 0, late 0, world bad 0, errors 0",
+          "farworldlot: roaming: lotless vehicles 9, moved 6, gone 2, parked lots 0; censuses 0, late 0, world bad 0, errors 0",
+          "farworldlot: roaming: error NullReferenceException; censuses 0, late 0, world bad 0, errors 1"
+        ]
+      }
+    }
   }
 ]

@@ -607,3 +607,73 @@ Nothing below needed a model; the one systematic write the count check can miss 
   today's `DisallowOutdoorPuddles`, not the one at its nominal tick. The `farobjBlockKind*` counts say whether it pays.
 - Q-T3: X5 beyond vehicles (household inventory objects placed in the world, reservations, stolen objects) is still
   unbuilt.
+
+## 15. FO-15: world-lot and lot-less objects (2026-12-04)
+
+Built, selftests pass, queue written and dry-run, NOT RUN in the game. Branch `feature/fo15-worldlot-1204`, on top of §14
+(4f52197d). Specs: docs/340 row FO-15 (gate: repros PASS), docs/350 §4.3 (X9), §6.6, §6.7, §15; docs/346 §3.3, §3.6, Q2.
+No new switch and no hook: every class below stays live, and the build adds a read-only census and three repros.
+
+### 15.1 Decision per class
+
+A park skips one lot's own alarm manager (§9). An object with no lot, or on the world lot, puts its timers on
+`AlarmManager.Global`, the world lot's manager (docs/331 §3) [verified]. That manager is never far (X9; Hook A and
+`FarParkLot` exempt the world lot, selftest "world lot: excluded, no record") [verified]. It also runs the Sims' timers,
+the no-owner and the system timers: of 534 global census sites, 161 have a Sim owner (docs/345), 153 no owner, 173 a
+non-object owner, 47 an object owner (`docs/data/alarm-callback-census.csv`) [verified].
+
+| # | Class | Decision | Why | Marker | Repro |
+|---|---|---|---|---|---|
+| 1 | world-lot alarm manager | live | skipping the manager freezes every world timer; holding single timers needs Hook B take mode (docs/346 §3.2 steps 3-4), not built (`FarHold.cs`) | [verified] | `farobj-worldlot-never` |
+| 2 | world-placed spawners (`ObjectSpawner` on the world lot) | live | one roll every 0.5-3 h per spawner (FO-6 EA read); a via-owner census site, so a spawner on the world lot arms it on the global manager; how many sit there is per world | [verified] rate; [inferred] small cost | `farobj-worldlot-lotless` |
+| 3 | fishing spots on the world lot | live | daily depletion / active hours only (FO-6) | [verified] rate; [inferred] cost | `farobj-worldlot-lotless` |
+| 4 | other lot-less props with a timer (`GeyserRift`, `SubwayGrate`, `UnchartedIslandMarker`, `AncientCoinPile`, `DogDigHole`, ...) | live | 1-2 census sites each; whether the instance sits on the world lot is per world | [verified] sites; [inferred] placement | `farobj-worldlot-lotless` |
+| 5 | objects in an inventory (docs/346 Q2) | live | a far Sim's inventory belongs to the far-Sim lane (docs/345) | [inferred] | `farobj-worldlot-lotless` (counted as lot-less) |
+| 6 | roaming objects: traffic and NPC cars (`LiteDriver`), `MarineLifeBase` | live | docs/350 §6.6; FO-12 (§14.1): traffic never touches a parked lot's manager | [verified] code; marine life not read (no EP10 test world) | `farobj-worldlot-roaming` |
+| 7 | world singletons (G-W: gnome spawners, meteors, lunar zombies, `ResortManager`, ...) | live | docs/350 §6.7; an object they put on a parked lot with a timer ends the park by Hook A's count check (§9.1 G2); one without a timer just lands | [verified] count check; [inferred] the rest | FO-12 `farobj-season-puddle-wake` (same path) |
+| 8 | world-lot reaction pulses (lot-less broadcasters) | live | X9; the world lot always simulates; no split of their cost exists | [inferred] | counted in the census (6121) |
+| 9 | global walkers (G-F: wildflowers, daylight, headlights, ...) | not FO-15 | docs/350 §6.7 gives them `farobjwalkers` | - | - |
+
+Cost basis: docs/331 §2.1 measured `WorldLot` (global manager + world-lot pulses) at 20.0 / 27.5 / 24.1 ms/s on BP / IP / SV
+[measured there], with no split by owner. docs/350 §15 puts the removable object part at 10-20 % of it by site share
+[inferred], and most of that share is objects on real lots (docs/346 side list, Hook B), not lot-less ones. So no data
+shows a real cost for the lot-less classes, and a region park was not built. The census below supplies the data.
+
+Why not a world-lot cell park now: it would take single timers off `AlarmManager.Global`, so it needs Hook B take mode
+and its write bracket (a taken timer must be back in EA's queue before `AlarmManager.Write`, or the `.sims3` loses it);
+neither exists. If the census shows a real share, the cell park keys cells to the FarHub grid, never covers a cell within
+`ParkEdgeM` of a household Sim or viewer, takes no timer it cannot give back on its tick (no freeze), and seeds from
+`FarSeedCore.WorldSeed`.
+
+### 15.2 Built
+
+- `FarWorldLotCore.cs` (pure): owner kind of a global timer (none, Sim, lot-less object, object on a real lot, other or
+  destroyed), the late rule (past due by more than a tolerance), fires per sim day of a repeating timer.
+- `FarWorldLot.cs`, `Fixes.FarWorldLotCheck(what)`, read only, runs only when called:
+  - `census`: `AlarmManager.Global` by owner kind; lot-less owners beyond `ParkEdgeM` from every viewer; their repeats
+    per sim day and the 8 commonest types; timers more than 10 sim minutes past due (must be 0); object-owner timers
+    whose lot is parked (the docs/346 side-list rows, live today); world-lot broadcasters.
+  - `never`: the world lot has no FarLight / FarParked record and no FarHold row, `FarParkLot` refuses it,
+    `FarLotExempt` and the never-far rows hold (a row this read made is released at once).
+  - `roaming`: lot-less vehicles against the previous `roaming` call (seen, moved more than 1 m, gone).
+    shortcut: vehicles only; marine life is added when a test world has it.
+
+### 15.3 Names, counters, tests
+
+- Read-back line `farworldlot: ...`.
+- Counters 6110-6129 (`fixes-6110`, owner approval pending): `farobjWlCensus`, `farobjWlTimers`, `farobjWlNone`,
+  `farobjWlSim`, `farobjWlLotless`, `farobjWlOnLot`, `farobjWlOther`, `farobjWlLotlessFar`, `farobjWlLotlessPerDay`,
+  `farobjWlLate` (0), `farobjWlOnLotParked`, `farobjWlBroadcasters`, `farobjWlWorldBad` (0), `farobjWlRoaming`,
+  `farobjWlRoamMoved`, `farobjWlErrors` (0); 6126-6129 spare.
+- Selftest `tools/selftest/farobj` (`FarWorldLotTest.cs`): the owner-kind table, the late boundary and the rate, with
+  four, three and two mutations each must catch.
+- Repros `farobj-worldlot-never`, `farobj-worldlot-lotless`, `farobj-worldlot-roaming`; queue
+  `tools/harness/queues/fo15-1204.json` (3 jobs), build set `game-copy/fo15-1204/` (native from `fo12-1204`).
+
+### 15.4 Open (owner)
+
+- Q-W1: after the queue, does the census (`farobjWlLotless`, `farobjWlLotlessPerDay`, `farobjWlLotlessFar`) show
+  enough far lot-less work to build Hook B take mode and a cell park, or does docs/346 Q2 close as "live"?
+- Q-W2: the world-lot pulse share of the 20-27 ms/s `WorldLot` row is unmeasured; a timed split (FO-1 probe style) would
+  say whether a cell FarLight for lot-less broadcasters pays.
+- Q-W3: approval for 6110-6129.
