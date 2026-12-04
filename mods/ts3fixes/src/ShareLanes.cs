@@ -198,10 +198,16 @@ namespace Ts3Fixes
             {
                 if (FreeLaneOrig(s, preferredPos, checkForSims, routeOptions, out laneInfo, out preferredLaneSelected)) return true;
                 int[] c = PatchCounters();
+                int kind = ShareLanesCore.kOther;
+                try { kind = s == null || sShlLocked == null ? ShareLanesCore.kOther : ShlKind(this); }
+                catch (ResetException) { throw; }
+                catch (Exception e) { ShlError(0, e); }
+                if (kind == ShareLanesCore.kOther) return false;
+                // lanegone (LaneGone.cs, docs/989): rows of destroyed Sims are freed, then the game searches once more
+                if (LgnFree(this, s) && FreeLaneOrig(s, preferredPos, checkForSims, routeOptions, out laneInfo, out preferredLaneSelected))
+                { c[kLgnRetryOk]++; return true; }
                 try
                 {
-                    int kind = s == null || sShlLocked == null ? ShareLanesCore.kOther : ShlKind(this);
-                    if (kind == ShareLanesCore.kOther) return false;
                     bool spiral = kind == ShareLanesCore.kSpiral, pool = kind == ShareLanesCore.kPoolLadder;  // own switch pairs and counters, same search
                     int iFails = pool ? kPlsFails : spiral ? kSpiFails : kShlFails, iSharable = pool ? kPlsSharable : spiral ? kSpiSharable : kShlSharable,
                         iShared = pool ? kPlsShared : spiral ? kSpiShared : kShlShared, iWould = pool ? kPlsWould : spiral ? kSpiWould : kShlWould,
@@ -664,7 +670,8 @@ namespace Ts3Fixes
                 + ", waits begun away from a portal and left to the grace " + sSpsDeferred + "), would " + c[kSpsWould] + ", exempt " + c[kSpsExempt] + ", kept (object or Sim at the route's end) " + c[kSpsKept]
                 + "; angleentry: stairs " + c[kAneStairs] + ", ladder " + c[kAneLadder] + ", would " + c[kAneWould] + ", kept " + c[kAneKept]
                 + "; errors " + c[kShlErrors] + ShlErrorSites() + ", open waits " + sShlWaitOf.Count + "; " + GlMembers(sShlMissing) + (sShlLast.Length > 0 ? "; last: " + sShlLast : "")
-                + "; " + LwsCheck();  // docs/686 §49
+                + "; " + LwsCheck()  // docs/686 §49
+                + "; " + LgnCheck();  // docs/989
         }
 
         // ShareLanesCheck run: the rules with controls (read-only). Bug case: a Sim wants lane 0 of a one-lane door from the
