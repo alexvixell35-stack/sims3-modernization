@@ -82,7 +82,7 @@ namespace Ts3Fixes
             sFoReactions = sFoSaved == null ? null : sFoSaved.FieldType.GetField("mReactions", kInstAll);
             sFoBrTime = typeof(ReactionBroadcaster).GetField("mTimeSinceLastSimulate", kInstAll);
             // L6 needs both: without them a lot could not be given back as the spec says, so nothing is patched
-            if (sFoReactions == null || sFoBrTime == null || sFoBrTime.FieldType != typeof(float)) { AppliedLog().Add("farobj: Lot.mSavedData.mReactions or ReactionBroadcaster.mTimeSinceLastSimulate not found, FarLight hooks not patched"); FarHubRegister(FarHoldCore.OwnerFO, null, sFoFlush, sFoReset, sFoStep, sFoLotGone); return; }
+            if (sFoReactions == null || sFoBrTime == null || sFoBrTime.FieldType != typeof(float)) { AppliedLog().Add("farobj: Lot.mSavedData.mReactions or ReactionBroadcaster.mTimeSinceLastSimulate not found, FarLight hooks not patched"); FarHubRegister(FarHoldCore.OwnerFO, sFsLoad, sFoFlush, sFoReset, sFoStep, sFoLotGone); return; }
             // all three or none: a FarLight lot must not skip one pulse and run another
             Type[] rf = { typeof(float), typeof(bool) }, f = { typeof(float) };
             string late = NotPatchable(typeof(Lot), "UpdateReactions", rf) ?? NotPatchable(typeof(Lot), "UpdateNumZombiesOnLot", f) ?? NotPatchable(typeof(Lot), "UpdateDoorPrivacy", Type.EmptyTypes);
@@ -90,7 +90,7 @@ namespace Ts3Fixes
             sFoIn = Patch(typeof(Lot), "UpdateReactions", rf, typeof(FoLotHook), "ReactHook", "ReactOrig")
                 & Patch(typeof(Lot), "UpdateNumZombiesOnLot", f, typeof(FoLotHook), "ZombieHook", "ZombieOrig")
                 & Patch(typeof(Lot), "UpdateDoorPrivacy", Type.EmptyTypes, typeof(FoLotHook), "DoorHook", "DoorOrig");
-            FarHubRegister(FarHoldCore.OwnerFO, null, sFoFlush, sFoReset, sFoStep, sFoLotGone);
+            FarHubRegister(FarHoldCore.OwnerFO, sFsLoad, sFoFlush, sFoReset, sFoStep, sFoLotGone);
         }
 
         static void FoRefresh()

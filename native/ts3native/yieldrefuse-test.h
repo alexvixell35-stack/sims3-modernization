@@ -27,7 +27,7 @@ static __declspec(naked) void __cdecl YrtCall(u8* /*fakeEbp*/, DWORD /*ip*/) {  
 }
 
 static void TestYieldRefuseDiag() {
-    static_assert(offsetof(Ts3nCounters, yrOn) == 0x6BC8 && offsetof(Ts3nCounters, yrLinesDropped) == 0x6BD4 && sizeof(Ts3nCounters) == 6902 * 4,
+    static_assert(offsetof(Ts3nCounters, yrOn) == 0x6BC8 && offsetof(Ts3nCounters, yrLinesDropped) == 0x6BD4 && sizeof(Ts3nCounters) == 6916 * 4,
                   "counters v229 layout (docs/registry.md)");
     Ts3nCounters& k = ts3native_counters;
     // method chains: inv+4 = rm, rm+8 = mm, mm+8 = klass (+0x34 class, +0x38 namespace), mm+0x18 = name

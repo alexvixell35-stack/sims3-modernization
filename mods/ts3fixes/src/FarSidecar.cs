@@ -17,10 +17,11 @@ namespace Ts3Fixes
     // without the flush; the flush is the guard for the builds that will change it (FO-6 / FO-7). Nothing of ours goes
     // into the save.
     // Sidecar: after a save that returned true the block (W, K, H, E lines) is built, its household lines refused, its
-    // line count and CRC-32 logged. The file and the transport belong to ts3native and are not built: nothing is written
-    // to disk yet, and the world seed is per session (docs/343 §9, "open answers 0").
+    // line count and CRC-32 logged, then sent to ts3native, which writes the file (farsidecar.cpp, [Far] Sidecar, default 0).
+    // At world load the file is opened with the loaded world's stamp; a block with an equal stamp gives back the world seed.
+    // With [Far] Sidecar=0 nothing is written and the world seed is per session (docs/343 §9, "open answers 0").
     //
-    // Counters [5192-5199]: lots promoted by a save flush, lots still in FarHold after the flush (must be 0), lines of the
+    // Counters [5192-5199]:lots promoted by a save flush, lots still in FarHold after the flush (must be 0), lines of the
     // last block, lot lines the writer refused on the household test (must be 0), history ring entries, lots that would
     // have parked (farobjlotshadow), shadow lots whose timers changed with nothing due, blocks built.
     public static partial class Fixes
@@ -48,11 +49,63 @@ namespace Ts3Fixes
             if (!saved || !sFoRun || (!sFoLot && !sFoLotShadow)) return;
             sFsSaves++;
             List<string> b = FsBuild();
-            DiagLine("farsidecar: save, block of " + b.Count + " lines, crc " + FarSidecarCore.LastCrc.ToString("x8") + ", refused " + FarSidecarCore.HouseholdRefused + ", not written (no transport)");
+            string how = FscCommit(b);
+            DiagLine("farsidecar: save, block of " + b.Count + " lines, crc " + FarSidecarCore.LastCrc.ToString("x8") + ", refused " + FarSidecarCore.HouseholdRefused + ", " + how);
             FoCounters();
         }
 
-        // Per session until ts3native keeps it (docs/343 §9): from the world name and the sim clock at first use, never the wall clock.
+        // ---- transport to ts3native (docs/343 §9 option a: the [UserDiag] text channel; native/ts3native/farsidecar.cpp) ----
+        // ts3native owns the file <Documents>\Electronic Arts\The Sims 3\ts3native\far\<key>.far.jsonl, its checks and the
+        // atomic write; this side sends the lines and keeps the household filter. Op 51 answers one bit: lo 0 = the last open /
+        // commit was accepted, lo 1 = this world's block matched its stamp at open, lo 2..65 = bit lo-2 of its seed. Without
+        // ts3native, with an older one, [UserDiag] off or [Far] Sidecar=0 (default) open answers 0: per-session seed, nothing written.
+        // Counters [4860-4865]: opens accepted, blocks read back (seed kept), files written, commits not written, lines sent at
+        // the last commit, commits skipped for a line over the channel's length.
+        const int kFscOp = 51, kFscCtr = 4860, kFscLineMax = 460;  // 470 characters per DiagLine, "far: put " included
+        static bool sFscReady;
+        static int sFscOpens, sFscUsed, sFscWrites, sFscFails, sFscLines, sFscLong;
+
+        // FO lane load (FarHub, world load): the stamp of the loaded world (sim clock and Sim count, docs/343 §5.2) goes with the key.
+        static readonly FarHubCore.Fn sFsLoad = delegate
+        {
+            sFscReady = false;
+            if (sFoGen != FarSwGen()) FoRefresh();
+            if (sFoRun && (sFoLot || sFoLotShadow)) FscOpen(true);
+            FoCounters();
+        };
+
+        // readSeed false: the switches came on after the load (first save of the session), so the open only sets up the key and
+        // the carry-over; the seed in use stays the session's.
+        static bool FscOpen(bool readSeed)
+        {
+            sFscReady = DiagLine("far: open " + PlayedSaveKey() + " " + GameUtils.GetCurrentWorld() + " " + SimClock.CurrentTicks + " " + Household.EverySimDescription().Count) && DiagSend(kFscOp, 0);
+            if (!sFscReady) return false;
+            sFscOpens++;
+            if (readSeed && DiagSend(kFscOp, 1))
+            {
+                ulong seed = 0;
+                for (int i = 0; i < 64; i++) if (DiagSend(kFscOp, (uint)(2 + i))) seed |= 1UL << i;
+                if (seed != 0) { sFsSeed = seed; sFscUsed++; }
+            }
+            return true;
+        }
+
+        // After a save that returned true: the household lots of the pass (ts3native refuses a line naming one: a second test,
+        // docs/343 §8), the block, then the commit under the key the save has now (Save As and the first save give a new one).
+        static string FscCommit(List<string> lines)
+        {
+            if (!sFscReady && !FscOpen(false)) return "not written (no transport)";
+            foreach (string l in lines) if (l.Length > kFscLineMax) { sFscLong++; sFscFails++; return "not written (a line over " + kFscLineMax + " characters)"; }
+            bool ok = true;
+            for (int k = 0; k < sFoHhLotCount && ok; k++) ok = DiagLine("far: hh " + sFoHhLots[k]);
+            foreach (string l in lines) if (ok) ok = DiagLine("far: put " + l);
+            sFscLines = lines.Count;
+            if (ok && DiagLine("far: commit " + PlayedSaveKey()) && DiagSend(kFscOp, 0)) { sFscWrites++; return "written"; }
+            sFscFails++;
+            return "not written (ts3native refused it, see its far: line)";
+        }
+
+        // Per session unless the sidecar gave it back at load (sFsLoad): from the world name and the sim clock at first use, never the wall clock.
         static ulong FsSeed()
         {
             if (sFsSeed != 0) return sFsSeed;
@@ -98,7 +151,7 @@ namespace Ts3Fixes
             catch (Exception) { sFsErrors++; }
         }
 
-        static void FsWorldQuit() { FarSidecarCore.HistClear(); sFsSeed = 0; sFsMarkTimers = -1; }
+        static void FsWorldQuit() { FarSidecarCore.HistClear(); sFsSeed = 0; sFsMarkTimers = -1; sFscReady = false; }  // ts3native frees its side on "world quit"
 
         // Every lot manager's armed timers (lot id, due, period), lots in id order, rows of a lot in any order.
         static int FsAlarms(out ulong hash)
@@ -143,7 +196,8 @@ namespace Ts3Fixes
             r = "farsidecar: " + what + (r.Length > 0 ? ": " + r : "") + "; lot " + sFoLot + ", lotshadow " + sFoLotShadow + ", hist " + FarSidecarCore.HistCount + " (dropped " + FarSidecarCore.HistDropped
                 + "), blocks " + FarSidecarCore.Blocks + ", lines " + FarSidecarCore.LastLines + ", crc " + FarSidecarCore.LastCrc.ToString("x8") + ", refused " + FarSidecarCore.HouseholdRefused + ", skipped hh " + sFsSkippedHh
                 + ", flush lots " + sFsFlushLots + ", save parked " + sFsSaveParked + ", saves " + sFsSaves + ", shadow parks " + FarObjModel.ShadowParks + ", diff " + FarObjModel.ShadowDiff + ", ticks " + FarObjModel.ShadowTicks
-                + ", seed " + sFsSeed.ToString("x16") + ", errors " + sFsErrors;
+                + ", seed " + sFsSeed.ToString("x16") + ", errors " + sFsErrors + ", sidecar ready " + sFscReady + ", opens " + sFscOpens + ", used " + sFscUsed
+                + ", written " + sFscWrites + ", not written " + sFscFails + ", long " + sFscLong;
             DiagLine(r);
             return r;
         }
@@ -152,6 +206,7 @@ namespace Ts3Fixes
         {
             c[kFs] = sFsFlushLots; c[kFs + 1] = sFsSaveParked; c[kFs + 2] = FarSidecarCore.LastLines; c[kFs + 3] = FarSidecarCore.HouseholdRefused;
             c[kFs + 4] = FarSidecarCore.HistCount; c[kFs + 5] = FarObjModel.ShadowParks; c[kFs + 6] = FarObjModel.ShadowDiff; c[kFs + 7] = FarSidecarCore.Blocks;
+            c[kFscCtr] = sFscOpens; c[kFscCtr + 1] = sFscUsed; c[kFscCtr + 2] = sFscWrites; c[kFscCtr + 3] = sFscFails; c[kFscCtr + 4] = sFscLines; c[kFscCtr + 5] = sFscLong;
         }
     }
 }
