@@ -176,3 +176,5 @@
 #   lanewaitspothh
 # cartrip (docs/693), default off at the 2026-12-03 import, not proven: placement proven in game (SV, BP), no CPU gain (docs/693 §5):
 #   cartrip cartriplog
+# docs/983 autqueue (2026-12-04): household entries first in EA's autonomy queue + the queue wait census; default off, A/B s2140 pending:
+#   autqueuehh autqueuelog

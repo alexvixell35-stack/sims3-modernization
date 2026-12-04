@@ -522,6 +522,9 @@ namespace Ts3Fixes
         [Tunable] public static bool kSlotRetry = true;   // slotretry (docs/686 §24): a failed walk to an object's slot list or seats is retried quietly (next free slot or seat, at most 2 tries), every human Sim
         [Tunable] public static bool kSlotRetryLog = false;  // slotretrylog: one ts3native.log line per case
         [Tunable] public static bool kQueueWake = true;  // queuewake (docs/686 §23): the first action added to an idle household or selected Sim wakes its loop at once instead of after its 10 or 20 tick sleep
+        [Tunable] public static bool kAutQueueHh = false;  // autqueuehh: a waiting household or selected Sim is searched before the NPCs in EA's autonomy queue; order only (AutQueue.cs, docs/983); also installs the hook
+        [Tunable] public static bool kAutQueueLog = false;  // autqueuelog: queue wait census per kind, nothing moves; also installs the hook
+        [Tunable] public static int kAutQueueHhRun = 2;  // autqueuehh: household picks in a row while an NPC waits, then one NPC pick (1-16)
         [Tunable] public static bool kQueueWakeLog = false;  // queuewakelog: one ts3native.log line per wake
         [Tunable] public static bool kPartnerPull = true;  // partnerpull (docs/686 §21): a Sim that waits (read to sleep, a social) on a partner whose linked half is queued behind an autonomous, cancellable action of the partner gets the half moved up after 1 sim-minute with EA's own prioritize; the action ends through its own exit; never a player's action or queue; every Sim
         [Tunable] public static bool kPartnerPullHh = false;  // partnerpullhh: partnerpull for household and selected partners (and heads linked to one) too
