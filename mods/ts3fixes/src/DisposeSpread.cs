@@ -188,7 +188,9 @@ namespace Ts3Fixes
                 try { FirePitChairSweep(); } catch (Exception) { } // firepitchair (EaFixes.cs)
                 try { OdFlushAll(); } catch (Exception) { } // unseenoutfitdefer: every waiting outfit is on its Sim before the save (UnseenOutfitDefer.cs)
                 try { DeadRefSavePass(); } catch (Exception) { } // deadrefsweep: cheap final pass, the rest is spread hourly (DeadRefs.cs)
+                try { FarSaveFlush(); } catch (Exception) { } // farobjlot: no lot is parked while EA writes (FarSidecar.cs, docs/358 §10)
                 bool saved = SaveOrig(synchronous, forceUseSaveName, forceSaveAs);
+                try { FarSaveDone(saved); } catch (Exception) { } // far sidecar block of this save (FarSidecar.cs)
                 try { PlayedSyncKey(); } catch (Exception) { } // Save As: the played-household sidecar follows the new name (PlayedHouseholds.cs)
                 return saved;
             }

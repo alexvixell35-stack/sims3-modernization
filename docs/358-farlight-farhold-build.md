@@ -220,3 +220,132 @@ events (docs/348 §6.1) in place of the sweep.
   Estimate docs/350 §15 [inferred]: 16-23 / 19-29 / 6-10 ms/s (BP / IP / SV); see I-627-3 for why the part reachable
   before far Sims exist may be smaller.
 - Not written: the save matrix. It is the gate for any ON decision (the hooks sit on yielding lot-task methods).
+
+## 9. FO-4: FarParked, promote, owner flag (2026-12-04)
+
+Built, selftests pass, queue written and dry-run, NOT RUN in the game. Branch `feature/fo4-fo5-1204`. Switch `farobjlot`,
+default off. Specs: docs/350 §3.1, §5 (L3, L5, L8-L11), §8, §9.1, §10 (EP2, EP4, EP5); docs/340 row FO-4. Review item it
+answers: issue #841 comment 7379119719 ("FarParkLot parks under FO's owner tag without FO's state").
+
+### 9.1 What it guarantees
+
+| # | Guarantee | Where | Marker |
+|---|---|---|---|
+| G1 | A lot the far-object machine parks has far-object state: a `FarParked` record with `parkStart`, `nextDue` and a snapshot row (due tick, repeat ticks) per armed timer of the lot's alarm manager, and the state flag `FarHoldCore.Model` on its `FarHold` row | `FarObjModel.Park`, `FarHoldCore.ParkLotModel` | [verified, selftest "L5"] |
+| G2 | No timer of a parked lot fires late and none is replayed: Hook A skips the manager only while `nextDue >= now` and the manager's timer count equals the snapshot's. EA fires a timer on the first `Simulate` whose clock is past its due (`due < now`) [verified, `AlarmManager.Simulate`], so on that tick the lot leaves `FarHold` first and EA fires the timer itself | `FarObjModel.Due`, `Fixes.FoDue`, `FhSkip` | [verified, selftest "due row"; in game: pending] |
+| G3 | Only the machine's drop function releases its park. `FarReleaseLot` / `FarHoldCore.ReleaseLot` refuse a row with the state flag (`farHoldForeignRelease`) | `FarHoldCore.ReleaseLot`, `ReleaseLotModel` | [verified, selftest "owner flag"] |
+| G4 | The machine releases no park it did not make: a record drop touches only a row with the state flag. A row without it (the `FarHoldDiag` test park) stays its caller's | `FarObjModel.Drop` | [verified, selftest "does not release a park it did not make"] |
+| G5 | Household: a lot parks only after the boundary pass's rows (X1-X4, X6-X10, any Sim on or near it) and `FarLotExempt` on the tick of the park (EP2). Hook A asks `FarLotExempt` on every call before a skip (EP5) and every pulse re-checks (EP4). Every 16th skip is cross-checked against the pass's own household lots: `farobjParkedHousehold`, must be 0. `[Experimental] HouseholdToo` is not read: a park is a skip | `FoJudge`, `FhSkip`, `FoParkedHh` | [inferred until a game run] |
+| G6 | Both directions of V2 are counted: a `FarParked` record without its row and a flagged row without a record (`farobjOrphans`, must be 0); each falls back to EA simulating the manager | `FarObjModel.Judge`, `Due` | [verified, selftest "V2"] |
+| G7 | Determinism: no draw, no wall clock, no float in a decision of the park path. The docs/350 §8.2 vector is reproduced (D1), a model version bump changes the seed (D8), the same inputs give the same trace hash | `FarObjModel.SeedObj`, `Draw`, `Range`, `Log` | [verified, selftest] |
+
+### 9.2 G-model as built, and where it differs from docs/350
+
+No timer row has a machine yet (FO-6) and no release action exists (FO-7). So a park is exact only while nothing of the
+lot's own comes due, and this build ends the park there instead of replaying:
+
+- A lot parks only when its earliest timer is at least `MinParkMin` (30 sim minutes) away, it has at most
+  `TimerRowsMax` (512) armed timers, its manager is readable and no pass-through row exists. Refusals: `farobjBlock`.
+- Promote (L8-L10 in one step) = the row leaves `FarHold`, the lot stays `FarLight`. Nothing is applied, because nothing
+  was skipped that EA has to get back. Reasons: due timer, timer count changed (outside write), near viewer, Sim on or
+  near the lot, household row, switch off, lot gone, world quit.
+- `PendingLive` never lasts, the due queue is Hook A itself (one dictionary read per parked manager per call), L7 and
+  L15 are not built. The lot's timers on the global manager and its own-thread objects run as EA wrote them.
+- `farobjlot` needs `farobjlight`: a `FarParked` lot is a `FarLight` lot whose manager is not simulated.
+- Gain of this build alone is near zero by design (an empty `Simulate` is cheap). It is the base FO-6 / FO-7 widen:
+  a row with a machine stops bounding `nextDue`.
+- Known limit: a timer re-timed while its lot is parked (`UpdateAlarmTime`, `SetNewAlarmTime`: same count) is seen at
+  the next boundary pass, not on its tick. `farobjLate` counts a timer found past its due there (must be 0).
+- Not needed for exactness yet, needed before any row gets a machine: X5 beyond interaction targets, X11, X12, routes
+  towards a lot as a near trigger (docs/350 EP6).
+- Deviation from D9: the model file keeps the float fields of the FarLight part (lot circle, zombie minutes).
+
+### 9.3 Names, counters, tests
+
+- `Fixes.FarParkCheck(what)`: `counts`, `minpark:<sim min>`, `vector`, `foreign`. Read-back line `farpark: ...`.
+- Counters 5180-5191 (`fixes-5180`): `farobjParkedLots`, `farobjParkedHigh`, `farobjPark`, `farobjPromote`,
+  `farobjPromoteDue`, `farobjPromoteWrite`, `farobjHhCaughtParked`, `farobjParkedHousehold` (0), `farobjOrphans` (0),
+  `farobjLate` (0), `farHoldForeignRelease`, `farobjBlock`.
+- Selftests: `tools/selftest/farobj` (park guards, snapshot, owner flag, due / write / late promotes, EP4 / EP5, V2,
+  trace, 10,000-lot churn, 100 load / quit cycles), `tools/selftest/farhold` (state flag).
+- Repro `farobj-park-promote`; queue `tools/harness/queues/fo4-farpark-correct-1204.json` (2 jobs).
+- 4x or streamed world: the pass reads the timers of each `FarLight` lot that asks to park (`RetryAt` keeps a blocked
+  lot from asking before its blocking timer has fired) and of each parked lot, sliced by the hub budget; Hook A cost is
+  per parked manager per call. Nothing is sized by a lot count.
+
+## 10. FO-5: save flush, sidecar block, history ring, shadow (2026-12-04)
+
+Built, selftests pass, queue written and dry-run, NOT RUN in the game. Branch `feature/fo4-fo5-1204`, on top of §9.
+Specs: docs/350 §9.4, §12, §14 (`[Diag] FarObjShadow`), D6; docs/343 §3, §8, §10; docs/340 row FO-5 (gate: queue PASS,
+`parkedHousehold` 0, save equal).
+
+### 10.1 What it guarantees
+
+| # | Guarantee | Where | Marker |
+|---|---|---|---|
+| S1 | No lot is parked while EA writes a save: before `OptionsModel.SaveGame` every `FarParked` lot leaves `FarHold` and asks to park again only a dwell later. `farobjSaveWhileParked` counts rows left (must be 0) | `Fixes.FarSaveFlush` in `DisposeSaveHook`, `FarObjModel.FlushParked` | [verified, selftest "save flush"; in game: pending] |
+| S2 | Nothing of ours is in the `.sims3`: a park never changes EA's timer queue (§9 G2), no field, alarm or object of ours is added, the flush only removes rows of a runtime table | - | [inferred until the save job: timers of every lot manager equal before and after park + flush + save with the clock paused] |
+| S3 | Far state goes only to the sidecar block, and no household lot is in it: the builder drops lot lines by the pass's household lots, then the writer refuses by `FarLotExempt` (`farSidecarHouseholdRefused`, must be 0). `[Experimental] HouseholdToo` is not read | `Fixes.FsBuild`, `FarSidecarCore.Event` | [verified, selftest "refused"] |
+| S4 | The block is deterministic: field order, decimal-string ids and ticks, enum values by name, sort order of docs/343 §3.3; the same content in another insertion order gives the same bytes | `FarSidecarCore.Lines` | [verified, selftest] |
+| S5 | Shadow before live: `farobjlotshadow` asks every guard, keeps the record and the timer snapshot and touches neither `FarHold` nor the manager. Each pass compares the snapshot with EA's live queue | `FarObjModel.Park` / `Resnap` (shadow) | [verified, selftest "shadow"] |
+| S6 | History ring: at most 512 entries, an entry only when a value changes, dropped at world quit | `FarSidecarCore.HistAdd` | [verified, selftest "ring"] |
+
+### 10.2 Built, and not built
+
+- Built: `FarSidecarCore.cs` (W, K, H, E lines, CRC-32, Z line, reader for W / K / H, history ring), `FarSidecar.cs`
+  (flush, block build after a save that returned true, history sample once per boundary pass: season, weather,
+  temperature in whole degrees; `FarSidecarCheck`).
+- **Built since: the file** (§10.4, branch `feature/fo5-sidecar-native-1204`). Was: docs/343 §9 gives the file, the header line, the stamp check, the carry-over of other
+  worlds' blocks and the atomic write to ts3native (`farsidecar.cpp`) and asks FO-5 to pick a transport. Neither
+  transport is built, so a block is built, counted and logged at each save and nothing is written to disk. The world
+  seed is per session, derived from the world name and the sim clock (docs/343 §9, "open answers 0"). No model draws yet.
+- Not built: `FarSave` hub of docs/353 (quiesce / commit; the flush is one call in `DisposeSaveHook`), read-back at
+  load (`CleanOnLoad`, K and H lines into the machine), holiday samples, S / D / A / P lines, a save path of another
+  mod that skips `OptionsModel.SaveGame` (`farobjSaveWhileParked` cannot see it).
+- "Save equal" as testable today: the timer compare of S2 plus `farobjSaveWhileParked` 0. A compare of two `.sims3`
+  files (docs/350 D6: object count, ids, script records, on arm against off arm) has no tool yet.
+- Shadow numbers to read: `farobjShadowPark` (lots that would park), `farobjShadowDiff` (would-parks whose timers
+  changed with nothing due: the rate at which the live count check or `farobjLate` would be met), `ticks` on the
+  `farsidecar:` line (sim ticks spent would-parked: the upper bound of what later packages can save).
+
+### 10.3 Names, counters, tests
+
+- Switch `farobjlotshadow` (diagnostic, default off; needs `farobj`, `farobjlight`; wins over `farobjlot`).
+- `Fixes.FarSidecarCheck(what)`: `counts`, `block`, `flush`, `sample`, `mark`, `compare`. Read-back line `farsidecar: ...`.
+- Counters 5192-5199 (`fixes-5180`): `farobjFlushLots`, `farobjSaveWhileParked` (0), `farSidecarLines`,
+  `farSidecarHouseholdRefused` (0), `farSidecarHistory`, `farobjShadowPark`, `farobjShadowDiff`, `farSidecarBlocks`.
+- Selftests: `tools/selftest/farsidecar` (docs/343 §12 items 1 and 2, refusal, caps, read-back), `tools/selftest/farobj`
+  (shadow, flush).
+- Repro `farobj-park-save`; queue `tools/harness/queues/fo5-farpark-save-shadow-1204.json` (4 jobs: shadow, save round
+  trip, `HouseholdToo=1`, second world).
+- 4x or streamed world: the flush is one pass over the records (docs/350 §9.4 keeps the full flush for EA worlds; the
+  paged-lot save is Atlas's). The block is capped: 512 H lines, 256 E lines.
+
+### 10.4 The sidecar file (ts3native, 2026-12-04)
+
+Built, native and managed selftests pass, queue written and dry-run, NOT RUN in the game. Branch
+`feature/fo5-sidecar-native-1204`, on top of §10. Transport a of docs/343 §9 (decision recorded there; the owner may
+override it).
+
+- `native/ts3native/farsidecar.cpp`, `[Far] Sidecar` (default 0, needs `[UserDiag] Enabled=1`): owns
+  `ts3native\far\<key>.far.jsonl`. At `far: open` it checks size (4 MB), header, `min`, the Z line's line count and CRC-32,
+  every block's `n` and the world-name order (docs/343 §5.1), then this world's stamp, sim clock and Sim count (§5.2).
+  Status ok / missing / stale / bad / version / toobig, one log line `far: <key> <world>: <status>`, one counter each.
+  Only ok gives back the seed; bad, version and too big keep nothing; nothing ever touches the `.sims3`.
+- `far: commit`: header, the old blocks without this world's plus the new block, by world name, then Z; temp file,
+  `FlushFileBuffers`, `MoveFileExW(REPLACE_EXISTING | WRITE_THROUGH)`. A failed write deletes the temp and the old file
+  of that key (the next load: missing), never another key's file.
+- Household: ts3fixes sends the pass's household lots first (`far: hh`); a put line naming one is refused and counted
+  (`fscHhRefused`, must be 0) and the commit is refused whole. The ts3fixes builder and `FarLotExempt` still filter first.
+- ts3fixes (`FarSidecar.cs`): `sFsLoad` (FO lane load) sends the open with the loaded world's stamp and reads the seed
+  back; `FscCommit` (in `FarSaveDone`) sends the household lots, the block and the commit. Only with `farobj` and
+  `farobjlot` or `farobjlotshadow` on, as the rest of FO-5.
+- Counters: native v925 `fsc*` (14 int32 at 0x6BD8, `native-v925`, contributor block); ts3fixes [4860-4865]
+  `farSidecarOpens`, `farSidecarUsed`, `farSidecarWritten`, `farSidecarNotWritten`, `farSidecarSent`, `farSidecarLong`
+  (4866-4869 spare). UserDiag op 51.
+- Tests: native `TestFarSidecar` (`farsidecar-test.h`: round trip with seed bits, stamp mismatch, carry-over, determinism,
+  truncated / CRC / newer / too big refused, household line refused, bad blocks refused, write failure deletes only the
+  old file of that key, switch off). Queue `tools/harness/queues/fo5-sidecar-native-1204.json` (build set
+  `game-copy/sidecar-1204/`): job 1 saves and must write, job 2 loads that save again and must log one load status.
+- Not built: K / H read-back, travel capture, repair file, orphan cleanup; first save of a new game writes nothing (the
+  key is still `unsaved_<world>` when the save returns) until the next save.
