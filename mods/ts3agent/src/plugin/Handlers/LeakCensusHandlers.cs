@@ -286,7 +286,9 @@ namespace Ts3Agent
 
         // 2. events: EventTracker.mListeners (event id -> listener key -> list) [verified decompiled EventTracker]. The key is the
         // listener's ScriptObject id; key 0 listeners have no owner, so EventTracker.RemoveSimReferences never drops them.
-        static Dictionary<string, object> LcEvents(int top)
+        // lean (invariants, docs/918): only the totals and the gone tables; the by_* tables and the wish-listener walk cost
+        // 600-2000 ms a call in soaks (section_ms of 2026-12 leak-*.json), the gone tables alone a fraction of that
+        static Dictionary<string, object> LcEvents(int top, bool lean = false)
         {
             Dictionary<string, object> r = Util.Obj();
             EventTracker et = EventTracker.Instance;
@@ -305,7 +307,7 @@ namespace Ts3Agent
             foreach (KeyValuePair<ulong, Dictionary<ulong, List<EventListener>>> ev in all)
             {
                 if (ev.Value == null) continue;
-                string evName = ((EventTypeId)ev.Key).ToString();
+                string evName = lean ? null : ((EventTypeId)ev.Key).ToString();
                 foreach (KeyValuePair<ulong, List<EventListener>> kv in ev.Value)
                 {
                     keys++;
@@ -314,13 +316,16 @@ namespace Ts3Agent
                     {
                         if (l == null) continue;
                         total++;
-                        LcBump(byEvent, evName);
                         object so = l.ScriptObject;
-                        LcBump(byOwner, LcTypeName(so));
-                        LcBump(byClass, l.GetType().Name);
                         DelegateListener dl = l as DelegateListener;
-                        if (dl != null) LcBump(byDelegate, LcMethod(dl.Delegate));
-                        if (dl != null && dl.Delegate != null && dl.Delegate.Target != null && dl.Delegate.Target.GetType().Name == "ActiveDreamNode")
+                        if (!lean)
+                        {
+                            LcBump(byEvent, evName);
+                            LcBump(byOwner, LcTypeName(so));
+                            LcBump(byClass, l.GetType().Name);
+                            if (dl != null) LcBump(byDelegate, LcMethod(dl.Delegate));
+                        }
+                        if (!lean && dl != null && dl.Delegate != null && dl.Delegate.Target != null && dl.Delegate.Target.GetType().Name == "ActiveDreamNode")
                         {
                             LcDreamListener(dl.Delegate.Target, dream, dreamMgrs, dreamOwners, dreamOrphans, dreamByTrigger, dreamGoneSubject);
                             if (kv.Key == 0) LcBump(dreamGlobal, evName);  // docs/580 §17: third-party wish listeners hear every Sim's event
@@ -328,11 +333,11 @@ namespace Ts3Agent
                         if (so == null) noOwner++;
                         bool g = (so != null && LcGone(so)) || (l.TargetObject != null && l.TargetObject.HasBeenDestroyed);
                         Sim s = so as Sim;
-                        if (!g && s != null)
+                        if (!lean && !g && s != null)
                         {
                             try { if (s.SimDescription == null || s.SimDescription.Household == null) noHousehold++; } catch (Exception) { noHousehold++; }
                         }
-                        if (g) { gone++; LcBump(goneByEvent, evName); }
+                        if (g) { gone++; LcBump(goneByEvent, evName ?? ((EventTypeId)ev.Key).ToString()); }
                         // the delegate's target itself, or (one level) a GameObject / SimDescription field of it, gone:
                         // finds listeners like Motives.OnSeasonTransition that keep a removed Sim reachable
                         if (dl != null && dl.Delegate != null && dl.Delegate.Target != null)
@@ -360,6 +365,7 @@ namespace Ts3Agent
             r["by_delegate"] = LcTop(byDelegate, top);
             r["gone_by_event"] = LcTop(goneByEvent, top);
             r["target_holds_gone"] = targetHoldsGone; r["target_holds_gone_by_delegate"] = LcTop(holdsGoneByDelegate, top);
+            if (lean) return r;
             Dictionary<string, object> dr = Util.Obj();
             dr["state"] = LcTop(dream, 8); dr["by_owner"] = LcTop(dreamOwners, top); dr["orphans_by_node"] = LcTop(dreamOrphans, top);
             dr["managers"] = dreamMgrs.Count;

@@ -305,7 +305,7 @@ namespace Ts3Agent
         // alarm, broadcaster and listener numbers (leak_census sections), against the run start
         static void InvCounts(int top, bool baseline, List<object> rows, Dictionary<string, int> counts)
         {
-            Dictionary<string, object> al = LcAlarms(top), bc = LcBroadcasters(top), ev = LcEvents(top);
+            Dictionary<string, object> al = LcAlarms(top), bc = LcBroadcasters(top), ev = LcEvents(top, true);
             InvNum(counts, "alarms.total", al["total"]); InvNum(counts, "broadcasters.total", bc["total"]); InvNum(counts, "listeners.total", ev["total"]);
             InvDead(counts, "dead_alarm", al, "gone_owner_types");
             InvDead(counts, "dead_broadcaster", bc, "gone_by_object_type");
