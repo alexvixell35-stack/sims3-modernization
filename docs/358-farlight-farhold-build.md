@@ -521,3 +521,22 @@ The EA setter read (decompiled) shows no draw-free apply for three of the four s
   at world load); `FarSidecar.FsSeed` reads it. The FS shadow seed can switch to the same helper (not done: FS side).
 - Self-tests in `tools/selftest/farobj/FarObjApplyTest.cs`; with the two sorts removed, two of them fail. No new counter.
 
+
+### 13.5 FO-6 model fixes from the FO-9 setter read (2026-12-04)
+
+EA bodies re-read 2026-12-04 (decompiled, not copied) before each fix [verified]. `FarObjModel.ModelVersion` 1 -> 2
+(a changed model bumps it), so every seeded golden value and `kVector` moved; the closed-form classes are unchanged.
+
+| # | EA (verified) | FO-6 model | Fix (`FarObjClasses.cs`) |
+|---|---|---|---|
+| 1 | `TreeOfProsperity.ChangeFruit` draws `RandomUtil.GetInt(3)` = `GetInt(0, 3)`, 0..3 inclusive | `Pick(.., 3)`, 0..2 | `EvalTree`: `Pick(.., 4)` for the first fruit and the swaps |
+| 2 | `SetAlive` -> `HarvestPlant.PostReviveSuccess` -> `SetGrowthStateFromHarvestToNext` | revive kept Harvest | `EvalPlant` revive calls `FromHarvest` |
+| 3 | `PostCreateHarvestable`: q + `kHarvestableQualityBoost[region]` (Good 0.05, Great 0.1; never Average) + Green Thumb 0.1 | q only | `PlantRow.Boost` (x100, read at park, default 5), `PlantRow.GreenThumb`, `PlantTune.GreenThumbX100` |
+| 4 | `DeleteHarvestables` with no child calls `DeleteHarvestablesEnd` at once | 1 min fade always | `PlantDelete`: fade only with items |
+| 5 | `SetGrowthStateFromHarvestToNext` with no lifetime left: barren + `SetDead`, stays Harvest; a later revive keeps it there | Mature | `FromHarvest`: `Barren`, dead; edge kind 3 (1 -> 0) |
+| 5b | `GetYield` is 0 with no lifetime left, so `CreateHarvestablesLoop` (mushroom count) never runs | mushroom count always | mushroom count only when the yield is above 0 |
+
+`PlantDelete` and `FromHarvest` also keep EA's guard (only in Harvest), so a revive out of Harvest leaves the harvest
+timer harmless as in EA. Self-test `ModelFixes` in `tools/selftest/farobj/FarObjClassTest.cs`: one case per row, each
+fails on the FO-6 model (checked: 9 failures with only the new fields added). The plant and tree still have no apply
+step (Q-F1, Q-F2 open).

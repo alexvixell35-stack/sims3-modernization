@@ -29,7 +29,7 @@ namespace Ts3Fixes
         public const int WhyDwell = 1, WhyNear = 2, WhySim = 3, WhyScope = 4, WhyDue = 5, WhyWrite = 6, WhyExcl = 7, WhySwitch = 8, WhyGone = 9, WhyAll = 10, WhyOrphan = 11, WhyFlush = 12;
         // G-model bits that kept a lot out of FarParked: a timer due soon, too many rows, manager not readable, FarHold refused
         public const int BSoon = 1, BRows = 2, BRead = 4, BHold = 8;
-        public const ulong ModelVersion = 1;  // mv.fo (docs/343 W line): a new slot or a changed model bumps it
+        public const ulong ModelVersion = 2;  // mv.fo (docs/343 W line): a new slot or a changed model bumps it (2: FO-9 model fixes)
 
         // docs/350 §14 defaults; read at use, so a harness can shorten them
         public static float ParkEdgeM = 200f, NearEdgeM = 150f, MinPulseM = 10f;
