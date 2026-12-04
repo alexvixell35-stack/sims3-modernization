@@ -812,6 +812,10 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
     <kHauntedUmbrella value="True" />
     <kPermaZombieMoon value="True" />
     <kSteadyGigMiss value="True" />
+    <kShowStageRelease value="False" />
+    <kShowStageReleaseHh value="False" />
+    <kNpcShowAutonomy value="False" />
+    <kNpcShowAutonomyHh value="False" />
     <kNpcShowStuck value="True" />
     <kGigPullAudience value="True" />
     <kLunacySocials value="True" />

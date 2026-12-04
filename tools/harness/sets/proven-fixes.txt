@@ -176,3 +176,5 @@
 #   lanewaitspothh
 # cartrip (docs/693), default off at the 2026-12-03 import, not proven: placement proven in game (SV, BP), no CPU gain (docs/693 §5):
 #   cartrip cartriplog
+# contributor branch post/epcareer-1204 (docs/973): built from code, not yet run in game:
+#   showstagerelease showstagereleasehh npcshowautonomy npcshowautonomyhh

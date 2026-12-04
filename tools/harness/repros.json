@@ -183063,6 +183063,174 @@
     ]
   },
   {
+    "id": "showstagerelease",
+    "switches": [
+      "showstagerelease",
+      "showstagereleasehh"
+    ],
+    "bug": "A stage show whose Run never ran or was cut short (performer reset, script error, queued show cancelled) leaves ShowStage.mPerformingSim set: the stage reads 'show in progress' for the rest of the save and SetupStage refuses every performer; the kill-after-show reference is never cleared (docs/973 §2).",
+    "fix": "ts3fixes ShowStageRelease.cs: showstagerelease / showstagereleasehh (default off), docs/973 §2",
+    "save": "any world (pure check)",
+    "note": "BUILT from code, not yet run in game. ShowStageReleaseCheck 'run' evaluates the rule with controls; 'stages' lists stages held by a Sim with no show interaction (the leak in the loaded save). The Cleanup hooks are installed only when a switch is True in the package: with the default package 'run' says 'FIXED by rule, hooks not installed'.",
+    "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED' (the rule; errors +0).",
+    "steps": [
+      {
+        "cmd": "patches",
+        "args": {
+          "showstagerelease": false,
+          "showstagereleasehh": false
+        },
+        "note": "off first",
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ShowStageReleaseCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "note": "off: EA's path"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ShowStageReleaseCheck",
+          "args": [
+            "stages"
+          ]
+        },
+        "note": "what the save holds (read only)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "showstagerelease": true,
+          "showstagereleasehh": true
+        },
+        "note": "on",
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ShowStageReleaseCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "note": "on: the fix"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ShowStageReleaseCheck",
+          "args": [
+            "result"
+          ]
+        }
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "showstagerelease": false,
+          "showstagereleasehh": false
+        },
+        "note": "back to the default",
+        "waitS": 1
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "showstagerelease": false,
+          "showstagereleasehh": false
+        }
+      }
+    ]
+  },
+  {
+    "id": "npcshowautonomy",
+    "switches": [
+      "npcshowautonomy",
+      "npcshowautonomyhh"
+    ],
+    "bug": "NPCShowManager.CreateNPCShow switches the booked NPC's autonomy off; the only matching decrement (ForceStartGig's NPC branch) is skipped when the gig is gone or the Sim is away at the start, so the NPC never acts on its own again, in the session and in the save (docs/973 §3, the gap of docs/571 §10).",
+    "fix": "ts3fixes ShowtimeLogic.cs: npcshowautonomy / npcshowautonomyhh (default off), docs/973 §3",
+    "save": "any world (pure check)",
+    "note": "BUILT from code, not yet run in game. NpcShowAutonomyCheck 'run' evaluates the rule with controls (read-only); 'result' shows the counters, whether a Sim is remembered and the show flag.",
+    "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED' (the rule; errors +0).",
+    "steps": [
+      {
+        "cmd": "patches",
+        "args": {
+          "npcshowautonomy": false,
+          "npcshowautonomyhh": false
+        },
+        "note": "off first",
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.NpcShowAutonomyCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "note": "off: EA's path"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "npcshowautonomy": true,
+          "npcshowautonomyhh": true
+        },
+        "note": "on",
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.NpcShowAutonomyCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "note": "on: the fix"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.NpcShowAutonomyCheck",
+          "args": [
+            "result"
+          ]
+        }
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "npcshowautonomy": false,
+          "npcshowautonomyhh": false
+        },
+        "note": "back to the default",
+        "waitS": 1
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "npcshowautonomy": false,
+          "npcshowautonomyhh": false
+        }
+      }
+    ]
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",

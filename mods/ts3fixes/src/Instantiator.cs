@@ -900,6 +900,10 @@ namespace Ts3Fixes
         [Tunable] public static bool kHauntedUmbrella = true;    // hauntedumbrella (docs/571 §7): haunted house umbrella check is inverted
         [Tunable] public static bool kPermaZombieMoon = true;    // permazombiemoon (docs/571 §8): a PermaZombie is never cured at the new moon after a save/load
         [Tunable] public static bool kSteadyGigMiss = true;    // steadygigmiss (docs/571 §9): any Sim's missed job counts against every performer's steady gig; not counted at all after a load
+        [Tunable] public static bool kShowStageRelease = false;  // showstagerelease (docs/973 2): a show whose Run never ran or was cut short (performer reset, script error, queued show cancelled) gives the stage back (EA releases it only inside Run, so the stage stayed "show in progress" for good); a used kill-after-show reference is cleared; NPC performers. Hooks installed only when this or the hh switch is True here
+        [Tunable] public static bool kShowStageReleaseHh = false;  // showstagereleasehh (docs/973 2): the same for household / selected performers
+        [Tunable] public static bool kNpcShowAutonomy = false;  // npcshowautonomy (docs/973 3): the NPC whose autonomy CreateNPCShow switched off gets it back when EA's ForceStartGig never released it (gig gone, Sim away at the start)
+        [Tunable] public static bool kNpcShowAutonomyHh = false;  // npcshowautonomyhh (docs/973 3): the same when that Sim has since joined the household
         [Tunable] public static bool kNpcShowStuck = true;    // npcshowstuck (docs/571 §10): NPC shows stop for the rest of the save once an NPC gig is removed
         [Tunable] public static bool kGigPullAudience = true;    // gigpullaudience (docs/571 §11): removed gigs still pull an NPC audience to the venue
         [Tunable] public static bool kLunacySocials = true;    // lunacysocials (docs/572 §1): only the last Sim given Lunacy does lunatic socials; none after a load
