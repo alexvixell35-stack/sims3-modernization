@@ -116799,6 +116799,276 @@
     ]
   },
   {
+    "id": "farsim-dup-build",
+    "bug": "Two build paths for one SimDescription in the same tick while the first sleeps in a deferred age-up (AgingState.PreInstantiateSim): the second enters EA's Instantiate body again (#553 NullReferenceException; a second build is the duplicate-Sim risk of docs/324 §5.5)",
+    "fix": "ts3fixes FarInst.cs: farsimoneinst (FS-5 of docs/340, default off)",
+    "save": "Baseline-BP",
+    "note": "2 rounds off/on in one load, a new townie each time (it ages up once and stays instantiated). Paths: InstantiateOffScreen + Instantiate(Vector3). Off: one call throws, [5151] +1. On: both calls get the one Sim, [5150] +1; one Sim object per description in LotManager.Actors.",
+    "expect": "every result step passes",
+    "steps": [
+      {
+        "cmd": "patches",
+        "args": {
+          "ageupdupinst": false
+        },
+        "waitS": 1,
+        "note": "ageupdupinst off in both arms: the off arm shows EA's #553 exception, the on arm this guard alone"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "farsimoneinst": false
+        },
+        "waitS": 1,
+        "note": "switch off"
+      },
+      {
+        "cmd": "reflect_call_async",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarSimDupBuildCheck",
+          "args": [
+            "expect broken"
+          ]
+        },
+        "waitS": 90,
+        "note": "round 1 off: two build paths on a townie with a deferred age-up"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarSimBuildResult"
+        },
+        "waitS": 1,
+        "note": "expect broken: throws unless the check ended as expected"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "farsimoneinst": true
+        },
+        "waitS": 1,
+        "note": "switch on"
+      },
+      {
+        "cmd": "reflect_call_async",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarSimDupBuildCheck",
+          "args": [
+            "expect fixed"
+          ]
+        },
+        "waitS": 90,
+        "note": "round 1 on: two build paths on a townie with a deferred age-up"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarSimBuildResult"
+        },
+        "waitS": 1,
+        "note": "expect fixed: throws unless the check ended as expected"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "farsimoneinst": false
+        },
+        "waitS": 1,
+        "note": "switch off"
+      },
+      {
+        "cmd": "reflect_call_async",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarSimDupBuildCheck",
+          "args": [
+            "expect broken"
+          ]
+        },
+        "waitS": 90,
+        "note": "round 2 off: two build paths on a townie with a deferred age-up"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarSimBuildResult"
+        },
+        "waitS": 1,
+        "note": "expect broken: throws unless the check ended as expected"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "farsimoneinst": true
+        },
+        "waitS": 1,
+        "note": "switch on"
+      },
+      {
+        "cmd": "reflect_call_async",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarSimDupBuildCheck",
+          "args": [
+            "expect fixed"
+          ]
+        },
+        "waitS": 90,
+        "note": "round 2 on: two build paths on a townie with a deferred age-up"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarSimBuildResult"
+        },
+        "waitS": 1,
+        "note": "expect fixed: throws unless the check ended as expected"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "farsimoneinst": false
+        },
+        "note": "back to the default (off); ageupdupinst stays off"
+      }
+    ]
+  },
+  {
+    "id": "farsim-ageup-build",
+    "bug": "The far queue promotes a Sim while its deferred age-up's own instantiate is in progress: a second build beside the age-up (docs/324 §5.5 age-up ordering; EA's #553 NullReferenceException)",
+    "fix": "ts3fixes FarInst.cs: farsimoneinst (FS-5 of docs/340, default off); FarSimBuild is the queue's build call",
+    "save": "Baseline-BP",
+    "note": "2 rounds off/on in one load, a new townie each time. The age-up's InstantiateOffScreen first, the queue's FarSimBuild in the same tick. Off: one call throws, [5151] +1. On: the queue gets the age-up's Sim without a build, [5152] +1, the townie has its new age. Both arms: the active Sim's description sent to the queue is refused, [5153] +1, no build.",
+    "expect": "every result step passes",
+    "steps": [
+      {
+        "cmd": "patches",
+        "args": {
+          "ageupdupinst": false
+        },
+        "waitS": 1,
+        "note": "ageupdupinst off in both arms: the off arm shows EA's #553 exception, the on arm this guard alone"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "farsimoneinst": false
+        },
+        "waitS": 1,
+        "note": "switch off"
+      },
+      {
+        "cmd": "reflect_call_async",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarSimAgeUpBuildCheck",
+          "args": [
+            "expect broken"
+          ]
+        },
+        "waitS": 90,
+        "note": "round 1 off: age-up instantiate + far queue promotion on a townie"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarSimBuildResult"
+        },
+        "waitS": 1,
+        "note": "expect broken: throws unless the check ended as expected"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "farsimoneinst": true
+        },
+        "waitS": 1,
+        "note": "switch on"
+      },
+      {
+        "cmd": "reflect_call_async",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarSimAgeUpBuildCheck",
+          "args": [
+            "expect fixed"
+          ]
+        },
+        "waitS": 90,
+        "note": "round 1 on: age-up instantiate + far queue promotion on a townie"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarSimBuildResult"
+        },
+        "waitS": 1,
+        "note": "expect fixed: throws unless the check ended as expected"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "farsimoneinst": false
+        },
+        "waitS": 1,
+        "note": "switch off"
+      },
+      {
+        "cmd": "reflect_call_async",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarSimAgeUpBuildCheck",
+          "args": [
+            "expect broken"
+          ]
+        },
+        "waitS": 90,
+        "note": "round 2 off: age-up instantiate + far queue promotion on a townie"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarSimBuildResult"
+        },
+        "waitS": 1,
+        "note": "expect broken: throws unless the check ended as expected"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "farsimoneinst": true
+        },
+        "waitS": 1,
+        "note": "switch on"
+      },
+      {
+        "cmd": "reflect_call_async",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarSimAgeUpBuildCheck",
+          "args": [
+            "expect fixed"
+          ]
+        },
+        "waitS": 90,
+        "note": "round 2 on: age-up instantiate + far queue promotion on a townie"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarSimBuildResult"
+        },
+        "waitS": 1,
+        "note": "expect fixed: throws unless the check ended as expected"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "farsimoneinst": false
+        },
+        "note": "back to the default (off); ageupdupinst stays off"
+      }
+    ]
+  },
+  {
     "id": "ip-boat-raw-dispose2",
     "bug": "EA pure-call BREAKPOINT 0x58D996: a destroyed slave (driver / passenger) left on its vehicle master slave list (docs/143 s8.11)",
     "fix": "ts3native [EaCrashFixes] SlaveUnlink=1; tripwire DeadSlaveTrip=1",

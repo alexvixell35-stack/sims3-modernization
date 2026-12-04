@@ -559,6 +559,7 @@ namespace Ts3Fixes
             ApplyPicnicExit();         // docs/645 §1 (PicnicExit.cs), off by default
             ApplyPoolFailMemo();       // docs/645 §2 (PoolFailMemo.cs), off by default
             ApplyUnseenOutfitNoSpin();  // docs/809, ON 2026-11-20, needs unseenoutfitdefer (UnseenOutfitNoSpin.cs)
+            ApplyFarInst();  // FS-5 one-instance guard (FarInst.cs, docs/340 sec 6.3), farsimoneinst off; inside InstProbe's Instantiate hook
             ApplyInstProbe();  // docs/325, measurement only, off (InstProbe.cs); last: its Instantiate hooks wrap the others
             ApplyFarSim();  // docs/345 far-Sim shadow (FarSimShadow.cs), off; no hooks, a world-load handler only
             ApplyCleanDefer();    // docs/686 §45 (CleanDefer.cs): cleandefer / cleandeferhh / cleandeferlog, off by default; swaps Toilet.Clean.Run
@@ -1523,6 +1524,7 @@ namespace Ts3Fixes
         // [2412-2414] cookclicklistener (CookClickListener.cs, docs/546 §17): clicked-object listeners of destroyed servings removed / ObjectDisposed handlers unhooked from the original object / errors.
         // [5124-5127] owresethidden (OverwatchNotice.cs, docs/552 sec 13): Overwatch resets re-placed out of a hidden/closed room after the reset (backstop) / still bad after EA's placement / errors / landing predicted bad with the switch off.
         // [5140-5141] owresethidden: Overwatch reset destinations replaced before the reset (prevented) / hiddenroomnpc daily tries restarted for an Overwatch re-trap (HiddenRoom.cs).
+        // [5150-5157] farsimoneinst (FarInst.cs, FS-5 of docs/340): answered with the first build's Sim / beside a build (off) / queue answered / queue refused household / household left to EA / failed builds / EA path beside a build / builds in progress.
         // [2387-2390] hiddenroomspawn (HiddenRoomSpawn.cs, docs/552): reset fallbacks re-picked / corner spots re-picked / created service NPCs moved / errors.
         // [2400-2404] party fixes (PartyFixes.cs, docs/554; 2398-2399 unused): partyoutcome lame restored / guest tier changed / errors; partymotive motives removed / errors.
         // [2391-2397] aptleave (AptLeave.cs, docs/553): apartment room-change calls skipped (not leaving) / run with the switch on / seen (any state) / errors / deferred party removals applied at the real lot exit / deferrals dropped (back in the apartment) / household skips (of 2391).
