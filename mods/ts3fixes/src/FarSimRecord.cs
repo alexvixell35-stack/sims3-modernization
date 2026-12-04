@@ -141,6 +141,11 @@ namespace Ts3Fixes
             // every Cfg change of the shadow is followed by this call, so the line carries the whole Cfg
             public void Reconfigure(long now) { if (On) Put("C " + now + CfgText(M.C)); M.Reconfigure(now); Done(); }
             public void Reset() { M.Reset(); Done(); if (On) Put("R"); }
+            // FS-6 / FS-7 (farsimt3) calls on the shadow's machine. shortcut: format 1 has no record kind for them, so a
+            // recording made with farsimt3 on does not replay; add kinds (and kFormat 2) when DT-1 replays FS-6/7 sessions.
+            public bool StoodDown { get { return M.StoodDown; } }
+            public void StandDown(long now) { M.StandDown(now); Done(); }
+            public void Forced(ulong id, long now, int why) { M.Forced(id, now, why); Done(); }
         }
     }
 }

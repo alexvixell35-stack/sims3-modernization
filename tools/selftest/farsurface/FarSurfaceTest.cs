@@ -93,9 +93,10 @@ static class FarSurfaceTest
         ulong gM0 = Convert.ToUInt64(args[0], 16), gSeed = Convert.ToUInt64(args[1], 16), gDraw = Convert.ToUInt64(args[2], 16), gHash = Convert.ToUInt64(args[3], 16);
 
         // ---- golden vectors (Q20): what EvalSim is built from gives FarSimTest's literals ----
-        Check(FM.kModelVersion == 1, "the seed vector was made for fs 1; a model bump needs new literals in FarSimTest.cs");
+        Check(FM.kModelVersion >= 1, "model version " + FM.kModelVersion);
         Check(FM.M(0) == gM0, "golden M(0)");
-        ulong seed = FM.Seed(kWorld, kId, FM.kModelVersion);
+        // FarSimTest's seed and draw literals are for version 1 (its FM.Seed(..., 1)): the functions are pinned, the version is an input
+        ulong seed = FM.Seed(kWorld, kId, 1);
         Check(seed == gSeed, "golden seed vector: " + seed.ToString("x16"));
         Check(FM.Draw(seed, 0, 12, 0, 3) == gDraw, "golden draw vector");
         FM.TraceLine one = new FM.TraceLine(); one.Tick = 1834100; one.Id = kId; one.Ti = 40; one.From = 5; one.To = 2;
