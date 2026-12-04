@@ -432,6 +432,8 @@ namespace Ts3Fixes
         [Tunable] public static bool kStandWaitSocial = true;  // standwaitsocial (docs/686 §30): an NPC social half (SocialInteractionA/B) whose stand-and-wait failed kStandWaitSocialPasses people-free passes ends the wait as the timeout does (needs standwaitfix)
         [Tunable] public static bool kStandWaitSocialHh = false;  // standwaitsocialhh: household and selected Sims too
         [Tunable] public static int kStandWaitSocialPasses = 2;  // standwaitsocial: failed people-free passes before the wait ends (1-10)
+        [Tunable] public static bool kStandWaitNoDest = false;  // standwaitnodest (docs/955 §2): an NPC stand-and-wait whose people-free passes found no destination kStandWaitSocialPasses times in a row ends as the timeout ends it
+        [Tunable] public static bool kStandWaitNoDestHh = false;  // standwaitnodesthh: household and selected Sims too
         [Tunable] public static float kStandWaitPassMinutes = 5f;  // sim-minutes of the game's ignore-obstacles timer after a pass
         [Tunable] public static int kStandWaitLogLines = 300;  // standwaitlog lines per session
         [Tunable] public static bool kStandWaitLocked = true;   // standwaitlocked (docs/686 §7): a blocked obstacle stand-and-wait whose destination room is privacy-locked for the Sim ends after kStandWaitLockedCycles cycles the way the game's own timeout ends it (route failed), instead of standing out the 20 sim-minutes
