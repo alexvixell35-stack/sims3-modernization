@@ -8,9 +8,11 @@ export const endlessJob = (interaction: string): boolean => /^Watch Door$/.test(
 // 2026-10-21 bp-ut2-stuck-off/-on (docs/143 §8.12): 27 of 37 and 7 of 20 "stuck" Sims were shifts inside a work building
 // ("Work Until End of Shift (6:30 PM)", left at shift end) or long venue activities (performances, dancing, reading,
 // watching, playing an instrument, swings) that last longer than the 3 minutes of 6 checks; they stand still by design too.
+// 2026-12-04 lead sweep (docs/955 §3): "Sleep Until Fully Rested" (bed, 2-8 sim-h) and "Work out until fatigued" (treadmill or
+// bench until the fatigue motive runs out) were 'held > 120 sim-min' leads in 51 and 52 logs; both stand still by design.
 export const stillByDesign = (interaction: string, routing: boolean): boolean =>
-  !routing && (/^(Freeze Solid|Frozen Solid|Thaw|Thaw Out|Pass Out|Passed Out|Faint|Sleep|Nap|Be Frozen)$/i.test(interaction) ||
-    /^(Work Until End of Shift\b.*|Performance|Perform For Tips|Watch|Swing|Blues|Jam|Slow Dance|Dance\b.*|(Re)?[Rr]ead\b.*)$/.test(interaction));
+  !routing && (/^(Freeze Solid|Frozen Solid|Thaw|Thaw Out|Pass Out|Passed Out|Faint|Sleep|Sleep Until .+|Nap|Be Frozen)$/i.test(interaction) ||
+    /^(Work Until End of Shift\b.*|Performance|Perform For Tips|Watch|Swing|Blues|Jam|Slow Dance|Dance\b.*|(Re)?[Rr]ead\b.*|Work [Oo]ut until fatigued( \(.*\))?)$/.test(interaction));
 
 // The one rule every stuck check uses: an interaction that neither loops by design nor stands still by design.
 // inTransit (sims_activity in_transit): a ts3fixes unseenfbpre walk-time hold (docs/202 §3.7), standing still on purpose
@@ -25,7 +27,9 @@ if (process.argv[1]?.endsWith('stuck-rule.ts')) {
     !mayBeStuck('Work Until End of Shift (6:30 PM)', false) && !mayBeStuck('Dance Wildly Together', false) &&
     !mayBeStuck('Reread "I\'m Still Cool"', false) && !mayBeStuck('Read "Zombies? Zombies!"', false) &&
     mayBeStuck('Work Until End of Shift (6:30 PM)', true) && mayBeStuck('Visit Banzai Lounge', true) && mayBeStuck('Ready', false) &&
-    !mayBeStuck('Go Home', false, true) && mayBeStuck('Go Home', false, false);
+    !mayBeStuck('Go Home', false, true) && mayBeStuck('Go Home', false, false) &&
+    !mayBeStuck('Sleep Until Fully Rested (4:30 AM)', false) && !mayBeStuck('Work out until fatigued (4:30 PM)', false) &&
+    mayBeStuck('Sleep Until Fully Rested', true) && mayBeStuck('Work Late', false);
   console.log(ok ? 'stuck-rule ok' : 'stuck-rule FAIL');
   if (!ok) process.exit(1);
 }

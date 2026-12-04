@@ -101,7 +101,9 @@ export function scanLog(c: Census, run: Run) {
   for (const [r, how, l] of kdHolds) c.add(run, 'held', `kd cam recheck ${how}: ${routeIa.get(r) ?? 'interaction unknown'}`, routeIa.get(r) ?? 'kd', l);
   for (const [k, n] of spam) if (n >= 5) c.add(run, 'rfspam', k.split('|')[0], k.split(':')[0], `${k.split('|')[1]}: ${k.split('|')[0]} x${n}`);
   // harness-driven and per-plan lines (go_here strolls, route jobs, KD, census) rise with the soak's phases, not with a bug
-  for (const [k, [a, b]] of kinds) if (b >= 20 && b >= 2 * Math.max(a, 1) && !/gohere|routefail|^kd |ufplan|^route |lock holders|hitchwatch|syncwait|play:|ap |alarmtime|lotpass|hourlypass|^thread|^P\dc|autshadow|^diag|unseen fallback|footprint|initobj|idle check|goal validation|avoid RO|arena tail|decompress|cas trim|ts3fixes: mem|pkglock|gc blcap|lptrim/.test(k)) c.add(run, 'rising', k, k.replace(/^ts3fixes: /, '').replace(/:$/, ''), `${k} first half ${a}, second half ${b}`);
+  // docs/955 §3: world precompute / door memo x / disc yield are periodic status lines (one per window or job batch) and
+  // "ts3fixes: hold:" one line per hold start; their count follows play time and Sim count, not a loop or a leak.
+  for (const [k, [a, b]] of kinds) if (b >= 20 && b >= 2 * Math.max(a, 1) && !/gohere|routefail|^kd |ufplan|^route |lock holders|hitchwatch|syncwait|play:|ap |alarmtime|lotpass|hourlypass|^thread|^P\dc|autshadow|^diag|unseen fallback|footprint|initobj|idle check|goal validation|avoid RO|arena tail|decompress|cas trim|ts3fixes: mem|pkglock|gc blcap|lptrim|^world precompute|^door memo x|^disc yield|^ts3fixes: hold:/.test(k)) c.add(run, 'rising', k, k.replace(/^ts3fixes: /, '').replace(/:$/, ''), `${k} first half ${a}, second half ${b}`);
 }
 
 const flat = (o: any, p = '', out = new Map<string, number>()) => {
