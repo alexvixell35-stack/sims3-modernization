@@ -1,0 +1,150 @@
+{
+  "note": "fs17-fs18-1204 (2026-12-04, written + dry-run, NOT RUN; est ~25 min game time): FS-17 and FS-18 of docs/340 §6.5 (docs/355 §8.8, §8.9) on FS-16, PENDING RX-9 sign-off (docs/922 is a draft). On arms run farsim + farsimt3 + farhold + farsimt4 (shadow off; farsim-fs18-life adds farsimdrift); each off arm has farsimt3, farhold and farsimt4 off. Gate: every repro PASS (an N/A line is HOLLOW, not PASS); farsimt4 must-0 counters [6050-6053], [6142], [6149] 0; household counters 0; script errors 0; version read-back; no FAIL lines. Correctness only: run with --no-smoke. Pins: game-copy/fs17-1204/.",
+  "rewind": "auto",
+  "stopQueueOnFail": false,
+  "agentPackage": "game-copy/fs17-1204/ts3agent.package",
+  "jobs": [
+    {
+      "id": "bp-fs17-rebuild",
+      "note": "FS-17: forced go-far and demote, then EA's InstantiateOffScreen on a placeholder (the entry every NRaas rebuild copy ends in): our rebuild first, one Sim; then the NRaas copies found by type name. Never selects an NPC. [est 8 min]",
+      "asi": "game-copy/fs17-1204/ts3native.asi",
+      "iniBase": "game-copy/fs17-1204/ts3native.ini",
+      "fixesPackage": "game-copy/fs17-1204/ts3fixes.package",
+      "pinReason": "asi + ini of the far baseline (ts3native 0.36.308-m395, asi sha256 127a3a63, ini d90ab83b, copied from game-copy/fs16-1204/) in game-copy/fs17-1204/ (a new set: fs16-1204 keeps the FS-16 queue's packages); ts3fixes.package (sha256 de73bb9f) and ts3agent.package (7ee12f6b) built by build-fixes.ts / build-agent.ts from branch feature/fs17-fs18-1204 (FS-18 commit d0b678f4: FarSimT4.cs on FS-17 3abc7b2a, FS-16)",
+      "releaseDefaults": true,
+      "save": "Baseline-BP",
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "run": {
+        "profile": {
+          "minutes": 3,
+          "seed": 12345,
+          "noSamplers": true,
+          "noProf": true,
+          "repros": [
+            {
+              "id": "farsim-fs17-rebuild",
+              "minutes": 5
+            }
+          ]
+        }
+      },
+      "timeoutMin": 30,
+      "logRequire": {
+        "^ts3native 0[.]36[.]308-m395 ": 1,
+        "^ts3fixes: farsimt4: sidecar \\{\"t\":\"E\",\"ticks\":\"\\d+\",\"id\":\"\\d+\",\"ti\":\\d+,\"from\":\"Far[A-Za-z]+\",\"to\":\"T4\",\"why\":\"far\"": 1
+      },
+      "logForbid": {
+        "^FAIL( |$)": 0
+      },
+      "regexCases": {
+        "^ts3native 0[.]36[.]308-m395 ": {
+          "match": [
+            "ts3native 0.36.308-m395 2026-11-29 22:48:53"
+          ],
+          "noMatch": [
+            "ts3native 0.36.311-m1203m 2026-12-03 20:00:00"
+          ]
+        },
+        "^FAIL( |$)": {
+          "match": [
+            "FAIL repro farhold-sim-due: step 6"
+          ],
+          "noMatch": [
+            "farhold sim check: FAIL-safe line",
+            "OK   repro farhold-sim-due"
+          ]
+        },
+        "^ts3fixes: farsimt4: sidecar \\{\"t\":\"E\",\"ticks\":\"\\d+\",\"id\":\"\\d+\",\"ti\":\\d+,\"from\":\"Far[A-Za-z]+\",\"to\":\"T4\",\"why\":\"far\"": {
+          "match": [
+            "ts3fixes: farsimt4: sidecar {\"t\":\"E\",\"ticks\":\"1834100\",\"id\":\"7215113988226514\",\"ti\":40,\"from\":\"FarHome\",\"to\":\"T4\",\"why\":\"far\",\"lot\":\"12345\"}"
+          ],
+          "noMatch": [
+            "ts3fixes: farsimt4: sidecar {\"t\":\"E\",\"ticks\":\"1834100\",\"id\":\"7215113988226514\",\"ti\":41,\"from\":\"T4\",\"to\":\"Live\",\"why\":\"near\",\"lot\":\"12345\"}",
+            "ts3fixes: farsimt4: Bob Smith is a placeholder on the home lot (T4)"
+          ]
+        }
+      }
+    },
+    {
+      "id": "bp-fs18-life",
+      "note": "FS-18: forced demote with the inventory held, the stretch moved back 2 sim-days, camera to the home lot: the spaced approach rebuild puts the same objects back, applies the career drift once without a level change, and logs the docs/343 E lines; then FS-16's save repro with held inventories (rebuilt and put back before EA writes). [est 12 min]",
+      "asi": "game-copy/fs17-1204/ts3native.asi",
+      "iniBase": "game-copy/fs17-1204/ts3native.ini",
+      "fixesPackage": "game-copy/fs17-1204/ts3fixes.package",
+      "pinReason": "asi + ini of the far baseline (ts3native 0.36.308-m395, asi sha256 127a3a63, ini d90ab83b, copied from game-copy/fs16-1204/) in game-copy/fs17-1204/ (a new set: fs16-1204 keeps the FS-16 queue's packages); ts3fixes.package (sha256 de73bb9f) and ts3agent.package (7ee12f6b) built by build-fixes.ts / build-agent.ts from branch feature/fs17-fs18-1204 (FS-18 commit d0b678f4: FarSimT4.cs on FS-17 3abc7b2a, FS-16)",
+      "releaseDefaults": true,
+      "save": "Baseline-BP",
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "run": {
+        "profile": {
+          "minutes": 3,
+          "seed": 12345,
+          "noSamplers": true,
+          "noProf": true,
+          "repros": [
+            {
+              "id": "farsim-fs18-life",
+              "minutes": 5
+            },
+            {
+              "id": "farsim-fs16-save",
+              "minutes": 5
+            }
+          ]
+        }
+      },
+      "timeoutMin": 30,
+      "logRequire": {
+        "^ts3native 0[.]36[.]308-m395 ": 1,
+        "^ts3fixes: farsimt4: sidecar \\{\"t\":\"E\",\"ticks\":\"\\d+\",\"id\":\"\\d+\",\"ti\":\\d+,\"from\":\"Far[A-Za-z]+\",\"to\":\"T4\",\"why\":\"far\"": 1,
+        "^ts3fixes: farsimt4: sidecar \\{\"t\":\"E\",\"ticks\":\"\\d+\",\"id\":\"\\d+\",\"ti\":\\d+,\"from\":\"T4\",\"to\":\"Live\",\"why\":\"near\"": 1
+      },
+      "logForbid": {
+        "^FAIL( |$)": 0
+      },
+      "regexCases": {
+        "^ts3native 0[.]36[.]308-m395 ": {
+          "match": [
+            "ts3native 0.36.308-m395 2026-11-29 22:48:53"
+          ],
+          "noMatch": [
+            "ts3native 0.36.311-m1203m 2026-12-03 20:00:00"
+          ]
+        },
+        "^FAIL( |$)": {
+          "match": [
+            "FAIL repro farhold-sim-due: step 6"
+          ],
+          "noMatch": [
+            "farhold sim check: FAIL-safe line",
+            "OK   repro farhold-sim-due"
+          ]
+        },
+        "^ts3fixes: farsimt4: sidecar \\{\"t\":\"E\",\"ticks\":\"\\d+\",\"id\":\"\\d+\",\"ti\":\\d+,\"from\":\"Far[A-Za-z]+\",\"to\":\"T4\",\"why\":\"far\"": {
+          "match": [
+            "ts3fixes: farsimt4: sidecar {\"t\":\"E\",\"ticks\":\"1834100\",\"id\":\"7215113988226514\",\"ti\":40,\"from\":\"FarHome\",\"to\":\"T4\",\"why\":\"far\",\"lot\":\"12345\"}"
+          ],
+          "noMatch": [
+            "ts3fixes: farsimt4: sidecar {\"t\":\"E\",\"ticks\":\"1834100\",\"id\":\"7215113988226514\",\"ti\":41,\"from\":\"T4\",\"to\":\"Live\",\"why\":\"near\",\"lot\":\"12345\"}",
+            "ts3fixes: farsimt4: Bob Smith is a placeholder on the home lot (T4)"
+          ]
+        },
+        "^ts3fixes: farsimt4: sidecar \\{\"t\":\"E\",\"ticks\":\"\\d+\",\"id\":\"\\d+\",\"ti\":\\d+,\"from\":\"T4\",\"to\":\"Live\",\"why\":\"near\"": {
+          "match": [
+            "ts3fixes: farsimt4: sidecar {\"t\":\"E\",\"ticks\":\"1834100\",\"id\":\"7215113988226514\",\"ti\":41,\"from\":\"T4\",\"to\":\"Live\",\"why\":\"near\",\"lot\":\"12345\"}"
+          ],
+          "noMatch": [
+            "ts3fixes: farsimt4: sidecar {\"t\":\"E\",\"ticks\":\"1834100\",\"id\":\"7215113988226514\",\"ti\":41,\"from\":\"T4\",\"to\":\"Live\",\"why\":\"flush\",\"lot\":\"12345\"}",
+            "ts3fixes: farsimt4: sidecar {\"t\":\"E\",\"ticks\":\"1834100\",\"id\":\"7215113988226514\",\"ti\":40,\"from\":\"FarHome\",\"to\":\"T4\",\"why\":\"far\"}"
+          ]
+        }
+      }
+    }
+  ]
+}
