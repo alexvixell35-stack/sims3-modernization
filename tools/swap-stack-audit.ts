@@ -3,14 +3,21 @@
 // not know, resets Sims at load.
 //   node tools/swap-stack-audit.ts                gate, no game files: every Patch in mods/ts3fixes/src is in the table with
 //                                                 the same stub; a row that can yield has a stub; no table row is stale
-//   node tools/swap-stack-audit.ts --recompute    local: rewrites docs/data/swap-stack-audit.csv from the managed call graph
-//                                                 (game-copy/analysis/callgraph/index.json, game-copy/assemblies); new rows' purpose
-//                                                 comes from the comment above the hook class, reviewed rows keep theirs
+//   node tools/swap-stack-audit.ts --recompute    local: updates docs/data/swap-stack-audit.csv in place and keeps hand work (mergeRows):
+//                                                 existing rows stay, in their order, with their purpose and action; yields / proof
+//                                                 are refreshed from the managed call graph (game-copy/analysis/callgraph/index.json,
+//                                                 game-copy/assemblies) only where the proof is one this tool wrote (machineProof), a
+//                                                 hand-written proof stays; file and stub follow the source; rows for new swaps go
+//                                                 after the last row of their file, purpose from the comment above the hook class.
+//                                                 Without the call graph (a worktree, a contributor) it only adds the missing rows,
+//                                                 yields "?" and proof "not recomputed (no call graph here)".
+//                     --recompute --check         writes nothing: says what --recompute would change, exit 1 if anything
+//                     --recompute --prune         also drops stale rows (default: they stay and the gate names them)
 //   node tools/swap-stack-audit.ts --self-check   gate plus unit checks on small fixtures
 // "Can yield" = the method, or anything it calls (virtual calls: every override), reaches a yield primitive
 // (managed-callgraph.ts YIELD_IC / YIELD_M). Delegates are not followed, so "no" means no direct path. shortcut: a delegate
 // that yields stays "no"; the stub is what protects a row, and every Patch but the ones in kNoStub has one.
-import { readFileSync, readdirSync, writeFileSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import assert from 'node:assert/strict';
 
@@ -149,7 +156,39 @@ export function gate(patches: Patch[], rows: Row[]): string[] {
   return bad;
 }
 
-// ---- --recompute (local, needs the game's assemblies) ----
+// ---- --recompute (local; the yields / proof columns need the game's call graph) ----
+export const NO_GRAPH = 'not recomputed (no call graph here)';
+// proof texts this tool writes; any other text in the proof column is hand work and --recompute leaves the row's yields / proof alone
+export function machineProof(p: string | undefined): boolean {
+  if (!p || /^(no path to a yield in \d+ overload\(s\)|mod target, not in the game index; stub covers it|not found in the index: .*)$/.test(p) || p === NO_GRAPH) return true;
+  return p.split(' > ').every((s) => /^\.\. \d+ \.\.$/.test(s) || (s.includes('::') && !/\s/.test(s))); // a call path: A::m > B::n > .. 3 .. > C::o
+}
+// old = the table as it is, computed = one row per Patch in the source (graph: its yields / proof come from the call graph)
+export function mergeRows(old: Row[], computed: Row[], opt: { graph: boolean; prune?: boolean }): { rows: Row[]; added: string[]; refreshed: string[]; stale: string[] } {
+  const key = (r: Patch) => `${r.hook}|${r.target}|${r.method}`, have = new Set(old.map(key));
+  // one key can be patched from two files (one row each): a row follows the Patch of its own file, else the first one
+  const byKey = new Map<string, Row[]>();
+  for (const c of computed) byKey.set(key(c), [...(byKey.get(key(c)) ?? []), c]);
+  const added: string[] = [], refreshed: string[] = [], stale: string[] = [];
+  const rows = old.flatMap((r) => {
+    const cs = byKey.get(key(r)), c = cs?.find((x) => x.file === r.file) ?? cs?.[0];
+    if (!c) { stale.push(key(r)); return opt.prune ? [] : [r]; }
+    const fresh = opt.graph && machineProof(r.proof);
+    const n: Row = { ...r, file: c.file, stub: c.stub, yields: fresh ? c.yields : r.yields || c.yields, proof: fresh ? c.proof : r.proof || c.proof, purpose: r.purpose || c.purpose, action: r.action || c.action };
+    if (!(Object.keys(n) as (keyof Row)[]).some((k) => n[k] !== r[k])) return [r]; // the same object: recompute writes its line back as it was
+    refreshed.push(key(r));
+    return [n];
+  });
+  for (const c of computed) {
+    if (have.has(key(c))) continue;
+    have.add(key(c)); added.push(key(c));
+    let at = rows.findLastIndex((r) => r.file === c.file) + 1;
+    if (!at) { at = rows.findIndex((r) => r.file > c.file); if (at < 0) at = rows.length; }
+    rows.splice(at, 0, c);
+  }
+  return { rows, added, refreshed, stale };
+}
+
 const FIX_FILES = /^(EaFixes|EaVacation|Fixes|RouteFixes|Compaction|DeadRefs|PortalAdaptorLeak|PosturePop|SeasonImposter|WakePark|RouteSources|UnseenFallbackFinish|ReplanDefer)\.cs$/;
 function purposeOf(p: Patch): string {
   const cls = p.hook.split('.')[0].replace('[]', ''), lines = readFileSync(join(SRC, p.file), 'utf8').split(/\r?\n/);
@@ -159,9 +198,10 @@ function purposeOf(p: Patch): string {
   return (cm.join(' ').slice(0, 110) || p.file.replace('.cs', '')).replace(/\s+\S*$/, '');
 }
 
-async function recompute(): Promise<void> {
+// (yields, proof) of one Patch from the managed call graph
+async function graphJudge(index: string): Promise<(p: Patch) => [string, string]> {
   const cg = await import('./managed-callgraph.ts');
-  const ix = JSON.parse(readFileSync(join(ROOT, 'game-copy', 'analysis', 'callgraph', 'index.json'), 'utf8'));
+  const ix = JSON.parse(readFileSync(index, 'utf8'));
   const ms = ix.methods as { k: string; ic?: string; c: number[] }[];
   const YIELD_IC = /::(Simulator_SleepImpl|SACS_AcquireDriverImpl|GameUtils_WaitFor\w*|GameUtils_StartupYield|OnlineFeaturesHost_WaitForDownload)$/;
   const YIELD_M = /^(Sims3\.SimIFace\.Simulator::(Sleep|Yield\w*)\(|Sims3\.SimIFace\.StateMachineClient::RequestState\()/;
@@ -185,24 +225,40 @@ async function recompute(): Promise<void> {
     ms.forEach((m, i) => { if (re.test(m.k)) hits.push(i); });
     return hits;
   };
-  const old = new Map<string, Row>();
-  try { for (const r of parseCsv(readFileSync(CSV, 'utf8'))) old.set(`${r.hook}|${r.target}|${r.method}`, r); } catch { /* first run */ }
-  const rows: Row[] = sourcePatches(SRC).map((p) => {
-    const was = old.get(`${p.hook}|${p.target}|${p.method}`);
-    const rowOf = (yields: string, proof: string): Row => ({ ...p, yields, proof, purpose: was?.purpose || purposeOf(p), action: was?.action || (yields === 'no' ? 'keep' : 'keep, stub remap (SavedStacks.cs)') });
-    if (p.target.startsWith('mod')) return rowOf('mod', 'mod target, not in the game index; stub covers it');
+  return (p) => {
+    if (p.target.startsWith('mod')) return ['mod', 'mod target, not in the game index; stub covers it'];
     const hits = byKey(p);
-    if (!hits.length) return rowOf('?', `not found in the index: ${p.target}::${p.method}`);
+    if (!hits.length) return ['?', `not found in the index: ${p.target}::${p.method}`];
     const hit = hits.find((i) => next.has(i));
-    if (hit === undefined) return rowOf('no', `no path to a yield in ${hits.length} overload(s)`);
+    if (hit === undefined) return ['no', `no path to a yield in ${hits.length} overload(s)`];
     const path: number[] = [];
     for (let n = hit; n !== -1 && path.length < 40; n = next.get(n)!) path.push(n);
     const s = path.map((i) => short(ms[i].k));
-    return rowOf('yes', s.length > 4 ? `${s.slice(0, 2).join(' > ')} > .. ${s.length - 3} .. > ${s.at(-1)}` : s.join(' > '));
+    return ['yes', s.length > 4 ? `${s.slice(0, 2).join(' > ')} > .. ${s.length - 3} .. > ${s.at(-1)}` : s.join(' > ')];
+  };
+}
+
+async function recompute(check: boolean, prune: boolean): Promise<number> {
+  const index = join(ROOT, 'game-copy', 'analysis', 'callgraph', 'index.json'), graph = existsSync(index);
+  const judge = graph ? await graphJudge(index) : (): [string, string] => ['?', NO_GRAPH];
+  let was = '';
+  try { was = readFileSync(CSV, 'utf8').replace(/\r\n/g, '\n'); } catch { /* first run */ }
+  const old = parseCsv(was), known = new Map(old.map((r) => [`${r.hook}|${r.target}|${r.method}`, r]));
+  const computed: Row[] = sourcePatches(SRC).map((p) => {
+    const [yields, proof] = judge(p);
+    return { ...p, yields, proof, purpose: known.get(`${p.hook}|${p.target}|${p.method}`)?.purpose || purposeOf(p), action: yields === 'no' ? 'keep' : 'keep, stub remap (SavedStacks.cs)' };
   });
-  writeFileSync(CSV, toCsv(rows));
-  const n = (y: string) => rows.filter((r) => r.yields === y).length;
-  console.log(`swap-stack-audit: ${rows.length} swaps, yes ${n('yes')}, no ${n('no')}, mod ${n('mod')}, unresolved ${n('?')}`);
+  // an unchanged row keeps its line byte for byte (hand rows are not always quoted the way toCsv would)
+  const lines = was.split('\n').slice(1).filter(Boolean), raw = new Map(old.map((r, i) => [r, lines[i]]));
+  const m = mergeRows(old, computed, { graph, prune }), n = (y: string) => m.rows.filter((r) => r.yields === y).length;
+  const text = [HEAD, ...m.rows.map((r) => raw.get(r) ?? toCsv([r]).split('\n')[1])].join('\n') + '\n';
+  const show = (what: string, l: string[]) => { if (l.length) console.log(`  ${what} ${l.length}: ${l.slice(0, 6).map((k) => k.split('|')[0]).join(', ')}${l.length > 6 ? ', ...' : ''}`); };
+  console.log(`swap-stack-audit${check ? ' --check' : ''}: ${m.rows.length} rows, yes ${n('yes')}, no ${n('no')}, mod ${n('mod')}, unresolved ${n('?')}${graph ? '' : '; no call graph here: only missing rows are added, yields / proof of existing rows untouched'}`);
+  show('added', m.added); show('refreshed', m.refreshed); show(prune ? 'pruned (stale)' : 'stale, kept (the gate names them; --prune drops them)', m.stale);
+  if (text === was) { console.log('  the table is up to date'); return 0; }
+  if (check) { console.log('  the table would change: run node tools/swap-stack-audit.ts --recompute'); return 1; }
+  writeFileSync(CSV, text);
+  return 0;
 }
 
 // Apply calls listed more than once in Fixes.cs: a second run swaps every hook of that fix again, and a stub then holds the
@@ -300,10 +356,38 @@ function selfCheck(): void {
   assert.deepEqual(rawDelegates('  F f = (F)Delegate.CreateDelegate(typeof(F), sStatic);\n  // Delegate.CreateDelegate(typeof(F), a, b)\n  G g = (G)Delegate.CreateDelegate(typeof(G), null, m);', 'X.cs', false), []);
   assert.deepEqual(rawDelegates('  F f = (F)Delegate.CreateDelegate(typeof(F), h, exec);  // bind-ok: concrete', 'X.cs', true), []);
   assert.equal(rawDelegates('  F f = (F)Delegate.CreateDelegate(typeof(F), h, exec);  // bind-ok: concrete', 'X.cs', false).length, 1);
+  // --recompute keeps hand work (mergeRows). Proof texts are the table's own: a call path, the no-path line, two hand-written ones.
+  const R = (hook: string, file: string, yields: string, proof: string, purpose = 'p', action = 'keep'): Row => ({ hook, target: 'T', method: 'M', file, stub: 'O', yields, proof, purpose, action });
+  const pathProof = 'InteractionInstance::OnAddedToQueue > BBallHoop+BBallHoopBall::get_InUse > .. 3 .. > StateMachineClient::RequestState';
+  for (const p of [pathProof, 'no path to a yield in 1 overload(s)', 'mod target, not in the game index; stub covers it', 'not found in the index: Sim::Run', NO_GRAPH, 'Sim::Run', '']) assert.equal(machineProof(p), true, p);
+  for (const p of ['hand-checked (GetVariationWeight and curve GetValue: arithmetic only; no call that yields)', 'no path to a yield (World.GetBurntTiles icall; reviewed by hand 2026-11-16)',
+    'not recomputed (contributor PR, no call graph here): assumed, skill add callbacks', 'getter: SimOwner.CreatedSim, no call that can yield']) assert.equal(machineProof(p), false, p);
+  const hand = R('B.H', 'B.cs', 'no', 'hand-checked (arithmetic only)', 'my purpose', 'keep: reviewed'), stale = R('Z.Gone', 'Z.cs', 'yes', pathProof);
+  const oldT = [R('C.H', 'C.cs', 'no', 'no path to a yield in 1 overload(s)', 'c purpose'), hand, R('A.H', 'A.cs', '?', NO_GRAPH), stale, { ...R('D.H', 'D.cs', 'yes', pathProof), purpose: '', action: undefined as unknown as string }];
+  const comp = [R('A.H', 'A.cs', 'yes', 'T::M > X::y', 'auto', 'auto'), R('A.New', 'A.cs', 'no', 'no path to a yield in 2 overload(s)', 'auto'), { ...R('B.H', 'B2.cs', 'yes', 'T::M > X::y', 'auto', 'auto'), stub: 'O2' },
+    R('C.H', 'C.cs', 'yes', 'T::M > Q::r', 'auto', 'auto'), R('Bb.New', 'Bb.cs', 'no', 'no path to a yield in 1 overload(s)', 'auto'), R('D.H', 'D.cs', 'yes', pathProof, 'auto d', 'auto act')];
+  const mg = mergeRows(oldT, comp, { graph: true });
+  assert.deepEqual(mg.rows.map((r) => r.hook), ['Bb.New', 'C.H', 'B.H', 'A.H', 'A.New', 'Z.Gone', 'D.H'], 'old order kept; a new row goes after the last row of its file, else before the first row of a later file; the stale row stays');
+  assert.deepEqual(mg.rows[2], { ...hand, file: 'B2.cs', stub: 'O2' }, 'a hand-written proof keeps yields, proof, purpose, action; file and stub follow the source');
+  assert.deepEqual([mg.rows[1].yields, mg.rows[1].proof, mg.rows[1].purpose, mg.rows[1].action], ['yes', 'T::M > Q::r', 'c purpose', 'keep'], 'a machine proof is refreshed, purpose and action stay');
+  assert.deepEqual([mg.rows[3].yields, mg.rows[3].proof], ['yes', 'T::M > X::y'], 'a row added without the graph is filled in once the graph is there');
+  assert.deepEqual([mg.rows[6].purpose, mg.rows[6].action], ['auto d', 'auto act'], 'empty hand columns are filled');
+  assert.deepEqual([mg.added, mg.refreshed, mg.stale], [['A.New|T|M', 'Bb.New|T|M'], ['C.H|T|M', 'B.H|T|M', 'A.H|T|M', 'D.H|T|M'], ['Z.Gone|T|M']]);
+  assert.deepEqual(mergeRows(mg.rows, comp, { graph: true }).rows, mg.rows, 'a second run changes nothing');
+  assert.ok(mg.rows[5] === stale && mergeRows(mg.rows, comp, { graph: true }).rows.every((r, i) => r === mg.rows[i]), 'an unchanged row is the same object (its line is written back as it was)');
+  assert.deepEqual(mergeRows(oldT, comp, { graph: true, prune: true }).rows.map((r) => r.hook), ['Bb.New', 'C.H', 'B.H', 'A.H', 'A.New', 'D.H'], '--prune drops the stale row');
+  const ng = mergeRows(oldT, comp.map((r) => ({ ...r, yields: '?', proof: NO_GRAPH })), { graph: false });
+  assert.deepEqual([ng.rows[1].hook, ng.rows[1].yields, ng.rows[1].proof], ['C.H', 'no', 'no path to a yield in 1 overload(s)'], 'no call graph: an existing row is not downgraded');
+  assert.deepEqual([ng.rows[4].hook, ng.rows[4].yields, ng.rows[4].proof], ['A.New', '?', NO_GRAPH], 'no call graph: the missing row is still added');
+  // mutation: the same hand row with a machine-shaped proof is overwritten, so the proof text is what protects it
+  assert.deepEqual(mergeRows([{ ...hand, proof: 'no path to a yield in 1 overload(s)' }], comp, { graph: true }).rows.find((r) => r.hook === 'B.H')!.yields, 'yes');
+  const two = mergeRows([R('E.H', 'E1.cs', 'no', 'no path to a yield in 1 overload(s)'), R('E.H', 'E2.cs', 'no', 'no path to a yield in 1 overload(s)')], [R('E.H', 'E1.cs', 'no', 'no path to a yield in 1 overload(s)'), R('E.H', 'E2.cs', 'no', 'no path to a yield in 1 overload(s)')], { graph: true });
+  assert.deepEqual([two.rows.map((r) => r.file), two.refreshed, two.added], [['E1.cs', 'E2.cs'], [], []], 'one key patched from two files: each row keeps its file');
+  assert.equal(parseCsv(toCsv(mg.rows)).length, mg.rows.length);
   assert.equal(runGate(), 0, 'repo gate');
   console.log('swap-stack-audit self-check ok');
 }
 
 if (process.argv.includes('--self-check')) selfCheck();
-else if (process.argv.includes('--recompute')) await recompute();
+else if (process.argv.includes('--recompute')) process.exit(await recompute(process.argv.includes('--check'), process.argv.includes('--prune')));
 else process.exit(runGate());
