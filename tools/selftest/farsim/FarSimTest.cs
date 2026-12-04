@@ -90,8 +90,8 @@ static class FarSimTest
 
         // D8: model version bump changes the seed; old S / D / E lines are discarded, W and K stay
         Check(FM.Seed(0x9c41d2e07b53a611UL, 7215113988226514UL, 2) != seed, "version bump: seed differs");
-        Check(!FM.KeepLine("{\"t\":\"S\",\"id\":\"1\"}", 2) && !FM.KeepLine("{\"t\":\"D\",\"id\":\"1\"}", 2) && !FM.KeepLine("{\"t\":\"E\",\"ticks\":\"1\"}", 2), "other fs: S D E dropped");
-        Check(FM.KeepLine("{\"t\":\"K\",\"k\":\"t3EdgeM\",\"v\":300,\"src\":\"ME-4\"}", 2) && FM.KeepLine("{\"t\":\"W\",\"w\":\"x\"}", 2) && FM.KeepLine("{\"t\":\"S\",\"id\":\"1\"}", FM.kModelVersion), "K and W kept; same fs keeps S");
+        Check(!FM.KeepLine("{\"t\":\"S\",\"id\":\"1\"}", FM.kModelVersion + 1) && !FM.KeepLine("{\"t\":\"D\",\"id\":\"1\"}", FM.kModelVersion + 1) && !FM.KeepLine("{\"t\":\"E\",\"ticks\":\"1\"}", FM.kModelVersion + 1), "other fs: S D E dropped");
+        Check(FM.KeepLine("{\"t\":\"K\",\"k\":\"t3EdgeM\",\"v\":300,\"src\":\"ME-4\"}", FM.kModelVersion + 1) && FM.KeepLine("{\"t\":\"W\",\"w\":\"x\"}", FM.kModelVersion + 1) && FM.KeepLine("{\"t\":\"S\",\"id\":\"1\"}", FM.kModelVersion), "K and W kept; same fs keeps S");
 
         // table: 24 rows, numbered in order
         Check(FM.kTable.Length == 24, "24 transitions");
@@ -104,7 +104,8 @@ static class FarSimTest
 
         // plan: at most 12 blocks, sorted, first block at midnight, minutes add up, both switch sets
         In pin = new In();
-        int maxBlocks = 0;
+        int maxBlocks = 0, twoTrips = 0;
+        long venueMin = 0;
         bool planOk = true;
         for (int v = 0; v < 2 && planOk; v++)
         {
@@ -121,10 +122,14 @@ static class FarSimTest
                     ok &= sum == kTpd;
                     if (v == 0) for (int i = 0; i < p.Count; i++) ok &= p[i].State == FM.FarHome || p[i].State == FM.FarSleep;
                     if (v == 0) ok &= FM.MinutesIn(c, p, day, FM.FarSleep) >= 480 - 90 && FM.MinutesIn(c, p, day, FM.FarSleep) <= 480 + 180;
+                    if (v == 1) { int nv = 0; for (int i = 0; i < p.Count; i++) if (p[i].State == FM.FarVenue) nv++; if (nv >= 2) twoTrips++; venueMin += FM.MinutesIn(c, p, day, FM.FarVenue); }
                     if (!ok) { planOk = false; Check(false, "plan shape id " + id + " day " + day + " switches " + v + " blocks " + p.Count + " ticks " + sum); }
                 }
         }
         Check(maxBlocks > 6 && maxBlocks <= FM.kMaxBlocks, "plans use up to " + maxBlocks + " blocks (<= 12)");
+        // v2 venue rule (docs/910 §3): two trips in one free block happen, and the venue share is near EA's (FS-4: 21-35%)
+        Check(twoTrips > 0 && venueMin / 4000 >= 180 && venueMin / 4000 <= 420, "venue: " + twoTrips + " two-trip days, " + venueMin / 4000 + " min a day at a venue");
+        Console.WriteLine("farsim selftest: venue " + venueMin / 4000 + " min a day, " + twoTrips + " of 4000 plan days with two trips");
         Check(FM.TravelMin(0, 160) == 20 && FM.TravelMin(100000, 1500) == 87 && FM.TravelMin(100000, 160) == 720, "travel time: min 20, x 1.3 rounded up, capped at 12 h");
 
         // D2 / D3: same seed twice, shuffled order, DueBudget 1 / 8 / unlimited: one hash
@@ -438,10 +443,11 @@ static class FarSimTest
             Check(t.Line("x") == "farsim: shadow err x need:Hunger n 0 meanabs 0 bias 0 max 0 buckets le5:0 le10:0 le20:0 le40:0 over:0", "empty err line");
             FM.Confusion cf = new FM.Confusion();
             cf.Add(FM.FarHome, FM.EaHome); cf.Add(FM.FarHome, FM.EaVenue); cf.Add(FM.FarSleep, FM.EaSleep); cf.Add(FM.VisitProposed, FM.EaHome); cf.Add(FM.Live, FM.EaHome); cf.Add(FM.FarHome, 99);
+            cf.Add(FM.FarSleep, FM.EaHome); cf.Add(FM.FarSleep, FM.EaTransit);  // home and sleep are one class (docs/910 §2.1)
             List<string> ls = cf.Lines("end");
             Check(ls.Count == 8, "7 state rows and the total");
             Check(ls[0] == "farsim: shadow state end FarHome ea home:1 sleep:0 transit:0 work:0 school:0 venue:1 visit:0 other:0", "state row: " + ls[0]);
-            Check(ls[7] == "farsim: shadow state end total n 4 agree 3 pct 75", "state total: " + ls[7]);
+            Check(ls[7] == "farsim: shadow state end total n 6 agree 4 pct 66", "state total: " + ls[7]);
         }
 
         Console.WriteLine(sFail == 0 ? "farsim selftest: PASS" : "farsim selftest: " + sFail + " FAIL");

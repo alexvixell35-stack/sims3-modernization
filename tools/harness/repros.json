@@ -130660,16 +130660,17 @@
   {
     "id": "farsim-shadow-session",
     "regexCases": {
-      "farsim: shadow started, model v1": {
+      "farsim: shadow started, model v\\d+": {
         "match": [
-          "farsim: shadow started, model v1"
+          "farsim: shadow started, model v1",
+          "farsim: shadow started, model v2"
         ],
         "noMatch": [
           "farsim: shadow not started: switches farsim False farsimshadow False",
           "farsim: shadow not started: not in a world"
         ]
       },
-      "farsim: shadow totals state: model v1 passes [1-9]\\d* ": {
+      "farsim: shadow totals state: model v\\d+ passes [1-9]\\d* ": {
         "match": [
           "farsim: shadow totals state: model v1 passes 48 sims 143 records 71 high 74 dwell 12 due 38 plans 61 snaps 38 transitions 212 goFar 30 goLive 2 goLiveFallback 0 noSafePoint 9 flap 0 catchUp 0 gone 0 stateOff 0 edgeOther 1 comparisons 40 skippedPaused 3 errors 0"
         ],
@@ -130716,7 +130717,7 @@
           ]
         },
         "waitS": 1,
-        "mustMatch": "farsim: shadow started, model v1",
+        "mustMatch": "farsim: shadow started, model v\\d+",
         "note": "FAILS unless the shadow task started"
       },
       {
@@ -130736,7 +130737,7 @@
           ]
         },
         "waitS": 1,
-        "mustMatch": "farsim: shadow totals state: model v1 passes [1-9]\\d* ",
+        "mustMatch": "farsim: shadow totals state: model v\\d+ passes [1-9]\\d* ",
         "note": "boundary passes ran"
       },
       {
@@ -130757,6 +130758,144 @@
           ]
         },
         "waitS": 130
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarSimShadow",
+          "args": [
+            "summary end"
+          ]
+        },
+        "mustMatch": "farsim: shadow household end: householdInFar 0 hhCaughtInFar 0 driftHousehold 0 ownerConflict 0 fViolations 0 illegal 0 stoodDown 0 ",
+        "note": "FAILS unless every household counter is 0; writes every table to the log"
+      }
+    ],
+    "expect": "no crash, 0 script errors; \"farsim: shadow on\" line; state / err / totals lines at the end; householdInFar, hhCaughtInFar, driftHousehold, ownerConflict, fViolations, illegal, stoodDown all 0; goFar > 0",
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "farsim": false,
+          "farsimshadow": false,
+          "farsimwork": false,
+          "farsimvenue": false,
+          "farsimvisit": false,
+          "farsimdrift": false
+        },
+        "note": "switch off: every record is released and the tables are reset"
+      }
+    ]
+  },
+  {
+    "id": "farsim-shadow-long",
+    "regexCases": {
+      "farsim: shadow started, model v\\d+": {
+        "match": [
+          "farsim: shadow started, model v1",
+          "farsim: shadow started, model v2"
+        ],
+        "noMatch": [
+          "farsim: shadow not started: switches farsim False farsimshadow False",
+          "farsim: shadow not started: not in a world"
+        ]
+      },
+      "farsim: shadow totals state: model v\\d+ passes [1-9]\\d* ": {
+        "match": [
+          "farsim: shadow totals state: model v1 passes 48 sims 143 records 71 high 74 dwell 12 due 38 plans 61 snaps 38 transitions 212 goFar 30 goLive 2 goLiveFallback 0 noSafePoint 9 flap 0 catchUp 0 gone 0 stateOff 0 edgeOther 1 comparisons 40 skippedPaused 3 errors 0"
+        ],
+        "noMatch": [
+          "farsim: shadow totals state: model v1 passes 0 sims 143 records 71 high 74 dwell 12 due 38 plans 61 snaps 38 transitions 212 goFar 30 goLive 2 goLiveFallback 0 noSafePoint 9 flap 0 catchUp 0 gone 0 stateOff 0 edgeOther 1 comparisons 40 skippedPaused 3 errors 0",
+          "farsim: shadow totals state: off"
+        ]
+      },
+      "farsim: shadow household end: householdInFar 0 hhCaughtInFar 0 driftHousehold 0 ownerConflict 0 fViolations 0 illegal 0 stoodDown 0 ": {
+        "match": [
+          "farsim: shadow totals end: model v1 passes 96 errors 0 | farsim: shadow household end: householdInFar 0 hhCaughtInFar 0 driftHousehold 0 ownerConflict 0 fViolations 0 illegal 0 stoodDown 0 hhBlockedAtGoFar 0 scopePromoted 1"
+        ],
+        "noMatch": [
+          "farsim: shadow household end: householdInFar 1 hhCaughtInFar 0 driftHousehold 0 ownerConflict 0 fViolations 0 illegal 0 stoodDown 0 hhBlockedAtGoFar 0 scopePromoted 1",
+          "farsim: shadow household end: householdInFar 0 hhCaughtInFar 0 driftHousehold 0 ownerConflict 0 fViolations 0 illegal 0 stoodDown 1 hhBlockedAtGoFar 0 scopePromoted 1",
+          "farsim: shadow totals end: off"
+        ]
+      }
+    },
+    "bug": "docs/345 / docs/354 (shadow measurement, no bug): how far the far-Sim state machine is from what EA does with the same Sims (state, place, needs, relationship drift, visits), and that no household, selected or unknown-scope Sim ever gets a far record",
+    "fix": "ts3fixes farsim + farsimshadow (FarSimShadow.cs + FarSimModel.cs, compare only, default off; farsimwork / farsimvenue / farsimvisit / farsimdrift add those model parts to the comparison)",
+    "save": "any world (BP / IP / SV baselines); world-agnostic steps",
+    "note": "farsim-shadow-session made long for calibration (docs/910): ultra speed, 15 + 15 min of play around the far trip, about 7-10 sim days. Same steps, switches and checks; more hour samples, drift pair-days and visit candidates. Shadow only: nothing is parked, hidden, moved, held or written; no EA method is hooked. The household is touched only by the visit step.",
+    "steps": [
+      {
+        "cmd": "patches",
+        "args": {
+          "farsim": true,
+          "farsimshadow": true,
+          "farsimwork": true,
+          "farsimvenue": true,
+          "farsimvisit": true,
+          "farsimdrift": true
+        },
+        "waitS": 1,
+        "note": "all six switches on: the shadow compares the full model (work, venue, visit, drift)"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarSimShadow",
+          "args": [
+            "start"
+          ]
+        },
+        "waitS": 1,
+        "mustMatch": "farsim: shadow started, model v\\d+",
+        "note": "FAILS unless the shadow task started"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "ultra"
+        },
+        "waitS": 900,
+        "note": "long play at ultra: dwell, go-far, visits, hourly samples"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarSimShadow",
+          "args": [
+            "state"
+          ]
+        },
+        "waitS": 1,
+        "mustMatch": "farsim: shadow totals state: model v\\d+ passes [1-9]\\d* ",
+        "note": "boundary passes ran"
+      },
+      {
+        "cmd": "sim_visit_lot",
+        "args": {
+          "lot": "far",
+          "autonomous": false
+        },
+        "waitS": 150,
+        "note": "the active Sim visits the farthest community lot: far Sims around it come near (would-be go-lives)"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarSimShadow",
+          "args": [
+            "state"
+          ]
+        },
+        "waitS": 1
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "ultra"
+        },
+        "waitS": 900,
+        "note": "more play at ultra after the trip"
       },
       {
         "cmd": "reflect_call",
