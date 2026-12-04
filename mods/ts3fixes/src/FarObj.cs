@@ -87,6 +87,7 @@ namespace Ts3Fixes
             sFpRead = sFpTimers != null && sFpDue != null && sFpLen != null && sFpRepeating != null && sFpUnit != null && sFpDue.FieldType == typeof(DateAndTime) && sFpLen.FieldType == typeof(float);
             if (!sFpRead) AppliedLog().Add("farobj: AlarmManager.mTimers or a Timer member not found, no lot parks (farobjlot has no effect)");
             FaSetup(tm);  // FO-7 (FarApply.cs)
+            ApplyFarTraffic();  // FO-12 (FarTraffic.cs): wake before EA's nightly clean-up
             if (FarObjClasses.Vector() != FarObjClasses.kVector) { sFmVectorBad++; AppliedLog().Add("farobj: FO-6 model vector differs from the selftest's in this runtime"); }  // 4856, must be 0
             sFoSaved = typeof(Lot).GetField("mSavedData", kInstAll);
             sFoReactions = sFoSaved == null ? null : sFoSaved.FieldType.GetField("mReactions", kInstAll);
@@ -490,7 +491,7 @@ namespace Ts3Fixes
                 // L5 (EP2: FarLotExempt on the tick of the park, after the pass's rows). A pass-through row means Hook A would not skip.
                 bool fa = FaOn();
                 int n = FoReadTimers(lot, fa);
-                if (FarObjModel.Park(id, now, SimClock.ConvertToTicks(FarObjModel.MinParkMin, TimeUnit.Minutes), sFpDueBuf, sFpPerBuf, n < 0 ? 0 : n, n >= 0, FarHoldCore.PassThroughs == 0 && !FarLotExempt(lot), sFoLotShadow,
+                if (FarObjModel.Park(id, now, SimClock.ConvertToTicks(FarObjModel.MinParkMin, TimeUnit.Minutes), sFpDueBuf, sFpPerBuf, n < 0 ? 0 : n, n >= 0, FarHoldCore.PassThroughs == 0 && !FarLotExempt(lot) && !FtParkRefused(lot), sFoLotShadow,
                     fa && n > 0 ? sFaCls : null, sFaObj, sFaH, sFaRow, sFaTune)) st = FarObjModel.FarParked;
                 if (fa) Array.Clear(sFaRow, 0, sFaRow.Length);  // no model row outlives the call in the buffer
                 FarObjModel.Rec pr = FarObjModel.Get(id);  // FO-8: counted with farobjapply on too (FO-7 counted only without it)
@@ -551,6 +552,7 @@ namespace Ts3Fixes
                 Type ty = cb == null ? null : cb.Method.DeclaringType;
                 while (ty != null && ty.Name.StartsWith("<") && ty.DeclaringType != null) ty = ty.DeclaringType;  // an anonymous method's closure
                 if (ty != null) c = FarObjClasses.ClassOf(ty.Name);
+                if (c == 0) FtBlockKind(ty, cb.Method.Name);  // FO-12 kinds (FarTraffic.cs)
             }
             catch (Exception) { sFoErrors++; }
             if (c < 0) sFmUnread++; else sFmBlock[c]++;
@@ -695,6 +697,7 @@ namespace Ts3Fixes
             for (int i = 0; i < FarObjClasses.kClasses; i++) c[kFm + i] = sFmBlock[i];
             c[kFm + 14] = sFmUnread; c[kFm + 15] = FarObjClasses.BuiltCount; c[kFm + 16] = sFmVectorBad;
             FaCounters(c);  // FO-7 [4870-4879], FarApply.cs
+            FtCounters(c);  // FO-12 [6090-6109], FarTraffic.cs
             c[kFo + 23] = sFoOwed.Count; c[kFo + 27] = sFoPassUsMax; c[kFo + 28] = FarObjModel.Drops; c[kFo + 40] = sFoCatchUp; c[kFo + 41] = sFoTimerResets;
         }
 

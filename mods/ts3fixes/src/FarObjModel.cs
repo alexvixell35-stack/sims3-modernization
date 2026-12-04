@@ -289,6 +289,21 @@ namespace Ts3Fixes
         // Hook A found the lot exempt (EP5: world / active / home lot, a household, selected or unknown-scope Sim on it).
         public static bool Evict(ulong lot, long now) { sNow = now; return Drop(lot, WhyScope); }
 
+        // FO-12 (docs/358 §14): an outside write is about to land on a parked lot (EA's nightly Lot.MagicallyCleanUp: throw-aways,
+        // puddle removal, the season kick). The lot leaves FarHold first, its skipped rows applied as on any promote, and keeps
+        // FarLight; it parks again on a later pass. Hook A's timer-count check misses a write that adds as many timers as it
+        // removes, and an apply after EA destroyed a skipped row's object has nothing to apply to.
+        public static int Wakes;
+        public static bool Wake(ulong lot, long now)
+        {
+            Rec r;
+            sNow = now;
+            if (!sRecs.TryGetValue(lot, out r) || r.State != FarParked) return false;
+            Unpark(lot, r, now, WhyWrite);
+            Wakes++;
+            return true;
+        }
+
         // Boundary pass, a FarParked lot: its timers read again. A timer re-timed while parked (UpdateAlarmTime,
         // SetNewAlarmTime: same count, so Hook A cannot see it) moves NextDue; one already past its due fires late (Late, must be 0).
         // shortcut: such a timer is seen at the next pass (BoundaryPassMin), not on its tick; hook the two setters once a game run shows Late above 0.
@@ -428,7 +443,7 @@ namespace Ts3Fixes
             ParkEdgeM = 200f; NearEdgeM = 150f; MinPulseM = 10f; ParkDwellMin = 30; BoundaryPassMin = 5; MinParkMin = 30; TimerRowsMax = 512;
             ParkedLots = ParkedHigh = Parks = Promotes = PromoteDue = PromoteWrite = Orphans = Late = Resnaps = TimerRows = BlockSoon = BlockRows = BlockRead = BlockHold = HhParked = TraceCount = 0;
             sTraceHash = 0; sNow = 0; sBatchAt = long.MinValue; sBT.Clear(); sBL.Clear(); sBO.Clear(); sBI.Clear(); LotsPerSlice = 32;
-            ShadowParks = ShadowDiff = FlushLots = 0; ShadowTicks = 0;
+            ShadowParks = ShadowDiff = FlushLots = Wakes = 0; ShadowTicks = 0;
             FarObjApply.Reset();
         }
     }

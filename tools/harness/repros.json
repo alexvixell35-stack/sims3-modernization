@@ -188070,5 +188070,891 @@
       "minutes": 1
     },
     "expect": "home lines with state 0-2 and held False; parkhome refused; counts with parks >= 1 and parkedHousehold 0"
+  },
+  {
+    "id": "farobj-season-cleanup-wake",
+    "bug": "none (feature check, docs/358 §14, FO-12): EA's nightly Lot.MagicallyCleanUp (throw-aways, puddle removal, the 1-minute season kick for seasonal decorations and festival objects) promotes a parked lot before its body runs: skipped rows applied first, the lot keeps FarLight, no timer late",
+    "fix": "ts3fixes farobjlot (FarTraffic.cs; no own switch; default off; needs farobj, farobjlight, farhold)",
+    "save": "Baseline-BP-Spring",
+    "note": "NOT RUN (written 2026-12-04, FO-12, docs/358 §14). Forced: the clean-up is called on the first parked lot through EA's public Lot.MagicallyCleanUp(false), the call LotManager makes at 3 AM for every NPC lot. HOLLOW when no lot parks.",
+    "steps": [
+      {
+        "cmd": "patches",
+        "args": {
+          "farobj": true,
+          "farobjlight": true,
+          "farobjlot": true,
+          "farobjapply": true,
+          "farhold": true
+        },
+        "waitS": 1,
+        "note": "arm"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarObjDiag",
+          "args": [
+            "dwell:1"
+          ]
+        },
+        "waitS": 1,
+        "note": "test setting: dwell 1 sim minute"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarObjDiag",
+          "args": [
+            "passmin:1"
+          ]
+        },
+        "waitS": 1,
+        "note": "test setting: a boundary pass every sim minute"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarParkCheck",
+          "args": [
+            "minpark:5"
+          ]
+        },
+        "waitS": 1,
+        "note": "test setting: park when no timer of the lot is due for 5 sim minutes"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "ultra"
+        },
+        "waitS": 2
+      },
+      {
+        "cmd": "time",
+        "args": {},
+        "waitS": 45,
+        "optional": true,
+        "note": "far lots take FarLight, then park"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "pause"
+        },
+        "waitS": 2
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarParkCheck",
+          "args": [
+            "counts"
+          ]
+        },
+        "waitS": 1,
+        "note": "parks >= 1 (else HOLLOW: no far lot without a timer due inside 5 sim minutes)",
+        "mustMatch": "lot True, read True, .*, parks [1-9]\\d*, .*, parkedHousehold 0, orphans 0, late 0, "
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarTrafficCheck",
+          "args": [
+            "cleanup"
+          ]
+        },
+        "waitS": 1,
+        "note": "EA's clean-up on the first parked lot: woke 1, state 2 (FarLight), FarHold row released",
+        "mustMatch": "cleanup: lot 0x[0-9A-F]+, woke 1, state 2, held False; hook True, "
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "ultra"
+        },
+        "waitS": 2
+      },
+      {
+        "cmd": "time",
+        "args": {},
+        "waitS": 60,
+        "optional": true,
+        "note": "the season kick (if armed) fires on the live lot; lots may park again"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "pause"
+        },
+        "waitS": 2
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarTrafficCheck",
+          "args": [
+            "counts"
+          ]
+        },
+        "waitS": 1,
+        "mustMatch": "; hook True, wakes [1-9]\\d*, .*, errors 0, "
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarParkCheck",
+          "args": [
+            "counts"
+          ]
+        },
+        "waitS": 1,
+        "note": "no timer late, no household lot parked",
+        "mustMatch": "parkedHousehold 0, orphans 0, late 0, "
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "farobj": false,
+          "farobjlight": false,
+          "farobjlot": false,
+          "farobjapply": false,
+          "farhold": false
+        },
+        "waitS": 3
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarObjDiag",
+          "args": [
+            "dwell:30"
+          ]
+        },
+        "waitS": 1,
+        "note": "default back"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarObjDiag",
+          "args": [
+            "passmin:5"
+          ]
+        },
+        "waitS": 1,
+        "note": "default back"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarParkCheck",
+          "args": [
+            "minpark:30"
+          ]
+        },
+        "waitS": 1,
+        "note": "default back"
+      }
+    ],
+    "regexCases": {
+      "lot True, read True, .*, parks [1-9]\\d*, .*, parkedHousehold 0, orphans 0, late 0, ": {
+        "match": [
+          "farpark: counts; lot True, read True, parked 3 (high 5), parks 9, promotes 6, due 5, write 1, hh caught 0, parkedHousehold 0, orphans 0, late 0, resnaps 1, rows 14, block 31/0/0/0, foreignRelease 0, stateless 0, trace 15 hash 5a1c0e9b7d3f2a44, minpark 5 min"
+        ],
+        "noMatch": [
+          "farpark: counts; lot True, read True, parked 0 (high 0), parks 0, promotes 0, due 0, write 0, hh caught 0, parkedHousehold 0, orphans 0, late 0, resnaps 0, rows 0, block 12/0/0/0, foreignRelease 0, stateless 0, trace 0 hash 0000000000000000, minpark 5 min",
+          "farpark: counts; lot True, read True, parked 3 (high 5), parks 9, promotes 6, due 5, write 1, hh caught 0, parkedHousehold 0, orphans 0, late 2, resnaps 1, rows 14, block 31/0/0/0, foreignRelease 0, stateless 0, trace 15 hash 5a1c0e9b7d3f2a44, minpark 5 min"
+        ]
+      },
+      "cleanup: lot 0x[0-9A-F]+, woke 1, state 2, held False; hook True, ": {
+        "match": [
+          "fartraffic: cleanup: lot 0x5A1D3C0011223344, woke 1, state 2, held False; hook True, wakes 1, x5 vehicle refusals 0, hh vehicles parked 0, vehicles gone 0, traffic timers parked 0, errors 0, blocks by kind Other 2 Puddle 0 SnowAngel 0 Sculpture 0 SeasonKick 1 Vehicle 0"
+        ],
+        "noMatch": [
+          "fartraffic: cleanup: lot 0x5A1D3C0011223344, woke 0, state 3, held True; hook True, wakes 1, x5 vehicle refusals 0, hh vehicles parked 0, vehicles gone 0, traffic timers parked 0, errors 0, blocks by kind Other 2 Puddle 0 SnowAngel 0 Sculpture 0 SeasonKick 1 Vehicle 0",
+          "fartraffic: cleanup: no parked lot; hook True, wakes 0"
+        ]
+      },
+      "; hook True, wakes [1-9]\\d*, .*, errors 0, ": {
+        "match": [
+          "fartraffic: counts; hook True, wakes 1, x5 vehicle refusals 0, hh vehicles parked 0, vehicles gone 0, traffic timers parked 0, errors 0, blocks by kind Other 2 Puddle 0 SnowAngel 0 Sculpture 0 SeasonKick 1 Vehicle 0"
+        ],
+        "noMatch": [
+          "fartraffic: counts; hook True, wakes 0, x5 vehicle refusals 0, hh vehicles parked 0, vehicles gone 0, traffic timers parked 0, errors 0, blocks by kind Other 2 Puddle 0 SnowAngel 0 Sculpture 0 SeasonKick 1 Vehicle 0",
+          "fartraffic: counts; hook True, wakes 1, x5 vehicle refusals 0, hh vehicles parked 0, vehicles gone 0, traffic timers parked 0, errors 1, blocks by kind Other 2 Puddle 0 SnowAngel 0 Sculpture 0 SeasonKick 1 Vehicle 0"
+        ]
+      },
+      "parkedHousehold 0, orphans 0, late 0, ": {
+        "match": [
+          "farpark: counts; lot True, read True, parked 3 (high 5), parks 9, promotes 6, due 5, write 1, hh caught 0, parkedHousehold 0, orphans 0, late 0, resnaps 1, rows 14, block 31/0/0/0, foreignRelease 0, stateless 0, trace 15 hash 5a1c0e9b7d3f2a44, minpark 5 min"
+        ],
+        "noMatch": [
+          "farpark: counts; lot True, read True, parked 3 (high 5), parks 9, promotes 6, due 5, write 1, hh caught 0, parkedHousehold 0, orphans 0, late 2, resnaps 1, rows 14, block 31/0/0/0, foreignRelease 0, stateless 0, trace 15 hash 5a1c0e9b7d3f2a44, minpark 5 min"
+        ]
+      }
+    },
+    "watch": {
+      "kind": "stuck",
+      "sims": [],
+      "minutes": 1
+    },
+    "expect": "counts with parks >= 1; 'cleanup: lot 0x.., woke 1, state 2, held False'; fartraffic counts with wakes >= 1 and errors 0; farpark counts with parkedHousehold 0, orphans 0, late 0"
+  },
+  {
+    "id": "farobj-season-puddle-wake",
+    "bug": "none (feature check, docs/358 §14, FO-12): a puddle EA adds on a parked lot puts its evaporation timer on the lot's own manager; Hook A's count check promotes the lot on its next call, and the puddle evaporates on its tick",
+    "fix": "ts3fixes farobjlot (FarTraffic.cs; no own switch; default off; needs farobj, farobjlight, farhold)",
+    "save": "Baseline-BP-Spring",
+    "note": "NOT RUN (written 2026-12-04, FO-12, docs/358 §14). Forced: EA's PuddleManager.AddPuddle at the first parked lot's centre (the call broken objects, Sims and the snow angel make). Spring save: outdoor puddles allowed. HOLLOW when no lot parks or no valid tile is found.",
+    "steps": [
+      {
+        "cmd": "patches",
+        "args": {
+          "farobj": true,
+          "farobjlight": true,
+          "farobjlot": true,
+          "farhold": true
+        },
+        "waitS": 1,
+        "note": "arm"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarObjDiag",
+          "args": [
+            "dwell:1"
+          ]
+        },
+        "waitS": 1,
+        "note": "test setting: dwell 1 sim minute"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarObjDiag",
+          "args": [
+            "passmin:1"
+          ]
+        },
+        "waitS": 1,
+        "note": "test setting: a boundary pass every sim minute"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarParkCheck",
+          "args": [
+            "minpark:5"
+          ]
+        },
+        "waitS": 1,
+        "note": "test setting: park when no timer of the lot is due for 5 sim minutes"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "ultra"
+        },
+        "waitS": 2
+      },
+      {
+        "cmd": "time",
+        "args": {},
+        "waitS": 45,
+        "optional": true,
+        "note": "far lots take FarLight, then park"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "pause"
+        },
+        "waitS": 2
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarParkCheck",
+          "args": [
+            "counts"
+          ]
+        },
+        "waitS": 1,
+        "note": "parks >= 1 (else HOLLOW: no far lot without a timer due inside 5 sim minutes)",
+        "mustMatch": "lot True, read True, .*, parks [1-9]\\d*, .*, parkedHousehold 0, orphans 0, late 0, "
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarTrafficCheck",
+          "args": [
+            "puddle"
+          ]
+        },
+        "waitS": 1,
+        "note": "puddle True, timers n -> n+1, still parked until Hook A's next call",
+        "mustMatch": "puddle: lot 0x[0-9A-F]+, puddle True, timers \\d+ -> \\d+, state 3; hook True, "
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "ultra"
+        },
+        "waitS": 2
+      },
+      {
+        "cmd": "time",
+        "args": {},
+        "waitS": 30,
+        "optional": true,
+        "note": "Hook A sees the changed timer count: promote by write"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "pause"
+        },
+        "waitS": 2
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarParkCheck",
+          "args": [
+            "counts"
+          ]
+        },
+        "waitS": 1,
+        "note": "write promotes >= 1, no timer late",
+        "mustMatch": ", write [1-9]\\d*, .*, parkedHousehold 0, orphans 0, late 0, "
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "farobj": false,
+          "farobjlight": false,
+          "farobjlot": false,
+          "farhold": false
+        },
+        "waitS": 3
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarObjDiag",
+          "args": [
+            "dwell:30"
+          ]
+        },
+        "waitS": 1,
+        "note": "default back"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarObjDiag",
+          "args": [
+            "passmin:5"
+          ]
+        },
+        "waitS": 1,
+        "note": "default back"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarParkCheck",
+          "args": [
+            "minpark:30"
+          ]
+        },
+        "waitS": 1,
+        "note": "default back"
+      }
+    ],
+    "regexCases": {
+      "lot True, read True, .*, parks [1-9]\\d*, .*, parkedHousehold 0, orphans 0, late 0, ": {
+        "match": [
+          "farpark: counts; lot True, read True, parked 3 (high 5), parks 9, promotes 6, due 5, write 1, hh caught 0, parkedHousehold 0, orphans 0, late 0, resnaps 1, rows 14, block 31/0/0/0, foreignRelease 0, stateless 0, trace 15 hash 5a1c0e9b7d3f2a44, minpark 5 min"
+        ],
+        "noMatch": [
+          "farpark: counts; lot True, read True, parked 0 (high 0), parks 0, promotes 0, due 0, write 0, hh caught 0, parkedHousehold 0, orphans 0, late 0, resnaps 0, rows 0, block 12/0/0/0, foreignRelease 0, stateless 0, trace 0 hash 0000000000000000, minpark 5 min",
+          "farpark: counts; lot True, read True, parked 3 (high 5), parks 9, promotes 6, due 5, write 1, hh caught 0, parkedHousehold 0, orphans 0, late 2, resnaps 1, rows 14, block 31/0/0/0, foreignRelease 0, stateless 0, trace 15 hash 5a1c0e9b7d3f2a44, minpark 5 min"
+        ]
+      },
+      "puddle: lot 0x[0-9A-F]+, puddle True, timers \\d+ -> \\d+, state 3; hook True, ": {
+        "match": [
+          "fartraffic: puddle: lot 0x5A1D3C0011223344, puddle True, timers 4 -> 5, state 3; hook True, wakes 1, x5 vehicle refusals 0, hh vehicles parked 0, vehicles gone 0, traffic timers parked 0, errors 0, blocks by kind Other 2 Puddle 0 SnowAngel 0 Sculpture 0 SeasonKick 1 Vehicle 0"
+        ],
+        "noMatch": [
+          "fartraffic: puddle: lot 0x5A1D3C0011223344, puddle False, timers 4 -> 4, state 3; hook True, wakes 1, x5 vehicle refusals 0, hh vehicles parked 0, vehicles gone 0, traffic timers parked 0, errors 0, blocks by kind Other 2 Puddle 0 SnowAngel 0 Sculpture 0 SeasonKick 1 Vehicle 0",
+          "fartraffic: puddle: no parked lot; hook True"
+        ]
+      },
+      ", write [1-9]\\d*, .*, parkedHousehold 0, orphans 0, late 0, ": {
+        "match": [
+          "farpark: counts; lot True, read True, parked 3 (high 5), parks 9, promotes 6, due 5, write 1, hh caught 0, parkedHousehold 0, orphans 0, late 0, resnaps 1, rows 14, block 31/0/0/0, foreignRelease 0, stateless 0, trace 15 hash 5a1c0e9b7d3f2a44, minpark 5 min"
+        ],
+        "noMatch": [
+          "farpark: counts; lot True, read True, parked 3 (high 5), parks 9, promotes 6, due 5, write 0, hh caught 0, parkedHousehold 0, orphans 0, late 0, resnaps 1, rows 14, block 31/0/0/0, foreignRelease 0, stateless 0, trace 15 hash 5a1c0e9b7d3f2a44, minpark 5 min",
+          "farpark: counts; lot True, read True, parked 3 (high 5), parks 9, promotes 6, due 5, write 1, hh caught 0, parkedHousehold 0, orphans 0, late 2, resnaps 1, rows 14, block 31/0/0/0, foreignRelease 0, stateless 0, trace 15 hash 5a1c0e9b7d3f2a44, minpark 5 min"
+        ]
+      }
+    },
+    "watch": {
+      "kind": "stuck",
+      "sims": [],
+      "minutes": 1
+    },
+    "expect": "counts with parks >= 1; 'puddle: .. puddle True, timers n -> m, state 3'; later counts with write >= 1 and late 0"
+  },
+  {
+    "id": "farobj-traffic-parked",
+    "bug": "none (feature check, docs/358 §14, FO-12): Bridgeport's ambient traffic (TrafficManager, CarTaxiLightweight on LiteDriver) never puts a timer on a parked lot's manager: its one timer (DriveAroundFor) is added right after the car is placed on a road, so it lands on the world lot",
+    "fix": "ts3fixes farobjlot (FarTraffic.cs; no own switch; default off; needs farobj, farobjlight, farhold)",
+    "save": "Baseline-BP-Spring",
+    "note": "NOT RUN (written 2026-12-04, FO-12, docs/358 §14). Bridgeport is a downtown world, so EP3 traffic runs (TrafficManager.StartSimulating). HOLLOW when no lot parks or no traffic car exists at the read.",
+    "steps": [
+      {
+        "cmd": "patches",
+        "args": {
+          "farobj": true,
+          "farobjlight": true,
+          "farobjlot": true,
+          "farobjapply": true,
+          "farhold": true
+        },
+        "waitS": 1,
+        "note": "arm"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarObjDiag",
+          "args": [
+            "dwell:1"
+          ]
+        },
+        "waitS": 1,
+        "note": "test setting: dwell 1 sim minute"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarObjDiag",
+          "args": [
+            "passmin:1"
+          ]
+        },
+        "waitS": 1,
+        "note": "test setting: a boundary pass every sim minute"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarParkCheck",
+          "args": [
+            "minpark:5"
+          ]
+        },
+        "waitS": 1,
+        "note": "test setting: park when no timer of the lot is due for 5 sim minutes"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "ultra"
+        },
+        "waitS": 2
+      },
+      {
+        "cmd": "time",
+        "args": {},
+        "waitS": 45,
+        "optional": true,
+        "note": "far lots take FarLight, then park"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "pause"
+        },
+        "waitS": 2
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarParkCheck",
+          "args": [
+            "counts"
+          ]
+        },
+        "waitS": 1,
+        "note": "parks >= 1 (else HOLLOW: no far lot without a timer due inside 5 sim minutes)",
+        "mustMatch": "lot True, read True, .*, parks [1-9]\\d*, .*, parkedHousehold 0, orphans 0, late 0, "
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "ultra"
+        },
+        "waitS": 2
+      },
+      {
+        "cmd": "time",
+        "args": {},
+        "waitS": 90,
+        "optional": true,
+        "note": "traffic checks every 0.5-1 sim h; cars drive between commercial lots"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "pause"
+        },
+        "waitS": 2
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarTrafficCheck",
+          "args": [
+            "traffic"
+          ]
+        },
+        "waitS": 1,
+        "note": "every parked lot's timers read: no traffic-car callback among them",
+        "mustMatch": "traffic: parked [1-9]\\d*, timers read \\d+, traffic timers on parked 0, traffic on True, traffic cars [1-9]\\d*; "
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarParkCheck",
+          "args": [
+            "counts"
+          ]
+        },
+        "waitS": 1,
+        "mustMatch": "parkedHousehold 0, orphans 0, late 0, "
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "farobj": false,
+          "farobjlight": false,
+          "farobjlot": false,
+          "farobjapply": false,
+          "farhold": false
+        },
+        "waitS": 3
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarObjDiag",
+          "args": [
+            "dwell:30"
+          ]
+        },
+        "waitS": 1,
+        "note": "default back"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarObjDiag",
+          "args": [
+            "passmin:5"
+          ]
+        },
+        "waitS": 1,
+        "note": "default back"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarParkCheck",
+          "args": [
+            "minpark:30"
+          ]
+        },
+        "waitS": 1,
+        "note": "default back"
+      }
+    ],
+    "regexCases": {
+      "lot True, read True, .*, parks [1-9]\\d*, .*, parkedHousehold 0, orphans 0, late 0, ": {
+        "match": [
+          "farpark: counts; lot True, read True, parked 3 (high 5), parks 9, promotes 6, due 5, write 1, hh caught 0, parkedHousehold 0, orphans 0, late 0, resnaps 1, rows 14, block 31/0/0/0, foreignRelease 0, stateless 0, trace 15 hash 5a1c0e9b7d3f2a44, minpark 5 min"
+        ],
+        "noMatch": [
+          "farpark: counts; lot True, read True, parked 0 (high 0), parks 0, promotes 0, due 0, write 0, hh caught 0, parkedHousehold 0, orphans 0, late 0, resnaps 0, rows 0, block 12/0/0/0, foreignRelease 0, stateless 0, trace 0 hash 0000000000000000, minpark 5 min",
+          "farpark: counts; lot True, read True, parked 3 (high 5), parks 9, promotes 6, due 5, write 1, hh caught 0, parkedHousehold 0, orphans 0, late 2, resnaps 1, rows 14, block 31/0/0/0, foreignRelease 0, stateless 0, trace 15 hash 5a1c0e9b7d3f2a44, minpark 5 min"
+        ]
+      },
+      "traffic: parked [1-9]\\d*, timers read \\d+, traffic timers on parked 0, traffic on True, traffic cars [1-9]\\d*; ": {
+        "match": [
+          "fartraffic: traffic: parked 4, timers read 37, traffic timers on parked 0, traffic on True, traffic cars 6; hook True, wakes 1, x5 vehicle refusals 0, hh vehicles parked 0, vehicles gone 0, traffic timers parked 0, errors 0, blocks by kind Other 2 Puddle 0 SnowAngel 0 Sculpture 0 SeasonKick 1 Vehicle 0"
+        ],
+        "noMatch": [
+          "fartraffic: traffic: parked 4, timers read 37, traffic timers on parked 1, traffic on True, traffic cars 6; hook True, wakes 1, x5 vehicle refusals 0, hh vehicles parked 0, vehicles gone 0, traffic timers parked 0, errors 0, blocks by kind Other 2 Puddle 0 SnowAngel 0 Sculpture 0 SeasonKick 1 Vehicle 0",
+          "fartraffic: traffic: parked 0, timers read 0, traffic timers on parked 0, traffic on True, traffic cars 6; hook True, wakes 1, x5 vehicle refusals 0, hh vehicles parked 0, vehicles gone 0, traffic timers parked 0, errors 0, blocks by kind Other 2 Puddle 0 SnowAngel 0 Sculpture 0 SeasonKick 1 Vehicle 0",
+          "fartraffic: traffic: parked 4, timers read 37, traffic timers on parked 0, traffic on True, traffic cars 0; hook True, wakes 1, x5 vehicle refusals 0, hh vehicles parked 0, vehicles gone 0, traffic timers parked 0, errors 0, blocks by kind Other 2 Puddle 0 SnowAngel 0 Sculpture 0 SeasonKick 1 Vehicle 0"
+        ]
+      },
+      "parkedHousehold 0, orphans 0, late 0, ": {
+        "match": [
+          "farpark: counts; lot True, read True, parked 3 (high 5), parks 9, promotes 6, due 5, write 1, hh caught 0, parkedHousehold 0, orphans 0, late 0, resnaps 1, rows 14, block 31/0/0/0, foreignRelease 0, stateless 0, trace 15 hash 5a1c0e9b7d3f2a44, minpark 5 min"
+        ],
+        "noMatch": [
+          "farpark: counts; lot True, read True, parked 3 (high 5), parks 9, promotes 6, due 5, write 1, hh caught 0, parkedHousehold 0, orphans 0, late 2, resnaps 1, rows 14, block 31/0/0/0, foreignRelease 0, stateless 0, trace 15 hash 5a1c0e9b7d3f2a44, minpark 5 min"
+        ]
+      }
+    },
+    "watch": {
+      "kind": "stuck",
+      "sims": [],
+      "minutes": 1
+    },
+    "expect": "counts with parks >= 1; 'traffic: parked >= 1, .., traffic timers on parked 0, traffic on True, traffic cars >= 1'; late 0"
+  },
+  {
+    "id": "farobj-vehicle-owned",
+    "bug": "none (feature check, docs/358 §14, FO-12, docs/350 §4.3 X5): no parked lot holds a vehicle of the active household (or of unknown scope), and an NPC vehicle on a lot that stays parked neither vanishes nor moves",
+    "fix": "ts3fixes farobjlot (FarTraffic.cs; no own switch; default off; needs farobj, farobjlight, farhold)",
+    "save": "Baseline-BP-Spring",
+    "note": "NOT RUN (written 2026-12-04, FO-12, docs/358 §14). Read only: the first vehicles call records the vehicles on parked lots, the second (after a minute of ultra) checks each one whose lot stayed parked since. HOLLOW when no lot parks; a run with no vehicle on a parked lot proves only 'household 0'.",
+    "steps": [
+      {
+        "cmd": "patches",
+        "args": {
+          "farobj": true,
+          "farobjlight": true,
+          "farobjlot": true,
+          "farobjapply": true,
+          "farhold": true
+        },
+        "waitS": 1,
+        "note": "arm"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarObjDiag",
+          "args": [
+            "dwell:1"
+          ]
+        },
+        "waitS": 1,
+        "note": "test setting: dwell 1 sim minute"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarObjDiag",
+          "args": [
+            "passmin:1"
+          ]
+        },
+        "waitS": 1,
+        "note": "test setting: a boundary pass every sim minute"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarParkCheck",
+          "args": [
+            "minpark:5"
+          ]
+        },
+        "waitS": 1,
+        "note": "test setting: park when no timer of the lot is due for 5 sim minutes"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "ultra"
+        },
+        "waitS": 2
+      },
+      {
+        "cmd": "time",
+        "args": {},
+        "waitS": 45,
+        "optional": true,
+        "note": "far lots take FarLight, then park"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "pause"
+        },
+        "waitS": 2
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarParkCheck",
+          "args": [
+            "counts"
+          ]
+        },
+        "waitS": 1,
+        "note": "parks >= 1 (else HOLLOW: no far lot without a timer due inside 5 sim minutes)",
+        "mustMatch": "lot True, read True, .*, parks [1-9]\\d*, .*, parkedHousehold 0, orphans 0, late 0, "
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarTrafficCheck",
+          "args": [
+            "vehicles"
+          ]
+        },
+        "waitS": 1,
+        "note": "vehicles on parked lots recorded; household 0",
+        "mustMatch": "vehicles: parked [1-9]\\d*, vehicles \\d+, household 0, "
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "ultra"
+        },
+        "waitS": 2
+      },
+      {
+        "cmd": "time",
+        "args": {},
+        "waitS": 60,
+        "optional": true,
+        "note": "parked lots stay parked or promote on a due timer"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "pause"
+        },
+        "waitS": 2
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarTrafficCheck",
+          "args": [
+            "vehicles"
+          ]
+        },
+        "waitS": 1,
+        "note": "household 0, gone 0",
+        "mustMatch": "vehicles: parked \\d+, vehicles \\d+, household 0, still parked from last call: kept \\d+, gone 0; "
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarParkCheck",
+          "args": [
+            "counts"
+          ]
+        },
+        "waitS": 1,
+        "mustMatch": "parkedHousehold 0, orphans 0, late 0, "
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "farobj": false,
+          "farobjlight": false,
+          "farobjlot": false,
+          "farobjapply": false,
+          "farhold": false
+        },
+        "waitS": 3
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarObjDiag",
+          "args": [
+            "dwell:30"
+          ]
+        },
+        "waitS": 1,
+        "note": "default back"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarObjDiag",
+          "args": [
+            "passmin:5"
+          ]
+        },
+        "waitS": 1,
+        "note": "default back"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarParkCheck",
+          "args": [
+            "minpark:30"
+          ]
+        },
+        "waitS": 1,
+        "note": "default back"
+      }
+    ],
+    "regexCases": {
+      "lot True, read True, .*, parks [1-9]\\d*, .*, parkedHousehold 0, orphans 0, late 0, ": {
+        "match": [
+          "farpark: counts; lot True, read True, parked 3 (high 5), parks 9, promotes 6, due 5, write 1, hh caught 0, parkedHousehold 0, orphans 0, late 0, resnaps 1, rows 14, block 31/0/0/0, foreignRelease 0, stateless 0, trace 15 hash 5a1c0e9b7d3f2a44, minpark 5 min"
+        ],
+        "noMatch": [
+          "farpark: counts; lot True, read True, parked 0 (high 0), parks 0, promotes 0, due 0, write 0, hh caught 0, parkedHousehold 0, orphans 0, late 0, resnaps 0, rows 0, block 12/0/0/0, foreignRelease 0, stateless 0, trace 0 hash 0000000000000000, minpark 5 min",
+          "farpark: counts; lot True, read True, parked 3 (high 5), parks 9, promotes 6, due 5, write 1, hh caught 0, parkedHousehold 0, orphans 0, late 2, resnaps 1, rows 14, block 31/0/0/0, foreignRelease 0, stateless 0, trace 15 hash 5a1c0e9b7d3f2a44, minpark 5 min"
+        ]
+      },
+      "vehicles: parked [1-9]\\d*, vehicles \\d+, household 0, ": {
+        "match": [
+          "fartraffic: vehicles: parked 3, vehicles 2, household 0, still parked from last call: kept 0, gone 0; hook True, wakes 1, x5 vehicle refusals 0, hh vehicles parked 0, vehicles gone 0, traffic timers parked 0, errors 0, blocks by kind Other 2 Puddle 0 SnowAngel 0 Sculpture 0 SeasonKick 1 Vehicle 0"
+        ],
+        "noMatch": [
+          "fartraffic: vehicles: parked 3, vehicles 2, household 1, still parked from last call: kept 0, gone 0; hook True, wakes 1, x5 vehicle refusals 0, hh vehicles parked 0, vehicles gone 0, traffic timers parked 0, errors 0, blocks by kind Other 2 Puddle 0 SnowAngel 0 Sculpture 0 SeasonKick 1 Vehicle 0",
+          "fartraffic: vehicles: parked 0, vehicles 0, household 0, still parked from last call: kept 0, gone 0; hook True, wakes 1, x5 vehicle refusals 0, hh vehicles parked 0, vehicles gone 0, traffic timers parked 0, errors 0, blocks by kind Other 2 Puddle 0 SnowAngel 0 Sculpture 0 SeasonKick 1 Vehicle 0"
+        ]
+      },
+      "vehicles: parked \\d+, vehicles \\d+, household 0, still parked from last call: kept \\d+, gone 0; ": {
+        "match": [
+          "fartraffic: vehicles: parked 2, vehicles 2, household 0, still parked from last call: kept 1, gone 0; hook True, wakes 1, x5 vehicle refusals 0, hh vehicles parked 0, vehicles gone 0, traffic timers parked 0, errors 0, blocks by kind Other 2 Puddle 0 SnowAngel 0 Sculpture 0 SeasonKick 1 Vehicle 0"
+        ],
+        "noMatch": [
+          "fartraffic: vehicles: parked 2, vehicles 2, household 0, still parked from last call: kept 0, gone 1; hook True, wakes 1, x5 vehicle refusals 0, hh vehicles parked 0, vehicles gone 0, traffic timers parked 0, errors 0, blocks by kind Other 2 Puddle 0 SnowAngel 0 Sculpture 0 SeasonKick 1 Vehicle 0"
+        ]
+      },
+      "parkedHousehold 0, orphans 0, late 0, ": {
+        "match": [
+          "farpark: counts; lot True, read True, parked 3 (high 5), parks 9, promotes 6, due 5, write 1, hh caught 0, parkedHousehold 0, orphans 0, late 0, resnaps 1, rows 14, block 31/0/0/0, foreignRelease 0, stateless 0, trace 15 hash 5a1c0e9b7d3f2a44, minpark 5 min"
+        ],
+        "noMatch": [
+          "farpark: counts; lot True, read True, parked 3 (high 5), parks 9, promotes 6, due 5, write 1, hh caught 0, parkedHousehold 0, orphans 0, late 2, resnaps 1, rows 14, block 31/0/0/0, foreignRelease 0, stateless 0, trace 15 hash 5a1c0e9b7d3f2a44, minpark 5 min"
+        ]
+      }
+    },
+    "watch": {
+      "kind": "stuck",
+      "sims": [],
+      "minutes": 1
+    },
+    "expect": "counts with parks >= 1; both vehicles lines with household 0; the second with gone 0; late 0"
   }
 ]

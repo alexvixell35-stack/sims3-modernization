@@ -261,6 +261,12 @@ namespace Ts3Agent
                 for (int fo6i = 0; fo6i < fo6n.Length; fo6i++) r["farobjBlockBy" + fo6n[fo6i]] = c[4840 + fo6i];
                 r["farobjBlockUnread"] = c[4854]; r["farobjModelClasses"] = c[4855]; r["farobjModelVectorBad"] = c[4856];
             }
+            if (c.Length > 6102) // docs/358 §14 (FO-12), FarTraffic.cs [6090-6102]: wake before the nightly clean-up, X5 vehicles, blocks by kind; farobjVehHhParked, farobjVehGone, farobjTrafficAlarmParked, farobjTrafficErrors must stay 0
+            {
+                string[] fo12n = { "farobjWakeCleanup", "farobjBlockHhVehicle", "farobjVehHhParked", "farobjVehGone", "farobjVehSeen", "farobjTrafficAlarmParked", "farobjTrafficErrors",
+                    "farobjBlockKindOther", "farobjBlockKindPuddle", "farobjBlockKindSnowAngel", "farobjBlockKindSculpture", "farobjBlockKindSeasonKick", "farobjBlockKindVehicle" };
+                for (int fo12i = 0; fo12i < fo12n.Length; fo12i++) r[fo12n[fo12i]] = c[6090 + fo12i];
+            }
             if (c.Length > 4726) // docs/358 §13 (FO-8), FarApply.cs [4722-4726]: replays by class, forced seed; farobjSeedBad must stay 0
             {
                 string[] fo8n = { "farobjApplyFood", "farobjApplyDish", "farobjApplyTrash", "farobjSeeded", "farobjSeedBad" };

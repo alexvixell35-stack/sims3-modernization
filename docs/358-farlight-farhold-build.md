@@ -540,3 +540,70 @@ EA bodies re-read 2026-12-04 (decompiled, not copied) before each fix [verified]
 timer harmless as in EA. Self-test `ModelFixes` in `tools/selftest/farobj/FarObjClassTest.cs`: one case per row, each
 fails on the FO-6 model (checked: 9 failures with only the new fields added). The plant and tree still have no apply
 step (Q-F1, Q-F2 open).
+
+## 14. FO-12: traffic and seasons lot effects (2026-12-04)
+
+Built, selftests pass, queue written and dry-run, NOT RUN in the game. Branch `feature/fo12-traffic-seasons-1204`, on top of
+§13 (a7125f54). Specs: docs/340 row FO-12 (gate: 4 repros PASS), docs/331 §4.6-§4.7, docs/350 §4.3 (X5), §6.7 (G-W rows),
+§6.8. EA bodies read 2026-12-04 (decompiled, not copied). No new switch: everything acts only on a lot `farobjlot` parked.
+
+### 14.1 Decision per case
+
+A park skips only the lot's own alarm manager (§9). So a world-driven effect (global task, event, native terrain layer)
+reaches a parked lot as EA writes it, and a timer it adds to the lot ends the park through Hook A's count check ("wake").
+Nothing below needed a model; the one systematic write the count check can miss got an explicit wake (§14.2).
+
+| Case | EA (read 2026-12-04) | Decision | Marker |
+|---|---|---|---|
+| Ambient traffic (`CarTaxiLightweight`, `LiteDriver`) | `TrafficManager.UpdateTrafficTask` (downtown worlds only) spawns per lot class, places the car on a road off screen and arms its one timer (`DriveAroundFor`, 0.5-1 h) right after; `LiteDriver` reserves and frees a commercial lot's `StreetParking` spot around each drive | live: never touches a parked lot's manager; cost already cut by `unseentraffic` | [verified] code; [inferred] a road point is on the world lot; repro `farobj-traffic-parked` checks it |
+| Taxis, carpools, school bus, service cars, food trucks | bring or fetch a Sim | wake: a Sim on or near the lot ends the park (boundary pass, pulse); a timer the car adds there ends it by the count | [verified] the Sim rule (FarObj.cs); [inferred] the cars' timers sit on the world lot |
+| Owned vehicles (cars, boats, bikes) of the active household | - | block: X5 vehicle row, the park is refused (the lot keeps FarLight) | [verified] selftest; in game pending (`farobj-vehicle-owned`) |
+| Owned vehicles of NPCs | no lot timer found; a park and FO-7's apply never touch a vehicle | live; the repro checks none vanishes or moves while its lot stays parked | [inferred] |
+| Nightly clean-up (`Lot.MagicallyCleanUp`, 3 AM via `LotManager.CleanUpLotsAndInventories`, every NPC lot) | throws away food, dishes and trash, removes puddles and burnt tiles, destroys `IDestroyOnMagicalCleanup` objects, then arms the 1-minute season kick (`ChangeSeason`) on the lot's manager | wake: promoted before the body (§14.2) | [verified] |
+| Seasonal decorations, festival objects | `ChangeSeason` -> `SeasonalLotMarker.UpdateSeason` swaps the season sets; the spring festival lot gets its `EggHuntController` | wake (the kick runs on the live lot) | [verified] |
+| Leaf piles | made only by a Sim raking; no timer; a season change makes them rotten through a `kSeasonTransition` listener | live | [verified] |
+| Leaves, snow and frost on terrain and objects, frozen ponds | native layers and global values (`World.SetLeaves`, `SnowLevel`, `FrostLevel`) | live, no lot state | [verified] leaf API; [inferred] snow / frost visuals |
+| Snowman | melts on the world event `kWorldFreezingOrMelting` | live | [inferred] from the member names |
+| Snow angel | `OnFadeAlarmCallback` on the lot: New -> Old (re-arm), then `AddPuddle` + destroy; no draw, no weather read except `AddPuddle`'s live `DisallowOutdoorPuddles` | ends the park on its tick (FO-4); not modelled (Q-T2) | [verified] |
+| Puddles (`PuddleManager`) | evaporation is a lot-manager timer with no owner (`AlwaysPersisted`); a spread re-times a neighbour with `SetNewAlarmTime` | a new puddle wakes (count); evaporation ends the park on its tick; not modelled (Q-T2) | [verified] |
+| Ice sculptures, melted heaps | melt-stage timers on the object | end the park on their tick | [inferred] from the names |
+| Frost on plants | dormancy has no setter: `UpdateVisuals` reads the live `FrostLevel` (docs/handoff/fo8-fo9-1204.md) | the plant's own daily timer ends the park; EA computes dormancy then | [verified]; Q-F1 open |
+
+### 14.2 Built
+
+- `FarObjModel.Wake` (pure): a parked lot leaves `FarHold`, its skipped rows are applied as on any promote, it keeps
+  `FarLight` and may park again on a later pass. A shadow would-park ends with nothing touched.
+- `FarTraffic.cs`: the `Lot.MagicallyCleanUp(bool, bool)` swap calls `Wake` before EA's body. Why: the clean-up throws away
+  the very objects FO-7 skips (an apply after that has nothing to apply to), and it can remove a puddle timer and add the
+  season kick in one call, so the timer count stays equal and the kick would fire late (`farobjLate`).
+- X5, vehicles: at the park (`FoJudge`), a lot holding a vehicle whose home is the active household's home lot, or an
+  ownable one that is not NPC-generated and has no home (scope unknown), is refused (`FarTrafficCore.HouseholdVehicle`).
+  Deviation from docs/350 §4.3: refused, not `Excluded` (the read is one lot query per park attempt, not per pass).
+  shortcut: a household vehicle that reaches a lot already parked is seen only after the lot promotes.
+- Refused parks whose blocking timer has no FO-6 model are counted by kind (`FarTrafficCore.KindOf`: Puddle, SnowAngel,
+  Sculpture, SeasonKick, Vehicle, Other): the data for Q-T2.
+- Not built: the traffic model of docs/331 §4.6 (`farobjtraffic`, Q-T1), a precipitation kind in the history ring (no
+  FO-12 case reads it; weather kind, temperature and frost are there since FO-5 / FO-7).
+
+### 14.3 Names, counters, tests
+
+- `Fixes.FarTrafficCheck(what)`: `counts`, `cleanup`, `puddle`, `traffic`, `vehicles`. Read-back line `fartraffic: ...`.
+- Counters 6090-6109 (`fixes-6090`), `kCounterSlots` 6200: `farobjWakeCleanup`, `farobjBlockHhVehicle`,
+  `farobjVehHhParked` (0), `farobjVehGone` (0), `farobjVehSeen`, `farobjTrafficAlarmParked` (0), `farobjTrafficErrors` (0),
+  `farobjBlockKind<Kind>` x 6; 6103-6109 spare.
+- Selftest `tools/selftest/farobj` (`FarTrafficTest.cs`): wake (applied first, record kept, FarHold released, shadow, no
+  second wake), the X5 truth table with four mutations it must catch, the kind table. Swapping `Wake` for a drop fails 2 cases.
+- Repros `farobj-season-cleanup-wake`, `farobj-season-puddle-wake`, `farobj-traffic-parked`, `farobj-vehicle-owned`; queue
+  `tools/harness/queues/fo12-1204.json` (4 jobs), build set `game-copy/fo12-1204/` (native from `fo89-1204`).
+- 4x or streamed world: the wake is per lot on EA's own call; the X5 read is one lot-scoped query per park attempt.
+
+### 14.4 Open (owner)
+
+- Q-T1: docs/331 §4.6's traffic model (skip a parked lot's spawn step, materialise cars later) changes how many cars reach
+  the viewer (cars from far lots drive to any commercial lot) and needs route points only EA computes. Keep traffic live
+  (today, with `unseentraffic`), or build it?
+- Q-T2: model the snow angel, puddle and sculpture timers (closed form, EA's callback replayed at promote)? Blockers: the
+  puddle timer has no owner (FO-7 skips only rows whose target is their live owner), and a replayed snow angel reads
+  today's `DisallowOutdoorPuddles`, not the one at its nominal tick. The `farobjBlockKind*` counts say whether it pays.
+- Q-T3: X5 beyond vehicles (household inventory objects placed in the world, reservations, stolen objects) is still
+  unbuilt.
