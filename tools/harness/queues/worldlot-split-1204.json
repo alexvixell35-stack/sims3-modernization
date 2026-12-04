@@ -50,7 +50,10 @@
             "ts3fixes: worldlotsplit: 60.0 s, passes 3412, row 1234.5 ms (20.57 ms/s) = sim 300.1 none 100.0 nonobj 200.0 object 50.0 lotless 30.0 roaming 5.0 pulses 400.0 rest 149.4; fires sim 120 none 40 nonobj 80 object 10 lotless 7 roaming 2; over 0, yielded 2 (>= 3.5 ms run), sum SUMFAIL"
           ]
         }
-      }
+      },
+      "scriptErrorsReport": [
+        "===== WishVariety (status|wish log)"
+      ]
     },
     {
       "id": "sv-worldlot-split",
@@ -96,7 +99,10 @@
             "ts3fixes: worldlotsplit: 60.0 s, passes 0, row 0.0 ms (0.00 ms/s) = sim 0.0 none 0.0 nonobj 0.0 object 0.0 lotless 0.0 roaming 0.0 pulses 0.0 rest 0.0; fires sim 0 none 0 nonobj 0 object 0 lotless 0 roaming 0; over 0, yielded 0 (>= 0.0 ms run), sum ok"
           ]
         }
-      }
+      },
+      "scriptErrorsReport": [
+        "===== WishVariety (status|wish log)"
+      ]
     }
   ]
 }
