@@ -74,7 +74,7 @@ namespace Ts3Fixes
         static readonly FM.ErrTable sFsRelDrift = new FM.ErrTable("relDrift", 0, 1, 3, 6, 15);
         static int sFsGen, sFsPassAt = -1, sFsPendAt, sFsHhCount, sFsSwitches = -1;
         static bool sFsTaskUp, sFsSaid, sFsDrift;
-        static long sFsNextPass, sFsNextSample, sFsNextVenues, sFsEaBelow40, sFsFriendHours, sFsDriftSkipped, sFsModelDrift, sFsEaDrift;
+        static long sFsNextPass, sFsNextSample, sFsNextVenues, sFsEaBelow40, sFsFriendHours, sFsDriftSkipped, sFsModelDrift, sFsEaDrift, sFsNeedLod;
         static Household sFsHh;
         static Sim sFsSel;
         static Lot sFsCamLot;  // the camera target's lot when no household Sim is on it: a viewer lot, not a near trigger
@@ -515,14 +515,25 @@ namespace Ts3Fixes
                 ulong c = unchecked((ulong)m.Commodity);
                 sn.Phase.Add(new KeyValuePair<ulong, int>(c, m.AutoUpdated ? (int)Math.Round(m.MotiveTimeDelta * 1000f) : FM.PhaseMilliHours(seed, ep, c)));
             }
+            // EA's VisitLot rule (docs/347 §2.3-§2.5): every Sim who knows the lot may come, liking only vetoes below 0, and
+            // the household lot takes about one autonomous visit start a day: each candidate gets an equal share of that
+            // slot, at most one visit in 3 days (v1 was 2 x best liking, docs/910 §3.2).
+            // shortcut: "knows the lot" = a relationship with a member; the 3 neighbour households are not added (docs/347 §2.2)
             Household act = Household.ActiveHousehold;
-            float best = 0f;
+            bool met = false, veto = false;
+            Dictionary<ulong, bool> known = new Dictionary<ulong, bool>();
             if (act != null) foreach (SimDescription h in act.SimDescriptions)
             {
-                Relationship rel = h != null ? Relationship.Get(d, h, false) : null;
-                if (rel != null && rel.LTR != null && rel.LTR.Liking > best) best = rel.LTR.Liking;
+                if (h == null) continue;
+                Relationship rel = Relationship.Get(d, h, false);
+                if (rel != null && rel.LTR != null) { met = true; if (rel.LTR.Liking < 0f) veto = true; }
+                foreach (Relationship o in Relationship.Get(h))
+                {
+                    SimDescription od = o != null ? o.GetOtherSimDescription(h) : null;
+                    if (od != null && od.Household != act) known[od.SimDescriptionId] = true;
+                }
             }
-            sn.VisitPm = (int)(best * 2f);  // [inferred first value: liking 50 = one visit in ten days], calibrated by FS-4
+            sn.VisitPm = met && !veto ? 1000 / Math.Max(3, known.Count) : 0;
             if (sFsDrift) foreach (Relationship rel in Relationship.Get(d))
             {
                 if (sn.Ltr.Count >= kFsLtrCap) break;
@@ -542,7 +553,7 @@ namespace Ts3Fixes
                 School sc = d.CareerManager != null ? d.CareerManager.School : null;
                 return sc != null && sc.IsAtWork ? FM.EaSchool : FM.EaVenue;
             }
-            if (lc == null || lc.IsWorldLot || s.IsRouting) return FM.EaTransit;
+            if (lc == null || lc.IsWorldLot) return FM.EaTransit;  // a route inside a lot is not transit (docs/910 §2.2)
             if (lc == d.LotHome) return FM.EaHome;
             return lc.IsCommunityLot ? FM.EaVenue : lc.IsResidentialLot ? FM.EaVisit : FM.EaOther;
         }
@@ -555,7 +566,8 @@ namespace Ts3Fixes
             Lot lc = s.LotCurrent;
             k[kFsSamples]++;
             t.State.Add(state, FsEaClass(s, d, lc));
-            Lot ml = r.Place != 0 ? LotManager.GetLot(r.Place) : null;
+            // a FarTransit place is the destination, not a point on the way: no place sample (docs/910 §2.3)
+            Lot ml = r.Place != 0 && state != FM.FarTransit ? LotManager.GetLot(r.Place) : null;
             if (ml != null)
             {
                 Vector3 c = ml.GetCenterPosition(), p = s.Position;
@@ -580,7 +592,10 @@ namespace Ts3Fixes
                 string name = m.Commodity.ToString();
                 FM.ErrTable e;
                 if (!t.Need.TryGetValue(name, out e)) t.Need[name] = e = new FM.ErrTable("need:" + name, 2, 5, 10, 20, 40);
-                e.Add((long)Math.Round(model), (long)Math.Round(m.Value));
+                // EA off the curve (high LOD while on screen) or on a phase it drew again after that: EA's camera-made
+                // LOD, which a hidden far Sim never has; counted, not compared (docs/910 §2.4, Motive.Update)
+                if (!m.AutoUpdated || Math.Abs(m.MotiveTimeDelta * 1000f - phase) > 1f) sFsNeedLod++;
+                else e.Add((long)Math.Round(model), (long)Math.Round(m.Value));
                 if (model < low) low = model;
                 if (m.Value < -40f) eaLow = true;
                 if (!sFsBelowSeen.Contains(name))
@@ -760,7 +775,7 @@ namespace Ts3Fixes
         {
             foreach (FsTabs t in new FsTabs[] { sFsNear, sFsHour }) { t.State.Clear(); t.Place.Clear(); t.Need.Clear(); t.PlaceLotN = t.PlaceLotSame = 0; }
             sFsRelDrift.Clear();
-            sFsModelDrift = sFsEaDrift = sFsDriftSkipped = sFsFriendHours = sFsEaBelow40 = 0;
+            sFsModelDrift = sFsEaDrift = sFsDriftSkipped = sFsFriendHours = sFsEaBelow40 = sFsNeedLod = 0;
         }
 
         // The totals, as lines of at most 470 characters (DiagLine's limit). The queue regexes read these exact texts.
@@ -784,7 +799,7 @@ namespace Ts3Fixes
             for (int i = 1; i < FM.kExcl; i++) b.Append(' ').Append(FM.kExclName[i]).Append(' ').Append(sFs.ExclN[i]);
             l.Add(b.ToString());
             l.Add("farsim: shadow needs " + why + ": goLiveBelow40 " + k[kFsBelow40] + " goLiveNeedMin " + k[kFsNeedMin] + " eaBelow40 " + sFsEaBelow40 + " curveBelowClamp " + k[kFsCurveBelowClamp]
-                + " goLiveDistress not-measured");
+                + " goLiveDistress not-measured lodSkipped " + sFsNeedLod);
             l.Add("farsim: shadow visits " + why + ": proposed " + n[FM.CVisitsProposed] + " handover " + n[FM.CVisitHandover] + " friendHours " + sFsFriendHours + " eaArrivals " + k[kFsEaVisits]
                 + " driftPairDays " + k[kFsPairDays] + " driftModel " + sFsModelDrift + " driftEa " + sFsEaDrift);
             return l;
