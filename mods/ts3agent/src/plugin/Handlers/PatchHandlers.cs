@@ -255,6 +255,12 @@ namespace Ts3Agent
                 for (int i = 0; i < sdi.Length; i++) r["simdescindex_" + sdi[i]] = c[1899 + i];
             }
             if (c.Length > 1535) { r["instprobe_events"] = c[1530]; r["instprobe_destroys"] = c[1531]; r["instprobe_startuponly"] = c[1532]; r["instprobe_lines_dropped"] = c[1533]; r["instprobe_errors"] = c[1534]; r["instprobe_native_on"] = c[1535]; }  // docs/325
+            if (c.Length > 4859) // docs/358 §11 (FO-6), FarObj.cs [4840-4859]: parks refused by the named class of the due timer; farobjModelVectorBad must stay 0
+            {
+                string[] fo6n = { "None", "Plant", "HarvestPlant", "ObjectSpawner", "Wildflower", "PreparedFood", "ServingContainer", "TrashPile", "FishingSpot", "FishTank", "PuddleManager", "Fire", "TreeOfProsperity", "MinorPet" };
+                for (int fo6i = 0; fo6i < fo6n.Length; fo6i++) r["farobjBlockBy" + fo6n[fo6i]] = c[4840 + fo6i];
+                r["farobjBlockUnread"] = c[4854]; r["farobjModelClasses"] = c[4855]; r["farobjModelVectorBad"] = c[4856];
+            }
             if (c.Length > 5199) // docs/358 §10 (FO-5), FarSidecar.cs [5192-5199]; farobjSaveWhileParked and farSidecarHouseholdRefused must stay 0
             {
                 r["farobjFlushLots"] = c[5192]; r["farobjSaveWhileParked"] = c[5193]; r["farSidecarLines"] = c[5194]; r["farSidecarHouseholdRefused"] = c[5195];

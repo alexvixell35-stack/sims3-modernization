@@ -70,6 +70,14 @@ namespace Ts3Fixes
         static long[] sFpDueBuf = new long[64], sFpPerBuf = new long[64];
         static int sFpCheck, sFpParkedHh;
 
+        // FO-6 counters [4840-4859] (docs/358 §11): 4840 + class = parks refused because a timer of that named class
+        // (FarObjClasses ids 1-13; 0 = no named model) was due soon; 4854 refusals whose callback was not readable;
+        // 4855 classes with a built model; 4856 the in-game model vector differed from the selftest's (must be 0).
+        const int kFm = 4840;
+        static readonly int[] sFmBlock = new int[FarObjClasses.kClasses];
+        static int sFmUnread, sFmVectorBad;
+        static FieldInfo sFmCallBack;
+
         static void ApplyFarObj()
         {
             // FO-4: the read-only path to a lot manager's armed timers (AlarmKillLog.cs reads the same Timer type)
@@ -78,6 +86,7 @@ namespace Ts3Fixes
             if (tm != null) { sFpDue = tm.GetField("AlarmDateAndTime"); sFpLen = tm.GetField("RepeatLength"); sFpRepeating = tm.GetProperty("Repeating"); sFpUnit = tm.GetProperty("UnitOfTime"); }
             sFpRead = sFpTimers != null && sFpDue != null && sFpLen != null && sFpRepeating != null && sFpUnit != null && sFpDue.FieldType == typeof(DateAndTime) && sFpLen.FieldType == typeof(float);
             if (!sFpRead) AppliedLog().Add("farobj: AlarmManager.mTimers or a Timer member not found, no lot parks (farobjlot has no effect)");
+            if (FarObjClasses.Vector() != FarObjClasses.kVector) { sFmVectorBad++; AppliedLog().Add("farobj: FO-6 model vector differs from the selftest's in this runtime"); }  // 4856, must be 0
             sFoSaved = typeof(Lot).GetField("mSavedData", kInstAll);
             sFoReactions = sFoSaved == null ? null : sFoSaved.FieldType.GetField("mReactions", kInstAll);
             sFoBrTime = typeof(ReactionBroadcaster).GetField("mTimeSinceLastSimulate", kInstAll);
@@ -479,6 +488,7 @@ namespace Ts3Fixes
                 // L5 (EP2: FarLotExempt on the tick of the park, after the pass's rows). A pass-through row means Hook A would not skip.
                 int n = FoReadTimers(lot);
                 if (FarObjModel.Park(id, now, SimClock.ConvertToTicks(FarObjModel.MinParkMin, TimeUnit.Minutes), sFpDueBuf, sFpPerBuf, n < 0 ? 0 : n, n >= 0, FarHoldCore.PassThroughs == 0 && !FarLotExempt(lot), sFoLotShadow)) st = FarObjModel.FarParked;
+                else if (FarObjModel.Get(id) != null && FarObjModel.Get(id).Block == FarObjModel.BSoon) FmBlockClass(lot);
             }
             sFoCounts[st]++;
         }
@@ -503,6 +513,28 @@ namespace Ts3Fixes
                 return n;
             }
             catch (Exception) { sFoErrors++; return -1; }
+        }
+
+        // FO-6 (docs/358 §11): a park refused because a timer is due soon, counted by the named model of that timer's
+        // callback (FarObjClasses.ClassOf). Read on a refusal only; RetryAt keeps the lot from asking before that timer fired.
+        // shortcut: a subclass of a named class (a pack's own Plant type) counts as none; map subclasses once a run shows them.
+        static void FmBlockClass(Lot lot)
+        {
+            int c = -1;
+            try
+            {
+                System.Collections.IDictionary d = sFpTimers.GetValue(lot.AlarmManager) as System.Collections.IDictionary;
+                object first = null;
+                long min = long.MaxValue;
+                if (d != null) foreach (object t in d.Values) { long due = ((DateAndTime)sFpDue.GetValue(t)).Ticks; if (due < min) { min = due; first = t; } }
+                if (sFmCallBack == null && first != null) sFmCallBack = first.GetType().GetField("CallBack");
+                Delegate cb = first == null || sFmCallBack == null ? null : sFmCallBack.GetValue(first) as Delegate;
+                Type ty = cb == null ? null : cb.Method.DeclaringType;
+                while (ty != null && ty.Name.StartsWith("<") && ty.DeclaringType != null) ty = ty.DeclaringType;  // an anonymous method's closure
+                if (ty != null) c = FarObjClasses.ClassOf(ty.Name);
+            }
+            catch (Exception) { sFoErrors++; }
+            if (c < 0) sFmUnread++; else sFmBlock[c]++;
         }
 
         // Hook A (FarHold.cs), every call for a manager whose lot row has the state flag. True = simulate it.
@@ -553,6 +585,14 @@ namespace Ts3Fixes
                 {
                     ulong s = FarObjModel.SeedObj(0x9c41d2e07b53a611UL, 6493412208435789842UL, 1111198233795652UL, 1), d = FarObjModel.Draw(s, 0x21, 1834200, 0);
                     r = "seed " + s.ToString("x16") + ", draw " + d.ToString("x16") + ", range " + FarObjModel.Range(d, 100);
+                }
+                else if (what == "models")
+                {
+                    ulong h = FarObjClasses.Vector();
+                    if (h != FarObjClasses.kVector) sFmVectorBad++;
+                    r = "vector " + h.ToString("x16") + (h == FarObjClasses.kVector ? " ok" : " DIFFERS") + ", built " + FarObjClasses.BuiltCount + ", blocks by class";
+                    for (int i = 0; i < FarObjClasses.kClasses; i++) if (sFmBlock[i] != 0) r += " " + FarObjClasses.Names[i] + " " + sFmBlock[i];
+                    r += ", unread " + sFmUnread;
                 }
                 else if (what == "foreign")
                 {
@@ -619,6 +659,8 @@ namespace Ts3Fixes
             c[kFp] = FarObjModel.ParkedLots; c[kFp + 1] = FarObjModel.ParkedHigh; c[kFp + 2] = FarObjModel.Parks; c[kFp + 3] = FarObjModel.Promotes; c[kFp + 4] = FarObjModel.PromoteDue; c[kFp + 5] = FarObjModel.PromoteWrite;
             c[kFp + 6] = FarObjModel.HhParked; c[kFp + 7] = sFpParkedHh; c[kFp + 8] = FarObjModel.Orphans; c[kFp + 9] = FarObjModel.Late; c[kFp + 10] = FarHoldCore.ForeignRelease;
             c[kFp + 11] = FarObjModel.BlockSoon + FarObjModel.BlockRows + FarObjModel.BlockRead + FarObjModel.BlockHold;
+            for (int i = 0; i < FarObjClasses.kClasses; i++) c[kFm + i] = sFmBlock[i];
+            c[kFm + 14] = sFmUnread; c[kFm + 15] = FarObjClasses.BuiltCount; c[kFm + 16] = sFmVectorBad;
             c[kFo + 23] = sFoOwed.Count; c[kFo + 27] = sFoPassUsMax; c[kFo + 28] = FarObjModel.Drops; c[kFo + 40] = sFoCatchUp; c[kFo + 41] = sFoTimerResets;
         }
 

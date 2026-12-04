@@ -320,3 +320,66 @@ Specs: docs/350 §9.4, §12, §14 (`[Diag] FarObjShadow`), D6; docs/343 §3, §8
   trip, `HouseholdToo=1`, second world).
 - 4x or streamed world: the flush is one pass over the records (docs/350 §9.4 keeps the full flush for EA worlds; the
   paged-lot save is Atlas's). The block is capped: 512 H lines, 256 E lines.
+
+## 11. FO-6: named models, closed form and seeded (2026-12-04)
+
+Built, selftests pass, queue written and dry-run, NOT RUN in the game. Branch `feature/fo6-models-1204`, on top of §10.
+Specs: docs/350 §6.2, §7.1, §8, §13.1-§13.2 (D2, D5, D9, D11); docs/331 §4.4-§4.9; docs/340 row FO-6. EA bodies read
+2026-12-04 (decompiled, not copied).
+
+### 11.1 What is built
+
+`FarObjClasses.cs`: one pure function per class, `Eval(row, tuning, J6 input, lot, to)`, integer only, that advances
+the object row to `to` and logs each edge (nominal tick, object id, class-local from / to) into a hash through
+`FarObjModel.TraceMix` (a lot line hashes exactly as FO-4's; an object line also mixes its object id).
+
+| Class (docs/350 §6.2 row) | Model | Draws | What EA does that the model computes |
+|---|---|---|---|
+| `Plant` + `HarvestPlant` (1, 2) | seeded day loop | `autoGrow` 0x11, `yield` 0x12, `quality` 0x13, `fadeDays` 0x14 | a parked lot is never the active household's, so EA runs the auto-grow path: daily 05:00 + jitter, frost dormancy (J6), revive, weeds / fertilizer / water / progress reset, 50 % stage step or harvest delete; harvest entry creates the yield, a delete timer in 1-2 days (tuning), fade end 1 min later sets Mature |
+| `ObjectSpawner` (3) | seeded chain | `spawnDelay` 0x20, `spawnOk` 0x21 | spawn roll every 0.5-3 h (90 %) below capacity 5, delete of the oldest untaken item every 3 h at capacity |
+| `Wildflower` (4) | closed form | none (the jitter is EA's own field) | 10 days, then the flower's 2-5 day jitter, then fade + destroy; winter restarts the jitter |
+| `PreparedFood` (5) | closed form | none | spoil stages Bad, Foul, Putrid, Horrifying every 8 h (cake 24 h) x fridge multiplier |
+| `ServingContainer*` (6) | closed form | none | dirty 45 / 90 min after eating, once |
+| `TrashPile`, `LitterPile` (7) | closed form | none | Old at 30 min, Ancient 90 min later; litter stink once at 60 min |
+| `FishingSpot` (8) | closed form | none | daily depletion / active / inactive hours |
+| `TreeOfProsperity` (12) | seeded | `fruit` 0x48 (new slot) | next fruit every `kHoursToTreeReset` from a 5-entry array, EA reshuffles it with RandomUtil (docs/350 said "no draws": wrong); Abundance only in its hour range or with a wishing well |
+
+Tests (`tools/selftest/farobj`, `FarObjClassTest.cs`): per class a golden vector over 30 sim days, D2 (twice, same
+hash), D5 (one Eval against hourly steps, 1 / 3 / 30 days) and a mutation the golden vector must catch; D9 regex over
+the model source; D11 (1,339 sites, every N-* class mapped). `FarObjClasses.Vector()` is checked against the pinned
+value at load in the game's runtime (`farobjModelVectorBad`, must be 0).
+
+### 11.2 What a park still does, and why
+
+The live park is unchanged: it ends on its first due timer (§9.2) and EA fires the timer. A park may skip a due timer
+only when its class has a model AND the model's result is applied at promote. Applying is FO-7 (docs/350 §9.2 steps
+2-4: fields through EA's setters, events in order, timers Rearm / Remove, compaction, fallback), so no row skips yet.
+Also owed before a row skips: the object-row reader at park (J4 fields per class, J11 answers: fridge, indoor, wishing
+well, auto-grow lot) and the J5 tuning reader, both EA-side; frost in the history ring (FO-5 samples season, weather
+and temperature only).
+
+Wired today, read only: on a park refused because a timer is due soon, the callback of that timer is read and counted
+by its named class (`farobjBlockBy<Class>`): the share of refusals each model removes once FO-7 exists. Queue
+`fo6-model-blocks-1204` (1 job, shadow) reads it. No new switch: everything runs under `farobjlot` /
+`farobjlotshadow`; `farobjfire` stays for the fire model.
+
+### 11.3 Not built (FO-6 remainder, see docs/handoff/fo6-models-1204.md)
+
+- `FishTank` / `FishBowlBase` (row 9), `PuddleManager` (10), `Fire` / `Fireplace` / `FireManager` (11, `farobjfire`),
+  `MinorPet` (13, docs/348 Q3 open).
+- D10 writer lists (no-gaps duty per class): needs an IL field-writer scan over the three gameplay assemblies
+  (`DescWriterScan.cs` reads one field set; a general one is not built).
+- Leafless-visual dormancy flip of `Plant`; the non-auto-grow path (water, weeds, death by performance: owned
+  properties, which never park); `HarvestPlant` subclasses' slot sets; EA's Gaussian shape (ours: mean of 4 uniforms,
+  FO-13 calibrates).
+- Edge log order: the hash runs in evaluation order, so one object's edges are canonical; the (tick, lot, object)
+  sort of docs/350 §13.1 over a lot belongs to FO-7's go-near log.
+
+### 11.4 Names, counters, tests
+
+- `Fixes.FarParkCheck("models")`: vector, built classes, blocks by class.
+- Counters 4840-4859 (`fixes-4840`, outside the contributor range: owner approval pending): 4840 + class id
+  `farobjBlockBy<Class>` (0 = no named model), 4854 `farobjBlockUnread`, 4855 `farobjModelClasses`, 4856
+  `farobjModelVectorBad` (0), 4857-4859 spare.
+- Selftest `tools/selftest/farobj` (models, D9, D11); queue `tools/harness/queues/fo6-model-blocks-1204.json`, build
+  set `game-copy/fo6-1204/`.
