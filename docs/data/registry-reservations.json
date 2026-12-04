@@ -11196,6 +11196,15 @@
       "by": "alexvixell35-stack",
       "what": "bridgeguard (BridgeGuard.cs; first built as carseatbridge), contributor range, reserved by hand: free in source and registry",
       "at": "2026-12-02T16:00:00.000Z"
+    },
+    {
+      "id": "fixes-4255",
+      "kind": "fixes",
+      "from": 4255,
+      "to": 4258,
+      "by": "Dalexlol",
+      "what": "dognospot (DogNoSpot.cs) 4255-4258, reserved by hand in the 4240-4339 gap: no 4255-4258 in main source, registry rows, reservations or open PR diffs",
+      "at": "2026-12-04T15:00:00.000Z"
     }
   ]
 }

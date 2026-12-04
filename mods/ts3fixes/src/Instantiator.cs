@@ -588,6 +588,8 @@ namespace Ts3Fixes
         [Tunable] public static float kAlibiWalkTailM = 10f;  // alibiwalk: metres of the route's last walking path the Sim still walks
         [Tunable] public static bool kFollowVeh = true;   // followveh (docs/886): a Sim already deleted is dropped from a trip's follower list before the game picks the group leader (EA NullReferenceException in Sim.GetOwnedAndUsableVehicle); NPC trips
         [Tunable] public static bool kFollowVehHh = true;   // followvehhh (docs/886): the same for trips with a household or selectable Sim
+        [Tunable] public static bool kDogNoSpot = false;   // dognospot (DogNoSpot.cs, default off): an NPC dog whose autonomous DogDig found no grass, dirt or sand spot on the lot is not offered DogDig on that lot for 120 sim-minutes
+        [Tunable] public static bool kDogNoSpotHh = false;   // dognospothh: the same for household and selected dogs (unknown scope counts as household)
         [Tunable] public static bool kCleanDefer = true;   // cleandefer (docs/686 §45): an NPC's own pick to clean a toilet ends quietly while other Sims wait for that toilet (line, queued, claimed, household bladder need); ordered cleans and toilets deferred 120 sim-min are cleaned (CleanDefer.cs)
         [Tunable] public static bool kCleanDeferHh = true;   // cleandeferhh: the same for household and selected Sims
         [Tunable] public static bool kCleanDeferLog = false;  // cleandeferlog: one ts3native.log line per deferred, would-be, ordered or capped clean

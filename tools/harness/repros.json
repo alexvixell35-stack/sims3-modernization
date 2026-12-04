@@ -71971,6 +71971,86 @@
     ]
   },
   {
+    "id": "dognospot-check",
+    "switches": [
+      "dognospot",
+      "dognospothh"
+    ],
+    "bug": "Sim.DogDig.Definition.Test for an autonomous pick runs only the pet fatigue test; DogDig.Run asks FindGoodLocationNearby for a grass, dirt or sand spot and returns false before any route when the lot has none, and nothing remembers it (no route failed), so autonomy offers DogDig again at once: 2694 no-spot searches of about 25 ms each in 24 one-hour SV/BP natural jobs 12-02..12-04.",
+    "fix": "ts3fixes DogNoSpot.cs: dognospot (NPC dogs) / dognospothh (household and selected dogs), default off",
+    "save": "any world (pure check)",
+    "note": "DogNoSpotCheck 'run' runs the fix's row code on a throwaway id pair (an id no object has, removed after) and the NPC / household decisions under the live switches, with controls (another lot, expired row, player's dig, other interaction, scope off); it also needs both host swaps live (FibNearbyHook, AutonomyFailCooldownHook). 'result' shows counters 4255-4258. Natural play: SV or BP 60 min, counters 4090/4091 and fglnonescan 'DogDigHole ... no spot on the lot' lines, off vs on.",
+    "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'.",
+    "steps": [
+      {
+        "cmd": "patches",
+        "args": {
+          "dognospot": false,
+          "dognospothh": false
+        },
+        "note": "off first",
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DogNoSpotCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "waitS": 2,
+        "note": "off: EA's path"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "dognospot": true,
+          "dognospothh": true
+        },
+        "note": "on",
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DogNoSpotCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "waitS": 2,
+        "note": "on: the fix"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DogNoSpotCheck",
+          "args": [
+            "result"
+          ]
+        }
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "dognospot": false,
+          "dognospothh": false
+        },
+        "note": "back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "dognospot": false,
+          "dognospothh": false
+        }
+      }
+    ]
+  },
+  {
     "id": "bubblebar-pipe-null",
     "bug": "BubbleBar+BlowBubbles.Run uses the pipe prop (SetHiddenFlags) before its null check, so a pipe that was not created throws a NullReferenceException instead of EA's StandardExit/return false (docs/555 §7)",
     "fix": "ts3fixes BubblePipeGuard.cs: bubblepipeguard (default off), docs/555 §7",
