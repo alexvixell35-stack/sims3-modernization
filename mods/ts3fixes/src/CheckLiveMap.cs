@@ -203,6 +203,7 @@ namespace Ts3Fixes
                 case "farobjlight": return EpLive(typeof(FoLotHook), 0);
                 case "farobjpulseprobe": return EpLive(typeof(FoLotHook), 0);
                 case "farobjshadow": return EpLive(typeof(FoLotHook), 0);
+                case "farsimoneinst": return EpLive(typeof(FiInstHook), 1);
                 case "farthestsorted": return EpLive(typeof(FarthestLotHook), 1);
                 case "fastreftable": return EpLive(typeof(RefTableHook), 0);
                 case "fearfaintundo": return EpLive(typeof(B12FfHook), 1, "sFfJig", sFfJig, null);
