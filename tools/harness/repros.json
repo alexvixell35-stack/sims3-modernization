@@ -178446,8 +178446,8 @@
   },
   {
     "id": "sibfix-force",
-    "bug": "Siblings of proven fixes (docs/905 leads, docs/906). Reproduced: OccultImaginaryFriend+AcceptOfferToTurnReal.Cleanup skips base, so a Sim reset during its Run route keeps the Run walk style. Not reproduced (kept as evidence): the use-list leads (the reset also resets the object in use), hopscotch / slide queue heads, shared leaf tile, AbsorbPuddle blocked puddle.",
-    "fix": "ts3fixes SibFix.cs: turnrealwalk (default off), docs/906 §2",
+    "bug": "Siblings of proven fixes (docs/905 leads, docs/950). Reproduced: OccultImaginaryFriend+AcceptOfferToTurnReal.Cleanup skips base, so a Sim reset during its Run route keeps the Run walk style. Not reproduced (kept as evidence): the use-list leads (the reset also resets the object in use), hopscotch / slide queue heads, shared leaf tile, AbsorbPuddle blocked puddle.",
+    "fix": "ts3fixes SibFix.cs: turnrealwalk (default off), docs/950 §2",
     "save": "any world with a vacant lot; EPs: World Adventures, Generations, Seasons, University Life",
     "note": "SibFixCheck drives EA's own interactions on a 4-Sim household (Ada, Ben YA; Cal, Dee children); the 'cleanup' op forces each lead's state at the cut and calls EA's Cleanup, 'reset' resets Ada. Driver: sibfix-drive.sh (runs folder), BLOCKS selects blocks.",
     "expect": "off: cleanup/after 'run walk style STILL REQUESTED' for AcceptOfferToTurnReal, result 'left, switch off' 1. on: 'walk style released', result 'walk styles released 1'. errors 0, repro errors 0. The use-list leads show STILL ON only in the forced 'cleanup' step; reportafter shows Ben off the station's use list in both arms (not reproduced).",

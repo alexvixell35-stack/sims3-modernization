@@ -14,10 +14,10 @@ using Sims3.SimIFace;
 
 namespace Ts3Fixes
 {
-    // Sibling fixes of the docs/905 leads (docs/906): the same defects as proven fixes, in other EA classes. Every switch
+    // Sibling fixes of the docs/905 leads (docs/950): the same defects as proven fixes, in other EA classes. Every switch
     // default off. Counters 5600-5659 (5602-5604 used, 5650 repro errors; the rest spare). Forced repros: SibFixCheck (SibFixCheck.cs), repro sibfix-force.
     //
-    // turnrealwalk [verified, decompiled; forced repro docs/906 §2]: OccultImaginaryFriend+AcceptOfferToTurnReal.Run requests
+    // turnrealwalk [verified, decompiled; forced repro docs/950 §2]: OccultImaginaryFriend+AcceptOfferToTurnReal.Run requests
     //   the Run walk style for its route to the jig (RequestWalkStyle, the interaction's helper) and takes it back only after
     //   DoRoute returns. Its Cleanup override never calls base.Cleanup, whose CleanupWalkStyleRequests releases what the helper
     //   holds; a reset during that route runs only Cleanup (InteractionQueue.OnReset), and Sim.DoReset leaves the walk-style

@@ -20,7 +20,7 @@ using Sims3.SimIFace;
 
 namespace Ts3Fixes
 {
-    // Forced repros of the docs/905 sibling leads (docs/906). Test set-up and read-outs only: every step drives EA's own
+    // Forced repros of the docs/905 sibling leads (docs/950). Test set-up and read-outs only: every step drives EA's own
     // interactions (CreateInstance + InteractionQueue.Add, or EA's own StandardEntry / Cleanup on an instance) and reads
     // their state; nothing here is a fix. Sims by first name in the active household (the repro makes them).
     //   "cleanup"    every cleanup lead: an instance of the EA interaction on the active Sim and its target, put in the state
