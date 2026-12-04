@@ -116990,7 +116990,7 @@
           ]
         },
         "waitS": 40,
-        "mustMatch": "farsim: shadow started, model v1",
+        "mustMatch": "farsim: shadow started, model v\\d+",
         "note": "live driver up; about 30 one-minute passes"
       },
       {
@@ -117040,7 +117040,7 @@
           ]
         },
         "waitS": 40,
-        "mustMatch": "farsim: shadow started, model v1",
+        "mustMatch": "farsim: shadow started, model v\\d+",
         "note": "a fresh machine (not stood down)"
       },
       {
@@ -187473,7 +187473,7 @@
           ]
         },
         "waitS": 40,
-        "mustMatch": "farsim: shadow started, model v1",
+        "mustMatch": "farsim: shadow started, model v\\d+",
         "note": "live driver up; about 30 one-minute passes"
       },
       {
@@ -187548,7 +187548,7 @@
           ]
         },
         "waitS": 40,
-        "mustMatch": "farsim: shadow started, model v1",
+        "mustMatch": "farsim: shadow started, model v\\d+",
         "note": "live driver up; about 30 one-minute passes"
       },
       {
@@ -187623,7 +187623,7 @@
           ]
         },
         "waitS": 40,
-        "mustMatch": "farsim: shadow started, model v1",
+        "mustMatch": "farsim: shadow started, model v\\d+",
         "note": "live driver up; about 30 one-minute passes"
       },
       {
@@ -187698,7 +187698,7 @@
           ]
         },
         "waitS": 40,
-        "mustMatch": "farsim: shadow started, model v1",
+        "mustMatch": "farsim: shadow started, model v\\d+",
         "note": "live driver up; about 30 one-minute passes"
       },
       {
@@ -187773,7 +187773,7 @@
           ]
         },
         "waitS": 40,
-        "mustMatch": "farsim: shadow started, model v1",
+        "mustMatch": "farsim: shadow started, model v\\d+",
         "note": "live driver up; about 30 one-minute passes"
       },
       {
@@ -187848,7 +187848,7 @@
           ]
         },
         "waitS": 40,
-        "mustMatch": "farsim: shadow started, model v1",
+        "mustMatch": "farsim: shadow started, model v\\d+",
         "note": "live driver up; about 30 one-minute passes"
       },
       {
@@ -187923,7 +187923,7 @@
           ]
         },
         "waitS": 40,
-        "mustMatch": "farsim: shadow started, model v1",
+        "mustMatch": "farsim: shadow started, model v\\d+",
         "note": "live driver up; about 30 one-minute passes"
       },
       {
@@ -195157,9 +195157,10 @@
   {
     "id": "farsim-trace-pair",
     "regexCases": {
-      "farsim: shadow started, model v1": {
+      "farsim: shadow started, model v\\d+": {
         "match": [
-          "farsim: shadow started, model v1"
+          "farsim: shadow started, model v1",
+          "farsim: shadow started, model v2"
         ],
         "noMatch": [
           "farsim: shadow not started: switches farsim False farsimshadow False",
@@ -195204,7 +195205,7 @@
           ]
         },
         "waitS": 1,
-        "mustMatch": "farsim: shadow started, model v1",
+        "mustMatch": "farsim: shadow started, model v\\d+",
         "note": "FAILS unless the shadow task started"
       },
       {
@@ -195248,9 +195249,10 @@
   {
     "id": "farsim-trace-record",
     "regexCases": {
-      "farsim: shadow started, model v1": {
+      "farsim: shadow started, model v\\d+": {
         "match": [
-          "farsim: shadow started, model v1"
+          "farsim: shadow started, model v1",
+          "farsim: shadow started, model v2"
         ],
         "noMatch": [
           "farsim: shadow not started: switches farsim False farsimshadow False",
@@ -195296,7 +195298,7 @@
           ]
         },
         "waitS": 1,
-        "mustMatch": "farsim: shadow started, model v1",
+        "mustMatch": "farsim: shadow started, model v\\d+",
         "note": "FAILS unless the shadow task started"
       },
       {
@@ -195341,9 +195343,10 @@
   {
     "id": "farsim-trace-replay",
     "regexCases": {
-      "farsim: shadow started, model v1": {
+      "farsim: shadow started, model v\\d+": {
         "match": [
-          "farsim: shadow started, model v1"
+          "farsim: shadow started, model v1",
+          "farsim: shadow started, model v2"
         ],
         "noMatch": [
           "farsim: shadow not started: switches farsim False farsimshadow False",
@@ -195390,7 +195393,7 @@
           ]
         },
         "waitS": 1,
-        "mustMatch": "farsim: shadow started, model v1",
+        "mustMatch": "farsim: shadow started, model v\\d+",
         "note": "FAILS unless the shadow task started"
       },
       {
