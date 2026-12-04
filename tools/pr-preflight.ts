@@ -45,7 +45,7 @@ const reservations = (t: string | null): { id: string; kind: string; from: numbe
 };
 
 // Registry rows of one table: [from, to] slot ranges (fixes) or versions (native), keyed by the row's line text.
-function registryRows(t: string | null) {
+export function registryRows(t: string | null) {
   const L = (t ?? '').split(/\r?\n/), fixes = new Map<string, [number, number]>(), native = new Map<string, number>();
   const [fs, fe] = section(L, FIX_HEAD), [ns, ne] = section(L, NAT_HEAD);
   for (let i = fs; i >= 0 && i < fe; i++) { const r = fixRow(L[i]); if (r && !/^\| \*\*/.test(L[i])) fixes.set(L[i].trim(), r as [number, number]); }
