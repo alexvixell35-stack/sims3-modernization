@@ -98,7 +98,7 @@ namespace Ts3Fixes
     //   whatever the last one did), a RunAround that ends succeeded after failed sub-paths, LookOutWindow (above).
     //   Limit: the refusal lasts kAfcLenMin even when the way opens earlier (a moved object), also for a need object;
     //   the player's own commands are never refused.
-    //   Harness check: AfcHhCheck ("push", "result"), repros afc-hh-force and afc-hh-natural.
+    //   Harness check: AfcHhCheck ("push", "result", "window N"), repros afc-hh-force and afc-hh-natural.
     // In memory only (never saved), capped, cleared at world quit and load.
     // Counters [1360] autonomous offers refused, [1361] would have been refused (switch off), [1362] route failures recorded,
     // [1363] cooldowns started, [1364] route failures of a household, selected or unknown-scope Sim not recorded, [1365] errors, [1366] route failures of a
@@ -158,7 +158,8 @@ namespace Ts3Fixes
             return null;
         }
 
-        static long AfcWin() { if (sAfcWin <= 0) sAfcWin = SimClock.ConvertToTicks(kAfcWinMin, TimeUnit.Minutes); return sAfcWin; }
+        static float sAfcWinMin = kAfcWinMin;  // kAfcWinMin unless a harness check changed it (AfcHhCheck "window", test only)
+        static long AfcWin() { if (sAfcWin <= 0) sAfcWin = SimClock.ConvertToTicks(sAfcWinMin, TimeUnit.Minutes); return sAfcWin; }
         static long AfcLen() { if (sAfcLen <= 0) sAfcLen = SimClock.ConvertToTicks(kAfcLenMin, TimeUnit.Minutes); return sAfcLen; }
 
         static AfcRow AfcFind(List<AfcRow> rows, object def, ulong target)
@@ -316,12 +317,12 @@ namespace Ts3Fixes
                 if (one && sAfcLogged < kAfcLines)
                 {
                     sAfcLogged++;
-                    DiagLine("routefail autonomyfailcooldown: " + who + ": 2 failed routes within " + kAfcWinMin + " sim-minutes" + last + " for " + kAfcLenMin + " sim-minutes");
+                    DiagLine("routefail autonomyfailcooldown: " + who + ": 2 failed routes within " + sAfcWinMin + " sim-minutes" + last + " for " + kAfcLenMin + " sim-minutes");
                 }
                 if (all && sAfcLogged < kAfcLines)
                 {
                     sAfcLogged++;
-                    DiagLine("routefail autonomyfailcooldown: " + who + ": failed routes on " + AfcDefRow.kDistinct + " different targets within " + kAfcWinMin + " sim-minutes" + last + " on all targets for " + kAfcLenMin + " sim-minutes");
+                    DiagLine("routefail autonomyfailcooldown: " + who + ": failed routes on " + AfcDefRow.kDistinct + " different targets within " + sAfcWinMin + " sim-minutes" + last + " on all targets for " + kAfcLenMin + " sim-minutes");
                 }
             }
             catch (Exception) { PatchCounters()[1365]++; }
@@ -330,21 +331,34 @@ namespace Ts3Fixes
         // Harness check (test only, agent reflect_call), on the active Sim's lot:
         //   push    queues EA's MopBurntTiles on every household Sim there as an autonomy pick (search type Autonomy, so its
         //           failed MopBurnt continuation counts on it); BurntTileCheck's push has search type None and never counts
-        //   result  counters 1360-1365 and 6180-6183
+        //   result  counters 1360-1365 and 6180-6183, and the rows a failure can stop at before it is recorded (1368, 1369, 1374)
+        //   window N  test only: the failure window in sim-minutes, 0 = kAfcWinMin again. plan-loops-1204: at the harness's game
+        //           speed the household's own failing MopBurnt picks came 6.4 and 23.8 sim-hours apart (ticks in the log), never
+        //           twice in kAfcWinMin, and EA's queue refused every push (13 of 13 over all runs); push now names EA's test result
         public static object AfcHhCheck(string what)
         {
             int[] c = PatchCounters();
             if (what == "result")
                 return "autonomyfailcooldownhh: refused 6180=" + c[6180] + ", would 6181=" + c[6181] + ", cooldowns 6182=" + c[6182] + ", all targets 6183=" + c[6183]
                     + ", household failures 1364=" + c[1364] + ", errors 1365=" + c[1365] + ", npc refused 1360=" + c[1360] + ", npc cooldowns 1363=" + c[1363]
+                    + ", npc recorded 1362=" + c[1362] + ", after a locked door 1368=" + c[1368] + ", hidden head 1369=" + c[1369] + ", not from a search 1374=" + c[1374] + ", window " + sAfcWinMin + " sim-minutes"
                     + " (switches " + (ShortcutOn("autonomyfailcooldown") ? "on" : "off") + " / hh " + (ShortcutOn("autonomyfailcooldownhh") ? "on" : "off") + ")";
-            if (what != "push") return "autonomyfailcooldownhh <push|result>";
+            if (what.StartsWith("window "))
+            {
+                int m;
+                if (!int.TryParse(what.Substring(7), out m) || m < 0) return "autonomyfailcooldownhh window <sim-minutes, 0 = default>";
+                sAfcWinMin = m > 0 ? m : kAfcWinMin;
+                sAfcWin = 0;  // AfcWin reads it again
+                return "autonomyfailcooldownhh: failure window " + sAfcWinMin + " sim-minutes" + (m > 0 ? " (test only)" : " (default)");
+            }
+            if (what != "push") return "autonomyfailcooldownhh <push|result|window N>";
             Sim sim = Sim.ActiveActor;
             Lot lot = sim != null ? sim.LotCurrent : null;
             if (lot == null || lot.IsWorldLot) return "autonomyfailcooldownhh check: no active Sim on a lot";
             InteractionDefinition def = Sim.MopBurntTiles.Singleton as InteractionDefinition;
             if (def == null) return "autonomyfailcooldownhh check: MopBurntTiles is not an InteractionDefinition";
             int n = 0, skipped = 0, noIa = 0, refused = 0;
+            string why = "";
             foreach (Sim s in lot.GetSims())
             {
                 if (s == null || s.Household != sim.Household || s.IsPet) { skipped++; continue; }
@@ -353,10 +367,22 @@ namespace Ts3Fixes
                 InteractionInstance ii = def.CreateInstanceFromParameters(ref p);
                 if (ii == null) noIa++;
                 else if (s.InteractionQueue.Add(ii)) n++;
-                else refused++;
+                else { refused++; why += " " + AfcTestName(ii); }
             }
             return "autonomyfailcooldownhh: MopBurntTiles queued as an autonomy pick for " + n + " household Sims on lot " + lot.LotId.ToString("X")
-                + " (skipped " + skipped + ", no instance " + noIa + ", queue refused " + refused + ")";
+                + " (skipped " + skipped + ", no instance " + noIa + ", queue refused " + refused + (why.Length > 0 ? ":" + why : "") + ")";
+        }
+
+        // EA's queue refuses an instance whose Test fails (InteractionQueue.InsertInteraction) and keeps the result to itself.
+        static string AfcTestName(InteractionInstance ii)
+        {
+            try
+            {
+                InteractionInstanceParameters ip = ii.GetInteractionParameters();
+                GreyedOutTooltipCallback cb = null;
+                return ii.InteractionDefinition.Test(ref ip, ref cb).ToString();
+            }
+            catch (Exception e) { return e.GetType().Name; }
         }
 
         // made by an autonomy search (EA's origin label, header); an unreadable instance counts as one (the old behaviour)

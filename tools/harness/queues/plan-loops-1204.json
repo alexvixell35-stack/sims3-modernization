@@ -6,7 +6,7 @@
  "jobs": [
   {
    "id": "sv-afc-hh-force",
-   "note": "[est 12 min] afc-hh-force: autonomyfailcooldownhh on, burnttilefloor and mopunreachable off, three pushes of MopBurntTiles as an autonomy pick 20 s apart. Pass = the household cooldown line in the log, afchh_cooldowns >= 1, afchh_refused >= 1, afchh_errors 0.",
+   "note": "[est 14 min] afc-hh-force: autonomyfailcooldownhh on, burnttilefloor and mopunreachable off, the failure window 2880 sim-minutes for this repro (AfcHhCheck window, test only), the household's own failing MopBurnt picks, three pushes as a probe. Pass = the household cooldown line in the log, afchh_cooldowns >= 1, afchh_refused >= 1, afchh_errors 0.",
    "asi": "game-copy/plan-loops-1204/ts3native.asi",
    "iniBase": "game-copy/plan-loops-1204/ts3native.ini",
    "fixesPackage": "game-copy/plan-loops-1204/ts3fixes.package",
@@ -36,7 +36,7 @@
      "repros": [
       {
        "id": "afc-hh-force",
-       "minutes": 4
+       "minutes": 6
       }
      ]
     }
@@ -53,7 +53,7 @@
    "logRequire": {
     "^ts3native 0[.]36[.]311-m1203m ": 1,
     "^ts3fixes: settings on: (.*, )?kAutonomyFailCooldown(, |$)": 1,
-    "^ts3fixes: routefail autonomyfailcooldown: .*: 2 failed routes within 60 sim-minutes \\(last [A-Za-z]+\\), household, autonomous offers refused for 120 sim-minutes$": 1
+    "^ts3fixes: routefail autonomyfailcooldown: .*: 2 failed routes within 2880 sim-minutes \\(last [A-Za-z]+\\), household, autonomous offers refused for 120 sim-minutes$": 1
    },
    "logForbid": {
     "^FAIL( |$)": 0
@@ -315,13 +315,14 @@
     "ts3fixes: settings on: kAutonomyFailCooldownHh, kShuffleboardBcast"
    ]
   },
-  "^ts3fixes: routefail autonomyfailcooldown: .*: 2 failed routes within 60 sim-minutes \\(last [A-Za-z]+\\), household, autonomous offers refused for 120 sim-minutes$": {
+  "^ts3fixes: routefail autonomyfailcooldown: .*: 2 failed routes within 2880 sim-minutes \\(last [A-Za-z]+\\), household, autonomous offers refused for 120 sim-minutes$": {
    "match": [
-    "ts3fixes: routefail autonomyfailcooldown: Sim One, MopBurntTiles via MopBurnt on Sim 0x1F2E3D4C: 2 failed routes within 60 sim-minutes (last FailedBecauseNoDestinationSpecified), household, autonomous offers refused for 120 sim-minutes"
+    "ts3fixes: routefail autonomyfailcooldown: Sim One, MopBurntTiles via MopBurnt on Sim 0x1F2E3D4C: 2 failed routes within 2880 sim-minutes (last FailedBecauseNoDestinationSpecified), household, autonomous offers refused for 120 sim-minutes"
    ],
    "noMatch": [
     "ts3fixes: routefail autonomyfailcooldown: Sim One, GoHome on Lot 0x1F2E3D4C: 2 failed routes within 60 sim-minutes (last FailedBecauseNoPathToDestination), autonomous offers refused for 120 sim-minutes",
-    "ts3fixes: routefail autonomyfailcooldown: Sim One, MopBurntTiles via MopBurnt on Sim 0x1F2E3D4C: 2 failed routes within 60 sim-minutes (last RouteFailed), household, autonomous offers would be refused (household, switch off) for 120 sim-minutes"
+    "ts3fixes: routefail autonomyfailcooldown: Sim One, MopBurntTiles via MopBurnt on Sim 0x1F2E3D4C: 2 failed routes within 60 sim-minutes (last RouteFailed), household, autonomous offers would be refused (household, switch off) for 120 sim-minutes",
+    "ts3fixes: routefail autonomyfailcooldown: Sim One, MopBurntTiles via MopBurnt on Sim 0x1F2E3D4C: 2 failed routes within 60 sim-minutes (last FailedBecauseNoDestinationSpecified), household, autonomous offers refused for 120 sim-minutes"
    ]
   }
  }
