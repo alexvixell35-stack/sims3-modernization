@@ -73,6 +73,7 @@ const TARGET_VARS: Record<string, string> = {
   'EpBatch5bLogic.cs:sSoType': 'Sims3.Gameplay.ActorSystems.BuffSoakedPet+ShakeWaterOff',
   'StoreBatch1Logic.cs:sVfType': 'VoodooDoll+TransformSim',
   'EpBatch1bLogic.cs:sGpType': 'Sims3.Gameplay.Objects.Appliances.MakeGourmetFoodForPet',
+  'CarpoolMiss.cs:sCmPickup': 'Sims3.Gameplay.Objects.Vehicles.CarpoolManager+CarpoolData+DoCarpoolPickupAndDropoff',
   'BowlingLane.cs:sBlLane': 'BowlingLane', 'BowlingLane.cs:sBlBowl': 'BowlingLane+BowlInBowlingLane', 'CleanFlag.cs:pitPutAway': 'FirePit+PutAway',
 };
 // reviewed in docs/242: hooks that may have no stub

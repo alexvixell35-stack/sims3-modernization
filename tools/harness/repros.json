@@ -183063,6 +183063,162 @@
     ]
   },
   {
+    "id": "carpoolmisshh-check",
+    "switches": [
+      "carpoolmisshh"
+    ],
+    "bug": "A household Sim whose carpool / school bus ride fails before the Sim holds the car (route to the car fails), or whose car never reaches the lot, gets no other push to work that day: EA skips the go-to-work alarm for carpool Sims (docs/962)",
+    "fix": "ts3fixes CarpoolMiss.cs: carpoolmisshh (default off), docs/962",
+    "save": "any world (pure check)",
+    "note": "BUILT from code + log evidence, not yet run in game. CarpoolMissCheck 'run' evaluates the rule (CarpoolMissCore.Rider) with controls and names the EA members; 'result' shows the counters. The hooks are installed only when the package has kCarpoolMissHh True: the line says so when they are not, and counters 6920-6928 move only in such a build.",
+    "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'. errors +0.",
+    "steps": [
+      {
+        "cmd": "patches",
+        "args": {
+          "carpoolmisshh": false
+        },
+        "note": "off first",
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.CarpoolMissCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "note": "off: EA's rule"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "carpoolmisshh": true
+        },
+        "note": "on",
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.CarpoolMissCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "note": "on: the fix's rule"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.CarpoolMissCheck",
+          "args": [
+            "result"
+          ]
+        }
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "carpoolmisshh": false
+        },
+        "note": "back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "carpoolmisshh": false
+        }
+      }
+    ]
+  },
+  {
+    "id": "sureshotkeep-check",
+    "switches": [
+      "sureshotkeep"
+    ],
+    "bug": "CareerEventManager.CancelAllActiveEvents (a Sim stops being selectable) nulls the unsaved SureShotEvent reference; nothing restores it before the next load, so the career's sure-shot event never rolls again that session (docs/963)",
+    "fix": "ts3fixes SureShotKeep.cs: sureshotkeep (default off), docs/963",
+    "save": "any world (pure check)",
+    "note": "BUILT from code, not yet run in game. SureShotKeepCheck 'run' evaluates the rule with controls; 'census' counts careers in the loaded world whose manager has lost the reference (read-only); 'result' shows the counters. The hook is installed only when the package has kSureShotKeep True.",
+    "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'. errors +0.",
+    "steps": [
+      {
+        "cmd": "patches",
+        "args": {
+          "sureshotkeep": false
+        },
+        "note": "off first",
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SureShotKeepCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "note": "off: EA's rule"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SureShotKeepCheck",
+          "args": [
+            "census"
+          ]
+        },
+        "note": "read-only world census"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "sureshotkeep": true
+        },
+        "note": "on",
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SureShotKeepCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "note": "on: the fix's rule"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SureShotKeepCheck",
+          "args": [
+            "result"
+          ]
+        }
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "sureshotkeep": false
+        },
+        "note": "back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "sureshotkeep": false
+        }
+      }
+    ]
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",

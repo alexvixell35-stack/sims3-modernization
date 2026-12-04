@@ -1,0 +1,16 @@
+rules:
+  - id: service-car-arrival-gates-everything
+    languages: [csharp]
+    severity: WARNING
+    message: >
+      The whole pickup sits inside `if (the service car reached the lot)`. When the drive fails the method ends and
+      the Sims that were waiting for the car are told nothing. If the car is their only trigger (carpool and school
+      bus riders have no go-to-work alarm, docs/962) they stay where they are. Check what else moves the riders.
+    patterns:
+      - pattern-either:
+          - pattern: |
+              if (CarNpcManager.Singleton.DriveToLotInServiceCarWithinTime(...)) { ... }
+          - pattern: |
+              if (CarNpcManager.Singleton.DriveToLotInServiceCar(...)) { ... }
+      - pattern-not: |
+          if (CarNpcManager.Singleton.$M(...)) { ... } else { ... }
