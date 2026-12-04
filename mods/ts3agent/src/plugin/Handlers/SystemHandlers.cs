@@ -32,6 +32,7 @@ namespace Ts3Agent
             RegisterBoatNoPathRepro(); // BoatNoPathReproHandlers.cs, docs/851
             RegisterRouteStorm(); // RouteStormHandlers.cs, docs/668
             RegisterSimHealth(); // SimHealthHandlers.cs: soak health census
+            RegisterInvariants(); // InvariantsHandlers.cs: run-end invariants (docs/918)
             RegisterInteractionSweep(); // InteractionSweepHandlers.cs, docs/268
             RegisterFightOrphan(); // FightOrphanHandlers.cs, repro ip-fight-orphan
             RegisterSimResetAlarms(); // SimResetAlarmsHandlers.cs, repro sim-reset-alarms (docs/357)

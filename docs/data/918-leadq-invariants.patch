@@ -1,0 +1,97 @@
+diff --git a/tools/harness/lead-queue.ts b/tools/harness/lead-queue.ts
+index 05e39da5..733abe61 100644
+--- a/tools/harness/lead-queue.ts
++++ b/tools/harness/lead-queue.ts
+@@ -26,6 +26,7 @@
+ // Outcome log (docs/data/lead-outcomes.jsonl, docs/901 §4.8): one row per lead worked; a verdict other than no-repro sets the
+ // lead's state; a second no-repro sets `difficult` (the agent stops there).
+ import assert from 'node:assert/strict';
++import { leadKey, type Row as InvRow } from './invariants.ts';
+ import { appendFileSync, existsSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
+ import { execFileSync } from 'node:child_process';
+ import { homedir } from 'node:os';
+@@ -47,7 +48,7 @@ export const FAMILIES: Family[] = [
+   { id: 'engine-lock', title: 'Engine lock waits (sim thread behind the route worker or main)', kinds: /^lock$/, shared: 'RO clones / snapshot reads of the routing data (docs/918 readers)' },
+   { id: 'native-exception', title: 'Native exceptions', kinds: /^exception$/, key: /^native /, shared: 'crash-ledger signature buckets + [EaCrashFixes] guards' },
+   { id: 'script-exception', title: 'Managed exceptions and resets', kinds: /^(exception|reset|errortrap)$/, shared: 'known-script-errors signatures + one forced repro per signature' },
+-  { id: 'dead-ref', title: 'Dead references and census growth (leaks)', kinds: /^(etderef|growth)$/, shared: 'deadrefsweep phases + leak_census slots; fix at the holder, not per object type' },
++  { id: 'dead-ref', title: 'Dead references and census growth (leaks)', kinds: /^(etderef|growth|invariant)$/, key: /^(dead_\w+|growth|etderef): /, shared: 'deadrefsweep phases + leak_census slots; fix at the holder, not per object type' },
+   { id: 'rising', title: 'Log lines that rise over a run (loops, leaks or spreading state)', kinds: /^rising$/, shared: 'run-end invariant rider (docs/901 §4.4) names the owner; then the family of that owner' },
+   { id: 'pets', title: 'Pets and animals', key: /Pet|Dog|Cat(?!ch)|Horse|Puppy|Kitten|Stray|Litter|Scratch|Hunt|Saddle|HorseStall|BoxStall|Gallop|Dismount|Unicorn|Deer|Raccoon|Bird|Lizard|Rodent|Snake|Turtle|Minor|Critter|Herd|Animal/, shared: 'one species-aware reachability answer (petfloor / petlock / petrelax) used by every pet route' },
+   { id: 'water', title: 'Boats, houseboats, swimming, shoreline', key: /Boat|Houseboat|Swim|Pool|Ocean|ScubaDive|DiveLot|Scuba|Shore|Mermaid|Gangway|Surf|Wade|Snorkel|WaterTaxi|Windsurf|Sail|Kelp|Fish(?!Bowl)/, shared: 'water reachability memo (boattaximemo / houseboatlegmemo / WaterScanTable) + land-first rule' },
+@@ -60,11 +61,12 @@ export const FAMILIES: Family[] = [
+   { id: 'social-sync', title: 'Socials, sync waits and paired activities', kinds: /^(syncwait|synclock)$/, key: /Social|Chat|Tag|Catch|Pillow|WooHoo|Convers|Greet|Kiss|Hug|Dance|Play(With|Game)|Game|Chess|Foosball|Darts|Juice|Toast|Party|Wedding|Date|Meet|Follow|Talk|Flirt|Fight|Spar|Tutor|Train|Read(To|ing)|Carry|Tuck|Feed|PickUp|PutDown|Hold|Push|GiveFlowers|Autograph|Harass|Birthday|ShowVideos|TimeOut|Abduct/, shared: 'syncwait deadline + socialreach / pairsnap; one partner-wait helper with the shared 2.5 s grace' },
+   { id: 'object-use', title: 'Using an object: view, read, watch, play, tend, turn on (route to an object)', key: /View|Read|Book|Watch|Jam|Play|Window|Critique|TurnOn|TurnOff|Tend|Garden|Rake|Telescope|Stars|Piano|Guitar|Instrument|Perform|Laptop|Computer|Phone|Photo|Paint|Easel|Homework|Newspaper|Recycle|Ghost|Story|HangOut|Sculpt|(?<![a-z])Art|Plant|Harvest|Collect|Toy|TV|Stereo|Radio|Music|Listen|Bonfire|Fireplace|Aquarium|HotTub|Hottub|Trampoline|Swing|Workout|Treadmill|Yoga|Meditat|Shop|Browse|Tinker|Invent|Write|Study|Experiment|Contemplate|Snowman|Dumpster|KickOver|Inspect|Shuffleboard|Dartboard|Robot|Use[A-Z]|Adjust/, shared: 'the F1 reach answer (reachcache + NoPathMemo + autonomyfailcooldown, docs/901 §5) asked before the route plan' },
+   { id: 'npc-roam', title: 'Walk-abouts and reactions (go here, wander, react, haunt)', key: /GoHere|RouteAway|RouteToSim|Wander|Haunt|Scare|React|ComeAndSee|Streak|Leader|GoOutside|NPC|Walk|Jog|Stroll|Patrol|Flee|RunAround|Explore|Loiter|Heckle|Cheer|LayDown|PassOut|Joyride|Costume|Wait$|Join|Exit|PutAway/, shared: 'one goal check for free-form walks (camsafe snap off screen, no re-plan to the same failed spot)' },
+-  { id: 'stuck', title: 'Stuck Sims, holds and failure spam', kinds: /^(stuck|held|rfspam|reserved)$/, shared: 'autonomyfailcooldown + watchdog; invariant checks name the Sim before a soak ends' },
++  { id: 'stuck', title: 'Stuck Sims, holds and failure spam', kinds: /^(stuck|held|rfspam|reserved|invariant)$/, key: /^(stuck|route_still|boxed|hidden|in_use|line|reserved): /, shared: 'autonomyfailcooldown + watchdog; invariant checks name the Sim before a soak ends' },
+   { id: 'other', title: 'Everything else', shared: '-' },
+ ];
+ const KIND_ONLY = /^(hitch|lock|exception|reset|errortrap|etderef|growth|rising)$/;
+-export const familyOf = (i: { kind: string; key: string }): Family => FAMILIES.find(f => (f.kinds?.test(i.kind) ?? false) && (!f.key || f.key.test(i.key) || !/^exception$/.test(i.kind))
++// a family's key filters its kinds only for `exception` and `invariant` (docs/918: one kind, the check in the key)
++export const familyOf = (i: { kind: string; key: string }): Family => FAMILIES.find(f => (f.kinds?.test(i.kind) ?? false) && (!f.key || f.key.test(i.key) || !/^(exception|invariant)$/.test(i.kind))
+   || (!f.kinds || /syncwait|synclock/.test(String(f.kinds))) && !!f.key && !KIND_ONLY.test(i.kind) && f.key.test(i.key)) ?? FAMILIES[FAMILIES.length - 1];
+ 
+ // Bucket hygiene before the rollup (the "bucket spray" rule of crash bucketing: volatile text in a key splits one bug into many).
+@@ -217,6 +219,29 @@ export function hitchLeads(runsDir: string, modeOf: Map<string, Run['mode']>, lo
+   return { leads: [...out.values()], rows: seen.size, load, unknown };
+ }
+ 
++// Run-end invariant rows (docs/918): <runs>/phase-*/invariants.jsonl and <runs>/spool/taken/*/invariants.jsonl (spool.ts close;
++// queue.ts writes <job>-invariants.jsonl into its probe-out/queue folder, outside <runs>). Rows with a by-design reason are
++// left out. Kind `invariant`, key `<check>: <interaction | object type | field>` (invariants.ts leadKey).
++export function invariantLeads(runsDir: string, modeOf: Map<string, Run['mode']>): { leads: Lead[]; rows: number; files: number } {
++  const files: [string, string][] = [];
++  if (existsSync(runsDir)) for (const d of readdirSync(runsDir)) if (/^phase-/.test(d) && existsSync(join(runsDir, d, 'invariants.jsonl'))) files.push([d, join(runsDir, d, 'invariants.jsonl')]);
++  const taken = join(runsDir, 'spool', 'taken');
++  if (existsSync(taken)) for (const d of readdirSync(taken)) if (existsSync(join(taken, d, 'invariants.jsonl'))) files.push([d, join(taken, d, 'invariants.jsonl')]);
++  const out = new Map<string, Lead>(); let rows = 0;
++  for (const [run, f] of files) for (const ln of readFileSync(f, 'utf8').split('\n')) {
++    let r: InvRow;
++    try { r = JSON.parse(ln); } catch { continue; }
++    if (r.design) continue;
++    rows++;
++    const key = leadKey(r), id = 'invariant|' + key, m = modeIx(modeOf.get(run) ?? 'on');
++    let l = out.get(id);
++    if (!l) out.set(id, l = newLead('invariant', key, String(r.interaction ?? r.object ?? r.what ?? r.check).split(/[ .(]/)[0], `${run}: ${r.sim ?? ''} ${r.object ?? ''} ${r.detail ?? ''}`.replace(/\s+/g, ' ').trim()));
++    l.events[m]++;
++    if (!l.runNames.includes(run)) { l.runNames.push(run); l.runs[m]++; }
++  }
++  return { leads: [...out.values()], rows, files: files.length };
++}
++
+ // ---- static queue join (~/dev/ts3-runs/scan-queue.txt: tool|rule|file|method TAB score ...) ----
+ export type StaticHit = { key: string; rule: string; cls: string; method: string; score: number; hot?: boolean };
+ export function readStatic(file: string): StaticHit[] {
+@@ -357,6 +382,10 @@ function selfCheck() {
+   assert.equal(fam('syncwait', 'ShowVideos / partner X: timeout'), 'social-sync');
+   assert.equal(fam('rfspam', 'ViewObjects: NoPathToDestination'), 'object-use');  // same interaction as its route fails
+   assert.equal(fam('rfspam', 'Frobnicate: NoPathToDestination'), 'stuck');
++  assert.equal(fam('invariant', 'line: Fridge'), 'facility'); // the object's own family first, as any route lead
++  assert.equal(fam('invariant', 'boxed: no interaction'), 'stuck');
++  assert.equal(fam('invariant', 'dead_held: Ts3Agent.Handlers.sHeldSims'), 'dead-ref');
++  assert.equal(fam('etderef', 'Door held by Lot.mDoors'), 'dead-ref');
+   assert.equal(fam('routefail', 'ViewObjects target Sculpture: NoPathToDestination'), 'object-use');
+   assert.equal(fam('routejob', 'GhostWander target Lot: result 16'), 'object-use');   // Ghost (stories, haunts) first
+   assert.equal(fam('routejob', 'RouteAway target Sim: result 16'), 'npc-roam');
+@@ -450,8 +479,9 @@ else {
+   let xml = 0;
+   if (existsSync(userDir)) for (const f of readdirSync(userDir).filter(x => /^ScriptError_.*\.xml$/.test(x))) { scanErrorTrap(cs[2], f, readFileSync(join(userDir, f), 'utf8')); xml++; }
+   const hl = hitchLeads(runsDir, modeOf, lh);
++  const il = invariantLeads(runsDir, modeOf);
+   const state = readState();
+-  const all = leads(cs, knownWords(ROOT), state, n, hl.leads);
++  const all = leads(cs, knownWords(ROOT), state, n, [...hl.leads, ...il.leads]);
+   if (values.seed) {
+     const prs: Pr[] = JSON.parse(values.prs ? readFileSync(values.prs, 'utf8')
+       : execFileSync('gh', ['pr', 'list', '-R', UPSTREAM, '--author', 'alexvixell35-stack', '--state', 'all', '--limit', '1000', '--json', 'number,title,state'], { encoding: 'utf8', windowsHide: true }));
+@@ -464,7 +494,7 @@ else {
+     const hot = joinStatic(all, readStatic(join(runsDir, 'scan-queue.txt')));
+     const rows = rollup(values.family ? all.filter(l => l.family === values.family) : all, Number(values.top ?? (values.family ? 40 : 8)));
+     const shown = values.family ? all.filter(l => l.family === values.family) : all;
+-    const head = `${runs.length} logs (${n[0]} fixes-on, ${n[1]} default, ${n[2]} player) + ${xml} ErrorTrap reports + ${hl.rows} hitch rows (${hl.load} load-screen frames dropped, ${hl.unknown} from logs no longer on disk); `
++    const head = `${runs.length} logs (${n[0]} fixes-on, ${n[1]} default, ${n[2]} player) + ${xml} ErrorTrap reports + ${hl.rows} hitch rows (${hl.load} load-screen frames dropped, ${hl.unknown} from logs no longer on disk) + ${il.rows} invariant rows from ${il.files} runs; `
+       + `${all.length} issue keys: ${all.filter(l => !l.state).length} open, ${all.filter(l => l.state === 'mentioned').length} mentioned, ${all.filter(l => l.state && l.state !== 'mentioned').length} with a state row; `
+       + `${all.filter(l => l.fixedBy).length} with a fixed-by hint, ${all.filter(l => l.suspect).length} suspects; ${hot} hot static hits`;
+     const body = render(rows, head, all.filter(l => l.state === 'claimed'), renderLeads(shown, Number(values.leads ?? 30)));

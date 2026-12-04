@@ -332,6 +332,7 @@ import { pending as modsPending, restoreMods, snapshotMods } from './mods-restor
 import { directLoadProof, parseLoadSplit } from './load-split.ts';
 import { dayFails } from './story-day.ts';
 import { load as loadRun, type Run } from './freeze-report.ts';
+import { invariantsBaseline, runInvariants } from './invariants.ts';
 import { describePin, gameCpus, pinConfig, pinStatePending, restorePins, restoreSweep, startPinner, startSweep, sweepNote, sweepStatePending, type PinOpts } from './pin.ts';
 import { earlyNoise, rowsOf, startMachineLoad, summarize as loadSummary } from './machine-load.ts';
 import { jsonlRows, queueFile, rowTiming, timingText } from './run-verdict.ts';
@@ -4047,6 +4048,9 @@ for (const [n, j] of jobs.entries()) {
     const why0 = noOurs(j) ? '' : hookFailLine(existsSync(LOG) ? readFileSync(LOG, 'latin1') : '') || routeHookState(jobIniText, await get('native'));
     if (why0 && why0 !== 'wait') throw new Error(why0);
     row.memory.before = await get('memory');
+    // run-end invariants (docs/918): the run start's alarm / broadcaster / listener numbers; no world, no baseline
+    const worldJob = !!j.save && j.save !== 'menu' && !j.run.menuMemory;
+    if (worldJob) log(`${j.id}: ${await invariantsBaseline(agent)}`);
     const resetMax = !!j.ini?.['Verify.Enabled'];
     const c0 = await get(resetMax ? 'native?vfresetmax=1' : 'native'); // read first, then the [Verify] maxima start again
     const gate = counterGate(c0, j.minCounters);
@@ -4263,6 +4267,12 @@ for (const [n, j] of jobs.entries()) {
     } else {
       row.exitCode = row.memory.before ? 0 : 1;
       row.verdict = [row.memory.before ? `menu memory after ${j.run.menuMemory?.waitS ?? 60} s${row.rngDraws ? ` (draws ${row.rngDraws.map((d: unknown) => typeof d === 'number' ? d.toFixed(6) : '?').join(' ')})` : ''}` : 'FAIL: /memory did not answer'];
+    }
+    // run-end invariants (docs/918): stuck, orphaned and dead-held state, one row each, into <job>-invariants.jsonl (a note,
+    // never a FAIL: lead-queue.ts reads the rows); skipped when the game is gone (quitsGame, crash)
+    if (worldJob && gameRunning()) {
+      const inv = await runInvariants(agent, OUT, `${queueName}-${date}-${j.id}`, `${queueName}-${date}-${j.id}-`);
+      row.invariants = inv.line; row.verdict.push(`note: ${inv.line}`); log(`${j.id}: ${inv.line}`);
     }
     row.memory.after = afterRun?.mem ?? await get('memory');
     const c1 = afterRun?.native ?? await get('native');
