@@ -36,6 +36,7 @@ namespace Ts3Fixes
                 case "autslicetime": return EpJoin(EpLive(typeof(ArmLotCacheHook), 0), EpLive(typeof(ArmPairHook), 0));
                 case "awardkeep": return EpLive(typeof(AwardKeepHook), 1);
                 case "awkwardscience": return EpLive(typeof(B12AsHook), 1, "sAsOwner", sAsOwner, null);
+                case "babywaitcap": return EpLive(typeof(BwcHook), 1);
                 case "backoff": return EpLive(typeof(RouteBackoffHook), 4);
                 case "badsecretkey": return EpLive(typeof(BSxHook), 1);
                 case "bakesaleseller": return EpLive(typeof(BakeSaleHook), 3, "sBstNpc", sBstNpc, null);
@@ -115,6 +116,7 @@ namespace Ts3Fixes
                 case "cleandeferhh": return EpLive(typeof(CdHook), 1);
                 case "cleandeferlog": return EpLive(typeof(CdHook), 1);
                 case "cleanflag": return EpJoin(EpLive(typeof(CfBasketHook), 0), EpLive(typeof(CfPitHook), 0));
+                case "cleanpetwait": return EpLive(typeof(CpwHook), 1);
                 case "cleanupvfx": return EpLive(typeof(B12CvHook), 1, "sCvList", sCvList, null);
                 case "combojob": return EpJoin(EpJoin(EpJoin(EpLive(typeof(ComboJobHook), 1), EpLive(typeof(ComboJobMapTagHook), 1)), EpLive(typeof(ComboOppHook), 2)), EpLive(typeof(ComboOppTestHook), 4));
                 case "comboopp": return EpJoin(EpJoin(EpLive(typeof(ComboOppHook), 2), EpLive(typeof(ComboOppListenerHook), 1, "sRhListenerTargets", sRhListenerTargets, null, "sRhEventTarget", sRhEventTarget, null)), EpLive(typeof(ComboOppTestHook), 4));
@@ -255,6 +257,7 @@ namespace Ts3Fixes
                 case "hauntedumbrella": return EpLive(typeof(HauntedUmbrellaHook), 0, "sHuFlag", sHuFlag, typeof(bool));
                 case "heartbrokenbcast": return EpLive(typeof(HbBcastHook), 1);
                 case "hhcleanupdup": return EpLive(typeof(BHhCleanupHook), 1, "sHdNpc", sHdNpc, null, "sHdNpc", sHdNpc, "static", "sHdLotHome", sHdLotHome, null, "sHdTourist", sHdTourist, null, "sHdTourist", sHdTourist, "static");
+                case "hhcreatecap": return EpLive(typeof(HcHook), 6);
                 case "hhsearchprobe": return EpJoin(EpLive(typeof(AutPushHook), 0), EpLive(typeof(AutQueueHook), 0));
                 case "hiddenroomspawn": return EpJoin(EpJoin(EpLive(typeof(HrCornersHook), 1), EpLive(typeof(HrCreateHook), 1)), EpLive(typeof(HrResetHook), 1));
                 case "holidaylights": return EpLive(typeof(BHlHook), 1, "sHlAlarm", sHlAlarm, null, "sHlAlarm", sHlAlarm, "static", "sHlWith", sHlWith, null, "sHlWith", sHlWith, "static", "sHlLots", sHlLots, null, "sHlLots", sHlLots, "static", "sHlPulse", sHlPulse, typeof(int), "sHlPulse", sHlPulse, "static", "sHlPulse", sHlPulse, null);

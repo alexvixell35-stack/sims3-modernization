@@ -414,7 +414,7 @@ namespace Ts3Fixes
             public static void MermaidOrig() { } // Household.DestroyMermaidHousehold
             public static void ServobotHook() { try { ServobotOrig(); } finally { sSdi.Note(); } }
             public static void ServobotOrig() { } // Household.DestroyServobotHousehold
-            public static void TravelerHook() { try { TravelerOrig(); } finally { sSdi.Note(); } }
+            public static void TravelerHook() { try { if (HcOn()) HcCreate(6); else TravelerOrig(); } finally { sSdi.Note(); } }  // hhcreatecap (HhCreateCap.cs)
             public static void TravelerOrig() { } // Household.CreatePreviousTravelerHousehold
         }
 

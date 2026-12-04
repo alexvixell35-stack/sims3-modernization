@@ -1,7 +1,7 @@
 # 958. Loop-logic hunt in hot EA code with CodeQL, Roslyn, ast-grep and the Roslyn walker
 
-2026-12-04. Static only: no switch built and no game run, because no hit survived the hand check as a bug on a hot path
-(§4). Goal: find loop-logic bugs (no exit, O(n²), first-item exits, collection changed while walked, repeated scans,
+2026-12-04. Static pass: no hit survived the hand check as a bug on a hot path (§4). Follow-up the same day (§7): three
+default-off switches for the three freeze leads of §5, built from the decompiled code, not yet run in game. Goal: find loop-logic bugs (no exit, O(n²), first-item exits, collection changed while walked, repeated scans,
 per-tick spins) in EA gameplay code that runs often and that docs/604 (hot list), docs/905 (sibling rules) and the
 `Patch(...)` set do not cover yet, with different tools than the last pass (semgrep on five fix shapes).
 
@@ -95,3 +95,32 @@ python3 -I tools/static/loophunt-rank.py --an <an> --repo . --decode <db> --repo
 ```
 `<an>` is `game-copy/analysis`; all outputs stay there (they quote EA names and lines). The analyzers run with the
 docs/550 project layout and `loophunt-analyzers.globalconfig`.
+
+## 7. Freeze-lead fixes (follow-up, 2026-12-04): built from code, not yet run in game
+
+The user has seen unexplained freezes, so the three wait leads of §5 got default-off fixes under the policy "build from the
+code and data we have; do not block on the forced repro". Each adds only the missing exit to a wait EA wrote without one and
+leaves every wait that EA leaves exactly as EA does. Their pure wait rules sit in `LoopExitCore.cs`; the offline self-check
+`tools/selftest/loophunt` (93 checks, ok) proves for every input that (a) where EA's loop leaves, the fix leaves the same
+way, (b) the fix sleeps only where EA sleeps, (c) a stuck state EA never leaves ends within the cap, at once on a cancel, and
+where EA throws on a missing partner the fix ends the wait. Counters 5780-5794 (docs/registry.md).
+
+| Switch | EA wait [verified, decompiled] | Missing exit added | Normal path | Proof status |
+|---|---|---|---|---|
+| `hhcreatecap` (`HhCreateCap.cs`; `kHhCreateCapYields` 600) | `Household.Create{Npc,Tourist,Pet,Alien,Mermaid,Servobot,PreviousTraveler}Household`: a second caller sleeps `while (sX == null)`; a `Create()` or `Name` setter that throws leaves `sCreatingX` true and the field null, so every later caller sleeps forever | creator clears the flag in a `finally` (exception still propagates); a waiter that sees the flag cleared without a household, or still set after the cap, creates it itself | field set or no creator: EA's statements | built from code, not yet run in game; forced repro `hhcreatecap-force` queued |
+| `cleanpetwait` (`CleanPetWait.cs`; `kCleanPetWaitMinutes` 60) | `Counter+Clean.Run`: after `ShooOff`, `while (pet queue has JumpOffObject) Sleep(5)`, no cancel test, no cap; a player cancel does not end it | a cancel of the cleaner (`ExitReason.CancelExternal`) or the cap ends the clean (false, as EA's later `Target.InUse` test would); a pet still on after its jump-off ends it the same way instead of a second shoo and wait | no pet: EA's body only; pet jumps off: the same shoo, idle and wait, then EA's body | built from code, not yet run in game; forced repro `cleanpetwait-force` queued |
+| `babywaitcap` (`BabyWaitCap.cs`; `kBabyWaitCapMinutes` 180) | `Hospital+CreateBabyWith.AfterExitingRabbitHole`: `while (partner.SimInRabbitHolePosture) Sleep(0)`, no cancel, no cap, no null test; runs after every `InRabbitHole`, also its early `return false` exits | a cancel, a missing partner (EA throws) or the cap ends the wait; the rest of EA's body (liking update, `GoHome` with followers, `GoInsideLot`) then runs as EA wrote it | partner out: EA's body unchanged | built from code, not yet run in game; forced repro `babywaitcap-force` queued |
+
+How likely each is [inferred]: in EA's normal flow all three waits end (the creator finishes, the jump-off runs in seconds,
+the partner's `BeForcedToMakeBabyWith` ends with its 41-minute stage). Each freeze needs a second failure first: a throw
+inside `Household.Create()` (a broken mod or a script error in a household constructor hook), a pet jump-off that stays
+queued without running, or a partner held in a rabbit-hole posture by something else. The caps are hard ceilings far above
+the normal wait, so they also apply to household Sims: they only trip in a stuck state, where the player could not end the
+wait before. `MakeBaby`'s own wait is bounded (it ends when the queue drops the instance) and is not changed.
+
+Forced repros (`tools/harness/repros.json`, save "any world (pure check)", off then on, verdict lines BROKEN / FIXED):
+`hhcreatecap-force` sets the exact state a throwing creator leaves (servobot field null, flag set) and calls the real
+`CreateServobotHousehold` through the swap. `cleanpetwait-force` and `babywaitcap-force` cannot build a stuck pet or
+hospital scene in a pure check, so they run the fix's wait (CpwWait; the PartnerWait rule) on a held stuck input with a
+5 sim-minute cap against EA's loop shape: they prove the exit under game timing and that the swap is live, not the scene.
+All three are queued as one slot-spool job (`s1452-loophunt`).
