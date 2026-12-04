@@ -954,6 +954,8 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
     <kFglnMemoHh value="False" />
     <kFglnAdjRoom value="False" />
     <kFglnAdjRoomHh value="False" />
+    <kFglnSaneAny value="False" />
+    <kFglnSaneAnyHh value="False" />
     <kFglnNearSpot value="False" />
     <kFglnNearSpotMargin value="4" />
     <kFollowerLastTry value="True" />

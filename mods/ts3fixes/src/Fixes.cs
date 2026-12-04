@@ -2419,6 +2419,8 @@ namespace Ts3Fixes
                 case "fglnmemo": return Instantiator.kFglnMemo;  // FglFamily.cs (docs/931): FindGoodLocationNearby spot cache + failure memo per object, lot, start tile (NPC tasks), off
                 case "fglnmemohh": return Instantiator.kFglnMemoHh;  // FglFamily.cs: fglnmemo for household, selected and unknown Sims too, off
                 case "fglnadjroom": return Instantiator.kFglnAdjRoom;  // FglFamily.cs (docs/931): EA bug, the adjoining-rooms stage searches from the start room, not the object room (NPC tasks), off
+                case "fglnsaneany": return Instantiator.kFglnSaneAny;  // FglFamily.cs (docs/931): before EA's constraint-free "anywhere" stage, one lot search with Routable kept (PreferEmptyTiles / StayInRoom dropped), NPC tasks, off
+                case "fglnsaneanyhh": return Instantiator.kFglnSaneAnyHh;  // FglFamily.cs: fglnsaneany for household, selected and unknown Sims too, off
                 case "fglnadjroomhh": return Instantiator.kFglnAdjRoomHh;  // FglFamily.cs: fglnadjroom for household, selected and unknown Sims too, off
                 case "fglinboundhh": return Instantiator.kFglInBoundHousehold;  // FglInBound.cs (docs/682): fglinbound for household and selected Sims too, off
                 case "fireleftover": return Instantiator.kFireLeftover;

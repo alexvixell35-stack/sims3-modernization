@@ -14,7 +14,7 @@ using Sims3.SimIFace;
 namespace Ts3Fixes
 {
     // The FindGoodLocation family, managed layer (docs/931). Three switches on GlobalFunctions.FindGoodLocationNearby (one
-    // swap, FglInBound.cs's FibNearbyHook, which calls FgfNearby first) and one census. All default off.
+    // swap, FglInBound.cs's FibNearbyHook, which calls FgfNearby first) and one census. Order: census > memo > sane > adjroom > chain. All default off.
     //
     // fglcensus (measurement only): per gameplay caller (first two frames above GlobalFunctions and our hooks) of
     // FindGoodLocationNearby and PlaceAtGoodLocation: calls, failures, total / max ms, calls >= 50 ms, memo answers.
@@ -40,12 +40,19 @@ namespace Ts3Fixes
     // PlacementBlocking, search from the door with RequiredRoomID). Seen: a social or activity jig that does not fit in
     // the Sims' room goes to the next room through a door, as EA wrote it, instead of the nearest free tile of the lot.
     //
+    // fglnsaneany / fglnsaneanyhh (relaxed but sane fallback): EA's last "anywhere" stage clears every constraint, Routable
+    // included, so a jig that fits nowhere on the lot under the caller's rules lands on a spot the Sim may not reach
+    // (logs: SocialJigOnePerson / Jig "0 spots passed, no spot on the lot, EA's anywhere stage found one"). On: first one
+    // lot search with the caller's constraints minus PreferEmptyTiles and StayInRoom (the footprint test and Routable stay),
+    // then EA's stage if that fails too. Seen: the jig on a free, reachable spot, possibly on a tile with a small object.
+    //
     // Counters 5980-5999 (FgfCounters).
     public static partial class Fixes
     {
         const int kFgfMemoFail = 5980, kFgfMemoSpot = 5981, kFgfSpotStale = 5982, kFgfFailStored = 5983, kFgfSpotStored = 5984,
             kFgfMemoExempt = 5985, kFgfErrors = 5986, kFgfSavedMs = 5987, kFgfAdjRuns = 5988, kFgfAdjFound = 5989, kFgfAdjExempt = 5990,
-            kFgfAdjStale = 5991, kFgfCensusCalls = 5992, kFgfAdjNone = 5993, kFgfProbeFound = 5994;
+            kFgfAdjStale = 5991, kFgfCensusCalls = 5992, kFgfAdjNone = 5993, kFgfProbeFound = 5994,
+            kFgfSaneRuns = 5995, kFgfSaneFound = 5996, kFgfSaneExempt = 5997, kFgfSaneEa = 5998;
         internal static float kFgfFailMinutes = 10f;
         internal static float kFgfSpotMinutes = 60f;
         internal static int sBbEpoch;   // build/buy enters since start (GameSpeed78.cs BbLockHook.EnterHook)
@@ -89,7 +96,7 @@ namespace Ts3Fixes
             }
             catch (ResetException) { throw; }
             catch (Exception) { c[kFgfErrors]++; key = null; }
-            if (key == null) return FgfAdj(obj, ids, ref position, ref forward, offset, searches, bools, ref how);
+            if (key == null) return FgfSane(obj, ids, ref position, ref forward, offset, searches, bools, ref how);
 
             FgfEntry e;
             bool have = sFgfMemo.TryGetValue(key, out e);
@@ -135,7 +142,7 @@ namespace Ts3Fixes
                 sFgfMemo.Remove(key);
             }
             uint t0 = SrcNowUs();
-            bool found = FgfAdj(obj, ids, ref position, ref forward, offset, (GlobalFunctions.FindGoodLocationStrategies)rest, bools, ref how);
+            bool found = FgfSane(obj, ids, ref position, ref forward, offset, (GlobalFunctions.FindGoodLocationStrategies)rest, bools, ref how);
             uint us = unchecked(SrcNowUs() - t0);
             try
             {
@@ -175,6 +182,51 @@ namespace Ts3Fixes
             sb.Append('|').Append(ih.ToString("X")).Append('|').Append(lotId.ToString("X")).Append('|').Append(loc.mX).Append(',').Append(loc.mZ).Append(',').Append(loc.mLevel)
               .Append('|').Append(s).Append('|').Append((uint)bools).Append('|').Append(offset.ToString("R"));
             return sb.ToString();
+        }
+
+        // fglnsaneany: before EA's "anywhere" stage (every constraint dropped, Routable too), one search of the lot from the
+        // start with the caller's constraints minus PreferEmptyTiles and StayInRoom: the footprint test and Routable still
+        // apply, so the spot is free and reachable; only "no other object on the tile" is relaxed. EA's stage runs if it fails.
+        static bool FgfSane(IGameObject obj, ObjectGuid[] ids, ref Vector3 position, ref Vector3 forward, float offset,
+            GlobalFunctions.FindGoodLocationStrategies searches, FindGoodLocationBooleans bools, ref int how)
+        {
+            int s = (int)searches;
+            if (obj == null || (s & FglFamilyCore.kAnywhere) == 0 || (bools & FindGoodLocationBooleans.Routable) == 0 || !ShortcutOn("fglnsaneany"))
+                return FgfAdj(obj, ids, ref position, ref forward, offset, searches, bools, ref how);
+            int[] c = PatchCounters();
+            if (HouseholdExempt(FibTaskSim()) && !ShortcutOn("fglnsaneanyhh"))
+            { c[kFgfSaneExempt]++; return FgfAdj(obj, ids, ref position, ref forward, offset, searches, bools, ref how); }
+            Vector3 p0 = position, f0 = forward;
+            int before = s & ~FglFamilyCore.kAnywhere;
+            if (before != 0 && FgfAdj(obj, ids, ref position, ref forward, offset, (GlobalFunctions.FindGoodLocationStrategies)before, bools, ref how))
+                return true;
+            position = p0; forward = f0;
+            c[kFgfSaneRuns]++;
+            try
+            {
+                LotLocation loc = LotLocation.Invalid;
+                if (World.GetLotLocation(p0, ref loc) != 0)
+                {
+                    World.FindGoodLocationParams prm = new World.FindGoodLocationParams(p0, bools & ~(FindGoodLocationBooleans.PreferEmptyTiles | FindGoodLocationBooleans.StayInRoom));
+                    prm.RequiredRoomID = -1;
+                    prm.StartPosition = p0;
+                    // EA's anywhere stage keeps "outdoors" when the caller asked for it (IsOutsideEvenOnWorldLot)
+                    prm.PlacementCheckFunc = (s & FglFamilyCore.kOutdoors) != 0 ? new ValidatePlacementDelegate(GlobalFunctions.IsOutsideEvenOnWorldLot) : null;
+                    Vector3 p, f;
+                    if (World.FindGoodLocation(obj.ObjectId, prm, ids, out p, out f))
+                    {
+                        c[kFgfSaneFound]++;
+                        position = p; forward = f;
+                        how = 4;
+                        return true;
+                    }
+                }
+            }
+            catch (ResetException) { throw; }
+            catch (Exception) { c[kFgfErrors]++; }
+            c[kFgfSaneEa]++;
+            position = p0; forward = f0;
+            return FgfAdj(obj, ids, ref position, ref forward, offset, GlobalFunctions.FindGoodLocationStrategies.Anywhere, bools, ref how);
         }
 
         // fglnadjroom: EA's adjoining-rooms stage with the start's room
@@ -318,6 +370,7 @@ namespace Ts3Fixes
                 + "; fglnadjroom: runs " + kFgfAdjRuns + "=" + c[kFgfAdjRuns] + ", found in an adjoining room " + kFgfAdjFound + "=" + c[kFgfAdjFound]
                 + ", none " + kFgfAdjNone + "=" + c[kFgfAdjNone] + ", object in another room " + kFgfAdjStale + "=" + c[kFgfAdjStale]
                 + ", household exempt " + kFgfAdjExempt + "=" + c[kFgfAdjExempt]
+                + "; fglnsaneany: runs " + kFgfSaneRuns + "=" + c[kFgfSaneRuns] + ", routable spot found " + kFgfSaneFound + "=" + c[kFgfSaneFound] + ", EA anywhere stage after " + kFgfSaneEa + "=" + c[kFgfSaneEa] + ", household exempt " + kFgfSaneExempt + "=" + c[kFgfSaneExempt]
                 + "; census calls " + kFgfCensusCalls + "=" + c[kFgfCensusCalls] + ", errors " + kFgfErrors + "=" + c[kFgfErrors] + ", memo entries " + sFgfMemo.Count;
         }
 

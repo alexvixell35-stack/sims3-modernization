@@ -29,6 +29,8 @@ export const EXEMPT: Record<string, string> = {
   fglnmemo: 'docs/931: perf, a repeated FindGoodLocationNearby from the same start tile is answered from a verified spot or a 10 sim-minute failure memo; judged by a storm off/on with fglcensus, no forced repro',
   fglnmemohh: 'household gate of fglnmemo (docs/931), same storm off/on; rule FglFamilyCore.Answer in tools/selftest/fglfamily',
   fglnadjroom: 'docs/931: EA bug, the adjoining-rooms stage of FindGoodLocationNearby uses the placed object room (-1 for a new jig); judged by the storm off/on counters (runs / found), rule FglFamilyCore.AdjFix in tools/selftest/fglfamily',
+  fglnsaneany: 'docs/931: relaxed-but-sane fallback, a routable lot spot before EA\'s constraint-free anywhere stage of FindGoodLocationNearby; judged by a storm off/on with fglcensus (runs / found), no forced repro',
+  fglnsaneanyhh: 'household gate of fglnsaneany (docs/931), same storm off/on',
   fglnadjroomhh: 'household gate of fglnadjroom (docs/931), same storm off/on',
   rhimportcache: 'load-time cache during the world-file character import (docs/130): measured by new-game load A/B on Sims University, not a forced live-mode repro',
   rhimportcacheverify: DIAG,
