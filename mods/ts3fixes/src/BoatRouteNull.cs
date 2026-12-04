@@ -14,6 +14,9 @@ namespace Ts3Fixes
     // it is the only null that method meets after GetOutOfBoat.Run has checked the posture and the boat.]
     // Fix: with a null RoutingComponent the call returns false, EA's own failure result, for every Sim (an exception becomes
     // the result EA chose for a failed plan). Counters [3982] returned false, [3983] seen with the switch off, [3984] errors.
+    // Both natural hits so far (2026-12-02 Bella Bachelor, 2026-12-04 Lora La Rosa, ErrorTrap NRE at RouteOrig+0x1f) were a
+    // DESTROYED boat with its driver still seated: that case goes to boatgone first (BoatGone.cs, docs/974 §2), since a
+    // false here leaves the Sim in a dead seat for good.
     public static partial class Fixes
     {
         public class BoatRouteNullHook
@@ -25,6 +28,7 @@ namespace Ts3Fixes
                     Boat b = a != null && a.Posture != null ? a.Posture.Container as Boat : null;
                     if (b != null && b.RoutingComponent == null)
                     {
+                        if (BgSeatedInDeadBoat(a, b)) return false;  // boatgone (BoatGone.cs): Sim freed from the dead seat and reset; false = EA's no way to land
                         bool on = ShortcutOn("boatroutenull");
                         // detector (2026-11-27, first natural hit: Atlas IP job, NPC GoHome): names the boat state on every hit, both arms
                         VlLog("boatroutenull", "boatroutenull: " + a.FullName + " (" + (IsPlayerSim(a) ? "household" : "npc") + ") seated in " + b.GetType().Name
@@ -35,6 +39,7 @@ namespace Ts3Fixes
                         else { PatchCounters()[3982]++; return false; }
                     }
                 }
+                catch (ResetException) { throw; }
                 catch (Exception) { PatchCounters()[3984]++; }
                 return RouteOrig(a, pos);
             }
