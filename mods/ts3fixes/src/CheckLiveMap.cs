@@ -39,6 +39,7 @@ namespace Ts3Fixes
                 case "backoff": return EpLive(typeof(RouteBackoffHook), 4);
                 case "badsecretkey": return EpLive(typeof(BSxHook), 1);
                 case "bakesaleseller": return EpLive(typeof(BakeSaleHook), 3, "sBstNpc", sBstNpc, null);
+                case "balloondepth": return EpLive(typeof(BdHook), 1);
                 case "bandjam": return EpLive(typeof(BjHook), 1);
                 case "barcloseorphan": return EpLive(typeof(BarCloseOrphanHook), 1);
                 case "barorderlog": return EpLive(typeof(BarOrderLogHook), 1);

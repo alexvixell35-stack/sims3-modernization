@@ -586,6 +586,7 @@ namespace Ts3Fixes
         [Tunable] public static bool kAlibiWalkLog = false;  // alibiwalklog: count what alibiwalk would cut (and long NPC walks by interaction), behaviour unchanged
         [Tunable] public static float kAlibiWalkMinM = 60f;  // alibiwalk: shortest planned route (m) that is cut
         [Tunable] public static float kAlibiWalkTailM = 10f;  // alibiwalk: metres of the route's last walking path the Sim still walks
+        [Tunable] public static bool kBalloonDepth = false;  // balloondepth (docs/970 §6): an interpreter depth error inside IdleManager.ChooseBalloon (group-talk topic sort under a deep idle) gives the idle no thought balloon instead of throwing and resetting the Sim; every Sim (crash guard)
         [Tunable] public static bool kFollowVeh = true;   // followveh (docs/886): a Sim already deleted is dropped from a trip's follower list before the game picks the group leader (EA NullReferenceException in Sim.GetOwnedAndUsableVehicle); NPC trips
         [Tunable] public static bool kFollowVehHh = true;   // followvehhh (docs/886): the same for trips with a household or selectable Sim
         [Tunable] public static bool kCleanDefer = true;   // cleandefer (docs/686 §45): an NPC's own pick to clean a toilet ends quietly while other Sims wait for that toilet (line, queued, claimed, household bladder need); ordered cleans and toilets deferred 120 sim-min are cleaned (CleanDefer.cs)

@@ -113,6 +113,16 @@
    "evidence": [
     "ts3-runs phase-20261202-1308/scripterrors (s940 arm off, Sims University new game)"
    ]
+  },
+  {
+   "id": "ea-balloon-topic-sort-depth",
+   "exception": "System.InvalidOperationException",
+   "frames": ["ActiveTopicData:Get", "ActiveTopic:get_CheckRecency", "ActiveTopic:CompareTo"],
+   "why": "The comparer threw: StackOverflowException (interpreter depth) in the group-talk topic sort that IdleManager.ChooseBalloon runs for a thought balloon, under a deep idle (Bicycle.GetOut > LoopIdle > posture idle). Guarded by balloondepth (default off, docs/970 §6): built from code + log evidence, not yet run in game.",
+   "first_seen": "2026-12-02",
+   "evidence": [
+    "ts3-runs phase-20261202-1454/scripterrors (Sims University, ts3fixes on)"
+   ]
   }
  ],
  "ours": [

@@ -65,8 +65,8 @@ ErrorTrap correction reports with no exception (destroyed objects, removed SimDe
 | ours sharelanes ladder line NRE | fixed in the version imported 11-23 (null line checked) | 1 run 11-22 on a pre-import build |
 | ours cleandefer NRE | fixed upstream #840 (destroyed Sim in a toilet line) | 1 run 11-27 |
 | EA Motive IndexOutOfRange (academic multipliers) | known `ea-academic-multiplier-ioor`, fixed by termlenguard (ON by default) | only the vanilla arm of s940 (11 errors, 4 students, 15 min); no ts3fixes arm |
-| EA ActiveTopic comparer -> StackOverflow (interpreter depth) | open lead, likely mitigated: the 12-02 stack ran through four stacked idle hooks; upstream #840 made them one LoopIdleHook frame | 1 fixes-on run |
-| EA SacsTimeout Bed_BeReadToSleep (ExitChildSleeping) | open, not reproduced: animation timeout of EA's state machine | 1 default run |
+| EA ActiveTopic comparer -> StackOverflow (interpreter depth) | **built from code + log evidence, not yet run in game**: `balloondepth` (default off, §6); upstream #840 also took three frames off the path (one LoopIdleHook frame) | 1 fixes-on run |
+| EA SacsTimeout Bed_BeReadToSleep (ExitChildSleeping) | open, no fix: the code and the one stack do not show the cause (§7) | 1 default run |
 | ResetException seen by vehgetinleak | handled by that switch (report only) | 1 run |
 | stall in ExceptionTrap.Notify | cost only (time spent in the report path) | 1 run |
 
@@ -93,7 +93,40 @@ Proof status: unproven in game. s1420 (Sims University new game, 5 min live per 
 fix, 4 + 4 arms alternating): `lineswitch: error` 0 in every arm, base included, so the repro did not trigger. A forced repro
 needs two NPC waiters whose checks fall due on the same tick with a free twin each; not built.
 
-## 5. Runs
+## 6. balloondepth: thought balloon under a deep idle (EA, ActiveTopic comparer)
+
+[verified decompiled + logged stack] The 2026-12-02 error (phase-20261202-1454, Sims University, ts3fixes on) is
+`InvalidOperationException: The comparer threw an exception. ---> StackOverflowException: The maximum stack depth for the
+interpreter has been exceeded`. Its frames, top down: `ActiveTopicData.Get` (Dictionary lookup) < `ActiveTopic.get_CheckRecency`
+< `ActiveTopic.CompareTo` < `Array.qsort` (recursive) < `List.Sort` < `SimActiveTopics.BuildUpSortedTopics` <
+`SocialComponent.GetTopicsForMainMenu` < `Sim.GetGroupTalkSpeechBalloonIcon` < `IdleManager.ChooseBalloon` <
+`ChoosePostureIdle` < `ChooseStandingIdle` < `Sim.ChooseStandingIdle` < `StateMachineClient` event handlers <
+`StandingPosture.Idle` < `PostureIdle` < `Sim.LoopIdle` (four ts3fixes idle hooks then, one since #840) < `Bicycle.GetOut`.
+`ChooseBalloon` only picks the idle's thought balloon (cosmetic; EA returns no balloon half the time). The interpreter's depth
+limit is reached inside that pick, the exception ends the Sim's interaction step and the Sim is reset.
+
+Fix `balloondepth` (`BalloonDepth.cs`, default off, every Sim: a crash guard that changes nothing a player can choose):
+`IdleManager.ChooseBalloon` is swapped; a depth error (`StackOverflowException`, itself or as an inner exception) inside EA's
+body is caught and the idle shows no balloon. Every other exception passes on unchanged. The swap adds one frame on this path
+only. Counters 5740 caught / 5741 seen with the switch off / 5742 other exceptions passed on / 5743 errors. Check
+`BalloonDepthCheck run` (repro `balloondepth-depth-limit`): recurses to the depth limit and calls `ChooseBalloon` through the swap
+at the 12 frames nearest it; off must give BROKEN (EA's body throws), on FIXED (caught > 0, fewer calls throw).
+
+Proof status: **built from code + log evidence, not yet run in game**. Game check queued through the slot spool (job
+`s1422-balloondepth`).
+
+## 7. SacsTimeout in Bed_BeReadToSleep (EA): no fix
+
+[verified decompiled] The child's side of the bedtime story (`Bed_BeReadToSleep.Run`) ends with
+`Animate("y", "ExitChildSleeping")` after `TryPushAsContinuation(BedSleep)`, `FinishLinkedInteraction`, `StandardExit` and
+`WaitForSyncComplete(30)`. The one error (phase-20261202-1749, Sunset Valley, default arm) is a `SacsTimeoutException` from
+`StateMachineClient.RequestState` on that last request: the animation driver did not answer in time. Nothing in the managed
+code or the stack shows why (no exception before it, the state machine is the interaction's own, the bed part's machine was
+handed to BedSleep). A timeout is decided in the native animation system, so a managed guard would only hide the symptom; per
+the policy (build only when the code and the logs show the cause) no fix is built. Next step: the Bed bucket sweep with a
+household child actor (s1421 bed arm) to see whether it repeats.
+
+## 8. Runs
 
 | run | what | result |
 |---|---|---|

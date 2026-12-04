@@ -339,11 +339,96 @@ namespace Ts3Fixes
                 + (sLswLast.Length > 0 ? "; last: " + sLswLast : "");
         }
 
-        // LineSwitchCheck run: the rules with controls. result: the counters and the last line.
+        // ---- forced repro of two waiters' searches at once (docs/970 §4) ----
+        // LineSwitchCheck("race"): on the lot with the most toilets (3 or more), up to six human Sims each get a toilet wait on
+        // the first toilet and run LswFind three times in their own task, all started on the same tick: the searches overlap
+        // when an async route plan yields. "raceresult": overlaps (a search began while another was suspended), errors (the
+        // shared-list "Collection was modified"), the verdict. Test only: nothing is queued, pushed or planned beyond the
+        // routes LswFind itself plans (DoRouteFail false).
+        static int sLswRaceStarted, sLswRaceDone, sLswRaceInside, sLswRaceOverlaps, sLswRaceErrors, sLswRaceFound, sLswRacePlans0;
+        static string sLswRaceLast = "", sLswRaceWhere = "";
+
+        static object LswRaceStart(int n)
+        {
+            Lot best = null;
+            GameObject[] objs = null;
+            foreach (Lot lot in LotManager.AllLots)
+            {
+                if (lot == null || lot.IsWorldLot) continue;
+                GameObject[] o = lot.GetObjects<Toilet>();
+                if (o != null && o.Length >= 3 && (objs == null || o.Length > objs.Length)) { best = lot; objs = o; }
+            }
+            if (best == null) return "race: no lot with 3 or more toilets (N/A)";
+            List<Sim> sims = new List<Sim>();
+            foreach (Sim s in best.GetSims()) if (sims.Count < n && LswHuman(s) && s.SimDescription.TeenOrAbove) sims.Add(s);
+            foreach (Sim s in LotManager.Actors) if (sims.Count < n && LswHuman(s) && s.SimDescription.TeenOrAbove && !sims.Contains(s)) sims.Add(s);
+            if (sims.Count < 2) return "race: fewer than 2 human Sims (N/A)";
+            sLswRaceStarted = sLswRaceDone = sLswRaceInside = sLswRaceOverlaps = sLswRaceErrors = sLswRaceFound = 0;
+            sLswRaceLast = "";
+            sLswRacePlans0 = PatchCounters()[kLswPlans];
+            GameObject t = objs[0];
+            for (int i = 0; i < sims.Count; i++)
+            {
+                Sim s = sims[i];
+                InteractionInstance ia = LswRaceIa(t, s);
+                if (ia == null) continue;
+                LswWait w = new LswWait();
+                w.Ia = ia; w.Target = t; w.Start = SimClock.CurrentTicks; w.Group = UnseenSkipCore.kGroupBath;
+                sLswRaceStarted++;
+                Simulator.AddObject(new Sims3.Gameplay.OneShotFunctionTask(delegate { LswRaceOne(s, w); }));
+            }
+            sLswRaceWhere = best.Name + ", " + objs.Length + " toilets (" + t.GetType().Name + ")";
+            return "race: " + sLswRaceWhere + ", " + sLswRaceStarted + " searches started on one tick";
+        }
+
+        static InteractionInstance LswRaceIa(GameObject t, Sim s)
+        {
+            InteractionDefinition any = null;
+            foreach (Sims3.Gameplay.Autonomy.InteractionObjectPair p in t.Interactions)
+            {
+                if (p == null || p.InteractionDefinition == null) continue;
+                string nm = p.InteractionDefinition.GetType().FullName;
+                if (nm.IndexOf("UseToilet", StringComparison.Ordinal) >= 0) { any = p.InteractionDefinition; break; }
+                if (any == null && nm.IndexOf("Use", StringComparison.Ordinal) >= 0) any = p.InteractionDefinition;
+            }
+            return any == null ? null : any.CreateInstance(t, s, new InteractionPriority(InteractionPriorityLevel.Autonomous), true, true);
+        }
+
+        static void LswRaceOne(Sim s, LswWait w)
+        {
+            for (int round = 0; round < 3; round++)
+            {
+                if (sLswRaceInside > 0) sLswRaceOverlaps++;
+                sLswRaceInside++;
+                try
+                {
+                    InteractionInstance repl;
+                    bool refused;
+                    if (LswFind(s, w, out repl, out refused) != null) sLswRaceFound++;
+                }
+                catch (ResetException) { sLswRaceInside--; throw; }
+                catch (Exception e) { sLswRaceErrors++; LswError(e); sLswRaceLast = e.GetType().Name + ": " + e.Message; }
+                sLswRaceInside--;
+            }
+            sLswRaceDone++;
+        }
+
+        static string LswRaceResult()
+        {
+            string v = sLswRaceErrors > 0 ? "BROKEN" : sLswRaceOverlaps > 0 && sLswRaceDone == sLswRaceStarted ? "FIXED" : "N/A (no overlap or not done)";
+            return "lineswitch race (" + sLswRaceWhere + "): searches " + sLswRaceDone + "/" + sLswRaceStarted + " done, overlaps " + sLswRaceOverlaps
+                + ", errors " + sLswRaceErrors + (sLswRaceLast.Length > 0 ? " (" + sLswRaceLast + ")" : "") + ", found " + sLswRaceFound
+                + ", plans " + (PatchCounters()[kLswPlans] - sLswRacePlans0) + "; verdict: " + v;
+        }
+
+        // LineSwitchCheck run: the rules with controls. result: the counters and the last line. race / raceresult: the forced
+        // overlap above.
         public static object LineSwitchCheck(string what)
         {
             if (what == "result") return LswCounters();
-            if (what != "run") return "lineswitch <run|result>";
+            if (what == "race") return LswRaceStart(6);
+            if (what == "raceresult") return LswRaceResult();
+            if (what != "run") return "lineswitch <run|result|race|raceresult>";
             bool on = ShortcutOn("lineswitch");
             int why;
             bool fixedNow = on && LineSwitchCore.Decide(true, true, true, true, true, out why) == LineSwitchCore.kGo
