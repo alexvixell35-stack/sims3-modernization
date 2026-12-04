@@ -1,7 +1,7 @@
 # 980. Stability census 2026-11-10 to 12-04: every harness crash and hang bucketed, and the S3SS `+0x4E313` line explained
 
 Written 2026-12-04. Static: crash lines of every harness game log, EA `xcpt` reports, `objdump` of TS3W.exe (Steam 1.67) and of
-Sims3SettingsSetter.asi 1.6.3 (the official release asset; S3SS source read for behaviour only, nothing copied). Game run s1470 (forced crash, §4) built, not run yet. Tags: **[verified]** read in a log, the disassembly or our source; **[inferred]** reasoning.
+Sims3SettingsSetter.asi 1.6.3 (the official release asset; S3SS source read for behaviour only, nothing copied). In game: forced crash run s1470 (§4.1). Tags: **[verified]** read in a log, the disassembly or our source; **[inferred]** reasoning.
 
 ## 1. Summary
 
@@ -98,13 +98,19 @@ Test-only `ts3cla.asi` (clang-cl; the exact `s3sscompat.cpp` + `s3sscrashlog.cpp
 CI ts3native (ci-46415907803 + shipped ini) and ts3fixes harness-1130; new Sunset Valley game, 60 s in live mode, then a write
 to NULL on a fresh thread so EA's filter runs. Arms off/on/on/off x2.
 
-**Not run yet** (policy 2026-12-04: build from code + logs, queue game checks as a batch). The run script is ready
-(`ts3-runs/s1470-run.sh`: runs the selftest `t.exe` once in the harness prefix, then the four-arm ABBA repro; per arm it
-collects `ts3native.log`, `s3cla.log` and new `xcpt*` files). Pass rule: off = an `S3SS+0x4E313` line and no new `.mdmp`; on =
-no such line and a new `.mdmp`. It cannot go through the slot spool (the game dies by design), so it needs a solo slot.
+Run 2026-12-04 12:49-13:30 (asi `afc4b5eb` = ci-46415907803, `ts3cla` `79ccb192`; Bin pair restored = s612 baseline):
 
-Offline proof so far: the code compiles with clang-cl (test asi and a standalone selftest build); the selftest logic is in
-`TestS3ssCrashLogArgs` (runs in CI's selftest.exe). The selftest has not been run locally (Wine in a scratch prefix crashed).
+| arm | games | `S3SS+0x4E313` line | new EA report | new `.mdmp` | process after the forced crash |
+|---|---|---|---|---|---|
+| off (`Enabled=0`) | 4 (arms 1, 4, 5, 8) | 4 of 4 | 4 `xcpt*.txt` | **0** | gone within 5 s (killed by the second fault) |
+| on (`Enabled=1`) | 4 (arms 2, 3, 6, 7) | **0 of 4** | 4 `xcpt*.txt` | **4** (1.1 MB each) | still up 180 s later; harness `wineserver -k` |
+
+Install line in every on game: `s3ss crash log on (S3SS 1.6.3 sha 69ce87ee): EA writeLine 0x004D7550 detoured ...` [verified].
+Proof status: **forced repro passed 4/4 off, 4/4 on.** Caveat: with the fix EA's handler runs to its end, and under Wine the
+crashed process then stays up (not traced which call holds it; on Windows EA's filter ends in `TerminateProcess` 0x4D7122 or
+the system crash dialog, inferred). Players see a frozen window instead of the game closing, so it stays default off (crash
+reports only). The selftest exe could not run here (Wine segfaults on our clang-built test exe in both prefixes); CI's
+selftest.exe runs `TestS3ssCrashLogArgs`.
 
 ## 5. Siblings of the arity bug
 
