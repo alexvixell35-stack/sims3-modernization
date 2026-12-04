@@ -1,5 +1,5 @@
 {
- "note": "atlas-all-1204 (2026-12-04, written + dry-run, NOT RUN): first game tests of the combined Boundless Atlas build feature/atlas-all-1204 at 31ea5c1 (docs/handoff/atlas-all-1204.md §2 pins, §3 switches per lane). Five jobs, each its own game start and 30 min of natural play (profile, no repro steps, no sampler), safest first: off arm, multi-window (logging only), streaming, Sims, slide; the queue stops at the first FAIL. Every job pins the start line of §2 with its commit, 'atlas:mw native 6', the script half pkg=a5a68874, and forbids RESULT FAIL, damaged, MISMATCH, native faults, self-check and selfscope meta FAIL lines. Bin state apex-oop-atlas, not the plain apex of §3: the Sims job needs the region store host for [PagedLots] Oop=1 (Legs, far descriptions); only that job turns the host on (apexToml), as queue atlas-far-desc-1126 does. Natural runs cannot drive the scripted lane jobs of the four lane handoffs (recloud / reborn commands, corridor probes, driver walks, the docs/069 steps, a save for the slots sidecar): those stay to be written as repros. Old start-line pins of the other atlas queues: atlas-all-1204.README.md.",
+ "note": "atlas-all-1204 (2026-12-04, written + dry-run, NOT RUN): first game tests of the combined Boundless Atlas build feature/atlas-all-1204 at 8f8713d (docs/handoff/atlas-all-1204.md §2 pins, §3 switches per lane). Five jobs, each its own game start and 30 min of natural play (profile, no repro steps, no sampler), safest first: off arm, multi-window (logging only), streaming, Sims, slide; the queue stops at the first FAIL. Every job pins the start line of §2 with its commit, 'atlas:mw native 6', the script half pkg=35ae5b98, and forbids RESULT FAIL, damaged, MISMATCH, native faults, self-check and selfscope meta FAIL lines. Bin state apex-oop-atlas, not the plain apex of §3: the Sims job needs the region store host for [PagedLots] Oop=1 (Legs, far descriptions); only that job turns the host on (apexToml), as queue atlas-far-desc-1126 does. Natural runs cannot drive the scripted lane jobs of the four lane handoffs (recloud / reborn commands, corridor probes, driver walks, the docs/069 steps, a save for the slots sidecar): those stay to be written as repros. Old start-line pins of the other atlas queues: atlas-all-1204.README.md.",
  "agentPackage": "game-copy/main1203/ts3agent.package",
  "stopQueueOnFail": true,
  "binState": "apex-oop-atlas",
@@ -10,21 +10,21 @@
   }
  },
  "regexCases": {
-  "^atlas (?:0\\.3\\.21) p1=5 loadA=5 w8192=1 rings=7 fz=3 rebase=30 oop=4 seed=2 born=4 tiles=1 paint=1 heights=1 fd=3 lr=3 built .*, TS3W\\.exe link stamp 0x[0-9A-F]{8}, commit 31ea5c1$": {
+  "^atlas (?:0\\.3\\.21) p1=5 loadA=5 w8192=1 rings=7 fz=3 rebase=30 oop=4 seed=2 born=4 tiles=1 paint=1 heights=1 fd=3 lr=3 built .*, TS3W\\.exe link stamp 0x[0-9A-F]{8}, commit 8f8713d$": {
    "match": [
-    "atlas 0.3.21 p1=5 loadA=5 w8192=1 rings=7 fz=3 rebase=30 oop=4 seed=2 born=4 tiles=1 paint=1 heights=1 fd=3 lr=3 built Dec  4 2026 17:45:49, TS3W.exe link stamp 0x52DEC247, commit 31ea5c1"
+    "atlas 0.3.21 p1=5 loadA=5 w8192=1 rings=7 fz=3 rebase=30 oop=4 seed=2 born=4 tiles=1 paint=1 heights=1 fd=3 lr=3 built Dec  4 2026 19:04:11, TS3W.exe link stamp 0x52DEC247, commit 8f8713d"
    ],
    "noMatch": [
     "atlas 0.3.21 p1=3 loadA=5 w8192=1 rings=7 fz=3 rebase=29 oop=4 seed=2 born=4 tiles=1 paint=1 heights=1 fd=2 lr=1 built Dec  4 2026 09:12:40, TS3W.exe link stamp 0x52DEC247, commit b7cbf13",
     "atlas 0.3.21 p1=2 loadA=4 w8192=1 rings=2 fz=3 rebase=13 oop=4 seed=2 born=4 tiles=1 paint=1 heights=1 fd=2 lr=1 built Nov 27 2026 12:41:13, TS3W.exe link stamp 0x52DEC247",
-    "atlas 0.3.21 p1=5 loadA=5 w8192=1 rings=7 fz=3 rebase=30 oop=4 seed=2 born=4 tiles=1 paint=1 heights=1 fd=3 lr=3 built Dec  4 2026 17:45:49, TS3W.exe link stamp 0x52DEC247, commit 31ea5c1+dirty",
-    "atlas 0.3.21 p1=5 loadA=5 w8192=1 rings=7 fz=3 rebase=30 oop=4 seed=2 born=4 tiles=1 paint=1 heights=1 fd=3 lr=3 built Dec  4 2026 17:45:49, rundll32.exe link stamp 0xB91766EA, commit 31ea5c1",
-    "atlas 0.3.21 p1=5 loadA=5 w8192=1 rings=7 fz=3 rebase=30 oop=4 seed=2 born=4 tiles=1 paint=1 heights=1 fd=3 lr=3 built Dec  4 2026 17:45:49, TS3W.exe link stamp 0x52DEC247, commit 87f363a"
+    "atlas 0.3.21 p1=5 loadA=5 w8192=1 rings=7 fz=3 rebase=30 oop=4 seed=2 born=4 tiles=1 paint=1 heights=1 fd=3 lr=3 built Dec  4 2026 19:04:11, TS3W.exe link stamp 0x52DEC247, commit 8f8713d+dirty",
+    "atlas 0.3.21 p1=5 loadA=5 w8192=1 rings=7 fz=3 rebase=30 oop=4 seed=2 born=4 tiles=1 paint=1 heights=1 fd=3 lr=3 built Dec  4 2026 19:04:11, rundll32.exe link stamp 0xB91766EA, commit 8f8713d",
+    "atlas 0.3.21 p1=5 loadA=5 w8192=1 rings=7 fz=3 rebase=30 oop=4 seed=2 born=4 tiles=1 paint=1 heights=1 fd=3 lr=3 built Dec  4 2026 19:04:11, TS3W.exe link stamp 0x52DEC247, commit 87f363a"
    ]
   },
-  "^atlas:script pkg=a5a68874 ": {
+  "^atlas:script pkg=35ae5b98 ": {
    "match": [
-    "atlas:script pkg=a5a68874 (script half loadA-5), commit 31ea5c1"
+    "atlas:script pkg=35ae5b98 (script half loadA-5), commit 8f8713d"
    ],
    "noMatch": [
     "atlas:script pkg=5843e87e (script half loadA-5), commit 56bc42c"
@@ -871,7 +871,7 @@
    "asi": "game-copy/main1203/ts3native.asi",
    "iniBase": "game-copy/main1203/ts3native.ini",
    "fixesPackage": "game-copy/main1203/ts3fixes.package",
-   "pinReason": "Boundless Atlas feature/atlas-all-1204 at 31ea5c1 (docs/handoff/atlas-all-1204.md: slide + stream + Sims + multi-window lanes and origin/main b7cbf13 in one build), built 2026-12-04 from a detached worktree: game-copy/atlas-all-1204/atlas.asi sha256 ad696a95 (rebase self-check PASS 1045), script half game-copy/mod-sets/atlas-all-1204 (atlas.package sha256 e60d5790, pkg=a5a68874), region store game-copy/atlas-all-1204/atlas-oop.dll sha256 a40487c0 (page core 0x8185382E). s3 baseline: build set game-copy/main1203 (ts3native 0.36.311-m1203m, [Interp] Depth128), the main build of 2026-12-03, not rebuilt at this branch's head.",
+   "pinReason": "Boundless Atlas feature/atlas-all-1204 at 8f8713d (docs/handoff/atlas-all-1204.md: slide + stream + Sims + multi-window lanes and origin/main b7cbf13 in one build), built 2026-12-04 from a detached worktree: game-copy/atlas-all-1204/atlas.asi sha256 9b9d4d42 (rebase self-check PASS 1045), script half game-copy/mod-sets/atlas-all-1204 (atlas.package sha256 1bd53504, pkg=35ae5b98), region store game-copy/atlas-all-1204/atlas-oop.dll sha256 a40487c0 (page core 0x8185382E). s3 baseline: build set game-copy/main1203 (ts3native 0.36.311-m1203m, [Interp] Depth128), the main build of 2026-12-03, not rebuilt at this branch's head.",
    "modSet": "game-copy/mod-sets/atlas-all-1204",
    "rewind": false,
    "noiseCheck": false,
@@ -891,15 +891,15 @@
    },
    "extraAsi": {
     "asi": "game-copy/atlas-all-1204/atlas.asi",
-    "sha256": "ad696a95ce5036ef8101a384980383b01e893947d30488af866d7dc40f00bf1d",
+    "sha256": "9b9d4d42ed6d15238003593a60d06ede2f91e5294227d0ed6baaa9e6cae41f73",
     "ini": {
      "WorldSize.PhysicsRootM": 0,
      "PagedLots.Probe": 1,
      "PagedLots.FarM": 250
     },
     "logRequire": {
-     "^atlas (?:0\\.3\\.21) p1=5 loadA=5 w8192=1 rings=7 fz=3 rebase=30 oop=4 seed=2 born=4 tiles=1 paint=1 heights=1 fd=3 lr=3 built .*, TS3W\\.exe link stamp 0x[0-9A-F]{8}, commit 31ea5c1$": 1,
-     "^atlas:script pkg=a5a68874 ": 1,
+     "^atlas (?:0\\.3\\.21) p1=5 loadA=5 w8192=1 rings=7 fz=3 rebase=30 oop=4 seed=2 born=4 tiles=1 paint=1 heights=1 fd=3 lr=3 built .*, TS3W\\.exe link stamp 0x[0-9A-F]{8}, commit 8f8713d$": 1,
+     "^atlas:script pkg=35ae5b98 ": 1,
      "^atlas:icalls ready 3: groups 0x[0-9A-F]{4}$": 1,
      "^paged lots: probe on \\(Probe=1, FarM=250\\), [1-9]\\d* internal calls registered, ": 1,
      "^p1: script half ready \\(loadA-5\\), native probe version \\d+$": 1,
@@ -953,7 +953,7 @@
    "asi": "game-copy/main1203/ts3native.asi",
    "iniBase": "game-copy/main1203/ts3native.ini",
    "fixesPackage": "game-copy/main1203/ts3fixes.package",
-   "pinReason": "Boundless Atlas feature/atlas-all-1204 at 31ea5c1 (docs/handoff/atlas-all-1204.md: slide + stream + Sims + multi-window lanes and origin/main b7cbf13 in one build), built 2026-12-04 from a detached worktree: game-copy/atlas-all-1204/atlas.asi sha256 ad696a95 (rebase self-check PASS 1045), script half game-copy/mod-sets/atlas-all-1204 (atlas.package sha256 e60d5790, pkg=a5a68874), region store game-copy/atlas-all-1204/atlas-oop.dll sha256 a40487c0 (page core 0x8185382E). s3 baseline: build set game-copy/main1203 (ts3native 0.36.311-m1203m, [Interp] Depth128), the main build of 2026-12-03, not rebuilt at this branch's head.",
+   "pinReason": "Boundless Atlas feature/atlas-all-1204 at 8f8713d (docs/handoff/atlas-all-1204.md: slide + stream + Sims + multi-window lanes and origin/main b7cbf13 in one build), built 2026-12-04 from a detached worktree: game-copy/atlas-all-1204/atlas.asi sha256 9b9d4d42 (rebase self-check PASS 1045), script half game-copy/mod-sets/atlas-all-1204 (atlas.package sha256 1bd53504, pkg=35ae5b98), region store game-copy/atlas-all-1204/atlas-oop.dll sha256 a40487c0 (page core 0x8185382E). s3 baseline: build set game-copy/main1203 (ts3native 0.36.311-m1203m, [Interp] Depth128), the main build of 2026-12-03, not rebuilt at this branch's head.",
    "modSet": "game-copy/mod-sets/atlas-all-1204",
    "rewind": false,
    "noiseCheck": false,
@@ -976,7 +976,7 @@
    },
    "extraAsi": {
     "asi": "game-copy/atlas-all-1204/atlas.asi",
-    "sha256": "ad696a95ce5036ef8101a384980383b01e893947d30488af866d7dc40f00bf1d",
+    "sha256": "9b9d4d42ed6d15238003593a60d06ede2f91e5294227d0ed6baaa9e6cae41f73",
     "ini": {
      "WorldSize.PhysicsRootM": 0,
      "MultiWindow.Track": 1,
@@ -988,8 +988,8 @@
      "MultiWindow.Isolate": 0
     },
     "logRequire": {
-     "^atlas (?:0\\.3\\.21) p1=5 loadA=5 w8192=1 rings=7 fz=3 rebase=30 oop=4 seed=2 born=4 tiles=1 paint=1 heights=1 fd=3 lr=3 built .*, TS3W\\.exe link stamp 0x[0-9A-F]{8}, commit 31ea5c1$": 1,
-     "^atlas:script pkg=a5a68874 ": 1,
+     "^atlas (?:0\\.3\\.21) p1=5 loadA=5 w8192=1 rings=7 fz=3 rebase=30 oop=4 seed=2 born=4 tiles=1 paint=1 heights=1 fd=3 lr=3 built .*, TS3W\\.exe link stamp 0x[0-9A-F]{8}, commit 8f8713d$": 1,
+     "^atlas:script pkg=35ae5b98 ": 1,
      "^atlas:icalls ready 3: groups 0x[0-9A-F]{4}$": 1,
      "^atlas:mw native 6 \\(Track=1, TestTier=512, Release=0\\), 9 internal calls registered$": 1,
      "^atlas:mw switches Pager=1 Budget=1 Sidecar=1 SameSlot=1 \\(each needs Track=1; logging only\\), Isolate=0$": 1,
@@ -1039,7 +1039,7 @@
    "asi": "game-copy/main1203/ts3native.asi",
    "iniBase": "game-copy/main1203/ts3native.ini",
    "fixesPackage": "game-copy/main1203/ts3fixes.package",
-   "pinReason": "Boundless Atlas feature/atlas-all-1204 at 31ea5c1 (docs/handoff/atlas-all-1204.md: slide + stream + Sims + multi-window lanes and origin/main b7cbf13 in one build), built 2026-12-04 from a detached worktree: game-copy/atlas-all-1204/atlas.asi sha256 ad696a95 (rebase self-check PASS 1045), script half game-copy/mod-sets/atlas-all-1204 (atlas.package sha256 e60d5790, pkg=a5a68874), region store game-copy/atlas-all-1204/atlas-oop.dll sha256 a40487c0 (page core 0x8185382E). s3 baseline: build set game-copy/main1203 (ts3native 0.36.311-m1203m, [Interp] Depth128), the main build of 2026-12-03, not rebuilt at this branch's head.",
+   "pinReason": "Boundless Atlas feature/atlas-all-1204 at 8f8713d (docs/handoff/atlas-all-1204.md: slide + stream + Sims + multi-window lanes and origin/main b7cbf13 in one build), built 2026-12-04 from a detached worktree: game-copy/atlas-all-1204/atlas.asi sha256 9b9d4d42 (rebase self-check PASS 1045), script half game-copy/mod-sets/atlas-all-1204 (atlas.package sha256 1bd53504, pkg=35ae5b98), region store game-copy/atlas-all-1204/atlas-oop.dll sha256 a40487c0 (page core 0x8185382E). s3 baseline: build set game-copy/main1203 (ts3native 0.36.311-m1203m, [Interp] Depth128), the main build of 2026-12-03, not rebuilt at this branch's head.",
    "modSet": "game-copy/mod-sets/atlas-all-1204",
    "rewind": false,
    "noiseCheck": false,
@@ -1059,7 +1059,7 @@
    },
    "extraAsi": {
     "asi": "game-copy/atlas-all-1204/atlas.asi",
-    "sha256": "ad696a95ce5036ef8101a384980383b01e893947d30488af866d7dc40f00bf1d",
+    "sha256": "9b9d4d42ed6d15238003593a60d06ede2f91e5294227d0ed6baaa9e6cae41f73",
     "ini": {
      "WorldSize.PhysicsRootM": 0,
      "PagedLots.Probe": 1,
@@ -1076,8 +1076,8 @@
      "Rebase.Enable": 0
     },
     "logRequire": {
-     "^atlas (?:0\\.3\\.21) p1=5 loadA=5 w8192=1 rings=7 fz=3 rebase=30 oop=4 seed=2 born=4 tiles=1 paint=1 heights=1 fd=3 lr=3 built .*, TS3W\\.exe link stamp 0x[0-9A-F]{8}, commit 31ea5c1$": 1,
-     "^atlas:script pkg=a5a68874 ": 1,
+     "^atlas (?:0\\.3\\.21) p1=5 loadA=5 w8192=1 rings=7 fz=3 rebase=30 oop=4 seed=2 born=4 tiles=1 paint=1 heights=1 fd=3 lr=3 built .*, TS3W\\.exe link stamp 0x[0-9A-F]{8}, commit 8f8713d$": 1,
+     "^atlas:script pkg=35ae5b98 ": 1,
      "^atlas:icalls ready 3: groups 0x[0-9A-F]{4}$": 1,
      "^paged lots: probe on \\(Probe=1, FarM=250\\), [1-9]\\d* internal calls registered, ": 1,
      "^p1: script half ready \\(loadA-5\\), native probe version \\d+$": 1,
@@ -1137,7 +1137,7 @@
    "asi": "game-copy/main1203/ts3native.asi",
    "iniBase": "game-copy/main1203/ts3native.ini",
    "fixesPackage": "game-copy/main1203/ts3fixes.package",
-   "pinReason": "Boundless Atlas feature/atlas-all-1204 at 31ea5c1 (docs/handoff/atlas-all-1204.md: slide + stream + Sims + multi-window lanes and origin/main b7cbf13 in one build), built 2026-12-04 from a detached worktree: game-copy/atlas-all-1204/atlas.asi sha256 ad696a95 (rebase self-check PASS 1045), script half game-copy/mod-sets/atlas-all-1204 (atlas.package sha256 e60d5790, pkg=a5a68874), region store game-copy/atlas-all-1204/atlas-oop.dll sha256 a40487c0 (page core 0x8185382E). s3 baseline: build set game-copy/main1203 (ts3native 0.36.311-m1203m, [Interp] Depth128), the main build of 2026-12-03, not rebuilt at this branch's head.",
+   "pinReason": "Boundless Atlas feature/atlas-all-1204 at 8f8713d (docs/handoff/atlas-all-1204.md: slide + stream + Sims + multi-window lanes and origin/main b7cbf13 in one build), built 2026-12-04 from a detached worktree: game-copy/atlas-all-1204/atlas.asi sha256 9b9d4d42 (rebase self-check PASS 1045), script half game-copy/mod-sets/atlas-all-1204 (atlas.package sha256 1bd53504, pkg=35ae5b98), region store game-copy/atlas-all-1204/atlas-oop.dll sha256 a40487c0 (page core 0x8185382E). s3 baseline: build set game-copy/main1203 (ts3native 0.36.311-m1203m, [Interp] Depth128), the main build of 2026-12-03, not rebuilt at this branch's head.",
    "modSet": "game-copy/mod-sets/atlas-all-1204",
    "rewind": false,
    "noiseCheck": false,
@@ -1161,7 +1161,7 @@
    },
    "extraAsi": {
     "asi": "game-copy/atlas-all-1204/atlas.asi",
-    "sha256": "ad696a95ce5036ef8101a384980383b01e893947d30488af866d7dc40f00bf1d",
+    "sha256": "9b9d4d42ed6d15238003593a60d06ede2f91e5294227d0ed6baaa9e6cae41f73",
     "ini": {
      "WorldSize.PhysicsRootM": 0,
      "PagedLots.Probe": 1,
@@ -1178,8 +1178,8 @@
      "Regions.SeedShell": 1
     },
     "logRequire": {
-     "^atlas (?:0\\.3\\.21) p1=5 loadA=5 w8192=1 rings=7 fz=3 rebase=30 oop=4 seed=2 born=4 tiles=1 paint=1 heights=1 fd=3 lr=3 built .*, TS3W\\.exe link stamp 0x[0-9A-F]{8}, commit 31ea5c1$": 1,
-     "^atlas:script pkg=a5a68874 ": 1,
+     "^atlas (?:0\\.3\\.21) p1=5 loadA=5 w8192=1 rings=7 fz=3 rebase=30 oop=4 seed=2 born=4 tiles=1 paint=1 heights=1 fd=3 lr=3 built .*, TS3W\\.exe link stamp 0x[0-9A-F]{8}, commit 8f8713d$": 1,
+     "^atlas:script pkg=35ae5b98 ": 1,
      "^atlas:icalls ready 3: groups 0x[0-9A-F]{4}$": 1,
      "^paged lots: probe on \\(Probe=1, FarM=250\\), [1-9]\\d* internal calls registered, ": 1,
      "^p1: script half ready \\(loadA-5\\), native probe version \\d+$": 1,
@@ -1242,7 +1242,7 @@
    "asi": "game-copy/main1203/ts3native.asi",
    "iniBase": "game-copy/main1203/ts3native.ini",
    "fixesPackage": "game-copy/main1203/ts3fixes.package",
-   "pinReason": "Boundless Atlas feature/atlas-all-1204 at 31ea5c1 (docs/handoff/atlas-all-1204.md: slide + stream + Sims + multi-window lanes and origin/main b7cbf13 in one build), built 2026-12-04 from a detached worktree: game-copy/atlas-all-1204/atlas.asi sha256 ad696a95 (rebase self-check PASS 1045), script half game-copy/mod-sets/atlas-all-1204 (atlas.package sha256 e60d5790, pkg=a5a68874), region store game-copy/atlas-all-1204/atlas-oop.dll sha256 a40487c0 (page core 0x8185382E). s3 baseline: build set game-copy/main1203 (ts3native 0.36.311-m1203m, [Interp] Depth128), the main build of 2026-12-03, not rebuilt at this branch's head.",
+   "pinReason": "Boundless Atlas feature/atlas-all-1204 at 8f8713d (docs/handoff/atlas-all-1204.md: slide + stream + Sims + multi-window lanes and origin/main b7cbf13 in one build), built 2026-12-04 from a detached worktree: game-copy/atlas-all-1204/atlas.asi sha256 9b9d4d42 (rebase self-check PASS 1045), script half game-copy/mod-sets/atlas-all-1204 (atlas.package sha256 1bd53504, pkg=35ae5b98), region store game-copy/atlas-all-1204/atlas-oop.dll sha256 a40487c0 (page core 0x8185382E). s3 baseline: build set game-copy/main1203 (ts3native 0.36.311-m1203m, [Interp] Depth128), the main build of 2026-12-03, not rebuilt at this branch's head.",
    "modSet": "game-copy/mod-sets/atlas-all-1204",
    "rewind": false,
    "noiseCheck": false,
@@ -1269,7 +1269,7 @@
    },
    "extraAsi": {
     "asi": "game-copy/atlas-all-1204/atlas.asi",
-    "sha256": "ad696a95ce5036ef8101a384980383b01e893947d30488af866d7dc40f00bf1d",
+    "sha256": "9b9d4d42ed6d15238003593a60d06ede2f91e5294227d0ed6baaa9e6cae41f73",
     "ini": {
      "WorldSize.PhysicsRootM": 0,
      "PagedLots.Probe": 1,
@@ -1317,8 +1317,8 @@
      "Stream.ReBorn": 1
     },
     "logRequire": {
-     "^atlas (?:0\\.3\\.21) p1=5 loadA=5 w8192=1 rings=7 fz=3 rebase=30 oop=4 seed=2 born=4 tiles=1 paint=1 heights=1 fd=3 lr=3 built .*, TS3W\\.exe link stamp 0x[0-9A-F]{8}, commit 31ea5c1$": 1,
-     "^atlas:script pkg=a5a68874 ": 1,
+     "^atlas (?:0\\.3\\.21) p1=5 loadA=5 w8192=1 rings=7 fz=3 rebase=30 oop=4 seed=2 born=4 tiles=1 paint=1 heights=1 fd=3 lr=3 built .*, TS3W\\.exe link stamp 0x[0-9A-F]{8}, commit 8f8713d$": 1,
+     "^atlas:script pkg=35ae5b98 ": 1,
      "^atlas:icalls ready 3: groups 0x[0-9A-F]{4}$": 1,
      "^paged lots: probe on \\(Probe=1, FarM=250\\), [1-9]\\d* internal calls registered, ": 1,
      "^p1: script half ready \\(loadA-5\\), native probe version \\d+$": 1,
