@@ -25,6 +25,9 @@ const MONO ='Mono offload, parked: no Mono game runs allowed now (memory mono-pa
 const DEADSIM = 'opt-in, Dalexlol leak stress (#40, al342-al358)';
 // Switches with no repro on purpose. Dead ends: "dead end: <evidence>"; diagnostics; parked work.
 export const EXEMPT: Record<string, string> = {
+  fireputout: 'docs/982: needs one Sim putting out a burning Sim and the helper interrupted inside EA\'s 15 sim-minute loop (no agent step sets a Sim on fire and breaks the helper yet); the EA path is read in the decompile (PauseBuff with no UnpauseBuff, a sleep loop with no exit); rules offline in tools/selftest/fireputout, handles by FirePutOutCheck run',
+  fireputouthh: 'docs/982: household variant of fireputout, same hook and rules; same missing agent step',
+  firefalsefail: 'docs/982: needs a fire-department visit where a tile or Sim is put out by someone else while the firefighter walks to it (no agent step times that yet); the EA path is read in the decompile; rules offline in tools/selftest/firefalsefail, handles by FireFalseFailCheck run',
   rhimportcache: 'load-time cache during the world-file character import (docs/130): measured by new-game load A/B on Sims University, not a forced live-mode repro',
   rhimportcacheverify: DIAG,
   lanewaitspot: 'docs/686 §49: stair_trial A/B s716 (docs/871 cases, agent step on post/stairstack-1128, not on main yet); a forced repro needs that step',
