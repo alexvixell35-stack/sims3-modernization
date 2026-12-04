@@ -468,6 +468,7 @@ k 0)` = `3ca939b5cab4eeb8`; `range(100)` = 23. Lot-level seed (`objectId` 0) = `
 | 0x30, 0x31, 0x32 | `dirtExtra`, `unfedSkew`, `victim` | fish tanks |
 | 0x38 | `spread` | `PuddleManager` |
 | 0x40, 0x41, 0x42 | `catch`, `spread`, `goOut` | fire |
+| 0x48 | `fruit` | `TreeOfProsperity` (FO-6: EA reshuffles its fruit array with RandomUtil, docs/358 §11) |
 | 0x50 | `houseLights` | `HolidayHouseLights` |
 | 0x58 | `restock` | registers |
 | 0x60 .. 0x6F | traffic (FO-12) | reserved |

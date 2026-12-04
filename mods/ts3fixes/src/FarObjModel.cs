@@ -132,7 +132,14 @@ namespace Ts3Fixes
             r.Ti++; r.Why = why;
             int i = TraceCount++ % kTraceMax;
             sTrTick[i] = tick; sTrLot[i] = lot; sTrInfo[i] = (r.Ti & 0xFFFF) << 16 | from << 12 | to << 8 | why;
-            TraceHash = M(M(M(TraceHash ^ (ulong)tick) ^ lot) ^ (ulong)(from << 12 | to << 8 | why));
+            TraceHash = TraceMix(TraceHash, tick, lot, 0, (ulong)(from << 12 | to << 8 | why));
+        }
+        // One trace line into a running hash. Lot lines (obj 0, info = from << 12 | to << 8 | why) hash as FO-4 did; an
+        // object line of a named model (FarObjClasses, FO-6) also mixes its object id, info = from << 32 | to << 8 | why.
+        public static ulong TraceMix(ulong h, long tick, ulong lot, ulong obj, ulong info)
+        {
+            h = M(M(h ^ (ulong)tick) ^ lot);
+            return M((obj == 0 ? h : M(h ^ obj)) ^ info);
         }
         // i counts from the oldest kept line (0 .. min(TraceCount, kTraceMax) - 1).
         public static bool TraceAt(int i, out long tick, out ulong lot, out int ti, out int from, out int to, out int why)

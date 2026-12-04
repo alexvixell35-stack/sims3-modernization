@@ -221,6 +221,7 @@ static class FarObjTest
         Check(FarObjModel.Records == 0 && FarObjModel.LightLots == 0 && FarObjModel.Drops == 5000, "100 load / quit cycles: sizes 0");
         Parked();
         FarObjModel.Reset(); FarHoldCore.Reset();
+        fails += FarObjClassTest.Run();  // FO-6 named models (FarObjClassTest.cs)
         Console.WriteLine(fails == 0 ? "farobj selftest: ok" : "farobj selftest: " + fails + " failed");
         return fails == 0 ? 0 : 1;
     }
