@@ -417,6 +417,7 @@ namespace Ts3Fixes
         {
             public bool YieldHook()
             {
+                if (sWspAlarms) WspFire(this);   // worldlotsplit stamp (WorldLotSplit.cs): only inside the global manager's Simulate
                 if (sHcDue != null && ShortcutOn("alarmtime")) HcAlarmDue(this);   // HitchCause stamp (test packages only)
                 if (ShortcutOn("alarmzeroperiod"))
                 {

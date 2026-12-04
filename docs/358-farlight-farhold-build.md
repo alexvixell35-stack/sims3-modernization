@@ -677,3 +677,45 @@ neither exists. If the census shows a real share, the cell park keys cells to th
 - Q-W2: the world-lot pulse share of the 20-27 ms/s `WorldLot` row is unmeasured; a timed split (FO-1 probe style) would
   say whether a cell FarLight for lot-less broadcasters pays.
 - Q-W3: approval for 6110-6129.
+
+## 16. worldlotsplit: the `WorldLot` row split by owner (2026-12-04)
+
+Built, selftest passes, queue written and dry-run, NOT RUN in the game. Branch `feature/worldlot-split-1204` on §15
+(346c1a48). Measurement only, switch `worldlotsplit` (tuning `kWorldLotSplit`), default off. It answers Q-W1 / Q-W2 with
+data: is the world lot worth a region park, or does docs/346 Q2 close as "live"?
+
+### 16.1 What is timed
+
+The row is the world lot's Lot.Simulate pass, the native `WorldLot` row of docs/331 §2.1: one interval from the world
+lot's `AlarmManager.Simulate` call to its last pulse. No new swap; the stamps ride on hooks already in (swap-stack-audit
+rows unchanged):
+
+| Bucket | How | Marker |
+|---|---|---|
+| `sim`, `none`, `nonobj`, `object`, `lotless`, `roaming`: `AlarmManager.Global` timers by owner | `Timer.get_YieldRequired` (AzTimerHook, read once per fired timer just before its callback, EA 1.67 decompile) ends the timer before and starts this one; `AlarmManager.Simulate` (FhAlarmHook) ends the last. Owner = `Timer.ObjectRef` by FO-15's rule (`FwKind`): Sim / none / non-object or destroyed / live object on a real lot / lot-less (no lot or the world lot: spawners, fishing spots, props) / roaming (a live `Vehicle` or `MarineLifeBase`, any lot) | [verified] dispatch order; split [measured] once run |
+| `pulses`: world-lot reaction broadcasters | `Lot.UpdateReactions` on the world lot (FoLotHook) | [measured] once run |
+| `rest` | row - all of the above: manager overhead and cleared heads, door privacy, detail priority, display level, zombies, the probe's own owner reads | remainder |
+
+`WorldLotSplitCore.Split` makes the buckets sum to the row exactly (the ME-7 CsSplit rule; rest is signed, < 0 counts
+"over"); `tools/selftest/farobj` (`WorldLotSplitTest.cs`) asserts it with three split mutations, three bucket-table
+mutations and one pass sequence. A timer's time is its re-queue, its callback and the pop of cleared heads after it.
+
+### 16.2 Output
+
+Every wall minute (sim thread, first world-lot pass after the minute):
+`worldlotsplit: <s> s, passes <n>, row <ms> ms (<ms/s> ms/s) = sim .. none .. nonobj .. object .. lotless .. roaming ..
+pulses .. rest ..; fires sim .. none .. nonobj .. object .. lotless .. roaming ..; over <n>, yielded <n> (>= <ms> ms run),
+sum ok|SUMFAIL`. Counters 6160-6179 (`fixes-6160`, owner approval pending; ts3agent `wlSplit*`): passes, yielded,
+over, lines, fires, ms since game start per bucket (6165-6172) and of the row (6173), SUMFAIL minutes (6174, must be
+0), errors (6175, must be 0). Queue `tools/harness/queues/worldlot-split-1204.json`: BP and SV 30 min natural, build
+set `game-copy/worldlot-1204/` (native from `fo15-1204`).
+
+### 16.3 What it cannot see
+
+- A pass that sleeps (an inline callback or a pulse yields) is dropped: its wall time holds other tasks. `yielded`
+  counts them, with the run seen before the sleep as a lower bound. The native row keeps their run parts.
+- Yielding timers: only their dispatch is here; their callbacks are the `AlarmOneShot` row.
+- Roaming cars cost mostly outside this row (`UpdateTrafficTask`, own threads); only their global timers count here.
+- The row is the managed pass, not the native task-run sum; compare `row ms/s` with docs/331's 20.0 / 27.5 / 24.1 ms/s
+  before trusting the shares. A same-tick sleep (if the scheduler ever resumes a task in the same tick) is not seen.
+- The per-fire probe cost (a reflection read and a few type checks) is in `rest`, not in the owner buckets.

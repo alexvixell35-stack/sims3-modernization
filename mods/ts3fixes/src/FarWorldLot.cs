@@ -47,6 +47,16 @@ namespace Ts3Fixes
             return sFwWorld == null ? null : sFwWorld.GetValue(null) as Lot;
         }
 
+        // FarWorldLotCore owner kind of a timer's ObjectRef o; go = o when it is a live GameObject (else null), lot = its lot.
+        // Also worldlotsplit's bucket rule (WorldLotSplit.cs).
+        static int FwKind(object o, out GameObject go, out Lot lot)
+        {
+            go = o as GameObject;
+            if (go != null && go.HasBeenDestroyed) go = null;
+            lot = go != null ? go.LotCurrent : null;
+            return FarWorldLotCore.KindOf(o == null ? 0 : o is Sim ? 1 : go != null ? 2 : 3, lot == null ? 0 : lot.IsWorldLot ? 1 : 2);
+        }
+
         // AlarmManager.Global read once, owner by owner (FO-7's ObjectRef member). Read only.
         static string FwCensus()
         {
@@ -64,11 +74,8 @@ namespace Ts3Fixes
                 {
                     if (t == null) continue;
                     sFwTimers++;
-                    object o = FaGet(sFaObjRef, t);
-                    GameObject go = o as GameObject;
-                    bool live = go != null && !go.HasBeenDestroyed;
-                    Lot lot = live ? go.LotCurrent : null;
-                    int k = FarWorldLotCore.KindOf(o == null ? 0 : o is Sim ? 1 : live ? 2 : 3, lot == null ? 0 : lot.IsWorldLot ? 1 : 2);
+                    GameObject go; Lot lot;
+                    int k = FwKind(FaGet(sFaObjRef, t), out go, out lot);
                     sFwKind[k]++;
                     if (FarWorldLotCore.Late(((DateAndTime)sFpDue.GetValue(t)).Ticks, now, tol)) sFwLate++;
                     if (k == FarWorldLotCore.OnLot && FarHoldCore.IsModel(lot.LotId)) sFwOnParked++;

@@ -124,6 +124,8 @@ namespace Ts3Fixes
             public void ReactHook(float timePassed, bool simulateFullLot)
             {
                 if (sFoGen != FarSwGen()) FoRefresh();
+                // worldlotsplit (WorldLotSplit.cs): the world lot is never FarLight (X9), so it skips only the FarLight path
+                if (sWspOn && ((Lot)(object)this).IsWorldLot) { WspStamp(1); ReactOrig(timePassed, simulateFullLot); WspStamp(2); return; }
                 if (!sFoHook) { ReactOrig(timePassed, simulateFullLot); return; }
                 Lot lot = (Lot)(object)this;
                 if (FoPulse(lot, 0, 0f)) return;
@@ -138,6 +140,7 @@ namespace Ts3Fixes
             public void ZombieHook(float timePassed)
             {
                 if (sFoGen != FarSwGen()) FoRefresh();
+                if (sWspOn && ((Lot)(object)this).IsWorldLot) { ZombieOrig(timePassed); WspStamp(3); return; }  // worldlotsplit: never FarLight, nothing owed (X9)
                 if (!sFoHook && sFoOwed.Count == 0) { ZombieOrig(timePassed); return; }
                 Lot lot = (Lot)(object)this;
                 if (sFoHook && FoPulse(lot, 1, timePassed)) return;

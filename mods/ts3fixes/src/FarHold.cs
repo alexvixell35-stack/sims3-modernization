@@ -50,6 +50,7 @@ namespace Ts3Fixes
             sFhShadow = ShortcutOn("farholdshadow");
             sFhGen = FarSwGen();
             FarHubWant(0, sFhOn || sFhShadow);
+            WspRefresh();
         }
 
         public class FhAlarmHook
@@ -58,6 +59,7 @@ namespace Ts3Fixes
             {
                 if (sFhGen != FarSwGen()) FhRefresh();
                 if (FarHoldCore.Lots != 0 && (sFhOn || sFhShadow) && FhSkip(this)) return;
+                if (sWspOn && WspBegin(this)) { SimOrig(); WspAlarmsEnd(); return; }  // worldlotsplit (WorldLotSplit.cs), the global manager only
                 SimOrig();
             }
             public void SimOrig() { }  // receives AlarmManager.Simulate
