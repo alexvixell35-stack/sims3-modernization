@@ -1064,6 +1064,10 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
     <kElevTripLog value="False" />
     <kElevParked value="True" />
     <kElevParkedHousehold value="False" />
+    <kElevHold value="False" />
+    <kElevHoldHousehold value="False" />
+    <kBathTwin value="False" />
+    <kBathTwinHousehold value="False" />
     <kPoolShare value="False" />
     <kPoolShareHousehold value="False" />
     <kCrowdPort value="True" />

@@ -618,6 +618,10 @@ namespace Ts3Fixes
         [Tunable] public static bool kElevTripLog = false;  // elevtriplog: one ts3native.log line per car launch, per Sim set through and per parked-car boarding (either switch state)
         [Tunable] public static bool kElevParked = true;  // elevparked (docs/686 §34): an NPC boarding at closed doors where the column's car last stopped gets the doors opened at once (EA's OpenElevatorDoors) instead of the 7 sim-minute call
         [Tunable] public static bool kElevParkedHousehold = false;  // elevparkedhh: elevparked for household and selected Sims too
+        [Tunable] public static bool kElevHold = false;  // elevhold (docs/952): a held car with only NPC riders launches once nobody on its floor can still board (EA's own OnSimApproachTimeout), and waits up to 2 sim-min longer for a joiner it would just miss
+        [Tunable] public static bool kElevHoldHousehold = false;  // elevholdhh: elevhold for cars with household or selected riders too
+        [Tunable] public static bool kBathTwin = false;  // bathtwin (docs/953): an NPC whose walk to a toilet / sink / shower / bath ended at a privacy-locked room (standwaitlocked) walks on to a free twin of the same kind (same action, its test and a plan must pass)
+        [Tunable] public static bool kBathTwinHousehold = false;  // bathtwinhh: bathtwin for household and selected Sims too (never a player's order)
         [Tunable] public static bool kPoolShare = false;  // poolshare (docs/686 §35): a pool ladder lane held from the other end is given to the swimmer too (sharelanes' search); the two climb at once
         [Tunable] public static bool kPoolShareHousehold = false;  // poolsharehh: poolshare for household and selected Sims too
         [Tunable] public static bool kCrowdPortHousehold = false;  // crowdporthh: crowdport for household and selected Sims too

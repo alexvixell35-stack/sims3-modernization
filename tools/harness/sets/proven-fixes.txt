@@ -176,3 +176,5 @@
 #   lanewaitspothh
 # cartrip (docs/693), default off at the 2026-12-03 import, not proven: placement proven in game (SV, BP), no CPU gain (docs/693 §5):
 #   cartrip cartriplog
+# hhwait (post/hhwait-1204, docs/952-953), default off, built from code, not yet run in game: held elevator cars launch when nobody can still board / wait a little for a joiner; a Sim turned away from a private bathroom walks on to a free twin:
+#   elevhold elevholdhh bathtwin bathtwinhh
