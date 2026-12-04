@@ -3,12 +3,15 @@
 // ShortcutLog only fills a 40-line memory ring (Fixes.cs RecentLog), so a rule on a ShortcutLog-only line can never pass
 // (2026-12-04: a census queue failed that way). The check maps the string literals of mods/ts3fixes/src to their sink
 // (direct calls, wrappers that pass a string parameter on, a variable or StringBuilder that is logged later in the file, a
-// method whose result is logged) and takes native/ts3native and mods/ts3agent string literals as written to the file. Per rule it compares the
-// regex's leading literal text and says:
+// list the line is kept in until a later DiagLine sends it, a method whose result is logged) and takes native/ts3native and mods/ts3agent string literals as written to the file. Per rule it compares the
+// regex's leading literal text (anchored: at the line start; unanchored: anywhere in the line) and says:
 //   file       a native line                     diag     a ts3fixes DiagLine / HcLine line (needs [UserDiag] Enabled=1)
 //   unknown    the text is in ts3fixes but its sink was not traced (not flagged)
 //   unchecked  the regex has no leading literal of 4+ characters, or a top-level "|" (not flagged)
 //   ring-only  PROBLEM: only ShortcutLog writes it   unwritten  PROBLEM: no source line writes it
+// The best match decides (rank): a literal that holds the text whole beats one whose end runs on into a field, and that beats a
+// shared fragment. So a switch name ("cloudedcensus" in ShortcutOn(...), in ts3agent's switch list) does not make the line
+// "cloudedcensus summary: world ..." count as written when the one literal that holds it sits in a ShortcutLog call.
 // Also a PROBLEM: a diag rule in a job whose ini sets UserDiag.Enabled 0. WARN: an anchored diag rule without "ts3fixes: ".
 //   node tools/harness/log-sinks.ts [<queue.json> ...]   problems of the named queues (exit 1 if any), then one
 //                                                        report-only count line over tools/harness/queues/*.json
@@ -25,12 +28,14 @@ const ROOT = resolve(import.meta.dirname, '..', '..');
 const FIXES_SRC = join(ROOT, 'mods', 'ts3fixes', 'src'), AGENT_SRC = join(ROOT, 'mods', 'ts3agent', 'src'), NATIVE_SRC = join(ROOT, 'native', 'ts3native'), QUEUES = join(import.meta.dirname, 'queues');
 type Kind = 'file' | 'ring';
 type Lit = { segs: string[]; calls: string[]; recv: string; stmt: string; at: number };
-type Call = { name: string; idents: string[]; at: number };
+type Call = { name: string; recv: string; idents: string[]; at: number };
 export type SinkLit = { segs: string[]; kinds: Kind[]; where: string };
 export type SinkMap = { fixes: SinkLit[]; native: string[][] };
 const BASE: Record<string, Kind> = { DiagLine: 'file', HcLine: 'file', ShortcutLog: 'ring' };
 // names too common to be a log wrapper (list.Add("x") is not a log line)
 const NOT_WRAPPER = /^(Add|Append|AppendLine|AppendFormat|Insert|Format|Concat|Join|ToString|Equals|Contains|StartsWith|EndsWith|IndexOf|Replace)$/;
+// a string kept in a collection goes where the collection goes: sLines.Add(l) ... DiagLine(sLines[0]) (DeadRefsDescRev.cs DdScanLine)
+const KEEP = /^(Add|AddLast|Enqueue|Push)$/;
 const HOLE = '\u0000';
 
 // One pass over C# text: every string literal with the calls it sits in, and every call with the identifiers of its arguments.
@@ -44,7 +49,7 @@ export function scanCs(src: string): { lits: Lit[]; calls: Call[] } {
     if (c === "'") { let j = i + (d === '\\' ? 3 : 2); while (j < src.length && src[j] !== "'" && j < i + 12) j++; i = j; continue; }
     if (c === ';' || c === '{' || c === '}') { stmt = i + 1; continue; }
     if (c === '(') { const m = /([A-Za-z_][\w.]*)\s*$/.exec(src.slice(Math.max(0, i - 90), i)), ch = m ? m[1].split('.') : ['']; stack.push({ name: ch.pop()!, recv: ch.pop() ?? '', at: i }); continue; }
-    if (c === ')') { const s = stack.pop(); if (s?.name) calls.push({ name: s.name, idents: [...new Set(src.slice(s.at + 1, Math.min(i, s.at + 900)).match(/[A-Za-z_]\w*/g) ?? [])], at: s.at }); continue; }
+    if (c === ')') { const s = stack.pop(); if (s?.name) calls.push({ name: s.name, recv: s.recv, idents: [...new Set(src.slice(s.at + 1, Math.min(i, s.at + 900)).match(/[A-Za-z_]\w*/g) ?? [])], at: s.at }); continue; }
     if (c !== '"') continue;
     const pre = src.slice(Math.max(0, i - 2), i), verbatim = /@\$?$|@$/.test(pre) || /\$@$/.test(pre), interp = /\$@?$/.test(pre) || /@\$$/.test(pre), start = i;
     let text = '', j = i + 1;
@@ -64,6 +69,10 @@ export function scanCs(src: string): { lits: Lit[]; calls: Call[] } {
     }
     i = j;
     const top = stack[stack.length - 1];
+    // the line goes on past a literal that is concatenated or appended: that end counts as a field ("a: " + x -> ["a: ", ""])
+    const joined = /^(Append|AppendLine|AppendFormat|Insert|Concat)$/.test(top?.name ?? '');
+    if (joined || /\+=?\s*$/.test(src.slice(Math.max(0, start - 40), start).replace(/[$@]+$/, ''))) text = HOLE + text;
+    if (joined || top?.name === 'StringBuilder' || /^\s*\+(?!\+)/.test(src.slice(j + 1, j + 40))) text += HOLE;
     lits.push({ segs: text.replace(/\{\d+(?:[,:][^}]*)?\}/g, HOLE).split(HOLE), calls: stack.map(s => s.name), recv: top?.recv ?? '', stmt: src.slice(stmt, start).trim().slice(-200), at: start });
   }
   return { lits, calls };
@@ -81,24 +90,36 @@ function decls(src: string): { name: string; params: string[]; start: number; en
 export function fixesSinks(files: Record<string, string>): SinkLit[] {
   const scans = Object.entries(files).map(([file, src]) => ({ file, src, ...scanCs(src), decls: decls(src) }));
   const sinks = new Map<string, Set<Kind>>(Object.entries(BASE).map(([k, v]) => [k, new Set([v])]));
+  // identifiers handed to a sink: per file (variables) and over all files (methods, static fields). A collection that is handed
+  // to a sink makes its Add / Enqueue a sink call too (buffered lines).
+  type Ids = Map<string, Set<Kind>>;
+  const note = (m: Ids, id: string, ks: Iterable<Kind>) => { const h = m.get(id) ?? new Set<Kind>(); for (const k of ks) h.add(k); m.set(id, h); };
+  let all: Ids = new Map(), perFile: Ids[] = [];
+  const idKinds = (si: number, id: string) => perFile[si]?.get(id) ?? (/^s[A-Z]/.test(id) ? all.get(id) : undefined);
+  const callKinds = (si: number, c: { name: string; recv: string }) => sinks.get(c.name) ?? (KEEP.test(c.name) && c.recv ? idKinds(si, c.recv) : undefined);
+  const index = () => {
+    all = new Map();
+    perFile = scans.map(s => { const m: Ids = new Map(); for (const c of s.calls) if (sinks.has(c.name)) for (const id of c.idents) { note(m, id, sinks.get(c.name)!); note(all, id, sinks.get(c.name)!); } return m; });
+    scans.forEach((s, si) => { for (const c of s.calls) { const ks = sinks.has(c.name) ? undefined : callKinds(si, c); if (ks) for (const id of c.idents) { note(perFile[si], id, [...ks]); note(all, id, [...ks]); } } });
+  };
   // wrappers: a method that hands one of its string parameters (or a value built from it) to a sink is a sink itself
   for (let round = 0, grew = true; grew && round < 6; round++) {
-    grew = false;
-    for (const s of scans) for (const d of s.decls) {
+    grew = false; index();
+    for (const [si, s] of scans.entries()) for (const d of s.decls) {
       if (!d.params.length || d.name in BASE || NOT_WRAPPER.test(d.name)) continue;
       const body = s.src.slice(d.start, d.end), taint = new Set(d.params);
       for (const m of body.matchAll(/(\w+)\s*=\s*([^;]*);/g)) if ([...taint].some(p => new RegExp(`\\b${p}\\b`).test(m[2]))) taint.add(m[1]);
       for (const c of s.calls) {
-        if (c.at < d.start || c.at >= d.end || !sinks.has(c.name) || c.name === d.name || !c.idents.some(x => taint.has(x))) continue;
+        if (c.at < d.start || c.at >= d.end || c.name === d.name || !c.idents.some(x => taint.has(x))) continue;
+        const ks = callKinds(si, c);
+        if (!ks) continue;
         const have = sinks.get(d.name) ?? new Set<Kind>(), n = have.size;
-        for (const k of sinks.get(c.name)!) have.add(k);
+        for (const k of [...ks]) have.add(k);
         sinks.set(d.name, have); if (have.size > n) grew = true;
       }
     }
   }
-  // identifiers handed to a sink: per file (variables) and over all files (methods, static fields)
-  const all = new Map<string, Set<Kind>>(), note = (m: Map<string, Set<Kind>>, id: string, ks: Set<Kind>) => { const h = m.get(id) ?? new Set<Kind>(); for (const k of ks) h.add(k); m.set(id, h); };
-  const perFile = scans.map(s => { const m = new Map<string, Set<Kind>>(); for (const c of s.calls) if (sinks.has(c.name)) for (const id of c.idents) { note(m, id, sinks.get(c.name)!); note(all, id, sinks.get(c.name)!); } return m; });
+  index();
   const out: SinkLit[] = [];
   scans.forEach((s, si) => {
     const lineOf = (at: number) => s.src.slice(0, at).split('\n').length;
@@ -106,6 +127,7 @@ export function fixesSinks(files: Record<string, string>): SinkLit[] {
       if (!l.segs.some(x => x.trim().length >= 2)) continue;
       const kinds = new Set<Kind>();
       for (const c of l.calls) for (const k of sinks.get(c) ?? []) kinds.add(k);
+      for (const k of callKinds(si, { name: l.calls[l.calls.length - 1] ?? '', recv: l.recv }) ?? []) kinds.add(k); // sLines.Add("...")
       if (!kinds.size) { // not inside a sink call: follow the variable, StringBuilder or method result it goes into
         const fn = [...s.decls].reverse().find(d => d.start <= l.at)?.name;
         const v = /^return\b/.test(l.stmt) ? '' : /(?:^|[\s(])([A-Za-z_]\w*)\s*\+?=(?!=)[^;]*$/.exec(l.stmt)?.[1] ?? (/^(Append|AppendLine|AppendFormat|Insert)$/.test(l.calls[l.calls.length - 1] ?? '') ? l.recv : '');
@@ -140,11 +162,20 @@ export function reLiteral(re: string): { anchored: boolean; lit: string } {
   return { anchored, lit };
 }
 
-const agree = (a: string, b: string) => { const k = Math.min(a.length, b.length); return k >= Math.min(4, b.length) && a.slice(0, k) === b.slice(0, k); };
-// an unanchored rule may start inside a source literal and run on into a field: "removal first: mode 1" on "footprint removal first: mode %d"
-const runsOn = (s: string, lit: string) => { for (let k = Math.min(s.length, lit.length); k >= 6; k--) if (s.endsWith(lit.slice(0, k))) return true; return false; };
-const strong = (segs: string[], lit: string, anchored: boolean) => anchored ? agree(segs[0], lit) : segs.some(s => s.includes(lit) || runsOn(s, lit));
-const weak = (segs: string[], lit: string) => segs.some(s => s.includes(lit) || (s.length >= 6 && lit.includes(s)));
+// How well a source literal accounts for a rule's leading text. segs = the literal's text between its fields; an empty first or
+// last one means the line goes on there (a printf field, a "+", an Append).
+//   3  it holds the text whole (anchored: it starts with it)
+//   2  the text starts in the literal and runs on into a field: "removal first: mode 1" on "footprint removal first: mode %d"
+//      (anchored: the literal's first part is the head of the text), never cut inside a word ("clouded" + x is not "cloudedcensus")
+//   1  a part of 6+ characters of the literal lies in the text, or the text lies inside the literal away from the line start
+const wordCut = (lit: string, k: number) => /\w/.test(lit[k - 1] ?? '') && /\w/.test(lit[k] ?? '');
+const runsOn = (s: string, lit: string) => { for (let k = Math.min(s.length, lit.length - 1); k >= 6; k--) if (s.endsWith(lit.slice(0, k)) && !wordCut(lit, k)) return true; return false; };
+export function rank(segs: string[], lit: string, anchored: boolean): number {
+  if (anchored ? segs[0].startsWith(lit) : segs.some(s => s.includes(lit))) return 3;
+  const head = segs[0];
+  if (anchored ? segs.length > 1 && head.length >= 4 && lit.startsWith(head) && !wordCut(lit, head.length) : segs.slice(0, -1).some(s => runsOn(s, lit))) return 2;
+  return segs.some(s => s.includes(lit) || (s.length >= 6 && lit.includes(s))) ? 1 : 0;
+}
 
 export type Verdict = 'file' | 'diag' | 'unknown' | 'unchecked' | 'ring-only' | 'unwritten';
 type Judged = { verdict: Verdict; lit: string; where: string; prefixed: boolean };
@@ -159,15 +190,18 @@ function judge1(re: string, map: SinkMap): Judged {
   const r = (verdict: Verdict, where = '') => ({ verdict, lit, where, prefixed });
   if (!prefixed && /^ts3native /.test(lit)) return r('file'); // the version line (queue.ts versionPinMiss checks it against the build)
   if (lit.trim().length < 4) return r('unchecked');
-  const pick = <T,>(xs: T[], segs: (x: T) => string[]) => { const s = xs.filter(x => strong(segs(x), lit, anchored)); return { hits: s.length ? s : xs.filter(x => weak(segs(x), lit)), strong: s.length > 0 }; };
-  const nat = prefixed ? { hits: [], strong: false } : pick(map.native, x => x), fx = pick(map.fixes, x => x.segs);
-  if (nat.strong) return r('file');
-  if (fx.hits.length) {
-    const kinds = new Set(fx.hits.flatMap(h => h.kinds)), where = fx.hits.find(h => h.kinds.includes('ring'))?.where ?? fx.hits[0].where;
-    if (kinds.has('file')) return r('diag', fx.hits.find(h => h.kinds.includes('file'))!.where);
-    return r(fx.hits.every(h => h.kinds.length === 1 && h.kinds[0] === 'ring') ? 'ring-only' : 'unknown', where);
+  const ranked = <T,>(xs: T[], segs: (x: T) => string[]) => { const by: T[][] = [[], [], [], []]; for (const x of xs) by[rank(segs(x), lit, anchored)].push(x); return { by, top: by[3].length ? 3 : by[2].length ? 2 : by[1].length ? 1 : 0 }; };
+  const nat = prefixed ? { top: 0 } : ranked(map.native, x => x), fx = ranked(map.fixes, x => x.segs);
+  if (nat.top >= 2 && nat.top >= fx.top) return r('file'); // a native or ts3agent line accounts for it at least as well
+  if (fx.top) {
+    const hits = fx.by[fx.top], ringLit = hits.find(h => h.kinds.includes('ring'));
+    if (hits.some(h => h.kinds.includes('file'))) return r('diag', hits.find(h => h.kinds.includes('file'))!.where);
+    // ring-only: every literal that accounts for the text (rank 2+) sits in ShortcutLog calls only, and no DiagLine literal
+    // of the next rank could build the same line from a head and a field; a shared fragment alone (rank 1) is no proof
+    const ringOnly = fx.top >= 2 && hits.every(h => h.kinds.length === 1 && h.kinds[0] === 'ring') && !(fx.top === 3 && fx.by[2].some(h => h.kinds.includes('file')));
+    return r(ringOnly ? 'ring-only' : 'unknown', (ringLit ?? hits[0]).where);
   }
-  return r(nat.hits.length ? 'file' : 'unwritten');
+  return r(nat.top ? 'file' : 'unwritten');
 }
 
 export type Finding = { job: string; re: string; verdict: Verdict; problem: boolean; text: string };
@@ -186,18 +220,21 @@ export function queueFindings(json: unknown, map: SinkMap, userDiagOn = true): F
   return out;
 }
 
-export function loadMap(): SinkMap {
+// root: another checkout's sources (a branch under review), default this one
+export function loadMap(root = ROOT): SinkMap {
+  const at = (dir: string) => join(root, dir.slice(ROOT.length + 1));
   const read = (dir: string, ext: RegExp) => Object.fromEntries(readdirSync(dir).filter(f => ext.test(f)).sort().map(f => [f, readFileSync(join(dir, f), 'utf8')]));
   // ts3agent handlers write repro marker lines to the same log ("stove-oven: arm 0 ..."): their literals count as written
   const agent = (dir: string): string[][] => readdirSync(dir, { withFileTypes: true }).flatMap(e => e.isDirectory() ? agent(join(dir, e.name)) : e.name.endsWith('.cs') ? scanCs(readFileSync(join(dir, e.name), 'utf8')).lits.map(l => l.segs).filter(s => s.some(x => x.trim().length >= 4)) : []);
-  return { fixes: fixesSinks(read(FIXES_SRC, /\.cs$/)), native: [...Object.values(read(NATIVE_SRC, /\.(cpp|h)$/)).flatMap(nativeLits), ...agent(AGENT_SRC)] };
+  return { fixes: fixesSinks(read(at(FIXES_SRC), /\.cs$/)), native: [...Object.values(read(at(NATIVE_SRC), /\.(cpp|h)$/)).flatMap(nativeLits), ...agent(at(AGENT_SRC))] };
 }
 const repoUserDiag = () => { try { return !/=\s*0\s*$/.test(iniLine(readFileSync(join(NATIVE_SRC, 'ts3native.ini'), 'utf8'), 'UserDiag.Enabled')); } catch { return true; } };
 
 function selfCheck(): void {
   // literal scan: a call's own literal, concatenation, holes, comments and char literals
   const s = scanCs('F("a {0} b", x); // G("no")\nchar c = \'"\'; G($"p{q("z")}r {{s}}" + @"v""w");');
-  assert.deepEqual(s.lits.map(l => [l.segs.join('|'), l.calls.join('>')]), [['a | b', 'F'], ['p|r {s}', 'G'], ['v"w', 'G']]);
+  assert.deepEqual(s.lits.map(l => [l.segs.join('|'), l.calls.join('>')]), [['a | b', 'F'], ['p|r {s}|', 'G'], ['|v"w', 'G']], 'a "+" beside a literal: the line goes on there');
+  assert.deepEqual(scanCs('sb.Append("x: ").Append(n); b = new StringBuilder("head "); s += "tail"; t = "whole";').lits.map(l => l.segs.join('|')), ['|x: |', 'head |', '|tail', 'whole']);
   assert.deepEqual(s.calls.map(c => c.name), ['F', 'G']);
   // sinks: direct, wrapper (parameter and a value built from it), variable, StringBuilder, static field in another file, method result.
   // Line shapes are the source's own: ShortcutLog(Actor.FullName + " -> " ...) Fixes.cs:3296, BgoLine BoatGetOutDiag.cs:139, DiagList UserDiag.cs.
@@ -219,7 +256,7 @@ function selfCheck(): void {
     }
     static string FhStatus() { return "farhub: status " + n; }
   }`, B = 'public static partial class Fixes { static void T() { DiagLine(sClwLast); DiagLine(FhStatus()); } }';
-  const fx = fixesSinks({ 'A.cs': A, 'B.cs': B }), kindOf = (head: string) => fx.find(l => l.segs[0].startsWith(head))?.kinds.join(',');
+  const fx = fixesSinks({ 'A.cs': A, 'B.cs': B }), kindOf = (head: string) => fx.find(l => l.segs.some(x => x.startsWith(head)))?.kinds.join(',');
   assert.equal(kindOf('farcensus: lots'), 'ring'); assert.equal(kindOf('settings on: '), 'file'); assert.equal(kindOf('boatgetout: '), 'file', 'wrapper');
   assert.equal(kindOf('script assemblies ('), 'file', 'wrapper through a StringBuilder'); assert.equal(kindOf('deadrefs: sweep'), 'file,ring', 'both sinks');
   assert.equal(kindOf('farhold: '), 'file', 'StringBuilder head'); assert.equal(kindOf('released '), 'file', 'Append'); assert.equal(kindOf('clipwait: skipped'), 'file', 'static field logged in another file');
@@ -243,6 +280,58 @@ function selfCheck(): void {
   assert.equal(v('yieldrefuse: EA yield refused #3 (thread 12'), 'file', 'unanchored, running on into a field'); assert.equal(v('d #3 xyz'), 'unwritten', 'under 6 shared characters is no match');
   assert.equal(v('^ts3native 0\\.36\\.238 '), 'file'); assert.equal(v('^ts3fixes: farcensuss: lots'), 'unwritten', 'a typo'); assert.equal(v('^ts3fixes: (.*, )?x'), 'unchecked');
   assert.equal(v('^ts3fixes: tooltip text here'), 'unknown', 'in the source, sink not traced'); assert.equal(v('^ts3fixes: yieldrefuse: EA yield'), 'unwritten', 'a native line is not a ts3fixes line');
+  // rank: whole text, head + field (never cut inside a word), fragment
+  assert.equal(rank(['cloudedcensus summary: world ', ''], 'cloudedcensus summary: world ', false), 3); assert.equal(rank(['cloudedcensus'], 'cloudedcensus summary: world ', false), 1, 'a closed literal does not run on');
+  assert.equal(rank(['footprint removal first: mode ', ' parked '], 'removal first: mode 1', false), 2); assert.equal(rank(['x --clouded', ''], 'cloudedcensus summary', false), 0, 'the overlap would cut "cloudedcensus"');
+  assert.equal(rank(['cloudedcensus', ''], 'cloudedcensus summary: world ', false), 2, 'a whole word and a concatenation'); assert.equal(rank(['farobj: ', ''], 'farobj: park ', true), 2); assert.equal(rank(['farobj: '], 'farobj: park ', true), 1, 'anchored: a closed literal is the whole line');
+  assert.equal(rank(['farobj: park lots ', ''], 'farobj: park ', true), 3); assert.equal(rank(['far', ''], 'farobj: park ', true), 0); assert.equal(rank(['', 'obj: park ', ''], 'farobj: park ', true), 1); assert.equal(rank(['abc'], 'farobj: park ', false), 0);
+  // The 2026-12-04 census queue: the rule and the source lines as they were before the fix (CloudedCensus.cs 38-41, 144-149 at
+  // fc9f88b6; the switch case of Fixes.cs; ts3agent's switch list; clouded.cpp and selftest.cpp literals). Every census line
+  // went to ShortcutLog only, and the switch name "cloudedcensus" stands in four other literals.
+  const censusCs = `public static partial class Fixes {
+        static void CldWorldLoaded(object sender, EventArgs e)
+        {
+            if (!ShortcutOn("cloudedcensus")) return;
+            try { CldRun(); }
+            catch (Exception x) { ShortcutLog("cloudedcensus: census threw " + x.GetType().Name + ": " + x.Message); }
+        }
+        static void CldRun()
+        {
+                ShortcutLog("cloudedcensus lot=0x" + lot.LotId.ToString("X16") + " \\"" + lot.Name + "\\" community=" + lot.IsCommunityLot
+                    + " objects=" + f.Objects + " -> " + CloudedCore.Name(r) + (r == CloudedCore.kPinned ? " (" + f.PinnedObject + ")" : ""));
+            string mix = "";
+            for (int i = 0; i < byReason.Length; i++) if (byReason[i] > 0) mix += (mix.Length > 0 ? ", " : "") + CloudedCore.Name(i) + " " + byReason[i];
+            ShortcutLog("cloudedcensus summary: world " + GameUtils.GetCurrentWorld() + ", lots " + lots + ", cloudable " + cloudable
+                + ", objects " + objs + ", cloudable objects " + cloudObjs + ", est skipped " + (int)CloudedCore.EstimateMs(cloudObjs)
+                + " ms of " + (int)CloudedCore.EstimateMs(objs) + " ms object instantiation (inferred 0.85 ms/object); vacant homes later +"
+                + vacant + " lots +" + vacantObjs + " objects; api " + CloudedCore.kApiVersion + "; " + mix);
+        }
+  }`, censusFixes = 'public static partial class Fixes { static bool On(string n) { switch (n) {\n                case "cloudedcensus": return Instantiator.kCloudedCensus;  // CloudedCensus.cs\n } return false; }\n' + A.slice(A.indexOf('    static void ShortcutLog'), A.indexOf('    static void BgoLine')) + '}';
+  const censusNative = [...nativeLits('static const wchar_t* kDirs[] = {L"\\\\ts3native", L"\\\\lw", L"\\\\clouded"};\nif (argc > 1 && !strcmp(argv[1], "--clouded")) return TestClouded(), 0;'), ...scanCs('static readonly string[] kNames = { "familybathlog", "cloudedcensus", "fridgeline" };').lits.map(l => l.segs)];
+  const censusRule = 'cloudedcensus summary: world .*; api 2; ', census: SinkMap = { fixes: fixesSinks({ 'CloudedCensus.cs': censusCs, 'Fixes.cs': censusFixes }), native: censusNative };
+  assert.deepEqual([judge(censusRule, census).verdict, judge(censusRule, census).where], ['ring-only', 'CloudedCensus.cs:14'], 'the real rule on the real source');
+  assert.equal(judge('cloudedcensus lot=0x[0-9A-F]{16} ', census).verdict, 'ring-only', 'the lot lines'); assert.equal(judge('^ts3fixes: cloudedcensus: census threw ', census).verdict, 'ring-only');
+  assert.equal(judge('^ts3fixes: cloudedcensus summary: world ', census).verdict, 'ring-only', 'anchored and prefixed too');
+  const censusQ = { jobs: [{ id: 'sv-clouded-census', ini: { 'Interp.Depth128': 1 }, logRequire: { '^ts3fixes: settings on: (.*, )?kCloudedCensus(, |$)': 1, [censusRule]: 1 } }] };
+  assert.deepEqual(queueFindings(censusQ, { fixes: [...census.fixes, ...fx], native: censusNative }).filter(x => x.problem).map(x => `${x.re} ${x.verdict}`), [`${censusRule} ring-only`], 'the queue: the census rule is the problem, the settings rule is not');
+  // the fix as it was made (73c7f4aa): static void CldLog(string s) { ShortcutLog(s); DiagLine(s); } and the three calls through it
+  const censusFixed: SinkMap = { fixes: fixesSinks({ 'CloudedCensus.cs': censusCs.replace('        static void CldRun()', '        static void CldLog(string s) { ShortcutLog(s); DiagLine(s); }\n        static void CldRun()').replace(/ShortcutLog\("cloudedcensus/g, 'CldLog("cloudedcensus'), 'Fixes.cs': censusFixes }), native: censusNative };
+  assert.equal(judge(censusRule, censusFixed).verdict, 'diag', 'mutation: after the fix the rule passes'); assert.equal(judge('cloudedcensus lot=0x[0-9A-F]{16} ', censusFixed).verdict, 'diag');
+  // a ShortcutLog literal holds the text whole, but a DiagLine literal could build the same line from its head: not flagged
+  const both: SinkMap = { fixes: fixesSinks({ 'A.cs': 'class Fixes { static void ShortcutLog(string l) { } static bool DiagLine(string s) { return true; }\n static void T() { ShortcutLog("farobj: park lots " + n); DiagLine("farobj: " + what + " lots " + n); } }' }), native: [] };
+  assert.equal(judge('^ts3fixes: farobj: park lots \\d+', both).verdict, 'unknown');
+  // buffered lines (DeadRefsDescRev.cs 181, 192-194; CompatResolve.cs 73, 93): ShortcutLog now, DiagLine when the list is flushed
+  const buf = `public static partial class Fixes {
+        static void Scan() { DdScanLine("deadrefdescrev scan: " + r.Assemblies + " assemblies, " + r.Methods + " methods, pins " + c[1772] + " hooked / " + c[1775] + " no-hook"); }
+        static readonly List<string> sDdScanLines = new List<string>();
+        static void DdScanLine(string l) { ShortcutLog(l); sDdScanLines.Add(l); }
+        static void DdScanFlush() { while (sDdScanLines.Count > 0 && DiagLine(sDdScanLines[0])) sDdScanLines.RemoveAt(0); }
+        static void Cr() { string line = "compat precedence: " + name; sCrLines.Add(line); names.Add("not a log line"); }
+        static void CrFlush() { while (sCrLines.Count > 0 && DiagLine(sCrLines[0])) sCrLines.RemoveAt(0); }
+  }`, bufMap = (src: string): SinkMap => ({ fixes: fixesSinks({ 'Buf.cs': src, 'Fixes.cs': censusFixes }), native: [] });
+  assert.equal(judge('^ts3fixes: deadrefdescrev scan: .* pins 1 hooked / 1 no-hook', bufMap(buf)).verdict, 'diag'); assert.equal(judge('^ts3fixes: compat precedence: ', bufMap(buf)).verdict, 'diag');
+  assert.equal(judge('^ts3fixes: not a log line', bufMap(buf)).verdict, 'unknown', 'a list that no sink reads');
+  assert.equal(judge('^ts3fixes: deadrefdescrev scan: ', bufMap(buf.replace(/^.*static void DdScanFlush.*\n/m, ''))).verdict, 'ring-only', 'mutation: without the flush the lines stay in the ring');
   // mutation: the same source with the census line sent through DiagLine passes
   const fixed: SinkMap = { fixes: fixesSinks({ 'A.cs': A.replace('ShortcutLog("farcensus', 'DiagLine("farcensus'), 'B.cs': B }), native: nat };
   assert.equal(judge('^ts3fixes: farcensus: lots \\d+ sims \\d+', fixed).verdict, 'diag');
@@ -260,6 +349,7 @@ function selfCheck(): void {
   assert.ok(real.fixes.length > 5000 && real.native.length > 5000, 'sources read');
   assert.equal(rv('^ts3fixes: settings on: (.*, )?kFollowVeh(, |$)'), 'diag'); assert.equal(rv('^yieldrefuse: EA yield refused #\\d+'), 'file'); assert.equal(rv('^diag: mem #\\d+ mark ev=base '), 'file');
   assert.equal(repoUserDiag(), true, 'the repo ini ships [UserDiag] Enabled=1');
+  assert.equal(rv('^ts3fixes: deadrefdescrev scan: .* pins 1 hooked / 1 no-hook / 0 mismatch / 0 refused'), 'diag', 'a buffered line of the repo');
   assert.equal(rv('^ts3fixes: zzqx never written'), 'unwritten'); assert.equal(rv('removal first: mode 1'), 'file'); assert.equal(rv('stove-oven: arm 0 CookInOven seen'), 'file', 'a ts3agent marker line');
   console.log('log-sinks self-check ok');
 }
