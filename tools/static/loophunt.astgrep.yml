@@ -1,0 +1,72 @@
+# ast-grep rules for loop cost and loop exit shapes in decompiled EA C# (docs/958).
+# usage: ast-grep scan -r tools/static/loophunt.astgrep.yml --json=stream <decompiled-root>
+# Name EA types/members only; output stays outside the repo (it quotes EA code).
+id: lh-nested-same-collection
+language: csharp
+severity: info
+message: pairwise walk of one collection (O(n^2))
+rule:
+  kind: foreach_statement
+  pattern: foreach ($T1 $A in $C) $BODY
+  has:
+    stopBy: end
+    kind: foreach_statement
+    pattern: foreach ($T2 $B in $C) $INNER
+---
+id: lh-copy-in-loop
+language: csharp
+severity: info
+message: a collection copied on every pass of a loop
+rule:
+  any:
+    - pattern: $C.ToList()
+    - pattern: $C.ToArray()
+    - pattern: new List<$T>($C)
+  inside:
+    stopBy: end
+    any:
+      - kind: foreach_statement
+      - kind: for_statement
+      - kind: while_statement
+      - kind: do_statement
+  not:
+    inside:
+      stopBy: end
+      any:
+        - kind: lambda_expression
+        - kind: local_function_statement
+---
+id: lh-remove-from-walked
+language: csharp
+severity: warning
+message: removes from the collection the foreach walks
+rule:
+  kind: foreach_statement
+  pattern: foreach ($T $X in $C) $BODY
+  has:
+    stopBy: end
+    any:
+      - pattern: $C.Remove($$$)
+      - pattern: $C.RemoveAt($$$)
+      - pattern: $C.Clear()
+---
+id: lh-true-loop-sleeps-no-exit
+language: csharp
+severity: warning
+message: while(true) that sleeps each pass with no break, return or throw
+rule:
+  kind: while_statement
+  pattern: while (true) $BODY
+  has:
+    stopBy: end
+    any:
+      - pattern: Simulator.Sleep($$$)
+      - pattern: Simulator.Yield($$$)
+  not:
+    has:
+      stopBy: end
+      any:
+        - kind: break_statement
+        - kind: return_statement
+        - kind: throw_statement
+        - kind: throw_expression
