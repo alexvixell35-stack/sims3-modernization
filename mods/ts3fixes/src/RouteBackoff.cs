@@ -201,7 +201,7 @@ namespace Ts3Fixes
             {
                 if (!(sim != null && ShortcutOn(shortcut) && Simulator.CurrentTask == sim.ObjectId
                     && GameStates.IsLiveState && !GameStates.IsTravelling && !GameStates.IsWorldShuttingDown
-                    && Simulator.CheckYieldingContext(false))) return false;
+                    && Simulator.CheckYieldingContext(false) && sNoYield == 0)) return false;
                 int jig = JigPending(sim);
                 if (jig == 0) return true;
                 int[] c = PatchCounters();
@@ -821,9 +821,12 @@ namespace Ts3Fixes
         // handle 0. Without ts3native the game answers false (handle 0 has no route), so the old rule applies.
         static bool MayYield()
         {
-            return Simulator.CheckYieldingContext(false) && !sYieldProbe.GetOption2(kNoYield);
+            return sNoYield == 0 && Simulator.CheckYieldingContext(false) && !sYieldProbe.GetOption2(kNoYield);
         }
         static readonly ScriptCore.Route sYieldProbe = new ScriptCore.Route();
+        // > 0: the caller runs a sequence that our own yields must not split (step-asides, async plan polls); the plan then
+        // waits natively, as before jobyield. Set by FarSimPark.cs FpFallback only; never held across a yield.
+        static int sNoYield;
         const Sims3.SimIFace.Route.RouteOption2 kNoYield = (Sims3.SimIFace.Route.RouteOption2)0x2400000000000000L;
 
         // Unseen townie on foot, not a pet or horse (their routes carry their own follower/owner logic).

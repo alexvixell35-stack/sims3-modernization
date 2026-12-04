@@ -95,7 +95,7 @@ namespace Ts3Fixes
         {
             int[] k = PatchCounters();
             long hh = sFs == null ? 0 : sFs.N[FM.CHouseholdInFar] + sFs.N[FM.CHhCaughtInFar] + sFs.N[FM.CDriftHousehold] + sFs.N[FM.COwnerConflict];
-            why = "half built " + sFso.HalfBuilt + ", [5177] " + k[kFpC + 7] + ", [5207] " + k[kFhs + 7] + ", [5218] " + k[kFsl + 7] + ", [5219] " + k[kFsl + 8] + ", household counters " + hh + ", parked " + Fp.Count;
+            why = "half built " + sFso.HalfBuilt + ", [5177] " + k[kFpC + 7] + FpMust0Why() + ", [5207] " + k[kFhs + 7] + ", [5218] " + k[kFsl + 7] + ", [5219] " + k[kFsl + 8] + ", household counters " + hh + ", parked " + Fp.Count;
             return sFso.HalfBuilt == 0 && k[kFpC + 7] == 0 && k[kFhs + 7] == 0 && k[kFsl + 7] == 0 && k[kFsl + 8] == 0 && hh == 0;
         }
 

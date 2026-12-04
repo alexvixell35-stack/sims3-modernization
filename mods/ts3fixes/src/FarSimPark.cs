@@ -52,6 +52,15 @@ namespace Ts3Fixes
         static readonly Dictionary<ulong, Sim> sFpSims = new Dictionary<ulong, Sim>();
         static readonly Dictionary<ulong, long> sFpTried = new Dictionary<ulong, long>();  // id -> EnteredAt of the pending episode the hold refused
         static int sFpLines, sFpWait, sFpFallback, sFpMust0;
+        // [5177] by site, for the check lines: GF6 / Unpark refused / abandon error / fallback error (EA reset) / wake timeout /
+        // unpark-all error. One counter cannot say which rule broke, and a rerun costs a game session.
+        static readonly int[] sFpMust0By = new int[6];
+        static void FpMust0(int site) { sFpMust0++; sFpMust0By[site]++; }
+        static string FpMust0Why()
+        {
+            int[] b = sFpMust0By;
+            return sFpMust0 == 0 ? "" : " (gf6 " + b[0] + ", unpark " + b[1] + ", abandon " + b[2] + ", fallback " + b[3] + ", timeout " + b[4] + ", flush " + b[5] + ")";
+        }
         static FieldInfo sFpUpd;
 
         static FieldInfo FpUpdField() { return sFpUpd ?? (sFpUpd = typeof(Sim).GetField("mSimUpdateId", BindingFlags.Instance | BindingFlags.NonPublic)); }
@@ -155,7 +164,7 @@ namespace Ts3Fixes
         // Mechanism c (docs/355 §3.2 step 6): the Sim's own task sleeps with EA's forever value until a wake.
         static void FpSleep(Sim me, ulong id)
         {
-            if (FpUpdateId(me) != ObjectGuid.InvalidObjectGuid) { sFpMust0++; FpInline(me, id); return; }  // GF6
+            if (FpUpdateId(me) != ObjectGuid.InvalidObjectGuid) { FpMust0(0); FpInline(me, id); return; }  // GF6
             bool done = false;
             try
             {
@@ -186,7 +195,7 @@ namespace Ts3Fixes
             if (sFs != null) sFs.Forced(id, ops.Now, FM.WEaPush);  // T15
             int bad = FpChecks(me, id, true, FslDrift(me, id, ops.Now));  // FS-9: drift before the checks (line 5)
             if (bad != 0) FpFallback(me);
-            if (!Fp.Unpark(id, ops, ops.Now, bad != 0)) { sFpMust0++; Fp.Drop(id, ops); }
+            if (!Fp.Unpark(id, ops, ops.Now, bad != 0)) { FpMust0(1); Fp.Drop(id, ops); }
             bool fb;
             if (Fp.Resumed(id, ops, out fb) != FarSimParkCore.WOurs) fb = true;
             FpDone(id, ops.Now, !fb);
@@ -205,7 +214,7 @@ namespace Ts3Fixes
                 sFs.Forced(id, ops.Now, FM.WEaPush);
                 FpDone(id, ops.Now, false);
             }
-            catch (Exception) { sFpMust0++; }
+            catch (Exception) { FpMust0(2); }
         }
 
         // Restore checks of lines 1-6 (docs/355 §4); bits = 1 << line. inline: the Sim's own task (foreign wake).
@@ -244,8 +253,13 @@ namespace Ts3Fixes
         {
             sFpFallback++;
             bool ok = false;
-            try { ok = s.AttemptToPutInSafeLocation(true); } catch (Exception) { }
-            if (!ok) { sFpMust0++; try { s.SetObjectToReset(); } catch (Exception) { } }
+            // Kept synchronous (sNoYield, RouteBackoff.cs): EA's safe-spot test plans routes, and a yield there lets a second
+            // restore of the same Sim start inside this one (the next frame, Hook A, the Sim's own loop). The loser's Unpark
+            // is then refused: [5177] and EA's reset on a Sim that has just gone live. Inferred cause of [5177] 2 in
+            // farstack4-1204 (farsim-fs10-force): route yields in a non-Sim task beside each count; FpMust0Why names the site.
+            sNoYield++;
+            try { ok = s.AttemptToPutInSafeLocation(true); } catch (Exception) { } finally { sNoYield--; }
+            if (!ok) { FpMust0(3); try { s.SetObjectToReset(); } catch (Exception) { } }
             if (sFpLines++ < kFpLogCap) ShortcutLog("farsimt3: go-live fallback for " + s.FullName + (ok ? ": sent home through EA" : ": EA reset"));
             return ok;
         }
@@ -274,7 +288,7 @@ namespace Ts3Fixes
             {
                 Sim s;
                 sFpSims.TryGetValue(id, out s);
-                sFpMust0++;
+                FpMust0(4);
                 Fp.Drop(id, FpOpsFor(s));
                 if (s != null && !s.HasBeenDestroyed) { FpFallback(s); try { s.SetObjectToReset(); } catch (Exception) { } }
                 FpDone(id, now, false);  // T19
@@ -289,7 +303,7 @@ namespace Ts3Fixes
             int bad = FpChecks(s, id, false, FslDrift(s, id, now));  // FS-9: drift before the checks (line 5)
             if (bad != 0) FpFallback(s);
             else FrPlaceMove(s, id);  // FS-11 farsimplace (default off): to the lot of F(t) while hidden
-            if (!Fp.Unpark(id, ops, now, bad != 0)) { sFpMust0++; Fp.Drop(id, ops); try { s.SetObjectToReset(); } catch (Exception) { } }
+            if (!Fp.Unpark(id, ops, now, bad != 0)) { FpMust0(1); Fp.Drop(id, ops); try { s.SetObjectToReset(); } catch (Exception) { } }
         }
 
         // Parked and not yet woken: its task still sleeps in our park loop.
@@ -344,7 +358,7 @@ namespace Ts3Fixes
                     sFpSims.TryGetValue(id, out s);
                     FpOps ops = FpOpsFor(s);
                     if (flush) FslDrift(s, id, ops.Now);  // FS-9: drift at the save or travel flush (docs/345 §6.4)
-                    try { Fp.Clear(id, ops); if (!Fp.Woken(id)) ops.Wake(id); } catch (Exception) { sFpMust0++; }
+                    try { Fp.Clear(id, ops); if (!Fp.Woken(id)) ops.Wake(id); } catch (Exception) { FpMust0(5); }
                     Fp.Drop(id, ops);  // the Sim's loop then finds no record and returns into EA's loop
                     if (flush) { sFpSims.Remove(id); if (sFs != null) { sFs.Forced(id, ops.Now, FM.WFlush); FpDone(id, ops.Now, true); } }
                 }
@@ -469,7 +483,7 @@ namespace Ts3Fixes
             bool intact = FpUpdateId(n) != ObjectGuid.InvalidObjectGuid && !sFso.Owned(nid) && !Fp.Parked(nid) && sFso.HalfBuilt == half0 && sFpMust0 == must0;  // FS-8: other Sims may park meanwhile
             FpkCounters();
             return (ok && intact ? "as expected: " : "WRONG: ") + whole + "; Sim whole " + intact + " (SimUpdate " + (upd0 != ObjectGuid.InvalidObjectGuid) + "->"
-                + (FpUpdateId(n) != ObjectGuid.InvalidObjectGuid) + "), would park " + Fp.WouldPark + ", aborted " + Fp.Aborted + ", must-0 " + sFpMust0;
+                + (FpUpdateId(n) != ObjectGuid.InvalidObjectGuid) + "), would park " + Fp.WouldPark + ", aborted " + Fp.Aborted + ", must-0 " + sFpMust0 + FpMust0Why();
         }
     }
 }
