@@ -15,7 +15,7 @@ const out = join(ROOT, 'build', 'selftest');
 mkdirSync(out, { recursive: true });
 const exe = join(out, 'farobj-test.exe');
 execFileSync(CSC, ['/nologo', '/optimize+', '/platform:x86', '/langversion:5', `/out:${exe}`,
-  join(import.meta.dirname, 'FarObjTest.cs'), join(import.meta.dirname, 'FarObjClassTest.cs'), join(import.meta.dirname, 'FarObjApplyTest.cs'), join(import.meta.dirname, 'FarObjExposureTest.cs'), join(import.meta.dirname, 'FarObjGuardTest.cs'), join(import.meta.dirname, 'FarTrafficTest.cs'), join(import.meta.dirname, 'FarWorldLotTest.cs'), join(SRC, 'FarObjClasses.cs'), join(SRC, 'FarObjApply.cs'), join(SRC, 'FarObjExposure.cs'), join(SRC, 'FarObjModel.cs'), join(SRC, 'FarHoldCore.cs'), join(SRC, 'FarSeedCore.cs'), join(SRC, 'FarTrafficCore.cs'), join(SRC, 'FarWorldLotCore.cs')], { stdio: 'inherit' });
+  join(import.meta.dirname, 'FarObjTest.cs'), join(import.meta.dirname, 'FarObjClassTest.cs'), join(import.meta.dirname, 'FarObjApplyTest.cs'), join(import.meta.dirname, 'FarObjExposureTest.cs'), join(import.meta.dirname, 'FarObjGuardTest.cs'), join(import.meta.dirname, 'FarTrafficTest.cs'), join(import.meta.dirname, 'FarWorldLotTest.cs'), join(SRC, 'FarObjClasses.cs'), join(SRC, 'FarObjApply.cs'), join(SRC, 'FarObjFire.cs'), join(SRC, 'FarObjExposure.cs'), join(SRC, 'FarObjModel.cs'), join(SRC, 'FarHoldCore.cs'), join(SRC, 'FarSeedCore.cs'), join(SRC, 'FarTrafficCore.cs'), join(SRC, 'FarWorldLotCore.cs')], { stdio: 'inherit' });
 execFileSync(exe, [], { stdio: 'inherit' });
 
 // docs/350 D9 on the named models: no EA or wall-clock randomness, no object-keyed table, no float state.

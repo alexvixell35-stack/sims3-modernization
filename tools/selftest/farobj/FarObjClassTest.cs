@@ -156,7 +156,7 @@ static class FarObjClassTest
         Class(FarObjClasses.CTree, Tree, "next 4 idx 5 arr 2,5,1,3,4 due 2163780 e30 ha602d8097bcc0276");
         // HarvestPlant runs inside the plant model (its entry is the plant's stage change): its edges are in Plant's vector
         Check(FarObjClasses.Built(FarObjClasses.CHarvest) && FarObjClasses.ClassOf("HarvestPlant") == FarObjClasses.CHarvest, "HarvestPlant built and mapped");
-        Check(!FarObjClasses.Built(FarObjClasses.CFishTank) && !FarObjClasses.Built(FarObjClasses.CFire) && FarObjClasses.ClassOf("Sim") == FarObjClasses.None, "unbuilt classes and unknown types");
+        Check(!FarObjClasses.Built(FarObjClasses.CFishTank) && FarObjClasses.Built(FarObjClasses.CFire) && FarObjClasses.ClassOf("Sim") == FarObjClasses.None, "unbuilt classes and unknown types");
         ulong v = FarObjClasses.Vector();
         if (v != FarObjClasses.kVector) Console.WriteLine("GOLD vector: " + v.ToString("x16"));
         Check(v == FarObjClasses.kVector && FarObjClasses.Edges == 0 && FarObjClasses.Hash == 0, "in-game vector (FarParkCheck models) pinned, edge log untouched");

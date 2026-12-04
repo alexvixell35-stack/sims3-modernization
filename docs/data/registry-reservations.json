@@ -11340,6 +11340,15 @@
       "by": "alexvixell35-stack",
       "what": "far-object FO-15 world-lot and lot-less objects (FarWorldLot.cs, FarWorldLotCore.cs; docs/358 §17): census of AlarmManager.Global by owner kind, world-lot invariants, lot-less vehicles; 6126-6129 spare; assigned by the coordinator, outside the contributor range, owner approval pending",
       "at": "2026-12-04T23:59:30.000Z"
+    },
+    {
+      "id": "fixes-6020",
+      "kind": "fixes",
+      "from": 6020,
+      "to": 6039,
+      "by": "alexvixell35-stack",
+      "what": "far-object FO-11 fire model (FarFire.cs, FarObjFire.cs; docs/358 §18): fire rows skipped / kept / kept for a household near, fireNearHousehold (must be 0), rows left to EA at promote, checks covered, forced seeds, seed mismatches (must be 0), test fires, errors; 6030-6039 spare; inside the far block 6000-6199 (checked free in source, registry, reservations and open PRs), owner approval pending",
+      "at": "2026-12-04T23:59:00.000Z"
     }
   ]
 }

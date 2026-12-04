@@ -764,3 +764,65 @@ neither exists. If the census shows a real share, the cell park keys cells to th
 - Q-W2: the world-lot pulse share of the 20-27 ms/s `WorldLot` row is unmeasured; a timed split (FO-1 probe style) would
   say whether a cell FarLight for lot-less broadcasters pays.
 - Q-W3: approval for 6110-6129.
+
+## 18. FO-11: fire model (2026-12-04)
+
+Built, selftests pass, queue written and dry-run, NOT RUN in the game. Branch `feature/fo11-fire-1204`, on FO-8 (a7125f54).
+Switch `farobjfire`, default off (needs `farobjapply`). Specs: docs/350 §4.3 X10, §5.3 G-safe, §6.2 row 11, §6.8; docs/331 §4.8;
+docs/340 row FO-11 (gate: std, `fireNearHousehold` 0). EA bodies read 2026-12-04 (decompiled, not copied).
+
+### 18.1 What EA does (verified decompiled)
+
+| # | Fact | EA |
+|---|---|---|
+| F1 | Every fire start that runs without a Sim acting goes through `FireManager.AddFire(pos, allowOffHomeLot: false)`: `Fireplace.CheckForObjectsToCatchOnFire` (both chances), `BonFire.CheckForObjectsToCatchOnFire`, `DeepFryerVegas.FireStart`, meteors. `allowOffHomeLot` is true only from Sim actions (too-spicy buff, unicorn, fire-blast wand). `Fire.CreateFire`'s only caller is `AddFire` | callers from `tools/managed-callgraph.ts` |
+| F2 | `AddFire` makes a fire only when `Sim.ActiveActor` has a home lot and the lot is in a fire emergency or `HouseholdOwnsResidentialLot` (the home lot, or a residential lot in the household's `RealEstateManager`) | `FireManager.AddFire`, `Sim.HouseholdOwnsResidentialLot` |
+| F3 | Lightning strikes only `LotManager.FocusLot`; it chars objects and burns a tile, no fire object | `RainEvent.DoLightning` |
+| F4 | A fire spreads only on its own lot (`SpreadFire(mLotId, ..)`); smoulder 15 min, spread every 5 min (floor 20 %, object 30 %), lifetime 180 min then 20 % per 5 min | `Fire` |
+| F5 | A lit fireplace that is not fireproof arms a repeating check every `MinsPerCatchOnFireCheck` (5) min, AlwaysPersisted; `StopFire` removes it | `Fireplace.StartFire` / `StopFire` |
+| F6 | `BonFire`'s check can also set a Sim in range on fire without `AddFire` | `BonFire.CheckForObjectsToCatchOnFire` |
+
+So the fire start chance on any lot this machine can park is **zero**: the gate's lots are household lots (X1, X6) or in a
+situation (X7), and a parked lot has no Sim. docs/331 §4.8's "start per fireplace check below the no-Sims chance" holds
+only on the active household's lots, which never park. Spread, burn-out and the firefighter service act on a burning lot,
+which never parks either.
+
+### 18.2 Decision: block and model
+
+- **Block** (as built since FO-4, now tested): a lot with a live fire is `Excluded` (X10, `FireCount > 0`), and a parked lot
+  that gains one is promoted (its timer count changes: Hook A, `WhyWrite`). With `farobjfire` off a lit fireplace's 5 min check
+  ends every park (`BSoon`, counted `farobjBlockByFire`). Bonfires, fryers and gate-true fireplaces stay blocked with the switch on.
+- **Model** (`farobjfire`): a lit fireplace's check row is skipped while its lot is parked when EA's gate (F2) is false on the
+  lot and no household or selected Sim, and not the home lot, is within 30 m (`kFfExposureM` [inferred]) of the lot's circle.
+  The model (`FarObjFire.Eval`) counts the checks the park covered and starts nothing; no slot is drawn (0x40-0x42 stay
+  reserved), so the result does not depend on the world seed. At promote the row is **Left**: EA fires the overdue check once
+  on the lot's next `Simulate` (its late-repeat rule) and re-arms it; that late check draws and `AddFire` refuses: the same
+  zero-start outcome. No callback is replayed and nothing is re-timed.
+- **Household**: nothing starts or models a fire on a household lot or near a household Sim. A fire row is decided at park with
+  a fresh gate read; a gate-true lot that reached a park (the pass's rows missed it) counts `fireNearHousehold` and is not
+  skipped; `FarObjFire.Eval` asked for a gate-true or household-near row counts it and models nothing. Must be 0.
+- `farobjfire` turned off promotes a parked lot holding a skipped fire row (`WhySwitch`, through `FaClsOf`).
+
+### 18.3 Names, counters, tests
+
+- `FarObjFire.cs` (pure: `FireRow`, `Skip`, `Eval`, `Promote`), `FarFire.cs` (EA side: row read in `FaRowOf`, gate, household
+  distance, `FarFireCheck`). Shared edits: one line each in `FarObjApply.RunOne`, `FarApply.FaRowOf` / `FaClsOf`, `FarObj.FoRefresh` /
+  `FoCounters`; `FarObjClasses.Built` now includes `Fire` (`BuiltCount` 10, `kVector` unchanged).
+- `Fixes.FarFireCheck(what)`: `counts`, `seed` (lights, with EA's `StartFire`, the first unlit fireplace on the first far lot that
+  is not exempt, gate-false, no household near), `seeded` (EA's fire count against the model's 0; after `burn`: the lot must be
+  `Excluded`, not held), `burn` (test only: a fire in front of the seeded fireplace through EA's `Fire.CreateFire`), `home`.
+- Counters 6020-6039 (`fixes-6020`; `kCounterSlots` 6200): `farobjFireSkip`, `farobjFireBlock`, `farobjFireHhBlock`,
+  `fireNearHousehold` (0), `farobjFireLeft`, `farobjFireChecks`, `farFireSeeded`, `farFireSeedBad` (0), `farFireBurns`,
+  `farFireErrors`; 6030-6039 spare.
+- Selftest `tools/selftest/farfire` (model, D5 split, household guard, park + promote with the row left to EA, block, D2, and a
+  mutation that ignores the gate, which three checks catch); `tools/selftest/farobj` compiles `FarObjFire.cs`.
+- Repros `farfire-block`, `farfire-model-promote`, `farfire-household-never`; queue `tools/harness/queues/fo11-fire-1204.json`
+  (3 jobs), build set `game-copy/fo11-1204/` (packages from the branch, native copied from `fo89-1204`).
+
+### 18.4 Open (owner)
+
+- Q-G1: docs/331 §4.8 and docs/350 §6.8 describe a seeded start, spread and service model. With F1-F2 that model would make fires
+  EA never makes on NPC lots. FO-11 models zero starts; a far "fires happen on NPC lots" feature would be a gameplay change, not
+  a far-object model.
+- Q-G2: `kFfExposureM` 30 m is a guard, not an EA value (no fire starts, so it changes no outcome); tune or drop.
+- Q-G3: bonfires stay blocked (F6: a Sim in range can catch fire without `AddFire`); model them only with a Sim-range read.

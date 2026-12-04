@@ -114,6 +114,7 @@ namespace Ts3Fixes
             sFoLot = ShortcutOn("farobjlot");
             sFoLotShadow = ShortcutOn("farobjlotshadow");  // FO-5 diagnostic: wins over farobjlot
             sFoApply = ShortcutOn("farobjapply");          // FO-7 (FarApply.cs): needs farobjlot, ignored under the shadow
+            sFoFire = ShortcutOn("farobjfire");            // FO-11 (FarFire.cs): needs farobjapply
             sFoRun = sFoIn && sFoOn;  // pass and records: with the master switch, so an A/B on farobjlight keeps its records
             sFoHook = sFoRun && (sFoLight || sFoShadow || sFoProbe);
             sFoGen = FarSwGen();
@@ -707,6 +708,7 @@ namespace Ts3Fixes
             FxCounters(c);  // FO-9 [4259-4269] and FO-10 [4290-4299], FarObjChecks.cs
             FtCounters(c);  // FO-12 [6090-6109], FarTraffic.cs
             FwCounters(c);  // FO-15 [6110-6129], FarWorldLot.cs
+            FfCounters(c);  // FO-11 [6020-6029], FarFire.cs
             c[kFo + 23] = sFoOwed.Count; c[kFo + 27] = sFoPassUsMax; c[kFo + 28] = FarObjModel.Drops; c[kFo + 40] = sFoCatchUp; c[kFo + 41] = sFoTimerResets;
         }
 

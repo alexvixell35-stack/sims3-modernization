@@ -77,6 +77,7 @@ namespace Ts3Fixes
             {
                 next[i] = FarObjClasses.NoDue;
                 if (r.Cls[i] == 0 || r.Due[i] >= now) continue;  // EA fires when due < now
+                if (r.Cls[i] == FarObjClasses.CFire) { FarObjFire.Promote(r.Row[i], now); continue; }  // FO-11: Leave, EA fires the check once
                 if (host == null) { Left++; continue; }
                 sCap.Clear(); FarObjClasses.Cap = sCap;
                 try { next[i] = Step(r.Cls[i], r.Row[i], r.Tune[i], lot, now); } finally { FarObjClasses.Cap = null; }
@@ -201,6 +202,6 @@ namespace Ts3Fixes
             return "";
         }
 
-        public static void Reset() { Rows = Lots = Replayed = Rearmed = Removed = Fallback = Diff = Left = AtFlush = Refused = 0; Array.Clear(ByClass, 0, ByClass.Length); sTick.Clear(); sRow.Clear(); sIn = false; }
+        public static void Reset() { Rows = Lots = Replayed = Rearmed = Removed = Fallback = Diff = Left = AtFlush = Refused = 0; Array.Clear(ByClass, 0, ByClass.Length); sTick.Clear(); sRow.Clear(); sIn = false; FarObjFire.Reset(); }
     }
 }
