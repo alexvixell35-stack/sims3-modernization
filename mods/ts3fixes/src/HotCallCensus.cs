@@ -218,7 +218,7 @@ namespace Ts3Fixes
                 {
                     sHccRows.Clear(); sHccShort = 0;
                     int[] c = PatchCounters();
-                    for (int i = 5720; i <= 5729; i++) c[i] = 0;
+                    for (int i = 5720; i <= 5728; i++) c[i] = 0;
                 }
                 return "hotcallcensus: reset";
             }
@@ -229,7 +229,7 @@ namespace Ts3Fixes
                     + "; watchdogactors " + (ShortcutOn("watchdogactors") ? "on" : "off") + " passes " + c[5732]
                     + "; horseshoeactors " + (ShortcutOn("horseshoeactors") ? "on" : "off") + " passes " + c[5733] + " courts " + c[5734] + " errors " + c[5735]
                     + "; safespot FGL calls " + c[91] + ", fresh retry same " + c[1476] + " / other " + c[1477] + " / none " + c[1478] + " / spot after none " + c[1479]
-                    + ", dedupe stopped " + c[1480]
+                    + ", dedupe stopped " + c[1480] + "; safespotradius " + (ShortcutOn("safespotradius") ? "on, none within " : "off, found past ") + Instantiator.kSafeSpotRadius + " m: " + c[5729]
                     + "; carpetfailmemo " + (ShortcutOn("carpetfailmemo") ? "on" : "off") + " memo answers " + c[5736] + " stored " + c[5737] + " household exempt " + c[5738] + " errors " + c[5739];
             }
             return "hotcallcensus (switch " + (ShortcutOn("hotcallcensus") ? "on" : "off") + "): " + HccTable(30);

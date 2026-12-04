@@ -77,6 +77,13 @@ function cover(r: HccRow): string {
     const k = classMethod(f);
     if (q356.has(k)) return '356 only: ' + k;
   }
+  // our pass-through hooks rename the class (CcStatic.GetRabbitHolesOfType is EA's RabbitHole.GetRabbitHolesOfType):
+  // a method name that names exactly one docs/872 row counts as that row
+  for (const f of [r.caller, r.caller2]) {
+    const m = f.split('.').pop() ?? '';
+    const hits = [...ap872.keys()].filter((k) => k.endsWith('.' + m));
+    if (hits.length === 1) return '872 (by method): ' + ap872.get(hits[0]);
+  }
   return 'not covered';
 }
 

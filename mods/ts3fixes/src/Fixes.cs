@@ -1880,7 +1880,7 @@ namespace Ts3Fixes
         // [5110-5116] lanewaitspot (LaneWaitSpot.cs, docs/686 ง49; 5117-5119 spare): lane waits whose waiting-spot walk had a failed plan / waited where they
         // stood (on) / would (off) / exempt (household without lanewaitspothh) / of the waits in place: got the lane / gave up / errors.
         // [5730-5739] docs/960 fixes: safespotnonestop stopped / would (off); watchdogactors passes; horseshoeactors passes / courts found / errors; carpetfailmemo memo answers / failures stored / household exempt / errors.
-        // [5720-5729] hotcallcensus (HotCallCensus.cs, docs/960): FGL calls / FGL ms / GetObjects calls / GetObjects ms / stack walks / walk ms / rows overflow / errors / slow lines; 5729 spare; 5730-5739 docs/960 fixes.
+        // [5720-5729] hotcallcensus (HotCallCensus.cs, docs/960): FGL calls / FGL ms / GetObjects calls / GetObjects ms / stack walks / walk ms / rows overflow / errors / slow lines; 5729 safespotradius (off: spots found past the radius; on: none within it); 5730-5739 docs/960 fixes.
         const int kCounterSlots = 5740;  // 5720-5739 hotcallcensus + docs/960 fixes (post/hotcall-1204); 5220-5227 rhimportcache (#819, docs/692); 5310-5319 dnpsubjzero (#832, docs/695); 5124-5127, 5140-5141 owresethidden (#806, below 5260), 5128-5139 rhexitshare (#805); 5260: followveh 5250-5259 (post/followveh-1202); 4960 from #752 (nextplan 4940-4959); 5110: doorseat 4980-4999, sinkfree 5000-5019 and 5080-5089, seatclash 5020-5039, fridgeshare 5040-5059, mopclaim 5060-5079, familybath 5090-5099, cleandefer 5100-5109 (other branches)
         // [5090-5099] familybath (FamilyBath.cs, docs/686 ยง44; reserved 2026-11-27): household members let in / would / joined Sim accepted /
         // modest / not family / door locked by the player / let in on screen / errors / lines / planner asks answered open.
@@ -2927,6 +2927,7 @@ namespace Ts3Fixes
                 case "houseboatgangwayrescue": return Instantiator.kHouseboatGangwayRescue;  // off (HouseboatGangwayRescue.cs, docs/853 ยง3)
                 case "boatroamcap": return Instantiator.kBoatRoamCap;                        // off (BoatRoamCap.cs, docs/853 ยง4)
                 case "safespotdedupe": return Instantiator.kSafeSpotDedupe;
+                case "safespotradius": return Instantiator.kSafeSpotRadiusOn;  // Fixes.cs SafeSpotParams (docs/960 ง4.5): SafeSpot's searches bounded to kSafeSpotRadius m, off
                 case "safespotnonestop": return Instantiator.kSafeSpotNoneStop;  // Fixes.cs SafeSpotBody (docs/960 ง4.1): a failed fresh search ends the fresh tries (the retries repeat it exactly), off
                 case "watchdogactors": return Instantiator.kWatchdogActors;  // RouteFixes.cs StuckWatchdog (docs/960 ง4.2): the pass walks LotManager.Actors instead of a world query, off
                 case "carpetfailmemo": return Instantiator.kCarpetFailMemo;  // CarpetFailMemo.cs (docs/960 ง4.4): a pet's failed carpet search in a rugless room is not repeated for 10 sim-minutes, off
@@ -3593,7 +3594,8 @@ namespace Ts3Fixes
                 if (noSpot && fresh && v.NoSpotSet && v.NoSpotWho == nsKind && nowNs >= v.NoSpotAt && nowNs - v.NoSpotAt < kNoSpotTicks
                     && (near - v.NoSpotNear).Length() < 0.5f) { c[1950]++; break; }
                 c[91]++;
-                bool found = GlobalFunctions.FindGoodLocation(sim, new World.FindGoodLocationParams(start), out pos, out fwd);
+                bool found = GlobalFunctions.FindGoodLocation(sim, SafeSpotParams(start), out pos, out fwd);
+                SafeSpotRadiusCount(found, start, pos);
                 if (noSpot && fresh && !found)
                 {
                     v.NoSpotSet = true; v.NoSpotAt = nowNs; v.NoSpotNear = near; v.NoSpotWho = nsKind;
@@ -3639,6 +3641,25 @@ namespace Ts3Fixes
             }
             pos = fwd = Sims3.SimIFace.Vector3.Invalid;
             return false;
+        }
+
+        // safespotradius (docs/960 ง4.5, off): SafeSpot's searches stop placing past kSafeSpotRadius metres from their start.
+        // [verified, docs/671] the native search walks tiles from the start in a spiral and tests the radius per tile before the
+        // placement tests, so a spot the unbounded search finds within the radius is found the same way (same spiral, same first
+        // pass); a search that would fail tests only the tiles within the radius instead of every tile of the lot (the 100-460 ms
+        // SafeSpot frames of s1400 / s1401). A spot farther out is not used: the caller then runs the game's own trip (what
+        // EA does without the shortcut). Counter [5729]: switch off: spots found farther than the radius (would be lost);
+        // switch on: searches that found nothing within the radius.
+        static World.FindGoodLocationParams SafeSpotParams(Sims3.SimIFace.Vector3 start)
+        {
+            World.FindGoodLocationParams p = new World.FindGoodLocationParams(start);
+            if (ShortcutOn("safespotradius")) p.MaximumSearchRadius = Math.Max(4f, Math.Min(64f, Instantiator.kSafeSpotRadius));
+            return p;
+        }
+        static void SafeSpotRadiusCount(bool found, Sims3.SimIFace.Vector3 start, Sims3.SimIFace.Vector3 pos)
+        {
+            if (ShortcutOn("safespotradius")) { if (!found) PatchCounters()[5729]++; }
+            else if (found && (pos - start).Length() > Instantiator.kSafeSpotRadius) PatchCounters()[5729]++;
         }
 
         // safespotpool: a pool point, or an outdoor point under the ground (room 0, level < 0). FindGoodLocation can answer with

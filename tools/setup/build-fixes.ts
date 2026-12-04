@@ -969,6 +969,8 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
     <kReactOverlayStaleMs value="2000" />
     <kHotCallCensus value="False" />
     <kSafeSpotNoneStop value="False" />
+    <kSafeSpotRadiusOn value="False" />
+    <kSafeSpotRadius value="12" />
     <kWatchdogActors value="False" />
     <kHorseshoeActors value="False" />
     <kCarpetFailMemo value="False" />
