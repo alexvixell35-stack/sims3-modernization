@@ -21,7 +21,8 @@ namespace Ts3Fixes
     // the world); household Sims are never touched.
     // In-play cost (both arms): a swap of Service.CheckIfSimShouldBeAddedToPool times every call that added an NPC.
     // Counters: [5900] loads acted, [5901] NPCs added at load, [5902] load us, [5903] errors, [5904] services topped up,
-    // [5905] largest single add at load (us); in play: [5906] NPCs added, [5907] their us, [5908] largest (us); [5909] spare.
+    // [5905] largest single add at load (us); in play: [5906] NPCs added, [5907] their us, [5908] largest (us); [5909] pools
+    // found short at load.
     public static partial class Fixes
     {
         static readonly int kSwServiceWarm = SwSlot("servicewarm");
@@ -58,11 +59,19 @@ namespace Ts3Fixes
         static readonly MethodInfo sSwmMax = typeof(Service).GetMethod("GetMaxNumNPCsInPool", kInstAll, null, Type.EmptyTypes, null);
 
         // FakeMetaAutonomy is internal to the game assembly: matched by name
+        static int sSwmErrLines;
+        static void SwmError(int[] c, Service s, Exception e)
+        {
+            c[5903]++;
+            Exception inner = e is TargetInvocationException && e.InnerException != null ? e.InnerException : e;
+            if (sSwmErrLines++ < 3) DiagLine("servicewarm: " + (s != null ? s.GetType().Name : "?") + " failed at load: " + inner.GetType().Name + ": " + inner.Message);
+        }
+
         static bool SwmSkip(Service s) { return s == null || s is GrimReaper || s.GetType().Name == "FakeMetaAutonomy"; }
 
         static void SwmTopUp()
         {
-            if (sSwmAdd == null || sSwmMax == null) { PatchCounters()[5903]++; return; }
+            if (sSwmAdd == null || sSwmMax == null) { PatchCounters()[5903]++; DiagLine("servicewarm: Service pool methods not found (add " + (sSwmAdd != null) + ", max " + (sSwmMax != null) + ")"); return; }
             if (AutonomyRestrictions.GetLevel() == AutonomyLevel.OffForAllSims) return;
             int[] c = PatchCounters();
             int budget = Math.Min(Math.Max(Instantiator.kServiceWarmMax, 0), 64);
@@ -75,14 +84,17 @@ namespace Ts3Fixes
                 foreach (Service s in all)
                 {
                     if (SwmSkip(s)) continue;
-                    int want = SmoothCore.ServiceWant(s.PoolStrength, (int)sSwmMax.Invoke(s, null), budget - added);
+                    int want;
+                    try { want = SmoothCore.ServiceWant(s.PoolStrength, (int)sSwmMax.Invoke(s, null), budget - added); }
+                    catch (Exception e) { SwmError(c, s, e); continue; }  // one service's tuning must not stop the others
+                    if (want > 0) c[5909]++;
                     bool any = false;
                     for (int i = 0; i < want; i++)
                     {
                         int before = s.PoolStrength;
                         uint a0 = TwNow();
                         try { sSwmAdd.Invoke(s, null); }
-                        catch (Exception) { c[5903]++; break; }
+                        catch (Exception e) { SwmError(c, s, e); break; }
                         if (s.PoolStrength <= before) break;  // EA's gate said no (AllowAddNPC) or nothing was built
                         int us = (int)unchecked(TwNow() - a0);
                         if (us > c[5905]) c[5905] = us;
@@ -94,13 +106,13 @@ namespace Ts3Fixes
                 }
             }
             finally { sSwmWarming = false; }
-            if (added == 0) return;
+            if (added == 0) { DiagLine("servicewarm: nothing added at world load (" + c[5909] + " pools short, errors " + c[5903] + ")"); return; }
             uint total = unchecked(TwNow() - t0);
             c[5900]++;
             c[5901] += added;
             c[5902] += (int)total;
             c[5904] += touched;
-            ShortcutLog("servicewarm: " + added + " service NPCs added to " + touched + " pools in " + (total / 1000) + " ms at world load");
+            DiagLine("servicewarm: " + added + " service NPCs added to " + touched + " pools in " + (total / 1000) + " ms at world load");
         }
     }
 }

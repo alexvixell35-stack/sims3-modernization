@@ -203,7 +203,7 @@ namespace Ts3Agent
                 for (int i = 0; i < tw.Length; i++) r[tw[i]] = c[5880 + i];
                 string[] sm = { "shore_calls", "shore_ea_calls", "shore_hits", "shore_ea_us", "shore_ea_max_us", "shore_ea_over100ms", "shore_verify_mismatch", "shore_expired", "shore_errors" };
                 for (int i = 0; i < sm.Length; i++) r[sm[i]] = c[5890 + i];
-                string[] sv = { "servicewarm_loads", "servicewarm_added", "servicewarm_load_us", "servicewarm_errors", "servicewarm_pools", "servicewarm_max_us", "service_add_play", "service_add_play_us", "service_add_play_max_us" };
+                string[] sv = { "servicewarm_loads", "servicewarm_added", "servicewarm_load_us", "servicewarm_errors", "servicewarm_pools", "servicewarm_max_us", "service_add_play", "service_add_play_us", "service_add_play_max_us", "servicewarm_pools_short" };
                 if (c.Length > 5909) for (int i = 0; i < sv.Length; i++) r[sv[i]] = c[5900 + i];
             }
             if (c.Length > 5123) { r["castfill_fills"] = c[5120]; r["castfill_tiles"] = c[5121]; r["castfill_yields"] = c[5122]; r["castfill_names_skipped"] = c[5123]; }

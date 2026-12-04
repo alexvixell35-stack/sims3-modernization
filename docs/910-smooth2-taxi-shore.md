@@ -4,8 +4,8 @@ Written 2026-12-04. Sources: the hitch reports in the run folder (`s*-report.md`
 lead queue (`tools/harness/lead-queue.ts --family hitch`, branch `post/leadq-1203`), docs/692, docs/695, docs/890
 (branch `post/carpool-1202`) and decompiled C#. Tags: [measured], [verified] (decompiled or our source), [inferred].
 
-Proof status: **all three fixes (`taxiwarm`, `shorememo`, `servicewarm`) built from code + log evidence, default off,
-not yet run in game.** Offline self-check of their rules: `tools/selftest/smooth2` (SmoothCore.cs). The spool jobs
+Proof status: all three default off. `taxiwarm` measured in game once (§5: in-play driver builds 4 -> 2-3);
+`shorememo` ran without errors, no hit yet; `servicewarm` failed at load in its first run, fix built, not yet rerun. Offline self-check of their rules: `tools/selftest/smooth2` (SmoothCore.cs). The spool jobs
 s1520 (off) / s1521 (on) / s1522 (on + verify) are queued (§5); the numbers below are from older runs.
 
 ## 1. The three leads of the brief
@@ -81,13 +81,43 @@ docs/670 and the ufplan docs cover). Second pass 2026-12-04 (report rows, gc col
 | `CAS.SimDescription.Find` (9 frames) | wish check functions and our leak census | docs/359 owns it |
 | `WorldBuilderDataHelper.Get`, `RemapKey`, `Dictionary.DoAdd` (`EnumParser`, `TuningControl`) | world start-up and tuning parse | skipped (start-up) |
 
-## 5. Runs queued (not yet run)
+## 5. First spool A/B (2026-12-04) [measured, one run per arm]
 
-Spool jobs (one Sunset Valley new-game load each, route storm 40 / 30 s, seed 156, 12 min, `hitch_watch` 100/300 ms,
-`patches` counters at the end): `s1520-smooth2-off` (both switches off), `s1521-smooth2-on` (earlyfix `taxiwarm`,
-`shorememo`, `servicewarm`), `s1522-smooth2-ver` (+ `shorememoverify`). servicewarm: s1521 [5906] in-play adds near 0
-against s1520's, [5901] / [5902] the load-time cost. Pass rule: s1521 [5885] 0-1 in play against s1520's 4-6 and no
-in-play frame >= 300 ms from a driver build; [5892] > 0 with s1522 [5896] 0; hitch_watch frames >= 300 ms on vs off.
+Sunset Valley new game from the world file, route storm 40 / 30 s seed 156 for 12 min, `hitch_watch` 100 / 300 ms,
+counters read at the end. s1520 off (run s1425), s1521 on: `taxiwarm` `shorememo` `servicewarm` (s1429), s1522 on +
+`shorememoverify` (s2182). All three PASS (report rule), 0 errors from taxiwarm / shorememo.
+
+| counter | s1520 off | s1521 on | s1522 on + verify |
+|---|---:|---:|---:|
+| taxi pool topped up at load: built / ms | - | 3 / 176 | 3 / 180 |
+| in-play driver calls | 91 | 91 | 94 |
+| of them new builds (EA's empty-pool path) | **4** | **2** | **3** |
+| new-build ms total / largest | 2311 / 629 | 1108 / 577 | 1568 / 534 |
+| shoreline calls / EA ms / largest ms / memo hits | 5 / 214 / 124 / - | 5 / 279 / 79 / 0 | 7 / 617 / 259 / 0 |
+| service NPCs added in play / ms total / largest ms | 83 / 12427 / 673 | 83 / 12507 / 840 | 83 / 12944 / 767 |
+| servicewarm at load: added / errors | - | 0 / 1 | 0 / 1 |
+| hitch_watch frames >= 100 ms / longest ms | 66 / 266 | 61 / 461 | 70 / 491 |
+
+Reading:
+- **taxiwarm works as designed** and costs far less at load than in play: 3 drivers in 176-180 ms (~60 ms each) under
+  the loading screen against 534-629 ms per build in a get-in. In-play builds 4 -> 2-3: this storm has more taxis on the
+  road at once than the 3 kept, so `kTaxiWarmCount` 3 removes only part of them. A count of 6 would cover this storm
+  (still ~0.4 s of load); left at 3 until a second run.
+- **shorememo: no hit in either arm.** This storm asks the shoreline search only 5-7 times (little fishing), every time at
+  another spot. The 40 frames of the lead queue come from longer soaks; the memo needs a fishing-heavy run to show anything.
+- **servicewarm failed at load** (0 added, 1 error, no log line: the first build wrote to the 40-line recent log only).
+  Fixed in the next commit: per-service error handling, the cause written to ts3native.log (`DiagLine`), counter [5909]
+  pools found short. To rerun.
+- **Service pool turnover is the larger cost:** 83 service NPCs built in play in 12 minutes, 12.4-12.9 s of sim thread,
+  up to 840 ms in one frame, in every arm. EA removes pool NPCs (`CheckIfSimsShouldBeRemovedFromPool`) and builds new ones
+  continuously in this storm, so a load-time fill alone cannot remove it. New lead: why the pools turn over this fast (the
+  storm's NPC churn, or an EA removal rule) before any fix.
+- hitch_watch longest frames vary 266-491 ms between arms with the same 12-min storm; one run per arm cannot separate
+  that from noise; the hitch rows do not say which frame was a driver or service build, so the counters above are the
+  measure.
+
+Proof status after this run: `taxiwarm` measured in game once (in-play driver builds 4 -> 2-3, load cost 180 ms, 0
+errors); `shorememo` ran without errors but has no hit yet; `servicewarm` did not work in game (fix built, not yet run).
 
 ## 6. Siblings (tools/static/smooth2-siblings.semgrep.yml)
 

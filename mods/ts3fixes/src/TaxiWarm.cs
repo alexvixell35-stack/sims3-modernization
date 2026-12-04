@@ -94,7 +94,7 @@ namespace Ts3Fixes
             c[5880]++;
             c[5881] += built;
             c[5882] += (int)us;
-            ShortcutLog("taxiwarm: taxi pool " + free + " -> " + TwFreeOnTop(NdPool(m, taxi)) + " free descriptions, " + built + " built in " + (us / 1000) + " ms at world load");
+            DiagLine("taxiwarm: taxi pool " + free + " -> " + TwFreeOnTop(NdPool(m, taxi)) + " free descriptions, " + built + " built in " + (us / 1000) + " ms at world load");
         }
 
         // From NpcDriverPoolHook.CreateHook around EA's call: what a driver costs in play (both arms). TwStart before EA's call
