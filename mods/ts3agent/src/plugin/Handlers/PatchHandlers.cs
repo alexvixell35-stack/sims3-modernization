@@ -265,6 +265,11 @@ namespace Ts3Agent
                 for (int fo6i = 0; fo6i < fo6n.Length; fo6i++) r["farobjBlockBy" + fo6n[fo6i]] = c[4840 + fo6i];
                 r["farobjBlockUnread"] = c[4854]; r["farobjModelClasses"] = c[4855]; r["farobjModelVectorBad"] = c[4856];
             }
+            if (c.Length > 4865) // docs/343 §9 (FO-5 transport), FarSidecar.cs [4860-4865]: the far sidecar file in ts3native ([Far] Sidecar)
+            {
+                r["farSidecarOpens"] = c[4860]; r["farSidecarUsed"] = c[4861]; r["farSidecarWritten"] = c[4862]; r["farSidecarNotWritten"] = c[4863];
+                r["farSidecarSent"] = c[4864]; r["farSidecarLong"] = c[4865];
+            }
             if (c.Length > 5199) // docs/358 §10 (FO-5), FarSidecar.cs [5192-5199]; farobjSaveWhileParked and farSidecarHouseholdRefused must stay 0
             {
                 r["farobjFlushLots"] = c[5192]; r["farobjSaveWhileParked"] = c[5193]; r["farSidecarLines"] = c[5194]; r["farSidecarHouseholdRefused"] = c[5195];

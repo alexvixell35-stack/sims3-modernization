@@ -9,8 +9,8 @@ namespace Ts3Fixes
     // Built: the world block of one world (W, K, H, E lines; field order, value rules and sort order of docs/343 §3), the
     // household refusal of §8 for lot lines, the world-history ring (docs/350 J6), CRC-32 and the Z line, and a reader for
     // the lines that are read back in game (W, K, H).
-    // Not built: the file, the header line, the stamp check and the transport (ts3native, docs/343 §5, §6, §9), S / D / A / P
-    // lines. Until then a block is built and counted at every save and goes nowhere: nothing is written to disk.
+    // The file, the header line, the stamp check and the atomic write are ts3native's (native/ts3native/farsidecar.cpp,
+    // docs/343 §5, §6, §9); FarSidecar.cs sends the block there. Not built: S / D / A / P lines.
     public static class FarSidecarCore
     {
         public const int kLineMax = 4096, kHistMax = 512, kEventMax = 256;

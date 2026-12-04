@@ -295,7 +295,7 @@ Specs: docs/350 §9.4, §12, §14 (`[Diag] FarObjShadow`), D6; docs/343 §3, §8
 - Built: `FarSidecarCore.cs` (W, K, H, E lines, CRC-32, Z line, reader for W / K / H, history ring), `FarSidecar.cs`
   (flush, block build after a save that returned true, history sample once per boundary pass: season, weather,
   temperature in whole degrees; `FarSidecarCheck`).
-- **Not built: the file.** docs/343 §9 gives the file, the header line, the stamp check, the carry-over of other
+- **Built since: the file** (§10.4, branch `feature/fo5-sidecar-native-1204`). Was: docs/343 §9 gives the file, the header line, the stamp check, the carry-over of other
   worlds' blocks and the atomic write to ts3native (`farsidecar.cpp`) and asks FO-5 to pick a transport. Neither
   transport is built, so a block is built, counted and logged at each save and nothing is written to disk. The world
   seed is per session, derived from the world name and the sim clock (docs/343 §9, "open answers 0"). No model draws yet.
@@ -320,6 +320,35 @@ Specs: docs/350 §9.4, §12, §14 (`[Diag] FarObjShadow`), D6; docs/343 §3, §8
   trip, `HouseholdToo=1`, second world).
 - 4x or streamed world: the flush is one pass over the records (docs/350 §9.4 keeps the full flush for EA worlds; the
   paged-lot save is Atlas's). The block is capped: 512 H lines, 256 E lines.
+
+### 10.4 The sidecar file (ts3native, 2026-12-04)
+
+Built, native and managed selftests pass, queue written and dry-run, NOT RUN in the game. Branch
+`feature/fo5-sidecar-native-1204`, on top of §10. Transport a of docs/343 §9 (decision recorded there; the owner may
+override it).
+
+- `native/ts3native/farsidecar.cpp`, `[Far] Sidecar` (default 0, needs `[UserDiag] Enabled=1`): owns
+  `ts3native\far\<key>.far.jsonl`. At `far: open` it checks size (4 MB), header, `min`, the Z line's line count and CRC-32,
+  every block's `n` and the world-name order (docs/343 §5.1), then this world's stamp, sim clock and Sim count (§5.2).
+  Status ok / missing / stale / bad / version / toobig, one log line `far: <key> <world>: <status>`, one counter each.
+  Only ok gives back the seed; bad, version and too big keep nothing; nothing ever touches the `.sims3`.
+- `far: commit`: header, the old blocks without this world's plus the new block, by world name, then Z; temp file,
+  `FlushFileBuffers`, `MoveFileExW(REPLACE_EXISTING | WRITE_THROUGH)`. A failed write deletes the temp and the old file
+  of that key (the next load: missing), never another key's file.
+- Household: ts3fixes sends the pass's household lots first (`far: hh`); a put line naming one is refused and counted
+  (`fscHhRefused`, must be 0) and the commit is refused whole. The ts3fixes builder and `FarLotExempt` still filter first.
+- ts3fixes (`FarSidecar.cs`): `sFsLoad` (FO lane load) sends the open with the loaded world's stamp and reads the seed
+  back; `FscCommit` (in `FarSaveDone`) sends the household lots, the block and the commit. Only with `farobj` and
+  `farobjlot` or `farobjlotshadow` on, as the rest of FO-5.
+- Counters: native v925 `fsc*` (14 int32 at 0x6BD8, `native-v925`, contributor block); ts3fixes [4860-4865]
+  `farSidecarOpens`, `farSidecarUsed`, `farSidecarWritten`, `farSidecarNotWritten`, `farSidecarSent`, `farSidecarLong`
+  (4866-4869 spare). UserDiag op 51.
+- Tests: native `TestFarSidecar` (`farsidecar-test.h`: round trip with seed bits, stamp mismatch, carry-over, determinism,
+  truncated / CRC / newer / too big refused, household line refused, bad blocks refused, write failure deletes only the
+  old file of that key, switch off). Queue `tools/harness/queues/fo5-sidecar-native-1204.json` (build set
+  `game-copy/sidecar-1204/`): job 1 saves and must write, job 2 loads that save again and must log one load status.
+- Not built: K / H read-back, travel capture, repair file, orphan cleanup; first save of a new game writes nothing (the
+  key is still `unsaved_<world>` when the save returns) until the next save.
 
 ## 11. FO-6: named models, closed form and seeded (2026-12-04)
 
