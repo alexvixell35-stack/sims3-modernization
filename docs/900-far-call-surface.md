@@ -400,7 +400,7 @@ must stay 0 in every job.
   the tick, `lhLotGen`, `lhWorldGen`, a new switch generation, selected Sim or household, a pause, another thread, no
   script host and no lot hub; table growth and generation wrap.
 - Queue `tools/harness/queues/fx1-farsurface-correct-1204.json`, four jobs (Q21), repros `farsurface-check` and
-  `farsurface-quit`. Dry-run: rules and regex cases pass; the pinned build files are not staged. NOT RUN.
+  `farsurface-quit`. Builds staged in `game-copy/fx1-1204`; dry-run: 4 of 4 jobs OK, 0 warn. NOT RUN.
 - Not built: the stub caller assembly and the callback tests (nothing can be registered in version 1).
 
 ## 12. Must not change
