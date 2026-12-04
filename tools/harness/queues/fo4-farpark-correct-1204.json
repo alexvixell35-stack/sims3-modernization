@@ -1,0 +1,84 @@
+{
+  "note": "fo4-farpark-correct-1204 (docs/358 §9, FO-4, WRITTEN, NOT RUN): FarParked with far-object state. Job 1 forces parks and due promotes with short test settings (repro farobj-park-promote: step answers by mustMatch). Job 2 is 10 min of natural play with farobj + farobjlight + farobjlot + farhold: read farobjPark / farobjPromote* / farobjBlock. Pass everywhere: 0 script errors, farobjParkedHousehold 0, farobjOrphans 0, farobjLate 0, farobjHhPulseSkip 0, ownerConflict 0, no error counter, no HOUSEHOLD CHECK MISSED line. Household untouched: a household lot never parks (EP2 / EP4 / EP5). Bin state apex. Est ~30 min.",
+  "agentPackage": "game-copy/fo45-1204/ts3agent.package",
+  "rewind": "auto",
+  "stopQueueOnFail": false,
+  "regexCases": {
+    "^ts3fixes: farobj: HOUSEHOLD CHECK MISSED": {
+      "match": [
+        "ts3fixes: farobj: HOUSEHOLD CHECK MISSED on parked lot 0x5A1D3C0011223344, promoted",
+        "ts3fixes: farobj: HOUSEHOLD CHECK MISSED on lot 0x5A1D3C0011223344, record dropped"
+      ],
+      "noMatch": [
+        "ts3fixes: farobj: counts; on True, light True, shadow False, probe False, hooks True, records 12 (high 14)",
+        "ts3fixes: farpark: counts; lot True, read True, parked 3 (high 5)"
+      ]
+    }
+  },
+  "jobs": [
+    {
+      "id": "bp-farpark-repro",
+      "note": "[est 9 min] repro farobj-park-promote: parks >= 1, a promote by a due timer >= 1, a foreign release refused >= 1.",
+      "asi": "game-copy/fo45-1204/ts3native.asi",
+      "iniBase": "game-copy/fo45-1204/ts3native.ini",
+      "fixesPackage": "game-copy/fo45-1204/ts3fixes.package",
+      "pinReason": "fo45-1204 stage (branch feature/fo4-fo5-1204): ts3fixes.package and ts3agent.package built from the branch tip (build-fixes.ts, build-agent.ts; farobjlot and the FO-5 switches default off, turned on here by fixesOn or the repro). ts3native.asi / .ini: copies of the farcalib1204 stage, no native change in FO-4 / FO-5. Repin to the current master set before a game run (tools/harness/repin.ts)",
+      "releaseDefaults": true,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "minCounters": 1,
+      "shadowCheck": false,
+      "scriptErrorsMax": 0,
+      "noiseCheck": false,
+      "save": "Baseline-BP-Spring",
+      "timeoutMin": 20,
+      "run": {
+        "profile": {
+          "seed": 12345,
+          "minutes": 4,
+          "noSamplers": true,
+          "fixesOn": "farobj,farobjlight,farobjlot,farhold",
+          "repro": "farobj-park-promote",
+          "fixesRequire": "farobjPark>=1,farobjPromoteDue>=1,farHoldForeignRelease>=1,farobjParkedLots<=0,farobjParkedHousehold<=0,farobjOrphans<=0,farobjLate<=0,farobjHhPulseSkip<=0,farobjErrors<=0,farHubErrors<=0,farHoldErrors<=0,ownerConflict<=0",
+          "fixesReport": "farobj,farHold,farHub,farSidecar,ownerConflict"
+        }
+      },
+      "logForbid": {
+        "^ts3fixes: farobj: HOUSEHOLD CHECK MISSED": 0
+      }
+    },
+    {
+      "id": "bp-farpark-natural",
+      "note": "[est 16 min] BP 10 min natural play with farobjlot on. Read: farobjPark, farobjPromoteDue, farobjPromoteWrite, farobjHhCaughtParked, farobjBlock. Switch read-back: repro far-readback.",
+      "asi": "game-copy/fo45-1204/ts3native.asi",
+      "iniBase": "game-copy/fo45-1204/ts3native.ini",
+      "fixesPackage": "game-copy/fo45-1204/ts3fixes.package",
+      "pinReason": "fo45-1204 stage (branch feature/fo4-fo5-1204): ts3fixes.package and ts3agent.package built from the branch tip (build-fixes.ts, build-agent.ts; farobjlot and the FO-5 switches default off, turned on here by fixesOn or the repro). ts3native.asi / .ini: copies of the farcalib1204 stage, no native change in FO-4 / FO-5. Repin to the current master set before a game run (tools/harness/repin.ts)",
+      "releaseDefaults": true,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "minCounters": 1,
+      "shadowCheck": false,
+      "scriptErrorsMax": 0,
+      "noiseCheck": false,
+      "save": "Baseline-BP-Spring",
+      "timeoutMin": 27,
+      "run": {
+        "profile": {
+          "seed": 12345,
+          "minutes": 10,
+          "noSamplers": true,
+          "fixesOn": "farobj,farobjlight,farobjlot,farhold",
+          "repro": "far-readback",
+          "fixesRequire": "farHubSteps>=100,farobjPasses>=2,farobjParkedHousehold<=0,farobjOrphans<=0,farobjLate<=0,farobjHhPulseSkip<=0,farobjErrors<=0,farHubErrors<=0,farHoldErrors<=0,ownerConflict<=0",
+          "fixesReport": "farobj,farHold,farHub,farSidecar,ownerConflict"
+        }
+      },
+      "logForbid": {
+        "^ts3fixes: farobj: HOUSEHOLD CHECK MISSED": 0
+      }
+    }
+  ]
+}

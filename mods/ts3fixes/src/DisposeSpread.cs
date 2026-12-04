@@ -189,7 +189,9 @@ namespace Ts3Fixes
                 try { OdFlushAll(); } catch (Exception) { } // unseenoutfitdefer: every waiting outfit is on its Sim before the save (UnseenOutfitDefer.cs)
                 try { DeadRefSavePass(); } catch (Exception) { } // deadrefsweep: cheap final pass, the rest is spread hourly (DeadRefs.cs)
                 try { FpSaveFlush(); } catch (Exception) { } // farsimt3: every parked Sim unparked and woken, no task saved inside our sleep (FarSimPark.cs)
+                try { FarSaveFlush(); } catch (Exception) { } // farobjlot: no lot is parked while EA writes (FarSidecar.cs, docs/358 §10)
                 bool saved = SaveOrig(synchronous, forceUseSaveName, forceSaveAs);
+                try { FarSaveDone(saved); } catch (Exception) { } // far sidecar block of this save (FarSidecar.cs)
                 try { PlayedSyncKey(); } catch (Exception) { } // Save As: the played-household sidecar follows the new name (PlayedHouseholds.cs)
                 return saved;
             }

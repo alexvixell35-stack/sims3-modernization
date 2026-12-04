@@ -1,0 +1,40 @@
+{
+  "note": "fo6-model-blocks-1204 (docs/358 §11, FO-6, WRITTEN, NOT RUN): which named classes block parks. One job, BP 10 min natural play with farobj + farobjlight + farobjlotshadow + farhold: shadow parks only (no lot leaves EA's simulation). Read farobjBlockBy<Class> (4840-4853): the share of 'timer due soon' park refusals each FO-6 model would remove once FO-7 applies its result at promote. Pass: 0 script errors, farobjModelVectorBad 0 (the models give the selftest's numbers in the game's runtime), farobjModelClasses 9, no error counter, no HOUSEHOLD CHECK MISSED line. Bin state apex. Est ~16 min.",
+  "agentPackage": "game-copy/fo6-1204/ts3agent.package",
+  "rewind": "auto",
+  "stopQueueOnFail": false,
+  "jobs": [
+    {
+      "id": "bp-fo6-blocks-shadow",
+      "note": "[est 16 min] BP 10 min natural play, park shadow on. Read farobjBlockBy* against farobjBlock (5191) and farobjShadowPark.",
+      "asi": "game-copy/fo6-1204/ts3native.asi",
+      "iniBase": "game-copy/fo6-1204/ts3native.ini",
+      "fixesPackage": "game-copy/fo6-1204/ts3fixes.package",
+      "pinReason": "fo6-1204 stage (branch feature/fo6-models-1204): ts3fixes.package and ts3agent.package built from the branch tip (build-fixes.ts, build-agent.ts; every switch default off, turned on here by fixesOn). ts3native.asi / .ini: copies of the fo45-1204 stage, no native change in FO-6. Repin to the current master set before a game run (tools/harness/repin.ts)",
+      "releaseDefaults": true,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "minCounters": 1,
+      "shadowCheck": false,
+      "scriptErrorsMax": 0,
+      "noiseCheck": false,
+      "save": "Baseline-BP-Spring",
+      "timeoutMin": 27,
+      "run": {
+        "profile": {
+          "seed": 12345,
+          "minutes": 10,
+          "noSamplers": true,
+          "fixesOn": "farobj,farobjlight,farobjlotshadow,farhold",
+          "repro": "far-readback",
+          "fixesRequire": "farobjPasses>=2,farobjModelClasses>=9,farobjModelVectorBad<=0,farobjParkedHousehold<=0,farobjOrphans<=0,farobjHhPulseSkip<=0,farobjErrors<=0,farHubErrors<=0,farHoldErrors<=0,ownerConflict<=0",
+          "fixesReport": "farobj,farHold,farHub,farSidecar,ownerConflict"
+        }
+      },
+      "logForbid": {
+        "^ts3fixes: farobj: HOUSEHOLD CHECK MISSED": 0
+      }
+    }
+  ]
+}

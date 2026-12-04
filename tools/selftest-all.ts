@@ -128,6 +128,7 @@ const LOCAL_ONLY: Record<string, { why: string; needs?: string }> = {
   'tools/selftest/farhold/run.ts': CSC,
   'tools/selftest/farhub/run.ts': CSC,
   'tools/selftest/farobj/run.ts': CSC,
+  'tools/selftest/farsidecar/run.ts': CSC,
   'tools/selftest/lanea/run.ts': CSC,
   'tools/selftest/commodmapfast/run.ts': CSC,
   'tools/selftest/kitarm/run.ts': CSC,
