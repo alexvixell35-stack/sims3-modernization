@@ -39,6 +39,11 @@ continuation (`WasInUse` as EA's substitution). The failed route ends, the Sim w
 - Scope: `bathtwin` NPCs; `bathtwinhh` household and selected Sims. Off = compare mode ("would" counted).
 - Needs `standwaitlocked` (and `standwaitlockedhh` for household Sims) on: both are ON on main.
 
+Related, not duplicated: PR #913 (`post/sweep-1204`) adds `standwaitnodest` / `standwaitnodesthh`, which end a blocked
+stand-wait after 2 "no destination" replans in a row (UseToilet waits among them). That is a different plan result
+from the "destination portal locked" give-up bathtwin hooks; bathtwin does not end any wait itself. Once both are on
+main, the same twin push could be offered at the `standwaitnodest` give-up for a bathroom fixture (follow-up, not built).
+
 Counters: 6190 sent, 6191 would (off), 6192 household exempt, 6193 no free twin, 6194 player's order kept, 6195 errors,
 6196 privacy give-ups at a bathroom fixture. Line `bathtwin: sent: ...` with `lineswitchlog` or `standwaitlog` on.
 
