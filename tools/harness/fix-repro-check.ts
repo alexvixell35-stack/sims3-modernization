@@ -25,6 +25,14 @@ const MONO ='Mono offload, parked: no Mono game runs allowed now (memory mono-pa
 const DEADSIM = 'opt-in, Dalexlol leak stress (#40, al342-al358)';
 // Switches with no repro on purpose. Dead ends: "dead end: <evidence>"; diagnostics; parked work.
 export const EXEMPT: Record<string, string> = {
+  occultlistendup: 'docs/990 §5d: duplicate occult listener per re-instantiation; needs an NPC fairy/werewolf/Plumbot instantiated twice; judged by the docs/918 invariants scan (dead_listener_target OnMoonRiseEvent / OnConversationLeft) and ListenerOwnersCheck counters; rules offline in tools/selftest/listenerowners',
+  occultlistenduphh: 'household gate of occultlistendup (docs/990 §5d), same evidence; rule ListenerOwnersCore.Gate in tools/selftest/listenerowners',
+  occtasklistenhh: 'docs/990 §5d: EA nulls Occupation.mTaskEventListener but keeps the listener; household-only (selectable owners); judged by the invariants listener growth and ListenerOwnersCheck; rule RestoreTaskField in tools/selftest/listenerowners',
+  medicallotlisten: 'docs/990 §5d: Medical emergency lot listener of a gone Sim; needs an EP2 doctor re-instantiated; judged by docs/918 dead_listener_target Medical.OnNewLot and ListenerOwnersCheck; rule MedicalStale in tools/selftest/listenerowners',
+  medicallotlistenhh: 'household gate of medicallotlisten (docs/990 §5d); rule ListenerOwnersCore.Gate in tools/selftest/listenerowners',
+  deadlistenerowner: 'docs/990 §5d: hourly sweep of listeners/alarms of destroyed objects; judged by the docs/918 invariants scan (dead_listener_target, dead_listener kEventObjectDisposed, dead_alarm Combo*) and ListenerOwnersCheck pass',
+  traitlistenerreadd: 'docs/990 §5d: re-add after traitlistenerdeadsim (exempt above); counter 5860 and the invariants scan; rule ReAdd in tools/selftest/listenerowners',
+  traitlistenerreaddhh: 'household gate of traitlistenerreadd (docs/990 §5d); rule ListenerOwnersCore.Gate in tools/selftest/listenerowners',
   traitlistenerdeadsim: 'docs/990 §5c: hourly sweep (errortrapsims alarm) of TraitListeners whose Sim is gone; judged by the run-end invariants scan (docs/918 dead_listener_target TraitListener.*) and TraitListenerDeadSimCheck (dead now 0 after a pass), not a forced repro',
   scraptestnull: 'docs/990 §5b: EA Test threw a caught NullReferenceException for a Sim without Writing and hid the entry; with the fix it answers false and the entry is hidden the same, so a repro has no visible FAIL/PASS; rule StnSkip checked by ScrapTestNullCheck run',
   rhimportcache: 'load-time cache during the world-file character import (docs/130): measured by new-game load A/B on Sims University, not a forced live-mode repro',

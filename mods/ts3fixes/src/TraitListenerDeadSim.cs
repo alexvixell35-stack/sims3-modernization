@@ -28,7 +28,9 @@ namespace Ts3Fixes
     // only touch that Sim object, so play does not change.
     //
     // Counters: [5848] TraitListeners removed, [5849] trait references cleared, [5850] of those whose description has a
-    // newer live Sim without its own listener (left as EA has it; not re-added). Check: TraitListenerDeadSimCheck.
+    // newer live Sim without its own listener; traitlistenerreadd (NPCs) / traitlistenerreaddhh (household too) give it
+    // one with EA's Trait.Fixup: [5860] re-added, [5861] household Sims skipped without the hh switch.
+    // Check: TraitListenerDeadSimCheck.
     public static partial class Fixes
     {
         static FieldInfo sTldListeners, sTldSim;
@@ -97,7 +99,17 @@ namespace Ts3Fixes
                             c[5849]++;
                             // the description already has a newer Sim that started while the trait still held this listener,
                             // so it got none (Sim.OnStartup adds only when null): EA's state, left as is (docs/990 §7 lead)
-                            if (s.SimDescription.CreatedSim != null && !SimGone(s.SimDescription.CreatedSim)) c[5850]++;
+                            Sim live = s.SimDescription.CreatedSim;
+                            if (live == null || SimGone(live)) continue;
+                            c[5850]++;
+                            // traitlistenerreadd(hh): give the live Sim its listener with EA's Trait.Fixup (Remove, then
+                            // AddListenerFunction for the owner), as Sim.OnStartup would have; household-visible, so gated
+                            if (ListenerOwnersCore.ReAdd(ShortcutOn("traitlistenerreadd"), ShortcutOn("traitlistenerreaddhh"), LoHousehold(live), true, t.AddListenerFunction != null))
+                            {
+                                t.Fixup(live);
+                                c[5860]++;
+                            }
+                            else if (ShortcutOn("traitlistenerreadd") && LoHousehold(live)) c[5861]++;
                         }
                 }
             }

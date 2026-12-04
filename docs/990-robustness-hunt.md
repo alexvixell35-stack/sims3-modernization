@@ -207,6 +207,30 @@ reached by `RemoveSimReferences`): 228 hits in 92 EA files, covering the other d
 `OccultWerewolf.OnMoonRiseEvent`, `Occupation.OnSimCompletedOccupationTask` and `SnowAngel.OnSnowLevelChanged` (listed in §7,
 not built: their owners outlive one Sim object, so removing the listener needs a per-owner re-add rule).
 
+## 5d. The other dead-listener owners (docs/918 §6), default off
+
+Built from the docs/918 leads and the decompiled code (verified per item), not yet run in game. Pure decisions live in
+`ListenerOwnersCore.cs` and are checked offline by `tools/selftest/listenerowners` (all input combinations plus named
+cases; in `selftest-all`). Counters 5851-5862, check `ListenerOwnersCheck` (`run` rules, `pass` sweep, counters).
+
+| Switch | EA code [verified, decompiled] | Fix | Scope |
+|---|---|---|---|
+| `occultlistendup` / `occultlistenduphh` | `OccultFairy` / `OccultWerewolf.SetupSimHandlers` and `OccultRobot.SetupInstantiatedSim` run at every instantiation and store a new `kMoonRise` / `kLeftConversation` listener in the occult's field with no null test and no remove (only `OnRemoval` removes). The occult outlives the Sim object, so each instantiation adds one more: the handlers run once per listener with the current Sim, and between instantiations they hold the destroyed Sim (docs/918 `OnMoonRiseEvent`, `OnConversationLeft`) | before EA's setup, the earlier listener is removed with `EventTracker.RemoveListener` and the field cleared | duplicate reactions stop: NPCs with the base switch, household Sims only with `hh` |
+| `occtasklistenhh` | `Occupation.OnSimCompletedOccupationTask` sets `mTaskEventListener = null` on a foreign or invalid event but returns `Keep`, so the listener stays while `RegisterForTaskEvents` (add when null) adds another; each later task event is handled once per listener, and `OnRemoval`/quit removes only the one in the field (docs/918 `Occupation.OnSimCompletedOccupationTask`) | when EA nulled the field and kept the listener, the field is put back | EA registers it only for a selectable owner, so household-only: `hh` switch only |
+| `medicallotlisten` / `medicallotlistenhh` | `Medical.SetupListener` adds the emergency `kEventSimMovedToLot` listener, keyed to the owner's current Sim, only when `mNewLotListener` is null. `Sim.Dispose` drops the tracker entry but not the field, so the owner's next Sim object never gets a listener (no emergencies for the session) and the field holds the destroyed Sim (docs/918 `Medical.OnNewLot`) | before EA's `SetupListener`, a stored listener of a gone or other Sim is removed with EA's `RemoveLotListeners`; EA then adds one for the current Sim | household-visible: NPCs / `hh` |
+| `deadlistenerowner` (hourly pass) | listeners whose delegate target is a destroyed game object (`SnowAngel.OnSnowLevelChanged`), `kEventObjectDisposed` listeners whose own object is destroyed (docs/918: 15 runs), combo rabbit-hole parts destroyed while still owning alarms (docs/918 `dead_alarm Combo*`) | `EventTracker.RemoveListener`; EA's `AlarmManager.OnDispose(owner)` for each destroyed `Combo*` owner | destroyed objects only, so play does not change |
+| `traitlistenerreadd` / `traitlistenerreaddhh` | §5c counter 5850: a description whose newer Sim started while its trait still held the dead listener has no trait reactions | after `traitlistenerdeadsim` clears the dead listener, EA's `Trait.Fixup(liveSim)` adds the live Sim's listener | NPCs / `hh` |
+| ours, no switch | `SteadyGigHook.MissedHook` (steadygigmiss) and `PlumbotFaceHook.LeftHook` (plumbotfacelistener) | return `ListenerAction.Remove` when the owner is gone for good (career's description disposed; Plumbot destroyed with a disposed description). `SteadyGigMissWorldLoad`'s list drops the career | counter 5862; gone owners only |
+
+Sibling rule `semgrep-robust/listener-field-overwrite.yml` (`field = EventTracker.AddListener(...)` with no null test or
+remove before it): 94 hits in 57 EA files. It finds all three occult sites. The rest are leads in §7 (e.g.
+`DreamsAndPromisesManager` 9, `DeepFryerVegas` 6, `IceCreamMaker` 5, `WeddingCeremony` 4, `HudModel` 4).
+
+Autonomy lead (one throwing test removes the interaction for the whole lot): PR #905 (`post/autonomy-1204`, docs/938)
+owns that code. Its `autpairguard` hooks the shared pair scoring and keeps a throw memo that mirrors EA's local removal.
+EA's lot-wide `RemoveInteractionForObject` is still there, but changing it belongs in #905's hook. To avoid a second hook
+on the same method, nothing is built here; the lead is handed to that branch (§7).
+
 ## 6. Game runs
 
 Slot spool (docs/906), Baseline-BP-Spring, one load, packages built from this branch.
@@ -222,18 +246,12 @@ spool verdicts land.
 
 ## 7. Leads (not built)
 
-- Autonomy's catches around `CalculateScoreAndAddToCandidates` and the random-pick test remove an interaction from the whole lot's
-  map when its test throws once (§3). A counter on those catches (which interaction, how often) would show whether any test
-  throws in real play; none of the hand-checked throws reaches autonomy.
+- Autonomy: one throwing `Definition.Test` in `ScoreInteractionsForCommodity` makes EA remove the interaction for the
+  whole lot. This belongs in PR #905's `autpairguard` hook (§5d), not a second hook here.
 - `Lot.UpdateHouseboats` throws on an empty houseboat lot when Island Paradise is not installed (save moved between installs).
-
-- `TraitListener` re-add: a description whose newer Sim started while its trait still held an old listener has no trait
-  reactions until it is instantiated again (counter 5850 measures it). A re-add is household-visible; it needs its own
-  hh-gated switch.
-- docs/918 `dead_listener_target` rows outside TraitListener: `OccultFairy` / `OccultWerewolf.OnMoonRiseEvent`,
-  `Occupation.OnSimCompletedOccupationTask`, `SnowAngel.OnSnowLevelChanged`, `Medical.OnNewLot`, `SteadyGigHook.OnJobMissed`,
-  `PlumbotFaceHook.OnConversationLeft` (our hooks: check their owners), `kEventObjectDisposed` dead listeners (15 runs),
-  `Combo*` alarms of destroyed combo rabbit-hole parts (2 runs), listener growth (67 soaks) and alarm growth (8). Not built.
+- `listener-field-overwrite.yml` hits outside the occults (94 in 57 files; §5d), `global-listener-instance.yml`
+  (228 in 92 files; §5c): each needs a per-owner check that the method can run twice.
+- docs/918 listener growth (67 soaks) and alarm growth (8): not split by owner yet. Rerun the scan with §5c/§5d on to see what is left.
 - `FruitVeggieStand.mConsignAttempts` (objid rule, §5a): per-stand map keyed by object id, never shrunk; bounded by the stand.
 
 ## 8. Rerun

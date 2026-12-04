@@ -184,3 +184,5 @@
 #   scraptestnull
 # docs/990 traitlistenerdeadsim (post/robust-1204), default off, built from code + docs/918 invariants evidence, not yet run in game:
 #   traitlistenerdeadsim
+# docs/990 listener owners (post/robust-1204), default off, built from code + docs/918 invariants evidence, not yet run in game; rules offline in tools/selftest/listenerowners:
+#   occultlistendup occultlistenduphh occtasklistenhh medicallotlisten medicallotlistenhh deadlistenerowner traitlistenerreadd traitlistenerreaddhh

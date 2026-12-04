@@ -394,6 +394,14 @@ namespace Ts3Fixes
         [Tunable] public static bool kTrampolineLeak = false;  // trampolineleak (docs/990 §5a): a finished trampoline play stays on the Sim's Trampoline skill level-up event; off until proven (TrampolineLeak.cs)
         [Tunable] public static bool kScrapTestNull = false;  // scraptestnull (docs/990 §5b): computer Scrap Writing/Comic tests throw for a Sim without Writing; off until proven (ScrapTestNull.cs)
         [Tunable] public static bool kTraitListenerDeadSim = false;  // traitlistenerdeadsim (docs/990 §5c): hourly pass removes TraitListeners whose Sim is gone; off until proven (TraitListenerDeadSim.cs)
+        [Tunable] public static bool kOccultListenDup = false;  // occultlistendup (docs/990 §5d): occult re-instantiation leaves its earlier moon/conversation listener (NPCs); off until proven
+        [Tunable] public static bool kOccultListenDupHh = false;  // occultlistenduphh (docs/990 §5d): occultlistendup for household Sims too; off until proven
+        [Tunable] public static bool kOccTaskListenHh = false;  // occtasklistenhh (docs/990 §5d): Occupation task listener field nulled but listener kept (selectable owners only); off until proven
+        [Tunable] public static bool kMedicalLotListen = false;  // medicallotlisten (docs/990 §5d): Medical emergency lot listener of a gone Sim blocks the new Sim's (NPCs); off until proven
+        [Tunable] public static bool kMedicalLotListenHh = false;  // medicallotlistenhh (docs/990 §5d): medicallotlisten for household Sims too; off until proven
+        [Tunable] public static bool kDeadListenerOwner = false;  // deadlistenerowner (docs/990 §5d): hourly pass: listeners of destroyed targets, kEventObjectDisposed listeners of destroyed objects, combo rabbit-hole alarms; off until proven
+        [Tunable] public static bool kTraitListenerReAdd = false;  // traitlistenerreadd (docs/990 §5d): re-add a live NPC's trait listener after traitlistenerdeadsim cleared a dead one; off until proven
+        [Tunable] public static bool kTraitListenerReAddHh = false;  // traitlistenerreaddhh (docs/990 §5d): traitlistenerreadd for household Sims too; off until proven
         [Tunable] public static bool kPicnicCamera = true;    // picniccamera (docs/566 §5): served picnic leaves its map-view callback on the camera (closes placement tools on map view)
         [Tunable] public static bool kUpgradeFailAlarm = true;    // upgradefailalarm (docs/567 §1): a failed upgrade cut short leaves its alarm, which later cancels whatever the Sim is doing
         [Tunable] public static bool kRepairTimeCache = true;    // repairtimecache (docs/567 §2): repair time cached for the last Sim that started (and dropped) a repair is used for the next Sim

@@ -136,6 +136,7 @@ namespace Ts3Fixes
                 case "datingprofile": return EpLive(typeof(DatingProfileHook), 1, "sDatingProfile", sDatingProfile, null);
                 case "daycareliking": return EpLive(typeof(B12DlHook), 1);
                 case "daycarequit": return EpLive(typeof(DqHook), 1, "sDqSituation", sDqSituation, null, "sDqManagers", sDqManagers, null);
+                case "deadlistenerowner": return EpJoin(EpJoin(EpLive(typeof(LoBotHook), 0), EpLive(typeof(LoFairyHook), 0, "sLoFairySim", sLoFairySim, null)), EpLive(typeof(LoWolfHook), 0, "sLoWolfSim", sLoWolfSim, null));
                 case "deadrefcadence": return EpJoin(EpLive(typeof(DrPlDestroyHook), 0), EpLive(typeof(DrPlLotHook), 1));
                 case "deadrefcooking": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(DrBirdRelHook), 1), EpLive(typeof(DrCarRelHook), 1)), EpLive(typeof(DrCookAddHook), 1)), EpLive(typeof(DrOwnerImportHook), 1)), EpLive(typeof(DrRefAddHook), 1)), EpLive(typeof(DrRelDecayHook), 1, "sRelDesc", sRelDesc, null)), EpLive(typeof(DrRouteRefAddHook), 1)), EpLive(typeof(DrServeUseAddHook), 1)), EpLive(typeof(DrStealHook), 1)), EpLive(typeof(DrUseAddHook), 1));
                 case "deadrefdelta": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(DrBirdRelHook), 1), EpLive(typeof(DrCarRelHook), 1)), EpLive(typeof(DrCookAddHook), 1)), EpLive(typeof(DrOwnerImportHook), 1)), EpLive(typeof(DrRefAddHook), 1)), EpLive(typeof(DrRelDecayHook), 1, "sRelDesc", sRelDesc, null)), EpLive(typeof(DrRouteRefAddHook), 1)), EpLive(typeof(DrServeUseAddHook), 1)), EpLive(typeof(DrStealHook), 1)), EpLive(typeof(DrUseAddHook), 1));
@@ -317,6 +318,8 @@ namespace Ts3Fixes
                 case "maildogchaser": return EpLive(typeof(BMdHook), 1, "sMdDog", sMdDog, null);
                 case "maptagtaskalive": return EpJoin(EpLive(typeof(MtkCtlHook), 1), EpLive(typeof(MtkVisHook), 0));
                 case "mapviewkeep": return EpLive(typeof(MapViewKeepHook), 0);
+                case "medicallotlisten": return EpJoin(EpJoin(EpJoin(EpLive(typeof(LoBotHook), 0), EpLive(typeof(LoFairyHook), 0, "sLoFairySim", sLoFairySim, null)), EpLive(typeof(LoMedHook), 0, "sLoMedL", sLoMedL, null, "sLoMedRemove", sLoMedRemove, 0)), EpLive(typeof(LoWolfHook), 0, "sLoWolfSim", sLoWolfSim, null));
+                case "medicallotlistenhh": return EpJoin(EpJoin(EpJoin(EpLive(typeof(LoBotHook), 0), EpLive(typeof(LoFairyHook), 0, "sLoFairySim", sLoFairySim, null)), EpLive(typeof(LoMedHook), 0, "sLoMedL", sLoMedL, null, "sLoMedRemove", sLoMedRemove, 0)), EpLive(typeof(LoWolfHook), 0, "sLoWolfSim", sLoWolfSim, null));
                 case "megaphonerun": return EpLive(typeof(WsMegaHook), 1);
                 case "meltalarm": return EpLive(typeof(B12MaHook), 1, "sMaAlarm", sMaAlarm, null, "sMaHours", sMaHours, typeof(float), "sMaHours", sMaHours, "static");
                 case "menumaven": return EpLive(typeof(MenuMavenHook), 1);
@@ -357,6 +360,9 @@ namespace Ts3Fixes
                 case "nullservice": return EpLive(typeof(NullServiceHook), 2);
                 case "nullsituation": return EpLive(typeof(B13NsHook), 2);
                 case "observatorymsg": return EpLive(typeof(ObsHook), 1);
+                case "occtasklistenhh": return EpJoin(EpJoin(EpJoin(EpLive(typeof(LoBotHook), 0), EpLive(typeof(LoFairyHook), 0, "sLoFairySim", sLoFairySim, null)), EpLive(typeof(LoTaskHook), 0, "sLoTaskL", sLoTaskL, null)), EpLive(typeof(LoWolfHook), 0, "sLoWolfSim", sLoWolfSim, null));
+                case "occultlistendup": return EpJoin(EpJoin(EpLive(typeof(LoBotHook), 0), EpLive(typeof(LoFairyHook), 0, "sLoFairySim", sLoFairySim, null)), EpLive(typeof(LoWolfHook), 0, "sLoWolfSim", sLoWolfSim, null));
+                case "occultlistenduphh": return EpJoin(EpJoin(EpLive(typeof(LoBotHook), 0), EpLive(typeof(LoFairyHook), 0, "sLoFairySim", sLoFairySim, null)), EpLive(typeof(LoWolfHook), 0, "sLoWolfSim", sLoWolfSim, null));
                 case "oppcategoryprotect": return EpLive(typeof(BOaHook), 1, "sOaShared", sOaShared, null, "sOaShared", sOaShared, "static", "sOaValues", sOaValues, null);
                 case "oppchainworld": return EpLive(typeof(BOcHook), 1, "sOcReqWorld", sOcReqWorld, 0);
                 case "oppdeadlisteners": return EpLive(typeof(OdlHook), 1);

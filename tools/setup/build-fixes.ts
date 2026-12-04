@@ -526,6 +526,14 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
     <kTrampolineLeak value="False" />
     <kScrapTestNull value="False" />
     <kTraitListenerDeadSim value="False" />
+    <kOccultListenDup value="False" />
+    <kOccultListenDupHh value="False" />
+    <kOccTaskListenHh value="False" />
+    <kMedicalLotListen value="False" />
+    <kMedicalLotListenHh value="False" />
+    <kDeadListenerOwner value="False" />
+    <kTraitListenerReAdd value="False" />
+    <kTraitListenerReAddHh value="False" />
     <kUpgradeFailAlarm value="True" />
     <kRepairTimeCache value="True" />
     <kBurglarIdle value="True" />
