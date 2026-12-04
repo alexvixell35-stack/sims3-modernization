@@ -539,6 +539,8 @@ namespace Ts3Fixes
         [Tunable] public static bool kSlideHang = false;  // slidehang (docs/686 §37, EA bug): an NPC on a slide's HangOutOn that holds the ladder line past EA's HangOutTimeMax with a Sim waiting behind slides down (ExitReason.Finished, as PlayOn)
         [Tunable] public static bool kSlideHangHh = false;  // slidehanghh: slidehang for household heads on an autonomous hang-out too (not the selected Sim)
         [Tunable] public static float kLineSwitchMinutes = 2f;  // lineswitch: sim-minutes in the line before a free twin is looked for (0.5-15)
+        [Tunable] public static bool kCancelKeepSeat = false;  // cancelkeepseat: an NPC stays seated after a cancelled transition when its next action is satisfied by the seat (CancelKeepSeat.cs, docs/991)
+        [Tunable] public static bool kCancelKeepSeatHh = false;  // cancelkeepseathh: the same for household and selected Sims
         [Tunable] public static bool kDoorSeat = true;  // doorseat: an NPC may sit on a chair whose pull-out or feet test only a door's keep-clear area refuses (DoorSeat.cs, docs/686 §39)
         [Tunable] public static bool kDoorSeatHh = true;  // doorseathh: the same for household and selected Sims
         [Tunable] public static bool kSeatReach = true;  // seatreach: an NPC that cannot reach a seat (chair, stool, sofa, bench) waits a grace, walks there through objects, or (seatsnap) is put on the slot (DoorSeat.cs, docs/686 §39.4)

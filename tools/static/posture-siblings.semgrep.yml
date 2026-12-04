@@ -1,0 +1,47 @@
+# Sibling scan for docs/991 (posture transitions). Run over the decompiled gameplay code and mods/:
+#   semgrep --config tools/static/posture-siblings.semgrep.yml game-copy/decompiled mods/ts3fixes/src
+rules:
+  # docs/991 §3 shape: a standing transition is pushed to the front of the queue without asking whether the next
+  # queued action is satisfied by the posture the Sim is in (stand, then sit again for the next action).
+  - id: stand-push-without-next-check
+    languages: [csharp]
+    severity: INFO
+    message: standing transition pushed with AddNext; check whether the next queued action still needs the current posture
+    patterns:
+      - pattern-either:
+          - pattern: $Q.AddNext($P.GetStandingTransition())
+          - pattern: |
+              $S = $P.GetStandingTransition();
+              ...
+              $Q.AddNext($S);
+          - pattern: |
+              InteractionInstance $S = $P.GetStandingTransition();
+              ...
+              $Q.AddNext($S);
+      - pattern-not-inside: |
+          if (<... $X.Satisfies(...) ...>) { ... }
+  # docs/991 §5 shape: the same push repeated once per matching element of a loop (no break after the push).
+  - id: push-per-loop-match
+    languages: [csharp]
+    severity: INFO
+    message: a queue push inside a foreach without a break; a Sim matching several elements gets several pushes
+    patterns:
+      - pattern-inside: |
+          foreach ($T $V in $L) { ... }
+      - pattern: |
+          if ($C) { ... $Q.InteractionQueue.AddNext($I); ... }
+      # a push per element to that element's own queue is fine (one Sim each)
+      - pattern-not: |
+          if ($C) { ... $V.InteractionQueue.AddNext($I); ... }
+      - pattern-not: |
+          if ($C) { ... $V.$M.InteractionQueue.AddNext($I); ... }
+      - metavariable-pattern:
+          metavariable: $Q
+          patterns:
+            - pattern-not: $V
+      - pattern-not: |
+          if ($C) { ... break; }
+      - pattern-not: |
+          if ($C) { ... return ...; }
+      - pattern-not: |
+          if ($C) { ... return; }

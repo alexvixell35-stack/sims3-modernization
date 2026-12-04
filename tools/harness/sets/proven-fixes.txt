@@ -176,3 +176,5 @@
 #   lanewaitspothh
 # cartrip (docs/693), default off at the 2026-12-03 import, not proven: placement proven in game (SV, BP), no CPU gain (docs/693 §5):
 #   cartrip cartriplog
+# docs/991 posture (2026-12-04): cancelled seated transitions keep the Sim seated when the next action needs the seat; default off, not yet run in game:
+#   cancelkeepseat cancelkeepseathh

@@ -159,6 +159,8 @@ export const EXEMPT: Record<string, string> = {
   errortrapspreaddiag: 'test-only diagnostic (counters 1941-1942, docs/51 §645): no behaviour change; set by save-reload.ts --fixes-on in jit-lrv-correct-1129 bp-lrv-on-m1-reload',
   unigradkeep: 'EA bug fix from the decompiled code (docs/546 §12), not yet run: needs a University world (Annex), a Sim with a completed degree whose rewards were not granted and the 12:00 ceremony; no check yet, verify in a University save before turning it on',
   bsrefund: 'EA bug fix from the decompiled code (docs/546 §12), not yet run: the pickup needs an enrolment (modal dialog), a night and an NPC car whose drive fails; no forced trigger yet, verify the refund (2351) in a play run before turning it on',
+  cancelkeepseat: 'built 2026-12-04, default off: not yet run in game (docs/991 §3); forced repro pending (cancel a desk or table action during its angle transition)',
+  cancelkeepseathh: 'built 2026-12-04, default off: not yet run in game (docs/991 §3); household variant of cancelkeepseat',
   doorseat: 'the forced repro doorseat-force (docs/686 §39, s682: off 26/36 seated, on 36/36) needs the build_layout doors list of the combo branch (feat/taskserve-1117); exempt here until that lands upstream',
   doorseathh: 'the forced repro doorseat-force (docs/686 §39, s682: off 26/36 seated, on 36/36) needs the build_layout doors list of the combo branch (feat/taskserve-1117); exempt here until that lands upstream',
   seatreach: 'the forced repro doorseat-force (docs/686 §39, s682: off 26/36 seated, on 36/36) needs the build_layout doors list of the combo branch (feat/taskserve-1117); exempt here until that lands upstream',
