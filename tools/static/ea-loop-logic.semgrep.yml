@@ -149,3 +149,17 @@ rules:
       - pattern: foreach (Sim $S in $L) { ... foreach (Lot $X in LotManager.AllLots) { ... } ... }
       - pattern: foreach (Lot $S in LotManager.AllLots) { ... Queries.GetObjects<$T>(...); ... }
       - pattern: foreach (SimDescription $S in $L) { ... foreach (SimDescription $X in Household.EveryHumanSimDescription()) { ... } ... }
+  # docs/938 §5: a long-lived task loop (a manager or service ScriptObject) whose only handler catches ResetException and
+  # sits outside the loop. Any other exception from one item ends the loop, so the service stops for every item for the
+  # rest of the session (AutonomyManager.Simulate: autonomy stops for every queued Sim). Run with --no-git-ignore on game-copy.
+  - id: task-loop-reset-only
+    languages: [csharp]
+    severity: WARNING
+    message: the loop's only handler (ResetException) is outside the loop; one other exception ends the task for every item it serves
+    patterns:
+      - pattern: |
+          try { ... while (true) { ... } ... } catch (ResetException) { ... }
+      - pattern-not: |
+          try { ... } catch (ResetException) { ... } catch (Exception $E) { ... }
+      - pattern-not: |
+          try { ... } catch (ResetException) { ... } catch { ... }

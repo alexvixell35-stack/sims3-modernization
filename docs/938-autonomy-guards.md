@@ -56,3 +56,22 @@ tuning, are already memoized by `autroommemo` / `venuememo`; the rest are a few 
 ## 4. Proof
 
 Pending: spool A/B s1630 (Sunset Valley, `autprof` on in both arms, arms off/on ABBA, 5 min each, then `autguard-check`).
+
+## 5. Siblings
+
+Rule `task-loop-reset-only` (`tools/static/ea-loop-logic.semgrep.yml`): a `try { ... while (true) ... } catch (ResetException)`
+with no other handler. Run on the local decompile (`semgrep --no-git-ignore`, 9,696 files): 16 hits; on `mods/`: 0 (our own
+loops are fine). None of these has a ScriptError in the 1,195 runs (docs/970), so they are leads, not fixes:
+
+| Hit | Serves | Impact if one item throws [inferred] |
+|---|---|---|
+| `AutonomyManager.Simulate` | every Sim's autonomy | fixed here (`autmgrguard`) |
+| `RoleManagerTask.Simulate` | every role (bartenders, bouncers, servers, vendors) | roles stop being filled for the session; lead 1 |
+| `TrafficManager.UpdateTrafficTask.Simulate` | ambient cars and food trucks | traffic stops; lead 2 |
+| `IceCreamTruckManager` task | ice-cream truck | truck stops; lead |
+| `SimUpdate.Simulate` | one Sim's update | that Sim freezes; EA resets Sims through other paths; lead (overlaps the stuck-Sim work) |
+| `ReferenceWatchdog`, `FinalizerTask` (SimIFace) | object clean-up | leaks grow; lead |
+| `Gameflow`, `Camera`, `BirdCage`, `MarineLifeBase`, `MinorPet`, UI `FeedbackBalloonManager`, `MapTagController` (2), `TooltipManager` | one object or the UI | local; low |
+
+Bug shape 2 (a per-item loop without a handler where a sibling loop has one) was checked only for the autonomy scorers
+(§2.2); the pair hook covers all six unguarded callers.
