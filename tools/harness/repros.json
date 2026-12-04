@@ -183594,6 +183594,140 @@
     ]
   },
   {
+    "id": "farsurface-check",
+    "bug": "none (read-back only, docs/900 FX-1): the far call surface must answer as its page says with [Far] Surface=1 and be silent with Surface=0",
+    "fix": "no fix: Fixes.FarSurfaceDiag calls every FarSurface call once and prints \"far surface: check ...\" and \"far surface: counts ...\"",
+    "save": "Baseline-BP-Spring",
+    "area": "far",
+    "note": "NOT RUN (written 2026-12-04). Sets no switch: the queue job sets the ini key. Works on any save with a selected Sim.",
+    "steps": [
+      {
+        "cmd": "time",
+        "args": {},
+        "waitS": 20,
+        "optional": true,
+        "note": "live mode after the load"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarSurfaceDiag",
+          "args": [
+            "all"
+          ]
+        },
+        "waitS": 1,
+        "note": "every call once"
+      },
+      {
+        "cmd": "time",
+        "args": {},
+        "waitS": 20,
+        "optional": true,
+        "note": "some sim ticks later: a new mirror generation"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarSurfaceDiag",
+          "args": [
+            "mismatch"
+          ]
+        },
+        "waitS": 1,
+        "note": "every call again, plus one ReportVersionMismatch"
+      }
+    ],
+    "watch": {
+      "kind": "stuck",
+      "sims": [],
+      "minutes": 1
+    },
+    "expect": "'ts3fixes: far surface: check ..' and 'ts3fixes: far surface: counts ..' twice each, with on 1 and the scope answers of docs/900 section 6 when the job sets [Far] Surface=1, all 'not available' with Surface=0; 'errors 0'"
+  },
+  {
+    "id": "farsurface-quit",
+    "bug": "none (leak check, docs/900 section 13): nothing of the surface may outlive a world",
+    "fix": "no fix: world quit writes \"far surface: quit callbacks=0\" and drops the native mirror; the next world load starts the surface again",
+    "save": "Baseline-BP-Spring",
+    "area": "far",
+    "note": "NOT RUN (written 2026-12-04). Quits to the main menu without saving and loads the same save file again in the same process; the Baseline is never written.",
+    "steps": [
+      {
+        "cmd": "time",
+        "args": {},
+        "waitS": 20,
+        "optional": true,
+        "note": "live mode after the load"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarSurfaceDiag",
+          "args": [
+            "all"
+          ]
+        },
+        "waitS": 1,
+        "note": "every call once in the first world"
+      },
+      {
+        "cmd": "main_menu",
+        "waitS": 5,
+        "until": {
+          "cmd": "game_state",
+          "all": [
+            {
+              "path": "in_world",
+              "equals": false
+            }
+          ],
+          "everyS": 3,
+          "maxS": 600
+        },
+        "note": "world unload to the main menu: the quit line"
+      },
+      {
+        "cmd": "load_save",
+        "args": {
+          "file": "Baseline-BP-Spring.sims3"
+        },
+        "waitS": 10,
+        "until": {
+          "cmd": "game_state",
+          "all": [
+            {
+              "path": "sub_state",
+              "equals": "LiveModeState"
+            }
+          ],
+          "everyS": 5,
+          "maxS": 900
+        },
+        "note": "in-process load of the same save"
+      },
+      {
+        "cmd": "time",
+        "args": {},
+        "waitS": 20,
+        "optional": true,
+        "note": "live mode"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarSurfaceDiag",
+          "args": [
+            "all"
+          ]
+        },
+        "waitS": 1,
+        "note": "every call once in the second world"
+      }
+    ],
+    "expect": "'ts3fixes: far surface: quit callbacks=0' once, 'ts3fixes: far surface v1 on' twice, the check line with the same answers in both worlds"
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",

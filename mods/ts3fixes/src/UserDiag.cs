@@ -66,7 +66,7 @@ namespace Ts3Fixes
 
         // Called from Instantiator's world-quit handler (menu, travel, another save, exit): ts3native [GC] BlackListCapKB
         // puts the lenient black-list cap back for the load screen (gcgrow.cpp; "world:" below makes it strict again).
-        public static void DiagWorldQuit() { try { LotHubWorldQuit(); } catch (Exception) { } RflSummary("world quit"); sRflCmds.Clear(); BtForget(0); AfcClear(); DiagLine("world quit"); }
+        public static void DiagWorldQuit() { FarSurfaceWorld(false); try { LotHubWorldQuit(); } catch (Exception) { } RflSummary("world quit"); sRflCmds.Clear(); BtForget(0); AfcClear(); DiagLine("world quit"); }
 
         // Called from Instantiator's world-load handler.
         public static void DiagWorldLoad()
@@ -127,6 +127,7 @@ namespace Ts3Fixes
                 asm.Add(n.Name + " " + n.Version + " " + ShortMvid(a));
             }
             DiagList("script assemblies (" + asm.Count + "): ", asm);
+            FarSurfaceWorld(true);  // docs/900 FX-1 (FarSurface.cs): last, after the lot hub and the world line; [Far] Surface=0: one question per session, no line
         }
     }
 }

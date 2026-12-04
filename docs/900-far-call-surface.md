@@ -4,6 +4,10 @@
 This is step 1 of package FX-1 (maintainers' build plan, atlas prep, §7.3; rules §7.2 and §2.1). No implementation
 and no caller starts before the maintainers approve this doc.
 
+**2026-12-04: step 2 is built (surface version 1), NOT RUN in game.** It follows §15 with the review changes of 2026-12-03
+folded in (§15.1; they override §15 where they differ). §4 is rewritten; lines marked "version 1" in §2, §3, §6, §9,
+§10 and §11 say what was built. §16 lists what version 1 answers for the clouded-load lane.
+
 Ledger: docs/51 §951. Issue: #795.
 
 Marks: [verified] = read in the named file in this session (file:line, tree = public main `6ca0b4ec`);
@@ -61,13 +65,14 @@ All types are public and live in ts3fixes next to `FarSurface`. **[proposal]**
 ```csharp
 public enum FarScope { Unknown = 0, Household = 1, Selected = 2, Other = 3 }
 
-public struct FarSimSnap   { public ulong Id, Home; public uint Ep, Rev; }
+public struct FarSimSnap   { public ulong Id, Home; public uint Ep, Rev; public ulong Seed; }   // Seed: version 1, §15.1 change 6
 public struct FarSimAnswer { public int State; public ulong Place; public long NextTick; }
 public struct FarObjEvent  { public long Tick; public int From, To, Why; }
 
 public delegate void FarSavePre(int saveKind);            // 1 = normal save, 2 = travel save
 public delegate void FarSavePost(int saveKind, bool ok);
 public delegate SimDescription FarFindMiss(ulong simDescriptionId);
+public interface IFarRecordedInputs : FarSimModel.IInputs { ulong RecordedSeed { get; } }  // version 1, §15.1 change 5
 ```
 
 | Quantity | Type and unit | Basis |
@@ -82,6 +87,9 @@ public delegate SimDescription FarFindMiss(ulong simDescriptionId);
 | State | `int`, the ordinals `FarSimModel.Live` .. `Excluded` (0-10); they are part of the trace hash | [verified] `FarSimModel.cs:19-21` |
 | Seed | `ulong` | [verified] `FarSimModel.cs:58` |
 
+Version 1: `FarSimSnap.Seed` is the world seed the record was made under, `IFarRecordedInputs.RecordedSeed` the one a
+recording of inputs was made under. `EvalSim` drops a record whose seed is not its `worldSeed` argument (§15.1).
+
 `FarSimSnap` holds exactly the per-Sim values `BuildPlan` takes besides the inputs: `id`, `home`, `ep`, `rev`.
 [verified] `FarSimModel.cs:250`
 
@@ -94,18 +102,19 @@ No call throws (§5).
 |---|---|---|---|---|
 | 1 | `int Version(out int fs, out int fo)` | surface version (1); `fs`, `fo` = model versions | 0, `fs = fo = 0` | `FarSimModel.kModelVersion` [verified `FarSimModel.cs:17`]; `fo` has no constant today, so `fo = 0` (Q8) |
 | 2 | `FarScope ScopeOfSim(ulong simId)` | §6 | `Unknown` | `Fixes.IsPlayerDesc`, `Fixes.IsPlayerSim` [verified `PlayerSims.cs:28`, `:74`] |
-| 3 | `FarScope ScopeOfLot(ulong lotId)` | §6 | `Unknown` | `Fixes.FarLotExempt` [verified `FarHold.cs:85`] |
+| 2b | `FarScope ScopeOfDesc(SimDescription desc)` (version 1) | §6 rows 2-8 for the description the caller holds (a stored or store-evicted Sim): getters only, no lookup, nothing loaded or instantiated | `Unknown` | `Fixes.IsPlayerDesc`, `Fixes.IsPlayerSim` |
+| 3 | `FarScope ScopeOfLot(ulong lotId)` | §6; version 1 answers only `Household` or `Unknown` (§15.1 change 1) | `Unknown` | `Fixes.FarLotExempt` [verified `FarHold.cs:85`] |
 | 4 | `FarScope ScopeOfObject(ulong objectId)` | §6 | `Unknown` | no target exists (Q3) |
 | 5 | `ulong ScopeGeneration()` | value that differs whenever any scope answer may differ; never 0 when available | 0 | no target exists (Q4) |
-| 6 | `bool EvalSim(ref FarSimSnap snap, ulong worldSeed, long fromTick, long toTick, FarSimModel.IInputs inputs, out FarSimAnswer answer)` | true and the state, place and next block start at `toTick` | false, `answer` zeroed | `FarSimModel.Seed`, `BuildPlan`, then the block pick of `Machine.F` [verified `FarSimModel.cs:58`, `:250`, `:488-497`] |
+| 6 | `bool EvalSim(ref FarSimSnap snap, ulong worldSeed, long fromTick, long toTick, FarSimModel.IInputs inputs, FarSimModel.Cfg cfg, out FarSimAnswer answer)` | true and the state, place and next block start at `toTick`. Version 1: `cfg` is the sixth parameter (Q16); seed 0 is refused, a record of another seed is dropped, and off the sim thread only recorded inputs run (§15.1 changes 5, 6) | false, `answer` zeroed | `FarSimModel.Seed`, `BuildPlan`, then the block pick of `Machine.F` [verified `FarSimModel.cs:58`, `:250`, `:488-497`] |
 | 7 | `bool AdvanceObject(string classKey, int phase, long t0, long now, ulong seed, FarObjEvent[] history, out int newPhase, List<FarObjEvent> events)` | true, the new phase, and the events in (tick, order of creation) appended to `events` | false, `newPhase = phase`, `events` untouched | no target exists; false in version 1 (Q7) |
-| 8 | `bool FarParkLot(ulong lotId)` | true only when the lot is really parked | false | `Fixes.FarParkLot(lotId, owner)` [verified `FarHold.cs:110-115`] (Q5) |
-| 9 | `bool FarReleaseLot(ulong lotId)` | true when an id left the parked set | false | `Fixes.FarReleaseLot` [verified `FarHold.cs:116`]; the bool is `FarHoldCore.ReleaseLot`'s [verified `FarHoldCore.cs:47`] (Q9) |
+| 8 | `bool FarParkLot(ulong lotId)` | version 1: always "not available"; nothing is parked (§15.1 change 2) | false | nothing in version 1; FO-4 owns the first park |
+| 9 | `bool FarReleaseLot(ulong lotId)` | version 1: always "not available"; no set of own parks is kept (§15.1 change 2) | false | nothing in version 1 |
 | 10 | `bool FarIsLotParked(ulong lotId)` | read only | false | `Fixes.FarIsLotParked` [verified `FarHold.cs:119-123`] |
 | 11 | `bool FarIsSimHeld(ulong simId)` | read only; false for every id today | false | `Fixes.FarIsSimHeld` [verified `FarHold.cs:106`; `FarHoldSim` refuses all, `:104`] |
 | 12 | `ulong WorldSeed()` | the world seed the far models use in the loaded world | 0 | sidecar `W.seed` (docs/343 §3.2) once built; today only `FarSimShadow`'s session seed exists [verified `FarSimShadow.cs:111`] (Q10) |
 | 13 | `int SaveOrderRegister(int order, FarSavePre pre, FarSavePost post)` | handle > 0 | 0 | `FarSave` hub (docs/353 §3-§5); not built, so 0 in version 1 (Q11) |
-| 14 | `bool FindMissRegister(FarFindMiss fn)` | true = `fn` holds the one slot | false (also when the slot is taken) | `SdiFindHook.FindHook` [verified `SimDescIndex.cs:304`] (Q12) |
+| 14 | `bool FindMissRegister(FarFindMiss fn)` | version 1: always false; `SimDescription.Find` stays the game's (Q12) | false | nothing in version 1; the owner of `Find` is open (§15.1) |
 | 15 | `int TraceFormat()` | version of the trace hash and of the recorded-input file | 0 | DT-1; no constant exists, so 0 in version 1 (Q13) |
 | 16 | `bool Unregister(int handle)` | true when a save registration or the miss slot (handle from call 14 = -1) was removed | false | the surface's own table. Not in the plan's table: Q14 |
 | 17 | `void ReportVersionMismatch(int surface, int fs, int fo)` | none; counts and logs (§9) | does nothing | the surface's own counter |
@@ -121,41 +130,39 @@ Notes per call:
 - **`AdvanceObject`.** `classKey` is the model name of docs/350 §6.2 [inferred], `seed` is the `seedObj` of
   docs/350 §8.2, `t0` and `now` are sim ticks. docs/350 §7.1 defines the object `F` over a snapshot and inputs, not
   over a phase and a history; the argument list here is the plan's and is provisional until FO-4 names the real one.
-- **Park calls.** They obey `farhold`. In shadow (`farholdshadow`) `Fixes.FarParkLot` puts the id into the table
+- **Park calls.** Version 1: both answer "not available" (§15.1 change 2); the rest of this note is for the version that parks. They obey `farhold`. In shadow (`farholdshadow`) `Fixes.FarParkLot` puts the id into the table
   and answers false [verified `FarHold.cs:108-115`]; the surface passes that answer on.
 - **`WorldSeed`.** A caller must not assume the value is the same in the next session until the sidecar exists.
 
 ## 4. "Not available"
 
-A call answers its n/a value, changes nothing and logs nothing when any of these holds. It is checked in this order.
+A call answers its n/a value (0, false or `Unknown`), changes nothing and logs nothing when any of these holds. It
+is checked in this order. Aligned with the §15 decisions and the review of 2026-12-03 (§15.1) on 2026-12-04.
 
 | # | Condition | How it is read | Counter |
 |---|---|---|---|
-| 1 | `[Far] Surface=0`, the key is missing, ts3native is missing or older | asked once per session over the existing question channel (`HcWould`, a new question number; an older ts3native answers false) [verified pattern: `HitchCause.cs:250`, `PlayerSims.cs:49-53`, native `ts3native.cpp:6201-6203`] | none (see below) |
-| 2 | called off the sim thread | `Fixes.OnSimThread()`; it answers false when the internal call is not there [verified `AutShadow.cs:1527-1532`] | wrong-thread calls |
-| 3 | no world is loaded, or the world is shutting down | the surface's own world flag from `LotHubOnWorldChange` | calls "not available" |
-| 4 | the owning switch is off (table below) | `ShortcutOn` [verified `Fixes.cs:1920`] | calls "not available" |
+| 1 | `[Far] Surface=0`, the key is missing, ts3native is missing or older | asked once per session on the sim thread over the existing question channel (`HcWould`, question 16; an older ts3native answers false), at the first world load or the first sim-thread call | none (see below) |
+| 2 | a sim-thread call made off the sim thread | `Fixes.OnSimThread()`; it answers false when the internal call is not there, so with that call missing every sim-thread call is n/a (Q17) | wrong-thread calls |
+| 3 | a sim-thread call with no world loaded, or the world is shutting down | the surface's own world flag, set by the world load and quit handlers | calls "not available" |
+| 4 | the owning switch is off (table below) | `ShortcutOn` | calls "not available" |
 
-With `Surface=0` no counter moves and no line is written, so the log and the counters equal the build before the PR
-(plan §7.3 acceptance). Condition 2 means the surface also answers n/a when the sim-thread internal call is not
-registered; when exactly ts3native registers it was not read to the end [inferred] (Q17).
+With `Surface=0` no counter moves and no line is written, so the log and the counters equal the build before the PR.
+**Off-thread readers get 0.** A sim-thread call made on any other thread answers its n/a value and counts as a
+wrong-thread call; every pointer of the native struct answers 0 on any other thread and counts nothing (§9). An
+any-thread call made off the sim thread before the surface state was asked (row 1) also answers n/a.
 
 | Call | Owning switch | Thread |
 |---|---|---|
-| `Version`, `TraceFormat`, `ReportVersionMismatch` | none | any thread: constants and one interlocked counter **[proposal]** |
-| `ScopeOf*`, `ScopeGeneration` | none (they only read) | sim thread |
-| `EvalSim` | `farsim` | sim thread **[proposal]**; the model itself is pure (Q16) |
-| `AdvanceObject` | `farobj` | sim thread |
-| `FarParkLot`, `FarReleaseLot`, `FarIsLotParked` | `farhold` (plan §7.3) | sim thread |
-| `FarIsSimHeld` | `farhold` | sim thread |
-| `WorldSeed` | none | sim thread |
-| `SaveOrderRegister` | `farsave`, implied by any far switch (docs/353 §3) | sim thread |
-| `FindMissRegister` | `simdescindex` | sim thread |
-| `Unregister` | none | sim thread |
+| `Version`, `TraceFormat`, `ReportVersionMismatch` | none | any thread (Q16) |
+| `EvalSim` | none: `Cfg` is an argument, so it runs with `farsim` off (Q16) | any thread; off the sim thread only on recorded inputs (`IFarRecordedInputs`), never on live ones (§15.1 change 5) |
+| `ScopeOfSim`, `ScopeOfDesc`, `ScopeOfLot`, `ScopeOfObject`, `ScopeGeneration` | none (they only read) | sim thread |
+| `FarIsLotParked`, `FarIsSimHeld` | `farhold` | sim thread |
+| `AdvanceObject` (Q7), `FarParkLot`, `FarReleaseLot` (§15.1 change 2), `WorldSeed` (Q10), `SaveOrderRegister` (Q11), `FindMissRegister` (Q12), `Unregister` | none: "not available" in version 1 whatever the switches say | sim thread |
 
-Pause: the scope and read calls answer while the game is paused (they read, they do not work on sim state).
-`FarParkLot` refuses while `FarHubPaused()` is true **[proposal]**; the existing Hook A never skips while frozen
-[verified `FarHoldCore.cs:77`].
+Pause: the scope and read calls answer while the game is paused (they read, they do not work on sim state). The
+native mirror is never pushed while paused, so the native struct answers 0 then, and `ScopeGeneration` returns a new
+value on every paused call: the sim tick stands still in pause while scope can change, so nothing may be cached under
+a paused tick. Version 1 has no call that parks, holds or registers, so no call needs a pause refusal.
 
 ## 5. Errors
 
@@ -198,7 +205,7 @@ is asking), so the surface's own lookup runs with the slot masked.
 
 **Lots.** `ScopeOfLot` answers `Unknown` for n/a, an exception, a lot that is not found or destroyed, and for every
 lot while the Sim rule's row 2 holds. It answers `Household` when `Fixes.FarLotExempt(lot)` is true for a known
-lot, else `Other`. It does not answer `Selected` in version 1 (Q18). `FarLotExempt` covers the world lot, the
+lot, else `Unknown`: version 1 never answers `Other` for a lot (§15.1 change 1). It does not answer `Selected` (Q18). `FarLotExempt` covers the world lot, the
 active lot, the active household's home lot, the selected Sim's lot, each household Sim's current lot, and any lot
 with a player-scope Sim on it [verified `FarHold.cs:85-99`]. Plan §2.1 also names a lot a household Sim routes to
 and a lot the camera is showing; `FarLotExempt` has neither. The surface adds no rule, so those two cases are a gap
@@ -207,7 +214,7 @@ the review must place (Q1).
 **Objects.** Plan §2.1: household scope when a household Sim owns, uses or reserves the object, or it stands on a
 household-scope lot. No code answers "owns, uses or reserves" for an arbitrary object today; docs/358 §6 lists the
 row (X5) as not built beyond interaction targets [verified `docs/358-farlight-farhold-build.md:181-186`].
-**[proposal]** Until that test exists, `ScopeOfObject` answers `Household` when the object's lot is not `Other`,
+**[proposal]** Until that test exists, `ScopeOfObject` answers `Household` when the object's lot answers `Household`,
 and `Unknown` in every other case. It never answers `Other` in version 1 (Q3).
 
 **`ScopeGeneration`.** No counter exists that moves when a scope answer may change; the far-Sim shadow polls
@@ -215,6 +222,13 @@ and `Unknown` in every other case. It never answers `Other` in version 1 (Q3).
 counter would need hooks nobody has built. **[proposal]** Version 1 returns a value that differs for every sim
 tick, every switch generation [verified `Fixes.cs:1914`] and every world load. This is exact by construction (plan
 §2.1 "no gaps") and means a caller may cache a scope answer for one sim tick only (Q4).
+
+**Version 1 (2026-12-04).** `ScopeOfSim` finds the description by walking the households in memory and never calls
+`SimDescription.Find`, so no owner of `Find` can load a stored Sim back in; an id that no household in memory lists
+answers `Unknown`, and a caller that holds such a description asks `ScopeOfDesc`. `ScopeGeneration` mixes the sim tick,
+the managed lot-event and world generations, the switch generation, the selected Sim's id and the active household's
+id; it is never 0 and is new on every call while the game is paused. Version 1 has no call that parks (§15.1 change 2),
+so the next paragraph describes the later version that gets one.
 
 **Household rule in the park call.** `FarSurface.FarParkLot` asks `ScopeOfLot` first. Anything but `Other` is
 refused, counted by scope, and never reaches `FarHold`. It does not call `Fixes.HouseholdExempt` or `HhExempt`.
@@ -292,6 +306,22 @@ extern "C" __declspec(dllexport) Ts3nFar ts3native_far;
 - **How the pointers reach managed state is open (Q19).** The existing native household table is not usable as it
   is: 32 rows, keyed by object id, fresh for 2 s of wall clock [verified `unseen.cpp:85-90`, `:446-447`].
 
+**Mirror (built 2026-12-04; Q19 a, §15.1 change 3).** Each managed scope or read answer on the sim thread is one row
+(kind, id, answer) that ts3fixes sends over UserDiag op 56 (`FarSurfaceCore.Mirror`). Rows belong to a generation with
+a key. ts3fixes holds the managed half: sim tick, lot-event and world generation, switch generation, selected Sim id,
+household id; when any part differs from the open generation it begins a new one, and ts3native forgets every row at
+once. ts3native (`far.cpp`) stamps its own half when a generation opens, the sim tick (`SimClock`'s tick static through
+the script host, as `satb.cpp` reads it [inferred here: taken from that file's note, not re-read in the disassembly]),
+`lhLotGen` and `lhWorldGen`, and compares them at every read. A read answers 0 unless the caller is on the sim
+thread, the id is in the open generation, that half of the key is unchanged, the lot hub is installed and the game is
+live (`SimLiveNow`: not paused, CAS, Build / Buy, Edit Town or travel; a state push older than 2 s is not live, which
+can only turn an answer into 0, Q2). Any of these seen on the sim thread ends the generation, as does a not-live state
+push, so an old row never answers again. ts3fixes never pushes while paused and drops an open generation instead.
+Needs `[UserDiag] Enabled=1` (the message channel) and `[MonoThread] Enabled=1` (the script host pointer); without
+them, with an older ts3native, or with the internal call missing, every read is 0 and the managed calls are unchanged.
+No counter, hook or thread on the native side; the row table grows with the ids asked in one generation.
+Limit: §15.1 "Same-tick changes".
+
 **Ini.** A new section, read at game start, default 0:
 
 ```ini
@@ -314,9 +344,14 @@ Lines (prefix `ts3fixes: ` in `ts3native.log`), as plan §7.3:
 | `far surface: callback <kind> handle <h> dropped after <exception type> in <call>` | first 8 dropped callbacks |
 | `far surface: quit callbacks=0` | at world quit, after removal; the number is what was still registered when the quit began minus what was removed, so 0 proves no leak |
 
-Counters, 8 slots, numbers **to be assigned**: the contributor counter ranges are full; `node tools/registry.ts
---contributor reserve fixes 8` answers "no block has 8 free slots in a row past 5089" (asked on issue #795)
-[verified 2026-11-29].
+Version 1 writes the `on` line, the quit line, `far surface: error <exception type> in <call>` (first 8), `far surface:
+caller reports version mismatch ...` (first 8) and the harness read-back lines `far surface: check` / `counts`. It
+writes no registration or refusal line: nothing registers and nothing is parked.
+
+Counters, 8 slots, **5142-5149** (reserved by hand 2026-12-04: free in main's source, in every row of
+`docs/registry.md`, in `docs/data/registry-reservations.json` and in the open PR diffs; `kCounterSlots` stays 5320).
+Agent names: `farSurfAnswered`, `farSurfNotAvail`, `farSurfParkRefused`, `farSurfCallbacks`, `farSurfCbDropped`,
+`farSurfWrongThread`, `farSurfMismatch`, `farSurfErrors`. In version 1 slots 3-5 stay 0.
 
 | # | Counter | Must be |
 |---|---|---|
@@ -352,6 +387,21 @@ must stay 0 in every job.
   job: `quit callbacks=0`. Plan §7.2 also asks for one job per correctness queue with `HouseholdToo=1` and the same
   counters at 0; that would be a fourth job (Q21).
 - Every game job carries the standard gate: self-tests 0 FAIL, household counters 0, script errors 0.
+
+**Built 2026-12-04 (version 1).**
+
+- `node tools/selftest/farsurface/run.ts` (`FarSurfaceTest.cs` with `FarSurfaceCore.cs` and `FarSimModel.cs`): the golden
+  vectors read out of `FarSimTest.cs` (Q20; the run prints that file's sha256), `EvalSim` equal to `Machine.F` for
+  more than 20,000 (Sim, tick) pairs, the §4 gate, the §6 rows, and the review changes: lot never `Other`, mirror stale after a
+  change of each key part and never pushed while paused, a stored description answered with no lookup, live inputs
+  refused off the sim thread, seed 0 and other-seed records. Four mutants must fail. A static check keeps
+  `FarSurface.cs` free of `SimDescription.Find`, the household-lifting predicates, `FarHoldCore` and any park call.
+- Native `far-test.h` (`TestFar` in `selftest.exe`): every pointer 0 with the surface off, rows by kind, stale after
+  the tick, `lhLotGen`, `lhWorldGen`, a new switch generation, selected Sim or household, a pause, another thread, no
+  script host and no lot hub; table growth and generation wrap.
+- Queue `tools/harness/queues/fx1-farsurface-correct-1204.json`, four jobs (Q21), repros `farsurface-check` and
+  `farsurface-quit`. Builds staged in `game-copy/fx1-1204`; dry-run: 4 of 4 jobs OK, 0 warn. NOT RUN.
+- Not built: the stub caller assembly and the callback tests (nothing can be registered in version 1).
 
 ## 12. Must not change
 
@@ -483,3 +533,58 @@ step that uses it.
 | Q20 | Golden vectors stay source literals in `FarSimTest.cs`. The test hashes its own file. | No test edit outside the plan's file list. |
 | Q21 | Four jobs: the plan §7.3 three, plus one `HouseholdToo=1` job (plan §7.2). | The far rules ask for one `HouseholdToo=1` job per correctness queue. |
 | docs/365 | The list of private copies this surface replaces is added when docs/365 reaches main. It does not block step 2. | The list names callers. It does not change the calls. |
+
+### 15.1 Review changes (2026-12-03) and how step 2 builds them (2026-12-04)
+
+The maintainer's FX-1 review (issue #841, 2026-12-03) asked for seven changes. They override §15 where they differ.
+Version 1 is built with all of them; nothing is run in game yet.
+
+| # | Change | Built as | Overrides |
+|---|---|---|---|
+| 1 | `ScopeOfLot` answers only `Household` or `Unknown`. `FarLotExempt` misses route destinations, lots near household Sims, the camera lot and owned property away from home, so "not exempt" does not prove a lot may go far | `FarSurfaceCore.LotScope`; `ScopeOfObject` follows (`ObjectScope`: `Household` on a `Household` lot, else `Unknown`) | Q1, §6 "else `Other`" |
+| 2 | Park and release answer "not available"; no set of own parks. A park under FO's owner tag without FO's state freezes far timers instead of computing them, and FO and the surface could release each other's parks | `FarSurface.FarParkLot` / `FarReleaseLot` answer false and count "not available"; nothing reaches `FarHold`; `FarIsLotParked` and `FarIsSimHeld` stay reads | Q5, Q9 |
+| 3 | The native mirror is keyed on the sim tick, `lhLotGen` / `lhWorldGen`, the switch generation, the selected Sim and the household, and is never pushed while paused | §9 "Mirror": `FarSurfaceCore.Mirror` / `Key` (ts3fixes), `far.cpp` (ts3native) | Q4 for the native side, Q19 |
+| 4 | A scope query never loads a Sim back in; `ScopeOfDesc` for stored descriptions | `ScopeOfSim` walks the households in memory and never calls `SimDescription.Find` (another owner of `Find` could load a stored Sim); `ScopeOfDesc(SimDescription)` answers §6 rows 2-8 from getters of the description the caller holds; the self-test forbids `Find` and any instantiate call in `FarSurface.cs` | Q0 in part: a store-evicted Sim no longer always answers `Unknown` |
+| 5 | `EvalSim` runs off the sim thread only on recorded inputs | inputs that implement `IFarRecordedInputs` are a recording; any other `IInputs` off the sim thread is refused before it is asked and counts as a wrong-thread call | Q16 in part |
+| 6 | `EvalSim` refuses seed 0 and drops records from another seed | `worldSeed == 0` is refused (0 is `WorldSeed()`'s "not available"); a `FarSimSnap` whose `Seed`, a recording whose `RecordedSeed`, or a `Cfg` whose non-zero `WorldSeed` differs from the argument is dropped before any input is asked; a snapshot never stamped (0) is dropped | - |
+| 7 | Doc fixes | §4 rewritten to §15; "off-thread readers get 0" stated in §4 and §9; the 8 counter slots reserved in §10 | - |
+
+Left open, not decided here: whether docs/359 or Atlas MH-5 owns `SimDescription.Find`. Call 14 answers false (Q12)
+and the surface never calls `Find`, so either answer fits version 1.
+
+Readings made while building, for the next review:
+
+- **Q17.** With the sim-thread internal call missing the surface cannot tell the thread, so every sim-thread managed
+  call answers n/a as well as every native read. `Version`, `TraceFormat`, `ReportVersionMismatch` and `EvalSim` on
+  recorded inputs are the managed calls that are unaffected.
+- **Same-tick changes.** ts3native checks its half of the key (sim tick, `lhLotGen`, `lhWorldGen`, live state) at
+  every read. The switch generation, the selected Sim and the household are checked by ts3fixes at every managed
+  scope call. If one of those three changes inside one sim tick and no managed scope call follows, native keeps the
+  old rows until the tick ends. Closing that needs a native read of the selected Sim or a hook on the selection.
+- **New names.** `FarSimSnap.Seed`, `IFarRecordedInputs` and `ScopeOfDesc` are not in the 11-29 interface.
+- **Cost.** `ScopeOfSim` walks every household's member list per call; `ScopeOfDesc` is a few getters. An index by id
+  needs the `Find` owner decided first.
+- **Lost counts.** The game's mscorlib has no `Interlocked`; a count made on another thread can be lost in a race.
+
+## 16. Clouded load needs (2026-12-04)
+
+Read from the clouded-load design (docs/370 and its P2 handoffs on branch `wip/feature/clouded-load-1204`, PR #877;
+rules in `CloudedCore.Decide`). A clouded lot is a lot that is not loaded yet. `CloudedCore` decides whether a lot
+may be clouded; the surface answers the Sim side of those rules. Nothing of the clouded lane is built here.
+
+| Clouded question (docs/370 §2 rule) | Version 1 answers | Waits for |
+|---|---|---|
+| Is the household state known (rule 2)? | every scope call answers `Unknown` for every id while no Sim is selected | - |
+| May the Sims who live on a clouded lot be far (rules 12, 13: residential, a household lives there)? | `ScopeOfDesc` per member of the lot's household, with no object and nothing instantiated: all `Other` = no household reason against clouding; any `Household`, `Selected` or `Unknown` = must-load | residents that live as far Sims with no object: FS-5 (one-instance guard), FS-6 (ownership table), FS-7 (go-far / go-live) |
+| Scope of a Sim bound for a clouded lot (rule 10; P4 "household Sims' destination lots load at once") | `ScopeOfSim` / `ScopeOfDesc`: `Household`, `Selected` or `Unknown` = load the destination at once; `Other` = the NPC may wait or route around. Who is bound for the lot stays clouded's own scan (rules 10, 10b) | - |
+| Where is a far Sim (no object), and when must its lot be in? | `EvalSim`: state, place (lot id) and next block start at a tick, on recorded inputs, also on a worker thread | a persistent seed: `WorldSeed()` is 0 until the sidecar exists (docs/343), so the caller brings its own non-zero seed, stamps its records with it, and they do not survive the session. Go-live of that Sim when the lot pages in: FS-7 |
+| Is this lot household scope? | `ScopeOfLot`: `Household` adds a must-load reason, `Unknown` says nothing. Never `Other`: `CloudedCore` rules 3-9 stay the lot rule | FO's lot rule (docs/350 §4.3, FO-4) before a lot can answer `Other` |
+| Cache key for the per-tick re-decide | `ScopeGeneration` (one sim tick; new on every paused call) | a hook-driven generation (Q4) |
+| The same from native code (`clouded.cpp`) | `ts3native_far` reads of the ids ts3fixes answered in the current generation; 0 otherwise | - |
+| Hold a resident while its lot is clouded; park a clouded lot's timers | not in version 1: `FarIsSimHeld` is false, park and release are "not available" | FS-8 (held alarms), FO-4 (parked lots with FO's state) |
+| A Sim with no `SimDescription` in memory (tiers with no EA object) | `Unknown` (Q0) | the package that makes such tiers registers their scope: FS-16 .. FS-19 |
+
+Short: version 1 lets the clouded lane ask "may this lot's people be far?" and "when does a far Sim need this lot?"
+without creating or loading a Sim. It cannot make a Sim far. The next package that unblocks clouding an occupied
+home lot is FS-5, then FS-6 and FS-7 (the first build in which a Sim without an object stays far); FO-4 follows for
+parked timers.

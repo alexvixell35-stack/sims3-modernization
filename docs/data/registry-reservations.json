@@ -11205,6 +11205,15 @@
       "by": "alexvixell35-stack",
       "what": "far-Sim FS-6 farsimt3 ownership table, dwell clock, clamps (FarSimOwn.cs, 5160-5169) + FS-7 go-far / go-live park point (FarSimPark.cs, 5170-5179), docs/340, reserved by hand: free in source, registry, reservations and open PRs",
       "at": "2026-12-04T13:00:00.000Z"
+    },
+    {
+      "id": "fixes-5142",
+      "kind": "fixes",
+      "from": 5142,
+      "to": 5149,
+      "by": "alexvixell35-stack",
+      "what": "farsurface (FarSurface.cs, docs/900 FX-1), reserved by hand: free in main source, registry rows, reservations and open PR diffs",
+      "at": "2026-12-04T12:00:00.000Z"
     }
   ]
 }
