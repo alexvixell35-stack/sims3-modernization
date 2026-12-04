@@ -493,7 +493,8 @@ namespace Ts3Fixes
                 if (FarObjModel.Park(id, now, SimClock.ConvertToTicks(FarObjModel.MinParkMin, TimeUnit.Minutes), sFpDueBuf, sFpPerBuf, n < 0 ? 0 : n, n >= 0, FarHoldCore.PassThroughs == 0 && !FarLotExempt(lot), sFoLotShadow,
                     fa && n > 0 ? sFaCls : null, sFaObj, sFaH, sFaRow, sFaTune)) st = FarObjModel.FarParked;
                 if (fa) Array.Clear(sFaRow, 0, sFaRow.Length);  // no model row outlives the call in the buffer
-                else if (FarObjModel.Get(id) != null && FarObjModel.Get(id).Block == FarObjModel.BSoon) FmBlockClass(lot);
+                FarObjModel.Rec pr = FarObjModel.Get(id);  // FO-8: counted with farobjapply on too (FO-7 counted only without it)
+                if (pr != null && pr.Block == FarObjModel.BSoon) FmBlockClass(lot, pr.RetryAt - 1);
             }
             sFoCounts[st]++;
         }
@@ -535,7 +536,8 @@ namespace Ts3Fixes
         // FO-6 (docs/358 §11): a park refused because a timer is due soon, counted by the named model of that timer's
         // callback (FarObjClasses.ClassOf). Read on a refusal only; RetryAt keeps the lot from asking before that timer fired.
         // shortcut: a subclass of a named class (a pack's own Plant type) counts as none; map subclasses once a run shows them.
-        static void FmBlockClass(Lot lot)
+        // want: the blocking due (the earliest row that is not skipped); the timer with that due is counted, else the earliest.
+        static void FmBlockClass(Lot lot, long want)
         {
             int c = -1;
             try
@@ -543,7 +545,7 @@ namespace Ts3Fixes
                 System.Collections.IDictionary d = sFpTimers.GetValue(lot.AlarmManager) as System.Collections.IDictionary;
                 object first = null;
                 long min = long.MaxValue;
-                if (d != null) foreach (object v in d.Values) { System.Collections.IList l = v as System.Collections.IList; object t = l == null || l.Count == 0 ? null : l[0]; if (t == null) continue; long due = ((DateAndTime)sFpDue.GetValue(t)).Ticks; if (due < min) { min = due; first = t; } }
+                if (d != null) foreach (object v in d.Values) { System.Collections.IList l = v as System.Collections.IList; object t = l == null || l.Count == 0 ? null : l[0]; if (t == null) continue; long due = ((DateAndTime)sFpDue.GetValue(t)).Ticks; if (due < min || due == want) { min = due == want ? long.MinValue : due; first = t; } }
                 if (sFmCallBack == null && first != null) sFmCallBack = first.GetType().GetField("CallBack");
                 Delegate cb = first == null || sFmCallBack == null ? null : sFmCallBack.GetValue(first) as Delegate;
                 Type ty = cb == null ? null : cb.Method.DeclaringType;
@@ -611,6 +613,20 @@ namespace Ts3Fixes
                     for (int i = 0; i < FarObjClasses.kClasses; i++) if (sFmBlock[i] != 0) r += " " + FarObjClasses.Names[i] + " " + sFmBlock[i];
                     r += ", unread " + sFmUnread;
                 }
+                else if (what == "home")
+                {
+                    // FO-8 (farobj-household-never): the active household's home lot never has a far state or a FarHold row of ours
+                    Sims3.Gameplay.CAS.Household hh = Sims3.Gameplay.CAS.Household.ActiveHousehold;
+                    Lot home = hh == null ? null : hh.LotHome;
+                    if (home == null) r = "no home lot";
+                    else
+                    {
+                        int st = FarObjModel.State(home.LotId);
+                        bool held = FarHoldCore.IsModel(home.LotId);
+                        if (st == FarObjModel.FarParked || held) sFpParkedHh++;
+                        r = "home 0x" + home.LotId.ToString("X") + ", state " + st + ", held " + held + ", exempt " + FarLotExempt(home);
+                    }
+                }
                 else if (what == "foreign")
                 {
                     sFhTmp.Clear();
@@ -650,7 +666,7 @@ namespace Ts3Fixes
         // ---- hub entries -----------------------------------------------------------------------------------------------
         static readonly FarHubCore.Fn sFoFlush = delegate
         {
-            FarObjModel.DropAll();
+            FarObjModel.DropAll(sFarWorld ? FarObjModel.WhyAll : FarObjModel.WhyGone);  // FO-8: no apply into a world being torn down
             if (sFarWorld) FoDrainLeft(); else FarObjModel.ClearLeft();
         };
         static readonly FarHubCore.Fn sFoReset = delegate

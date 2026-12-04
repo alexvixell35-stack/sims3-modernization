@@ -26,11 +26,21 @@ namespace Ts3Fixes
         // Classes whose model AND apply step exist: closed-form one-shot chains whose EA callback draws nothing and needs
         // no Sim, so EA's own callback run once per model fire is the stepped run (FO-6 logs exactly one edge per fire).
         public static bool Applies(int c) { return c == FarObjClasses.CFood || c == FarObjClasses.CDish || c == FarObjClasses.CTrash; }
+        // The EA callback of each applied class [verified decompiled, FO-8]: PreparedFood arms ForceSpoil (its
+        // FoodSpoilageAlarmHandler is never armed), ServingContainerSingle / Group arm ServingContainer.AddDirtyCallback,
+        // TrashPile its two age steps, LitterPile StartStinkEffect. Any other callback of the class ends the park.
+        public static bool Callback(int c, string m)
+        {
+            return c == FarObjClasses.CFood ? m == "ForceSpoil"
+                : c == FarObjClasses.CDish ? m == "AddDirtyCallback"
+                : c == FarObjClasses.CTrash && (m == "AlarmCallbackFreshToOld" || m == "AlarmCallbackOldToAncient" || m == "StartStinkEffect");
+        }
 
         // Counters 4870-4879 (FarObj.cs): rows parked as skippable, lots applied, callbacks replayed, timers re-armed to the
         // model's due, bracket removals, fallbacks (§9.3), model / EA disagreements (must be 0), overdue rows left to EA
         // (no host), lots applied by the save flush, rows a reader refused (not skippable).
         public static int Rows, Lots, Replayed, Rearmed, Removed, Fallback, Diff, Left, AtFlush, Refused;
+        public static readonly int[] ByClass = new int[FarObjClasses.kClasses];  // FO-8: callbacks replayed per class (counters 4722-4724)
 
         // The model row advanced to `to`; returns its next due (FarObjClasses.NoDue = none). The fires go to FarObjClasses.Cap.
         public static long Step(int c, object row, int tune, ulong lot, long to)
@@ -108,7 +118,7 @@ namespace Ts3Fixes
                 else { foreach (ulong x in pend[i]) { host.Remove(x); Removed++; } pend[i].Clear(); }
                 sBefore.Clear(); host.Owned(obj[i], sBefore);
                 if (!host.Call(i)) { Fallback++; return false; }
-                Replayed++;
+                Replayed++; ByClass[cls[i]]++;
                 FarObjModel.TraceHash = FarObjModel.TraceMix(FarObjModel.TraceHash, sTick[k], lot, obj[i], (ulong)(uint)(cls[i] << 4 | 15));  // kind 15 = applied
                 sAfter.Clear(); host.Owned(obj[i], sAfter);
                 foreach (ulong x in sAfter) if (!sBefore.Contains(x)) pend[i].Add(x);
@@ -191,6 +201,6 @@ namespace Ts3Fixes
             return "";
         }
 
-        public static void Reset() { Rows = Lots = Replayed = Rearmed = Removed = Fallback = Diff = Left = AtFlush = Refused = 0; sTick.Clear(); sRow.Clear(); sIn = false; }
+        public static void Reset() { Rows = Lots = Replayed = Rearmed = Removed = Fallback = Diff = Left = AtFlush = Refused = 0; Array.Clear(ByClass, 0, ByClass.Length); sTick.Clear(); sRow.Clear(); sIn = false; }
     }
 }

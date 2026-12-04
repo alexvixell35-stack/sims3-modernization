@@ -261,6 +261,11 @@ namespace Ts3Agent
                 for (int fo6i = 0; fo6i < fo6n.Length; fo6i++) r["farobjBlockBy" + fo6n[fo6i]] = c[4840 + fo6i];
                 r["farobjBlockUnread"] = c[4854]; r["farobjModelClasses"] = c[4855]; r["farobjModelVectorBad"] = c[4856];
             }
+            if (c.Length > 4726) // docs/358 §13 (FO-8), FarApply.cs [4722-4726]: replays by class, forced seed; farobjSeedBad must stay 0
+            {
+                string[] fo8n = { "farobjApplyFood", "farobjApplyDish", "farobjApplyTrash", "farobjSeeded", "farobjSeedBad" };
+                for (int fo8i = 0; fo8i < fo8n.Length; fo8i++) r[fo8n[fo8i]] = c[4722 + fo8i];
+            }
             if (c.Length > 4879) // docs/358 §12 (FO-7), FarApply.cs [4870-4879]: apply at promote; farobjApplyDiff must stay 0
             {
                 string[] fo7n = { "farobjSkipRows", "farobjApplyLots", "farobjReplayed", "farobjRearmed", "farobjBracketRemoved", "farobjGoNearFallback", "farobjApplyDiff", "farobjApplyLeft", "farobjApplyAtFlush", "farobjReaderRefused" };

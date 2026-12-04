@@ -370,13 +370,14 @@ namespace Ts3Fixes
         public static void LotGone(ulong lot) { if (Drop(lot, WhyGone)) Gone++; }
 
         // L14 (world quit, travel, Edit Town, switch off, stand-down): every record goes; FarLight needs no catch-up.
-        public static int DropAll()
+        // FO-8: a world quit passes WhyGone (the lots are gone: nothing is applied and no row counts as left to EA).
+        public static int DropAll(int why = WhyAll)
         {
             int n = sRecs.Count;
             if (n == 0) return 0;
             sTmp.Clear();
             sTmp.AddRange(sRecs.Keys);
-            foreach (ulong id in sTmp) Drop(id);
+            foreach (ulong id in sTmp) Drop(id, why);
             sTmp.Clear();
             Drops += n;
             return n;

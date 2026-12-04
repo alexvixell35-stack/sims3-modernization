@@ -464,3 +464,47 @@ call EA's callback, record the handles it added. 5. Per chain: re-time the one s
 - Q-D: seeded classes (plant, spawner, tree) need the field-setter apply and the EA setter list (docs/350 Q8) before they
   can skip.
 - Q-E: owner approval for 4870-4879.
+
+## 13. FO-8: correctness queue, three fixes to FO-7 (2026-12-04)
+
+Built, selftests pass, queue written and dry-run, NOT RUN in the game. Branch `feature/fo8-fo9-1204`, on top of §12. Specs:
+docs/340 row FO-8, docs/350 §18 (M1, M5, M8, M14). EA bodies read 2026-12-04 (decompiled, not copied).
+
+### 13.1 Fixes
+
+- **Food never skipped (FO-7 bug).** `PreparedFood` arms `ForceSpoil` (in `AddSpoilageAlarm` and in `ForceSpoil` itself);
+  `FoodSpoilageAlarmHandler` exists but is never armed [verified decompiled]. FO-7's whitelist named the handler, so no food
+  row could be skipped. The whitelist is now `FarObjApply.Callback` (pure, pinned by the selftest, the old name must fail).
+- **Q-A closed.** `ServingContainer.AddDirtyCallback` is the dish callback (it only sets `CookingProcess.IsDirty`);
+  `ServingContainerSingle` arms it 45 min after eating (DeleteOnReset), `ServingContainerGroup` 90 min after the last serving
+  is taken (AlwaysPersisted) [verified decompiled].
+- Park refusals by class (`farobjBlockBy<Class>`) were counted only with `farobjapply` off; now always, and by the timer
+  that blocked (the earliest row that is not skipped), not the earliest timer.
+- A world quit (`FarHub` flush with no world) drops records with `WhyGone`: nothing is applied into a world being torn
+  down and no row counts as `farobjApplyLeft` (a save / reload job could fail on it before).
+
+### 13.2 Queue `fo8-correct-1204` (8 jobs, build set `game-copy/fo89-1204/`)
+
+| Job | Repro | Covers |
+|---|---|---|
+| `bp-fo8-park-promote` | `farobj-park-promote` | park and promote, foreign release refused (§9.1 G1-G4) |
+| `bp-fo8-park-block` | `farobj-park-block` (new) | park blocked by a due timer, class counted (`farobjBlockByTrashPile`) |
+| `bp-fo8-apply-classes` | `farobj-apply-classes` (new) | skip + apply for food, dish, trash; EA state equals the model (M8) |
+| `bp-fo8-apply-order` | `farobj-apply-order` | promote order, D12 in the game's interpreter |
+| `bp-fo8-save-parked` | `farobj-apply-save` | save while parked: flush applies before `OptionsModel.SaveGame` |
+| `bp-fo8-save-roundtrip` | `farobj-park-save` (apply on) | timers equal across park + flush + save, reload clean (M14) |
+| `bp-fo8-household-never` | `farobj-household-never` (new) | the home lot never parked or held (M1) |
+| `bp-fo8-hhtoo` | `farobj-apply-classes` | `[Experimental] HouseholdToo=1` changes nothing |
+
+Forced setup: `Fixes.FarApplyCheck("seed")` puts a plate of food (EA's `AddSpoilageAlarm`), a plate with the dirty timer
+(armed as `ServingContainerSingle` arms it: test setup only) and a trash pile (EA's `OnCreation` arms it) on the first far
+lot that is not exempt; `"seeded"` compares EA's state of each with its FO-6 model from the seed tick.
+`Fixes.FarParkCheck("home")`: the home lot's state and FarHold row (a parked or held home lot counts `farobjParkedHousehold`).
+Counters 4722-4726 (`fixes-4722`, owner approval pending): `farobjApplyFood`, `farobjApplyDish`, `farobjApplyTrash`,
+`farobjSeeded`, `farobjSeedBad` (0); 4727-4739 spare for FO-9.
+
+### 13.3 FO-9 not built
+
+The EA setter read (decompiled) shows no draw-free apply for three of the four seeded classes: see
+`docs/handoff/fo8-fo9-1204.md`.
+

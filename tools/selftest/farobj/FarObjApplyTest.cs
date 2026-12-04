@@ -94,6 +94,28 @@ static class FarObjApplyTest
         FarObjModel.Judge(kLot, 1, 0, 0, 300f, 0, false, true, 0f, 0f, 0f, 10f);
         Check(!FarObjModel.Park(kLot, 1000, FarObjClasses.Min(30), due, new long[2], 2, true, true), "without cls a near timer refuses the park (FO-4)");
         Check(FarObjApply.Applies(FarObjClasses.CFood) && FarObjApply.Applies(FarObjClasses.CTrash) && FarObjApply.Applies(FarObjClasses.CDish) && !FarObjApply.Applies(FarObjClasses.CPlant) && !FarObjApply.Applies(FarObjClasses.CSpawner), "apply steps: food, dishes, trash only");
+        // FO-8: callback whitelist as decompiled; FO-7's food name (never armed by EA) must not match
+        Check(FarObjApply.Callback(FarObjClasses.CFood, "ForceSpoil") && !FarObjApply.Callback(FarObjClasses.CFood, "FoodSpoilageAlarmHandler")
+            && FarObjApply.Callback(FarObjClasses.CDish, "AddDirtyCallback") && FarObjApply.Callback(FarObjClasses.CTrash, "StartStinkEffect")
+            && !FarObjApply.Callback(FarObjClasses.CDish, "ForceSpoil") && !FarObjApply.Callback(FarObjClasses.CPlant, "ForceSpoil"), "callback whitelist (FO-8)");
+        // FO-8: per-class replay count, and a world quit (DropAll WhyGone) applies nothing and leaves nothing counted
+        FarObjApply.FakeHost bc = new FarObjApply.FakeHost();
+        Scenario(bc, -1, true, out end);
+        Check(FarObjApply.ByClass[FarObjClasses.CFood] == FarObjApply.Replayed && FarObjApply.Replayed > 0 && FarObjApply.ByClass[FarObjClasses.CTrash] == 0, "replays counted by class (FO-8)");
+        foreach (int why in new int[] { FarObjModel.WhyGone, FarObjModel.WhyAll })
+        {
+            FarObjModel.Reset(); FarHoldCore.Reset();
+            FarObjApply.FakeHost wq = new FarObjApply.FakeHost();
+            FarObjApply.Host = delegate(ulong l) { return why == FarObjModel.WhyGone ? null : wq; };
+            FarObjModel.Judge(kLot, 1, 0, 0, 300f, 0, false, true, 0f, 0f, 0f, 10f);
+            ulong[] hq = { wq.Add(0, due[0]), wq.Add(11, due[1]) };
+            FarObjModel.Park(kLot, 1000, FarObjClasses.Min(30), due, new long[2], 2, true, true, false, new int[] { 0, FarObjClasses.CFood }, new ulong[] { 0, 11 }, hq, new object[] { null, Food(11, 1100) }, new int[] { 0, 60 });
+            wq.Now = 1100 + T;
+            FarObjModel.Due(kLot, 1100 + T, 2);  // the food row is overdue, the lot stays parked
+            FarObjModel.DropAll(why);
+            if (why == FarObjModel.WhyGone) Check(FarObjApply.Left == 0 && FarObjApply.Replayed == 0 && FarObjModel.Records == 0, "world quit: nothing applied, nothing left (FO-8)");
+            else Check(FarObjApply.Replayed == 1 && FarObjApply.Left == 0 && wq.Fired[11] == 1, "switch off / Edit Town: DropAll applies (FO-8)");
+        }
         FarObjApply.Host = null;
         FarObjModel.Reset(); FarHoldCore.Reset();
         Console.WriteLine("farobj apply (FO-7): " + (fails == 0 ? "ok" : fails + " failed"));
