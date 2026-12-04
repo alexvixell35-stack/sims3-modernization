@@ -1117,6 +1117,10 @@ namespace Ts3Fixes
         [Tunable] public static bool kVehProtestCar = false;      // opt-in until measured: protest break-up cop cars left with no driver and no drive-away are destroyed after a sim-hour (VehicleLeaks.cs, docs/544 S5)
         [Tunable] public static bool kPortalAsk = false;              // portalask (docs/987 §2): the route planner locks a spiral stair for a toddler and a secret bookcase (front to back) for a Sim that cannot open it, as their OnPortalStart refuses them (NPCs)
         [Tunable] public static bool kPortalAskHousehold = false;     // portalaskhh: portalask for household, selected and unknown-scope Sims too
+        [Tunable] public static bool kPortalAskLog = false;           // portalasklog: census only (installs the portalask hook, counts refused crossings, never locks)
+        [Tunable] public static bool kBoxStallWait = false;           // boxstallwait (docs/987 §5): a Sim waiting by a box stall for its horse's Enter / Exit stops after kBoxStallWaitMinutes, and a horse gone mid-wait ends it (no NullReferenceException) (NPCs; the horse-gone guard for everyone)
+        [Tunable] public static bool kBoxStallWaitHousehold = false;  // boxstallwaithh: the boxstallwait cap for household, selected and unknown-scope Sims too
+        [Tunable] public static float kBoxStallWaitMinutes = 10f;     // boxstallwait: sim-minutes after the horse's Enter / Exit was queued
         [Tunable] public static bool kDanceFloorListGuard = true; // ON in release (Rodney 2026-11-09): DanceFloor.FindAndRouteOntoADanceFloorWithFollower no longer throws "Collection was modified" (DanceFloorDiag.cs, docs/253 §11)
 
         public const string Version = "0.1.1";

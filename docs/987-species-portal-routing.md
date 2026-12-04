@@ -2,8 +2,9 @@
 
 Scope (rspec brief): pets and horses (stall, gate, jump portals), toddlers and carried children, ladders (pool, bunk,
 attic), pools, boats and houseboat docks, spiral and other non-standard stairs. Elevators are PR #914's and left out.
-Status: static (decompiled 1.67 + Ghidra) + existing run logs; one fix built, default off, **built from code, not yet run in
-game**; offline selftest passes.
+Status: static (decompiled 1.67 + Ghidra) + existing run logs; two fixes built (`portalask` §3, `boxstallwait` §5), default
+off and **not installed at all unless the package asks for them**, **built from code, not yet run in game**; offline
+selftests pass.
 
 ## 1. What the logs show [measured]
 
@@ -51,7 +52,7 @@ the visitor to the bookcase, which also shows the hidden door), the route ends t
 path on its next try. EA's own room flood (`Sim.RecalculateAllowedRooms`, via `IsAllowedThrough`) already treats both as
 closed, so autonomy and the planner disagree.
 
-## 3. Fix: `portalask` / `portalaskhh` (`PortalAsk.cs`, `PortalAskCore.cs`; default off)
+## 3. Fix: `portalask` / `portalaskhh` (`PortalAsk.cs`, `PortalAskCore.cs`; default off, not installed unless asked)
 
 A swap of `Sim.OnPortalPathPlan` runs EA's body, then, only when the answer is still "unlocked":
 
@@ -67,12 +68,18 @@ way exists, less walking and no repeated replan; no teleport, no clipping, EA's 
 untouched, a player's order is not redirected (the refused crossing fails in vanilla too). Household, selected and
 unknown-scope Sims (`HouseholdExempt`) only with `portalaskhh` (which alone also covers NPCs).
 
-Native mirrors: once the hook is in (either switch state), `DoorMirror` no longer pushes `StaircaseSpiral` as rule b
+**Default build = upstream.** `ApplyPortalAsk` returns before any `Patch` unless the package has `kPortalAsk`,
+`kPortalAskHousehold` or `kPortalAskLog` True (as `handoffwake` does). With all three off there is no swap and
+`DoorMirror` / `DoorShare` run exactly as upstream (their new test goes through `PaOwnRule`, false while the hook is not in).
+`portalasklog` is the census switch: it installs the hook and counts, never locks. The selftest
+(`tools/selftest/portalask/run.ts`) also checks these gates in the source.
+
+Native mirrors: once the hook is in (the package asked for it; any live switch state), `DoorMirror` no longer pushes `StaircaseSpiral` as rule b
 (`[DoorFast]` would otherwise predict "unlocked" and count a mismatch, docs/269) and `DoorShare` treats both owners as
 special (answer depends on the Sim). Both are rare objects, so their asks just go to the managed handler. The switch table
 is read on the sim thread only; an ask on a worker thread uses the last value read there.
 
-Counters (either switch state): [6660] spiral asks the stair refuses for this Sim, [6661] locked, [6662] bookcase
+Counters (while the hook is in, any live switch state): [6660] spiral asks the stair refuses for this Sim, [6661] locked, [6662] bookcase
 front -> back asks by a Sim that cannot open it, [6663] locked, [6664] refused asks left vanilla for a household-scope Sim
 (`portalaskhh` off), [6665] errors. Harness: `Fixes.PortalAskCheck`. Swap row in `docs/data/swap-stack-audit.csv` (EA's
 body can reach a yield through `DoorSingleGender`; stub remap as for every such swap). Selftest: `node
@@ -83,14 +90,40 @@ game**. Game check to queue: a lot with a spiral stair only and a toddler upstai
 stair and fails, on fails at once; toddlers do not climb normal stairs either [inferred: `Stairs.OnPortalStart` refuses them], so the check is the
 counters 6660/6661 and no walk to the stair), and a secret bookcase with an NPC visitor (6662/6663).
 
-## 4. Other leads (not built)
+## 4. Other leads (not built; BoxStall waits moved to §5)
 
-- `BoxStall.PutHorseIn` / `LetHorseOut` wait (`while (!Actor.HasExitReason() && horse.InteractionQueue.HasInteraction(...))
-  Sleep(15)`) has no timeout, and `LetHorseOut` does not null-check `horseToLetOut.InteractionQueue` (a horse reset or
-  destroyed mid-wait throws). No log evidence (no horse saves in our runs); Appaloosa Plains repro needed.
 - `RouteToWildHorse` plans `RouteToDynamicObjectRadius` (30-60 m) that ends NoDestination in 0-1 ms (40 lines, one run): cost
   nil, EA ignores the result.
 - Stairs / Pool / PoolLadder / Platform rows of §2: read the helper-portal AGS flags (`0x82D2E0` -> `0x636130`; the
   per-portal flags word is `+0x78`/`+0x7C`, written by `SetPortalAgeGenderFlags 0x758220` [verified, Ghidra]) before
   adding them to `portalask`; Stairs is common, so moving it out of `[DoorFast]` rule b would cost managed asks.
 - `TubeElevator`: same bug as the spiral stair for toddlers; left to the elevator work (PR #914).
+
+## 5. Box stall waits: `boxstallwait` / `boxstallwaithh` (`BoxStallWait.cs`, `BoxStallWaitCore.cs`; default off)
+
+[verified, decompiled 1.67] `BoxStall+PutHorseIn.Run` and `BoxStall+LetHorseOut.Run` queue the horse's `BoxStall+Enter` /
+`+Exit` (with `SimPuttingHorseIn` / `SimLettingHorseOut` = the Sim), call `LoopIdle`, then sleep 15 ticks at a time while
+the Sim has no exit reason and the horse's queue still holds that instance. There is no timeout: a horse with a long
+interaction ahead of the queued Enter / Exit (or one whose Enter / Exit never starts) keeps the Sim idling by the stall.
+`LetHorseOut` also reads `horseToLetOut.InteractionQueue` with no null check, both when adding Exit and in the loop;
+`Sim.Dispose` sets the queue to null, so a horse disposed during the wait (sold, moved out, reset away) throws a
+NullReferenceException in the Sim's interaction. `PutHorseIn` has the check.
+
+Fix: both `Run` bodies run unchanged inside swaps that register the Sim as a stall waiter. A one sim-minute
+`NeverPersisted` alarm, alive only while someone waits and dropped with the world's alarm manager, finds the horse on the
+Sim's lot whose queue holds this Sim's Enter / Exit. Once that has been queued for `kBoxStallWaitMinutes` (10) sim-minutes,
+the Sim gets EA's own `ExitReason.Finished`, which ends the loop the way the horse finishing does (`Run` returns true). The
+horse's Enter / Exit stays queued and runs as after a player cancel. A horse found earlier and now destroyed or with a
+disposed queue ends the wait the same way (any scope: a crash guard). A NullReferenceException out of `LetHorseOut.Run`
+while its horse is gone is answered as a finished wait instead of a script error; any other exception is rethrown.
+Household, selected and unknown-scope Sims get the cap only with `boxstallwaithh` (counted and left waiting otherwise).
+Installed only when the package has `kBoxStallWait` or `kBoxStallWaitHousehold` True.
+
+Counters: [6666] waits where the horse's Enter / Exit was seen, [6667] ended by the cap, [6668] ended because the horse is
+gone, [6669] NullReferenceExceptions caught with the horse gone, [6670] household waits past the cap left waiting,
+[6671] errors. Harness: `Fixes.BoxStallWaitCheck`. Swap rows: two (`?` targets, stub remap; the bodies yield). Selftest:
+`node tools/selftest/boxstallwait/run.ts` (9 cases).
+
+Proof status: built from code, Roslyn build passes, selftest passes, **not yet run in game**. No log evidence (no horse
+saves in our runs). Game check to queue: Appaloosa Plains, a household horse in a box stall busy with a long interaction,
+Let Horse Out by an NPC / household Sim (off: waits; on: ends after 10 sim-minutes), and a horse sold mid-wait.

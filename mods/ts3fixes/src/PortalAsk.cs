@@ -8,7 +8,9 @@ using Sims3.SimIFace;
 
 namespace Ts3Fixes
 {
-    // portalask / portalaskhh (docs/987 §2, tunings kPortalAsk / kPortalAskHousehold, both off). Rule: PortalAskCore.cs.
+    // portalask / portalaskhh / portalasklog (docs/987 §2, tunings kPortalAsk / kPortalAskHousehold / kPortalAskLog, all off).
+    // Rule: PortalAskCore.cs. The hook and the DoorMirror / DoorShare changes exist only when one of the three is True in the
+    // package (ApplyPortalAsk); portalasklog = census only (counts, never locks).
     // [verified, decompiled 1.67] The route planner's lock ask (event 59 -> LotManager.PortalLockedCallback ->
     // Lot.OnPortalPathPlan -> Sim.OnPortalPathPlan) asks the portal owner's own rule only for Door, FirefighterPole, IBoxStall,
     // IHorseJump and ElevatorDoors (and DivingBoard / Ladder inline). Two script portals refuse Sims at the crossing that the
@@ -25,9 +27,9 @@ namespace Ts3Fixes
     // stairs, another door) or fails at once with DestinationPortalLocked, where vanilla walked there first and failed. Never
     // unlocks anything; a Sim already behind the bookcase can always leave. Household, selected and unknown-scope Sims only
     // with portalaskhh (HouseholdExempt; portalaskhh alone covers NPCs too). A player's order is not redirected: the refused crossing fails in vanilla too.
-    // Native mirrors: with the hook in (either switch state), DoorMirror no longer sends StaircaseSpiral as rule b ([DoorFast] would predict it
+    // Native mirrors: with the hook in (the package has one of the three True), DoorMirror no longer sends StaircaseSpiral as rule b ([DoorFast] would predict it
     // "unlocked" and count a mismatch) and DoorShare treats both types as special (the answer depends on the Sim).
-    // Counters (either switch state): [6660] spiral asks the portal refuses for this Sim, [6661] spiral asks locked,
+    // Counters (while the hook is in, any live switch state): [6660] spiral asks the portal refuses for this Sim, [6661] spiral asks locked,
     // [6662] bookcase front->back asks by a Sim that cannot open it, [6663] bookcase asks locked, [6664] refused asks left
     // as vanilla for a household-scope Sim (portalaskhh off), [6665] errors.
     public static partial class Fixes
@@ -35,15 +37,18 @@ namespace Ts3Fixes
         const int kPaSpiral = 6660, kPaSpiralLocked = 6661, kPaBook = 6662, kPaBookLocked = 6663, kPaHhLeft = 6664, kPaErrors = 6665;
         static bool sPaOn, sPaHh, sPaReady;
 
+        // Installed only when the package has kPortalAsk, kPortalAskHousehold or kPortalAskLog True: with all three off the
+        // build has no swap and DoorMirror / DoorShare run exactly as upstream (sPaReady stays false, PaOwnRule answers false).
         static void ApplyPortalAsk()
         {
+            if (!Instantiator.kPortalAsk && !Instantiator.kPortalAskHousehold && !Instantiator.kPortalAskLog) return;
             sPaReady = Patch(typeof(Sim), "OnPortalPathPlan", new Type[] { typeof(PortalPlanEventArgs) }, typeof(PaPlanHook), "PlanHook", "PlanOrig");
             if (!sPaReady) AppliedLog().Add("portalask: Sim.OnPortalPathPlan not patched");
         }
 
-        // DoorMirror / DoorShare: can portalask give this portal owner a rule of its own? Whatever the switch state (a switch
-        // flipped in a load would otherwise meet lot records pushed before it): spiral stairs and secret bookcases are rare,
-        // so their asks always go to the managed handler once the hook is in.
+        // DoorMirror / DoorShare: can portalask give this portal owner a rule of its own? Once the hook is in (the package
+        // asked for it), whatever the live switch state (a switch flipped in a load would otherwise meet lot records pushed
+        // before it): spiral stairs and secret bookcases are rare, so their asks then go to the managed handler.
         internal static bool PaOwnRule(object portalOwner)
         {
             return sPaReady && (portalOwner is StaircaseSpiral || portalOwner is SlidingBookcase);

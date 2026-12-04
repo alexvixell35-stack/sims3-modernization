@@ -289,6 +289,10 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
     <kWildLotSkipWalkHours value="8" />
     <kPortalAsk value="False" />
     <kPortalAskHousehold value="False" />
+    <kPortalAskLog value="False" />
+    <kBoxStallWait value="False" />
+    <kBoxStallWaitHousehold value="False" />
+    <kBoxStallWaitMinutes value="10" />
     <kUnseenBoatGenBoat value="True" />
     <kPetLongHome value="True" />
     <kPetLongVisit value="True" />

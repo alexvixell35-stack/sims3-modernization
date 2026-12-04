@@ -177,4 +177,6 @@
 # cartrip (docs/693), default off at the 2026-12-03 import, not proven: placement proven in game (SV, BP), no CPU gain (docs/693 §5):
 #   cartrip cartriplog
 # portalask (docs/987 §2), default off, built from code, not yet run in game:
-#   portalask portalaskhh
+#   portalask portalaskhh portalasklog
+# boxstallwait (docs/987 §5), default off, built from code, not yet run in game:
+#   boxstallwait boxstallwaithh
