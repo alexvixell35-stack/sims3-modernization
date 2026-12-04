@@ -1,0 +1,124 @@
+{
+ "note": "fs11-fs14-1204 (2026-12-04, written + dry-run, NOT RUN; est ~34 min game time): FS-11 of docs/340 §6.3 (docs/355 §8.5). On arms run farsim + farsimt3 + farhold + farsimring (shadow off; the place job adds farsimplace); each off arm is the same steps with farsimt3, farhold and farsimring off. Gate: every repro PASS; flap [5309] 0, late on screen [5303] 0, budget over [5304] 0; household counters 0; script errors 0; version read-back; no FAIL lines. FS-14 (NRaas StoryProgression precedence, docs/355 §8.6): job bp-fs14-story, on arm adds farsimnraas; gate ownerConflict [4917] 0, errors [4918] 0. Correctness only: run with --no-smoke. Pins: game-copy/fs11-1204/.",
+ "rewind": "auto",
+ "stopQueueOnFail": false,
+ "agentPackage": "game-copy/fs11-1204/ts3agent.package",
+ "jobs": [
+  {
+   "id": "bp-fs11-ring",
+   "note": "FS-11: forced go-far, then the camera sweeps across the ring (flap 0, late on screen 0, budget over 0), the place move (farsimplace), and the FS-10 follow line that replaced the select line. [est 26 min]",
+   "asi": "game-copy/fs11-1204/ts3native.asi",
+   "iniBase": "game-copy/fs11-1204/ts3native.ini",
+   "fixesPackage": "game-copy/fs11-1204/ts3fixes.package",
+   "pinReason": "asi + ini of the far baseline (ts3native 0.36.308-m395, asi sha256 127a3a63, ini d90ab83b, copied from game-copy/fs10-1204/) in game-copy/fs11-1204/ (a new set: fs10-1204 keeps the FS-10 queue's packages); ts3fixes.package (sha256 1910e737) and ts3agent.package (a41ce28c) built by build-fixes.ts / build-agent.ts from branch feature/fs11-fs14-1204 (FS-14 commit: FarSimNraas.cs on FS-11; refreshed 2026-12-04, also serves this job)",
+   "releaseDefaults": true,
+   "save": "Baseline-BP",
+   "gameArgs": [
+    "-disablestoryprogression"
+   ],
+   "scriptErrorsMax": 0,
+   "run": {
+    "profile": {
+     "minutes": 3,
+     "seed": 12345,
+     "noSamplers": true,
+     "noProf": true,
+     "repros": [
+      {
+       "id": "farsim-fs11-sweep",
+       "minutes": 12
+      },
+      {
+       "id": "farsim-fs11-place",
+       "minutes": 6
+      },
+      {
+       "id": "farsim-fs10-follow",
+       "minutes": 4
+      }
+     ]
+    }
+   },
+   "timeoutMin": 45,
+   "logRequire": {
+    "^ts3native 0[.]36[.]308-m395 ": 1
+   },
+   "logForbid": {
+    "^FAIL( |$)": 0
+   },
+   "regexCases": {
+    "^ts3native 0[.]36[.]308-m395 ": {
+     "match": [
+      "ts3native 0.36.308-m395 2026-11-29 22:48:53"
+     ],
+     "noMatch": [
+      "ts3native 0.36.311-m1203m 2026-12-03 20:00:00"
+     ]
+    },
+    "^FAIL( |$)": {
+     "match": [
+      "FAIL repro farhold-sim-due: step 6"
+     ],
+     "noMatch": [
+      "farhold sim check: FAIL-safe line",
+      "OK   repro farhold-sim-due"
+     ]
+    }
+   }
+  },
+  {
+   "id": "bp-fs14-story",
+   "note": "FS-14: forced go-far, then a story move (Household.Remove + Add) on a parked Sim in a household of 2 or more: the Sim wakes first, ownerConflict 0. Never selects an NPC. [est 8 min]",
+   "asi": "game-copy/fs11-1204/ts3native.asi",
+   "iniBase": "game-copy/fs11-1204/ts3native.ini",
+   "fixesPackage": "game-copy/fs11-1204/ts3fixes.package",
+   "pinReason": "asi + ini of the far baseline (ts3native 0.36.308-m395, asi sha256 127a3a63, ini d90ab83b, copied from game-copy/fs10-1204/) in game-copy/fs11-1204/ (a new set: fs10-1204 keeps the FS-10 queue's packages); ts3fixes.package (sha256 1910e737) and ts3agent.package (a41ce28c) built by build-fixes.ts / build-agent.ts from branch feature/fs11-fs14-1204 (FS-14 commit: FarSimNraas.cs on FS-11; refreshed 2026-12-04, also serves this job)",
+   "releaseDefaults": true,
+   "save": "Baseline-BP",
+   "gameArgs": [
+    "-disablestoryprogression"
+   ],
+   "scriptErrorsMax": 0,
+   "run": {
+    "profile": {
+     "minutes": 3,
+     "seed": 12345,
+     "noSamplers": true,
+     "noProf": true,
+     "repros": [
+      {
+       "id": "farsim-fs14-story",
+       "minutes": 5
+      }
+     ]
+    }
+   },
+   "timeoutMin": 25,
+   "logRequire": {
+    "^ts3native 0[.]36[.]308-m395 ": 1
+   },
+   "logForbid": {
+    "^FAIL( |$)": 0
+   },
+   "regexCases": {
+    "^ts3native 0[.]36[.]308-m395 ": {
+     "match": [
+      "ts3native 0.36.308-m395 2026-11-29 22:48:53"
+     ],
+     "noMatch": [
+      "ts3native 0.36.311-m1203m 2026-12-03 20:00:00"
+     ]
+    },
+    "^FAIL( |$)": {
+     "match": [
+      "FAIL repro farhold-sim-due: step 6"
+     ],
+     "noMatch": [
+      "farhold sim check: FAIL-safe line",
+      "OK   repro farhold-sim-due"
+     ]
+    }
+   }
+  }
+ ]
+}

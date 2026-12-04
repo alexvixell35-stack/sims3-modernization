@@ -70,7 +70,7 @@ namespace Ts3Fixes
         }
 
         // A Sim is far for the hold when its row is in the set or FS-7 has it parked and not yet woken.
-        static bool FhsAny() { return FarHoldCore.Sims != 0 || (sFpCore != null && sFpCore.Count != 0); }
+        static bool FhsAny() { return FarHoldCore.Sims != 0 || (sFpCore != null && sFpCore.Count != 0) || sFt4.Count != 0; }  // + FS-16 placeholders (FarSimT4.cs)
         static bool FhsAsleep(Sim s) { return s != null && (FarHoldCore.IsSimHeld(s.ObjectId.Value) || FpAsleep(s)); }
 
         static bool FhsHold(ulong simId, int owner)
@@ -115,6 +115,7 @@ namespace Ts3Fixes
                 object o = sFhsRef.GetValue(t);
                 Sim s = o as Sim;
                 if (s == null) { SimDescription d = o as SimDescription; if (d != null) s = d.CreatedSim; }
+                if (s == null && Target == null && sFt4.Count != 0) Ft4DueNote(o);  // FS-16: a held placeholder's alarm, rebuilt after the walk
                 if (s == null || (Target != null ? s != Target : !FhsAsleep(s)) || (bool)sFhsCleared.GetValue(t, null)) return 0;
                 ulong id = s.ObjectId.Value;
                 Sims[id] = s;
@@ -163,6 +164,7 @@ namespace Ts3Fixes
                     FhsLoad(h, am);
                     int v0 = FarHoldSimCore.Visited, n = FarHoldSimCore.Due(h, SimClock.CurrentTicks, sFhsIds);
                     c[kFhs + 9] += FarHoldSimCore.Visited - v0;
+                    Ft4DueWake();  // FS-16 (FarSimT4.cs): placeholders with a due alarm rebuilt before EA fires it
                     if (n == 0) return;
                     if (pass == 2)
                     {
@@ -200,6 +202,7 @@ namespace Ts3Fixes
             {
                 Occupation o = occupation as Occupation;
                 SimDescription d = o == null ? null : o.OwnerDescription;
+                Ft4Wake(d, FarSimT4Core.KLevel);  // FS-16: a placeholder is rebuilt first (docs/922 §4.3 rule 1)
                 Sim s = d == null ? null : d.CreatedSim;
                 if (FhsAsleep(s))
                 {

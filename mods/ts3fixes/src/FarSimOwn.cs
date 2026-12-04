@@ -59,7 +59,7 @@ namespace Ts3Fixes
             int[] k = PatchCounters();
             k[kFsoC + 9] = sFsoT2;
             sFsoT2 = 0;
-            sFs.N[FM.COwnerConflict] = sFso.TwoOwners - sFsoTwo0;  // docs/345 V1: the next Audit stands the machine down (§14)
+            sFs.N[FM.COwnerConflict] = sFso.TwoOwners - sFsoTwo0 + sFsnConflict;  // + FS-14: a story action that found the Sim still parked  // docs/345 V1: the next Audit stands the machine down (§14)
             if (sFso.Count == 0) return;
             foreach (ulong id in sFso.Ids())
             {

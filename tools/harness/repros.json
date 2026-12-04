@@ -189108,5 +189108,2296 @@
       "minutes": 1
     },
     "expect": "before the save parked >= 1; after it parked 0, at flush >= 1 when a parked lot had an overdue skipped row, left 0, diff 0; farsidecar saveWhileParked 0; after the reload farhold lots 0, then lots park again; no script errors; household untouched"
+  },
+  {
+    "id": "farsim-fs10-force",
+    "bug": "Forced go-far (docs/355 §5 far_force_far): a chosen NPC goes far now through the real path, so the contract lines can be driven on a real park",
+    "fix": "ts3fixes FarSimCorrect.cs (FS-10 of docs/340 §6.3, harness checks) over the FS chain: FarInst (FS-5), FarSimOwn (FS-6), FarSimPark (FS-7), FarHoldSims (FS-8), FarSimLive (FS-9); switches farsim + farsimt3 + farhold (+ farsimdrift), all default off",
+    "save": "Baseline-BP",
+    "note": "1 round off/on. On: up to 4 eligible NPCs farther than R_far get their dwell skipped; each parks on its own task (GF2-GF7, FS-8 hold). Gate: at least one parked, every must-be-0 counter 0.",
+    "expect": "every result step passes",
+    "steps": [
+      {
+        "cmd": "patches",
+        "args": {
+          "farsim": true,
+          "farsimshadow": false,
+          "farsimt3": false,
+          "farhold": false,
+          "farsimdrift": false
+        },
+        "waitS": 2,
+        "note": "off arm: farsimt3 and farhold off (farsim on, shadow off)"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarSimCorrectCheck",
+          "args": [
+            "force expect broken"
+          ]
+        },
+        "waitS": 1,
+        "note": "off: throws unless no live driver and nothing parked"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "farsimt3": true,
+          "farhold": true
+        },
+        "waitS": 1,
+        "note": "on arm: farsim + farsimt3 + farhold (docs/355 §5)"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarSimShadow",
+          "args": [
+            "start"
+          ]
+        },
+        "waitS": 40,
+        "mustMatch": "farsim: shadow started, model v",
+        "note": "live driver up; boundary passes sample the viewer points"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarSimCorrectCheck",
+          "args": [
+            "force-arm 4"
+          ]
+        },
+        "waitS": 90,
+        "note": "forced go-far through the real path: eligible NPCs farther than R_far, dwell skipped only; their own park points run GF2-GF7 and the FS-8 hold"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarSimCorrectCheck",
+          "args": [
+            "parked expect fixed"
+          ]
+        },
+        "waitS": 1,
+        "note": "on: throws unless at least one forced Sim parked"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarSimCorrectCheck",
+          "args": [
+            "whole expect fixed"
+          ]
+        },
+        "waitS": 1,
+        "note": "on: throws unless half built, [5177], [5207], [5218], [5219] and the household counters are 0"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "farsimt3": false,
+          "farhold": false,
+          "farsimdrift": false,
+          "farsim": false
+        },
+        "note": "back to the defaults (off)"
+      }
+    ]
+  },
+  {
+    "id": "farsim-fs10-timer",
+    "bug": "Contract line 4 (docs/355 §4, §8.2): a parked Sim's alarm must fire on time, with the Sim restored first (no park freezes timers)",
+    "fix": "ts3fixes FarSimCorrect.cs (FS-10 of docs/340 §6.3, harness checks) over the FS chain: FarInst (FS-5), FarSimOwn (FS-6), FarSimPark (FS-7), FarHoldSims (FS-8), FarSimLive (FS-9); switches farsim + farsimt3 + farhold (+ farsimdrift), all default off",
+    "save": "Baseline-BP",
+    "note": "1 round off/on, an alarm the parked Sim owns comes due. a 1-minute test alarm owned by the parked Sim; on: Hook A restores it before EA fires the alarm, within 3 ticks of its due tick, [5235] 0.",
+    "expect": "every result step passes",
+    "steps": [
+      {
+        "cmd": "patches",
+        "args": {
+          "farsim": true,
+          "farsimshadow": false,
+          "farsimt3": false,
+          "farhold": false,
+          "farsimdrift": false
+        },
+        "waitS": 2,
+        "note": "off arm: farsimt3 and farhold off (farsim on, shadow off)"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarSimCorrectCheck",
+          "args": [
+            "timer expect broken"
+          ]
+        },
+        "waitS": 1,
+        "note": "off: throws unless no live driver and nothing parked"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "farsimt3": true,
+          "farhold": true
+        },
+        "waitS": 1,
+        "note": "on arm: farsim + farsimt3 + farhold (docs/355 §5)"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarSimShadow",
+          "args": [
+            "start"
+          ]
+        },
+        "waitS": 40,
+        "mustMatch": "farsim: shadow started, model v",
+        "note": "live driver up; boundary passes sample the viewer points"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarSimCorrectCheck",
+          "args": [
+            "force-arm 4"
+          ]
+        },
+        "waitS": 90,
+        "note": "forced go-far through the real path: eligible NPCs farther than R_far, dwell skipped only; their own park points run GF2-GF7 and the FS-8 hold"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarSimCorrectCheck",
+          "args": [
+            "parked expect fixed"
+          ]
+        },
+        "waitS": 1,
+        "note": "on: throws unless at least one forced Sim parked"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarSimCorrectCheck",
+          "args": [
+            "timer-arm"
+          ]
+        },
+        "waitS": 90,
+        "note": "on: an alarm the parked Sim owns comes due on the lowest-id parked Sim"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarSimCorrectCheck",
+          "args": [
+            "timer expect fixed"
+          ]
+        },
+        "waitS": 1,
+        "note": "on: throws unless the Sim left the park, the line counter moved and nothing is half built"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "farsimt3": false,
+          "farhold": false,
+          "farsimdrift": false,
+          "farsim": false
+        },
+        "note": "back to the defaults (off)"
+      }
+    ]
+  },
+  {
+    "id": "farsim-fs10-level",
+    "bug": "Contract line 4 / FS-8 (docs/355 §8.2): no career level change runs on a parked Sim",
+    "fix": "ts3fixes FarSimCorrect.cs (FS-10 of docs/340 §6.3, harness checks) over the FS chain: FarInst (FS-5), FarSimOwn (FS-6), FarSimPark (FS-7), FarHoldSims (FS-8), FarSimLive (FS-9); switches farsim + farsimt3 + farhold (+ farsimdrift), all default off",
+    "save": "Baseline-BP",
+    "note": "1 round off/on, a career level change. Career.PromoteIfShould on a parked Sim with a career; on: the Sim leaves the park before EA's body ([5205] moves). N/A when no parked Sim has a career (the check says so and fails: rerun with a later force).",
+    "expect": "every result step passes",
+    "steps": [
+      {
+        "cmd": "patches",
+        "args": {
+          "farsim": true,
+          "farsimshadow": false,
+          "farsimt3": false,
+          "farhold": false,
+          "farsimdrift": false
+        },
+        "waitS": 2,
+        "note": "off arm: farsimt3 and farhold off (farsim on, shadow off)"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarSimCorrectCheck",
+          "args": [
+            "level expect broken"
+          ]
+        },
+        "waitS": 1,
+        "note": "off: throws unless no live driver and nothing parked"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "farsimt3": true,
+          "farhold": true
+        },
+        "waitS": 1,
+        "note": "on arm: farsim + farsimt3 + farhold (docs/355 §5)"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarSimShadow",
+          "args": [
+            "start"
+          ]
+        },
+        "waitS": 40,
+        "mustMatch": "farsim: shadow started, model v",
+        "note": "live driver up; boundary passes sample the viewer points"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarSimCorrectCheck",
+          "args": [
+            "force-arm 4"
+          ]
+        },
+        "waitS": 90,
+        "note": "forced go-far through the real path: eligible NPCs farther than R_far, dwell skipped only; their own park points run GF2-GF7 and the FS-8 hold"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarSimCorrectCheck",
+          "args": [
+            "parked expect fixed"
+          ]
+        },
+        "waitS": 1,
+        "note": "on: throws unless at least one forced Sim parked"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarSimCorrectCheck",
+          "args": [
+            "level-arm"
+          ]
+        },
+        "waitS": 10,
+        "note": "on: a career level change on the lowest-id parked Sim"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarSimCorrectCheck",
+          "args": [
+            "level expect fixed"
+          ]
+        },
+        "waitS": 1,
+        "note": "on: throws unless the Sim left the park, the line counter moved and nothing is half built"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "farsimt3": false,
+          "farhold": false,
+          "farsimdrift": false,
+          "farsim": false
+        },
+        "note": "back to the defaults (off)"
+      }
+    ]
+  },
+  {
+    "id": "farsim-fs14-story",
+    "bug": "FS-14 (docs/355 §8.6): a story action (NRaas StoryProgression or EA story progression) must never act on a parked Sim behind the far machine: the Sim wakes first",
+    "fix": "ts3fixes FarSimNraas.cs (FS-14 of docs/340 §6.3) + the FarSimCorrect.cs story line over the FS chain: FarInst (FS-5), FarSimOwn (FS-6), FarSimPark (FS-7), FarHoldSims (FS-8), FarSimLive (FS-9); switches farsim + farsimt3 + farhold + farsimnraas, all default off",
+    "save": "Baseline-BP",
+    "note": "1 round off/on, a story move. Household.Remove then Household.Add of a parked Sim whose household has 2 or more members (as a story mod moves a Sim out and in); on: the Sim leaves the park before EA's Remove body ([4912] moves), ownerConflict [4917] 0. N/A when no parked Sim has a household of 2 or more (the check says so and fails: rerun with a later force). Never selects an NPC.",
+    "expect": "every result step passes",
+    "steps": [
+      {
+        "cmd": "patches",
+        "args": {
+          "farsim": true,
+          "farsimshadow": false,
+          "farsimt3": false,
+          "farhold": false,
+          "farsimdrift": false,
+          "farsimnraas": false
+        },
+        "waitS": 2,
+        "note": "off arm: farsimt3, farhold and farsimnraas off (farsim on, shadow off)"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarSimCorrectCheck",
+          "args": [
+            "story expect broken"
+          ]
+        },
+        "waitS": 1,
+        "note": "off: throws unless no live driver and nothing parked"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "farsimt3": true,
+          "farhold": true,
+          "farsimnraas": true
+        },
+        "waitS": 1,
+        "note": "on arm: farsim + farsimt3 + farhold + farsimnraas (docs/355 §5, §8.6)"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarSimShadow",
+          "args": [
+            "start"
+          ]
+        },
+        "waitS": 40,
+        "mustMatch": "farsim: shadow started, model v",
+        "note": "live driver up; boundary passes sample the viewer points"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarSimCorrectCheck",
+          "args": [
+            "force-arm 4"
+          ]
+        },
+        "waitS": 90,
+        "note": "forced go-far through the real path: eligible NPCs farther than R_far, dwell skipped only; their own park points run GF2-GF7 and the FS-8 hold"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarSimCorrectCheck",
+          "args": [
+            "parked expect fixed"
+          ]
+        },
+        "waitS": 1,
+        "note": "on: throws unless at least one forced Sim parked"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarSimCorrectCheck",
+          "args": [
+            "story-arm"
+          ]
+        },
+        "waitS": 10,
+        "note": "on: Household.Remove then Household.Add on the lowest-id parked Sim in a household of 2 or more"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarSimCorrectCheck",
+          "args": [
+            "story expect fixed"
+          ]
+        },
+        "waitS": 1,
+        "note": "on: throws unless the Sim left the park, a story wake counted, ownerConflict and errors 0, nothing half built"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "farsimt3": false,
+          "farhold": false,
+          "farsimdrift": false,
+          "farsim": false,
+          "farsimnraas": false
+        },
+        "note": "back to the defaults (off)"
+      }
+    ]
+  },
+  {
+    "id": "farsim-fs10-push",
+    "bug": "eaPush (docs/355 §3.2, §8.2): an interaction EA adds to a parked Sim wakes its task; the Sim restores inline and runs it",
+    "fix": "ts3fixes FarSimCorrect.cs (FS-10 of docs/340 §6.3, harness checks) over the FS chain: FarInst (FS-5), FarSimOwn (FS-6), FarSimPark (FS-7), FarHoldSims (FS-8), FarSimLive (FS-9); switches farsim + farsimt3 + farhold (+ farsimdrift), all default off",
+    "save": "Baseline-BP",
+    "note": "1 round off/on, an EA push. Sim.MakeSimGoHome on a parked Sim; on: foreign wake ([5179] moves), the Sim leaves the park and goes home.",
+    "expect": "every result step passes",
+    "steps": [
+      {
+        "cmd": "patches",
+        "args": {
+          "farsim": true,
+          "farsimshadow": false,
+          "farsimt3": false,
+          "farhold": false,
+          "farsimdrift": false
+        },
+        "waitS": 2,
+        "note": "off arm: farsimt3 and farhold off (farsim on, shadow off)"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarSimCorrectCheck",
+          "args": [
+            "push expect broken"
+          ]
+        },
+        "waitS": 1,
+        "note": "off: throws unless no live driver and nothing parked"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "farsimt3": true,
+          "farhold": true
+        },
+        "waitS": 1,
+        "note": "on arm: farsim + farsimt3 + farhold (docs/355 §5)"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarSimShadow",
+          "args": [
+            "start"
+          ]
+        },
+        "waitS": 40,
+        "mustMatch": "farsim: shadow started, model v",
+        "note": "live driver up; boundary passes sample the viewer points"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarSimCorrectCheck",
+          "args": [
+            "force-arm 4"
+          ]
+        },
+        "waitS": 90,
+        "note": "forced go-far through the real path: eligible NPCs farther than R_far, dwell skipped only; their own park points run GF2-GF7 and the FS-8 hold"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarSimCorrectCheck",
+          "args": [
+            "parked expect fixed"
+          ]
+        },
+        "waitS": 1,
+        "note": "on: throws unless at least one forced Sim parked"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarSimCorrectCheck",
+          "args": [
+            "push-arm"
+          ]
+        },
+        "waitS": 20,
+        "note": "on: an EA push on the lowest-id parked Sim"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarSimCorrectCheck",
+          "args": [
+            "push expect fixed"
+          ]
+        },
+        "waitS": 1,
+        "note": "on: throws unless the Sim left the park, the line counter moved and nothing is half built"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "farsimt3": false,
+          "farhold": false,
+          "farsimdrift": false,
+          "farsim": false
+        },
+        "note": "back to the defaults (off)"
+      }
+    ]
+  },
+  {
+    "id": "farsim-fs10-camera",
+    "bug": "Observation U8 (docs/342 §3, docs/345 §4.2 rule 3): a camera jump to a far Sim makes it go live",
+    "fix": "ts3fixes FarSimCorrect.cs (FS-10 of docs/340 §6.3, harness checks) over the FS chain: FarInst (FS-5), FarSimOwn (FS-6), FarSimPark (FS-7), FarHoldSims (FS-8), FarSimLive (FS-9); switches farsim + farsimt3 + farhold (+ farsimdrift), all default off",
+    "save": "Baseline-BP",
+    "note": "1 round off/on, a camera fly-to. Camera.FocusOnSim on a parked Sim; on: queued, T15 observed on the next running frame, restored ([5212] moves; line 2 accepts the on-screen restore for observed).",
+    "expect": "every result step passes",
+    "steps": [
+      {
+        "cmd": "patches",
+        "args": {
+          "farsim": true,
+          "farsimshadow": false,
+          "farsimt3": false,
+          "farhold": false,
+          "farsimdrift": false
+        },
+        "waitS": 2,
+        "note": "off arm: farsimt3 and farhold off (farsim on, shadow off)"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarSimCorrectCheck",
+          "args": [
+            "camera expect broken"
+          ]
+        },
+        "waitS": 1,
+        "note": "off: throws unless no live driver and nothing parked"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "farsimt3": true,
+          "farhold": true
+        },
+        "waitS": 1,
+        "note": "on arm: farsim + farsimt3 + farhold (docs/355 §5)"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarSimShadow",
+          "args": [
+            "start"
+          ]
+        },
+        "waitS": 40,
+        "mustMatch": "farsim: shadow started, model v",
+        "note": "live driver up; boundary passes sample the viewer points"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarSimCorrectCheck",
+          "args": [
+            "force-arm 4"
+          ]
+        },
+        "waitS": 90,
+        "note": "forced go-far through the real path: eligible NPCs farther than R_far, dwell skipped only; their own park points run GF2-GF7 and the FS-8 hold"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarSimCorrectCheck",
+          "args": [
+            "parked expect fixed"
+          ]
+        },
+        "waitS": 1,
+        "note": "on: throws unless at least one forced Sim parked"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarSimCorrectCheck",
+          "args": [
+            "camera-arm"
+          ]
+        },
+        "waitS": 10,
+        "note": "on: a camera fly-to on the lowest-id parked Sim"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarSimCorrectCheck",
+          "args": [
+            "camera expect fixed"
+          ]
+        },
+        "waitS": 1,
+        "note": "on: throws unless the Sim left the park, the line counter moved and nothing is half built"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "farsimt3": false,
+          "farhold": false,
+          "farsimdrift": false,
+          "farsim": false
+        },
+        "note": "back to the defaults (off)"
+      }
+    ]
+  },
+  {
+    "id": "farsim-fs10-follow",
+    "bug": "Observation U8 (docs/342 §3): a Sim the camera follows is never far (FS-9 Camera.FollowSim hook)",
+    "fix": "ts3fixes FarSimCorrect.cs (FS-10 of docs/340 §6.3, harness checks) over the FS chain: FarInst (FS-5), FarSimOwn (FS-6), FarSimPark (FS-7), FarHoldSims (FS-8), FarSimLive (FS-9); switches farsim + farsimt3 + farhold (+ farsimdrift), all default off",
+    "save": "Baseline-BP",
+    "note": "1 round off/on, camera follow. Camera.FollowSim on a parked Sim, the check unlocks the camera; on: the FS-9 hook restores it (observed). Replaces a select line: PlumbBob.ForceSelectActor on an NPC changes the active household (EA CheckForChangeInActiveHousehold).",
+    "expect": "every result step passes",
+    "steps": [
+      {
+        "cmd": "patches",
+        "args": {
+          "farsim": true,
+          "farsimshadow": false,
+          "farsimt3": false,
+          "farhold": false,
+          "farsimdrift": false
+        },
+        "waitS": 2,
+        "note": "off arm: farsimt3 and farhold off (farsim on, shadow off)"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarSimCorrectCheck",
+          "args": [
+            "follow expect broken"
+          ]
+        },
+        "waitS": 1,
+        "note": "off: throws unless no live driver and nothing parked"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "farsimt3": true,
+          "farhold": true
+        },
+        "waitS": 1,
+        "note": "on arm: farsim + farsimt3 + farhold (docs/355 §5)"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarSimShadow",
+          "args": [
+            "start"
+          ]
+        },
+        "waitS": 40,
+        "mustMatch": "farsim: shadow started, model v",
+        "note": "live driver up; boundary passes sample the viewer points"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarSimCorrectCheck",
+          "args": [
+            "force-arm 4"
+          ]
+        },
+        "waitS": 90,
+        "note": "forced go-far through the real path: eligible NPCs farther than R_far, dwell skipped only; their own park points run GF2-GF7 and the FS-8 hold"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarSimCorrectCheck",
+          "args": [
+            "parked expect fixed"
+          ]
+        },
+        "waitS": 1,
+        "note": "on: throws unless at least one forced Sim parked"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarSimCorrectCheck",
+          "args": [
+            "follow-arm"
+          ]
+        },
+        "waitS": 10,
+        "note": "on: camera follow on the lowest-id parked Sim"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarSimCorrectCheck",
+          "args": [
+            "follow expect fixed"
+          ]
+        },
+        "waitS": 1,
+        "note": "on: throws unless the Sim left the park, the line counter moved and nothing is half built"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "farsimt3": false,
+          "farhold": false,
+          "farsimdrift": false,
+          "farsim": false
+        },
+        "note": "back to the defaults (off)"
+      }
+    ]
+  },
+  {
+    "id": "farsim-fs10-contact",
+    "bug": "Near trigger (docs/345 §4.2 rule 3): a household Sim starting an interaction with a far Sim makes it go live",
+    "fix": "ts3fixes FarSimCorrect.cs (FS-10 of docs/340 §6.3, harness checks) over the FS chain: FarInst (FS-5), FarSimOwn (FS-6), FarSimPark (FS-7), FarHoldSims (FS-8), FarSimLive (FS-9); switches farsim + farsimt3 + farhold (+ farsimdrift), all default off",
+    "save": "Baseline-BP",
+    "note": "1 round off/on, household contact. the active Sim adds Chat on a parked Sim (QueueWake add swap, FpPushed); on: observed go-live ([5212] moves); the check cancels the Chat.",
+    "expect": "every result step passes",
+    "steps": [
+      {
+        "cmd": "patches",
+        "args": {
+          "farsim": true,
+          "farsimshadow": false,
+          "farsimt3": false,
+          "farhold": false,
+          "farsimdrift": false
+        },
+        "waitS": 2,
+        "note": "off arm: farsimt3 and farhold off (farsim on, shadow off)"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarSimCorrectCheck",
+          "args": [
+            "contact expect broken"
+          ]
+        },
+        "waitS": 1,
+        "note": "off: throws unless no live driver and nothing parked"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "farsimt3": true,
+          "farhold": true
+        },
+        "waitS": 1,
+        "note": "on arm: farsim + farsimt3 + farhold (docs/355 §5)"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarSimShadow",
+          "args": [
+            "start"
+          ]
+        },
+        "waitS": 40,
+        "mustMatch": "farsim: shadow started, model v",
+        "note": "live driver up; boundary passes sample the viewer points"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarSimCorrectCheck",
+          "args": [
+            "force-arm 4"
+          ]
+        },
+        "waitS": 90,
+        "note": "forced go-far through the real path: eligible NPCs farther than R_far, dwell skipped only; their own park points run GF2-GF7 and the FS-8 hold"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarSimCorrectCheck",
+          "args": [
+            "parked expect fixed"
+          ]
+        },
+        "waitS": 1,
+        "note": "on: throws unless at least one forced Sim parked"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarSimCorrectCheck",
+          "args": [
+            "contact-arm"
+          ]
+        },
+        "waitS": 10,
+        "note": "on: household contact on the lowest-id parked Sim"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarSimCorrectCheck",
+          "args": [
+            "contact expect fixed"
+          ]
+        },
+        "waitS": 1,
+        "note": "on: throws unless the Sim left the park, the line counter moved and nothing is half built"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "farsimt3": false,
+          "farhold": false,
+          "farsimdrift": false,
+          "farsim": false
+        },
+        "note": "back to the defaults (off)"
+      }
+    ]
+  },
+  {
+    "id": "farsim-fs10-travel",
+    "bug": "Travel (docs/355 §3.4): no Sim may stay parked when EA saves the home world for travel",
+    "fix": "ts3fixes FarSimCorrect.cs (FS-10 of docs/340 §6.3, harness checks) over the FS chain: FarInst (FS-5), FarSimOwn (FS-6), FarSimPark (FS-7), FarHoldSims (FS-8), FarSimLive (FS-9); switches farsim + farsimt3 + farhold (+ farsimdrift), all default off",
+    "save": "Baseline-BP",
+    "note": "1 round off/on, travel. the travel hook's body (FslTravel; EA's travel itself is not run); on: every parked Sim unparked, [5213] moves.",
+    "expect": "every result step passes",
+    "steps": [
+      {
+        "cmd": "patches",
+        "args": {
+          "farsim": true,
+          "farsimshadow": false,
+          "farsimt3": false,
+          "farhold": false,
+          "farsimdrift": false
+        },
+        "waitS": 2,
+        "note": "off arm: farsimt3 and farhold off (farsim on, shadow off)"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarSimCorrectCheck",
+          "args": [
+            "travel expect broken"
+          ]
+        },
+        "waitS": 1,
+        "note": "off: throws unless no live driver and nothing parked"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "farsimt3": true,
+          "farhold": true
+        },
+        "waitS": 1,
+        "note": "on arm: farsim + farsimt3 + farhold (docs/355 §5)"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarSimShadow",
+          "args": [
+            "start"
+          ]
+        },
+        "waitS": 40,
+        "mustMatch": "farsim: shadow started, model v",
+        "note": "live driver up; boundary passes sample the viewer points"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarSimCorrectCheck",
+          "args": [
+            "force-arm 4"
+          ]
+        },
+        "waitS": 90,
+        "note": "forced go-far through the real path: eligible NPCs farther than R_far, dwell skipped only; their own park points run GF2-GF7 and the FS-8 hold"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarSimCorrectCheck",
+          "args": [
+            "parked expect fixed"
+          ]
+        },
+        "waitS": 1,
+        "note": "on: throws unless at least one forced Sim parked"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarSimCorrectCheck",
+          "args": [
+            "travel-arm"
+          ]
+        },
+        "waitS": 5,
+        "note": "on: travel on the lowest-id parked Sim"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarSimCorrectCheck",
+          "args": [
+            "travel expect fixed"
+          ]
+        },
+        "waitS": 1,
+        "note": "on: throws unless the Sim left the park, the line counter moved and nothing is half built"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "farsimt3": false,
+          "farhold": false,
+          "farsimdrift": false,
+          "farsim": false
+        },
+        "note": "back to the defaults (off)"
+      }
+    ]
+  },
+  {
+    "id": "farsim-fs10-drift",
+    "bug": "Contract line 5 (docs/355 §4, docs/345 §6.4): drift through EA setters only, never a household relationship (driftHousehold 0)",
+    "fix": "ts3fixes FarSimCorrect.cs (FS-10 of docs/340 §6.3, harness checks) over the FS chain: FarInst (FS-5), FarSimOwn (FS-6), FarSimPark (FS-7), FarHoldSims (FS-8), FarSimLive (FS-9); switches farsim + farsimt3 + farhold (+ farsimdrift), all default off",
+    "save": "Baseline-BP",
+    "note": "1 round off/on with farsimdrift. 8 forced go-fars, ~7 min at speed 3 so stretches cross midnights, then the travel flush applies the pair drift of every parked Sim. Gate: [5218] 0, no error; pair counts reported.",
+    "expect": "every result step passes",
+    "steps": [
+      {
+        "cmd": "patches",
+        "args": {
+          "farsim": true,
+          "farsimshadow": false,
+          "farsimt3": false,
+          "farhold": false,
+          "farsimdrift": false
+        },
+        "waitS": 2,
+        "note": "off arm: farsimt3 and farhold off (farsim on, shadow off)"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarSimCorrectCheck",
+          "args": [
+            "drift expect broken"
+          ]
+        },
+        "waitS": 1,
+        "note": "off: throws unless no live driver and nothing parked"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "farsimt3": true,
+          "farhold": true,
+          "farsimdrift": true
+        },
+        "waitS": 1,
+        "note": "on arm: farsim + farsimt3 + farhold + farsimdrift (docs/355 §5)"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarSimShadow",
+          "args": [
+            "start"
+          ]
+        },
+        "waitS": 40,
+        "mustMatch": "farsim: shadow started, model v",
+        "note": "live driver up; boundary passes sample the viewer points"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarSimCorrectCheck",
+          "args": [
+            "force-arm 8"
+          ]
+        },
+        "waitS": 90,
+        "note": "forced go-far through the real path: eligible NPCs farther than R_far, dwell skipped only; their own park points run GF2-GF7 and the FS-8 hold"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarSimCorrectCheck",
+          "args": [
+            "parked expect fixed"
+          ]
+        },
+        "waitS": 1,
+        "note": "on: throws unless at least one forced Sim parked"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "ultra"
+        },
+        "waitS": 420,
+        "note": "speed 3: far stretches across midnights"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "back to normal speed"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarSimCorrectCheck",
+          "args": [
+            "travel-arm"
+          ]
+        },
+        "waitS": 5,
+        "note": "on: every parked Sim unparked, drift applied at the flush"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarSimCorrectCheck",
+          "args": [
+            "drift expect fixed"
+          ]
+        },
+        "waitS": 1,
+        "note": "on: throws unless no drift write reached a player pair and nothing is half built"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "farsimt3": false,
+          "farhold": false,
+          "farsimdrift": false,
+          "farsim": false
+        },
+        "note": "back to the defaults (off)"
+      }
+    ]
+  },
+  {
+    "id": "farsim-fs10-save-rt",
+    "bug": "Full-save round trip (docs/355 §3.4, G5): no task saved inside our sleep, nothing far in the .sims3, every Sim live after the load",
+    "fix": "ts3fixes FarSimCorrect.cs (FS-10 of docs/340 §6.3, harness checks) over the FS chain: FarInst (FS-5), FarSimOwn (FS-6), FarSimPark (FS-7), FarHoldSims (FS-8), FarSimLive (FS-9); switches farsim + farsimt3 + farhold (+ farsimdrift), all default off",
+    "save": "Baseline-BP",
+    "note": "1 round off/on. Off: a save FS10-RT-Off. On: forced parks, save FS10-RT-On (flush), reload it in the same session, then nothing parked, no row, no far record. Compare the two saves by hand: node tools/harness/save-diff.ts FS10-RT-Off FS10-RT-On (no resource type only in the on save; OBJS differs by normal play).",
+    "expect": "every result step passes",
+    "steps": [
+      {
+        "cmd": "patches",
+        "args": {
+          "farsim": true,
+          "farsimshadow": false,
+          "farsimt3": false,
+          "farhold": false,
+          "farsimdrift": false
+        },
+        "waitS": 2,
+        "note": "off arm: farsimt3 and farhold off (farsim on, shadow off)"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarSimCorrectCheck",
+          "args": [
+            "save expect broken"
+          ]
+        },
+        "waitS": 1,
+        "note": "off: throws unless no live driver and nothing parked"
+      },
+      {
+        "cmd": "save_game",
+        "args": {
+          "name": "FS10-RT-Off"
+        },
+        "waitS": 5,
+        "until": {
+          "cmd": "game_state",
+          "all": [
+            {
+              "path": "save_in_progress",
+              "equals": false
+            }
+          ],
+          "everyS": 2,
+          "maxS": 180
+        },
+        "note": "off save for the save-diff compare"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "farsimt3": true,
+          "farhold": true
+        },
+        "waitS": 1,
+        "note": "on arm: farsim + farsimt3 + farhold (docs/355 §5)"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarSimShadow",
+          "args": [
+            "start"
+          ]
+        },
+        "waitS": 40,
+        "mustMatch": "farsim: shadow started, model v",
+        "note": "live driver up; boundary passes sample the viewer points"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarSimCorrectCheck",
+          "args": [
+            "force-arm 4"
+          ]
+        },
+        "waitS": 90,
+        "note": "forced go-far through the real path: eligible NPCs farther than R_far, dwell skipped only; their own park points run GF2-GF7 and the FS-8 hold"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarSimCorrectCheck",
+          "args": [
+            "parked expect fixed"
+          ]
+        },
+        "waitS": 1,
+        "note": "on: throws unless at least one forced Sim parked"
+      },
+      {
+        "cmd": "save_game",
+        "args": {
+          "name": "FS10-RT-On"
+        },
+        "waitS": 5,
+        "until": {
+          "cmd": "game_state",
+          "all": [
+            {
+              "path": "save_in_progress",
+              "equals": false
+            }
+          ],
+          "everyS": 2,
+          "maxS": 180
+        },
+        "note": "EA save through OptionsModel.SaveGame (flush hook)"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarSimCorrectCheck",
+          "args": [
+            "save expect fixed"
+          ]
+        },
+        "waitS": 1,
+        "note": "on: throws unless the flush ran and nothing was parked when EA saved"
+      },
+      {
+        "cmd": "load_save",
+        "args": {
+          "file": "FS10-RT-On.sims3",
+          "reload": true
+        },
+        "waitS": 10,
+        "until": {
+          "cmd": "game_state",
+          "all": [
+            {
+              "path": "in_world",
+              "equals": true
+            },
+            {
+              "path": "load_file",
+              "equals": "FS10-RT-On.sims3"
+            },
+            {
+              "path": "sub_state",
+              "equals": "LiveModeState"
+            }
+          ],
+          "everyS": 5,
+          "maxS": 300
+        },
+        "note": "reload the on save in the same session (EA in-game load path)"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarSimCorrectCheck",
+          "args": [
+            "reload expect fixed"
+          ]
+        },
+        "waitS": 1,
+        "note": "on: throws unless nothing is parked, owned or far after the load"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "farsimt3": false,
+          "farhold": false,
+          "farsimdrift": false,
+          "farsim": false
+        },
+        "note": "back to the defaults (off)"
+      }
+    ]
+  },
+  {
+    "id": "farsim-fs10-household",
+    "bug": "Household, selected and unknown-scope Sims are never far (docs/345 V2, AGENTS.md household rule), also with HouseholdToo=1",
+    "fix": "ts3fixes FarSimCorrect.cs (FS-10 of docs/340 §6.3, harness checks) over the FS chain: FarInst (FS-5), FarSimOwn (FS-6), FarSimPark (FS-7), FarHoldSims (FS-8), FarSimLive (FS-9); switches farsim + farsimt3 + farhold (+ farsimdrift), all default off",
+    "save": "Baseline-BP",
+    "note": "1 round off/on. On: the forced go-far is tried on every household Sim and must refuse each; a normal forced go-far of NPCs runs beside it. Run in the HouseholdToo=1 job.",
+    "expect": "every result step passes",
+    "steps": [
+      {
+        "cmd": "patches",
+        "args": {
+          "farsim": true,
+          "farsimshadow": false,
+          "farsimt3": false,
+          "farhold": false,
+          "farsimdrift": false
+        },
+        "waitS": 2,
+        "note": "off arm: farsimt3 and farhold off (farsim on, shadow off)"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarSimCorrectCheck",
+          "args": [
+            "household expect broken"
+          ]
+        },
+        "waitS": 1,
+        "note": "off: throws unless no live driver and nothing parked"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "farsimt3": true,
+          "farhold": true
+        },
+        "waitS": 1,
+        "note": "on arm: farsim + farsimt3 + farhold (docs/355 §5)"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarSimShadow",
+          "args": [
+            "start"
+          ]
+        },
+        "waitS": 40,
+        "mustMatch": "farsim: shadow started, model v",
+        "note": "live driver up; boundary passes sample the viewer points"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarSimCorrectCheck",
+          "args": [
+            "force-arm 4"
+          ]
+        },
+        "waitS": 90,
+        "note": "forced go-far through the real path: eligible NPCs farther than R_far, dwell skipped only; their own park points run GF2-GF7 and the FS-8 hold"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarSimCorrectCheck",
+          "args": [
+            "parked expect fixed"
+          ]
+        },
+        "waitS": 1,
+        "note": "on: throws unless at least one forced Sim parked"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarSimCorrectCheck",
+          "args": [
+            "household expect fixed"
+          ]
+        },
+        "waitS": 1,
+        "note": "on: throws unless every household Sim was refused and none is parked or owned"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarSimCorrectCheck",
+          "args": [
+            "whole expect fixed"
+          ]
+        },
+        "waitS": 1,
+        "note": "on: must-be-0 counters"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "farsimt3": false,
+          "farhold": false,
+          "farsimdrift": false,
+          "farsim": false
+        },
+        "note": "back to the defaults (off)"
+      }
+    ]
+  },
+  {
+    "id": "farsim-fs11-sweep",
+    "bug": "Far-Sim boundary (docs/355 §2.5): a Sim at the edge of the radii must never flap between far and live while viewers cross back and forth",
+    "fix": "ts3fixes FarSimRing.cs / FarSimRingCore.cs (FS-11 of docs/340 §6.3, docs/355 §2) over FS-5..FS-10; switches farsim + farsimt3 + farhold + farsimring (+ farsimplace), all default off",
+    "save": "Baseline-BP",
+    "note": "1 round off/on. Forced Sims park; the camera lerps onto them and home 4 times (CameraController, not hooked: the ring sees it, not FS-9), then stays home 120 s so restored Sims may go far again by the normal dwell rule, then sweeps in once more. Pass: ring go-lives > 0, flap 0, late on screen 0, budget over 0, nothing half built.",
+    "expect": "every result step passes",
+    "steps": [
+      {
+        "cmd": "patches",
+        "args": {
+          "farsim": true,
+          "farsimshadow": false,
+          "farsimt3": false,
+          "farhold": false,
+          "farsimring": false,
+          "farsimplace": false
+        },
+        "waitS": 2,
+        "note": "off arm: farsimt3, farhold and farsimring off (farsim on, shadow off)"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarSimRingCheck",
+          "args": [
+            "expect broken"
+          ]
+        },
+        "waitS": 1,
+        "note": "off: throws unless farsimring is off and the grid is empty"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "farsimt3": true,
+          "farhold": true,
+          "farsimring": true
+        },
+        "waitS": 1,
+        "note": "on arm: farsim + farsimt3 + farhold + farsimring (docs/355 §5)"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarSimShadow",
+          "args": [
+            "start"
+          ]
+        },
+        "waitS": 40,
+        "mustMatch": "farsim: shadow started, model v",
+        "note": "live driver up; viewers sampled every far frame"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarSimCorrectCheck",
+          "args": [
+            "force-arm 6"
+          ]
+        },
+        "waitS": 90,
+        "note": "forced go-far through the real path (dwell skipped only); parks at most GoFarOpsPerFrame a frame"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarSimCorrectCheck",
+          "args": [
+            "parked expect fixed"
+          ]
+        },
+        "waitS": 1,
+        "note": "on: throws unless at least one forced Sim parked"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarSimRingCheck",
+          "args": [
+            "sweep-arm"
+          ]
+        },
+        "waitS": 1,
+        "note": "on: base counters, camera home target"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarSimRingCheck",
+          "args": [
+            "in"
+          ]
+        },
+        "waitS": 8,
+        "note": "camera to the parked Sims: the ring restores them (reason ring, TTV order, budget)"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarSimRingCheck",
+          "args": [
+            "out"
+          ]
+        },
+        "waitS": 8,
+        "note": "camera home: no go-far inside FarDwellMin (hysteresis)"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarSimRingCheck",
+          "args": [
+            "in"
+          ]
+        },
+        "waitS": 8,
+        "note": "camera to the parked Sims: the ring restores them (reason ring, TTV order, budget)"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarSimRingCheck",
+          "args": [
+            "out"
+          ]
+        },
+        "waitS": 8,
+        "note": "camera home: no go-far inside FarDwellMin (hysteresis)"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarSimRingCheck",
+          "args": [
+            "in"
+          ]
+        },
+        "waitS": 8,
+        "note": "camera to the parked Sims: the ring restores them (reason ring, TTV order, budget)"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarSimRingCheck",
+          "args": [
+            "out"
+          ]
+        },
+        "waitS": 8,
+        "note": "camera home: no go-far inside FarDwellMin (hysteresis)"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarSimRingCheck",
+          "args": [
+            "in"
+          ]
+        },
+        "waitS": 8,
+        "note": "camera to the parked Sims: the ring restores them (reason ring, TTV order, budget)"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarSimRingCheck",
+          "args": [
+            "out"
+          ]
+        },
+        "waitS": 8,
+        "note": "camera home: no go-far inside FarDwellMin (hysteresis)"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarSimRingCheck",
+          "args": [
+            "out"
+          ]
+        },
+        "waitS": 120,
+        "note": "home for > FarDwellMin + one pass: natural T1 and park of restored Sims"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarSimRingCheck",
+          "args": [
+            "in"
+          ]
+        },
+        "waitS": 10,
+        "note": "second sweep onto any re-parked Sim"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarSimRingCheck",
+          "args": [
+            "sweep expect fixed"
+          ]
+        },
+        "waitS": 1,
+        "note": "on: throws unless ring go-lives > 0, flap 0, late on screen 0, budget over 0, nothing half built"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "farsimring": false,
+          "farsimplace": false,
+          "farsimt3": false,
+          "farhold": false,
+          "farsim": false
+        },
+        "note": "back to the defaults (off)"
+      }
+    ]
+  },
+  {
+    "id": "farsim-fs11-place",
+    "bug": "Place of F(t) (docs/355 §8.1 line 2): a restored Sim stands where EA left it, not at the model place",
+    "fix": "ts3fixes FarSimRing.cs / FarSimRingCore.cs (FS-11 of docs/340 §6.3, docs/355 §2) over FS-5..FS-10; switches farsim + farsimt3 + farhold + farsimring (+ farsimplace), all default off; farsimplace (default off): move to the place lot through EA placement before the unpark, never onto a lot a household owns",
+    "save": "Baseline-BP",
+    "note": "1 round off/on, farsimplace on. Forced Sims park; the camera sweeps onto them; each ring restore tries the move (moved or refused with a logged reason: household-owned lot, viewer lot, ring, on screen). NOT RUN; EA behaviour for a moved sleeping hidden Sim is [inferred].",
+    "expect": "every result step passes",
+    "steps": [
+      {
+        "cmd": "patches",
+        "args": {
+          "farsim": true,
+          "farsimshadow": false,
+          "farsimt3": false,
+          "farhold": false,
+          "farsimring": false,
+          "farsimplace": false
+        },
+        "waitS": 2,
+        "note": "off arm: farsimt3, farhold and farsimring off (farsim on, shadow off)"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarSimRingCheck",
+          "args": [
+            "expect broken"
+          ]
+        },
+        "waitS": 1,
+        "note": "off: throws unless farsimring is off and the grid is empty"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "farsimt3": true,
+          "farhold": true,
+          "farsimring": true,
+          "farsimplace": true
+        },
+        "waitS": 1,
+        "note": "on arm: farsim + farsimt3 + farhold + farsimring (docs/355 §5)"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarSimShadow",
+          "args": [
+            "start"
+          ]
+        },
+        "waitS": 40,
+        "mustMatch": "farsim: shadow started, model v",
+        "note": "live driver up; viewers sampled every far frame"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarSimCorrectCheck",
+          "args": [
+            "force-arm 6"
+          ]
+        },
+        "waitS": 90,
+        "note": "forced go-far through the real path (dwell skipped only); parks at most GoFarOpsPerFrame a frame"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarSimCorrectCheck",
+          "args": [
+            "parked expect fixed"
+          ]
+        },
+        "waitS": 1,
+        "note": "on: throws unless at least one forced Sim parked"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarSimRingCheck",
+          "args": [
+            "sweep-arm"
+          ]
+        },
+        "waitS": 1,
+        "note": "on: base counters, camera home target"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarSimRingCheck",
+          "args": [
+            "in"
+          ]
+        },
+        "waitS": 10,
+        "note": "camera to the parked Sims: restores with the place move"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarSimRingCheck",
+          "args": [
+            "place expect fixed"
+          ]
+        },
+        "waitS": 1,
+        "note": "on: throws unless the move was tried and nothing is half built"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarSimRingCheck",
+          "args": [
+            "out"
+          ]
+        },
+        "waitS": 2,
+        "note": "camera home"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "farsimring": false,
+          "farsimplace": false,
+          "farsimt3": false,
+          "farhold": false,
+          "farsim": false
+        },
+        "note": "back to the defaults (off)"
+      }
+    ]
+  },
+  {
+    "id": "farsim-fs16-placeholder",
+    "bug": "FS-16 (docs/355 §8.7): a far parked NPC resident becomes a T4 placeholder (Sim object destroyed, SimDescription kept, EA Sim.Placeholder on the home lot) and comes back through EA's Placeholder.Rematerialize when a viewer comes near",
+    "fix": "ts3fixes FarSimT4.cs / FarSimT4Core.cs (FS-16 of docs/340 §6.5, docs/355 §8.7, PENDING RX-9 sign-off) over the FS chain: FarInst (FS-5), FarSimOwn (FS-6), FarSimPark (FS-7), FarHoldSims (FS-8), FarSimLive (FS-9), FarSimNraas (FS-14); switches farsim + farsimt3 + farhold + farsimt4, all default off",
+    "save": "Baseline-BP",
+    "note": "1 round off/on. Demote, then the camera moves to the placeholder's home lot (CameraController.FocusOnLot): the frame rebuilds it inside R_far (approach wake), then the check follows the rebuilt Sim (Camera.FollowSim, unlocked) to show it is a real Sim. Never selects an NPC. N/A (hollow) when no forced Sim was eligible.",
+    "expect": "every result step passes",
+    "steps": [
+      {
+        "cmd": "patches",
+        "args": {
+          "farsim": true,
+          "farsimshadow": false,
+          "farsimt3": false,
+          "farhold": false,
+          "farsimdrift": false,
+          "farsimt4": false
+        },
+        "waitS": 2,
+        "note": "off arm: farsimt3, farhold and farsimt4 off (farsim on, shadow off)"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarSimT4Check",
+          "args": [
+            "held expect broken"
+          ]
+        },
+        "waitS": 1,
+        "note": "off: throws unless farsimt4 is off and nothing was ever held"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "farsimt3": true,
+          "farhold": true,
+          "farsimt4": true
+        },
+        "waitS": 1,
+        "note": "on arm: farsim + farsimt3 + farhold + farsimt4 (docs/355 §8.7)"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarSimShadow",
+          "args": [
+            "start"
+          ]
+        },
+        "waitS": 40,
+        "mustMatch": "farsim: shadow started, model v",
+        "note": "live driver up; boundary passes sample the viewer points"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarSimCorrectCheck",
+          "args": [
+            "force-arm 4"
+          ]
+        },
+        "waitS": 90,
+        "note": "forced go-far through the real path; their own park points run GF2-GF7 and the FS-8 hold"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarSimCorrectCheck",
+          "args": [
+            "parked expect fixed"
+          ]
+        },
+        "waitS": 1,
+        "note": "on: throws unless at least one forced Sim parked"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarSimT4Check",
+          "args": [
+            "demote-arm 4"
+          ]
+        },
+        "waitS": 30,
+        "note": "the next 4 demotes skip the 30 sim-min dwell; every other T4 rule applies (FarHome, home lot, adult, no Medical / LawEnforcement, unseen past R_far + 50 m)"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarSimT4Check",
+          "args": [
+            "held expect fixed"
+          ]
+        },
+        "waitS": 1,
+        "note": "on: throws unless at least one placeholder is held and each is whole: no Sim object, EA SimPlaceholder on the home lot carrying the description, no far record, no park, no ownership row; errors 0, off home lot 0"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarSimT4Check",
+          "args": [
+            "restore-arm"
+          ]
+        },
+        "waitS": 60,
+        "note": "on: camera to the home lot of the lowest-id placeholder; the next boundary pass puts a viewer point inside R_far"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarSimT4Check",
+          "args": [
+            "restore expect fixed"
+          ]
+        },
+        "waitS": 1,
+        "note": "on: throws unless the description has a live Sim again, the approach wake counted, conflicts and errors 0"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "farsimt4": false,
+          "farsimt3": false,
+          "farhold": false,
+          "farsimdrift": false,
+          "farsim": false
+        },
+        "note": "back to the defaults (off)"
+      }
+    ]
+  },
+  {
+    "id": "farsim-fs16-level",
+    "bug": "FS-16 (docs/922 §4.3 rule 1, docs/901 §3.2 C-b .. C-h): EA must never run a career level change on a description with no Sim; a placeholder is rebuilt first",
+    "fix": "ts3fixes FarSimT4.cs / FarSimT4Core.cs (FS-16 of docs/340 §6.5, docs/355 §8.7, PENDING RX-9 sign-off) over the FS chain: FarInst (FS-5), FarSimOwn (FS-6), FarSimPark (FS-7), FarHoldSims (FS-8), FarSimLive (FS-9), FarSimNraas (FS-14); switches farsim + farsimt3 + farhold + farsimt4, all default off",
+    "save": "Baseline-BP",
+    "note": "1 round off/on. Career.PromoteIfShould on the lowest-id placeholder with a Career: FS-8's level hook rebuilds the Sim before EA's body runs (script errors 0). N/A (hollow) when no held placeholder has a Career.",
+    "expect": "every result step passes",
+    "steps": [
+      {
+        "cmd": "patches",
+        "args": {
+          "farsim": true,
+          "farsimshadow": false,
+          "farsimt3": false,
+          "farhold": false,
+          "farsimdrift": false,
+          "farsimt4": false
+        },
+        "waitS": 2,
+        "note": "off arm: farsimt3, farhold and farsimt4 off (farsim on, shadow off)"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarSimT4Check",
+          "args": [
+            "held expect broken"
+          ]
+        },
+        "waitS": 1,
+        "note": "off: throws unless farsimt4 is off and nothing was ever held"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "farsimt3": true,
+          "farhold": true,
+          "farsimt4": true
+        },
+        "waitS": 1,
+        "note": "on arm: farsim + farsimt3 + farhold + farsimt4 (docs/355 §8.7)"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarSimShadow",
+          "args": [
+            "start"
+          ]
+        },
+        "waitS": 40,
+        "mustMatch": "farsim: shadow started, model v",
+        "note": "live driver up; boundary passes sample the viewer points"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarSimCorrectCheck",
+          "args": [
+            "force-arm 4"
+          ]
+        },
+        "waitS": 90,
+        "note": "forced go-far through the real path; their own park points run GF2-GF7 and the FS-8 hold"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarSimCorrectCheck",
+          "args": [
+            "parked expect fixed"
+          ]
+        },
+        "waitS": 1,
+        "note": "on: throws unless at least one forced Sim parked"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarSimT4Check",
+          "args": [
+            "demote-arm 4"
+          ]
+        },
+        "waitS": 30,
+        "note": "the next 4 demotes skip the 30 sim-min dwell; every other T4 rule applies (FarHome, home lot, adult, no Medical / LawEnforcement, unseen past R_far + 50 m)"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarSimT4Check",
+          "args": [
+            "held expect fixed"
+          ]
+        },
+        "waitS": 1,
+        "note": "on: throws unless at least one placeholder is held and each is whole: no Sim object, EA SimPlaceholder on the home lot carrying the description, no far record, no park, no ownership row; errors 0, off home lot 0"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarSimT4Check",
+          "args": [
+            "level-arm"
+          ]
+        },
+        "waitS": 10,
+        "note": "on: Career.PromoteIfShould on a placeholder description"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarSimT4Check",
+          "args": [
+            "level expect fixed"
+          ]
+        },
+        "waitS": 1,
+        "note": "on: throws unless the Sim was rebuilt before the level change, the level wake counted, conflicts and errors 0"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "farsimt4": false,
+          "farsimt3": false,
+          "farhold": false,
+          "farsimdrift": false,
+          "farsim": false
+        },
+        "note": "back to the defaults (off)"
+      }
+    ]
+  },
+  {
+    "id": "farsim-fs16-save",
+    "bug": "FS-16 (docs/340 §3 L2 save rule): nothing far may enter the .sims3; every placeholder is rebuilt before EA saves",
+    "fix": "ts3fixes FarSimT4.cs / FarSimT4Core.cs (FS-16 of docs/340 §6.5, docs/355 §8.7, PENDING RX-9 sign-off) over the FS chain: FarInst (FS-5), FarSimOwn (FS-6), FarSimPark (FS-7), FarHoldSims (FS-8), FarSimLive (FS-9), FarSimNraas (FS-14); switches farsim + farsimt3 + farhold + farsimt4, all default off",
+    "save": "Baseline-BP",
+    "note": "1 round off/on. Demote, then save_game: the DisposeSaveHook flush rebuilds every placeholder before OptionsModel.SaveGame writes (left at save 0).",
+    "expect": "every result step passes",
+    "steps": [
+      {
+        "cmd": "patches",
+        "args": {
+          "farsim": true,
+          "farsimshadow": false,
+          "farsimt3": false,
+          "farhold": false,
+          "farsimdrift": false,
+          "farsimt4": false
+        },
+        "waitS": 2,
+        "note": "off arm: farsimt3, farhold and farsimt4 off (farsim on, shadow off)"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarSimT4Check",
+          "args": [
+            "held expect broken"
+          ]
+        },
+        "waitS": 1,
+        "note": "off: throws unless farsimt4 is off and nothing was ever held"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "farsimt3": true,
+          "farhold": true,
+          "farsimt4": true
+        },
+        "waitS": 1,
+        "note": "on arm: farsim + farsimt3 + farhold + farsimt4 (docs/355 §8.7)"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarSimShadow",
+          "args": [
+            "start"
+          ]
+        },
+        "waitS": 40,
+        "mustMatch": "farsim: shadow started, model v",
+        "note": "live driver up; boundary passes sample the viewer points"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarSimCorrectCheck",
+          "args": [
+            "force-arm 4"
+          ]
+        },
+        "waitS": 90,
+        "note": "forced go-far through the real path; their own park points run GF2-GF7 and the FS-8 hold"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarSimCorrectCheck",
+          "args": [
+            "parked expect fixed"
+          ]
+        },
+        "waitS": 1,
+        "note": "on: throws unless at least one forced Sim parked"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarSimT4Check",
+          "args": [
+            "demote-arm 4"
+          ]
+        },
+        "waitS": 30,
+        "note": "the next 4 demotes skip the 30 sim-min dwell; every other T4 rule applies (FarHome, home lot, adult, no Medical / LawEnforcement, unseen past R_far + 50 m)"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarSimT4Check",
+          "args": [
+            "held expect fixed"
+          ]
+        },
+        "waitS": 1,
+        "note": "on: throws unless at least one placeholder is held and each is whole: no Sim object, EA SimPlaceholder on the home lot carrying the description, no far record, no park, no ownership row; errors 0, off home lot 0"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarSimT4Check",
+          "args": [
+            "save-arm"
+          ]
+        },
+        "waitS": 1,
+        "note": "on: records the flush wake count"
+      },
+      {
+        "cmd": "save_game",
+        "args": {
+          "name": "FS16-T4-Save-BP"
+        },
+        "waitS": 30,
+        "note": "EA save through OptionsModel.SaveGame (flush hook)"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarSimT4Check",
+          "args": [
+            "save expect fixed"
+          ]
+        },
+        "waitS": 1,
+        "note": "on: throws unless the flush rebuilt the placeholder, left at save 0, conflicts and errors 0"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "farsimt4": false,
+          "farsimt3": false,
+          "farhold": false,
+          "farsimdrift": false,
+          "farsim": false
+        },
+        "note": "back to the defaults (off)"
+      }
+    ]
+  },
+  {
+    "id": "farsim-fs16-household",
+    "bug": "FS-16: household, selected and unknown-scope Sims are never made placeholders, also with HouseholdToo=1",
+    "fix": "ts3fixes FarSimT4.cs / FarSimT4Core.cs (FS-16 of docs/340 §6.5, docs/355 §8.7, PENDING RX-9 sign-off) over the FS chain: FarInst (FS-5), FarSimOwn (FS-6), FarSimPark (FS-7), FarHoldSims (FS-8), FarSimLive (FS-9), FarSimNraas (FS-14); switches farsim + farsimt3 + farhold + farsimt4, all default off",
+    "save": "Baseline-BP",
+    "note": "1 round off/on. Run in the HouseholdToo=1 job. Every household Sim is refused as player scope even with the dwell skipped; a forced NPC demote runs beside it.",
+    "expect": "every result step passes",
+    "steps": [
+      {
+        "cmd": "patches",
+        "args": {
+          "farsim": true,
+          "farsimshadow": false,
+          "farsimt3": false,
+          "farhold": false,
+          "farsimdrift": false,
+          "farsimt4": false
+        },
+        "waitS": 2,
+        "note": "off arm: farsimt3, farhold and farsimt4 off (farsim on, shadow off)"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarSimT4Check",
+          "args": [
+            "held expect broken"
+          ]
+        },
+        "waitS": 1,
+        "note": "off: throws unless farsimt4 is off and nothing was ever held"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "farsimt3": true,
+          "farhold": true,
+          "farsimt4": true
+        },
+        "waitS": 1,
+        "note": "on arm: farsim + farsimt3 + farhold + farsimt4 (docs/355 §8.7)"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarSimShadow",
+          "args": [
+            "start"
+          ]
+        },
+        "waitS": 40,
+        "mustMatch": "farsim: shadow started, model v",
+        "note": "live driver up; boundary passes sample the viewer points"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarSimCorrectCheck",
+          "args": [
+            "force-arm 4"
+          ]
+        },
+        "waitS": 90,
+        "note": "forced go-far through the real path; their own park points run GF2-GF7 and the FS-8 hold"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarSimCorrectCheck",
+          "args": [
+            "parked expect fixed"
+          ]
+        },
+        "waitS": 1,
+        "note": "on: throws unless at least one forced Sim parked"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarSimT4Check",
+          "args": [
+            "demote-arm 4"
+          ]
+        },
+        "waitS": 30,
+        "note": "the next 4 demotes skip the 30 sim-min dwell; every other T4 rule applies (FarHome, home lot, adult, no Medical / LawEnforcement, unseen past R_far + 50 m)"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarSimT4Check",
+          "args": [
+            "held expect fixed"
+          ]
+        },
+        "waitS": 1,
+        "note": "on: throws unless at least one placeholder is held and each is whole: no Sim object, EA SimPlaceholder on the home lot carrying the description, no far record, no park, no ownership row; errors 0, off home lot 0"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarSimT4Check",
+          "args": [
+            "household expect fixed"
+          ]
+        },
+        "waitS": 1,
+        "note": "on: throws unless every household Sim is refused as player scope and none is held"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "farsimt4": false,
+          "farsimt3": false,
+          "farhold": false,
+          "farsimdrift": false,
+          "farsim": false
+        },
+        "note": "back to the defaults (off)"
+      }
+    ]
   }
 ]

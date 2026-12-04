@@ -11250,6 +11250,42 @@
       "by": "alexvixell35-stack",
       "what": "far-object apply at promote (FarApply.cs, FarObjApply.cs; FO-7, docs/358 §12): skipped rows, lots applied, replays, re-arms, bracket removals, fallbacks, model / EA disagreements, rows left to EA, lots applied by the save flush, reader refusals; reserved by hand: free in source, registry, reservations and open PRs; outside the contributor range, owner approval pending",
       "at": "2026-12-04T22:00:00.000Z"
+    },
+    {
+      "id": "fixes-5230",
+      "kind": "fixes",
+      "from": 5230,
+      "to": 5239,
+      "by": "alexvixell35-stack",
+      "what": "far-Sim FS-10 correctness checks (FarSimCorrect.cs), docs/340, reserved by hand: free in source, registry, reservations and open PRs",
+      "at": "2026-12-04T20:00:00.000Z"
+    },
+    {
+      "id": "fixes-5300",
+      "kind": "fixes",
+      "from": 5300,
+      "to": 5309,
+      "by": "alexvixell35-stack",
+      "what": "far-Sim FS-11 ring, spread queue, place move (FarSimRing.cs), docs/340, reserved by hand: free in source, registry, reservations and open PRs",
+      "at": "2026-12-04T22:00:00.000Z"
+    },
+    {
+      "id": "fixes-4909",
+      "kind": "fixes",
+      "from": 4909,
+      "to": 4919,
+      "by": "alexvixell35-stack",
+      "what": "far-Sim FS-14 NRaas StoryProgression precedence (FarSimNraas.cs), docs/340, reserved by hand: free in source, registry, reservations and open PRs",
+      "at": "2026-12-04T22:00:00.000Z"
+    },
+    {
+      "id": "fixes-6040",
+      "kind": "fixes",
+      "from": 6040,
+      "to": 6059,
+      "by": "alexvixell35-stack",
+      "what": "far-Sim FS-16 T4 placeholder (FarSimT4.cs), docs/340, pending RX-9 sign-off, reserved by hand: free in source, registry, reservations and open PRs",
+      "at": "2026-12-04T23:00:00.000Z"
     }
   ]
 }

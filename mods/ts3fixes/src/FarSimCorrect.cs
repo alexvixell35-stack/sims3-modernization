@@ -1,0 +1,206 @@
+using System;
+using System.Collections.Generic;
+using Sims3.Gameplay.Actors;
+using Sims3.Gameplay.ActorSystems;
+using Sims3.Gameplay.Careers;
+using Sims3.Gameplay.CAS;
+using Sims3.Gameplay.Core;
+using Sims3.Gameplay.Interactions;
+using Sims3.Gameplay.Socializing;
+using Sims3.Gameplay.Utilities;
+using Sims3.SimIFace;
+using FM = Ts3Fixes.FarSimModel;
+
+namespace Ts3Fixes
+{
+    // FS-10 of docs/340 §6.3 (2026-12-04): the harness side of the far-Sim correctness queue (fs10-correct-1204). No switch,
+    // no game effect unless a repro calls it (reflect_call Ts3Fixes.Fixes.FarSimCorrectCheck "<mode> ...").
+    //   - Forced go-far (docs/355 §5 far_force_far): "force-arm N" takes the N lowest-id NPCs that are eligible (GF1), not in
+    //     a rabbit hole and farther than R_far from every viewer point of the last pass, cancels their queues (as setup_sims)
+    //     and moves their dwell clock back by FarDwellMin. Nothing else is skipped: the machine's T1 runs through the normal
+    //     Boundary call, then each Sim's own park point runs GF2-GF7, the snapshot, the FS-8 hold and the park.
+    //   - Contract lines on a parked Sim (docs/340 §3.5, docs/355 §4), "<line>-arm" then "<line> expect fixed": timer (an
+    //     alarm the Sim owns comes due), level (Career.PromoteIfShould), push (Sim.MakeSimGoHome, an EA push), camera
+    //     (Camera.FocusOnSim), follow (Camera.FollowSim, unlocked by the check; replaces a select line: PlumbBob.ForceSelectActor
+    //     on an NPC runs CheckForChangeInActiveHousehold, which changes the active household and marks its Sims protected), contact
+    //     (the active Sim adds Chat on it), travel (the travel hook's body; EA's travel itself is not run). Each check: the
+    //     Sim left the park, the line's counter moved, nothing half built. FS-14 story (farsimnraas, FarSimNraas.cs): Household.Remove
+    //     then Household.Add on a parked Sim in a household of 2 or more; the Sim wakes before EA's Remove body, ownerConflict 0.
+    //   - "save expect fixed" (flush before EA's save), "reload expect fixed" (after load_save: nothing parked, no row, no
+    //     far record), "household expect fixed" (every household Sim refused by the forced go-far and never parked),
+    //     "whole expect fixed" (must-be-0 counters: half built, [5177], [5207], [5218], [5219], the machine's household
+    //     counters).
+    //   - "drift expect fixed" (farsimdrift on, after a travel-arm flush): no drift write reached a player pair, counts.
+    //   - Off arm ("<mode> expect broken", farsimt3 off): no live driver, nothing parked, the forced go-far refuses.
+    // Counters [5230-5239]: forced go-fars / forced refused (not eligible, not far, no pass yet) / line checks passed /
+    // line checks failed / test alarms fired / of those with the owner still parked (must be 0) / 5236-5239 spare.
+    public static partial class Fixes
+    {
+        const int kFsc = 5230;
+        static readonly List<ulong> sFscUsed = new List<ulong>();
+        static Sim sFscSim;
+        static InteractionInstance sFscChat;
+        static long sFscDue = -1, sFscFire = -1;
+        static bool sFscFireParked;
+        static int sFscBase;
+
+        public static string FarSimCorrectCheck(string what)
+        {
+            string r;
+            try { r = FscCheck(what ?? ""); }
+            catch (Exception e) { r = "error " + e.GetType().Name + ": " + e.Message; }
+            r = r + " (" + what + ")";
+            DiagLine("farsim correct check: " + r);
+            int[] k = PatchCounters();
+            if (r.StartsWith("as expected")) k[kFsc + 2]++;
+            else if (!r.StartsWith("armed")) { k[kFsc + 3]++; throw new InvalidOperationException("farsim correct check: " + r); }
+            return r;
+        }
+
+        static string FscForce(Sim s, long now)
+        {
+            SimDescription d = s.SimDescription;
+            ulong id = d.SimDescriptionId;
+            int excl = FsExcl(s);
+            if (excl != FM.XNone) return "excluded " + FM.kExclName[excl];
+            int dCm = FsDistCm(s.Position);
+            if (dCm <= sFs.C.FarRadiusCm) return "not far (" + dCm / 100 + " m)";
+            ulong home = d.LotHome != null ? d.LotHome.LotId : 0;
+            sFs.Boundary(id, now, FM.XNone, dCm, false, false, false, home);  // the record, FarSince = now
+            FM.Rec r = sFs.Find(id);
+            if (r == null || r.State != FM.Live) return "no live record (" + (r == null ? "none" : FM.kStateName[r.State]) + ")";
+            r.FarSince = now - sFs.C.Ticks(sFs.C.FarDwellMin);  // test hook: the dwell is over; nothing else is skipped
+            sFs.Boundary(id, now, FM.XNone, dCm, false, false, false, home);  // T1
+            return r.State == FM.GoFarPending ? null : "T1 refused (" + FM.kStateName[r.State] + (now < r.RetryAt ? ", retry wait" : "") + ")";
+        }
+
+        // The parked Sim a line uses: lowest id, not used by an earlier line of this load; career: one with a Career.
+        static Sim FscParked(bool career, bool pair)
+        {
+            foreach (ulong id in Fp.Ids())
+            {
+                Sim s;
+                if (sFscUsed.Contains(id) || !sFpSims.TryGetValue(id, out s) || s == null || s.HasBeenDestroyed || !FpAsleep(s)) continue;
+                if (career && !(s.SimDescription.Occupation is Career)) continue;
+                if (pair && (s.SimDescription.Household == null || s.SimDescription.Household.NumMembers < 2)) continue;  // FS-14 story: the household stays
+                sFscUsed.Add(id);
+                return s;
+            }
+            return null;
+        }
+
+        static void FscFired() { sFscFire = SimClock.CurrentTicks; sFscFireParked = FpAsleep(sFscSim); int[] k = PatchCounters(); k[kFsc + 4]++; if (sFscFireParked) k[kFsc + 5]++; }
+
+        static bool FscWhole(out string why)
+        {
+            int[] k = PatchCounters();
+            long hh = sFs == null ? 0 : sFs.N[FM.CHouseholdInFar] + sFs.N[FM.CHhCaughtInFar] + sFs.N[FM.CDriftHousehold] + sFs.N[FM.COwnerConflict];
+            why = "half built " + sFso.HalfBuilt + ", [5177] " + k[kFpC + 7] + ", [5207] " + k[kFhs + 7] + ", [5218] " + k[kFsl + 7] + ", [5219] " + k[kFsl + 8] + ", household counters " + hh + ", parked " + Fp.Count;
+            return sFso.HalfBuilt == 0 && k[kFpC + 7] == 0 && k[kFhs + 7] == 0 && k[kFsl + 7] == 0 && k[kFsl + 8] == 0 && hh == 0;
+        }
+
+        static string FscCheck(string what)
+        {
+            int[] k = PatchCounters();
+            string[] w = what.Split(' ');
+            string mode = w[0];
+            bool on = what.EndsWith("expect fixed"), arm = mode.EndsWith("-arm");
+            if (arm) mode = mode.Substring(0, mode.Length - 4);
+            if (!arm && !on)
+                return !FsoLive() && Fp.Count == 0 ? "as expected: farsimt3 off, no live driver, nothing parked, a forced go-far has nothing to run"
+                    : "WRONG: farsimt3 " + ShortcutOn("farsimt3") + ", parked " + Fp.Count;
+            if (mode == "reload")
+            {
+                // after load_save: the world quit reset every table (FsReset); the driver may be down until the next start
+                bool far = false;
+                if (sFs != null) for (int i = 0; i < sFs.Count; i++) if (sFs.At(i).State >= FM.GoFarPending && sFs.At(i).State <= FM.PendingLive) far = true;
+                return (Fp.Count == 0 && sFso.Count == 0 && !far && sFso.HalfBuilt == 0 ? "as expected: " : "WRONG: ") + "after the load: parked " + Fp.Count + ", owned " + sFso.Count + ", far records " + far + ", half built " + sFso.HalfBuilt;
+            }
+            if (sFs == null || !FsoLive()) return "WRONG: live driver not running (farsim + farsimt3 + farhold on, farsimshadow off, FarSimShadow start)";
+            long now = SimClock.CurrentTicks;
+            string why;
+            if (mode == "force")
+            {
+                if (!arm) return "WRONG: use force-arm N";
+                if (sFsViewers.Count == 0) { k[kFsc + 1]++; return "armed: no boundary pass yet (no viewer points)"; }
+                int n = w.Length > 1 ? int.Parse(w[1]) : 4, done = 0;
+                List<Sim> l = new List<Sim>();
+                foreach (Sim s in LotManager.Actors)
+                    if (s != null && !s.HasBeenDestroyed && s.SimDescription != null && s.SimDescription.IsHuman && s.InWorld && !IsPlayerSim(s)
+                        && !s.SimInRabbitHolePosture && !Fp.Parked(s.SimDescription.SimDescriptionId)) l.Add(s);
+                l.Sort(FsCmpSim);
+                string log = "";
+                foreach (Sim s in l)
+                {
+                    if (done >= n) break;
+                    string no = FscForce(s, now);
+                    if (no != null) { k[kFsc + 1]++; continue; }
+                    if (s.InteractionQueue != null) s.InteractionQueue.CancelAllInteractions();  // as setup_sims: the park needs an idle pass (GF2)
+                    done++; k[kFsc]++;
+                    log += (log.Length > 0 ? ", " : "") + s.FullName;
+                }
+                return "armed: forced go-far of " + done + " of " + n + " (" + log + ")";
+            }
+            if (mode == "parked") return Fp.Count > 0 ? "as expected: " + Fp.Count + " parked through the real path (parks " + Fp.Parks + ", would park " + Fp.WouldPark + ", aborted " + Fp.Aborted + ")"
+                                                     : "WRONG: nothing parked (parks " + Fp.Parks + ", would park " + Fp.WouldPark + ", park-point waits " + sFpWait + ", aborted " + Fp.Aborted + ")";
+            if (mode == "drift") return (FscWhole(out why) && sFsDrift ? "as expected: " : "WRONG: ") + "farsimdrift " + sFsDrift + ", pairs written " + k[kFsl + 4] + ", skipped (EP7) " + k[kFsl + 5] + ", cut to keep the state " + k[kFsl + 6] + ", pair-days " + k[kFsPairDays] + "; " + why;
+            if (mode == "whole") return (FscWhole(out why) ? "as expected: " : "WRONG: ") + why;
+            if (mode == "save") return (sFpFlushes > 0 && sFpAfterFlush == 0 && FscWhole(out why) ? "as expected: " : "WRONG: ") + "flushes " + sFpFlushes + ", parked when EA saved " + sFpAfterFlush;
+            if (mode == "household")
+            {
+                Household hh = Household.ActiveHousehold;
+                if (hh == null) return "WRONG: no active household";
+                int refused = 0, all = 0;
+                foreach (Sim s in hh.AllActors)
+                {
+                    if (s == null || s.SimDescription == null) continue;
+                    all++;
+                    if (FscForce(s, now) != null && !Fp.Parked(s.SimDescription.SimDescriptionId) && !sFso.Owned(s.SimDescription.SimDescriptionId)) refused++;
+                }
+                return (all > 0 && refused == all && FscWhole(out why) ? "as expected: " : "WRONG: ") + "household Sims refused " + refused + " of " + all + " (HouseholdToo " + HouseholdTooOn() + ")";
+            }
+            // contract lines on one parked Sim
+            if (arm)
+            {
+                sFscSim = FscParked(mode == "level", mode == "story");
+                if (sFscSim == null) return "armed: no parked Sim" + (mode == "level" ? " with a career" : mode == "story" ? " in a household of 2 or more" : "");
+                Sim s = sFscSim;
+                sFscBase = mode == "timer" ? k[kFhs + 3] : mode == "level" ? k[kFhs + 5] : mode == "push" ? Fp.Foreign : mode == "camera" || mode == "follow" || mode == "contact" ? k[kFsl + 1] : mode == "travel" ? k[kFsl + 2] : mode == "story" ? k[kFsn + 2] + k[kFsn + 3] : 0;
+                if (mode == "timer") { sFscFire = -1; sFscDue = now + SimClock.ConvertToTicks(1f, TimeUnit.Minutes); AlarmManager.Global.AddAlarm(1f, TimeUnit.Minutes, FscFired, "Ts3Fixes farsim correct", AlarmType.NeverPersisted, s); }
+                else if (mode == "level") ((Career)s.SimDescription.Occupation).PromoteIfShould();
+                else if (mode == "push") Sim.MakeSimGoHome(s, false);
+                else if (mode == "camera") Camera.FocusOnSim(s);
+                else if (mode == "follow") Camera.FollowSim(s, false);  // never PlumbBob.ForceSelectActor: it switches the active household
+                else if (mode == "contact")
+                {
+                    Sim a = Sim.ActiveActor;
+                    if (a == null) return "armed: no active Sim";
+                    sFscChat = new SocialInteractionA.Definition("Chat", new string[0], null, false).CreateInstance(s, a, new InteractionPriority(InteractionPriorityLevel.UserDirected), false, true);
+                    a.InteractionQueue.Add(sFscChat);
+                }
+                else if (mode == "travel") FslTravel();
+                else if (mode == "story") { Household h = s.SimDescription.Household; h.Remove(s.SimDescription); h.Add(s.SimDescription); }  // FS-14: move-out and back, as a story mod does
+                else return "WRONG: unknown line " + mode;
+                return "armed: " + mode + " on " + s.FullName + (mode == "level" || mode == "travel" || mode == "story" ? ", parked after the call " + FpAsleep(s) : "");
+            }
+            Sim t = sFscSim;
+            if (t == null) return "WRONG: no parked Sim for " + mode + " (the forced go-far did not park)";
+            bool left = !FpAsleep(t) && !Fp.Parked(t.SimDescription.SimDescriptionId), ok;
+            string res;
+            if (mode == "timer") { ok = sFscFire >= 0 && !sFscFireParked && sFscFire - sFscDue <= kFhsLateTicks && k[kFhs + 3] > sFscBase; res = "fired " + (sFscFire >= 0) + " late " + (sFscFire - sFscDue) + " ticks, parked at the fire " + sFscFireParked + ", wakes " + (k[kFhs + 3] - sFscBase); }
+            else if (mode == "level") { ok = k[kFhs + 5] > sFscBase; res = "level wakes " + (k[kFhs + 5] - sFscBase); }
+            else if (mode == "push") { ok = Fp.Foreign > sFscBase; res = "foreign wakes " + (Fp.Foreign - sFscBase); }
+            else if (mode == "camera" || mode == "follow" || mode == "contact")
+            {
+                ok = k[kFsl + 1] > sFscBase; res = "observed go-lives " + (k[kFsl + 1] - sFscBase);
+                if (sFscChat != null) { try { Sim.ActiveActor.InteractionQueue.CancelInteraction(sFscChat, false); } catch (Exception) { } sFscChat = null; }
+                if (mode == "follow") Camera.UnlockFromSim();
+            }
+            else if (mode == "story") { ok = k[kFsn + 2] + k[kFsn + 3] > sFscBase && k[kFsn + 8] == 0 && k[kFsn + 9] == 0; res = "story wakes " + (k[kFsn + 2] + k[kFsn + 3] - sFscBase) + ", ownerConflict [4917] " + k[kFsn + 8] + ", errors [4918] " + k[kFsn + 9] + ", household kept " + (t.SimDescription.Household != null); }
+            else if (mode == "travel") { ok = k[kFsl + 2] > sFscBase && Fp.Count == 0; res = "travel flushes " + (k[kFsl + 2] - sFscBase) + ", parked now " + Fp.Count; }
+            else return "WRONG: unknown line " + mode;
+            bool whole = FscWhole(out why);
+            return (ok && left && whole ? "as expected: " : "WRONG: ") + mode + ": " + t.FullName + " left the park " + left + ", " + res + "; " + why;
+        }
+    }
+}

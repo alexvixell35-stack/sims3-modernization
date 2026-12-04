@@ -765,6 +765,11 @@ namespace Ts3Fixes
         }
 
         // ---- §12 sidecar lines of the far-Sim machine (docs/343 §3.2 format; ids and ticks as decimal strings) ----
+        // W: the world block header and DT-1's record header; carries the seed so a replay uses the recorded one (RX-5).
+        public static string WLine(string world, long ticks, int sims, ulong seed)
+        {
+            return "{\"t\":\"W\",\"w\":\"" + world + "\",\"ticks\":\"" + ticks + "\",\"sims\":" + sims + ",\"seed\":\"" + seed.ToString("x16") + "\",\"mv\":{\"fs\":" + kModelVersion + "}}";
+        }
         public static string SLine(Rec r)
         {
             return "{\"t\":\"S\",\"id\":\"" + r.Id + "\",\"st\":\"" + kStateName[r.State] + "\",\"ti\":" + r.Ti + ",\"c\":{\"ep\":" + r.Ep + ",\"rev\":" + r.Rev + "}}";

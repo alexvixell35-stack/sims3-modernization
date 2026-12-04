@@ -9,6 +9,7 @@ import { join, resolve } from 'node:path';
 
 const ROOT = resolve(import.meta.dirname, '..', '..', '..');
 const SRC = join(ROOT, 'mods', 'ts3fixes', 'src', 'FarSimModel.cs');
+const SEED = join(ROOT, 'mods', 'ts3fixes', 'src', 'FarSeedCore.cs');  // RX-5 world seed (FO's file): same D9 rule
 
 // D9: one regex, tested against lines it must and must not match before it reads the source.
 const D9 = /\b(RandomUtil|RandomGen|new\s+Random\b|DateTime|Stopwatch|StopWatch|Environment\.TickCount|Hashtable|float|double)\b|Dictionary<\s*(?!u?int\b|u?long\b|string\b)/;
@@ -38,13 +39,17 @@ const d9Cases = {
 let bad = 0;
 for (const l of d9Cases.match) if (!D9.test(l)) { bad++; console.log(`FAIL D9 regex must match: ${l.trim()}`); }
 for (const l of d9Cases.noMatch) if (D9.test(l)) { bad++; console.log(`FAIL D9 regex must not match: ${l.trim()}`); }
-const hits = readFileSync(SRC, 'utf8').split(/\r?\n/).map((l, i) => [i + 1, l] as const).filter(([, l]) => D9.test(l));
-for (const [n, l] of hits) { bad++; console.log(`FAIL D9 FarSimModel.cs:${n}: ${l.trim()}`); }
-console.log(`farsim D9: ${d9Cases.match.length + d9Cases.noMatch.length} regex cases, ${hits.length} hits in FarSimModel.cs`);
+let hits = 0;
+for (const f of [SRC, SEED]) {
+  const h = readFileSync(f, 'utf8').split(/\r?\n/).map((l, i) => [i + 1, l] as const).filter(([, l]) => D9.test(l));
+  for (const [n, l] of h) { bad++; console.log(`FAIL D9 ${f.split(/[\\/]/).pop()}:${n}: ${l.trim()}`); }
+  hits += h.length;
+}
+console.log(`farsim D9: ${d9Cases.match.length + d9Cases.noMatch.length} regex cases, ${hits} hits in FarSimModel.cs + FarSeedCore.cs`);
 
 const out = join(ROOT, 'build', 'selftest');
 mkdirSync(out, { recursive: true });
 const exe = join(out, 'farsim-test.exe');
-execFileSync(CSC, ['/nologo', '/optimize+', '/platform:x86', '/langversion:5', `/out:${exe}`, join(import.meta.dirname, 'FarSimTest.cs'), SRC], { stdio: 'inherit' });
+execFileSync(CSC, ['/nologo', '/optimize+', '/platform:x86', '/langversion:5', `/out:${exe}`, join(import.meta.dirname, 'FarSimTest.cs'), SRC, SEED], { stdio: 'inherit' });
 execFileSync(exe, [], { stdio: 'inherit' });
 if (bad) process.exit(1);

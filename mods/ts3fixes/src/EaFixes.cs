@@ -120,6 +120,8 @@ namespace Ts3Fixes
             ApplyViewerRideHooks();  // UnseenViewers.cs, docs/335 viewerridehooks
             ApplyFarHold();  // FarHold.cs + FarHub.cs, docs/358 (farhold, off)
             ApplyFarHoldSims();  // FarHoldSims.cs, FS-8 (farhold): Sim hold, level-change guard
+            ApplyFarSimLive();  // FarSimLive.cs, FS-9: observation hooks, travel flush (far machine only)
+            ApplyFarSimNraas();  // FarSimNraas.cs, FS-14 (farsimnraas): story entry points wake a far Sim first
             ApplyFarObj();   // FarObj.cs, docs/358 (farobj / farobjlight, off): after doorprivacynull, so a skipped door update skips its copy too
             ApplyPoolNoLane();  // PoolNoLane.cs
             ApplyAutonomyFailCooldown();  // AutonomyFailCooldown.cs

@@ -428,7 +428,7 @@ namespace Ts3Fixes
             ApplyRummageBcast();   // docs/611 Â§4 (LotCallbacks80.cs)
             ApplyStairWaitEnd();   // docs/612 Â§2 (StairDup82.cs)
             ApplyPrivacyRoom();   // PrivacyRoom.cs
-            ApplyPrivacyShoo();   // PrivacyShoo.cs (docs/686 §49)
+            ApplyPrivacyShoo();   // PrivacyShoo.cs (docs/686 ï¿½49)
             ApplyCompatPrecedence();   // docs/328 Â§7 (CompatResolve.cs): our cleanupvfx / lifeguardquit / stairwaitend on mod overrides that skip the game's method
             ApplySimDisposeLink();   // docs/612 Â§3 (StairDup82.cs)
             ApplyRhExitUnseen();   // docs/613 Â§2 (StuckJobs83.cs)
@@ -1524,6 +1524,11 @@ namespace Ts3Fixes
         // [2412-2414] cookclicklistener (CookClickListener.cs, docs/546 Â§17): clicked-object listeners of destroyed servings removed / ObjectDisposed handlers unhooked from the original object / errors.
         // [5124-5127] owresethidden (OverwatchNotice.cs, docs/552 sec 13): Overwatch resets re-placed out of a hidden/closed room after the reset (backstop) / still bad after EA's placement / errors / landing predicted bad with the switch off.
         // [5140-5141] owresethidden: Overwatch reset destinations replaced before the reset (prevented) / hiddenroomnpc daily tries restarted for an Overwatch re-trap (HiddenRoom.cs).
+        // [4909-4919] farsimnraas (FarSimNraas.cs, FS-14 of docs/340): NRaas StoryProgression loaded / its manager types found / wakes before a household add / remove / job join / job leave / age-up / touches with the switch off / must be 0: ownerConflict, errors / compat stand-downs.
+        // [5300-5309] farsimring (FarSimRing.cs, FS-11 of docs/340): near scans / ring go-lives / jumps / late on screen (0) / budget over (0) / parks deferred by the go-far budget / grid entries / farsimplace moves / moves refused / flap since start (0).
+        // [6040-6059] farsimt4 (FarSimT4.cs, FS-16 of docs/340, pending RX-9 sign-off): held now / demotes / rebuilds / wakes before a career level change, a due alarm, a story entry, approach, flush, scope or age / P4 built by another path / must be 0: conflict, left at save, errors, off home lot / demotes refused / of them player scope / fallback rebuilds / save flushes.
+        // [5230-5239] far-Sim correctness checks (FarSimCorrect.cs, FS-10 of docs/340, harness only): forced go-fars / forced refused / line checks passed / failed / test alarms fired / of those with the owner still parked (must be 0) / spare.
+        // [5211-5219] far-Sim observation hooks and drift live (FarSimLive.cs, FS-9 of docs/340): observation requests queued / observed go-lives requested / travel flushes / motive phases written at a park / drift pairs written / drift pairs skipped, a side in scope (EP7) / drift cut to keep the state / must be 0: driftHousehold, errors and dropped requests.
         // [5200-5210] farhold Sim hold (FarHoldSims.cs, FS-8 of docs/340): holds / refused player / refused off / wakes before a Sim alarm / a description alarm / a level change / on a push / must be 0: late fires, errors / walk nodes / held now.
         // [5170-5179] farsimt3 park point (FarSimPark.cs, FS-7 of docs/340): parked now / parks / would park, hold refused (T4 gate) / park-point waits / goFarAborted / go-lives at the resume / goLiveFallback / must be 0: goLiveReset, GF6, wake timeouts / restore check failures / foreign wakes.
         // [5160-5169] farsimt3 (FarSimOwn.cs, FS-6 of docs/340): owned now / claims / releases / second claims (0) / household owned (0) / foreign releases refused (0) / half built (0) / dwell restarts / clamp events / T2 hand-off tier Sims at the last pass.
@@ -1720,7 +1725,7 @@ namespace Ts3Fixes
         // [1662-1668] viewerridehooks (docs/335, UnseenViewers.cs): see the list there
         // [4870-4879] farobjapply, FO-7 apply at promote (FarApply.cs, docs/358 section 12); list in that file
         // [5192-5199] far-object save flush, sidecar block, history ring, farobjlotshadow (FarSidecar.cs, docs/358 section 10, FO-5); list in that file
-        // [5180-5191] farobjlot, FarParked (FarObj.cs, docs/358 §9, FO-4); list in that file
+        // [5180-5191] farobjlot, FarParked (FarObj.cs, docs/358 ï¿½9, FO-4); list in that file
         // [1834-1897] far features (docs/358): [1834-1847] farhold (FarHold.cs), [1848-1855] farhub (FarHub.cs), [1856-1897] farobj FarLight (FarObj.cs); lists in those files
         // One size for every slot a fix may take (maintainer slots below 2000, contributor ranges up to 3999 since 2026-11-17, then
         // the contributor block 4000-4199, docs/registry.md), so a new fix never needs the array resized by hand.
@@ -1883,12 +1888,12 @@ namespace Ts3Fixes
         // [5250-5255] followveh (FollowVeh.cs, docs/886): deleted followers dropped / trips fixed / trips left with no follower /
         // trips with a deleted follower seen while off / household trips left alone (followvehhh off) / errors.
         // [5120-5123] castfill (CastFill.cs, docs/875; reserved 2026-11-29 after lanewaitspot 5110-5119): fills run by the hook / tiles added / yields / debug-only name builds skipped
-        // [5110-5116] lanewaitspot (LaneWaitSpot.cs, docs/686 §49; 5117-5119 spare): lane waits whose waiting-spot walk had a failed plan / waited where they
+        // [5110-5116] lanewaitspot (LaneWaitSpot.cs, docs/686 ï¿½49; 5117-5119 spare): lane waits whose waiting-spot walk had a failed plan / waited where they
         // stood (on) / would (off) / exempt (household without lanewaitspothh) / of the waits in place: got the lane / gave up / errors.
         // [5142-5149] farsurface (FarSurface.cs, docs/900 FX-1; reserved by hand 2026-12-04, free in source, registry, reservations and open PRs):
         // calls answered / "not available" / park refusals by scope / callbacks registered / callbacks dropped / wrong-thread calls /
         // version mismatches reported by a caller / errors (must be 0).
-        const int kCounterSlots = 5320;  // 5142-5149 farsurface (docs/900 FX-1); 5220-5227 rhimportcache (#819, docs/692); 5310-5319 dnpsubjzero (#832, docs/695); 5124-5127, 5140-5141 owresethidden (#806, below 5260), 5128-5139 rhexitshare (#805); 5260: followveh 5250-5259 (post/followveh-1202); 4960 from #752 (nextplan 4940-4959); 5110: doorseat 4980-4999, sinkfree 5000-5019 and 5080-5089, seatclash 5020-5039, fridgeshare 5040-5059, mopclaim 5060-5079, familybath 5090-5099, cleandefer 5100-5109 (other branches)
+        const int kCounterSlots = 6200;  // 6040-6059 farsimt4 (FS-16, FarSimT4.cs); 5142-5149 farsurface (docs/900 FX-1); 5220-5227 rhimportcache (#819, docs/692); 5310-5319 dnpsubjzero (#832, docs/695); 5124-5127, 5140-5141 owresethidden (#806, below 5260), 5128-5139 rhexitshare (#805); 5260: followveh 5250-5259 (post/followveh-1202); 4960 from #752 (nextplan 4940-4959); 5110: doorseat 4980-4999, sinkfree 5000-5019 and 5080-5089, seatclash 5020-5039, fridgeshare 5040-5059, mopclaim 5060-5079, familybath 5090-5099, cleandefer 5100-5109 (other branches)
         // [5090-5099] familybath (FamilyBath.cs, docs/686 Â§44; reserved 2026-11-27): household members let in / would / joined Sim accepted /
         // modest / not family / door locked by the player / let in on screen / errors / lines / planner asks answered open.
         // [4590-4595] readwalk (ReadWalk.cs, docs/686 Â§22): walks to the sit slot instead of the 3-5 m walk / while the child gets in / would, off /
@@ -2096,7 +2101,7 @@ namespace Ts3Fixes
                 case "castfill": return Instantiator.kCastFill;
                 case "cartrip": return Instantiator.kCarTrip;  // CarTrip.cs (docs/693): an unseen NPC's car drive ended mid-trip at the leg end, EA's get-out follows, off
                 case "cartriplog": return Instantiator.kCarTripLog;  // CarTrip.cs: measure NPC drives, count what cartrip would cut, off
-                case "lanewaitspot": return Instantiator.kLaneWaitSpot;  // LaneWaitSpot.cs (docs/686 §49): a lane wait whose waiting-spot walk has a failed plan waits where the Sim stands instead of failing the route
+                case "lanewaitspot": return Instantiator.kLaneWaitSpot;  // LaneWaitSpot.cs (docs/686 ï¿½49): a lane wait whose waiting-spot walk has a failed plan waits where the Sim stands instead of failing the route
                 case "lanewaitspothh": return Instantiator.kLaneWaitSpotHousehold;  // LaneWaitSpot.cs: lanewaitspot for household and selected Sims too
                 case "spatialcache": return Instantiator.kSpatialCache;
                 case "routablecache": return Instantiator.kRoutableCache;
@@ -2601,7 +2606,7 @@ namespace Ts3Fixes
                 case "stairwaitend": return Instantiator.kStairWaitEnd;  // docs/612 Â§2 (StairDup82.cs), EA bug fix, off
                 case "privacyroom": return Instantiator.kPrivacyRoom;  // PrivacyRoom.cs, EA bug fix, ON (2026-11-29 decision)
                 case "bathroomwait": return Instantiator.kBathroomWait;  // BathroomWait.cs, ON (2026-11-29 decision)
-                case "privacyshoo": return Instantiator.kPrivacyShoo;  // PrivacyShoo.cs (docs/686 §49), EA bug fix, NPC shooers, off
+                case "privacyshoo": return Instantiator.kPrivacyShoo;  // PrivacyShoo.cs (docs/686 ï¿½49), EA bug fix, NPC shooers, off
                 case "privacyshoohh": return Instantiator.kPrivacyShooHousehold;  // PrivacyShoo.cs, household and selected shooers too, off
                 case "privacyshoolog": return Instantiator.kPrivacyShooLog;  // PrivacyShoo.cs, one line per room clearing, off
                 case "fridgeline": return Instantiator.kFridgeLine;  // FridgeBusy.cs, NPCs, ON (#738)
@@ -3100,7 +3105,7 @@ namespace Ts3Fixes
                 case "farobj": return Instantiator.kFarObj;  // docs/358, off
                 case "farobjlight": return Instantiator.kFarObjLight;  // docs/358, off
                 case "farobjshadow": return Instantiator.kFarObjShadow;  // docs/358 diagnostic, off
-                case "farobjlot": return Instantiator.kFarObjLot;  // docs/358 §9 (FO-4), off
+                case "farobjlot": return Instantiator.kFarObjLot;  // docs/358 ï¿½9 (FO-4), off
                 case "farobjapply": return Instantiator.kFarObjApply;  // docs/358 section 12 (FO-7), off
                 case "farobjlotshadow": return Instantiator.kFarObjLotShadow;  // docs/358 section 10 (FO-5) diagnostic, off
                 case "farobjpulseprobe": return Instantiator.kFarObjPulseProbe;  // docs/358 diagnostic, off

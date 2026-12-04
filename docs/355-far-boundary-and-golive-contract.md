@@ -451,6 +451,117 @@ Open for the owner:
 - The in-game repros hold an NPC with a row only (no FS-7 park: that needs FS-10's forced go-far). The walk, the wake
   and the release are the same code; the park and unpark path itself is covered offline by `tools/selftest/farsimpark`.
 
+### 8.3 Decisions taken by FS-9 (2026-12-04; the owner may override each)
+
+FS-9 builds the observation hooks and drift live in `FarSimLive.cs` / `FarSimLiveCore.cs`, no new switch (the far
+machine's switches, all default off; drift only with `farsimdrift`). Counters 5211-5219 (docs/registry.md).
+
+| # | Decision | Basis |
+|---|---|---|
+| Sites | `Camera.FocusOnSim` (the 6-argument overload the other three call) and `Camera.FollowSim(Sim, bool)` (U8), `MapTag.ClickedOn` and `NPCSimMapTag.ClickedOn` (U6; the override does not call the base), the `HudModel.CurrentRelationships` getter (U1, every row of the returned list), and a household Sim adding an interaction whose target is a parked Sim (QueueWake's existing `OnAddedToQueue` swap, one line in `FpPushed`). Six new swaps, rows in `docs/data/swap-stack-audit.csv` | docs/342 §3-4 [verified sites]; `FollowSim`, `ClickedOn` bodies [verified, decompiled] |
+| Not hooked | U5 pickers (19 call sites): a picked far Sim gets an EA push or a household interaction, both wake it (FS-8 `eaPush`, the contact line above). U7 selection: a selected Sim is selected scope, so the per-frame scope poll (EP6) promotes it in the frame the restore queue runs; no swap on `PlumbBob.DoSelectActor`, which HitchCause swaps only in diagnostic builds | docs/345 §5.3 scope rule |
+| Timing | A hook only queues the id. The far task drains the queue after the scope poll, in id order: T2 (pending) or T15 (far) with reason `observed`, then FS-7's restore at once (forced reason). The Sim is unhidden one frame after EA's camera code read it; stage 2a never moves a parked object, so that read is right, and line 2 accepts the on-screen restore for `observed`. While paused nothing drains (docs/345 §11, no go-live while paused) | docs/355 §8.1 line 2 |
+| Travel | `GameStates.StopOperationsThatCannotTravel`, the first call of `TravelToVacationWorld`, unparks every parked Sim before EA's travel save (as the save flush). That it is the first step of every travel entry is [inferred] | `TravelToVacationWorld` [verified, decompiled] |
+| Motives | At the park (after T4) a motive with an auto-satisfy curve that EA has not phased (`AutoUpdated` false) gets the snapshot's seeded phase in `MotiveTimeDelta`, `AutoUpdated` true. EA's first update after the go-live then takes the curve at the model's phase instead of a `RandomUtil` draw. No motive value is written; docs/345 §16 Q6 (write access) is answered: both are public fields | `Motive.Update`, `AutoSatisfyMotive` [verified, decompiled]; docs/910 §2.4 |
+| Drift | At each restore (before the checks) and at the save / travel flush: every snapshot pair whose other side is far gets the model drift of the midnights both spent far (not the go-far day, so a pair never counts a midnight twice across restores), `RelDriftDay` with the lower id's episode, the per-stretch cap 15, at most 14 days; cut so `CalculateLTRState` keeps the current state; written with `SetLiking(current + delta)` on the existing relationship. The pair then leaves the other side's snapshot (one write per pair). Never a pair with a player side (IsPlayerSim / IsPlayerDesc on both, again at the write), never a pet pair (EA's pet best-friend check draws from `RandomUtil`) | docs/345 §6.4, docs/347 §1.1-1.2 [verified setter and state check]; offline `tools/selftest/farsimlive` |
+| Line 5 | The check now fails on a drift write that reached a player pair (`driftHousehold`, counter 5218, also the machine's `CDriftHousehold`, which stands the machine down) instead of on any drift write | docs/345 §6.4 |
+| Not built | Skill drift (shadow only until docs/347 I-616-3), career drift (needs FarWork, not built), the move to the place of `F(t)` (FS-11 place grid) | §8.1 line 2, §8.2 |
+
+Open for the owner:
+
+- Place: a restored Sim stands where EA's routing left it, not at the place of `F(t)`. Should FS-9's restore already move
+  it (EA placement on the model's lot, out of view), or does that wait for FS-11's place grid as decided in §8.1?
+- Drift counts only midnights both sides spent far (the shadow counts the go-far day too). docs/910 §4 item 3 found model
+  drift too high on IP; this halves short stretches. Keep, or match the shadow's rule?
+- The relationship-panel hook promotes every listed far Sim while the panel is open (docs/342 decision 8). Should a
+  listed Sim also be held live while the panel stays open (B4), or is the dwell enough?
+
+### 8.4 Decisions taken by FS-10 (2026-12-04; the owner may override each)
+
+| # | Decision | Basis |
+|---|---|---|
+| Forced go-far | `FarSimCorrectCheck "force-arm N"`: the N lowest-id NPCs that are eligible (GF1), outside rabbit holes and farther than R_far from every viewer point of the last pass get their dwell clock moved back by `FarDwellMin` and their queue cancelled (as `setup_sims`); then the machine's own T1. GF2-GF7, the snapshot, the hold and the park run unchanged on each Sim's task. No `far_force_far` console command: the harness calls the check by `reflect_call` | §5 test hooks |
+| Lines | One repro per line on the lowest-id parked Sim not used before: timer (`farsim-fs10-timer`), level change, EA push (`Sim.MakeSimGoHome`), camera fly-to (`Camera.FocusOnSim`), camera follow (`Camera.FollowSim`, unlocked after; `farsim-fs10-follow` replaces the selection line: `PlumbBob.ForceSelectActor` on an NPC runs EA's `CheckForChangeInActiveHousehold`, which switches the active household, calls `OnBecameUnselectable` on its Sims and marks the NPC household protected [verified, decompiled `PlumbBob.DoSelectActor`]; selection is covered by the scope poll only), household contact (the active Sim adds Chat), travel (the hook's body; EA's travel is not run), drift (`farsimdrift`, ~7 min at speed 3, then the travel flush), save + reload (`farsim-fs10-save-rt`). Each check: the Sim left the park, the line's counter moved, every must-be-0 counter is 0 | §4 lines 1-8 |
+| Not built | `far_fail` (G2 / C8: FS-7's `FailStep` covers the park offline and in `farsim-gf5-abort`), `far_hold_add` (the timer line adds its own alarm), C1 / C2 / C3 / C7 jobs and B1-B6 (FS-11 boundary), G1 / G3 / G4 in game | - |
+| Save compare | No byte compare in the queue: two saves of a running town always differ. The round trip checks the reload in game; `node tools/harness/save-diff.ts FS10-RT-Off FS10-RT-On` by hand must show no resource type only in the on save | - |
+
+### 8.5 Decisions taken by FS-11 (2026-12-04; the owner may override each)
+
+FS-11 builds §2.1-2.3, §2.6, §2.7 and line 7 in `FarSimRing.cs` / `FarSimRingCore.cs` under `farsimring` (default off,
+needs the live driver), and the place move under `farsimplace` (default off). Counters 5300-5309 (docs/registry.md).
+
+| # | Decision | Basis |
+|---|---|---|
+| Viewers | Sampled every far frame (camera target, camera position, every household Sim), speed over the last 4 steps in real ms (`Environment.TickCount`, the only real-time input, §2.2) | §2.1, §2.3 |
+| Near scan | When a viewer moved `NearStepM` 20 from its anchor, at a jump, and once per `BoundaryPassMin`. Grid of 64 m cells over parked Sims only (their object never moves in stage 2a); it is re-synced from the park table whenever the park count or the park total changes, so no exit path needs a hook. A `GoFarPending` Sim (EA's, it moves) is tested by its current position: inside the ring it takes T2 reason `ring`, which restarts its dwell | §2.2 |
+| Ring | `RingMinM` is FS-6's `RingCm` (25, clamped there); lead = speed x `RingLeadMs` 2000, capped at `LeadMax = R_far - GapM - R_live - RingMinM`, so no near hit lies within 50 m of `R_far`. With FS-6's `FarDwellMin >= FlapWindowMin + BoundaryPassMin` this is the §2.5 proof; offline the same sweep without the clamp flaps (`tools/selftest/farsimring`) | §2.3, §2.5 |
+| Jump | A step of `JumpM` 150 in one sample: speed 0 for 4 samples, scan at once; hits restore with reason `observed` (priority 0, line 2's out-of-view rule as for observed), since the model has no `jump` reason and adding one changes the trace format | §2.7 |
+| Spread queue | Budgeted reasons (near, ring, trigger, due, visit) restore in TTV order, ties by id, at most `GoLiveOpsPerFrame` 4 a far frame; forced reasons at once. Parks: at most `GoFarOpsPerFrame` 4 a frame, the rest wait for their next idle pass (counter 5305). Keys through `FarSimShadow "set <key> <n>"` | §2.6, line 7 |
+| Place move | `farsimplace`: a restore that passed lines 1-6 moves the Sim, still hidden and asleep, to the lot of `F(t)` with `GlobalFunctions.PlaceAtGoodLocation` (EA's `World.FindGoodLocation` then `SetPosition` / `SetForward` [verified, decompiled]); refused for a world lot, a lot a household owns (`Lot.Household` set, which includes the Sim's own home: FarHome Sims are never moved), a viewer or household-Sim lot, a lot inside the ring, or a Sim on screen. No route push (line 3 allows only `VisitLot`). What EA does with a sleeping hidden Sim that was moved is [inferred] | §8.1 line 2, §2.8 rule 3 |
+| Repros | `farsim-fs11-sweep` (the camera lerps onto the parked Sims and home 4 times, waits past the dwell, sweeps again; flap 0, late on screen 0, budget over 0), `farsim-fs11-place`. B1-B6 are not separate jobs: B1 / B2 are the sweep, B5 is `farsim-own-clamp` (FS-6) | §5.2 |
+
+Open for the owner:
+
+- Place move onto the Sim's own home lot: the rule "never a lot a household owns" refuses it, so a FarHome Sim is never moved. Allow the
+  Sim's own NPC household's lot?
+- Jumps restore with reason `observed`; a `jump` reason in the model (and the trace) would keep the two apart. Worth a model version bump?
+- Real camera speeds (§8 P6) still unmeasured: `RingLeadMs` 2000 and `NearStepM` 20 are first values.
+
+### 8.6 Decisions taken by FS-14 (2026-12-04; the owner may override each)
+
+FS-14 builds NRaas StoryProgression precedence in `FarSimNraas.cs` / `FarSimNraasCore.cs` under `farsimnraas` (default
+off). Counters 4909-4919 (docs/registry.md).
+
+| # | Decision | Basis |
+|---|---|---|
+| Precedence | **The Sim wakes first; the action never waits.** A story action that reaches a held or parked Sim makes it leave the park through FS-7's restore (T15 `eaPush`, forced, outside the budget) before EA's body runs; the action then runs on a live EA-owned Sim. A wait would need a deferred-action queue inside NRaas's own flow (not ours to patch) and would leave a parked Sim exposed to whatever runs next. StoryProgression never takes a row (§5.3 `modOwned` is not used) | docs/324 §4 decision 4 ("promotes it first ... the scenario then runs on a real Sim"), docs/347 §3.1 ("promote first, then let it run"), docs/345 §5.3 |
+| Already covered | Interaction pushes (SP's `ManagerSituation` push helpers end in EA's queue: FS-8 `eaPush`), alarms of the Sim or its description (EA's ageing and go-to-work: Hook A), career level changes (FS-8), `ManagerSim.Instantiate` / `PushVisit` (stage 2a keeps the object, so they build nothing), a destroy (FS-7 T24: the park loop's `finally`, `FsGonePoll`). Additive writers (relationships, skills, funds, `JobPerformanceScenario`): no hook (docs/347 §3.3) | §8.1, §8.2, §8.3 |
+| Added | EA entry points that EA's and NRaas's story progression both reach; no NRaas method is patched: `Household.Add` (move-in, marriage, adoption; DoorGen's swap), `Household.Remove(SimDescription,bool)` (move-out, split, death; doorlockowner's swap), `CareerManager.AcquireOccupation` (job join; sppensionprompt's swap), `Career.LeaveJob` (quit, fired, retire; leavejobdispose's swap), `AgeUp.Execute` (every age-up of a Sim with a body; one new swap, row in `docs/data/swap-stack-audit.csv`). One line each, before EA's body; cost one set lookup while nothing is parked | `Household.Add` / `Remove`, `AgeUp.Execute` [verified, decompiled]; that SP calls these [inferred: docs/347 §3.1, its managers go through EA's household and occupation calls] |
+| Detection | Assembly `NRaasStoryProgression` and the types `ManagerSim`, `ManagerHousehold`, `ManagerSituation` (`NRaas.StoryProgressionSpace.Managers`), by name at the first machine start; no reference. Found types are logged and counted (4910); missing names change nothing, since the guard sits on EA's methods | names [verified, docs/data/nraas-source-map.csv] |
+| Switch off | No wake; a touch on a parked Sim is counted (4916, read). With StoryProgression loaded and `farsimnraas` off, the machine stands down at its start (docs/345 §14 compat rule: logged once, counter 4919, not `farsimStoodDown`) | docs/345 §14 |
+| `ownerConflict` | A touch that finds the Sim still parked after the wake (4917) adds to the machine's `COwnerConflict`, so the next audit stands the machine down. Must be 0 | docs/345 §13.3 V1 |
+| Repro | `farsim-fs14-story`: `force-arm 4`, then `Household.Remove` and `Household.Add` of the lowest-id parked Sim whose household has 2 or more members; the Sim leaves the park before EA's Remove body. No NPC is selected (§8.4) | - |
+
+Open for the owner:
+
+- Other job entry points (`Occupation.AssignOccupation`, `CareerManager.AssignJob` / `AssignSchool`) are not guarded: a
+  job assigned that way to a parked Sim counts nothing. Which ones does StoryProgression's job finder call?
+- Situations SP starts (`PushGathering`, `PushMeetUp`) assign roles before their first push; the push wakes the Sim, so
+  the role is set on a parked Sim for a moment. Guard `SituationComponent.AssignRole` too?
+- EA's own story progression goes through the same guard (FS-15 runs both nights).
+
+### 8.7 Decisions taken by FS-16 (2026-12-04; PENDING RX-9 SIGN-OFF; the owner may override each)
+
+FS-16 builds the T4 placeholder (docs/324 T4, the Sim half of lazy instantiation, docs/340 §6.5) in `FarSimT4.cs` /
+`FarSimT4Core.cs` under `farsimt4` (default off; it also needs `farsim`, `farsimt3` and `farhold` on and
+`farsimshadow` off). RX-9 (docs/922 §4, branch `research/rx5-rx9-1204`) is an unsigned draft: nothing here may turn on
+before the owner signs it. Counters 6040-6059 (docs/registry.md). Built, NOT RUN.
+
+| # | Decision | Basis |
+|---|---|---|
+| What is held | The `SimDescription` (EA keeps it), EA's own `Sim.Placeholder` (base class, object `SimPlaceholder`, P1) at the Sim's spot on its home lot with the description in its field, and our runtime record: description ref, placeholder ref, last position, tick held. No sidecar line: nothing a load needs (every placeholder is rebuilt before a save) | docs/349 §1.3-1.4 [verified, decompiled `Sim.Placeholder`] |
+| Demote | Only a Sim FS-7 has parked and asleep, in `FarHome`, standing on its home lot (P3), past R_far + 50 m and not on screen, after 30 sim-min. EA's `DoDematerialize` loop waits until the Sim is idle and standing; a parked Sim already is, so its tail runs inline on the shadow task: `CreatePlaceholder(sim)`, the description field set as `RunDematerialize` does (reflection on `mSimDescription`), FS-7's marks undone and the FS-8 row released while the object id is valid, `Sim.Destroy`. No EA one-shot task: a save inside its 60-tick sleep would leave vanilla a placeholder nobody rebuilds. One demote a frame | P1, P2; one-shot saved [inferred from docs/242 task stacks] |
+| Model | The model sees T24 (gone, counted in `gone`): it holds ids of Sim objects only. FS-16 owns the T4 Sim until the rebuild; the next boundary pass finds the rebuilt Sim as `Live` | docs/345 T24 |
+| Rebuild | EA's `Placeholder.Rematerialize`: `SimDescription.Instantiate(Position)`, facing, `AttemptToPutInSafeLocation(false)`, outfit, then the placeholder destroys itself (P5). If our placeholder object was destroyed by someone else: the same `Instantiate` at the last position (counted 6056) | [verified, decompiled] |
+| Wake first | Before EA's code runs: every career level-change entry (FS-8's `PromoteIfShould`, `DemoteSim`, `XpBasedCareer.LevelUp` swaps), a due alarm owned by the description or its occupation (FS-8's Hook A: go-to-work, work-day end, ageing; rebuilt right after the read-only walk, before EA's `Simulate`), every FS-14 story entry (`Household.Add` / `Remove`, job join / leave, `AgeUp.Execute`). No new swap | docs/922 §4.3 rule 1; docs/901 §3.2; reach of death into `Household.Remove` / `Career.LeaveJob` [inferred] |
+| Never demoted | Household, selected, unknown scope (`IsPlayerSim`, `FsExcl` scope first; HouseholdToo not read); elders (P6) and teens or younger (M1 prom); `Medical` and `LawEnforcement` careers (C-a, C-c, W-1, W-2: the work-day-end, death-cleanup and beeper sites); every `FsExcl` reason (pregnant P7, situation, service, ties, timed buff) | docs/349 §1.4, §2.3 |
+| Frame rebuild | Inside R_far of a viewer point or the placeholder on screen (2 a frame), the description joined the active household, aged out of young adult / adult, or became invalid. P4: a Sim built by any other path (household switch, moving, prom, NRaas) drops our record and destroys our placeholder | P4, M1-M3 |
+| Save | Every placeholder is rebuilt in the save hook before `OptionsModel.SaveGame` writes, and at the travel flush; the `.sims3` holds plain EA Sims and no placeholder of ours. A description left with no Sim counts 6051 (must be 0). Switch off: rebuilt. World quit: dropped, nothing built | docs/340 §3 L2 save rule; §8.1 P2 |
+| Repros | `farsim-fs16-placeholder` (demote, camera to the home lot, approach rebuild, the rebuilt Sim followed), `farsim-fs16-level` (`PromoteIfShould` on a placeholder), `farsim-fs16-save`, `farsim-fs16-household` (HouseholdToo=1 job); queue `fs16-1204` | - |
+
+Open for the owner:
+
+- RX-9 sign-off (docs/922 §4.3) before any ON, and RX-2b (NRaas walks) is still missing from it.
+- `SocialComponent.FindSimsOfRelationshipType` (docs/922 §4.3 rule 4, O3): its 13 sites are not read; a far friend in
+  T4 is absent from those lists.
+- The death path's reach into `Household.Remove` / `Career.LeaveJob` before the career cleanup is not read; the two
+  careers with throw sites are excluded, so only that cleanup's other careers would run on a placeholder.
+- Load: a save never holds our placeholders, so the P4 load sweep (destroy placeholders whose description has a Sim) is
+  not built; a crash cannot save one. A save through a path that skips the save hook would.
+- A placeholder misses its Sim-owned alarms and buffs (docs/349 §1.5 risk 2) and its inventory is re-seeded at the
+  rebuild (vanilla NPC age-up does the same); FS-18 owns career drift and inventory.
+
+## 9. 4x and streamed worlds
 
 - The near detector's cost follows the machine-owned places inside the scan box, not the town: a 4x world with
   the same density near the viewers costs the same.

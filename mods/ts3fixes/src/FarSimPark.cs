@@ -29,11 +29,14 @@ namespace Ts3Fixes
     //     sleeping task undoes everything in the finally (T15 / T24).
     //   - restore on the shadow task (FpFrame): checks of lines 1-6 (line 1 through FS-5's FarSimBuild), the fallback of
     //     line 8, unpark (unhide, SimUpdate back, hold released), wake; T19 after WakeTimeoutTicks 30 without a resume.
-    //     4 restores per frame for near / ring / trigger / due / visit until FS-11's budget (line 7); forced reasons at once.
+    //     4 restores per frame for near / ring / trigger / due / visit in id order; with farsimring (FS-11, FarSimRing.cs) in
+    //     TTV order, GoLiveOpsPerFrame a frame, and parks GoFarOpsPerFrame a frame (line 7); forced reasons at once.
     //   - save flush (docs/355 §3.4, P2): EA saves task stacks (docs/242), so every parked Sim is unparked and woken before
     //     EA's save; the .sims3 holds a plain live EA Sim whose woken task resumes into EA's loop. No sidecar line: model v1
     //     keeps nothing a load needs (docs/345 §9.1, after a load every Sim is Live). Never far state in the .sims3.
     //   - switch off, stand-down to empty, quit: every parked Sim unparked and woken in id order, no budget (FsReset).
+    //   - FS-9 (FarSimLive.cs): observation requests restore through this queue (reason observed, forced); the motive phase
+    //     at the park; relationship drift before each restore's checks and at the flush (line 5 counts player-pair writes).
     // Household, selected, unknown scope: GF1 (FsExcl, IsPlayerSim) and the ownership claim both refuse; HouseholdToo is
     // not read. Leaks: one park record + one Sim ref per parked Sim, one tried entry per pending episode; all dropped at
     // T18 / T19 / T24 and on FsReset.
@@ -129,6 +132,7 @@ namespace Ts3Fixes
                 int excl, bad = FpGate(me, out excl);
                 if ((bad & kGf1) != 0) { sFs.Boundary(id, now, excl, 0, false, false, false, 0); return; }  // T2; a scope reason counts farsimHhBlockedAtGoFar
                 if (bad != 0) { sFpWait++; return; }  // wait for the next idle pass (GF7)
+                if (!FrGoFarOk()) { sFpWait++; return; }  // FS-11 spread queue: this frame's parks are used up
                 if (!sFsSnap.ContainsKey(id)) FsSnapTake(me, d, id, now);  // GF4: the snapshot before the first write
                 res = Fp.Park(id, IsPlayerSim(me), FpOpsFor(me));
                 if (res == FarSimParkCore.kAborted) sFs.Forced(id, now, FM.WNoSafePoint);  // GF5: undone, then T2
@@ -144,6 +148,7 @@ namespace Ts3Fixes
             if (res != FarSimParkCore.kOk) return;
             sFpSims[id] = me;
             FpkCounters();
+            try { FslPhase(me, id); } catch (Exception) { PatchCounters()[kFsl + 8]++; }  // FS-9: the model's motive phase (FarSimLive.cs)
             FpSleep(me, id);  // yields; a ResetException passes through after the undo
         }
 
@@ -179,7 +184,7 @@ namespace Ts3Fixes
             FpOps ops = FpOpsFor(me);
             ops.Inline = true;
             if (sFs != null) sFs.Forced(id, ops.Now, FM.WEaPush);  // T15
-            int bad = FpChecks(me, id, true);
+            int bad = FpChecks(me, id, true, FslDrift(me, id, ops.Now));  // FS-9: drift before the checks (line 5)
             if (bad != 0) FpFallback(me);
             if (!Fp.Unpark(id, ops, ops.Now, bad != 0)) { sFpMust0++; Fp.Drop(id, ops); }
             bool fb;
@@ -204,7 +209,7 @@ namespace Ts3Fixes
         }
 
         // Restore checks of lines 1-6 (docs/355 §4); bits = 1 << line. inline: the Sim's own task (foreign wake).
-        static int FpChecks(Sim s, ulong id, bool inline)
+        static int FpChecks(Sim s, ulong id, bool inline, int driftBad)
         {
             FarSimParkCore.Facts f = new FarSimParkCore.Facts();
             SimDescription d = s.SimDescription;
@@ -226,6 +231,7 @@ namespace Ts3Fixes
                 f.AtWork = s.IsAtWork;
                 f.Standing = s.Posture is Sim.StandingPosture;
                 f.NoCarry = s.Parent == null;
+                f.DriftWrites = driftBad;  // FS-9: drift writes that reached a player pair (FarSimLive.FslDrift)
             }
             catch (Exception) { f.OneInstance = false; }
             int bad = Fp.Check(f);
@@ -249,6 +255,7 @@ namespace Ts3Fixes
         {
             if (Fp.Count == 0) return;
             int budget = kFpPerFrame;
+            List<KeyValuePair<long, ulong>> q = FrOn() ? new List<KeyValuePair<long, ulong>>() : null;  // FS-11: TTV order, GoLiveOpsPerFrame
             foreach (ulong id in Fp.Ids())
             {
                 FM.Rec r = sFs.Find(id);
@@ -257,9 +264,11 @@ namespace Ts3Fixes
                 if (s == null || s.HasBeenDestroyed) { Fp.Drop(id, FpOpsFor(s)); sFpSims.Remove(id); continue; }  // T24 came first (FsGonePoll)
                 if (r == null || r.State != FM.PendingLive || Fp.Woken(id)) continue;
                 bool forced = r.Why != FM.WNear && r.Why != FM.WRing && r.Why != FM.WTrigger && r.Why != FM.WDue && r.Why != FM.WVisit;
+                if (!forced && q != null) { q.Add(new KeyValuePair<long, ulong>(FrTtv(s), id)); continue; }
                 if (!forced && budget-- <= 0) continue;
                 FpRestore(s, id, now);
             }
+            if (q != null && q.Count > 0) FrRestoreQueue(q, now);
             List<ulong> late = Fp.TimedOut(now, kFpWakeTicks);
             if (late != null) foreach (ulong id in late)
             {
@@ -277,8 +286,9 @@ namespace Ts3Fixes
         static void FpRestore(Sim s, ulong id, long now)
         {
             FpOps ops = FpOpsFor(s);
-            int bad = FpChecks(s, id, false);
+            int bad = FpChecks(s, id, false, FslDrift(s, id, now));  // FS-9: drift before the checks (line 5)
             if (bad != 0) FpFallback(s);
+            else FrPlaceMove(s, id);  // FS-11 farsimplace (default off): to the lot of F(t) while hidden
             if (!Fp.Unpark(id, ops, now, bad != 0)) { sFpMust0++; Fp.Drop(id, ops); try { s.SetObjectToReset(); } catch (Exception) { } }
         }
 
@@ -308,7 +318,8 @@ namespace Ts3Fixes
         {
             try
             {
-                Sim s = ii.InstanceActor;
+                Sim s = ii.InstanceActor, t = ii.Target as Sim;
+                if (t != null && t != s && sFs != null && FpAsleep(t) && IsPlayerSim(s)) FslSeen(t);  // FS-9: a household Sim starts an interaction with a parked Sim (observed)
                 if (!FpAsleep(s)) return;
                 PatchCounters()[kFhs + 6]++;
                 Simulator.Wake(s.ObjectId, false);
@@ -320,17 +331,19 @@ namespace Ts3Fixes
         // parked Sim would be saved inside our sleep: every parked Sim is unparked and woken first (T15 flush, T18), and the
         // save holds a woken task that resumes into EA's loop after the save or the next load (P2). Re-park by the normal rules.
         static int sFpFlushes, sFpAfterFlush;  // FS-8: parked Sims left when EA saves (must be 0), read by the save check
-        static void FpSaveFlush() { if (sFpCore != null && Fp.Count != 0) FpUnparkAll(true); sFpFlushes++; sFpAfterFlush = sFpCore != null ? Fp.Count : 0; }
+        static void FpSaveFlush() { Ft4Flush(true); if (sFpCore != null && Fp.Count != 0) FpUnparkAll(true); sFpFlushes++; sFpAfterFlush = sFpCore != null ? Fp.Count : 0; }
 
         // FsReset (switch off, quit) and the save flush: every parked Sim unparked and woken, id order, no budget (docs/355 §3.4).
         static void FpUnparkAll(bool flush)
         {
+            Ft4Flush(false);  // FS-16: placeholders rebuilt first (FarSimT4.cs); world quit drops them
             if (sFpCore != null)
                 foreach (ulong id in Fp.Ids())
                 {
                     Sim s;
                     sFpSims.TryGetValue(id, out s);
                     FpOps ops = FpOpsFor(s);
+                    if (flush) FslDrift(s, id, ops.Now);  // FS-9: drift at the save or travel flush (docs/345 §6.4)
                     try { Fp.Clear(id, ops); if (!Fp.Woken(id)) ops.Wake(id); } catch (Exception) { sFpMust0++; }
                     Fp.Drop(id, ops);  // the Sim's loop then finds no record and returns into EA's loop
                     if (flush) { sFpSims.Remove(id); if (sFs != null) { sFs.Forced(id, ops.Now, FM.WFlush); FpDone(id, ops.Now, true); } }
@@ -447,7 +460,7 @@ namespace Ts3Fixes
             }
             else if (mode == "restore")
             {
-                int f0 = sFpFallback, bad = FpChecks(n, nid, false);
+                int f0 = sFpFallback, bad = FpChecks(n, nid, false, 0);
                 ok = (bad & (1 << FarSimParkCore.LOne)) != 0 && FpFallback(n) && sFpFallback == f0 + 1;
                 whole = "lines 0x" + bad.ToString("x") + " (1 not owned, 2 on screen), fallback home " + ok;
             }

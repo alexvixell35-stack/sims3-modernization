@@ -1,0 +1,373 @@
+{
+ "note": "fs10-correct-1204 (2026-12-04, written + dry-run, NOT RUN; est ~95 min game time): FS-10 of docs/340 §6.3, the correctness queue of the far-Sim chain FS-5..FS-9 (docs/355 §5). Every on arm runs farsim + farsimt3 + farhold (shadow off; drift job adds farsimdrift); the off arm of each repro is the same steps with farsimt3 + farhold off. A forced go-far (FarSimCorrectCheck force-arm: eligible NPCs farther than R_far, dwell skipped only) makes real parks, then each contract line is driven on a parked Sim: timer, level change, EA push, camera fly-to, selection, household contact, travel, drift, save + reload. Gate: every repro PASS; household counters 0 ([5218], machine household counters, household job); script errors 0; version read-back; no FAIL lines; save round trip: reload check PASS, and by hand node tools/harness/save-diff.ts FS10-RT-Off FS10-RT-On shows no resource type only in the on save. Exactly one HouseholdToo=1 job. Correctness only: run with --no-smoke. Pins: game-copy/fs10-1204/. Orchestrator: repin to a merged set once FS-9 / FS-10 land.",
+ "rewind": "auto",
+ "stopQueueOnFail": false,
+ "agentPackage": "game-copy/fs10-1204/ts3agent.package",
+ "jobs": [
+  {
+   "id": "bp-fs10-chain",
+   "note": "the FS-5..FS-8 repros on this build (one-instance guard, ownership clamps, go-far lines GF1-GF5, restore checks, held alarms, work guard, level guard, player Sims refused), off arm then on arm each, in one load. [est 30 min]",
+   "asi": "game-copy/fs10-1204/ts3native.asi",
+   "iniBase": "game-copy/fs10-1204/ts3native.ini",
+   "fixesPackage": "game-copy/fs10-1204/ts3fixes.package",
+   "pinReason": "asi + ini of the far baseline (ts3native 0.36.308-m395, asi sha256 127a3a63, ini d90ab83b, copied from game-copy/fs8-1204/) in game-copy/fs10-1204/ (a new set: fs8-1204 keeps the FS-8 queue's pinned packages); ts3fixes.package (sha256 c3624803) and ts3agent.package (739d77ab) built by build-fixes.ts / build-agent.ts from branch feature/fs9-fs10-1204 (FS-10 commit: FarSimCorrect.cs on FS-9 FarSimLive.cs)",
+   "releaseDefaults": true,
+   "save": "Baseline-BP",
+   "gameArgs": [
+    "-disablestoryprogression"
+   ],
+   "scriptErrorsMax": 0,
+   "run": {
+    "profile": {
+     "minutes": 3,
+     "seed": 12345,
+     "noSamplers": true,
+     "noProf": true,
+     "repros": [
+      {
+       "id": "farsim-dup-build",
+       "minutes": 4
+      },
+      {
+       "id": "farsim-ageup-build",
+       "minutes": 4
+      },
+      {
+       "id": "farsim-own-clamp",
+       "minutes": 4
+      },
+      {
+       "id": "farsim-gf1-scope",
+       "minutes": 4
+      },
+      {
+       "id": "farsim-gf2-own-task",
+       "minutes": 4
+      },
+      {
+       "id": "farsim-gf3-seen",
+       "minutes": 4
+      },
+      {
+       "id": "farsim-t4-gate",
+       "minutes": 4
+      },
+      {
+       "id": "farsim-gf5-abort",
+       "minutes": 4
+      },
+      {
+       "id": "farsim-golive-checks",
+       "minutes": 4
+      },
+      {
+       "id": "farhold-sim-due",
+       "minutes": 4
+      },
+      {
+       "id": "farhold-sim-retime",
+       "minutes": 4
+      },
+      {
+       "id": "farhold-sim-work",
+       "minutes": 4
+      },
+      {
+       "id": "farhold-sim-level",
+       "minutes": 4
+      },
+      {
+       "id": "farhold-sim-player",
+       "minutes": 4
+      }
+     ]
+    }
+   },
+   "timeoutMin": 50,
+   "logRequire": {
+    "^ts3native 0[.]36[.]308-m395 ": 1
+   },
+   "logForbid": {
+    "^FAIL( |$)": 0
+   },
+   "regexCases": {
+    "^ts3native 0[.]36[.]308-m395 ": {
+     "match": [
+      "ts3native 0.36.308-m395 2026-11-29 22:48:53"
+     ],
+     "noMatch": [
+      "ts3native 0.36.311-m1203m 2026-12-03 20:00:00"
+     ]
+    },
+    "^FAIL( |$)": {
+     "match": [
+      "FAIL repro farhold-sim-due: step 6"
+     ],
+     "noMatch": [
+      "farhold sim check: FAIL-safe line",
+      "OK   repro farhold-sim-due"
+     ]
+    }
+   }
+  },
+  {
+   "id": "bp-fs10-lines",
+   "note": "forced go-far, then one contract line per repro on a real park: timer due, career level change, EA push, camera fly-to, selection, household contact, travel. [est 32 min]",
+   "asi": "game-copy/fs10-1204/ts3native.asi",
+   "iniBase": "game-copy/fs10-1204/ts3native.ini",
+   "fixesPackage": "game-copy/fs10-1204/ts3fixes.package",
+   "pinReason": "asi + ini of the far baseline (ts3native 0.36.308-m395, asi sha256 127a3a63, ini d90ab83b, copied from game-copy/fs8-1204/) in game-copy/fs10-1204/ (a new set: fs8-1204 keeps the FS-8 queue's pinned packages); ts3fixes.package (sha256 c3624803) and ts3agent.package (739d77ab) built by build-fixes.ts / build-agent.ts from branch feature/fs9-fs10-1204 (FS-10 commit: FarSimCorrect.cs on FS-9 FarSimLive.cs)",
+   "releaseDefaults": true,
+   "save": "Baseline-BP",
+   "gameArgs": [
+    "-disablestoryprogression"
+   ],
+   "scriptErrorsMax": 0,
+   "run": {
+    "profile": {
+     "minutes": 3,
+     "seed": 12345,
+     "noSamplers": true,
+     "noProf": true,
+     "repros": [
+      {
+       "id": "farsim-fs10-force",
+       "minutes": 4
+      },
+      {
+       "id": "farsim-fs10-timer",
+       "minutes": 4
+      },
+      {
+       "id": "farsim-fs10-level",
+       "minutes": 4
+      },
+      {
+       "id": "farsim-fs10-push",
+       "minutes": 4
+      },
+      {
+       "id": "farsim-fs10-camera",
+       "minutes": 4
+      },
+      {
+       "id": "farsim-fs10-follow",
+       "minutes": 4
+      },
+      {
+       "id": "farsim-fs10-contact",
+       "minutes": 4
+      },
+      {
+       "id": "farsim-fs10-travel",
+       "minutes": 4
+      }
+     ]
+    }
+   },
+   "timeoutMin": 55,
+   "logRequire": {
+    "^ts3native 0[.]36[.]308-m395 ": 1
+   },
+   "logForbid": {
+    "^FAIL( |$)": 0
+   },
+   "regexCases": {
+    "^ts3native 0[.]36[.]308-m395 ": {
+     "match": [
+      "ts3native 0.36.308-m395 2026-11-29 22:48:53"
+     ],
+     "noMatch": [
+      "ts3native 0.36.311-m1203m 2026-12-03 20:00:00"
+     ]
+    },
+    "^FAIL( |$)": {
+     "match": [
+      "FAIL repro farhold-sim-due: step 6"
+     ],
+     "noMatch": [
+      "farhold sim check: FAIL-safe line",
+      "OK   repro farhold-sim-due"
+     ]
+    }
+   }
+  },
+  {
+   "id": "bp-fs10-drift",
+   "note": "farsimdrift on: 8 forced parks, about 7 min at speed 3, the travel flush applies the pair drift; [5218] driftHousehold 0. [est 12 min]",
+   "asi": "game-copy/fs10-1204/ts3native.asi",
+   "iniBase": "game-copy/fs10-1204/ts3native.ini",
+   "fixesPackage": "game-copy/fs10-1204/ts3fixes.package",
+   "pinReason": "asi + ini of the far baseline (ts3native 0.36.308-m395, asi sha256 127a3a63, ini d90ab83b, copied from game-copy/fs8-1204/) in game-copy/fs10-1204/ (a new set: fs8-1204 keeps the FS-8 queue's pinned packages); ts3fixes.package (sha256 c3624803) and ts3agent.package (739d77ab) built by build-fixes.ts / build-agent.ts from branch feature/fs9-fs10-1204 (FS-10 commit: FarSimCorrect.cs on FS-9 FarSimLive.cs)",
+   "releaseDefaults": true,
+   "save": "Baseline-BP",
+   "gameArgs": [
+    "-disablestoryprogression"
+   ],
+   "scriptErrorsMax": 0,
+   "run": {
+    "profile": {
+     "minutes": 3,
+     "seed": 12345,
+     "noSamplers": true,
+     "noProf": true,
+     "repros": [
+      {
+       "id": "farsim-fs10-drift",
+       "minutes": 12
+      }
+     ]
+    }
+   },
+   "timeoutMin": 25,
+   "logRequire": {
+    "^ts3native 0[.]36[.]308-m395 ": 1
+   },
+   "logForbid": {
+    "^FAIL( |$)": 0
+   },
+   "regexCases": {
+    "^ts3native 0[.]36[.]308-m395 ": {
+     "match": [
+      "ts3native 0.36.308-m395 2026-11-29 22:48:53"
+     ],
+     "noMatch": [
+      "ts3native 0.36.311-m1203m 2026-12-03 20:00:00"
+     ]
+    },
+    "^FAIL( |$)": {
+     "match": [
+      "FAIL repro farhold-sim-due: step 6"
+     ],
+     "noMatch": [
+      "farhold sim check: FAIL-safe line",
+      "OK   repro farhold-sim-due"
+     ]
+    }
+   }
+  },
+  {
+   "id": "bp-fs10-save-rt",
+   "note": "save flush with real parks (FS-7 park-save, FS-8 held-alarm save), then the full-save round trip: off save, on save with parks, reload in the same session, nothing parked or far after the load. Save-diff by hand (queue note). [est 15 min]",
+   "asi": "game-copy/fs10-1204/ts3native.asi",
+   "iniBase": "game-copy/fs10-1204/ts3native.ini",
+   "fixesPackage": "game-copy/fs10-1204/ts3fixes.package",
+   "pinReason": "asi + ini of the far baseline (ts3native 0.36.308-m395, asi sha256 127a3a63, ini d90ab83b, copied from game-copy/fs8-1204/) in game-copy/fs10-1204/ (a new set: fs8-1204 keeps the FS-8 queue's pinned packages); ts3fixes.package (sha256 c3624803) and ts3agent.package (739d77ab) built by build-fixes.ts / build-agent.ts from branch feature/fs9-fs10-1204 (FS-10 commit: FarSimCorrect.cs on FS-9 FarSimLive.cs)",
+   "releaseDefaults": true,
+   "save": "Baseline-BP",
+   "gameArgs": [
+    "-disablestoryprogression"
+   ],
+   "scriptErrorsMax": 0,
+   "run": {
+    "profile": {
+     "minutes": 3,
+     "seed": 12345,
+     "noSamplers": true,
+     "noProf": true,
+     "repros": [
+      {
+       "id": "farsim-park-save",
+       "minutes": 4
+      },
+      {
+       "id": "farhold-sim-save",
+       "minutes": 4
+      },
+      {
+       "id": "farsim-fs10-save-rt",
+       "minutes": 8
+      }
+     ]
+    }
+   },
+   "timeoutMin": 35,
+   "logRequire": {
+    "^ts3native 0[.]36[.]308-m395 ": 1
+   },
+   "logForbid": {
+    "^FAIL( |$)": 0
+   },
+   "regexCases": {
+    "^ts3native 0[.]36[.]308-m395 ": {
+     "match": [
+      "ts3native 0.36.308-m395 2026-11-29 22:48:53"
+     ],
+     "noMatch": [
+      "ts3native 0.36.311-m1203m 2026-12-03 20:00:00"
+     ]
+    },
+    "^FAIL( |$)": {
+     "match": [
+      "FAIL repro farhold-sim-due: step 6"
+     ],
+     "noMatch": [
+      "farhold sim check: FAIL-safe line",
+      "OK   repro farhold-sim-due"
+     ]
+    }
+   }
+  },
+  {
+   "id": "bp-fs10-hhtoo",
+   "note": "the one HouseholdToo=1 job (docs/271): household and selected Sims are still refused by the forced go-far and the hold (HouseholdToo is not read by the far code); a forced NPC park runs beside it. Different ini, so a fresh start. [est 8 min]",
+   "asi": "game-copy/fs10-1204/ts3native.asi",
+   "iniBase": "game-copy/fs10-1204/ts3native.ini",
+   "fixesPackage": "game-copy/fs10-1204/ts3fixes.package",
+   "pinReason": "asi + ini of the far baseline (ts3native 0.36.308-m395, asi sha256 127a3a63, ini d90ab83b, copied from game-copy/fs8-1204/) in game-copy/fs10-1204/ (a new set: fs8-1204 keeps the FS-8 queue's pinned packages); ts3fixes.package (sha256 c3624803) and ts3agent.package (739d77ab) built by build-fixes.ts / build-agent.ts from branch feature/fs9-fs10-1204 (FS-10 commit: FarSimCorrect.cs on FS-9 FarSimLive.cs), plus ini Experimental.HouseholdToo=1",
+   "releaseDefaults": true,
+   "save": "Baseline-BP",
+   "gameArgs": [
+    "-disablestoryprogression"
+   ],
+   "scriptErrorsMax": 0,
+   "run": {
+    "profile": {
+     "minutes": 3,
+     "seed": 12345,
+     "noSamplers": true,
+     "noProf": true,
+     "repros": [
+      {
+       "id": "farsim-fs10-household",
+       "minutes": 4
+      },
+      {
+       "id": "farhold-sim-player",
+       "minutes": 4
+      }
+     ]
+    }
+   },
+   "timeoutMin": 20,
+   "logRequire": {
+    "^ts3native 0[.]36[.]308-m395 ": 1
+   },
+   "logForbid": {
+    "^FAIL( |$)": 0
+   },
+   "regexCases": {
+    "^ts3native 0[.]36[.]308-m395 ": {
+     "match": [
+      "ts3native 0.36.308-m395 2026-11-29 22:48:53"
+     ],
+     "noMatch": [
+      "ts3native 0.36.311-m1203m 2026-12-03 20:00:00"
+     ]
+    },
+    "^FAIL( |$)": {
+     "match": [
+      "FAIL repro farhold-sim-due: step 6"
+     ],
+     "noMatch": [
+      "farhold sim check: FAIL-safe line",
+      "OK   repro farhold-sim-due"
+     ]
+    }
+   },
+   "ini": {
+    "Experimental.HouseholdToo": 1
+   }
+  }
+ ]
+}

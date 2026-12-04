@@ -81,10 +81,30 @@ namespace Ts3Fixes
         static Sim sFsSel;
         static Lot sFsCamLot;  // the camera target's lot when no household Sim is on it: a viewer lot, not a near trigger
         static EventHandler sFsQuit;
+        static string sFsWorld = "";
+
+        static long sFsLoadTicks = -1;
+        static int sFsLoadSims;
 
         static void ApplyFarSim()
         {
-            World.OnWorldLoadFinishedEventHandler += delegate { try { if (FsOn()) FsStart(); } catch (Exception) { PatchCounters()[kFsErrors]++; } };
+            World.OnWorldLoadFinishedEventHandler += delegate
+            {
+                // RX-5: the world seed's inputs, taken at every load (also with farsim off), so a later "start" seeds the same
+                FsSeedLoad();
+                try { if (FsOn()) FsStart(); } catch (Exception) { PatchCounters()[kFsErrors]++; }
+            };
+        }
+
+        // RX-5: the same three inputs FO reads (world name, sim ticks at load, Sim descriptions of the households at load; -1 =
+        // not readable), so FS and FO get one seed for one load.
+        static void FsSeedLoad()
+        {
+            sFsWorld = GameUtils.GetCurrentWorld().ToString();
+            sFsLoadTicks = SimClock.CurrentTicks;
+            sFsLoadSims = -1;
+            try { int n = 0; foreach (Household h in Household.sHouseholdList) if (h != null && h.AllSimDescriptions != null) n += h.AllSimDescriptions.Count; sFsLoadSims = n; }
+            catch (Exception) { }
         }
 
         static bool FsOn() { return ShortcutOn("farsim") && (ShortcutOn("farsimshadow") || ShortcutOn("farsimt3")); }  // farsimt3: live mode (FarSimOwn.cs)
@@ -109,12 +129,15 @@ namespace Ts3Fixes
             if (sFs == null)
             {
                 FM.Cfg c = new FM.Cfg();
-                // no sidecar in the shadow build: a per-session seed (docs/345 §14), from the clock and the world
-                c.WorldSeed = FM.M(FM.M((ulong)(uint)System.Environment.TickCount ^ ((ulong)SimClock.CurrentTicks << 20)) ^ (ulong)(uint)(int)GameUtils.GetCurrentWorld());
+                // no sidecar yet: the seed is derived from the save (RX-5; docs/345 §14), so a reload of the same save gets the same
+                // seed. No real time. Without a load seen (never in game), the ticks and Sim count of now.
+                if (sFsLoadTicks < 0) FsSeedLoad();
+                c.WorldSeed = FarSeedCore.WorldSeed(sFsWorld, sFsLoadTicks, sFsLoadSims);
                 c.FarRadiusCm = FsFarRadiusCm();
                 sFs = new FarSimRecord.RecMachine(c, new FsInputs(), ShortcutOn("farsimrecord") ? new FarSimRecord.Sink(DiagLine) : null);
                 sFs.OnDrop = delegate(ulong id) { sFsSnap.Remove(id); };
                 FsoClamp(c, true);  // FS-6: live ring and pass, dwell and radius clamps (FarSimOwn.cs)
+                FsnStart();  // FS-14: NRaas StoryProgression compat stand-down while farsimnraas is off (FarSimNraas.cs)
                 sFsSaid = false;
                 sFsNextPass = sFsNextSample = sFsNextVenues = 0;
                 sFsSwitches = -1;
@@ -132,6 +155,8 @@ namespace Ts3Fixes
             if (sFs != null) { sFs.Reset(); FsCounters(); }
             sFs = null;
             FpUnparkAll(false);  // FS-7: every parked Sim unparked and woken first (FarSimPark.cs)
+            FrReset();  // FS-11 place grid and viewer slots
+            sFslSeen.Clear();  // FS-9 observation requests
             sFso.Clear();  // FS-6 ownership table (FarSimOwn.cs)
             sFsSnap.Clear(); sFsSims.Clear(); sFsPass.Clear(); sFsSeen.Clear(); sFsVenues.Clear(); sFsOnHhLot.Clear(); sFsViewers.Clear(); sFsHhLots.Clear();
             sFsPassAt = -1;
@@ -194,12 +219,16 @@ namespace Ts3Fixes
                 DiagLine("farsim: shadow on (docs/345), model v" + FM.kModelVersion + ", seed " + c.WorldSeed.ToString("x16") + ", work " + (c.Work ? 1 : 0) + " venue " + (c.Venue ? 1 : 0) + " visit " + (c.Visit ? 1 : 0)
                     + " drift " + (sFsDrift ? 1 : 0) + ", R_live " + c.LiveRadiusCm / 100 + " R_far " + c.FarRadiusCm / 100 + " m, pass " + c.BoundaryPassMin + " min; "
                     + (FsoLive() ? "live (farsimt3): ring " + c.RingCm / 100 + " m, T4 only at the park point" : "compare only, nothing is parked, moved, held or written"));
+                DiagLine("farsim: record " + FM.WLine(sFsWorld, sFsLoadTicks, sFsLoadSims, c.WorldSeed));  // DT-1 record header (docs/343 §3.2 W line)
             }
             FsGonePoll();                     // T24 by polling
             FsScopePoll(now);                 // EP6 by polling, before anything is drained
+            FslDrain(now);                     // FS-9: observation requests, id order (FarSimLive.cs)
             sFs.Drain(now, c.DueBudget);      // EP3 inside
             FsFinishPending(now);
+            FrFrame(now);                     // FS-11: viewers, near scan along the lead segments, budgets (FarSimRing.cs)
             FpFrame(now);                     // FS-7: restores of parked Sims (FarSimPark.cs)
+            Ft4Frame(now);                    // FS-16: T4 placeholders, demote and rebuild (FarSimT4.cs)
             if (sFsPassAt < 0 && now >= sFsNextPass) FsPassBegin(now);
             if (sFsPassAt >= 0)
             {
@@ -766,7 +795,7 @@ namespace Ts3Fixes
                             case "DueBudget": c.DueBudget = v; break;
                             case "VenueGoPct": c.VenueGoPct = Math.Min(100, v); break;
                             case "StatesOff": c.StatesOff = v & 0x1FC; break;
-                            default: return "farsim: unknown key " + a[1];
+                            default: if (!FrSet(a[1], v)) return "farsim: unknown key " + a[1]; break;  // FS-11 keys (FarSimRing.cs)
                         }
                         FsoClamp(c, false);  // FS-6: docs/355 §2.3 / §2.4 clamps first (stand-down when R_live + 50 m does not fit)
                         if (c.LiveRadiusCm + 5000 > c.FarRadiusCm) c.LiveRadiusCm = Math.Max(0, c.FarRadiusCm - 5000);  // the radii never touch (§4.2 rule 2)
