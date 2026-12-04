@@ -1,7 +1,8 @@
-# 931. The FindGoodLocation family: native search, managed wrappers, callers, bugs, and `fglnmemo` / `fglnadjroom` (2026-12-04)
+# 931. The FindGoodLocation family: native search, managed wrappers, callers, bugs, and `fglnmemo` / `fglnadjroom` / `fglropfloor` / `fglsocialmid` (2026-12-04)
 
-Status: built, default off. `fglcensus` (measurement only), `fglnmemo` / `fglnmemohh`, `fglnadjroom` / `fglnadjroomhh`
-(ts3fixes, `FglFamily.cs`, `FglFamilyCore.cs`). Counter slots 5980-5994 (5995-6019 reserved). Runs s1590 (storm off/on).
+Status: built, default off. `fglcensus` (measurement only), `fglnmemo` / `fglnmemohh`, `fglnadjroom` / `fglnadjroomhh`,
+`fglnsaneany` / `fglnsaneanyhh`, `fglropfloor` / `fglropfloorhh`, `fglsocialmid` / `fglsocialmidhh` (ts3fixes,
+`FglFamily.cs`, `FglFamilyCore.cs`). Counter slots 5980-6015 (6016-6019 reserved). Runs s1590 (storm off/on).
 Branch `post/fgl-1204`. Scope split: docs/960 (post/hotcall-1204) owns our SafeSpot search and the EA callers
 `TeleportChildHome`, `AttemptToFindSafeLocation` / `FindPositionNearFrontDoor`, `FollowCelebrity.RouteCloseToSim`,
 `SpiritMaker.MoveToNewLocation` and `PetPlayOnCarpet` (`carpetfailmemo`); this doc owns the search itself and every
@@ -10,8 +11,9 @@ other caller. Earlier work it builds on: docs/671 (`[FglProf]`, `[FglFacing]`, `
 rows: their world-loop and precompute work does not touch this search).
 
 **Proof status: built from code + log evidence, NOT YET RUN IN GAME** (user 2026-12-04: build now, test later). Offline:
-Roslyn build, `tools/selftest/fglfamily` (memo and room rules), fix-repro-check, proven-fixes, swap-stack-audit (no new swap:
-the switches live in the existing `FindGoodLocationNearby` swap), pr-preflight. Queued, not read: s1590 (Isla Paradiso
+Roslyn build, `tools/selftest/fglfamily` (memo, room, floor and social-step rules), fix-repro-check, proven-fixes,
+swap-stack-audit (one new swap, `GlobalFunctions.PlaceObjectOnLot` for `fglropfloor`, with a stub; the rest live in the
+existing `FindGoodLocationNearby` swap), pr-preflight. Queued, not read: s1590 (Isla Paradiso
 10-min route storm, arm a `fglcensus`, arm b + `fglnmemo fglnmemohh fglnadjroom fglnadjroomhh`; driver
 `FglFamilyCheck result` -> `s1590-fgc-<arm>-10min.txt`). `fglnsaneany` is in that package but off in both arms.
 
@@ -37,6 +39,9 @@ the switches live in the existing `FindGoodLocationNearby` swap), pr-preflight. 
   EA's "anywhere" stage after the lot had no spot under the caller's rules (Jig 10, SocialJigOnePerson 11,
   SocialJigTwoPerson 1); 8 of them "found one", i.e. a spot that failed `Routable` or `PreferEmptyTiles`; 14 failed
   outright after up to four whole-lot walks. -> `fglnsaneany`, `fglnmemo`.
+- **`PlaceObjectOnLot` 100 % fail (logs + code)**: EA's caller, most likely the Play Catch jig; outdoor-only placement
+  with no floor given starts most tries in the air above the yard. -> `fglropfloor` (+ census rows that name it).
+- **Outdoor social jig from the mailbox (code)**: no mailbox, no social; with one, the Sims walk to it. -> `fglsocialmid`.
 
 ## 1. The native search [verified: Ghidra DecompileTo of `0xB470C0`, `0xAFE3B0`, `0xB0E130` on the repack exe]
 
@@ -146,13 +151,29 @@ key`), `reset`, `fixes` (counters). Measurement only: one stack walk per call (F
    too; 8 of 22 gameplay-jig calls in the logs ended with a spot from that stage after the lot had none under the caller's
    rules. Such a spot need not be reachable; the Sim's route to the jig then fails and the interaction ends after the
    walk attempt. Not counted in logs beyond the 8 lines (no route-fail line names the jig's stage).
-4. **`PlaceObjectOnLot` failing 100 %** [measured, docs/960 census: 43/43, 80/80 FGL calls]: one caller of
-   `CreateObjectOnLot` never places its object in an Isla Paradiso storm. Cause not known yet: the key stops at
-   `CreateObjectOnLot`; `fglcensus`'s `PAGL` row names the caller in s1590. Lead, not fixed.
-5. **Social jig outdoors goes to the mailbox** [verified, ilspycmd `SocialInteraction.PlaceSocial` case 2]: two Sims
-   outdoors whose spot is too close to a wall or object get their jig searched from the lot's mailbox (any distance, no
-   `kSocialJigPlacementLimit` check), and on a lot without a mailbox (community lots) the social fails. EA's design, odd
-   but deliberate; a lead, not fixed (no log count).
+4. **`PlaceObjectOnLot` failing 100 %** [measured, docs/960 census: 43/43, 80/80 FGL calls; caller inferred from code
+   and logs]: the caller is EA's, most likely `PlayCatchObject.TryCreateJig` (Play Catch with a football, flying disc,
+   beach ball or baseball: `CreateObjectOnLot(jig, actor.LotCurrent, ropParams)`). Why it: of the 26 `CreateObjectOnLot` /
+   `PlaceObjectOnLot` callers, it is the only one an NPC reaches by autonomy on the lots the route storm sends townies to
+   (the rest are scenarios the player accepts, opportunities, gnome alarms on the active lot, careers, telescopes); the
+   storm (`lot`, `home`, `meet`, `boat`, `nopath`) only routes Sims, it never creates objects; and
+   `PlayCatchSocialInteraction` runs in the same phases (s1402 phase logs). Not our harness. The census row `POOL ...`
+   (this build) names it for sure in the next run. Cause [verified code, in-game share not measured]: its params are
+   outdoor-only with no `ValidFloors`, so `Lot.GetRandomPosition` draws the level from 0-4 and returns the first level
+   whose room at the point is outdoors (room 0, true on every level), with the ground's terrain type and then the
+   height of that level: about 4 of 5 starts hang in the air above the yard. EA's other outdoor callers pass `{ 0 }`
+   (`Rodents`, `InsectSwarms`, `MagicGnome`, `Telescope`, `AlchemyStation`, `BotMakingStation`, `Lot`); Play Catch,
+   `HelpTimeTravelerOpportunity1`, `MeteoriteObject`, `BurialGround`, `Wildflower` and `AlienSituation` do not. Air
+   starts alone would give about 80 % failed calls, not 100 %: a second cause on ground starts is open (lot kind:
+   the jig is searched on `actor.LotCurrent`, which is the street's world lot on a sidewalk). The census counters
+   6008-6014 split it: starts by level, starts with no solid floor, found / failed per level, world-lot calls.
+   -> `fglropfloor`.
+5. **Social jig outdoors goes to the mailbox** [verified, ilspycmd `SocialInteraction.SetupTwoPersonSocial` step 2]:
+   two Sims outdoors whose spot is too close to a wall or object get their jig searched from the lot's mailbox
+   (`SameLot`, any distance, no `kSocialJigPlacementLimit` check), so they walk to the mailbox to talk; on a lot
+   without a mailbox (`Lot.FindMailbox` null: most community lots, the street) the social ends there
+   (`PathPlanToToSocialTargetFailed`). Steps 0 and 1 search from each Sim's feet but keep a spot only within 6 m of the
+   partner. Not counted in logs (no line names the step); counters 5999-6004 count it. -> `fglsocialmid`.
 
 ## 5. Fixes (ts3fixes, all default off, NOT YET RUN IN GAME)
 
@@ -190,10 +211,43 @@ more lot walk on a path that already failed four; with `fglnmemo` it is paid onc
 found, 5998 EA's stage after, 5997 exempt.
 
 ### 5.4 `fglcensus` (measurement only), §3.
+Also a `POOL/<world|res|com>[/floor0] <object type> | <caller < caller>` row per `GlobalFunctions.PlaceObjectOnLot`
+(new swap, `FgpPoolHook`, below `CreateObjectOnLot`) and, for each `PlaceAtGoodLocation` inside it, the start's level:
+6007 calls, 6015 placed, 6014 on the world lot, 6008 starts above level 0 (6009 with no solid floor), 6010/6011 level-0
+starts found / failed, 6012/6013 upper starts found / failed.
+
+### 5.5 `fglropfloor`, `fglropfloorhh` (EA bug, bug 4; built 2026-12-04, NOT YET RUN IN GAME)
+Swap `GlobalFunctions.PlaceObjectOnLot(IGameObject, Lot, RandomObjectPlacementParams)` (stub `PoolOrig`; it yields
+when `ropParams.Yield`, row in docs/data/swap-stack-audit.csv). When the params are outdoor-only and give no
+`ValidFloors`, `ValidFloors = { 0 }` (EA's own value in its careful callers), then EA's loop. Covers every sibling of
+the shape at once (Play Catch, time-traveler power cell, meteorite, burial-ground weeds, wildflowers, alien drop).
+Exempt unless `hh`: the task's Sim is household or unknown (`HouseholdExempt`), or the lot is the active household's
+(or no active household is known). Seen: the Play Catch jig (and the others) on the ground of the lot instead of a
+failed try in the air or a spot on a roof / balcony level. Counters 6005 set, 6006 exempt.
+
+### 5.6 `fglsocialmid`, `fglsocialmidhh` (EA bug, bug 5; built 2026-12-04, NOT YET RUN IN GAME)
+In the FGLN chain (no new swap; first in `FgfNearby`). A call is `SetupTwoPersonSocial`'s when the object is a
+`SocialJigTwoPerson` with both Sims registered (`SocialJig.SimA` / `SimB`), the constraints carry `TemporaryPlacement` and
+`Routable`, the partner is outdoors, and the start is exactly the starter's feet with `SamePosition | SameRoom` (step 1)
+or the partner's lot mailbox with `SameLot` (step 2). The midpoint of the two Sims is used only when it is on the
+partner's lot and outdoors (light-blocking room 0; `StayInRoom` keeps the search there).
+- Step 1: EA's search runs first; its spot is kept if within `kSocialJigPlacementLimit` (6 m, read from the game) of the
+  partner. Else one search from the midpoint (`SamePosition | SameRoom`); its spot is returned if within the limit,
+  else EA's answer. This is what saves the social on a lot with no mailbox (counter 6004).
+- Step 2: the midpoint (`SamePosition | SameRoom | SameLot`) first, EA's mailbox start if it finds nothing.
+Exempt unless `hh`: either Sim household or unknown. Seen: the outdoor chat happens next to the two Sims instead of
+ending or moving to the mailbox. Calls go through `fglnmemo` when that is on. Counters 5999 step-1 runs, 6000 midpoint
+kept, 6004 of those on a lot with no mailbox, 6001 step-2 runs, 6002 midpoint before the mailbox, 6003 exempt.
 
 ## 6. Siblings (`tools/static/fgl-siblings.semgrep.yml`)
 
-Three rules over the decompiled gameplay assemblies and `mods/` (semgrep with `--no-git-ignore`: `game-copy` is ignored):
+Five rules over the decompiled gameplay assemblies and `mods/` (semgrep with `--no-git-ignore`: `game-copy` is ignored).
+Bug 4: `fgl-outdoor-rop-no-floors` 4 hits (`PlayCatchObject`, `HelpTimeTravelerOpportunity1`, `BurialGround`,
+`AlienSituation`; `MeteoriteObject` and `Wildflower` have the shape through a helper / loop the rule does not follow, read
+by hand): all fixed by `fglropfloor`'s one swap; none in `mods/`. Bug 5: `fgl-search-from-mailbox` 15 hits; only
+`SocialInteraction` searches a jig spot from it; the others use the mailbox as EA's lot arrival point on purpose
+(visitors, service Sims, carry drop, travel, UFO, thumbnails, `BinCommon` / `GameStates` placement), no sibling.
+Bug 1:
 `fgl-adjoining-room-of-object-roomid` (11 hits), `fgl-required-room-from-object-roomid` (6 sites),
 `fgl-outofworld-jig-room` (0). Triage [verified, each site read]: every hit except `GlobalFunctions.FindGoodLocationNearby`
 takes the room of a **placed** Sim or object that is also the search start or the door's own side (`CheckForMonsters`,
@@ -205,6 +259,8 @@ memos already: `safespotnospot`, `safespotnonestop`, `carpetfailmemo`, `spawners
 
 ## 7. Test plan (not run)
 
+- Next storm: `fglcensus` on, `fglropfloor` off then on: the `POOL` row names the 100 % caller; 6008-6013 off show the
+  air-start share; on, 6005 > 0 and the row's fails fall. `fglsocialmid` off then on: 5999-6004.
 - s1590 (queued, its result files are read with `FglFamilyCheck result`): census rows a vs b, failed-call ms per caller,
   memo answers and ms saved (5980-5987), adjroom runs / found, hitch report `World_FindGoodLocation` frames, invariants
   (stuck Sims, Sims in walls), script errors. Pass: FGLN failed-call ms down, no new stuck or invariant line, errors 0.
@@ -215,7 +271,7 @@ memos already: `safespotnospot`, `safespotnonestop`, `carpetfailmemo`, `spawners
 ## 8. Leads, not built
 
 - `[FglFacing]` default on (native, proven in docs/680): the biggest remaining native saving for every caller.
-- Bug 4 (`PlaceObjectOnLot` 100 % failing caller): name it with the census, then read its `RandomObjectPlacementParams`.
-- Bug 5 (social jig from the mailbox): search `SameLot` from the target first.
+- Bug 4's second cause on level-0 starts (if 6011 stays high with `fglropfloor` on): a world-lot `actor.LotCurrent`
+  (6014) or the jig's footprint at `OffsetScale` 6; decide from the census.
 - docs/960's EA callers (TeleportChildHome, AttemptToFindSafeLocation, FollowCelebrity, SpiritMaker) get `fglnmemo`'s
   shape for free only where they go through FGLN; they call `GlobalFunctions.FindGoodLocation` directly.
