@@ -110,7 +110,8 @@ autonomyfailcooldown (`Pianist.TakeABreak`).
 | 6784 | role rows dropped: target changed |
 | 6785 | errors |
 | 6786 | role pushes of household Sims left alone |
-| 6774-6779, 6787-6799 | spare |
+| 6790-6796 | firereplanmemo (docs/995) |
+| 6774-6779, 6787-6789, 6797-6799 | spare |
 
 Log: `repickmemo: npc|household <Sim> <interaction> on <type> 0x<id> failed N times within 30 sim-minutes (last <why>),
 autonomous offers refused|would be refused (switch off) for 20 sim-minutes`; `rolerepush: ...`; first 200 lines.
@@ -134,6 +135,7 @@ Rules: `tools/static/repick-siblings.semgrep.yml` (run with `--no-git-ignore` ov
   NPCAnimal pushes wander routes to points (Terrain): left out.
 - `repick-roomchanged-replan` (a RoomChanged route callback plans to the same goal again): 1 hit,
   `ReactToFire.RoomReplan` (FireSource.cs). Evidence: 2,987 PortalLocked plans of ReactToFire to one FireSource, up to 302
-  per Sim in one run, mostly household. Lead, not fixed: a fire reaction is an emergency push of EA's fire situation, and
-  changing it needs a game run with a fire behind a locked door (docs/995 is free for it).
+  per Sim in one run, mostly household. Built as `firereplanmemo` / `firereplanmemohh` (docs/995): the repeats are new ReactToFire Runs,
+  each planning twice, so the memo sits in `PlanToNearestFire` (both callers) and reuses EA's own locked-door failure while
+  nothing changed.
 - `mods/`: no hits.

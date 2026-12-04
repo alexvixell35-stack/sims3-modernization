@@ -1078,6 +1078,8 @@ namespace Ts3Fixes
         [Tunable] public static float kObjFailMemoHours = 1f;          // objfailmemo: sim-hours a block lasts
         [Tunable] public static bool kRepickMemo = false;    // repickmemo (docs/994): an NPC's autonomous pick that failed twice (in use, failed to start, test at run, null value, timed out; a social behind a locked door) is not offered again for 20 sim-minutes
         [Tunable] public static bool kRepickMemoHh = false;  // repickmemohh (docs/994): the same for household, selected and unknown-scope Sims, route failures included; never a player order
+        [Tunable] public static bool kFireReplanMemo = false;    // firereplanmemo (docs/995): an NPC's ReactToFire plan to the same fire reuses its last locked-door failure while no door, fire or room changed
+        [Tunable] public static bool kFireReplanMemoHh = false;  // firereplanmemohh (docs/995): the same for household, selected and unknown-scope Sims
         [Tunable] public static bool kRoleRepush = false;    // rolerepush (docs/994): an NPC role push (Bartender's Tend) whose route failed twice on one target is not pushed again for 30 sim-minutes
         [Tunable] public static bool kSocialUnlinkEnd = true;          // socialunlinkend (docs/650 §3): an NPC receiver whose SocialInteractionB lost its link (starter gone, not syncing with or aiming at it) ends its Routed / Committed sync wait at once, as the 30 min giveup would
         [Tunable] public static bool kPerfJobMissedListener = true;    // perfjobmissedlistener (docs/654 §1): a PerformanceCareer.OnJobMissed listener whose career its owner left (quit, fired, disposed) is removed when EA's LeaveJobNow runs RemoveCareerItems; a current career keeps its listener

@@ -11,5 +11,5 @@ const out = join(ROOT, 'build', 'selftest');
 mkdirSync(out, { recursive: true });
 const exe = join(out, 'repickmemo-test.exe');
 execFileSync(CSC, ['/nologo', '/optimize+', '/platform:x86', '/langversion:5', `/out:${exe}`,
-  join(import.meta.dirname, 'RepickMemoTest.cs'), join(ROOT, 'mods', 'ts3fixes', 'src', 'RepickMemoCore.cs')], { stdio: 'inherit' });
+  join(import.meta.dirname, 'RepickMemoTest.cs'), join(ROOT, 'mods', 'ts3fixes', 'src', 'RepickMemoCore.cs'), join(ROOT, 'mods', 'ts3fixes', 'src', 'FireReplanMemoCore.cs')], { stdio: 'inherit' });
 execFileSync(exe, [], { stdio: 'inherit' });

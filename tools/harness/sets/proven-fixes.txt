@@ -178,3 +178,5 @@
 #   cartrip cartriplog
 # post/repick-1204 repick memo (docs/994): built, default off, not yet run in game:
 #   repickmemo repickmemohh rolerepush
+# post/repick-1204 firereplanmemo (docs/995): built, default off, not yet run in game:
+#   firereplanmemo firereplanmemohh

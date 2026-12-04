@@ -95,6 +95,30 @@ static class RepickMemoTest
         Check(Cls(fromSearch: false, autonomous: false, rolePush: true, routeFailed: true, lockRecent: true) == RepickMemoCore.kSkip, "role push behind a locked door: left alone");
         Check(RepickMemoCore.AutonomousOffer(true, false) && !RepickMemoCore.AutonomousOffer(true, true) && !RepickMemoCore.AutonomousOffer(false, false), "only autonomy's own offers are refused");
 
+        // firereplanmemo (FireReplanMemoCore, docs/995)
+        const int L = FireReplanMemoCore.kPortalLocked, Reuse = FireReplanMemoCore.kReuse, Plan = FireReplanMemoCore.kPlan;
+        const long Age = 10 * Min;
+        Check(FireReplanMemoCore.AfterPlan(10, 5, 6, 7, 3, 1, 100) == null, "no-destination failure: no row");
+        Check(FireReplanMemoCore.AfterPlan(1, 5, 6, 7, 3, 1, 100) == null, "planned route: no row (dropped)");
+        Check(FireReplanMemoCore.AfterPlan(L, 5, 0, 7, 3, 1, 100) == null, "no Fire object (a Sim on fire): no row");
+        FireReplanMemoCore.Row fr = FireReplanMemoCore.AfterPlan(L, 5, 6, 7, 3, 1, 100);
+        Check(fr != null && fr.Skips == 0, "locked failure: row");
+        Check(FireReplanMemoCore.Decide(fr, true, 5, 6, 7, 3, 1, 150, Age) == Reuse, "nothing changed: reuse EA's failed result");
+        Check(FireReplanMemoCore.Decide(fr, false, 5, 6, 7, 3, 1, 150, Age) == Plan, "switch off: plan");
+        Check(FireReplanMemoCore.Decide(null, true, 5, 6, 7, 3, 1, 150, Age) == Plan, "no row: plan");
+        Check(FireReplanMemoCore.Decide(fr, true, 5, 6, 7, 3, 2, 150, Age) == Plan, "door lock / fire spread (generation moved): plan");
+        Check(FireReplanMemoCore.Decide(fr, true, 5, 6, 7, 4, 1, 150, Age) == Plan, "Sim changed room: plan");
+        Check(FireReplanMemoCore.Decide(fr, true, 5, 6, 8, 3, 1, 150, Age) == Plan, "Sim changed lot: plan");
+        Check(FireReplanMemoCore.Decide(fr, true, 5, 9, 7, 3, 1, 150, Age) == Plan, "another nearest fire: plan");
+        Check(FireReplanMemoCore.Decide(fr, true, 4, 6, 7, 3, 1, 150, Age) == Plan, "another FireSource: plan");
+        Check(FireReplanMemoCore.Decide(fr, true, 5, 0, 7, 3, 1, 150, Age) == Plan, "no Fire found now: plan");
+        Check(FireReplanMemoCore.Decide(fr, true, 5, 6, 7, 3, 1, 100 + Age, Age) == Plan, "too old: plan");
+        Check(FireReplanMemoCore.Decide(fr, true, 5, 6, 7, 3, 1, 50, Age) == Plan, "clock went back: plan");
+        fr.Skips = FireReplanMemoCore.kMaxSkips;
+        Check(FireReplanMemoCore.Decide(fr, true, 5, 6, 7, 3, 1, 150, Age) == Plan, "reuse ceiling: a real plan");
+        fr.Skips = 0; fr.Result = 10;
+        Check(FireReplanMemoCore.Decide(fr, true, 5, 6, 7, 3, 1, 150, Age) == Plan, "row of another result: plan");
+
         if (sFails > 0) { Console.WriteLine("repickmemo selftest: " + sFails + " FAIL"); Environment.Exit(1); }
         Console.WriteLine("repickmemo selftest: ok");
     }

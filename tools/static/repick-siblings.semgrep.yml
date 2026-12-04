@@ -23,7 +23,8 @@ rules:
           - pattern: $OBJ.PushRoleStartingInteraction(...)
   - id: repick-roomchanged-replan
     # A route callback on RoomChanged that plans again to the same goal: with a locked destination each room change
-    # replans and fails again (ReactToFire.RoomReplan: 2,987 DestinationPortalLocked plans, up to 302 per Sim in one run).
+    # replans and fails again. ReactToFire.RoomReplan: the repeats were new Runs planning twice each (3,833 plans); fixed by
+    # firereplanmemo (docs/995) in PlanToNearestFire, which both callers use.
     languages: [csharp]
     severity: INFO
     message: RoomChanged callback replans to the same goal (repick sibling)
