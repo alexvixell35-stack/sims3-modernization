@@ -86,3 +86,16 @@ Fix (`PfPutDownHook` on `Sim.PutDownPet.Run`, same `petfloor` / `petfloorhh` sco
 - `petlonghome`: a refused stranded spot falls back to the mailbox spot when the pet is unseen (5270).
 - Counters: 5271 put-downs moved, 5263 stranded put-downs seen, 5269 would-move with the fix off.
 - `petfloorlog`: one line per put-down (spot, room, lot, priority, stranded and why, or "player's order").
+
+Measurement (s1204, ci-47036744316 asi, 30 min idle per arm, the same package in both arms; off = `petfloorlog`
+only, on = `petfloor` `petfloorhh` with `petlock` and the combo set):
+
+| world | arm | put-downs on stranded spots | moved | carried level-ups | GoHome route fails |
+|---|---|---:|---:|---:|---:|
+| Sunset Valley | off | 0 | 0 | 0 | 1 |
+| Sunset Valley | on | 4 | 4 (mailbox, J.J Hart) | 0 | 2 |
+| Bridgeport | off | 7 | 0 | 4 | 68 (two pets 38 / 23) |
+| Bridgeport | on | 1 | 1 | 0 | 15 (one pet 10) |
+
+No ScriptError files; "Bin pair restored" after each arm. The NPC pets differ between arms, so this is not a paired A/B.
+The Central Park loop (s1121) did not show up again in s1201-s1204.
