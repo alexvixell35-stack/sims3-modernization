@@ -8,7 +8,9 @@ Proof status: census v1 (s1331, §4): prediction 12 %, 8 household-wrong, gate f
 fallback, radial destinations, lot destinations left unknown, the route's own interaction) in three runs: household
 252 of 280 locked fails predicted (90 %), **0 wrong** in 2,000+ answered household plans: **the household gate passes**;
 NPC coverage stays low (10 of 28 in the storm). Step 2 built (§7): `reachskip` / `reachskiphh`, default off; one off/on
-pair in game (s1382): 155 plans skipped, 0 wrong, 0 errors. Gain small and not proven as a net win (§7.2).
+pair in game (s1382): 155 plans skipped, 0 wrong, 0 errors. §8: the faster retry is explained and fixed: a skipped plan
+handed EA no locked doors, so EA's walk to the door was skipped. Fix built (1204f); its off/on run s1385 is **pending**
+(queued behind other agents' runs).
 
 ## 1. Who fails: the lead queue (docs/901 §4.1, `lead-queue.ts --family door-privacy|facility|lot-entry`)
 
@@ -265,3 +267,64 @@ locked to Nobody. Arm cen = `reachcensus`; arm skip = `reachcensus reachskip rea
 - Next: point reachcache's autonomy pair memo and `autonomyfailcooldown` at the key (§5.4), then a second off/on pair
   with balloon counts (`routefaillog`). `reachskip` (NPC) needs its own storm A/B: lot trips are not covered, and GoHere's
   fail type differs.
+
+## 8. Retry rate after a skip (2026-12-04)
+
+**Bug [verified, decompiled + runs].** EA's failure behaviour for a `DestinationPortalLocked` plan
+(`SimRoutingComponent.DoRouteFailureBehavior`) reads `LockedDoorsDuringPlan`. `Sim.OnPortalPathPlan` fills that list
+during a real plan. EA then walks the Sim to the nearest locked door of the goal room and plays the failure there
+(`DoRouteFailForDoor`: a radial plan to the door's slots, `DoSingleRoute`, `PlayRouteFailureIfAppropriate(door)`). A
+skipped plan never ran the callback, so the list was empty. The Sim failed on the spot and autonomy picked the same
+doomed pair again at once.
+
+Measured with routefaillog lines: the locked lines of household Sims, grouped by (Sim, interaction, goal) = one doomed
+pair. All runs: Bunch house, natural play, then forced locks. Each arm is a separate load.
+
+| run, arm | build | locked routefail lines | doomed pairs | attempts per pair (max) |
+|---|---|---:|---:|---|
+| s1382 off | 1204d | 141 | 43 | 3.28 (13) |
+| s1382 on | 1204d, skip only | 206 | 57 | 3.61 (19) |
+| s1383 off | 1204e | 7 | 5 | 1.40 (2): few doomed pairs in this load |
+| s1383 on | 1204e, skip + pair memo | 270 | 44 | **6.14 (32)**: Judy Bunch, the same 4 plates 30-32 times each, every one a 0 ms skip |
+
+- **The pair memo alone (1204e) did not help.** reachcache's autonomy pair memo, pointed at the key, recorded 175 pairs
+  and left 359 autonomy offers out. The doomed CleanUp plates still came back: those retries are not autonomy offers
+  scored through `CalculateScoreAndAddToCandidates` for the same (Sim, target, definition). The memo stays (it cuts real
+  offers), but it is not the cure.
+- **Fix (1204f, `RskDoors`)**: on a skip, the same callback EA's planner uses (`Lot.OnPortalPathPlan` plus `IsAllowedThrough`)
+  is asked for every door of the goal rooms from a room the Sim reaches. The doors it locks become `LockedDoorsDuringPlan`.
+  EA's own failure behaviour then runs as after its real plan: the walk to the door, the balloon there, and
+  `CheckPlayRouteFailFrequency`. Counters 5708 (skips with doors) and 5709 (skips with none: EA's plain balloon).
+- `autonomyfailcooldown`: no change needed. A skip's result goes through the same `RflPlan` → `sAfcPlanFail` path as EA's
+  failed plan, so it already counts skips as route failures (NPCs). Its household rule (never refuse household Sims) is
+  kept.
+
+**s1385** (1204f, off/on, same setup, attempts per pair + locked lines per minute): **pending**, queued under the game
+lock. Success = on-arm attempts per doomed pair and locked lines per minute ≤ off, with the plan time still saved.
+
+### 8.1 `reachskip` (NPC) storm A/B: s1384 [measured]
+
+Bridgeport, seed 156, 12 min per arm, build 1204e. Off = `reachcensus`; on = `reachcensus reachskip`.
+
+| arm | plans | NPC locked fails | skipped | WRONG | errors | doomed pairs / attempts per pair (household lines) |
+|---|---:|---:|---:|---:|---:|---|
+| off | 7,057 | 2 | - | 0 | 0 | 8 / 1.00 |
+| on | 7,035 | 9 | 1 | 0 | 0 | 16 / 1.06 |
+
+`reachskip` acts almost never in storms: NPC locked fails are lot trips the key leaves unknown. It is harmless (0 wrong,
+0 errors), but with no measurable gain it stays off and NOT PROVEN as a fix.
+
+### 8.2 Siblings (`tools/static/fake-locked-plan.semgrep.yml`)
+
+Rule: a `DestinationPortalLocked` result made without a plan, in a method that never fills `LockedDoorsDuringPlan`. Run
+over `mods/` and the full local decompile (all EA script assemblies):
+
+- **EA code: 0 hits.** EA never fakes the result.
+- **Ours: 2 hits**, both the `RcBefore` FailFast sites in `RouteBackoff.cs` (Plan and Replan). reachskip now fills the
+  doors in `RskDoors`, which the rule cannot see across methods. **reachcache** (`reachcache` / `reachcachehh`, docs/688)
+  acts through the same sites and also sets `DoRouteFail = false`: no walk, no balloon, the same fail-on-the-spot shape.
+  Lead: it is a separate default-off switch, and its pair memo and "balloon saved" goal are documented choices of
+  docs/688. When the shared key replaces reachcache's flood (§5.4), its FailFast should take `RskDoors` and keep EA's
+  failure behaviour.
+- The other `DoRouteFail = false` sites in ts3fixes (about 25) are probe or fallback routes our fixes plan themselves, not
+  answers to EA's plan, so they do not have this shape.

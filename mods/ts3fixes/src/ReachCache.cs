@@ -310,12 +310,16 @@ namespace Ts3Fixes
                 if (sim == null || t == null || iop.InteractionDefinition == null) return false;
                 Lot lot = sim.LotCurrent;
                 if (lot == null) return false;
-                if (!(IsPlayerSim(sim) ? ShortcutOn("reachcachehh") : ShortcutOn("reachcache"))) return false;
+                bool hh = IsPlayerSim(sim);
+                bool rc = hh ? ShortcutOn("reachcachehh") : ShortcutOn("reachcache");
+                bool rsk = !rc && (hh ? ShortcutOn("reachskiphh") : ShortcutOn("reachskip"));  // reachskip's memo (ReachCensus.cs, docs/904 §8)
+                if (!rc && !rsk) return false;
                 int b = sRcMemo.Blocked(sim.ObjectId.Value, t.ObjectId.Value, iop.InteractionDefinition.GetType().GetHashCode(), lot.LotId,
                     lot.GetObjectCacheVersion<IPortalConnectionObject>(), SimClock.CurrentTicks);
                 if (b < 0) c[4832]++;
                 if (b <= 0) return false;
                 c[4830]++;
+                if (rsk) { c[5706]++; if (hh) c[5707]++; }
                 return true;
             }
             catch (Exception) { c[4835]++; return false; }
