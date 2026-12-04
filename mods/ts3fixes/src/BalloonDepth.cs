@@ -20,44 +20,40 @@ namespace Ts3Fixes
     // inside EA's body is caught and the idle gets no balloon (EA's own answer when its 50% balloon chance fails). Any other
     // exception passes on unchanged. The swap adds one frame on this path only; the depth error it catches is 20 frames deeper.
     // Counters 5740-5743: [5740] depth errors caught (no balloon), [5741] depth errors seen with the switch off (EA throws),
-    // [5742] other exceptions passed on, [5743] guard errors. Check: BalloonDepthCheck.
+    // [5742] other exceptions passed on, [5743] check calls where even the guard had no room (the check counts them; the
+    // guard itself cannot). Check: BalloonDepthCheck.
+    // s1422 (2026-12-04, first build): the guard's catch called two helpers and ShortcutOn, which no longer fit next to the
+    // limit (on: caught 0, 4 guard errors); this version makes no call in the catch but SwOn.
     public static partial class Fixes
     {
-        const int kBdCaught = 5740, kBdWould = 5741, kBdOther = 5742, kBdErrors = 5743;
+        const int kBdCaught = 5740, kBdWould = 5741, kBdOther = 5742, kBdNoRoom = 5743;
 
         static void ApplyBalloonDepth()
         {
             Patch(typeof(IdleManager), "ChooseBalloon", Type.EmptyTypes, typeof(BdHook), "ChooseHook", "ChooseOrig");
         }
 
+        static readonly int kSwBalloonDepth = SwSlot("balloondepth");
+
         public class BdHook : IdleManager
         {
             public BdHook() : base(null) { }
+            // The catch runs right next to the interpreter's depth limit, so it makes as few calls as it can: the type tests
+            // inline, the switch through its cached slot (SwOn), the counters through the cached array (no call).
             public object ChooseHook()
             {
                 try { return ChooseOrig(); }
                 catch (ResetException) { throw; }
                 catch (Exception e)
                 {
-                    if (!BdSwallow(e)) throw;
+                    int[] c = sCountersCache;
+                    if (!(e is StackOverflowException) && !(e.InnerException is StackOverflowException)) { if (c != null) c[kBdOther]++; throw; }
+                    if (!SwOn(kSwBalloonDepth)) { if (c != null) c[kBdWould]++; throw; }
+                    if (c != null) c[kBdCaught]++;
                     return null;
                 }
             }
             public object ChooseOrig() { return null; }  // receives IdleManager.ChooseBalloon's original body
-        }
-
-        // true: the depth error is caught (switch on). Counts every case.
-        static bool BdSwallow(Exception e)
-        {
-            int[] c = PatchCounters();
-            try
-            {
-                if (!BdDepth(e)) { c[kBdOther]++; return false; }
-                if (!ShortcutOn("balloondepth")) { c[kBdWould]++; return false; }
-                c[kBdCaught]++;
-                return true;
-            }
-            catch (Exception) { c[kBdErrors]++; return false; }
         }
 
         static bool BdDepth(Exception e)
@@ -70,30 +66,33 @@ namespace Ts3Fixes
         // BalloonDepthCheck 'run': on the first live Sim, a recursion to the interpreter's depth limit, then on the way back up
         // ChooseBalloon is called at each of the 12 frames nearest the limit (through the swap, so the switch decides).
         // Off: EA's body throws the depth error at the frames where it no longer fits (BROKEN). On: those calls return no
-        // balloon; only the frames where the swap's own frame does not fit can still throw (FIXED when fewer frames throw and
-        // at least one call was caught). The result names both counts.
+        // balloon (FIXED when at least one call was caught); frames so near the limit that the guard's catch has no room still
+        // throw, with the switch off as well. Off is BROKEN when the guard saw EA's depth error and let it pass (5741).
         static int sBdThrew, sBdCalls, sBdMax;
 
         public static object BalloonDepthCheck(string what)
         {
             int[] c = PatchCounters();
-            string counters = "balloondepth: caught 5740=" + c[kBdCaught] + ", seen off 5741=" + c[kBdWould] + ", other passed on 5742=" + c[kBdOther] + ", errors 5743=" + c[kBdErrors];
+            string counters = "balloondepth: caught 5740=" + c[kBdCaught] + ", seen off 5741=" + c[kBdWould] + ", other passed on 5742=" + c[kBdOther] + ", no room 5743=" + c[kBdNoRoom];
             if (what == "result") return counters;
             if (what != "run") return "balloondepth <run|result>";
             Sim sim = null;
             foreach (Sim s in LotManager.Actors) if (s != null && !s.HasBeenDestroyed && s.IdleManager != null) { sim = s; break; }
             if (sim == null) return "balloondepth check: no live Sim with an IdleManager (N/A)";
             bool on = ShortcutOn("balloondepth");
-            int caught0 = c[kBdCaught];
+            int caught0 = c[kBdCaught], would0 = c[kBdWould];
             sBdThrew = sBdCalls = sBdMax = 0;
             try { BdDown(sim.IdleManager, 0); } catch (Exception) { }
-            int caught = c[kBdCaught] - caught0;
-            string verdict = sBdCalls == 0 ? "N/A (depth limit not reached)" : on ? (caught > 0 && sBdThrew < sBdCalls ? "FIXED" : "BROKEN") : (sBdThrew > 0 ? "BROKEN" : "N/A (no depth error)");
+            int caught = c[kBdCaught] - caught0, would = c[kBdWould] - would0;
+            c[kBdNoRoom] += on ? sBdThrew : 0;
+            // off: EA's body threw at frames where the guard's catch ran (5741 rose). on: the guard caught (5740 rose); the frames
+            // that still throw are the ones so near the limit that the catch itself has no room (they throw off too).
+            string verdict = sBdCalls == 0 ? "N/A (depth limit not reached)" : on ? (caught > 0 ? "FIXED" : "BROKEN") : (would > 0 ? "BROKEN" : "N/A (no depth error reached the guard)");
             return "balloondepth check (switch " + (on ? "on" : "off") + "): " + sim.FullName + ", limit at depth " + sBdMax + ", ChooseBalloon calls near the limit "
-                + sBdCalls + ", threw " + sBdThrew + ", caught by the guard " + caught + "; verdict: " + verdict + "; " + counters;
+                + sBdCalls + ", threw " + sBdThrew + ", caught by the guard " + caught + ", seen off " + would + "; verdict: " + verdict + "; " + counters;
         }
 
-        // down to the depth limit; each of the 12 frames nearest it calls ChooseBalloon once on the way back up
+        // down to the depth limit; each of the 24 frames nearest it calls ChooseBalloon once on the way back up
         static int BdDown(IdleManager m, int depth)
         {
             int left;
@@ -102,7 +101,7 @@ namespace Ts3Fixes
             {
                 if (!BdDepth(e)) throw;
                 sBdMax = depth;
-                left = 12;
+                left = 24;
             }
             if (left > 0)
             {

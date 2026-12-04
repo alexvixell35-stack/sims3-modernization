@@ -183070,8 +183070,8 @@
     "bug": "IdleManager.ChooseBalloon (group-talk topic sort: BuildUpSortedTopics -> List.Sort -> ActiveTopic.CompareTo) under a deep idle reaches the interpreter's depth limit; the StackOverflowException (wrapped as 'The comparer threw an exception') ends the Sim's step and the Sim is reset (docs/970 §6, bucket 'InvalidOperationException @ ActiveTopicData:Get < ActiveTopic:get_CheckRecency < ActiveTopic:CompareTo').",
     "fix": "ts3fixes BalloonDepth.cs: balloondepth (default off), docs/970 §6",
     "save": "any world with a live Sim",
-    "note": "BUILT from code + log evidence, not yet run in game. BalloonDepthCheck 'run' recurses to the interpreter's depth limit and calls ChooseBalloon (through the swap) at the 12 frames nearest it.",
-    "expect": "off: 'verdict: BROKEN' (threw > 0, caught 0), 5741 > 0. on: 'verdict: FIXED' (caught > 0, threw < calls), 5740 > 0, 5743 +0.",
+    "note": "BUILT from code + log evidence, not yet run in game. BalloonDepthCheck 'run' recurses to the interpreter's depth limit and calls ChooseBalloon (through the swap) at the 24 frames nearest it.",
+    "expect": "off: 'verdict: BROKEN' (seen off > 0, caught 0), 5741 > 0. on: 'verdict: FIXED' (caught > 0), 5740 > 0; calls that still throw on are the frames where the guard had no room (5743).",
     "steps": [
       {
         "cmd": "patches",

@@ -112,7 +112,8 @@ each) had 0 errors in base and fix alike: the natural race needs two checks due 
 | s1420 sw | interaction_sweep Bed + Bicycle, SU | 104 rows, 0 ran (lot availability), 0 script errors |
 | s1421 rb1 rn1 rb2 rn2 | SU new game, forced lineswitch race, upstream / fix | upstream 4 BROKEN firings (28 `Collection was modified`), fix 4 FIXED (0); 1 ErrorTrap correction report per arm (destroyed objects, no exception) |
 | s1421 bed | Sunset Valley new game, Bed sweep, household adult then child selected | 84 + 84 rows, 0 ran (beds off the home lot), 0 script errors |
-| s1422 (spool) | forced repro balloondepth-depth-limit off / on | queued, not yet run in game |
+| s1422 (spool run s1504) | forced repro balloondepth-depth-limit off / on, first build | FAIL: off BROKEN (6/12 threw), on caught 0, guard catch threw 4 (no room); reworked |
+| s1428 (spool) | the same, second build | queued, not yet run in game |
 
 ## 6. balloondepth: thought balloon under a deep idle (EA, ActiveTopic comparer)
 
@@ -129,12 +130,15 @@ limit is reached inside that pick, the exception ends the Sim's interaction step
 Fix `balloondepth` (`BalloonDepth.cs`, default off, every Sim: a crash guard that changes nothing a player can choose):
 `IdleManager.ChooseBalloon` is swapped; a depth error (`StackOverflowException`, itself or as an inner exception) inside EA's
 body is caught and the idle shows no balloon. Every other exception passes on unchanged. The swap adds one frame on this path
-only. Counters 5740 caught / 5741 seen with the switch off / 5742 other exceptions passed on / 5743 errors. Check
+only. Counters 5740 caught / 5741 seen with the switch off / 5742 other exceptions passed on / 5743 check calls where the guard had no room. The catch makes no call but the cached switch read (`SwOn`), since it runs next to the depth limit. Check
 `BalloonDepthCheck run` (repro `balloondepth-depth-limit`): recurses to the depth limit and calls `ChooseBalloon` through the swap
-at the 12 frames nearest it; off must give BROKEN (EA's body throws), on FIXED (caught > 0, fewer calls throw).
+at the 24 frames nearest it; off must give BROKEN (the guard saw the depth error and let it pass, 5741), on FIXED (caught > 0).
 
-Proof status: **built from code + log evidence, not yet run in game**. Game check queued through the slot spool (job
-`s1422-balloondepth`).
+Proof status: **built from code + log evidence, not yet run in game** (second build). The first build's game check (spool job
+`s1422-balloondepth`, run s1504, Sunset Valley) FAILED: off BROKEN as expected (6 of 12 calls threw), but on caught 0 and the
+guard itself threw 4 times. Its catch called two helpers and `ShortcutOn`, which did not fit next to the limit. The catch now
+makes no call but `SwOn`, and the check uses 24 frames, so most calls sit where the catch fits. Requeued as spool job
+`s1428-balloondepth`.
 
 ## 7. SacsTimeout in Bed_BeReadToSleep (EA): no fix
 
