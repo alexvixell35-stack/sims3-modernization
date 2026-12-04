@@ -34,11 +34,15 @@ namespace Ts3Fixes
             World.OnWorldLoadFinishedEventHandler += CldWorldLoaded;
         }
 
+        // ShortcutLog keeps only the last 40 lines in memory; DiagLine also writes the line to ts3native.log ([UserDiag] on),
+        // where the queue reads it (logRequire) and where every lot line survives
+        static void CldLog(string s) { ShortcutLog(s); DiagLine(s); }
+
         static void CldWorldLoaded(object sender, EventArgs e)
         {
             if (!ShortcutOn("cloudedcensus")) return;
             try { CldRun(); }
-            catch (Exception x) { ShortcutLog("cloudedcensus: census threw " + x.GetType().Name + ": " + x.Message); }
+            catch (Exception x) { CldLog("cloudedcensus: census threw " + x.GetType().Name + ": " + x.Message); }
         }
 
         // distance to the lot rectangle (CloudedCore.RectDist, moved from Atlas); no corners = centre distance minus a 64 m
@@ -141,12 +145,12 @@ namespace Ts3Fixes
                 if (r == CloudedCore.kUnknownFact) c[1978]++;
                 if (f.Objects > 0) { objs += f.Objects; c[1976] += f.Objects; }
                 if (r == CloudedCore.kCloudable) { cloudable++; cloudObjs += f.Objects; c[1975]++; c[1977] += f.Objects; }
-                ShortcutLog("cloudedcensus lot=0x" + lot.LotId.ToString("X16") + " \"" + lot.Name + "\" community=" + lot.IsCommunityLot
+                CldLog("cloudedcensus lot=0x" + lot.LotId.ToString("X16") + " \"" + lot.Name + "\" community=" + lot.IsCommunityLot
                     + " objects=" + f.Objects + " -> " + CloudedCore.Name(r) + (r == CloudedCore.kPinned ? " (" + f.PinnedObject + ")" : ""));
             }
             string mix = "";
             for (int i = 0; i < byReason.Length; i++) if (byReason[i] > 0) mix += (mix.Length > 0 ? ", " : "") + CloudedCore.Name(i) + " " + byReason[i];
-            ShortcutLog("cloudedcensus summary: world " + GameUtils.GetCurrentWorld() + ", lots " + lots + ", cloudable " + cloudable
+            CldLog("cloudedcensus summary: world " + GameUtils.GetCurrentWorld() + ", lots " + lots + ", cloudable " + cloudable
                 + ", objects " + objs + ", cloudable objects " + cloudObjs + ", est skipped " + (int)CloudedCore.EstimateMs(cloudObjs)
                 + " ms of " + (int)CloudedCore.EstimateMs(objs) + " ms object instantiation (inferred 0.85 ms/object); vacant homes later +"
                 + vacant + " lots +" + vacantObjs + " objects; api " + CloudedCore.kApiVersion + "; " + mix);
