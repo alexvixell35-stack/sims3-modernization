@@ -2,7 +2,9 @@
 // ts3fixes counter slots, plus docs/51 inference-ledger section numbers. Parallel worktrees see each other through docs/data/registry-reservations.json in the
 // MAIN checkout (found via `git rev-parse --git-common-dir`), guarded by an O_EXCL lock file next to its registry.md.
 //   node tools/registry.ts reserve native <n-int32> --by <who> --what <text>
-//   node tools/registry.ts reserve fixes <n-slots> --by <who> --what <text>
+//   node tools/registry.ts reserve fixes <n-slots> --by <who> --what <text> [--above]   first run past the highest slot taken
+//        in the range (0-1999, or the contributor blocks) by any registry.md row, reservation or counter index in
+//        mods/ts3fixes/src; refused when the range is full. --above: a run past every taken slot and kCounterSlots.
 //   node tools/registry.ts reserve ledger --for <topic> [--by <who>]      next free docs/51 `## N.` section (max of the
 //        headings in this worktree's and the main checkout's docs/51 and of every ledger reservation, + 1); docs/51 not touched
 //        --n <N>: that exact section (one already written, e.g. renumbered at a merge); refused if a reservation holds it
@@ -10,7 +12,8 @@
 //   Add --contributor to any reserve: numbers come from the contributor ranges (CONTRIB below, docs/registry.md "Contributor
 //        ranges"); without it, the contributor ranges are skipped. reserve doc --contributor --author <login>: that author's
 //        own doc block (AUTHOR_DOC: alexvixell35-stack -> 900-999).
-//   node tools/registry.ts list | release <id> | fix-next <file> | --self-check
+//   node tools/registry.ts list | release <id> [--by <who>] | fix-next <file> | --self-check
+//        release drops one reservation (an id several share needs --by) and only the `reserved (<who>, <id>)` row it wrote.
 // Options: --root <dir> uses <dir> as both worktree and main checkout (tests).
 import { execFileSync, spawn } from 'node:child_process';
 import { closeSync, existsSync, mkdirSync, mkdtempSync, openSync, readdirSync, readFileSync, rmSync, statSync, unlinkSync, writeFileSync, writeSync } from 'node:fs';
@@ -190,29 +193,78 @@ function reserveDoc(args: string[], c: boolean) {
   });
 }
 
+// ts3fixes counter slots the source uses: literal indexes into the counter array (`c[2000]`, `pc[2001]`) and constants used
+// as one (`const int kA = 5128` with `c[kA]` / `c[kA + 3]`) in the same file. A slot used here but missing from every
+// registry.md row still blocks a reserve (MenuMaven.cs held 2000-2001 when the tool handed 2000-2002 out again).
+const CTR = String.raw`\b(?:c|pc|ctr|Counters)\[\s*`;
+export function srcSlots(cs: string): number[] {
+  const out = new Set<number>(), consts = new Map<string, number>();
+  for (const m of cs.matchAll(/\b([A-Za-z_]\w*)\s*=\s*(\d+)\b/g)) if (!consts.has(m[1])) consts.set(m[1], +m[2]);
+  for (const m of cs.matchAll(new RegExp(CTR + String.raw`(\d+)\s*\]`, 'g'))) out.add(+m[1]);
+  for (const m of cs.matchAll(new RegExp(CTR + String.raw`([A-Za-z_]\w*)\s*(?:\+\s*(\d+)\s*)?\]`, 'g'))) {
+    const v = consts.get(m[1]); if (v !== undefined) out.add(v + +(m[2] ?? 0));
+  }
+  return [...out];
+}
+const SRC = join('mods', 'ts3fixes', 'src');
+function csFiles(dir: string): string[] {
+  if (!existsSync(dir)) return [];
+  return readdirSync(dir, { withFileTypes: true }).flatMap(e => e.isDirectory() ? csFiles(join(dir, e.name)) : e.name.endsWith('.cs') ? [join(dir, e.name)] : []);
+}
+// Every taken fixes slot as [from, to] runs: rows of each registry.md (built or reserved, any owner), every fixes reservation
+// and every counter slot used in the ts3fixes source. kSlots: the highest `kCounterSlots` in Fixes.cs.
+export function fixesUsed(docTexts: string[], res: Res[], srcTexts: string[]): { used: number[][]; kSlots: number } {
+  const used: number[][] = [];
+  for (const t of docTexts) { const L = t.split(/\r?\n/), [s, e] = section(L, FIX_HEAD); for (let i = s; i >= 0 && i < e; i++) { const r = fixRow(L[i]); if (r) used.push(r); } }
+  for (const r of res) if (r.kind === 'fixes') used.push([r.from, r.to]);
+  let kSlots = 0;
+  for (const t of srcTexts) {
+    for (const n of srcSlots(t)) used.push([n, n]);
+    for (const m of t.matchAll(/const int kCounterSlots\s*=\s*(\d+)/g)) kSlots = Math.max(kSlots, +m[1]);
+  }
+  return { used, kSlots };
+}
+// First slot of a run of n inside one block, past the highest taken slot in that block (gaps stay free: old logs and
+// "left free for branch X" notes refer to them); blocks in order, -1 when none has room.
+export function pickRun(used: number[][], blocks: Ranges, n: number): number {
+  for (const [a, b] of blocks) {
+    let top = a - 1;
+    for (const [f, t] of used) if (t >= a && f <= b) top = Math.max(top, Math.min(t, b));
+    if (top + n <= b) return top + 1;
+  }
+  return -1;
+}
+export const MAINT_FIXES: Ranges = [[0, CONTRIB.fixes[0][0] - 1]];
+// --above: a block past every taken slot and past kCounterSlots (both ranges full); Fixes.cs must grow kCounterSlots to cover it.
+export const aboveFrom = (used: number[][], kSlots: number) => Math.max(kSlots, ...used.map(r => r[1] + 1));
+
 function reserve(args: string[], c: boolean) {
   if (args[1] === 'ledger') return reserveLedger(args, c);
   if (args[1] === 'doc') return reserveDoc(args, c);
-  const kind = args[1] as Kind, n = Number(args[2]), by = opt(args, '--by'), what = opt(args, '--what');
-  if (!['fixes', 'native'].includes(kind) || !(n >= 1 && Number.isInteger(n)) || !by || !what) throw new Error('usage: reserve fixes|native <n> --by <who> --what <text>');
+  const kind = args[1] as Kind, n = Number(args[2]), by = opt(args, '--by'), what = opt(args, '--what'), above = args.includes('--above');
+  if (!['fixes', 'native'].includes(kind) || !(n >= 1 && Number.isInteger(n)) || !by || !what) throw new Error('usage: reserve fixes|native <n> --by <who> --what <text> [--above]');
   const { wt, main } = roots(args);
   const docs = [...new Set([join(wt, 'docs', 'registry.md'), join(main, 'docs', 'registry.md')])].filter(existsSync);
   if (!docs.length) throw new Error('docs/registry.md not found');
+  const srcs = kind === 'fixes' ? [...new Set([join(wt, SRC), join(main, SRC)])].flatMap(csFiles).map(f => readFileSync(f, 'utf8')) : [];
   return withLock(join(main, 'docs', 'registry.md.lock'), () => {
-    const res = loadRes(main);
-    const u = docs.map(d => scanDoc(readFileSync(d, 'utf8')));
-    let fixesMax = Math.max(...u.map(x => c ? x.cFixesMax : x.fixesMax)), nativeVer = Math.max(...u.map(x => c ? x.cNativeVer : x.nativeVer)), nativeEnd = Math.max(...u.map(x => x.nativeEnd));
-    for (const r of res) if (r.kind === 'fixes') { if (isContribFix(r.from) === c) fixesMax = Math.max(fixesMax, r.to); } else if (r.kind === 'native') { if (isContribVer(r.version!) === c) nativeVer = Math.max(nativeVer, r.version!); nativeEnd = Math.max(nativeEnd, r.to); }
-    if (c && kind === 'fixes') {
-      const from = contribFixFrom(fixesMax, n);
-      if (from < 0) throw new Error(`contributor slot ranges ${rangesText(CONTRIB.fixes)}: no block has ${n} free slots in a row past ${fixesMax}`);
-      fixesMax = from - 1;
-    }
+    const res = loadRes(main), texts = docs.map(d => readFileSync(d, 'utf8'));
+    const u = texts.map(t => scanDoc(t));
+    let nativeVer = Math.max(...u.map(x => c ? x.cNativeVer : x.nativeVer)), nativeEnd = Math.max(...u.map(x => x.nativeEnd));
+    for (const r of res) if (r.kind === 'native') { if (isContribVer(r.version!) === c) nativeVer = Math.max(nativeVer, r.version!); nativeEnd = Math.max(nativeEnd, r.to); }
     const at = new Date().toISOString();
-    let r: Res, row: string;
+    let r: Res, row: string, note = '';
     if (kind === 'fixes') {
-      r = { id: `fixes-${fixesMax + 1}`, kind, from: fixesMax + 1, to: fixesMax + n, by, what, at, worktree: shownPath(wt) };
+      // Every taken slot counts, whatever range it sits in: the maintainer path used to take max(rows below 2000,
+      // reservations below 2000) + 1 with no upper bound, so after fixes-1981 (1981-1999) it handed out 2000+ again.
+      const { used, kSlots } = fixesUsed(texts, res, srcs), blocks = c ? CONTRIB.fixes : MAINT_FIXES;
+      const from = above ? aboveFrom(used, kSlots) : pickRun(used, blocks, n);
+      if (from < 0) throw new Error(`${c ? 'contributor' : 'maintainer'} slot ranges ${rangesText(blocks)}: no block has ${n} free slots in a row past its highest used slot; add --above for a block past every used slot (from ${aboveFrom(used, kSlots)}, kCounterSlots ${kSlots})`);
+      const id = `fixes-${from}`;
+      if (res.some(x => x.id === id)) throw new Error(`reservation id ${id} exists already (machine file ${jsonPath(main)}): check \`list\``);
+      r = { id, kind, from, to: from + n - 1, by, what, at, worktree: shownPath(wt) };
       row = `| ${r.from === r.to ? r.from : `${r.from}-${r.to}`} | reserved (${by}, \`${r.id}\`) | ${what} |`;
+      if (kSlots && r.to >= kSlots) note = `: raise kCounterSlots in Fixes.cs to at least ${r.to + 1}`;
     } else {
       const from = (nativeEnd + 4) & ~3;
       r = { id: `native-v${nativeVer + 1}`, kind, version: nativeVer + 1, from, to: from + 4 * n - 1, by, what, at, worktree: shownPath(wt) };
@@ -227,19 +279,30 @@ function reserve(args: string[], c: boolean) {
       if (s >= 0) { L.splice(at2 + 1, 0, row); writeFileSync(doc, fixNext(L.join('\n'))); }
     }
     const range = kind === 'fixes' ? `slots ${r.from}-${r.to} (int[${r.to + 1}])` : `v${r.version} ${hex(r.from)}-${hex(r.to)} (${n} int32)`;
-    console.log(`reserved ${kind} ${range} id=${r.id}`);
+    console.log(`reserved ${kind} ${range} id=${r.id}${note}`);
     return r;
   });
 }
 
+// The row reserve wrote for r, and only that: `| <range> | reserved (<by>, `<id>`) |`. Built rows that name the id
+// (`MenuMaven.cs (`fixes-2000`, ...)`) are never touched.
+export const isResRow = (l: string, r: Res) => {
+  const rng = r.kind === 'fixes' ? (r.from === r.to ? `${r.from}` : `${r.from}-${r.to}`) : `v${r.version}`;
+  return l.startsWith(`| ${rng} | reserved (${r.by}, \`${r.id}\`) |`);
+};
 function release(args: string[]) {
-  const id = args[1], { wt, main } = roots(args);
+  const id = args[1], by = opt(args, '--by'), { wt, main } = roots(args);
   withLock(join(main, 'docs', 'registry.md.lock'), () => {
-    const res = loadRes(main), r = res.find(x => x.id === id);
-    if (!r) throw new Error(`no reservation ${id}`);
+    const res = loadRes(main), hits = res.filter(x => x.id === id && (!by || x.by === by));
+    if (!hits.length) throw new Error(`no reservation ${id}${by ? ` by ${by}` : ''}`);
+    if (hits.length > 1) throw new Error(`${hits.length} reservations have id ${id} (${hits.map(h => h.by).join(', ')}): name one with --by <who>`);
+    const r = hits[0];
     saveRes(main, res.filter(x => x !== r));
     const doc = join(wt, 'docs', 'registry.md');
-    if (existsSync(doc)) writeFileSync(doc, fixNext(readFileSync(doc, 'utf8').split(/\r?\n/).filter(l => !l.includes(`\`${id}\``)).join('\n')));
+    if (existsSync(doc)) {
+      const t = readFileSync(doc, 'utf8'), L = t.split(/\r?\n/), keep = L.filter(l => !isResRow(l, r));
+      if (keep.length !== L.length) writeFileSync(doc, fixNext(keep.join(t.includes('\r\n') ? '\r\n' : '\n')));
+    }
     console.log(`released ${id}`);
   });
 }
@@ -337,6 +400,29 @@ async function selfCheck() {
     const here = resolve(import.meta.dirname, '..'), cpp = join(here, 'native', 'ts3native', 'userdiag.cpp');
     const udReal = udCheck(readFileSync(join(here, 'docs', 'registry.md'), 'utf8'), existsSync(cpp) ? readFileSync(cpp, 'utf8') : null);
     ok(udReal.length === 0, `UserDiag ops in this checkout${udReal.length ? ': ' + udReal.join('; ') : ''}`);
+    // 2026-12-04: maintainer slots ran to 1999 (fixes-1981), so `reserve fixes 3` handed out 2000-2002 that MenuMaven.cs
+    // uses, and `release fixes-2000` then deleted MenuMaven's built row (it names `fixes-2000`).
+    const e = join(d, 'b'); mkdirSync(join(e, 'docs'), { recursive: true }); mkdirSync(join(e, SRC), { recursive: true });
+    writeFileSync(join(e, 'docs', 'registry.md'), [`${FIX_HEAD} (\`int[2002]\`)`, '', '| Slots | Owner | Meaning |', '|---|---|---|',
+      '| 0-1980 | a | b |', '| 2000-2001 | `MenuMaven.cs` (`fixes-2000`, contributor range), `menumaven` | built |', '| **1981+** | next free | reserve here  |', ''].join('\n'));
+    writeFileSync(join(e, SRC, 'A.cs'), 'const int kCounterSlots = 2100;\nint[] pc = PatchCounters(); pc[2002]++;\nconst int kB = 2010, kC = 7, kTune = 3000;\nc[kB + 3]++; c[kC]++; x[kTune]++;\n');
+    saveRes(e, [{ id: 'fixes-1981', kind: 'fixes', from: 1981, to: 1999, by: 'x', what: 'x', at: '', worktree: 'w' },
+      { id: 'fixes-2000', kind: 'fixes', from: 2000, to: 2002, by: 'stale', what: 'stale dup', at: '', worktree: 'w' }]);
+    ok(srcSlots(readFileSync(join(e, SRC, 'A.cs'), 'utf8')).sort((a, b) => a - b).join() === '7,2002,2013', 'srcSlots: literal and const counter indexes (pc[2002], c[kB + 3], c[kC]), not other arrays');
+    const re = (a: string[]) => new Promise<number>(res => spawn(process.execPath, [self, ...a, '--root', e], { windowsHide: true, stdio: ['ignore', 'ignore', 'ignore'] }).on('exit', c => res(c ?? 1)));
+    const m1 = await re(['reserve', 'fixes', '3', '--by', 'm', '--what', 'm']);
+    ok(m1 !== 0 && loadRes(e).length === 2, 'maintainer slots full at 1999: reserve refused, 2000+ never handed out');
+    await re(['reserve', '--contributor', 'fixes', '3', '--by', 'c', '--what', 'c']); await re(['reserve', 'fixes', '2', '--above', '--by', 'h', '--what', 'h']);
+    const er = loadRes(e);
+    ok(er.some(r => r.by === 'c' && r.from === 2014 && r.to === 2016), `contributor run starts past source slot 2013, not at 2000 or 2003 (${er.map(r => r.id)})`);
+    ok(er.some(r => r.by === 'h' && r.from === 2100), '--above: past every used slot and kCounterSlots (2100)');
+    saveRes(e, [...loadRes(e), { id: 'fixes-2014', kind: 'fixes', from: 2014, to: 2016, by: 'dup', what: 'dup', at: '', worktree: 'w' }]);
+    const amb = await re(['release', 'fixes-2014']);
+    ok(amb !== 0 && loadRes(e).filter(r => r.id === 'fixes-2014').length === 2, 'release: an id two reservations share is refused without --by');
+    await re(['release', 'fixes-2014', '--by', 'c']); await re(['release', 'fixes-2000']);
+    const eDoc = readFileSync(join(e, 'docs', 'registry.md'), 'utf8'), eRes = loadRes(e);
+    ok(eRes.filter(r => r.id === 'fixes-2014').map(r => r.by).join() === 'dup' && !eRes.some(r => r.id === 'fixes-2000'), 'release --by drops only that one; stale fixes-2000 dropped');
+    ok(eDoc.includes('`MenuMaven.cs` (`fixes-2000`') && !eDoc.includes('reserved (c,') && eDoc.includes('reserved (h, `fixes-2100`)'), 'release deletes only its own reserved row; built rows naming the id stay');
   } finally { rmSync(d, { recursive: true, force: true }); }
 }
 
@@ -351,5 +437,5 @@ if (process.argv[1]?.endsWith('registry.ts')) try {  // importable (tools/pr-pre
     const t = readFileSync(args[1], 'utf8'), out = fixNext(t);
     if (out !== t) writeFileSync(args[1], out);
     for (const c of scanDoc(out).collisions) console.log(`COLLISION: ${c}`);
-  } else { console.error('usage: node tools/registry.ts [--contributor] reserve fixes|native <n> --by <who> --what <text> | reserve doc|ledger --for <topic> [--by <who>] | list | release <id> | fix-next <file> | --self-check'); process.exit(2); }
+  } else { console.error('usage: node tools/registry.ts [--contributor] reserve fixes|native <n> --by <who> --what <text> [--above] | reserve doc|ledger --for <topic> [--by <who>] | list | release <id> [--by <who>] | fix-next <file> | --self-check'); process.exit(2); }
 } catch (e: any) { console.error(e.message); process.exit(1); }
