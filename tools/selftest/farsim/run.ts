@@ -9,7 +9,7 @@ import { join, resolve } from 'node:path';
 
 const ROOT = resolve(import.meta.dirname, '..', '..', '..');
 const SRC = join(ROOT, 'mods', 'ts3fixes', 'src', 'FarSimModel.cs');
-const SEED = join(ROOT, 'mods', 'ts3fixes', 'src', 'FarSeedCore.cs');  // RX-5 world seed: same D9 rule
+const SEED = join(ROOT, 'mods', 'ts3fixes', 'src', 'FarSeedCore.cs');  // RX-5 world seed (FO's file, uses FarObjModel.M): same D9 rule
 
 // D9: one regex, tested against lines it must and must not match before it reads the source.
 const D9 = /\b(RandomUtil|RandomGen|new\s+Random\b|DateTime|Stopwatch|StopWatch|Environment\.TickCount|Hashtable|float|double)\b|Dictionary<\s*(?!u?int\b|u?long\b|string\b)/;
@@ -50,6 +50,6 @@ console.log(`farsim D9: ${d9Cases.match.length + d9Cases.noMatch.length} regex c
 const out = join(ROOT, 'build', 'selftest');
 mkdirSync(out, { recursive: true });
 const exe = join(out, 'farsim-test.exe');
-execFileSync(CSC, ['/nologo', '/optimize+', '/platform:x86', '/langversion:5', `/out:${exe}`, join(import.meta.dirname, 'FarSimTest.cs'), SRC, SEED], { stdio: 'inherit' });
+execFileSync(CSC, ['/nologo', '/optimize+', '/platform:x86', '/langversion:5', `/out:${exe}`, join(import.meta.dirname, 'FarSimTest.cs'), SRC, SEED, join(ROOT, 'mods', 'ts3fixes', 'src', 'FarObjModel.cs'), join(ROOT, 'mods', 'ts3fixes', 'src', 'FarHoldCore.cs')], { stdio: 'inherit' });
 execFileSync(exe, [], { stdio: 'inherit' });
 if (bad) process.exit(1);

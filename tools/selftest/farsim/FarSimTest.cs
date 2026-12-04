@@ -199,10 +199,10 @@ static class FarSimTest
             one.Why = FM.WDue;
             Check(FM.ELine(one) == "{\"t\":\"E\",\"ticks\":\"1834100\",\"id\":\"7215113988226514\",\"ti\":40,\"from\":\"FarWork\",\"to\":\"FarHome\",\"why\":\"due\"}", "E line: " + FM.ELine(one));
             // RX-5: the world seed is pure in its inputs (a reload of the same save seeds the same) and changes with each one
-            ulong w0 = Ts3Fixes.FarSeedCore.WorldSeed(0xcbf29ce484222325UL, 1834200, 212);
-            Check(w0 == Ts3Fixes.FarSeedCore.WorldSeed(0xcbf29ce484222325UL, 1834200, 212), "seed: equal inputs, equal seed");
-            Check(w0 != Ts3Fixes.FarSeedCore.WorldSeed(0xcbf29ce484222325UL, 1834201, 212) && w0 != Ts3Fixes.FarSeedCore.WorldSeed(0xcbf29ce484222325UL, 1834200, 213)
-                && w0 != Ts3Fixes.FarSeedCore.WorldSeed(0xcbf29ce484222326UL, 1834200, 212) && w0 != Ts3Fixes.FarSeedCore.WorldSeed(0, 0, 0), "seed: changes with ticks, Sim count and world");
+            ulong w0 = Ts3Fixes.FarSeedCore.WorldSeed("Bridgeport", 1834200, 212);
+            Check(w0 == Ts3Fixes.FarSeedCore.WorldSeed("Bridgeport", 1834200, 212), "seed: equal inputs, equal seed");
+            Check(w0 != Ts3Fixes.FarSeedCore.WorldSeed("Bridgeport", 1834201, 212) && w0 != Ts3Fixes.FarSeedCore.WorldSeed("Bridgeport", 1834200, 213)
+                && w0 != Ts3Fixes.FarSeedCore.WorldSeed("IslaParadiso", 1834200, 212) && w0 != Ts3Fixes.FarSeedCore.WorldSeed(null, 0, 0), "seed: changes with ticks, Sim count and world");
             Check(FM.WLine("Bridgeport.world", 1834200, 212, 0x9c41d2e07b53a611UL) == "{\"t\":\"W\",\"w\":\"Bridgeport.world\",\"ticks\":\"1834200\",\"sims\":212,\"seed\":\"9c41d2e07b53a611\",\"mv\":{\"fs\":" + FM.kModelVersion + "}}",
                 "W line (DT-1 record header) carries the seed: " + FM.WLine("Bridgeport.world", 1834200, 212, 0x9c41d2e07b53a611UL));
             Check(FM.DLine(5, 9, "relDrift", -3) == "{\"t\":\"D\",\"id\":\"5\",\"to\":\"9\",\"k\":\"relDrift\",\"v\":-3}" && FM.DLine(5, 0, "skillDrift:Logic", 2) == "{\"t\":\"D\",\"id\":\"5\",\"k\":\"skillDrift:Logic\",\"v\":2}", "D lines");

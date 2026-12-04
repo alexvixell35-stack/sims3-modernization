@@ -673,7 +673,7 @@ load): any household counter above 0; `ownerConflict` above 0; `goLiveReset` abo
 NRaas Overwatch loaded before FS-17 (§9.2); NRaas StoryProgression loaded before FS-14.
 
 With ts3native missing or old, or the sidecar refused, the machine runs with a seed derived from the save and writes nothing
-(docs/343 §9). That seed is `FarSeedCore.WorldSeed(world file name hash, sim ticks at load, Sim count at load)`, no real time, so a reload of the same save seeds the same (RX-5 audit, 2026-12-04); the shadow start logs it and the DT-1 record header (`farsim: record` + the W line) carries it.
+(docs/343 §9). That seed is `FarSeedCore.WorldSeed(world name, sim ticks at load, Sim descriptions of the households at load)`, the helper FO uses too, no real time, so a reload of the same save seeds the same (RX-5 audit, 2026-12-04); the shadow start logs it and the DT-1 record header (`farsim: record` + the W line) carries it.
 
 ## 15. Dependencies on the other phase R lanes
 

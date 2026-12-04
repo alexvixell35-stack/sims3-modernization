@@ -89,17 +89,20 @@ namespace Ts3Fixes
             World.OnWorldLoadFinishedEventHandler += delegate
             {
                 // RX-5: the world seed's inputs, taken at every load (also with farsim off), so a later "start" seeds the same
-                sFsLoadTicks = SimClock.CurrentTicks; sFsLoadSims = LotManager.Actors.Count;
+                FsSeedLoad();
                 try { if (FsOn()) FsStart(); } catch (Exception) { PatchCounters()[kFsErrors]++; }
             };
         }
 
-        // FNV-1a 64 over the world file name, ordinal: the same world gives the same hash in every session (RX-5).
-        static ulong FsNameHash(string n)
+        // RX-5: the same three inputs FO reads (world name, sim ticks at load, Sim descriptions of the households at load; -1 =
+        // not readable), so FS and FO get one seed for one load.
+        static void FsSeedLoad()
         {
-            ulong h = 14695981039346656037UL;
-            if (n != null) unchecked { for (int i = 0; i < n.Length; i++) { h ^= n[i]; h *= 1099511628211UL; } }
-            return h;
+            sFsWorld = GameUtils.GetCurrentWorld().ToString();
+            sFsLoadTicks = SimClock.CurrentTicks;
+            sFsLoadSims = -1;
+            try { int n = 0; foreach (Household h in Household.sHouseholdList) if (h != null && h.AllSimDescriptions != null) n += h.AllSimDescriptions.Count; sFsLoadSims = n; }
+            catch (Exception) { }
         }
 
         static bool FsOn() { return ShortcutOn("farsim") && (ShortcutOn("farsimshadow") || ShortcutOn("farsimt3")); }  // farsimt3: live mode (FarSimOwn.cs)
@@ -126,9 +129,8 @@ namespace Ts3Fixes
                 FM.Cfg c = new FM.Cfg();
                 // no sidecar yet: the seed is derived from the save (RX-5; docs/345 §14), so a reload of the same save gets the same
                 // seed. No real time. Without a load seen (never in game), the ticks and Sim count of now.
-                if (sFsLoadTicks < 0) { sFsLoadTicks = SimClock.CurrentTicks; sFsLoadSims = LotManager.Actors.Count; }
-                sFsWorld = World.GetWorldFileName() ?? "";
-                c.WorldSeed = FarSeedCore.WorldSeed(FsNameHash(sFsWorld), sFsLoadTicks, sFsLoadSims);
+                if (sFsLoadTicks < 0) FsSeedLoad();
+                c.WorldSeed = FarSeedCore.WorldSeed(sFsWorld, sFsLoadTicks, sFsLoadSims);
                 c.FarRadiusCm = FsFarRadiusCm();
                 sFs = new FM.Machine(c, new FsInputs());
                 sFs.OnDrop = delegate(ulong id) { sFsSnap.Remove(id); };
