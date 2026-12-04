@@ -45,7 +45,7 @@ namespace Ts3Fixes
         public static ulong WorldSeed() { Fixes.FxNotBuilt(true); return 0; }  // no sidecar yet (Q10)
         public static int SaveOrderRegister(int order, FarSavePre pre, FarSavePost post) { Fixes.FxNotBuilt(true); return 0; }  // no FarSave hub (Q11)
         public static bool FindMissRegister(FarFindMiss fn) { return Fixes.FxNotBuilt(true); }  // Q12: SimDescription.Find stays the game's
-        public static int TraceFormat() { Fixes.FxNotBuilt(false); return 0; }  // DT-1 is not built (Q13)
+        public static int TraceFormat() { return FarSimRecord.kFormat; }  // DT-1 farrec line / trace hash format (Q13)
         public static bool Unregister(int handle) { return Fixes.FxNotBuilt(true); }  // nothing can be registered in version 1
         public static void ReportVersionMismatch(int surface, int fs, int fo) { Fixes.FxMismatch(surface, fs, fo); }
     }
