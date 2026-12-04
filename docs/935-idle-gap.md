@@ -128,3 +128,34 @@ queued. Off = compare mode (`would`, in `NextPlanCheck("result")`). Self-test: n
 `-np-12.txt` (nextplan + repick counters), `-lw-12.txt` (linewake counters), `-health.json`, script errors in the phase dir.
 Pass: fewer dead s/sim-h in wait-line and empty-delay, same or more started/sim-h, no new stuck spells, 0 errors of ours.
 One run per arm is noise for needs. A second ABAB pair before any default-on proposal.
+
+## 8. First in-game A/B: s1610 (2026-12-04, Deck, Sunset Valley new game, 8-Sim s664 household in "Shotgun Style - 2br, 1ba", ultra speed, 12 real min after a 90 s settle, one run per arm) [measured]
+
+Arm `ig` = `idlegaplog`; arm `fx` = `idlegaplog linewake linewakehh repickhh` (package idlegap-1204c, no handoffwake).
+About 560 Sim-hours per arm. Values are sim-seconds per Sim-hour.
+
+| | ig | fx |
+|---|---|---|
+| dead time, all household Sims | 614 (17.1 %) | 658 (18.3 %) |
+| actions started per Sim-hour | 2.47 | 2.66 |
+| posture transitions | 246 | 229 |
+| empty, in AutonomyManager's queue | 97 | 165 |
+| empty, EA delay / about to join the manager | 55 / 66 | 46 / 52 |
+| wait-social (mostly `ReceiveSocialInteraction`, the B side) | 56 | 54 |
+| wait-line | 17 | 13 |
+| linewake | would 9 (mean 15.4 ticks) | 14 hand-offs sooner, mean 17.4 ticks (0.46 sim-min) |
+| repickhh | would 109 | 75 joined the manager early |
+| stuck spells >= 60 sim-min | 5 | 6 |
+| errors of ours / script error files / exception lines | 0 / 0 / 18 | 0 / 0 / 18 |
+
+- The census works. About 17 % of household time is dead. The biggest causes are posture transitions (PickUpChild,
+  EnterSleeping, Sit, Stand, PutDownChild: animations), the wait in AutonomyManager's queue, the B side of socials, and the
+  EA delay.
+- linewake does what it says, but line waits are only ~2-3 % of the dead time in this house.
+- repickhh moves Sims from "EA delay" (383 -> 301 sim-min) into "in the manager's queue" (908 -> 1541 sim-min). The manager's
+  one-search-a-frame queue, shared with every NPC, is now the largest single wait. Next lead: a household Sim's manager
+  search should not wait behind NPCs (order only, EA's search). Not built.
+- Dead time overall is within noise (one run per arm); actions per Sim-hour rose 8 %. The stuck spells are the toddler (Nora)
+  idling in the manager queue in both arms, and one Bunch Sim in the ig arm: EA behaviour, not ours.
+- Proof status: linewake / linewakehh, repickhh: ran in game once, 0 errors, small effect, not proven. handoffwake: not yet
+  run in game.
