@@ -1,7 +1,7 @@
 using System;
 using Ts3Fixes;
 
-// Offline self-check of FireFalseFailCore (docs/982), with a small model of EA's fail count to show what the rules change.
+// Offline self-check of FireFalseFailCore (docs/985), with a small model of EA's fail count to show what the rules change.
 static class FireFalseFailTest
 {
     static int sFails;

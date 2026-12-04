@@ -1,7 +1,7 @@
 using System;
 using Ts3Fixes;
 
-// Offline self-check of FirePutOutCore (docs/982).
+// Offline self-check of FirePutOutCore (docs/985).
 static class FirePutOutTest
 {
     static int sFails;

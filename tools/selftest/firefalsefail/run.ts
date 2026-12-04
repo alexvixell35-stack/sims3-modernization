@@ -1,4 +1,4 @@
-// Offline self-check of firefalsefail's rules (mods/ts3fixes/src/FireFalseFailCore.cs, docs/982). Windows (.NET Framework csc).
+// Offline self-check of firefalsefail's rules (mods/ts3fixes/src/FireFalseFailCore.cs, docs/985). Windows (.NET Framework csc).
 //   node tools/selftest/firefalsefail/run.ts
 import { execFileSync, CSC } from '../csc-shim.ts';
 import { mkdirSync } from 'node:fs';

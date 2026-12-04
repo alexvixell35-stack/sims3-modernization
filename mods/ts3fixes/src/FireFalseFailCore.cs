@@ -1,6 +1,6 @@
 namespace Ts3Fixes
 {
-    // Rules of firefalsefail (FireFalseFail.cs, docs/982). No game types: tools/selftest/firefalsefail runs these offline.
+    // Rules of firefalsefail (FireFalseFail.cs, docs/985). No game types: tools/selftest/firefalsefail runs these offline.
     public static class FireFalseFailCore
     {
         public const int kEa = 0;       // run EA's failure body (a real failure: counted, reaction, "can't reach" notice)

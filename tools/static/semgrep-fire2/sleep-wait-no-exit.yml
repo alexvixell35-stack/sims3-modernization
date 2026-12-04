@@ -1,4 +1,4 @@
-# Siblings of the helper stuck in Sim.ExtinguishSim.Run (docs/982): a loop that only sleeps until one flag changes, with
+# Siblings of the helper stuck in Sim.ExtinguishSim.Run (docs/985): a loop that only sleeps until one flag changes, with
 # no exit-reason, destroyed or timeout test. If the other side never sets the flag (reset, exception, another branch),
 # the task never leaves the loop and only a reset frees the Sim.
 #   semgrep --config tools/static/semgrep-fire2/sleep-wait-no-exit.yml --max-target-bytes 0 <decompiled gameplay dir>

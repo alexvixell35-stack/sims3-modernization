@@ -1,4 +1,4 @@
-// Offline self-check of fireputout's rules (mods/ts3fixes/src/FirePutOutCore.cs, docs/982). Windows (.NET Framework csc).
+// Offline self-check of fireputout's rules (mods/ts3fixes/src/FirePutOutCore.cs, docs/985). Windows (.NET Framework csc).
 //   node tools/selftest/fireputout/run.ts
 import { execFileSync, CSC } from '../csc-shim.ts';
 import { mkdirSync } from 'node:fs';

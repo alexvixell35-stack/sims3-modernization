@@ -1,6 +1,6 @@
 namespace Ts3Fixes
 {
-    // Rules of fireputout / fireputouthh (FirePutOut.cs, docs/982). No game types: tools/selftest/fireputout runs these offline.
+    // Rules of fireputout / fireputouthh (FirePutOut.cs, docs/985). No game types: tools/selftest/fireputout runs these offline.
     public static class FirePutOutCore
     {
         public const float kGraceMin = 10f;  // sim-minutes past EA's own extinguish time before a wait counts as dead

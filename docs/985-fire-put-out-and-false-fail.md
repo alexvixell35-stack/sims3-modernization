@@ -1,4 +1,4 @@
-# 982: Fire, second pass: put-outs that never end (`fireputout`) and false "can't reach" (`firefalsefail`)
+# 985: Fire, second pass: put-outs that never end (`fireputout`) and false "can't reach" (`firefalsefail`)
 
 2026-12-04 (UTC). Static: EA code read in a local decompile (not committed), run logs from ~1,280 runs. Nine switches
 built, default off, **built from code, not yet run in game**. Follows docs/570, 681, 862-868 (firefighter career), docs/941

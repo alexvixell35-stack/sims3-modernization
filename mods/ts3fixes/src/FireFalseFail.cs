@@ -8,7 +8,7 @@ using Sims3.SimIFace;
 
 namespace Ts3Fixes
 {
-    // firefalsefail (tuning kFireFalseFail, off by default; docs/982). EA bug fix in the fire department's visit
+    // firefalsefail (tuning kFireFalseFail, off by default; docs/985). EA bug fix in the fire department's visit
     // (FirefighterSituation, service NPCs only; no household Sim is steered).
     //
     // [verified, decompiled] The states ExtinguishFire and ExtinguishSim send every failed interaction to

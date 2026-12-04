@@ -201,9 +201,9 @@ namespace Ts3Fixes
             ApplyAptPossess();       // docs/863 (AptJobTargets.cs)
             ApplyFireDoorKeep();     // docs/864 (FireDoorKeep.cs)
             ApplyFireNre();          // docs/867 (FireNre.cs)
-            ApplyFirePutOut();       // docs/982 (FirePutOut.cs)
-            ApplyFireFalseFail();    // docs/982 (FireFalseFail.cs)
-            ApplyFireSmallFixes();   // docs/982 (FireSmallFixes.cs)
+            ApplyFirePutOut();       // docs/985 (FirePutOut.cs)
+            ApplyFireFalseFail();    // docs/985 (FireFalseFail.cs)
+            ApplyFireSmallFixes();   // docs/985 (FireSmallFixes.cs)
             ApplyFireCount();        // docs/868 (FireCount.cs)
             ApplyGenerationsLogic(); // docs/571 §1-4 (GenerationsLogic.cs)
             ApplySeasonsLogic();     // docs/571 §5-7 (SeasonsLogic.cs)
@@ -1880,12 +1880,12 @@ namespace Ts3Fixes
         // [5120-5123] castfill (CastFill.cs, docs/875; reserved 2026-11-29 after lanewaitspot 5110-5119): fills run by the hook / tiles added / yields / debug-only name builds skipped
         // [5110-5116] lanewaitspot (LaneWaitSpot.cs, docs/686 �49; 5117-5119 spare): lane waits whose waiting-spot walk had a failed plan / waited where they
         // stood (on) / would (off) / exempt (household without lanewaitspothh) / of the waits in place: got the lane / gave up / errors.
-        // [7160-7166] fireputout / fireputouthh (FirePutOut.cs, docs/982): put-outs seen / frozen buffs released / waits released /
+        // [7160-7166] fireputout / fireputouthh (FirePutOut.cs, docs/985): put-outs seen / frozen buffs released / waits released /
         // released at world load / would release buff (off) / would release wait (off) / errors. [7170-7175] firefalsefail
-        // (FireFalseFail.cs, docs/982): stale callbacks / fire gone / Sim gone / EA's body / would act (off) / errors.
+        // (FireFalseFail.cs, docs/985): stale callbacks / fire gone / Sim gone / EA's body / would act (off) / errors.
         // [7176-7178] firebrave / hh (FirePutOut.cs): Brave-time runs / would (off) / errors. [7180-7182] firegonetile / hh and
         // [7184-7186] firewatchlist / hh (FireSmallFixes.cs): acted / would (off) / errors. 7187-7199 spare.
-        const int kCounterSlots = 7200;  // 7160-7199 fire2 (post/fire2-1204, docs/982); 5220-5227 rhimportcache (#819, docs/692); 5310-5319 dnpsubjzero (#832, docs/695); 5124-5127, 5140-5141 owresethidden (#806, below 5260), 5128-5139 rhexitshare (#805); 5260: followveh 5250-5259 (post/followveh-1202); 4960 from #752 (nextplan 4940-4959); 5110: doorseat 4980-4999, sinkfree 5000-5019 and 5080-5089, seatclash 5020-5039, fridgeshare 5040-5059, mopclaim 5060-5079, familybath 5090-5099, cleandefer 5100-5109 (other branches)
+        const int kCounterSlots = 7200;  // 7160-7199 fire2 (post/fire2-1204, docs/985); 5220-5227 rhimportcache (#819, docs/692); 5310-5319 dnpsubjzero (#832, docs/695); 5124-5127, 5140-5141 owresethidden (#806, below 5260), 5128-5139 rhexitshare (#805); 5260: followveh 5250-5259 (post/followveh-1202); 4960 from #752 (nextplan 4940-4959); 5110: doorseat 4980-4999, sinkfree 5000-5019 and 5080-5089, seatclash 5020-5039, fridgeshare 5040-5059, mopclaim 5060-5079, familybath 5090-5099, cleandefer 5100-5109 (other branches)
         // [5090-5099] familybath (FamilyBath.cs, docs/686 §44; reserved 2026-11-27): household members let in / would / joined Sim accepted /
         // modest / not family / door locked by the player / let in on screen / errors / lines / planner asks answered open.
         // [4590-4595] readwalk (ReadWalk.cs, docs/686 §22): walks to the sit slot instead of the 3-5 m walk / while the child gets in / would, off /
@@ -2518,14 +2518,14 @@ namespace Ts3Fixes
                 case "unstucklog": return Instantiator.kUnstuckLog;  // Unstuck.cs (docs/686 §18): one line per act, off
                 case "firetrapcount": return Instantiator.kFireTrapCount;
                 case "firenre": return Instantiator.kFireNre;
-                case "fireputout": return Instantiator.kFirePutOut;      // EA bug fix, NPC pair, off (FirePutOut.cs, docs/982)
+                case "fireputout": return Instantiator.kFirePutOut;      // EA bug fix, NPC pair, off (FirePutOut.cs, docs/985)
                 case "fireputouthh": return Instantiator.kFirePutOutHh;  // same, a household Sim on either side, off
-                case "firefalsefail": return Instantiator.kFireFalseFail;  // EA bug fix, fire department NPCs, off (FireFalseFail.cs, docs/982)
-                case "firebrave": return Instantiator.kFireBrave;          // EA's unused Brave multiplier applied, NPC pair, off (FirePutOut.cs, docs/982)
+                case "firefalsefail": return Instantiator.kFireFalseFail;  // EA bug fix, fire department NPCs, off (FireFalseFail.cs, docs/985)
+                case "firebrave": return Instantiator.kFireBrave;          // EA's unused Brave multiplier applied, NPC pair, off (FirePutOut.cs, docs/985)
                 case "firebravehh": return Instantiator.kFireBraveHh;      // same, a household Sim on either side, off
-                case "firegonetile": return Instantiator.kFireGoneTile;    // no spraying of a destroyed tile, NPC, off (FireSmallFixes.cs, docs/982)
+                case "firegonetile": return Instantiator.kFireGoneTile;    // no spraying of a destroyed tile, NPC, off (FireSmallFixes.cs, docs/985)
                 case "firegonetilehh": return Instantiator.kFireGoneTileHh;
-                case "firewatchlist": return Instantiator.kFireWatchList;  // failed watch leaves the watcher list, NPC, off (FireSmallFixes.cs, docs/982)
+                case "firewatchlist": return Instantiator.kFireWatchList;  // failed watch leaves the watcher list, NPC, off (FireSmallFixes.cs, docs/985)
                 case "firewatchlisthh": return Instantiator.kFireWatchListHh;
                 case "firecount": return Instantiator.kFireCount;
                 case "birthdayagers": return Instantiator.kBirthdayAgers;

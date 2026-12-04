@@ -15,7 +15,7 @@ using Sims3.SimIFace;
 namespace Ts3Fixes
 {
     // fireputout (NPC helper and NPC burning Sim) / fireputouthh (either one in the household), tuning kFirePutOut /
-    // kFirePutOutHh, both off by default; docs/982. EA bug fixes in one Sim putting out another (Sim.ExtinguishSim with the
+    // kFirePutOutHh, both off by default; docs/985. EA bug fixes in one Sim putting out another (Sim.ExtinguishSim with the
     // burning Sim's Sim.BeExtinguished). Used by the fire department, the firefighter career and brave household Sims.
     //
     // (1) [verified, decompiled] ExtinguishSim.Run pauses the timeout of the burning Sim's OnFire and Torched buffs before
@@ -63,7 +63,7 @@ namespace Ts3Fixes
             World.OnWorldLoadFinishedEventHandler += delegate { try { FpoWorldLoad(); } catch (Exception) { PatchCounters()[kFpo + 6]++; } };
         }
 
-        // ---- firebrave / firebravehh (tuning kFireBrave / kFireBraveHh, off by default; docs/982 §3a) ----
+        // ---- firebrave / firebravehh (tuning kFireBrave / kFireBraveHh, off by default; docs/985 §3a) ----
         // [verified, decompiled] ExtinguishSim.Run copies kTimeToExtinguishSim into a local, multiplies the local by
         // kBraveSimExtinguishMultiplier ("If set to 0.5f, a Brave Sim extinguishes twice as fast") for a Brave or
         // OddlyPowerful helper, and then calls DoTimedLoop with the tunable, not the local. The multiplier has no effect.

@@ -8,7 +8,7 @@ using Sims3.SimIFace;
 
 namespace Ts3Fixes
 {
-    // Two small EA fixes around fire tiles (docs/982 §3b, §3c), each off by default with a household variant.
+    // Two small EA fixes around fire tiles (docs/985 §3b, §3c), each off by default with a household variant.
     //
     // firegonetile / firegonetilehh (kFireGoneTile / kFireGoneTileHh). [verified, decompiled] ExtinguishBase.RemoveFire
     // tests the tile after the walk only for "someone else is using it" (UseCount != 0: go on to the next tile). A tile
