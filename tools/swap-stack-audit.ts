@@ -58,6 +58,8 @@ const TARGET_VARS: Record<string, string> = {
   'SimFestKeep.cs:sSfPresent': 'ShowStage+EmceePresentSimFestAward', 'JoyrideCostume.cs:jd': 'GoForJoyride+Definition',
   'JoyrideCostume.cs:rd': 'RouteAndGetToCostumeForJoyride+Definition', 'SyncWaitLog.cs:si': 'SocialInteraction',
   'WeddingArchKeep.cs:sWaSlotRoute': 'WeddingArch+RouteToWeddingArchSlot', 'BoardingRefund.cs:sBsCarState': 'BoardingSchoolPickUpSituation+CreateCarAndRoute',
+  'VehicleLeaks.cs:sVlGiCarType': 'Sims3.Gameplay.Routing.GetInVehicleRouteAction', 'VehicleLeaks.cs:sVlGiBoatType': 'Sims3.Gameplay.Routing.GetInBoatRouteAction',
+  'VehicleLeaks.cs:sVlFrankIntro': 'Sims3.Gameplay.ActorSystems.OccultFrankenstein+MyBestFriendIntroduction',
   'SplashRoof.cs:ia': 'Sim+AutonomousSplashInPuddle', 'PuddleReach.cs:sPrDef': 'Sim+AutonomousSplashInPuddle+Definition', 'BurntTileFloor.cs:def': 'Sim+MopBurntTiles+Definition', 'ShuffleboardBroadcast.cs:play': 'Shuffleboard+Play', 'CookClickListener.cs:cp': 'CookingProcess', 'ErrorTrapDerefDiag.cs:dm': 'mod:ErrorTrap', 'BubblePipeGuard.cs:sBbBlow': 'BubbleBar+BlowBubbles', 'PrivateEyeCase.cs:sPeMail': 'PrivateEyeInteractions+LookThroughMail', 'MoveInPartner.cs:sMipType': 'MoveInWithPartner', 'ReaperFlow.cs:sRfChessDef': 'GrimReaperSituation+ChessChallenge+Definition',
   'EpBatch1aLogic.cs:sSuTest': 'Sims3.Gameplay.Objects.Miscellaneous.UniversityWelcomeKit+TakeAptitudeTest', 'EpBatch1aLogic.cs:sHeType': 'Sims3.Gameplay.Objects.FoodObjects.EatHarvestablePet',
   'EpBatch1bLogic.cs:sBrRide': 'Sims3.Gameplay.Objects.Entertainment.MechanicalBull+RideBull', 'EpBatch1bLogic.cs:sBbDef': 'Sims3.Gameplay.Objects.Misc.BalancingBall+BalanceBall+Definition',
