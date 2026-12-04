@@ -178,3 +178,5 @@
 #   cartrip cartriplog
 # npcpop (post/npcpop-1204, docs/997), default off, built from code, not yet run in game: no-op DoorGen bumps skipped; SendSimHome null-Sim guard; role / instantiation churn census (log only):
 #   doorbumpdedup sendhomenull sendhomenullhh npcpopcensus
+# npcpop siblings (post/npcpop-1204, docs/997 §5-§6), default off, built from code, not yet run in game: null-instantiate guard at the roommate / ghost-spawn sites; services task survives one throwing service; null new service NPC answered as "no Sim":
+#   instnullguard servicesloopguard servicerobotnull

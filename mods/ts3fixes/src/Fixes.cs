@@ -855,7 +855,7 @@ namespace Ts3Fixes
         // [2783] tagunseen (TagUnseen.cs): Tag players sent out at the no-route cap (120 sim min of laps with no route).
         // [2788] watchdog (RouteFixes.cs NotePlanResult): failed plans of a bouncer in VelvetRopes+WatchDoor, not counted for "route plans failing".
         // [2785-2787] socialnoeffect guard (SocialNoEffectGuard.cs): socials with no rule ended at GetStateMachine / no rule with the switch off (EA throws) / errors.
-        // [6800-6839] doorbumpdedup / sendhomenull / npcpopcensus (NpcPop.cs, docs/997): see the counter list in NpcPop.cs.
+        // [6800-6839, 6880-6919] doorbumpdedup / sendhomenull / npcpopcensus / servicesloopguard / servicerobotnull / instnullguard (NpcPop.cs, NpcPop2.cs, docs/997): see the counter lists there.
         // [2775-2777] rolenullpurge (RoleNullPurge.cs): null role lists removed / null Roles removed / errors, before EA's VerifyRoleGivingObjectRoles.
         // [2797-2799] loopidlebridge (LoopIdleBridge.cs): stale bridges (host reset, no C++ driver) dropped in Sim.LoopIdle / seen with the switch off (EA throws) / guard errors.
         // [2016-2019] bridgeguard (BridgeGuard.cs): bridges RequestState is certain to throw on (SittingInVehicle.Idle, SocialComponent.GoToStance, Sim.LoopIdle): on a disposed machine dropped / seen with the switch off (EA throws) / on a busy machine dropped / guard errors.
@@ -1879,7 +1879,7 @@ namespace Ts3Fixes
         // [5120-5123] castfill (CastFill.cs, docs/875; reserved 2026-11-29 after lanewaitspot 5110-5119): fills run by the hook / tiles added / yields / debug-only name builds skipped
         // [5110-5116] lanewaitspot (LaneWaitSpot.cs, docs/686 ง49; 5117-5119 spare): lane waits whose waiting-spot walk had a failed plan / waited where they
         // stood (on) / would (off) / exempt (household without lanewaitspothh) / of the waits in place: got the lane / gave up / errors.
-        const int kCounterSlots = 6840;  // 6800-6839 doorbumpdedup / sendhomenull / npcpopcensus (post/npcpop-1204, docs/997); 5220-5227 rhimportcache (#819, docs/692); 5310-5319 dnpsubjzero (#832, docs/695); 5124-5127, 5140-5141 owresethidden (#806, below 5260), 5128-5139 rhexitshare (#805); 5260: followveh 5250-5259 (post/followveh-1202); 4960 from #752 (nextplan 4940-4959); 5110: doorseat 4980-4999, sinkfree 5000-5019 and 5080-5089, seatclash 5020-5039, fridgeshare 5040-5059, mopclaim 5060-5079, familybath 5090-5099, cleandefer 5100-5109 (other branches)
+        const int kCounterSlots = 6920;  // 6800-6839, 6880-6919 doorbumpdedup / sendhomenull / npcpopcensus / instnullguard / servicesloopguard / servicerobotnull (post/npcpop-1204, docs/997); 5220-5227 rhimportcache (#819, docs/692); 5310-5319 dnpsubjzero (#832, docs/695); 5124-5127, 5140-5141 owresethidden (#806, below 5260), 5128-5139 rhexitshare (#805); 5260: followveh 5250-5259 (post/followveh-1202); 4960 from #752 (nextplan 4940-4959); 5110: doorseat 4980-4999, sinkfree 5000-5019 and 5080-5089, seatclash 5020-5039, fridgeshare 5040-5059, mopclaim 5060-5079, familybath 5090-5099, cleandefer 5100-5109 (other branches)
         // [5090-5099] familybath (FamilyBath.cs, docs/686 ยง44; reserved 2026-11-27): household members let in / would / joined Sim accepted /
         // modest / not family / door locked by the player / let in on screen / errors / lines / planner asks answered open.
         // [4590-4595] readwalk (ReadWalk.cs, docs/686 ยง22): walks to the sit slot instead of the 3-5 m walk / while the child gets in / would, off /
@@ -2225,6 +2225,9 @@ namespace Ts3Fixes
                 case "doorbumpdedup": return Instantiator.kDoorBumpDedup;  // NpcPop.cs (docs/997): DoorGen sends no bump for a greeting / Household.Add / FillInWorldRole call that changed nothing, off
                 case "sendhomenull": return Instantiator.kSendHomeNull;  // NpcPop.cs (docs/997): SendSimHome's instantiate-at-home branch checks for a null Sim (NPCs), off
                 case "sendhomenullhh": return Instantiator.kSendHomeNullHousehold;  // NpcPop.cs (docs/997): household and selected Sims too, off
+                case "instnullguard": return Instantiator.kInstNullGuard;  // NpcPop2.cs (docs/997 ง5): AddRoommate.Execute / Urnstone.GhostSpawn end cleanly after a null instantiate instead of throwing, off
+                case "servicesloopguard": return Instantiator.kServicesLoopGuard;  // NpcPop2.cs (docs/997 ง6, #905 family): one throwing service no longer ends the services task, off
+                case "servicerobotnull": return Instantiator.kServiceRobotNull;  // NpcPop2.cs (docs/997 ง6): CreateOrUpdateServiceNpc answers null for a null robot / NPC description, off
                 case "npcpopcensus": return Instantiator.kNpcPopCensus;  // NpcPop.cs (docs/997): role / instantiation churn census, one line per sim day, log only, off
                 case "doorgen": return Instantiator.kDoorGen;  // DoorGen.cs: bump ts3native's door generation when a door answer input changes (DoorMemoX=3)
                 case "alarmtime": case "boatreplanlog": case "owresettime": case "synctime": return false; // docs/247 ยง9: logging, hooks only with kHitchCauseHooks

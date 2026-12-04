@@ -1458,3 +1458,7 @@ NpcPopRoleHook.CreateHook,Role,CreateRole,NpcPop.cs,CreateOrig,yes,Role::CreateR
 NpcPopRoleHook.RemoveHook,Role,RemoveSimFromRole,NpcPop.cs,RemoveOrig,yes,Role::RemoveSimFromRole > RoleSpecialMerchant::EndRole > .. 4 .. > Simulator::Sleep,NpcPop,"keep, stub remap (SavedStacks.cs)"
 NpcPopTaskHook.AddHook,RoleManagerTask,AddMoreInWorldSims,NpcPop.cs,AddOrig,yes,RoleManagerTask::AddMoreInWorldSims > Simulator::Sleep,NpcPop,"keep, stub remap (SavedStacks.cs)"
 NpcPopInstHook.InstHook,SimDescription,Instantiate,NpcPop.cs,InstOrig,yes,SimDescription::Instantiate > SimDescription::Instantiate > .. 4 .. > Simulator::Sleep,NpcPop,"keep, stub remap (SavedStacks.cs)"
+NpcPopRoommateHook.ExecHook,Sims3.Gameplay.StoryProgression.AddRoommate,Execute,NpcPop2.cs,ExecOrig,yes,AddRoommate::Execute > Household::Add > .. 3 .. > StateMachineClient::RequestState,NpcPop2,"keep, stub remap (SavedStacks.cs)"
+NpcPopGhostHook.SpawnHook,Urnstone,GhostSpawn,NpcPop2.cs,SpawnOrig,yes,Urnstone::GhostSpawn > Urnstone::GhostSpawn > .. 4 .. > StateMachineClient::RequestState,NpcPop2,"keep, stub remap (SavedStacks.cs)"
+NpcPopServicesHook.LoopHook,Services,Simulate,NpcPop2.cs,LoopOrig,yes,Services::Simulate > Simulator::Sleep,NpcPop2,"keep, stub remap (SavedStacks.cs)"
+NpcPopServiceNpcHook.CreateHook,Service,CreateOrUpdateServiceNpc,NpcPop2.cs,CreateOrig,yes,Service::CreateOrUpdateServiceNpc > Service::CreateSimDescription > .. 3 .. > Simulator::Sleep,NpcPop2,"keep, stub remap (SavedStacks.cs)"

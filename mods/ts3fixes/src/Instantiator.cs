@@ -406,6 +406,9 @@ namespace Ts3Fixes
         [Tunable] public static bool kDoorBumpDedup = false;  // doorbumpdedup (docs/997): no DoorGen bump for a greeting, Household.Add or FillInWorldRole call that changed nothing (fewer door / replan memo clears)
         [Tunable] public static bool kSendHomeNull = false;  // sendhomenull (docs/997): SendSimHome instantiates at home with a null check (EA's NRE ends the role task)
         [Tunable] public static bool kSendHomeNullHousehold = false;  // sendhomenullhh: sendhomenull for household and selected Sims too
+        [Tunable] public static bool kInstNullGuard = false;  // instnullguard (docs/997): story-progression roommates and ghost spawns end cleanly when the game refuses the Sim object
+        [Tunable] public static bool kServicesLoopGuard = false;  // servicesloopguard (docs/997, #905 family): one throwing service no longer ends every service for the session
+        [Tunable] public static bool kServiceRobotNull = false;  // servicerobotnull (docs/997): a null new service NPC (servobot uniform, no NPC household) is a "no Sim" answer, not an NRE
         [Tunable] public static bool kNpcPopCensus = false;  // npcpopcensus (docs/997): role / instantiation churn census, log only
         [Tunable] public static bool kDoorGen = true;    // doorgen (docs/585, by Dalexlol, PR #430): bump ts3native's door generation for DoorMemoX=3; memo answers only unseen / seen-NPC jobs (docs/585 §5)
         [Tunable] public static bool kFglInBound = false;  // fglinbound (docs/682 §9): FindGoodLocationNearby's lot-wide indoors search is made by ts3fixes and announced to ts3native, whose [FglInside] skips the placement tests on tiles without a room (EA's answer); needs ts3native [FglInside] Enabled=1; NPC task Sims; off until the maintainer's run

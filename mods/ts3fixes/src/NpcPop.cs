@@ -21,6 +21,8 @@ namespace Ts3Fixes
     //   Household.Add of a Sim already in the household (Members.Add answers false: EA's body does nothing else);
     //   FillInWorldRole that returned no role (its no-role paths only shorten its own candidate lists and the preferred-Sim
     //     list; the one path that clears a role, the Future servobot pick, always ends in Role.CreateRole, which bumps).
+    //   OccultManager.AddOccultType / RemoveOccultType that left the occult mask as it was, and an OnFire / Torched buff
+    //     added or removed while the lot stays on fire anyway (NpcPop2.cs helpers, counters 6900-6904).
     // Counters: [6800] greeting bumps skipped, [6801] greeting no-ops seen with the switch off, [6802] greeting bumps kept
     // (state changed), [6803] FillInWorldRole bumps skipped, [6804] would (off), [6805] Household.Add bumps skipped,
     // [6806] would (off), [6807] errors.
@@ -49,6 +51,7 @@ namespace Ts3Fixes
             Patch(typeof(Role), "RemoveSimFromRole", Type.EmptyTypes, typeof(NpcPopRoleHook), "RemoveHook", "RemoveOrig");
             Patch(typeof(RoleManagerTask), "AddMoreInWorldSims", Type.EmptyTypes, typeof(NpcPopTaskHook), "AddHook", "AddOrig");
             Patch(typeof(SimDescription), "Instantiate", new Type[] { typeof(Vector3), typeof(ResourceKey), typeof(bool), typeof(bool) }, typeof(NpcPopInstHook), "InstHook", "InstOrig");
+            ApplyNpcPop2();  // NpcPop2.cs: instnullguard, servicesloopguard, servicerobotnull
         }
 
         // ---- doorbumpdedup helpers (called from DoorGen.cs) ----
@@ -225,6 +228,7 @@ namespace Ts3Fixes
                 SimDescription d = (SimDescription)(object)this;
                 bool census = d.CreatedSim == null && ShortcutOn("npcpopcensus");
                 Sim s = InstOrig(position, outfitKey, addInitialObjects, forceAlwaysAnimate);
+                if (s == null) sNpInstNullSeq++;  // instnullguard (NpcPop2.cs) reads it, whatever the switches
                 if (census)
                 {
                     try

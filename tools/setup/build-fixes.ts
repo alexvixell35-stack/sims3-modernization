@@ -949,6 +949,9 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
     <kSendHomeNull value="False" />
     <kSendHomeNullHousehold value="False" />
     <kNpcPopCensus value="False" />
+    <kInstNullGuard value="False" />
+    <kServicesLoopGuard value="False" />
+    <kServiceRobotNull value="False" />
     <kDoorGen value="True" />
     <kDoorShare value="False" />
     <kFglInBound value="False" />

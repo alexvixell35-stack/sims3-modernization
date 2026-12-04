@@ -339,17 +339,18 @@ namespace Ts3Fixes
 
         public class DoorGenBuffHook
         {
-            public void AddHook(BuffManager bm, BuffInstance bi, bool travel) { AddOrig(bm, bi, travel); DoorGenBump(DoorShareCore.kSrcFireBuff, 0); }
+            // docs/997 doorbumpdedup: no bump while the lot stays on fire whatever this buff does (NpFireBuffBump)
+            public void AddHook(BuffManager bm, BuffInstance bi, bool travel) { AddOrig(bm, bi, travel); if (sDoorGenOn && NpFireBuffBump(bm)) DoorGenBump(DoorShareCore.kSrcFireBuff, 0); }
             public void AddOrig(BuffManager bm, BuffInstance bi, bool travel) { }
-            public void RemHook(BuffManager bm, BuffInstance bi) { RemOrig(bm, bi); DoorGenBump(DoorShareCore.kSrcFireBuff, 0); }
+            public void RemHook(BuffManager bm, BuffInstance bi) { RemOrig(bm, bi); if (sDoorGenOn && NpFireBuffBump(bm)) DoorGenBump(DoorShareCore.kSrcFireBuff, 0); }
             public void RemOrig(BuffManager bm, BuffInstance bi) { }
         }
 
         public class DoorGenBuffHook2
         {
-            public void AddHook(BuffManager bm, BuffInstance bi, bool travel) { AddOrig(bm, bi, travel); DoorGenBump(DoorShareCore.kSrcFireBuff, 0); }
+            public void AddHook(BuffManager bm, BuffInstance bi, bool travel) { AddOrig(bm, bi, travel); if (sDoorGenOn && NpFireBuffBump(bm)) DoorGenBump(DoorShareCore.kSrcFireBuff, 0); }
             public void AddOrig(BuffManager bm, BuffInstance bi, bool travel) { }
-            public void RemHook(BuffManager bm, BuffInstance bi) { RemOrig(bm, bi); DoorGenBump(DoorShareCore.kSrcFireBuff, 0); }
+            public void RemHook(BuffManager bm, BuffInstance bi) { RemOrig(bm, bi); if (sDoorGenOn && NpFireBuffBump(bm)) DoorGenBump(DoorShareCore.kSrcFireBuff, 0); }
             public void RemOrig(BuffManager bm, BuffInstance bi) { }
         }
 
@@ -391,9 +392,22 @@ namespace Ts3Fixes
 
         public class DoorGenOccultHook
         {
-            public bool AddHook(OccultTypes t, bool outfit, bool reward, bool restore, OccultBaseClass o) { bool r = AddOrig(t, outfit, reward, restore, o); DoorGenBump(DoorShareCore.kSrcOccult, 0); return r; }
+            // docs/997 doorbumpdedup: no bump when the occult type mask did not move (NpOccultBump)
+            public bool AddHook(OccultTypes t, bool outfit, bool reward, bool restore, OccultBaseClass o)
+            {
+                OccultTypes b = sDoorGenOn ? NpOccultMask(this) : OccultTypes.None;
+                bool r = AddOrig(t, outfit, reward, restore, o);
+                if (sDoorGenOn && NpOccultBump(b, NpOccultMask(this))) DoorGenBump(DoorShareCore.kSrcOccult, 0);
+                return r;
+            }
             public bool AddOrig(OccultTypes t, bool outfit, bool reward, bool restore, OccultBaseClass o) { return false; }
-            public bool RemHook(OccultTypes t) { bool r = RemOrig(t); DoorGenBump(DoorShareCore.kSrcOccult, 0); return r; }
+            public bool RemHook(OccultTypes t)
+            {
+                OccultTypes b = sDoorGenOn ? NpOccultMask(this) : OccultTypes.None;
+                bool r = RemOrig(t);
+                if (sDoorGenOn && NpOccultBump(b, NpOccultMask(this))) DoorGenBump(DoorShareCore.kSrcOccult, 0);
+                return r;
+            }
             public bool RemOrig(OccultTypes t) { return false; }
         }
 

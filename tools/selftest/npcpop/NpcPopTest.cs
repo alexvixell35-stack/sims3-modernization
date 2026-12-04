@@ -41,6 +41,27 @@ static class NpcPopTest
         Check(NpcPopCore.Reinstantiated(1000f, 1100f), "again after 100 min: churn");
         Check(!NpcPopCore.Reinstantiated(1000f, 1180f), "again after 180 min: not counted");
         Check(!NpcPopCore.Reinstantiated(-1f, 10f), "first seen: not counted");
+        // FireBuffChanged(lotHasFire, otherSimOnFire)
+        Check(NpcPopCore.FireBuffChanged(false, false), "only this Sim could set the lot on fire: changed");
+        Check(!NpcPopCore.FireBuffChanged(true, false), "lot has a fire: answer stays true");
+        Check(!NpcPopCore.FireBuffChanged(false, true), "another Sim on the lot burns: answer stays true");
+        // OccultChanged(known, before, after)
+        Check(!NpcPopCore.OccultChanged(true, 4u, 4u), "already that occult: no change");
+        Check(NpcPopCore.OccultChanged(true, 0u, 4u), "occult added: changed");
+        Check(NpcPopCore.OccultChanged(false, 4u, 4u), "mask unreadable: bump");
+        // InstNullGuard(on, nullSeen)
+        Check(NpcPopCore.InstNullGuard(true, true) == NpcPopCore.kGuardSwallow, "null instantiate in the call, on: ends cleanly");
+        Check(NpcPopCore.InstNullGuard(false, true) == NpcPopCore.kGuardWould, "off: EA's exception, counted");
+        Check(NpcPopCore.InstNullGuard(true, false) == NpcPopCore.kGuardRethrow, "other NRE: passed on");
+        // ServicesLoopSleep(throws)
+        Check(NpcPopCore.ServicesLoopSleep(1) == 1, "first throw: 1 sim-min");
+        Check(NpcPopCore.ServicesLoopSleep(NpcPopCore.kServicesLoopMax) == 1, "at the cap: still resumes");
+        Check(NpcPopCore.ServicesLoopSleep(NpcPopCore.kServicesLoopMax + 1) == -1, "past the cap: gives up (EA's end)");
+        // RobotNullRoot(preMade, before, after)
+        Check(NpcPopCore.RobotNullRoot(false, 12, 12), "new NPC, household unchanged: null description, answer null");
+        Check(NpcPopCore.RobotNullRoot(false, -1, -1), "no NPC household: null description, answer null");
+        Check(!NpcPopCore.RobotNullRoot(false, 12, 13), "a Sim was made before the NRE: passed on");
+        Check(!NpcPopCore.RobotNullRoot(true, 12, 12), "pre-made Sim update: passed on");
         Console.WriteLine((sFail == 0 ? "ok " : "FAILED ") + (sRun - sFail) + "/" + sRun);
         return sFail == 0 ? 0 : 1;
     }

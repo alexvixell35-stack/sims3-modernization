@@ -4,7 +4,7 @@
 `health.jsonl`, 214 runs with `leak-*.json` snapshots), decompiled Sims3GameplaySystems (`Sims3.Gameplay.Roles`,
 `Sims3.Gameplay.Services.Service`, `Household`, `SimDescription`, `Sim`), `NpcRoles` XML from the base game's
 GameplayData.package (read locally, not committed). Built, default off, **not yet run in game** (built from code + log
-evidence). Branch `post/npcpop-1204`, counters 6800-6839, `NpcPop.cs` / `NpcPopCore.cs`, selftest `tools/selftest/npcpop`.
+evidence). Branch `post/npcpop-1204`, counters 6800-6839 and 6880-6919, `NpcPop.cs` / `NpcPop2.cs` / `NpcPopCore.cs`, selftest `tools/selftest/npcpop`.
 
 ## 1. What the logs show [measured]
 
@@ -65,19 +65,58 @@ another creator in), [6826] instantiations, [6827] null, [6828] same Sim again w
 
 ## 5. Siblings
 
-- Instantiate-null shape: `tools/static/npcpop-siblings.semgrep.yml` (semgrep, `--no-git-ignore` on the decompiled
-  tree): 30 sites. Fixed here: `SimDescription.SendSimHome`. Leads (population paths first): `StoryProgression.AddRoommate`
-  :131, `AlienUtils` :840 (alien visits), `Urnstone` :655 / :2352 (night ghosts; `Urnstone.AlarmCallbackSpawnGhost` is a
-  top alarm in 42 `lotpass` rows), `Household` :4270, `Passport` :813, `SocialWorkerPetAdoptionSituation` :220,
-  `Pregnancy` :1385 / :2223, `PetPregnancy` :284; the rest are player-started (clones, Bonehilda, genie, time machine).
-- Unconditional-bump shape (DoorGen): the occult hooks bump even when `AddOccultType` / `RemoveOccultType` answer false,
-  the fire-buff hooks bump on every OnFire / Torched add and removal; both are below 0.1 / sim-h, left as leads.
-- Role task death on any exception: covered by `taskloopguard` (PR #905). Its sibling `Services.Simulate` (the task that
-  runs every service: maids, repair, pizza, ...) also catches only ResetException and is not in #905's list; lead for #905.
-  One way it throws: `Service.CreateOrUpdateServiceNpc` calls `FindSuitableVirtualHome` on `CreateRobotSim`'s result,
-  which is null when the robot uniform is invalid (EP11 servobot services).
+### 5.1 Instantiate-null shape (rule `tools/static/npcpop-siblings.semgrep.yml`, 30 sites)
 
-## 6. Game check (not run)
+Ranked by what a null ends and by log evidence. "Task / alarm" = the exception ends a loop, a task or an alarm pass;
+"interaction" = it ends one interaction (EA resets that Sim), "player" = a player-started one-off. Hot = seen in our logs.
+
+| rank | site | context | hot | done |
+|---|---|---|---|---|
+| 1 | `SimDescription.SendSimHome` | role task (`AddMoreInWorldSims`), story progression, go-home | path runs daily | `sendhomenull` (§3) |
+| 2 | `Urnstone.GhostSpawn` | 19 call sites incl. the night ghost alarm | `Urnstone.AlarmCallbackSpawnGhost` is a top alarm in 42 `lotpass` rows | `instnullguard`: answers false |
+| 3 | `StoryProgression.AddRoommate.Execute` (`Household.Add(null)` when `SimCreationSpec.Instantiate` made no Sim) | story progression action | no log (sproommatejob counters 2950-2951 are 0 in all 1,958 leak snapshots) | `instnullguard`: ends the action |
+| 4 | `Service.CreateOrUpdateServiceNpc` (null robot / NPC description; not an Instantiate call, same shape) | services task | no log | `servicerobotnull` (§6) |
+| 5 | `Pregnancy.CreateNewborns`, `PetPregnancy.CreateNewborns`, `AlienUtils.MaleHaveBabyHome.GetNewBorns`, `Hospital` `MakeBaby`, `TimeMachine.TryForBabyAlarm` | births (household mostly) | no log | lead: swallowing leaves a born description with no Sim and some callers read `mNewborns[0]`; needs its own per-site fix |
+| 6 | `Urnstone.Mourn.RunInternal` (Future hologram), `SocialWorkerPetAdoptionSituation.AdoptPet.BringPetToSim`, `Passport.DownloadSimCallback`, `Household.PrepareToBecomeActiveHousehold` | interaction / situation / callback / household switch | no log | lead: the null Sim is stored in a field the rest of the flow reads; a clean end needs that flow's state reset |
+| 7 | Bonehilda (2), BotMakingStation, SculptingStation, ImaginaryDoll, EquestrianCenter, Sarcophagus, BuffFrozenSolid, OccultFrankenstein, AlchemyCloneDrone, ForbiddenFruitTree, GenieLamp, ScientificSample (2), WishingWell, Phone, TimeMachine `CreateChild` | player | no log | not touched: one interaction fails, nothing loops |
+
+`instnullguard` (`NpcPop2.cs`): the hook runs EA's method and swallows a NullReferenceException only when a
+`SimDescription.Instantiate` inside that same call returned null (the census hook counts every null result, whatever the
+switches) or, for AddRoommate, the description it made is null. Anything else is passed on. Both sites are NPC-only (a
+ghost joins the NPC household, a roommate an NPC household), so no `hh` variant. Counters [6880] roommate actions ended
+cleanly, [6881] ghost spawns answered false, [6882] other NREs passed on, [6883] would (off), [6884] errors.
+
+### 5.2 Task loops that end on any exception
+
+`RoleManagerTask` is covered by `taskloopguard` (PR #905). `servicesloopguard` extends that family to `Services.Simulate`
+(§6).
+
+### 5.3 Unconditional-bump shape (DoorGen), folded into `doorbumpdedup`
+
+- occult: `OccultManager.AddOccultType` / `RemoveOccultType` bump only when the occult type mask (what the tomb-mummy door
+  reads) moved; adding an occult the Sim has, or removing one it lacks, changes nothing.
+- fire buffs: `BuffOnFire` / `BuffTorched` `OnAddition` / `OnRemoval` bump only when the Sim's lot has no fire of its own
+  and no other Sim on it burns: otherwise `Lot.IsFireOnLot` is true before and after whatever this buff does (this rule
+  does not depend on whether the buff is already in the list when the callback runs).
+- Counters [6900] occult skipped, [6901] would, [6902] fire-buff skipped, [6903] would, [6904] errors.
+
+## 6. `servicesloopguard` and `servicerobotnull` [verified, decompiled]
+
+`Services.Simulate` (one task: every `Service.Simulate` in turn, maid, repair, pizza, babysitter, ...) catches only
+ResetException, so one exception from one service ends every service for the session: the shape of PR #905's
+`taskloopguard` family, which does not list this task. `servicesloopguard`: EA's loop runs; on any other exception the
+throwing service's turn is skipped (`mServiceIndex` moves on; EA wraps it itself), one log line, the task sleeps 1
+sim-minute and runs EA's loop again (it has no code before its `while`); a service that has thrown 20 times gives up
+(rethrow, EA's end). Counters [6834] caught and resumed, [6835] gave up, [6838] errors.
+
+One cause, fixed at the root by `servicerobotnull`: `Service.CreateOrUpdateServiceNpc` for a new NPC calls
+`FindSuitableVirtualHome` on `CreateRobotSim`'s result (null when the servobot uniform is no valid outfit or there is no
+NPC household; EP11 servobot services) or `CreateSimDescription`'s (null with no NPC household). The pool refill already
+treats null as "no Sim this pass" (`CheckIfSimShouldBeAddedToPool`), so the hook answers null when the NPC household did
+not grow during the call (no Sim was made); otherwise the exception goes on. Counters [6836] null answered, [6837] passed
+on. Service NPCs only: no household Sim is involved.
+
+## 7. Game check (not run)
 
 One spool job, Bridgeport, 3 sim days, `npcpopcensus` + `doorgen` on, `doorbumpdedup` off then on (rewind): pass = day
 lines present, 6832 / 6807 / 6813 zero, 6800 + 6803 + 6805 > 0 on the on arm with no new `door memo x` mismatches. A 4x

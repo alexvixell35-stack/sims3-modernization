@@ -48,5 +48,44 @@ namespace Ts3Fixes
         {
             return lastMin >= 0f && nowMin >= lastMin && nowMin - lastMin < kReinstMin;
         }
+            // doorbumpdedup, fire buffs: an OnFire / Torched buff added or removed changes Lot.IsFireOnLot only when the lot
+        // has no fire of its own and no other Sim on it is on fire (either keeps the answer true before and after).
+        public static bool FireBuffChanged(bool lotHasFire, bool otherSimOnFire)
+        {
+            return !lotHasFire && !otherSimOnFire;
+        }
+
+        // doorbumpdedup, occult: doors read the occult type mask (tomb mummy); an add / remove that left it as it was
+        // (already that occult, or not that occult) changed nothing. known: both masks were read.
+        public static bool OccultChanged(bool known, uint before, uint after)
+        {
+            return !known || before != after;
+        }
+
+        // instnullguard: a NullReferenceException in a guarded task / alarm method is swallowed only when an instantiate
+        // inside that very call returned null (nullSeen); any other one goes on as in EA.
+        public const int kGuardRethrow = 0, kGuardSwallow = 1, kGuardWould = 2;
+        public static int InstNullGuard(bool on, bool nullSeen)
+        {
+            if (!nullSeen) return kGuardRethrow;
+            return on ? kGuardSwallow : kGuardWould;
+        }
+
+        // servicesloopguard: sim-minutes to sleep before the services task runs again after a caught exception from one
+        // service, -1 = give up (EA's end of the task) once that service has thrown kServicesLoopMax times.
+        public const int kServicesLoopMax = 20;
+        public static int ServicesLoopSleep(int throwsOfThatService)
+        {
+            if (throwsOfThatService < 1) return 1;
+            return throwsOfThatService > kServicesLoopMax ? -1 : 1;
+        }
+
+        // servicerobotnull: CreateOrUpdateServiceNpc threw a NullReferenceException for a new NPC (no pre-made one). It is
+        // EA's missing check (CreateRobotSim / CreateSimDescription returned null, so no Sim joined the NPC household) only
+        // when the NPC household's size did not change (-1 = no NPC household, which is also a null return).
+        public static bool RobotNullRoot(bool preMade, int npcMembersBefore, int npcMembersAfter)
+        {
+            return !preMade && npcMembersBefore == npcMembersAfter;
+        }
     }
 }
