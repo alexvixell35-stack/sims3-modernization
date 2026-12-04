@@ -167,7 +167,9 @@ namespace Ts3Agent
                 unlisted[k] = sw[k];
             }
             if (unlisted.Count > 0) r["unlisted"] = unlisted;
-            Util.SwitchesChanged();
+            // only a write is a change: the harness reads `patches` every 30 s, and a bump per read reset every per-generation state in
+            // ts3fixes twice a minute (2026-12-04 worldlotsplit never finished a minute in 30 min). Listed names bump where they are set.
+            if (unlisted.Count > 0) Util.SwitchesChanged();
             r["gohome_runs"] = c[0]; r["gohome_shortcuts"] = c[1]; r["gohome_no_spot"] = c[2]; r["gohome_loop_guard"] = c[3];
             r["rabbithole_calls"] = c[4]; r["rabbithole_shortcuts"] = c[5]; r["rabbithole_no_spot"] = c[6];
             string[] lotTrips = { "visit", "visitlot", "gotolot", "gotocommunity" };
