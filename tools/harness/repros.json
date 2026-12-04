@@ -186778,5 +186778,538 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
+  },
+  {
+    "id": "farsim-gf1-scope",
+    "bug": "Go-far line GF1 (docs/355 §3.1): a household, selected or unknown-scope Sim at the park point must be refused before any write",
+    "fix": "ts3fixes FarSimPark.cs / FarSimParkCore.cs: farsimt3 park point (FS-7 of docs/340, default off): GF1-GF7, T4 gate on FarHoldSim, mechanism c park / unpark, restore checks of lines 1-6 and 8",
+    "save": "Baseline-BP",
+    "note": "1 round off/on. On arm: the active Sim fails GF1 (FsExcl scope reason) and its claim is refused (no row). HouseholdToo is not read (the hhtoo job runs this with HouseholdToo=1).",
+    "expect": "every result step passes",
+    "steps": [
+      {
+        "cmd": "patches",
+        "args": {
+          "farsim": true,
+          "farsimshadow": false,
+          "farsimt3": false,
+          "farhold": false
+        },
+        "waitS": 2,
+        "note": "switch off (farsim on, shadow off)"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarSimParkCheck",
+          "args": [
+            "gf1 expect broken"
+          ]
+        },
+        "waitS": 1,
+        "note": "off: throws unless no live driver and nothing parked"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "farsimt3": true,
+          "farhold": true
+        },
+        "waitS": 1,
+        "note": "switch on, with farhold (docs/355 §5)"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarSimShadow",
+          "args": [
+            "start"
+          ]
+        },
+        "waitS": 40,
+        "mustMatch": "farsim: shadow started, model v1",
+        "note": "live driver up; about 30 one-minute passes"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarSimParkCheck",
+          "args": [
+            "gf1 expect fixed"
+          ]
+        },
+        "waitS": 1,
+        "note": "on: throws unless GF1 refuses the active Sim and no row exists"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "farsimt3": false,
+          "farhold": false,
+          "farsim": false
+        },
+        "note": "back to the defaults (off)"
+      }
+    ]
+  },
+  {
+    "id": "farsim-gf2-own-task",
+    "bug": "Go-far line GF2 (docs/355 §3.1, P1): the safe point is read only on the Sim's own task (Simulator.CurrentTask), never from another task",
+    "fix": "ts3fixes FarSimPark.cs / FarSimParkCore.cs: farsimt3 park point (FS-7 of docs/340, default off): GF1-GF7, T4 gate on FarHoldSim, mechanism c park / unpark, restore checks of lines 1-6 and 8",
+    "save": "Baseline-BP",
+    "note": "1 round off/on. On arm: the gate read for an NPC from the agent's task fails GF2. The Sim stays whole (SimUpdate present, no row, no mark; [5177] stays 0).",
+    "expect": "every result step passes",
+    "steps": [
+      {
+        "cmd": "patches",
+        "args": {
+          "farsim": true,
+          "farsimshadow": false,
+          "farsimt3": false,
+          "farhold": false
+        },
+        "waitS": 2,
+        "note": "switch off (farsim on, shadow off)"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarSimParkCheck",
+          "args": [
+            "gf2 expect broken"
+          ]
+        },
+        "waitS": 1,
+        "note": "off: throws unless no live driver and nothing parked"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "farsimt3": true,
+          "farhold": true
+        },
+        "waitS": 1,
+        "note": "switch on, with farhold (docs/355 §5)"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarSimShadow",
+          "args": [
+            "start"
+          ]
+        },
+        "waitS": 40,
+        "mustMatch": "farsim: shadow started, model v1",
+        "note": "live driver up; about 30 one-minute passes"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarSimParkCheck",
+          "args": [
+            "gf2 expect fixed"
+          ]
+        },
+        "waitS": 1,
+        "note": "on: throws unless GF2 fails off the Sim's task"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "farsimt3": false,
+          "farhold": false,
+          "farsim": false
+        },
+        "note": "back to the defaults (off)"
+      }
+    ]
+  },
+  {
+    "id": "farsim-gf3-seen",
+    "bug": "Go-far line GF3 (docs/355 §3.1): a Sim on screen or inside R_far of a viewer point never parks",
+    "fix": "ts3fixes FarSimPark.cs / FarSimParkCore.cs: farsimt3 park point (FS-7 of docs/340, default off): GF1-GF7, T4 gate on FarHoldSim, mechanism c park / unpark, restore checks of lines 1-6 and 8",
+    "save": "Baseline-BP",
+    "note": "1 round off/on. On arm: the NPC nearest the camera target fails GF3. The Sim stays whole (SimUpdate present, no row, no mark; [5177] stays 0).",
+    "expect": "every result step passes",
+    "steps": [
+      {
+        "cmd": "patches",
+        "args": {
+          "farsim": true,
+          "farsimshadow": false,
+          "farsimt3": false,
+          "farhold": false
+        },
+        "waitS": 2,
+        "note": "switch off (farsim on, shadow off)"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarSimParkCheck",
+          "args": [
+            "gf3 expect broken"
+          ]
+        },
+        "waitS": 1,
+        "note": "off: throws unless no live driver and nothing parked"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "farsimt3": true,
+          "farhold": true
+        },
+        "waitS": 1,
+        "note": "switch on, with farhold (docs/355 §5)"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarSimShadow",
+          "args": [
+            "start"
+          ]
+        },
+        "waitS": 40,
+        "mustMatch": "farsim: shadow started, model v1",
+        "note": "live driver up; about 30 one-minute passes"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarSimParkCheck",
+          "args": [
+            "gf3 expect fixed"
+          ]
+        },
+        "waitS": 1,
+        "note": "on: throws unless GF3 fails for the NPC nearest the camera"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "farsimt3": false,
+          "farhold": false,
+          "farsim": false
+        },
+        "note": "back to the defaults (off)"
+      }
+    ]
+  },
+  {
+    "id": "farsim-t4-gate",
+    "bug": "T4 gate (docs/345 §6.5, owner review on issue #841): no T4 without the FarHold hold; a park that freezes far timers is refused",
+    "fix": "ts3fixes FarSimPark.cs / FarSimParkCore.cs: farsimt3 park point (FS-7 of docs/340, default off): GF1-GF7, T4 gate on FarHoldSim, mechanism c park / unpark, restore checks of lines 1-6 and 8",
+    "save": "Baseline-BP",
+    "note": "1 round off/on. On arm: a park of an NPC asks FarHoldSim, which refuses until FS-8: nothing written, would-park [5172] +1. A FailStep after the hold makes the check abort even if FS-8's hold accepts, so it never parks. The Sim stays whole (SimUpdate present, no row, no mark; [5177] stays 0).",
+    "expect": "every result step passes",
+    "steps": [
+      {
+        "cmd": "patches",
+        "args": {
+          "farsim": true,
+          "farsimshadow": false,
+          "farsimt3": false,
+          "farhold": false
+        },
+        "waitS": 2,
+        "note": "switch off (farsim on, shadow off)"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarSimParkCheck",
+          "args": [
+            "gate expect broken"
+          ]
+        },
+        "waitS": 1,
+        "note": "off: throws unless no live driver and nothing parked"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "farsimt3": true,
+          "farhold": true
+        },
+        "waitS": 1,
+        "note": "switch on, with farhold (docs/355 §5)"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarSimShadow",
+          "args": [
+            "start"
+          ]
+        },
+        "waitS": 40,
+        "mustMatch": "farsim: shadow started, model v1",
+        "note": "live driver up; about 30 one-minute passes"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarSimParkCheck",
+          "args": [
+            "gate expect fixed"
+          ]
+        },
+        "waitS": 1,
+        "note": "on: throws unless the hold refuses and nothing is written"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "farsimt3": false,
+          "farhold": false,
+          "farsim": false
+        },
+        "note": "back to the defaults (off)"
+      }
+    ]
+  },
+  {
+    "id": "farsim-gf5-abort",
+    "bug": "Go-far lines GF4 / GF5 (docs/355 §3.1, repro G2): a park step that fails must undo every earlier step in reverse order",
+    "fix": "ts3fixes FarSimPark.cs / FarSimParkCore.cs: farsimt3 park point (FS-7 of docs/340, default off): GF1-GF7, T4 gate on FarHoldSim, mechanism c park / unpark, restore checks of lines 1-6 and 8",
+    "save": "Baseline-BP",
+    "note": "1 round off/on. On arm: a test-only hold local to the check and far_fail on park steps 1-4 in turn: each park aborts ([5174] +4), RemoveActor / SimUpdate / hide undone; the Sim never sleeps. The Sim stays whole (SimUpdate present, no row, no mark; [5177] stays 0).",
+    "expect": "every result step passes",
+    "steps": [
+      {
+        "cmd": "patches",
+        "args": {
+          "farsim": true,
+          "farsimshadow": false,
+          "farsimt3": false,
+          "farhold": false
+        },
+        "waitS": 2,
+        "note": "switch off (farsim on, shadow off)"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarSimParkCheck",
+          "args": [
+            "abort expect broken"
+          ]
+        },
+        "waitS": 1,
+        "note": "off: throws unless no live driver and nothing parked"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "farsimt3": true,
+          "farhold": true
+        },
+        "waitS": 1,
+        "note": "switch on, with farhold (docs/355 §5)"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarSimShadow",
+          "args": [
+            "start"
+          ]
+        },
+        "waitS": 40,
+        "mustMatch": "farsim: shadow started, model v1",
+        "note": "live driver up; about 30 one-minute passes"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarSimParkCheck",
+          "args": [
+            "abort expect fixed"
+          ]
+        },
+        "waitS": 1,
+        "note": "on: throws unless 4 aborts leave the Sim whole"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "farsimt3": false,
+          "farhold": false,
+          "farsim": false
+        },
+        "note": "back to the defaults (off)"
+      }
+    ]
+  },
+  {
+    "id": "farsim-golive-checks",
+    "bug": "Go-live lines 1-6 and 8 (docs/355 §4, repros C1 / C2 / C8): a restore check that fails must fall back home through EA, never half built",
+    "fix": "ts3fixes FarSimPark.cs / FarSimParkCore.cs: farsimt3 park point (FS-7 of docs/340, default off): GF1-GF7, T4 gate on FarHoldSim, mechanism c park / unpark, restore checks of lines 1-6 and 8",
+    "save": "Baseline-BP",
+    "note": "1 round off/on. On arm: the restore checks read on the NPC nearest the camera fail line 1 (not machine-owned) and line 2 when on screen; the line-8 fallback sends it home through AttemptToPutInSafeLocation ([5176] +1, [5177] 0). The Sim stays whole (SimUpdate present, no row, no mark; [5177] stays 0).",
+    "expect": "every result step passes",
+    "steps": [
+      {
+        "cmd": "patches",
+        "args": {
+          "farsim": true,
+          "farsimshadow": false,
+          "farsimt3": false,
+          "farhold": false
+        },
+        "waitS": 2,
+        "note": "switch off (farsim on, shadow off)"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarSimParkCheck",
+          "args": [
+            "restore expect broken"
+          ]
+        },
+        "waitS": 1,
+        "note": "off: throws unless no live driver and nothing parked"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "farsimt3": true,
+          "farhold": true
+        },
+        "waitS": 1,
+        "note": "switch on, with farhold (docs/355 §5)"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarSimShadow",
+          "args": [
+            "start"
+          ]
+        },
+        "waitS": 40,
+        "mustMatch": "farsim: shadow started, model v1",
+        "note": "live driver up; about 30 one-minute passes"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarSimParkCheck",
+          "args": [
+            "restore expect fixed"
+          ]
+        },
+        "waitS": 1,
+        "note": "on: throws unless line 1 fails and the fallback succeeds"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "farsimt3": false,
+          "farhold": false,
+          "farsim": false
+        },
+        "note": "back to the defaults (off)"
+      }
+    ]
+  },
+  {
+    "id": "farsim-park-save",
+    "bug": "Save flush (docs/355 §3.4, P2; docs/242: EA saves task stacks): no task may be saved inside our park sleep, no far state in the .sims3",
+    "fix": "ts3fixes FarSimPark.cs / FarSimParkCore.cs: farsimt3 park point (FS-7 of docs/340, default off): GF1-GF7, T4 gate on FarHoldSim, mechanism c park / unpark, restore checks of lines 1-6 and 8",
+    "save": "Baseline-BP",
+    "note": "1 round off/on. On arm: 60 s of live passes, then a save; after it nothing is parked and no row or mark is left. The .sims3 compare against the off arm is FS-10's save check.",
+    "expect": "every result step passes",
+    "steps": [
+      {
+        "cmd": "patches",
+        "args": {
+          "farsim": true,
+          "farsimshadow": false,
+          "farsimt3": false,
+          "farhold": false
+        },
+        "waitS": 2,
+        "note": "switch off (farsim on, shadow off)"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarSimParkCheck",
+          "args": [
+            "save expect broken"
+          ]
+        },
+        "waitS": 1,
+        "note": "off: throws unless no live driver and nothing parked"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "farsimt3": true,
+          "farhold": true
+        },
+        "waitS": 1,
+        "note": "switch on, with farhold (docs/355 §5)"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarSimShadow",
+          "args": [
+            "start"
+          ]
+        },
+        "waitS": 40,
+        "mustMatch": "farsim: shadow started, model v1",
+        "note": "live driver up; about 30 one-minute passes"
+      },
+      {
+        "cmd": "save_game",
+        "args": {
+          "name": "FS7-Park-Save-BP"
+        },
+        "waitS": 30,
+        "note": "EA save through OptionsModel.SaveGame (flush hook)"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarSimParkCheck",
+          "args": [
+            "save expect fixed"
+          ]
+        },
+        "waitS": 1,
+        "note": "on: throws unless nothing is parked after the save"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "farsimt3": false,
+          "farhold": false,
+          "farsim": false
+        },
+        "note": "back to the defaults (off)"
+      }
+    ]
   }
 ]
