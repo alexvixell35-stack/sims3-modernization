@@ -25,9 +25,13 @@ namespace Ts3Fixes
     // else changes: a live follower is never dropped, nobody is moved or teleported, the order (and its priority) runs as
     // queued. With no live follower left, the game's own `followers.Count == 0` branch (DoRoute) runs. NPC leaders with NPC
     // followers only; a trip with a household or selectable Sim needs followvehhh as well.
+    // After the route, the same rule drops deleted Sims from the caller's own list in place (as EA's Lot.ValidateFollowers
+    // does): [verified, decompiled] VisitLot.Run's virtual-home branch hands mFollowers to SimArrivedInApartment
+    // (VisitSituation.Create per follower) and TravelUtil.SitInMovingVanToTriggerTravelHome.Run loops mAdditionalTravelingSims
+    // (IsDroppingOut, HandleEarlySingleDeparture), both with no ValidateFollowers after DoRouteWithFollowers. Same switches.
     // Counters 5250-5259: [5250] deleted followers dropped, [5251] trips fixed, [5252] trips left with no follower (the game's
     // DoRoute), [5253] trips with a deleted follower seen while the switch is off, [5254] household trips left alone
-    // (followvehhh off), [5255] errors. Check: FollowVehCheck.
+    // (followvehhh off), [5255] errors, [5256] deleted Sims dropped from the caller's list after the route. Check: FollowVehCheck.
     public static partial class Fixes
     {
         static void ApplyFollowVeh()
@@ -41,7 +45,9 @@ namespace Ts3Fixes
         {
             public bool DrwHook(Route r, List<Sim> followers, GoHereWithSituation.OnFailBehavior failBehavior, Vector3 teleportLocation)
             {
-                return DrwOrig(r, FvLive(OwnerSim, followers), failBehavior, teleportLocation);
+                bool ok = DrwOrig(r, FvLive(OwnerSim, followers), failBehavior, teleportLocation);
+                FvDropAfter(OwnerSim, followers);
+                return ok;
             }
             public bool DrwOrig(Route r, List<Sim> followers, GoHereWithSituation.OnFailBehavior failBehavior, Vector3 teleportLocation) { return false; } // receives SimRoutingComponent.DoRouteWithFollowers' original body
         }
@@ -75,6 +81,24 @@ namespace Ts3Fixes
             catch (Exception) { PatchCounters()[5255]++; return followers; }
         }
 
+        // After the route: deleted Sims (gone before or during it) leave the caller's own list, so callers that loop it with no
+        // Lot.ValidateFollowers never reach them. Only where FvLive would act (followveh on; followvehhh for household trips).
+        static int FvDropAfter(Sim leader, List<Sim> followers)
+        {
+            try
+            {
+                if (followers == null || followers.Count == 0) return 0;
+                int gone = 0;
+                for (int i = 0; i < followers.Count; i++) if (FvGone(followers[i])) gone++;
+                if (gone == 0 || !ShortcutOn("followveh")) return 0;
+                if (!ShortcutOn("followvehhh") && FvHousehold(leader, followers)) return 0;
+                for (int i = followers.Count - 1; i >= 0; i--) if (FvGone(followers[i])) followers.RemoveAt(i);
+                PatchCounters()[5256] += gone;
+                return gone;
+            }
+            catch (Exception) { PatchCounters()[5255]++; return 0; }
+        }
+
         static bool FvHousehold(Sim leader, List<Sim> followers)
         {
             if (IsPlayerSim(leader)) return true;
@@ -94,7 +118,8 @@ namespace Ts3Fixes
         {
             int[] c = PatchCounters();
             string counters = "followveh: dropped 5250=" + c[5250] + ", trips 5251=" + c[5251] + ", no follower left 5252=" + c[5252]
-                + ", seen off 5253=" + c[5253] + ", household left 5254=" + c[5254] + ", errors 5255=" + c[5255];
+                + ", seen off 5253=" + c[5253] + ", household left 5254=" + c[5254] + ", errors 5255=" + c[5255]
+                + ", caller's list 5256=" + c[5256];
             if (what == "result") return counters;
             if (what == "prep")
             {
@@ -126,9 +151,11 @@ namespace Ts3Fixes
             string ea = FvLeaderTry(lead, raw);
             List<Sim> fixedList = FvLive(lead, raw);
             string fx = FvLeaderTry(lead, fixedList);
-            string verdict = ea.StartsWith("ok") ? "N/A (the game's path did not throw)" : fx.StartsWith("ok") ? "FIXED" : "BROKEN";
+            FvDropAfter(lead, raw);  // what the caller's own list holds after the route (VisitLot apartment, move-out loops)
+            string verdict = ea.StartsWith("ok") ? "N/A (the game's path did not throw)" : fx.StartsWith("ok") && raw.Count == 0 ? "FIXED" : "BROKEN";
             return "followveh check (switch " + (ShortcutOn("followveh") ? "on" : "off") + "): leader " + lead.FullName + "; " + state
-                + "; game's list: " + ea + "; list given to the game: " + fixedList.Count + " follower(s), " + fx + "; verdict: " + verdict + "; " + counters;
+                + "; game's list: " + ea + "; list given to the game: " + fixedList.Count + " follower(s), " + fx
+                + "; caller's list after the route: " + raw.Count + " follower(s); verdict: " + verdict + "; " + counters;
         }
 
         static string FvLeaderTry(Sim lead, List<Sim> followers)
