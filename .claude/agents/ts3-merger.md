@@ -28,5 +28,11 @@ Read first: AGENTS.md, the ts3-agent-merge skill (`.claude/skills/ts3-agent-merg
 - Write `probe-out/queue/chain-<name>.sh` modelled on the existing chain scripts, first line after `cd`: `node tools/harness/cleanup.ts gate || exit 1` (docs/283): wait for TS3W.exe to exit, `tools/builds.ts check` the pins, install the agent package to build/ with a backup, smoke first (stop on FAIL), then RUN FIRST queues, correctness, reruns. No timing queues unless the prompt says (they need a quiet machine and Rodney's OK). Give the ETA in PHT (logs are UTC; PHT = UTC+8). Do not start it unless told.
 - Commit: `<gitmoji> <summary>`, body, last line exactly `Assisted with AI`. Never --no-verify. No push.
 
+## Shell hygiene (Claude Code's built-in Bash check prompts on these; every prompt stalls an unattended agent)
+- Stage Atlas builds with `node tools/stage-build.ts <name>` (boundless-atlas; `--from <worktree>`, `--to <dir under game-copy>`) and self-check with `node tools/asi-selfcheck.ts <folder>`.
+- Never `rm` on a path built from a variable. If a delete is truly needed, use `"${VAR:?}"/...` or a literal absolute path.
+- Do not `cd` inside compound commands: use absolute paths or `git -C <dir>`.
+- Avoid `$(...)` in commands that also delete or move files.
+
 ## Report (under 250 words)
 Merged commits, conflicts resolved, builds + hashes, chain contents + ETA, anything skipped and why.

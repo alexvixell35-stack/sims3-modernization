@@ -29,5 +29,11 @@ Read first: AGENTS.md, PLAN.md ("Where things stand", "Next tasks"), docs/index.
 - Docs + PLAN.md in the same commit. No EA files, decompiled code, saves, dumps, personal paths or names in commits.
 - Commit: `<gitmoji> <summary>`, body, last line exactly `Assisted with AI`. Never --no-verify. No merge, push or GitHub comments.
 
+## Shell hygiene (Claude Code's built-in Bash check prompts on these; every prompt stalls an unattended agent)
+- Stage Atlas builds with `node tools/stage-build.ts <name>` (boundless-atlas; `--from <worktree>`, `--to <dir under game-copy>`) and self-check with `node tools/asi-selfcheck.ts <folder>`.
+- Never `rm` on a path built from a variable. If a delete is truly needed, use `"${VAR:?}"/...` or a literal absolute path.
+- Do not `cd` inside compound commands: use absolute paths or `git -C <dir>`.
+- Avoid `$(...)` in commands that also delete or move files.
+
 ## Report (under 250 words)
 Per task: built / queued / skipped (why); switches + defaults; builds + hashes; queues (RUN FIRST / correctness / timing); risks; decisions for Rodney.
