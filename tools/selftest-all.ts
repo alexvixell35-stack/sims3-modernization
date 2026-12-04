@@ -112,6 +112,7 @@ const LOCAL_ONLY: Record<string, { why: string; needs?: string }> = {
   'tools/selftest/stuttersweep/run.ts': CSC,
   'tools/selftest/farthestpick/run.ts': CSC,
   'tools/selftest/focusrules/run.ts': CSC,
+  'tools/selftest/choicecard/run.ts': CSC,
   'tools/selftest/simbotworld/run.ts': CSC,
   'tools/selftest/hotspots/run.ts': CSC,
   'tools/selftest/nostart/run.ts': CSC,

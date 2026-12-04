@@ -647,8 +647,8 @@ namespace Ts3Agent
         // Clears whatever modal dialog blocks the game. Known dialogs follow kDialogRules. Otherwise: a naming dialog
         // (empty text field, e.g. a newborn) is filled and accepted, a dialog with one enabled button gets that button,
         // args {accept: true} (a harness step that opened the dialog itself) clicks the most "accepting" button, and any
-        // other dialog gets the first kSafeWords button; with none, nothing is clicked and McpException says why
-        // ("no safe button"). r["how"] names the path. Prefers tooltips because EA icon buttons have no caption.
+        // other dialog gets the first kSafeWords button (or a career chance card its cancel answer, ChoiceCard); with none, nothing is clicked and McpException
+        // says why ("no safe button"). r["how"] names the path. Prefers tooltips because EA icon buttons have no caption.
         static object AutoDialog(Args a)
         {
             WindowBase modal = UIManager.GetModalWindow();
@@ -734,6 +734,22 @@ namespace Ts3Agent
                     foreach (KeyValuePair<WindowBase, object> kv in live) { int s = Score(Words(kv.Key)); if (s < low) { low = s; best = kv; } }
                     how = "speech answer";
                 }
+                // Career chance card (ChoiceCard.Pick has the shape): only while a household Sim is at work, the one time EA rolls career events
+                // (CareerEventManager.IsValidToTriggerCareerEvent). Any other dialog of that shape still stops the run below.
+                if (best == null && live.Count == buttons.Count && HouseholdAtWork())
+                {
+                    int n = live.Count;
+                    uint[] ids = new uint[n]; string[] caps = new string[n], tips = new string[n]; int[] scores = new int[n];
+                    for (int i = 0; i < n; i++)
+                    {
+                        WindowBase b = live[i].Key;
+                        ids[i] = b.ID; caps[i] = b.Caption; scores[i] = Score(Words(b));
+                        Button bt = b as Button;
+                        if (bt != null) { try { tips[i] = bt.TooltipText; } catch (Exception) { } }
+                    }
+                    int pick = ChoiceCard.Pick(ids, caps, tips, scores);
+                    if (pick >= 0) { best = live[pick]; how = "career card"; }
+                }
                 if (best == null) throw new McpException("no safe button, nothing clicked: '" + (r["title"] ?? "") + "' buttons: " + string.Join(", ", seen.ConvertAll(o => (string)o).ToArray()));
                 bestScore = 0;
             }
@@ -747,6 +763,13 @@ namespace Ts3Agent
             RunAsync("auto_dialog #" + btn.ID, delegate { invoke.Invoke(glue, new object[] { btn, args }); });
             r["clicked"] = "#" + btn.ID + " " + Words(btn) + " (" + how + ")";
             return r;
+        }
+
+        static bool HouseholdAtWork()
+        {
+            Household h = Household.ActiveHousehold;
+            if (h != null) foreach (Sim s in h.Sims) if (s.IsAtWork) return true;
+            return false;
         }
 
         static object GameState(Args a)
