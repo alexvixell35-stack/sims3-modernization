@@ -124,3 +124,23 @@ Forced repros (`tools/harness/repros.json`, save "any world (pure check)", off t
 hospital scene in a pure check, so they run the fix's wait (CpwWait; the PartnerWait rule) on a held stuck input with a
 5 sim-minute cap against EA's loop shape: they prove the exit under game timing and that the swap is live, not the scene.
 All three are queued as one slot-spool job (`s1452-loophunt`).
+
+### 7.1 Siblings [measured, then hand-checked where noted]
+
+Rule file `tools/static/loophunt-siblings.astgrep.yml` (three ast-grep rules for the three shapes), run over the whole
+decompile and over `mods/ts3fixes/src`:
+
+| Rule | EA hits | Ours | Result |
+|---|---|---|---|
+| `lh-sib-null-wait` (bare `while (X == null) Sleep`) | 7 | 0 | all seven `Household.Create*Household` waiters, all covered by `hhcreatecap` |
+| `lh-sib-flag-no-finally` (busy flag set and cleared without `finally`, next to a null-wait) | 8 | 0 | the seven `Create*Household` creators (covered) + `Lifeguard` rescue `Run`: false positive, its wait reads an exit reason and the head interaction [verified] |
+| `lh-sib-other-sim-wait` (bare sleep loop on another Sim's queue, posture or current interaction) | 43 | 0 | 31 read an exit reason, end when the queue drops the instance or have a time cap (bounded); 2 are the fixed sites (`Counter+Clean`, `CreateBabyWith.AfterExitingRabbitHole`); 10 are leads below |
+
+Leads (bare waits with no cancel test and no cap; each ends in EA's normal flow, not proven stuck, not built) [inferred]:
+`MagicWand` (~2819, wait for a ghost's queue to empty after `CancelAllInteractions`), `SocialWorkerChildAbuseSituation.
+ShiftKidsToNewHouseholds` (~597, same after `CancelAllInteractions`), `Phone` (~8593, wait for the actor's current
+interaction to end after `CancelAllInteractions`), `PlaypenClassic` (~628, ~677, ~1307, toddler's current interaction),
+`OpportunitiesOnCompletionFunctions.SetOffRainbowCloudVFX` (~95, waits for the Sim to leave a rabbit hole; the EP11 utopia
+opportunity's win function), `Seesaw` exit (~763, ~771, partner's `Join` after its `Finished` exit reason), `ActivityTable`
+(~153, the blocks' knock-down interaction). A non-cancellable current interaction would hold each of the
+`CancelAllInteractions` waits. Line numbers are of the ilspycmd decompile.
