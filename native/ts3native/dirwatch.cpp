@@ -1,4 +1,4 @@
-// [DirWatchGuard] (docs/890): bounds EA's directory-watch record walk. Default OFF. Included by ts3native.cpp after savewrite.cpp.
+// [DirWatchGuard] (docs/890): bounds EA's directory-watch record walk. Code default 0, shipped ini Enabled=1 (#833). Included by ts3native.cpp after savewrite.cpp.
 //
 // EA's watch thread 0x4DAE40 (started by 0x4DB290 for EAIO watchers: the resource system's ShadowWatcher 0x737950, ArgScript
 // 0x409820, a config watcher 0x4A43C0) loops: overlapped ReadDirectoryChangesW (resolved into 0x11C7BD4) into an 8 KB stack
