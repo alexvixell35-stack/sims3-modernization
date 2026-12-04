@@ -130787,6 +130787,97 @@
     ]
   },
   {
+    "id": "farsim-trace-pair",
+    "regexCases": {
+      "farsim: shadow started, model v1": {
+        "match": [
+          "farsim: shadow started, model v1"
+        ],
+        "noMatch": [
+          "farsim: shadow not started: switches farsim False farsimshadow False",
+          "farsim: shadow not started: not in a world"
+        ]
+      },
+      "farsim: shadow totals state: model v1 passes [1-9]\\d* ": {
+        "match": [
+          "farsim: shadow totals state: model v1 passes 48 sims 143 records 71 high 74 dwell 12 due 38 plans 61 snaps 38 transitions 212 goFar 30 goLive 2 goLiveFallback 0 noSafePoint 9 flap 0 catchUp 0 gone 0 stateOff 0 edgeOther 1 comparisons 40 skippedPaused 3 errors 0"
+        ],
+        "noMatch": [
+          "farsim: shadow totals state: model v1 passes 0 sims 143 records 71 high 74 dwell 12 due 38 plans 61 snaps 38 transitions 212 goFar 30 goLive 2 goLiveFallback 0 noSafePoint 9 flap 0 catchUp 0 gone 0 stateOff 0 edgeOther 1 comparisons 40 skippedPaused 3 errors 0",
+          "farsim: shadow totals state: off"
+        ]
+      }
+    },
+    "bug": "docs/345 D7 / docs/340 §6.3 DT-2 (determinism check, no bug): the far-Sim machine gives the same trace hash per sim hour when one rewind snapshot is run twice",
+    "fix": "ts3fixes farsimtrace (FarSimRecord.HourHash, docs/921 §8, default off): one fartrace line per sim hour (trace hash, input hash), closed a sim day late, fixed per-world seed; with farsim + farsimshadow (+ work, venue, visit, drift)",
+    "save": "any world; run twice from one rewind snapshot (queue dt2-replay-1204), then node tools/harness/fartrace-pair.ts <run 1 log> <run 2 log>",
+    "note": "Shadow only, nothing is parked, moved, held or written. An hour closes one sim day after it ends (catch-up bound), so a run needs more than 24 sim hours to write any line: ~47 min at ultra (~0.8 sim h per real minute in the FS-4 shadow jobs, docs/354) gives about 10-14 hour lines. No forced Sim step: both runs must get the same player input, so the only actions are the switch and speed steps.",
+    "steps": [
+      {
+        "cmd": "patches",
+        "args": {
+          "farsim": true,
+          "farsimshadow": true,
+          "farsimwork": true,
+          "farsimvenue": true,
+          "farsimvisit": true,
+          "farsimdrift": true,
+          "farsimtrace": true
+        },
+        "waitS": 1,
+        "note": "the shadow with the full model and the hour lines (farsimtrace is read at shadow start, so it is set first)"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarSimShadow",
+          "args": [
+            "start"
+          ]
+        },
+        "waitS": 1,
+        "mustMatch": "farsim: shadow started, model v1",
+        "note": "FAILS unless the shadow task started"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "ultra"
+        },
+        "waitS": 2820,
+        "note": "natural play at ultra: more than one sim day, so hours close"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarSimShadow",
+          "args": [
+            "state"
+          ]
+        },
+        "waitS": 1,
+        "mustMatch": "farsim: shadow totals state: model v1 passes [1-9]\\d* ",
+        "note": "boundary passes ran"
+      }
+    ],
+    "expect": "no crash, 0 script errors; \"farsim: shadow on\" line; at least 6 \"fartrace hour=\" lines, all late=0; the pair: fartrace-pair.ts PASS (every hour with equal inputs has an equal trace) or HOLLOW (inputs differ from the first common hour: EA's run is timing dependent, the in-game replay mode is the next step, docs/921 §8.4)",
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "farsim": false,
+          "farsimshadow": false,
+          "farsimwork": false,
+          "farsimvenue": false,
+          "farsimvisit": false,
+          "farsimdrift": false,
+          "farsimtrace": false
+        },
+        "note": "switch off: every record is released and the tables are reset"
+      }
+    ]
+  },
+  {
     "id": "atlas-p0-load-2048",
     "memory": true,
     "bug": "Boundless Atlas P0 (its docs/008 §4): first load of a thin generated 2048 m world (shipped Sunset Valley with its lots and waypoints in the origin quadrant, the rest flat and empty, origin (0, 0), WTXT 2048); control for the generator and the install path",

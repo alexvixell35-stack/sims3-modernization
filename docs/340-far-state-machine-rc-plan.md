@@ -374,10 +374,10 @@ only changes are spelled out. **Repo:** Mod = this repo; Atlas = Boundless Atlas
 |---|---|---|---|---|---|---|
 | CP-0 | Mod | Merge wave: docs/324, docs/326 and the open lane branches to master | F>O | 45 | - | merger selftests, dry-runs |
 | FS-1 | Mod | Machine core per SD-1 (no hooks), trace hash | F>O | 60 | CP-0, SD-1 | fixed-seed selftest; same seed twice = same hash |
-| DT-1 | Mod | Offline replay tool: recorded inputs in, trace hash out, 2 runs + shuffled evaluation order | F>S | 45 | FS-1 | hashes equal in all 3 runs. **Built 2026-12-04** (docs/920, `tools/selftest/farreplay`, writer switch `farsimrecord`): self-check PASS on synthetic records, not run on a game recording yet |
+| DT-1 | Mod | Offline replay tool: recorded inputs in, trace hash out, 2 runs + shuffled evaluation order | F>S | 45 | FS-1 | hashes equal in all 3 runs. **Built 2026-12-04** (docs/921, `tools/selftest/farreplay`, writer switch `farsimrecord`): self-check PASS on synthetic records, not run on a game recording yet |
 | FS-2 | Mod | Shadow compare hooks | F>O | 60 | FS-1, ST-1 | std |
 | FS-3 | Mod | Drift and visit proposals in shadow | F>O | 45 | FS-2, ST-3, ST-13 | std |
-| DT-2 | Mod | In-game replay: one rewind snapshot run twice, `[Diag] FarTrace` hash per sim-hour | F>S | 45 + 2 jobs | FS-3 | hashes equal across the two runs |
+| DT-2 | Mod | In-game replay: one rewind snapshot run twice, `[Diag] FarTrace` hash per sim-hour | F>S | 45 + 2 jobs | FS-3 | hashes equal across the two runs. **Built 2026-12-04** (docs/921 §8, switch `farsimtrace`, `tools/harness/fartrace-pair.ts`, queue `dt2-replay-1204` dry-run): hour lines with an inputs hash, closed a sim day late; not run; replay mode not built (§8.4, needed if the pair reads HOLLOW) |
 | ME-4 | Mod | Digest of the ME-1 band rerun, T3 edge per world | F>S | 25 | - | per-world edge written |
 | FS-4 | Mod | Shadow calibration queue BP / IP / SV | F>S | 20 + ~50 min | FS-3, ME-4 | 3 jobs PASS; error tables read |
 | FS-5 | Mod | One-instance guard | F>O | 60 + 2 jobs | CP-0 | 2 repros PASS |

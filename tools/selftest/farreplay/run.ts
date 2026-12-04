@@ -1,4 +1,4 @@
-// DT-1 offline replay of the far-Sim machine (docs/920, docs/340 §6): the farrec lines a run with ts3fixes farsimrecord
+// DT-1 offline replay of the far-Sim machine (docs/921, docs/340 §6): the farrec lines a run with ts3fixes farsimrecord
 // writes to ts3native.log in, per-Sim and total trace hashes out; 2 runs in recorded order + shuffled Sim order, exit 1 on
 // any mismatch. Compiles Replay.cs with mods/ts3fixes/src/FarSimModel.cs + FarSimRecord.cs. Windows (.NET Framework csc).
 //   node tools/selftest/farreplay/run.ts                    self-check: synthetic records, a mutant the shuffle must catch
