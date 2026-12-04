@@ -210,7 +210,8 @@ if (argv[0] === '--self-check') {
   const status = '===== WishVariety status =====\nWishVariety 3.04: ledger connected, log on\nhousehold: Some Player Sim, wishes 3\n===== end of status =====\n';
   const wishLog = '<?xml version="1.0" encoding="utf-8"?>\n<ScriptError>\n<Content>===== WishVariety wish log (periodic) ===== engine 3.04\n-- last 2 events --\n12:01 Some Player Sim wish shown\n===== end of wish log =====\n</Content></ScriptError>';
   assert.equal(matchDump(status, dumps)?.id, 'wishvariety-dump'); assert.equal(matchDump(wishLog, dumps)?.id, 'wishvariety-dump', 'behind xml tags');
-  assert.equal(matchDump('===== LagScope 2.64 quit report =====\nframes 100\n', dumps)?.id, 'lagscope-report');
+  // LagScope's reports are LagScope_<kind>_*.xml files (its OpenReport: the game's export-file call), not ScriptError files: not listed
+  assert.equal(matchDump('===== LagScope 2.64 quit report =====\nframes 100\n', dumps), undefined);
   assert.equal(matchDump('===== OtherMod status =====\n', dumps), undefined, 'a mod that is not listed still counts');
   assert.equal(matchDump('note\n' + status, dumps), undefined, 'the head must be the first text line');
   assert.equal(matchDump(status + fr('Sims3.Gameplay.Actors.Sims3.Gameplay.Actors.Sim:Simulate').replace('X', '0') + '\n', dumps), undefined, 'a stack frame: a real error, never a dump');

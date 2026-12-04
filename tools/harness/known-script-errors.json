@@ -7,13 +7,6 @@
    "why": "WishVariety writes its status report and its wish log through Simulator.CreateScriptErrorFile, so each one is a ScriptError_*.xml in the game's rotation. A report, not an exception: no exception line, no stack frame",
    "first_seen": "2026-12-04",
    "evidence": ["the mod's report writer: first line '===== WishVariety status =====' or '===== WishVariety wish log (<why>) ===== engine <version>', last line '===== end of status =====' / '===== end of wish log ====='"]
-  },
-  {
-   "id": "lagscope-report",
-   "head": "^===== LagScope .+ =====",
-   "why": "LagScope (same author, same report writer) writes its quit report, profiler report, startup probe and idle census the same way",
-   "first_seen": "2026-12-04",
-   "evidence": ["the mod's report writer: first line '===== LagScope <version> quit report =====', '===== LagScope profiler report (periodic #<n>, ...) =====', '===== LagScope startup probe (<version>) ====='"]
   }
  ],
  "errors": [
