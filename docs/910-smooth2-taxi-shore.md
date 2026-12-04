@@ -149,3 +149,32 @@ The world-load handler runs inside the game's state-machine task (`StateMachine.
 the stall stacks), so a yield in EA's call is allowed there [inferred from the stacks].
 Counters [5900-5908]: loads acted / NPCs added at load / load us / errors / pools topped up / largest add at load (us) /
 in-play adds / their us / largest (us).
+
+## 8. Service pool turnover: what is known, and the diagnostic (servicechurnlog)
+
+§5 measured 83 service NPCs built during play in 12 minutes in every arm (12.4-12.9 s, up to 840 ms a frame). EA builds
+one when `Service.Simulate` > `CheckIfSimShouldBeAddedToPool` finds the pool below `kMaxNumNPCsInPool`, so pool NPCs are
+leaving about as fast. The ways out of a pool [verified decompiled]:
+
+- `CheckIfSimsShouldBeRemovedFromPool` (every `Simulate`) with `ShouldSimBeRemovedFromService`: days before the next
+  birthday <= `kNumDaysBeforeBirthdayToRemoveSim` (1), age not in the service's appropriate ages, not in the service NPC
+  household (`Household.NpcHousehold`), dead. Overrides: `FakeMetaAutonomy` (in another service's pool and assigned
+  there; not in the NPC household), `GrimReaper`, `TimeTraveler`. A removed NPC is handed to `FakeMetaAutonomy`
+  (`AssignOwnership`) when it is still a living NPC-household member.
+- `Service.EndService(desc)` (removes from the pool whether or not a situation was running): `Services.MakeSimFinishAllServices`,
+  `RemoveAllServices`, the maid's Bonehilda quit, the DJ booth; `FireSim`; `RemoveSimFromPool` (disposes the description);
+  `ClearServicePool`.
+- Everything outside EA that moves or disposes NPC-household members: story progression, NRaas, our own fixes.
+
+None of these explains 83 rebuilds in 12 minutes by itself: the age rule needs days, deaths and fires are rare. The new
+NPC's household is `Household.NpcHousehold` (`InitialServiceNpcSetup`), and `FindSuitableVirtualHome` only gives it a
+virtual lot (`Lot.VirtualMoveIn(SimDescription)` adds to `mVirtualSlotSims`, no household change). So the root cause is
+not clear from the code alone; no fix is built.
+
+**Diagnostic `servicechurnlog` (default off, ServiceWarm.cs).** It rides the existing swap of
+`CheckIfSimShouldBeAddedToPool`, which every `Simulate` of every service calls, right after EA's removal pass. It keeps
+each service's pool as of its last check and, when the pool shrank and EA rebuilds, writes one `servicechurn:` line to
+ts3native.log (at most 200): the service, build ms, and for each NPC gone: disposed / its household now / dead / the age
+rule with its days to birthday and aging flag / none of EA's reasons (with its `Service`, Sim in the world, still in a
+pool). Counters [5910-5916]. The next spool runs (s1523: churn log + taxiwarm + shorememo; s1524: + servicewarm) name
+the reason; a fix follows only when it is an EA bug or one of ours.

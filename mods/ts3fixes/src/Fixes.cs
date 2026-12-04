@@ -1852,7 +1852,9 @@ namespace Ts3Fixes
         // [5890-5899] shorememo (ShoreMemo.cs, docs/910): calls / EA calls / hits / EA-call us / largest EA call us / EA calls >= 100 ms /
         // verify mismatches / rows expired / errors.
         // [5900-5909] servicewarm (ServiceWarm.cs, docs/910): loads acted / NPCs added at load / load us / errors / pools topped up /
-        // largest add at load (us) / in-play adds / their us / largest (us). 5910-5919 spare (post/smooth2-1204).
+        // largest add at load (us) / in-play adds / their us / largest (us) / pools short at load.
+        // [5910-5916] servicechurnlog (ServiceWarm.cs, docs/910): pool NPCs gone / disposed / not service household / dead / age rule /
+        // none of EA's reasons / errors. 5917-5919 spare (post/smooth2-1204).
         // [5310-5319] dnpsubjzero (LifetimeWishCost.cs, docs/695): id-0 reads answered / shadow lookups / shadow hits (must be 0); 5313-5319 spare
         // [5220-5227] rhimportcache (RhImportCache.cs, docs/692 �7): served from cache / queries taken / verify mismatches /
         // import calls with the switch off / errors / import calls / import-call microseconds / largest import call (us).
@@ -2746,6 +2748,7 @@ namespace Ts3Fixes
                 case "shorememo": return Instantiator.kShoreMemo;  // ShoreMemo.cs (docs/910 part 3)
                 case "shorememoverify": return Instantiator.kShoreMemoVerify;
                 case "servicewarm": return Instantiator.kServiceWarm;  // ServiceWarm.cs (docs/910 part 7)
+                case "servicechurnlog": return Instantiator.kServiceChurnLog;  // ServiceWarm.cs (docs/910 part 8), diagnostic
                 case "termlenguard": return Instantiator.kTermLenGuard;  // TermLenGuard.cs (docs/692 §2): academic multipliers with an out-of-range term length / course load count as 1 instead of throwing (Sim reset), every Sim, off
                 case "fightbroadcastend": return Instantiator.kFightBroadcastEnd;
                 case "reactioncopy": return Instantiator.kReactionCopy;

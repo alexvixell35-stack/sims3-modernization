@@ -2,6 +2,8 @@ using System;
 using System.Collections.Generic;
 using System.Reflection;
 using Sims3.Gameplay.Autonomy;
+using Sims3.Gameplay.ActorSystems;
+using Sims3.Gameplay.CAS;
 using Sims3.Gameplay.Services;
 using Sims3.SimIFace;
 
@@ -40,6 +42,8 @@ namespace Ts3Fixes
             {
                 Service s = (Service)(object)this;
                 if (sSwmWarming) { AddOrig(); return; }
+                bool churn = SwOn(kSwServiceChurnLog);
+                string gone = churn ? SchGone(s) : null;
                 int before = s.PoolStrength;
                 uint t0 = TwNow();
                 AddOrig();
@@ -50,9 +54,73 @@ namespace Ts3Fixes
                     c[5906]++;
                     c[5907] += us;
                     if (us > c[5908]) c[5908] = us;
+                    if (churn && sSchLines++ < 200)
+                        DiagLine("servicechurn: " + s.ServiceType + " added an NPC in " + (us / 1000) + " ms, pool " + s.PoolStrength + (gone != null ? "; gone since its last check: " + gone : "; nothing gone (first check or pool was short)"));
                 }
+                if (churn) SchSnap(s);
             }
             public void AddOrig() { } // receives Service.CheckIfSimShouldBeAddedToPool's original header
+        }
+
+        // servicechurnlog (diagnostic, docs/910 §8): which pool NPCs left each service between two of its checks and why, in
+        // EA's own removal terms (Service.ShouldSimBeRemovedFromService: days before aging <= 1, age not appropriate, not in the
+        // service NPC household, dead), plus disposed and "still fine" (another path: EndService, FireSim, a mod). Counters
+        // [5910] pool NPCs gone, [5911] disposed, [5912] not in the service NPC household, [5913] dead, [5914] age rule
+        // (birthday within a day or wrong age), [5915] none of EA's reasons, [5916] errors.
+        static readonly int kSwServiceChurnLog = SwSlot("servicechurnlog");
+        static readonly Dictionary<Service, List<SimDescription>> sSchPools = new Dictionary<Service, List<SimDescription>>();
+        static int sSchLines;
+
+        static void SchSnap(Service s)
+        {
+            try
+            {
+                List<SimDescription> l;
+                if (!sSchPools.TryGetValue(s, out l)) sSchPools[s] = l = new List<SimDescription>();
+                l.Clear();
+                foreach (SimDescription d in s.Pool) l.Add(d);
+            }
+            catch (Exception) { PatchCounters()[5916]++; }
+        }
+
+        static string SchGone(Service s)
+        {
+            List<SimDescription> last;
+            if (!sSchPools.TryGetValue(s, out last) || last.Count == 0) return null;
+            int[] c = PatchCounters();
+            System.Text.StringBuilder sb = null;
+            try
+            {
+                Dictionary<SimDescription, bool> now = new Dictionary<SimDescription, bool>();
+                foreach (SimDescription d in s.Pool) if (d != null) now[d] = true;
+                foreach (SimDescription d in last)
+                {
+                    if (d == null || now.ContainsKey(d)) continue;
+                    c[5910]++;
+                    string why = SchWhy(s, d, c);
+                    if (sb == null) sb = new System.Text.StringBuilder(); else sb.Append(", ");
+                    sb.Append(why);
+                }
+            }
+            catch (Exception) { c[5916]++; }
+            return sb == null ? null : sb.ToString();
+        }
+
+        static string SchWhy(Service s, SimDescription d, int[] c)
+        {
+            if (!d.IsValidDescription) { c[5911]++; return "disposed"; }
+            string who = d.FullName + " (" + d.Age + ")";
+            if (d.Household == null || !d.Household.IsServiceNpcHousehold)
+            {
+                c[5912]++;
+                return who + " household " + (d.Household == null ? "none" : d.Household.Name + (d.Household.IsActive ? " active" : "") + (d.Household.LotHome != null ? " home lot" : ""));
+            }
+            if (d.DeathStyle != SimDescription.DeathType.None) { c[5913]++; return who + " dead " + d.DeathStyle; }
+            float days = AgingManager.NumDaysBeforeAging(d);
+            bool ageOk = (d.AgeAfterInstantiation & ServiceNPCSpecifications.GetAppropriateAges(s.ServiceType.ToString())) != 0;
+            if (days <= 1f || !ageOk) { c[5914]++; return who + " age rule: " + days.ToString("0.0") + " days to birthday, age ok " + ageOk + ", aging " + d.AgingEnabled; }
+            c[5915]++;
+            return who + " other (service " + (d.Service != null ? d.Service.ServiceType.ToString() : "none") + ", Sim " + (d.CreatedSim != null ? "in world" : "none") + ", in a service pool " + Services.IsSimDescriptionInAnyServicePool(d) + ")";
         }
 
         static readonly MethodInfo sSwmAdd = typeof(Service).GetMethod("CheckIfSimShouldBeAddedToPool", kInstAll, null, Type.EmptyTypes, null);

@@ -724,6 +724,7 @@ namespace Ts3Fixes
         [Tunable] public static float kShoreMemoMinutes = 60f;  // shorememo: sim-minutes a kept answer is served
         [Tunable] public static bool kServiceWarm = false;  // servicewarm (ServiceWarm.cs, docs/910 §7): at world load every service pool is topped up with EA's own call, so a new game does not build its service NPCs in play
         [Tunable] public static int kServiceWarmMax = 24;  // servicewarm: most service NPCs built at one world load (0-64)
+        [Tunable] public static bool kServiceChurnLog = false;  // servicechurnlog (diagnostic, ServiceWarm.cs, docs/910 §8): why service pool NPCs leave their pool (EA removal reasons), one log line per in-play rebuild
         [Tunable] public static bool kTermLenGuard = true;  // termlenguard (docs/692 §2): EA's unguarded academic-performance multiplier tables (term length kInvalid in a world-file Sims University game, 3-4 week terms, 0 courses) multiply by 1 instead of throwing and resetting the Sim
         [Tunable] public static bool kFightBroadcastEnd = true;    // fightbroadcastend (docs/589 B11 §3): a fight's reaction broadcaster ends with the social when the fight never reaches AfterFight
         [Tunable] public static bool kReactionCopy = true;    // reactioncopy (docs/589 B11 §4): each nearby Sim starts a one-shot reaction from the caller's reaction, not an earlier Sim's trait reaction
