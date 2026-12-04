@@ -1,0 +1,349 @@
+using System;
+using System.Collections.Generic;
+using System.Diagnostics;
+using System.Reflection;
+using System.Text;
+using Sims3.Gameplay;
+using Sims3.Gameplay.Actors;
+using Sims3.Gameplay.Core;
+using Sims3.Gameplay.Interfaces;
+using Sims3.Gameplay.Abstracts;
+using Sims3.Gameplay.Utilities;
+using Sims3.SimIFace;
+
+namespace Ts3Fixes
+{
+    // The FindGoodLocation family, managed layer (docs/931). Three switches on GlobalFunctions.FindGoodLocationNearby (one
+    // swap, FglInBound.cs's FibNearbyHook, which calls FgfNearby first) and one census. All default off.
+    //
+    // fglcensus (measurement only): per gameplay caller (first two frames above GlobalFunctions and our hooks) of
+    // FindGoodLocationNearby and PlaceAtGoodLocation: calls, failures, total / max ms, calls >= 50 ms, memo answers.
+    // reflect_call Ts3Fixes.Fixes.FglFamilyCheck result|reset.
+    //
+    // fglnmemo / fglnmemohh (spot cache and failure memo, NPC tasks; hh = household, selected and unknown Sims too):
+    // FindGoodLocationNearby's stages after the probes at the position (same room, adjoining rooms, the lot-wide stages)
+    // are native searches from the start TILE: the same object, ignore list, lot, start tile, strategies and constraints
+    // give the same scan. A failed call walks the whole lot two or three times (s1401 arm b: a jig, 4 calls of 232-246 ms
+    // in a row, "0 spots passed, EA's anywhere stage failed"; docs/671: UseLaptopHere 4 x 51-58 ms from one start).
+    // On: the probes at the position always run (EA's body, SamePosition only). Then a stored answer for the key:
+    //   - a spot found less than kFgfSpotMinutes ago: one World.TestObjectPlacement of that spot and facing with the call's
+    //     own constraints (EA's probe test, FGLN_TestLocation); it passes -> that spot; else the entry goes and the search runs;
+    //   - a failure less than kFgfFailMinutes ago: false at once.
+    // An entry dies on any build/buy enter (Fixes.sBbEpoch, GameSpeed78.cs) or a lot move. Seen by the player: a Sim may use
+    // the spot an earlier Sim got for the same start where EA's scan could now find an earlier tile; a spot freed inside a
+    // failure's window is found up to kFgfFailMinutes later. Never a spot that fails the game's placement test now.
+    //
+    // fglnadjroom / fglnadjroomhh (EA bug): the adjoining-rooms stage reads GameObject.RoomId of the object being placed.
+    // That is -1 for an object never placed (every jig made with CreateObjectOutOfWorld), so the stage never runs for jigs,
+    // and for a reused object it searches the rooms next to where the object last stood. On: when the two rooms differ,
+    // the stage runs here with the start's room, word for word EA's loop otherwise (doors of the lot, adjoining room by
+    // PlacementBlocking, search from the door with RequiredRoomID). Seen: a social or activity jig that does not fit in
+    // the Sims' room goes to the next room through a door, as EA wrote it, instead of the nearest free tile of the lot.
+    //
+    // Counters 5980-5999 (FgfCounters).
+    public static partial class Fixes
+    {
+        const int kFgfMemoFail = 5980, kFgfMemoSpot = 5981, kFgfSpotStale = 5982, kFgfFailStored = 5983, kFgfSpotStored = 5984,
+            kFgfMemoExempt = 5985, kFgfErrors = 5986, kFgfSavedMs = 5987, kFgfAdjRuns = 5988, kFgfAdjFound = 5989, kFgfAdjExempt = 5990,
+            kFgfAdjStale = 5991, kFgfCensusCalls = 5992, kFgfAdjNone = 5993, kFgfProbeFound = 5994;
+        internal static float kFgfFailMinutes = 10f;
+        internal static float kFgfSpotMinutes = 60f;
+        internal static int sBbEpoch;   // build/buy enters since start (GameSpeed78.cs BbLockHook.EnterHook)
+
+        class FgfEntry
+        {
+            public bool Found; public Vector3 Pos, Fwd; public long At; public int Epoch; public Vector3 LotPos; public uint Us;
+        }
+        static readonly Dictionary<string, FgfEntry> sFgfMemo = new Dictionary<string, FgfEntry>();
+
+        // world load: lot ids and the clock belong to the world just left
+        public static void FglFamilyWorldLoad() { sFgfMemo.Clear(); }
+
+        // Called by FibNearbyHook.NearbyHook. Returns EA's (or the chain's) answer.
+        internal static bool FgfNearby(IGameObject obj, ObjectGuid[] ids, ref Vector3 position, ref Vector3 forward, float offset,
+            GlobalFunctions.FindGoodLocationStrategies searches, FindGoodLocationBooleans bools)
+        {
+            bool census = ShortcutOn("fglcensus");
+            uint t0 = census ? SrcNowUs() : 0u;
+            int how = 0;   // 0 searched, 1 failure memo, 2 spot memo, 3 adjoining room (ours)
+            bool r = FgfMemo(obj, ids, ref position, ref forward, offset, searches, bools, ref how);
+            if (census) FgcNote("FGLN", obj, unchecked(SrcNowUs() - t0), r, how);
+            return r;
+        }
+
+        static bool FgfMemo(IGameObject obj, ObjectGuid[] ids, ref Vector3 position, ref Vector3 forward, float offset,
+            GlobalFunctions.FindGoodLocationStrategies searches, FindGoodLocationBooleans bools, ref int how)
+        {
+            int s = (int)searches;
+            int[] c = PatchCounters();
+            string key = null;
+            Vector3 p0 = position, f0 = forward;
+            Lot lot = null;
+            try
+            {
+                if (obj != null && FglFamilyCore.Memoable(s) && ShortcutOn("fglnmemo"))
+                {
+                    if (HouseholdExempt(FibTaskSim()) && !ShortcutOn("fglnmemohh")) c[kFgfMemoExempt]++;
+                    else key = FgfKey(obj, ids, p0, offset, s, bools, out lot);
+                }
+            }
+            catch (ResetException) { throw; }
+            catch (Exception) { c[kFgfErrors]++; key = null; }
+            if (key == null) return FgfAdj(obj, ids, ref position, ref forward, offset, searches, bools, ref how);
+
+            FgfEntry e;
+            bool have = sFgfMemo.TryGetValue(key, out e);
+            long now = SimClock.CurrentTicks;
+            int ans = FglFamilyCore.kMiss;
+            if (have)
+                ans = FglFamilyCore.Answer(true, e.Found, now - e.At, SimClock.ConvertToTicks(kFgfFailMinutes, TimeUnit.Minutes),
+                    SimClock.ConvertToTicks(kFgfSpotMinutes, TimeUnit.Minutes), e.Epoch == sBbEpoch, (lot.Position - e.LotPos).Length() < 0.5f);
+            int rest = s;
+            if (ans != FglFamilyCore.kMiss)
+            {
+                // EA's probes at the position first, as EA orders them (they depend on the exact point and facing)
+                if ((s & FglFamilyCore.kSamePosition) != 0)
+                {
+                    if (FibNearbyHook.NearbyOrig(obj, ids, ref position, ref forward, offset, GlobalFunctions.FindGoodLocationStrategies.SamePosition, bools))
+                    { c[kFgfProbeFound]++; return true; }
+                    position = p0; forward = f0;
+                    rest = s & ~FglFamilyCore.kSamePosition;
+                }
+                if (ans == FglFamilyCore.kFail)
+                {
+                    c[kFgfMemoFail]++; c[kFgfSavedMs] += (int)(e.Us / 1000);
+                    how = 1;
+                    return false;
+                }
+                bool ok = false;
+                try
+                {
+                    // EA's probe test (GlobalFunctions.FGLN_TestLocation): the call's constraints without bit 4
+                    TestObjectPlacementBooleans top = (TestObjectPlacementBooleans)bools & (TestObjectPlacementBooleans)(-5);
+                    ok = World.TestObjectPlacement(obj.ObjectId, top, ids, e.Pos, e.Fwd);
+                }
+                catch (ResetException) { throw; }
+                catch (Exception) { c[kFgfErrors]++; }
+                if (ok)
+                {
+                    c[kFgfMemoSpot]++; c[kFgfSavedMs] += (int)(e.Us / 1000);
+                    position = e.Pos; forward = e.Fwd;
+                    how = 2;
+                    return true;
+                }
+                c[kFgfSpotStale]++;
+                sFgfMemo.Remove(key);
+            }
+            uint t0 = SrcNowUs();
+            bool found = FgfAdj(obj, ids, ref position, ref forward, offset, (GlobalFunctions.FindGoodLocationStrategies)rest, bools, ref how);
+            uint us = unchecked(SrcNowUs() - t0);
+            try
+            {
+                if (sFgfMemo.Count >= 512) sFgfMemo.Clear();  // bounded
+                FgfEntry n = new FgfEntry();
+                n.Found = found; n.Pos = position; n.Fwd = forward; n.At = now; n.Epoch = sBbEpoch; n.LotPos = lot.Position; n.Us = us;
+                sFgfMemo[key] = n;
+                c[found ? kFgfSpotStored : kFgfFailStored]++;
+            }
+            catch (ResetException) { throw; }
+            catch (Exception) { c[kFgfErrors]++; }
+            return found;
+        }
+
+        // null = not memo-able (no lot, the world lot)
+        static string FgfKey(IGameObject obj, ObjectGuid[] ids, Vector3 p, float offset, int s, FindGoodLocationBooleans bools, out Lot lot)
+        {
+            lot = null;
+            LotLocation loc = LotLocation.Invalid;
+            ulong lotId = World.GetLotLocation(p, ref loc);
+            if (lotId == 0) return null;
+            lot = LotManager.GetLot(lotId);
+            if (lot == null || lot.IsWorldLot) return null;
+            StringBuilder sb = new StringBuilder(96);
+            sb.Append(obj.GetType().FullName);
+            try
+            {
+                ResourceKey rk = obj.Proxy != null ? obj.Proxy.GetResourceKey() : ResourceKey.kInvalidResourceKey;
+                sb.Append(':').Append(rk.InstanceId.ToString("X"));
+            }
+            catch (ResetException) { throw; }
+            catch (Exception) { }
+            Sim sim = obj as Sim;
+            if (sim != null && sim.SimDescription != null) sb.Append(':').Append((uint)sim.SimDescription.Species).Append('.').Append((uint)sim.SimDescription.Age);
+            ulong ih = 0;
+            if (ids != null) for (int i = 0; i < ids.Length; i++) ih = ih * 31 + ids[i].Value;
+            sb.Append('|').Append(ih.ToString("X")).Append('|').Append(lotId.ToString("X")).Append('|').Append(loc.mX).Append(',').Append(loc.mZ).Append(',').Append(loc.mLevel)
+              .Append('|').Append(s).Append('|').Append((uint)bools).Append('|').Append(offset.ToString("R"));
+            return sb.ToString();
+        }
+
+        // fglnadjroom: EA's adjoining-rooms stage with the start's room
+        static bool FgfAdj(IGameObject obj, ObjectGuid[] ids, ref Vector3 position, ref Vector3 forward, float offset,
+            GlobalFunctions.FindGoodLocationStrategies searches, FindGoodLocationBooleans bools, ref int how)
+        {
+            int s = (int)searches;
+            if (obj == null || (s & FglFamilyCore.kAdjacent) == 0 || !ShortcutOn("fglnadjroom"))
+                return FibNearbyHook.NearbyChain(obj, ids, ref position, ref forward, offset, searches, bools);
+            int[] c = PatchCounters();
+            Vector3 p0 = position, f0 = forward;
+            ulong lotId = 0;
+            int startRoom = -1, objRoom = -1;
+            bool fix = false;
+            try
+            {
+                LotLocation loc = LotLocation.Invalid;
+                lotId = World.GetLotLocation(p0, ref loc);
+                int light = World.GetRoomId(lotId, loc, eRoomDefinition.LightBlocking);
+                startRoom = World.GetRoomId(lotId, loc, eRoomDefinition.PlacementBlocking);
+                objRoom = obj.RoomId;
+                fix = FglFamilyCore.AdjFix(s, lotId != 0, light, objRoom, startRoom);
+                if (fix && HouseholdExempt(FibTaskSim()) && !ShortcutOn("fglnadjroomhh")) { c[kFgfAdjExempt]++; fix = false; }
+            }
+            catch (ResetException) { throw; }
+            catch (Exception) { c[kFgfErrors]++; fix = false; }
+            if (!fix) return FibNearbyHook.NearbyChain(obj, ids, ref position, ref forward, offset, searches, bools);
+
+            c[kFgfAdjRuns]++;
+            if (objRoom > 0) c[kFgfAdjStale]++;   // EA would have searched the rooms next to the object's old room
+            // the probes and the same room: EA's body, those stages only
+            int early = s & (FglFamilyCore.kSamePosition | FglFamilyCore.kSameRoom);
+            if (early != 0 && FibNearbyHook.NearbyOrig(obj, ids, ref position, ref forward, offset, (GlobalFunctions.FindGoodLocationStrategies)early, bools))
+                return true;
+            position = p0; forward = f0;
+            try
+            {
+                Lot lot = LotManager.GetLot(lotId);
+                if (lot != null)
+                {
+                    // EA: fglParams = new FindGoodLocationParams(start, bools), StayInRoom cleared, RequiredRoomID / StartPosition per door
+                    World.FindGoodLocationParams prm = new World.FindGoodLocationParams(p0, bools);
+                    prm.BooleanConstraints &= ~FindGoodLocationBooleans.StayInRoom;
+                    List<int> seen = new List<int>();
+                    seen.Add(startRoom);
+                    foreach (Door door in Sims3.Gameplay.Queries.GetObjects<Door>(lot))
+                    {
+                        int adj = door.GetAdjoiningRoom(startRoom, eRoomDefinition.PlacementBlocking);
+                        if (!FglFamilyCore.AdjTake(adj, seen)) continue;
+                        prm.RequiredRoomID = adj;
+                        prm.StartPosition = door.Position;
+                        Vector3 p, f;
+                        if (World.FindGoodLocation(obj.ObjectId, prm, ids, out p, out f))
+                        {
+                            c[kFgfAdjFound]++;
+                            position = p; forward = f;
+                            how = 3;
+                            return true;
+                        }
+                        seen.Add(adj);
+                    }
+                }
+            }
+            catch (ResetException) { throw; }
+            catch (Exception) { c[kFgfErrors]++; }
+            c[kFgfAdjNone]++;
+            position = p0; forward = f0;
+            int later = s & ~(FglFamilyCore.kSamePosition | FglFamilyCore.kSameRoom | FglFamilyCore.kAdjacent);
+            if (later == 0) return false;
+            return FibNearbyHook.NearbyChain(obj, ids, ref position, ref forward, offset, (GlobalFunctions.FindGoodLocationStrategies)later, bools);
+        }
+
+        // ---- fglcensus ----
+        class FgcRow { public int Calls, Fails, Slow, Memo; public long Us; public uint MaxUs; }
+        static readonly Dictionary<string, FgcRow> sFgcRows = new Dictionary<string, FgcRow>();
+
+        static bool FgcSkip(Type t)
+        {
+            if (t == null) return true;
+            string n = t.FullName ?? t.Name;
+            return n == "Sims3.Gameplay.GlobalFunctions" || n.StartsWith("Ts3Fixes.", StringComparison.Ordinal) || n.StartsWith("ScriptCore.", StringComparison.Ordinal)
+                || n.StartsWith("Sims3.SimIFace.", StringComparison.Ordinal);
+        }
+
+        static string FgcShort(MethodBase m)
+        {
+            Type t = m.DeclaringType;
+            string n = t == null ? "?" : t.FullName ?? t.Name;
+            int plus = n.LastIndexOf('+');
+            if (plus >= 0) n = n.Substring(plus + 1);
+            int dot = n.LastIndexOf('.');
+            if (dot >= 0) n = n.Substring(dot + 1);
+            return n + "." + m.Name;
+        }
+
+        static string FgcCaller()
+        {
+            string c1 = null;
+            for (int i = 2; i < 40; i++)
+            {
+                MethodBase m = new StackFrame(i, false).GetMethod();
+                if (m == null) break;
+                if (FgcSkip(m.DeclaringType)) continue;
+                if (c1 == null) { c1 = FgcShort(m); continue; }
+                return c1 + " < " + FgcShort(m);
+            }
+            return c1 ?? "(no managed caller)";
+        }
+
+        internal static void FgcNote(string kind, IGameObject obj, uint us, bool ok, int how)
+        {
+            try
+            {
+                int[] c = PatchCounters();
+                c[kFgfCensusCalls]++;
+                string key = kind + " " + (obj != null ? obj.GetType().Name : "null") + " | " + FgcCaller();
+                FgcRow r;
+                if (!sFgcRows.TryGetValue(key, out r))
+                {
+                    if (sFgcRows.Count >= 200) return;
+                    sFgcRows[key] = r = new FgcRow();
+                }
+                r.Calls++; r.Us += us;
+                if (us > r.MaxUs) r.MaxUs = us;
+                if (!ok) r.Fails++;
+                if (us >= 50000) r.Slow++;
+                if (how == 1 || how == 2) r.Memo++;
+                if (us >= 100000) HcLine("fglcensus: " + (us / 1000) + " ms " + (ok ? "found" : "FAILED") + " " + key);
+            }
+            catch (ResetException) { throw; }
+            catch (Exception) { PatchCounters()[kFgfErrors]++; }
+        }
+
+        static string FgfCounters()
+        {
+            int[] c = PatchCounters();
+            return "fglnmemo: failure answers " + kFgfMemoFail + "=" + c[kFgfMemoFail] + ", spot answers " + kFgfMemoSpot + "=" + c[kFgfMemoSpot]
+                + ", stale spots " + kFgfSpotStale + "=" + c[kFgfSpotStale] + ", failures stored " + kFgfFailStored + "=" + c[kFgfFailStored]
+                + ", spots stored " + kFgfSpotStored + "=" + c[kFgfSpotStored] + ", household exempt " + kFgfMemoExempt + "=" + c[kFgfMemoExempt]
+                + ", probe found before a memo answer " + kFgfProbeFound + "=" + c[kFgfProbeFound] + ", search ms saved " + kFgfSavedMs + "=" + c[kFgfSavedMs]
+                + "; fglnadjroom: runs " + kFgfAdjRuns + "=" + c[kFgfAdjRuns] + ", found in an adjoining room " + kFgfAdjFound + "=" + c[kFgfAdjFound]
+                + ", none " + kFgfAdjNone + "=" + c[kFgfAdjNone] + ", object in another room " + kFgfAdjStale + "=" + c[kFgfAdjStale]
+                + ", household exempt " + kFgfAdjExempt + "=" + c[kFgfAdjExempt]
+                + "; census calls " + kFgfCensusCalls + "=" + c[kFgfCensusCalls] + ", errors " + kFgfErrors + "=" + c[kFgfErrors] + ", memo entries " + sFgfMemo.Count;
+        }
+
+        // reflect_call Ts3Fixes.Fixes.FglFamilyCheck result | reset | fixes
+        public static object FglFamilyCheck(string what)
+        {
+            if (what == "reset")
+            {
+                sFgcRows.Clear();
+                int[] c = PatchCounters();
+                for (int i = 5980; i < 6000; i++) c[i] = 0;
+                return "fglfamily: census and counters reset";
+            }
+            if (what == "fixes") return FgfCounters();
+            List<KeyValuePair<string, FgcRow>> rows = new List<KeyValuePair<string, FgcRow>>(sFgcRows);
+            rows.Sort(delegate (KeyValuePair<string, FgcRow> a, KeyValuePair<string, FgcRow> b) { return b.Value.Us.CompareTo(a.Value.Us); });
+            StringBuilder sb = new StringBuilder();
+            sb.Append("fglcensus (switch ").Append(ShortcutOn("fglcensus") ? "on" : "off").Append("): rows ").Append(rows.Count).Append("; ").Append(FgfCounters());
+            sb.Append("\nfgc calls | fails | total ms | max ms | >=50ms | memo | key");
+            for (int i = 0; i < rows.Count && i < 60; i++)
+            {
+                FgcRow r = rows[i].Value;
+                sb.Append("\nfgc ").Append(r.Calls).Append(" | ").Append(r.Fails).Append(" | ").Append(r.Us / 1000).Append(" | ").Append(r.MaxUs / 1000)
+                  .Append(" | ").Append(r.Slow).Append(" | ").Append(r.Memo).Append(" | ").Append(rows[i].Key);
+            }
+            return sb.ToString();
+        }
+    }
+}

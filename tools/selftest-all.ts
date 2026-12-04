@@ -99,6 +99,7 @@ const LOCAL_ONLY: Record<string, { why: string; needs?: string }> = {
   'tools/selftest/switchcache/run.ts': CSC,
   'tools/selftest/eventcost/run.ts': CSC,
   'tools/selftest/routerelax/run.ts': CSC,
+  'tools/selftest/fglfamily/run.ts': CSC,
   'tools/selftest/casdefaultskin/run.ts': CSC,
   'tools/selftest/casoccultlog/run.ts': CSC,
   'tools/selftest/caspropagateextra/run.ts': CSC,

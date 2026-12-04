@@ -949,6 +949,11 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
     <kDoorShare value="False" />
     <kFglInBound value="False" />
     <kFglnOneScan value="True" />
+    <kFglCensus value="False" />
+    <kFglnMemo value="False" />
+    <kFglnMemoHh value="False" />
+    <kFglnAdjRoom value="False" />
+    <kFglnAdjRoomHh value="False" />
     <kFglnNearSpot value="False" />
     <kFglnNearSpotMargin value="4" />
     <kFollowerLastTry value="True" />

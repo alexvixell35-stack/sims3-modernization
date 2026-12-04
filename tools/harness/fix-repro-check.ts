@@ -25,6 +25,11 @@ const MONO ='Mono offload, parked: no Mono game runs allowed now (memory mono-pa
 const DEADSIM = 'opt-in, Dalexlol leak stress (#40, al342-al358)';
 // Switches with no repro on purpose. Dead ends: "dead end: <evidence>"; diagnostics; parked work.
 export const EXEMPT: Record<string, string> = {
+  fglcensus: DIAG + ' (docs/931: FindGoodLocationNearby / PlaceAtGoodLocation caller census, read in a storm)',
+  fglnmemo: 'docs/931: perf, a repeated FindGoodLocationNearby from the same start tile is answered from a verified spot or a 10 sim-minute failure memo; judged by a storm off/on with fglcensus, no forced repro',
+  fglnmemohh: 'household gate of fglnmemo (docs/931), same storm off/on; rule FglFamilyCore.Answer in tools/selftest/fglfamily',
+  fglnadjroom: 'docs/931: EA bug, the adjoining-rooms stage of FindGoodLocationNearby uses the placed object room (-1 for a new jig); judged by the storm off/on counters (runs / found), rule FglFamilyCore.AdjFix in tools/selftest/fglfamily',
+  fglnadjroomhh: 'household gate of fglnadjroom (docs/931), same storm off/on',
   rhimportcache: 'load-time cache during the world-file character import (docs/130): measured by new-game load A/B on Sims University, not a forced live-mode repro',
   rhimportcacheverify: DIAG,
   lanewaitspot: 'docs/686 §49: stair_trial A/B s716 (docs/871 cases, agent step on post/stairstack-1128, not on main yet); a forced repro needs that step',
