@@ -1,6 +1,6 @@
 # atlas-all-1204: start-line repin list
 
-Queue `atlas-all-1204.json` tests the combined Boundless Atlas build `feature/atlas-all-1204` at `8f8713d`
+Queue `atlas-all-1204.json` tests the combined Boundless Atlas build `feature/atlas-all-1204` at `6fccc32`
 (boundless-atlas `docs/handoff/atlas-all-1204.md`). This file lists the other Atlas queues whose start-line rule pins
 values of an older build. None of them is changed here: each keeps passing on the build it was staged for. Repin a
 queue only together with its build (asi, mod set, sha256).
@@ -10,13 +10,13 @@ queue only together with its build (asi, mod set, sha256).
 Start line of the build, read from the built `atlas.asi`:
 
 ```
-atlas 0.3.21 p1=5 loadA=5 w8192=1 rings=7 fz=3 rebase=30 oop=4 seed=2 born=4 tiles=1 paint=1 heights=1 fd=3 lr=3 built <date> <time>, TS3W.exe link stamp 0x<8 hex>, commit 8f8713d
+atlas 0.3.21 p1=5 loadA=5 w8192=1 rings=7 fz=3 rebase=30 oop=4 seed=2 born=4 tiles=1 paint=1 heights=1 fd=3 lr=3 built <date> <time>, TS3W.exe link stamp 0x<8 hex>, commit 6fccc32
 ```
 
 As a rule (the form `atlas-all-1204.json` uses):
 
 ```
-^atlas (?:0\.3\.21) p1=5 loadA=5 w8192=1 rings=7 fz=3 rebase=30 oop=4 seed=2 born=4 tiles=1 paint=1 heights=1 fd=3 lr=3 built .*, TS3W\.exe link stamp 0x[0-9A-F]{8}, commit 8f8713d$
+^atlas (?:0\.3\.21) p1=5 loadA=5 w8192=1 rings=7 fz=3 rebase=30 oop=4 seed=2 born=4 tiles=1 paint=1 heights=1 fd=3 lr=3 built .*, TS3W\.exe link stamp 0x[0-9A-F]{8}, commit 6fccc32$
 ```
 
 - The line now ends `, commit <sha>` (Atlas `19eb1df`, 2026-12-04). A rule that ends `link stamp 0x[0-9A-F]{8}$`

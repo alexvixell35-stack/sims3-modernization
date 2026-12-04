@@ -186247,5 +186247,204 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
+  },
+  {
+    "id": "atlas-all-stream-sv",
+    "memory": true,
+    "save": "menu",
+    "bug": "Boundless Atlas streaming lane on the combined build (docs/handoff/atlas-all-1204.md §3 B): re-cloud over P1, the tile and street census and the tick gate need a known household; run 1 of queue atlas-all-1204-local (profile.loadWorld) had none and logged no re-cloud, unknown scope on every tile and 0 street objects",
+    "fix": "atlas.asi [Stream] Recloud=1 RecloudFarM=600 RecloudMax=3 TilePageOut=1 TickGateMs=40 with [PagedLots] Probe=1, mod set atlas-all-1204",
+    "note": "Written 2026-12-04, never run. The menu steps and the household pick are those of atlas-born-route-sv: load_world with state LiveMode leaves no active household, so the world is loaded to PlayFlow and the first family is played. Then one \"recloud auto\" (the best lot that may re-cloud: no Sim on it, 375 m or more from every household Sim and from the camera) forces a case; the far rule (RecloudFarM=600) runs beside it. The camera stays where Play leaves it [inferred: at the household]. Needs no born skip list: nothing here waits for a born lot.",
+    "expect": "recloud auto queued; after 7 min of play \"recloud status\" shows outs >= 1; the log rules of the job (atlas:recloud out, atlas:tile street with objects above 0) are the queue's",
+    "steps": [
+      {
+        "cmd": "game_state",
+        "until": {
+          "cmd": "auto_dialog",
+          "args": {
+            "accept": true
+          },
+          "all": [
+            {
+              "path": "title"
+            }
+          ],
+          "everyS": 2,
+          "maxS": 330
+        },
+        "note": "wait at the main menu for the Mod Scripts Found dialog and accept it: a load requested under it never reaches the world (cycle.ts, new-save.ts)"
+      },
+      {
+        "cmd": "game_state",
+        "waitS": 8,
+        "note": "menu quiet"
+      },
+      {
+        "cmd": "dialog_expect",
+        "args": {
+          "seconds": 600,
+          "accept_all": true,
+          "all_seconds": 600
+        },
+        "note": "the autopilot accepts dialogs of the new-game flow"
+      },
+      {
+        "cmd": "load_world",
+        "timeoutS": 900,
+        "args": {
+          "file": "Sunset Valley.world",
+          "state": "PlayFlow"
+        },
+        "waitS": 10,
+        "until": {
+          "cmd": "picker_state",
+          "all": [
+            {
+              "path": "controller",
+              "equals": true
+            },
+            {
+              "path": "model_ready",
+              "equals": true
+            }
+          ],
+          "everyS": 5,
+          "maxS": 900
+        },
+        "note": "New Game > Sunset Valley, to the household picker (PlayFlow)"
+      },
+      {
+        "cmd": "picker_play",
+        "args": {},
+        "until": {
+          "cmd": "picker_state",
+          "all": [
+            {
+              "path": "live",
+              "equals": true
+            },
+            {
+              "path": "target_active",
+              "equals": true
+            }
+          ],
+          "everyS": 5,
+          "maxS": 300
+        },
+        "note": "approve the first family in town and press Play: the household is known from here (re-cloud viewers, tile census scope)"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 60,
+        "note": "one minute of play: the first tile census and street scan"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Atlas.AtlasNative.Groups"
+        },
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Atlas.AtlasNative.Groups"
+          },
+          "all": [
+            {
+              "path": "p1",
+              "equals": true
+            },
+            {
+              "path": "stream",
+              "equals": true
+            }
+          ],
+          "everyS": 2,
+          "maxS": 120,
+          "hollow": "atlas.asi never set the p1 / stream internal-call flags (atlas.log: no 'atlas:icalls p1:' or 'atlas:icalls stream:' line; look for 'atlas:icalls ... waiting' or SKIP)"
+        },
+        "note": "wait for atlas.asi internal calls (p1, stream) before the first reflect_call into native code: a second call to a missing one crashes at EIP 0 (boundless-atlas docs/031 §12)"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Atlas.PagedLots.Start",
+          "args": [
+            "recloud auto"
+          ]
+        },
+        "waitS": 1,
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Atlas.PagedLots.State"
+          },
+          "all": [
+            {
+              "path": "pass",
+              "equals": true
+            },
+            {
+              "path": "command",
+              "equals": "recloud auto"
+            }
+          ],
+          "failOn": "failed",
+          "everyS": 2,
+          "maxS": 60
+        },
+        "note": "force a case: the best lot that may re-cloud goes out on the next re-cloud tick (atlas:recloud out ... why=test, or atlas:recloud test-refused)"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 420,
+        "note": "seven minutes of play: the forced lot is out, the far rule may add up to RecloudMax lots, the second street scan runs at 5 min"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Atlas.PagedLots.Start",
+          "args": [
+            "recloud status"
+          ]
+        },
+        "waitS": 1,
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Atlas.PagedLots.State"
+          },
+          "all": [
+            {
+              "path": "pass",
+              "equals": true
+            },
+            {
+              "path": "command",
+              "equals": "recloud status"
+            }
+          ],
+          "failOn": "failed",
+          "everyS": 2,
+          "maxS": 60
+        },
+        "note": "read the counters"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Atlas.PagedLots.State"
+        },
+        "mustMatch": "\"result\":\"p1: RESULT PASS recloud out=\\d+ parked=\\d+ outs=[1-9]",
+        "hollow": "no lot went out in 7 min: neither the forced lot nor the far rule (atlas.log: atlas:recloud test-refused / refused lines name why)",
+        "max": 500,
+        "note": "FAILS unless at least one lot went out"
+      }
+    ]
   }
 ]
