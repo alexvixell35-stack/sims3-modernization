@@ -67,18 +67,28 @@ its shipped ini; route storm 30 min per arm (40 Sims, every 30 s); the frame tim
 | s1182 | BP | 1 | on | 12,997 | 5 | 3 | 1471 ms | - | - | yes, 1 min into live: AV `Sims3SettingsSetter.asi+0x4E313` (S3SS reads `0x8BF18B6A`), identical in 23 older logs from before this code existed: not ours |
 | s1183 | SV | 2 (16 MB, 16K rings, FLS reuse) | off | 219,077 | 34 | 3 | 703 ms | 1774 | 2923 | no |
 | s1183 | SV | 2 | on | 218,706 | 35 | 3 | 789 ms | 1804 | 2933 | no |
+| s1204 | SV | 2 | off | 215,611 | 41 | 3 | 689 ms | 1775 | 2956 | no |
+| s1204 | SV | 2 | on | 219,247 | 32 | 3 | 785 ms | (1742) | (2680) | no |
+| s1204 | BP | 2 | off | 216,484 | 15 | 2 | 1305 ms | 1831 | 2956 | no |
+| s1204 | BP | 2 | on | 216,167 | 16 | 2 | 1349 ms | (1811) | (2733) | no |
 
-On arms: ~1.35 million blocks held a minute, longest hold 750-980 ms (500 ms plus the sweep gate), cap passes 0-550 a
+s1204 was a combined pair run for several agents: 30 min of natural play (idle phase, autopilot) per arm, a pets ts3fixes
+package in both arms, and in its on arms also Linux-side address-space levers (thread stack ulimit, PulseAudio shm pool,
+DXVK compiler threads), which cut VSZ by ~270 MB. The bracketed memory values are therefore not a FreeDelay cost. Hitch
+counts and crash results are still valid for this switch: the other on-arm changes are behaviour fixes and memory levers.
+
+On arms: 1.2-1.5 million blocks held a minute, longest hold 750-1020 ms (500 ms plus the sweep gate), cap passes 0-550 a
 minute, **0 double-free skips, 0 low-address-space drains**. docs/539 detectors on by default (`[CasTrim] Detect` /
 `CellGuard`): 0 float-5 hits in every arm. Every arm has the same first-chance AVs (EA's directory-watch thread, docs/890,
 and its follow-ups).
 
 Cost (build 2): +30 MB RSS and +10 MB VSZ (median), which is the 16 MB cap plus rings and heap slack; frame-time hitches
-unchanged (34 vs 35 frames >= 100 ms). Build 1 cost +58 / +74 MB, which is why the cap and ring sizes were cut.
+unchanged (s1183 34 vs 35, s1204 SV 41 vs 32, BP 15 vs 16 frames >= 100 ms). Build 1 cost +58 / +74 MB, which is why the cap and ring sizes were cut.
 
 ## 5. Verdict
 
-**Safe, gain not shown.** Five soak arms on, ~2.5 h of storm, no crash or detector hit that can be traced to the hold, no
+**Safe, gain not shown.** Four full on arms (s1181, s1183, s1204 SV and BP: 1.5 h of route storm, 1 h of natural
+play; s1182's on arm died at 1 min of the known S3SS crash), no crash or detector hit that can be traced to the hold, no
 hitch change, ~30 MB of memory. The crash family it targets did not occur in any arm, on or off (no float-5 hit, no EA
 Free crash), so these runs cannot show that it prevents one. It stays default off. It needs long natural-play sessions on
 saves that have shown float-5 / EA Free crashes, compared off/on by crash count.
