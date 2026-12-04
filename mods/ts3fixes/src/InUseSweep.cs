@@ -25,7 +25,7 @@ namespace Ts3Fixes
     //              mInteractionState is still StandardEntry, plus the objects named through AddObjectToClearInUseList. Every
     //              other AddToUseList (a second object, a Target added without StandardEntry, a Target after a state
     //              change) is released only on the interaction's normal path, so a cancel, an exception or a Cleanup that
-    //              does not release leaves it. docs/961 §2 lists 150 such sites (tools/static/inuse-siblings.semgrep.yml).
+    //              does not release leaves it. docs/961 §5: 186 such sites (tools/static/inuse-siblings.semgrep.yml).
     //   part       PartData.SetContainedSim(Sim) (SittingHelpers.ReserveSittable, beds, ...) names the Sim in a part;
     //              PartData.CanBeUsedBy refuses that part to every other Sim until SetContainedSim(null).
     //   Sim.DoReset resets only the current interaction's Target (when the Sim is on its use list) and the posture

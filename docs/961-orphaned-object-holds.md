@@ -61,7 +61,22 @@ Checks: `Ts3Fixes.Fixes.InUseSweepCheck`: `run` (decision table with controls, r
 
 ## 5. Sibling scan results
 
-(filled below)
+Run 2026-12-04 over the 220 decompiled EA files that call `AddToUseList` or `SetContainedSim` (semgrep 1 run, ~7 min) and over `mods/`. Full list: `docs/data/inuse-sibling-hits.csv` (file and line in the local decompile, no EA code).
+
+| Rule | Hits | Files | Gameplay / Objects / Store |
+|---|---|---|---|
+| `inuse-add-no-cleanup-release` | 186 | 128 | 77 / 88 / 21 |
+| `inuse-part-no-cleanup-release` | 9 | 8 | 4 / 5 / 0 |
+
+Files with the most hits: ScientificSample, IndustrialOven (5), Subway, MusicalInstrument, HighChairBase (4), SaunaClassic, RabbitHole, ElevatorInterior, Bathtub, BarAdvanced (3).
+
+Confirmed by reading the hit (both covered by `inusesweep`, no own hook):
+- `SitHereForEating.Run` (eating at a table): the chair (a second object) goes on the use list before `CarrySystem.PutDownInSlot` walks to the table; only the plain failure / cancel returns release it, with no try/finally (the edible right below has one). A reset or exception during that walk leaves the chair "in use" by a Sim who is elsewhere (the Sim's current Target is the table, which it is not on the use list of yet, so `Sim.DoReset` does not reset it). This is the "Sims wait for a seat nobody is on" shape.
+- `Nap.Run` (sofa nap): the second seat part is given to the Sim (`SetContainedSim`) before the walk to the first; the `one.ContainedSim != Actor` return and a reset during the walk leave it set (no use-list entry, so no object reset clears it). `Nap.Cleanup` only clears the sleeping flag.
+
+The other hits are the same shape and were not read one by one; they are leads for targeted fixes if the census (`inusesweeplog`) shows one site dominating.
+
+Our `mods/`: 6 hits, all in `FridgeFf.cs` / `FridgeShare.cs`. They mirror EA's own `Fridge_Have` / `Fridge_EatLeftovers` steps: the created food is carried by the Sim (the sweep counts it busy) and the next step of the cooking chain releases it, and the leftovers container is released through EA's own `mbAddedToUseList` flag, which the hook sets as EA does. No new leak; no change.
 
 ## 6. Leads (out of scope here)
 
