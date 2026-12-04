@@ -187008,7 +187008,8 @@
             "counts"
           ]
         },
-        "waitS": 1
+        "waitS": 1,
+        "mustMatch": "farapply: counts; apply True, read True, rows [1-9]\\d*, lots [1-9]\\d*, replayed [1-9]\\d*, rearmed \\d+, removed \\d+, fallback 0, diff 0, left 0, "
       }
     ],
     "cleanup": [
@@ -187136,7 +187137,8 @@
             "d12"
           ]
         },
-        "waitS": 1
+        "waitS": 1,
+        "mustMatch": "farapply: d12: ok; "
       },
       {
         "cmd": "set_speed",
@@ -187343,7 +187345,8 @@
           ]
         },
         "waitS": 1,
-        "note": "after the save: parked 0, at flush counts the lots applied by the flush"
+        "note": "after the save: parked 0, at flush counts the lots applied by the flush",
+        "mustMatch": "farapply: counts; apply True, read True, .*, fallback 0, diff 0, left 0, .*, parked 0, by class "
       },
       {
         "cmd": "reflect_call",
@@ -187456,13 +187459,13 @@
       }
     ],
     "regexCases": {
-      "farapply: counts; apply True, read True, .*, fallback 0, diff 0, left 0, .*, parked 0$": {
+      "farapply: counts; apply True, read True, .*, fallback 0, diff 0, left 0, .*, parked 0, by class ": {
         "match": [
-          "farapply: counts; apply True, read True, rows 3, lots 2, replayed 4, rearmed 2, removed 0, fallback 0, diff 0, left 0, at flush 1, refused 0, parked 0"
+          "farapply: counts; apply True, read True, rows 3, lots 2, replayed 4, rearmed 2, removed 0, fallback 0, diff 0, left 0, at flush 1, refused 0, parked 0, by class 1/1/2"
         ],
         "noMatch": [
-          "farapply: counts; apply True, read True, rows 3, lots 2, replayed 4, rearmed 2, removed 0, fallback 0, diff 0, left 0, at flush 0, refused 0, parked 4",
-          "farapply: counts; apply True, read True, rows 3, lots 2, replayed 4, rearmed 2, removed 0, fallback 0, diff 0, left 2, at flush 0, refused 0, parked 0"
+          "farapply: counts; apply True, read True, rows 3, lots 2, replayed 4, rearmed 2, removed 0, fallback 0, diff 0, left 0, at flush 0, refused 0, parked 4, by class 1/1/2",
+          "farapply: counts; apply True, read True, rows 3, lots 2, replayed 4, rearmed 2, removed 0, fallback 0, diff 0, left 2, at flush 0, refused 0, parked 0, by class 1/1/2"
         ]
       }
     },
@@ -187627,7 +187630,8 @@
             "seeded"
           ]
         },
-        "waitS": 1
+        "waitS": 1,
+        "mustMatch": "seeded: ea/model food \\d/\\d, dish \\d/\\d, trash \\d/\\d, equal True;"
       },
       {
         "cmd": "reflect_call",
@@ -187814,7 +187818,8 @@
             "models"
           ]
         },
-        "waitS": 1
+        "waitS": 1,
+        "mustMatch": "blocks by class.* (TrashPile|ServingContainer|PreparedFood) [1-9]\\d*"
       },
       {
         "cmd": "reflect_call",
@@ -187962,7 +187967,8 @@
             "home"
           ]
         },
-        "waitS": 1
+        "waitS": 1,
+        "mustMatch": "home: home 0x[0-9A-F]+, state [0-2], held False,"
       },
       {
         "cmd": "reflect_call",
@@ -187988,7 +187994,8 @@
             "home"
           ]
         },
-        "waitS": 1
+        "waitS": 1,
+        "mustMatch": "home: home 0x[0-9A-F]+, state [0-2], held False,"
       },
       {
         "cmd": "set_speed",
