@@ -129,6 +129,7 @@ namespace Ts3Fixes
             sFsTaskUp = false;
             if (sFs != null) { sFs.Reset(); FsCounters(); }
             sFs = null;
+            FpUnparkAll(false);  // FS-7: every parked Sim unparked and woken first (FarSimPark.cs)
             sFso.Clear();  // FS-6 ownership table (FarSimOwn.cs)
             sFsSnap.Clear(); sFsSims.Clear(); sFsPass.Clear(); sFsSeen.Clear(); sFsVenues.Clear(); sFsOnHhLot.Clear(); sFsViewers.Clear(); sFsHhLots.Clear();
             sFsPassAt = -1;
@@ -196,6 +197,7 @@ namespace Ts3Fixes
             FsScopePoll(now);                 // EP6 by polling, before anything is drained
             sFs.Drain(now, c.DueBudget);      // EP3 inside
             FsFinishPending(now);
+            FpFrame(now);                     // FS-7: restores of parked Sims (FarSimPark.cs)
             if (sFsPassAt < 0 && now >= sFsNextPass) FsPassBegin(now);
             if (sFsPassAt >= 0)
             {
@@ -232,7 +234,7 @@ namespace Ts3Fixes
             {
                 if (i >= sFs.Count) continue;
                 FM.Rec r = sFs.At(i);
-                if (r.State == FM.PendingLive) sFs.GoLiveDone(r.Id, now, true);
+                if (r.State == FM.PendingLive && !Fp.Parked(r.Id)) sFs.GoLiveDone(r.Id, now, true);  // a parked Sim finishes at its resume (FS-7)
             }
         }
 
@@ -245,7 +247,7 @@ namespace Ts3Fixes
                 if (i >= sFs.Count) continue;
                 ulong id = sFs.At(i).Id;
                 Sim s;
-                if (!sFsSims.TryGetValue(id, out s) || s == null || s.HasBeenDestroyed || s.SimDescription == null) { sFsSims.Remove(id); FsOffHhLot(id); sFs.Gone(id); }
+                if (!sFsSims.TryGetValue(id, out s) || s == null || s.HasBeenDestroyed || s.SimDescription == null) { sFsSims.Remove(id); FsOffHhLot(id); FpGone(id); sFs.Gone(id); }
             }
         }
 
@@ -268,7 +270,7 @@ namespace Ts3Fixes
                 int x = sFs.In.Excl(r.Id);
                 if (!FM.ScopeExcl(x)) continue;
                 sFs.Boundary(r.Id, now, x, 0, false, false, false, 0);
-                if (r.State == FM.PendingLive) sFs.GoLiveDone(r.Id, now, true);
+                if (r.State == FM.PendingLive && !Fp.Parked(r.Id)) sFs.GoLiveDone(r.Id, now, true);  // a parked Sim finishes at its resume (FS-7)
             }
             if (sFsPassAt < 0) sFsNextPass = now;
         }
@@ -480,7 +482,7 @@ namespace Ts3Fixes
         {
             FM.Rec r = sFs.Find(id);
             if (r == null) return;
-            if (r.State == FM.PendingLive)
+            if (r.State == FM.PendingLive && !Fp.Parked(id))
             {
                 // the would-be go-live: compare what the machine had (state before T15) with EA's Sim, then finish it
                 if (s != null && before >= FM.FarHome && before <= FM.VisitProposed) { FsCompare(s, r, before, now, sFsNear); FsDriftCompare(s, r, now); }

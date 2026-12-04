@@ -406,7 +406,21 @@ with no lead (`RingLeadS` 0) and a shorter `BoundaryPassMin` of 1; the B2, B3 an
 | P6 | Real camera speeds (edge scroll, keyboard, zoomed out) to check `RingLeadS`; no measurement exists | FS-4, from the shadow build's viewer log |
 | P7 | EA 1.69: `0x76CB30` and `0xD77BA0` not located there | RX lane (docs/345 Q9) |
 
-## 9. 4x and streamed worlds
+### 8.1 Decisions taken by FS-7 (2026-12-04; the owner may override each)
+
+| # | Decision | Basis |
+|---|---|---|
+| P1 | The park point is `Sim.LoopIdle`, already swapped by the shared `LoopIdleHook` (issue #92 frame limit); the park step runs at the end of `IdleHook` (after EA's idle body and the queuewake step, before EA's autonomy test). No second patch, so `Fixes.InlineShape` adds nothing: the swap exists and is in `docs/data/swap-stack-audit.csv` (row updated: the hook body now sleeps for a parked Sim). The test needs `Simulator.CurrentTask == sim.ObjectId` (GF2), because `LoopIdle` is also called from inside interactions | [verified, FS-6 handoff: decompiled `Sim.DoInteraction`] |
+| P2 | EA saves every script task's stack (`TaskStateCollection`, docs/242), so a parked Sim would be saved inside our sleep. The flush therefore unparks and wakes every parked Sim before EA's save (T15 `flush`, T18), no hide toggling; the save holds a woken task inside our hook body that returns into EA's loop (record gone) after the save or the next load. The Sims go far again by the normal rules. Whether EA also saves the remaining sleep count is still not read; the wake makes it 0 either way | stack save [verified, docs/242 / `SavedStacks.cs`]; sleep count [inferred]; repro `farsim-park-save` |
+| P3 | `SimUpdate` is never persisted for our purposes: `Sim.OnStartup` always adds a new one, so nothing is re-added around a save | [verified, FS-6 handoff]; not persisted itself [inferred] |
+| P4 | EA's reset of a sleeping parked Sim throws into its task: the park loop's `finally` undoes every mark (unhide, `SimUpdate` back, hold released, row released) and logs T15 + T19 (or T24 for a destroyed Sim). The sleep-map entry of a torn-down task (`0xD80620`) is still not followed | [inferred]; repro G4 (FS-10) |
+| T4 gate | No switch parks a Sim without the hold (owner review, issue #841). The park asks `FarHoldSim` first, before any write. While it refuses (until FS-8) the go-far stops: nothing written, one capped "would park" line, counter 5172, the record stays `GoFarPending` and times out (T3). The full park / unpark path is built behind that gate and runs offline with a fake hold (`tools/selftest/farsimpark`) | docs/345 §6.5 |
+| Hold key | `FarHoldSim` / `FarReleaseSim` get the Sim's `ObjectId.Value` (the alarm owner is `Timer.ObjectRef`, the Sim object, docs/346 §3.3); FS-8 may change the key | [inferred from docs/346] |
+| Order | Hold first, then `RemoveActor`, `SimUpdate` destroyed, hide, T4 (the doc's step 4 moved to the front). Nothing else runs between the steps (one task, cooperative), so the order changes no outcome, and a refused hold leaves the Sim untouched | docs/341 §1.1 |
+| Line 2 | Stage 2a never moves the object: the restore spot is where EA's own routing left the Sim. The move to the place of `F(t)` (home lot spawn, venue point) is FS-11's place grid. On screen without the `observed` reason fails line 2 and falls back home | - |
+| Line 5 | FS-7 writes no drift (docs/345 §6.4 apply is not built); the check counts any drift write as a failure | - |
+| Line 7 | Until FS-11: 4 restores per sim frame for near / ring / trigger / due / visit, forced reasons at once | §7 |
+
 
 - The near detector's cost follows the machine-owned places inside the scan box, not the town: a 4x world with
   the same density near the viewers costs the same.
