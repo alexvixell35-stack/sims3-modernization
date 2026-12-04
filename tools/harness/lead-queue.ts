@@ -117,6 +117,8 @@ export function census(runs: Run[], loadHitches?: Set<string>): Census[] {
 
 export function leads(cs: Census[], words: Set<string>, state: Record<string, StateRow>, nRuns: Mode3 = [1, 1, 1], extra: Lead[] = []): Lead[] {
   const out = new Map<string, Lead>();
+  // runs are counted once per lead: several raw keys (e.g. one per Sim name) fold into one canonical id
+  const sets = new Map<string, [Set<string>, Set<string>, Set<string>]>();
   cs.forEach((c, mode) => {
     for (const i of (c.issues as Map<string, Issue>).values()) {
       const key = canon(i.kind, i.key);
@@ -125,10 +127,16 @@ export function leads(cs: Census[], words: Set<string>, state: Record<string, St
       let l = out.get(id);
       if (!l) out.set(id, l = newLead(i.kind, key, i.token, i.example));
       l.events[mode] += i.count; l.ms += i.ms;
-      l.runs[0] += i.runsOn.size; l.runs[1] += i.runsOff.size; l.runs[2] += i.runsUser.size;
-      for (const s of [i.runsOn, i.runsOff]) for (const r of s) l.runNames.push(r);
+      let rs = sets.get(id);
+      if (!rs) sets.set(id, rs = [new Set(), new Set(), new Set()]);
+      [i.runsOn, i.runsOff, i.runsUser].forEach((s, m) => { for (const r of s) rs![m].add(r); });
     }
   });
+  for (const [id, rs] of sets) {
+    const l = out.get(id)!;
+    l.runs = rs.map(s => s.size) as Mode3;
+    l.runNames = [...rs[0], ...rs[1]];
+  }
   for (const x of extra) out.set(x.id, x);
   for (const l of out.values()) {
     l.score = (l.runs[0] + l.runs[1] + 3 * l.runs[2]) * Math.log10(10 + l.events[0] + l.events[1] + l.events[2]);
@@ -372,13 +380,16 @@ function selfCheck() {
   const gi = 'routefail job: route 25AC338F, GoInsideLotAndSocialize target Sim, job seq 163 1 ms result 16, uncut, kind own Plan deadline 220 ms, follower 48EE00355D3C2740';
   const lw = 'ts3fixes: play: ui tasks 0 -> 1 by OneShotFunctionTask..ctor < Handlers.RunAsync < Handlers.LoadWorld';
   const hf = (at: number) => `hitch: frame 9000 ms (#1), cause sim-cpu: sync 0 (n=0), gc 0 (+0), at ${at} ms`;
-  const runs = [...Array.from({ length: 10 }, (_, n) => mk('on' + n, 'on', [gi, gi])), mk('off1', 'off', [lw, hf(500), 'routesnap world event 7 #3', hf(900), rj]), mk('u1', 'user', [rj, rj, rj])];
+  const ow = (who: string) => `ts3fixes: owreset: Perform ${who}, 50 ms with sleeps, selected False, tail 3 ms (select 0 0, skills 0, role 0, ui 0, rest 3), home True fade True result True, create 1 12 ms null 0, retry 0 0 ms, safe 1 2 ms, restore 2 ms, day 2 hour 3.26`;
+  const runs = [...Array.from({ length: 10 }, (_, n) => mk('on' + n, 'on', [gi, gi])), mk('off1', 'off', [lw, hf(500), 'routesnap world event 7 #3', hf(900), rj, ow('Ann Ash'), ow('Bo Birch'), ow('Cy Cole')]), mk('u1', 'user', [rj, rj, rj])];
   const lh = new Set<string>();
   const cs = census(runs, lh);
   assert.deepEqual([...lh], ['off1|500']);
   const all = leads(cs, new Set(['GoInsideLotAndSocialize']), { 'routejob|PetStartle target Lot: result 10': { state: 'claimed', ref: 'docs/915' } }, [10, 1, 1]);
   const pet = all.find(l => l.key.startsWith('PetStartle'))!, go = all.find(l => l.key.startsWith('GoInside'))!;
   assert.deepEqual(pet.events, [0, 1, 3]); assert.deepEqual(pet.runs, [0, 1, 1]); assert.deepEqual(pet.flags, ['player']); assert.equal(pet.state, 'claimed');
+  const owl = all.find(l => l.key === 'ts3fixes: owreset: Perform');
+  assert.ok(owl, 'owreset lead'); assert.deepEqual(owl!.runs, [0, 1, 0], 'one run with three Sims reset is one run');
   assert.deepEqual(go.events, [20, 0, 0]); assert.deepEqual(go.rate, [2, 0, 0]); assert.deepEqual(go.flags, ['on-only']); assert.equal(go.state, 'mentioned');
   assert.ok(Math.abs(pet.score - 4 * Math.log10(14)) < 1e-9, 'player runs count three times');
   const rows = rollup(all, 3);
