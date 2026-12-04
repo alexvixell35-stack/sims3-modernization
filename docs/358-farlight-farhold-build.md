@@ -738,6 +738,14 @@ PC, so trust the shares more than the ms. Answer to Q-W2: the world-lot row is m
 280 (BP) to 480 (SV) fires a second, not far objects or pulses. Next: split `none` by callback (declaring type and
 method, top entries per minute) to name those timers.
 
+Keyed split (built after run 2): each minute also prints `worldlotsplit none top: <keys> keys, <ms> ms = none ok|KEYFAIL;
+<type.method> <ms> ms <fires>x; ...`, the `none` timers by callback (the AlarmKillLog naming, generic arguments cut), the
+10 largest. The callback read happens before the timer's start stamp, so its cost lands in `rest`. Up to 400 callbacks
+get their own key; later ones share `(more callbacks)`. A slept pass drops its keyed time with the rest of the pass.
+KEYFAIL (counter 6176 `wlSplitKeyBad`, must be 0): the keyed time does not add up to the bucket. Self-check: the keyed
+sequence, top-n, an unnamed key, an unkeyed fire (KEYFAIL) and the minute clear. Queue `worldlot-split-1204b.json`,
+build set `game-copy/worldlot-1204b/`.
+
 ### 16.3 What it cannot see
 
 - A pass that sleeps (an inline callback or a pulse yields) is dropped: its wall time holds other tasks. `yielded`

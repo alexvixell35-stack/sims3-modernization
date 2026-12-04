@@ -273,10 +273,10 @@ namespace Ts3Agent
                     "farobjWlLotlessPerDay", "farobjWlLate", "farobjWlOnLotParked", "farobjWlBroadcasters", "farobjWlWorldBad", "farobjWlRoaming", "farobjWlRoamMoved", "farobjWlErrors" };
                 for (int fo15i = 0; fo15i < fo15n.Length; fo15i++) r[fo15n[fo15i]] = c[6110 + fo15i];
             }
-            if (c.Length > 6175) // docs/358 §16, WorldLotSplit.cs [6160-6175]: world-lot pass split by owner; wlSplitSumBad, wlSplitErrors must stay 0
+            if (c.Length > 6176) // docs/358 §16, WorldLotSplit.cs [6160-6176]: world-lot pass split by owner; wlSplitSumBad, wlSplitErrors, wlSplitKeyBad must stay 0
             {
                 string[] wlsn = { "wlSplitPasses", "wlSplitYielded", "wlSplitOver", "wlSplitLines", "wlSplitFires", "wlSplitSimMs", "wlSplitNoneMs", "wlSplitNonObjMs",
-                    "wlSplitObjectMs", "wlSplitLotlessMs", "wlSplitRoamingMs", "wlSplitPulsesMs", "wlSplitRestMs", "wlSplitRowMs", "wlSplitSumBad", "wlSplitErrors" };
+                    "wlSplitObjectMs", "wlSplitLotlessMs", "wlSplitRoamingMs", "wlSplitPulsesMs", "wlSplitRestMs", "wlSplitRowMs", "wlSplitSumBad", "wlSplitErrors", "wlSplitKeyBad" };
                 for (int wlsi = 0; wlsi < wlsn.Length; wlsi++) r[wlsn[wlsi]] = c[6160 + wlsi];
             }
             if (c.Length > 4726) // docs/358 §13 (FO-8), FarApply.cs [4722-4726]: replays by class, forced seed; farobjSeedBad must stay 0

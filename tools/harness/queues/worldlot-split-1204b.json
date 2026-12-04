@@ -1,0 +1,128 @@
+{
+  "note": "worldlot-split-1204b (docs/358 §16): run 2 found the no-owner global timers are 78-89 % of the WorldLot row; this rerun adds the `worldlotsplit none top:` line (the `none` bucket split by callback, 10 largest a minute; wlSplitKeyBad must stay 0) to name them. BP and SV 30 min natural, build set game-copy/worldlot-1204b/. worldlot-split-1204 (docs/358 §16, WRITTEN, NOT RUN; dry run only): FO-15 Q-W1 / Q-W2, the docs/331 §2.1 WorldLot row (20-27 ms/s) split by owner. Switch worldlotsplit (default off): the world lot's pass timed from its AlarmManager.Simulate to its last pulse; AlarmManager.Global timers by owner (sim, none, nonobj, object on a real lot, lotless: spawners / fishing spots / props, roaming: Vehicle / MarineLifeBase), world-lot reaction pulses, rest = row - parts (buckets sum to the row). One 30-min natural job per world (BP, SV), release defaults + worldlotsplit, [UserDiag] Enabled=1, [Interp] Depth128=1. Read: the `worldlotsplit:` minute lines (ms/s per bucket; passes dropped as yielded). Gate: queue PASS, wlSplitSumBad 0, wlSplitErrors 0. Build set game-copy/worldlot-1204/. Repin to the current master set before a game run. Run from the worktree: node tools/harness/queue.ts tools/harness/queues/worldlot-split-1204.json",
+  "agentPackage": "game-copy/worldlot-1204b/ts3agent.package",
+  "rewind": "auto",
+  "stopQueueOnFail": false,
+  "jobs": [
+    {
+      "id": "bp-worldlot-split-keys",
+      "note": "[est 40 min] BP 30 min natural play, worldlotsplit on: >= 20 worldlotsplit: lines with passes > 0 and sum ok; wlSplitSumBad 0 (a SUMFAIL minute). Measurement only: every hook calls EA unchanged.",
+      "asi": "game-copy/worldlot-1204b/ts3native.asi",
+      "iniBase": "game-copy/worldlot-1204b/ts3native.ini",
+      "fixesPackage": "game-copy/worldlot-1204b/ts3fixes.package",
+      "pinReason": "worldlot-1204b stage (branch feature/worldlot-split-1204, the keyed none split on a12667b7): ts3fixes.package sha256 7fe6593520806901f732bf54c5a8a526f4e3d0e24bb27c2355b820f21c0e8710 and ts3agent.package 2b5160455529fda4f86457cc40d69eae7d70a6b70c92e7f759f5e87a4bd568f2 built from the branch; ts3native.asi 127a3a63 and ini copied from game-copy/worldlot-1204/.",
+      "releaseDefaults": true,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "minCounters": 1,
+      "shadowCheck": false,
+      "scriptErrorsMax": 0,
+      "noiseCheck": false,
+      "ini": {
+        "UserDiag.Enabled": 1,
+        "Interp.Depth128": 1
+      },
+      "save": "Baseline-BP-Spring",
+      "timeoutMin": 50,
+      "run": {
+        "profile": {
+          "seed": 12345,
+          "minutes": 30,
+          "noSamplers": true,
+          "fixesOn": "worldlotsplit",
+          "fixesRequire": "wlSplitPasses>=1000,wlSplitLines>=20,wlSplitSumBad<=0,wlSplitErrors<=0,wlSplitKeyBad<=0",
+          "fixesReport": "wlSplit"
+        }
+      },
+      "logRequire": {
+        "^ts3fixes: worldlotsplit: [\\d.]+ s, passes [1-9]\\d*, row [\\d.]+ ms \\([\\d.]+ ms/s\\) = sim [\\d.]+ none [\\d.]+ nonobj [\\d.]+ object [\\d.]+ lotless [\\d.]+ roaming [\\d.]+ pulses [\\d.]+ rest -?[\\d.]+; fires sim \\d+ none \\d+ nonobj \\d+ object \\d+ lotless \\d+ roaming \\d+; over \\d+, yielded \\d+ \\(>= [\\d.]+ ms run\\), sum ok$": 20,
+        "^ts3fixes: worldlotsplit none top: [1-9]\\d* keys, [\\d.]+ ms = none ok; \\S+ [\\d.]+ ms \\d+x": 20
+      },
+      "regexCases": {
+        "^ts3fixes: worldlotsplit: [\\d.]+ s, passes [1-9]\\d*, row [\\d.]+ ms \\([\\d.]+ ms/s\\) = sim [\\d.]+ none [\\d.]+ nonobj [\\d.]+ object [\\d.]+ lotless [\\d.]+ roaming [\\d.]+ pulses [\\d.]+ rest -?[\\d.]+; fires sim \\d+ none \\d+ nonobj \\d+ object \\d+ lotless \\d+ roaming \\d+; over \\d+, yielded \\d+ \\(>= [\\d.]+ ms run\\), sum ok$": {
+          "match": [
+            "ts3fixes: worldlotsplit: 60.0 s, passes 3412, row 1234.5 ms (20.57 ms/s) = sim 300.1 none 100.0 nonobj 200.0 object 50.0 lotless 30.0 roaming 5.0 pulses 400.0 rest 149.4; fires sim 120 none 40 nonobj 80 object 10 lotless 7 roaming 2; over 0, yielded 2 (>= 3.5 ms run), sum ok",
+            "ts3fixes: worldlotsplit: 61.2 s, passes 1, row 0.1 ms (0.00 ms/s) = sim 0.0 none 0.0 nonobj 0.0 object 0.0 lotless 0.0 roaming 0.0 pulses 0.0 rest -0.2; fires sim 0 none 0 nonobj 0 object 0 lotless 0 roaming 0; over 1, yielded 0 (>= 0.0 ms run), sum ok",
+            "ts3fixes: worldlotsplit: 60.0 s, passes 2, row 0.1 ms (0.00 ms/s) = sim 0.0 none 0.0 nonobj 0.0 object 0.0 lotless 0.0 roaming 0.0 pulses 0.0 rest 0.0; fires sim 1 none 1 nonobj 0 object 0 lotless 0 roaming 0; over 0, yielded 1 (>= 0.0 ms run), sum ok"
+          ],
+          "noMatch": [
+            "ts3fixes: worldlotsplit: 60.0 s, passes 0, row 0.0 ms (0.00 ms/s) = sim 0.0 none 0.0 nonobj 0.0 object 0.0 lotless 0.0 roaming 0.0 pulses 0.0 rest 0.0; fires sim 0 none 0 nonobj 0 object 0 lotless 0 roaming 0; over 0, yielded 0 (>= 0.0 ms run), sum ok",
+            "ts3fixes: worldlotsplit: 60.0 s, passes 3412, row 1234.5 ms (20.57 ms/s) = sim 300.1 none 100.0 nonobj 200.0 object 50.0 lotless 30.0 roaming 5.0 pulses 400.0 rest 149.4; fires sim 120 none 40 nonobj 80 object 10 lotless 7 roaming 2; over 0, yielded 2 (>= 3.5 ms run), sum SUMFAIL"
+          ]
+        },
+        "^ts3fixes: worldlotsplit none top: [1-9]\\d* keys, [\\d.]+ ms = none ok; \\S+ [\\d.]+ ms \\d+x": {
+          "match": [
+            "ts3fixes: worldlotsplit none top: 37 keys, 2194.2 ms = none ok; Sims3.Gameplay.Foo.Tick 900.1 ms 7000x; Bar.Run 12.0 ms 3x"
+          ],
+          "noMatch": [
+            "ts3fixes: worldlotsplit none top: 0 keys, 0.0 ms = none ok",
+            "ts3fixes: worldlotsplit none top: 3 keys, 10.0 ms = none KEYFAIL; A.B 5.0 ms 2x"
+          ]
+        }
+      },
+      "scriptErrorsReport": [
+        "===== WishVariety (status|wish log)"
+      ]
+    },
+    {
+      "id": "sv-worldlot-split-keys",
+      "note": "[est 40 min] SV 30 min natural play, worldlotsplit on: >= 20 worldlotsplit: lines with passes > 0 and sum ok; wlSplitSumBad 0 (a SUMFAIL minute). Measurement only: every hook calls EA unchanged.",
+      "asi": "game-copy/worldlot-1204b/ts3native.asi",
+      "iniBase": "game-copy/worldlot-1204b/ts3native.ini",
+      "fixesPackage": "game-copy/worldlot-1204b/ts3fixes.package",
+      "pinReason": "worldlot-1204b stage (branch feature/worldlot-split-1204, the keyed none split on a12667b7): ts3fixes.package sha256 7fe6593520806901f732bf54c5a8a526f4e3d0e24bb27c2355b820f21c0e8710 and ts3agent.package 2b5160455529fda4f86457cc40d69eae7d70a6b70c92e7f759f5e87a4bd568f2 built from the branch; ts3native.asi 127a3a63 and ini copied from game-copy/worldlot-1204/.",
+      "releaseDefaults": true,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "minCounters": 1,
+      "shadowCheck": false,
+      "scriptErrorsMax": 0,
+      "noiseCheck": false,
+      "ini": {
+        "UserDiag.Enabled": 1,
+        "Interp.Depth128": 1
+      },
+      "save": "Baseline-SV-Spring",
+      "timeoutMin": 50,
+      "run": {
+        "profile": {
+          "seed": 12345,
+          "minutes": 30,
+          "noSamplers": true,
+          "fixesOn": "worldlotsplit",
+          "fixesRequire": "wlSplitPasses>=1000,wlSplitLines>=20,wlSplitSumBad<=0,wlSplitErrors<=0,wlSplitKeyBad<=0",
+          "fixesReport": "wlSplit"
+        }
+      },
+      "logRequire": {
+        "^ts3fixes: worldlotsplit: [\\d.]+ s, passes [1-9]\\d*, row [\\d.]+ ms \\([\\d.]+ ms/s\\) = sim [\\d.]+ none [\\d.]+ nonobj [\\d.]+ object [\\d.]+ lotless [\\d.]+ roaming [\\d.]+ pulses [\\d.]+ rest -?[\\d.]+; fires sim \\d+ none \\d+ nonobj \\d+ object \\d+ lotless \\d+ roaming \\d+; over \\d+, yielded \\d+ \\(>= [\\d.]+ ms run\\), sum ok$": 20,
+        "^ts3fixes: worldlotsplit none top: [1-9]\\d* keys, [\\d.]+ ms = none ok; \\S+ [\\d.]+ ms \\d+x": 20
+      },
+      "regexCases": {
+        "^ts3fixes: worldlotsplit: [\\d.]+ s, passes [1-9]\\d*, row [\\d.]+ ms \\([\\d.]+ ms/s\\) = sim [\\d.]+ none [\\d.]+ nonobj [\\d.]+ object [\\d.]+ lotless [\\d.]+ roaming [\\d.]+ pulses [\\d.]+ rest -?[\\d.]+; fires sim \\d+ none \\d+ nonobj \\d+ object \\d+ lotless \\d+ roaming \\d+; over \\d+, yielded \\d+ \\(>= [\\d.]+ ms run\\), sum ok$": {
+          "match": [
+            "ts3fixes: worldlotsplit: 60.0 s, passes 3412, row 1234.5 ms (20.57 ms/s) = sim 300.1 none 100.0 nonobj 200.0 object 50.0 lotless 30.0 roaming 5.0 pulses 400.0 rest 149.4; fires sim 120 none 40 nonobj 80 object 10 lotless 7 roaming 2; over 0, yielded 2 (>= 3.5 ms run), sum ok",
+            "ts3fixes: worldlotsplit: 60.0 s, passes 2, row 0.1 ms (0.00 ms/s) = sim 0.0 none 0.0 nonobj 0.0 object 0.0 lotless 0.0 roaming 0.0 pulses 0.0 rest 0.0; fires sim 1 none 1 nonobj 0 object 0 lotless 0 roaming 0; over 0, yielded 1 (>= 0.0 ms run), sum ok"
+          ],
+          "noMatch": [
+            "ts3fixes: worldlotsplit: 60.0 s, passes 0, row 0.0 ms (0.00 ms/s) = sim 0.0 none 0.0 nonobj 0.0 object 0.0 lotless 0.0 roaming 0.0 pulses 0.0 rest 0.0; fires sim 0 none 0 nonobj 0 object 0 lotless 0 roaming 0; over 0, yielded 0 (>= 0.0 ms run), sum ok"
+          ]
+        },
+        "^ts3fixes: worldlotsplit none top: [1-9]\\d* keys, [\\d.]+ ms = none ok; \\S+ [\\d.]+ ms \\d+x": {
+          "match": [
+            "ts3fixes: worldlotsplit none top: 37 keys, 2194.2 ms = none ok; Sims3.Gameplay.Foo.Tick 900.1 ms 7000x; Bar.Run 12.0 ms 3x"
+          ],
+          "noMatch": [
+            "ts3fixes: worldlotsplit none top: 0 keys, 0.0 ms = none ok",
+            "ts3fixes: worldlotsplit none top: 3 keys, 10.0 ms = none KEYFAIL; A.B 5.0 ms 2x"
+          ]
+        }
+      },
+      "scriptErrorsReport": [
+        "===== WishVariety (status|wish log)"
+      ]
+    }
+  ]
+}

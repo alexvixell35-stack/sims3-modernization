@@ -71,6 +71,25 @@ static class WorldLotSplitTest
         p.Take();
         Check(p.Passes == 0 && p.Row == 0 && WorldLotSplitCore.Sum(p.Sum) == 0, "take clears the minute");
 
+        // keyed split (the "none top" line). Pass 1 (tick 1): none key 0 11000-20000, Sim 21000-30000, none key 1
+        // 31000-40000, none key 0 41000-50000. Pass 2 (tick 2) sleeps in a none key 1 timer: its key time is dropped too.
+        WorldLotPass q = new WorldLotPass();
+        string[] names = { "Alpha.Tick", "Beta.Run" };
+        q.Begin(0, 1);
+        q.Fire(WorldLotSplitCore.None, 0, 10000, 11000, 1); q.Fire(WorldLotSplitCore.Sim, 20000, 21000, 1);
+        q.Fire(WorldLotSplitCore.None, 1, 30000, 31000, 1); q.Fire(WorldLotSplitCore.None, 0, 40000, 41000, 1); q.AlarmsEnd(50000, 1);
+        q.Begin(60000, 2); q.Fire(WorldLotSplitCore.None, 1, 61000, 62000, 2); q.AlarmsEnd(70000, 3);
+        q.Commit();
+        string top = WorldLotSplitCore.Top(q, WorldLotSplitCore.None, names, 10);
+        Check(q.Yielded == 1 && top == "2 keys, 27.0 ms = none ok; Alpha.Tick 18.0 ms 2x; Beta.Run 9.0 ms 1x", "keyed top " + top);
+        Check(WorldLotSplitCore.Top(q, WorldLotSplitCore.None, names, 1) == "2 keys, 27.0 ms = none ok; Alpha.Tick 18.0 ms 2x", "keyed top n");
+        Check(WorldLotSplitCore.Top(q, WorldLotSplitCore.None, new string[0], 1).EndsWith("; #0 18.0 ms 2x"), "a key without a name prints #key");
+        // mutation: an unkeyed none fire must show as KEYFAIL
+        q.Begin(80000, 4); q.Fire(WorldLotSplitCore.None, -1, 81000, 82000, 4); q.AlarmsEnd(90000, 4); q.Commit();
+        Check(WorldLotSplitCore.Top(q, WorldLotSplitCore.None, names, 10).Contains("KEYFAIL"), "unkeyed none fire is caught");
+        q.Take();
+        Check(q.KeyUs.Count == 0 && q.KeyFires.Count == 0 && WorldLotSplitCore.Top(q, WorldLotSplitCore.None, names, 10) == "0 keys, 0.0 ms = none ok", "take clears the keys");
+
         Console.WriteLine(fails == 0 ? "farobj worldlotsplit (world-lot pass split): all passed" : "farobj worldlotsplit: " + fails + " failed");
         return fails;
     }

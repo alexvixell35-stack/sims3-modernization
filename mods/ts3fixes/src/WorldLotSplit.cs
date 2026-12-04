@@ -1,4 +1,6 @@
 using System;
+using System.Collections.Generic;
+using System.Reflection;
 using Sims3.Gameplay.Abstracts;
 using Sims3.Gameplay.Core;
 using Sims3.Gameplay.Objects.Vehicles;
@@ -25,7 +27,10 @@ namespace Ts3Fixes
     // Counters [6160-6179] (fixes-6160): 6160 passes timed, 6161 passes dropped (slept or left by an exception),
     // 6162 passes whose parts were over the row, 6163 lines, 6164 timer fires timed, 6165-6172 ms since game start by
     // bucket (sim, none, nonobj, object, lotless, roaming, pulses, rest), 6173 row ms since game start, 6174 minutes
-    // whose buckets did not sum to the row (must be 0), 6175 errors (must be 0), 6176-6179 spare.
+    // whose buckets did not sum to the row (must be 0), 6175 errors (must be 0), 6176 minutes whose keyed `none` time did
+    // not sum to the bucket (must be 0), 6177-6179 spare.
+    // Run 2 (docs/358 §16.2): `none` was 78-89 % of the row, so each minute also prints "worldlotsplit none top:", the
+    // no-owner timers split by callback (declaring type + method, the AlarmKillLog naming), the 10 largest.
     public static partial class Fixes
     {
         const int kWsp = 6160;
@@ -35,7 +40,36 @@ namespace Ts3Fixes
         static ObjectGuid sWspTask;
         static readonly long[] sWspTot = new long[WorldLotSplitCore.kN];
         static long sWspRowTot;
-        static int sWspPasses, sWspYielded, sWspOver, sWspLines, sWspFires, sWspSumBad, sWspErrors;
+        static int sWspPasses, sWspYielded, sWspOver, sWspLines, sWspFires, sWspSumBad, sWspErrors, sWspKeyBad;
+        // `none` timers by callback: method handle -> key, key -> name; capped, the rest share one key
+        const int kWspKeys = 400;
+        static FieldInfo sWspCb;
+        static readonly Dictionary<IntPtr, int> sWspKeyOf = new Dictionary<IntPtr, int>();
+        static readonly List<string> sWspKeyNames = new List<string>();
+
+        static int WspKey(object t)
+        {
+            if (sWspCb == null) sWspCb = t.GetType().GetField("CallBack");
+            Delegate cb = sWspCb != null ? sWspCb.GetValue(t) as Delegate : null;
+            MethodInfo m = cb != null ? cb.Method : null;
+            IntPtr h = m != null ? m.MethodHandle.Value : IntPtr.Zero;
+            int k;
+            if (sWspKeyOf.TryGetValue(h, out k)) return k;
+            if (sWspKeyNames.Count >= kWspKeys) return WspKeyNamed(new IntPtr(-1), "(more callbacks)");
+            string name = m == null ? "(no callback)" : (m.DeclaringType != null ? m.DeclaringType.FullName + "." : "") + m.Name;
+            int g = name.IndexOf('[');  // generic arguments hold spaces and assembly names
+            return WspKeyNamed(h, (g > 0 ? name.Substring(0, g) : name).Replace(' ', '_'));
+        }
+
+        static int WspKeyNamed(IntPtr h, string name)
+        {
+            int k;
+            if (sWspKeyOf.TryGetValue(h, out k)) return k;
+            k = sWspKeyNames.Count;
+            sWspKeyNames.Add(name);
+            sWspKeyOf[h] = k;
+            return k;
+        }
 
         // from FhRefresh, on every switch generation: a fresh pass and minute only when the switch itself changed. The
         // agent bumps the generation on every `patches` read and the harness reads each 30 s, so a reset per generation
@@ -80,7 +114,9 @@ namespace Ts3Fixes
                 if (((DateAndTime)sAzDue.GetValue(t)).Ticks >= tick) return;
                 GameObject go; Lot lot;
                 int k = FwKind(FaGet(sFaObjRef, t), out go, out lot);
-                sWsp.Fire(WorldLotSplitCore.Bucket(k, go is Vehicle || go is MarineLifeBase), now, SrcNowUs(), tick);
+                int b = WorldLotSplitCore.Bucket(k, go is Vehicle || go is MarineLifeBase);
+                int key = b == WorldLotSplitCore.None ? WspKey(t) : -1;  // read before the start stamp: its cost is rest
+                sWsp.Fire(b, key, now, SrcNowUs(), tick);
             }
             catch (Exception) { sWspErrors++; }
         }
@@ -103,11 +139,14 @@ namespace Ts3Fixes
             if (WorldLotSplitCore.Sum(p.Sum) != p.Row) sWspSumBad++;
             sWspLines++;
             DiagLine("worldlotsplit: " + WorldLotSplitCore.Line(unchecked(now - sWspMin0), p));
+            string top = WorldLotSplitCore.Top(p, WorldLotSplitCore.None, sWspKeyNames, 10);
+            if (top.Contains("KEYFAIL")) sWspKeyBad++;
+            DiagLine("worldlotsplit none top: " + top);
             p.Take();
             int[] c = PatchCounters();
             c[kWsp] = sWspPasses; c[kWsp + 1] = sWspYielded; c[kWsp + 2] = sWspOver; c[kWsp + 3] = sWspLines; c[kWsp + 4] = sWspFires;
             for (int b = 0; b < WorldLotSplitCore.kN; b++) c[kWsp + 5 + b] = (int)(sWspTot[b] / 1000);
-            c[kWsp + 13] = (int)(sWspRowTot / 1000); c[kWsp + 14] = sWspSumBad; c[kWsp + 15] = sWspErrors;
+            c[kWsp + 13] = (int)(sWspRowTot / 1000); c[kWsp + 14] = sWspSumBad; c[kWsp + 15] = sWspErrors; c[kWsp + 16] = sWspKeyBad;
         }
     }
 }
