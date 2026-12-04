@@ -41,9 +41,10 @@ namespace Ts3Fixes
     {
         const int kDaCases = 5920, kDaWould = 5921, kDaExempt = 5922, kDaPortTried = 5923, kDaPortOk = 5924, kDaSlotTried = 5925,
             kDaSlotOk = 5926, kDaLockKept = 5927, kDaSimKept = 5928, kDaSnapCases = 5929, kDaGraceWalked = 5930, kDaClip = 5931,
-            kDaSnap = 5932, kDaFaded = 5933, kDaErrors = 5934, kDaLines = 5935, kDaStill = 5936, kDaChkOrders = 5937;
+            kDaSnap = 5932, kDaFaded = 5933, kDaErrors = 5934, kDaLines = 5935, kDaStill = 5936, kDaChkOrders = 5937, kDaRingCases = 5938;
         const float kDaReach = 1.5f;    // a door or arch this close (flat, metres) to a wanted slot makes the case
-        const float kDaAltMax = 1.0f;   // another approach slot this close to the wanted one may stand in for it
+        const float kDaAltMax = 1.0f;
+        const float kDaRingExtra = 1.0f;  // a ring route's goal lies up to about a metre from the object: its door may be that much farther   // another approach slot this close to the wanted one may stand in for it
 
         static readonly LineCapCore sDaCap = new LineCapCore(20, 60000, 300);
         static readonly List<string> sDaRecent = new List<string>();  // the check's list of cases since the last order
@@ -75,7 +76,6 @@ namespace Ts3Fixes
         static int DaPortalsNear(BuRec rec, Sim sim, out CommonDoor first)
         {
             first = null;
-            int n = 0;
             Lot lot = null;
             for (int i = 0; i < rec.N && lot == null; i++) { GameObject o = rec.D[i] != null ? rec.D[i].mTargetObject as GameObject : null; if (o != null) lot = o.LotCurrent; }
             if (lot == null || lot.IsWorldLot) return 0;
@@ -88,11 +88,18 @@ namespace Ts3Fixes
                 foreach (SlotArrayDestination.SlotTarget t in d.mSlotTargets)
                     if (t != null && t.mSlot != Slot.None && slots.Count < 16) slots.Add(o.GetPositionOfSlot(t.mSlot, sim.SimDescription.AgeGenderSpecies, false));
             }
+            return DaPortalsNearPoints(lot, slots, kDaReach, out first);
+        }
+
+        static int DaPortalsNearPoints(Lot lot, List<Vector3> pts, float reach, out CommonDoor first)
+        {
+            first = null;
+            int n = 0;
             foreach (CommonDoor door in lot.GetObjects<CommonDoor>())
             {
                 if (door == null || !door.InWorld) continue;
-                foreach (Vector3 p in slots)
-                    if (DoorAdjCore.PortalNear(BuFlat(door.Position, p), door.Position.y - p.y, kDaReach)) { if (first == null) first = door; n++; break; }
+                foreach (Vector3 p in pts)
+                    if (DoorAdjCore.PortalNear(BuFlat(door.Position, p), door.Position.y - p.y, reach)) { if (first == null) first = door; n++; break; }
             }
             return n;
         }
@@ -109,30 +116,32 @@ namespace Ts3Fixes
         // ---- after every Plan / Replan (RouteBackoff.cs); one dictionary test for plans without slot destinations ----
         internal static RoutePlanResult DaAfterPlan(ScriptCore.Route route, int kind, RoutePlanResult r)
         {
-            if (sDaBusy || kind > 1 || r.mType == RoutePlanResultType.Succeeded || sBuRecs.Count == 0) return r;
+            if (sDaBusy || kind > 1 || r.mType == RoutePlanResultType.Succeeded) return r;
             BuRec rec;
-            if (!sBuRecs.TryGetValue(route.Handle, out rec) || rec.N == 0) return r;
+            if (!sBuRecs.TryGetValue(route.Handle, out rec) || rec.N == 0) rec = null;  // sibling: a ring / point route to an object (RouteToObjectRadius and kin)
             try
             {
                 IScriptProxy f = route.Follower;
                 Sim sim = f != null ? f.Target as Sim : null;
                 if (sim == null || sim.HasBeenDestroyed || sim.SimDescription == null || !BuSimOk(sim)) return r;
                 GameObject obj = route.DestObj as GameObject;
-                if (obj == null || !ReferenceEquals(obj, rec.D[rec.N - 1].mTargetObject) || !BuObjOk(obj)) return r;
+                if (obj == null || obj is Lot || obj is Terrain || !BuObjOk(obj)) return r;
+                if (rec != null && !ReferenceEquals(obj, rec.D[rec.N - 1].mTargetObject)) return r;  // the list is of another plan of this route
                 CommonDoor door;
-                int near = DaPortalsNear(rec, sim, out door);
+                int near = rec != null ? DaPortalsNear(rec, sim, out door) : DaPortalsNearPoints(obj.LotCurrent, new List<Vector3>(new Vector3[] { obj.Position }), kDaReach + kDaRingExtra, out door);
                 if (near == 0) return r;
                 bool locked = r.mType == RoutePlanResultType.FailedBecauseDestinationPortalLocked
                     || !DoorAdjCore.LockOk(sim.RoomId == obj.RoomId, HhDoorLockedAgainst(sim, obj.LotCurrent, obj.RoomId));
                 bool simBlk = r.mBlockerType == RouteBlockerType.Sim || (r.mBlockerObjectId != 0 && GameObject.GetObject(new ObjectGuid(r.mBlockerObjectId)) is Sim);
                 int[] c = PatchCounters();
-                string head = BuWho(sim) + " " + sim.FullName + " -> " + obj.GetType().Name + " 0x" + obj.ObjectId.Value.ToString("X") + " [" + DaSlotsText(rec) + "] ("
+                string head = BuWho(sim) + " " + sim.FullName + " -> " + obj.GetType().Name + " 0x" + obj.ObjectId.Value.ToString("X") + " [" + (rec != null ? DaSlotsText(rec) : "ring") + "] ("
                     + r.mType + ", blocker " + r.mBlockerType + (r.mBlockerObjectId != 0 ? " 0x" + r.mBlockerObjectId.ToString("X") : "") + "), "
                     + (door != null ? door.GetType().Name + " " + BuFlat(door.Position, obj.Position).ToString("0.0") + " m" : "door");
                 if (locked) { c[kDaLockKept]++; DaLine(head + ": locked portal, kept"); return r; }
                 if (simBlk) { c[kDaSimKept]++; return r; }
                 if (!DoorAdjCore.Kind(true, true, near, false, false)) return r;
                 c[kDaCases]++;
+                if (rec == null) c[kDaRingCases]++;
                 bool human = sim.SimDescription.IsHuman;
                 bool port = DaOn("dooradjport", sim), slot = DaOn("dooradjslot", sim);
                 if (!port && !slot)
@@ -143,7 +152,7 @@ namespace Ts3Fixes
                     return r;
                 }
                 Slot[] alts = null;
-                bool single = rec.N == 1 && rec.D[0].mSlotTargets != null && rec.D[0].mSlotTargets.Length == 1;
+                bool single = rec != null && rec.N == 1 && rec.D[0].mSlotTargets != null && rec.D[0].mSlotTargets.Length == 1;
                 if (slot && single) alts = DaAltSlots(obj, rec.D[0].mSlotTargets[0].mSlot, sim);
                 int tried = 0;
                 sDaBusy = true;
@@ -242,7 +251,7 @@ namespace Ts3Fixes
         static string DaCounters()
         {
             int[] c = PatchCounters();
-            return "dooradj counters: failed slot plans by a door " + c[kDaCases] + " (off: would " + c[kDaWould] + ", out of scope " + c[kDaExempt]
+            return "dooradj counters: failed object plans by a door " + c[kDaCases] + " (ring routes " + c[kDaRingCases] + "; off: would " + c[kDaWould] + ", out of scope " + c[kDaExempt]
                 + "), doorway area ignored " + c[kDaPortOk] + "/" + c[kDaPortTried] + ", other slot " + c[kDaSlotOk] + "/" + c[kDaSlotTried] + ", still failed " + c[kDaStill]
                 + "; kept: locked portal " + c[kDaLockKept] + ", a Sim blocks " + c[kDaSimKept]
                 + "; snap: cases " + c[kDaSnapCases] + ", walked after the grace " + c[kDaGraceWalked] + ", clip " + c[kDaClip] + ", snap " + c[kDaSnap] + " (faded " + c[kDaFaded] + ")"
@@ -314,6 +323,17 @@ namespace Ts3Fixes
             return pr.Succeeded() ? "ok" : pr.mType.ToString().Replace("FailedBecause", "") + " blk " + pr.mBlockerType + (pr.mBlockerObjectId != 0 ? " 0x" + pr.mBlockerObjectId.ToString("X") : "");
         }
 
+        // A ring route as RouteToObjectRadius(o, 0.7) makes it (EA Counter and others), optionally with the doorway area ignored.
+        static string DaRingText(Sim sel, GameObject o, bool port)
+        {
+            Route t = sel.CreateRoute();
+            t.DoRouteFail = false;
+            if (port) t.SetOption(Route.RouteOption.IgnorePortalTunnelFootprintsAtDestination, true);
+            t.SetOption(Route.RouteOption.DoLineOfSightCheckUserOverride, true);
+            RoutePlanResult pr = t.PlanToPointRadialRange(o, o.Position, 0.7f, -1f, RouteDistancePreference.PreferNearestToRouteDestination, RouteOrientationPreference.TowardsObject, o.LotCurrent.LotId, new int[] { o.RoomId });
+            return pr.Succeeded() ? "ok" : pr.mType.ToString().Replace("FailedBecause", "");
+        }
+
         static string DaLot()
         {
             Sim sel = PlumbBob.SelectedActor;
@@ -323,7 +343,7 @@ namespace Ts3Fixes
             System.Text.StringBuilder b = new System.Text.StringBuilder("dooradj lot " + lot.Name + ":");
             foreach (CommonDoor d in lot.GetObjects<CommonDoor>())
                 b.Append(" [" + d.GetType().Name + " 0x" + d.ObjectId.Value.ToString("X") + " at " + BuAt(d.Position) + " fwd " + d.ForwardVector.x.ToString("0.0") + "," + d.ForwardVector.z.ToString("0.0") + " lock " + d.LockType + "]");
-            int slots = 0, bad = 0, port = 0, clip = 0;
+            int slots = 0, bad = 0, port = 0, clip = 0, ringBad = 0, ringPort = 0;
             for (int i = 0; i < sDaObjs.Count && i < 48; i++)
             {
                 GameObject o = sDaObjs[i];
@@ -348,8 +368,11 @@ namespace Ts3Fixes
                     }
                     b.Append(" " + DsLocal(sp, sdoor) + ";");
                 }
+                string ring = DaRingText(sel, o, false);
+                b.Append(" ring 0.7 m " + ring);
+                if (ring != "ok") { ringBad++; string rp = DaRingText(sel, o, true); if (rp == "ok") ringPort++; b.Append(" (doorway ignored: " + rp + ")"); }
             }
-            return b.Append(" || objects " + sDaObjs.Count + ", slots " + slots + ", slot plans failed " + bad + ", of these plan with the doorway area ignored " + port + ", through objects " + clip).ToString();
+            return b.Append(" || objects " + sDaObjs.Count + ", slots " + slots + ", slot plans failed " + bad + ", of these plan with the doorway area ignored " + port + ", through objects " + clip + "; ring routes failed " + ringBad + ", of these plan with the doorway area ignored " + ringPort).ToString();
         }
 
         static string DaUse(string arg)

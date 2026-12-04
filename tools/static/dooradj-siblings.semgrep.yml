@@ -1,0 +1,34 @@
+# Sibling rules for docs/914 (dooradj): an object next to a door or arch that a Sim cannot use. Run over
+# game-copy/decompiled (EA, local only) and mods/: semgrep --config tools/static/dooradj-siblings.semgrep.yml <dir>.
+# Rules name EA types and members only; no EA code here.
+rules:
+  # Shape A (doorseat, docs/686 §39): a use-time question answered by the build-mode placement test. That test counts a
+  # door's keep-clear area, so an object placed legally next to a door can be refused at use time. Methods that take a
+  # Sim and call World.TestObjectPlacement are use-time callers (build mode passes no Sim).
+  - id: dooradj-usetime-placement-test
+    languages: [csharp]
+    severity: WARNING
+    message: use-time World.TestObjectPlacement in a method that takes a Sim (a door's keep-clear area refuses it)
+    metadata:
+      seeds: [ChairDining.CanScootBack, ChairDining.CanEnableFeetFootprint, ChairBarStool.CanScootBack]
+    patterns:
+      - pattern-inside: |
+          $RET $M(..., Sim $S, ...) { ... }
+      - pattern: World.TestObjectPlacement(...)
+  # Shape B (dooradjport, docs/914): a route to an object that is not a slot route (radial / point near the object),
+  # restricted to the object's room. Its goal can fall in a doorway's tunnel area like a slot does; DoorAdj's slot
+  # retry does not see these plans.
+  - id: dooradj-object-radial-route
+    languages: [csharp]
+    severity: INFO
+    message: route to a ring round an object (not a slot); a goal by a doorway is refused like a slot is
+    pattern-either:
+      - pattern: $SIM.RouteToObjectRadius($OBJ, ...)
+      - pattern: $SIM.RouteToObjectRadialRange($OBJ, ...)
+      - pattern: $R.PlanToPointRadialRange($OBJ, ...)
+  # Shape C: EA's own route option for this cause; every site that sets it is a place EA met the same problem.
+  - id: dooradj-portal-tunnel-option
+    languages: [csharp]
+    severity: INFO
+    message: route ignores portal tunnel footprints at its destination (EA's own fix for the cause)
+    pattern: $R.SetOption(Route.RouteOption.IgnorePortalTunnelFootprintsAtDestination, ...)
