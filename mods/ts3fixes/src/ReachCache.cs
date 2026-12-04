@@ -51,7 +51,7 @@ namespace Ts3Fixes
         static readonly Dictionary<uint, RcPending> sRcPending = new Dictionary<uint, RcPending>();
         static readonly RcMemo sRcMemo = new RcMemo();
         static readonly LineCapCore sRcCap = new LineCapCore(20, 60000, 300);
-        static bool sRcAny, sRcLog;
+        static bool sRcAny, sRcLog, sRcCache;  // sRcAny: destinations are noted (reachcache or reachcensus); sRcCache: a reachcache switch
         static int sRcSwitchCalls, sRcSwitchTick;
         static string sRcLastWrong = "";
         static int sRcSumTick;
@@ -62,8 +62,11 @@ namespace Ts3Fixes
             if ((sRcSwitchCalls++ & 63) != 0 && NoStartCore.Within(now, sRcSwitchTick, 1000)) return;  // re-read every 64 calls or 1 s (a switch flipped mid-session took up to 64 plans to show)
             sRcSwitchTick = now;
             sRcLog = ShortcutOn("reachcachelog");
-            sRcAny = sRcLog || ShortcutOn("reachcache") || ShortcutOn("reachcachehh");
+            sRcCache = sRcLog || ShortcutOn("reachcache") || ShortcutOn("reachcachehh");
+            sRccOn = ShortcutOn("reachcensus");  // ReachCensus.cs (docs/904): read-only
+            sRcAny = sRcCache || sRccOn;
             if (!sRcAny && (sRcDests.Count > 0 || sRcMemo.Count > 0)) { sRcDests.Clear(); sRcMemo.Clear(); sRcFloods.Clear(); sRcPending.Clear(); }
+            if (!sRccOn && sRccPend.Count > 0) sRccPend.Clear();
         }
 
         static void RcLine(string s) { if (sRcCap.Take(System.Environment.TickCount)) DiagLine("reachcache: " + s); }
@@ -187,6 +190,8 @@ namespace Ts3Fixes
         {
             RcSwitches();
             if (!sRcAny || OnWorker()) return false;
+            if (sRccOn) { RcDests cr; sRcDests.TryGetValue(r.Handle, out cr); RccBefore(r, cr); }  // reachcensus: read-only
+            if (!sRcCache) return false;
             int[] c = PatchCounters();
             int now0 = System.Environment.TickCount;
             if (!NoStartCore.Within(now0, sRcSumTick, 600000)) { sRcSumTick = now0; if (c[4820] > 0) DiagLine(RcCounters()); }  // a counters line every 10 min
@@ -256,6 +261,8 @@ namespace Ts3Fixes
         static void RcAfter(ScriptCore.Route r, RoutePlanResult res)
         {
             if (!sRcAny) return;
+            if (sRccOn) RccAfter(r, res);  // reachcensus: read-only
+            if (!sRcCache) return;
             int[] c = PatchCounters();
             try
             {
