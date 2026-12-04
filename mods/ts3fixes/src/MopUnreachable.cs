@@ -248,12 +248,15 @@ namespace Ts3Fixes
                 if (tiles == null) return Vector3.Invalid;
                 LotLocation start = default(LotLocation);
                 World.GetLotLocationAtFloor(startPos, ref start);
+                object self = this;
+                bool burnt = self is Terrain.MopBurnt;
                 foreach (Vector3 v in tiles)
                 {
                     LotLocation l = default(LotLocation);
                     World.GetLotLocationAtFloor(v, ref l);
                     if (l.mRoom != start.mRoom || l.mLevel != start.mLevel || !TestTile(v)) continue;
                     if (skipped != null && MuSkipped(skipped, v)) continue;
+                    if (burnt && BtRunSkip(lotId, v, Actor)) continue;  // burnttilefloor design 3 (BurntTileFloor.cs): not walked to either
                     float dx = v.x - startPos.x, dz = v.z - startPos.z, d = dx * dx + dz * dz;
                     if (Sims3.Gameplay.Queries.GetObjects<IGameObject>(v, 0.7f).Length == 0) { if (d < best) { best = d; free = v; } }
                     else if (d < bestBlocked) { bestBlocked = d; blocked = v; }

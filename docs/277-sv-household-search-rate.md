@@ -373,3 +373,41 @@ with the switch on: the Sims' own autonomy, no push.
   finds no destination, so the tile is never mopped either way. Nothing is written to the save.
 - Default ON since the PR #837 import (2026-12-03): contributor harness evidence, EA bug fix (household Sims included,
   outcome as vanilla), consistent cut of ~5x in every run, 0 script errors (`docs/data/results/2026-12-03-burnttilefloor-natural-dalexlol.md`).
+
+### 8.5 Design 3: learn the room, not only the tile (2026-12-04, branch `fix/burnttile-learn-1204`, NOT RUN)
+
+- What still loops [verified, logs]: the switch is on in our SV natural runs since 12-03, yet each load the two household
+  Sims fail on all 80 tiles again. 2026-12-04 SV natural log (1204a): 208 MopBurnt NoDestination routefail lines, 80 distinct
+  goals with 2 plans each, in runs of 10, 14 and 24 lines from one standing spot, all in the first part of the hour; 67
+  `ufloop` lines for `Terrain+MopBurnt` over the 12-03/12-04 SV logs. NRaas Overwatch's Stuck Check V2 (10+ failed plans
+  over 30 sim-minutes within 1 m) then resets the Sim; WishVariety logs 2-17 household rebuilds per SV run.
+- Why one run walks every tile [verified, code]: `mopunreachable` (on by default, MopUnreachable.cs) runs a copy of
+  `Mopping.Run` that skips a tile whose route fails and goes on to the next closest burnt tile of the same room and level
+  (EA's own Run ends at the first failure). With 80 tiles in one room, a run costs 160 failed plans; design 2 learns them
+  one per failure and forgets at each load (nothing in the save).
+- Counters 1139 / 1140: the contributor runs read learned 432 / 428 and repeat 19 / 32 per hour (§8.4): 80 tiles x ~5.4
+  relearns per hour, so every learn was a fresh failure, and 1140 stayed low because a tile is learned before the next
+  one is tried. Our natural jobs do not dump them (no `fixesReport` on those queues); the new queue reports `burnttile_*`.
+- Rule [inferred]: when a tile is learned and the failing Sim stands on another level of the same lot, every burnt tile of
+  that room on that level is inferred unreachable too. Basis: `RouteToPuddle` limits the goals to the tile's room
+  (`SetValidRooms`) and level (`ConstrainGoalsToSingleLevel`) [verified, decompiled], and a cross-level
+  NoDestination is the "no route to that room and level" case; a same-level failure may be one blocked spot and stays per
+  tile. No static stairs check: no EA API answers "is this room reachable" without a plan (`World.GetConnectedRooms` is
+  per level, `Route.IsPointRoutable` is not documented as connectivity, and stairs, ladders, elevators, EP portals and
+  sloped terrain are too many cases to list), and a probe plan would itself feed Overwatch's count.
+- Release: a succeeded plan of any Sim whose destination lies in that lot, room and level marks it reached: the inference
+  is dropped and never made again there until a build/buy object change on the lot (same forget as design 2).
+- Effect: inferred tiles leave `MopBurntTiles`' list (`GetMoppableLocations` hook) and mopunreachable's run walk
+  (`MuClosest`, MopBurnt only). On the SV lot: one learn (2 plans) per Sim per load instead of 160.
+- Household rule: an inferred tile was never tried by EA's planner, so household, selected and unknown-scope Sims keep
+  design 2 unless `burnttilefloorhh` (default off). The SV loop is a household loop, so the fix there needs the switch.
+- Limit: a room split in two on one level (two decks in room 0, only one reachable) is refused whole until any Sim plans
+  into it. Nothing is written to the save.
+- Counters 6190-6197 (registry), BurntTileCheck `list` prints the inferred count, `result` the new counters. Repros
+  `burnttile-infer-force` (2 pushes, expect <= 4 MopBurnt NoDestination lines) and `burnttile-infer-natural`; queue
+  `tools/harness/queues/burnttile-learn-1204.json` (dry-run clean).
+- Other worlds [verified, logs; reset attribution inferred]: BP, IP and TB have no MopBurnt failures. Their failing-plan
+  loops are other household ones: BP a pet's RunAround / DoggyGetInPool / DoggySwimAround / DrinkPuddle (ufloop on
+  DrinkPuddle) and a household GetInPool, IP a pet's RunAround (NoDestination and NoPath) plus BePushed ufloops, TB the
+  laundry chain (DoLaundry / DryClothesInDryer / GetCleanLaundry NoDestination on the washer and dryer). autonomyfailcooldown only
+  counts household failures, so these keep feeding Overwatch; not addressed here.

@@ -1,0 +1,148 @@
+{
+ "note": "burnttile-learn-1204 (2026-12-04, written + dry-run, NOT RUN): burnttilefloor design 3 (docs/277 s8.5, fix/burnttile-learn-1204): one cross-level NoDestination learn infers the whole room on that level, so the SV household no longer walks the 80 L2 tiles (160 failed plans) after every load. One build set game-copy/burnttile-1204/ (ts3fixes + ts3agent from fix/burnttile-learn-1204; ts3native.asi + ini copied from game-copy/farstack4-1204/, same version 0.36.311-m1203m as main's native). Forced repro first, then 30 min natural play with burnttilefloorhh on. est 55 min.",
+ "rewind": "auto",
+ "stopQueueOnFail": true,
+ "agentPackage": "game-copy/burnttile-1204/ts3agent.package",
+ "jobs": [
+  {
+   "id": "sv-burnttile-infer-force",
+   "note": "[est 12 min] burnttile-infer-force: burnttilefloor + burnttilefloorhh on, two pushes of MopBurntTiles 60 s apart. Pass = the repro's expect line: <= 4 MopBurnt NoDestination routefail lines in the job, learned 1-2, inferred tiles >= 78 in one room, repeat 0, errors 0, all 80 tiles still burnt.",
+   "asi": "game-copy/burnttile-1204/ts3native.asi",
+   "iniBase": "game-copy/burnttile-1204/ts3native.ini",
+   "fixesPackage": "game-copy/burnttile-1204/ts3fixes.package",
+   "pinReason": "fix/burnttile-learn-1204 (main c72e8c62 + burnttilefloor design 3), never pushed; ts3native.asi + ini from game-copy/farstack4-1204/ (version 0.36.311-m1203m = main's native)",
+   "releaseDefaults": true,
+   "save": "Baseline-SV-Spring",
+   "gameArgs": [
+    "-disablestoryprogression"
+   ],
+   "minCounters": 1,
+   "shadowCheck": false,
+   "noiseCheck": false,
+   "scriptErrorsMax": 0,
+   "timeoutMin": 30,
+   "ini": {
+    "Interp.Depth128": 1,
+    "EaCrashFixes.FglStaleObject": 1
+   },
+   "run": {
+    "profile": {
+     "seed": 27410,
+     "minutes": 3,
+     "noSamplers": true,
+     "noProf": true,
+     "fixesReport": "burnttile_",
+     "repros": [
+      {
+       "id": "burnttile-infer-force",
+       "minutes": 4
+      }
+     ]
+    }
+   },
+   "earlyGates": [
+    {
+     "afterSec": 120,
+     "counter": "fixes:burnttile_err",
+     "op": "<=",
+     "value": 0,
+     "why": "burnttilefloor errors (must stay 0)"
+    },
+    {
+     "afterSec": 120,
+     "counter": "fixes:burnttile_inf_err",
+     "op": "<=",
+     "value": 0,
+     "why": "burnttilefloor design 3 errors (must stay 0)"
+    }
+   ],
+   "logRequire": {
+    "^ts3native 0[.]36[.]311-m1203m ": 1,
+    "^ts3fixes: settings on: (.*, )?kBurntTileFloor(, |$)": 1
+   },
+   "logForbid": {
+    "^FAIL( |$)": 0
+   },
+   "scriptErrorsReport": [
+    "^===== WishVariety (status|wish log \\((periodic|world quit)\\)) ====="
+   ]
+  },
+  {
+   "id": "sv-burnttile-infer-natural-30",
+   "note": "[est 40 min] 30 min SV natural play with burnttilefloor + burnttilefloorhh on (burnttile-infer-natural: switches on, one list, no push). Compare with the design-2 SV natural runs (0.4-1.7k MopBurnt routefail lines, 2-17 WishVariety rebuilds per run): expect a few MopBurnt NoDestination lines per load, no MopBurnt ufloop line, burnttile_inf_rooms >= 1 and burnttile_inf_tiles >= 78 in the fixesReport, fewer household rebuilds.",
+   "asi": "game-copy/burnttile-1204/ts3native.asi",
+   "iniBase": "game-copy/burnttile-1204/ts3native.ini",
+   "fixesPackage": "game-copy/burnttile-1204/ts3fixes.package",
+   "pinReason": "fix/burnttile-learn-1204 (main c72e8c62 + burnttilefloor design 3), never pushed; ts3native.asi + ini from game-copy/farstack4-1204/ (version 0.36.311-m1203m = main's native)",
+   "releaseDefaults": true,
+   "save": "Baseline-SV-Spring",
+   "gameArgs": [
+    "-disablestoryprogression"
+   ],
+   "minCounters": 1,
+   "shadowCheck": false,
+   "noiseCheck": false,
+   "scriptErrorsMax": 0,
+   "timeoutMin": 45,
+   "ini": {
+    "Interp.Depth128": 1,
+    "EaCrashFixes.FglStaleObject": 1
+   },
+   "run": {
+    "profile": {
+     "seed": 27411,
+     "minutes": 30,
+     "noSamplers": true,
+     "fixesReport": "burnttile_",
+     "fixesOn": "burnttilefloor,burnttilefloorhh",
+     "repro": "burnttile-infer-natural"
+    }
+   },
+   "earlyGates": [
+    {
+     "afterSec": 120,
+     "counter": "fixes:burnttile_inf_err",
+     "op": "<=",
+     "value": 0,
+     "why": "burnttilefloor design 3 errors (must stay 0)"
+    }
+   ],
+   "logRequire": {
+    "^ts3native 0[.]36[.]311-m1203m ": 1,
+    "^ts3fixes: settings on: (.*, )?kBurntTileFloor(, |$)": 1
+   },
+   "logForbid": {
+    "^FAIL( |$)": 0
+   },
+   "scriptErrorsReport": [
+    "^===== WishVariety (status|wish log \\((periodic|world quit)\\)) ====="
+   ],
+   "scriptErrorsAllow": [
+    "^Destroyed Object Found: [\\w.]+$",
+    "^SimDescription Removed: ",
+    "^Out of World Object Found \\d+: [\\w.]+$",
+    "^Destroyed: [\\w.]+ \\(ID=0x[0-9a-f]+\\)$"
+   ]
+  }
+ ],
+ "regexCases": {
+  "^ts3native 0[.]36[.]311-m1203m ": {
+   "match": [
+    "ts3native 0.36.311-m1203m 2026-12-04 14:00:00"
+   ],
+   "noMatch": [
+    "ts3native 0.36.311-m1203mx 2026-12-04 14:00:00",
+    "ts3native 0.36.306-m1126b 2026-11-26 10:00:00"
+   ]
+  },
+  "^ts3fixes: settings on: (.*, )?kBurntTileFloor(, |$)": {
+   "match": [
+    "ts3fixes: settings on: kGoHomeShortcut, kBurntTileFloor, kShuffleboardBcast",
+    "ts3fixes: settings on: kBurntTileFloor"
+   ],
+   "noMatch": [
+    "ts3fixes: settings on: kBurntTileFloorHh, kShuffleboardBcast"
+   ]
+  }
+ }
+}

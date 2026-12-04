@@ -34,9 +34,28 @@ namespace Ts3Fixes
     // Counters (registry fixes-1135, fixes-1139): [1135] tiles left out, [1136] lists that lost a tile, [1137] lists left
     // empty, [1138] errors, [1139] tiles learned unreachable, [1140] NoDestination fails on a tile already learned (0 = the
     // memo held). Harness check: BurntTileCheck ("list", "push", "result"), repro burnt-tile-floor.
+    //
+    // Design 3 (2026-12-04, docs/277 §8.5): learn a room, not only a tile. SV logs: after every load the household walked all 80
+    // burnt tiles (L2, room 0) one by one, 2 failed plans each, 10-24 in a row from one spot, because mopunreachable's copy of
+    // Mopping.Run goes on to the next closest tile of the same room and level after each failure; NRaas Overwatch counts that
+    // as a stuck Sim and resets it. Now, when a tile is learned and the failing Sim stood on another level of the same lot,
+    // every burnt tile of that room on that level is inferred unreachable too (EA's RouteToPuddle limits the goals to the
+    // tile's room and level, and a cross-level NoDestination is the "no route up" case; a same-level failure may be one
+    // blocked spot and stays per tile). Inferred tiles leave MopBurntTiles' list and mopunreachable's run walk. A succeeded
+    // plan of any Sim that ends in that room and level marks it reached: the inference is dropped and never made again there
+    // until a build/buy object change on the lot. Same expiry and forget rules as the learned tiles; nothing is written.
+    // Household rule: an inferred tile was never tried by EA's planner, so household, selected and unknown-scope Sims keep
+    // design 2 (per tile) unless burnttilefloorhh (default off). Counters 6190-6197 (BurntTileCheck "result").
+    // shortcut: a room split in two on one level (e.g. two decks in room 0, only one reachable) is refused whole until a Sim
+    // plans into it; a per-tile canary would close that if it ever shows up.
     public static partial class Fixes
     {
         const int kCBtDropped = 1135, kCBtLists = 1136, kCBtEmpty = 1137, kCBtErr = 1138, kCBtLearned = 1139, kCBtRepeat = 1140;
+        const int kCBtInfTiles = 6190, kCBtInfRegions = 6191, kCBtInfDropped = 6192, kCBtInfKept = 6193, kCBtInfRun = 6194,
+            kCBtInfReleased = 6195, kCBtInfSame = 6196, kCBtInfErr = 6197;
+        // lot -> (level, room) -> sim-hour inferred, or -1 = a Sim planned into it (reachable); lot -> tile key -> (level, room)
+        static readonly Dictionary<ulong, Dictionary<int, float>> sBtRegion = new Dictionary<ulong, Dictionary<int, float>>();
+        static readonly Dictionary<ulong, Dictionary<int, int>> sBtInfer = new Dictionary<ulong, Dictionary<int, int>>();
         // 7 sim-days: 24 sim-hours expired within ~2 real minutes at ultra speed (rerun2 on arm: every learned tile failed again
         // 122-155 s after it was learned, docs/277 §8.3); build/buy object changes on the lot still forget at once
         const float kBtMemoHours = 168f;
@@ -86,15 +105,108 @@ namespace Ts3Fixes
                 if (m.Count >= 256) return;  // a lot with more unreachable tiles than that keeps EA's behaviour for the rest
                 m[BtKey(l)] = SimClock.ElapsedTime(TimeUnit.Hours);
                 c[kCBtLearned]++;
+                BtInferRegion(lot, l, sim, c);
             }
             catch (Exception) { c[kCBtErr]++; }
+        }
+
+        static int BtRegionKey(LotLocation l) { return (l.mLevel & 0xFF) << 16 | (l.mRoom & 0xFFFF); }
+
+        static bool BtFresh(float at)
+        {
+            float now = SimClock.ElapsedTime(TimeUnit.Hours);
+            return at >= 0f && now >= at && now - at < kBtMemoHours;
+        }
+
+        // design 3: the learned tile l stands for every burnt tile of its room on its level, if the Sim stood on another level
+        static void BtInferRegion(ulong lot, LotLocation l, Sim sim, int[] c)
+        {
+            int rk = BtRegionKey(l);
+            Dictionary<int, float> rm;
+            float was;
+            if (sBtRegion.TryGetValue(lot, out rm) && rm.TryGetValue(rk, out was) && (was < 0f || BtFresh(was))) return;  // reached, or already inferred
+            Vector3 pos = sim.Position;
+            LotLocation s = LotLocation.Invalid;
+            if (World.GetLotLocation(pos, ref s) != lot) { c[kCBtInfSame]++; return; }
+            World.GetLotLocationAtFloor(pos, ref s);
+            if (s.mLevel == l.mLevel) { c[kCBtInfSame]++; return; }
+            LotLocation[] t = World.GetBurntTiles(lot, LotLocation.Invalid);
+            Dictionary<int, int> im;
+            if (!sBtInfer.TryGetValue(lot, out im)) sBtInfer[lot] = im = new Dictionary<int, int>();
+            int n = 0;
+            for (int i = 0; t != null && i < t.Length && im.Count < 1024; i++)
+            {
+                if (t[i].mLevel != l.mLevel) continue;
+                Vector3 p = Vector3.Invalid;
+                World.GetWorldPosition(lot, t[i], ref p);
+                LotLocation r = LotLocation.Invalid;
+                World.GetLotLocationAtFloor(p, ref r);
+                if (r.mRoom != l.mRoom || r.mLevel != l.mLevel) continue;  // the room as the list step and RouteToPuddle read it
+                im[BtKey(t[i])] = rk;
+                n++;
+            }
+            if (rm == null) sBtRegion[lot] = rm = new Dictionary<int, float>();
+            rm[rk] = SimClock.ElapsedTime(TimeUnit.Hours);
+            c[kCBtInfRegions]++;
+            c[kCBtInfTiles] += n;
+        }
+
+        static bool BtInferred(ulong lot, LotLocation t)
+        {
+            Dictionary<int, int> im;
+            Dictionary<int, float> rm;
+            int rk;
+            float at;
+            return sBtInfer.TryGetValue(lot, out im) && im.TryGetValue(BtKey(t), out rk) && sBtRegion.TryGetValue(lot, out rm)
+                && rm.TryGetValue(rk, out at) && BtFresh(at);
+        }
+
+        // inferred tiles were never tried by EA's planner: household, selected and unknown-scope Sims keep them unless burnttilefloorhh
+        static bool BtInferScope(Sim s) { return ShortcutOn("burnttilefloorhh") || !HouseholdExempt(s); }
+
+        // RouteFailLog.RflPlan, after a succeeded plan while some lot has an inferred room: a plan that ends in a room and level
+        // of that lot proves it reachable (inference dropped, never made again there until build/buy)
+        static void BtPlanOk(ScriptCore.Route r)
+        {
+            try
+            {
+                Vector3 d = r.GetDestPoint();
+                LotLocation l = LotLocation.Invalid;
+                Dictionary<int, float> rm;
+                if (!sBtRegion.TryGetValue(World.GetLotLocation(d, ref l), out rm)) return;
+                World.GetLotLocationAtFloor(d, ref l);
+                int rk = BtRegionKey(l);
+                float at;
+                bool had = rm.TryGetValue(rk, out at);
+                if (had && at < 0f) return;
+                if (had && BtFresh(at)) PatchCounters()[kCBtInfReleased]++;
+                if (had || rm.Count < 64) rm[rk] = -1f;
+            }
+            catch (Exception) { PatchCounters()[kCBtInfErr]++; }
+        }
+
+        // MopUnreachable's run (MuClosest, MopBurnt only): for a Sim in scope, learned and inferred tiles are not walked to either
+        static bool BtRunSkip(ulong lot, Vector3 v, Sim actor)
+        {
+            if (!sBtReady || !sBtUnreach.ContainsKey(lot) || !ShortcutOn("burnttilefloor")) return false;
+            try
+            {
+                LotLocation l = LotLocation.Invalid;
+                World.GetLotLocation(v, ref l);
+                World.GetLotLocationAtFloor(v, ref l);
+                if ((!BtLearned(lot, l) && !BtInferred(lot, l)) || !BtInferScope(actor)) return false;
+                PatchCounters()[kCBtInfRun]++;
+                return true;
+            }
+            catch (Exception) { PatchCounters()[kCBtInfErr]++; return false; }
         }
 
         // RouteFailLog.RflObjectEvent in build/buy, and world quit (lot null = all)
         static void BtForget(ulong lot)
         {
             if (sBtUnreach.Count == 0) return;
-            if (lot == 0) sBtUnreach.Clear(); else sBtUnreach.Remove(lot);
+            if (lot == 0) { sBtUnreach.Clear(); sBtRegion.Clear(); sBtInfer.Clear(); }
+            else { sBtUnreach.Remove(lot); sBtRegion.Remove(lot); sBtInfer.Remove(lot); }
         }
 
         public class BurntTileHook
@@ -107,9 +219,20 @@ namespace Ts3Fixes
                 try
                 {
                     if (!sBtUnreach.ContainsKey(lotId)) return all;
-                    int keep = 0;
+                    int keep = 0, inf = 0, scope = 0;  // scope: 0 not asked yet, 1 the asking Sim may skip inferred tiles, 2 it keeps them
                     bool[] drop = new bool[all.Length];
-                    for (int i = 0; i < all.Length; i++) { drop[i] = BtLearned(lotId, all[i]); if (!drop[i]) keep++; }
+                    for (int i = 0; i < all.Length; i++)
+                    {
+                        drop[i] = BtLearned(lotId, all[i]);
+                        if (!drop[i] && BtInferred(lotId, all[i]))
+                        {
+                            if (scope == 0) scope = BtInferScope(RrTaskSim()) ? 1 : 2;  // Test and Run run on the asking Sim's task
+                            if (scope == 1) { drop[i] = true; inf++; }
+                        }
+                        if (!drop[i]) keep++;
+                    }
+                    c[kCBtInfDropped] += inf;
+                    if (scope == 2) c[kCBtInfKept]++;
                     if (keep == all.Length) return all;
                     LotLocation[] r = new LotLocation[keep];
                     for (int i = 0, k = 0; i < all.Length; i++) if (!drop[i]) r[k++] = all[i];  // EA's order kept
@@ -131,7 +254,11 @@ namespace Ts3Fixes
             int[] c = PatchCounters();
             if (what == "result")
                 return "burnttilefloor: tiles left out 1135=" + c[kCBtDropped] + ", lists 1136=" + c[kCBtLists] + ", left empty 1137=" + c[kCBtEmpty]
-                    + ", errors 1138=" + c[kCBtErr] + ", learned 1139=" + c[kCBtLearned] + ", repeat 1140=" + c[kCBtRepeat];
+                    + ", errors 1138=" + c[kCBtErr] + ", learned 1139=" + c[kCBtLearned] + ", repeat 1140=" + c[kCBtRepeat]
+                    + "; inferred tiles 6190=" + c[kCBtInfTiles] + ", rooms 6191=" + c[kCBtInfRegions] + ", inferred left out 6192=" + c[kCBtInfDropped]
+                    + ", lists kept for household 6193=" + c[kCBtInfKept] + ", run skips 6194=" + c[kCBtInfRun] + ", rooms reached 6195=" + c[kCBtInfReleased]
+                    + ", same-level learns 6196=" + c[kCBtInfSame] + ", errors 6197=" + c[kCBtInfErr]
+                    + " (burnttilefloorhh " + (ShortcutOn("burnttilefloorhh") ? "on" : "off") + ")";
             Sim sim = Sim.ActiveActor;
             Lot lot = sim != null ? sim.LotCurrent : null;
             if (lot == null || lot.IsWorldLot) return "burnttilefloor check: no active Sim on a lot";
@@ -139,7 +266,7 @@ namespace Ts3Fixes
             {
                 LotLocation[] t = World.GetBurntTiles(lot.LotId, LotLocation.Invalid);
                 StringBuilder b = new StringBuilder();
-                int nf = 0, learned = 0;
+                int nf = 0, learned = 0, inferred = 0;
                 int[] lv = new int[8];
                 for (int i = 0; i < t.Length; i++)
                 {
@@ -147,6 +274,7 @@ namespace Ts3Fixes
                     bool un = BtLearned(lot.LotId, t[i]);
                     if (!floor) nf++;
                     if (un) learned++;
+                    else if (BtInferred(lot.LotId, t[i])) inferred++;
                     lv[t[i].mLevel & 7]++;
                     if (i >= 12) continue;
                     Vector3 p = Vector3.Invalid;
@@ -159,7 +287,7 @@ namespace Ts3Fixes
                 StringBuilder lvs = new StringBuilder();
                 for (int i = 0; i < lv.Length; i++) if (lv[i] > 0) lvs.Append(" L").Append(i).Append('=').Append(lv[i]);
                 return "burnttilefloor: lot " + lot.LotId.ToString("X") + " burnt tiles " + t.Length + ", levels" + lvs + ", no floor " + nf
-                    + ", learned unreachable " + learned + " (switch " + (ShortcutOn("burnttilefloor") ? "on" : "off") + "):" + b;
+                    + ", learned unreachable " + learned + ", inferred " + inferred + " (switch " + (ShortcutOn("burnttilefloor") ? "on" : "off") + "):" + b;
             }
             if (what == "push")
             {

@@ -178615,6 +178615,124 @@
     ]
   },
   {
+    "id": "burnttile-infer-force",
+    "bug": "SV-Spring active lot: 80 burnt tiles, all L2 room 0, no route up. burnttilefloor design 2 learns one tile per failed try and forgets at each load; mopunreachable's copy of Mopping.Run walks on to the next closest tile of the same room and level after each failure, so after every load a household Sim fails 2 plans per tile, 10-24 in a row from one spot (2026-12-04 SV natural logs: 80 distinct goals, 2 plans each), and NRaas Overwatch's Stuck Check V2 resets the Sim",
+    "fix": "ts3fixes BurntTileFloor.cs design 3 (docs/277 s8.5): when a tile is learned and the failing Sim stood on another level of the same lot, every burnt tile of that room on that level is inferred unreachable too; inferred tiles leave MopBurntTiles' list and mopunreachable's run walk; a succeeded plan of any Sim into that room and level drops the inference. Household, selected and unknown-scope Sims only with burnttilefloorhh (default off). Counters 6190-6197",
+    "save": "Baseline-SV-Spring",
+    "note": "Forced arm, burnttilefloorhh on (the household Sims are the ones that mop on this lot). Needs the Keatons (active household) on their lot. Two pushes 60 s apart. The routefail lines (routefaillog, on in release) name MopBurnt and the goal; count them per goal in the job's ts3native.log.",
+    "expect": "on: <= 4 MopBurnt FailedBecauseNoDestinationSpecified routefail lines in the job (2 plans x up to 2 Sims before the first learn), not one per tile; result: learned 1139 1-2, rooms 6191 >= 1, inferred tiles 6190 >= 78, run skips 6194 or inferred left out 6192 >= 1, repeat 1140 0, errors 1138 and 6197 0; the second list: learned + inferred = 80, every tile still burnt (save unchanged)",
+    "steps": [
+      {
+        "cmd": "patches",
+        "args": {
+          "burnttilefloor": true,
+          "burnttilefloorhh": true
+        },
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BurntTileCheck",
+          "args": [
+            "list"
+          ]
+        },
+        "note": "burnt tiles before: learned 0, inferred 0"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BurntTileCheck",
+          "args": [
+            "push"
+          ]
+        },
+        "note": "try 1: queue MopBurntTiles (autonomous, as EA pushes it)",
+        "waitS": 60
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BurntTileCheck",
+          "args": [
+            "push"
+          ]
+        },
+        "note": "try 2: queue MopBurntTiles (autonomous, as EA pushes it)",
+        "waitS": 60
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BurntTileCheck",
+          "args": [
+            "list"
+          ]
+        },
+        "note": "burnt tiles after: learned + inferred"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BurntTileCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "note": "counters 1135-1140 and 6190-6197"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "burnttilefloor": true,
+          "burnttilefloorhh": false
+        },
+        "note": "back to the defaults (burnttilefloor on, burnttilefloorhh off)"
+      }
+    ]
+  },
+  {
+    "id": "burnttile-infer-natural",
+    "bug": "SV-Spring active lot: 80 burnt tiles, all L2 room 0, no route up. burnttilefloor design 2 learns one tile per failed try and forgets at each load; mopunreachable's copy of Mopping.Run walks on to the next closest tile of the same room and level after each failure, so after every load a household Sim fails 2 plans per tile, 10-24 in a row from one spot (2026-12-04 SV natural logs: 80 distinct goals, 2 plans each), and NRaas Overwatch's Stuck Check V2 resets the Sim",
+    "fix": "ts3fixes BurntTileFloor.cs design 3 (docs/277 s8.5): when a tile is learned and the failing Sim stood on another level of the same lot, every burnt tile of that room on that level is inferred unreachable too; inferred tiles leave MopBurntTiles' list and mopunreachable's run walk; a succeeded plan of any Sim into that room and level drops the inference. Household, selected and unknown-scope Sims only with burnttilefloorhh (default off). Counters 6190-6197",
+    "save": "Baseline-SV-Spring",
+    "note": "Natural-play arm: switches burnttilefloor and burnttilefloorhh on and lists the tiles once; no push, so the Sims try on their own. Cleanup only runs on a failed step, so the switches stay on for the natural play. Read the counters with the agent patches step (burnttile_inf_*) or BurntTileCheck result at the end; compare MopBurnt routefail lines and WishVariety's rebuild lines with the design-2 SV runs (0.4-1.7k MopBurnt lines, 2-17 rebuilds per run).",
+    "expect": "on: MopBurnt NoDestination routefail lines a few per load (<= 4 per room per load), not ~160; no ufloop line for MopBurnt; burnttile_inf_rooms >= 1, burnttile_inf_tiles >= 78; fewer household rebuilds than the design-2 runs",
+    "steps": [
+      {
+        "cmd": "patches",
+        "args": {
+          "burnttilefloor": true,
+          "burnttilefloorhh": true
+        },
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BurntTileCheck",
+          "args": [
+            "list"
+          ]
+        },
+        "note": "burnt tiles on the active lot: levels, floor, learned, inferred"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "burnttilefloor": true,
+          "burnttilefloorhh": false
+        },
+        "note": "back to the defaults"
+      }
+    ]
+  },
+  {
     "id": "atlas-p1-ra-npc-through-sv",
     "memory": true,
     "bug": "RouteAware: does an NPC that is routing through a lot (not to it) get planned around the lot once it is paged out?",
