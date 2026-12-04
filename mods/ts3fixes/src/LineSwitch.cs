@@ -39,6 +39,8 @@ namespace Ts3Fixes
     // lineswitchhh) and for workout benches and treadmills (gymtwin, NPCs only: at the first check when the NPC was unseen as
     // its wait began, after kLineSwitchMinutes otherwise). Only the waiter moves; a running use or workout is never ended.
     // The slide line's hang-out cap (slidehang) is checked from the same per-minute hook.
+    // docs/967 §4 (lineswitchaio, default off): the same free-twin rule for AllInOneBathroom and SonicShower lines (Into the
+    // Future), twin of the same kind only; household and selected Sims also need lineswitchhh. Counter 6426 (waits tracked).
     public static partial class Fixes
     {
         const int kLswSwitched = 4615, kLswWould = 4616, kLswKept = 4617, kLswPlans = 4618, kLswErrors = 4619;
@@ -55,6 +57,7 @@ namespace Ts3Fixes
             public bool Unseen;  // docs/686 §37 gymtwin: an NPC unseen when its wait began
             public bool FpSeen, FpWould, FpKept;  // docs/686 §36 (FacilityPlan.cs): the planner's own once-per-wait flags
             public List<GameObject> FpBad;     // docs/686 §36: objects this wait could not plan to (left out of its later checks)
+            public bool Future;  // docs/967 §4: an all-in-one bathroom or sonic shower line (lineswitchaio decides it)
         }
 
         static readonly Dictionary<Sim, LswWait> sLswWaits = new Dictionary<Sim, LswWait>();
@@ -89,6 +92,10 @@ namespace Ts3Fixes
         // The kind of object a line belongs to, or null: lines of other objects are left alone.
         static Type LswKind(GameObject t, InteractionInstance ia)
         {
+            // docs/967 §4 lineswitchaio: Into the Future's all-in-one bathroom and sonic shower are none of the kinds below
+            // (GameObject only), so their lines were never seen; tracked only with lineswitchaio on (off = as before)
+            if (SibHitsCore.TrackFuture(t is AllInOneBathroom, ShortcutOn("lineswitchaio"))) return typeof(AllInOneBathroom);
+            if (SibHitsCore.TrackFuture(t is SonicShower, ShortcutOn("lineswitchaio"))) return typeof(SonicShower);
             if (t is Toilet) return typeof(Toilet);
             if (t is Sink) return typeof(Sink);
             bool shower = t is IShowerable;
@@ -120,6 +127,8 @@ namespace Ts3Fixes
             if (kind == typeof(Bookshelf)) return lot.GetObjects<Bookshelf>();
             if (kind == typeof(WorkoutBench)) return lot.GetObjects<WorkoutBench>();
             if (kind == typeof(Treadmill)) return lot.GetObjects<Treadmill>();
+            if (kind == typeof(AllInOneBathroom)) return lot.GetObjects<AllInOneBathroom>();
+            if (kind == typeof(SonicShower)) return lot.GetObjects<SonicShower>();
             IShowerable[] s = lot.GetObjects<IShowerable>();
             if (s == null) return null;
             GameObject[] g = new GameObject[s.Length];
@@ -140,6 +149,8 @@ namespace Ts3Fixes
                 LswWait w = new LswWait();
                 w.Queue = q; w.Ia = ia; w.Target = t; w.Start = SimClock.CurrentTicks;
                 w.Group = LswGroup(kind);
+                w.Future = kind == typeof(AllInOneBathroom) || kind == typeof(SonicShower);
+                if (w.Future) PatchCounters()[kShAioWaits]++;
                 // gymtwin decides the view once, at the start of the wait (an NPC that somebody sees waits first)
                 if (w.Group == UnseenSkipCore.kGroupGym && q.MemberCount() > 0 && !IsPlayerSim(s)) w.Unseen = UnsScopeUnseen(s, t, Vector3.Invalid, true);
                 sLswWaits[s] = w;
@@ -240,7 +251,8 @@ namespace Ts3Fixes
             if (!(waited >= UnseenSkipCore.SwitchAfter(w.Group, w.Unseen, Instantiator.kLineSwitchMinutes))) return false;
             w.Due = true;
             if (w.Target.HasBeenDestroyed || sim.HasExitReason()) return false;  // the game's own exit comes first
-            bool on = ShortcutOn(w.Group == UnseenSkipCore.kGroupPc ? "lineswitchpc" : w.Group == UnseenSkipCore.kGroupGym ? "gymtwin" : "lineswitch");
+            bool on = ShortcutOn(w.Group == UnseenSkipCore.kGroupPc ? "lineswitchpc" : w.Group == UnseenSkipCore.kGroupGym ? "gymtwin"
+                : SibHitsCore.SwitchFor(w.Future ? SibHitsCore.kKindFuture : SibHitsCore.kKindBath) == 1 ? "lineswitchaio" : "lineswitch");
             bool human = LswHuman(sim), auto = !HhDirected(w.Ia);  // an ordered action keeps its object (HhShared.cs)
             InteractionInstance repl = null;
             bool refused = false;

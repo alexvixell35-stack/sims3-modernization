@@ -234,6 +234,8 @@ namespace Ts3Fixes
                 case "fridgetestnull": return EpLive(typeof(BFtHook), 1);
                 case "frolicexit": return EpLive(typeof(B12FeHook), 1, "sFeSustained", sFeSustained, typeof(long));
                 case "frontstageowner": return EpLive(typeof(FrontStageOwnerHook), 1);
+                case "fryertarget": return EpLive(typeof(ShFryerHook), 1);
+                case "fryertargethh": return EpLive(typeof(ShFryerHook), 1);
                 case "genealogycycle": return EpLive(typeof(GgHook), 4, "sGgAnc", sGgAnc, null);
                 case "geniebanish": return EpLive(typeof(GbHook), 0);
                 case "ghostspawnargs": return EpLive(typeof(GsHook), 1);
@@ -584,7 +586,9 @@ namespace Ts3Fixes
                 case "tricksocials": return EpLive(typeof(B12MtHook), 1);
                 case "tspawninvdup": return EpLive(typeof(TspHook), 1);
                 case "turnjigskip": return EpLive(typeof(FpYieldHook), 3);
+                case "tvdisclisten": return EpLive(typeof(ShTvHook), 0, "sShTvL", sShTvL, null);
                 case "tvdisclistener": return EpLive(typeof(BTdHook), 1, "sTdListener", sTdListener, null);
+                case "tvdisclistenhh": return EpLive(typeof(ShTvHook), 0, "sShTvL", sShTvL, null);
                 case "tvsyncalarm": return EpJoin(EpLive(typeof(BTsMsHook), 1), EpLive(typeof(BTsTvHook), 1));
                 case "tvwatchskill": return EpLive(typeof(BTwHook), 2, "sTwList", sTwList, null);
                 case "twinbellyshape": return EpLive(typeof(BPgSetHook), 1);

@@ -25,6 +25,11 @@ const MONO ='Mono offload, parked: no Mono game runs allowed now (memory mono-pa
 const DEADSIM = 'opt-in, Dalexlol leak stress (#40, al342-al358)';
 // Switches with no repro on purpose. Dead ends: "dead end: <evidence>"; diagnostics; parked work.
 export const EXEMPT: Record<string, string> = {
+  tvdisclisten: 'docs/967 §2: TV home-movie disc listener replaced without a remove; needs two home-movie discs picked on one TV and the first deleted; judged by counter 6420 and the docs/918 invariants scan (dead_listener kEventObjectDisposed); rule TvDropOld in tools/selftest/sibhits',
+  tvdisclistenhh: 'household gate of tvdisclisten (docs/967 §2); rule SibHitsCore.Gate in tools/selftest/sibhits',
+  fryertarget: 'docs/967 §3: store DeepFryerVegas (two in the world) handles the fritter event of another fryer; store content not in the repro saves; judged by counter 6423; rule FryerSkip in tools/selftest/sibhits',
+  fryertargethh: 'household gate of fryertarget (docs/967 §3); rule SibHitsCore.Gate in tools/selftest/sibhits',
+  lineswitchaio: 'docs/967 §4: lineswitch for Into the Future all-in-one bathroom / sonic shower lines; needs two of them on one lot and a line; judged by counters 6426 and 4615 (lineswitch switched) in a spool job; rules SwitchFor / TrackFuture in tools/selftest/sibhits',
   rhimportcache: 'load-time cache during the world-file character import (docs/130): measured by new-game load A/B on Sims University, not a forced live-mode repro',
   rhimportcacheverify: DIAG,
   lanewaitspot: 'docs/686 §49: stair_trial A/B s716 (docs/871 cases, agent step on post/stairstack-1128, not on main yet); a forced repro needs that step',
