@@ -783,6 +783,7 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
     <kStreetParkingListen value="True" />
     <kOwElevIdle value="True" />
     <kSocialUnlinkEnd value="True" />
+    <kSickDayNoLocHh value="False" />
     <kPerfJobMissedListener value="True" />
     <kPicnicExit value="True" />
     <kPoolFailMemo value="True" />

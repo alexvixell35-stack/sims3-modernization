@@ -1,0 +1,23 @@
+# Sibling rule of sickdaynolochh (docs/968): Occupation.CareerLoc is null for every occupation but Career and
+# AcademicCareer (all active careers, self-employment), so `<occupation>.CareerLoc.<member>` needs a null test or a
+# receiver that is known to be a Career. Run over the decompiled gameplay code and mods/:
+#   semgrep --config tools/static/semgrep-acareer/careerloc-no-null.yml <dir>
+# Hits on receivers typed Career / School (OccupationAsCareer, a `is ProSports` cast, sim.School) are safe; the rest
+# need a hand check (docs/968 section 3 lists the verdicts).
+rules:
+  - id: careerloc-no-null
+    languages: [csharp]
+    severity: WARNING
+    message: "CareerLoc dereferenced with no null test; null for active careers and self-employment (docs/968)"
+    patterns:
+      - pattern-either:
+          - pattern: $X.CareerLoc.$M
+          - pattern: CareerLoc.$M
+      - pattern-not-inside: |
+          if (<... $X.CareerLoc != null ...>) { ... }
+      - pattern-not-inside: |
+          if (<... CareerLoc != null ...>) { ... }
+      - pattern-not-inside: |
+          if (<... $X.CareerLoc != null ...>) $S
+      - pattern-not-inside: $A && $X.CareerLoc != null && $B
+      - pattern-not-inside: $X.CareerLoc != null && $B
