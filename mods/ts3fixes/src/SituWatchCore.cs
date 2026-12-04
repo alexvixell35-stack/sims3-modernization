@@ -14,9 +14,17 @@ namespace Ts3Fixes
         // exited: the root situation has exited. current: the watched state is still the root's child. actorGone: the key
         // Sim (worker, cop, every wagoner) is gone, which EA's OnParticipantDeleted handles. pending: situation interactions
         // of the state (and the continuations that carry its callbacks) still queued or running. idle: idle ticks so far.
+        // goneExits: EA's own rule exits the situation once its key Sims are all gone (WelcomeWagonSituation.OnParticipantDeleted
+        // exits when Wagon is empty); a saved state whose Sims were already gone at load never gets that call, so it acts at once.
         public static int Decide(bool exited, bool current, bool actorGone, int pending, int idle)
         {
-            if (exited || !current || actorGone) return kStop;
+            return Decide(exited, current, actorGone, false, pending, idle);
+        }
+
+        public static int Decide(bool exited, bool current, bool actorGone, bool goneExits, int pending, int idle)
+        {
+            if (exited || !current) return kStop;
+            if (actorGone) return goneExits ? kAct : kStop;
             if (pending > 0) return kWait;
             return idle + 1 >= kNeedTicks ? kAct : kIdle;
         }

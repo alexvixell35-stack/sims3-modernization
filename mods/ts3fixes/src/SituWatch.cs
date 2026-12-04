@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Reflection;
+using Sims3.Gameplay.Abstracts;
 using Sims3.Gameplay.Actors;
 using Sims3.Gameplay.Autonomy;
 using Sims3.Gameplay.Interactions;
@@ -40,14 +41,22 @@ namespace Ts3Fixes
     // kSituWatchMinutes; armed after the hooked Init and, at world load, for every saved situation in one of these states.
     // Only NPC service Sims and NPC neighbours are acted on; no household Sim is moved, so there is no hh variant. A player
     // order is never touched (the watch only reads queues).
+    // Saved welcome wagons (docs/964 §2.1): the shipped Sunset Valley world holds three Prepare states whose mFrontDoor is a
+    // destroyed door (ErrorTrap "Destroyed Object Found: Door"). [verified, IL] nothing in this game build reads or writes
+    // Prepare.mFrontDoor except CreateWelcomeWagonInteractionInstance, which has no caller, so the dead door is not what keeps
+    // them in Prepare: it is a leftover of the build that saved them. What keeps them there is the missing exit, and, when
+    // their wagoners were gone by the load (PostLoad drops null ones), EA's empty-Wagon Exit in OnParticipantDeleted never
+    // runs. The watch applies that same EA rule: a Prepare with no wagoner left is exited at once.
     // Counters [6380] wagons exited, [6381] burglar alarm left, [6382] burglar pet back to stealing, [6383] cop left (teen),
     // [6384] cop left (kegger), [6385] watches armed, [6386] armed at world load, [6387] idle ticks, [6388] errors,
-    // [6389] time traveler teleported away.
+    // [6389] time traveler teleported away, [6390] of the wagons exited, ones with no wagoner left (EA's empty-Wagon rule),
+    // [6391] of the wagons exited, ones holding a destroyed mFrontDoor (diagnostic).
     public static partial class Fixes
     {
         internal const float kSituWatchMinutes = 3f;
         static readonly Type sSwWwPrepare = typeof(WelcomeWagonSituation).GetNestedType("Prepare", BindingFlags.NonPublic);
         static readonly Type sSwTeenTalk = typeof(PoliceBreakTeenPartySituation).GetNestedType("TalkToTeen", BindingFlags.NonPublic);
+        static readonly FieldInfo sSwWwDoor = sSwWwPrepare == null ? null : sSwWwPrepare.GetField("mFrontDoor", BindingFlags.NonPublic | BindingFlags.Instance);
         static readonly Type sSwKegTalk = typeof(PoliceBreakJuiceKeggerPartySituation).GetNestedType("TalkToStudent", BindingFlags.NonPublic);
         static int sSwMinute = -1, sSwLogged;
 
@@ -142,7 +151,7 @@ namespace Ts3Fixes
                 int pending = gone ? 0 : PxPending(state);
                 if (kind == 4) pending += SwSocialPending(((PoliceBreakTeenPartySituation)parent).Cop);
                 if (kind == 5) pending += SwSocialPending(((PoliceBreakJuiceKeggerPartySituation)parent).Cop);
-                int d = SituWatchCore.Decide(parent.SituationExited, parent.Child == state, gone, pending, idle);
+                int d = SituWatchCore.Decide(parent.SituationExited, parent.Child == state, gone, kind == 1, pending, idle);
                 if (d == SituWatchCore.kWait) { SwArm(parent, state, 0); return; }
                 if (d == SituWatchCore.kIdle) { c[6387]++; SwArm(parent, state, idle + 1); return; }
                 if (d != SituWatchCore.kAct) return;
@@ -150,7 +159,14 @@ namespace Ts3Fixes
                 {
                     case 1:
                         c[6380]++;
-                        SwLog("welcome wagon stuck in Prepare (no visit queued), " + ((WelcomeWagonSituation)parent).Wagon.Count + " wagoner(s) given meta autonomy back, exited");
+                        if (gone) c[6390]++;
+                        GameObject door = sSwWwDoor == null ? null : sSwWwDoor.GetValue(state) as GameObject;
+                        bool deadDoor = door != null && door.HasBeenDestroyed;
+                        if (deadDoor) c[6391]++;
+                        List<Sim> wagon = ((WelcomeWagonSituation)parent).Wagon;
+                        if (wagon != null) wagon.RemoveAll(delegate (Sim w) { return SwSimGone(w); }); // as EA's OnParticipantDeleted; CleanUp touches each wagoner
+                        SwLog("welcome wagon stuck in Prepare (" + (gone ? "no wagoner left" : "no visit queued") + (deadDoor ? ", destroyed front door" : "")
+                            + "), " + (wagon == null ? 0 : wagon.Count) + " wagoner(s) given meta autonomy back, exited");
                         parent.Exit();
                         break;
                     case 2:

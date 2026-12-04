@@ -52,6 +52,13 @@ static class SituWatchTest
             int d = D(ex, cur, gone, pend, 1);
             Check((d == Act) == (!ex && cur && !gone && pend == 0), "mask " + m + ": acts only when current, present and idle");
         }
+        // wagon whose wagoners were all gone at load (EA's OnParticipantDeleted rule never ran): exit at once
+        Check(SituWatchCore.Decide(false, true, true, true, 0, 0) == Act, "all wagoners gone, EA exits on empty Wagon: act at once");
+        Check(SituWatchCore.Decide(false, true, true, true, 2, 0) == Act, "all gone beats a stale pending count");
+        Check(SituWatchCore.Decide(false, false, true, true, 0, 0) == Stop, "all gone but state moved on: stop");
+        Check(SituWatchCore.Decide(true, true, true, true, 0, 0) == Stop, "all gone but already exited: stop");
+        Check(SituWatchCore.Decide(false, true, true, false, 0, 5) == Stop, "key Sim gone, no EA exit rule (burglar, cop): stop");
+        Check(SituWatchCore.Decide(false, true, false, true, 0, 0) == Idle, "goneExits does not change the idle path");
         Check(SituWatchCore.Name(Act) == "act" && SituWatchCore.Name(Stop) == "stop", "names");
         Console.WriteLine(sFails == 0 ? "situwatch self-check: ok" : "situwatch self-check: " + sFails + " failures");
         Environment.Exit(sFails == 0 ? 0 : 1);

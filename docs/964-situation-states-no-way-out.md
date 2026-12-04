@@ -1,7 +1,7 @@
 # 964. Situation states with no way out: the stuck-state watch (wwagonexit, burglarreact, copbreakleave, timetravelleave)
 
 Status: built 2026-12-04 from the decompiled code plus existing run logs, **not yet run in game**. All four switches are
-default off. ts3fixes `SituWatch.cs` / `SituWatchCore.cs`, counters 6380-6389 (6390-6419 spare), offline self-check
+default off. ts3fixes `SituWatch.cs` / `SituWatchCore.cs`, counters 6380-6391 (6392-6419 spare), offline self-check
 `tools/selftest/situwatch`, sibling scan `tools/static/situ-stuck-scan.py` + `tools/static/situ-stuck.astgrep.yml`.
 Leads and the rest of the scan: docs/965.
 
@@ -25,9 +25,16 @@ handler, and a hand read of those adds the two police party-break states. Four o
   0 of the Bridgeport ones) log three `etderef: destroyed Door* ... held by WelcomeWagonSituation+Prepare.mFrontDoor`
   lines at load, i.e. three `Prepare` states are saved in the shipped world (docs/918 §6 counts 303 such lines). A
   `Prepare` that finished would have moved to `Wait` and exited within 2 sim-hours; `WelcomeWagonSituation.Create` exits
-  only the first old wagon it finds, so stuck ones pile up. Caveat: EA's code never sets `mFrontDoor`
-  (`CreateWelcomeWagonInteractionInstance` has no caller), so how those references got there is not explained; the
-  saved `Prepare` instances are the point.
+  only the first old wagon it finds, so stuck ones pile up. NRaas ErrorTrap reports the same doors in saves
+  ("Destroyed Object Found: Door", 97 + 78 + 43 lines; its `DerefWelcomeWagonSituationPrepare` exits the situation when
+  it performs).
+- **Is the destroyed `mFrontDoor` the cause? No [verified, IL].** In this game build the only IL touching
+  `Prepare::mFrontDoor` is one `ldflda` in `CreateWelcomeWagonInteractionInstance` (passes it by ref to
+  `Lot.RouteToFrontDoor`), and that method has no caller in Sims3GameplaySystems, Sims3GameplayObjects, Sims3StoreObjects or
+  UI. Nothing reads the field, so a dead door there cannot block anything; it is a leftover of the build that saved those
+  states (when the leader-with-followers route was still live). What keeps them in `Prepare` is the missing exit (§3.1),
+  plus a second gap for saved ones: `PostLoad` drops null wagoners, and if none is left EA's own empty-Wagon `Exit`
+  (`OnParticipantDeleted`) never runs, because nobody is deleted after the load.
 - **The other three:** code only. No run of ours had a burglar alarm, a guard pet, a teen-party / juice-kegger police
   call or a time traveler in it. The run-end invariant rows (docs/918, 1,105 runs) show no situation state among the
   stuck heads: the stuck Sim in these states has an empty queue, which the head-age rule does not report.
@@ -45,7 +52,7 @@ moved), so there is no `hh` variant.
 
 | § | switch | state | EA gap | next step the watch runs |
 |---|---|---|---|---|
-| 3.1 | `wwagonexit` | `WelcomeWagonSituation+Prepare` | `OnRouteFailure` empty; if every wagoner's `WelcomeWagonVisitLot` fails (route, `LotCurrent != Target`, reset) the 2-3 neighbours keep `AllowedToRunMetaAutonomy = false` (saved with them): they never go out on their own again | EA's `Situation.Exit` (its `CleanUp` gives meta autonomy back) |
+| 3.1 | `wwagonexit` | `WelcomeWagonSituation+Prepare` | `OnRouteFailure` empty; if every wagoner's `WelcomeWagonVisitLot` fails (route, `LotCurrent != Target`, reset) the 2-3 neighbours keep `AllowedToRunMetaAutonomy = false` (saved with them): they never go out on their own again. A saved Prepare with no wagoner left never gets EA's empty-Wagon Exit | EA's `Situation.Exit` (its `CleanUp` gives meta autonomy back) after two idle ticks; with no wagoner left, at the first tick (EA's `OnParticipantDeleted` rule, `SituWatchCore.Decide` `goneExits`). Gone wagoners are dropped from `Wagon` first, as `OnParticipantDeleted` does, so `CleanUp` touches only live Sims |
 | 3.2 | `burglarreact` | `BurglarSituation+ReactToAlarm`, `+ReactToPet` | `FreakOutAboutAlarm` / `ReactToGuardPet` pushed with a null failure; alarm sold or deleted, pet gone or reset, burglar reset: the burglar (autonomy off for the visit) stands in the house | alarm: EA's `SetToLeave` (what `FreakOutFinished` does; `LeaveUnsuccessful` if defeated). pet: EA's `Stealing` state (Init's own "did not freak out" branch), never a random roll |
 | 3.3 | `copbreakleave` | `PoliceBreakTeenPartySituation+TalkToTeen`, `PoliceBreakJuiceKeggerPartySituation+TalkToStudent` | `RouteTo*AndComplain` pushed with no callbacks at all (EA's `BreakUpPartyFinished` exists and is never wired); its `Run` returns false when nobody is found (party over, teen not home, empty lot) | EA's `BreakUpPartyFinished` (`RideOffIntoTheSunset`); the scold / chat `SocialInteractionA` continuation carries its own callbacks and counts as pending |
 | 3.4 | `timetravelleave` | `TimeTravelerSituation+TriggerLeave` | `TimeTravelerLeave` pushed with a null failure, nothing pushed when `Lot` is null; a cancelled or reset leave keeps the traveler on the lot, motives frozen, meta autonomy off | EA's `TeleportAway` (the fallback `TimeTravelerLeave.Run` itself uses when the portal route fails) |
@@ -55,7 +62,8 @@ time portal (`TimePortal` calls `OnAppearComplete`), so it is left alone (docs/9
 
 Counters: [6380] wagons exited, [6381] burglar alarm left, [6382] burglar pet back to stealing, [6383] cop left (teen),
 [6384] cop left (kegger), [6385] watches armed, [6386] armed at world load, [6387] idle ticks, [6388] errors,
-[6389] time traveler teleported away. `ag patches` names them `situwatch_*`. Log `situwatch: ...` (10 a minute).
+[6389] time traveler teleported away, [6390] of the wagons exited: no wagoner left, [6391] of the wagons exited: holding a
+destroyed `mFrontDoor` (diagnostic; ties the exit to the ErrorTrap lines). `ag patches` names them `situwatch_*`. Log `situwatch: ...` (10 a minute).
 
 ## 4. Siblings rule
 
@@ -76,4 +84,6 @@ with an empty body). `tools/static/situ-stuck-scan.py <dir>` runs rule 1 and cla
   Roslyn; fix-repro-check, proven-fixes, swap-stack-audit gates ok.
 - Game: not yet run. Spool job `s1820-situ-wwagon` (Sunset Valley world load, the four switches on from the menu, read
   `patches` after 4 min): expect `situwatch_armed_load` >= 1 and `situwatch_wagons_exited` >= 1 for the three saved
-  `Prepare` states, 0 errors. Forced repros for 3.2-3.4 need agent steps that do not exist yet (fix-repro-check EXEMPT).
+  `Prepare` states (`situwatch_wagons_dead_door` = how many held a destroyed door, `situwatch_wagons_empty` = how many had
+  no wagoner left), 0 errors. NRaas ErrorTrap may exit them first when it performs its dereference; then the counters
+  stay 0 and the job says nothing either way (run it once without ErrorTrap, or read ErrorTrap's mode). Forced repros for 3.2-3.4 need agent steps that do not exist yet (fix-repro-check EXEMPT).
