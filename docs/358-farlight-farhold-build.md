@@ -383,3 +383,84 @@ by its named class (`farobjBlockBy<Class>`): the share of refusals each model re
   `farobjModelVectorBad` (0), 4857-4859 spare.
 - Selftest `tools/selftest/farobj` (models, D9, D11); queue `tools/harness/queues/fo6-model-blocks-1204.json`, build
   set `game-copy/fo6-1204/`.
+
+## 12. FO-7: apply at promote, recorded fires, ordered materialisation (2026-12-04)
+
+Built, selftests pass, queue written and dry-run, NOT RUN in the game. Branch `feature/fo7-promote-1204`, on top of §11.
+Switch `farobjapply`, default off (needs `farobjlot`; ignored under `farobjlotshadow`). Specs: docs/350 §9.2, §9.3, §9.4,
+§13.2 (D12); docs/340 row FO-7. EA bodies read 2026-12-04 (decompiled, not copied).
+
+### 12.1 What it guarantees
+
+| # | Guarantee | Where | Marker |
+|---|---|---|---|
+| A1 | A timer row is skipped (does not bound `NextDue`) only when all hold: its class has an FO-6 model AND an apply step (`FarObjApply.Applies`: `PreparedFood`, `ServingContainer*`, `TrashPile` / `LitterPile`), its callback is one of the whitelisted EA methods of that class, the timer is a one-shot, not yielding, alone under its handle, its callback's target is its live owner, and the owner's model row reads cleanly at park | `FaRowOf`, `FaModelRow`, `FarObjModel.Park` | [verified, selftest; EA names verified decompiled except `AddDirtyCallback`, inferred] |
+| A2 | Every other row still ends the park on its tick, as FO-4 (§9.1 G2): no park freezes a timer (#841) | `FarObjModel.Park`, `Resnap`, `Due` | [verified, selftest] |
+| A3 | At promote (every reason except a gone lot, the save flush included) each overdue skipped row's model is evaluated once to now; its edges are the recorded fires (nominal ticks). The fires of all rows of the lot run in (nominal tick, object id, handle) order | `FarObjApply.Run`, `Replay` | [verified, selftest "promote order"] |
+| A4 | Each fire runs EA's own callback (taken out first, as `AlarmManager.Simulate` does with a due one-shot). Re-arm bracket: the handles a call adds for its owner are removed before that row's next call, so the last call's stay; the surviving timer is re-timed to the model's next due. Result equals a stepped run of the same manager: same calls, same order, one timer per chain at the same due | `Replay`, `FaHost` | [verified, selftest "D12" + stepped compare] |
+| A5 | Fallback (docs/350 §9.3): a callback that throws stops the lot; rows not started keep their own timer, started chains keep their last re-arm, EA fires each once (vanilla lag). `farobjGoNearFallback` | `Replay` | [verified, selftest "fallback"] |
+| A6 | Save: FO-5's flush before `OptionsModel.SaveGame` promotes through the same path, so applied results and re-timed timers are in EA's state before EA writes. Nothing far goes into the `.sims3`: no field, alarm or object of ours is added | `FarObjModel.FlushParked`, `FarObjApply.Run(flush)` | [verified, selftest "save flush"; in game: pending, repro `farobj-apply-save`] |
+| A7 | Household lots are never parked (§9.1 G5 unchanged); `HouseholdToo` is not read | - | [inferred until a game run] |
+| A8 | Determinism: the model fires come from FO-6's pure models; each applied fire mixes one object line (kind 15) into the FO-4 trace hash (`TraceMix`, existing format). Same park and promote twice give the same hash | `Replay` | [verified, selftest "D2"] |
+
+### 12.2 Classes that can now skip a timer
+
+| Class | Callback (whitelist) | Model input read at park | Apply |
+|---|---|---|---|
+| `PreparedFood` | `FoodSpoilageAlarmHandler` (calls `ForceSpoil`) | stage from `CookingProcess.Quality` (Bad 1 .. Horrifying 4), minutes per stage = `BaseTimeToNextSpoilageStage` x 60 x `GetFridgeSpoilageMultiplier()` when `IsInFridge()` (whole minutes, else refused) | one `ForceSpoil` per missed stage, chain re-timed |
+| `ServingContainer*` | `AddDirtyCallback` [inferred name: if EA's callback is named otherwise, no dish row skips] | due only | the dirty callback once, nothing re-armed |
+| `TrashPile` | `AlarmCallbackFreshToOld`, `AlarmCallbackOldToAncient` | age from the armed callback; `kMinutesToAncient` (not public: one FieldInfo) | each missed age step once, in order; the Ancient timer re-timed |
+| `LitterPile` | `StartStinkEffect` | due only | the stink once |
+
+Not skipping: `Plant`, `HarvestPlant`, `ObjectSpawner`, `TreeOfProsperity` (EA's callbacks draw with RandomUtil, so a replay is
+not the model's run: they need the field-setter apply of docs/350 §9.2 step 2), `Wildflower` and `FishingSpot` (repeating or
+daily rows, the destroy path), and the FO-6 remainder.
+
+### 12.3 Promote order as built, and where it differs from docs/350 §9.2
+
+1. The lot leaves `FarHold` (as FO-4). 2. For each skipped row with `due < now`: model evaluated to now, edges recorded.
+3. All fires merged and sorted. 4. Per fire: take the timer (first fire of the row) or remove the previous call's re-arms,
+call EA's callback, record the handles it added. 5. Per chain: re-time the one survivor to the model's next due
+(`UpdateAlarmTime` adds a delta; read back, 1 tick tolerance). A survivor count other than the model's (0 or 1) is counted
+(`farobjApplyDiff`, must be 0) and EA's timers are kept. 6. Rows not yet due: Leave (EA fires them on their tick).
+
+- docs/350 step 2 (fields through setters) is not needed for these classes: EA's own callback is the setter (step 3,
+  "events through EA's own code"). Remove is EA's own order (the one-shot is taken out before its callback).
+- No `PendingLive` spread: a lot is applied in the call that promotes it. Bound per row: food 4 fires, trash 2, dish and
+  litter 1. `GoNearOpsPerFrame`, `CreatesPerFrame`, `FallbackMaxPerDay` and `ClassesOff` are not built.
+- A lot with skipped rows is promoted (and applied) on any timer change the boundary pass sees, instead of re-snapped.
+
+### 12.4 Readers, frost, and a fix to FO-4
+
+- Readers: public EA members, no reflection, for the model inputs (§12.2). `AlarmManager.Timer` is a private nested type,
+  `mTimers` and `AlarmHandle.mId` private fields: those stay on FO-4's reflection path (`publicize.ts` could make `Timer`
+  public in the reference copy; not done).
+- **FO-4 fix**: `mTimers` is `Dictionary<AlarmHandle, List<Timer>>` [verified decompiled]. FO-4's `FoReadTimers` and FO-6's
+  `FmBlockClass` read each value as a `Timer`, so every read threw: no lot could park (`farobjBlock` read bit) and every
+  refusal counted as unread. Both now read the list (one row per handle, the earliest timer bounds the park).
+- Frost (docs/350 J6): history kind `frost` = `SeasonsManager.FrostLevel` x 100 (public static, the value `Plant` compares
+  with `kDormantFrostThreshold` [verified decompiled]), sampled with season, weather and temperature. No applied class reads
+  it yet (the plant needs the setter path).
+
+### 12.5 Names, counters, tests
+
+- Switch `farobjapply`. `Fixes.FarApplyCheck(what)`: `counts`, `d12` (D12 in the game's interpreter on the test manager),
+  `flush`. Read-back line `farapply: ...`.
+- Counters 4870-4879 (`fixes-4870`, outside the contributor range: owner approval pending): `farobjSkipRows`,
+  `farobjApplyLots`, `farobjReplayed`, `farobjRearmed`, `farobjBracketRemoved`, `farobjGoNearFallback` (read),
+  `farobjApplyDiff` (0), `farobjApplyLeft` (0 in a live world), `farobjApplyAtFlush`, `farobjReaderRefused`.
+- Selftests: `tools/selftest/farobj` (`FarObjApplyTest.cs`: D12, park with skipped rows, promote order and stepped compare,
+  D2, fallback x2, save flush, no host), `tools/selftest/farsidecar` (frost kind).
+- Repros `farobj-apply-skip`, `farobj-apply-order`, `farobj-apply-save`; queue `tools/harness/queues/fo7-promote-1204.json`
+  (4 jobs, the last with `HouseholdToo=1`), build set `game-copy/fo7-1204/`.
+
+### 12.6 Open (owner)
+
+- Q-A: `ServingContainer`'s dirty callback name (`AddDirtyCallback` inferred) and whether `ServingContainerGroup` arms one.
+- Q-B: `TrashPile.AlarmCallbackOldToAncient` dereferences the disgust broadcaster `FreshToOld` creates; after a load with an
+  Old pile it may throw in EA too. A throw here is a fallback (EA's own late fire would hit the same).
+- Q-C: food replays create one disgust broadcaster per stage without disposing the old (EA's own behaviour on late fires
+  too). Accept, or apply only the last stage's broadcaster?
+- Q-D: seeded classes (plant, spawner, tree) need the field-setter apply and the EA setter list (docs/350 Q8) before they
+  can skip.
+- Q-E: owner approval for 4870-4879.

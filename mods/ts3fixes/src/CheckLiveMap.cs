@@ -200,6 +200,7 @@ namespace Ts3Fixes
                 case "farhold": return EpLive(typeof(FhAlarmHook), 0);
                 case "farholdshadow": return EpLive(typeof(FhAlarmHook), 0);
                 case "farobj": return EpLive(typeof(FoLotHook), 0);
+                case "farobjapply": return EpLive(typeof(FoLotHook), 0);
                 case "farobjlight": return EpLive(typeof(FoLotHook), 0);
                 case "farobjlot": return EpLive(typeof(FoLotHook), 0);
                 case "farobjlotshadow": return EpLive(typeof(FoLotHook), 0);

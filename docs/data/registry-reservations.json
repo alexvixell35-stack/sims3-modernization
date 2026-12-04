@@ -11214,6 +11214,15 @@
       "by": "alexvixell35-stack",
       "what": "far-object named models (FarObjClasses.cs, FarObj.cs; FO-6, docs/358 §11): park refusals by named class of the due timer, unread callbacks, built classes, in-game vector check; reserved by hand: free in source, registry, reservations and open PRs; outside the contributor range, owner approval pending",
       "at": "2026-12-04T18:00:00.000Z"
+    },
+    {
+      "id": "fixes-4870",
+      "kind": "fixes",
+      "from": 4870,
+      "to": 4879,
+      "by": "alexvixell35-stack",
+      "what": "far-object apply at promote (FarApply.cs, FarObjApply.cs; FO-7, docs/358 §12): skipped rows, lots applied, replays, re-arms, bracket removals, fallbacks, model / EA disagreements, rows left to EA, lots applied by the save flush, reader refusals; reserved by hand: free in source, registry, reservations and open PRs; outside the contributor range, owner approval pending",
+      "at": "2026-12-04T22:00:00.000Z"
     }
   ]
 }

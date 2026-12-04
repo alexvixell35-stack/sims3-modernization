@@ -82,6 +82,8 @@ static class FarSidecarTest
         Check(same, "round trip: lines out, ring in, the same lines out");
 
         FarSidecarCore.HistClear();
+        { int f; Check(FarSidecarCore.HistAdd(100, FarSidecarCore.HFrost, 35, null) && !FarSidecarCore.HistAdd(200, FarSidecarCore.HFrost, 35, null) && FarSidecarCore.HistAt(FarSidecarCore.HFrost, 250, out f) && f == 35, "ring: frost (FO-7) kept on change only"); }
+        FarSidecarCore.HistClear();
         for (int i = 0; i < FarSidecarCore.kHistMax + 100; i++) FarSidecarCore.HistAdd(i, FarSidecarCore.HTemp, i, null);
         Check(FarSidecarCore.HistCount == FarSidecarCore.kHistMax && FarSidecarCore.HistDropped == 100 && !FarSidecarCore.HistAt(FarSidecarCore.HTemp, 99, out v) && FarSidecarCore.HistAt(FarSidecarCore.HTemp, 100, out v) && v == 100, "ring cap: the oldest entries go");
         FarSidecarCore.Reset();

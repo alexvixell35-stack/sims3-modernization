@@ -1,5 +1,6 @@
 // Offline self-check of the far-object lot machine, FarLight part (mods/ts3fixes/src/FarObjModel.cs, docs/350 §4-§5, docs/358). Windows (.NET Framework csc).
 // FO-6: the named models (FarObjClasses.cs, FarObjClassTest.cs) and the docs/350 D9 static check on their source.
+// FO-7: apply at promote and D12 (FarObjApply.cs, FarObjApplyTest.cs).
 //   node tools/selftest/farobj/run.ts
 import { execFileSync, CSC } from '../csc-shim.ts';
 import { mkdirSync, readFileSync } from 'node:fs';
@@ -11,7 +12,7 @@ const out = join(ROOT, 'build', 'selftest');
 mkdirSync(out, { recursive: true });
 const exe = join(out, 'farobj-test.exe');
 execFileSync(CSC, ['/nologo', '/optimize+', '/platform:x86', '/langversion:5', `/out:${exe}`,
-  join(import.meta.dirname, 'FarObjTest.cs'), join(import.meta.dirname, 'FarObjClassTest.cs'), join(SRC, 'FarObjClasses.cs'), join(SRC, 'FarObjModel.cs'), join(SRC, 'FarHoldCore.cs')], { stdio: 'inherit' });
+  join(import.meta.dirname, 'FarObjTest.cs'), join(import.meta.dirname, 'FarObjClassTest.cs'), join(import.meta.dirname, 'FarObjApplyTest.cs'), join(SRC, 'FarObjClasses.cs'), join(SRC, 'FarObjApply.cs'), join(SRC, 'FarObjModel.cs'), join(SRC, 'FarHoldCore.cs')], { stdio: 'inherit' });
 execFileSync(exe, [], { stdio: 'inherit' });
 
 // docs/350 D9 on the named models: no EA or wall-clock randomness, no object-keyed table, no float state.

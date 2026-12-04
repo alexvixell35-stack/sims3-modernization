@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 
 namespace Ts3Fixes
 {
@@ -48,9 +49,11 @@ namespace Ts3Fixes
         public static ulong Hash;
         public static int Edges;
         public static int Mutate;  // selftests only: the class whose model takes its one seeded mutation
+        public static List<long> Cap;  // FO-7: the nominal tick of every edge while set (FarObjApply.Run)
         static void Edge(long tick, ulong lot, ulong obj, int c, int kind, int from, int to)
         {
             Edges++;
+            if (Cap != null) Cap.Add(tick);
             Hash = FarObjModel.TraceMix(Hash, tick, lot, obj, (ulong)(uint)from << 32 | (ulong)(uint)to << 8 | (uint)(c << 4 | kind));
         }
         public static void Reset() { Hash = 0; Edges = 0; Mutate = None; }
