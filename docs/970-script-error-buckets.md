@@ -112,7 +112,7 @@ each) had 0 errors in base and fix alike: the natural race needs two checks due 
 | s1420 sw | interaction_sweep Bed + Bicycle, SU | 104 rows, 0 ran (lot availability), 0 script errors |
 | s1421 rb1 rn1 rb2 rn2 | SU new game, forced lineswitch race, upstream / fix | upstream 4 BROKEN firings (28 `Collection was modified`), fix 4 FIXED (0); 1 ErrorTrap correction report per arm (destroyed objects, no exception) |
 | s1421 bed | Sunset Valley new game, Bed sweep, household adult then child selected | 84 + 84 rows, 0 ran (beds off the home lot), 0 script errors |
-| s1422 (spool) | forced repro balloondepth-depth-limit off / on | queued |
+| s1422 (spool) | forced repro balloondepth-depth-limit off / on | queued, not yet run in game |
 
 ## 6. balloondepth: thought balloon under a deep idle (EA, ActiveTopic comparer)
 
