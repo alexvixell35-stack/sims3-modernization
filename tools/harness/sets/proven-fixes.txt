@@ -62,3 +62,5 @@
 #   unseenhouseboatview
 # Dalexlol PRs #503 / #490 (import 2026-11-20), default off by choice (gohomeshell: apartment arrivals, test with LotLevelPastEnd; spawnoffworld: Rodney call):
 #   gohomeshell spawnoffworld
+# idle-watchdog fixes (PR #584, needs watchdogidle): watchdogocean, watchdogfailcap, default off, Isla Paradiso jobs with the local build only (not an off/on pair):
+#   watchdogocean watchdogfailcap
