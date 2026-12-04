@@ -113,6 +113,10 @@ export const RE_THREW = /^ts3fixes: ([\w-]+): .*\(threw (\w+Exception)\)/;
 export const RE_STALLEX = /^stall watch: sim thread \d+ script stack \(innermost first\): (.*(?:ExceptionTrap\.(?:Notify|Exception)\b|\w+Exception\.\.ctor).*)$/;
 const norm = (s: string) => s.replace(/0x[0-9A-Fa-f]+/g, 'H').replace(/(?<![A-Za-z])-?\d+(\.\d+)?\b/g, 'N').replace(/\s+/g, ' ').trim();
 
+// Stability ranks with smoothness (user, 2026-12-04): an error that ends an interaction or resets a Sim (every thrown script
+// error, a reset seen by a report) weighs double; a stall sample inside the report path only costs time.
+export const impact = (b: { kind: string }) => b.kind === 'stall' ? 'cost' : 'breaks';
+
 export class Buckets {
   map = new Map<string, Bucket>();
   runs: Record<Mode, Set<string>> = { on: new Set(), off: new Set(), user: new Set() };
@@ -156,7 +160,7 @@ export class Buckets {
     }
   }
   sorted(): Bucket[] {
-    const sc = (b: Bucket) => b.runs.on.size + b.runs.off.size + 3 * b.runs.user.size;
+    const sc = (b: Bucket) => (b.runs.on.size + b.runs.off.size + 3 * b.runs.user.size) * (impact(b) === 'breaks' ? 2 : 1);
     return [...this.map.values()].sort((a, b) => sc(b) - sc(a) || b.hits - a.hits || a.sig.localeCompare(b.sig));
   }
 }
@@ -196,8 +200,8 @@ const topWorld = (b: Bucket) => [...b.worlds.entries()].sort((x, y) => y[1] - x[
 
 export function renderBuckets(bk: Buckets): string {
   const all = bk.sorted(), ours = all.filter(b => b.ours), ea = all.filter(b => !b.ours);
-  const row = (b: Bucket, i: number) => `| ${i + 1} | \`${b.sig.replace(/\|/g, '/')}\` | ${b.hits} | ${runsCell(b.runs)} | ${b.known ?? ''} | ${b.types.map(t => t.replace(/^.*\./, '')).join(', ') || (b.kind === 'line' ? 'switch scene' : '-')} | ${topWorld(b)} | ${b.example} |`;
-  const head = '| # | bucket (exception @ first three EA frames) | hits | runs on / default / player | known id | sweep type | world | example run |\n|---|---|---|---|---|---|---|---|';
+  const row = (b: Bucket, i: number) => `| ${i + 1} | \`${b.sig.replace(/\|/g, '/')}\` | ${b.hits} | ${runsCell(b.runs)} | ${b.known ?? ''} | ${b.types.map(t => t.replace(/^.*\./, '')).join(', ') || (b.kind === 'line' ? 'switch scene' : '-')} | ${topWorld(b)} | ${impact(b)} | ${b.example} |`;
+  const head = '| # | bucket (exception @ first three EA frames) | hits | runs on / default / player | known id | sweep type | world | impact | example run |\n|---|---|---|---|---|---|---|---|---|';
   return [`Runs scanned: ${bk.runs.on.size} fixes-on, ${bk.runs.off.size} default, ${bk.runs.user.size} player. Buckets: ${all.length} (${ours.length} ours, ${ea.length} EA or other).`,
     `ErrorTrap correction reports with no exception (destroyed objects, removed SimDescriptions; not script errors): ${runsCell(bk.corrections)} runs.`, '',
     `### Ours (a ts3fixes frame on top, or a ts3fixes catch-site line): fix the switch's own code`, '', head, ...ours.map(row), '',
@@ -364,6 +368,8 @@ if (argv[0] === '--self-check') {
   assert.equal(got(/^IndexOutOfRangeException @ Motive/)?.hits, 2, 'both errors of the file');
   assert.equal(got(/^IndexOutOfRangeException @ Motive/)?.known, 'ea-academic-multiplier-ioor', 'known EA entry');
   assert.deepEqual(sweepRepro(bk.sorted().filter(b => !b.ours), 'x').steps[0].args.types, [], 'no sweep type: no sweep row');
+  assert.equal(impact(got(/^stall in/)!), 'cost', 'a stall sample only costs time');
+  assert.ok(bk.sorted().indexOf(got(/^stall in/)!) > bk.sorted().indexOf(got(/^ResetException seen/)!), 'a reset ranks above a stall of the same run count');
   const md = renderBuckets(bk);
   assert.ok(md.includes('### Ours') && md.indexOf('ours sharelanes') < md.indexOf('### EA'), 'ours listed apart, first');
   console.log('known-script-errors self-check: PASS');
