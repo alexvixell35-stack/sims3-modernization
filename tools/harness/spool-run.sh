@@ -9,10 +9,11 @@
 # Env: TS3_RUNS (default ~/dev/ts3-runs), SPOOL_RUN (run name, logs $TS3_RUNS/$SPOOL_RUN.log, marker $SPOOL_RUN.done),
 #      SPOOL_MAX_MIN (job minutes per load, default 25), SPOOL_NATIVE / SPOOL_FIXES / SPOOL_AGENT (defaults for jobs that name none).
 set -u
+SELF=$(readlink -f "$0")   # absolute: we cd to $RUNS before re-running ourselves under flock
 WT=$(cd "$(dirname "$0")/../.." && pwd)
 RUNS=${TS3_RUNS:-$HOME/dev/ts3-runs}; cd "$RUNS" || exit 2
 [ "${1:-}" = --dry-run ] && exec node "$WT/tools/harness/spool.ts" plan --dry-run
-[ -z "${SPOOL_LOCKED:-}" ] && export SPOOL_LOCKED=1 && exec flock "$RUNS/game.lock" "$0" "$@"
+[ -z "${SPOOL_LOCKED:-}" ] && export SPOOL_LOCKED=1 && exec flock "$RUNS/game.lock" "$SELF" "$@"
 RUN=${SPOOL_RUN:-spool-$(date +%m%d%H%M)}
 log() { echo "[$(date +%H:%M:%S)] $*" | tee -a "$RUNS/$RUN.log"; }
 OUT=$(node "$WT/tools/harness/spool.ts" take --run "$RUN" 2>&1); rc=$?
