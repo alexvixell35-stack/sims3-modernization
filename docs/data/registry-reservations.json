@@ -11196,6 +11196,15 @@
       "by": "alexvixell35-stack",
       "what": "bridgeguard (BridgeGuard.cs; first built as carseatbridge), contributor range, reserved by hand: free in source and registry",
       "at": "2026-12-02T16:00:00.000Z"
+    },
+    {
+      "id": "fixes-5180",
+      "kind": "fixes",
+      "from": 5180,
+      "to": 5199,
+      "by": "alexvixell35-stack",
+      "what": "far-object FarParked + sidecar / flush / shadow (FarObj.cs, FarSidecar.cs; FO-4 5180-5191, FO-5 5192-5199; docs/358 §9, §10), reserved by hand: free in source, registry, reservations and open PRs",
+      "at": "2026-12-04T12:00:00.000Z"
     }
   ]
 }

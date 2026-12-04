@@ -157,7 +157,11 @@ Dependencies between switches: `farsimt3` needs `farhold` (docs/345 §6.5); `far
 
 ## 8. Names added by builders
 
-(empty; a builder appends: name, file, package, date)
+| Name | File | Package | Date |
+|---|---|---|---|
+| `FarHoldCore.Model` (state flag on a lot's owner tag), `ParkLotModel`, `ReleaseLotModel`, `IsModel`, counter `farHoldForeignRelease`; `ReleaseLot` refuses a flagged row | `FarHoldCore.cs` | FO-4 | 2026-12-04 |
+| `FhParkOn`; Hook A asks `FoDue`, `FoEvict`, `FoParkedHh` for a flagged row | `FarHold.cs`, `FarObj.cs` | FO-4 | 2026-12-04 |
+| switch `farobjlot`, `FarParkCheck`, counters `farobjPark*`, `farobjPromote*`, `farobjHhCaughtParked`, `farobjParkedHousehold`, `farobjOrphans`, `farobjLate`, `farobjBlock` (5180-5191) | `FarObj.cs`, `FarObjModel.cs` | FO-4 | 2026-12-04 |
 
 Pending copy at merge: the names of docs/358 §7 (FO-3 part 1 and the FarLight part of FO-4, branch `feature/farlight-farhold-1126`).
 

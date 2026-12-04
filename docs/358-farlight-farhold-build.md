@@ -220,3 +220,55 @@ events (docs/348 §6.1) in place of the sweep.
   Estimate docs/350 §15 [inferred]: 16-23 / 19-29 / 6-10 ms/s (BP / IP / SV); see I-627-3 for why the part reachable
   before far Sims exist may be smaller.
 - Not written: the save matrix. It is the gate for any ON decision (the hooks sit on yielding lot-task methods).
+
+## 9. FO-4: FarParked, promote, owner flag (2026-12-04)
+
+Built, selftests pass, queue written and dry-run, NOT RUN in the game. Branch `feature/fo4-fo5-1204`. Switch `farobjlot`,
+default off. Specs: docs/350 §3.1, §5 (L3, L5, L8-L11), §8, §9.1, §10 (EP2, EP4, EP5); docs/340 row FO-4. Review item it
+answers: issue #841 comment 7379119719 ("FarParkLot parks under FO's owner tag without FO's state").
+
+### 9.1 What it guarantees
+
+| # | Guarantee | Where | Marker |
+|---|---|---|---|
+| G1 | A lot the far-object machine parks has far-object state: a `FarParked` record with `parkStart`, `nextDue` and a snapshot row (due tick, repeat ticks) per armed timer of the lot's alarm manager, and the state flag `FarHoldCore.Model` on its `FarHold` row | `FarObjModel.Park`, `FarHoldCore.ParkLotModel` | [verified, selftest "L5"] |
+| G2 | No timer of a parked lot fires late and none is replayed: Hook A skips the manager only while `nextDue >= now` and the manager's timer count equals the snapshot's. EA fires a timer on the first `Simulate` whose clock is past its due (`due < now`) [verified, `AlarmManager.Simulate`], so on that tick the lot leaves `FarHold` first and EA fires the timer itself | `FarObjModel.Due`, `Fixes.FoDue`, `FhSkip` | [verified, selftest "due row"; in game: pending] |
+| G3 | Only the machine's drop function releases its park. `FarReleaseLot` / `FarHoldCore.ReleaseLot` refuse a row with the state flag (`farHoldForeignRelease`) | `FarHoldCore.ReleaseLot`, `ReleaseLotModel` | [verified, selftest "owner flag"] |
+| G4 | The machine releases no park it did not make: a record drop touches only a row with the state flag. A row without it (the `FarHoldDiag` test park) stays its caller's | `FarObjModel.Drop` | [verified, selftest "does not release a park it did not make"] |
+| G5 | Household: a lot parks only after the boundary pass's rows (X1-X4, X6-X10, any Sim on or near it) and `FarLotExempt` on the tick of the park (EP2). Hook A asks `FarLotExempt` on every call before a skip (EP5) and every pulse re-checks (EP4). Every 16th skip is cross-checked against the pass's own household lots: `farobjParkedHousehold`, must be 0. `[Experimental] HouseholdToo` is not read: a park is a skip | `FoJudge`, `FhSkip`, `FoParkedHh` | [inferred until a game run] |
+| G6 | Both directions of V2 are counted: a `FarParked` record without its row and a flagged row without a record (`farobjOrphans`, must be 0); each falls back to EA simulating the manager | `FarObjModel.Judge`, `Due` | [verified, selftest "V2"] |
+| G7 | Determinism: no draw, no wall clock, no float in a decision of the park path. The docs/350 §8.2 vector is reproduced (D1), a model version bump changes the seed (D8), the same inputs give the same trace hash | `FarObjModel.SeedObj`, `Draw`, `Range`, `Log` | [verified, selftest] |
+
+### 9.2 G-model as built, and where it differs from docs/350
+
+No timer row has a machine yet (FO-6) and no release action exists (FO-7). So a park is exact only while nothing of the
+lot's own comes due, and this build ends the park there instead of replaying:
+
+- A lot parks only when its earliest timer is at least `MinParkMin` (30 sim minutes) away, it has at most
+  `TimerRowsMax` (512) armed timers, its manager is readable and no pass-through row exists. Refusals: `farobjBlock`.
+- Promote (L8-L10 in one step) = the row leaves `FarHold`, the lot stays `FarLight`. Nothing is applied, because nothing
+  was skipped that EA has to get back. Reasons: due timer, timer count changed (outside write), near viewer, Sim on or
+  near the lot, household row, switch off, lot gone, world quit.
+- `PendingLive` never lasts, the due queue is Hook A itself (one dictionary read per parked manager per call), L7 and
+  L15 are not built. The lot's timers on the global manager and its own-thread objects run as EA wrote them.
+- `farobjlot` needs `farobjlight`: a `FarParked` lot is a `FarLight` lot whose manager is not simulated.
+- Gain of this build alone is near zero by design (an empty `Simulate` is cheap). It is the base FO-6 / FO-7 widen:
+  a row with a machine stops bounding `nextDue`.
+- Known limit: a timer re-timed while its lot is parked (`UpdateAlarmTime`, `SetNewAlarmTime`: same count) is seen at
+  the next boundary pass, not on its tick. `farobjLate` counts a timer found past its due there (must be 0).
+- Not needed for exactness yet, needed before any row gets a machine: X5 beyond interaction targets, X11, X12, routes
+  towards a lot as a near trigger (docs/350 EP6).
+- Deviation from D9: the model file keeps the float fields of the FarLight part (lot circle, zombie minutes).
+
+### 9.3 Names, counters, tests
+
+- `Fixes.FarParkCheck(what)`: `counts`, `minpark:<sim min>`, `vector`, `foreign`. Read-back line `farpark: ...`.
+- Counters 5180-5191 (`fixes-5180`): `farobjParkedLots`, `farobjParkedHigh`, `farobjPark`, `farobjPromote`,
+  `farobjPromoteDue`, `farobjPromoteWrite`, `farobjHhCaughtParked`, `farobjParkedHousehold` (0), `farobjOrphans` (0),
+  `farobjLate` (0), `farHoldForeignRelease`, `farobjBlock`.
+- Selftests: `tools/selftest/farobj` (park guards, snapshot, owner flag, due / write / late promotes, EP4 / EP5, V2,
+  trace, 10,000-lot churn, 100 load / quit cycles), `tools/selftest/farhold` (state flag).
+- Repro `farobj-park-promote`; queue `tools/harness/queues/fo4-farpark-correct-1204.json` (2 jobs).
+- 4x or streamed world: the pass reads the timers of each `FarLight` lot that asks to park (`RetryAt` keeps a blocked
+  lot from asking before its blocking timer has fired) and of each parked lot, sliced by the hub budget; Hook A cost is
+  per parked manager per call. Nothing is sized by a lot count.

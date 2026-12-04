@@ -45,6 +45,17 @@ namespace Ts3Fixes
     // (summed over passes), [1882] errors, [1883] longest pass slice us, [1884] records dropped by flush / switch off,
     // [1885-1889] probe: timed pulse us by band (x16 = total), [1890-1894] timed pulses by band, [1895] timed pulses that yielded,
     // [1896] lots whose owed zombie time was paid (L6), [1897] broadcaster pulse timers reset (L6).
+    //
+    // FO-4, FarParked (docs/350 §9.1, build notes docs/358 §9). Switch farobjlot, default off; needs farobj, farobjlight
+    // and farhold, and neither shadow. A FarLight lot whose own alarm manager has nothing due for MinParkMin sim minutes
+    // parks: its FarHold row carries the far-object state flag, its record the park snapshot (one row per armed timer).
+    // Hook A skips the manager only while no row is due and the timer count is unchanged; on the tick of the first due
+    // row the lot leaves FarHold and EA fires the timer itself. No timer fires late, none is replayed, nothing is written.
+    // Counters [5180-5191]: parked lots, their high-water, parks, promotes, promotes by a due timer, by a changed queue,
+    // parked lots caught on a household row (EP4 / EP5, promoted before any skip), parkedHousehold (cross-check of a
+    // skip found a household lot: must be 0), FarParked records without a FarHold row or rows without a record (must be 0),
+    // timers found past their due at a pass (must be 0), releases of a far-object park refused to another caller,
+    // parks refused by G-model (timer due soon, too many rows, manager not readable, FarHold refused).
     public static partial class Fixes
     {
         const int kFo = 1856;
@@ -52,8 +63,21 @@ namespace Ts3Fixes
         static int sFoGen = -2, sFoErrors, sFoLines, sFoVerify, sFoSample, sFoPassUsMax, sFoPasses, sFoHhSkip;
         static FieldInfo sFoSaved, sFoReactions, sFoBrTime;
 
+        const int kFp = 5180;
+        static bool sFoLot, sFpRead;
+        static FieldInfo sFpTimers, sFpDue, sFpLen;
+        static PropertyInfo sFpRepeating, sFpUnit;
+        static long[] sFpDueBuf = new long[64], sFpPerBuf = new long[64];
+        static int sFpCheck, sFpParkedHh;
+
         static void ApplyFarObj()
         {
+            // FO-4: the read-only path to a lot manager's armed timers (AlarmKillLog.cs reads the same Timer type)
+            Type tm = typeof(AlarmManager).GetNestedType("Timer", BindingFlags.NonPublic);
+            sFpTimers = typeof(AlarmManager).GetField("mTimers", kInstAll);
+            if (tm != null) { sFpDue = tm.GetField("AlarmDateAndTime"); sFpLen = tm.GetField("RepeatLength"); sFpRepeating = tm.GetProperty("Repeating"); sFpUnit = tm.GetProperty("UnitOfTime"); }
+            sFpRead = sFpTimers != null && sFpDue != null && sFpLen != null && sFpRepeating != null && sFpUnit != null && sFpDue.FieldType == typeof(DateAndTime) && sFpLen.FieldType == typeof(float);
+            if (!sFpRead) AppliedLog().Add("farobj: AlarmManager.mTimers or a Timer member not found, no lot parks (farobjlot has no effect)");
             sFoSaved = typeof(Lot).GetField("mSavedData", kInstAll);
             sFoReactions = sFoSaved == null ? null : sFoSaved.FieldType.GetField("mReactions", kInstAll);
             sFoBrTime = typeof(ReactionBroadcaster).GetField("mTimeSinceLastSimulate", kInstAll);
@@ -75,6 +99,7 @@ namespace Ts3Fixes
             sFoLight = ShortcutOn("farobjlight");
             sFoShadow = ShortcutOn("farobjshadow");
             sFoProbe = ShortcutOn("farobjpulseprobe");
+            sFoLot = ShortcutOn("farobjlot");
             sFoRun = sFoIn && sFoOn;  // pass and records: with the master switch, so an A/B on farobjlight keeps its records
             sFoHook = sFoRun && (sFoLight || sFoShadow || sFoProbe);
             sFoGen = FarSwGen();
@@ -202,7 +227,7 @@ namespace Ts3Fixes
             {
                 ulong id = lot.LotId;
                 FarObjModel.Rec rec = FarObjModel.Get(id);
-                if (rec == null || rec.State != FarObjModel.FarLight) return false;
+                if (rec == null || (rec.State != FarObjModel.FarLight && rec.State != FarObjModel.FarParked)) return false;  // a FarParked lot is a FarLight lot whose manager is not simulated
                 if (!sFoRun || (!sFoLight && !sFoShadow)) return false;  // switch went off: the pass / the hub clears the state
                 if (FarHubPaused()) return false;  // read live, before any per-tick answer: the sim tick stands still while frozen
                 long now = SimClock.CurrentTicks;
@@ -444,8 +469,109 @@ namespace Ts3Fixes
                     }
                 }
             }
-            int st = FarObjModel.Judge(id, sFoPass, now, dwell, FoViewerDist(c.x, c.y, c.z) - r, excl, simNear, sFoLight || sFoShadow, c.x, c.y, c.z, r);
+            bool lotOn = sFoLot && sFoLight && !sFoShadow && sFpRead && FhParkOn();
+            int st = FarObjModel.Judge(id, sFoPass, now, dwell, FoViewerDist(c.x, c.y, c.z) - r, excl, simNear, sFoLight || sFoShadow, c.x, c.y, c.z, r, lotOn);
+            if (st == FarObjModel.FarParked) { int n = FoReadTimers(lot); FarObjModel.Resnap(id, now, sFpDueBuf, sFpPerBuf, n); }
+            else if (lotOn && FarObjModel.WantsPark(id, now, dwell))
+            {
+                // L5 (EP2: FarLotExempt on the tick of the park, after the pass's rows). A pass-through row means Hook A would not skip.
+                int n = FoReadTimers(lot);
+                if (FarObjModel.Park(id, now, SimClock.ConvertToTicks(FarObjModel.MinParkMin, TimeUnit.Minutes), sFpDueBuf, sFpPerBuf, n < 0 ? 0 : n, n >= 0, FarHoldCore.PassThroughs == 0 && !FarLotExempt(lot))) st = FarObjModel.FarParked;
+            }
             sFoCounts[st]++;
+        }
+
+        // ---- FO-4: FarParked ---------------------------------------------------------------------------------------------
+        // The lot manager's armed timers into sFpDueBuf / sFpPerBuf (due tick, repeat ticks or 0), read only. -1 = not readable.
+        static int FoReadTimers(Lot lot)
+        {
+            try
+            {
+                AlarmManager am = lot.AlarmManager;
+                System.Collections.IDictionary d = am == null ? null : sFpTimers.GetValue(am) as System.Collections.IDictionary;
+                if (d == null) return -1;
+                int n = 0;
+                foreach (object t in d.Values)
+                {
+                    if (t == null) return -1;
+                    if (n == sFpDueBuf.Length) { Array.Resize(ref sFpDueBuf, n * 2); Array.Resize(ref sFpPerBuf, n * 2); }
+                    sFpDueBuf[n] = ((DateAndTime)sFpDue.GetValue(t)).Ticks;
+                    sFpPerBuf[n++] = (bool)sFpRepeating.GetValue(t, null) ? Math.Max(1L, SimClock.ConvertToTicks((float)sFpLen.GetValue(t), (TimeUnit)sFpUnit.GetValue(t, null))) : 0L;
+                }
+                return n;
+            }
+            catch (Exception) { sFoErrors++; return -1; }
+        }
+
+        // Hook A (FarHold.cs), every call for a manager whose lot row has the state flag. True = simulate it.
+        static bool FoDue(object am, ulong id)
+        {
+            System.Collections.ICollection t = sFpTimers == null ? null : sFpTimers.GetValue(am) as System.Collections.ICollection;
+            return FarObjModel.Due(id, SimClock.CurrentTicks, t == null ? -1 : t.Count);
+        }
+
+        // Hook A found a parked lot exempt (EP5): the record goes, with its L6 work.
+        static void FoEvict(ulong id)
+        {
+            FarObjModel.Evict(id, SimClock.CurrentTicks);
+            FoDrainLeft();
+            FarHoldCore.ReleaseLotModel(id);  // a flagged row that had no record
+        }
+
+        // Every 16th real skip of a parked lot's manager, checked against the far-object pass's own household lots (another
+        // read than FarLotExempt). A hit = parkedHousehold (must stay 0). Scope not readable: promoted, not a miss.
+        static bool FoParkedHh(ulong id)
+        {
+            if ((++sFpCheck & 15) != 0) return false;
+            long now = SimClock.CurrentTicks;
+            if (now != sFoTick) FoTick(now);
+            bool hh = false;
+            for (int i = 0; i < sFoHhLotCount && !hh; i++) hh = sFoHhLots[i] == id;
+            if (!hh && sFoScopeOk) return false;
+            if (hh)
+            {
+                sFpParkedHh++;
+                if (sFoLines++ < 16) DiagLine("farobj: HOUSEHOLD CHECK MISSED on parked lot 0x" + id.ToString("X") + ", promoted");
+            }
+            FoEvict(id);
+            return true;
+        }
+
+        // Harness entry (reflect_call), diagnostics only. "" / "counts": the read-back line; "minpark:<sim min>": shorter
+        // test setting; "vector": the docs/350 §8.2 test vector computed in the game's interpreter; "foreign": asks the
+        // public FarReleaseLot for the first lot the machine parked (must be refused: the lot stays parked).
+        public static string FarParkCheck(string what)
+        {
+            string r = "";
+            try
+            {
+                if (sFoGen != FarSwGen()) FoRefresh();
+                if (what != null && what.StartsWith("minpark:")) FarObjModel.MinParkMin = Math.Max(0, int.Parse(what.Substring(8)));
+                else if (what == "vector")
+                {
+                    ulong s = FarObjModel.SeedObj(0x9c41d2e07b53a611UL, 6493412208435789842UL, 1111198233795652UL, 1), d = FarObjModel.Draw(s, 0x21, 1834200, 0);
+                    r = "seed " + s.ToString("x16") + ", draw " + d.ToString("x16") + ", range " + FarObjModel.Range(d, 100);
+                }
+                else if (what == "foreign")
+                {
+                    sFhTmp.Clear();
+                    FarHoldCore.CopyLots(sFhTmp);
+                    ulong id = 0;
+                    foreach (ulong l in sFhTmp) if (FarHoldCore.IsModel(l)) { id = l; break; }
+                    sFhTmp.Clear();
+                    if (id == 0) r = "no parked lot";
+                    else { FarReleaseLot(id); r = "lot 0x" + id.ToString("X") + ", still parked " + FarHoldCore.IsModel(id); }
+                }
+            }
+            catch (Exception e) { sFoErrors++; r = "error " + e.GetType().Name; }
+            FoCounters();
+            r = "farpark: " + what + (r.Length > 0 ? ": " + r : "") + "; lot " + sFoLot + ", read " + sFpRead + ", parked " + FarObjModel.ParkedLots + " (high " + FarObjModel.ParkedHigh + "), parks " + FarObjModel.Parks
+                + ", promotes " + FarObjModel.Promotes + ", due " + FarObjModel.PromoteDue + ", write " + FarObjModel.PromoteWrite + ", hh caught " + FarObjModel.HhParked + ", parkedHousehold " + sFpParkedHh
+                + ", orphans " + FarObjModel.Orphans + ", late " + FarObjModel.Late + ", resnaps " + FarObjModel.Resnaps + ", rows " + FarObjModel.TimerRows
+                + ", block " + FarObjModel.BlockSoon + "/" + FarObjModel.BlockRows + "/" + FarObjModel.BlockRead + "/" + FarObjModel.BlockHold + ", foreignRelease " + FarHoldCore.ForeignRelease
+                + ", stateless " + (FarHoldCore.Lots - FarHoldCore.ModelLots) + ", trace " + FarObjModel.TraceCount + " hash " + FarObjModel.TraceHash.ToString("x16") + ", minpark " + FarObjModel.MinParkMin + " min";
+            DiagLine(r);
+            return r;
         }
 
         // The largest pulse radius of the lot's broadcasters (docs/350 §4.2 R_pulse). Not readable = a wide guess.
@@ -486,6 +612,9 @@ namespace Ts3Fixes
             c[kFo + 8] = sFoPasses; c[kFo + 9] = FarObjModel.LightIn; c[kFo + 10] = FarObjModel.GoNear; c[kFo + 11] = FarObjModel.Gone;
             c[kFo + 18] = sFoHhSkip; c[kFo + 19] = FarObjModel.HhCaught; c[kFo + 20] = FarObjModel.SimArrive; c[kFo + 21] = FarObjModel.NearCall;
             c[kFo + 22] = FarObjModel.BlockSim; c[kFo + 24] = FarObjModel.ExclHousehold; c[kFo + 25] = FarObjModel.ExclOther; c[kFo + 26] = sFoErrors;
+            c[kFp] = FarObjModel.ParkedLots; c[kFp + 1] = FarObjModel.ParkedHigh; c[kFp + 2] = FarObjModel.Parks; c[kFp + 3] = FarObjModel.Promotes; c[kFp + 4] = FarObjModel.PromoteDue; c[kFp + 5] = FarObjModel.PromoteWrite;
+            c[kFp + 6] = FarObjModel.HhParked; c[kFp + 7] = sFpParkedHh; c[kFp + 8] = FarObjModel.Orphans; c[kFp + 9] = FarObjModel.Late; c[kFp + 10] = FarHoldCore.ForeignRelease;
+            c[kFp + 11] = FarObjModel.BlockSoon + FarObjModel.BlockRows + FarObjModel.BlockRead + FarObjModel.BlockHold;
             c[kFo + 23] = sFoOwed.Count; c[kFo + 27] = sFoPassUsMax; c[kFo + 28] = FarObjModel.Drops; c[kFo + 40] = sFoCatchUp; c[kFo + 41] = sFoTimerResets;
         }
 

@@ -70,10 +70,13 @@ namespace Ts3Fixes
             {
                 ulong id = (ulong)sFhLotId.GetValue(am);
                 if (!FarHoldCore.IsLotParked(id)) return false;
+                bool model = FarHoldCore.IsModel(id);  // FO-4: the park has far-object state (docs/358 §9)
+                if (model && FoDue(am, id)) return false;  // a timer of the lot is due or its queue changed: the park ended on this tick
                 int d = FarHoldCore.Decide(sFhOn, sFhShadow, true, FarLotExempt(LotManager.GetLot(id)), FarHubPaused());
+                if (d == FarHoldCore.Skip && model && FoParkedHh(id)) return false;
                 if (d == FarHoldCore.Evict)
                 {
-                    FarHoldCore.ReleaseLot(id);
+                    if (model) FoEvict(id); else FarHoldCore.ReleaseLot(id);
                     if (sFhLines++ < 32) DiagLine("farhold: lot 0x" + id.ToString("X") + " is exempt (world / active / home lot or a household Sim on it), removed from the parked set");
                 }
                 return d == FarHoldCore.Skip;
@@ -113,7 +116,10 @@ namespace Ts3Fixes
             if (!sFhIn || (!sFhOn && !sFhShadow) || FarLotExempt(LotManager.GetLot(lotId))) { FarHoldCore.Refused++; return false; }
             return FarHoldCore.ParkLot(lotId, owner) && sFhOn && !sFhShadow;
         }
+        // A park the far-object machine made (state flag) is not released here: only its own drop function does (counter foreignRelease).
         public static void FarReleaseLot(ulong lotId) { FarHoldCore.ReleaseLot(lotId); }
+        // FO-4: the switch part of what FarParkLot asks, for the far-object machine's own park.
+        static bool FhParkOn() { if (sFhGen != FarSwGen()) FhRefresh(); return sFhIn && sFhOn && !sFhShadow; }
 
         // Read only; already false for an exempt lot, in shadow and with the switch off.
         public static bool FarIsLotParked(ulong lotId)
