@@ -665,7 +665,10 @@
             "ts3fixes: farpark: counts; lot True, read True, parked 3 (high 5)"
           ]
         }
-      }
+      },
+      "scriptErrorsReport": [
+        "===== WishVariety (status|wish log)"
+      ]
     },
     {
       "id": "bp-farstack4-objects",
@@ -915,7 +918,10 @@
             "OK   repro farsim-own-clamp"
           ]
         }
-      }
+      },
+      "scriptErrorsReport": [
+        "===== WishVariety (status|wish log)"
+      ]
     },
     {
       "id": "bp-farstack4-hhtoo",
@@ -1151,7 +1157,10 @@
             "OK   repro farhold-sim-due"
           ]
         }
-      }
+      },
+      "scriptErrorsReport": [
+        "===== WishVariety (status|wish log)"
+      ]
     },
     {
       "id": "bp-farstack4-me7",
@@ -1368,7 +1377,10 @@
             "OK   create split (ME-7): script create resolve, Object_Allocate, Object_InitComponents, script object create: 5 call sites"
           ]
         }
-      }
+      },
+      "scriptErrorsReport": [
+        "===== WishVariety (status|wish log)"
+      ]
     }
   ]
 }
