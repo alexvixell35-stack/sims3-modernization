@@ -1456,3 +1456,4 @@ PrivacyShooHook.InitHook,sPvClear,Init,PrivacyShoo.cs,InitOrig,?,not found in th
 HccWorldHook.FglHook,ScriptCore.World,FindGoodLocation,HotCallCensus.cs,FglOrig,no,no path to a yield in 1 overload(s),HotCallCensus,keep
 HccWorldHook.FglWorldHook,ScriptCore.World,FindGoodLocationOnWorld,HotCallCensus.cs,FglWorldOrig,no,no path to a yield in 1 overload(s),HotCallCensus,keep
 HccQueryHook.GetObjectsHook,ScriptCore.Queries,GetObjects,HotCallCensus.cs,GetObjectsOrig,no,no path to a yield in 3 overload(s),HotCallCensus,keep
+CfmHook.CarpetHook,Sim.PetPlayOnCarpet,GetCarpetLocation,CarpetFailMemo.cs,CarpetOrig,no,no path to a yield in 1 overload(s),CarpetFailMemo,keep

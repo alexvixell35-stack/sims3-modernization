@@ -28,6 +28,8 @@ export const EXEMPT: Record<string, string> = {
   safespotnonestop: 'docs/960 §4.1: exact speedup (a failed fresh SafeSpot search is not repeated from the same start); judged by the s1401 storm off/on (census ms + hitches), no forced repro',
   watchdogactors: 'docs/960 §4.2: perf, the stuck watchdog reads LotManager.Actors instead of a world query; judged by the s1401 storm off/on, no forced repro',
   horseshoeactors: 'docs/960 §4.3: perf, horseshoesolo finds courts from the Sims\' interactions instead of a world query; judged by the s1401 storm off/on, no forced repro',
+  carpetfailmemo: 'docs/960 §4.4: perf, a pet\'s repeated failing carpet search (32 of 32 failed in s1401 arm a) is answered from a 10 sim-minute memo; judged by a storm off/on, no forced repro',
+  carpetfailmemohh: 'household gate of carpetfailmemo (docs/960 §4.4), same storm off/on',
   hotcallcensus: DIAG + ' (read-only caller census of World_FindGoodLocation / Query_GetObjects, docs/960; swaps only with tuning kHotCallCensus; judged by a storm run, it changes no answer)',
   rhimportcache: 'load-time cache during the world-file character import (docs/130): measured by new-game load A/B on Sims University, not a forced live-mode repro',
   rhimportcacheverify: DIAG,

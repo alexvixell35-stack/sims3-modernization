@@ -10,6 +10,15 @@ import { fileURLToPath } from 'node:url';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const args = process.argv.slice(2);
+if (args.includes('--self-check')) {
+  const fx = '{"result":"hotcallcensus: x\\nhcc 795 | 15345 | 464 | 97 | 18 | FGL FindGoodLocation | Ts3Fixes.Fixes.SafeSpotBody [visit] < Ts3Fixes.Fixes.SafeSpot\\nhcc 384 | 1206 | 19 | 0 | QGO Sim StuckWatchdog.Simulate\\nhcc 384 | 1206 | 19 | 0 | QGO Sim StuckWatchdog.Simulate"}';
+  const r = parseHcc(fx);
+  const ok = r.length === 2 && r[0].via === 'FindGoodLocation' && r[0].fails === 18 && r[0].caller2 === 'Ts3Fixes.Fixes.SafeSpot'
+    && r[1].kind === 'QGO' && r[1].fails === -1 && r[1].caller === 'StuckWatchdog.Simulate' && r[1].caller2 === ''
+    && classMethod('Abstracts.RabbitHole.GetRabbitHolesOfType') === 'RabbitHole.GetRabbitHolesOfType';
+  console.log(ok ? 'hotcall-join self-check ok' : 'hotcall-join self-check FAILED ' + JSON.stringify(r));
+  process.exit(ok ? 0 : 1);
+}
 const file = args.find((a) => !a.startsWith('--'));
 if (!file) { console.error('usage: hotcall-join.ts <hcc-result.txt> [--top N] [--md]'); process.exit(2); }
 const ti = args.indexOf('--top');

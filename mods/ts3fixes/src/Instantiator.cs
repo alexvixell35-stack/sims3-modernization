@@ -426,6 +426,8 @@ namespace Ts3Fixes
         [Tunable] public static bool kHotCallCensus = false;
         [Tunable] public static bool kSafeSpotNoneStop = false;  // safespotnonestop (docs/960 §4.1): SafeSpot's fresh tries stop after a search that found nothing (exact: the retries repeat it)
         [Tunable] public static bool kWatchdogActors = false;  // watchdogactors (docs/960 §4.2): the stuck watchdog's pass walks LotManager.Actors, not a world GetObjects<Sim> query
+        [Tunable] public static bool kCarpetFailMemo = false;  // carpetfailmemo (docs/960 §4.4): a pet's failed carpet search in a rugless room is answered false for 10 sim-minutes
+        [Tunable] public static bool kCarpetFailMemoHh = false;  // carpetfailmemohh: household and selected pets too
         [Tunable] public static bool kHorseshoeActors = false;  // horseshoeactors (docs/960 §4.3): horseshoesolo's pass finds courts from the Sims' interactions, not a world GetObjects<HorseshoeCourt> query  // hotcallcensus (docs/960): read-only, times World_FindGoodLocation / Query_GetObjects per managed caller (swaps only when True)
         [Tunable] public static bool kReachCache = false;  // reachcache (docs/688): an NPC's route plan whose every destination room is behind portals the planner answers locked fails at once (no balloon); autonomy skips that pair until the lot's portals change
         [Tunable] public static bool kReachCacheHh = false;  // reachcachehh: household and selected Sims too (a player's order is never refused)
