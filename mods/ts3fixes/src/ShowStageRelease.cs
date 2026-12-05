@@ -56,11 +56,12 @@ namespace Ts3Fixes
                 AppliedLog().Add("showstagerelease: ShowStage show classes / mPerformingSim / CleanUpStage(Sim) not found, not patched");
                 return;
             }
-            if (Instantiator.kShowStageRelease || Instantiator.kShowStageReleaseHh)  // off in the package: no hook
+            if (Instantiator.kShowStageRelease || Instantiator.kShowStageReleaseHh)  // off in the package: no hook (called from ApplyTuned: the package tuning is set there)
             {
                 Patch(sSsrShow, "Cleanup", typeof(SsrShowHook), "CleanupHook", "CleanupOrig");
                 Patch(sSsrDj, "Cleanup", typeof(SsrDjHook), "CleanupHook", "CleanupOrig");
-                sSsrInstalled = true;
+                sSsrInstalled = EpSwapCount(typeof(SsrShowHook)) > 0 && EpSwapCount(typeof(SsrDjHook)) > 0;
+                TunedLog("kShowStageRelease", sSsrInstalled, "showstagerelease hooks");
             }
         }
 
