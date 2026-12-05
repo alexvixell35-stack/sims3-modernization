@@ -84,7 +84,7 @@ namespace Ts3Fixes
             ApplyTripSubclasses();
             ApplyMotiveBuf();  // motivebuf (MotiveBuf.cs): pass-through while off
             ApplySocialStc();  // stcsocials (SocialStc.cs): pass-through while off
-            ApplyCallCensus();  // callcensus (CallCensus.cs): pass-through, counts only while on
+            ApplyCallCensus();  // callcensus (CallCensus.cs): pass-through, counts only while on; its InsertInteraction hook also serves repickmemo / rolerepush (RepickMemo.cs)
             ApplyUnseenVisitTrip();  // visitcar (UnseenVisitTrip.cs): the visit's driving chance, pass-through unless a Run asked
             // No tuning gate here: Apply runs in Instantiator's static constructor, before the tuning loader sets the [Tunable]
             // fields, so every tuning reads its C# default (docs/124 §17.8). Hooks read their tuning per call; patches that must
@@ -96,6 +96,7 @@ namespace Ts3Fixes
             ApplyRouteFailLog();  // docs/226: logging only (routefaillog)
             ApplyNpcPop();        // NpcPop.cs (docs/997): sendhomenull, npcpopcensus (doorbumpdedup lives in the DoorGen hooks)
             ApplyDoorGen();       // DoorGen.cs: door-answer generation for ts3native DoorMemoX=3 (switch doorgen, on)
+            ApplyFireReplanMemo();  // FireReplanMemo.cs (docs/995): firereplanmemo / hh, off; swaps FireSource.ReactToFire.PlanToNearestFire
             ApplyDoorShare();     // DoorShare.cs (docs/674): Sim class and shareable door answers for ts3native DoorShare (switch doorshare, off)
             ApplyNearestLot();    // NearestLot.cs (docs/677): nearestlotlazy (on)
             ApplyFglInBound();    // FglInBound.cs (docs/682 §9): FindGoodLocationNearby swap, the indoors stage announced to ts3native [FglInside] (switch fglinbound, off)
@@ -2476,6 +2477,11 @@ namespace Ts3Fixes
                 case "poolfailmemo": return Instantiator.kPoolFailMemo;  // ON (PoolFailMemo.cs, docs/645 §2)
                 case "objfailmemo": return Instantiator.kObjFailMemo;  // ON (ObjFailMemo.cs, docs/650)
                 case "owidlehome": return Instantiator.kOwIdleHome;  // off (OwIdleHome.cs, docs/903)
+                case "repickmemo": return Instantiator.kRepickMemo;  // RepickMemo.cs, docs/994
+                case "repickmemohh": return Instantiator.kRepickMemoHh;
+                case "rolerepush": return Instantiator.kRoleRepush;
+                case "firereplanmemo": return Instantiator.kFireReplanMemo;  // FireReplanMemo.cs, docs/995
+                case "firereplanmemohh": return Instantiator.kFireReplanMemoHh;
                 case "owelevidle": return Instantiator.kOwElevIdle;  // ON (OwElevIdle.cs, docs/655)
                 case "socialunlinkend": return Instantiator.kSocialUnlinkEnd;  // ON (SocialUnlinkEnd.cs, docs/650 §3)
                 case "perfjobmissedlistener": return Instantiator.kPerfJobMissedListener;  // ON (PerfJobMissedListener.cs, docs/654 §1)

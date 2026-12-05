@@ -1,0 +1,31 @@
+# Sibling rules for docs/994 (repick memo). Run over the decompiled gameplay code and mods/:
+#   semgrep --config tools/static/repick-siblings.semgrep.yml --metrics=off --no-git-ignore <decompiled dir> mods/
+# Shape: a pick or push that is made again after it failed, with no memory of the failure.
+rules:
+  - id: repick-role-repush
+    # A Role subclass (SimulateRole and the helpers it calls) pushes an interaction for its Sim. If the pushed interaction fails (route, test),
+    # the next role pass pushes it again with no memory: Pianist (PianistPerform, AutonomyFailCooldown.AfcRoleBreak),
+    # RolePaparazzi (FollowCelebrity, paparazzicooldown). Each hit is a lead; check whether its Run can fail at once.
+    languages: [csharp]
+    severity: INFO
+    message: SimulateRole pushes an interaction with no failure memory (repick sibling)
+    patterns:
+      - pattern-inside: |
+          class $C : $BASE { ... }
+      - metavariable-regex:
+          metavariable: $BASE
+          regex: ^Role\w*$
+      - pattern-either:
+          - pattern: $Q.InteractionQueue.Add(...)
+          - pattern: $Q.InteractionQueue.AddNext(...)
+          - pattern: $Q.InteractionQueue.AddAfterCheckingForDuplicates(...)
+          - pattern: $Q.InteractionQueue.PushAsContinuation(...)
+          - pattern: $OBJ.PushRoleStartingInteraction(...)
+  - id: repick-roomchanged-replan
+    # A route callback on RoomChanged that plans again to the same goal: with a locked destination each room change
+    # replans and fails again. ReactToFire.RoomReplan: the repeats were new Runs planning twice each (3,833 plans); fixed by
+    # firereplanmemo (docs/995) in PlanToNearestFire, which both callers use.
+    languages: [csharp]
+    severity: INFO
+    message: RoomChanged callback replans to the same goal (repick sibling)
+    pattern: $R.RegisterCallback($CB, RouteCallbackType.TriggerOnTrue, RouteCallbackConditions.RoomChanged)

@@ -252,6 +252,7 @@ namespace Ts3Fixes
 
         static void DoorGenBumpNative(int src, ulong id)
         {
+            sDgLocalGen++;  // firereplanmemo (FireReplanMemo.cs): its door / fire generation, whatever doorgen says
             if (!sDoorGenOn) return;
             try { DiagSend(kDoorGenOp, id != 0 ? DoorShareCore.IdHash(id) : 0u, (ushort)(DoorShareCore.kSrcOpBase + src)); } catch (Exception) { }  // hi 1 / 2 are DoorGenHold's
         }
@@ -260,6 +261,7 @@ namespace Ts3Fixes
         static void DoorGenWriter(ushort hi)
         {
             if (sSbm.Count > 0) SbmChangeAnywhere();
+            sDgLocalGen++;
             if (!sDoorGenOn) return;
             try { DiagSend(kDoorGenOp, 0u, hi); } catch (Exception) { }
         }
@@ -267,6 +269,7 @@ namespace Ts3Fixes
         static void DoorGenBumpDoor(int src, object door)
         {
             SbmChangeDoor(door);  // replanmemo / simblockmemo: a change at this door's place
+            sDgLocalGen++;
             if (!sDoorGenOn) return;
             ulong id = 0;
             try { id = ((CommonDoor)door).ObjectId.Value; } catch (Exception) { }
@@ -276,6 +279,7 @@ namespace Ts3Fixes
         static void DoorGenBumpLot(int src, object lot)
         {
             if (sSbm.Count > 0) SbmChangeAnywhere();  // replanmemo / simblockmemo: a lot-wide door rule changed
+            sDgLocalGen++;
             if (!sDoorGenOn) return;
             ulong id = 0;
             try { id = ((Lot)lot).LotId; } catch (Exception) { }
@@ -371,7 +375,7 @@ namespace Ts3Fixes
             public void FlagHook(Sim.SimFlags f, bool v)
             {
                 Sim s = (Sim)(object)this;
-                bool watch = sDoorGenOn && (f & Sim.SimFlags.IgnoreDoorLocks) != 0;
+                bool watch = (f & Sim.SimFlags.IgnoreDoorLocks) != 0;  // also read with doorgen off: firereplanmemo's generation
                 bool before = watch && s.FlagIsSet(Sim.SimFlags.IgnoreDoorLocks);
                 FlagOrig(f, v);
                 if (watch && s.FlagIsSet(Sim.SimFlags.IgnoreDoorLocks) != before) DoorGenBump(DoorShareCore.kSrcIgnoreLocks, 0);
