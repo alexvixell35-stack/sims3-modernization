@@ -164,6 +164,8 @@
 #   gypsyfishpick relicregalarm crowdendalarm bowlcosmicalarm
 # post/emptypick-1205 (docs/957): empty random picks EA null-checks (serenade, ping-pong, cave woohoo, pet snuggle, drill-hole convicts), built from code, not yet run in game:
 #   emptypick2 emptypick2hh
+# post/leadfix-1205 (docs/929): leads of docs/926 and docs/957 fixed (FV stand first item, missing-key removals, empty-list guards, empty picks with no null test), built from code, not yet run in game:
+#   fvstandpick missingkeyremove emptylistguard emptypickend emptypickendhh
 # contributor PR spotwaitattr (docs/641, 2026-11-23): log and counters only, default off, NOT RUN:
 #   spotwaitattr
 # sweep5 2026-11-28: held OFF by Rodney (crash question, 3 of 9 launches) or log only

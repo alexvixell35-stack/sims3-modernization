@@ -183354,6 +183354,200 @@
     ]
   },
   {
+    "id": "missingentry-check",
+    "bug": "Leads of docs/926 and docs/957: FV stand never sells its first item; removals throw KeyNotFoundException on an entry already gone; empty / nulled lists give NaN, divide by zero or a bad index; eight empty random picks with no null test throw (docs/929)",
+    "fix": "ts3fixes FvStandPick.cs, MissingKeyRemove.cs, EmptyListGuard.cs, EmptyPickEnd.cs: fvstandpick, missingkeyremove, emptylistguard, emptypickend (default off), household gate emptypickendhh, docs/929",
+    "save": "any world",
+    "note": "MissingEntryCheck <switch> run: pure rule with controls, plus live probes (exception shapes on the game's Mono, the live telescope table). No forced in-world repro yet: each site needs an emptied list or a double removal.",
+    "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'.",
+    "steps": [
+      {
+        "cmd": "patches",
+        "args": {
+          "fvstandpick": false
+        },
+        "note": "off first",
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.MissingEntryCheck",
+          "args": [
+            "fvstandpick",
+            "run"
+          ]
+        },
+        "waitS": 2
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "fvstandpick": true
+        },
+        "note": "on",
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.MissingEntryCheck",
+          "args": [
+            "fvstandpick",
+            "run"
+          ]
+        },
+        "waitS": 2
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "fvstandpick": false
+        },
+        "note": "back to the default",
+        "waitS": 1
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "missingkeyremove": false
+        },
+        "note": "off first",
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.MissingEntryCheck",
+          "args": [
+            "missingkeyremove",
+            "run"
+          ]
+        },
+        "waitS": 2
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "missingkeyremove": true
+        },
+        "note": "on",
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.MissingEntryCheck",
+          "args": [
+            "missingkeyremove",
+            "run"
+          ]
+        },
+        "waitS": 2
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "missingkeyremove": false
+        },
+        "note": "back to the default",
+        "waitS": 1
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "emptylistguard": false
+        },
+        "note": "off first",
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.MissingEntryCheck",
+          "args": [
+            "emptylistguard",
+            "run"
+          ]
+        },
+        "waitS": 2
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "emptylistguard": true
+        },
+        "note": "on",
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.MissingEntryCheck",
+          "args": [
+            "emptylistguard",
+            "run"
+          ]
+        },
+        "waitS": 2
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "emptylistguard": false
+        },
+        "note": "back to the default",
+        "waitS": 1
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "emptypickend": false
+        },
+        "note": "off first",
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.MissingEntryCheck",
+          "args": [
+            "emptypickend",
+            "run"
+          ]
+        },
+        "waitS": 2
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "emptypickend": true
+        },
+        "note": "on",
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.MissingEntryCheck",
+          "args": [
+            "emptypickend",
+            "run"
+          ]
+        },
+        "waitS": 2
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "emptypickend": false
+        },
+        "note": "back to the default",
+        "waitS": 1
+      }
+    ]
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",

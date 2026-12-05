@@ -1,0 +1,357 @@
+using System;
+using System.Collections.Generic;
+using System.Reflection;
+using Sims3.Gameplay.ActiveCareer.ActiveCareers;
+using Sims3.Gameplay.Actors;
+using Sims3.Gameplay.Autonomy;
+using Sims3.Gameplay.CAS;
+using Sims3.Gameplay.Core;
+using Sims3.Gameplay.Interactions;
+using Sims3.Gameplay.Abstracts;
+using Sims3.Gameplay.Moving;
+using Sims3.Gameplay.Objects.CookingObjects;
+using Sims3.Gameplay.Objects.Environment;
+using Sims3.Gameplay.Objects.FoodObjects;
+using Sims3.Gameplay.Objects.HobbiesSkills;
+using Sims3.Gameplay.Objects.Resort;
+using Sims3.Gameplay.Services;
+using Sims3.Gameplay.TimeTravel;
+using Sims3.Gameplay.Utilities;
+using Sims3.SimIFace;
+using Sims3.UI;
+
+namespace Ts3Fixes
+{
+    // emptypickend / emptypickendhh (docs/929 §4, the leads of docs/957 §4.3): random picks on a list that can be empty
+    // where EA wrote no null test right after, or wrote one the throw never reaches. Same mechanism as emptypick2: the
+    // hook runs EA's method; when it throws the exception an empty pick of that site throws (EmptyPick2Core /
+    // MissingEntryCore.Matches) and the list it read is empty now (re-read in the catch, no yield in between), the hook
+    // takes the outcome named per site, otherwise it rethrows. Where nothing has happened before the pick, the guard
+    // tests the list before the call instead. [verified, decompiled]
+    //
+    //   site 0  NectarMaker.PredictComboEffectiveness.Run: `list[0]` on the barrel's ingredients after the walk (Test wants
+    //           a full barrel; it can be emptied meanwhile). EA's null test continues to a "just one fruit" message for an
+    //           empty barrel; the fix ends the interaction as failed (Run returns false; Cleanup ends the commodity updates
+    //           and the standard entry): no prediction for an empty barrel.
+    //   site 1  PlayInSandJig.PlayInSand.GetBuriedObjectOrRandomReward: picks from the sandbox items not in use (tested only
+    //           with NumItemsStored > 0). EA's own fallback right after: a random reward (GetRandomReward), which the
+    //           hook returns, exactly EA's null path.
+    //   site 2  ResortBuffetTable.DineHere.Run: picks a serving container on the table for each diner, no test; a table
+    //           with no food throws before any diner is pushed. Fix: Run returns false (nobody is sent to an empty table).
+    //           (ConsumeMoreFood, the same pick after a meal, is already covered by buffetemptypick in EpBatch1aLogic.cs,
+    //           which draws only among tables that hold servings.)
+    //   site 3  SocialWorkerAdoptionSituation.InstantiateNewKid.OnAdoptionDialogCompletion: picks an adult on the lot to
+    //           receive the child; every adult can have left during the dialog. Guard before the call (EA would first
+    //           create the child's SimDescription and leak it): EA's own failure path for this dialog,
+    //           OnAdoptionDialogFailure (the social worker leaves, no child). Household: emptypickendhh only.
+    //   site 4  MailboxWall.MoveIn (apartments): with no unused door EA reassigns a random assigned one; an apartment
+    //           with no door at all throws inside the move-in. Fix: no door for the household (the method's own
+    //           "nothing to assign" return, as for a virtual household); nothing was changed before the pick.
+    //   site 5  GhostHunter.GhostHunterJob.GetRandomRoomWithHiddenGhost: mJigs present but empty. Fix: the method's
+    //           own "no room" value (36863, its other return).
+    //   site 6  MovingSituation.CreateGoToLotWithFollowersInstance (from the Init / WaveFinished of its four child
+    //           situations): MovingSims empty. Fix at the callers: the moving situation exits, what EA's
+    //           OnParticipantDeleted does when the last mover goes.
+    //   site 7  FutureDescendantService.UpdateHouseholdHomeLot: Sims moved out of the chosen lot are each sent to a
+    //           random EP11 park / cafeteria / community centre; a world without one throws inside the loop, after the
+    //           move-out, and skips the descendant household's move-in. EA's null branch skips the visit; the hook
+    //           resumes after the loop: the lot EA chose (the one gone from its available lists) gets the descendant
+    //           household, its Sims are sent home and their mini descriptions get the lot (the method's last statements,
+    //           as calls; the method is not copied).
+    //
+    // Who: emptypickend acts for NPCs and Sim-less callbacks; household and selected Sims (adoption, the active
+    // household's move-in and moves, its ghost hunter, its Sims at the sandbox / nectar maker / buffet) only with
+    // emptypickendhh. Counters [7620] taken, [7621] left (off or gate), [7622] errors, [7623-7630] per site 0-7.
+    public static partial class Fixes
+    {
+        const BindingFlags kPeNested = BindingFlags.Public | BindingFlags.NonPublic;
+        static readonly MethodInfo sPeReward = typeof(PlayInSandJig.PlayInSand).GetMethod("GetRandomReward", kInstAll);
+        static readonly FieldInfo sPeSandbox = typeof(PlayInSandJig.PlayInSand).GetField("Sandbox", kInstAll);
+        static readonly Type sPeDine = typeof(ResortBuffetTable).GetNestedType("DineHere", kPeNested);
+        static readonly MethodInfo sPeAdoptFail = typeof(SocialWorkerAdoptionSituation.InstantiateNewKid).GetMethod("OnAdoptionDialogFailure", kInstAll);
+        static readonly MethodInfo sPeIsAdult = typeof(SocialWorkerSituation).GetMethod("IsAdultSimOnLot", kInstAll, null, new Type[] { typeof(GameObject) }, null);
+        static readonly FieldInfo sPeAdoptResult = typeof(SocialWorkerAdoptionSituation).GetField("mAdoptResult", kInstAll);
+        static readonly FieldInfo sPeUnused = typeof(MailboxWall).GetField("mUnusedDoors", kInstAll);
+        static readonly FieldInfo sPeAssigned = typeof(MailboxWall).GetField("mAssignedDoors", kInstAll);
+        static readonly FieldInfo sPeJigs = typeof(GhostHunter.GhostHunterJob).GetField("mJigs", kInstAll);
+        static readonly string[] kPeMoving = { "ActiveSimsMovingToNPCLot", "SomeActiveSimsMovingToActiveLot", "AllActiveSimsMovingToActiveLot", "NPCsMovingToActiveLot" };
+        static readonly string[] kPeLots = { "mAvailableRichLots", "mAvailableMiddleLots", "mAvailablePoorLots", "mAvailableUltraPoorLots" };
+        static string sPeMissing = "";
+
+        static void ApplyEmptyPickEnd()
+        {
+            Patch(typeof(NectarMaker.PredictComboEffectiveness), "Run", Type.EmptyTypes, typeof(EpeNectarHook), "RunHook", "RunOrig");
+            if (sPeReward == null || sPeSandbox == null) sPeMissing += "PlayInSand.GetRandomReward/Sandbox ";
+            else Patch(typeof(PlayInSandJig.PlayInSand), "GetBuriedObjectOrRandomReward", Type.EmptyTypes, typeof(EpeSandHook), "PickHook", "PickOrig");
+            if (sPeDine == null) sPeMissing += "ResortBuffetTable.DineHere ";
+            else Patch(sPeDine, "Run", Type.EmptyTypes, typeof(EpeDineHook), "RunHook", "RunOrig");
+            if (sPeAdoptFail == null || sPeIsAdult == null || sPeAdoptResult == null) sPeMissing += "adoption members ";
+            else Patch(typeof(SocialWorkerAdoptionSituation.InstantiateNewKid), "OnAdoptionDialogCompletion", new Type[] { typeof(Sim), typeof(float) }, typeof(EpeAdoptHook), "DoneHook", "DoneOrig");
+            if (sPeUnused == null || sPeAssigned == null) sPeMissing += "MailboxWall doors ";
+            else Patch(typeof(MailboxWall), "MoveIn", new Type[] { typeof(Household), typeof(bool) }, typeof(EpeMailboxHook), "MoveInHook", "MoveInOrig");
+            if (sPeJigs == null) sPeMissing += "GhostHunterJob.mJigs ";
+            else Patch(typeof(GhostHunter.GhostHunterJob), "GetRandomRoomWithHiddenGhost", Type.EmptyTypes, typeof(EpeGhostHook), "RoomHook", "RoomOrig");
+            for (int i = 0; i < kPeMoving.Length; i++)
+            {
+                Type t = typeof(MovingSituation).GetNestedType(kPeMoving[i], kPeNested);
+                if (t == null) { sPeMissing += "MovingSituation." + kPeMoving[i] + " "; continue; }
+                if (i == 0) Patch(t, "WaveFinished", new Type[] { typeof(Sim), typeof(float) }, typeof(EpeMoveWaveHook), "WaveHook", "WaveOrig");
+                else if (i == 1) Patch(t, "Init", new Type[] { typeof(MovingSituation) }, typeof(EpeMoveSomeHook), "InitHook", "InitOrig");
+                else if (i == 2) Patch(t, "Init", new Type[] { typeof(MovingSituation) }, typeof(EpeMoveAllHook), "InitHook", "InitOrig");
+                else Patch(t, "Init", new Type[] { typeof(MovingSituation) }, typeof(EpeMoveNpcHook), "InitHook", "InitOrig");
+            }
+            bool lotsOk = true;
+            foreach (string f in kPeLots) if (typeof(FutureDescendantService).GetField(f, kInstAll) == null) lotsOk = false;
+            if (!lotsOk) sPeMissing += "FutureDescendantService lot lists";
+            else Patch(typeof(FutureDescendantService), "UpdateHouseholdHomeLot", new Type[] { typeof(FutureDescendantService.FutureDescendantHouseholdInfo).MakeByRefType() }, typeof(EpeFutureHook), "UpdateHook", "UpdateOrig");
+            sPeMissing = sPeMissing.Trim();
+            if (sPeMissing.Length > 0) AppliedLog().Add("emptypickend: not found: " + sPeMissing);
+        }
+
+        // Take the site's outcome? (the exception shape was matched by the caller, `empty` is the list re-read now)
+        static bool PeTake(int site, bool playerSide, bool empty)
+        {
+            if (!empty) return false;
+            if (!EmptyPick2Core.Acts(ShortcutOn("emptypickend"), ShortcutOn("emptypickendhh"), playerSide)) { PatchCounters()[7621]++; return false; }
+            PatchCounters()[7620]++;
+            PatchCounters()[7623 + site]++;
+            return true;
+        }
+        static bool PeShape(Exception e, int kind) { return e != null && MissingEntryCore.Matches(kind, e.GetType().Name, e.Message); }
+        static bool PePlayer(Sim s) { return s != null && IsPlayerSim(s); }
+        static bool PeActiveHh(Household h) { return h != null && h == Household.ActiveHousehold; }
+
+        public class EpeNectarHook
+        {
+            public bool RunHook()
+            {
+                try { return RunOrig(); }
+                catch (Exception e)
+                {
+                    InteractionInstance me = (object)this as InteractionInstance;
+                    bool empty = false;
+                    try { NectarMaker t = me == null ? null : me.Target as NectarMaker; empty = t != null && t.Inventory.FindAll<Ingredient>(false).Count == 0; }
+                    catch (Exception) { PatchCounters()[7622]++; }
+                    if (!PeShape(e, MissingEntryCore.kListIndexZero) || !PeTake(0, me != null && PePlayer(me.InstanceActor as Sim), empty)) throw;
+                    return false;
+                }
+            }
+            public bool RunOrig() { return false; } // receives NectarMaker.PredictComboEffectiveness.Run
+        }
+
+        public class EpeSandHook
+        {
+            public GameObject PickHook()
+            {
+                try { return PickOrig(); }
+                catch (Exception e)
+                {
+                    InteractionInstance me = (object)this as InteractionInstance;
+                    bool empty = false;
+                    try { GameObject sb = sPeSandbox.GetValue(me) as GameObject; empty = sb != null && sb.Inventory.FindAll<GameObject>(true).Count == 0; }
+                    catch (Exception) { PatchCounters()[7622]++; }
+                    if (!PeShape(e, EmptyPick2Core.kEmpty) || !PeTake(1, me != null && PePlayer(me.InstanceActor as Sim), empty)) throw;
+                    return sPeReward.Invoke(me, null) as GameObject;  // EA's fallback right after the pick: a random reward
+                }
+            }
+            public GameObject PickOrig() { return null; } // receives PlayInSandJig.PlayInSand.GetBuriedObjectOrRandomReward
+        }
+
+        public class EpeDineHook
+        {
+            public bool RunHook()
+            {
+                try { return RunOrig(); }
+                catch (Exception e)
+                {
+                    InteractionInstance me = (object)this as InteractionInstance;
+                    bool empty = false;
+                    try
+                    {
+                        ResortBuffetTable t = me == null ? null : me.Target as ResortBuffetTable;
+                        empty = t != null && t.GetContainedObjectList<ServingContainerGroup>(ResortBuffetTable.kFoodSlots).Count == 0;
+                    }
+                    catch (Exception) { PatchCounters()[7622]++; }
+                    if (!PeShape(e, EmptyPick2Core.kEmpty) || !PeTake(2, me != null && PePlayer(me.InstanceActor as Sim), empty)) throw;
+                    return false;
+                }
+            }
+            public bool RunOrig() { return false; } // receives ResortBuffetTable.DineHere.Run
+        }
+
+        public class EpeAdoptHook
+        {
+            public void DoneHook(Sim actor, float x)
+            {
+                bool fail = false;
+                try
+                {
+                    SocialWorkerAdoptionSituation.InstantiateNewKid me = (object)this as SocialWorkerAdoptionSituation.InstantiateNewKid;
+                    SocialWorkerAdoptionSituation parent = me == null ? null : me.Parent;
+                    if (parent != null && !((AdoptReturnStructure)sPeAdoptResult.GetValue(parent)).mCancelled && me.Lot != null)
+                    {
+                        bool none = true;
+                        foreach (Sim s in me.Lot.GetObjects<Sim>())
+                            if ((bool)sPeIsAdult.Invoke(parent, new object[] { s })) { none = false; break; }
+                        fail = none && PeTake(3, true, true);  // always the household's adoption
+                    }
+                }
+                catch (Exception) { PatchCounters()[7622]++; fail = false; }
+                if (fail) { sPeAdoptFail.Invoke(this, new object[] { actor, x }); return; }  // EA's failure path of this dialog
+                DoneOrig(actor, x);
+            }
+            public void DoneOrig(Sim actor, float x) { } // receives SocialWorkerAdoptionSituation.InstantiateNewKid.OnAdoptionDialogCompletion
+        }
+
+        public class EpeMailboxHook
+        {
+            public void MoveInHook(Household household, bool isVirtual)
+            {
+                try { MoveInOrig(household, isVirtual); }
+                catch (Exception e)
+                {
+                    bool empty = false;
+                    try
+                    {
+                        System.Collections.ICollection unused = sPeUnused.GetValue(this) as System.Collections.ICollection;
+                        System.Collections.ICollection assigned = sPeAssigned.GetValue(this) as System.Collections.ICollection;
+                        empty = unused != null && assigned != null && unused.Count == 0 && assigned.Count == 0;
+                    }
+                    catch (Exception) { PatchCounters()[7622]++; }
+                    if (!PeShape(e, EmptyPick2Core.kEmpty) || !PeTake(4, PeActiveHh(household), empty)) throw;
+                }
+            }
+            public void MoveInOrig(Household household, bool isVirtual) { } // receives MailboxWall.MoveIn
+        }
+
+        public class EpeGhostHook
+        {
+            public int RoomHook()
+            {
+                try { return RoomOrig(); }
+                catch (Exception e)
+                {
+                    GhostHunter.GhostHunterJob me = (object)this as GhostHunter.GhostHunterJob;
+                    bool empty = false, player = true;
+                    try
+                    {
+                        System.Collections.ICollection jigs = sPeJigs.GetValue(me) as System.Collections.ICollection;
+                        empty = jigs != null && jigs.Count == 0;
+                        SimDescription owner = me != null && me.Occupation != null ? me.Occupation.OwnerDescription : null;
+                        player = owner == null || PePlayer(owner.CreatedSim) || owner.Household == Household.ActiveHousehold;
+                    }
+                    catch (Exception) { PatchCounters()[7622]++; }
+                    if (!PeShape(e, EmptyPick2Core.kEmpty) || !PeTake(5, player, empty)) throw;
+                    return 36863;  // the method's own "no room" return
+                }
+            }
+            public int RoomOrig() { return 0; } // receives GhostHunter.GhostHunterJob.GetRandomRoomWithHiddenGhost
+        }
+
+        // site 6: the four MovingSituation child callers share this catch
+        static bool PeMoveEnd(Exception e, MovingSituation parent, bool household)
+        {
+            bool empty = false;
+            try { empty = parent != null && (parent.MovingSims == null || parent.MovingSims.Count == 0); }
+            catch (Exception) { PatchCounters()[7622]++; }
+            if (!PeShape(e, EmptyPick2Core.kEmpty) || !PeTake(6, household, empty)) return false;
+            if (!parent.SituationExited) parent.Exit();  // EA's OnParticipantDeleted: no mover left -> Exit
+            return true;
+        }
+        static MovingSituation PeMoveParent(object child)
+        {
+            try { FieldInfo f = child.GetType().GetField("Parent", kInstAll | BindingFlags.FlattenHierarchy); return f == null ? null : f.GetValue(child) as MovingSituation; }
+            catch (Exception) { PatchCounters()[7622]++; return null; }
+        }
+
+        public class EpeMoveWaveHook
+        {
+            public void WaveHook(Sim s, float x)
+            {
+                try { WaveOrig(s, x); }
+                catch (Exception e) { if (!PeMoveEnd(e, PeMoveParent(this), true)) throw; }
+            }
+            public void WaveOrig(Sim s, float x) { } // receives MovingSituation.ActiveSimsMovingToNPCLot.WaveFinished
+        }
+        public class EpeMoveSomeHook
+        {
+            public void InitHook(MovingSituation parent)
+            {
+                try { InitOrig(parent); }
+                catch (Exception e) { if (!PeMoveEnd(e, parent, true)) throw; }
+            }
+            public void InitOrig(MovingSituation parent) { } // receives MovingSituation.SomeActiveSimsMovingToActiveLot.Init
+        }
+        public class EpeMoveAllHook
+        {
+            public void InitHook(MovingSituation parent)
+            {
+                try { InitOrig(parent); }
+                catch (Exception e) { if (!PeMoveEnd(e, parent, true)) throw; }
+            }
+            public void InitOrig(MovingSituation parent) { } // receives MovingSituation.AllActiveSimsMovingToActiveLot.Init
+        }
+        public class EpeMoveNpcHook
+        {
+            public void InitHook(MovingSituation parent)
+            {
+                try { InitOrig(parent); }
+                catch (Exception e) { if (!PeMoveEnd(e, parent, false)) throw; }
+            }
+            public void InitOrig(MovingSituation parent) { } // receives MovingSituation.NPCsMovingToActiveLot.Init
+        }
+
+        public class EpeFutureHook
+        {
+            public bool UpdateHook(ref FutureDescendantService.FutureDescendantHouseholdInfo household)
+            {
+                List<Lot> before = new List<Lot>();
+                try
+                {
+                    foreach (string f in kPeLots)
+                    {
+                        List<Lot> l = typeof(FutureDescendantService).GetField(f, kInstAll).GetValue(this) as List<Lot>;
+                        if (l != null) before.AddRange(l);
+                    }
+                }
+                catch (Exception) { PatchCounters()[7622]++; before = null; }
+                try { return UpdateOrig(ref household); }
+                catch (Exception e)
+                {
+                    Lot lot = null;
+                    bool empty = false;
+                    try
+                    {
+                        List<CommercialLotSubType> kinds = new List<CommercialLotSubType>(new CommercialLotSubType[] {
+                            CommercialLotSubType.kEP11_CommunityLivingCenter, CommercialLotSubType.kEP11_RecreationPark, CommercialLotSubType.kEP11_Cafeteria });
+                        List<Lot> visit = LotManager.GetCommercialLots(kinds);
+                        empty = visit == null || visit.Count == 0;
+                        if (empty && before != null)
+                        {
+                            List<Lot> now = new List<Lot>();
+                            foreach (string f in kPeLots)
+                            {
+                                List<Lot> l = typeof(FutureDescendantService).GetField(f, kInstAll).GetValue(this) as List<Lot>;
+                                if (l != null) now.AddRange(l);
+                            }
+                            foreach (Lot b in before) if (!now.Contains(b)) { lot = b; break; }  // the one EA took
+                        }
+                    }
+                    catch (Exception) { PatchCounters()[7622]++; lot = null; }
+                    Household dh = household == null ? null : household.DescendantHousehold;
+                    if (!PeShape(e, EmptyPick2Core.kEmpty) || lot == null || !PeTake(7, PeActiveHh(dh), empty)) throw;
+                    if (dh == null) return false;
+                    lot.MoveIn(dh);
+                    foreach (SimDescription d in dh.AllSimDescriptions)
+                    {
+                        d.SendSimHome();
+                        MiniSimDescription mini = d.GetMiniSimDescription();
+                        if (mini != null) mini.LotHomeId = lot.LotId;
+                    }
+                    return true;
+                }
+            }
+            public bool UpdateOrig(ref FutureDescendantService.FutureDescendantHouseholdInfo household) { return false; } // receives FutureDescendantService.UpdateHouseholdHomeLot
+        }
+    }
+}

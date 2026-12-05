@@ -640,6 +640,7 @@ namespace Ts3Fixes
             ApplyEmptyPick2();    // docs/957 (EmptyPick2.cs): emptypick2 / emptypick2hh, empty picks EA null-checks end on its null path (swaps Violin.Serenade.PerformSetup, PingPongTable.PlayPingPong.Run, UnderwaterCave.WoohooInCave.Run, PetBed.SnugglePetPicker.Run, DrillHole.TriggerConvictEscape), off by default
             ApplyOldSib1205();    // docs/986 (OldSib1205.cs): gnomegrabwalk (swaps MagicGnomeBase.GrabAngryGnome.Run/Cleanup), snoopleak (PrivateEyeInteractions.SnoopForClues.Run/Cleanup), household gate oldsibhh, disposebase2 (MosquitoRepellent / FVShoppingRegister / ClothingPedestal / PetBowlBottomless.Dispose), all off by default
             ApplySib3Fix1205();   // docs/926 (Sib3Fix1205.cs): gypsyfishpick (swaps GypsyCaravan.GetRandomItem(Sim)), relicregalarm (RelicStoreRegister.Dispose), crowdendalarm (CrowdMonster.ProcessEvent), bowlcosmicalarm (BowlingLane.StopTimers), all off by default
+            ApplyFvStandPick(); ApplyMissingKeyRemove(); ApplyEmptyListGuard(); ApplyEmptyPickEnd();  // docs/929: fvstandpick, missingkeyremove, emptylistguard, emptypickend / emptypickendhh (leads of docs/926 and docs/957)
             ApplySib1205();       // docs/982 (Sib1205.cs): portalbeamgone (swaps AncientPortal.CatchABeam.Cleanup), waterjumpgone (WaterJump.Drink / MountedDrink.Cleanup), watchfirefail (FireSource.WatchFire.Run), household gate sibstalehh, all off by default
             ApplyActDelay();      // ActDelay.cs (docs/684): actdelay probe, pass-through (off)
             try { Alloc87Sync(); } catch (Exception) { }  // docs/625: before any save loads, when the tuning turns them on
@@ -1885,7 +1886,8 @@ namespace Ts3Fixes
         // [7440-7442] gnomegrabwalk, [7443-7446] snoopleak, [7447-7449] disposebase2 (OldSib1205.cs, docs/986). 7450-7479 spare (post/oldsib-1205).
         // [7560-7561] gypsyfishpick, [7563-7565] relicregalarm, [7566-7568] crowdendalarm, [7569-7571] bowlcosmicalarm (Sib3Fix1205.cs, docs/926). 7562, 7572-7599 spare (post/sib3-1205).
         // [7480-7488] emptypick2 (EmptyPick2.cs, docs/957): ended on EA's null path / left (off or gate) / errors / per site 0-5. 7489-7519 spare (post/emptypick-1205).
-        const int kCounterSlots = 7600;  // 5220-5227 rhimportcache (#819, docs/692); 5310-5319 dnpsubjzero (#832, docs/695); 5124-5127, 5140-5141 owresethidden (#806, below 5260), 5128-5139 rhexitshare (#805); 5260: followveh 5250-5259 (post/followveh-1202); 4960 from #752 (nextplan 4940-4959); 5110: doorseat 4980-4999, sinkfree 5000-5019 and 5080-5089, seatclash 5020-5039, fridgeshare 5040-5059, mopclaim 5060-5079, familybath 5090-5099, cleandefer 5100-5109 (other branches)
+        // [7600-7602] fvstandpick, [7605-7609] missingkeyremove, [7612-7618] emptylistguard, [7620-7630] emptypickend (docs/929). 7603-7604, 7610-7611, 7619, 7631-7659 spare (post/leadfix-1205).
+        const int kCounterSlots = 7660;  // 5220-5227 rhimportcache (#819, docs/692); 5310-5319 dnpsubjzero (#832, docs/695); 5124-5127, 5140-5141 owresethidden (#806, below 5260), 5128-5139 rhexitshare (#805); 5260: followveh 5250-5259 (post/followveh-1202); 4960 from #752 (nextplan 4940-4959); 5110: doorseat 4980-4999, sinkfree 5000-5019 and 5080-5089, seatclash 5020-5039, fridgeshare 5040-5059, mopclaim 5060-5079, familybath 5090-5099, cleandefer 5100-5109 (other branches)
         // [5090-5099] familybath (FamilyBath.cs, docs/686 §44; reserved 2026-11-27): household members let in / would / joined Sim accepted /
         // modest / not family / door locked by the player / let in on screen / errors / lines / planner asks answered open.
         // [4590-4595] readwalk (ReadWalk.cs, docs/686 §22): walks to the sit slot instead of the 3-5 m walk / while the child gets in / would, off /
@@ -2429,6 +2431,11 @@ namespace Ts3Fixes
                 case "bowlcosmicalarm": return Instantiator.kBowlCosmicAlarm;  // Sib3Fix1205.cs (docs/926): BowlingLane.StopTimers removes the cosmic alarms from the lot's manager (EA: Global, no-op; every lane reset adds a pair)
                 case "emptypick2": return Instantiator.kEmptyPick2;  // EmptyPick2.cs (docs/957): an empty pick EA null-checks right after ends on EA's null path instead of resetting the Sim, NPCs
                 case "emptypick2hh": return Instantiator.kEmptyPick2Hh;  // household gate of emptypick2
+                case "fvstandpick": return Instantiator.kFvStandPick;  // FvStandPick.cs (docs/929): NPC buys at a fruit-and-vegetable stand can pick its first item (EA: index 0 never bought)
+                case "missingkeyremove": return Instantiator.kMissingKeyRemove;  // MissingKeyRemove.cs (docs/929): relationship pair / daycare child / service assignment removal with the entry already gone ends in EA's end state, no KeyNotFoundException
+                case "emptylistguard": return Instantiator.kEmptyListGuard;  // EmptyListGuard.cs (docs/929): shoo with nobody, bowling turn on an emptied lane, telescope chances under 100, professor / grouping list nulled
+                case "emptypickend": return Instantiator.kEmptyPickEnd;  // EmptyPickEnd.cs (docs/929): eight empty random picks with no null test end cleanly (NPCs)
+                case "emptypickendhh": return Instantiator.kEmptyPickEndHh;  // household gate of emptypickend
                 case "sibstalehh": return Instantiator.kSibStaleHh;  // household gate of portalbeamgone, waterjumpgone and watchfirefail
                 case "nearestlotlazy": return Instantiator.kNearestLotLazy;  // NearestLot.cs (docs/677): GetNearestLot tests the nearest lots first, on
                 case "stucktaskflag": return Instantiator.kStuckTaskFlag;  // docs/662 �2: the stuck check's flag per task (FewerPlans.cs), on

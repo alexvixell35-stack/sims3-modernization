@@ -183,8 +183,11 @@ namespace Ts3Fixes
                 case "elevatorlightrig": return EpLive(typeof(ElrHook), 3, "sErAssigned", sErAssigned, null);
                 case "elevatorresetriders": return EpLive(typeof(BErHook), 1);
                 case "elevatorridertimeout": return EpLive(typeof(BE2Hook), 1, "sErAssigned", sErAssigned, null);
+                case "emptylistguard": return EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(ElBowlHook), 0, "sElBowlers", sElBowlers, null, "sElRestart", sElRestart, null, "sElCurrent", sElCurrent, null), EpLive(typeof(ElGroupHook), 0, "sElParticipants", sElParticipants, null)), EpLive(typeof(ElProfHook), 0)), EpLive(typeof(ElScopeHook), 0, "sElChances", sElChances, null, "sElChances", sElChances, "static")), EpLive(typeof(ElShooHook), 1));
                 case "emptypick2": return EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(Ep2CaveHook), 0), EpLive(typeof(Ep2ConvictHook), 1)), EpLive(typeof(Ep2PingPongHook), 0)), EpLive(typeof(Ep2SerenadeHook), 0)), EpLive(typeof(Ep2SnuggleHook), 0));
                 case "emptypick2hh": return EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(Ep2CaveHook), 0), EpLive(typeof(Ep2ConvictHook), 1)), EpLive(typeof(Ep2PingPongHook), 0)), EpLive(typeof(Ep2SerenadeHook), 0)), EpLive(typeof(Ep2SnuggleHook), 0));
+                case "emptypickend": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(EpeAdoptHook), 0, "sPeAdoptResult", sPeAdoptResult, null, "sPeIsAdult", sPeIsAdult, 1, "sPeAdoptFail", sPeAdoptFail, 2), EpLive(typeof(EpeDineHook), 0)), EpLive(typeof(EpeFutureHook), 0)), EpLive(typeof(EpeGhostHook), 0, "sPeJigs", sPeJigs, null)), EpLive(typeof(EpeMailboxHook), 0, "sPeUnused", sPeUnused, null, "sPeAssigned", sPeAssigned, null)), EpLive(typeof(EpeMoveAllHook), 0)), EpLive(typeof(EpeMoveNpcHook), 0)), EpLive(typeof(EpeMoveSomeHook), 0)), EpLive(typeof(EpeMoveWaveHook), 0)), EpLive(typeof(EpeNectarHook), 1)), EpLive(typeof(EpeSandHook), 0, "sPeSandbox", sPeSandbox, null, "sPeReward", sPeReward, 0));
+                case "emptypickendhh": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(EpeAdoptHook), 0, "sPeAdoptResult", sPeAdoptResult, null, "sPeIsAdult", sPeIsAdult, 1, "sPeAdoptFail", sPeAdoptFail, 2), EpLive(typeof(EpeDineHook), 0)), EpLive(typeof(EpeFutureHook), 0)), EpLive(typeof(EpeGhostHook), 0, "sPeJigs", sPeJigs, null)), EpLive(typeof(EpeMailboxHook), 0, "sPeUnused", sPeUnused, null, "sPeAssigned", sPeAssigned, null)), EpLive(typeof(EpeMoveAllHook), 0)), EpLive(typeof(EpeMoveNpcHook), 0)), EpLive(typeof(EpeMoveSomeHook), 0)), EpLive(typeof(EpeMoveWaveHook), 0)), EpLive(typeof(EpeNectarHook), 1)), EpLive(typeof(EpeSandHook), 0, "sPeSandbox", sPeSandbox, null, "sPeReward", sPeReward, 0));
                 case "errortraploop": return EpLive(typeof(ErrorTrapLoopHook), 1);
                 case "etderefdiag": return EpLive(typeof(EtdHook), 1);
                 case "eventcost": return EpLive(typeof(EcHook), 1);
@@ -238,6 +241,7 @@ namespace Ts3Fixes
                 case "fridgetestnull": return EpLive(typeof(BFtHook), 1);
                 case "frolicexit": return EpLive(typeof(B12FeHook), 1, "sFeSustained", sFeSustained, typeof(long));
                 case "frontstageowner": return EpLive(typeof(FrontStageOwnerHook), 1);
+                case "fvstandpick": return EpLive(typeof(FvStandHook), 1, "sFvList", sFvList, null, "sFvOwner", sFvOwner, 1);
                 case "genealogycycle": return EpLive(typeof(GgHook), 4, "sGgAnc", sGgAnc, null);
                 case "geniebanish": return EpLive(typeof(GbHook), 0);
                 case "ghostspawnargs": return EpLive(typeof(GsHook), 1);
@@ -329,6 +333,7 @@ namespace Ts3Fixes
                 case "midlifeuiending": return EpLive(typeof(BMuHook), 1, "sMuOwner", sMuOwner, null, "sMuLength", sMuLength, typeof(float), "sMuLength", sMuLength, "static", "sMcDate", sMcDate, null);
                 case "midlifewishsave": return EpLive(typeof(BMcHook), 2, "sMcWishes", sMcWishes, typeof(uint), "sMcDate", sMcDate, null, "sMcWishes", sMcWishes, null);
                 case "minihomelot": return EpLive(typeof(MiniHomeLotHook), 1);
+                case "missingkeyremove": return EpJoin(EpJoin(EpLive(typeof(MkDaycareHook), 0, "sMkDaycare", sMkDaycare, null), EpLive(typeof(MkRelHook), 1)), EpLive(typeof(MkServiceHook), 0, "sMkAssigned", sMkAssigned, null, "sMkCreated", sMkCreated, null));
                 case "mooddrift": return EpLive(typeof(MdHook), 1, "sMdTarget", sMdTarget, null, "sMdValues", sMdValues, null);
                 case "mooddriftnoalloc": return EpLive(typeof(MdHook), 1, "sMdTarget", sMdTarget, null, "sMdValues", sMdValues, null);
                 case "moodidleflavor": return EpLive(typeof(BMiHook), 1);

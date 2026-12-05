@@ -1,0 +1,68 @@
+# 929: the leads of docs/926 and docs/957 fixed (missing entries, empty lists, empty picks)
+
+2026-12-05. Branch `post/leadfix-1205`, on `post/sib3-1205` (#947) merged with `post/emptypick-1205` (#946). Four new
+switches, all default off, built from code, **not yet run in game**. Offline self-check: `node tools/selftest/missingentry/run.ts`
+(76 checks). Harness check: `MissingEntryCheck <switch> run|result` (repros.json `missingentry-check`). Counters 7600-7659
+(docs/registry.md).
+
+No EA method is copied. Each fix uses one of the project's existing techniques: a guard before EA's call that takes
+EA's own end or fail path, a catch at the exact site that resumes on EA's own null path, or fixing the input for the
+duration of EA's call (gypsyfishpick's technique). Line numbers are of the decompiled source; nothing decompiled is in git.
+
+## 1. fvstandpick (lead of docs/926 RANDINCL)
+
+`FVShoppingRegister.AutonomousBuyItem` draws `r = GetInt(Count)` (0..Count inclusive) and buys `list[r - 1]` only if
+`r - 1 > 0`: item 0 is never bought by NPCs and a one-item stand never sells. Fix (input): an inert pad entry at index 0
+for the call, so the real items sit at 1..Count, each bought on exactly one draw (self-check for 1..30 items). EA's
+remove-by-reference never touches the pad; it is removed in a finally. If EA has not built the list yet, the stand's own
+`ItemDictionary` builds it first (EA calls it at that point anyway). Skip chance per attempt is 2/(n+2) instead of EA's
+1/(n+1) (EA's -1 draw and the pad). No hh variant: only NPC buyers run this method.
+
+## 2. missingkeyremove (leads of docs/926 DICTINDEX)
+
+| Site | Bug | Fix |
+|---|---|---|
+| `Relationship.RemoveRelationship` (1593) | `sAllRelationships[A]` / `[B]` throw when a side has no table; a throw on A's side keeps B's entry | guard (relremovesafe's mechanism, new switch so the measured relremovesafe is unchanged): with a side missing, the pair is removed from the side(s) that have a table |
+| `DaycareWorkdaySituation.RemovePerson` (435) | `mChildMonitors[id]` throws on a child removed twice, skipping the "no child left: Exit" step | catch-and-resume: id absent before the call + KeyNotFoundException: the hook runs that last step |
+| `Service.OnAssignmentFinished` (685) | `mCreatedSims[desc]` throws for a Sim already dropped; later Sims keep stale assignments | input: those assignment entries are removed before EA's loop (EA's own first step for them) |
+| `SimDescriptionCore.RemoveSpecialOutfit` (1399) | not a bug | EA tests `HasSpecialOutfit` (ContainsKey) first; the walker missed it |
+
+## 3. emptylistguard (leads of docs/926 ZERODIV, TABLEINDEX, LAZYNULL)
+
+| Site | Fix |
+|---|---|
+| `Posture.FindAveragePosition` (350), only caller `Sim.StandingPosture.Shoo` | an empty or null list returns before the turn and the shoo animation (NaN turn target otherwise). All 8 callers traced pass non-empty lists: defensive. |
+| `BowlingLane.EndBowlerTurn` (1063) | bowler list empty: EA's "nobody bowling" state (`mCurrentSimID = 0`, as `RemoveBowler`; restart flag cleared, EA's first step), the Sim's bowling ends with ExitReason.Finished instead of a DivideByZeroException reset |
+| `Telescope.GetReacionIndex` (1432) | the [Tunable] chances padded for the call to 4 entries summing to 100 (the last takes the remainder, the fallback's evident intent); EA's shipped 25/25/25/25 is left alone, so this only matters with changed tuning |
+| `AcademicCareer.SetNewProfessor` (1480) | `sAcademicSims` null: an empty list for the call (EA's lazy-create value), back to null after if still empty |
+| `GroupingSituation.OnParticpantAdded` (937) | catch-and-resume: NullReferenceException with `mParticipants` null now ends the method (its last statement is the loop over participants) |
+
+## 4. emptypickend / emptypickendhh (leads of docs/957 §4.3)
+
+| Site | Outcome taken | Why |
+|---|---|---|
+| 0 `NectarMaker.PredictComboEffectiveness.Run` (`list[0]`) | Run returns false (Cleanup ends commodity updates and standard entry) | EA's null branch would show "just one fruit" for an empty barrel; ending is the sensible "nothing to predict" |
+| 1 `PlayInSand.GetBuriedObjectOrRandomReward` | EA's own fallback right after: `GetRandomReward()` | exact EA null path |
+| 2 `ResortBuffetTable.DineHere.Run` | Run returns false; nobody is pushed (the throw comes before the first push) | no food, nobody sent to the table |
+| — `ResortBuffetTable.ConsumeMoreFood` and our copy in `EpBatch1aLogic.cs` | no change | our `buffetemptypick` already draws only among tables holding servings, in the same frame; no bug in our copy |
+| 3 `SocialWorkerAdoptionSituation.InstantiateNewKid.OnAdoptionDialogCompletion` | guard before the call: EA's `OnAdoptionDialogFailure` (the worker leaves) | EA would first create the child's SimDescription and leak it; hh only |
+| 4 `MailboxWall.MoveIn` | return with no door (nothing changed before the pick) | the method's own "nothing to assign" return |
+| 5 `GhostHunter.GhostHunterJob.GetRandomRoomWithHiddenGhost` | the method's own "no room" value 36863 | exact EA alternative return |
+| 6 `MovingSituation.CreateGoToLotWithFollowersInstance` (four child Init / WaveFinished callers) | the moving situation exits | what EA's `OnParticipantDeleted` does when the last mover goes |
+| 7 `FutureDescendantService.UpdateHouseholdHomeLot` | resume after the visit loop: the lot EA chose (the one gone from its available lists) gets the descendant household, Sims sent home, mini descriptions get the lot | EA's null branch only skips the visit; the move-in after the loop is the method's purpose. The resume calls the same five public members as EA's last statements; it is the one fix that re-expresses EA statements (as calls), noted here plainly |
+| — `ParentsLeavingTownSituation` (lead 2) | no fix | traced: `OnParticipantDeleted` -> `ParentsNeedToReturn` first calls `RemoveAlarms` (reminder, early-return and police alarms, the only `GetAnOwnerTeen` / `mTeens[0]` users) and `ParentsAreBack` never picks a teen; no reachable empty pick found |
+
+Gate: emptypickend acts for NPCs and Sim-less callbacks; household / selected Sims (and the active household's mailbox,
+moves, ghost hunter, adoption) only with emptypickendhh.
+
+## 5. Siblings
+
+All shapes came from the existing walkers (tools/static/sib-shapes, docs/926 and docs/957 rules), which already ran over
+the whole decompiled tree and mods/. One extra grep for the FV stand draw (`GetInt(x.Count) - 1`) finds only that site
+(`OccultGenie` 404 is geniebanish, already fixed).
+
+## 6. Proof status
+
+Built (clang-free managed build, Roslyn), refs-resolve-check 0 unresolved / 0 missing members against the game
+assemblies, self-check 76/76, swap-stack-audit / fix-repro-check / proven-fixes / interaction-sweep self-check pass.
+Not yet run in game; no forced in-world repro (each site needs an emptied list or a double removal), so no spool job.
