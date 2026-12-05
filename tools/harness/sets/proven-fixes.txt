@@ -182,3 +182,5 @@
 #   watchdogocean watchdogfailcap
 # docs/575 §8-9 (PR #614): busyflagreset, dollhouseslots, default off, built, not proven in game yet:
 #   busyflagreset dollhouseslots
+# docs/598 §6.3 (PR #619): travelcarnew, default off, built, not proven in game yet:
+#   travelcarnew
