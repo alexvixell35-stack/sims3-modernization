@@ -154,6 +154,7 @@ const LOCAL_ONLY: Record<string, { why: string; needs?: string }> = {
   'tools/selftest/autlocalprobe/run.ts': CSC,
   'tools/selftest/autshadowlocal/run.ts': CSC,
   'tools/selftest/npcdriverpool/run.ts': CSC,
+  'tools/selftest/npcpop/run.ts': CSC,
   'tools/selftest/bookcarry/run.ts': CSC,
   'tools/selftest/bookhand/run.ts': CSC,
   'tools/selftest/weddingcleanup/run.ts': CSC,

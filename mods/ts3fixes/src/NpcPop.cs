@@ -48,13 +48,16 @@ namespace Ts3Fixes
         {
             // Each swap goes in only when one of its own switches is True in the package (as portalask / handoffwake): with
             // every switch off nothing here is patched and the DoorGen hooks do no dedup reads (sNpDedupWork false).
-            // tools/selftest/npcpop checks this source gate.
+            // tools/selftest/npcpop checks this source gate. Called from ApplyTuned: in Apply (static constructor) every
+            // switch still reads its C# default, so an --on package patched nothing (docs/124 17.8).
             sNpDedupWork = Instantiator.kDoorBumpDedup || Instantiator.kNpcPopCensus;
             if (Instantiator.kSendHomeNull || Instantiator.kSendHomeNullHousehold) Patch(typeof(SimDescription), "SendSimHome", Type.EmptyTypes, typeof(NpcPopSendHook), "SendHook", "SendOrig");
             if (Instantiator.kNpcPopCensus) Patch(typeof(Role), "CreateRole", new Type[] { typeof(RoleData), typeof(SimDescription), typeof(Sims3.Gameplay.Interfaces.IRoleGiver) }, typeof(NpcPopRoleHook), "CreateHook", "CreateOrig");
             if (Instantiator.kNpcPopCensus) Patch(typeof(Role), "RemoveSimFromRole", Type.EmptyTypes, typeof(NpcPopRoleHook), "RemoveHook", "RemoveOrig");
             if (Instantiator.kNpcPopCensus) Patch(typeof(RoleManagerTask), "AddMoreInWorldSims", Type.EmptyTypes, typeof(NpcPopTaskHook), "AddHook", "AddOrig");
             if (Instantiator.kNpcPopCensus || Instantiator.kInstNullGuard) Patch(typeof(SimDescription), "Instantiate", new Type[] { typeof(Vector3), typeof(ResourceKey), typeof(bool), typeof(bool) }, typeof(NpcPopInstHook), "InstHook", "InstOrig");
+            if (Instantiator.kSendHomeNull || Instantiator.kSendHomeNullHousehold) TunedLog("kSendHomeNull", EpSwapCount(typeof(NpcPopSendHook)) > 0, "sendhomenull hook");
+            if (Instantiator.kNpcPopCensus) TunedLog("kNpcPopCensus", EpSwapCount(typeof(NpcPopRoleHook)) > 1 && EpSwapCount(typeof(NpcPopTaskHook)) > 0 && EpSwapCount(typeof(NpcPopInstHook)) > 0, "npcpopcensus hooks");
             ApplyNpcPop2();  // NpcPop2.cs: instnullguard, servicesloopguard, servicerobotnull
         }
 
