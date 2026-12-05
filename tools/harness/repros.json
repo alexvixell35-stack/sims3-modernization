@@ -189533,6 +189533,25 @@
           "reload": true
         },
         "waitS": 20,
+        "until": {
+          "cmd": "game_state",
+          "all": [
+            {
+              "path": "in_world",
+              "equals": true
+            },
+            {
+              "path": "load_file",
+              "equals": "FS12-Load.sims3"
+            },
+            {
+              "path": "sub_state",
+              "equals": "LiveModeState"
+            }
+          ],
+          "everyS": 5,
+          "maxS": 300
+        },
         "note": "world load: FsStart + FsvLoad under the loading screen"
       },
       {
