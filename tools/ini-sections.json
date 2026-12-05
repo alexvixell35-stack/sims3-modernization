@@ -133,5 +133,6 @@
  "AdaptDiag": ["adaptdiag.cpp"],
  "ImageGuard": ["imgguard.cpp"],
  "DirWatchGuard": ["dirwatch.cpp"],
- "LodDrain": ["thumbstall.cpp"]
+ "LodDrain": ["thumbstall.cpp"],
+ "LodPrefetch": ["thumbstall.cpp"]
 }

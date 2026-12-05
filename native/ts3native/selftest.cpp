@@ -15437,6 +15437,7 @@ int main(int argc, char** argv) {
     TestOutfitFirstPick();
     TestTsCallBytes();       // per-build rel32 in the pick / outfit-swap check bytes
     TestLodDrain();          // docs/883
+    TestLodPrefetch();       // docs/884
     TestCombasePattern();
     TestWrapper();
     puts("selftest ok");

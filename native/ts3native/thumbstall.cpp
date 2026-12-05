@@ -755,6 +755,157 @@ static void ApplyLodDrain(const wchar_t* ini) {
         "time slice x%d, at most %d, while the SimService ready list holds >= %d jobs)", LD_CALL_AT + 1, g_ldMode, g_ldFactor, g_ldMax, g_ldReady);
 }
 
+// ---- [LodPrefetch] (docs/884, 2026-12-01). Off by default. ----
+// The LOD build job a Sim waits for (docs/883) spends its time in state 11 (0x5EBC50) waiting for its part textures. State 10
+// (0x5F12E9) makes the job's texture compositors, one per composited map (flags 4 = diffuse, 8 = specular; both for the LODs
+// flagged in 0x1155BF4), into the job's vector +0x24 through 0x5DC800 [verified disassembly]. State 11 then works them in
+// order and asks for a compositor's input textures (0x5FB890(1, 1, job +0x10): one async request per part texture, type
+// 0x00B2D882, through [0x11D3C84] +0x34) only when that compositor's turn comes, so the specular set starts to load after the
+// diffuse set has loaded and been composited. EA's other compositor set-up (0x5E0010) asks for every compositor's
+// textures right after 0x5DC800 [verified disassembly]; Mode 2 does the same for the SimService job: right after 0x5DC800
+// returns, each compositor of the job's vector that has not asked yet (+0x96 loaded, +0x97 asked: both clear) asks with the
+// arguments state 11 would pass (1, 1, job +0x10). Same compositors, same textures, same order of compositing and the same
+// build slot; the later ones' loads run while the first one waits. State 11 then finds them asked or loaded (its own
+// branches for +0x97 / +0x96). Mode 1 measures only. Both log "lodprefetch:" once a minute: jobs set up, compositors per
+// job, compositors asked early, and how many were already loaded or asked.
+// Steps=1 (both modes) also counts the TextureCompositorQueue's composite steps: its run 0x608270 calls 0x5FDEF0 once per
+// step at 0x6082F8 (re-pointed at LpStep, which calls it unchanged) and leaves its loop on 2 / 3 (wait), drops the entry
+// on 4 and goes on on 0 / 1 until its time slice ends (docs/884 §2: a composite spans many frames). Logged: steps per
+// return value, step ms avg / max, steps of 5 ms or more.
+// The call at 0x5F130D (mov ecx,[esi+20h]; push edx; push 1Fh; push eax; lea eax,[esi+24h]; push eax; call 0x5DC800,
+// 16 bytes from 0x5F1302, this build's rel32) is re-pointed; anything else there = SKIP. Steps: 14 bytes from 0x6082F2
+// (add esi,4; push esi; mov ecx,edi; call 0x5FDEF0; cmp eax,2), else that part alone is SKIPped.
+//   Enabled=0  1 = install;  Mode=2 (1 measure, 2 ask early);  Max=4 (compositors asked early per job, 1-8);  Steps=1
+static const DWORD LP_SITE = TS3A(0x005F1302), LP_SETUP = TS3A(0x005DC800), LP_ASK = TS3A(0x005FB890);
+static const u8 kLpSite[16] = {0x8B, 0x4E, 0x20, 0x52, 0x6A, 0x1F, 0x50, 0x8D, 0x46, 0x24, 0x50, 0xE8, 0xEE, 0xB4, 0xFE, 0xFF};
+static void LpSiteBytes(u8 out[16]) { TsCallBytes(out, kLpSite, 16, 12, LP_SETUP, LP_SITE + 16); }
+static const DWORD LP_STEP_SITE = TS3A(0x006082F2), LP_STEP = TS3A(0x005FDEF0);
+static const u8 kLpStepSite[14] = {0x83, 0xC6, 0x04, 0x56, 0x8B, 0xCF, 0xE8, 0xF3, 0x5B, 0xFF, 0xFF, 0x83, 0xF8, 0x02};
+static void LpStepBytes(u8 out[14]) { TsCallBytes(out, kLpStepSite, 14, 7, LP_STEP, LP_STEP_SITE + 11); }
+// 0x5FDEF0: thiscall on a compositor: (queue entry + 4), ret 4; 0 / 1 = go on, 2 / 3 = wait, 4 = finished or failed
+typedef int(__fastcall* LpStepFn)(void* comp, void* edx, void* entry);
+static LpStepFn g_lpStepOrig = (LpStepFn)(uintptr_t)LP_STEP;  // selftest: its own
+static bool g_lpStepInstalled;
+static LONG g_lpSteps[6], g_lpStepSlow;  // per return value 0-4, [5] other; steps of 5 ms or more
+static double g_lpStepMs, g_lpStepMax;
+static LARGE_INTEGER g_lpFreq;
+// 0x5DC800: thiscall on the job's builder (+0x20): (vector*, map flags, group 0x1F, priority), ret 10h
+typedef void(__fastcall* LpSetupFn)(void* builder, void* edx, void* vec, int flags, int group, int prio);
+// 0x5FB890: thiscall on a compositor: (1, 1, priority), ret 0Ch; returns at once when +0x96 or +0x97 is set
+typedef void(__fastcall* LpAskFn)(void* comp, void* edx, int a, int b, int prio);
+static LpSetupFn g_lpSetupOrig = (LpSetupFn)(uintptr_t)LP_SETUP;  // selftest: its own
+static LpAskFn g_lpAsk = (LpAskFn)(uintptr_t)LP_ASK;
+static int g_lpMode, g_lpMax = 4;
+static bool g_lpInstalled;
+static LONG g_lpJobs, g_lpComp[4], g_lpAsked, g_lpReady, g_lpFault;  // g_lpComp: jobs with 0, 1, 2, 3+ compositors
+static DWORD g_lpSumAt;
+static void LpSummary(DWORD now) {
+    const LONG st = g_lpSteps[0] + g_lpSteps[1] + g_lpSteps[2] + g_lpSteps[3] + g_lpSteps[4] + g_lpSteps[5];
+    if (g_lpJobs || st)
+        Log("lodprefetch: mode %d, jobs %ld (compositors 0/1/2/3+: %ld/%ld/%ld/%ld), asked early %ld, already loaded or asked %ld%s; "
+            "composite steps %ld (returned 0/1/2/3/4/other: %ld/%ld/%ld/%ld/%ld/%ld), step ms avg %.2f max %.1f, >= 5 ms %ld",
+            g_lpMode, g_lpJobs, g_lpComp[0], g_lpComp[1], g_lpComp[2], g_lpComp[3], g_lpAsked, g_lpReady, g_lpFault ? ", FAULT" : "",
+            st, g_lpSteps[0], g_lpSteps[1], g_lpSteps[2], g_lpSteps[3], g_lpSteps[4], g_lpSteps[5], st ? g_lpStepMs / st : 0.0,
+            g_lpStepMax, g_lpStepSlow);
+    g_lpJobs = g_lpAsked = g_lpReady = g_lpStepSlow = 0;
+    memset(g_lpComp, 0, sizeof(g_lpComp));
+    memset(g_lpSteps, 0, sizeof(g_lpSteps));
+    g_lpStepMs = g_lpStepMax = 0;
+    g_lpSumAt = now;
+}
+// After EA's set-up: count the job's compositors and (Mode 2) ask for the textures of each one that has not asked yet.
+// The vector is EA's (begin +0, end +4, pointers); main thread, inside SimService_Update, as state 11 will be.
+static void LpAfter(void* vec, int prio) {
+    __try {
+        u8* const* const b = *(u8* const* const*)vec;
+        u8* const* const e = *(u8* const* const*)((u8*)vec + 4);
+        const int n = (b && e >= b && e - b < 64) ? (int)(e - b) : 0;
+        g_lpJobs++;
+        g_lpComp[n < 3 ? n : 3]++;
+        int asked = 0;
+        for (int i = 0; i < n; i++) {
+            u8* const c = b[i];
+            if (!c) continue;
+            if (c[0x96] || c[0x97]) { g_lpReady++; continue; }
+            if (g_lpMode != 2 || asked >= g_lpMax) continue;
+            g_lpAsk(c, 0, 1, 1, prio);
+            asked++;
+        }
+        g_lpAsked += asked;
+    } __except (EXCEPTION_EXECUTE_HANDLER) { g_lpFault++; }
+}
+static void __fastcall LpSetup(void* builder, void* edx, void* vec, int flags, int group, int prio) {
+    g_lpSetupOrig(builder, edx, vec, flags, group, prio);
+    if (g_lpMode) LpAfter(vec, prio);
+    const DWORD now = GetTickCount();
+    if (now - g_lpSumAt >= 60000) LpSummary(now);
+}
+// one composite step, counted (main thread: the queue runs inside the frame, as SimService_Update)
+static int __fastcall LpStep(void* comp, void* edx, void* entry) {
+    LARGE_INTEGER t0, t1;
+    QueryPerformanceCounter(&t0);
+    const int r = g_lpStepOrig(comp, edx, entry);
+    QueryPerformanceCounter(&t1);
+    const double ms = g_lpFreq.QuadPart ? (double)(t1.QuadPart - t0.QuadPart) * 1000.0 / (double)g_lpFreq.QuadPart : 0.0;
+    g_lpSteps[r >= 0 && r <= 4 ? r : 5]++;
+    g_lpStepMs += ms;
+    if (ms > g_lpStepMax) g_lpStepMax = ms;
+    if (ms >= 5.0) g_lpStepSlow++;
+    return r;
+}
+static void LpRevert() {
+    if (g_lpStepInstalled) {
+        u8* const step = (u8*)(uintptr_t)LP_STEP_SITE;
+        u8 orig[sizeof(kLpStepSite)];
+        LpStepBytes(orig);
+        if (Readable(step, sizeof(orig)) && *(const DWORD*)(step + 7) == (DWORD)(uintptr_t)&LpStep - (LP_STEP_SITE + 11)) Write(step + 7, orig + 7, 4);
+        g_lpStepInstalled = false;
+    }
+    if (!g_lpInstalled) return;
+    u8* const site = (u8*)(uintptr_t)LP_SITE;
+    const DWORD ours = (DWORD)(uintptr_t)&LpSetup - (LP_SITE + 16);
+    u8 orig[sizeof(kLpSite)];
+    LpSiteBytes(orig);
+    if (Readable(site, sizeof(orig)) && *(const DWORD*)(site + 12) == ours) Write(site + 12, orig + 12, 4);
+    g_lpInstalled = false;
+    g_lpMode = 0;
+}
+static void ApplyLodPrefetch(const wchar_t* ini) {
+    if (!GetPrivateProfileIntW(L"LodPrefetch", L"Enabled", 0, ini)) return;
+#if defined(TS3A_TABLE)
+    // its three rows are 0 in ts3addr-ea169.h and ts3addr-retail167.h (not mapped yet); a runtime flag keeps /W4 /WX quiet
+    static volatile bool noRow = true;
+    if (noRow) { Log("SKIP lod prefetch ([LodPrefetch]): no address on this build, docs/884"); return; }
+#endif
+    const int mode = GetPrivateProfileIntW(L"LodPrefetch", L"Mode", 2, ini), mx = GetPrivateProfileIntW(L"LodPrefetch", L"Max", 4, ini);
+    g_lpMax = mx < 1 ? 1 : mx > 8 ? 8 : mx;
+    u8* const site = (u8*)(uintptr_t)LP_SITE;
+    u8 want[sizeof(kLpSite)];
+    LpSiteBytes(want);
+    if (!Matches(site, want, sizeof(want))) {
+        Log("SKIP lod prefetch: the compositor set-up call at 0x%08X differs: not installed", LP_SITE + 11);
+        return;
+    }
+    g_lpSumAt = GetTickCount();
+    g_lpMode = mode == 2 ? 2 : 1;  // before the write: the hook reads it
+    const DWORD rel = (DWORD)(uintptr_t)&LpSetup - (LP_SITE + 16);
+    if (!Write(site + 12, &rel, 4)) { g_lpMode = 0; Log("FAIL lod prefetch: cannot write 0x%08X", LP_SITE + 11); return; }
+    g_lpInstalled = true;
+    if (GetPrivateProfileIntW(L"LodPrefetch", L"Steps", 1, ini)) {
+        u8* const step = (u8*)(uintptr_t)LP_STEP_SITE;
+        u8 sw[sizeof(kLpStepSite)];
+        LpStepBytes(sw);
+        QueryPerformanceFrequency(&g_lpFreq);
+        const DWORD srel = (DWORD)(uintptr_t)&LpStep - (LP_STEP_SITE + 11);
+        if (!Matches(step, sw, sizeof(sw))) Log("SKIP lod prefetch steps: the composite step call at 0x%08X differs", LP_STEP_SITE + 6);
+        else if (Write(step + 7, &srel, 4)) g_lpStepInstalled = true;
+        else Log("FAIL lod prefetch steps: cannot write 0x%08X", LP_STEP_SITE + 6);
+    }
+    Log("OK   lod prefetch ([LodPrefetch], docs/884): compositor set-up call at 0x%08X, mode %d (1 measure, 2 a LOD job's "
+        "compositors ask for their textures right after set-up, at most %d per job), composite steps %s", LP_SITE + 11, g_lpMode, g_lpMax,
+        g_lpStepInstalled ? "counted (0x6082F8)" : "not counted");
+}
+
 // ---- [ThumbCallers] (2026-11-12): who asks for thumbnails. Log only, off by default. ----
 // Detours on the two enqueue entries a Sim portrait can come through [verified callers, TS3W 1.67]:
 //   0xD614E0  household-Sim request (thiscall, manager in ecx; stack: +4 key pointer, +0x14 size mask, +0x24 notifier

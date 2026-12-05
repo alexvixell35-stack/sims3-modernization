@@ -289,3 +289,74 @@ static void TestLodDrain() {
     g_ldLast.QuadPart = 0;
     printf("lod drain ok\n");
 }
+
+// TestLodPrefetch ([LodPrefetch], thumbstall.cpp, docs/884): the set-up call's check bytes; EA's set-up runs first with the
+// same arguments; Mode 2 asks (1, 1, priority) for each compositor with +0x96 / +0x97 clear, up to Max; Mode 1 asks none;
+// the composite step counter passes the step's return value through and counts it.
+static void* g_lpTestSetupVec;
+static int g_lpTestSetupCalls, g_lpTestPrio, g_lpTestAskCalls, g_lpTestAskArgs;
+static u8 g_lpTestComp[4][0xA0];
+static void* g_lpTestPtrs[4];
+static void __fastcall LpTestSetup(void*, void*, void* vec, int flags, int group, int prio) {
+    g_lpTestSetupCalls++, g_lpTestSetupVec = vec, g_lpTestPrio = prio;
+    assert(flags == 0xC && group == 0x1F);
+    void** const v = (void**)vec;  // EA fills begin / end
+    v[0] = &g_lpTestPtrs[0], v[1] = &g_lpTestPtrs[3];
+}
+static void __fastcall LpTestAsk(void* comp, void*, int a, int b, int prio) {
+    assert(a == 1 && b == 1 && prio == g_lpTestPrio);
+    ((u8*)comp)[0x97] = 1;  // as 0x5FB890 does
+    g_lpTestAskCalls++, g_lpTestAskArgs++;
+}
+static int g_lpTestStepRet;
+static int __fastcall LpTestStep(void*, void*, void*) { return g_lpTestStepRet; }
+static void TestLodPrefetch() {
+    u8 b[16];
+    LpSiteBytes(b);
+    assert(memcmp(b, kLpSite, sizeof(kLpSite)) == 0);
+    const LpSetupFn savedSetup = g_lpSetupOrig;
+    const LpAskFn savedAsk = g_lpAsk;
+    const int savedMode = g_lpMode, savedMax = g_lpMax;
+    g_lpSetupOrig = &LpTestSetup, g_lpAsk = &LpTestAsk;
+    g_lpSumAt = GetTickCount();
+    void* vec[4] = {};
+    const auto reset = [&] {
+        memset(g_lpTestComp, 0, sizeof(g_lpTestComp));
+        for (int i = 0; i < 4; i++) g_lpTestPtrs[i] = g_lpTestComp[i];
+        g_lpTestAskCalls = 0;
+    };
+    reset();
+    g_lpMode = 1, g_lpMax = 4;  // measure: EA's set-up only
+    LpSetup(0, 0, vec, 0xC, 0x1F, 7);
+    assert(g_lpTestSetupCalls == 1 && g_lpTestSetupVec == vec && g_lpTestAskCalls == 0 && g_lpJobs == 1 && g_lpComp[3] == 1);
+    reset();
+    g_lpMode = 2;  // three compositors, none asked: all three ask
+    LpSetup(0, 0, vec, 0xC, 0x1F, 9);
+    assert(g_lpTestAskCalls == 3 && g_lpAsked == 3 && g_lpTestComp[2][0x97] == 1);
+    reset();
+    g_lpTestComp[0][0x96] = 1, g_lpTestComp[1][0x97] = 1;  // loaded / asked already: skipped
+    LpSetup(0, 0, vec, 0xC, 0x1F, 9);
+    assert(g_lpTestAskCalls == 1 && g_lpReady == 2);
+    reset();
+    g_lpMax = 2;  // cap
+    LpSetup(0, 0, vec, 0xC, 0x1F, 9);
+    assert(g_lpTestAskCalls == 2 && g_lpTestComp[2][0x97] == 0);
+    reset();
+    g_lpTestPtrs[1] = 0;  // a null slot is skipped
+    LpSetup(0, 0, vec, 0xC, 0x1F, 9);
+    assert(g_lpTestAskCalls == 2 && g_lpFault == 0 && g_lpJobs == 5);
+    u8 sb[14];
+    LpStepBytes(sb);
+    assert(memcmp(sb, kLpStepSite, sizeof(kLpStepSite)) == 0);
+    const LpStepFn savedStep = g_lpStepOrig;
+    g_lpStepOrig = &LpTestStep;
+    QueryPerformanceFrequency(&g_lpFreq);
+    static const int rets[6] = {0, 0, 3, 4, 2, 7};
+    for (int i = 0; i < 6; i++) { g_lpTestStepRet = rets[i]; assert(LpStep(0, 0, 0) == rets[i]); }
+    assert(g_lpSteps[0] == 2 && g_lpSteps[2] == 1 && g_lpSteps[3] == 1 && g_lpSteps[4] == 1 && g_lpSteps[5] == 1);
+    g_lpStepOrig = savedStep;
+    LpSummary(GetTickCount());
+    assert(g_lpJobs == 0 && g_lpAsked == 0 && g_lpReady == 0 && g_lpComp[3] == 0 && g_lpSteps[0] == 0 && g_lpStepMax == 0);
+    g_lpSetupOrig = savedSetup, g_lpAsk = savedAsk, g_lpMode = savedMode, g_lpMax = savedMax;
+    printf("lod prefetch ok\n");
+}

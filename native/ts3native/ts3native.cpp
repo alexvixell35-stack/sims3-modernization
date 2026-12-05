@@ -7418,6 +7418,7 @@ static void Run(HMODULE self) {
         ApplyThumbStall(ini);  // EXPERIMENT, off: start-up patch
         ApplyOutfitFirst(ini);  // docs/684 §9, off: live outfit swaps' build jobs measured / built first
         ApplyLodDrain(ini);  // docs/883, off: a backed-up Sim LOD queue gets a longer texture compositor slice
+        ApplyLodPrefetch(ini);  // docs/884, off: a Sim LOD job's compositors ask for their textures at set-up
         ApplyThumbCallers(ini);  // LOG ONLY, off: who asks for thumbnails
         keepLog = ApplyLotSinCos(ini) || keepLog;
         keepLog = ApplyIdCache(ini) || keepLog;
@@ -7505,6 +7506,7 @@ BOOL WINAPI DllMain(HINSTANCE inst, DWORD reason, LPVOID) {
         FgRevert();  // [Harness] ForegroundRender: original bytes back
         TsRevert();  // [ThumbStall]: original bytes back
         LdRevert();  // [LodDrain]
+        LpRevert();  // [LodPrefetch]
     }
     return TRUE;
 }
