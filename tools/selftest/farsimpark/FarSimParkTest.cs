@@ -172,6 +172,12 @@ static class FarSimParkTest
         q.Drop(60, o2);
         Check(q.Ended(60, 3) && !q.Ended(61, q.Seq(61)), "seq: a dropped record (flush, demote, abandon) is over; another Sim's park is not");
 
+        // ---- a line whose arm adds an interaction through EA (push, contact): a refused arm is not a wake defect ----
+        string w0 = PC.AddWhy(false, 0), w1 = PC.AddWhy(true, 0);
+        Check(w0 != null && w0.StartsWith("EA refused"), "add: nothing queued and counter 0 (farstack4-1204d, GoHome on a Sim at home) is a refused arm");
+        Check(w1 != null && !w1.StartsWith("EA refused"), "add: queued but the counter did not move is a wake defect");
+        Check(PC.AddWhy(true, 1) == null && PC.AddWhy(false, 3) != null, "add: queued and counted passes; a counter moved by other Sims does not pass a refused arm");
+
         // ---- leak churn ----
         for (int i = 0; i < 10000; i++)
         {

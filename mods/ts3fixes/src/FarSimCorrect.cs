@@ -20,7 +20,8 @@ namespace Ts3Fixes
     //     and moves their dwell clock back by FarDwellMin. Nothing else is skipped: the machine's T1 runs through the normal
     //     Boundary call, then each Sim's own park point runs GF2-GF7, the snapshot, the FS-8 hold and the park.
     //   - Contract lines on a parked Sim (docs/340 §3.5, docs/355 §4), "<line>-arm" then "<line> expect fixed": timer (an
-    //     alarm the Sim owns comes due), level (Career.PromoteIfShould), push (Sim.MakeSimGoHome, an EA push), camera
+    //     alarm the Sim owns comes due), level (Career.PromoteIfShould), push (Sim.MakeSimGoHome, an EA push; Go Here at its
+    //     own spot when EA's GoHome test refuses a Sim on its home lot; a push EA did not queue fails by that name), camera
     //     (Camera.FocusOnSim), follow (Camera.FollowSim, unlocked by the check; replaces a select line: PlumbBob.ForceSelectActor
     //     on an NPC runs CheckForChangeInActiveHousehold, which changes the active household and marks its Sims protected), contact
     //     (the active Sim adds Chat on it), travel (the travel hook's body; EA's travel itself is not run). Each check: the
@@ -45,6 +46,8 @@ namespace Ts3Fixes
         static bool sFscFireParked;
         static int sFscBase, sFscSeq, sFscAfter;  // Seq: the park the armed Sim was in; After: parked right after the travel flush
         static ulong sFscId;
+        static bool sFscQueued;  // push, contact: EA queued the arm's interaction (its Test passed)
+        static string sFscHow;   // push: which EA push the arm used
 
         public static string FarSimCorrectCheck(string what)
         {
@@ -178,7 +181,23 @@ namespace Ts3Fixes
                 sFscBase = mode == "timer" ? k[kFhs + 3] : mode == "level" ? k[kFhs + 5] : mode == "push" ? Fp.Foreign : mode == "camera" || mode == "follow" || mode == "contact" ? k[kFsl + 1] : mode == "travel" ? k[kFsl + 2] : mode == "story" ? k[kFsn + 2] + k[kFsn + 3] : 0;
                 if (mode == "timer") { sFscFire = -1; sFscDue = now + SimClock.ConvertToTicks(1f, TimeUnit.Minutes); AlarmManager.Global.AddAlarm(1f, TimeUnit.Minutes, FscFired, "Ts3Fixes farsim correct", AlarmType.NeverPersisted, s); }
                 else if (mode == "level") ((Career)s.SimDescription.Occupation).PromoteIfShould();
-                else if (mode == "push") Sim.MakeSimGoHome(s, false);
+                else if (mode == "push")
+                {
+                    // EA's GoHome test refuses a Sim on its home lot (GoHome.Definition.Test [decompiled]); InsertInteraction then
+                    // returns before OnAddedToQueue: no add hook, no wake (farstack4-1204d: "left the park True, foreign wakes 0").
+                    // Then Go Here at its own spot, whose Test() always passes [decompiled]. [5206] counts the add hook on a parked Sim.
+                    int h0 = k[kFhs + 6];
+                    Sim.MakeSimGoHome(s, false);
+                    sFscHow = "GoHome";
+                    if (k[kFhs + 6] == h0)
+                    {
+                        sFscHow = "GoHere at its spot (EA refused GoHome, on its home lot " + (s.LotCurrent == s.LotHome) + ")";
+                        InteractionInstance gh = Terrain.GoHere.GetSingleton(s, s.Position).CreateInstance(Terrain.Singleton, s, new InteractionPriority(InteractionPriorityLevel.High), false, true);
+                        if (gh is Terrain.GoHere) ((Terrain.GoHere)gh).SetDestination(s.Position, false);
+                        s.InteractionQueue.Add(gh);
+                    }
+                    sFscQueued = k[kFhs + 6] > h0;
+                }
                 else if (mode == "camera") Camera.FocusOnSim(s);
                 else if (mode == "follow") Camera.FollowSim(s, false);  // never PlumbBob.ForceSelectActor: it switches the active household
                 else if (mode == "contact")
@@ -186,12 +205,13 @@ namespace Ts3Fixes
                     Sim a = Sim.ActiveActor;
                     if (a == null) return "armed: no active Sim";
                     sFscChat = new SocialInteractionA.Definition("Chat", new string[0], null, false).CreateInstance(s, a, new InteractionPriority(InteractionPriorityLevel.UserDirected), false, true);
-                    a.InteractionQueue.Add(sFscChat);
+                    sFscQueued = a.InteractionQueue.Add(sFscChat);  // false: EA's Chat test refused, no contact to observe
                 }
                 else if (mode == "travel") { FslTravel(); sFscAfter = Fp.Count; }
                 else if (mode == "story") { Household h = s.SimDescription.Household; h.Remove(s.SimDescription); h.Add(s.SimDescription); }  // FS-14: move-out and back, as a story mod does
                 else return "WRONG: unknown line " + mode;
-                return "armed: " + mode + " on " + s.FullName + (mode == "level" || mode == "travel" || mode == "story" ? ", parked after the call " + FpAsleep(s) : "");
+                return "armed: " + mode + " on " + s.FullName + (mode == "level" || mode == "travel" || mode == "story" ? ", parked after the call " + FpAsleep(s) : "")
+                    + (mode == "push" ? ", " + sFscHow + ", queued " + sFscQueued : mode == "contact" ? ", queued " + sFscQueued : "");
             }
             Sim t = sFscSim;
             if (t == null) return "WRONG: no parked Sim for " + mode + " (the forced go-far did not park)";
@@ -201,10 +221,15 @@ namespace Ts3Fixes
             string res;
             if (mode == "timer") { ok = sFscFire >= 0 && !sFscFireParked && sFscFire - sFscDue <= kFhsLateTicks && k[kFhs + 3] > sFscBase; res = "fired " + (sFscFire >= 0) + " late " + (sFscFire - sFscDue) + " ticks, parked at the fire " + sFscFireParked + ", wakes " + (k[kFhs + 3] - sFscBase); }
             else if (mode == "level") { ok = k[kFhs + 5] > sFscBase; res = "level wakes " + (k[kFhs + 5] - sFscBase); }
-            else if (mode == "push") { ok = Fp.Foreign > sFscBase; res = "foreign wakes " + (Fp.Foreign - sFscBase); }
+            else if (mode == "push")
+            {
+                string no = FarSimParkCore.AddWhy(sFscQueued, Fp.Foreign - sFscBase);
+                ok = no == null; res = "foreign wakes " + (Fp.Foreign - sFscBase) + ", pushed " + sFscHow + (no != null ? " (" + no + ")" : "");
+            }
             else if (mode == "camera" || mode == "follow" || mode == "contact")
             {
-                ok = k[kFsl + 1] > sFscBase; res = "observed go-lives " + (k[kFsl + 1] - sFscBase);
+                string no = mode == "contact" ? FarSimParkCore.AddWhy(sFscQueued, k[kFsl + 1] - sFscBase) : null;
+                ok = no == null && k[kFsl + 1] > sFscBase; res = "observed go-lives " + (k[kFsl + 1] - sFscBase) + (no != null ? " (" + no + ")" : "");
                 if (sFscChat != null) { try { Sim.ActiveActor.InteractionQueue.CancelInteraction(sFscChat, false); } catch (Exception) { } sFscChat = null; }
                 if (mode == "follow") Camera.UnlockFromSim();
             }
