@@ -291,3 +291,5 @@ owidlehome
 #   objfailmemohh
 # flagwait / flagwaithh (docs/939 §5), default off, built from code, not yet run in game (hook check flagwait-check; self-check tools/selftest/kids):
 #   flagwait flagwaithh
+# contributor branch post/epcareer-1204 (docs/973): built from code, not yet run in game:
+#   showstagerelease showstagereleasehh npcshowautonomy npcshowautonomyhh
