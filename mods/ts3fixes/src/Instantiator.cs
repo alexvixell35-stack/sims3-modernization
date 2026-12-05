@@ -447,6 +447,11 @@ namespace Ts3Fixes
         [Tunable] public static bool kStairFlowHousehold = false;  // stairflowhh: stairflow for household and selected Sims too
         [Tunable] public static float kStairFlowDeg = 30f;  // stairflow: largest angle between the walk's heading and the lane at which the stop / start animation is dropped
         [Tunable] public static bool kStairTimeLog = false;  // stairtimelog: one ts3native.log line per stair, ladder or spiral stair use (either switch state)
+        [Tunable] public static bool kLadderKeep = false;  // ladderkeep (docs/992): a replan request that arrives in the last steps to a ladder's lane start no longer stops that walk; the game's replan after the climb (ladders always replan there) covers it
+        [Tunable] public static bool kLadderKeepHousehold = true;  // ladderkeephh: ladderkeep for household and selected Sims too (portal clipping only, as the stair variants of docs/989; no effect while ladderkeep is off)
+        [Tunable] public static bool kSpiralKeep = false;  // spiralkeep (docs/992): ladderkeep's rule for spiral stairs
+        [Tunable] public static bool kSpiralKeepHousehold = false;  // spiralkeephh: spiralkeep for household and selected Sims too
+        [Tunable] public static float kLadderKeepMinutes = 10f;  // ladderkeep, spiralkeep: sim-minutes after the start of the walk to the lane start within which a replan request is kept (longest approach in the logs: 3.3)
         [Tunable] public static bool kSimPass = false;  // simpass (docs/686 §8): a walking Sim that meets only Sims (none of them at the route's end) starts the game's ignore-obstacles timer and walks through them instead of running the obstacle stand-and-wait
         [Tunable] public static bool kSimPassHousehold = false;  // simpasshh: simpass for household and selected Sims too, as the walker and as a Sim walked through
         [Tunable] public static float kSimPassMinutes = 3f;  // simpass: sim-minutes the ignore-obstacles timer runs per start (the game's own value after a portal is 5)

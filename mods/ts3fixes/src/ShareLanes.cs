@@ -378,13 +378,14 @@ namespace Ts3Fixes
                     bool isSpiral = spiral != null && object.ReferenceEquals(spiral.SimLine, this) && interaction.GetType().Name == "UseInternal";  // not the railing slide
                     if (isLadder || isSpiral)
                     {
+                        SflLineAsk(a);  // docs/992 (StairFlow.cs): the walk to the lane start is over
                         bool on = ShortcutOn(isSpiral ? "spiralshare" : "laddershare"), hhOn = ShortcutOn(isSpiral ? "spiralsharehh" : "laddersharehh");
                         bool others = true;
                         List<Sim> line = SimsInQueue;  // null while nobody is in the line
                         if (line != null)
                             foreach (Sim o in line) if (o != null && o != a && !ShlScope(o, hhOn)) others = false;
                         int d = ShareLanesCore.LadderLine(on, true, ShlScope(a, hhOn), others);
-                        if (d == ShareLanesCore.kGo) { c[isSpiral ? kSpiLineSkips : kLdsSkips]++; return true; }  // not entered in the line: the game's cleanup finds nothing to remove
+                        if (d == ShareLanesCore.kGo) { c[isSpiral ? kSpiLineSkips : kLdsSkips]++; SflLineGot(a); return true; }  // not entered in the line: the game's cleanup finds nothing to remove
                         if (d == ShareLanesCore.kWould && MemberCount() > 0) c[isSpiral ? kSpiLineWould : kLdsWould]++;  // off: a climb that finds somebody in the line
                         else if (d == ShareLanesCore.kExempt) c[isSpiral ? kSpiLineExempt : kLdsExempt]++;
                     }
@@ -407,6 +408,7 @@ namespace Ts3Fixes
                 bool got;
                 try { got = WaitOrig(interaction, target, behavior, exitReasons, timeoutInMinutes); }
                 finally { if (lsw != null) LswEnd(interaction.InstanceActor, lsw); }
+                if (got && interaction != null) SflLineGot(interaction.InstanceActor);  // docs/992 (StairFlow.cs): no-op unless a ladder / spiral use waits
                 OjsLineWaitEnd(interaction, target, start, length, got, timeoutInMinutes, unsStart, viewStart);
                 // fridgeline (FridgeBusy.cs): after a soft fail made quiet, a clicked action pauses and asks the line again
                 while (!got && FglRetry(interaction, exitReasons))
