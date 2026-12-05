@@ -209,14 +209,15 @@
         "p1: RESULT REFUSED lot 0x0908001F82494770: a Sim is on the lot"
       ]
     },
-    "damaged": {
+    "^(?!atlas:rebase window restore: WindowRestore=0 \\(a load of a slid save is marked damaged by WindowCheck\\)$).*damaged": {
       "match": [
         "atlas:recloud gave-up out=2 the P1 session is damaged: the lots stay out, saves are refused, restart the game",
         "atlas:rebase window: commit of key 1a2b failed (5): its load is marked damaged"
       ],
       "noMatch": [
         "atlas:rebase off (Enable=0)",
-        "atlas:mw sidecar load key=1a2b status=DAMAGED (Sim 3 of slot 1 is outside it)"
+        "atlas:mw sidecar load key=1a2b status=DAMAGED (Sim 3 of slot 1 is outside it)",
+        "atlas:rebase window restore: WindowRestore=0 (a load of a slid save is marked damaged by WindowCheck)"
       ]
     },
     "MISMATCH": {
@@ -400,7 +401,7 @@
         },
         "logForbid": {
           "RESULT FAIL": 0,
-          "damaged": 0,
+          "^(?!atlas:rebase window restore: WindowRestore=0 \\(a load of a slid save is marked damaged by WindowCheck\\)$).*damaged": 0,
           "MISMATCH": 0,
           "(FAULT|native fault) 0x": 0,
           "self-check:? FAIL": 0,
