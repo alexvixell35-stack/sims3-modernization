@@ -233,3 +233,5 @@ owidlehome
 #   autmgrguard autpairguard autpairguardhh autprof
 # task-loop guards (docs/938 §6), built 2026-12-04, default off, NOT RUN in game (self-check only):
 #   taskloopguard taskloopsim
+# dooradj (docs/914), default off, not proven yet (forced repro s1540 pending at commit):
+#   dooradjport dooradjporthh dooradjslot dooradjslothh dooradjsnap dooradjsnaphh dooradjjig dooradjjighh
