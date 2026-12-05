@@ -1603,3 +1603,4 @@ FffFireHook.FailHook,FirefighterSituation.ExtinguishFire,FailedToExtinguish,Fire
 FffSimHook.FailHook,FirefighterSituation.ExtinguishSim,FailedToExtinguish,FireFalseFail.cs,FailOrig,yes,,firefalsefail (docs/985),"keep, stub remap (SavedStacks.cs)"
 FgtTimeHook.TimeHook,Fire,TimeToExtinguish,FireSmallFixes.cs,TimeOrig,no,no path to a yield in 1 overload(s),firegonetile (docs/985),keep
 FwlRunHook.RunHook,FireSource.WatchFire,Run,FireSmallFixes.cs,RunOrig,yes,,firewatchlist (docs/985),"keep, stub remap (SavedStacks.cs)"
+LkpHook.ForceHook,PortalAnimateThroughAction,ForceReplan,LadderKeep.cs,ForceOrig,yes,PortalAnimateThroughAction::ForceReplan > PortalAction::ForceReplan > .. 8 .. > StateMachineClient::RequestState,LadderKeep,"keep, stub remap (SavedStacks.cs)"
