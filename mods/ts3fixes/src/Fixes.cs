@@ -94,7 +94,6 @@ namespace Ts3Fixes
             ApplyRouteFixes();
             ApplyRouteBackoff();
             ApplyRouteFailLog();  // docs/226: logging only (routefaillog)
-            ApplyNpcPop();        // NpcPop.cs (docs/997): sendhomenull, npcpopcensus (doorbumpdedup lives in the DoorGen hooks)
             ApplyDoorGen();       // DoorGen.cs: door-answer generation for ts3native DoorMemoX=3 (switch doorgen, on)
             ApplyDoorShare();     // DoorShare.cs (docs/674): Sim class and shareable door answers for ts3native DoorShare (switch doorshare, off)
             ApplyNearestLot();    // NearestLot.cs (docs/677): nearestlotlazy (on)
@@ -636,6 +635,7 @@ namespace Ts3Fixes
             ApplyPetArrivePoint();     // docs/656 §4.1 (PetArrivePoint.cs), off by default
             ApplyStrayLeave();         // docs/656 §4.2 (StrayLeave.cs), off by default
             ApplyWildLotSkip();        // docs/656 §8.3 (WildLotSkip.cs; FindGoodLot rides wildhorselot's BEp4WhHook), off by default
+            ApplyNpcPop();        // NpcPop.cs (docs/997): sendhomenull, npcpopcensus (doorbumpdedup lives in the DoorGen hooks); here, not in Apply: its install reads the package tuning
             // Last, so its hooks are the outermost of every stacked swap: a hook patched later that answers without calling its
             // original (initstacktrace's OnAddedToQueue) would cut the probe off (docs/684 �7; tools/probe-swap-order.ts checks)
             ApplyActDelay();      // ActDelay.cs (docs/684): actdelay probe, pass-through (off)

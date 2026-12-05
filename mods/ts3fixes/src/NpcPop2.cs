@@ -57,6 +57,9 @@ namespace Ts3Fixes
             sNpSvcIndex = typeof(Services).GetField("mServiceIndex", BindingFlags.Instance | BindingFlags.NonPublic);
             if (Instantiator.kServicesLoopGuard) Patch(typeof(Services), "Simulate", Type.EmptyTypes, typeof(NpcPopServicesHook), "LoopHook", "LoopOrig");
             if (Instantiator.kServiceRobotNull) Patch(typeof(Service), "CreateOrUpdateServiceNpc", new Type[] { typeof(SimDescription), typeof(Lot) }, typeof(NpcPopServiceNpcHook), "CreateHook", "CreateOrig");
+            if (Instantiator.kInstNullGuard) TunedLog("kInstNullGuard", EpSwapCount(typeof(NpcPopRoommateHook)) > 0 && EpSwapCount(typeof(NpcPopGhostHook)) > 0 && EpSwapCount(typeof(NpcPopInstHook)) > 0, "instnullguard hooks");
+            if (Instantiator.kServicesLoopGuard) TunedLog("kServicesLoopGuard", EpSwapCount(typeof(NpcPopServicesHook)) > 0, "servicesloopguard hook");
+            if (Instantiator.kServiceRobotNull) TunedLog("kServiceRobotNull", EpSwapCount(typeof(NpcPopServiceNpcHook)) > 0, "servicerobotnull hook");
         }
 
         // true = swallow
