@@ -431,6 +431,7 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
     <kFarObjApply value="False" />
     <kFarObjPulseProbe value="False" />
     <kWorldLotSplit value="False" />
+    <kAlarmQuitRemove value="False" />
     <kOutfitWaitSavedCache value="False" />
     <kOutfitWaitSavedCacheVerify value="False" />
     <kHourlySpread value="False" />

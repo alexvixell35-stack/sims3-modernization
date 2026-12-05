@@ -28,6 +28,7 @@ export const EXEMPT: Record<string, string> = {
   rhimportcache: 'load-time cache during the world-file character import (docs/130): measured by new-game load A/B on Sims University, not a forced live-mode repro',
   rhimportcacheverify: DIAG,
   worldlotsplit: 'measurement only (docs/358 §16): splits the world-lot pass in natural play, queue worldlot-split-1204; nothing to force',
+  alarmquitremove: 'contributor: default off (docs/358 §17.7): our global alarms removed at world quit, so a starter does not remove a handle of the manager before; checked on a model of the alarm managers (tools/selftest/alarmquit); forced repro pending (two world loads in one process with one more alarm added before the starters)',
   outfitwaitsavedcache: 'contributor: default off, cost only (docs/358 §17): the same tasks end as outfitwaitsaved, found without the hourly table walk; queue perf-hourly-1205 (natural play, verify arm); forced repro pending (a saved Magic Mirror makeover wait)',
   outfitwaitsavedcacheverify: 'diagnostic (docs/358 §17): the cached pass also walks and counts misses, queue perf-hourly-1205 arm C; nothing to force',
   hourlyspread: 'contributor: default off, cost only (docs/358 §17): the same hourly passes in the same order, one a tick; queue perf-hourly-1205 (natural play); nothing to force',

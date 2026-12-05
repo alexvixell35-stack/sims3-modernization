@@ -853,11 +853,13 @@ so the grace is timed as before. A pull then comes 1.0-2.0 sim-minutes after the
 | 6202 `hpOwcVerifySeen` / 6203 `hpOwcVerifyMissed` | `AlarmOneShot` tasks seen by verify walks / of those not in the cached set (must be 0) |
 | 6204 `hpSpreadRuns` / 6205 `hpSpreadBusy` | spread runs / hours left to a run still going |
 | 6206 `hpPpIdled` / 6207 `hpPpIdleScans` | PartnerPull fires that did not look / that looked, switch on |
+| 6208 `hpAqrRemoved` / 6209 `hpAqrQuits` | §17.7: our alarms removed at a world quit / world quits handled |
 
 Log (switch `alarmtime`): `hourlypass: <name> <ms> ms` per pass of 3 ms or more as before, and one
 `hourlypasses: <ms> ms, longest <name> <ms> ms, ticks <n>` per hour. Self-checks: `tools/selftest/hourly` (the walk rule,
 verify, and a seeded model of 20,000 steps where the cached candidates equal the full walk on every pass, with a control
-that verify reports a task outside every list; the spread order), `tools/selftest/partnerpull` (the idle rule: every fire
+that verify reports a task outside every list; the spread order), `tools/selftest/alarmquit` (§17.7),
+`tools/selftest/partnerpull` (the idle rule: every fire
 with the switch off or a wait open, one in two when idle, a new wait seen within two fires). Queue
 `perf-hourly-1205.json` (written, NOT RUN): BP 30 min natural, release defaults + `alarmtime` + `worldlotsplit`; arm A the
 three switches off, arm B on, arm C on with verify. Build set `game-copy/perf-1205/`.
@@ -867,10 +869,52 @@ three switches off, arm B on, arm C on with verify. Build set `game-copy/perf-12
 - [verified, decompiled] `OutfitWaitSavedPass` ends a task with `Simulator.DestroyObject`. For a task made in this
   session, EA's `mAlarmOneShotList` still holds the dead task (only `AlarmOneShot.Simulate` removes a started one), and
   through it the makeover and its gone actor, until the lot is disposed. A saved task (the pass's case) is in no list.
-- [inferred, not reproduced] 17 world-load starters call `AlarmManager.Global.RemoveAlarm(<static handle>)` with the
-  handle of the world before (`ErrorTrapSims.cs`, `PartnerPull.cs`, `CallCensus.cs`, `DeadRefs.cs`, `DishPileCap.cs`,
-  `DormantProbe.cs`, `EpBatch1bLogic.cs`, `FireGreet.cs`, `HiddenRoom.cs`, `HorseshoeSolo.cs`, `ModTime.cs`,
-  `NpcStallEnd.cs`, `PcCheck.cs`, `ReactOverlay.cs`, `SaveCleanup.cs`, `UnseenTeleportGoal.cs`, `VehicleLeaks.cs`). A
-  handle is the lot id plus the manager's counter, and the counter is read from the save, so in the next world the old
-  handle can be another alarm's: when the number of global alarms added before the starter differs between two loads,
-  the call removes that alarm. Our alarms are never persisted, so the old handle needs no removal in a new manager.
+- 16 world-load starters call `AlarmManager.Global.RemoveAlarm(<static handle>)` with the handle of the world before:
+  see §17.7. (The first version of this note said 17 and that the old handle needs no removal. Both were wrong: the
+  17th, `EpBatch1bLogic.cs` `sEgStopAlarm`, already forgets its handle at world load, and the removal can be needed.)
+
+### 17.7 A handle of the world before: `alarmquitremove` (default off)
+
+`ErrorTrapSims.cs`, `PartnerPull.cs`, `CallCensus.cs`, `DeadRefs.cs`, `DishPileCap.cs`, `DormantProbe.cs`, `FireGreet.cs`,
+`HiddenRoom.cs`, `HorseshoeSolo.cs`, `ModTime.cs`, `NpcStallEnd.cs`, `PcCheck.cs`, `ReactOverlay.cs`, `SaveCleanup.cs`,
+`UnseenTeleportGoal.cs` and `VehicleLeaks.cs` each keep the handle of a repeating alarm on `AlarmManager.Global` in a
+static and, at every world load, remove that handle before they add the alarm again.
+
+**Is the manager per world, and are handles reused?** Read in the decompiled `AlarmManager`, `AlarmHandle`, `Lot` and
+`LotManager`, with `managed-callgraph.ts callers`:
+- [verified] A handle is `(lot id, ++mAlarmCounter)`, and two handles are equal when both parts are. The counter is a
+  field of one manager: 0 in a new one, the saved value in one read from a save.
+- [verified] A manager is built only by a `Lot`. `LotManager.AddLot` builds a new `WorldLot` at world load, and the saved
+  world lot's manager then takes its place (`Lot.LoadSaveManager_ObjectGroupsPostLoad`). So `AlarmManager.Global` is a
+  new object in every world, with its own counter: the same handle is issued again.
+- [verified] Timers with one handle share one list, and `RemoveAlarm(handle)` clears the whole list.
+- [verified] When a manager takes the global slot and the slot is not empty, it re-adds every live timer of the old
+  manager under its old handle. `GameObject.Dispose` and a few others clear the timers they own; an ownerless timer, as
+  all of ours are, is not cleared.
+- [inferred] The slot is emptied only by `AlarmManager.ShutdownGlobalAlarmManager`. No script DLL calls it, and
+  `LotManager.Shutdown` does not. Native code calls `LotManager.Shutdown` at world quit and may call this one too: the
+  game binary was not searched. So our alarm is probably carried into the next world, but that is not proven.
+
+**What can go wrong.** At the second world load of a process the starter removes the old handle from the new manager.
+If our alarm was carried, that removal is needed. Either way it also ends every alarm of the new world that has the
+same number: a saved one, or one added during the load. The plain case is the same save loaded twice with one more alarm
+added before the starters the second time. The first starter's old handle is then the number of that extra alarm; the
+starter ends it and takes the next number, which is the second starter's old handle; and so on down the line. In the
+model all 16 starters end one alarm of the new world and 15 are left without their own. With the same load order both
+times nothing is lost, which is why this went unseen. [inferred] No loss was reproduced in the game, and how often the
+two counters meet in play is not known.
+
+**Fix.** With `alarmquitremove` on, Instantiator's world-quit handler removes the 16 alarms from the manager that
+issued their handles and sets the handles to the invalid one (`AlarmQuit.cs`). Nothing of ours is carried, and the
+starters meet an invalid handle, as in a new process. It is right whether the slot is emptied or not. Two simpler fixes
+are not: forgetting the handle without removing the alarm, and skipping the removal when the manager changed, both
+leave the carried alarm running beside the new one. Off by default because it is not identical to the old code even
+with no shared number: a carried alarm of ours can no longer fire between the quit and the starter.
+
+**Self-check.** `tools/selftest/alarmquit` models the managers as read above and runs the old code, the fix and three
+mutants over 1,080 scenarios (two and three world loads, nine save counters, five alarm counts during the load, the slot
+never emptied / emptied before / after our quit handler). The fix: one live alarm per starter after every load, no
+alarm of the loaded world ended. Where the old code ends no foreign alarm, the fix leaves the same alarms. The three
+mutants are caught: the two above double the alarms, and "remove at quit but keep the handle" still ends foreign ones.
+The model's saves hold an alarm on every second number, so its share of lossy scenarios says nothing about the game.
+Not run in the game; a forced repro (two world loads in one process, one more alarm before the starters) is open.

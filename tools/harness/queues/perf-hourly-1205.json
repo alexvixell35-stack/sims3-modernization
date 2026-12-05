@@ -10,7 +10,7 @@
       "asi": "game-copy/perf-1205/ts3native.asi",
       "iniBase": "game-copy/perf-1205/ts3native.ini",
       "fixesPackage": "game-copy/perf-1205/ts3fixes.package",
-      "pinReason": "perf-1205 stage (branch perf/hourly-partnerpull-1205 on feature/worldlot-split-1204 7ae4a728): ts3fixes.package sha256 8784cb0aec891f12468d751d7b679299288ba0456d91901d8ab2a89ec6dde4b9 and ts3agent.package 6aa0b9ccf61518d3905a4e5126cd7cb64323bfdee9b4bfa956d6cef74b4929e3 built from the branch; ts3native.asi 127a3a63 and ini copied from game-copy/worldlot-1204b/.",
+      "pinReason": "perf-1205 stage (branch perf/hourly-partnerpull-1205 on feature/worldlot-split-1204 7ae4a728): ts3fixes.package sha256 20c4b45eace524056b457f539f0c9b54cca3cb4e8cf58f181fe117a1447c94d1 and ts3agent.package 64e09c9be9b7ad4238f97b182008ff2fca5db8b438662bb95e514e6a29b2ea93 built from the branch; ts3native.asi 127a3a63 and ini copied from game-copy/worldlot-1204b/.",
       "releaseDefaults": true,
       "gameArgs": [
         "-disablestoryprogression"
@@ -81,7 +81,7 @@
       "asi": "game-copy/perf-1205/ts3native.asi",
       "iniBase": "game-copy/perf-1205/ts3native.ini",
       "fixesPackage": "game-copy/perf-1205/ts3fixes.package",
-      "pinReason": "perf-1205 stage (branch perf/hourly-partnerpull-1205 on feature/worldlot-split-1204 7ae4a728): ts3fixes.package sha256 8784cb0aec891f12468d751d7b679299288ba0456d91901d8ab2a89ec6dde4b9 and ts3agent.package 6aa0b9ccf61518d3905a4e5126cd7cb64323bfdee9b4bfa956d6cef74b4929e3 built from the branch; ts3native.asi 127a3a63 and ini copied from game-copy/worldlot-1204b/.",
+      "pinReason": "perf-1205 stage (branch perf/hourly-partnerpull-1205 on feature/worldlot-split-1204 7ae4a728): ts3fixes.package sha256 20c4b45eace524056b457f539f0c9b54cca3cb4e8cf58f181fe117a1447c94d1 and ts3agent.package 64e09c9be9b7ad4238f97b182008ff2fca5db8b438662bb95e514e6a29b2ea93 built from the branch; ts3native.asi 127a3a63 and ini copied from game-copy/worldlot-1204b/.",
       "releaseDefaults": true,
       "gameArgs": [
         "-disablestoryprogression"
@@ -152,7 +152,7 @@
       "asi": "game-copy/perf-1205/ts3native.asi",
       "iniBase": "game-copy/perf-1205/ts3native.ini",
       "fixesPackage": "game-copy/perf-1205/ts3fixes.package",
-      "pinReason": "perf-1205 stage (branch perf/hourly-partnerpull-1205 on feature/worldlot-split-1204 7ae4a728): ts3fixes.package sha256 8784cb0aec891f12468d751d7b679299288ba0456d91901d8ab2a89ec6dde4b9 and ts3agent.package 6aa0b9ccf61518d3905a4e5126cd7cb64323bfdee9b4bfa956d6cef74b4929e3 built from the branch; ts3native.asi 127a3a63 and ini copied from game-copy/worldlot-1204b/.",
+      "pinReason": "perf-1205 stage (branch perf/hourly-partnerpull-1205 on feature/worldlot-split-1204 7ae4a728): ts3fixes.package sha256 20c4b45eace524056b457f539f0c9b54cca3cb4e8cf58f181fe117a1447c94d1 and ts3agent.package 64e09c9be9b7ad4238f97b182008ff2fca5db8b438662bb95e514e6a29b2ea93 built from the branch; ts3native.asi 127a3a63 and ini copied from game-copy/worldlot-1204b/.",
       "releaseDefaults": true,
       "gameArgs": [
         "-disablestoryprogression"
