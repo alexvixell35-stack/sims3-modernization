@@ -187362,7 +187362,26 @@
           "file": "Repro-farapply-1204.sims3",
           "reload": true
         },
-        "waitS": 10
+        "waitS": 10,
+        "until": {
+          "cmd": "game_state",
+          "all": [
+            {
+              "path": "in_world",
+              "equals": true
+            },
+            {
+              "path": "load_file",
+              "equals": "Repro-farapply-1204.sims3"
+            },
+            {
+              "path": "sub_state",
+              "equals": "LiveModeState"
+            }
+          ],
+          "everyS": 5,
+          "maxS": 300
+        }
       },
       {
         "cmd": "reflect_call",
