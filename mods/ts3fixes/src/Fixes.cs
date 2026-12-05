@@ -212,9 +212,6 @@ namespace Ts3Fixes
             ApplyAptPossess();       // docs/863 (AptJobTargets.cs)
             ApplyFireDoorKeep();     // docs/864 (FireDoorKeep.cs)
             ApplyFireNre();          // docs/867 (FireNre.cs)
-            ApplyFirePutOut();       // docs/985 (FirePutOut.cs)
-            ApplyFireFalseFail();    // docs/985 (FireFalseFail.cs)
-            ApplyFireSmallFixes();   // docs/985 (FireSmallFixes.cs)
             ApplyFireCount();        // docs/868 (FireCount.cs)
             ApplyGenerationsLogic(); // docs/571 §1-4 (GenerationsLogic.cs)
             ApplySeasonsLogic();     // docs/571 §5-7 (SeasonsLogic.cs)
@@ -690,6 +687,9 @@ namespace Ts3Fixes
             ApplyBeeperEnd();        // docs/978 (Career2.cs): beeperend / beeperendhh, off by default; here (not in Apply) so the package tuning is read; swaps Medical / LawEnforcement.EndOfBeeperEventHandler
             ApplySkipWorkStale();    // docs/978 section 4 (Career2.cs): skipworkstale, off by default; here (not in Apply) so the package tuning is read; swaps Career.SkippingWorkCallback
             ApplyMedAlarmNull();     // docs/979 (Career2.cs): medalarmnull, off by default; here (not in Apply) so the package tuning is read; swaps Medical.RemoveLotAlarm
+            ApplyFirePutOut();       // docs/985 (FirePutOut.cs); here, not in Apply: its install reads the package tuning
+            ApplyFireFalseFail();    // docs/985 (FireFalseFail.cs); here, not in Apply: its install reads the package tuning
+            ApplyFireSmallFixes();   // docs/985 (FireSmallFixes.cs); here, not in Apply: its install reads the package tuning
             // Last, so its hooks are the outermost of every stacked swap: a hook patched later that answers without calling its
             // original (initstacktrace's OnAddedToQueue) would cut the probe off (docs/684 �7; tools/probe-swap-order.ts checks)
             ApplyActDelay();      // ActDelay.cs (docs/684): actdelay probe, pass-through (off)

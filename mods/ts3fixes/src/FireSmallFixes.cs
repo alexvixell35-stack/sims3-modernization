@@ -32,12 +32,13 @@ namespace Ts3Fixes
 
         static void ApplyFireSmallFixes()
         {
+            // called from ApplyTuned: the package tuning is set there
             if (Instantiator.kFireGoneTile || Instantiator.kFireGoneTileHh)  // default off: no hook
-                Patch(typeof(Fire), "TimeToExtinguish", new Type[] { typeof(Sim) }, typeof(FgtTimeHook), "TimeHook", "TimeOrig");
+                TunedLog("kFireGoneTile", Patch(typeof(Fire), "TimeToExtinguish", new Type[] { typeof(Sim) }, typeof(FgtTimeHook), "TimeHook", "TimeOrig"), "firegonetile hook");
             if (Instantiator.kFireWatchList || Instantiator.kFireWatchListHh)
             {
                 if (sFwlList == null) AppliedLog().Add("firewatchlist: FireSource.mSimsWatchingFire not found, not patched");
-                else Patch(typeof(FireSource.WatchFire), "Run", Type.EmptyTypes, typeof(FwlRunHook), "RunHook", "RunOrig");
+                else TunedLog("kFireWatchList", Patch(typeof(FireSource.WatchFire), "Run", Type.EmptyTypes, typeof(FwlRunHook), "RunHook", "RunOrig"), "firewatchlist hook");
             }
         }
 
