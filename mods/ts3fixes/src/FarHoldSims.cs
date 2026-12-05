@@ -230,8 +230,13 @@ namespace Ts3Fixes
         // the wake and the release are the same. Off arm (farhold off): the hold is refused, EA fires the test alarms on time.
         // On arm: the hold is accepted and the row is gone before each test alarm fires; it fires within 3 ticks of its due
         // tick (or no later than the off arm did); [5207] and [5208] unchanged.
+        // save: the Sim's timers are counted at the arm and after the save, so the clock must stand still in between (the
+        // repro pauses the game); FarHoldSimCore.SaveWhy refuses the compare when it moved.
 
         static Sim sFhsTSim;
+        static long sFhsTick0;
+        static int sFhsFlush0;
+        static readonly List<object> sFhsSnap = new List<object>();  // save: the Sim's queued timers at the arm
         static AlarmHandle sFhsTa = AlarmHandle.kInvalidHandle, sFhsTb = AlarmHandle.kInvalidHandle;
         static long sFhsDueA, sFhsDueB, sFhsFireA = -1, sFhsFireB = -1, sFhsOffLate;
         static bool sFhsHeldA, sFhsHeldB, sFhsHeld0, sFhsRehold;
@@ -275,7 +280,7 @@ namespace Ts3Fixes
         }
 
         // The Sim's live timers (not cleared) in EA's queue and in EA's handle table; equal = nothing was taken out.
-        static void FhsCount(Sim s, out int inQueue, out int inTable)
+        static void FhsCount(Sim s, out int inQueue, out int inTable, List<object> queued)
         {
             inQueue = inTable = 0;
             object q = sFhsQ.GetValue(AlarmManager.Global);
@@ -284,7 +289,7 @@ namespace Ts3Fixes
             for (int i = 0; i < n; i++)
             {
                 object t = sFhsVal.GetValue(items.GetValue(i));
-                if (t != null && sFhsRef.GetValue(t) == (object)s && !(bool)sFhsCleared.GetValue(t, null)) inQueue++;
+                if (t != null && sFhsRef.GetValue(t) == (object)s && !(bool)sFhsCleared.GetValue(t, null)) { inQueue++; queued.Add(t); }
             }
             IDictionary d = sFhsTimers.GetValue(AlarmManager.Global) as IDictionary;
             foreach (object l in d.Values)
@@ -330,7 +335,7 @@ namespace Ts3Fixes
                     sFhsTb = FhsAdd(1f, FhsFireB, owner);
                     AlarmManager.Global.SetNewAlarmTime(sFhsTb, 3f, TimeUnit.Minutes); sFhsDueB = now + 3 * min;  // re-timed later
                 }
-                else if (mode == "save") { sFhsTa = FhsAdd(360f, FhsFireA, owner); FhsCount(sFhsTSim, out sFhsQ0, out sFhsT0); }
+                else if (mode == "save") { sFhsTa = FhsAdd(360f, FhsFireA, owner); sFhsSnap.Clear(); FhsCount(sFhsTSim, out sFhsQ0, out sFhsT0, sFhsSnap); sFhsTick0 = now; sFhsFlush0 = sFpFlushes; }
                 return "armed: " + sFhsTSim.FullName + ", held " + sFhsHeld0;
             }
             Sim s = sFhsTSim;
@@ -377,9 +382,15 @@ namespace Ts3Fixes
             else if (mode == "save")
             {
                 int q1, t1;
-                FhsCount(s, out q1, out t1);
-                ok = q1 == t1 && q1 == sFhsQ0 && t1 == sFhsT0 && sFhsHeld0 == on && Fp.Count == 0 && clean;
-                res = "timers in EA's queue " + sFhsQ0 + " -> " + q1 + ", in its table " + sFhsT0 + " -> " + t1 + " (equal: nothing taken out), parked " + Fp.Count;
+                List<object> queued = new List<object>();
+                FhsCount(s, out q1, out t1, queued);
+                string added = "";  // named, so a failed compare shows whose alarm it was
+                foreach (object t in queued) if (!sFhsSnap.Contains(t)) added += " " + FhsCbName(t);
+                sFhsSnap.Clear();
+                string why = FarHoldSimCore.SaveWhy(on, sFhsHeld0, sFhsQ0, sFhsT0, q1, t1, Fp.Count, SimClock.CurrentTicks - sFhsTick0, sFpFlushes - sFhsFlush0);
+                ok = why == null && clean;
+                res = "timers in EA's queue " + sFhsQ0 + " -> " + q1 + ", in its table " + sFhsT0 + " -> " + t1 + " (equal: nothing taken out), parked " + Fp.Count
+                    + ", added since the arm:" + (added.Length == 0 ? " none" : added) + ", held now " + FarHoldCore.IsSimHeld(s.ObjectId.Value) + ", saves " + (sFpFlushes - sFhsFlush0) + (why == null ? "" : ", " + why);
             }
             else return "WRONG: unknown mode " + mode;
             if (sFhsTa != AlarmHandle.kInvalidHandle) AlarmManager.Global.RemoveAlarm(sFhsTa);

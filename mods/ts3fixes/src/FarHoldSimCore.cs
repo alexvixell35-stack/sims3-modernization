@@ -64,5 +64,21 @@ namespace Ts3Fixes
             if (player) return APlayer;
             return FarHoldCore.HoldSim(id, owner) ? AOk : AConflict;
         }
+
+        // FarHoldSimCheck "save" (harness only): why the before / after compare fails, null when it holds. q, t: one Sim's
+        // live timers in EA's queue and in EA's handle table, at the arm (0) and after the save (1); a timer taken out is
+        // in the table and not in the queue. moved: clock ticks between the two reads; saves: save hooks in between. A
+        // held Sim that is not parked runs on and EA adds and fires its alarms, so the counts compare only with the clock
+        // stopped (2026-12-04 farstack4b-1204: 5 -> 6 in both after 30 s at x3 failed as if the hold had changed the queue).
+        public static string SaveWhy(bool on, bool held, int q0, int t0, int q1, int t1, int parked, long moved, int saves)
+        {
+            if (q0 != t0 || q1 != t1) return "EA's queue and its table differ (a timer was taken out)";
+            if (held != on) return on ? "the hold was refused" : "the hold was accepted with farhold off";
+            if (on && saves == 0) return "no save ran between the arm and the check (hollow)";
+            if (parked != 0) return "a Sim is parked";
+            if (moved != 0) return "the clock moved " + moved + " ticks between the arm and the check, no compare (pause the game: EA adds and fires a running Sim's alarms)";
+            if (q1 != q0) return "the Sim's timers changed across the save with the clock stopped";
+            return null;
+        }
     }
 }

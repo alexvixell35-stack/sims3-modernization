@@ -188121,7 +188121,7 @@
     "bug": "Save while held: every held alarm must be in EA's queue when OptionsModel.SaveGame writes; nothing far in the .sims3",
     "fix": "ts3fixes FarHoldSims.cs / FarHoldSimCore.cs: farhold Sim hold without take mode (FS-8 of docs/340, docs/355 §8.2, default off): the Sim leaves the park in Hook A before EA fires its due alarm, a career level change wakes it first, an EA push wakes it",
     "save": "Baseline-BP",
-    "note": "1 round off/on, one EA save on the on arm. A NeverPersisted test alarm 6 h out on a held NPC. The NPC's live timers in EA's queue and in its handle table are equal and unchanged across the save (nothing taken out), no Sim parked when EA saved.",
+    "note": "1 round off/on, one EA save on the on arm. A NeverPersisted test alarm 6 h out on a held NPC. The NPC's live timers in EA's queue and in its handle table are equal and unchanged across the save (nothing taken out), no Sim parked when EA saved. The game is paused from before the off arm to the last check: the check holds the NPC by its row only (no park), so on a running clock the Sim lives on and EA adds and fires its alarms (2026-12-04 farstack4b-1204: 5 -> 6 timers in queue and table after 30 s at x3 failed the compare). The check refuses the compare when the clock moved and needs a save hook between the arm and itself.",
     "expect": "every result step passes",
     "steps": [
       {
@@ -188133,6 +188133,15 @@
         "note": "switch off"
       },
       {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "pause"
+        },
+        "waitS": 2,
+        "pausesClock": true,
+        "note": "the clock stands still from here to the last check (the timer compare needs it)"
+      },
+      {
         "cmd": "reflect_call",
         "args": {
           "path": "Ts3Fixes.Fixes.FarHoldSimCheck",
@@ -188141,7 +188150,7 @@
           ]
         },
         "waitS": 1,
-        "note": "off: arm (the hold is refused, EA fires the test alarm)"
+        "note": "off: arm (the hold is refused, the test alarm is added)"
       },
       {
         "cmd": "reflect_call",
@@ -188152,7 +188161,7 @@
           ]
         },
         "waitS": 1,
-        "note": "off: throws unless the hold was refused and the alarm fired on time"
+        "note": "off: throws unless the hold was refused and the Sim's timers are unchanged"
       },
       {
         "cmd": "patches",
@@ -188178,8 +188187,23 @@
         "args": {
           "name": "FS8-Hold-Save-BP"
         },
-        "waitS": 30,
-        "note": "EA save through OptionsModel.SaveGame"
+        "waitS": 5,
+        "note": "EA save through OptionsModel.SaveGame, paused; until the save is written",
+        "until": {
+          "cmd": "game_state",
+          "all": [
+            {
+              "path": "save_in_progress",
+              "equals": false
+            },
+            {
+              "path": "modal",
+              "equals": false
+            }
+          ],
+          "everyS": 1,
+          "maxS": 180
+        }
       },
       {
         "cmd": "reflect_call",
@@ -188190,7 +188214,18 @@
           ]
         },
         "waitS": 1,
-        "note": "on: throws unless the row was gone before each test alarm fired, on time; [5207] [5208] unchanged"
+        "note": "on: throws unless the hold was accepted, a save ran, the clock stood still and the Sim's timers are equal in queue and table and unchanged; [5207] [5208] unchanged",
+        "mustMatch": "^as expected: .+, held True; timers in EA's queue (\\d+) -> \\1, in its table \\1 -> \\1 \\(equal: nothing taken out\\), parked 0",
+        "hollow": "no NPC was held across the save"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "ultra"
+        },
+        "waitS": 2,
+        "pausesClock": false,
+        "note": "back to the window speed"
       }
     ],
     "cleanup": [
@@ -188201,7 +188236,20 @@
         },
         "note": "back to the default (off)"
       }
-    ]
+    ],
+    "regexCases": {
+      "^as expected: .+, held True; timers in EA's queue (\\d+) -> \\1, in its table \\1 -> \\1 \\(equal: nothing taken out\\), parked 0": {
+        "match": [
+          "as expected: Npc One, held True; timers in EA's queue 4 -> 4, in its table 4 -> 4 (equal: nothing taken out), parked 0; late fires [5207] +0, errors [5208] +0 (save expect fixed)",
+          "as expected: Npc One, held True; timers in EA's queue 5 -> 5, in its table 5 -> 5 (equal: nothing taken out), parked 0, added since the arm: none, held now True, saves 1; late fires [5207] +0, errors [5208] +0 (save expect fixed)"
+        ],
+        "noMatch": [
+          "as expected: no NPC was armed (N/A) (save expect fixed)",
+          "as expected: Npc One, held False; timers in EA's queue 5 -> 5, in its table 5 -> 5 (equal: nothing taken out), parked 0, added since the arm: none, held now False, saves 0; late fires [5207] +0, errors [5208] +0 (save expect broken)",
+          "WRONG: Npc One, held True; timers in EA's queue 5 -> 6, in its table 5 -> 6 (equal: nothing taken out), parked 0; late fires [5207] +0, errors [5208] +0 (save expect fixed)"
+        ]
+      }
+    }
   },
   {
     "id": "farhold-sim-work",
