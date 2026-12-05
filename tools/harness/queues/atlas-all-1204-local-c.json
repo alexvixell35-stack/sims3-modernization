@@ -1,5 +1,5 @@
 {
-  "note": "atlas-all-1204-local-c: the sims job only (local-b stopped at the stream job: its forced re-cloud case was refused for safety reasons in 7 min, a test-design question under work; the street census fix 6fccc32 passed there: 1571 objects in 9 tiles). atlas-all-1204-local-b: stream + sims jobs only (the off job passed on 12-04 run 2, and 6fccc32 changes only the street scan). atlas-all-1204 (2026-12-04, written + dry-run, NOT RUN): first game tests of the combined Boundless Atlas build feature/atlas-all-1204 at 6fccc32 (docs/handoff/atlas-all-1204.md §2 pins, §3 switches per lane). Five jobs, each its own game start and 30 min of natural play (profile, no repro steps, no sampler), safest first: off arm, multi-window (logging only), streaming, Sims, slide; the queue stops at the first FAIL. Every job pins the start line of §2 with its commit, 'atlas:mw native 6', the script half pkg=5ce68860, and forbids RESULT FAIL, damaged, MISMATCH, native faults, self-check and selfscope meta FAIL lines. Bin state apex-oop-atlas, not the plain apex of §3: the Sims job needs the region store host for [PagedLots] Oop=1 (Legs, far descriptions); only that job turns the host on (apexToml), as queue atlas-far-desc-1126 does. Natural runs cannot drive the scripted lane jobs of the four lane handoffs (recloud / reborn commands, corridor probes, driver walks, the docs/069 steps, a save for the slots sidecar): those stay to be written as repros. Old start-line pins of the other atlas queues: atlas-all-1204.README.md. Run 1 of the local variant (2026-12-04, on the build before this one): off arm PASS, streaming FAIL (no household from profile.loadWorld, street census 0 objects, no born lot). Since then: the build is Atlas 6fccc32 and the streaming job runs repro atlas-all-stream-sv (about 15 min, not natural play).",
+  "note": "Repinned 2026-12-05 to Atlas 16a6861 (born 5: a world file's stream package is a born source; re-cloud rule 2: P1 is asked for several lots per scan; boundless-atlas docs/handoff/atlas-all-1204.md section 6), NOT RUN on it. atlas-all-1204-local-c: the sims job only (local-b stopped at the stream job: its forced re-cloud case was refused for safety reasons in 7 min, a test-design question under work; the street census fix 6fccc32 passed there: 1571 objects in 9 tiles). atlas-all-1204-local-b: stream + sims jobs only (the off job passed on 12-04 run 2, and 6fccc32 changes only the street scan). atlas-all-1204 (2026-12-04, written + dry-run, NOT RUN): first game tests of the combined Boundless Atlas build feature/atlas-all-1204 at 16a6861 (docs/handoff/atlas-all-1204.md §2 pins, §3 switches per lane). Five jobs, each its own game start and 30 min of natural play (profile, no repro steps, no sampler), safest first: off arm, multi-window (logging only), streaming, Sims, slide; the queue stops at the first FAIL. Every job pins the start line of §2 with its commit, 'atlas:mw native 6', the script half pkg=bc9e950e, and forbids RESULT FAIL, damaged, MISMATCH, native faults, self-check and selfscope meta FAIL lines. Bin state apex-oop-atlas, not the plain apex of §3: the Sims job needs the region store host for [PagedLots] Oop=1 (Legs, far descriptions); only that job turns the host on (apexToml), as queue atlas-far-desc-1126 does. Natural runs cannot drive the scripted lane jobs of the four lane handoffs (recloud / reborn commands, corridor probes, driver walks, the docs/069 steps, a save for the slots sidecar): those stay to be written as repros. Old start-line pins of the other atlas queues: atlas-all-1204.README.md. Run 1 of the local variant (2026-12-04, on the build before this one): off arm PASS, streaming FAIL (no household from profile.loadWorld, street census 0 objects, no born lot). Since then: the build is Atlas 16a6861 and the streaming job runs repro atlas-all-stream-sv (about 15 min, not natural play).",
   "agentPackage": "game-copy/main1203/ts3agent.package",
   "stopQueueOnFail": true,
   "binState": "apex-oop-atlas",
@@ -10,24 +10,26 @@
     }
   },
   "regexCases": {
-    "^atlas (?:0\\.3\\.21) p1=5 loadA=5 w8192=1 rings=7 fz=3 rebase=30 oop=4 seed=2 born=4 tiles=1 paint=1 heights=1 fd=3 lr=3 built .*, TS3W\\.exe link stamp 0x[0-9A-F]{8}, commit 6fccc32$": {
+    "^atlas (?:0\\.3\\.21) p1=5 loadA=5 w8192=1 rings=7 fz=3 rebase=30 oop=4 seed=2 born=5 tiles=1 paint=1 heights=1 fd=3 lr=3 built .*, TS3W\\.exe link stamp 0x[0-9A-F]{8}, commit 16a6861$": {
       "match": [
-        "atlas 0.3.21 p1=5 loadA=5 w8192=1 rings=7 fz=3 rebase=30 oop=4 seed=2 born=4 tiles=1 paint=1 heights=1 fd=3 lr=3 built Dec  4 2026 19:04:11, TS3W.exe link stamp 0x52DEC247, commit 6fccc32"
+        "atlas 0.3.21 p1=5 loadA=5 w8192=1 rings=7 fz=3 rebase=30 oop=4 seed=2 born=5 tiles=1 paint=1 heights=1 fd=3 lr=3 built Dec  4 2026 19:04:11, TS3W.exe link stamp 0x52DEC247, commit 16a6861"
       ],
       "noMatch": [
-        "atlas 0.3.21 p1=3 loadA=5 w8192=1 rings=7 fz=3 rebase=29 oop=4 seed=2 born=4 tiles=1 paint=1 heights=1 fd=2 lr=1 built Dec  4 2026 09:12:40, TS3W.exe link stamp 0x52DEC247, commit b7cbf13",
-        "atlas 0.3.21 p1=2 loadA=4 w8192=1 rings=2 fz=3 rebase=13 oop=4 seed=2 born=4 tiles=1 paint=1 heights=1 fd=2 lr=1 built Nov 27 2026 12:41:13, TS3W.exe link stamp 0x52DEC247",
-        "atlas 0.3.21 p1=5 loadA=5 w8192=1 rings=7 fz=3 rebase=30 oop=4 seed=2 born=4 tiles=1 paint=1 heights=1 fd=3 lr=3 built Dec  4 2026 19:04:11, TS3W.exe link stamp 0x52DEC247, commit 6fccc32+dirty",
-        "atlas 0.3.21 p1=5 loadA=5 w8192=1 rings=7 fz=3 rebase=30 oop=4 seed=2 born=4 tiles=1 paint=1 heights=1 fd=3 lr=3 built Dec  4 2026 19:04:11, rundll32.exe link stamp 0xB91766EA, commit 6fccc32",
-        "atlas 0.3.21 p1=5 loadA=5 w8192=1 rings=7 fz=3 rebase=30 oop=4 seed=2 born=4 tiles=1 paint=1 heights=1 fd=3 lr=3 built Dec  4 2026 19:04:11, TS3W.exe link stamp 0x52DEC247, commit 87f363a"
+        "atlas 0.3.21 p1=3 loadA=5 w8192=1 rings=7 fz=3 rebase=29 oop=4 seed=2 born=5 tiles=1 paint=1 heights=1 fd=2 lr=1 built Dec  4 2026 09:12:40, TS3W.exe link stamp 0x52DEC247, commit b7cbf13",
+        "atlas 0.3.21 p1=2 loadA=4 w8192=1 rings=2 fz=3 rebase=13 oop=4 seed=2 born=5 tiles=1 paint=1 heights=1 fd=2 lr=1 built Nov 27 2026 12:41:13, TS3W.exe link stamp 0x52DEC247",
+        "atlas 0.3.21 p1=5 loadA=5 w8192=1 rings=7 fz=3 rebase=30 oop=4 seed=2 born=5 tiles=1 paint=1 heights=1 fd=3 lr=3 built Dec  4 2026 19:04:11, TS3W.exe link stamp 0x52DEC247, commit 16a6861+dirty",
+        "atlas 0.3.21 p1=5 loadA=5 w8192=1 rings=7 fz=3 rebase=30 oop=4 seed=2 born=5 tiles=1 paint=1 heights=1 fd=3 lr=3 built Dec  4 2026 19:04:11, rundll32.exe link stamp 0xB91766EA, commit 16a6861",
+        "atlas 0.3.21 p1=5 loadA=5 w8192=1 rings=7 fz=3 rebase=30 oop=4 seed=2 born=5 tiles=1 paint=1 heights=1 fd=3 lr=3 built Dec  4 2026 19:04:11, TS3W.exe link stamp 0x52DEC247, commit 87f363a",
+        "atlas 0.3.21 p1=5 loadA=5 w8192=1 rings=7 fz=3 rebase=30 oop=4 seed=2 born=4 tiles=1 paint=1 heights=1 fd=3 lr=3 built Dec  4 2026 19:04:11, TS3W.exe link stamp 0x52DEC247, commit 6fccc32"
       ]
     },
-    "^atlas:script pkg=5ce68860 ": {
+    "^atlas:script pkg=bc9e950e ": {
       "match": [
-        "atlas:script pkg=5ce68860 (script half loadA-5), commit 6fccc32"
+        "atlas:script pkg=bc9e950e (script half loadA-5), commit 16a6861"
       ],
       "noMatch": [
-        "atlas:script pkg=5843e87e (script half loadA-5), commit 56bc42c"
+        "atlas:script pkg=5843e87e (script half loadA-5), commit 56bc42c",
+        "atlas:script pkg=5ce68860 (script half loadA-5), commit 6fccc32"
       ]
     },
     "^atlas:icalls ready 3: groups 0x[0-9A-F]{4}$": {
@@ -125,7 +127,7 @@
       "match": [
         "atlas:rebase self-check: FAIL G-623 fake bridge",
         "p1 self-check: FAIL page header size",
-        "atlas:born start version 4 BornPaged=1 Verbose=0 self-check FAIL: SKIP self-check failed"
+        "atlas:born start version 5 BornPaged=1 Verbose=0 self-check FAIL: SKIP self-check failed"
       ],
       "noMatch": [
         "p1 self-check: PASS (36 checks, 0 failed), page format version 1, header 64 bytes"
@@ -212,13 +214,14 @@
         "atlas:stream layers Recloud=1 RecloudFarM=0 RecloudMax=1 TilePageOut=0 TileM=512 TickGateMs=0 Record=0 ReBorn=0"
       ]
     },
-    "^atlas:born start version 4 BornPaged=0 Verbose=0 self-check PASS: off$": {
+    "^atlas:born start version 5 BornPaged=0 Verbose=0 self-check PASS: off$": {
       "match": [
-        "atlas:born start version 4 BornPaged=0 Verbose=0 self-check PASS: off"
+        "atlas:born start version 5 BornPaged=0 Verbose=0 self-check PASS: off"
       ],
       "noMatch": [
-        "atlas:born start version 4 BornPaged=1 Verbose=0 self-check PASS: on, lot vtable +0x24 slot 0x0106528C 0x00C70320 -> born thunk, read back ok",
-        "atlas:born start version 4 BornPaged=0 Verbose=0 self-check FAIL: off"
+        "atlas:born start version 5 BornPaged=1 Verbose=0 self-check PASS: on, lot vtable +0x24 slot 0x0106528C 0x00C70320 -> born thunk, read back ok",
+        "atlas:born start version 5 BornPaged=0 Verbose=0 self-check FAIL: off",
+        "atlas:born start version 4 BornPaged=0 Verbose=0 self-check PASS: off"
       ]
     },
     "^atlas:mw native 6 \\(Track=0, TestTier=0, Release=0\\), 9 internal calls registered$": {
@@ -425,14 +428,15 @@
         "atlas:mw quit updates=900 changes=4 splits=1 merges=1 tierSteps=0 mergePlans=0 worldSwitchPlans=0 unplaced=0 faults=0 slots=1"
       ]
     },
-    "^atlas:born start version 4 BornPaged=1 Verbose=0 self-check PASS: on, ": {
+    "^atlas:born start version 5 BornPaged=1 Verbose=0 self-check PASS: on, ": {
       "match": [
-        "atlas:born start version 4 BornPaged=1 Verbose=0 self-check PASS: on, lot vtable +0x24 slot 0x0106528C 0x00C70320 -> born thunk, read back ok"
+        "atlas:born start version 5 BornPaged=1 Verbose=0 self-check PASS: on, lot vtable +0x24 slot 0x0106528C 0x00C70320 -> born thunk, read back ok"
       ],
       "noMatch": [
-        "atlas:born start version 4 BornPaged=0 Verbose=0 self-check PASS: off",
-        "atlas:born start version 4 BornPaged=1 Verbose=0 self-check PASS: SKIP slot 0x0106528C holds 0x00000000",
-        "atlas:born start version 4 BornPaged=1 Verbose=0 self-check FAIL: SKIP self-check failed"
+        "atlas:born start version 5 BornPaged=0 Verbose=0 self-check PASS: off",
+        "atlas:born start version 5 BornPaged=1 Verbose=0 self-check PASS: SKIP slot 0x0106528C holds 0x00000000",
+        "atlas:born start version 5 BornPaged=1 Verbose=0 self-check FAIL: SKIP self-check failed",
+        "atlas:born start version 4 BornPaged=1 Verbose=0 self-check PASS: on, lot vtable +0x24 slot 0x0106528C 0x00C70320 -> born thunk, read back ok"
       ]
     },
     "^atlas:stream layers Recloud=1 RecloudFarM=600 RecloudMax=3 TilePageOut=1 TileM=512 TickGateMs=40 Record=1 ReBorn=1$": {
@@ -871,7 +875,7 @@
       "asi": "game-copy/main1203/ts3native.asi",
       "iniBase": "game-copy/main1203/ts3native.ini",
       "fixesPackage": "game-copy/main1203/ts3fixes.package",
-      "pinReason": "Boundless Atlas feature/atlas-all-1204 at 6fccc32 (docs/handoff/atlas-all-1204.md: slide + stream + Sims + multi-window lanes and origin/main b7cbf13 in one build), built 2026-12-04 from a detached worktree: game-copy/atlas-all-1204/atlas.asi sha256 ef096e6e (rebase self-check PASS 1045), script half game-copy/mod-sets/atlas-all-1204 (atlas.package sha256 67099d77, pkg=5ce68860), region store game-copy/atlas-all-1204/atlas-oop.dll sha256 a40487c0 (page core 0x8185382E). s3 baseline: build set game-copy/main1203 (ts3native 0.36.311-m1203m, [Interp] Depth128), the main build of 2026-12-03, not rebuilt at this branch's head.",
+      "pinReason": "Boundless Atlas feature/atlas-all-1204 at 16a6861 (docs/handoff/atlas-all-1204.md: slide + stream + Sims + multi-window lanes and origin/main b7cbf13 in one build), built 2026-12-05 from a detached worktree (atlas-all-build3): game-copy/atlas-all-1204/atlas.asi sha256 de1e9712 (rebase self-check PASS 1045), script half game-copy/mod-sets/atlas-all-1204 (atlas.package sha256 340a78ae, pkg=bc9e950e), region store game-copy/atlas-all-1204/atlas-oop.dll sha256 a40487c0 (page core 0x8185382E). s3 baseline: build set game-copy/main1203 (ts3native 0.36.311-m1203m, [Interp] Depth128), the main build of 2026-12-03, not rebuilt at this branch's head.",
       "modSet": "game-copy/mod-sets/atlas-all-1204",
       "rewind": false,
       "noiseCheck": false,
@@ -895,7 +899,7 @@
       },
       "extraAsi": {
         "asi": "game-copy/atlas-all-1204/atlas.asi",
-        "sha256": "ef096e6e7a7ef64de68c7b63b05a02e1a6fe8ae67566195032df8e62efae0ce4",
+        "sha256": "de1e97129e10f18b03b9fb615ddb313aef7485923dc16015611105697aa87af2",
         "ini": {
           "WorldSize.PhysicsRootM": 0,
           "PagedLots.Probe": 1,
@@ -912,8 +916,8 @@
           "Regions.SeedShell": 1
         },
         "logRequire": {
-          "^atlas (?:0\\.3\\.21) p1=5 loadA=5 w8192=1 rings=7 fz=3 rebase=30 oop=4 seed=2 born=4 tiles=1 paint=1 heights=1 fd=3 lr=3 built .*, TS3W\\.exe link stamp 0x[0-9A-F]{8}, commit 6fccc32$": 1,
-          "^atlas:script pkg=5ce68860 ": 1,
+          "^atlas (?:0\\.3\\.21) p1=5 loadA=5 w8192=1 rings=7 fz=3 rebase=30 oop=4 seed=2 born=5 tiles=1 paint=1 heights=1 fd=3 lr=3 built .*, TS3W\\.exe link stamp 0x[0-9A-F]{8}, commit 16a6861$": 1,
+          "^atlas:script pkg=bc9e950e ": 1,
           "^atlas:icalls ready 3: groups 0x[0-9A-F]{4}$": 1,
           "^paged lots: probe on \\(Probe=1, FarM=250\\), [1-9]\\d* internal calls registered, ": 1,
           "^p1: script half ready \\(loadA-5\\), native probe version \\d+$": 1,

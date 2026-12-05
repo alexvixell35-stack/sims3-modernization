@@ -1,6 +1,6 @@
 # atlas-all-1204: start-line repin list
 
-Queue `atlas-all-1204.json` tests the combined Boundless Atlas build `feature/atlas-all-1204` at `6fccc32`
+Queue `atlas-all-1204.json` tests the combined Boundless Atlas build `feature/atlas-all-1204` at `16a6861`
 (boundless-atlas `docs/handoff/atlas-all-1204.md`). This file lists the other Atlas queues whose start-line rule pins
 values of an older build. None of them is changed here: each keeps passing on the build it was staged for. Repin a
 queue only together with its build (asi, mod set, sha256).
@@ -10,13 +10,13 @@ queue only together with its build (asi, mod set, sha256).
 Start line of the build, read from the built `atlas.asi`:
 
 ```
-atlas 0.3.21 p1=5 loadA=5 w8192=1 rings=7 fz=3 rebase=30 oop=4 seed=2 born=4 tiles=1 paint=1 heights=1 fd=3 lr=3 built <date> <time>, TS3W.exe link stamp 0x<8 hex>, commit 6fccc32
+atlas 0.3.21 p1=5 loadA=5 w8192=1 rings=7 fz=3 rebase=30 oop=4 seed=2 born=5 tiles=1 paint=1 heights=1 fd=3 lr=3 built <date> <time>, TS3W.exe link stamp 0x<8 hex>, commit 16a6861
 ```
 
 As a rule (the form `atlas-all-1204.json` uses):
 
 ```
-^atlas (?:0\.3\.21) p1=5 loadA=5 w8192=1 rings=7 fz=3 rebase=30 oop=4 seed=2 born=4 tiles=1 paint=1 heights=1 fd=3 lr=3 built .*, TS3W\.exe link stamp 0x[0-9A-F]{8}, commit 6fccc32$
+^atlas (?:0\.3\.21) p1=5 loadA=5 w8192=1 rings=7 fz=3 rebase=30 oop=4 seed=2 born=5 tiles=1 paint=1 heights=1 fd=3 lr=3 built .*, TS3W\.exe link stamp 0x[0-9A-F]{8}, commit 16a6861$
 ```
 
 - The line now ends `, commit <sha>` (Atlas `19eb1df`, 2026-12-04). A rule that ends `link stamp 0x[0-9A-F]{8}$`
@@ -38,12 +38,12 @@ line. Every row also needs the commit tail of its new build.
 |---|---|---|
 | `atlas-4096-release-1127` | `p1=2 loadA=4 rings=2 rebase=13 fd=2 lr=1` | `p1=5 loadA=5 rings=7 rebase=30 fd=3 lr=3` |
 | `atlas-8192-loads-1127` | `p1=2 loadA=4 rings=2 rebase=13 fd=2 lr=1` | `p1=5 loadA=5 rings=7 rebase=30 fd=3 lr=3` |
-| `atlas-8192-patches-1126-m1126c` | `oop=absent seed=absent born=absent tiles=absent paint=absent heights=absent fd=absent lr=absent` | `oop=4 seed=2 born=4 tiles=1 paint=1 heights=1 fd=3 lr=3` |
-| `atlas-8192-patches-1126` | `0.3.9 born=absent tiles=absent paint=absent heights=absent fd=absent lr=absent` | `0.3.21 born=4 tiles=1 paint=1 heights=1 fd=3 lr=3` |
+| `atlas-8192-patches-1126-m1126c` | `oop=absent seed=absent born=absent tiles=absent paint=absent heights=absent fd=absent lr=absent` | `oop=4 seed=2 born=5 tiles=1 paint=1 heights=1 fd=3 lr=3` |
+| `atlas-8192-patches-1126` | `0.3.9 born=absent tiles=absent paint=absent heights=absent fd=absent lr=absent` | `0.3.21 born=5 tiles=1 paint=1 heights=1 fd=3 lr=3` |
 | `atlas-8192-patches-p0fix-1127-m18` | `p1=2 loadA=4 rings=2 rebase=13 fd=2 lr=1` | `p1=5 loadA=5 rings=7 rebase=30 fd=3 lr=3` |
 | `atlas-8192-patches-p0fix-1127` | `0.3.16 p1=2 loadA=4 rings=2 rebase=9 fd=absent lr=absent` | `0.3.21 p1=5 loadA=5 rings=7 rebase=30 fd=3 lr=3` |
-| `atlas-8192-patches-rerun1-1127` | `0.3.9 born=absent tiles=absent paint=absent heights=absent fd=absent lr=absent` | `0.3.21 born=4 tiles=1 paint=1 heights=1 fd=3 lr=3` |
-| `atlas-8192-patches-rerun2-1127` | `0.3.9 born=absent tiles=absent paint=absent heights=absent fd=absent lr=absent` | `0.3.21 born=4 tiles=1 paint=1 heights=1 fd=3 lr=3` |
+| `atlas-8192-patches-rerun1-1127` | `0.3.9 born=absent tiles=absent paint=absent heights=absent fd=absent lr=absent` | `0.3.21 born=5 tiles=1 paint=1 heights=1 fd=3 lr=3` |
+| `atlas-8192-patches-rerun2-1127` | `0.3.9 born=absent tiles=absent paint=absent heights=absent fd=absent lr=absent` | `0.3.21 born=5 tiles=1 paint=1 heights=1 fd=3 lr=3` |
 | `atlas-born-paged-1126` | `p1=2 loadA=4 rings=2 rebase=13 fd=2 lr=1` | `p1=5 loadA=5 rings=7 rebase=30 fd=3 lr=3` |
 | `atlas-cas-accept-save-wn2-1128` | `p1=2 loadA=4 rings=2 rebase=13 fd=2 lr=1` | `p1=5 loadA=5 rings=7 rebase=30 fd=3 lr=3` |
 | `atlas-cawstitched-4096-1127` | `p1=2 loadA=4 rings=2 rebase=13 fd=2 lr=1` | `p1=5 loadA=5 rings=7 rebase=30 fd=3 lr=3` |
@@ -55,17 +55,17 @@ line. Every row also needs the commit tail of its new build.
 | `atlas-ctor-rules-1126` | `p1=2 loadA=4 rings=2 rebase=13 fd=2 lr=1` | `p1=5 loadA=5 rings=7 rebase=30 fd=3 lr=3` |
 | `atlas-far-desc-1126` | `p1=2 loadA=4 rings=2 rebase=13 fd=2 lr=1` | `p1=5 loadA=5 rings=7 rebase=30 fd=3 lr=3` |
 | `atlas-frozen-park-1126` | `0.3.13 tiles=absent paint=absent heights=absent fd=absent lr=absent` | `0.3.21 tiles=1 paint=1 heights=1 fd=3 lr=3` |
-| `atlas-frozen-sim-1126-m1126c` | `fz=1 oop=absent seed=absent born=absent tiles=absent paint=absent heights=absent fd=absent lr=absent` | `fz=3 oop=4 seed=2 born=4 tiles=1 paint=1 heights=1 fd=3 lr=3` |
+| `atlas-frozen-sim-1126-m1126c` | `fz=1 oop=absent seed=absent born=absent tiles=absent paint=absent heights=absent fd=absent lr=absent` | `fz=3 oop=4 seed=2 born=5 tiles=1 paint=1 heights=1 fd=3 lr=3` |
 | `atlas-frozen-sim-1126` | `0.3.15 fd=absent lr=absent` | `0.3.21 fd=3 lr=3` |
 | `atlas-houseboat-ip-1127` | `p1=2 loadA=4 rings=2 rebase=13 fd=2 lr=1` | `p1=5 loadA=5 rings=7 rebase=30 fd=3 lr=3` |
 | `atlas-hs1-terrain-1126` | `p1=2 loadA=4 rings=2 rebase=13 fd=2 lr=1` | `p1=5 loadA=5 rings=7 rebase=30 fd=3 lr=3` |
 | `atlas-knowncases-rerun-1204` | `p1=2 loadA=4 rebase=14 fd=2 lr=1` | `p1=5 loadA=5 rebase=30 fd=3 lr=3` |
 | `atlas-knowncases-rerun2-1204` | `p1=3 rebase=19 fd=2 lr=1` | `p1=5 rebase=30 fd=3 lr=3` |
 | `atlas-knowncases-rerun3-1204` | `p1=3 rebase=24 fd=2 lr=1` | `p1=5 rebase=30 fd=3 lr=3` |
-| `atlas-loader-a-1126-m1126c` | `loadA=4 oop=absent seed=absent born=absent tiles=absent paint=absent heights=absent fd=absent lr=absent` | `loadA=5 oop=4 seed=2 born=4 tiles=1 paint=1 heights=1 fd=3 lr=3` |
+| `atlas-loader-a-1126-m1126c` | `loadA=4 oop=absent seed=absent born=absent tiles=absent paint=absent heights=absent fd=absent lr=absent` | `loadA=5 oop=4 seed=2 born=5 tiles=1 paint=1 heights=1 fd=3 lr=3` |
 | `atlas-loader-a-1126` | `p1=2 loadA=4 rings=2 rebase=13 fd=2 lr=1` | `p1=5 loadA=5 rings=7 rebase=30 fd=3 lr=3` |
 | `atlas-lotseam-1127` | `p1=2 loadA=4 rings=2 rebase=13 fd=2 lr=1` | `p1=5 loadA=5 rings=7 rebase=30 fd=3 lr=3` |
-| `atlas-main-smoke-1126-m1126c` | `p1=2 loadA=4 rings=2 fz=1 rebase=2 oop=absent seed=absent born=absent tiles=absent paint=absent heights=absent fd=absent lr=absent` | `p1=5 loadA=5 rings=7 fz=3 rebase=30 oop=4 seed=2 born=4 tiles=1 paint=1 heights=1 fd=3 lr=3` |
+| `atlas-main-smoke-1126-m1126c` | `p1=2 loadA=4 rings=2 fz=1 rebase=2 oop=absent seed=absent born=absent tiles=absent paint=absent heights=absent fd=absent lr=absent` | `p1=5 loadA=5 rings=7 fz=3 rebase=30 oop=4 seed=2 born=5 tiles=1 paint=1 heights=1 fd=3 lr=3` |
 | `atlas-main-smoke-1126` | `p1=2 loadA=4 rings=2 rebase=13 fd=2 lr=1` | `p1=5 loadA=5 rings=7 rebase=30 fd=3 lr=3` |
 | `atlas-main-smoke-p0fix-1127-m18` | `p1=2 loadA=4 rings=2 rebase=13 fd=2 lr=1` | `p1=5 loadA=5 rings=7 rebase=30 fd=3 lr=3` |
 | `atlas-main-smoke-p0fix-1127` | `0.3.16 p1=2 loadA=4 rings=2 rebase=9 fd=absent lr=absent` | `0.3.21 p1=5 loadA=5 rings=7 rebase=30 fd=3 lr=3` |
@@ -76,19 +76,19 @@ line. Every row also needs the commit tail of its new build.
 | `atlas-oop-1126` | `p1=2 loadA=4 rings=2 rebase=13 fd=2 lr=1` | `p1=5 loadA=5 rings=7 rebase=30 fd=3 lr=3` |
 | `atlas-p0-load-p0fix-1127-m18` | `p1=2 loadA=4 rings=2 rebase=13 fd=2 lr=1` | `p1=5 loadA=5 rings=7 rebase=30 fd=3 lr=3` |
 | `atlas-p0-load-p0fix-1127` | `0.3.16 p1=2 loadA=4 rings=2 rebase=9 fd=absent lr=absent` | `0.3.21 p1=5 loadA=5 rings=7 rebase=30 fd=3 lr=3` |
-| `atlas-p1-probe-1126-m1126c` | `p1=2 oop=absent seed=absent born=absent tiles=absent paint=absent heights=absent fd=absent lr=absent` | `p1=5 oop=4 seed=2 born=4 tiles=1 paint=1 heights=1 fd=3 lr=3` |
+| `atlas-p1-probe-1126-m1126c` | `p1=2 oop=absent seed=absent born=absent tiles=absent paint=absent heights=absent fd=absent lr=absent` | `p1=5 oop=4 seed=2 born=5 tiles=1 paint=1 heights=1 fd=3 lr=3` |
 | `atlas-p1-probe-1126` | `p1=2 loadA=4 rings=2 rebase=13 fd=2 lr=1` | `p1=5 loadA=5 rings=7 rebase=30 fd=3 lr=3` |
 | `atlas-p1guard-rerun-1127` | `p1=2 loadA=4 rings=2 rebase=13 fd=2 lr=1` | `p1=5 loadA=5 rings=7 rebase=30 fd=3 lr=3` |
 | `atlas-poc-gate-wn2-1128` | `p1=2 loadA=4 rings=2 rebase=13 fd=2 lr=1` | `p1=5 loadA=5 rings=7 rebase=30 fd=3 lr=3` |
 | `atlas-poc-lots-wn2-1128` | `p1=2 loadA=4 rings=2 rebase=13 fd=2 lr=1` | `p1=5 loadA=5 rings=7 rebase=30 fd=3 lr=3` |
 | `atlas-pond-world-1127` | `p1=2 loadA=4 rings=2 rebase=13 fd=2 lr=1` | `p1=5 loadA=5 rings=7 rebase=30 fd=3 lr=3` |
 | `atlas-predict-1127` | `p1=2 loadA=4 rings=2 rebase=13 fd=2 lr=1` | `p1=5 loadA=5 rings=7 rebase=30 fd=3 lr=3` |
-| `atlas-rebase-p1-1126-m1126c` | `rebase=2 oop=absent seed=absent born=absent tiles=absent paint=absent heights=absent fd=absent lr=absent` | `rebase=30 oop=4 seed=2 born=4 tiles=1 paint=1 heights=1 fd=3 lr=3` |
+| `atlas-rebase-p1-1126-m1126c` | `rebase=2 oop=absent seed=absent born=absent tiles=absent paint=absent heights=absent fd=absent lr=absent` | `rebase=30 oop=4 seed=2 born=5 tiles=1 paint=1 heights=1 fd=3 lr=3` |
 | `atlas-rebase-p1-1126` | `0.3.15 rebase=6 fd=absent lr=absent` | `0.3.21 rebase=30 fd=3 lr=3` |
 | `atlas-rebase-strip-build-1127` | `p1=2 loadA=4 rings=2 rebase=13 fd=2 lr=1` | `p1=5 loadA=5 rings=7 rebase=30 fd=3 lr=3` |
 | `atlas-rebase-strip-compare-1127` | `p1=2 loadA=4 rings=2 rebase=13 fd=2 lr=1` | `p1=5 loadA=5 rings=7 rebase=30 fd=3 lr=3` |
 | `atlas-rebase-terrain-slide-1127` | `p1=2 loadA=4 rings=2 rebase=13 fd=2 lr=1` | `p1=5 loadA=5 rings=7 rebase=30 fd=3 lr=3` |
-| `atlas-rings-fog-1126-m1126c` | `rings=2 oop=absent seed=absent born=absent tiles=absent paint=absent heights=absent fd=absent lr=absent` | `rings=7 oop=4 seed=2 born=4 tiles=1 paint=1 heights=1 fd=3 lr=3` |
+| `atlas-rings-fog-1126-m1126c` | `rings=2 oop=absent seed=absent born=absent tiles=absent paint=absent heights=absent fd=absent lr=absent` | `rings=7 oop=4 seed=2 born=5 tiles=1 paint=1 heights=1 fd=3 lr=3` |
 | `atlas-rings-fog-1126` | `p1=2 loadA=4 rings=2 rebase=13 fd=2 lr=1` | `p1=5 loadA=5 rings=7 rebase=30 fd=3 lr=3` |
 | `atlas-sealocal-8192-1127` | `p1=2 loadA=4 rings=2 rebase=13 fd=2 lr=1` | `p1=5 loadA=5 rings=7 rebase=30 fd=3 lr=3` |
 | `atlas-sealocal-load-a-rerun-1127` | `p1=2 loadA=4 rings=2 rebase=13 fd=2 lr=1` | `p1=5 loadA=5 rings=7 rebase=30 fd=3 lr=3` |
