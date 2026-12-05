@@ -186259,20 +186259,16 @@
     "steps": [
       {
         "cmd": "game_state",
-        "until": {
-          "cmd": "auto_dialog",
-          "args": {
-            "accept": true
-          },
-          "all": [
-            {
-              "path": "title"
-            }
-          ],
-          "everyS": 2,
-          "maxS": 330
+        "waitS": 120,
+        "note": "wait at the main menu as profile.loadWorld does (live-wait.ts, 120 s): on this PC no Mod Scripts Found dialog comes up (2026-12-04 atlas-all-1204-local-b: the old until on auto_dialog title waited 330 s and failed; the loadWorld run before it saw none in 120 s and loaded fine)"
+      },
+      {
+        "cmd": "auto_dialog",
+        "args": {
+          "accept": true
         },
-        "note": "wait at the main menu for the Mod Scripts Found dialog and accept it: a load requested under it never reaches the world (cycle.ts, new-save.ts)"
+        "optional": true,
+        "note": "accept the Mod Scripts Found dialog when it is up (a load requested under it never reaches the world: cycle.ts, new-save.ts); none up is fine"
       },
       {
         "cmd": "game_state",
