@@ -487,6 +487,10 @@ namespace Ts3Fixes
         [Tunable] public static bool kStrayLeave = false;              // strayleave (docs/656 §4.2): a non-exempt instantiated stray without the StrayPet buff for kStrayLeaveHours gets EA's MakeSimGoHome (what the buff's timeout does)
         [Tunable] public static float kStrayLeaveHours = 3f;           // strayleave: sim-hours without the buff (and not leaving, busy or held) before the push
         [Tunable] public static bool kWildLotSkip = false;             // wildlotskip (docs/656 §8.3): wild horses and NPC animals (raccoon, deer) skip a lot their GoToLot could not reach lately (EA's weights over the rest), and a GoToLot walk past kWildLotSkipWalkHours is cancelled
+        [Tunable] public static bool kPetLock = false;                 // petlock (docs/694): an NPC pet whose trip failed DestinationPortalLocked from its spot (no door lock involved) ends its next trips from that spot to that lot, or to any lot once 2 failed, at once for kPetLockHours; autonomy leaves those lot pairs out
+        [Tunable] public static bool kPetLockHh = false;               // petlockhh: the same for household and selected pets (never a player's order)
+        [Tunable] public static bool kPetLockLog = false;              // petlocklog: records and counts without refusing, one line per record / refusal
+        [Tunable] public static float kPetLockHours = 24f;             // petlock: sim-hours a row lasts while the pet stays on its spot (0 or >1000 = 24)
         [Tunable] public static float kWildLotSkipHours = 6f;          // wildlotskip: sim-hours an (animal, lot) pair stays remembered
         [Tunable] public static float kWildLotSkipWalkHours = 8f;      // wildlotskip: sim-hours one GoToLot may run before the guard cancels it
         [Tunable] public static bool kMakeBedBothHousehold = false;  // makebedbothhh: makebedboth for household and selected Sims (stands alone)
