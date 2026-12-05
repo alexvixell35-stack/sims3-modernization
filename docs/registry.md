@@ -1429,3 +1429,9 @@ Separate struct of `LONG`, `version` 1 (`[HitchAttr] HitchMs` / `RouteLockMs`, d
 | 0x00-0x17 | `version`, `hitchUs` (HitchMs), `lockLogUs` (RouteLockMs), `frames`, `hitches`, `hitchMs` |
 | 0x18-0x67 | `causeN[10]`, `causeMs[10]` (by cause class: sync-plan / job-wait / lock918 / other-lock / gc / limiter / sim-cpu / off-cpu / mixed / unknown) |
 | 0x68-0xAF | `+0x918` waits of the sim / main thread: `lkWaits`, `lkUs`, `lkMaxUs`, `lkLines`, `lkDropped`, `lkWorkerN/Us`, `lkJobEndN/Us`, `lkJob250N/Us`, `lkOtherN/Us`, `lkMainN/Us`; `hitchLock250`; `lines`, `dropped` ("hitch:" lines) |
+
+## ts3native `ts3native_draingate` export (`DrainGateCounters` in `native/ts3native/discourage.cpp`)
+
+Separate struct of `LONG`, not versioned (`[Discourage] DrainGate`, default 0, docs/851). Append fields at the end only. The `ts3native_counters` layout is unchanged. No `--ab` handle (the harness switches only `ts3native_counters` fields): the switch is the ini key.
+
+| 0x00-0x13 | `mode` (DrainGate), `taken` (forced polls that took the start gate instead of waiting), `drained` (drains after the gate with no job), `hard` (forced at kDgHardMs = 3 s), `jobWait` (gates opened by a sim-thread wait for one job); "drain gate:" line with the footprint-removal line |
