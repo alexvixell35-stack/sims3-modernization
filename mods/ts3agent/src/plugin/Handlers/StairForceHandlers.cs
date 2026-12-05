@@ -35,6 +35,10 @@ namespace Ts3Agent
     //       stair_trial with legs made from the flight's ends (1.5 m beyond each lane end on its own level): updown splits the Sims
     //       between both ends, downdown / upup send all one way; landings = both ends. Read with stair_trial {result: true}.
     //   {op: "result"}                              the last async op: state, its lines, and the fields it set.
+    //   {op: "clear"}                               destroys every flight and object stair_force placed (a firing leaves the lot as it found it).
+    //   {op: "restore"}                             async: after "gone", places a flight again where the destroyed one stood (same press
+    //       tile, level and facing) and makes it ref; a no-op when nothing was taken out.
+    //   place {shift: n}: mode "under" with the run centre n tiles along ref's ascent (docs/999: 1 = one tile further under).
     // Level plane (the "build tools act on level 0" finding of docs/871): screen points are projected at LevelPlaneY, which
     // takes World.GetLevelHeight for levels above 0 when GetWorldPosition's height lies below it; r["plane"] shows both.
     public static partial class Handlers
@@ -52,6 +56,9 @@ namespace Ts3Agent
         }
 
         static ulong sSfRef, sSfLast;
+        static readonly List<ulong> sSfPlaced = new List<ulong>();  // flights and objects stair_force made (op clear)
+        static SfStair sSfGone;                                     // the flight op gone took out (op restore)
+        static int sSfShift;
         static bool sSfBusy;
         static string sSfState = "idle";
         static readonly List<string> sSfLines = new List<string>();
@@ -90,6 +97,33 @@ namespace Ts3Agent
                 return r;
             }
             if (sSfBusy) throw new McpException("a stair_force op is running: " + sSfState);
+            if (op == "clear")
+            {
+                int n = 0;
+                foreach (ulong id in sSfPlaced)
+                {
+                    GameObject o = GameObject.GetObject(new ObjectGuid(id));
+                    if (o != null) { o.Destroy(); n++; }
+                }
+                sSfPlaced.Clear();
+                r["destroyed"] = n;
+                return r;
+            }
+            if (op == "restore")
+            {
+                SfStair g = sSfGone;
+                if (g == null) { r["restored"] = false; return r; }
+                sSfGone = null;
+                SfStart("restore L" + g.LB.mLevel + " facing " + g.Facing, delegate
+                {
+                    SfBuild(g.Lot);
+                    SfPlaceLoop(g.Lot, g.At.mX, g.At.mZ, g.LB.mLevel, g.Facing, null, null, null);
+                    sSfRef = sSfLast;
+                    sSfPlaced.Remove(sSfLast);  // the lot's own flight again, not cleared
+                });
+                r["started"] = sSfState;
+                return r;
+            }
             if (op == "obj") return SfObj(a);
             if (op == "trial") return SfTrial(a);
             if (op == "rotate")
@@ -133,6 +167,7 @@ namespace Ts3Agent
                 else if (rf != null) { lx = rf.At.mX; lz = rf.At.mZ; }
                 else throw new McpException("tile or a ref needed");
                 string label = a.Has("label") ? a.Str("label") : null;
+                sSfShift = (int)a.Long("shift", 0);
                 SfStart("place L" + level + " facing " + facing + (mode != null ? " " + mode : ""), delegate
                 {
                     SfBuild(lot);
@@ -151,6 +186,7 @@ namespace Ts3Agent
                 Lot lot = rf.Lot;
                 SfStart("dig " + x0 + "," + z0 + " - " + x1 + "," + z1, delegate
                 {
+                    if (lot.HasBasement) { sSfOut["basement"] = true; SfLine("dig: basement already there"); return; }
                     SfBuild(lot);
                     lot.SetDisplayLevel(0);
                     Ticks(10);
@@ -186,6 +222,7 @@ namespace Ts3Agent
                         Ticks(1);
                     }
                     SfLine("gone: " + sim.FullName + " on the flight at " + StP(sim.Position) + ", " + (remove ? "removed" : "destroyed"));
+                    sSfGone = s;
                     if (remove) s.S.RemoveFromWorld(); else s.S.Destroy();
                     int t1 = System.Environment.TickCount;
                     while (System.Environment.TickCount - t1 < 10000) Ticks(1);
@@ -197,7 +234,7 @@ namespace Ts3Agent
                 r["started"] = sSfState;
                 return r;
             }
-            throw new McpException("op: find | place | rotate | dig | obj | gone | trial | result");
+            throw new McpException("op: find | place | rotate | dig | obj | gone | restore | clear | trial | result");
         }
 
         // ------------------------------------------------------------ async frame
@@ -276,6 +313,7 @@ namespace Ts3Agent
             }
             if (got == null) { SfLive(); throw new McpException("the stair tool placed no flight (L" + level + ", tile " + lx + "," + lz + ")"); }
             sSfLast = got.S.ObjectId.Value;
+            sSfPlaced.Add(sSfLast);
             if (label != null) sBuyLabels[label.ToLowerInvariant()] = sSfLast;
             Dictionary<string, object> d = Util.Obj();
             SfDescribe(got, d);
@@ -296,7 +334,7 @@ namespace Ts3Agent
             if (mode == null || rf == null) return null;
             Vector3 have, want;
             Vector3 f = SfDir(rf), side = new Vector3(-f.z, 0f, f.x);
-            if (mode == "under") { have = SfMid(got.B, got.T); want = SfMid(rf.B, rf.T); }
+            if (mode == "under") { have = SfMid(got.B, got.T); want = Plus(SfMid(rf.B, rf.T), f, sSfShift); }
             else if (mode == "inline") { have = got.T; want = Plus(rf.B, f, -1f); }
             else if (mode == "switchback") { have = got.T; want = Plus(rf.B, side, 1f); }
             else throw new McpException("mode: under | inline | switchback");
@@ -338,6 +376,7 @@ namespace Ts3Agent
                 World.ObjectSetPosition(go.ObjectId, at, level);
                 BuyModePlaced(go);
                 ids.Add(go.ObjectId.Value.ToString() + " L" + go.Level + " " + StP(go.Position));
+                sSfPlaced.Add(go.ObjectId.Value);
                 if (a.Has("label")) sBuyLabels[a.Str("label").ToLowerInvariant()] = go.ObjectId.Value;
             }
             Dictionary<string, object> r = Util.Obj();
