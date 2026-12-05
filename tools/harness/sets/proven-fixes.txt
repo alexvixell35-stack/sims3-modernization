@@ -160,6 +160,8 @@
 #   portalbeamgone waterjumpgone watchfirefail sibstalehh
 # post/oldsib-1205 (docs/986): siblings of older proven fixes (walk-style leaks, discarded alarm handle, Dispose without base), built from code, not yet run in game:
 #   gnomegrabwalk snoopleak oldsibhh disposebase2
+# post/sib3-1205 (docs/926): siblings of older fixes (inclusive random index, alarm removed through the wrong manager), built from code, not yet run in game:
+#   gypsyfishpick relicregalarm crowdendalarm bowlcosmicalarm
 # contributor PR spotwaitattr (docs/641, 2026-11-23): log and counters only, default off, NOT RUN:
 #   spotwaitattr
 # sweep5 2026-11-28: held OFF by Rodney (crash question, 3 of 9 launches) or log only

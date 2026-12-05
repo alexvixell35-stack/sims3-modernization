@@ -1465,3 +1465,7 @@ BDb2RepellentHook.DisposeHook,MosquitoRepellent,Dispose,OldSib1205.cs,DisposeOri
 BDb2FvRegisterHook.DisposeHook,FVShoppingRegister,Dispose,OldSib1205.cs,DisposeOrig,no,row written by hand from the decompiled source (empty Dispose; no yield),OldSib1205,keep
 BDb2PedestalHook.DisposeHook,ClothingPedestal,Dispose,OldSib1205.cs,DisposeOrig,no,row written by hand from the decompiled source (DestroyMannequin; no yield),OldSib1205,keep
 BDb2BowlHook.DisposeHook,PetBowlBottomless,Dispose,OldSib1205.cs,DisposeOrig,no,row written by hand from the decompiled source (vfx stop; no yield),OldSib1205,keep
+S3FishHook.PickHook,GypsyCaravan,GetRandomItem,Sib3Fix1205.cs,PickOrig,no,row written by hand from the decompiled source (item pick and inventory add; no yield),Sib3Fix1205,keep
+S3RelicHook.DisposeHook,RelicStoreRegister,Dispose,Sib3Fix1205.cs,DisposeOrig,no,row written by hand from the decompiled source (alarm removal + base Dispose; no yield),Sib3Fix1205,keep
+S3CrowdHook.EventHook,CrowdMonster,ProcessEvent,Sib3Fix1205.cs,EventOrig,no,row written by hand from the decompiled source (material / crowd state / alarm; no yield),Sib3Fix1205,keep
+S3LaneHook.StopHook,sS3Lane,StopTimers,Sib3Fix1205.cs,StopOrig,no,row written by hand from the decompiled source (two alarm removals; no yield),Sib3Fix1205,keep

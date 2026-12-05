@@ -183169,6 +183169,137 @@
     ]
   },
   {
+    "id": "sib3fix1205-check",
+    "bug": "GypsyCaravan.GetRandomItem's fish pick is inclusive (1 in 21 throws); RelicStoreRegister, CrowdMonster and BowlingLane remove their alarms through the wrong alarm manager (docs/926)",
+    "fix": "ts3fixes Sib3Fix1205.cs: gypsyfishpick, relicregalarm, crowdendalarm, bowlcosmicalarm (default off), docs/926",
+    "save": "any world",
+    "note": "Sib3Fix1205Check <switch> run: pure rule with controls over the live fish table; the alarm switches also arm and remove an owner-less Global alarm.",
+    "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'.",
+    "steps": [
+      {
+        "cmd": "patches",
+        "args": {
+          "gypsyfishpick": false,
+          "relicregalarm": false,
+          "crowdendalarm": false,
+          "bowlcosmicalarm": false
+        },
+        "note": "off first",
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.Sib3Fix1205Check",
+          "args": [
+            "gypsyfishpick",
+            "run"
+          ]
+        },
+        "waitS": 2
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.Sib3Fix1205Check",
+          "args": [
+            "relicregalarm",
+            "run"
+          ]
+        },
+        "waitS": 2
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.Sib3Fix1205Check",
+          "args": [
+            "crowdendalarm",
+            "run"
+          ]
+        },
+        "waitS": 2
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.Sib3Fix1205Check",
+          "args": [
+            "bowlcosmicalarm",
+            "run"
+          ]
+        },
+        "waitS": 2
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "gypsyfishpick": true,
+          "relicregalarm": true,
+          "crowdendalarm": true,
+          "bowlcosmicalarm": true
+        },
+        "note": "on",
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.Sib3Fix1205Check",
+          "args": [
+            "gypsyfishpick",
+            "run"
+          ]
+        },
+        "waitS": 2
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.Sib3Fix1205Check",
+          "args": [
+            "relicregalarm",
+            "run"
+          ]
+        },
+        "waitS": 2
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.Sib3Fix1205Check",
+          "args": [
+            "crowdendalarm",
+            "run"
+          ]
+        },
+        "waitS": 2
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.Sib3Fix1205Check",
+          "args": [
+            "bowlcosmicalarm",
+            "run"
+          ]
+        },
+        "waitS": 2
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "gypsyfishpick": false,
+          "relicregalarm": false,
+          "crowdendalarm": false,
+          "bowlcosmicalarm": false
+        },
+        "note": "back to the default",
+        "waitS": 1
+      }
+    ]
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",

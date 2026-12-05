@@ -962,6 +962,10 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
     <kSnoopLeak value="False" />
     <kOldSibHh value="False" />
     <kDisposeBase2 value="False" />
+    <kGypsyFishPick value="False" />
+    <kRelicRegAlarm value="False" />
+    <kCrowdEndAlarm value="False" />
+    <kBowlCosmicAlarm value="False" />
     <kNearestLotLazyShadow value="False" />
     <kStuckTaskFlag value="True" />
     <kWatchdogBusyDefer value="False" />

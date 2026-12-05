@@ -128,6 +128,7 @@ static partial class P
         }
         SimState(trees, simFields);
         OldShapes(trees, common);
+        Sib3Shapes(trees, common);
         File.WriteAllLines(a[0], Hits.Select(h => string.Join("\t", h)));
         foreach (var grp in Hits.GroupBy(h => h[0])) Console.Error.WriteLine($"{grp.Key}: {grp.Count()}");
         return 0;
