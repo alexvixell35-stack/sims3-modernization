@@ -637,6 +637,7 @@ namespace Ts3Fixes
             ApplyWildLotSkip();        // docs/656 §8.3 (WildLotSkip.cs; FindGoodLot rides wildhorselot's BEp4WhHook), off by default
             // Last, so its hooks are the outermost of every stacked swap: a hook patched later that answers without calling its
             // original (initstacktrace's OnAddedToQueue) would cut the probe off (docs/684 �7; tools/probe-swap-order.ts checks)
+            ApplyEmptyPick2();    // docs/957 (EmptyPick2.cs): emptypick2 / emptypick2hh, empty picks EA null-checks end on its null path (swaps Violin.Serenade.PerformSetup, PingPongTable.PlayPingPong.Run, UnderwaterCave.WoohooInCave.Run, PetBed.SnugglePetPicker.Run, DrillHole.TriggerConvictEscape), off by default
             ApplyOldSib1205();    // docs/986 (OldSib1205.cs): gnomegrabwalk (swaps MagicGnomeBase.GrabAngryGnome.Run/Cleanup), snoopleak (PrivateEyeInteractions.SnoopForClues.Run/Cleanup), household gate oldsibhh, disposebase2 (MosquitoRepellent / FVShoppingRegister / ClothingPedestal / PetBowlBottomless.Dispose), all off by default
             ApplySib1205();       // docs/982 (Sib1205.cs): portalbeamgone (swaps AncientPortal.CatchABeam.Cleanup), waterjumpgone (WaterJump.Drink / MountedDrink.Cleanup), watchfirefail (FireSource.WatchFire.Run), household gate sibstalehh, all off by default
             ApplyActDelay();      // ActDelay.cs (docs/684): actdelay probe, pass-through (off)
@@ -1881,7 +1882,8 @@ namespace Ts3Fixes
         // stood (on) / would (off) / exempt (household without lanewaitspothh) / of the waits in place: got the lane / gave up / errors.
         // [7400-7402] portalbeamgone, [7403-7405] waterjumpgone, [7406-7408] watchfirefail (Sib1205.cs, docs/982): removed / seen and left / errors. 7409-7439 spare (post/sib-1205).
         // [7440-7442] gnomegrabwalk, [7443-7446] snoopleak, [7447-7449] disposebase2 (OldSib1205.cs, docs/986). 7450-7479 spare (post/oldsib-1205).
-        const int kCounterSlots = 7480;  // 5220-5227 rhimportcache (#819, docs/692); 5310-5319 dnpsubjzero (#832, docs/695); 5124-5127, 5140-5141 owresethidden (#806, below 5260), 5128-5139 rhexitshare (#805); 5260: followveh 5250-5259 (post/followveh-1202); 4960 from #752 (nextplan 4940-4959); 5110: doorseat 4980-4999, sinkfree 5000-5019 and 5080-5089, seatclash 5020-5039, fridgeshare 5040-5059, mopclaim 5060-5079, familybath 5090-5099, cleandefer 5100-5109 (other branches)
+        // [7480-7488] emptypick2 (EmptyPick2.cs, docs/957): ended on EA's null path / left (off or gate) / errors / per site 0-5. 7489-7519 spare (post/emptypick-1205).
+        const int kCounterSlots = 7520;  // 5220-5227 rhimportcache (#819, docs/692); 5310-5319 dnpsubjzero (#832, docs/695); 5124-5127, 5140-5141 owresethidden (#806, below 5260), 5128-5139 rhexitshare (#805); 5260: followveh 5250-5259 (post/followveh-1202); 4960 from #752 (nextplan 4940-4959); 5110: doorseat 4980-4999, sinkfree 5000-5019 and 5080-5089, seatclash 5020-5039, fridgeshare 5040-5059, mopclaim 5060-5079, familybath 5090-5099, cleandefer 5100-5109 (other branches)
         // [5090-5099] familybath (FamilyBath.cs, docs/686 §44; reserved 2026-11-27): household members let in / would / joined Sim accepted /
         // modest / not family / door locked by the player / let in on screen / errors / lines / planner asks answered open.
         // [4590-4595] readwalk (ReadWalk.cs, docs/686 §22): walks to the sit slot instead of the 3-5 m walk / while the child gets in / would, off /
@@ -2419,6 +2421,8 @@ namespace Ts3Fixes
                 case "snoopleak": return Instantiator.kSnoopLeak;  // OldSib1205.cs (docs/986): SnoopForClues releases its snoop walk after a reset and removes its discarded "snoop finished" alarm, NPCs
                 case "oldsibhh": return Instantiator.kOldSibHh;  // household gate of gnomegrabwalk and snoopleak
                 case "disposebase2": return Instantiator.kDisposeBase2;  // OldSib1205.cs (docs/986): base Dispose after MosquitoRepellent / FVShoppingRegister / ClothingPedestal / PetBowlBottomless.Dispose
+                case "emptypick2": return Instantiator.kEmptyPick2;  // EmptyPick2.cs (docs/957): an empty pick EA null-checks right after ends on EA's null path instead of resetting the Sim, NPCs
+                case "emptypick2hh": return Instantiator.kEmptyPick2Hh;  // household gate of emptypick2
                 case "sibstalehh": return Instantiator.kSibStaleHh;  // household gate of portalbeamgone, waterjumpgone and watchfirefail
                 case "nearestlotlazy": return Instantiator.kNearestLotLazy;  // NearestLot.cs (docs/677): GetNearestLot tests the nearest lots first, on
                 case "stucktaskflag": return Instantiator.kStuckTaskFlag;  // docs/662 �2: the stuck check's flag per task (FewerPlans.cs), on

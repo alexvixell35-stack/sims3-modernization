@@ -183063,6 +183063,60 @@
     ]
   },
   {
+    "id": "emptypick2-check",
+    "bug": "Random picks EA null-checks right after (Violin serenade, ping-pong, cave woohoo, pet-bed snuggle, drill-hole convict alarm) throw on an empty list instead, resetting the Sim (docs/957)",
+    "fix": "ts3fixes EmptyPick2.cs: emptypick2 (default off), household gate emptypick2hh, docs/957",
+    "save": "any world",
+    "note": "EmptyPick2Check run: pure rule with controls, plus a live probe of the exceptions RandomUtil.GetRandomObjectFromList and an empty array index throw on the game's Mono (they must match the site kinds). No forced in-world repro yet: each site needs its list to empty between Test and Run.",
+    "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'.",
+    "steps": [
+      {
+        "cmd": "patches",
+        "args": {
+          "emptypick2": false
+        },
+        "note": "off first",
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.EmptyPick2Check",
+          "args": [
+            "run"
+          ]
+        },
+        "waitS": 2
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "emptypick2": true
+        },
+        "note": "on",
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.EmptyPick2Check",
+          "args": [
+            "run"
+          ]
+        },
+        "waitS": 2
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "emptypick2": false
+        },
+        "note": "back to the default",
+        "waitS": 1
+      }
+    ]
+  },
+  {
     "id": "oldsib1205-check",
     "bug": "GrabAngryGnome / SnoopForClues leave Sim-level walk-style requests; SnoopForClues discards its alarm handle; four Dispose overrides skip their base (docs/986)",
     "fix": "ts3fixes OldSib1205.cs: gnomegrabwalk, snoopleak, disposebase2 (default off), docs/986",

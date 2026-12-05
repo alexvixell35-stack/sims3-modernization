@@ -84,6 +84,85 @@ static partial class P
         && ((Norm(b.Left.ToString()) == v && b.Right.IsKind(SyntaxKind.NullLiteralExpression)) || (Norm(b.Right.ToString()) == v && b.Left.IsKind(SyntaxKind.NullLiteralExpression)));
     static bool InLoop(SyntaxNode n, SyntaxNode body) => n.Ancestors().TakeWhile(a => a != body).Any(a => a is ForStatementSyntax or ForEachStatementSyntax or WhileStatementSyntax or DoStatementSyntax);
 
+
+    // EMPTYPICK triage (docs/957): where X comes from and how the pick is reached, as one tag
+    // [src=..;ctx=..;guard=..;tier=A|B|C|D]. src: filtered (new list filled by Add under a condition), query (a call that
+    // returns what the world holds), removed (X loses entries in the method), runtime (a field the type adds to and
+    // removes from), tuning (k-/s-prefixed or readonly field, set from XML), split (string.Split, never empty), copy, param.
+    // ctx: debug (Debug/Cheat type or method), load (OnStartup/Parse/Load/static ctor: tuning data), play.
+    // guard: caught (inside try with a catch), test (the interaction's Definition.Test calls the same query), none.
+    // tier: A = can be empty at runtime, in play, unguarded, and EA tests the pick for null afterwards (EA meant "none");
+    // B = can be empty, in play, unguarded; C = can be empty but guarded or debug/load; D = practically never empty.
+    static readonly string[] EpQuery = { "GetObjects", "Query", "GetSims", "GetAll", "FindAll", "Where", "ToList", "GetLots", "Find", "Get", "Select", "Filter", "Collect", "Gather", "Sims", "Lots" };
+    static string EpTier(string tag, bool nullAfter) => nullAfter ? tag.Replace("tier=B", "tier=A") : tag;
+    static string EpClass(TypeDeclarationSyntax type, BaseMethodDeclarationSyntax m, SyntaxNode n, string nx, bool param, VariableDeclaratorSyntax decl, bool built)
+    {
+        string src;
+        var rhs = new List<ExpressionSyntax>();
+        if (decl?.Initializer != null) rhs.Add(decl.Initializer.Value);
+        rhs.AddRange(Live(m.Body).OfType<AssignmentExpressionSyntax>().Where(a => Norm(a.Left.ToString()) == nx && a.SpanStart < n.SpanStart).Select(a => a.Right));
+        var queries = new HashSet<string>();
+        foreach (var r in rhs) foreach (var i in r.DescendantNodesAndSelf().OfType<InvocationExpressionSyntax>()) queries.Add(Name(i));
+        bool removed = Live(m.Body).OfType<InvocationExpressionSyntax>().Any(i => i.SpanStart < n.SpanStart && i.Expression is MemberAccessExpressionSyntax ma
+            && Norm(ma.Expression.ToString()) == nx && ma.Name.Identifier.Text is "Remove" or "RemoveAt" or "RemoveAll" or "Clear" or "RemoveRange");
+        string fname = Norm(nx).Split('.').Last();
+        bool lazy = Live(m.Body).OfType<InvocationExpressionSyntax>().Any(i => Name(i) == "Add" && i.Expression.ToString().StartsWith("Lazy") && i.ArgumentList.Arguments.Any(a => a.Expression.ToString() == nx))
+            && Live(m.Body).OfType<BinaryExpressionSyntax>().Any(b => NullCmp(b, nx));
+        bool shape = Live(m.Body).OfType<ElementAccessExpressionSyntax>().Any(e => Norm(e.Expression.ToString()) == nx && e.ArgumentList.Arguments.Count == 1
+            && e.ArgumentList.Arguments[0].Expression is LiteralExpressionSyntax lit && lit.Token.Value is int k && k > 0);
+        bool filledByCall = Live(m.Body).OfType<InvocationExpressionSyntax>().Any(i => i.SpanStart < n.SpanStart && i.ArgumentList.Arguments.Any(a => Norm(a.Expression.ToString()) == nx)
+            && !(i.Expression is MemberAccessExpressionSyntax ma2 && Norm(ma2.Expression.ToString()) == nx));
+        if (param) src = "param";
+        else if (lazy) src = "lazy";
+        else if (shape) src = "shape";
+        else if (queries.Any(q => q == "Split")) src = "split";
+        else if (removed) src = "removed";
+        else if (built && rhs.All(r => r is ObjectCreationExpressionSyntax || r.IsKind(SyntaxKind.NullLiteralExpression))) src = "filtered";
+        else if (queries.Any(q => EpQuery.Any(e => q.Contains(e)))) src = "query";
+        else if (decl == null)
+        {
+            var fd = type.Members.OfType<FieldDeclarationSyntax>().FirstOrDefault(f => f.Declaration.Variables.Any(v => v.Identifier.Text == fname));
+            bool ro = fd != null && fd.Modifiers.Any(SyntaxKind.ReadOnlyKeyword);
+            bool tun = fname.Length > 1 && (fname[0] == 'k' || fname[0] == 's' && char.IsUpper(fname[1]) && nx.Contains("Tuning")) && char.IsUpper(fname[1]) || nx.Contains("Tuning") || nx.Contains("kTun");
+            bool shrinks = type.DescendantNodes().OfType<InvocationExpressionSyntax>().Any(i => i.Expression is MemberAccessExpressionSyntax ma
+                && Norm(ma.Expression.ToString()).EndsWith(fname) && ma.Name.Identifier.Text is "Remove" or "RemoveAt" or "RemoveAll" or "Clear");
+            src = tun || (ro && !shrinks) ? "tuning" : shrinks ? "runtime" : "copy";
+        }
+        else if (rhs.Any(r => r is ObjectCreationExpressionSyntax oc && oc.ArgumentList?.Arguments.Count > 0 && !(oc.ArgumentList.Arguments[0].Expression is LiteralExpressionSyntax))) src = "query";
+        else if (filledByCall) src = "query";
+        else src = "copy";
+        var mname = m is MethodDeclarationSyntax md0 ? md0.Identifier.Text : m is ConstructorDeclarationSyntax c0 && c0.Modifiers.Any(SyntaxKind.StaticKeyword) ? ".cctor" : ".ctor";
+        var tnames = string.Join("+", n.Ancestors().OfType<BaseTypeDeclarationSyntax>().Select(x => x.Identifier.Text));
+        string ctx = (tnames + mname).Contains("Debug") || (tnames + mname).Contains("Cheat") || tnames.Contains("Test") && !tnames.Contains("Testing") ? "debug"
+            : mname is "OnStartup" or ".cctor" or "OnWorldLoadFinished" || mname.StartsWith("Parse") || mname.StartsWith("Load") || mname.StartsWith("Init") && type.Identifier.Text.Contains("Tuning") ? "load" : "play";
+        string guard = n.Ancestors().OfType<TryStatementSyntax>().Any(t => t.Catches.Count > 0 && t.Block.Span.Contains(n.Span)) ? "caught" : "none";
+        if (guard == "none")
+        {
+            // the source the list is copied from is tested: new List<T>(D.Keys) with D.Count, GetSims() with GetSimsCount()
+            var text = m.Body.ToString();
+            foreach (var r in rhs)
+            {
+                var arg = (r as ObjectCreationExpressionSyntax)?.ArgumentList?.Arguments.FirstOrDefault()?.Expression ?? (r as BinaryExpressionSyntax)?.Left ?? r;
+                var root = Norm(arg.ToString().Split('(')[0]);
+                foreach (var suf in new[] { ".Keys", ".Values" }) if (root.EndsWith(suf)) root = root.Substring(0, root.Length - suf.Length);
+                if (root.Length > 0 && (text.Contains(root + ".Count") || text.Contains(root + ".Length") || text.Contains(root + "Count()") || text.Contains(root + ".Any(")))
+                    guard = "srccount";
+            }
+        }
+        if (guard == "none" && queries.Count > 0)
+        {
+            // interaction Run whose Definition.Test calls one of the same queries: Test likely checks the list is not empty
+            var outer = n.Ancestors().OfType<TypeDeclarationSyntax>().FirstOrDefault();
+            var defn = outer?.Members.OfType<TypeDeclarationSyntax>().FirstOrDefault(t => t.Identifier.Text.Contains("Definition"));
+            var test = defn?.Members.OfType<MethodDeclarationSyntax>().FirstOrDefault(x => x.Identifier.Text == "Test");
+            if (test?.Body != null && test.Body.DescendantNodes().OfType<InvocationExpressionSyntax>().Any(i => queries.Contains(Name(i)) && Name(i) is not ("ToList" or "Get" or "Where" or "Add")))
+                guard = "test";
+        }
+        bool canEmpty = src is "filtered" or "query" or "removed" or "runtime" or "param";
+        string tier = !canEmpty ? "D" : guard != "none" || ctx != "play" ? "C" : "B";
+        return $"[src={src};ctx={ctx};guard={guard};tier={tier}]";
+    }
+
     static void OldShapes(List<SyntaxTree> trees, string common)
     {
         int hr = 0, dn = 0, ep = 0, wl = 0, an = 0;
@@ -174,7 +253,17 @@ static partial class P
                         else if (n is ElementAccessExpressionSyntax ea && ea.ArgumentList.Arguments.Count == 1 && ea.ArgumentList.Arguments[0].ToString() == "0"
                                  && ea.Expression is IdentifierNameSyntax) { x = ea.Expression.ToString(); how = "[0]"; }
                         if (x == null) continue;
-                        if (x.Contains('(') || x.Contains('{')) { if (how == "GetRandomObjectFromList") Hit("EMPTYPICK", n, $"{how}({x}) on a call result, no count test possible"); continue; }
+                        if (x.Contains('(') || x.Contains('{'))
+                        {
+                            if (how != "GetRandomObjectFromList" || x.Contains("Enum.GetValues")) continue;
+                            // a pick straight from a call: tier A when EA tests the pick for null (or uses ?.) right after
+                            var cv = n.Parent is EqualsValueClauseSyntax cev && cev.Parent is VariableDeclaratorSyntax cvd ? cvd.Identifier.Text
+                                   : n.Parent is AssignmentExpressionSyntax cpa ? Norm(cpa.Left.ToString()) : null;
+                            bool cNull = n.Parent is ConditionalAccessExpressionSyntax
+                                || cv != null && Live(m.Body).OfType<BinaryExpressionSyntax>().Any(b => b.SpanStart > n.SpanStart && (NullCmp(b, cv) || cv.StartsWith("m") && NullCmp(b, cv.Substring(1))));
+                            Hit("EMPTYPICK", n, $"{how}({x}) on a call result, no count test possible in {MName(m)}{(cNull ? ", null-checked after (EA expected null) [src=call;tier=A]" : " [src=call;tier=B]")}"); ep++;
+                            continue;
+                        }
                         var nx = Norm(x);
                         if (text.Contains(nx + ".Count") || text.Contains(nx + ".Length") || text.Contains(nx + ".Any(") || text.Contains("Count(" + nx) || text.Contains(nx + " == null || " + nx + ".Count")) continue;
                         // declared with a non-empty initializer, or an array literal
@@ -189,7 +278,7 @@ static partial class P
                         var pv = n.Parent is EqualsValueClauseSyntax ev && ev.Parent is VariableDeclaratorSyntax vd ? vd.Identifier.Text
                                : n.Parent is AssignmentExpressionSyntax pa ? Norm(pa.Left.ToString()) : null;
                         if (pv != null && Live(m.Body).OfType<BinaryExpressionSyntax>().Any(b => b.SpanStart > n.SpanStart && NullCmp(b, pv))) nullAfter = ", null-checked after (EA expected null)";
-                        Hit("EMPTYPICK", n, $"{how} on {nx} ({(param ? "param" : decl != null ? (built ? "local filled by Add" : "local") : "field")}) with no Count/Length/Any test in {MName(m)}{nullAfter}"); ep++;
+                        Hit("EMPTYPICK", n, $"{how} on {nx} ({(param ? "param" : decl != null ? (built ? "local filled by Add" : "local") : "field")}) with no Count/Length/Any test in {MName(m)}{nullAfter} {EpTier(EpClass(type, m, n, nx, param, decl, built), nullAfter.Length > 0)}"); ep++;
                     }
                 }
             }
