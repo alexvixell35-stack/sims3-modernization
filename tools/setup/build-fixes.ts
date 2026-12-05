@@ -177,7 +177,7 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
     <kJobYieldReady value="True" />
     <kJobYieldFp value="True" />
     <kLadderFootShoo value="True" />
-    <kLadderFootShooHousehold value="False" />
+    <kLadderFootShooHousehold value="True" />
     <kLadderFootWaitMinutes value="5" />
     <kLadderFootCooldownMinutes value="2" />
     <kDriverTaskAsync value="False" />
@@ -1123,7 +1123,7 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
     <kFglInBoundHousehold value="False" />
     <kFglInBoundShadow value="False" />
     <kStandWaitFix value="True" />
-    <kStandWaitFixHousehold value="False" />
+    <kStandWaitFixHousehold value="True" />
     <kStandWaitLog value="False" />
     <kReactOverlay value="True" />
     <kReactOverlayHh value="False" />
@@ -1155,13 +1155,13 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
     <kStandWaitLockedHousehold value="True" />
     <kStandWaitLockedCycles value="2" />
     <kShareLanes value="True" />
-    <kShareLanesHousehold value="False" />
+    <kShareLanesHousehold value="True" />
     <kLadderShare value="True" />
     <kLadderShareHousehold value="False" />
     <kSpiralShare value="True" />
     <kSpiralShareHousehold value="False" />
     <kStairFlow value="True" />
-    <kStairFlowHousehold value="False" />
+    <kStairFlowHousehold value="True" />
     <kStairFlowDeg value="30" />
     <kStairTimeLog value="False" />
     <kSimPass value="False" />
@@ -1172,7 +1172,9 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
     <kAngleEntry value="False" />
     <kAngleEntryHousehold value="False" />
     <kLaneWaitSpot value="True" />
-    <kLaneWaitSpotHousehold value="False" />
+    <kLaneWaitSpotHousehold value="True" />
+    <kLaneGone value="False" />
+    <kLaneGoneHousehold value="False" />
     <kLaneWaitLog value="False" />
     <kBlockedUse value="True" />
     <kBlockedUseHousehold value="False" />

@@ -116,7 +116,7 @@ namespace Ts3Fixes
         [Tunable] public static bool kJobYieldReady = true;  // ON since import 2026-11-19 (his 11-19 17-job soak): no READY poll while a route job runs (JobYieldRoad.cs, docs/800)
         [Tunable] public static bool kJobYieldFp = true;  // ON since import 2026-11-19 (his 11-19 17-job soak): townies' turn-in-place checks step aside from a running route job (JobYieldRoad.cs, docs/800)
         [Tunable] public static bool kLadderFootShoo = true;   // ladderfootshoo (docs/183 §9): a plan to another level that fails with no path because Sims stand on the lane ends of the ladder or stair it needs asks them to step away (the game's own push, as at doors), waits for them and plans once more
-        [Tunable] public static bool kLadderFootShooHousehold = false;  // ladderfootshoohh: ladderfootshoo for household and selected Sims too, as the planning Sim and as the Sim asked to step away
+        [Tunable] public static bool kLadderFootShooHousehold = true;  // ON since 2026-12-04 (player request, docs/989). ladderfootshoohh: ladderfootshoo for household and selected Sims too, as the planning Sim and as the Sim asked to step away
         [Tunable] public static float kLadderFootWaitMinutes = 5f;  // sim-minutes the planning Sim waits for the asked Sims before it gives up (never above the game's own wait for pushed Sims; 0 = ask, do not wait)
         [Tunable] public static float kLadderFootCooldownMinutes = 2f;  // sim-minutes between two looks at the level links for the same Sim
         [Tunable] public static bool kDriverTaskAsync = false;     // opt-in until measured: a traffic car's plan in its LiteDriver task and a ridden vehicle's plan in its rider's task go async as own-task plans (RouteBackoff.cs OwnerTaskStart, docs/163 §7)
@@ -465,7 +465,7 @@ namespace Ts3Fixes
         [Tunable] public static bool kFglInBoundHousehold = false;  // fglinboundhh: fglinbound for household and selected Sims too (EA's answer; own switch until the shadow counts are in)
         [Tunable] public static bool kFglInBoundShadow = false;  // fglinbound: also run EA's indoors stage, return its answer and count / log a difference (costs EA's full time; for the first runs only)
         [Tunable] public static bool kStandWaitFix = true;  // standwaitfix (docs/686): in a blocked cycle of the obstacle stand-and-wait (replan failed) a Sim obeys a push or cancel, pushes the Sims in its way and, when only people block, walks on with the game's ignore-obstacles timer
-        [Tunable] public static bool kStandWaitFixHousehold = false;  // standwaitfixhh: standwaitfix for household and selected Sims too (their result differs from EA's 50-minute wait)
+        [Tunable] public static bool kStandWaitFixHousehold = true;  // ON since 2026-12-04 (player request, docs/989). standwaitfixhh: standwaitfix for household and selected Sims too (their result differs from EA's 50-minute wait)
         [Tunable] public static bool kStandWaitLog = false;  // standwaitlog: one ts3native.log line per stand-and-wait that had blocked cycles (either switch state)
         [Tunable] public static bool kReactOverlay = true;  // reactoverlay (docs/686 §26): an NPC busy standing or seated reacts at once as EA's overlay instead of a ReactionInteraction queued behind its action; a queued one is dropped after kReactOverlayStaleMs
         [Tunable] public static bool kReactOverlayHh = false;  // reactoverlayhh: household and selected Sims too
@@ -499,13 +499,13 @@ namespace Ts3Fixes
         [Tunable] public static bool kStandWaitLockedHousehold = true;   // standwaitlockedhh: standwaitlocked for household and selected Sims too (never a player's own order: the game does not privacy-lock those)
         [Tunable] public static int kStandWaitLockedCycles = 2;  // privacy-locked blocked cycles in a row before the wait ends (0 = never; a cycle is about 1.6 sim-minutes)  // standwaitlog lines per session
         [Tunable] public static bool kShareLanes = true;   // sharelanes (docs/686 §8): a lane of stairs, a door, a gate or a ladder that another Sim holds from the other end is given to the arriving Sim as well (the game shares a lane only in one direction and sends the Sim to a waiting spot for up to 20 sim-minutes); a stand-and-wait whose plan calls a portal locked plans without people at once
-        [Tunable] public static bool kShareLanesHousehold = false;  // sharelaneshh: sharelanes for household and selected Sims too, as the arriving Sim and as a Sim that holds the lane
+        [Tunable] public static bool kShareLanesHousehold = true;  // ON since 2026-12-04 (player request, docs/989). sharelaneshh: sharelanes for household and selected Sims too, as the arriving Sim and as a Sim that holds the lane
         [Tunable] public static bool kLadderShare = true;   // laddershare (docs/686 §8): a ladder climb does not wait for its turn in the ladder's one-climber line; Sims climb at the same time and through each other
         [Tunable] public static bool kLadderShareHousehold = false;  // laddersharehh: laddershare for household and selected Sims too
         [Tunable] public static bool kSpiralShare = true;   // spiralshare (docs/686 §8): a spiral staircase's one lane is given to a Sim coming the other way too, and the walk does not wait for its turn in the staircase's line; Sims walk it at the same time and through each other
         [Tunable] public static bool kSpiralShareHousehold = false;  // spiralsharehh: spiralshare for household and selected Sims too
         [Tunable] public static bool kStairFlow = true;   // stairflow (docs/686 §32): straight stairs, the planned lane: the approach is walked without the stop animation and the walk after them starts without the start animation when the heading is within kStairFlowDeg of the lane (flags EA clears for other portals); NPCs
-        [Tunable] public static bool kStairFlowHousehold = false;  // stairflowhh: stairflow for household and selected Sims too
+        [Tunable] public static bool kStairFlowHousehold = true;  // ON since 2026-12-04 (player request, docs/989). stairflowhh: stairflow for household and selected Sims too
         [Tunable] public static float kStairFlowDeg = 30f;  // stairflow: largest angle between the walk's heading and the lane at which the stop / start animation is dropped
         [Tunable] public static bool kStairTimeLog = false;  // stairtimelog: one ts3native.log line per stair, ladder or spiral stair use (either switch state)
         [Tunable] public static bool kSimPass = false;  // simpass (docs/686 §8): a walking Sim that meets only Sims (none of them at the route's end) starts the game's ignore-obstacles timer and walks through them instead of running the obstacle stand-and-wait
@@ -516,7 +516,9 @@ namespace Ts3Fixes
         [Tunable] public static bool kAngleEntry = false;  // angleentry (docs/686 §8): the approach to stairs, and to a ladder climbed from below, is a plan to the lane's start point without facing; the stair walk and the climb set the Sim's facing themselves
         [Tunable] public static bool kAngleEntryHousehold = false;  // angleentryhh: angleentry for household and selected Sims too
         [Tunable] public static bool kLaneWaitSpot = true;  // lanewaitspot (docs/686 §49): when the game's walk to a lane-waiting spot has no spot (failed plan), the Sim waits for the lane where it stands instead of the whole route failing
-        [Tunable] public static bool kLaneWaitSpotHousehold = false;  // lanewaitspothh: lanewaitspot for household and selected Sims too
+        [Tunable] public static bool kLaneWaitSpotHousehold = true;  // ON since 2026-12-04 (player request, docs/989). lanewaitspothh: lanewaitspot for household and selected Sims too
+        [Tunable] public static bool kLaneGone = false;  // lanegone (docs/989): a portal lane still held by a destroyed Sim is freed when it refuses a walking Sim (EA frees it only when the holder's route ends)
+        [Tunable] public static bool kLaneGoneHousehold = false;  // lanegonehh: lanegone when the asking Sim is a household or selected Sim
         [Tunable] public static bool kLaneWaitLog = false;  // lanewaitlog (docs/686 §8): one "lanewait:" line per wait for a portal lane (who, which portal, how long, who held it); test runs
         [Tunable] public static bool kBlockedUse = true;   // blockeduse (docs/686 §10): a Sim the player does not control whose route to an object's routing slot fails because furniture or a wall closes the slot or the last stretch walks up to the object, then walks the last stretch through objects, or is put on the slot and back where it came from afterwards
         [Tunable] public static bool kBlockedUseHousehold = false;  // blockedusehh: blockeduse for household and selected Sims (stands alone)
