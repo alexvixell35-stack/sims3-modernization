@@ -7,6 +7,7 @@ using Sims3.Gameplay.Actors;
 using Sims3.Gameplay.CAS;
 using Sims3.Gameplay.Careers;
 using Sims3.Gameplay.Core;
+using Sims3.Gameplay.Objects.Vehicles;
 using Sims3.Gameplay.Utilities;
 using Sims3.SimIFace;
 using Sims3.SimIFace.CAS;
@@ -101,6 +102,27 @@ namespace Ts3Fixes
         // 1204d with no reservation on it), by no path the demote knows. Held object id -> Sim id; the first destroy of
         // each names its caller (DrPlDestroyHook, and the CarOwnable.Dispose hook for a destroy that skips GameObject.Destroy).
         static readonly Dictionary<ulong, ulong> sFt4HeldObj = new Dictionary<ulong, ulong>();
+        // fs17-fs18-1204e named the caller: NRaas Overwatch's CleanupVehicles (nightly alarm) tows every NPC-generated car or
+        // boat, and every other ownable vehicle not in an inventory, unless it is in one of the stores it knows (boarding school,
+        // passport, jail, ParentsLeavingTown), reserved by a resident's live Sim, or PendingUse [verified, NRaas source]. A held
+        // item is out of the world and in no inventory, so it was towed. Held ownable vehicles are PendingUse while held: EA
+        // reads it only for the hand tool's pickup and clears it in Park [verified, decompiled]. Only the ones this hold set
+        // are cleared at the return. shortcut: a held MagicBroom (Overwatch keeps brooms only in an inventory or on a stand) is
+        // still towed; hold brooms in a known store if a run loses one.
+        static readonly Dictionary<ulong, bool> sFt4Pend = new Dictionary<ulong, bool>();
+        static void Ft4PendOn(Sims3.Gameplay.Interfaces.IGameObject o)
+        {
+            IOwnableVehicle v = o as IOwnableVehicle;
+            if (v == null || v.PendingUse) return;
+            v.PendingUse = true;
+            sFt4Pend[o.ObjectId.Value] = true;
+        }
+        static void Ft4PendOff(Sims3.Gameplay.Interfaces.IGameObject o)
+        {
+            if (o == null || sFt4Pend.Count == 0 || !sFt4Pend.Remove(o.ObjectId.Value)) return;
+            IOwnableVehicle v = o as IOwnableVehicle;
+            if (v != null && !o.HasBeenDestroyed) v.PendingUse = false;
+        }
         static int sFt4GoneLines;
         static void Ft4HeldGone(object o, ulong oid, string via)
         {
@@ -408,7 +430,7 @@ namespace Ts3Fixes
                 f.SetValue(p, d);  // as RunDematerialize
                 x.Ep = r != null ? r.Ep : 0; x.Ti = r != null ? r.Ti : 0; x.Since = now; x.Lot = d.LotHome != null ? d.LotHome.LotId : 0;
                 sFt4Desc[id] = d; sFt4Ph[id] = p; sFt4Pos[id] = s.Position; sFt4X[id] = x; sFt4InvHeld += x.InvN;
-                if (x.Inv != null) foreach (InventoryItem it in x.Inv) if (it != null && it.Object != null) sFt4HeldObj[it.Object.ObjectId.Value] = id;
+                if (x.Inv != null) foreach (InventoryItem it in x.Inv) if (it != null && it.Object != null) { sFt4HeldObj[it.Object.ObjectId.Value] = id; Ft4PendOn(it.Object); }
                 Fp.Drop(id, FpOpsFor(s)); sFpSims.Remove(id);  // unhide, SimUpdate back, FS-8 row released while the object id is valid
                 sFt4.Held(id, now);
                 Ft4Sidecar(T4.ELine(now, id, x.Ti, r != null ? FM.kStateName[r.State] : "FarHome", "T4", "far", x.Lot));
@@ -511,6 +533,7 @@ namespace Ts3Fixes
             {
                 Sims3.Gameplay.Interfaces.IGameObject o = it != null ? it.Object : null;
                 if (o != null && sFt4HeldObj.Count > 0) { try { sFt4HeldObj.Remove(o.ObjectId.Value); } catch (Exception) { } }
+                try { Ft4PendOff(o); } catch (Exception) { }  // before the add: a vehicle goes back as it was held
                 int r;
                 try
                 {
