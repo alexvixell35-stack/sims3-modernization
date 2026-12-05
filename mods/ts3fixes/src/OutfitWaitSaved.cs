@@ -20,11 +20,25 @@ namespace Ts3Fixes
     // whose target object is destroyed. The Sim it would dress is gone, so no outfit change is lost. Household rule: tasks
     // of household, selected or unknown-scope owners stay (GoneOwnerHh, DeadSimHolders.cs); no active household, nothing
     // runs. [2083] tasks ended, [936] kept by the rule.
+    //
+    // outfitwaitsavedcache (docs/358 §17, default off): the pass walked the whole script-object table every sim hour
+    // (12 ms of the hourly sweep's 26 ms, docs/617 §9). [verified, decompiled] An AlarmOneShot is only made by
+    // AlarmManager.InvokeYieldingAlarm, which adds it to that manager's mAlarmOneShotList, and it leaves the list only
+    // when it ends or is destroyed; the list is not saved, so a task resumed from a save is in no list. A manager is
+    // only made by a Lot. With the switch on the table is walked once per world load (the saved tasks: their ids are
+    // kept, and dropped when the task ends), and a later pass looks only at those ids and at the lists of
+    // AlarmManager.Global and of every lot. Each id is looked up in the table again and judged by the old rule, so the
+    // same tasks end. outfitwaitsavedcacheverify (off): the cached pass also walks the table and counts the AlarmOneShot
+    // tasks its set does not hold; one miss makes the next pass walk. Counters: [6180] cached passes, [6181] walks with
+    // the cache on, [6182] tasks seen by verify walks, [6183] of those not in the cached set (must stay 0).
     public static partial class Fixes
     {
-        static FieldInfo sOwObjHash, sOwOsfFunction;
+        const int kOwcCached = 6180, kOwcWalks = 6181, kOwcVerifySeen = 6182, kOwcVerifyMissed = 6183;
+        static FieldInfo sOwObjHash, sOwOsfFunction, sOwcList;  // sOwcList: AlarmManager.mAlarmOneShotList
         static bool sOwSavedTried, sOwSavedThrew;
-        static int sOwSavedLines;
+        static int sOwSavedLines, sOwcVerifyLines;
+        static readonly List<ulong> sOwcSaved = new List<ulong>();  // AlarmOneShot ids of this load's walk
+        static bool sOwcWalked;  // false again at each world load (StartErrorTrapSims)
         const string kMakeoverType = "Sims3.Gameplay.Objects.Decorations.MagicMirror+MagicalMakeover";
 
         static void OutfitWaitSavedPass()
@@ -39,6 +53,8 @@ namespace Ts3Fixes
                     sOwObjHash = sim != null ? sim.GetField("mObjHash", BindingFlags.NonPublic | BindingFlags.Static) : null;
                     sOwOsfFunction = typeof(OneShotFunction).GetField("mFunction", kInstAll);
                     if (sOwOsfFunction == null || sAlarmOneShot == null) sOwObjHash = null;
+                    FieldInfo l = typeof(Sims3.Gameplay.Utilities.AlarmManager).GetField("mAlarmOneShotList", kInstAll);
+                    sOwcList = l != null && typeof(IList).IsAssignableFrom(l.FieldType) ? l : null;  // not found: the cached pass walks as before
                     AppliedLog().Add("outfitwaitsaved: " + (sOwObjHash != null ? "ok" : "ScriptCore.Simulator or OneShotFunction differs from the known build, off"));
                 }
                 if (sOwObjHash == null) return;
@@ -50,21 +66,25 @@ namespace Ts3Fixes
                 Sims3.Gameplay.Interfaces.IActor sel = Sims3.Gameplay.Core.PlumbBob.SelectedActor;
                 List<ulong> end = new List<ulong>();
                 List<string> who = new List<string>();
-                foreach (DictionaryEntry kv in tasks)
+                bool cache = ShortcutOn("outfitwaitsavedcache");
+                if (HourlyCore.Walk(cache, sOwcWalked, sOwcList != null))
                 {
-                    object t = kv.Value;
-                    IScriptProxy p = t as IScriptProxy;  // the hash holds the task or its proxy
-                    if (p != null) t = p.Target;
-                    if (t == null || !sAlarmOneShot.IsInstanceOfType(t)) continue;
-                    Delegate f = sOwOsfFunction.GetValue(t) as Delegate;   // Function: AlarmTimerCallback.Invoke
-                    Delegate cb = f != null ? f.Target as Delegate : null; // AlarmTimerCallback: ChangeOutfitCB
-                    InteractionInstance mm = cb != null ? cb.Target as InteractionInstance : null;
-                    if (mm == null || mm.GetType().FullName != kMakeoverType) continue;
-                    Sim actor = mm.InstanceActor as Sim;
-                    if (actor == null || !EtSimGone(actor)) continue;
-                    if (GoneOwnerHh(actor, hh, sel)) { PatchCounters()[936]++; continue; }
-                    end.Add((ulong)kv.Key);
-                    who.Add(actor.SimDescription != null ? actor.SimDescription.FullName : "?");
+                    if (cache) sOwcSaved.Clear();
+                    foreach (DictionaryEntry kv in tasks)
+                    {
+                        object t = OwTask(kv.Value);
+                        if (t == null) continue;
+                        if (cache) sOwcSaved.Add((ulong)kv.Key);
+                        OwSavedOne((ulong)kv.Key, t, hh, sel, end, who);
+                    }
+                    if (cache) { sOwcWalked = true; PatchCounters()[kOwcWalks]++; }
+                }
+                else
+                {
+                    List<ulong> ids = OwcCandidates(tasks);
+                    if (ShortcutOn("outfitwaitsavedcacheverify")) OwcVerify(tasks, ids);
+                    foreach (ulong id in ids) OwSavedOne(id, OwTask(OwEntry(tasks, id)), hh, sel, end, who);
+                    PatchCounters()[kOwcCached]++;
                 }
                 for (int i = 0; i < end.Count; i++)
                 {
@@ -78,5 +98,79 @@ namespace Ts3Fixes
                 PassThrewOnce(ref sOwSavedThrew, "outfitwaitsaved", e);
             }
         }
+
+        static object OwEntry(IDictionary tasks, ulong id) { return tasks.Contains(id) ? tasks[id] : null; }
+
+        // The AlarmOneShot behind an entry of the script-object table, else null.
+        static object OwTask(object t)
+        {
+            IScriptProxy p = t as IScriptProxy;  // the hash holds the task or its proxy
+            if (p != null) t = p.Target;
+            return t != null && sAlarmOneShot.IsInstanceOfType(t) ? t : null;
+        }
+
+        // The pass's rule for one AlarmOneShot of the table: a makeover's alarm whose actor is gone ends (household rule first).
+        static void OwSavedOne(ulong id, object t, Sims3.Gameplay.CAS.Household hh, Sims3.Gameplay.Interfaces.IActor sel, List<ulong> end, List<string> who)
+        {
+            if (t == null) return;
+            Delegate f = sOwOsfFunction.GetValue(t) as Delegate;   // Function: AlarmTimerCallback.Invoke
+            Delegate cb = f != null ? f.Target as Delegate : null; // AlarmTimerCallback: ChangeOutfitCB
+            InteractionInstance mm = cb != null ? cb.Target as InteractionInstance : null;
+            if (mm == null || mm.GetType().FullName != kMakeoverType) return;
+            Sim actor = mm.InstanceActor as Sim;
+            if (actor == null || !EtSimGone(actor)) return;
+            if (GoneOwnerHh(actor, hh, sel)) { PatchCounters()[936]++; return; }
+            end.Add(id);
+            who.Add(actor.SimDescription != null ? actor.SimDescription.FullName : "?");
+        }
+
+        // outfitwaitsavedcache: the ids of the table's AlarmOneShot tasks without a walk: this load's walked ids that are
+        // still one, and the tasks in the managers' lists (an ended or destroyed one is no longer in the table).
+        static List<ulong> OwcCandidates(IDictionary tasks)
+        {
+            List<ulong> ids = new List<ulong>();
+            Dictionary<ulong, bool> have = new Dictionary<ulong, bool>();
+            for (int i = sOwcSaved.Count - 1; i >= 0; i--)
+            {
+                ulong id = sOwcSaved[i];
+                if (OwTask(OwEntry(tasks, id)) == null) sOwcSaved.RemoveAt(i);
+                else if (!have.ContainsKey(id)) { have[id] = true; ids.Add(id); }
+            }
+            OwcAddList(Sims3.Gameplay.Utilities.AlarmManager.Global, tasks, have, ids);
+            foreach (Sims3.Gameplay.Core.Lot lot in Sims3.Gameplay.Core.LotManager.AllLots)
+                if (lot != null) OwcAddList(lot.AlarmManager, tasks, have, ids);
+            return ids;
+        }
+
+        static void OwcAddList(Sims3.Gameplay.Utilities.AlarmManager am, IDictionary tasks, Dictionary<ulong, bool> have, List<ulong> ids)
+        {
+            IList l = am == null ? null : sOwcList.GetValue(am) as IList;
+            if (l == null) return;
+            for (int i = 0; i < l.Count; i++)
+            {
+                Sims3.Gameplay.Abstracts.ScriptObject so = l[i] as Sims3.Gameplay.Abstracts.ScriptObject;
+                if (so == null || so.Proxy == null) continue;  // destroyed from outside: EA leaves it in the list
+                ulong id = so.Proxy.ObjectId.Value;
+                if (have.ContainsKey(id) || !ReferenceEquals(OwTask(OwEntry(tasks, id)), so)) continue;
+                have[id] = true;
+                ids.Add(id);
+            }
+        }
+
+        static void OwcVerify(IDictionary tasks, List<ulong> ids)
+        {
+            List<ulong> walk = new List<ulong>();
+            foreach (DictionaryEntry kv in tasks) if (OwTask(kv.Value) != null) walk.Add((ulong)kv.Key);
+            int missed = HourlyCore.Missed(walk, ids);
+            int[] c = PatchCounters();
+            c[kOwcVerifySeen] += walk.Count;
+            c[kOwcVerifyMissed] += missed;
+            if (missed == 0) return;
+            sOwcWalked = false;  // the next pass walks again
+            if (sOwcVerifyLines++ < 5) ShortcutLog("outfitwaitsavedcache: verify: " + missed + " of " + walk.Count + " AlarmOneShot tasks not in the cached set of " + ids.Count);
+        }
+
+        // world load (StartErrorTrapSims): the next cached pass walks the table for the tasks the save brought
+        static void OwcWorldLoad() { sOwcWalked = false; sOwcSaved.Clear(); }
     }
 }

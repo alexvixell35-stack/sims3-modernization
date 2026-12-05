@@ -779,3 +779,98 @@ each pass of 3 ms or more), and whether the PartnerPull pass needs its 0.5 sim-m
 - The row is the managed pass, not the native task-run sum; compare `row ms/s` with docs/331's 20.0 / 27.5 / 24.1 ms/s
   before trusting the shares. A same-tick sleep (if the scheduler ever resumes a task in the same tick) is not seen.
 - The per-fire probe cost (a reflection read and a few type checks) is in `rest`, not in the owner buckets.
+
+## 17. ts3fixes' own world-lot timers: `HourlyPasses` and the PartnerPull pass (2026-12-05)
+
+§16.2 run 3 ranks two of our own timers second and third among the world lot's no-owner timers: `Fixes.HourlyPasses`
+(182 ms a wall minute in BP from 8 fires, 244 in SV from 13: 19-23 ms a fire) and the PartnerPull pass (164 / 139 ms from
+1059 / 1654 fires: about 0.15 ms a fire). This section says where the time goes and what was built. Nothing here was run
+in the game: the costs below are code reads plus the older measurement named, and the queue of §17.5 is written, not run.
+
+### 17.1 The 21 hourly passes
+
+One alarm (`ErrorTrapSims.cs`, 1 sim hour) runs `sHourlyPasses` in one callback. Per-pass cost, release defaults:
+
+| pass | switch (release) | what one run walks | cost |
+|---|---|---|---|
+| `OutfitWaitSavedPass` | on | every entry of `ScriptCore.Simulator.mObjHash` (all script objects), a proxy cast and a reflection type test each | 12 ms [measured 2026-11-17, docs/617 §9; the walk is unchanged since] |
+| `DreamNodeDeadSimPass` | on | every `EventTracker` listener of every event and key | 7 ms [measured 2026-11-17, docs/617 §9; the drop list is a `RefSet665` since] |
+| `CelebDeadSimPass` | on | every `SimDescription` of every non-active household, two reflection reads each | 1-2 ms [inferred] |
+| `DnpSubjectCachePass` | on | every `NodeSubject` key, one reflection read each | about 1 ms [inferred] |
+| `ExitCbSweepPass`, `DnpRemovalKeysPass` | on | `Queries.GetObjects<Sim>()` (a native query each), 1-3 reflection reads a Sim | about 1 ms each [inferred] |
+| `BuffStatePass` | on | every Sim: its alarm handles in the global manager's index | about 1 ms [inferred] |
+| `ErrorTrapSimsPass`, `ErrorTrapLookupPass`, `ErrorTrapCtlPass`, `OverwatchDeadSimPass` | on | NRaas tables (one entry a Sim or less) | under 0.5 ms each [inferred] |
+| `GhostReactDeadSimPass`, `FightOrphanPass` | on | every Sim, one field or the current interaction | under 0.5 ms each [inferred] |
+| `TinyUiEventRegPass`, `CustomCtlSweepPass` | on | one native `IsWindowAttached` a registered window | under 0.5 ms each [inferred] |
+| `StoreWorldEventsPass`, `CookClickPass` | on | three event lists; the noted cooking processes | under 0.1 ms [inferred] |
+| `SeasonsDeadSimPass`, `CasUiHandlersPass`, `SimRefsDeadSimPass`, `DeadSimCountPass` | off | return at the switch test | 0 |
+
+[measured] is the `hourlypass:` log of phase-20261117-1133 (47 fires of about 26 ms; only these two passes were at or
+above the 3 ms line). 12 + 7 of today's 19-23 ms: the likely 20 ms is those two, and mostly the first.
+
+### 17.2 Built: `outfitwaitsavedcache` (default off)
+
+The pass needs the `AlarmOneShot` tasks whose callback belongs to a Magic Mirror makeover. [verified, decompiled
+`AlarmManager`, and `managed-callgraph.ts callers`]:
+- `AlarmOneShot` is built only by `AlarmManager.InvokeYieldingAlarm` (called only by `AlarmManager.Simulate`), which adds
+  it to that manager's `mAlarmOneShotList`. It leaves the list when it ends (`AlarmOneShot.Simulate`), or is destroyed by
+  `RemoveAlarm` (not started), `RemoveOneShotIfNeeded` or `AlarmManager.Dispose`.
+- The list is not saved (`AlarmManager.Write` writes the timers only), so a task that resumes from a save is in no list.
+- An `AlarmManager` is built only by `Lot`'s constructor; the global one is the world lot's.
+
+So with the switch on the table is walked once per world load (that catches the saved tasks; their ids are kept and
+dropped when the task ends), and a later pass reads only those ids plus the lists of `AlarmManager.Global` and of every
+lot. Each id is looked up in the table again, must still be that `AlarmOneShot`, and goes through the old rule
+(`OwSavedOne`: makeover callback, actor gone, household rule), so the same tasks end and the same counters move. Not
+save data. `outfitwaitsavedcacheverify` (default off) also walks the table in a cached pass and counts the `AlarmOneShot`
+tasks the cached set lacks (6183, must stay 0; a miss makes the next pass walk).
+
+### 17.3 Built: `hourlyspread` (default off)
+
+`DreamNodeDeadSimPass` has no cheap exact form: a listener can be added for a node whose owner is already gone, and
+nothing counts listener adds or destroyed Sims, so a pass that skips "when nothing changed" cannot prove it. Walking only
+the no-Sim key (where `ActiveDreamNode.ResetListener` puts a third-party trigger, and where a destroyed Sim's
+`EventListener.Key` reads 0) would be about ten times cheaper but drops the old pass's reach into other keys; not built.
+Instead the stop is cut: with `hourlyspread` on, the alarm starts a task that runs the same passes in the same order, one
+a tick (`Simulator.Sleep(0)` between them), so the longest stop is the longest pass instead of the sum. The work is the
+same, and it leaves the world lot's row (it is a task of its own), so read the `hourlypasses:` line, not the §16 key.
+
+### 17.4 PartnerPull: `partnerpullidle` (default off)
+
+Each fire of the 0.5 sim-minute alarm reads the current interaction of every Sim in `LotManager.Actors` and keeps the
+few that are a `Bed_ReadToSleep` or a `SocialInteractionA` whose linked half is still queued on the partner. That scan is
+how a wait is found; no event or count says "nothing waits", so there is no identical early-out. The period is not
+needed by the rule: the grace is 1 sim-minute, so a wait is pulled 1.0-1.5 sim-minutes after it starts. With
+`partnerpullidle` on, while no wait is open only every second fire looks (1 sim-minute); with a wait open every fire runs,
+so the grace is timed as before. A pull then comes 1.0-2.0 sim-minutes after the wait starts, and the idle cost halves.
+`partnerpull` is on in release, so the pass cannot simply stop.
+
+### 17.5 Names, counters, tests
+
+| counter | meaning |
+|---|---|
+| 6180 `hpOwcCached` / 6181 `hpOwcWalks` | cached passes / table walks with the cache on |
+| 6182 `hpOwcVerifySeen` / 6183 `hpOwcVerifyMissed` | `AlarmOneShot` tasks seen by verify walks / of those not in the cached set (must be 0) |
+| 6184 `hpSpreadRuns` / 6185 `hpSpreadBusy` | spread runs / hours left to a run still going |
+| 6186 `hpPpIdled` / 6187 `hpPpIdleScans` | PartnerPull fires that did not look / that looked, switch on |
+
+Log (switch `alarmtime`): `hourlypass: <name> <ms> ms` per pass of 3 ms or more as before, and one
+`hourlypasses: <ms> ms, longest <name> <ms> ms, ticks <n>` per hour. Self-checks: `tools/selftest/hourly` (the walk rule,
+verify, and a seeded model of 20,000 steps where the cached candidates equal the full walk on every pass, with a control
+that verify reports a task outside every list; the spread order), `tools/selftest/partnerpull` (the idle rule: every fire
+with the switch off or a wait open, one in two when idle, a new wait seen within two fires). Queue
+`perf-hourly-1205.json` (written, NOT RUN): BP 30 min natural, release defaults + `alarmtime` + `worldlotsplit`; arm A the
+three switches off, arm B on, arm C on with verify. Build set `game-copy/perf-1205/`.
+
+### 17.6 Found on the way, not changed
+
+- [verified, decompiled] `OutfitWaitSavedPass` ends a task with `Simulator.DestroyObject`. For a task made in this
+  session, EA's `mAlarmOneShotList` still holds the dead task (only `AlarmOneShot.Simulate` removes a started one), and
+  through it the makeover and its gone actor, until the lot is disposed. A saved task (the pass's case) is in no list.
+- [inferred, not reproduced] 17 world-load starters call `AlarmManager.Global.RemoveAlarm(<static handle>)` with the
+  handle of the world before (`ErrorTrapSims.cs`, `PartnerPull.cs`, `CallCensus.cs`, `DeadRefs.cs`, `DishPileCap.cs`,
+  `DormantProbe.cs`, `EpBatch1bLogic.cs`, `FireGreet.cs`, `HiddenRoom.cs`, `HorseshoeSolo.cs`, `ModTime.cs`,
+  `NpcStallEnd.cs`, `PcCheck.cs`, `ReactOverlay.cs`, `SaveCleanup.cs`, `UnseenTeleportGoal.cs`, `VehicleLeaks.cs`). A
+  handle is the lot id plus the manager's counter, and the counter is read from the save, so in the next world the old
+  handle can be another alarm's: when the number of global alarms added before the starter differs between two loads,
+  the call removes that alarm. Our alarms are never persisted, so the old handle needs no removal in a new manager.
