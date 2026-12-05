@@ -989,6 +989,9 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
     <kStairFlow value="True" />
     <kStairFlowHousehold value="False" />
     <kStairFlowDeg value="30" />
+    <kStairChain value="False" />
+    <kStairChainHousehold value="True" />
+    <kStairChainLen value="3" />
     <kStairTimeLog value="False" />
     <kSimPass value="False" />
     <kSimPassHousehold value="False" />

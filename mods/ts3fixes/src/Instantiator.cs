@@ -445,6 +445,9 @@ namespace Ts3Fixes
         [Tunable] public static bool kSpiralShareHousehold = false;  // spiralsharehh: spiralshare for household and selected Sims too
         [Tunable] public static bool kStairFlow = true;   // stairflow (docs/686 §32): straight stairs, the planned lane: the approach is walked without the stop animation and the walk after them starts without the start animation when the heading is within kStairFlowDeg of the lane (flags EA clears for other portals); NPCs
         [Tunable] public static bool kStairFlowHousehold = false;  // stairflowhh: stairflow for household and selected Sims too
+        [Tunable] public static bool kStairChain = false;  // stairchain (docs/877): chained straight flights (the next flight's approach right after a flight, at most kStairChainLen): no start anim after the first, no stop anim before the next, at any angle; stairflow's exit decision kept across the next portal (our bug); NPCs
+        [Tunable] public static bool kStairChainHousehold = true;  // stairchainhh: stairchain for household and selected Sims too (acts only with stairchain)
+        [Tunable] public static float kStairChainLen = 3f;  // stairchain: longest approach (m) from one flight's exit to the next flight's lane start that counts as chained
         [Tunable] public static float kStairFlowDeg = 30f;  // stairflow: largest angle between the walk's heading and the lane at which the stop / start animation is dropped
         [Tunable] public static bool kStairTimeLog = false;  // stairtimelog: one ts3native.log line per stair, ladder or spiral stair use (either switch state)
         [Tunable] public static bool kSimPass = false;  // simpass (docs/686 §8): a walking Sim that meets only Sims (none of them at the route's end) starts the game's ignore-obstacles timer and walks through them instead of running the obstacle stand-and-wait

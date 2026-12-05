@@ -185703,6 +185703,77 @@
     ]
   },
   {
+    "id": "stairchain-check",
+    "bug": "Chained straight flights (the next flight's lane start right by the previous flight's exit): our stairflow dropped the start animation after flight 1 only when a plain walk followed; the next portal's DoPortal hook replaced the Sim's record before the game read the flag (docs/877). EA keeps stop-and-face between flights at any angle over kStairFlowDeg.",
+    "fix": "ts3fixes StairChain.cs + StairFlow.cs hooks: stairchain (NPCs), stairchainhh (household and selected Sims, acts only with stairchain), default off, docs/877",
+    "save": "any world (pure check); in-game: a lot with chained flights (docs/877 test steps)",
+    "note": "StairChainCheck 'run' evaluates the rules (read-only) and shows the switches; 'result' shows counters 7800-7807 and stairflow's counters.",
+    "expect": "'rules ok' in both arms; with stairtimelog on, chained trips log 'next flight adjacent' / 'chained from the flight before'. No stairchain error counted.",
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "stairchain": false
+        }
+      }
+    ],
+    "steps": [
+      {
+        "cmd": "patches",
+        "args": {
+          "stairchain": false
+        },
+        "note": "off first",
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.StairChainCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "note": "off",
+        "max": 2500,
+        "waitS": 2
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "stairchain": true,
+          "stairchainhh": true
+        },
+        "note": "on",
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.StairChainCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "note": "on",
+        "max": 2500,
+        "waitS": 2
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.StairChainCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "note": "on: counters",
+        "max": 2500,
+        "waitS": 2
+      }
+    ]
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",

@@ -41,6 +41,8 @@
 #   standwaitfixhh standwaitlog standwaitsocialhh reactoverlayhh reactoverlaylog
 #   sharelaneshh laddersharehh spiralsharehh simpass simpasshh angleentry angleentryhh lanewaitlog
 #   stairflowhh stairtimelog
+# chained stairs (docs/877, built 2026-12-05 from code, not yet run in game): stairchain off (stairchainhh default on, acts only with stairchain):
+#   stairchain
 #   blockedusehh
 #   makebedbothhh makebedbothlog
 #   petrelaxhh petrelaxlog
