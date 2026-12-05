@@ -441,6 +441,7 @@ namespace Ts3Fixes
                 if (x.Car != null)
                 {
                     s.SetReservedVehicle(null);
+                    Ft4PendOn(x.Car);  // the reservation was Overwatch's keep reason for a car outside the held items
                     if (sFt4CarLines++ < kFt4LogCap) DiagLine("farsimt4: reserved vehicle " + x.Car.GetType().Name + " of " + id + " taken off the Sim before its dispose");
                 }
                 s.Destroy();  // the parked task's finally (FpAbandon) finds nothing parked; FsGonePoll drops the record (T24)
@@ -457,6 +458,10 @@ namespace Ts3Fixes
                     if (sFt4X.Remove(id)) sFt4InvHeld -= x.InvN;
                     sFt4Desc.Remove(id); sFt4Ph.Remove(id); sFt4Pos.Remove(id);
                     if (x.Inv != null && !s.HasBeenDestroyed && inv != null) { try { Ft4Return(x.Inv, inv, d); } catch (Exception) { } }
+                    if (x.Car != null)  // the reservation goes back to a Sim that was not destroyed
+                    {
+                        try { Ft4PendOff(x.Car); if (!s.HasBeenDestroyed && !x.Car.HasBeenDestroyed && s.GetReservedVehicle() == null) s.SetReservedVehicle(x.Car); } catch (Exception) { }
+                    }
                     if (p != null && !p.HasBeenDestroyed) { try { if (d.CreatedSim == null) p.Rematerialize(); else p.Destroy(); } catch (Exception) { } }
                 }
             }
@@ -504,6 +509,7 @@ namespace Ts3Fixes
             }
             T4.Tally t = Ft4Return(x.Inv, s != null ? s.Inventory : null, d);
             t.Cleared = cleared;
+            if (x.Car != null) { try { Ft4PendOff(x.Car); } catch (Exception) { } }
             if (s != null && T4.CarBack(x.Car != null, x.Car != null && !x.Car.HasBeenDestroyed, s.GetReservedVehicle() != null)) { s.SetReservedVehicle(x.Car); t.Cars = 1; }
             int drifts = sFt4Drifts;
             if (s != null) Ft4Drift(id, d, x);
