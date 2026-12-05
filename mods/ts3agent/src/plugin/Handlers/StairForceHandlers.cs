@@ -15,20 +15,25 @@ namespace Ts3Agent
     //   {op: "find", near: [x,y,z]}                the flight nearest the point (any lot) becomes "ref"; returns its ends,
     //                                               levels, lot tiles, facing (lot frame: 0 = +x, 90 = +z, 180, 270) and run length.
     //   {op: "place", level, facing | turn, tile: [lx,lz] | mode: "under" | "inline" | "switchback", label?}   async, build mode:
-    //       the stair tool's press-and-drag (the drag direction turns the flight; there is no other rotate in the tool) on the
-    //       displayed level. facing is checked on the placed flight and the drag is turned by the error and redone (2 tries);
+    //       the stair tool started as EA's catalog does (SfStairTool), press-and-drag (the drag direction turns the flight; there
+    //       is no other rotate in the tool) on the displayed level, at the press tile or the nearest candidate round it that keeps
+    //       the run in the lot (and the dug area below level 0); a mode's first press tile is estimated (StairForceCore.ModeTile).
+    //       facing is checked on the placed flight and the drag is turned by the error and redone (2 tries);
     //       a mode is placed relative to ref and its anchor (under: run centre under ref's; inline: top end 1 m before ref's
     //       bottom end, same facing; switchback: top end 1 m to the side of ref's bottom end, facing reversed) is checked and the
     //       press tile moved by the error (2 tries). The new flight becomes "last". Poll {op: "result"}.
     //   {op: "rotate", id? | target: "last" | "ref", deg: 90 | 180 | 270}   stairs: taken out and placed again at the same press
     //       tile with the new facing (async, as place); any other object: turned in place (sync).
-    //   {op: "dig", margin?: 3}                     async: the basement tool (build item state 16, tool 26, mode 0) dragged on level
-    //       0 over ref's run plus margin tiles; HasBasement checked.
-    //   {op: "obj", name, cls?, where: "bottom" | "top" | "beside_bottom" | "beside_top", target?: "ref" | "last", label?, side?: 1}
-    //       a catalog object (name part + class, as build_layout's legend) put on every lane end at that end of the flight
-    //       (stairobjpass) or one beside it, side tiles off the run, facing away from the run (stairadj); placed with an explicit
-    //       level (World.ObjectSetPosition), so upper and basement levels work. label: do_interaction target "@label:<label>".
-    //   {op: "gone", sim, target?: "ref" | "last", mode: "delete" | "remove", timeout_s?: 120}   async: waits until the Sim is on
+    //   {op: "dig", margin?: 3, ahead?: 0}          async: the basement tool (build item state 16, tool 26, mode 0) dragged on level
+    //       0 over ref's run plus margin tiles, plus ahead tiles beyond its bottom end (room for inline / switchback), clamped to
+    //       the lot; HasBasement checked. Basement placements keep their press tile and run inside this area.
+    //   {op: "obj", name, cls?, where: "bottom" | "top" | "beside_bottom" | "beside_top", target?: "ref" | "last", label?, side?: 1,
+    //       face?: "out" | "in"}   a catalog object (name part + class, as build_layout's legend) put on every lane end at that end
+    //       of the flight (stairobjpass) or one beside it, side tiles off the run, facing away from the run (in: towards it, so
+    //       its use slot is on the landing; stairadj); placed at the level's floor height (an error when it ended more than 1 m
+    //       off or on another level). label: do_interaction target "@label:<label>".
+    //   {op: "gone", sim, target?: "ref" | "last", mode: "delete" | "remove", timeout_s?: 120 (5-300), walk?: false}   async:
+    //       walk: the step itself sends the Sim (Go Here) to 1.5 m past the flight's end farther from it; waits until the Sim is on
     //       the flight (within 0.8 m of the run, between its end heights) and then destroys it or takes it out of the world
     //       (stairreset). {op: "result"} then shows where the Sim ended 10 s later and whether it still stands on that run.
     //   {op: "trial", sims: [...], pattern: "updown" | "downdown" | "upup", target?: "ref" | "last", trials?: 4, timeout_min?: 4}
@@ -118,7 +123,7 @@ namespace Ts3Agent
                 SfStart("restore L" + g.LB.mLevel + " facing " + g.Facing, delegate
                 {
                     SfBuild(g.Lot);
-                    SfPlaceLoop(g.Lot, g.At.mX, g.At.mZ, g.LB.mLevel, g.Facing, null, null, null);
+                    SfPlaceLoop(g.Lot, g.At.mX, g.At.mZ, g.LB.mLevel, g.Facing, null, null, null, g.RunM);
                     sSfRef = sSfLast;
                     sSfPlaced.Remove(sSfLast);  // the lot's own flight again, not cleared
                 });
@@ -144,13 +149,27 @@ namespace Ts3Agent
                 int want = (s.Facing + deg) % 360;
                 int level = s.LB.mLevel;
                 int lx = s.At.mX, lz = s.At.mZ;
+                double runM = s.RunM;
                 Lot lot = s.Lot;
                 SfStart("rotate " + s.S.ObjectId.Value + " by " + deg, delegate
                 {
+                    bool wasRef = s.S.ObjectId.Value == sSfRef;
+                    ulong lastBefore = sSfLast;
                     SfBuild(lot);
                     s.S.Destroy();
                     Ticks(10);
-                    SfPlaceLoop(lot, lx, lz, level, want, null, null, a.Has("label") ? a.Str("label") : null);
+                    try { SfPlaceLoop(lot, lx, lz, level, want, null, null, a.Has("label") ? a.Str("label") : null, runM); }
+                    catch (McpException e)  // the lot keeps a flight: the old facing placed again, then the error
+                    {
+                        SfBuild(lot);
+                        try { SfPlaceLoop(lot, lx, lz, level, s.Facing, null, null, null, runM); SfLine("rotate failed: the old facing placed again"); }
+                        catch (McpException e2) { throw new McpException(e.Message + "; placing the old facing again failed too: " + e2.Message); }
+                        throw;
+                    }
+                    finally
+                    {
+                        if (wasRef && sSfLast != lastBefore) { sSfRef = sSfLast; sSfPlaced.Remove(sSfLast); }  // the lot's own flight: ref, not cleared
+                    }
                 });
                 r["started"] = "rotate to facing " + want;
                 return r;
@@ -165,14 +184,19 @@ namespace Ts3Agent
                 int facing = a.Has("facing") ? (int)a.Long("facing") : rf != null ? (rf.Facing + (int)a.Long("turn", mode == "switchback" ? 180 : 0)) % 360 : 0;
                 int lx, lz;
                 if (a.Has("tile")) { List<object> t = a.List("tile"); lx = Convert.ToInt32(t[0]); lz = Convert.ToInt32(t[1]); }
-                else if (rf != null) { lx = rf.At.mX; lz = rf.At.mZ; }
+                else if (rf != null)
+                {
+                    int[] t0 = StairForceCore.ModeTile(mode, rf.At.mX, rf.At.mZ, rf.Facing, (int)Math.Round(rf.RunM), (int)a.Long("shift", 0));
+                    lx = t0[0]; lz = t0[1];
+                }
                 else throw new McpException("tile or a ref needed");
                 string label = a.Has("label") ? a.Str("label") : null;
                 sSfShift = (int)a.Long("shift", 0);
+                double runM = rf != null ? rf.RunM : 5.0;
                 SfStart("place L" + level + " facing " + facing + (mode != null ? " " + mode : "") + (mode == "under" ? " shift " + sSfShift : ""), delegate
                 {
                     SfBuild(lot);
-                    SfPlaceLoop(lot, lx, lz, level, facing, mode, rf, label);
+                    SfPlaceLoop(lot, lx, lz, level, facing, mode, rf, label, runM);
                 });
                 r["started"] = sSfState;
                 return r;
@@ -181,10 +205,11 @@ namespace Ts3Agent
             {
                 SfStair rf = SfInfoId(sSfRef);
                 if (rf == null) throw new McpException("dig needs a ref (op find)");
-                int m = (int)a.Long("margin", 3);
-                int x0 = Math.Min(rf.LB.mX, rf.LT.mX) - m, x1 = Math.Max(rf.LB.mX, rf.LT.mX) + m;
-                int z0 = Math.Min(rf.LB.mZ, rf.LT.mZ) - m, z1 = Math.Max(rf.LB.mZ, rf.LT.mZ) + m;
                 Lot lot = rf.Lot;
+                int[] size = SfLotTiles(lot);
+                int[] rect = StairForceCore.DigRect(rf.LB.mX, rf.LB.mZ, rf.LT.mX, rf.LT.mZ, rf.Facing, (int)a.Long("margin", 3), (int)a.Long("ahead", 0), size[0], size[1]);
+                int x0 = rect[0], z0 = rect[1], x1 = rect[2], z1 = rect[3];
+                sSfDig = rect;
                 SfStart("dig " + x0 + "," + z0 + " - " + x1 + "," + z1, delegate
                 {
                     if (lot.HasBasement) { sSfOut["basement"] = true; SfLine("dig: basement already there"); return; }
@@ -213,13 +238,32 @@ namespace Ts3Agent
                 if (s == null) throw new McpException("target is not a flight");
                 Sim sim = Util.FindSim(a, "sim");
                 bool remove = a.Has("mode") && a.Str("mode") == "remove";
-                int timeoutMs = (int)(a.Double("timeout_s", 120) * 1000);
+                int timeoutMs = (int)(Math.Min(300.0, Math.Max(5.0, a.Double("timeout_s", 120))) * 1000);
+                string walked = null;
+                if (a.Bool("walk", false))  // the step sends the Sim across the flight itself: to 1.5 m past the end farther from it
+                {
+                    Vector3 f = SfDir(s);
+                    bool up = SfDist(sim.Position, s.B) <= SfDist(sim.Position, s.T);
+                    Vector3 goal = up ? Plus(s.T, f, 1.5f) : Plus(s.B, f, -1.5f);
+                    goal.y = up ? s.T.y : s.B.y;
+                    Dictionary<string, object> ga = new Dictionary<string, object>();
+                    ga["sim"] = sim.FullName; ga["x"] = (double)goal.x; ga["y"] = (double)goal.y; ga["z"] = (double)goal.z; ga["exact"] = true;
+                    GoHere(new Args(ga));
+                    walked = (up ? "up" : "down") + " to " + StP(goal);
+                }
                 SfStart("gone " + sim.FullName + (remove ? " remove" : " delete"), delegate
                 {
+                    if (walked != null) SfLine("gone: " + sim.FullName + " sent " + walked);
+                    // bounded wait until the Sim is on the run (not only routing to it); the flight must stay in the world meanwhile
                     int t0 = System.Environment.TickCount;
+                    double near = double.MaxValue;
                     while (!SfOnRun(s, sim.Position))
                     {
-                        if (System.Environment.TickCount - t0 > timeoutMs) throw new McpException(sim.FullName + " never stood on the flight");
+                        if (s.S.HasBeenDestroyed || !s.S.InWorld) throw new McpException("the flight left the world before " + sim.FullName + " stood on it");
+                        near = Math.Min(near, SfRunDist(s, sim.Position));
+                        if (System.Environment.TickCount - t0 > timeoutMs)
+                            throw new McpException(sim.FullName + " never stood on the flight in " + timeoutMs / 1000 + " s (at " + StP(sim.Position) + ", nearest "
+                                + Math.Round(near, 2) + " m from the run" + (walked != null ? ", sent " + walked : ", not sent: walk false") + ")");
                         Ticks(1);
                     }
                     SfLine("gone: " + sim.FullName + " on the flight at " + StP(sim.Position) + ", " + (remove ? "removed" : "destroyed"));
@@ -277,42 +321,114 @@ namespace Ts3Agent
 
         // ------------------------------------------------------------ placement
 
-        static void SfPlaceLoop(Lot lot, int lx, int lz, int level, int facing, string mode, SfStair rf, string label)
+        // The stair tool as EA's catalog starts it: BuildController.SetItemState(Stairs) runs SetupToolMode, which sends the
+        // width slider (ToolInputID.StairsWidth) and the auto-railing choice to the native tool; then the product as
+        // BuildBuyModel.SelectBuildProduct sends it. (Runs before 2026-12-05 sent only the product and the tool placed nothing.)
+        static void SfStairTool(BuildBuyProduct prod)
+        {
+            object ctl = SfStatic(typeof(BuildController), "sController");
+            if (ctl != null) SfInvoke(ctl, "SetItemState", (int)BuildController.ItemState.Stairs);
+            Ticks(5);
+            Tool(16, prod.ProductResourceKey, -1);
+            Ticks(5);
+        }
+
+        static SfStair SfNewFlight(Lot lot, Dictionary<ulong, bool> before)
+        {
+            SfStair got = null;
+            foreach (Stairs st in lot.GetObjects<Stairs>()) if (!before.ContainsKey(st.ObjectId.Value)) got = SfInfo(st);
+            return got;
+        }
+
+        static Dictionary<ulong, bool> SfIds(Lot lot)
+        {
+            Dictionary<ulong, bool> ids = new Dictionary<ulong, bool>();
+            foreach (Stairs st in lot.GetObjects<Stairs>()) ids[st.ObjectId.Value] = true;
+            return ids;
+        }
+
+        // one press-and-drag (click: a plain click, the tool's own facing) at a press tile; the new flight or null
+        static SfStair SfPress(Lot lot, BuildBuyProduct prod, int lx, int lz, int level, int drag, bool click)
+        {
+            Dictionary<ulong, bool> before = SfIds(lot);
+            SfAim(lot, lx + 0.5, lz + 0.5, level, 15f);
+            SfStairTool(prod);
+            double rad = drag * Math.PI / 180.0;
+            double[] p0 = SfPx(lot, lx + 0.5, lz + 0.5, level);
+            if (click) Click(p0, 2);
+            else Drag(p0, SfPx(lot, lx + 0.5 + 2 * Math.Cos(rad), lz + 0.5 + 2 * Math.Sin(rad), level), 10);
+            Ticks(20);
+            return SfNewFlight(lot, before);
+        }
+
+        static int[] SfLotTiles(Lot lot)
+        {
+            Corners k = lot.Corners;
+            Vector2 o = k.GetVector2Corner(Corner.Origin);
+            return new int[] { (int)((k.GetVector2Corner(Corner.XAxis) - o).Length() + 0.5f), (int)((k.GetVector2Corner(Corner.YAxis) - o).Length() + 0.5f) };
+        }
+
+        static int[] sSfDig;  // x0, z0, x1, z1 of the last dig (basement placements stay inside it)
+
+        // Places a flight on `level` with `facing`, its press tile at lx, lz or (none placed there) at the nearest candidate
+        // tiles round it (StairForceCore.Candidates: the whole run inside the lot and, below level 0, inside the dug area).
+        // EA's tool decides; nothing here relaxes its rules. After a placement the facing (drag turned by the error) and the
+        // mode's anchor (press tile moved by the error) are checked and the flight is redone up to 2 times; a redo the tool
+        // refuses falls back to the first placement found. Every try is a line in result.
+        static void SfPlaceLoop(Lot lot, int lx, int lz, int level, int facing, string mode, SfStair rf, string label, double runM)
         {
             lot.SetDisplayLevel(level);
             Ticks(15);
-            List<object> list = UserToolUtils.GetProductList((UserToolUtils.BuildBuyProductType)16u);
+            List<object> list = UserToolUtils.GetProductList(UserToolUtils.BuildBuyProductType.ModularStairs);
             BuildBuyProduct prod = list != null && list.Count > 0 ? list[0] as BuildBuyProduct : null;
             if (prod == null) throw new McpException("no stair product");
-            int drag = facing;
-            SfStair got = null;
-            for (int attempt = 0; attempt < 3; attempt++)
+            int[] size = SfLotTiles(lot);
+            int runTiles = Math.Max(1, (int)Math.Round(runM));
+            List<int[]> cands = StairForceCore.Candidates(lx, lz, facing, runTiles, size[0], size[1], level < 0 ? sSfDig : null, 9);
+            sSfOut["candidates"] = cands.Count;
+            if (cands.Count == 0)
             {
-                Dictionary<ulong, bool> before = new Dictionary<ulong, bool>();
-                foreach (Stairs st in lot.GetObjects<Stairs>()) before[st.ObjectId.Value] = true;
-                SfAim(lot, lx + 0.5, lz + 0.5, level, 15f);
-                Tool(16, prod.ProductResourceKey, -1);
-                Ticks(5);
-                double rad = drag * Math.PI / 180.0;
-                Drag(SfPx(lot, lx + 0.5, lz + 0.5, level), SfPx(lot, lx + 0.5 + 2 * Math.Cos(rad), lz + 0.5 + 2 * Math.Sin(rad), level), 10);
-                Ticks(20);
-                got = null;
-                foreach (Stairs st in lot.GetObjects<Stairs>()) if (!before.ContainsKey(st.ObjectId.Value)) got = SfInfo(st);
-                if (got == null) { SfLine("place try " + attempt + ": nothing placed at " + lx + "," + lz + " L" + level + " drag " + drag); continue; }
-                int[] move = SfAnchorError(got, mode, rf);
-                SfLine("place try " + attempt + ": flight " + got.S.ObjectId.Value + " facing " + got.Facing + " (want " + facing + ", drag " + drag
-                    + ") bottom L" + got.LB.mLevel + " " + got.LB.mX + "," + got.LB.mZ + " top L" + got.LT.mLevel + " " + got.LT.mX + "," + got.LT.mZ
-                    + (move != null ? ", anchor off by " + move[0] + "," + move[1] + " tiles" : ""));
-                bool faceOk = got.Facing == facing, anchorOk = move == null || (move[0] == 0 && move[1] == 0);
-                if (faceOk && anchorOk) break;
-                if (attempt == 2) break;
-                if (!faceOk) drag = ((facing - (got.Facing - drag)) % 360 + 720) % 360;
-                if (faceOk && !anchorOk) { lx += move[0]; lz += move[1]; }
-                got.S.Destroy();
-                got = null;
-                Ticks(10);
+                SfLive();
+                throw new McpException("no press tile near " + lx + "," + lz + " keeps a " + runTiles + "-tile run facing " + facing + " inside the lot ("
+                    + size[0] + "x" + size[1] + ")" + (level < 0 ? " and the dug area " + (sSfDig != null ? string.Join(",", Array.ConvertAll(sSfDig, i => i.ToString())) : "(none: op dig first)") : ""));
             }
-            if (got == null) { SfLive(); throw new McpException("the stair tool placed no flight (L" + level + ", tile " + lx + "," + lz + ")"); }
+            SfStair got = null;
+            int px = 0, pz = 0, drag = facing, n = 0;
+            foreach (int[] c in cands)
+            {
+                for (int k = 0; k < 2 && got == null; k++)  // drag, then a plain click on the first tile
+                {
+                    if (k == 1 && n > 0) break;
+                    got = SfPress(lot, prod, c[0], c[1], level, facing, k == 1);
+                    SfLine("place " + (k == 1 ? "click" : "drag " + facing) + " at " + c[0] + "," + c[1] + " L" + level + ": " + (got != null ? "flight " + got.S.ObjectId.Value + " facing " + got.Facing : "nothing placed"));
+                }
+                n++;
+                if (got != null) { px = c[0]; pz = c[1]; break; }
+            }
+            if (got == null)
+            {
+                SfLive();
+                throw new McpException("the stair tool placed no flight at " + n + " press tiles round " + lx + "," + lz + " (L" + level + ", facing " + facing + ", lot " + size[0] + "x" + size[1] + ")");
+            }
+            int gx = px, gz = pz, gdrag = drag;
+            for (int redo = 0; redo < 2; redo++)
+            {
+                int[] move = SfAnchorError(got, mode, rf);
+                bool faceOk = got.Facing == facing, anchorOk = move == null || (move[0] == 0 && move[1] == 0);
+                SfLine("check: flight " + got.S.ObjectId.Value + " facing " + got.Facing + " (want " + facing + ", drag " + drag + ") bottom L" + got.LB.mLevel + " "
+                    + got.LB.mX + "," + got.LB.mZ + " top L" + got.LT.mLevel + " " + got.LT.mX + "," + got.LT.mZ + (move != null ? ", anchor off by " + move[0] + "," + move[1] + " tiles" : ""));
+                if (faceOk && anchorOk) break;
+                if (!faceOk) drag = ((facing - (got.Facing - drag)) % 360 + 720) % 360;
+                else { px += move[0]; pz += move[1]; }
+                got.S.Destroy();
+                Ticks(10);
+                got = SfPress(lot, prod, px, pz, level, drag, false);
+                if (got != null) { gx = px; gz = pz; gdrag = drag; continue; }
+                SfLine("redo at " + px + "," + pz + " drag " + drag + ": nothing placed, back to " + gx + "," + gz + " drag " + gdrag);
+                got = SfPress(lot, prod, gx, gz, level, gdrag, false);
+                if (got == null) { SfLive(); throw new McpException("the flight placed at " + gx + "," + gz + " L" + level + " could not be placed again"); }
+                break;
+            }
             sSfLast = got.S.ObjectId.Value;
             sSfPlaced.Add(sSfLast);
             if (label != null) sBuyLabels[label.ToLowerInvariant()] = sSfLast;
@@ -322,6 +438,8 @@ namespace Ts3Agent
             sSfOut["facing_ok"] = got.Facing == facing;
             if (rf != null)
             {
+                int[] move = SfAnchorError(got, mode, rf);
+                sSfOut["anchor_ok"] = move == null || (move[0] == 0 && move[1] == 0);
                 sSfOut["under_overlap_m2"] = Math.Round(RunOverlap(got.B, got.T, rf.B, rf.T), 2);
                 sSfOut["chain_gap_m"] = Math.Round(SfFlat(got.T, rf.B), 2);
                 sSfOut["chain_ok"] = got.LT.mLevel == rf.LB.mLevel && SfFlat(got.T, rf.B) <= 3.0;
@@ -353,6 +471,7 @@ namespace Ts3Agent
             if (s == null) throw new McpException("target is not a flight");
             string where = a.Has("where") ? a.Str("where") : "bottom";
             bool top = where.EndsWith("top"), beside = where.StartsWith("beside");
+            bool faceIn = a.Has("face") && a.Str("face") == "in";  // beside: facing the run (its use slot towards the landing)
             BuildBuyProduct prod = LayProduct(a.Str("name").ToLowerInvariant(), typeof(GameObject), null, a.Has("cls") ? a.Str("cls") : null);
             int level = top ? s.LT.mLevel : s.LB.mLevel;
             Vector3 f = SfDir(s), sd = new Vector3(-f.z, 0f, f.x);
@@ -370,14 +489,18 @@ namespace Ts3Agent
             {
                 GameObject go = GlobalFunctions.CreateObjectOutOfWorld(prod.ProductResourceKey) as GameObject;
                 if (go == null) throw new McpException("the game could not create " + prod.CatalogName);
+                // world point at the level's floor height, as CreateAt / buy mode place (World.ObjectSetPosition moved the object
+                // to the lot-local coordinates with level 2147483647 in s2583 / s2584, so nothing stood at the landing)
                 Vector3 at = new Vector3(p.x, (float)LevelPlaneY(s.Lot, p, level), p.z);
                 go.SetPosition(at);
-                go.SetForward(beside ? sd : Plus(Vector3.Zero, f, top ? 1f : -1f));
+                go.SetForward(beside ? (faceIn ? Plus(Vector3.Zero, sd, -1f) : sd) : Plus(Vector3.Zero, f, top ? 1f : -1f));
                 go.AddToWorld();
-                World.ObjectSetPosition(go.ObjectId, at, level);
                 BuyModePlaced(go);
-                ids.Add(go.ObjectId.Value.ToString() + " L" + go.Level + " " + StP(go.Position));
                 sSfPlaced.Add(go.ObjectId.Value);
+                double off = SfFlat(go.Position, at);
+                ids.Add(go.ObjectId.Value.ToString() + " L" + go.Level + " " + StP(go.Position) + (off > 0.3 ? " OFF BY " + Math.Round(off, 2) + " m" : ""));
+                if (off > 1.0 || go.Level != level)
+                    throw new McpException(prod.CatalogName + " ended at L" + go.Level + " " + StP(go.Position) + ", not L" + level + " " + StP(at) + " | " + string.Join("; ", ids.ConvertAll(o => o.ToString()).ToArray()));
                 if (a.Has("label")) sBuyLabels[a.Str("label").ToLowerInvariant()] = go.ObjectId.Value;
             }
             Dictionary<string, object> r = Util.Obj();
@@ -514,6 +637,15 @@ namespace Ts3Agent
             float t = n2 < 1e-4f ? 0f : Math.Max(0f, Math.Min(1f, ((p.x - s.B.x) * dx + (p.z - s.B.z) * dz) / n2));
             float cx = s.B.x + dx * t - p.x, cz = s.B.z + dz * t - p.z;
             return cx * cx + cz * cz < 0.64f;
+        }
+
+        // flat distance from the run's segment (the 0.8 m of SfOnRun without the height test)
+        static double SfRunDist(SfStair s, Vector3 p)
+        {
+            float dx = s.T.x - s.B.x, dz = s.T.z - s.B.z, n2 = dx * dx + dz * dz;
+            float t = n2 < 1e-4f ? 0f : Math.Max(0f, Math.Min(1f, ((p.x - s.B.x) * dx + (p.z - s.B.z) * dz) / n2));
+            float cx = s.B.x + dx * t - p.x, cz = s.B.z + dz * t - p.z;
+            return Math.Sqrt(cx * cx + cz * cz);
         }
 
         // the floor height of `level` at a world point: GetWorldPosition's height, or World.GetLevelHeight for an upper level
