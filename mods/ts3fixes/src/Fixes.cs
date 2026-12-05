@@ -561,8 +561,6 @@ namespace Ts3Fixes
             ApplyUnseenOutfitNoSpin();  // docs/809, ON 2026-11-20, needs unseenoutfitdefer (UnseenOutfitNoSpin.cs)
             ApplyInstProbe();  // docs/325, measurement only, off (InstProbe.cs); last: its Instantiate hooks wrap the others
             ApplyFarSim();  // docs/345 far-Sim shadow (FarSimShadow.cs), off; no hooks, a world-load handler only
-            ApplyCarpoolMiss();   // docs/962 (CarpoolMiss.cs): carpoolmisshh, off by default; installed only when the package has it True; swaps CarpoolManager.GetInCarpool.Run and CarpoolData.DoCarpoolPickupAndDropoff.Run
-            ApplySureShotKeep();  // docs/963 (SureShotKeep.cs): sureshotkeep, off by default; installed only when the package has it True; swaps CareerEventManager.CancelAllActiveEvents
             ApplyCleanDefer();    // docs/686 §45 (CleanDefer.cs): cleandefer / cleandeferhh / cleandeferlog, off by default; swaps Toilet.Clean.Run
             ApplyFollowVeh();     // docs/886 (FollowVeh.cs): followveh / followvehhh, off by default; swaps SimRoutingComponent.DoRouteWithFollowers
             ApplySeatClash();          // docs/686 §42 (SeatClash.cs): seatclash / seatclashhh / seatclashlog, seatclash and seatclashhh ON, seatclashlog and seatclasharrive off (the probe counts either way); swaps ChairDining / ChairBarStool.RouteToForSitting, ChairDining.CanScootBack (after doorseat's: theirs answers first), GameObject.PushSimsFromFootprint, EatingSurfaceImpl.GetClosestFreeSlotPair
@@ -637,6 +635,8 @@ namespace Ts3Fixes
             ApplyPetArrivePoint();     // docs/656 §4.1 (PetArrivePoint.cs), off by default
             ApplyStrayLeave();         // docs/656 §4.2 (StrayLeave.cs), off by default
             ApplyWildLotSkip();        // docs/656 §8.3 (WildLotSkip.cs; FindGoodLot rides wildhorselot's BEp4WhHook), off by default
+            ApplyCarpoolMiss();   // docs/962 (CarpoolMiss.cs): carpoolmisshh, off by default; here (not in Apply) so the package tuning is read; swaps CarpoolManager.GetInCarpool.Run and CarpoolData.DoCarpoolPickupAndDropoff.Run
+            ApplySureShotKeep();  // docs/963 (SureShotKeep.cs): sureshotkeep, off by default; here (not in Apply) so the package tuning is read; swaps CareerEventManager.CancelAllActiveEvents
             // Last, so its hooks are the outermost of every stacked swap: a hook patched later that answers without calling its
             // original (initstacktrace's OnAddedToQueue) would cut the probe off (docs/684 �7; tools/probe-swap-order.ts checks)
             ApplyActDelay();      // ActDelay.cs (docs/684): actdelay probe, pass-through (off)

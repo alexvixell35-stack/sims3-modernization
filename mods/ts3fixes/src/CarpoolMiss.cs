@@ -55,11 +55,12 @@ namespace Ts3Fixes
 
         static void ApplyCarpoolMiss()
         {
-            if (!Instantiator.kCarpoolMissHh) return;  // installed only when the package turns it on
+            if (!Instantiator.kCarpoolMissHh) return;  // installed only when the package turns it on (called from ApplyTuned)
             string missing = CmMissing();
             if (missing.Length != 0) { AppliedLog().Add("carpoolmisshh: EA members not found (" + missing + "), not patched"); return; }
             Patch(typeof(CarpoolManager.GetInCarpool), "Run", Type.EmptyTypes, typeof(CmRideHook), "Hook", "Orig");
             Patch(sCmPickup, "Run", Type.EmptyTypes, typeof(CmDriveHook), "Hook", "Orig");
+            TunedLog("kCarpoolMissHh", EpSwapCount(typeof(CmRideHook)) > 0 && EpSwapCount(typeof(CmDriveHook)) > 0, "carpoolmisshh hooks");
         }
 
         public class CmRideHook
