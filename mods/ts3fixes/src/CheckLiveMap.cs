@@ -197,14 +197,16 @@ namespace Ts3Fixes
                 case "familybathhh": return EpLive(typeof(FbHook), 1);
                 case "familybathlog": return EpLive(typeof(FbHook), 1);
                 case "familyinvghost": return EpLive(typeof(FigHook), 1);
-                case "farhold": return EpLive(typeof(FhAlarmHook), 0);
+                case "farhold": return EpJoin(EpLive(typeof(FhAlarmHook), 0), EpLive(typeof(Ft4CarHook), 1));
                 case "farholdshadow": return EpLive(typeof(FhAlarmHook), 0);
                 case "farobj": return EpLive(typeof(FoLotHook), 0);
                 case "farobjlight": return EpLive(typeof(FoLotHook), 0);
                 case "farobjpulseprobe": return EpLive(typeof(FoLotHook), 0);
                 case "farobjshadow": return EpLive(typeof(FoLotHook), 0);
+                case "farsimdrift": return EpLive(typeof(Ft4CarHook), 1);
                 case "farsimnraas": return EpLive(typeof(FsnAgeHook), 1);
                 case "farsimoneinst": return EpLive(typeof(FiInstHook), 1);
+                case "farsimt4": return EpLive(typeof(Ft4CarHook), 1);
                 case "farthestsorted": return EpLive(typeof(FarthestLotHook), 1);
                 case "fastreftable": return EpLive(typeof(RefTableHook), 0);
                 case "fearfaintundo": return EpLive(typeof(B12FfHook), 1, "sFfJig", sFfJig, null);

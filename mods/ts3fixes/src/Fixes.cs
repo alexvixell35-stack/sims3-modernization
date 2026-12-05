@@ -562,6 +562,7 @@ namespace Ts3Fixes
             ApplyFarInst();  // FS-5 one-instance guard (FarInst.cs, docs/340 sec 6.3), farsimoneinst off; inside InstProbe's Instantiate hook
             ApplyInstProbe();  // docs/325, measurement only, off (InstProbe.cs); last: its Instantiate hooks wrap the others
             ApplyFarSim();  // docs/345 far-Sim shadow (FarSimShadow.cs), off; no hooks, a world-load handler only
+            ApplyFt4Diag();  // FS-18 diagnostic (FarSimT4.cs): swaps CarOwnable.Dispose to name who destroys a held car; logs only
             ApplyCleanDefer();    // docs/686 §45 (CleanDefer.cs): cleandefer / cleandeferhh / cleandeferlog, off by default; swaps Toilet.Clean.Run
             ApplyFollowVeh();     // docs/886 (FollowVeh.cs): followveh / followvehhh, off by default; swaps SimRoutingComponent.DoRouteWithFollowers
             ApplySeatClash();          // docs/686 §42 (SeatClash.cs): seatclash / seatclashhh / seatclashlog, seatclash and seatclashhh ON, seatclashlog and seatclasharrive off (the probe counts either way); swaps ChairDining / ChairBarStool.RouteToForSitting, ChairDining.CanScootBack (after doorseat's: theirs answers first), GameObject.PushSimsFromFootprint, EatingSurfaceImpl.GetClosestFreeSlotPair

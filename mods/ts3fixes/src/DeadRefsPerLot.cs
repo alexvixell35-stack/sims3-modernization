@@ -145,6 +145,7 @@ namespace Ts3Fixes
             {
                 ulong id = 0;
                 try { id = ObjectId.Value; } catch (Exception) { }
+                try { Ft4HeldGone(this, id, "GameObject.Destroy"); } catch (Exception) { }  // FS-18 diagnostic (FarSimT4.cs)
                 DestroyOrig();
                 SdiUrnDestroy(this, id);  // docs/359 (SimDescIndex.cs)
                 if (id == 0 || !sPl.Seeded || !sPl.Has(id)) return;

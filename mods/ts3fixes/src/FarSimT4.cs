@@ -97,6 +97,46 @@ namespace Ts3Fixes
         const int kFt4c = 6140;
         sealed class Ft4X { public List<InventoryItem> Inv; public int InvN; public uint Ep, Ti; public long Since; public ulong Lot; public string Last; public bool Ours; public Sims3.Gameplay.Objects.Vehicles.Vehicle Car; }
         static readonly Dictionary<ulong, Ft4X> sFt4X = new Dictionary<ulong, Ft4X>();
+        // FS-18 diagnostic (2026-12-05): a held CarUsed2 was destroyed while held in fs17-fs18-1204b, -1204c and -1204d (in
+        // 1204d with no reservation on it), by no path the demote knows. Held object id -> Sim id; the first destroy of
+        // each names its caller (DrPlDestroyHook, and the CarOwnable.Dispose hook for a destroy that skips GameObject.Destroy).
+        static readonly Dictionary<ulong, ulong> sFt4HeldObj = new Dictionary<ulong, ulong>();
+        static int sFt4GoneLines;
+        static void Ft4HeldGone(object o, ulong oid, string via)
+        {
+            ulong sim;
+            if (sFt4HeldObj.Count == 0 || oid == 0 || !sFt4HeldObj.TryGetValue(oid, out sim)) return;
+            sFt4HeldObj.Remove(oid);
+            if (sFt4GoneLines++ >= kFt4LogCap) return;
+            string frames = "";
+            try
+            {
+                System.Diagnostics.StackTrace st = new System.Diagnostics.StackTrace(2, false);
+                for (int i = 0; i < st.FrameCount && i < 16; i++)
+                {
+                    MethodBase m = st.GetFrame(i).GetMethod();
+                    frames += (i > 0 ? " < " : "") + (m == null ? "?" : (m.DeclaringType != null ? m.DeclaringType.Name + "." : "") + m.Name);
+                }
+            }
+            catch (Exception e) { frames = "no stack (" + e.GetType().Name + ")"; }
+            GameObject g = o as GameObject;
+            DiagLine("farsimt4: held item " + o.GetType().Name + " of " + sim + " destroyed while held (" + via + ", tick " + SimClock.CurrentTicks
+                + ", in world " + (g != null && g.InWorld) + ", in inventory " + (g != null && g.InInventory) + "): " + frames);
+        }
+        static void ApplyFt4Diag()
+        {
+            Patch(typeof(Sims3.Gameplay.Objects.Vehicles.CarOwnable), "Dispose", Type.EmptyTypes, typeof(Ft4CarHook), "DisposeHook", "DisposeOrig");
+        }
+        public abstract class Ft4CarHook : GameObject
+        {
+            public void DisposeHook()
+            {
+                ulong id = 0;
+                try { id = ObjectId.Value; Ft4HeldGone(this, id, "CarOwnable.Dispose"); } catch (Exception) { }
+                DisposeOrig();
+            }
+            public void DisposeOrig() { } // receives CarOwnable.Dispose
+        }
         static readonly Dictionary<ulong, long> sFt4InvNo = new Dictionary<ulong, long>();  // id -> park episode whose inventory did not empty
         static int sFt4Why, sFt4InvHeld, sFt4InvBack, sFt4InvLost, sFt4InvRefused, sFt4Side, sFt4Drifts, sFt4DriftPts, sFt4DriftSkip, sFt4DriftLevel;
         static int sFt4InvGone, sFt4InvTaken, sFt4InvLoose, sFt4InvFamily, sFt4LostLines, sFt4CarLines, sFt4KeptLines;
@@ -368,6 +408,7 @@ namespace Ts3Fixes
                 f.SetValue(p, d);  // as RunDematerialize
                 x.Ep = r != null ? r.Ep : 0; x.Ti = r != null ? r.Ti : 0; x.Since = now; x.Lot = d.LotHome != null ? d.LotHome.LotId : 0;
                 sFt4Desc[id] = d; sFt4Ph[id] = p; sFt4Pos[id] = s.Position; sFt4X[id] = x; sFt4InvHeld += x.InvN;
+                if (x.Inv != null) foreach (InventoryItem it in x.Inv) if (it != null && it.Object != null) sFt4HeldObj[it.Object.ObjectId.Value] = id;
                 Fp.Drop(id, FpOpsFor(s)); sFpSims.Remove(id);  // unhide, SimUpdate back, FS-8 row released while the object id is valid
                 sFt4.Held(id, now);
                 Ft4Sidecar(T4.ELine(now, id, x.Ti, r != null ? FM.kStateName[r.State] : "FarHome", "T4", "far", x.Lot));
@@ -469,6 +510,7 @@ namespace Ts3Fixes
             foreach (InventoryItem it in list)
             {
                 Sims3.Gameplay.Interfaces.IGameObject o = it != null ? it.Object : null;
+                if (o != null && sFt4HeldObj.Count > 0) { try { sFt4HeldObj.Remove(o.ObjectId.Value); } catch (Exception) { } }
                 int r;
                 try
                 {
