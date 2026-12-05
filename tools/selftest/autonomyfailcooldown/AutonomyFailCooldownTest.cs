@@ -166,6 +166,9 @@ static class AutonomyFailCooldownTest
         r = new AfcRow();
         r.Fail(0, W, L);
         Check(!r.Fail(W + 1, W, L), "two failed mop runs further apart than the window: no cooldown");
+        // household socials (plan-loops-1204b TBPRO): never recorded; NPC socials and every other household head as before
+        Check(!AfcRow.Records(true, true), "household social: not recorded");
+        Check(AfcRow.Records(true, false) && AfcRow.Records(false, true) && AfcRow.Records(false, false), "household non-social, NPC social, NPC non-social: recorded");
         // autonomyfailcooldownimm off (default): no NPC head enters the immediate-offer rule, so NPCs end as before 2026-12-05
         // (run.ts checks that this gate is the rule's only entry in AutonomyFailCooldown.cs)
         for (int m = 0; m < 4; m++)

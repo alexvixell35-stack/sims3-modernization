@@ -79,6 +79,10 @@ namespace Ts3Fixes
             return anyExitReason ? kEndNeither : kEndOk;
         }
 
+        // is this route failure recorded on a row? Not a social of a household, selected or unknown-scope Sim (header,
+        // "Household socials"). NPC rows are as before.
+        public static bool Records(bool household, bool social) { return !(household && social); }
+
         // may the head's own (definition, target) row change? Autonomous only. A Hidden head was pushed by script code, never
         // picked from a scored offer: no Sims3.Gameplay.Autonomy.Autonomy method sets InteractionInstance.Hidden [verified, EA
         // callgraph; simler90 UPDATE242 inferred the same, fail-safe: a missed cooldown], and SwimmingInPool.SwimAroundCallback
