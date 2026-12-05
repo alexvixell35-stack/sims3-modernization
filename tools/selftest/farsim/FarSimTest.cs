@@ -263,6 +263,8 @@ static class FarSimTest
             m.Boundary(3, T(3), 0, 1000, false, false, true, 50); m.GoLiveDone(3, T(3), true);
             Far(m, 3, T(4));
             Check(m.N[FM.CFlap] == 1 && m.Find(3).Ep == 2, "flap counted: a go-far inside FlapWindowMin of the last go-live (" + m.N[FM.CFlap] + ")");
+            Check(m.InFlapWindow(m.Find(3), T(12)) && !m.InFlapWindow(m.Find(3), T(13)) && !m.InFlapWindow(null, T(4)) && !m.InFlapWindow(m.Find(2), T(61)),
+                "flap window: 10 min after the go-live at T(3); no record or no go-live: never");
             Check(c.NearCm == 15000, "ring 0: near radius = LiveRadiusM");
             c.RingCm = 99999;
             Check(c.NearCm == 40000, "ring clamped: R_live + ring <= R_far - 50 m");

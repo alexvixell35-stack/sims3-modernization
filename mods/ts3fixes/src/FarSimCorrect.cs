@@ -71,6 +71,10 @@ namespace Ts3Fixes
             int dCm = FsDistCm(s.Position);
             if (dCm <= sFs.C.FarRadiusCm) return "not far (" + dCm / 100 + " m)";
             ulong home = d.LotHome != null ? d.LotHome.LotId : 0;
+            // the dwell this hook skips is what keeps a T1 out of the flap window: farstack4-1204e and -1205h forced a Sim
+            // 359 ticks after its go-live and the sweep counted the flap
+            FM.Rec r0 = sFs.Find(id);
+            if (sFs.M.InFlapWindow(r0, now)) return "live " + (now - r0.LastGoLive) + " ticks ago (inside FlapWindowMin)";
             sFs.Boundary(id, now, FM.XNone, dCm, false, false, false, home);  // the record, FarSince = now
             FM.Rec r = sFs.Find(id);
             if (r == null || r.State != FM.Live) return "no live record (" + (r == null ? "none" : FM.kStateName[r.State]) + ")";

@@ -411,6 +411,9 @@ namespace Ts3Fixes
                 return ~lo;
             }
             public Rec Find(ulong id) { int i = IndexOf(id); return i >= 0 ? mRecs[i] : null; }
+            // a go-far now would be a flap: the last go-live is less than FlapWindowMin ago. A natural T1 never is (a go-live
+            // clears FarSince and ParkedSince, and both dwells are longer); a caller that skips the dwell must ask this.
+            public bool InFlapWindow(Rec r, long now) { return r != null && r.LastGoLive >= 0 && now - r.LastGoLive < C.Ticks(C.FlapWindowMin); }
             Rec Ensure(ulong id)
             {
                 int i = IndexOf(id);
@@ -578,7 +581,7 @@ namespace Ts3Fixes
                         r.RetryAt = now + C.Ticks(C.GoFarRetryMin);
                         return;
                     }
-                    if (r.LastGoLive >= 0 && now - r.LastGoLive < C.Ticks(C.FlapWindowMin))
+                    if (InFlapWindow(r, now))
                     {
                         N[CFlap]++;
                         if (FlapFirst == null)
