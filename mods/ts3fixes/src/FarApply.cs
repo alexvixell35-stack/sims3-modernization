@@ -223,13 +223,14 @@ namespace Ts3Fixes
             if (t == null) return "no trash";
             sFaSeed.Add(t);
             sFaSeeded++;
-            return "lot 0x" + pick.LotId.ToString("X") + ", state " + FarObjModel.State(pick.LotId) + ", objects " + sFaSeed.Count + ", tick " + sFaSeedAt;
+            return "lot 0x" + pick.LotId.ToString("X") + ", state " + FarObjModel.State(pick.LotId) + ", objects " + sFaSeed.Count + ", tick " + sFaSeedAt
+                + ", recipe " + recipe.Key;
         }
         static string FaSeeded()
         {
             if (sFaSeed.Count != 3) return "not seeded";
             long now = SimClock.CurrentTicks;
-            string r = "";
+            string r = "", inp = "";   // inp: what both sides read, so a quiet class (no edge in the window) shows why
             int bad = 0;
             for (int k = 0; k < 3; k++)
             {
@@ -243,6 +244,7 @@ namespace Ts3Fixes
                     ea = q == "Bad" ? 1 : q == "Foul" ? 2 : q == "Putrid" ? 3 : q == "Horrifying" ? 4 : 0;
                     FarObjClasses.FoodRow f = new FarObjClasses.FoodRow(); f.Due = sFaSeedAt + SimClock.ConvertToTicks(p.BaseTimeToNextSpoilageStage, TimeUnit.Hours);
                     FarObjClasses.EvalFood(f, (int)Math.Round(p.BaseTimeToNextSpoilageStage * 60f), 0, now); model = f.Stage;
+                    inp += ", food stage " + p.BaseTimeToNextSpoilageStage.ToString("0.##") + " h, quality " + q;
                     r += " food " + ea + "/" + model;
                 }
                 else if (k == 1)
@@ -262,13 +264,15 @@ namespace Ts3Fixes
                     {
                         FarObjClasses.TrashRow tr = new FarObjClasses.TrashRow(); tr.Due = sFaSeedAt + SimClock.ConvertToTicks((float)old.GetValue(null), TimeUnit.Minutes);
                         FarObjClasses.EvalTrash(tr, (int)Math.Round((float)sFaAncient.GetValue(null)), 0, now); model = tr.Age;
+                        inp += ", trash old " + (float)old.GetValue(null) + " + ancient " + (float)sFaAncient.GetValue(null) + " min, " + g.GetType().Name;
                     }
                     r += ", trash " + ea + "/" + model;
                 }
                 if (ea != model) bad++;
             }
             sFaSeedBad += bad;
-            return "ea/model" + r + ", equal " + (bad == 0);
+            return "ea/model" + r + ", equal " + (bad == 0) + "; inputs: elapsed " + SimClock.ConvertFromTicks(now - sFaSeedAt, TimeUnit.Minutes).ToString("0")
+                + " min" + inp;
         }
 
         static void FaCounters(int[] c)
