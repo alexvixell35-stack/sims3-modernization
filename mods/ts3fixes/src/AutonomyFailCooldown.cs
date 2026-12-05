@@ -52,10 +52,17 @@ namespace Ts3Fixes
     //   ExitReason.RouteFailed; MopUnreachable.cs's copy returns true too), so a failed mop left the queue as a success.
     //   Now an autonomous, not Hidden head whose definition is Terrain.MopBurnt, MopPuddle, DrinkPuddle or PlayInPuddle
     //   counts on its Sim's offer row (the offer's definition type, target the Sim), with or without a recorded pusher.
-    //   Its end (AfcRow.FollowUpEnd): unsucceeded as any head; succeeded with ExitReason.RouteFailed after a failed last
-    //   plan is a route failure; succeeded with that reason after a plan that worked (a blocker on a reached tile) or with
-    //   another exit reason changes nothing; succeeded with no exit reason is a success. With mopunreachable off, EA's run
-    //   also ends RouteFailed when it mopped some tiles and failed at the next one: counted.
+    //   Its end (AfcRow.FollowUpEnd): unsucceeded as any head; succeeded with ExitReason.RouteFailed is a route failure;
+    //   succeeded with another exit reason changes nothing; succeeded with no exit reason is a success. A run that mopped
+    //   some tiles and failed at the next one ends RouteFailed too: counted. Until 2026-12-05 "succeeded with RouteFailed"
+    //   also needed a failed last plan. plan-loops-1204b SV natural: 250 household MopBurntTiles picks, 247 failed MopBurnt
+    //   routes, no MopBurnt row, because that flag was never set at DeQueue [verified, decompiled EA]:
+    //   SimRoutingComponent.DoRoute answers a failed plan with DoRouteFailureBehavior, which plans a turn-to-face route
+    //   (no blocker) or a walk to the blocker before DoRoute adds RouteFailed, and AfcPlan took that plan's success for the
+    //   head's. The forced job's two cooldowns print "last RouteFailed" right after two failed plans: the same cleared
+    //   flag. Also [verified, same code]: DoRoute's RouteFailed ends mopunreachable's run at the first failed route
+    //   (MuStep sees an exit reason), so one pick is one tile; and burnttilefloor learns each tile, so SV's 494 MopBurnt
+    //   lines were three passes over the same 80 tiles, 168-176 sim-hours apart (its 7 sim-day memo).
     //   Switches (AfcRow.ImmGate): a household, selected or unknown-scope Sim's head is always taken and, as every household
     //   failure, recorded only with autonomyfailcooldownhh. An NPC's head is taken only with autonomyfailcooldownimm (tuning
     //   kAutonomyFailCooldownImm, off; needs autonomyfailcooldown): autonomyfailcooldown has shipped on without these heads
@@ -291,7 +298,7 @@ namespace Ts3Fixes
                 if (imm != null)
                 {
                     if (ofPusher) sAfcPusher.Remove(sid);
-                    int end = AfcRow.FollowUpEnd(ok, a.HasExitReason(), a.HasExitReason(ExitReason.RouteFailed), planFail);
+                    int end = AfcRow.FollowUpEnd(ok, a.HasExitReason(), a.HasExitReason(ExitReason.RouteFailed));
                     if (end == AfcRow.kEndNeither) return;
                     ok = end == AfcRow.kEndOk;
                     pu = imm;

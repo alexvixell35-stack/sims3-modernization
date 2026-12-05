@@ -148,16 +148,24 @@ static class AutonomyFailCooldownTest
         Check(AfcRow.VerdictText(AfcRow.kRefuseHh) == "refused" && AfcRow.VerdictText(AfcRow.kWould) == "would be refused (switch off)"
             && AfcRow.VerdictText(AfcRow.kWouldHh) == "would be refused (household, switch off)", "verdict text");
         // immediate offers: the follow-up head's end (EA's Terrain.Mopping.Run returns true after a failed route)
-        Check(AfcRow.FollowUpEnd(false, true, true, true) == AfcRow.kEndFail && AfcRow.FollowUpEnd(false, false, false, false) == AfcRow.kEndFail, "follow-up unsucceeded: the usual rules decide");
-        Check(AfcRow.FollowUpEnd(true, true, true, true) == AfcRow.kEndFail, "follow-up 'succeeded' with RouteFailed after a failed last plan: a route failure");
-        Check(AfcRow.FollowUpEnd(true, true, true, false) == AfcRow.kEndNeither, "follow-up 'succeeded' with RouteFailed after a plan that worked (blocker): nothing");
-        Check(AfcRow.FollowUpEnd(true, true, false, false) == AfcRow.kEndNeither && AfcRow.FollowUpEnd(true, true, false, true) == AfcRow.kEndNeither, "follow-up 'succeeded' with another exit reason: nothing");
-        Check(AfcRow.FollowUpEnd(true, false, false, false) == AfcRow.kEndOk && AfcRow.FollowUpEnd(true, false, false, true) == AfcRow.kEndOk, "follow-up succeeded with no exit reason: a success");
+        Check(AfcRow.FollowUpEnd(false, true, true) == AfcRow.kEndFail && AfcRow.FollowUpEnd(false, false, false) == AfcRow.kEndFail, "follow-up unsucceeded: the usual rules decide");
+        // plan-loops-1204b SV natural: the head's last plan is EA's route-fail turn, which succeeds, so the end takes no plan input
+        Check(AfcRow.FollowUpEnd(true, true, true) == AfcRow.kEndFail, "follow-up 'succeeded' with RouteFailed: a route failure, whatever the last plan did");
+        Check(AfcRow.FollowUpEnd(true, true, false) == AfcRow.kEndNeither, "follow-up 'succeeded' with another exit reason: nothing");
+        Check(AfcRow.FollowUpEnd(true, false, false) == AfcRow.kEndOk, "follow-up succeeded with no exit reason: a success");
         // the mop chain of plan-loops-1204: two such ends inside the window start the cooldown, as two unsucceeded heads do
         r = new AfcRow();
-        bool c1 = AfcRow.FollowUpEnd(true, true, true, true) == AfcRow.kEndFail && r.Fail(0, W, L);
-        bool c2 = AfcRow.FollowUpEnd(true, true, true, true) == AfcRow.kEndFail && r.Fail(50, W, L);
+        bool c1 = AfcRow.FollowUpEnd(true, true, true) == AfcRow.kEndFail && r.Fail(0, W, L);
+        bool c2 = AfcRow.FollowUpEnd(true, true, true) == AfcRow.kEndFail && r.Fail(50, W, L);
         Check(!c1 && c2 && r.Cooling(51, L), "two failed mop runs that EA calls succeeded start the cooldown");
+        // a success between them clears the row, and two ends further apart than the window start nothing
+        r = new AfcRow();
+        r.Fail(0, W, L);
+        if (AfcRow.FollowUpEnd(true, false, false) == AfcRow.kEndOk) r.Ok();
+        Check(!r.Fail(50, W, L), "failed mop run, mopped run, failed mop run: no cooldown");
+        r = new AfcRow();
+        r.Fail(0, W, L);
+        Check(!r.Fail(W + 1, W, L), "two failed mop runs further apart than the window: no cooldown");
         // autonomyfailcooldownimm off (default): no NPC head enters the immediate-offer rule, so NPCs end as before 2026-12-05
         // (run.ts checks that this gate is the rule's only entry in AutonomyFailCooldown.cs)
         for (int m = 0; m < 4; m++)

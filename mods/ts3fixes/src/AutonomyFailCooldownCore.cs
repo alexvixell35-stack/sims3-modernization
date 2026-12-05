@@ -66,13 +66,16 @@ namespace Ts3Fixes
 
         // How the follow-up head of an immediate offer ended. EA's
         // Terrain.Mopping.Run returns true whatever its routes did (MopTile only adds ExitReason.RouteFailed), so "succeeded"
-        // is a route failure when that reason is set and the last plan failed, nothing to learn when it is set after a plan
-        // that worked (a blocker on a reached tile) or when another exit reason ended the run, a success with no exit reason.
+        // with that reason set is a route failure, nothing to learn when another exit reason ended the run, a success with
+        // no exit reason. The head's last plan is not asked (2026-12-05, plan-loops-1204b SV: 250 household MopBurntTiles
+        // picks, 247 failed MopBurnt routes, no row): after a failed plan EA's SimRoutingComponent.DoRoute runs
+        // DoRouteFailureBehavior, which plans a turn-to-face route or a walk to the blocker, and that plan succeeds
+        // [verified, decompiled EA], so "the last plan failed" was false for every such head. A blocker on a reached tile
+        // counts too, as it always did for a pet puddle head (its Run returns false there).
         public const int kEndOk = 0, kEndFail = 1, kEndNeither = 2;
-        public static int FollowUpEnd(bool ok, bool anyExitReason, bool routeFailedReason, bool lastPlanFailed)
+        public static int FollowUpEnd(bool ok, bool anyExitReason, bool routeFailedReason)
         {
-            if (!ok) return kEndFail;  // CountsAsRouteFailure decides, as for any head
-            if (routeFailedReason) return lastPlanFailed ? kEndFail : kEndNeither;
+            if (!ok || routeFailedReason) return kEndFail;  // CountsAsRouteFailure decides, as for any head
             return anyExitReason ? kEndNeither : kEndOk;
         }
 
