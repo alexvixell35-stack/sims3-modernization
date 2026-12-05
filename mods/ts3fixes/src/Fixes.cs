@@ -664,6 +664,7 @@ namespace Ts3Fixes
             ApplyFridgeFf();           // docs/686 §36.11 (FridgeFf.cs): fridgeff / fridgeffunseen, off; swaps Fridge_Have.Run, Fridge_EatLeftovers.Run
             ApplyFridgeShare();        // docs/686 §41 (FridgeShare.cs): fridgeshare / fridgesharehh / fridgesharelog, fridgeshare and fridgesharehh ON (2026-11-28 import), fridgesharelog off (counts either way); swaps Fridge_CleanOutBadFood.Run, rides FridgeFf's Fridge_Have / Fridge_EatLeftovers swaps and LineSwitch's waiter check
             ApplyQueueWake();          // docs/686 §23 (QueueWake.cs): queuewake, off by default (counts either way); LoopIdle step in LoopIdleHook.cs, swaps InteractionInstance.OnAddedToQueue (stacked)
+            ApplyAutQueue();           // docs/983 (AutQueue.cs): autqueuehh / autqueuelog; swaps AutonomyManager.GetNextAutonomyQueue only when the package has kAutQueueHh or kAutQueueLog True
             ApplyPartnerPull();        // docs/686 §21 (PartnerPull.cs): partnerpull, off by default (counts either way); a 0.5 sim-minute alarm started at world load, no swap
             ApplyHandoffWake();        // docs/935 �4.1 (HandoffWake.cs): handoffwake / handoffwakehh; swaps Sim.WaitForExitReason only when the package has kHandoffWake, kHandoffWakeHh or kIdleGapLog True
             ApplyLineSwitch();         // docs/686 §25 (LineSwitch.cs): lineswitch / lineswitchhh, off by default (counts either way); swaps SimQueue.WaitForExitReasonOnSim, the line hook is ApplyShareLanes's
@@ -2033,7 +2034,7 @@ namespace Ts3Fixes
         // [7080-7085] beeperend / beeperendhh (Career2.cs, docs/978): exit reasons withheld (other Sims) / household / would / EA's body run /
         // errors / of the withheld: job no longer held; 7086-7089 spare. [7090-7092] skipworkstale (docs/978 section 4): dropped / would / errors;
         // 7093-7099 spare. [7100-7102] medalarmnull (docs/979): cleared / would / errors; 7103-7119 spare (block 7080-7119 given to branch post/career2-1204).
-        const int kCounterSlots = 7120;  // 7080-7102 beeperend, skipworkstale, medalarmnull (post/career2-1204, docs/976-979); 5220-5227 rhimportcache (#819, docs/692); 5310-5319 dnpsubjzero (#832, docs/695); 5124-5127, 5140-5141 owresethidden (#806, below 5260), 5128-5139 rhexitshare (#805); 5260: followveh 5250-5259 (post/followveh-1202); 4960 from #752 (nextplan 4940-4959); 5110: doorseat 4980-4999, sinkfree 5000-5019 and 5080-5089, seatclash 5020-5039, fridgeshare 5040-5059, mopclaim 5060-5079, familybath 5090-5099, cleandefer 5100-5109 (other branches)
+        const int kCounterSlots = 7160;  // 7120-7159 autqueue (post/autq-1204, docs/983); 5220-5227 rhimportcache (#819, docs/692); 5310-5319 dnpsubjzero (#832, docs/695); 5124-5127, 5140-5141 owresethidden (#806, below 5260), 5128-5139 rhexitshare (#805); 5260: followveh 5250-5259 (post/followveh-1202); 4960 from #752 (nextplan 4940-4959); 5110: doorseat 4980-4999, sinkfree 5000-5019 and 5080-5089, seatclash 5020-5039, fridgeshare 5040-5059, mopclaim 5060-5079, familybath 5090-5099, cleandefer 5100-5109 (other branches)
         // [5090-5099] familybath (FamilyBath.cs, docs/686 §44; reserved 2026-11-27): household members let in / would / joined Sim accepted /
         // modest / not family / door locked by the player / let in on screen / errors / lines / planner asks answered open.
         // [4590-4595] readwalk (ReadWalk.cs, docs/686 §22): walks to the sit slot instead of the 3-5 m walk / while the child gets in / would, off /
@@ -3326,6 +3327,8 @@ namespace Ts3Fixes
                 case "handoffwake": return Instantiator.kHandoffWake;  // HandoffWake.cs (docs/935): an NPC's hand-off poll (fire put-out, picnic, fire pit, hot tub, Murphy bed, seesaw, deliver) ends when the hand-off happened, off
                 case "handoffwakehh": return Instantiator.kHandoffWakeHh;  // HandoffWake.cs (docs/935): the same for household and selected Sims, off
                 case "linewakehh": return Instantiator.kLineWakeHh;  // LineWake.cs (docs/935): the same for household and selected Sims, off
+                case "autqueuehh": return Instantiator.kAutQueueHh;  // AutQueue.cs (docs/983): a waiting household or selected Sim is searched before the NPCs in the autonomy manager's queue (NPC turn after kAutQueueHhRun in a row), off
+                case "autqueuelog": return Instantiator.kAutQueueLog;  // AutQueue.cs (docs/983): queue wait census only (household / NPC), off
                 case "queuewakelog": return Instantiator.kQueueWakeLog;  // QueueWake.cs (docs/686 §23): one line per wake, off
                 case "partnerpull": return Instantiator.kPartnerPull;  // PartnerPull.cs (docs/686 §21): a Sim waiting on a partner whose linked half is queued behind an autonomous action gets the half moved up and the action ended (EA's prioritize), NPC partners, ON (2026-11-29 decision; household and selected partners kept since #785)
                 case "partnerpullhh": return Instantiator.kPartnerPullHh;  // PartnerPull.cs (docs/686 §21): household and selected Sims too, off

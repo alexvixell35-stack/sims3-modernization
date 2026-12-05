@@ -191,6 +191,7 @@ namespace Ts3Fixes
             JamExitWorldLoad();  // jamexitstuck (JamExitStuck.cs): its 10 sim-minute pass, same ride
             DishPileWorldLoad();  // dishpilecap (DishPileCap.cs, docs/652): its hourly pass, same ride
             QueueWakeWorldLoad();  // queuewake (QueueWake.cs, docs/686 §23): marks of the old world dropped, same ride
+            AutQueueWorldLoad();  // autqueuehh (AutQueue.cs, docs/983): stamps of the old world dropped, same ride
             PartnerPullWorldLoad();  // partnerpull (PartnerPull.cs, docs/686 §21): its 0.5 sim-minute pass, same ride
             ReactOverlayWorldLoad();  // reactoverlay (ReactOverlay.cs, docs/686 §26): its 0.1 sim-minute pass, same ride
             IdleGapWorldLoad();  // idlegaplog (IdleGap.cs, docs/935): its 0.2 sim-minute sampler, same ride

@@ -222,6 +222,7 @@ const LOCAL_ONLY: Record<string, { why: string; needs?: string }> = {
   'tools/selftest/rslot/run.ts': CSC,
   'tools/selftest/queuewake/run.ts': CSC,
   'tools/selftest/idlegap/run.ts': CSC,
+  'tools/selftest/autqueue/run.ts': CSC,
   'tools/selftest/partnerpull/run.ts': CSC,
   'tools/selftest/privacyshoo/run.ts': CSC,
   'tools/selftest/simblockmemo/run.ts': CSC,

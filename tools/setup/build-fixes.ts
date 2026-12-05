@@ -218,6 +218,9 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
     <kHandoffWake value="False" />
     <kHandoffWakeHh value="False" />
     <kRepickHh value="False" />
+    <kAutQueueHh value="False" />
+    <kAutQueueLog value="False" />
+    <kAutQueueHhRun value="2" />
     <kQueueWakeLog value="False" />
     <kPartnerPull value="True" />
     <kPartnerPullHh value="False" />

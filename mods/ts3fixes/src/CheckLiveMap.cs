@@ -37,6 +37,7 @@ namespace Ts3Fixes
                 case "autpairguard": return EpJoin(EpLive(typeof(AgFindHook), 0), EpLive(typeof(AgRemoveHook), 1));
                 case "autpairguardhh": return EpJoin(EpLive(typeof(AgFindHook), 0), EpLive(typeof(AgRemoveHook), 1));
                 case "autprof": return EpJoin(EpLive(typeof(AgFindHook), 0), EpLive(typeof(AgRemoveHook), 1));
+                case "autqueuehh": return EpLive(typeof(AqMgrHook), 0);
                 case "autroommemo": return EpJoin(EpLive(typeof(ArmLotCacheHook), 0), EpLive(typeof(ArmPairHook), 0));
                 case "autslicetime": return EpJoin(EpLive(typeof(ArmLotCacheHook), 0), EpLive(typeof(ArmPairHook), 0));
                 case "awardkeep": return EpLive(typeof(AwardKeepHook), 1);

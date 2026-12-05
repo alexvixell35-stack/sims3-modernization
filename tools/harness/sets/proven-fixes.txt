@@ -301,3 +301,5 @@ owidlehome
 #   ceventstale schooloppkeep
 # contributor branch post/career2-1204 beeperend, beeperendhh, skipworkstale, medalarmnull (docs/978, docs/979): built from code, not yet run in game:
 #   beeperend beeperendhh skipworkstale medalarmnull
+# docs/983 autqueue (2026-12-04): household entries first in EA's autonomy queue + the queue wait census; default off, A/B s2140 pending:
+#   autqueuehh autqueuelog

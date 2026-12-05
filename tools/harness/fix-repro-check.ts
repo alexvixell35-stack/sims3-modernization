@@ -89,6 +89,8 @@ export const EXEMPT: Record<string, string> = {
   servicesloopguard: 'docs/997 §6 (#905 taskloopguard family): needs a throwing Service.Simulate; pure rule NpcPopCore.ServicesLoopSleep in tools/selftest/npcpop, counters 6834 / 6835 and its log line',
   servicerobotnull: 'docs/997 §6: needs an invalid servobot uniform (EP11) or no NPC household; pure rule NpcPopCore.RobotNullRoot in tools/selftest/npcpop, counters 6836 / 6837',
   sickdaynolochh: 'docs/968: needs a household Sim in an active career phoning in sick 0-4 h before work (no agent step drives the phone menu yet); the EA path is a NullReferenceException on a null CareerLoc, read in the decompile; rules offline in tools/selftest/sickdaynoloc, handles by SickDayNoLocCheck run',
+  autqueuehh: 'built 2026-12-04, default off: order of EA\'s autonomy queue (docs/983), household A/B s2140 queued; rule AutQueueCore in tools/selftest/autqueue',
+  autqueuelog: 'census only (autonomy queue wait per kind, docs/983): no repro, read by AutQueueCheck',
   rhimportcache: 'load-time cache during the world-file character import (docs/130): measured by new-game load A/B on Sims University, not a forced live-mode repro',
   rhimportcacheverify: DIAG,
   wildstuck: 'stuck-check probe skip for wild horses and NPC animals (docs/917): measured on a Sunset Valley A/B with the agent stuck-check trigger, not a repros.json repro yet',
