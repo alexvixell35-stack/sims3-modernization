@@ -206,7 +206,6 @@ namespace Ts3Fixes
             ApplySeasonsLogic();     // docs/571 §5-7 (SeasonsLogic.cs)
             ApplySupernaturalLogic(); // docs/571 §8 (SupernaturalLogic.cs)
             ApplyShowtimeLogic();    // docs/571 §9-11 (ShowtimeLogic.cs)
-            ApplySickDayNoLoc();  // docs/968 (SickDayNoLoc.cs)
             ApplyPerfJobMissedListener();  // docs/654 §1 (PerfJobMissedListener.cs)
             ApplyUniversityLogic();  // docs/572 §4-5 (UniversityLogic.cs)
             ApplyIslandParadiseLogic(); // docs/572 §6-7 (IslandParadiseLogic.cs)
@@ -636,6 +635,7 @@ namespace Ts3Fixes
             ApplyPetArrivePoint();     // docs/656 §4.1 (PetArrivePoint.cs), off by default
             ApplyStrayLeave();         // docs/656 §4.2 (StrayLeave.cs), off by default
             ApplyWildLotSkip();        // docs/656 §8.3 (WildLotSkip.cs; FindGoodLot rides wildhorselot's BEp4WhHook), off by default
+            ApplySickDayNoLoc();  // docs/968 (SickDayNoLoc.cs); here, not in Apply: its install reads the package tuning
             // Last, so its hooks are the outermost of every stacked swap: a hook patched later that answers without calling its
             // original (initstacktrace's OnAddedToQueue) would cut the probe off (docs/684 �7; tools/probe-swap-order.ts checks)
             ApplyActDelay();      // ActDelay.cs (docs/684): actdelay probe, pass-through (off)
