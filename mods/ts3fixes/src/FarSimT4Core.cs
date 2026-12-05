@@ -134,6 +134,16 @@ namespace Ts3Fixes
         // nothing else), never on a household or unknown-scope Sim: there the held items are added to what the Sim has.
         public static bool ClearFresh(bool ours, bool scope, bool hasInventory) { return ours && !scope && hasInventory; }
 
+        // The fresh clear destroys the whole inventory, so a held item that is already back in it would go too
+        // (2026-12-05: a held car, "fresh startup items destroyed first 1, lost 1" twice). The rebuilt Sim's item ids
+        // split into held ones (keep: taken out, then returned as the others) and fresh grants; returns the fresh count.
+        public static int SplitFresh(IList<ulong> inv, IDictionary<ulong, bool> held, List<ulong> keep)
+        {
+            int fresh = 0;
+            foreach (ulong id in inv) { if (held != null && held.ContainsKey(id)) keep.Add(id); else fresh++; }
+            return fresh;
+        }
+
         // The Sim's reserved vehicle is taken off it before the demote destroys the Sim: EA's Sim.Dispose parks or sells a
         // reserved car, bike or boat, and the sale pays the active household (game side: Ft4Demote). At the restore it goes
         // back when it still exists and the rebuilt Sim has reserved nothing else.

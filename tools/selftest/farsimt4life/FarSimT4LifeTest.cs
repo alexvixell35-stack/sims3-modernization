@@ -83,6 +83,16 @@ static class FarSimT4LifeTest
         Check(!C.ClearFresh(true, true, true), "mutation guard: a household or unknown-scope Sim keeps every item it has");
         Check(!C.ClearFresh(false, false, true), "mutation guard: a Sim another path built (P4) keeps every item it has");
         Check(!C.ClearFresh(true, false, false), "no inventory: nothing to clear");
+        var heldIds = new Dictionary<ulong, bool> { { 7, true }, { 9, true } };
+        var keep = new List<ulong>();
+        Check(C.SplitFresh(new List<ulong> { 5, 7 }, heldIds, keep) == 1 && keep.Count == 1 && keep[0] == 7,
+            "fresh clear: a held item already back in the inventory is kept, the phone goes");
+        keep.Clear();
+        Check(C.SplitFresh(new List<ulong> { 5 }, heldIds, keep) == 1 && keep.Count == 0, "fresh clear: only fresh grants");
+        keep.Clear();
+        Check(C.SplitFresh(new List<ulong> { 7 }, null, keep) == 1 && keep.Count == 0, "no held list: everything is fresh");
+        keep.Clear();
+        Check(C.SplitFresh(new List<ulong> { 7 }, heldIds, keep) == 0, "mutation guard: the held car counted fresh (destroyed by the clear)");
 
         // one restore's tally, and the life check of one Sim (the same run: 8 placeholders rebuilt, 5 drifts, 1 of the armed Sim)
         C.Tally t = new C.Tally();

@@ -99,7 +99,7 @@ namespace Ts3Fixes
         static readonly Dictionary<ulong, Ft4X> sFt4X = new Dictionary<ulong, Ft4X>();
         static readonly Dictionary<ulong, long> sFt4InvNo = new Dictionary<ulong, long>();  // id -> park episode whose inventory did not empty
         static int sFt4Why, sFt4InvHeld, sFt4InvBack, sFt4InvLost, sFt4InvRefused, sFt4Side, sFt4Drifts, sFt4DriftPts, sFt4DriftSkip, sFt4DriftLevel;
-        static int sFt4InvGone, sFt4InvTaken, sFt4InvLoose, sFt4InvFamily, sFt4LostLines, sFt4CarLines;
+        static int sFt4InvGone, sFt4InvTaken, sFt4InvLoose, sFt4InvFamily, sFt4LostLines, sFt4CarLines, sFt4KeptLines;
         static long sFt4FrameNo;
         static FieldInfo sFt4DescF;
 
@@ -419,7 +419,25 @@ namespace Ts3Fixes
             {
                 // EA's ReturnInventoryItems step: the phone (wand, broom, unlock objects) Sim.OnStartup just granted goes, the
                 // Sim's own items come back. A failure must not keep the held items out.
-                try { cleared = s.Inventory.FindAll<GameObject>(false).Count; s.Inventory.DestroyItems(); } catch (Exception) { sFt4.Errors++; }
+                try
+                {
+                    // A held item can be back in this inventory already (who puts it there is not verified; the 12-05 lost car
+                    // was the one item cleared): take it out first, Ft4Return adds it back with the others.
+                    List<GameObject> now = s.Inventory.FindAll<GameObject>(false);
+                    List<ulong> ids = new List<ulong>(), keep = new List<ulong>();
+                    Dictionary<ulong, bool> held = new Dictionary<ulong, bool>();
+                    foreach (GameObject o in now) ids.Add(o.ObjectId.Value);
+                    if (x.Inv != null) foreach (InventoryItem it in x.Inv) if (it != null && it.Object != null) held[it.Object.ObjectId.Value] = true;
+                    cleared = T4.SplitFresh(ids, held, keep);
+                    foreach (GameObject o in now)
+                    {
+                        if (!keep.Contains(o.ObjectId.Value)) continue;
+                        s.Inventory.TryToRemove(o, false);
+                        if (sFt4KeptLines++ < kFt4LogCap) DiagLine("farsimt4: held item " + o.GetType().Name + " of " + id + " was back in the Sim's inventory before the fresh clear: kept");
+                    }
+                    s.Inventory.DestroyItems();
+                }
+                catch (Exception) { sFt4.Errors++; }
             }
             T4.Tally t = Ft4Return(x.Inv, s != null ? s.Inventory : null, d);
             t.Cleared = cleared;
