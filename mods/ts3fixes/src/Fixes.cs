@@ -1919,8 +1919,9 @@ namespace Ts3Fixes
         // [4820-4839] reachcache (ReachCache.cs, docs/688): verdicts / refuse / acted / right / WRONG / missed locked / unknown dest / start unplaced / order exempt / out of scope / autonomy pairs left out / memo records / memo stale / floods / flood hits / errors / household acted / right with locked / dest overflow; 4839 spare.
         // [5260-5269] petfloor (PetFloor.cs, docs/887): level changes seen / upward / errors / stranded spots at placements / reset spots replaced / new-pet spots replaced / petlonghome spots refused / no reachable spot / left: a door refuses the pet / would (switch off).
         // [5270-5271] petfloor: petlonghome spots replaced by the spot by the mailbox / put-downs moved to a spot the pet can leave (docs/887 section 6).
-        // [5250-5255] followveh (FollowVeh.cs, docs/886): deleted followers dropped / trips fixed / trips left with no follower /
-        // trips with a deleted follower seen while off / household trips left alone (followvehhh off) / errors.
+        // [5250-5256] followveh (FollowVeh.cs, docs/886): deleted followers dropped / trips fixed / trips left with no follower /
+        // trips with a deleted follower seen while off / household trips left alone (followvehhh off) / errors /
+        // deleted Sims dropped from the caller's own list after the route.
         // [5120-5123] castfill (CastFill.cs, docs/875; reserved 2026-11-29 after lanewaitspot 5110-5119): fills run by the hook / tiles added / yields / debug-only name builds skipped
         // [5360-5364] castquick (CastFill.cs; 5365 spare): fills with castquick / saved-colour yields skipped / tile work of the last fill (ms) / yields of the last fill / post-tile yields skipped (no saved colours)
         // [5366-5367] castcolornow (CastFill.cs): finished colour picks applied at once / left to OnTick (design object busy)
