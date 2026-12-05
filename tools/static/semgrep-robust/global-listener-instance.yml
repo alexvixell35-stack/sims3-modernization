@@ -1,0 +1,14 @@
+rules:
+  # docs/990 §5c sibling rule: a global EventTracker listener (no ScriptObject, no target object) whose handler is an
+  # instance method. EventTracker.RemoveSimReferences (Sim.Dispose) never reaches it, so it lives until the owner calls
+  # RemoveListener; if the owner holds a Sim, a destroyed Sim stays reachable (TraitListener, docs/918 dead_listener_target).
+  - id: global-listener-instance-handler
+    languages: [csharp]
+    severity: INFO
+    message: global listener with an instance handler; check that its owner removes it when its Sim goes
+    pattern-either:
+      - pattern: EventTracker.AddListener($E, $X.$H, null, null)
+      - pattern: EventTracker.AddListener($E, $H, null, null)
+      - pattern: EventTracker.AddListener($E, $X.$H)
+      - pattern: EventTracker.AddListener($E, $H)
+      - pattern: EventTracker.AddListener($E, new ProcessEventDelegate($H), null, null)

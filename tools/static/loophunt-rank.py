@@ -154,6 +154,10 @@ if os.path.exists(rf):
 for m in list(hits):
     s = rep.get('.'.join(m.split('.')[-2:]))
     if s: hot[m] = max(hot.get(m, 0), min(4, 1 + s))
+# ---- hotness (shared with robust-rank.py)
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import hotness
+hot = hotness.compute(A.an, A.repo, hits)
 
 # ---- coverage: already scanned (docs/604 hot list), patched by ts3fixes, docs/905 hits
 scanned604 = set()

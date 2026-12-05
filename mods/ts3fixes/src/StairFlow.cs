@@ -29,6 +29,10 @@ namespace Ts3Fixes
     //     its end heading against the lane, the time to the first step, the angle and distance left at the first step, the
     //     time on the stairs, the exit flag. Times in sim-minutes (= seconds at speed 1).
     // Counters 4692-4699 (kCounterSlots 4700). Check: StairFlowCheck.
+    // docs/990 §4: sSflUseOf keeps one entry per Sim that ever used stairs, a ladder or spiral stairs (with either switch
+    // state), and each entry holds that use's portal action (route, Sim): every 256 uses the entries of Sims that are gone
+    // are dropped, and approach flags no entry refers to any more (a reset skipped DoPortal's end). Live Sims keep theirs, so
+    // nothing they do changes. Counters 5840 entries dropped, 5841 flags dropped.
     public static partial class Fixes
     {
         const int kSflUses = 4692, kSflNoStop = 4693, kSflWould = 4694, kSflKept = 4695, kSflNoStart = 4696, kSflExitWould = 4697, kSflExempt = 4698, kSflErrors = 4699;
@@ -83,6 +87,7 @@ namespace Ts3Fixes
                 if (sim == null || route == null || portal == null || !SflWatched(portal.PortalComponent, out kind, out straight)) return;
                 int[] c = PatchCounters();
                 c[kSflUses]++;
+                if ((c[kSflUses] & 255) == 0) SflPrune(c);
                 SflUse u = new SflUse();
                 u.Action = action; u.Kind = kind; u.Straight = straight; u.T0 = SflNow(); u.Lane = laneInfo.mLaneIndex;
                 if (laneInfo.mLaneSlots != null && laneInfo.mLaneSlots.Length >= 2)
@@ -140,6 +145,28 @@ namespace Ts3Fixes
             }
             catch (ResetException) { throw; }
             catch (Exception) { PatchCounters()[kSflErrors]++; }
+        }
+
+        // docs/990 §4: drop the entries of Sims that are gone (destroyed, or another world's) and orphaned approach flags.
+        static readonly List<ulong> sSflGone = new List<ulong>();
+        internal static void SflPrune(int[] c)
+        {
+            sSflGone.Clear();
+            foreach (KeyValuePair<ulong, SflUse> kv in sSflUseOf)
+            {
+                Sim s = new ObjectGuid(kv.Key).ObjectFromId<Sim>();
+                if (s == null || s.HasBeenDestroyed) sSflGone.Add(kv.Key);
+            }
+            for (int i = 0; i < sSflGone.Count; i++) sSflUseOf.Remove(sSflGone[i]);
+            c[5840] += sSflGone.Count;
+            sSflGone.Clear();
+            for (int i = sSflNoStopActions.Count - 1; i >= 0; i--)
+            {
+                object a = sSflNoStopActions[i];
+                bool held = false;
+                foreach (SflUse u in sSflUseOf.Values) if (u.Action == a) { held = true; break; }
+                if (!held) { sSflNoStopActions.RemoveAt(i); c[5841]++; }
+            }
         }
 
         // DoPortal's hook, after the game's body.
@@ -259,6 +286,14 @@ namespace Ts3Fixes
                         && StairFlowCore.Decide(true, true, false, 0f, 30f) == StairFlowCore.kNo;
                     return "StairFlowCheck run: rules " + (ok ? "ok" : "WRONG") + ", switch stairflow " + (ShortcutOn("stairflow") ? "on" : "off") + ", stairflowhh "
                         + (ShortcutOn("stairflowhh") ? "on" : "off") + "; " + SflCounters();
+                }
+                if (w[0] == "prune")   // docs/990 §4: one prune pass now (a smoke run reaches 256 uses rarely)
+                {
+                    int[] c = PatchCounters();
+                    int before = sSflUseOf.Count, flags = sSflNoStopActions.Count;
+                    SflPrune(c);
+                    return "StairFlowCheck prune: entries " + before + " -> " + sSflUseOf.Count + ", approach flags " + flags + " -> " + sSflNoStopActions.Count
+                        + "; dropped so far " + c[5840] + " entries, " + c[5841] + " flags";
                 }
                 if (w[0] == "plan" && w.Length >= 5)
                 {

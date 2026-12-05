@@ -1,0 +1,19 @@
+rules:
+  # docs/990 §5d sibling rule (occultlistendup shape): a listener stored in a field is replaced by a new AddListener with
+  # no null test and no RemoveListener first, so a second call leaves the first listener registered for good.
+  - id: listener-field-overwrite
+    languages: [csharp]
+    severity: WARNING
+    message: $F gets a new listener without removing the old one; check whether this method can run twice
+    patterns:
+      - pattern: $F = EventTracker.AddListener(...);
+      - pattern-not-inside: |
+          if ($F == null) { ... }
+      - pattern-not-inside: |
+          if (<... $F == null ...>) { ... }
+      - pattern-not-inside: |
+          EventTracker.RemoveListener($F);
+          ...
+      - pattern-not-inside: |
+          if ($F != null) { ... }
+          ...

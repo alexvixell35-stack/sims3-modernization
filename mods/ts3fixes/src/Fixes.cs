@@ -190,6 +190,10 @@ namespace Ts3Fixes
             ApplyGroupTalkStale();    // docs/566 §1 (GroupTalkStale.cs)
             ApplyConvMerge();    // docs/566 §2 (ConvMerge.cs)
             ApplyPortraitPose();    // docs/566 §4 (PortraitPose.cs)
+            ApplyPlaceLeak();    // docs/990 5 (PlaceLeak.cs)
+            ApplyTrampolineLeak();    // docs/990 5a (TrampolineLeak.cs)
+            ApplyScrapTestNull();    // docs/990 5b (ScrapTestNull.cs)
+            ApplyListenerOwners();    // docs/990 5d (ListenerOwners.cs)
             ApplyPicnicCamera();    // docs/566 §5 (PicnicCamera.cs)
             ApplyUpgradeFailAlarm();    // docs/567 §1 (UpgradeFailAlarm.cs)
             ApplyRepairTimeCache();    // docs/567 §2 (RepairTimeCache.cs)
@@ -1905,6 +1909,12 @@ namespace Ts3Fixes
         // largest add at load (us) / in-play adds / their us / largest (us) / pools short at load.
         // [5910-5916] servicechurnlog (ServiceWarm.cs, docs/910): pool NPCs gone / disposed / not service household / dead / age rule /
         // none of EA's reasons / errors. 5917-5919 spare (post/smooth2-1204).
+        // [5840-5841] stairflow prune (StairFlow.cs, docs/990 4): entries of gone Sims dropped / orphaned approach flags dropped
+        // [5842-5843] placeleak (PlaceLeak.cs, docs/990 5): placement handlers removed after IPlaceableObject_Place.Run / errors
+        // [5844-5845] trampolineleak (TrampolineLeak.cs, docs/990 5a): trampoline play handlers removed from the skill after Cleanup / errors
+        // [5846-5847] scraptestnull (ScrapTestNull.cs, docs/990 5b): computer scrap tests answered false for a Sim without Writing / errors
+        // [5848-5850] traitlistenerdeadsim (TraitListenerDeadSim.cs, docs/990 5c): dead-Sim TraitListeners removed / trait refs cleared / of those, newer live Sim without listener
+        // [5851-5862] listener owners (ListenerOwners.cs, docs/990 5d): occult dup removed / err, task field restored / err, medical stale / err, dead-target listeners, disposed-object listeners, combo alarm owners, trait re-added / hh skipped, our hooks dropped; 5863-5879 spare
         // [5310-5319] dnpsubjzero (LifetimeWishCost.cs, docs/695): id-0 reads answered / shadow lookups / shadow hits (must be 0); 5313-5319 spare
         // [5220-5227] rhimportcache (RhImportCache.cs, docs/692 �7): served from cache / queries taken / verify mismatches /
         // import calls with the switch off / errors / import calls / import-call microseconds / largest import call (us).
@@ -2482,6 +2492,18 @@ namespace Ts3Fixes
                 case "grouptalkstale": return Instantiator.kGroupTalkStale;
                 case "convmerge": return Instantiator.kConvMerge;
                 case "portraitpose": return Instantiator.kPortraitPose;
+                case "placeleak": return Instantiator.kPlaceLeak;  // EA bug fix, off (PlaceLeak.cs, docs/990 5)
+                case "trampolineleak": return Instantiator.kTrampolineLeak;  // EA bug fix, off (TrampolineLeak.cs, docs/990 5a)
+                case "scraptestnull": return Instantiator.kScrapTestNull;  // EA bug fix, off (ScrapTestNull.cs, docs/990 5b)
+                case "traitlistenerdeadsim": return Instantiator.kTraitListenerDeadSim;  // EA leak fix, off (TraitListenerDeadSim.cs, docs/990 5c)
+                case "occultlistendup": return Instantiator.kOccultListenDup;  // EA bug fix, off (ListenerOwners.cs, docs/990 5d)
+                case "occultlistenduphh": return Instantiator.kOccultListenDupHh;  // household gate of occultlistendup
+                case "occtasklistenhh": return Instantiator.kOccTaskListenHh;  // EA bug fix, household-only, off (ListenerOwners.cs, docs/990 5d)
+                case "medicallotlisten": return Instantiator.kMedicalLotListen;  // EA bug fix, off (ListenerOwners.cs, docs/990 5d)
+                case "medicallotlistenhh": return Instantiator.kMedicalLotListenHh;  // household gate of medicallotlisten
+                case "deadlistenerowner": return Instantiator.kDeadListenerOwner;  // EA leak fix, off (ListenerOwners.cs, docs/990 5d)
+                case "traitlistenerreadd": return Instantiator.kTraitListenerReAdd;  // EA bug fix, off (TraitListenerDeadSim.cs, docs/990 5d)
+                case "traitlistenerreaddhh": return Instantiator.kTraitListenerReAddHh;  // household gate of traitlistenerreadd
                 case "picniccamera": return Instantiator.kPicnicCamera;
                 case "upgradefailalarm": return Instantiator.kUpgradeFailAlarm;
                 case "repairtimecache": return Instantiator.kRepairTimeCache;

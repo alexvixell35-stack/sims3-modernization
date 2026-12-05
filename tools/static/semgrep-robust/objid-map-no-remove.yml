@@ -1,0 +1,15 @@
+rules:
+  # docs/990 §4 sibling rule (StairFlow shape): a map keyed by a game object's id gets entries, and its file never removes
+  # or clears that map, so every Sim or object that was ever seen stays in it after it is destroyed.
+  # robust-objid-sibling.py drops hits whose map name has a .Remove( / .Clear( / = new in the same file.
+  - id: objid-map-no-remove
+    languages: [csharp]
+    severity: WARNING
+    message: map $D keyed by an object id; check that destroyed objects leave it
+    pattern-either:
+      - pattern: $D[$S.ObjectId] = $V;
+      - pattern: $D[$S.ObjectId.Value] = $V;
+      - pattern: $D.Add($S.ObjectId, ...);
+      - pattern: $D.Add($S.ObjectId.Value, ...);
+      - pattern: $D[$S.SimDescriptionId] = $V;
+      - pattern: $D.Add($S.SimDescriptionId, ...);

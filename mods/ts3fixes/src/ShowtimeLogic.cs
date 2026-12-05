@@ -68,6 +68,15 @@ namespace Ts3Fixes
             {
                 try
                 {
+                    // docs/990 5d: a career whose description was disposed is gone for good; its listener (EA's, or ours
+                    // from SteadyGigMissWorldLoad) is dropped instead of staying for the session with that description
+                    PerformanceCareer me = (PerformanceCareer)(object)this;
+                    if (ListenerOwnersCore.OwnerGoneForGood(me.OwnerDescription == null, me.OwnerDescription != null && me.OwnerDescription.IsValidDescription))
+                    {
+                        sSgRegistered.Remove(me);
+                        PatchCounters()[5862]++;
+                        return ListenerAction.Remove;
+                    }
                     if (ShortcutOn("steadygigmiss"))
                     {
                         OccupationJobEvent oe = e as OccupationJobEvent;

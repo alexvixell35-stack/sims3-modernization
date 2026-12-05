@@ -67,6 +67,15 @@ namespace Ts3Fixes
             {
                 try
                 {
+                    // docs/990 5d: no Sim and the description disposed: the Plumbot is gone for good, drop its listener
+                    // (EA's handler would add an alarm on a null Sim)
+                    OccultRobot me = (OccultRobot)(object)this;
+                    Sim owner = sPfOwner == null ? null : sPfOwner.GetValue(me) as Sim;
+                    if (owner == null || owner.HasBeenDestroyed)
+                    {
+                        Sims3.Gameplay.CAS.SimDescription d = owner == null ? null : owner.SimDescription;
+                        if (ListenerOwnersCore.OwnerGoneForGood(d == null, d != null && d.IsValidDescription) && d != null) { PatchCounters()[5862]++; return ListenerAction.Remove; }
+                    }
                     if (ShortcutOn("plumbotfacelistener") && e != null)
                     {
                         Sim bot = sPfOwner.GetValue((object)this) as Sim;

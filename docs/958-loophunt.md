@@ -172,3 +172,23 @@ handlers are bound with `Fixes.Bind`. Counters 5795-5799 (by the cap, a cancel, 
 6300-6313 (per site, rainbow moved, playpen yields, forced repro). Forced repro `siblingwaitcap-force` runs the shared
 `SwWait` on a held stuck input (5 sim-minute limit) against EA's loop shape, in the same spool job as §7. It proves the
 exit and that the swaps are live, not a real scene.
+2026-12-04. Static only: no switch built and no game run, because no hit survived the hand check as a bug on a hot path
+(§4). Goal: find loop-logic bugs (no exit, O(n²), first-item exits, collection changed while walked, repeated scans,
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
