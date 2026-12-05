@@ -66,7 +66,8 @@
 // (the dump says maxReset: true).
 // nativeRequire: "name>=n,..." over the /native after - before of the job (arrays as name.i, e.g. sypPlans.1 = failed sync plans;
 // "@name>=n" reads the after value: required for values set at startup, fixes-require.ts STARTUP_COUNTERS, refused as deltas);
-// logRequire: { "<regex>": min lines } over the job's ts3native.log copy. Either failing turns the row FAIL (repro event checks, docs/169).
+// logRequire: { "<regex>": min lines } over the job's ts3native.log copies (ruleLogs: a profile.repros window that a reload
+// followed counts through its slice). Either failing turns the row FAIL (repro event checks, docs/169).
 // On a profile job with a repro, logRequire is also checked early (earlyLogFails): after each step with "expectLog" and at the
 // repro end; a miss stops the job (FAIL early). checkAt: "end" | { "<regex>": "end" } keeps rules for the end check only.
 // expectFail: true: a FAIL row is a PASS as expected, a PASS row a FAIL (expectedFail). agentPackage (queue or job): the
@@ -1398,8 +1399,13 @@ export const jobFixesCfg = (p: any) => {
 };
 // ts3native.log copies to merge into the call-site DB: each repro slice (own game start after a reload) and the row's copy;
 // mergeLog is idempotent per run, so slices of one start add only their growth
-// the log copies the job's log rules read: phase copies (save matrix before its reload restarts), then the final copy
-export const ruleLogs = (row: any): string[] => [...(row.phaseLogs ?? []), row.nativeLog].filter((f: string) => f && existsSync(f));
+// the log copies the job's log rules read: phase copies (save matrix before its reload restarts), the slices of the repro
+// windows up to the last one a reload followed (that game's log is gone; the final copy only has the loads after it), then the
+// final copy. Windows after the last reload are in the final copy only, so no line is read twice.
+export const ruleLogs = (row: any): string[] => {
+  const w: any[] = row.repros ?? [], last = w.map((r: any) => !!r.reloadedAfter).lastIndexOf(true);
+  return [...(row.phaseLogs ?? []), ...w.slice(0, last + 1).map((r: any) => r.nativeLog), row.nativeLog].filter((f: string) => f && existsSync(f));
+};
 export const callsiteLogs = (row: any): string[] => [...new Set<string>([...(row.repros ?? []).map((r: any) => r.nativeLog), row.nativeLog].filter(Boolean))];
 // profile.fixesOn: profile-world.ts prints `fixes on: <names> (verified)` after reading the switches back; '' when it did
 export const fixesOnFail = (fixesOn: string | undefined, out: string) => !fixesOn || out.includes(`fixes on: ${fixesOn} (verified)`) ? ''
@@ -2136,6 +2142,10 @@ if (values['self-check']) {
   assert.deepEqual([afR.counters, afR.lists], [{ autoff_lot_a4: { before: null, after: 7 } }, { autoff_reasons: [0, 3] }]);
   assert.deepEqual(callsiteLogs({ nativeLog: 'm', repros: [{ nativeLog: 'a' }, {}, { nativeLog: 'm' }] }), ['a', 'm']);
   assert.deepEqual(ruleLogs({ nativeLog: import.meta.filename, phaseLogs: ['no-such-file', import.meta.filename] }), [import.meta.filename, import.meta.filename]);
+  { const f = import.meta.filename;
+    assert.deepEqual(ruleLogs({ nativeLog: f, repros: [{ nativeLog: f }, { nativeLog: f }] }), [f], 'no reload: the final copy has every window');
+    assert.deepEqual(ruleLogs({ nativeLog: f, repros: [{ nativeLog: f }, { nativeLog: f, reloadedAfter: true }, { nativeLog: f }] }), [f, f, f],
+      'the windows up to the last reload, then the final copy (the window after the reload is in it)'); }
   assert.deepEqual(featureIdle(fIni.replace('DeferFootprint=1', 'DeferFootprint=0').replace('Mode=1', 'Mode=0'), {}, { rgEntries: 3, usfDeferred: 0, rcDeferred: 0, rcWould: 0 }), []);
   assert.equal(featureIdle(fIni, null, null).length, 3); assert.match(featureIdle(fIni, null, null)[0], /missing from \/native \(no answer\)/);
   assert.match(asyncIdle(raOn, {}, null), /^UNKNOWN: \[RouteAsync\] on but \/native did not answer/); assert.match(asyncIdle(raOn, {}, { invokeHook: 1 }), /has no asyncStarted/);
@@ -4091,7 +4101,9 @@ for (const [n, j] of jobs.entries()) {
         if (prev && !prev.reloadedAfter) {
           const c = await carryCheck(o, { windows: sess!.windows, stuck: prev.stuck, cleanupFailed: prev.cleanupFailed });
           prev.carry = c.line; log(`${j.id}: after ${prev.id}: ${c.line}`);
-          if (c.reasons.length) await reloadGame(j, logFile, deadline, c.reasons.join('; '));
+          // a fresh game rewrites ts3native.log: the windows so far live on in their slices only (ruleLogs), and the final copy
+          // starts at this load (jobLogOff was the old log's offset)
+          if (c.reasons.length) { await reloadGame(j, logFile, deadline, c.reasons.join('; ')); prev.reloadedAfter = true; jobLogOff = sess!.logOff; }
         }
         const tag = subTag(profileTag(j), it.id), p = { ...j.run.profile, ...it, repro: it.id }, sinceLoad = sess!.windows;
         const n0 = await get('native'), from = logSize();
@@ -4116,7 +4128,7 @@ for (const [n, j] of jobs.entries()) {
           if (!gameRunning() || r.timedOut || k === items.length - 1) break; // crash or deadline: the job ends, the crash rules decide
           if (stopOnFail) { row.verdict.push(`STOP: ${it.id} failed: ${items.length - k - 1} repros not run (daytime rule; TS3_NIGHT=1 or reuseSession.onFail "restart" reloads and goes on)`); stopWhy ||= `repro ${it.id} of ${j.id} failed (daytime rule)`; break; }
           await reloadGame(j, logFile, deadline, `repro ${it.id} failed (night rule: fresh start, go on)`);
-          rr.reloadedAfter = true;
+          rr.reloadedAfter = true; jobLogOff = sess!.logOff;
         }
       }
       row.exitCode = row.repros.length === items.length && row.repros.every((x: any) => x.exitCode === 0) ? 0 : 1;
