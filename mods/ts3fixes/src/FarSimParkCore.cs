@@ -32,7 +32,7 @@ namespace Ts3Fixes
         // Restore check lines (docs/355 §4), bit = 1 << line.
         public const int LOne = 1, LSpot = 2, LMotives = 3, LAlarms = 4, LDrift = 5, LOutfit = 6;
 
-        sealed class P { public long WakeAt = -1; public bool Fallback; }
+        sealed class P { public long WakeAt = -1; public bool Fallback; public int Seq; }
 
         public readonly FarSimOwnCore Own;
         readonly Dictionary<ulong, P> mPark = new Dictionary<ulong, P>();
@@ -45,6 +45,10 @@ namespace Ts3Fixes
         public int Count { get { return mPark.Count; } }
         public bool Parked(ulong id) { return mPark.ContainsKey(id); }
         public bool Woken(ulong id) { P p; return mPark.TryGetValue(id, out p) && p.WakeAt >= 0; }
+        // The number of the park this Sim is in (Parks at that park, from 1); 0: not parked. Ended: the park with that number
+        // is over. A check asks this, not "parked now": a far Sim that left the park is parked again once its dwell is over.
+        public int Seq(ulong id) { P p; return mPark.TryGetValue(id, out p) ? p.Seq : 0; }
+        public bool Ended(ulong id, int seq) { return seq != 0 && Seq(id) != seq; }
         public List<ulong> Ids() { List<ulong> l = new List<ulong>(mPark.Keys); l.Sort(); return l; }  // id order (docs/355 §3.4)
 
         void Fail(int step) { if (FailStep == step) { FailStep = -1; throw new InvalidOperationException("far_fail " + step); } }
@@ -73,8 +77,9 @@ namespace Ts3Fixes
                 Own.Mark(id, FarSimOwnCore.MAsleep, true);
             }
             catch (Exception) { return Abort(id, ops); }
-            mPark[id] = new P();
-            Parks++;
+            P n = new P();
+            n.Seq = ++Parks;
+            mPark[id] = n;
             if (mPark.Count > High) High = mPark.Count;
             return kOk;
         }
