@@ -46,12 +46,12 @@ namespace Ts3Fixes
     //
     // Cost (docs/358 §16.2, §17): each fire reads the current interaction of every Sim in the world, about 0.15 ms, twice
     // a sim-minute: 140-165 ms a wall minute at harness speed. partnerpullidle (default off): with no wait open only every
-    // second fire looks (PartnerPullCore.Scan); a pull can come up to 0.5 sim-minute later. [6186] fires idled, [6187]
+    // second fire looks (PartnerPullCore.Scan); a pull can come up to 0.5 sim-minute later. [6206] fires idled, [6207]
     // fires that looked with the switch on.
     public static partial class Fixes
     {
         const int kPpSeen = 4582, kPpWould = 4583, kPpPullRts = 4584, kPpPullSoc = 4585, kPpKeptPlayer = 4586, kPpKeptBusy = 4587,
-            kPpErrors = 4588, kPpRefused = 4589, kPpIdled = 6186, kPpIdleScans = 6187;
+            kPpErrors = 4588, kPpRefused = 4589, kPpIdled = 6206, kPpIdleScans = 6207;
         static int sPpFire;
         // wait totals (not counter slots: kept here and printed by the check)
         static readonly int[] sPpWaits = new int[2], sPpWaitTenths = new int[2], sPpWaitMax = new int[2];

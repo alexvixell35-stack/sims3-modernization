@@ -60,9 +60,9 @@ namespace Ts3Fixes
         // lot's task once per sim hour. With the switch on the callback starts a task that runs the same passes in the
         // same order, one a tick, so the longest stop is the longest pass. Each pass has its own switch and its own try and
         // reads no state of another pass. If the task of the hour before is still going, the hour is left to it.
-        // Counters: [6184] spread runs, [6185] hours left to a run still going. With alarmtime on, either way one
+        // Counters: [6204] spread runs, [6205] hours left to a run still going. With alarmtime on, either way one
         // "hourlypasses:" line per hour gives the total, the longest pass and the ticks used.
-        const int kHsRuns = 6184, kHsBusy = 6185;
+        const int kHsRuns = 6204, kHsBusy = 6205;
         static bool sHourlyRunning;
 
         static void HourlyPasses()

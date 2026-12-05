@@ -823,7 +823,7 @@ dropped when the task ends), and a later pass reads only those ids plus the list
 lot. Each id is looked up in the table again, must still be that `AlarmOneShot`, and goes through the old rule
 (`OwSavedOne`: makeover callback, actor gone, household rule), so the same tasks end and the same counters move. Not
 save data. `outfitwaitsavedcacheverify` (default off) also walks the table in a cached pass and counts the `AlarmOneShot`
-tasks the cached set lacks (6183, must stay 0; a miss makes the next pass walk).
+tasks the cached set lacks (6203, must stay 0; a miss makes the next pass walk).
 
 ### 17.3 Built: `hourlyspread` (default off)
 
@@ -849,10 +849,10 @@ so the grace is timed as before. A pull then comes 1.0-2.0 sim-minutes after the
 
 | counter | meaning |
 |---|---|
-| 6180 `hpOwcCached` / 6181 `hpOwcWalks` | cached passes / table walks with the cache on |
-| 6182 `hpOwcVerifySeen` / 6183 `hpOwcVerifyMissed` | `AlarmOneShot` tasks seen by verify walks / of those not in the cached set (must be 0) |
-| 6184 `hpSpreadRuns` / 6185 `hpSpreadBusy` | spread runs / hours left to a run still going |
-| 6186 `hpPpIdled` / 6187 `hpPpIdleScans` | PartnerPull fires that did not look / that looked, switch on |
+| 6200 `hpOwcCached` / 6201 `hpOwcWalks` | cached passes / table walks with the cache on |
+| 6202 `hpOwcVerifySeen` / 6203 `hpOwcVerifyMissed` | `AlarmOneShot` tasks seen by verify walks / of those not in the cached set (must be 0) |
+| 6204 `hpSpreadRuns` / 6205 `hpSpreadBusy` | spread runs / hours left to a run still going |
+| 6206 `hpPpIdled` / 6207 `hpPpIdleScans` | PartnerPull fires that did not look / that looked, switch on |
 
 Log (switch `alarmtime`): `hourlypass: <name> <ms> ms` per pass of 3 ms or more as before, and one
 `hourlypasses: <ms> ms, longest <name> <ms> ms, ticks <n>` per hour. Self-checks: `tools/selftest/hourly` (the walk rule,

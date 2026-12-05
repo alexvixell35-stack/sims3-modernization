@@ -11250,6 +11250,15 @@
       "by": "alexvixell35-stack",
       "what": "far-object FO-15 world-lot and lot-less objects (FarWorldLot.cs, FarWorldLotCore.cs; docs/358 §15): census of AlarmManager.Global by owner kind, world-lot invariants, lot-less vehicles; 6126-6129 spare; assigned by the coordinator, outside the contributor range, owner approval pending",
       "at": "2026-12-04T23:59:30.000Z"
+    },
+    {
+      "id": "fixes-6200",
+      "kind": "fixes",
+      "from": 6200,
+      "to": 6209,
+      "by": "alexvixell35-stack",
+      "what": "perf/hourly-partnerpull-1205 (docs/358 §17): outfitwaitsavedcache + verify 6200-6203, hourlyspread 6204-6205, partnerpullidle 6206-6207; 6208-6209 spare; assigned by the coordinator, outside the contributor range, owner approval pending",
+      "at": "2026-12-05T04:00:00.000Z"
     }
   ]
 }

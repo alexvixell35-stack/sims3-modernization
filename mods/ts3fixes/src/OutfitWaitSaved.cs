@@ -29,11 +29,11 @@ namespace Ts3Fixes
     // kept, and dropped when the task ends), and a later pass looks only at those ids and at the lists of
     // AlarmManager.Global and of every lot. Each id is looked up in the table again and judged by the old rule, so the
     // same tasks end. outfitwaitsavedcacheverify (off): the cached pass also walks the table and counts the AlarmOneShot
-    // tasks its set does not hold; one miss makes the next pass walk. Counters: [6180] cached passes, [6181] walks with
-    // the cache on, [6182] tasks seen by verify walks, [6183] of those not in the cached set (must stay 0).
+    // tasks its set does not hold; one miss makes the next pass walk. Counters: [6200] cached passes, [6201] walks with
+    // the cache on, [6202] tasks seen by verify walks, [6203] of those not in the cached set (must stay 0).
     public static partial class Fixes
     {
-        const int kOwcCached = 6180, kOwcWalks = 6181, kOwcVerifySeen = 6182, kOwcVerifyMissed = 6183;
+        const int kOwcCached = 6200, kOwcWalks = 6201, kOwcVerifySeen = 6202, kOwcVerifyMissed = 6203;
         static FieldInfo sOwObjHash, sOwOsfFunction, sOwcList;  // sOwcList: AlarmManager.mAlarmOneShotList
         static bool sOwSavedTried, sOwSavedThrew;
         static int sOwSavedLines, sOwcVerifyLines;

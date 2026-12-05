@@ -273,10 +273,10 @@ namespace Ts3Agent
                     "farobjWlLotlessPerDay", "farobjWlLate", "farobjWlOnLotParked", "farobjWlBroadcasters", "farobjWlWorldBad", "farobjWlRoaming", "farobjWlRoamMoved", "farobjWlErrors" };
                 for (int fo15i = 0; fo15i < fo15n.Length; fo15i++) r[fo15n[fo15i]] = c[6110 + fo15i];
             }
-            if (c.Length > 6187) // docs/358 §17 [6180-6187]: outfitwaitsavedcache (hpOwcVerifyMissed must stay 0), hourlyspread, partnerpullidle
+            if (c.Length > 6207) // docs/358 §17 [6200-6207]: outfitwaitsavedcache (hpOwcVerifyMissed must stay 0), hourlyspread, partnerpullidle
             {
                 string[] hpn = { "hpOwcCached", "hpOwcWalks", "hpOwcVerifySeen", "hpOwcVerifyMissed", "hpSpreadRuns", "hpSpreadBusy", "hpPpIdled", "hpPpIdleScans" };
-                for (int hpi = 0; hpi < hpn.Length; hpi++) r[hpn[hpi]] = c[6180 + hpi];
+                for (int hpi = 0; hpi < hpn.Length; hpi++) r[hpn[hpi]] = c[6200 + hpi];
             }
             if (c.Length > 6176) // docs/358 §16, WorldLotSplit.cs [6160-6176]: world-lot pass split by owner; wlSplitSumBad, wlSplitErrors, wlSplitKeyBad must stay 0
             {
