@@ -191662,7 +191662,7 @@
     "bug": "none (feature check, docs/358 §13, docs/350 §18 M8, FO-8): every FO-7 class (PreparedFood spoilage, ServingContainer dirt, TrashPile age) is skipped while its lot is parked and applied at promote through EA's callback; after the promote EA's state of each object equals its FO-6 model evaluated from the seed tick",
     "fix": "ts3fixes farobjapply (FarApply.cs, FarObjApply.cs, FarObjModel.cs, FarObj.cs; default off; needs farobjlot, farobj, farobjlight, farhold)",
     "save": "Baseline-BP-Spring",
-    "note": "NOT RUN (written 2026-12-04, FO-8). Forced: FarApplyCheck(\"seed\") puts a plate of food (EA AddSpoilageAlarm), a plate with the dirty timer and a trash pile on the first far lot that is not exempt; dwell 1, pass 1, minpark 5. About 8 sim hours run so the first food stage comes due while parked.",
+    "note": "Run 1 (farstack4b-1205g, 2026-12-05): FAIL, the three seeded objects were gone after 48 sim hours (EA's 3 AM venue cleanup); the two waits are now sim-minutes. Written 2026-12-04 (FO-8). Forced: FarApplyCheck(\"seed\") puts a plate of food (EA AddSpoilageAlarm), a plate with the dirty timer and a trash pile on the first far lot that is not exempt; dwell 1, pass 1, minpark 5. About 8 sim hours run so the first food stage comes due while parked.",
     "steps": [
       {
         "cmd": "patches",
@@ -191719,9 +191719,12 @@
       {
         "cmd": "time",
         "args": {},
-        "waitS": 30,
+        "waitUntil": {
+          "simMinutes": 240
+        },
+        "maxS": 120,
         "optional": true,
-        "note": "far lots take FarLight"
+        "note": "far lots take FarLight; 240 sim-minutes, so the seed lands near 16:00 on Baseline-BP (load 11:53)"
       },
       {
         "cmd": "set_speed",
@@ -191750,9 +191753,12 @@
       {
         "cmd": "time",
         "args": {},
-        "waitS": 300,
+        "waitUntil": {
+          "simMinutes": 560
+        },
+        "maxS": 300,
         "optional": true,
-        "note": "the seeded lot parks; trash, dish and food timers come due while parked"
+        "note": "the seeded lot parks; trash (120 min), dish (45 min) and the first food stage (8 h) come due while parked. 560 sim-minutes ends near 01:30, before EA's 3 AM venue cleanup (LotManager.CleanUpLotsAndInventories: MagicallyCleanUp throws away food, dishes and trash on every lot that is not the active household's home); 300 s at ultra ran 48 sim hours on 2026-12-05 and the cleanup took all three seeded objects"
       },
       {
         "cmd": "set_speed",
