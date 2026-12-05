@@ -201,9 +201,6 @@ namespace Ts3Fixes
             ApplyAptPossess();       // docs/863 (AptJobTargets.cs)
             ApplyFireDoorKeep();     // docs/864 (FireDoorKeep.cs)
             ApplyFireNre();          // docs/867 (FireNre.cs)
-            ApplyFirePutOut();       // docs/985 (FirePutOut.cs)
-            ApplyFireFalseFail();    // docs/985 (FireFalseFail.cs)
-            ApplyFireSmallFixes();   // docs/985 (FireSmallFixes.cs)
             ApplyFireCount();        // docs/868 (FireCount.cs)
             ApplyGenerationsLogic(); // docs/571 §1-4 (GenerationsLogic.cs)
             ApplySeasonsLogic();     // docs/571 §5-7 (SeasonsLogic.cs)
@@ -638,6 +635,9 @@ namespace Ts3Fixes
             ApplyPetArrivePoint();     // docs/656 §4.1 (PetArrivePoint.cs), off by default
             ApplyStrayLeave();         // docs/656 §4.2 (StrayLeave.cs), off by default
             ApplyWildLotSkip();        // docs/656 §8.3 (WildLotSkip.cs; FindGoodLot rides wildhorselot's BEp4WhHook), off by default
+            ApplyFirePutOut();       // docs/985 (FirePutOut.cs); here, not in Apply: its install reads the package tuning
+            ApplyFireFalseFail();    // docs/985 (FireFalseFail.cs); here, not in Apply: its install reads the package tuning
+            ApplyFireSmallFixes();   // docs/985 (FireSmallFixes.cs); here, not in Apply: its install reads the package tuning
             // Last, so its hooks are the outermost of every stacked swap: a hook patched later that answers without calling its
             // original (initstacktrace's OnAddedToQueue) would cut the probe off (docs/684 �7; tools/probe-swap-order.ts checks)
             ApplyActDelay();      // ActDelay.cs (docs/684): actdelay probe, pass-through (off)

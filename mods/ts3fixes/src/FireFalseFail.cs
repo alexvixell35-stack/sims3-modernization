@@ -37,10 +37,11 @@ namespace Ts3Fixes
 
         static void ApplyFireFalseFail()
         {
-            if (!Instantiator.kFireFalseFail) return;  // default off: no hook
+            if (!Instantiator.kFireFalseFail) return;  // default off: no hook; called from ApplyTuned, where the package tuning is set
             if (sFffFire == null || sFffSim == null) { AppliedLog().Add("firefalsefail: FirefighterSituation state fields not found, not patched"); return; }
             Patch(typeof(FirefighterSituation.ExtinguishFire), "FailedToExtinguish", kFffArgs, typeof(FffFireHook), "FailHook", "FailOrig");
             Patch(typeof(FirefighterSituation.ExtinguishSim), "FailedToExtinguish", kFffArgs, typeof(FffSimHook), "FailHook", "FailOrig");
+            TunedLog("kFireFalseFail", EpSwapCount(typeof(FffFireHook)) > 0 && EpSwapCount(typeof(FffSimHook)) > 0, "firefalsefail hooks");
         }
 
         // What to do with a failure callback of state `me` whose target is gone or not. kEa on any doubt.

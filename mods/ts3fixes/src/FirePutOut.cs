@@ -43,6 +43,7 @@ namespace Ts3Fixes
         static readonly FieldInfo sFpoTime = typeof(Sim.ExtinguishSim).GetField("kTimeToExtinguishSim", kFpoAll);
         static readonly List<FpoRow> sFpoRows = new List<FpoRow>();
         static AlarmHandle sFpoAlarm = AlarmHandle.kInvalidHandle;
+        static bool sFpoInstalled;  // set by ApplyFirePutOut (ApplyTuned) once the swap is made
 
         sealed class FpoRow
         {
@@ -57,10 +58,19 @@ namespace Ts3Fixes
 
         static void ApplyFirePutOut()
         {
-            if (!Instantiator.kFirePutOut && !Instantiator.kFirePutOutHh && !Instantiator.kFireBrave && !Instantiator.kFireBraveHh) return;  // default off: no hook, no alarm
+            if (!Instantiator.kFirePutOut && !Instantiator.kFirePutOutHh && !Instantiator.kFireBrave && !Instantiator.kFireBraveHh) return;  // default off: no hook, no alarm; called from ApplyTuned, where the package tuning is set
             Patch(typeof(Sim.ExtinguishSim), "Run", Type.EmptyTypes, typeof(FpoRunHook), "RunHook", "RunOrig");
+            sFpoInstalled = EpSwapCount(typeof(FpoRunHook)) > 0;
+            TunedLog("kFirePutOut", sFpoInstalled, "fireputout / firebrave hook");
             World.OnWorldQuitEventHandler += delegate { sFpoRows.Clear(); sFpoAlarm = AlarmHandle.kInvalidHandle; };
-            World.OnWorldLoadFinishedEventHandler += delegate { try { FpoWorldLoad(); } catch (Exception) { PatchCounters()[kFpo + 6]++; } };
+        }
+
+        // Instantiator's world-load list, after ApplyTuned: a handler added from ApplyTuned at the first world load would
+        // not run for that load (the event's handler list is taken before it runs), so the load pass is called from there.
+        internal static void FirePutOutWorldLoad()
+        {
+            if (!sFpoInstalled) return;
+            try { FpoWorldLoad(); } catch (Exception) { PatchCounters()[kFpo + 6]++; }
         }
 
         // ---- firebrave / firebravehh (tuning kFireBrave / kFireBraveHh, off by default; docs/985 §3a) ----
