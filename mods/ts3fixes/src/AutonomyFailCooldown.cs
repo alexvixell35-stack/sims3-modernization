@@ -123,14 +123,16 @@ namespace Ts3Fixes
     //   whatever the last one did), a RunAround that ends succeeded after failed sub-paths, LookOutWindow (above).
     //   Limit: the refusal lasts kAfcLenMin even when the way opens earlier (a moved object), also for a need object;
     //   the player's own commands are never refused.
-    //   Household socials (2026-12-05, AfcRow.Records): a SocialInteraction head (or pusher) of a household, selected or
-    //   unknown-scope Sim is never recorded. plan-loops-1204b TBPRO: 6 of the 9 household cooldowns were SocialInteractionA
-    //   on a housemate, 925 offers refused, while socials were 19 of the household's 226 failed-plan lines.
-    //   SocialInteractionA.Definition is one type for every social (its ActionKey field) [verified, decompiled EA], so one
-    //   row refused every social toward that Sim for kAfcLenMin, and the target walks on, so two failed routes say little
-    //   about the next try. Not ActionKey in the key: the next of EA's actions toward the same Sim would be picked at once.
-    //   NPC rows have the same key and are unchanged (autonomyfailcooldown is on by default; no NPC row on a Sim in the
-    //   1204b logs). Other rows on a Sim that moves stay: a pet's PetBegForFood (5 household cooldowns in those logs).
+    //   Household socials (2026-12-05, AfcRow.Records): a row whose definition type is SocialInteractionA.Definition itself
+    //   is never recorded for a household, selected or unknown-scope Sim. plan-loops-1204b TBPRO: 6 of the 9 household
+    //   cooldowns were SocialInteractionA on a housemate, 925 offers refused, while socials were 19 of the household's 226
+    //   failed-plan lines. SocialInteractionA.Definition is one type for every social (its ActionKey field) [verified,
+    //   decompiled EA], so one row refused every social toward that Sim for kAfcLenMin, and the target walks on, so two
+    //   failed routes say little about the next try. Not ActionKey in the key: the next of EA's actions toward the same
+    //   Sim would be picked at once. A social with a definition class of its own keeps its row, it refuses one interaction:
+    //   a pet's Sim+PetBegForFood+Definition (5 household cooldowns in those logs), GiveGift, AskForHand [verified,
+    //   decompiled: subclasses of SocialInteractionA.Definition; rows compare the exact type]. NPC rows have the same key
+    //   and are unchanged (autonomyfailcooldown is on by default; no NPC row on a Sim in the 1204b logs).
     //   Harness check: AfcHhCheck ("push", "result", "window N", "len N"), repros afc-hh-force and afc-hh-natural.
     // In memory only (never saved), capped, cleared at world quit and load.
     // Counters [1360] autonomous offers refused, [1361] would have been refused (switch off), [1362] route failures recorded,
@@ -158,7 +160,7 @@ namespace Ts3Fixes
         static readonly Dictionary<Sim, KeyValuePair<InteractionInstance, RoutePlanResultType>> sAfcPlanFail = new Dictionary<Sim, KeyValuePair<InteractionInstance, RoutePlanResultType>>();
         // Sim object id -> the autonomous interaction whose success pushed a continuation (its group, definition type, target)
         static readonly Dictionary<ulong, AfcPusher> sAfcPusher = new Dictionary<ulong, AfcPusher>();
-        sealed class AfcPusher { public ulong Group; public Type Def; public IGameObject Target; public string Name; public bool Social; }
+        sealed class AfcPusher { public ulong Group; public Type Def; public IGameObject Target; public string Name; }
         static long sAfcUntilMax, sAfcWin, sAfcLen;
         static int sAfcLogged;
 
@@ -333,7 +335,6 @@ namespace Ts3Fixes
                         if (sAfcPusher.Count >= kAfcSims) sAfcPusher.Clear();
                         AfcPusher np = new AfcPusher();
                         np.Group = i.GroupId; np.Def = d.GetType(); np.Target = t; np.Name = i.GetType().Name;
-                        np.Social = i is Sims3.Gameplay.Socializing.SocialInteraction;
                         sAfcPusher[sid] = np;
                     }
                     return;
@@ -362,7 +363,7 @@ namespace Ts3Fixes
                 if (!AfcRow.CountsAsRouteFailure(true, i.Cancelled, a.HasExitReason(ExitReason.CancelExternal), routeFailed, planFail, recentLock)) return;
                 bool hh = IsPlayerSim(a);
                 if (hh) { PatchCounters()[1364]++; if (!ShortcutOn("autonomyfailcooldownhh")) return; }  // household rule (header): recorded only with the hh switch
-                if (!AfcRow.Records(hh, row == AfcRow.kPusher ? pu.Social : i is Sims3.Gameplay.Socializing.SocialInteraction)) return;  // household socials (header)
+                if (!AfcRow.Records(hh, dt == typeof(Sims3.Gameplay.Socializing.SocialInteractionA.Definition))) return;  // household socials (header): the exact type, as the row key
                 List<AfcRow> rows = null;
                 if (!sAfcRows.TryGetValue(sid, out rows))
                 {
