@@ -63,6 +63,10 @@ namespace Ts3Fixes
 
         public int Count { get { return mPh.Count; } }
         public bool Has(ulong id) { return mPh.ContainsKey(id); }
+        // The tick this placeholder is held since; -1: not held. Ended: the hold that began at that tick is over. A check asks
+        // this, not "held now": a rebuilt far Sim is parked and demoted again after its dwells (a later tick).
+        public long HeldAt(ulong id) { long t; return mPh.TryGetValue(id, out t) ? t : -1; }
+        public bool Ended(ulong id, long heldAt) { return heldAt >= 0 && HeldAt(id) != heldAt; }
         public List<ulong> Ids() { return new List<ulong>(mPh.Keys); }
         public void Held(ulong id, long now) { if (!mPh.ContainsKey(id)) { mPh[id] = now; Demotes++; } }
         public void Refuse(int r) { if (r > ROk && r < kR) Refused[r]++; }

@@ -155,6 +155,23 @@ static class FarSimParkTest
         Check((r50 == null || r50.State == FM.Live) && m.N[FM.CIllegal] == 0 && m.N[FM.CGoFar] == 1 && m.N[FM.CGoLive] == 1 && !own.Owned(50), "T18 at the resume, no illegal transition");
         o.M = null;
 
+        // ---- "this park is over" (Seq / Ended): what a harness check asks after a wait; the still-far Sim may be parked again ----
+        FarSimOwnCore own2 = new FarSimOwnCore();
+        PC q = new PC(own2);
+        Ops o2 = new Ops();
+        bool fb2;
+        Check(q.Seq(60) == 0 && !q.Ended(60, 0), "seq: a Sim that was never parked has not left a park");
+        q.Park(60, false, o2);
+        int s1 = q.Seq(60);
+        Check(s1 == 1 && s1 == q.Parks && !q.Ended(60, s1), "seq: parked, the park is not over");
+        q.Unpark(60, o2, 5, false);
+        Check(!q.Ended(60, s1), "seq: woken but not resumed, the record is still this park");
+        Check(q.Resumed(60, o2, out fb2) == PC.WOurs && q.Ended(60, s1) && q.Seq(60) == 0, "seq: resumed, the park is over");
+        q.Park(61, false, o2); q.Park(60, false, o2);
+        Check(q.Parked(60) && q.Seq(60) == 3 && q.Ended(60, s1) && !q.Ended(60, 3), "seq: parked again is a new park, the old one stays over (mutation: 'not parked now' fails here)");
+        q.Drop(60, o2);
+        Check(q.Ended(60, 3) && !q.Ended(61, q.Seq(61)), "seq: a dropped record (flush, demote, abandon) is over; another Sim's park is not");
+
         // ---- leak churn ----
         for (int i = 0; i < 10000; i++)
         {
