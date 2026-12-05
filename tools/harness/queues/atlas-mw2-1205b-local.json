@@ -1,5 +1,5 @@
 {
-  "note": "atlas-mw2-1205b-local (2026-12-05, written + dry-run, NOT RUN): rerun of atlas-mw2-1205-local (job M6, the test probe) on Boundless Atlas feature/mw2-mask-1204 at 341b89a (docs/handoff/mw2-mask-1204.md §19). The first run (6e70ddb) answered \"UH-1 mask probe: no world lot entry with trees .. not run\", code -3, three minutes into play. Not too early: the world lot has no planner entry in any game (EA's lookup 0x628A90 and its entry maker 0x630CF0 refuse its id), and every routing tree is a lot entry's, in the lot's own frame. So the world-lot tree step of MW-2 has no tree to work on in a game. 341b89a lets the probe count the trees of every lot entry and run EA's node maker and release once, as before; \"no 256 m level\" is told and no longer fails it. Rules changed against the first run: the probe line's new wording; \"UH-1 gate: world lot entry 0x00000000, trees 0\" is now required (it was \"trees N > 0\"); \"UH-3 gate: lot entries N > 0\" is expected to pass now ([entry+0x84] is the entry's own object, the rebase took it for the lot and skipped every lot); /damaged/ leaves out the start line \"window restore: WindowRestore=0 (..)\". What this run still has to show: EA's maker and release in a game, and that EA's two builders give the stored matrices of a live entry (the rebase is refused with uh3-matrix-stale if not). No part of the grid is armed: the arm gate still refuses a slot (-95). Bin state apex-oop-atlas, s3 build set main1203, as the first run.",
+  "note": "atlas-mw2-1205b-local (2026-12-05, written + dry-run, NOT RUN): rerun of atlas-mw2-1205-local (job M6, the test probe) on Boundless Atlas feature/mw2-mask-1204 at 3601675 (341b89a plus the portal fix: UH-3 leaves a portal with no link into the world's route graph (ref 0, no point) alone; a third of a game's portals are such, and a real slide was refused or wrote into them; docs/handoff/mw2-mask-1204.md §19). The first run (6e70ddb) answered \"UH-1 mask probe: no world lot entry with trees .. not run\", code -3, three minutes into play. Not too early: the world lot has no planner entry in any game (EA's lookup 0x628A90 and its entry maker 0x630CF0 refuse its id), and every routing tree is a lot entry's, in the lot's own frame. So the world-lot tree step of MW-2 has no tree to work on in a game. 341b89a lets the probe count the trees of every lot entry and run EA's node maker and release once, as before; \"no 256 m level\" is told and no longer fails it. Rules changed against the first run: the probe line's new wording; \"UH-1 gate: world lot entry 0x00000000, trees 0\" is now required (it was \"trees N > 0\"); \"UH-3 gate: lot entries N > 0\" is expected to pass now ([entry+0x84] is the entry's own object, the rebase took it for the lot and skipped every lot); /damaged/ leaves out the start line \"window restore: WindowRestore=0 (..)\". What this run still has to show: EA's maker and release in a game, and that EA's two builders give the stored matrices of a live entry (the rebase is refused with uh3-matrix-stale if not). No part of the grid is armed: the arm gate still refuses a slot (-95). Bin state apex-oop-atlas, s3 build set main1203, as the first run.",
   "agentPackage": "game-copy/main1203/ts3agent.package",
   "stopQueueOnFail": true,
   "binState": "apex-oop-atlas",
@@ -10,21 +10,22 @@
     }
   },
   "regexCases": {
-    "^atlas (?:0\\.3\\.21) p1=5 loadA=5 w8192=1 rings=7 fz=3 rebase=30 oop=4 seed=2 born=4 tiles=1 paint=1 heights=1 fd=3 lr=3 built .*, TS3W\\.exe link stamp 0x[0-9A-F]{8}, commit 341b89a$": {
+    "^atlas (?:0\\.3\\.21) p1=5 loadA=5 w8192=1 rings=7 fz=3 rebase=30 oop=4 seed=2 born=4 tiles=1 paint=1 heights=1 fd=3 lr=3 built .*, TS3W\\.exe link stamp 0x[0-9A-F]{8}, commit 3601675$": {
       "match": [
-        "atlas 0.3.21 p1=5 loadA=5 w8192=1 rings=7 fz=3 rebase=30 oop=4 seed=2 born=4 tiles=1 paint=1 heights=1 fd=3 lr=3 built Dec  5 2026 02:38:00, TS3W.exe link stamp 0x52DEC247, commit 341b89a"
+        "atlas 0.3.21 p1=5 loadA=5 w8192=1 rings=7 fz=3 rebase=30 oop=4 seed=2 born=4 tiles=1 paint=1 heights=1 fd=3 lr=3 built Dec  5 2026 02:38:00, TS3W.exe link stamp 0x52DEC247, commit 3601675"
       ],
       "noMatch": [
         "atlas 0.3.21 p1=5 loadA=5 w8192=1 rings=7 fz=3 rebase=30 oop=4 seed=2 born=4 tiles=1 paint=1 heights=1 fd=3 lr=3 built Dec  5 2026 02:38:00, TS3W.exe link stamp 0x52DEC247, commit 5abe6fb",
-        "atlas 0.3.21 p1=5 loadA=5 w8192=1 rings=7 fz=3 rebase=30 oop=4 seed=2 born=4 tiles=1 paint=1 heights=1 fd=3 lr=3 built Dec  5 2026 02:38:00, TS3W.exe link stamp 0x52DEC247, commit 341b89a+dirty",
-        "atlas 0.3.21 p1=5 loadA=5 w8192=1 rings=7 fz=3 rebase=30 oop=4 seed=2 born=4 tiles=1 paint=1 heights=1 fd=3 lr=3 built Dec  5 2026 02:38:00, rundll32.exe link stamp 0xB91766EA, commit 341b89a",
+        "atlas 0.3.21 p1=5 loadA=5 w8192=1 rings=7 fz=3 rebase=30 oop=4 seed=2 born=4 tiles=1 paint=1 heights=1 fd=3 lr=3 built Dec  5 2026 02:38:00, TS3W.exe link stamp 0x52DEC247, commit 3601675+dirty",
+        "atlas 0.3.21 p1=5 loadA=5 w8192=1 rings=7 fz=3 rebase=30 oop=4 seed=2 born=4 tiles=1 paint=1 heights=1 fd=3 lr=3 built Dec  5 2026 02:38:00, rundll32.exe link stamp 0xB91766EA, commit 3601675",
         "atlas 0.3.21 p1=7 loadA=5 w8192=1 rings=7 fz=3 rebase=30 oop=4 seed=2 born=4 tiles=1 paint=1 heights=1 fd=3 lr=3 built Dec  5 2026 02:38:00, TS3W.exe link stamp 0x52DEC247, commit d12ddbe",
-        "atlas 0.3.21 p1=5 loadA=5 w8192=1 rings=7 fz=3 rebase=30 oop=4 seed=2 born=4 tiles=1 paint=1 heights=1 fd=3 lr=3 built Dec  5 2026 02:38:00, TS3W.exe link stamp 0x52DEC247, commit 6e70ddb"
+        "atlas 0.3.21 p1=5 loadA=5 w8192=1 rings=7 fz=3 rebase=30 oop=4 seed=2 born=4 tiles=1 paint=1 heights=1 fd=3 lr=3 built Dec  5 2026 02:38:00, TS3W.exe link stamp 0x52DEC247, commit 6e70ddb",
+        "atlas 0.3.21 p1=5 loadA=5 w8192=1 rings=7 fz=3 rebase=30 oop=4 seed=2 born=4 tiles=1 paint=1 heights=1 fd=3 lr=3 built Dec  5 2026 02:38:00, TS3W.exe link stamp 0x52DEC247, commit 341b89a"
       ]
     },
     "^atlas:script pkg=2e819cb0 ": {
       "match": [
-        "atlas:script pkg=2e819cb0 (script half loadA-5), commit 341b89a"
+        "atlas:script pkg=2e819cb0 (script half loadA-5), commit 3601675"
       ],
       "noMatch": [
         "atlas:script pkg=5b601638 (script half loadA-5), commit d12ddbe"
@@ -345,11 +346,11 @@
   "jobs": [
     {
       "id": "atlas-mw2-mask-probe-sv-local",
-      "note": "[est 14 min] MW-2 job M6 (see the queue note). [Rebase] Enable=1 WorldLotTree=1 LotEntries=1 AutoSlide=0, [MultiWindow] Mask=1 MaskProbe=1, [PagedLots] Probe=1 BornPaged=1, [Stream] ReBorn=0; s3 [Rewind] Park=1 for the rebase gate. Repro atlas-mw2-mask-probe-sv: a new game of Sunset Valley.world, the first family played, 3 min of play, \"rebase mask probe\", \"rebase 0 0\", 1 min of play, quit to the main menu. PASS means: start line at 341b89a, atlas:mw native 8 with Mask and MaskProbe on, EA's node maker and release set (no 'are not used' line), the probe line PASS (lot entry trees > 0, no bad parent link, no childless node, EA's fresh node, the pool as before), the identity rebase after it PASS with no world lot entry (UH-1: trees 0), UH-3 over at least one lot entry and 0 mismatches, no fault at the quit. Read 'count not 1' from the probe line into the result (handoff §16.1, inferred row). A NOT RUN line (EA's pool has no free block) fails the job: run it again.",
+      "note": "[est 14 min] MW-2 job M6 (see the queue note). [Rebase] Enable=1 WorldLotTree=1 LotEntries=1 AutoSlide=0, [MultiWindow] Mask=1 MaskProbe=1, [PagedLots] Probe=1 BornPaged=1, [Stream] ReBorn=0; s3 [Rewind] Park=1 for the rebase gate. Repro atlas-mw2-mask-probe-sv: a new game of Sunset Valley.world, the first family played, 3 min of play, \"rebase mask probe\", \"rebase 0 0\", 1 min of play, quit to the main menu. PASS means: start line at 3601675, atlas:mw native 8 with Mask and MaskProbe on, EA's node maker and release set (no 'are not used' line), the probe line PASS (lot entry trees > 0, no bad parent link, no childless node, EA's fresh node, the pool as before), the identity rebase after it PASS with no world lot entry (UH-1: trees 0), UH-3 over at least one lot entry and 0 mismatches, no fault at the quit. Read 'count not 1' from the probe line into the result (handoff §16.1, inferred row). A NOT RUN line (EA's pool has no free block) fails the job: run it again.",
       "asi": "game-copy/main1203/ts3native.asi",
       "iniBase": "game-copy/main1203/ts3native.ini",
       "fixesPackage": "game-copy/main1203/ts3fixes.package",
-      "pinReason": "Boundless Atlas feature/mw2-mask-1204 at 341b89a (docs/handoff/mw2-mask-1204.md §19), built 2026-12-05 from a detached worktree (atlas-mw2-build): game-copy/atlas-mw2-1205b/atlas.asi sha256 9fcbfbea (asi rebase self-check 1157, meta scope), script half game-copy/mod-sets/atlas-mw2-1205b (atlas.package sha256 2775ff6f, pkg=2e819cb0), region store game-copy/atlas-mw2-1205b/atlas-oop.dll sha256 a40487c0 (the atlas-all-1204 file, page core 0x8185382E as this asi; not used by the job). s3 baseline: build set game-copy/main1203 (ts3native 0.36.311-m1203m, [Interp] Depth128), the main build of 2026-12-03.",
+      "pinReason": "Boundless Atlas feature/mw2-mask-1204 at 3601675 (docs/handoff/mw2-mask-1204.md §19), built 2026-12-05 from a detached worktree (atlas-mw2-build): game-copy/atlas-mw2-1205b/atlas.asi sha256 51ffef9e (asi rebase self-check 1159, meta scope), script half game-copy/mod-sets/atlas-mw2-1205b (atlas.package sha256 7342476a, pkg=2e819cb0), region store game-copy/atlas-mw2-1205b/atlas-oop.dll sha256 a40487c0 (the atlas-all-1204 file, page core 0x8185382E as this asi; not used by the job). s3 baseline: build set game-copy/main1203 (ts3native 0.36.311-m1203m, [Interp] Depth128), the main build of 2026-12-03.",
       "modSet": "game-copy/mod-sets/atlas-mw2-1205b",
       "rewind": false,
       "noiseCheck": false,
@@ -369,7 +370,7 @@
       },
       "extraAsi": {
         "asi": "game-copy/atlas-mw2-1205b/atlas.asi",
-        "sha256": "9fcbfbea1d4982dd54f17580c7b8727141972d2c2318f6809294f0d45cead4be",
+        "sha256": "51ffef9eb1b91a6221fc5720b694ef1a9662ae28e388aa764ba36ffb67efbe78",
         "ini": {
           "WorldSize.PhysicsRootM": 0,
           "PagedLots.Probe": 1,
@@ -384,7 +385,7 @@
           "MultiWindow.MaskProbe": 1
         },
         "logRequire": {
-          "^atlas (?:0\\.3\\.21) p1=5 loadA=5 w8192=1 rings=7 fz=3 rebase=30 oop=4 seed=2 born=4 tiles=1 paint=1 heights=1 fd=3 lr=3 built .*, TS3W\\.exe link stamp 0x[0-9A-F]{8}, commit 341b89a$": 1,
+          "^atlas (?:0\\.3\\.21) p1=5 loadA=5 w8192=1 rings=7 fz=3 rebase=30 oop=4 seed=2 born=4 tiles=1 paint=1 heights=1 fd=3 lr=3 built .*, TS3W\\.exe link stamp 0x[0-9A-F]{8}, commit 3601675$": 1,
           "^atlas:script pkg=2e819cb0 ": 1,
           "^atlas:icalls ready 3: groups 0x[0-9A-F]{4}$": 1,
           "^paged lots: probe on \\(Probe=1, FarM=250\\), [1-9]\\d* internal calls registered, ": 1,
