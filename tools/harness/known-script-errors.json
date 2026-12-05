@@ -103,6 +103,34 @@
    "evidence": [
     "<Documents>/Electronic Arts/The Sims 3/ScriptError_*__11-30-2026__02-05-21__5217689D.xml and __758768E8.xml (far on, at the reload's world quit, through the four idle hooks)"
    ]
+  },
+  {
+   "id": "ea-academic-multiplier-ioor",
+   "exception": "System.IndexOutOfRangeException",
+   "frames": ["Motive:UpdateMotiveWithDecay", "Motive:Update", "Motives:UpdateMotives"],
+   "why": "EA's unguarded academic-performance multipliers in Motive.UpdateMotiveWithDecay (AcademicCourse.kCourseLoadMultipliersToAcademicPerformance[NumberOfCoursesPerDay - 1], kTermLengthMultipliersToAcademicPerformance[(uint)(AcademicCareer.sTermLengthEx - 1)]): the term length is kInvalid (0) in a new game started from the Sims University world file, so every NPC student in a class situation throws on each motive update and is reset. Already fixed by termlenguard (TermLenGuard.cs, docs/692 §2, ON by default since 2026-11-27) [verified: the only hits are the vanilla arm (no ts3native, no ts3fixes) of s940, 11 errors on 4 students in 15 min; none in the ts3fixes arms of the same new game]. docs/970 bucket table.",
+   "first_seen": "2026-12-02",
+   "evidence": [
+    "ts3-runs phase-20261202-1308/scripterrors (s940 arm off, Sims University new game)"
+   ]
+  },
+  {
+   "id": "ea-balloon-topic-sort-depth",
+   "exception": "System.InvalidOperationException",
+   "frames": ["ActiveTopicData:Get", "ActiveTopic:get_CheckRecency", "ActiveTopic:CompareTo"],
+   "why": "The comparer threw: StackOverflowException (interpreter depth) in the group-talk topic sort that IdleManager.ChooseBalloon runs for a thought balloon, under a deep idle (Bicycle.GetOut > LoopIdle > posture idle). Guarded by balloondepth (default off, docs/970 §6): built from code + log evidence, not yet run in game.",
+   "first_seen": "2026-12-02",
+   "evidence": [
+    "ts3-runs phase-20261202-1454/scripterrors (Sims University, ts3fixes on)"
+   ]
   }
+ ],
+ "ours": [
+  {"id": "ours-nextplan-arraylist", "switch": "nextplan", "exception": "InvalidOperationException", "message": "^List has changed", "state": "fixed", "fixed_by": "upstream #840 (f3da02eda): NpPass skips a Sim whose own autonomy search is queued or has yielded (two searches shared one scorer's ArrayLists)", "why": "9 default runs 2026-11-30..12-02, none after"},
+  {"id": "ours-lineswitch-shared-buffer", "switch": "lineswitch", "exception": "InvalidOperationException", "message": "^Collection was modified", "state": "fixed", "fixed_by": "docs/970 §4 (this branch, proven s1421 forced race: upstream 28 errors, fix 0): LswFind keeps its candidate list per call; the async route plan in the loop yields and another waiter's check refilled the shared static buffer", "why": "Sims University dorm toilet stalls, s941 2026-12-02 (2 of 4 ts3fixes arms)"},
+  {"id": "ours-reactoverlay-dict", "switch": "reactoverlay", "exception": "InvalidOperationException", "message": "^out of sync", "state": "fixed", "fixed_by": "upstream #840 (f3da02eda): RovPass walks a copy of the queue table", "why": "2 fixes-on runs 2026-11-26..11-27"},
+  {"id": "ours-sharelanes-stairs-depth", "switch": "sharelanes", "site": "stairs approach", "exception": "StackOverflowException", "state": "fixed", "fixed_by": "upstream #840 (f3da02eda): GetPathToLane's body inlined for the stairs plan (2 interpreter frames fewer)", "why": "2 fixes-on runs 2026-11-26, none after (no run of the fixed build hit it either way)"},
+  {"id": "ours-sharelanes-ladder-null-line", "switch": "sharelanes", "site": "ladder line", "exception": "NullReferenceException", "state": "fixed", "fixed_by": "the version imported upstream on 2026-11-23 (59a9359a8) checks the ladder line's SimsInQueue, null while nobody waits, before the walk", "why": "1 fixes-on run 2026-11-22 on a pre-import build, none after"},
+  {"id": "ours-cleandefer-destroyed-sim", "switch": "cleandefer", "exception": "NullReferenceException", "state": "fixed", "fixed_by": "upstream #840 (f3da02eda): CdLive / CdName, a destroyed Sim in a toilet line has no SimDescription", "why": "1 fixes-on run 2026-11-27"}
  ]
 }

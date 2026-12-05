@@ -7,13 +7,19 @@
 // own code) still never matches. Callers report matches as 'known EA error <id> (ignored)' and count them.
 //   node tools/harness/known-script-errors.ts <ScriptError.xml>...   print the known id (or 'unknown') per file
 //   node tools/harness/known-script-errors.ts --self-check
-import { readFileSync } from 'node:fs';
+//   node tools/harness/known-script-errors.ts --buckets [--runs ~/dev/ts3-runs] [--user-dir <The Sims 3 user folder>] [--md out.md]
+//        [--json out.json] [--sweep out.json [--sweep-max 20]]   bucket every script error in the runs (docs/901 §4.3, below)
+import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { homedir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 export type KnownError = { id: string; exception: string; frames: string[]; message?: string; why: string; first_seen: string; evidence: string[] };
 const LIST = join(dirname(fileURLToPath(import.meta.url)), 'known-script-errors.json');
 export const loadKnown = (path = LIST): KnownError[] => JSON.parse(readFileSync(path, 'utf8')).errors;
+// our own catch-site errors with a known state ("ours" in the same file): switch + exception (+ site, + message regex)
+export type OursError = { id: string; switch: string; site?: string; exception: string; message?: string; state: string; fixed_by: string; why: string };
+export const loadOurs = (path = LIST): OursError[] => JSON.parse(readFileSync(path, 'utf8')).ours ?? [];
 
 // EA game script namespaces (Sims3GameplaySystems/Objects, SimIFace, UI, ScriptCore, mscorlib)
 const EA = /^(Sims3\.Gameplay|Sims3\.SimIFace|Sims3\.UI|ScriptCore|System)\./;
@@ -50,6 +56,168 @@ export function matchKnown(xml: string, known: KnownError[] = loadKnown()): Know
     return fs.length > 0 && fs.every(f => EA.test(f)) && k.exception === exception && (!k.message || new RegExp(k.message).test(message))
       && k.frames.length <= fs.length && k.frames.every((w, i) => is(fs[i], w));
   });
+}
+
+// ---- Buckets over every script error in the runs (docs/901 §4.3) -------------------------------------------------------
+// Sources under <runs>: phase-*/scripterrors/ScriptError_*.xml and test prefixes' user folders (<dir>/drive_c/users/*/Documents/
+// Electronic Arts/The Sims 3), ts3fixes exception lines and stall-watch script stacks inside exception handling in
+// phase-*/ts3native(-full).log and userlogs/*.log (a userlog with the same session stamp, its first line, as a phase log is that
+// run; the rest are player logs), and --user-dir <The Sims 3 user folder> (player ScriptError files). One ErrorTrap file can hold
+// several errors: each exception line starts one. Signature = exception type + the first three EA gameplay frames
+// (Sims3.Gameplay* / Sims3.Store*, after unhook) that are not wrappers (alarm, task, interaction-queue dispatch: WRAP); mods,
+// ScriptCore, SimIFace, UI and mscorlib frames are skipped. A bucket is OURS when the innermost frame outside System / ScriptCore /
+// SimIFace / UI is a Ts3Fixes frame (a hook pass-through folds first), and every ts3fixes "<switch>: error" line is ours.
+// Runs per bucket count each run once, per mode: fixes-on (earlyfix.txt turns on >= 5 switches), default, player.
+export type Mode = 'on' | 'off' | 'user';
+export type ScriptErr = { exception: string; message: string; frames: string[] };
+export type Bucket = { sig: string; kind: 'xml' | 'line' | 'stall'; exception: string; frames: string[]; ours: string; hits: number;
+  runs: Record<Mode, Set<string>>; message: string; example: string; types: string[]; worlds: Map<string, number>; known?: string };
+
+// every exception in one ErrorTrap file, each with its own frames
+export function parseScriptErrors(xml: string): ScriptErr[] {
+  const out: ScriptErr[] = [];
+  for (const l of xml.split(/\r?\n/)) {
+    const ex = l.match(/^\s*([\w.]+(?:Exception|Error))\s*:[ \t]*(.*)$/), fr = l.match(/^#\d+:\s*0x[0-9a-f]+\s+(?:\S+\s+)?in\s+([^\s(]+)/i);
+    if (ex) out.push({ exception: ex[1], message: ex[2].trim(), frames: [] });
+    else if (fr && out.length) out[out.length - 1].frames.push(fr[1]);
+  }
+  return out;
+}
+
+export const fullName = (f: string) => f.replace(/^([\w.]+?)\.\1\./, '$1.');           // 'A.B.A.B.Type:M' -> 'A.B.Type:M'
+export const shortName = (f: string) => fullName(f).replace(/^.*\.(?=[^.]+:[^:]*$)/, ''); // -> 'Type+Nested:M'
+const GAMEPLAY = /^Sims3\.(Gameplay|Store)\./;
+const PLATFORM = /^(System|ScriptCore|Sims3\.SimIFace|Sims3\.UI|Mono|mscorlib)\./;
+export const WRAP = /(^|\.)(AlarmManager|Alarm\w*|\w*FunctionTask|TaskContext|Simulator|SimUpdate|ScriptProxy)[+:]|:(Simulate|DoInteraction|ProcessOneInteraction|RunInteraction|RunInteractionWithoutCleanup|PerformAlarm|TimerCallback)$/;
+
+export function signature(e: ScriptErr): { sig: string; frames: string[]; ours: string; types: string[] } {
+  const fs = unhook(e.frames).map(fullName);
+  const top = fs.find(f => !PLATFORM.test(f)) ?? '';
+  const ours = /^Ts3Fixes\./.test(top) ? shortName(top) : '';
+  const frames = fs.filter(f => GAMEPLAY.test(f) && !WRAP.test(f)).slice(0, 3).map(shortName);
+  // repro target: the outer class of the first interaction-like nested frame (Bed+Bed_BeReadToSleep:Run -> Bed), else the first
+  // gameplay object class
+  const ia = fs.find(f => GAMEPLAY.test(f) && /\+\w+:(Run|Test|Setup|OnStartup|RunFromInventory|Perform)\w*$/.test(f));
+  const obj = fs.find(f => /^Sims3\.(Gameplay|Store)\.Objects\./.test(f) && !WRAP.test(f));
+  const types = ia ? [ia.replace(/\+.*$/, '')] : obj ? [obj.replace(/[+:].*$/, '')] : [];
+  const ex = e.exception.replace(/^System\./, '');
+  return { sig: `${ours ? 'ours ' + ours + ' ' : ''}${ex} @ ${frames.join(' < ') || '(no EA frame)'}`, frames, ours, types };
+}
+
+// a ts3fixes catch-site line: 'ts3fixes: sharelanes: error at ladder line: NullReferenceException: ... [#0: 0x5f callvirt in X:Y (...]'
+export const RE_OURS = /^ts3fixes: ([\w-]+): error(?: at ([^:]+))?: (\w+(?:Exception|Error)): (.*?)(?: \[(.*))?$/;
+// a reset seen by a ts3fixes report: 'ts3fixes: vehgetinleak: ... get-in (threw ResetException): ...'
+export const RE_THREW = /^ts3fixes: ([\w-]+): .*\(threw (\w+Exception)\)/;
+// a stall-watch sample inside exception handling
+// (ExceptionTrap.Notify / .Exception = the report path; ExceptionTrap.ProcessObjectGuid is object creation, not an error)
+export const RE_STALLEX = /^stall watch: sim thread \d+ script stack \(innermost first\): (.*(?:ExceptionTrap\.(?:Notify|Exception)\b|\w+Exception\.\.ctor).*)$/;
+const norm = (s: string) => s.replace(/0x[0-9A-Fa-f]+/g, 'H').replace(/(?<![A-Za-z])-?\d+(\.\d+)?\b/g, 'N').replace(/\s+/g, ' ').trim();
+
+// Stability ranks with smoothness (user, 2026-12-04): an error that ends an interaction or resets a Sim (every thrown script
+// error, a reset seen by a report) weighs double; a stall sample inside the report path only costs time.
+export const impact = (b: { kind: string }) => b.kind === 'stall' ? 'cost' : 'breaks';
+
+export class Buckets {
+  map = new Map<string, Bucket>();
+  runs: Record<Mode, Set<string>> = { on: new Set(), off: new Set(), user: new Set() };
+  corrections: Record<Mode, Set<string>> = { on: new Set(), off: new Set(), user: new Set() };
+  add(kind: Bucket['kind'], e: ScriptErr, run: string, mode: Mode, world: string, oursSig?: { sig: string; ours: string }, known?: string) {
+    const s = oursSig ? { ...oursSig, frames: e.frames.map(shortName).slice(0, 3), types: [] as string[] } : signature(e);
+    let b = this.map.get(s.sig);
+    if (!b) this.map.set(s.sig, b = { sig: s.sig, kind, exception: e.exception, frames: s.frames, ours: s.ours, hits: 0, runs: { on: new Set(), off: new Set(), user: new Set() },
+      message: norm(e.message).slice(0, 140), example: run, types: s.types, worlds: new Map(), known });
+    b.hits++; b.runs[mode].add(run);
+    if (world) b.worlds.set(world, (b.worlds.get(world) ?? 0) + 1);
+  }
+  xml(text: string, run: string, mode: Mode, world: string, known = loadKnown()) {
+    this.runs[mode].add(run);
+    const errs = parseScriptErrors(text);
+    if (!errs.length) { if (/^(Destroyed Object Found|SimDescription Removed|Potential Object Found)/m.test(text)) this.corrections[mode].add(run); return; }
+    for (const e of errs) {
+      const one = `${e.exception}: ${e.message}\n${e.frames.map((f, i) => `#${i}: 0x0 x in ${f} ()`).join('\n')}`;
+      this.add('xml', e, run, mode, world, undefined, matchKnown(one, known)?.id);
+    }
+  }
+  log(text: string, run: string, mode: Mode, world: string, ours = loadOurs()) {
+    this.runs[mode].add(run);
+    for (const m of text.matchAll(/^(?:ts3fixes: .*(?:Exception|Error)\b.*|stall watch: sim thread \d+ script stack .*)$/gm)) {
+      const l = m[0].replace(/\r$/, '');
+      let r: RegExpMatchArray | null;
+      if ((r = l.match(RE_OURS))) {
+        if (r[3] === 'McpException') continue;  // a ts3agent tool error reported through a ts3fixes line, not game script
+        const frames = [...(r[5] ?? '').matchAll(/in\s+([^\s(\]]+)/g)].map(x => x[1]);
+        const where = frames.length ? ' [' + shortName(frames[0]) + ']' : '';
+        const ex = r[3].replace(/^System\./, '');
+        const k = ours.find(o => o.switch === r![1] && o.exception === ex && (o.site ?? '') === (r![2] ?? '') && (!o.message || new RegExp(o.message).test(r![4])));
+        this.add('line', { exception: r[3], message: r[4], frames }, run, mode, world, { sig: `ours ${r[1]}${r[2] ? ' at ' + r[2] : ''} ${ex}${where}: ${norm(r[4]).slice(0, 60)}`, ours: r[1] }, k && `${k.id} (${k.state})`);
+      } else if ((r = l.match(RE_THREW))) {
+        this.add('line', { exception: r[2], message: 'seen by ' + r[1], frames: [] }, run, mode, world, { sig: `${r[2]} seen by ts3fixes ${r[1]}`, ours: '' });
+      } else if ((r = l.match(RE_STALLEX))) {
+        const fs = r[1].split(' < ').map(f => f.replace(/\.(\w+|\.ctor)$/, ':$1'));
+        const head = fs.find(f => /ExceptionTrap:(Notify|Exception)$|Exception:\.ctor$/.test(f)) ?? fs[0];
+        this.add('stall', { exception: 'stall in ' + head, message: '', frames: fs }, run, mode, world);
+      }
+    }
+  }
+  sorted(): Bucket[] {
+    const sc = (b: Bucket) => (b.runs.on.size + b.runs.off.size + 3 * b.runs.user.size) * (impact(b) === 'breaks' ? 2 : 1);
+    return [...this.map.values()].sort((a, b) => sc(b) - sc(a) || b.hits - a.hits || a.sig.localeCompare(b.sig));
+  }
+}
+
+export function scanRuns(dir: string, userDir?: string): Buckets {
+  const bk = new Buckets(), known = loadKnown(), ours = loadOurs(), stamps = new Map<string, { run: string; mode: Mode; world: string }>();
+  for (const d of readdirSync(dir).filter(x => x.startsWith('phase-')).sort()) {
+    const p = join(dir, d);
+    const log = ['ts3native-full.log', 'ts3native.log'].map(f => join(p, f)).find(existsSync);
+    const ef = existsSync(join(p, 'earlyfix.txt')) ? readFileSync(join(p, 'earlyfix.txt'), 'utf8') : '';
+    const mode: Mode = (ef.match(/:true/g) ?? []).length >= 5 ? 'on' : 'off';
+    const at = existsSync(join(p, 'autotest.txt')) ? readFileSync(join(p, 'autotest.txt'), 'utf8') : '';
+    const world = at.match(/world (.+?)\.world/)?.[1] ?? '';
+    if (log) { const t = readFileSync(log, 'latin1'); stamps.set(t.slice(0, t.indexOf('\n')).trim(), { run: d, mode, world }); bk.log(t, d, mode, world, ours); }
+    const se = join(p, 'scripterrors');
+    if (existsSync(se)) for (const f of readdirSync(se).filter(x => /^ScriptError_.*\.xml$/.test(x))) bk.xml(readFileSync(join(se, f), 'latin1'), d, mode, world, known);
+  }
+  const u = join(dir, 'userlogs');
+  if (existsSync(u)) for (const f of readdirSync(u).filter(x => x.endsWith('.log')).sort()) {
+    const t = readFileSync(join(u, f), 'latin1'), same = stamps.get(t.slice(0, t.indexOf('\n')).trim());
+    if (same) { bk.log(t, same.run, same.mode, same.world, ours); continue; }  // the same session as a phase log: that run
+    bk.log(t, 'userlogs/' + f, 'user', '', ours);
+  }
+  // test prefixes' user folders (not the player's): one run per prefix, default mode
+  for (const d of readdirSync(dir).filter(x => existsSync(join(dir, x, 'drive_c', 'users')))) {
+    for (const user of readdirSync(join(dir, d, 'drive_c', 'users'))) {
+      const ud = join(dir, d, 'drive_c', 'users', user, 'Documents', 'Electronic Arts', 'The Sims 3');
+      if (existsSync(ud)) for (const f of readdirSync(ud).filter(x => /^ScriptError_.*\.xml$/.test(x))) bk.xml(readFileSync(join(ud, f), 'latin1'), d, 'off', '', known);
+    }
+  }
+  if (userDir && existsSync(userDir)) for (const f of readdirSync(userDir).filter(x => /^ScriptError_.*\.xml$/.test(x))) bk.xml(readFileSync(join(userDir, f), 'latin1'), 'player:' + f, 'user', '', known);
+  return bk;
+}
+
+const runsCell = (r: Record<Mode, Set<string>>) => `${r.on.size} / ${r.off.size} / ${r.user.size}`;
+const topWorld = (b: Bucket) => [...b.worlds.entries()].sort((x, y) => y[1] - x[1])[0]?.[0] ?? '';
+
+export function renderBuckets(bk: Buckets): string {
+  const all = bk.sorted(), ours = all.filter(b => b.ours), ea = all.filter(b => !b.ours);
+  const row = (b: Bucket, i: number) => `| ${i + 1} | \`${b.sig.replace(/\|/g, '/')}\` | ${b.hits} | ${runsCell(b.runs)} | ${b.known ?? ''} | ${b.types.map(t => t.replace(/^.*\./, '')).join(', ') || (b.kind === 'line' ? 'switch scene' : '-')} | ${topWorld(b)} | ${impact(b)} | ${b.example} |`;
+  const head = '| # | bucket (exception @ first three EA frames) | hits | runs on / default / player | known id | sweep type | world | impact | example run |\n|---|---|---|---|---|---|---|---|---|';
+  return [`Runs scanned: ${bk.runs.on.size} fixes-on, ${bk.runs.off.size} default, ${bk.runs.user.size} player. Buckets: ${all.length} (${ours.length} ours, ${ea.length} EA or other).`,
+    `ErrorTrap correction reports with no exception (destroyed objects, removed SimDescriptions; not script errors): ${runsCell(bk.corrections)} runs.`, '',
+    `### Ours (a ts3fixes frame on top, or a ts3fixes catch-site line): fix the switch's own code`, '', head, ...ours.map(row), '',
+    `### EA and other`, '', head, ...ea.map(row)].join('\n');
+}
+
+// one interaction_sweep repro (repros.json shape) over the sweep types of up to `max` buckets, 10 minutes
+export function sweepRepro(bs: Bucket[], id: string, max = 20) {
+  const pick = bs.filter(b => b.types.length).slice(0, max), types = [...new Set(pick.flatMap(b => b.types))];
+  return { id, save: 'Baseline-SV', area: 'script-errors', switches: [] as string[],
+    note: `UNVERIFIED draft (known-script-errors.ts --sweep): interaction_sweep over the top-frame classes of ${pick.length} script-error buckets (${pick.map(b => b.sig).join('; ')}). A bucket is reproduced when its signature appears in this run's ScriptError files (known-script-errors.ts --buckets on the run).`,
+    steps: [
+      { cmd: 'interaction_sweep', args: { start: true, pack: id, types, worldDefs: false, maxMinutes: 10, secsPerRun: 4, objects: 2 }, waitS: 5 },
+      { cmd: 'interaction_sweep', args: { result: true }, waitS: 1, note: 'rows so far; then wait for the end',
+        until: { cmd: 'interaction_sweep', args: { result: true, peek: true }, all: [{ path: 'finished', equals: true }], everyS: 30, maxS: 720 } },
+    ] };
 }
 
 // only when run directly: save-matrix.ts imports this module
@@ -158,7 +326,60 @@ if (argv[0] === '--self-check') {
   assert.equal(matchKnown(msg(xml(ae, [sim + 'LoopIdle', ...simTail]), loopMsg), known)?.id, 'ea-worldquit-loopidle-no-task', 'all-EA LoopIdle stack is known');
   assert.equal(matchKnown(msg(xml(ae, idle), loopMsg.replace('0x0000000000000000', '0x48ee0034e9d68571')), known), undefined, 'a real cross-thread call (a task id, not 0) is not known');
   assert.equal(matchKnown(msg(xml(ae, idle.map(f => f.replace('NpIdleHook:', 'NpIdle:'))), loopMsg), known), undefined, 'a non-hook ts3fixes frame in the idle chain never matches');
+  // ---- buckets (docs/901 §4.3), real lines and frames from ts3-runs ----
+  const ioor = 'System.IndexOutOfRangeException', mot = 'Sims3.Gameplay.Autonomy.Sims3.Gameplay.Autonomy.';
+  const motive = [mot + 'Motive:UpdateMotiveWithDecay', mot + 'Motive:Update', mot + 'Motives:UpdateMotives', mot + 'Autonomy:Update',
+    'Sims3.Gameplay.Actors.Sims3.Gameplay.Actors.SimUpdate:Simulate', 'ScriptCore.ScriptCore.ScriptProxy:Simulate'];
+  const two = xml(ioor, motive).replace(/(\n\nLoaded Assemblies)/, `\n${ioor}: Array index is out of range.\n${motive.map((f, i) => fr(f).replace('X', String(i))).join('\n')}$1`);
+  assert.equal(parseScriptErrors(two).length, 2, 'two exceptions in one ErrorTrap file are two errors');
+  assert.deepEqual(parseScriptErrors(two)[1].frames, motive, 'each error keeps its own frames');
+  assert.equal(signature(parseScriptErrors(two)[0]).sig, 'IndexOutOfRangeException @ Motive:UpdateMotiveWithDecay < Motive:Update < Motives:UpdateMotives', 'signature = type + first three EA frames');
+  const bedRun = ['Sims3.SimIFace.Sims3.SimIFace.StateMachineClient:RequestState', 'Sims3.SimIFace.Sims3.SimIFace.StateMachineClient:RequestState',
+    'Sims3.Gameplay.Interactions.Sims3.Gameplay.Interactions.InteractionInstance:Animate', 'Sims3.Gameplay.Objects.Beds.Bed+Bed_BeReadToSleep:Run',
+    'Sims3.Gameplay.Interactions.Sims3.Gameplay.Interactions.InteractionInstance:RunInteractionWithoutCleanup', iq + 'ProcessOneInteraction', ...simTail];
+  const bs = signature({ exception: 'Sims3.SimIFace.SacsTimeoutException', message: '', frames: bedRun });
+  assert.equal(bs.sig, 'Sims3.SimIFace.SacsTimeoutException @ InteractionInstance:Animate < Bed+Bed_BeReadToSleep:Run', 'SimIFace and dispatch wrappers skipped');
+  assert.deepEqual(bs.types, ['Sims3.Gameplay.Objects.Beds.Bed'], 'sweep type = the interaction frame\'s outer class');
+  assert.equal(signature({ exception: nre, message: '', frames: [...wed.slice(0, 2), 'NRaas.NRaas.ErrorTrap:Wrap', ...wed.slice(2)] }).sig, signature({ exception: nre, message: '', frames: wed }).sig, 'an ErrorTrap wrapper frame does not change the bucket');
+  assert.equal(signature({ exception: nre, message: '', frames: hookWed }).ours, '', 'a hook pass-through over EA code is not ours');
+  assert.equal(signature({ exception: nre, message: '', frames: ['System.Collections.Generic.System.Collections.Generic.List`1:get_Item', 'Ts3Fixes.Fixes+WeddingCleanupHook:WcuThrowLog', ...hookWed.slice(1)] }).ours, 'Fixes+WeddingCleanupHook:WcuThrowLog', 'a throw in our own hook body (mscorlib frames above it) is ours');
+  const lines = [
+    'ts3fixes: sharelanes: error at ladder line: NullReferenceException: A null value was found where an object instance was required. [#0: 0x0005f callvirt   in Ts3Fixes.Fixes+LdsQueueHook:WaitForTurn (Sims3.Gameplay.Interactions.InteractionInstance,Sims3.Gameplay.Interfaces.IGameObject,Sims3.G]',
+    'ts3fixes: lineswitch: error: InvalidOperationException: Collection was modified;enumeration operation may not execute.',
+    'ts3fixes: lineswitch: error: InvalidOperationException: Collection was modified;enumeration operation may not execute.',
+    "ts3fixes: vehgetinleak: ChildTaxiBicycle 1494070229661237776 left by Emily Hamada's get-in (threw ResetException): kept (household, selected or live Sim with it); seen 1, released 0, to inventory 0, kept 1",
+    'stall watch: sim thread 964 script stack (innermost first): ScriptCore.ExceptionTrap.Notify',
+    'stall watch: sim thread 964 script stack (innermost first): ScriptCore.ExceptionTrap.ProcessObjectGuid',
+    'ts3fixes: savecleanup: stove-wall: layout report {"objects":[],"error":"McpException: objects: v at tile 3,4: the tool placed nothing"}',
+    'ts3fixes: settings on: kBuffGridInPlace, kErrorTrapSpread, kAutLive',
+  ];
+  const bk = new Buckets();
+  bk.log(lines.join('\n'), 'r1', 'on', 'Sims University', loadOurs());
+  bk.log(lines[1], 'r2', 'off', '', loadOurs());
+  bk.xml(two, 'r2', 'off', '', known);
+  const got = (re: RegExp) => bk.sorted().find(b => re.test(b.sig));
+  assert.equal(bk.map.size, 5, 'ladder, lineswitch, reset seen, stall Notify, Motive; not ProcessObjectGuid, not McpException, not settings');
+  assert.equal(got(/^ours sharelanes at ladder line NullReferenceException \[Fixes\+LdsQueueHook:WaitForTurn\]/)?.ours, 'sharelanes', 'ours line with its frame');
+  const lsw = got(/^ours lineswitch /)!;
+  assert.deepEqual([lsw.hits, lsw.runs.on.size, lsw.runs.off.size], [3, 1, 1], 'hits per line, each run once per bucket and mode');
+  assert.equal(lsw.known, 'ours-lineswitch-shared-buffer (fixed)', 'ours state from the json');
+  assert.equal(got(/^ResetException seen by ts3fixes vehgetinleak$/)?.ours, '', 'a reset seen by a report is not ours');
+  assert.ok(got(/^stall in ScriptCore\.ExceptionTrap:Notify/), 'stall sample in the report path');
+  assert.equal(got(/^IndexOutOfRangeException @ Motive/)?.hits, 2, 'both errors of the file');
+  assert.equal(got(/^IndexOutOfRangeException @ Motive/)?.known, 'ea-academic-multiplier-ioor', 'known EA entry');
+  assert.deepEqual(sweepRepro(bk.sorted().filter(b => !b.ours), 'x').steps[0].args.types, [], 'no sweep type: no sweep row');
+  assert.equal(impact(got(/^stall in/)!), 'cost', 'a stall sample only costs time');
+  assert.ok(bk.sorted().indexOf(got(/^stall in/)!) > bk.sorted().indexOf(got(/^ResetException seen/)!), 'a reset ranks above a stall of the same run count');
+  const md = renderBuckets(bk);
+  assert.ok(md.includes('### Ours') && md.indexOf('ours sharelanes') < md.indexOf('### EA'), 'ours listed apart, first');
   console.log('known-script-errors self-check: PASS');
+} else if (argv[0] === '--buckets') {
+  const opt = (k: string) => { const i = argv.indexOf(k); return i > 0 ? argv[i + 1] : undefined; };
+  const bk = scanRuns(opt('--runs') ?? join(homedir(), 'dev', 'ts3-runs'), opt('--user-dir'));
+  const md = renderBuckets(bk);
+  if (opt('--md')) writeFileSync(opt('--md')!, md + '\n'); else console.log(md);
+  if (opt('--json')) writeFileSync(opt('--json')!, JSON.stringify(bk.sorted().map(b => ({ ...b, runs: { on: [...b.runs.on], off: [...b.runs.off], user: [...b.runs.user] }, worlds: Object.fromEntries(b.worlds) })), null, 1) + '\n');
+  if (opt('--sweep')) writeFileSync(opt('--sweep')!, JSON.stringify(sweepRepro(bk.sorted().filter(b => !b.ours && !b.known), 'scripterr-sweep', Number(opt('--sweep-max') ?? 20)), null, 1) + '\n');
 } else if (argv.length) {
   const known = loadKnown();
   for (const f of argv) console.log(`${f}: ${matchKnown(readFileSync(f, 'utf8'), known)?.id ?? 'unknown'}`);

@@ -219,3 +219,5 @@ owidlehome
 #   cleanpetwait
 #   babywaitcap
 #   siblingwaitcap
+# contributor PR #897 balloondepth (docs/970 §6): built from code + log evidence, not yet run in game (forced repro balloondepth-depth-limit queued):
+#   balloondepth
