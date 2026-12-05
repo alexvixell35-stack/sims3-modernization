@@ -1515,3 +1515,5 @@ DaWorldHook.TopQHook,World,TestObjectPlacement,DoorAdjJig.cs,TopQOrig,no,no path
 DaWorldHook.TopIgnErrHook,World,TestObjectPlacement,DoorAdjJig.cs,TopIgnErrOrig,no,no path to a yield in 14 overload(s),DoorAdjJig,keep
 DaUmbrellaHook.UpHook,Umbrella,RouteToUpgradeJig,DoorAdjJig.cs,UpOrig,yes,Umbrella::RouteToUpgradeJig > ScubaBuoy::AddToWorld > ScubaBuoy::StartUpStateMachine > StateMachineClient::RequestState,DoorAdjJig,"keep, stub remap (SavedStacks.cs)"
 DaKickHook.KickHook,SocialJigTwoPersonHorseKick,PlaceJig,DoorAdjJig.cs,KickOrig,yes,SocialJigTwoPersonHorseKick::PlaceJig > ScubaBuoy::AddToWorld > ScubaBuoy::StartUpStateMachine > StateMachineClient::RequestState,DoorAdjJig,"keep, stub remap (SavedStacks.cs)"
+ShoreMemoHook.FindHook,World,FindPlacesOnShoreline,ShoreMemo.cs,FindOrig,no,no path to a yield in 2 overload(s),ShoreMemo,keep
+ServiceWarmHook.AddHook,Service,CheckIfSimShouldBeAddedToPool,ServiceWarm.cs,AddOrig,yes,Service::CheckIfSimShouldBeAddedToPool > GrimReaper::CreateNewNPCForPool > .. 4 .. > Simulator::Sleep,ServiceWarm,"keep, stub remap (SavedStacks.cs)"
