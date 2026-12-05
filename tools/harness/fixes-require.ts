@@ -93,6 +93,13 @@ export function flatDelta(a: any, b: any): Record<string, number> {
   return out;
 }
 
+// a job that reloaded the game mid-run: each game's flatDelta, added up; `@` and `*Ready` keys are after values, the last game's
+export function sumDeltas(ds: Record<string, number>[]): Record<string, number> {
+  const out: Record<string, number> = {};
+  for (const d of ds) for (const [k, v] of Object.entries(d)) out[k] = k.startsWith('@') || /Ready$/.test(k) ? v : (out[k] ?? 0) + v;
+  return out;
+}
+
 // Repro steps native_mark / native_check {name?, require, untilS?} (docs/202 §6): the /native delta over a window inside one repro, e.g.
 // only while Build/Buy runs (whole-job nativeRequire also counts the live-mode minutes). A failed rule fails the step, so
 // profile-world.ts fails the job. Marks are per name ('' when none is given). untilS: poll once a second until the rules hold,
