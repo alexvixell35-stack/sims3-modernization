@@ -51,11 +51,13 @@ namespace Ts3Fixes
         static readonly Dictionary<ulong, Vector3> sFt4Pos = new Dictionary<ulong, Vector3>();
         static readonly Dictionary<ulong, long> sFt4Tried = new Dictionary<ulong, long>();  // id -> park episode already refused (counted once)
         static readonly List<SimDescription> sFt4Due = new List<SimDescription>();
-        static int sFt4Lines, sFt4Force, sFt4Flushes, sFt4OffHome, sFt4Fallback;
+        static int sFt4Lines, sFt4Force, sFt4Flushes, sFt4OffHome, sFt4Fallback, sFt4CarLines;
+        static readonly Dictionary<ulong, Sims3.Gameplay.Objects.Vehicles.Vehicle> sFt4Car = new Dictionary<ulong, Sims3.Gameplay.Objects.Vehicles.Vehicle>();  // id -> reserved vehicle taken off the Sim at the demote
         static FieldInfo sFt4DescF;
 
         static bool Ft4On() { return ShortcutOn("farsimt4") && FsoLive() && ShortcutOn("farhold"); }
-        static bool Ft4AgeOk(SimDescription d) { return d != null && d.IsHuman && (d.Age == CASAgeGenderFlags.YoungAdult || d.Age == CASAgeGenderFlags.Adult); }
+        // Not a plumbot: Sim.Dispose runs TraitChipManager.CleanupTraitChips, which destroys every installed chip [verified, decompiled].
+        static bool Ft4AgeOk(SimDescription d) { return d != null && d.IsHuman && !d.IsEP11Bot && (d.Age == CASAgeGenderFlags.YoungAdult || d.Age == CASAgeGenderFlags.Adult); }
         static bool Ft4CareerOk(SimDescription d) { return !(d.Occupation is Medical) && !(d.Occupation is LawEnforcement); }
         static FieldInfo Ft4DescField() { return sFt4DescF ?? (sFt4DescF = typeof(Sim.Placeholder).GetField("mSimDescription", BindingFlags.Instance | BindingFlags.NonPublic)); }
 
@@ -92,6 +94,19 @@ namespace Ts3Fixes
             {
                 Sim.Placeholder p;
                 if (sFt4Ph.TryGetValue(id, out p) && p != null && !p.HasBeenDestroyed) { try { p.Destroy(); } catch (Exception) { } }
+                // The reserved vehicle taken off the Sim at the demote (Ft4Demote) goes back to the Sim the description has now.
+                Sims3.Gameplay.Objects.Vehicles.Vehicle car;
+                SimDescription d;
+                if (sFt4Car.TryGetValue(id, out car))
+                {
+                    sFt4Car.Remove(id);
+                    try
+                    {
+                        Sim s = sFt4Desc.TryGetValue(id, out d) && d != null ? d.CreatedSim : null;
+                        if (s != null && T4.CarBack(car != null, car != null && !car.HasBeenDestroyed, s.GetReservedVehicle() != null)) s.SetReservedVehicle(car);
+                    }
+                    catch (Exception) { sFt4.Errors++; }
+                }
                 sFt4Ph.Remove(id); sFt4Desc.Remove(id); sFt4Pos.Remove(id);
             }
         }
@@ -227,6 +242,17 @@ namespace Ts3Fixes
                 sFt4Desc[id] = d; sFt4Ph[id] = p; sFt4Pos[id] = s.Position;
                 Fp.Drop(id, FpOpsFor(s)); sFpSims.Remove(id);  // unhide, SimUpdate back, FS-8 row released while the object id is valid
                 sFt4.Held(id, now);
+                // EA's Sim.Dispose hands the Sim's reserved vehicle to OnReservingSimDisposed: an owned car, bike or boat is parked
+                // on the home lot or, with no free space, sold: SellBase pays the ACTIVE household and destroys it [verified,
+                // decompiled]. 2026-12-05 (fs17-fs18-1204b): two held cars were lost. The reservation leaves the Sim first; Forget
+                // puts it back on the rebuilt Sim.
+                Sims3.Gameplay.Objects.Vehicles.Vehicle car = s.GetReservedVehicle();
+                if (car != null)
+                {
+                    sFt4Car[id] = car;
+                    s.SetReservedVehicle(null);
+                    if (sFt4CarLines++ < kFt4LogCap) DiagLine("farsimt4: reserved vehicle " + car.GetType().Name + " of " + id + " taken off the Sim before its dispose");
+                }
                 s.Destroy();  // the parked task's finally (FpAbandon) finds nothing parked; FsGonePoll drops the record (T24)
                 if (sFt4Force > 0) sFt4Force--;
                 if (sFt4Lines++ < kFt4LogCap) ShortcutLog("farsimt4: " + d.FullName + " is a placeholder on the home lot (T4)");
