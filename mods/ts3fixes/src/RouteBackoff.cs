@@ -57,15 +57,22 @@ namespace Ts3Fixes
             // marked: this plan carries unseenfbplan's cut mark (an argument, not a static: UfPre's holds sleep before they plan)
             RoutePlanResult PlanBackoff(bool marked = false)
             {
-                int[] c = PatchCounters();
-                c[24]++;
+                Sims3.Gameplay.Actors.Sim sim;
+                RoutePlanResult r;
+                if (PlanBackoffPre(marked, out sim, out r)) return r;
+                return sim != null && ShortcutOn("failrepeat") ? PlanFailRepeat(sim) : PlanBackoffBody(sim);
+            }
+
+            // PlanBackoff's prelude, returns before the plan runs (UfPlan inlines PlanBackoff with it: one interpreter frame less
+            // above the original Plan, issue #92). true = r answers the plan.
+            bool PlanBackoffPre(bool marked, out Sims3.Gameplay.Actors.Sim sim, out RoutePlanResult r)
+            {
+                r = default(RoutePlanResult);
+                PatchCounters()[24]++;
                 IScriptProxy proxy = Follower;
-                Sims3.Gameplay.Actors.Sim sim = proxy != null ? proxy.Target as Sims3.Gameplay.Actors.Sim : null;
+                sim = proxy != null ? proxy.Target as Sims3.Gameplay.Actors.Sim : null;
                 if (sim != null && ShortcutOn("unseenboat")) UbTrip(sim, marked);  // docs/248: the plan below runs from where it leaves the Sim
-                RoutePlanResult ubl;
-                if (sim != null && ShortcutOn("unseenboatland") && UblLand(sim, out ubl)) return ubl;  // docs/687: land first when no boat trip is much shorter
-                if (ShortcutOn("failrepeat") && sim != null) return PlanFailRepeat(sim);
-                return PlanBackoffBody(sim);
+                return sim != null && ShortcutOn("unseenboatland") && UblLand(sim, out r);  // docs/687: land first when no boat trip is much shorter
             }
 
             // docs/163 §4: the same Sim asking the same failing plan again right after the last one returned (the shape of the
@@ -376,21 +383,7 @@ namespace Ts3Fixes
                 r = LfsAfterPlan(1, Vector3.Invalid, r);  // ladderfootshoo (LadderFoot.cs, docs/183 §9), off by default
                 return BuAfterPlan(this, 1, r);  // blockeduse's way out (BlockedUse.cs, docs/686 §10), off by default
             }
-            RoutePlanResult ReplanAsync()
-            {
-                DoorMirror.SyncRoute(this, Vector3.Invalid);
-                bool pre = false;
-                if (!AsyncKindStart(1, Vector3.Origin, ref pre)) { RoutePlanResult d; int ts = UfSyncStart(); if (!GvuDefer(1, out d)) d = ReplanOrig(); UfSyncEnd(ts); return d; }
-                try
-                {
-                    AsyncWait();
-                    List<Door> doors = pre ? PrePlanCbCore.Snapshot(LockedDoors()) : null;
-                    RoutePlanResult r = ReplanOrig();
-                    RestoreDoors(doors);
-                    return r;
-                }
-                finally { GetOption2(kAsyncCancel); }
-            }
+            // (ReplanAsync, its only caller's plan: inlined in UfPlan, issue #92)
             public RoutePlanResult ReplanOrig() { return default(RoutePlanResult); }
 
             public RoutePlanResult PlanFromPointHook(Vector3 startPosition)
@@ -422,27 +415,26 @@ namespace Ts3Fixes
                 // t_fbCapUs = ufUs whatever its tag); a cut check answers no verdict (SpotVerdict null, not cached)
                 bool spotMark = SpotCutMark() && UfSend(1);
                 if (spotMark) PatchCounters()[3803]++;
-                try { return PlanFromPointAsyncBody(startPosition, ref pre); }
+                try  // the former PlanFromPointAsyncBody, inlined: one interpreter frame less above the original (issue #92)
+                {
+                    if (!AsyncKindStart(2, startPosition, ref pre))
+                    {
+                        // docs/635 spotbusydefer: a spotasync check whose tagged START was refused (the worker holds the routing lock
+                        // for another job) answers "no verdict now" instead of a sync plan that waits on that lock on the sim thread
+                        if (SpotBusyDeferNow() || WdBusyDeferNow()) return FailFast(RoutePlanResultType.FailedBecauseNoPathToDestination);
+                        RoutePlanResult d; int ts = UfSyncStart(); if (!GvuDefer(2, out d)) d = PlanFromPointOrig(startPosition); UfSyncEnd(ts); return d;
+                    }
+                    try
+                    {
+                        AsyncWait();
+                        List<Door> doors = pre ? PrePlanCbCore.Snapshot(LockedDoors()) : null;
+                        RoutePlanResult r = PlanFromPointOrig(startPosition);
+                        RestoreDoors(doors);
+                        return r;
+                    }
+                    finally { GetOption2(kAsyncCancel); }
+                }
                 finally { if (spotMark && UfSend(2)) SpotCutNote(); }
-            }
-            RoutePlanResult PlanFromPointAsyncBody(Vector3 startPosition, ref bool pre)
-            {
-                if (!AsyncKindStart(2, startPosition, ref pre))
-                {
-                    // docs/635 spotbusydefer: a spotasync check whose tagged START was refused (the worker holds the routing lock
-                    // for another job) answers "no verdict now" instead of a sync plan that waits on that lock on the sim thread
-                    if (SpotBusyDeferNow() || WdBusyDeferNow()) return FailFast(RoutePlanResultType.FailedBecauseNoPathToDestination);
-                    RoutePlanResult d; int ts = UfSyncStart(); if (!GvuDefer(2, out d)) d = PlanFromPointOrig(startPosition); UfSyncEnd(ts); return d;
-                }
-                try
-                {
-                    AsyncWait();
-                    List<Door> doors = pre ? PrePlanCbCore.Snapshot(LockedDoors()) : null;
-                    RoutePlanResult r = PlanFromPointOrig(startPosition);
-                    RestoreDoors(doors);
-                    return r;
-                }
-                finally { GetOption2(kAsyncCancel); }
             }
             public RoutePlanResult PlanFromPointOrig(Vector3 startPosition) { return default(RoutePlanResult); }
 
