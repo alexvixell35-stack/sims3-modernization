@@ -180,3 +180,5 @@
 #   autonomyfailcooldownhh
 # autonomyfailcooldownimm (fix/plan-loops-1204, 2026-12-05): NPC mop and pet puddle follow-ups count on the offer, default off, NOT RUN (queue plan-loops-1204b):
 #   autonomyfailcooldownimm
+# routefailflagfix (fix/plan-loops-1204, 2026-12-05): the watchdog's failed-plan count and mopunreachable's skip after EA's route-fail turn / RouteFailed, default off, NOT RUN (queue plan-loops-1204c):
+#   routefailflagfix

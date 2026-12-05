@@ -169,13 +169,23 @@ namespace Ts3Fixes
         // recorded with routesrc (V7) or idlememo on.
         static readonly PlanOkMemo sPlanOk = new PlanOkMemo();
 
+        // routefailflagfix: is this plan a turn in place (goal under 1 m from the Sim)? An unknown goal is not one.
+        static bool RffTurn(Sim s, ScriptCore.Route route)
+        {
+            if (s == null || route == null) return false;
+            Vector3 goal = route.GetApproximateOriginalDestination();
+            return RouteFailFlagCore.Turn(goal != Vector3.Invalid && goal != Vector3.Origin, (goal - s.Position).Length());
+        }
+
         static void NotePlanResult(IScriptProxy follower, bool ok, ScriptCore.Route route) { NotePlanResult(follower, ok, route, false); }
         static void NotePlanResult(IScriptProxy follower, bool ok, ScriptCore.Route route, bool memo)
         {
             if (follower == null || sInOwnCheck) return;
             if (ok)
             {
-                if (sRouteFails.Count > 0) sRouteFails.Remove(follower.ObjectId.Value);
+                // routefailflagfix (RouteFailFlagCore.cs): EA's route-fail turn in place is a successful plan too; on, it keeps the count
+                bool rff = sRouteFails.Count > 0 && ShortcutOn("routefailflagfix");
+                if (sRouteFails.Count > 0 && RouteFailFlagCore.OkClears(rff, rff && RffTurn(follower.Target as Sim, route))) sRouteFails.Remove(follower.ObjectId.Value);
                 if (ShortcutOn("idlememo") || ShortcutOn("routesrc"))
                 {
                     Sim s = follower.Target as Sim;
