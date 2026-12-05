@@ -10,8 +10,8 @@
 //   watch.kind "native": PASS when the ts3native counter deltas (steps + watch.minutes) meet every watch.checks entry.
 // Steps are agent commands (place_sim, sim_go_home, do_interaction, patches {name:false}, ...), run in order.
 import { execFileSync } from 'node:child_process';
-import { readFileSync, rmSync, writeFileSync } from 'node:fs';
-import { join, resolve } from 'node:path';
+import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { dirname, join, resolve } from 'node:path';
 import { mayBeStuck } from './stuck-rule.ts';
 import { stallGuard, watchGame } from './game-alive.ts';
 import { mustMatchFail } from './fixes-require.ts';
@@ -71,6 +71,7 @@ if (set > 0) {
 }
 // tell stuck-scan.ts which Sims this repro uses, so it does not report them as new cases
 const ACTIVE = join(ROOT, 'probe-out', 'repro-active.json');
+mkdirSync(dirname(ACTIVE), { recursive: true });  // a fresh checkout has no probe-out/: ENOENT here made s2350's combo checks VOID
 writeFileSync(ACTIVE, JSON.stringify({ id: r.id, sims: [...new Set([...(r.watch?.sims ?? []), ...(r.steps ?? []).map((x: any) => x.args?.sim).filter(Boolean)])] }));
 process.on('exit', () => rmSync(ACTIVE, { force: true }));
 // counter baseline before the steps: a step can trigger the counted event itself (bp-overwatch-stuckcheck)
