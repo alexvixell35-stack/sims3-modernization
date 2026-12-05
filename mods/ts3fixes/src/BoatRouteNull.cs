@@ -14,6 +14,10 @@ namespace Ts3Fixes
     // it is the only null that method meets after GetOutOfBoat.Run has checked the posture and the boat.]
     // Fix: with a null RoutingComponent the call returns false, EA's own failure result, for every Sim (an exception becomes
     // the result EA chose for a failed plan). Counters [3982] returned false, [3983] seen with the switch off, [3984] errors.
+    // 2026-12-05: five natural off-arm hits (11-27..12-05, IP and elsewhere; ScriptError in Boat.RouteBoatToLandOnWayToPosition at
+    // IL 0x1f = route.SetOption2 on CreateRoute's null) were all NPCs seated in a destroyed boat (ObjectId 0, HasBeenDestroyed).
+    // With the switch on such a Sim is now also reset (EA's end state after its NRE), so it does not stay seated in a boat
+    // that no longer exists. A boat that still exists keeps the plain false.
     public static partial class Fixes
     {
         public class BoatRouteNullHook
@@ -30,9 +34,17 @@ namespace Ts3Fixes
                         VlLog("boatroutenull", "boatroutenull: " + a.FullName + " (" + (IsPlayerSim(a) ? "household" : "npc") + ") seated in " + b.GetType().Name
                             + " " + b.ObjectId.Value.ToString("X16") + " with no RoutingComponent: destroyed " + b.HasBeenDestroyed + ", inWorld " + b.InWorld
                             + ", driver " + (b.Driver == null ? "none" : b.Driver == a ? "self" : "other") + ", interaction " + (a.CurrentInteraction != null ? a.CurrentInteraction.GetType().Name : "none")
-                            + ", switch " + (on ? "on: returned false" : "off: EA throws"));
+                            + ", switch " + (on ? (b.HasBeenDestroyed ? "on: returned false, Sim reset" : "on: returned false") : "off: EA throws"));
                         if (!on) PatchCounters()[3983]++;
-                        else { PatchCounters()[3982]++; return false; }
+                        else
+                        {
+                            PatchCounters()[3982]++;
+                            // a destroyed boat (all hits so far, ObjectId 0): false alone leaves the Sim seated in it with no way out, and
+                            // the next GetOutOfBoat fails the same way. EA's NRE ends in ScriptProxy.Simulate's OnReset (the Sim is reset
+                            // off the boat); ask that reset here, without the script error (BoatGetOutDiag.cs does the same for its guard).
+                            if (b.HasBeenDestroyed) a.SetObjectToReset();
+                            return false;
+                        }
                     }
                 }
                 catch (Exception) { PatchCounters()[3984]++; }
