@@ -40,8 +40,10 @@ static DWORD WINAPI NatCrModThread(LPVOID p) {
     return 0;
 }
 static void TestNatCrModOf() {
-    const DWORD mods[3] = {(DWORD)(uintptr_t)GetModuleHandleW(L"kernel32.dll") + 0x1000, (DWORD)(uintptr_t)GetModuleHandleW(L"ntdll.dll") + 0x1000,
-                           (DWORD)(uintptr_t)GetModuleHandleW(NULL) + 0x1000};
+    // the module bases (the header page is always a committed image page): base + 0x1000 is reserved, not committed, where a
+    // DLL's sections are 64 KB aligned (Windows 11 and the CI runner's kernel32), and CrModOf rightly returns NULL there
+    const DWORD mods[3] = {(DWORD)(uintptr_t)GetModuleHandleW(L"kernel32.dll"), (DWORD)(uintptr_t)GetModuleHandleW(L"ntdll.dll"),
+                           (DWORD)(uintptr_t)GetModuleHandleW(NULL)};
     g_natMods = mods;
     memset(g_crMods, 0, sizeof(g_crMods)), g_crModN = 0;
     HANDLE th[8];
