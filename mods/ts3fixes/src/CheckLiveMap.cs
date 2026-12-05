@@ -98,6 +98,8 @@ namespace Ts3Fixes
                 case "caneearly": return EpLive(typeof(CaneEarlyOutHook), 0);
                 case "careerskillnull": return EpLive(typeof(CareerSkillNullHook), 1);
                 case "carnoroute": return EpLive(typeof(CarNoRouteHook), 1);
+                case "carpetfailmemo": return EpLive(typeof(CfmHook), 1);
+                case "carpetfailmemohh": return EpLive(typeof(CfmHook), 1);
                 case "carpoolschoolskip": return EpLive(typeof(BCsHook), 1, "sCsData", sCsData, null);
                 case "casdefaultskin": return EpLive(typeof(CasSkinHook), 1);
                 case "casfiltergrid": return EpLive(typeof(CesHook), 0, "sBilDict", sBilDict, null, "sBilDict", sBilDict, "static", "sCfgSingleton", sCfgSingleton, null, "sCfgSingleton", sCfgSingleton, "static");
@@ -275,6 +277,7 @@ namespace Ts3Fixes
                 case "horselotentry": return EpLive(typeof(E500LotEntryHook), 0);
                 case "horseranchchallenge": return EpLive(typeof(BHrHook), 1);
                 case "horsetraitscore": return EpLive(typeof(HorseTraitHook), 0, "sHtHorse", sHtHorse, null, "sHtType", sHtType, null, "sHtScore", sHtScore, 2);
+                case "hotcallcensus": return EpJoin(EpLive(typeof(HccQueryHook), 0), EpLive(typeof(HccWorldHook), 0));
                 case "hottubwoohoofx": return EpLive(typeof(HtWoohooHook), 1, "sHtFlag", sHtFlag, typeof(bool), "sHtFx", sHtFx, null);
                 case "hoursmemo": return EpLive(typeof(HoursMemoHook), 0);
                 case "hoursmemoverify": return EpLive(typeof(HoursMemoHook), 0);
@@ -384,6 +387,7 @@ namespace Ts3Fixes
                 case "overwatchresetgone": return EpLive(typeof(OverwatchResetGoneHook), 1);
                 case "owresettime": return EpJoin(EpLive(typeof(HcInstHook), 0), EpLive(typeof(HcTailHook), 0));
                 case "paparazzicooldown": return EpLive(typeof(PpcHook), 2);
+                case "paparazziradius": return EpLive(typeof(PrHook), 1, "sPrJig", sPrJig, null);
                 case "partycleanupnull": return EpLive(typeof(BPcHapHook), 1, "sPcMotives", sPcMotives, null);
                 case "partylotlistener": return EpJoin(EpLive(typeof(BPlHappenHook), 1), EpLive(typeof(BPlWaitHook), 1));
                 case "partymotive": return EpLive(typeof(PfRemoveHook), 1, "sPfMotives", sPfMotives, null);

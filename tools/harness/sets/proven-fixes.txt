@@ -223,3 +223,7 @@ owidlehome
 #   balloondepth
 # dog no-spot DogDig (PR #899): dognospot, dognospothh, default off, built, not proven in game yet:
 #   dognospot dognospothh
+# docs/960 hotcallcensus (post/hotcall-1204): read-only caller census of World_FindGoodLocation / Query_GetObjects, default off, diagnostics only:
+#   hotcallcensus
+# docs/960 (post/hotcall-1204): perf cuts of our own world queries, default off, off/on storm s1401 (perf, not EA gameplay fixes):
+#   safespotnonestop safespotradius watchdogactors horseshoeactors carpetfailmemo carpetfailmemohh paparazziradius

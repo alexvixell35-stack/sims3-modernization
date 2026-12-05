@@ -1495,3 +1495,8 @@ SwRainbowHook.Hook,OpportunitiesOnCompletionFunctions,SetOffRainbowCloudVFX,Sibl
 SwStandHook.Hook,Seesaw+Stand,Run,SiblingWaits.cs,Orig,yes,Seesaw+Stand::Run > Simulator::Sleep,siblingwaitcap (docs/958 §7.2): a sibling wait on another Sim ends on a cancel / gone Sim / own-task deadlock / cap,"keep, stub remap (SavedStacks.cs)"
 SwBlocksHook.Hook,ActivityTable.PlayWithBlocks,Run,SiblingWaits.cs,Orig,yes,ActivityTable+PlayWithBlocks::Run > Simulator::Sleep,siblingwaitcap (docs/958 §7.2): a sibling wait on another Sim ends on a cancel / gone Sim / own-task deadlock / cap,"keep, stub remap (SavedStacks.cs)"
 BdHook.ChooseHook,IdleManager,ChooseBalloon,BalloonDepth.cs,ChooseOrig,yes,IdleManager::ChooseBalloon > DreamsAndPromisesManager::GetIconsForBalloon > .. 7 .. > Simulator::Sleep,BalloonDepth,"keep, stub remap (SavedStacks.cs)"
+HccWorldHook.FglHook,ScriptCore.World,FindGoodLocation,HotCallCensus.cs,FglOrig,no,no path to a yield in 1 overload(s),HotCallCensus,keep
+HccWorldHook.FglWorldHook,ScriptCore.World,FindGoodLocationOnWorld,HotCallCensus.cs,FglWorldOrig,no,no path to a yield in 1 overload(s),HotCallCensus,keep
+HccQueryHook.GetObjectsHook,ScriptCore.Queries,GetObjects,HotCallCensus.cs,GetObjectsOrig,no,no path to a yield in 3 overload(s),HotCallCensus,keep
+CfmHook.CarpetHook,Sim.PetPlayOnCarpet,GetCarpetLocation,CarpetFailMemo.cs,CarpetOrig,no,no path to a yield in 1 overload(s),CarpetFailMemo,keep
+PrHook.RouteHook,RolePaparazzi.FollowCelebrity,RouteCloseToSim,PaparazziRadius.cs,RouteOrig,yes,RolePaparazzi+FollowCelebrity::RouteCloseToSim > ScubaBuoy::AddToWorld > ScubaBuoy::StartUpStateMachine > StateMachineClient::RequestState,PaparazziRadius,"keep, stub remap (SavedStacks.cs)"
