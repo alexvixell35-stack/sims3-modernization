@@ -306,7 +306,7 @@ namespace Ts3Fixes
         [Tunable] public static bool kFarObjApply = false;        // off (docs/358 §12, FO-7; needs kFarObjLot): a parked lot skips the due timers of food spoilage, dish dirt and trash age, and applies their FO-6 model at promote through EA's callbacks
         [Tunable] public static bool kFarObjPulseProbe = false;   // diagnostic, off (needs kFarObj): every 16th lot pulse is timed by docs/322 distance band (1885-1895)
         [Tunable] public static bool kOutfitWaitSavedCache = false;  // off (docs/358 §17): outfitwaitsaved's hourly pass walks the script-object table once per world load, then only the kept ids and the alarm managers' one-shot lists (6200-6201)
-        [Tunable] public static bool kOutfitWaitSavedCacheVerify = false;  // diagnostic, off (needs kOutfitWaitSavedCache): the cached pass also walks the table and counts tasks its set misses (6202-6203)
+        [Tunable] public static bool kOutfitWaitSavedCacheVerify = false;  // diagnostic, off (needs kOutfitWaitSavedCache): the cached pass also walks the table and judges the tasks its set misses (6202-6203, 6210-6211)
         [Tunable] public static bool kHourlySpread = false;       // off (docs/358 §17): the hourly sweep passes run one a tick in their own task, same order (6204-6205)
         [Tunable] public static bool kPartnerPullIdle = false;    // off (docs/358 §17): partnerpull's pass looks only every second fire while no wait is open (6206-6207)
         [Tunable] public static bool kAlarmQuitRemove = false;    // off (docs/358 §17.7): at world quit our 16 repeating global alarms are removed and their handles forgotten, so a starter never removes a number of the manager before (6208-6209)

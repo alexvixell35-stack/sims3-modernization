@@ -108,6 +108,40 @@ static class HourlyTest
         List<ulong> cached = c.Pass(true, out cw);
         Check(!cw && HourlyCore.Missed(c.FullWalk(), cached) == 1 && !cached.Contains(stray), "control: an AlarmOneShot outside every list is missed and verify reports it");
 
+        // docs/358 §17.8: a destroy is deferred to the tick's drain, so a task that ended in the pass's tick is off its
+        // list and still in the table. The first verify gated on the count of such ids and failed in game (52).
+        // Model: a makeover wait the rule must end (in a list), then each hour one alarm that ends in the pass's tick.
+        World d = new World();
+        bool dw;
+        ulong wait = d.Add(true, false);  // from the save: in no list, found by the load's walk
+        d.Pass(true, out dw);
+        List<ulong> prev = new List<ulong>();
+        int oldGate = 0, endMissed = 0, stale = 0, tally = 0, faults = 0;
+        for (int hour = 0; hour < 50; hour++)
+        {
+            ulong done = d.Add(true, true);
+            d.Lists.Remove(done);  // EA: destroy queued, then off the list; the table keeps it until the drain
+            List<ulong> set = d.Pass(true, out dw);
+            List<ulong> missed = HourlyCore.MissedIds(d.FullWalk(), set);
+            int e = missed.Contains(wait) ? 1 : 0, s = HourlyCore.Stale(prev, missed);  // the rule ends only the wait
+            oldGate += HourlyCore.Missed(d.FullWalk(), set);  // mutant: the old gate, any id outside the set
+            tally += missed.Count; endMissed += e; stale += s;
+            if (HourlyCore.VerifyFault(e, s)) faults++;
+            prev = missed;
+            d.Table.Remove(done);  // the next tick's drain
+        }
+        Check(!dw && tally == 50 && endMissed == 0 && stale == 0 && faults == 0, "ended tasks awaiting the drain: counted (" + tally + "), no fault (" + faults + ")");
+        Check(oldGate == 50, "mutant: the count gate of the first verify fails on the same history (" + oldGate + ")");
+
+        // controls: the two misses that matter still fail. A live task outside every list stays missed on the next pass;
+        // a task the full rule would end outside the set is an outcome miss on the first pass.
+        ulong lone = d.Add(true, false);
+        List<ulong> m1 = HourlyCore.MissedIds(d.FullWalk(), d.Pass(true, out dw));
+        List<ulong> m2 = HourlyCore.MissedIds(d.FullWalk(), d.Pass(true, out dw));
+        Check(m1.Contains(lone) && HourlyCore.Stale(prev, m1) == 0 && HourlyCore.Stale(m1, m2) == 1 && HourlyCore.VerifyFault(0, HourlyCore.Stale(m1, m2)), "control: a live task outside the set is stale on the second pass");
+        Check(HourlyCore.VerifyFault(1, 0) && !HourlyCore.VerifyFault(0, 0), "control: a task only the full rule ends is a fault at once");
+        Check(HourlyCore.Stale(new ulong[] { 1, 2 }, new ulong[] { 2, 3, 4 }) == 1 && HourlyCore.Stale(new ulong[0], new ulong[] { 5 }) == 0 && HourlyCore.MissedIds(new ulong[] { 1, 2, 3 }, new ulong[] { 2 }).Count == 2, "stale = in both miss lists");
+
         Check(HourlyCore.Start(false, false) == HourlyCore.kInline && HourlyCore.Start(false, true) == HourlyCore.kInline, "spread off: all passes in the alarm callback");
         Check(HourlyCore.Start(true, false) == HourlyCore.kSpread, "spread on: a task takes the passes");
         Check(HourlyCore.Start(true, true) == HourlyCore.kBusy, "spread on, last hour's task still going: no second task");

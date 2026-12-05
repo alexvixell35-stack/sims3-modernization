@@ -11255,9 +11255,9 @@
       "id": "fixes-6200",
       "kind": "fixes",
       "from": 6200,
-      "to": 6209,
+      "to": 6211,
       "by": "alexvixell35-stack",
-      "what": "perf/hourly-partnerpull-1205 (docs/358 §17): outfitwaitsavedcache + verify 6200-6203, hourlyspread 6204-6205, partnerpullidle 6206-6207, alarmquitremove 6208-6209 (§17.7); assigned by the coordinator, outside the contributor range, owner approval pending",
+      "what": "perf/hourly-partnerpull-1205 (docs/358 §17): outfitwaitsavedcache + verify 6200-6203, hourlyspread 6204-6205, partnerpullidle 6206-6207, alarmquitremove 6208-6209 (§17.7), outfitwaitsavedcacheverify 6210-6211 (§17.8, added 2026-12-05); assigned by the coordinator, outside the contributor range, owner approval pending",
       "at": "2026-12-05T04:00:00.000Z"
     }
   ]

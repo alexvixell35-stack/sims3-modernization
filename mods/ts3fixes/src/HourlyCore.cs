@@ -14,15 +14,30 @@ namespace Ts3Fixes
         // field was not found.
         public static bool Walk(bool cacheOn, bool walkedThisLoad, bool listFieldOk) { return !cacheOn || !walkedThisLoad || !listFieldOk; }
 
-        // outfitwaitsavedcacheverify: how many ids of a full walk the cached set does not hold (must be 0).
-        public static int Missed(IList<ulong> walk, IList<ulong> cached)
+        // outfitwaitsavedcacheverify: the ids of a full walk the cached set does not hold. Their count is information
+        // only (docs/358 §17.8). [verified, disassembly: docs/51 V-631-10; the host's task lookup 0xD74240 reads only
+        // the handle maps] Simulator.DestroyObject only queues the id, and the task stays in the script-object table
+        // until the next script tick drains the queue. EA takes a finished or cancelled AlarmOneShot off its list
+        // right after that destroy (AlarmOneShot.Simulate after OneShotFunction.Simulate's finally,
+        // InternalRemoveAlarm, RemoveOneShotIfNeeded, Dispose), so for the rest of that tick the table holds an ended
+        // task that is in no list.
+        public static List<ulong> MissedIds(IList<ulong> walk, IList<ulong> cached)
         {
             Dictionary<ulong, bool> have = new Dictionary<ulong, bool>();
             for (int i = 0; i < cached.Count; i++) have[cached[i]] = true;
-            int missed = 0;
-            for (int i = 0; i < walk.Count; i++) if (!have.ContainsKey(walk[i])) missed++;
+            List<ulong> missed = new List<ulong>();
+            for (int i = 0; i < walk.Count; i++) if (!have.ContainsKey(walk[i])) missed.Add(walk[i]);
             return missed;
         }
+        public static int Missed(IList<ulong> walk, IList<ulong> cached) { return MissedIds(walk, cached).Count; }
+
+        // Ids outside the cached set on two verified passes in a row. An ended task is gone one tick after its destroy,
+        // so such an id is a live task the cache does not reach (must be 0).
+        public static int Stale(IList<ulong> missedBefore, IList<ulong> missedNow) { return missedNow.Count - Missed(missedNow, missedBefore); }
+
+        // The misses that matter: an id the full rule would end and the cached pass does not, or a stale one. Either
+        // makes the next pass walk.
+        public static bool VerifyFault(int endMissed, int stale) { return endMissed > 0 || stale > 0; }
 
         // ---- hourlyspread ----
         // What the hourly alarm does: every pass now in the callback (off), a task that runs one pass a tick (on), or

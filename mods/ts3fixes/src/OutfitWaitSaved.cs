@@ -28,15 +28,21 @@ namespace Ts3Fixes
     // only made by a Lot. With the switch on the table is walked once per world load (the saved tasks: their ids are
     // kept, and dropped when the task ends), and a later pass looks only at those ids and at the lists of
     // AlarmManager.Global and of every lot. Each id is looked up in the table again and judged by the old rule, so the
-    // same tasks end. outfitwaitsavedcacheverify (off): the cached pass also walks the table and counts the AlarmOneShot
-    // tasks its set does not hold; one miss makes the next pass walk. Counters: [6200] cached passes, [6201] walks with
-    // the cache on, [6202] tasks seen by verify walks, [6203] of those not in the cached set (must stay 0).
+    // same tasks end. outfitwaitsavedcacheverify (off, docs/358 §17.8): the cached pass also walks the table. The
+    // AlarmOneShot tasks its set does not hold are counted as information only: a destroy is deferred to the next script
+    // tick (HourlyCore.MissedIds), so a task that ended in this tick is still in the table and already off its list.
+    // The full rule then judges those tasks too, so with verify on the pass ends what the walk would end. Two counts
+    // must stay 0 and make the next pass walk: tasks the full rule ends that the cached pass did not, and tasks outside
+    // the set on two passes in a row (live, not ended). Counters: [6200] cached passes, [6201] walks with the cache
+    // on, [6202] tasks seen by verify walks, [6203] of those not in the cached set (information), [6210] ended by the
+    // full rule only (must stay 0), [6211] outside the set two passes in a row (must stay 0).
     public static partial class Fixes
     {
-        const int kOwcCached = 6200, kOwcWalks = 6201, kOwcVerifySeen = 6202, kOwcVerifyMissed = 6203;
+        const int kOwcCached = 6200, kOwcWalks = 6201, kOwcVerifySeen = 6202, kOwcVerifyMissed = 6203, kOwcVerifyEndMissed = 6210, kOwcVerifyStale = 6211;
         static FieldInfo sOwObjHash, sOwOsfFunction, sOwcList;  // sOwcList: AlarmManager.mAlarmOneShotList
         static bool sOwSavedTried, sOwSavedThrew;
-        static int sOwSavedLines, sOwcVerifyLines;
+        static int sOwSavedLines, sOwcVerifyLines, sOwcFaultLines;
+        static List<ulong> sOwcMissedPrev = new List<ulong>();  // verify: the ids outside the set on the pass before
         static readonly List<ulong> sOwcSaved = new List<ulong>();  // AlarmOneShot ids of this load's walk
         static bool sOwcWalked;  // false again at each world load (StartErrorTrapSims)
         const string kMakeoverType = "Sims3.Gameplay.Objects.Decorations.MagicMirror+MagicalMakeover";
@@ -69,7 +75,7 @@ namespace Ts3Fixes
                 bool cache = ShortcutOn("outfitwaitsavedcache");
                 if (HourlyCore.Walk(cache, sOwcWalked, sOwcList != null))
                 {
-                    if (cache) sOwcSaved.Clear();
+                    if (cache) { sOwcSaved.Clear(); sOwcMissedPrev.Clear(); }
                     foreach (DictionaryEntry kv in tasks)
                     {
                         object t = OwTask(kv.Value);
@@ -82,8 +88,8 @@ namespace Ts3Fixes
                 else
                 {
                     List<ulong> ids = OwcCandidates(tasks);
-                    if (ShortcutOn("outfitwaitsavedcacheverify")) OwcVerify(tasks, ids);
                     foreach (ulong id in ids) OwSavedOne(id, OwTask(OwEntry(tasks, id)), hh, sel, end, who);
+                    if (ShortcutOn("outfitwaitsavedcacheverify")) OwcVerify(tasks, ids, hh, sel, end, who);
                     PatchCounters()[kOwcCached]++;
                 }
                 for (int i = 0; i < end.Count; i++)
@@ -157,20 +163,42 @@ namespace Ts3Fixes
             }
         }
 
-        static void OwcVerify(IDictionary tasks, List<ulong> ids)
+        // outfitwaitsavedcacheverify (HourlyCore.MissedIds has the proof): the rule also judges the tasks outside the
+        // cached set, so `end` is what the full walk would end.
+        static void OwcVerify(IDictionary tasks, List<ulong> ids, Sims3.Gameplay.CAS.Household hh, Sims3.Gameplay.Interfaces.IActor sel, List<ulong> end, List<string> who)
         {
             List<ulong> walk = new List<ulong>();
             foreach (DictionaryEntry kv in tasks) if (OwTask(kv.Value) != null) walk.Add((ulong)kv.Key);
-            int missed = HourlyCore.Missed(walk, ids);
+            List<ulong> missed = HourlyCore.MissedIds(walk, ids);
+            int stale = HourlyCore.Stale(sOwcMissedPrev, missed);
+            int before = end.Count;
+            foreach (ulong id in missed) OwSavedOne(id, OwTask(OwEntry(tasks, id)), hh, sel, end, who);
+            int endMissed = end.Count - before;
+            sOwcMissedPrev = missed;
             int[] c = PatchCounters();
             c[kOwcVerifySeen] += walk.Count;
-            c[kOwcVerifyMissed] += missed;
-            if (missed == 0) return;
-            sOwcWalked = false;  // the next pass walks again
-            if (sOwcVerifyLines++ < 5) ShortcutLog("outfitwaitsavedcache: verify: " + missed + " of " + walk.Count + " AlarmOneShot tasks not in the cached set of " + ids.Count);
+            c[kOwcVerifyMissed] += missed.Count;
+            c[kOwcVerifyEndMissed] += endMissed;
+            c[kOwcVerifyStale] += stale;
+            bool fault = HourlyCore.VerifyFault(endMissed, stale);
+            if (fault) sOwcWalked = false;  // the next pass walks again
+            if (missed.Count == 0 || (fault ? sOwcFaultLines++ : sOwcVerifyLines++) >= 5) return;
+            string l = "outfitwaitsavedcache: verify" + (fault ? " FAULT" : "") + ": " + missed.Count + " of " + walk.Count + " AlarmOneShot tasks not in the cached set of " + ids.Count
+                + ", full rule ends " + endMissed + " of them, " + stale + " missed on the pass before too;";
+            for (int i = 0; i < missed.Count && i < 4; i++) l += " " + OwCallback(OwTask(OwEntry(tasks, missed[i])));
+            ShortcutLog(l);
+            HcLine(l);  // ShortcutLog is a 40-line ring in memory: the first version's lines never reached ts3native.log
+        }
+
+        // The alarm callback of a task as Type.Method (code names only), for the verify line.
+        static string OwCallback(object t)
+        {
+            Delegate f = t != null ? sOwOsfFunction.GetValue(t) as Delegate : null;
+            Delegate cb = f != null ? f.Target as Delegate : null;
+            return cb != null && cb.Method != null && cb.Method.DeclaringType != null ? cb.Method.DeclaringType.Name + "." + cb.Method.Name : "?";
         }
 
         // world load (StartErrorTrapSims): the next cached pass walks the table for the tasks the save brought
-        static void OwcWorldLoad() { sOwcWalked = false; sOwcSaved.Clear(); }
+        static void OwcWorldLoad() { sOwcWalked = false; sOwcSaved.Clear(); sOwcMissedPrev.Clear(); }
     }
 }

@@ -822,8 +822,8 @@ So with the switch on the table is walked once per world load (that catches the 
 dropped when the task ends), and a later pass reads only those ids plus the lists of `AlarmManager.Global` and of every
 lot. Each id is looked up in the table again, must still be that `AlarmOneShot`, and goes through the old rule
 (`OwSavedOne`: makeover callback, actor gone, household rule), so the same tasks end and the same counters move. Not
-save data. `outfitwaitsavedcacheverify` (default off) also walks the table in a cached pass and counts the `AlarmOneShot`
-tasks the cached set lacks (6203, must stay 0; a miss makes the next pass walk).
+save data. `outfitwaitsavedcacheverify` (default off) also walks the table in a cached pass and judges the `AlarmOneShot`
+tasks the cached set lacks (§17.8: their count 6203 is information; 6210 and 6211 must stay 0).
 
 ### 17.3 Built: `hourlyspread` (default off)
 
@@ -850,7 +850,8 @@ so the grace is timed as before. A pull then comes 1.0-2.0 sim-minutes after the
 | counter | meaning |
 |---|---|
 | 6200 `hpOwcCached` / 6201 `hpOwcWalks` | cached passes / table walks with the cache on |
-| 6202 `hpOwcVerifySeen` / 6203 `hpOwcVerifyMissed` | `AlarmOneShot` tasks seen by verify walks / of those not in the cached set (must be 0) |
+| 6202 `hpOwcVerifySeen` / 6203 `hpOwcVerifyMissed` | `AlarmOneShot` tasks seen by verify walks / of those not in the cached set (information, §17.8) |
+| 6210 `hpOwcVerifyEndMissed` / 6211 `hpOwcVerifyStale` | §17.8: tasks the full rule ends that the cached pass did not / ids outside the set on two passes in a row (both must be 0) |
 | 6204 `hpSpreadRuns` / 6205 `hpSpreadBusy` | spread runs / hours left to a run still going |
 | 6206 `hpPpIdled` / 6207 `hpPpIdleScans` | PartnerPull fires that did not look / that looked, switch on |
 | 6208 `hpAqrRemoved` / 6209 `hpAqrQuits` | §17.7: our alarms removed at a world quit / world quits handled |
@@ -918,3 +919,62 @@ alarm of the loaded world ended. Where the old code ends no foreign alarm, the f
 mutants are caught: the two above double the alarms, and "remove at quit but keep the handle" still ends foreign ones.
 The model's saves hold an alarm on every second number, so its share of lossy scenarios says nothing about the game.
 Not run in the game; a forced repro (two world loads in one process, one more alarm before the starters) is open.
+
+### 17.8 Arm C failed: the verify counted ended tasks (2026-12-05)
+
+Queue `perf-hourly-1205`, arm C (BP 15 min, seed 12345): `hpOwcVerifyMissed` 52 (wanted 0) over 127 cached passes, 41
+walks and 207 tasks seen. Arms A and B passed.
+
+**Cause.** [verified: decompiled `AlarmManager`, `OneShotFunction`, `Lot`, `LotManager`, `GameObject`; `managed-callgraph.ts
+callers`; disassembly]
+- No other owner exists. `AlarmOneShot` has one `newobj` site, `AlarmManager.InvokeYieldingAlarm`, which adds it to that
+  manager's list. `AlarmManager` has one, `Lot`'s constructor (`LotManager.AddLot`: a `Lot` or the `WorldLot`).
+  `LotManager.AllLots` holds every lot and `AlarmManager.Global` is the world lot's manager. Objects and Sims add their
+  alarms to their lot's manager or to Global (`GameObject.AddAlarm`).
+- Every path that takes a task off a list destroys it first: `AlarmOneShot.Simulate` (it runs after
+  `OneShotFunction.Simulate`, whose `finally` calls `Simulator.DestroyObject`), `RemoveAlarm` (`TryDestroyIfNotStarted`),
+  `RemoveOneShotIfNeeded` (`OnReset`, `OnDispose`) and `Dispose`.
+- A destroy is deferred (docs/51 V-631-10): the id is queued and the script tick's drain takes it out of `mObjHash`
+  (`Simulator.DerefObj`). The host's task lookup `0xD74240` reads the two handle maps (and the pending-add map), not that
+  queue, so `HasBeenDestroyed` is also false until the drain.
+
+So for the rest of its tick an ended task is still in the table and in no list. The verify walked the table and counted
+it. The lists were complete; the count was the wrong test. [inferred] The 52 misses are such tasks: no line named them
+(the log loss below), and the code leaves no other class. The new verify line names the callbacks.
+
+**Outcome: none.** The rule ends only a makeover `ChangeOutfitCB` alarm whose actor is gone. An ended task is already on
+its way out; the full walk would queue its id a second time and count [2083] once more. A live makeover task is always
+in the set [verified]: `MagicalMakeover` adds the alarm with `Target.AddAlarm` (the mirror's lot manager, or Global), the
+timer does not repeat, so it has left `mTimers` before the callback starts and `OnReset` / `OnDispose` cannot find it.
+Only the end of `Simulate` or the lot's `Dispose` takes it off the list.
+
+**Change (verify only; the cached pass without verify runs the same code).**
+- [6203] is information.
+- The rule now also judges the tasks outside the set and ends what it would end, so with verify on the pass does what
+  the full walk does. [6210] `hpOwcVerifyEndMissed` counts those ends: must be 0.
+- [6211] `hpOwcVerifyStale` counts ids outside the set on two verified passes in a row. An ended task is gone one tick
+  later, so such an id is a live task the cache does not reach: must be 0.
+- Either one makes the next pass walk. A count miss alone no longer does (arm C walked 40 times for nothing).
+- The line goes to ts3native.log through `HcLine`, with the callbacks of up to four missed tasks.
+
+Limits: [6210] also counts a makeover task with a gone actor that ended in the pass's own tick (harmless). [6211]
+cannot see a live task outside the set that ends within the hour.
+
+**Log loss.** `ShortcutLog` writes to `ts3fixes.recent`, a ring of 40 lines in memory. Only the agent's patch status
+returns it; it never reaches ts3native.log, and trip shortcuts fill it in seconds. The verify lines went there. 38 other
+`ShortcutLog` calls with a switch prefix (28 switches, 23 files, among them `vacexport`, `vacstoreguard`, `ageupswap`,
+`outfitwaitsaved`) have the same limit; lines for ts3native.log need `DiagLine` / `HcLine`. Not changed here.
+
+**Same blind spot elsewhere.**
+- `hourlyspread`: no cache. It trusts a flag (`sHourlyRunning`) and not the task; the flag is cleared in the task's
+  `finally` and at world load. No hit.
+- `partnerpullidle`: its set is its own scan of `LotManager.Actors`, every second fire; no manager list. No hit.
+- `mObjHash` has no other reader in ts3fixes.
+- Passes that read `mTimers` / `mGameObjectIndex` (`DeadRefs.cs`, `SimResetAlarms.cs`, `BuffSharedState.cs`,
+  `FightOrphan.cs`, `SandwichAlarm.cs`, `UpgradeFailAlarm.cs`) cannot see a running callback of a timer that does not
+  repeat, for the reason above; the first three read Global only (where EA puts a Sim's alarms). Leads, not checked.
+
+Self-check `tools/selftest/hourly`: 50 hours with one task ended in the pass's tick give 50 count misses and no fault;
+the first verify's gate (the mutant) fails on the same history; a live task outside every list is stale on the second
+pass. Queue `perf-hourly-1205b.json`: arm C only, set `game-copy/perf-1205/` rebuilt (the old packages are
+`*.pre-owcfix`). NOT RUN.
