@@ -824,6 +824,8 @@ namespace Ts3Fixes
         // [4040-4043] boatexitbusy (BoatExitBusy.cs): boat exit requests RequestState is certain to throw on (Boat.GetOutOntoLand): skipped on a busy machine / on a disposed machine / seen with the switch off (EA throws) / guard errors.
         // [2756-2757] sitonsimseat (SitOnSimSeat.cs): SitOnSim.Run ended as false on a seat posture with no Seat / seen with the switch off (EA throws).
         // [2758-2759] snowcatchnosm (SnowCatchNoSm.cs): fight catchers with no state machine that quit without the two clips / seen with the switch off (EA throws).
+        // [4044-4045] chessstage (ChessStage.cs): autonomous chess games whose timed stage was started / seen unstarted with the switch off.
+        // [4049-4051] chessstage (ChessStage.cs): started games still playing at their stage end, given StageComplete / already over by then / of the first, waiting on the other player.
         // [2039-2040] carnoroute (CarNoRoute.cs, issue #166 build 33, docs/513): car drives with no car routing component, returned false.
         // [2031-2032] convturn (ConvTurn.cs, issue #166 build 19, docs/509): stuck conversation turns seen by a scoring call, turns taken.
         // [2041-2042] npcdriverpool (NpcDriverPool.cs, issue #166 build 37, docs/514): bad pooled driver descriptions EA would hand out, dropped.
@@ -2863,6 +2865,7 @@ namespace Ts3Fixes
                 case "boatexitbusy": return Instantiator.kBoatExitBusy;
                 case "sitonsimseat": return Instantiator.kSitOnSimSeat;
                 case "snowcatchnosm": return Instantiator.kSnowCatchNoSm;
+                case "chessstage": return Instantiator.kChessStage;
                 case "petharvestvfx": return Instantiator.kPetHarvestVfx;
                 case "displaycasereset": return Instantiator.kDisplayCaseReset;
                 case "suatgradebonus": return Instantiator.kSuatGradeBonus;

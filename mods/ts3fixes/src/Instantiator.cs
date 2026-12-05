@@ -832,6 +832,7 @@ namespace Ts3Fixes
         [Tunable] public static bool kBoatExitBusy = false;     // off by default (2026-12-03): a boat passenger whose seat state machine is busy or disposed is taken out without the exit request instead of a SacsErrorException on the route leader's task (BoatExitBusy.cs)
         [Tunable] public static bool kSitOnSimSeat = false;     // off by default (2026-12-03): a pet's Sit On Sim whose Sim moved to a chair with no Seat ends as false instead of a NullReferenceException in Run (SitOnSimSeat.cs)
         [Tunable] public static bool kSnowCatchNoSm = false;    // off by default (2026-12-03): a snowball / water balloon fight catcher with no state machine quits the fight without the two clips instead of a NullReferenceException (SnowCatchNoSm.cs)
+        [Tunable] public static bool kChessStage = false;      // off by default (2026-12-03): an autonomous chess game starts its 3-hour timed stage, which EA sets up and never starts, so EA's own StageComplete end comes (ChessStage.cs)
         [Tunable] public static bool kPetHarvestVfx = true;    // petharvestvfx (B13 §17, docs/593 H1): a pet eating from a harvest plant stops its eating effect
         [Tunable] public static bool kSuatGradeBonus = true;    // suatgradebonus (docs/587 EP1 §2): SUAT grade bonus indexed best-first on both paths (GPA order inverted, school A skipped)
         [Tunable] public static bool kCatToyPickerRel = true;    // cattoypickerrel (docs/587 EP1 §17): cat wall dancer Play With lists Sims with no relationship at the shipped -10 threshold

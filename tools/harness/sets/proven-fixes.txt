@@ -194,3 +194,5 @@
 #   boatexitbusy sitonsimseat snowcatchnosm
 # household autonomy route-failure cooldown (PR #846): autonomyfailcooldownhh, default off, built, not proven in game yet:
 #   autonomyfailcooldownhh
+# chess games EA never ends (PR #847): chessstage, default off, built, not proven in game yet:
+#   chessstage

@@ -745,6 +745,7 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
     <kBoatExitBusy value="False" />
     <kSitOnSimSeat value="False" />
     <kSnowCatchNoSm value="False" />
+    <kChessStage value="False" />
     <kPetHarvestVfx value="True" />
     <kSuatGradeBonus value="True" />
     <kCatToyPickerRel value="True" />

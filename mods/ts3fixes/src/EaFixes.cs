@@ -151,6 +151,7 @@ namespace Ts3Fixes
             ApplyBoatExitBusy();  // BoatExitBusy.cs (default off)
             ApplySitOnSimSeat();  // SitOnSimSeat.cs (default off)
             ApplySnowCatchNoSm();  // SnowCatchNoSm.cs (default off)
+            ApplyChessStage();  // ChessStage.cs (default off)
         }
 
         // ---- ageupkeepoutfits (#100) ----
