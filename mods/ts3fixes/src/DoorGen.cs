@@ -246,6 +246,12 @@ namespace Ts3Fixes
         // (docs/674 §9; native/ts3native/doorshare-core.h DsSrcScope). No PatchCounters slot: ts3native counts them by source.
         static void DoorGenBump(int src, ulong id)
         {
+            if (sSbm.Count > 0) SbmChangeAnywhere();  // replanmemo / simblockmemo (SimBlockMemo.cs, docs/977 §7): a door input changed
+            DoorGenBumpNative(src, id);
+        }
+
+        static void DoorGenBumpNative(int src, ulong id)
+        {
             if (!sDoorGenOn) return;
             try { DiagSend(kDoorGenOp, id != 0 ? DoorShareCore.IdHash(id) : 0u, (ushort)(DoorShareCore.kSrcOpBase + src)); } catch (Exception) { }  // hi 1 / 2 are DoorGenHold's
         }
@@ -253,24 +259,27 @@ namespace Ts3Fixes
         // docs/585 §9: op 36 hi 5 / 6 / 7 = HouseholdSimChanged / PetPool.UpdateSimDescriptionId / PetPool.Copy ran (native counts only)
         static void DoorGenWriter(ushort hi)
         {
+            if (sSbm.Count > 0) SbmChangeAnywhere();
             if (!sDoorGenOn) return;
             try { DiagSend(kDoorGenOp, 0u, hi); } catch (Exception) { }
         }
 
         static void DoorGenBumpDoor(int src, object door)
         {
+            SbmChangeDoor(door);  // replanmemo / simblockmemo: a change at this door's place
             if (!sDoorGenOn) return;
             ulong id = 0;
             try { id = ((CommonDoor)door).ObjectId.Value; } catch (Exception) { }
-            DoorGenBump(id != 0 ? src : DoorShareCore.kSrcUnknown, id);  // no id: every row goes
+            DoorGenBumpNative(id != 0 ? src : DoorShareCore.kSrcUnknown, id);  // no id: every row goes
         }
 
         static void DoorGenBumpLot(int src, object lot)
         {
+            if (sSbm.Count > 0) SbmChangeAnywhere();  // replanmemo / simblockmemo: a lot-wide door rule changed
             if (!sDoorGenOn) return;
             ulong id = 0;
             try { id = ((Lot)lot).LotId; } catch (Exception) { }
-            DoorGenBump(id != 0 ? src : DoorShareCore.kSrcUnknown, id);
+            DoorGenBumpNative(id != 0 ? src : DoorShareCore.kSrcUnknown, id);
         }
 
         static void DoorGenSend(uint lo)

@@ -357,6 +357,7 @@ namespace Ts3Fixes
             public static void PlaceHook(IGameObject gameObject, ObjectGuid objectId)
             {
                 ExOnLotEvent();
+                if (sSbm.Count > 0) SbmChangeObject(objectId.Value);  // replanmemo / simblockmemo (SimBlockMemo.cs, docs/977 §7)
                 PlaceOrig(gameObject, objectId);
                 if (!sElSubscribed || gameObject == null) return;
                 try { PatchCounters()[cEl + 8]++; sEl.Bump(gameObject.InternalLotCurrent, -1, Simulator.TicksElapsed()); }
@@ -366,6 +367,7 @@ namespace Ts3Fixes
             public static void ExitHook()
             {
                 ExitOrig();
+                if (sSbm.Count > 0) SbmChangeAnywhere();  // replanmemo / simblockmemo: build/buy may have moved walls, doors, objects
                 if (!sElSubscribed) return;
                 sEl.Clear();
                 PatchCounters()[cEl + 9]++;

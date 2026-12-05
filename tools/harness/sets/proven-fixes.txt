@@ -188,6 +188,8 @@ owidlehome
 #   taxiwarm shorememo shorememoverify servicewarm servicechurnlog
 # contributor PR #798 privacyshoo privacyshoohh privacyshoolog: default off at the 2026-12-03 import (ABBA measured only the household arm; the NPC arm had nothing to act on; log is diagnostics):
 #   privacyshoo privacyshoohh privacyshoolog
+# post/rcong-1204 simblockmemo replanmemo simdetour (docs/977): built from code + run logs, not yet run in game; default off:
+#   simblockmemo simblockmemohh replanmemo replanmemohh simdetour simdetourhh simdetourlog
 # contributor PR #799 castfill: moved to default ON at the 2026-12-03 import (Create a Style pattern bins 5-8x faster, measured s718/s719), so no longer listed
 # castquick castcolornow (CastFill.cs, docs/930): default off, Create a Style 25 ms fill budget + finished colour pick applied at once (measured, not player-proven):
 #   castquick castcolornow

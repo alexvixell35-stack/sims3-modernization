@@ -1981,7 +1981,7 @@ namespace Ts3Fixes
         // [6420-6426] sibhits (SibHits.cs, docs/967): tv earlier disc listener removed / household TV skipped (hh off) / errors, fryer other-target
         // event skipped / household skipped (hh off) / errors, lineswitchaio future-bath waits tracked,
         // weatherstonestuck stones freed / household skipped / errors, fertilitybuff granted / removed at own offspring / had it / errors / records dropped; 6435-6459 spare
-        const int kCounterSlots = 6540;  // 6500-6539 post/sweep2-1204 (boatgone 6500-6504, docs/974); 5220-5227 rhimportcache (#819, docs/692); 5310-5319 dnpsubjzero (#832, docs/695); 5124-5127, 5140-5141 owresethidden (#806, below 5260), 5128-5139 rhexitshare (#805); 5260: followveh 5250-5259 (post/followveh-1202); 4960 from #752 (nextplan 4940-4959); 5110: doorseat 4980-4999, sinkfree 5000-5019 and 5080-5089, seatclash 5020-5039, fridgeshare 5040-5059, mopclaim 5060-5079, familybath 5090-5099, cleandefer 5100-5109 (other branches)
+        const int kCounterSlots = 6580;  // 6540-6579 simblockmemo / simdetour (post/rcong-1204, docs/977); 5220-5227 rhimportcache (#819, docs/692); 5310-5319 dnpsubjzero (#832, docs/695); 5124-5127, 5140-5141 owresethidden (#806, below 5260), 5128-5139 rhexitshare (#805); 5260: followveh 5250-5259 (post/followveh-1202); 4960 from #752 (nextplan 4940-4959); 5110: doorseat 4980-4999, sinkfree 5000-5019 and 5080-5089, seatclash 5020-5039, fridgeshare 5040-5059, mopclaim 5060-5079, familybath 5090-5099, cleandefer 5100-5109 (other branches)
         // [5090-5099] familybath (FamilyBath.cs, docs/686 ยง44; reserved 2026-11-27): household members let in / would / joined Sim accepted /
         // modest / not family / door locked by the player / let in on screen / errors / lines / planner asks answered open.
         // [4590-4595] readwalk (ReadWalk.cs, docs/686 ยง22): walks to the sit slot instead of the 3-5 m walk / while the child gets in / would, off /
@@ -2767,6 +2767,13 @@ namespace Ts3Fixes
                 case "privacyshoo": return Instantiator.kPrivacyShoo;  // PrivacyShoo.cs (docs/686 ง49), EA bug fix, NPC shooers, off
                 case "privacyshoohh": return Instantiator.kPrivacyShooHousehold;  // PrivacyShoo.cs, household and selected shooers too, off
                 case "privacyshoolog": return Instantiator.kPrivacyShooLog;  // PrivacyShoo.cs, one line per room clearing, off
+                case "simblockmemo": return Instantiator.kSimBlockMemo;  // SimBlockMemo.cs (docs/977 ง2), people-blocked replans with nothing moved answered from the last failure, NPC walkers, off
+                case "simblockmemohh": return Instantiator.kSimBlockMemoHousehold;  // SimBlockMemo.cs, household and selected walkers, off
+                case "replanmemo": return Instantiator.kReplanMemo;  // SimBlockMemo.cs (docs/977 ง7), failed replans with nothing changed near the walker or goal answered from the last failure, NPC walkers, off
+                case "replanmemohh": return Instantiator.kReplanMemoHousehold;  // SimBlockMemo.cs, household and selected walkers, off
+                case "simdetour": return Instantiator.kSimDetour;  // SimDetour.cs (docs/977 ง3), the route kept instead of a long detour round standing Sims, NPC walkers, off
+                case "simdetourhh": return Instantiator.kSimDetourHousehold;  // SimDetour.cs, household and selected walkers, off
+                case "simdetourlog": return Instantiator.kSimDetourLog;  // SimDetour.cs, one line per long detour, off
                 case "fridgeline": return Instantiator.kFridgeLine;  // FridgeBusy.cs, NPCs, ON (#738)
                 case "fridgelinehh": return Instantiator.kFridgeLineHousehold;  // FridgeBusy.cs, household and selected Sims, off
                 case "fridgelinefill": return Instantiator.kFridgeLineFill;  // FridgeBusy.cs, wash hands while the line is full, off
