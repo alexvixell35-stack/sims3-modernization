@@ -231,9 +231,6 @@ namespace Ts3Fixes
             ApplyHouseholdLogic();   // docs/574 §1-3 (HouseholdLogic.cs)
             ApplyWaSkillsLogic();    // docs/574 §4-7 (WaSkillsLogic.cs)
             ApplyCareerLogic();      // docs/574 §8-9 (CareerLogic.cs)
-            ApplyBeeperEnd();        // docs/978 (Career2.cs): beeperend / beeperendhh, off by default; installed only when the package has one True; swaps Medical / LawEnforcement.EndOfBeeperEventHandler
-            ApplySkipWorkStale();    // docs/978 section 4 (Career2.cs): skipworkstale, off by default; installed only when the package has it True; swaps Career.SkippingWorkCallback
-            ApplyMedAlarmNull();     // docs/979 (Career2.cs): medalarmnull, off by default; installed only when the package has it True; swaps Medical.RemoveLotAlarm
             ApplyObjectUseLogic();   // docs/575 §2-5 (ObjectUseLogic.cs)
             ApplyBusyFlagReset();    // docs/575 §8 (BusyFlagReset.cs)
             ApplyDollHouseSlots();   // docs/575 §9 (DollHouseSlots.cs)
@@ -690,6 +687,9 @@ namespace Ts3Fixes
             ApplySickDayNoLoc();  // docs/968 (SickDayNoLoc.cs); here, not in Apply: its install reads the package tuning
             ApplyCarpoolMiss();   // docs/962 (CarpoolMiss.cs): carpoolmisshh, off by default; here (not in Apply) so the package tuning is read; swaps CarpoolManager.GetInCarpool.Run and CarpoolData.DoCarpoolPickupAndDropoff.Run
             ApplySureShotKeep();  // docs/963 (SureShotKeep.cs): sureshotkeep, off by default; here (not in Apply) so the package tuning is read; swaps CareerEventManager.CancelAllActiveEvents
+            ApplyBeeperEnd();        // docs/978 (Career2.cs): beeperend / beeperendhh, off by default; here (not in Apply) so the package tuning is read; swaps Medical / LawEnforcement.EndOfBeeperEventHandler
+            ApplySkipWorkStale();    // docs/978 section 4 (Career2.cs): skipworkstale, off by default; here (not in Apply) so the package tuning is read; swaps Career.SkippingWorkCallback
+            ApplyMedAlarmNull();     // docs/979 (Career2.cs): medalarmnull, off by default; here (not in Apply) so the package tuning is read; swaps Medical.RemoveLotAlarm
             // Last, so its hooks are the outermost of every stacked swap: a hook patched later that answers without calling its
             // original (initstacktrace's OnAddedToQueue) would cut the probe off (docs/684 �7; tools/probe-swap-order.ts checks)
             ApplyActDelay();      // ActDelay.cs (docs/684): actdelay probe, pass-through (off)
