@@ -33,6 +33,7 @@ namespace Ts3Agent
             RegisterRouteStorm(); // RouteStormHandlers.cs, docs/668
             RegisterStairTrial(); // StairTrialHandlers.cs, docs/871
             RegisterStairForce(); // StairForceHandlers.cs, forced stair layouts
+            RegisterPortalReplan(); // PortalReplanHandlers.cs, forces the ladderkeep / stairkeep replan request (docs/992, docs/696)
             RegisterSimHealth(); // SimHealthHandlers.cs: soak health census
             RegisterInteractionSweep(); // InteractionSweepHandlers.cs, docs/268
             RegisterFightOrphan(); // FightOrphanHandlers.cs, repro ip-fight-orphan
