@@ -79,9 +79,17 @@ Top callers inside the sim-CPU frames: `System.Object.GetType` 109 s (32 hitches
 
 Limits: these reports come mostly from Isla Paradiso and Sunset Valley route storms with fixes on, so route causes are
 over-represented against a calm household. The two reflection rows are few, very long hitches; one stack names our own
-`AutTuningHook.AddTuning`, so part of that time may be ours or a mod's, not EA's (brief B5 settles it).
+`AutTuningHook.AddTuning`, so part of that time may be ours or a mod's, not EA's (settled in §8.2: EA's calls, at load screens).
 
-Reading: four script-to-native calls and two reflection calls carry about 355 s of the 936 s. That is a short caller list,
+**Correction (B4 static part, §8.2) [measured]:** the two reflection rows are load-screen frames, not play hitches. All 32
+`Assembly.GetTypes` hitches (82.5 s) fall before the first `Handlers.LoadWorld` line (game start: EA's initializers walk every
+assembly); 17 of the 26 matched `Object.GetType` hitches (113.9 s) fall inside a world load (every object's `OnStartup` /
+`AddInteraction` runs `InteractionObjectPair.AddTuning`, whose EA body calls `GetType`), only 9 (6.8 s) in play. The
+`AutTuningHook` frame is our pass-through header on that same EA method; it adds no `GetType` call. `route-stutter-report.ts` now
+gives such frames the cause `load screen (startup | world load)`, and `lead-queue.ts` drops them (172 of 1,902 hitch rows).
+So the sim-CPU callers left for F4 are `World_FindGoodLocation`, `Query_GetObjects` and the cut `Route_PlanFromPoint` stacks.
+
+Reading (before the correction): four script-to-native calls and two reflection calls carry about 355 s of the 936 s. That is a short caller list,
 and docs/872 (world-loop scaling, ours under issue #841) already owns the world-scan part.
 
 ### 1.3 Bug families in the logs [measured: `lead-queue.ts` over 729 fixes-on, 171 default and 234 player logs + 11 ErrorTrap reports]
@@ -220,7 +228,7 @@ RE with tools only.
 
 Cost = wall-clock for one agent. Gain is stated against what we measured in §1.
 
-### 4.1 Lead queue with families and states (built, v1)
+### 4.1 Lead queue with families and states (built, v1; v2 in §8.1)
 
 - **What.** `tools/harness/lead-queue.ts` (this branch): the `log-issues.ts` census per run mode, bucket hygiene, 14
   families, a score that weights player logs three times, `on-only` and `player` flags, and
@@ -392,6 +400,108 @@ queue with `sibling-of`. Confirmed hits become leads for F1-F3; nothing is built
 
 Next after these: §4.6 slot spool (when two or more agents wait on the lock daily), §4.3 script-error buckets, F2 holder
 table.
+
+## 8. Results of B1 and the B4 static part (2026-12-03, no game run)
+
+### 8.1 Lead queue v2 [built, self-check; measured over the same run folder]
+
+`tools/harness/lead-queue.ts` now:
+- **Seeds states** (`--seed [--prs prs.json] [--write]`): a lead whose main name (interaction of a route / sync / hold key,
+  holder field of a dead reference) is an exact name in a `docs/registry.md` row or one of our 377 upstream PR titles gets
+  `proven` (registry row says "proven in game") or `built`, with the switch and PR as `ref`. Route leads also need the target
+  type named, or for a Sim / Lot / Terrain target a fix about routing. Hub interactions (more than 12 keys, e.g.
+  `SocialInteractionA/B`, `GoHome`) are never seeded: a fix that names them closes none of their keys. First pass: 46 rows
+  (7 proven, 39 built), in `lead-state.json`. A looser first try proposed 432, 240 of them on the social hubs.
+- **Rates and switch hints**: events per run per mode; `fixed-by?` and `suspect` per §4.2, from each run's `earlyfix.txt`,
+  switches on in exactly the same runs merged into one column, diagnostic switches (`…log`, `…time`, `…probe`, `…census`) left
+  out. 861 leads get a `fixed-by?` hint and 438 a suspect. The hints are confounded by run type: long fixes-on soaks carry
+  the same switches (`npmfuzzy`, `doorshare`, `nearestlotlazy` recur), so a hint is a reason for one repro run, not a verdict.
+  Three known pairs come out as `fixed-by?`, each with the lead named in the switch's registry row: `tpdoorrights` and the unseen
+  walk-time hold on `GoToLot` (285 / 0 / 3 runs), `agingalarmcancel` (proven) and alarm growth on `HotTub4Seated` /
+  `VisualStateChange.ChangeVisualState`, `autonomyinuseblock` (proven) and `Homework` inventory growth.
+- **Hitch leads** (kind `hitch`, family `hitch`): the per-hitch rows of the 528 `sNNN-report.md` files, one row per log and
+  time, load-screen frames dropped (§1.2 correction): 1,730 play hitches, 190 open caller keys.
+- **Static join**: `scan-queue.txt` hits whose class or method is an exact name in a lead (interaction split at `_`, hitch
+  frames as Class / Method) are attached to it as evidence and count as `hot`: 294 of 4,056.
+- **Families**: `object-use`, `npc-roam`, `rising` and `hitch` added; food, laundry and urinal words to `facility`.
+  `other` went from 796 of 6,297 keys (12.6%) to 42 of 6,721 (0.6%).
+- **Outcome log** (`--outcome '{"lead": "...", "verdict": "...", "tokens": N, "game_min": N}'`, `docs/data/lead-outcomes.jsonl`):
+  a verdict sets the lead's state; the second `no-repro` sets the new state `difficult`.
+- **Lists**: "Regression candidates" first (`on-only`, or a suspect with the fixes-on rate >= 3x the default rate), then the
+  top N open leads (`--leads 30`) with their evidence.
+
+Family table after v2 (before: §1.3):
+
+| # | Family | Keys | Open | Mentioned | Closed | Open score |
+|---|---|---|---|---|---|---|
+| 1 | dead-ref | 1,210 | 928 | 282 | 0 | 19,153 |
+| 2 | facility | 1,369 | 574 | 791 | 4 | 5,882 |
+| 3 | script-exception | 218 | 81 | 137 | 0 | 4,021 |
+| 4 | door-privacy | 580 | 233 | 343 | 4 | 3,903 |
+| 5 | engine-lock | 781 | 162 | 619 | 0 | 3,154 |
+| 6 | object-use | 517 | 208 | 298 | 11 | 2,829 |
+| 7 | social-sync | 533 | 150 | 370 | 13 | 2,517 |
+| 8 | rising | 110 | 37 | 73 | 0 | 2,186 |
+| 9 | stuck | 165 | 148 | 15 | 2 | 1,853 |
+| 10 | npc-roam | 120 | 37 | 83 | 0 | 1,651 |
+| 11 | lot-entry | 308 | 48 | 253 | 7 | 772 |
+| 12 | hitch | 422 | 190 | 232 | 0 | 679 |
+| 13 | pets | 191 | 77 | 114 | 0 | 252 |
+| 14 | other | 42 | 23 | 19 | 0 | 64 |
+
+Top 10 of the 30 open leads (all 30 with evidence: `docs/data/lead-queue-1203.md`):
+
+| # | Lead | Family | Runs on / default / player | Note |
+|---|---|---|---|---|
+| 1 | `owreset: Perform` | script-exception | 500 / 127 / 4 | the Overwatch reset; per run 0.91 on vs 1.14 default |
+| 2 | `owreset: InstantiateAtHome` | script-exception | 472 / 106 / 4 | same reset, other step |
+| 3 | held > 120 sim-min: Sleep Until Fully Rested | facility | 486 / 9 / 0 | sim_health snapshots exist mostly in fixes-on soaks: check before calling it a regression |
+| 4 | `DestinationPortalLocked: ServingContainer_CleanUp target Plate` | door-privacy | 159 / 29 / 38 | 2 static hits (reservation left on exit) |
+| 5 | package lock `0x004A94EC` | engine-lock | 213 / 21 / 26 | F6 lead |
+| 6 | held > 120 sim-min: Visit | stuck | 316 / 7 / 0 | as #3 |
+| 7 | routing-snapshot lock `0x0072BD3A` | engine-lock | 154 / 52 / 17 | lock 918 branches |
+| 8 | blocked by Sim (`SocialInteractionB`) | social-sync | 110 / 27 / 17 | F5 |
+| 9 | `leak.broadcasters.total` growth | dead-ref | 68 / 73 / 0 | 5.3 per run on vs 21.2 default |
+| 10 | held > 120 sim-min: Work out until fatigued | lot-entry | 187 / 5 / 0 | as #3 |
+
+Limits: the seed rule trades recall for precision (46 rows; most proven fixes name a hub interaction or no EA name at all);
+the switch hints are correlations; hitch reports exist almost only for fixes-on runs, so hitch leads carry no mode contrast.
+
+### 8.2 B4 static part: is the `GetType` / `GetTypes` time ours? [measured: the 528 reports and the run logs they cite]
+
+Method: each `script System.Object.GetType` / `System.Reflection.Assembly.GetTypes` hitch row of the reports (69 after
+de-duplication by log and time, 212.4 s) was found in its `ts3native-full.log`; the sim thread's stall-watch script stacks in
+its window name the managed callers; its position against `Handlers.LoadWorld` and the next `routesnap world event 7` line
+gives the phase.
+
+| Phase | `Assembly.GetTypes` | `Object.GetType` |
+|---|---|---|
+| Game start (before the first `Handlers.LoadWorld`) | 32 hitches, 82.5 s | 0 |
+| World load | 0 | 17 hitches, 113.9 s (3 of them, 21.7 s, with our `AutTuningHook` frame on the stack) |
+| Play | 0 | 9 hitches, 6.8 s (2, 1.3 s, with one of our frames) |
+| Not found in its log | 0 | 9.0 s |
+
+Callers, over every stall-watch script stack in 1,168 run logs:
+- `Assembly.GetTypes`: 5,471 samples; 5,262 bare (no frame above it), 208 EA (`PersistStatic.GameplayInitialize` 167,
+  `Autonomy.FindAllScoringFunctions` 15, `TuningControl.TuneAssemblies` 13, `StoryProgressionService.RegisterFactories` 9,
+  `DonatableComponent.CreatePrototypes` 4), 1 ours (`Fixes.GuardSweep`, the autshadow world-load mod sweep).
+- `Object.GetType`: 3,863 samples; 3,730 bare, 73 `InteractionObjectPair.TuningOrig < AutTuningHook.AddTuning`, 56 NRaas
+  `InteractionInjectorList.Perform`, 2 ours (`UfLoopNote`).
+- Bare `GetType` samples are 3.83% of all script-stack samples in the 665 logs that show autshadow frames and 4.07% in the 237
+  that do not: the hook does not add `GetType` work.
+
+Reading [verified with `ilspycmd` on `InteractionObjectPair.AddTuning`]: EA's body calls `InteractionDefinition.GetType()`
+and `mTarget.GetType()` and looks both up in its static caches. Our `AutTuningHook` (autshadow tier-2 H9, test switch
+`autt2tuning`, never on by default) swaps the method header: on the sim thread it reads one bool and calls the original body
+(`TuningOrig`); only on the autonomy worker with the switch on does it run its own cache read. So the frames that name it are
+EA's own `GetType` calls under our header, and the 9-12 s frames are world loads whose stall watch saw only the first ~0.7 s
+(8 samples). Our share of the time is the pass-through frame per `AddTuning` call while autshadow is on [inferred: well under
+1 s per load], plus the documented autshadow mod sweep at load (one 1.0 s frame, docs/128 §5.1). No fix is built: there is
+nothing of ours to cache, and the load cost is EA's.
+
+What one short run would prove (not run): a 10-min idle run with the patched `route-stutter-report.ts` shows the `GetType` /
+`GetTypes` rows only under `load screen (…)`; for the hook's own cost, the same run with autshadow off vs on and the world-load
+time from `Handlers.LoadWorld` to `routesnap world event 7` (expect equal within run-to-run noise).
 
 ## 7. What this does not claim
 
