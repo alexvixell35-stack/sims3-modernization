@@ -33,7 +33,7 @@ namespace Ts3Fixes
         const int kFa = 4870, kFa8 = 4722;
         static bool sFoApply, sFaRead;
         static MemberInfo sFaObjRef;
-        static FieldInfo sFaData;  // Timer.mData: YieldRequired => (mData & 0x40) != 0 [verified, decompiled]
+        static FieldInfo sFaData;  // Timer.mData: YieldRequired => (mData & 0x40) != 0 [verified, decompiled game assembly]
         static FieldInfo sFaHid, sFaAncient;
         static int[] sFaCls = new int[64], sFaTune = new int[64];
         static ulong[] sFaObj = new ulong[64], sFaH = new ulong[64];
@@ -45,7 +45,9 @@ namespace Ts3Fixes
             sFaObjRef = tm == null ? null : FaMember(tm, "ObjectRef");
             // not the YieldRequired property: GameSpeed78.cs swaps Timer.get_YieldRequired (AzTimerHook), and a swapped getter's
             // reflection call refuses the Timer (TargetException; farstack4b-1204c: every row refused at step 1). Its bit is read.
-            sFaData = tm == null ? null : tm.GetField("mData");
+            // private in the game's assembly (the reference DLLs show every member public): a public-only lookup finds nothing
+            // (farstack4b-1204d: read False, rows 0)
+            sFaData = tm == null ? null : tm.GetField("mData", kInstAll);
             if (sFaData != null && sFaData.FieldType != typeof(byte)) sFaData = null;
             sFaHid = typeof(AlarmHandle).GetField("mId", kInstAll);
             sFaAncient = typeof(TrashPile).GetField("kMinutesToAncient", BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic);  // null: a fresh pile is not skipped
