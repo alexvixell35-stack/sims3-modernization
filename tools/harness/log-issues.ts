@@ -21,6 +21,7 @@ import { existsSync, readdirSync, readFileSync, statSync, writeFileSync } from '
 import { homedir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { parseArgs } from 'node:util';
+import { fileURLToPath } from 'node:url';
 
 const ROOT = resolve(import.meta.dirname, '..', '..');
 export type Issue = { kind: string; key: string; token: string; count: number; ms: number; max: number; runsOn: Set<string>; runsOff: Set<string>; runsUser: Set<string>; example: string; covered?: string };
@@ -207,7 +208,9 @@ function selfCheck() {
   console.log('log-issues self-check: ok');
 }
 
-if (process.argv.includes('--self-check')) selfCheck();
+// main only when run directly: lead-queue.ts imports the census
+const isMain = !!process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url);
+if (!isMain) { /* imported */ } else if (process.argv.includes('--self-check')) selfCheck();
 else {
   const { values } = parseArgs({ options: { runs: { type: 'string' }, 'user-dir': { type: 'string' }, top: { type: 'string' }, all: { type: 'boolean' }, doc: { type: 'string' } } });
   const runsDir = values.runs ?? join(homedir(), 'dev', 'ts3-runs');
