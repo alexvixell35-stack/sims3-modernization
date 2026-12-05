@@ -187170,6 +187170,14 @@
           ]
         },
         "waitS": 1
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 1,
+        "note": "resume: the job's profile window goes on after the last step, and its sim clock guard fails a pause of ~60 s"
       }
     ],
     "cleanup": [
@@ -187538,9 +187546,12 @@
       {
         "cmd": "time",
         "args": {},
-        "waitS": 30,
+        "waitUntil": {
+          "simMinutes": 240
+        },
+        "maxS": 120,
         "optional": true,
-        "note": "far lots take FarLight"
+        "note": "far lots take FarLight; 240 sim-minutes, so the seed lands near 16:00 on Baseline-BP (load 11:53)"
       },
       {
         "cmd": "set_speed",
@@ -187569,9 +187580,12 @@
       {
         "cmd": "time",
         "args": {},
-        "waitS": 300,
+        "waitUntil": {
+          "simMinutes": 560
+        },
+        "maxS": 300,
         "optional": true,
-        "note": "the seeded lot parks; trash, dish and food timers come due while parked"
+        "note": "the seeded lot parks; trash (120 min), dish (45 min) and the first food stage (8 h) come due while parked. 560 sim-minutes ends near 01:30, before EA's 3 AM venue cleanup (LotManager.CleanUpLotsAndInventories: MagicallyCleanUp throws away food, dishes and trash on every lot that is not the active household's home); 300 s at ultra ran 48 sim hours on 2026-12-05 and the cleanup took all three seeded objects"
       },
       {
         "cmd": "set_speed",
@@ -187642,6 +187656,14 @@
           ]
         },
         "waitS": 1
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 1,
+        "note": "resume: the job's profile window goes on after the last step, and its sim clock guard fails a pause of ~60 s"
       }
     ],
     "cleanup": [
@@ -187830,6 +187852,14 @@
           ]
         },
         "waitS": 1
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 1,
+        "note": "resume: the job's profile window goes on after the last step, and its sim clock guard fails a pause of ~60 s"
       }
     ],
     "cleanup": [
@@ -188013,6 +188043,14 @@
           ]
         },
         "waitS": 1
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 1,
+        "note": "resume: the job's profile window goes on after the last step, and its sim clock guard fails a pause of ~60 s"
       }
     ],
     "cleanup": [
@@ -188205,6 +188243,14 @@
           ]
         },
         "waitS": 1
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 1,
+        "note": "resume: the job's profile window goes on after the last step, and its sim clock guard fails a pause of ~60 s"
       }
     ],
     "cleanup": [
@@ -188392,6 +188438,14 @@
           ]
         },
         "waitS": 1
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 1,
+        "note": "resume: the job's profile window goes on after the last step, and its sim clock guard fails a pause of ~60 s"
       }
     ],
     "cleanup": [
@@ -188559,6 +188613,14 @@
           ]
         },
         "waitS": 1
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 1,
+        "note": "resume: the job's profile window goes on after the last step, and its sim clock guard fails a pause of ~60 s"
       }
     ],
     "cleanup": [
@@ -188769,6 +188831,14 @@
           ]
         },
         "waitS": 1
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 1,
+        "note": "resume: the job's profile window goes on after the last step, and its sim clock guard fails a pause of ~60 s"
       }
     ],
     "cleanup": [
