@@ -119,7 +119,7 @@ namespace Ts3Fixes
                     if (c > 0) n++;
                 }
             }
-            catch (Exception) { sFoErrors++; return 1; }
+            catch (Exception x) { FoErr("own threads", x); return 1; }
             return n;
         }
 

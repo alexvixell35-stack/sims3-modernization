@@ -9,6 +9,8 @@ static class FarObjApplyTest
 {
     static int fails;
     static void Check(bool ok, string what) { if (!ok) { fails++; Console.WriteLine("FAIL " + what); } }
+    // Owner types by EA's class names (RowClass reads the type chain's names only), and a hook class
+    class PreparedFood { } class Cake : PreparedFood { } class ServingContainer { } class ServingContainerSingle : ServingContainer { } class TrashPile { } class Chair { } class SpbSpoilHook { }
     const ulong kLot = 77;
     static readonly long T = FarObjClasses.Min(60);
 
@@ -98,6 +100,13 @@ static class FarObjApplyTest
         Check(FarObjApply.Callback(FarObjClasses.CFood, "ForceSpoil") && !FarObjApply.Callback(FarObjClasses.CFood, "FoodSpoilageAlarmHandler")
             && FarObjApply.Callback(FarObjClasses.CDish, "AddDirtyCallback") && FarObjApply.Callback(FarObjClasses.CTrash, "StartStinkEffect")
             && !FarObjApply.Callback(FarObjClasses.CDish, "ForceSpoil") && !FarObjApply.Callback(FarObjClasses.CPlant, "ForceSpoil"), "callback whitelist (FO-8)");
+        // The row class comes from the owner's type chain. A swapped method reports its hook class as DeclaringType
+        // (docs/576 §1; spoilbroadcast swaps PreparedFood.ForceSpoil): by that name the food row is not a skip row.
+        Check(!FarObjApply.Callback(FarObjClasses.ClassOf(typeof(SpbSpoilHook).Name), "ForceSpoil"), "mutation case: the lookup by the hook class name must miss the swapped ForceSpoil");
+        Check(FarObjApply.RowClass(typeof(PreparedFood), "ForceSpoil") == FarObjClasses.CFood && FarObjApply.RowClass(typeof(Cake), "ForceSpoil") == FarObjClasses.CFood, "row class: food and a food subclass by the owner's type");
+        Check(FarObjApply.RowClass(typeof(ServingContainerSingle), "AddDirtyCallback") == FarObjClasses.CDish && FarObjApply.RowClass(typeof(TrashPile), "AlarmCallbackFreshToOld") == FarObjClasses.CTrash, "row class: dish, trash");
+        Check(FarObjApply.RowClass(typeof(PreparedFood), "FoodSpoilageAlarmHandler") == FarObjClasses.None && FarObjApply.RowClass(typeof(Chair), "ForceSpoil") == FarObjClasses.None
+            && FarObjApply.RowClass(typeof(Cake), "AddDirtyCallback") == FarObjClasses.None && FarObjApply.TypeClass(null) == FarObjClasses.None, "row class: another callback or another owner is not skipped");
         // FO-8: per-class replay count, and a world quit (DropAll WhyGone) applies nothing and leaves nothing counted
         FarObjApply.FakeHost bc = new FarObjApply.FakeHost();
         Scenario(bc, -1, true, out end);

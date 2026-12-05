@@ -36,6 +36,17 @@ namespace Ts3Fixes
                 : c == FarObjClasses.CTrash && (m == "AlarmCallbackFreshToOld" || m == "AlarmCallbackOldToAncient" || m == "StartStinkEffect");
         }
 
+        // The named class of an object, by its type chain (a subclass is its named base). The callback's
+        // Method.DeclaringType does not say it: for a method ts3fixes swapped (Patch) that is the hook class (docs/576 §1),
+        // and spoilbroadcast swaps PreparedFood.ForceSpoil (Scan85.cs), so by that name no food row was ever a skip row.
+        public static int TypeClass(Type t)
+        {
+            for (; t != null; t = t.BaseType) { int c = FarObjClasses.ClassOf(t.Name); if (c != FarObjClasses.None) return c; }
+            return FarObjClasses.None;
+        }
+        // The apply class of a timer row whose callback m runs on its owner, an object of this type; None = not skipped.
+        public static int RowClass(Type owner, string m) { int c = TypeClass(owner); return Callback(c, m) ? c : FarObjClasses.None; }
+
         // Counters 4870-4879 (FarObj.cs): rows parked as skippable, lots applied, callbacks replayed, timers re-armed to the
         // model's due, bracket removals, fallbacks (§9.3), model / EA disagreements (must be 0), overdue rows left to EA
         // (no host), lots applied by the save flush, rows a reader refused (not skippable).

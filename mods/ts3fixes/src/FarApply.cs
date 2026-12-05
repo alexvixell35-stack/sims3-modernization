@@ -62,23 +62,39 @@ namespace Ts3Fixes
 
         // One timer of a handle: its machine id if it may be skipped (0 = it ends the park when due). rows: also read the
         // owner's model row (park only); a refused read is 0.
+        static int sFaAt, sFaNoMethod;  // the step FaRowOf is in (for FoErr); callbacks with no Method
         static void FaRowOf(int i, ulong handle, object t, bool rows)
         {
+            sFaAt = 0;
             sFaCls[i] = 0; sFaH[i] = handle; sFaObj[i] = 0; sFaRow[i] = null; sFaTune[i] = 0;
             if (sFoFire && FfRowOf(i, t, rows)) return;  // FO-11 (FarFire.cs): a lit fireplace's repeating catch-fire check
+            sFaAt = 1;
             if ((bool)sFpRepeating.GetValue(t, null) || Convert.ToBoolean(FaGet(sFaYield, t))) return;  // a yielding callback runs later, not inline
+            sFaAt = 2;
             Delegate cb = sFmCallBack.GetValue(t) as Delegate;
             GameObject go = FaGet(sFaObjRef, t) as GameObject;
             if (cb == null || go == null || !ReferenceEquals(cb.Target, go) || go.HasBeenDestroyed) return;
-            int c = FarObjClasses.ClassOf(cb.Method.DeclaringType.Name);
-            string m = cb.Method.Name;
-            if (!FarObjApply.Callback(c, m)) return;
+            sFaAt = 3;
+            MethodInfo mi = cb.Method;  // the game's Delegate.Method is the bare method_info field [verified, decompiled mscorlib]
+            if (mi == null) { sFaNoMethod++; return; }
+            string m = mi.Name;  // a swap keeps the method's name
+            int c = FarObjApply.RowClass(go.GetType(), m);  // by the owner's type: mi.DeclaringType is the hook class for a swapped method
+            if (c == FarObjClasses.None) return;
+            sFaAt = 4;
             sFaObj[i] = go.ObjectId.Value;
             if (!rows) { sFaCls[i] = c; return; }
             int tune;
             object row = FaModelRow(c, m, go, ((DateAndTime)sFpDue.GetValue(t)).Ticks, out tune);
             if (row == null) { FarObjApply.Refused++; return; }
             sFaCls[i] = c; sFaRow[i] = row; sFaTune[i] = tune;
+        }
+
+        // FaRowOf for FoReadTimers: a row that cannot be classified is not skipped (it ends the park when due, as with
+        // farobjapply off) and is counted as an error, instead of making the whole lot unreadable so that it never parks.
+        static void FaRow(int i, ulong handle, object t, bool rows)
+        {
+            try { FaRowOf(i, handle, t, rows); }
+            catch (Exception e) { sFaCls[i] = 0; sFaObj[i] = 0; sFaRow[i] = null; sFaTune[i] = 0; FarObjApply.Refused++; FoErr("row class step " + sFaAt, e); }
         }
 
         // J4 / J11 / J5 at park, public EA members only. Null = refused (the row ends the park as in FO-4).
@@ -299,7 +315,8 @@ namespace Ts3Fixes
             r = "farapply: " + what + (r.Length > 0 ? ": " + r : "") + "; apply " + sFoApply + ", read " + sFaRead + ", rows " + FarObjApply.Rows + ", lots " + FarObjApply.Lots
                 + ", replayed " + FarObjApply.Replayed + ", rearmed " + FarObjApply.Rearmed + ", removed " + FarObjApply.Removed + ", fallback " + FarObjApply.Fallback
                 + ", diff " + FarObjApply.Diff + ", left " + FarObjApply.Left + ", at flush " + FarObjApply.AtFlush + ", refused " + FarObjApply.Refused + ", parked " + FarObjModel.ParkedLots
-                + ", by class " + FarObjApply.ByClass[FarObjClasses.CFood] + "/" + FarObjApply.ByClass[FarObjClasses.CDish] + "/" + FarObjApply.ByClass[FarObjClasses.CTrash];
+                + ", by class " + FarObjApply.ByClass[FarObjClasses.CFood] + "/" + FarObjApply.ByClass[FarObjClasses.CDish] + "/" + FarObjApply.ByClass[FarObjClasses.CTrash]
+                + ", no method " + sFaNoMethod + (sFoErr1 == null ? "" : ", first error " + sFoErr1);
             DiagLine(r);
             return r;
         }

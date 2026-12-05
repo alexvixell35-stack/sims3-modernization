@@ -61,6 +61,10 @@ namespace Ts3Fixes
         const int kFo = 1856;
         static bool sFoIn, sFoOn, sFoLight, sFoShadow, sFoProbe, sFoHook, sFoRun;
         static int sFoGen = -2, sFoErrors, sFoLines, sFoVerify, sFoSample, sFoPassUsMax, sFoPasses, sFoHhSkip;
+        // The first far-object error by site, shown in the check lines (2026-12-05 farstack4b-1204b: 14225 timer reads
+        // threw with a count only, so the lots never parked and nothing said why).
+        static string sFoErr1;
+        static void FoErr(string site, Exception e) { sFoErrors++; if (sFoErr1 == null) sFoErr1 = site + " " + e.GetType().Name; }
         static FieldInfo sFoSaved, sFoReactions, sFoBrTime;
 
         const int kFp = 5180;
@@ -513,6 +517,7 @@ namespace Ts3Fixes
         // model rows too (park only).
         static int FoReadTimers(Lot lot, bool rows)
         {
+            int at = 0;  // FoErr: 1 entry, 2 due, 3 period, 4 handle and row class, 5 next entry
             try
             {
                 AlarmManager am = lot.AlarmManager;
@@ -522,21 +527,26 @@ namespace Ts3Fixes
                 int n = 0;
                 foreach (System.Collections.DictionaryEntry e in d)
                 {
+                    at = 1;
                     System.Collections.IList l = e.Value as System.Collections.IList;
                     if (l == null || l.Count == 0 || l[0] == null) return -1;
                     if (n == sFpDueBuf.Length) { Array.Resize(ref sFpDueBuf, n * 2); Array.Resize(ref sFpPerBuf, n * 2); }
                     if (fa) FaGrow(n);
+                    at = 2;
                     object t = l[0];
                     long due = ((DateAndTime)sFpDue.GetValue(t)).Ticks;
                     for (int k = 1; k < l.Count; k++) if (l[k] != null) due = Math.Min(due, ((DateAndTime)sFpDue.GetValue(l[k])).Ticks);
                     sFpDueBuf[n] = due;
+                    at = 3;
                     sFpPerBuf[n] = (bool)sFpRepeating.GetValue(t, null) ? Math.Max(1L, SimClock.ConvertToTicks((float)sFpLen.GetValue(t), (TimeUnit)sFpUnit.GetValue(t, null))) : 0L;
-                    if (fa) { sFaCls[n] = 0; sFaObj[n] = 0; sFaRow[n] = null; sFaTune[n] = 0; sFaH[n] = FaHid(e.Key); if (l.Count == 1) FaRowOf(n, sFaH[n], t, rows); }
+                    at = 4;
+                    if (fa) { sFaCls[n] = 0; sFaObj[n] = 0; sFaRow[n] = null; sFaTune[n] = 0; sFaH[n] = FaHid(e.Key); if (l.Count == 1) FaRow(n, sFaH[n], t, rows); }
                     n++;
+                    at = 5;
                 }
                 return n;
             }
-            catch (Exception) { sFoErrors++; return -1; }
+            catch (Exception x) { FoErr("timer read step " + at, x); return -1; }
         }
 
         // FO-6 (docs/358 §11): a park refused because a timer is due soon, counted by the named model of that timer's
@@ -557,6 +567,7 @@ namespace Ts3Fixes
                 Type ty = cb == null ? null : cb.Method.DeclaringType;
                 while (ty != null && ty.Name.StartsWith("<") && ty.DeclaringType != null) ty = ty.DeclaringType;  // an anonymous method's closure
                 if (ty != null) c = FarObjClasses.ClassOf(ty.Name);
+                if (c == 0 && cb.Target != null) c = FarObjApply.TypeClass(cb.Target.GetType());  // a swapped method names its hook class (docs/576 §1)
                 if (c == 0) FtBlockKind(ty, cb.Method.Name);  // FO-12 kinds (FarTraffic.cs)
             }
             catch (Exception) { sFoErrors++; }
@@ -654,7 +665,7 @@ namespace Ts3Fixes
                 + ", promotes " + FarObjModel.Promotes + ", due " + FarObjModel.PromoteDue + ", write " + FarObjModel.PromoteWrite + ", hh caught " + FarObjModel.HhParked + ", parkedHousehold " + sFpParkedHh
                 + ", orphans " + FarObjModel.Orphans + ", late " + FarObjModel.Late + ", resnaps " + FarObjModel.Resnaps + ", rows " + FarObjModel.TimerRows
                 + ", block " + FarObjModel.BlockSoon + "/" + FarObjModel.BlockRows + "/" + FarObjModel.BlockRead + "/" + FarObjModel.BlockHold + ", foreignRelease " + FarHoldCore.ForeignRelease
-                + ", stateless " + (FarHoldCore.Lots - FarHoldCore.ModelLots) + ", trace " + FarObjModel.TraceCount + " hash " + FarObjModel.TraceHash.ToString("x16") + ", minpark " + FarObjModel.MinParkMin + " min";
+                + ", stateless " + (FarHoldCore.Lots - FarHoldCore.ModelLots) + ", trace " + FarObjModel.TraceCount + " hash " + FarObjModel.TraceHash.ToString("x16") + ", minpark " + FarObjModel.MinParkMin + " min" + (sFoErr1 == null ? "" : ", first error " + sFoErr1);
             DiagLine(r);
             return r;
         }
@@ -740,7 +751,7 @@ namespace Ts3Fixes
                 + ", skipped " + c[kFo + 12] + "/" + c[kFo + 13] + "/" + c[kFo + 14] + ", would " + c[kFo + 15] + "/" + c[kFo + 16] + "/" + c[kFo + 17]
                 + ", hh skip " + sFoHhSkip + ", hh caught " + FarObjModel.HhCaught + ", sim arrive " + FarObjModel.SimArrive + ", near " + FarObjModel.NearCall
                 + ", catch-up " + sFoCatchUp + ", owed lots " + sFoOwed.Count + ", excl hh " + FarObjModel.ExclHousehold + ", excl other " + FarObjModel.ExclOther + ", dwell " + FarObjModel.ParkDwellMin + " min, edges " + (int)FarObjModel.ParkEdgeM + "/" + (int)FarObjModel.NearEdgeM
-                + " m, errors " + sFoErrors;
+                + " m, errors " + sFoErrors + (sFoErr1 == null ? "" : ", first error " + sFoErr1);
             DiagLine(r);
             return r;
         }
