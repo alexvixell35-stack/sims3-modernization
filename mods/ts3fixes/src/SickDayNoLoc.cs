@@ -58,6 +58,7 @@ namespace Ts3Fixes
         static readonly FieldInfo sSdnLesser = typeof(Occupation).GetField("kFakeSickDayLesserChanceTraits", kSdnAll);
         static readonly Dictionary<ulong, bool> sSdnFakeDay = new Dictionary<ulong, bool>();  // SimDescriptionId -> left home
         static bool sSdnListening;
+        static bool sSdnInstalled;  // set by ApplySickDayNoLoc (ApplyTuned) once both swaps are made
 
         static bool SdnHandles()
         {
@@ -67,12 +68,21 @@ namespace Ts3Fixes
 
         static void ApplySickDayNoLoc()
         {
-            if (!Instantiator.kSickDayNoLocHh) return;  // default off: no hook, no listener
+            if (!Instantiator.kSickDayNoLocHh) return;  // default off: no hook, no listener (called from ApplyTuned: the package tuning is set there)
             if (!SdnHandles()) { AppliedLog().Add("sickdaynolochh: Phone.CallToTakeUnpaidTimeOff or Occupation tunables not found, not patched"); return; }
             Patch(typeof(Phone).GetNestedType("CallToTakeUnpaidTimeOff", kSdnAll), "OnCallFinished", Type.EmptyTypes, typeof(SdnCallHook), "FinishedHook", "FinishedOrig");
             Patch(typeof(Occupation), "RegularWorkDayEndAlarmHandler", Type.EmptyTypes, typeof(SdnEndHook), "EndHook", "EndOrig");
+            sSdnInstalled = EpSwapCount(typeof(SdnCallHook)) > 0 && EpSwapCount(typeof(SdnEndHook)) > 0;
+            TunedLog("kSickDayNoLocHh", sSdnInstalled, "sickdaynolochh hooks");
             World.OnWorldQuitEventHandler += delegate { sSdnFakeDay.Clear(); sSdnListening = false; };
-            World.OnWorldLoadFinishedEventHandler += delegate { try { SdnWorldLoad(); } catch (Exception) { PatchCounters()[kSdn + 5]++; } };
+        }
+
+        // Instantiator's world-load list, after ApplyTuned: a handler added from ApplyTuned at the first world load would
+        // not run for that load (the event's handler list is taken before it runs), so the load pass is called from there.
+        internal static void SickDayNoLocWorldLoad()
+        {
+            if (!sSdnInstalled) return;  // no hooks: leave EA's flag alone
+            try { SdnWorldLoad(); } catch (Exception) { PatchCounters()[kSdn + 5]++; }
         }
 
         public class SdnCallHook

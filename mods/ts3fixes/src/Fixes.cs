@@ -220,7 +220,6 @@ namespace Ts3Fixes
             ApplySeasonsLogic();     // docs/571 §5-7 (SeasonsLogic.cs)
             ApplySupernaturalLogic(); // docs/571 §8 (SupernaturalLogic.cs)
             ApplyShowtimeLogic();    // docs/571 §9-11 (ShowtimeLogic.cs)
-            ApplySickDayNoLoc();  // docs/968 (SickDayNoLoc.cs)
             ApplyPerfJobMissedListener();  // docs/654 §1 (PerfJobMissedListener.cs)
             ApplyUniversityLogic();  // docs/572 §4-5 (UniversityLogic.cs)
             ApplyIslandParadiseLogic(); // docs/572 §6-7 (IslandParadiseLogic.cs)
@@ -690,6 +689,7 @@ namespace Ts3Fixes
             ApplyBoxStallWait();       // docs/987 §5 (BoxStallWait.cs): boxstallwait / boxstallwaithh, off; swaps BoxStall+PutHorseIn.Run / +LetHorseOut.Run only when the package has one True
             ApplyNpcPop();        // NpcPop.cs (docs/997): sendhomenull, npcpopcensus (doorbumpdedup lives in the DoorGen hooks); here, not in Apply: its install reads the package tuning
             ApplyShowStageRelease();    // docs/973 2 (ShowStageRelease.cs): showstagerelease / showstagereleasehh, off by default; swaps ShowStage.PerformTheShow.Cleanup and PerformTheShowAsDJ.Cleanup only when a switch is True in the package; here, not in Apply: its install reads the package tuning
+            ApplySickDayNoLoc();  // docs/968 (SickDayNoLoc.cs); here, not in Apply: its install reads the package tuning
             // Last, so its hooks are the outermost of every stacked swap: a hook patched later that answers without calling its
             // original (initstacktrace's OnAddedToQueue) would cut the probe off (docs/684 �7; tools/probe-swap-order.ts checks)
             ApplyActDelay();      // ActDelay.cs (docs/684): actdelay probe, pass-through (off)
