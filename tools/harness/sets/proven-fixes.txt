@@ -178,3 +178,5 @@
 #   cartrip cartriplog
 # docs/500 (PR #583): playpenflags, voodoobindwait, saunawoohoopreg, lotentrypet, horselotentry, default off, built, not proven in game yet:
 #   playpenflags voodoobindwait saunawoohoopreg lotentrypet horselotentry
+# idle-watchdog fixes (PR #584, needs watchdogidle): watchdogocean, watchdogfailcap, default off, Isla Paradiso jobs with the local build only (not an off/on pair):
+#   watchdogocean watchdogfailcap

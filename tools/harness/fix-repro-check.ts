@@ -46,6 +46,8 @@ export const EXEMPT: Record<string, string> = {
   partnerpulllog: 'log only (partnerpull lines, docs/686 §21): forced repro pending',
   slotretry: 'storm A/B only (docs/686 §24.4, s534/s535): a failed slot-list or part route has no forced trigger yet; judged by counters 4602-4609',
   slotretrylog: 'log only for slotretry (docs/686 §24): one line per case',
+  watchdogfailcap: 'PR #584: third route-failing reset refused, pure rule H4Core.WdFailCapRefuses with h4core selftest rows; no forced repro yet',
+  watchdogocean: 'PR #584: idle-watchdog ocean-loop skip, judged by Isla Paradiso job counts of [46] resets (13/12/18 before, 0-2 after, local build); no forced repro yet',
   unseenoutfitdefer: 'speed change with no bug to trigger (issue #451, docs/586): counters 2570-2588 per game, natural-play compositor and frame times on 4 worlds; the next test is the in-load --ab unseenoutfitdefer on BP',
   cutonwait: 'no forced repro yet: the waits need many townies routing behind each other (DiscDrain, event-9 flush, +0x918); judged by the native selftest (11b, jobyield step 5) and the Isla Paradiso in-load --ab cutonwait pairs, both orders (docs/850 §4)',
   yieldbodies: 'exact speedup, no hitch to repro (docs/537 §36): [MonoJit] YieldBodies compiles the straight stretches of five yielding methods, every call / ret / Sleep is EA\'s handler; judged by the native selftest, the count queue jit-yieldbodies-correct-1118 (ybrow lines, jitYbYieldExits, reload) and the in-load A/B jit-yieldbodies-time-1118',
