@@ -602,6 +602,7 @@ namespace Ts3Fixes
                 case "tricksocials": return EpLive(typeof(B12MtHook), 1);
                 case "tspawninvdup": return EpLive(typeof(TspHook), 1);
                 case "turnjigskip": return EpLive(typeof(FpYieldHook), 3);
+                case "turnrealwalk": return EpLive(typeof(SfCuTurnReal), 1);
                 case "tvdisclistener": return EpLive(typeof(BTdHook), 1, "sTdListener", sTdListener, null);
                 case "tvsyncalarm": return EpJoin(EpLive(typeof(BTsMsHook), 1), EpLive(typeof(BTsTvHook), 1));
                 case "tvwatchskill": return EpLive(typeof(BTwHook), 2, "sTwList", sTwList, null);

@@ -211,3 +211,5 @@ owidlehome
 #   reachskip reachskiphh
 # jam leavers stuck in RemoveJammer (PR #894): jamexitstuck, jamexitstuckhh, default off, built, not proven in game yet:
 #   jamexitstuck jamexitstuckhh
+# turnrealwalk (docs/950 §2), default off, forced-state repro only (s1351/s1352 off/on), no natural in-game case yet:
+#   turnrealwalk
