@@ -1,0 +1,971 @@
+{
+  "note": "atlas-all-1204-local-e: the sims job without the OOP lane (no Apex Radiance in Bin on chain runs). Repinned 2026-12-05 to Atlas 16a6861 (born 5: a world file's stream package is a born source; re-cloud rule 2: P1 is asked for several lots per scan; boundless-atlas docs/handoff/atlas-all-1204.md section 6), NOT RUN on it. atlas-all-1204-local-c: the sims job only (local-b stopped at the stream job: its forced re-cloud case was refused for safety reasons in 7 min, a test-design question under work; the street census fix 6fccc32 passed there: 1571 objects in 9 tiles). atlas-all-1204-local-b: stream + sims jobs only (the off job passed on 12-04 run 2, and 6fccc32 changes only the street scan). atlas-all-1204 (2026-12-04, written + dry-run, NOT RUN): first game tests of the combined Boundless Atlas build feature/atlas-all-1204 at 16a6861 (docs/handoff/atlas-all-1204.md §2 pins, §3 switches per lane). Five jobs, each its own game start and 30 min of natural play (profile, no repro steps, no sampler), safest first: off arm, multi-window (logging only), streaming, Sims, slide; the queue stops at the first FAIL. Every job pins the start line of §2 with its commit, 'atlas:mw native 6', the script half pkg=bc9e950e, and forbids RESULT FAIL, damaged, MISMATCH, native faults, self-check and selfscope meta FAIL lines. Bin state apex-oop-atlas, not the plain apex of §3: the Sims job needs the region store host for [PagedLots] Oop=1 (Legs, far descriptions); only that job turns the host on (apexToml), as queue atlas-far-desc-1126 does. Natural runs cannot drive the scripted lane jobs of the four lane handoffs (recloud / reborn commands, corridor probes, driver walks, the docs/069 steps, a save for the slots sidecar): those stay to be written as repros. Old start-line pins of the other atlas queues: atlas-all-1204.README.md. Run 1 of the local variant (2026-12-04, on the build before this one): off arm PASS, streaming FAIL (no household from profile.loadWorld, street census 0 objects, no born lot). Since then: the build is Atlas 16a6861 and the streaming job runs repro atlas-all-stream-sv (about 15 min, not natural play).",
+  "agentPackage": "game-copy/main1203/ts3agent.package",
+  "stopQueueOnFail": true,
+  "binState": "apex-oop-atlas",
+  "binStage": {
+    "game-copy/apex-oop-test/atlas-oop.dll": {
+      "from": "game-copy/atlas-all-1204/atlas-oop.dll",
+      "sha256": "a40487c015c893508444b2b9bae41bc8cd57605f82b9dc80b23edaf095f779f2"
+    }
+  },
+  "regexCases": {
+    "^atlas (?:0\\.3\\.21) p1=5 loadA=5 w8192=1 rings=7 fz=3 rebase=30 oop=4 seed=2 born=5 tiles=1 paint=1 heights=1 fd=3 lr=3 built .*, TS3W\\.exe link stamp 0x[0-9A-F]{8}, commit 16a6861$": {
+      "match": [
+        "atlas 0.3.21 p1=5 loadA=5 w8192=1 rings=7 fz=3 rebase=30 oop=4 seed=2 born=5 tiles=1 paint=1 heights=1 fd=3 lr=3 built Dec  4 2026 19:04:11, TS3W.exe link stamp 0x52DEC247, commit 16a6861"
+      ],
+      "noMatch": [
+        "atlas 0.3.21 p1=3 loadA=5 w8192=1 rings=7 fz=3 rebase=29 oop=4 seed=2 born=5 tiles=1 paint=1 heights=1 fd=2 lr=1 built Dec  4 2026 09:12:40, TS3W.exe link stamp 0x52DEC247, commit b7cbf13",
+        "atlas 0.3.21 p1=2 loadA=4 w8192=1 rings=2 fz=3 rebase=13 oop=4 seed=2 born=5 tiles=1 paint=1 heights=1 fd=2 lr=1 built Nov 27 2026 12:41:13, TS3W.exe link stamp 0x52DEC247",
+        "atlas 0.3.21 p1=5 loadA=5 w8192=1 rings=7 fz=3 rebase=30 oop=4 seed=2 born=5 tiles=1 paint=1 heights=1 fd=3 lr=3 built Dec  4 2026 19:04:11, TS3W.exe link stamp 0x52DEC247, commit 16a6861+dirty",
+        "atlas 0.3.21 p1=5 loadA=5 w8192=1 rings=7 fz=3 rebase=30 oop=4 seed=2 born=5 tiles=1 paint=1 heights=1 fd=3 lr=3 built Dec  4 2026 19:04:11, rundll32.exe link stamp 0xB91766EA, commit 16a6861",
+        "atlas 0.3.21 p1=5 loadA=5 w8192=1 rings=7 fz=3 rebase=30 oop=4 seed=2 born=5 tiles=1 paint=1 heights=1 fd=3 lr=3 built Dec  4 2026 19:04:11, TS3W.exe link stamp 0x52DEC247, commit 87f363a",
+        "atlas 0.3.21 p1=5 loadA=5 w8192=1 rings=7 fz=3 rebase=30 oop=4 seed=2 born=4 tiles=1 paint=1 heights=1 fd=3 lr=3 built Dec  4 2026 19:04:11, TS3W.exe link stamp 0x52DEC247, commit 6fccc32"
+      ]
+    },
+    "^atlas:script pkg=bc9e950e ": {
+      "match": [
+        "atlas:script pkg=bc9e950e (script half loadA-5), commit 16a6861"
+      ],
+      "noMatch": [
+        "atlas:script pkg=5843e87e (script half loadA-5), commit 56bc42c",
+        "atlas:script pkg=5ce68860 (script half loadA-5), commit 6fccc32"
+      ]
+    },
+    "^atlas:icalls ready 3: groups 0x[0-9A-F]{4}$": {
+      "match": [
+        "atlas:icalls ready 3: groups 0x03FE"
+      ],
+      "noMatch": [
+        "atlas:icalls ready 1: groups 0x03FE",
+        "atlas:icalls ready 3: groups 0x3FE"
+      ]
+    },
+    "^paged lots: probe on \\(Probe=1, FarM=250\\), [1-9]\\d* internal calls registered, ": {
+      "match": [
+        "paged lots: probe on (Probe=1, FarM=250), 28 internal calls registered, command file atlas-cmd.txt next to the asi"
+      ],
+      "noMatch": [
+        "paged lots: off (Probe=0)",
+        "paged lots: probe on (Probe=1, FarM=400), 28 internal calls registered, command file atlas-cmd.txt next to the asi"
+      ]
+    },
+    "^p1: script half ready \\(loadA-5\\), native probe version \\d+$": {
+      "match": [
+        "p1: script half ready (loadA-5), native probe version 5"
+      ],
+      "noMatch": [
+        "p1: script half ready (loadA-4), native probe version 2",
+        "p1: script half not ready"
+      ]
+    },
+    "^p1: save gate p1-dropped registered \\(order 8\\): no save or trip while a lot is dropped$": {
+      "match": [
+        "p1: save gate p1-dropped registered (order 8): no save or trip while a lot is dropped"
+      ],
+      "noMatch": [
+        "p1: save gate p1-dropped not active: the save bracket is not installed"
+      ]
+    },
+    "^atlas:rebase off \\(Enable=0\\)$": {
+      "match": [
+        "atlas:rebase off (Enable=0)"
+      ],
+      "noMatch": [
+        "atlas:rebase on (Enable=1, SliceMs=8, FallbackMs=200, Verbose=0), version 30, shape 92/92, 14 internal calls registered",
+        "atlas:rebase off (Enable=2)"
+      ]
+    },
+    "^atlas:reborn script on version 1 ReBorn=1 p1=5$": {
+      "match": [
+        "atlas:reborn script on version 1 ReBorn=1 p1=5"
+      ],
+      "noMatch": [
+        "atlas:reborn script on version 1 ReBorn=2 p1=5",
+        "atlas:reborn script on version 1 ReBorn=1 p1=3"
+      ]
+    },
+    "RESULT FAIL": {
+      "match": [
+        "atlas:rebase RESULT FAIL fault (damaged; do not save)",
+        "p1: RESULT FAIL command threw NullReferenceException: Object reference not set"
+      ],
+      "noMatch": [
+        "atlas:rebase RESULT PASS slide",
+        "p1: RESULT REFUSED lot 0x0908001F82494770: a Sim is on the lot"
+      ]
+    },
+    "damaged": {
+      "match": [
+        "atlas:recloud gave-up out=2 the P1 session is damaged: the lots stay out, saves are refused, restart the game",
+        "atlas:rebase window: commit of key 1a2b failed (5): its load is marked damaged"
+      ],
+      "noMatch": [
+        "atlas:rebase off (Enable=0)",
+        "atlas:mw sidecar load key=1a2b status=DAMAGED (Sim 3 of slot 1 is outside it)"
+      ]
+    },
+    "MISMATCH": {
+      "match": [
+        "atlas:rebase MISMATCH and 3 more",
+        "atlas:seed regen MISMATCH world=Sunset Valley file lots=92 hash=0011223344556677, now lots=91 hash=8899aabbccddeeff"
+      ],
+      "noMatch": [
+        "atlas:rebase verify: slots 5120, mismatches 0, physics drops 0"
+      ]
+    },
+    "(FAULT|native fault) 0x": {
+      "match": [
+        "atlas:rebase FAULT 0xC0000005 at 0x00C6D16E in TS3W.exe, pass Rt dir 1 cursor 4 of 9. The world may be damaged: do not save.",
+        "p1: native fault 0xC0000005 at 0x00C70320 in TS3W.exe, step 'drop'. The world may be damaged: do not save."
+      ],
+      "noMatch": [
+        "atlas:rebase self-check: PASS (1045 checks, 0 failed)"
+      ]
+    },
+    "self-check:? FAIL": {
+      "match": [
+        "atlas:rebase self-check: FAIL G-623 fake bridge",
+        "p1 self-check: FAIL page header size",
+        "atlas:born start version 5 BornPaged=1 Verbose=0 self-check FAIL: SKIP self-check failed"
+      ],
+      "noMatch": [
+        "p1 self-check: PASS (36 checks, 0 failed), page format version 1, header 64 bytes"
+      ]
+    },
+    "^atlas:selfscope (meta FAIL |\\S+ LEAK)": {
+      "match": [
+        "atlas:selfscope rebase LEAK: the self-check left changed (restored now) g_forceFb",
+        "atlas:selfscope meta FAIL every self-check export ran"
+      ],
+      "noMatch": [
+        "atlas:selfscope meta: PASS (6 checks, 0 failed; 15 self-checks ran, 912 guarded globals, 535 driven restores, 0 leaks)",
+        "atlas:rebase self-check: PASS (935 checks, 0 failed)"
+      ]
+    },
+    "^atlas:script init failed: ": {
+      "match": [
+        "atlas:script init failed: Instantiator threw TypeInitializationException"
+      ],
+      "noMatch": [
+        "atlas:script pkg=6ca205e2 (script half loadA-4)",
+        "atlas:ready 3 early lines written late (said before the log call was registered)"
+      ]
+    },
+    "^atlas: world script load: .* threw": {
+      "match": [
+        "atlas: world script load: rebase boot threw NullReferenceException: Object reference not set to an instance of an object"
+      ],
+      "noMatch": [
+        "atlas: world script load: rebase boot ok"
+      ]
+    },
+    "^atlas:icalls \\S+ SKIP ": {
+      "match": [
+        "atlas:icalls fd SKIP no script domain in 600 s (host 0x1234ABCD): 15 internal calls not registered"
+      ],
+      "noMatch": [
+        "atlas:icalls fd: 15 registered 3 ms after start of wait (domain 0x0A1B2C3D), group 11 flag set"
+      ]
+    },
+    "^ts3native 0\\.36\\.311-m1203m ": {
+      "match": [
+        "ts3native 0.36.311-m1203m 2026-11-26 10:00:00"
+      ],
+      "noMatch": [
+        "ts3native 0.36.305-m1124d 2026-11-24 13:40:00",
+        "ts3native 0.36.306-m1126 2026-11-26 10:00:00"
+      ]
+    },
+    "tuning: broken script mod AtlasMod": {
+      "match": [
+        "ts3fixes: tuning: broken script mod AtlasMod: GetTypes failed, missing assembly Sims3StoreBuilder; skipped, other mods tuned"
+      ],
+      "noMatch": [
+        "ts3fixes: tuning: broken script mod icarusallsorts.WOBakeWithAnyIngredient: GetTypes failed, missing assembly icarusallsorts.CookWithAnyIngredient; skipped"
+      ]
+    },
+    "^OK   interp depth [(]\\[Interp\\] Depth128[)]: 128 frames per activation": {
+      "match": [
+        "OK   interp depth ([Interp] Depth128): 128 frames per activation (was 63), C frame 0x99A4 bytes (was 0x4C74), 22 fields 0x00E53EB3-0x00E59872; pauses refused above depth 64"
+      ],
+      "noMatch": [
+        "SKIP interp depth ([Interp] Depth128): Steam 1.67 only so far, docs/873",
+        "SKIP interp depth: bytes at 0x00E53EB3 differ (found B8 00 00 00 00), nothing written",
+        "interp depth: pause refused at depth 65 (EA's table holds 64 frames), 1 so far"
+      ]
+    },
+    "^FAIL( |$)": {
+      "match": [
+        "FAIL cas trim: WriteTrap=1 needs Detect=1",
+        "FAIL uaf check: ring (err 8)"
+      ],
+      "noMatch": [
+        "OK   cas trim realm shape sites: 5 call sites",
+        "FAILED to open x"
+      ]
+    },
+    "^atlas:stream layers Recloud=0 RecloudFarM=0 RecloudMax=1 TilePageOut=0 TileM=512 TickGateMs=0 Record=0 ReBorn=0$": {
+      "match": [
+        "atlas:stream layers Recloud=0 RecloudFarM=0 RecloudMax=1 TilePageOut=0 TileM=512 TickGateMs=0 Record=0 ReBorn=0"
+      ],
+      "noMatch": [
+        "atlas:stream layers Recloud=0 RecloudFarM=0 RecloudMax=1 TilePageOut=0 TileM=512 TickGateMs=0 Record=0 ReBorn=1",
+        "atlas:stream layers Recloud=1 RecloudFarM=0 RecloudMax=1 TilePageOut=0 TileM=512 TickGateMs=0 Record=0 ReBorn=0"
+      ]
+    },
+    "^atlas:born start version 5 BornPaged=0 Verbose=0 self-check PASS: off$": {
+      "match": [
+        "atlas:born start version 5 BornPaged=0 Verbose=0 self-check PASS: off"
+      ],
+      "noMatch": [
+        "atlas:born start version 5 BornPaged=1 Verbose=0 self-check PASS: on, lot vtable +0x24 slot 0x0106528C 0x00C70320 -> born thunk, read back ok",
+        "atlas:born start version 5 BornPaged=0 Verbose=0 self-check FAIL: off",
+        "atlas:born start version 4 BornPaged=0 Verbose=0 self-check PASS: off"
+      ]
+    },
+    "^atlas:mw native 6 \\(Track=0, TestTier=0, Release=0\\), 9 internal calls registered$": {
+      "match": [
+        "atlas:mw native 6 (Track=0, TestTier=0, Release=0), 9 internal calls registered"
+      ],
+      "noMatch": [
+        "atlas:mw native 1 (Track=0, TestTier=0, Release=0), 3 internal calls registered",
+        "atlas:mw native 6 (Track=1, TestTier=0, Release=0), 9 internal calls registered",
+        "atlas:mw SKIP not-steam-1.67 (link stamp 0x4D5A9000, image size 0x01200000); tracker off"
+      ]
+    },
+    "^atlas:mw switches Pager=0 Budget=0 Sidecar=0 SameSlot=0 \\(each needs Track=1; logging only\\), Isolate=0$": {
+      "match": [
+        "atlas:mw switches Pager=0 Budget=0 Sidecar=0 SameSlot=0 (each needs Track=1; logging only), Isolate=0"
+      ],
+      "noMatch": [
+        "atlas:mw switches Pager=0 Budget=0 Sidecar=0 SameSlot=0 (each needs Track=1; logging only), Isolate=1",
+        "atlas:mw switches Pager=1 Budget=0 Sidecar=0 SameSlot=0 (each needs Track=1; logging only), Isolate=0"
+      ]
+    },
+    "^atlas:longroute off \\(\\[LongRoute\\] Pack=0 Guard=0\\)$": {
+      "match": [
+        "atlas:longroute off ([LongRoute] Pack=0 Guard=0)"
+      ],
+      "noMatch": [
+        "atlas:longroute on: Pack 0 (protocol 6 ops 40-43), Guard 1 (call 0x007606F0 -> Route_PlanLocked 0x82C6E0 in Route_PlanCommon 0x7606E0)"
+      ]
+    },
+    "^atlas:seed off \\(SeedSims=0\\)$": {
+      "match": [
+        "atlas:seed off (SeedSims=0)"
+      ],
+      "noMatch": [
+        "atlas:seed native 2 on (SeedSims=1, Verbose=0), 7 internal calls registered, folder ok"
+      ]
+    },
+    "^atlas:fd off \\(Enable=0\\)$": {
+      "match": [
+        "atlas:fd off (Enable=0)"
+      ],
+      "noMatch": [
+        "atlas:fd native 3 on (Enable=2, Verbose=0, MaxGroupSims=64, MovesPerTick=1, Host=1, HostWaitMs=120000), 15 internal calls registered, folder ok"
+      ]
+    },
+    "^atlas:(recloud|reborn|tile|track) ": {
+      "match": [
+        "atlas:reborn script on version 1 ReBorn=1 p1=5",
+        "atlas:recloud out lot=0x908001F82494770 why=far objects=12 near=640 camera=910 candidates=31 out=1",
+        "atlas:tile script on version 1 TileM=512 marginM=250 far-sim=0 census only; layer 3 holders without an actuator: none",
+        "atlas:track start version 3 MoveM=8 MaxRows=20000 (rows: tools/selftest/predict/Replay.cs; replay: node tools/predict-replay.ts --log atlas.log)"
+      ],
+      "noMatch": [
+        "atlas:stream layers Recloud=0 RecloudFarM=0 RecloudMax=1 TilePageOut=0 TileM=512 TickGateMs=0 Record=0 ReBorn=0",
+        "atlas:tiles off ([Terrain] TilePager=0)"
+      ]
+    },
+    "^atlas:mw (on|pager|budget|sidecar|sameslot|isolate) ": {
+      "match": [
+        "atlas:mw on track 2 slots 1 world 'Sunset Valley' TestTier=0; logging only",
+        "atlas:mw pager wanted 52 squares, loaded 52, queue 0, drop queue 0 | step +0 -0 | lots in 14 out 0, world-lot objects 310"
+      ],
+      "noMatch": [
+        "atlas:mw native 6 (Track=0, TestTier=0, Release=0), 9 internal calls registered",
+        "atlas:mw switches Pager=0 Budget=0 Sidecar=0 SameSlot=0 (each needs Track=1; logging only), Isolate=0"
+      ]
+    },
+    "^atlas:longroute (on: |Legs |Drive |auto |drive |legs )": {
+      "match": [
+        "atlas:longroute Drive on: explicit trips of household-scope Sims, one EA go-here per leg",
+        "atlas:longroute auto on: EA's plan entry (Route.AboutToPlanCallback), household scope only"
+      ],
+      "noMatch": [
+        "atlas:longroute off ([LongRoute] Pack=0 Guard=0)"
+      ]
+    },
+    "^atlas:(seed|fd) (on |native \\d+ on )": {
+      "match": [
+        "atlas:seed native 2 on (SeedSims=1, Verbose=0), 7 internal calls registered, folder ok",
+        "atlas:fd on 0.1.0-mh (Enable=2 shadow, Verbose=0, MaxGroupSims=64, MovesPerTick=1), native 3, self-check PASS (41 checks), hooks 0/0, pick sites 64/64 hooked, save bracket ok, nraas storyprogression absent, boot static-ctor"
+      ],
+      "noMatch": [
+        "atlas:seed off (SeedSims=0)",
+        "atlas:fd off (Enable=0)"
+      ]
+    },
+    "^atlas:stream script on ": {
+      "match": [
+        "atlas:stream script on version 3 native 2 HorizonS=30 HurryMs=2000 ReadAhead=1 Retain=1 TriggerMB=1200 ResumeMB=1400"
+      ],
+      "noMatch": [
+        "atlas:stream start version 2 Predict=0 ReadAhead=1 HorizonS=30 HurryMs=2000 WasteCapMB=16 Retain=1 TriggerMB=1200 ResumeMB=1400 Verbose=0 born=0, off"
+      ]
+    },
+    "drive: (AutoSlide on|slid;|the selected Sim|held by the household|not asked|set edge)": {
+      "match": [
+        "atlas:rebase drive: AutoSlide on, trigger 384 m from a window edge, window restore in"
+      ],
+      "noMatch": [
+        "atlas:rebase off (Enable=0)"
+      ]
+    },
+    "^atlas:mw native 6 \\(Track=1, TestTier=512, Release=0\\), 9 internal calls registered$": {
+      "match": [
+        "atlas:mw native 6 (Track=1, TestTier=512, Release=0), 9 internal calls registered"
+      ],
+      "noMatch": [
+        "atlas:mw native 1 (Track=1, TestTier=512, Release=0), 3 internal calls registered",
+        "atlas:mw native 6 (Track=0, TestTier=512, Release=0), 9 internal calls registered",
+        "atlas:mw SKIP not-steam-1.67 (link stamp 0x4D5A9000, image size 0x01200000); tracker off"
+      ]
+    },
+    "^atlas:mw switches Pager=1 Budget=1 Sidecar=1 SameSlot=1 \\(each needs Track=1; logging only\\), Isolate=0$": {
+      "match": [
+        "atlas:mw switches Pager=1 Budget=1 Sidecar=1 SameSlot=1 (each needs Track=1; logging only), Isolate=0"
+      ],
+      "noMatch": [
+        "atlas:mw switches Pager=1 Budget=1 Sidecar=1 SameSlot=1 (each needs Track=1; logging only), Isolate=1",
+        "atlas:mw switches Pager=0 Budget=1 Sidecar=1 SameSlot=1 (each needs Track=1; logging only), Isolate=0"
+      ]
+    },
+    "^atlas:mw on track \\d+ slots \\d+ world '[^']*' TestTier=512 \\(honoured: every location 512 m\\); logging only$": {
+      "match": [
+        "atlas:mw on track 2 slots 1 world 'AtlasCawStitchedWN_4096' TestTier=512 (honoured: every location 512 m); logging only"
+      ],
+      "noMatch": [
+        "atlas:mw on track 2 slots 1 world 'Sunset Valley' TestTier=512 REFUSED (not an Atlas generated test world); logging only",
+        "atlas:mw on track 2 slots 1 world 'AtlasCawStitchedWN_4096' TestTier=512 (honoured: every location 512 m); logging only except render isolation (Isolate=1)"
+      ]
+    },
+    "^atlas:mw pager on core 1: map of [1-9]\\d* lots and \\d+ world-lot objects in [1-9]\\d* squares of 64 m \\(\\d+ ms\\); logging only$": {
+      "match": [
+        "atlas:mw pager on core 1: map of 461 lots and 9120 world-lot objects in 1840 squares of 64 m (38 ms); logging only"
+      ],
+      "noMatch": [
+        "atlas:mw pager on core 1: map of 0 lots and 0 world-lot objects in 0 squares of 64 m (2 ms); logging only"
+      ]
+    },
+    "^atlas:mw pager wanted \\d+ squares, loaded \\d+, queue \\d+, drop queue \\d+ \\| step \\+\\d+ -\\d+ \\| lots in \\d+ out \\d+, world-lot objects \\d+$": {
+      "match": [
+        "atlas:mw pager wanted 52 squares, loaded 40, queue 12, drop queue 0 | step +4 -0 | lots in 14 out 0, world-lot objects 310"
+      ],
+      "noMatch": [
+        "atlas:mw pager quit loads=52 drops=0 lots=14 lotsDropped=0 worldObjs=310 loaded=52 queue=0"
+      ]
+    },
+    "^atlas:mw budget .* \\| free \\d+ MB growth -?\\d+ MB queue \\d+ lots; logged, not applied$": {
+      "match": [
+        "atlas:mw budget B 412 MB pending 0 live 512 high-water 512 headroom 412; L1* 512 (required 512); fog 256..384 ring 2 d1 0 | free 1620 MB growth 88 MB queue 0 lots; logged, not applied"
+      ],
+      "noMatch": [
+        "atlas:mw budget quit grows=0 shrinks=0 limited=0 chargedMB=0 highWaterMB=512 liveMB=512"
+      ]
+    },
+    "^atlas:mw sameslot table \\d+ slots": {
+      "match": [
+        "atlas:mw sameslot table 1 slots (fewer than two: InSameSlot answers true); asked 0, no 0; no hook asks yet",
+        "atlas:mw sameslot table 2 slots; asked 0, no 0; no hook asks yet"
+      ],
+      "noMatch": [
+        "atlas:mw sameslot quit asked=0 no=0 slots=1 (no hook asks yet)"
+      ]
+    },
+    "^atlas:mw (fault |SKIP |internal calls not registered|sidecar load fault |sidecar save hook refused )": {
+      "match": [
+        "atlas:mw fault NullReferenceException: Object reference not set",
+        "atlas:mw sidecar load fault IOException",
+        "atlas:mw sidecar save hook refused (order 32 taken): no slots line will be written"
+      ],
+      "noMatch": [
+        "atlas:mw sidecar write save key=1a2b slots=2 sims=2 ticks=638000000000000000 rc=0"
+      ]
+    },
+    "^atlas:mw on track .* REFUSED ": {
+      "match": [
+        "atlas:mw on track 2 slots 1 world 'Sunset Valley' TestTier=512 REFUSED (not an Atlas generated test world); logging only"
+      ],
+      "noMatch": [
+        "atlas:mw on track 2 slots 1 world 'AtlasCawStitchedWN_4096' TestTier=512 (honoured: every location 512 m); logging only"
+      ]
+    },
+    "^atlas:mw sidecar load .*status=DAMAGED": {
+      "match": [
+        "atlas:mw sidecar load key=1a2b status=DAMAGED (Sim 3 of slot 1 is outside it) slots=2 listed=2 joined=0 strays=1 gone=0 sims=2; logged only"
+      ],
+      "noMatch": [
+        "atlas:mw sidecar load key=1a2b status=ok slots=2 listed=2 joined=0 strays=0 gone=0 sims=2; logged only"
+      ]
+    },
+    "^atlas:mw isolate (on |installed|self-check )": {
+      "match": [
+        "atlas:mw isolate on L1 tier 512 rect (0, 0)-(512, 512) skipped quadtree=10 linear=2 cameraVisible=0 onScreen=4 fogMarkers=1",
+        "atlas:mw isolate self-check PASS (24 checks, 0 failed)"
+      ],
+      "noMatch": [
+        "atlas:mw isolate quit sets=0 skipped quadtree=0 linear=0 cameraVisible=0 onScreen=0 fogMarkers=0"
+      ]
+    },
+    "^atlas:mw quit .* faults=[1-9]": {
+      "match": [
+        "atlas:mw quit updates=900 changes=4 splits=1 merges=1 tierSteps=0 mergePlans=0 worldSwitchPlans=0 unplaced=0 faults=2 slots=1"
+      ],
+      "noMatch": [
+        "atlas:mw quit updates=900 changes=4 splits=1 merges=1 tierSteps=0 mergePlans=0 worldSwitchPlans=0 unplaced=0 faults=0 slots=1"
+      ]
+    },
+    "^atlas:born start version 5 BornPaged=1 Verbose=0 self-check PASS: on, ": {
+      "match": [
+        "atlas:born start version 5 BornPaged=1 Verbose=0 self-check PASS: on, lot vtable +0x24 slot 0x0106528C 0x00C70320 -> born thunk, read back ok"
+      ],
+      "noMatch": [
+        "atlas:born start version 5 BornPaged=0 Verbose=0 self-check PASS: off",
+        "atlas:born start version 5 BornPaged=1 Verbose=0 self-check PASS: SKIP slot 0x0106528C holds 0x00000000",
+        "atlas:born start version 5 BornPaged=1 Verbose=0 self-check FAIL: SKIP self-check failed",
+        "atlas:born start version 4 BornPaged=1 Verbose=0 self-check PASS: on, lot vtable +0x24 slot 0x0106528C 0x00C70320 -> born thunk, read back ok"
+      ]
+    },
+    "^atlas:stream layers Recloud=1 RecloudFarM=600 RecloudMax=3 TilePageOut=1 TileM=512 TickGateMs=40 Record=1 ReBorn=1$": {
+      "match": [
+        "atlas:stream layers Recloud=1 RecloudFarM=600 RecloudMax=3 TilePageOut=1 TileM=512 TickGateMs=40 Record=1 ReBorn=1"
+      ],
+      "noMatch": [
+        "atlas:stream layers Recloud=1 RecloudFarM=600 RecloudMax=3 TilePageOut=1 TileM=512 TickGateMs=40 Record=1 ReBorn=0",
+        "atlas:stream layers Recloud=0 RecloudFarM=600 RecloudMax=3 TilePageOut=1 TileM=512 TickGateMs=40 Record=1 ReBorn=1"
+      ]
+    },
+    "^atlas:stream start version \\d+ Predict=1 .* born=1, worker on$": {
+      "match": [
+        "atlas:stream start version 2 Predict=1 ReadAhead=1 HorizonS=30 HurryMs=2000 WasteCapMB=16 Retain=1 TriggerMB=1200 ResumeMB=1400 Verbose=0 born=1, worker on"
+      ],
+      "noMatch": [
+        "atlas:stream start version 2 Predict=0 ReadAhead=1 HorizonS=30 HurryMs=2000 WasteCapMB=16 Retain=1 TriggerMB=1200 ResumeMB=1400 Verbose=0 born=1, SKIP worker not started",
+        "atlas:stream start version 2 Predict=1 ReadAhead=1 HorizonS=30 HurryMs=2000 WasteCapMB=16 Retain=1 TriggerMB=1200 ResumeMB=1400 Verbose=0 born=0, worker on"
+      ]
+    },
+    "^atlas:stream script on version \\d+ ": {
+      "match": [
+        "atlas:stream script on version 3 native 2 HorizonS=30 HurryMs=2000 ReadAhead=1 Retain=1 TriggerMB=1200 ResumeMB=1400"
+      ],
+      "noMatch": [
+        "atlas:stream start version 2 Predict=1 ReadAhead=1 HorizonS=30 HurryMs=2000 WasteCapMB=16 Retain=1 TriggerMB=1200 ResumeMB=1400 Verbose=0 born=1, worker on"
+      ]
+    },
+    "^atlas:recloud script on version \\d+ FarM=250 outM=\\d+ RecloudFarM=600 Retain=1 TriggerMB=\\d+ ResumeMB=\\d+ RecloudMax=3 p1=5$": {
+      "match": [
+        "atlas:recloud script on version 2 FarM=250 outM=375 RecloudFarM=600 Retain=1 TriggerMB=1200 ResumeMB=1400 RecloudMax=3 p1=5"
+      ],
+      "noMatch": [
+        "atlas:recloud script on version 2 FarM=250 outM=375 RecloudFarM=0 Retain=1 TriggerMB=1200 ResumeMB=1400 RecloudMax=1 p1=5",
+        "atlas:recloud script on version 2 FarM=250 outM=375 RecloudFarM=600 Retain=1 TriggerMB=1200 ResumeMB=1400 RecloudMax=3 p1=3"
+      ]
+    },
+    "^atlas:tile script on version \\d+ TileM=512 ": {
+      "match": [
+        "atlas:tile script on version 1 TileM=512 marginM=250 far-sim=0 census only; layer 3 holders without an actuator: none"
+      ],
+      "noMatch": [
+        "atlas:tile script on version 1 TileM=256 marginM=250 far-sim=0 census only; layer 3 holders without an actuator: none"
+      ]
+    },
+    "^atlas:tile census .* viewers=\\d+ unplaced=\\d+ TileM=512 censuses=\\d+ faults=0$": {
+      "match": [
+        "atlas:tile census tiles=16 active=3 inactive=13 household-in=1 unknown-scope=0 viewers=2 unplaced=0 TileM=512 censuses=40 faults=0"
+      ],
+      "noMatch": [
+        "atlas:tile census tiles=16 active=3 inactive=13 household-in=1 unknown-scope=0 viewers=2 unplaced=0 TileM=512 censuses=40 faults=1"
+      ]
+    },
+    "^atlas:tile street objects=[1-9]\\d* tiles=[1-9]\\d* largest-tile=\\d+ ": {
+      "match": [
+        "atlas:tile street objects=4210 tiles=16 largest-tile=612 scan-ms=18.4 lamps trees spawners"
+      ],
+      "noMatch": [
+        "atlas:tile street objects=0 tiles=0 largest-tile=0 scan-ms=0.2 none"
+      ]
+    },
+    "^atlas:track start version \\d+ ": {
+      "match": [
+        "atlas:track start version 3 MoveM=8 MaxRows=20000 (rows: tools/selftest/predict/Replay.cs; replay: node tools/predict-replay.ts --log atlas.log)"
+      ],
+      "noMatch": [
+        "atlas:track end rows=1200 lots=88 gone=3 unchanged=40 capped=0"
+      ]
+    },
+    "^atlas:recloud out lot=0x[0-9A-F]+ why=\\S+ ": {
+      "match": [
+        "atlas:recloud out lot=0x908001F82494770 why=far objects=12 near=640 camera=910 candidates=31 out=1"
+      ],
+      "noMatch": [
+        "atlas:recloud refused lot=0x908001F82494770 why=far: a Sim is on the lot",
+        "atlas:recloud roundtrip lot=0x908001F82494770 PASS why=camera-approach (1 this session, 0 still out)"
+      ]
+    },
+    "^atlas:recloud (off for the session|gave-up |roundtrip lot=0x[0-9A-F]+ FAIL )": {
+      "match": [
+        "atlas:recloud off for the session: verify-failed (census differs)",
+        "atlas:recloud roundtrip lot=0x908001F82494770 FAIL why=camera-approach: census differs; re-cloud is off for the session"
+      ],
+      "noMatch": [
+        "atlas:recloud roundtrip lot=0x908001F82494770 PASS why=camera-approach (1 this session, 0 still out)"
+      ]
+    },
+    "^atlas:reborn every-lot-dirty ": {
+      "match": [
+        "atlas:reborn every-lot-dirty hooks threw InvalidCastException (unknown counts as household; no lot re-borns this session)"
+      ],
+      "noMatch": [
+        "atlas:reborn done lot=0x908001F82494770 for=slide objects=40 vanilla=40 kept-destroyed=0 npc-state=census-equal accepted: the lot is an empty born lot (dirty-lots=1 every-lot=clean)"
+      ]
+    },
+    "^atlas:tile (fault |census .* faults=[1-9])": {
+      "match": [
+        "atlas:tile fault census NullReferenceException: Object reference not set",
+        "atlas:tile census tiles=16 active=3 inactive=13 viewers=2 unplaced=0 TileM=512 censuses=40 faults=2"
+      ],
+      "noMatch": [
+        "atlas:tile census tiles=16 active=3 inactive=13 viewers=2 unplaced=0 TileM=512 censuses=40 faults=0"
+      ]
+    },
+    "^atlas:stream start .*SKIP worker not started$": {
+      "match": [
+        "atlas:stream start version 2 Predict=0 ReadAhead=1 HorizonS=30 HurryMs=2000 WasteCapMB=16 Retain=1 TriggerMB=1200 ResumeMB=1400 Verbose=0 born=1, SKIP worker not started"
+      ],
+      "noMatch": [
+        "atlas:stream start version 2 Predict=1 ReadAhead=1 HorizonS=30 HurryMs=2000 WasteCapMB=16 Retain=1 TriggerMB=1200 ResumeMB=1400 Verbose=0 born=1, worker on"
+      ]
+    },
+    "^atlas:born (SKIP |manifest-fail )": {
+      "match": [
+        "atlas:born SKIP self-check failed (first: lot vtable slot)",
+        "atlas:born manifest-fail lots=4 page root or key not available"
+      ],
+      "noMatch": [
+        "atlas:born manifest-read lots=4 of 4 (foreign 0, not empty 0, not found 0) Repro.sims3"
+      ]
+    },
+    "^atlas:track end .* capped=[1-9]": {
+      "match": [
+        "atlas:track end rows=20000 lots=88 gone=3 unchanged=40 capped=1"
+      ],
+      "noMatch": [
+        "atlas:track end rows=1200 lots=88 gone=3 unchanged=40 capped=0"
+      ]
+    },
+    "^atlas:oop start: client \\d+, Oop=1 OopVerbose=0 \\(read back\\), protocol \\d+, ": {
+      "match": [
+        "atlas:oop start: client 3, Oop=1 OopVerbose=0 (read back), protocol 6, page format 1, page core 0x8185382E, link stamp 0x52DEC247"
+      ],
+      "noMatch": [
+        "atlas:oop start: client 3, Oop=0 OopVerbose=0 (read back), protocol 6, page format 1, page core 0x8185382E, link stamp 0x52DEC247"
+      ]
+    },
+    "^atlas:oop D2 pass: restart host ready after \\d+ ms": {
+      "match": [
+        "atlas:oop D2 pass: restart host ready after 21340 ms (Off for 20110 ms while Apex started ts3wrap.exe)"
+      ],
+      "noMatch": [
+        "atlas:oop [Atlas] stood down: D2: the Apex restart host is off: turn on [ui] restart_host in ApexRadiance.toml and keep ts3wrap.exe next to it"
+      ]
+    },
+    "^atlas:oop armed: service \\d+, D1-D8 pass on the sim thread ": {
+      "match": [
+        "atlas:oop armed: service 4242, D1-D8 pass on the sim thread (world load start 1, world quits 0; routing world 0x0A1B2C3D, world manager 0x0A1B2C40); patches now"
+      ],
+      "noMatch": [
+        "atlas:oop verdict: D1-D7 pass, service 4242; patches and paging wait for the world load start (sim thread)",
+        "atlas:oop [Atlas] stood down: D2: the Apex restart host is off: turn on [ui] restart_host in ApexRadiance.toml and keep ts3wrap.exe next to it"
+      ]
+    },
+    "^atlas:longroute on: Pack 0 .*, Guard 1 ": {
+      "match": [
+        "atlas:longroute on: Pack 0 (protocol 6 ops 40-43), Guard 1 (call 0x007606F0 -> Route_PlanLocked 0x82C6E0 in Route_PlanCommon 0x7606E0)"
+      ],
+      "noMatch": [
+        "atlas:longroute on: Pack 0 (protocol 6 ops 40-43), Guard 0 (call 0x007606F0 -> Route_PlanLocked 0x82C6E0 in Route_PlanCommon 0x7606E0)",
+        "atlas:longroute off ([LongRoute] Pack=0 Guard=0)"
+      ]
+    },
+    "^atlas:longroute Legs on: corridor calls for the script half ": {
+      "match": [
+        "atlas:longroute Legs on: corridor calls for the script half (ops 44-45, up to 64 hops), read-only"
+      ],
+      "noMatch": [
+        "atlas:longroute Legs off: needs the region store ([PagedLots] Oop=1, docs/025)"
+      ]
+    },
+    "^atlas:longroute Drive on: explicit trips of household-scope Sims, one EA go-here per leg$": {
+      "match": [
+        "atlas:longroute Drive on: explicit trips of household-scope Sims, one EA go-here per leg"
+      ],
+      "noMatch": [
+        "atlas:longroute Drive off: needs Legs=1"
+      ]
+    },
+    "^atlas:longroute auto on: EA's plan entry \\(Route\\.AboutToPlanCallback\\), household scope only$": {
+      "match": [
+        "atlas:longroute auto on: EA's plan entry (Route.AboutToPlanCallback), household scope only"
+      ],
+      "noMatch": [
+        "atlas:longroute auto quit: far 0, started 0, same 0, npc 0, refused 0, faults 0"
+      ]
+    },
+    "^atlas:seed native \\d+ on \\(SeedSims=1, Verbose=0\\), 7 internal calls registered, folder ok$": {
+      "match": [
+        "atlas:seed native 2 on (SeedSims=1, Verbose=0), 7 internal calls registered, folder ok"
+      ],
+      "noMatch": [
+        "atlas:seed off (SeedSims=0)",
+        "atlas:seed SKIP internal calls not registered"
+      ]
+    },
+    "^atlas:seed native switches SeedLooksBake=0 SeedShadow=0 SeedSave=1$": {
+      "match": [
+        "atlas:seed native switches SeedLooksBake=0 SeedShadow=0 SeedSave=1"
+      ],
+      "noMatch": [
+        "atlas:seed native switches SeedLooksBake=0 SeedShadow=0 SeedSave=0"
+      ]
+    },
+    "^atlas:seed on \\S+ \\(SeedSims=1, Verbose=0\\), native \\d+, pg newest \\d+, self-check PASS, ": {
+      "match": [
+        "atlas:seed on 0.2.2-seed4 (SeedSims=1, Verbose=0), native 2, pg newest 1, self-check PASS, save bracket ok, looksBake=False shadow=False save=True"
+      ],
+      "noMatch": [
+        "atlas:seed SKIP pgnew world=Sunset Valley: generator 2 is newer than this build (1); nothing generated, sidecar left as it is"
+      ]
+    },
+    "^atlas:seed shell lots are slots as EA uses them \\(SeedShell=1\\): virtual move-in beside EA's residents, no capacity$": {
+      "match": [
+        "atlas:seed shell lots are slots as EA uses them (SeedShell=1): virtual move-in beside EA's residents, no capacity"
+      ],
+      "noMatch": [
+        "atlas:seed native switches SeedLooksBake=0 SeedShadow=0 SeedSave=1"
+      ]
+    },
+    "^atlas:seed ids world=.* ids=\\d+ odd=0 ": {
+      "match": [
+        "atlas:seed ids world=Sunset Valley ids=412 odd=0 (bit 0 set: generated and promoted, or not from EA's generator)"
+      ],
+      "noMatch": [
+        "atlas:seed ids world=Sunset Valley ids=412 odd=3 (bit 0 set: generated and promoted, or not from EA's generator)"
+      ]
+    },
+    "^atlas:fd native \\d+ on \\(Enable=2, Verbose=0, MaxGroupSims=64, MovesPerTick=1, Host=1, HostWaitMs=120000\\), \\d+ internal calls registered, folder ok$": {
+      "match": [
+        "atlas:fd native 3 on (Enable=2, Verbose=0, MaxGroupSims=64, MovesPerTick=1, Host=1, HostWaitMs=120000), 15 internal calls registered, folder ok"
+      ],
+      "noMatch": [
+        "atlas:fd off (Enable=0)",
+        "atlas:fd native 3 on (Enable=1, Verbose=0, MaxGroupSims=64, MovesPerTick=1, Host=1, HostWaitMs=120000), 15 internal calls registered, folder ok"
+      ]
+    },
+    "^atlas:fd on \\S+ \\(Enable=2 shadow, ": {
+      "match": [
+        "atlas:fd on 0.1.0-mh (Enable=2 shadow, Verbose=0, MaxGroupSims=64, MovesPerTick=1), native 3, self-check PASS (41 checks), hooks 0/0, pick sites 64/64 hooked, save bracket ok, nraas storyprogression absent, boot static-ctor"
+      ],
+      "noMatch": [
+        "atlas:fd stood down: the region store is not armed"
+      ]
+    },
+    "^atlas:fd census descriptions=\\d+ households=\\d+ ": {
+      "match": [
+        "atlas:fd census descriptions=212 households=48 special=6 sims=140 pairs=1900 minis=212 genealogy=212 urnstones=4 far=96 farGroups=21"
+      ],
+      "noMatch": [
+        "atlas:fd shadow unknown-scope (no active household): all resident"
+      ]
+    },
+    "^atlas:fd shadow sims=\\d+ r=\\d+ far=\\d+ groups=\\d+ ": {
+      "match": [
+        "atlas:fd shadow sims=140 r=44 far=96 groups=21 unknownEdges=0 stored=0"
+      ],
+      "noMatch": [
+        "atlas:fd shadow unknown-scope (no active household): all resident"
+      ]
+    },
+    "^atlas:longroute (Legs off|Drive off|Pack off|Guard SKIP|script calls not registered)": {
+      "match": [
+        "atlas:longroute Legs off: needs the region store ([PagedLots] Oop=1, docs/025)",
+        "atlas:longroute Guard SKIP: write at 0x007606F0 failed"
+      ],
+      "noMatch": [
+        "atlas:longroute Legs on: corridor calls for the script half (ops 44-45, up to 64 hops), read-only"
+      ]
+    },
+    "^atlas:longroute auto quit: .* faults [1-9]": {
+      "match": [
+        "atlas:longroute auto quit: far 2, started 1, same 0, npc 1, refused 0, faults 1"
+      ],
+      "noMatch": [
+        "atlas:longroute auto quit: far 2, started 1, same 0, npc 1, refused 0, faults 0"
+      ]
+    },
+    "^atlas:(fd|seed) (ERROR |SKIP |stood down: )": {
+      "match": [
+        "atlas:fd stood down: the region store is not armed",
+        "atlas:seed ERROR S1 load: IOException sharing violation",
+        "atlas:seed SKIP internal calls not registered"
+      ],
+      "noMatch": [
+        "atlas:fd census descriptions=212 households=48 special=6 sims=140 pairs=1900 minis=212 genealogy=212 urnstones=4 far=96 farGroups=21"
+      ]
+    },
+    "^atlas:seed save gate: terrain extents unread": {
+      "match": [
+        "atlas:seed save gate: terrain extents unread, only NaN positions judged"
+      ],
+      "noMatch": [
+        "atlas:seed save gate refused sim-outside-world 1"
+      ]
+    },
+    "^atlas:oop .*stood down: D\\d": {
+      "match": [
+        "atlas:oop [Atlas] stood down: D4: Hello mismatch"
+      ],
+      "noMatch": [
+        "atlas:oop D4 pass: Hello match, protocol 6, page format 1, page core 0x1A2B3C4D, plugin 5"
+      ]
+    },
+    "^atlas:stream layers Recloud=0 RecloudFarM=0 RecloudMax=1 TilePageOut=0 TileM=512 TickGateMs=0 Record=0 ReBorn=1$": {
+      "match": [
+        "atlas:stream layers Recloud=0 RecloudFarM=0 RecloudMax=1 TilePageOut=0 TileM=512 TickGateMs=0 Record=0 ReBorn=1"
+      ],
+      "noMatch": [
+        "atlas:stream layers Recloud=0 RecloudFarM=0 RecloudMax=1 TilePageOut=0 TileM=512 TickGateMs=0 Record=0 ReBorn=0",
+        "atlas:stream layers Recloud=1 RecloudFarM=0 RecloudMax=1 TilePageOut=0 TileM=512 TickGateMs=0 Record=0 ReBorn=1"
+      ]
+    },
+    "^atlas:rebase on \\(Enable=1, SliceMs=8, FallbackMs=200, Verbose=0\\), version 30, shape \\d+/\\d+, \\d+ internal calls registered$": {
+      "match": [
+        "atlas:rebase on (Enable=1, SliceMs=8, FallbackMs=200, Verbose=0), version 30, shape 92/92, 14 internal calls registered"
+      ],
+      "noMatch": [
+        "atlas:rebase on (Enable=1, SliceMs=8, FallbackMs=200, Verbose=0), version 29, shape 92/92, 14 internal calls registered",
+        "atlas:rebase off (Enable=0)"
+      ]
+    },
+    "^atlas:rebase self-check: PASS \\(\\d+ checks, 0 failed\\)$": {
+      "match": [
+        "atlas:rebase self-check: PASS (307 checks, 0 failed)"
+      ],
+      "noMatch": [
+        "atlas:rebase self-check: FAIL (307 checks, 4 failed)"
+      ]
+    },
+    "^atlas:rebase AutoSlide=1 AutoSlideEdgeM=384 ": {
+      "match": [
+        "atlas:rebase AutoSlide=1 AutoSlideEdgeM=384 (docs/022 §8.8.54: the script half asks for a slide when the selected Sim is within that distance of a window edge; it stays off without WindowRestore=1)"
+      ],
+      "noMatch": [
+        "atlas:rebase AutoSlide=0 AutoSlideEdgeM=384 (docs/022 §8.8.54: the script half asks for a slide when the selected Sim is within that distance of a window edge; it stays off without WindowRestore=1)"
+      ]
+    },
+    "^atlas:rebase window restore: WindowRestore=1, sites \\d+/\\d+, ": {
+      "match": [
+        "atlas:rebase window restore: WindowRestore=1, sites 23/23, H1 0xC6D16E H1b 0xC6AFCD H2 0xC6D3E4 and RN teardown 0xB7E960 patched; held roads detached (InferredSlots=1)"
+      ],
+      "noMatch": [
+        "atlas:rebase window restore: WindowRestore=0 (a load of a slid save is marked damaged by WindowCheck)",
+        "atlas:rebase window restore off: sites 22/23, needs InferredSlots=1"
+      ]
+    },
+    "^atlas:rebase StripBackground=1 .* StripPrebuild=1 StripPrebuildMax=\\d+ StripFrameMs=\\d+ ": {
+      "match": [
+        "atlas:rebase StripBackground=1 (docs/022 §8.8.38: R-9 strip built after the commit in SliceMs=8 slices on the frame-begin hook; its tiles not terrain-ready until the last slice) StripPrebuild=1 StripPrebuildMax=2 StripFrameMs=2 (§8.8.41)"
+      ],
+      "noMatch": [
+        "atlas:rebase StripBackground=1 (docs/022 §8.8.38: R-9 strip built after the commit in SliceMs=8 slices on the frame-begin hook; its tiles not terrain-ready until the last slice) StripPrebuild=0 StripPrebuildMax=2 StripFrameMs=2 (§8.8.41)"
+      ]
+    },
+    "drive: AutoSlide on, trigger \\d+ m from a window edge, window restore in$": {
+      "match": [
+        "atlas:rebase drive: AutoSlide on, trigger 384 m from a window edge, window restore in"
+      ],
+      "noMatch": [
+        "atlas:rebase drive: AutoSlide on, trigger 384 m from a window edge, window restore OFF: the driver stays off"
+      ]
+    },
+    "^atlas:rebase (FAULT|ERROR|DAMAGED) ": {
+      "match": [
+        "atlas:rebase FAULT in pass O"
+      ],
+      "noMatch": [
+        "atlas:rebase gate out: 1.00 ms, frames 2, slices 1"
+      ]
+    },
+    "^atlas:rebase (SKIP|off) ": {
+      "match": [
+        "atlas:rebase SKIP shape 0x66CE10",
+        "atlas:rebase off (Enable=0)"
+      ],
+      "noMatch": [
+        "atlas:rebase on (Enable=1, SliceMs=8, FallbackMs=200, Verbose=0), version 4, shape 77/77, 9 internal calls registered"
+      ]
+    },
+    "^atlas:rebase R-9 (REFUSED|ERROR|FAIL) ": {
+      "match": [
+        "atlas:rebase R-9 REFUSED r9-grid-quant: grid half not moved, no cell built (step FAIL, rollback)",
+        "atlas:rebase R-9 FAIL strip step"
+      ],
+      "noMatch": [
+        "atlas:rebase R-9 plan: step (-256, 0), entered 8 cells, sources 24/24, lots in the leaving strip 0 (paged shells 0): ready"
+      ]
+    },
+    "^atlas:rebase P3: .*, off: shape\\)": {
+      "match": [
+        "atlas:rebase P3: load hook 0xC6CF80 on; G map sites 3/5 (GridKeys=1, off: shape); R-7 key sites 7/7 match (CellKeys=1); InferredSlots=0"
+      ],
+      "noMatch": [
+        "atlas:rebase P3: load hook 0xC6CF80 on; G map sites 5/5 (GridKeys=1); R-7 key sites 7/7 match (CellKeys=1); InferredSlots=0"
+      ]
+    },
+    "^atlas:rebase window restore off: ": {
+      "match": [
+        "atlas:rebase window restore off: sites 23/23, needs StripPack"
+      ],
+      "noMatch": [
+        "atlas:rebase window restore: WindowRestore=1, sites 23/23, H1 0xC6D16E patched"
+      ]
+    },
+    "^atlas:rebase R-9 (prebuild|background) off: ": {
+      "match": [
+        "atlas:rebase R-9 prebuild off: StripPrebuild=1 needs StripBackground=1",
+        "atlas:rebase R-9 background off: StripBackground=1 needs StripBuild=1"
+      ],
+      "noMatch": [
+        "atlas:rebase R-9 plan: step (-256, 0), entered 8 cells, sources 8/8, lots in the leaving strip 0 (paged shells 0): ready"
+      ]
+    },
+    "drive: AutoSlide on, .*window restore OFF": {
+      "match": [
+        "atlas:rebase drive: AutoSlide on, trigger 384 m from a window edge, window restore OFF: the driver stays off"
+      ],
+      "noMatch": [
+        "atlas:rebase drive: AutoSlide on, trigger 384 m from a window edge, window restore in"
+      ]
+    },
+    "leaving-strip-lots-over-pager": {
+      "match": [
+        "atlas:rebase hub: RESULT REFUSED leaving-strip-lots-over-pager: 2 ordinary lots in the leaving strip, the pager holds one page"
+      ],
+      "noMatch": [
+        "atlas:rebase hub: R-9 leaving strip: ordinary lots 0, paged shells 2"
+      ]
+    }
+  },
+  "jobs": [
+    {
+      "id": "atlas-all-sims-sv-local-nooop",
+      "note": "Local run without the region store (OOP) lane: chain_ut runs queue.ts, which does not apply binState (night-plan.ts does), so Apex Radiance was not in Bin, OOP stood down at D1 and held all 15 installs (12-05 local-c). [PagedLots] Oop=0 releases the patch registry in DllMain (atlas.cpp), so rebase, stream layers and icalls ready 3 still log; only the ^atlas:oop rules are dropped. [est 40 min] Sims lane (handoff §3 C, sims-next-1204 jobs 1, 2, 7 and the start-up half of 6, 8): [LongRoute] Guard=1 Legs=1 Drive=1, [Regions] SeedSims=1 SeedSave=1 SeedShell=1, [FarDesc] Enable=2 (shadow: nothing moves out) and [PagedLots] Oop=1 (Legs and far descriptions need the region store), Baseline-SV, 30 min of natural play. The only job with apexToml: Apex's restart host with atlas-oop.dll of this build. In Sunset Valley the window is the whole world, so no goal is far: lrUnrouted, a corridor probe and a walked trip need AtlasSlide4096 and harness calls (LR-6a / LR-6b), not this job.",
+      "asi": "game-copy/main1203/ts3native.asi",
+      "iniBase": "game-copy/main1203/ts3native.ini",
+      "fixesPackage": "game-copy/main1203/ts3fixes.package",
+      "pinReason": "Boundless Atlas feature/atlas-all-1204 at 16a6861 (docs/handoff/atlas-all-1204.md: slide + stream + Sims + multi-window lanes and origin/main b7cbf13 in one build), built 2026-12-05 from a detached worktree (atlas-all-build3): game-copy/atlas-all-1204/atlas.asi sha256 de1e9712 (rebase self-check PASS 1045), script half game-copy/mod-sets/atlas-all-1204 (atlas.package sha256 340a78ae, pkg=bc9e950e), region store game-copy/atlas-all-1204/atlas-oop.dll sha256 a40487c0 (page core 0x8185382E). s3 baseline: build set game-copy/main1203 (ts3native 0.36.311-m1203m, [Interp] Depth128), the main build of 2026-12-03, not rebuilt at this branch's head.",
+      "modSet": "game-copy/mod-sets/atlas-all-1204",
+      "rewind": false,
+      "noiseCheck": false,
+      "scriptErrorsMax": 0,
+      "scriptErrorsReport": [
+        "===== WishVariety (status|wish log)"
+      ],
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "timeoutMin": 55,
+      "save": "Baseline-SV-Spring",
+      "ini": {
+        "Interp.Depth128": 1,
+        "IlPatch.Enabled": 1,
+        "IlPatch.ilp_tuneisolate": 1
+      },
+      "extraAsi": {
+        "asi": "game-copy/atlas-all-1204/atlas.asi",
+        "sha256": "de1e97129e10f18b03b9fb615ddb313aef7485923dc16015611105697aa87af2",
+        "ini": {
+          "WorldSize.PhysicsRootM": 0,
+          "PagedLots.Probe": 1,
+          "PagedLots.FarM": 250,
+          "PagedLots.Oop": 0,
+          "PagedLots.OopVerbose": 0,
+          "FarDesc.Enable": 2,
+          "FarDesc.Verbose": 0,
+          "LongRoute.Guard": 1,
+          "LongRoute.Legs": 1,
+          "LongRoute.Drive": 1,
+          "Regions.SeedSims": 1,
+          "Regions.SeedSave": 1,
+          "Regions.SeedShell": 1
+        },
+        "logRequire": {
+          "^atlas (?:0\\.3\\.21) p1=5 loadA=5 w8192=1 rings=7 fz=3 rebase=30 oop=4 seed=2 born=5 tiles=1 paint=1 heights=1 fd=3 lr=3 built .*, TS3W\\.exe link stamp 0x[0-9A-F]{8}, commit 16a6861$": 1,
+          "^atlas:script pkg=bc9e950e ": 1,
+          "^atlas:icalls ready 3: groups 0x[0-9A-F]{4}$": 1,
+          "^paged lots: probe on \\(Probe=1, FarM=250\\), [1-9]\\d* internal calls registered, ": 1,
+          "^p1: script half ready \\(loadA-5\\), native probe version \\d+$": 1,
+          "^atlas:rebase off \\(Enable=0\\)$": 1,
+          "^atlas:mw native 6 \\(Track=0, TestTier=0, Release=0\\), 9 internal calls registered$": 1,
+          "^atlas:stream layers Recloud=0 RecloudFarM=0 RecloudMax=1 TilePageOut=0 TileM=512 TickGateMs=0 Record=0 ReBorn=0$": 1,
+          "^atlas:longroute on: Pack 0 .*, Guard 1 ": 1,
+          "^atlas:longroute Legs on: corridor calls for the script half ": 1,
+          "^atlas:longroute Drive on: explicit trips of household-scope Sims, one EA go-here per leg$": 1,
+          "^atlas:longroute auto on: EA's plan entry \\(Route\\.AboutToPlanCallback\\), household scope only$": 1,
+          "^atlas:seed native \\d+ on \\(SeedSims=1, Verbose=0\\), 7 internal calls registered, folder ok$": 1,
+          "^atlas:seed native switches SeedLooksBake=0 SeedShadow=0 SeedSave=1$": 1,
+          "^atlas:seed on \\S+ \\(SeedSims=1, Verbose=0\\), native \\d+, pg newest \\d+, self-check PASS, ": 1,
+          "^atlas:seed shell lots are slots as EA uses them \\(SeedShell=1\\): virtual move-in beside EA's residents, no capacity$": 1,
+          "^atlas:seed ids world=.* ids=\\d+ odd=0 ": 1,
+          "^atlas:fd native \\d+ on \\(Enable=2, Verbose=0, MaxGroupSims=64, MovesPerTick=1, Host=1, HostWaitMs=120000\\), \\d+ internal calls registered, folder ok$": 1,
+          "^atlas:fd on \\S+ \\(Enable=2 shadow, ": 1,
+          "^atlas:fd census descriptions=\\d+ households=\\d+ ": 1,
+          "^atlas:fd shadow sims=\\d+ r=\\d+ far=\\d+ groups=\\d+ ": 1
+        },
+        "logForbid": {
+          "RESULT FAIL": 0,
+          "damaged": 0,
+          "MISMATCH": 0,
+          "(FAULT|native fault) 0x": 0,
+          "self-check:? FAIL": 0,
+          "^atlas:selfscope (meta FAIL |\\S+ LEAK)": 0,
+          "^atlas:script init failed: ": 0,
+          "^atlas: world script load: .* threw": 0,
+          "^atlas:icalls \\S+ SKIP ": 0,
+          "^atlas:longroute (Legs off|Drive off|Pack off|Guard SKIP|script calls not registered)": 0,
+          "^atlas:longroute auto quit: .* faults [1-9]": 0,
+          "^atlas:(fd|seed) (ERROR |SKIP |stood down: )": 0,
+          "^atlas:seed save gate: terrain extents unread": 0,
+          "^atlas:oop .*stood down: D\\d": 0
+        }
+      },
+      "run": {
+        "profile": {
+          "minutes": 30,
+          "seed": 12345,
+          "noSamplers": true
+        }
+      },
+      "logRequire": {
+        "^ts3native 0\\.36\\.311-m1203m ": 1,
+        "^OK   interp depth [(]\\[Interp\\] Depth128[)]: 128 frames per activation": 1
+      },
+      "logForbid": {
+        "tuning: broken script mod AtlasMod": 0,
+        "^FAIL( |$)": 0
+      }
+    }
+  ]
+}
