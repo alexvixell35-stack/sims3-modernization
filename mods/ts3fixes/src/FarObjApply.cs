@@ -131,7 +131,7 @@ namespace Ts3Fixes
                 sBefore.Clear(); host.Owned(obj[i], sBefore);
                 if (!host.Call(i)) { Fallback++; return false; }
                 Replayed++; ByClass[cls[i]]++;
-                FarObjModel.TraceAdd(sTick[k], lot, obj[i], (ulong)(uint)(cls[i] << 4 | 15));  // kind 15 = applied
+                if (!sNoTrace) FarObjModel.TraceAdd(sTick[k], lot, obj[i], (ulong)(uint)(cls[i] << 4 | 15));  // kind 15 = applied
                 sAfter.Clear(); host.Owned(obj[i], sAfter);
                 foreach (ulong x in sAfter) if (!sBefore.Contains(x)) pend[i].Add(x);
             }
@@ -188,7 +188,23 @@ namespace Ts3Fixes
 
         // D12 (docs/350 §13.2) with the stepped bracket: a self re-arming callback replayed 5 times leaves exactly one timer
         // of its owner, at the stepped run's due; a helper timer per call is bracketed away. Empty = ok.
+        // It runs Replay on fakes, so the live counters, per-class tallies and the trace are put back after it: the
+        // harness gates farobjApplyDiff on the live counter, and D12's own expected diff failed farstack4-1205j there.
         public static string D12()
+        {
+            int[] keep = { Replayed, Rearmed, Removed, Fallback, Diff };
+            int[] keepCls = (int[])ByClass.Clone();
+            sNoTrace = true;
+            try { return D12Run(); }
+            finally
+            {
+                Replayed = keep[0]; Rearmed = keep[1]; Removed = keep[2]; Fallback = keep[3]; Diff = keep[4];
+                Array.Copy(keepCls, ByClass, ByClass.Length);
+                sNoTrace = false;
+            }
+        }
+        static bool sNoTrace;   // D12 runs: Replay adds no trace entry
+        static string D12Run()
         {
             const ulong o = 7;
             const long due0 = 1000, per = 100;
