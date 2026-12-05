@@ -65,6 +65,11 @@ namespace Ts3Fixes
         public bool Has(ulong id) { return mPh.ContainsKey(id); }
         // The tick this placeholder is held since; -1: not held. Ended: the hold that began at that tick is over. A check asks
         // this, not "held now": a rebuilt far Sim is parked and demoted again after its dwells (a later tick).
+        // The Sim's reserved vehicle is taken off it before the demote destroys the Sim: EA's Sim.Dispose parks or sells a
+        // reserved car, bike or boat, and the sale pays the active household (game side: Ft4Demote). At the restore it goes
+        // back when it still exists and the rebuilt Sim has reserved nothing else.
+        public static bool CarBack(bool had, bool alive, bool simHasOne) { return had && alive && !simHasOne; }
+
         public long HeldAt(ulong id) { long t; return mPh.TryGetValue(id, out t) ? t : -1; }
         public bool Ended(ulong id, long heldAt) { return heldAt >= 0 && HeldAt(id) != heldAt; }
         public List<ulong> Ids() { return new List<ulong>(mPh.Keys); }
