@@ -29,6 +29,7 @@ constexpr unsigned long ts3addr_pairs[][2] = {
     {0x004B2E7E, 0x004B2CEE},
     {0x004B2EA4, 0x004B2D14},
     {0x004B2EC0, 0x004B2D30},
+    {0x004D7550, 0x00000000},  // s3sscrashlog.cpp (docs/980): unresolved, [S3SSCrashLog] SKIPs on other builds
     {0x004D9AD0, 0x004D9A80},
     {0x004DAE40, 0x00000000},
     {0x004DAED1, 0x00000000},
@@ -1723,6 +1724,7 @@ constexpr unsigned long ts3addr_pairs[][2] = {
     {0x01234374, 0x0128E6F4},
 };
 // master fold 2026-11-15 (docs/232 §8): addresses of master code newer than rc1111g, no EA 1.69 row yet (0 = their feature SKIPs on EA)
+// unresolved: 0x004D7550 no-ea-1.69-address native/ts3native/s3sscrashlog.cpp
 // unresolved: 0x004DAE40 no-ea-1.69-address native/ts3native/dirwatch.cpp
 // unresolved: 0x004DAED1 no-ea-1.69-address native/ts3native/dirwatch.cpp
 // unresolved: 0x004DAF06 no-ea-1.69-address native/ts3native/dirwatch.cpp
@@ -1836,4 +1838,4 @@ constexpr unsigned long ts3addr_pairs[][2] = {
 // unresolved: 0x005FB890 no-ea-1.69-address native/ts3native/thumbstall.cpp ([LodPrefetch], docs/884)
 // unresolved: 0x005FDEF0 no-ea-1.69-address native/ts3native/thumbstall.cpp ([LodPrefetch], docs/884)
 // unresolved: 0x006082F2 no-ea-1.69-address native/ts3native/thumbstall.cpp ([LodPrefetch], docs/884)
-constexpr int ts3addr_count = 1717;
+constexpr int ts3addr_count = 1718;

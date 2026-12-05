@@ -27,6 +27,84 @@ static DWORD S3tCall(DWORD addr, const void* data, DWORD n) {  // OnSettingsRefi
     return r;
 }
 
+
+// [S3SSCrashLog] (docs/980, s3sscrashlog.cpp): a fake S3SS site (push text; call eax; esp drift back in eax) and a fake EA writeLine (the 0x4D7550 prologue, then records
+// [esp+0xC] = newline and ecx = text, `pop esi; ret 8`) in one executable block.
+static volatile DWORD g_s3tWlFlag, g_s3tWlText;
+static DWORD S3tWlRun(void* site, void* wl, DWORD* drift) {  // calls the site with eax = writeLine; drift = esp change (0 = balanced)
+    DWORD d;
+    __asm {
+        mov eax, wl
+        call site
+        mov d, eax
+    }
+    *drift = d;
+    return g_s3tWlFlag;
+}
+static DWORD S3tWlDirect(void* wl, const char* text, DWORD flag, DWORD* drift) {  // EA's own two-argument call
+    DWORD before, after;
+    __asm {
+        mov before, esp
+        push flag
+        push text
+        call wl
+        mov after, esp
+    }
+    *drift = after - before;
+    return g_s3tWlFlag;
+}
+static void TestS3ssCrashLogArgs() {
+    u8* m = (u8*)VirtualAlloc(NULL, 0x50000, MEM_COMMIT | MEM_RESERVE, PAGE_EXECUTE_READWRITE);
+    assert(m);
+    memset(m, 0xCC, 0x50000);
+    static const char kText[] = "S3SS memory statistics";
+    // mov edx,esp; push kText; call eax | (return address = S3SS site) mov eax,esp; sub eax,edx; mov esp,edx; ret
+    for (DWORD r : kS3cWlRet) {
+        u8* p = m + r - 9;
+        p[0] = 0x89, p[1] = 0xE2, p[2] = 0x68;
+        *(DWORD*)(p + 3) = (DWORD)(uintptr_t)kText;
+        const u8 tail[] = {0xFF, 0xD0, 0x89, 0xE0, 0x29, 0xD0, 0x89, 0xD4, 0xC3};
+        memcpy(p + 7, tail, sizeof(tail));
+    }
+    u8* wl = m + 0x48000;
+    memcpy(wl, kS3cWlPro, sizeof(kS3cWlPro));
+    u8* q = wl + sizeof(kS3cWlPro);
+    const u8 body0[] = {0x8B, 0x44, 0x24, 0x0C, 0xA3};  // mov eax,[esp+0xC]; mov [g_s3tWlFlag],eax
+    memcpy(q, body0, 5), q += 5, *(DWORD*)q = (DWORD)(uintptr_t)&g_s3tWlFlag, q += 4;
+    q[0] = 0x89, q[1] = 0x0D, q += 2, *(DWORD*)q = (DWORD)(uintptr_t)&g_s3tWlText, q += 4;  // mov [g_s3tWlText],ecx
+    q[0] = 0x5E, q[1] = 0xC2, q[2] = 0x08, q[3] = 0x00;  // pop esi; ret 8
+    const DWORD cont0 = g_s3cWlCont;
+    DWORD ret0[3];
+    memcpy(ret0, g_s3cWlRet, sizeof(ret0));
+    // 1. unknown sha / missing call bytes / changed writeLine prologue: stand aside, nothing written
+    assert(!S3cWlInstall(m, "0000000084528748ee1f19c1f7cb2183e8e8cb7f7cae57cdb64098a7ebcdc13a", wl));
+    assert(!memcmp(wl, kS3cWlPro, sizeof(kS3cWlPro)));
+    m[kS3cWlRet[1] - 1] = 0xD1;
+    assert(!S3cWlInstall(m, kS3cBuggy[0].sha, wl) && !memcmp(wl, kS3cWlPro, sizeof(kS3cWlPro)));
+    m[kS3cWlRet[1] - 1] = 0xD0;
+    wl[0] = 0xE9;
+    assert(!S3cWlInstall(m, kS3cBuggy[0].sha, wl));
+    wl[0] = 0x56;
+    // 2. before the fix: the S3SS site leaves esp 4 bytes high (the bug)
+    DWORD drift;
+    S3tWlRun(m + kS3cWlRet[0] - 9, wl, &drift);
+    assert(drift == 4);
+    // 3. installed: every S3SS site is balanced and passes newline = 1 with the text; EA's own calls are unchanged
+    assert(S3cWlInstall(m, kS3cBuggy[1].sha, wl) && wl[0] == 0xE9);
+    const LONG fix0 = g_s3cWlFix;
+    for (DWORD r : kS3cWlRet) {
+        g_s3tWlFlag = 7, g_s3tWlText = 0;
+        assert(S3tWlRun(m + r - 9, wl, &drift) == 1 && drift == 0 && g_s3tWlText == (DWORD)(uintptr_t)kText);
+    }
+    assert(g_s3cWlFix == fix0 + 3);
+    assert(S3tWlDirect(wl, kText, 0, &drift) == 0 && drift == 0 && g_s3tWlText == (DWORD)(uintptr_t)kText && g_s3cWlFix == fix0 + 3);
+    assert(S3tWlDirect(wl, kText, 1, &drift) == 1 && drift == 0);
+    VirtualFree(m, 0, MEM_RELEASE);
+    g_s3cWlCont = cont0;
+    memcpy(g_s3cWlRet, ret0, sizeof(ret0));
+    printf("s3ss compat crash log args ok\n");
+}
+
 static void TestS3ssCompat() {
     const char* kSha = kS3cBuggy[0].sha;
     const DWORD callAt = kS3cBuggy[0].call - kS3cCallE8, fnAt = kS3cBuggy[0].fn;
@@ -107,4 +185,5 @@ static void TestS3ssCompat() {
     VirtualFree(m, 0, MEM_RELEASE);
     g_s3cWmSlot = slot0, g_s3cExeLo = lo0, g_s3cExeHi = hi0, g_s3cOrig = orig0;
     printf("s3ss compat ok\n");
+    TestS3ssCrashLogArgs();
 }

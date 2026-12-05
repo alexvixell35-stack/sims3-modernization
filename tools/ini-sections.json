@@ -37,6 +37,7 @@
  "Fixes": ["exithooks.cpp"],
  "HostMapIterFix": ["hostmapiter.cpp"],
  "S3SSCompat": ["s3sscompat.cpp"],
+ "S3SSCrashLog": ["s3sscrashlog.cpp"],
  "PkgLock": ["pkglock.cpp"],
  "PkgProbe": ["pkgprobe.cpp"],
  "AudioStateDup": ["audiodup.cpp"],
