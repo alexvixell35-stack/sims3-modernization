@@ -142,6 +142,19 @@ namespace Ts3Fixes
                         + (remembered ? " (remembered)" : "") + ", " + (int)dist + " m, trip " + (int)tripMin + " sim-min, via " + via);
                     return;
                 }
+                // petfloor (PetFloor.cs, docs/887): a puppy or kitten is not put where only stairs lead away (EA's walk home runs)
+                // (docs/887 section 6) unless the lot has a spot by its mailbox the pet can leave, still unseen: that one is taken
+                if (PfLongHomeRefuse(sim, lot, pos))
+                {
+                    Vector3 lowPos, lowFwd;
+                    if (PfLongHomeLowSpot(sim, lot, out lowPos, out lowFwd) && UfGoalUnseen(lowPos)) { pos = lowPos; fwd = lowFwd; }
+                    else
+                    {
+                        c[refusedSlot]++;
+                        PlhLog("refused " + sim.FullName + " (" + d.Species + ") -> " + lot.Name + ": spot it cannot leave (stairs), " + (int)dist + " m, via " + via);
+                        return;
+                    }
+                }
                 string from = sim.LotCurrent != null ? sim.LotCurrent.Name : "street";
                 PlaceSim(sim, pos, fwd, "petlonghome " + lot.Name);
                 sPlh.Done(id);
