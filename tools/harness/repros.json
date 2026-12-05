@@ -183067,8 +183067,8 @@
     "bug": "EA autonomy keeps no per-Sim memory of a failed route (one sim-minute block on the object for every Sim), so a household Sim picks the same failing interaction again: 12-03/12-04 natural logs, failed plans of one household Sim per hour: IP a pet's RunAround 477-570, BP a pet's RunAround 151-180 / DoggyGetInPool 90-92 / DrinkPuddle 71-87 and a Sim's GetInPool 88-94, SV MopBurnt 174-620, TB DoLaundry 15-49 per Sim; NRaas Overwatch's Stuck Check V2 counts the failed plans of a Sim that stays put and resets it (attribution inferred: no reset log line)",
     "fix": "ts3fixes AutonomyFailCooldown.cs, switch autonomyfailcooldownhh (default off, needs autonomyfailcooldown): the existing cooldown (2 failed routes of one autonomous interaction on one target within 60 sim-minutes refuse that autonomous offer for 120) also records and refuses household, selected and unknown-scope Sims. Counters 6180-6183",
     "save": "Baseline-SV-Spring",
-    "note": "Forced arm. Needs the active household on its lot with the 80 unreachable burnt tiles (all L2). burnttilefloor and mopunreachable are switched off so EA's own run fails at the first tile (2 plans) each time. The failures come from the household's own autonomy (plan-loops-1204: 3 failed MopBurnt runs in 4 min, 6.4 and 23.8 sim-hours apart), so AfcHhCheck window 2880 widens the failure window for this repro only; two failures of one Sim start its cooldown, then autonomy's own MopBurntTiles offers are refused. The three pushes stay as a probe: EA's queue refused every one so far and the result names EA's test result.",
-    "expect": "on: one \"routefail autonomyfailcooldown: <Sim>, MopBurntTiles via MopBurnt on Sim 0x...: 2 failed routes within 2880 sim-minutes (last ...), household, autonomous offers refused for 120 sim-minutes\" line per household Sim that failed twice; result: cooldowns 6182 >= 1, refused 6180 >= 1, errors 1365 0. off (autonomyfailcooldownhh false): no household line, 6180 and 6182 stay 0, household failures 1364 >= 2",
+    "note": "Forced arm. Needs the active household on its lot with the 80 unreachable burnt tiles (all L2). burnttilefloor and mopunreachable are switched off so EA's own run fails at the first tile (2 plans) each time. Runs 1 and 2 (plan-loops-1204) failed with 0 cooldowns: no failed MopBurnt was ever recorded (EA's Terrain.Mopping.Run returns true after a failed route, and autonomy runs the immediate MopBurntTiles offer outside the queue; AutonomyFailCooldown.cs header, Immediate offers). Run 2: one household Sim failed MopBurnt 3 times in 6 min, about 13 and 22 sim-hours apart at the harness's game speed (about 11.6 sim-minutes a real second), so AfcHhCheck window 2880 widens the failure window and len 2880 the cooldown (120 sim-minutes are about 10 real seconds) for this repro only. Two failed MopBurnt runs of one Sim (pushed or its own picks) start its cooldown; the refusals then come from autonomy's own scoring of the MopBurntTiles offer, not from a push. Six pushes: EA's queue refuses some (the result names EA's test result per refused Sim) and a busy Sim runs its push late.",
+    "expect": "on: one \"routefail autonomyfailcooldown: <Sim>, MopBurntTiles via MopBurnt on Sim 0x...: 2 failed routes within 2880 sim-minutes (last ...), household, autonomous offers refused for 2880 sim-minutes\" line per household Sim that failed twice; result: cooldowns 6182 >= 1, refused 6180 >= 1, errors 1365 0. off (autonomyfailcooldownhh false): no household line, 6180 and 6182 stay 0, household failures 1364 >= 2",
     "steps": [
       {
         "cmd": "patches",
@@ -183088,7 +183088,18 @@
           ]
         },
         "waitS": 1,
-        "note": "test only: the failure window is 2880 sim-minutes for this repro (plan-loops-1204: the household's own failing MopBurnt picks came 6.4 and 23.8 sim-hours apart at the harness's game speed, never twice in 60 sim-minutes)"
+        "note": "test only: the failure window is 2880 sim-minutes for this repro (one Sim's failed MopBurnt runs came 6.4 to 23.8 sim-hours apart at the harness's game speed, never twice in 60 sim-minutes)"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.AfcHhCheck",
+          "args": [
+            "len 2880"
+          ]
+        },
+        "waitS": 1,
+        "note": "test only: the cooldown is 2880 sim-minutes for this repro (120 sim-minutes are about 10 real seconds at the harness's game speed)"
       },
       {
         "cmd": "reflect_call",
@@ -183131,7 +183142,40 @@
           ]
         },
         "note": "try 3 (a Sim that was busy during an earlier try)",
-        "waitS": 40
+        "waitS": 20
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.AfcHhCheck",
+          "args": [
+            "push"
+          ]
+        },
+        "waitS": 20,
+        "note": "try 4"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.AfcHhCheck",
+          "args": [
+            "push"
+          ]
+        },
+        "waitS": 20,
+        "note": "try 5"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.AfcHhCheck",
+          "args": [
+            "push"
+          ]
+        },
+        "waitS": 40,
+        "note": "try 6"
       },
       {
         "cmd": "reflect_call",
@@ -183154,6 +183198,16 @@
           ]
         },
         "note": "the default failure window again"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.AfcHhCheck",
+          "args": [
+            "len 0"
+          ]
+        },
+        "note": "the default cooldown again"
       },
       {
         "cmd": "patches",
