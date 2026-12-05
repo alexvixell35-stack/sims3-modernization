@@ -9,7 +9,7 @@ static class LadderKeepTest
 {
     static int sFails, sChecks;
     static void Check(bool ok, string what) { sChecks++; if (!ok) { sFails++; Console.WriteLine("FAIL: " + what); } }
-    const int L = LadderKeepCore.kLadder, S = LadderKeepCore.kSpiral, N = LadderKeepCore.kNone;
+    const int L = LadderKeepCore.kLadder, S = LadderKeepCore.kSpiral, N = LadderKeepCore.kNone, T = LadderKeepCore.kStairs;
 
     static int D(int kind, bool load, bool anim, bool approaching, bool gone, bool near, float age, bool on, bool scope)
     {
@@ -28,7 +28,12 @@ static class LadderKeepTest
             {
                 bool o = on == 1, s = scope == 1;
                 string tag = " (on " + on + ", scope " + scope + ")";
-                Check(D(N, false, false, true, false, true, 1f, o, s) == LadderKeepCore.kPass, "straight stairs, doors, elevators: the game's" + tag);
+                Check(D(N, false, false, true, false, true, 1f, o, s) == LadderKeepCore.kPass, "doors, elevators: the game's" + tag);
+                Check(D(T, true, false, true, false, true, 1f, o, s) == LadderKeepCore.kPass, "straight stairs, load replan: the game's" + tag);
+                Check(D(T, false, true, true, false, true, 1f, o, s) == LadderKeepCore.kPass, "straight stairs, on the stairs: the game's" + tag);
+                Check(D(T, false, false, false, false, true, 1f, o, s) == LadderKeepCore.kPass, "straight stairs, not in the walk to the lane start: the game's" + tag);
+                Check(D(T, false, false, true, false, false, 1f, o, s) == LadderKeepCore.kFar, "straight stairs, far: the game's stop" + tag);
+                Check(D(T, false, false, true, false, true, 11f, o, s) == LadderKeepCore.kOld, "straight stairs, old approach: the game's stop" + tag);
                 Check(D(7, false, false, true, false, true, 1f, o, s) == LadderKeepCore.kPass, "unknown kind: the game's" + tag);
                 Check(D(L, true, false, true, false, true, 1f, o, s) == LadderKeepCore.kPass, "load / build mode replan: the game's" + tag);
                 Check(D(L, false, true, true, false, true, 1f, o, s) == LadderKeepCore.kPass, "climb begun: the game's own deferral" + tag);
@@ -40,6 +45,14 @@ static class LadderKeepTest
                 Check(D(L, false, false, true, false, true, float.NaN, o, s) == LadderKeepCore.kOld, "NaN age: the game's" + tag);
             }
         Check(D(L, false, false, true, false, true, 1f, false, true) == LadderKeepCore.kWould, "off: would");
+        Check(D(T, false, false, true, false, true, 0.03f, true, true) == LadderKeepCore.kKeep, "straight stairs (stairkeep), 0.03 s in: kept");
+        Check(D(T, false, false, true, false, true, 1f, false, true) == LadderKeepCore.kWould, "stairkeep off: would");
+        Check(D(T, false, false, true, false, true, 1f, true, false) == LadderKeepCore.kExempt, "stairkeep on, household without stairkeephh: exempt");
+        Check(LadderKeepCore.ReplanAfter(T) && !LadderKeepCore.ReplanAfter(L) && !LadderKeepCore.ReplanAfter(S) && !LadderKeepCore.ReplanAfter(N), "only straight stairs hand the request back (ladders, spiral stairs replan after the climb)");
+        const int kCont = 1, kPop = 2, kPopReplan = 3, kTerm = 4;
+        Check(LadderKeepCore.HandBack(true, kPop, kPop), "kept + ContinueAndPopPath: replan after the stairs");
+        Check(!LadderKeepCore.HandBack(false, kPop, kPop), "nothing kept: result unchanged");
+        Check(!LadderKeepCore.HandBack(true, kTerm, kPop) && !LadderKeepCore.HandBack(true, kCont, kPop) && !LadderKeepCore.HandBack(true, kPopReplan, kPop), "Terminate, a stop, the game's own replan: unchanged");
         Check(D(L, false, false, true, false, true, 1f, false, false) == LadderKeepCore.kWould, "off, out of scope: would (compare mode counts both)");
         Check(D(L, false, false, true, false, true, 1f, true, false) == LadderKeepCore.kExempt, "on, household Sim without the hh switch: exempt");
 

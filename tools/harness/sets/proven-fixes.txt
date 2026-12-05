@@ -178,6 +178,8 @@
 # lanewaitspothh is ON by default since 2026-12-04 (see the docs/989 block at the end), so no longer listed
 # ladderkeep spiralkeep (docs/992, post/ladder-1205), default off: built from code + logs, not yet run in game. ladderkeephh is ON by default (portal clipping only, no effect while ladderkeep is off), so not listed:
 #   ladderkeep spiralkeep spiralkeephh
+# stairkeep (docs/696, post/stairentry-1205), default off: built from code + logs, not yet run in game. stairkeephh is ON by default (portal clipping only, no effect while stairkeep is off), so not listed:
+#   stairkeep
 # cartrip (docs/693), default off at the 2026-12-03 import, not proven: placement proven in game (SV, BP), no CPU gain (docs/693 §5):
 #   cartrip cartriplog
 # docs/989 (2026-12-04, post/stairs3-1204): the household stair and portal variants sharelaneshh, stairflowhh, standwaitfixhh, lanewaitspothh and ladderfootshoohh are ON by default at the player's request (NPC versions on since 2026-11-22..12-03), so no longer listed; household A/B s2180-hhstairs queued, not yet run in game.

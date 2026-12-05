@@ -1,6 +1,7 @@
 using System;
 using Sims3.Gameplay.Abstracts;
 using Sims3.Gameplay.Actors;
+using Sims3.Gameplay.Core;
 using Sims3.Gameplay.ObjectComponents;
 using Sims3.Gameplay.Objects;
 using Sims3.Gameplay.Routing;
@@ -24,9 +25,12 @@ namespace Ts3Fixes
     //     Nobody is moved, no lane rule changes; what appeared in those last steps is walked through (portal clipping).
     //   spiralkeep (spiralkeephh): the same for spiral stairs (StaircaseSpiralPortalComponent answers "not the planned
     //     lane" every time too).
+    //   stairkeep (stairkeephh): straight stairs (exact StairsPortalComponent) until the first step; as the game does not
+    //     replan after straight stairs, the kept request is handed back there (StkAfter: ...AndReplan). docs/696.
     // Off = compare mode (counted "would"). Counters 7240-7248 (kCounterSlots 7280). Check: LadderKeepCheck.
     public static partial class Fixes
     {
+        const int kStkKept = 7840, kStkWould = 7841, kStkBack = 7842, kStkSeen = 7843;  // stairkeep (docs/696; 7844-7879 spare)
         const int kLkpKept = 7240, kLkpWould = 7241, kLkpExempt = 7242, kLkpFar = 7243, kLkpSpiKept = 7244, kLkpSpiWould = 7245, kLkpOld = 7246, kLkpErrors = 7247, kLkpSplit = 7248;
 
         static string sLkpMissing = "", sLkpLast = "";
@@ -44,6 +48,7 @@ namespace Ts3Fixes
             Type t = pc.GetType();  // exact types, as sharelanes
             if (t == typeof(Ladder.LadderPortalComponent)) return LadderKeepCore.kLadder;
             if (t == typeof(StaircaseSpiral.StaircaseSpiralPortalComponent)) return LadderKeepCore.kSpiral;
+            if (t == typeof(Stairs.StairsPortalComponent)) return LadderKeepCore.kStairs;  // stairkeep (docs/696)
             return LadderKeepCore.kNone;
         }
 
@@ -56,7 +61,9 @@ namespace Ts3Fixes
                 int kind = LkpKind(portal);
                 if (kind == LadderKeepCore.kNone) return false;
                 SflUse u;
-                bool approaching = sSflUseOf.TryGetValue(sim.ObjectId.Value, out u) && u.Action == action && !u.Done && u.TAsk < 0f && u.LaneA != u.LaneB;
+                bool stairs = kind == LadderKeepCore.kStairs;
+                // inside the walk to the lane start: ladders / spiral stairs until the climb asks its line, straight stairs until the first step
+                bool approaching = sSflUseOf.TryGetValue(sim.ObjectId.Value, out u) && u.Action == action && !u.Done && (stairs ? u.T1 < 0f : u.TAsk < 0f) && u.LaneA != u.LaneB;
                 bool near = false;
                 float age = -1f;
                 if (approaching)
@@ -67,11 +74,12 @@ namespace Ts3Fixes
                 }
                 bool spiral = kind == LadderKeepCore.kSpiral;
                 int r = LadderKeepCore.Decide(kind, load, animationStarted, approaching, portal.HasBeenDestroyed, near, age, Instantiator.kLadderKeepMinutes,
-                    ShortcutOn(spiral ? "spiralkeep" : "ladderkeep"), ShlScope(sim, ShortcutOn(spiral ? "spiralkeephh" : "ladderkeephh")));
+                    ShortcutOn(stairs ? "stairkeep" : spiral ? "spiralkeep" : "ladderkeep"), ShlScope(sim, ShortcutOn(stairs ? "stairkeephh" : spiral ? "spiralkeephh" : "ladderkeephh")));
                 if (r == LadderKeepCore.kPass) return false;
                 int[] c = PatchCounters();
-                if (r == LadderKeepCore.kKeep) c[spiral ? kLkpSpiKept : kLkpKept]++;
-                else if (r == LadderKeepCore.kWould) c[spiral ? kLkpSpiWould : kLkpWould]++;
+                if (stairs) c[kStkSeen]++;
+                if (r == LadderKeepCore.kKeep) { if (stairs) { c[kStkKept]++; u.ReplanAfter = true; } else c[spiral ? kLkpSpiKept : kLkpKept]++; }
+                else if (r == LadderKeepCore.kWould) c[stairs ? kStkWould : spiral ? kLkpSpiWould : kLkpWould]++;
                 else if (r == LadderKeepCore.kExempt) c[kLkpExempt]++;
                 else if (r == LadderKeepCore.kFar) c[kLkpFar]++;
                 else if (r == LadderKeepCore.kOld) c[kLkpOld]++;
@@ -85,6 +93,24 @@ namespace Ts3Fixes
             }
             catch (ResetException) { throw; }
             catch (Exception) { PatchCounters()[kLkpErrors]++; return false; }
+        }
+
+        // stairkeep: DoPortal's hook, after the game's body. A straight stair use that kept a replan request gets it back as
+        // the game's own replan after the portal (ContinueAndPopPathAndReplan, which DoPortal itself returns for a lane
+        // other than the planned one).
+        internal static RouteAction.ActionResult StkAfter(object action, Sim sim, RouteAction.ActionResult r)
+        {
+            try
+            {
+                SflUse u;
+                if (sim == null || !sSflUseOf.TryGetValue(sim.ObjectId.Value, out u) || u.Action != action || !u.ReplanAfter) return r;
+                u.ReplanAfter = false;
+                if (!LadderKeepCore.HandBack(true, (int)r, (int)RouteAction.ActionResult.ContinueAndPopPath)) return r;
+                PatchCounters()[kStkBack]++;
+                return RouteAction.ActionResult.ContinueAndPopPathAndReplan;
+            }
+            catch (ResetException) { throw; }
+            catch (Exception) { PatchCounters()[kLkpErrors]++; return r; }
         }
 
         public class LkpHook : PortalAnimateThroughAction
@@ -103,7 +129,8 @@ namespace Ts3Fixes
             return "ladderkeep: replan requests during a ladder approach kept for after the climb " + c[kLkpKept] + " (would, off " + c[kLkpWould]
                 + "), spiral stairs " + c[kLkpSpiKept] + " (would, off " + c[kLkpSpiWould] + "), exempt " + c[kLkpExempt] + ", too far from the lane start (over "
                 + Instantiator.kClipPortalNear.ToString("0.0") + " m) " + c[kLkpFar] + ", approach older than " + Instantiator.kLadderKeepMinutes.ToString("0") + " sim-min "
-                + c[kLkpOld] + ", errors " + c[kLkpErrors] + "; ladder / spiral uses timed in parts " + c[kLkpSplit] + "; " + GlMembers(sLkpMissing)
+                + c[kLkpOld] + "; stairkeep: straight stair requests kept " + c[kStkKept] + " (would, off " + c[kStkWould] + "), handed back as a replan after the stairs "
+                + c[kStkBack] + ", decided " + c[kStkSeen] + ", errors " + c[kLkpErrors] + "; ladder / spiral uses timed in parts " + c[kLkpSplit] + "; " + GlMembers(sLkpMissing)
                 + (sLkpLast.Length > 0 ? "; last: " + sLkpLast : "");
         }
 
@@ -127,11 +154,16 @@ namespace Ts3Fixes
                         && LadderKeepCore.Decide(L, false, false, true, false, true, 11f, 10f, true, true) == LadderKeepCore.kOld
                         && LadderKeepCore.Decide(L, false, false, true, false, true, 1f, 10f, false, true) == LadderKeepCore.kWould
                         && LadderKeepCore.Decide(L, false, false, true, false, true, 1f, 10f, true, false) == LadderKeepCore.kExempt
+                        && LadderKeepCore.Decide(LadderKeepCore.kStairs, false, false, true, false, true, 1f, 10f, true, true) == LadderKeepCore.kKeep
+                        && LadderKeepCore.ReplanAfter(LadderKeepCore.kStairs) && !LadderKeepCore.ReplanAfter(L)
+                        && LadderKeepCore.HandBack(true, (int)RouteAction.ActionResult.ContinueAndPopPath, (int)RouteAction.ActionResult.ContinueAndPopPath)
+                        && !LadderKeepCore.HandBack(true, (int)RouteAction.ActionResult.Terminate, (int)RouteAction.ActionResult.ContinueAndPopPath)
                         && LadderKeepCore.Near(1f, 0f, 1f, 1.5f) && !LadderKeepCore.Near(1.2f, 0f, 1.2f, 1.5f) && !LadderKeepCore.Near(0f, 3f, 0f, 1.5f)
                         && w == 1f && l == 0.5f && cl == 6.5f;
                     return "LadderKeepCheck run: rules " + (ok ? "ok" : "WRONG") + ", switch ladderkeep " + (ShortcutOn("ladderkeep") ? "on" : "off") + ", ladderkeephh "
                         + (ShortcutOn("ladderkeephh") ? "on" : "off") + ", spiralkeep " + (ShortcutOn("spiralkeep") ? "on" : "off") + ", spiralkeephh "
-                        + (ShortcutOn("spiralkeephh") ? "on" : "off") + "; " + LkpCounters();
+                        + (ShortcutOn("spiralkeephh") ? "on" : "off") + ", stairkeep " + (ShortcutOn("stairkeep") ? "on" : "off") + ", stairkeephh "
+                        + (ShortcutOn("stairkeephh") ? "on" : "off") + "; " + LkpCounters();
                 }
                 return "LadderKeepCheck: result | run";
             }

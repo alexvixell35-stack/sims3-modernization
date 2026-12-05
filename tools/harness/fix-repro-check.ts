@@ -35,6 +35,8 @@ export const EXEMPT: Record<string, string> = {
   ladderkeephh: 'household gate of ladderkeep (docs/992), same rule and selftest',
   spiralkeep: 'docs/992: ladderkeep for spiral stairs, same code path; 1 of 36 spiral uses in the logs; not yet run in game; rule LadderKeepCore in tools/selftest/ladderkeep',
   spiralkeephh: 'household gate of spiralkeep (docs/992), same rule and selftest',
+  stairkeep: 'docs/696: built from code + logs (55 straight-stair approaches stopped and walked again in 4857 uses, loops up to 29 in a row), not yet run in game; spool job s2570-stairentry (needs a Sim standing at the stair head); rule LadderKeepCore in tools/selftest/ladderkeep',
+  stairkeephh: 'household gate of stairkeep (docs/696), same rule and selftest',
   spotwaitattr: DIAG + ' (log and counters only, docs/641: slow lot-edge check waits split frame-bound / job-bound; read in natural play with ufplansplit)',
   gohomespot2: 'docs/802 (Dalexlol PR 481): second SafeSpot search for the GoHome shortcut, judged by his Sunset Valley and Bridgeport GoHome runs gm4 vs gm6; no forced repro',
   seatsnaphh: 'household snap gate of seatsnap (docs/686 §47): pure rule DoorSeatCore.HhSnapOk with the four visibility combinations in tools/selftest/doorseat; the forced seat repro doorseat-force is exempt above',
