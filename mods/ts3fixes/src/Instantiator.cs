@@ -541,6 +541,12 @@ namespace Ts3Fixes
         [Tunable] public static float kLineSwitchMinutes = 2f;  // lineswitch: sim-minutes in the line before a free twin is looked for (0.5-15)
         [Tunable] public static bool kDoorSeat = true;  // doorseat: an NPC may sit on a chair whose pull-out or feet test only a door's keep-clear area refuses (DoorSeat.cs, docs/686 §39)
         [Tunable] public static bool kDoorSeatHh = true;  // doorseathh: the same for household and selected Sims
+        [Tunable] public static bool kStairAdj = false;  // stairadj (docs/876): plans to objects by a stair landing ignore the landing's keep-clear area at the destination after a failure
+        [Tunable] public static bool kStairAdjHh = true;  // stairadjhh: the same for household and selected Sims (acts only with stairadj)
+        [Tunable] public static bool kStairObjPass = false;  // stairobjpass (docs/876): stairs whose every lane end is obstructed by an object are walked, not failed
+        [Tunable] public static bool kStairObjPassHh = true;  // stairobjpasshh: the same for household and selected Sims (acts only with stairobjpass)
+        [Tunable] public static bool kStairReset = false;  // stairreset (docs/876): a stair walk on deleted or hidden stairs ends; camera stair mode reset after a reset mid-walk
+        [Tunable] public static bool kStairResetHh = true;  // stairresethh: the same for household and selected Sims (acts only with stairreset)
         [Tunable] public static bool kSeatReach = true;  // seatreach: an NPC that cannot reach a seat (chair, stool, sofa, bench) waits a grace, walks there through objects, or (seatsnap) is put on the slot (DoorSeat.cs, docs/686 §39.4)
         [Tunable] public static bool kSeatReachHh = true;  // seatreachhh: the same for household and selected Sims
         [Tunable] public static bool kSeatSnapHh = true;  // seatsnaphh: household, selected and unknown-scope Sims snap onto a seat only when unseen at the Sim and at the seat (camsafe household test); off = they never snap

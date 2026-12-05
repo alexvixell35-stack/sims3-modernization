@@ -185703,6 +185703,103 @@
     ]
   },
   {
+    "id": "stairnear-check",
+    "bug": "Near stairs (docs/876): plans to objects whose routing slot lies in a stair landing's keep-clear area fail (stairadj); stairs whose every lane end is obstructed by an object fail every route at the foot of the stairs although EA's lane search keeps an obstructed fallback lane (stairobjpass); a stair walk on deleted or hidden stairs never wakes and a reset mid-walk leaves the camera in stair mode (stairreset)",
+    "fix": "ts3fixes StairNear.cs: stairadj, stairobjpass, stairreset (NPCs, default off) with hh variants (household and selected Sims, default on, act only with the base switch), docs/876",
+    "save": "any lot with stairs (the user's own lots for 'lot'); in-game repro: docs/876 test steps (object on a landing, counter by a landing, stairs deleted under a walking Sim)",
+    "note": "StairNearCheck 'run' evaluates the rules (read-only); 'lot' scans the active lot's stairs: lane ends obstructed, objects at each end, objects with a routing slot within 1.5 m of a lane end; 'result' shows counters 7760-7779 and the last stairnear: line.",
+    "expect": "'stairnear rules PASS' in both arms; 'lot' lists every staircase. No 'stairnear: error' line.",
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "stairadj": false,
+          "stairadjhh": false,
+          "stairobjpass": false,
+          "stairobjpasshh": false,
+          "stairreset": false,
+          "stairresethh": false
+        }
+      }
+    ],
+    "steps": [
+      {
+        "cmd": "patches",
+        "args": {
+          "stairadj": false,
+          "stairadjhh": false,
+          "stairobjpass": false,
+          "stairobjpasshh": false,
+          "stairreset": false,
+          "stairresethh": false
+        },
+        "note": "off first",
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.StairNearCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "note": "off: rules",
+        "max": 4000,
+        "waitS": 2
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.StairNearCheck",
+          "args": [
+            "lot"
+          ]
+        },
+        "note": "lot scan (read-only)",
+        "max": 4000,
+        "waitS": 2
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "stairadj": true,
+          "stairadjhh": true,
+          "stairobjpass": true,
+          "stairobjpasshh": true,
+          "stairreset": true,
+          "stairresethh": true
+        },
+        "note": "on",
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.StairNearCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "note": "on: rules",
+        "max": 4000,
+        "waitS": 2
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.StairNearCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "note": "on: counters",
+        "max": 4000,
+        "waitS": 2
+      }
+    ]
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",
