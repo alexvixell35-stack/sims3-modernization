@@ -67,27 +67,30 @@ namespace Ts3Fixes
 
         static void ApplyBeeperEnd()
         {
-            if (!Instantiator.kBeeperEnd && !Instantiator.kBeeperEndHousehold) return;  // installed only when the package turns one on
+            if (!Instantiator.kBeeperEnd && !Instantiator.kBeeperEndHousehold) return;  // installed only when the package turns one on (called from ApplyTuned)
             string missing = BeMissing();
             if (missing.Length != 0) { AppliedLog().Add("beeperend: " + missing + " not found, not patched"); return; }
             Patch(typeof(Medical), "EndOfBeeperEventHandler", Type.EmptyTypes, typeof(BeMedHook), "Hook", "Orig");
             Patch(typeof(LawEnforcement), "EndOfBeeperEventHandler", Type.EmptyTypes, typeof(BeLawHook), "Hook", "Orig");
+            TunedLog("kBeeperEnd", EpSwapCount(typeof(BeMedHook)) > 0 && EpSwapCount(typeof(BeLawHook)) > 0, "beeperend hooks");
         }
 
         static void ApplySkipWorkStale()
         {
-            if (!Instantiator.kSkipWorkStale) return;  // installed only when the package turns it on
+            if (!Instantiator.kSkipWorkStale) return;  // installed only when the package turns it on (called from ApplyTuned)
             string missing = SkwMissing();
             if (missing.Length != 0) { AppliedLog().Add("skipworkstale: " + missing + " not found, not patched"); return; }
             Patch(typeof(Career), "SkippingWorkCallback", Type.EmptyTypes, typeof(SkwHook), "Hook", "Orig");
+            TunedLog("kSkipWorkStale", EpSwapCount(typeof(SkwHook)) > 0, "skipworkstale hook");
         }
 
         static void ApplyMedAlarmNull()
         {
-            if (!Instantiator.kMedAlarmNull) return;  // installed only when the package turns it on
+            if (!Instantiator.kMedAlarmNull) return;  // installed only when the package turns it on (called from ApplyTuned)
             string missing = ManMissing();
             if (missing.Length != 0) { AppliedLog().Add("medalarmnull: " + missing + " not found, not patched"); return; }
             Patch(typeof(Medical), "RemoveLotAlarm", Type.EmptyTypes, typeof(ManHook), "Hook", "Orig");
+            TunedLog("kMedAlarmNull", EpSwapCount(typeof(ManHook)) > 0, "medalarmnull hook");
         }
 
         // beeperend: end of a Medical pager call-out

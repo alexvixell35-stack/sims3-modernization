@@ -217,9 +217,6 @@ namespace Ts3Fixes
             ApplyHouseholdLogic();   // docs/574 §1-3 (HouseholdLogic.cs)
             ApplyWaSkillsLogic();    // docs/574 §4-7 (WaSkillsLogic.cs)
             ApplyCareerLogic();      // docs/574 §8-9 (CareerLogic.cs)
-            ApplyBeeperEnd();        // docs/978 (Career2.cs): beeperend / beeperendhh, off by default; installed only when the package has one True; swaps Medical / LawEnforcement.EndOfBeeperEventHandler
-            ApplySkipWorkStale();    // docs/978 section 4 (Career2.cs): skipworkstale, off by default; installed only when the package has it True; swaps Career.SkippingWorkCallback
-            ApplyMedAlarmNull();     // docs/979 (Career2.cs): medalarmnull, off by default; installed only when the package has it True; swaps Medical.RemoveLotAlarm
             ApplyObjectUseLogic();   // docs/575 §2-5 (ObjectUseLogic.cs)
             ApplyInUseLogic();       // docs/576 §2-3 (InUseLogic.cs)
             ApplyAutonomyInUseBlock(); // docs/577 §1 (AutonomyInUseBlock.cs)
@@ -638,6 +635,9 @@ namespace Ts3Fixes
             ApplyPetArrivePoint();     // docs/656 §4.1 (PetArrivePoint.cs), off by default
             ApplyStrayLeave();         // docs/656 §4.2 (StrayLeave.cs), off by default
             ApplyWildLotSkip();        // docs/656 §8.3 (WildLotSkip.cs; FindGoodLot rides wildhorselot's BEp4WhHook), off by default
+            ApplyBeeperEnd();        // docs/978 (Career2.cs): beeperend / beeperendhh, off by default; here (not in Apply) so the package tuning is read; swaps Medical / LawEnforcement.EndOfBeeperEventHandler
+            ApplySkipWorkStale();    // docs/978 section 4 (Career2.cs): skipworkstale, off by default; here (not in Apply) so the package tuning is read; swaps Career.SkippingWorkCallback
+            ApplyMedAlarmNull();     // docs/979 (Career2.cs): medalarmnull, off by default; here (not in Apply) so the package tuning is read; swaps Medical.RemoveLotAlarm
             // Last, so its hooks are the outermost of every stacked swap: a hook patched later that answers without calling its
             // original (initstacktrace's OnAddedToQueue) would cut the probe off (docs/684 �7; tools/probe-swap-order.ts checks)
             ApplyActDelay();      // ActDelay.cs (docs/684): actdelay probe, pass-through (off)
