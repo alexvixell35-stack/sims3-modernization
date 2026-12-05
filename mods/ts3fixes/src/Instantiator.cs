@@ -496,6 +496,8 @@ namespace Ts3Fixes
         [Tunable] public static bool kPetLockHh = false;               // petlockhh: the same for household and selected pets (never a player's order)
         [Tunable] public static bool kPetLockLog = false;              // petlocklog: records and counts without refusing, one line per record / refusal
         [Tunable] public static float kPetLockHours = 24f;             // petlock: sim-hours a row lasts while the pet stays on its spot (0 or >1000 = 24)
+        [Tunable] public static bool kWildStuck = false;               // wildstuck (docs/917): a wild horse or NPC animal's stuck check first plans EA's four 2 m world-lot probes; one success ends it (no flood of the whole world per random lot point)
+        [Tunable] public static bool kWildStuckLog = false;            // wildstucklog: one line per stuck check of a wild animal (plans, ms, which path)
         [Tunable] public static float kWildLotSkipHours = 6f;          // wildlotskip: sim-hours an (animal, lot) pair stays remembered
         [Tunable] public static float kWildLotSkipWalkHours = 8f;      // wildlotskip: sim-hours one GoToLot may run before the guard cancels it
         [Tunable] public static bool kMakeBedBothHousehold = false;  // makebedbothhh: makebedboth for household and selected Sims (stands alone)

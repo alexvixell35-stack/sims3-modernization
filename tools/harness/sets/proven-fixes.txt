@@ -198,3 +198,5 @@
 #   chessstage
 # Law Enforcement / Medical pages that never end (PR #852): careerbeeper, default off, built, not proven in game yet:
 #   careerbeeper
+# wildstuck (docs/917): pending off/on proof; log switch is a diagnostic:
+#   wildstuck wildstucklog
