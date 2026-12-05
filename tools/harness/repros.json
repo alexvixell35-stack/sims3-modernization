@@ -192911,6 +192911,17 @@
       {
         "cmd": "reflect_call",
         "args": {
+          "path": "Ts3Fixes.Fixes.FarApplyCheck",
+          "args": [
+            "counts"
+          ]
+        },
+        "waitS": 1,
+        "note": "diagnostic (farstack4b-1204f: exposure lots 0, rows 0): farapply rows, lots and rows by class once the seeded lot's window ran, before the dump"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
           "path": "Ts3Fixes.Fixes.FarParkCheck",
           "args": [
             "exposure"
