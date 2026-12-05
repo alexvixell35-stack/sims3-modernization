@@ -815,6 +815,8 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
     <kDishPileCapBudget value="20" />
     <kNpcStallEnd value="True" />
     <kNpcStallEndHours value="3" />
+    <kJamExitStuck value="False" />
+    <kJamExitStuckHh value="False" />
     <kStreetParkingListen value="True" />
     <kOwElevIdle value="True" />
     <kOwIdleHome value="False" />

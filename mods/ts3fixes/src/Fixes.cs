@@ -884,6 +884,7 @@ namespace Ts3Fixes
         // [3994-3997] OneOffGuards.cs: overwatchresetgone destroyed Sims skipped in a reset / seen off; motivesnohousehold CreateMotives with the NpcHousehold stand-in / seen off.
         // [4052] frontstageowner (EaNullGuards.cs): unowned FrontStageKits answered null in GetOwner. [4053-4054] careerskillnull (EaNullGuards.cs): skills EA could not add skipped in GiveCareerLevelSkills / household or unknown owners left to EA.
         // [4055] stuckhbskip (FewerPlans.cs): townie stuck checks on a non-household houseboat ended as after a success. [4056-4057] turnjigskip (JobYieldRoad.cs FpYieldHook): top-level turn-in-place checks by unseen townie boats or animals / of them skipped.
+        // [4062-4066] jamexitstuck / jamexitstuckhh (JamExitStuck.cs): leavers held 20 sim-min in RemoveJammer given Exited / given Playing (sweet move) / of those, the jam's first jammer detached or gone / stuck leavers left (scope switch off) / errors.
         // [2062-2064] petpoolorphan (PetPoolOrphan.cs, issue #166 build 52, docs/534): pets dropped from a pool with no household and no family links disposed / left (a Sim in the world) / Dispose threw.
         // [2065] reltablesapart (RelTablesApart.cs, issue #166 build 14, docs/535): relationship pairs whose two tables had come apart, rejoined with the other side's relationship.
         // [2067-2068] errortrapsims (ErrorTrapSims.cs): dead Sim objects dropped from NRaas ErrorTrap's CheckSim.mInited, keys left after the last pass. [2069-2071] unused.
@@ -2351,6 +2352,8 @@ namespace Ts3Fixes
                 case "shuffleboardnpccap": return Instantiator.kShuffleboardNpcCap;  // ON (ShuffleboardNpcCap.cs, docs/647)
                 case "paparazzicooldown": return Instantiator.kPaparazziCooldown;  // ON (PaparazziCooldown.cs, docs/648)
                 case "npcstallend": return Instantiator.kNpcStallEnd;  // ON (NpcStallEnd.cs, docs/649)
+                case "jamexitstuck": return Instantiator.kJamExitStuck;  // JamExitStuck.cs (default off)
+                case "jamexitstuckhh": return Instantiator.kJamExitStuckHh;  // JamExitStuck.cs: household and selected Sims (default off)
                 case "streetparkinglisten": return Instantiator.kStreetParkingListen;  // ON (StreetParkingListen.cs, docs/651 §4)
                 case "dishpilecap": return Instantiator.kDishPileCap;  // ON (DishPileCap.cs, docs/652)
                 case "picnicexit": return Instantiator.kPicnicExit;  // ON (PicnicExit.cs, docs/645 §1)

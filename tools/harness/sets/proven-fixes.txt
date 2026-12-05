@@ -209,3 +209,5 @@ owidlehome
 #   reachcensus
 # docs/904 §6 reachskip (post/reach-1204): skips route plans the shared reach key refuses, default off until its off/on proof is merged:
 #   reachskip reachskiphh
+# jam leavers stuck in RemoveJammer (PR #894): jamexitstuck, jamexitstuckhh, default off, built, not proven in game yet:
+#   jamexitstuck jamexitstuckhh
