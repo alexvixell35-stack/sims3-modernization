@@ -265,6 +265,8 @@ namespace Ts3Fixes
                 case "groupchatpriority": return EpJoin(EpJoin(EpLive(typeof(GcpChatHook), 0), EpLive(typeof(GcpMountedHook), 0)), EpLive(typeof(GcpSeatedHook), 0));
                 case "grouptalkstale": return EpLive(typeof(GtHook), 2, "sGtField", sGtField, null, "sGtMembers", sGtMembers, "get");
                 case "guitargnomeboost": return EpLive(typeof(BGgHook), 1);
+                case "handoffwake": return EpLive(typeof(HofSimHook), 0);
+                case "handoffwakehh": return EpLive(typeof(HofSimHook), 0);
                 case "handsetreset": return EpLive(typeof(HandsetResetHook), 1, "sOuSetState", sOuSetState, 1);
                 case "harvestextras": return EpLive(typeof(B13HeHook), 2, "sHeHarvest", sHeHarvest, 3, "sHeManip", sHeManip, 2);
                 case "harvestregion": return EpLive(typeof(B13HrHook), 1);
@@ -292,6 +294,7 @@ namespace Ts3Fixes
                 case "hudunsub": return EpLive(typeof(HudUnsubHook), 0);
                 case "iafailmemo": return EpLive(typeof(RouteBackoffHook), 4);
                 case "icecreamdirect": return EpLive(typeof(IceCreamHook), 1);
+                case "idlegaplog": return EpLive(typeof(HofSimHook), 0);
                 case "igloolookats": return EpLive(typeof(B12IlHook), 1, "sIlIgloo", sIlIgloo, null);
                 case "indoorcap": return EpLive(typeof(IndoorPositionsHook), 1);
                 case "initstacktrace": return EpLive(typeof(IstHook), 2, "sIstSearch", sIstSearch, null, "sIstFlags", sIstFlags, null, "sIstNextId", sIstNextId, typeof(ulong), "sIstNextId", sIstNextId, "static", "sIstNextId", sIstNextId, null, "sIstSelected", sIstSelected, null);

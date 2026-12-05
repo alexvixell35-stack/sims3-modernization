@@ -210,5 +210,12 @@ namespace Ts3Fixes
             public string Text() { return N == 0 ? "n=0" : "p50 " + P(50) + " p90 " + P(90) + " max " + Max + " mean " + (Sum / N) + " (n=" + N + ")"; }
             public void Reset() { Array.Clear(Bins, 0, kBins); N = 0; Sum = 0; Max = 0; }
         }
+
+        // repickhh (docs/935 section 5): after an empty pass, a household Sim in EA's delay (not the active Sim's window) joins the
+        // autonomy manager's queue now
+        public static bool RepickNow(bool hh, bool eaNow, bool keepWindow, bool inManager)
+        {
+            return hh && !eaNow && !keepWindow && !inManager;
+        }
     }
 }

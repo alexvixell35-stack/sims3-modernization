@@ -22,6 +22,7 @@ namespace Ts3Fixes
             public void IdleHook()
             {
                 Sim me = (Sim)(object)this;
+                IgIdleMark(me);  // idlegaplog census (IdleGap.cs, docs/935): a wait loop's LoopIdle, read only
                 RwIdleBefore(me);
                 if (!NpIdleBefore(me))
                 {

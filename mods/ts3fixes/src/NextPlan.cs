@@ -168,7 +168,7 @@ namespace Ts3Fixes
             c[kNpPass]++;
             a.TryFindBestAction();  // EA's pass: RunAutonomy(addToQueue) -> ConsiderPerformingAutonomousAction -> InteractionQueue.Add
             InteractionInstance h = q.Count > 0 ? q.GetHeadInteraction() : null;
-            if (h == null) { c[kNpNothing]++; return false; }
+            if (h == null) { c[kNpNothing]++; NpRepick(me, a, g.Hh, eaNow, keepWindow); return false; }
             c[kNpQueued]++;
             if (!eaNow) c[kNpDelaySkip]++;
             if (sNpOurs.Count >= 1024) sNpOurs.Clear();  // bounded like sNpGaps; a cleared Sim just misses one drop count
@@ -177,6 +177,21 @@ namespace Ts3Fixes
                 + " after " + (System.Environment.TickCount - g.Ms0) + " ms";
             if (ShortcutOn("nextplanlog") && sNpCap.Take(System.Environment.TickCount)) { c[kNpLines]++; DiagLine("nextplan: " + sNpLast); }
             return true;
+        }
+
+        // repickhh (docs/935 section 5, default off). The pass found nothing for a household Sim in EA's autonomy delay (its last action
+        // was the player's): EA's loop would leave it standing for the rest of AutonomyDelayNormal (5 sim-min) before it even joins
+        // AutonomyManager's queue. With repickhh it joins that queue now (EA's AutonomyManager.Add, what EA does at the end of the
+        // delay): EA's own manager search, EA's one-a-frame throttle, no extra pass of ours. Never for the active Sim's window
+        // (keepWindow: the active Sim, a talk with it, a player's cancel, mounted), never for NPCs. Counters 6040-6041.
+        const int kRpAdds = 6040, kRpWould = 6041;
+        static void NpRepick(Sim me, Autonomy a, bool hh, bool eaNow, bool keepWindow)
+        {
+            if (!NextPlanCore.RepickNow(hh, eaNow, keepWindow, a != null && a.InAutonomyManagerQueue)) return;
+            int[] c = PatchCounters();
+            if (!ShortcutOn("repickhh")) { c[kRpWould]++; return; }
+            AutonomyManager.Add(a);
+            c[kRpAdds]++;
         }
 
         static int NpLevel(Lot lot, long now)
@@ -420,7 +435,7 @@ namespace Ts3Fixes
         static string NpCounters()
         {
             int[] c = PatchCounters();
-            return "nextplan: passes " + c[kNpPass] + " (queued " + c[kNpQueued] + ", of them EA's delay skipped " + c[kNpDelaySkip] + "; nothing picked " + c[kNpNothing]
+            return "repickhh: joined the manager after an empty pass " + c[kRpAdds] + ", off: would " + c[kRpWould] + "; nextplan: passes " + c[kNpPass] + " (queued " + c[kNpQueued] + ", of them EA's delay skipped " + c[kNpDelaySkip] + "; nothing picked " + c[kNpNothing]
                 + "; dropped by a higher-priority add " + c[kNpDropped] + "); off: would " + c[kNpWould] + "; kept EA's delay " + c[kNpKeptDelay] + ", NPC budget " + c[kNpBudget]
                 + ", other skips " + c[kNpSkipped] + "; claims " + c[kNpClaims] + " (open " + sNp.Count + ", expired " + c[kNpExpired] + ", table full " + sNp.Full
                 + "), claimed objects scored down " + c[kNpClaimLow] + " (would " + c[kNpClaimWould] + "); same-target picks: claimed by another Sim " + c[kNpSameClaimed]

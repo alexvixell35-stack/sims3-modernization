@@ -328,6 +328,19 @@ namespace Ts3Fixes
                     catch (Exception e) { FrsError(e); }
                     if (now) return ExitOrig(sim, 0f, exitReasons);  // EA's loop reads the new place at once
                 }
+                // docs/935 (LineWake.cs): linewake / linewakehh, the wait in 2-tick slices, ended when the Sim's place moved up
+                int lwMode, lwPlace0; long lwEnd;
+                if (LnwBegin(this, sim, minutesToWait, out lwMode, out lwPlace0, out lwEnd))
+                {
+                    bool lwSeen = false;
+                    while (true)
+                    {
+                        float slice = LnwSlice(lwEnd);
+                        if (slice <= 0f) return false;
+                        if (ExitOrig(sim, slice, exitReasons)) return true;
+                        if (LnwMoved(this, sim, lwMode, lwPlace0, lwEnd, ref lwSeen)) return false;
+                    }
+                }
                 return ExitOrig(sim, minutesToWait, exitReasons);
             }
             public bool ExitOrig(Sim sim, float minutesToWait, ExitReason exitReasons) { return false; }  // receives SimQueue.WaitForExitReasonOnSim
