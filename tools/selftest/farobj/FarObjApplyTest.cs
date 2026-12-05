@@ -43,8 +43,13 @@ static class FarObjApplyTest
 
     public static int Run()
     {
+        int diff0 = FarObjApply.Diff, rep0 = FarObjApply.Replayed, rem0 = FarObjApply.Removed, rearm0 = FarObjApply.Rearmed;
+        ulong trace0 = FarObjModel.TraceHash;
         string d12 = FarObjApply.D12();
         Check(d12 == "", "D12: " + d12);
+        Check(FarObjApply.Diff == diff0 && FarObjApply.Replayed == rep0 && FarObjApply.Removed == rem0 && FarObjApply.Rearmed == rearm0 && FarObjModel.TraceHash == trace0,
+            "D12 leaves the live counters and the trace as they were (the harness gates farobjApplyDiff on them): diff " + diff0 + " -> " + FarObjApply.Diff
+            + ", replayed " + rep0 + " -> " + FarObjApply.Replayed + ", removed " + rem0 + " -> " + FarObjApply.Removed + ", rearmed " + rearm0 + " -> " + FarObjApply.Rearmed + ", trace " + trace0 + " -> " + FarObjModel.TraceHash);
 
         long end;
         FarObjApply.FakeHost live = new FarObjApply.FakeHost();
