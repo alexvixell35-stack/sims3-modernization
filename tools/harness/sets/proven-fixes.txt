@@ -176,3 +176,5 @@
 #   lanewaitspothh
 # cartrip (docs/693), default off at the 2026-12-03 import, not proven: placement proven in game (SV, BP), no CPU gain (docs/693 §5):
 #   cartrip cartriplog
+# stair stop-and-restart (docs/697, built 2026-12-05 from code, not yet run in game): stairstop off (stairstophh defaults on, acts only with stairstop):
+#   stairstop

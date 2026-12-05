@@ -991,6 +991,8 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
     <kStairFlowDeg value="30" />
     <kStairTimeLog value="False" />
     <kSimPass value="False" />
+    <kStairStop value="False" />
+    <kStairStopHh value="True" />
     <kSimPassHousehold value="False" />
     <kSimPassMinutes value="3" />
     <kClipGraceMinutes value="2.5" />

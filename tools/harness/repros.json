@@ -185703,6 +185703,79 @@
     ]
   },
   {
+    "id": "stairstop-check",
+    "bug": "Stair stop-and-restart (docs/697): the walk to a stair, spiral stair or ladder lane start is killed by the obstacle wait when Sims stand at the lane (EA turns the destination wait off for that walk but not the obstacle wait); DoPortal answers Continue, the lane is freed, the Sim stands a wait cycle and starts over, repeatedly while the Sim stays",
+    "fix": "ts3fixes StairStop.cs: stairstop (NPCs, default off) and stairstophh (household and selected Sims, default on, acts only with stairstop), docs/697; either way every stair stop is counted by what stopped it",
+    "save": "any lot with stairs; in-game forcing: the stair_force crowd trial (four household Sims up/down one flight), spool job in docs/697 §5",
+    "note": "StairStopCheck 'run' evaluates the rules (read-only); 'result' shows counters 7880-7894: approach obstacle events and their decisions, stair stops by cause.",
+    "expect": "'rules ok' in both arms. No 'stairstop: error' line.",
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "stairstop": false,
+          "stairstophh": false
+        }
+      }
+    ],
+    "steps": [
+      {
+        "cmd": "patches",
+        "args": {
+          "stairstop": false,
+          "stairstophh": false
+        },
+        "note": "off first",
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.StairStopCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "note": "off: rules",
+        "max": 4000,
+        "waitS": 2
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "stairstop": true,
+          "stairstophh": true
+        },
+        "note": "on",
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.StairStopCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "note": "on: rules",
+        "max": 4000,
+        "waitS": 2
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.StairStopCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "note": "on: counters",
+        "max": 4000,
+        "waitS": 2
+      }
+    ]
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",
