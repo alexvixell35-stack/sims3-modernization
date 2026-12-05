@@ -32,6 +32,7 @@ namespace Ts3Agent
             RegisterBoatNoPathRepro(); // BoatNoPathReproHandlers.cs, docs/851
             RegisterRouteStorm(); // RouteStormHandlers.cs, docs/668
             RegisterStairTrial(); // StairTrialHandlers.cs, docs/871
+            RegisterStairForce(); // StairForceHandlers.cs, forced stair layouts
             RegisterSimHealth(); // SimHealthHandlers.cs: soak health census
             RegisterInteractionSweep(); // InteractionSweepHandlers.cs, docs/268
             RegisterFightOrphan(); // FightOrphanHandlers.cs, repro ip-fight-orphan

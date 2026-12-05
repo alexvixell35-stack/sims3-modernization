@@ -145,7 +145,7 @@ namespace Ts3Agent
             l.ez = Minus(TileCorner(lot, 0, 1), l.c00);
             Vector3 wp = Vector3.Zero;
             World.GetWorldPosition(lot.LotId, new LotLocation(l.ox, l.oz, (sbyte)l.level, 0), ref wp);
-            l.plane = wp.y;
+            l.plane = LevelPlaneY(lot, wp, l.level);  // upper levels: GetLevelHeight when GetWorldPosition's height is level 0's (docs/871)
             int cost = 0;
             foreach (LayoutItem it in l.plan.Items)
             {

@@ -426,8 +426,9 @@ namespace Ts3Agent
                     World.GetWorldPosition(tileLot.LotId, new LotLocation(ix + 1, iz, lv, 0), ref cx);
                     World.GetWorldPosition(tileLot.LotId, new LotLocation(ix, iz + 1, lv, 0), ref cz);
                     double fx = x - ix + ox, fz = z - iz + oz;
-                    Vector3 w = new Vector3((float)(c0.x + (cx.x - c0.x) * fx + (cz.x - c0.x) * fz), (float)(c0.y + oy),
+                    Vector3 w = new Vector3((float)(c0.x + (cx.x - c0.x) * fx + (cz.x - c0.x) * fz), 0f,
                                             (float)(c0.z + (cx.z - c0.z) * fx + (cz.z - c0.z) * fz));
+                    w.y = (float)(LevelPlaneY(tileLot, w, lv) + oy);  // upper levels: GetLevelHeight (StairForceHandlers.cs, docs/871)
                     Vector2 sp;
                     if (!World.GetScreenSpacePos(w, out sp)) throw new McpException("no screen position for tile " + x + "," + z);
                     raw2px.Add(new double[] { sp.x, sp.y });
