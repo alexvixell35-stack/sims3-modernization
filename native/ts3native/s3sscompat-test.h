@@ -34,9 +34,11 @@ static volatile DWORD g_s3tWlFlag, g_s3tWlText;
 static DWORD S3tWlRun(void* site, void* wl, DWORD* drift) {  // calls the site with eax = writeLine; drift = esp change (0 = balanced)
     DWORD d;
     __asm {
+        push edi  // the site keeps its esp in edi (callee-saved: the thunk's pop edx clobbers edx, as thiscall allows)
         mov eax, wl
         call site
         mov d, eax
+        pop edi
     }
     *drift = d;
     return g_s3tWlFlag;
@@ -58,12 +60,12 @@ static void TestS3ssCrashLogArgs() {
     assert(m);
     memset(m, 0xCC, 0x50000);
     static const char kText[] = "S3SS memory statistics";
-    // mov edx,esp; push kText; call eax | (return address = S3SS site) mov eax,esp; sub eax,edx; mov esp,edx; ret
+    // mov edi,esp; push kText; call eax | (return address = S3SS site) mov eax,esp; sub eax,edi; mov esp,edi; ret
     for (DWORD r : kS3cWlRet) {
         u8* p = m + r - 9;
-        p[0] = 0x89, p[1] = 0xE2, p[2] = 0x68;
+        p[0] = 0x89, p[1] = 0xE7, p[2] = 0x68;
         *(DWORD*)(p + 3) = (DWORD)(uintptr_t)kText;
-        const u8 tail[] = {0xFF, 0xD0, 0x89, 0xE0, 0x29, 0xD0, 0x89, 0xD4, 0xC3};
+        const u8 tail[] = {0xFF, 0xD0, 0x89, 0xE0, 0x29, 0xF8, 0x89, 0xFC, 0xC3};
         memcpy(p + 7, tail, sizeof(tail));
     }
     u8* wl = m + 0x48000;
