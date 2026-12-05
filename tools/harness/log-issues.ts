@@ -126,12 +126,30 @@ export function scanErrorTrap(c: Census, file: string, text: string) {
   const run: Run = { name: file, mode: 'user', log: '', snaps: [] };
   const body = text.split('<Content>')[1]?.split('Loaded Assemblies')[0] ?? '';
   const seen = new Map<string, number>();
+  // A script error report (header block, exception line, '#N: ... in <Class>:<Method> (...)' frames) is ONE issue keyed by
+  // exception type + first EA gameplay frame (a ts3fixes hook's <x>Orig counts as EA's <x>), not one issue per header line
+  // (Name:, Age:, Trait ..., each frame; the "bucket spray" rule, docs/974 §4).
+  let inErr = false, exType = '', frame = '';
+  const flush = () => { if (exType) { const k = 'exception ' + exType + ' @ ' + (frame || '(no EA frame)'); seen.set(k, (seen.get(k) ?? 0) + 1); } exType = ''; frame = ''; };
   for (const raw of body.split(/\r?\n/)) {
     const l = raw.trim();
-    if (!l || l.startsWith('--')) continue;
+    if (/^-- .* --$/.test(l)) { flush(); inErr = /Script Errors/.test(l); continue; }
+    if (l.startsWith('--')) continue;  // '---> inner exception' and other dashes: not a section
+    if (!l) continue;
+    if (inErr) {
+      const ex = /^(?:System\.|Sims3\.SimIFace\.)?([A-Za-z0-9_]+Exception)\b/.exec(l);
+      if (ex) { if (exType && frame) flush(); if (!exType) exType = ex[1]; continue; }
+      // a ts3fixes Patch moves EA's body to the hook class's <x>Orig and the hook frame right below carries EA's method name
+      const hk = /^#\d+: .* in Ts3Fixes\.Fixes\+\S+?:(\S+?) \(/.exec(l);
+      if (hk && frame.endsWith('Orig')) { frame = frame.slice(0, frame.indexOf(':') + 1) + hk[1]; continue; }
+      const fr = /^#\d+: .* in (?:\S+?\.)?(Sims3\.(?:Gameplay|Store)\.\S+?):(\S+?) \(/.exec(l);
+      if (fr && exType && !frame) frame = fr[1].split(/[.]/).pop()! + ':' + fr[2];
+      continue;
+    }
     const key = /^SimDescription Removed/.test(l) ? 'SimDescription Removed' : /^\s*at /.test(raw) ? 'frame ' + norm(l).slice(0, 100) : norm(l).slice(0, 120);
     seen.set(key, (seen.get(key) ?? 0) + 1);
   }
+  flush();
   for (const [k, n] of seen) c.add(run, 'errortrap', k, k.split(/[ .:]/).filter(x => x.length > 5).pop() ?? k, k, n);
 }
 
@@ -151,7 +169,10 @@ export function loadRuns(dir: string): Run[] {
   const out: Run[] = [];
   if (!existsSync(dir)) return out;
   for (const d of readdirSync(dir).filter(x => x.startsWith('phase-')).sort()) {
-    const p = join(dir, d), log = join(p, 'ts3native.log');
+    // runs since 2026-11-27 often keep only ts3native-full.log (277 of 1,249 phase dirs on 2026-12-04): read that one then,
+    // else the census and lead queue silently miss every recent run (docs/974 §4)
+    const p = join(dir, d), short = join(p, 'ts3native.log'), full = join(p, 'ts3native-full.log');
+    const log = existsSync(short) ? short : full;
     if (!existsSync(log)) continue;
     const ef = existsSync(join(p, 'earlyfix.txt')) ? readFileSync(join(p, 'earlyfix.txt'), 'utf8') : '';
     const snaps: any[] = [];
@@ -221,6 +242,8 @@ function selfCheck() {
   ok(g('growth|leak.objects.in_world')?.count === 300, 'growth');
   scanErrorTrap(c, 'x.xml', '<Content>\n-- Correction Logs --\nDestroyed Object Found: Sims3.Gameplay.Objects.Door.DoorSingleCountry\nDestroyed Object Found: Sims3.Gameplay.Objects.Door.DoorSingleCountry\nSimDescription Removed: Karen Santana\nLoaded Assemblies:\n');
   ok(g('errortrap|Destroyed Object Found: Sims3.Gameplay.Objects.Door.DoorSingleCountry')?.count === 2 && g('errortrap|SimDescription Removed')?.count === 1, 'errortrap');
+  scanErrorTrap(c, 'y.xml', '<Content>\n-- Script Errors --\nObject:\n Name: Lora La Rosa\n Age: Elder\nSystem.NullReferenceException: A null value was found where an object instance was required.\n#0: 0x0001f callvirt   in Sims3.Gameplay.Objects.Vehicles.Sims3.Gameplay.Objects.Vehicles.Boat:RouteOrig (Sims3.Gameplay.Actors.Sim,Sims3.SimIFace.Vector3) (41591EE0)\n#1: 0x00150 call       in Ts3Fixes.Fixes+BoatRouteNullHook:RouteBoatToLandOnWayToPosition (x) (y)\nLoaded Assemblies:\n');
+  ok(g('errortrap|exception NullReferenceException @ Boat:RouteBoatToLandOnWayToPosition')?.count === 1 && !g('errortrap|Name: Lora La Rosa') && !g('errortrap|Age: Elder'), 'errortrap script error = one issue (type + first EA frame)');
   coverage(c, [{ name: 'docs/546', text: 'the ShowVideos sync' }]);
   ok(g('syncwait|ShowVideos / partner SocialInteractionB: timeout')?.covered === 'docs/546' && !g('routefail|ReadBook target BookGeneral: DestinationPortalLocked')?.covered, 'coverage');
   ok(norm('a 0x1F b 12.5 c 48EE0034EA1BE0E0 Sims3') === 'a H b N c H Sims3', 'norm');

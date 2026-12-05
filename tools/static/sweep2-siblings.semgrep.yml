@@ -1,0 +1,33 @@
+# docs/974 sibling rules (Siblings rule, 2026-12-04). Run over the decompiled gameplay code and our mods:
+#   semgrep --config tools/static/sweep2-siblings.semgrep.yml game-copy/decompiled mods/ts3fixes/src
+rules:
+  - id: sweep2-seated-vehicle-route-unchecked
+    # Seed: Boat.RouteBoatToLandOnWayToPosition (posture.Container or a SittingInBoat's Container) (boatgone, docs/974 §2). A Sim's seat vehicle read from its posture is used
+    # to make a route without checking that the vehicle is alive: GameObject.CreateRoute() returns null once the vehicle
+    # lost its RoutingComponent (destroyed), and the next call on the route throws.
+    languages: [csharp]
+    severity: WARNING
+    message: seat vehicle from the Sim's posture used for CreateRoute() without an alive / null check
+    patterns:
+      - pattern-either:
+          - pattern: |
+              $V = $P.Container as $T;
+              ...
+              $R = $V.CreateRoute();
+          - pattern: |
+              $T $V = $P.Container as $T;
+              ...
+              $R = $V.CreateRoute();
+          - pattern: |
+              $V = $P.Container as $T;
+              ...
+              $R = $V.CreateRoute(...);
+      - metavariable-regex:
+          metavariable: $T
+          regex: ^(Boat|Vehicle|Car|BoatOwnable|BoatSpeedBoat|BoatTaxi|Houseboat)$
+      - pattern-not-inside: |
+          if (<... $V.HasBeenDestroyed ...>) { ... }
+          ...
+      - pattern-not-inside: |
+          if (<... $V.RoutingComponent == null ...>) { ... }
+          ...

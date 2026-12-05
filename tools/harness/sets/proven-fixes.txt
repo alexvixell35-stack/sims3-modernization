@@ -261,3 +261,5 @@ owidlehome
 #   inusesweep inusesweephh inusesweeplog
 # siteatchair / napseat / tileguard / resetcleanuplog (docs/961 §7), default off, built from code, not yet run in game:
 #   siteatchair siteatchairhh napseat napseathh tileguard tileguardhh resetcleanuplog
+# sweep2 (docs/974), default off, built from code + logs, not yet run in game:
+#   boatgone boatgonehh
