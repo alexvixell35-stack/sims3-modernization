@@ -11170,16 +11170,6 @@
       "at": "2026-11-27T11:49:24.498Z"
     },
     {
-      "id": "fixes-1943",
-      "kind": "fixes",
-      "from": 1943,
-      "to": 1951,
-      "by": "dalexlol-669",
-      "what": "hotpaths PR #669: minirelset, stucktaskflag, watchdogbusydefer, safespotnospot counters",
-      "at": "2026-11-29T08:15:24.176Z",
-      "worktree": "C:\\Users\\<user>\\IdeaProjects\\sims-3-modernization\\.claude\\worktrees\\import-dalexlol-669-1129"
-    },
-    {
       "id": "fixes-2020",
       "kind": "fixes",
       "from": 2020,
@@ -11236,26 +11226,6 @@
       "what": "atlas pan stutter plan",
       "at": "2026-11-28T04:36:14.888Z",
       "worktree": "C:\\Users\\<user>\\IdeaProjects\\sims-3-modernization\\.claude\\worktrees\\atlas-pan-stutter-1128"
-    },
-    {
-      "id": "fixes-1923",
-      "kind": "fixes",
-      "from": 1923,
-      "to": 1925,
-      "by": "sweep5-import",
-      "what": "docs/802 gohomespot2 GhSecondSpot (Dalexlol #481)",
-      "at": "2026-11-28T14:25:07.309Z",
-      "worktree": "C:\\Users\\<user>\\IdeaProjects\\sims-3-modernization\\.claude\\worktrees\\dalexlol-sweep5-on-1128"
-    },
-    {
-      "id": "fixes-1926",
-      "kind": "fixes",
-      "from": 1926,
-      "to": 1940,
-      "by": "sweep5-import",
-      "what": "docs/645-646 picnicexit, poolfailmemo, pet shortcuts, trashoutsidefallback (Dalexlol #675, moved from 4600-4614: QueueWake 4596-4601)",
-      "at": "2026-11-28T14:26:59.108Z",
-      "worktree": "C:\\Users\\<user>\\IdeaProjects\\sims-3-modernization\\.claude\\worktrees\\dalexlol-sweep5-on-1128"
     },
     {
       "id": "ledger-637",
@@ -11740,6 +11710,106 @@
       "what": "census split: LoadLots rest call roles, Lot_Load thunk path, sampler",
       "at": "2026-12-05T00:19:58.063Z",
       "worktree": "C:\\Users\\<user>\\IdeaProjects\\sims-3-modernization\\.claude\\worktrees\\census-split-1205"
+    },
+    {
+      "id": "doc-375",
+      "kind": "doc",
+      "from": 375,
+      "to": 375,
+      "by": "world-census-store-1205",
+      "what": "store-world holder census",
+      "at": "2026-12-05T06:58:43.797Z",
+      "worktree": "C:\\Users\\<user>\\IdeaProjects\\sims-3-modernization\\.claude\\worktrees\\world-census-store-1205"
+    },
+    {
+      "id": "ledger-668",
+      "kind": "ledger",
+      "from": 668,
+      "to": 668,
+      "by": "world-census-store-1205",
+      "what": "store-world holder census",
+      "at": "2026-12-05T07:03:04.782Z",
+      "worktree": "C:\\Users\\<user>\\IdeaProjects\\sims-3-modernization\\.claude\\worktrees\\world-census-store-1205"
+    },
+    {
+      "id": "doc-376",
+      "kind": "doc",
+      "from": 376,
+      "to": 376,
+      "by": "design-generic-object-cloud-1205",
+      "what": "generic object cloud classifier (behavioural, any assembly)",
+      "at": "2026-12-05T07:44:57.809Z",
+      "worktree": "C:\\Users\\<user>\\IdeaProjects\\sims-3-modernization"
+    },
+    {
+      "id": "ledger-669",
+      "kind": "ledger",
+      "from": 669,
+      "to": 669,
+      "by": "design-generic-object-cloud-1205",
+      "what": "generic object cloud classifier",
+      "at": "2026-12-05T07:44:58.306Z",
+      "worktree": "C:\\Users\\<user>\\IdeaProjects\\sims-3-modernization"
+    },
+    {
+      "id": "ledger-670",
+      "kind": "ledger",
+      "from": 670,
+      "to": 670,
+      "by": "generic-cloud-1205",
+      "what": "clouded = away rule, docs/376 §11",
+      "at": "2026-12-05T08:05:40.085Z",
+      "worktree": "C:\\Users\\<user>\\IdeaProjects\\sims-3-modernization"
+    },
+    {
+      "id": "fixes-1994",
+      "kind": "fixes",
+      "from": 1994,
+      "to": 1999,
+      "by": "registry-fix-1205",
+      "what": "unseenoutfitdefer kOd=1981 +13..+18 (already used in UnseenOutfitDefer.cs; registry gap fix)",
+      "at": "2026-12-05T08:10:23.428Z",
+      "worktree": "C:\\Users\\<user>\\IdeaProjects\\sims-3-modernization"
+    },
+    {
+      "id": "ledger-671",
+      "kind": "ledger",
+      "from": 671,
+      "to": 671,
+      "by": "lane-d-alarms-1205",
+      "what": "GC-9 alarm park reach verdicts",
+      "at": "2026-12-05T08:32:11.065Z",
+      "worktree": "C:\\Users\\<user>\\IdeaProjects\\sims-3-modernization"
+    },
+    {
+      "id": "ledger-672",
+      "kind": "ledger",
+      "from": 672,
+      "to": 672,
+      "by": "lane-c-rabbitholes-1205",
+      "what": "lane-c rabbit holes clouded=away (docs/370 sec. 77)",
+      "at": "2026-12-05T08:36:33.437Z",
+      "worktree": "C:\\Users\\<user>\\IdeaProjects\\sims-3-modernization\\.claude\\worktrees\\lane-c-rabbitholes-1205"
+    },
+    {
+      "id": "ledger-673",
+      "kind": "ledger",
+      "from": 673,
+      "to": 673,
+      "by": "lane-e-household-1205",
+      "what": "lane-e household plan route-through camera NPC car (docs/376 §11.6)",
+      "at": "2026-12-05T08:37:36.334Z",
+      "worktree": "C:\\Users\\<user>\\IdeaProjects\\sims-3-modernization"
+    },
+    {
+      "id": "ledger-674",
+      "kind": "ledger",
+      "from": 674,
+      "to": 674,
+      "by": "lane-b-recloud-1205",
+      "what": "rc1k re-cloud seed off-by-one",
+      "at": "2026-12-05T08:40:43.805Z",
+      "worktree": "C:\\Users\\<user>\\IdeaProjects\\sims-3-modernization\\.claude\\worktrees\\lane-b-recloud-1205"
     }
   ]
 }
