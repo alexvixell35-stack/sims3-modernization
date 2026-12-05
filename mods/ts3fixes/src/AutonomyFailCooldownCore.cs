@@ -59,7 +59,12 @@ namespace Ts3Fixes
             return autonomous && !terrainTarget ? kOwn : kNone;
         }
 
-        // How the follow-up head of an immediate offer ended (AutonomyFailCooldown.cs header, "Immediate offers"). EA's
+        // does the immediate-offer rule (AutonomyFailCooldown.cs header, "Immediate offers") take this head? Autonomous and not
+        // Hidden; a household, selected or unknown-scope Sim's always (recorded only with autonomyfailcooldownhh), an NPC's
+        // only with autonomyfailcooldownimm (default off).
+        public static bool ImmGate(bool autonomous, bool hidden, bool household, bool npcOn) { return autonomous && !hidden && (household || npcOn); }
+
+        // How the follow-up head of an immediate offer ended. EA's
         // Terrain.Mopping.Run returns true whatever its routes did (MopTile only adds ExitReason.RouteFailed), so "succeeded"
         // is a route failure when that reason is set and the last plan failed, nothing to learn when it is set after a plan
         // that worked (a blocker on a reached tile) or when another exit reason ended the run, a success with no exit reason.

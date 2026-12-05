@@ -55,7 +55,11 @@ namespace Ts3Fixes
     //   Its end (AfcRow.FollowUpEnd): unsucceeded as any head; succeeded with ExitReason.RouteFailed after a failed last
     //   plan is a route failure; succeeded with that reason after a plan that worked (a blocker on a reached tile) or with
     //   another exit reason changes nothing; succeeded with no exit reason is a success. With mopunreachable off, EA's run
-    //   also ends RouteFailed when it mopped some tiles and failed at the next one: counted. NPCs too (autonomyfailcooldown).
+    //   also ends RouteFailed when it mopped some tiles and failed at the next one: counted.
+    //   Switches (AfcRow.ImmGate): a household, selected or unknown-scope Sim's head is always taken and, as every household
+    //   failure, recorded only with autonomyfailcooldownhh. An NPC's head is taken only with autonomyfailcooldownimm (tuning
+    //   kAutonomyFailCooldownImm, off; needs autonomyfailcooldown): autonomyfailcooldown has shipped on without these heads
+    //   since 2026-11-20, so off, an NPC head runs none of this and ends as before (self-test: gate table, source guard).
     // - All targets (2026-11-18): route failures of one Sim's runs of one definition type on kDistinct (3) different targets
     //   within kAfcWinMin also refuse that definition's offers on every target for kAfcLenMin (AfcDefRow). The per-target rows
     //   are unchanged; a success clears both.
@@ -283,7 +287,7 @@ namespace Ts3Fixes
                 AfcPusher pu = null;
                 bool ofPusher = i.PushedAsContinuation && sAfcPusher.Count > 0 && sAfcPusher.TryGetValue(sid, out pu) && pu != null && pu.Group == i.GroupId;
                 // immediate offers (header): a follow-up head counts on its Sim's offer, whatever pushed it and whatever its Run returned
-                AfcPusher imm = i.Autonomous && !i.Hidden ? AfcImmOffer(i.InteractionDefinition, a) : null;
+                AfcPusher imm = AfcRow.ImmGate(i.Autonomous, i.Hidden, IsPlayerSim(a), ShortcutOn("autonomyfailcooldownimm")) ? AfcImmOffer(i.InteractionDefinition, a) : null;  // an NPC's only with the switch
                 if (imm != null)
                 {
                     if (ofPusher) sAfcPusher.Remove(sid);

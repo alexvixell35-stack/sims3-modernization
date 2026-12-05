@@ -3037,6 +3037,7 @@ namespace Ts3Fixes
                 case "fightorphanwait": return Instantiator.kFightOrphanWait;
                 case "poolnolane": return Instantiator.kPoolNoLane;
                 case "autonomyfailcooldownhh": return Instantiator.kAutonomyFailCooldownHh;  // AutonomyFailCooldown.cs: household, selected and unknown-scope Sims too, off
+                case "autonomyfailcooldownimm": return Instantiator.kAutonomyFailCooldownImm;  // AutonomyFailCooldown.cs "Immediate offers": an NPC's mop and pet puddle follow-ups count on its offer, off
                 case "autonomyfailcooldown": return Instantiator.kAutonomyFailCooldown;
                 case "venuepicktime": return Instantiator.kVenuePickTime;
                 case "venuepickfast": return Instantiator.kVenuePickFast;

@@ -178,3 +178,5 @@
 #   cartrip cartriplog
 # autonomyfailcooldownhh (fix/plan-loops-1204, 2026-12-04): household variant of autonomyfailcooldown, default off, NOT RUN (queue plan-loops-1204):
 #   autonomyfailcooldownhh
+# autonomyfailcooldownimm (fix/plan-loops-1204, 2026-12-05): NPC mop and pet puddle follow-ups count on the offer, default off, NOT RUN (queue plan-loops-1204b):
+#   autonomyfailcooldownimm

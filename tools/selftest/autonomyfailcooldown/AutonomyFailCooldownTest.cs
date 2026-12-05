@@ -158,6 +158,17 @@ static class AutonomyFailCooldownTest
         bool c1 = AfcRow.FollowUpEnd(true, true, true, true) == AfcRow.kEndFail && r.Fail(0, W, L);
         bool c2 = AfcRow.FollowUpEnd(true, true, true, true) == AfcRow.kEndFail && r.Fail(50, W, L);
         Check(!c1 && c2 && r.Cooling(51, L), "two failed mop runs that EA calls succeeded start the cooldown");
+        // autonomyfailcooldownimm off (default): no NPC head enters the immediate-offer rule, so NPCs end as before 2026-12-05
+        // (run.ts checks that this gate is the rule's only entry in AutonomyFailCooldown.cs)
+        for (int m = 0; m < 4; m++)
+            Check(!AfcRow.ImmGate((m & 1) != 0, (m & 2) != 0, false, false), "NPC head, autonomyfailcooldownimm off: never taken (autonomous " + (m & 1) + ", hidden " + (m >> 1) + ")");
+        Check(AfcRow.ImmGate(true, false, false, true) && !AfcRow.ImmGate(false, false, false, true) && !AfcRow.ImmGate(true, true, false, true)
+            && !AfcRow.ImmGate(false, true, false, true), "NPC head, autonomyfailcooldownimm on: taken when autonomous and not Hidden");
+        Check(AfcRow.ImmGate(true, false, true, false) && AfcRow.ImmGate(true, false, true, true) && !AfcRow.ImmGate(false, false, true, true) && !AfcRow.ImmGate(true, true, true, true),
+            "household head: taken whatever autonomyfailcooldownimm says (recorded only with autonomyfailcooldownhh)");
+        // what "as before" is for an NPC's mop head: EA's DeQueue(true) of a recorded pusher's continuation is the pusher row's success
+        Check(AfcRow.Row(true, AfcRow.OwnRow(true, false, true), true, false, true) == AfcRow.kPusher, "NPC, switch off: a 'succeeded' failed MopBurnt of a recorded pusher still ends as that row's success");
+        Check(AfcRow.Row(true, AfcRow.OwnRow(true, false, true), false, false, true) == AfcRow.kNone, "NPC, switch off: a 'succeeded' failed MopBurnt without a pusher still has no row");
         Console.WriteLine(sFail == 0 ? "autonomyfailcooldown self-test: OK" : "autonomyfailcooldown self-test: " + sFail + " FAILED");
         return sFail == 0 ? 0 : 1;
     }
