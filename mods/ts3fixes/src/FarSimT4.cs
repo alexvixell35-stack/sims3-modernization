@@ -95,16 +95,17 @@ namespace Ts3Fixes
         static readonly int[] sFt4Callers = new int[3];
         static int sFt4NrRec = -1, sFt4NrInst, sFt4NrLines;
         const int kFt4c = 6140;
-        sealed class Ft4X { public List<InventoryItem> Inv; public int InvN; public uint Ep, Ti; public long Since; public ulong Lot; public string Last; public bool Ours; }
+        sealed class Ft4X { public List<InventoryItem> Inv; public int InvN; public uint Ep, Ti; public long Since; public ulong Lot; public string Last; public bool Ours; public Sims3.Gameplay.Objects.Vehicles.Vehicle Car; }
         static readonly Dictionary<ulong, Ft4X> sFt4X = new Dictionary<ulong, Ft4X>();
         static readonly Dictionary<ulong, long> sFt4InvNo = new Dictionary<ulong, long>();  // id -> park episode whose inventory did not empty
         static int sFt4Why, sFt4InvHeld, sFt4InvBack, sFt4InvLost, sFt4InvRefused, sFt4Side, sFt4Drifts, sFt4DriftPts, sFt4DriftSkip, sFt4DriftLevel;
-        static int sFt4InvGone, sFt4InvTaken, sFt4InvLoose, sFt4InvFamily, sFt4LostLines;
+        static int sFt4InvGone, sFt4InvTaken, sFt4InvLoose, sFt4InvFamily, sFt4LostLines, sFt4CarLines;
         static long sFt4FrameNo;
         static FieldInfo sFt4DescF;
 
         static bool Ft4On() { return ShortcutOn("farsimt4") && FsoLive() && ShortcutOn("farhold"); }
-        static bool Ft4AgeOk(SimDescription d) { return d != null && d.IsHuman && (d.Age == CASAgeGenderFlags.YoungAdult || d.Age == CASAgeGenderFlags.Adult); }
+        // Not a plumbot: Sim.Dispose runs TraitChipManager.CleanupTraitChips, which destroys every installed chip [verified, decompiled].
+        static bool Ft4AgeOk(SimDescription d) { return d != null && d.IsHuman && !d.IsEP11Bot && (d.Age == CASAgeGenderFlags.YoungAdult || d.Age == CASAgeGenderFlags.Adult); }
         static bool Ft4CareerOk(SimDescription d) { return !(d.Occupation is Medical) && !(d.Occupation is LawEnforcement); }
         static FieldInfo Ft4DescField() { return sFt4DescF ?? (sFt4DescF = typeof(Sim.Placeholder).GetField("mSimDescription", BindingFlags.Instance | BindingFlags.NonPublic)); }
 
@@ -370,6 +371,15 @@ namespace Ts3Fixes
                 Fp.Drop(id, FpOpsFor(s)); sFpSims.Remove(id);  // unhide, SimUpdate back, FS-8 row released while the object id is valid
                 sFt4.Held(id, now);
                 Ft4Sidecar(T4.ELine(now, id, x.Ti, r != null ? FM.kStateName[r.State] : "FarHome", "T4", "far", x.Lot));
+                // EA's Sim.Dispose hands the Sim's reserved vehicle to OnReservingSimDisposed: an owned car, bike or boat is parked
+                // on the home lot or, with no free space, sold: SellBase pays the ACTIVE household and destroys it [verified,
+                // decompiled]. 2026-12-05: two held cars were lost. The reservation leaves the Sim first; Ft4Back puts it back.
+                x.Car = s.GetReservedVehicle();
+                if (x.Car != null)
+                {
+                    s.SetReservedVehicle(null);
+                    if (sFt4CarLines++ < kFt4LogCap) DiagLine("farsimt4: reserved vehicle " + x.Car.GetType().Name + " of " + id + " taken off the Sim before its dispose");
+                }
                 s.Destroy();  // the parked task's finally (FpAbandon) finds nothing parked; FsGonePoll drops the record (T24)
                 if (sFt4Force > 0) sFt4Force--;
                 if (sFt4Lines++ < kFt4LogCap) ShortcutLog("farsimt4: " + d.FullName + " is a placeholder on the home lot (T4)");
@@ -413,6 +423,7 @@ namespace Ts3Fixes
             }
             T4.Tally t = Ft4Return(x.Inv, s != null ? s.Inventory : null, d);
             t.Cleared = cleared;
+            if (s != null && T4.CarBack(x.Car != null, x.Car != null && !x.Car.HasBeenDestroyed, s.GetReservedVehicle() != null)) { s.SetReservedVehicle(x.Car); t.Cars = 1; }
             int drifts = sFt4Drifts;
             if (s != null) Ft4Drift(id, d, x);
             t.Drifts = sFt4Drifts - drifts;
@@ -584,7 +595,7 @@ namespace Ts3Fixes
                     && same && T4.LifeOk(t, sFt4TExp, sFt4InvLost - sFt4TLost) && (c == null || c.CareerLevel == sFt4TLvl) && sFt4DriftLevel == 0 && sFt4TLine != null;
                 return (ok ? "as expected: " : "WRONG: ") + (d != null ? d.FullName : "?") + " has a Sim " + (s != null) + ", inventory " + now.Count + " of " + sFt4TInv.Count
                     + " held items, same objects " + same + ", fresh startup items destroyed first " + t.Cleared + ", lost " + t.Lost + " (all Sims " + (sFt4InvLost - sFt4TLost)
-                    + "), career drift " + sFt4TExp + " applied " + t.Drifts + " (all Sims " + (sFt4Drifts - sFt4TDrifts) + ")"
+                    + "), reserved vehicle put back " + t.Cars + ", career drift of " + sFt4TExp + " points applied " + t.Drifts + " time(s) (all Sims " + (sFt4Drifts - sFt4TDrifts) + " time(s))"
                     + ", level kept " + (c == null || c.CareerLevel == sFt4TLvl) + ", spaced out " + sFt4.SpacedOut + ", sidecar " + (sFt4TLine ?? "none") + tail;
             }
             if (mode == "restore-arm" || mode == "level-arm" || mode == "save-arm" || mode == "rebuild-arm")

@@ -117,7 +117,7 @@ namespace Ts3Fixes
         // What one restore did to one Sim. The all-Sims counters are sums of these, so a check of one Sim reads its own tally.
         public struct Tally
         {
-            public int Back, Family, Taken, Lost, Gone, Cleared, Drifts;
+            public int Back, Family, Taken, Lost, Gone, Cleared, Drifts, Cars;
             public void Count(int r)
             {
                 if (r == IBack) Back++;
@@ -133,6 +133,11 @@ namespace Ts3Fixes
         // rebuild leaves one more phone (2026-12-04: 7 items for 6 held). Only on a Sim our own rebuild just made (it holds
         // nothing else), never on a household or unknown-scope Sim: there the held items are added to what the Sim has.
         public static bool ClearFresh(bool ours, bool scope, bool hasInventory) { return ours && !scope && hasInventory; }
+
+        // The Sim's reserved vehicle is taken off it before the demote destroys the Sim: EA's Sim.Dispose parks or sells a
+        // reserved car, bike or boat, and the sale pays the active household (game side: Ft4Demote). At the restore it goes
+        // back when it still exists and the rebuilt Sim has reserved nothing else.
+        public static bool CarBack(bool had, bool alive, bool simHasOne) { return had && alive && !simHasOne; }
 
         // Life check of one Sim (harness): its own restore lost nothing and applied the drift once when the model gives one.
         // lostAll (every Sim since the arm) is must-be-0 as well, and is reported apart. An approach rebuilds every placeholder

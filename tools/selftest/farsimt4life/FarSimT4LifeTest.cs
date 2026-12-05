@@ -99,6 +99,12 @@ static class FarSimT4LifeTest
         C.Tally lost = one; lost.Count(C.ILost);
         Check(!C.LifeOk(lost, 3, 0) && !C.LifeOk(one, 3, 2), "mutation guard: a lost item fails, this Sim's or any other Sim's");
 
+        // reserved vehicle (2026-12-05, bp-fs18-life: two held cars destroyed): back on the rebuilt Sim only when it is safe
+        Check(C.CarBack(true, true, false), "the reservation returns to the rebuilt Sim");
+        Check(!C.CarBack(false, true, false), "mutation guard: no reservation before, none after");
+        Check(!C.CarBack(true, false, false), "mutation guard: a destroyed vehicle is never reserved again");
+        Check(!C.CarBack(true, true, true), "mutation guard: a Sim that reserved another vehicle keeps it");
+
         Console.WriteLine(fails == 0 ? "farsimt4life selftest: all checks passed" : "farsimt4life selftest: " + fails + " check(s) FAILED");
         return fails == 0 ? 0 : 1;
     }
