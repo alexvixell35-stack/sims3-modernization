@@ -224,6 +224,8 @@ namespace Ts3Fixes
                 case "fastreftable": return EpLive(typeof(RefTableHook), 0);
                 case "fearfaintundo": return EpLive(typeof(B12FfHook), 1, "sFfJig", sFfJig, null);
                 case "fglcensus": return EpJoin(EpLive(typeof(FgpPoolHook), 1), EpLive(typeof(SpkPlaceHook), 2));
+                case "fertilitybuff": return EpLive(typeof(ShFbHook), 0);
+                case "fertilitybuffhh": return EpLive(typeof(ShFbHook), 0);
                 case "fglinbound": return EpLive(typeof(FibNearbyHook), 0);
                 case "fglropfloor": return EpLive(typeof(FgpPoolHook), 1);
                 case "fglropfloorhh": return EpLive(typeof(FgpPoolHook), 1);
@@ -254,6 +256,8 @@ namespace Ts3Fixes
                 case "fridgetestnull": return EpLive(typeof(BFtHook), 1);
                 case "frolicexit": return EpLive(typeof(B12FeHook), 1, "sFeSustained", sFeSustained, typeof(long));
                 case "frontstageowner": return EpLive(typeof(FrontStageOwnerHook), 1);
+                case "fryertarget": return EpLive(typeof(ShFryerHook), 1);
+                case "fryertargethh": return EpLive(typeof(ShFryerHook), 1);
                 case "genealogycycle": return EpLive(typeof(GgHook), 4, "sGgAnc", sGgAnc, null);
                 case "geniebanish": return EpLive(typeof(GbHook), 0);
                 case "ghostspawnargs": return EpLive(typeof(GsHook), 1);
@@ -636,7 +640,9 @@ namespace Ts3Fixes
                 case "tspawninvdup": return EpLive(typeof(TspHook), 1);
                 case "turnjigskip": return EpLive(typeof(FpYieldHook), 3);
                 case "turnrealwalk": return EpLive(typeof(SfCuTurnReal), 1);
+                case "tvdisclisten": return EpLive(typeof(ShTvHook), 0, "sShTvL", sShTvL, null);
                 case "tvdisclistener": return EpLive(typeof(BTdHook), 1, "sTdListener", sTdListener, null);
+                case "tvdisclistenhh": return EpLive(typeof(ShTvHook), 0, "sShTvL", sShTvL, null);
                 case "tvsyncalarm": return EpJoin(EpLive(typeof(BTsMsHook), 1), EpLive(typeof(BTsTvHook), 1));
                 case "tvwatchskill": return EpLive(typeof(BTwHook), 2, "sTwList", sTwList, null);
                 case "twinbellyshape": return EpLive(typeof(BPgSetHook), 1);
@@ -716,6 +722,8 @@ namespace Ts3Fixes
                 case "weathermanagerthrow": return EpLive(typeof(RfHook), 1, "sRfNextField", sRfNextField, null, "sRfSchedule", sRfSchedule, 1);
                 case "weatherstonelistener": return EpLive(typeof(WslHook), 1, "sWslListener", sWslListener, null);
                 case "weatherstonerelisten": return EpLive(typeof(WsrHook), 1, "sWslListener", sWslListener, null);
+                case "weatherstonestuck": return EpLive(typeof(ShWsHook), 0, "sWsL", sWsL, null, "sWsState", sWsState, null, "sWsWeatherOf", sWsWeatherOf, 1, "sWsType", sWsType, null, "sWsMgr", sWsMgr, null, "sWsInst", sWsInst, null, "sWsInst", sWsInst, "static", "sWsForced", sWsForced, null, "sWsWho", sWsWho, typeof(ulong), "sWsAnimate", sWsAnimate, 2);
+                case "weatherstonestuckhh": return EpLive(typeof(ShWsHook), 0, "sWsL", sWsL, null, "sWsState", sWsState, null, "sWsWeatherOf", sWsWeatherOf, 1, "sWsType", sWsType, null, "sWsMgr", sWsMgr, null, "sWsInst", sWsInst, null, "sWsInst", sWsInst, "static", "sWsForced", sWsForced, null, "sWsWho", sWsWho, typeof(ulong), "sWsAnimate", sWsAnimate, 2);
                 case "weddingarchkeep": return EpJoin(EpLive(typeof(WeddingArchKeepHook), 1), EpLive(typeof(WeddingArchRouteHook), 1));
                 case "weddingcancel": return EpLive(typeof(WcHook), 1, "sWcJilter", sWcJilter, null, "sWcAlarm", sWcAlarm, null, "sWcWait", sWcWait, typeof(float), "sWcWait", sWcWait, "static");
                 case "weddingcleanup": return EpLive(typeof(WeddingCleanupHook), 1, "sWcuGiver", sWcuGiver, null, "sWcuReceiver", sWcuReceiver, null);

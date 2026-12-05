@@ -593,6 +593,15 @@ namespace Ts3Fixes
         [Tunable] public static bool kLineSwitch = true;  // lineswitch (docs/686 §25): an NPC waiting in a toilet, sink, shower or bath line takes a free, reachable object of the same kind on the lot after kLineSwitchMinutes
         [Tunable] public static bool kLineSwitchHh = false;  // lineswitchhh: household and selected Sims too (actions they picked themselves only)
         [Tunable] public static bool kLineSwitchLog = false;  // lineswitchlog: one ts3native.log line per case
+        [Tunable] public static bool kLineSwitchAio = false;  // lineswitchaio (docs/967 §4): lineswitch's free-twin rule for AllInOneBathroom / SonicShower lines (household also needs lineswitchhh); off until proven
+        [Tunable] public static bool kTvDiscListen = false;  // tvdisclisten (docs/967 §2): TV home-movie disc listener replaced without removing the old one (TVs off the household's lots); off until proven
+        [Tunable] public static bool kTvDiscListenHh = false;  // tvdisclistenhh (docs/967 §2): tvdisclisten for household TVs too; off until proven
+        [Tunable] public static bool kFryerTarget = false;  // fryertarget (docs/967 §3): DeepFryerVegas handles another fryer's fritter event (NPC scope); off until proven
+        [Tunable] public static bool kFryerTargetHh = false;  // fryertargethh (docs/967 §3): fryertarget for household fryers / Sims too; off until proven
+        [Tunable] public static bool kWeatherStoneStuck = false;  // weatherstonestuck (docs/967 §5): a weather stone whose summoned weather can no longer start (pending forced weather replaced) rests at midnight instead of staying after-summon for good (NPC summoner); off until proven
+        [Tunable] public static bool kWeatherStoneStuckHh = false;  // weatherstonestuckhh (docs/967 §5): weatherstonestuck when the summoner is household or unknown; off until proven
+        [Tunable] public static bool kFertilityBuff = false;  // fertilitybuff (docs/967 §6): massage table high-fertility buff tracked per Sim (shared buff object held one Sim; any baby removed the trait) (NPCs); off until proven
+        [Tunable] public static bool kFertilityBuffHh = false;  // fertilitybuffhh (docs/967 §6): fertilitybuff for household Sims too; off until proven
         [Tunable] public static bool kRhSkipUnseen = true;  // rhskipunseen (docs/686 §37): an NPC whose rabbit hole enter slot is held, unseen when it asks, walks to the slot now and goes in (rhshare's walk, any holder; clipping at the door)
         [Tunable] public static bool kRhSkipHhUnseen = false;  // rhskiphhunseen (docs/686 §37): the same for unseen household Sims (not the selected Sim); explicit opt-in that lifts the household-never-unseen rule (CLAUDE.md) for rabbit hole enter slots only
         [Tunable] public static bool kLineSwitchPc = false;  // lineswitchpc (docs/686 §37): lineswitch's free-twin rule for computers, laptops and bookshelves (NPCs; household with lineswitchhh); a running use is never shortened
