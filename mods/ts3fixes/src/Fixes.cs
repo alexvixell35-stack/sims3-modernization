@@ -2603,6 +2603,10 @@ namespace Ts3Fixes
                 case "elevtriplog": return Instantiator.kElevTripLog;  // ElevSkip.cs (docs/686 §33): one line per car launch (riders, wait in the car), per Sim set through and per parked-car boarding, off
                 case "elevparked": return Instantiator.kElevParked;  // ElevParked.cs (docs/686 §34): an NPC boarding at closed doors where the column's car stands gets the doors opened at once instead of EA's 7 sim-minute call, ON by default (import 2026-11-27)
                 case "elevparkedhh": return Instantiator.kElevParkedHousehold;  // ElevParked.cs (docs/686 §34): household and selected Sims too, off
+                case "elevhold": return Instantiator.kElevHold;  // ElevHold.cs (docs/952): a held car with NPC riders launches once nobody can still board, or waits a little for a joiner it would just miss, off
+                case "elevholdhh": return Instantiator.kElevHoldHousehold;  // ElevHold.cs (docs/952): household and selected riders too, off
+                case "bathtwin": return Instantiator.kBathTwin;  // BathTwin.cs (docs/953): an NPC that standwaitlocked turns away from a private bathroom walks on to a free toilet / sink / shower / bath of the same kind, off
+                case "bathtwinhh": return Instantiator.kBathTwinHousehold;  // BathTwin.cs (docs/953): household and selected Sims too (never a player's order), off
                 case "poolshare": return Instantiator.kPoolShare;  // PoolShare.cs (docs/686 §35): a pool ladder lane held from the other end is shared (sharelanes' search), NPCs, off
                 case "poolsharehh": return Instantiator.kPoolShareHousehold;  // PoolShare.cs (docs/686 §35): household and selected Sims too, off
                 case "crowdport": return Instantiator.kCrowdPort;  // CrowdPort.cs (docs/686 §19): an NPC at a crowded elevator, rabbit hole door or station skips the queue by the game's own teleport paths; NPC exits leave together, off

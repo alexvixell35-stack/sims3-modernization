@@ -119,6 +119,9 @@ namespace Ts3Fixes
             if (kind == typeof(Bookshelf)) return lot.GetObjects<Bookshelf>();
             if (kind == typeof(WorkoutBench)) return lot.GetObjects<WorkoutBench>();
             if (kind == typeof(Treadmill)) return lot.GetObjects<Treadmill>();
+            // docs/953 (BathTwin.cs) only: LswKind never answers these two, so lineswitch's own lines are unchanged
+            if (kind == typeof(AllInOneBathroom)) return lot.GetObjects<AllInOneBathroom>();
+            if (kind == typeof(SonicShower)) return lot.GetObjects<SonicShower>();
             IShowerable[] s = lot.GetObjects<IShowerable>();
             if (s == null) return null;
             GameObject[] g = new GameObject[s.Length];
@@ -191,11 +194,17 @@ namespace Ts3Fixes
         // The best free object of the same kind with a replacement instance that passes its test, or null.
         static GameObject LswFind(Sim sim, LswWait w, out InteractionInstance repl, out bool refused)
         {
+            return LswFind(sim, w, LswKind(w.Target, w.Ia), out repl, out refused);
+        }
+
+        // kind: the object kind to search (BathTwin.cs passes the two kinds LswKind leaves out).
+        static GameObject LswFind(Sim sim, LswWait w, Type kind, out InteractionInstance repl, out bool refused)
+        {
             repl = null; refused = false;
             GameObject t = w.Target;
             Lot lot = t.LotCurrent;
             if (lot == null || lot.IsWorldLot) return null;
-            GameObject[] objs = LswObjects(lot, LswKind(t, w.Ia));
+            GameObject[] objs = kind == null ? null : LswObjects(lot, kind);
             if (objs == null || objs.Length < 2) return null;
             // A list of this call's own: the plan below is async and yields, and another waiter's check runs LswFind meanwhile
             // (a shared buffer threw "Collection was modified" here, SU dorm toilet stalls, s941 2026-12-02).
