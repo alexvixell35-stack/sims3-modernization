@@ -30,9 +30,10 @@ namespace Ts3Fixes
 
         static void ApplySureShotKeep()
         {
-            if (!Instantiator.kSureShotKeep) return;  // installed only when the package turns it on
+            if (!Instantiator.kSureShotKeep) return;  // installed only when the package turns it on (called from ApplyTuned)
             if (SskMissing().Length != 0) { AppliedLog().Add("sureshotkeep: CareerEventManager.SureShotEvent not found, not patched"); return; }
             Patch(typeof(CareerEventManager), "CancelAllActiveEvents", Type.EmptyTypes, typeof(SskHook), "Hook", "Orig");
+            TunedLog("kSureShotKeep", EpSwapCount(typeof(SskHook)) > 0, "sureshotkeep hook");
         }
 
         public class SskHook
