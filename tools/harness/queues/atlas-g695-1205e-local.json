@@ -1,0 +1,364 @@
+{
+  "note": "atlas-g695-1205e-local (2026-12-05, NOT RUN): atlas-g695-1205d again, this time with the fixed atlas.asi. 1205d pinned commit 2234d36 but still installed the asi staged for 1205c (commit adcacf9): the new build was never staged, so the game refused 'rebase 0 0' with uh3-matrix-stale on the same one-ulp value ('w2l [0] stored 0 built 1.1920929e-07'). Staged now: mod set atlas-g695-1205e (atlas.package at 2234d36) and game-copy/atlas-g695-1205e/atlas.asi (Atlas 2234d36, sha256 d04e39ed66d8abaf). The UH-3 gate rule reads the new line ('no entry N, matrices equal within the tolerance only K'). Was: atlas-g695-1205d-local (2026-12-05, NOT RUN): rerun of atlas-g695-1205c with the UH-3 tolerance fix (Atlas 2234d36, atlas.asi 626a5a92, self-check 1051 PASS). atlas-g695-1205c refused the identity step 'rebase 0 0' with uh3-matrix-stale, and its diagnostic named the cause: 'w2l [0] stored 0 built 1.1920929e-07' (one float ulp of 1.0; l2w equal). UH-3 now takes a stored matrix within 16 ulps of EA's builders as the same, and keeps the stored bits of the values the shift leaves alone. Expected: the identity step passes the UH-3 gate ('UH-3 gate: lot entries N (no entry M, matrices equal within the tolerance only K)') and the job goes on to its next step. Was: atlas-g695-1205c-local: rerun of atlas-g695-1205b with the UH-3 stale-matrix diagnostic (Atlas adcacf9): the atlas-g695-1205b run found the lot entries and refused the identity step with uh3-matrix-stale; this run names the first differing matrix value (expected to fail the same way). atlas-g695-1205b-local (2026-12-05, written + dry-run, NOT RUN): rerun of atlas-g695-1205-local on Boundless Atlas feature/g695-lots-1204 at 32bcef4 (367b62b plus the portal fix: UH-3 leaves a portal with no link into the world's route graph (ref 0, no point) alone; a third of a game's portals are such, and a real slide was refused or wrote into them; docs/handoff/g695-lots-1204.md §9). The first run (d12ddbe) failed on three rules. (1) The one-shell probe stood down: \"EnteredLots=1 EA shapes 15/16, first mismatch: planner entry lookup\". The ini was read; s3 ts3native's route gate detours 0x628A90 at its entry, so that shape row never matched. 367b62b takes that one row behind a ts3native entry detour. The rule also asked for 12/12 shapes: the table has 16 rows. (2) \"UH-3 gate: lot entries 0 (no entry 92)\": the rebase took [entry+0x84] for the lot; it is the entry's own object with the lot id. 367b62b knows the entry by that id. (3) /damaged/ matched the start line \"window restore: WindowRestore=0 (a load of a slid save is marked damaged by WindowCheck)\": the rule now leaves that one line out. The job, the repro and every other rule are those of the first run. What this run still has to show: the record seam's read-back, and that EA's two builders give the stored matrices of a live entry (the rebase is refused with uh3-matrix-stale if not). Bin state apex-oop-atlas; the region store is not used (binStage keeps the staged dll, sha256 a40487c0, done by hand).",
+  "agentPackage": "game-copy/main1203/ts3agent.package",
+  "stopQueueOnFail": true,
+  "binState": "apex-oop-atlas",
+  "binStage": {
+    "game-copy/apex-oop-test/atlas-oop.dll": {
+      "from": "game-copy/atlas-g695-1205c/atlas-oop.dll",
+      "sha256": "a40487c015c893508444b2b9bae41bc8cd57605f82b9dc80b23edaf095f779f2"
+    }
+  },
+  "regexCases": {
+    "^atlas (?:0\\.3\\.21) p1=7 loadA=5 w8192=1 rings=7 fz=3 rebase=30 oop=4 seed=2 born=4 tiles=1 paint=1 heights=1 fd=3 lr=3 built .*, TS3W\\.exe link stamp 0x[0-9A-F]{8}, commit 32bcef4$": {
+      "match": [
+        "atlas 0.3.21 p1=7 loadA=5 w8192=1 rings=7 fz=3 rebase=30 oop=4 seed=2 born=4 tiles=1 paint=1 heights=1 fd=3 lr=3 built Dec  5 2026 09:39:12, TS3W.exe link stamp 0x52DEC247, commit 32bcef4"
+      ],
+      "noMatch": [
+        "atlas 0.3.21 p1=5 loadA=5 w8192=1 rings=7 fz=3 rebase=30 oop=4 seed=2 born=5 tiles=1 paint=1 heights=1 fd=3 lr=3 built Dec  4 2026 19:04:11, TS3W.exe link stamp 0x52DEC247, commit 16a6861",
+        "atlas 0.3.21 p1=6 loadA=5 w8192=1 rings=7 fz=3 rebase=30 oop=4 seed=2 born=4 tiles=1 paint=1 heights=1 fd=3 lr=3 built Dec  4 2026 21:10:02, TS3W.exe link stamp 0x52DEC247, commit 12d77e4",
+        "atlas 0.3.21 p1=7 loadA=5 w8192=1 rings=7 fz=3 rebase=30 oop=4 seed=2 born=4 tiles=1 paint=1 heights=1 fd=3 lr=3 built Dec  5 2026 09:39:12, TS3W.exe link stamp 0x52DEC247, commit 32bcef4+dirty",
+        "atlas 0.3.21 p1=7 loadA=5 w8192=1 rings=7 fz=3 rebase=30 oop=4 seed=2 born=4 tiles=1 paint=1 heights=1 fd=3 lr=3 built Dec  5 2026 09:39:12, rundll32.exe link stamp 0xB91766EA, commit 32bcef4",
+        "atlas 0.3.21 p1=7 loadA=5 w8192=1 rings=7 fz=3 rebase=30 oop=4 seed=2 born=4 tiles=1 paint=1 heights=1 fd=3 lr=3 built Dec  5 2026 09:39:12, TS3W.exe link stamp 0x52DEC247, commit d12ddbe",
+        "atlas 0.3.21 p1=7 loadA=5 w8192=1 rings=7 fz=3 rebase=30 oop=4 seed=2 born=4 tiles=1 paint=1 heights=1 fd=3 lr=3 built Dec  5 2026 09:39:12, TS3W.exe link stamp 0x52DEC247, commit 367b62b"
+      ]
+    },
+    "^atlas:script pkg=5b601638 ": {
+      "match": [
+        "atlas:script pkg=5b601638 (script half loadA-5), commit 32bcef4"
+      ],
+      "noMatch": [
+        "atlas:script pkg=bc9e950e (script half loadA-5), commit 16a6861"
+      ]
+    },
+    "^atlas:icalls ready 3: groups 0x[0-9A-F]{4}$": {
+      "match": [
+        "atlas:icalls ready 3: groups 0x03FE"
+      ],
+      "noMatch": [
+        "atlas:icalls ready 1: groups 0x03FE",
+        "atlas:icalls ready 3: groups 0x3FE"
+      ]
+    },
+    "^paged lots: probe on \\(Probe=1, FarM=250\\), [1-9]\\d* internal calls registered, ": {
+      "match": [
+        "paged lots: probe on (Probe=1, FarM=250), 28 internal calls registered, command file atlas-cmd.txt next to the asi"
+      ],
+      "noMatch": [
+        "paged lots: off (Probe=0)",
+        "paged lots: probe on (Probe=1, FarM=400), 28 internal calls registered, command file atlas-cmd.txt next to the asi"
+      ]
+    },
+    "^p1: script half ready \\(loadA-5\\), native probe version 7$": {
+      "match": [
+        "p1: script half ready (loadA-5), native probe version 7"
+      ],
+      "noMatch": [
+        "p1: script half ready (loadA-5), native probe version 5",
+        "p1: script half not ready"
+      ]
+    },
+    "^atlas:born start version 4 BornPaged=1 Verbose=0 self-check PASS: on, ": {
+      "match": [
+        "atlas:born start version 4 BornPaged=1 Verbose=0 self-check PASS: on, lot vtable +0x24 slot 0x0106528C 0x00C70320 -> born thunk, read back ok"
+      ],
+      "noMatch": [
+        "atlas:born start version 4 BornPaged=0 Verbose=0 self-check PASS: off",
+        "atlas:born start version 4 BornPaged=1 Verbose=0 self-check FAIL: SKIP self-check failed",
+        "atlas:born start version 5 BornPaged=1 Verbose=0 self-check PASS: on, lot vtable +0x24 slot 0x0106528C 0x00C70320 -> born thunk, read back ok"
+      ]
+    },
+    "^atlas:entered start EnteredLots=2 EA shapes 16/16: one-shell probe on, call 0x00ACF727 -> record seam, read back ok$": {
+      "match": [
+        "atlas:entered start EnteredLots=2 EA shapes 16/16: one-shell probe on, call 0x00ACF727 -> record seam, read back ok"
+      ],
+      "noMatch": [
+        "atlas:entered start EnteredLots=0: off, nothing read or written",
+        "atlas:entered start EnteredLots=1 EA shapes 16/16: plan only",
+        "atlas:entered start EnteredLots=1 EA shapes 15/16, first mismatch: record call: SKIP shape mismatch",
+        "atlas:entered start EnteredLots=1 EA shapes 16/16: SKIP born paging is off",
+        "atlas:entered start EnteredLots=1 EA shapes 16/16: SKIP read-back differs",
+        "atlas:entered start EnteredLots=2 EA shapes 12/12: one-shell probe on, call 0x00ACF727 -> record seam, read back ok",
+        "atlas:entered start EnteredLots=1 EA shapes 15/16, first mismatch: planner entry lookup: SKIP shape mismatch"
+      ]
+    },
+    "^atlas:stream layers Recloud=0 RecloudFarM=0 RecloudMax=1 TilePageOut=0 TileM=512 TickGateMs=0 Record=0 ReBorn=0$": {
+      "match": [
+        "atlas:stream layers Recloud=0 RecloudFarM=0 RecloudMax=1 TilePageOut=0 TileM=512 TickGateMs=0 Record=0 ReBorn=0"
+      ],
+      "noMatch": [
+        "atlas:stream layers Recloud=0 RecloudFarM=0 RecloudMax=1 TilePageOut=0 TileM=512 TickGateMs=0 Record=0 ReBorn=1",
+        "atlas:stream layers Recloud=1 RecloudFarM=0 RecloudMax=1 TilePageOut=0 TileM=512 TickGateMs=0 Record=0 ReBorn=0"
+      ]
+    },
+    "^atlas:rebase on \\(Enable=1, SliceMs=8, FallbackMs=200, Verbose=0\\), version 30, shape (\\d+)/\\1, \\d+ internal calls registered$": {
+      "match": [
+        "atlas:rebase on (Enable=1, SliceMs=8, FallbackMs=200, Verbose=0), version 30, shape 92/92, 14 internal calls registered"
+      ],
+      "noMatch": [
+        "atlas:rebase off (Enable=0)",
+        "atlas:rebase on (Enable=1, SliceMs=8, FallbackMs=200, Verbose=0), version 30, shape 91/92, 14 internal calls registered"
+      ]
+    },
+    "^atlas:rebase RESULT PASS identity step \\(0, 0\\) slots [1-9]\\d*": {
+      "match": [
+        "atlas:rebase RESULT PASS identity step (0, 0) slots 5120"
+      ],
+      "noMatch": [
+        "atlas:rebase RESULT PASS roundtrip step (32, 0) slots 5120",
+        "atlas:rebase RESULT PASS identity step (0, 0) slots 0",
+        "atlas:rebase RESULT REFUSED uh; nothing written"
+      ]
+    },
+    "^atlas:rebase verify: slots [1-9]\\d*, mismatches 0, physics drops 0$": {
+      "match": [
+        "atlas:rebase verify: slots 5120, mismatches 0, physics drops 0"
+      ],
+      "noMatch": [
+        "atlas:rebase verify: slots 5120, mismatches 3, physics drops 0",
+        "atlas:rebase verify: slots 5120, mismatches 0, physics drops 2"
+      ]
+    },
+    "RESULT FAIL": {
+      "match": [
+        "atlas:rebase RESULT FAIL fault (damaged; do not save)",
+        "p1: RESULT FAIL command threw NullReferenceException: Object reference not set"
+      ],
+      "noMatch": [
+        "atlas:rebase RESULT PASS slide",
+        "p1: RESULT REFUSED lot 0x0908001F82494770: a Sim is on the lot"
+      ]
+    },
+    "^(?!atlas:rebase window restore: WindowRestore=0 \\(a load of a slid save is marked damaged by WindowCheck\\)$).*damaged": {
+      "match": [
+        "atlas:recloud gave-up out=2 the P1 session is damaged: the lots stay out, saves are refused, restart the game",
+        "atlas:rebase window: commit of key 1a2b failed (5): its load is marked damaged"
+      ],
+      "noMatch": [
+        "atlas:rebase off (Enable=0)",
+        "atlas:mw sidecar load key=1a2b status=DAMAGED (Sim 3 of slot 1 is outside it)",
+        "atlas:rebase window restore: WindowRestore=0 (a load of a slid save is marked damaged by WindowCheck)"
+      ]
+    },
+    "MISMATCH": {
+      "match": [
+        "atlas:rebase MISMATCH and 3 more",
+        "atlas:seed regen MISMATCH world=Sunset Valley file lots=92 hash=0011223344556677, now lots=91 hash=8899aabbccddeeff"
+      ],
+      "noMatch": [
+        "atlas:rebase verify: slots 5120, mismatches 0, physics drops 0"
+      ]
+    },
+    "(FAULT|native fault) 0x": {
+      "match": [
+        "atlas:rebase FAULT 0xC0000005 at 0x00C6D16E in TS3W.exe, pass Rt dir 1 cursor 4 of 9. The world may be damaged: do not save.",
+        "p1: native fault 0xC0000005 at 0x00C70320 in TS3W.exe, step 'drop'. The world may be damaged: do not save."
+      ],
+      "noMatch": [
+        "atlas:rebase self-check: PASS (1045 checks, 0 failed)"
+      ]
+    },
+    "self-check:? FAIL": {
+      "match": [
+        "atlas:rebase self-check: FAIL G-623 fake bridge",
+        "p1 self-check: FAIL page header size",
+        "atlas:born start version 5 BornPaged=1 Verbose=0 self-check FAIL: SKIP self-check failed"
+      ],
+      "noMatch": [
+        "p1 self-check: PASS (36 checks, 0 failed), page format version 1, header 64 bytes"
+      ]
+    },
+    "^atlas:selfscope (meta FAIL |\\S+ LEAK)": {
+      "match": [
+        "atlas:selfscope rebase LEAK: the self-check left changed (restored now) g_forceFb",
+        "atlas:selfscope meta FAIL every self-check export ran"
+      ],
+      "noMatch": [
+        "atlas:selfscope meta: PASS (6 checks, 0 failed; 15 self-checks ran, 912 guarded globals, 535 driven restores, 0 leaks)",
+        "atlas:rebase self-check: PASS (935 checks, 0 failed)"
+      ]
+    },
+    "^atlas:script init failed: ": {
+      "match": [
+        "atlas:script init failed: Instantiator threw TypeInitializationException"
+      ],
+      "noMatch": [
+        "atlas:script pkg=6ca205e2 (script half loadA-4)",
+        "atlas:ready 3 early lines written late (said before the log call was registered)"
+      ]
+    },
+    "^atlas: world script load: .* threw": {
+      "match": [
+        "atlas: world script load: rebase boot threw NullReferenceException: Object reference not set to an instance of an object"
+      ],
+      "noMatch": [
+        "atlas: world script load: rebase boot ok"
+      ]
+    },
+    "^atlas:icalls \\S+ SKIP ": {
+      "match": [
+        "atlas:icalls fd SKIP no script domain in 600 s (host 0x1234ABCD): 15 internal calls not registered"
+      ],
+      "noMatch": [
+        "atlas:icalls fd: 15 registered 3 ms after start of wait (domain 0x0A1B2C3D), group 11 flag set"
+      ]
+    },
+    "^atlas:born (SKIP |manifest-fail )": {
+      "match": [
+        "atlas:born SKIP self-check failed (first: lot vtable slot)",
+        "atlas:born manifest-fail lots=4 page root or key not available"
+      ],
+      "noMatch": [
+        "atlas:born manifest-read lots=4 of 4 (foreign 0, not empty 0, not found 0) Repro.sims3"
+      ]
+    },
+    "^atlas:entered (FAIL |SKIP )": {
+      "match": [
+        "atlas:entered SKIP self-check failed (first: born thunk): EnteredLots off",
+        "atlas:entered FAIL lot=0x0908001F82494770: region package not opened: InstalledWorlds\\AtlasSlide4096_r01_00.world"
+      ],
+      "noMatch": [
+        "atlas:entered start EnteredLots=1 EA shapes 12/12: SKIP born paging is off",
+        "atlas:entered REFUSED lot=0x0908001F82494770: the routing world is in load mode (RW+0x980)"
+      ]
+    },
+    "^ts3native 0\\.36\\.311-m1203m ": {
+      "match": [
+        "ts3native 0.36.311-m1203m 2026-11-26 10:00:00"
+      ],
+      "noMatch": [
+        "ts3native 0.36.305-m1124d 2026-11-24 13:40:00",
+        "ts3native 0.36.306-m1126 2026-11-26 10:00:00"
+      ]
+    },
+    "^OK   interp depth [(]\\[Interp\\] Depth128[)]: 128 frames per activation": {
+      "match": [
+        "OK   interp depth ([Interp] Depth128): 128 frames per activation (was 63), C frame 0x99A4 bytes (was 0x4C74), 22 fields 0x00E53EB3-0x00E59872; pauses refused above depth 64"
+      ],
+      "noMatch": [
+        "SKIP interp depth ([Interp] Depth128): Steam 1.67 only so far, docs/873",
+        "SKIP interp depth: bytes at 0x00E53EB3 differ (found B8 00 00 00 00), nothing written",
+        "interp depth: pause refused at depth 65 (EA's table holds 64 frames), 1 so far"
+      ]
+    },
+    "^\\[Rewind\\] Park on: ": {
+      "match": [
+        "[Rewind] Park on: the route worker parks in its idle wait when Local\\rewind-ts3n-59840 asks"
+      ],
+      "noMatch": [
+        "[Rewind] PoolPark on: EA thread-pool workers wait for a job without the 500 ms idle end (004E1EEE, test-only)",
+        "FAIL [Rewind] Park: mapping Local\\rewind-ts3n-1 (err 5)"
+      ]
+    },
+    "tuning: broken script mod AtlasMod": {
+      "match": [
+        "ts3fixes: tuning: broken script mod AtlasMod: GetTypes failed, missing assembly Sims3StoreBuilder; skipped, other mods tuned"
+      ],
+      "noMatch": [
+        "ts3fixes: tuning: broken script mod icarusallsorts.WOBakeWithAnyIngredient: GetTypes failed, missing assembly icarusallsorts.CookWithAnyIngredient; skipped"
+      ]
+    },
+    "^FAIL( |$)": {
+      "match": [
+        "FAIL cas trim: WriteTrap=1 needs Detect=1",
+        "FAIL uaf check: ring (err 8)"
+      ],
+      "noMatch": [
+        "OK   cas trim realm shape sites: 5 call sites",
+        "FAILED to open x"
+      ]
+    },
+    "^atlas:rebase UH-3 gate: lot entries [1-9]\\d* \\(no entry \\d+, matrices equal within the tolerance only \\d+\\), portals \\d+, edge keys \\d+ in \\d+ hashes, values \\d+$": {
+      "match": [
+        "atlas:rebase UH-3 gate: lot entries 2 (no entry 0, matrices equal within the tolerance only 1), portals 162, edge keys 0 in 0 hashes, values 388"
+      ],
+      "noMatch": [
+        "atlas:rebase UH-3 gate: lot entries 0 (no entry 2, matrices equal within the tolerance only 0), portals 0, edge keys 0 in 0 hashes, values 0",
+        "atlas:rebase UH-3 gate: lot entries 2 (no entry 0), portals 162, edge keys 0 in 0 hashes, values 388",
+        "atlas:rebase UH-1 gate: world lot entry 0x1A2B3C4D, trees 3, footprints 40"
+      ]
+    }
+  },
+  "jobs": [
+    {
+      "id": "atlas-g695-entered-start-sv-local",
+      "note": "[est 15 min] G-695 start half of J11 and the control of J24 (see the queue note; no shell can be made on this PC). [Rebase] EnteredLots=2 Enable=1 WorldLotTree=1 LotEntries=1 AutoSlide=0, [PagedLots] Probe=1 BornPaged=1, [Stream] ReBorn=0; s3 [Rewind] Park=1 for the rebase gate. Repro atlas-g695-entered-start-sv: a new game of Sunset Valley.world, the first family played, 5 min of play, \"rebase 0 0\", 1 min of play, quit to the main menu. Answer to \"RW+0x980 is 0 in play\": the repro output's \"reads\" lines (rw980 after each step; not a gate). PASS means: start line p1=7 at 32bcef4, 16/16 shapes and the record seam installed with read-back, born thunk on, the world loaded and played with both in place, identity rebase PASS with UH-3 over at least one lot entry and 0 mismatches, no fault at the quit.",
+      "asi": "game-copy/main1203/ts3native.asi",
+      "iniBase": "game-copy/main1203/ts3native.ini",
+      "fixesPackage": "game-copy/main1203/ts3fixes.package",
+      "pinReason": "Boundless Atlas feature/g695-lots-1204 at 32bcef4 (docs/handoff/g695-lots-1204.md §9), built 2026-12-05 from a detached worktree (atlas-g695-build): game-copy/atlas-g695-1205c/atlas.asi sha256 3f01e12e (asi rebase self-check 1048, born 45, meta scope), script half game-copy/mod-sets/atlas-g695-1205c (atlas.package sha256 8c0c5811, pkg=5b601638), region store game-copy/atlas-g695-1205c/atlas-oop.dll sha256 a40487c0 (the atlas-all-1204 file, page core 0x8185382E as this asi; not used by the job). s3 baseline: build set game-copy/main1203 (ts3native 0.36.311-m1203m, [Interp] Depth128), the main build of 2026-12-03.",
+      "modSet": "game-copy/mod-sets/atlas-g695-1205e",
+      "rewind": false,
+      "noiseCheck": false,
+      "scriptErrorsMax": 0,
+      "scriptErrorsReport": [
+        "===== WishVariety (status|wish log)"
+      ],
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "timeoutMin": 30,
+      "ini": {
+        "Interp.Depth128": 1,
+        "IlPatch.Enabled": 1,
+        "IlPatch.ilp_tuneisolate": 1,
+        "Rewind.Park": 1
+      },
+      "extraAsi": {
+        "asi": "game-copy/atlas-g695-1205e/atlas.asi",
+        "sha256": "d04e39ed66d8abaf35d10ce203a0d6142c9a563e525ac530004c90343dd47fe4",
+        "ini": {
+          "WorldSize.PhysicsRootM": 0,
+          "PagedLots.Probe": 1,
+          "PagedLots.FarM": 250,
+          "PagedLots.BornPaged": 1,
+          "Stream.ReBorn": 0,
+          "Rebase.Enable": 1,
+          "Rebase.WorldLotTree": 1,
+          "Rebase.LotEntries": 1,
+          "Rebase.AutoSlide": 0,
+          "Rebase.EnteredLots": 2
+        },
+        "logRequire": {
+          "^atlas:script pkg=5b601638 ": 1,
+          "^atlas:icalls ready 3: groups 0x[0-9A-F]{4}$": 1,
+          "^paged lots: probe on \\(Probe=1, FarM=250\\), [1-9]\\d* internal calls registered, ": 1,
+          "^p1: script half ready \\(loadA-5\\), native probe version 7$": 1,
+          "^atlas:born start version 4 BornPaged=1 Verbose=0 self-check PASS: on, ": 1,
+          "^atlas:entered start EnteredLots=2 EA shapes 16/16: one-shell probe on, call 0x00ACF727 -> record seam, read back ok$": 1,
+          "^atlas:stream layers Recloud=0 RecloudFarM=0 RecloudMax=1 TilePageOut=0 TileM=512 TickGateMs=0 Record=0 ReBorn=0$": 1,
+          "^atlas:rebase on \\(Enable=1, SliceMs=8, FallbackMs=200, Verbose=0\\), version 30, shape (\\d+)/\\1, \\d+ internal calls registered$": 1,
+          "^atlas:rebase RESULT PASS identity step \\(0, 0\\) slots [1-9]\\d*": 1,
+          "^atlas:rebase UH-3 gate: lot entries [1-9]\\d* \\(no entry \\d+, matrices equal within the tolerance only \\d+\\), portals \\d+, edge keys \\d+ in \\d+ hashes, values \\d+$": 1,
+          "^atlas:rebase verify: slots [1-9]\\d*, mismatches 0, physics drops 0$": 1,
+          "^atlas (?:0\\.3\\.21) p1=7 loadA=5 w8192=1 rings=7 fz=3 rebase=30 oop=4 seed=2 born=4 tiles=1 paint=1 heights=1 fd=3 lr=3 built .*, TS3W\\.exe link stamp 0x[0-9A-F]{8}, commit 2234d36$": 1
+        },
+        "logForbid": {
+          "RESULT FAIL": 0,
+          "^(?!atlas:rebase window restore: WindowRestore=0 \\(a load of a slid save is marked damaged by WindowCheck\\)$).*damaged": 0,
+          "MISMATCH": 0,
+          "(FAULT|native fault) 0x": 0,
+          "self-check:? FAIL": 0,
+          "^atlas:selfscope (meta FAIL |\\S+ LEAK)": 0,
+          "^atlas:script init failed: ": 0,
+          "^atlas: world script load: .* threw": 0,
+          "^atlas:icalls \\S+ SKIP ": 0,
+          "^atlas:born (SKIP |manifest-fail )": 0,
+          "^atlas:entered (FAIL |SKIP )": 0
+        }
+      },
+      "run": {
+        "repro": "atlas-g695-entered-start-sv"
+      },
+      "logRequire": {
+        "^ts3native 0\\.36\\.311-m1203m ": 1,
+        "^OK   interp depth [(]\\[Interp\\] Depth128[)]: 128 frames per activation": 1,
+        "^\\[Rewind\\] Park on: ": 1
+      },
+      "logForbid": {
+        "tuning: broken script mod AtlasMod": 0,
+        "^FAIL( |$)": 0
+      }
+    }
+  ]
+}
