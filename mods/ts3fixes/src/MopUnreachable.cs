@@ -254,16 +254,22 @@ namespace Ts3Fixes
                 if (tiles == null) return Vector3.Invalid;
                 LotLocation start = default(LotLocation);
                 World.GetLotLocationAtFloor(startPos, ref start);
+                // routefailflagfix (RouteFailFlagCore.RunLeavesLearnedOut): burnttilefloor's learned tiles are out of EA's list, not of this walk
+                object self = this;
+                bool bt = RouteFailFlagCore.RunLeavesLearnedOut(ShortcutOn("routefailflagfix"), ShortcutOn("burnttilefloor"), self is Terrain.MopBurnt, Autonomous);
+                int left = 0;
                 foreach (Vector3 v in tiles)
                 {
                     LotLocation l = default(LotLocation);
                     World.GetLotLocationAtFloor(v, ref l);
                     if (l.mRoom != start.mRoom || l.mLevel != start.mLevel || !TestTile(v)) continue;
+                    if (bt && BtLearned(lotId, l)) { left++; continue; }
                     if (skipped != null && MuSkipped(skipped, v)) continue;
                     float dx = v.x - startPos.x, dz = v.z - startPos.z, d = dx * dx + dz * dz;
                     if (Sims3.Gameplay.Queries.GetObjects<IGameObject>(v, 0.7f).Length == 0) { if (d < best) { best = d; free = v; } }
                     else if (d < bestBlocked) { bestBlocked = d; blocked = v; }
                 }
+                if (left > 0) PatchCounters()[6184] += left;
                 return free == Vector3.Invalid ? blocked : free;
             }
 

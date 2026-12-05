@@ -85,7 +85,7 @@ namespace Ts3Fixes
                 case "buffupdate": return EpLive(typeof(BuffUpdateHook), 1);
                 case "burglarapt": return EpLive(typeof(BaHook), 1);
                 case "burglaridle": return EpLive(typeof(BiHook), 1);
-                case "burnttilefloor": return EpLive(typeof(BurntTileHook), 0);
+                case "burnttilefloor": return EpJoin(EpLive(typeof(BurntTileHook), 0), EpLive(typeof(MopRunHook), 1, "sMuJig", sMuJig, null));
                 case "buycellrecycle": return EpLive(typeof(BcrHook), 0, "sBcrCatalogGrid", sBcrCatalogGrid, null);
                 case "buyclearrecycle": return EpLive(typeof(BcrHook), 0, "sBcrCatalogGrid", sBcrCatalogGrid, null);
                 case "buyiconleak": return EpLive(typeof(BilHook), 1);

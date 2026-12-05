@@ -47,6 +47,12 @@ static class RouteFailFlagTest
 
     static int Main()
     {
+        // RunLeavesLearnedOut: only with both switches on, an autonomous MopBurnt run
+        for (int m = 0; m < 16; m++)
+        {
+            bool a = (m & 1) != 0, b = (m & 2) != 0, c = (m & 4) != 0, d = (m & 8) != 0;
+            Check(RouteFailFlagCore.RunLeavesLearnedOut(a, b, c, d) == (m == 15), "RunLeavesLearnedOut row " + m);
+        }
         // a turn in place: a known goal under 1 m from the Sim
         Check(RouteFailFlagCore.Turn(true, 0f) && RouteFailFlagCore.Turn(true, 0.99f), "goal at or near the Sim: a turn");
         Check(!RouteFailFlagCore.Turn(true, 1f) && !RouteFailFlagCore.Turn(true, 5f), "goal 1 m or more away: a route");

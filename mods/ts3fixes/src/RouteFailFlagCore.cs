@@ -22,7 +22,8 @@ namespace Ts3Fixes
     // RouteFailed itself (AfcRow.FollowUpEnd since e824af98, CountsAsRouteFailure before); burnttilefloor, poolfailmemo,
     // objfailmemo, petstartleskip, wildlotskip, trashoutsidefallback and reachcache act at the failed plan; puddlereach and
     // boatroamcap read Run's result; blockeduse's RouteEnded runs after a walk; slotretry already sets RouteFailed aside.
-    // No counters of its own: [2766] (puddles skipped in a run) and [51] / [2066] (watchdog) show it.
+    // No counters of its own: [2766] (puddles skipped in a run) and [51] / [2066] (watchdog) show it. Since 2026-12-05 one:
+    // [6184] learned burnt tiles left out of a mop run's next-tile pick (RunLeavesLearnedOut).
     public static class RouteFailFlagCore
     {
         public const float kTurnM = 1f;
@@ -37,6 +38,16 @@ namespace Ts3Fixes
         public static bool MopCancelled(bool on, bool routeFailed, bool anyReason, bool onlyRouteFailedReason)
         {
             return anyReason && !(on && routeFailed && onlyRouteFailedReason);
+        }
+
+        // burnttilefloor (BurntTileFloor.cs) leaves its learned tiles out of MopBurntTiles' list, not out of the mop run's own
+        // tile walk: MopBurnt.GetValidTiles is World.GetBurntTiles [verified, decompiled]. With the run going on after a failed
+        // route, an autonomous MopBurnt run tried every learned tile again (plan-loops-1204c SV natural, on: [2766] 479 tiles
+        // skipped, [2767] 0 runs that mopped after a skip, burnttile repeat 244). On, with burnttilefloor on: such a run leaves
+        // the learned tiles out of its next-tile pick. A player-ordered MopBurnt is never filtered, as in burnttilefloor.
+        public static bool RunLeavesLearnedOut(bool on, bool burnttilefloor, bool burntRun, bool autonomous)
+        {
+            return on && burnttilefloor && burntRun && autonomous;
         }
     }
 }
