@@ -1,0 +1,9 @@
+# Siblings of the OnFire / Torched timeout pause in Sim.ExtinguishSim.Run (docs/985): every PauseBuff call. A file with
+# PauseBuff and no UnpauseBuff of the same buff leaves the buff's timer frozen when the interaction fails.
+#   semgrep --config tools/static/semgrep-fire2/pause-buff-no-unpause.yml <decompiled gameplay dir>
+rules:
+  - id: pause-buff
+    languages: [csharp]
+    severity: INFO
+    message: PauseBuff call (check for the matching UnpauseBuff on every exit path)
+    pattern: $BM.PauseBuff(...)

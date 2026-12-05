@@ -1598,3 +1598,8 @@ BeLawHook.Hook,LawEnforcement,EndOfBeeperEventHandler,Career2.cs,Orig,yes,LawEnf
 SkwHook.Hook,Career,SkippingWorkCallback,Career2.cs,Orig,yes,Career::SkippingWorkCallback > EventTracker::SendEvent > .. 9 .. > Simulator::Sleep,skipworkstale: the skipping-work alarm of a career the Sim left,"keep, stub remap (SavedStacks.cs)"
 ManHook.Hook,Medical,RemoveLotAlarm,Career2.cs,Orig,yes,Medical::RemoveLotAlarm > GameObject::RemoveAlarm > .. 5 .. > StateMachineClient::RequestState,medalarmnull: Medical.RemoveLotAlarm for a Sim with no Sim object,"keep, stub remap (SavedStacks.cs)"
 AqMgrHook.NextHook,AutonomyManager,GetNextAutonomyQueue,AutQueue.cs,NextOrig,no,no path to a yield in 1 overload(s),"autqueuehh / autqueuelog (docs/983): household entries first in the autonomy manager's queue, queue wait census; installed only with kAutQueueHh / kAutQueueLog",keep
+FpoRunHook.RunHook,Sim.ExtinguishSim,Run,FirePutOut.cs,RunOrig,yes,,fireputout (docs/985),"keep, stub remap (SavedStacks.cs)"
+FffFireHook.FailHook,FirefighterSituation.ExtinguishFire,FailedToExtinguish,FireFalseFail.cs,FailOrig,yes,,firefalsefail (docs/985),"keep, stub remap (SavedStacks.cs)"
+FffSimHook.FailHook,FirefighterSituation.ExtinguishSim,FailedToExtinguish,FireFalseFail.cs,FailOrig,yes,,firefalsefail (docs/985),"keep, stub remap (SavedStacks.cs)"
+FgtTimeHook.TimeHook,Fire,TimeToExtinguish,FireSmallFixes.cs,TimeOrig,no,no path to a yield in 1 overload(s),firegonetile (docs/985),keep
+FwlRunHook.RunHook,FireSource.WatchFire,Run,FireSmallFixes.cs,RunOrig,yes,,firewatchlist (docs/985),"keep, stub remap (SavedStacks.cs)"

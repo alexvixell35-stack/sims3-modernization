@@ -306,3 +306,5 @@ owidlehome
 # docs/989 (2026-12-04, post/stairs3-1204): the household stair and portal variants sharelaneshh, stairflowhh, standwaitfixhh, lanewaitspothh and ladderfootshoohh are ON by default at the player's request (NPC versions on since 2026-11-22..12-03), so no longer listed; household A/B s2180-hhstairs queued, not yet run in game.
 # lanegone lanegonehh (docs/989 §4), default off: built from code + logs, not yet run in game:
 #   lanegone lanegonehh
+# docs/985 fireputout fireputouthh firefalsefail firebrave firebravehh firegonetile firegonetilehh firewatchlist firewatchlisthh (post/fire2-1204), default off, built from code, not yet run in game (exempt from forced repro, see fix-repro-check):
+#   fireputout fireputouthh firefalsefail firebrave firebravehh firegonetile firegonetilehh firewatchlist firewatchlisthh
