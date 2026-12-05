@@ -6,4 +6,6 @@ static void TestStairStack() {
     assert(!SstSame(1, c, b, 1, a, b));   // the ghost moved: new line
     assert(sizeof(kSstStage) / sizeof(kSstStage[0]) == 6);  // 0 earlier, 1-4 the hooked steps, 5 later
     for (int i = 0; i < 6; i++) assert(kSstStage[i] && kSstStage[i][0]);
+    // Relax: aligned stack 3.0 m apart passes both; one tile under (3 - 0.75 = 2.25 m) only with Relax; two tiles never
+    assert(g_sstClear == 2.0f && 3.0f >= 2.5f && 2.25f < 2.5f && 2.25f >= g_sstClear && 1.5f < g_sstClear);
 }

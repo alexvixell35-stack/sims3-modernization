@@ -12,6 +12,13 @@
 //   earlier: refused before these four (landings, level height, edit zone; the outer call returns 0 with none of them hit).
 //   later:   refused after them (MustReachGround, flatten steps).
 // Lines are deduplicated (same step and same flight ends as the last line) and capped at 400 per session.
+//
+// [StairStack] Relax=1 (docs/999 §2, default 0, the player's request 2026-12-05: stairs may clip stairs): the stairs step's
+// clearance between two flights' step surfaces is 2.0 m instead of EA's 2.5 m (0x106AD28, read only at 0xB19C5C in
+// 0xB199A0 and at 0xB18826, which keeps EA's). The instruction's operand is pointed at our own float. Crossing flights
+// (surfaces on both sides) stay refused, and every other step (objects, landings, side, terrain, ground) is EA's. A flight
+// one tile further under the other then places: 2.25 m between the surfaces, the upper flight's underside may clip a
+// tall Sim's head or the lower flight's railing (visual only).
 static const DWORD SST_OUTER = TS3A(0x00CB9C80);
 static const DWORD SST_STAIRS = TS3A(0x00B199A0), SST_OBJECTS = TS3A(0x00CB97B0), SST_SIDE = TS3A(0x00CB5B30), SST_TERRAIN = TS3A(0x00CB5E50);
 
@@ -103,9 +110,27 @@ static char __cdecl SstOuter(DWORD p1, DWORD p2, DWORD p3, DWORD p4, DWORD p5, D
     return r;
 }
 
+static float g_sstClear = 2.0f;
+static const DWORD SST_CLEAR_AT = TS3A(0x00B19C5C);  // movss xmm1, [0x106AD28] (F3 0F 10 0D 28 AD 06 01)
+
+static bool ApplyStairStackRelax(const wchar_t* ini) {
+    if (!GetPrivateProfileIntW(L"StairStack", L"Relax", 0, ini)) return false;
+#ifdef TS3A_TABLE
+    if (ts3a_noaddr || SST_CLEAR_AT == 0) { Log("SKIP stairstack relax: no address on this build (docs/999)"); return false; }
+#endif
+    static const u8 kOld[8] = {0xF3, 0x0F, 0x10, 0x0D, 0x28, 0xAD, 0x06, 0x01};
+    u8* p = (u8*)(uintptr_t)SST_CLEAR_AT;
+    if (!Readable(p, 8) || memcmp(p, kOld, 8) != 0) { Log("SKIP stairstack relax: bytes at 0x%08lX differ, nothing written", SST_CLEAR_AT); return false; }
+    const DWORD at = (DWORD)(uintptr_t)&g_sstClear;
+    if (!Write(p + 4, &at, 4)) { Log("FAIL stairstack relax: VirtualProtect at 0x%08lX", SST_CLEAR_AT); return false; }
+    Log("OK   stairstack relax: stair-against-stair clearance %.1f m (EA 2.5 m), crossing still refused", g_sstClear);
+    return true;
+}
+
 // [StairStack] Log=1: hooks the validator's 6 callers and its 4 named steps (call-site rewrites, every site checked first).
 static bool ApplyStairStack(const wchar_t* ini) {
-    if (!GetPrivateProfileIntW(L"StairStack", L"Log", 0, ini)) return false;
+    const bool relaxed = ApplyStairStackRelax(ini);
+    if (!GetPrivateProfileIntW(L"StairStack", L"Log", 0, ini)) return relaxed;
 #ifdef TS3A_TABLE
     if (ts3a_noaddr || SST_OUTER == 0) { Log("SKIP stairstack: no address on this build (docs/999)"); return false; }
 #endif

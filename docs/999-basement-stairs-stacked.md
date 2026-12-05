@@ -47,7 +47,7 @@ Proof status: built from code (decompiled lane selection). The repro geometry is
 It is the likely cause of "down and straight back up" only when the lane is chosen from the Sim's own position. If the
 player's test still shows the reversal with `stairend` on, the next suspect is the native route (section 4).
 
-## 2. Placement: EA's rules for stacked flights (verified static)
+## 2. Placement: EA's rules for stacked flights (verified static) and `Relax`
 
 The stair tool's validator is `0xCB9C80` (22 cdecl args; callers `0xCBBF86`, `0xCF6CCE`, `0xCF8AE8`, `0xCF8C0B`,
 `0xCF9264`, `0xD370B5`). In order, the steps that matter for stacking are:
@@ -78,18 +78,27 @@ What this means for a basement flight under the ground flight:
   which step refused. Its flights were placed by a click with the top end one tile toward -x, so most positions were
   shifted (refused by step 1, rightly). Whether the aligned position was among them is not recorded.
 
-### Relaxation: none built, and why
+### Relaxation: `[StairStack] Relax` (native, default 0)
 
-- Every step that can refuse a stacked pair is a real clash, as far as the code shows:
-  - step 1 is a headroom or crossing check with a 2.5 m clearance;
-  - step 2 refuses an object in the hole or in the Sim's headroom;
-  - step 3 refuses a missing floor.
-- Lifting any of them is how the earlier broad relaxation produced visual bugs: a Sim's head in the upper flight,
-  furniture hanging in a stairwell.
-- No refusal was found that EA's geometry does not justify, so no placement switch was added.
-- Instead, `[StairStack] Log=1` (below) names the step that refused, in the player's own game. If the aligned stack is
-  refused by a step other than step 1, that refusal is the bug to fix. A follow-up then relaxes only that step for
-  flights that step 1 already cleared.
+The player allowed visual clipping at stairs and doors (2026-12-05). EA's other steps refuse real clashes for Sims:
+- an object in the hole or in a Sim's headroom;
+- a missing floor beside the top;
+- landings that are not free.
+Those stay. The 2.5 m surface clearance of step 1 is the one rule that only keeps meshes apart.
+
+`Relax=1` points the operand of the one compare in `0xB199A0` (`movss xmm1,[0x106AD28]` at `0xB19C5C`; the bytes are
+checked first) at our own 2.0 m. The other reader of `0x106AD28` (`0xB18826`) keeps EA's 2.5 m.
+
+| Stack | Gap between surfaces | EA | Relax |
+|---|---|---|---|
+| Aligned, same direction | 3.0 m | placed | placed |
+| One tile further under the upper flight | 2.25 m | refused | placed (the upper flight's underside may clip a tall Sim's head or the railing: visual only) |
+| Two tiles | 1.5 m | refused | refused |
+| Crossing (opposite directions on the same tiles) | surfaces on both sides | refused | refused |
+
+Every other step is unchanged, including landing tiles: a flight's exit must still be free on its level. So the
+relaxation cannot create an exit inside another object [inferred from the landing tests `0xCB4570` / `0xCB0860`; not
+run in game]. Doors keep EA's rules. Not yet run in game.
 
 ### `[StairStack] Log` (native `stairstack.cpp`, ts3native.ini, default 0, log only)
 
@@ -109,15 +118,18 @@ What this means for a basement flight under the ground flight:
 
 ## 3. Test steps for the player (Steam build, CI asi from this branch)
 
-1. Install the branch's ts3fixes package and the CI `ts3native.asi`. Set `[StairStack] Log=1` in ts3native.ini.
+1. Install the branch's ts3fixes package and the CI `ts3native.asi`. Set `[StairStack] Log=1` in ts3native.ini, and
+   `Relax=1` for the relaxed arm (game restart between arms).
 2. On an empty lot:
    - build a ground floor and a first floor with a ground-to-first flight;
    - dig a basement under it.
 3. Placement:
    - In the basement, place a flight **directly under** the upper flight, ascending the same way, ends aligned.
    - Then try it shifted one tile each way, and turned around.
-   - Expected from the code: aligned and same direction, EA places it. Shifted toward the upper flight's bottom, or
-     turned around, EA refuses (step `stairs`).
+   - Expected from the code:
+     - aligned and same direction: placed in both arms;
+     - shifted one tile under the upper flight: refused with Relax=0 (step `stairs`), placed with Relax=1;
+     - two tiles, or turned around: refused in both arms.
    - Each refusal writes a `stairstack: refused by ...` line in the ts3native log. Send those lines: a refusal of the
      aligned stack by any step but `stairs` is the next fix.
 4. Routing:
