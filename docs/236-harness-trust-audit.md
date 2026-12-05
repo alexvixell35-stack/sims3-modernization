@@ -329,7 +329,7 @@ From the H-run click logs and the decompiled scripts (call sites in Occupation, 
 | Boarding school homesick | no (rule) | [inferred text] |
 | Long-distance move offer | no (move rule) | [verified] |
 | Alien pregnancy (accept/reject labels) | reject (safe word) | [inferred label] |
-| Career branch choice, career event choice | none: every answer changes the household | still fails fast with the "no safe button" line |
+| Career branch choice, career event choice | while a household Sim is at work: the dialog's cancel answer (highest button ID) when the dialog has the Two/ThreeButtonDialog shape, every answer scores 1 and none names move, buy, purchase, pay, sell, travel, delete, quit, leave, adopt or fire (`career card`, ts3agent ChoiceCard.cs) | 2026-12-04: was "no safe button" in two 60 min natural runs; other dialogs with no safe button still fail fast |
 
 ### Audio (item 4)
 
