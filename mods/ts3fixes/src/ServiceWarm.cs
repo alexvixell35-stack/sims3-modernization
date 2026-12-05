@@ -4,6 +4,7 @@ using System.Reflection;
 using Sims3.Gameplay.Autonomy;
 using Sims3.Gameplay.ActorSystems;
 using Sims3.Gameplay.CAS;
+using Sims3.Gameplay.Core;
 using Sims3.Gameplay.Services;
 using Sims3.SimIFace;
 
@@ -47,7 +48,7 @@ namespace Ts3Fixes
                 int before = s.PoolStrength;
                 uint t0 = TwNow();
                 AddOrig();
-                if (s.PoolStrength > before)
+                if (s.PoolStrength > before && !SwmIsMeta(s))  // FakeMetaAutonomy only borrows an existing NPC (0 ms), not a build
                 {
                     int us = (int)unchecked(TwNow() - t0);
                     int[] c = PatchCounters();
@@ -57,6 +58,8 @@ namespace Ts3Fixes
                     if (churn && sSchLines++ < 200)
                         DiagLine("servicechurn: " + s.ServiceType + " added an NPC in " + (us / 1000) + " ms, pool " + s.PoolStrength + (gone != null ? "; gone since its last check: " + gone : "; nothing gone (first check or pool was short)"));
                 }
+                else if (churn && gone != null && sSchLines++ < 200)
+                    DiagLine("servicechurn: " + s.ServiceType + " left its pool, no build: " + gone);
                 if (churn) SchSnap(s);
             }
             public void AddOrig() { } // receives Service.CheckIfSimShouldBeAddedToPool's original header
@@ -116,6 +119,7 @@ namespace Ts3Fixes
                 return who + " household " + (d.Household == null ? "none" : d.Household.Name + (d.Household.IsActive ? " active" : "") + (d.Household.LotHome != null ? " home lot" : ""));
             }
             if (d.DeathStyle != SimDescription.DeathType.None) { c[5913]++; return who + " dead " + d.DeathStyle; }
+            if (SwmIsMeta(s)) { c[5915]++; return who + " handed back (FakeMetaAutonomy's rule: assigned by its own service " + (d.CreatedByService != null ? d.CreatedByService.ServiceType.ToString() : "none") + ")"; }
             float days = AgingManager.NumDaysBeforeAging(d);
             bool ageOk = (d.AgeAfterInstantiation & ServiceNPCSpecifications.GetAppropriateAges(s.ServiceType.ToString())) != 0;
             if (days <= 1f || !ageOk) { c[5914]++; return who + " age rule: " + days.ToString("0.0") + " days to birthday, age ok " + ageOk + ", aging " + d.AgingEnabled; }
@@ -123,7 +127,11 @@ namespace Ts3Fixes
             return who + " other (service " + (d.Service != null ? d.Service.ServiceType.ToString() : "none") + ", Sim " + (d.CreatedSim != null ? "in world" : "none") + ", in a service pool " + Services.IsSimDescriptionInAnyServicePool(d) + ")";
         }
 
-        static readonly MethodInfo sSwmAdd = typeof(Service).GetMethod("CheckIfSimShouldBeAddedToPool", kInstAll, null, Type.EmptyTypes, null);
+        // CheckIfSimShouldBeAddedToPool is swapped by AddHook, and MethodInfo.Invoke on a swapped method throws TargetException
+        // ("Unable to invoke an invalid target", docs/533; s1524 hit it). So the load fill runs EA's body itself: AllowAddNPC,
+        // pool below GetMaxNumNPCsInPool, CreateNewNPCForPool(null) (protected virtual, not swapped, dispatched virtually),
+        // AddSimToPool.
+        static readonly MethodInfo sSwmAdd = typeof(Service).GetMethod("CreateNewNPCForPool", kInstAll, null, new Type[] { typeof(Lot) }, null);
         static readonly MethodInfo sSwmMax = typeof(Service).GetMethod("GetMaxNumNPCsInPool", kInstAll, null, Type.EmptyTypes, null);
 
         // FakeMetaAutonomy is internal to the game assembly: matched by name
@@ -135,7 +143,8 @@ namespace Ts3Fixes
             if (sSwmErrLines++ < 3) DiagLine("servicewarm: " + (s != null ? s.GetType().Name : "?") + " failed at load: " + inner.GetType().Name + ": " + inner.Message);
         }
 
-        static bool SwmSkip(Service s) { return s == null || s is GrimReaper || s.GetType().Name == "FakeMetaAutonomy"; }
+        static bool SwmIsMeta(Service s) { return s.GetType().Name == "FakeMetaAutonomy"; }
+        static bool SwmSkip(Service s) { return s == null || s is GrimReaper || SwmIsMeta(s); }
 
         static void SwmTopUp()
         {
@@ -161,9 +170,13 @@ namespace Ts3Fixes
                     {
                         int before = s.PoolStrength;
                         uint a0 = TwNow();
-                        try { sSwmAdd.Invoke(s, null); }
+                        if (!Services.AllowAddNPC) break;  // EA's gate in CheckIfSimShouldBeAddedToPool
+                        SimDescription made;
+                        try { made = sSwmAdd.Invoke(s, new object[] { null }) as SimDescription; }
                         catch (Exception e) { SwmError(c, s, e); break; }
-                        if (s.PoolStrength <= before) break;  // EA's gate said no (AllowAddNPC) or nothing was built
+                        if (made == null) break;  // nothing was built
+                        s.AddSimToPool(made);
+                        if (s.PoolStrength <= before) break;
                         int us = (int)unchecked(TwNow() - a0);
                         if (us > c[5905]) c[5905] = us;
                         added++;

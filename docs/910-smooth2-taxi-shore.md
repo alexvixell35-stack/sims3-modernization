@@ -178,3 +178,26 @@ ts3native.log (at most 200): the service, build ms, and for each NPC gone: dispo
 rule with its days to birthday and aging flag / none of EA's reasons (with its `Service`, Sim in the world, still in a
 pool). Counters [5910-5916]. The next spool runs (s1523: churn log + taxiwarm + shorememo; s1524: + servicewarm) name
 the reason; a fix follows only when it is an EA bug or one of ours.
+
+### 8.1 Result (s1523 / s1524, runs s2191 / s2192, Sunset Valley new game): no turnover, a new-game first fill
+
+- `servicechurn` counters in both runs: 7 NPCs left a pool, all tagged "age", nothing disposed, dead, rehoused or
+  unexplained. No line showed an NPC gone before a rebuild: every one of the 77 rebuild lines says "nothing gone".
+- The 7 "age" NPCs all left the **FakeMetaAutonomy** pool (its size drops 53 → 52 → 51). That service has its own rule:
+  it hands an NPC back when the service whose pool it is in assigns it. EA's age rule does not apply there; the
+  classifier tagged them "age" only because FakeMetaAutonomy has no appropriate ages. That is EA design, not a bug.
+  The classifier now names that rule, and logs NPCs that leave without a rebuild.
+- **Why §5 counted 83:** 57-58 of them are FakeMetaAutonomy borrowing an NPC that already exists (0 ms, no build). The
+  rest (about 20-26) are the first fill of every pool after a new game: pools start empty and `Service.Simulate` adds one
+  NPC per service per round (Firefighter 3, Dancer 4, the three ResortMaintenance pools 3 each, others 1), each
+  250-730 ms. That is the 12.4 s, and it is what `servicewarm` moves to the loading screen. The in-play counter
+  [5906-5908] now leaves FakeMetaAutonomy out, so it counts real builds only.
+- **EA design, nothing changed:** the removal rules, the first-fill rate, and FakeMetaAutonomy's hand-back.
+
+### 8.2 servicewarm error fixed
+
+s1524: `servicewarm: Firefighter failed at load: TargetException: Unable to invoke an invalid target.` The load fill
+called `CheckIfSimShouldBeAddedToPool` through `MethodInfo.Invoke`, and that method is swapped by servicewarm's own
+in-play hook; invoking a swapped method by reflection throws this (docs/533). The fill now runs EA's body itself:
+`Services.AllowAddNPC`, pool below `GetMaxNumNPCsInPool`, `CreateNewNPCForPool(null)` (protected virtual, not swapped),
+`AddSimToPool`. Built from code, not yet run in game; spool job s1525 is queued.
