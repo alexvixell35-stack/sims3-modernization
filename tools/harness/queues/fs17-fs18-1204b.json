@@ -1,0 +1,99 @@
+{
+  "note": "fs17-fs18-1204b (2026-12-05, written + dry-run, NOT RUN; est ~12 min game time): rerun of bp-fs18-life only (bp-fs17-rebuild PASSED in fs17-fs18-1204). The 2026-12-04 run failed in farsim-fs18-life: inventory 7 of 6 held items, lost 2, career drift 3 applied 5. Fix 4ddd1c95: the rebuild destroys the phone Sim.OnStartup grants before the held items return (the 7th item); the life check reads the armed Sim's own restore tally, not the all-Sims counters (an approach rebuilds every placeholder near the camera: 8 that run, 5 with a drift). The cause of the 2 lost items was not in that run's logs: each lost item now writes \"farsimt4: held item lost: <type> of <id>, <reason>\" to ts3native.log, and the job forbids that line. Gate as fs17-fs18-1204: every repro PASS (an N/A line is HOLLOW, not PASS); farsimt4 must-0 counters [6050-6053], [6142], [6149] 0; household counters 0; script errors 0; version read-back; no FAIL lines. Correctness only: run with --no-smoke. Pins: game-copy/fs17-1204/ (ts3fixes.package.pre-fs18fix is the package of the failed run).",
+  "rewind": "auto",
+  "stopQueueOnFail": false,
+  "agentPackage": "game-copy/fs17-1204/ts3agent.package",
+  "jobs": [
+    {
+      "id": "bp-fs18-life",
+      "note": "FS-18: forced demote with the inventory held, the stretch moved back 2 sim-days, camera to the home lot: the spaced approach rebuild puts the same objects back, applies the career drift once without a level change, and logs the docs/343 E lines; then FS-16's save repro with held inventories (rebuilt and put back before EA writes). [est 12 min]",
+      "asi": "game-copy/fs17-1204/ts3native.asi",
+      "iniBase": "game-copy/fs17-1204/ts3native.ini",
+      "fixesPackage": "game-copy/fs17-1204/ts3fixes.package",
+      "pinReason": "asi + ini of the far baseline (ts3native 0.36.308-m395, asi sha256 127a3a63, ini d90ab83b, copied from game-copy/fs16-1204/) in game-copy/fs17-1204/ (a new set: fs16-1204 keeps the FS-16 queue's packages); ts3fixes.package (sha256 ce38e5b7; the 2026-12-04 runs used 4ec3978b, then 11ab29ce with the park fix) and ts3agent.package (7ee12f6b) built by build-fixes.ts / build-agent.ts from branch feature/fs17-fs18-1204 (FS-18 commit d0b678f4: FarSimT4.cs on FS-17 3abc7b2a, FS-16; fresh-items fix 4ddd1c95)",
+      "releaseDefaults": true,
+      "save": "Baseline-BP",
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "run": {
+        "profile": {
+          "minutes": 3,
+          "seed": 12345,
+          "noSamplers": true,
+          "noProf": true,
+          "repros": [
+            {
+              "id": "farsim-fs18-life",
+              "minutes": 5
+            },
+            {
+              "id": "farsim-fs16-save",
+              "minutes": 5
+            }
+          ]
+        }
+      },
+      "timeoutMin": 30,
+      "logRequire": {
+        "^ts3native 0[.]36[.]308-m395 ": 1,
+        "^ts3fixes: farsimt4: sidecar \\{\"t\":\"E\",\"ticks\":\"\\d+\",\"id\":\"\\d+\",\"ti\":\\d+,\"from\":\"Far[A-Za-z]+\",\"to\":\"T4\",\"why\":\"far\"": 1,
+        "^ts3fixes: farsimt4: sidecar \\{\"t\":\"E\",\"ticks\":\"\\d+\",\"id\":\"\\d+\",\"ti\":\\d+,\"from\":\"T4\",\"to\":\"Live\",\"why\":\"near\"": 1
+      },
+      "logForbid": {
+        "^FAIL( |$)": 0,
+        "^ts3fixes: farsimt4: held item lost: ": 0
+      },
+      "regexCases": {
+        "^ts3native 0[.]36[.]308-m395 ": {
+          "match": [
+            "ts3native 0.36.308-m395 2026-11-29 22:48:53"
+          ],
+          "noMatch": [
+            "ts3native 0.36.311-m1203m 2026-12-03 20:00:00"
+          ]
+        },
+        "^FAIL( |$)": {
+          "match": [
+            "FAIL repro farhold-sim-due: step 6"
+          ],
+          "noMatch": [
+            "farhold sim check: FAIL-safe line",
+            "OK   repro farhold-sim-due"
+          ]
+        },
+        "^ts3fixes: farsimt4: sidecar \\{\"t\":\"E\",\"ticks\":\"\\d+\",\"id\":\"\\d+\",\"ti\":\\d+,\"from\":\"Far[A-Za-z]+\",\"to\":\"T4\",\"why\":\"far\"": {
+          "match": [
+            "ts3fixes: farsimt4: sidecar {\"t\":\"E\",\"ticks\":\"1834100\",\"id\":\"7215113988226514\",\"ti\":40,\"from\":\"FarHome\",\"to\":\"T4\",\"why\":\"far\",\"lot\":\"12345\"}"
+          ],
+          "noMatch": [
+            "ts3fixes: farsimt4: sidecar {\"t\":\"E\",\"ticks\":\"1834100\",\"id\":\"7215113988226514\",\"ti\":41,\"from\":\"T4\",\"to\":\"Live\",\"why\":\"near\",\"lot\":\"12345\"}",
+            "ts3fixes: farsimt4: Bob Smith is a placeholder on the home lot (T4)"
+          ]
+        },
+        "^ts3fixes: farsimt4: sidecar \\{\"t\":\"E\",\"ticks\":\"\\d+\",\"id\":\"\\d+\",\"ti\":\\d+,\"from\":\"T4\",\"to\":\"Live\",\"why\":\"near\"": {
+          "match": [
+            "ts3fixes: farsimt4: sidecar {\"t\":\"E\",\"ticks\":\"1834100\",\"id\":\"7215113988226514\",\"ti\":41,\"from\":\"T4\",\"to\":\"Live\",\"why\":\"near\",\"lot\":\"12345\"}"
+          ],
+          "noMatch": [
+            "ts3fixes: farsimt4: sidecar {\"t\":\"E\",\"ticks\":\"1834100\",\"id\":\"7215113988226514\",\"ti\":41,\"from\":\"T4\",\"to\":\"Live\",\"why\":\"flush\",\"lot\":\"12345\"}",
+            "ts3fixes: farsimt4: sidecar {\"t\":\"E\",\"ticks\":\"1834100\",\"id\":\"7215113988226514\",\"ti\":40,\"from\":\"FarHome\",\"to\":\"T4\",\"why\":\"far\"}"
+          ]
+        },
+        "^ts3fixes: farsimt4: held item lost: ": {
+          "match": [
+            "ts3fixes: farsimt4: held item lost: PhoneSmart of 7215113988226514, destroyed while held"
+          ],
+          "noMatch": [
+            "ts3fixes: farsimt4: sidecar {\"t\":\"D\",\"id\":\"7215113988226514\",\"k\":\"careerDrift\",\"v\":3}",
+            "ts3fixes: farsimt4 check: as expected: 6 of 6 held items, lost 0 (all Sims 0)"
+          ]
+        }
+      },
+      "scriptErrorsReport": [
+        "===== WishVariety (status|wish log)"
+      ]
+    }
+  ]
+}
