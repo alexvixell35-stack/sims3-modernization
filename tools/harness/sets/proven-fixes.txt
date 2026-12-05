@@ -257,3 +257,7 @@ owidlehome
 #   occultlistendup occultlistenduphh occtasklistenhh medicallotlisten medicallotlistenhh deadlistenerowner traitlistenerreadd traitlistenerreaddhh
 # hhwait (post/hhwait-1204, docs/952-953), default off, built from code, not yet run in game: held elevator cars launch when nobody can still board / wait a little for a joiner; a Sim turned away from a private bathroom walks on to a free twin:
 #   elevhold elevholdhh bathtwin bathtwinhh
+# inusesweep (docs/961), default off, built from code, not yet run in game:
+#   inusesweep inusesweephh inusesweeplog
+# siteatchair / napseat / tileguard / resetcleanuplog (docs/961 §7), default off, built from code, not yet run in game:
+#   siteatchair siteatchairhh napseat napseathh tileguard tileguardhh resetcleanuplog

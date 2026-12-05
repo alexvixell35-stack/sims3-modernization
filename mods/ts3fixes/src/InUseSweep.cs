@@ -1,0 +1,304 @@
+using System;
+using System.Collections;
+using System.Collections.Generic;
+using System.Reflection;
+using Sims3.Gameplay;
+using Sims3.Gameplay.Abstracts;
+using Sims3.Gameplay.Actors;
+using Sims3.Gameplay.ActorSystems;
+using Sims3.Gameplay.Core;
+using Sims3.Gameplay.Interactions;
+using Sims3.Gameplay.Interfaces;
+using Sims3.Gameplay.ObjectComponents;
+using Sims3.Gameplay.Utilities;
+using Sims3.SimIFace;
+using Sims3.UI;
+
+namespace Ts3Fixes
+{
+    // inusesweep / inusesweephh / inusesweeplog (docs/961, all default off). EA bug fix: objects stay "in use" or a seat
+    // or bed side stays taken after the Sim that took it stopped using it.
+    //
+    // [verified, decompiled] Two hold kinds:
+    //   use list   GameObject.AddToUseList(Sim) adds to mActorsUsingMe; only RemoveFromUseList (or ClearUseList, or the
+    //              object's own reset) takes it out. InteractionInstance.Cleanup releases only its Target, and only while
+    //              mInteractionState is still StandardEntry, plus the objects named through AddObjectToClearInUseList. Every
+    //              other AddToUseList (a second object, a Target added without StandardEntry, a Target after a state
+    //              change) is released only on the interaction's normal path, so a cancel, an exception or a Cleanup that
+    //              does not release leaves it. docs/961 §5: 186 such sites (tools/static/inuse-siblings.semgrep.yml).
+    //   part       PartData.SetContainedSim(Sim) (SittingHelpers.ReserveSittable, beds, ...) names the Sim in a part;
+    //              PartData.CanBeUsedBy refuses that part to every other Sim until SetContainedSim(null).
+    //   Sim.DoReset resets only the current interaction's Target (when the Sim is on its use list) and the posture
+    //   containers, so holds on other objects survive a reset too. A stale use-list entry also drags its Sim into the next
+    //   reset of that object (GameObject.DoReset resets every Sim on the list).
+    // Gone Sims (destroyed) are already taken off use lists by deadrefsweep phase 10 (docs/517); this sweep handles holds of
+    // live Sims who no longer use the object.
+    //
+    // Sweep: every kInUseSweepMinutes a script task walks the world's objects in ~1 ms slices. A hold whose Sim does not
+    // refer to the object (IusBusy) is marked with the Sim's head interaction; at a later pass, still orphaned, the mark at
+    // least kInUseSweepMinutes old and the head a different interaction (or none), it is released through EA's own calls
+    // (RemoveFromUseList: also the SimLine and science component; SetContainedSim(null, ...): also the part callback).
+    // Scope (HhSharedCore.Scope): inusesweep = Sims the player does not control, inusesweephh = household and selected
+    // Sims; toddlers and babies are never touched (a carer's interaction holds them); a Sim of unknown scope counts as
+    // household. No player order is redirected: only a hold nothing uses any more is dropped. inusesweeplog logs each
+    // release, and with the fix off runs the pass count-only ("would") as a census.
+    //
+    // Counters 6340-6355 (kIus*). Check: InUseSweepCheck (run | force | pass | result).
+    public static partial class Fixes
+    {
+        const int kIusPasses = 6340, kIusStopped = 6341, kIusHolds = 6342, kIusMarked = 6343, kIusUseFreed = 6344, kIusPartFreed = 6345,
+                  kIusWould = 6346, kIusExempt = 6347, kIusErrors = 6348, kIusLines = 6349, kIusMarksHigh = 6350, kIusOverflows = 6351,
+                  kIusObjects = 6352, kIusSliceUs = 6353, kIusCheckErrors = 6354, kIusFreedHh = 6355;
+
+        static readonly InUseSweepCore.Marks sIusMarks = new InUseSweepCore.Marks();
+        static readonly FieldInfo sIusRunning = typeof(InteractionQueue).GetField("mRunningInteractions", kInstAll);
+        static readonly FieldInfo sIusExtra = typeof(InteractionInstance).GetField("mAdditionalObjcectsToClearInUse", kInstAll);
+        static AlarmHandle sIusAlarm = AlarmHandle.kInvalidHandle;
+        static ObjectGuid sIusTask = ObjectGuid.InvalidObjectGuid;
+        static StopWatch sIusWatch;
+        static bool sIusThrew;
+
+        static bool IusAny() { return ShortcutOn("inusesweep") || ShortcutOn("inusesweephh") || ShortcutOn("inusesweeplog"); }
+
+        // world load (Instantiator): a new world, old marks name objects of the old one
+        public static void InUseSweepWorldLoad()
+        {
+            sIusMarks.Clear();
+            sIusTask = ObjectGuid.InvalidObjectGuid;
+            if (AlarmManager.Global == null) return;
+            if (sIusAlarm != AlarmHandle.kInvalidHandle) AlarmManager.Global.RemoveAlarm(sIusAlarm);
+            float every = InUseSweepCore.MinMinutes(Instantiator.kInUseSweepMinutes);
+            sIusAlarm = AlarmManager.Global.AddAlarmRepeating(every, TimeUnit.Minutes, IusStart, every, TimeUnit.Minutes, "Ts3Fixes.InUseSweep", AlarmType.NeverPersisted, null);
+        }
+
+        static string IusUnsafe()
+        {
+            if (WorldGone() || GameStates.IsGameShuttingDown) return "no world";
+            if (GameStates.IsTravelling) return "travelling";
+            if (SaveInProgress() || !GameStates.IsLiveState) return "saving or not live";
+            return null;
+        }
+
+        static void IusStart()
+        {
+            if (!IusAny() || TaskAlive(sIusTask) || IusUnsafe() != null) return;
+            sIusTask = Simulator.AddObject(new LoopTask(IusRun));
+        }
+
+        // One spread pass. A pass cut short (save, CAS, travel) keeps its marks and does not sweep them.
+        static void IusRun()
+        {
+            int[] c = PatchCounters();
+            try
+            {
+                if (sIusWatch == null) sIusWatch = StopWatch.Create(StopWatch.TickStyles.Microseconds);
+                GameObject[] all = Sims3.Gameplay.Queries.GetObjects<GameObject>();
+                sIusMarks.BeginPass();
+                float minMin = InUseSweepCore.MinMinutes(Instantiator.kInUseSweepMinutes);
+                sIusWatch.Restart();
+                for (int i = 0; i < all.Length; i++)
+                {
+                    if ((i & 63) == 63 && sIusWatch.GetElapsedTime() > 1000)
+                    {
+                        long us = sIusWatch.GetElapsedTime();
+                        if (us > c[kIusSliceUs]) c[kIusSliceUs] = (int)Math.Min(us, int.MaxValue);
+                        Simulator.Sleep(0);
+                        if (IusUnsafe() != null || !IusAny()) { c[kIusStopped]++; return; }
+                        sIusWatch.Restart();
+                    }
+                    IusObject(all[i], minMin, c, false);
+                }
+                sIusMarks.Sweep();
+                c[kIusPasses]++;
+                c[kIusObjects] = all.Length;
+                c[kIusMarksHigh] = sIusMarks.High;
+                c[kIusOverflows] = sIusMarks.Overflows;
+            }
+            catch (ResetException) { throw; }
+            catch (Exception e) { c[kIusErrors]++; PassThrewOnce(ref sIusThrew, "inusesweep", e); }
+        }
+
+        // All holds of one object.
+        static void IusObject(GameObject o, float minMin, int[] c, bool forced)
+        {
+            try
+            {
+                if (o == null || o.HasBeenDestroyed || o is Sim || o.InInventory) return;
+                List<Sim> users = o.ActorsUsingMe;
+                if (users != null && users.Count > 0)
+                {
+                    Sim[] copy = users.ToArray();  // a release changes the list
+                    for (int i = 0; i < copy.Length; i++) IusHold(o, copy[i], InUseSweepCore.kUseList, null, minMin, c);
+                }
+                PartComponent pc = o.PartComponent;
+                if (pc != null && pc.PartDataList != null && pc.PartDataList.Count > 0)
+                {
+                    PartData[] parts = new PartData[pc.PartDataList.Count];
+                    pc.PartDataList.Values.CopyTo(parts, 0);
+                    for (int i = 0; i < parts.Length; i++)
+                    {
+                        PartData p = parts[i];
+                        Sim s = p == null ? null : p.ContainedSim;
+                        if (s != null) IusHold(o, s, InUseSweepCore.kPart, p, minMin, c);
+                    }
+                }
+            }
+            catch (ResetException) { throw; }
+            catch (Exception) { c[kIusErrors]++; }
+        }
+
+        // One hold: mark, wait, or release.
+        static int IusHold(GameObject o, Sim s, int kind, PartData part, float minMin, int[] c)
+        {
+            if (s == null || s.HasBeenDestroyed) return InUseSweepCore.kKeep;  // gone Sims: deadrefsweep's (use list); parts keep EA's
+            c[kIusHolds]++;
+            ulong oid = o.ObjectId.Value, sid = s.ObjectId.Value;
+            bool busy = IusBusy(s, o);
+            InteractionInstance head = s.InteractionQueue == null ? null : s.InteractionQueue.GetHeadInteraction();
+            ulong headId = head == null ? 0 : head.Id;
+            float now = SimClock.ElapsedTime(TimeUnit.Minutes);
+            InUseSweepCore.Marks.Mark old = default(InUseSweepCore.Marks.Mark);
+            bool marked = false;
+            if (busy) sIusMarks.Forget(oid, sid, kind);
+            else marked = sIusMarks.Seen(oid, sid, kind, headId, now, out old);
+            if (!busy && !marked) c[kIusMarked]++;
+            bool young = s.SimDescription == null || s.SimDescription.ToddlerOrBelow;
+            bool player = IsPlayerSim(s);
+            int scope = HhSharedCore.Scope(true, !young, player, ShortcutOn("inusesweep"), ShortcutOn("inusesweephh"));
+            int v = InUseSweepCore.Decide(busy, marked, marked && InUseSweepCore.SameHead(old.Head, headId), marked ? now - old.At : float.NaN, minMin, scope);
+            if (v == InUseSweepCore.kRelease)
+            {
+                if (kind == InUseSweepCore.kUseList) { o.RemoveFromUseList(s); c[kIusUseFreed]++; }
+                else { part.SetContainedSim(null, o.PartComponent); c[kIusPartFreed]++; }
+                if (player) c[kIusFreedHh]++;
+                sIusMarks.Forget(oid, sid, kind);
+            }
+            else if (v == InUseSweepCore.kWould) c[kIusWould]++;
+            else if (v == InUseSweepCore.kExempt) c[kIusExempt]++;
+            if ((v == InUseSweepCore.kRelease || v == InUseSweepCore.kWould || v == InUseSweepCore.kExempt) && ShortcutOn("inusesweeplog") && c[kIusLines] < Instantiator.kInUseSweepLogLines)
+            {
+                string line = "inusesweep: " + InUseSweepCore.kNames[v] + " " + (kind == InUseSweepCore.kUseList ? "use list" : "part") + " of " + o.GetType().Name + " 0x" + oid.ToString("X")
+                    + " held by " + s.FullName + (s == PlumbBob.SelectedActor ? " selected" : player ? " household" : " npc") + (young ? " (toddler or below)" : "")
+                    + ", head " + (head == null ? "none" : head.GetType().Name) + ", orphaned " + (now - old.At).ToString("0") + " sim-min, at " + V(o.Position);
+                if (DiagLine(line)) c[kIusLines]++;
+            }
+            return v;
+        }
+
+        static bool IusRefers(IGameObject x, GameObject o)
+        {
+            if (x == null) return false;
+            if (object.ReferenceEquals(x, o)) return true;
+            IGameObject xp = x.Parent, op = o.Parent;
+            return object.ReferenceEquals(xp, o) || (op != null && object.ReferenceEquals(op, x));
+        }
+
+        static bool IusIiRefers(InteractionInstance ii, GameObject o, InteractionInstance skip)
+        {
+            if (ii == null || object.ReferenceEquals(ii, skip)) return false;
+            if (IusRefers(ii.Target, o)) return true;
+            IList extra = sIusExtra == null ? null : sIusExtra.GetValue(ii) as IList;
+            if (extra != null && extra.Contains(o)) return true;
+            InteractionInstance linked = ii.LinkedInteractionInstance;
+            return linked != null && !object.ReferenceEquals(linked, ii) && IusRefers(linked.Target, o);
+        }
+
+        // Does the Sim still refer to the object: an interaction on it (queued, running, transition), its posture chain,
+        // slotted to it or carrying it. Any doubt (an exception) counts as busy.
+        static bool IusBusy(Sim s, GameObject o) { return IusBusy(s, o, null); }
+
+        // skip: an interaction that is ending now (the direct fixes ask from its Run's finally) does not count.
+        static bool IusBusy(Sim s, GameObject o, InteractionInstance skip)
+        {
+            try
+            {
+                if (object.ReferenceEquals(s.Parent, o) || object.ReferenceEquals(o.Parent, s)) return true;
+                int n = 0;
+                for (Posture p = s.Posture; p != null && n < 8; p = p.PreviousPosture, n++) if (IusRefers(p.Container, o)) return true;
+                InteractionQueue q = s.InteractionQueue;
+                if (q == null) return true;
+                foreach (InteractionInstance ii in q.InteractionList) if (IusIiRefers(ii, o, skip)) return true;
+                if (IusIiRefers(q.TransitionInteraction, o, skip)) return true;
+                IEnumerable running = sIusRunning == null ? null : sIusRunning.GetValue(q) as IEnumerable;
+                if (running != null) foreach (object x in running) if (IusIiRefers(x as InteractionInstance, o, skip)) return true;
+                return false;
+            }
+            catch (ResetException) { throw; }
+            catch (Exception) { return true; }
+        }
+
+        // InUseSweepCheck:
+        //   run     the decision table with controls (read-only). off BROKEN = orphaned hold kept; on FIXED = released.
+        //   force   a forced stale hold: the selected Sim is put on the use list of an object on its lot it does not use,
+        //           marked as orphaned since before, and the hold is stepped once. On (with inusesweephh for the selected
+        //           Sim): released; off: kept ("would" / "exempt"). Any hold left is removed again.
+        //   pass    one whole pass now, not spread (harness).
+        //   result  the counters.
+        public static object InUseSweepCheck(string what)
+        {
+            int[] c = PatchCounters();
+            string counters = "inusesweep: passes " + c[kIusPasses] + " (stopped " + c[kIusStopped] + "), objects " + c[kIusObjects] + ", holds checked " + c[kIusHolds]
+                + ", marked " + c[kIusMarked] + ", released use list " + c[kIusUseFreed] + " part " + c[kIusPartFreed] + " (household " + c[kIusFreedHh] + "), would " + c[kIusWould]
+                + ", exempt " + c[kIusExempt] + ", errors " + c[kIusErrors] + ", lines " + c[kIusLines] + ", marks high " + c[kIusMarksHigh] + " overflows " + c[kIusOverflows]
+                + ", longest slice us " + c[kIusSliceUs] + ", check errors " + c[kIusCheckErrors] + " (6340-6355)";
+            try
+            {
+                bool on = ShortcutOn("inusesweep"), hh = ShortcutOn("inusesweephh");
+                switch (what)
+                {
+                    case "result": return counters;
+                    case "run":
+                    {
+                        int npc = HhSharedCore.Scope(true, true, false, on, hh), plr = HhSharedCore.Scope(true, true, true, on, hh);
+                        int bug = InUseSweepCore.Decide(false, true, false, 60f, 30f, npc), bugHh = InUseSweepCore.Decide(false, true, false, 60f, 30f, plr);
+                        bool control = InUseSweepCore.Decide(true, true, false, 60f, 30f, HhSharedCore.kGo) != InUseSweepCore.kKeep
+                            || InUseSweepCore.Decide(false, true, true, 60f, 30f, HhSharedCore.kGo) != InUseSweepCore.kWait
+                            || InUseSweepCore.Decide(false, true, false, 10f, 30f, HhSharedCore.kGo) != InUseSweepCore.kWait
+                            || InUseSweepCore.Decide(false, false, false, 0f, 30f, HhSharedCore.kGo) != InUseSweepCore.kMark
+                            || HhSharedCore.Scope(true, false, false, true, true) != HhSharedCore.kExempt;
+                        bool fixedNpc = bug == InUseSweepCore.kRelease;
+                        string verdict = control ? "UNEXPECTED" : !on ? (fixedNpc ? "UNEXPECTED" : "BROKEN") : (fixedNpc ? "FIXED" : "UNEXPECTED");
+                        return "inusesweep check (inusesweep " + (on ? "on" : "off") + ", hh " + (hh ? "on" : "off") + "): npc orphaned hold " + InUseSweepCore.kNames[bug]
+                            + ", household " + InUseSweepCore.kNames[bugHh] + ", controls " + (control ? "FAILED" : "ok") + "; verdict: " + verdict + "; " + counters;
+                    }
+                    case "pass":
+                    {
+                        float minMin = InUseSweepCore.MinMinutes(Instantiator.kInUseSweepMinutes);
+                        sIusMarks.BeginPass();
+                        foreach (GameObject o in Sims3.Gameplay.Queries.GetObjects<GameObject>()) IusObject(o, minMin, c, false);
+                        sIusMarks.Sweep();
+                        c[kIusPasses]++;
+                        return "pass done; " + counters;
+                    }
+                    case "force": return IusForce(on, hh, c) + "; " + counters;
+                }
+                return "InUseSweepCheck <run|force|pass|result>";
+            }
+            catch (ResetException) { throw; }
+            catch (Exception e) { c[kIusCheckErrors]++; return "error: " + e.Message + "; " + counters; }
+        }
+
+        static string IusForce(bool on, bool hh, int[] c)
+        {
+            Sim s = PlumbBob.SelectedActor;
+            if (s == null || s.LotCurrent == null) return "no selected Sim on a lot";
+            GameObject pick = null;
+            foreach (GameObject o in s.LotCurrent.GetObjects<GameObject>())
+                if (o != null && !(o is Sim) && !o.InInventory && o.ActorsUsingMe.Count == 0 && !IusBusy(s, o)) { pick = o; break; }
+            if (pick == null) return "no free object on the lot";
+            float minMin = InUseSweepCore.MinMinutes(Instantiator.kInUseSweepMinutes);
+            pick.AddToUseList(s);
+            InUseSweepCore.Marks.Mark old;
+            sIusMarks.Forget(pick.ObjectId.Value, s.ObjectId.Value, InUseSweepCore.kUseList);
+            sIusMarks.Seen(pick.ObjectId.Value, s.ObjectId.Value, InUseSweepCore.kUseList, ulong.MaxValue, SimClock.ElapsedTime(TimeUnit.Minutes) - minMin - 1f, out old);
+            int v = IusHold(pick, s, InUseSweepCore.kUseList, null, minMin, c);
+            bool held = pick.IsActorUsingMe(s);
+            if (held) pick.RemoveFromUseList(s);
+            sIusMarks.Forget(pick.ObjectId.Value, s.ObjectId.Value, InUseSweepCore.kUseList);
+            bool wantFix = hh;  // the selected Sim is in the household scope
+            string verdict = wantFix ? (!held && v == InUseSweepCore.kRelease ? "FIXED" : "UNEXPECTED") : (held ? "BROKEN" : "UNEXPECTED");
+            return "force: " + pick.GetType().Name + " held by selected " + s.FullName + ": " + InUseSweepCore.kNames[v] + ", still held " + held + " (undone); verdict: " + verdict
+                + " (inusesweep " + (on ? "on" : "off") + ", hh " + (hh ? "on" : "off") + ")";
+        }
+    }
+}
