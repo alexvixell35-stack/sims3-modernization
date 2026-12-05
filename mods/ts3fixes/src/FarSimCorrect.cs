@@ -142,16 +142,26 @@ namespace Ts3Fixes
                         && !s.SimInRabbitHolePosture && !Fp.Parked(s.SimDescription.SimDescriptionId)) l.Add(s);
                 l.Sort(FsCmpSim);
                 string log = "";
+                Dictionary<string, int> refused = new Dictionary<string, int>();   // why each candidate was refused (farstack4-1204f: 0 of 4, reasons unknown)
                 foreach (Sim s in l)
                 {
                     if (done >= n) break;
                     string no = FscForce(s, now);
-                    if (no != null) { k[kFsc + 1]++; continue; }
+                    if (no != null)
+                    {
+                        k[kFsc + 1]++;
+                        int cut = no.IndexOf(" (");
+                        string key = cut > 0 && !no.StartsWith("T1") && !no.StartsWith("no live") ? no.Substring(0, cut) : no;   // keep the state of T1 and no-record refusals
+                        int c; refused.TryGetValue(key, out c); refused[key] = c + 1;
+                        continue;
+                    }
                     if (s.InteractionQueue != null) s.InteractionQueue.CancelAllInteractions();  // as setup_sims: the park needs an idle pass (GF2)
                     done++; k[kFsc]++;
                     log += (log.Length > 0 ? ", " : "") + s.FullName;
                 }
-                return "armed: forced go-far of " + done + " of " + n + " (" + log + ")";
+                string no2 = "";
+                foreach (KeyValuePair<string, int> e in refused) no2 += (no2.Length > 0 ? ", " : "") + e.Key + " x" + e.Value;
+                return "armed: forced go-far of " + done + " of " + n + " (" + log + ")" + (no2.Length > 0 ? "; candidates " + l.Count + ", refused: " + no2 : "");
             }
             if (mode == "parked") return Fp.Count > 0 ? "as expected: " + Fp.Count + " parked through the real path (parks " + Fp.Parks + ", would park " + Fp.WouldPark + ", aborted " + Fp.Aborted + ")"
                                                      : "WRONG: nothing parked (parks " + Fp.Parks + ", would park " + Fp.WouldPark + ", park-point waits " + sFpWait + ", aborted " + Fp.Aborted + ")";
