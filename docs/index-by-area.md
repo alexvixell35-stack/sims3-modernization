@@ -430,6 +430,7 @@ Edit a summary in docs/index.md (the source), then rerun; areas come from keywor
 - [72-dropped-frames](72-dropped-frames.md): dropped sim frames (by design: newest-2 interpolation, every message drained)
 - [96-worst-hitches](96-worst-hitches.md): worst hitches
 - [875-create-a-style-fill](875-create-a-style-fill.md): Create-a-Style pattern bin fill speed (`castfill`), Faster CASt check
+- [930-create-a-style-category-switch](930-create-a-style-category-switch.md): Create-a-Style category switch and colour pick speed (`castquick`, `castcolornow`), with Faster CASt as baseline
 
 ## Travel and gameplay (27)
 
