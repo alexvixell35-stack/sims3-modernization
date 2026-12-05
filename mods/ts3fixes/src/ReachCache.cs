@@ -51,7 +51,7 @@ namespace Ts3Fixes
         static readonly Dictionary<uint, RcPending> sRcPending = new Dictionary<uint, RcPending>();
         static readonly RcMemo sRcMemo = new RcMemo();
         static readonly LineCapCore sRcCap = new LineCapCore(20, 60000, 300);
-        static bool sRcAny, sRcLog;
+        static bool sRcAny, sRcLog, sRcCache;  // sRcAny: destinations are noted (reachcache or reachcensus); sRcCache: a reachcache switch
         static int sRcSwitchCalls, sRcSwitchTick;
         static string sRcLastWrong = "";
         static int sRcSumTick;
@@ -62,8 +62,12 @@ namespace Ts3Fixes
             if ((sRcSwitchCalls++ & 63) != 0 && NoStartCore.Within(now, sRcSwitchTick, 1000)) return;  // re-read every 64 calls or 1 s (a switch flipped mid-session took up to 64 plans to show)
             sRcSwitchTick = now;
             sRcLog = ShortcutOn("reachcachelog");
-            sRcAny = sRcLog || ShortcutOn("reachcache") || ShortcutOn("reachcachehh");
+            sRcCache = sRcLog || ShortcutOn("reachcache") || ShortcutOn("reachcachehh");
+            sRccOn = ShortcutOn("reachcensus");  // ReachCensus.cs (docs/904): read-only
+            sRskOn = ShortcutOn("reachskip") || ShortcutOn("reachskiphh");  // ReachCensus.cs (docs/904 §6): skips plans the key refuses
+            sRcAny = sRcCache || sRccOn || sRskOn;
             if (!sRcAny && (sRcDests.Count > 0 || sRcMemo.Count > 0)) { sRcDests.Clear(); sRcMemo.Clear(); sRcFloods.Clear(); sRcPending.Clear(); }
+            if (!sRccOn && sRccPend.Count > 0) sRccPend.Clear();
         }
 
         static void RcLine(string s) { if (sRcCap.Take(System.Environment.TickCount)) DiagLine("reachcache: " + s); }
@@ -187,6 +191,8 @@ namespace Ts3Fixes
         {
             RcSwitches();
             if (!sRcAny || OnWorker()) return false;
+            if (sRccOn || sRskOn) { RcDests cr; sRcDests.TryGetValue(r.Handle, out cr); if (RccBefore(r, cr)) return true; }  // reachcensus (read-only) / reachskip (docs/904)
+            if (!sRcCache) return false;
             int[] c = PatchCounters();
             int now0 = System.Environment.TickCount;
             if (!NoStartCore.Within(now0, sRcSumTick, 600000)) { sRcSumTick = now0; if (c[4820] > 0) DiagLine(RcCounters()); }  // a counters line every 10 min
@@ -256,6 +262,8 @@ namespace Ts3Fixes
         static void RcAfter(ScriptCore.Route r, RoutePlanResult res)
         {
             if (!sRcAny) return;
+            if (sRccOn) RccAfter(r, res);  // reachcensus: read-only
+            if (!sRcCache) return;
             int[] c = PatchCounters();
             try
             {
@@ -302,12 +310,16 @@ namespace Ts3Fixes
                 if (sim == null || t == null || iop.InteractionDefinition == null) return false;
                 Lot lot = sim.LotCurrent;
                 if (lot == null) return false;
-                if (!(IsPlayerSim(sim) ? ShortcutOn("reachcachehh") : ShortcutOn("reachcache"))) return false;
+                bool hh = IsPlayerSim(sim);
+                bool rc = hh ? ShortcutOn("reachcachehh") : ShortcutOn("reachcache");
+                bool rsk = !rc && (hh ? ShortcutOn("reachskiphh") : ShortcutOn("reachskip"));  // reachskip's memo (ReachCensus.cs, docs/904 §8)
+                if (!rc && !rsk) return false;
                 int b = sRcMemo.Blocked(sim.ObjectId.Value, t.ObjectId.Value, iop.InteractionDefinition.GetType().GetHashCode(), lot.LotId,
                     lot.GetObjectCacheVersion<IPortalConnectionObject>(), SimClock.CurrentTicks);
                 if (b < 0) c[4832]++;
                 if (b <= 0) return false;
                 c[4830]++;
+                if (rsk) { c[5706]++; if (hh) c[5707]++; }
                 return true;
             }
             catch (Exception) { c[4835]++; return false; }

@@ -130402,6 +130402,232 @@
     ]
   },
   {
+    "id": "reachskip-locked-rooms",
+    "bug": "Household and NPC Sims plan routes EA then fails with DestinationPortalLocked (dishes, sinks and toilets behind doors locked for them or privacy-locked rooms): a full route plan spent for a known no (docs/904: 128 of 166 locked fails in s1380 were predicted by the shared reach key, 0 wrong)",
+    "fix": "ts3fixes ReachCensus.cs: reachskip, reachskiphh (default off), docs/904 §6; reachcensus counts the same plans read-only",
+    "save": "Sunset Valley new game: the Bunch house (the default active household)",
+    "note": "Forced: the toilet-room doors locked (Nobody) by ReachCacheCheck lock, low Bladder, 30 sim-min of household autonomy per arm. Off arm: reachcensus only (every refusal verified against EA's real plan). On arm: reachskip + reachskiphh act; skipped plans never run, EA's interaction fails as after its own failed plan.",
+    "expect": "off: predicted > 0, WRONG 0 (household 0), errors 0; on: skipped > 0 (household > 0), WRONG 0 (household 0) for the plans still run, errors 0; no direct player order skipped",
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 16
+        },
+        "note": "everybody home",
+        "waitS": 1,
+        "max": 300,
+        "setup": true
+      },
+      {
+        "cmd": "autonomy",
+        "args": {
+          "sim": "household",
+          "enabled": false
+        },
+        "note": "setup: autonomy off",
+        "waitS": 1,
+        "max": 300,
+        "setup": true
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "note": "speed x1",
+        "waitS": 2,
+        "max": 300
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "reachcensus": true,
+          "reachskip": false,
+          "reachskiphh": false
+        },
+        "note": "off arm: census only",
+        "waitS": 1,
+        "max": 300
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ReachCensusCheck",
+          "args": [
+            "reset"
+          ]
+        },
+        "note": "census from zero",
+        "waitS": 1,
+        "max": 1500
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ReachCacheCheck",
+          "args": [
+            "lock"
+          ]
+        },
+        "note": "lock every door of the toilet rooms (Nobody)",
+        "waitS": 1,
+        "max": 1500,
+        "mustMatch": "locked [1-9]"
+      },
+      {
+        "cmd": "set_motive",
+        "args": {
+          "sim": "household",
+          "motive": "Bladder",
+          "value": -60
+        },
+        "note": "the household needs the (locked) toilets",
+        "waitS": 1,
+        "max": 300
+      },
+      {
+        "cmd": "autonomy",
+        "args": {
+          "sim": "household",
+          "enabled": true
+        },
+        "note": "off: household autonomy on",
+        "waitS": 1,
+        "max": 300
+      },
+      {
+        "cmd": "queues",
+        "args": {},
+        "note": "off: 30 sim-min",
+        "waitS": 30,
+        "max": 800
+      },
+      {
+        "cmd": "autonomy",
+        "args": {
+          "sim": "household",
+          "enabled": false
+        },
+        "note": "off: autonomy off",
+        "waitS": 1,
+        "max": 300
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ReachCensusCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "note": "off: predicted, verified (WRONG 0)",
+        "waitS": 1,
+        "max": 1500,
+        "mustMatch": "WRONG 0 \\(household 0\\).*errors 0"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "reachcensus": true,
+          "reachskip": true,
+          "reachskiphh": true
+        },
+        "note": "on arm: reachskip + reachskiphh act",
+        "waitS": 1,
+        "max": 300
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ReachCensusCheck",
+          "args": [
+            "reset"
+          ]
+        },
+        "note": "census from zero",
+        "waitS": 1,
+        "max": 1500
+      },
+      {
+        "cmd": "set_motive",
+        "args": {
+          "sim": "household",
+          "motive": "Bladder",
+          "value": -60
+        },
+        "note": "again",
+        "waitS": 1,
+        "max": 300
+      },
+      {
+        "cmd": "autonomy",
+        "args": {
+          "sim": "household",
+          "enabled": true
+        },
+        "note": "on: household autonomy on",
+        "waitS": 1,
+        "max": 300
+      },
+      {
+        "cmd": "queues",
+        "args": {},
+        "note": "on: 30 sim-min",
+        "waitS": 30,
+        "max": 800
+      },
+      {
+        "cmd": "autonomy",
+        "args": {
+          "sim": "household",
+          "enabled": false
+        },
+        "note": "on: autonomy off",
+        "waitS": 1,
+        "max": 300
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ReachCensusCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "note": "on: skipped > 0, WRONG 0 for the plans still run, errors 0",
+        "waitS": 1,
+        "max": 1500,
+        "mustMatch": "WRONG 0 \\(household 0\\).*errors 0.*skipped [1-9]"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ReachCacheCheck",
+          "args": [
+            "unlock"
+          ]
+        },
+        "note": "doors back",
+        "waitS": 1,
+        "max": 1500
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "reachcensus": false,
+          "reachskip": false,
+          "reachskiphh": false
+        },
+        "note": "default off again",
+        "waitS": 1,
+        "max": 300
+      }
+    ]
+  },
+  {
     "id": "reactoverlay-force",
     "bug": "A Sim busy with a still action (Watch TV) reacts seconds late: Sim.PlayReaction NowOrLater / AfterInteraction queues a ReactionInteraction behind the action (household queue up to 6.9 s in s496-s529, docs/686 §26.1)",
     "fix": "ts3fixes ReactOverlay.cs (reactoverlay, reactoverlayhh, reactoverlaylog) docs/686 §26",

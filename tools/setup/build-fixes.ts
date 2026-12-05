@@ -1006,6 +1006,9 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
     <kReachCache value="False" />
     <kReachCacheHh value="False" />
     <kReachCacheLog value="False" />
+    <kReachSkip value="False" />
+    <kReachSkipHh value="False" />
+    <kReachCensus value="False" />
     <kStandWaitPassCycle value="2" />
     <kStandWaitPassEvery value="3" />
     <kStandWaitSocial value="True" />
