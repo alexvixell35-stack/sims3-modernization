@@ -180,3 +180,5 @@
 #   playpenflags voodoobindwait saunawoohoopreg lotentrypet horselotentry
 # idle-watchdog fixes (PR #584, needs watchdogidle): watchdogocean, watchdogfailcap, default off, Isla Paradiso jobs with the local build only (not an off/on pair):
 #   watchdogocean watchdogfailcap
+# docs/575 §8-9 (PR #614): busyflagreset, dollhouseslots, default off, built, not proven in game yet:
+#   busyflagreset dollhouseslots
