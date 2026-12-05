@@ -49,6 +49,14 @@ namespace Ts3Fixes
         // is over. A check asks this, not "parked now": a far Sim that left the park is parked again once its dwell is over.
         public int Seq(ulong id) { P p; return mPark.TryGetValue(id, out p) ? p.Seq : 0; }
         public bool Ended(ulong id, int seq) { return seq != 0 && Seq(id) != seq; }
+        // Verdict of a line whose arm adds an interaction through EA (push, contact). EA's insert runs the interaction's Test
+        // and returns without a word when it fails: nothing is queued, no add hook runs, no wake. queued: the add was seen;
+        // counted: how far the line's counter moved. null: pass. A refused arm is named as such, not as a wake defect.
+        public static string AddWhy(bool queued, int counted)
+        {
+            if (!queued) return "EA refused the arm's interaction (its Test): nothing was queued, so there was nothing to wake for";
+            return counted > 0 ? null : "the interaction was queued but the line's counter did not move";
+        }
         public List<ulong> Ids() { List<ulong> l = new List<ulong>(mPark.Keys); l.Sort(); return l; }  // id order (docs/355 §3.4)
 
         void Fail(int step) { if (FailStep == step) { FailStep = -1; throw new InvalidOperationException("far_fail " + step); } }
