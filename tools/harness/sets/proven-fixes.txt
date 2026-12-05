@@ -128,6 +128,8 @@
 #   farhold farholdshadow farobj farobjlight farobjshadow farobjpulseprobe
 # elevator waits (docs/686 33-34): elevskip and elevparked are ON by default since the 2026-11-27 Dalexlol #742 import; the household variants stay opt-in:
 #   elevskiphh elevparkedhh
+# stairs end on the Sim's level (docs/999, built 2026-12-05 from code, not yet run in game): stairend off (stairendhh defaults on, acts only with stairend):
+#   stairend
 # elevator / pool, default off, NOT RUN or not proven (docs/686 33-35): household-unseen opt-in, trip log, pool ladder sharing (no pool wait came up in his run):
 #   elevskiphhunseen elevtriplog poolshare poolsharehh
 # camsafe (docs/690) is ON by default since the 2026-11-27 Dalexlol #748 import; its diagnostic stays off:

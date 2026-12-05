@@ -771,6 +771,7 @@ static u8* __cdecl ArFakePt3D(u8* out, DWORD h, float x, float y, float z) { g_a
 #include "h2ic-test.h"  // TestH2Ic (docs/177 §4, H2 IC window)
 #include "rcguard-test.h"  // TestRcGuard (docs/177 §7, refcount guard)
 #include "interpdepth-test.h"  // TestInterpDepth (docs/873, [Interp] Depth128 site table)
+#include "stairstack-test.h"  // TestStairStack (docs/999, [StairStack] Log)
 #include "jobyield-test.h"  // TestJobYield (docs/183, JOBBUSY step-aside + sim job waits by site)
 #include "rwait-test.h"  // TestRouteWorkerWait (docs/203 §6, [RouteAsync] WorkerWait)
 static void TestA10() {
@@ -15174,6 +15175,7 @@ int main(int argc, char** argv) {
     TestMovedWaits();
     TestP6Waits();
     TestInterpDepth();
+    TestStairStack();
     TestLauncherFix();
     TestHostBuild();
     TestThumbLod();

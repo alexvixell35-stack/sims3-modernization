@@ -1,0 +1,15 @@
+rules:
+  - id: stair-end-3d
+    languages: [csharp]
+    severity: WARNING
+    message: >-
+      Start slot of a level-crossing portal picked by plain 3D distance (docs/999): a Sim one level above or below the far
+      end is nearer the end on the other level. Pick the end on the Sim's level first (StairEndCore.FirstEnd).
+    patterns:
+      - pattern-inside: |
+          public override List<Slot> GetStartSlotsForApproachingSim(...) { ... }
+      - pattern-either:
+          - pattern: ($P - $A).LengthSqr() < ($P - $B).LengthSqr()
+          - pattern: ($P - $A).LengthSqr() <= ($P - $B).LengthSqr()
+          - pattern: (($P - $A).LengthSqr() <= ($P - $B).LengthSqr())
+          - pattern: float $X = ($P - $A).LengthSqr();

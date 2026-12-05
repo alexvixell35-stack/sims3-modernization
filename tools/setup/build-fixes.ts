@@ -1064,6 +1064,8 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
     <kElevTripLog value="False" />
     <kElevParked value="True" />
     <kElevParkedHousehold value="False" />
+    <kStairEnd value="False" />
+    <kStairEndHousehold value="True" />
     <kPoolShare value="False" />
     <kPoolShareHousehold value="False" />
     <kCrowdPort value="True" />
