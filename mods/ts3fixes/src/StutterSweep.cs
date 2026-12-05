@@ -43,7 +43,7 @@ namespace Ts3Fixes
             if (sSpotDeferred.Count >= 64) sSpotDeferred.Clear();
             sSpotDeferred[Sims3.SimIFace.Simulator.CurrentTask.Value] = true;
         }
-        // RouteBackoffHook.PlanFromPointAsyncBody: this task's A1 check had its START refused just now
+        // RouteBackoffHook.PlanFromPointAsync: this task's A1 check had its START refused just now
         static bool WdBusyDeferNow()
         {
             ulong task = Sims3.SimIFace.Simulator.CurrentTask.Value;
