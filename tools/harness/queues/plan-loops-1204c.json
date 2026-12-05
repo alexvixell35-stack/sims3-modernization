@@ -1,0 +1,240 @@
+{
+ "note": "plan-loops-1204c (2026-12-05, written + dry-run, NOT RUN): after plan-loops-1204b (5 PASS). Two changes in AutonomyFailCooldown.cs: (1) a mop or pet puddle follow-up that EA calls succeeded counts as a route failure whenever ExitReason.RouteFailed is set, with no look at the last plan (1204b SV natural: 494 household MopBurnt failed-plan lines, no MopBurnt cooldown; EA's DoRouteFailureBehavior plans a turn-to-face route after the failed plan and that plan succeeds); (2) for a household Sim the shared SocialInteractionA.Definition row is never recorded (1204b TBPRO: 925 offers refused, 6 of 9 household cooldowns were SocialInteractionA on a housemate; one Definition type for every social). Same build set game-copy/plan-loops-1204/ with the rebuilt ts3fixes.package (build-fixes.ts --tag plan-loops-1204c; the 1204b one kept as ts3fixes.package.pre-socialfix); ts3agent.package, ts3native.asi and ini unchanged. Jobs: the forced job, then 30 min natural SV and TBPRO, new seeds 27425-27427. est 1 h 35 min.",
+ "rewind": "auto",
+ "stopQueueOnFail": true,
+ "agentPackage": "game-copy/plan-loops-1204/ts3agent.package",
+ "jobs": [
+  {
+   "id": "sv-afc-hh-force",
+   "note": "[est 14 min] afc-hh-force: autonomyfailcooldownhh on, burnttilefloor and mopunreachable off, the failure window and the cooldown 2880 sim-minutes for this repro (AfcHhCheck window / len, test only), six MopBurntTiles pushes and the household's own picks. Pass = the household MopBurntTiles via MopBurnt cooldown line in the log, afchh_cooldowns >= 1, afchh_refused >= 1, afchh_errors 0.",
+   "asi": "game-copy/plan-loops-1204/ts3native.asi",
+   "iniBase": "game-copy/plan-loops-1204/ts3native.ini",
+   "fixesPackage": "game-copy/plan-loops-1204/ts3fixes.package",
+   "pinReason": "fix/plan-loops-1204 (main c72e8c62 + autonomyfailcooldownhh), never pushed; ts3native.asi + ini from game-copy/farstack4-1204/ (version 0.36.311-m1203m = main's native)",
+   "releaseDefaults": true,
+   "save": "Baseline-SV-Spring",
+   "gameArgs": [
+    "-disablestoryprogression"
+   ],
+   "minCounters": 1,
+   "shadowCheck": false,
+   "noiseCheck": false,
+   "scriptErrorsMax": 0,
+   "timeoutMin": 30,
+   "ini": {
+    "Interp.Depth128": 1,
+    "EaCrashFixes.FglStaleObject": 1
+   },
+   "run": {
+    "profile": {
+     "seed": 27425,
+     "minutes": 3,
+     "noSamplers": true,
+     "noProf": true,
+     "fixesReport": "afchh_,slot136",
+     "fixesRequire": "afchh_cooldowns>=1,afchh_refused>=1,afchh_errors<1",
+     "repros": [
+      {
+       "id": "afc-hh-force",
+       "minutes": 6
+      }
+     ]
+    }
+   },
+   "earlyGates": [
+    {
+     "afterSec": 120,
+     "counter": "fixes:afchh_errors",
+     "op": "<=",
+     "value": 0,
+     "why": "autonomyfailcooldown errors (must stay 0)"
+    }
+   ],
+   "logRequire": {
+    "^ts3native 0[.]36[.]311-m1203m ": 1,
+    "^ts3fixes: settings on: (.*, )?kAutonomyFailCooldown(, |$)": 1,
+    "^ts3fixes: routefail autonomyfailcooldown: .*, MopBurntTiles via MopBurnt on Sim 0x[0-9A-F]+: 2 failed routes within 2880 sim-minutes \\(last [A-Za-z]+\\), household, autonomous offers refused for 2880 sim-minutes$": 1
+   },
+   "logForbid": {
+    "^FAIL( |$)": 0
+   },
+   "scriptErrorsReport": [
+    "===== WishVariety (status|wish log)"
+   ]
+  },
+  {
+   "id": "sv-plan-loops-natural-30",
+   "note": "[est 40 min] 30 min SV natural play with autonomyfailcooldownhh on (afc-hh-natural), burnttilefloor and mopunreachable at their defaults (on). plan-loops-1204b: 250 household MopBurntTiles picks, 247 failed MopBurnt routes, no MopBurnt cooldown (the follow-up rule asked for a failed last plan; EA's route-fail turn plan succeeds). Pass = the household MopBurntTiles via MopBurnt cooldown line at the default 60 / 120 sim-minutes. Do not expect fewer MopBurnt lines: burnttilefloor learns each of the 80 tiles once per 7 sim-days, so the cooldown only spreads the tries out.",
+   "asi": "game-copy/plan-loops-1204/ts3native.asi",
+   "iniBase": "game-copy/plan-loops-1204/ts3native.ini",
+   "fixesPackage": "game-copy/plan-loops-1204/ts3fixes.package",
+   "pinReason": "fix/plan-loops-1204 (main c72e8c62 + autonomyfailcooldownhh), never pushed; ts3native.asi + ini from game-copy/farstack4-1204/ (version 0.36.311-m1203m = main's native)",
+   "releaseDefaults": true,
+   "save": "Baseline-SV-Spring",
+   "gameArgs": [
+    "-disablestoryprogression"
+   ],
+   "minCounters": 1,
+   "shadowCheck": false,
+   "noiseCheck": false,
+   "scriptErrorsMax": 0,
+   "timeoutMin": 45,
+   "ini": {
+    "Interp.Depth128": 1,
+    "EaCrashFixes.FglStaleObject": 1
+   },
+   "run": {
+    "profile": {
+     "seed": 27426,
+     "minutes": 30,
+     "noSamplers": true,
+     "fixesReport": "afchh_,slot136",
+     "fixesOn": "autonomyfailcooldownhh",
+     "fixesRequire": "afchh_errors<1",
+     "repro": "afc-hh-natural"
+    }
+   },
+   "earlyGates": [
+    {
+     "afterSec": 120,
+     "counter": "fixes:afchh_errors",
+     "op": "<=",
+     "value": 0,
+     "why": "autonomyfailcooldown errors (must stay 0)"
+    }
+   ],
+   "logRequire": {
+    "^ts3native 0[.]36[.]311-m1203m ": 1,
+    "^ts3fixes: settings on: (.*, )?kAutonomyFailCooldown(, |$)": 1,
+    "^ts3fixes: routefail autonomyfailcooldown: .*, MopBurntTiles via MopBurnt on Sim 0x[0-9A-F]+: 2 failed routes within 60 sim-minutes \\(last [A-Za-z]+\\), household, autonomous offers refused for 120 sim-minutes$": 1
+   },
+   "logForbid": {
+    "^FAIL( |$)": 0
+   },
+   "scriptErrorsReport": [
+    "===== WishVariety (status|wish log)"
+   ],
+   "scriptErrorsAllow": [
+    "^Destroyed Object Found: [\\w.]+$",
+    "^SimDescription Removed: ",
+    "^Out of World Object Found \\d+: [\\w.]+$",
+    "^Destroyed: [\\w.]+ \\(ID=0x[0-9a-f]+\\)$"
+   ],
+   "checkAt": {
+    "^ts3fixes: routefail autonomyfailcooldown: .*, MopBurntTiles via MopBurnt on Sim 0x[0-9A-F]+: 2 failed routes within 60 sim-minutes \\(last [A-Za-z]+\\), household, autonomous offers refused for 120 sim-minutes$": "end"
+   }
+  },
+  {
+   "id": "tbpro-plan-loops-natural-30",
+   "note": "[est 40 min] 30 min TBPRO natural play with autonomyfailcooldownhh on (afc-hh-natural). plan-loops-1204b: afchh_refused 925, 6 of the 9 household cooldowns were SocialInteractionA on a housemate. The shared SocialInteractionA.Definition row is no longer recorded for household Sims (a pet's PetBegForFood keeps its own row): pass = no household SocialInteractionA / B cooldown line; compare afchh_refused with 925 and the laundry routefail lines (67 in 1204b).",
+   "asi": "game-copy/plan-loops-1204/ts3native.asi",
+   "iniBase": "game-copy/plan-loops-1204/ts3native.ini",
+   "fixesPackage": "game-copy/plan-loops-1204/ts3fixes.package",
+   "pinReason": "fix/plan-loops-1204 (main c72e8c62 + autonomyfailcooldownhh), never pushed; ts3native.asi + ini from game-copy/farstack4-1204/ (version 0.36.311-m1203m = main's native)",
+   "releaseDefaults": true,
+   "save": "Baseline-TB-Pro-1115",
+   "gameArgs": [
+    "-disablestoryprogression"
+   ],
+   "minCounters": 1,
+   "shadowCheck": false,
+   "noiseCheck": false,
+   "scriptErrorsMax": 0,
+   "timeoutMin": 45,
+   "ini": {
+    "Interp.Depth128": 1,
+    "EaCrashFixes.FglStaleObject": 1
+   },
+   "run": {
+    "profile": {
+     "seed": 27427,
+     "minutes": 30,
+     "noSamplers": true,
+     "fixesReport": "afchh_,slot136",
+     "fixesOn": "autonomyfailcooldownhh",
+     "fixesRequire": "afchh_errors<1",
+     "repro": "afc-hh-natural"
+    }
+   },
+   "earlyGates": [
+    {
+     "afterSec": 120,
+     "counter": "fixes:afchh_errors",
+     "op": "<=",
+     "value": 0,
+     "why": "autonomyfailcooldown errors (must stay 0)"
+    }
+   ],
+   "logRequire": {
+    "^ts3native 0[.]36[.]311-m1203m ": 1,
+    "^ts3fixes: settings on: (.*, )?kAutonomyFailCooldown(, |$)": 1
+   },
+   "logForbid": {
+    "^FAIL( |$)": 0,
+    "^ts3fixes: routefail autonomyfailcooldown: .*, SocialInteraction[AB]( via [A-Za-z]+)? on Sim 0x[0-9A-F]+: .*, household, autonomous offers refused ": 0
+   },
+   "scriptErrorsReport": [
+    "===== WishVariety (status|wish log)"
+   ],
+   "scriptErrorsAllow": [
+    "^Destroyed Object Found: [\\w.]+$",
+    "^SimDescription Removed: ",
+    "^Out of World Object Found \\d+: [\\w.]+$",
+    "^Destroyed: [\\w.]+ \\(ID=0x[0-9a-f]+\\)$"
+   ]
+  }
+ ],
+ "regexCases": {
+  "^ts3native 0[.]36[.]311-m1203m ": {
+   "match": [
+    "ts3native 0.36.311-m1203m 2026-12-04 14:00:00"
+   ],
+   "noMatch": [
+    "ts3native 0.36.311-m1203mx 2026-12-04 14:00:00",
+    "ts3native 0.36.306-m1126b 2026-11-26 10:00:00"
+   ]
+  },
+  "^ts3fixes: settings on: (.*, )?kAutonomyFailCooldown(, |$)": {
+   "match": [
+    "ts3fixes: settings on: kGoHomeShortcut, kAutonomyFailCooldown, kShuffleboardBcast",
+    "ts3fixes: settings on: kAutonomyFailCooldown"
+   ],
+   "noMatch": [
+    "ts3fixes: settings on: kAutonomyFailCooldownHh, kShuffleboardBcast"
+   ]
+  },
+  "^ts3fixes: routefail autonomyfailcooldown: .*, MopBurntTiles via MopBurnt on Sim 0x[0-9A-F]+: 2 failed routes within 2880 sim-minutes \\(last [A-Za-z]+\\), household, autonomous offers refused for 2880 sim-minutes$": {
+   "match": [
+    "ts3fixes: routefail autonomyfailcooldown: Sim One, MopBurntTiles via MopBurnt on Sim 0x1F2E3D4C: 2 failed routes within 2880 sim-minutes (last FailedBecauseNoDestinationSpecified), household, autonomous offers refused for 2880 sim-minutes"
+   ],
+   "noMatch": [
+    "ts3fixes: routefail autonomyfailcooldown: Sim One, PetBegForFood on Sim 0x1F2E3D4C: 2 failed routes within 2880 sim-minutes (last RouteFailed), household, autonomous offers refused for 2880 sim-minutes",
+    "ts3fixes: routefail autonomyfailcooldown: Sim One, MopBurntTiles via MopBurnt on Sim 0x1F2E3D4C: 2 failed routes within 2880 sim-minutes (last FailedBecauseNoDestinationSpecified), household, autonomous offers refused for 120 sim-minutes",
+    "ts3fixes: routefail autonomyfailcooldown: Sim One, MopBurntTiles via MopBurnt on Sim 0x1F2E3D4C: 2 failed routes within 2880 sim-minutes (last RouteFailed), household, autonomous offers would be refused (household, switch off) for 2880 sim-minutes",
+    "ts3fixes: routefail autonomyfailcooldown: Sim One, MopBurntTiles via MopBurnt on Sim 0x1F2E3D4C: 2 failed routes within 2880 sim-minutes (last RouteFailed), autonomous offers refused for 2880 sim-minutes"
+   ]
+  },
+  "^ts3fixes: routefail autonomyfailcooldown: .*, MopBurntTiles via MopBurnt on Sim 0x[0-9A-F]+: 2 failed routes within 60 sim-minutes \\(last [A-Za-z]+\\), household, autonomous offers refused for 120 sim-minutes$": {
+   "match": [
+    "ts3fixes: routefail autonomyfailcooldown: Sim One, MopBurntTiles via MopBurnt on Sim 0x1F2E3D4C: 2 failed routes within 60 sim-minutes (last RouteFailed), household, autonomous offers refused for 120 sim-minutes"
+   ],
+   "noMatch": [
+    "ts3fixes: routefail autonomyfailcooldown: Sim One, PetBegForFood on Sim 0x1F2E3D4C: 2 failed routes within 60 sim-minutes (last RouteFailed), household, autonomous offers refused for 120 sim-minutes",
+    "ts3fixes: routefail autonomyfailcooldown: Sim One, MopBurntTiles via MopBurnt on Sim 0x1F2E3D4C: 2 failed routes within 2880 sim-minutes (last RouteFailed), household, autonomous offers refused for 2880 sim-minutes",
+    "ts3fixes: routefail autonomyfailcooldown: Sim One, MopBurntTiles via MopBurnt on Sim 0x1F2E3D4C: 2 failed routes within 60 sim-minutes (last RouteFailed), autonomous offers refused for 120 sim-minutes",
+    "ts3fixes: routefail autonomyfailcooldown: Sim One, MopBurntTiles via MopBurnt on Sim 0x1F2E3D4C: 2 failed routes within 60 sim-minutes (last RouteFailed), household, autonomous offers would be refused (household, switch off) for 120 sim-minutes"
+   ]
+  },
+  "^ts3fixes: routefail autonomyfailcooldown: .*, SocialInteraction[AB]( via [A-Za-z]+)? on Sim 0x[0-9A-F]+: .*, household, autonomous offers refused ": {
+   "match": [
+    "ts3fixes: routefail autonomyfailcooldown: Sim One, SocialInteractionA on Sim 0x1F2E3D4C: 2 failed routes within 60 sim-minutes (last RouteFailed), household, autonomous offers refused for 120 sim-minutes",
+    "ts3fixes: routefail autonomyfailcooldown: Sim One, SocialInteractionA via SocialInteractionB on Sim 0x1F2E3D4C: failed routes on 3 different targets within 60 sim-minutes (last RouteFailed), household, autonomous offers refused on all targets for 120 sim-minutes"
+   ],
+   "noMatch": [
+    "ts3fixes: routefail autonomyfailcooldown: Sim One, SocialInteractionA on Sim 0x1F2E3D4C: 2 failed routes within 60 sim-minutes (last RouteFailed), autonomous offers refused for 120 sim-minutes",
+    "ts3fixes: routefail autonomyfailcooldown: Sim One, DoLaundry on WashingMachineCheap 0x1F2E3D4C: 2 failed routes within 60 sim-minutes (last RouteFailed), household, autonomous offers refused for 120 sim-minutes",
+    "ts3fixes: routefail autonomyfailcooldown: Sim One, AutonomousSplashInPuddleEx via SplashInPuddle on Sim 0x1F2E3D4C: 2 failed routes within 60 sim-minutes (last RouteFailed), household, autonomous offers refused for 120 sim-minutes"
+   ]
+  }
+ }
+}
