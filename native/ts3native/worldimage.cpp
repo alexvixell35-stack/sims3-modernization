@@ -57,9 +57,9 @@ static bool ApplyWorldImage(const wchar_t* ini) {
     if (!GetPrivateProfileIntW(L"WorldImage", L"Enabled", 0, ini)) { Log("world image disabled (Enabled=0)"); return false; }
     wchar_t w[MAX_PATH];
     GetPrivateProfileStringW(L"WorldImage", L"OutDir", L"", w, MAX_PATH, ini);
-    WideCharToMultiByte(CP_ACP, 0, w, -1, g_wiDir, MAX_PATH, NULL, NULL);
+    WToA(CP_ACP, w, g_wiDir);
     GetPrivateProfileStringW(L"WorldImage", L"Helper", L"", w, MAX_PATH, ini);
-    WideCharToMultiByte(CP_ACP, 0, w, -1, g_wiHelper, MAX_PATH, NULL, NULL);
+    WToA(CP_ACP, w, g_wiHelper);
     if (!g_wiHelper[0]) {
         HMODULE self = NULL;
         GetModuleHandleExA(GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS | GET_MODULE_HANDLE_EX_FLAG_UNCHANGED_REFCOUNT, (LPCSTR)&ApplyWorldImage, &self);

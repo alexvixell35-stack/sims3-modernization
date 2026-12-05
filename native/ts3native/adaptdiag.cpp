@@ -144,7 +144,7 @@ static void AdOverlay(wchar_t* ini) {
     int ne = 0;
     for (const wchar_t* p = sec; p < sec + got && *p && ne < 24; p += wcslen(p) + 1) {
         char a[96];
-        WideCharToMultiByte(CP_ACP, 0, p, -1, a, sizeof(a), NULL, NULL);
+        if (!WToA(CP_ACP, p, a)) continue;  // docs/942 §5: a line over 95 bytes was an unterminated buffer here
         if (!_strnicmp(a, "Rule=", 5)) continue;
         SCpy(ent[ne++], a);
     }
@@ -409,7 +409,7 @@ static void AdAvNames(char* out, size_t cap) {  // AV / indexer processes presen
     PROCESSENTRY32W pe = {sizeof(pe)};
     for (BOOL ok = Process32FirstW(snap, &pe); ok; ok = Process32NextW(snap, &pe)) {
         char a[MAX_PATH];
-        WideCharToMultiByte(CP_ACP, 0, pe.szExeFile, -1, a, sizeof(a), NULL, NULL);
+        WToA(CP_ACP, pe.szExeFile, a);
         for (size_t i = 0; i < sizeof(kAdAv) / sizeof(kAdAv[0]); i++) if (!seen[i] && !_stricmp(a, kAdAv[i])) seen[i] = true;
     }
     CloseHandle(snap);
@@ -879,9 +879,9 @@ static bool ApplyAdaptDiag(const wchar_t* ini) {
     if (g_adInduceMs || g_adInduceErr) Log("adaptdiag: KIT TEST: InduceHitchMs=%ld InduceAfterS=%ld InduceScriptErrors=%ld (induced symptoms, never in a player kit)", g_adInduceMs, g_adInduceAfterS, g_adInduceErr);
     g_adBench = GetPrivateProfileIntW(L"Session", L"Benchmark", 0, g_adState) ? 1 : 0;
     wchar_t t[48];
-    GetPrivateProfileStringW(L"Session", L"Arm", L"", t, 20, g_adState), WideCharToMultiByte(CP_ACP, 0, t, -1, g_adArm, sizeof(g_adArm), NULL, NULL);
-    GetPrivateProfileStringW(L"Session", L"BenchmarkName", L"", t, 44, g_adState), WideCharToMultiByte(CP_ACP, 0, t, -1, g_adBenchName, sizeof(g_adBenchName), NULL, NULL);
-    GetPrivateProfileStringW(L"Session", L"BenchmarkRun", L"", t, 44, g_adState), WideCharToMultiByte(CP_ACP, 0, t, -1, g_adBenchRun, sizeof(g_adBenchRun), NULL, NULL);
+    GetPrivateProfileStringW(L"Session", L"Arm", L"", t, 20, g_adState), WToA(CP_ACP, t, g_adArm);
+    GetPrivateProfileStringW(L"Session", L"BenchmarkName", L"", t, 44, g_adState), WToA(CP_ACP, t, g_adBenchName);
+    GetPrivateProfileStringW(L"Session", L"BenchmarkRun", L"", t, 44, g_adState), WToA(CP_ACP, t, g_adBenchRun);
     for (char* p = g_adArm; *p; p++) if (*p == ',') *p = '_';
     g_adDeferred = g_adBench || g_adArm[0];
     InitializeCriticalSection(&g_adRepCs);

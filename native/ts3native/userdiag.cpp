@@ -240,7 +240,22 @@ static u64 UdPrivateUsage() {
     return pc.PrivateUsage;
 }
 static void MdAfterSample(const char* what, const char* ev, const UdMemStat& s, u64 privUsage);  // memdiag.cpp
+// docs/942 §4: one sample at a time. The memory worker samples, and a [MemDiag] mark (MdMark, the sim thread's "mem: "
+// text) samples inline; the [MemDiag] lines after it share static tables (RcCensus' type table and g_rgObj / g_rgN, the
+// holder keys), so two at once could index past g_rgObj. The mark now waits for the worker's walk (both test-only lines).
+static SRWLOCK g_udSampleLock = SRWLOCK_INIT;
+static void UdMemSampleRun(const char* what, const char* ev);
 static void UdMemSample(const char* what, const char* ev = NULL) {
+    AcquireSRWLockExclusive(&g_udSampleLock);
+    __try { UdMemSampleRun(what, ev); } __finally { ReleaseSRWLockExclusive(&g_udSampleLock); }
+}
+// at exit: ExitProcess ended the worker first, possibly inside a sample with the lock held; the walk runs either way
+static void UdMemSampleAtExit(const char* what) {
+    const bool own = TryAcquireSRWLockExclusive(&g_udSampleLock) != 0;
+    UdMemSampleRun(what, NULL);
+    if (own) ReleaseSRWLockExclusive(&g_udSampleLock);
+}
+static void UdMemSampleRun(const char* what, const char* ev) {
     UdMemStat s;
     u64 top;
     const LONG us = UdMemWalk(s, &top);
@@ -1017,7 +1032,7 @@ static bool ApplyUserDiag(const wchar_t* ini) {
 static void UdExit() {  // DLL_PROCESS_DETACH (normal quit)
     if (!g_udOn) return;
     Log("diag: exit after %lu min, %ld saves, %ld world loads", (GetTickCount() - g_udT0) / 60000, g_udSaves, g_udWorlds);
-    UdMemSample("diag: memory at exit");  // inline: the worker is gone (ExitProcess ends other threads before DLL_PROCESS_DETACH)
+    UdMemSampleAtExit("diag: memory at exit");  // inline: the worker is gone (ExitProcess ends other threads before DLL_PROCESS_DETACH)
 }
 
 static void UdInfoDir(const unsigned char* info) {  // SaveInfoHook: <Saves>\<name>.sims3 from info+0x430 (as SaveJobPaths)

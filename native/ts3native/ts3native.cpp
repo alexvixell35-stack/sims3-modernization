@@ -157,6 +157,18 @@ static errno_t SCat(char* d, size_t cap, const char* s) {
     return strncat_s(d, cap, s ? s : "", _TRUNCATE);
 }
 template <size_t N> static errno_t SCat(char (&d)[N], const char* s) { return SCat(d, N, s); }
+// docs/942 §5: wide to narrow text into a fixed buffer. WideCharToMultiByte fails on a text that does not fit (a long ini
+// line, a long exe name, a DBCS code page) and may leave the buffer written to its end with no terminator, which the next
+// strcmp / %s read past. Here a failure leaves "" (like WCpy: these are paths and keys, never a cut one); returns the
+// CRT's count (bytes with the terminator) or 0.
+static int WToA(UINT cp, const wchar_t* w, char* d, int cap) {
+    if (!d || cap <= 0) return 0;
+    d[0] = 0;
+    const int n = w ? WideCharToMultiByte(cp, 0, w, -1, d, cap, NULL, NULL) : 0;
+    if (!n) d[0] = 0;
+    return n;
+}
+template <size_t N> static int WToA(UINT cp, const wchar_t* w, char (&d)[N]) { return WToA(cp, w, d, (int)N); }
 static errno_t WCpy(wchar_t* d, size_t cap, const wchar_t* s) {
     if (!d || !cap) return EINVAL;
     const size_t n = s ? wcslen(s) : 0;
