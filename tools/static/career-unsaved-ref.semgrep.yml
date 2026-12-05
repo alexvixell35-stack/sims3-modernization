@@ -1,0 +1,24 @@
+rules:
+  - id: unsaved-ref-nulled-restored-only-on-load
+    languages: [csharp]
+    severity: WARNING
+    message: >
+      An unsaved field ([Persistable(false)]) that the class restores in its load fixup is set to null by another
+      method at run time. If the object lives on after that method (a manager cancelled when its Sim stops being
+      selectable, a cleanup that is not the end of the object), the reference stays lost until the next load
+      (docs/963: CareerEventManager.SureShotEvent). Check who else re-sets it before reading it as a bug.
+    patterns:
+      - pattern-inside: |
+          class $C { ... [Persistable(false)] $T $F; ... }
+      - pattern-either:
+          - pattern-inside: |
+              class $C { ... $R OnLoadFixup(...) { ... $F = $X; ... } ... }
+          - pattern-inside: |
+              class $C { ... $R PersistPostLoad(...) { ... $F = $X; ... } ... }
+      - pattern: $F = null;
+      - pattern-not-inside: |
+          $R OnLoadFixup(...) { ... }
+      - pattern-not-inside: |
+          $R PersistPostLoad(...) { ... }
+      - pattern-not-inside: |
+          $R Dispose(...) { ... }

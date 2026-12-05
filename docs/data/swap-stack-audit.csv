@@ -1587,3 +1587,6 @@ SsrShowHook.CleanupHook,sSsrShow,Cleanup,ShowStageRelease.cs,CleanupOrig,?,not f
 SsrDjHook.CleanupHook,sSsrDj,Cleanup,ShowStageRelease.cs,CleanupOrig,?,not found in the index: sSsrDj::Cleanup (ShowStage.PerformTheShowAsDJ.Cleanup),ShowStageRelease,"keep, stub remap (SavedStacks.cs)"
 SdnCallHook.FinishedHook,Phone+CallToTakeUnpaidTimeOff,OnCallFinished,SickDayNoLoc.cs,FinishedOrig,yes,,SickDayNoLoc,"keep, stub remap (SavedStacks.cs)"
 SdnEndHook.EndHook,Occupation,RegularWorkDayEndAlarmHandler,SickDayNoLoc.cs,EndOrig,yes,,SickDayNoLoc,"keep, stub remap (SavedStacks.cs)"
+CmRideHook.Hook,CarpoolManager.GetInCarpool,Run,CarpoolMiss.cs,Orig,yes,CarpoolManager+GetInCarpool::Run > InteractionInstance::RunInteraction > Harvester+Harvest::Cleanup > StateMachineClient::RequestState,CarpoolMiss,"keep, stub remap (SavedStacks.cs)"
+CmDriveHook.Hook,Sims3.Gameplay.Objects.Vehicles.CarpoolManager+CarpoolData+DoCarpoolPickupAndDropoff,Run,CarpoolMiss.cs,Orig,yes,CarpoolManager+CarpoolData+DoCarpoolPickupAndDropoff::Run > Simulator::Sleep,CarpoolMiss,"keep, stub remap (SavedStacks.cs)"
+SskHook.Hook,CareerEventManager,CancelAllActiveEvents,SureShotKeep.cs,Orig,yes,CareerEventManager::CancelAllActiveEvents > GameObject::RemoveAlarm > .. 5 .. > StateMachineClient::RequestState,SureShotKeep,"keep, stub remap (SavedStacks.cs)"

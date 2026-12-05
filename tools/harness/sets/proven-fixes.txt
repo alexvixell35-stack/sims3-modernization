@@ -295,3 +295,5 @@ owidlehome
 #   showstagerelease showstagereleasehh npcshowautonomy npcshowautonomyhh
 # docs/968 sickdaynolochh (post/acareer-1204), default off, built from code, not yet run in game (exempt from forced repro, see fix-repro-check):
 #   sickdaynolochh
+# contributor branch post/career-1204 carpoolmisshh, sureshotkeep (docs/962, docs/963): built from code + log evidence, not yet run in game:
+#   carpoolmisshh sureshotkeep

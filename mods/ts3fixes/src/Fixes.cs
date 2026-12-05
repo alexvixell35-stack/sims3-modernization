@@ -590,6 +590,8 @@ namespace Ts3Fixes
             ApplyUnseenOutfitNoSpin();  // docs/809, ON 2026-11-20, needs unseenoutfitdefer (UnseenOutfitNoSpin.cs)
             ApplyInstProbe();  // docs/325, measurement only, off (InstProbe.cs); last: its Instantiate hooks wrap the others
             ApplyFarSim();  // docs/345 far-Sim shadow (FarSimShadow.cs), off; no hooks, a world-load handler only
+            ApplyCarpoolMiss();   // docs/962 (CarpoolMiss.cs): carpoolmisshh, off by default; installed only when the package has it True; swaps CarpoolManager.GetInCarpool.Run and CarpoolData.DoCarpoolPickupAndDropoff.Run
+            ApplySureShotKeep();  // docs/963 (SureShotKeep.cs): sureshotkeep, off by default; installed only when the package has it True; swaps CareerEventManager.CancelAllActiveEvents
             ApplyCleanDefer();    // docs/686 §45 (CleanDefer.cs): cleandefer / cleandeferhh / cleandeferlog, off by default; swaps Toilet.Clean.Run
             ApplyBalloonDepth();  // docs/970 �6 (BalloonDepth.cs): balloondepth, off by default; swaps IdleManager.ChooseBalloon
             ApplyFollowVeh();     // docs/886 (FollowVeh.cs): followveh / followvehhh, off by default; swaps SimRoutingComponent.DoRouteWithFollowers
@@ -2017,6 +2019,9 @@ namespace Ts3Fixes
         // [7010-7017] npcshowautonomy (ShowtimeLogic.cs, docs/973 3): remembered / released / would (off) / EA released / household left / gone / not identified / errors.
         // [6960-6965] sickdaynolochh (SickDayNoLoc.cs, docs/968): sick calls finished by the hook / of those fake / day ends handled / caught /
         // EA flags moved at world load / errors; 6966-6999 spare (post/acareer-1204).
+        // [6920-6928] carpoolmisshh (CarpoolMiss.cs, docs/962): work pushed after a failed ride / would / chosen exit / not work / riders after no car /
+        // cars that never arrived / alarm set / queue refused / errors; 6929 spare. [6930-6932] sureshotkeep (SureShotKeep.cs, docs/963): restored / would /
+        // errors; 6933-6959 spare (block 6920-6959 given to branch post/career-1204).
         const int kCounterSlots = 7040;  // 7000-7039 post/epcareer-1204 (docs/973; 7007-7009, 7018-7039 spare); 5220-5227 rhimportcache (#819, docs/692); 5310-5319 dnpsubjzero (#832, docs/695); 5124-5127, 5140-5141 owresethidden (#806, below 5260), 5128-5139 rhexitshare (#805); 5260: followveh 5250-5259 (post/followveh-1202); 4960 from #752 (nextplan 4940-4959); 5110: doorseat 4980-4999, sinkfree 5000-5019 and 5080-5089, seatclash 5020-5039, fridgeshare 5040-5059, mopclaim 5060-5079, familybath 5090-5099, cleandefer 5100-5109 (other branches)
         // [5090-5099] familybath (FamilyBath.cs, docs/686 §44; reserved 2026-11-27): household members let in / would / joined Sim accepted /
         // modest / not family / door locked by the player / let in on screen / errors / lines / planner asks answered open.
@@ -2352,6 +2357,8 @@ namespace Ts3Fixes
                 case "visitwalkfinish": return false;  // unseen NPC still walking to a visit after 60 sim-min finishes at the lot (UnseenVisitTrip.cs, docs/584 §1)
                 case "autlastsearch": return false;  // log only: each Sim's last autonomy search and its result, for the census (AutLive.cs, docs/584 §4)
                 case "spotwaitattr": return false;  // log only (docs/641): slow lot-edge check waits split frame-bound vs job-bound (SpotWaitAttr.cs)
+                case "carpoolmisshh": return Instantiator.kCarpoolMissHh;  // CarpoolMiss.cs (docs/962): a household Sim whose carpool or school bus ride failed, or whose car never came, still gets the work push, off
+                case "sureshotkeep": return Instantiator.kSureShotKeep;  // SureShotKeep.cs (docs/963): the career sure-shot event survives a loss of selectability, off
                 case "actdelay": return Instantiator.kActDelay;  // ActDelay.cs (docs/684): read-only probe of the time from queued to acting, off
                 case "ufplansplit": return false;  // log only: where a slow unseen-fallback plan's wall time goes (UnseenFallback.cs)
                 case "balloondepth": return Instantiator.kBalloonDepth;  // BalloonDepth.cs (docs/970 �6): a depth error in an idle's thought-balloon pick gives no balloon instead of a Sim reset, every Sim, off
