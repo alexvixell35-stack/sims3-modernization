@@ -265,3 +265,5 @@ owidlehome
 #   siteatchair siteatchairhh napseat napseathh tileguard tileguardhh resetcleanuplog
 # sweep2 (docs/974), default off, built from code + logs, not yet run in game:
 #   boatgone boatgonehh
+# rslot (docs/981), default off, not proven yet (built from code + logs, not yet run in game):
+#   rslotfull rslotfullhh rslotclaim rslotclaimhh rslotnear rslotnearhh rslotlist rslotlisthh rslothide rslothidehh rslotdust rslotdusthh rslotlog

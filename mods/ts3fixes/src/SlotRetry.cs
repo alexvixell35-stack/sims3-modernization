@@ -104,8 +104,20 @@ namespace Ts3Fixes
                 Vector3 from = s.Position;
                 if (on) s.PlayRouteFailFrequency = Sim.RouteFailFrequency.NeverPlayRouteFail;
                 bool ok;
-                try { ok = SlotsOrig(destObj, slotNames, preferredSlot, out chosenSlotIndex, ignorePetFacingTest, objectToIgnoreForRoute); }
-                finally { if (on) s.PlayRouteFailFrequency = freq; }
+                Slot[] use = RslListUse(s, destObj, slotNames, preferredSlot);  // rslotlist (RouteSlot.cs, docs/981), off by default
+                if (use != slotNames) s.PlayRouteFailFrequency = Sim.RouteFailFrequency.NeverPlayRouteFail;
+                try { ok = SlotsOrig(destObj, use, preferredSlot, out chosenSlotIndex, ignorePetFacingTest, objectToIgnoreForRoute); }
+                finally { if (on || use != slotNames) s.PlayRouteFailFrequency = freq; }
+                chosenSlotIndex = RslListIndex(use, slotNames, chosenSlotIndex);
+                bool rslHad = !ok && use != slotNames && BuFlat(from, s.Position) < SlotRetryCore.kMoved && s.HasExitReason(ExitReason.RouteFailed);
+                if (rslHad) { s.RemoveExitReason(ExitReason.RouteFailed); if (s.HasExitReason()) { s.AddExitReason(ExitReason.RouteFailed); rslHad = false; } }
+                if (rslHad)
+                {
+                    PatchCounters()[kRslListFallback]++;  // the claimed slots were the only way: plan the whole list (EA's answer)
+                    if (on) s.PlayRouteFailFrequency = Sim.RouteFailFrequency.NeverPlayRouteFail;
+                    try { ok = SlotsOrig(destObj, slotNames, preferredSlot, out chosenSlotIndex, ignorePetFacingTest, objectToIgnoreForRoute); }
+                    finally { if (on) s.PlayRouteFailFrequency = freq; }
+                }
                 if (ok) return true;
                 Slot[] left = slotNames;
                 string head = "";
@@ -160,6 +172,9 @@ namespace Ts3Fixes
             public bool PartsHook(List<PartData> parts, PartData preferredPart, bool ignoreSlotObstruction, out Slot slotRoutedTo, out PartData partRoutedTo, out bool reachedObject)
             {
                 Sim s = OwnerSim;
+                bool full;
+                if (RslPartsPre(s, parts, ref preferredPart, out full))  // rslotfull / rslotnear (RouteSlot.cs, docs/981), off by default
+                { slotRoutedTo = Slot.None; partRoutedTo = null; reachedObject = false; return full; }
                 if (s == null || sSlrBusy || parts == null || parts.Count == 0 || !SlrHuman(s) || Simulator.CurrentTask != s.ObjectId)
                     return PartsOrig(parts, preferredPart, ignoreSlotObstruction, out slotRoutedTo, out partRoutedTo, out reachedObject);
                 bool on = ShortcutOn("slotretry");

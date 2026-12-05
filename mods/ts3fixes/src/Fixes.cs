@@ -640,6 +640,7 @@ namespace Ts3Fixes
             ApplySocialReach();        // docs/686 §17 (SocialReach.cs): socialreach / socialreachhh, off by default (counts either way); its DoRoute step is in ApplyBlockedUse's hook, as unstuck's (§18, Unstuck.cs)
             ApplyWooHooSnap();         // docs/686 §20 (WooHooSnap.cs): woohoosnap / woohoosnaphh, pairsnap / pairsnaphh, off by default; their steps are in ApplyBlockedUse's, ApplySocialReach's and ApplyShowerShare's hooks
             ApplySlotRetry();          // docs/686 §24 (SlotRetry.cs): slotretry, off by default (counts either way); swaps RoutingComponent.RouteToSlot (Slot[] core) and SimRoutingComponent.RouteToUnusedPart
+            ApplyRouteSlot();          // docs/981 (RouteSlot.cs): rslotfull / rslotclaim / rslotnear + hh, off by default (counts either way); swaps SimRoutingComponent.PlanToUnusedPart; its RouteToUnusedPart step is in ApplySlotRetry's hook
             ApplyFacilityPlan();       // docs/686 §36 (FacilityPlan.cs): facilityplan / facilityquick / facilitychain and their household switches, off by default (counts either way); swaps GameObject.GetInUseAutonomyMultiplier, InteractionInstance.Begin/EndCommodityUpdates; its wait step is in ApplyLineSwitch's hook
             ApplyDoorSeat();           // docs/686 §39 (DoorSeat.cs): doorseat / doorseathh / seatreach / seatreachhh / seatsnap, ON by default (counts either way); swaps ChairDining.CanScootBack / CanEnableFeetFootprint, ChairBarStool.CanScootBack
             ApplyDoorAdjJig();         // docs/914 �5 (DoorAdjJig.cs): dooradjjig / dooradjjighh, off by default (counts either way); swaps World.TestObjectPlacement (2 overloads), Umbrella.RouteToUpgradeJig, SocialJigTwoPersonHorseKick.PlaceJig
@@ -1865,6 +1866,11 @@ namespace Ts3Fixes
         // spot, pet or rider, a social's own route, walk up cancelled) / snaps after a walk up / snap outs (both rules) / errors; paired socials:
         // failed placements, plans and walks / would, off / exempt (household without pairsnaphh) / placed (snap, turn, jig slot, plan through
         // objects) / kept (too far, other level, sitting, still walking, no spot) / errors.
+        // [6580-6611] rslot (RouteSlot.cs, docs/981): full: cases / no walk / would / directed kept / exempt; claim [6590-6597]: plans whose claim
+        // answer differs / own walk / other piece's walker / missed walker / fixed / would / exempt / weight moved; near [6600-6605]: bed preferences /
+        // dropped / would / directed kept / kept / exempt; errors [6610], lines [6611].
+        // rslot list [6612-6617]: lists with a claimed slot / filtered / would / exempt / full list after a failed filtered plan / every slot claimed;
+        // hide [6700-6705]: cases / one plan / would / exempt / no part reachable / reached part taken; dust [6710-6713]: cases / nearest / would / exempt.
         // [4602-4609] slotretry (SlotRetry.cs, docs/686 §24): retried cases / worked on retry 1 / on retry 2 / retries failed / would, off / kept /
         // errors / retried cases at parts (seats, beds).
         // [4640-4641] unseenboatgenboat (UnseenBoat.cs UbOwnsBoat, docs/851 §7): generated NPC boats in the NPC's own inventory not counted as its own boat / errors. Moved from the combo branch's 4060-4061, which main uses.
@@ -1981,7 +1987,7 @@ namespace Ts3Fixes
         // [6420-6426] sibhits (SibHits.cs, docs/967): tv earlier disc listener removed / household TV skipped (hh off) / errors, fryer other-target
         // event skipped / household skipped (hh off) / errors, lineswitchaio future-bath waits tracked,
         // weatherstonestuck stones freed / household skipped / errors, fertilitybuff granted / removed at own offspring / had it / errors / records dropped; 6435-6459 spare
-        const int kCounterSlots = 6580;  // 6540-6579 simblockmemo / simdetour (post/rcong-1204, docs/977); 5220-5227 rhimportcache (#819, docs/692); 5310-5319 dnpsubjzero (#832, docs/695); 5124-5127, 5140-5141 owresethidden (#806, below 5260), 5128-5139 rhexitshare (#805); 5260: followveh 5250-5259 (post/followveh-1202); 4960 from #752 (nextplan 4940-4959); 5110: doorseat 4980-4999, sinkfree 5000-5019 and 5080-5089, seatclash 5020-5039, fridgeshare 5040-5059, mopclaim 5060-5079, familybath 5090-5099, cleandefer 5100-5109 (other branches)
+        const int kCounterSlots = 6720;  // 6580-6619 and 6700-6719 rslot (post/rslot-1204, docs/981); 5220-5227 rhimportcache (#819, docs/692); 5310-5319 dnpsubjzero (#832, docs/695); 5124-5127, 5140-5141 owresethidden (#806, below 5260), 5128-5139 rhexitshare (#805); 5260: followveh 5250-5259 (post/followveh-1202); 4960 from #752 (nextplan 4940-4959); 5110: doorseat 4980-4999, sinkfree 5000-5019 and 5080-5089, seatclash 5020-5039, fridgeshare 5040-5059, mopclaim 5060-5079, familybath 5090-5099, cleandefer 5100-5109 (other branches)
         // [5090-5099] familybath (FamilyBath.cs, docs/686 §44; reserved 2026-11-27): household members let in / would / joined Sim accepted /
         // modest / not family / door locked by the player / let in on screen / errors / lines / planner asks answered open.
         // [4590-4595] readwalk (ReadWalk.cs, docs/686 §22): walks to the sit slot instead of the 3-5 m walk / while the child gets in / would, off /
@@ -3202,6 +3208,19 @@ namespace Ts3Fixes
                 case "pairsnaplog": return Instantiator.kPairSnapLog;  // WooHooSnap.cs (docs/686 §20): one line per act, off
                 case "slotretry": return Instantiator.kSlotRetry;  // SlotRetry.cs (docs/686 §24): a failed walk to an object's slot list or seats is retried quietly, every human Sim, ON (2026-11-28 import)
                 case "slotretrylog": return Instantiator.kSlotRetryLog;  // SlotRetry.cs (docs/686 §24): one line per case, off
+                case "rslotfull": return Instantiator.kRslotFull;  // RouteSlot.cs (docs/981), off
+                case "rslotfullhh": return Instantiator.kRslotFullHh;  // RouteSlot.cs (docs/981), off
+                case "rslotclaim": return Instantiator.kRslotClaim;  // RouteSlot.cs (docs/981), off
+                case "rslotclaimhh": return Instantiator.kRslotClaimHh;  // RouteSlot.cs (docs/981), off
+                case "rslotnear": return Instantiator.kRslotNear;  // RouteSlot.cs (docs/981), off
+                case "rslotnearhh": return Instantiator.kRslotNearHh;  // RouteSlot.cs (docs/981), off
+                case "rslotlist": return Instantiator.kRslotList;  // RouteSlot.cs (docs/981), off
+                case "rslotlisthh": return Instantiator.kRslotListHh;  // RouteSlot.cs (docs/981), off
+                case "rslothide": return Instantiator.kRslotHide;  // RouteSlot.cs (docs/981), off
+                case "rslothidehh": return Instantiator.kRslotHideHh;  // RouteSlot.cs (docs/981), off
+                case "rslotdust": return Instantiator.kRslotDust;  // RouteSlot.cs (docs/981), off
+                case "rslotdusthh": return Instantiator.kRslotDustHh;  // RouteSlot.cs (docs/981), off
+                case "rslotlog": return Instantiator.kRslotLog;  // RouteSlot.cs (docs/981), off
                 case "queuewake": return Instantiator.kQueueWake;  // QueueWake.cs (docs/686 §23): the first entry of an idle household or selected Sim wakes its loop at once, ON (2026-11-29 decision)
                 case "idlegaplog": return Instantiator.kIdleGapLog;  // IdleGap.cs (docs/935): household dead-time census, off
                 case "linewake": return Instantiator.kLineWake;  // LineWake.cs (docs/935): an NPC in an object's line steps up when the Sim before it leaves, off

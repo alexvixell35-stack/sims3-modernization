@@ -213,6 +213,7 @@ const LOCAL_ONLY: Record<string, { why: string; needs?: string }> = {
   'tools/selftest/fridgeshare/run.ts': CSC,
   'tools/selftest/woohoosnap/run.ts': CSC,
   'tools/selftest/slotretry/run.ts': CSC,
+  'tools/selftest/rslot/run.ts': CSC,
   'tools/selftest/queuewake/run.ts': CSC,
   'tools/selftest/idlegap/run.ts': CSC,
   'tools/selftest/partnerpull/run.ts': CSC,
