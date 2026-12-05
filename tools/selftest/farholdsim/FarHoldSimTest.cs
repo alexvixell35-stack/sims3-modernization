@@ -5,7 +5,7 @@
 // same tick and in the same order as a run with no hold (no freeze); (2) no alarm fires while its owner is held; (3) a
 // cleared clone does not wake (re-timed later), a re-timed earlier alarm wakes at its new tick; (4) the walk never takes a
 // node out (heap size unchanged), so a save sees every timer; (5) the walk visits exactly the due nodes; (6) FarHoldSim's
-// answers (off, shadow, not ready, player, owner conflict). Mutation case: a walk that reads only the heap head (a held
+// answers (off, shadow, not ready, player, owner conflict); (7) the save check's verdict (SaveWhy). Mutation case: a walk that reads only the heap head (a held
 // timer behind a due timer of another owner) must be caught by checks (2).
 using System;
 using System.Collections.Generic;
@@ -192,6 +192,19 @@ static class FarHoldSimTest
             mutantHeld += mu.FiredHeld;
         }
         Check(mutantHeld > 0, "mutation case: the head-only walk fired no held timer in 40 towns (the checks would not catch it)");
+
+        // (7) the save check's verdict: EA's own add on a running clock is not a hold defect, a taken-out timer always is
+        Check(C.SaveWhy(true, true, 5, 5, 5, 5, 0, 0, 1) == null, "save: on arm, counts kept, clock stopped must pass");
+        Check(C.SaveWhy(false, false, 4, 4, 4, 4, 0, 0, 0) == null, "save: off arm, hold refused, counts kept must pass");
+        string run = C.SaveWhy(true, true, 5, 5, 6, 6, 0, 1, 1) ?? "";  // 2026-12-04 farstack4b-1204: 5 -> 6 in both, clock running
+        Check(run.Contains("clock moved") && !run.Contains("taken out"), "save: an EA add on a running clock must fail as a moved clock, got: " + run);
+        Check((C.SaveWhy(true, true, 5, 5, 6, 6, 0, 0, 1) ?? "").Contains("across the save"), "save: a count change with the clock stopped must fail");
+        Check((C.SaveWhy(true, true, 5, 5, 4, 5, 0, 0, 1) ?? "").Contains("taken out"), "save: a timer in the table and not in the queue must fail as taken out");
+        Check((C.SaveWhy(true, true, 4, 5, 4, 5, 0, 99, 1) ?? "").Contains("taken out"), "save: taken out wins over a moved clock");
+        Check((C.SaveWhy(true, false, 5, 5, 5, 5, 0, 0, 1) ?? "").Contains("refused"), "save: on arm with the hold refused must fail");
+        Check((C.SaveWhy(false, true, 5, 5, 5, 5, 0, 0, 0) ?? "").Contains("farhold off"), "save: off arm with the hold accepted must fail");
+        Check((C.SaveWhy(true, true, 5, 5, 5, 5, 1, 0, 1) ?? "").Contains("parked"), "save: a parked Sim must fail");
+        Check((C.SaveWhy(true, true, 5, 5, 5, 5, 0, 0, 0) ?? "").Contains("no save"), "save: on arm with no save in between must fail (hollow)");
 
         Console.WriteLine(fails == 0 ? "farholdsim selftest: PASS (mutant fired " + mutantHeld + " held timers, caught)" : "farholdsim selftest: " + fails + " FAIL");
         Environment.Exit(fails == 0 ? 0 : 1);
