@@ -45,6 +45,15 @@ export function checkRequireDelta(s: string, start: Record<string, unknown> | nu
   return fails;
 }
 
+// The delta rules whose counter the start reading lacks: checkRequireDelta FAILs them at the end whatever the run does, so
+// profile-world stops at once (plan-loops-1204d, 2026-12-05: slot6184, never exported by the agent, read "missing" after a
+// 37 min profile). [] without a start reading (the end check reports that).
+export function missingAtStart(s: string, start: Record<string, unknown> | null | undefined): string[] {
+  if (!start) return [];
+  return parseRequire(s).filter(r => !(r.abs || r.name.startsWith('@') || /_ready$/.test(r.name))).map(r => r.name)
+    .filter(n => typeof (start[n] ?? start[n.replace(/\.(\d+)$/, '_$1')]) !== 'number');
+}
+
 // Failed rules as text; [] = all hold. A counter missing from the answer fails (old agent or wrong name).
 export function checkRequire(s: string, answer: Record<string, unknown> | null | undefined): string[] {
   const fails: string[] = [];
@@ -165,6 +174,8 @@ if (import.meta.url === `file:///${process.argv[1]?.replace(/\\/g, '/').replace(
   assert.deepEqual(checkRequireDelta('a>=1,b<5000', { a: 5, b: 1 }, { a: 7, b: 4000 }), []);
   assert.match(checkRequireDelta('a>=1', null, { a: 7 })[0], /UNKNOWN, no start reading/);
   assert.match(checkRequireDelta('a>=1', { b: 1 }, { a: 7 })[0], /UNKNOWN, a missing at start/);
+  assert.deepEqual(missingAtStart('a<1,slot6184>=1,c:abs>=1,x_ready>=1,s.1>=1', { a: 0, s_1: 0 }), ['slot6184']);
+  assert.deepEqual(missingAtStart('slot6184>=1', null), []);
   assert.deepEqual(checkRequireDelta('a:abs>=1', null, { a: 5 }), []);
   assert.deepEqual(checkRequireDelta('a:abs>=9', { a: 5 }, { a: 5 }), ['a=5 (want >=9)']);
   assert.deepEqual(checkRequireDelta('x_ready>=1', { x_ready: 1 }, { x_ready: 1 }), []);
