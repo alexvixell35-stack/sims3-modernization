@@ -187168,6 +187168,14 @@
           ]
         },
         "waitS": 1
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 1,
+        "note": "resume: the job's profile window goes on after the last step, and its sim clock guard fails a pause of ~60 s"
       }
     ],
     "cleanup": [
