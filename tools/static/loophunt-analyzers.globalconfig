@@ -1,0 +1,16 @@
+is_global = true
+# loophunt (docs/958): loop-cost and repeated-enumeration rules only. Use as the .globalconfig of the analyzer projects of
+# docs/550 (game-copy/analysis/roslyn/proj3 layout) with EnableNETAnalyzers=true, AnalysisMode=None and Roslynator.Analyzers 5.0.1.
+dotnet_analyzer_diagnostic.severity = none
+roslynator_analyzers.enabled_by_default = false
+dotnet_diagnostic.CA1851.severity = warning
+dotnet_diagnostic.CA1827.severity = warning
+dotnet_diagnostic.CA1829.severity = warning
+dotnet_diagnostic.CA1860.severity = warning
+dotnet_diagnostic.CA1868.severity = warning
+dotnet_diagnostic.CA1854.severity = warning
+dotnet_diagnostic.CA1841.severity = warning
+dotnet_diagnostic.RCS1077.severity = warning
+dotnet_diagnostic.RCS1080.severity = warning
+dotnet_diagnostic.RCS1235.severity = warning
+dotnet_diagnostic.RCS1246.severity = warning

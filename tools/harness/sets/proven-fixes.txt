@@ -213,3 +213,9 @@ owidlehome
 #   jamexitstuck jamexitstuckhh
 # turnrealwalk (docs/950 §2), default off, forced-state repro only (s1351/s1352 off/on), no natural in-game case yet:
 #   turnrealwalk
+# hhcreatecap, cleanpetwait, babywaitcap, siblingwaitcap (docs/958 §7, §7.2), default off, built from code, not yet run in game
+# (forced repros hhcreatecap-force, cleanpetwait-force, babywaitcap-force queued; logic self-check tools/selftest/loophunt):
+#   hhcreatecap
+#   cleanpetwait
+#   babywaitcap
+#   siblingwaitcap

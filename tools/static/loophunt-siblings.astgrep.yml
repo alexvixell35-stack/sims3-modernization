@@ -1,0 +1,46 @@
+# Sibling rules for the three freeze shapes of docs/958 §7 (hhcreatecap, cleanpetwait, babywaitcap), per the
+# "Siblings" rule: same bug shape elsewhere in EA code or in ours.
+# usage: ast-grep scan -r tools/static/loophunt-siblings.astgrep.yml --json=stream <decompiled-root | mods/ts3fixes/src>
+# Output stays outside the repo (it quotes EA code).
+#
+# lh-sib-null-wait: a bare `while (X == null) Sleep` wait (hhcreatecap's waiter): ends only when someone else sets X.
+id: lh-sib-null-wait
+language: csharp
+severity: info
+message: sleep loop that waits for another task to set a field, no cap
+rule:
+  kind: while_statement
+  any:
+    - pattern: while ($X == null) { Simulator.Sleep($$$N); }
+    - pattern: while ($X == null) Simulator.Sleep($$$N);
+---
+# lh-sib-flag-no-finally: a method that sets a static "busy" flag true and later false, and also has a null-wait
+# (hhcreatecap's creator): a throw between the two writes leaves the flag set; the waiters spin.
+id: lh-sib-flag-no-finally
+language: csharp
+severity: info
+message: busy flag set and cleared without try/finally, next to a null-wait
+rule:
+  kind: method_declaration
+  all:
+    - has: { stopBy: end, pattern: $F = true; }
+    - has: { stopBy: end, pattern: $F = false; }
+    - has: { stopBy: end, kind: while_statement, pattern: while ($X == null) $B }
+    - not: { has: { stopBy: end, kind: finally_clause } }
+---
+# lh-sib-other-sim-wait: a bare sleep loop on another Sim's queue or posture (cleanpetwait, babywaitcap): the body is
+# only the Sleep, so no exit reason, cancel or cap is read.
+id: lh-sib-other-sim-wait
+language: csharp
+severity: info
+message: sleep loop on another Sim's queue or posture with no cancel test or cap
+rule:
+  kind: while_statement
+  all:
+    - any:
+        - pattern: while ($C) { Simulator.Sleep($$$N); }
+        - pattern: while ($C) Simulator.Sleep($$$N);
+    - has:
+        field: condition
+        stopBy: end
+        regex: (InteractionQueue|SimInRabbitHolePosture|CurrentInteraction|Posture)

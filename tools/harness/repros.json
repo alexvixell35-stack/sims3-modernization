@@ -184085,6 +184085,410 @@
     ]
   },
   {
+    "id": "hhcreatecap-force",
+    "bug": "Household.Create*Household (Npc, Tourist, Pet, Alien, Mermaid, Servobot, PreviousTraveler): a second caller sleeps while the household field is null and the creating flag is set, with no cap; a Create() that throws leaves the flag set forever, so every later caller's script task sleeps forever (docs/958 \u00a77)",
+    "fix": "ts3fixes HhCreateCap.cs: hhcreatecap (default off), docs/958 \u00a77",
+    "save": "any world (pure check)",
+    "note": "Forced state: HhCreateCapCheck 'force' sets what a throwing creator leaves for the servobot household (field null, creating flag set) and starts a task that calls Household.CreateServobotHousehold through the swap. 'run' after 60 s: off = the call is still sleeping (EA: forever; the check then releases it), on = it returned after kHhCreateCapYields yields with a household. 'result' shows counters 5780-5784.",
+    "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'.",
+    "steps": [
+      {
+        "cmd": "patches",
+        "args": {
+          "hhcreatecap": false
+        },
+        "note": "off first",
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.HhCreateCapCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "waitS": 60,
+        "note": "off: EA's waiter"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.HhCreateCapCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "waitS": 2
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.HhCreateCapCheck",
+          "args": [
+            "result"
+          ]
+        }
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "hhcreatecap": true
+        },
+        "note": "on",
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.HhCreateCapCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "waitS": 60,
+        "note": "on: the fix"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.HhCreateCapCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "waitS": 2
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.HhCreateCapCheck",
+          "args": [
+            "result"
+          ]
+        }
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "hhcreatecap": false
+        },
+        "note": "back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "hhcreatecap": false
+        }
+      }
+    ]
+  },
+  {
+    "id": "cleanpetwait-force",
+    "bug": "Counter.Clean.Run with a pet on the counter: after ShooOff it sleeps while the pet's queue holds a JumpOffObject, with no cancel test and no cap; a jump-off that stays queued keeps the cleaning Sim standing there and a player cancel does not end it (docs/958 \u00a77)",
+    "fix": "ts3fixes CleanPetWait.cs: cleanpetwait (default off), docs/958 \u00a77",
+    "save": "any world (pure check)",
+    "note": "Forced state (the wait only, no real pet): CleanPetWaitCheck 'force' starts a task that waits on a jump-off that never leaves the queue, for the first active-household Sim as the cleaner; off = EA's loop shape, on = the fix's wait (CpwWait) with a 5 sim-minute cap. 'run' after 60 s: off = still waiting (EA: forever; the check then releases it), on = ended by the cap. Needs the sim clock running. 'result' shows counters 5785-5789.",
+    "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'.",
+    "steps": [
+      {
+        "cmd": "patches",
+        "args": {
+          "cleanpetwait": false
+        },
+        "note": "off first",
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.CleanPetWaitCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "waitS": 60,
+        "note": "off: EA's waiter"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.CleanPetWaitCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "waitS": 2
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.CleanPetWaitCheck",
+          "args": [
+            "result"
+          ]
+        }
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "cleanpetwait": true
+        },
+        "note": "on",
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.CleanPetWaitCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "waitS": 60,
+        "note": "on: the fix"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.CleanPetWaitCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "waitS": 2
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.CleanPetWaitCheck",
+          "args": [
+            "result"
+          ]
+        }
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "cleanpetwait": false
+        },
+        "note": "back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "cleanpetwait": false
+        }
+      }
+    ]
+  },
+  {
+    "id": "babywaitcap-force",
+    "bug": "Hospital.CreateBabyWith.AfterExitingRabbitHole sleeps while the partner Sim is in a rabbit-hole posture, with no cancel test, no cap and no null test; it runs after every InRabbitHole (also its early exits), so a partner held in a rabbit hole keeps the Sim waiting, and a partner Sim that is gone throws (docs/958 \u00a77)",
+    "fix": "ts3fixes BabyWaitCap.cs: babywaitcap (default off), docs/958 \u00a77",
+    "save": "any world (pure check)",
+    "note": "Forced state (the wait rule only, no hospital): BabyWaitCapCheck 'force' starts a task that waits on a partner that never leaves the rabbit hole, for the first active-household Sim; off = EA's loop shape, on = LoopExitCore.PartnerWait with a 5 sim-minute cap. 'run' after 60 s: off = still waiting (EA: forever; the check then releases it), on = ended by the cap. Needs the sim clock running. 'result' shows counters 5790-5794.",
+    "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'.",
+    "steps": [
+      {
+        "cmd": "patches",
+        "args": {
+          "babywaitcap": false
+        },
+        "note": "off first",
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BabyWaitCapCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "waitS": 60,
+        "note": "off: EA's waiter"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BabyWaitCapCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "waitS": 2
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BabyWaitCapCheck",
+          "args": [
+            "result"
+          ]
+        }
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "babywaitcap": true
+        },
+        "note": "on",
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BabyWaitCapCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "waitS": 60,
+        "note": "on: the fix"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BabyWaitCapCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "waitS": 2
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BabyWaitCapCheck",
+          "args": [
+            "result"
+          ]
+        }
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "babywaitcap": false
+        },
+        "note": "back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "babywaitcap": false
+        }
+      }
+    ]
+  },
+  {
+    "id": "siblingwaitcap-force",
+    "bug": "Ten sibling waits on another Sim's queue, posture or current interaction (MagicWand ghost spawn, social worker unicorn, phone WooHoo text, playpen take-out x2 and play, rainbow-cloud opportunity, seesaw stand x3, activity table blocks): bare Sleep loops with no cancel test and no cap; five follow CancelAllInteractions, which a non-cancellable current interaction outlives (docs/958 \u00a77.2)",
+    "fix": "ts3fixes SiblingWaits.cs: siblingwaitcap (default off), docs/958 \u00a77.2",
+    "save": "any world (pure check)",
+    "note": "Forced state (the shared wait only, no scene): SiblingWaitCapCheck 'force' starts a task that runs SwWait on a held condition for the first active-household Sim with a 5 sim-minute cap (on) or EA's loop shape (off). 'run' after 60 s: off = still waiting (EA: forever; the check then releases it), on = ended by the cap. Needs the sim clock running. 'result' shows counters 5795-5799 and 6300-6313.",
+    "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'.",
+    "steps": [
+      {
+        "cmd": "patches",
+        "args": {
+          "siblingwaitcap": false
+        },
+        "note": "off first",
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SiblingWaitCapCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "waitS": 60,
+        "note": "off: EA's waiter"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SiblingWaitCapCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "waitS": 2
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SiblingWaitCapCheck",
+          "args": [
+            "result"
+          ]
+        }
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "siblingwaitcap": true
+        },
+        "note": "on",
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SiblingWaitCapCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "waitS": 60,
+        "note": "on: the fix"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SiblingWaitCapCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "waitS": 2
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SiblingWaitCapCheck",
+          "args": [
+            "result"
+          ]
+        }
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "siblingwaitcap": false
+        },
+        "note": "back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "siblingwaitcap": false
+        }
+      }
+    ]
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",
