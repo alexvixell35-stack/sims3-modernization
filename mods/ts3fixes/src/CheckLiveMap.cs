@@ -52,6 +52,8 @@ namespace Ts3Fixes
                 case "barputdownwait": return EpLive(typeof(BpwWaitHook), 1, "sBpwDone", sBpwDone, typeof(bool), "sBpwHandler", sBpwHandler, null);
                 case "bathcleanup": return EpLive(typeof(BBcHook), 0, "sBcInBath", sBcInBath, null);
                 case "bathsituationfx": return EpLive(typeof(BBsfTubHook), 1, "sBsFx", sBsFx, null);
+                case "beeperend": return EpJoin(EpLive(typeof(BeLawHook), 1), EpLive(typeof(BeMedHook), 1));
+                case "beeperendhh": return EpJoin(EpLive(typeof(BeLawHook), 1), EpLive(typeof(BeMedHook), 1));
                 case "betrayednullsim": return EpLive(typeof(BBtHook), 1);
                 case "birdtvnull": return EpLive(typeof(BirdHook), 0);
                 case "birthdayagerecord": return EpLive(typeof(BapAgeHook), 1);
@@ -373,6 +375,7 @@ namespace Ts3Fixes
                 case "mapviewkeep": return EpLive(typeof(MapViewKeepHook), 0);
                 case "medicallotlisten": return EpJoin(EpJoin(EpJoin(EpLive(typeof(LoBotHook), 0), EpLive(typeof(LoFairyHook), 0, "sLoFairySim", sLoFairySim, null)), EpLive(typeof(LoMedHook), 0, "sLoMedL", sLoMedL, null, "sLoMedRemove", sLoMedRemove, 0)), EpLive(typeof(LoWolfHook), 0, "sLoWolfSim", sLoWolfSim, null));
                 case "medicallotlistenhh": return EpJoin(EpJoin(EpJoin(EpLive(typeof(LoBotHook), 0), EpLive(typeof(LoFairyHook), 0, "sLoFairySim", sLoFairySim, null)), EpLive(typeof(LoMedHook), 0, "sLoMedL", sLoMedL, null, "sLoMedRemove", sLoMedRemove, 0)), EpLive(typeof(LoWolfHook), 0, "sLoWolfSim", sLoWolfSim, null));
+                case "medalarmnull": return EpLive(typeof(ManHook), 1);
                 case "megaphonerun": return EpLive(typeof(WsMegaHook), 1);
                 case "meltalarm": return EpLive(typeof(B12MaHook), 1, "sMaAlarm", sMaAlarm, null, "sMaHours", sMaHours, typeof(float), "sMaHours", sMaHours, "static");
                 case "menumaven": return EpLive(typeof(MenuMavenHook), 1);
@@ -601,6 +604,7 @@ namespace Ts3Fixes
                 case "siteatchairhh": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(SeChairHook), 0), EpLive(typeof(TgCreateHook), 0)), EpLive(typeof(TgMedHook), 0)), EpLive(typeof(TgNauseaHook), 0, "sTgNauseaJig", sTgNauseaJig, null)), EpLive(typeof(TgRainbowHook), 0)), EpLive(typeof(TgVisitHook), 0, "sTgGuest", sTgGuest, null));
                 case "skateloop": return EpLive(typeof(SkLoopHook), 1);
                 case "skateoccult": return EpLive(typeof(SkOccHook), 1, "sSoStarted", sSoStarted, null, "sSoLimit", sSoLimit, typeof(float));
+                case "skipworkstale": return EpLive(typeof(SkwHook), 1);
                 case "slavewakereason": return EpLive(typeof(SbSyncHook), 1, "sSbMaster", sSbMaster, null);
                 case "sneakoutlistener": return EpLive(typeof(SneakOutHook), 0, "sSoOwner", sSoOwner, null, "sSoGoing", sSoGoing, 0, "sSoFrom", sSoFrom, null, "sSoOn", sSoOn, null);
                 case "snowcatchnosm": return EpLive(typeof(SnowCatchNoSmHook), 1, "sScnQuit", sScnQuit, 1);
