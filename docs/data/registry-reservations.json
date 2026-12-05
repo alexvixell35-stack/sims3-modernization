@@ -11750,6 +11750,33 @@
       "what": "census split: LoadLots rest call roles, Lot_Load thunk path, sampler",
       "at": "2026-12-05T00:19:58.063Z",
       "worktree": "C:\\Users\\<user>\\IdeaProjects\\sims-3-modernization\\.claude\\worktrees\\census-split-1205"
+    },
+    {
+      "id": "fixes-4040",
+      "kind": "fixes",
+      "from": 4040,
+      "to": 4043,
+      "by": "Dalexlol",
+      "what": "boatexitbusy (BoatExitBusy.cs), contributor range, reserved by hand: free in source and registry",
+      "at": "2026-12-03T14:58:45.000Z"
+    },
+    {
+      "id": "fixes-2756",
+      "kind": "fixes",
+      "from": 2756,
+      "to": 2757,
+      "by": "Dalexlol",
+      "what": "sitonsimseat (SitOnSimSeat.cs), contributor range, reserved by hand: free in source and registry",
+      "at": "2026-12-03T14:58:45.000Z"
+    },
+    {
+      "id": "fixes-2758",
+      "kind": "fixes",
+      "from": 2758,
+      "to": 2759,
+      "by": "Dalexlol",
+      "what": "snowcatchnosm (SnowCatchNoSm.cs), contributor range, reserved by hand: free in source and registry",
+      "at": "2026-12-03T14:58:45.000Z"
     }
   ]
 }

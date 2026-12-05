@@ -190,3 +190,5 @@
 #   travelcarnew
 # docs/575 §10 (PR #620): sandboxtns, default off, built, not proven in game yet:
 #   sandboxtns
+# EA script errors (PR #844): boatexitbusy, sitonsimseat, snowcatchnosm, default off, built, not proven in game yet:
+#   boatexitbusy sitonsimseat snowcatchnosm
