@@ -98287,6 +98287,14 @@
           "tpaptgoal": false
         },
         "note": "back to the default"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 1,
+        "note": "resume: the job's profile window goes on after the last step, and its sim clock guard fails a pause of ~60 s"
       }
     ],
     "cleanup": [
@@ -188733,6 +188741,14 @@
           ]
         },
         "waitS": 1
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 1,
+        "note": "resume: the job's profile window goes on after the last step, and its sim clock guard fails a pause of ~60 s"
       }
     ],
     "cleanup": [
@@ -191829,6 +191845,14 @@
           ]
         },
         "waitS": 1
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 1,
+        "note": "resume: the job's profile window goes on after the last step, and its sim clock guard fails a pause of ~60 s"
       }
     ],
     "cleanup": [
@@ -192017,6 +192041,14 @@
           ]
         },
         "waitS": 1
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 1,
+        "note": "resume: the job's profile window goes on after the last step, and its sim clock guard fails a pause of ~60 s"
       }
     ],
     "cleanup": [
@@ -192200,6 +192232,14 @@
           ]
         },
         "waitS": 1
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 1,
+        "note": "resume: the job's profile window goes on after the last step, and its sim clock guard fails a pause of ~60 s"
       }
     ],
     "cleanup": [
@@ -192392,6 +192432,14 @@
           ]
         },
         "waitS": 1
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 1,
+        "note": "resume: the job's profile window goes on after the last step, and its sim clock guard fails a pause of ~60 s"
       }
     ],
     "cleanup": [
@@ -192579,6 +192627,14 @@
           ]
         },
         "waitS": 1
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 1,
+        "note": "resume: the job's profile window goes on after the last step, and its sim clock guard fails a pause of ~60 s"
       }
     ],
     "cleanup": [
@@ -192746,6 +192802,14 @@
           ]
         },
         "waitS": 1
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 1,
+        "note": "resume: the job's profile window goes on after the last step, and its sim clock guard fails a pause of ~60 s"
       }
     ],
     "cleanup": [
@@ -192956,6 +193020,14 @@
           ]
         },
         "waitS": 1
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 1,
+        "note": "resume: the job's profile window goes on after the last step, and its sim clock guard fails a pause of ~60 s"
       }
     ],
     "cleanup": [
@@ -193156,6 +193228,14 @@
         "waitS": 1,
         "note": "no timer late, no household lot parked",
         "mustMatch": "parkedHousehold 0, orphans 0, late 0, "
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 1,
+        "note": "resume: the job's profile window goes on after the last step, and its sim clock guard fails a pause of ~60 s"
       }
     ],
     "cleanup": [
@@ -193376,6 +193456,14 @@
         "waitS": 1,
         "note": "write promotes >= 1, no timer late",
         "mustMatch": ", write [1-9]\\d*, .*, parkedHousehold 0, orphans 0, late 0, "
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 1,
+        "note": "resume: the job's profile window goes on after the last step, and its sim clock guard fails a pause of ~60 s"
       }
     ],
     "cleanup": [
@@ -193587,6 +193675,14 @@
         },
         "waitS": 1,
         "mustMatch": "parkedHousehold 0, orphans 0, late 0, "
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 1,
+        "note": "resume: the job's profile window goes on after the last step, and its sim clock guard fails a pause of ~60 s"
       }
     ],
     "cleanup": [
@@ -193811,6 +193907,14 @@
         },
         "waitS": 1,
         "mustMatch": "parkedHousehold 0, orphans 0, late 0, "
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 1,
+        "note": "resume: the job's profile window goes on after the last step, and its sim clock guard fails a pause of ~60 s"
       }
     ],
     "cleanup": [
@@ -194021,6 +194125,14 @@
         },
         "waitS": 1,
         "mustMatch": "parkedHousehold 0, orphans 0, late 0, "
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 1,
+        "note": "resume: the job's profile window goes on after the last step, and its sim clock guard fails a pause of ~60 s"
       }
     ],
     "cleanup": [
@@ -194252,6 +194364,14 @@
         },
         "waitS": 1,
         "mustMatch": "parkedHousehold 0, orphans 0, late 0, "
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 1,
+        "note": "resume: the job's profile window goes on after the last step, and its sim clock guard fails a pause of ~60 s"
       }
     ],
     "cleanup": [
@@ -194470,6 +194590,14 @@
         },
         "waitS": 1,
         "mustMatch": "parkedHousehold 0, orphans 0, late 0, "
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 1,
+        "note": "resume: the job's profile window goes on after the last step, and its sim clock guard fails a pause of ~60 s"
       }
     ],
     "cleanup": [
@@ -194724,6 +194852,14 @@
           ]
         },
         "waitS": 1
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 1,
+        "note": "resume: the job's profile window goes on after the last step, and its sim clock guard fails a pause of ~60 s"
       }
     ],
     "cleanup": [
@@ -194958,6 +195094,14 @@
           ]
         },
         "waitS": 1
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 1,
+        "note": "resume: the job's profile window goes on after the last step, and its sim clock guard fails a pause of ~60 s"
       }
     ],
     "cleanup": [
@@ -195155,6 +195299,14 @@
           ]
         },
         "waitS": 1
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 1,
+        "note": "resume: the job's profile window goes on after the last step, and its sim clock guard fails a pause of ~60 s"
       }
     ],
     "cleanup": [
