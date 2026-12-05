@@ -309,7 +309,8 @@ namespace Ts3Fixes
             return "elevskip: set through " + c[kEskNpc] + " unseen NPCs, " + c[kEskHhUnseen] + " household, unseen, " + c[kEskHh] + " with fade; would, off " + c[kEskWould] + ", NPC in view kept " + c[kEskSeen]
                 + ", household exempt " + c[kEskExempt] + ", repeat kept " + c[kEskRepeat] + ", no exit spot " + c[kEskNoExit] + ", errors " + c[kEskErrors]
                 + "; car launches " + c[kEskLaunches] + " (riders " + c[kEskRiders] + ", one rider " + c[kEskSolo] + ")"
-                + (sEskMissing.Length > 0 ? "; not found: " + sEskMissing : "") + (sEskLast.Length > 0 ? "; last: " + sEskLast : "") + (sEskLastError.Length > 0 ? "; " + sEskLastError : "");
+                + (sEskMissing.Length > 0 ? "; not found: " + sEskMissing : "") + (sEskLast.Length > 0 ? "; last: " + sEskLast : "") + (sEskLastError.Length > 0 ? "; " + sEskLastError : "")
+                + "; " + ElgCheck();  // docs/996 (ElevGone.cs)
         }
 
         // ElevSkipCheck result: counters and the last line. run: the rules with controls (read-only).

@@ -5,6 +5,10 @@ namespace Ts3Fixes
     {
         public const int kWait = 0, kEnd = 1, kExempt = 2, kSkipKind = 3, kSkipOutfit = 4, kTried = 5;
 
+        // docs/998: a cancelled interaction still has its exit to play (a strength workout finishes its repetition, then
+        // the exit clip, 10-25 sim-minutes). "The cancel did not take" is said only after this long with the same head.
+        public const float kTriedGraceMinutes = 30f, kSlowExitMinutes = 10f;
+
         // Interaction kinds that legitimately run for hours in one spot; matched against the definition's (or the
         // interaction's) full type name. Order matters only for the name reported.
         static readonly string[][] kKinds = {
@@ -36,15 +40,22 @@ namespace Ts3Fixes
         // One verdict per stalled head interaction. exempt: household, selected, selectable or unknown scope (always wins);
         // busy: routing, in a rabbit hole posture, parented (vehicle, boat, carried), a role Sim, a baby or toddler.
         // outfitWait: the Sim's task sits in SwitchOutfitHelper.Wait (left to outfitwaitend, docs/601 §1); tried: this head
-        // was already cancelled once by us (never twice; the watchdog's sim-day reset stays the backstop).
-        public static int Decide(bool exempt, double stillHours, double limitHours, string kind, bool busy, bool outfitWait, bool tried)
+        // was already cancelled once by us (never twice; the watchdog's sim-day reset stays the backstop);
+        // sinceCancelMinutes: sim-minutes since that cancel (the exit may still be playing, kTriedGraceMinutes).
+        public static int Decide(bool exempt, double stillHours, double limitHours, string kind, bool busy, bool outfitWait, bool tried, double sinceCancelMinutes)
         {
             if (exempt) return stillHours > Limit(limitHours) ? kExempt : kWait;
             if (stillHours <= Limit(limitHours)) return kWait;
-            if (tried) return kTried;
+            if (tried) return sinceCancelMinutes >= kTriedGraceMinutes ? kTried : kWait;
             if (busy || kind != null) return kSkipKind;
             if (outfitWait) return kSkipOutfit;
             return kEnd;
+        }
+
+        // A head that left after our cancel: slow when the exit took longer than one pass (counted apart, not a failure).
+        public static bool SlowExit(bool tried, bool sameHead, double sinceCancelMinutes)
+        {
+            return tried && !sameHead && sinceCancelMinutes > kSlowExitMinutes;
         }
 
         // a zero, negative or absurd tuning falls back to 3 sim-hours; never below 1 sim-hour

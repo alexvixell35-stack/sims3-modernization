@@ -9,7 +9,7 @@ static class NpcStallEndTest
 
     static int D(bool exempt, double h, string def, bool busy, bool outfit, bool tried)
     {
-        return NpcStallEndCore.Decide(exempt, h, 3, exempt ? null : NpcStallEndCore.Kind(def), busy, outfit, tried);
+        return NpcStallEndCore.Decide(exempt, h, 3, exempt ? null : NpcStallEndCore.Kind(def), busy, outfit, tried, 1000);
     }
 
     static void Main()
@@ -68,7 +68,7 @@ static class NpcStallEndTest
         // tuning bounds
         Check(NpcStallEndCore.Limit(0) == 3 && NpcStallEndCore.Limit(-1) == 3 && NpcStallEndCore.Limit(double.NaN) == 3 && NpcStallEndCore.Limit(5000) == 3, "bad tuning: 3 h");
         Check(NpcStallEndCore.Limit(0.2) == 1 && NpcStallEndCore.Limit(6) == 6, "tuning floor 1 h, else as set");
-        Check(NpcStallEndCore.Decide(false, 5.9, 6, null, false, false, false) == Wait && NpcStallEndCore.Decide(false, 6.1, 6, null, false, false, false) == End, "custom 6 h mark");
+        Check(NpcStallEndCore.Decide(false, 5.9, 6, null, false, false, false, 0) == Wait && NpcStallEndCore.Decide(false, 6.1, 6, null, false, false, false, 0) == End, "custom 6 h mark");
         // progress
         Check(!NpcStallEndCore.Progress(true, 0.5f), "same head, within 1 m: no progress");
         Check(NpcStallEndCore.Progress(true, 1.5f), "moved: progress");
@@ -86,8 +86,16 @@ static class NpcStallEndTest
         // exhaustive: an exempt Sim is never ended, whatever the other inputs
         int ends = 0;
         for (int m = 0; m < 64; m++)
-            if (NpcStallEndCore.Decide(true, (m & 1) != 0 ? 20 : 1, (m & 2) != 0 ? 0 : 3, (m & 4) != 0 ? "sleep" : null, (m & 8) != 0, (m & 16) != 0, (m & 32) != 0) == End) ends++;
+            if (NpcStallEndCore.Decide(true, (m & 1) != 0 ? 20 : 1, (m & 2) != 0 ? 0 : 3, (m & 4) != 0 ? "sleep" : null, (m & 8) != 0, (m & 16) != 0, (m & 32) != 0, (m & 32) != 0 ? 1000 : 0) == End) ends++;
         Check(ends == 0, "exempt never ended (" + ends + ")");
+        // docs/998: the "did not take" verdict waits for the exit to play
+        Check(NpcStallEndCore.Decide(false, 3.3, 3, null, false, false, true, 10) == Wait, "10 min after the cancel: still waiting, no verdict");
+        Check(NpcStallEndCore.Decide(false, 3.5, 3, null, false, false, true, 29.9) == Wait, "29.9 min: still waiting");
+        Check(NpcStallEndCore.Decide(false, 3.6, 3, null, false, false, true, 30) == NpcStallEndCore.kTried, "30 min with the same head: did not take");
+        Check(NpcStallEndCore.Decide(false, 3.6, 3, null, true, false, true, 30) == NpcStallEndCore.kTried, "tried wins over busy (never cancelled twice)");
+        Check(NpcStallEndCore.Decide(false, 3.6, 3, null, false, false, true, 5) != End, "never a second cancel inside the grace");
+        Check(!NpcStallEndCore.SlowExit(true, false, 10) && NpcStallEndCore.SlowExit(true, false, 10.5) && NpcStallEndCore.SlowExit(true, false, 25), "slow exit: head left more than one pass after the cancel");
+        Check(!NpcStallEndCore.SlowExit(true, true, 25) && !NpcStallEndCore.SlowExit(false, false, 25), "same head or no cancel: not a slow exit");
         Check(NpcStallEndCore.Name(End) == "ended" && NpcStallEndCore.Name(NpcStallEndCore.kTried) == "cancel did not take", "names");
         Console.WriteLine(sFails == 0 ? "npcstallend selftest: ok" : "npcstallend selftest: " + sFails + " FAIL");
         Environment.Exit(sFails == 0 ? 0 : 1);

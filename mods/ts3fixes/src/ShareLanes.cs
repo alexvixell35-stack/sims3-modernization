@@ -11,6 +11,7 @@ using Sims3.Gameplay.Interfaces;
 using Sims3.Gameplay.ObjectComponents;
 using Sims3.Gameplay.Pools;
 using Sims3.Gameplay.Objects;
+using Sims3.Gameplay.Objects.Elevator;
 using Sims3.Gameplay.Routing;
 using Sims3.Gameplay.Utilities;
 using Sims3.SimIFace;
@@ -196,6 +197,7 @@ namespace Ts3Fixes
         {
             public bool FreeLaneHook(Sim s, Vector3 preferredPos, bool checkForSims, Route.RouteOption routeOptions, out LaneInfo laneInfo, out bool preferredLaneSelected)
             {
+                ElgBeforeLaneSearch(this, s);  // docs/996 (ElevGone.cs): kept exit reasons go back; left-over elevator lane rows and car users go
                 if (FreeLaneOrig(s, preferredPos, checkForSims, routeOptions, out laneInfo, out preferredLaneSelected)) return true;
                 int[] c = PatchCounters();
                 try
@@ -323,7 +325,7 @@ namespace Ts3Fixes
                 if (!got) c[kShlWaitGaveUp]++;
                 sShlLast = "lanewait: " + s.FullName + " " + ShlWho(s) + ", " + SwfIa(s) + ": " + (portal == null ? "?" : portal.GetType().Name + " 0x" + portal.ObjectId.Value.ToString("X"))
                     + " (" + ShareLanesCore.kKindNames[w.Kind] + "), " + min.ToString("0.0") + " sim-min from the refusal, " + (got ? "got a lane" : "gave up")
-                    + ", held then by: " + (w.Holders.Length > 0 ? w.Holders : "nobody") + ", at " + V(s.Position)
+                    + ", held then by: " + (w.Holders.Length > 0 ? w.Holders : "nobody" + ElgCarUsers(portal, s)) + ", at " + V(s.Position)
                     + (w.View == null ? "" : ", view " + w.View + ">" + UnsViewNow(s, portal));
                 if (ShortcutOn("lanewaitlog") && sShlCap.Take(System.Environment.TickCount)) DiagLine(sShlLast);
             }
@@ -396,7 +398,8 @@ namespace Ts3Fixes
                 // docs/686 §14 (ObjShare.cs): servingshare skips a platter's and its surface's line; linewaitlog times the rest
                 if (sOjsArmed > 0 && interaction != null && interaction.InstanceActor != null && OjsServeLine(interaction.InstanceActor, this)) return true;
                 // docs/686 §19 (CrowdPort.cs): a crowded elevator's line is answered "timed out" (the game's teleport skip follows) or gets a short timeout
-                if (interaction != null && CpLineHook(interaction, target, this, behavior, ref timeoutInMinutes)) return false;
+                if (interaction != null) ElgLineAsk(mQueue, this, interaction, target, behavior);  // docs/996 (ElevGone.cs): left-over records leave an elevator's line
+                if (interaction != null && CpLineHook(interaction, target, this, behavior, ref timeoutInMinutes)) { EckLineRefused(interaction, target, this, behavior); return false; }
                 FglBegin(interaction, this);
                 long start = SimClock.CurrentTicks;
                 int length = MemberCount();
@@ -407,6 +410,7 @@ namespace Ts3Fixes
                 bool got;
                 try { got = WaitOrig(interaction, target, behavior, exitReasons, timeoutInMinutes); }
                 finally { if (lsw != null) LswEnd(interaction.InstanceActor, lsw); }
+                if (!got) EckLineRefused(interaction, target, this, behavior);  // docs/996 (ElevGone.cs): a cancel is kept through the elevator line
                 OjsLineWaitEnd(interaction, target, start, length, got, timeoutInMinutes, unsStart, viewStart);
                 // fridgeline (FridgeBusy.cs): after a soft fail made quiet, a clicked action pauses and asks the line again
                 while (!got && FglRetry(interaction, exitReasons))
@@ -421,6 +425,41 @@ namespace Ts3Fixes
                 return got;
             }
             public bool WaitOrig(InteractionInstance interaction, IGameObject target, WaitBehavior behavior, ExitReason exitReasons, float timeoutInMinutes) { return false; }  // receives WaitForTurn's original body
+
+            // elevgone (ElevGone.cs, docs/996): WaitInLine's ask of an elevator's line. Records of Sims that no longer wait at
+            // these doors (reset or destroyed in the lane wait) are taken out; the asking Sim's own record is the game's.
+            // Static, with the line's list handed in: `this` of a hook method is the game's SimQueue, not this class.
+            static void ElgLineAsk(List<QueueRecord> mQueue, SimQueue line, InteractionInstance interaction, IGameObject target, WaitBehavior behavior)
+            {
+                try
+                {
+                    ElevatorDoors doors = target as ElevatorDoors;
+                    Sim a = interaction.InstanceActor;
+                    if (doors == null || a == null || mQueue == null || mQueue.Count == 0 || !object.ReferenceEquals(doors.Line, line)
+                        || behavior != (WaitBehavior.DontPlayRouteFail | WaitBehavior.OrderByProximity)) return;
+                    ElevatorInterior car = doors.InteriorObj;
+                    List<IElevatorObject> column = null;
+                    List<QueueRecord> stale = null; int pending = 0;
+                    foreach (QueueRecord r in mQueue)
+                    {
+                        if (r == null) continue;
+                        if (r.Sim == null) { (stale ?? (stale = new List<QueueRecord>())).Add(r); continue; }
+                        if (!ElgStale(r.Sim, a, doors, car, ref column)) continue;
+                        if (!ElgConfirmed(r.Sim, doors, 0)) { pending++; continue; }
+                        (stale ?? (stale = new List<QueueRecord>())).Add(r);
+                    }
+                    if (!ElgAct(a, stale == null ? 0 : stale.Count, pending)) return;
+                    int[] c = PatchCounters();
+                    foreach (QueueRecord r in stale)
+                    {
+                        mQueue.Remove(r);
+                        c[kElgLine]++; if (!ElgValid(r.Sim)) c[kElgDestroyed]++;
+                        ElgLine(a, doors, "took the line record of " + ElgName(r.Sim) + " out (it no longer waits at these doors)");
+                    }
+                }
+                catch (ResetException) { throw; }
+                catch (Exception e) { ElgError(e); }
+            }
         }
 
         // ---- simpass ----------------------------------------------------------------------------------------------------
