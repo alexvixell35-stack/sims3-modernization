@@ -37,7 +37,8 @@ namespace Ts3Fixes
         {
             public object Action;     // the portal action (its exit flag is read on it)
             public string Kind;
-            public bool Straight, NoStop, NoStart, Up;
+            public bool Straight, NoStop, NoStart, Up, Done;  // Done: the portal action returned
+            public float TAsk = -1f, TGot = -1f;  // ladder, spiral stairs: the climb asked its line for its turn / got it (docs/992)
             public float T0, T1 = -1f, ApproachLen, ApproachDeg = -1f, StepDeg = -1f, StepOff = -1f, ExitDeg = -1f;
             public Vector3 LaneA, LaneB;
             public uint Lane;
@@ -45,7 +46,7 @@ namespace Ts3Fixes
         static readonly Dictionary<ulong, SflUse> sSflUseOf = new Dictionary<ulong, SflUse>();  // per Sim: its last portal use
         static readonly List<object> sSflNoStopActions = new List<object>(4);                     // approaches walked without the stop anim
         static readonly LineCapCore sSflCap = new LineCapCore(30, 60000, 400);
-        static int sSflN, sSflStairsN;
+        static int sSflN, sSflStairsN, sSflLineOpen;  // sSflLineOpen: uses that asked a line and have no answer yet
         static double sSflApproachSum, sSflStairsSum, sSflStepDegSum;
         static float sSflStepOffMax;
         static string sSflMissing = "", sSflLast = "";
@@ -151,6 +152,8 @@ namespace Ts3Fixes
                 if (sim == null) return;
                 SflUse u;
                 if (!sSflUseOf.TryGetValue(sim.ObjectId.Value, out u) || u.Action != action) return;
+                u.Done = true;
+                if (u.TAsk >= 0f && u.TGot < 0f && sSflLineOpen > 0) sSflLineOpen--;  // the line refused, or the climb was reset in it
                 float t2 = SflNow();
                 float approach = (u.T1 >= 0f ? u.T1 : t2) - u.T0, on = u.T1 >= 0f ? t2 - u.T1 : -1f;
                 sSflN++; sSflApproachSum += approach;
@@ -162,10 +165,50 @@ namespace Ts3Fixes
                 if (on >= 0f)
                     b.Append(", first step ").Append(u.StepDeg.ToString("0")).Append(" deg / ").Append(u.StepOff.ToString("0.00")).Append(" m from the lane start, on the stairs ")
                         .Append(on.ToString("0.00")).Append(" s, exit heading ").Append(u.ExitDeg.ToString("0")).Append(" deg, start anim ").Append(u.NoStart ? "no" : "yes");
-                else b.Append(", climb included");
+                else
+                {
+                    b.Append(", climb included");
+                    float walk, line, climb;
+                    LadderKeepCore.Split(u.T0, u.TAsk, u.TGot, t2, out walk, out line, out climb);  // docs/992: the parts, when the climb began
+                    if (walk >= 0f)
+                    {
+                        PatchCounters()[kLkpSplit]++;
+                        b.Append(" (walk ").Append(walk.ToString("0.00")).Append(" s, line ").Append(line >= 0f ? line.ToString("0.00") + " s" : "not given")
+                            .Append(", climb ").Append(climb >= 0f ? climb.ToString("0.00") + " s" : "none").Append(')');
+                    }
+                }
                 b.Append(", result ").Append(result).Append(", at ").Append(V(sim.Position));
                 sSflLast = b.ToString();
                 if (ShortcutOn("stairtimelog") && sSflCap.Take(System.Environment.TickCount)) DiagLine(sSflLast);
+            }
+            catch (ResetException) { throw; }
+            catch (Exception) { PatchCounters()[kSflErrors]++; }
+        }
+
+        // The line hook (ShareLanes.cs LdsQueueHook), for a ladder climb or a spiral stair use run by a portal action: the walk
+        // to the lane start is over when the climb asks its line (docs/992; stairtimelog parts, ladderkeep's "approaching").
+        internal static void SflLineAsk(Sim s)
+        {
+            try
+            {
+                SflUse u;
+                if (s == null || !sSflUseOf.TryGetValue(s.ObjectId.Value, out u) || u.Done || u.TAsk >= 0f) return;
+                u.TAsk = SflNow();
+                sSflLineOpen++;
+            }
+            catch (ResetException) { throw; }
+            catch (Exception) { PatchCounters()[kSflErrors]++; }
+        }
+
+        internal static void SflLineGot(Sim s)
+        {
+            if (sSflLineOpen <= 0 || s == null) return;
+            try
+            {
+                SflUse u;
+                if (!sSflUseOf.TryGetValue(s.ObjectId.Value, out u) || u.Done || u.TAsk < 0f || u.TGot >= 0f) return;
+                u.TGot = SflNow();
+                sSflLineOpen--;
             }
             catch (ResetException) { throw; }
             catch (Exception) { PatchCounters()[kSflErrors]++; }

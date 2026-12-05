@@ -990,6 +990,11 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
     <kStairFlowHousehold value="False" />
     <kStairFlowDeg value="30" />
     <kStairTimeLog value="False" />
+    <kLadderKeep value="False" />
+    <kLadderKeepHousehold value="True" />
+    <kSpiralKeep value="False" />
+    <kSpiralKeepHousehold value="False" />
+    <kLadderKeepMinutes value="10" />
     <kSimPass value="False" />
     <kSimPassHousehold value="False" />
     <kSimPassMinutes value="3" />
