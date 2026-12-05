@@ -15,7 +15,7 @@ address,apex_name,apex_source,class,verdict
 0x4E3F70,,features/game_alloc_categories.cpp,C0,game_alloc_categories is development-build only; absent from the release binary
 0x4E3F90,,features/game_alloc_categories.cpp,C0,game_alloc_categories is development-build only; absent from the release binary
 0x4E3FB0,,features/game_alloc_categories.cpp,,
-0x4E4F90,,features/allocator_tuning.cpp,,
+0x4E4F90,,features/allocator_tuning.cpp,C2,ours [EaHeap] ReleaseEmptyCores (off) reads the trim prologue; with Apex FastMemory's entry hook (on) the check fails and ours is not installed: feature silently off
 0x4E5306,AllocMmapFreeCall,framework/game_addresses.cpp+patches/performance_patches.cpp,,
 0x4EB3B0,RefPackDecompress,framework/game_addresses.cpp,C0,RefPackDecompress: Apex only calls/compares it; ours [Decompress] retargets a caller (0x4EC065); [SaveCompress] hashes it; no write overlap
 0x4EC010,,features/frame_profiler.cpp,,
