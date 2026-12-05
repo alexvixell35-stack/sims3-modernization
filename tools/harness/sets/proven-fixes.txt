@@ -229,3 +229,7 @@ owidlehome
 #   hotcallcensus
 # docs/960 (post/hotcall-1204): perf cuts of our own world queries, default off, off/on storm s1401 (perf, not EA gameplay fixes):
 #   safespotnonestop safespotradius watchdogactors horseshoeactors carpetfailmemo carpetfailmemohh paparazziradius
+# autonomy guards (docs/938), built 2026-12-04, default off: forced check autguard-check; A/B s1630 (see docs/938 §4 for status):
+#   autmgrguard autpairguard autpairguardhh autprof
+# task-loop guards (docs/938 §6), built 2026-12-04, default off, NOT RUN in game (self-check only):
+#   taskloopguard taskloopsim

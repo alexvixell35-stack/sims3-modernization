@@ -67,6 +67,12 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
     <kBuffRemoveNoOp value="False" />
     <kCatalogNameCache value="False" />
     <kAutonomyRoomMemo value="False" />
+    <kAutMgrGuard value="False" />
+    <kAutPairGuard value="False" />
+    <kAutPairGuardHh value="False" />
+    <kAutProf value="False" />
+    <kTaskLoopGuard value="False" />
+    <kTaskLoopSim value="False" />
     <kAutonomySliceTime value="False" />
     <kPortalInvocationCache value="False" />
     <kZombieDanceEmptyOut value="False" />

@@ -545,6 +545,8 @@ namespace Ts3Fixes
             ApplyIceCreamDirect();  // docs/805: icecreamdirect (ON 2026-11-20): an unseen ice cream truck skips its plan and drive
             ApplyAutShadow();
             ApplyAutRoomMemo();  // docs/97 AM-1 H1-H3/H5 (AutRoomMemo.cs), off by default; after AutShadow (rides on its IsAllowedInRoom swap)
+            ApplyTaskLoopGuard(); // docs/938 §6 (TaskLoopGuard.cs): taskloopguard / taskloopsim, off
+            ApplyAutGuard();     // docs/938 (AutGuard.cs): autmgrguard / autpairguard / autpairguardhh / autprof, all off (pair guard rides on ArmPairHook)
             ApplyAutOffload();
             ApplyReplanDefer();
             ApplyUnseenThrottle();
@@ -1911,6 +1913,9 @@ namespace Ts3Fixes
         // allowed scoot / feet / kept: no door near / door allowed still refused / exempt / errors / scoot refused / feet refused /
         // snaps faded / lines / check sit orders / seated / not seated / seatreach: seat cases / walked after the grace / clip /
         // snap / seat test allowed.
+        // [6093-6099] taskloopguard / taskloopsim (TaskLoopGuard.cs, docs/938 §6): caught by family (roles, traffic, finalizer, SimUpdate, UI), gave up, not patched.
+        // [6060-6092] autmgrguard / autpairguard / autprof (AutGuard.cs, docs/938): caught search / pair exceptions, memo skips / drops /
+        // full, EA local catches, errors, lines; one-tick searches, us, yielded, pairs, max us by class; time buckets; picks; sampled pairs.
         // [4960-4979] cartrip / cartriplog (CarTrip.cs, docs/693): NPC car legs / refused not a car, class, riders, no walk after;
         // tracked / checks / short, active lot, seen; would cut / cut / placed / kill lost / late-seen; metres skipped; uncut drives'
         // real s, sim-min x10, count; errors.
@@ -2146,6 +2151,12 @@ namespace Ts3Fixes
                 case "castquick": return Instantiator.kCastQuick;
                 case "castcolornow": return Instantiator.kCastColorNow;
                 case "cartrip": return Instantiator.kCarTrip;  // CarTrip.cs (docs/693): an unseen NPC's car drive ended mid-trip at the leg end, EA's get-out follows, off
+                case "autmgrguard": return Instantiator.kAutMgrGuard;  // AutGuard.cs (docs/938): the autonomy manager task survives a throwing search, off
+                case "autpairguard": return Instantiator.kAutPairGuard;  // AutGuard.cs: a throwing pair no longer ends an NPC's search, off
+                case "autpairguardhh": return Instantiator.kAutPairGuardHh;  // AutGuard.cs: the same for household and selected Sims, off
+                case "autprof": return Instantiator.kAutProf;
+                case "taskloopguard": return Instantiator.kTaskLoopGuard;  // TaskLoopGuard.cs (docs/938 §6): service task loops (roles, traffic, ice cream, finalizer, UI) survive an exception, off
+                case "taskloopsim": return Instantiator.kTaskLoopSim;  // TaskLoopGuard.cs: the same for each Sim's SimUpdate loop, off  // AutGuard.cs: autonomy cost and pick probe, log only, off
                 case "cartriplog": return Instantiator.kCarTripLog;  // CarTrip.cs: measure NPC drives, count what cartrip would cut, off
                 case "lanewaitspot": return Instantiator.kLaneWaitSpot;  // LaneWaitSpot.cs (docs/686 �49): a lane wait whose waiting-spot walk has a failed plan waits where the Sim stands instead of failing the route
                 case "lanewaitspothh": return Instantiator.kLaneWaitSpotHousehold;  // LaneWaitSpot.cs: lanewaitspot for household and selected Sims too

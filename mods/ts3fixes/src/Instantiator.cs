@@ -642,6 +642,12 @@ namespace Ts3Fixes
         [Tunable] public static bool kFamilyBathHh = true;  // familybathhh: the same for the active household
         [Tunable] public static bool kFamilyBathLog = false;  // familybathlog: one ts3native.log line per new answer
         [Tunable] public static bool kCarTrip = false;  // cartrip (docs/693, CarTrip.cs): an NPC's car drive nobody sees (camsafe CsDecideRider) is ended mid-trip: the car is set at the leg's planned end and EA's get-out and last walk follow; never household Sims, carpools, service cars
+        [Tunable] public static bool kAutMgrGuard = false;    // autmgrguard (docs/938): a non-reset exception in an autonomy search no longer ends the AutonomyManager task (EA catches only ResetException, outside its loop)
+        [Tunable] public static bool kAutPairGuard = false;   // autpairguard (docs/938): a pair whose test throws is caught and skipped instead of ending an NPC's whole search
+        [Tunable] public static bool kAutPairGuardHh = false; // autpairguardhh: the same for household and selected Sims
+        [Tunable] public static bool kAutProf = false;
+        [Tunable] public static bool kTaskLoopGuard = false;  // taskloopguard (docs/938 §6): service task loops run again after a non-reset exception instead of ending for the session
+        [Tunable] public static bool kTaskLoopSim = false;    // taskloopsim: the same for each Sim's SimUpdate loop        // autprof (docs/938): autonomy ms per search, pairs, cost per definition type, pick histogram; log only
         [Tunable] public static bool kCarTripLog = false;  // cartriplog: track and measure NPC drives and count what cartrip would cut, behaviour unchanged
         [Tunable] public static float kCarTripMinM = 80f;  // cartrip: least metres of the leg still to drive for a cut
         [Tunable] public static float kCarTripCheckMin = 0.25f;  // cartrip: sim-minutes between passes over the tracked drives
