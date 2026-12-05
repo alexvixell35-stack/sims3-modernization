@@ -109,7 +109,7 @@ namespace Ts3Fixes
         {
             string n = cur.GetType().FullName;
             bool gh = ShortcutOn("unseenfbgohere");
-            bool ok = finish ? !UfFinishCore.Denied(n, gh) : !UfPreCore.Denied(n, gh);
+            bool ok = !DeniedOrSub(cur.GetType(), delegate(string x) { return finish ? UfFinishCore.Denied(x, gh) : UfPreCore.Denied(x, gh); });  // a mod subclass of a denied EA trip too (docs/948 §2.1)
             if (ok && gh && Array.IndexOf(UfPreCore.kGoHereTrips, n) >= 0 && PatchCounters()[finish ? 1588 : 1587]++ == 0)
                 DiagLine("unseenfbgohere: " + n + " eligible (" + (finish ? "finish" : "pre") + ")");
             return ok;

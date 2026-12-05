@@ -39,6 +39,7 @@ export const EXEMPT: Record<string, string> = {
   carpetfailmemo: 'docs/960 §4.4: perf, a pet\'s repeated failing carpet search (32 of 32 failed in s1401 arm a) is answered from a 10 sim-minute memo; judged by a storm off/on, no forced repro',
   carpetfailmemohh: 'household gate of carpetfailmemo (docs/960 §4.4), same storm off/on',
   hotcallcensus: DIAG + ' (read-only caller census of World_FindGoodLocation / Query_GetObjects, docs/960; swaps only with tuning kHotCallCensus; judged by a storm run, it changes no answer)',
+  modsubclass: 'needs a third-party mod subclass (NRaas Woohooer EnterRelaxingEx, Shooless UseToiletEx) that no test set installs; offline self-check tools/selftest/modsubclass (docs/948 §2)',
   rhimportcache: 'load-time cache during the world-file character import (docs/130): measured by new-game load A/B on Sims University, not a forced live-mode repro',
   rhimportcacheverify: DIAG,
   wildstuck: 'stuck-check probe skip for wild horses and NPC animals (docs/917): measured on a Sunset Valley A/B with the agent stuck-check trigger, not a repros.json repro yet',

@@ -105,7 +105,7 @@ namespace Ts3Fixes
             if (ia is Shower.TakeShower) return FacilityPlanCore.kShower;
             if (ia is Bathtub.TakeBath) return FacilityPlanCore.kBath;
             if (ia is Sink.WashHands || ia is Sink.BrushTeeth) return FacilityPlanCore.kSink;
-            if (ia.Target is Toilet && ia.GetType().Name == "UseToilet") return FacilityPlanCore.kToilet;
+            if (ia.Target is Toilet && IaNamedMod(ia, "UseToilet", 6143)) return FacilityPlanCore.kToilet;  // modsubclass: also Shooless UseToiletEx (docs/948 §2)
             return -1;
         }
 

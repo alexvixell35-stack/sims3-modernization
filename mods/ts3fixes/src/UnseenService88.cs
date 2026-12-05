@@ -114,9 +114,9 @@ namespace Ts3Fixes
         {
             if (ia == null) return kSvcNone;
             Type t = ia.GetType();
-            if (t == sSvcOrderConv) return kSvcConv;
-            if (t == typeof(BarAdvanced.OrderDrink)) return kSvcDrink;
-            if (t == sSvcOrderFood) return kSvcFood;
+            if (TypeIsMod(t, sSvcOrderConv, 6151)) return kSvcConv;  // modsubclass: a mod subclass too (docs/948 §2.1)
+            if (TypeIsMod(t, typeof(BarAdvanced.OrderDrink), 6151)) return kSvcDrink;
+            if (TypeIsMod(t, sSvcOrderFood, 6151)) return kSvcFood;
             return kSvcNone;
         }
 
@@ -196,9 +196,21 @@ namespace Ts3Fixes
             if (b.InteractionQueue.Count > 1) return false;
             InteractionInstance cur = b.CurrentInteraction;
             if (cur == null) return b.InteractionQueue.Count == 0;
-            if (cur.GetType().BaseType == null || cur.GetType().BaseType.Name != "BartenderInteraction") return false;
+            if (!SvcBartenderStep(cur.GetType())) return false;
             BarAdvanced.BarInteraction linked = cur.LinkedInteractionInstance as BarAdvanced.BarInteraction;
             return linked == null || !q.Contains(linked);   // its order already left the queue: Cleanup runs or ran
+        }
+        // an EA bartender step (direct subclass of BartenderInteraction); with modsubclass also a mod's subclass of one (docs/948 §2.1)
+        static bool SvcBartenderStep(Type t)
+        {
+            if (t.BaseType != null && t.BaseType.Name == "BartenderInteraction") return true;
+            if (MscIsEa(t)) return false;
+            Type e = t.BaseType;
+            for (int d = 0; e != null && d < 16 && !MscIsEa(e); d++) e = e.BaseType;  // the first EA base
+            if (e == null || e.BaseType == null || e.BaseType.Name != "BartenderInteraction") return false;
+            bool on = ShortcutOn("modsubclass");
+            PatchCounters()[on ? 6151 : 6152]++;
+            return on;
         }
         static bool SvcWaitHere(Sim b, List<BarAdvanced.BarInteraction> q, int tier, ref bool waited, float t0)
         {
