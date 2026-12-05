@@ -161,7 +161,7 @@
 # post/oldsib-1205 (docs/986): siblings of older proven fixes (walk-style leaks, discarded alarm handle, Dispose without base), built from code, not yet run in game:
 #   gnomegrabwalk snoopleak oldsibhh disposebase2
 # post/alarmsib-1205 (docs/907): typed alarm-rule pass (stored alarms nothing removes, Dispose ending in base.Destroy), built from code, not yet run in game:
-#   alarmteardown2 alarmteardown2hh disposebase3 alarmrearm2
+#   alarmteardown2 alarmteardown2hh disposebase3 beehivealarm
 # contributor PR spotwaitattr (docs/641, 2026-11-23): log and counters only, default off, NOT RUN:
 #   spotwaitattr
 # sweep5 2026-11-28: held OFF by Rodney (crash question, 3 of 9 launches) or log only

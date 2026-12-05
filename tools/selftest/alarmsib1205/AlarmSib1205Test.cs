@@ -2,7 +2,7 @@ using System;
 using Ts3Fixes;
 
 // Offline checks of AlarmSib1205Core (docs/907): who alarmteardown2 acts for, which stored alarms count as stray when the
-// interaction ends, and when alarmrearm2 removes an old handle again.
+// interaction ends, and when beehivealarm removes an old handle again.
 static class AlarmSib1205Test
 {
     static int sFail, sRun;
@@ -29,7 +29,7 @@ static class AlarmSib1205Test
         // sprinkler: reset in DoLoop, the self re-arming jump alarm has a few minutes left
         Check(AlarmSib1205Core.Stray(true, 3.5f), "sprinkler reset: the re-arming jump alarm removed");
 
-        // alarmrearm2: BeekeepingBox full -> EA clears the field after its Global remove (missed the lot manager)
+        // beehivealarm: BeekeepingBox full -> EA clears the field after its Global remove (missed the lot manager)
         Check(AlarmSib1205Core.Rearmed(true, true), "honey alarm cleared by EA: old handle removed in the lot manager");
         Check(!AlarmSib1205Core.Rearmed(true, false), "field unchanged (store not full): nothing");
         Check(!AlarmSib1205Core.Rearmed(false, true), "no old handle (first show end, timers never started): nothing");

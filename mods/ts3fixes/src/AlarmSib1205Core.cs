@@ -12,7 +12,7 @@ namespace Ts3Fixes
         // left: the manager no longer knows it), needs nothing.
         public static bool Stray(bool handleValid, float minutesLeft) { return handleValid && minutesLeft > 0f; }
 
-        // alarmrearm2: EA held a handle and its code cleared or replaced it (its own remove looked in the wrong manager):
+        // beehivealarm: EA held a handle and its code cleared or replaced it (its own remove looked in the wrong manager):
         // the old handle is removed again where it lives. No old handle, or the field unchanged: nothing.
         public static bool Rearmed(bool hadOld, bool changed) { return hadOld && changed; }
     }
