@@ -183063,6 +183063,112 @@
     ]
   },
   {
+    "id": "oldsib1205-check",
+    "bug": "GrabAngryGnome / SnoopForClues leave Sim-level walk-style requests; SnoopForClues discards its alarm handle; four Dispose overrides skip their base (docs/986)",
+    "fix": "ts3fixes OldSib1205.cs: gnomegrabwalk, snoopleak, disposebase2 (default off), docs/986",
+    "save": "any world with a selected Sim",
+    "note": "OldSib1205Check <switch> run: pure rule with controls; the walk switches also make and release two Sneak requests on the selected Sim (count must return).",
+    "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'.",
+    "steps": [
+      {
+        "cmd": "patches",
+        "args": {
+          "gnomegrabwalk": false,
+          "snoopleak": false,
+          "disposebase2": false
+        },
+        "note": "off first",
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.OldSib1205Check",
+          "args": [
+            "gnomegrabwalk",
+            "run"
+          ]
+        },
+        "waitS": 2
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.OldSib1205Check",
+          "args": [
+            "snoopleak",
+            "run"
+          ]
+        },
+        "waitS": 2
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.OldSib1205Check",
+          "args": [
+            "disposebase2",
+            "run"
+          ]
+        },
+        "waitS": 2
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "gnomegrabwalk": true,
+          "snoopleak": true,
+          "disposebase2": true
+        },
+        "note": "on",
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.OldSib1205Check",
+          "args": [
+            "gnomegrabwalk",
+            "run"
+          ]
+        },
+        "waitS": 2
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.OldSib1205Check",
+          "args": [
+            "snoopleak",
+            "run"
+          ]
+        },
+        "waitS": 2
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.OldSib1205Check",
+          "args": [
+            "disposebase2",
+            "run"
+          ]
+        },
+        "waitS": 2
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "gnomegrabwalk": false,
+          "snoopleak": false,
+          "disposebase2": false
+        },
+        "note": "back to the default",
+        "waitS": 1
+      }
+    ]
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",

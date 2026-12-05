@@ -958,6 +958,10 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
     <kWaterJumpGone value="False" />
     <kWatchFireFail value="False" />
     <kSibStaleHh value="False" />
+    <kGnomeGrabWalk value="False" />
+    <kSnoopLeak value="False" />
+    <kOldSibHh value="False" />
+    <kDisposeBase2 value="False" />
     <kNearestLotLazyShadow value="False" />
     <kStuckTaskFlag value="True" />
     <kWatchdogBusyDefer value="False" />

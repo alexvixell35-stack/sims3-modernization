@@ -1,5 +1,5 @@
 using Microsoft.CodeAnalysis.Text;
-// sib-shapes: Roslyn syntax scan for the four bug shapes of docs/993 and docs/996 over decompiled EA C# and our mods.
+// sib-shapes: Roslyn syntax scan for the four bug shapes of docs/993 and docs/996 (and six more of older fixes in OldShapes.cs, docs/986) over decompiled EA C# and our mods.
 // Roslyn parses every file (semgrep's C# parser reads about a quarter of the decompile, ast-grep's tree-sitter more but
 // not all), so this is the coverage-complete pass; the .astgrep.yml next to it is the quick editor-side version.
 //
@@ -24,7 +24,7 @@ using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 
-static class P
+static partial class P
 {
     static readonly HashSet<string> YieldExact = new() {
         "Sleep", "DoTimedLoop", "DoLoop", "DoLoopWithBuffer", "Yield", "YieldThread", "DoRoute", "RequestState",
@@ -127,6 +127,7 @@ static class P
             if (g.TryGetValue(e.to, out var n2) && n2.Contains(e.from)) Hits.Add(new[] { "CYCLE", e.file, e.line.ToString(), e.from, "cleanup pushes " + e.to + " whose cleanup pushes back" });
         }
         SimState(trees, simFields);
+        OldShapes(trees, common);
         File.WriteAllLines(a[0], Hits.Select(h => string.Join("\t", h)));
         foreach (var grp in Hits.GroupBy(h => h[0])) Console.Error.WriteLine($"{grp.Key}: {grp.Count()}");
         return 0;
