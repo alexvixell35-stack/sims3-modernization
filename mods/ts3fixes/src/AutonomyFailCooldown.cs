@@ -34,6 +34,14 @@ namespace Ts3Fixes
     //   counted (not Autonomous). A refused offer is only a pick autonomy does not make: no route, plan or running interaction
     //   changes. Household rule: it is still a skip, so household, selected and unknown-scope Sims (IsPlayerSim, not the
     //   HouseholdToo-liftable HouseholdExempt) are never recorded or refused; their failures are only counted [1364].
+    // - autonomyfailcooldownhh (2026-12-03, kAutonomyFailCooldownHh, default off): the same for household, selected and
+    //   unknown-scope Sims. EA's one failure memory (above) is bad design for them too: 11-30..12-03 natural runs, household
+    //   Sims' autonomous picks re-planned the same unreachable target for hours (one household dog's RunAround on a Sim about
+    //   10k failed plans over 40 jobs, BP pool entries 3.4k, a TB-Pro washer and dryer 1.8k, windows 1.6k, ghost scares 0.5k;
+    //   most from one Sim each). Only autonomous offers are refused (AutonomousOffer: the pie menu's UserDirected search never
+    //   is), so every action the player picks runs as in EA. A household Sim's cooled offer is refused only while its lowest
+    //   physical need (hunger, bladder, energy, hygiene) is above AfcRow.kHhNeedFloor (-40): a Sim in need gets EA's pick, so
+    //   a toilet or fridge that became reachable again is never held back from it [2713].
     // - A continuation counts against the autonomous interaction that pushed it (2026-11-18): EA's continuation takes the
     //   pusher's GroupId (InteractionQueue.PushAsContinuation -> SetAsContinuation) [verified, decompiled]. Sim+MopBurntTiles
     //   (target the Sim) pushes Terrain.MopBurnt and itself ends succeeded, so a success with a continuation of its group
@@ -87,7 +95,8 @@ namespace Ts3Fixes
     // continuation recorded on its pusher, [1367] all-targets cooldowns started ("... on all targets for ..." line), [1368]
     // route failures not counted after a locked door, [1369] route failures of a Hidden (script-pushed) head not recorded,
     // [1374] route failures of a head not made by an autonomy search (search type None) not recorded, [1375] NPC pianist
-    // breaks after a failed PianistPerform route.
+    // breaks after a failed PianistPerform route; autonomyfailcooldownhh: [2711] household route failures recorded, [2712]
+    // household offers refused, [2713] household offers let through for a low physical need.
     // One "routefail autonomyfailcooldown:" line per new cooldown (first kAfcLines): the
     // "routefail" prefix has its own ts3native cap (userdiag.cpp); plain lines share one 400-line cap that play/nearvenue/
     // iaoutcome lines use up early (etl14d j: capped at log line 1709, first cooldown at 19041, 0 lines). Self-test:
@@ -162,7 +171,7 @@ namespace Ts3Fixes
                 if (s == null) return false;
                 bool have = sAfcRows.TryGetValue(s.ObjectId.Value, out rows);
                 if (sAfcDefRows.Count > 0 && sAfcDefRows.TryGetValue(s.ObjectId.Value, out drows)) have = true;
-                if (!have || IsPlayerSim(s)) return false;  // a Sim that joined the household after its rows were made
+                if (!have) return false;
                 IGameObject t = p.Target;
                 InteractionDefinition d = p.InteractionDefinition;
                 if (t == null || d == null) return false;
@@ -174,8 +183,15 @@ namespace Ts3Fixes
                     cool = dr != null && dr.Cooling(now, AfcLen());  // the definition on every target (3 distinct targets failed)
                 }
                 if (!cool) return false;
+                int hh = AfcRow.HhScope(IsPlayerSim(s), ShortcutOn("autonomyfailcooldownhh"));
+                if (!AfcRow.HhRefuse(hh, hh == AfcRow.kHhCovered ? AfcLowestNeed(s) : 0f))
+                {
+                    if (hh == AfcRow.kHhCovered) PatchCounters()[2713]++;  // a household Sim in need: EA's pick
+                    return false;  // exempt: a Sim that joined the household after its rows were made
+                }
                 if (!ShortcutOn("autonomyfailcooldown")) { PatchCounters()[1361]++; return false; }
                 PatchCounters()[1360]++;
+                if (hh == AfcRow.kHhCovered) PatchCounters()[2712]++;
                 return true;
             }
             catch (Exception) { PatchCounters()[1365]++; return false; }
@@ -258,7 +274,9 @@ namespace Ts3Fixes
                 bool recentLock = sAfcLock.Count > 0 && sAfcLock.TryGetValue(sid, out lockAt) && SimClock.CurrentTicks - lockAt < SimClock.ConvertToTicks(kAfcLockMin, TimeUnit.Minutes);
                 if (recentLock && (routeFailed || planFail)) PatchCounters()[1368]++;
                 if (!AfcRow.CountsAsRouteFailure(true, i.Cancelled, a.HasExitReason(ExitReason.CancelExternal), routeFailed, planFail, recentLock)) return;
-                if (IsPlayerSim(a)) { PatchCounters()[1364]++; return; }  // household rule (header): never recorded
+                bool player = IsPlayerSim(a);
+                if (AfcRow.HhScope(player, ShortcutOn("autonomyfailcooldownhh")) == AfcRow.kHhExempt) { PatchCounters()[1364]++; return; }  // household rule (header): recorded only with autonomyfailcooldownhh
+                if (player) PatchCounters()[2711]++;
                 List<AfcRow> rows = null;
                 if (!sAfcRows.TryGetValue(sid, out rows))
                 {
@@ -303,6 +321,23 @@ namespace Ts3Fixes
                 }
             }
             catch (Exception) { PatchCounters()[1365]++; }
+        }
+
+        static readonly CommodityKind[] kAfcNeeds = { CommodityKind.Hunger, CommodityKind.Bladder, CommodityKind.Energy, CommodityKind.Hygiene };
+
+        // lowest physical need of a household Sim (autonomyfailcooldownhh); EA's Motives.GetValue answers 0 for a motive the
+        // Sim does not have (a vampire's hunger); unreadable = in need, so EA's pick stands (fail-safe)
+        static float AfcLowestNeed(Sim s)
+        {
+            try
+            {
+                Motives m = s.Motives;
+                if (m == null) return -100f;
+                float lo = 100f;
+                for (int i = 0; i < kAfcNeeds.Length; i++) { float v = m.GetValue(kAfcNeeds[i]); if (v < lo) lo = v; }
+                return lo;
+            }
+            catch (Exception) { return -100f; }
         }
 
         // made by an autonomy search (EA's origin label, header); an unreadable instance counts as one (the old behaviour)

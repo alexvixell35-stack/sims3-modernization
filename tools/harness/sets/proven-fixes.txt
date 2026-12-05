@@ -192,3 +192,5 @@
 #   sandboxtns
 # EA script errors (PR #844): boatexitbusy, sitonsimseat, snowcatchnosm, default off, built, not proven in game yet:
 #   boatexitbusy sitonsimseat snowcatchnosm
+# household autonomy route-failure cooldown (PR #846): autonomyfailcooldownhh, default off, built, not proven in game yet:
+#   autonomyfailcooldownhh
