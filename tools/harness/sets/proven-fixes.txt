@@ -184,3 +184,5 @@
 #   busyflagreset dollhouseslots
 # docs/598 §6.3 (PR #619): travelcarnew, default off, built, not proven in game yet:
 #   travelcarnew
+# docs/575 §10 (PR #620): sandboxtns, default off, built, not proven in game yet:
+#   sandboxtns

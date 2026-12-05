@@ -1466,3 +1466,4 @@ BfLightHook.ResetHook,StageLightObject,DoReset,BusyFlagReset.cs,ResetOrig,yes,St
 BfFountainHook.ResetHook,Sims3.Store.Objects.ChocolateFountain,DoReset,BusyFlagReset.cs,ResetOrig,yes,ChocolateFountain::DoReset > ToiletCleanable::ForceClean > Toilet::FlushToilet > StateMachineClient::RequestState,BusyFlagReset,"keep, stub remap (SavedStacks.cs)"
 DhHook.VacateHook,DollHouse,VacateSlot,DollHouseSlots.cs,VacateOrig,no,no path to a yield in 1 overload(s),DollHouseSlots,keep
 DhSmashHook.RunHook,sDhSmash,Run,DollHouseSlots.cs,RunOrig,?,not found in the index: sDhSmash::Run,DollHouseSlots,"keep, stub remap (SavedStacks.cs)"
+SbtHook.ShowHook,NotificationSystem,ShowWithAutomaticGender,SandboxTns.cs,ShowOrig,yes,NotificationSystem::ShowWithAutomaticGender > NotificationSystem::Show > .. 11 .. > SACS::SACS_AcquireDriverImpl,SandboxTns,"keep, stub remap (SavedStacks.cs)"
