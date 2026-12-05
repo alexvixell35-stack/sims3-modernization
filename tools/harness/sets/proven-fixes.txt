@@ -38,9 +38,9 @@
 # surfline (EA surf-line ghost id) is ON by default since the 2026-11-28 Dalexlol #766 import, so no longer listed
 # skateoccult (EA autonomous occult skater time-out) is ON by default since the 2026-11-28 Dalexlol #769 import (natural off/on runs, two seeds), so no longer listed
 #   fglinbound fglinboundhh
-#   standwaitfixhh standwaitlog standwaitsocialhh reactoverlayhh reactoverlaylog
-#   sharelaneshh laddersharehh spiralsharehh simpass simpasshh angleentry angleentryhh lanewaitlog
-#   stairflowhh stairtimelog
+#   standwaitlog standwaitsocialhh reactoverlayhh reactoverlaylog
+#   laddersharehh spiralsharehh simpass simpasshh angleentry angleentryhh lanewaitlog
+#   stairtimelog
 #   blockedusehh
 #   makebedbothhh makebedbothlog
 #   petrelaxhh petrelaxlog
@@ -108,8 +108,8 @@
 #   commodmapfast commodmapshadow
 # compat (docs/328 §7.5, 2026-11-23): GoHere trips for the unseen fallback, default off, pending (bp-gohere-ab FAIL on a read-back, rerun); modquitguard is ON by default since 2026-11-23 (both arms PASS), so no longer listed
 #   unseenfbgohere
-# docs/183 §9 (ladder foot 2026-11-21): ladderfootshoo is ON by default since the 2026-11-22 import (forced case in game, retry ok, errors 0). Household and selected Sims as planner / asked Sim stay opt-in, no household run:
-#   ladderfootshoohh
+# docs/183 §9 (ladder foot 2026-11-21): ladderfootshoo is ON by default since the 2026-11-22 import (forced case in game, retry ok, errors 0). Household and selected Sims as planner / asked Sim: see the next line
+# ladderfootshoohh is ON by default since 2026-12-04 (see the docs/989 block at the end), so no longer listed
 # docs/684 (2026-11-20), default off: read-only probe for test runs (ran s223-s226 on the contributor's combo branch), not a fix:
 #   actdelay
 # docs/686 §7 (2026-11-21, contributor PR post/standwaitlocked-1123), default off, NOT RUN: a stand-and-wait at a privacy-locked room ends after 2 cycles; household behind standwaitlockedhh:
@@ -172,7 +172,10 @@
 # contributor PR #798 privacyshoo privacyshoohh privacyshoolog: default off at the 2026-12-03 import (ABBA measured only the household arm; the NPC arm had nothing to act on; log is diagnostics):
 #   privacyshoo privacyshoohh privacyshoolog
 # contributor PR #799 castfill: moved to default ON at the 2026-12-03 import (Create a Style pattern bins 5-8x faster, measured s718/s719), so no longer listed
-# contributor PR #793 lanewaitspot (NPC): moved to default ON at the 2026-12-03 import (stair_trial A/B s716: dropped orders 9/20 to 0/20, all sets 2/120 to 0/120); the household variant stays off (household Sims stay vanilla):
-#   lanewaitspothh
+# contributor PR #793 lanewaitspot (NPC): moved to default ON at the 2026-12-03 import (stair_trial A/B s716: dropped orders 9/20 to 0/20, all sets 2/120 to 0/120); the household variant: see the next line
+# lanewaitspothh is ON by default since 2026-12-04 (see the docs/989 block at the end), so no longer listed
 # cartrip (docs/693), default off at the 2026-12-03 import, not proven: placement proven in game (SV, BP), no CPU gain (docs/693 §5):
 #   cartrip cartriplog
+# docs/989 (2026-12-04, post/stairs3-1204): the household stair and portal variants sharelaneshh, stairflowhh, standwaitfixhh, lanewaitspothh and ladderfootshoohh are ON by default at the player's request (NPC versions on since 2026-11-22..12-03), so no longer listed; household A/B s2180-hhstairs queued, not yet run in game.
+# lanegone lanegonehh (docs/989 §4), default off: built from code + logs, not yet run in game:
+#   lanegone lanegonehh
