@@ -60,9 +60,13 @@ namespace Ts3Fixes
     //   SimRoutingComponent.DoRoute answers a failed plan with DoRouteFailureBehavior, which plans a turn-to-face route
     //   (no blocker) or a walk to the blocker before DoRoute adds RouteFailed, and AfcPlan took that plan's success for the
     //   head's. The forced job's two cooldowns print "last RouteFailed" right after two failed plans: the same cleared
-    //   flag. Also [verified, same code]: DoRoute's RouteFailed ends mopunreachable's run at the first failed route
-    //   (MuStep sees an exit reason), so one pick is one tile; and burnttilefloor learns each tile, so SV's 494 MopBurnt
-    //   lines were three passes over the same 80 tiles, 168-176 sim-hours apart (its 7 sim-day memo).
+    //   flag. That job counted all the same [verified, decompiled the core mod package the test game loads, simler90
+    //   UPDATE242 build]: it switches mopunreachable off, and that core has a Mopping.Run of its own, which returns false
+    //   when nothing was mopped and RouteFailed is set. Natural play runs MopUnreachable.cs's copy of EA's Run (true).
+    //   Also [verified, same code]: DoRoute's RouteFailed ends mopunreachable's run at the first failed route
+    //   (MuStep sees an exit reason), so one pick is one tile (routefailflagfix, RouteFailFlagCore.cs); and burnttilefloor
+    //   learns each tile, so SV's 494 MopBurnt lines were three passes over the same 80 tiles, 168-176 sim-hours apart
+    //   (its 7 sim-day memo).
     //   Switches (AfcRow.ImmGate): a household, selected or unknown-scope Sim's head is always taken and, as every household
     //   failure, recorded only with autonomyfailcooldownhh. An NPC's head is taken only with autonomyfailcooldownimm (tuning
     //   kAutonomyFailCooldownImm, off; needs autonomyfailcooldown): autonomyfailcooldown has shipped on without these heads
