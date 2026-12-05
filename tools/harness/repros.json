@@ -190991,6 +190991,14 @@
         "note": "on: throws unless at least one forced Sim parked"
       },
       {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 1,
+        "note": "the T4 arms and their checks run at normal speed (1 sim-min per s): at ultra a fixed wait is hours of sim time, in which wake-first (a due alarm) and approach rebuild every placeholder and a rebuilt Sim is demoted again after the 30 sim-min dwell (2026-12-04: the 30 s wait ran >= 110 sim-min, held 10 -> 0, demotes 25 = rebuilds 25)"
+      },
+      {
         "cmd": "reflect_call",
         "args": {
           "path": "Ts3Fixes.Fixes.FarSimT4Check",
@@ -190998,7 +191006,7 @@
             "demote-arm 4"
           ]
         },
-        "waitS": 30,
+        "waitS": 5,
         "note": "the next 4 demotes skip the 30 sim-min dwell; every other T4 rule applies (FarHome, home lot, adult, no Medical / LawEnforcement, unseen past R_far + 50 m)"
       },
       {
@@ -191126,6 +191134,14 @@
         "note": "on: throws unless at least one forced Sim parked"
       },
       {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 1,
+        "note": "the T4 arms and their checks run at normal speed (1 sim-min per s): at ultra a fixed wait is hours of sim time, in which wake-first (a due alarm) and approach rebuild every placeholder and a rebuilt Sim is demoted again after the 30 sim-min dwell (2026-12-04: the 30 s wait ran >= 110 sim-min, held 10 -> 0, demotes 25 = rebuilds 25)"
+      },
+      {
         "cmd": "reflect_call",
         "args": {
           "path": "Ts3Fixes.Fixes.FarSimT4Check",
@@ -191133,7 +191149,7 @@
             "demote-arm 4"
           ]
         },
-        "waitS": 30,
+        "waitS": 5,
         "note": "the next 4 demotes skip the 30 sim-min dwell; every other T4 rule applies (FarHome, home lot, adult, no Medical / LawEnforcement, unseen past R_far + 50 m)"
       },
       {
@@ -191261,6 +191277,14 @@
         "note": "on: throws unless at least one forced Sim parked"
       },
       {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 1,
+        "note": "the T4 arms and their checks run at normal speed (1 sim-min per s): at ultra a fixed wait is hours of sim time, in which wake-first (a due alarm) and approach rebuild every placeholder and a rebuilt Sim is demoted again after the 30 sim-min dwell (2026-12-04: the 30 s wait ran >= 110 sim-min, held 10 -> 0, demotes 25 = rebuilds 25)"
+      },
+      {
         "cmd": "reflect_call",
         "args": {
           "path": "Ts3Fixes.Fixes.FarSimT4Check",
@@ -191268,7 +191292,7 @@
             "demote-arm 4"
           ]
         },
-        "waitS": 30,
+        "waitS": 5,
         "note": "the next 4 demotes skip the 30 sim-min dwell; every other T4 rule applies (FarHome, home lot, adult, no Medical / LawEnforcement, unseen past R_far + 50 m)"
       },
       {
@@ -191404,6 +191428,14 @@
         "note": "on: throws unless at least one forced Sim parked"
       },
       {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 1,
+        "note": "the T4 arms and their checks run at normal speed (1 sim-min per s): at ultra a fixed wait is hours of sim time, in which wake-first (a due alarm) and approach rebuild every placeholder and a rebuilt Sim is demoted again after the 30 sim-min dwell (2026-12-04: the 30 s wait ran >= 110 sim-min, held 10 -> 0, demotes 25 = rebuilds 25)"
+      },
+      {
         "cmd": "reflect_call",
         "args": {
           "path": "Ts3Fixes.Fixes.FarSimT4Check",
@@ -191411,7 +191443,7 @@
             "demote-arm 4"
           ]
         },
-        "waitS": 30,
+        "waitS": 5,
         "note": "the next 4 demotes skip the 30 sim-min dwell; every other T4 rule applies (FarHome, home lot, adult, no Medical / LawEnforcement, unseen past R_far + 50 m)"
       },
       {
