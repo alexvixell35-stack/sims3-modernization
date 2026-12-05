@@ -114,6 +114,31 @@ namespace Ts3Fixes
             return ILost;
         }
 
+        // What one restore did to one Sim. The all-Sims counters are sums of these, so a check of one Sim reads its own tally.
+        public struct Tally
+        {
+            public int Back, Family, Taken, Lost, Gone, Cleared, Drifts;
+            public void Count(int r)
+            {
+                if (r == IBack) Back++;
+                else if (r == IFamily) Family++;
+                else if (r == ITaken) Taken++;
+                else { Lost++; if (r == IGone) Gone++; }
+            }
+        }
+
+        // Sim.OnStartup runs GrantSpecialObjects on every build, also with addInitialObjects false [verified, decompiled]: a
+        // phone into the empty inventory (a wand, a broom and skill unlock objects for the Sims that get them). EA's hold
+        // destroys these fresh items before the return (ReturnInventoryItems: DestroyItems); without that every demote and
+        // rebuild leaves one more phone (2026-12-04: 7 items for 6 held). Only on a Sim our own rebuild just made (it holds
+        // nothing else), never on a household or unknown-scope Sim: there the held items are added to what the Sim has.
+        public static bool ClearFresh(bool ours, bool scope, bool hasInventory) { return ours && !scope && hasInventory; }
+
+        // Life check of one Sim (harness): its own restore lost nothing and applied the drift once when the model gives one.
+        // lostAll (every Sim since the arm) is must-be-0 as well, and is reported apart. An approach rebuilds every placeholder
+        // near the camera, so the all-Sims drift count says nothing about one Sim (2026-12-04: 5 drifts, 1 of this Sim).
+        public static bool LifeOk(Tally t, int expDrift, int lostAll) { return t.Lost == 0 && lostAll == 0 && t.Drifts == (expDrift != 0 ? 1 : 0); }
+
         public interface IOps
         {
             bool HasSim(ulong id);          // the description has a Sim object (any path)

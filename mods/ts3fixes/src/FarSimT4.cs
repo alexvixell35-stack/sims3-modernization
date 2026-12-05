@@ -60,8 +60,9 @@ namespace Ts3Fixes
     //     the items) [verified, decompiled]. EA's own hold for a Sim that leaves (BoardingSchoolInfo and PassportTaskInfo
     //     RemoveInventoryItems / ReturnInventoryItems) is followed: DestroyInventoryAndStoreInList at the demote (each item
     //     removed, InInventory cleared, added to the scene, InventoryParent null, not destroyed), the list held while there is
-    //     no Sim, then the held ones added back (FarSimT4Core.InvPlace; built without initial objects, so there are no
-    //     fresh items to destroy). Added with EA's private TryToAdd(obj, false): the public add purges an NPC Sim's items.
+    //     no Sim, then the held ones added back (FarSimT4Core.InvPlace). Sim.OnStartup grants a phone to every Sim it
+    //     builds, also without initial objects, so our rebuild first destroys those fresh items as EA's DestroyItems step
+    //     does (FarSimT4Core.ClearFresh). Added with EA's private TryToAdd(obj, false): the public add purges an NPC Sim's items.
     //     No Sim (also a failed save-flush rebuild): the household's family inventory; an item that fits nowhere is
     //     destroyed (EA's rule, counted lost); one put in another inventory while held is left there. A held item is out of
     //     the world (EA's add moved it to Vector3.OutOfWorld), so lot queries and Lot.MagicallyCleanUp do not reach it, and
@@ -94,11 +95,11 @@ namespace Ts3Fixes
         static readonly int[] sFt4Callers = new int[3];
         static int sFt4NrRec = -1, sFt4NrInst, sFt4NrLines;
         const int kFt4c = 6140;
-        sealed class Ft4X { public List<InventoryItem> Inv; public int InvN; public uint Ep, Ti; public long Since; public ulong Lot; public string Last; }
+        sealed class Ft4X { public List<InventoryItem> Inv; public int InvN; public uint Ep, Ti; public long Since; public ulong Lot; public string Last; public bool Ours; }
         static readonly Dictionary<ulong, Ft4X> sFt4X = new Dictionary<ulong, Ft4X>();
         static readonly Dictionary<ulong, long> sFt4InvNo = new Dictionary<ulong, long>();  // id -> park episode whose inventory did not empty
         static int sFt4Why, sFt4InvHeld, sFt4InvBack, sFt4InvLost, sFt4InvRefused, sFt4Side, sFt4Drifts, sFt4DriftPts, sFt4DriftSkip, sFt4DriftLevel;
-        static int sFt4InvGone, sFt4InvTaken, sFt4InvLoose, sFt4InvFamily;
+        static int sFt4InvGone, sFt4InvTaken, sFt4InvLoose, sFt4InvFamily, sFt4LostLines;
         static long sFt4FrameNo;
         static FieldInfo sFt4DescF;
 
@@ -137,6 +138,8 @@ namespace Ts3Fixes
                         Sim s = d.Instantiate(at, false);
                         if (s != null)
                         {
+                            Ft4X x;
+                            if (sFt4X.TryGetValue(id, out x)) x.Ours = true;  // FS-18: this Sim's inventory holds EA's startup grants only (Ft4Back)
                             if (live) s.SetForward(p.ForwardVector);
                             s.AttemptToPutInSafeLocation(false);
                             s.SwitchToOutfitWithoutSpin(Sim.ClothesChangeReason.GettingOutOfBath);
@@ -400,10 +403,21 @@ namespace Ts3Fixes
             SimDescription d;
             sFt4Desc.TryGetValue(id, out d);
             Sim s = d != null ? d.CreatedSim : null;
-            if (x.Inv != null) Ft4Return(x.Inv, s != null ? s.Inventory : null, d);
+            int cleared = 0;
+            Household act = Household.ActiveHousehold;
+            if (s != null && T4.ClearFresh(x.Ours, act == null || d.Household == null || d.Household == act || s.IsSelectable, s.Inventory != null))
+            {
+                // EA's ReturnInventoryItems step: the phone (wand, broom, unlock objects) Sim.OnStartup just granted goes, the
+                // Sim's own items come back. A failure must not keep the held items out.
+                try { cleared = s.Inventory.FindAll<GameObject>(false).Count; s.Inventory.DestroyItems(); } catch (Exception) { sFt4.Errors++; }
+            }
+            T4.Tally t = Ft4Return(x.Inv, s != null ? s.Inventory : null, d);
+            t.Cleared = cleared;
+            int drifts = sFt4Drifts;
             if (s != null) Ft4Drift(id, d, x);
+            t.Drifts = sFt4Drifts - drifts;
             x.Last = T4.ELine(SimClock.CurrentTicks, id, x.Ti + 1, "T4", s != null ? "Live" : "Gone", sFt4Why >= 0 && sFt4Why < T4.kK ? T4.kKWhy[sFt4Why] : "p4", x.Lot);
-            if (id == sFt4TId) sFt4TLine = x.Last;
+            if (id == sFt4TId) { sFt4TLine = x.Last; sFt4TTally = t; }
             Ft4Sidecar(x.Last);
         }
 
@@ -415,12 +429,13 @@ namespace Ts3Fixes
             new Type[] { typeof(Sims3.Gameplay.Interfaces.IGameObject), typeof(bool) }, null);
 
         // EA's BoardingSchoolInfo / PassportTaskInfo hold (RemoveInventoryItems / ReturnInventoryItems): held items back to the
-        // Sim (built without initial objects, so EA's DestroyItems of fresh items is not needed and not done), else (no Sim: a
+        // Sim (Ft4Back first destroys the items Sim.OnStartup granted, as EA's DestroyItems step does), else (no Sim: a
         // failed rebuild, also in the save flush) the household's family inventory (not a Sim owner: no purge); fits nowhere:
         // destroyed as EA's RestoreInventoryFromList does, counted lost. Nothing is left loose for EA's save.
-        static void Ft4Return(List<InventoryItem> list, Inventory sim, SimDescription d)
+        static T4.Tally Ft4Return(List<InventoryItem> list, Inventory sim, SimDescription d)
         {
-            if (list == null) return;
+            T4.Tally t = new T4.Tally();
+            if (list == null) return t;
             Inventory fam = d != null && d.Household != null && d.Household.SharedFamilyInventory != null ? d.Household.SharedFamilyInventory.Inventory : null;
             foreach (InventoryItem it in list)
             {
@@ -434,12 +449,15 @@ namespace Ts3Fixes
                 }
                 catch (Exception) { r = T4.ILost; sFt4.Errors++; }
                 if (r == T4.ILost && o != null && !o.HasBeenDestroyed && !o.InInventory) { try { o.Destroy(); } catch (Exception) { } }  // fits nowhere: EA's rule, never saved loose
-                if (r == T4.IBack) sFt4InvBack++;
-                else if (r == T4.IFamily) sFt4InvFamily++;
-                else if (r == T4.ITaken) sFt4InvTaken++;
-                else { sFt4InvLost++; if (r == T4.IGone) sFt4InvGone++; }
+                t.Count(r);
+                // must be 0, so each one is named in ts3native.log (type and Sim id only): the 40-line shortcut log is not kept
+                if ((r == T4.ILost || r == T4.IGone) && sFt4LostLines++ < kFt4LogCap)
+                    DiagLine("farsimt4: held item lost: " + (o != null ? o.GetType().Name : "?") + " of " + (d != null ? d.SimDescriptionId : 0UL)
+                        + (r == T4.IGone ? ", destroyed while held" : ", refused by the Sim's inventory (" + (sim != null) + ") and the family inventory (" + (fam != null) + ")"));
                 if (r >= T4.IGone && sFt4Lines++ < kFt4LogCap) ShortcutLog("farsimt4: held item of " + (d != null ? d.FullName : "?") + (r == T4.ITaken ? " was put in another inventory while held; left there" : r == T4.IGone ? " was destroyed while held (lost)" : " fits nowhere; destroyed (lost)"));
             }
+            sFt4InvBack += t.Back; sFt4InvFamily += t.Family; sFt4InvTaken += t.Taken; sFt4InvLost += t.Lost; sFt4InvGone += t.Gone;
+            return t;
         }
 
         // FS-18 career drift (farsimdrift): the placeholder stretch's model drift, once, through EA's performance setter.
@@ -485,6 +503,7 @@ namespace Ts3Fixes
         static List<ulong> sFt4TInv;
         static int sFt4TExp, sFt4TLvl, sFt4TDrifts, sFt4TLost;
         static int sFt4TBase, sFt4TConf;
+        static T4.Tally sFt4TTally;  // the armed Sim's own restore (Ft4Back)
 
         public static string FarSimT4Check(string what)
         {
@@ -530,7 +549,7 @@ namespace Ts3Fixes
             if (mode == "life-arm")
             {
                 // FS-18: the lowest-id placeholder, its stretch moved back N days (test only), then the camera to its home lot
-                sFt4TId = 0; sFt4TLine = null;
+                sFt4TId = 0; sFt4TLine = null; sFt4TTally = new T4.Tally();
                 foreach (ulong id in sFt4.Ids()) if (sFt4X.ContainsKey(id)) { sFt4TId = id; break; }
                 if (sFt4TId == 0 || sFs == null) return "armed: no held placeholder" + tail;
                 SimDescription t = sFt4TDesc = sFt4Desc[sFt4TId];
@@ -558,11 +577,13 @@ namespace Ts3Fixes
                 bool same = now.Count == sFt4TInv.Count;
                 for (int i = 0; same && i < now.Count; i++) same = now[i] == sFt4TInv[i];
                 Career c = d != null ? d.Occupation as Career : null;
-                bool drift = sFt4TExp == 0 ? sFt4Drifts == sFt4TDrifts : sFt4Drifts == sFt4TDrifts + 1;
+                // this Sim's own restore: the approach rebuilds every placeholder near the camera, each with its own drift and items
+                T4.Tally t = sFt4TTally;
                 bool ok = s != null && !sFt4.Has(sFt4TId) && sFt4.Woke[T4.KNear] > sFt4TBase && sFt4.Conflicts == sFt4TConf && sFt4.Errors == 0
-                    && same && sFt4InvLost == sFt4TLost && drift && (c == null || c.CareerLevel == sFt4TLvl) && sFt4DriftLevel == 0 && sFt4TLine != null;
+                    && same && T4.LifeOk(t, sFt4TExp, sFt4InvLost - sFt4TLost) && (c == null || c.CareerLevel == sFt4TLvl) && sFt4DriftLevel == 0 && sFt4TLine != null;
                 return (ok ? "as expected: " : "WRONG: ") + (d != null ? d.FullName : "?") + " has a Sim " + (s != null) + ", inventory " + now.Count + " of " + sFt4TInv.Count
-                    + " held items, same objects " + same + ", lost " + (sFt4InvLost - sFt4TLost) + ", career drift " + sFt4TExp + " applied " + (sFt4Drifts - sFt4TDrifts)
+                    + " held items, same objects " + same + ", fresh startup items destroyed first " + t.Cleared + ", lost " + t.Lost + " (all Sims " + (sFt4InvLost - sFt4TLost)
+                    + "), career drift " + sFt4TExp + " applied " + t.Drifts + " (all Sims " + (sFt4Drifts - sFt4TDrifts) + ")"
                     + ", level kept " + (c == null || c.CareerLevel == sFt4TLvl) + ", spaced out " + sFt4.SpacedOut + ", sidecar " + (sFt4TLine ?? "none") + tail;
             }
             if (mode == "restore-arm" || mode == "level-arm" || mode == "save-arm" || mode == "rebuild-arm")

@@ -78,6 +78,27 @@ static class FarSimT4LifeTest
         Check(C.InvPlace(false, false, simOk, famOk) == C.IGone && simN + famN == 0, "mutation guard: a destroyed item is not added");
         Check(C.InvPlace(true, true, simOk, famOk) == C.ITaken && simN + famN == 0, "mutation guard: an item in another inventory is not added twice");
 
+        // fresh startup items (2026-12-04, bp-fs18-life: 7 items for 6 held): destroyed first only on a Sim our own rebuild made
+        Check(C.ClearFresh(true, false, true), "our rebuild of an NPC: EA's startup grants go before the held items return");
+        Check(!C.ClearFresh(true, true, true), "mutation guard: a household or unknown-scope Sim keeps every item it has");
+        Check(!C.ClearFresh(false, false, true), "mutation guard: a Sim another path built (P4) keeps every item it has");
+        Check(!C.ClearFresh(true, false, false), "no inventory: nothing to clear");
+
+        // one restore's tally, and the life check of one Sim (the same run: 8 placeholders rebuilt, 5 drifts, 1 of the armed Sim)
+        C.Tally t = new C.Tally();
+        foreach (int r in new int[] { C.IBack, C.IBack, C.IFamily, C.ITaken, C.IGone, C.ILost }) t.Count(r);
+        Check(t.Back == 2 && t.Family == 1 && t.Taken == 1 && t.Lost == 2 && t.Gone == 1, "tally: gone and fits-nowhere are both lost, taken is not");
+        C.Tally one = new C.Tally();
+        for (int i = 0; i < 6; i++) one.Count(C.IBack);
+        one.Drifts = 1;
+        Check(C.LifeOk(one, 3, 0), "6 back, own drift once: as expected, whatever the other Sims' drifts are");
+        C.Tally all = one; all.Drifts = 5;
+        Check(!C.LifeOk(all, 3, 0), "mutation guard: the all-Sims drift count (5) read as this Sim's fails");
+        C.Tally none = one; none.Drifts = 0;
+        Check(!C.LifeOk(none, 3, 0) && C.LifeOk(none, 0, 0) && !C.LifeOk(one, 0, 0), "drift once when the model gives one, none when it gives none");
+        C.Tally lost = one; lost.Count(C.ILost);
+        Check(!C.LifeOk(lost, 3, 0) && !C.LifeOk(one, 3, 2), "mutation guard: a lost item fails, this Sim's or any other Sim's");
+
         Console.WriteLine(fails == 0 ? "farsimt4life selftest: all checks passed" : "farsimt4life selftest: " + fails + " check(s) FAILED");
         return fails == 0 ? 0 : 1;
     }
