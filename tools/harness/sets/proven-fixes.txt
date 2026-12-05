@@ -196,3 +196,5 @@
 #   autonomyfailcooldownhh
 # chess games EA never ends (PR #847): chessstage, default off, built, not proven in game yet:
 #   chessstage
+# Law Enforcement / Medical pages that never end (PR #852): careerbeeper, default off, built, not proven in game yet:
+#   careerbeeper
