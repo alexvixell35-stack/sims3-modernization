@@ -297,3 +297,5 @@ owidlehome
 #   sickdaynolochh
 # contributor branch post/career-1204 carpoolmisshh, sureshotkeep (docs/962, docs/963): built from code + log evidence, not yet run in game:
 #   carpoolmisshh sureshotkeep
+# contributor branch post/cevent-1204 ceventstale, schooloppkeep (docs/969, docs/972): built from code + shipped data, not yet run in game:
+#   ceventstale schooloppkeep

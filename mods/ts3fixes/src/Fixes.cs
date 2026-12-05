@@ -685,6 +685,8 @@ namespace Ts3Fixes
             // Last, so its hooks are the outermost of every stacked swap: a hook patched later that answers without calling its
             // original (initstacktrace's OnAddedToQueue) would cut the probe off (docs/684 �7; tools/probe-swap-order.ts checks)
             ApplyActDelay();      // ActDelay.cs (docs/684): actdelay probe, pass-through (off)
+            ApplyCEventStale();   // docs/969 (CEventStale.cs): ceventstale, off by default; installed only when the package has it True; swaps CareerEventManager.RunEventDelegate and SureShotEventDelegate
+            ApplySchoolOppKeep(); // docs/972 (SchoolOppKeep.cs): schooloppkeep, off by default; installed only when the package has it True; swaps OpportunityManager.CancelOpportunityByCategory
             try { Alloc87Sync(); } catch (Exception) { }  // docs/625: before any save loads, when the tuning turns them on
         }
 
@@ -2022,7 +2024,10 @@ namespace Ts3Fixes
         // [6920-6928] carpoolmisshh (CarpoolMiss.cs, docs/962): work pushed after a failed ride / would / chosen exit / not work / riders after no car /
         // cars that never arrived / alarm set / queue refused / errors; 6929 spare. [6930-6932] sureshotkeep (SureShotKeep.cs, docs/963): restored / would /
         // errors; 6933-6959 spare (block 6920-6959 given to branch post/career-1204).
-        const int kCounterSlots = 7040;  // 7000-7039 post/epcareer-1204 (docs/973; 7007-7009, 7018-7039 spare); 5220-5227 rhimportcache (#819, docs/692); 5310-5319 dnpsubjzero (#832, docs/695); 5124-5127, 5140-5141 owresethidden (#806, below 5260), 5128-5139 rhexitshare (#805); 5260: followveh 5250-5259 (post/followveh-1202); 4960 from #752 (nextplan 4940-4959); 5110: doorseat 4980-4999, sinkfree 5000-5019 and 5080-5089, seatclash 5020-5039, fridgeshare 5040-5059, mopclaim 5060-5079, familybath 5090-5099, cleandefer 5100-5109 (other branches)
+        // [7040-7043] ceventstale (CEventStale.cs, docs/969): stale career event alarms dropped / would / errors / event alarm handles cleared;
+        // 7044-7049 spare. [7050-7052] schooloppkeep (SchoolOppKeep.cs, docs/972): school opportunities kept / would / errors; 7053-7079 spare
+        // (block 7040-7079 given to branch post/cevent-1204).
+        const int kCounterSlots = 7080;  // 7040-7052 ceventstale, schooloppkeep (post/cevent-1204, docs/969, docs/972); 5220-5227 rhimportcache (#819, docs/692); 5310-5319 dnpsubjzero (#832, docs/695); 5124-5127, 5140-5141 owresethidden (#806, below 5260), 5128-5139 rhexitshare (#805); 5260: followveh 5250-5259 (post/followveh-1202); 4960 from #752 (nextplan 4940-4959); 5110: doorseat 4980-4999, sinkfree 5000-5019 and 5080-5089, seatclash 5020-5039, fridgeshare 5040-5059, mopclaim 5060-5079, familybath 5090-5099, cleandefer 5100-5109 (other branches)
         // [5090-5099] familybath (FamilyBath.cs, docs/686 §44; reserved 2026-11-27): household members let in / would / joined Sim accepted /
         // modest / not family / door locked by the player / let in on screen / errors / lines / planner asks answered open.
         // [4590-4595] readwalk (ReadWalk.cs, docs/686 §22): walks to the sit slot instead of the 3-5 m walk / while the child gets in / would, off /
@@ -2360,6 +2365,8 @@ namespace Ts3Fixes
                 case "carpoolmisshh": return Instantiator.kCarpoolMissHh;  // CarpoolMiss.cs (docs/962): a household Sim whose carpool or school bus ride failed, or whose car never came, still gets the work push, off
                 case "sureshotkeep": return Instantiator.kSureShotKeep;  // SureShotKeep.cs (docs/963): the career sure-shot event survives a loss of selectability, off
                 case "actdelay": return Instantiator.kActDelay;  // ActDelay.cs (docs/684): read-only probe of the time from queued to acting, off
+                case "ceventstale": return Instantiator.kCEventStale;  // CEventStale.cs (docs/969): a career event alarm of a career the Sim left is dropped instead of running, off
+                case "schooloppkeep": return Instantiator.kSchoolOppKeep;  // SchoolOppKeep.cs (docs/972): leaving the part-time job no longer cancels the school's opportunity, off
                 case "ufplansplit": return false;  // log only: where a slow unseen-fallback plan's wall time goes (UnseenFallback.cs)
                 case "balloondepth": return Instantiator.kBalloonDepth;  // BalloonDepth.cs (docs/970 �6): a depth error in an idle's thought-balloon pick gives no balloon instead of a Sim reset, every Sim, off
                 case "followveh": return Instantiator.kFollowVeh;  // FollowVeh.cs (docs/886): deleted Sims dropped from a trip's follower list (ea-follower-vehicle-nre)

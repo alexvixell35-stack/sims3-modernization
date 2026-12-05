@@ -191695,5 +191695,171 @@
         }
       }
     ]
+  },
+  {
+    "id": "ceventstale-check",
+    "switches": [
+      "ceventstale"
+    ],
+    "bug": "Career.LeaveJobNow removes neither CareerEventManager event alarm and nulls CareerLoc; when one fires, IsValidToTriggerCareerEvent reads Career.CareerLoc.Owner as soon as IsAtWork is still true (a school left in class): NullReferenceException in the alarm callback, and the callback of a career the Sim left stays armed (docs/969)",
+    "fix": "ts3fixes CEventStale.cs: ceventstale (default off), docs/969",
+    "save": "any world (pure check)",
+    "note": "BUILT from code, not yet run in game. CEventStaleCheck 'run' evaluates the rule with controls; 'census' counts event managers of careers not held or without a place of work, and those with an alarm handle still set (read-only); 'result' shows the counters. The hooks are installed only when the package has kCEventStale True.",
+    "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'. errors +0.",
+    "steps": [
+      {
+        "cmd": "patches",
+        "args": {
+          "ceventstale": false
+        },
+        "note": "off first",
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.CEventStaleCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "note": "off: EA's rule"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.CEventStaleCheck",
+          "args": [
+            "census"
+          ]
+        },
+        "note": "read-only world census"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "ceventstale": true
+        },
+        "note": "on",
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.CEventStaleCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "note": "on: the fix's rule"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.CEventStaleCheck",
+          "args": [
+            "result"
+          ]
+        }
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "ceventstale": false
+        },
+        "note": "back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "ceventstale": false
+        }
+      }
+    ]
+  },
+  {
+    "id": "schooloppkeep-check",
+    "switches": [
+      "schooloppkeep"
+    ],
+    "bug": "School and job opportunities share the one Career opportunity slot; Career.LeaveJobNow cancels the slot for whichever career is left, so a teen who leaves the part-time job loses the running school opportunity (docs/972)",
+    "fix": "ts3fixes SchoolOppKeep.cs: schooloppkeep (default off), docs/972",
+    "save": "any world (pure check)",
+    "note": "BUILT from code + shipped opportunity data, not yet run in game. SchoolOppKeepCheck 'run' evaluates the rule with controls; 'census' counts Sims with a school and a job and the school opportunities a job leave would cancel (read-only); 'result' shows the counters. The hook is installed only when the package has kSchoolOppKeep True.",
+    "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'. errors +0.",
+    "steps": [
+      {
+        "cmd": "patches",
+        "args": {
+          "schooloppkeep": false
+        },
+        "note": "off first",
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SchoolOppKeepCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "note": "off: EA's rule"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SchoolOppKeepCheck",
+          "args": [
+            "census"
+          ]
+        },
+        "note": "read-only world census"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "schooloppkeep": true
+        },
+        "note": "on",
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SchoolOppKeepCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "note": "on: the fix's rule"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SchoolOppKeepCheck",
+          "args": [
+            "result"
+          ]
+        }
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "schooloppkeep": false
+        },
+        "note": "back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "schooloppkeep": false
+        }
+      }
+    ]
   }
 ]
