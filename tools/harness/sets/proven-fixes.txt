@@ -285,3 +285,9 @@ owidlehome
 #   repickmemo repickmemohh rolerepush
 # post/repick-1204 firereplanmemo (docs/995): built, default off, not yet run in game:
 #   firereplanmemo firereplanmemohh
+# penwait / penwaithh, objfailmemohh (docs/939), default off, built from code, not yet run in game
+# (hook check penwait-check, natural repro objfailmemohh-natural; logic self-check tools/selftest/kids):
+#   penwait penwaithh
+#   objfailmemohh
+# flagwait / flagwaithh (docs/939 §5), default off, built from code, not yet run in game (hook check flagwait-check; self-check tools/selftest/kids):
+#   flagwait flagwaithh

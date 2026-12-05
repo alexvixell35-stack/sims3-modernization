@@ -191193,5 +191193,183 @@
       "rslotdusthh",
       "rslotlog"
     ]
+  },
+  {
+    "id": "penwait-check",
+    "bug": "PlaypenClassic / WalkerClassic toddler waits (BeingPickedUp, PlayingWithOutsideSim, PlaySocial slave) sleep on a field another Sim's Run sets and clears only on its own paths; a reset of that Sim leaves the toddler waiting forever and the saved field set (the walker then refuses TakeOut, LearnToWalk and Play); WalkerClassic.TakeOut's route/cancel loop has no yield or exit (docs/939 §2)",
+    "fix": "ts3fixes PenWait.cs: penwait / penwaithh (default off), docs/939 §2",
+    "save": "any world (hook and rule check; no playpen or walker in our saves, Store content)",
+    "note": "PenWaitCheck reports whether the six hooks are live and runs the owner-gone rule; the stuck state itself needs a Store playpen or walker and a reset of the adult mid take-out (docs/939 §2.4 has the manual steps). Built from code, not yet run in game.",
+    "expect": "both arms: 'hooks live True, rule ok'; on arm: 'penwait on' and 'penwaithh on'; no exception",
+    "steps": [
+      {
+        "cmd": "patches",
+        "args": {
+          "penwait": false,
+          "penwaithh": false
+        },
+        "note": "off first",
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PenWaitCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "waitS": 1
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "penwait": true,
+          "penwaithh": true
+        },
+        "note": "on",
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PenWaitCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "waitS": 1
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "penwait": false,
+          "penwaithh": false
+        },
+        "note": "back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "penwait": false,
+          "penwaithh": false
+        }
+      }
+    ]
+  },
+  {
+    "id": "objfailmemohh-natural",
+    "bug": "Household autonomy re-picks an object the Sim cannot route to: EA keeps no failure memory, objfailmemo covers NPCs only. Logs: toddlers Alex and Maria Best re-picked Play on one unreachable DollHouse 120 and 106 times in one Baseline-BP run (37-188 ms per failed plan); 220 kid (Sim, object) groups with >= 3 structural failures in 93 runs (docs/939 §3)",
+    "fix": "ts3fixes ObjFailMemo.cs: objfailmemohh (default off; needs no other switch), docs/939 §3",
+    "save": "Baseline-BP",
+    "note": "natural play on the Best household (toddlers): both arms run the same steps, only the patches value differs; read [6860-6864] and [4120-4122] from leak_census fix_counters. Built from code, not yet run in game.",
+    "steps": [
+      {
+        "cmd": "patches",
+        "args": {
+          "objfailmemohh": "$on"
+        },
+        "waitS": 1
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "ultra"
+        },
+        "waitS": 600,
+        "note": "about 10 min of natural household play"
+      },
+      {
+        "cmd": "leak_census",
+        "args": {},
+        "note": "fix_counters"
+      }
+    ],
+    "expect": "on arm: [6860] and [6863] rise when a household Sim keeps failing one object; [6862] counts toilets/beds/fridges left alone; no player-directed action refused; no new exceptions, stuck Sims or hitches >= 300 ms"
+  },
+  {
+    "id": "flagwait-check",
+    "bug": "Flag waits with no exit when the field's owner stops: ToyOven.Bake (plate wait after the exit animation), BabyBasket.InBabyBasket, PlayPingPong person B, Shower.TakeShower (HavingWooHoo after a WooHoo dropped unstarted), TattooChair.GiveTattoo, DJTurntable.DoPlay (table alarm) (docs/939 §5)",
+    "fix": "ts3fixes FlagWait.cs: flagwait / flagwaithh (default off), docs/939 §5",
+    "save": "any world (hook and rule check); natural arm: Baseline-SV household with kids (shower, toy oven)",
+    "note": "FlagWaitCheck reports whether the six hooks are live, runs the rule and shows the watcher counters; the stuck states need a reset of the partner at the right moment (docs/939 §5.3). Built from code, not yet run in game.",
+    "expect": "both arms: 'hooks live True, rule ok'; on arm: 'flagwait on', 'flagwaithh on'; after natural play the watched count rises with showers and no release is logged where EA's wait ended by itself; no exception",
+    "steps": [
+      {
+        "cmd": "patches",
+        "args": {
+          "flagwait": false,
+          "flagwaithh": false
+        },
+        "note": "off first",
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FlagWaitCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "waitS": 1
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "flagwait": true,
+          "flagwaithh": true
+        },
+        "note": "on",
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FlagWaitCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "waitS": 1
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "ultra"
+        },
+        "waitS": 300,
+        "note": "natural play: showers and kids' toys get watched"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FlagWaitCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "waitS": 1
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "flagwait": false,
+          "flagwaithh": false
+        },
+        "note": "back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "flagwait": false,
+          "flagwaithh": false
+        }
+      }
+    ]
   }
 ]
