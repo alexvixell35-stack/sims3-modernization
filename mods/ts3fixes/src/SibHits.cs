@@ -78,6 +78,9 @@ namespace Ts3Fixes
         static readonly FieldInfo sWsWho = typeof(WeatherStone).GetField("mSummoningSimDescriptionId", kInstAll);
         static readonly MethodInfo sWsWeatherOf = typeof(WeatherStone).GetMethod("GetWeatherFromSummonWeatherType", BindingFlags.Static | BindingFlags.NonPublic);
         static readonly MethodInfo sWsAnimate = typeof(WeatherStone).GetMethod("AnimateChangeWeatherStoneState", kInstAll);
+        // weatherstonerelisten (Scan85.cs) swaps AnimateChangeWeatherStoneState, so MethodInfo.Invoke with a target throws
+        // (EaFixes.cs PrefRemoveFn); a bound delegate runs the swapped body with `this` = the stone (private, non-virtual)
+        delegate void WsAnimateFn(bool yield, WeatherStone.WeatherStoneState state);
         static readonly FieldInfo sWsInst = typeof(SeasonsManager).GetField("sInstance", BindingFlags.Static | BindingFlags.NonPublic);
         static readonly FieldInfo sWsMgr = typeof(SeasonsManager).GetField("mWeatherManager", kInstAll);
         static readonly FieldInfo sWsForced = ShNested(typeof(SeasonsManager), "WeatherManager", "mForcedWeather");
@@ -200,7 +203,7 @@ namespace Ts3Fixes
                 }
                 EventTracker.RemoveListener(l);
                 sWsL.SetValue(stone, null);
-                sWsAnimate.Invoke(stone, new object[] { false, Enum.Parse(sWsState.FieldType, "Resting") });  // as EA's OnWeatherStopped
+                ((WsAnimateFn)Fixes.Bind(typeof(WsAnimateFn), stone, sWsAnimate))(false, WeatherStone.WeatherStoneState.Resting);  // as EA's OnWeatherStopped
                 PatchCounters()[kShWsFreed]++;
             }
         }
