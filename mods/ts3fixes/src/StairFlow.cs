@@ -46,8 +46,7 @@ namespace Ts3Fixes
             public ulong Portal;      // the portal's object id
             public bool ChainNext;    // stairchain: the walk after this flight is the approach to another straight flight
             public bool Chained;      // stairchain: this approach is the walk right after another straight flight
-            public bool Done;         // DoPortal returned (TEnd set)
-            public float TEnd = -1f;
+            public float TEnd = -1f;  // when DoPortal returned (Done set)
         }
         // stairchain (docs/877): per Sim, the flight action whose exit start animation is dropped. A separate record because
         // the next portal's SflBefore replaces sSflUseOf before the game reads that flag (see SflBefore).
