@@ -130,6 +130,7 @@ namespace Ts3Fixes
             public float ScoreHook(AutonomyT autonomy, AutonomySearchType autonomySearchType, InteractionFlags flags)
             {
                 if (sAfcUntilMax != 0 && AfcRefuse((InteractionObjectPair)(object)this, autonomy, flags)) return 0f;
+                if (sDnsUntilMax != 0 && DnsRefuse((InteractionObjectPair)(object)this, autonomy, flags)) return 0f;  // dognospot (DogNoSpot.cs)
                 return ScoreOrig(autonomy, autonomySearchType, flags);
             }
             public float ScoreOrig(AutonomyT autonomy, AutonomySearchType autonomySearchType, InteractionFlags flags) { return 0f; } // InteractionObjectPair.TestAndCalculateScore

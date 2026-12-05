@@ -62,6 +62,8 @@ namespace Ts3Fixes
             public static bool NearbyHook(IGameObject obj, ObjectGuid[] objIdsToIgnore, ref Vector3 position, ref Vector3 forward, float offset,
                 GlobalFunctions.FindGoodLocationStrategies searches, FindGoodLocationBooleans fglBools)
             {
+                // dognospot (DogNoSpot.cs): a dog's dig-hole search runs this swap once more under a guard and a miss is recorded
+                if (DnsTake(obj)) return DnsNearby(obj, objIdsToIgnore, ref position, ref forward, offset, searches, fglBools);
                 // fglnonescan / fglnnearspot (RouteRelax.cs, docs/675) answer first when on; with both off this returns -1 at once
                 int rr = RrNearby(obj, objIdsToIgnore, ref position, ref forward, offset, searches, fglBools);
                 if (rr >= 0) return rr == 1;
