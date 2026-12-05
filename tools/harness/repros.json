@@ -43988,7 +43988,26 @@
           "file": "MultiGen-BP-aggr.sims3",
           "reload": true
         },
-        "waitS": 10
+        "waitS": 10,
+        "until": {
+          "cmd": "game_state",
+          "all": [
+            {
+              "path": "in_world",
+              "equals": true
+            },
+            {
+              "path": "load_file",
+              "equals": "MultiGen-BP-aggr.sims3"
+            },
+            {
+              "path": "sub_state",
+              "equals": "LiveModeState"
+            }
+          ],
+          "everyS": 5,
+          "maxS": 300
+        }
       },
       {
         "cmd": "reflect_call",
@@ -44096,7 +44115,26 @@
           "file": "MultiGen-BP-rot.sims3",
           "reload": true
         },
-        "waitS": 10
+        "waitS": 10,
+        "until": {
+          "cmd": "game_state",
+          "all": [
+            {
+              "path": "in_world",
+              "equals": true
+            },
+            {
+              "path": "load_file",
+              "equals": "MultiGen-BP-rot.sims3"
+            },
+            {
+              "path": "sub_state",
+              "equals": "LiveModeState"
+            }
+          ],
+          "everyS": 5,
+          "maxS": 300
+        }
       },
       {
         "cmd": "reflect_call",
@@ -164714,6 +164752,25 @@
         },
         "timeoutS": 900,
         "waitS": 10,
+        "until": {
+          "cmd": "game_state",
+          "all": [
+            {
+              "path": "in_world",
+              "equals": true
+            },
+            {
+              "path": "load_file",
+              "equals": "LotsFar-gate1128b.sims3"
+            },
+            {
+              "path": "sub_state",
+              "equals": "LiveModeState"
+            }
+          ],
+          "everyS": 5,
+          "maxS": 300
+        },
         "note": "gate 6b: reload in the same session"
       },
       {
