@@ -263,6 +263,7 @@ static char g_udMemQ[8][48], g_udMemQEv[8][40];  // what, [MemDiag] event tag ("
 static volatile LONG g_udMemHead, g_udMemTail;  // single producer (sim thread), single consumer (worker)
 static DWORD g_udMemPeriodMs = 10 * 60 * 1000;
 static void UafVerifyAll(const char* why);  // uafcheck.cpp: [UafCheck] held-block check (docs/539 §17)
+static void FdWorldEvent(bool quit);  // freedelay.cpp: [FreeDelay] drain at world quit / world load (docs/913)
 static LONG g_udWorlds;
 static volatile LONG g_udQuits;  // ts3fixes "world quit" lines (World.OnWorldQuit: menu, travel, quit to desktop); lptrim.cpp
 static DWORD g_udWorldTick;  // GetTickCount at the last world load (castrim.cpp's inventory check)
@@ -809,8 +810,8 @@ static u8 UdTextMsg(DWORD lo, DWORD hi) {
                 return 1;
             }
             UdOtherLine(g_udTxt);  // per-prefix cap + total disk guard: a looping sender cannot fill the disk or starve others
-            if (!strncmp(g_udTxt, "world:", 6)) UdWorldLoad(), UafVerifyAll("world load"), F5wEvent("world load", g_udWorlds), VqFlush("world load"), LotHubFire(LH_WORLD_LOAD, NULL);  // F5wEvent: docs/539 §21; LotHubFire: lotstream.cpp CP-1
-            else if (!strcmp(g_udTxt, "world quit")) InterlockedIncrement(&g_udQuits), LotHubFire(LH_WORLD_QUIT, NULL), GcCapWindow(false, "world quit"), UafVerifyAll("world quit"), F5wEvent("world quit", g_udQuits), VqFlush("world quit");  // gcgrow.cpp: lenient on the load screen
+            if (!strncmp(g_udTxt, "world:", 6)) UdWorldLoad(), UafVerifyAll("world load"), FdWorldEvent(false), F5wEvent("world load", g_udWorlds), VqFlush("world load"), LotHubFire(LH_WORLD_LOAD, NULL);  // F5wEvent: docs/539 §21; LotHubFire: lotstream.cpp CP-1
+            else if (!strcmp(g_udTxt, "world quit")) InterlockedIncrement(&g_udQuits), FdWorldEvent(true), LotHubFire(LH_WORLD_QUIT, NULL), GcCapWindow(false, "world quit"), UafVerifyAll("world quit"), F5wEvent("world quit", g_udQuits), VqFlush("world quit");  // gcgrow.cpp: lenient on the load screen
             else if (!strncmp(g_udTxt, "mem: ", 5)) MdMark(g_udTxt + 5);  // [MemDiag] event mark (ts3agent mem_mark)
             g_udTxtN = 0;
             return 1;

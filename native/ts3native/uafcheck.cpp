@@ -154,7 +154,10 @@ static bool F5fFreeCheck(void* heap, DWORD p, const DWORD* ra);
 static void __fastcall UafFreeHook(void* heap, void* edx, void* ptr) {
     const DWORD p = (DWORD)(uintptr_t)ptr;
     if (g_f5fOn && p && F5fFreeCheck(heap, p, (const DWORD*)_AddressOfReturnAddress())) return;  // Guard=1: a float-5 free skipped
-    if (!g_uafOn) return g_uafFree(heap, edx, ptr);
+    if (!g_uafOn) {
+        if (g_fdOn && FdFree(heap, ptr)) return;  // docs/913 [FreeDelay]: held, EA frees it later
+        return g_uafFree(heap, edx, ptr);
+    }
     DWORD ch = 0;
     const bool obj = UafObjFree((const DWORD*)_AddressOfReturnAddress());
     if (!p || heap != *g_uafHeapAt || !UafWanted(p, &ch, obj)) {
@@ -402,4 +405,17 @@ static bool ApplyUafCheck(const wchar_t* ini) {
         Log("uaf check travel hold on (docs/539 §21): from each travel save start to the next world load end the cap is %lu MB (TravelMaxMB, "
             "clamped with the ring to 64 MB; normal %lu MB)", g_uafTravelBytes >> 20, g_uafMaxBytes >> 20);
     return g_uafOn;
+}
+
+// [FreeDelay] Enabled=1 (docs/913, freedelay.cpp): production delayed free on this detour. Refused with [UafCheck] on (the test
+// tool already holds every block it wants) and under Apex Radiance (the allocator is its area, like [UafCheck]).
+static bool ApplyFreeDelay(const wchar_t* ini) {
+    if (!FdReadIni(ini)) return false;
+    if (g_uafOn) { Log("SKIP free delay: [UafCheck] is on (its quarantine already delays these frees)"); return false; }
+    if (g_apexFound && g_apexStandDown) { Log("SKIP free delay: Apex Radiance loaded (the allocator is its area; [Compat] ApexStandDown=1)"); return false; }
+    if (!UafHookInstall("free delay")) return false;
+    g_fdFree = g_uafFree;
+    g_fdOn = true;
+    FdLogOn("on");
+    return true;
 }

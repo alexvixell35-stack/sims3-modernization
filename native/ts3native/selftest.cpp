@@ -13724,6 +13724,7 @@ static void TestP5() {
 #include "lptrim-test.h"  // TestLotPoolTrim ([LotPool] Trim, docs/541)
 #include "castrim-test.h"  // TestCasTrim ([CasTrim], docs/191 step 2)
 #include "uafcheck-test.h"  // TestUafCheck ([UafCheck], docs/539 §17)
+#include "freedelay-test.h"  // TestFreeDelay ([FreeDelay], docs/913)
 #include "slotguard-test.h"  // TestSlotGuard ([SlotGuard], [UafCheck] Object frees, docs/539 §18)
 #include "float5free-test.h"  // TestFloat5Free ([Float5Free], docs/539 §19)
 #include "f5watch-test.h"  // TestFloat5Watch ([Float5Sticky], [Float5Watch], [UafCheck] TravelHold, docs/539 §21)
@@ -15357,6 +15358,7 @@ int main(int argc, char** argv) {
     TestCasTrimTrap();  // docs/539 §16
     TestCasTrimRealm();  // docs/539 §16.6
     TestUafCheck();  // docs/539 §17
+    TestFreeDelay();  // docs/913
     TestSlotGuard();  // docs/539 §18
     TestFloat5Free();  // docs/539 §19
     TestFloat5Watch();  // docs/539 §21

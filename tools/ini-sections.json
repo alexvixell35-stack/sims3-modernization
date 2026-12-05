@@ -28,6 +28,7 @@
  "UafCheck": ["uafcheck.cpp"],
  "SlotGuard": ["slotguard.cpp"],
  "Float5Free": ["float5free.cpp"],
+ "FreeDelay": ["freedelay.cpp"],
  "Float5Sticky": ["f5watch.cpp"],
  "Float5Watch": ["f5watch.cpp"],
  "Crash2Diag": ["c2diag.cpp"],
