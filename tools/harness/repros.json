@@ -186254,8 +186254,8 @@
     "save": "menu",
     "bug": "Boundless Atlas streaming lane on the combined build (docs/handoff/atlas-all-1204.md §3 B): re-cloud over P1, the tile and street census and the tick gate need a known household; run 1 of queue atlas-all-1204-local (profile.loadWorld) had none and logged no re-cloud, unknown scope on every tile and 0 street objects",
     "fix": "atlas.asi [Stream] Recloud=1 RecloudFarM=600 RecloudMax=3 TilePageOut=1 TickGateMs=40 with [PagedLots] Probe=1, mod set atlas-all-1204",
-    "note": "Written 2026-12-04, never run. The menu steps and the household pick are those of atlas-born-route-sv: load_world with state LiveMode leaves no active household, so the world is loaded to PlayFlow and the first family is played. Then one \"recloud auto\" (the best lot that may re-cloud: no Sim on it, 375 m or more from every household Sim and from the camera) forces a case; the far rule (RecloudFarM=600) runs beside it. The camera stays where Play leaves it [inferred: at the household]. Needs no born skip list: nothing here waits for a born lot.",
-    "expect": "recloud auto queued; after 7 min of play \"recloud status\" shows outs >= 1; the log rules of the job (atlas:recloud out, atlas:tile street with objects above 0) are the queue's",
+    "note": "Written 2026-12-04. Run 2026-12-05 (queue atlas-all-1204-local-b, build 6fccc32): hollow, 17 scans and 17 refusals, no lot out: the one forced lot had a Sim routing within 250 m and the far rule asked the same 5 lots (boundless-atlas docs/handoff/atlas-all-1204.md section 6). Since then the build asks P1 for several lots per scan and this repro repeats \"recloud auto\" after each minute. The menu steps and the household pick are those of atlas-born-route-sv: load_world with state LiveMode leaves no active household, so the world is loaded to PlayFlow and the first family is played. Then one \"recloud auto\" (the best lot that may re-cloud: no Sim on it, 375 m or more from every household Sim and from the camera) forces a case; the far rule (RecloudFarM=600) runs beside it. The camera stays where Play leaves it [inferred: at the household]. Needs no born skip list: nothing here waits for a born lot.",
+    "expect": "recloud auto queued 7 times, one minute apart; after 7 min of play \"recloud status\" shows outs >= 1; the log rules of the job (atlas:recloud out, atlas:tile street with objects above 0) are the queue's",
     "steps": [
       {
         "cmd": "game_state",
@@ -186391,15 +186391,243 @@
           "everyS": 2,
           "maxS": 60
         },
-        "note": "force a case: the best lot that may re-cloud goes out on the next re-cloud tick (atlas:recloud out ... why=test, or atlas:recloud test-refused)"
+        "note": "force a case: P1 is asked for the best 64 lots that may re-cloud and the first it allows goes out on the next re-cloud tick (atlas:recloud out ... why=test, or atlas:recloud test-refused; rule version 2, boundless-atlas docs/071)"
       },
       {
         "cmd": "set_speed",
         "args": {
           "speed": "normal"
         },
-        "waitS": 420,
-        "note": "seven minutes of play: the forced lot is out, the far rule may add up to RecloudMax lots, the second street scan runs at 5 min"
+        "waitS": 60,
+        "note": "seven minutes of play in one-minute parts; the far rule runs beside the commands, the second street scan runs at 5 min"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Atlas.PagedLots.Start",
+          "args": [
+            "recloud auto"
+          ]
+        },
+        "waitS": 1,
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Atlas.PagedLots.State"
+          },
+          "all": [
+            {
+              "path": "pass",
+              "equals": true
+            },
+            {
+              "path": "command",
+              "equals": "recloud auto"
+            }
+          ],
+          "failOn": "failed",
+          "everyS": 2,
+          "maxS": 60
+        },
+        "note": "ask again after minute 1: P1 refuses a lot while any Sim routes within 250 m of it, a Sim has it queued or the household refers to it, and those change by the minute. A lot goes out only when every P1 rule allows it; with RecloudMax lots out the command waits"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 60,
+        "note": "minute 2 of 7"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Atlas.PagedLots.Start",
+          "args": [
+            "recloud auto"
+          ]
+        },
+        "waitS": 1,
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Atlas.PagedLots.State"
+          },
+          "all": [
+            {
+              "path": "pass",
+              "equals": true
+            },
+            {
+              "path": "command",
+              "equals": "recloud auto"
+            }
+          ],
+          "failOn": "failed",
+          "everyS": 2,
+          "maxS": 60
+        },
+        "note": "ask again after minute 2: P1 refuses a lot while any Sim routes within 250 m of it, a Sim has it queued or the household refers to it, and those change by the minute. A lot goes out only when every P1 rule allows it; with RecloudMax lots out the command waits"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 60,
+        "note": "minute 3 of 7"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Atlas.PagedLots.Start",
+          "args": [
+            "recloud auto"
+          ]
+        },
+        "waitS": 1,
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Atlas.PagedLots.State"
+          },
+          "all": [
+            {
+              "path": "pass",
+              "equals": true
+            },
+            {
+              "path": "command",
+              "equals": "recloud auto"
+            }
+          ],
+          "failOn": "failed",
+          "everyS": 2,
+          "maxS": 60
+        },
+        "note": "ask again after minute 3: P1 refuses a lot while any Sim routes within 250 m of it, a Sim has it queued or the household refers to it, and those change by the minute. A lot goes out only when every P1 rule allows it; with RecloudMax lots out the command waits"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 60,
+        "note": "minute 4 of 7"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Atlas.PagedLots.Start",
+          "args": [
+            "recloud auto"
+          ]
+        },
+        "waitS": 1,
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Atlas.PagedLots.State"
+          },
+          "all": [
+            {
+              "path": "pass",
+              "equals": true
+            },
+            {
+              "path": "command",
+              "equals": "recloud auto"
+            }
+          ],
+          "failOn": "failed",
+          "everyS": 2,
+          "maxS": 60
+        },
+        "note": "ask again after minute 4: P1 refuses a lot while any Sim routes within 250 m of it, a Sim has it queued or the household refers to it, and those change by the minute. A lot goes out only when every P1 rule allows it; with RecloudMax lots out the command waits"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 60,
+        "note": "minute 5 of 7"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Atlas.PagedLots.Start",
+          "args": [
+            "recloud auto"
+          ]
+        },
+        "waitS": 1,
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Atlas.PagedLots.State"
+          },
+          "all": [
+            {
+              "path": "pass",
+              "equals": true
+            },
+            {
+              "path": "command",
+              "equals": "recloud auto"
+            }
+          ],
+          "failOn": "failed",
+          "everyS": 2,
+          "maxS": 60
+        },
+        "note": "ask again after minute 5: P1 refuses a lot while any Sim routes within 250 m of it, a Sim has it queued or the household refers to it, and those change by the minute. A lot goes out only when every P1 rule allows it; with RecloudMax lots out the command waits"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 60,
+        "note": "minute 6 of 7"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Atlas.PagedLots.Start",
+          "args": [
+            "recloud auto"
+          ]
+        },
+        "waitS": 1,
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Atlas.PagedLots.State"
+          },
+          "all": [
+            {
+              "path": "pass",
+              "equals": true
+            },
+            {
+              "path": "command",
+              "equals": "recloud auto"
+            }
+          ],
+          "failOn": "failed",
+          "everyS": 2,
+          "maxS": 60
+        },
+        "note": "ask again after minute 6: P1 refuses a lot while any Sim routes within 250 m of it, a Sim has it queued or the household refers to it, and those change by the minute. A lot goes out only when every P1 rule allows it; with RecloudMax lots out the command waits"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 60,
+        "note": "minute 7 of 7"
       },
       {
         "cmd": "reflect_call",
