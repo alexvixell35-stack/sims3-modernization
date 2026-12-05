@@ -239,3 +239,5 @@ owidlehome
 #   taskloopguard taskloopsim
 # dooradj (docs/914), default off, not proven yet (forced repro s1540 pending at commit):
 #   dooradjport dooradjporthh dooradjslot dooradjslothh dooradjsnap dooradjsnaphh dooradjjig dooradjjighh
+# docs/931 FindGoodLocation family (post/fgl-1204), default off: fglcensus is measurement only; fglnmemo / fglnadjroom and their household gates wait for a storm off/on verdict:
+#   fglcensus fglnmemo fglnmemohh fglnadjroom fglnadjroomhh fglnsaneany fglnsaneanyhh fglsocialmid fglsocialmidhh fglropfloor fglropfloorhh
