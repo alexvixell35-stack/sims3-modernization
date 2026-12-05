@@ -1560,3 +1560,4 @@ IslandMarkerHook.DestroyHook,UnchartedIslandMarker,Destroy,RworldLeads.cs,Destro
 PaPlanHook.PlanHook,Sim,OnPortalPathPlan,PortalAsk.cs,PlanOrig,yes,Sim::OnPortalPathPlan > DoorSingleGender::IsAllowedThrough > .. 13 .. > SACS::SACS_AcquireDriverImpl,PortalAsk,"keep, stub remap (SavedStacks.cs)"
 BswPutHook.RunHook,put,Run,BoxStallWait.cs,RunOrig,?,not found in the index: put::Run,BoxStallWait,"keep, stub remap (SavedStacks.cs)"
 BswLetHook.RunHook,let,Run,BoxStallWait.cs,RunOrig,?,not found in the index: let::Run,BoxStallWait,"keep, stub remap (SavedStacks.cs)"
+CksQueueHook.AddNextHook,InteractionQueue,AddNext,CancelKeepSeat.cs,AddNextOrig,yes,InteractionQueue::AddNext > InteractionQueue::AddInteraction > .. 5 .. > StateMachineClient::RequestState,CancelKeepSeat,"keep, stub remap (SavedStacks.cs)"

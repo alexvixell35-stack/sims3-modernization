@@ -635,6 +635,12 @@ namespace Ts3Fixes
         [Tunable] public static bool kLineStaleLog = false;  // linestalelog: one ts3native.log line per case
         [Tunable] public static float kLineStaleMinutes = 5f;  // linestale: sim-minutes a head is not coming before it leaves the line (1-60)
         [Tunable] public static float kLineSwitchMinutes = 2f;  // lineswitch: sim-minutes in the line before a free twin is looked for (0.5-15)
+        [Tunable] public static bool kCancelKeepSeat = false;  // cancelkeepseat: an NPC stays seated after a cancelled transition when its next action is satisfied by the seat (CancelKeepSeat.cs, docs/991)
+        [Tunable] public static bool kCancelKeepSeatHh = false;  // cancelkeepseathh: the same for household and selected Sims
+        [Tunable] public static bool kStandDedupe = false;  // standdedupe: an NPC's Stand push that duplicates a queued or running Stand of the same seat is dropped (CancelKeepSeat.cs, docs/991 §5)
+        [Tunable] public static bool kStandDedupeHh = false;  // standdedupehh: the same for household and selected Sims
+        [Tunable] public static bool kRockKeep = false;  // rockkeep: an NPC whose next queued action is satisfied by the rocking chair is not got up after Rock (CancelKeepSeat.cs, docs/991 §6)
+        [Tunable] public static bool kRockKeepHh = false;  // rockkeephh: the same for household and selected Sims
         [Tunable] public static bool kDoorSeat = true;  // doorseat: an NPC may sit on a chair whose pull-out or feet test only a door's keep-clear area refuses (DoorSeat.cs, docs/686 §39)
         [Tunable] public static bool kDoorSeatHh = true;  // doorseathh: the same for household and selected Sims
         [Tunable] public static bool kSeatReach = true;  // seatreach: an NPC that cannot reach a seat (chair, stool, sofa, bench) waits a grace, walks there through objects, or (seatsnap) is put on the slot (DoorSeat.cs, docs/686 §39.4)

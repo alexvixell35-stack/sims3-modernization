@@ -645,6 +645,7 @@ namespace Ts3Fixes
             ApplySlotRetry();          // docs/686 ยง24 (SlotRetry.cs): slotretry, off by default (counts either way); swaps RoutingComponent.RouteToSlot (Slot[] core) and SimRoutingComponent.RouteToUnusedPart
             ApplyRouteSlot();          // docs/981 (RouteSlot.cs): rslotfull / rslotclaim / rslotnear + hh, off by default (counts either way); swaps SimRoutingComponent.PlanToUnusedPart; its RouteToUnusedPart step is in ApplySlotRetry's hook
             ApplyFacilityPlan();       // docs/686 ยง36 (FacilityPlan.cs): facilityplan / facilityquick / facilitychain and their household switches, off by default (counts either way); swaps GameObject.GetInUseAutonomyMultiplier, InteractionInstance.Begin/EndCommodityUpdates; its wait step is in ApplyLineSwitch's hook
+            ApplyCancelKeepSeat();     // docs/991 ง3 (CancelKeepSeat.cs): cancelkeepseat / cancelkeepseathh, standdedupe / standdedupehh (ง5), rockkeep / rockkeephh (ง6), off by default (counts either way); swaps InteractionQueue.AddNext(InteractionInstance)
             ApplyDoorSeat();           // docs/686 ยง39 (DoorSeat.cs): doorseat / doorseathh / seatreach / seatreachhh / seatsnap, ON by default (counts either way); swaps ChairDining.CanScootBack / CanEnableFeetFootprint, ChairBarStool.CanScootBack
             ApplyDoorAdjJig();         // docs/914 ง5 (DoorAdjJig.cs): dooradjjig / dooradjjighh, off by default (counts either way); swaps World.TestObjectPlacement (2 overloads), Umbrella.RouteToUpgradeJig, SocialJigTwoPersonHorseKick.PlaceJig
             ApplyNextPlan();           // docs/686 ยง38 (NextPlan.cs): nextplan / nextplanhh / nextplanlog, off by default (counts either way); LoopIdle step in LoopIdleHook.cs; swaps GameObject.GetInUseAutonomyMultiplier, InteractionInstance.OnAddedToQueue / OnRemovedFromQueue, Autonomy.RunAutonomy(bool) (stacked)
@@ -1998,7 +1999,11 @@ namespace Ts3Fixes
         // 6640-6643, lockvisit 6645-6650, islandmemo 6652-6657.
         // [6666-6671] boxstallwait (BoxStallWait.cs, docs/987 ยง5): waits seen / capped / horse gone / NRE caught / household left waiting / errors.
         // [6660-6665] portalask (PortalAsk.cs, docs/987 ยง2): spiral refused asks / locked / bookcase refused asks / locked / household left vanilla / errors.
-        const int kCounterSlots = 6720;  // 6580-6619 and 6700-6719 rslot (post/rslot-1204, docs/981); 5220-5227 rhimportcache (#819, docs/692); 5310-5319 dnpsubjzero (#832, docs/695); 5124-5127, 5140-5141 owresethidden (#806, below 5260), 5128-5139 rhexitshare (#805); 5260: followveh 5250-5259 (post/followveh-1202); 4960 from #752 (nextplan 4940-4959); 5110: doorseat 4980-4999, sinkfree 5000-5019 and 5080-5089, seatclash 5020-5039, fridgeshare 5040-5059, mopclaim 5060-5079, familybath 5090-5099, cleandefer 5100-5109 (other branches)
+        // [6720-6727] cancelkeepseat (CancelKeepSeat.cs, docs/991 ง3; 6720-6759 assigned 2026-12-04, branch post/posture-1204): cancel-branch
+        // stand pushes seen from a seat / kept seated / would / next needs another posture / of kept+would with an empty queue /
+        // not a settled seat / errors / AddNext calls past the cheap gate. [6728-6730] standdedupe: duplicate Stand pushes seen / dropped /
+        // would. [6731-6734] rockkeep: after-rock get-ups seen / dropped / would / kept (empty queue or next needs another posture).
+        const int kCounterSlots = 6760;  // 6720-6759 posture (post/posture-1204, docs/991); 5220-5227 rhimportcache (#819, docs/692); 5310-5319 dnpsubjzero (#832, docs/695); 5124-5127, 5140-5141 owresethidden (#806, below 5260), 5128-5139 rhexitshare (#805); 5260: followveh 5250-5259 (post/followveh-1202); 4960 from #752 (nextplan 4940-4959); 5110: doorseat 4980-4999, sinkfree 5000-5019 and 5080-5089, seatclash 5020-5039, fridgeshare 5040-5059, mopclaim 5060-5079, familybath 5090-5099, cleandefer 5100-5109 (other branches)
         // [5090-5099] familybath (FamilyBath.cs, docs/686 ยง44; reserved 2026-11-27): household members let in / would / joined Sim accepted /
         // modest / not family / door locked by the player / let in on screen / errors / lines / planner asks answered open.
         // [4590-4595] readwalk (ReadWalk.cs, docs/686 ยง22): walks to the sit slot instead of the 3-5 m walk / while the child gets in / would, off /
@@ -3198,6 +3203,12 @@ namespace Ts3Fixes
                 case "slidehanghh": return Instantiator.kSlideHangHh;  // UnseenSkip.cs (docs/686 ยง37), off
                 case "nextplan": return Instantiator.kNextPlan;  // NextPlan.cs (docs/686 ยง38): a Sim whose queue ran empty runs EA's autonomy pass at once (NPCs, high LOD, per-tick budget), ON (2026-11-29 decision)
                 case "nextplanhh": return Instantiator.kNextPlanHh;  // NextPlan.cs: household and selected Sims too (the active Sim keeps EA's delay), ON (2026-11-29 decision)
+                case "cancelkeepseat": return Instantiator.kCancelKeepSeat;  // CancelKeepSeat.cs (docs/991 ง3): an NPC whose seated transition was cancelled stays seated when its next action needs the seat, off
+                case "cancelkeepseathh": return Instantiator.kCancelKeepSeatHh;  // CancelKeepSeat.cs: the same for household and selected Sims, off
+                case "standdedupe": return Instantiator.kStandDedupe;  // CancelKeepSeat.cs (docs/991 ง5): an NPC's second identical Stand push (TV horror channel) is dropped, off
+                case "standdedupehh": return Instantiator.kStandDedupeHh;  // CancelKeepSeat.cs: the same for household and selected Sims, off
+                case "rockkeep": return Instantiator.kRockKeep;  // CancelKeepSeat.cs (docs/991 ง6): an NPC whose next action rocks on stays in the rocking chair after Rock, off
+                case "rockkeephh": return Instantiator.kRockKeepHh;  // CancelKeepSeat.cs: the same for household and selected Sims, off
                 case "doorseat": return Instantiator.kDoorSeat;  // DoorSeat.cs (docs/686 ยง39): a chair's pull-out / feet test refused only by a door's keep-clear area is allowed for NPCs, ON
                 case "doorseathh": return Instantiator.kDoorSeatHh;  // DoorSeat.cs: the same for household and selected Sims (stands alone), ON
                 case "seatreach": return Instantiator.kSeatReach;  // DoorSeat.cs (docs/686 ยง39.3): a seat out of reach: pull-out allowed, grace, clip walk to its slot, NPCs, ON
