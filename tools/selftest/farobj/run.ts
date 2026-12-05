@@ -6,7 +6,7 @@
 // FO-15: world-lot census rules (FarWorldLotCore.cs, FarWorldLotTest.cs).
 //   node tools/selftest/farobj/run.ts
 import { execFileSync, CSC } from '../csc-shim.ts';
-import { mkdirSync, readFileSync } from 'node:fs';
+import { mkdirSync, readdirSync, readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 
 const ROOT = resolve(import.meta.dirname, '..', '..', '..');
@@ -34,3 +34,15 @@ const src = readFileSync(join(SRC, 'FarObjClasses.cs'), 'utf8');
 const unmapped = rows.filter(l => /,N-[A-Za-z]+,/.test(l)).map(l => l.slice(0, l.indexOf(','))).filter(c => !src.includes(`case "${c}":`));
 if (sites !== 1339 || unmapped.length) { console.log(`farobj D11: sites ${sites} (want 1339), unmapped named classes: ${unmapped.join(' ')}`); process.exit(1); }
 console.log('farobj D11: 1339 sites, every named class mapped');
+
+// 2026-12-05 (farstack4b-1204c): a getter ts3fixes swaps (Patch(..., "get_X", ...)) answers a reflection call with the hook's
+// declaring type, so PropertyInfo.GetValue on the game's object throws TargetException. No reflection read of such a property.
+const all = readdirSync(SRC).filter(f => f.endsWith('.cs')).map(f => [f, readFileSync(join(SRC, f), 'utf8')] as [string, string]);
+const swapped = new Set<string>();
+for (const [, s] of all) for (const m of s.matchAll(/Patch\([^,]+,\s*"get_(\w+)"/g)) swapped.add(m[1]);
+const readsSwapped = (l: string) => [...l.matchAll(/(?:GetProperty|FaMember)\([^"]*"(\w+)"/g)].some(m => swapped.has(m[1])) && !/"\)\s*==\s*null/.test(l);
+if (!swapped.has('YieldRequired') || !readsSwapped('x = FaMember(tm, "YieldRequired");') || readsSwapped('bool gone = t.GetProperty("YieldRequired") == null;'))
+  throw new Error('swapped-getter guard self-case failed');
+const bad = all.flatMap(([f, s]) => s.split(/\r?\n/).filter(l => !l.trim().startsWith('//') && readsSwapped(l)).map(l => `${f}: ${l.trim()}`));
+if (bad.length) { console.log('farobj swapped getters read by reflection:\n' + bad.join('\n')); process.exit(1); }
+console.log(`farobj swapped getters: ${swapped.size}, none read by reflection`);
