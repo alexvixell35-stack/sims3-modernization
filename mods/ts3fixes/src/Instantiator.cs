@@ -625,6 +625,8 @@ namespace Ts3Fixes
         [Tunable] public static bool kElevTripLog = false;  // elevtriplog: one ts3native.log line per car launch, per Sim set through and per parked-car boarding (either switch state)
         [Tunable] public static bool kElevParked = true;  // elevparked (docs/686 §34): an NPC boarding at closed doors where the column's car last stopped gets the doors opened at once (EA's OpenElevatorDoors) instead of the 7 sim-minute call
         [Tunable] public static bool kElevParkedHousehold = false;  // elevparkedhh: elevparked for household and selected Sims too
+        [Tunable] public static bool kStairEnd = false;  // stairend (docs/999): a Sim starts straight or spiral stairs at the end on its own level, not the 3D-nearest end on the other level
+        [Tunable] public static bool kStairEndHousehold = true;  // stairendhh: stairend for household and selected Sims too (acts only with stairend on)
         [Tunable] public static bool kPoolShare = false;  // poolshare (docs/686 §35): a pool ladder lane held from the other end is given to the swimmer too (sharelanes' search); the two climb at once
         [Tunable] public static bool kPoolShareHousehold = false;  // poolsharehh: poolshare for household and selected Sims too
         [Tunable] public static bool kCrowdPortHousehold = false;  // crowdporthh: crowdport for household and selected Sims too

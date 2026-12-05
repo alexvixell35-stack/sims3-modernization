@@ -154985,6 +154985,79 @@
     ]
   },
   {
+    "id": "stairend-check",
+    "bug": "Straight and spiral stairs pick a Sim's start end by plain 3D distance (GetStartSlotsForApproachingSim); a Sim one level above or below the far end (a basement flight under the ground flight) is nearer the end on the other level, so the lane starts at the wrong end and the Sim walks the flight the wrong way (docs/999)",
+    "fix": "ts3fixes StairEnd.cs: stairend (NPCs), stairendhh (household and selected Sims, acts only with stairend), default off, docs/999",
+    "save": "any world (pure check); in-game repro: a basement flight directly under the ground-to-first flight (docs/999 test steps)",
+    "note": "StairEndCheck 'run' evaluates the rules with controls (read-only); 'result' shows counters 7720-7724 and the last stairend: line.",
+    "expect": "off: 'verdict BROKEN'. on: 'verdict FIXED'. 'controls ok=True' in both. No 'stairend: error' line.",
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "stairend": false,
+          "stairendhh": false
+        }
+      }
+    ],
+    "steps": [
+      {
+        "cmd": "patches",
+        "args": {
+          "stairend": false,
+          "stairendhh": false
+        },
+        "note": "off first",
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.StairEndCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "note": "off: the game's answer",
+        "max": 2500,
+        "waitS": 2
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "stairend": true,
+          "stairendhh": true
+        },
+        "note": "on",
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.StairEndCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "note": "on: the fix",
+        "max": 2500,
+        "waitS": 2
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.StairEndCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "note": "on: counters",
+        "max": 2500,
+        "waitS": 2
+      }
+    ]
+  },
+  {
     "id": "poolshare-check",
     "bug": "A swimmer refused at a pool ladder held from the other end (one lane per ladder; the game shares it only for Sims entering at the same end) waits at a spot until it gives up: 7 NPC waits, 14 sim-min in storms s550f, s558g, s560b (docs/686 §35)",
     "fix": "ts3fixes PoolShare.cs + ShareLanes.cs (sharelanes' search, pool ladder kind): poolshare (NPCs), poolsharehh, default off, docs/686 §35",
