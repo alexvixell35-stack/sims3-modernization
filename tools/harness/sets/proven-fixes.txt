@@ -271,3 +271,7 @@ owidlehome
 #   landmemo landmemoverify vehpick vehpickhh
 # post/rworld-1204 docs/984 §6 leads: built, default off, not yet run in game; islandmemoverify is a diagnostic:
 #   limoleak mailroute mailroutehh lockvisit lockvisithh islandmemo islandmemoverify
+# portalask (docs/987 §2), default off, built from code, not yet run in game:
+#   portalask portalaskhh portalasklog
+# boxstallwait (docs/987 §5), default off, built from code, not yet run in game:
+#   boxstallwait boxstallwaithh

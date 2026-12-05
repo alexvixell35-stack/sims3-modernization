@@ -76,6 +76,8 @@ namespace Ts3Fixes
                 case "bouncerrole": return EpLive(typeof(B12BrHook), 3, "sBrDist", sBrDist, typeof(float), "sBrDist", sBrDist, "static");
                 case "bouncerskip": return EpJoin(EpJoin(EpLive(typeof(BoatLegHook), 1), EpLive(typeof(BouncerHook), 1)), EpLive(typeof(VehicleLegHook), 1));
                 case "bowlinglane": return EpJoin(EpLive(typeof(BlBowlHook), 0), EpLive(typeof(BlLaneHook), 0));
+                case "boxstallwait": return EpJoin(EpLive(typeof(BswLetHook), 0), EpLive(typeof(BswPutHook), 0));
+                case "boxstallwaithh": return EpJoin(EpLive(typeof(BswLetHook), 0), EpLive(typeof(BswPutHook), 0));
                 case "bribeguard": return EpLive(typeof(BrHook), 1, "sBrDict", sBrDict, null);
                 case "bridgeguard": return EpJoin(EpJoin(EpLive(typeof(BridgeGuardHook), 1, "sBgSim", sBgSim, null), EpLive(typeof(BridgeGuardStanceHook), 1)), EpLive(typeof(LoopIdleHook), 0));
                 case "bsrefund": return EpLive(typeof(BoardingRefundHook), 2);
@@ -461,6 +463,8 @@ namespace Ts3Fixes
                 case "poolfailmemo": return EpLive(typeof(PoolFailMemoHook), 1);
                 case "poolnolane": return EpLive(typeof(PoolNoLaneHook), 0);
                 case "portaladaptorleak": return EpLive(typeof(PortalAdaptorHook), 1);
+                case "portalask": return EpLive(typeof(PaPlanHook), 0);
+                case "portalaskhh": return EpLive(typeof(PaPlanHook), 0);
                 case "portasknohome": return EpLive(typeof(BPtHook), 1);
                 case "portraitpose": return EpLive(typeof(PpHook), 1, "sPpPaintee", sPpPaintee, null, "sPpPainter", sPpPainter, null);
                 case "posturepopcycle": return EpLive(typeof(PosturePopHook), 1);
