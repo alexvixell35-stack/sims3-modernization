@@ -42,6 +42,7 @@ owidlehome
 # skateoccult (EA autonomous occult skater time-out) is ON by default since the 2026-11-28 Dalexlol #769 import (natural off/on runs, two seeds), so no longer listed
 #   fglinbound fglinboundhh
 #   standwaitfixhh standwaitlog standwaitsocialhh reactoverlayhh reactoverlaylog
+#   standwaitnodest standwaitnodesthh
 #   sharelaneshh laddersharehh spiralsharehh simpass simpasshh angleentry angleentryhh lanewaitlog
 #   stairflowhh stairtimelog
 #   blockedusehh
