@@ -205,6 +205,12 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
     <kLineSwitchMinutes value="2" />
     <kDoorSeat value="True" />
     <kDoorSeatHh value="True" />
+    <kStairAdj value="False" />
+    <kStairAdjHh value="True" />
+    <kStairObjPass value="False" />
+    <kStairObjPassHh value="True" />
+    <kStairReset value="False" />
+    <kStairResetHh value="True" />
     <kSeatReach value="True" />
     <kSeatReachHh value="True" />
     <kSeatSnapHh value="True" />
