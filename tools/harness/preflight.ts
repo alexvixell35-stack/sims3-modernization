@@ -284,6 +284,13 @@ export function preflight(queueFile: string, o: Opts = {}): Row[] {
     const asiC = buildCommit(asiStrings, /^atlas \d+\.\d+/), pkgC = buildCommit(pkgStrings, /^atlas:script pkg=/), manC = manifest?.commit ? { sha: manifest.commit.replace(/[-+]dirty$/, ''), dirty: /[-+]dirty$/.test(manifest.commit) } : null;
     if (asiC && pkgC && !(asiC.sha.startsWith(pkgC.sha) || pkgC.sha.startsWith(asiC.sha))) add('FAIL', `pin: atlas.asi commit ${asiC.sha} but atlas.package commit ${pkgC.sha}`);
     for (const [w, c] of [['atlas.asi', asiC], ['atlas.package', pkgC]] as const) if (c?.dirty) add('WARN', `pin: ${w} built from a dirty tree (${c.sha}-dirty)`);
+    // a rule on the version line or the script line that names a commit must name the one the staged file carries. With a
+    // manifest the commit is a run-time value, so (a) only WARNs: atlas-g695-1205d pinned 2234d36, ran the asi staged for
+    // 1205c (adcacf9) and failed in the game after 11 minutes
+    for (const re of Object.keys(j.extraAsi?.logRequire ?? {})) {
+      const pin = /\bcommit ([0-9a-f]{7,40})\b/.exec(re)?.[1], pkg = /^\^?atlas:script /.test(re), c = pkg ? pkgC : /^\^?atlas /.test(re) ? asiC : null;
+      if (pin && c && !(c.sha.startsWith(pin) || pin.startsWith(c.sha))) add('FAIL', `pin: atlas.log rule names commit ${pin}, the staged ${pkg ? 'atlas.package' : 'atlas.asi'} carries ${c.sha}`);
+    }
     // c. required commits
     const req: string[] = [...(top.atlasRequires ?? []), ...(j.atlasRequires ?? [])];
     if (req.length) {
@@ -353,6 +360,10 @@ function selfCheck() {
     assert.equal(lv(r1, /pin: extraAsi/), 'OK');
     const r2 = run([{ ...job({}), extraAsi: { asi: 'b/atlas.asi', sha256: '0'.repeat(64) } }]);
     assert.equal(lv(r2, /pin: extraAsi/), 'FAIL', 'wrong sha'); assert.ok(failed(r2));
+    const ver = (c: string) => run([job({ logRequire: { [`^atlas 0\\.3\\.21 p1=\\d+ built .*, TS3W\\.exe link stamp 0x[0-9A-F]{8}, commit ${c}$`]: 1 } })]);
+    assert.equal(lv(ver('def5678'), /names commit def5678/), 'FAIL', 'a rule naming another commit than the staged asi');
+    assert.equal(lv(ver('abc1234'), /names commit/), undefined, 'the staged commit');
+    assert.equal(lv(ver('abc12345'), /names commit/), undefined, 'a longer sha of the staged commit');
     // managed: concatenated fragments, a "{0}" format, '_' for non-ASCII
     const cands = candidates([{ file: 'p', kind: 'managed', strings: ['hub: slide check: window x [', ', ', '), Sims in the dropped column ', ' (household scope ', '), position unreadable ', 'rings script ready (rings-7)', 'load {0} done in {1} ms', 'docs _8'] }], null);
     assert.equal(matchRule('Sims in the dropped column \\d+ \\(household scope 0\\), position unreadable 0', cands).v, 'strict');
