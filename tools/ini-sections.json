@@ -3,6 +3,7 @@
  "GC": ["gcgate.cpp", "gcgrow.cpp", "gcmark.cpp", "memexp.cpp", "ts3native.cpp"],
  "Compat": ["apex.cpp", "s3mm.cpp"],
  "ThreadStack": ["threadstack.cpp"],
+  "StairStack": ["stairstack.cpp"],
  "Watchpoint": ["arenatail.cpp", "watchpt.cpp"],
  "Crash": ["heapcall.cpp", "ts3native.cpp"],
  "CrashForensics": ["crashfx.cpp", "cullrace.cpp"],

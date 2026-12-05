@@ -116,6 +116,7 @@ Every ts3native patch is applied from `DllMain` on the main thread, before the e
 | `[GC]` | `0xE4E168` | imm | `GC_init`: initial heap (`mov ebp,0x2800`) |
 | `[GC]` | `0xE4A1D8`, `0xE4A1FF`, `0xE4A206` | imm | `GC_collect_or_expand`: growth step `0x800` |
 | `[GC]` | `0x01192324` | imm (data) | per-frame GC budget ceiling (`.data`) |
+| `[StairStack]` Relax / Log (docs/999, default 0, stairstack.cpp) | `0xB19C5C` (Relax: the movss operand pointed at our 2.0 m float, 8 bytes checked); Log reads/hooks `0xB199A0`, `0xCB9C80`, `0xCB5B30`, `0xCB5E50`, `0xCB97B0`, call sites `0xCBB9FA`, `0xCBBA46`, `0xCBBA68`, `0xCBBA8F`, `0xCBBF86`, `0xCF6CCE`, `0xCF8AE8`, `0xCF8C0B`, `0xCF9264`, `0xD370B5` | operand (Relax), call rel32 retarget of the validator's 6 callers and 4 steps (Log) | stair placement validator: stair-against-stair clearance 2.5 m -> 2.0 m with Relax; Log names the refusing step per refused stair placement |
 | `[RouteCache]`/`[RouteWorker]`/`[RouteBudget]` | `0x82C6E0` | detour | `Route_PlanLocked` |
 | `[OptsInit]` (0.34.1, default off) | `0x652BF0` | detour (5 bytes) | the planner's search options ctor: hub references `+4` / `+0x34` start at 0 (I-94-322, docs/94 §21.16) |
 | `[RouteWorker]` | `0xD75FA0` | detour | host delegate call |
