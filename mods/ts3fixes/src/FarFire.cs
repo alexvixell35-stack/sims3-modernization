@@ -37,7 +37,7 @@ namespace Ts3Fixes
             Delegate cb = sFmCallBack.GetValue(t) as Delegate;
             Fireplace fp = cb == null ? null : cb.Target as Fireplace;
             if (fp == null || cb.Method.Name != "CheckForObjectsToCatchOnFire" || fp.HasBeenDestroyed || !ReferenceEquals(FaGet(sFaObjRef, t), fp)) return false;
-            if (!(bool)sFpRepeating.GetValue(t, null) || Convert.ToBoolean(FaGet(sFaYield, t))) return true;  // not EA's 5 min check: ends the park
+            if (!(bool)sFpRepeating.GetValue(t, null) || FaYield(t)) return true;  // not EA's 5 min check: ends the park
             sFaObj[i] = fp.ObjectId.Value;
             if (!rows) return true;
             Lot lot = fp.LotCurrent;

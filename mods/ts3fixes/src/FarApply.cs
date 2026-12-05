@@ -32,7 +32,8 @@ namespace Ts3Fixes
     {
         const int kFa = 4870, kFa8 = 4722;
         static bool sFoApply, sFaRead;
-        static MemberInfo sFaObjRef, sFaYield;
+        static MemberInfo sFaObjRef;
+        static FieldInfo sFaData;  // Timer.mData: YieldRequired => (mData & 0x40) != 0 [verified, decompiled]
         static FieldInfo sFaHid, sFaAncient;
         static int[] sFaCls = new int[64], sFaTune = new int[64];
         static ulong[] sFaObj = new ulong[64], sFaH = new ulong[64];
@@ -42,14 +43,18 @@ namespace Ts3Fixes
         {
             sFmCallBack = tm == null ? null : tm.GetField("CallBack");
             sFaObjRef = tm == null ? null : FaMember(tm, "ObjectRef");
-            sFaYield = tm == null ? null : FaMember(tm, "YieldRequired");
+            // not the YieldRequired property: GameSpeed78.cs swaps Timer.get_YieldRequired (AzTimerHook), and a swapped getter's
+            // reflection call refuses the Timer (TargetException; farstack4b-1204c: every row refused at step 1). Its bit is read.
+            sFaData = tm == null ? null : tm.GetField("mData");
+            if (sFaData != null && sFaData.FieldType != typeof(byte)) sFaData = null;
             sFaHid = typeof(AlarmHandle).GetField("mId", kInstAll);
             sFaAncient = typeof(TrashPile).GetField("kMinutesToAncient", BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic);  // null: a fresh pile is not skipped
-            sFaRead = sFpRead && sFmCallBack != null && sFaObjRef != null && sFaYield != null && sFaHid != null;
-            if (!sFaRead) AppliedLog().Add("farobj: AlarmManager.Timer CallBack / ObjectRef / YieldRequired or AlarmHandle.mId not found, no timer is skipped (farobjapply has no effect)");
+            sFaRead = sFpRead && sFmCallBack != null && sFaObjRef != null && sFaData != null && sFaHid != null;
+            if (!sFaRead) AppliedLog().Add("farobj: AlarmManager.Timer CallBack / ObjectRef / mData (byte) or AlarmHandle.mId not found, no timer is skipped (farobjapply has no effect)");
             FarObjApply.Host = sFaHostFn;
         }
         static MemberInfo FaMember(Type t, string n) { MemberInfo m = t.GetField(n); return m ?? t.GetProperty(n); }
+        static bool FaYield(object t) { return ((byte)sFaData.GetValue(t) & 0x40) != 0; }
         static object FaGet(MemberInfo m, object o) { FieldInfo f = m as FieldInfo; return f != null ? f.GetValue(o) : ((PropertyInfo)m).GetValue(o, null); }
         static ulong FaHid(object key) { return (uint)sFaHid.GetValue(key); }
         static bool FaOn() { return sFoApply && !sFoLotShadow && sFaRead; }
@@ -69,7 +74,7 @@ namespace Ts3Fixes
             sFaCls[i] = 0; sFaH[i] = handle; sFaObj[i] = 0; sFaRow[i] = null; sFaTune[i] = 0;
             if (sFoFire && FfRowOf(i, t, rows)) return;  // FO-11 (FarFire.cs): a lit fireplace's repeating catch-fire check
             sFaAt = 1;
-            if ((bool)sFpRepeating.GetValue(t, null) || Convert.ToBoolean(FaGet(sFaYield, t))) return;  // a yielding callback runs later, not inline
+            if ((bool)sFpRepeating.GetValue(t, null) || FaYield(t)) return;  // a yielding callback runs later, not inline
             sFaAt = 2;
             Delegate cb = sFmCallBack.GetValue(t) as Delegate;
             GameObject go = FaGet(sFaObjRef, t) as GameObject;
