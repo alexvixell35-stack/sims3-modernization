@@ -383,6 +383,7 @@ namespace Ts3Fixes
             public readonly Cfg C;
             public readonly IInputs In;
             public readonly long[] N = new long[kCounters];
+            public string FlapFirst;  // diagnostic (farstack4-1204e: flap 4, no path found by reading): the first flap's record ticks
             public readonly long[] ExclN = new long[kExcl];
             public readonly long[] ByState = new long[kStates];
             public List<TraceLine> Trace;   // null = lines are not kept (in game); the selftest and a replay keep them
@@ -577,7 +578,13 @@ namespace Ts3Fixes
                         r.RetryAt = now + C.Ticks(C.GoFarRetryMin);
                         return;
                     }
-                    if (r.LastGoLive >= 0 && now - r.LastGoLive < C.Ticks(C.FlapWindowMin)) N[CFlap]++;
+                    if (r.LastGoLive >= 0 && now - r.LastGoLive < C.Ticks(C.FlapWindowMin))
+                    {
+                        N[CFlap]++;
+                        if (FlapFirst == null)
+                            FlapFirst = "id " + r.Id + " now " + now + " lastGoLive " + r.LastGoLive + " t1 " + r.EnteredAt + " t1why " + r.Why
+                                + " farSince " + r.FarSince + " parkedSince " + r.ParkedSince + " retryAt " + r.RetryAt + " ti " + r.Ti;
+                    }
                     Go(r, 4, st == VisitProposed ? FarHome : st, now, WFar);  // T4 lands in 2-7; a visit drawn for today follows as T14
                     r.Place = place;
                     N[CGoFar]++;

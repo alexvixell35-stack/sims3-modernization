@@ -343,6 +343,7 @@ namespace Ts3Fixes
 
             public FM.Cfg C { get { return mLive; } }
             public long[] N { get { return M.N; } }
+            public string FlapFirst { get { return M.FlapFirst; } }  // diagnostic, see FM.FlapFirst
             public long[] ExclN { get { return M.ExclN; } }
             public long[] ByState { get { return M.ByState; } }
             public int Count { get { return M.Count; } }

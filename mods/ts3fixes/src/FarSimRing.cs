@@ -214,7 +214,7 @@ namespace Ts3Fixes
                 int ring = k[kFr + 1] - sFrBaseRing, late = k[kFr + 3] - sFrBaseLate;
                 bool ok = ring > 0 && k[kFr + 9] == 0 && late == 0 && k[kFr + 4] == 0 && whole;
                 return (ok ? "as expected: " : "WRONG: ") + "ring go-lives " + ring + ", flap " + k[kFr + 9] + ", late on screen " + late + ", budget over " + k[kFr + 4]
-                    + ", jumps " + k[kFr + 2] + ", scans " + k[kFr] + ", deferred parks " + k[kFr + 5] + ", grid " + sFr.Entries + "; " + why;
+                    + ", jumps " + k[kFr + 2] + ", scans " + k[kFr] + ", deferred parks " + k[kFr + 5] + ", grid " + sFr.Entries + (sFs.FlapFirst != null ? ", first flap " + sFs.FlapFirst : "") + "; " + why;
             }
             if (what == "place expect fixed")
             {
