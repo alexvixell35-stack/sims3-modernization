@@ -1,0 +1,450 @@
+{
+  "note": "atlas-mw2-1205f-local (2026-12-05, NOT RUN): atlas-mw2-1205e at 2347c53 instead of 72117ef (atlas.asi rebuilt; native: 2347c53 fixes the scene-model snapshot race that failed atlas-mw2-1205c), so the run covers all seven MwLotPicks swaps: + NPCAnimal.GetRandomLotToVisit (b1bce11) and WildHorses.FindGoodLot (0eafb09). Pass adds the boot line 'atlas:mw picks hooks nearest in, nearest with a position in, farthest in, service leaving in, career place in, animal visit in, horse lot in'. Staged: game-copy/atlas-mw2-1205f (asi sha256 a8c738b7632ba66f, log-formats.json), mod set atlas-mw2-1205f (pkg=ea17c9db). 1205e is not run. Was: atlas-mw2-1205e-local (2026-12-05, NOT RUN): atlas-mw2-1205d at 72117ef instead of 2b12de4 (atlas.asi rebuilt for the commit pin, no native change), so the run covers all five MwLotPicks swaps: + the 6-argument GetNearestLot (1827caf) and Career.FindClosestCareerLocation (72117ef). Pass adds the boot line 'atlas:mw picks hooks nearest in, nearest with a position in, farthest in, service leaving in, career place in'. Staged: game-copy/atlas-mw2-1205e (asi sha256 c9d121cd97012633, log-formats.json), mod set atlas-mw2-1205e (pkg=ecb6451e). 1205d is not run. Was: atlas-mw2-1205d-local (2026-12-05, NOT RUN): atlas-mw2-1205c's MW-2 probe at 2b12de4 with [MultiWindow] SameSlot=1. New since 0b1cb21: MW-10 H1 (GetNearestLot, GetFarthestLot) and H2 (Service.FindLotForServiceNPCToDisappearInto) swaps, installed at app startup so they sit outside ts3fixes' swaps; MW-7 seam rule (a stashed link goes back only inside one frame). Pass adds: the boot line 'atlas:mw picks hooks nearest in, farthest in, service leaving in' (no swap refused as already compiled). The hooks act only once a masked slide has moved a slot; this probe's identity step moves none, so lotPicks stays 0 here. Staged: game-copy/atlas-mw2-1205d (asi sha256 5caf145b226a2485, log-formats.json), mod set atlas-mw2-1205d (pkg=7539ef9c). Was: atlas-mw2-1205c-local (2026-12-05, NOT RUN): atlas-mw2-1205b again on feature/mw2-mask-1204 at 0b1cb21. 1205b's probe passed (lot entry trees 312 in 92 entries) but the identity step 'rebase 0 0' was refused with uh3-matrix-stale, the one-ulp case of atlas issue #91 (EA's builders differ from the stored lot matrices in the last float bit). 0b1cb21 takes the stored matrices within 16 ulps as the same. Also in this build: cb71bb0 (MW-2 route guard asks the same-slot table; [LongRoute] Guard is not set here, so it stays off) and d8619d8 (the first stale value is named). Staged: game-copy/atlas-mw2-1205c (asi sha256 6aba2d381b4afdac, log-formats.json), mod set atlas-mw2-1205c (pkg=3e8752b3). Pins: commit 0b1cb21, lr=4, the new UH-3 gate line. Was: atlas-mw2-1205b-local (2026-12-05, written + dry-run, NOT RUN): rerun of atlas-mw2-1205-local (job M6, the test probe) on Boundless Atlas feature/mw2-mask-1204 at 3601675 (341b89a plus the portal fix: UH-3 leaves a portal with no link into the world's route graph (ref 0, no point) alone; a third of a game's portals are such, and a real slide was refused or wrote into them; docs/handoff/mw2-mask-1204.md §19). The first run (6e70ddb) answered \"UH-1 mask probe: no world lot entry with trees .. not run\", code -3, three minutes into play. Not too early: the world lot has no planner entry in any game (EA's lookup 0x628A90 and its entry maker 0x630CF0 refuse its id), and every routing tree is a lot entry's, in the lot's own frame. So the world-lot tree step of MW-2 has no tree to work on in a game. 341b89a lets the probe count the trees of every lot entry and run EA's node maker and release once, as before; \"no 256 m level\" is told and no longer fails it. Rules changed against the first run: the probe line's new wording; \"UH-1 gate: world lot entry 0x00000000, trees 0\" is now required (it was \"trees N > 0\"); \"UH-3 gate: lot entries N > 0\" is expected to pass now ([entry+0x84] is the entry's own object, the rebase took it for the lot and skipped every lot); /damaged/ leaves out the start line \"window restore: WindowRestore=0 (..)\". What this run still has to show: EA's maker and release in a game, and that EA's two builders give the stored matrices of a live entry (the rebase is refused with uh3-matrix-stale if not). No part of the grid is armed: the arm gate still refuses a slot (-95). Bin state apex-oop-atlas, s3 build set main1203, as the first run.",
+  "agentPackage": "game-copy/main1203/ts3agent.package",
+  "stopQueueOnFail": true,
+  "binState": "apex-oop-atlas",
+  "binStage": {
+    "game-copy/apex-oop-test/atlas-oop.dll": {
+      "from": "game-copy/atlas-mw2-1205b/atlas-oop.dll",
+      "sha256": "a40487c015c893508444b2b9bae41bc8cd57605f82b9dc80b23edaf095f779f2"
+    }
+  },
+  "regexCases": {
+    "^atlas (?:0\\.3\\.21) p1=5 loadA=5 w8192=1 rings=7 fz=3 rebase=30 oop=4 seed=2 born=4 tiles=1 paint=1 heights=1 fd=3 lr=4 built .*, TS3W\\.exe link stamp 0x[0-9A-F]{8}, commit 2347c53$": {
+      "match": [
+        "atlas 0.3.21 p1=5 loadA=5 w8192=1 rings=7 fz=3 rebase=30 oop=4 seed=2 born=4 tiles=1 paint=1 heights=1 fd=3 lr=4 built Dec  5 2026 02:38:00, TS3W.exe link stamp 0x52DEC247, commit 2347c53"
+      ],
+      "noMatch": [
+        "atlas 0.3.21 p1=5 loadA=5 w8192=1 rings=7 fz=3 rebase=30 oop=4 seed=2 born=4 tiles=1 paint=1 heights=1 fd=3 lr=3 built Dec  5 2026 02:38:00, TS3W.exe link stamp 0x52DEC247, commit 5abe6fb",
+        "atlas 0.3.21 p1=5 loadA=5 w8192=1 rings=7 fz=3 rebase=30 oop=4 seed=2 born=4 tiles=1 paint=1 heights=1 fd=3 lr=3 built Dec  5 2026 02:38:00, TS3W.exe link stamp 0x52DEC247, commit 3601675+dirty",
+        "atlas 0.3.21 p1=5 loadA=5 w8192=1 rings=7 fz=3 rebase=30 oop=4 seed=2 born=4 tiles=1 paint=1 heights=1 fd=3 lr=3 built Dec  5 2026 02:38:00, rundll32.exe link stamp 0xB91766EA, commit 3601675",
+        "atlas 0.3.21 p1=7 loadA=5 w8192=1 rings=7 fz=3 rebase=30 oop=4 seed=2 born=4 tiles=1 paint=1 heights=1 fd=3 lr=3 built Dec  5 2026 02:38:00, TS3W.exe link stamp 0x52DEC247, commit d12ddbe",
+        "atlas 0.3.21 p1=5 loadA=5 w8192=1 rings=7 fz=3 rebase=30 oop=4 seed=2 born=4 tiles=1 paint=1 heights=1 fd=3 lr=3 built Dec  5 2026 02:38:00, TS3W.exe link stamp 0x52DEC247, commit 6e70ddb",
+        "atlas 0.3.21 p1=5 loadA=5 w8192=1 rings=7 fz=3 rebase=30 oop=4 seed=2 born=4 tiles=1 paint=1 heights=1 fd=3 lr=3 built Dec  5 2026 02:38:00, TS3W.exe link stamp 0x52DEC247, commit 341b89a"
+      ]
+    },
+    "^atlas:script pkg=ea17c9db ": {
+      "match": [
+        "atlas:script pkg=ea17c9db (script half loadA-5), commit 2347c53"
+      ],
+      "noMatch": [
+        "atlas:script pkg=5b601638 (script half loadA-5), commit d12ddbe"
+      ]
+    },
+    "^atlas:icalls ready 3: groups 0x[0-9A-F]{4}$": {
+      "match": [
+        "atlas:icalls ready 3: groups 0x03FE"
+      ],
+      "noMatch": [
+        "atlas:icalls ready 1: groups 0x03FE",
+        "atlas:icalls ready 3: groups 0x3FE"
+      ]
+    },
+    "^paged lots: probe on \\(Probe=1, FarM=250\\), [1-9]\\d* internal calls registered, ": {
+      "match": [
+        "paged lots: probe on (Probe=1, FarM=250), 28 internal calls registered, command file atlas-cmd.txt next to the asi"
+      ],
+      "noMatch": [
+        "paged lots: off (Probe=0)",
+        "paged lots: probe on (Probe=1, FarM=400), 28 internal calls registered, command file atlas-cmd.txt next to the asi"
+      ]
+    },
+    "^p1: script half ready \\(loadA-5\\), native probe version 5$": {
+      "match": [
+        "p1: script half ready (loadA-5), native probe version 5"
+      ],
+      "noMatch": [
+        "p1: script half ready (loadA-5), native probe version 7",
+        "p1: script half not ready"
+      ]
+    },
+    "^atlas:born start version 4 BornPaged=1 Verbose=0 self-check PASS: on, ": {
+      "match": [
+        "atlas:born start version 4 BornPaged=1 Verbose=0 self-check PASS: on, lot vtable +0x24 slot 0x0106528C 0x00C70320 -> born thunk, read back ok"
+      ],
+      "noMatch": [
+        "atlas:born start version 4 BornPaged=0 Verbose=0 self-check PASS: off",
+        "atlas:born start version 4 BornPaged=1 Verbose=0 self-check FAIL: SKIP self-check failed",
+        "atlas:born start version 5 BornPaged=1 Verbose=0 self-check PASS: on, lot vtable +0x24 slot 0x0106528C 0x00C70320 -> born thunk, read back ok"
+      ]
+    },
+    "^atlas:rebase on \\(Enable=1, SliceMs=8, FallbackMs=200, Verbose=0\\), version 30, shape (\\d+)/\\1, \\d+ internal calls registered$": {
+      "match": [
+        "atlas:rebase on (Enable=1, SliceMs=8, FallbackMs=200, Verbose=0), version 30, shape 92/92, 14 internal calls registered"
+      ],
+      "noMatch": [
+        "atlas:rebase off (Enable=0)",
+        "atlas:rebase on (Enable=1, SliceMs=8, FallbackMs=200, Verbose=0), version 30, shape 91/92, 14 internal calls registered"
+      ]
+    },
+    "^atlas:rebase UH: WorldLotTree=1 LotEntries=1 ": {
+      "match": [
+        "atlas:rebase UH: WorldLotTree=1 LotEntries=1 FrameBlock=0 SceneMaps=0 Effects=0 RoutePaths=0 LooseFootprints=0, sites 31/31 (one-way slides stay refused while any other holder is unmapped)"
+      ],
+      "noMatch": [
+        "atlas:rebase UH: WorldLotTree=0 LotEntries=1 FrameBlock=0 SceneMaps=0 Effects=0 RoutePaths=0 LooseFootprints=0, sites 31/31 (one-way slides stay refused while any other holder is unmapped)",
+        "atlas:rebase UH off: site 30/31, first mismatch: UH-1 planner flush"
+      ]
+    },
+    "^atlas:mw native 8 \\(Track=0, TestTier=0, Release=0\\), 10 internal calls registered$": {
+      "match": [
+        "atlas:mw native 8 (Track=0, TestTier=0, Release=0), 10 internal calls registered"
+      ],
+      "noMatch": [
+        "atlas:mw native 7 (Track=0, TestTier=0, Release=0), 10 internal calls registered",
+        "atlas:mw internal calls not registered; tracker off"
+      ]
+    },
+    "^atlas:mw mask on \\(Mask=1\\): ": {
+      "match": [
+        "atlas:mw mask on (Mask=1): a slide can be armed for one slot; only the whole terrain grid is accepted until the table passes take the rectangle"
+      ],
+      "noMatch": [
+        "atlas:mw mask probe on (MaskProbe=1, TEST ONLY): 'rebase mask probe' runs EA's node maker and release once on the live planner; no tree is written"
+      ]
+    },
+    "^atlas:mw mask probe on \\(MaskProbe=1, TEST ONLY\\): ": {
+      "match": [
+        "atlas:mw mask probe on (MaskProbe=1, TEST ONLY): 'rebase mask probe' runs EA's node maker and release once on the live planner; no tree is written"
+      ],
+      "noMatch": [
+        "atlas:mw mask on (Mask=1): a slide can be armed for one slot; only the whole terrain grid is accepted until the table passes take the rectangle"
+      ]
+    },
+    "^atlas:rebase UH-1 mask probe \\(TEST ONLY, MaskProbe=1\\): PASS\\. Lot entry trees [1-9]\\d* in [1-9]\\d* entries, the world lot has none \\(another shape 0, no 256 m level \\d+\\): internal nodes [1-9]\\d*, leaves \\d+, count not 1: \\d+, parent link not the node above: 0, without a child: 0, another vtable: 0\\. EA's maker: pool head 0x[0-9A-F]{8}, node 0x[0-9A-F]{8} \\(fresh: kind 1, count 1, no parent, no child\\); EA's release: slot emptied, pool head 0x[0-9A-F]{8} \\(as before\\), bytes of the block put back \\d+\\. No tree was written$": {
+      "match": [
+        "atlas:rebase UH-1 mask probe (TEST ONLY, MaskProbe=1): PASS. Lot entry trees 3 in 92 entries, the world lot has none (another shape 0, no 256 m level 3): internal nodes 412, leaves 1630, count not 1: 0, parent link not the node above: 0, without a child: 0, another vtable: 0. EA's maker: pool head 0x1A2B3C40, node 0x1A2B3C40 (fresh: kind 1, count 1, no parent, no child); EA's release: slot emptied, pool head 0x1A2B3C40 (as before), bytes of the block put back 8. No tree was written",
+        "atlas:rebase UH-1 mask probe (TEST ONLY, MaskProbe=1): PASS. Lot entry trees 1 in 92 entries, the world lot has none (another shape 0, no 256 m level 1): internal nodes 412, leaves 1630, count not 1: 17, parent link not the node above: 0, without a child: 0, another vtable: 0. EA's maker: pool head 0x1A2B3C40, node 0x1A2B3C40 (fresh: kind 1, count 1, no parent, no child); EA's release: slot emptied, pool head 0x1A2B3C40 (as before), bytes of the block put back 8. No tree was written"
+      ],
+      "noMatch": [
+        "atlas:rebase UH-1 mask probe (TEST ONLY, MaskProbe=1): FAIL. Lot entry trees 3 in 92 entries, the world lot has none (another shape 0, no 256 m level 3): internal nodes 412, leaves 1630, count not 1: 0, parent link not the node above: 0, without a child: 2, another vtable: 0. EA's maker: pool head 0x1A2B3C40, node 0x1A2B3C40 (fresh: kind 1, count 1, no parent, no child); EA's release: slot emptied, pool head 0x1A2B3C40 (as before), bytes of the block put back 8. No tree was written",
+        "atlas:rebase UH-1 mask probe (TEST ONLY, MaskProbe=1): PASS. Lot entry trees 3 in 92 entries, the world lot has none (another shape 0, no 256 m level 3): internal nodes 412, leaves 1630, count not 1: 0, parent link not the node above: 1, without a child: 0, another vtable: 0. EA's maker: pool head 0x1A2B3C40, node 0x1A2B3C40 (fresh: kind 1, count 1, no parent, no child); EA's release: slot emptied, pool head 0x1A2B3C40 (as before), bytes of the block put back 8. No tree was written",
+        "atlas:rebase UH-1 mask probe (TEST ONLY, MaskProbe=1): PASS. Lot entry trees 0 in 92 entries, the world lot has none (another shape 0, no 256 m level 0): internal nodes 412, leaves 1630, count not 1: 0, parent link not the node above: 0, without a child: 0, another vtable: 0. EA's maker: pool head 0x1A2B3C40, node 0x1A2B3C40 (fresh: kind 1, count 1, no parent, no child); EA's release: slot emptied, pool head 0x1A2B3C40 (as before), bytes of the block put back 8. No tree was written",
+        "atlas:rebase UH-1 mask probe (TEST ONLY, MaskProbe=1): FAIL. Lot entry trees 3 in 92 entries, the world lot has none (another shape 0, no 256 m level 3): internal nodes 412, leaves 1630, count not 1: 0, parent link not the node above: 0, without a child: 0, another vtable: 0. EA's maker: pool head 0x1A2B3C40, node 0x1A2B3C40 (NOT EA's fresh node); EA's release: slot emptied, pool head 0x1A2B3C40 (as before), bytes of the block put back 8. No tree was written",
+        "atlas:rebase UH-1 mask probe (TEST ONLY, MaskProbe=1): NOT RUN (EA's pool has no free block). Lot entry trees 3 in 92 entries, the world lot has none (another shape 0, no 256 m level 3): internal nodes 412, leaves 1630, count not 1: 0, parent link not the node above: 0, without a child: 0, another vtable: 0. EA's maker: pool head 0x1A2B3C40, node 0x1A2B3C40 (fresh: kind 1, count 1, no parent, no child); EA's release: slot emptied, pool head 0x1A2B3C40 (as before), bytes of the block put back 8. No tree was written",
+        "atlas:rebase UH-1 mask probe: no world: not run",
+        "atlas:rebase UH-1 mask probe (TEST ONLY, MaskProbe=1): PASS. World-lot trees 3 (another shape 0, no 256 m level 0): internal nodes 412, leaves 1630, count not 1: 0, parent link not the node above: 0, without a child: 0, another vtable: 0. EA's maker: pool head 0x1A2B3C40, node 0x1A2B3C40 (fresh: kind 1, count 1, no parent, no child); EA's release: slot emptied, pool head 0x1A2B3C40 (as before), bytes of the block put back 8. No tree was written"
+      ]
+    },
+    "^atlas:rebase hub: RESULT CHECKED rebase mask probe: pass ": {
+      "match": [
+        "atlas:rebase hub: RESULT CHECKED rebase mask probe: pass (the 'UH-1 mask probe' line has the counts)"
+      ],
+      "noMatch": [
+        "atlas:rebase hub: RESULT FAIL rebase mask probe (the 'UH-1 mask probe' line says what)",
+        "atlas:rebase hub: RESULT REFUSED rebase mask probe: not run, code -4",
+        "atlas:rebase hub: RESULT REFUSED rebase mask probe: [MultiWindow] MaskProbe=0 (test only, needs Mask=1), or no native 8"
+      ]
+    },
+    "^atlas:rebase RESULT PASS identity step \\(0, 0\\) slots [1-9]\\d*": {
+      "match": [
+        "atlas:rebase RESULT PASS identity step (0, 0) slots 5120"
+      ],
+      "noMatch": [
+        "atlas:rebase RESULT PASS roundtrip step (32, 0) slots 5120",
+        "atlas:rebase RESULT PASS identity step (0, 0) slots 0",
+        "atlas:rebase RESULT REFUSED uh; nothing written"
+      ]
+    },
+    "^atlas:rebase UH-1 gate: world lot entry 0x00000000, trees 0, ": {
+      "match": [
+        "atlas:rebase UH-1 gate: world lot entry 0x00000000, trees 0, footprints 0 (in more than one tree 0), values 0, world-lot portals 0"
+      ],
+      "noMatch": [
+        "atlas:rebase UH-1 gate: world lot entry 0x1A2B3C4D, trees 3, footprints 40 (in more than one tree 0), values 6, world-lot portals 0",
+        "atlas:rebase UH-3 gate: lot entries 92 (no entry 0), portals 310, edge keys 1200 in 4 hashes, values 1930"
+      ]
+    },
+    "^atlas:rebase UH-3 gate: lot entries [1-9]\\d* \\(no entry \\d+, matrices equal within the tolerance only \\d+\\), portals \\d+, edge keys \\d+ in \\d+ hashes, values \\d+$": {
+      "match": [
+        "atlas:rebase UH-3 gate: lot entries 2 (no entry 0, matrices equal within the tolerance only 1), portals 162, edge keys 0 in 0 hashes, values 388"
+      ],
+      "noMatch": [
+        "atlas:rebase UH-3 gate: lot entries 0 (no entry 2, matrices equal within the tolerance only 0), portals 0, edge keys 0 in 0 hashes, values 0",
+        "atlas:rebase UH-3 gate: lot entries 2 (no entry 0), portals 162, edge keys 0 in 0 hashes, values 388",
+        "atlas:rebase UH-1 gate: world lot entry 0x1A2B3C4D, trees 3, footprints 40"
+      ]
+    },
+    "^atlas:rebase verify: slots [1-9]\\d*, mismatches 0, physics drops 0$": {
+      "match": [
+        "atlas:rebase verify: slots 5120, mismatches 0, physics drops 0"
+      ],
+      "noMatch": [
+        "atlas:rebase verify: slots 5120, mismatches 3, physics drops 0",
+        "atlas:rebase verify: slots 5120, mismatches 0, physics drops 2"
+      ]
+    },
+    "^atlas:rebase UH-1 mask probe.*(FAIL|NOT RUN|not run)": {
+      "match": [
+        "atlas:rebase UH-1 mask probe (TEST ONLY, MaskProbe=1): FAIL. Lot entry trees 3 in 92 entries, the world lot has none (another shape 0, no 256 m level 3): internal nodes 412, leaves 1630, count not 1: 0, parent link not the node above: 0, without a child: 2, another vtable: 0. EA's maker: pool head 0x1A2B3C40, node 0x1A2B3C40 (fresh: kind 1, count 1, no parent, no child); EA's release: slot emptied, pool head 0x1A2B3C40 (as before), bytes of the block put back 8. No tree was written",
+        "atlas:rebase UH-1 mask probe (TEST ONLY, MaskProbe=1): NOT RUN (EA's pool has no free block). Lot entry trees 3 in 92 entries, the world lot has none (another shape 0, no 256 m level 3): internal nodes 412, leaves 1630, count not 1: 0, parent link not the node above: 0, without a child: 0, another vtable: 0. EA's maker: pool head 0x1A2B3C40, node 0x1A2B3C40 (fresh: kind 1, count 1, no parent, no child); EA's release: slot emptied, pool head 0x1A2B3C40 (as before), bytes of the block put back 8. No tree was written",
+        "atlas:rebase UH-1 mask probe: no world: not run",
+        "atlas:rebase UH-1 mask probe: FAIL fault (the block may not be back in EA's pool)",
+        "atlas:rebase UH-1 mask probe: the routing lock was not taken: not run",
+        "atlas:rebase UH-1 mask probe: no lot entry with a tree (planner 0x3AC9FEE0, lot entries 0): not run"
+      ],
+      "noMatch": [
+        "atlas:rebase UH-1 mask probe (TEST ONLY, MaskProbe=1): PASS. Lot entry trees 3 in 92 entries, the world lot has none (another shape 0, no 256 m level 3): internal nodes 412, leaves 1630, count not 1: 0, parent link not the node above: 0, without a child: 0, another vtable: 0. EA's maker: pool head 0x1A2B3C40, node 0x1A2B3C40 (fresh: kind 1, count 1, no parent, no child); EA's release: slot emptied, pool head 0x1A2B3C40 (as before), bytes of the block put back 8. No tree was written",
+        "atlas:mw mask probe on (MaskProbe=1, TEST ONLY): 'rebase mask probe' runs EA's node maker and release once on the live planner; no tree is written"
+      ]
+    },
+    "^atlas:rebase UH-1 mask: EA's node maker and release are not used": {
+      "match": [
+        "atlas:rebase UH-1 mask: EA's node maker and release are not used (first mismatch: node maker 0x628B70: 0x1C bytes from the pool 0x667990)"
+      ],
+      "noMatch": [
+        "atlas:rebase UH-1 mask nodes at world quit: made with EA's maker 0, taken out of a tree 0, given back to EA's pool 0, left allocated 0"
+      ]
+    },
+    "^atlas:rebase UH off: ": {
+      "match": [
+        "atlas:rebase UH off: site 30/31, first mismatch: UH-1 planner flush"
+      ],
+      "noMatch": [
+        "atlas:rebase UH: WorldLotTree=1 LotEntries=1 FrameBlock=0 SceneMaps=0 Effects=0 RoutePaths=0 LooseFootprints=0, sites 31/31 (one-way slides stay refused while any other holder is unmapped)"
+      ]
+    },
+    "RESULT FAIL": {
+      "match": [
+        "atlas:rebase RESULT FAIL fault (damaged; do not save)",
+        "p1: RESULT FAIL command threw NullReferenceException: Object reference not set"
+      ],
+      "noMatch": [
+        "atlas:rebase RESULT PASS slide",
+        "p1: RESULT REFUSED lot 0x0908001F82494770: a Sim is on the lot"
+      ]
+    },
+    "^(?!atlas:rebase window restore: WindowRestore=0 \\(a load of a slid save is marked damaged by WindowCheck\\)$).*damaged": {
+      "match": [
+        "atlas:recloud gave-up out=2 the P1 session is damaged: the lots stay out, saves are refused, restart the game",
+        "atlas:rebase window: commit of key 1a2b failed (5): its load is marked damaged"
+      ],
+      "noMatch": [
+        "atlas:rebase off (Enable=0)",
+        "atlas:mw sidecar load key=1a2b status=DAMAGED (Sim 3 of slot 1 is outside it)",
+        "atlas:rebase window restore: WindowRestore=0 (a load of a slid save is marked damaged by WindowCheck)"
+      ]
+    },
+    "MISMATCH": {
+      "match": [
+        "atlas:rebase MISMATCH and 3 more",
+        "atlas:seed regen MISMATCH world=Sunset Valley file lots=92 hash=0011223344556677, now lots=91 hash=8899aabbccddeeff"
+      ],
+      "noMatch": [
+        "atlas:rebase verify: slots 5120, mismatches 0, physics drops 0"
+      ]
+    },
+    "(FAULT|native fault) 0x": {
+      "match": [
+        "atlas:rebase FAULT 0xC0000005 at 0x00C6D16E in TS3W.exe, pass Rt dir 1 cursor 4 of 9. The world may be damaged: do not save.",
+        "p1: native fault 0xC0000005 at 0x00C70320 in TS3W.exe, step 'drop'. The world may be damaged: do not save."
+      ],
+      "noMatch": [
+        "atlas:rebase self-check: PASS (1045 checks, 0 failed)"
+      ]
+    },
+    "self-check:? FAIL": {
+      "match": [
+        "atlas:rebase self-check: FAIL G-623 fake bridge",
+        "p1 self-check: FAIL page header size",
+        "atlas:born start version 5 BornPaged=1 Verbose=0 self-check FAIL: SKIP self-check failed"
+      ],
+      "noMatch": [
+        "p1 self-check: PASS (36 checks, 0 failed), page format version 1, header 64 bytes"
+      ]
+    },
+    "^atlas:selfscope (meta FAIL |\\S+ LEAK)": {
+      "match": [
+        "atlas:selfscope rebase LEAK: the self-check left changed (restored now) g_forceFb",
+        "atlas:selfscope meta FAIL every self-check export ran"
+      ],
+      "noMatch": [
+        "atlas:selfscope meta: PASS (6 checks, 0 failed; 15 self-checks ran, 912 guarded globals, 535 driven restores, 0 leaks)",
+        "atlas:rebase self-check: PASS (935 checks, 0 failed)"
+      ]
+    },
+    "^atlas:script init failed: ": {
+      "match": [
+        "atlas:script init failed: Instantiator threw TypeInitializationException"
+      ],
+      "noMatch": [
+        "atlas:script pkg=6ca205e2 (script half loadA-4)",
+        "atlas:ready 3 early lines written late (said before the log call was registered)"
+      ]
+    },
+    "^atlas: world script load: .* threw": {
+      "match": [
+        "atlas: world script load: rebase boot threw NullReferenceException: Object reference not set to an instance of an object"
+      ],
+      "noMatch": [
+        "atlas: world script load: rebase boot ok"
+      ]
+    },
+    "^atlas:icalls \\S+ SKIP ": {
+      "match": [
+        "atlas:icalls fd SKIP no script domain in 600 s (host 0x1234ABCD): 15 internal calls not registered"
+      ],
+      "noMatch": [
+        "atlas:icalls fd: 15 registered 3 ms after start of wait (domain 0x0A1B2C3D), group 11 flag set"
+      ]
+    },
+    "^atlas:born (SKIP |manifest-fail )": {
+      "match": [
+        "atlas:born SKIP self-check failed (first: lot vtable slot)",
+        "atlas:born manifest-fail lots=4 page root or key not available"
+      ],
+      "noMatch": [
+        "atlas:born manifest-read lots=4 of 4 (foreign 0, not empty 0, not found 0) Repro.sims3"
+      ]
+    },
+    "^ts3native 0\\.36\\.311-m1203m ": {
+      "match": [
+        "ts3native 0.36.311-m1203m 2026-11-26 10:00:00"
+      ],
+      "noMatch": [
+        "ts3native 0.36.305-m1124d 2026-11-24 13:40:00",
+        "ts3native 0.36.306-m1126 2026-11-26 10:00:00"
+      ]
+    },
+    "^OK   interp depth [(]\\[Interp\\] Depth128[)]: 128 frames per activation": {
+      "match": [
+        "OK   interp depth ([Interp] Depth128): 128 frames per activation (was 63), C frame 0x99A4 bytes (was 0x4C74), 22 fields 0x00E53EB3-0x00E59872; pauses refused above depth 64"
+      ],
+      "noMatch": [
+        "SKIP interp depth ([Interp] Depth128): Steam 1.67 only so far, docs/873",
+        "SKIP interp depth: bytes at 0x00E53EB3 differ (found B8 00 00 00 00), nothing written",
+        "interp depth: pause refused at depth 65 (EA's table holds 64 frames), 1 so far"
+      ]
+    },
+    "^\\[Rewind\\] Park on: ": {
+      "match": [
+        "[Rewind] Park on: the route worker parks in its idle wait when Local\\rewind-ts3n-59840 asks"
+      ],
+      "noMatch": [
+        "[Rewind] PoolPark on: EA thread-pool workers wait for a job without the 500 ms idle end (004E1EEE, test-only)",
+        "FAIL [Rewind] Park: mapping Local\\rewind-ts3n-1 (err 5)"
+      ]
+    },
+    "tuning: broken script mod AtlasMod": {
+      "match": [
+        "ts3fixes: tuning: broken script mod AtlasMod: GetTypes failed, missing assembly Sims3StoreBuilder; skipped, other mods tuned"
+      ],
+      "noMatch": [
+        "ts3fixes: tuning: broken script mod icarusallsorts.WOBakeWithAnyIngredient: GetTypes failed, missing assembly icarusallsorts.CookWithAnyIngredient; skipped"
+      ]
+    },
+    "^FAIL( |$)": {
+      "match": [
+        "FAIL cas trim: WriteTrap=1 needs Detect=1",
+        "FAIL uaf check: ring (err 8)"
+      ],
+      "noMatch": [
+        "OK   cas trim realm shape sites: 5 call sites",
+        "FAILED to open x"
+      ]
+    },
+    "^atlas:mw picks hooks nearest in, nearest with a position in, farthest in, service leaving in, career place in, animal visit in, horse lot in$": {
+      "match": [
+        "atlas:mw picks hooks nearest in, nearest with a position in, farthest in, service leaving in, career place in, animal visit in, horse lot in"
+      ],
+      "noMatch": [
+        "atlas:mw picks hooks nearest in, nearest with a position in, farthest in, service leaving in, career place in",
+        "atlas:mw picks hooks nearest in, nearest with a position in, farthest in, service leaving in, career place in, animal visit REFUSED no ScoreLot(Lot), horse lot in",
+        "atlas:mw picks hooks nearest in, nearest with a position in, farthest in, service leaving in, career place in, animal visit in, horse lot REFUSED already compiled",
+        "atlas:mw picks hooks off"
+      ]
+    }
+  },
+  "jobs": [
+    {
+      "id": "atlas-mw2-mask-probe-sv-local",
+      "note": "[est 14 min] MW-2 job M6 (see the queue note). [Rebase] Enable=1 WorldLotTree=1 LotEntries=1 AutoSlide=0, [MultiWindow] Mask=1 MaskProbe=1, [PagedLots] Probe=1 BornPaged=1, [Stream] ReBorn=0; s3 [Rewind] Park=1 for the rebase gate. Repro atlas-mw2-mask-probe-sv: a new game of Sunset Valley.world, the first family played, 3 min of play, \"rebase mask probe\", \"rebase 0 0\", 1 min of play, quit to the main menu. PASS means: start line at 3601675, atlas:mw native 8 with Mask and MaskProbe on, EA's node maker and release set (no 'are not used' line), the probe line PASS (lot entry trees > 0, no bad parent link, no childless node, EA's fresh node, the pool as before), the identity rebase after it PASS with no world lot entry (UH-1: trees 0), UH-3 over at least one lot entry and 0 mismatches, no fault at the quit. Read 'count not 1' from the probe line into the result (handoff §16.1, inferred row). A NOT RUN line (EA's pool has no free block) fails the job: run it again.",
+      "asi": "game-copy/main1203/ts3native.asi",
+      "iniBase": "game-copy/main1203/ts3native.ini",
+      "fixesPackage": "game-copy/main1203/ts3fixes.package",
+      "pinReason": "Boundless Atlas feature/mw2-mask-1204 at 3601675 (docs/handoff/mw2-mask-1204.md §19), built 2026-12-05 from a detached worktree (atlas-mw2-build): game-copy/atlas-mw2-1205b/atlas.asi sha256 51ffef9e (asi rebase self-check 1159, meta scope), script half game-copy/mod-sets/atlas-mw2-1205b (atlas.package sha256 7342476a, pkg=2e819cb0), region store game-copy/atlas-mw2-1205b/atlas-oop.dll sha256 a40487c0 (the atlas-all-1204 file, page core 0x8185382E as this asi; not used by the job). s3 baseline: build set game-copy/main1203 (ts3native 0.36.311-m1203m, [Interp] Depth128), the main build of 2026-12-03.",
+      "modSet": "game-copy/mod-sets/atlas-mw2-1205f",
+      "rewind": false,
+      "noiseCheck": false,
+      "scriptErrorsMax": 0,
+      "scriptErrorsReport": [
+        "===== WishVariety (status|wish log)"
+      ],
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "timeoutMin": 25,
+      "ini": {
+        "Interp.Depth128": 1,
+        "IlPatch.Enabled": 1,
+        "IlPatch.ilp_tuneisolate": 1,
+        "Rewind.Park": 1
+      },
+      "extraAsi": {
+        "asi": "game-copy/atlas-mw2-1205f/atlas.asi",
+        "sha256": "a8c738b7632ba66fbac29e3cc32e4c5b5eab7881aeb9279b86a443629d3a3e14",
+        "ini": {
+          "WorldSize.PhysicsRootM": 0,
+          "PagedLots.Probe": 1,
+          "PagedLots.FarM": 250,
+          "PagedLots.BornPaged": 1,
+          "Stream.ReBorn": 0,
+          "Rebase.Enable": 1,
+          "Rebase.WorldLotTree": 1,
+          "Rebase.LotEntries": 1,
+          "Rebase.AutoSlide": 0,
+          "MultiWindow.Mask": 1,
+          "MultiWindow.MaskProbe": 1,
+          "MultiWindow.SameSlot": 1
+        },
+        "logRequire": {
+          "^atlas (?:0\\.3\\.21) p1=5 loadA=5 w8192=1 rings=7 fz=3 rebase=30 oop=4 seed=2 born=4 tiles=1 paint=1 heights=1 fd=3 lr=4 built .*, TS3W\\.exe link stamp 0x[0-9A-F]{8}, commit 2347c53$": 1,
+          "^atlas:script pkg=ea17c9db ": 1,
+          "^atlas:icalls ready 3: groups 0x[0-9A-F]{4}$": 1,
+          "^paged lots: probe on \\(Probe=1, FarM=250\\), [1-9]\\d* internal calls registered, ": 1,
+          "^p1: script half ready \\(loadA-5\\), native probe version 5$": 1,
+          "^atlas:born start version 4 BornPaged=1 Verbose=0 self-check PASS: on, ": 1,
+          "^atlas:rebase on \\(Enable=1, SliceMs=8, FallbackMs=200, Verbose=0\\), version 30, shape (\\d+)/\\1, \\d+ internal calls registered$": 1,
+          "^atlas:rebase UH: WorldLotTree=1 LotEntries=1 ": 1,
+          "^atlas:mw native 8 \\(Track=0, TestTier=0, Release=0\\), 10 internal calls registered$": 1,
+          "^atlas:mw mask on \\(Mask=1\\): ": 1,
+          "^atlas:mw mask probe on \\(MaskProbe=1, TEST ONLY\\): ": 1,
+          "^atlas:rebase UH-1 mask probe \\(TEST ONLY, MaskProbe=1\\): PASS\\. Lot entry trees [1-9]\\d* in [1-9]\\d* entries, the world lot has none \\(another shape 0, no 256 m level \\d+\\): internal nodes [1-9]\\d*, leaves \\d+, count not 1: \\d+, parent link not the node above: 0, without a child: 0, another vtable: 0\\. EA's maker: pool head 0x[0-9A-F]{8}, node 0x[0-9A-F]{8} \\(fresh: kind 1, count 1, no parent, no child\\); EA's release: slot emptied, pool head 0x[0-9A-F]{8} \\(as before\\), bytes of the block put back \\d+\\. No tree was written$": 1,
+          "^atlas:rebase hub: RESULT CHECKED rebase mask probe: pass ": 1,
+          "^atlas:rebase RESULT PASS identity step \\(0, 0\\) slots [1-9]\\d*": 1,
+          "^atlas:rebase UH-1 gate: world lot entry 0x00000000, trees 0, ": 1,
+          "^atlas:rebase UH-3 gate: lot entries [1-9]\\d* \\(no entry \\d+, matrices equal within the tolerance only \\d+\\), portals \\d+, edge keys \\d+ in \\d+ hashes, values \\d+$": 1,
+          "^atlas:rebase verify: slots [1-9]\\d*, mismatches 0, physics drops 0$": 1,
+          "^atlas:mw picks hooks nearest in, nearest with a position in, farthest in, service leaving in, career place in, animal visit in, horse lot in$": 1
+        },
+        "logForbid": {
+          "RESULT FAIL": 0,
+          "^(?!atlas:rebase window restore: WindowRestore=0 \\(a load of a slid save is marked damaged by WindowCheck\\)$).*damaged": 0,
+          "MISMATCH": 0,
+          "(FAULT|native fault) 0x": 0,
+          "self-check:? FAIL": 0,
+          "^atlas:selfscope (meta FAIL |\\S+ LEAK)": 0,
+          "^atlas:script init failed: ": 0,
+          "^atlas: world script load: .* threw": 0,
+          "^atlas:icalls \\S+ SKIP ": 0,
+          "^atlas:born (SKIP |manifest-fail )": 0,
+          "^atlas:rebase UH-1 mask probe.*(FAIL|NOT RUN|not run)": 0,
+          "^atlas:rebase UH-1 mask: EA's node maker and release are not used": 0,
+          "^atlas:rebase UH off: ": 0
+        }
+      },
+      "run": {
+        "repro": "atlas-mw2-mask-probe-sv"
+      },
+      "logRequire": {
+        "^ts3native 0\\.36\\.311-m1203m ": 1,
+        "^OK   interp depth [(]\\[Interp\\] Depth128[)]: 128 frames per activation": 1,
+        "^\\[Rewind\\] Park on: ": 1
+      },
+      "logForbid": {
+        "tuning: broken script mod AtlasMod": 0,
+        "^FAIL( |$)": 0
+      }
+    }
+  ]
+}
