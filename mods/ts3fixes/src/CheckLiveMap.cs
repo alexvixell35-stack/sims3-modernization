@@ -405,6 +405,7 @@ namespace Ts3Fixes
                 case "poolfailmemo": return EpLive(typeof(PoolFailMemoHook), 1);
                 case "poolnolane": return EpLive(typeof(PoolNoLaneHook), 0);
                 case "portaladaptorleak": return EpLive(typeof(PortalAdaptorHook), 1);
+                case "portalbeamgone": return EpJoin(EpJoin(EpLive(typeof(PbCatchHook), 0, "sPbRouting", sPbRouting, null), EpLive(typeof(WjDrinkHook), 0)), EpLive(typeof(WjMountedHook), 0));
                 case "portasknohome": return EpLive(typeof(BPtHook), 1);
                 case "portraitpose": return EpLive(typeof(PpHook), 1, "sPpPaintee", sPpPaintee, null, "sPpPainter", sPpPainter, null);
                 case "posturepopcycle": return EpLive(typeof(PosturePopHook), 1);
@@ -494,6 +495,7 @@ namespace Ts3Fixes
                 case "shroomslots": return EpLive(typeof(B13SsHook), 1, "sSsShrooms", sSsShrooms, typeof(int), "sSsHelped", sSsHelped, null, "sSsPost", sSsPost, 1, "sSsYielded", sSsYielded, null, "sSsYielded", sSsYielded, typeof(int), "sSsTimeout", sSsTimeout, 2);
                 case "shuffleboardbcast": return EpLive(typeof(SbHook), 2);
                 case "shuffleboardnpccap": return EpJoin(EpLive(typeof(SncJoinHook), 1), EpLive(typeof(SncPlayHook), 1));
+                case "sibstalehh": return EpJoin(EpLive(typeof(WjDrinkHook), 0), EpLive(typeof(WjMountedHook), 0));
                 case "simdescindex": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(SdiBinHook), 1), EpLive(typeof(SdiDescHook), 0)), EpLive(typeof(SdiFindHook), 0)), EpLive(typeof(SdiHouseHook), 1)), EpLive(typeof(SdiHouseStaticsHook), 8)), EpLive(typeof(SdiMembersHook), 2));
                 case "simdescindexverify": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(SdiBinHook), 1), EpLive(typeof(SdiDescHook), 0)), EpLive(typeof(SdiFindHook), 0)), EpLive(typeof(SdiHouseHook), 1)), EpLive(typeof(SdiHouseStaticsHook), 8)), EpLive(typeof(SdiMembersHook), 2));
                 case "simdisposelink": return EpLive(typeof(SdlDisposeHook), 1);
@@ -660,6 +662,8 @@ namespace Ts3Fixes
                 case "wakepark": return EpLive(typeof(WpLotHook), 0);
                 case "wakepoll": return EpLive(typeof(WpLotHook), 0);
                 case "wakeprobe": return EpLive(typeof(WpLotHook), 0);
+                case "watchfirefail": return EpJoin(EpJoin(EpLive(typeof(WfRunHook), 0, "sWfList", sWfList, null), EpLive(typeof(WjDrinkHook), 0)), EpLive(typeof(WjMountedHook), 0));
+                case "waterjumpgone": return EpJoin(EpLive(typeof(WjDrinkHook), 0), EpLive(typeof(WjMountedHook), 0));
                 case "weathermanagerthrow": return EpLive(typeof(RfHook), 1, "sRfNextField", sRfNextField, null, "sRfSchedule", sRfSchedule, 1);
                 case "weatherstonelistener": return EpLive(typeof(WslHook), 1, "sWslListener", sWslListener, null);
                 case "weatherstonerelisten": return EpLive(typeof(WsrHook), 1, "sWslListener", sWslListener, null);

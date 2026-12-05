@@ -954,6 +954,10 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
     <kFollowerLastTry value="True" />
     <kMiniRelSet value="True" />
     <kNearestLotLazy value="True" />
+    <kPortalBeamGone value="False" />
+    <kWaterJumpGone value="False" />
+    <kWatchFireFail value="False" />
+    <kSibStaleHh value="False" />
     <kNearestLotLazyShadow value="False" />
     <kStuckTaskFlag value="True" />
     <kWatchdogBusyDefer value="False" />
