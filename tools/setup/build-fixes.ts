@@ -962,6 +962,10 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
     <kSnoopLeak value="False" />
     <kOldSibHh value="False" />
     <kDisposeBase2 value="False" />
+    <kAlarmTeardown2 value="False" />
+    <kAlarmTeardown2Hh value="False" />
+    <kDisposeBase3 value="False" />
+    <kAlarmRearm2 value="False" />
     <kNearestLotLazyShadow value="False" />
     <kStuckTaskFlag value="True" />
     <kWatchdogBusyDefer value="False" />

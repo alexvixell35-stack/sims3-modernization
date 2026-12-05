@@ -77,6 +77,7 @@ static partial class P
 
     static int Main(string[] a)
     {
+        if (a.Length == 4 && a[0] == "--typed") return Typed(a);
         if (a.Length < 2) { Console.Error.WriteLine("usage: <out.tsv> <root>..."); return 2; }
         var files = a.Skip(1).SelectMany(r => File.Exists(r) ? new[] { r } : Directory.GetFiles(r, "*.cs", SearchOption.AllDirectories))
             .Where(f => !f.Contains("/obj/") && !f.Contains("/bin/")).ToList();
