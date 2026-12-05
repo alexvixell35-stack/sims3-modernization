@@ -651,6 +651,8 @@ constexpr unsigned long ts3addr_pairs[][2] = {
     {0x007F3790, 0x00549E30},
     {0x00800C99, 0x007FFF59},
     {0x00801E51, 0x008010E1},
+    {0x00804580, 0x00000000},  // sacsre.cpp (docs/971): unresolved, [SacsReentry] SKIPs on other builds
+    {0x008047E0, 0x00000000},  // sacsre.cpp (docs/971): unresolved, [SacsReentry] SKIPs on other builds
     {0x008066C0, 0x00805960},
     {0x00806770, 0x00805A10},
     {0x00806BF0, 0x00805E90},
@@ -1729,6 +1731,8 @@ constexpr unsigned long ts3addr_pairs[][2] = {
 // unresolved: 0x004DAED1 no-ea-1.69-address native/ts3native/dirwatch.cpp
 // unresolved: 0x004DAF06 no-ea-1.69-address native/ts3native/dirwatch.cpp
 // unresolved: 0x004DAF22 no-ea-1.69-address native/ts3native/dirwatch.cpp
+// unresolved: 0x00804580 no-ea-1.69-address native/ts3native/sacsre.cpp
+// unresolved: 0x008047E0 no-ea-1.69-address native/ts3native/sacsre.cpp
 // unresolved: 0x00612640 no-ea-1.69-address native/ts3native/dxdiagcache.cpp ([Startup] DxDiagCache, no decrypted EA exe on hand)
 // unresolved: 0x0061BCE0 no-ea-1.69-address native/ts3native/routespeed.cpp (docs/663)
 // unresolved: 0x00631A60 no-ea-1.69-address native/ts3native/ts3native.cpp:4941
@@ -1838,4 +1842,4 @@ constexpr unsigned long ts3addr_pairs[][2] = {
 // unresolved: 0x005FB890 no-ea-1.69-address native/ts3native/thumbstall.cpp ([LodPrefetch], docs/884)
 // unresolved: 0x005FDEF0 no-ea-1.69-address native/ts3native/thumbstall.cpp ([LodPrefetch], docs/884)
 // unresolved: 0x006082F2 no-ea-1.69-address native/ts3native/thumbstall.cpp ([LodPrefetch], docs/884)
-constexpr int ts3addr_count = 1718;
+constexpr int ts3addr_count = 1720;

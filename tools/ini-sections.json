@@ -137,5 +137,6 @@
  "ImageGuard": ["imgguard.cpp"],
  "DirWatchGuard": ["dirwatch.cpp"],
  "LodDrain": ["thumbstall.cpp"],
- "LodPrefetch": ["thumbstall.cpp"]
+ "LodPrefetch": ["thumbstall.cpp"],
+ "SacsReentry": ["sacsre.cpp"]
 }
