@@ -90,7 +90,7 @@ namespace Ts3Fixes
             {
                 // RX-5: the world seed's inputs, taken at every load (also with farsim off), so a later "start" seeds the same
                 FsSeedLoad();
-                try { if (FsOn()) FsStart(); } catch (Exception) { PatchCounters()[kFsErrors]++; }
+                try { FscAtLoad(); if (FsOn()) FsStart(); } catch (Exception) { PatchCounters()[kFsErrors]++; }
             };
         }
 

@@ -24,7 +24,8 @@ namespace Ts3Fixes
     //     (Camera.FocusOnSim), follow (Camera.FollowSim, unlocked by the check; replaces a select line: PlumbBob.ForceSelectActor
     //     on an NPC runs CheckForChangeInActiveHousehold, which changes the active household and marks its Sims protected), contact
     //     (the active Sim adds Chat on it), travel (the travel hook's body; EA's travel itself is not run). Each check: the
-    //     Sim left the park, the line's counter moved, nothing half built. FS-14 story (farsimnraas, FarSimNraas.cs): Household.Remove
+    //     Sim left the park (the park of the arm is over, FarSimParkCore.Ended; a later park of the still-far Sim is allowed;
+    //     travel: nothing parked right after the flush), the line's counter moved, nothing half built. FS-14 story (farsimnraas, FarSimNraas.cs): Household.Remove
     //     then Household.Add on a parked Sim in a household of 2 or more; the Sim wakes before EA's Remove body, ownerConflict 0.
     //   - "save expect fixed" (flush before EA's save), "reload expect fixed" (after load_save: nothing parked, no row, no
     //     far record), "household expect fixed" (every household Sim refused by the forced go-far and never parked),
@@ -42,7 +43,8 @@ namespace Ts3Fixes
         static InteractionInstance sFscChat;
         static long sFscDue = -1, sFscFire = -1;
         static bool sFscFireParked;
-        static int sFscBase;
+        static int sFscBase, sFscSeq, sFscAfter;  // Seq: the park the armed Sim was in; After: parked right after the travel flush
+        static ulong sFscId;
 
         public static string FarSimCorrectCheck(string what)
         {
@@ -89,6 +91,19 @@ namespace Ts3Fixes
             return null;
         }
 
+        // "reload expect fixed": what the load left. The world quit reset every table (FsReset). With the driver on over the
+        // load (farsim + farsimt3) the answer is taken when the world load ends, before the driver starts again (FscAtLoad),
+        // not when the check runs: seconds later at speed 3 the new driver has far records and parks of its own.
+        static string sFscLoad;
+        static string FscReload()
+        {
+            bool far = false;
+            if (sFs != null) for (int i = 0; i < sFs.Count; i++) if (sFs.At(i).State >= FM.GoFarPending && sFs.At(i).State <= FM.PendingLive) far = true;
+            return (Fp.Count == 0 && sFso.Count == 0 && !far && sFso.HalfBuilt == 0 ? "as expected: " : "WRONG: ") + "after the load: parked " + Fp.Count + ", owned " + sFso.Count + ", far records " + far + ", half built " + sFso.HalfBuilt;
+        }
+        // null (driver off, or an error here: never in the way of the driver start): the check reads its own moment
+        static void FscAtLoad() { sFscLoad = null; try { if (FsOn()) sFscLoad = FscReload() + " (at the end of the world load)"; } catch (Exception) { } }
+
         static void FscFired() { sFscFire = SimClock.CurrentTicks; sFscFireParked = FpAsleep(sFscSim); int[] k = PatchCounters(); k[kFsc + 4]++; if (sFscFireParked) k[kFsc + 5]++; }
 
         static bool FscWhole(out string why)
@@ -109,13 +124,7 @@ namespace Ts3Fixes
             if (!arm && !on)
                 return !FsoLive() && Fp.Count == 0 ? "as expected: farsimt3 off, no live driver, nothing parked, a forced go-far has nothing to run"
                     : "WRONG: farsimt3 " + ShortcutOn("farsimt3") + ", parked " + Fp.Count;
-            if (mode == "reload")
-            {
-                // after load_save: the world quit reset every table (FsReset); the driver may be down until the next start
-                bool far = false;
-                if (sFs != null) for (int i = 0; i < sFs.Count; i++) if (sFs.At(i).State >= FM.GoFarPending && sFs.At(i).State <= FM.PendingLive) far = true;
-                return (Fp.Count == 0 && sFso.Count == 0 && !far && sFso.HalfBuilt == 0 ? "as expected: " : "WRONG: ") + "after the load: parked " + Fp.Count + ", owned " + sFso.Count + ", far records " + far + ", half built " + sFso.HalfBuilt;
-            }
+            if (mode == "reload") return sFscLoad ?? FscReload();
             if (sFs == null || !FsoLive()) return "WRONG: live driver not running (farsim + farsimt3 + farhold on, farsimshadow off, FarSimShadow start)";
             long now = SimClock.CurrentTicks;
             string why;
@@ -165,6 +174,7 @@ namespace Ts3Fixes
                 sFscSim = FscParked(mode == "level", mode == "story");
                 if (sFscSim == null) return "armed: no parked Sim" + (mode == "level" ? " with a career" : mode == "story" ? " in a household of 2 or more" : "");
                 Sim s = sFscSim;
+                sFscId = s.SimDescription.SimDescriptionId; sFscSeq = Fp.Seq(sFscId);
                 sFscBase = mode == "timer" ? k[kFhs + 3] : mode == "level" ? k[kFhs + 5] : mode == "push" ? Fp.Foreign : mode == "camera" || mode == "follow" || mode == "contact" ? k[kFsl + 1] : mode == "travel" ? k[kFsl + 2] : mode == "story" ? k[kFsn + 2] + k[kFsn + 3] : 0;
                 if (mode == "timer") { sFscFire = -1; sFscDue = now + SimClock.ConvertToTicks(1f, TimeUnit.Minutes); AlarmManager.Global.AddAlarm(1f, TimeUnit.Minutes, FscFired, "Ts3Fixes farsim correct", AlarmType.NeverPersisted, s); }
                 else if (mode == "level") ((Career)s.SimDescription.Occupation).PromoteIfShould();
@@ -178,14 +188,16 @@ namespace Ts3Fixes
                     sFscChat = new SocialInteractionA.Definition("Chat", new string[0], null, false).CreateInstance(s, a, new InteractionPriority(InteractionPriorityLevel.UserDirected), false, true);
                     a.InteractionQueue.Add(sFscChat);
                 }
-                else if (mode == "travel") FslTravel();
+                else if (mode == "travel") { FslTravel(); sFscAfter = Fp.Count; }
                 else if (mode == "story") { Household h = s.SimDescription.Household; h.Remove(s.SimDescription); h.Add(s.SimDescription); }  // FS-14: move-out and back, as a story mod does
                 else return "WRONG: unknown line " + mode;
                 return "armed: " + mode + " on " + s.FullName + (mode == "level" || mode == "travel" || mode == "story" ? ", parked after the call " + FpAsleep(s) : "");
             }
             Sim t = sFscSim;
             if (t == null) return "WRONG: no parked Sim for " + mode + " (the forced go-far did not park)";
-            bool left = !FpAsleep(t) && !Fp.Parked(t.SimDescription.SimDescriptionId), ok;
+            // The park of the arm is over. Not "not parked now": the Sim is still far, so it is parked again once its dwell is
+            // over (30 sim minutes, under 3 s at speed 3), before this check runs (farstack4-1204c, farsim-fs10-level).
+            bool left = Fp.Ended(sFscId, sFscSeq), ok;
             string res;
             if (mode == "timer") { ok = sFscFire >= 0 && !sFscFireParked && sFscFire - sFscDue <= kFhsLateTicks && k[kFhs + 3] > sFscBase; res = "fired " + (sFscFire >= 0) + " late " + (sFscFire - sFscDue) + " ticks, parked at the fire " + sFscFireParked + ", wakes " + (k[kFhs + 3] - sFscBase); }
             else if (mode == "level") { ok = k[kFhs + 5] > sFscBase; res = "level wakes " + (k[kFhs + 5] - sFscBase); }
@@ -197,10 +209,10 @@ namespace Ts3Fixes
                 if (mode == "follow") Camera.UnlockFromSim();
             }
             else if (mode == "story") { ok = k[kFsn + 2] + k[kFsn + 3] > sFscBase && k[kFsn + 8] == 0 && k[kFsn + 9] == 0; res = "story wakes " + (k[kFsn + 2] + k[kFsn + 3] - sFscBase) + ", ownerConflict [4917] " + k[kFsn + 8] + ", errors [4918] " + k[kFsn + 9] + ", household kept " + (t.SimDescription.Household != null); }
-            else if (mode == "travel") { ok = k[kFsl + 2] > sFscBase && Fp.Count == 0; res = "travel flushes " + (k[kFsl + 2] - sFscBase) + ", parked now " + Fp.Count; }
+            else if (mode == "travel") { ok = k[kFsl + 2] > sFscBase && sFscAfter == 0; res = "travel flushes " + (k[kFsl + 2] - sFscBase) + ", parked after the flush " + sFscAfter + ", parked now " + Fp.Count; }
             else return "WRONG: unknown line " + mode;
             bool whole = FscWhole(out why);
-            return (ok && left && whole ? "as expected: " : "WRONG: ") + mode + ": " + t.FullName + " left the park " + left + ", " + res + "; " + why;
+            return (ok && left && whole ? "as expected: " : "WRONG: ") + mode + ": " + t.FullName + " left the park " + left + (left && Fp.Parked(sFscId) ? " (parked again)" : "") + ", " + res + "; " + why;
         }
     }
 }

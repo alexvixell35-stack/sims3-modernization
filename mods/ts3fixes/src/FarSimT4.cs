@@ -504,6 +504,7 @@ namespace Ts3Fixes
         static int sFt4TExp, sFt4TLvl, sFt4TDrifts, sFt4TLost;
         static int sFt4TBase, sFt4TConf;
         static T4.Tally sFt4TTally;  // the armed Sim's own restore (Ft4Back)
+        static long sFt4TAt;  // the tick the armed placeholder was held since
 
         public static string FarSimT4Check(string what)
         {
@@ -598,6 +599,7 @@ namespace Ts3Fixes
                 }
                 if (sFt4TId == 0) return "armed: no held placeholder" + (mode == "level-arm" ? " with a career" : "") + tail;
                 SimDescription t = sFt4TDesc = sFt4Desc[sFt4TId];
+                sFt4TAt = sFt4.HeldAt(sFt4TId);
                 if (mode == "restore-arm") { sFt4TBase = sFt4.Woke[T4.KNear]; CameraController.FocusOnLot(t.LotHome.LotId, 20f, 45f, 0f); }
                 else if (mode == "level-arm") { sFt4TBase = sFt4.Woke[T4.KLevel]; ((Career)t.Occupation).PromoteIfShould(); }
                 else if (mode == "rebuild-arm")
@@ -616,16 +618,19 @@ namespace Ts3Fixes
                 SimDescription d = sFt4TDesc;
                 Sim s = d != null ? d.CreatedSim : null;
                 int kind = mode == "restore" ? T4.KNear : mode == "level" ? T4.KLevel : mode == "rebuild" ? T4.KBuild : T4.KFlush;
-                bool ok = s != null && !s.HasBeenDestroyed && !sFt4.Has(sFt4TId) && sFt4.Woke[kind] > sFt4TBase && sFt4.Conflicts == sFt4TConf && sFt4.Errors == 0;
+                // The hold of the arm is over and a Sim was built (no conflict). Not "has a Sim now": the rebuilt Sim is still far,
+                // so after its dwells it is parked and held again, before this check runs (as farsim-fs10-level, farstack4-1204c).
+                bool again = sFt4.Has(sFt4TId);
+                bool ok = sFt4.Ended(sFt4TId, sFt4TAt) && (again || (s != null && !s.HasBeenDestroyed)) && sFt4.Woke[kind] > sFt4TBase && sFt4.Conflicts == sFt4TConf && sFt4.Errors == 0;
                 if (mode == "save") ok &= sFt4Flushes > 0 && sFt4.LeftAtSave == 0;
                 int objs = 0;
                 if (mode == "rebuild")
                 {
                     foreach (Sim a in LotManager.Actors) if (a != null && a.SimDescription == d) objs++;
-                    ok &= objs == 1 && (sFt4TPh == null || sFt4TPh.HasBeenDestroyed) && sFt4Callers[T4.COther] > 0;
+                    ok &= objs == (again ? 0 : 1) && (sFt4TPh == null || sFt4TPh.HasBeenDestroyed) && sFt4Callers[T4.COther] > 0;
                 }
-                if (ok && mode == "restore") { Camera.FollowSim(s, false); Camera.UnlockFromSim(); }  // the rebuilt Sim is a real, followable Sim
-                return (ok ? "as expected: " : "WRONG: ") + (d != null ? d.FullName : "?") + " has a Sim " + (s != null) + ", " + T4.kKName[kind] + " wakes " + (sFt4.Woke[kind] - sFt4TBase)
+                if (ok && mode == "restore" && s != null) { Camera.FollowSim(s, false); Camera.UnlockFromSim(); }  // the rebuilt Sim is a real, followable Sim
+                return (ok ? "as expected: " : "WRONG: ") + (d != null ? d.FullName : "?") + " has a Sim " + (s != null) + (again ? " (held again)" : "") + ", " + T4.kKName[kind] + " wakes " + (sFt4.Woke[kind] - sFt4TBase)
                     + (mode == "save" ? ", flushes " + sFt4Flushes + ", left at save " + sFt4.LeftAtSave : "")
                     + (mode == "rebuild" ? ", Sim objects " + objs + ", our placeholder gone " + (sFt4TPh == null || sFt4TPh.HasBeenDestroyed) : "") + tail;
             }

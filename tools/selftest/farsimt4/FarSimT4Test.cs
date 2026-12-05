@@ -83,6 +83,16 @@ static class FarSimT4Test
         Check(t.Flush(o, true) == 1 && t.LeftAtSave == 1 && t.Conflicts == 2, "mutation: a save flush that leaves a description with no Sim is counted");
         Check(t.Count == 0, "the table is empty after a flush either way");
 
+        // "this hold is over" (HeldAt / Ended): what a harness check asks after a wait; the rebuilt Sim may be held again
+        C t2 = new C();
+        Ops o2 = new Ops();
+        Check(t2.HeldAt(9) == -1 && !t2.Ended(9, -1), "held-at: a description that was never held has no hold that ended");
+        t2.Held(9, 100);
+        Check(t2.HeldAt(9) == 100 && !t2.Ended(9, 100), "held-at: held, the hold is not over");
+        Check(t2.Wake(9, C.KLevel, o2) == 1 && t2.Ended(9, 100) && t2.HeldAt(9) == -1, "held-at: rebuilt, the hold is over");
+        o2.Sims.Remove(9); t2.Held(9, 2350);
+        Check(t2.Has(9) && t2.Ended(9, 100) && !t2.Ended(9, 2350), "held-at: held again is a new hold, the old one stays over (mutation: 'not held now' fails here)");
+
         // quit: nothing rebuilt, refs dropped
         o.Broken = false;
         t.Held(7, 0);
