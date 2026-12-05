@@ -25,7 +25,10 @@ namespace Ts3Fixes
     // FailedBecauseNoDestinationSpecified, its goal tile is learned as unreachable for kBtMemoHours sim-hours (7 sim-days), and
     // GetMoppableLocations leaves learned tiles out. Test then answers false when only such tiles are left, and Run goes to
     // the next tile. Learned tiles are forgotten when build/buy adds or removes an object on that lot (stairs, ladders,
-    // doors), after kBtMemoHours, and at world quit.
+    // doors), and at world quit. After kBtMemoHours a learned tile is offered again; when one such expired tile fails again
+    // (2026-12-03), every expired tile of that lot is renewed at once. Natural run 1202n (SV, speed 3: about 6 sim-days per
+    // 10 real minutes, so the memo lasted about 12 minutes): 80 distinct goals were learned 405 times in 60 min, and the lot's
+    // failed mop plans stayed at about 270 per 15 minutes all hour; renewal makes that one failed try per expiry.
     // Household rule: only autonomous mop targets go. MopBurntTiles is only ever autonomous in EA code (solo ad, imaginary
     // friend push, both isAutonomous true [verified]); a player-ordered Terrain.MopBurnt (click on a tile) is never learned
     // from and never filtered. A plan with no Sim or no lot (unknown scope) learns nothing. The visible outcome equals
@@ -33,10 +36,11 @@ namespace Ts3Fixes
     // tile stays burnt in the save. Other GetBurntTiles callers are untouched.
     // Counters (registry fixes-1135, fixes-1139): [1135] tiles left out, [1136] lists that lost a tile, [1137] lists left
     // empty, [1138] errors, [1139] tiles learned unreachable, [1140] NoDestination fails on a tile already learned (0 = the
-    // memo held). Harness check: BurntTileCheck ("list", "push", "result"), repro burnt-tile-floor.
+    // memo held), [4046] expired tiles renewed together (fixes-4046). Harness check: BurntTileCheck ("list", "push",
+    // "result"), repro burnt-tile-floor.
     public static partial class Fixes
     {
-        const int kCBtDropped = 1135, kCBtLists = 1136, kCBtEmpty = 1137, kCBtErr = 1138, kCBtLearned = 1139, kCBtRepeat = 1140;
+        const int kCBtDropped = 1135, kCBtLists = 1136, kCBtEmpty = 1137, kCBtErr = 1138, kCBtLearned = 1139, kCBtRepeat = 1140, kCBtRenewed = 4046;
         // 7 sim-days: 24 sim-hours expired within ~2 real minutes at ultra speed (rerun2 on arm: every learned tile failed again
         // 122-155 s after it was learned, docs/277 §8.3); build/buy object changes on the lot still forget at once
         const float kBtMemoHours = 168f;
@@ -54,16 +58,21 @@ namespace Ts3Fixes
 
         static int BtKey(LotLocation l) { return (l.mLevel & 0xFF) << 24 | (l.mX & 0xFFF) << 12 | (l.mZ & 0xFFF); }
 
-        static bool BtLearned(ulong lot, LotLocation l)
+        static bool BtLearned(ulong lot, LotLocation l) { return BtAge(lot, l) == kBtLive; }
+
+        // kBtNone: not learned; kBtLive: learned less than kBtMemoHours ago; kBtExpired: learned earlier. An expired tile is
+        // kept (not removed) so that its next failure can renew the lot's expired tiles at once (BtPlanFailed).
+        const int kBtNone = 0, kBtLive = 1, kBtExpired = 2;
+
+        static int BtAge(ulong lot, LotLocation l)
         {
             Dictionary<int, float> m;
             float at;
-            if (!sBtUnreach.TryGetValue(lot, out m) || !m.TryGetValue(BtKey(l), out at)) return false;
-            float now = SimClock.ElapsedTime(TimeUnit.Hours);
-            if (now >= at && now - at < kBtMemoHours) return true;
-            m.Remove(BtKey(l));
-            return false;
+            if (!sBtUnreach.TryGetValue(lot, out m) || !m.TryGetValue(BtKey(l), out at)) return kBtNone;
+            return BtAgeOf(at, SimClock.ElapsedTime(TimeUnit.Hours));
         }
+
+        static int BtAgeOf(float at, float now) { return now >= at && now - at < kBtMemoHours ? kBtLive : kBtExpired; }
 
         // RouteFailLog.RflPlan, after every failed plan: learn the goal tile of an autonomous MopBurnt whose last try found no destination
         static void BtPlanFailed(ScriptCore.Route r, Sim sim, RoutePlanResult res)
@@ -80,11 +89,23 @@ namespace Ts3Fixes
                 ulong lot = World.GetLotLocation(goal, ref l);
                 World.GetLotLocationAtFloor(goal, ref l);  // the level EA's RouteToPuddle limits the goals to
                 if (lot == 0 || lot == ulong.MaxValue) return;  // unknown scope: keep
-                if (BtLearned(lot, l)) { c[kCBtRepeat]++; return; }
+                int age = BtAge(lot, l);
+                if (age == kBtLive) { c[kCBtRepeat]++; return; }
                 Dictionary<int, float> m;
                 if (!sBtUnreach.TryGetValue(lot, out m)) sBtUnreach[lot] = m = new Dictionary<int, float>();
+                float now = SimClock.ElapsedTime(TimeUnit.Hours);
+                if (age == kBtExpired)
+                {
+                    // The memo ran out and EA's planner still finds no destination here: renew every expired tile of this lot at
+                    // once instead of letting each one fail again (one failed try per expiry, not one per tile).
+                    List<int> old = new List<int>();
+                    foreach (KeyValuePair<int, float> e in m) if (BtAgeOf(e.Value, now) == kBtExpired) old.Add(e.Key);
+                    foreach (int k in old) m[k] = now;
+                    c[kCBtRenewed] += old.Count;
+                    return;
+                }
                 if (m.Count >= 256) return;  // a lot with more unreachable tiles than that keeps EA's behaviour for the rest
-                m[BtKey(l)] = SimClock.ElapsedTime(TimeUnit.Hours);
+                m[BtKey(l)] = now;
                 c[kCBtLearned]++;
             }
             catch (Exception) { c[kCBtErr]++; }
@@ -131,7 +152,7 @@ namespace Ts3Fixes
             int[] c = PatchCounters();
             if (what == "result")
                 return "burnttilefloor: tiles left out 1135=" + c[kCBtDropped] + ", lists 1136=" + c[kCBtLists] + ", left empty 1137=" + c[kCBtEmpty]
-                    + ", errors 1138=" + c[kCBtErr] + ", learned 1139=" + c[kCBtLearned] + ", repeat 1140=" + c[kCBtRepeat];
+                    + ", errors 1138=" + c[kCBtErr] + ", learned 1139=" + c[kCBtLearned] + ", repeat 1140=" + c[kCBtRepeat] + ", renewed 4046=" + c[kCBtRenewed];
             Sim sim = Sim.ActiveActor;
             Lot lot = sim != null ? sim.LotCurrent : null;
             if (lot == null || lot.IsWorldLot) return "burnttilefloor check: no active Sim on a lot";
