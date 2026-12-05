@@ -563,6 +563,7 @@ namespace Ts3Fixes
             ApplyFarSim();  // docs/345 far-Sim shadow (FarSimShadow.cs), off; no hooks, a world-load handler only
             ApplyCleanDefer();    // docs/686 §45 (CleanDefer.cs): cleandefer / cleandeferhh / cleandeferlog, off by default; swaps Toilet.Clean.Run
             ApplyFollowVeh();     // docs/886 (FollowVeh.cs): followveh / followvehhh, off by default; swaps SimRoutingComponent.DoRouteWithFollowers
+            ApplyStab1205();      // docs/993 (Stab1205.cs): whackwatchnull (swaps WhackASupernatural.Watch.Run), horsejumploop / horsejumploophh (swaps HorseJump.Jump.Cleanup), all off by default. errfirstlog lives in ErrorTrapLoopHook
             ApplySeatClash();          // docs/686 §42 (SeatClash.cs): seatclash / seatclashhh / seatclashlog, seatclash and seatclashhh ON, seatclashlog and seatclasharrive off (the probe counts either way); swaps ChairDining / ChairBarStool.RouteToForSitting, ChairDining.CanScootBack (after doorseat's: theirs answers first), GameObject.PushSimsFromFootprint, EatingSurfaceImpl.GetClosestFreeSlotPair
             ApplyMopClaim();           // docs/686 §43 (MopClaim.cs): mopclaim / mopclaimhh / mopclaimlog, mopclaim ON, mopclaimhh and mopclaimlog off (the probe counts either way); swaps Terrain.PuddleInteraction.GetClosestPuddle, Terrain.Mopping.Run
             ApplyFamilyBath();    // docs/686 §44 (FamilyBath.cs): familybath / familybathhh / familybathlog, familybath and familybathhh ON, familybathlog off (changes an EA rule for household members, never past a player lock); swaps GenericPrivacySituation.OtherSimCanIgnorePrivacy
@@ -1877,7 +1878,10 @@ namespace Ts3Fixes
         // [5120-5123] castfill (CastFill.cs, docs/875; reserved 2026-11-29 after lanewaitspot 5110-5119): fills run by the hook / tiles added / yields / debug-only name builds skipped
         // [5110-5116] lanewaitspot (LaneWaitSpot.cs, docs/686 �49; 5117-5119 spare): lane waits whose waiting-spot walk had a failed plan / waited where they
         // stood (on) / would (off) / exempt (household without lanewaitspothh) / of the waits in place: got the lane / gave up / errors.
-        const int kCounterSlots = 5320;  // 5220-5227 rhimportcache (#819, docs/692); 5310-5319 dnpsubjzero (#832, docs/695); 5124-5127, 5140-5141 owresethidden (#806, below 5260), 5128-5139 rhexitshare (#805); 5260: followveh 5250-5259 (post/followveh-1202); 4960 from #752 (nextplan 4940-4959); 5110: doorseat 4980-4999, sinkfree 5000-5019 and 5080-5089, seatclash 5020-5039, fridgeshare 5040-5059, mopclaim 5060-5079, familybath 5090-5099, cleandefer 5100-5109 (other branches)
+        // [7320-7322] whackwatchnull (Stab1205.cs, docs/993): Watch ended as EA's loop end / the same thrown with the switch off / errors.
+        // [7330-7332] horsejumploop (Stab1205.cs, docs/993): next-jump continuations skipped for a Jump that never ran / seen but left to EA / errors.
+        // [7325-7328] errfirstlog (Stab1205.cs, docs/993): errors seen / lines sent / not stored / send failed. 7323-7324, 7329, 7333-7359 spare (post/stab-1205).
+        const int kCounterSlots = 7360;  // 5220-5227 rhimportcache (#819, docs/692); 5310-5319 dnpsubjzero (#832, docs/695); 5124-5127, 5140-5141 owresethidden (#806, below 5260), 5128-5139 rhexitshare (#805); 5260: followveh 5250-5259 (post/followveh-1202); 4960 from #752 (nextplan 4940-4959); 5110: doorseat 4980-4999, sinkfree 5000-5019 and 5080-5089, seatclash 5020-5039, fridgeshare 5040-5059, mopclaim 5060-5079, familybath 5090-5099, cleandefer 5100-5109 (other branches)
         // [5090-5099] familybath (FamilyBath.cs, docs/686 §44; reserved 2026-11-27): household members let in / would / joined Sim accepted /
         // modest / not family / door locked by the player / let in on screen / errors / lines / planner asks answered open.
         // [4590-4595] readwalk (ReadWalk.cs, docs/686 §22): walks to the sit slot instead of the 3-5 m walk / while the child gets in / would, off /
@@ -2206,6 +2210,10 @@ namespace Ts3Fixes
                 case "ufplansplit": return false;  // log only: where a slow unseen-fallback plan's wall time goes (UnseenFallback.cs)
                 case "followveh": return Instantiator.kFollowVeh;  // FollowVeh.cs (docs/886): deleted Sims dropped from a trip's follower list (ea-follower-vehicle-nre)
                 case "followvehhh": return Instantiator.kFollowVehHh;
+                case "whackwatchnull": return Instantiator.kWhackWatchNull;  // Stab1205.cs (docs/993): WhackASupernatural.Watch ends like EA's loop condition when the player left during the wait (EA NullReferenceException), every Sim
+                case "horsejumploop": return Instantiator.kHorseJumpLoop;  // Stab1205.cs (docs/993): a cavaletti Jump that never ran is cleaned up without EA's next-jump continuation (unbounded Cleanup re-entry, StackOverflowException), NPC riders
+                case "horsejumploophh": return Instantiator.kHorseJumpLoopHh;  // the same for household and selected riders
+                case "errfirstlog": return Instantiator.kErrFirstLog;  // Stab1205.cs (docs/993): each script error's type and message noted before the handler runs, diagnostics only, off
                 case "cleandefer": return Instantiator.kCleanDefer;  // CleanDefer.cs (docs/686 §45): a Sim's own pick to clean a toilet waits while other Sims wait for that toilet, NPCs, ON (2026-11-28 import)
                 case "cleandeferhh": return Instantiator.kCleanDeferHh;  // CleanDefer.cs: the same for household and selected Sims (stands alone), ON (2026-11-28 import)
                 case "cleandeferlog": return Instantiator.kCleanDeferLog;  // CleanDefer.cs: one line per deferred, would-be, ordered or capped clean

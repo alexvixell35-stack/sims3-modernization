@@ -186,6 +186,7 @@ const LOCAL_ONLY: Record<string, { why: string; needs?: string }> = {
   'tools/selftest/camsafe/run.ts': CSC,
   'tools/selftest/alibiwalk/run.ts': CSC,
   'tools/selftest/termlenguard/run.ts': CSC,
+  'tools/selftest/stab1205/run.ts': CSC,
   'tools/selftest/cartrip/run.ts': CSC,
   'tools/selftest/elevskip/run.ts': CSC,
   'tools/selftest/elevparked/run.ts': CSC,

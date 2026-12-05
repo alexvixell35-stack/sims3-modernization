@@ -163,6 +163,8 @@
 # contributor PR hotpaths #669: minirelset, nearestlotlazy and stucktaskflag moved to default ON 2026-11-29 (ip-hotpaths-correct PASS),
 # so no longer listed; watchdogbusydefer and safespotnospot stay default off: their 2026-11-29 repros were hollow (no off/on verdict yet):
 #   watchdogbusydefer safespotnospot
+# post/stab-1205 (docs/993): whackwatchnull and horsejumploop / horsejumploophh are EA bug fixes built from code + 1 soak script error each, not yet run in game; errfirstlog is diagnostics only:
+#   whackwatchnull horsejumploop horsejumploophh errfirstlog
 # contributor PR #826 followveh followvehhh: moved to default ON at the 2026-12-03 import (forced repro BROKEN to FIXED), so no longer listed
 # contributor PR #806 owresethidden: moved to default ON at the 2026-12-03 import (forced repro owreset-hidden-room off 3/3 trapped, on 0/3), so no longer listed
 # contributor PR #832 dnpsubjzero: moved to default ON at the 2026-12-03 import (result-identical, 71-98 ms per game-start frame); lwishlog is diagnostics only, default off:

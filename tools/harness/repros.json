@@ -81863,6 +81863,363 @@
     ]
   },
   {
+    "id": "whackwatchnull-check",
+    "bug": "WhackASupernatural.Watch.Run tests Target.OwnerSim for null in its loop condition, waits one sim second in DoTimedLoop, then calls Target.OwnerSim.HasExitReason(): when the player left the machine during the wait the watcher's Run throws NullReferenceException and the watcher is reset (docs/993 §2)",
+    "fix": "ts3fixes Stab1205.cs: whackwatchnull (default off), docs/993 §2",
+    "save": "any world (pure check)",
+    "note": "WhackWatchNullCheck 'run' evaluates the fix's decision with controls (read-only); 'result' shows the counters and the hook state.",
+    "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'.",
+    "steps": [
+      {
+        "cmd": "patches",
+        "args": {
+          "whackwatchnull": false
+        },
+        "note": "off first",
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.WhackWatchNullCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "waitS": 2,
+        "note": "off: EA's path"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.WhackWatchNullCheck",
+          "args": [
+            "result"
+          ]
+        }
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "whackwatchnull": true
+        },
+        "note": "on",
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.WhackWatchNullCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "waitS": 2,
+        "note": "on: the fix"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.WhackWatchNullCheck",
+          "args": [
+            "result"
+          ]
+        }
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "whackwatchnull": false
+        },
+        "note": "back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "whackwatchnull": false
+        }
+      }
+    ]
+  },
+  {
+    "id": "whackwatchnull-forced",
+    "switches": [
+      "whackwatchnull"
+    ],
+    "bug": "The same bug as whackwatchnull-check, forced in game: the machine's owner is cleared during the watcher's one-second wait",
+    "fix": "ts3fixes Stab1205.cs: whackwatchnull (default off), docs/993 §2",
+    "save": "a Supernatural world with a Whack-a-Supernatural machine on a lot with two or more NPCs (Moonlight Falls arcade or lounge); N/A lines when no such lot is live",
+    "note": "WhackWatchNullCheck prep / clear / result. 'clear' prints whether the watcher was in Watch; when it says 'not watching yet (N/A)' the arm is void.",
+    "expect": "off: 7321 +1 and one NullReferenceException script error for the watcher (WhackASupernatural+Watch:Run). on: 7320 +1, no script error, 'watcher now' is not Watch.",
+    "steps": [
+      {
+        "cmd": "patches",
+        "args": {
+          "whackwatchnull": false
+        },
+        "note": "off first",
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.WhackWatchNullCheck",
+          "args": [
+            "prep"
+          ]
+        },
+        "waitS": 90,
+        "note": "a free machine gets an NPC player (owner field only) and another NPC on the lot is told to watch; the wait is the watcher's walk"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.WhackWatchNullCheck",
+          "args": [
+            "clear"
+          ]
+        },
+        "waitS": 8,
+        "note": "the owner is cleared while the watcher is in the loop"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.WhackWatchNullCheck",
+          "args": [
+            "result"
+          ]
+        }
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "whackwatchnull": true
+        },
+        "note": "on",
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.WhackWatchNullCheck",
+          "args": [
+            "prep"
+          ]
+        },
+        "waitS": 90,
+        "note": "a free machine gets an NPC player (owner field only) and another NPC on the lot is told to watch; the wait is the watcher's walk"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.WhackWatchNullCheck",
+          "args": [
+            "clear"
+          ]
+        },
+        "waitS": 8,
+        "note": "the owner is cleared while the watcher is in the loop"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.WhackWatchNullCheck",
+          "args": [
+            "result"
+          ]
+        }
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "whackwatchnull": false
+        },
+        "note": "back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "whackwatchnull": false
+        }
+      }
+    ]
+  },
+  {
+    "id": "horsejumploop-check",
+    "switches": [
+      "horsejumploop",
+      "horsejumploophh"
+    ],
+    "bug": "HorseJump.Jump.Cleanup pushes the next cavaletti Jump when the Sim's exit reason is Finished and no Jump is queued, also for an instance that never ran. When InteractionQueue.RemoveLowerPriorityInteractions removes a queued Jump while a higher-priority interaction is being inserted, each pushed Jump is removed at once and its Cleanup pushes another: unbounded re-entry, StackOverflowException, rider reset (docs/993 §3, ScriptError 52A71621)",
+    "fix": "ts3fixes Stab1205.cs: horsejumploop / horsejumploophh (default off), docs/993 §3",
+    "save": "any world (pure check); natural case: Appaloosa Plains equestrian centre, riders with queued cavaletti jumps",
+    "note": "HorseJumpLoopCheck 'run' evaluates the fix's decision with controls (read-only); 'result' shows the counters and members found. In natural play 7330 counts the skipped continuations.",
+    "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'.",
+    "steps": [
+      {
+        "cmd": "patches",
+        "args": {
+          "horsejumploop": false,
+          "horsejumploophh": false
+        },
+        "note": "off first",
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.HorseJumpLoopCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "waitS": 2,
+        "note": "off: EA's path"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.HorseJumpLoopCheck",
+          "args": [
+            "result"
+          ]
+        }
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "horsejumploop": true,
+          "horsejumploophh": true
+        },
+        "note": "on",
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.HorseJumpLoopCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "waitS": 2,
+        "note": "on: the fix"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.HorseJumpLoopCheck",
+          "args": [
+            "result"
+          ]
+        }
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "horsejumploop": false,
+          "horsejumploophh": false
+        },
+        "note": "back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "horsejumploop": false,
+          "horsejumploophh": false
+        }
+      }
+    ]
+  },
+  {
+    "id": "errfirstlog-check",
+    "bug": "On a deep script stack ErrorTrap's report of a script error runs out of interpreter frames and reports that StackOverflowException instead of the error it was given, so the first error is never logged (docs/993 §1, docs/130 §11)",
+    "fix": "ts3fixes Stab1205.cs: errfirstlog (default off, diagnostics only), docs/993 §1",
+    "save": "any world (pure check)",
+    "note": "ErrFirstCheck 'run' sends a throwaway exception through the note and the send (no task, no handler); 'result' shows the counters and every stored line.",
+    "expect": "off: 'verdict: BROKEN' (nothing noted). on: 'verdict: FIXED', 7325 +1, 7326 +1 with ts3native ('errfirst: #n System.InvalidOperationException: errfirstlog check <- System.ArgumentException: inner of the check' in ts3native.log).",
+    "steps": [
+      {
+        "cmd": "patches",
+        "args": {
+          "errfirstlog": false
+        },
+        "note": "off first",
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ErrFirstCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "waitS": 2,
+        "note": "off: EA's path"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ErrFirstCheck",
+          "args": [
+            "result"
+          ]
+        }
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "errfirstlog": true
+        },
+        "note": "on",
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ErrFirstCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "waitS": 2,
+        "note": "on: the fix"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ErrFirstCheck",
+          "args": [
+            "result"
+          ]
+        }
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "errfirstlog": false
+        },
+        "note": "back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "errfirstlog": false
+        }
+      }
+    ]
+  },
+  {
     "id": "prankditchempty-check",
     "bug": "Doorbell-ditch prank with nobody left at home ends like EA's null pick instead of throwing (prankster reset) (docs/582 §2)",
     "fix": "ts3fixes Batch582Logic.cs: prankditchempty (default off), docs/582 §2",

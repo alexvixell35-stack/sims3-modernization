@@ -1453,3 +1453,5 @@ NearestLotHook.NearestHook,LotManager,GetNearestLot,NearestLot.cs,NearestOrig,no
 FvRouteHook.DrwHook,SimRoutingComponent,DoRouteWithFollowers,FollowVeh.cs,DrwOrig,yes,SimRoutingComponent::DoRouteWithFollowers > Harvester+Harvest::Cleanup > StateMachineClient::RequestState,FollowVeh,"keep, stub remap (SavedStacks.cs)"
 LwSubjectHook.SdHook,ActiveNodeBase.NodeSubject,get_SimDescription,LifetimeWishCost.cs,SdOrig,no,no path to a yield in 1 overload(s),LifetimeWishCost,keep
 PrivacyShooHook.InitHook,sPvClear,Init,PrivacyShoo.cs,InitOrig,?,not found in the index: sPvClear::Init,PrivacyShoo,"keep, stub remap (SavedStacks.cs)"
+WwWatchHook.RunHook,WhackASupernatural.Watch,Run,Stab1205.cs,RunOrig,yes,WhackASupernatural+Watch::Run > InteractionInstance::DoTimedLoop (row written by hand from the decompiled source; call graph not rerun),Stab1205,"keep, stub remap (SavedStacks.cs)"
+HjJumpHook.CleanupHook,HorseJump.Jump,Cleanup,Stab1205.cs,CleanupOrig,?,row written by hand from the decompiled source; call graph not rerun (Cleanup > InteractionQueue::PushAsContinuation > InteractionInstance::Test),Stab1205,"keep, stub remap (SavedStacks.cs)"
