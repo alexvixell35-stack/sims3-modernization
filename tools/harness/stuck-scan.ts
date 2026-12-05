@@ -8,7 +8,7 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { parseArgs } from 'node:util';
-import { mayBeStuck } from './stuck-rule.ts';
+import { draftRepro, mayBeStuck } from './stuck-rule.ts';
 import { watchGame } from './game-alive.ts';
 
 const { values } = parseArgs({ options: { minutes: { type: 'string', default: '30' } } });
@@ -23,15 +23,6 @@ const ag = async (cmd: string, args?: object): Promise<any> => {
   if (args) q.set('args', JSON.stringify(args));
   try { return await (await fetch(`http://127.0.0.1:47891/agent?${q}`, { signal: AbortSignal.timeout(20000) })).json(); } catch (e) { return { ok: false, error: String(e) }; }
 };
-
-// the trigger action that recreates what the Sim was doing (extend with every new repro action)
-function trigger(s: any): object | null {
-  const i = String(s.interaction ?? '');
-  if (/^Go Home$/i.test(i)) return { cmd: 'sim_go_home', args: { sim: s.name } };
-  const visit = /^Visit (?:the )?(.+?)(?: household)?$/i.exec(i);
-  if (visit) return { cmd: 'sim_visit_lot', args: { sim: s.name, lot: visit[1] }, optional: true };
-  return null;
-}
 
 const seen = new Map<string, { key: string; checks: number; reported: boolean }>();
 const t0 = Date.now();
@@ -55,14 +46,7 @@ while (Date.now() - t0 < Number(values.minutes) * 60000) {
     e.reported = true;
     console.log(`${stamp()} NEW STUCK ${s.name} on "${s.interaction}" at ${s.lot ?? 'street'} (${s.x}, ${s.z})${s.routing ? ' routing' : ''}${moved[s.name] ? ` [moved: ${moved[s.name]}]` : ''}`);
     const list = existsSync(CANDIDATES) ? JSON.parse(readFileSync(CANDIDATES, 'utf8')) : [];
-    const t = trigger(s);
-    list.push({
-      id: `cand-${s.name.toLowerCase().replace(/\W+/g, '-')}-${stamp().replace(/:/g, '')}`,
-      bug: `${s.name} stuck on "${s.interaction}" at ${s.lot ?? 'street'}${s.routing ? ' (routing)' : ''}${moved[s.name] ? `; moved by a shortcut: ${moved[s.name]}` : ''}`,
-      fix: 'to investigate', save: world.replace(/\.sims3$/, '') || 'Baseline-BP', area: [s.x, s.z],
-      steps: [{ cmd: 'place_sim', args: { sim: s.name, x: s.x, z: s.z } }, ...(t ? [t] : [])],
-      watch: { kind: 'stuck', sims: [s.name], minutes: 5 }, expect: 'the Sim finishes or gives up (not stuck)',
-    });
+    list.push(draftRepro(s, world, moved[s.name], stamp().replace(/:/g, '')));
     writeFileSync(CANDIDATES, JSON.stringify(list, null, 2));
   }
 }

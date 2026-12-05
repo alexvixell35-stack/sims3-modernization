@@ -95,7 +95,7 @@ namespace Ts3Agent
             sShSampleTicks = (int)Math.Max(1, Math.Min(60, a.Long("sample_ticks", sShSampleTicks)));
             bool watch = a.Bool("watch", true);
             if (!watch) { sShGen++; sShWatching = false; }
-            else if (!sShWatching) { sShWatching = true; int gen = ++sShGen; Simulator.AddObject(new ShTask(gen)); }
+            else ShEnsureWatching();
             long now = SimClock.CurrentTicks;
             IDictionary rfl = sShRflSims != null ? sShRflSims.GetValue(null) as IDictionary : null;
             Household active = Household.ActiveHousehold;
@@ -125,6 +125,14 @@ namespace Ts3Agent
             r["count"] = rows.Count;
             r["sims"] = rows;
             return r;
+        }
+
+        // starts the head watcher if it does not run (shared with invariants / state_digest, docs/918): no counter is reset
+        static void ShEnsureWatching()
+        {
+            if (sShWatching) return;
+            sShWatching = true;
+            Simulator.AddObject(new ShTask(++sShGen));
         }
 
         static Dictionary<string, object> ShRow(Sim s, long now, IDictionary rfl, Household active, IActor selected)

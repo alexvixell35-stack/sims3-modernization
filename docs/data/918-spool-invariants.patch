@@ -1,0 +1,39 @@
+diff --git a/tools/harness/spool.ts b/tools/harness/spool.ts
+index 409d7e29..232c061b 100644
+--- a/tools/harness/spool.ts
++++ b/tools/harness/spool.ts
+@@ -20,6 +20,7 @@ import { existsSync, mkdirSync, readdirSync, readFileSync, renameSync, statSync,
+ import { homedir } from 'node:os';
+ import { basename, join, resolve } from 'node:path';
+ import { parseArgs } from 'node:util';
++import { invariantsBaseline, runInvariants } from './invariants.ts';
+ 
+ const ROOT = resolve(import.meta.dirname, '..', '..');
+ const RUNS = process.env.TS3_RUNS ?? join(homedir(), 'dev', 'ts3-runs');
+@@ -187,6 +188,8 @@ async function drive(planFile: string) {
+     if (r.status !== 0) { tl('save load failed: every job VOID'); writeFileSync(join(planFile, '..', 'timing.json'), JSON.stringify(t)); return; }
+     t.saveLoaded = Date.now();
+   }
++  // run-end invariants (docs/918): the load's start numbers here, the rows at the close below
++  tl(await invariantsBaseline(agent));
+   for (const j of plan.jobs) {
+     mkdirSync(j.resultDir!, { recursive: true });
+     const t0 = Date.now(), fs = firings(j), cap = Math.max(120, Math.round(j.minutes * 60 / fs.length * 1.5)), fired: any[] = [];
+@@ -219,6 +222,8 @@ async function drive(planFile: string) {
+     writeFileSync(join(j.resultDir!, 'fired-out.json'), JSON.stringify(fired));
+     t.jobs[j.id] = (Date.now() - t0) / 60000;
+   }
++  // the close: stuck, orphaned and dead-held state of the whole load, one row each, into the run dir (spool/taken/<run>/)
++  if ((await agent('ping')).ok) tl((await runInvariants(agent, join(planFile, '..'), plan.run)).line);
+   writeFileSync(join(planFile, '..', 'timing.json'), JSON.stringify(t));
+ }
+ 
+@@ -244,6 +249,8 @@ function finish(planFile: string, voidWhy?: string) {
+     writeFileSync(j.done!, `${r.verdict} ${j.id} (${plan.run}): ${r.reason}\n`);
+     lines.push(`${j.id}: ${r.verdict}: ${r.reason}`);
+   }
++  const inv = existsSync(join(dir, 'invariants.jsonl')) ? readFileSync(join(dir, 'invariants.jsonl'), 'utf8').trim().split('\n').filter(Boolean).map(l => JSON.parse(l)) : null;
++  if (inv) lines.push(`invariants: ${inv.filter((r: any) => !r.design).length} violation(s), ${inv.filter((r: any) => r.design).length} by design (${join(dir, 'invariants.jsonl')})`);
+   const sum = `${plan.run}: ${n} job(s) in one load; load+quit overhead ${ov.toFixed(1)} min; saved about ${saved.toFixed(1)} game minutes against ${n} solo runs\n${lines.join('\n')}\n`;
+   writeFileSync(join(dir, 'summary.txt'), sum); process.stdout.write(sum);
+ }
