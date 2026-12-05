@@ -1878,6 +1878,7 @@ namespace Ts3Fixes
         // [5120-5123] castfill (CastFill.cs, docs/875; reserved 2026-11-29 after lanewaitspot 5110-5119): fills run by the hook / tiles added / yields / debug-only name builds skipped
         // [5110-5116] lanewaitspot (LaneWaitSpot.cs, docs/686 �49; 5117-5119 spare): lane waits whose waiting-spot walk had a failed plan / waited where they
         // stood (on) / would (off) / exempt (household without lanewaitspothh) / of the waits in place: got the lane / gave up / errors.
+        // [7840-7843] stairkeep (LadderKeep.cs, docs/696; block 7840-7879): straight stair requests kept / would (off) / handed back as a replan after the stairs / decided.
         // [7240-7248] ladderkeep / spiralkeep (LadderKeep.cs, docs/992; block 7240-7279): ladder kept / would (off) / exempt / too far / spiral kept /
         // spiral would / approach too old / errors / ladder and spiral uses timed in parts (stairtimelog).
         const int kCounterSlots = 7880;  // 7880: stairkeep 7840-7849 (post/stairentry-1205), ladderkeep 7240-7248 (post/ladder-1205); covers the maintainer block 6000-6999 (docs/registry.md, 2026-12-05), was 5320; 5220-5227 rhimportcache (#819, docs/692); 5310-5319 dnpsubjzero (#832, docs/695); 5124-5127, 5140-5141 owresethidden (#806, below 5260), 5128-5139 rhexitshare (#805); 5260: followveh 5250-5259 (post/followveh-1202); 4960 from #752 (nextplan 4940-4959); 5110: doorseat 4980-4999, sinkfree 5000-5019 and 5080-5089, seatclash 5020-5039, fridgeshare 5040-5059, mopclaim 5060-5079, familybath 5090-5099, cleandefer 5100-5109 (other branches)
@@ -2437,6 +2438,8 @@ namespace Ts3Fixes
                 case "stairflow": return Instantiator.kStairFlow;  // StairFlow.cs (docs/686 §32): straight stairs walked into and out of without the stop / start animation when the walk already heads along the lane, NPCs, ON (2026-11-28 import)
                 case "stairflowhh": return Instantiator.kStairFlowHousehold;  // StairFlow.cs (docs/686 §32): household and selected Sims too, off
                 case "stairtimelog": return Instantiator.kStairTimeLog;  // StairFlow.cs (docs/686 §32): one line per stair, ladder or spiral use with approach, first-step and on-stairs times, off
+                case "stairkeep": return Instantiator.kStairKeep;  // LadderKeep.cs (docs/696): a replan request in the last steps to straight stairs is kept and run after the stairs
+                case "stairkeephh": return Instantiator.kStairKeepHousehold;  // LadderKeep.cs: household and selected Sims too (ON: portal clipping only; nothing while stairkeep is off)
                 case "ladderkeep": return Instantiator.kLadderKeep;  // LadderKeep.cs (docs/992): a replan request in the last steps to a ladder is kept for the game's replan after the climb
                 case "ladderkeephh": return Instantiator.kLadderKeepHousehold;  // LadderKeep.cs: household and selected Sims too (ON: portal clipping only; nothing while ladderkeep is off)
                 case "spiralkeep": return Instantiator.kSpiralKeep;  // LadderKeep.cs (docs/992): the same for spiral stairs

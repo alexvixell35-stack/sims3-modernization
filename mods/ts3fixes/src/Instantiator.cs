@@ -449,6 +449,8 @@ namespace Ts3Fixes
         [Tunable] public static bool kStairTimeLog = false;  // stairtimelog: one ts3native.log line per stair, ladder or spiral stair use (either switch state)
         [Tunable] public static bool kLadderKeep = false;  // ladderkeep (docs/992): a replan request that arrives in the last steps to a ladder's lane start no longer stops that walk; the game's replan after the climb (ladders always replan there) covers it
         [Tunable] public static bool kLadderKeepHousehold = true;  // ladderkeephh: ladderkeep for household and selected Sims too (portal clipping only, as the stair variants of docs/989; no effect while ladderkeep is off)
+        [Tunable] public static bool kStairKeep = false;  // stairkeep (docs/696): ladderkeep's rule for straight stairs; the kept replan request is run after the stairs
+        [Tunable] public static bool kStairKeepHousehold = true;  // stairkeephh: stairkeep for household and selected Sims too (portal clipping only; nothing while stairkeep is off)
         [Tunable] public static bool kSpiralKeep = false;  // spiralkeep (docs/992): ladderkeep's rule for spiral stairs
         [Tunable] public static bool kSpiralKeepHousehold = false;  // spiralkeephh: spiralkeep for household and selected Sims too
         [Tunable] public static float kLadderKeepMinutes = 10f;  // ladderkeep, spiralkeep: sim-minutes after the start of the walk to the lane start within which a replan request is kept (longest approach in the logs: 3.3)

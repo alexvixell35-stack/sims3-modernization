@@ -37,8 +37,9 @@ namespace Ts3Fixes
         {
             public object Action;     // the portal action (its exit flag is read on it)
             public string Kind;
-            public bool Straight, NoStop, NoStart, Up, Done;  // Done: the portal action returned
+            public bool Straight, NoStop, NoStart, Up, Done, ReplanAfter;  // ReplanAfter: stairkeep kept a replan request (LadderKeep.cs)  // Done: the portal action returned
             public float TAsk = -1f, TGot = -1f;  // ladder, spiral stairs: the climb asked its line for its turn / got it (docs/992)
+            public float StraightLen = -1f, ArriveDeg = -1f;  // the Sim at the start: plan-view metres to the lane start, its heading off the lane (docs/696)
             public float T0, T1 = -1f, ApproachLen, ApproachDeg = -1f, StepDeg = -1f, StepOff = -1f, ExitDeg = -1f;
             public Vector3 LaneA, LaneB;
             public uint Lane;
@@ -91,6 +92,9 @@ namespace Ts3Fixes
                     u.LaneA = portal.GetPositionOfSlot(laneInfo.mLaneSlots[0]);
                     u.LaneB = portal.GetPositionOfSlot(laneInfo.mLaneSlots[1]);
                     u.Up = u.LaneA.y <= u.LaneB.y;
+                    Vector3 toLane = u.LaneA - sim.Position;
+                    u.StraightLen = (float)Math.Sqrt(toLane.x * toLane.x + toLane.z * toLane.z);
+                    if (u.LaneA != u.LaneB) u.ArriveDeg = SflAngle(sim.ForwardVector, u.LaneB - u.LaneA);
                 }
                 if (route.GetNumPaths() > 0)
                 {
@@ -161,7 +165,8 @@ namespace Ts3Fixes
                 StringBuilder b = new StringBuilder(220);
                 b.Append("stairtime: ").Append(sim.FullName).Append(' ').Append(ShlWho(sim)).Append(", ").Append(u.Kind).Append(u.Up ? " up" : " down")
                     .Append(" lane ").Append(u.Lane).Append(": approach ").Append(approach.ToString("0.00")).Append(" s over ").Append(u.ApproachLen.ToString("0.0"))
-                    .Append(" m, stop anim ").Append(u.NoStop ? "no" : "yes").Append(", end heading ").Append(u.ApproachDeg.ToString("0")).Append(" deg off the lane");
+                    .Append(" m (straight ").Append(u.StraightLen.ToString("0.0")).Append(" m, arrived ").Append(u.ArriveDeg.ToString("0")).Append(" deg off the lane)")
+                    .Append(", stop anim ").Append(u.NoStop ? "no" : "yes").Append(", end heading ").Append(u.ApproachDeg.ToString("0")).Append(" deg off the lane");
                 if (on >= 0f)
                     b.Append(", first step ").Append(u.StepDeg.ToString("0")).Append(" deg / ").Append(u.StepOff.ToString("0.00")).Append(" m from the lane start, on the stairs ")
                         .Append(on.ToString("0.00")).Append(" s, exit heading ").Append(u.ExitDeg.ToString("0")).Append(" deg, start anim ").Append(u.NoStart ? "no" : "yes");

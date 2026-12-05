@@ -32,7 +32,7 @@ namespace Ts3Fixes
                 AneStairs(mRoutingSim, mRoute, mPortalObject, mPortalStartPos, ref laneInfo, preferredLaneSelected);  // angleentry (ShareLanes.cs, docs/686 §8), off by default
                 SflBefore(this, mRoutingSim, mRoute, mPortalObject, ref laneInfo, preferredLaneSelected);  // stairflow / stairtimelog (StairFlow.cs, docs/686 §32), off by default
                 ActionResult r = ActionResult.Terminate;
-                try { r = DoPortalOrig(ref laneInfo, preferredLaneSelected); }
+                try { r = DoPortalOrig(ref laneInfo, preferredLaneSelected); r = StkAfter(this, mRoutingSim, r); }  // stairkeep (LadderKeep.cs, docs/696)
                 finally { SflAfter(this, mRoutingSim, r.ToString()); }
                 ScriptAdaptor a = mScriptAdaptor;
                 if (a != null && a != before && ShortcutOn("portaladaptorleak") && Unsubscribe(a.GetAssociatedSim(this), a))

@@ -9,10 +9,21 @@ namespace Ts3Fixes
     // footprint near the route changed) still stops that walk, replans the whole route (which leads to the same ladder,
     // the lane stays locked for the Sim) and walks to the ladder again. The request is kept for the replan the game runs
     // after the climb anyway: the walk to the lane start goes on.
+    // Straight stairs (stairkeep, docs/696): the same stop-replan-walk again happens there (55 episodes in 4857 uses, up
+    // to 29 in a row while another Sim stood at the stair head); the request is kept until the Sim is on the stairs and
+    // handed back as a replan after them.
     public static class LadderKeepCore
     {
         public const int kPass = 0, kKeep = 1, kWould = 2, kExempt = 3, kFar = 4, kOld = 5;
-        public const int kNone = 0, kLadder = 1, kSpiral = 2;
+        public const int kNone = 0, kLadder = 1, kSpiral = 2, kStairs = 3;
+
+        // Straight stairs (stairkeep, docs/696) report the planned lane, so the game does not replan after them: a request
+        // kept there must be handed back after the stairs (DoPortal's ContinueAndPopPath becomes ...AndReplan).
+        public static bool ReplanAfter(int kind) { return kind == kStairs; }
+
+        // The ...AndReplan hand-back: only a plain ContinueAndPopPath of an action that kept a request changes (a stop,
+        // Terminate or the game's own ...AndReplan stay). Results as ints: 2 ContinueAndPopPath, 3 ...AndReplan.
+        public static bool HandBack(bool kept, int result, int continueAndPop) { return kept && result == continueAndPop; }
 
         // Within `near` metres of the lane start in plan view and on its level (a level is 3 m; half of it is the limit).
         public static bool Near(float dx, float dy, float dz, float near)
@@ -30,7 +41,7 @@ namespace Ts3Fixes
         public static int Decide(int kind, bool load, bool animationStarted, bool approaching, bool portalGone, bool near,
             float ageMinutes, float maxMinutes, bool on, bool inScope)
         {
-            if (kind != kLadder && kind != kSpiral) return kPass;
+            if (kind != kLadder && kind != kSpiral && kind != kStairs) return kPass;
             if (load || animationStarted || !approaching || portalGone) return kPass;
             if (!near) return kFar;
             if (!(ageMinutes >= 0f) || ageMinutes > maxMinutes) return kOld;
