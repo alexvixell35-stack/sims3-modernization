@@ -746,6 +746,30 @@ KEYFAIL (counter 6176 `wlSplitKeyBad`, must be 0): the keyed time does not add u
 sequence, top-n, an unnamed key, an unkeyed fire (KEYFAIL) and the minute clear. Queue `worldlot-split-1204b.json`,
 build set `game-copy/worldlot-1204b/`.
 
+Run 3 (2026-12-05, worldlot-split-1204b on 717ec97c, BP then SV, 30 min natural each): both PASS, 30 `none top` lines
+each, 0 KEYFAIL. `none` averaged 2326 ms/min (BP) and 2491 ms/min (SV), about 39-42 ms/s. The ten largest callbacks,
+averaged over the 30 minutes (ms per wall minute, fires per wall minute; only the per-minute top 10 are summed, so the
+tail of the 114+ keys is missing):
+
+| callback | BP ms (fires) | SV ms (fires) |
+|---|---|---|
+| `wexxamsims.WorkUniforms.Main.Check` (third-party mod) | 417.8 (516) | 306.4 (806) |
+| `Ts3Fixes.Fixes.HourlyPasses` | 182.2 (8) | 243.6 (13) |
+| `Ts3Fixes.Fixes.<PartnerPullWorldLoad>` timer | 164.2 (1059) | 138.5 (1654) |
+| `wexxamsims.SummerOverhaul.ContestPopups.Tick` | 148.5 (516) | 188.9 (806) |
+| `WishVariety.Main.SweepTimed` | 120.5 (99) | 142.3 (156) |
+| `Sims3.Gameplay.UI.Responder.FireSimMinuteChanged` (EA) | 116.7 (452) | 126.4 (694) |
+| `wexxamsims.SpringGrowth.SpringCouples.Check` | 55.9 (12) | 59.7 (11) |
+| `wexxamsims.WinterOverhaul.WinterTree.Tick` | 52.3 (145) | 70.4 (246) |
+| `wexxamsims.SummerOverhaul.SummerCrowds.Tick` | 27.1 (48) | 30.9 (63) |
+| `wexxamsims.SummerOverhaul.SwimAround.Tick` / `SupernaturalSeasons.Main.Tick` | 12.0 (60) / - | - / 11.9 (17) |
+
+Reading: on this mod set the world lot's no-owner timers are mostly mods. One third-party seasonal set runs about
+12 ms/s, two of its timers once per sim-minute. ts3fixes' own timers run about 6 ms/s. `HourlyPasses` is about 23 ms
+per firing in BP and 19 ms in SV, a hitch once per sim-hour. The PartnerPull pass fires 1000-1650 times a wall minute.
+EA's own sim-minute event is about 2 ms/s. Next: what in `HourlyPasses` costs the 20 ms (the `alarmtime` switch logs
+each pass of 3 ms or more), and whether the PartnerPull pass needs its 0.5 sim-minute period.
+
 ### 16.3 What it cannot see
 
 - A pass that sleeps (an inline callback or a pulse yields) is dropped: its wall time holds other tasks. `yielded`
