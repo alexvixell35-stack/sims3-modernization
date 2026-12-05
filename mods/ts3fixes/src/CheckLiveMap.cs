@@ -314,6 +314,8 @@ namespace Ts3Fixes
                 case "invcache": return EpLive(typeof(PortalInvCacheHook), 0, "sInvField", sInvField, null);
                 case "invitecallreply": return EpLive(typeof(InviteReplyHook), 0, "sPiAccepted", sPiAccepted, typeof(bool), "sPiCaller", sPiCaller, null);
                 case "invnotyet": return EpLive(typeof(InvNotYetHook), 1);
+                case "islandmemo": return EpJoin(EpJoin(EpJoin(EpLive(typeof(IslandMarkerHook), 0), EpLive(typeof(IslandMemoHook), 0)), EpLive(typeof(LimoGoHomeHook), 0)), EpLive(typeof(LimoLeaderHook), 0));
+                case "islandmemoverify": return EpJoin(EpJoin(EpJoin(EpLive(typeof(IslandMarkerHook), 0), EpLive(typeof(IslandMemoHook), 0)), EpLive(typeof(LimoGoHomeHook), 0)), EpLive(typeof(LimoLeaderHook), 0));
                 case "jazzparam": return EpLive(typeof(JazzParamHook), 1);
                 case "jetpackflyingbuff": return EpLive(typeof(JetpackBuffHook), 1);
                 case "jobyield": return EpLive(typeof(RouteBackoffHook), 4);
@@ -326,6 +328,8 @@ namespace Ts3Fixes
                 case "joyridecostume": return EpJoin(EpJoin(EpLive(typeof(JcHelperHook), 1), EpLive(typeof(JcJoyrideHook), 1)), EpLive(typeof(JcRouteHook), 1));
                 case "kegbreakage": return EpLive(typeof(B12KbHook), 1, "sKbChance", sKbChance, 0, "sKbDorm", sKbDorm, typeof(float), "sKbDorm", sKbDorm, "static");
                 case "laddershare": return EpJoin(EpLive(typeof(ShlAcquireHook), 0), EpLive(typeof(ShlLaneHook), 0));
+                case "landmemo": return EpLive(typeof(LandMemoHook), 0);
+                case "landmemoverify": return EpLive(typeof(LandMemoHook), 0);
                 case "lanewaitlog": return EpJoin(EpLive(typeof(ShlAcquireHook), 0), EpLive(typeof(ShlLaneHook), 0));
                 case "leafburnfail": return EpLive(typeof(B12LbHook), 1, "sLbFlag", sLbFlag, typeof(bool), "sLbFlag", sLbFlag, null);
                 case "leaveconvnull": return EpLive(typeof(B12LvHook), 1);
@@ -337,8 +341,11 @@ namespace Ts3Fixes
                 case "lifeguardsurvey": return EpLive(typeof(BLgHook), 1, "sLgAlarm", sLgAlarm, null, "sLgRemove", sLgRemove, 0);
                 case "lightcustom": return EpLive(typeof(B12LcHook), 2);
                 case "lightningweights": return EpLive(typeof(B13LwHook), 1, "sLwWeights", sLwWeights, null, "sLwWeights", sLwWeights, "static");
+                case "limoleak": return EpJoin(EpJoin(EpLive(typeof(IslandMarkerHook), 0), EpLive(typeof(LimoGoHomeHook), 0)), EpLive(typeof(LimoLeaderHook), 0));
                 case "linewaitlog": return EpJoin(EpJoin(EpLive(typeof(LdsQueueHook), 0), EpLive(typeof(ShlAcquireHook), 0)), EpLive(typeof(ShlLaneHook), 0));
                 case "littercap": return EpLive(typeof(LitterCapHook), 1);
+                case "lockvisit": return EpJoin(EpJoin(EpLive(typeof(IslandMarkerHook), 0), EpLive(typeof(LimoGoHomeHook), 0)), EpLive(typeof(LimoLeaderHook), 0));
+                case "lockvisithh": return EpJoin(EpJoin(EpLive(typeof(IslandMarkerHook), 0), EpLive(typeof(LimoGoHomeHook), 0)), EpLive(typeof(LimoLeaderHook), 0));
                 case "lookatcopy": return EpLive(typeof(B12LaHook), 1);
                 case "lotentrypet": return EpLive(typeof(E500LotEntryHook), 0);
                 case "lotmgrcallbacks": return EpLive(typeof(LmcLoadHook), 2);
@@ -348,6 +355,8 @@ namespace Ts3Fixes
                 case "ltrhistorybits": return EpLive(typeof(BLtHook), 2, "sLtBits", sLtBits, null);
                 case "lunacysocials": return EpLive(typeof(LunacyHook), 0);
                 case "maildogchaser": return EpLive(typeof(BMdHook), 1, "sMdDog", sMdDog, null);
+                case "mailroute": return EpJoin(EpJoin(EpJoin(EpLive(typeof(IslandMarkerHook), 0), EpLive(typeof(LimoGoHomeHook), 0)), EpLive(typeof(LimoLeaderHook), 0)), EpLive(typeof(MailRouteHook), 0));
+                case "mailroutehh": return EpJoin(EpJoin(EpJoin(EpLive(typeof(IslandMarkerHook), 0), EpLive(typeof(LimoGoHomeHook), 0)), EpLive(typeof(LimoLeaderHook), 0)), EpLive(typeof(MailRouteHook), 0));
                 case "maptagtaskalive": return EpJoin(EpLive(typeof(MtkCtlHook), 1), EpLive(typeof(MtkVisHook), 0));
                 case "mapviewkeep": return EpLive(typeof(MapViewKeepHook), 0);
                 case "medicallotlisten": return EpJoin(EpJoin(EpJoin(EpLive(typeof(LoBotHook), 0), EpLive(typeof(LoFairyHook), 0, "sLoFairySim", sLoFairySim, null)), EpLive(typeof(LoMedHook), 0, "sLoMedL", sLoMedL, null, "sLoMedRemove", sLoMedRemove, 0)), EpLive(typeof(LoWolfHook), 0, "sLoWolfSim", sLoWolfSim, null));
@@ -707,6 +716,8 @@ namespace Ts3Fixes
                 case "vehgetinleak": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(BoatPlaceHook), 0), EpLive(typeof(VlGetInBoatHook), 0, "sVlGiBoatSim", sVlGiBoatSim, null, "sVlGiBoatId", sVlGiBoatId, null)), EpLive(typeof(VlGetInCarHook), 0, "sVlGiCarSim", sVlGiCarSim, null)), EpLive(typeof(VlGetVehicleHook), 0)), EpLive(typeof(VlParkHook), 1)), EpLive(typeof(VlProtestHook), 1));
                 case "vehiclefxhelper": return EpLive(typeof(BVfHook), 2);
                 case "vehparkreserve": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(BoatPlaceHook), 0), EpLive(typeof(VlGetInBoatHook), 0, "sVlGiBoatSim", sVlGiBoatSim, null, "sVlGiBoatId", sVlGiBoatId, null)), EpLive(typeof(VlGetInCarHook), 0, "sVlGiCarSim", sVlGiCarSim, null)), EpLive(typeof(VlGetVehicleHook), 0)), EpLive(typeof(VlParkHook), 1)), EpLive(typeof(VlProtestHook), 1));
+                case "vehpick": return EpLive(typeof(VehPickHook), 0);
+                case "vehpickhh": return EpLive(typeof(VehPickHook), 0);
                 case "vehprotestcar": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(BoatPlaceHook), 0), EpLive(typeof(VlGetInBoatHook), 0, "sVlGiBoatSim", sVlGiBoatSim, null, "sVlGiBoatId", sVlGiBoatId, null)), EpLive(typeof(VlGetInCarHook), 0, "sVlGiCarSim", sVlGiCarSim, null)), EpLive(typeof(VlGetVehicleHook), 0)), EpLive(typeof(VlParkHook), 1)), EpLive(typeof(VlProtestHook), 1));
                 case "vehseatdestroy": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(BoatPlaceHook), 0), EpLive(typeof(VlGetInBoatHook), 0, "sVlGiBoatSim", sVlGiBoatSim, null, "sVlGiBoatId", sVlGiBoatId, null)), EpLive(typeof(VlGetInCarHook), 0, "sVlGiCarSim", sVlGiCarSim, null)), EpLive(typeof(VlGetVehicleHook), 0)), EpLive(typeof(VlParkHook), 1)), EpLive(typeof(VlProtestHook), 1));
                 case "venueintensity": return EpLive(typeof(VenueIntensityHook), 1);

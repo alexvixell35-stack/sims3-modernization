@@ -1,0 +1,89 @@
+# Sibling scan for docs/984 (landmemo, vehpick). Run:
+#   semgrep --config tools/static/rworld-siblings.semgrep.yml --json --metrics=off <decompiled gameplay dir> mods/
+rules:
+  - id: type-rule-on-other-variable
+    languages: [csharp]
+    severity: WARNING
+    message: >-
+      vehpick shape: a usability test on one variable is combined with a type rule (bike / broom / UFO) on another
+      variable in the same condition. EA's GetOwnedAndUsableVehicle tests the preferred vehicle but applies the
+      bike rule to the reserved one.
+    patterns:
+      - pattern-either:
+          - pattern: $X && $F($P, ...) && ($B || (!($Q is $T) && ...))
+          - pattern: $F($P, ...) && ($B || (!($Q is $T) && ...))
+          - pattern: $X && $F($P, ...) && ($B || !($Q is $T))
+          - pattern: $X && $O.$F($P, ...) && ($B || (!($Q is $T) && ...))
+          - pattern: $O.$F($P, ...) && ($B || (!($Q is $T) && ...))
+      - metavariable-regex:
+          metavariable: $F
+          regex: (CanUse\w*|IsUsable\w*|CanBeUsedBy|TestUse\w*)
+      - metavariable-comparison:
+          comparison: str($P) != str($Q)
+  - id: land-query-in-loop
+    languages: [csharp]
+    severity: INFO
+    message: >-
+      landmemo shape: World/Terrain.ArePointsConnectedByLand (two closest-waypoint searches each, 150-548 ms frames in
+      docs/984) asked in a loop; with fixed points (lot positions, parking spots) every pass repeats the same native
+      search.
+    patterns:
+      - pattern-either:
+          - pattern: Terrain.ArePointsConnectedByLand(...)
+          - pattern: World.ArePointsConnectedByLand(...)
+          - pattern: $L.HasValidStreetParking()
+          - pattern: $L.ParkingIsOnSamePieceOfLand(...)
+      - pattern-either:
+          - pattern-inside: |
+              foreach ($T $X in $E) { ... }
+          - pattern-inside: |
+              for ($TT $I = $Z; $B; $C) { ... }
+          - pattern-inside: |
+              while ($B) { ... }
+  - id: owned-vehicle-answer-not-released
+    languages: [csharp]
+    severity: WARNING
+    message: >-
+      GetOwnedAndUsableVehicle can answer a vehicle built for this call (DestroyOnRelease: the scam-artist limo). A caller
+      that only tests the answer's type and never destroys it leaks one vehicle object per call.
+    pattern-either:
+      - patterns:
+          - pattern-inside: |
+              $TY $V = $S.GetOwnedAndUsableVehicle(...);
+              ...
+          - pattern-not-inside: |
+              $TY $V = $S.GetOwnedAndUsableVehicle(...);
+              ...
+              $V.Destroy();
+          - pattern: $V is CarUFO
+      - pattern: $S.GetOwnedAndUsableVehicle(...) as IOwnableVehicle
+  - id: unplanned-route-out-param-run
+    languages: [csharp]
+    severity: WARNING
+    message: >-
+      mailroute shape: a route handed back through `ref` by a doRoute-false helper is run when it is merely non-null,
+      without a test that its plan succeeded (the helper leaves an unplanned or failed route there).
+    patterns:
+      - pattern-either:
+          - pattern-inside: |
+              $L.RouteToMailbox(..., ref $R, doRoute: false);
+              ...
+          - pattern-inside: |
+              $L.RouteToMailbox(..., ref $R, false);
+              ...
+      - pattern-either:
+          - pattern: $A.DoRoute($R)
+          - pattern: $A.DoRouteWithFollowers($R, ...)
+  - id: per-call-object-count-predicate
+    languages: [csharp]
+    severity: INFO
+    message: >-
+      islandmemo shape: a static yes/no predicate about a lot answered by counting the lot's objects of one type on
+      every call (native Query_CountObjectsOnLot); a per-lot answer cleared on object add/remove would serve repeats.
+    patterns:
+      - pattern-inside: |
+          static bool $M(Lot $LOT) { ... }
+      - pattern-either:
+          - pattern: $LOT.CountObjects<$T>() != 0
+          - pattern: $LOT.CountObjects<$T>() > 0
+          - pattern: $LOT.GetObjects<$T>().Length > 0

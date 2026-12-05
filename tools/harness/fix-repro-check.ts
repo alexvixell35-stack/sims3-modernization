@@ -346,6 +346,17 @@ export const EXEMPT: Record<string, string> = {
   familybathlog: 'measured by the household storm A/B of docs/686 §44 (8 Sims, one bathroom); no forced repro: the case needs a bath in progress and a second Sim with a bladder need, which the storm gives',
   dnpsubjzero: 'measured by the lwishlog off/on A/B at a Sims University new-game start (docs/695); a shadow lookup every 64th answer counts any disagreement ([5312]); no forced repro: every wish check that reads a non-Sim subject exercises it',
   lwishlog: 'diagnostics only (docs/695): one log line per new wish manager with its cost and the SimDescription.Find calls in it; changes no game state, nothing to repro',
+  landmemo: 'docs/984 §2: result-identical memo of World.ArePointsConnectedByLand; LandMemoCheck run asks HasValidStreetParking twice per lot and compares every kept row with EA (spool job s1920); natural street-parking asks in any NPC car trip, no forced repro',
+  landmemoverify: DIAG,
+  vehpick: 'docs/984 §3: VehPickCheck run sets the active Sim preferred vehicle to a home-lot bike and asks GetOwnedAndUsableVehicle with bAllowBikes false (EA answers the bike, fixed answers another vehicle or none; spool job s1921); with simler90 core mod installed EA already answers right',
+  vehpickhh: 'household variant of vehpick (docs/984 §3), same check (the active Sim is household)',
+  limoleak: 'docs/984 §6: needs a FortuneTeller ScamArtist Sim at level 8+ (no such Sim in the test saves); counted in natural play ([6635] destroyed, [6637] would); no forced repro yet',
+  mailroute: 'docs/984 §6: RworldLeadsCheck run asks a mailbox route of a lot with no mailbox with doRoute false and reports null (fixed) or an unplanned route (EA); natural VisitLot result-10 rows in the run logs',
+  mailroutehh: 'household variant of mailroute (docs/984 §6), same check',
+  lockvisit: 'docs/984 §6: natural autonomous GoToLot failures to fully locked lots (6,753 result-18 rows in the run logs); counters 6645-6650; no forced repro yet',
+  lockvisithh: 'household variant of lockvisit (docs/984 §6), same counters',
+  islandmemo: 'docs/984 §6: RworldLeadsCheck run asks every lot twice (second pass hits, same answers as EA); result-identical memo',
+  islandmemoverify: DIAG,
 };
 
 // Every ts3fixes switch (a ShortcutOn("x") call or a SwDefault case in mods/ts3fixes/src) must be in the agent's names list,

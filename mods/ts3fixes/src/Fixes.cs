@@ -591,6 +591,9 @@ namespace Ts3Fixes
             ApplyMopClaim();           // docs/686 ยง43 (MopClaim.cs): mopclaim / mopclaimhh / mopclaimlog, mopclaim ON, mopclaimhh and mopclaimlog off (the probe counts either way); swaps Terrain.PuddleInteraction.GetClosestPuddle, Terrain.Mopping.Run
             ApplySibFix();             // docs/950 (SibFix.cs): turnrealwalk, the reproduced docs/905 sibling lead
             ApplyFamilyBath();    // docs/686 ยง44 (FamilyBath.cs): familybath / familybathhh / familybathlog, familybath and familybathhh ON, familybathlog off (changes an EA rule for household members, never past a player lock); swaps GenericPrivacySituation.OtherSimCanIgnorePrivacy
+            ApplyLandMemo();      // docs/984 ง2 (LandMemo.cs): landmemo / landmemoverify, off; swaps World.ArePointsConnectedByLand
+            ApplyVehPick();       // docs/984 ง3 (VehPick.cs): vehpick / vehpickhh, off; swaps Sim.GetOwnedAndUsableVehicle(Lot, bool, bool, bool, bool)
+            ApplyRworldLeads();   // docs/984 ง6 (RworldLeads.cs): limoleak, mailroute(hh), lockvisit(hh), islandmemo(verify), off; swaps SimRoutingComponent.UpdateRoutingOptionsFromLeader, Sim.MakeSimGoHome(7), Lot.RouteToMailbox(8), UnchartedIslandMarker.DoesLotHaveUnchartedIslandMarker / OnStartup / Destroy
         }
 
         // issue #92 (docs/130 ยง11): each extra hook on one method is one more interpreter frame on every call through it.
@@ -1987,6 +1990,10 @@ namespace Ts3Fixes
         // [6420-6426] sibhits (SibHits.cs, docs/967): tv earlier disc listener removed / household TV skipped (hh off) / errors, fryer other-target
         // event skipped / household skipped (hh off) / errors, lineswitchaio future-bath waits tracked,
         // weatherstonestuck stones freed / household skipped / errors, fertilitybuff granted / removed at own offspring / had it / errors / records dropped; 6435-6459 spare
+        // [6620-6629] landmemo (LandMemo.cs, docs/984 ง2): calls / EA calls / hits / EA us / largest EA us / EA calls >= 50 ms /
+        // verify mismatches / not memoable / clears / errors. [6630-6634] vehpick (VehPick.cs, docs/984 ง3): bike hidden / household
+        // left / would hide (off) / answer changed / errors. [6635-6659] RworldLeads.cs (docs/984 ง6): limoleak 6635-6638, mailroute
+        // 6640-6643, lockvisit 6645-6650, islandmemo 6652-6657.
         const int kCounterSlots = 6720;  // 6580-6619 and 6700-6719 rslot (post/rslot-1204, docs/981); 5220-5227 rhimportcache (#819, docs/692); 5310-5319 dnpsubjzero (#832, docs/695); 5124-5127, 5140-5141 owresethidden (#806, below 5260), 5128-5139 rhexitshare (#805); 5260: followveh 5250-5259 (post/followveh-1202); 4960 from #752 (nextplan 4940-4959); 5110: doorseat 4980-4999, sinkfree 5000-5019 and 5080-5089, seatclash 5020-5039, fridgeshare 5040-5059, mopclaim 5060-5079, familybath 5090-5099, cleandefer 5100-5109 (other branches)
         // [5090-5099] familybath (FamilyBath.cs, docs/686 ยง44; reserved 2026-11-27): household members let in / would / joined Sim accepted /
         // modest / not family / door locked by the player / let in on screen / errors / lines / planner asks answered open.
@@ -2329,6 +2336,17 @@ namespace Ts3Fixes
                 case "followvehhh": return Instantiator.kFollowVehHh;
                 case "dognospot": return Instantiator.kDogNoSpot;  // DogNoSpot.cs: a dog's no-spot DogDig not offered again on that lot for 2 sim-hours, NPC dogs (default off)
                 case "dognospothh": return Instantiator.kDogNoSpotHh;  // DogNoSpot.cs: the same for household and selected dogs (default off)
+                case "landmemo": return Instantiator.kLandMemo;  // LandMemo.cs (docs/984 ง2)
+                case "landmemoverify": return Instantiator.kLandMemoVerify;
+                case "vehpick": return Instantiator.kVehPick;  // VehPick.cs (docs/984 ง3)
+                case "vehpickhh": return Instantiator.kVehPickHh;
+                case "limoleak": return Instantiator.kLimoLeak;  // RworldLeads.cs (docs/984 ง6)
+                case "mailroute": return Instantiator.kMailRoute;
+                case "mailroutehh": return Instantiator.kMailRouteHh;
+                case "lockvisit": return Instantiator.kLockVisit;
+                case "lockvisithh": return Instantiator.kLockVisitHh;
+                case "islandmemo": return Instantiator.kIslandMemo;
+                case "islandmemoverify": return Instantiator.kIslandMemoVerify;
                 case "cleandefer": return Instantiator.kCleanDefer;  // CleanDefer.cs (docs/686 ยง45): a Sim's own pick to clean a toilet waits while other Sims wait for that toilet, NPCs, ON (2026-11-28 import)
                 case "cleandeferhh": return Instantiator.kCleanDeferHh;  // CleanDefer.cs: the same for household and selected Sims (stands alone), ON (2026-11-28 import)
                 case "cleandeferlog": return Instantiator.kCleanDeferLog;  // CleanDefer.cs: one line per deferred, would-be, ordered or capped clean
@@ -4514,8 +4532,10 @@ namespace Ts3Fixes
                 Lot from = sim != null ? sim.LotCurrent : null;
                 PlhBefore(sim, Target, Followers, "gotolot");  // docs/656 ยง8.2 petlonghome (PetLongHome.cs): pets only, off by default
                 if (sim != null && (Followers == null || Followers.Count == 0)) ShortcutToLot(sim, Target, "gotolot", 13);
+                if (LockVisitBefore(this)) return false;  // lockvisit (RworldLeads.cs, docs/984 section 6), off by default
                 bool r = RunOrig();
                 PlkAfter(sim, Target, r, from, "GoToLot");
+                LockVisitAfter(this, r);
                 return r;
             }
             public bool RunOrig() { return false; } // receives GoToLot.Run's original header
