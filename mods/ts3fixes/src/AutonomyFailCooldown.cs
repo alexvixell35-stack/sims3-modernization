@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Reflection;
 using Sims3.Gameplay.Actors;
 using Sims3.Gameplay.ActorSystems;
 using Sims3.Gameplay.Autonomy;
@@ -36,12 +37,25 @@ namespace Ts3Fixes
     //   HouseholdToo-liftable HouseholdExempt) are never recorded or refused; their failures are only counted [1364]
     //   (autonomyfailcooldownhh, below, lifts this).
     // - A continuation counts against the autonomous interaction that pushed it (2026-11-18): EA's continuation takes the
-    //   pusher's GroupId (InteractionQueue.PushAsContinuation -> SetAsContinuation) [verified, decompiled]. Sim+MopBurntTiles
-    //   (target the Sim) pushes Terrain.MopBurnt and itself ends succeeded, so a success with a continuation of its group
-    //   queued behind it clears nothing; the continuation's end is the verdict, on the pusher's (definition, target) row.
-    //   So a failing MopBurnt / MopPuddle chain cools down that Sim's MopBurntTiles / MopPuddles offer.
+    //   pusher's GroupId (InteractionQueue.PushAsContinuation -> SetAsContinuation) [verified, decompiled]. A success with
+    //   a continuation of its group queued behind it clears nothing; the continuation's end is the verdict, on the pusher's
+    //   (definition, target) row. Its first example, the MopBurntTiles chain, never took this path (Immediate offers, below).
     // - Not keyed on their own: Terrain targets (MopBurnt, PlayInPuddle): each try goes to a new tile; burnttilefloor learns
-    //   those tiles, and a pushed one counts on its pusher (above).
+    //   those tiles, and one counts on its Sim's offer (Immediate offers, below).
+    // - Immediate offers (2026-12-05; plan-loops-1204 job sv-afc-hh-force: 3 failed MopBurnt runs of one household Sim
+    //   inside the test window and 0 cooldowns, while a pet's PetBegForFood row started one). The continuation rule never
+    //   saw the mop and pet puddle chains [verified, decompiled EA]: Sim+MopFloor (MopBurntTiles, MopPuddles) and
+    //   Sim+PetPuddleInteraction (DrinkPuddle, PlayInPuddle) are ImmediateInteractions, and Autonomy.PerformInteraction
+    //   hands an IImmediateInteraction to a Simulator task instead of InteractionQueue.Add. The offer is never a queue head:
+    //   no DeQueue, no pusher, and its Terrain follow-up takes the group of whatever head is locked then, or none
+    //   (PushAsContinuation). And Terrain.Mopping.Run returns true whatever its routes did (MopTile only adds
+    //   ExitReason.RouteFailed; MopUnreachable.cs's copy returns true too), so a failed mop left the queue as a success.
+    //   Now an autonomous, not Hidden head whose definition is Terrain.MopBurnt, MopPuddle, DrinkPuddle or PlayInPuddle
+    //   counts on its Sim's offer row (the offer's definition type, target the Sim), with or without a recorded pusher.
+    //   Its end (AfcRow.FollowUpEnd): unsucceeded as any head; succeeded with ExitReason.RouteFailed after a failed last
+    //   plan is a route failure; succeeded with that reason after a plan that worked (a blocker on a reached tile) or with
+    //   another exit reason changes nothing; succeeded with no exit reason is a success. With mopunreachable off, EA's run
+    //   also ends RouteFailed when it mopped some tiles and failed at the next one: counted. NPCs too (autonomyfailcooldown).
     // - All targets (2026-11-18): route failures of one Sim's runs of one definition type on kDistinct (3) different targets
     //   within kAfcWinMin also refuse that definition's offers on every target for kAfcLenMin (AfcDefRow). The per-target rows
     //   are unchanged; a success clears both.
@@ -89,7 +103,7 @@ namespace Ts3Fixes
     //   of ours [verified, decompiled]: Sim+RunAround's circular path (GameObject.CreateCircularPath) plans one radial
     //   goal per ring point around the pet, every one fails in a room smaller than the ring, and Run returns false;
     //   DoggyGetInPool.Run is one PlanToSlot; Sim+DrinkPuddle pushes Terrain.DrinkPuddle on the first valid puddle of
-    //   the lot with no reach test (the continuation rule above puts its failure on the pusher); WashingMachine+DoLaundry
+    //   the lot with no reach test (the immediate-offer rule above puts its failure on the pet's offer); WashingMachine+DoLaundry
     //   goes on to the next hamper after a failed route. EA remembers none of it, so autonomy picks each again. NRaas
     //   Overwatch's Stuck Check V2 counts every failed plan of a Sim that stays put and resets it (docs/07) [inferred
     //   for these loops: no log line records a reset]. With the switch on, household, selected and unknown-scope Sims
@@ -98,11 +112,11 @@ namespace Ts3Fixes
     //   whatever the last one did), a RunAround that ends succeeded after failed sub-paths, LookOutWindow (above).
     //   Limit: the refusal lasts kAfcLenMin even when the way opens earlier (a moved object), also for a need object;
     //   the player's own commands are never refused.
-    //   Harness check: AfcHhCheck ("push", "result", "window N"), repros afc-hh-force and afc-hh-natural.
+    //   Harness check: AfcHhCheck ("push", "result", "window N", "len N"), repros afc-hh-force and afc-hh-natural.
     // In memory only (never saved), capped, cleared at world quit and load.
     // Counters [1360] autonomous offers refused, [1361] would have been refused (switch off), [1362] route failures recorded,
     // [1363] cooldowns started, [1364] route failures of a household, selected or unknown-scope Sim not recorded, [1365] errors, [1366] route failures of a
-    // continuation recorded on its pusher, [1367] all-targets cooldowns started ("... on all targets for ..." line), [1368]
+    // continuation recorded on its pusher or of a follow-up on its immediate offer, [1367] all-targets cooldowns started ("... on all targets for ..." line), [1368]
     // route failures not counted after a locked door, [1369] route failures of a Hidden (script-pushed) head not recorded,
     // [1374] route failures of a head not made by an autonomy search (search type None) not recorded, [1375] NPC pianist
     // breaks after a failed PianistPerform route.
@@ -160,7 +174,42 @@ namespace Ts3Fixes
 
         static float sAfcWinMin = kAfcWinMin;  // kAfcWinMin unless a harness check changed it (AfcHhCheck "window", test only)
         static long AfcWin() { if (sAfcWin <= 0) sAfcWin = SimClock.ConvertToTicks(sAfcWinMin, TimeUnit.Minutes); return sAfcWin; }
-        static long AfcLen() { if (sAfcLen <= 0) sAfcLen = SimClock.ConvertToTicks(kAfcLenMin, TimeUnit.Minutes); return sAfcLen; }
+        static float sAfcLenMin = kAfcLenMin;  // kAfcLenMin unless a harness check changed it (AfcHhCheck "len", test only)
+        static long AfcLen() { if (sAfcLen <= 0) sAfcLen = SimClock.ConvertToTicks(sAfcLenMin, TimeUnit.Minutes); return sAfcLen; }
+
+        // Immediate offers (header): the Terrain follow-up's definition -> the Sim solo offer that pushes it
+        static readonly string[] kAfcImmName = { "MopBurntTiles", "MopPuddles", "DrinkPuddle", "PlayInPuddle" };
+        static InteractionDefinition[] sAfcImmDef;
+        static Type[] sAfcImmType;  // the offer's definition type, the row key AfcRefuse sees; null = not found, that follow-up as before
+
+        static AfcPusher AfcImmOffer(InteractionDefinition d, Sim a)
+        {
+            if (sAfcImmDef == null)
+            {
+                Type[] ty = new Type[kAfcImmName.Length];
+                try
+                {
+                    for (int k = 0; k < ty.Length; k++)
+                    {
+                        Type n = typeof(Sim).GetNestedType(kAfcImmName[k], BindingFlags.Public | BindingFlags.NonPublic);  // the two pet offers are private
+                        FieldInfo f = n != null ? n.GetField("Singleton", BindingFlags.Public | BindingFlags.Static) : null;
+                        object s = f != null ? f.GetValue(null) : null;
+                        ty[k] = s != null ? s.GetType() : null;
+                    }
+                }
+                catch (Exception) { PatchCounters()[1365]++; }  // once: the offers not found stay null
+                sAfcImmType = ty;
+                sAfcImmDef = new InteractionDefinition[] { Terrain.MopBurnt.Singleton, Terrain.MopPuddle.Singleton, Terrain.DrinkPuddle.Singleton, Terrain.PlayInPuddle.Singleton };
+            }
+            for (int k = 0; k < sAfcImmDef.Length; k++)
+            {
+                if (sAfcImmDef[k] != d || sAfcImmType[k] == null) continue;
+                AfcPusher p = new AfcPusher();
+                p.Def = sAfcImmType[k]; p.Target = a; p.Name = kAfcImmName[k];
+                return p;
+            }
+            return null;
+        }
 
         static AfcRow AfcFind(List<AfcRow> rows, object def, ulong target)
         {
@@ -233,6 +282,17 @@ namespace Ts3Fixes
                 ulong sid = a.ObjectId.Value;
                 AfcPusher pu = null;
                 bool ofPusher = i.PushedAsContinuation && sAfcPusher.Count > 0 && sAfcPusher.TryGetValue(sid, out pu) && pu != null && pu.Group == i.GroupId;
+                // immediate offers (header): a follow-up head counts on its Sim's offer, whatever pushed it and whatever its Run returned
+                AfcPusher imm = i.Autonomous && !i.Hidden ? AfcImmOffer(i.InteractionDefinition, a) : null;
+                if (imm != null)
+                {
+                    if (ofPusher) sAfcPusher.Remove(sid);
+                    int end = AfcRow.FollowUpEnd(ok, a.HasExitReason(), a.HasExitReason(ExitReason.RouteFailed), planFail);
+                    if (end == AfcRow.kEndNeither) return;
+                    ok = end == AfcRow.kEndOk;
+                    pu = imm;
+                    ofPusher = true;
+                }
                 bool rf = !ok && (planFail || a.HasExitReason(ExitReason.RouteFailed));
                 if (rf && i.Autonomous && !i.Cancelled && !a.HasExitReason(ExitReason.CancelExternal)) AfcRoleBreak(a, i);
                 bool unscored = rf && i.Autonomous && !i.Hidden && !AfcFromSearch(i);  // a script push: autonomy never scored it
@@ -317,21 +377,25 @@ namespace Ts3Fixes
                 if (one && sAfcLogged < kAfcLines)
                 {
                     sAfcLogged++;
-                    DiagLine("routefail autonomyfailcooldown: " + who + ": 2 failed routes within " + sAfcWinMin + " sim-minutes" + last + " for " + kAfcLenMin + " sim-minutes");
+                    DiagLine("routefail autonomyfailcooldown: " + who + ": 2 failed routes within " + sAfcWinMin + " sim-minutes" + last + " for " + sAfcLenMin + " sim-minutes");
                 }
                 if (all && sAfcLogged < kAfcLines)
                 {
                     sAfcLogged++;
-                    DiagLine("routefail autonomyfailcooldown: " + who + ": failed routes on " + AfcDefRow.kDistinct + " different targets within " + sAfcWinMin + " sim-minutes" + last + " on all targets for " + kAfcLenMin + " sim-minutes");
+                    DiagLine("routefail autonomyfailcooldown: " + who + ": failed routes on " + AfcDefRow.kDistinct + " different targets within " + sAfcWinMin + " sim-minutes" + last + " on all targets for " + sAfcLenMin + " sim-minutes");
                 }
             }
             catch (Exception) { PatchCounters()[1365]++; }
         }
 
         // Harness check (test only, agent reflect_call), on the active Sim's lot:
-        //   push    queues EA's MopBurntTiles on every household Sim there as an autonomy pick (search type Autonomy, so its
-        //           failed MopBurnt continuation counts on it); BurntTileCheck's push has search type None and never counts
+        //   push    queues EA's MopBurntTiles on every household Sim there as an autonomy pick (search type Autonomy). Through the
+        //           queue, where autonomy runs its own pick in a Simulator task; either way the failed MopBurnt counts on the
+        //           Sim's MopBurntTiles offer (header, Immediate offers)
         //   result  counters 1360-1365 and 6180-6183, and the rows a failure can stop at before it is recorded (1368, 1369, 1374)
+        //   len N   test only: the cooldown in sim-minutes, 0 = kAfcLenMin again. plan-loops-1204 12-05: the harness's game ran
+        //           about 435 ticks a real second (log), 37.5 ticks a sim-minute (SimClock.ConvertToTicks), so kAfcLenMin is about
+        //           10 real seconds and may end before the Sim's next autonomy search scores the offer [inferred]
         //   window N  test only: the failure window in sim-minutes, 0 = kAfcWinMin again. plan-loops-1204: at the harness's game
         //           speed the household's own failing MopBurnt picks came 6.4 and 23.8 sim-hours apart (ticks in the log), never
         //           twice in kAfcWinMin, and EA's queue refused every push (13 of 13 over all runs); push now names EA's test result
@@ -342,7 +406,7 @@ namespace Ts3Fixes
                 return "autonomyfailcooldownhh: refused 6180=" + c[6180] + ", would 6181=" + c[6181] + ", cooldowns 6182=" + c[6182] + ", all targets 6183=" + c[6183]
                     + ", household failures 1364=" + c[1364] + ", errors 1365=" + c[1365] + ", npc refused 1360=" + c[1360] + ", npc cooldowns 1363=" + c[1363]
                     + ", npc recorded 1362=" + c[1362] + ", after a locked door 1368=" + c[1368] + ", hidden head 1369=" + c[1369] + ", not from a search 1374=" + c[1374] + ", window " + sAfcWinMin + " sim-minutes"
-                    + " (switches " + (ShortcutOn("autonomyfailcooldown") ? "on" : "off") + " / hh " + (ShortcutOn("autonomyfailcooldownhh") ? "on" : "off") + ")";
+                    + ", cooldown " + sAfcLenMin + " sim-minutes (switches " + (ShortcutOn("autonomyfailcooldown") ? "on" : "off") + " / hh " + (ShortcutOn("autonomyfailcooldownhh") ? "on" : "off") + ")";
             if (what.StartsWith("window "))
             {
                 int m;
@@ -351,7 +415,15 @@ namespace Ts3Fixes
                 sAfcWin = 0;  // AfcWin reads it again
                 return "autonomyfailcooldownhh: failure window " + sAfcWinMin + " sim-minutes" + (m > 0 ? " (test only)" : " (default)");
             }
-            if (what != "push") return "autonomyfailcooldownhh <push|result|window N>";
+            if (what.StartsWith("len "))
+            {
+                int m;
+                if (!int.TryParse(what.Substring(4), out m) || m < 0) return "autonomyfailcooldownhh len <sim-minutes, 0 = default>";
+                sAfcLenMin = m > 0 ? m : kAfcLenMin;
+                sAfcLen = 0;  // AfcLen reads it again; going back to the default ends the longer cooldowns (AfcRow.Cooling)
+                return "autonomyfailcooldownhh: cooldown " + sAfcLenMin + " sim-minutes" + (m > 0 ? " (test only)" : " (default)");
+            }
+            if (what != "push") return "autonomyfailcooldownhh <push|result|window N|len N>";
             Sim sim = Sim.ActiveActor;
             Lot lot = sim != null ? sim.LotCurrent : null;
             if (lot == null || lot.IsWorldLot) return "autonomyfailcooldownhh check: no active Sim on a lot";

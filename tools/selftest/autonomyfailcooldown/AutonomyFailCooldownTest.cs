@@ -147,6 +147,17 @@ static class AutonomyFailCooldownTest
             && AfcRow.VerdictCounter(AfcRow.kWouldHh) == 6181, "verdict counters: NPC 1360/1361, household 6180/6181");
         Check(AfcRow.VerdictText(AfcRow.kRefuseHh) == "refused" && AfcRow.VerdictText(AfcRow.kWould) == "would be refused (switch off)"
             && AfcRow.VerdictText(AfcRow.kWouldHh) == "would be refused (household, switch off)", "verdict text");
+        // immediate offers: the follow-up head's end (EA's Terrain.Mopping.Run returns true after a failed route)
+        Check(AfcRow.FollowUpEnd(false, true, true, true) == AfcRow.kEndFail && AfcRow.FollowUpEnd(false, false, false, false) == AfcRow.kEndFail, "follow-up unsucceeded: the usual rules decide");
+        Check(AfcRow.FollowUpEnd(true, true, true, true) == AfcRow.kEndFail, "follow-up 'succeeded' with RouteFailed after a failed last plan: a route failure");
+        Check(AfcRow.FollowUpEnd(true, true, true, false) == AfcRow.kEndNeither, "follow-up 'succeeded' with RouteFailed after a plan that worked (blocker): nothing");
+        Check(AfcRow.FollowUpEnd(true, true, false, false) == AfcRow.kEndNeither && AfcRow.FollowUpEnd(true, true, false, true) == AfcRow.kEndNeither, "follow-up 'succeeded' with another exit reason: nothing");
+        Check(AfcRow.FollowUpEnd(true, false, false, false) == AfcRow.kEndOk && AfcRow.FollowUpEnd(true, false, false, true) == AfcRow.kEndOk, "follow-up succeeded with no exit reason: a success");
+        // the mop chain of plan-loops-1204: two such ends inside the window start the cooldown, as two unsucceeded heads do
+        r = new AfcRow();
+        bool c1 = AfcRow.FollowUpEnd(true, true, true, true) == AfcRow.kEndFail && r.Fail(0, W, L);
+        bool c2 = AfcRow.FollowUpEnd(true, true, true, true) == AfcRow.kEndFail && r.Fail(50, W, L);
+        Check(!c1 && c2 && r.Cooling(51, L), "two failed mop runs that EA calls succeeded start the cooldown");
         Console.WriteLine(sFail == 0 ? "autonomyfailcooldown self-test: OK" : "autonomyfailcooldown self-test: " + sFail + " FAILED");
         return sFail == 0 ? 0 : 1;
     }

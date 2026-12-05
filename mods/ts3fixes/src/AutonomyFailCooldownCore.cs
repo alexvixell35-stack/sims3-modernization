@@ -59,6 +59,18 @@ namespace Ts3Fixes
             return autonomous && !terrainTarget ? kOwn : kNone;
         }
 
+        // How the follow-up head of an immediate offer ended (AutonomyFailCooldown.cs header, "Immediate offers"). EA's
+        // Terrain.Mopping.Run returns true whatever its routes did (MopTile only adds ExitReason.RouteFailed), so "succeeded"
+        // is a route failure when that reason is set and the last plan failed, nothing to learn when it is set after a plan
+        // that worked (a blocker on a reached tile) or when another exit reason ended the run, a success with no exit reason.
+        public const int kEndOk = 0, kEndFail = 1, kEndNeither = 2;
+        public static int FollowUpEnd(bool ok, bool anyExitReason, bool routeFailedReason, bool lastPlanFailed)
+        {
+            if (!ok) return kEndFail;  // CountsAsRouteFailure decides, as for any head
+            if (routeFailedReason) return lastPlanFailed ? kEndFail : kEndNeither;
+            return anyExitReason ? kEndNeither : kEndOk;
+        }
+
         // may the head's own (definition, target) row change? Autonomous only. A Hidden head was pushed by script code, never
         // picked from a scored offer: no Sims3.Gameplay.Autonomy.Autonomy method sets InteractionInstance.Hidden [verified, EA
         // callgraph; simler90 UPDATE242 inferred the same, fail-safe: a missed cooldown], and SwimmingInPool.SwimAroundCallback
