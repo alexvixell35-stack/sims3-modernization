@@ -545,6 +545,10 @@ namespace Ts3Fixes
         [Tunable] public static bool kServingShareHhUnseen = false;  // servingsharehhunseen (docs/686 §37): with servingshare, unseen household Sims (not the selected Sim) at a platter off screen count as in scope; explicit opt-in that lifts the household-never-unseen rule (CLAUDE.md) for serving grabs only
         [Tunable] public static bool kSlideHang = false;  // slidehang (docs/686 §37, EA bug): an NPC on a slide's HangOutOn that holds the ladder line past EA's HangOutTimeMax with a Sim waiting behind slides down (ExitReason.Finished, as PlayOn)
         [Tunable] public static bool kSlideHangHh = false;  // slidehanghh: slidehang for household heads on an autonomous hang-out too (not the selected Sim)
+        [Tunable] public static bool kLineStale = false;  // linestale (docs/686 §29): the head of an object's line whose turn-taking action ended or waits in its queue behind another action leaves the line after kLineStaleMinutes; NPC heads
+        [Tunable] public static bool kLineStaleHh = false;  // linestalehh: household and selected heads too
+        [Tunable] public static bool kLineStaleLog = false;  // linestalelog: one ts3native.log line per case
+        [Tunable] public static float kLineStaleMinutes = 5f;  // linestale: sim-minutes a head is not coming before it leaves the line (1-60)
         [Tunable] public static float kLineSwitchMinutes = 2f;  // lineswitch: sim-minutes in the line before a free twin is looked for (0.5-15)
         [Tunable] public static bool kDoorSeat = true;  // doorseat: an NPC may sit on a chair whose pull-out or feet test only a door's keep-clear area refuses (DoorSeat.cs, docs/686 §39)
         [Tunable] public static bool kDoorSeatHh = true;  // doorseathh: the same for household and selected Sims
