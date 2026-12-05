@@ -34,6 +34,7 @@ namespace Ts3Agent
     //   {op: "trial", sims: [...], pattern: "updown" | "downdown" | "upup", target?: "ref" | "last", trials?: 4, timeout_min?: 4}
     //       stair_trial with legs made from the flight's ends (1.5 m beyond each lane end on its own level): updown splits the Sims
     //       between both ends, downdown / upup send all one way; landings = both ends. Read with stair_trial {result: true}.
+    //       through: "ref" | "last": the high end is that other flight's (a chained pair walked end to end).
     //   {op: "result"}                              the last async op: state, its lines, and the fields it set.
     //   {op: "clear"}                               destroys every flight and object stair_force placed (a firing leaves the lot as it found it).
     //   {op: "restore"}                             async: after "gone", places a flight again where the destroyed one stood (same press
@@ -168,7 +169,7 @@ namespace Ts3Agent
                 else throw new McpException("tile or a ref needed");
                 string label = a.Has("label") ? a.Str("label") : null;
                 sSfShift = (int)a.Long("shift", 0);
-                SfStart("place L" + level + " facing " + facing + (mode != null ? " " + mode : ""), delegate
+                SfStart("place L" + level + " facing " + facing + (mode != null ? " " + mode : "") + (mode == "under" ? " shift " + sSfShift : ""), delegate
                 {
                     SfBuild(lot);
                     SfPlaceLoop(lot, lx, lz, level, facing, mode, rf, label);
@@ -410,6 +411,13 @@ namespace Ts3Agent
             Vector3 f = SfDir(s);
             Vector3 low = Plus(s.B, f, -1.5f), high = Plus(s.T, f, 1.5f);
             low.y = s.B.y; high.y = s.T.y;
+            SfStair thr = a.Has("through") ? SfInfoId(a.Str("through") == "ref" ? sSfRef : sSfLast) : null;
+            if (thr != null)  // two flights in a row: from this flight's low end to the other's high end (stairchain)
+            {
+                Vector3 f2 = SfDir(thr);
+                high = Plus(thr.T, f2, 1.5f);
+                high.y = thr.T.y;
+            }
             string pat = a.Has("pattern") ? a.Str("pattern") : "updown";
             List<object> legs = new List<object>();
             List<object> sims = a.List("sims");
