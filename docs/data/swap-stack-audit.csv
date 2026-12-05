@@ -1585,3 +1585,5 @@ FwTattooHook.Hook,TattooChair+GiveTattoo,Run,FlagWait.cs,Orig,yes,TattooChair+Gi
 FwDjHook.Hook,DJTurntable.DoPlay,Run,FlagWait.cs,Orig,yes,DJTurntable+DoPlay::Run > StateMachineClient::RequestState,flagwait (docs/939 §5): watched; the DJ's table wait ends when its alarm is gone or at a cap,"keep, stub remap (SavedStacks.cs)"
 SsrShowHook.CleanupHook,sSsrShow,Cleanup,ShowStageRelease.cs,CleanupOrig,?,not found in the index: sSsrShow::Cleanup (ShowStage.PerformTheShow.Cleanup),ShowStageRelease,"keep, stub remap (SavedStacks.cs)"
 SsrDjHook.CleanupHook,sSsrDj,Cleanup,ShowStageRelease.cs,CleanupOrig,?,not found in the index: sSsrDj::Cleanup (ShowStage.PerformTheShowAsDJ.Cleanup),ShowStageRelease,"keep, stub remap (SavedStacks.cs)"
+SdnCallHook.FinishedHook,Phone+CallToTakeUnpaidTimeOff,OnCallFinished,SickDayNoLoc.cs,FinishedOrig,yes,,SickDayNoLoc,"keep, stub remap (SavedStacks.cs)"
+SdnEndHook.EndHook,Occupation,RegularWorkDayEndAlarmHandler,SickDayNoLoc.cs,EndOrig,yes,,SickDayNoLoc,"keep, stub remap (SavedStacks.cs)"

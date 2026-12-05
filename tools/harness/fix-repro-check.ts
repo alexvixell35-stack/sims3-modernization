@@ -88,6 +88,7 @@ export const EXEMPT: Record<string, string> = {
   instnullguard: 'docs/997 §5: crash guard after a null SimDescription.Instantiate (engine refusal, cannot be forced from the agent); pure rule NpcPopCore.InstNullGuard in tools/selftest/npcpop, counters 6880-6884 and npcpopcensus 6827',
   servicesloopguard: 'docs/997 §6 (#905 taskloopguard family): needs a throwing Service.Simulate; pure rule NpcPopCore.ServicesLoopSleep in tools/selftest/npcpop, counters 6834 / 6835 and its log line',
   servicerobotnull: 'docs/997 §6: needs an invalid servobot uniform (EP11) or no NPC household; pure rule NpcPopCore.RobotNullRoot in tools/selftest/npcpop, counters 6836 / 6837',
+  sickdaynolochh: 'docs/968: needs a household Sim in an active career phoning in sick 0-4 h before work (no agent step drives the phone menu yet); the EA path is a NullReferenceException on a null CareerLoc, read in the decompile; rules offline in tools/selftest/sickdaynoloc, handles by SickDayNoLocCheck run',
   rhimportcache: 'load-time cache during the world-file character import (docs/130): measured by new-game load A/B on Sims University, not a forced live-mode repro',
   rhimportcacheverify: DIAG,
   wildstuck: 'stuck-check probe skip for wild horses and NPC animals (docs/917): measured on a Sunset Valley A/B with the agent stuck-check trigger, not a repros.json repro yet',

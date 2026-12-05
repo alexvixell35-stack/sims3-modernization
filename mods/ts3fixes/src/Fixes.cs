@@ -219,6 +219,7 @@ namespace Ts3Fixes
             ApplySupernaturalLogic(); // docs/571 §8 (SupernaturalLogic.cs)
             ApplyShowtimeLogic();    // docs/571 §9-11 (ShowtimeLogic.cs)
             ApplyShowStageRelease();    // docs/973 2 (ShowStageRelease.cs): showstagerelease / showstagereleasehh, off by default; swaps ShowStage.PerformTheShow.Cleanup and PerformTheShowAsDJ.Cleanup only when a switch is True in the package
+            ApplySickDayNoLoc();  // docs/968 (SickDayNoLoc.cs)
             ApplyPerfJobMissedListener();  // docs/654 §1 (PerfJobMissedListener.cs)
             ApplyUniversityLogic();  // docs/572 §4-5 (UniversityLogic.cs)
             ApplyIslandParadiseLogic(); // docs/572 §6-7 (IslandParadiseLogic.cs)
@@ -2014,6 +2015,8 @@ namespace Ts3Fixes
         // would. [6731-6734] rockkeep: after-rock get-ups seen / dropped / would / kept (empty queue or next needs another posture).
         // [7000-7006] showstagerelease (ShowStageRelease.cs, docs/973 2): stages released npc / household / would (off) / household left / used kill refs cleared / owed deaths / errors.
         // [7010-7017] npcshowautonomy (ShowtimeLogic.cs, docs/973 3): remembered / released / would (off) / EA released / household left / gone / not identified / errors.
+        // [6960-6965] sickdaynolochh (SickDayNoLoc.cs, docs/968): sick calls finished by the hook / of those fake / day ends handled / caught /
+        // EA flags moved at world load / errors; 6966-6999 spare (post/acareer-1204).
         const int kCounterSlots = 7040;  // 7000-7039 post/epcareer-1204 (docs/973; 7007-7009, 7018-7039 spare); 5220-5227 rhimportcache (#819, docs/692); 5310-5319 dnpsubjzero (#832, docs/695); 5124-5127, 5140-5141 owresethidden (#806, below 5260), 5128-5139 rhexitshare (#805); 5260: followveh 5250-5259 (post/followveh-1202); 4960 from #752 (nextplan 4940-4959); 5110: doorseat 4980-4999, sinkfree 5000-5019 and 5080-5089, seatclash 5020-5039, fridgeshare 5040-5059, mopclaim 5060-5079, familybath 5090-5099, cleandefer 5100-5109 (other branches)
         // [5090-5099] familybath (FamilyBath.cs, docs/686 §44; reserved 2026-11-27): household members let in / would / joined Sim accepted /
         // modest / not family / door locked by the player / let in on screen / errors / lines / planner asks answered open.
@@ -2497,6 +2500,7 @@ namespace Ts3Fixes
                 case "flagwaithh": return Instantiator.kFlagWaitHh;  // docs/939 §5 (FlagWait.cs), household variant, off
                 case "owelevidle": return Instantiator.kOwElevIdle;  // ON (OwElevIdle.cs, docs/655)
                 case "socialunlinkend": return Instantiator.kSocialUnlinkEnd;  // ON (SocialUnlinkEnd.cs, docs/650 §3)
+                case "sickdaynolochh": return Instantiator.kSickDayNoLocHh;  // EA bug fix, household order, off (SickDayNoLoc.cs, docs/968)
                 case "perfjobmissedlistener": return Instantiator.kPerfJobMissedListener;  // ON (PerfJobMissedListener.cs, docs/654 §1)
                 case "npccarexit": return Instantiator.kNpcCarExit;
                 case "casrowleak": return Instantiator.kCasRowLeak;
