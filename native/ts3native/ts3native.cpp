@@ -7087,6 +7087,7 @@ static bool ApplyD3dMultithreaded(const wchar_t* ini) {
 }
 
 #include "launcherfix.cpp"  // docs/255: [LauncherFix] EA launcher telemetry busy-wait (launcher host only)
+#include "wrapper.cpp"  // docs/530 step 0: [Wrapper] the game window as a child of ts3wrap.exe's host window (spike, default off)
 static bool g_otherHost;  // not TS3W.exe (the launcher also loads the ASI loader): no exit work at DLL_PROCESS_DETACH
 // docs/230: the build this asi's addresses belong to (PE timestamp + SizeOfImage, appended sections allowed: Ts3HostImageOk)
 static bool HostBuildOk(const void* base) {
@@ -7333,6 +7334,7 @@ static void Run(HMODULE self) {
         keepLog = ApplyMonoJit(ini) || keepLog;    // docs/527 §4.1: after every code patch, before [AutShadow]
         keepLog = ApplyMintPairs(ini) || keepLog;  // docs/139 §3: dispatch head 0xE544D5 (no other owner), diagnostics only
         g_asJobState = &g_async.state;  // E3 level gate: no lot-table lookup while a job runs (autshadow.cpp AsLevelGate)
+        keepLog = ApplyWrapper(ini, self) || keepLog;   // docs/530 step 0: import slots only, long before the game window exists
         keepLog = ApplyAutShadow(ini) || keepLog;  // docs/122 part 1: guard thunks after every other table owner (routesnap)
 #if defined(TS3A_TABLE) && !defined(TS3A_RETAIL)
         keepLog = ApplyEaDiag(ini) || keepLog;  // docs/234: EA 1.69.47 product/entitlement gate, log only (default off)
