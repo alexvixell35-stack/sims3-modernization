@@ -165,6 +165,8 @@
 #   watchdogbusydefer safespotnospot
 # contributor PR #826 followveh followvehhh: moved to default ON at the 2026-12-03 import (forced repro BROKEN to FIXED), so no longer listed
 # contributor PR #806 owresethidden: moved to default ON at the 2026-12-03 import (forced repro owreset-hidden-room off 3/3 trapped, on 0/3), so no longer listed
+# post/drinkfx-1205 (docs/933): mixed drink effect kept on the drink in the hand, built from code, not yet run in game:
+#   drinkfxkeep
 # contributor PR #832 dnpsubjzero: moved to default ON at the 2026-12-03 import (result-identical, 71-98 ms per game-start frame); lwishlog is diagnostics only, default off:
 #   lwishlog
 # contributor PR #819 rhimportcache: moved to default ON at the 2026-12-03 import (import calls 987 ms to 11 ms, verify arm 0 mismatches); the verify switch is a diagnostic, default off:

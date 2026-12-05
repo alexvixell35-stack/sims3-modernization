@@ -1453,3 +1453,6 @@ NearestLotHook.NearestHook,LotManager,GetNearestLot,NearestLot.cs,NearestOrig,no
 FvRouteHook.DrwHook,SimRoutingComponent,DoRouteWithFollowers,FollowVeh.cs,DrwOrig,yes,SimRoutingComponent::DoRouteWithFollowers > Harvester+Harvest::Cleanup > StateMachineClient::RequestState,FollowVeh,"keep, stub remap (SavedStacks.cs)"
 LwSubjectHook.SdHook,ActiveNodeBase.NodeSubject,get_SimDescription,LifetimeWishCost.cs,SdOrig,no,no path to a yield in 1 overload(s),LifetimeWishCost,keep
 PrivacyShooHook.InitHook,sPvClear,Init,PrivacyShoo.cs,InitOrig,?,not found in the index: sPvClear::Init,PrivacyShoo,"keep, stub remap (SavedStacks.cs)"
+DfxHook.PouredHook,Glass,OnPoured,DrinkFx.cs,PouredOrig,no,row written by hand from the decompiled source (effects and geometry state; no yield),DrinkFx,keep
+DfxHook.PushHook,Glass,PushDrinkAsContinuation,DrinkFx.cs,PushOrig,no,row written by hand from the decompiled source (posture swap and PushAsContinuation; no yield),DrinkFx,keep
+DfxHook.SipHook,Glass,TakeSip,DrinkFx.cs,SipOrig,no,row written by hand from the decompiled source (event + drink buffs + sip count; no yield),DrinkFx,keep

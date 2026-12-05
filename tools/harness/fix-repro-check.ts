@@ -259,6 +259,7 @@ export const EXEMPT: Record<string, string> = {
   familybathhh: 'measured by the household storm A/B of docs/686 §44 (8 Sims, one bathroom); no forced repro: the case needs a bath in progress and a second Sim with a bladder need, which the storm gives',
   familybathlog: 'measured by the household storm A/B of docs/686 §44 (8 Sims, one bathroom); no forced repro: the case needs a bath in progress and a second Sim with a bladder need, which the storm gives',
   dnpsubjzero: 'measured by the lwishlog off/on A/B at a Sims University new-game start (docs/695); a shadow lookup every 64th answer counts any disagreement ([5312]); no forced repro: every wish check that reads a non-Sim subject exercises it',
+  drinkfxkeep: 'docs/933: cosmetic (a mixed drink effect kept in the hand); no forced repro step yet (needs a bartender to pour an electric or steam drink and a Sim to pick it up); rules DrinkFxCore in tools/selftest/drinkfx; probe counters [7660]/[7661] count with the switch off',
   lwishlog: 'diagnostics only (docs/695): one log line per new wish manager with its cost and the SimDescription.Find calls in it; changes no game state, nothing to repro',
 };
 
