@@ -173,6 +173,7 @@ const LOCAL_ONLY: Record<string, { why: string; needs?: string }> = {
   'tools/selftest/menumaven/run.ts': CSC,
   'tools/selftest/minihomelot/run.ts': CSC,
   'tools/selftest/envlistexact/run.ts': CSC,
+  'tools/selftest/epcareer/run.ts': CSC,
   'tools/selftest/compatresolve/run.ts': CSC,
   'tools/selftest/typecache/run.ts': CSC,
   'tools/selftest/unseen/run.ts': CSC,
