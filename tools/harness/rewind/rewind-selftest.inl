@@ -40,7 +40,7 @@ struct Toy {
     return false;
   }
   ~Toy() {
-    freeSnap(S.s);
+    freeAll(S);
     if (!pi.hProcess) return;
     TerminateProcess(pi.hProcess, 0); CloseHandle(pi.hThread);
     WaitForSingleObject(pi.hProcess, 3000);  // then its file B (rewind-toy.cpp) can go
@@ -679,6 +679,59 @@ static void caseGui(const char* exe) {  // window-system objects (docs/270 §45)
     CHECK(ok(snapshot(t.S)) && t.cmd(C_BRUSH_NEW));
     CHECK(refused(rewind(t.S, false), "is held by the kernel") && t.advancing()); }
 }
+static void caseMulti(const char* exe) {  // several snapshots in one session (docs/270 §48)
+  const uint32_t N = 1000;
+  { Toy t; if (!t.start(exe, "")) return;  // two snapshots of one run: each rewind lands on its own state, in any order
+    Result a = snapshotAs(t.S, "a");
+    CHECK(ok(a) && a.stat("held") == 1);
+    Sleep(200);  // the toy runs on: counter, RNG and blocks move
+    Result b = snapshotAs(t.S, "b");
+    CHECK(ok(b) && b.stat("held") == 2 && t.S.shelf.count("a") == 1);
+    uint32_t ta = t.S.shelf.at("a").s.tick, tb = t.S.s.tick;
+    CHECK(tb > ta);
+    Sleep(200);
+    Result r = rewindTo(t.S, "a", false, N); r.print();
+    CHECK(ok(r) && r.stat("hashEqual") == 1 && t.S.cur == "a" && t.parkedAt(ta + N) && t.state().tick == ta + N);
+    r = rewindTo(t.S, "b", false, N);
+    CHECK(ok(r) && r.stat("hashEqual") == 1 && t.S.cur == "b" && t.parkedAt(tb + N) && t.state().tick == tb + N);
+    CHECK(ok(rewindTo(t.S, "a", false)) && t.advancing() && t.audit());
+    Result l = listHeld(t.S); l.print();
+    CHECK(ok(l) && l.stat("held") == 2 && l.notes.size() == 2);
+    CHECK(ok(dropAs(t.S, "a")) && heldCount(t.S) == 1);
+    CHECK(refused(rewindTo(t.S, "a", false), "no snapshot a is held") && t.advancing());
+    Result rb = rewindTo(t.S, "b", false);
+    bool adv = t.advancing(), aud = t.audit();
+    if (!adv || !aud) printf("  debug: advancing %d audit %d bad %x\n", adv, aud, t.state().bad);
+    CHECK(ok(rb) && adv && aud); }
+  { Toy t; if (!t.start(exe, "")) return;  // a version 1 bridge client: the server keeps one state, so a new snapshot drops the others
+    CHECK(t.cmd(C_BRIDGE_ON));
+    Result a = snapshotAs(t.S, "a");
+    CHECK(ok(a) && a.stat("bridgeKept") == 1 && a.stat("slot") == 0);  // op 1, no slot bits
+    Result b = snapshotAs(t.S, "b");
+    CHECK(ok(b) && b.stat("dropped") == 1 && b.stat("held") == 1 && b.stat("bridgeSlotsDropped") == 0);
+    CHECK(refused(rewindTo(t.S, "a", false), "no snapshot a is held") && t.advancing());
+    CHECK(ok(rewindTo(t.S, "b", false)) && t.advancing()); }
+  { Toy t; if (!t.start(exe, "")) return;  // a version 2 client: each id gets a slot, sent in bits 8-15 of the op
+    CHECK(t.cmd(C_BRIDGE_V2));
+    Result a = snapshotAs(t.S, "a"); a.print();
+    CHECK(ok(a) && a.stat("slot") == 1 && a.stat("bridgeKept") == (1 | 1 << 8));
+    Result b = snapshotAs(t.S, "b");
+    CHECK(ok(b) && b.stat("slot") == 2 && b.stat("bridgeKept") == (1 | 2 << 8) && b.stat("held") == 2);
+    Result r = rewindTo(t.S, "a", false);
+    CHECK(ok(r) && r.stat("bridgeKept") == (3 | 1 << 8) && r.stat("bridgeRewound") == 1 && t.advancing());  // the plan op of slot 1
+    Result d = dropAs(t.S, "b");
+    CHECK(ok(d) && d.stat("bridgeSlotsDropped") == 1 && rd<uint32_t>(t.S.p, t.S.coop + offsetof(RewindCoop, bridgeStats)) == (4 | 2 << 8));
+    Result c = snapshotAs(t.S, "c");
+    CHECK(ok(c) && c.stat("slot") == 2 && t.advancing()); }  // slot 2 is free again
+  { Toy t; if (!t.start(exe, "")) return;  // the budget drops the least recently used snapshot
+    CHECK(ok(snapshotAs(t.S, "a")) && ok(snapshotAs(t.S, "b")) && ok(snapshotAs(t.S, "c")));
+    CHECK(ok(rewindTo(t.S, "a", false)) && t.advancing());  // a is now used last, b first
+    t.S.o.keepMB = 1;  // under one toy snapshot: every held one goes before the new one
+    Result d = snapshotAs(t.S, "d"); d.print();
+    CHECK(ok(d) && d.stat("dropped") == 3 && d.stat("held") == 1 && d.notes.size() >= 3 && d.notes[0] == "dropped b");
+    t.S.o.keepMB = 0;
+    CHECK(ok(snapshotAs(t.S, "e")) && heldCount(t.S) == 2 && ok(rewindTo(t.S, "d", false)) && t.audit()); }
+}
 static ULONG_PTR accessAt;  // the 4-page allocation caseAccess changes between the snapshot's map and its copy
 static void accessChange(Sess& S) {
   DWORD old;
@@ -712,7 +765,7 @@ static int selftest(const char* exe, const char* only) {
     {"basic", caseBasic}, {"views", caseViews}, {"files", caseFiles}, {"waits", caseWaits}, {"threads", caseThreads}, {"keepalive", caseKeepalive},
     {"memory", caseMemory}, {"refusals", caseRefusals}, {"parked", caseParked}, {"writewatch", caseWriteWatch},
     {"rearm", caseRearm}, {"catch", caseCatch}, {"workerpark", caseWorkerPark}, {"watchdog", caseWatchdog}, {"gui", caseGui}, {"access", caseAccess},
-    {"speed", caseSpeed},
+    {"multi", caseMulti}, {"speed", caseSpeed},
   };
   for (auto& c : cases) {
     if (*only ? strcmp(only, c.name) != 0 : !strcmp(c.name, "speed")) continue;

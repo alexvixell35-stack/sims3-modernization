@@ -96,6 +96,9 @@ struct Opt {
   // bits to be a superset only (TS3W.exe: Mono's statically linked Boehm GC, docs/270 §15)
   std::vector<std::string> wwOwners = {"ts3w.exe", "rewind-toy.exe", "kernel32.dll", "kernelbase.dll", "ntdll.dll"};
   bool wwRedirty = true;  // selftest only: false shows that the toy GC catches missing dirty bits
+  // several snapshots (docs/270 §48): before a new one, the least recently used held ones are dropped while the held stores
+  // plus the new one would pass keepMB, or while less than minAvailMB of physical memory is free. 0 = no limit.
+  size_t keepMB = 0, minAvailMB = 0;
 };
 struct Result {
   const char* op = "";
@@ -206,8 +209,15 @@ struct Snap {
   std::map<ULONG_PTR, std::string> sysViews;  // the window system's read-only views (win32k maps them into every GUI process): base -> what
   std::set<ULONG_PTR> audioViews;  // foreign views of the audio engine: other holder audiodg.exe, or one the tool cannot open with a sound module's object keeping the view (docs/270 §23)
 };
+// A snapshot waiting on the shelf (docs/270 §48): its bridge slot and when an op last used it.
+struct Held { Snap s; uint32_t slot = 0; uint64_t used = 0; };
 struct Sess {
   HANDLE p = nullptr; DWORD pid = 0; Opt o; Snap s; ULONG64 coop = 0; std::string name;
+  // several snapshots (docs/270 §48): s is the one the last op used, under id cur and bridge slot `slot`; the others wait on
+  // the shelf. poolKeep: worker factory minimums of dropped snapshots, put back only when no snapshot is held.
+  std::string cur = "0"; uint32_t slot = 0; uint64_t used = 0, clock = 0;
+  std::map<std::string, Held> shelf;
+  std::vector<std::pair<HANDLE, ULONG>> poolKeep;
   bool bridge = false;                           // the cooperation block comes from a renderer bridge client (docs/270 §12)
   std::map<DWORD, std::string> stubs;            // 32-bit syscall stub address -> export name
   std::map<ULONG, std::wstring> kinds;           // object type index -> name
@@ -936,7 +946,7 @@ static ULONG64 coopFind(DWORD pid) {
   HANDLE m = OpenFileMappingA(FILE_MAP_READ, FALSE, fmt("Local\\rewind-coop-%lu", pid).c_str());
   if (!m) return 0;
   RewindCoop* c = (RewindCoop*)MapViewOfFile(m, FILE_MAP_READ, 0, 0, 0);
-  ULONG64 a = c && c->magic == REWIND_COOP_MAGIC && c->version == 1 ? c->self : 0;
+  ULONG64 a = c && c->magic == REWIND_COOP_MAGIC && (c->version == 1 || c->version == 2) ? c->self : 0;  // 2: a bridge client with server slots (docs/270 §48)
   if (c) UnmapViewOfFile(c);
   CloseHandle(m);
   return a;
@@ -991,7 +1001,7 @@ static void unpark(Sess& S) {
 // Sends one op (1 snapshot, 2 rewind, 3 plan) to the bridge server through the parked bridge client and waits for the
 // acknowledgement. False = refused or no answer (reason in r); the caller decides whether that is harmless.
 static bool bridgeOp(Sess& S, Result& r, uint32_t op) {
-  wr<uint32_t>(S.p, COOP(op), op);
+  wr<uint32_t>(S.p, COOP(op), op | (S.slot << 8));  // bits 8-15: the server's slot (docs/270 §48); 0 for a version 1 client
   LONGLONG end = qpc() + 20 * qpf();
   while (rd<uint32_t>(S.p, COOP(op)) != 0 && qpc() < end) Sleep(1);
   if (rd<uint32_t>(S.p, COOP(op)) != 0) { wr<uint32_t>(S.p, COOP(op), 0); r.refuse(fmt("the bridge client did not answer op %u within 20 s", op)); return false; }
@@ -2179,6 +2189,128 @@ static Result rewind(Sess& S, bool planOnly, uint32_t runTicks = 0) {
 }
 
 // ---------------------------------------------------------------- command line
+// ---------------------------------------------------------------- several snapshots (docs/270 §48)
+// One serve session holds snapshots under ids. S.s is the one the last op used; the rest wait on S.shelf. A rewind compares
+// memory, handles and threads with the snapshot it goes to, not with the last one, so any held snapshot can come next (a
+// thread or handle that one needs and that is gone since refuses, as for a single snapshot). The bridge server keeps one
+// state per slot only from cooperation block version 2 on; with a version 1 client (and Apex up to 4.3.9) a new snapshot
+// replaces the server's one state, so the tool drops every other held snapshot first.
+// read from the block, not S.bridge: that is set at the first park, after the first snapshot chose its slot
+static bool bridgeClient(Sess& S) {  // a bridge client answers in the block (found here too: park finds it only at the first op)
+  if (!S.coop && S.o.coop) S.coop = coopFind(S.pid);
+  return S.coop && rd<int32_t>(S.p, COOP(bridge)) == 1;
+}
+static bool bridgeSlots(Sess& S) { return !bridgeClient(S) || rd<uint32_t>(S.p, COOP(version)) >= 2; }
+static size_t heldBytes(Sess& S) { size_t n = S.s.have ? S.s.bytes : 0; for (auto& [k, h] : S.shelf) n += h.s.bytes; return n; }
+static size_t heldCount(Sess& S) { return (S.s.have ? 1 : 0) + S.shelf.size(); }
+static void shelve(Sess& S) {  // S.s goes onto the shelf under S.cur
+  if (!S.s.have) { freeSnap(S.s); return; }
+  Held& h = S.shelf[S.cur];
+  freeSnap(h.s);
+  h.s = std::move(S.s); h.slot = S.slot; h.used = S.used;
+  S.s = Snap{};
+}
+// The pool minimums of a dropped snapshot stay held while another snapshot is: its workers may be the ones a later rewind
+// needs (docs/270 §25). freeAll puts them back, the oldest record last, so each factory ends at its first minimum.
+static void dropSnap(Sess& S, Snap& s) {
+  for (auto& x : s.poolMin) S.poolKeep.push_back(x);
+  s.poolMin.clear();
+  freeSnap(s);
+}
+static void freeAll(Sess& S) {
+  for (auto& [k, h] : S.shelf) dropSnap(S, h.s);
+  S.shelf.clear();
+  dropSnap(S, S.s);
+  for (auto it = S.poolKeep.rbegin(); it != S.poolKeep.rend(); ++it) { poolSetMin(it->first, it->second); CloseHandle(it->first); }
+  S.poolKeep.clear();
+}
+// Tells the bridge server to let a slot's state go (op 4). Without a bridge, or for a version 1 client whose one state the
+// next snapshot replaces anyway, nothing is sent.
+static void bridgeDrop(Sess& S, Result& r, uint32_t slot) {
+  if (!bridgeClient(S) || !bridgeSlots(S)) return;
+  uint32_t was = S.slot; S.slot = slot;
+  Result x;
+  if (park(S, x)) { bridgeOp(S, x, 4); unpark(S); }
+  S.slot = was;
+  if (x.code) r.notes.push_back(fmt("bridge slot %u not dropped: %s", slot, x.why.empty() ? "?" : x.why[0].c_str()));
+  else r.add("bridgeSlotsDropped", 1);
+}
+static void dropId(Sess& S, Result& r, std::string id) {  // by value: the caller may pass a shelf key this erases
+  if (id == S.cur && S.s.have) { bridgeDrop(S, r, S.slot); dropSnap(S, S.s); }
+  else { auto it = S.shelf.find(id); if (it == S.shelf.end()) return; bridgeDrop(S, r, it->second.slot); dropSnap(S, it->second.s); S.shelf.erase(it); }
+  r.notes.push_back("dropped " + id);
+  r.add("dropped", 1);
+}
+static uint32_t freeSlot(Sess& S) {
+  for (uint32_t k = 1; k < 255; ++k) {
+    bool used = S.s.have && S.slot == k;
+    for (auto& [id, h] : S.shelf) used |= h.slot == k;
+    if (!used) return k;
+  }
+  return 0;
+}
+static size_t availMB() { MEMORYSTATUSEX m{sizeof m}; return GlobalMemoryStatusEx(&m) ? (size_t)(m.ullAvailPhys >> 20) : 0; }
+static Result snapshotAs(Sess& S, const std::string& id) {
+  Result pre;
+  if (id != S.cur) shelve(S);
+  auto same = S.shelf.find(id);
+  uint32_t slot = id == "0" ? 0 : same != S.shelf.end() ? same->second.slot : 0;
+  if (same != S.shelf.end()) { dropSnap(S, same->second.s); S.shelf.erase(same); }  // the same id again: replaced (its slot is reused)
+  bool slotted = bridgeClient(S) && bridgeSlots(S);  // a version 2 bridge client: one server state per slot
+  if (!bridgeSlots(S)) { while (!S.shelf.empty()) dropId(S, pre, S.shelf.begin()->first); slot = 0; }
+  else if (!slotted) slot = 0;  // no bridge: nothing on another side to name
+  else if (id != "0" && !slot) slot = freeSlot(S);
+  if (slotted && id != "0" && !slot) { pre.op = "snapshot"; pre.refuse("no free bridge slot (254 held)"); return pre; }
+  // budget: the least recently used first; the new store is estimated as the largest held one
+  size_t est = 0; for (auto& [k, h] : S.shelf) est = std::max(est, h.s.bytes);
+  while (!S.shelf.empty() && ((S.o.keepMB && (heldBytes(S) + est) >> 20 > S.o.keepMB) || (S.o.minAvailMB && availMB() < S.o.minAvailMB))) {
+    auto lru = S.shelf.begin();
+    for (auto it = S.shelf.begin(); it != S.shelf.end(); ++it) if (it->second.used < lru->second.used) lru = it;
+    dropId(S, pre, lru->first);
+  }
+  S.cur = id; S.slot = slot;
+  Result r = snapshot(S);
+  S.used = ++S.clock;
+  for (auto& n : pre.notes) r.notes.push_back(n);
+  for (auto& [k, v] : pre.stats) r.add(k.c_str(), v);
+  r.add("held", (double)heldCount(S)); r.add("heldMB", (double)(heldBytes(S) >> 20)); r.add("slot", slot);
+  if (r.code) S.s = Snap{}, freeSnap(S.s);  // a refused snapshot holds nothing under its id
+  return r;
+}
+static Result rewindTo(Sess& S, const std::string& id, bool planOnly, uint32_t runTicks = 0) {
+  if (id != S.cur || !S.s.have) {
+    auto it = S.shelf.find(id);
+    if (it == S.shelf.end()) { Result r; r.op = planOnly ? "plan" : "rewind"; r.refuse("no snapshot " + id + " is held"); return r; }
+    Held h = std::move(it->second);
+    S.shelf.erase(it);
+    shelve(S);
+    S.s = std::move(h.s); S.slot = h.slot; S.used = h.used; S.cur = id;
+  }
+  Result r = rewind(S, planOnly, runTicks);
+  S.used = ++S.clock;
+  r.add("held", (double)heldCount(S));
+  return r;
+}
+static Result dropAs(Sess& S, const std::string& id) {
+  Result r; r.op = "drop";
+  if (!(id == S.cur && S.s.have) && !S.shelf.count(id)) { r.refuse("no snapshot " + id + " is held"); return r; }
+  dropId(S, r, id);
+  r.add("held", (double)heldCount(S)); r.add("heldMB", (double)(heldBytes(S) >> 20));
+  return r;
+}
+static Result listHeld(Sess& S) {
+  Result r; r.op = "list";
+  auto one = [&](const std::string& id, const Snap& s, uint32_t slot, uint64_t used, bool cur) {
+    r.notes.push_back(fmt("%s: slot %u, %zu MB, %zu threads, %zu handles, used %llu%s", id.c_str(), slot, s.bytes >> 20, s.threads.size(),
+                          s.handles.size(), (unsigned long long)used, cur ? ", current" : ""));
+  };
+  if (S.s.have) one(S.cur, S.s, S.slot, S.used, true);
+  for (auto& [k, h] : S.shelf) one(k, h.s, h.slot, h.used, false);
+  r.add("held", (double)heldCount(S)); r.add("heldMB", (double)(heldBytes(S) >> 20)); r.add("bridgeSlots", bridgeSlots(S) ? 1 : 0);
+  r.add("availMB", (double)availMB());
+  return r;
+}
+
 static bool attach(Sess& S, DWORD pid, bool watchdog = true) {
   S.pid = pid;
   if (!S.p) S.p = OpenProcess(PROCESS_ALL_ACCESS, FALSE, pid);
@@ -2206,6 +2338,8 @@ static Opt options(int argc, char** argv, int from) {
     else if (a == "--no-view-probe") o.viewProbe = false;
     else if (a == "--quiesce-ms" && i + 1 < argc) o.quiesceMs = strtoul(argv[++i], nullptr, 10);
     else if (a == "--catch-ms" && i + 1 < argc) o.catchMs = strtoul(argv[++i], nullptr, 10);
+    else if (a == "--keep-mb" && i + 1 < argc) o.keepMB = strtoull(argv[++i], nullptr, 10);
+    else if (a == "--min-avail-mb" && i + 1 < argc) o.minAvailMB = strtoull(argv[++i], nullptr, 10);
     else if (a == "--allow-module" && i + 1 < argc) { std::string m = lower(argv[++i]); o.forbid.erase(std::remove(o.forbid.begin(), o.forbid.end(), m), o.forbid.end()); }
     else { fprintf(stderr, "unknown option %s\n", a.c_str()); exit(2); }
   }
@@ -2364,10 +2498,13 @@ static int serve(DWORD pid, const Opt& o) {
   int code = 0;
   while (code != 3 && fgets(line, sizeof line, stdin)) {
     unsigned ticks = 0;
-    if (!strncmp(line, "snapshot", 8)) { Result r = snapshot(S); r.print(); code = r.code; }
-    else if (!strncmp(line, "rewind", 6)) { Result r = rewind(S, false); r.print(); code = r.code; }
-    else if (!strncmp(line, "plan", 4)) { Result r = rewind(S, true); r.print(); code = r.code; }
-    else if (sscanf_s(line, "ticks %u", &ticks) == 1) { Result r = rewind(S, false, ticks); r.print(); code = r.code; }
+    char id[64] = "";  // an optional snapshot id after the command (docs/270 §48); none = "0", the single snapshot of before
+    if (!strncmp(line, "snapshot", 8)) { sscanf_s(line + 8, "%63s", id, (unsigned)sizeof id); Result r = snapshotAs(S, *id ? id : "0"); r.print(); code = r.code; }
+    else if (!strncmp(line, "rewind", 6)) { sscanf_s(line + 6, "%63s", id, (unsigned)sizeof id); Result r = rewindTo(S, *id ? id : "0", false); r.print(); code = r.code; }
+    else if (!strncmp(line, "plan", 4)) { sscanf_s(line + 4, "%63s", id, (unsigned)sizeof id); Result r = rewindTo(S, *id ? id : "0", true); r.print(); code = r.code; }
+    else if (sscanf_s(line, "ticks %u %63s", &ticks, id, (unsigned)sizeof id) >= 1) { Result r = rewindTo(S, *id ? id : "0", false, ticks); r.print(); code = r.code; }
+    else if (sscanf_s(line, "drop %63s", id, (unsigned)sizeof id) == 1) dropAs(S, id).print();
+    else if (!strncmp(line, "list", 4)) listHeld(S).print();
     else if (sscanf_s(line, "settle %u", &ticks) == 1) {  // settle <s> [module] [busy], default combase.dll
       char mod[64] = "combase.dll", how[16] = "";
       sscanf_s(line, "settle %*u %63s %15s", mod, (unsigned)sizeof mod, how, (unsigned)sizeof how);
@@ -2382,9 +2519,9 @@ static int serve(DWORD pid, const Opt& o) {
     else if (!strncmp(line, "park", 4)) { Result r; r.op = "park"; parkWorker(S, r); r.print(); }  // held until the next op ends
     else if (!strncmp(line, "closed", 6)) closedPins(S).print();  // snapshot handles the target closed since (docs/270 §43)
     else if (!strncmp(line, "quit", 4)) break;
-    else printf("result {\"op\":\"?\",\"code\":1,\"why\":[\"commands: snapshot | rewind | plan | ticks <n> | settle <s> [module] [busy] | steady <s> [window] | gone <s> | park | closed | quit\"]}\n"), fflush(stdout);
+    else printf("result {\"op\":\"?\",\"code\":1,\"why\":[\"commands: snapshot [id] | rewind [id] | plan [id] | ticks <n> [id] | drop <id> | list | settle <s> [module] [busy] | steady <s> [window] | gone <s> | park | closed | quit\"]}\n"), fflush(stdout);
   }
-  freeSnap(S.s);
+  freeAll(S);
   return code;
 }
 

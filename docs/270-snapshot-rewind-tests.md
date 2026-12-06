@@ -2173,6 +2173,103 @@ Root cause pass on the c13 `sv-smoke-c1205c` FAIL (§42, last bullet). Static an
 - **Next in game:** a rewind start after a played job again; expect `gdiOther` > 0, no `did not add up` refusal, and the
   growth notes. A `fewer than at the snapshot` refusal there is a real loss of a snapshot object.
 
+## 48. Several snapshots at once (2026-12-06, branch `feature/rewind-multi-1206`, tool part built, toy only, not run in game)
+
+Rodney 12-06 (handoff, PR #983): today `queue.ts` holds one snapshot per rewind group and drops it when the next group starts.
+Wanted: (1) one snapshot per world, so a job on any world starts from a rewind and queue order stops mattering (about 1 h per
+queue); (2) several points per world (after the load, after setup, before page-in), to rerun only a failing job's tail; (3)
+splitting a job to find where a problem starts.
+
+### 48.1 What holds a snapshot today [verified, source]
+
+Three places hold state, and each holds one snapshot:
+
+- **The tool** (`rewind-spike.cpp`): `Sess::s`, one `Snap`; `snapshot` frees the old one first (`freeSnap`).
+- **The bridge server** (Apex `native/remix-bridge/patches/0015-bridge-rewind-mode.patch`, `server/rewind_mode.h`): one global
+  `gSnapshot`. It holds copies of the nine id maps, the set of live objects, deferred destroys (tombstones), contents saved before
+  the first write after the snapshot, copies of every render target and depth surface, device state blocks, query results and the
+  data ring positions. Op 1 replaces it; op 4 drops it. The cooperation block (`util/util_rewind.h` `Coop`, version 1) has no
+  field to name a snapshot. Apex 4.3.9 has the same patch.
+- **`queue.ts`**: `sess.rw`, one `rewind-spike serve` per game; `rwDrop` quits it at a group change and `reloadGame`.
+
+So a rewind to an older snapshot needs all three changed. The tool alone cannot do it: the game's memory would go back while the
+server's D3D9 objects stay at the newer state.
+
+### 48.2 Tool: snapshots under ids (built)
+
+- `serve` commands take an optional id: `snapshot <id>`, `rewind <id>`, `plan <id>`, `ticks <n> <id>`, plus `drop <id>` and `list`.
+  No id = `0`, the single snapshot of before, so today's callers are unchanged.
+- `Sess::s` is the snapshot the last op used (`cur`); the others wait on `Sess::shelf`. A rewind compares memory, handles and
+  threads with the snapshot it goes to, so any held snapshot can come next. What one of them needs and is gone since (a thread, a
+  handle of a kind that cannot be reopened, a window) refuses as for a single snapshot.
+- **Bridge slots.** Bits 8-15 of the op carry a server slot (1-254; id `0` is slot 0). The tool sends slots only to a bridge
+  client whose block says version 2. With a version 1 client (Apex up to 4.3.9) the server keeps one state, so a new snapshot
+  drops every other held one first (`dropped` in the result). The tool reads the block itself for this, because `park` finds the
+  block only at the first op.
+- **Budget.** `--keep-mb <n>`: before a snapshot, the least recently used held ones are dropped while the held stores plus the new
+  one (estimated as the largest held) would pass n MB. `--min-avail-mb <n>` does the same while less than n MB of physical memory
+  is free. A snapshot store is a delete-on-close temp file mapped into the tool, so it costs disk and page cache, not commit.
+- **Pool minimums** (§25): a dropped snapshot's worker factory minimums stay held while another snapshot is held, because its
+  workers may be the ones a later rewind needs. They are put back, oldest record last, when the session ends.
+- Results carry `held`, `heldMB`, `slot`, `dropped` and `bridgeSlotsDropped`; `list` gives one note per snapshot (slot, MB, threads,
+  handles, last use).
+- **Toy proof** (`build.cmd multi`, PASS): snapshots a and b of one run, then rewinds to a, b and a again, each hash-equal and
+  each parked at its own tick + 1000; `list`; `drop a` then `rewind a` refused, `rewind b` fine. A version 1 bridge client: the
+  second snapshot drops the first. A version 2 client: slots 1 and 2 go out as ops `0x101` and `0x201`, the plan of a rewind to a
+  as `0x103`, `drop b` as `0x204`, and slot 2 is reused. Budget: three held, then a 1 MB limit drops all three in least recently
+  used order before the fourth.
+
+### 48.3 Bridge server: one state per slot (design, not built)
+
+The server has to hold N states at once and keep each exact while the game writes objects that several states share. Plan for
+`rewind_mode.h`:
+
+- **Slots.** `gSnapshot` becomes `std::map<uint32_t, Snapshot>`. Op decoding: `op & 0xFF` is the Op, `op >> 8` the slot. The client
+  publishes `Coop::version = 2` only when its server has slots (one build, both sides), so the tool never sends slot bits to an
+  older server.
+- **Shared objects.** A destroy is deferred while any slot holds the object (the tombstone holds one reference). A slot drop or
+  give-up destroys the tombstones no other slot holds.
+- **Contents.** Each content write bumps a per-object version (`gVersion[obj] = ++gClock`); each slot records the versions at its
+  snapshot. Before a write, every slot whose recorded version equals the current one and which has no saved copy yet saves the
+  contents. A rewind to slot k puts back k's copy wherever the version differs, saving for the other slots first in the same way
+  (a write-back is a write), then sets the version to k's. Equal versions mean equal contents, so two slots can share an
+  unchanged object without copies.
+- **Render targets and depth surfaces** are copied per slot at its snapshot, as today. Video memory grows with each slot: one BP
+  snapshot kept about 448 MB of surfaces (§12.4, first in-game snapshot).
+- **Per slot:** id maps, the live set, device states, gamma, query results, data ring positions.
+- **For all slots at once:** the Discard depth watch (a draw that reads undefined depth gives every slot up: the rule is about the
+  game, not one state), the `UpdateTexture` sources (marked dirty after any rewind: a superset only costs copies), the cursor
+  count.
+- **Tests** (`test_rewind_server.cpp`): two slots over one buffer written between them, rewinds in both orders; a destroy between
+  the slots; a drop of the older slot with the newer one held; a write-back that has to save for another slot first.
+
+### 48.4 Queue (design, not built)
+
+- One serve per game process, as now; it holds one snapshot per rewind group key (`rwKey`, the start key plus the menu prefix).
+  A group change no longer quits the tool: the next group rewinds to its key's snapshot when one is held, otherwise it runs its
+  prefix and takes one.
+- `--keep-mb` from free disk and RAM (Rodney: about 12-15 snapshots of 0.6-1.4 GB fit in 24 GB); the bridge's kept bytes are a
+  second limit (`rewindMaxKeptMB`, 4096 on the player baseline) that the server applies per run.
+- Grouping can then sort by world without making groups adjacent: `groupBySave` stops mattering for rewinds.
+- (2) and (3) need ids per point: `snapshot <key>#load`, `#setup`, `#pagein`. A failing job's rerun names the last point it passed.
+
+### 48.5 Open, in the order they can fail [inferred unless marked]
+
+1. **World switch in one process.** One snapshot per world means the tool's process went A → menu → B, and a rewind to A from B
+   undoes B's load. The tool compares threads and handles with A's snapshot. Threads made or ended by the load of B, and handles of
+   kinds the tool keeps only by pin, decide whether that refuses. §42-§43 already rewind across a world load (the c13 pair: load
+   after the snapshot, then rewind). A to B to A is not run.
+2. **Video memory.** A slot holds every object alive at its snapshot. With one slot per world, all worlds' textures stay alive at
+   once on the server. Whether DXVK-Remix keeps up with 12 worlds' textures is the first number to measure: `bridgeSavedKB` and
+   `bridgeKept` per slot, and the server's memory use after 2 and 3 world slots.
+3. **Apex.** The server change goes to our Apex fork and then upstream. Until Apex ships it, the player baseline's pair keeps one
+   state and the tool drops other snapshots at each new one, which is today's behaviour.
+4. **A ts3fixes build** invalidates every snapshot (Mono does not unload an assembly). That is unchanged: this speeds up a queue on
+   one build.
+
+Next: the server slots (48.3) in the Apex fork with its offline tests, then a game run: one world, two points, rewinds in both
+orders; then two worlds.
+
 ## Spike on the toy process, first version (2026-11-15, history)
 
 The first version (commit 87baa5e7) suspended the threads, copied writable memory and the region map, and on rewind restored
