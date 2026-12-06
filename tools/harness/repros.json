@@ -190247,7 +190247,13 @@
           "roof": false,
           "lights": 0,
           "sim_timeout_s": 120,
-          "margin": 0
+          "margin": 0,
+          "legend": {
+            "t": {
+              "name": "toilet",
+              "facing": "S"
+            }
+          }
         },
         "waitS": 3,
         "until": {
