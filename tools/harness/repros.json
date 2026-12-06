@@ -186191,7 +186191,7 @@
     "bug": "A scare whose ring behind the target (1-2.5 m, the target's room) objects close: Sim+BaseScare.Run plans it, falls back to RouteToDynamicObjectRadius, and both fail: the scarer gives up with the route-fail balloon and tries again (docs/624 §1: Scare 93 retry episodes in 76 logs)",
     "fix": "ts3fixes ReachAssist.cs: reachmore + reachmorehh (default off), docs/624",
     "save": "any world with a vacant empty lot of 16 x 16 tiles (Sunset Valley new game; the household is made by the repro)",
-    "note": "UNVERIFIED (2026-12-06; s2392-s2402 failed to force the case, see docs/624 §4). Case check [decompiled Sim+BaseScare.Run, RoutingComponent.RouteToDynamicObjectRadiusWithCondition]: (1) PlanToPointRadialRange 1-2.5 m from Ben, a 70-degree cone behind him, only in Ben's room; a failed plan never reaches DoRoute. (2) Fallback RouteToDynamicObjectRadius(Target, 1, 2.5): the same ring all round (360 degrees), only in Ben's room, MakeDynamicObjectAdjustments, DoRoute (canFail); on success the ring is planned and walked once more without the adjustments. No other retry: a false answer ends Scare.Run. So both fail when no point 1-2.5 m from Ben lies in Ben's room: a one-tile closet (its walls and door are the blocker; the plans answer 'no destination'). Plan (2) fails into DoRoute, so the off arm counts would. On: the grace and the goal repair keep EA's room rule and fail, the clip walk has no destination either; the near spot (1-2.5 m, no room rule, no wall between) lies straight out through the closet's door, so near spots counts; the policy never snaps. One firing holds the arms off, on, on, off (ABBA); Ada is ordered from 4 m outside the door to scare Ben.",
+    "note": "UNVERIFIED (2026-12-06; s2392-s2402 failed to force the case, see docs/624 §4). Case check [decompiled Sim+BaseScare.Run, RoutingComponent.RouteToDynamicObjectRadiusWithCondition]: (1) PlanToPointRadialRange 1-2.5 m from Ben, a 70-degree cone behind him, only in Ben's room; a failed plan never reaches DoRoute. (2) Fallback RouteToDynamicObjectRadius(Target, 1, 2.5): the same ring all round (360 degrees), only in Ben's room, MakeDynamicObjectAdjustments, DoRoute (canFail); on success the ring is planned and walked once more without the adjustments. No other retry: a false answer ends Scare.Run. So both fail when no point 1-2.5 m from Ben lies in Ben's room: a one-tile closet (its walls and door are the blocker; the plans answer 'no destination'). Plan (2) fails into DoRoute, so the off arm counts would. On: the grace and the goal repair keep EA's room rule and fail, the clip walk has no destination either; the near spot (1-2.5 m, no room rule, no wall between) lies straight out through the closet's door, so near spots counts; the policy never snaps. One firing holds the arms off, on, on, off (ABBA); Ada is ordered from 4 m outside the door to scare Ben. Offer check [decompiled BaseScare.ScareTest]: Scare is offered only when both Sims allow normal socials and neither swims, CanSocializeWith('Scare') passes (social and relationship gates), the target is not a toddler (unless Evil), neither Sim sleeps or runs a sleeping interaction, both are on one lot, the target stands or socializes (any other posture hides it), they are not strangers, the target needs no greeting, is not in a conversation with the scarer, the scarer is not Good, and the target shows socials. s2412 lost the menu entry in every arm (s2410 had it on the same build): the likeliest gates are the target's posture or sleep and a low motive or mood, so both Sims get maxed motives and cleared moodlets with every placement, and a list_interactions step before each order shows the menu.",
     "expect": "off arms: 'reachassist: cases' and 'scare' up, would up, the routefail lines of Scare. on arms: scare up, then 'clip walks' (or 'near spots') up, snaps 0 (rings never snap); errors 0.",
     "steps": [
       {
@@ -186314,7 +186314,9 @@
           "x": 1194.6,
           "z": 1181.6,
           "teleport": true,
-          "autonomy": false
+          "autonomy": false,
+          "motives": true,
+          "moodlets": true
         },
         "note": "Ben teleported into the closet, lot tile 6,20 of 18 Maywood Lane (world x = 1200.6 - tile x, z = 1201.6 - tile z, from the tiles build_layout reported in s2392-s2404)",
         "max": 400,
@@ -186374,7 +186376,9 @@
           "teleport": true,
           "autonomy": false,
           "x": 1194.6,
-          "z": 1177.6
+          "z": 1177.6,
+          "motives": true,
+          "moodlets": true
         },
         "note": "the scarer 4 m out from the closet door (world z lower = the +z side), queue cancelled, autonomy off",
         "max": 400,
@@ -186390,11 +186394,25 @@
           "x": 1194.6,
           "z": 1181.6,
           "teleport": true,
-          "autonomy": false
+          "autonomy": false,
+          "motives": true,
+          "moodlets": true
         },
         "note": "Ben teleported into the closet, lot tile 6,20 of 18 Maywood Lane (world x = 1200.6 - tile x, z = 1201.6 - tile z, from the tiles build_layout reported in s2392-s2404)",
         "max": 400,
         "waitS": 4
+      },
+      {
+        "cmd": "list_interactions",
+        "args": {
+          "sim": "Ada Reachmore",
+          "target": "Ben Reachmore",
+          "query": "scare"
+        },
+        "note": "is Scare offered (Mean... / Scare)? Empty: BaseScare.ScareTest refused (see the note's offer check)",
+        "max": 800,
+        "waitS": 1,
+        "optional": true
       },
       {
         "cmd": "do_interaction",
@@ -186466,7 +186484,9 @@
           "teleport": true,
           "autonomy": false,
           "x": 1194.6,
-          "z": 1177.6
+          "z": 1177.6,
+          "motives": true,
+          "moodlets": true
         },
         "note": "the scarer 4 m out from the closet door (world z lower = the +z side), queue cancelled, autonomy off",
         "max": 400,
@@ -186482,11 +186502,25 @@
           "x": 1194.6,
           "z": 1181.6,
           "teleport": true,
-          "autonomy": false
+          "autonomy": false,
+          "motives": true,
+          "moodlets": true
         },
         "note": "Ben teleported into the closet, lot tile 6,20 of 18 Maywood Lane (world x = 1200.6 - tile x, z = 1201.6 - tile z, from the tiles build_layout reported in s2392-s2404)",
         "max": 400,
         "waitS": 4
+      },
+      {
+        "cmd": "list_interactions",
+        "args": {
+          "sim": "Ada Reachmore",
+          "target": "Ben Reachmore",
+          "query": "scare"
+        },
+        "note": "is Scare offered (Mean... / Scare)? Empty: BaseScare.ScareTest refused (see the note's offer check)",
+        "max": 800,
+        "waitS": 1,
+        "optional": true
       },
       {
         "cmd": "do_interaction",
@@ -186558,7 +186592,9 @@
           "teleport": true,
           "autonomy": false,
           "x": 1194.6,
-          "z": 1177.6
+          "z": 1177.6,
+          "motives": true,
+          "moodlets": true
         },
         "note": "the scarer 4 m out from the closet door (world z lower = the +z side), queue cancelled, autonomy off",
         "max": 400,
@@ -186574,11 +186610,25 @@
           "x": 1194.6,
           "z": 1181.6,
           "teleport": true,
-          "autonomy": false
+          "autonomy": false,
+          "motives": true,
+          "moodlets": true
         },
         "note": "Ben teleported into the closet, lot tile 6,20 of 18 Maywood Lane (world x = 1200.6 - tile x, z = 1201.6 - tile z, from the tiles build_layout reported in s2392-s2404)",
         "max": 400,
         "waitS": 4
+      },
+      {
+        "cmd": "list_interactions",
+        "args": {
+          "sim": "Ada Reachmore",
+          "target": "Ben Reachmore",
+          "query": "scare"
+        },
+        "note": "is Scare offered (Mean... / Scare)? Empty: BaseScare.ScareTest refused (see the note's offer check)",
+        "max": 800,
+        "waitS": 1,
+        "optional": true
       },
       {
         "cmd": "do_interaction",
@@ -186650,7 +186700,9 @@
           "teleport": true,
           "autonomy": false,
           "x": 1194.6,
-          "z": 1177.6
+          "z": 1177.6,
+          "motives": true,
+          "moodlets": true
         },
         "note": "the scarer 4 m out from the closet door (world z lower = the +z side), queue cancelled, autonomy off",
         "max": 400,
@@ -186666,11 +186718,25 @@
           "x": 1194.6,
           "z": 1181.6,
           "teleport": true,
-          "autonomy": false
+          "autonomy": false,
+          "motives": true,
+          "moodlets": true
         },
         "note": "Ben teleported into the closet, lot tile 6,20 of 18 Maywood Lane (world x = 1200.6 - tile x, z = 1201.6 - tile z, from the tiles build_layout reported in s2392-s2404)",
         "max": 400,
         "waitS": 4
+      },
+      {
+        "cmd": "list_interactions",
+        "args": {
+          "sim": "Ada Reachmore",
+          "target": "Ben Reachmore",
+          "query": "scare"
+        },
+        "note": "is Scare offered (Mean... / Scare)? Empty: BaseScare.ScareTest refused (see the note's offer check)",
+        "max": 800,
+        "waitS": 1,
+        "optional": true
       },
       {
         "cmd": "do_interaction",
