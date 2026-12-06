@@ -432,9 +432,11 @@ namespace Ts3Fixes
                 case "rainsheltercheap": return EpLive(typeof(RfHook), 1, "sRfNextField", sRfNextField, null, "sRfSchedule", sRfSchedule, 1);
                 case "reachmore": return EpJoin(EpLive(typeof(RaFridgeHook), 0), EpLive(typeof(RaSynthHook), 0));
                 case "reachmorehh": return EpJoin(EpLive(typeof(RaFridgeHook), 0), EpLive(typeof(RaSynthHook), 0));
+                case "reachplay": return EpJoin(EpLive(typeof(PdHook), 1), EpLive(typeof(RpCatchHook), 0));
+                case "reachplayhh": return EpLive(typeof(RpCatchHook), 0);
                 case "reachuse2": return EpJoin(EpLive(typeof(RaFridgeHook), 0), EpLive(typeof(RaSynthHook), 0));
                 case "reachuse2hh": return EpJoin(EpLive(typeof(RaFridgeHook), 0), EpLive(typeof(RaSynthHook), 0));
-                case "reachuse2log": return EpJoin(EpLive(typeof(RaFridgeHook), 0), EpLive(typeof(RaSynthHook), 0));
+                case "reachuse2log": return EpJoin(EpJoin(EpLive(typeof(RaFridgeHook), 0), EpLive(typeof(RaSynthHook), 0)), EpLive(typeof(RpCatchHook), 0));
                 case "reactioncopy": return EpLive(typeof(BRcHook), 1);
                 case "reactiongrumpy": return EpLive(typeof(BRgHook), 1, "sRgType", sRgType, null);
                 case "reaperflow": return EpJoin(EpLive(typeof(RfChessHook), 0), EpLive(typeof(RfVendingHook), 0));

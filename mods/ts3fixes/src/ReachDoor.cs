@@ -297,7 +297,7 @@ namespace Ts3Fixes
                 && ReachAssistCore.Sight(true, true, HhSharedCore.kWould) == ReachAssistCore.kSightWould && ReachAssistCore.SightWall(ReachAssistCore.kSightWould)
                 && ReachAssistCore.Sight(true, false, HhSharedCore.kGo) == ReachAssistCore.kSightWall
                 && ReachAssistCore.Task("|Sim+ComeAndSee|", "|Sim|", true, false, ReachUseCore.kNoKind, true) == ReachAssistCore.kTaskOther          // never a Sim
-                && ReachAssistCore.Task("|Crib+PutCarriedChildInCrib|", "|CribCheap|", false, true, ReachUseCore.kNoKind, true) == ReachAssistCore.kTaskOther;  // never into a crib
+                && !ReachAssistCore.Policy(ReachAssistCore.Task("|Crib+PutCarriedChildInCrib|", "|CribCheap|", false, true, ReachUseCore.kNoKind, true)).ClipWalk;  // never into a crib (reachplay: no clip walk)
             return "reachprop check (reachdoor " + (on ? "on" : "off") + ", reachdoorhh " + (hh ? "on" : "off") + ", reachprop " + (rp ? "on" : "off") + "): a door of the goal's room is an opening=" + door
                 + ", come-and-see through ReachAssist (no clip, no snap)=" + tasks + "; control: past the opening, a locked door, switch off, a real wall, a Sim or crib target kept=" + ctl
                 + "; verdict: " + GlVerdict(on && hh && rp, door && tasks, ctl, true) + "; " + RdCounters();

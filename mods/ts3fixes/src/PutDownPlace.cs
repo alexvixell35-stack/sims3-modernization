@@ -29,7 +29,8 @@ namespace Ts3Fixes
     // parent within 2 sim-hours puts the child down where the parent stands: EA's own in-place branch of the same method
     // (jig at the parent's position, turn to face, no route), then EA's put-down tail line for line (animation, child to the
     // jig's SimB slot, both standing). A toddler/baby whose new spot fails EA's placement test is moved by EA's
-    // AttemptToPutInSafeLocation. Household, selected or unknown-scope parent or child, a social put-down (the push of a
+    // AttemptToPutInSafeLocation (the facing with a free child spot is chosen first: reachplay, docs/733). Household, selected or
+    // unknown-scope parent or child (reachplayhh: free floor only, ReachPlay.cs), a social put-down (the push of a
     // social on the child), a stroller and a fire on the lot keep EA's code.
     // Counters: [2443] put-down searches failed on routes (also off), [2444] put down in place, [2445] children moved to a
     // safe spot after, [2446] declined (scope, social, stroller, fire, cancel), [2447] errors.
@@ -102,29 +103,43 @@ namespace Ts3Fixes
             }
             f.N++;
             bool npcPair = IsNpcSim(actor) && IsNpcSim(child);
-            if (!PutDownInPlace(ShortcutOn("putdownplace"), npcPair, f.N)) { if (ShortcutOn("putdownplace") && f.N >= kPutDownFailsBeforePlace) c[2446]++; return false; }
+            // reachplayhh (ReachPlay.cs, docs/733): a household or selected parent, on the nearest free floor place only
+            bool hhPair = !npcPair && f.N >= kPutDownFailsBeforePlace;
+            int hhScope = hhPair ? RpChildScope(actor) : HhSharedCore.kNone;
+            if (hhPair && hhScope == HhSharedCore.kWould) c[kRpChildWould]++;
+            bool hhGo = hhPair && hhScope == HhSharedCore.kGo;
+            if (!hhGo && !PutDownInPlace(ShortcutOn("putdownplace"), npcPair, f.N)) { if (ShortcutOn("putdownplace") && f.N >= kPutDownFailsBeforePlace) c[2446]++; return false; }
             SocialJigTwoPerson jig = sPdJig.GetValue(pd) as SocialJigTwoPerson;
             Lot lot = actor.LotCurrent;
             if (jig == null || sPdSocial.GetValue(pd) != null || cc.Stroller != null || cc.CurrentStateMachine == null || (lot != null && lot.IsFireOnLot()))
             {
-                c[2446]++;
+                c[hhGo ? kRpChildKept : 2446]++;
                 return false;
             }
-            PdPlace(actor, child, cc, jig);
+            if (!PdPlace(actor, child, cc, jig, hhGo))
+            {
+                c[kRpChildKept]++;
+                RpLine(actor.FullName + " keeps " + child.FullName + ": no free floor place in front after " + f.N + " failed put-down searches");
+                return false;
+            }
             sPdFails.Remove(id);
-            c[2444]++;
-            DiagLine("putdownplace: " + actor.FullName + " put " + child.FullName + " down in place after " + f.N + " failed put-down searches");
+            c[hhGo ? kRpChildFree : 2444]++;
+            DiagLine((hhGo ? "reachplay: " : "putdownplace: ") + actor.FullName + " put " + child.FullName + " down in place after " + f.N + " failed put-down searches");
             return true;
         }
 
         // EA's in-place branch (jig at the parent, turn to face the child's slot, the jig ignored) and EA's success tail of
         // PutDownClass.PutDownChild for a put-down without a social to push.
-        static void PdPlace(Sim actor, Sim child, CarryingChildPosture cc, SocialJigTwoPerson jig)
+        // freeOnly (reachplayhh): only on a free floor place, else nothing happens (false). Both: the facing with the least turn
+        // whose child spot is free floor first (RpChildFacing); without one an NPC child gets EA's safe placement afterwards.
+        static bool PdPlace(Sim actor, Sim child, CarryingChildPosture cc, SocialJigTwoPerson jig, bool freeOnly)
         {
             jig.SetPosition(actor.Position);
             jig.SetForward(actor.ForwardVector);
             jig.SetOpacity(0f, 0f);
             jig.AddToWorld();
+            // the free facing for NPCs too only with reachplay on (default off); putdownplace alone keeps its in-place facing
+            if ((freeOnly || ShortcutOn("reachplay")) && !RpChildFacing(actor, child, jig) && freeOnly) { jig.RemoveFromWorld(); return false; }
             Route turn = actor.RoutingComponent.CreateRouteTurnToFace(jig.GetSlotPosition(SocialJigTwoPerson.RoutingSlots.SimB));
             turn.AddObjectToIgnoreForRoute(jig.ObjectId);
             actor.DoRoute(turn);  // only a turn: its result does not stop the put-down
@@ -153,11 +168,12 @@ namespace Ts3Fixes
             child.SimRoutingComponent.EnableDynamicFootprint();
             child.SimRoutingComponent.ForceUpdateDynamicFootprint();
             // the slot in front of the parent was not searched: a spot inside an object gets EA's own safe placement
-            if (!World.TestObjectPlacement(child.ObjectId, TestObjectPlacementBooleans.None, child.Position))
+            if (!freeOnly && !World.TestObjectPlacement(child.ObjectId, TestObjectPlacementBooleans.None, child.Position))
             {
                 child.AttemptToPutInSafeLocation(false);
                 PatchCounters()[2445]++;
             }
+            return true;
         }
     }
 }

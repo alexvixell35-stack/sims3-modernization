@@ -39,7 +39,8 @@ namespace Ts3Fixes
     //   6. otherwise the game's own answer, and the case cools down (no retry loop)
     public static class ReachAssistCore
     {
-        public const int kTaskOther = 0, kTaskFire = 1, kTaskFood = 2, kTaskKitchen = 3, kTaskCarry = 4, kTaskCheer = 5, kTaskScare = 6, kTaskComeSee = 7;
+        public const int kTaskOther = 0, kTaskFire = 1, kTaskFood = 2, kTaskKitchen = 3, kTaskCarry = 4, kTaskCheer = 5, kTaskScare = 6, kTaskComeSee = 7,
+            kTaskDance = 8, kTaskCrib = 9, kTaskMeet = 10, kTaskPlay = 11, kTaskChild = 12;
         public const int kKeep = 0, kGrace = 1, kRepair = 2, kClip = 3, kNear = 4, kSnap = 5;
         public const float kClipMax = 6f, kMaxDy = 1f, kSnapCap = 2f;
 
@@ -59,6 +60,16 @@ namespace Ts3Fixes
                 case kTaskScare: p.Switch = "reachmore"; p.HhSwitch = "reachmore" + "hh"; p.SimRing = true; p.MinDist = kScareMin; p.Reach = kScareMax; p.SnapMax = 0f; break;
                 // EA's goal limited to the target's room (docs/642, reachprop): look from the doorway, never a clip walk, never a snap
                 case kTaskComeSee: p.Switch = "reachprop"; p.HhSwitch = "reachprop" + "hh"; p.ClipWalk = false; p.MinDist = kComeSeeMin; p.Reach = kComeSeeMax + 1f; p.SnapMax = 0f; break;
+                // reachplay (docs/733): EA's dance ring (Stereo.RouteNearStereo, 2-7 m in the stereo's room) without its room
+                // limit: the doorway and ring places; never a clip walk, never a snap
+                case kTaskDance: p.Switch = "reachplay"; p.HhSwitch = "reachplay" + "hh"; p.ClipWalk = false; p.MinDist = kDanceMin; p.Reach = kDanceMax; p.SnapMax = 0f; break;
+                // a slot the Sim must stand on (the crib's side, a social jig's slot): the grace (planned again from where the
+                // Sim stands) and the goal repair only; never a clip walk (never into a crib, never onto a partner), no near
+                // spot (the animation needs the slot), never a snap
+                case kTaskCrib: case kTaskMeet: p.Switch = "reachplay"; p.HhSwitch = "reachplay" + "hh"; p.ClipWalk = false; p.Reach = 0f; p.SnapMax = 0f; break;
+                // play partners and a carried child (ReachPlay.cs): scope only; their own rules (a reachable meeting place, a
+                // near place in EA's tag reach, the nearest free floor place); never a clip walk, never a snap
+                case kTaskPlay: case kTaskChild: p.Switch = "reachplay"; p.HhSwitch = "reachplay" + "hh"; p.ClipWalk = false; p.Reach = kTagNear; p.SnapMax = 0f; break;
                 default: p.Reach = 1.5f; p.SnapMax = 0f; break;
             }
             return p;
@@ -68,6 +79,14 @@ namespace Ts3Fixes
         public const float kCheerMin = 2f, kCheerMax = 3.5f, kScareMin = 1f, kScareMax = 2.5f;
         // ComeAndSeeComponent.ComeAndSee.kRouteRange (0.5-2 m, in the target's room only)
         public const float kComeSeeMin = 0.5f, kComeSeeMax = 2f;
+
+        // Stereo.kMinDistanceToUse / kMaxDistanceToUse (RouteNearStereo's ring)
+        public const float kDanceMin = 2f, kDanceMax = 7f;
+        // PlayTagInteraction tags a prey within 3 m (RunAfterPreyLoop: GetDistanceToObject < 3); its walk goes 0.7 m from the
+        // prey's spot. The near place stays inside the tag reach: kTagMin..kTagNear from that spot.
+        public const float kTagMin = 0.7f, kTagNear = 2.5f;
+        // PlayCatchInteraction.CreateJig: further random jig places tried when a player cannot reach its slot
+        public const int kMeetTries = 3;
 
         // slot routes (blockeduse's steps) may snap a little farther: the Sim walked up to the object's room first
         public const float kSnapSlot = 2f;
@@ -94,6 +113,13 @@ namespace Ts3Fixes
         static readonly string[] kScareActs = { "+BaseScare|" };
         // reachprop's EA policies (docs/642): a goal limited to the target's room with no doorway fallback
         static readonly string[] kComeSeeActs = { "+ComeAndSee|" };
+        // reachplay (docs/733): a dance at a stereo (Stereo+DanceSolo itself), a carried child put in a crib, a
+        // paired social's jig slot (pillow fight, catch as a social)
+        // the dance is Stereo.DanceSolo itself (its 2-7 m ring); the subclasses with their own rings (jukebox, karaoke, wall
+        // speaker 0.5-4 m, DJ booth) are leads, not this policy
+        const string kDanceAct = "|Stereo+DanceSolo|";
+        static readonly string[] kCribActs = { "+PutCarriedChildInCrib|" };
+        static readonly string[] kMeetActs = { "|Sim+PillowFight|", "|PlayCatchSocialInteraction|" };
 
         // reachuse2's task of a running interaction whose route failed. carrying: the Sim holds something; reachKind:
         // reachuse's kind (ReachUseCore.Kind); atTarget: the route goes to the interaction's own target (spot or own slots).
@@ -104,9 +130,12 @@ namespace Ts3Fixes
             {
                 if (HasAny(ia, kCheerActs)) return kTaskCheer;
                 if (HasAny(ia, kScareActs)) return kTaskScare;
+                if (!atTarget && HasAny(ia, kMeetActs)) return kTaskMeet;  // the jig's slot, never the partner itself
             }
             if (targetIsSim) return kTaskOther;
+            if (HasAny(ia, kCribActs)) return atTarget ? kTaskCrib : kTaskOther;  // the crib's own slot only
             if (!carrying && HasAny(ia, kComeSeeActs)) return kTaskComeSee;
+            if (!carrying && ia.StartsWith(kDanceAct)) return kTaskDance;
             if (HasAny(ia, kNever) || HasAny(target, kNever)) return kTaskOther;
             if (reachKind != ReachUseCore.kNoKind && atTarget) return kTaskOther;  // reachuse's own case
             if (HasAny(ia, kFoodActs)) return kTaskFood;
@@ -246,6 +275,26 @@ namespace Ts3Fixes
             for (int i = 0; i < 16 && a < max - 0.01f; i++, a += kNearStep) r.Add(a);
             if (max > 0f) r.Add(max);
             return r.ToArray();
+        }
+
+        // Slot-only policies (a slot the Sim must stand on): never through DoRoute's point steps.
+        public static bool SlotOnly(int task) { return task == kTaskCrib || task == kTaskMeet; }
+
+        // PlayCatch: the jig stays where EA put it when both players plan to their slots; otherwise another random place,
+        // at most kMeetTries; none found: EA's jig (the game's answer).
+        public static bool MeetMove(bool aPlans, bool bPlans, int scope) { return (!aPlans || !bPlans) && scope == HhSharedCore.kGo; }
+
+        // PlayTag: the hunter's failed walk to the prey's spot gets a near place kTagMin..kTagNear from it, on its level, with
+        // no wall between (the hunter then tags within EA's 3 m).
+        public static bool TagPlaceOk(float flat, float dy, bool wallBetween) { return NearPlaceOk(flat, dy, 0f, kTagNear, wallBetween, false, false); }
+
+        // A carried child's put-down facing: the place in front of the parent (the jig's child slot) is free when the floor
+        // between parent and place is clear, on the parent's level and lot. The first free facing (least turn) wins; none: kept.
+        public static int ChildFacing(bool[] free)
+        {
+            if (free == null) return -1;
+            for (int i = 0; i < free.Length; i++) if (free[i]) return i;
+            return -1;
         }
 
         // The faded snap: same lot and level, within the snap limit (flat), no wall between, not into a locked room, no Sim there.

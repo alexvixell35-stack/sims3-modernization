@@ -1038,6 +1038,8 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
     <kReachDoorHousehold value="False" />
     <kReachProp value="False" />
     <kReachPropHousehold value="False" />
+    <kReachPlay value="False" />
+    <kReachPlayHousehold value="False" />
     <kLineWaitLog value="False" />
     <kRhShare value="True" />
     <kRhShareHousehold value="False" />

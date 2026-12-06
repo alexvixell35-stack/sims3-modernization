@@ -1,0 +1,74 @@
+# 733 reachplay: the play and child census leads as ReachAssist policies
+
+Branch post/reachplay-1206 (stacked on post/reachprop-1206, docs/642). Switches `reachplay` (Sims the player does not
+control) and `reachplayhh` (household and selected Sims, needs `reachplay`), both default off. Counters 8070-8089.
+Code: `mods/ts3fixes/src/ReachPlay.cs`, `ReachAssistCore.cs` (tasks, policies, rules), `ReachAssist.cs` /
+`BlockedUse.cs` (the slot steps), `PutDownPlace.cs` (the household put-down). Offline: `tools/selftest/reachassist`.
+
+## 1. The leads and why they fail [verified, decompiled; census: routefail lines of the ts3native logs]
+
+Census (raw routefail lines / logs, docs/642 §4). Household `routefail:` lines by result (this pass):
+
+| interaction | lines (household) | result | what EA does [decompiled] |
+|---|---:|---|---|
+| PillowFight (Sim target) | 1,359 | no path 1,052, portal locked 202 (not ours), no destination 105 | first run: `SocialInteractionA.Run`; the partner walks to its jig slot (`SetupTwoPersonSocial`), the starter's slot route is planned from where its approach ended and never checked; a failed walk ends the social |
+| PlayTagInteraction | 693 | no path 631 | the hunter plans 0.7 m from the prey's spot, the prey 0-10 m round a random point; a failed plan counts one of 8 failures, then the route-fail balloon and the game ends |
+| PlayCatchInteraction / Player2 | 690 / 274 | no path 650 / 212 | `CreateJig` puts the jig on a random outdoor place of the lot (`CreateObjectOnLot`, no roof) and never asks whether the players reach its slots; either failed walk ends the game |
+| PlayCatchSocialInteraction | 348 | portal locked 208, no path 66, no destination 46 | `SocialInteractionA` jig social, as PillowFight |
+| DanceSolo (stereos) | 317 | no path 274, portal locked 36 | no dance floor: `RouteInFrontOfStereo` (a cone 2-7 m in the stereo's room, checked) then `RouteNearStereo` (2-7 m in the stereo's room, DoRoute unchecked); the dance ends on a failed walk |
+| PutCarriedChildInCrib | 74 | replan no destination 40, no path 34 | `RouteToSlotAndCheckInUse` to the crib's routing slot for the child; a failed walk ends it |
+| PutDownChild | 1,534 job lines, **1,506 NPC** (putdownplace), 28 household | no path | `ChildUtils+PutDownClass.PutDownChild`: seven places (near, front door, mailbox, four corners), each `FindGoodLocationNearby` + a walk to the jig; all fail: the child stays carried and every posture change queues the search again |
+
+The census's "household PutDownChild 1,616" is almost all NPC parents (1,506 of 1,534 job lines), which putdownplace
+already covers; the household share is 28 lines.
+
+## 2. The fixes (one rule each, all through ReachAssist's scope, counters and table)
+
+- **dance** (`kTaskDance`, `Stereo+DanceSolo` itself): the failed `RouteNearStereo` walk goes through RouteReach2:
+  the grace, the goal repair, then the doorway and ring places 2-7 m (EA's ring without its room limit, no wall between,
+  never a room locked against the Sim); never a clip walk, never a snap. The dance then starts where the Sim stands
+  (`RouteToAndPlaceDancingJig`).
+- **crib** (`kTaskCrib`) and **meet** (`kTaskMeet`: the starter's jig slot of `Sim+PillowFight` and
+  `PlayCatchSocialInteraction`): blockeduse's slot steps with the grace (the route planned again from where the Sim
+  stands) and the goal repair (slot obstruction ignored, a normal walk); **never a clip walk** (never into a crib, never
+  onto a partner), never a snap, no near spot (the animation needs the slot), no way-out memory. `BlockedUse.cs` now
+  honours a policy's `ClipWalk = false` and `SnapMax = 0`.
+- **catch** (`kTaskPlay`, swap of `PlayCatchInteraction.CreateJig`, only with `reachplay` on at load): after EA's jig,
+  both players' plans to their slots are asked; a jig one of them cannot reach goes to another random place of EA's own
+  placement, at most 3 tries; none found: EA's jig. Play partners meet at a place both reach.
+- **tag** (`kTaskPlay`, BuAfterPlan's plan step): the hunter's failed plan to the prey's spot is planned again to a place
+  0.7-2.5 m from it on its level with no wall between, inside EA's 3 m tag reach (`GetDistanceToObject < 3`).
+- **child** (`kTaskChild`, `PutDownPlace.cs`): a household parent whose search failed twice in 2 sim-hours
+  (`reachplayhh`) puts the toddler or baby down in place, on the **nearest free floor place**: the jig at the parent
+  turned to the facing with the least turn whose child slot is clear (`Route.RoutingBlockerCheck2d` parent -> spot for
+  the child's age, routable, same level and lot); no free facing: kept (the child stays carried, EA's answer). Never
+  EA's `AttemptToPutInSafeLocation` snap for the household. With `reachplay` on, putdownplace's NPC put-down picks the
+  free facing first too (propagated; its safe-location fallback stays for NPCs).
+
+Never: a Sim as goal, a locked door, a snap, a clip walk; the player's order and target stay. Locked portals (`portal
+locked` rows) keep the game's answer.
+
+## 3. Propagated, siblings, leads
+
+- ReachAssist's per-task arrival counters (cheer, scare, come-and-see, dance, slot, other: 8084-8089) for every policy, so
+  one firing can prove several fixes.
+- The near-spot doorway rule (docs/642) now serves the dance ring.
+- putdownplace (NPC) gets the free facing (behind `reachplay`).
+- `repros.json`: `reachprop-fire` sat after the `sweep-*` block (interaction-sweep-report failed); moved.
+- Siblings (rg over the decompile: `PlanToPointRadialRange(.., new int[1] { RoomId }); return x.DoRoute(route);`):
+  `Jukebox.RouteToDance` / `KaraokeMachine.RouteToDance` / `WallMountedSpeaker.RouteNearSpeaker` (0.5-4 m rings; their
+  `Dance` classes subclass `Stereo.DanceSolo`), `DJTurntable.RouteNearTable`, and the stereo's own `TurnOnInteraction` /
+  `FrugalTurnOff` fallbacks: leads (each needs its own ring, not the stereo's). Unchecked jig placement + slot walk:
+  `MagicWand` (EP alchemy duel) besides PlayCatch: lead.
+- pairsnap (WooHooSnap.cs) runs before these rules for paired socials; with pairsnap on a pillow fight's jig walk is
+  pairsnap's (it snaps). Lead: exempt PillowFight / catch socials from pairsnap when reachplay is on.
+
+## 4. Proof status
+
+- Offline: `node tools/selftest/reachassist/run.ts` 114/114 (crib, meet, dance, catch, tag, child rules and controls).
+  `ReachPlayCheck run|result` in game (rules with controls, the counters).
+- In game: repro `reachplay-merged` (one 1x1 closet, off arm then on arm): scare (control, s2418), chat with the target in
+  the closet (reachdoor through socialreach), a birthday cheer, a dance at a stereo in the closet and a come-and-see of it.
+  Run results: see the PR.
+- crib, meet, catch, tag, child: built from code, not yet run in game (no cheap forced repro: random jig places, a
+  tag situation, a carried toddler).

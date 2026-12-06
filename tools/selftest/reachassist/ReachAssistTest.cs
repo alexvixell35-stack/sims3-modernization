@@ -191,8 +191,31 @@ static class ReachAssistTest
                 "come and see: a clip walk or snap never, the near place yes");
             Check(ReachAssistCore.Task("|ComeAndSeeComponent+ComeAndSee|", "|Sim|", true, false, No, true) == O, "come and see a Sim: never (no place on a Sim)");
             Check(ReachAssistCore.Task("|ComeAndSeeComponent+ComeAndSee|", "|Painting|", false, true, No, true) != Cs, "carrying a child: kept");
-            Check(ReachAssistCore.Task("|Crib+PutCarriedChildInCrib|", "|CribCheap|Crib|", false, true, No, true) == O && ReachAssistCore.Task("|ChildUtils+PutDownChild|", "|Sim|", true, true, No, false) == O,
-                "a crib or a put-down: never through ReachAssist (never clip into a crib or onto a Sim)");
+            Check(ReachAssistCore.Task("|ChildUtils+PutDownChild|", "|Sim|", true, true, No, false) == O,
+                "a put-down: never through ReachAssist's steps (never onto a Sim; reachplayhh's own free-floor rule)");
+            // reachplay (docs/733): dance, crib, a jig's slot, catch, tag, a carried child
+            const int Dn = ReachAssistCore.kTaskDance, Cr = ReachAssistCore.kTaskCrib, Mt = ReachAssistCore.kTaskMeet;
+            ReachPolicy dn = ReachAssistCore.Policy(Dn), cr = ReachAssistCore.Policy(Cr), mt = ReachAssistCore.Policy(Mt);
+            Check(ReachAssistCore.Task("|Stereo+DanceSolo|Interaction`2|", "|StereoCheap|Stereo|", false, false, No, true) == Dn
+                && ReachAssistCore.Task("|Jukebox+Dance|Stereo+DanceSolo|", "|Jukebox|", false, false, No, true) == O, "dance at a stereo: reachplay's task; a jukebox's own 0.5-4 m ring: not this policy");
+            Check(dn.Switch == "reachplay" && dn.HhSwitch == "reachplayhh" && !dn.ClipWalk && dn.SnapMax == 0f && dn.Grace && dn.MinDist == 2f && dn.Reach == 7f,
+                "dance: EA's ring 2-7 m without its room limit; grace, no clip walk, no snap");
+            Check(ReachAssistCore.Task("|Crib+PutCarriedChildInCrib|", "|CribCheap|Crib|", false, true, No, true) == Cr, "a carried child into its crib: the crib's own slot");
+            Check(ReachAssistCore.Task("|Crib+PutCarriedChildInCrib|", "|CribCheap|Crib|", false, true, No, false) == O, "another object's slot on the way: kept");
+            Check(!cr.ClipWalk && cr.SnapMax == 0f && cr.Reach == 0f && cr.Grace && ReachAssistCore.SlotOnly(Cr), "crib: grace and goal repair only (never clip into a crib, never snap)");
+            Check(ReachAssistCore.Step(cr, false, false, true, 1f, false, true, true) == ReachAssistCore.kKeep && ReachAssistCore.Step(cr, false, true, false, 0f, false, false, false) == ReachAssistCore.kRepair,
+                "crib: a clip walk, near spot or snap never; the repaired goal yes");
+            Check(ReachAssistCore.Task("|Sim+PillowFight|SocialInteractionA|", "|Sim|", true, false, No, false) == Mt
+                && ReachAssistCore.Task("|PlayCatchSocialInteraction|SocialInteractionA|", "|Sim|", true, false, No, false) == Mt, "a pillow fight's or catch social's jig slot: meet");
+            Check(ReachAssistCore.Task("|Sim+PillowFight|SocialInteractionA|", "|Sim|", true, false, No, true) == O && !mt.ClipWalk && mt.SnapMax == 0f && ReachAssistCore.SlotOnly(Mt),
+                "meet: never the partner itself, never a clip walk or snap");
+            Check(!ReachAssistCore.SlotOnly(Dn) && !ReachAssistCore.SlotOnly(ReachAssistCore.kTaskComeSee), "dance and come and see: point routes");
+            Check(ReachAssistCore.MeetMove(false, true, HhSharedCore.kGo) && ReachAssistCore.MeetMove(true, false, HhSharedCore.kGo) && !ReachAssistCore.MeetMove(true, true, HhSharedCore.kGo)
+                && !ReachAssistCore.MeetMove(false, true, HhSharedCore.kWould), "catch: the jig moves only when a player cannot reach it, in scope");
+            Check(ReachAssistCore.TagPlaceOk(0.7f, 0f, false) && ReachAssistCore.TagPlaceOk(2.5f, 0.5f, false) && !ReachAssistCore.TagPlaceOk(2.6f, 0f, false)
+                && !ReachAssistCore.TagPlaceOk(1f, 0f, true) && !ReachAssistCore.TagPlaceOk(1f, 2f, false), "tag: a near place inside EA's 3 m reach, no wall, same level");
+            Check(ReachAssistCore.ChildFacing(new bool[] { true, true }) == 0 && ReachAssistCore.ChildFacing(new bool[] { false, false, true }) == 2
+                && ReachAssistCore.ChildFacing(new bool[] { false, false }) < 0 && ReachAssistCore.ChildFacing(null) < 0, "child: the least turn with a free spot; none: kept (no snap)");
         }
 
         // hand-over and the early answer

@@ -125,6 +125,9 @@ namespace Ts3Fixes
                 case ReachAssistCore.kTaskCheer: c[kRaCheer]++; break;
                 case ReachAssistCore.kTaskScare: c[kRaScare]++; break;
                 case ReachAssistCore.kTaskComeSee: c[kRpComeSee]++; break;
+                case ReachAssistCore.kTaskDance: c[kRpDance]++; break;
+                case ReachAssistCore.kTaskCrib: c[kRpCrib]++; break;
+                case ReachAssistCore.kTaskMeet: c[kRpMeet]++; break;
             }
         }
 
@@ -132,7 +135,8 @@ namespace Ts3Fixes
         {
             return task == ReachAssistCore.kTaskFire ? "fire" : task == ReachAssistCore.kTaskFood ? "food" : task == ReachAssistCore.kTaskKitchen ? "kitchen"
                 : task == ReachAssistCore.kTaskCarry ? "carry" : task == ReachAssistCore.kTaskCheer ? "cheer" : task == ReachAssistCore.kTaskScare ? "scare"
-                : task == ReachAssistCore.kTaskComeSee ? "come and see" : "other";
+                : task == ReachAssistCore.kTaskComeSee ? "come and see" : task == ReachAssistCore.kTaskDance ? "dance" : task == ReachAssistCore.kTaskCrib ? "crib"
+                : task == ReachAssistCore.kTaskMeet ? "meet" : "other";
         }
 
         static string RaStepName(int step)
@@ -363,6 +367,7 @@ namespace Ts3Fixes
                 c[fade ? kRaSnap : kRaSnapUnseen]++;
                 RaAnswer(failed, res.Goal);
                 RaLine(res.Head + ": " + res.Why + (fade ? ", faded" : ", unseen"));
+                RpArrived(res.Policy != null ? res.Policy.Task : ReachAssistCore.kTaskOther);
                 return true;
             }
             if (!walked) { c[kRaStopped]++; return false; }
@@ -378,6 +383,7 @@ namespace Ts3Fixes
                 RuFace(sim, res.Goal);
                 RaAnswer(failed, sim.Position);
             }
+            RpArrived(res.Policy != null ? res.Policy.Task : ReachAssistCore.kTaskOther);
             return true;
         }
 
@@ -429,7 +435,7 @@ namespace Ts3Fixes
             Vector3 goal = r.GetApproximateOriginalDestination();
             if (t == null || !BuValid(goal)) return null;
             int task = RaTaskOf(sim, ia, t is Terrain || BuFlat(goal, t.Position) <= kRuGoalSlack);
-            return task == ReachAssistCore.kTaskOther ? null : ReachAssistCore.Policy(task);
+            return task == ReachAssistCore.kTaskOther || ReachAssistCore.SlotOnly(task) ? null : ReachAssistCore.Policy(task);
         }
 
         // A failed slot plan to obj (BuBegin): reachuse2's case in scope? Non-null = blockeduse's steps run with this policy's
@@ -452,7 +458,7 @@ namespace Ts3Fixes
                 if (d != HhSharedCore.kGo) { c[kRaExempt]++; return null; }
                 if (RaCooling(sim, obj.Position)) { c[kRaCooling]++; return null; }
                 c[kRaSlot]++;
-                p.SnapMax = ReachAssistCore.kSnapSlot;
+                if (p.SnapMax > 0f) p.SnapMax = ReachAssistCore.kSnapSlot;  // a policy that never snaps (crib, a jig's slot) keeps 0
                 RaLine(BuWho(sim) + " " + sim.FullName + ", " + ia.GetType().Name + " -> " + obj.GetType().Name + " 0x" + obj.ObjectId.Value.ToString("X") + " (" + RaTaskName(task) + ", slot): blockeduse's steps");
                 return p;
             }
@@ -461,11 +467,11 @@ namespace Ts3Fixes
         }
 
         // From BuApproach for an assisted slot case: the step's counters, the cooldown of a kept case.
-        static void RaSlotStep(Sim sim, GameObject obj, int buStep, bool faded)
+        static void RaSlotStep(Sim sim, GameObject obj, ReachPolicy p, int buStep, bool faded)
         {
             int[] c = PatchCounters();
-            if (buStep == BlockedUseCore.kClip) c[kRaClip]++;
-            else if (buStep == BlockedUseCore.kSnap) c[faded ? kRaSnap : kRaSnapUnseen]++;
+            if (buStep == BlockedUseCore.kClip) { c[p.ClipWalk ? kRaClip : kRaRepair]++; RpArrived(p.Task); }  // a walk planned to the slot
+            else if (buStep == BlockedUseCore.kSnap) { c[faded ? kRaSnap : kRaSnapUnseen]++; RpArrived(p.Task); }
             else { c[kRaKept]++; RaCoolSet(sim, obj.Position); }
         }
 
