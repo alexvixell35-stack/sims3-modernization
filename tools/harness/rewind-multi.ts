@@ -97,6 +97,9 @@ async function main() {
   };
   const at: Record<string, Point> = {}, bad: string[] = [];
   let ended = false;
+  // the queue hands the world over paused: without play the points are one sim minute (first run 12-06: both 20873.4)
+  const sp = await agent('set_speed', { speed: 'normal' });
+  if (!sp?.ok) say(`set_speed normal: ${sp?.error ?? 'no answer'}`);
   for (const step of STEPS) {
     if (step === 'snapshot b' && values.world2) { const w = await toWorld(values.world2); if (w) { bad.push(`world switch: ${w}`); break; } }
     if (step !== STEPS[0]) await sleep(Number(values['run-s']) * 1000);

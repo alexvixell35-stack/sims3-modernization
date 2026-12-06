@@ -41,9 +41,14 @@ export function unhook(frames: string[]): string[] {
   return out;
 }
 
+// WishVariety, a player mod, writes its status and wish logs as ScriptError_*.xml: a `===== WishVariety ... =====` first line,
+// no exception and no stack frame (not a script exception)
+const WISHVARIETY: KnownError = { id: 'wishvariety-report', exception: '', frames: [], why: 'WishVariety status or wish log written as a ScriptError file, no exception and no stack', first_seen: '2026-12-06', evidence: ['rewind-multi-1206 bp-rewind-multi: a ===== WishVariety status ===== file at the first load'] };
+
 export function matchKnown(xml: string, known: KnownError[] = loadKnown()): KnownError | undefined {
   const { exception, message, frames } = parseScriptError(xml);
   if (!exception && !frames.length && /^-- Dereferencing --\s*$/m.test(xml) && /^Potential Object Found:/m.test(xml)) return DEREF;
+  if (!exception && !frames.length && /^===== WishVariety [^\n=]+=====/.test(xml)) return WISHVARIETY;
   const is = (f: string, want: string) => f === want || f.endsWith('.' + want);
   const fs = unhook(frames);
   return known.find(k => {
@@ -75,6 +80,10 @@ if (argv[0] === '--self-check') {
   assert.equal(matchKnown(xml(nre, [...wed.slice(0, 4), 'Ts3Fixes.Ts3Fixes.Hooks:Run', ...wed.slice(4)]), known), undefined, 'a ts3fixes frame never matches');
   assert.equal(matchKnown(xml(nre, [...wed, 'NRaas.NRaas.ErrorTrap:Wrap']), known), undefined, 'an NRaas frame never matches');
   assert.equal(matchKnown(xml('System.InvalidCastException', wed), known), undefined, 'other exception type is not known');
+  assert.equal(matchKnown('===== WishVariety status =====\nversion engine v3.07\n-- CURRENT WISH FEEDS --\n', known)?.id, 'wishvariety-report', 'a WishVariety status file is a report');
+  assert.equal(matchKnown('===== WishVariety wish log (periodic) ===== engine v3.07\nsim day 14, 12:13\n', known)?.id, 'wishvariety-report', 'a WishVariety wish log is a report');
+  assert.equal(matchKnown(`===== WishVariety status =====\n${xml(nre, wed)}`, known)?.id, 'ea-wedding-cleanup-nre', 'an exception in the same file is still judged as one');
+  assert.equal(matchKnown(`===== WishVariety status =====\n${xml(nre, ['WishVariety.Engine:Sweep'])}`, known), undefined, 'a WishVariety stack is never a report');
   assert.equal(matchKnown(xml(nre, [wed[1], wed[0], ...wed.slice(2)]), known), undefined, 'frame order matters');
   // real 2026-11-16 13:44 stack (weddingarchkeep on): EA's body renamed OnRouteFailedOrig under the pass-through hook frame
   const hookWed = [wed[0], wed[1], wed[2] + 'Orig', 'Ts3Fixes.Fixes+WeddingArchKeepHook:OnRouteFailed', ...wed.slice(3)];
