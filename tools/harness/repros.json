@@ -133780,7 +133780,7 @@
         },
         "waitS": 1,
         "note": "stamp before the save: W line with ticks and sims",
-        "mustMatch": "block: \\{\"t\":\"W\",\"w\":\"[^\"]+\",\"ticks\":\"\\d+\",\"sims\":\\d+,\"seed\":\"[0-9a-f]{16}\",\"mv\":\\{\"fs\":0,\"fo\":1,\"lz\":0\\},\"n\":\\d+\\} z "
+        "mustMatch": "block: \\{\"t\":\"W\",\"w\":\"[^\"]+\",\"ticks\":\"\\d+\",\"sims\":\\d+,\"seed\":\"[0-9a-f]{16}\",\"mv\":\\{\"fs\":0,\"fo\":2,\"lz\":0\\},\"n\":\\d+\\} z "
       },
       {
         "cmd": "save_game",
@@ -133880,7 +133880,7 @@
         },
         "waitS": 1,
         "note": "stamp after the reload (compare ticks and sims with the line before the save)",
-        "mustMatch": "block: \\{\"t\":\"W\",\"w\":\"[^\"]+\",\"ticks\":\"\\d+\",\"sims\":\\d+,\"seed\":\"[0-9a-f]{16}\",\"mv\":\\{\"fs\":0,\"fo\":1,\"lz\":0\\},\"n\":\\d+\\} z "
+        "mustMatch": "block: \\{\"t\":\"W\",\"w\":\"[^\"]+\",\"ticks\":\"\\d+\",\"sims\":\\d+,\"seed\":\"[0-9a-f]{16}\",\"mv\":\\{\"fs\":0,\"fo\":2,\"lz\":0\\},\"n\":\\d+\\} z "
       },
       {
         "cmd": "set_speed",
@@ -134011,13 +134011,13 @@
           "farsidecar: counts; lot True, lotshadow False, hist 3 (dropped 0), blocks 1, lines 12, crc 5f0a91c3, refused 0, skipped hh 0, flush lots 4, save parked 0, saves 1, shadow parks 0, diff 0, ticks 0, seed 3fabc6462c6bae01, errors 3"
         ]
       },
-      "block: \\{\"t\":\"W\",\"w\":\"[^\"]+\",\"ticks\":\"\\d+\",\"sims\":\\d+,\"seed\":\"[0-9a-f]{16}\",\"mv\":\\{\"fs\":0,\"fo\":1,\"lz\":0\\},\"n\":\\d+\\} z ": {
+      "block: \\{\"t\":\"W\",\"w\":\"[^\"]+\",\"ticks\":\"\\d+\",\"sims\":\\d+,\"seed\":\"[0-9a-f]{16}\",\"mv\":\\{\"fs\":0,\"fo\":2,\"lz\":0\\},\"n\":\\d+\\} z ": {
         "match": [
-          "farsidecar: block: {\"t\":\"W\",\"w\":\"Bridgeport\",\"ticks\":\"1834200\",\"sims\":212,\"seed\":\"3fabc6462c6bae01\",\"mv\":{\"fs\":0,\"fo\":1,\"lz\":0},\"n\":11} z {\"t\":\"Z\",\"lines\":12,\"crc\":\"5f0a91c3\"}; lot True"
+          "farsidecar: block: {\"t\":\"W\",\"w\":\"Bridgeport\",\"ticks\":\"1834200\",\"sims\":212,\"seed\":\"3fabc6462c6bae01\",\"mv\":{\"fs\":0,\"fo\":2,\"lz\":0},\"n\":11} z {\"t\":\"Z\",\"lines\":12,\"crc\":\"5f0a91c3\"}; lot True"
         ],
         "noMatch": [
           "farsidecar: block: error NullReferenceException; lot True",
-          "farsidecar: block: {\"t\":\"W\",\"w\":\"Bridgeport\",\"ticks\":\"1834200\",\"sims\":212,\"seed\":\"0\",\"mv\":{\"fs\":0,\"fo\":1,\"lz\":0},\"n\":11} z {\"t\":\"Z\",\"lines\":12,\"crc\":\"5f0a91c3\"}; lot True"
+          "farsidecar: block: {\"t\":\"W\",\"w\":\"Bridgeport\",\"ticks\":\"1834200\",\"sims\":212,\"seed\":\"0\",\"mv\":{\"fs\":0,\"fo\":2,\"lz\":0},\"n\":11} z {\"t\":\"Z\",\"lines\":12,\"crc\":\"5f0a91c3\"}; lot True"
         ]
       },
       "farhold: counts; .*, lots 0 \\(high [1-9]": {
