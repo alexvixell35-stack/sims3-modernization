@@ -186265,9 +186265,9 @@
         "cmd": "build_layout",
         "args": {
           "map": [
-            "E E E E E E E",
+            "E E E t E E E",
             "E s s s s s E",
-            "E s s t s s E",
+            "E s s s s s E",
             "E s s E s s E",
             "E s s s s s E",
             "E s s s s s E",
@@ -186305,14 +186305,14 @@
           "everyS": 3,
           "maxS": 300
         },
-        "note": "room 7x7: a 5x5 block of stoves with a toilet facing the one free tile in its middle (no X: nobody walks in); every spot 1-2.5 m round that tile is closed by objects, none by a wall; origin 6,16: the new household's Sims stand round tile 9,12 (s2394: area not clear)"
+        "note": "room 7x7: a 5x5 block of stoves with one free tile in its middle, a toilet on the top wall facing it (placed first: s2396 the Buy tool refused a toilet inside the block); every spot 1-2.5 m round the middle tile is closed by objects, none by a wall; origin 6,16 clear of the new Sims (s2394)"
       },
       {
         "cmd": "put_in_front",
         "args": {
           "target": "Ben Reachmore",
           "of": "@type:Toilet",
-          "forward": 1
+          "forward": 3
         },
         "note": "Ben onto the free middle tile (the toilet's front tile, as the moveobjects cheat): his scare ring is closed by the stoves",
         "max": 400,
@@ -186383,7 +186383,7 @@
         "args": {
           "target": "Ben Reachmore",
           "of": "@type:Toilet",
-          "forward": 1
+          "forward": 3
         },
         "note": "Ben back on the middle tile",
         "max": 400,
@@ -186470,7 +186470,7 @@
         "args": {
           "target": "Ben Reachmore",
           "of": "@type:Toilet",
-          "forward": 1
+          "forward": 3
         },
         "note": "Ben back on the middle tile",
         "max": 400,
@@ -186557,7 +186557,7 @@
         "args": {
           "target": "Ben Reachmore",
           "of": "@type:Toilet",
-          "forward": 1
+          "forward": 3
         },
         "note": "Ben back on the middle tile",
         "max": 400,
@@ -186644,7 +186644,7 @@
         "args": {
           "target": "Ben Reachmore",
           "of": "@type:Toilet",
-          "forward": 1
+          "forward": 3
         },
         "note": "Ben back on the middle tile",
         "max": 400,
