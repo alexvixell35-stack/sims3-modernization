@@ -76,7 +76,8 @@ static DWORD WINAPI sleeper(void*) {
   while (!s.t3exit) { Sleep(50); s.sleeps = s.sleeps + 1; while (s.sleeperSpin) s.spinCount = s.spinCount + 1; }
   return 0;
 }
-static DWORD WINAPI idle(void*) { Sleep(INFINITE); return 0; }
+thread_local volatile int tlsMark;  // static TLS in the exe: every thread has a TLS vector on the heap, as in the game
+static DWORD WINAPI idle(void*) { tlsMark = 1; Sleep(INFINITE); return 0; }
 // a thread that becomes a window-system thread (first win32k call) and then idles, as a Frida or worker thread asking
 // for the foreground window does (docs/270 §36)
 static DWORD WINAPI guiIdle(void*) { GetForegroundWindow(); Sleep(INFINITE); return 0; }
@@ -291,6 +292,7 @@ static void run(unsigned c) {
     case C_FILEB_CLOSE: CloseHandle((HANDLE)(UINT_PTR)s.hFileB); break;
     case C_FILE_CLOSE: CloseHandle((HANDLE)(UINT_PTR)s.hFileA); for (int i = 0; i < 3; ++i) CreateEventA(nullptr, 0, 0, nullptr); break;  // the freed value gets reused
     case C_THREAD_NEW: CreateThread(nullptr, 0, idle, nullptr, 0, nullptr); Sleep(50); break;
+    case C_LOAD_TLS: LoadLibraryA("rewind-tls.dll"); break;  // the selftest checks its view
     case C_GUI_THREAD: CreateThread(nullptr, 0, guiIdle, nullptr, 0, nullptr); Sleep(50); break;
     case C_THREAD_EXIT: s.t3exit = 1; Sleep(200); break;
     case C_SIGNAL: SetEvent((HANDLE)(UINT_PTR)s.hEvt); Sleep(50); break;

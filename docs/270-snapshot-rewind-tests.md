@@ -2274,6 +2274,12 @@ server's D3D9 objects stay at the newer state.
   the suspension back with the suspend-count step and the thaw lets it run (`threadsBack`). A snapshot taken while a thread is kept
   leaves it and its memory out (`threadsKeptOut`). When no held snapshot has it any more, the next rewind ends it as before, and the
   session's end ends the ones still kept. Stats `threadsKept`, `threadsBack`, `threadsKeptOut`.
+  - **Its TLS vectors are cleared** (TEB32 +0x2C and TEB64 +0x58 set to 0) at every rewind that keeps it. They are heap blocks of
+    the state it leaves. When a DLL with static TLS loads, the kernel swaps every thread's vector (`ProcessTlsInformation`), and
+    ntdll frees the old ones (`LdrpHandleTlsData`), so a kept thread's vector would be freed in a heap that never had it (run 4,
+    49.6). A thread with no vector is skipped. The rewind to a snapshot that has the thread restores its TEB from that copy.
+    Other per-thread heap blocks (FLS data, the activation context stack) are reached only from the thread itself or from lists in
+    the restored memory, which do not name it [inferred].
 - Results carry `held`, `heldMB`, `slot`, `dropped` and `bridgeSlotsDropped`; `list` gives one note per snapshot (slot, MB, threads,
   handles, last use).
 - **Toy proof** (`build.cmd multi`, PASS): snapshots a and b of one run, then rewinds to a, b and a again, each hash-equal and
@@ -2282,7 +2288,10 @@ server's D3D9 objects stay at the newer state.
   as `0x103`, `drop b` as `0x204`, and slot 2 is reused. Budget: three held, then a 1 MB limit drops all three in least recently
   used order before the fourth. Kept threads: snapshot a, a new thread, snapshot b; the rewind to a keeps it (`threadsKept` 1, no
   reap), snapshot c leaves it out, the rewinds to b (`threadsBack` 1), c (kept again) and b pass, each hash-equal and advancing;
-  after `drop b` the rewind to a ends it (`workersReaped` 1).
+  after `drop b` the rewind to a ends it (`workersReaped` 1). The toy has static TLS (as the game): the kept thread's vector
+  reads 0 after the rewind to a and b's value after the rewind to b, and a DLL with static TLS (`rewind-tls.dll`, `C_LOAD_TLS`)
+  loads while it is kept. Without the clear the toy did not crash: the old vector's block is free in the toy's quiet heap and
+  the free went unnoticed. So the toy checks the clear, and the game dump (run 4) shows the crash.
 
 ### 49.3 Bridge server: one state per slot (built: Apex patch 0017, offline tests pass)
 
@@ -2407,6 +2416,17 @@ How it differs from the plan above [verified, source]:
   (code 2): `thread 20356 (start apexradiance.asi+a81e0) exited after the snapshot`, 5 times. Snapshot b needs those threads,
   and a thread cannot be made again (§32). Two worlds hit the same problem with every thread one load makes. Fixed: kept threads
   (49.2).
+- **Two-world job, run 1 (14:20 UTC, FAIL, open):** snapshot a passed (23.4 s). Then `main_menu`: the world quit began (ts3fixes
+  `world quit`, 14:26:57), the menu never came, and the agent did not answer for 300 s. Apex kept rendering (`world no`,
+  `draws 0`), and ts3native's 10-minute memory line was written. The bridge server's last line is at 14:26:58 (slot 1 keeping
+  341 MB of destroyed objects alive). That may only mean its next 128 MB log step never came. Cause not known. `rewind-multi.ts`
+  now logs the last `game_state` and dumps the game with stacks at that timeout.
+- **Run 4 (14:35 UTC, CRASH, tool):** with kept threads, snapshots a and b passed (14.1 s, 13.3 s). The rewind to a applied, and the
+  probe's re-attach crashed the game: AV in `ntdll!RtlpFreeHeap` < `RtlFreeHeap` < `LdrpHandleTlsData` < `LdrpDoPostSnapWork` <
+  `LdrLoadDll`, on the thread that loads the probe agent (cdb, Apex crash dump). A DLL of that load (the agent or one it needs:
+  `LdrpMapAndSnapDependency` is on the stack) has static TLS. The load swapped
+  every thread's TLS vector, and ntdll freed the kept threads' old ones, which are heap blocks of b. Fixed: the vectors are
+  cleared while the thread is kept (49.2).
 
 Before: the server slots (49.3) in the Apex fork with its offline tests, then a game run: one world, two points, rewinds in both
 orders; then two worlds.

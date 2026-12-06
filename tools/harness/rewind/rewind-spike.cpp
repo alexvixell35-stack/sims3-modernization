@@ -1441,7 +1441,7 @@ struct Plan {
   std::vector<std::pair<const TS*, const Th*>> alert;            // in an ntdll alert wait at another depth: snapshot context, then alerted
   int deadRegs = 0;                                              // left although callee-saved registers differ (dead at the return site)
   std::vector<const Th*> reap;
-  std::vector<const Th*> stash;  // made after the snapshot, held by another snapshot: kept suspended (Sess::stash)
+  std::vector<std::pair<const Th*, ULONG64>> stash;  // made after the snapshot, held by another snapshot: kept suspended (Sess::stash); its TEB
   Keep keep;                     // their stacks and TEB pages: not freed or decommitted, shown as before by verify
   std::vector<ULONG_PTR> closeHandles, unmap, freeAllocs;
   std::vector<const HRec*> reinsert;
@@ -1688,7 +1688,7 @@ static void planThreads(Sess& S, Result& r, Plan& pl, std::vector<TS>& now) {
     // a thread another held snapshot has (made between the two): ending it would refuse that snapshot's rewind for good
     // (12-06 game run 3: five Apex workers made between a and b, ended by the rewind to a, refused the rewind to b). Kept
     // suspended in its wait with its TEB and stacks instead; the memory of state a does not know it (docs/270 §49)
-    if ((idleWorker || waiting) && !ownsMutex && heldElsewhere(S, n.tid)) { pl.stash.push_back(&S.frozen[i]); threadAllocs(S.p, n, pl.keep); continue; }
+    if ((idleWorker || waiting) && !ownsMutex && heldElsewhere(S, n.tid)) { pl.stash.push_back({&S.frozen[i], n.teb}); threadAllocs(S.p, n, pl.keep); continue; }
     if ((idleWorker || waiting) && !ownsMutex && S.o.reapWorkers) pl.reap.push_back(&S.frozen[i]);
     else if (idleWorker && !ownsMutex) r.refuse(fmt("thread %lu is a pool worker made after the snapshot (--reap-workers ends idle ones)", n.tid));
     else if (waiting && !ownsMutex) r.refuse(fmt("thread %lu (start %s, %s) was made after the snapshot (--reap-workers ends threads in a wait)", n.tid, where.c_str(), describe(n).c_str()));
@@ -2204,7 +2204,17 @@ static Result rewind(Sess& S, bool planOnly, uint32_t runTicks = 0) {
     if (!TerminateThread(th->h, 0) || WaitForSingleObject(th->h, 3000) != WAIT_OBJECT_0) { dirty(S, r, fmt("cannot end pool worker %lu", th->tid)); return r; }
     if (auto it = S.stash.find(th->tid); it != S.stash.end()) { CloseHandle(it->second); S.stash.erase(it); }  // no held snapshot has it any more
   }
-  for (auto* th : pl.stash) {  // one suspension of ours past the thaw, until the rewind to a snapshot that has it
+  for (auto& [th, teb] : pl.stash) {  // one suspension of ours past the thaw, until the rewind to a snapshot that has it
+    // its TLS vectors are heap blocks of the state it leaves: a DLL with static TLS loaded in the restored state makes the
+    // kernel swap every thread's vector (ProcessTlsInformation) and ntdll frees the old one in a heap that never had it (game
+    // run 4, 12-06: LdrpHandleTlsData -> RtlFreeHeap AV at the probe's re-attach after the rewind to a). Zero = no vector yet,
+    // which the swap skips. At every rewind that keeps it, since a load in the state it leaves may have put a vector there;
+    // the rewind to a snapshot that has it puts its TEB back from that snapshot's copy.
+    ULONG64 none64 = 0; DWORD none32 = 0;
+    if (!WriteProcessMemory(S.p, (void*)(teb + 0x58), &none64, sizeof none64, nullptr) ||            // TEB64.ThreadLocalStoragePointer
+        !WriteProcessMemory(S.p, (void*)(teb + 0x2000 + 0x2C), &none32, sizeof none32, nullptr)) {  // TEB32.ThreadLocalStoragePointer
+      dirty(S, r, fmt("cannot clear the TLS vector of kept thread %lu: error %lu", th->tid, GetLastError())); return r;
+    }
     if (S.stash.count(th->tid)) continue;
     HANDLE d = nullptr;
     if (Wow64SuspendThread(th->h) == (DWORD)-1 || !DuplicateHandle(GetCurrentProcess(), th->h, GetCurrentProcess(), &d, 0, FALSE, DUPLICATE_SAME_ACCESS)) {

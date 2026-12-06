@@ -690,12 +690,24 @@ static void caseMulti(const char* exe) {  // several snapshots in one session (d
     CHECK(ok(a) && t.cmd(C_THREAD_NEW));
     Result b = snapshotAs(t.S, "b");
     CHECK(ok(b) && b.stat("threads") == a.stat("threads") + 1);
+    ULONG64 kteb = 0;  // the new thread's TEB, and its TLS vector at b (the toy has static TLS, as the game)
+    for (auto& o : t.S.s.threads) { bool inA = false; for (auto& x : t.S.shelf.at("a").s.threads) inA |= x.tid == o.tid; if (!inA) kteb = o.teb; }
+    const DWORD tlsAtB = kteb ? rd<DWORD>(t.S.p, kteb + 0x2000 + 0x2C) : 0;
+    CHECK(kteb && tlsAtB);
     Result ra = rewindTo(t.S, "a", false); ra.print();
     CHECK(ok(ra) && ra.stat("threadsKept") == 1 && ra.stat("workersReaped") == 0 && t.S.stash.size() == 1 && t.advancing() && t.audit());
+    CHECK(rd<DWORD>(t.S.p, kteb + 0x2000 + 0x2C) == 0);  // its vector is a heap block of b: cleared while kept
     Result c = snapshotAs(t.S, "c");  // taken while the thread is kept: it is not part of this state
     CHECK(ok(c) && c.stat("threadsKeptOut") == 1 && c.stat("threads") == a.stat("threads"));
+    // a DLL with static TLS loaded while the thread is kept: every thread's vector is swapped and the old ones freed
+    // (game run 4: the probe's re-attach crashed in LdrpHandleTlsData -> RtlFreeHeap on the kept thread's old vector)
+    bool tlsDll = false;
+    CHECK(t.cmd(C_LOAD_TLS));
+    for (auto& v : viewsOf(t.S.p, regions(t.S.p))) tlsDll |= baseName(v.file) == "rewind-tls.dll";
+    CHECK(tlsDll && t.advancing() && t.audit());
     Result rb = rewindTo(t.S, "b", false); rb.print();
     CHECK(ok(rb) && rb.stat("threadsBack") == 1 && t.S.stash.empty() && t.advancing() && t.audit());
+    CHECK(rd<DWORD>(t.S.p, kteb + 0x2000 + 0x2C) == tlsAtB);  // its TEB back from b's copy
     Result rc = rewindTo(t.S, "c", false);  // c does not have it, b still does: kept again
     CHECK(ok(rc) && rc.stat("threadsKept") == 1 && t.advancing() && t.audit());
     CHECK(ok(rewindTo(t.S, "b", false)) && t.advancing());  // and back once more
