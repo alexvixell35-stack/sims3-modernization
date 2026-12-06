@@ -2258,8 +2258,15 @@ How it differs from the plan above [verified, source]:
   `apply()` then writes back only where the version differs and sets it to the slot's. Render target and depth copies
   (`Kind::Target`) are always put back, as in 0015.
 - A refusal while a snapshot is taken (`gTaking`: a multisampled target, a copy that failed, a state block) gives only
-  that slot up; the current slot becomes another held one. Every later refusal (a game write the slots cannot follow,
-  the memory cap) gives every slot up, as one 0015 snapshot was. `rewindMaxKeptMB` counts all slots together.
+  that slot up; the current slot becomes another held one. Every later refusal (a game write the slots cannot follow)
+  gives every slot up, as one 0015 snapshot was.
+- Memory guard (Rodney's "drop the oldest"): `rewindMaxKeptMB` counts all slots and the shared tombstones. Past it the
+  shelved slot an Op named longest ago (`Snapshot::lastUse`) is let go and the limit checked again; every slot is given
+  up only when the current one alone is past it. Inside a loop over the slots (a swapped slot in `gSnapshot`) no slot
+  may go, so the check waits for the loop's end (`gOverLimit`, `applyLimit`). This matters for one slot per world: a
+  world load destroys the old world's objects, and they stay alive as tombstones while a slot of that world is held
+  [inferred]. The tool learns of a slot the server let go at its next rewind to it: the plan (op 3) is refused before
+  anything changes (code 2), and the queue starts that job fresh.
 - Data queue positions per slot in `finishRewind` (`main.cpp`); the client compares `opOf(op)` and drops a refused
   snapshot's own slot; `Coop::version = 2`.
 - Tests: `test_rewind_server` `testSlots` (25 checks: two slots over a buffer written between and after them, a
@@ -2268,7 +2275,8 @@ How it differs from the plan above [verified, source]:
   snapshot that leaves the other slot held, a later refusal that gives every slot up, no device reference left);
   `test_rewind_device` sends slot Ops through the built pair (0x101, 0x201, 0x103, 0x203, 0x204, then 0x203 refused).
   `test-rewind.cmd`: 168 checks pass on the system d3d9.dll; `test_rewind_server` on the game's DXVK
-  (`BinRewind\.trex\d3d9vk_x64.dll`): 118 pass [verified: run 12-06]. The stock 4.3.9 pair passed 133 before the patch.
+  (`BinRewind\.trex\d3d9vk_x64.dll`): 124 pass; `test-rewind.cmd` 174 with the memory guard tests [verified: run 12-06].
+  The stock 4.3.9 pair passed 133 before the patch.
 
 ### 48.4 Queue (design, not built)
 
@@ -2302,7 +2310,8 @@ How it differs from the plan above [verified, source]:
   of the clock after its snapshot, the points at least 20 min apart, the game answers after. `--self-check` covers the
   verdict (`judge`).
 - Queue `tools/harness/queues/rewind-multi-1206.json` on Bin copy `BinRewindSlots` = `BinRewind` (apex-rewind state)
-  with the 0017 pair (`d3d9.dll` 3ae9dc7b790b, `.trex/NvRemixBridge.exe` 5bfdf294faa1) and without
+  with the 0017 pair (`d3d9.dll` 04179c8c3fcb, `.trex/NvRemixBridge.exe` 39cd0cebf9d7, memory guard included),
+  `rewindMaxKeptMB = 4096` in both `bridge.conf` (two BP slots copy about 2 x 448 MB of render targets, §12.4), and without
   `RandomizedLoadingScreens.asi` (not a Bin-state module: the queue refuses to start with it); build of
   farstack-pr-1206 (current main + far stack, has the [Rewind] Park / Offline / PoolPark code).
 
