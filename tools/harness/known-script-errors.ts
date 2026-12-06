@@ -167,6 +167,10 @@ if (argv[0] === '--self-check') {
   assert.equal(matchKnown(msg(xml(ae, [sim + 'LoopIdle', ...simTail]), loopMsg), known)?.id, 'ea-worldquit-loopidle-no-task', 'all-EA LoopIdle stack is known');
   assert.equal(matchKnown(msg(xml(ae, idle), loopMsg.replace('0x0000000000000000', '0x48ee0034e9d68571')), known), undefined, 'a real cross-thread call (a task id, not 0) is not known');
   assert.equal(matchKnown(msg(xml(ae, idle.map(f => f.replace('NpIdleHook:', 'NpIdle:'))), loopMsg), known), undefined, 'a non-hook ts3fixes frame in the idle chain never matches');
+  // the world lot's Simulate at a main_menu world quit (real 2026-12-06 frames)
+  const lotSim = ['Sims3.Gameplay.Core.Sims3.Gameplay.Core.Lot:Simulate', 'ScriptCore.ScriptCore.ScriptProxy:Simulate'];
+  assert.equal(matchKnown(msg(xml(nse, lotSim), yieldMsg), known)?.id, 'ea-worldquit-lot-simulate-yield', 'world lot Simulate yield at world quit is known');
+  assert.equal(matchKnown(msg(xml(nse, ['Sims3.Gameplay.Core.Sims3.Gameplay.Core.Lot:DoSomething', ...lotSim]), yieldMsg), known), undefined, 'a deeper lot frame on top is not this race');
   console.log('known-script-errors self-check: PASS');
 } else if (argv.length) {
   const known = loadKnown();

@@ -103,6 +103,17 @@
    "evidence": [
     "<Documents>/Electronic Arts/The Sims 3/ScriptError_*__11-30-2026__02-05-21__5217689D.xml and __758768E8.xml (far on, at the reload's world quit, through the four idle hooks)"
    ]
+  },
+  {
+   "id": "ea-worldquit-lot-simulate-yield",
+   "exception": "System.NotSupportedException",
+   "message": "^Attempting to yield in a non-yielding context!",
+   "frames": ["Lot:Simulate", "ScriptProxy:Simulate"],
+   "why": "The world-quit teardown race of ea-worldquit-exitslot-yield, in the world lot's own script: at a main_menu world quit the WorldLot (IsValid False, World Undefined) still runs a step of Lot.Simulate outside a task, and its sleep is refused in a non-yielding state. Two-frame all-EA stack, no mod frame. Seen once, at the quit 40 s after the load, right after a rewind snapshot (which suspends and reads the process, writes none of the game's script state) and before any rewind; the same job's runs 8 and 9 quit the same way without it.",
+   "first_seen": "2026-12-06",
+   "evidence": [
+    "<Documents>/Electronic Arts/The Sims 3/ScriptError_*__12-06-2026__22-44-15__33B4D26D.xml and __22-44-29__8352A74F.xml (the ErrorTrap repeat), rewind-worlds-1206 run 11, at the world switch to Sunset Valley"
+   ]
   }
  ]
 }
