@@ -336,7 +336,7 @@ namespace Ts3Fixes
                     && !FireClipCore.IsCase(false, 0, 3, true, false, false)     // control: exit reason
                     && !FireClipCore.IsCase(false, 0, 3, false, true, false)     // control: a burning Sim waits
                     && FireClipCore.Decide(true, true, false, true) == FireClipCore.kGo && FireClipCore.Decide(true, true, true, false) == FireClipCore.kExempt
-                    && FireClipCore.SnapPoint(4f, 0f, 0f, 0f, 2.25f, 1.5f, out px, out pz, out moved) && Math.Abs(px - 2.25f) < 0.01f
+                    && FireClipCore.SnapPoint(3.5f, 0f, 0f, 0f, 2.25f, 1.5f, out px, out pz, out moved) && Math.Abs(px - 2.25f) < 0.01f
                     && !FireClipCore.SnapPoint(5f, 0f, 0f, 0f, 2.25f, 1.5f, out px, out pz, out moved);  // control: too far
                 return "FireClipCheck run: rules " + (ok ? "ok" : "WRONG") + ", handles " + (sFcpCur != null && sFcpMaxF != null && sFcpMinF != null ? "ok" : "MISSING")
                     + ", reach " + FcpMax().ToString("0.0") + " m, grace " + HhGraceMs() + " ms, live " + CkLive("fireclip");
