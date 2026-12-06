@@ -498,19 +498,46 @@ namespace Ts3Agent
             return r;
         }
 
-        // start_room_fire {max?: 30, call?: true, radius?: 6} (fireclip repro, docs/629): a room of the active household's
-        // home lot fully on fire, so no put-out spot in it can be routed to: the room of the first bed on the lot (else the
-        // room of the first indoor object), every tile of that room within `radius` tiles of the bed, on its level, up to
-        // `max` tiles, each by Fire.CreateFire(lotId, tile) (FireManager.AddFire's spawner). call: the fire department
-        // is asked as a smoke detector asks (Firefighter.Instance.MakeServiceRequest(lot, true, none)).
-        // {clear: true}: every fire of that lot put out (Fire.ExtinguishFire, the firefighter's path) and nothing started,
-        // so the next firing of an A/B job starts from a lot with no fire.
+        // start_room_fire {max?: 30, call?: true, radius?: 6, force?: false} (fireclip repro, docs/629): a room of the active
+        // household's home lot on fire, so no put-out spot in it can be routed to: the room of the first bed whose tile has
+        // not burned yet (a fresh room per firing; else the first bed's room; else the first indoor object's room), every
+        // tile of that room within `radius` tiles of the bed, on its level, up to `max` tiles, each by Fire.CreateFire
+        // (FireManager.AddFire's spawner, with EA's spread test: no burned tile, no non-burning object). force: tiles that
+        // test refuses get a fire too (FireManager.CreateFire + Fire.BurstIntoFlame, as Fire.SpreadFire does), so the whole
+        // room burns, doorway tiles included. call: the fire department is asked as a smoke detector asks
+        // (Firefighter.Instance.MakeServiceRequest(lot, true, none)).
+        // {clear: true}: every fire of that lot put out (Fire.ExtinguishFire, the firefighter's path); nothing started.
+        // {status: true}: fires burning on the lot and in the last room, tiles put out by Sims since the last start
+        // (kFirefighterPutOutFire, sent by every ExtinguishBase put-out), and the rest (burned out or cleared).
+        static int sRfMade, sRfPutOut, sRfRoom = -1;
+        static Sims3.Gameplay.EventSystem.EventListener sRfListener;
+
+        static Sims3.Gameplay.EventSystem.ListenerAction OnRfPutOut(Sims3.Gameplay.EventSystem.Event e)
+        {
+            sRfPutOut++;
+            return Sims3.Gameplay.EventSystem.ListenerAction.Keep;
+        }
+
         static object StartRoomFire(Args a)
         {
             RequireLive();
             Household h = Household.ActiveHousehold;
             Lot lot = h != null ? h.LotHome : null;
             if (lot == null) throw new McpException("start_room_fire needs an active household with a home lot");
+            if (a.Has("status") && a.Bool("status", false))
+            {
+                int burning = 0, inRoom = 0;
+                foreach (Fire f in lot.GetObjects<Fire>())
+                    if (f != null && !f.HasBeenDestroyed) { burning++; if (f.RoomId == sRfRoom) inRoom++; }
+                Dictionary<string, object> rs = Util.Obj();
+                rs["room"] = sRfRoom;
+                rs["started"] = sRfMade;
+                rs["burning"] = burning;
+                rs["burning_in_room"] = inRoom;
+                rs["put_out_by_sims"] = sRfPutOut;
+                rs["burned_out_or_other"] = Math.Max(0, sRfMade - inRoom - sRfPutOut);
+                return rs;
+            }
             if (a.Has("clear") && a.Bool("clear", false))
             {
                 int out_ = 0;
@@ -522,16 +549,31 @@ namespace Ts3Agent
                 return rc;
             }
             int max = a.Has("max") ? (int)a.Double("max") : 30, radius = a.Has("radius") ? (int)a.Double("radius") : 6;
-            GameObject anchor = null;
+            bool force = a.Has("force") && a.Bool("force", false);
+            Sims3.Gameplay.Controllers.FireManager fm = lot.FireManager;
+            GameObject anchor = null, first = null;
             foreach (Sims3.Gameplay.Objects.Beds.Bed b in lot.GetObjects<Sims3.Gameplay.Objects.Beds.Bed>())
-                if (b != null && !b.HasBeenDestroyed && !LotManager.RoomIdIsOutside(b.RoomId)) { anchor = b; break; }
+            {
+                if (b == null || b.HasBeenDestroyed || LotManager.RoomIdIsOutside(b.RoomId)) continue;
+                if (first == null) first = b;
+                LotLocation bl = LotLocation.Invalid;
+                World.GetLotLocationAtFloor(b.Position, ref bl);
+                if (!fm.HasLocationBeenBurned(bl) && !fm.HasFire(bl)) { anchor = b; break; }
+            }
+            if (anchor == null) anchor = first;
             if (anchor == null)
                 foreach (GameObject o in lot.GetObjects<GameObject>())
                     if (o != null && !o.HasBeenDestroyed && !(o is Sim) && !LotManager.RoomIdIsOutside(o.RoomId)) { anchor = o; break; }
             if (anchor == null) throw new McpException("start_room_fire: no indoor room with an object on the home lot");
+            if (sRfListener == null)
+                sRfListener = Sims3.Gameplay.EventSystem.EventTracker.AddListener(Sims3.Gameplay.EventSystem.EventTypeId.kFirefighterPutOutFire, OnRfPutOut);
+            sRfPutOut = 0;
             LotLocation c = LotLocation.Invalid;
             World.GetLotLocationAtFloor(anchor.Position, ref c);
-            int room = anchor.RoomId, made = 0, tiles = 0;
+            int room = anchor.RoomId, made = 0, forced = 0, tiles = 0;
+            FieldInfo fLot = typeof(Fire).GetField("mLotId", BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public);
+            FieldInfo fLoc = typeof(Fire).GetField("mLotLocation", BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public);
+            MethodInfo burst = typeof(Fire).GetMethod("BurstIntoFlame", BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public, null, Type.EmptyTypes, null);
             for (int dx = -radius; dx <= radius && made < max; dx++)
                 for (int dz = -radius; dz <= radius && made < max; dz++)
                 {
@@ -539,8 +581,17 @@ namespace Ts3Agent
                     if (World.GetRoomId(lot.LotId, t) != room) continue;
                     t.mRoom = (short)room;
                     tiles++;
-                    if (Fire.CreateFire(lot.LotId, t) != null) made++;
+                    if (fm.HasFire(t)) continue;
+                    if (Fire.CreateFire(lot.LotId, t) != null) { made++; continue; }
+                    if (!force || fLot == null || fLoc == null || burst == null) continue;
+                    Fire f = fm.CreateFire(lot.LotId, t);  // EA's spread test refused the tile (burned before, a non-burning object)
+                    if (f == null) continue;
+                    fLot.SetValue(f, lot.LotId);
+                    fLoc.SetValue(f, t);
+                    burst.Invoke(f, null);
+                    made++; forced++;
                 }
+            sRfMade = made; sRfRoom = room;
             bool call = !a.Has("call") || a.Bool("call", true);
             if (call && made > 0 && Sims3.Gameplay.Services.Firefighter.Instance != null)
                 Sims3.Gameplay.Services.Firefighter.Instance.MakeServiceRequest(lot, true, ObjectGuid.InvalidObjectGuid);
@@ -550,6 +601,7 @@ namespace Ts3Agent
             r["anchor"] = anchor.GetType().Name;
             r["room_tiles"] = tiles;
             r["fires"] = made;
+            r["forced"] = forced;
             r["fire_department_called"] = call && made > 0;
             return r;
         }

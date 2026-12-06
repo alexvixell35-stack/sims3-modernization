@@ -133,8 +133,11 @@ NaN distance; never seen]; `HangAroundThenExtinguish.Init` reads the `as RouteCl
 ## 5. Proof status and repro
 
 Built from code, not yet run in game. Offline: `node tools/selftest/fireclip/run.ts` (30 rule checks). Agent step
-`start_room_fire {max, radius, call, clear}` (StoryHandlers.cs): every tile of the first bedroom's room on the active home
-lot set on fire (`Fire.CreateFire`), the fire department called as a smoke detector calls it; `clear` puts the lot's fires
-out between firings. Repro `fire-clip` (repros.json) and spool job s2700-fireclip-force (ABBA off/on/on/off, ~13 min,
+`start_room_fire {max, radius, call, force, clear, status}` (StoryHandlers.cs): every tile of a bedroom's room on the active
+home lot set on fire (`Fire.CreateFire`; a bedroom not burned yet, so each firing gets a fresh room), the fire department
+called as a smoke detector calls it. `force`: tiles EA's spread test refuses (burned before, a non-burning object) burn too
+(`FireManager.CreateFire` + `BurstIntoFlame`), so the whole room burns, doorway tiles included (s2700 without it lit 9-10
+of 26 tiles and Sims reached the fires normally). `status`: fires burning, put out by Sims (`kFirefighterPutOutFire`),
+burned out. `clear` puts the lot's fires out between firings. Repro `fire-clip` (repros.json) and spool jobs s2700-fireclip-force / s2701-fireclip-force (force) (ABBA off/on/on/off, ~13 min,
 package built `--on kFireClip,kFireClipHh`). To read: off `cases` > 0 with `would` = cases; on `clip walks` or `normal
 place` > 0, `put out after` > 0, errors 0, snaps rare and counted.

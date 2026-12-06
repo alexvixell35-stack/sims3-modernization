@@ -185749,7 +185749,8 @@
         "args": {
           "max": 30,
           "radius": 6,
-          "call": true
+          "call": true,
+          "force": true
         },
         "waitS": 5,
         "note": "a bedroom fully on fire, fire department called"
@@ -185824,7 +185825,8 @@
         "args": {
           "max": 30,
           "radius": 6,
-          "call": true
+          "call": true,
+          "force": true
         },
         "waitS": 5,
         "note": "a bedroom fully on fire, fire department called"
