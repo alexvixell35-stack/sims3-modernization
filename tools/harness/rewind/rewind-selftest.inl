@@ -362,6 +362,9 @@ static void caseRefusals(const char* exe) {  // states no snapshot is taken in
       t.S.o.allowAudio = true;  // the sound stack also shares memory with the audio service: found as a shared view, left alone
       Result a = snapshot(t.S); a.print();
       CHECK(ok(a) && a.stat("viewsForeign") >= 1 && !a.notes.empty() && t.advancing());
+      bool namedAudiodg = false;  // a holder named audiodg.exe (opened or from the handle table) must make it an audio view: no skip then
+      for (auto& n : a.notes) namedAudiodg |= n.find("audiodg.exe pid") != std::string::npos;
+      CHECK(!namedAudiodg || !t.S.s.audioViews.empty());
       // the holder the tool cannot open is named from the system handle table when it shows object addresses: audiodg.exe,
       // the audio engine. A change there (the engine moving its stream) does not stop the rewind under --allow-audio.
       if (!t.S.s.audioViews.empty()) {

@@ -2368,6 +2368,23 @@ How it differs from the plan above [verified, source]:
   `rewindMaxKeptMB = 4096` in both `bridge.conf` (two BP slots copy about 2 x 448 MB of render targets, §12.4), and without
   `RandomizedLoadingScreens.asi` (not a Bin-state module: the queue refuses to start with it); build of
   farstack-pr-1206 (current main + far stack, has the [Rewind] Park / Offline / PoolPark code).
+- **Run 1 (13:42 UTC, FAIL, harness):** snapshots a and b both passed (bridge slots 1 and 2, 1.9 GB each in the tool,
+  `bridgeSavedKB` 734710 then 1470488: the second slot's copy). The queue hands the world over paused, so both fell on
+  sim minute 20873.4 and the judge failed b as too close. The paused game also gave `[RouteAsync]` 0 jobs. A WishVariety
+  status file (`===== WishVariety status =====`, a player mod's report written as `ScriptError_*.xml`) counted as a new
+  script error. Fixed: the script sets normal speed first, and `known-script-errors.ts` names such files
+  `wishvariety-report` (an exception or stack frame in the file is still judged as one).
+- **Run 2 (13:55 UTC, FAIL, tool):** snapshot a (14.1 s) and b (13.3 s, 72 sim minutes later) passed, with no
+  `threadsStartedDuringCopy`. The rewind to a refused before any change (code 2):
+  `a writable view shared with another process changed since the snapshot and is not put back: 4C920000 (+9000, ...;
+  held by TS3W.exe (the target) x1, audiodg.exe pid 3596 x1)`. The bridge plan had passed (`bridgeRevive` 460,
+  `bridgeRefused` 0). This is the audio engine's buffer, which §23 lets move under `--allow-audio`. But `sectionOwners`
+  classed a view as audio only when audiodg was a holder the tool **cannot open**. On this PC the tool opens audiodg,
+  so the buffer was a plain foreign view, and any sound after the snapshot refused the rewind. The toy hid it: its audio
+  check skipped with "holder not named" while its own note named `audiodg.exe pid 3596`. [verified: selftest log]
+  Fixed: a view is audio when every holder but the target is audiodg.exe, opened or only named, and no holder is unnamed.
+  The toy now fails when a note names audiodg and the view is not audio. Toy `refusals`: the audio path runs
+  (`viewsAudioMoved` 1). Full selftest PASS, 18 cases, 289 checks, no skip.
 
 Before: the server slots (49.3) in the Apex fork with its offline tests, then a game run: one world, two points, rewinds in both
 orders; then two worlds.

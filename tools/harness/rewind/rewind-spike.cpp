@@ -560,13 +560,15 @@ static std::string exeOf(DWORD pid) {
 // Holders of one section: "exe xN" per process, and whether any process but the target (and this tool) holds it. Every
 // handle seen also has its duplicate here, so a section with more than twice the handles seen is also held where the tool
 // cannot look (a protected process such as audiodg): foreign too, named through the system handle table when it shows
-// object addresses. `audio`: the only other holder is audiodg.exe.
+// object addresses. `audio`: every other holder is audiodg.exe, whether the tool could open it or only name it (12-06: on
+// this PC the tool opens audiodg, so the buffer was a plain shared view and a sound played after the snapshot refused).
 static std::string sectionOwners(const std::vector<SecHolder>& all, HANDLE pin, DWORD target, bool& foreign, bool* audio = nullptr) {
   std::map<std::string, int> n;
   std::set<DWORD> opened;
   foreign = false;
   ULONG seen = 0;
-  bool others = false;
+  int others = 0, audiodg = 0;  // handles of processes other than the target and this tool, and those of audiodg.exe
+  bool unnamed = false;
   for (auto& x : all)
     if (CompareObjectHandles_ && CompareObjectHandles_(x.h, pin)) {
       ++seen;
@@ -574,25 +576,24 @@ static std::string sectionOwners(const std::vector<SecHolder>& all, HANDLE pin, 
       if (x.pid == GetCurrentProcessId()) continue;
       n[x.pid == target ? x.exe + " (the target)" : fmt("%s pid %lu", x.exe.c_str(), x.pid)]++;
       foreign |= x.pid != target;
-      others |= x.pid != target;
+      if (x.pid != target) { ++others; audiodg += _stricmp(x.exe.c_str(), "audiodg.exe") == 0; }
     }
   struct { ULONG attr, access, handles, pointers; ULONG rest[10]; } obi{};
   NtQueryObject_(pin, 0, &obi, sizeof obi, nullptr);
-  bool onlyAudiodg = false;
   if (obi.handles > 2 * seen) {
     foreign = true;
-    int named = 0, audiodg = 0;
+    int named = 0;
     for (auto& [pid, c] : objectHolders(pin)) {
       if (opened.count(pid)) continue;
       std::string exe = exeOf(pid);
       n[fmt("%s pid %lu (the tool cannot open it)", exe.c_str(), pid)] += c;
-      named += c;
+      named += c; others += c;
       audiodg += _stricmp(exe.c_str(), "audiodg.exe") == 0 ? c : 0;
     }
-    onlyAudiodg = named && audiodg == named && !others;
+    unnamed = !named;
     if (!named) n[fmt("processes the tool cannot open (%lu handles)", obi.handles - 2 * seen)] = 1;
   }
-  if (audio) *audio = onlyAudiodg;
+  if (audio) *audio = others && audiodg == others && !unnamed;
   std::string out;
   for (auto& [k, c] : n) out += fmt("%s%s x%d", out.empty() ? "" : ", ", k.c_str(), c);
   return out.empty() ? "no other process found" : out;
