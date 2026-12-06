@@ -101,7 +101,7 @@ namespace Ts3Fixes
         static void FaRow(int i, ulong handle, object t, bool rows)
         {
             try { FaRowOf(i, handle, t, rows); }
-            catch (Exception e) { sFaCls[i] = 0; sFaObj[i] = 0; sFaRow[i] = null; sFaTune[i] = 0; FarObjApply.Refused++; FoErr("row class step " + sFaAt, e); }
+            catch (Exception e) { sFaCls[i] = 0; sFaObj[i] = 0; sFaRow[i] = null; sFaTune[i] = 0; FarObjApply.Refused++; FoErr("row class step " + sFaAt, e, t); }
         }
 
         // J4 / J11 / J5 at park, public EA members only. Null = refused (the row ends the park as in FO-4).

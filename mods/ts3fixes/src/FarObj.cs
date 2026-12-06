@@ -65,6 +65,8 @@ namespace Ts3Fixes
         // threw with a count only, so the lots never parked and nothing said why).
         static string sFoErr1;
         static void FoErr(string site, Exception e) { sFoErrors++; if (sFoErr1 == null) sFoErr1 = site + " " + e.GetType().Name; }
+        // 2026-12-05: every row read threw TargetException at step 1 with no hint why; the first error now names the message and the object type
+        static void FoErr(string site, Exception e, object o) { FoErr(site + " (" + e.Message + ") on " + (o == null ? "null" : o.GetType().FullName), e); }
         static FieldInfo sFoSaved, sFoReactions, sFoBrTime;
 
         const int kFp = 5180;

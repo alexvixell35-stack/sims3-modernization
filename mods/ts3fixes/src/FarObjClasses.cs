@@ -244,7 +244,8 @@ namespace Ts3Fixes
         }
 
         // ---- TrashPile, LitterPile (closed form, row 7) ---------------------------------------------------------------
-        // TrashPile: Fresh -> Old in kMinutesToOld (30), Old -> Ancient kMinutesToAncient (90) later, then nothing.
+        // TrashPile: Fresh -> Old in kMinutesToOld, Old -> Ancient kMinutesToAncient later, then nothing. Both [Tunable]: the code's
+        // 30 / 90 are overridden by the game's XML (120 / 480 in the 1205k inputs line); the caller passes the runtime value.
         // LitterPile: one stink effect kMinutesToStartStinkEffect (60) after creation (Age 0 -> 1), nothing else.
         public sealed class TrashRow { public ulong Obj; public long Due = NoDue; public int Age; public bool Litter; }
         public static void EvalTrash(TrashRow r, int ancientMin, ulong lot, long to)
