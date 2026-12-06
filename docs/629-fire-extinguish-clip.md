@@ -141,7 +141,13 @@ EA's spread test refuses (burned before, a non-burning object) burn too (`FireMa
 `doors`: the tile beyond each of the room's doors burns too. `outside`: the household's Sims stand by the mailbox first.
 The reply checks itself (room tiles burning of room tiles, doorway tiles burning, why tiles stayed unlit); `status` gives
 fires burning, put out by Sims (`kFirefighterPutOutFire`), burned out. s2700/s2701 lit only 9-10 of 26 tiles of one room
-and Sims reached the fires normally. `clear` puts the lot's fires out between firings. Repro `fire-clip` (repros.json) and
-spool jobs s2700 / s2701 / s2702-fireclip-force (ABBA off/on/on/off, ~13 min,
+and Sims reached the fires normally. s2702 showed why: the game allows 10 fires on a lot at once (`force` got null from
+FireManager.CreateFire past 10; the player's log also shows exactly 10 fire tiles), so a large room never fills. `pick:
+"smallest"` takes the bed room with the fewest tiles and lights doorway tiles, then a cluster round the bed. s2702 also
+showed a firefighter giving up with no clip walk: the game's radial plan picks one goal nearest the tile, and with the
+tiles round it burning that goal is on fire, which the fire policy refuses. FrPlan now tries places round the tile one by
+one (in reach, on its level, not burning, no wall to it; nearest the Sim first, at most 8 plans) when the game's pick is
+refused, for the normal and the clip steps. `clear` puts the lot's fires out between firings. Repro `fire-clip` (repros.json) and
+spool jobs s2700 to s2703-fireclip-force (ABBA off/on/on/off, ~13 min,
 package built `--on kFireClip,kFireClipHh`). To read: off `cases` > 0 with `would` = cases; on `clip walks` or `normal
 place` > 0, `put out after` > 0, errors 0, snaps rare and counted.

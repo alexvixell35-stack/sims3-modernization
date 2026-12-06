@@ -185752,7 +185752,8 @@
           "call": true,
           "force": true,
           "doors": true,
-          "outside": true
+          "outside": true,
+          "pick": "smallest"
         },
         "waitS": 5,
         "note": "a bedroom fully on fire, fire department called"
@@ -185830,7 +185831,8 @@
           "call": true,
           "force": true,
           "doors": true,
-          "outside": true
+          "outside": true,
+          "pick": "smallest"
         },
         "waitS": 5,
         "note": "a bedroom fully on fire, fire department called"
