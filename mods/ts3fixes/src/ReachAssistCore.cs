@@ -1,3 +1,4 @@
+using System;
 namespace Ts3Fixes
 {
     // What one blocked-target fix needs from the shared mechanism (ReachAssist.cs, docs/626). A small table per task.
@@ -146,6 +147,31 @@ namespace Ts3Fixes
         // Places at a door of the goal's room: the doorway (on the door line) and the tile just outside it, metres along the
         // door's normal away from the goal; only those MinDist..Reach from the goal are tried.
         public static readonly float[] kDoorSteps = { 0f, 0.5f, 1f };
+
+        // The door's outward normal (x, z), away from the goal: the door's forward or its perpendicular, whichever lines up
+        // better with goal -> door (s2414: a door's forward may run along its wall, so places slid along the wall, not out
+        // through the doorway). Null when the door has no facing.
+        public static float[] DoorOut(float fx, float fz, float toDoorX, float toDoorZ)
+        {
+            float l = (float)Math.Sqrt(fx * fx + fz * fz);
+            if (l < 0.001f) return null;
+            fx /= l; fz /= l;
+            float px = -fz, pz = fx;
+            float df = fx * toDoorX + fz * toDoorZ, dp = px * toDoorX + pz * toDoorZ;
+            float[] n = Math.Abs(df) >= Math.Abs(dp) ? new float[] { fx, fz } : new float[] { px, pz };
+            if (n[0] * toDoorX + n[1] * toDoorZ < 0f) { n[0] = -n[0]; n[1] = -n[1]; }
+            return n;
+        }
+
+        // Why a door place is refused (kDoorOk = taken): too near or too far from the goal, a wall past the door.
+        public const int kDoorOk = 0, kDoorNear = 1, kDoorFar = 2, kDoorWall = 3, kDoorLevel = 4;
+        public static int DoorPlace(float flat, float dy, float min, float max, bool wallBetween)
+        {
+            if (flat < min - 0.01f) return kDoorNear;
+            if (flat > max + 0.01f) return kDoorFar;
+            if ((dy < 0f ? -dy : dy) > kMaxDy) return kDoorLevel;
+            return wallBetween ? kDoorWall : kDoorOk;
+        }
 
         // The ring radii: MinDist, then every kNearStep out to Reach (Reach itself last). MinDist 0 starts at kNearStep.
         public static float[] NearRadii(float min, float max)

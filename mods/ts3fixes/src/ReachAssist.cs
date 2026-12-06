@@ -327,24 +327,26 @@ namespace Ts3Fixes
             // the doorways of the goal's room and the tiles just outside them (a door locked against the Sim: none)
             List<Vector3> doorOf = new List<Vector3>(), outOf = new List<Vector3>();
             int doors = 0;
+            string doorWhy = "";
             foreach (CommonDoor dr in lot.GetObjects<CommonDoor>())
             {
                 if (dr == null || dr.HasBeenDestroyed) continue;
                 int[] rc = dr.GetRoomConnections();
                 if (rc == null || rc.Length < 2 || (rc[0] != goalRoom && rc[1] != goalRoom)) continue;
                 if (dr.LockType != CommonDoor.tLock.Anybody && !dr.IsAllowedThrough(sim)) { lockedOut++; continue; }
-                Vector3 dp = dr.Position, f = dr.ForwardVector;
-                f.y = 0f;
-                float fl = f.Length();
-                if (fl < 0.001f) continue;
-                f = f * (1f / fl);
-                if (BuFlat(dp + f, g) < BuFlat(dp - f, g)) f = f * -1f;  // away from the goal
+                Vector3 dp = dr.Position, fw = dr.ForwardVector;
+                float[] n = ReachAssistCore.DoorOut(fw.x, fw.z, dp.x - g.x, dp.z - g.z);
+                if (n == null) continue;
+                Vector3 f = new Vector3(n[0], 0f, n[1]);  // out through the doorway, away from the goal
                 doors++;
                 foreach (float t in ReachAssistCore.kDoorSteps)
                 {
                     Vector3 v = dp + f * t;
                     v.y = g.y;
-                    if (!ReachAssistCore.NearPlaceOk(BuFlat(v, g), 0f, p.MinDist, p.Reach, RaWall(res.LotId, v, g, dp, f, false), false, false)) { other++; continue; }
+                    int why = ReachAssistCore.DoorPlace(BuFlat(v, g), 0f, p.MinDist, p.Reach, RaWall(res.LotId, v, g, dp, f, false));
+                    doorWhy += (doorWhy.Length > 0 ? ", " : "") + t.ToString("0.0") + " m " + (why == ReachAssistCore.kDoorOk ? "ok" : why == ReachAssistCore.kDoorNear ? "near"
+                        : why == ReachAssistCore.kDoorFar ? "far" : why == ReachAssistCore.kDoorWall ? "wall" : "level") + " " + BuFlat(v, g).ToString("0.0");
+                    if (why != ReachAssistCore.kDoorOk) continue;
                     at.Insert(0, v); doorOf.Insert(0, dp); outOf.Insert(0, f);
                 }
             }
@@ -368,7 +370,7 @@ namespace Ts3Fixes
                 res.DoorAt = dAt; res.DoorOut = dOut;
                 return r;
             }
-            res.NearWhy = "places " + at.Count + " (doorway places " + nDoor + " at " + doors + " open doors; behind a wall " + wall + ", locked room " + lockedOut + ", other lot or reach " + other + "), plans failed " + failed;
+            res.NearWhy = "places " + at.Count + " (doorway places " + nDoor + " at " + doors + " open doors [" + doorWhy + "]; ring places behind a wall " + wall + ", locked room " + lockedOut + ", other lot or reach " + other + "), plans failed " + failed;
             return null;
         }
 
