@@ -41,6 +41,7 @@ namespace Ts3Agent
             Dispatcher.Register("story_burst_state", StoryBurstState);
             Dispatcher.Register("social", Social);
             Dispatcher.Register("start_fire", StartFire);
+            Dispatcher.Register("start_room_fire", StartRoomFire);
             Dispatcher.Register("pregnancy_advance", PregnancyAdvance);
             Dispatcher.Register("set_aging", SetAging);
             Dispatcher.Register("world_census", WorldCensus);
@@ -494,6 +495,223 @@ namespace Ts3Agent
             r["lot_id"] = lot != null ? Util.Id(lot.LotId) : null;
             r["smoke_detectors"] = lot != null ? Sims3.Gameplay.Queries.GetObjects<Sims3.Gameplay.Controllers.SmokeDetector>(lot).Length : 0;
             r["x"] = Util.Round(pos.x); r["z"] = Util.Round(pos.z);
+            return r;
+        }
+
+        // start_room_fire {max?: 34, call?: true, radius?: 6, force?: false, doors?: false, outside?: false, pick?: "next"}
+        // (fireclip repro, docs/629): a room of the active household's home lot on fire, so no put-out spot in it can be
+        // routed to. The room: pick "next" = the next indoor bed's room, round robin over rooms with a bed; "smallest" = the
+        // bed room with the fewest tiles (the game allows FireManager.kMaxFiresPerLot fires at once, 10 in s2702 and in the
+        // player's log, so only a small room fills); else the first indoor object's room. Tiles of that room within `radius`
+        // tiles of the bed, on its level: its doorway tiles first, then nearest the bed (a cluster, as an explosion leaves),
+        // up to `max` and the lot cap, each by Fire.CreateFire (FireManager.AddFire's spawner, with EA's spread test). force:
+        // a tile that test refuses (burned before, a non-burning object on it) gets a fire too, as Fire.CreateFire makes one
+        // past the test (FireManager.CreateFire, then Fire.BurstIntoFlame). doors: the tile on the far side of each door of
+        // the room burns too (the player's case: rooms 2 and 4 both burning, every household Sim outside). outside: every household Sim of
+        // the lot stood by the mailbox first (a repro placement, like place_sim). call: the fire department asked as a smoke
+        // detector asks (Firefighter.Instance.MakeServiceRequest(lot, true, none)). The reply checks itself: room tiles with
+        // a fire after lighting, doorway tiles burning (inside / far side), and why tiles stayed unlit.
+        // {clear: true}: every fire of that lot put out (Fire.ExtinguishFire, the firefighter's path); nothing started.
+        // {status: true}: fires burning on the lot and in the last room, room tiles still burning, fires put out by Sims
+        // since the last start (kFirefighterPutOutFire, sent by every ExtinguishBase put-out), the rest burned out.
+        static int sRfMade, sRfPutOut, sRfRoom = -1, sRfPick;
+        static ulong sRfLot;
+        static List<LotLocation> sRfTiles = new List<LotLocation>();
+        static Sims3.Gameplay.EventSystem.EventListener sRfListener;
+
+        static Sims3.Gameplay.EventSystem.ListenerAction OnRfPutOut(Sims3.Gameplay.EventSystem.Event e)
+        {
+            sRfPutOut++;
+            return Sims3.Gameplay.EventSystem.ListenerAction.Keep;
+        }
+
+        static int RfTilesBurning(Sims3.Gameplay.Controllers.FireManager fm, List<LotLocation> tiles)
+        {
+            int n = 0;
+            foreach (LotLocation t in tiles) if (fm.HasFire(t)) n++;
+            return n;
+        }
+
+        static object StartRoomFire(Args a)
+        {
+            RequireLive();
+            Household h = Household.ActiveHousehold;
+            Lot lot = h != null ? h.LotHome : null;
+            if (lot == null) throw new McpException("start_room_fire needs an active household with a home lot");
+            Sims3.Gameplay.Controllers.FireManager fm = lot.FireManager;
+            if (a.Has("status") && a.Bool("status", false))
+            {
+                int burning = 0, inRoom = 0;
+                foreach (Fire f in lot.GetObjects<Fire>())
+                    if (f != null && !f.HasBeenDestroyed) { burning++; if (f.RoomId == sRfRoom) inRoom++; }
+                Dictionary<string, object> rs = Util.Obj();
+                rs["room"] = sRfRoom;
+                rs["started"] = sRfMade;
+                rs["burning"] = burning;
+                rs["burning_in_room"] = inRoom;
+                rs["room_tiles_burning"] = sRfLot == lot.LotId ? RfTilesBurning(fm, sRfTiles) : 0;
+                rs["room_tiles"] = sRfTiles.Count;
+                rs["put_out_by_sims"] = sRfPutOut;
+                rs["burned_out_or_other"] = Math.Max(0, sRfMade - inRoom - sRfPutOut);
+                return rs;
+            }
+            if (a.Has("clear") && a.Bool("clear", false))
+            {
+                int out_ = 0;
+                foreach (Fire f in lot.GetObjects<Fire>())
+                    if (f != null && !f.HasBeenDestroyed) { f.ExtinguishFire(); out_++; }
+                Dictionary<string, object> rc = Util.Obj();
+                rc["lot"] = Util.LotName(lot);
+                rc["fires_put_out"] = out_;
+                return rc;
+            }
+            int max = a.Has("max") ? (int)a.Double("max") : 34, radius = a.Has("radius") ? (int)a.Double("radius") : 6;
+            bool force = a.Has("force") && a.Bool("force", false), doors = a.Has("doors") && a.Bool("doors", false);
+
+            // A fresh room per firing: indoor beds, one per room, round robin.
+            List<GameObject> beds = new List<GameObject>();
+            List<int> bedRooms = new List<int>();
+            foreach (Sims3.Gameplay.Objects.Beds.Bed b in lot.GetObjects<Sims3.Gameplay.Objects.Beds.Bed>())
+            {
+                if (b == null || b.HasBeenDestroyed || LotManager.RoomIdIsOutside(b.RoomId) || bedRooms.Contains(b.RoomId)) continue;
+                beds.Add(b); bedRooms.Add(b.RoomId);
+            }
+            GameObject anchor = beds.Count > 0 ? beds[sRfPick++ % beds.Count] : null;
+            if (beds.Count > 0 && a.Str("pick", "next") == "smallest")
+            {
+                int best = int.MaxValue;
+                foreach (GameObject b in beds)
+                {
+                    LotLocation bl = LotLocation.Invalid;
+                    World.GetLotLocationAtFloor(b.Position, ref bl);
+                    int n = 0;
+                    for (int dx = -radius; dx <= radius; dx++)
+                        for (int dz = -radius; dz <= radius; dz++)
+                            if (World.GetRoomId(lot.LotId, new LotLocation(bl.mX + dx, bl.mZ + dz, bl.mLevel, 0)) == b.RoomId) n++;
+                    if (n < best) { best = n; anchor = b; }
+                }
+            }
+            if (anchor == null)
+                foreach (GameObject o in lot.GetObjects<GameObject>())
+                    if (o != null && !o.HasBeenDestroyed && !(o is Sim) && !LotManager.RoomIdIsOutside(o.RoomId)) { anchor = o; break; }
+            if (anchor == null) throw new McpException("start_room_fire: no indoor room with an object on the home lot");
+
+            int placed = 0;
+            if (a.Has("outside") && a.Bool("outside", false))
+            {
+                GameObject box = null;
+                foreach (GameObject o in lot.GetObjects<GameObject>())
+                    if (o is IMailbox && !o.HasBeenDestroyed) { box = o; break; }
+                if (box != null)
+                    foreach (Sim s in lot.GetSims())
+                    {
+                        if (s == null || s.Household != h || s.HasBeenDestroyed) continue;
+                        Vector3 p = box.Position + box.ForwardVector * 1.5f;
+                        p.x += 0.8f * placed;
+                        p.y = World.GetTerrainHeight(p.x, p.z);
+                        s.InteractionQueue.CancelAllInteractions();
+                        s.SetPosition(p);
+                        placed++;
+                    }
+            }
+
+            if (sRfListener == null)
+                sRfListener = Sims3.Gameplay.EventSystem.EventTracker.AddListener(Sims3.Gameplay.EventSystem.EventTypeId.kFirefighterPutOutFire, OnRfPutOut);
+            sRfPutOut = 0;
+            LotLocation c = LotLocation.Invalid;
+            World.GetLotLocationAtFloor(anchor.Position, ref c);
+            int room = anchor.RoomId;
+
+            // Room tiles, then the doorway tiles: each door of the room, the tile on its room side and on its far side.
+            List<LotLocation> tiles = new List<LotLocation>(), farSide = new List<LotLocation>(), inSide = new List<LotLocation>();
+            for (int dx = -radius; dx <= radius; dx++)
+                for (int dz = -radius; dz <= radius; dz++)
+                {
+                    LotLocation t = new LotLocation(c.mX + dx, c.mZ + dz, c.mLevel, 0);
+                    if (World.GetRoomId(lot.LotId, t) != room) continue;
+                    t.mRoom = (short)room;
+                    tiles.Add(t);
+                }
+            foreach (Door d in lot.GetObjects<Door>())
+            {
+                if (d == null || d.HasBeenDestroyed || d.Level != c.mLevel) continue;
+                for (int side = -1; side <= 1; side += 2)
+                {
+                    LotLocation t = LotLocation.Invalid, o = LotLocation.Invalid;
+                    World.GetLotLocationAtFloor(d.Position + d.ForwardVector * (0.5f * side), ref t);
+                    World.GetLotLocationAtFloor(d.Position - d.ForwardVector * (0.5f * side), ref o);
+                    if (World.GetRoomId(lot.LotId, t) != room || World.GetRoomId(lot.LotId, o) == room) continue;
+                    t.mRoom = (short)room;
+                    o.mRoom = (short)World.GetRoomId(lot.LotId, o);
+                    if (!inSide.Contains(t)) inSide.Add(t);
+                    if (!farSide.Contains(o)) farSide.Add(o);
+                }
+            }
+            List<LotLocation> todo = new List<LotLocation>();
+            foreach (LotLocation t in inSide) todo.Add(t);   // doorway tiles first, so the cap never leaves them out
+            if (doors) foreach (LotLocation t in farSide) todo.Add(t);
+            List<LotLocation> rest = new List<LotLocation>(tiles);
+            rest.Sort(delegate(LotLocation x, LotLocation y)
+            {
+                int ex = (x.mX - c.mX) * (x.mX - c.mX) + (x.mZ - c.mZ) * (x.mZ - c.mZ), ey = (y.mX - c.mX) * (y.mX - c.mX) + (y.mZ - c.mZ) * (y.mZ - c.mZ);
+                return ex.CompareTo(ey);
+            });
+            foreach (LotLocation t in rest) if (!todo.Contains(t)) todo.Add(t);
+
+            FieldInfo fLot = typeof(Fire).GetField("mLotId", BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public);
+            FieldInfo fLoc = typeof(Fire).GetField("mLotLocation", BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public);
+            MethodInfo burst = typeof(Fire).GetMethod("BurstIntoFlame", BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public, null, Type.EmptyTypes, null);
+            int made = 0, forced = 0, had = 0, refused = 0, forceNull = 0, forceErr = 0;
+            string err = null;
+            foreach (LotLocation t in todo)
+            {
+                if (made >= max) break;
+                if (fm.HasFire(t)) { had++; continue; }  // a burning object's fire took the tile already
+                if (Fire.CreateFire(lot.LotId, t) != null) { made++; continue; }
+                if (!force || fLot == null || fLoc == null || burst == null) { refused++; continue; }
+                try
+                {
+                    Fire f = fm.CreateFire(lot.LotId, t);  // EA's spread test refused the tile
+                    if (f == null) { forceNull++; continue; }  // the lot is at the game's fire cap
+                    fLot.SetValue(f, lot.LotId);
+                    fLoc.SetValue(f, t);
+                    burst.Invoke(f, null);
+                    made++; forced++;
+                }
+                catch (Exception e)
+                {
+                    forceErr++;
+                    if (err == null) err = (e.InnerException ?? e).GetType().Name + ": " + (e.InnerException ?? e).Message;
+                }
+            }
+            sRfMade = made; sRfRoom = room; sRfLot = lot.LotId; sRfTiles = tiles;
+            bool call = !a.Has("call") || a.Bool("call", true);
+            if (call && made > 0 && Sims3.Gameplay.Services.Firefighter.Instance != null)
+                Sims3.Gameplay.Services.Firefighter.Instance.MakeServiceRequest(lot, true, ObjectGuid.InvalidObjectGuid);
+            Dictionary<string, object> r = Util.Obj();
+            r["lot"] = Util.LotName(lot);
+            r["room"] = room;
+            r["level"] = (int)c.mLevel;
+            r["anchor"] = anchor.GetType().Name;
+            r["bed_rooms"] = beds.Count;
+            r["room_tiles"] = tiles.Count;
+            r["room_tiles_burning"] = RfTilesBurning(fm, tiles);
+            r["doorway_tiles"] = inSide.Count;
+            r["doorway_burning"] = RfTilesBurning(fm, inSide);
+            r["far_side_tiles"] = farSide.Count;
+            r["far_side_burning"] = RfTilesBurning(fm, farSide);
+            r["fires"] = made;
+            r["forced"] = forced;
+            r["had_fire"] = had;
+            r["refused"] = refused;
+            r["force_null"] = forceNull;
+            r["force_ready"] = fLot != null && fLoc != null && burst != null;
+            r["force_errors"] = forceErr;
+            if (err != null) r["force_error"] = err;
+            r["fires_on_lot"] = fm.FireCount;
+            r["lot_cap_reached"] = forceNull > 0;
+            r["sims_outside"] = placed;
+            r["fire_department_called"] = call && made > 0;
             return r;
         }
 
