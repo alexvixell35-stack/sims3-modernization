@@ -132,6 +132,21 @@ namespace Ts3Fixes
             return flat >= min - 0.01f && flat <= max + 0.01f && h <= kMaxDy && !wallBetween && !(otherRoom && goalRoomLocked);
         }
 
+        // Wall between a place and the goal, doors counted (s2410: every ring place round a Sim in a closet was "behind a
+        // wall", the line through the open door included). direct: a wall on the straight line. Through a door of the goal's
+        // room: the leg from the place to the doorway's outer side and the leg from its inner side to the goal; an unlocked
+        // door portal is no wall, a door locked against the Sim (the player's lock) stays one.
+        public static bool WallBetween(bool direct, bool viaDoor, bool doorLocked, bool outerLegWall, bool innerLegWall)
+        {
+            if (!direct) return false;
+            if (!viaDoor || doorLocked) return true;
+            return outerLegWall || innerLegWall;
+        }
+
+        // Places at a door of the goal's room: the doorway (on the door line) and the tile just outside it, metres along the
+        // door's normal away from the goal; only those MinDist..Reach from the goal are tried.
+        public static readonly float[] kDoorSteps = { 0f, 0.5f, 1f };
+
         // The ring radii: MinDist, then every kNearStep out to Reach (Reach itself last). MinDist 0 starts at kNearStep.
         public static float[] NearRadii(float min, float max)
         {

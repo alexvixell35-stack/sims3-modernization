@@ -63,6 +63,7 @@ namespace Ts3Fixes
             internal Vector3 Goal; internal ulong LotId; internal ReachPolicy Policy; internal string Head = "";
             internal bool OptSet, OptObjects, OptOverride, OptChecks, OptNear;
             internal string NearWhy = "";
+            internal Vector3 DoorAt = Vector3.Invalid, DoorOut = Vector3.Invalid;  // the near spot's door (RaNearRing), outward normal
         }
 
         static readonly Dictionary<ulong, long> sRaCool = new Dictionary<ulong, long>();
@@ -194,7 +195,17 @@ namespace Ts3Fixes
         {
             float flat = BuFlat(at, q.Goal), dy = at.y - q.Goal.y;
             int st = ReachUseCore.Stand(flat, dy, false, reach, ReachAssistCore.kMaxDy);
-            return st != ReachUseCore.kStandOk ? st : ReachUseCore.Stand(flat, dy, RuWall(q.LotId, at, q.Goal), reach, ReachAssistCore.kMaxDy);
+            return st != ReachUseCore.kStandOk ? st : ReachUseCore.Stand(flat, dy, RaWall(q.LotId, at, q.Goal, q.DoorAt, q.DoorOut, false), reach, ReachAssistCore.kMaxDy);
+        }
+
+        // A wall between `at` and the goal, doors counted (ReachAssistCore.WallBetween): door = a door of the goal's room
+        // (Vector3.Invalid: none), outward = its normal away from the goal.
+        static bool RaWall(ulong lotId, Vector3 at, Vector3 goal, Vector3 door, Vector3 outward, bool doorLocked)
+        {
+            bool direct = RuWall(lotId, at, goal);
+            if (!direct || !BuValid(door)) return direct;
+            Vector3 outer = door + outward * 0.4f, inner = door - outward * 0.4f;
+            return ReachAssistCore.WallBetween(true, true, doorLocked, RuWall(lotId, at, outer), RuWall(lotId, inner, goal));
         }
 
         static void RaAnswer(Route r, Vector3 at)
@@ -313,20 +324,51 @@ namespace Ts3Fixes
                     if (!ReachAssistCore.NearPlaceOk(BuFlat(v, g), 0f, p.MinDist, p.Reach, w, o, locked)) { if (w) wall++; else if (o && locked) lockedOut++; else other++; continue; }
                     at.Add(v);
                 }
-            Vector3 from = sim.Position;
-            at.Sort(delegate(Vector3 x, Vector3 y) { return BuFlat(x, from).CompareTo(BuFlat(y, from)); });
-            for (int i = 0; i < at.Count && i < ReachAssistCore.kNearTries; i++)
+            // the doorways of the goal's room and the tiles just outside them (a door locked against the Sim: none)
+            List<Vector3> doorOf = new List<Vector3>(), outOf = new List<Vector3>();
+            int doors = 0;
+            foreach (CommonDoor dr in lot.GetObjects<CommonDoor>())
             {
+                if (dr == null || dr.HasBeenDestroyed) continue;
+                int[] rc = dr.GetRoomConnections();
+                if (rc == null || rc.Length < 2 || (rc[0] != goalRoom && rc[1] != goalRoom)) continue;
+                if (dr.LockType != CommonDoor.tLock.Anybody && !dr.IsAllowedThrough(sim)) { lockedOut++; continue; }
+                Vector3 dp = dr.Position, f = dr.ForwardVector;
+                f.y = 0f;
+                float fl = f.Length();
+                if (fl < 0.001f) continue;
+                f = f * (1f / fl);
+                if (BuFlat(dp + f, g) < BuFlat(dp - f, g)) f = f * -1f;  // away from the goal
+                doors++;
+                foreach (float t in ReachAssistCore.kDoorSteps)
+                {
+                    Vector3 v = dp + f * t;
+                    v.y = g.y;
+                    if (!ReachAssistCore.NearPlaceOk(BuFlat(v, g), 0f, p.MinDist, p.Reach, RaWall(res.LotId, v, g, dp, f, false), false, false)) { other++; continue; }
+                    at.Insert(0, v); doorOf.Insert(0, dp); outOf.Insert(0, f);
+                }
+            }
+            Vector3 from = sim.Position;
+            int nDoor = doorOf.Count;
+            // door places first (nearest to the Sim first among them), then the ring places
+            List<Vector3> ring = at.GetRange(nDoor, at.Count - nDoor);
+            ring.Sort(delegate(Vector3 x, Vector3 y) { return BuFlat(x, from).CompareTo(BuFlat(y, from)); });
+            at.RemoveRange(nDoor, at.Count - nDoor);
+            at.AddRange(ring);
+            for (int i = 0; i < at.Count && i < ReachAssistCore.kNearTries + nDoor; i++)
+            {
+                Vector3 dAt = i < nDoor ? doorOf[i] : Vector3.Invalid, dOut = i < nDoor ? outOf[i] : Vector3.Invalid;
                 Route r = sim.CreateRoute();
                 r.DoRouteFail = false;
                 r.ExecutionFromNonSimTaskIsSafe = safeFromNonSimTask;
                 RoutePlanResult pr = r.PlanToPointRadialRange(at[i], 0f, 0.3f, RouteDistancePreference.PreferNearestToRouteDestination, RouteOrientationPreference.TowardsObject, res.LotId, null);
                 if (!pr.Succeeded() || !BuValid(pr.mDestination)) { failed++; continue; }
                 Vector3 d = pr.mDestination;
-                if (!ReachAssistCore.NearPlaceOk(BuFlat(d, g), d.y - g.y, p.MinDist, p.Reach, RuWall(res.LotId, d, g), World.GetRoomId(d) != goalRoom, locked)) { failed++; continue; }
+                if (!ReachAssistCore.NearPlaceOk(BuFlat(d, g), d.y - g.y, p.MinDist, p.Reach, RaWall(res.LotId, d, g, dAt, dOut, false), World.GetRoomId(d) != goalRoom && !BuValid(dAt), locked)) { failed++; continue; }
+                res.DoorAt = dAt; res.DoorOut = dOut;
                 return r;
             }
-            res.NearWhy = "ring places " + at.Count + " (behind a wall " + wall + ", locked room " + lockedOut + ", other lot or reach " + other + "), plans failed " + failed;
+            res.NearWhy = "places " + at.Count + " (doorway places " + nDoor + " at " + doors + " open doors; behind a wall " + wall + ", locked room " + lockedOut + ", other lot or reach " + other + "), plans failed " + failed;
             return null;
         }
 

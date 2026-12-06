@@ -70,7 +70,10 @@ Near ring (every policy, s2406): the near step asked the planner once per pass (
 its one nearest place, which for a Sim in a closet lies behind the closet's wall; the step kept the case. Now, when that
 fails, places on rings `MinDist..Reach` round the goal (12 per ring, nearest to the Sim first, at most 8 plans) are tried:
 no wall between (a door portal is no wall, as fireclip's place test already counts it), and a place in another room than the
-goal's only when that room is not locked against the Sim. Fire, food, kitchen, carry and the rings all get it.
+goal's only when that room is not locked against the Sim. Fire, food, kitchen, carry and the rings all get it. s2410: every ring place round the
+closet was "behind a wall" (48 of 48): the straight-line wall test counts the closet's door. So the doorways of the goal's
+room (doors not locked against the Sim) and the tiles just outside them come first, and a line through an unlocked door
+counts as no wall when both legs past the door are clear (`ReachAssistCore.WallBetween`, also used for the arrival test).
 
 Counters [8020-8039]: cheer cases, scare cases, ring cases with a Sim as blocker (kept); steps count in ReachAssist's shared
 8000-8019. `ReachMoreCheck run|result`; lines through `reachuse2log`.

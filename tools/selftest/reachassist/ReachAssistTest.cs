@@ -109,6 +109,15 @@ static class ReachAssistTest
         Check(!ReachAssistCore.NearPlaceOk(1.2f, 0f, sc.MinDist, sc.Reach, true, true, false), "behind the closet's solid wall: never");
         Check(!ReachAssistCore.NearPlaceOk(0.5f, 0f, sc.MinDist, sc.Reach, false, true, false) && !ReachAssistCore.NearPlaceOk(2.8f, 0f, sc.MinDist, sc.Reach, false, true, false), "outside the ring: never");
         Check(!ReachAssistCore.NearPlaceOk(1.5f, 1.5f, sc.MinDist, sc.Reach, false, true, false), "another level: never");
+        // doors (s2410: every ring place round the closet was "behind a wall")
+        Check(!ReachAssistCore.WallBetween(true, true, false, false, false), "closet, open door: the place out through the doorway is not behind a wall");
+        Check(ReachAssistCore.WallBetween(true, true, true, false, false), "closet, door locked against the Sim: a wall");
+        Check(ReachAssistCore.WallBetween(true, false, false, false, false), "solid wall, no door: a wall");
+        Check(ReachAssistCore.WallBetween(true, true, false, true, false) && ReachAssistCore.WallBetween(true, true, false, false, true), "a wall on either leg past the door: a wall");
+        Check(!ReachAssistCore.WallBetween(false, false, true, true, true), "no wall on the straight line: none");
+        Check(ReachAssistCore.kDoorSteps[0] == 0f && ReachAssistCore.kDoorSteps[2] == 1f
+            && ReachAssistCore.NearPlaceOk(0.5f + 1f, 0f, sc.MinDist, sc.Reach, ReachAssistCore.WallBetween(true, true, false, false, false), false, false),
+            "closet: the tile just outside the door (1.5 m) is a scare place");
         float[] rr = ReachAssistCore.NearRadii(1f, 2.5f);
         Check(rr.Length == 4 && rr[0] == 1f && rr[3] == 2.5f, "rings 1, 1.5, 2, 2.5 m");
         Check(ReachAssistCore.NearRadii(0f, 1.5f)[0] == 0.5f && ReachAssistCore.NearRadii(0.5f, 4f).Length == 8, "rings from MinDist 0 and for fire");
