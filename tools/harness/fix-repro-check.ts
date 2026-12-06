@@ -27,6 +27,11 @@ const DEADSIM = 'opt-in, Dalexlol leak stress (#40, al342-al358)';
 export const EXEMPT: Record<string, string> = {
   rhimportcache: 'load-time cache during the world-file character import (docs/130): measured by new-game load A/B on Sims University, not a forced live-mode repro',
   rhimportcacheverify: DIAG,
+  alarmquitremove: 'contributor: default off (docs/909 §7): our global alarms removed at world quit, so a starter does not remove a handle of the manager before; checked on a model of the alarm managers (tools/selftest/alarmquit); forced repro pending (two world loads in one process with one more alarm added before the starters)',
+  outfitwaitsavedcache: 'contributor: default off, cost only (docs/909): the same tasks end as outfitwaitsaved, found without the hourly table walk; queue perf-hourly-1205 (natural play, verify arm); forced repro pending (a saved Magic Mirror makeover wait)',
+  outfitwaitsavedcacheverify: 'diagnostic (docs/909): the cached pass also walks and judges the tasks outside its set (docs/909 §8), queue perf-hourly-1205b; nothing to force',
+  hourlyspread: 'contributor: default off, cost only (docs/909): the same hourly passes in the same order, one a tick; queue perf-hourly-1205 (natural play); nothing to force',
+  partnerpullidle: 'contributor: default off, cost only (docs/909): partnerpull looks every second fire while no wait is open; queue perf-hourly-1205 (natural play); forced repro pending with partnerpull (docs/686 §21)',
   lanewaitspot: 'docs/686 §49: stair_trial A/B s716 (docs/871 cases, agent step on post/stairstack-1128, not on main yet); a forced repro needs that step',
   lanewaitspothh: 'household gate of lanewaitspot (docs/686 §49), same stair_trial A/B; rule LaneWaitSpotCore.Decide in tools/selftest/lanewaitspot',
   spotwaitattr: DIAG + ' (log and counters only, docs/641: slow lot-edge check waits split frame-bound / job-bound; read in natural play with ufplansplit)',

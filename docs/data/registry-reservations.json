@@ -11810,6 +11810,15 @@
       "what": "rc1k re-cloud seed off-by-one",
       "at": "2026-12-05T08:40:43.805Z",
       "worktree": "C:\\Users\\<user>\\IdeaProjects\\sims-3-modernization\\.claude\\worktrees\\lane-b-recloud-1205"
+    },
+    {
+      "id": "fixes-5490",
+      "kind": "fixes",
+      "from": 5490,
+      "to": 5501,
+      "by": "alexvixell35-stack",
+      "what": "perf/hourly-partnerpull-1205 (docs/909): outfitwaitsavedcache + verify 5490-5493, hourlyspread 5494-5495, partnerpullidle 5496-5497, alarmquitremove 5498-5499 (docs/909 §7), outfitwaitsavedcacheverify 5500-5501 (docs/909 §8, added 2026-12-05); was 6200-6211 by hand, moved 2026-12-06 out of the maintainer block into the 5320-5519 block given on #841",
+      "at": "2026-12-05T04:00:00.000Z"
     }
   ]
 }

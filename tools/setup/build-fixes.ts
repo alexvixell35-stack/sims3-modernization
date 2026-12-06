@@ -427,6 +427,11 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
     <kFarObjLight value="False" />
     <kFarObjShadow value="False" />
     <kFarObjPulseProbe value="False" />
+    <kAlarmQuitRemove value="False" />
+    <kOutfitWaitSavedCache value="False" />
+    <kOutfitWaitSavedCacheVerify value="False" />
+    <kHourlySpread value="False" />
+    <kPartnerPullIdle value="False" />
     <kDeadRefConvo value="True" />
     <kTakeARiskGuard value="True" />
     <kMiniHomeLot value="True" />
