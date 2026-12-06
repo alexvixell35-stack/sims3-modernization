@@ -66,6 +66,12 @@ Siblings (ast-grep `$R.PlanToPointRadialRange($$$A, new int[1] { Target.RoomId }
 sites): in the logs only `Sim+DeathReaction` (23 failed plans in 4 logs) and `WatchTippablePerformance` (viewlenient's
 performer kind) show; leads, not built.
 
+Near ring (every policy, s2406): the near step asked the planner once per pass (goal's room, then any room) and tested only
+its one nearest place, which for a Sim in a closet lies behind the closet's wall; the step kept the case. Now, when that
+fails, places on rings `MinDist..Reach` round the goal (12 per ring, nearest to the Sim first, at most 8 plans) are tried:
+no wall between (a door portal is no wall, as fireclip's place test already counts it), and a place in another room than the
+goal's only when that room is not locked against the Sim. Fire, food, kitchen, carry and the rings all get it.
+
 Counters [8020-8039]: cheer cases, scare cases, ring cases with a Sim as blocker (kept); steps count in ReachAssist's shared
 8000-8019. `ReachMoreCheck run|result`; lines through `reachuse2log`.
 

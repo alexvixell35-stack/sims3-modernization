@@ -118,6 +118,30 @@ namespace Ts3Fixes
             return snapOk && SnapLimit(p.SnapMax) > 0f ? kSnap : kKeep;
         }
 
+        // The near spot round the goal (step 4, every policy), when the planner's one nearest place fails the stand test (it
+        // is often behind the goal room's own wall): places on rings MinDist..Reach round the goal, kNearAngles each, nearest
+        // to the Sim first, at most kNearTries plans. A place counts when it is within reach on the goal's level, no wall
+        // stands between (a door portal is no wall: the doorway and the tile outside it count) and, in another room than the
+        // goal's, that room is not locked against the Sim (a player's lock stays a wall).
+        public const int kNearAngles = 12, kNearTries = 8;
+        public const float kNearStep = 0.5f;
+
+        public static bool NearPlaceOk(float flat, float dy, float min, float max, bool wallBetween, bool otherRoom, bool goalRoomLocked)
+        {
+            float h = dy < 0f ? -dy : dy;
+            return flat >= min - 0.01f && flat <= max + 0.01f && h <= kMaxDy && !wallBetween && !(otherRoom && goalRoomLocked);
+        }
+
+        // The ring radii: MinDist, then every kNearStep out to Reach (Reach itself last). MinDist 0 starts at kNearStep.
+        public static float[] NearRadii(float min, float max)
+        {
+            System.Collections.Generic.List<float> r = new System.Collections.Generic.List<float>();
+            float a = min > 0f ? min : kNearStep;
+            for (int i = 0; i < 16 && a < max - 0.01f; i++, a += kNearStep) r.Add(a);
+            if (max > 0f) r.Add(max);
+            return r.ToArray();
+        }
+
         // The faded snap: same lot and level, within the snap limit (flat), no wall between, not into a locked room, no Sim there.
         public static bool SnapOk(bool sameLot, float flat, float dy, float snapMax, bool wallBetween, bool lockedRoom, bool simThere)
         {

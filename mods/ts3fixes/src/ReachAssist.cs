@@ -270,6 +270,7 @@ namespace Ts3Fixes
             int stand;
             Route near = p.Reach > 0f ? RuNearPlan(sim, goal, p.MinDist, p.Reach, res.LotId, failed.ExecutionFromNonSimTaskIsSafe, RouteOrientationPreference.TowardsObject,
                 delegate(Vector3 at) { return RaStand(at, res, p.Reach); }, out stand) : null;
+            if (near == null && p.Reach > 0f) near = RaNearRing(sim, res, p, failed.ExecutionFromNonSimTaskIsSafe);
             if (near != null)
             {
                 res.At = near.PlanResult.mDestination;
@@ -288,6 +289,41 @@ namespace Ts3Fixes
             }
             return RaKeep(sim, res, "no repaired goal, no clip walk, no near spot within " + p.Reach.ToString("0.0") + " m, no snap (" + BuFlat(from, goal).ToString("0.0") + " m"
                 + (locked ? ", a locked room" : "") + ")");
+        }
+
+        // Step 4, second try: places on rings round the goal (ReachAssistCore.NearRadii / NearPlaceOk), nearest to the Sim
+        // first; the first normal plan to one of them that ends there wins. Reaches the doorway of a small room whose ring
+        // lies behind its walls (a Sim in a closet), never through a wall or into a room locked against the Sim.
+        static Route RaNearRing(Sim sim, ReachResult res, ReachPolicy p, bool safeFromNonSimTask)
+        {
+            Vector3 g = res.Goal;
+            int goalRoom = World.GetRoomId(g);
+            Lot lot = sim.LotCurrent;
+            bool locked = goalRoom != sim.RoomId && HhDoorLockedAgainst(sim, lot, goalRoom);
+            List<Vector3> at = new List<Vector3>();
+            foreach (float rad in ReachAssistCore.NearRadii(p.MinDist, p.Reach))
+                for (int k = 0; k < ReachAssistCore.kNearAngles; k++)
+                {
+                    double ang = k * 2.0 * Math.PI / ReachAssistCore.kNearAngles;
+                    Vector3 v = new Vector3(g.x + rad * (float)Math.Cos(ang), g.y, g.z + rad * (float)Math.Sin(ang));
+                    if (LotManager.GetLotAtPoint(v) != lot) continue;
+                    if (!ReachAssistCore.NearPlaceOk(BuFlat(v, g), 0f, p.MinDist, p.Reach, RuWall(res.LotId, v, g), World.GetRoomId(v) != goalRoom, locked)) continue;
+                    at.Add(v);
+                }
+            Vector3 from = sim.Position;
+            at.Sort(delegate(Vector3 x, Vector3 y) { return BuFlat(x, from).CompareTo(BuFlat(y, from)); });
+            for (int i = 0; i < at.Count && i < ReachAssistCore.kNearTries; i++)
+            {
+                Route r = sim.CreateRoute();
+                r.DoRouteFail = false;
+                r.ExecutionFromNonSimTaskIsSafe = safeFromNonSimTask;
+                RoutePlanResult pr = r.PlanToPointRadialRange(at[i], 0f, 0.3f, RouteDistancePreference.PreferNearestToRouteDestination, RouteOrientationPreference.TowardsObject, res.LotId, null);
+                if (!pr.Succeeded() || !BuValid(pr.mDestination)) continue;
+                Vector3 d = pr.mDestination;
+                if (!ReachAssistCore.NearPlaceOk(BuFlat(d, g), d.y - g.y, p.MinDist, p.Reach, RuWall(res.LotId, d, g), World.GetRoomId(d) != goalRoom, locked)) continue;
+                return r;
+            }
+            return null;
         }
 
         static ReachResult RaGo(ReachResult res, int step, Route walk, int[] c)

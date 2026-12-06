@@ -101,6 +101,18 @@ static class ReachAssistTest
         Check(!ReachAssistCore.Policy(Fo).SimRing && !ReachAssistCore.Policy(ReachAssistCore.kTaskFire).SimRing, "other tasks: no Sim target");
         Check(!ReachAssistCore.PlanKind(16, true) && !ReachAssistCore.PlanKind(18, false), "a Sim in the way or a locked door: the game's answer");
 
+        // the near ring (step 4, every policy): a Sim in a one-tile closet, the ring behind its walls
+        Check(ReachAssistCore.NearPlaceOk(1.5f, 0f, sc.MinDist, sc.Reach, false, true, false), "closet, open door: the tile outside the doorway counts");
+        Check(ReachAssistCore.NearPlaceOk(1.0f, 0f, 0.5f, 4f, false, true, false), "fire policy: the same doorway place");
+        Check(!ReachAssistCore.NearPlaceOk(1.5f, 0f, sc.MinDist, sc.Reach, false, true, true), "closet locked against the Sim: the doorway stays shut");
+        Check(ReachAssistCore.NearPlaceOk(1.5f, 0f, sc.MinDist, sc.Reach, false, false, true), "inside a locked room the Sim already stands in: counts");
+        Check(!ReachAssistCore.NearPlaceOk(1.2f, 0f, sc.MinDist, sc.Reach, true, true, false), "behind the closet's solid wall: never");
+        Check(!ReachAssistCore.NearPlaceOk(0.5f, 0f, sc.MinDist, sc.Reach, false, true, false) && !ReachAssistCore.NearPlaceOk(2.8f, 0f, sc.MinDist, sc.Reach, false, true, false), "outside the ring: never");
+        Check(!ReachAssistCore.NearPlaceOk(1.5f, 1.5f, sc.MinDist, sc.Reach, false, true, false), "another level: never");
+        float[] rr = ReachAssistCore.NearRadii(1f, 2.5f);
+        Check(rr.Length == 4 && rr[0] == 1f && rr[3] == 2.5f, "rings 1, 1.5, 2, 2.5 m");
+        Check(ReachAssistCore.NearRadii(0f, 1.5f)[0] == 0.5f && ReachAssistCore.NearRadii(0.5f, 4f).Length == 8, "rings from MinDist 0 and for fire");
+
         // hand-over and the early answer
         Check(ReachAssistCore.HandOver(true, HhSharedCore.kGo) && !ReachAssistCore.HandOver(false, HhSharedCore.kGo) && !ReachAssistCore.HandOver(true, HhSharedCore.kExempt), "hand over only failed plans in scope");
         Check(ReachAssistCore.DropExitReason(false, true, false), "kept: the RouteFailed exit reason DoRoute added goes again");
