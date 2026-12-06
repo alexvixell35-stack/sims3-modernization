@@ -311,17 +311,205 @@ Until GC-9 is built, the GC-2 build pins every TIMED object whose alarm is not o
 
 | lane | content | depends | model | estimate | state |
 |---|---|---|---|---|---|
-| GC-1 | `CloudedCore.BehaviourOf` pure classifier + selftest | - | Opus | 45-60 min | building 12-05 |
-| GC-2 | live fact collector (B1-B9 maps per mark), `kCloudedGenericClass` (default off) replaces the allowlist sites of §1 | GC-1 | Sonnet | 1-1.5 h | building 12-05 |
-| GC-3 | M3 lot-local world-event list + M4 statics over every assembly | GC-2 | Sonnet | 30 min | building 12-05 |
+| GC-1 | `CloudedCore.BehaviourOf` pure classifier + selftest | - | Opus | 45-60 min | built 12-05 (`gaps/generic-cloud-1205`, selftest only, no switch yet) |
+| GC-2 | live fact collector (B1-B9 maps per mark), `kCloudedGenericClass` (default off) replaces the allowlist sites of §1 | GC-1 | Sonnet | 1-1.5 h | built 12-05 (`gaps/generic-cloud-1205`, `CloudedGeneric.cs`, build `ts3fixes.generic-cloud-1205`; queue `generic-cloud-1205` not armed) |
+| GC-3 | M3 lot-local world-event list + M4 statics over every assembly | GC-2 | Sonnet | 30 min | built 12-05 with GC-2: M3 list trimmed (I-670-12: ObjectLotUpdate, LotBounds, LotType pin), M4 static refs over every loaded assembly (re-cloud only) |
 | GC-4 | dropped (M2): readers get not-there | - | - | - | - |
 | GC-5 | dropped (M1): replaced by GC-9 | - | - | - | - |
 | GC-6 | M6 offline behaviour scan for S3SA into `clouded-world-scan.ts` | - | Sonnet | 45 min | open |
 | GC-7 | M5 generic re-cloud capture | re-cloud lane | Opus | 3-4 h (design doc first) | open |
 | GC-8 | queue: store census with the switch on (11 worlds) + heavy-CC lot | GC-2..GC-3 | Sonnet | 30 min; 11 runs x 25-40 min | short correctness queue written 12-05 |
-| GC-9 | alarm end or park: §11.2 rules 2-5 per alarm at mark and page-out, generic once-on-return catch-up (random-equal) | GC-2, catch-up | Opus | RE 45 min + 2-3 h | new |
+| GC-9 | alarm end or park: §11.2 rules 2-5 per alarm at mark and page-out, generic once-on-return catch-up (random-equal) | GC-2, catch-up | Opus | RE 45 min + 2-3 h | built 12-05 (`gaps/lane-d-alarms-1205`, §11.6; queue `lane-d-alarms-1205`, not run) |
 | GC-10 | household near/plan check (§11.3) + forget: drop the wish through EA's own removal, opportunity offer check refuses a clouded target lot | GC-2; RE of the wish and opportunity offer paths | Opus | RE 45 min + 2 h | new |
 | GC-11 | NRaas tick-spreading: page-in exposes a lot's objects to bulk walks over several ticks | RE of which event or query NRaas walks on lot load | Opus + Sonnet | RE 45 min + 1-1.5 h | new |
 | GC-12 | NPC car cleanup: NPC on a clouded lot's car gets EA's spawned car; NPC + car removed once off screen (de-sim stub check) | de-sim stub | Sonnet | 1 h | new |
 
 Game runs apart: GC-8 short queue ~3 jobs x 25-40 min; the full 11-world census after GC-9 and GC-10.
+
+### 11.6 GC-2/GC-3 as built (12-05)
+
+Switch `kCloudedGenericClass` (Instantiator, default off; `GnOn()` = `cloudedborn` shortcut and the switch) sets
+`CloudedCore.GenericLift` at each mark. Sites: `CldHookPin` (mark and keep lots) judges every object whose class chain leaves
+the catalogue with `GnJudge` once the hook classifier has no pin of its own (the class-list "unknown scope" disagree line is
+skipped there); `RcObjectsRefusal` judges foreign objects with `Recloud=true` after the usual busy/held checks;
+`RcBuildStatics` scans every loaded assembly (framework assemblies and ones whose types do not load are skipped). `CbKeepKind`
+is unchanged (kept objects stay catalogue only). Facts (`CloudedGeneric.cs`): Sims in `ActorsUsingMe` / `ReferenceList` /
+`RoutingReferenceList`, parent chain and inventory owner (`HouseholdExempt`: household, selected or unknown scope = HOUSEHOLD,
+else BUSY); one walk per sim tick and per mark of every alarm manager (world + lots: ObjectRef and callback target, components
+mapped to their owner), EventTracker listeners (key id, target, delegate target), World static delegates (minus the M3 list);
+instance task fields of non-catalogue levels; static refs (re-cloud). Any reflection failure = UNREADABLE (pin). Log:
+`cloudedgeneric: type=<T> asm=<A> bucket=<B>[ pin=<why>] obj=0x<id>[ recloud]`, the first object per type and up to 200 pinned
+objects per mark. No counters (log lines only). Risks: reading a mod type's statics can run its static constructor (re-cloud
+only); an alarm added between the snapshot and a later lot of the same tick is missed [inferred].
+
+### 11.7 GC-9 as built (2026-12-05, branch `gaps/lane-d-alarms-1205`, no game run)
+
+Switch `kCloudedAlarmPark` (default off; sub-switch of `cloudedcatchup`, so it also needs `kCloudedCatchUp` and `kCloudedBorn`),
+code `CloudedAlarmPark.cs`, pure parts `CloudedCore.ReachOf` / `ReachWalk` / `AlarmRead` / `MonoClassInit` and the `Once` mode
+of `CatchUpRun` (self-test `tools/selftest/cloudedcensus`, 7 new mutants). Ledger docs/51 §671.
+
+- **End or park (mark).** `CloudedGeneric.GnFacts` counts an alarm Local only when its callback target is the object, one of its
+  components or another object on the same lot (never a Sim; `ApTargetLocal`) and, with the switch on, the callback's code
+  reaches nothing outside the lot (`ApReach`). `BehaviourOf` then gives TIMED-LOCAL `pin=false why=park`. "Ending" is EA's own
+  path: a born lot's alarm never exists (the object is made at page-in); a re-clouded object's alarms go with
+  `GameObject.Dispose` (`GameObject.cs:3561-3573`). Rule 3 (an NPC's use in progress) stays BUSY and rule 4 (a Sim target) stays
+  out: both pin, logged, until GC-12's de-sim path ends them.
+- **Reach check (static, per callback method, cached).** First the callbacks read in the decompile (`AlarmRead`, table below),
+  else an IL walk of the callback and the callees it follows (depth 4, 64 methods). Out: a static store; a call into Sims,
+  descriptions, households, `LotManager`, `EventTracker`, `Simulator`, world-wide `Queries` (a query that takes a `Lot` is local),
+  Sim systems, situations, opportunities, careers, services, autonomy, interactions, skills, roles, map tags, UI or
+  `AlarmManager.Global`. Leaves: BCL, `SimIFace`, `GameObject`, `ScriptObject`, `Lot`, the lot's own `AlarmManager`,
+  `RandomUtil`, `SimClock`, `Localization`, components. Anything else is followed. Unreadable IL, an unresolved token or the
+  walk cap = out (fail closed). One line per callback method (the class log):
+  `cloudedalarm: cb=<Type.Method> asm=<assembly> verdict=local|out[ why=<reason>]`. [inferred I-671-1 for the leaf list]
+- **Once catch-up (page-in).** `CxRun` marks a not-replayed alarm of an object on the paged-in lot `Once` when the same check
+  says local. `CatchUpRun` fires it at most once, at its first virtual fire inside the time out, then moves it to vanilla's next
+  fire (a daily alarm keeps its hour). Alarms a once-fire sets are left as EA set them (count from now). Random-equal (Rodney
+  12-05). D3: the GalleryShop daily sale check is an `AddAlarmDay(0:00)` from `OnStartup`, so it is one once-fire when its lot
+  comes back after a midnight passed, if its IL walk says local (the store assembly is not in the local decompile; the live
+  `cloudedalarm` line decides). Catch-up line: `mechanisms=once:<Type.Method>:1,...`.
+- **Household.** Sim owners and Sim targets never park or fire; the catch-up skips the active household's lot and unknown scope
+  (`CxRun`, unchanged); out-reaching callbacks (household funds, notifications) keep the lot loaded.
+
+Catch-up set, read in the Steam 1.67 decompile (method bodies, member names only):
+
+| object | callback | verdict | why |
+|---|---|---|---|
+| `FishTank` | `OnIncreaseDirtiness`, `OnFilthyFishShouldDie`, `OnHungryFishShouldDie`, `OnShouldWoohoo`, `OnShouldPrey`, `OnShouldReturnToSwim` | local, once | own fish and dirt |
+| `FishTank` / `FishBowlBase` | `OnShouldFeedAutonomously` / `StartFeedAutonomouslyBroadcaster` | out | a reaction broadcaster that pushes Sims |
+| `FishBowlBase` | `KillFish` | local, once | own visuals |
+| `ChickenCoopClassic` | `AddEggs` | local, once | own eggs and chicks |
+| `ChickenCoopClassic` | `OnEggGoesPutrid`, `RemoveChicks` | out | notification to the owner, `Household` |
+| `PetFeedingStation` | `AutoFeedAlarmCallback` | out | reads the lot's pets (Sims) |
+| `ConsignmentRegister`, `BotShopRegister` | `OnDailyAlarm` | out | household funds, `EventTracker`, notifications: the lot stays loaded |
+| `BotShopRegister` | `OnMagicHourAlarm` | local, once | own list |
+| `RelicStoreRegister` | `UpdateRegisterItems` | local, once | own stock |
+| `BakeSaleTable` | `UpdateBakedGoodsDemand` | local, once | own demand |
+| `BakeSaleTable` | `ReenableAutonomyAndCleanupAlarm`, `NPCCleanUpAlarmHandler` | out | Sim autonomy and posture, global alarm |
+| `ShoppingPedestal` | `OnSaleCallback`, `EndSaleCallback` | local, once | geometry state, own alarms |
+| `FishingSpot` | `ActivateSpawner`, `DeactivateSpawner` | local, once | own spot and effects |
+| GalleryShop (store assembly) | daily sale check | IL walk at run time | D3: one fire |
+
+Static-constructor guard (coordinator 12-05, GC-3's M4 risk): the re-cloud static scan reads a static field only when its class's
+static constructor has already run (`GnClassInit`: no type initializer, or Mono's vtable `initialized` bit through
+`Type.TypeHandle.Value`, `CloudedCore.MonoClassInit`). A class whose initializer never ran is skipped (its statics hold defaults;
+nothing can store into them without running it first, [inferred I-671-2]); a class whose state cannot be read makes every
+re-cloud static check answer `class init unreadable <Type>` (STATIC-REF, pin).
+### 11.8 Household additions (Rodney 2026-12-05) and lane E build
+
+Rodney's additions to §11.2-§11.3 for household Sims (authoritative, 12-05). Ledger: docs/51 §673.
+
+1. **Never homeless.** A household Sim going home (or anything that needs its home or lot) pages that lot in in time. [V] today:
+   the active household's home and owned properties never cloud (`HouseholdHome`, `HouseholdProperty`), and the live scan
+   (`CbScan`, once a second) pages in every lot a Sim's `LotHome` or queued interaction names (`CldSimRefs` -> `kSimRefers`).
+2. **Route through a clouded lot pages it in** (household scope only). This replaces the 12-04 "household Sims route around
+   clouded lots" rule (docs/370 header, Atlas P1 crossing gate / fog route-around) for household Sims; NPCs keep route-around.
+   Modernization has no route-around code yet (docs/370 P4 `cloudedgate` not built [V: no `cloudedgate` in `mods/` or
+   `native/`]); the shared predicate `CloudedHouseholdCore.RouteAroundApplies(householdScope, planOn)` is what the gate (here
+   or in Atlas) must call, so household Sims (unknown scope = household) are never routed around while the switch is on.
+3. **Camera fly-over pages in.** The camera target within `kCldFarM` (250 m) already pages in (`CameraNear`); the build adds the
+   camera eye (`CameraController.GetPosition`), so a fly-over loads lots under the eye too.
+4. **Memory gate.** Household-related lots stay loaded unless memory is tight; "forget" (cloud) them only under pressure.
+   There is no memory-pressure signal in the clouded code [V: no pressure / largest-free read in `Clouded*.cs`,
+   `Recloud*.cs`]. The existing signals: (a) Compaction's verdict (`compaction.cpp` `CpBigMB`, largest free address-space
+   block under `[Compaction] ThresholdMB`, default 320), answered only while `[Compaction] Enabled` is on (`CpOp` returns 0
+   when off); (b) `[UserDiag] LowSpaceMB` (default 256), log line only. Proposal (not built): a new op in `CpOp` before the
+   mode gate that answers `CpBigMB() < ThresholdMB` with Compaction off too, read at most every 10 s; no answer = not tight
+   (household lots stay). `CloudedHouseholdCore.Verdict` already takes `memTight`.
+
+`CloudedHouseholdCore.Verdict(scopeKnown, near, planned, activeHome, memTight, clouded)`: unknown scope, near, planned or the
+active household's home = hold (page in when already out); far + unplanned + memory fine = hold; far + unplanned + memory
+tight = forget. Main-session decision applied 12-05 (Rodney may override): map tags with the object gone return EA's null;
+the active household's home lot never clouds; born-script saves record which lots hold state (lane E did not build this:
+handoff).
+
+**Built on `gaps/lane-e-household-1205`** (`kCloudedHouseholdPlan`, default off, needs `kCloudedBorn`; `CloudedHousehold.cs`,
+`CloudedHouseholdCore.cs`, selftest `tools/selftest/cloudedhousehold` with 7 mutants):
+- route-through: every household-scope Sim (`IsPlayerSim`) that is routing gives its current route's segments
+  (`Route.GetNumSegments`, `GetSegmentStartPoint/EndPoint` [V, decompiled `Sims3.SimIFace.Route`]); a clouded lot whose corner
+  box (grown 1 m) a segment crosses is must-load (`kSimRefers`). An unreadable route holds every lot within 250 m of the Sim;
+  an unreadable lot box holds the lot.
+- camera eye within 250 m = must-load (`kCameraNear`).
+- GC-12: an NPC description's preferred car no longer pins its lot (`CldVehPicksFill`); a car reserved right now still pins.
+  EA's fallback when the preferred car is gone [V, decompiled `Sim.cs` vehicle pick]: `GameObject.GetObject` returns null,
+  then a motorcycle / bike by trait, the most expensive usable car in the inventory, on the lot, on the home lot, the career
+  car, else null (the caller walks or takes EA's taxi path [I]). The NPC itself is cleared by the existing de-sim stub when it
+  is on or headed to the lot (docs/370 §42); a spawned car left behind with no owner on screen is not yet removed (handoff).
+- ghost (task 3): already built as the identity lane's ghost rule (docs/370 §65.11, `CloudedIdentityUrn.cs`
+  `CiGhostTick`, `kCloudedStableIds`): an NPC urn ghost is cancelled, faded when unseen, and its urn pages out; EA's
+  `ReturnToGraveCleanup` respawns it >= 24 h later at the urn. Born urns never spawn a ghost while out (no urn object) [I].
+
+**Second build (12-05 evening, Rodney: gate = largest free block < 320 MB like Compaction's `CpBigMB`; active home never clouds):**
+- memory gate: `compaction.cpp` op 7 lo `0x20000` (`CpTightOp`, answered before the `g_cpMode` gate, so it works with
+  `[Compaction] Enabled=0`; `ThresholdMB` and the Apex MemoryGuard floor are read with Compaction off too). Pure `CpTight`
+  in the native selftest. Log `compaction: memory gate TIGHT|loose (largest free N MB, threshold T MB)` on change. Managed
+  `HpTight` asks at most every 10 s; no answer (no ts3native, `[UserDiag]` off) = loose. ts3native 0.36.312-hhplan.
+- GC-10 forget (wishes): under a tight gate `RcHouseLots` walks the household without its `DreamsAndPromisesManager` subtrees
+  and walks them apart (`HpWishLots`); a wish-only lot is kept unless `Verdict` says forget (no household Sim within 250 m,
+  not the active home; an unreadable Sim = near). At the re-cloud page-out the unpromised wishes (`mDreamNodes`,
+  `mDisplayedDreamNodes`, subject type Object, `mObject.LotCurrent` = the lot) are collected before `OutBegin` and dropped
+  with EA's `CancelDream` only after the row is written [V, decompiled `DreamsAndPromisesManager.CancelDream`: removes from
+  both lists and fires the wish panel's remove]. Promised wishes are plans: never dropped. Log `clouded-household: forget
+  lot=0x.. wishes=N total=M`. Memory loose: nothing changes (household-reached lots still refuse as before).
+- GC-12 cleanup: EA gives an NPC without a usable car a generated car (`Sim.cs` `GetVehicleForSim`: `CarOwnable` with
+  `GeneratedOwnableForNpc`, `LotHome` = the NPC's home [V]); after use it goes to the driver's inventory unless parked on a
+  community lot (`CarOwnable.Park` [V]). Once a second: an NPC (`UdPlayer` false, not `UdOdd`, unseen, not on the active lot,
+  not within 250 m of the selected Sim) whose home is clouded and who carries a generated car: the car is destroyed and the
+  NPC goes through the de-sim stub's EA fade (`UdFade`). A generated car parked with no driver, home clouded, no live Sim of
+  that home and the camera eye 250 m away is destroyed. Log `clouded-household: npccar ..`.
+- active home never clouds: harness `hhhome` checks the re-cloud decision for it (no page-out).
+- harness `Ts3Fixes.Fixes.HouseholdPlanCheck(op)`: `gate tight|loose|auto`, `hhroute`, `hhcam`, `expect route|cam`, `hhhome`,
+  `status`. Queue `clouded-hhplan-1205` (repro `clouded-hhplan-sv`), dry-run ok, NOT armed.
+
+Still not built (handoff): the opportunity offer check (RE of the offer path first: EA picks target objects from live
+objects, so clouded objects are already never targets; target lots stay listed [I]); the born-script save record (design in
+the handoff: page in only the lots whose script state is held, instead of every born lot).
+
+### 11.9 Re-cloud routes: non-household Sims never block (2026-12-05, set c1205c3, NOT RUN)
+Smoke `sv-smoke-c1205c` (set c1205c2) refused both fixed re-cloud lots of `clouded-born-sv` with "a route ends on or crosses
+the lot" (`PendingRoutes`), so `recloud-in` asked 0 and the spawn step went hollow. The rule ignored scope: any routing Sim held
+the lot. Now (`CloudedRecloud.cs`, under the existing `kCloudedRecloud`, no new switch):
+- `RcFacts` keeps who routes: Sims routing near the lot (`near`), Sims whose route state / queue names the lot (`reach`, per-Sim
+  `RcRouteLots`), Sims whose route walk hit its cap (unreadable = `reach`). Scope by `UdPlayer` (household, selected, no
+  description, exception = household; `HouseholdToo` never lifts it). `PendingRoutes` = a household router exists.
+- Household / unknown router: refused as before; the refusal now names them, e.g. `a route ends on or crosses the lot
+  (household: <name> reach)`.
+- Non-household routers (`RcRouteClear`, after `RecloudDecide` accepts, before the objects check): EA's
+  `InteractionQueue.CancelAllInteractions` (as the de-sim stub's `UdStart`), log `recloud route-cancel lot=.. sim=..
+  route=near|reach scope=npc cancel=ea|none`; the op answers `route cancel in flight N (retry)` and `RcStep` reruns it (the
+  existing 60 s retry window, now for any "in flight"). At the 2 s seen-NPC ceiling a Sim still routing to the lot gets the
+  stub's EA fade (`UdFade`, log `recloud route-fade`); a Sim only routing near it no longer holds the lot. No teleport.
+  Pure rule `RecloudCore.RouteStep` (selftest + 5 mutations, plus 4 wiring mutations).
+- Harness `recloud:<A>,<B>,...`: candidates in order; a candidate refused for a household reason (unknown fact, active
+  household unknown, active lot, home, household property, near a household or selected Sim, a household route) logs
+  `recloud candidate i/n lot=.. refused for a household reason, next ..` and the next is tried; any other answer is the op's
+  answer; all refused = `recloud: REFUSED every candidate (household reasons): ...`. `clouded-born-sv` now passes A and B
+  with three play-flow-paged vacant homes each (from the c1205c smoke log); bp / ip keep their single lots (no list known).
+- Inferred, ledger docs/51 §678: `CancelAllInteractions` ends the Sim's route within a few frames.
+
+### 11.10 Re-cloud: objects with no script proxy page with the lot (2026-12-05, set c1205c4, NOT RUN)
+Smoke `sv-smoke-c1205c` (set c1205c3, log `-1435-ts3native.log`): the route fix held (`route-cancel` lines, then the objects
+check), but both lists stopped at their first candidate: `object 4522001F28A14F00: no script proxy (unknown scope)` on
+`0x6C11001AFEEEF710` and `object 6C11001FE53D1750` on `0x6C11001FE4606BD0`.
+- **What they are** [verified, log arithmetic]: both lots are vanilla world-file content with native-only objects: the mark
+  counted 153 / 278 native objects but 147 / 272 script ids (6 each, no Sim, no fruit), and the born page-in read
+  `objects=153 vanilla=153` / `278=278 census=equal`, so EA's layer load makes them and they are part of the lot as vanilla
+  has it. The `4522` prefix is an ordinary world id range (Asilomar's lot id and its doors carry it), not CC or store content.
+  Their kind is not named yet: the new `recloud native-only ... product=<key>` line logs each one's product key.
+- **Rule (behaviour, GC-2/3)**: "unknown scope" is for Sims, not for script-less objects. `RecloudCore.ProxyKind`: a proxy =
+  judged by its script object as before; a pre-init proxy only = script init pending, refused (`script init pending`); no proxy
+  at all = native-only: no script alarm, listener or reference can hold it (a script reference holds the proxy's target).
+- **Round trip** [verified, static]: EA's per-lot writer `0xC6F520` writes every record from the lot's own vector (docs/370
+  §53.1 W1), a record with no proxy with script index -1 (W4), the same bytes EA's own save writes for it; the page-in is the
+  `+0x24` load that made them at the born page-in. The drop removes each by id with EA's `ScriptObject.Destroy` native pair
+  (`World.RemoveObjectFromObjectManager` + `Simulator.DestroyObject`: `0xD70B80` destroys the world object when the object
+  service has one for the id, docs/361 §5); one a parent's destroy took is a no-op. Checks at runtime: `left=0` after the drop
+  (else FAIL, damaged, as before) and the page-in census (census line `<id>:<no script>`, ids kept) must be equal.
+- **Harness** `recloud:<A>,<B>,...`: the next candidate is tried after ANY refusal (`RecloudCore.NextCandidate`; not on a
+  retry in flight, an out or a FAIL); log `recloud candidate i/n lot=.. refused (<reason>), next ..`; all refused =
+  `recloud: REFUSED every candidate: <reasons>`.
+- Selftest: 10 checks, 5 mutations, 3 wiring checks (each mutation caught). Out line gains `native-only=N`.
+- Inferred, ledger docs/51 §678: `Simulator.DestroyObject` on a proxyless id leaves no script-side state (no handle, nothing
+  queued) and the page-in gives the object no script (census `<no script>` equal).
+
+- Coverage gap for the every-lot-cloudable goal (2026-12-06, open, not fixed): "untagged venue type -> must-load" (kUntaggedVenue, `cloudedborn: pagein ... why=must-load: untagged venue type (counted from objects at world load)`) keeps such lots loaded at world load. Example: Sunset Valley lot 0x090800218A79BDF0 (plants, marked at the mark game, paged in at the born game load); job sv-lane-d-alarms-c1205c stopped at step 22 because its picked lot never clouded (repro catchuppick now skips untagged venues).

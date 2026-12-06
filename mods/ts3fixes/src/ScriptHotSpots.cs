@@ -413,6 +413,9 @@ namespace Ts3Fixes
         {
             public static void GrowHook()
             {
+                List<ulong> pick = sWfLots.GetValue(null) as List<ulong>;
+                if (SwWfSkip(pick)) { if (pick.Count == 0) sWfClear.Invoke(null, null); return; }   // docs/380 S9: born pick skipped, placed at page-in
+                CbWildflowerPick(pick);   // docs/370 §43.6 G6: a born pick pages in first
                 bool task = sWildflowerReady && ShortcutOn("wildflowertask");
                 if (!task && !(sWildflowerReady && ShortcutOn("wildflowerprobe"))) { GrowOrig(); return; }
                 if (sWfWatch == null) sWfWatch = StopWatch.Create(StopWatch.TickStyles.Microseconds); // null when the engine has none

@@ -115,6 +115,14 @@ static void TestUserDiag() {
         UdtLog(buf, sizeof(buf), h);
         assert(strstr(buf, "ts3fixes: chatty: 2\r\n") && !strstr(buf, "chatty: 3") && !strstr(buf, "chatty: 4"));
         assert(strstr(buf, "ts3fixes: chatty lines capped at 2\r\n") && strstr(buf, "ts3fixes: quiet: kept\r\n"));
+        // key table: a session's ~200 prefixes (sv-smoke-c1205c had 184) must not share the overflow bucket's cap,
+        // or a late check line (clouded summary) is dropped
+        g_udPerKey = 1;
+        for (int i = 0; i < 250; i++) { char k[16]; sprintf_s(k, "k%d: x", i); send(k); }
+        send("late check: kept");
+        g_udPerKey = perKey;
+        UdtLog(buf, sizeof(buf), h);
+        assert(strstr(buf, "ts3fixes: late check: kept\r\n") && !strstr(buf, "(overflow keys)"));
         g_udTxtLines = kUdTxtTotal;  // total disk guard
         send("play: past the cap");
         ts3native_ab_arm = 2;

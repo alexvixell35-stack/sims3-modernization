@@ -145,6 +145,17 @@ const LOCAL_ONLY: Record<string, { why: string; needs?: string }> = {
   'tools/selftest/weddingcleanup/run.ts': CSC,
   'tools/selftest/actdelay/run.ts': CSC,
   'tools/selftest/ageupabort/run.ts': CSC,
+  'tools/selftest/cloudedcensus/run.ts': CSC,
+  'tools/selftest/rhlive/run.ts': CSC,
+  'tools/selftest/rhquery/run.ts': CSC,
+  'tools/selftest/maptag/run.ts': CSC,
+  'tools/selftest/rhhousehold/run.ts': CSC,
+  'tools/selftest/unloaddesim/run.ts': CSC,
+  'tools/selftest/cloudedhousehold/run.ts': CSC,
+  'tools/selftest/cloudedhouseboats/run.ts': CSC,
+  'tools/selftest/cloudedidentity/run.ts': CSC,
+  'tools/selftest/recloud/run.ts': CSC,
+  'tools/selftest/savecomplete/run.ts': CSC,
   'tools/selftest/boatgetoutdiag/run.ts': CSC,
   'tools/selftest/reftable/run.ts': { why: 'Windows csc + game ScriptCore.dll', needs: 'game-copy/assemblies/ScriptCore.dll' },
   'tools/selftest/replandefer/run.ts': CSC,
@@ -316,6 +327,7 @@ const TIMEOUT_S: Record<string, number> = {
   'tools/harness/cleanup.ts': 180, // ~16 s alone: temp git repos and worktrees, 61 s under load
   'tools/worktree-clean.ts': 120, // ~5 s alone: temp repo + junctions
   'tools/selftest/deadrefs/run.ts': 180, // csc of DeadRefs + the LC-5..7 cores: ~50 s alone, over 60 s with 4 in parallel
+  'tools/selftest/cloudedcensus/run.ts': 180, // csc of CloudedCensusTest + 3 core sources: ~52 s alone, over 60 s beside a game job (2 selftest-all runs, 2026-12-06); heavy lane, one at a time
 };
 
 // args that run the self-check, or undefined when the script has none
@@ -449,7 +461,11 @@ async function main() {
     console.log(`  ${st.padEnd(7)} ${f} ${a.join(' ')} (${(r.ms / 1000).toFixed(1)} s)`);
     if (st !== 'PASS') console.log(tail(r.out));
   };
-  const heavy = checks.filter(f => TIMEOUT_S[f]);
+  // the rewind toy selftest has wall-clock asserts (settle/gone/steady ms): 62 s instead of ~35 s and a FAIL beside 4 csc builds
+  // (2026-12-06), so it runs alone first, before the lanes start
+  const EXCLUSIVE = ['tools/harness/rewind-smoke.ts'];
+  await pool(checks.filter(f => EXCLUSIVE.includes(f)), 1, check);
+  const heavy = checks.filter(f => TIMEOUT_S[f] && !EXCLUSIVE.includes(f));
   await Promise.all([pool(heavy, 1, check), pool(checks.filter(f => !TIMEOUT_S[f]), 3, check)]);
   const none = sel.filter(f => NO_SELF_CHECK[f]);
   console.log(`self-checks: ${counts.PASS} PASS, ${counts.FAIL} FAIL, ${counts.TIMEOUT} TIMEOUT, ${counts.SKIP} SKIP`);

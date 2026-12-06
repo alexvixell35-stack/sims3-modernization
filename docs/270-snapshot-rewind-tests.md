@@ -253,7 +253,7 @@ is not measured.
   an open device. `--allow-audio` overrides. Toy: `refusals` (real `waveOutOpen`, and the flag). Game fact: `ts3probe.py`
   `ensure_audio_off` only mutes (levels 0, mute 1); dsound.dll, AudioSes.dll and MMDevAPI.dll were mapped in the 11-15 census
   snapshot [verified: read]. Whether sound threads exist then is what smoke job 1 reports.
-- Window system: refused when the GDI or USER object count differs from the snapshot (`--allow-gui` overrides). Toy: `waits`.
+- Window system: refused when a GDI handle or window of the snapshot is gone or retyped, when additions pass the budget, or when the other USER objects count differs (§45; `--allow-gui` overrides). Toy: `gui`.
 - Write-watch allocations: since §15 kept, every page made dirty again after a rewind (a superset for a Boehm-style GC); an unknown importer of GetWriteWatch refuses. Toy: `writewatch`.
 
 ### 8.7 Verification after each rewind (before any thread is resumed)
@@ -1922,6 +1922,256 @@ vs fresh starts (141 s each)" [measured, probe-out/queue/chain-night-1118-4-z1-m
    key); release-defaults-check refuses Rewind.Park/Offline/PoolPark on in a shipped or master ini. The 10 s steady
    thread set stays the general rule. Job key `rewindRequire: "snapshot" | "rewind"` makes a refused snapshot or a
    refused rewind start a FAIL; rewind-ab-smoke-1119 uses it on every job.
+
+## 41. Rewind on the player baseline: Bin state player-rewind (2026-12-05, branch `feature/rewind-player-baseline-1205`, not run in game)
+
+Rodney 12-05: rewind is allowed on his player baseline (Steam 1.67, Apex Radiance 4.3.6 from the Apex Launcher 2.5.5, Modernization
+v0.3.3, S3SS 1.6.3, his mods/CC/settings, windowed 1920x1080; docs/handoff/player-baseline-1205.md), with the patched bridge and a
+patched Apex if needed, as long as his stock Bin comes back after every queue.
+
+- **No patched binary is needed for the bridge** [verified, docs/51 §676]: Apex v4.3.6's `native/remix-bridge` is byte-equal to our
+  fork's rewind pin `bfafc850` (patch 0015 rewind mode is upstream), and the launcher's `d3d9.dll` / `.trex/NvRemixBridge.exe` carry
+  the same rewind strings as our fork pair. Our fork pair (built on v4.1.7) is not used: the player's own pair is the newer build of
+  the same source. Rewind mode is off only because `rewindMode = True` is commented out in both `bridge.conf` copies.
+- **No patched Apex asi for now** [inferred, I-676-4]: `git cherry v4.3.6 bfafc850` lists no fork commit missing upstream. If the
+  smoke's snapshot or rewind is refused on an Apex thread or op, the next step is a fork asi built on v4.3.6, not another version.
+- **Bin state `player-rewind`** = the player Bin + `rewindMode = True` appended to `Bin\bridge.conf` and `Bin\.trex\bridge.conf`.
+  `player-baseline.ts playerRewindOn()` sets it, called by `queue.ts` right after the player record (the queue's own guard, or the
+  record chain.ts made). It refuses (every job starts fresh, the `[Rewind]` ini taken back off the jobs, logged) when there is no
+  record, when the record lacks either conf (an older chain.ts guard: it could not be put back), or when the Bin pair has no rewind
+  mode (`Bridge_Rewind` not in `d3d9.dll` or `.trex/NvRemixBridge.exe`).
+- **Restore guarantee**: `.trex/bridge.conf` joined the guard's Bin configs, so both confs are recorded before the change and put back
+  byte for byte by `restore()` on every existing path: queue end, the queue's exit handler (game closed), `chain.ts` after each
+  queue (also after a stop or crash of the queue child), and the next queue start (a killed record first). With the game still running
+  the record is kept and `node tools/harness/player-baseline.ts restore` puts it back. `turbo-compat.ts restore` also resets both
+  files (MANAGED). `player-baseline.ts check` then shows no `Bin/bridge.conf` difference. Saves, Mods, Options.ini, the Apex / S3SS
+  toml and the windowed 1080p settings are not touched beyond what the job ini already writes.
+- **Default on**: `queue.ts` passes `auto` as the rewind default when the Bin's pair has rewind mode and the conf does not (the
+  player-rewind case); a queue `"rewind": "off"`, `TS3_REWIND`, job `"rewind": false` and every block reason (§30.1) still win, and
+  `REWIND_DEFAULT` (night-plan, the fork states) stays `off`. Fallback to fresh loads is unchanged (§30.1).
+- Dry run: the queue prints `Bin state player-rewind at the start (...)` on its rewind line.
+- **Smoke** `tools/harness/queues/rewind-player-smoke-1205.json` (not armed): two 2-min profile jobs on the staged Baseline-SV with
+  the clouded-integ build of player-baseline-smoke-1205; a has `rewindRequire: snapshot`, b `rewindRequire: rewind` (b FAILs unless
+  `row.start = rewind (N ms)`). Arm (main session, after the branch merges): `node tools/harness/chain.ts start rewind-player-smoke-1205
+  tools/harness/queues/rewind-player-smoke-1205.json`.
+
+## 42. Menu-prefix rewind groups: every clouded repro job of one world rewinds (2026-12-06, branch `feature/rewind-world-groups-1206`, not run in game)
+
+Rodney 12-06: "fix it now so it rewinds for all tests". The clouded lane jobs start at the main menu (`save: "menu"`) and their
+repros load the world themselves, so §30.1 blocked them ("no save to share") and c1205c12 rewound 1 of 27 jobs.
+
+- **Groups** (`queue-rewind.ts` `prefixKey`, `groupCut`; queue.ts `rwKey`, `rwCut`): a `save: "menu"` job with `run.repro` may join a
+  rewind group when its repro has a hard (not `soft`) `picker_play` before any `clouded_sweep` / `delete_scratch`. The key is the
+  §30 start key + the repro steps up to the first `picker_play` (world and first load; a step's `note` is ignored) + `clearUserDirs`.
+  Consecutive jobs with one key form a group (§30.1 rule: >= 2). Per group, the cut = the longest step prefix every member shares that
+  ends right after a hard `picker_play`: 4 (after game 1's Play) when members differ later, 9 (after the born game's Play) when all
+  run the same born game. One group per world and load-time config: splitting a world into deeper sub-groups would add first jobs
+  (no rewind) for a shorter body; more rewinding jobs won.
+- **Run** (queue.ts `rwPrefix`): on a game at the menu (fresh start or a fallback) the job first runs `repro.ts run <id> --no-load
+  --steps 0:<cut>` (the shared prefix; a soft failure fails it), then the snapshot (§30) when a later job of the group follows, then
+  its own steps `--steps <cut>:`. A later job rewinds and runs only `--steps <cut>:`; repro.ts replays the prefix's `dialog_expect`
+  calls first (the rewound agent forgot them). The ts3native.log copy of every group job = start-up + the prefix lines (world loads,
+  born lines) + its own lines (`sess.logOff` moves to the prefix end), as a fresh run would have them.
+- **Files** [inferred: the rewind restores process memory only]: the `clearUserDirs` dirs (the clouded skip lists) are copied at the
+  snapshot (`keepUserDirs` -> `probe-out/queue/rewind-user`) and put back after each rewind (`putBackUserDirs`: changed, removed and
+  added files back to the snapshot's set), so the born state on disk equals the snapshot's. A failed copy drops the snapshot; a failed
+  put-back counts as a failed rewind.
+- **Recovery** (Rodney's rule: an error must not taint later checks): a FAIL in a job's own steps -> the next job rewinds (memory and
+  skip files back); a FAIL in the prefix, a crash, hang or timeout -> the game closes, the next job starts fresh and runs the prefix
+  again with a new snapshot; a refused or failed rewind -> `reloadGame` restarts to the menu (clearUserDirs cleared), the job runs the
+  prefix and takes a new snapshot. 2 failed rewinds in a run still turn rewind off (§30.1); jobs then run prefix + body fresh.
+- **Not grouped**: one-job worlds, a job with its own load-time config (modSet, ini, gameArgs differ), `sweepRewind` jobs (their own
+  per-lot session, §77.2 of docs/370), soak runs.
+- **Queue** `tools/harness/queues/clouded-integ-1205c13.json` = c12's jobs regrouped per world, pinned to the c12 set, plus
+  `sv-smoke-rewind-c1205c13` (the same repro as `sv-smoke-c1205c`, from a rewind, `rewindRequire: rewind`, stopQueueOnFail: the
+  menu-prefix rewind smoke; its born checks must match the first run). Dry run (on the integ line + this branch): preflight ok,
+  **14 of 28 jobs start from a rewind (5 groups)**: Baseline-SV smoke a/b 1, SV 7 of 8 (cut 4), BP 3 of 4 (cut 9), MH 1 of 2 (cut 9),
+  IP 2 of 3 (cut 8). Fresh: DV, MV, LP, ST (one job each), sv-rhaway-sp (modSet), the soak, the 3 sweep jobs.
+- Selftests: `queue-rewind.ts --self-check` (cuts on real step shapes, notes, soft Play, other world, sweep stop, grouping per world,
+  `--steps` parsing; each mutation checked to fail), `queue.ts --self-check` (skip-file keep/put-back round trip).
+- Open: [inferred] rewinding to game 1 (cut 4) and then quitting to the menu and loading again was never run; the c13 smoke pair
+  proves it first.
+- c13 result (2026-12-05, `sv-smoke-c1205c`, first job of the SV group, no rewind yet): after the snapshot (22:56:43) the body's
+  `main_menu` + `load_world Sunset Valley.world` failed at once: ts3native.log `WorldLoadFailed..ctor < ToInWorldState.OnWorldLoadFailed
+  < World.OnWorldLoadFailed` right after `Handlers.LoadWorld`, before the `clouded: born list` line every earlier load printed (c11 same
+  steps: `born list ... lots=46`). The dialog was EA's load-failed dialog, not "Mod Scripts Found" (accepted at 22:51:49 by rule);
+  the prefix `dialog_expect` was replayed (`replay dialog_expect: ok`), and the agent autopilot answers dialogs only in a world, so no
+  dialog handling was lost. Only new variable vs c10-c12 (9 passing smokes): the snapshot (threads suspended 27.9 s, probe agent
+  out and back). Cause of the failed load not named yet [open: snapshot vs probe re-attach vs bridge rewindMode]. A world load after a
+  snapshot is unproven, and every group body reloads. Fail-fast added: a `load_world` until whose `picker_state` answer shows one
+  modal dialog (`modal_title`, agent) for > 60 s fails with that title (repro-loop.ts `modalStuck`), not after 900 s.
+
+## 43. A world load after the snapshot fails: the tool's handle pins (2026-12-06, branch `bugfix/rewind-load-after-snap-1206`, not run in game)
+
+Root cause pass on the c13 `sv-smoke-c1205c` FAIL (§42, last bullet). Static and logs only.
+
+- **Where it fails** [verified, ts3native.log]: the second `Handlers.LoadWorld` task ends, then `WorldLoadFailed..ctor <
+  ToInWorldState.OnWorldLoadFailed < World.OnWorldLoadFailed` (native `WorldEvent.OnWorldLoadFailed` = 8), with no `clouded: born
+  list` line (printed from `ClWhy` at the first lot create, clouded.cpp) and no Apex `[LaunchDiag] World mode` change: the native
+  load failed before the first lot. Apex and bridge logs show no error at 06:56:54 local; the bridge gave its own snapshot up at
+  world teardown (1024 MB kept, `rewindMaxKeptMB`), which only refuses a later rewind.
+- **Only new variables vs the 9 passing smokes** [verified, logs]: the `[Rewind]` ini (Park, PoolPark, Offline, combase and
+  mswsock keepalives) and the snapshot. The ini was on for game 1's load in the same session, which passed, so it does not stop a
+  load by itself [inferred: the reload path is the same native loader].
+- **Mechanism (H1, top)**: `pinHandles` (rewind-spike.cpp) duplicates every game handle into the tool at the snapshot and holds
+  them until the snapshot is dropped (`freeSnap`, only at `rwDrop`), so a rewind can put back handles closed later (§8.4)
+  [verified, source]. A duplicate keeps the kernel file object open with its access and share mode. EA's `CreateFileW` wrapper
+  `0x4DB4C0` passes share mode 0, `FILE_SHARE_READ` or `READ|WRITE`, never `FILE_SHARE_DELETE`, and some opens are read with share
+  0 (`FUN_004db4c0(1,6,1,0)` in the save path) [verified, Ghidra decomp of the Steam exe]. So a file the game had open in world 1,
+  closed at the world quit and opens again at the load with share 0 (or for writing, or deletes and makes again) fails while the
+  pin lives (`ERROR_SHARING_VIOLATION` / delete pending) [inferred: which file is not named yet]. A file-backed Section pin keeps
+  its file object open the same way. The c13 group design needs a world load after the snapshot in every body (and after every
+  rewind: the reinserted handles are the same pinned objects), so all 7 SV body jobs would hit it.
+- **H2 (less likely)**: the probe agent's detach and re-attach around the snapshot. Against it: rewind smoke b (rewind + re-attach)
+  answered every agent call and profiled 2 min; the load request itself reached the game (`Handlers.LoadWorld` ran).
+- **Detector (built)**: tool command `closed` lists the snapshot handles the game closed since (kind, name, access; files and
+  sections first, up to 40) without a freeze; `queue-rewind.ts` `closed()`; `queue.ts` calls it on any non-crash FAIL while a
+  snapshot is held and logs `rewind: handles the game closed since the snapshot (the tool keeps them open): N files, ...` (row
+  `rwClosed`). Toy selftest `files`: 0 before any close, the closed file named after `C_FILE_CLOSE`.
+- **Discriminating test (one job, ~10 min)**: rerun `sv-smoke-c1205c` alone on the c13 set. H1: FAIL again and the `rwClosed` line
+  names a world-load file (a `.world`, `WorldCaches`, `*Cache.package`, a save temp) closed at the quit. Then one more run with the
+  snapshot dropped (tool `quit`) right after it is taken and before the body: PASS confirms the pins. H2: the load fails with
+  the snapshot dropped too.
+- **Fix design (after the detector names the file)**: no file pins for disk files: at the snapshot record the NT name, access,
+  mode (`FileModeInformation`) and position, close the pin; a rewind reopens a closed one by name (share READ|WRITE|DELETE, same
+  access and mode) after the post-snapshot handles are closed, and verify checks type, access and name instead of the object.
+  File-backed Section pins need the same or a refusal. Until then menu-prefix groups whose body loads a world are unsafe.
+- **Fix (built, toy selftest only, not run in game)**: `pinHandles` keeps a disk file (position query OK) by name: NT name
+  (`ObjectNameInformation`), `FileModeInformation` and position are recorded, the pin is closed at once (`filesByName`). The
+  plan treats a handle at the same value with the same type, access and file name as kept (name query that would block: kept,
+  `handlesUnverified`); a closed one is probed with one `NtCreateFile` by name (same access, mode bits 0x3E, share
+  READ|WRITE|DELETE): not found or delete pending refuses before any change ("cannot be reopened by name"), a sharing violation
+  is taken as the target's own later handle and retried after those are closed. The apply reopens it after closing the
+  post-snapshot handles (`filesReopened`), sets the snapshot position, and reinserts it at its value; verify compares the name.
+  Non-disk files (pipes, console), sections (file-backed included: a section pin still holds its file object) and every other
+  kind stay pinned. `closed` adds `held` per line and `closedHeld`; `rwClosed` prints it. Limits: the reopened object is a new
+  one (its share mode is ours, not EA's; a file deleted or replaced after the snapshot refuses or reopens the new file; byte
+  locks are not kept). Toy: file B (`rewind-toy-<pid>-b.bin`, one read handle sharing READ only) closed after the snapshot opens
+  with share 0 for another opener while the snapshot is held; the rewind reopens it at its value and position (`files` case).
+  Exe sha256 `b8fdb09b1cc381bd06d278f82fd9bf8eedb099502a276d3a55efb608a1ffe930` (worktree build, git-ignored output).
+- **Test queue** `rewind-loadsnap-test-1206` (2 jobs: a menu-prefix group needs 2 members): the c13 SV pair
+  `sv-smoke-c1205c` (rewindRequire snapshot; body steps 9-27 = save, `main_menu`, `load_save`) + `sv-smoke-rewind-c1205c13`
+  (rewindRequire rewind) on the c12 set of c13b, Bin state player-rewind. Run from this worktree so its rewind-spike.exe is
+  used (`rewind-smoke.ts` takes the checkout's own build). PASS = no WorldLoadFailed after the snapshot and the rewind job PASSes.
+
+## 45. Window-system objects: exact sets instead of counts (2026-12-06, branch `bugfix/rewind-gui-objects-1206`, not run in game)
+
+- **Seen:** job `sv-smoke-rewind-c1205c13` (snapshot at the main menu, the job before loaded Sunset Valley) refused with
+  `window-system objects changed (GDI 242 -> 410, USER 103 -> 166): they are not rewound` once the bridge cap
+  (`rewindMaxKeptMB` 4096, §41) held. The §36 guard compared counts only.
+- **Why counts are the wrong test:** a rewind puts back process memory, not win32k state. An object made after the snapshot
+  is never named by restored memory: an orphan (a leak). An object of the snapshot that is gone, or whose handle now names
+  another type, is a dead handle in restored memory: that is the danger.
+- **Now** (`guiCheck`, rewind-spike.cpp), per kind:
+  - **GDI, exact set** [inferred, I-685-1]: at the snapshot and at each rewind the tool reads the GDI handle table win32k maps
+    read-only into every GUI process (PEB `GdiSharedHandleTable`, 64-bit PEB +0xF8, else PEB32 +0x94): 0x10000 entries of 24
+    bytes, owner pid at +8 (bit 0 = lock), unique word at +12, type at +14; handle = unique << 16 | index. The set is used
+    only when the entries owned by the target add up to `GetGuiResources(GR_GDIOBJECTS)` exactly (snapshot stat `gdiExact`);
+    otherwise GDI falls back to the count guard (`count guard: the GDI handle table did not add up`).
+  - **USER windows, exact set:** `EnumWindows` + message-only windows (`FindWindowEx(HWND_MESSAGE)`) + `EnumChildWindows`
+    of each, kept when `GetWindowThreadProcessId` names the target; identity = HWND (it carries a reuse counter) + class atom.
+  - **Other USER objects (menus, cursors, icons, hooks, accelerators): count guard.** No cross-process enumeration exists;
+    `USER count - windows` must equal the snapshot's, else refused (`other USER objects a -> b, count guard`).
+  - Refused when a snapshot handle is gone or has another type. Additions are allowed within a budget per process:
+    **2000 GDI, 500 windows** (`Opt.gdiBudget` / `userBudget`, `--gui-budget <gdi> <user>`; the per-process limits are 10000
+    each). The budget is cumulative over the rewinds of one tool session: orphans an earlier rewind left behind still alive
+    count again (`Sess.gdiLeft` / `wndLeft`, taken over when a rewind goes ahead), also after a new snapshot.
+  - Additions are never destroyed: the tool cannot prove an orphan unreferenced (a cached solid brush is reused by gdi32
+    after `DeleteObject`), and GDI/USER handles cannot be closed from another process.
+  - Log per rewind (`notes`): `rewind gui: kept N, added M (budget left B), gone G (GDI, exact set)`, the same for `window`,
+    and `rewind gui: other USER objects a -> b (menus, cursors, icons, hooks: count guard)`; stats `GDIAdded`, `GDIGone`,
+    `windowAdded`, `windowGone`, `gdiDelta`, `userDelta`. `--allow-gui` still skips the whole check.
+- **Kernel-held allocations** [inferred, I-685-2]: allowing additions exposed a second hazard. The toy's first solid brush
+  brings a one-page private RW allocation that `VirtualFreeEx` refuses with error 87, so the rewind failed half way and
+  ended the target (exit 3). The page is not the brush's attribute address (that lies in an older pool), so it cannot be
+  named by handle. The plan now probes every committed region of an allocation made after the snapshot with a protection
+  change to read-only and back (target frozen): a refused change (error 87 on that page) means memory the kernel secured,
+  and the rewind refuses (`allocation %p (+n) made after the snapshot is held by the kernel ...: it cannot be freed`,
+  census kind `kernel-held-alloc`) instead of failing. Until a follow-up leaves such pages alone as part of the orphan,
+  a world load that makes the first solid brush after the snapshot still refuses here.
+- **Toy** (case `gui`, `build.cmd gui`): window + bitmap added after the snapshot rewind (twice: orphans still counted); a
+  snapshot window destroyed and a snapshot bitmap deleted each refuse; budget 0 refuses a window, then a bitmap;
+  `--allow-gui` rewinds; a first solid brush refuses as kernel-held, target alive. Commands `C_GUI_DEL`, `C_GDI_NEW`
+  (`CreateBitmap`, not a solid brush: gdi32 caches deleted solid brushes), `C_GDI_DEL`, `C_BRUSH_NEW`. Case `waits` now
+  rewinds over a window made after the snapshot. Full toy selftest PASS; `node tools/selftest-all.ts` 448 PASS, 0 FAIL.
+  Exe sha256 `9eb791b0a2b0e14f7a5aa31d7e73b3b143164fe68d477d809769380ec4b6a989` (worktree build, git-ignored output).
+- **Next in game:** the c13 pair again; the per-kind notes say which part (GDI gone, windows, other USER count, kernel-held
+  page) remains.
+
+## 46. Snapshot refused: "cannot read region" on a committed read-write region (2026-12-06, branch `bugfix/rewind-tool-access-1206`, not run in game)
+
+- **Seen:** chain clouded-integ-1205c13, job `sv-smoke-c1205c`, menu-prefix snapshot after the shared steps (Bin state
+  player-rewind), 05:20 UTC: `cannot read region 000000007A150000 (+56bf000, protection 4)`, census kind `tool-access`
+  (`probe-out/rewind-refusals.jsonl`). One region of about 87 MB, committed `PAGE_READWRITE`, in a fresh TS3W process
+  (the job restarted the game at 05:14, so no rewind had run in it). Earlier snapshots of the same step on the same player
+  setup worked.
+- **Not eca5ece0b (verified in the code):** of the §43-§45 changes only `gdiHandles`/`windows` and the file-by-name pins
+  run at snapshot time, and all of them run after the memory copy (`snapshot`: copy, then `pinHandles`, then the GUI
+  sets). The kernel-held allocation probe runs only in a rewind plan. The copy loop and `readMem` were unchanged in
+  41eb20ac8..eca5ece0b.
+- **Cause: inferred, not confirmed.** The old copy read each region with one `ReadProcessMemory` call and reported neither
+  the error code nor which page failed, so the log cannot tell a page that does not read (a page that became guard,
+  no-access or decommitted after the map, a view whose backing fails with an in-page error) from a large read that the
+  kernel refused as a whole (resource or quota errors under memory pressure). The target is frozen between the map and the
+  copy, so a layout change would have to come from outside the process (I-686-1). The rewind's restore path already read in
+  8 MB pieces; only the snapshot and verify read whole regions.
+- **Fix:** `readMem` reads page by page when the one-piece read fails, and names the first page that still fails and its
+  error (stats `regionsReadByPage` when that fallback read everything, `regionsUnreadable` when a page still failed). The
+  snapshot then asks VirtualQuery again over the region: pieces that turned guard, no-access or reserved inside the same
+  allocation replace the region (`regionsResplit`) and are read as any region of that kind (guard and no-access with the
+  protection dance, reserved not copied); the rewind restores them like any other region, so the snapshot stays exact.
+  Anything else is still refused, now as `cannot read region ... : page P error E; private|image|mapped allocation A
+  (allocation protection X, file F), the page now state S protection P` (the file for image and mapped views from
+  `GetMappedFileName`; "the map changed beyond the allocation" when the type or allocation changed). The snapshot hash is
+  chained over the copied regions, the way verify computes it, so pieces left uncopied hold no bytes in it. The restore
+  read uses `readMem` too. The refusal text keeps the `cannot read region` prefix, so `rewind-refusals.ts` still files it
+  as `tool-access`.
+- **Toy** (case `access`, `build.cmd access`): a 4-page read-write allocation in the toy; a selftest hook
+  (`testBeforeCopy`) makes page 2 no-access and decommits page 3 between the snapshot's map and its copy. The snapshot
+  succeeds with one re-split and one page-by-page read; pages 1 and 4 written and page 3 recommitted after it, page 2 made
+  read-write: the rewind puts back all 4 (contents, no-access, reserved). Full toy selftest PASS (16 cases);
+  `node tools/selftest-all.ts` 447 PASS, 1 FAIL (`track.ts --self-check`, a TERM timing assert under load; it passes when
+  run alone, no file of this change). Exe sha256 `5452f95c9bb0e6a0f2b714831c9f317dd516660d2ce55fd6d19e4ef7b3947513`
+  (worktree build, git-ignored output).
+- **Next in game:** the same snapshot step again. A pass with `regionsReadByPage` 1 says the one-piece read was the
+  problem; a refusal now names the page, error, allocation type and file, which settles I-686-1.
+
+## 47. Window-system guard in the real game: count-only GDI objects, USER growth allowed (2026-12-06, branch `bugfix/rewind-gui-game-1206`, not run in game)
+
+- **Seen:** chain clouded-integ-1205c13, job `sv-lane-d-alarms-c1205c` (rewind start after the previous job of its group
+  had played), 14:23 PHT. The rewind refused and the job fell back to a fresh start:
+  `window-system objects changed (GDI 242 -> 338, count guard: the GDI handle table did not add up)` and
+  `(USER 103 -> 139, windows 7 -> 7: other USER objects ...)`.
+- **GDI cause (verified on this machine, I-687-1):** §45 trusted the handle table only when the entries owned by the target
+  added up to `GetGuiResources` exactly. A real GUI process never does: a shown, painted window and icons charge the
+  process for GDI objects the table names as public (owner `0x8000xxxx`) or as another process's (dwm, csrss). Measured:
+  of 79 running 64-bit GUI processes 18 added up and 61 named fewer objects than the count (conhost 4 of 10, explorer 123
+  of 169), none named more. An in-process probe: bitmap, DC, brush, pen, region and font each +1 named; show + paint +3
+  unnamed (one entry went to owner `0x80000012`); `CreateIcon` +1 unnamed. The toy passed in §45 because its window is
+  message-only and never paints. WOW64 is not the cause: the 64-bit PEB +0xF8 serves a 32-bit target with the same
+  24-byte layout and owner pid (the toy is x86); the PEB32 +0x94 fallback is null on Windows 11 and was removed.
+- **Now** (`gdiHandles`, `guiCount`, `guiCheck` in rewind-spike.cpp):
+  - **GDI:** the named entries keep the exact set compare of §45 (gone or retyped refused, additions are orphans). The rest,
+    `count - named`, is count-only (snapshot stat `gdiOther`). The walk is refused only when the table cannot be read or
+    names more objects than the count; a table that reads at the snapshot but not at the rewind refuses.
+  - **USER:** windows keep the exact set; the rest (menus, cursors, icons, hooks) is count-only.
+  - **Count-only rule (Rodney 2026-12-06: "allow if more objects, since it's safe anyways"):** growth since the snapshot is
+    allowed; a decrease is refused (`other USER|GDI objects a -> b (count only): fewer than at the snapshot`), because an
+    object of the snapshot may be gone. Growth counts against the kind's budget together with the exact-set additions:
+    **GDI 2000, USER 500** per process (`--gui-budget`), summed over the tool session's rewinds. Within one snapshot the
+    growth is already cumulative (orphans stay alive); the growth the last rewind of a snapshot let through is carried into
+    the budget when a new snapshot is taken (`Sess.gdiCarry` / `userCarry`).
+  - **Residual risk, logged once per rewind:** an object destroyed and made again since the snapshot keeps the count, so a
+    count-only object cannot be told apart (`rewind gui: residual risk: ...`).
+  - Log per rewind: `rewind gui: other GDI|USER objects a -> b, c left by earlier snapshots' rewinds (count only)`, then
+    `rewind gui: kept N, added M + K count-only (budget left B), gone G (GDI|window, exact set)`; stats `GDIOtherGrowth`,
+    `USEROtherGrowth`.
+- **Toy** (case `gui`): new commands `C_ICON_NEW` / `C_ICON_DEL` (`CreateIcon` / `DestroyIcon`: one USER object plus GDI
+  bitmaps the table does not name as the toy's). An icon before the snapshot gives `gdiOther` >= 1 on the x86 toy; a second
+  icon after it rewinds (`USEROtherGrowth`, `GDIOtherGrowth` >= 1); the snapshot icon destroyed refuses (fewer); with USER
+  budget 0 a rewind after a new snapshot refuses on the carried growth alone. Full toy selftest PASS (0 FAIL, run alone; a run next to selftest-all failed one `files` check and `rewind-smoke.ts` both times they shared the machine, each passes alone); `node tools/selftest-all.ts` 447 PASS + `rewind-smoke.ts` PASS alone. Exe sha256 `50f1fdbfeda2e7f1d6074842005ba76c0879708426dd066fb57b8363f4e02907` (worktree build 14:31 PHT, git-ignored output).
+- **Next in game:** a rewind start after a played job again; expect `gdiOther` > 0, no `did not add up` refusal, and the
+  growth notes. A `fewer than at the snapshot` refusal there is a real loss of a snapshot object.
 
 ## Spike on the toy process, first version (2026-11-15, history)
 

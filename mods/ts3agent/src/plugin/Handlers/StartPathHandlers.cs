@@ -87,7 +87,15 @@ namespace Ts3Agent
             r["model_ready"] = m != null && m.IsInitialized;
             r["flow"] = f != null ? f.GetType().Name : null;
             r["flow_state"] = FlowState(f);
-            r["modal"] = UIManager.GetModalWindow() != null;
+            WindowBase modal = UIManager.GetModalWindow();
+            r["modal"] = modal != null;
+            if (modal != null) // modal_title: repro.ts fails a load_world wait on a dialog that stays up (c13 sv-smoke: World.OnWorldLoadFailed waited 900 s)
+            {
+                List<string> texts = new List<string>();
+                CollectTexts(modal, texts, 0);
+                string t = string.Join(" | ", texts.ToArray()).Replace("\r", " ").Replace("\n", " ");
+                r["modal_title"] = modal.GetType().Name + ": " + (t.Length > 160 ? t.Substring(0, 160) : t);
+            }
             r["ui_tasks"] = UIManager.TaskCount;
             r["active_household"] = h != null ? h.Name : null;
             r["live"] = st == "LiveModeState" && h != null;

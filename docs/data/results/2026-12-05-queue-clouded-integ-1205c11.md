@@ -1,0 +1,11 @@
+# Queue clouded-integ-1205c11 2026-12-05
+
+Tool: `tools/harness/queue.ts` (docs/TESTING.md). Times UTC (PHT in brackets). Rows: `probe-out/queue/clouded-integ-1205c11-2026-12-05.jsonl`.
+
+## 2026-12-05T21:21 UTC, build bb41ac16c, jobs sv-smoke-c1205c, ol-timeportal-lastlots-1205-c1205c, bp-publicroom-lastlots-1205-c1205c, sv-rhaway-prosports-c1205c, sv-rhaway-sp-c1205c, mh-lane-d-alarms-c1205c, bp-lane-d-alarms-c1205c, sv-lane-d-alarms-c1205c, sv-recloud-laneb-c1205c, ip-recloud-houseboat-laneb-c1205c, sv-clouded-hhplan-c1205c, hb-unit-recloud-c1205c, hb-unit-recloud-npc-c1205c, bp-clouded-npchome-1205-c1205c, sv-clouded-npchome-1205-c1205c, dv-generic-cloud-1205-c1205c, mv-generic-cloud-1205-c1205c, lp-generic-cloud-1205-c1205c, st-generic-cloud-1205-c1205c, mh-generic-cloud-1205-c1205c, bp-generic-cloud-1205-c1205c, sv-cc-generic-cloud-1205-c1205c, sv-sweep-smoke-c1205c, sv-clouded-sweep-c1205c, bp-clouded-sweep-c1205c
+
+| job | start | min | result | verdict | exit | commit / private / largest free MB (before -> after) | counters changed | note |
+|---|---|---|---|---|---|---|---|---|
+| sv-smoke-c1205c | 21:21 (05:21) | 10.4 | **FAIL** | SOFT FAIL step 27 reflect_call: FAIL: repro step reflect_call answer does not match /cloudedborn: roundtrip listed [1-9][0-9]* equal [1-9][0-9]* differs 0 pending 0/: cloudedborn: roundtrip listed 46 equal 45 differs 1 pending 0 ruled 0 via save 45 pagein 1 row 0 [0x6C11001ADE9027C0 save objects 284/284 census a58d6049/5e69b812 inv 47/47] [cut: full row in the jsonl] | 1 | 1336.3/1244.7/1902.4 -> 2026.5/1983/1452.8 | - | timing: invalid (job FAIL: SOFT FAIL step 27 reflect_call: FAIL: repro step reflect_call answer does not match /cloudedborn: roundtrip listed [1-9]; noise medium; correctness-only tool ProbeSnap.CallSites); build: asi 7d84d5d90bb8 native.clouded-integ-1205c10 ts3native 0.36.312-c1205c10 (log ok) [cut: full row in the jsonl] |
+
+Stopped: sv-smoke-c1205c failed (stopQueueOnFail): SOFT FAIL step 27 reflect_call: FAIL: repro step reflect_call answer does not match /cloudedborn: roundtrip listed [1-9][0-9]* equal [1-9][0-9]* differs 0 pending 0/: cloudedborn: roundtrip listed 46 equal 45 differs 1 pending 0 ruled 0 via save 45 pagein 1 row 0 [0x6C11001ADE9027C0 save objects 284/284 census a58d6049/5e69b812 inv 47/47] | clouded-born-sv: FAIL: 1 soft step failure(s): step 27 re.

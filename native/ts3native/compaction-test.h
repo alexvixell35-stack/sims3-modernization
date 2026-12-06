@@ -56,6 +56,9 @@ static void TestCompaction() {
     assert(!CpOp(0x10000 | 1 << 5 | 2));  // no gain: 0, never a wrapped value
     g_cpMode = 0;
     assert(!CpOp(2) && !CpOp(0x10000));  // off: every op false
+    // memory gate (docs/376 §11.8): strictly under the threshold, Apex lifts it; the op answers with the mode off (a live walk: 0 or 1)
+    assert(CpTight(319, 320, false) && !CpTight(320, 320, false) && CpTight(319, 200, true) && !CpTight(200, 200, false));
+    assert(CpOp(0x20000) <= 1);
     g_cpMode = m0, g_cpRoute = r0, g_cp = c0;
     printf("selftest compaction: ok\n");
 }

@@ -325,3 +325,7 @@ slot_close,ForcedReproHandlers,Live,"none: puts one object on an object's routin
 trigger_battery,TriggerBatteryHandlers,Live,"none: cheap live triggers for ts3fixes fixes that never fired in a test run, each setting up the bug's precondition with EA's API (docs/653)",stress,"NPC couples / Sims of non-active households; the active Sim for the speed triggers",handler,live
 hang_spin,HangStackHandlers,Live,none (TEST-ONLY: a script task freezes the sim thread for sec; docs/885),stress,forced freeze for the [HangStack] capture test only,handler,none
 hang_native,HangStackHandlers,Live,none (TEST-ONLY: a script task loops GC.Collect for sec; docs/885),stress,forced freeze for the [HangStack] capture test only,handler,none
+opp_accept,LotsSpecialHandlers,Live,accepting an adventure / opportunity offered on a vacation (job board or phone),natural,EP World Adventures; the Sim is in the active household; the opportunity is available for that Sim (docs/370 §59.6),handler,live
+opp_state,LotsSpecialHandlers,Any,none (read: the last opp_accept phase and id),harness,,handler,none
+scuba_dive,LotsSpecialHandlers,Live,Go Here to a dive lot then Scuba Dive Here on the buoy,natural,EP Island Paradise; active household Sim; a dive lot with a scuba buoy (docs/370 §59.6),handler + R-HH-4,live
+scuba_state,LotsSpecialHandlers,Any,none (read: Sim on a dive lot; scuba interaction seen),harness,,handler,none

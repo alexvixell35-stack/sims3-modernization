@@ -23,6 +23,7 @@ import { appendFileSync, copyFileSync, existsSync, mkdirSync, mkdtempSync, readd
 import { tmpdir } from 'node:os';
 import { basename, dirname, join, resolve } from 'node:path';
 import { GAME_EXE } from './game-exe.ts';
+import { findOrphans } from './reap-watchers.ts';
 import { CHECKOUT, MAIN_ROOT, QUEUE_DIR, holdOwner, holdText, mayRelease, readOwners, samePath } from './hold.ts';
 import { pending as modsPending, restoreMods, snapshotMods } from './mods-restore.ts';
 
@@ -131,8 +132,8 @@ export function clean(e: Env, c = classify(e.procs())) {
   const lock = join(e.dir, 'main.lock'), age = ageMin(lock);
   if (age >= 0 && (age > 30 || !c.builds.length)) { rmSync(lock, { recursive: true, force: true }); did.push(`removed main.lock (${age.toFixed(0)} min, ${c.builds.length ? 'old' : 'no build running'})`); }
   for (const pid of readOwners(e.dir).keys()) if (!c.alive(pid)) rmSync(join(e.dir, 'owners', String(pid)), { force: true }); // a reused pid must not inherit an owner
-  const orphans = c.tails.filter(t => t.orphan);
-  for (const t of orphans) e.kill(t.pid);
+  const orphans = findOrphans(e.procs());   // reap-watchers.ts: tail/grep/sleep with a dead parent, old queue-log tails
+  for (const pid of orphans) e.kill(pid);
   if (orphans.length) did.push(`killed ${orphans.length} orphan tail watcher(s)`);
   return did;
 }

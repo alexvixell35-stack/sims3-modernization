@@ -11188,6 +11188,15 @@
       "at": "2026-12-02T16:00:00.000Z"
     },
     {
+      "id": "fixes-5230",
+      "kind": "fixes",
+      "from": 5230,
+      "to": 5235,
+      "by": "recloud-1204",
+      "what": "cloudedrecloud (CloudedRecloud.cs, docs/370 §36): re-clouds, page-ins ok, page-ins differ, refused, page files written, page rows paged in; reserved by hand under kCounterSlots 5320 (registry tool range 2006-2011 clashed with ageupswap/outfitwaitpoll, released)",
+      "at": "2026-12-05T00:00:00.000Z"
+    },
+    {
       "id": "doc-365",
       "kind": "doc",
       "from": 365,
@@ -11683,15 +11692,6 @@
       "worktree": "C:\\Users\\<user>\\IdeaProjects\\sims-3-modernization"
     },
     {
-      "id": "fixes-5230",
-      "kind": "fixes",
-      "from": 5230,
-      "to": 5235,
-      "by": "recloud-1204",
-      "what": "cloudedrecloud (CloudedRecloud.cs, docs/370 §21): re-clouds, page-ins ok, page-ins differ, refused, page files written, page rows paged in; reserved by hand under kCounterSlots 5320 (registry tool range 2006-2011 clashed with ageupswap/outfitwaitpoll, released)",
-      "at": "2026-12-05T00:00:00.000Z"
-    },
-    {
       "id": "doc-374",
       "kind": "doc",
       "from": 374,
@@ -11810,6 +11810,86 @@
       "what": "rc1k re-cloud seed off-by-one",
       "at": "2026-12-05T08:40:43.805Z",
       "worktree": "C:\\Users\\<user>\\IdeaProjects\\sims-3-modernization\\.claude\\worktrees\\lane-b-recloud-1205"
+    },
+    {
+      "id": "fixes-6000",
+      "kind": "fixes",
+      "from": 6000,
+      "to": 6002,
+      "by": "lane-b3-houseboat-1205",
+      "what": "houseboat unit re-cloud: unit outs, unit refused, hull rebinds (docs/370 §77.2)",
+      "at": "2026-12-05T08:57:59.616Z",
+      "worktree": "C:\\Users\\<user>\\IdeaProjects\\sims-3-modernization"
+    },
+    {
+      "id": "ledger-675",
+      "kind": "ledger",
+      "from": 675,
+      "to": 675,
+      "by": "lane-b3-houseboat-1205",
+      "what": "houseboat hull Dispose deletes its lot; DeleteHouseboatLot(0) no-op (docs/370 §77.2)",
+      "at": "2026-12-05T09:09:01.052Z",
+      "worktree": "C:\\Users\\<user>\\IdeaProjects\\sims-3-modernization"
+    },
+    {
+      "id": "ledger-676",
+      "kind": "ledger",
+      "from": 676,
+      "to": 676,
+      "by": "rewind-player-1205",
+      "what": "rewind-player-baseline-1205",
+      "at": "2026-12-05T09:42:21.312Z",
+      "worktree": "C:\\Users\\<user>\\IdeaProjects\\sims-3-modernization\\.claude\\worktrees\\rewind-player-1205"
+    },
+    {
+      "id": "ledger-677",
+      "kind": "ledger",
+      "from": 677,
+      "to": 677,
+      "by": "clouded-sweep-rewind-1205",
+      "what": "clouded sweep rewind isolation (docs/370 §77.2)",
+      "at": "2026-12-05T10:22:48.263Z",
+      "worktree": "C:\\Users\\<user>\\IdeaProjects\\sims-3-modernization"
+    },
+    {
+      "id": "doc-377",
+      "kind": "doc",
+      "from": 377,
+      "to": 377,
+      "by": "propagate-1205",
+      "what": "propagate.ts fix propagation",
+      "at": "2026-12-05T10:55:09.197Z",
+      "worktree": "C:\\Users\\<user>\\IdeaProjects\\sims-3-modernization\\.claude\\worktrees\\propagate-1205"
+    },
+    {
+      "id": "fixes-6003",
+      "kind": "fixes",
+      "from": 6003,
+      "to": 6012,
+      "by": "clouded-integ-1205c",
+      "what": "cloudedborn (CloudedBorn.cs, docs/370 P2 + §13): moved off 1952-1961 (clashed with the unpause-watchdog-1202 reservation 1952-1965)",
+      "at": "2026-12-05T11:01:00.564Z",
+      "worktree": "C:\\Users\\<user>\\IdeaProjects\\sims-3-modernization\\.claude\\worktrees\\clouded-integ-1205c"
+    },
+    {
+      "id": "ledger-678",
+      "kind": "ledger",
+      "from": 678,
+      "to": 678,
+      "by": "clouded-integ-1205c3",
+      "what": "recloud route check 376 11.9",
+      "at": "2026-12-05T14:16:07.763Z",
+      "worktree": "C:\\Users\\<user>\\IdeaProjects\\sims-3-modernization"
+    },
+    {
+      "id": "ledger-679",
+      "kind": "ledger",
+      "from": 679,
+      "to": 679,
+      "by": "feature/rewind-world-groups-1206",
+      "what": "rewind menu-prefix groups (docs/270 §42): rewind to game 1 then reload; skip files restored by copy",
+      "at": "2026-12-05T22:25:24.407Z",
+      "worktree": "C:\\Users\\<user>\\IdeaProjects\\sims-3-modernization"
     }
   ]
 }

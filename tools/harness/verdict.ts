@@ -22,6 +22,7 @@ import { execFileSync } from 'node:child_process';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { basename, dirname, join, resolve } from 'node:path';
 import { classify, jsonlRowsChecked } from './run-verdict.ts';
+import { sweepRows } from './clouded-sweep.ts';
 
 const HERE = join(import.meta.dirname, '..', '..');
 const mainRoot = (() => { try { return dirname(execFileSync('git', ['rev-parse', '--path-format=absolute', '--git-common-dir'], { windowsHide: true, cwd: HERE, encoding: 'utf8', timeout: 15000 }).trim()); } catch { return HERE; } })();
@@ -30,7 +31,7 @@ const baseRoots = () => [...new Set([process.env.TS3_REPO, HERE, mainRoot, ...wo
 
 export type Kind = 'PASS' | 'FAIL' | 'HOLLOW' | 'VOID' | 'MISMATCH';
 export type SwitchV = { sw: string; kind: Kind; why: string; unclear?: boolean };
-export type JobVerdict = { queue: string; job: string; kind: Kind; suggest: string; switch: string; why: string; unclear?: boolean; voidErr?: boolean; measuring?: boolean; switches: SwitchV[] };
+export type JobVerdict = { queue: string; job: string; kind: Kind; suggest: string; switch: string; why: string; unclear?: boolean; voidErr?: boolean; measuring?: boolean; switches: SwitchV[]; sweep?: string[] };
 export const SUGGEST: Record<Kind, string> = { PASS: 'suggest ON', FAIL: 'suggest OFF', MISMATCH: 'suggest OFF', HOLLOW: 'RERUN', VOID: 'RERUN' };
 const RANK: Kind[] = ['MISMATCH', 'FAIL', 'HOLLOW', 'VOID', 'PASS'];
 
@@ -224,7 +225,9 @@ export function verdictQueue(name: string, jsonl: string | undefined, qj: any, p
     const def = { ...(byId.get(cur) ?? byId.get(id) ?? {}), id: cur };
     if (r && def.asi === undefined && byId.get(id)?.asi !== undefined) def.asi = byId.get(id).asi;
     if (r) finals.set(cur, r);
-    out.push(judge(name, r, def, r && jsonl ? jobLog(jsonl, name, cur) : undefined));
+    const log = r && jsonl ? jobLog(jsonl, name, cur) : undefined, v = judge(name, r, def, log), sw = log ? sweepRows(log) : [];
+    if (sw.length) v.sweep = sw; // clouded_sweep jobs (clouded-sweep.ts): the per-lot PASS / FAIL / SKIP table
+    out.push(v);
   }
   const shas = new Map<string, Set<string>>(); // one pinned asi path, two shas = rebuilt mid-queue
   for (const r of finals.values()) if (r.asi && r.asiSha) shas.set(String(r.asi), (shas.get(String(r.asi)) ?? new Set()).add(String(r.asiSha)));
@@ -256,6 +259,7 @@ export function render(all: JobVerdict[]): string {
   for (const v of all) {
     out.push(`${v.queue}/${v.job}: ${v.kind} -> ${v.suggest}${v.measuring || v.switches.length > 1 ? '' : ` [${v.switch}]`} ${v.why}`);
     if (v.switches.length > 1) for (const s of v.switches) out.push(`    ${s.sw}: ${s.kind} -> ${SUGGEST[s.kind]}${s.why ? ` (${s.why})` : ''}`);
+    for (const l of v.sweep ?? []) out.push(`    ${l}`);
   }
   out.push(RANK.slice().reverse().map(k => `${all.filter(v => v.kind === k).length} ${k}`).join(', '), `needs agent: ${needsAgent(all) ? 'yes' : 'no'}`);
   return out.join('\n');
@@ -335,6 +339,7 @@ function selfTest() {
     { pass: false, verdict: ['FAIL: hollow repro: x'] }, { pass: false, error: 'asi missing: x (refused before touching the game)' }]) assert.equal(needsAgent([J(r)]), true, JSON.stringify(r));
   assert.match(render([J({ verdict: ['PASS: a'] })]), /needs agent: no$/);
   assert.doesNotMatch(render([J({ verdict: ['PASS: a'] })]), /-> ON\b/); // suggestions only
+  assert.match(render([{ ...J({ verdict: ['summary: clouded-sweep X: lots 1 PASS 1'] }), sweep: ['0x00000000000000FF PASS census=equal'] }]), /\n {4}0x00000000000000FF PASS census=equal\n/); // clouded_sweep per-lot table
   assert.equal(J({ verdict: ['PASS: a'] }, prof({ ab: 'yieldbodies' })).switch, 'yieldbodies');
   assert.deepEqual(parseMd('x/2026-11-29-queue-doorfast-shadow-ip-1129.md'), { date: '2026-11-29', name: 'doorfast-shadow-ip-1129' });
   assert.deepEqual(parseMd('2026-11-29-queue-jit-yb-correct-1129.ea-laptop.md'), { date: '2026-11-29', name: 'jit-yb-correct-1129' });

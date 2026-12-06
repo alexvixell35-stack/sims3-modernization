@@ -704,7 +704,8 @@ static int g_udTxtN;
 static LONG g_udTxtLines;  // all "other" lines this session (disk guard kUdTxtTotal)
 // Other lines: one cap per prefix (text up to the first ':' or 24 chars) so one chatty sender (ufplansplit, callcensus,
 // syncwait) cannot drop every later fix's lines. Fixed table, no allocation; keys past kUdKeyMax share one bucket.
-static const int kUdKeyMax = 64, kUdKeyLen = 24;
+// 512: a clouded session has ~190 prefixes; at 64 the overflow bucket hit its cap and dropped the clouded summary check line.
+static const int kUdKeyMax = 512, kUdKeyLen = 24;
 static const LONG kUdTxtTotal = 50000;
 static LONG g_udPerKey = 400;  // [UserDiag] LinesPerPrefix
 static char g_udKey[kUdKeyMax][kUdKeyLen + 1];

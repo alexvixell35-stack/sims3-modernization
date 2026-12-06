@@ -44,6 +44,15 @@ const what = (b: Build) => b.kind === 'asi' ? `ts3native ${b.version}` : b.kind 
 export const listLine = (b: Build) => `${b.name.padEnd(36)} ${b.kind.padEnd(8)} ${b.sha256.slice(0, 12)} ${what(b)} ${'commit' in b && b.commit || '-'} ${b.created.slice(0, 10)} ${b.note ?? ''}`;
 export function loadDb(path = DB_PATH): Build[] { return existsSync(path) ? JSON.parse(readFileSync(path, 'utf8')).builds : []; }
 export function saveDb(db: Build[], path = DB_PATH) { writeFileSync(path, `{ "builds": [\n${db.map(b => `  ${JSON.stringify(b)}`).join(',\n')}\n] }\n`); }
+// The pinned agent file against docs/data/builds.json: the entry is found by the file's base name (as asi and ini pins), so
+// game-copy/ts3agent.package.<tag> must be registered as ts3agent.package.<tag>. '' = registered and the bytes match;
+// a registered name with other bytes refuses the job; an unregistered file only warns (older queues).
+// (moved from queue.ts: preflight.ts fails a queue on the same check)
+export function agentDbProblem(db: Build[], src: string, sha256: string): { text: string; refuse: boolean } {
+  const name = src.replace(/\\/g, '/').split('/').pop()!, e = db.find(b => b.kind === 'ts3agent' && b.name === name);
+  if (!e) return { text: `not registered in builds.json as ${name}`, refuse: false };
+  return e.sha256 === sha256 ? { text: '', refuse: false } : { text: `is not ${name} of builds.json (sha256 ${sha256.slice(0, 12)}, registered ${e.sha256.slice(0, 12)})`, refuse: true };
+}
 
 // the DLL holds the log line format "ts3native <version> %04d..." (queue.ts staleAsi reads the same string)
 // build tags may mix letters and digits (0.36.283-g5p3: the old '-[a-z]+\d+' shape read none and every job on such a build refused)

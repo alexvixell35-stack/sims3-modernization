@@ -10,7 +10,7 @@
 //     the next op ends (docs/270 §21)
 // Options: --allow-game  --plan-only (no memory copy, rewinds only list what they would do and why they would refuse)
 //   --no-coop (do not require the cooperation block; the caller has paused the target)  --quiesce-ms N  --no-time-fix
-//   --reap-workers  --recreate-views  --no-view-probe  --allow-shared-views  --allow-audio  --allow-gui  --allow-module <name>
+//   --reap-workers  --recreate-views  --no-view-probe  --allow-shared-views  --allow-audio  --allow-gui  --gui-budget <gdi> <user>  --allow-module <name>
 //   --allow-gpu (a Vulkan loader or driver module in the target is otherwise refused: the GPU device is then in this process)
 //   --catch-ms N (time a rewind may spend catching busy threads in their snapshot wait, default 2000; 0 = off; docs/270 §18)
 // Under the RTX Remix bridge (docs/270 §12) the bridge client publishes the cooperation block: the tool sends it the ops
@@ -38,6 +38,8 @@ static const NtQuery5 NtQueryInformationProcess_ = nt<NtQuery5>("NtQueryInformat
 static const NtQuery5 NtQueryInformationThread_ = nt<NtQuery5>("NtQueryInformationThread");
 static const NtQuery5 NtQueryObject_ = nt<NtQuery5>("NtQueryObject");
 static const NtQuery5 NtQuerySection_ = nt<NtQuery5>("NtQuerySection");
+static const auto NtQueryInformationFile_ = nt<LONG (NTAPI*)(HANDLE, IO_STATUS_BLOCK*, PVOID, ULONG, ULONG)>("NtQueryInformationFile");
+static const auto NtCreateFile_ = nt<LONG (NTAPI*)(PHANDLE, ACCESS_MASK, OBJECT_ATTRIBUTES*, IO_STATUS_BLOCK*, PLARGE_INTEGER, ULONG, ULONG, ULONG, ULONG, PVOID, ULONG)>("NtCreateFile");
 static const NtQuery5 NtQueryEvent_ = nt<NtQuery5>("NtQueryEvent");
 static const NtQuery5 NtQuerySemaphore_ = nt<NtQuery5>("NtQuerySemaphore");
 static const NtQuery5 NtQueryMutant_ = nt<NtQuery5>("NtQueryMutant");
@@ -83,6 +85,7 @@ struct Opt {
   bool allowGame = false, coop = true, timeFix = true, reapWorkers = false, recreateViews = false, allowShared = false;
   bool allowAudio = false, allowGui = false, planOnly = false, viewProbe = true;
   DWORD quiesceMs = 5000;
+  long gdiBudget = 2000, userBudget = 500;  // window-system objects made after the snapshot a process may leak, summed over its rewinds (docs/270 §45)
   int retries = 40;
   DWORD catchMs = 2000;  // per rewind: polling single threads until each is back in its snapshot wait (docs/270 §18)
   std::vector<std::string> forbid = {"frida-agent"};                                           // modules that must not be loaded
@@ -184,6 +187,8 @@ struct HRec {  // one handle of the target
   HANDLE pin = nullptr, strong = nullptr;  // our duplicates: same access, and one that can query / map / signal
   std::wstring kind;
   bool disk = false, posOk = false; LONGLONG pos = 0;
+  // disk file not pinned (docs/270 §43): its NT name and mode; a rewind reopens it by name. `open` = that reopen while applied
+  std::wstring path; ULONG mode = 0; mutable HANDLE open = nullptr;
   ULONGLONG secSize = 0; ULONG secAttr = 0;
   LONG syncA = 0, syncB = 0; bool syncOk = false; DWORD owner = 0;  // event state / semaphore count / mutant count + owner
 };
@@ -194,6 +199,7 @@ struct Snap {
   std::vector<Reg> regs; std::vector<TS> threads; std::vector<HRec> handles; std::vector<View> views;
   HANDLE file = INVALID_HANDLE_VALUE, map = nullptr; unsigned char* store = nullptr; size_t bytes = 0; uint64_t hash = 0;
   LONGLONG vAtFreeze = 0; uint32_t tick = 0; DWORD gdi = 0, user = 0;
+  bool gdiExact = false; std::map<DWORD, WORD> gdiSet, wnd;  // GDI handle -> type, window -> class atom (docs/270 §45)
   std::map<ULONG_PTR, ULONG_PTR> ww;  // allocations with write watch: base -> end
   std::map<ULONG_PTR, std::pair<ULONG_PTR, std::string>> foreign;  // views shared with another process: base -> end, description
   std::vector<std::pair<HANDLE, ULONG>> poolMin;  // worker factories held at their thread count: our handle, the minimum to put back (docs/270 §25)
@@ -209,6 +215,8 @@ struct Sess {
   std::map<DWORD, HANDLE> hold;                  // caught threads kept suspended until the next freeze takes them over
   std::set<DWORD> poolStarts;                    // thread-pool worker starts (TppWorkerThread) seen idle
   RewindWorkerPark* tn = nullptr;                // ts3native [Rewind] Park block, mapped here (docs/270 §19)
+  std::set<DWORD> gdiLeft, wndLeft, gdiPend, wndPend;  // window-system objects earlier rewinds left behind (orphans), and this plan's (docs/270 §45)
+  long gdiCarry = 0, userCarry = 0, gdiGrow = 0, userGrow = 0, gdiGrowPend = 0, userGrowPend = 0;  // count-only growth: earlier snapshots' rewinds, this snapshot's last rewind, this plan's (docs/270 §47)
 };
 
 static std::vector<Reg> regions(HANDLE p) {
@@ -252,14 +260,34 @@ static const std::pair<ULONG_PTR, std::string>* foreignAt(const Snap& s, ULONG_P
 }
 static bool copies(const Reg& r) { return r.state == MEM_COMMIT && r.base != 0x7FFE0000 && (r.type != MEM_MAPPED || writable(r.aprot)); }
 
-static bool readMem(HANDLE p, ULONG_PTR base, size_t size, DWORD prot, unsigned char* dst) {
+// On failure, bad and err name the first page that does not read and its error (docs/270 §46).
+static bool readMem(HANDLE p, ULONG_PTR base, size_t size, DWORD prot, unsigned char* dst, ULONG_PTR* bad = nullptr, DWORD* err = nullptr, bool* paged = nullptr) {
   bool dance = (prot & PAGE_GUARD) || (prot & 0xFF) == PAGE_NOACCESS;  // read it without tripping it, then put the protection back
-  DWORD old;
-  if (dance && !VirtualProtectEx(p, (void*)base, size, PAGE_READONLY, &old)) return false;
+  DWORD old, e = 0;
+  ULONG_PTR at = base;
+  if (dance && !VirtualProtectEx(p, (void*)base, size, PAGE_READONLY, &old)) { if (bad) *bad = base; if (err) *err = GetLastError(); return false; }
   SIZE_T got = 0;
   bool ok = ReadProcessMemory(p, (void*)base, dst, size, &got) && got == size;
+  if (!ok) {  // one big read can fail where every page reads: page by page then, so no readable page is lost (docs/270 §46)
+    if (paged) *paged = true;
+    for (ok = true; ok && at < base + size; at += 4096) {
+      SIZE_T n = std::min<SIZE_T>(4096, base + size - at);
+      if (!ReadProcessMemory(p, (void*)at, dst + (at - base), n, &got) || got != n) { e = GetLastError(); if (!e) e = ERROR_PARTIAL_COPY; ok = false; break; }
+    }
+  }
+  if (!ok) { if (bad) *bad = at; if (err) *err = e; }
   if (dance && !VirtualProtectEx(p, (void*)base, size, prot, &old)) return false;
   return ok;
+}
+// The regions inside [base, base+size) as VirtualQuery sees them now, clipped to that range.
+static std::vector<Reg> regionsIn(HANDLE p, ULONG_PTR base, size_t size) {
+  std::vector<Reg> out;
+  MEMORY_BASIC_INFORMATION m;
+  for (ULONG_PTR a = base; a < base + size && VirtualQueryEx(p, (void*)a, &m, sizeof m) == sizeof m; a = (ULONG_PTR)m.BaseAddress + m.RegionSize) {
+    ULONG_PTR e = std::min<ULONG_PTR>(base + size, (ULONG_PTR)m.BaseAddress + m.RegionSize);
+    out.push_back({a, e - a, (ULONG_PTR)m.AllocationBase, m.State, m.Protect, m.AllocationProtect, m.Type, 0, false});
+  }
+  return out;
 }
 
 // Live threads of the target, as handles (NtGetNextThread walks the process's own list: no system-wide snapshot).
@@ -613,6 +641,13 @@ static DWORD WINAPI fileWorker(void* a) {
   FileJob* j = (FileJob*)a;
   for (;;) {
     WaitForSingleObject(j->go, INFINITE);
+    if (j->op == 3) {  // FileModeInformation: synchronous / write-through / no-buffering flags, the reopen's create options
+      IO_STATUS_BLOCK io{}; ULONG m = 0;
+      j->ok = NtQueryInformationFile_ && NtQueryInformationFile_(j->h, &io, &m, sizeof m, 16) >= 0;
+      j->pos = m;
+      SetEvent(j->done);
+      continue;
+    }
     if (j->op == 2) {  // object name (a pipe: \Device\NamedPipe\<name>)
       unsigned char b[1200]{}; UNICODE_STRING* u = (UNICODE_STRING*)b;
       j->ok = NtQueryObject_(j->h, 1, b, sizeof b, nullptr) >= 0;
@@ -671,7 +706,15 @@ static void pinHandles(Sess& S, Snap& s, Result& r) {
         struct { PVOID base; ULONG attr; LARGE_INTEGER size; } sbi{};
         if (h.strong && NtQuerySection_(h.strong, 0, &sbi, sizeof sbi, nullptr) >= 0) { h.secSize = sbi.size.QuadPart; h.secAttr = sbi.attr; }
       }
-      if (h.kind == L"File") { h.disk = h.posOk = fileOp(h.pin, 0, h.pos); r.add("diskFiles", h.disk); }
+      if (h.kind == L"File") {
+        h.disk = h.posOk = fileOp(h.pin, 0, h.pos); r.add("diskFiles", h.disk);
+        // docs/270 §43: a pin keeps the file object open with the game's share mode (EA's 0x4DB4C0 never shares DELETE,
+        // sometimes nothing), so the game's own reopen after a quit-to-menu fails. Keep name and mode, not the object.
+        LONGLONG m = 0; std::wstring n;
+        if (h.disk && fileOp(h.pin, 2, m, &n) && !n.empty() && fileOp(h.pin, 3, m)) {
+          h.path = n; h.mode = (ULONG)m; CloseHandle(h.pin); h.pin = nullptr; r.add("filesByName", 1);
+        }
+      }
       if (sync) { syncState(h); r.add("syncObjects", h.syncOk); }
     } else r.add("handlesNotPinned", 1);
     s.handles.push_back(h);
@@ -705,7 +748,7 @@ static void poolHold(Snap& s, Result& r) {
 }
 static void freeSnap(Snap& s) {
   for (auto& [f, mn] : s.poolMin) { poolSetMin(f, mn); CloseHandle(f); }
-  for (auto& h : s.handles) { if (h.pin) CloseHandle(h.pin); if (h.strong) CloseHandle(h.strong); }
+  for (auto& h : s.handles) { if (h.pin) CloseHandle(h.pin); if (h.strong) CloseHandle(h.strong); if (h.open) CloseHandle(h.open); }
   if (s.store) UnmapViewOfFile(s.store);
   if (s.map) CloseHandle(s.map);
   if (s.file != INVALID_HANDLE_VALUE) CloseHandle(s.file);
@@ -1127,6 +1170,94 @@ static void wwProbe(Sess& S, Result& r) {
     }
 }
 
+// ---------------------------------------------------------------- window-system objects (docs/270 §45)
+// A rewind puts back memory, not win32k state. Objects made after the snapshot are orphans (restored memory never names
+// them): a leak, fine within a budget. An object of the snapshot that is gone or another type now is a dead handle in
+// restored memory: refused.
+// GDI: the handle table win32k maps read-only into every GUI process (PEB GdiSharedHandleTable): 0x10000 entries of 24
+// bytes {kernel address, owner pid | lock bit, unique, type, flags, user address}; handle = unique << 16 | index.
+// Undocumented (docs/51 I-270-45). The entries naming the target as owner are a subset of what GetGuiResources counts:
+// a shown window, its painting and icons charge the process for objects the table names as public (owner 0x8000xxxx)
+// or as another process's (dwm, csrss), so a real GUI process never adds up (docs/270 §47). The named ones get the exact
+// set compare, the rest (count minus named) a count guard. The 64-bit PEB serves a WOW64 target too (its 32-bit PEB
+// field is null on Windows 11). False when the table cannot be read or names more objects than the count.
+static bool gdiHandles(Sess& S, DWORD count, std::map<DWORD, WORD>& out) {
+  out.clear();
+  PROCESS_BASIC_INFORMATION pbi{};
+  ULONG64 tab = 0;
+  if (NtQueryInformationProcess_(S.p, ProcessBasicInformation, &pbi, sizeof pbi, nullptr) >= 0 && pbi.PebBaseAddress) tab = rd<ULONG64>(S.p, (ULONG64)pbi.PebBaseAddress + 0xF8);
+  if (!tab) return false;
+  std::vector<unsigned char> b(0x10000 * 24);
+  for (size_t o = 0; o < b.size(); o += 0x10000)
+    if (!ReadProcessMemory(S.p, (void*)(tab + o), b.data() + o, 0x10000, nullptr)) return false;
+  for (DWORD i = 0; i < 0x10000; ++i) {
+    const unsigned char* e = b.data() + i * 24;
+    DWORD own; WORD uniq; memcpy(&own, e + 8, 4); memcpy(&uniq, e + 12, 2);
+    if ((own & ~1u) == S.pid && e[14]) out[(DWORD)uniq << 16 | i] = e[14];
+  }
+  if (out.size() <= count) return true;
+  out.clear();
+  return false;
+}
+// USER: windows only (top-level, message-only and every child, by owning process). Menus, cursors, icons, hooks and the
+// rest have no cross-process enumeration: they keep the count guard (USER count minus windows).
+static BOOL CALLBACK winAdd(HWND h, LPARAM l) { ((std::vector<HWND>*)l)->push_back(h); return TRUE; }
+static void windows(DWORD pid, std::map<DWORD, WORD>& out) {
+  out.clear();
+  std::vector<HWND> top, all;
+  EnumWindows(winAdd, (LPARAM)&top);
+  for (HWND h = nullptr; (h = FindWindowExA(HWND_MESSAGE, h, nullptr, nullptr)) != nullptr;) top.push_back(h);
+  for (HWND h : top) { all.push_back(h); EnumChildWindows(h, winAdd, (LPARAM)&all); }
+  for (HWND h : all) {
+    DWORD p = 0;
+    if (GetWindowThreadProcessId(h, &p) && p == pid) out[(DWORD)(ULONG_PTR)h] = GetClassWord(h, GCW_ATOM);
+  }
+}
+// One kind: refuses a snapshot handle that is gone or changed type, and additions (this rewind's plus orphans of earlier
+// rewinds still alive, plus `other`: the kind's count-only growth) past the budget. Returns the additions, kept as orphans
+// once the rewind goes ahead.
+static std::set<DWORD> guiSet(Result& r, const char* kind, const std::map<DWORD, WORD>& was, const std::map<DWORD, WORD>& now,
+                              const std::set<DWORD>& left, long budget, long other) {
+  std::set<DWORD> add;
+  for (DWORD h : left) if (now.count(h)) add.insert(h);
+  for (auto& [h, t] : now) if (!was.count(h)) add.insert(h);
+  size_t kept = 0, gone = 0; DWORD first = 0;
+  for (auto& [h, t] : was) {
+    auto it = now.find(h);
+    if (it != now.end() && it->second == t) kept += !add.count(h);
+    else if (!gone++) first = h;
+  }
+  long rest = budget - (long)add.size() - other;
+  r.notes.push_back(fmt("rewind gui: kept %zu, added %zu + %ld count-only (budget left %ld), gone %zu (%s, exact set)", kept, add.size(), other, rest, gone, kind));
+  std::string k = kind; r.add((k + "Gone").c_str(), (double)gone); r.add((k + "Added").c_str(), (double)add.size());
+  if (gone) r.refuse(fmt("window-system objects changed: %zu %s handle(s) of the snapshot gone or of another type now (first %lx): restored memory would use dead handles", gone, kind, first));
+  if (rest < 0) r.refuse(fmt("window-system objects changed: %zu %s handle(s) added since the snapshot (plus %ld count-only) over this process's rewinds, past the budget of %ld", add.size(), kind, other, budget));
+  return add;
+}
+// Objects no walk names (count minus named): growth since the snapshot is allowed (Rodney 12-06: orphans are safe) and
+// counts against the kind's budget with the growth earlier snapshots' rewinds left (carry); a decrease is refused, since
+// an object of the snapshot may be gone. Returns the growth, kept once the rewind goes ahead.
+static long guiCount(Result& r, const char* kind, long was, long is, long carry) {
+  r.notes.push_back(fmt("rewind gui: other %s objects %ld -> %ld, %ld left by earlier snapshots' rewinds (count only)", kind, was, is, carry));
+  r.add((std::string(kind) + "OtherGrowth").c_str(), (double)(is - was));
+  if (is < was) r.refuse(fmt("window-system objects changed: other %s objects %ld -> %ld (count only): fewer than at the snapshot, so one restored memory names may be gone", kind, was, is));
+  return is - was;
+}
+static void guiCheck(Sess& S, Result& r) {
+  const Snap& s = S.s;
+  DWORD gdi = GetGuiResources(S.p, GR_GDIOBJECTS), user = GetGuiResources(S.p, GR_USEROBJECTS);
+  r.add("gdiDelta", (double)gdi - s.gdi); r.add("userDelta", (double)user - s.user);
+  if (S.o.allowGui) return;
+  std::map<DWORD, WORD> now;
+  if (s.gdiExact && !gdiHandles(S, gdi, now)) { r.refuse("window-system objects: the GDI handle table cannot be read now"); return; }
+  S.gdiGrowPend = guiCount(r, "GDI", (long)s.gdi - (long)s.gdiSet.size(), (long)gdi - (long)now.size(), S.gdiCarry);
+  S.gdiPend = guiSet(r, "GDI", s.gdiSet, now, S.gdiLeft, S.o.gdiBudget, S.gdiCarry + std::max(0L, S.gdiGrowPend));
+  windows(S.pid, now);
+  S.userGrowPend = guiCount(r, "USER", (long)s.user - (long)s.wnd.size(), (long)user - (long)now.size(), S.userCarry);
+  S.wndPend = guiSet(r, "window", s.wnd, now, S.wndLeft, S.o.userBudget, S.userCarry + std::max(0L, S.userGrowPend));
+  r.notes.push_back("rewind gui: residual risk: an object destroyed and made again since the snapshot keeps the count, so count-only objects cannot tell it apart");
+}
+static void (*testBeforeCopy)(Sess&) = nullptr;  // selftest only: changes the target between the map and the copy (docs/270 §46)
 static Result snapshot(Sess& S) {
   Result r; r.op = "snapshot";
   Lap lap{r};
@@ -1176,11 +1307,42 @@ static Result snapshot(Sess& S) {
     s.map = s.file == INVALID_HANDLE_VALUE ? nullptr : CreateFileMappingA(s.file, nullptr, PAGE_READWRITE, (DWORD)((ULONG64)s.bytes >> 32), (DWORD)s.bytes, nullptr);
     s.store = s.map ? (unsigned char*)MapViewOfFile(s.map, FILE_MAP_ALL_ACCESS, 0, 0, 0) : nullptr;
     if (!s.store) r.refuse(fmt("no room for the %zu MB snapshot file in %s (error %lu)", s.bytes >> 20, dir, GetLastError()));
-    for (auto& g : s.regs) {
-      if (r.code || !g.copied) continue;
-      if (!readMem(S.p, g.base, g.size, g.prot, s.store + g.off)) r.refuse(fmt("cannot read region %p (+%zx, protection %lx)", (void*)g.base, (size_t)g.size, g.prot));
+    if (testBeforeCopy) testBeforeCopy(S);
+    int splits = 0;
+    for (size_t i = 0; i < s.regs.size() && !r.code; ++i) {
+      Reg g = s.regs[i];
+      if (!g.copied) continue;
+      ULONG_PTR bad = 0; DWORD err = 0; bool paged = false;
+      bool ok = readMem(S.p, g.base, g.size, g.prot, s.store + g.off, &bad, &err, &paged);
+      if (paged) r.add(ok ? "regionsReadByPage" : "regionsUnreadable", 1);
+      if (ok) continue;
+      // a page that does not read: the map is asked again. Pages that turned guard, no-access or reserved inside the same
+      // allocation become regions of their own (the rewind keeps their state, as for any region); else it is refused (docs/270 §46)
+      std::vector<Reg> now = regionsIn(S.p, g.base, g.size);
+      bool moved = now.size() != 1 || now[0].state != g.state || now[0].prot != g.prot;
+      bool sameAlloc = !now.empty() && now.back().base + now.back().size == g.base + g.size;
+      for (auto& x : now) sameAlloc &= x.abase == g.abase && x.type == g.type;
+      if (moved && sameAlloc && ++splits <= 64) {
+        for (auto& x : now) { x.off = g.off + (x.base - g.base); x.copied = copies(x); }
+        s.regs.erase(s.regs.begin() + i);
+        s.regs.insert(s.regs.begin() + i, now.begin(), now.end());
+        r.add("regionsResplit", 1);
+        --i;  // the pieces are read next
+        continue;
+      }
+      MEMORY_BASIC_INFORMATION m{};
+      VirtualQueryEx(S.p, (void*)bad, &m, sizeof m);
+      std::wstring file = g.type == MEM_PRIVATE ? L"" : mappedFile(S.p, bad);
+      r.refuse(fmt("cannot read region %p (+%zx, protection %lx): page %p error %lu; %s allocation %p (allocation protection %lx%s%s), the page now state %lx protection %lx%s",
+                   (void*)g.base, (size_t)g.size, g.prot, (void*)bad, err, g.type == MEM_IMAGE ? "image" : g.type == MEM_MAPPED ? "mapped" : "private",
+                   (void*)g.abase, g.aprot, file.empty() ? "" : ", file ", baseName(file).c_str(), m.State, m.Protect,
+                   moved ? (sameAlloc ? ": still moving after 64 re-queries" : ": the map changed beyond the allocation") : ""));
     }
-    if (r.code == 0) { s.hash = hash64(s.store, s.bytes, 1); s.copied = true; }
+    if (r.code == 0) {  // chained per copied region, as verify hashes it: pieces a re-query left uncopied hold no bytes
+      s.hash = 1;
+      for (auto& g : s.regs) if (g.copied) s.hash = hash64(s.store + g.off, g.size, s.hash);
+      s.copied = true;
+    }
   }
   lap("copy");
   pinHandles(S, s, r);
@@ -1188,7 +1350,10 @@ static Result snapshot(Sess& S) {
   matchViews(S, s, r);
   systemViews(S, s, r);
   lap("views");
+  S.gdiCarry += S.gdiGrow; S.userCarry += S.userGrow; S.gdiGrow = S.userGrow = 0;  // the last rewind's count-only orphans are in this snapshot's counts now
   s.gdi = GetGuiResources(S.p, GR_GDIOBJECTS); s.user = GetGuiResources(S.p, GR_USEROBJECTS);
+  s.gdiExact = gdiHandles(S, s.gdi, s.gdiSet); windows(S.pid, s.wnd);
+  r.add("gdiExact", s.gdiExact); r.add("gdiOther", (double)s.gdi - s.gdiSet.size());  // named by the handle table, and count only
   if (S.coop) {
     s.tick = rd<uint32_t>(S.p, COOP(tick));
     s.vAtFreeze = tFreeze - rd<int64_t>(S.p, COOP(skewQpc));
@@ -1421,7 +1586,8 @@ static void planThreads(Sess& S, Result& r, Plan& pl, std::vector<TS>& now) {
 // "Kind \name" of a pinned handle, for refusal and verify messages (a file name through fileOp: a query can block)
 static std::string handleWhat(const HRec& h) {
   std::wstring n;
-  if (h.kind == L"File") { LONGLONG pos = 0; fileOp(h.pin, 2, pos, &n); }
+  if (!h.path.empty()) n = h.path;
+  else if (h.kind == L"File") { LONGLONG pos = 0; fileOp(h.pin, 2, pos, &n); }
   else if (h.pin) {
     unsigned char b[1200]{}; UNICODE_STRING* u = (UNICODE_STRING*)b;
     if (NtQueryObject_(h.pin, 1, b, sizeof b - 2, nullptr) >= 0 && u->Buffer) n.assign(u->Buffer, u->Length / 2);
@@ -1431,17 +1597,50 @@ static std::string handleWhat(const HRec& h) {
   for (wchar_t c : n) a += (char)(c < 128 ? c : '?');
   return (k.empty() ? fmt("type %lu", h.type) : k) + (a.empty() ? "" : " " + a);
 }
+// A disk file recorded by name (docs/270 §43): position get / set (fileOp op 0 / 1) and name compare through a short-lived
+// duplicate of the target's handle at the snapshot value.
+static bool fileAt(Sess& S, const HRec& h, int op, LONGLONG& pos, std::wstring* name = nullptr) {
+  if (h.pin) return fileOp(h.pin, op, pos, name);
+  HANDLE t = nullptr;
+  if (!DuplicateHandle(S.p, (HANDLE)h.value, GetCurrentProcess(), &t, 0, FALSE, DUPLICATE_SAME_ACCESS)) return false;
+  bool ok = fileOp(t, op, pos, name);
+  CloseHandle(t);
+  return ok;
+}
+// 1 = the handle at h.value names the snapshot's file, 0 = another, -1 = cannot tell (a name query that would block)
+static int sameFile(Sess& S, const HRec& h) {
+  LONGLONG p = 0; std::wstring n;
+  if (!fileAt(S, h, 2, p, &n)) return -1;
+  return _wcsicmp(n.c_str(), h.path.c_str()) == 0;
+}
+// Open a disk file recorded by name again: same access and synchronous / buffering mode, shared READ|WRITE|DELETE so it
+// never blocks an exclusive open of the game the way a pin did, position as at the snapshot. Status in `st`.
+static HANDLE reopenFile(const HRec& h, LONG& st) {
+  UNICODE_STRING u{(USHORT)(h.path.size() * 2), (USHORT)(h.path.size() * 2), (PWSTR)h.path.c_str()};
+  OBJECT_ATTRIBUTES oa{sizeof oa, nullptr, &u, OBJ_CASE_INSENSITIVE};
+  IO_STATUS_BLOCK io{}; HANDLE f = nullptr;
+  st = NtCreateFile_ ? NtCreateFile_(&f, h.access, &oa, &io, nullptr, 0, 7, 1 /*FILE_OPEN*/, h.mode & 0x3E, nullptr, 0) : -1;
+  if (st < 0) return nullptr;
+  LARGE_INTEGER to; to.QuadPart = h.pos;
+  if (h.posOk) SetFilePointerEx(f, to, nullptr, FILE_BEGIN);
+  return f;
+}
 // What verify will check on a reinserted handle (type, access, object), tried before any change: one duplicate of the pin
 // into the target, read back, closed again. A rewind applied without this failed verify on the one reinserted handle and
 // ended the game (rewind-games-smoke-1116-1116c, handle 7a8/7ac, docs/270 §35). '' = it comes back as the snapshot's.
 static std::string reinsertProbe(Sess& S, const HRec& h) {
-  HANDLE got = nullptr;
-  if (!DuplicateHandle(GetCurrentProcess(), h.pin, S.p, &got, 0, (h.attrs & 2) != 0, DUPLICATE_SAME_ACCESS)) return fmt("cannot be duplicated back (error %lu)", GetLastError());
+  HANDLE got = nullptr, src = h.pin;
+  if (!src) {  // a file recorded by name: reopen it once here, closed again below
+    LONG st = 0;
+    if (!(src = reopenFile(h, st))) return st == (LONG)0xC0000043 ? "" : fmt("cannot be reopened by name (status %lx)", (unsigned long)st);  // sharing violation: the target's own later handle, closed before the reopen
+  }
+  struct Own { HANDLE h, pin; ~Own() { if (h != pin) CloseHandle(h); } } own{src, h.pin};
+  if (!DuplicateHandle(GetCurrentProcess(), src, S.p, &got, 0, (h.attrs & 2) != 0, DUPLICATE_SAME_ACCESS)) return fmt("cannot be duplicated back (error %lu)", GetLastError());
   std::string why = "its duplicate is not in the handle list";
   for (auto& e : handleList(S.p))
     if (e.value == (ULONG_PTR)got)
       why = e.type != h.type || e.access != h.access ? fmt("comes back as type %lu access %lx (snapshot type %lu access %lx)", e.type, e.access, h.type, h.access)
-          : !sameObject(S.p, e.value, h.pin) ? "its duplicate is not the snapshot's object" : "";
+          : !sameObject(S.p, e.value, src) ? "its duplicate is not the snapshot's object" : "";
   closeIn(S.p, (ULONG_PTR)got);
   return why;
 }
@@ -1466,9 +1665,10 @@ static void planRest(Sess& S, Result& r, Plan& pl, const std::vector<Reg>& now) 
   std::set<ULONG_PTR> kept;
   for (auto& h : s.handles) {
     auto it = cur.find(h.value);
-    bool same = it != cur.end() && it->second.type == h.type && it->second.access == h.access && (!h.pin || sameObject(S.p, h.value, h.pin));
-    if (same) { kept.insert(h.value); if (!h.pin) r.add("handlesUnverified", 1); continue; }
-    if (!h.pin) { r.refuse(fmt("handle %zx (type %lu, cannot be duplicated) was closed after the snapshot", (size_t)h.value, h.type)); continue; }
+    int file = it != cur.end() && !h.path.empty() ? sameFile(S, h) : 1;  // -1 (query would block) keeps it, unverified
+    bool same = it != cur.end() && it->second.type == h.type && it->second.access == h.access && (!h.pin || sameObject(S.p, h.value, h.pin)) && file != 0;
+    if (same) { kept.insert(h.value); if ((!h.pin && h.path.empty()) || file < 0) r.add("handlesUnverified", 1); continue; }
+    if (!h.pin && h.path.empty()) { r.refuse(fmt("handle %zx (type %lu, cannot be duplicated) was closed after the snapshot", (size_t)h.value, h.type)); continue; }
     std::string why = reinsertProbe(S, h);
     if (why.empty()) pl.reinsert.push_back(&h);
     else r.refuse(fmt("handle %zx (%s) was closed or replaced after the snapshot and would not come back as the snapshot's object: %s", (size_t)h.value, handleWhat(h).c_str(), why.c_str()));
@@ -1506,6 +1706,17 @@ static void planRest(Sess& S, Result& r, Plan& pl, const std::vector<Reg>& now) 
   for (auto& g : s.regs) if (g.type == MEM_PRIVATE) was[g.abase] = g.base + g.size;
   for (auto& g : now) if (g.type == MEM_PRIVATE) is[g.abase] = g.base + g.size;
   for (auto& [b, e] : is) if (!was.count(b) || was[b] != e) pl.freeAllocs.push_back(b);
+  // memory the kernel secured (win32k: the page a first solid brush brings) refuses a protection change and a free
+  // (error 87): probed here, on the frozen target, so the rewind refuses instead of failing half way (docs/270 §45)
+  std::set<ULONG_PTR> fresh(pl.freeAllocs.begin(), pl.freeAllocs.end());
+  for (auto& g : now) {
+    if (g.type != MEM_PRIVATE || g.state != MEM_COMMIT || !fresh.count(g.abase) || (g.prot & PAGE_GUARD)) continue;
+    DWORD old = 0;
+    if (!VirtualProtectEx(S.p, (void*)g.base, g.size, PAGE_READONLY, &old)) {
+      r.refuse(fmt("allocation %p (+%zx) made after the snapshot is held by the kernel (protection change refused: error %lu): it cannot be freed", (void*)g.abase, (size_t)(g.base + g.size - g.abase), GetLastError()));
+      fresh.erase(g.abase);
+    } else if (!VirtualProtectEx(S.p, (void*)g.base, g.size, old, &old)) r.refuse(fmt("cannot put back the protection of %p after the free probe: error %lu", (void*)g.base, GetLastError()));
+  }
   for (auto& [b, e] : was) if (!is.count(b) || is[b] != e) pl.reserve.push_back({b, e});
   // pages committed inside a kept view cannot be taken back
   for (auto& g : s.regs)
@@ -1525,9 +1736,7 @@ static void planRest(Sess& S, Result& r, Plan& pl, const std::vector<Reg>& now) 
       }
   for (auto& v : nowViews)
     if (v.type == MEM_IMAGE && hasAny(baseName(v.file), S.o.forbid)) r.refuse("module " + baseName(v.file) + " is loaded (detach the probe first)");
-  DWORD gdi = GetGuiResources(S.p, GR_GDIOBJECTS), user = GetGuiResources(S.p, GR_USEROBJECTS);
-  r.add("gdiDelta", (double)gdi - s.gdi); r.add("userDelta", (double)user - s.user);
-  if ((gdi != s.gdi || user != s.user) && !S.o.allowGui) r.refuse(fmt("window-system objects changed (GDI %lu -> %lu, USER %lu -> %lu): they are not rewound", s.gdi, gdi, s.user, user));
+  guiCheck(S, r);
 }
 
 // Puts the wanted handle values back into the target: duplicate until the wanted value comes up, close the rest.
@@ -1538,13 +1747,13 @@ static bool reinsert(Sess& S, const std::vector<const HRec*>& want) {
   for (int tries = 0; !open.empty() && tries < 200000; ++tries) {
     const HRec* h = open.begin()->second;
     HANDLE got = nullptr;
-    if (!DuplicateHandle(GetCurrentProcess(), h->pin, S.p, &got, 0, (h->attrs & 2) != 0, DUPLICATE_SAME_ACCESS)) break;
+    if (!DuplicateHandle(GetCurrentProcess(), h->pin ? h->pin : h->open, S.p, &got, 0, (h->attrs & 2) != 0, DUPLICATE_SAME_ACCESS)) break;
     auto it = open.find((ULONG_PTR)got);
     if (it == open.end()) { junk.push_back((ULONG_PTR)got); continue; }
     if (it->second != h) {  // a wanted value, but for another object: swap the right one in
       closeIn(S.p, (ULONG_PTR)got);
       HANDLE again = nullptr;
-      DuplicateHandle(GetCurrentProcess(), it->second->pin, S.p, &again, 0, (it->second->attrs & 2) != 0, DUPLICATE_SAME_ACCESS);
+      DuplicateHandle(GetCurrentProcess(), it->second->pin ? it->second->pin : it->second->open, S.p, &again, 0, (it->second->attrs & 2) != 0, DUPLICATE_SAME_ACCESS);
       if (again != got) { junk.push_back((ULONG_PTR)again); continue; }
     }
     open.erase(it);
@@ -1601,8 +1810,8 @@ static bool restoreMemory(Sess& S, Result& r, std::string& err) {
     for (size_t at = 0; at < g.size; at += CH) {
       size_t n = std::min(CH, (size_t)g.size - at);
       buf.resize(n);
-      SIZE_T got = 0;
-      if (!ReadProcessMemory(S.p, (void*)(g.base + at), buf.data(), n, &got) || got != n) { err = fmt("read %p: error %lu", (void*)(g.base + at), GetLastError()); return false; }
+      ULONG_PTR bad = 0; DWORD e = 0;
+      if (!readMem(S.p, g.base + at, n, cur, buf.data(), &bad, &e)) { err = fmt("read %p: error %lu", (void*)bad, e); return false; }
       const unsigned char* want = s.store + g.off + at;
       for (size_t pg = 0; pg < n;) {
         if (!memcmp(buf.data() + pg, want + pg, 4096)) { pg += 4096; continue; }
@@ -1671,11 +1880,11 @@ static bool verify(Sess& S, Result& r, const Plan& pl, std::string& err) {
     const HEnt* at = nullptr;
     for (auto& e : cur) if (e.value == hr.value) at = &e;
     std::string bad = !at ? "no handle at that value" : at->type != hr.type || at->access != hr.access ? fmt("type %lu access %lx, snapshot type %lu access %lx", at->type, at->access, hr.type, hr.access)
-                    : hr.pin && !sameObject(S.p, hr.value, hr.pin) ? "another object" : "";
+                    : hr.pin && !sameObject(S.p, hr.value, hr.pin) ? "another object" : !hr.path.empty() && sameFile(S, hr) == 0 ? "another file" : "";
     if (!bad.empty()) { err = fmt("verify: handle %zx (%s, %s) is not the snapshot's object: %s", (size_t)hr.value, handleWhat(hr).c_str(), back.count(hr.value) ? "reinserted" : "kept by the plan", bad.c_str()); return false; }
     if (hr.disk && !(hr.access & (FILE_WRITE_DATA | FILE_APPEND_DATA))) {
       LONGLONG pos = 0;
-      if (!fileOp(hr.pin, 0, pos) || pos != hr.pos) { err = fmt("verify: file handle %zx is at %lld, snapshot %lld", (size_t)hr.value, pos, hr.pos); return false; }
+      if (!fileAt(S, hr, 0, pos) || pos != hr.pos) { err = fmt("verify: file handle %zx is at %lld, snapshot %lld", (size_t)hr.value, pos, hr.pos); return false; }
     }
     if (hr.syncOk) { HRec q = hr; syncState(q); if (!q.syncOk || ((q.syncA != hr.syncA || q.owner != hr.owner) && !(hr.kind == L"Event" && bridgeHandshake(hr.pin)))) { err = fmt("verify: state of %ls %zx differs from the snapshot", hr.kind.c_str(), (size_t)hr.value); return false; } }
   }
@@ -1813,6 +2022,7 @@ static Result rewind(Sess& S, bool planOnly, uint32_t runTicks = 0) {
   r.add("allocsFreed", (double)pl.freeAllocs.size()); r.add("allocsReserved", (double)pl.reserve.size());
   for (auto& [o, th] : pl.set) r.add("threadsRestarted", o->kernel);
   if (r.code || planOnly) { thaw(S); unpark(S); return r; }
+  S.gdiLeft = S.gdiPend; S.wndLeft = S.wndPend; S.gdiGrow = S.gdiGrowPend; S.userGrow = S.userGrowPend;  // from here on the additions are orphans: restored memory does not know them
   if (!S.bridge) break;
   // The bridge client must run to send the rewind op: resume (its thread stays parked), let the server go back, plan again.
   thaw(S);
@@ -1864,7 +2074,15 @@ static Result rewind(Sess& S, bool planOnly, uint32_t runTicks = 0) {
     if (!TerminateThread(th->h, 0) || WaitForSingleObject(th->h, 3000) != WAIT_OBJECT_0) { dirty(S, r, fmt("cannot end pool worker %lu", th->tid)); return r; }
   }
   for (ULONG_PTR v : pl.closeHandles) if (!closeIn(S.p, v)) { dirty(S, r, fmt("cannot close handle %zx: error %lu", (size_t)v, GetLastError())); return r; }
-  if (!reinsert(S, pl.reinsert)) { dirty(S, r, "cannot put a closed handle back at its value"); return r; }
+  for (auto* h : pl.reinsert) {  // disk files recorded by name (docs/270 §43): reopened now that the target's later handles are closed
+    if (h->pin) continue;
+    LONG st = 0;
+    if (!(h->open = reopenFile(*h, st))) { dirty(S, r, fmt("cannot reopen %s (status %lx)", handleWhat(*h).c_str(), (unsigned long)st)); return r; }
+    r.add("filesReopened", 1);
+  }
+  bool back = reinsert(S, pl.reinsert);
+  for (auto* h : pl.reinsert) if (h->open) { CloseHandle(h->open); h->open = nullptr; }
+  if (!back) { dirty(S, r, "cannot put a closed handle back at its value"); return r; }
   lap("handles");
   for (ULONG_PTR b : pl.unmap) if (NtUnmapViewOfSection_(S.p, (void*)b) < 0) { dirty(S, r, fmt("cannot unmap view %p", (void*)b)); return r; }
   for (ULONG_PTR b : pl.freeAllocs) {
@@ -1904,7 +2122,7 @@ static Result rewind(Sess& S, bool planOnly, uint32_t runTicks = 0) {
   }
   lap("writeWatch");
   for (auto& h : s.handles) {
-    if (h.disk && !(h.access & (FILE_WRITE_DATA | FILE_APPEND_DATA))) { LONGLONG pos = h.pos; fileOp(h.pin, 1, pos); }
+    if (h.disk && !(h.access & (FILE_WRITE_DATA | FILE_APPEND_DATA))) { LONGLONG pos = h.pos; fileAt(S, h, 1, pos); }
     if (!h.syncOk || !h.strong) continue;
     HRec q = h; syncState(q);
     if (h.kind == L"Event" && q.syncA != h.syncA && bridgeHandshake(h.pin)) { r.add("bridgeEventsKept", 1); continue; }
@@ -1983,6 +2201,7 @@ static Opt options(int argc, char** argv, int from) {
     else if (a == "--allow-shared-views") o.allowShared = true;
     else if (a == "--allow-audio") o.allowAudio = true;
     else if (a == "--allow-gui") o.allowGui = true;
+    else if (a == "--gui-budget" && i + 2 < argc) { o.gdiBudget = strtol(argv[++i], nullptr, 10); o.userBudget = strtol(argv[++i], nullptr, 10); }
     else if (a == "--allow-gpu") o.allowGpu = true;
     else if (a == "--no-view-probe") o.viewProbe = false;
     else if (a == "--quiesce-ms" && i + 1 < argc) o.quiesceMs = strtoul(argv[++i], nullptr, 10);
@@ -2116,6 +2335,28 @@ static Result gone(Sess& S, unsigned secs) {
   if (!left.empty()) r.refuse(fmt("module %s is still loaded %u s after the probe detached: another Frida session is in the game (a kept frames session?)", left.c_str(), secs));
   return r;
 }
+// closed: snapshot handles the target closed since (read-only). A pin keeps its object open, so an exclusive EA open
+// (CreateFileW wrapper 0x4DB4C0 shares 0, READ or READ|WRITE, never DELETE) of the same file failed while the snapshot was
+// held: docs/270 §43. Disk files are now kept by name only (`held`: 0 = not held open, reopened at a rewind); a file
+// still listed as held is a non-disk file or a section's file object.
+static Result closedPins(Sess& S) {
+  Result r; r.op = "closed";
+  if (!S.s.have) { r.refuse("no snapshot held"); return r; }
+  std::map<ULONG_PTR, HEnt> cur;
+  for (auto& e : handleList(S.p)) cur[e.value] = e;
+  std::vector<std::string> files, other;
+  for (auto& h : S.s.handles) {
+    if (!h.pin && h.path.empty()) continue;
+    auto it = cur.find(h.value);
+    if (it != cur.end() && it->second.type == h.type && (h.pin ? sameObject(S.p, h.value, h.pin) : sameFile(S, h) != 0)) continue;
+    r.add(h.kind == L"File" ? "closedFiles" : h.kind == L"Section" ? "closedSections" : "closedOther", 1);
+    if (h.pin) r.add("closedHeld", 1);
+    (h.kind == L"File" || h.kind == L"Section" ? files : other).push_back(fmt("%zx %s access %lx held %d", (size_t)h.value, handleWhat(h).c_str(), h.access, h.pin ? 1 : 0));
+  }
+  for (auto* v : {&files, &other})
+    for (auto& s : *v) if (r.notes.size() < 40) r.notes.push_back(s);
+  return r;
+}
 static int serve(DWORD pid, const Opt& o) {
   Sess S; S.o = o;
   if (!attach(S, pid)) return 1;
@@ -2139,8 +2380,9 @@ static int serve(DWORD pid, const Opt& o) {
     }
     else if (sscanf_s(line, "gone %u", &ticks) == 1) gone(S, ticks).print();  // gone <s>: forbidden modules unloaded
     else if (!strncmp(line, "park", 4)) { Result r; r.op = "park"; parkWorker(S, r); r.print(); }  // held until the next op ends
+    else if (!strncmp(line, "closed", 6)) closedPins(S).print();  // snapshot handles the target closed since (docs/270 §43)
     else if (!strncmp(line, "quit", 4)) break;
-    else printf("result {\"op\":\"?\",\"code\":1,\"why\":[\"commands: snapshot | rewind | plan | ticks <n> | settle <s> [module] [busy] | steady <s> [window] | gone <s> | park | quit\"]}\n"), fflush(stdout);
+    else printf("result {\"op\":\"?\",\"code\":1,\"why\":[\"commands: snapshot | rewind | plan | ticks <n> | settle <s> [module] [busy] | steady <s> [window] | gone <s> | park | closed | quit\"]}\n"), fflush(stdout);
   }
   freeSnap(S.s);
   return code;

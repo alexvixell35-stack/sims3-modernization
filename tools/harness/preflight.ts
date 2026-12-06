@@ -25,6 +25,9 @@ import { basename, dirname, join, resolve } from 'node:path';
 import { parseArgs } from 'node:util';
 import { csFormatToRegex, escapeRe, isCsFormat, lineNfa, literalWords, minWildLetters, printfToRegex, ruleAnchor, ruleLetters, ruleNfa, rulePairs, ruleWords, Unsupported, WILD } from './regex-intersect.ts';
 import { s3saImages } from '../extract-assemblies.ts';
+import { agentDbProblem, loadDb, type Build } from '../builds.ts';
+import { rewindExeState } from './queue-rewind.ts';
+import { EXE as REWIND_EXE } from './rewind-smoke.ts';
 
 const HERE = import.meta.dirname, ROOT = resolve(HERE, '..', '..');
 export type Level = 'OK' | 'WARN' | 'FAIL';
@@ -219,13 +222,27 @@ const repoOf = (f: string) => { for (let d = dirname(resolve(f)); ; d = dirname(
 const pathIn = (root: string, p: string) => { const a = resolve(root, p); if (existsSync(a) || !/^game-copy[\\/]/.test(p)) return a; const b = resolve(mainRoot, p); return existsSync(b) ? b : a; };
 export const atlasRepo = () => process.env.ATLAS_REPO ?? resolve(mainRoot, '..', 'boundless-atlas');
 
-export type Opts = { cwd?: string; atlasRepo?: string };
+const PIN_PATH_KEYS = ['asi', 'iniBase', 'fixesPackage', 'agentPackage', 'd3d9Dll', 'defaultIni', 'optionsIni', 's3ppIni'];
+export type Opts = { cwd?: string; atlasRepo?: string; rewindExe?: boolean | 'stale'; db?: Build[] };
+// a queue that rewinds (top.rewind not off, or a rewindGames job) with a missing or stale rewind-spike.exe: its snapshots refuse (chain c12 12-06)
+export function rewindExeRow(q: any, jobs: any[], exe: boolean | 'stale'): Row | null {
+  const used = (q.rewind && q.rewind !== 'off') || jobs.some(j => j.run?.rewindGames);
+  return used && exe !== true ? { job: '(queue)', level: 'FAIL', what: `rewind-spike.exe ${exe === 'stale' ? 'older than its sources' : 'missing'}: run tools\harness\rewind\build.cmd` } : null;
+}
+const requireLevelRaw = requireLevel, matchRuleRaw = matchRule;
+const candCache = new Map<string, [Cand[], Cand[] | null]>(), verdicts = new Map<string, Map<string, any>>(); // per process: pins are files on disk
 export function preflight(queueFile: string, o: Opts = {}): Row[] {
   const q = JSON.parse(readFileSync(queueFile, 'utf8')), jobs: any[] = Array.isArray(q) ? q : q.jobs, top = Array.isArray(q) ? {} : q;
   const root = o.cwd ?? repoOf(queueFile), repo = o.atlasRepo ?? atlasRepo(), rows: Row[] = [];
+  const rw = rewindExeRow(top, jobs, o.rewindExe ?? rewindExeState(REWIND_EXE)); if (rw) rows.push(rw);
   for (const j of jobs) {
     const add = (level: Level, what: string) => rows.push({ job: j.id, level, what });
     const gone: string[] = [...(top.preflightGone ?? []), ...(j.preflightGone ?? [])];
+    // a2. every pinned file reachable from the queue's cwd (or, for game-copy/, from the main checkout: queue.ts relinks the junction at start)
+    for (const k of PIN_PATH_KEYS) { const v = j[k] ?? (k === 'agentPackage' ? top.agentPackage : undefined); if (typeof v === 'string' && v && !(k === 'asi' && v === 'tested') && !existsSync(pathIn(root, v))) add('FAIL', `pin: ${k} ${v} not reachable from ${root}`); }
+    // a3. agentPackage against builds.json: the same refusal queue.ts's installAgent makes at the job (2026-12-06: dry-run passed, the job refused)
+    { const ap = j.agentPackage ?? top.agentPackage;
+      if (typeof ap === 'string' && ap && existsSync(pathIn(root, ap))) { const dbp = agentDbProblem(o.db ?? loadDb(), ap, createHash('sha256').update(readFileSync(pathIn(root, ap))).digest('hex')); if (dbp.refuse) add('FAIL', `pin: agentPackage ${ap} ${dbp.text}`); } }
     // b. pins
     let atlasSrcs: Src[] = [], manifest: Manifest | null = null, asiStrings: string[] = [], pkgStrings: string[] = [];
     if (j.extraAsi?.asi) {
@@ -264,7 +281,12 @@ export function preflight(queueFile: string, o: Opts = {}): Row[] {
       else add('WARN', 'ts3native.log rules not checked (asi "tested" or missing)');
     }
     for (const rs of ruleSets) {
-      const cands = candidates(rs.srcs, rs.manifest), bin = rs.manifest ? candidates(rs.srcs, null) : cands;
+      // jobs pinning the same build share candidates and verdicts: 25 jobs x ~75 rules took >5 min, ~140 distinct rules ~30 s
+      const ck = `${rs.log}|${rs.srcs.map(s => s.file).join('|')}`, memo = (verdicts.get(ck) ?? verdicts.set(ck, new Map()).get(ck))!;
+      const cc = candCache.get(ck) ?? (candCache.set(ck, [candidates(rs.srcs, rs.manifest), rs.manifest ? candidates(rs.srcs, null) : null]).get(ck))!;
+      const cands = cc[0], bin = cc[1] ?? cands;
+      const requireLevel = (re: string, ...a: [Cand[], Cand[], Partial[], LF | null]) => memo.get('r' + re) ?? (memo.set('r' + re, requireLevelRaw(re, ...a)).get('r' + re));
+      const matchRule = (re: string, c: Cand[]) => memo.get('m' + re) ?? (memo.set('m' + re, matchRuleRaw(re, c)).get('m' + re));
       const lf = rs.manifest?.formats.some(f => f.partial) ? (atlasMatcher(repo, rs.manifest.commit?.replace(/[-+]dirty$/, '')) ?? atlasMatcher(atlasRepo())) : null;
       const partials: Partial[] = lf ? rs.manifest!.formats.filter(f => f.partial).map(f => ({ where: `${f.file ?? '?'}:${(f as any).line ?? '?'}`, segs: lf.segsOf(f) })) : [];
       for (const [re, min] of Object.entries(rs.req)) {
@@ -315,6 +337,8 @@ export const failed = (rows: Row[]) => rows.some(r => r.level === 'FAIL');
 
 // ---- self-check: fixtures for a stale regex, a moved string, a wrong sha, a missing commit, a forbid with no match ----
 function selfCheck() {
+  assert.equal(rewindExeRow({ rewind: 'auto' }, [], 'stale')?.level, 'FAIL'); assert.equal(rewindExeRow({}, [{ run: { rewindGames: {} } }], false)?.level, 'FAIL');
+  assert.equal(rewindExeRow({ rewind: 'auto' }, [], true), null); assert.equal(rewindExeRow({}, [{}], 'stale'), null); assert.equal(rewindExeRow({ rewind: 'off' }, [], false), null);
   const d = mkdtempSync(join(tmpdir(), 'preflight-'));
   try {
     const asiBytes = Buffer.concat([Buffer.from([0, 1, 2]), Buffer.from('atlas 0.3.21 p1=%d built Dec  4 2026 10:00:00, %s link stamp 0x%08X, commit abc1234\0', 'latin1'),
@@ -330,6 +354,13 @@ function selfCheck() {
     const h = createHash('sha256').update(asiBytes).digest('hex');
     const job = (x: any) => ({ id: 'j', asi: 'tested', extraAsi: { asi: 'b/atlas.asi', sha256: h, ...x } });
     const run = (jobs: any[], top: any = {}) => preflight((writeFileSync(join(d, 'q.json'), JSON.stringify({ ...top, jobs })), join(d, 'q.json')), { cwd: d, atlasRepo: d });
+    { const rr = preflight((writeFileSync(join(d, 'q2.json'), JSON.stringify({ agentPackage: 'game-copy/ts3agent.package.zz', jobs: [{ id: 'p', asi: 'tested' }] })), join(d, 'q2.json')), { cwd: d, atlasRepo: d });
+      assert.ok(rr.some(r => r.level === 'FAIL' && /pin: agentPackage game-copy\/ts3agent\.package\.zz not reachable/.test(r.what)), 'unreachable pinned package refuses'); }
+    { const ag = join(d, 'ts3agent.package.zq'); writeFileSync(ag, 'agent-bytes'); const ah = createHash('sha256').update('agent-bytes').digest('hex');
+      const qa = (db: Build[]) => preflight((writeFileSync(join(d, 'q3.json'), JSON.stringify({ agentPackage: 'ts3agent.package.zq', jobs: [{ id: 'p', asi: 'tested' }] })), join(d, 'q3.json')), { cwd: d, atlasRepo: d, db });
+      const ent = (sha256: string) => [{ name: 'ts3agent.package.zq', kind: 'ts3agent', sha256, created: 'x' } as unknown as Build];
+      assert.ok(qa(ent('0'.repeat(64))).some(r => r.level === 'FAIL' && /pin: agentPackage .* is not ts3agent\.package\.zq of builds\.json/.test(r.what)), 'sha mismatch vs builds.json FAILs');
+      assert.ok(!qa(ent(ah)).some(r => /agentPackage/.test(r.what)), 'matching sha ok'); assert.ok(!qa([]).some(r => /agentPackage/.test(r.what)), 'unregistered only warns in queue.ts: no FAIL'); }
     const lv = (rows: Row[], what: RegExp) => rows.find(r => what.test(r.what))?.level;
     const r1 = run([job({ logRequire: {
       '^atlas 0\\.3\\.21 p1=\\d+ built .*, TS3W\\.exe link stamp 0x[0-9A-F]{8}$': 1,   // stale: commit field appended
