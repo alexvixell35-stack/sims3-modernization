@@ -1,5 +1,5 @@
 {
-  "note": "Several snapshots of one world (docs/270 §48, Rodney 12-06 handoff on PR #983). Bin copy BinRewindSlots = BinRewind (the apex-rewind state: Apex Radiance + the bridge pair with rewind mode, rewindMode = True in both bridge.conf) with the bridge pair replaced by the one built from Apex 4.3.9's bridge source plus patch 0017 (rewind slots, cooperation block version 2). Job 1: tools/harness/rewind-multi.ts takes snapshots a and b 90 s apart and rewinds to a, b and a again, each through queue-rewind.ts rewindSession. Pass: the job PASSes (every rewind verified, sim clock back to each point within 10 min, game answers after). Job 2 (after a PASS of job 1): the same with a second world, Sunset Valley, loaded in the same process before snapshot b.",
+  "note": "Several snapshots of one world (docs/270 §49, Rodney 12-06 handoff on PR #983). Bin copy BinRewindSlots = BinRewind (the apex-rewind state: Apex Radiance + the bridge pair with rewind mode, rewindMode = True in both bridge.conf) with the bridge pair replaced by the one built from Apex 4.3.9's bridge source plus patch 0017 (rewind slots, cooperation block version 2). Job 1: tools/harness/rewind-multi.ts takes snapshots a and b 90 s apart and rewinds to a, b and a again, each through queue-rewind.ts rewindSession. Pass: the job PASSes (every rewind verified, sim clock back to each point within 10 min, game answers after). Job 2 (after a PASS of job 1): the same with a second world, Sunset Valley, loaded in the same process before snapshot b.",
   "rewind": "off",
   "stopQueueOnFail": true,
   "agentPackage": "game-copy/rewind-multi-1206/ts3agent.package",
@@ -70,7 +70,7 @@
     },
     {
       "id": "bp-sv-rewind-multi-worlds",
-      "note": "[est 25 min] [natural play, no cheats] Two worlds in one game process (docs/270 §48.5 item 1): snapshot a after the Bridgeport load, then main menu and Sunset Valley (Baseline-SV-Spring) loaded in the same process, 90 s of play, snapshot b, then rewinds a (SV -> BP), b (BP -> SV), a. Each rewind must bring back its snapshot save (game_state load_file) and sim clock. Runs only when bp-rewind-multi passed (stopQueueOnFail).",
+      "note": "[est 25 min] [natural play, no cheats] Two worlds in one game process (docs/270 §49.5 item 1): snapshot a after the Bridgeport load, then main menu and Sunset Valley (Baseline-SV-Spring) loaded in the same process, 90 s of play, snapshot b, then rewinds a (SV -> BP), b (BP -> SV), a. Each rewind must bring back its snapshot save (game_state load_file) and sim clock. Runs only when bp-rewind-multi passed (stopQueueOnFail).",
       "asi": "game-copy/rewind-multi-1206/ts3native.asi",
       "iniBase": "game-copy/rewind-multi-1206/ts3native.ini",
       "fixesPackage": "game-copy/rewind-multi-1206/ts3fixes.package",

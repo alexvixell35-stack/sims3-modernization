@@ -329,7 +329,7 @@ static void run(unsigned c) {
     case C_SLEEPER_SPIN: s.sleeperSpin = 1; Sleep(120); break;
     case C_BRIDGE_ON: coop->bridge = 1; break;       // act as a bridge client: answer ops (docs/270 §12)
     case C_BRIDGE_REFUSE: bridgeRefuse = 1; break;  // the fake server refuses plan and rewind
-    case C_BRIDGE_V2: coop->bridge = 1; coop->version = 2; break;  // a bridge client whose server holds one state per slot (docs/270 §48)
+    case C_BRIDGE_V2: coop->bridge = 1; coop->version = 2; break;  // a bridge client whose server holds one state per slot (docs/270 §49)
     case C_PIPE_CONNECT: pipeClient = CreateFileA(pipeName, GENERIC_WRITE, 0, nullptr, OPEN_EXISTING, 0, nullptr); Sleep(50); break;
     case C_PIPE_DONE: { DWORD put; WriteFile(pipeClient, "x", 1, &put, nullptr); CloseHandle(pipeClient); Sleep(50); break; }
     case C_WW_DIRTY: s.wwGen = s.wwGen + 1; ((unsigned*)(UINT_PTR)(s.wwBase + 3 * 4096))[5] = s.wwGen; break;

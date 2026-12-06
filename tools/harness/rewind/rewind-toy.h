@@ -40,7 +40,7 @@ enum ToyCmd : uint32_t {
   C_BUSY_NOGAP, C_BUSY_GAP, C_TP_SLEEP, C_WSA_KEEP, C_GUI_THREAD, C_FILEB_CLOSE,
   C_GUI_DEL, C_GDI_NEW, C_GDI_DEL, C_BRUSH_NEW,  // window-system objects: destroy the last C_GUI window, make / delete a bitmap (docs/270 §45)
   C_ICON_NEW, C_ICON_DEL,  // an icon: a USER object plus GDI bitmaps the handle table does not name as ours (docs/270 §47)
-  C_BRIDGE_V2,             // act as a bridge client of block version 2: one server state per slot (docs/270 §48)
+  C_BRIDGE_V2,             // act as a bridge client of block version 2: one server state per slot (docs/270 §49)
 };
 enum ToyBad : uint32_t {  // bits of ToyState.bad
   B_INV = 1, B_BLK = 2, B_ALLOC = 4, B_VIEW_A = 8, B_VIEW_B = 0x10, B_FILE = 0x20, B_RO = 0x40, B_CODE = 0x80, B_TP = 0x100,

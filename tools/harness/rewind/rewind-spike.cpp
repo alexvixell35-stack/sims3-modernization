@@ -96,7 +96,7 @@ struct Opt {
   // bits to be a superset only (TS3W.exe: Mono's statically linked Boehm GC, docs/270 §15)
   std::vector<std::string> wwOwners = {"ts3w.exe", "rewind-toy.exe", "kernel32.dll", "kernelbase.dll", "ntdll.dll"};
   bool wwRedirty = true;  // selftest only: false shows that the toy GC catches missing dirty bits
-  // several snapshots (docs/270 §48): before a new one, the least recently used held ones are dropped while the held stores
+  // several snapshots (docs/270 §49): before a new one, the least recently used held ones are dropped while the held stores
   // plus the new one would pass keepMB, or while less than minAvailMB of physical memory is free. 0 = no limit.
   size_t keepMB = 0, minAvailMB = 0;
 };
@@ -209,11 +209,11 @@ struct Snap {
   std::map<ULONG_PTR, std::string> sysViews;  // the window system's read-only views (win32k maps them into every GUI process): base -> what
   std::set<ULONG_PTR> audioViews;  // foreign views of the audio engine: other holder audiodg.exe, or one the tool cannot open with a sound module's object keeping the view (docs/270 §23)
 };
-// A snapshot waiting on the shelf (docs/270 §48): its bridge slot and when an op last used it.
+// A snapshot waiting on the shelf (docs/270 §49): its bridge slot and when an op last used it.
 struct Held { Snap s; uint32_t slot = 0; uint64_t used = 0; };
 struct Sess {
   HANDLE p = nullptr; DWORD pid = 0; Opt o; Snap s; ULONG64 coop = 0; std::string name;
-  // several snapshots (docs/270 §48): s is the one the last op used, under id cur and bridge slot `slot`; the others wait on
+  // several snapshots (docs/270 §49): s is the one the last op used, under id cur and bridge slot `slot`; the others wait on
   // the shelf. poolKeep: worker factory minimums of dropped snapshots, put back only when no snapshot is held.
   std::string cur = "0"; uint32_t slot = 0; uint64_t used = 0, clock = 0;
   std::map<std::string, Held> shelf;
@@ -946,7 +946,7 @@ static ULONG64 coopFind(DWORD pid) {
   HANDLE m = OpenFileMappingA(FILE_MAP_READ, FALSE, fmt("Local\\rewind-coop-%lu", pid).c_str());
   if (!m) return 0;
   RewindCoop* c = (RewindCoop*)MapViewOfFile(m, FILE_MAP_READ, 0, 0, 0);
-  ULONG64 a = c && c->magic == REWIND_COOP_MAGIC && (c->version == 1 || c->version == 2) ? c->self : 0;  // 2: a bridge client with server slots (docs/270 §48)
+  ULONG64 a = c && c->magic == REWIND_COOP_MAGIC && (c->version == 1 || c->version == 2) ? c->self : 0;  // 2: a bridge client with server slots (docs/270 §49)
   if (c) UnmapViewOfFile(c);
   CloseHandle(m);
   return a;
@@ -1001,7 +1001,7 @@ static void unpark(Sess& S) {
 // Sends one op (1 snapshot, 2 rewind, 3 plan) to the bridge server through the parked bridge client and waits for the
 // acknowledgement. False = refused or no answer (reason in r); the caller decides whether that is harmless.
 static bool bridgeOp(Sess& S, Result& r, uint32_t op) {
-  wr<uint32_t>(S.p, COOP(op), op | (S.slot << 8));  // bits 8-15: the server's slot (docs/270 §48); 0 for a version 1 client
+  wr<uint32_t>(S.p, COOP(op), op | (S.slot << 8));  // bits 8-15: the server's slot (docs/270 §49); 0 for a version 1 client
   LONGLONG end = qpc() + 20 * qpf();
   while (rd<uint32_t>(S.p, COOP(op)) != 0 && qpc() < end) Sleep(1);
   if (rd<uint32_t>(S.p, COOP(op)) != 0) { wr<uint32_t>(S.p, COOP(op), 0); r.refuse(fmt("the bridge client did not answer op %u within 20 s", op)); return false; }
@@ -1268,6 +1268,7 @@ static void guiCheck(Sess& S, Result& r) {
   r.notes.push_back("rewind gui: residual risk: an object destroyed and made again since the snapshot keeps the count, so count-only objects cannot tell it apart");
 }
 static void (*testBeforeCopy)(Sess&) = nullptr;  // selftest only: changes the target between the map and the copy (docs/270 §46)
+static void (*testBeforeRead)(Sess&, ULONG_PTR) = nullptr;  // selftest only: changes the target before one region's read (docs/270 §48)
 static Result snapshot(Sess& S) {
   Result r; r.op = "snapshot";
   Lap lap{r};
@@ -1322,6 +1323,7 @@ static Result snapshot(Sess& S) {
     for (size_t i = 0; i < s.regs.size() && !r.code; ++i) {
       Reg g = s.regs[i];
       if (!g.copied) continue;
+      if (testBeforeRead) testBeforeRead(S, g.base);
       ULONG_PTR bad = 0; DWORD err = 0; bool paged = false;
       bool ok = readMem(S.p, g.base, g.size, g.prot, s.store + g.off, &bad, &err, &paged);
       if (paged) r.add(ok ? "regionsReadByPage" : "regionsUnreadable", 1);
@@ -1338,6 +1340,27 @@ static Result snapshot(Sess& S) {
         s.regs.insert(s.regs.begin() + i, now.begin(), now.end());
         r.add("regionsResplit", 1);
         --i;  // the pieces are read next
+        continue;
+      }
+      // the whole allocation freed after the map (a view unmapped or a release from outside the frozen target, error 299 with
+      // the page now MEM_FREE): the snapshot takes it as free, the way the walk skips free space, so the rewind's region diff
+      // frees or unmaps whatever sits there later and never maps it back. Any piece still committed or reserved keeps the
+      // refusal (docs/270 §48)
+      size_t a0 = i, a1 = i;
+      while (a0 > 0 && s.regs[a0 - 1].abase == g.abase) --a0;
+      while (a1 + 1 < s.regs.size() && s.regs[a1 + 1].abase == g.abase) ++a1;
+      ULONG_PTR lo = s.regs[a0].base, hi = s.regs[a1].base + s.regs[a1].size;
+      std::vector<Reg> all = regionsIn(S.p, lo, hi - lo);
+      bool freed = !all.empty() && all.back().base + all.back().size == hi;
+      for (auto& x : all) freed &= x.state == MEM_FREE;
+      if (freed) {
+        r.add("allocsFreedDuringCopy", 1);
+        r.notes.push_back(fmt("snapshot: %s allocation %p (+%zx) was freed during the copy (page %p error %lu): taken as free space",
+                              g.type == MEM_IMAGE ? "image" : g.type == MEM_MAPPED ? "mapped" : "private", (void*)g.abase, (size_t)(hi - lo), (void*)bad, err));
+        s.regs.erase(s.regs.begin() + a0, s.regs.begin() + a1 + 1);
+        s.views.erase(std::remove_if(s.views.begin(), s.views.end(), [&](const View& v) { return v.base == g.abase; }), s.views.end());
+        s.ww.erase(g.abase);
+        i = a0 - 1;  // wraps at 0; ++i brings it back
         continue;
       }
       MEMORY_BASIC_INFORMATION m{};
@@ -2189,7 +2212,7 @@ static Result rewind(Sess& S, bool planOnly, uint32_t runTicks = 0) {
 }
 
 // ---------------------------------------------------------------- command line
-// ---------------------------------------------------------------- several snapshots (docs/270 §48)
+// ---------------------------------------------------------------- several snapshots (docs/270 §49)
 // One serve session holds snapshots under ids. S.s is the one the last op used; the rest wait on S.shelf. A rewind compares
 // memory, handles and threads with the snapshot it goes to, not with the last one, so any held snapshot can come next (a
 // thread or handle that one needs and that is gone since refuses, as for a single snapshot). The bridge server keeps one
@@ -2498,7 +2521,7 @@ static int serve(DWORD pid, const Opt& o) {
   int code = 0;
   while (code != 3 && fgets(line, sizeof line, stdin)) {
     unsigned ticks = 0;
-    char id[64] = "";  // an optional snapshot id after the command (docs/270 §48); none = "0", the single snapshot of before
+    char id[64] = "";  // an optional snapshot id after the command (docs/270 §49); none = "0", the single snapshot of before
     if (!strncmp(line, "snapshot", 8)) { sscanf_s(line + 8, "%63s", id, (unsigned)sizeof id); Result r = snapshotAs(S, *id ? id : "0"); r.print(); code = r.code; }
     else if (!strncmp(line, "rewind", 6)) { sscanf_s(line + 6, "%63s", id, (unsigned)sizeof id); Result r = rewindTo(S, *id ? id : "0", false); r.print(); code = r.code; }
     else if (!strncmp(line, "plan", 4)) { sscanf_s(line + 4, "%63s", id, (unsigned)sizeof id); Result r = rewindTo(S, *id ? id : "0", true); r.print(); code = r.code; }

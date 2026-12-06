@@ -1,4 +1,4 @@
-// Several snapshots of one world on the RTX Remix bridge (docs/270 §48). queue.ts run.script job, game in world, Bin with a
+// Several snapshots of one world on the RTX Remix bridge (docs/270 §49). queue.ts run.script job, game in world, Bin with a
 // rewind-mode bridge pair: snapshot a, play --run-s, snapshot b, then rewinds to a, b and a again, --run-s of play before each.
 // Every op goes through queue-rewind.ts rewindSession (settle, park, probe out, steady thread set), as a queue rewind group's does.
 // PASS: both snapshots taken, every rewind verified by the tool (memory hash equal) with the sim clock read after it within
@@ -79,7 +79,7 @@ async function main() {
     const t = await agent('time'), g = await agent('game_state'), f = g?.result?.load_file;
     return { clock: t?.result?.minutes_total, world: typeof f === 'string' ? f.split(/[\\/]/).pop() : undefined };
   };
-  // --world2: the second snapshot is of another save, loaded in this game process from the main menu (docs/270 §48.5 item 1)
+  // --world2: the second snapshot is of another save, loaded in this game process from the main menu (docs/270 §49.5 item 1)
   const toWorld = async (save: string): Promise<string> => {
     const m = await agent('main_menu');
     if (!m?.ok) return `main_menu: ${m?.error ?? 'no answer'}`;

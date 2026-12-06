@@ -679,7 +679,7 @@ static void caseGui(const char* exe) {  // window-system objects (docs/270 §45)
     CHECK(ok(snapshot(t.S)) && t.cmd(C_BRUSH_NEW));
     CHECK(refused(rewind(t.S, false), "is held by the kernel") && t.advancing()); }
 }
-static void caseMulti(const char* exe) {  // several snapshots in one session (docs/270 §48)
+static void caseMulti(const char* exe) {  // several snapshots in one session (docs/270 §49)
   const uint32_t N = 1000;
   { Toy t; if (!t.start(exe, "")) return;  // two snapshots of one run: each rewind lands on its own state, in any order
     Result a = snapshotAs(t.S, "a");
@@ -760,12 +760,45 @@ static void caseAccess(const char* exe) {  // pages that stop reading after the 
   VirtualProtectEx(t.S.p, (void*)(accessAt + 0x1000), 0x1000, PAGE_READWRITE, &old);
   CHECK(rd<uint32_t>(t.S.p, accessAt + 0x1000) == 0x41414141);
 }
+static ULONG_PTR freedPriv, freedView;  // caseFreed: a 2-region private allocation and a mapped view, freed in the middle of the copy
+static void freeMidRead(Sess& S, ULONG_PTR base) {  // the tool's thread frees while the target stays frozen (live: a view unmapped, docs/270 §48)
+  if (base == freedPriv + 0x1000) VirtualFreeEx(S.p, (void*)freedPriv, 0, MEM_RELEASE);  // its first region is copied already
+  if (base == freedView) NtUnmapViewOfSection_(S.p, (void*)freedView);
+}
+static void caseFreed(const char* exe) {  // whole allocations freed between the map and their read (live: error 299, page now state 10000)
+  Toy t; if (!t.start(exe, "")) return;
+  DWORD old;
+  freedPriv = (ULONG_PTR)VirtualAllocEx(t.S.p, nullptr, 0x2000, MEM_COMMIT | MEM_RESERVE, PAGE_READWRITE);
+  CHECK(freedPriv && VirtualProtectEx(t.S.p, (void*)(freedPriv + 0x1000), 0x1000, PAGE_READONLY, &old));  // two regions, one allocation
+  HANDLE sec = CreateFileMappingA(INVALID_HANDLE_VALUE, nullptr, PAGE_READWRITE, 0, 0x2000, nullptr);
+  PVOID vb = nullptr; SIZE_T vs = 0;
+  CHECK(sec && NtMapViewOfSection_(sec, t.S.p, &vb, 0, 0, nullptr, &vs, 2, 0, PAGE_READWRITE) >= 0);
+  freedView = (ULONG_PTR)vb;
+  testBeforeRead = freeMidRead;
+  Result s = snapshot(t.S);
+  testBeforeRead = nullptr;
+  s.print();
+  CHECK(ok(s) && s.stat("allocsFreedDuringCopy") == 2);
+  MEMORY_BASIC_INFORMATION m{};
+  // the reverse: memory at both places after the snapshot, where the snapshot holds free space; the rewind frees it again
+  CHECK(VirtualAllocEx(t.S.p, (void*)freedPriv, 0x2000, MEM_COMMIT | MEM_RESERVE, PAGE_READWRITE) == (void*)freedPriv);
+  vb = (void*)freedView; vs = 0;
+  CHECK(NtMapViewOfSection_(sec, t.S.p, &vb, 0, 0, nullptr, &vs, 2, 0, PAGE_READWRITE) >= 0 && (ULONG_PTR)vb == freedView);
+  CloseHandle(sec);
+  CHECK(wr<uint32_t>(t.S.p, freedPriv, 0x5A5A5A5Au) && wr<uint32_t>(t.S.p, freedView, 0x5A5A5A5Au));
+  Result r = rewind(t.S, false); r.print();
+  CHECK(ok(r) && t.audit() && r.stat("allocsFreed") >= 1);
+  CHECK(!VirtualQueryEx(t.S.p, (void*)freedPriv, &m, sizeof m) || m.State == MEM_FREE || rd<uint32_t>(t.S.p, freedPriv) != 0x5A5A5A5Au);  // the toy runs again after a rewind and may reuse the free space: the marker must be gone
+  CHECK(!VirtualQueryEx(t.S.p, (void*)freedView, &m, sizeof m) || m.State == MEM_FREE || rd<uint32_t>(t.S.p, freedView) != 0x5A5A5A5Au);  // the toy runs again after a rewind and may reuse the free space: the marker must be gone
+  CHECK(ok(rewind(t.S, false)) && t.audit());  // a second rewind of the same snapshot: still nothing mapped back
+  CHECK(!VirtualQueryEx(t.S.p, (void*)freedView, &m, sizeof m) || m.State == MEM_FREE || rd<uint32_t>(t.S.p, freedView) != 0x5A5A5A5Au);  // the toy runs again after a rewind and may reuse the free space: the marker must be gone
+}
 static int selftest(const char* exe, const char* only) {
   struct { const char* name; void (*fn)(const char*); } cases[] = {
     {"basic", caseBasic}, {"views", caseViews}, {"files", caseFiles}, {"waits", caseWaits}, {"threads", caseThreads}, {"keepalive", caseKeepalive},
     {"memory", caseMemory}, {"refusals", caseRefusals}, {"parked", caseParked}, {"writewatch", caseWriteWatch},
     {"rearm", caseRearm}, {"catch", caseCatch}, {"workerpark", caseWorkerPark}, {"watchdog", caseWatchdog}, {"gui", caseGui}, {"access", caseAccess},
-    {"multi", caseMulti}, {"speed", caseSpeed},
+    {"multi", caseMulti}, {"freed", caseFreed}, {"speed", caseSpeed},
   };
   for (auto& c : cases) {
     if (*only ? strcmp(only, c.name) != 0 : !strcmp(c.name, "speed")) continue;

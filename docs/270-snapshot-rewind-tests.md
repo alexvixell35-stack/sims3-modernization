@@ -2173,14 +2173,45 @@ Root cause pass on the c13 `sv-smoke-c1205c` FAIL (§42, last bullet). Static an
 - **Next in game:** a rewind start after a played job again; expect `gdiOther` > 0, no `did not add up` refusal, and the
   growth notes. A `fewer than at the snapshot` refusal there is a real loss of a snapshot object.
 
-## 48. Several snapshots at once (2026-12-06, branch `work/rewind-multi-1206`, tool and bridge server built, offline tests pass, game run queued)
+## 48. Snapshot refused: a whole allocation freed during the copy (2026-12-06, branch `bugfix/rewind-freed-region-1206`, not run in game)
+
+- **Seen:** chain clouded-integ-1205d2, job `spawner-ol-s5-s6-1206`, snapshot, 12:43 UTC (`probe-out/rewind-refusals.jsonl`,
+  kind `tool-access`): `cannot read region 000000007B530000 (+1fa5000, protection 4): page 000000007B530000 error 299;
+  mapped allocation 000000007B530000 (allocation protection 4), the page now state 10000 protection 1: the map changed
+  beyond the allocation`. A writable mapped view of about 32 MB, committed at the map; at the re-query its first page is
+  `MEM_FREE`: the view was unmapped between the map and its read (`ERROR_PARTIAL_COPY`).
+- **Cause: inferred.** The target's threads are frozen from before the map to after the copy, so the unmap came from outside
+  the process's user-mode threads (a driver or another process holding the target's handle); which one is not known. §46
+  re-split pieces that changed inside the same allocation; a freed allocation has no allocation base any more, so it fell
+  through to the refusal.
+- **Fix** (`snapshot` copy loop): when a read fails and every page of the failing region's whole allocation (all its regions in
+  the walk, also those copied already) is now `MEM_FREE`, the snapshot takes the allocation as free space, as the walk does
+  for space that was free at the map: its regions leave `s.regs`, its view leaves `s.views`, its write-watch entry goes;
+  stat `allocsFreedDuringCopy`, one note per allocation. The hash is chained over the remaining copied regions, as before.
+  Anything else stays refused: a piece still committed (the read error is real), or reserved or committed under another
+  allocation (the space was taken again).
+- **Restore (existing code, checked):** the rewind's plan compares the snapshot's map with the map now. A view present now
+  and absent from the snapshot is unmapped (`pl.unmap`), a private allocation absent from the snapshot is freed
+  (`pl.freeAllocs`), so nothing at the freed place is kept or mapped back. The reverse, present at the snapshot and freed
+  later, was already handled: views are mapped again from the pinned section (`pl.remap`, `--recreate-views`) or refused,
+  private allocations reserved again (`pl.reserve`) and their content restored.
+- **Toy** (case `freed`, `build.cmd freed`): a two-region private allocation and a writable view of a pagefile section; a
+  selftest hook (`testBeforeRead`, called before each region's read) releases the private allocation after its first region
+  was copied and unmaps the view before its read. The snapshot succeeds with `allocsFreedDuringCopy` 2; memory is then made at
+  both places with a marker; the rewind frees both (`allocsFreed`), the markers are gone, and a second rewind of the same
+  snapshot maps nothing back. Full toy selftest PASS (17 cases). Exe sha256
+  `2c2e4086f71a9e33abcac56c503204b834fc29fd1570d374228b0e4d6f63c149` (worktree build, git-ignored output).
+- **Next in game:** the same snapshot step again. A pass with `allocsFreedDuringCopy` 1 and the note naming the view confirms
+  it; who unmaps a view in a frozen target stays open (I-686-1).
+
+## 49. Several snapshots at once (2026-12-06, branch `work/rewind-multi-1206`, tool and bridge server built, offline tests pass, game run queued)
 
 Rodney 12-06 (handoff, PR #983): today `queue.ts` holds one snapshot per rewind group and drops it when the next group starts.
 Wanted: (1) one snapshot per world, so a job on any world starts from a rewind and queue order stops mattering (about 1 h per
 queue); (2) several points per world (after the load, after setup, before page-in), to rerun only a failing job's tail; (3)
 splitting a job to find where a problem starts.
 
-### 48.1 What holds a snapshot today [verified, source]
+### 49.1 What holds a snapshot today [verified, source]
 
 Three places hold state, and each holds one snapshot:
 
@@ -2195,7 +2226,7 @@ Three places hold state, and each holds one snapshot:
 So a rewind to an older snapshot needs all three changed. The tool alone cannot do it: the game's memory would go back while the
 server's D3D9 objects stay at the newer state.
 
-### 48.2 Tool: snapshots under ids (built)
+### 49.2 Tool: snapshots under ids (built)
 
 - `serve` commands take an optional id: `snapshot <id>`, `rewind <id>`, `plan <id>`, `ticks <n> <id>`, plus `drop <id>` and `list`.
   No id = `0`, the single snapshot of before, so today's callers are unchanged.
@@ -2219,7 +2250,7 @@ server's D3D9 objects stay at the newer state.
   as `0x103`, `drop b` as `0x204`, and slot 2 is reused. Budget: three held, then a 1 MB limit drops all three in least recently
   used order before the fourth.
 
-### 48.3 Bridge server: one state per slot (built: Apex patch 0017, offline tests pass)
+### 49.3 Bridge server: one state per slot (built: Apex patch 0017, offline tests pass)
 
 The server has to hold N states at once and keep each exact while the game writes objects that several states share. Plan for
 `rewind_mode.h`:
@@ -2278,7 +2309,7 @@ How it differs from the plan above [verified, source]:
   (`BinRewind\.trex\d3d9vk_x64.dll`): 124 pass; `test-rewind.cmd` 174 with the memory guard tests [verified: run 12-06].
   The stock 4.3.9 pair passed 133 before the patch.
 
-### 48.4 Queue (design, not built)
+### 49.4 Queue (design, not built)
 
 - One serve per game process, as now; it holds one snapshot per rewind group key (`rwKey`, the start key plus the menu prefix).
   A group change no longer quits the tool: the next group rewinds to its key's snapshot when one is held, otherwise it runs its
@@ -2288,7 +2319,7 @@ How it differs from the plan above [verified, source]:
 - Grouping can then sort by world without making groups adjacent: `groupBySave` stops mattering for rewinds.
 - (2) and (3) need ids per point: `snapshot <key>#load`, `#setup`, `#pagein`. A failing job's rerun names the last point it passed.
 
-### 48.5 Open, in the order they can fail [inferred unless marked]
+### 49.5 Open, in the order they can fail [inferred unless marked]
 
 1. **World switch in one process.** One snapshot per world means the tool's process went A → menu → B, and a rewind to A from B
    undoes B's load. The tool compares threads and handles with A's snapshot. Threads made or ended by the load of B, and handles of
@@ -2302,7 +2333,7 @@ How it differs from the plan above [verified, source]:
 4. **A ts3fixes build** invalidates every snapshot (Mono does not unload an assembly). That is unchanged: this speeds up a queue on
    one build.
 
-### 48.6 First game run (queued)
+### 49.6 First game run (queued)
 
 - `tools/harness/rewind-multi.ts` (run.script job): snapshot a after the load, 90 s of play, snapshot b, then rewinds to
   a, b and a, 90 s of play before each, every op through `queue-rewind.ts rewindSession` (now with an id: `snapshot(id)`,
@@ -2315,7 +2346,7 @@ How it differs from the plan above [verified, source]:
   `RandomizedLoadingScreens.asi` (not a Bin-state module: the queue refuses to start with it); build of
   farstack-pr-1206 (current main + far stack, has the [Rewind] Park / Offline / PoolPark code).
 
-Before: the server slots (48.3) in the Apex fork with its offline tests, then a game run: one world, two points, rewinds in both
+Before: the server slots (49.3) in the Apex fork with its offline tests, then a game run: one world, two points, rewinds in both
 orders; then two worlds.
 
 ## Spike on the toy process, first version (2026-11-15, history)

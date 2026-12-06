@@ -197,7 +197,7 @@ export const bridgeGivenUp = (log64: string) => log64.split(/\r?\n/).filter(l =>
 export function rewindSession(pid: number, io: Io, dep = { serve, settleMs: 1000 }) {
   const s = dep.serve(pid, MODES['bridge-apply'].flags);
   let speed = 'normal', ap: string | undefined; // game speed and the autopilot's speed target before the snapshot (set_speed changes the target)
-  // id: a held snapshot of the tool (docs/270 §48); none = the tool's single snapshot "0", as before
+  // id: a held snapshot of the tool (docs/270 §49); none = the tool's single snapshot "0", as before
   const op = async (c: 'snapshot' | 'rewind', id?: string): Promise<Op> => {
     const t0 = Date.now(), why: string[] = [];
     const settleS = io.settleS ?? SETTLE_S;
