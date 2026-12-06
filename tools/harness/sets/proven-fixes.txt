@@ -48,6 +48,7 @@
 #   reachusehh reachuselog
 #   reachuse2 reachuse2hh reachuse2log
 #   reachmore reachmorehh
+#   reachdoor reachdoorhh reachprop reachprophh
 #   linewaitlog rhsharehh servingsharehh
 #   showertogetherhh showerpeehh showersharelog
 #   viewlenienthh viewlenientlog

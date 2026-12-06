@@ -190156,5 +190156,475 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
+  },
+  {
+    "id": "reachprop-fire",
+    "bug": "A small burning room (the smallest bedroom, every tile on fire, the tile beyond its door too): Fire.PlanRouteToExtinguish's goals lie only in the tile's room and are all covered (NoDestinationSpecified); fireclip's own places counted the open door as a wall (World.WallExistsBetweenPoints counts the door) and tried the planner's one nearest place, so the firefighter gave up ('no place in reach', s2702: gave up 2 of 3 cases)",
+    "fix": "ts3fixes FireReach.cs / ReachDoor.cs: fireclip through ReachAssist (kTaskFire, NearFirst, doorway places from the door's routing slots, no ray across the door, a locked door stays a wall); reachdoor / reachprop for the older fixes and EA's come-and-see (default off), docs/624 §5",
+    "save": "any world with an active household on a home lot with a bedroom",
+    "switches": [],
+    "note": "Case check (docs/624 §5): EA's every fallback for a put-out stays in the tile's room: Fire.PlanRouteToExtinguish plans 0.5-2.5 m in the tile's room with footprints checked, then 0-2.5 m in the room with that tile ignored; ExtinguishBase.RemoveFire tries every tile that way; ReactToFire.PlanToNearestFire 1.5-3 m then 0-3 m in the tile's room; FirefighterSituation.RouteCloseToFire a ring in the room. The smallest bedroom with every tile burning (pick smallest, max 34 > its tiles, but the lot's 10-fire cap: doorway tiles first, then round the bed) leaves no goal in the room: every plan fails with no destination (s2702: fireclip cases 3, gave up 2). Off arms: fireclip would > 0. On arms: places through the door (ReachPropCheck 'from a doorway' > 0), put out after a fallback. Package built --on kFireClip,kFireClipHh (the RemoveFire hook goes in from ApplyTuned only then). Arms off, on, on, off.",
+    "expect": "off: FireClipCheck 'would' > 0. on: ReachPropCheck 'fireclip through ReachAssist' > 0 and 'from a doorway' > 0, FireClipCheck 'normal place' > 0, 'put out after' > 0; errors 0, snaps 0.",
+    "steps": [
+      {
+        "cmd": "patches",
+        "args": {
+          "fireclip": false,
+          "firecliphh": false,
+          "reachdoor": false,
+          "reachdoorhh": false,
+          "reachprop": false,
+          "reachprophh": false
+        },
+        "waitS": 1,
+        "note": "off"
+      },
+      {
+        "cmd": "sim_go_home",
+        "args": {
+          "sim": "active"
+        },
+        "waitS": 20,
+        "optional": true
+      },
+      {
+        "cmd": "start_room_fire",
+        "args": {
+          "clear": true
+        },
+        "waitS": 3
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FireClipCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "max": 4000
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ReachPropCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "max": 6000
+      },
+      {
+        "cmd": "start_room_fire",
+        "args": {
+          "max": 34,
+          "radius": 6,
+          "call": true,
+          "force": true,
+          "doors": true,
+          "outside": true,
+          "pick": "smallest"
+        },
+        "waitS": 5,
+        "note": "the smallest bedroom fully on fire (doorway tiles and the tile beyond each door too), fire department called"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "fast"
+        },
+        "waitS": 140
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2
+      },
+      {
+        "cmd": "start_room_fire",
+        "args": {
+          "status": true
+        },
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FireClipCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "max": 4000
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ReachPropCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "max": 8000
+      },
+      {
+        "cmd": "start_room_fire",
+        "args": {
+          "clear": true
+        },
+        "waitS": 5
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "fireclip": true,
+          "firecliphh": true,
+          "reachdoor": true,
+          "reachdoorhh": true,
+          "reachprop": true,
+          "reachprophh": true
+        },
+        "waitS": 1,
+        "note": "on"
+      },
+      {
+        "cmd": "sim_go_home",
+        "args": {
+          "sim": "active"
+        },
+        "waitS": 20,
+        "optional": true
+      },
+      {
+        "cmd": "start_room_fire",
+        "args": {
+          "clear": true
+        },
+        "waitS": 3
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FireClipCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "max": 4000
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ReachPropCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "max": 6000
+      },
+      {
+        "cmd": "start_room_fire",
+        "args": {
+          "max": 34,
+          "radius": 6,
+          "call": true,
+          "force": true,
+          "doors": true,
+          "outside": true,
+          "pick": "smallest"
+        },
+        "waitS": 5,
+        "note": "the smallest bedroom fully on fire (doorway tiles and the tile beyond each door too), fire department called"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "fast"
+        },
+        "waitS": 140
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2
+      },
+      {
+        "cmd": "start_room_fire",
+        "args": {
+          "status": true
+        },
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FireClipCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "max": 4000
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ReachPropCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "max": 8000
+      },
+      {
+        "cmd": "start_room_fire",
+        "args": {
+          "clear": true
+        },
+        "waitS": 5
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "fireclip": true,
+          "firecliphh": true,
+          "reachdoor": true,
+          "reachdoorhh": true,
+          "reachprop": true,
+          "reachprophh": true
+        },
+        "waitS": 1,
+        "note": "on"
+      },
+      {
+        "cmd": "sim_go_home",
+        "args": {
+          "sim": "active"
+        },
+        "waitS": 20,
+        "optional": true
+      },
+      {
+        "cmd": "start_room_fire",
+        "args": {
+          "clear": true
+        },
+        "waitS": 3
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FireClipCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "max": 4000
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ReachPropCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "max": 6000
+      },
+      {
+        "cmd": "start_room_fire",
+        "args": {
+          "max": 34,
+          "radius": 6,
+          "call": true,
+          "force": true,
+          "doors": true,
+          "outside": true,
+          "pick": "smallest"
+        },
+        "waitS": 5,
+        "note": "the smallest bedroom fully on fire (doorway tiles and the tile beyond each door too), fire department called"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "fast"
+        },
+        "waitS": 140
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2
+      },
+      {
+        "cmd": "start_room_fire",
+        "args": {
+          "status": true
+        },
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FireClipCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "max": 4000
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ReachPropCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "max": 8000
+      },
+      {
+        "cmd": "start_room_fire",
+        "args": {
+          "clear": true
+        },
+        "waitS": 5
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "fireclip": false,
+          "firecliphh": false,
+          "reachdoor": false,
+          "reachdoorhh": false,
+          "reachprop": false,
+          "reachprophh": false
+        },
+        "waitS": 1,
+        "note": "off"
+      },
+      {
+        "cmd": "sim_go_home",
+        "args": {
+          "sim": "active"
+        },
+        "waitS": 20,
+        "optional": true
+      },
+      {
+        "cmd": "start_room_fire",
+        "args": {
+          "clear": true
+        },
+        "waitS": 3
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FireClipCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "max": 4000
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ReachPropCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "max": 6000
+      },
+      {
+        "cmd": "start_room_fire",
+        "args": {
+          "max": 34,
+          "radius": 6,
+          "call": true,
+          "force": true,
+          "doors": true,
+          "outside": true,
+          "pick": "smallest"
+        },
+        "waitS": 5,
+        "note": "the smallest bedroom fully on fire (doorway tiles and the tile beyond each door too), fire department called"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "fast"
+        },
+        "waitS": 140
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2
+      },
+      {
+        "cmd": "start_room_fire",
+        "args": {
+          "status": true
+        },
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FireClipCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "max": 4000
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ReachPropCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "max": 8000
+      },
+      {
+        "cmd": "start_room_fire",
+        "args": {
+          "clear": true
+        },
+        "waitS": 5
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "fireclip": false,
+          "firecliphh": false,
+          "reachdoor": false,
+          "reachdoorhh": false,
+          "reachprop": false,
+          "reachprophh": false
+        }
+      },
+      {
+        "cmd": "start_room_fire",
+        "args": {
+          "clear": true
+        }
+      }
+    ]
   }
 ]

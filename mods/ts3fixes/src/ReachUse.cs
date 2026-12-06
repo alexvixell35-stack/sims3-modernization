@@ -58,7 +58,7 @@ namespace Ts3Fixes
         const float kRuCooldownMinutes = 30f;
         const int kRuMaxCool = 256, kRuMaxTypes = 512;
 
-        sealed class RuCase { public Route Near; public Vector3 Goal; public int Kind; public float Reach; public ulong LotId; public string Head; }
+        sealed class RuCase { public Route Near; public Vector3 Goal; public int Kind; public float Reach; public ulong LotId; public string Head; public Sim Who; }
 
         static readonly Dictionary<Type, string> sRuNames = new Dictionary<Type, string>();
         static readonly Dictionary<ulong, long> sRuCool = new Dictionary<ulong, long>();  // Sim ^ goal tile -> ticks of the last kept case
@@ -146,15 +146,22 @@ namespace Ts3Fixes
         {
             float flat = BuFlat(at, q.Goal), dy = at.y - q.Goal.y;
             int st = ReachUseCore.Stand(flat, dy, false, q.Reach + slack, kRuMaxDy);
-            return st != ReachUseCore.kStandOk ? st : ReachUseCore.Stand(flat, dy, RuWall(q.LotId, at, q.Goal), q.Reach + slack, kRuMaxDy);
+            return st != ReachUseCore.kStandOk ? st : ReachUseCore.Stand(flat, dy, RdWall(kRdSiteUse, q.Who, q.LotId, at, q.Goal), q.Reach + slack, kRuMaxDy);
         }
 
         delegate int RuStandAt(Vector3 at);  // ReachUseCore.kStand* for a place
 
         // A normal plan to the nearest place min..max metres from `goal` whose end passes `test`: the goal's room on
-        // lot `lotId` first, then any room. Null: no such place, `stand` = the first reason found. Plans only; shared
-        // with viewlenient (ViewLenient.cs).
+        // lot `lotId` first, then any room; with reachdoor in scope (ReachDoor.cs, docs/624 §5) then the doorway and ring
+        // places round the goal (the planner's one place is often behind the goal room's own wall). Null: no such place,
+        // `stand` = the first reason found. Plans only; shared with viewlenient, socialreach and ReachAssist (rings false:
+        // it runs its own ring step).
         static Route RuNearPlan(Sim sim, Vector3 goal, float min, float max, ulong lotId, bool safeFromNonSimTask, RouteOrientationPreference facing, RuStandAt test, out int stand)
+        {
+            return RuNearPlan(sim, goal, min, max, lotId, safeFromNonSimTask, facing, test, out stand, true);
+        }
+
+        static Route RuNearPlan(Sim sim, Vector3 goal, float min, float max, ulong lotId, bool safeFromNonSimTask, RouteOrientationPreference facing, RuStandAt test, out int stand, bool rings)
         {
             LotLocation loc = default(LotLocation);
             World.GetLotLocationAtFloor(goal, ref loc);
@@ -173,7 +180,7 @@ namespace Ts3Fixes
                 if (st == ReachUseCore.kStandOk) return near;
                 if (stand == ReachUseCore.kStandFar) stand = st;
             }
-            return null;
+            return rings ? RdNearPlaces(sim, goal, min, max, lotId, safeFromNonSimTask, test) : null;
         }
 
         static void RuKept(Sim sim, RuCase q, int stand, string why)
@@ -214,7 +221,7 @@ namespace Ts3Fixes
             if (sRuCool.TryGetValue(RuCoolKey(sim, goal), out last) && BlockedUseCore.Cooling(SimClock.CurrentTicks, last, SimClock.ConvertToTicks(kRuCooldownMinutes, TimeUnit.Minutes)))
             { c[kRuCooling]++; return null; }
 
-            RuCase q = new RuCase();
+            RuCase q = new RuCase(); q.Who = sim;
             q.Goal = goal; q.Kind = kind; q.Reach = reach;
             q.Head = BuWho(sim) + " " + sim.FullName + ", " + ia.GetType().Name + " -> " + (target != null ? target.GetType().Name : "?") + " at " + BuAt(goal)
                 + " (" + RuKindName(kind) + ", " + pr.mType + (afterWalk ? ", after a walk" : "") + ")";
@@ -267,7 +274,7 @@ namespace Ts3Fixes
             long last;
             if (sRuCool.TryGetValue(RuCoolKey(sim, goal), out last) && BlockedUseCore.Cooling(SimClock.CurrentTicks, last, SimClock.ConvertToTicks(kRuCooldownMinutes, TimeUnit.Minutes)))
             { c[kRuCooling]++; return null; }
-            RuCase q = new RuCase();
+            RuCase q = new RuCase(); q.Who = sim;
             q.Goal = goal; q.Kind = ReachUseCore.kFire; q.Reach = ReachUseCore.Reach(ReachUseCore.kFire);
             q.Head = BuWho(sim) + " " + sim.FullName + ", extinguish -> " + fire.GetType().Name + " at " + BuAt(goal) + " (fire, " + pr.mType + ")";
             if (!RuPlace(sim, q, failed.ExecutionFromNonSimTaskIsSafe)) return null;
@@ -455,7 +462,7 @@ namespace Ts3Fixes
                 float min = kind == ReachUseCore.kFire ? 0.5f : kind == ReachUseCore.kPlant ? 0.7f : 1f, max = kind == ReachUseCore.kFire ? 2.5f : -1f;
                 if (t.PlanToPointRadialRange(p, min, max, RouteDistancePreference.PreferNearestToRouteDestination, RouteOrientationPreference.TowardsObject, lot.LotId, new int[] { loc.mRoom }).Succeeded()) continue;
                 closed++;
-                RuCase q = new RuCase();
+                RuCase q = new RuCase(); q.Who = sel;
                 q.Goal = p; q.Kind = kind; q.Reach = ReachUseCore.Reach(kind); q.LotId = lot.LotId;
                 // as RuPlace: the target's room first, then any room (run fr-m1, 2026-11-22: a pile in a closet read "wall
                 // between" from the any-room plan alone, while the rule's own first plan is the one into the closet)

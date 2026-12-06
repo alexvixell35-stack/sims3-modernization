@@ -154,6 +154,47 @@ static class ReachAssistTest
         Check(rr.Length == 4 && rr[0] == 1f && rr[3] == 2.5f, "rings 1, 1.5, 2, 2.5 m");
         Check(ReachAssistCore.NearRadii(0f, 1.5f)[0] == 0.5f && ReachAssistCore.NearRadii(0.5f, 4f).Length == 8, "rings from MinDist 0 and for fire");
 
+        // reachprop (docs/624 §5): the doorway rules propagated to every sibling
+        {
+            // reachdoor: a wall test of the older fixes (reachuse, viewlenient, socialreach) where the line runs through the
+            // opening of the goal room's door
+            Check(ReachAssistCore.Sight(false, false, HhSharedCore.kGo) == ReachAssistCore.kSightClear, "no wall: clear");
+            Check(ReachAssistCore.Sight(true, true, HhSharedCore.kGo) == ReachAssistCore.kSightOpen && !ReachAssistCore.SightWall(ReachAssistCore.kSightOpen),
+                "reachdoor on: a line through the door's opening is no wall (the closet's doorway place)");
+            Check(ReachAssistCore.Sight(true, true, HhSharedCore.kWould) == ReachAssistCore.kSightWould && ReachAssistCore.SightWall(ReachAssistCore.kSightWould),
+                "reachdoor off: counted as would, still a wall (proven fixes unchanged)");
+            Check(ReachAssistCore.Sight(true, true, HhSharedCore.kExempt) == ReachAssistCore.kSightWall, "household Sim without reachdoorhh: a wall");
+            Check(ReachAssistCore.Sight(true, false, HhSharedCore.kGo) == ReachAssistCore.kSightWall, "a real wall (or a locked door: no opening): a wall");
+            // fireclip through ReachAssist: a 3x3 burning room, door on its -z wall (wall line z 0, opening 1 m), tile at the
+            // room's door-side middle (0, 0.75); the doorway places 0, 0.5, 1 m out are 0.75, 1.25, 1.75 m from the tile
+            ReachPolicy fp = ReachAssistCore.Policy(ReachAssistCore.kTaskFire);
+            Check(fp.Switch == "fireclip" && fp.HhSwitch == "firecliphh" && !fp.NearFirst && fp.PlaceOk == null, "the table's fire policy (FrAssist sets NearFirst, PlaceOk, EA's reach)");
+            float[] fl = new float[8];
+            bool fireDoor = true;
+            for (int i = 0; i < 3; i++)
+            {
+                float t = ReachAssistCore.kDoorSteps[i], vz = -t, flat = 0.75f + t;
+                int cross = ReachAssistCore.DoorCross(0f, 0.75f, 0f, vz, 0f, 0f, 0f, -1f, 0.5f, fl);
+                if (ReachAssistCore.DoorPlace(flat, 0f, 0.5f, 2.75f, cross, true, false, false) != ReachAssistCore.kDoorOk) fireDoor = false;
+            }
+            Check(fireDoor, "burning room: the doorway and the two places outside it are spray places (EA 0.5-2.5 m + 0.25 slack)");
+            Check(ReachAssistCore.DoorPlace(1.25f, 0f, 0.5f, 2.75f, ReachAssistCore.kDoorOk, true, true, false) == ReachAssistCore.kDoorLocked,
+                "burning room locked against the firefighter: no spraying through that door");
+            Check(ReachAssistCore.DoorCross(0f, 0.75f, 1.5f, -1f, 0f, 0f, 0f, -1f, 0.5f, null) == ReachAssistCore.kDoorMiss, "a place out past the room's solid wall: refused");
+            // reachprop: come and see (EA: 0.5-2 m in the target's room only)
+            const int Cs = ReachAssistCore.kTaskComeSee;
+            ReachPolicy cs = ReachAssistCore.Policy(Cs);
+            Check(ReachAssistCore.Task("|ComeAndSeeComponent+ComeAndSee|Interaction`2|", "|PaintingBase|", false, false, No, true) == Cs, "come and see: reachprop's task");
+            Check(cs.Switch == "reachprop" && cs.HhSwitch == "reachprophh" && !cs.ClipWalk && cs.SnapMax == 0f && cs.Grace, "come and see: grace, no clip walk, no snap");
+            Check(cs.MinDist == ReachAssistCore.kComeSeeMin && cs.Reach == ReachAssistCore.kComeSeeMax + 1f, "come and see: EA's ring, one tile farther (the doorway)");
+            Check(ReachAssistCore.Step(cs, false, false, true, 2f, false, false, true) == ReachAssistCore.kKeep && ReachAssistCore.Step(cs, false, false, false, 0f, false, true, false) == ReachAssistCore.kNear,
+                "come and see: a clip walk or snap never, the near place yes");
+            Check(ReachAssistCore.Task("|ComeAndSeeComponent+ComeAndSee|", "|Sim|", true, false, No, true) == O, "come and see a Sim: never (no place on a Sim)");
+            Check(ReachAssistCore.Task("|ComeAndSeeComponent+ComeAndSee|", "|Painting|", false, true, No, true) != Cs, "carrying a child: kept");
+            Check(ReachAssistCore.Task("|Crib+PutCarriedChildInCrib|", "|CribCheap|Crib|", false, true, No, true) == O && ReachAssistCore.Task("|ChildUtils+PutDownChild|", "|Sim|", true, true, No, false) == O,
+                "a crib or a put-down: never through ReachAssist (never clip into a crib or onto a Sim)");
+        }
+
         // hand-over and the early answer
         Check(ReachAssistCore.HandOver(true, HhSharedCore.kGo) && !ReachAssistCore.HandOver(false, HhSharedCore.kGo) && !ReachAssistCore.HandOver(true, HhSharedCore.kExempt), "hand over only failed plans in scope");
         Check(ReachAssistCore.DropExitReason(false, true, false), "kept: the RouteFailed exit reason DoRoute added goes again");

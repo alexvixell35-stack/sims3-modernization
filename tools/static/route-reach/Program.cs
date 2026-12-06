@@ -17,6 +17,12 @@ using Microsoft.CodeAnalysis.CSharp.Syntax;
 // plan result is tested and a failed plan returns false before the method's `DoRoute(r)`. Such a route never reaches
 // SimRoutingComponent.DoRoute with its failed plan, so the DoRoute rules (blockeduse, reachuse, reachuse2) never see it
 // (Fridge.RouteToOpen: fridge use, leftovers, serving to the fridge). Rows: PREPLAN, class, method, line, route, file.
+// Third rule, over every method: ROOMGOAL (docs/624 §5, reachprop) = a route goal limited to one room (a room list
+// argument: `new int[] { x.RoomId }`, a variable named *room*) or to a ring (a literal minimum > 0), with no later goal in
+// the same method that drops both (a doorway fallback). A target in a small room behind an open door has no goal in its
+// room (furniture covers it) and a ring round it lies behind its walls: the plan fails with no destination. Rows: ROOMGOAL,
+// class, method, line, call, limit (room / ring / room+ring), fallback (none / same: another limited goal / any: a later
+// unlimited goal), file. Rank with the routefail tally (docs/624 §5).
 static class P
 {
     static readonly string[] SlotNames = { "RouteToSlot", "RouteToSlotList", "RouteToSlotListWithCustomRoute", "RouteToUnusedPart", "PlanToSlot", "RouteToSlotAndCheckInUse" };
@@ -96,6 +102,47 @@ static class P
         }
     }
 
+    static readonly string[] GoalCalls = { "PlanToPointRadialRange", "RouteToPointRadialRange", "RouteToObjectRadialRange", "RouteToObjectRadius",
+        "RouteToPointRadius", "RouteToDynamicObjectRadius", "PlanToPoint", "RouteToPoint", "PlanToObjectRadialRange", "RadialRangeDestination" };
+
+    static bool RoomArg(ArgumentSyntax a)
+    {
+        string t = a.Expression.ToString();
+        if (a.Expression is ArrayCreationExpressionSyntax || a.Expression is ImplicitArrayCreationExpressionSyntax) return t.Contains("int");
+        return a.Expression is IdentifierNameSyntax id && id.Identifier.Text.IndexOf("room", StringComparison.OrdinalIgnoreCase) >= 0;
+    }
+
+    static bool RingArg(InvocationExpressionSyntax inv, string n)
+    {
+        if (!n.Contains("RadialRange")) return false;
+        var args = inv.ArgumentList.Arguments;
+        int i = n.StartsWith("PlanTo") || n == "RadialRangeDestination" ? 1 : 2;  // (point, min, max..) / (sim/route?, point, min, max..)
+        for (int k = 1; k <= 2 && k < args.Count; k++)
+            if (args[k].Expression is LiteralExpressionSyntax l && float.TryParse(l.Token.ValueText, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out float v)) return v > 0f && k <= i;
+            else if (args[k].Expression is MemberAccessExpressionSyntax ma && ma.Name.Identifier.Text.IndexOf("min", StringComparison.OrdinalIgnoreCase) >= 0) return true;
+        return false;
+    }
+
+    static IEnumerable<(int, string, string, string)> RoomGoal(MethodDeclarationSyntax m)
+    {
+        if (m.Body == null) yield break;
+        var goals = m.Body.DescendantNodes().OfType<InvocationExpressionSyntax>()
+            .Select(i => (inv: i, n: Name(i))).Where(x => GoalCalls.Contains(x.n)).ToList();
+        foreach (var g in goals)
+        {
+            bool room = g.inv.ArgumentList.Arguments.Any(RoomArg), ring = RingArg(g.inv, g.n);
+            if (!room && !ring) continue;
+            string fb = "none";
+            foreach (var later in goals.Where(x => x.inv.SpanStart > g.inv.SpanStart))
+            {
+                bool lr = later.inv.ArgumentList.Arguments.Any(RoomArg), lg = RingArg(later.inv, later.n);
+                if (!lr && !lg) { fb = "any"; break; }
+                fb = "same";
+            }
+            yield return (g.inv.GetLocation().GetLineSpan().StartLinePosition.Line + 1, g.n, room && ring ? "room+ring" : room ? "room" : "ring", fb);
+        }
+    }
+
     static int Main(string[] args)
     {
         if (args.Length < 2) { Console.Error.WriteLine("usage: route-reach <out.tsv> <root>..."); return 2; }
@@ -111,6 +158,10 @@ static class P
                     foreach (var hit in PrePlan(m))
                         rows.Add(string.Join("\t", "PREPLAN", string.Join("+", m.Ancestors().OfType<BaseTypeDeclarationSyntax>().Reverse().Select(x => x.Identifier.Text)),
                             m.Identifier.Text, hit.Item1, hit.Item2, Path.GetFileName(f)));
+                foreach (var m in tree.GetRoot().DescendantNodes().OfType<MethodDeclarationSyntax>())
+                    foreach (var hit in RoomGoal(m))
+                        rows.Add(string.Join("\t", "ROOMGOAL", string.Join("+", m.Ancestors().OfType<BaseTypeDeclarationSyntax>().Reverse().Select(x => x.Identifier.Text)),
+                            m.Identifier.Text, hit.Item1, hit.Item2, hit.Item3, hit.Item4, Path.GetFileName(f)));
                 foreach (var cls in tree.GetRoot().DescendantNodes().OfType<ClassDeclarationSyntax>().Where(IsInteraction))
                 {
                     string owner = string.Join("+", cls.AncestorsAndSelf().OfType<BaseTypeDeclarationSyntax>().Reverse().Select(x => x.Identifier.Text));

@@ -20,7 +20,10 @@ namespace Ts3Fixes
     //     through the objects in the way, as reachuse's clean-up already is. Point routes: RouteReach2 in blockeduse's DoRoute
     //     hook (BlockedUse.cs). Slot routes: blockeduse's own steps (walk up, clip, snap) with this order and limits: the
     //     grace first, the snap at most kSnapSlot (BuCase.Assist).
-    //   fireclip (its own branch): Fire.PlanRouteToExtinguish's failed plan, policy kTaskFire.
+    //   fireclip (FireReach.cs FrAssist, docs/624 §5): the game's own extinguish plan, policy kTaskFire (NearFirst: the
+    //     doorway before a clip walk; PlaceOk: never on a burning tile; its own grace and snap).
+    //   reachprop / reachprophh (docs/624 §5): EA's goals limited to the target's room with no doorway fallback (come and
+    //     see), point routes through RouteReach2; policy kTaskComeSee: grace, goal repair, doorway and ring places only.
     //   reachmore / reachmorehh (docs/624): rings round a Sim, point routes through RouteReach2 as reachuse2's: a guest's
     //     cheer at a birthday (ParticipateInBirthdayCelebration, 2-3.5 m from the celebrant in the celebrant's room) and a
     //     scare (Sim+BaseScare: 1-2.5 m behind the target in its room, then EA's own RouteToDynamicObjectRadius). Policies
@@ -63,8 +66,7 @@ namespace Ts3Fixes
             internal Vector3 Goal; internal ulong LotId; internal ReachPolicy Policy; internal string Head = "";
             internal bool OptSet, OptObjects, OptOverride, OptChecks, OptNear;
             internal string NearWhy = "";
-            internal Vector3 DoorAt = Vector3.Invalid, DoorOut = Vector3.Invalid;  // the near spot's door opening (RaNearRing): centre, outward normal
-            internal float DoorHalf = ReachAssistCore.kDoorHalf;  // and its half width
+            internal List<RaOpening> Ops;  // the openings of the goal room's doors (RaOpenings), set for the near step
         }
 
         static readonly Dictionary<ulong, long> sRaCool = new Dictionary<ulong, long>();
@@ -122,13 +124,15 @@ namespace Ts3Fixes
                 case ReachAssistCore.kTaskCarry: c[kRaCarry]++; break;
                 case ReachAssistCore.kTaskCheer: c[kRaCheer]++; break;
                 case ReachAssistCore.kTaskScare: c[kRaScare]++; break;
+                case ReachAssistCore.kTaskComeSee: c[kRpComeSee]++; break;
             }
         }
 
         static string RaTaskName(int task)
         {
             return task == ReachAssistCore.kTaskFire ? "fire" : task == ReachAssistCore.kTaskFood ? "food" : task == ReachAssistCore.kTaskKitchen ? "kitchen"
-                : task == ReachAssistCore.kTaskCarry ? "carry" : task == ReachAssistCore.kTaskCheer ? "cheer" : task == ReachAssistCore.kTaskScare ? "scare" : "other";
+                : task == ReachAssistCore.kTaskCarry ? "carry" : task == ReachAssistCore.kTaskCheer ? "cheer" : task == ReachAssistCore.kTaskScare ? "scare"
+                : task == ReachAssistCore.kTaskComeSee ? "come and see" : "other";
         }
 
         static string RaStepName(int step)
@@ -182,6 +186,15 @@ namespace Ts3Fixes
             res.OptSet = true;
         }
 
+        // The goal repair's options (saved first): slot obstruction and footprints near the goal ignored.
+        static void RaRepairOptions(Route r, ReachResult res)
+        {
+            RaSaveOptions(r, res);
+            r.SetOption(Route.RouteOption.UserOverrideSlotObstruction, true);
+            r.SetOption(Route.RouteOption.DoSlotObstructionChecksUserOverride, false);
+            r.SetOption(Route.RouteOption.CheckForFootprintsNearGoals, false);
+        }
+
         static void RaRestore(Route r, ReachResult res)
         {
             if (r == null || !res.OptSet) return;
@@ -196,77 +209,9 @@ namespace Ts3Fixes
         {
             float flat = BuFlat(at, q.Goal), dy = at.y - q.Goal.y;
             int st = ReachUseCore.Stand(flat, dy, false, reach, ReachAssistCore.kMaxDy);
-            return st != ReachUseCore.kStandOk ? st : ReachUseCore.Stand(flat, dy, RaWall(q.LotId, at, q.Goal, q.DoorAt, q.DoorOut, q.DoorHalf), reach, ReachAssistCore.kMaxDy);
-        }
-
-        // A wall between `at` and the goal. door = the opening of a door of the goal's room (Vector3.Invalid: none), outward
-        // = its normal away from the goal, half = its half width: then no ray crosses the door (the wall test counts the
-        // door as a wall); the straight line must pass through the opening and the legs that stop short of it be clear
-        // (ReachAssistCore.DoorCross).
-        static bool RaWall(ulong lotId, Vector3 at, Vector3 goal, Vector3 door, Vector3 outward, float half)
-        {
-            if (!RuWall(lotId, at, goal)) return false;
-            if (!BuValid(door)) return true;
-            float[] l = new float[8];
-            if (ReachAssistCore.DoorCross(goal.x, goal.z, at.x, at.z, door.x, door.z, outward.x, outward.z, half, l) != ReachAssistCore.kDoorOk) return true;
-            return RaLegWall(lotId, l, goal.y, at.y);
-        }
-
-        // A wall on either short leg of ReachAssistCore.DoorCross (an empty leg: none).
-        static bool RaLegWall(ulong lotId, float[] l, float goalY, float atY)
-        {
-            return (l[0] != l[2] || l[1] != l[3]) && RuWall(lotId, new Vector3(l[0], goalY, l[1]), new Vector3(l[2], goalY, l[3]))
-                || (l[4] != l[6] || l[5] != l[7]) && RuWall(lotId, new Vector3(l[4], atY, l[5]), new Vector3(l[6], atY, l[7]));
-        }
-
-        // A door's opening: centre on the wall line, normal away from g, half width. From the door's routing slots (front
-        // slot i and rear slot i face each other across the wall line, one lane each); without them the bounding-box
-        // centre and ReachAssistCore.DoorOut (s2416: the door's Position is not the opening centre, it lay 1.1 m from a
-        // Sim in a 1x1 closet).
-        static bool RaDoorOpening(CommonDoor dr, Vector3 g, out Vector3 c, out Vector3 n, out float half)
-        {
-            c = Vector3.Invalid; n = Vector3.Invalid; half = ReachAssistCore.kDoorHalf;
-            List<Vector3> mids = new List<Vector3>();
-            Vector3 dir = Vector3.Zero;
-            try
-            {
-                List<Slot> fs = dr.GetRoutingSlotsOnSide(CommonDoor.tSide.Front), bs = dr.GetRoutingSlotsOnSide(CommonDoor.tSide.Back);
-                for (int i = 0; fs != null && bs != null && i < fs.Count && i < bs.Count; i++)
-                {
-                    Vector3 a = dr.GetPositionOfSlot(fs[i]), b = dr.GetPositionOfSlot(bs[i]);
-                    if (!BuValid(a) || !BuValid(b) || BuFlat(a, b) < 0.1f) { mids.Clear(); break; }
-                    mids.Add((a + b) * 0.5f);
-                    dir = dir + (b - a);
-                }
-            }
-            catch (Exception) { mids.Clear(); }
-            float nx, nz;
-            if (mids.Count > 0)
-            {
-                Vector3 sum = Vector3.Zero;
-                foreach (Vector3 m in mids) sum = sum + m;
-                c = sum * (1f / mids.Count);
-                float l = (float)Math.Sqrt(dir.x * dir.x + dir.z * dir.z);
-                if (l < 0.001f) return false;
-                nx = dir.x / l; nz = dir.z / l;
-                if (nx * (c.x - g.x) + nz * (c.z - g.z) < 0f) { nx = -nx; nz = -nz; }
-                foreach (Vector3 m in mids)
-                {
-                    float lat = Math.Abs((m.x - c.x) * -nz + (m.z - c.z) * nx);
-                    if (lat + ReachAssistCore.kDoorHalf > half) half = lat + ReachAssistCore.kDoorHalf;
-                }
-            }
-            else
-            {
-                c = dr.CauseEffectTargetPosition;
-                if (!BuValid(c)) return false;
-                Vector3 fw = dr.ForwardVector;
-                float[] o = ReachAssistCore.DoorOut(fw.x, fw.z, c.x - g.x, c.z - g.z);
-                if (o == null) return false;
-                nx = o[0]; nz = o[1];
-            }
-            n = new Vector3(nx, 0f, nz);
-            return true;
+            if (st != ReachUseCore.kStandOk) return st;
+            if (q.Policy != null && q.Policy.PlaceOk != null && !q.Policy.PlaceOk(at.x, at.y, at.z)) return ReachUseCore.kStandSight;
+            return ReachUseCore.Stand(flat, dy, RaWallOpen(q.LotId, at, q.Goal, q.Ops), reach, ReachAssistCore.kMaxDy);
         }
 
         static void RaAnswer(Route r, Vector3 at)
@@ -318,18 +263,26 @@ namespace Ts3Fixes
             // 1. the grace
             if (p.Grace && RaGraceWait(sim, failed, saved)) return RaGo(res, ReachAssistCore.kGrace, failed, c);
             // 2. the goal repair: slot obstruction and footprints near the goal ignored, a normal walk
-            RaSaveOptions(failed, res);
-            failed.SetOption(Route.RouteOption.UserOverrideSlotObstruction, true);
-            failed.SetOption(Route.RouteOption.DoSlotObstructionChecksUserOverride, false);
-            failed.SetOption(Route.RouteOption.CheckForFootprintsNearGoals, false);
+            RaRepairOptions(failed, res);
             RoutePlanResult pr = failed.Plan();
-            if (ReachAssistCore.Step(p, false, pr.Succeeded(), false, 0f, false, false, false) == ReachAssistCore.kRepair) return RaGo(res, ReachAssistCore.kRepair, failed, c);
+            if (ReachAssistCore.Step(p, false, pr.Succeeded() && RaPlaceOk(p, pr.mDestination), false, 0f, false, false, false) == ReachAssistCore.kRepair) return RaGo(res, ReachAssistCore.kRepair, failed, c);
+            res.Ops = RaOpenings(sim, sim.LotCurrent, goal, World.GetRoomId(goal));
+            // 4 before 3 (NearFirst: fire): a normal walk to a place in reach, the doorway first, before walking through objects
+            Route near = null;
+            if (p.NearFirst)
+            {
+                RaRestore(failed, res);
+                failed.PlanResult = saved;
+                near = RaNear(sim, res, p, goal, failed.ExecutionFromNonSimTaskIsSafe);
+                if (near != null) { res.At = near.PlanResult.mDestination; return RaGo(res, ReachAssistCore.kNear, near, c); }
+                RaRepairOptions(failed, res);
+            }
             // 3. the clip walk
             if (p.ClipWalk)
             {
                 failed.SetOption(Route.RouteOption.PassThroughObjects, true);
                 pr = failed.Plan();
-                bool ok = pr.Succeeded();
+                bool ok = pr.Succeeded() && RaPlaceOk(p, pr.mDestination);
                 float len = ok ? (pr.mDistanceTotal > 0f ? pr.mDistanceTotal : failed.GetRouteLength()) : 0f;
                 if (ReachAssistCore.Step(p, false, false, ok, len, ok && BuSimAt(pr.mDestination, sim, sim.LotCurrent), false, false) == ReachAssistCore.kClip)
                 {
@@ -340,10 +293,7 @@ namespace Ts3Fixes
             RaRestore(failed, res);
             failed.PlanResult = saved;
             // 4. the near spot
-            int stand;
-            Route near = p.Reach > 0f ? RuNearPlan(sim, goal, p.MinDist, p.Reach, res.LotId, failed.ExecutionFromNonSimTaskIsSafe, RouteOrientationPreference.TowardsObject,
-                delegate(Vector3 at) { return RaStand(at, res, p.Reach); }, out stand) : null;
-            if (near == null && p.Reach > 0f) near = RaNearRing(sim, res, p, failed.ExecutionFromNonSimTaskIsSafe);
+            if (!p.NearFirst) near = RaNear(sim, res, p, goal, failed.ExecutionFromNonSimTaskIsSafe);
             if (near != null)
             {
                 res.At = near.PlanResult.mDestination;
@@ -364,84 +314,32 @@ namespace Ts3Fixes
                 + (locked ? ", a locked room" : "") + (res.NearWhy.Length > 0 ? "; " + res.NearWhy : "") + ")");
         }
 
-        // Step 4, second try: places on rings round the goal (ReachAssistCore.NearRadii / NearPlaceOk), nearest to the Sim
-        // first; the first normal plan to one of them that ends there wins. Reaches the doorway of a small room whose ring
-        // lies behind its walls (a Sim in a closet), never through a wall or into a room locked against the Sim.
+        // Step 4, second try: places on rings round the goal and out through the doorways of its room (RaPlacesPlan, shared
+        // with reachuse, viewlenient and socialreach through RuNearPlan). Reaches the doorway of a small room whose ring lies
+        // behind its walls (a Sim in a closet), never through a wall or into a room locked against the Sim.
         static Route RaNearRing(Sim sim, ReachResult res, ReachPolicy p, bool safeFromNonSimTask)
         {
             Vector3 g = res.Goal;
             int goalRoom = World.GetRoomId(g);
-            Lot lot = sim.LotCurrent;
-            bool locked = goalRoom != sim.RoomId && HhDoorLockedAgainst(sim, lot, goalRoom);
-            List<Vector3> at = new List<Vector3>();
-            int wall = 0, lockedOut = 0, other = 0, failed = 0;
-            foreach (float rad in ReachAssistCore.NearRadii(p.MinDist, p.Reach))
-                for (int k = 0; k < ReachAssistCore.kNearAngles; k++)
-                {
-                    double ang = k * 2.0 * Math.PI / ReachAssistCore.kNearAngles;
-                    Vector3 v = new Vector3(g.x + rad * (float)Math.Cos(ang), g.y, g.z + rad * (float)Math.Sin(ang));
-                    if (LotManager.GetLotAtPoint(v) != lot) continue;
-                    bool w = RuWall(res.LotId, v, g), o = World.GetRoomId(v) != goalRoom;
-                    if (!ReachAssistCore.NearPlaceOk(BuFlat(v, g), 0f, p.MinDist, p.Reach, w, o, locked)) { if (w) wall++; else if (o && locked) lockedOut++; else other++; continue; }
-                    at.Add(v);
-                }
-            // the doorways of the goal's room and the tiles just outside them (a door locked against the Sim: logged "locked", never taken)
-            List<Vector3> doorOf = new List<Vector3>(), outOf = new List<Vector3>();
-            List<float> halfOf = new List<float>();
-            int doors = 0;
-            string doorWhy = "";
-            foreach (CommonDoor dr in lot.GetObjects<CommonDoor>())
-            {
-                if (dr == null || dr.HasBeenDestroyed) continue;
-                int[] rc = dr.GetRoomConnections();
-                if (rc == null || rc.Length < 2 || (rc[0] != goalRoom && rc[1] != goalRoom)) continue;
-                bool doorLocked = dr.LockType != CommonDoor.tLock.Anybody && !dr.IsAllowedThrough(sim);
-                if (doorLocked) lockedOut++;
-                Vector3 c, f;
-                float half;
-                if (!RaDoorOpening(dr, g, out c, out f, out half)) continue;
-                doors++;
-                doorWhy += (doorWhy.Length > 0 ? "; " : "") + "opening " + (c.x - g.x).ToString("0.00") + "," + (c.z - g.z).ToString("0.00")
-                    + " out " + f.x.ToString("0.0") + "," + f.z.ToString("0.0") + " half " + half.ToString("0.0") + ":";
-                foreach (float t in ReachAssistCore.kDoorSteps)
-                {
-                    Vector3 v = c + f * t;
-                    v.y = g.y;
-                    float[] l = new float[8];
-                    int cross = ReachAssistCore.DoorCross(g.x, g.z, v.x, v.z, c.x, c.z, f.x, f.z, half, l);
-                    int rv = World.GetRoomId(v);
-                    bool roomOk = t < ReachAssistCore.kDoorOnLine || rv != goalRoom && (rv == rc[0] || rv == rc[1]);
-                    int why = ReachAssistCore.DoorPlace(BuFlat(v, g), 0f, p.MinDist, p.Reach, cross, roomOk, doorLocked,
-                        cross == ReachAssistCore.kDoorOk && RaLegWall(res.LotId, l, g.y, v.y));
-                    doorWhy += " " + t.ToString("0.0") + " m " + ReachAssistCore.DoorWhy(why) + " " + BuFlat(v, g).ToString("0.0");
-                    if (why != ReachAssistCore.kDoorOk) continue;
-                    at.Insert(0, v); doorOf.Insert(0, c); outOf.Insert(0, f); halfOf.Insert(0, half);
-                }
-            }
-            Vector3 from = sim.Position;
-            int nDoor = doorOf.Count;
-            // door places first (nearest to the Sim first among them), then the ring places
-            List<Vector3> ring = at.GetRange(nDoor, at.Count - nDoor);
-            ring.Sort(delegate(Vector3 x, Vector3 y) { return BuFlat(x, from).CompareTo(BuFlat(y, from)); });
-            at.RemoveRange(nDoor, at.Count - nDoor);
-            at.AddRange(ring);
-            for (int i = 0; i < at.Count && i < ReachAssistCore.kNearTries + nDoor; i++)
-            {
-                Vector3 dAt = i < nDoor ? doorOf[i] : Vector3.Invalid, dOut = i < nDoor ? outOf[i] : Vector3.Invalid;
-                float dHalf = i < nDoor ? halfOf[i] : ReachAssistCore.kDoorHalf;
-                Route r = sim.CreateRoute();
-                r.DoRouteFail = false;
-                r.ExecutionFromNonSimTaskIsSafe = safeFromNonSimTask;
-                RoutePlanResult pr = r.PlanToPointRadialRange(at[i], 0f, 0.3f, RouteDistancePreference.PreferNearestToRouteDestination, RouteOrientationPreference.TowardsObject, res.LotId, null);
-                if (!pr.Succeeded() || !BuValid(pr.mDestination)) { failed++; continue; }
-                Vector3 d = pr.mDestination;
-                if (!ReachAssistCore.NearPlaceOk(BuFlat(d, g), d.y - g.y, p.MinDist, p.Reach, RaWall(res.LotId, d, g, dAt, dOut, dHalf), World.GetRoomId(d) != goalRoom && !BuValid(dAt), locked)) { failed++; continue; }
-                res.DoorAt = dAt; res.DoorOut = dOut; res.DoorHalf = dHalf;
-                return r;
-            }
-            res.NearWhy = "places " + at.Count + " (doorway places " + nDoor + " at " + doors + " open doors [" + doorWhy + "]; ring places behind a wall " + wall + ", locked room " + lockedOut + ", other lot or reach " + other + "), plans failed " + failed;
-            return null;
+            bool locked = goalRoom != sim.RoomId && HhDoorLockedAgainst(sim, sim.LotCurrent, goalRoom);
+            string why;
+            Route r = RaPlacesPlan(sim, g, p.MinDist, p.Reach, res.LotId, safeFromNonSimTask, res.Ops, locked,
+                delegate(Vector3 at) { return RaStand(at, res, p.Reach) == ReachUseCore.kStandOk; }, out why);
+            if (r == null) res.NearWhy = why;
+            return r;
         }
+
+        // Step 4: the planner's one nearest place (RuNearPlan's two passes, without its ring fallback), then RaNearRing.
+        static Route RaNear(Sim sim, ReachResult res, ReachPolicy p, Vector3 goal, bool safe)
+        {
+            if (p.Reach <= 0f) return null;
+            int stand;
+            Route near = RuNearPlan(sim, goal, p.MinDist, p.Reach, res.LotId, safe, RouteOrientationPreference.TowardsObject,
+                delegate(Vector3 at) { return RaStand(at, res, p.Reach); }, out stand, false);
+            return near ?? RaNearRing(sim, res, p, safe);
+        }
+
+        static bool RaPlaceOk(ReachPolicy p, Vector3 at) { return p.PlaceOk == null || BuValid(at) && p.PlaceOk(at.x, at.y, at.z); }
 
         static ReachResult RaGo(ReachResult res, int step, Route walk, int[] c)
         {

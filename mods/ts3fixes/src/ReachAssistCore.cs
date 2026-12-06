@@ -11,12 +11,19 @@ namespace Ts3Fixes
     //   SnapMax   0 = never snapped; otherwise at most kSnapCap metres
     //   SimRing   the goal is a ring round a Sim (a guest's cheer, a scare): the target may be a Sim; the near spot keeps
     //             MinDist from it, a clip walk never ends on a Sim, and the policy never snaps (SnapMax 0)
+    //   NearFirst the near spot (a normal walk, doorway places first) is tried before the clip walk (fire: spray from the
+    //             doorway before walking through a burning room's furniture)
+    //   PlaceOk   the caller's own test of a place to stand (x, y, z), on top of reach / level / wall (fire: not on a burning
+    //             tile); asked of the repaired goal, the clip walk's end and every near place. Null: none
+    public delegate bool PlaceTest(float x, float y, float z);
+
     public sealed class ReachPolicy
     {
         public int Task;
         public string Switch, HhSwitch;
         public float Reach, MinDist, SnapMax;
-        public bool Grace, ClipWalk, SimRing;
+        public bool Grace, ClipWalk, SimRing, NearFirst;
+        public PlaceTest PlaceOk;
     }
 
     // Game-independent rules of ReachAssist.cs (reachuse2 / reachuse2hh and every fix that calls ReachAssist.TryResolve),
@@ -32,7 +39,7 @@ namespace Ts3Fixes
     //   6. otherwise the game's own answer, and the case cools down (no retry loop)
     public static class ReachAssistCore
     {
-        public const int kTaskOther = 0, kTaskFire = 1, kTaskFood = 2, kTaskKitchen = 3, kTaskCarry = 4, kTaskCheer = 5, kTaskScare = 6;
+        public const int kTaskOther = 0, kTaskFire = 1, kTaskFood = 2, kTaskKitchen = 3, kTaskCarry = 4, kTaskCheer = 5, kTaskScare = 6, kTaskComeSee = 7;
         public const int kKeep = 0, kGrace = 1, kRepair = 2, kClip = 3, kNear = 4, kSnap = 5;
         public const float kClipMax = 6f, kMaxDy = 1f, kSnapCap = 2f;
 
@@ -50,6 +57,8 @@ namespace Ts3Fixes
                 // rings round a Sim (docs/624): EA's own ring, without its room and angle limits, plus one tile for the cheer
                 case kTaskCheer: p.Switch = "reachmore"; p.HhSwitch = "reachmore" + "hh"; p.SimRing = true; p.MinDist = kCheerMin; p.Reach = kCheerMax + 1f; p.SnapMax = 0f; break;
                 case kTaskScare: p.Switch = "reachmore"; p.HhSwitch = "reachmore" + "hh"; p.SimRing = true; p.MinDist = kScareMin; p.Reach = kScareMax; p.SnapMax = 0f; break;
+                // EA's goal limited to the target's room (docs/624 §5, reachprop): look from the doorway, never a clip walk, never a snap
+                case kTaskComeSee: p.Switch = "reachprop"; p.HhSwitch = "reachprop" + "hh"; p.ClipWalk = false; p.MinDist = kComeSeeMin; p.Reach = kComeSeeMax + 1f; p.SnapMax = 0f; break;
                 default: p.Reach = 1.5f; p.SnapMax = 0f; break;
             }
             return p;
@@ -57,6 +66,8 @@ namespace Ts3Fixes
 
         // EA's rings (AgingManager.kCheerForBirthdayMin/MaxDistanceToCheer, Sim+BaseScare.kMin/MaxRouteRadius)
         public const float kCheerMin = 2f, kCheerMax = 3.5f, kScareMin = 1f, kScareMax = 2.5f;
+        // ComeAndSeeComponent.ComeAndSee.kRouteRange (0.5-2 m, in the target's room only)
+        public const float kComeSeeMin = 0.5f, kComeSeeMax = 2f;
 
         // slot routes (blockeduse's steps) may snap a little farther: the Sim walked up to the object's room first
         public const float kSnapSlot = 2f;
@@ -81,6 +92,8 @@ namespace Ts3Fixes
         // reachmore's rings round a Sim (docs/624): a guest's cheer for a birthday, a scare (and its static-shock subclass)
         static readonly string[] kCheerActs = { "|ParticipateInBirthdayCelebration|" };
         static readonly string[] kScareActs = { "+BaseScare|" };
+        // reachprop's EA policies (docs/624 §5): a goal limited to the target's room with no doorway fallback
+        static readonly string[] kComeSeeActs = { "+ComeAndSee|" };
 
         // reachuse2's task of a running interaction whose route failed. carrying: the Sim holds something; reachKind:
         // reachuse's kind (ReachUseCore.Kind); atTarget: the route goes to the interaction's own target (spot or own slots).
@@ -93,6 +106,7 @@ namespace Ts3Fixes
                 if (HasAny(ia, kScareActs)) return kTaskScare;
             }
             if (targetIsSim) return kTaskOther;
+            if (!carrying && HasAny(ia, kComeSeeActs)) return kTaskComeSee;
             if (HasAny(ia, kNever) || HasAny(target, kNever)) return kTaskOther;
             if (reachKind != ReachUseCore.kNoKind && atTarget) return kTaskOther;  // reachuse's own case
             if (HasAny(ia, kFoodActs)) return kTaskFood;
@@ -209,6 +223,20 @@ namespace Ts3Fixes
                 default: return "wall";
             }
         }
+
+        // A wall test of the older reach fixes (reachuse, viewlenient, socialreach, fireclip's place test) that may count a
+        // door of the goal's room as a wall (docs/624 §5, reachdoor). wall: the game's straight-line wall test; door: the
+        // line passes through the opening of a door of the goal's room not locked against the Sim, legs clear
+        // (DoorCross); scope: ReachAssistCore.Scope of reachdoor / reachdoorhh. kSightOpen = no wall (the door is an
+        // opening); kSightWould = the same, switch off (counted, still a wall).
+        public const int kSightClear = 0, kSightWall = 1, kSightOpen = 2, kSightWould = 3;
+        public static int Sight(bool wall, bool door, int scope)
+        {
+            if (!wall) return kSightClear;
+            if (!door) return kSightWall;
+            return scope == HhSharedCore.kGo ? kSightOpen : scope == HhSharedCore.kWould ? kSightWould : kSightWall;
+        }
+        public static bool SightWall(int sight) { return sight == kSightWall || sight == kSightWould; }
 
         // The ring radii: MinDist, then every kNearStep out to Reach (Reach itself last). MinDist 0 starts at kNearStep.
         public static float[] NearRadii(float min, float max)

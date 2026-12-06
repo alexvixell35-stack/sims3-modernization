@@ -32,11 +32,11 @@ namespace Ts3Fixes
     //      wins (FcpPickTile): with the room's entry on fire that is the tile at the door, sprayed from the doorway side
     //      (EA's room filter excludes exactly those places). As tiles go out their cells free up and EA's own plans
     //      reach the next ones, so the room is cleared from the door inward, one tile at a time with EA's put-out;
-    //   1-6. the reach steps under the fire policy (FireReach.cs, one adapter to be pointed at the shared ReachAssist):
+    //   1-6. the reach steps under the fire policy (FireReach.cs, through ReachAssist with policy kTaskFire, docs/624 §5):
     //      a normal walk as close as the game routes (10 m), the grace (kClipGraceMinutes, counted from the failed plan),
-    //      a normal place in EA's reach (2.5 m; tile's room first, then any room), a walk through furniture and fire
-    //      footprints (PassThroughObjects, goal footprint check off, walls kept) in the tile's room, then any room, last a
-    //      snap of at most 1.5 m (never through a wall, never into a room the player locked, faded when seen; household
+    //      a normal place in EA's reach (2.5 m; the goal repair, then the doorways of the tile's room and the rings round
+    //      the tile), a walk through furniture and fire footprints (PassThroughObjects, goal footprint check off, walls
+    //      kept) in the tile's room, last a snap of at most 1.5 m (never through a wall, never into a room the player locked, faded when seen; household
     //      Sims only unseen at both points). Places are never on a burning tile, never across a wall; with the room locked
     //      by the player against the Sim, only places inside it (no spraying through that door);
     //   7. else the game's failure, and this Sim leaves that tile to the game for kFcpCoolMin sim-minutes.
@@ -130,11 +130,14 @@ namespace Ts3Fixes
             return false;
         }
 
-        static bool FcpPlaceOk(Lot lot, Fire[] fires, Fire fire, Vector3 at, float max)
+        // A place to spray from: in reach, the tile's level, not a burning tile, no wall between; the openings of the tile
+        // room's doors (ops, ReachDoor.cs) are no wall, so the doorway side of the room counts (s2416: the game's wall
+        // test counts the door itself).
+        static bool FcpPlaceOk(Lot lot, Fire[] fires, Fire fire, Vector3 at, float max, List<RaOpening> ops)
         {
             if (!BuValid(at)) return false;
             Vector3 g = fire.Position;
-            return FireClipCore.PlaceOk(BuFlat(at, g), at.y - g.y, max, kFcpSlack, kFcpMaxDy, FcpOnFireTile(fires, at), RuWall(lot.LotId, at, g));
+            return FireClipCore.PlaceOk(BuFlat(at, g), at.y - g.y, max, kFcpSlack, kFcpMaxDy, FcpOnFireTile(fires, at), RaWallOpen(lot.LotId, at, g, ops));
         }
 
 
@@ -157,7 +160,8 @@ namespace Ts3Fixes
                 FireReachPolicy p = new FireReachPolicy();
                 p.Lot = lot; p.Fire = tiles[i]; p.Min = min; p.Max = max;
                 p.RoomLocked = HhDoorLockedAgainst(actor, lot, tiles[i].RoomId);
-                if (FrPlan(actor, p, all, false, false, false) != null) { roomLocked = p.RoomLocked; return tiles[i]; }
+                p.Ops = RaOpenings(actor, lot, tiles[i].Position, tiles[i].RoomId);
+                if (FrPlan(actor, p, all) != null) { roomLocked = p.RoomLocked; return tiles[i]; }
             }
             roomLocked = HhDoorLockedAgainst(actor, lot, tiles[0].RoomId);
             return tiles[0];
@@ -224,6 +228,7 @@ namespace Ts3Fixes
             pol.Lot = lot; pol.Fire = fire; pol.Min = min; pol.Max = max; pol.NearMax = kFcpNearMax; pol.SnapMaxM = kFcpSnapMaxM;
             pol.Slack = kFcpSlack; pol.MaxDy = kFcpMaxDy; pol.ClipOk = true; pol.SnapOk = true; pol.SnapUnseenOnly = IsPlayerSim(actor); pol.RoomLocked = roomLocked;
             pol.FailedAtMs = System.Environment.TickCount;
+            pol.Ops = RaOpenings(actor, lot, fire.Position, fire.RoomId);
             int step;
             Route got = FireReachResolve(actor, pol, out step);
             if (step == FireClipCore.kStepGone) return null;  // exit reason, the Sim gone, or no tile left

@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using Sims3.Gameplay.Interactions;
 using Sims3.Gameplay.Actors;
 using Sims3.Gameplay.Core;
 using Sims3.Gameplay.Objects;
@@ -7,82 +8,43 @@ using Sims3.SimIFace;
 
 namespace Ts3Fixes
 {
-    // FireReach (docs/629 §3): the reach steps fireclip needs, behind one function (FireReachResolve) with the fire's
-    // policy in FireReachPolicy. THIN ADAPTER: the shared mechanism for "a Sim cannot reach its spot" is ReachAssist
-    // (reachuse2's branch: goal repair with footprints ignored -> clip walk -> near spot -> short faded snap -> give-up,
-    // one grace, shared counters, player-order and lock rules). Until it lands this file holds the minimal steps fireclip
-    // was built with; once it lands, FireReachResolve calls ReachAssist with this policy and the steps below go.
-    // Fire policy: reach = EA's kMaxExtinguishDistance (2.5 m), clipping into fire and furniture allowed, never onto a
-    // burning tile, never through a wall, snap <= 1.5 m allowed (household: only unseen at both points).
+    // FireReach (docs/629 §3, docs/624 §5): the reach steps fireclip needs, behind one function (FireReachResolve). The
+    // shared steps are ReachAssist's (policy kTaskFire): the goal repair, the doorway and ring places of the tile's room
+    // (NearFirst: a normal walk to the doorway before any clip walk), the clip walk in the tile's room. Fire's own parts
+    // stay here: the first walk up and the grace counted from the failed plan, the place test (reach = EA's
+    // kMaxExtinguishDistance 2.5 m, never on a burning tile, never across a wall, a door of the tile's room is an opening,
+    // only inside a room the player locked), and the snap toward the tile onto a place in reach (<= 1.5 m; household:
+    // only unseen at both points).
     sealed class FireReachPolicy
     {
         public Lot Lot; public Fire Fire;
         public float Min, Max, NearMax, SnapMaxM, Slack, MaxDy;
         public bool ClipOk, SnapOk, SnapUnseenOnly;
         public bool RoomLocked;                      // the player locked the tile's room against this Sim: only places inside it (no spraying through that door)
+        public List<RaOpening> Ops;                  // the openings of the tile room's doors (ReachDoor.cs RaOpenings)
         public int FailedAtMs;                       // the grace counts from here (the failed plan)
         public bool Walked, Seen, SnapRefusedSeen;   // answers: a near walk was made; the clip walk / snap could be seen
     }
 
     public static partial class Fixes
     {
-        // A plan to a place in reach of the tile. clip: furniture and fire footprints ignored (walls kept). room: the tile's
-        // room only. spots: when the game's own pick fails the fire policy, places around the tile tried one by one. The
-        // game's radial plan picks one goal, nearest the tile, and with the tiles around it burning that goal stands on fire
-        // (refused here): s2702's firefighter gave up with no clip walk for that reason.
-        static Route FrPlan(Sim actor, FireReachPolicy p, Fire[] fires, bool clip, bool room, bool spots)
-        {
-            Route r = FrRoute(actor, clip);
-            RoutePlanResult pr = r.PlanToPointRadialRange(p.Fire.Position, p.Min, p.Max, RouteDistancePreference.PreferNearestToRouteDestination,
-                RouteOrientationPreference.TowardsObject, p.Lot.LotId, room ? new int[] { p.Fire.RoomId } : null);
-            if (pr.Succeeded() && FrPlaceOk(p, fires, pr.mDestination)) return r;
-            if (!spots) return null;
-            List<Vector3> at = FrSpots(actor, p, fires, room);
-            for (int i = 0; i < at.Count && i < kFrSpotTries; i++)
-            {
-                r = FrRoute(actor, clip);
-                pr = r.PlanToPoint(at[i]);
-                if (pr.Succeeded() && BuFlat(pr.mDestination, at[i]) <= kFrSpotSnapM && FrPlaceOk(p, fires, pr.mDestination)) return r;
-            }
-            return null;
-        }
-
-        const int kFrSpotTries = 8;
-        const float kFrSpotSnapM = 0.35f;
-
-        static Route FrRoute(Sim actor, bool clip)
+        // FcpPickTile's test: the game's radial plan from any room (its one goal nearest the tile) passes the fire policy.
+        static Route FrPlan(Sim actor, FireReachPolicy p, Fire[] fires)
         {
             Route r = actor.CreateRoute();
             r.DoRouteFail = false;
             r.SetOption(Route.RouteOption.UseMostDirectPath, true);
-            r.SetOption(Route.RouteOption.CheckForFootprintsNearGoals, !clip);
-            if (clip) r.SetOption(Route.RouteOption.PassThroughObjects, true);
-            return r;
+            RoutePlanResult pr = r.PlanToPointRadialRange(p.Fire.Position, p.Min, p.Max, RouteDistancePreference.PreferNearestToRouteDestination,
+                RouteOrientationPreference.TowardsObject, p.Lot.LotId, null);
+            return pr.Succeeded() && FrPlaceOk(p, fires, pr.mDestination) ? r : null;
         }
 
-        // Places in reach of the tile on its level and lot that pass the fire policy (not burning, no wall to the tile),
-        // nearest the Sim first.
-        static List<Vector3> FrSpots(Sim actor, FireReachPolicy p, Fire[] fires, bool room)
-        {
-            List<Vector3> at = new List<Vector3>();
-            Vector3 g = p.Fire.Position, from = actor.Position;
-            for (float rad = Math.Max(p.Min, 0.75f); rad <= p.Max; rad += 0.5f)
-                for (int k = 0; k < 12; k++)
-                {
-                    double ang = k * Math.PI / 6.0;
-                    Vector3 v = new Vector3(g.x + rad * (float)Math.Cos(ang), g.y, g.z + rad * (float)Math.Sin(ang));
-                    if (LotManager.GetLotAtPoint(v) != p.Lot || (room && World.GetRoomId(v) != p.Fire.RoomId)) continue;
-                    if (FrPlaceOk(p, fires, v)) at.Add(v);
-                }
-            at.Sort(delegate(Vector3 x, Vector3 y) { return BuFlat(x, from).CompareTo(BuFlat(y, from)); });
-            return at;
-        }
-
-        // A place to spray from under the fire policy: FcpPlaceOk (reach, level, not a burning tile, no wall between; an open
-        // or closed door is no wall, so the doorway side of the room counts) and, when the player locked the room, inside it.
+        // A place to spray from under the fire policy: FcpPlaceOk (reach, level, not a burning tile, no wall between; the
+        // openings of the tile room's doors are no wall, so the doorway side of the room counts) and, when the player
+        // locked the room, inside it.
         static bool FrPlaceOk(FireReachPolicy p, Fire[] fires, Vector3 at)
         {
-            if (!FcpPlaceOk(p.Lot, fires, p.Fire, at, p.Max)) return false;
+            if (!FcpPlaceOk(p.Lot, fires, p.Fire, at, p.Max, p.Ops)) return false;
             return !p.RoomLocked || World.GetRoomId(at) == p.Fire.RoomId;
         }
 
@@ -98,9 +60,10 @@ namespace Ts3Fixes
             return !actor.HasBeenDestroyed && !actor.HasExitReason();
         }
 
-        // The steps: a normal walk as close as the game routes, the grace, a normal place in reach, a clip walk (the
-        // tile's room, then any room), a short snap. step = the FireClipCore step that gave the plan (kStepGiveUp: none,
-        // kStepGone: the Sim or the tiles went). Walks and waits on the Sim's own task.
+        // The steps: a normal walk as close as the game routes, the grace, then ReachAssist (kTaskFire) on the game's own
+        // plan (the tile's room, footprints checked): the goal repair, the doorway and ring places, the clip walk in the
+        // tile's room, each under FrPlaceOk; last a short snap (FrSnap). step = the FireClipCore step that gave the plan
+        // (kStepGiveUp: none, kStepGone: the Sim or the tiles went). Walks and waits on the Sim's own task.
         static Route FireReachResolve(Sim actor, FireReachPolicy p, out int step)
         {
             step = FireClipCore.kStepGone;
@@ -118,32 +81,65 @@ namespace Ts3Fixes
                 if (actor.HasBeenDestroyed || actor.HasExitReason()) return null;
             }
             if (!FrGrace(actor, p.FailedAtMs)) return null;
-            if (p.Fire.HasBeenDestroyed || !p.Fire.CanExtinguish()) { bool locked; p.Fire = FcpPickTile(p.Lot, actor, p.Min, p.Max, out locked); if (p.Fire == null) return null; p.RoomLocked = locked; }
-            Fire[] fires = p.Lot.GetObjects<Fire>();
-            for (step = FireClipCore.kStepPlace; step != FireClipCore.kStepGiveUp; step = FireClipCore.Next(step))
+            if (p.Fire.HasBeenDestroyed || !p.Fire.CanExtinguish())
             {
-                Route r = null;
-                if (step == FireClipCore.kStepPlace)
-                {
-                    if (FrPlaceOk(p, fires, actor.Position))
-                    {
-                        r = actor.CreateRoute();  // in reach already: a plan to where it stands
-                        r.DoRouteFail = false;
-                        if (!r.PlanToPoint(actor.Position).Succeeded()) r = null;
-                        else RuFace(actor, p.Fire.Position);
-                    }
-                    if (r == null) r = FrPlan(actor, p, fires, false, true, true) ?? FrPlan(actor, p, fires, false, false, true);
-                }
-                else if (FireClipCore.Clips(step))
-                {
-                    if (!p.ClipOk) continue;
-                    r = FrPlan(actor, p, fires, true, step == FireClipCore.kStepClipRoom, true);
-                    if (r != null) p.Seen = UcOnScreen(actor);
-                }
-                else if (p.SnapOk) r = FrSnap(actor, p, fires);
-                if (r != null) return r;
+                bool locked;
+                p.Fire = FcpPickTile(p.Lot, actor, p.Min, p.Max, out locked);
+                if (p.Fire == null) return null;
+                p.RoomLocked = locked;
+                p.Ops = RaOpenings(actor, p.Lot, p.Fire.Position, p.Fire.RoomId);
             }
-            return null;
+            Fire[] fires = p.Lot.GetObjects<Fire>();
+            step = FireClipCore.kStepPlace;
+            if (FrPlaceOk(p, fires, actor.Position))
+            {
+                Route here = actor.CreateRoute();  // in reach already: a plan to where it stands
+                here.DoRouteFail = false;
+                if (here.PlanToPoint(actor.Position).Succeeded()) { RuFace(actor, p.Fire.Position); return here; }
+            }
+            Route r = FrAssist(actor, p, fires, out step);
+            if (r != null) return r;
+            step = FireClipCore.kStepSnap;
+            r = p.SnapOk ? FrSnap(actor, p, fires) : null;
+            if (r == null) step = FireClipCore.kStepGiveUp;
+            return r;
+        }
+
+        // ReachAssist on the game's own plan (Fire.PlanRouteToExtinguish's first try: EA's reach, the tile's room,
+        // footprints near the goal checked). Its answer: kRepair / kNear = a normal place (kStepPlace), kClip = a clip walk
+        // in the tile's room; else null.
+        static Route FrAssist(Sim actor, FireReachPolicy p, Fire[] fires, out int step)
+        {
+            step = FireClipCore.kStepPlace;
+            Route failed = actor.CreateRoute();
+            failed.DoRouteFail = false;
+            failed.SetOption(Route.RouteOption.UseMostDirectPath, true);
+            RoutePlanResult pr = failed.PlanToPointRadialRange(p.Fire.Position, p.Min, p.Max, RouteDistancePreference.PreferNearestToRouteDestination,
+                RouteOrientationPreference.TowardsObject, p.Lot.LotId, new int[] { p.Fire.RoomId });
+            if (pr.Succeeded())
+            {
+                if (FrPlaceOk(p, fires, pr.mDestination)) return failed;
+                // the game's one goal fails the fire policy (on a burning tile, s2702): no goal under it
+                pr.mType = RoutePlanResultType.FailedBecauseNoDestinationSpecified;
+                failed.PlanResult = pr;
+            }
+            ReachPolicy pol = ReachAssistCore.Policy(ReachAssistCore.kTaskFire);
+            // fireclip decided the scope already (FcpFallback: fireclip for NPCs, firecliphh for household Sims, each alone)
+            pol.Switch = pol.HhSwitch = IsPlayerSim(actor) ? "firecliphh" : "fireclip";
+            pol.Reach = p.Max + p.Slack; pol.MinDist = p.Min;
+            pol.Grace = false;      // FrGrace waited, counted from the failed plan
+            pol.SnapMax = 0f;       // FrSnap: toward the tile onto a place in reach, not onto the tile
+            pol.NearFirst = true;   // the doorway before a walk through the burning room's furniture
+            pol.ClipWalk = p.ClipOk;
+            pol.PlaceOk = delegate(float x, float y, float z) { return FrPlaceOk(p, fires, new Vector3(x, y, z)); };
+            ReachResult res = ReachAssist.TryResolve(actor, failed, actor.CurrentInteraction, p.Fire, p.Fire.Position, pol);
+            int[] c = PatchCounters();
+            c[kRdFireAssist]++;
+            if (res.Step == ReachAssistCore.kKeep || res.Walk == null) return null;
+            Vector3 end = res.Walk.PlanResult.mDestination;
+            if (res.Step == ReachAssistCore.kClip) { step = FireClipCore.kStepClipRoom; p.Seen = UcOnScreen(actor); }
+            if (BuValid(end) && World.GetRoomId(end) != p.Fire.RoomId) c[kRdFireDoor]++;
+            return res.Walk;
         }
 
         // The last-resort snap toward the tile onto a place in reach. Null: no snap.
