@@ -199,6 +199,7 @@ const LOCAL_ONLY: Record<string, { why: string; needs?: string }> = {
   'tools/selftest/clipwait/run.ts': CSC,
   'tools/selftest/petrelax/run.ts': CSC,
   'tools/selftest/reachuse/run.ts': CSC,
+  'tools/selftest/reachassist/run.ts': CSC,
   'tools/selftest/objshare/run.ts': CSC,
   'tools/selftest/fridgeshare/run.ts': CSC,
   'tools/selftest/woohoosnap/run.ts': CSC,
