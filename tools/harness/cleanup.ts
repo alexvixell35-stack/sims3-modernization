@@ -103,7 +103,9 @@ function ghState(repo: string, branch: string): string {
 // Lowercased, /-separated text of everything a running chain or queue may still use.
 export function references(main: string, procs: Proc[]): string {
   const c = classify(procs), qd = join(main, 'probe-out', 'queue'), texts = procs.map(p => p.cmd);
-  const scripts = c.chains.map(ch => read(join(qd, ch.script)));
+  // a chain.ts chain (chain-<name>.ts, no script file): its state chain-<name>.json names the worktrees of the queues it will run (12-05: an
+  // end sweep removed six merged worktrees that waiting chain.ts queues needed)
+  const scripts = c.chains.flatMap(ch => [read(join(qd, ch.script)), read(join(qd, ch.script.replace(/.ts$/, '.json')))]);
   const jsons = [...scripts, ...c.queues.map(q => q.cmd)].flatMap(t => t.match(JSON_REF) ?? []).map(j => basename(j.replace(/\\/g, '/')));
   for (const j of new Set(jsons)) texts.push(read(join(main, 'tools', 'harness', 'queues', j)), read(join(qd, j)));
   texts.push(...scripts, read(join(qd, 'job-running')));
@@ -623,7 +625,7 @@ function selfCheck(): number {
     mkdirSync(main); g(main, 'init', '-q', '-b', 'master'); writeFileSync(join(main, '.gitignore'), 'game-copy\nprobe-out\nbuild/\n.claude/worktrees/\n');
     mkdirSync(join(main, 'assets')); writeFileSync(join(main, 'assets', 'mesh.obj'), 'tracked model'); g(main, 'add', '-A'); g(main, 'commit', '-qm', 'base'); g(main, 'remote', 'add', 'origin', 'https://github.com/o/r.git');
     const wt = (n: string) => join(main, '.claude', 'worktrees', n);
-    for (const n of ['merged', 'unmerged', 'dirty', 'chained', 'reserved', 'lockedwt', 'rawout']) g(main, 'worktree', 'add', '-q', wt(n), '-b', `b/${n}`);
+    for (const n of ['merged', 'unmerged', 'dirty', 'chained', 'chaints', 'reserved', 'lockedwt', 'rawout']) g(main, 'worktree', 'add', '-q', wt(n), '-b', `b/${n}`);
     symlinkSync(tgt, join(wt('merged'), 'game-copy'), 'junction');
     mkdirSync(join(wt('rawout'), 'probe-out', 'queue'), { recursive: true }); writeFileSync(join(wt('rawout'), 'probe-out', 'queue', 'qq-1126-hitches.jsonl'), 'band dump');
     writeFileSync(join(wt('unmerged'), 'u.txt'), 'u'); g(wt('unmerged'), 'add', '-A'); g(wt('unmerged'), 'commit', '-qm', 'not in master');
@@ -634,7 +636,8 @@ function selfCheck(): number {
     writeFileSync(join(main, 'probe-out', 'queue', 'q-x.json'), JSON.stringify({ jobs: [{ id: 'a', asi: 'chained/out.asi', save: 'Matrix-BP-off-1' }] }));
     mkdirSync(join(main, 'docs', 'data'), { recursive: true });
     writeFileSync(join(main, 'docs', 'data', 'registry-reservations.json'), JSON.stringify({ reservations: [{ id: 'doc-1', kind: 'doc', by: 'b/reserved', worktree: wt('reserved'), at: new Date().toISOString() }] }));
-    const chainProc: Proc[] = [{ pid: 999001, ppid: 1, name: 'bash.exe', cmd: 'bash probe-out/queue/chain-x.sh' }];
+    writeFileSync(join(main, 'probe-out', 'queue', 'chain-y.json'), JSON.stringify({ name: 'y', queues: [{ spec: `${wt('chaints')}:tools/harness/queues/q-y.json`, status: 'wait' }] }));
+    const chainProc: Proc[] = [{ pid: 999001, ppid: 1, name: 'bash.exe', cmd: 'bash probe-out/queue/chain-x.sh' }, { pid: 999002, ppid: 1, name: 'node.exe', cmd: 'node C:/r/tools/harness/chain.ts run y' }];
     // a separate repo under game-copy (Apex-like) with a merged worktree
     const apex = join(main, 'game-copy', 'rb', 'apex-repo'); mkdirSync(apex, { recursive: true });
     g(apex, 'init', '-q', '-b', 'feature/realtime-gi'); writeFileSync(join(apex, 'a.cpp'), 'x'); g(apex, 'add', '-A'); g(apex, 'commit', '-qm', 'a');
@@ -652,7 +655,7 @@ function selfCheck(): number {
     assert.ok(!existsSync(wt('merged')), 'merged clean worktree removed');
     assert.ok(existsSync(join(tgt, 'Game', 'TS3W.exe')), 'junction target intact');
     assert.ok(!existsSync(join(main, 'game-copy', 'rb', 'apex-done')), 'separate-repo merged worktree removed with its own git');
-    for (const [n, re] of [['rawout', /probe-out not digested: queue\/qq-1126-hitches\.jsonl/], ['unmerged', /not merged/], ['dirty', /uncommitted/], ['chained', /referenced by a running chain/], ['reserved', /agent reservation doc-1/], ['lockedwt', /git-locked/]] as const)
+    for (const [n, re] of [['rawout', /probe-out not digested: queue\/qq-1126-hitches\.jsonl/], ['unmerged', /not merged/], ['dirty', /uncommitted/], ['chained', /referenced by a running chain/], ['chaints', /referenced by a running chain/], ['reserved', /agent reservation doc-1/], ['lockedwt', /git-locked/]] as const)
       assert.ok(existsSync(wt(n)) && lines.some(l => l.includes(wt(n)) && re.test(l)), `kept ${n}`);
     // digested (named in docs) -> goes
     lines.length = 0; mkdirSync(join(main, 'docs'), { recursive: true }); writeFileSync(join(main, 'docs', 'r.md'), 'see qq-1126-hitches.jsonl'); runAll(ctx(), 'worktrees');
