@@ -186191,7 +186191,7 @@
     "bug": "A scare whose ring behind the target (1-2.5 m, the target's room) objects close: Sim+BaseScare.Run plans it, falls back to RouteToDynamicObjectRadius, and both fail: the scarer gives up with the route-fail balloon and tries again (docs/624 §1: Scare 93 retry episodes in 76 logs)",
     "fix": "ts3fixes ReachAssist.cs: reachmore + reachmorehh (default off), docs/624",
     "save": "any world with a vacant empty lot of 16 x 16 tiles (Sunset Valley new game; the household is made by the repro)",
-    "note": "UNVERIFIED (2026-12-06, built from code, never run). One firing holds the arms off, on, on, off (ABBA) on one layout: Ben boxed by a 5x5 block of small trash cans, Ada ordered to scare him from the door. The 'scare' pie label may sit in a submenu; the do_interaction steps are optional, so a missing label shows as scare cases 0 in every arm (VOID for the fix, not a FAIL).",
+    "note": "UNVERIFIED (2026-12-06, map rebuilt after s2392: small trash cans did not close the ring, Ada walked to Ben). One firing holds the arms off, on, on, off (ABBA): Ben put on the one free tile inside a 5x5 block of stoves (put_in_front of a toilet facing it), Ada ordered from the door to scare him. Off arms must count would (the failed plan reached DoRoute).",
     "expect": "off arms: 'reachassist: cases' and 'scare' up, would up, the routefail lines of Scare. on arms: scare up, then 'clip walks' (or 'near spots') up, snaps 0 (rings never snap); errors 0.",
     "steps": [
       {
@@ -186207,7 +186207,7 @@
               "age": "YoungAdult",
               "gender": "Male",
               "traits": [
-                                "Loner"
+                "Loner"
               ]
             },
             {
@@ -186266,11 +186266,11 @@
         "args": {
           "map": [
             "E E E E E E E",
-            "E b b b b b E",
-            "E b b b b b E",
-            "E b b X b b E",
-            "E b b b b b E",
-            "E b b b b b E",
+            "E s s s s s E",
+            "E s s t s s E",
+            "E s s E s s E",
+            "E s s s s s E",
+            "E s s s s s E",
             "E E E E E E E"
           ],
           "house": true,
@@ -186281,7 +186281,13 @@
           ],
           "roof": false,
           "lights": 0,
-          "sim_timeout_s": 120
+          "sim_timeout_s": 120,
+          "legend": {
+            "t": {
+              "name": "toilet",
+              "facing": "S"
+            }
+          }
         },
         "waitS": 3,
         "until": {
@@ -186299,7 +186305,18 @@
           "everyS": 3,
           "maxS": 300
         },
-        "note": "room 7x7: Ben (X) in the middle of a 5x5 block of small trash cans: every spot 1-2.5 m round him is closed by objects, none by a wall"
+        "note": "room 7x7: a 5x5 block of stoves with a toilet facing the one free tile in its middle (no X: nobody walks in); every spot 1-2.5 m round that tile is closed by objects, none by a wall"
+      },
+      {
+        "cmd": "put_in_front",
+        "args": {
+          "target": "Ben Reachmore",
+          "of": "@type:Toilet",
+          "forward": 1
+        },
+        "note": "Ben onto the free middle tile (the toilet's front tile, as the moveobjects cheat): his scare ring is closed by the stoves",
+        "max": 400,
+        "waitS": 3
       },
       {
         "cmd": "patches",
@@ -186360,6 +186377,17 @@
         "max": 400,
         "waitS": 4,
         "optional": true
+      },
+      {
+        "cmd": "put_in_front",
+        "args": {
+          "target": "Ben Reachmore",
+          "of": "@type:Toilet",
+          "forward": 1
+        },
+        "note": "Ben back on the middle tile",
+        "max": 400,
+        "waitS": 3
       },
       {
         "cmd": "do_interaction",
@@ -186438,6 +186466,17 @@
         "optional": true
       },
       {
+        "cmd": "put_in_front",
+        "args": {
+          "target": "Ben Reachmore",
+          "of": "@type:Toilet",
+          "forward": 1
+        },
+        "note": "Ben back on the middle tile",
+        "max": 400,
+        "waitS": 3
+      },
+      {
         "cmd": "do_interaction",
         "args": {
           "sim": "Ada Reachmore",
@@ -186514,6 +186553,17 @@
         "optional": true
       },
       {
+        "cmd": "put_in_front",
+        "args": {
+          "target": "Ben Reachmore",
+          "of": "@type:Toilet",
+          "forward": 1
+        },
+        "note": "Ben back on the middle tile",
+        "max": 400,
+        "waitS": 3
+      },
+      {
         "cmd": "do_interaction",
         "args": {
           "sim": "Ada Reachmore",
@@ -186588,6 +186638,17 @@
         "max": 400,
         "waitS": 4,
         "optional": true
+      },
+      {
+        "cmd": "put_in_front",
+        "args": {
+          "target": "Ben Reachmore",
+          "of": "@type:Toilet",
+          "forward": 1
+        },
+        "note": "Ben back on the middle tile",
+        "max": 400,
+        "waitS": 3
       },
       {
         "cmd": "do_interaction",
