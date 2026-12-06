@@ -2203,6 +2203,29 @@ Root cause pass on the c13 `sv-smoke-c1205c` FAIL (§42, last bullet). Static an
   `2c2e4086f71a9e33abcac56c503204b834fc29fd1570d374228b0e4d6f63c149` (worktree build, git-ignored output).
 - **Next in game:** the same snapshot step again. A pass with `allocsFreedDuringCopy` 1 and the note naming the view confirms
   it; who unmaps a view in a frozen target stays open (I-686-1).
+- **Review and follow-up (2026-12-06, branch `work/rewind-multi-1206`):** the fix is right for an unmap from outside the target
+  [verified: code read and toy run]. Three gaps it left:
+  - `freeze` suspends the threads it finds and lists them again until none is new. Nothing listed them after the copy, so a
+    thread made after the freeze could run during the copy without being seen: a pool worker the kernel's worker factory
+    starts, or a remote thread. Such a thread is the one target thread that can free memory in the middle of the copy, and
+    what it writes may be half in the copy. **Added:** after the copy, the target's threads are listed again. A live
+    thread missing from the frozen set refuses with
+    `thread <tid> (start <address> in <module>) started after the freeze and ran during the copy` and adds the stat
+    `threadsStartedDuringCopy`. If the 12-06 unmap comes back with this refusal, the unmapping thread is named (I-686-1).
+    If it comes back as `allocsFreedDuringCopy` with no such thread, the unmap came from outside the process.
+  - "Reserved or committed under another allocation stays refused" holds only when the read fails. An allocation released
+    and made again at the same base and of the same kind goes down the §46 re-split path and is taken in, with the earlier
+    pieces copied before the change [verified: a probe of the reviewer]. Memory that reads again after the swap, such as a
+    committed view where a private block was, is not seen by the copy at all, because only a failed read asks the map
+    again [verified: toy, the first form of the test below passed the read]. Both need an actor outside the frozen
+    threads, which the new check now refuses when it is a thread of the target. Nothing was changed for an outside process.
+  - `regionsUnreadable` still counts a region of an allocation taken as freed, and `mb` still holds its bytes. These are
+    stats only; no gate reads them.
+  - Toy (case `freed`, more checks): the rewind after the snapshot frees exactly one private allocation and unmaps one view.
+    A reserved view mapped where the private block was, during the copy, refuses with `the map changed beyond the
+    allocation`. A thread made suspended after the freeze refuses with `started after the freeze` and
+    `threadsStartedDuringCopy` 1, and once it is gone the next snapshot passes. Full toy selftest PASS: 18 cases, 284
+    checks, 0 FAIL, run next to a loading game.
 
 ## 49. Several snapshots at once (2026-12-06, branch `work/rewind-multi-1206`, tool and bridge server built, offline tests pass, game run queued)
 

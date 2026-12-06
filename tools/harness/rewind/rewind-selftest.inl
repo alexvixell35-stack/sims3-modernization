@@ -787,11 +787,35 @@ static void caseFreed(const char* exe) {  // whole allocations freed between the
   CloseHandle(sec);
   CHECK(wr<uint32_t>(t.S.p, freedPriv, 0x5A5A5A5Au) && wr<uint32_t>(t.S.p, freedView, 0x5A5A5A5Au));
   Result r = rewind(t.S, false); r.print();
-  CHECK(ok(r) && t.audit() && r.stat("allocsFreed") >= 1);
+  CHECK(ok(r) && t.audit() && r.stat("allocsFreed") == 1 && r.stat("viewsUnmapped") == 1);
   CHECK(!VirtualQueryEx(t.S.p, (void*)freedPriv, &m, sizeof m) || m.State == MEM_FREE || rd<uint32_t>(t.S.p, freedPriv) != 0x5A5A5A5Au);  // the toy runs again after a rewind and may reuse the free space: the marker must be gone
   CHECK(!VirtualQueryEx(t.S.p, (void*)freedView, &m, sizeof m) || m.State == MEM_FREE || rd<uint32_t>(t.S.p, freedView) != 0x5A5A5A5Au);  // the toy runs again after a rewind and may reuse the free space: the marker must be gone
   CHECK(ok(rewind(t.S, false)) && t.audit());  // a second rewind of the same snapshot: still nothing mapped back
   CHECK(!VirtualQueryEx(t.S.p, (void*)freedView, &m, sizeof m) || m.State == MEM_FREE || rd<uint32_t>(t.S.p, freedView) != 0x5A5A5A5Au);  // the toy runs again after a rewind and may reuse the free space: the marker must be gone
+  { Toy u; if (!u.start(exe, "")) return;  // the space taken again by memory of another kind (a reserved view where the private block was) stays refused
+    freedPriv = (ULONG_PTR)VirtualAllocEx(u.S.p, nullptr, 0x2000, MEM_COMMIT | MEM_RESERVE, PAGE_READWRITE);
+    CHECK(freedPriv && VirtualProtectEx(u.S.p, (void*)(freedPriv + 0x1000), 0x1000, PAGE_READONLY, &old));
+    freedView = 0;
+    testBeforeRead = [](Sess& S, ULONG_PTR base) {
+      if (base != freedPriv + 0x1000) return;
+      VirtualFreeEx(S.p, (void*)freedPriv, 0, MEM_RELEASE);
+      HANDLE h = CreateFileMappingA(INVALID_HANDLE_VALUE, nullptr, PAGE_READWRITE | SEC_RESERVE, 0, 0x2000, nullptr);  // reserved pages: the read fails
+      PVOID b = (void*)freedPriv; SIZE_T n = 0;
+      NtMapViewOfSection_(h, S.p, &b, 0, 0, nullptr, &n, 2, 0, PAGE_READWRITE);
+      CloseHandle(h);
+    };
+    Result x = snapshot(u.S);
+    testBeforeRead = nullptr;
+    CHECK(refused(x, "the map changed beyond the allocation") && x.stat("allocsFreedDuringCopy") == 0 && u.advancing()); }
+  { Toy u; if (!u.start(exe, "")) return;  // a thread made after the freeze (made suspended here, so it never runs) refuses
+    static HANDLE late = nullptr;
+    testBeforeCopy = [](Sess& S) { NtCreateThreadEx_(&late, THREAD_ALL_ACCESS, nullptr, S.p, (PVOID)0x1000, nullptr, 1, 0, 0, 0, nullptr); };
+    Result x = snapshot(u.S);
+    testBeforeCopy = nullptr;
+    x.print();
+    CHECK(late && refused(x, "started after the freeze and ran during the copy") && x.stat("threadsStartedDuringCopy") == 1);
+    if (late) { TerminateThread(late, 0); WaitForSingleObject(late, 5000); CloseHandle(late); late = nullptr; }
+    CHECK(ok(snapshot(u.S)) && u.advancing()); }
 }
 static int selftest(const char* exe, const char* only) {
   struct { const char* name; void (*fn)(const char*); } cases[] = {

@@ -1371,6 +1371,25 @@ static Result snapshot(Sess& S) {
                    (void*)g.abase, g.aprot, file.empty() ? "" : ", file ", baseName(file).c_str(), m.State, m.Protect,
                    moved ? (sameAlloc ? ": still moving after 64 re-queries" : ": the map changed beyond the allocation") : ""));
     }
+    // a thread that started after the freeze (a pool worker the kernel made, a remote thread) ran during the copy: what it
+    // wrote may be half in the copy, and it is the one thread of the target that could free memory the copy then misses
+    // (allocsFreedDuringCopy), so the snapshot is refused and the note names it (docs/270 §48)
+    if (r.code == 0) {
+      std::set<DWORD> held;
+      for (auto& t : S.frozen) held.insert(t.tid);
+      for (HANDLE h : threadHandles(S.p)) {
+        DWORD tid = GetThreadId(h);
+        if (!held.count(tid) && WaitForSingleObject(h, 0) == WAIT_TIMEOUT) {
+          ULONG64 start = 0;
+          NtQueryInformationThread_(h, 9, &start, sizeof start, nullptr);
+          const View* v = viewAt(s.views, (ULONG_PTR)start);
+          r.add("threadsStartedDuringCopy", 1);
+          r.refuse(fmt("thread %lu (start %p%s%s) started after the freeze and ran during the copy", tid, (void*)(ULONG_PTR)start,
+                       v ? " in " : "", v ? baseName(v->file).c_str() : ""));
+        }
+        CloseHandle(h);
+      }
+    }
     if (r.code == 0) {  // chained per copied region, as verify hashes it: pieces a re-query left uncopied hold no bytes
       s.hash = 1;
       for (auto& g : s.regs) if (g.copied) s.hash = hash64(s.store + g.off, g.size, s.hash);
