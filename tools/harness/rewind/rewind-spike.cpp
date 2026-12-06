@@ -11,6 +11,7 @@
 // Options: --allow-game  --plan-only (no memory copy, rewinds only list what they would do and why they would refuse)
 //   --no-coop (do not require the cooperation block; the caller has paused the target)  --quiesce-ms N  --no-time-fix
 //   --reap-workers  --recreate-views  --no-view-probe  --allow-shared-views  --allow-audio  --allow-gui  --gui-budget <gdi> <user>  --allow-module <name>
+//   --game-folder (keep EA's CurrentGame.sims3 with each snapshot, put it back at a rewind: a world load empties it; docs/270 §49.2)
 //   --allow-gpu (a Vulkan loader or driver module in the target is otherwise refused: the GPU device is then in this process)
 //   --catch-ms N (time a rewind may spend catching busy threads in their snapshot wait, default 2000; 0 = off; docs/270 §18)
 // Under the RTX Remix bridge (docs/270 §12) the bridge client publishes the cooperation block: the tool sends it the ops
@@ -84,6 +85,7 @@ static DWORD rwFor(DWORD p) { return (p & 0xF0) ? PAGE_EXECUTE_READWRITE : PAGE_
 struct Opt {
   bool allowGame = false, coop = true, timeFix = true, reapWorkers = false, recreateViews = false, allowShared = false;
   bool allowAudio = false, allowGui = false, planOnly = false, viewProbe = true;
+  bool gameFolder = false;  // keep EA's CurrentGame.sims3 with each snapshot and put it back at a rewind (docs/270 §49.2)
   DWORD quiesceMs = 5000;
   long gdiBudget = 2000, userBudget = 500;  // window-system objects made after the snapshot a process may leak, summed over its rewinds (docs/270 §45)
   int retries = 40;
@@ -208,6 +210,8 @@ struct Snap {
   std::vector<std::pair<HANDLE, ULONG>> poolMin;  // worker factories held at their thread count: our handle, the minimum to put back (docs/270 §25)
   std::map<ULONG_PTR, std::string> sysViews;  // the window system's read-only views (win32k maps them into every GUI process): base -> what
   std::set<ULONG_PTR> audioViews;  // foreign views of the audio engine: other holder audiodg.exe, or one the tool cannot open with a sound module's object keeping the view (docs/270 §23)
+  // --game-folder (docs/270 §49.2): EA's working copy of the save, CurrentGame.sims3, as at the snapshot (NT path, file name -> bytes)
+  std::wstring gameDir; std::map<std::wstring, std::string> gameFiles; bool gameDirOk = false;
 };
 // A snapshot waiting on the shelf (docs/270 §49): its bridge slot and when an op last used it.
 struct Held { Snap s; uint32_t slot = 0; uint64_t used = 0; };
@@ -763,6 +767,101 @@ static void poolHold(Snap& s, Result& r) {
     r.add("poolFactoriesHeld", 1); r.add("poolWorkersHeld", tot);
   }
 }
+// ---------------------------------------------------------------- EA's working folder (docs/270 §49.2, --game-folder)
+// Every world load empties CurrentGame.sims3 and fills it with the loaded save's files (two-world run 3, 12-06: the rewind to
+// Bridgeport refused, its ExportDB.package gone, Sunset Valley's files there). The snapshot keeps the folder's files; a rewind
+// makes the folder equal to them. Only a folder named CurrentGame.sims3 that a file handle of the target is in, and only when it
+// holds plain files (no subfolder).
+static const wchar_t* kGameDir = L"\\CurrentGame.sims3\\";
+static std::wstring win32Of(const std::wstring& nt) { return L"\\\\?\\GLOBALROOT" + nt; }  // a Win32 path for an NT name
+static bool inGameDir(const Snap& s, const std::wstring& nt, std::wstring* name = nullptr) {
+  if (!s.gameDirOk || nt.size() <= s.gameDir.size() + 1 || _wcsnicmp(nt.c_str(), s.gameDir.c_str(), s.gameDir.size()) || nt[s.gameDir.size()] != L'\\') return false;
+  std::wstring n = nt.substr(s.gameDir.size() + 1);
+  if (n.find(L'\\') != std::wstring::npos) return false;
+  if (name) *name = n;
+  return true;
+}
+static void keepGameFolder(Sess& S, Snap& s, Result& r) {
+  for (auto& h : s.handles) {
+    size_t at = h.path.find(kGameDir);
+    if (h.kind == L"File" && at != std::wstring::npos) { s.gameDir = h.path.substr(0, at + wcslen(kGameDir) - 1); break; }
+  }
+  if (s.gameDir.empty()) return;
+  WIN32_FIND_DATAW f;
+  HANDLE e = FindFirstFileW((win32Of(s.gameDir) + L"\\*").c_str(), &f);
+  if (e == INVALID_HANDLE_VALUE) { r.notes.push_back(fmt("game folder: cannot list (error %lu): not kept", GetLastError())); return; }
+  bool ok = true; size_t bytes = 0;
+  do {
+    std::wstring n = f.cFileName;
+    if (n == L"." || n == L"..") continue;
+    if (f.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) { r.notes.push_back("game folder: has a subfolder: not kept"); ok = false; break; }
+    std::string data; std::wstring nt = s.gameDir + L"\\" + n;
+    HANDLE fh = CreateFileW(win32Of(nt).c_str(), GENERIC_READ, FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE, nullptr, OPEN_EXISTING, 0, nullptr);
+    const HRec* g = nullptr;  // the game holds it without read sharing: read through its own handle, then put its position back
+    if (fh == INVALID_HANDLE_VALUE)
+      for (auto& h : s.handles) if (h.kind == L"File" && !_wcsicmp(h.path.c_str(), nt.c_str()) && h.posOk &&
+                                    DuplicateHandle(S.p, (HANDLE)h.value, GetCurrentProcess(), &fh, 0, FALSE, DUPLICATE_SAME_ACCESS)) { g = &h; break; }
+    LARGE_INTEGER sz{};
+    if (fh == INVALID_HANDLE_VALUE || !fh || !GetFileSizeEx(fh, &sz) || sz.QuadPart > (64ll << 20)) {
+      r.notes.push_back(fmt("game folder: cannot read %ls: not kept", n.c_str())); ok = false;
+      if (fh && fh != INVALID_HANDLE_VALUE) CloseHandle(fh);
+      break;
+    }
+    data.resize((size_t)sz.QuadPart);
+    OVERLAPPED at0{}; DWORD got = 0;
+    bool read = data.empty() || (ReadFile(fh, data.data(), (DWORD)data.size(), &got, &at0) && got == data.size());
+    if (g) { LARGE_INTEGER p; p.QuadPart = g->pos; SetFilePointerEx(fh, p, nullptr, FILE_BEGIN); }
+    CloseHandle(fh);
+    if (!read) { r.notes.push_back(fmt("game folder: cannot read %ls: not kept", n.c_str())); ok = false; break; }
+    bytes += data.size();
+    s.gameFiles[n] = std::move(data);
+  } while (FindNextFileW(e, &f));
+  FindClose(e);
+  s.gameDirOk = ok;
+  if (!ok) s.gameFiles.clear();
+  r.add("gameFiles", (double)s.gameFiles.size()); r.add("gameFolderKB", (double)(bytes >> 10));
+}
+// Makes the folder equal to the snapshot's copy: files written back where they differ, files it did not have deleted.
+// Runs after the target's later handles are closed, before the files kept by name are reopened.
+static bool restoreGameFolder(Sess& S, Result& r, std::string& err) {
+  const Snap& s = S.s;
+  std::set<std::wstring> seen;
+  WIN32_FIND_DATAW f;
+  HANDLE e = FindFirstFileW((win32Of(s.gameDir) + L"\\*").c_str(), &f);
+  if (e != INVALID_HANDLE_VALUE) {
+    do {
+      std::wstring n = f.cFileName;
+      if (n == L"." || n == L".." || (f.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY)) continue;
+      if (s.gameFiles.count(n)) { seen.insert(n); continue; }
+      if (!DeleteFileW(win32Of(s.gameDir + L"\\" + n).c_str())) { err = fmt("game folder: cannot delete %ls (error %lu)", n.c_str(), GetLastError()); FindClose(e); return false; }
+      r.add("gameFilesDeleted", 1);
+    } while (FindNextFileW(e, &f));
+    FindClose(e);
+  } else if (!CreateDirectoryW(win32Of(s.gameDir).c_str(), nullptr)) { err = fmt("game folder: cannot make it again (error %lu)", GetLastError()); return false; }
+  for (auto& [n, data] : s.gameFiles) {
+    std::wstring w = win32Of(s.gameDir + L"\\" + n);
+    if (seen.count(n)) {  // same bytes: left alone
+      HANDLE fh = CreateFileW(w.c_str(), GENERIC_READ, FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE, nullptr, OPEN_EXISTING, 0, nullptr);
+      // held without sharing by a handle the target had at the snapshot (its later ones are closed by now): the snapshot's own
+      // file object, left as it is. shortcut: a file the game wrote through such a handle keeps the writes; copy through a
+      // duplicate of that handle if a run shows one
+      if (fh == INVALID_HANDLE_VALUE && GetLastError() == ERROR_SHARING_VIOLATION) { r.add("gameFilesInUse", 1); continue; }
+      LARGE_INTEGER sz{}; std::string now; DWORD got = 0;
+      bool same = fh != INVALID_HANDLE_VALUE && GetFileSizeEx(fh, &sz) && (size_t)sz.QuadPart == data.size();
+      if (same && !data.empty()) { now.resize(data.size()); same = ReadFile(fh, now.data(), (DWORD)now.size(), &got, nullptr) && got == now.size() && now == data; }
+      if (fh != INVALID_HANDLE_VALUE) CloseHandle(fh);
+      if (same) continue;
+    }
+    HANDLE fh = CreateFileW(w.c_str(), GENERIC_WRITE, FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE, nullptr, CREATE_ALWAYS, 0, nullptr);
+    DWORD put = 0;
+    bool ok = fh != INVALID_HANDLE_VALUE && (data.empty() || (WriteFile(fh, data.data(), (DWORD)data.size(), &put, nullptr) && put == data.size()));
+    if (fh != INVALID_HANDLE_VALUE) CloseHandle(fh);
+    if (!ok) { err = fmt("game folder: cannot write %ls (error %lu)", n.c_str(), GetLastError()); return false; }
+    r.add("gameFilesWritten", 1);
+  }
+  return true;
+}
+
 static void freeSnap(Snap& s) {
   for (auto& [f, mn] : s.poolMin) { poolSetMin(f, mn); CloseHandle(f); }
   for (auto& h : s.handles) { if (h.pin) CloseHandle(h.pin); if (h.strong) CloseHandle(h.strong); if (h.open) CloseHandle(h.open); }
@@ -1415,6 +1514,7 @@ static Result snapshot(Sess& S) {
   }
   lap("copy");
   pinHandles(S, s, r);
+  if (S.o.gameFolder) keepGameFolder(S, s, r);
   lap("handles");
   matchViews(S, s, r);
   systemViews(S, s, r);
@@ -1778,7 +1878,12 @@ static std::string reinsertProbe(Sess& S, const HRec& h) {
   HANDLE got = nullptr, src = h.pin;
   if (!src) {  // a file recorded by name: reopen it once here, closed again below
     LONG st = 0;
-    if (!(src = reopenFile(h, st))) return st == (LONG)0xC0000043 ? "" : fmt("cannot be reopened by name (status %lx)", (unsigned long)st);  // sharing violation: the target's own later handle, closed before the reopen
+    if (!(src = reopenFile(h, st))) {
+      if (st == (LONG)0xC0000043) return "";  // sharing violation: the target's own later handle, closed before the reopen
+      std::wstring n;  // gone with a world load, written back from the snapshot's copy of EA's folder before the reopen
+      if ((st == (LONG)0xC0000034 || st == (LONG)0xC000003A) && S.o.gameFolder && inGameDir(S.s, h.path, &n) && S.s.gameFiles.count(n)) return "";
+      return fmt("cannot be reopened by name (status %lx)", (unsigned long)st);
+    }
   }
   struct Own { HANDLE h, pin; ~Own() { if (h != pin) CloseHandle(h); } } own{src, h.pin};
   if (!DuplicateHandle(GetCurrentProcess(), src, S.p, &got, 0, (h.attrs & 2) != 0, DUPLICATE_SAME_ACCESS)) return fmt("cannot be duplicated back (error %lu)", GetLastError());
@@ -1865,6 +1970,10 @@ static void planRest(Sess& S, Result& r, Plan& pl, const std::vector<Reg>& now) 
     bool free = true;
     for (auto& g : s.regs) free &= !(g.base < w.base + w.size && w.base < g.base + g.size);
     if (free && viewHeldElsewhere(S, w)) { pl.keep.allocs.insert(w.base); r.add("viewsKept", 1); continue; }
+    // EA's folder is put back before views are unmapped: a later view of a file there would block its delete or rewrite after the
+    // first change. shortcut: a view kept from the snapshot whose file the game rewrote meanwhile is not caught; check if a run hits it
+    if (S.o.gameFolder && s.gameDirOk && inGameDir(s, w.file))
+      r.refuse(fmt("view %p maps %ls in EA's folder, which the rewind puts back before it unmaps views", (void*)w.base, w.file.c_str()));
     pl.unmap.push_back(w.base);
   }
   // private allocations: base -> end
@@ -2280,6 +2389,7 @@ static Result rewind(Sess& S, bool planOnly, uint32_t runTicks = 0) {
     }
   }
   for (ULONG_PTR v : pl.closeHandles) if (!closeIn(S.p, v)) { dirty(S, r, fmt("cannot close handle %zx: error %lu", (size_t)v, GetLastError())); return r; }
+  if (S.o.gameFolder && s.gameDirOk && !restoreGameFolder(S, r, err)) { dirty(S, r, err); return r; }
   for (auto* h : pl.reinsert) {  // disk files recorded by name (docs/270 §43): reopened now that the target's later handles are closed
     if (h->pin) continue;
     LONG st = 0;
@@ -2531,6 +2641,7 @@ static Opt options(int argc, char** argv, int from) {
     else if (a == "--no-time-fix") o.timeFix = false;
     else if (a == "--reap-workers") o.reapWorkers = true;
     else if (a == "--recreate-views") o.recreateViews = true;
+    else if (a == "--game-folder") o.gameFolder = true;
     else if (a == "--allow-shared-views") o.allowShared = true;
     else if (a == "--allow-audio") o.allowAudio = true;
     else if (a == "--allow-gui") o.allowGui = true;

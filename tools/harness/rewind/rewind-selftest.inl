@@ -684,6 +684,31 @@ static void caseGui(const char* exe) {  // window-system objects (docs/270 §45)
 }
 static void caseMulti(const char* exe) {  // several snapshots in one session (docs/270 §49)
   const uint32_t N = 1000;
+  DWORD gpid = 0;
+  { Toy t; if (!t.start(exe, "")) return;  // a world load after the snapshot empties EA's CurrentGame.sims3 (two-world run 3,
+    // 12-06): --game-folder keeps the folder with each snapshot and puts it back, so the world file it held reopens by name.
+    // The game's order: snapshot a, world switch, snapshot b, rewind to a from the shelf, rewind to b.
+    gpid = t.pi.dwProcessId;
+    t.S.o.gameFolder = true;
+    CHECK(t.cmd(C_GAME_OPEN));
+    CHECK(ok(snapshotAs(t.S, "a")) && t.S.s.gameFiles.size() == 1);
+    CHECK(t.cmd(C_GAME_SWAP) && t.audit());
+    CHECK(ok(snapshotAs(t.S, "b")) && t.S.s.gameFiles.size() == 1);
+    char d[MAX_PATH], p[MAX_PATH]; GetTempPathA(MAX_PATH, d);
+    auto has = [&](const char* n) { sprintf_s(p, "%srewind-toy-%lu-g\\CurrentGame.sims3\\%s", d, gpid, n); return GetFileAttributesA(p) != INVALID_FILE_ATTRIBUTES; };
+    for (const char* id : {"a", "b"}) {
+      Result r = rewindTo(t.S, id, false); r.print();
+      CHECK(ok(r) && r.stat("gameFilesDeleted") == 1 && r.stat("gameFilesWritten") == 1 && r.stat("filesReopened") >= 1 && t.advancing() && t.audit());
+      CHECK(has(*id == 'a' ? "a.package" : "b.package") && !has(*id == 'a' ? "b.package" : "a.package"));  // only that world's file
+    }
+    t.S.o.gameFolder = false;  // without it: refused before any change, as in the game
+    Result r = rewindTo(t.S, "a", false);
+    CHECK(r.code == 2 && !r.why.empty() && r.why[0].find("cannot be reopened by name (status c0000034)") != std::string::npos && t.advancing() && t.audit()); }
+  {  // the toy's folder
+    char d[MAX_PATH], p[MAX_PATH]; GetTempPathA(MAX_PATH, d);
+    for (const char* n : {"a.package", "b.package"}) { sprintf_s(p, "%srewind-toy-%lu-g\\CurrentGame.sims3\\%s", d, gpid, n); DeleteFileA(p); }
+    sprintf_s(p, "%srewind-toy-%lu-g\\CurrentGame.sims3", d, gpid); RemoveDirectoryA(p);
+    sprintf_s(p, "%srewind-toy-%lu-g", d, gpid); RemoveDirectoryA(p); }
   { Toy t; if (!t.start(exe, "")) return;  // a kept thread waits on a handle made after the first snapshot: the rewind to it closes
     // the handle, the rewind to the second puts it back as the object the thread still waits on (game run 5, 12-06: 5 Apex workers)
     t.S.o.reapWorkers = true;

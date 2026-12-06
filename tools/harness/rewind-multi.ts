@@ -76,7 +76,8 @@ async function main() {
   const conf = join(BIN, 'bridge.conf');
   if (!existsSync(conf) || !REWIND_ON.test(readFileSync(conf, 'utf8'))) { say(`FAIL (no rewindMode = True in ${conf}: wrong Bin state)`); process.exit(1); }
   const log = join(BIN, 'ts3native.log'), kept = existsSync(log) && COMBASE_KEPT.test(readFileSync(log, 'latin1'));
-  const rw = rewindSession(pidOf('TS3W.exe'), { agent, get, log: say, settleS: kept ? 0 : SETTLE_S, settleBusy: kept, later: 3 });
+  const rw = rewindSession(pidOf('TS3W.exe'), { agent, get, log: say, settleS: kept ? 0 : SETTLE_S, settleBusy: kept, later: 3,
+    flags: ['--game-folder'] }); // a world load empties EA's CurrentGame.sims3: each snapshot keeps it (docs/270 §49.2)
   const point = async (): Promise<Point> => {
     const t = await agent('time'), g = await agent('game_state'), f = g?.result?.load_file;
     return { clock: t?.result?.minutes_total, world: typeof f === 'string' ? f.split(/[\\/]/).pop() : undefined };

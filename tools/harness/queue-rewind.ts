@@ -151,7 +151,8 @@ export function rewindReady(x: { exe: boolean | 'stale'; conf: string | null; br
 // the agent's game speed names (time / game_state "speed") as set_speed arguments
 const SPEED: Record<string, string> = { Pause: 'pause', Normal: 'normal', Double: 'fast', Triple: 'ultra' };
 export const speedArg = (s: unknown) => SPEED[String(s)] ?? 'normal';
-export type Io = { agent: (cmd: string, args?: object) => Promise<any>; get: (path: string, timeoutMs?: number) => Promise<any>; log: (m: string) => void; settleS?: number; settleBusy?: boolean; later?: number };
+export type Io = { agent: (cmd: string, args?: object) => Promise<any>; get: (path: string, timeoutMs?: number) => Promise<any>; log: (m: string) => void; settleS?: number; settleBusy?: boolean; later?: number;
+  flags?: string[] }; // flags: more tool switches, e.g. --game-folder (rewind-multi.ts)
 // code 0 = done and verified; 2 = refused before any change (game as it was); 3 = failed after a change or the game does not answer
 export type Op = { code: number; why: string[]; ms: number; row?: Row };
 // a rewind counts only with code 0 and, when the tool reports it, the memory hash equal to the snapshot's
@@ -195,7 +196,7 @@ export const startLine = (op: Op | null) => !op ? 'fresh' : op.code === 0 ? `rew
 export const bridgeGivenUp = (log64: string) => log64.split(/\r?\n/).filter(l => l.includes('[Rewind] The snapshot is given up')).pop()?.trim() ?? '';
 
 export function rewindSession(pid: number, io: Io, dep = { serve, settleMs: 1000 }) {
-  const s = dep.serve(pid, MODES['bridge-apply'].flags);
+  const s = dep.serve(pid, [...MODES['bridge-apply'].flags, ...(io.flags ?? [])]);
   let speed = 'normal', ap: string | undefined; // game speed and the autopilot's speed target before the snapshot (set_speed changes the target)
   // id: a held snapshot of the tool (docs/270 §49); none = the tool's single snapshot "0", as before
   const op = async (c: 'snapshot' | 'rewind', id?: string): Promise<Op> => {
@@ -363,6 +364,8 @@ async function selfCheck() {
   const snapRow = parseRow('result {"op":"snapshot","code":0,"why":[],"ms":{"park":150.3,"freeze":37.9,"copy":1645.7,"handles":5.1,"views":953.5,"resume":0.5},"stats":{}}')!;
   const a = await run([snapRow, good]);
   assert.deepEqual([a.snap.code, a.rew!.code], [0, 0]);
+  { let f: string[] = []; rewindSession(1, { agent: async () => ({}), get: async () => ({}), log: () => {}, flags: ['--game-folder'] }, { serve: ((_p: number, x: string[]) => (f = x, {})) as any, settleMs: 0 });
+    assert.deepEqual(f, [...MODES['bridge-apply'].flags, '--game-folder'], 'io.flags go after the mode flags'); }
   assert.deepEqual(a.calls.slice(0, 13), ['tool settle 40', 'time', 'autopilot', 'tool park', 'set_speed pause', 'fridadetach', `tool gone ${GONE_S}`, `tool steady ${STEADY_S} ${STEADY_WINDOW_S}`, 'tool snapshot', 'fridaattach', 'set_speed ultra', 'autopilot none', 'game_state'], 'speed and autopilot target read first, put back after');
   assert.deepEqual((await run([{ ...snapRow }, refused])).rew!.code, 2, 'refused: fresh, nothing changed');
   assert.ok(!(await run([{ ...snapRow }, good], { settleS: 0 })).calls.some(c => c.startsWith('tool settle')), 'combase patched: no settle');

@@ -2289,6 +2289,16 @@ server's D3D9 objects stay at the newer state.
   leaves it mapped when the snapshot it goes to has nothing in that range (`viewsKept`). The restored memory does not know it,
   so `verify` leaves it out of the map compare, as a kept thread's stack. A view no held snapshot has any more is unmapped at the
   next rewind, as before. A snapshot taken meanwhile includes it.
+- **EA's working folder (`--game-folder`).** A world load empties `CurrentGame.sims3` and fills it with the loaded save's files
+  (two-world run 3). The game holds its world files open, and the tool keeps them by name (§43), so the rewind to the other world
+  found its `ExportDB.package` gone and refused. With the switch, each snapshot keeps the folder's files (the one a file
+  handle of the game is in; plain files only, 64 MB each at most, about 31 MB for BP). A file the game holds without read
+  sharing is read through a duplicate of the game's handle, and its position is put back. A rewind makes the folder equal to the
+  snapshot's copy: it deletes files the snapshot did not have and writes the ones that differ. This happens after the later
+  handles are closed and before the files kept by name are reopened. The plan accepts a world file gone from the folder when the
+  snapshot has a copy. It refuses when a later view maps a file there, because the folder is put back before views are
+  unmapped. Off by default; `rewind-multi.ts` passes it (`Io.flags`). Not checked: a file the game rewrote through a handle it
+  had at the snapshot, which is skipped (`gameFilesInUse`).
 - Results carry `held`, `heldMB`, `slot`, `dropped` and `bridgeSlotsDropped`; `list` gives one note per snapshot (slot, MB, threads,
   handles, last use).
 - **Toy proof** (`build.cmd multi`, PASS): snapshots a and b of one run, then rewinds to a, b and a again, each hash-equal and
@@ -2305,7 +2315,11 @@ server's D3D9 objects stay at the newer state.
   wait (`keptWaitsBack` 1, `threadsBack` 1, hash-equal, advancing). Without the check the rewind to b refuses as in run 5.
   Kept views: two views made between a and b (`C_MAPNEW`, one with no section handle). The rewind to a keeps both (`viewsKept` 2),
   the rewind to b finds them, and after `drop b` the rewind to a unmaps them (`viewsKept` 0). Without the keep, the rewind to b
-  refuses as in run 6.
+  refuses as in run 6. EA's folder: a toy file in its own `CurrentGame.sims3`, held open sharing READ only (`C_GAME_OPEN`).
+  Snapshot a, then a "world load" (`C_GAME_SWAP`: closes it, deletes it, makes and holds `b.package`), then snapshot b. The
+  rewinds to a (from the shelf) and to b each delete the other file and write their own (`gameFilesDeleted` 1,
+  `gameFilesWritten` 1, `filesReopened` 1). Each is advancing, and the toy reads its state's word through the handle. Without
+  the switch, the rewind to a refuses with the game's error (status c0000034).
 
 ### 49.3 Bridge server: one state per slot (built: Apex patch 0017, offline tests pass)
 
@@ -2438,6 +2452,11 @@ How it differs from the plan above [verified, source]:
   does not answer" because it required `in_world`. Fixed: out of the world and not shutting down, then `untilMenuSettled`
   (EA's `IsWorldShuttingDown` and `HasPendingState`, as `repro.ts` before a load). The end check now separates "answers" from
   "in a world".
+- **Two-world job, run 3 (15:51 UTC, FAIL, refused, tool):** snapshot a in BP (14.3 s), the world switch to SV in the same
+  process (fixed menu wait), snapshot b (13.5 s). The rewind to a refused before any change (2.1 s): `handle 17f4 (File
+  ...\CurrentGame.sims3\Bridgeport_0x09ffe3d7ExportDB.package) was closed or replaced after the snapshot and would not come
+  back as the snapshot's object: cannot be reopened by name (status c0000034)`. EA's folder then held only SV's files. Fixed:
+  `--game-folder` (49.2). This was the only reason: the plan passed every thread (5 kept), view and handle check.
 - **Run 4 (14:35 UTC, CRASH, tool):** with kept threads, snapshots a and b passed (14.1 s, 13.3 s). The rewind to a applied, and the
   probe's re-attach crashed the game: AV in `ntdll!RtlpFreeHeap` < `RtlFreeHeap` < `LdrpHandleTlsData` < `LdrpDoPostSnapWork` <
   `LdrLoadDll`, on the thread that loads the probe agent (cdb, Apex crash dump). A DLL of that load (the agent or one it needs:

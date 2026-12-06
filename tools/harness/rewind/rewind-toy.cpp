@@ -79,6 +79,18 @@ static DWORD WINAPI sleeper(void*) {
 thread_local volatile int tlsMark;  // static TLS in the exe: every thread has a TLS vector on the heap, as in the game
 static DWORD WINAPI idle(void*) { tlsMark = 1; Sleep(INFINITE); return 0; }
 static DWORD WINAPI waitOwn(void*) { WaitForSingleObject(CreateEventA(nullptr, TRUE, FALSE, nullptr), INFINITE); return 0; }
+// A "world file" in the toy's own CurrentGame.sims3: 4096 bytes of `word`, held open for reading sharing READ only.
+static HANDLE gameFile(const char* name, uint32_t word) {
+  char d[MAX_PATH], p[MAX_PATH]; GetTempPathA(MAX_PATH, d);
+  sprintf_s(p, "%srewind-toy-%lu-g", d, GetCurrentProcessId()); CreateDirectoryA(p, nullptr);
+  sprintf_s(p, "%srewind-toy-%lu-g\\CurrentGame.sims3", d, GetCurrentProcessId()); CreateDirectoryA(p, nullptr);
+  sprintf_s(p, "%srewind-toy-%lu-g\\CurrentGame.sims3\\%s", d, GetCurrentProcessId(), name);
+  static uint32_t words[1024];
+  for (auto& w : words) w = word;
+  HANDLE w = CreateFileA(p, GENERIC_WRITE, 0, nullptr, CREATE_ALWAYS, 0, nullptr);
+  DWORD put = 0; WriteFile(w, words, sizeof words, &put, nullptr); CloseHandle(w);
+  return CreateFileA(p, GENERIC_READ, FILE_SHARE_READ, nullptr, OPEN_EXISTING, 0, nullptr);
+}
 // a thread that becomes a window-system thread (first win32k call) and then idles, as a Frida or worker thread asking
 // for the foreground window does (docs/270 §36)
 static DWORD WINAPI guiIdle(void*) { GetForegroundWindow(); Sleep(INFINITE); return 0; }
@@ -258,6 +270,10 @@ static void audit() {
   f = (HANDLE)(UINT_PTR)s.hFileB;
   if (SetFilePointer(f, 0, nullptr, FILE_CURRENT) != s.posB || !ReadFile(f, &word, 4, &got, nullptr) || got != 4 || word != s.posB / 4) s.bad |= B_FILE;
   SetFilePointer(f, (LONG)s.posB, nullptr, FILE_BEGIN);
+  if (s.hGame) {  // the world file this state holds says this state's word
+    f = (HANDLE)(UINT_PTR)s.hGame;
+    if (SetFilePointer(f, 0, nullptr, FILE_BEGIN) != 0 || !ReadFile(f, &word, 4, &got, nullptr) || got != 4 || word != s.gameWord) s.bad |= B_FILE;
+  }
   if (!signedOk((unsigned*)(UINT_PTR)s.roPage, 1024, s.sigV + 3)) s.bad |= B_RO;
   DWORD old;
   void* na = (void*)(UINT_PTR)s.naPage;
@@ -295,6 +311,14 @@ static void run(unsigned c) {
     case C_THREAD_NEW: CreateThread(nullptr, 0, idle, nullptr, 0, nullptr); Sleep(50); break;
     case C_LOAD_TLS: LoadLibraryA("rewind-tls.dll"); break;  // the selftest checks its view
     case C_THREAD_WAIT_NEW: CreateThread(nullptr, 0, waitOwn, nullptr, 0, nullptr); Sleep(50); break;
+    case C_GAME_OPEN: s.gameWord = 0xA1A1A1A1; s.hGame = (uint32_t)(UINT_PTR)gameFile("a.package", s.gameWord); break;
+    case C_GAME_SWAP: {
+      char p[MAX_PATH], d[MAX_PATH]; GetTempPathA(MAX_PATH, d);
+      CloseHandle((HANDLE)(UINT_PTR)s.hGame);
+      sprintf_s(p, "%srewind-toy-%lu-g\\CurrentGame.sims3\\a.package", d, GetCurrentProcessId()); DeleteFileA(p);
+      s.gameWord = 0xB2B2B2B2; s.hGame = (uint32_t)(UINT_PTR)gameFile("b.package", s.gameWord);
+      break;
+    }
     case C_GUI_THREAD: CreateThread(nullptr, 0, guiIdle, nullptr, 0, nullptr); Sleep(50); break;
     case C_THREAD_EXIT: s.t3exit = 1; Sleep(200); break;
     case C_SIGNAL: SetEvent((HANDLE)(UINT_PTR)s.hEvt); Sleep(50); break;

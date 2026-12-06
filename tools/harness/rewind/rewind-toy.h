@@ -43,6 +43,8 @@ enum ToyCmd : uint32_t {
   C_BRIDGE_V2,             // act as a bridge client of block version 2: one server state per slot (docs/270 §49)
   C_LOAD_TLS,              // load rewind-tls.dll (static TLS): ntdll gives every thread a new TLS vector (docs/270 §49.2)
   C_THREAD_WAIT_NEW,       // a new thread that makes an event and waits on it: a kept thread's handle (docs/270 §49.2)
+  C_GAME_OPEN,             // make CurrentGame.sims3\a.package and hold it open, sharing READ only, as EA's world files (docs/270 §49.2)
+  C_GAME_SWAP,             // as a world load: close it, empty the folder, make b.package and hold that open instead
 };
 enum ToyBad : uint32_t {  // bits of ToyState.bad
   B_INV = 1, B_BLK = 2, B_ALLOC = 4, B_VIEW_A = 8, B_VIEW_B = 0x10, B_FILE = 0x20, B_RO = 0x40, B_CODE = 0x80, B_TP = 0x100,
@@ -67,5 +69,6 @@ struct ToyState {
   volatile uint32_t busy, busyRuns;          // busy: 0 idle, 1 no gap at the shallow wait, 2 a ~300 us gap there
   uint32_t bigPriv, bigPrivMB, bigWW, bigWWMB;  // mode big: game-sized private memory and write-watch heap (restore timing)
   uint32_t hFileB, posB;  // file B: the only open is a read handle sharing READ (EA's 0x4DB4C0 style), docs/270 §43
+  uint32_t hGame, gameWord;  // C_GAME_OPEN / C_GAME_SWAP: a file in <temp>\rewind-toy-<pid>-g\CurrentGame.sims3 and its first word
 };
 #pragma pack(pop)
