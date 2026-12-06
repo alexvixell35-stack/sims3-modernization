@@ -24,7 +24,8 @@ const gb = (b: number) => `${(b / GB).toFixed(1)} GB`;
 export const MANIFEST = 'backup-docs.json';
 export const BACKUP_NAME = /^docs-\d{8}-\d{6}(-[\w.-]+)?$/;
 // baseline sets made by hand (D:\Sims3-backup, ts3-save-backups): never rotated
-export const BASELINE_BACKUP = /spring-|baseline|pre-fixes|2026-10-11|saves-2026-10-14|test-saves/i;
+// player-setup: the 12-05 player baseline move-out (moved-20261205-player-setup) and its full backup before it (docs-...-pre-player-setup-1205)
+export const BASELINE_BACKUP = /spring-|baseline|pre-fixes|2026-10-11|saves-2026-10-14|test-saves|player-setup/i;
 export type Entry = [rel: string, size: number, mtime: number];
 export type Manifest = { kind: 'scoped' | 'full'; src: string; created: string; files: Entry[] };
 
@@ -129,7 +130,7 @@ function selfCheck(): number {
     lines.length = 0; assert.equal(run(true, '2026-11-29T14:00:00'), 0); assert.ok(lines.some(l => /full skipped: identical/.test(l)), 'full compares with the newest full');
     assert.equal(backup({ full: false, root: join(d, 'nope'), user, dryRun: true, log: m => lines.push(m) }), 0); assert.ok(!existsSync(join(d, 'nope')), 'dry run writes nothing');
     mkdirSync(join(root, 'partial-docs-x')); assert.ok(BACKUP_NAME.test('docs-20261129-100000-q-1129') && !BACKUP_NAME.test('partial-docs-20261129-100000') && !BACKUP_NAME.test('docs-dalexlol-native-1129'));
-    assert.ok(['spring-2026-10-17', 'Baseline-BP', 'pre-fixes-2026-10-11', '2026-10-11', 'saves-2026-10-14', 'test-saves'].every(n => BASELINE_BACKUP.test(n)) && !BASELINE_BACKUP.test('docs-20261129-100000'), 'baseline names');
+    assert.ok(['spring-2026-10-17', 'Baseline-BP', 'pre-fixes-2026-10-11', '2026-10-11', 'saves-2026-10-14', 'test-saves', 'baseline-player-1205', 'moved-20261205-player-setup', 'docs-20261205-131323-pre-player-setup-1205'].every(n => BASELINE_BACKUP.test(n)) && !BASELINE_BACKUP.test('docs-20261129-100000'), 'baseline names');
     put('Saves/C.sims3/x', 'c'); assert.equal(run(false, '2026-11-29T15:00:00'), 0); assert.ok(!existsSync(join(root, 'partial-docs-x')), 'stale partial removed');
     assert.ok(scopedTop('saves', true) && scopedTop('Options.ini', false) && !scopedTop('Thumbnails', true) && !scopedTop('x.package', false));
     console.log('backup-docs self-check: ok');

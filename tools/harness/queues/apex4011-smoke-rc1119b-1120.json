@@ -1,0 +1,118 @@
+{
+  "note": "apex4011-smoke-rc1119b-1120: rc-1119b on stock Apex 4.0.11 + bridge (release gap, probe-out/release-030-go-nogo.md item 2).",
+  "stopQueueOnFail": true,
+  "jobs": [
+    {
+      "id": "bp-apex4011-smoke-rc1119b",
+      "note": "[2026-11-20 release gap: stock Apex 4.0.11 + bridge, Bin state apex (latest release fetched at snapshot), rc-1119b pair] smoke: Apex 4.0.11 loaded (Bin add-ons line v4.0.11.x), our detection found it with ApexStandDown=1, ts3fixes alive, lptrim stood down. mono sig guard line not required (read it in the log by hand).",
+      "asi": "game-copy/ts3native.asi.rc-1119b",
+      "iniBase": "game-copy/ts3native.ini.rc-1119b",
+      "fixesPackage": "game-copy/ts3fixes.package.rc-1119b",
+      "pinReason": "[rc-1119b pins as apex-compat-rc-1119b; Apex version regex 4.0.6 -> 4.0.11]",
+      "releaseDefaults": true,
+      "save": "Baseline-BP",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "run": {
+        "profile": {
+          "minutes": 6,
+          "seed": 12345,
+          "noSamplers": true
+        }
+      },
+      "timeoutMin": 25,
+      "logRequire": {
+        "^ts3native 0\\.36\\.295-rc1119b ": 1,
+        "^diag: Bin add-ons: .*ApexRadiance\\.asi \\d+ KB v4\\.0\\.11\\.\\d+": 1,
+        "^compat: Apex Radiance found at start \\(ApexRadiance\\.asi (zzApexRadiance\\.asi )?mutex\\).*; ApexStandDown=1": 1,
+        "^ts3fixes: world: \\S+\\.world, lots \\d+": 1,
+        "^lptrim: skipped \\(world load #\\d+\\), pool not read world=\\S+: stood down: Apex Radiance loaded; nothing changed": 1
+      },
+      "logForbid": {
+        "^FAIL\\b": 0,
+        "^lptrim: #\\d+ world load #\\d+ ": 0,
+        "[\\\\/]Users[\\\\/][^<]": 0
+      },
+      "regexCases": {
+        "^ts3native 0\\.36\\.295-rc1119b ": {
+          "match": [
+            "ts3native 0.36.295-rc1119b 2026-11-19 14:10:00"
+          ],
+          "noMatch": [
+            "ts3native 0.36.293-m1119s 2026-11-19 05:01:02",
+            "ts3native 0.36.292-rc1119a 2026-11-19 02:34:18"
+          ]
+        },
+        "^compat: Apex Radiance found at start \\(ApexRadiance\\.asi (zzApexRadiance\\.asi )?mutex\\).*; ApexStandDown=1": {
+          "match": [
+            "compat: Apex Radiance found at start (ApexRadiance.asi mutex), ApexRadiance.toml read, owned switches on: ObjectLookupIndex FastCacheCompression ResourceLookupCache FileListCache; ApexStandDown=1"
+          ],
+          "noMatch": [
+            "compat: Apex Radiance not loaded at start",
+            "compat: Apex Radiance found after our start (zzApexRadiance.asi mutex), no ApexRadiance.toml: defaults, owned switches on: ObjectLookupIndex; ApexStandDown=1",
+            "compat: Apex Radiance found at start (ApexRadiance.asi mutex), ApexRadiance.toml read, owned switches on: none; ApexStandDown=0"
+          ]
+        },
+        "^ts3fixes: world: \\S+\\.world, lots \\d+": {
+          "match": [
+            "ts3fixes: world: Bridgeport.world, lots 83 (residential 46, with a household 30), households 55 with 259 Sims (active household 2), Sims in the world 100, objects 10991"
+          ],
+          "noMatch": [
+            "ts3fixes: world quit",
+            "diag: world load #1, uptime 1 min, ts3native 0.36.236, mods 163 packages (10 script) 5182 MB"
+          ]
+        },
+        "^lptrim: skipped \\(world load #\\d+\\), pool not read world=\\S+: stood down: Apex Radiance loaded; nothing changed": {
+          "match": [
+            "lptrim: skipped (world load #1), pool not read world=Bridgeport.world: stood down: Apex Radiance loaded; nothing changed"
+          ],
+          "noMatch": [
+            "lptrim: skipped (world load #2), pool read world=France.world: pool header not as expected; nothing changed",
+            "lptrim: #1 world load #1 world=Bridgeport.world cores 265 -> 22, slots 34185 free 34103 (99.8%), completely free 259: freed 243 (8.20 MiB), kept 16; locked 4.85 ms"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL cas trim: WriteTrap=1 needs Detect=1 (the save's inventory pass picks the cells): off",
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "OK   cas trim realm shape sites: 5 call sites",
+            "FAILED to open x",
+            "SKIP uaf check: EA heap Free not as expected"
+          ]
+        },
+        "^lptrim: #\\d+ world load #\\d+ ": {
+          "match": [
+            "lptrim: #1 world load #1 world=Bridgeport.world cores 265 -> 22, slots 34185 free 34103 (99.8%), completely free 259: freed 243 (8.20 MiB), kept 16; locked 4.85 ms"
+          ],
+          "noMatch": [
+            "lptrim: skipped (world load #1), pool not read world=Bridgeport.world: stood down: Apex Radiance loaded; nothing changed",
+            "lptrim: on (docs/541): lot message pool 0x011EB590, 15 s after each world load, keeps 16 completely free cores"
+          ]
+        },
+        "[\\\\/]Users[\\\\/][^<]": {
+          "match": [
+            "cas trim: write trap selftest ok; lines in C:\\Users\\<user>\\AppData\\Local\\Temp\\ts3native-castrim-trap-selftest.log"
+          ],
+          "noMatch": [
+            "ts3native 0.36.236 2026-11-10 01:30:00",
+            "lptrim: on (docs/541): lot message pool 0x011EB590, 60 s after each world load, keeps 16 completely free cores"
+          ]
+        },
+        "^diag: Bin add-ons: .*ApexRadiance\\.asi \\d+ KB v4\\.0\\.11\\.\\d+": {
+          "match": [
+            "diag: Bin add-ons: ApexRadiance.asi 14400 KB v4.0.11.0, d3d9.dll 7672 KB v10.0.17763.1 (DXVK), ts3native.asi 1431 KB"
+          ],
+          "noMatch": [
+            "diag: Bin add-ons: ApexRadiance.asi 14362 KB v4.0.6.0, ts3native.asi 1431 KB",
+            "diag: Bin add-ons: ApexRadiance.asi 14362 KB v4.0.1.0, ts3native.asi 1431 KB",
+            "diag: Bin add-ons: d3d9.dll 7672 KB v10.0.17763.1 (DXVK), ts3native.asi 1431 KB"
+          ]
+        }
+      }
+    }
+  ]
+}
