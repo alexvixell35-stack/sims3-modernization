@@ -603,7 +603,7 @@ namespace Ts3Agent
                 foreach (GameObject o in lot.GetObjects<GameObject>())
                     if (o is IMailbox && !o.HasBeenDestroyed) { box = o; break; }
                 if (box != null)
-                    foreach (Sim s in lot.GetSims())
+                    foreach (Sim s in new List<Sim>(lot.GetSims()))  // SetPosition moves the Sim off the lot list (s2422)
                     {
                         if (s == null || s.Household != h || s.HasBeenDestroyed) continue;
                         Vector3 p = box.Position + box.ForwardVector * 1.5f;
