@@ -2299,6 +2299,14 @@ server's D3D9 objects stay at the newer state.
   snapshot has a copy. It refuses when a later view maps a file there, because the folder is put back before views are
   unmapped. Off by default; `rewind-multi.ts` passes it (`Io.flags`). Not checked: a file the game rewrote through a handle it
   had at the snapshot, which is skipped (`gameFilesInUse`).
+- **What stays must not sit where the snapshot goes back.** Kept thread memory, views left mapped and memory not freed stay
+  through the apply. The plan now refuses when one of them overlaps an allocation or view of the snapshot that goes back. It
+  names the occupant: a kept thread (drop the snapshot that holds it), a view or module with its file, or an allocation. Before,
+  the reserve failed after the first change and the target ended (two-world run 4). A kept thread's allocation at a base the
+  snapshot also has counts as an overlap even with the same extent: the thread was made after the snapshot, so it is another
+  allocation. A reaped thread's stack at such a base is freed with the thread (the kernel frees it before the thread ends), so
+  the snapshot's allocation is reserved again there. Before, the plan took it for the snapshot's own, and the commit failed
+  after the reap.
 - Results carry `held`, `heldMB`, `slot`, `dropped` and `bridgeSlotsDropped`; `list` gives one note per snapshot (slot, MB, threads,
   handles, last use).
 - **Toy proof** (`build.cmd multi`, PASS): snapshots a and b of one run, then rewinds to a, b and a again, each hash-equal and
@@ -2319,7 +2327,10 @@ server's D3D9 objects stay at the newer state.
   Snapshot a, then a "world load" (`C_GAME_SWAP`: closes it, deletes it, makes and holds `b.package`), then snapshot b. The
   rewinds to a (from the shelf) and to b each delete the other file and write their own (`gameFilesDeleted` 1,
   `gameFilesWritten` 1, `filesReopened` 1). Each is advancing, and the toy reads its state's word through the handle. Without
-  the switch, the rewind to a refuses with the game's error (status c0000034).
+  the switch, the rewind to a refuses with the game's error (status c0000034). Overlap: a 64 MB reservation in a, freed, then a
+  waiting thread whose stack takes its place (`C_HOLE`, `C_HOLE_THREAD`; 32 MB and 64 MB stacks), snapshot b. The rewind to a
+  refuses and names the thread. After `drop b` the rewind to a reaps the thread and reserves the 64 MB again. Without the check,
+  the toy fails as the game did: `cannot reserve ... again: error 487` (32 MB) and `commit ... error 487` (64 MB), toy ended.
 
 ### 49.3 Bridge server: one state per slot (built: Apex patch 0017, offline tests pass)
 
@@ -2457,6 +2468,11 @@ How it differs from the plan above [verified, source]:
   ...\CurrentGame.sims3\Bridgeport_0x09ffe3d7ExportDB.package) was closed or replaced after the snapshot and would not come
   back as the snapshot's object: cannot be reopened by name (status c0000034)`. EA's folder then held only SV's files. Fixed:
   `--game-folder` (49.2). This was the only reason: the plan passed every thread (5 kept), view and handle check.
+- **Two-world job, run 4 (16:07 UTC, CRASH, tool):** snapshot a with the folder kept (`gameFiles` 5, 34 MB), the switch, snapshot
+  b. The rewind to a restored the folder (`gameFilesDeleted` 2, `gameFilesWritten` 5, `filesReopened` 5), then failed after
+  changes: `cannot reserve 68120000 (+aa000) again: error 487`, and the tool ended the game. Something kept through the apply sat
+  where BP's allocation goes back: 5 threads were kept and no view (`viewsKept` absent). The plan now refuses this case and names
+  the occupant (49.2).
 - **Run 4 (14:35 UTC, CRASH, tool):** with kept threads, snapshots a and b passed (14.1 s, 13.3 s). The rewind to a applied, and the
   probe's re-attach crashed the game: AV in `ntdll!RtlpFreeHeap` < `RtlFreeHeap` < `LdrpHandleTlsData` < `LdrpDoPostSnapWork` <
   `LdrLoadDll`, on the thread that loads the probe agent (cdb, Apex crash dump). A DLL of that load (the agent or one it needs:

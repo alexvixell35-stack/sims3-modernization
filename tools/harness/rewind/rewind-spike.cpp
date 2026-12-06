@@ -1546,6 +1546,7 @@ struct Plan {
   std::vector<const Th*> reap;
   std::vector<std::pair<const Th*, const TS*>> stash;  // made after the snapshot, held by another snapshot: kept suspended (Sess::stash)
   Keep keep;                     // their stacks and TEB pages: not freed or decommitted, shown as before by verify
+  Keep reaped;                   // stacks and TEBs of the threads in reap: the kernel frees them as the thread ends
   std::vector<ULONG_PTR> closeHandles, unmap, freeAllocs;
   std::vector<const HRec*> reinsert;
   std::vector<const View*> remap, recreate;
@@ -1821,7 +1822,7 @@ static void planThreads(Sess& S, Result& r, Plan& pl, std::vector<TS>& now) {
     // (12-06 game run 3: five Apex workers made between a and b, ended by the rewind to a, refused the rewind to b). Kept
     // suspended in its wait with its TEB and stacks instead; the memory of state a does not know it (docs/270 §49)
     if ((idleWorker || waiting) && !ownsMutex && heldElsewhere(S, n.tid)) { pl.stash.push_back({&S.frozen[i], &n}); threadAllocs(S.p, n, pl.keep); continue; }
-    if ((idleWorker || waiting) && !ownsMutex && S.o.reapWorkers) pl.reap.push_back(&S.frozen[i]);
+    if ((idleWorker || waiting) && !ownsMutex && S.o.reapWorkers) { pl.reap.push_back(&S.frozen[i]); threadAllocs(S.p, n, pl.reaped); }
     else if (idleWorker && !ownsMutex) r.refuse(fmt("thread %lu is a pool worker made after the snapshot (--reap-workers ends idle ones)", n.tid));
     else if (waiting && !ownsMutex) r.refuse(fmt("thread %lu (start %s, %s) was made after the snapshot (--reap-workers ends threads in a wait)", n.tid, where.c_str(), describe(n).c_str()));
     else if (n.kernel && n.name == "NtWaitForWorkViaWorkerFactory") pl.retry.push_back(fmt("pool worker %lu made after the snapshot is not idle and clean", n.tid));
@@ -1993,6 +1994,34 @@ static void planRest(Sess& S, Result& r, Plan& pl, const std::vector<Reg>& now) 
     } else if (!VirtualProtectEx(S.p, (void*)g.base, g.size, old, &old)) r.refuse(fmt("cannot put back the protection of %p after the free probe: error %lu", (void*)g.base, GetLastError()));
   }
   for (auto& [b, e] : was) if (!is.count(b) || is[b] != e) pl.reserve.push_back({b, e});
+  // a reaped thread's stack at a base the snapshot also has is another allocation even with the same extent: it goes with the
+  // thread, so the snapshot's is reserved again (selftest 12-06: a 64 MB stack in a freed 64 MB reservation, commit error 487)
+  for (ULONG_PTR k : pl.reaped.allocs)
+    if (was.count(k) && is.count(k) && is[k] == was[k]) { pl.freeAllocs.push_back(k); pl.reserve.push_back({k, was[k]}); }
+  {  // what stays through the apply (kept thread memory, views left mapped, memory not freed) must not sit where the snapshot's
+    // allocations and views go back: the reserve or map fails after the first change and the target ends (two-world run 4, 12-06:
+    // `cannot reserve 68120000 (+aa000) again: error 487`, game ended). Refused here instead, naming what is in the way.
+    std::set<ULONG_PTR> gone(pl.freeAllocs.begin(), pl.freeAllocs.end());
+    gone.insert(pl.unmap.begin(), pl.unmap.end());
+    std::vector<std::pair<ULONG_PTR, ULONG_PTR>> need(pl.reserve.begin(), pl.reserve.end());
+    for (auto* v : pl.remap) need.push_back({v->base, v->base + v->size});
+    for (auto* v : pl.recreate) need.push_back({v->base, v->base + v->size});
+    // a kept thread was made after the snapshot, so its memory at a base the snapshot also has is another allocation, even
+    // with the same extent (the plan above would take it for the snapshot's and copy into it)
+    for (ULONG_PTR k : pl.keep.allocs) if (was.count(k)) need.push_back({k, was[k]});
+    std::set<ULONG_PTR> told;
+    for (auto& [b, e] : need) for (auto& g : now) {
+      if (gone.count(g.abase) || g.base >= e || b >= g.base + g.size || !told.insert(g.abase).second) continue;
+      std::string what = g.type == MEM_PRIVATE ? "allocation" : g.type == MEM_IMAGE ? "module " + baseName(mappedFile(S.p, g.base)) : "view of " + baseName(mappedFile(S.p, g.base));
+      for (auto& [th, ts] : pl.stash) {
+        Keep k; threadAllocs(S.p, *ts, k);
+        bool in = k.allocs.count(g.abase);
+        for (auto& [lo, hi] : k.pages) in |= lo < g.base + g.size && g.base < hi;
+        if (in) { what = fmt("thread %lu's stack or TEB (kept: another snapshot holds the thread; drop it to free the range)", th->tid); break; }
+      }
+      r.refuse(fmt("the snapshot's memory at %p (+%zx) cannot go back: %s at %p (+%zx) stays there through the rewind", (void*)b, (size_t)(e - b), what.c_str(), (void*)g.abase, (size_t)g.size));
+    }
+  }
   // pages committed inside a kept view cannot be taken back
   for (auto& g : s.regs)
     if (g.type != MEM_PRIVATE && g.state == MEM_RESERVE && keptViews.count(g.abase))

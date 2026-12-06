@@ -270,6 +270,8 @@ static void audit() {
   f = (HANDLE)(UINT_PTR)s.hFileB;
   if (SetFilePointer(f, 0, nullptr, FILE_CURRENT) != s.posB || !ReadFile(f, &word, 4, &got, nullptr) || got != 4 || word != s.posB / 4) s.bad |= B_FILE;
   SetFilePointer(f, (LONG)s.posB, nullptr, FILE_BEGIN);
+  if (s.hole)
+    for (unsigned i = 0; i < 1024; ++i) if (((unsigned*)(UINT_PTR)s.hole)[i] != s.sigV + 4 + i) { s.bad |= B_ALLOC; break; }
   if (s.hGame) {  // the world file this state holds says this state's word
     f = (HANDLE)(UINT_PTR)s.hGame;
     if (SetFilePointer(f, 0, nullptr, FILE_BEGIN) != 0 || !ReadFile(f, &word, 4, &got, nullptr) || got != 4 || word != s.gameWord) s.bad |= B_FILE;
@@ -312,6 +314,21 @@ static void run(unsigned c) {
     case C_LOAD_TLS: LoadLibraryA("rewind-tls.dll"); break;  // the selftest checks its view
     case C_THREAD_WAIT_NEW: CreateThread(nullptr, 0, waitOwn, nullptr, 0, nullptr); Sleep(50); break;
     case C_GAME_OPEN: s.gameWord = 0xA1A1A1A1; s.hGame = (uint32_t)(UINT_PTR)gameFile("a.package", s.gameWord); break;
+    case C_HOLE: {
+      void* hl = VirtualAlloc(nullptr, 64 << 20, MEM_RESERVE, PAGE_READWRITE);
+      if (!hl || !VirtualAlloc(hl, 4096, MEM_COMMIT, PAGE_READWRITE)) { s.bad |= B_SETUP; break; }
+      s.hole = (uint32_t)(UINT_PTR)hl; s.holeTaken = 0;
+      for (unsigned i = 0; i < 1024; ++i) ((unsigned*)hl)[i] = s.sigV + 4 + i;
+      break;
+    }
+    case C_HOLE_THREAD: {
+      void* hl = (void*)(UINT_PTR)s.hole;
+      VirtualFree(hl, 0, MEM_RELEASE); s.hole = 0;
+      CreateThread(nullptr, (s.holeStackMB ? s.holeStackMB : 64) << 20, waitOwn, nullptr, STACK_SIZE_PARAM_IS_A_RESERVATION, nullptr); Sleep(50);
+      MEMORY_BASIC_INFORMATION m{};
+      s.holeTaken = VirtualQuery(hl, &m, sizeof m) && m.State != MEM_FREE && m.AllocationBase == hl;
+      break;
+    }
     case C_GAME_SWAP: {
       char p[MAX_PATH], d[MAX_PATH]; GetTempPathA(MAX_PATH, d);
       CloseHandle((HANDLE)(UINT_PTR)s.hGame);

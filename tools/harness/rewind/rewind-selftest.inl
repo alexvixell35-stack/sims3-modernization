@@ -704,6 +704,22 @@ static void caseMulti(const char* exe) {  // several snapshots in one session (d
     t.S.o.gameFolder = false;  // without it: refused before any change, as in the game
     Result r = rewindTo(t.S, "a", false);
     CHECK(r.code == 2 && !r.why.empty() && r.why[0].find("cannot be reopened by name (status c0000034)") != std::string::npos && t.advancing() && t.audit()); }
+  for (uint32_t mb : {32u, 64u}) { Toy t; if (!t.start(exe, "")) return;  // a kept thread's stack where the target's memory goes
+    // back (two-world run 4, 12-06: `cannot reserve ... again: error 487`, game ended): refused before any change; after `drop b`
+    // the thread is reaped and it passes. 32 MB: the target's 64 MB must be reserved again; 64 MB: same base and end, another allocation
+    t.S.o.reapWorkers = true;
+    CHECK(t.cmd(C_HOLE) && ok(snapshotAs(t.S, "a")));
+    wr<uint32_t>(t.S.p, t.st + offsetof(ToyState, holeStackMB), mb);
+    CHECK(t.cmd(C_HOLE_THREAD));
+    if (!t.state().holeTaken) printf("  note: the new thread's %u MB stack did not take the freed 64 MB; overlap case not run\n", mb);
+    else {
+      CHECK(ok(snapshotAs(t.S, "b")));
+      Result r = rewindTo(t.S, "a", false); r.print();
+      CHECK(r.code == 2 && !r.why.empty() && r.why[0].find("stack or TEB (kept") != std::string::npos && t.advancing() && t.audit());
+      CHECK(ok(dropAs(t.S, "b")));
+      Result r2 = rewindTo(t.S, "a", false); r2.print();
+      CHECK(ok(r2) && r2.stat("workersReaped") == 1 && t.advancing() && t.audit() && t.state().hole != 0);
+    } }
   {  // the toy's folder
     char d[MAX_PATH], p[MAX_PATH]; GetTempPathA(MAX_PATH, d);
     for (const char* n : {"a.package", "b.package"}) { sprintf_s(p, "%srewind-toy-%lu-g\\CurrentGame.sims3\\%s", d, gpid, n); DeleteFileA(p); }
