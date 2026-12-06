@@ -2297,8 +2297,14 @@ server's D3D9 objects stay at the newer state.
   snapshot's copy: it deletes files the snapshot did not have and writes the ones that differ. This happens after the later
   handles are closed and before the files kept by name are reopened. The plan accepts a world file gone from the folder when the
   snapshot has a copy. It refuses when a later view maps a file there, because the folder is put back before views are
-  unmapped. Off by default; `rewind-multi.ts` passes it (`Io.flags`). Not checked: a file the game rewrote through a handle it
-  had at the snapshot, which is skipped (`gameFilesInUse`).
+  unmapped. Off by default; `rewind-multi.ts` passes it (`Io.flags`).
+  The plan decides which files differ and how each goes back, on the frozen target, so the apply cannot fail half way (two-world
+  run 6). A file the game still holds through a handle it had at the snapshot goes back through a duplicate of that handle
+  (`gameFilesWrittenVia`): that handle's share mode may refuse any new open. A read-only handle refuses unless a writer can open
+  the file by name now. A view of the snapshot that stays mapped on a changed file also refuses. Other files are written by
+  name once the later handles are closed, retried for a second against another process's short open. Reads and writes through
+  the game's handle run on a worker with a 2 s limit, cancelled after it (`CancelSynchronousIo`): a frozen game thread may sit
+  in a synchronous I/O on that file object and hold its lock. The snapshot reads such a file the same way.
 - **What stays must not sit where the snapshot goes back.** Kept thread memory, views left mapped and memory not freed stay
   through the apply. The plan now refuses when one of them overlaps an allocation or view of the snapshot that goes back. It
   names the occupant: a kept thread (drop the snapshot that holds it), a view or module with its file, or an allocation. Before,
@@ -2346,7 +2352,10 @@ server's D3D9 objects stay at the newer state.
   it, and a's reservation stays. Controls: plans reading the target instead of the saved state refuse the rewind to b
   (`return address 7574117f->0 arg1 2->0 ...`), and so do plans reading the inputs from the target (`timeout value handle
   array`). Without the `DeallocationStack` zero the toy still passes: a thread end did not free the old range here, so that
-  zero is a guard, not proven needed.
+  zero is a guard, not proven needed. Held file: `c.package` held read-write, shared READ only, across snapshot a, then
+  rewritten through that handle (`C_GAME_HOLDW`, `C_GAME_WRITEW`). The rewind to a writes it back through the toy's handle
+  (`gameFilesWrittenVia` 1), and the toy reads a's word; a second rewind writes nothing. Writing it by name instead ends the
+  toy as run 6 ended the game: `game folder: cannot write c.package (error 32)`.
 
 ### 49.3 Bridge server: one state per slot (built: Apex patch 0017, offline tests pass)
 
@@ -2492,6 +2501,11 @@ How it differs from the plan above [verified, source]:
 - **Two-world job, run 5 (16:29 UTC, FAIL, refused, tool):** the same steps; the rewind to a refused before any change, the game
   answering. 7 reasons, all kept threads' stacks: both stacks of threads 17244, 4764, 1340 and 20768 (regions +35000 and
   +3c000, 256 KB allocations) inside BP allocations that go back. No TEB. Fixed: released stacks (49.2).
+- **Two-world job, run 6 (16:47 UTC, CRASH, tool):** the same steps. The rewind to a released the stacks, deleted 2 files and
+  wrote 4 of EA's folder, then `game folder: cannot write TravelDB.package (error 32)`, and the tool ended the game. Something
+  still held TravelDB without write sharing after the later handles were closed: a game handle from before snapshot a, most
+  likely (no pins: all 212 disk files kept by name). Fixed: the folder plan (49.2). `stacksReleased` read 16 for 10 stacks: the
+  plan runs again under the bridge (reset now, as `keptWaitsBack`).
 - **Run 4 (14:35 UTC, CRASH, tool):** with kept threads, snapshots a and b passed (14.1 s, 13.3 s). The rewind to a applied, and the
   probe's re-attach crashed the game: AV in `ntdll!RtlpFreeHeap` < `RtlFreeHeap` < `LdrpHandleTlsData` < `LdrpDoPostSnapWork` <
   `LdrLoadDll`, on the thread that loads the probe agent (cdb, Apex crash dump). A DLL of that load (the agent or one it needs:

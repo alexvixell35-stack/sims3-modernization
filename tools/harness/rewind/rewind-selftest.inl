@@ -704,6 +704,17 @@ static void caseMulti(const char* exe) {  // several snapshots in one session (d
     t.S.o.gameFolder = false;  // without it: refused before any change, as in the game
     Result r = rewindTo(t.S, "a", false);
     CHECK(r.code == 2 && !r.why.empty() && r.why[0].find("cannot be reopened by name (status c0000034)") != std::string::npos && t.advancing() && t.audit()); }
+  DWORD gpid2 = 0;
+  { Toy t; if (!t.start(exe, "")) return;  // a file held across the snapshot read-write, not shared for writing, written after it
+    // (two-world run 6, 12-06: TravelDB.package, `cannot write ... (error 32)` after the first changes, game ended): the plan
+    // finds it different and the rewind writes it back through the toy's own handle
+    gpid2 = t.pi.dwProcessId;
+    t.S.o.gameFolder = true;
+    CHECK(t.cmd(C_GAME_HOLDW) && ok(snapshotAs(t.S, "a")) && t.cmd(C_GAME_WRITEW) && t.audit());
+    Result r = rewindTo(t.S, "a", false); r.print();
+    CHECK(ok(r) && r.stat("gameFilesWrittenVia") == 1 && r.stat("gameFilesWritten") == 0 && t.advancing() && t.audit());
+    Result r2 = rewindTo(t.S, "a", false);  // the same bytes again: nothing written
+    CHECK(ok(r2) && r2.stat("gameFilesWrittenVia") == 0 && r2.stat("gameFilesWritten") == 0 && t.audit()); }
   for (uint32_t mb : {32u, 64u}) { Toy t; if (!t.start(exe, "")) return;  // a kept thread's stack where the target's memory goes
     // back (two-world run 4, 12-06: `cannot reserve ... again: error 487`, game ended): the stacks are released while the thread is
     // kept (run 5 refused here), and the rewind to b puts them back. The thread waits on its own handle array with a timeout on its
@@ -727,9 +738,11 @@ static void caseMulti(const char* exe) {  // several snapshots in one session (d
     } }
   {  // the toy's folder
     char d[MAX_PATH], p[MAX_PATH]; GetTempPathA(MAX_PATH, d);
-    for (const char* n : {"a.package", "b.package"}) { sprintf_s(p, "%srewind-toy-%lu-g\\CurrentGame.sims3\\%s", d, gpid, n); DeleteFileA(p); }
-    sprintf_s(p, "%srewind-toy-%lu-g\\CurrentGame.sims3", d, gpid); RemoveDirectoryA(p);
-    sprintf_s(p, "%srewind-toy-%lu-g", d, gpid); RemoveDirectoryA(p); }
+    for (DWORD id : {gpid, gpid2}) {
+      for (const char* n : {"a.package", "b.package", "c.package"}) { sprintf_s(p, "%srewind-toy-%lu-g\\CurrentGame.sims3\\%s", d, id, n); DeleteFileA(p); }
+      sprintf_s(p, "%srewind-toy-%lu-g\\CurrentGame.sims3", d, id); RemoveDirectoryA(p);
+      sprintf_s(p, "%srewind-toy-%lu-g", d, id); RemoveDirectoryA(p);
+    } }
   { Toy t; if (!t.start(exe, "")) return;  // a kept thread waits on a handle made after the first snapshot: the rewind to it closes
     // the handle, the rewind to the second puts it back as the object the thread still waits on (game run 5, 12-06: 5 Apex workers)
     t.S.o.reapWorkers = true;

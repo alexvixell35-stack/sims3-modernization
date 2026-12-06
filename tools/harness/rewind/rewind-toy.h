@@ -45,6 +45,8 @@ enum ToyCmd : uint32_t {
   C_THREAD_WAIT_NEW,       // a new thread that makes an event and waits on it: a kept thread's handle (docs/270 §49.2)
   C_GAME_OPEN,             // make CurrentGame.sims3\a.package and hold it open, sharing READ only, as EA's world files (docs/270 §49.2)
   C_GAME_SWAP,             // as a world load: close it, empty the folder, make b.package and hold that open instead
+  C_GAME_HOLDW,            // make CurrentGame.sims3\c.package and hold it read-write, sharing READ only (TravelDB.package, docs/270 §49.2)
+  C_GAME_WRITEW,           // write a new word through that handle
   C_HOLE,                  // reserve 64 MB at the lowest place it fits, sign its first page
   C_HOLE_THREAD,           // free it, then a waiting thread with a 64 MB stack: the stack takes the same place (kept-thread overlap)
 };
@@ -72,6 +74,7 @@ struct ToyState {
   uint32_t bigPriv, bigPrivMB, bigWW, bigWWMB;  // mode big: game-sized private memory and write-watch heap (restore timing)
   uint32_t hFileB, posB;  // file B: the only open is a read handle sharing READ (EA's 0x4DB4C0 style), docs/270 §43
   uint32_t hGame, gameWord;  // C_GAME_OPEN / C_GAME_SWAP: a file in <temp>\rewind-toy-<pid>-g\CurrentGame.sims3 and its first word
+  uint32_t hGameW, gameWordW;  // C_GAME_HOLDW / C_GAME_WRITEW
   uint32_t hole, holeTaken, holeStackMB;  // C_HOLE: a 64 MB reservation, first page signed; C_HOLE_THREAD: freed, then a thread
                                           // with a holeStackMB (host writes it) stack; holeTaken 1 if that stack starts there
 };

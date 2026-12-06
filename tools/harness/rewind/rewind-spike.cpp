@@ -798,6 +798,55 @@ static bool inGameDir(const Snap& s, const std::wstring& nt, std::wstring* name 
   if (name) *name = n;
   return true;
 }
+// Reads or writes a whole file through a duplicate of a target handle, its position put back. On a worker with a time limit:
+// a frozen target thread may sit in a synchronous I/O on that file object and hold its lock (as fileOp, docs/270 §43).
+struct WholeJob { HANDLE h; std::string* data; bool write; bool ok = false; };
+static DWORD WINAPI wholeWorker(void* p) {
+  auto* j = (WholeJob*)p;
+  LARGE_INTEGER zero{}, pos{}, sz{};
+  if (!SetFilePointerEx(j->h, zero, &pos, FILE_CURRENT)) return 0;
+  OVERLAPPED at0{}; DWORD n = 0;
+  if (j->write) {
+    FILE_END_OF_FILE_INFO eof{}; eof.EndOfFile.QuadPart = (LONGLONG)j->data->size();
+    j->ok = (j->data->empty() || (WriteFile(j->h, j->data->data(), (DWORD)j->data->size(), &n, &at0) && n == j->data->size())) &&
+            SetFileInformationByHandle(j->h, FileEndOfFileInfo, &eof, sizeof eof);
+  } else if (GetFileSizeEx(j->h, &sz) && sz.QuadPart <= (64ll << 20)) {
+    j->data->resize((size_t)sz.QuadPart);
+    j->ok = j->data->empty() || (ReadFile(j->h, j->data->data(), (DWORD)j->data->size(), &n, &at0) && n == j->data->size());
+  }
+  SetFilePointerEx(j->h, pos, nullptr, FILE_BEGIN);
+  return 0;
+}
+static bool wholeVia(Sess& S, ULONG_PTR value, std::string& data, bool write) {
+  HANDLE d = nullptr;
+  if (!DuplicateHandle(S.p, (HANDLE)value, GetCurrentProcess(), &d, 0, FALSE, DUPLICATE_SAME_ACCESS)) return false;
+  auto* j = new WholeJob{d, &data, write};
+  HANDLE t = CreateThread(nullptr, 0, wholeWorker, j, 0, nullptr);
+  bool done = t && WaitForSingleObject(t, 2000) == WAIT_OBJECT_0;
+  if (t && !done) { CancelSynchronousIo(t); done = WaitForSingleObject(t, 2000) == WAIT_OBJECT_0; }
+  bool ok = done && j->ok;
+  if (t) CloseHandle(t);
+  if (done) { CloseHandle(d); delete j; }  // stuck for good: the job and the duplicate stay with the worker
+  return ok;
+}
+// A file of EA's folder by name (shared, so the game's handles do not block it), else through the target's handle `via`.
+static bool readGameFile(Sess& S, const std::wstring& nt, const HRec* via, std::string& out) {
+  out.clear();
+  HANDLE fh = CreateFileW(win32Of(nt).c_str(), GENERIC_READ, FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE, nullptr, OPEN_EXISTING, 0, nullptr);
+  if (fh == INVALID_HANDLE_VALUE) return via && (via->access & FILE_READ_DATA) && wholeVia(S, via->value, out, false);
+  LARGE_INTEGER sz{}; DWORD got = 0;
+  bool ok = GetFileSizeEx(fh, &sz) && sz.QuadPart <= (64ll << 20);
+  if (ok) { out.resize((size_t)sz.QuadPart); ok = out.empty() || (ReadFile(fh, out.data(), (DWORD)out.size(), &got, nullptr) && got == out.size()); }
+  CloseHandle(fh);
+  return ok;
+}
+// The target's handle to file nt that it had at the snapshot, preferring one with write access (null: none)
+static const HRec* gameHandle(const Snap& s, const std::wstring& nt, const std::set<ULONG_PTR>* open = nullptr) {
+  const HRec* via = nullptr;
+  for (auto& h : s.handles)
+    if (h.kind == L"File" && !_wcsicmp(h.path.c_str(), nt.c_str()) && (!open || open->count(h.value)) && (!via || (h.access & FILE_WRITE_DATA))) via = &h;
+  return via;
+}
 static void keepGameFolder(Sess& S, Snap& s, Result& r) {
   for (auto& h : s.handles) {
     size_t at = h.path.find(kGameDir);
@@ -813,23 +862,8 @@ static void keepGameFolder(Sess& S, Snap& s, Result& r) {
     if (n == L"." || n == L"..") continue;
     if (f.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) { r.notes.push_back("game folder: has a subfolder: not kept"); ok = false; break; }
     std::string data; std::wstring nt = s.gameDir + L"\\" + n;
-    HANDLE fh = CreateFileW(win32Of(nt).c_str(), GENERIC_READ, FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE, nullptr, OPEN_EXISTING, 0, nullptr);
-    const HRec* g = nullptr;  // the game holds it without read sharing: read through its own handle, then put its position back
-    if (fh == INVALID_HANDLE_VALUE)
-      for (auto& h : s.handles) if (h.kind == L"File" && !_wcsicmp(h.path.c_str(), nt.c_str()) && h.posOk &&
-                                    DuplicateHandle(S.p, (HANDLE)h.value, GetCurrentProcess(), &fh, 0, FALSE, DUPLICATE_SAME_ACCESS)) { g = &h; break; }
-    LARGE_INTEGER sz{};
-    if (fh == INVALID_HANDLE_VALUE || !fh || !GetFileSizeEx(fh, &sz) || sz.QuadPart > (64ll << 20)) {
-      r.notes.push_back(fmt("game folder: cannot read %ls: not kept", n.c_str())); ok = false;
-      if (fh && fh != INVALID_HANDLE_VALUE) CloseHandle(fh);
-      break;
-    }
-    data.resize((size_t)sz.QuadPart);
-    OVERLAPPED at0{}; DWORD got = 0;
-    bool read = data.empty() || (ReadFile(fh, data.data(), (DWORD)data.size(), &got, &at0) && got == data.size());
-    if (g) { LARGE_INTEGER p; p.QuadPart = g->pos; SetFilePointerEx(fh, p, nullptr, FILE_BEGIN); }
-    CloseHandle(fh);
-    if (!read) { r.notes.push_back(fmt("game folder: cannot read %ls: not kept", n.c_str())); ok = false; break; }
+    // the game may hold it without read sharing: then read through its own handle (the target is frozen)
+    if (!readGameFile(S, nt, gameHandle(s, nt), data)) { r.notes.push_back(fmt("game folder: cannot read %ls: not kept", n.c_str())); ok = false; break; }
     bytes += data.size();
     s.gameFiles[n] = std::move(data);
   } while (FindNextFileW(e, &f));
@@ -838,42 +872,39 @@ static void keepGameFolder(Sess& S, Snap& s, Result& r) {
   if (!ok) s.gameFiles.clear();
   r.add("gameFiles", (double)s.gameFiles.size()); r.add("gameFolderKB", (double)(bytes >> 10));
 }
-// Makes the folder equal to the snapshot's copy: files written back where they differ, files it did not have deleted.
-// Runs after the target's later handles are closed, before the files kept by name are reopened.
-static bool restoreGameFolder(Sess& S, Result& r, std::string& err) {
+// Makes the folder equal to the snapshot's copy: files it did not have deleted, the files the plan found different written
+// (`write`: name, the target's handle to write through or 0 = by name). After the target's later handles are closed, before
+// the files kept by name are reopened.
+static bool restoreGameFolder(Sess& S, Result& r, const std::vector<std::pair<std::wstring, ULONG_PTR>>& write, std::string& err) {
   const Snap& s = S.s;
-  std::set<std::wstring> seen;
   WIN32_FIND_DATAW f;
   HANDLE e = FindFirstFileW((win32Of(s.gameDir) + L"\\*").c_str(), &f);
   if (e != INVALID_HANDLE_VALUE) {
     do {
       std::wstring n = f.cFileName;
-      if (n == L"." || n == L".." || (f.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY)) continue;
-      if (s.gameFiles.count(n)) { seen.insert(n); continue; }
+      if (n == L"." || n == L".." || (f.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) || s.gameFiles.count(n)) continue;
       if (!DeleteFileW(win32Of(s.gameDir + L"\\" + n).c_str())) { err = fmt("game folder: cannot delete %ls (error %lu)", n.c_str(), GetLastError()); FindClose(e); return false; }
       r.add("gameFilesDeleted", 1);
     } while (FindNextFileW(e, &f));
     FindClose(e);
   } else if (!CreateDirectoryW(win32Of(s.gameDir).c_str(), nullptr)) { err = fmt("game folder: cannot make it again (error %lu)", GetLastError()); return false; }
-  for (auto& [n, data] : s.gameFiles) {
-    std::wstring w = win32Of(s.gameDir + L"\\" + n);
-    if (seen.count(n)) {  // same bytes: left alone
-      HANDLE fh = CreateFileW(w.c_str(), GENERIC_READ, FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE, nullptr, OPEN_EXISTING, 0, nullptr);
-      // held without sharing by a handle the target had at the snapshot (its later ones are closed by now): the snapshot's own
-      // file object, left as it is. shortcut: a file the game wrote through such a handle keeps the writes; copy through a
-      // duplicate of that handle if a run shows one
-      if (fh == INVALID_HANDLE_VALUE && GetLastError() == ERROR_SHARING_VIOLATION) { r.add("gameFilesInUse", 1); continue; }
-      LARGE_INTEGER sz{}; std::string now; DWORD got = 0;
-      bool same = fh != INVALID_HANDLE_VALUE && GetFileSizeEx(fh, &sz) && (size_t)sz.QuadPart == data.size();
-      if (same && !data.empty()) { now.resize(data.size()); same = ReadFile(fh, now.data(), (DWORD)now.size(), &got, nullptr) && got == now.size() && now == data; }
-      if (fh != INVALID_HANDLE_VALUE) CloseHandle(fh);
-      if (same) continue;
+  for (auto& [n, via] : write) {
+    std::string data = s.gameFiles.at(n);
+    if (via) {
+      if (!wholeVia(S, via, data, true)) { err = fmt("game folder: cannot write %ls through the game's handle %zx (error %lu)", n.c_str(), (size_t)via, GetLastError()); return false; }
+      r.add("gameFilesWrittenVia", 1);
+      continue;
     }
-    HANDLE fh = CreateFileW(w.c_str(), GENERIC_WRITE, FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE, nullptr, CREATE_ALWAYS, 0, nullptr);
-    DWORD put = 0;
-    bool ok = fh != INVALID_HANDLE_VALUE && (data.empty() || (WriteFile(fh, data.data(), (DWORD)data.size(), &put, nullptr) && put == data.size()));
-    if (fh != INVALID_HANDLE_VALUE) CloseHandle(fh);
-    if (!ok) { err = fmt("game folder: cannot write %ls (error %lu)", n.c_str(), GetLastError()); return false; }
+    DWORD put = 0, why = 0; bool ok = false;
+    for (int i = 0; i < 10 && !ok; ++i) {  // another process's open (an indexer, a scanner) is short: a second
+      if (i) Sleep(100);
+      HANDLE fh = CreateFileW(win32Of(s.gameDir + L"\\" + n).c_str(), GENERIC_WRITE, FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE, nullptr, CREATE_ALWAYS, 0, nullptr);
+      if (fh == INVALID_HANDLE_VALUE) { why = GetLastError(); if (why != ERROR_SHARING_VIOLATION) break; continue; }
+      ok = data.empty() || (WriteFile(fh, data.data(), (DWORD)data.size(), &put, nullptr) && put == data.size());
+      why = GetLastError();
+      CloseHandle(fh);
+    }
+    if (!ok) { err = fmt("game folder: cannot write %ls (error %lu)", n.c_str(), why); return false; }
     r.add("gameFilesWritten", 1);
   }
   return true;
@@ -1566,6 +1597,7 @@ struct Plan {
   Keep reaped;                   // stacks and TEBs of the threads in reap: the kernel frees them as the thread ends
   struct Rel { const TS* ts; ULONG_PTR ab; bool is64; };
   std::vector<Rel> release;      // kept threads' stacks where the snapshot's memory goes back: freed (Sess::released)
+  std::vector<std::pair<std::wstring, ULONG_PTR>> gameWrite;  // EA's folder: files that differ, the target handle to write through (0 = by name)
   std::vector<ULONG_PTR> closeHandles, unmap, freeAllocs;
   std::vector<const HRec*> reinsert;
   std::vector<const View*> remap, recreate;
@@ -2073,6 +2105,26 @@ static void planRest(Sess& S, Result& r, Plan& pl, const std::vector<Reg>& now) 
       }
   for (auto& v : nowViews)
     if (v.type == MEM_IMAGE && hasAny(baseName(v.file), S.o.forbid)) r.refuse("module " + baseName(v.file) + " is loaded (detach the probe first)");
+  // EA's folder (--game-folder, docs/270 §49.2): which files differ and how each goes back, decided on the frozen target so the
+  // apply does not fail half way (two-world run 6, 12-06: `cannot write TravelDB.package (error 32)` after the first changes,
+  // game ended). A file the target still holds through a handle it had at the snapshot is written through that handle: its
+  // share mode may refuse any new open. Others by name, once the later handles are closed.
+  if (S.o.gameFolder && s.gameDirOk)
+    for (auto& [n, data] : s.gameFiles) {
+      std::wstring nt = s.gameDir + L"\\" + n;
+      const HRec* via = gameHandle(s, nt, &kept);
+      std::string bytesNow;
+      if (readGameFile(S, nt, via, bytesNow) && bytesNow == data) continue;
+      bool mapped = false;
+      for (auto& v : s.views) mapped |= keptViews.count(v.base) && !_wcsicmp(v.file.c_str(), nt.c_str());
+      if (mapped) { r.refuse(fmt("game folder: %ls changed since the snapshot and a view of it stays mapped", n.c_str())); continue; }
+      if (via && !(via->access & FILE_WRITE_DATA)) {  // read-only: by name, if its share mode lets a writer in
+        HANDLE t = CreateFileW(win32Of(nt).c_str(), GENERIC_WRITE, FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE, nullptr, OPEN_EXISTING, 0, nullptr);
+        if (t == INVALID_HANDLE_VALUE) { r.refuse(fmt("game folder: %ls changed since the snapshot and the game holds it through handle %zx, read-only and not shared for writing", n.c_str(), (size_t)via->value)); continue; }
+        CloseHandle(t); via = nullptr;
+      }
+      pl.gameWrite.push_back({n, via ? via->value : 0});
+    }
   guiCheck(S, r);
 }
 
@@ -2414,7 +2466,7 @@ static Result rewind(Sess& S, bool planOnly, uint32_t runTicks = 0) {
       r.refuse(why); thaw(S); unpark(S); return r;
     }
     pl.closeHandles.clear(); pl.unmap.clear(); pl.freeAllocs.clear(); pl.reinsert.clear(); pl.remap.clear(); pl.recreate.clear(); pl.reserve.clear(); pl.waitOn.clear();
-    for (const char* k : {"handlesUnverified", "viewsUnverified", "gdiDelta", "userDelta", "keptWaitsBack", "viewsKept"})  // counted again by the new plan
+    for (const char* k : {"handlesUnverified", "viewsUnverified", "gdiDelta", "userDelta", "keptWaitsBack", "viewsKept", "stacksReleased"})  // counted again by the new plan
       r.stats.erase(std::remove_if(r.stats.begin(), r.stats.end(), [&](auto& x) { return x.first == k; }), r.stats.end());
     nowRegs = regions(S.p);
     planRest(S, r, pl, nowRegs);
@@ -2467,7 +2519,7 @@ static Result rewind(Sess& S, bool planOnly, uint32_t runTicks = 0) {
     }
   }
   for (ULONG_PTR v : pl.closeHandles) if (!closeIn(S.p, v)) { dirty(S, r, fmt("cannot close handle %zx: error %lu", (size_t)v, GetLastError())); return r; }
-  if (S.o.gameFolder && s.gameDirOk && !restoreGameFolder(S, r, err)) { dirty(S, r, err); return r; }
+  if (S.o.gameFolder && s.gameDirOk && !restoreGameFolder(S, r, pl.gameWrite, err)) { dirty(S, r, err); return r; }
   for (auto* h : pl.reinsert) {  // disk files recorded by name (docs/270 §43): reopened now that the target's later handles are closed
     if (h->pin) continue;
     LONG st = 0;

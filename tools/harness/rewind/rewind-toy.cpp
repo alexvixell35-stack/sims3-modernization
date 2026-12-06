@@ -86,7 +86,7 @@ static DWORD WINAPI waitArr(void*) {
   return 0;
 }
 // A "world file" in the toy's own CurrentGame.sims3: 4096 bytes of `word`, held open for reading sharing READ only.
-static HANDLE gameFile(const char* name, uint32_t word) {
+static HANDLE gameFile(const char* name, uint32_t word, DWORD access = GENERIC_READ) {
   char d[MAX_PATH], p[MAX_PATH]; GetTempPathA(MAX_PATH, d);
   sprintf_s(p, "%srewind-toy-%lu-g", d, GetCurrentProcessId()); CreateDirectoryA(p, nullptr);
   sprintf_s(p, "%srewind-toy-%lu-g\\CurrentGame.sims3", d, GetCurrentProcessId()); CreateDirectoryA(p, nullptr);
@@ -95,7 +95,7 @@ static HANDLE gameFile(const char* name, uint32_t word) {
   for (auto& w : words) w = word;
   HANDLE w = CreateFileA(p, GENERIC_WRITE, 0, nullptr, CREATE_ALWAYS, 0, nullptr);
   DWORD put = 0; WriteFile(w, words, sizeof words, &put, nullptr); CloseHandle(w);
-  return CreateFileA(p, GENERIC_READ, FILE_SHARE_READ, nullptr, OPEN_EXISTING, 0, nullptr);
+  return CreateFileA(p, access, FILE_SHARE_READ, nullptr, OPEN_EXISTING, 0, nullptr);
 }
 // a thread that becomes a window-system thread (first win32k call) and then idles, as a Frida or worker thread asking
 // for the foreground window does (docs/270 §36)
@@ -278,6 +278,10 @@ static void audit() {
   SetFilePointer(f, (LONG)s.posB, nullptr, FILE_BEGIN);
   if (s.hole)
     for (unsigned i = 0; i < 1024; ++i) if (((unsigned*)(UINT_PTR)s.hole)[i] != s.sigV + 4 + i) { s.bad |= B_ALLOC; break; }
+  if (s.hGameW) {  // the file held read-write says this state's word
+    f = (HANDLE)(UINT_PTR)s.hGameW;
+    if (SetFilePointer(f, 0, nullptr, FILE_BEGIN) != 0 || !ReadFile(f, &word, 4, &got, nullptr) || got != 4 || word != s.gameWordW) s.bad |= B_FILE;
+  }
   if (s.hGame) {  // the world file this state holds says this state's word
     f = (HANDLE)(UINT_PTR)s.hGame;
     if (SetFilePointer(f, 0, nullptr, FILE_BEGIN) != 0 || !ReadFile(f, &word, 4, &got, nullptr) || got != 4 || word != s.gameWord) s.bad |= B_FILE;
@@ -320,6 +324,16 @@ static void run(unsigned c) {
     case C_LOAD_TLS: LoadLibraryA("rewind-tls.dll"); break;  // the selftest checks its view
     case C_THREAD_WAIT_NEW: CreateThread(nullptr, 0, waitOwn, nullptr, 0, nullptr); Sleep(50); break;
     case C_GAME_OPEN: s.gameWord = 0xA1A1A1A1; s.hGame = (uint32_t)(UINT_PTR)gameFile("a.package", s.gameWord); break;
+    case C_GAME_HOLDW: s.gameWordW = 0xC3C3C3C3; s.hGameW = (uint32_t)(UINT_PTR)gameFile("c.package", s.gameWordW, GENERIC_READ | GENERIC_WRITE); break;
+    case C_GAME_WRITEW: {
+      static uint32_t words[1024];
+      s.gameWordW = 0xD4D4D4D4;
+      for (auto& w : words) w = s.gameWordW;
+      HANDLE f = (HANDLE)(UINT_PTR)s.hGameW; DWORD put = 0;
+      SetFilePointer(f, 0, nullptr, FILE_BEGIN);
+      if (!WriteFile(f, words, sizeof words, &put, nullptr) || put != sizeof words) s.bad |= B_SETUP;
+      break;
+    }
     case C_HOLE: {
       void* hl = VirtualAlloc(nullptr, 64 << 20, MEM_RESERVE, PAGE_READWRITE);
       if (!hl || !VirtualAlloc(hl, 4096, MEM_COMMIT, PAGE_READWRITE)) { s.bad |= B_SETUP; break; }
