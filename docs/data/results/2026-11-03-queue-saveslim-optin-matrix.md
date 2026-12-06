@@ -1,0 +1,30 @@
+# Queue saveslim-optin-matrix 2026-11-03
+
+Tool: `tools/harness/queue.ts` (docs/TESTING.md). Times UTC (PHT in brackets). Rows: `probe-out/queue/saveslim-optin-matrix-2026-11-03.jsonl`.
+
+## 2026-11-03T02:05 UTC, build f8623bac, jobs bp-slimoptin-measure, bp-slimoptin-write, bp-slimoptin-reload, bpcc-slimoptin-measure, bpcc-slimoptin-write, bpcc-slimoptin-reload, old-slimoptin-measure, old-slimoptin-write, old-slimoptin-reload, mf-slimoptin-measure, mf-slimoptin-write, mf-slimoptin-reload
+
+| job | start | min | result | verdict | exit | commit / private / largest free MB (before -> after) | counters changed | note |
+|---|---|---|---|---|---|---|---|---|
+
+## 2026-11-03T04:23 UTC, build 68b35591, jobs bp-slimoptin-measure, bp-slimoptin-write, bp-slimoptin-reload, bpcc-slimoptin-measure, bpcc-slimoptin-write, bpcc-slimoptin-reload, old-slimoptin-measure, old-slimoptin-write, old-slimoptin-reload
+
+| job | start | min | result | verdict | exit | commit / private / largest free MB (before -> after) | counters changed | note |
+|---|---|---|---|---|---|---|---|---|
+| bp-slimoptin-measure | 04:23 (12:23) | 0.1 | **FAIL** | FAIL: UNKNOWN: no ts3native.log copy, log rules not checked<br>FAIL: events not fired: log /save slim: .*references read/ 0 lines (want >= 1); log /save slim: .*ExportDB[.]package: .*left [(]Mode 0/ 0 lines (want >= 1) | - | ? -> ? | - | timing: invalid (job FAIL: FAIL: UNKNOWN: no ts3native.log copy, log rules not checked; FAIL: events not fired: log /save slim: .*references read/ ; noise unknown); Matrix Bridgeport (spring): Mode 0 (measured only) on Baseline-BP-Spring saved as SlimTest-BP-m0.; cycle.ts --restart exit 1 |
+
+Paused after bp-slimoptin-measure (AI usage 5h - | 7d 90% (reset 14:00 PHT) | read 0 min ago); resume with `--from bp-slimoptin-write`.
+
+## 2026-11-03T04:24 UTC, build 68b35591, jobs bp-slimoptin-measure, bp-slimoptin-write, bp-slimoptin-reload, bpcc-slimoptin-measure, bpcc-slimoptin-write, bpcc-slimoptin-reload, old-slimoptin-measure, old-slimoptin-write, old-slimoptin-reload
+
+| job | start | min | result | verdict | exit | commit / private / largest free MB (before -> after) | counters changed | note |
+|---|---|---|---|---|---|---|---|---|
+| bp-slimoptin-measure | 04:24 (12:24) | 6.9 | PASS | PASS: profile 5 min, seed 12345 (rng-compare.ts)<br>ts3fixes activity: owchain_alarms 0->1, owspread_types_run 0->20, stuckcheckasync_queued 0->79, stuckcheckasync_run 0->79, etspread_passes 0->1, stuckcheck_noplan 0->68, stuckcheck_notstuck 0->3, stuckcheck_rearmed 0->6, stuckcheck_reset 0->2<br>PASS: repro events fired<br>PASS: no forbidden log lines | 0 | 2093/1845.8/1644.9 -> 2245.7/1951/1510.9 | saveCount +1, saveLastUs +11940452, saveLastWriteUs +11788904, saveLastCopyUs +110941, saveLastFinalUs +2799 | timing: invalid (job VOID: runInvalid: noisy machine (others 16.9% of game CPUs); noise high); build: asi df9af18fd575 not in DB ts3native 0.36.167 (log ok); ts3fixes tuning b779b0d14a03 rel025c-fixes (expected game-copy/ts3fixes.package.rel025c); noise: high (other apps 18.6% of game CPUs); others on game CPUs 18.6%; clock avg/min 4135/4090 MHz; Matrix Bridgeport (spring): Mode 0 (measured only)  |
+| bp-slimoptin-write | 04:31 (12:31) | 7 | PASS | PASS: profile 5 min, seed 12345 (rng-compare.ts)<br>ts3fixes activity: owchain_alarms 0->1, owspread_types_run 0->20, stuckcheckasync_queued 0->74, stuckcheckasync_run 0->74, etspread_passes 0->1, stuckcheck_noplan 0->68, stuckcheck_notstuck 0->3, stuckcheck_rearmed 0->2, stuckcheck_reset 0->1<br>PASS: repro events fired<br>PASS: no forbidden log lines | 0 | 2092.6/1846.6/1660.8 -> 2198/1920.9/1546.6 | saveCount +1, saveLastUs +11564954, saveLastWriteUs +11397019, saveLastCopyUs +133553, saveLastFinalUs +3674 | timing: invalid (job VOID: runInvalid: noisy machine (others 18.7% of game CPUs); noise high); build: asi df9af18fd575 not in DB ts3native 0.36.167 (log ok); ts3fixes tuning b779b0d14a03 rel025c-fixes (expected game-copy/ts3fixes.package.rel025c); noise: high (other apps 19.8% of game CPUs); others on game CPUs 19.8%; clock avg/min 4125/4039 MHz; Matrix Bridgeport (spring): Mode 2 on Baseline-BP-S |
+| bp-slimoptin-reload | 04:38 (12:38) | 8 | PASS | PASS: profile 6 min, seed 12345 (rng-compare.ts)<br>ts3fixes activity: owchain_alarms 0->2, owspread_types_run 0->40, stuckcheckasync_queued 0->133, stuckcheckasync_run 0->133, etspread_passes 1->1, stuckcheck_noplan 0->113, stuckcheck_notstuck 0->12, stuckcheck_rearmed 0->12, stuckcheck_reset 0->4<br>PASS: repro events fired<br>PASS: no forbidden log lines | 0 | 2125.4/1859.4/1576.8 -> 2230.4/2078.8/1340.1 | saveCount +1, saveLastUs +11436402, saveLastWriteUs +11373772, saveLastCopyUs +41906, saveLastFinalUs +2198 | timing: invalid (noise medium); build: asi df9af18fd575 not in DB ts3native 0.36.167 (log ok); ts3fixes tuning b779b0d14a03 rel025c-fixes (expected game-copy/ts3fixes.package.rel025c); noise: medium (other apps 17.0% of game CPUs); others on game CPUs 17.0%; clock avg/min 4130/4088 MHz; Matrix Bridgeport (spring): the slimmed SlimTest-BP-m2 loads and plays 6 min, then a Mode 2 save as SlimTest-BP- |
+
+## 2026-11-03T07:52 UTC, build 68b35591, jobs bpcc-slimoptin-measure, bpcc-slimoptin-write, bpcc-slimoptin-reload, old-slimoptin-measure, old-slimoptin-write, old-slimoptin-reload
+
+| job | start | min | result | verdict | exit | commit / private / largest free MB (before -> after) | counters changed | note |
+|---|---|---|---|---|---|---|---|---|
+| bpcc-slimoptin-measure | 07:52 (15:52) | 10.9 | **FAIL** | FAIL: events not fired: log /save slim: .*references read/ 0 lines (want >= 1); log /save slim: .*ExportDB[.]package: .*left [(]Mode 0/ 0 lines (want >= 1)<br>PASS: no forbidden log lines | - | ? -> ? | - | timing: invalid (job FAIL: FAIL: events not fired: log /save slim: .*references read/ 0 lines (want >= 1); log /save slim: .*ExportDB[.]package: .*; noise medium); build: asi df9af18fd575 not in DB ts3native 0.36.167; ts3fixes tuning b779b0d14a03 rel025c-fixes (expected game-copy/ts3fixes.package.rel025c); noise: medium (other apps 10.5% of game CPUs); others on game CPUs 10.5%; clock avg/min 4217 |
