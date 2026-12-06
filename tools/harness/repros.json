@@ -185703,6 +185703,175 @@
     ]
   },
   {
+    "id": "fire-clip",
+    "bug": "A room full of fire and furniture: Fire.PlanRouteToExtinguish's goals (0.5-2.5 m, the tile's room, footprints checked) are all covered, every plan ends FailedBecauseNoDestinationSpecified, ExtinguishBase.RemoveFire finds no tile and the put-out ends; the fire department stands by its truck and leaves after six 'can't reach', household Sims stand outside (docs/629)",
+    "fix": "ts3fixes FireClip.cs: fireclip / firecliphh (default off), docs/629",
+    "save": "any world with an active household on a home lot with a bedroom",
+    "note": "start_room_fire sets every tile of the first bedroom's room on fire and calls the fire department. Package built --on kFireClip,kFireClipHh (the hook goes in from ApplyTuned only then).",
+    "expect": "off: FireClipCheck result 'cases' > 0 with 'would' = cases (no fallback). on: cases > 0, clip walks or normal places > 0, 'put out after' > 0, errors 0, snaps rare.",
+    "steps": [
+      {
+        "cmd": "patches",
+        "args": {
+          "fireclip": false,
+          "firecliphh": false
+        },
+        "waitS": 1,
+        "note": "off"
+      },
+      {
+        "cmd": "sim_go_home",
+        "args": {
+          "sim": "active"
+        },
+        "waitS": 20,
+        "optional": true
+      },
+      {
+        "cmd": "start_room_fire",
+        "args": {
+          "clear": true
+        },
+        "waitS": 3
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FireClipCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "max": 4000
+      },
+      {
+        "cmd": "start_room_fire",
+        "args": {
+          "max": 30,
+          "radius": 6,
+          "call": true
+        },
+        "waitS": 5,
+        "note": "a bedroom fully on fire, fire department called"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "fast"
+        },
+        "waitS": 140
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FireClipCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "max": 4000
+      },
+      {
+        "cmd": "start_room_fire",
+        "args": {
+          "clear": true
+        },
+        "waitS": 5
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "fireclip": true,
+          "firecliphh": true
+        },
+        "waitS": 1,
+        "note": "on"
+      },
+      {
+        "cmd": "sim_go_home",
+        "args": {
+          "sim": "active"
+        },
+        "waitS": 20,
+        "optional": true
+      },
+      {
+        "cmd": "start_room_fire",
+        "args": {
+          "clear": true
+        },
+        "waitS": 3
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FireClipCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "max": 4000
+      },
+      {
+        "cmd": "start_room_fire",
+        "args": {
+          "max": 30,
+          "radius": 6,
+          "call": true
+        },
+        "waitS": 5,
+        "note": "a bedroom fully on fire, fire department called"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "fast"
+        },
+        "waitS": 140
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FireClipCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "max": 4000
+      },
+      {
+        "cmd": "start_room_fire",
+        "args": {
+          "clear": true
+        },
+        "waitS": 5
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "fireclip": false,
+          "firecliphh": false
+        }
+      }
+    ]
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",

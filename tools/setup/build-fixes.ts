@@ -803,6 +803,8 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
     <kObjFailMemoHours value="1" />
     <kFireNre value="True" />
     <kFireCount value="True" />
+    <kFireClip value="False" />
+    <kFireClipHh value="False" />
     <kBirthdayAgers value="True" />
     <kSneakOutListener value="True" />
     <kPromCarpool value="True" />

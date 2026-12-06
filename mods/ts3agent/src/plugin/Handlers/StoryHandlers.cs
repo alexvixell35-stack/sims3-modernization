@@ -41,6 +41,7 @@ namespace Ts3Agent
             Dispatcher.Register("story_burst_state", StoryBurstState);
             Dispatcher.Register("social", Social);
             Dispatcher.Register("start_fire", StartFire);
+            Dispatcher.Register("start_room_fire", StartRoomFire);
             Dispatcher.Register("pregnancy_advance", PregnancyAdvance);
             Dispatcher.Register("set_aging", SetAging);
             Dispatcher.Register("world_census", WorldCensus);
@@ -494,6 +495,62 @@ namespace Ts3Agent
             r["lot_id"] = lot != null ? Util.Id(lot.LotId) : null;
             r["smoke_detectors"] = lot != null ? Sims3.Gameplay.Queries.GetObjects<Sims3.Gameplay.Controllers.SmokeDetector>(lot).Length : 0;
             r["x"] = Util.Round(pos.x); r["z"] = Util.Round(pos.z);
+            return r;
+        }
+
+        // start_room_fire {max?: 30, call?: true, radius?: 6} (fireclip repro, docs/629): a room of the active household's
+        // home lot fully on fire, so no put-out spot in it can be routed to: the room of the first bed on the lot (else the
+        // room of the first indoor object), every tile of that room within `radius` tiles of the bed, on its level, up to
+        // `max` tiles, each by Fire.CreateFire(lotId, tile) (FireManager.AddFire's spawner). call: the fire department
+        // is asked as a smoke detector asks (Firefighter.Instance.MakeServiceRequest(lot, true, none)).
+        // {clear: true}: every fire of that lot put out (Fire.ExtinguishFire, the firefighter's path) and nothing started,
+        // so the next firing of an A/B job starts from a lot with no fire.
+        static object StartRoomFire(Args a)
+        {
+            RequireLive();
+            Household h = Household.ActiveHousehold;
+            Lot lot = h != null ? h.LotHome : null;
+            if (lot == null) throw new McpException("start_room_fire needs an active household with a home lot");
+            if (a.Has("clear") && a.Bool("clear", false))
+            {
+                int out_ = 0;
+                foreach (Fire f in lot.GetObjects<Fire>())
+                    if (f != null && !f.HasBeenDestroyed) { f.ExtinguishFire(); out_++; }
+                Dictionary<string, object> rc = Util.Obj();
+                rc["lot"] = Util.LotName(lot);
+                rc["fires_put_out"] = out_;
+                return rc;
+            }
+            int max = a.Has("max") ? (int)a.Double("max") : 30, radius = a.Has("radius") ? (int)a.Double("radius") : 6;
+            GameObject anchor = null;
+            foreach (Sims3.Gameplay.Objects.Beds.Bed b in lot.GetObjects<Sims3.Gameplay.Objects.Beds.Bed>())
+                if (b != null && !b.HasBeenDestroyed && !LotManager.RoomIdIsOutside(b.RoomId)) { anchor = b; break; }
+            if (anchor == null)
+                foreach (GameObject o in lot.GetObjects<GameObject>())
+                    if (o != null && !o.HasBeenDestroyed && !(o is Sim) && !LotManager.RoomIdIsOutside(o.RoomId)) { anchor = o; break; }
+            if (anchor == null) throw new McpException("start_room_fire: no indoor room with an object on the home lot");
+            LotLocation c = LotLocation.Invalid;
+            World.GetLotLocationAtFloor(anchor.Position, ref c);
+            int room = anchor.RoomId, made = 0, tiles = 0;
+            for (int dx = -radius; dx <= radius && made < max; dx++)
+                for (int dz = -radius; dz <= radius && made < max; dz++)
+                {
+                    LotLocation t = new LotLocation(c.mX + dx, c.mZ + dz, c.mLevel, 0);
+                    if (World.GetRoomId(lot.LotId, t) != room) continue;
+                    t.mRoom = (short)room;
+                    tiles++;
+                    if (Fire.CreateFire(lot.LotId, t) != null) made++;
+                }
+            bool call = !a.Has("call") || a.Bool("call", true);
+            if (call && made > 0 && Sims3.Gameplay.Services.Firefighter.Instance != null)
+                Sims3.Gameplay.Services.Firefighter.Instance.MakeServiceRequest(lot, true, ObjectGuid.InvalidObjectGuid);
+            Dictionary<string, object> r = Util.Obj();
+            r["lot"] = Util.LotName(lot);
+            r["room"] = room;
+            r["anchor"] = anchor.GetType().Name;
+            r["room_tiles"] = tiles;
+            r["fires"] = made;
+            r["fire_department_called"] = call && made > 0;
             return r;
         }
 

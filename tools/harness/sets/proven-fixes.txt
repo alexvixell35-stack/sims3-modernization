@@ -176,3 +176,5 @@
 #   lanewaitspothh
 # cartrip (docs/693), default off at the 2026-12-03 import, not proven: placement proven in game (SV, BP), no CPU gain (docs/693 §5):
 #   cartrip cartriplog
+# docs/629 fireclip firecliphh (post/fireclip-1206), default off, built from code, not yet run in game (forced repro fire-clip / spool s2700-fireclip-force):
+#   fireclip firecliphh
