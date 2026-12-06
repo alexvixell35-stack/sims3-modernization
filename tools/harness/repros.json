@@ -186191,7 +186191,7 @@
     "bug": "A scare whose ring behind the target (1-2.5 m, the target's room) objects close: Sim+BaseScare.Run plans it, falls back to RouteToDynamicObjectRadius, and both fail: the scarer gives up with the route-fail balloon and tries again (docs/624 §1: Scare 93 retry episodes in 76 logs)",
     "fix": "ts3fixes ReachAssist.cs: reachmore + reachmorehh (default off), docs/624",
     "save": "any world with a vacant empty lot of 16 x 16 tiles (Sunset Valley new game; the household is made by the repro)",
-    "note": "UNVERIFIED (2026-12-06, map rebuilt after s2392: small trash cans did not close the ring, Ada walked to Ben). One firing holds the arms off, on, on, off (ABBA): Ben put on the one free tile inside a 5x5 block of stoves (put_in_front of a toilet facing it), Ada ordered from the door to scare him. Off arms must count would (the failed plan reached DoRoute).",
+    "note": "UNVERIFIED (2026-12-06, map rebuilt after s2392: small trash cans did not close the ring, Ada walked to Ben). One firing holds the arms off, on, on, off (ABBA): Ben teleported onto the free middle tile of a 5x5 stove block (fixed coordinates of the 'any' world's first empty lot, 18 Maywood Lane), Ada ordered from the door to scare him. Off arms must count would (the failed plan reached DoRoute).",
     "expect": "off arms: 'reachassist: cases' and 'scare' up, would up, the routefail lines of Scare. on arms: scare up, then 'clip walks' (or 'near spots') up, snaps 0 (rings never snap); errors 0.",
     "steps": [
       {
@@ -186265,7 +186265,7 @@
         "cmd": "build_layout",
         "args": {
           "map": [
-            "E E E t E E E",
+            "E E E E E E E",
             "E s s s s s E",
             "E s s s s s E",
             "E s s E s s E",
@@ -186281,13 +186281,7 @@
           ],
           "roof": false,
           "lights": 0,
-          "sim_timeout_s": 120,
-          "legend": {
-            "t": {
-              "name": "toilet",
-              "facing": "S"
-            }
-          }
+          "sim_timeout_s": 120
         },
         "waitS": 3,
         "until": {
@@ -186305,18 +186299,22 @@
           "everyS": 3,
           "maxS": 300
         },
-        "note": "room 7x7: a 5x5 block of stoves with one free tile in its middle, a toilet on the top wall facing it (placed first: s2396 the Buy tool refused a toilet inside the block); every spot 1-2.5 m round the middle tile is closed by objects, none by a wall; origin 6,16 clear of the new Sims (s2394)"
+        "note": "room 7x7 at origin 6,16 (clear of the new Sims, s2394): a 5x5 block of stoves with one free tile in its middle (lot tile 9,19); every spot 1-2.5 m round it is closed by objects, none by a wall. No anchor object: the Buy tool refuses one inside the block or with a stove on its front tile (s2396, s2398)"
       },
       {
-        "cmd": "put_in_front",
+        "cmd": "setup_sims",
         "args": {
-          "target": "Ben Reachmore",
-          "of": "@type:Toilet",
-          "forward": 3
+          "sims": [
+            "Ben Reachmore"
+          ],
+          "x": 1191.6,
+          "z": 1182.6,
+          "teleport": true,
+          "autonomy": false
         },
-        "note": "Ben onto the free middle tile (the toilet's front tile, as the moveobjects cheat): his scare ring is closed by the stoves",
+        "note": "Ben teleported onto the free middle tile, lot tile 9,19 of 18 Maywood Lane (world x = 1200.6 - tile x, z = 1201.6 - tile z, from the tiles build_layout reported in s2392 and s2398)",
         "max": 400,
-        "waitS": 3
+        "waitS": 4
       },
       {
         "cmd": "patches",
@@ -186379,15 +186377,19 @@
         "optional": true
       },
       {
-        "cmd": "put_in_front",
+        "cmd": "setup_sims",
         "args": {
-          "target": "Ben Reachmore",
-          "of": "@type:Toilet",
-          "forward": 3
+          "sims": [
+            "Ben Reachmore"
+          ],
+          "x": 1191.6,
+          "z": 1182.6,
+          "teleport": true,
+          "autonomy": false
         },
-        "note": "Ben back on the middle tile",
+        "note": "Ben teleported onto the free middle tile, lot tile 9,19 of 18 Maywood Lane (world x = 1200.6 - tile x, z = 1201.6 - tile z, from the tiles build_layout reported in s2392 and s2398)",
         "max": 400,
-        "waitS": 3
+        "waitS": 4
       },
       {
         "cmd": "do_interaction",
@@ -186466,15 +186468,19 @@
         "optional": true
       },
       {
-        "cmd": "put_in_front",
+        "cmd": "setup_sims",
         "args": {
-          "target": "Ben Reachmore",
-          "of": "@type:Toilet",
-          "forward": 3
+          "sims": [
+            "Ben Reachmore"
+          ],
+          "x": 1191.6,
+          "z": 1182.6,
+          "teleport": true,
+          "autonomy": false
         },
-        "note": "Ben back on the middle tile",
+        "note": "Ben teleported onto the free middle tile, lot tile 9,19 of 18 Maywood Lane (world x = 1200.6 - tile x, z = 1201.6 - tile z, from the tiles build_layout reported in s2392 and s2398)",
         "max": 400,
-        "waitS": 3
+        "waitS": 4
       },
       {
         "cmd": "do_interaction",
@@ -186553,15 +186559,19 @@
         "optional": true
       },
       {
-        "cmd": "put_in_front",
+        "cmd": "setup_sims",
         "args": {
-          "target": "Ben Reachmore",
-          "of": "@type:Toilet",
-          "forward": 3
+          "sims": [
+            "Ben Reachmore"
+          ],
+          "x": 1191.6,
+          "z": 1182.6,
+          "teleport": true,
+          "autonomy": false
         },
-        "note": "Ben back on the middle tile",
+        "note": "Ben teleported onto the free middle tile, lot tile 9,19 of 18 Maywood Lane (world x = 1200.6 - tile x, z = 1201.6 - tile z, from the tiles build_layout reported in s2392 and s2398)",
         "max": 400,
-        "waitS": 3
+        "waitS": 4
       },
       {
         "cmd": "do_interaction",
@@ -186640,15 +186650,19 @@
         "optional": true
       },
       {
-        "cmd": "put_in_front",
+        "cmd": "setup_sims",
         "args": {
-          "target": "Ben Reachmore",
-          "of": "@type:Toilet",
-          "forward": 3
+          "sims": [
+            "Ben Reachmore"
+          ],
+          "x": 1191.6,
+          "z": 1182.6,
+          "teleport": true,
+          "autonomy": false
         },
-        "note": "Ben back on the middle tile",
+        "note": "Ben teleported onto the free middle tile, lot tile 9,19 of 18 Maywood Lane (world x = 1200.6 - tile x, z = 1201.6 - tile z, from the tiles build_layout reported in s2392 and s2398)",
         "max": 400,
-        "waitS": 3
+        "waitS": 4
       },
       {
         "cmd": "do_interaction",
