@@ -165890,6 +165890,91 @@
     ]
   },
   {
+    "id": "frontdoornull-check",
+    "bug": "docs/698: Lot.GetFrontDoor caches every answer in FrontDoorCalculatedValidated except a calculated search that finds no door: FindFrontDoor on such a lot searches again on every visit, GoHome and doorbell (GetObjects<Door>, GetRoomConnections, ValidateRoomForFrontDoor's GetConnectedRooms walk and CountObjects queries)",
+    "fix": "ts3fixes frontdoornull / frontdoornullhh (FrontDoorNull.cs): after EA's call, an uncached null sets EA's own flag, so the next call takes EA's early null exit; gate lots left to EA; 8110 cached, 8111 answered, 8112 would, 8113 gate, 8114 household, 8115 errors",
+    "save": "any world",
+    "note": "Forced live check, no layout: FrontDoorNullCheck run calls FindFrontDoor twice on every non-world lot without an electronic gate and counts the lots whose second call searched again. A world with no such lot gives N/A (the fix then never acts). Household lot needs frontdoornullhh.",
+    "expect": "off: 'verdict: BROKEN' (lots searched again) or N/A. on: 'verdict: FIXED', 'frontdoornull: <lot> ... cached' lines; no new exceptions",
+    "steps": [
+      {
+        "cmd": "patches",
+        "args": {
+          "frontdoornull": false,
+          "frontdoornullhh": false
+        },
+        "waitS": 1,
+        "note": "off first"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FrontDoorNullCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "waitS": 2,
+        "note": "off: EA's path"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FrontDoorNullCheck",
+          "args": [
+            "result"
+          ]
+        }
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "frontdoornull": true,
+          "frontdoornullhh": true
+        },
+        "waitS": 1,
+        "note": "on"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FrontDoorNullCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "waitS": 2,
+        "note": "on: the fix"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FrontDoorNullCheck",
+          "args": [
+            "result"
+          ]
+        }
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "frontdoornull": false,
+          "frontdoornullhh": false
+        },
+        "note": "back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "frontdoornull": false,
+          "frontdoornullhh": false
+        }
+      }
+    ]
+  },
+  {
     "id": "venueintensity-check",
     "bug": "docs/661 §3.2: MetaAutonomyTuning.GetIntensity reads IsDowntownWorld() ? Intensity : Intensity_Downtown [IL IL_0072-IL_0088], the columns swapped: every venue, park, pool, graveyard, rabbit hole and pond is weighted for NPCs with the other world's value wherever the Venues XML columns differ",
     "fix": "ts3fixes venueintensity (VenueIntensity.cs): for a non-exempt NPC the two fields are swapped around EA's own GetIntensity body when the right column is set and differs (LotGameplayCore.ShouldSwap); each venue type's columns logged once; 4236 types logged, 4237 swapped, 4238 exempt, 4239 errors",

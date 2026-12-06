@@ -1007,6 +1007,8 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
     <kMakeBedBothLog value="False" />
     <kBarCloseOrphan value="True" />
     <kVenueIntensity value="True" />
+    <kFrontDoorNull value="False" />
+    <kFrontDoorNullHh value="False" />
     <kCasPropagateOutfits value="True" />
     <kCasPropagateExtra value="True" />
     <kCasDefaultSkin value="True" />
