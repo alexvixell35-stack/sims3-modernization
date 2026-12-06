@@ -126,6 +126,8 @@
 #   viewerridehooks viewerridehookshadow
 # far features (docs/358, 2026-11-26), default off, NOT RUN: FarHold parked-lot hook, FarLight pulse skip, their shadows and the pulse probe:
 #   farhold farholdshadow farobj farobjlight farobjshadow farobjpulseprobe
+# far objects FO-4, FO-5, FO-7, FO-11 (docs/358 §9-§18, far stack 2026-12-06), default off, run in the far-stack queues, not a gameplay fix:
+#   farobjlot farobjlotshadow farobjapply farobjfire
 # elevator waits (docs/686 33-34): elevskip and elevparked are ON by default since the 2026-11-27 Dalexlol #742 import; the household variants stay opt-in:
 #   elevskiphh elevparkedhh
 # elevator / pool, default off, NOT RUN or not proven (docs/686 33-35): household-unseen opt-in, trip log, pool ladder sharing (no pool wait came up in his run):
