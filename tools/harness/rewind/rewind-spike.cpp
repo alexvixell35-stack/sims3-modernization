@@ -2382,6 +2382,10 @@ static Result rewind(Sess& S, bool planOnly, uint32_t runTicks = 0) {
   std::vector<TS> now;
   std::vector<Reg> nowRegs;
   double catchSpent = 0;
+  // what the plan of pass 0 counted (planRest, wwProbe): taken back before pass 1 counts again (two-world run 8, 12-06:
+  // `stacksReleased` 12 for 5 threads, every plan count doubled under the bridge)
+  std::map<std::string, double> planAdd;
+  auto counts = [&]() { std::map<std::string, double> m; for (auto& x : r.stats) m[x.first] = x.second; return m; };
   for (int pass = 0;; ++pass) {  // under the bridge the plan runs twice: before and after the server went back
   for (int attempt = 0;; ++attempt) {
     pl = Plan{}; now.clear();
@@ -2412,9 +2416,16 @@ static Result rewind(Sess& S, bool planOnly, uint32_t runTicks = 0) {
   }
   lap("freeze");
   nowRegs = regions(S.p);
+  if (pass == 1) for (auto& x : r.stats) if (auto it = planAdd.find(x.first); it != planAdd.end()) x.second -= it->second;
+  auto pre = counts();
   planRest(S, r, pl, nowRegs);
+  if (pass == 0) for (auto& [k, v] : counts()) if (v != pre[k]) planAdd[k] = v - pre[k];
   if (pass == 0) foreignCheck(S, r);
-  if (!planOnly && S.o.wwRedirty && !r.code) wwProbe(S, r);
+  if (!planOnly && S.o.wwRedirty && !r.code) {
+    auto w0 = counts();
+    wwProbe(S, r);
+    if (pass == 0) for (auto& [k, v] : counts()) if (v != w0[k]) planAdd[k] += v - w0[k];
+  }
   lap("plan");
   if (pass == 1) {
     if (r.code) { dirty(S, r, "the bridge server went back to the snapshot, then the plan for the game process refused"); return r; }
@@ -2466,7 +2477,7 @@ static Result rewind(Sess& S, bool planOnly, uint32_t runTicks = 0) {
       r.refuse(why); thaw(S); unpark(S); return r;
     }
     pl.closeHandles.clear(); pl.unmap.clear(); pl.freeAllocs.clear(); pl.reinsert.clear(); pl.remap.clear(); pl.recreate.clear(); pl.reserve.clear(); pl.waitOn.clear();
-    for (const char* k : {"handlesUnverified", "viewsUnverified", "gdiDelta", "userDelta", "keptWaitsBack", "viewsKept", "stacksReleased"})  // counted again by the new plan
+    for (const char* k : {"handlesUnverified", "viewsUnverified", "gdiDelta", "userDelta", "keptWaitsBack", "viewsKept", "stacksReleased", "viewsSystemGrew"})  // counted again by the new plan
       r.stats.erase(std::remove_if(r.stats.begin(), r.stats.end(), [&](auto& x) { return x.first == k; }), r.stats.end());
     nowRegs = regions(S.p);
     planRest(S, r, pl, nowRegs);

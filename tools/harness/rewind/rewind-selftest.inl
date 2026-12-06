@@ -721,6 +721,8 @@ static void caseMulti(const char* exe) {  // several snapshots in one session (d
     // stack, so the plan of the rewind to b reads them from the saved bytes. After `drop b` the thread is reaped, and the kernel
     // must not free its old stack range, which holds a's 64 MB then. 32 MB: the 64 MB reserved again; 64 MB: same base, another allocation
     t.S.o.reapWorkers = true;
+    if (mb == 32) CHECK(t.cmd(C_BRIDGE_V2));  // a bridge client: the plan runs twice, its counts must not (run 8: 12 stacks for 5 threads;
+                                              // keptWaitsBack 4 below without it; stacksReleased is 1 or 2, by where the 64-bit stack lands)
     CHECK(t.cmd(C_HOLE) && ok(snapshotAs(t.S, "a")));
     wr<uint32_t>(t.S.p, t.st + offsetof(ToyState, holeStackMB), mb);
     CHECK(t.cmd(C_HOLE_THREAD));
@@ -729,7 +731,7 @@ static void caseMulti(const char* exe) {  // several snapshots in one session (d
       CHECK(ok(snapshotAs(t.S, "b")));
       for (const char* id : {"a", "b", "a"}) {
         Result r = rewindTo(t.S, id, false); r.print();
-        CHECK(ok(r) && t.advancing() && t.audit() && (*id == 'a' ? r.stat("stacksReleased") >= 1 && r.stat("threadsKept") == 1 && t.state().hole != 0
+        CHECK(ok(r) && t.advancing() && t.audit() && (*id == 'a' ? r.stat("stacksReleased") >= 1 && r.stat("stacksReleased") <= 2 && r.stat("threadsKept") == 1 && t.state().hole != 0
                                                                  : r.stat("threadsBack") == 1 && r.stat("keptWaitsBack") == 2));
       }
       CHECK(ok(dropAs(t.S, "b")));

@@ -2514,6 +2514,20 @@ How it differs from the plan above [verified, source]:
   watcher stopped the job: `unrequested mode exit: household Keaton -> Angelista`. A rewind is no ts3agent command, so the probe's
   `state_cmd_ago_s` did not excuse it. Fixed: the probe takes `statenote?cmd=rewind`, and `rewindSession` sends it just before
   each rewind, so the watcher counts the change as requested for its 180 s window.
+- **Two-world job, run 8 (21:36 UTC, PASS, 13.6 min):** BP and SV in one process, rewinds across worlds both ways.
+
+  | Step | Code | ms | Sim clock (snapshot) | Notes |
+  |---|---|---|---|---|
+  | snapshot a (BP) | 0 | 14019 | 20873.4 -> 20874.0 | 141 threads |
+  | snapshot b (SV) | 0 | 13366 | 20820.3 -> 20820.5 | after `main_menu` and the SV load; 146 threads |
+  | rewind a | 0 | 3880 | SV 20892.5 -> BP 20874.1 (20874.0) | 5 threads kept, their overlapping stacks released; EA's folder back (2 deleted, 5 written) |
+  | rewind b | 0 | 3641 | BP 20946.4 -> SV 20820.5 (20820.5) | 5 threads back with their waits, 7 workers reaped |
+  | rewind a | 0 | 3623 | SV 20892.5 -> BP 20874.0 (20874.0) | kept and released again, 1 worker reaped |
+
+  Every rewind was verified by the tool (memory hash equal), the probe re-attached after each, and the game answered at the
+  end. The bridge kept 2.1-2.3 GB for both slots. The plan counts in the rows are doubled (`stacksReleased` 12, `keptWaitsBack`
+  10 for 5 threads): both passes under the bridge counted (fixed, see run 7 of the one-world job). The toy's 32 MB case now runs
+  under a bridge client. Without the fix it reads `keptWaitsBack` 4 for 2 waited handles.
 - **Run 4 (14:35 UTC, CRASH, tool):** with kept threads, snapshots a and b passed (14.1 s, 13.3 s). The rewind to a applied, and the
   probe's re-attach crashed the game: AV in `ntdll!RtlpFreeHeap` < `RtlFreeHeap` < `LdrpHandleTlsData` < `LdrpDoPostSnapWork` <
   `LdrLoadDll`, on the thread that loads the probe agent (cdb, Apex crash dump). A DLL of that load (the agent or one it needs:
@@ -2542,7 +2556,9 @@ How it differs from the plan above [verified, source]:
   Every rewind was verified by the tool (memory hash equal), and the probe re-attached after each. The game played 90 s after
   the first two, and answered 20 s after the tool quit. No view was made between a and b in this run (`viewsKept` absent), so kept views are proven by
   the toy only. The bridge kept 1.6-1.7 GB for both slots (`bridgeSavedKB`), under the 4096 MB cap. `keptWaitsBack` read 10 for
-  5 threads: the plan runs again after the alert wake-up and did not reset that count (fixed).
+  5 threads: every plan count was doubled, since under the bridge the plan runs twice (before and after the server went back).
+  First taken for the alert re-plan, which reset only some counts. Fixed after two-world run 8: pass 1 takes back what pass 0
+  counted.
 
 Before: the server slots (49.3) in the Apex fork with its offline tests, then a game run: one world, two points, rewinds in both
 orders; then two worlds.
