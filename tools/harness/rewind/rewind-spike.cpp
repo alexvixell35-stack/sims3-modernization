@@ -218,6 +218,9 @@ struct Sess {
   std::string cur = "0"; uint32_t slot = 0; uint64_t used = 0, clock = 0;
   std::map<std::string, Held> shelf;
   std::vector<std::pair<HANDLE, ULONG>> poolKeep;
+  // threads made after the current state's snapshot that another held snapshot has: kept suspended (one suspension of
+  // ours past the thaw) with their TEBs and stacks, so that snapshot's rewind finds them; left out of new snapshots
+  std::map<DWORD, HANDLE> stash;
   bool bridge = false;                           // the cooperation block comes from a renderer bridge client (docs/270 §12)
   std::map<DWORD, std::string> stubs;            // 32-bit syscall stub address -> export name
   std::map<ULONG, std::wstring> kinds;           // object type index -> name
@@ -1270,6 +1273,9 @@ static void guiCheck(Sess& S, Result& r) {
 }
 static void (*testBeforeCopy)(Sess&) = nullptr;  // selftest only: changes the target between the map and the copy (docs/270 §46)
 static void (*testBeforeRead)(Sess&, ULONG_PTR) = nullptr;  // selftest only: changes the target before one region's read (docs/270 §48)
+struct Keep { std::set<ULONG_PTR> allocs; std::vector<std::pair<ULONG_PTR, ULONG_PTR>> pages; };  // kept threads' memory (docs/270 §49)
+static void threadAllocs(HANDLE p, const TS& t, Keep& k);
+static std::vector<Reg> punch(const std::vector<Reg>& v, const Keep& k);
 static Result snapshot(Sess& S) {
   Result r; r.op = "snapshot";
   Lap lap{r};
@@ -1289,6 +1295,13 @@ static Result snapshot(Sess& S) {
   LONGLONG tFreeze = qpc();
   lap("freeze");
   s.regs = regions(S.p);
+  if (!S.stash.empty()) {  // threads kept for another held snapshot are not part of this state: left out with their TEBs and stacks
+    Keep keep;
+    for (auto& t : s.threads) if (S.stash.count(t.tid)) threadAllocs(S.p, t, keep);
+    s.threads.erase(std::remove_if(s.threads.begin(), s.threads.end(), [&](const TS& t) { return S.stash.count(t.tid) > 0; }), s.threads.end());
+    s.regs = punch(s.regs, keep);
+    r.add("threadsKeptOut", (double)S.stash.size());
+  }
   s.views = viewsOf(S.p, s.regs);
   for (auto& t : s.threads) {
     const View* v = viewAt(s.views, t.start);
@@ -1428,6 +1441,8 @@ struct Plan {
   std::vector<std::pair<const TS*, const Th*>> alert;            // in an ntdll alert wait at another depth: snapshot context, then alerted
   int deadRegs = 0;                                              // left although callee-saved registers differ (dead at the return site)
   std::vector<const Th*> reap;
+  std::vector<const Th*> stash;  // made after the snapshot, held by another snapshot: kept suspended (Sess::stash)
+  Keep keep;                     // their stacks and TEB pages: not freed or decommitted, shown as before by verify
   std::vector<ULONG_PTR> closeHandles, unmap, freeAllocs;
   std::vector<const HRec*> reinsert;
   std::vector<const View*> remap, recreate;
@@ -1571,6 +1586,48 @@ static std::string callers(Sess& S, const TS& o) {
   }
   return out;
 }
+// Another held snapshot (not the one the rewind goes to) has this thread.
+static bool heldElsewhere(const Sess& S, DWORD tid) {
+  for (auto& [id, h] : S.shelf) for (auto& o : h.s.threads) if (o.tid == tid) return true;
+  return false;
+}
+// What a thread needs to run again: its TEB block and both its stacks. A stack is an allocation of its own; the TEB blocks
+// sit in one allocation all threads share, 0x4000 apart: TEB64 (2 pages), TEB32 at +0x2000 and a 4th page the kernel also
+// holds (toy 12-06, Windows 11 26300: decommitting any of the 4 fails with error 87), so there only those 4 pages are kept.
+static void threadAllocs(HANDLE p, const TS& t, Keep& k) {
+  if (!t.teb) return;
+  auto extent = [&](ULONG_PTR ab) {  // end of the allocation that starts at ab
+    ULONG_PTR e = ab; MEMORY_BASIC_INFORMATION m{};
+    while (VirtualQueryEx(p, (void*)e, &m, sizeof m) && (ULONG_PTR)m.AllocationBase == ab && m.State != MEM_FREE) e = (ULONG_PTR)m.BaseAddress + m.RegionSize;
+    return e;
+  };
+  auto add = [&](ULONG64 a, ULONG_PTR lo, ULONG_PTR hi) {
+    MEMORY_BASIC_INFORMATION m{};
+    if (!a || !VirtualQueryEx(p, (void*)a, &m, sizeof m) || m.State == MEM_FREE) return;
+    ULONG_PTR ab = (ULONG_PTR)m.AllocationBase;
+    if (!hi || (ab >= lo && extent(ab) <= hi)) k.allocs.insert(ab); else k.pages.push_back({lo, hi});
+  };
+  add(rd<ULONG64>(p, t.teb + 0x1478), 0, 0);                          // TEB64.DeallocationStack: the 64-bit stack
+  add(rd<DWORD>(p, t.teb + 0x2000 + 0xE0C), 0, 0);                    // TEB32.DeallocationStack: the 32-bit stack
+  add(t.teb, (ULONG_PTR)t.teb, (ULONG_PTR)t.teb + 0x4000);            // the TEB block
+}
+static bool kept(const Keep& k, ULONG_PTR a) { for (auto& [lo, hi] : k.pages) if (a >= lo && a < hi) return true; return false; }
+// A map as it was before the kept threads existed: their allocations left out, their TEB pages reserved and not copied.
+static std::vector<Reg> punch(const std::vector<Reg>& v, const Keep& k) {
+  std::vector<Reg> out;
+  for (const Reg& g : v) {
+    if (k.allocs.count(g.abase)) continue;
+    std::vector<ULONG_PTR> cut{g.base, g.base + g.size};
+    for (auto& [lo, hi] : k.pages) for (ULONG_PTR c : {lo, hi}) if (c > g.base && c < g.base + g.size) cut.push_back(c);
+    std::sort(cut.begin(), cut.end());
+    for (size_t i = 0; i + 1 < cut.size(); ++i) {
+      Reg x = g; x.base = cut[i]; x.size = cut[i + 1] - cut[i]; x.off = g.off + (x.base - g.base);
+      if (kept(k, x.base)) { x.state = MEM_RESERVE; x.prot = 0; x.copied = false; }
+      out.push_back(x);
+    }
+  }
+  return out;
+}
 static void planThreads(Sess& S, Result& r, Plan& pl, std::vector<TS>& now) {
   const Snap& s = S.s;
   for (auto& o : s.threads) {
@@ -1628,6 +1685,10 @@ static void planThreads(Sess& S, Result& r, Plan& pl, std::vector<TS>& now) {
     bool waiting = n.kernel && restartable(n.name);
     bool ownsMutex = false;
     for (auto& h : s.handles) if (h.kind == L"Mutant") { HRec q = h; syncState(q); ownsMutex |= q.owner == n.tid; }
+    // a thread another held snapshot has (made between the two): ending it would refuse that snapshot's rewind for good
+    // (12-06 game run 3: five Apex workers made between a and b, ended by the rewind to a, refused the rewind to b). Kept
+    // suspended in its wait with its TEB and stacks instead; the memory of state a does not know it (docs/270 §49)
+    if ((idleWorker || waiting) && !ownsMutex && heldElsewhere(S, n.tid)) { pl.stash.push_back(&S.frozen[i]); threadAllocs(S.p, n, pl.keep); continue; }
     if ((idleWorker || waiting) && !ownsMutex && S.o.reapWorkers) pl.reap.push_back(&S.frozen[i]);
     else if (idleWorker && !ownsMutex) r.refuse(fmt("thread %lu is a pool worker made after the snapshot (--reap-workers ends idle ones)", n.tid));
     else if (waiting && !ownsMutex) r.refuse(fmt("thread %lu (start %s, %s) was made after the snapshot (--reap-workers ends threads in a wait)", n.tid, where.c_str(), describe(n).c_str()));
@@ -1758,7 +1819,7 @@ static void planRest(Sess& S, Result& r, Plan& pl, const std::vector<Reg>& now) 
   std::map<ULONG_PTR, ULONG_PTR> was, is;
   for (auto& g : s.regs) if (g.type == MEM_PRIVATE) was[g.abase] = g.base + g.size;
   for (auto& g : now) if (g.type == MEM_PRIVATE) is[g.abase] = g.base + g.size;
-  for (auto& [b, e] : is) if (!was.count(b) || was[b] != e) pl.freeAllocs.push_back(b);
+  for (auto& [b, e] : is) if ((!was.count(b) || was[b] != e) && !pl.keep.allocs.count(b)) pl.freeAllocs.push_back(b);
   // memory the kernel secured (win32k: the page a first solid brush brings) refuses a protection change and a free
   // (error 87): probed here, on the frozen target, so the rewind refuses instead of failing half way (docs/270 §45)
   std::set<ULONG_PTR> fresh(pl.freeAllocs.begin(), pl.freeAllocs.end());
@@ -1815,7 +1876,7 @@ static bool reinsert(Sess& S, const std::vector<const HRec*>& want) {
   return open.empty();
 }
 
-static bool restoreMemory(Sess& S, Result& r, std::string& err) {
+static bool restoreMemory(Sess& S, Result& r, std::string& err, const Keep& keep) {
   const Snap& s = S.s;
   std::vector<unsigned char> buf;
   auto now = regions(S.p);
@@ -1835,7 +1896,22 @@ static bool restoreMemory(Sess& S, Result& r, std::string& err) {
     if (covered < g.base + g.size) anyOther = true;
     if (g.state == MEM_RESERVE) {
       if (anyCommit) {
-        if (g.type != MEM_PRIVATE || !VirtualFreeEx(S.p, (void*)g.base, g.size, MEM_DECOMMIT)) { err = fmt("decommit %p: error %lu", (void*)g.base, GetLastError()); return false; }
+        // only the committed pieces, and not a kept thread's TEB pages: in the TEB allocation a decommit fails with error 87
+        // even on pages that are only reserved (toy 12-06), so reserved pages are never passed
+        for (size_t j = ni; j < now.size() && now[j].base < g.base + g.size; ++j) {
+          if (now[j].state != MEM_COMMIT) continue;
+          ULONG_PTR lo = std::max(now[j].base, g.base), hi = std::min(now[j].base + now[j].size, g.base + g.size);
+          std::vector<ULONG_PTR> cut{lo, hi};
+          for (auto& [klo, khi] : keep.pages) for (ULONG_PTR c : {klo, khi}) if (c > lo && c < hi) cut.push_back(c);
+          std::sort(cut.begin(), cut.end());
+          for (size_t i = 0; i + 1 < cut.size(); ++i) {
+            if (kept(keep, cut[i])) continue;
+            if (g.type != MEM_PRIVATE || !VirtualFreeEx(S.p, (void*)cut[i], cut[i + 1] - cut[i], MEM_DECOMMIT)) {
+              err = fmt("decommit %p +%zx (allocation %p): error %lu", (void*)cut[i], (size_t)(cut[i + 1] - cut[i]), (void*)g.abase, GetLastError());
+              return false;
+            }
+          }
+        }
         r.add("decommitted", 1);
       }
       continue;
@@ -1910,7 +1986,7 @@ static bool bridgeHandshake(HANDLE h) {
 }
 static bool verify(Sess& S, Result& r, const Plan& pl, std::string& err) {
   const Snap& s = S.s;
-  auto mine = [&](std::vector<Reg> v) { v.erase(std::remove_if(v.begin(), v.end(), [&](const Reg& g) { return s.sysViews.count(g.abase) > 0; }), v.end()); return v; };  // the window system's views change on their own
+  auto mine = [&](std::vector<Reg> v) { v.erase(std::remove_if(v.begin(), v.end(), [&](const Reg& g) { return s.sysViews.count(g.abase) > 0; }), v.end()); return punch(v, pl.keep); };  // the window system's views change on their own
   if (!sameMap(mine(s.regs), mine(regions(S.p)), err)) return false;
   std::vector<unsigned char> buf;
   uint64_t h = 1;
@@ -1945,7 +2021,7 @@ static bool verify(Sess& S, Result& r, const Plan& pl, std::string& err) {
   auto ids = threadHandles(S.p);
   size_t live = 0;
   for (HANDLE th : ids) { live += WaitForSingleObject(th, 0) == WAIT_TIMEOUT; CloseHandle(th); }
-  if (live != s.threads.size()) { err = fmt("verify: %zu threads, %zu at the snapshot", live, s.threads.size()); return false; }
+  if (live != s.threads.size() + pl.stash.size()) { err = fmt("verify: %zu threads, %zu at the snapshot and %zu kept for another", live, s.threads.size(), pl.stash.size()); return false; }
   for (auto& [o, th] : pl.set) {
     WOW64_CONTEXT c{}; c.ContextFlags = WOW64_CONTEXT_ALL;
     WOW64_CONTEXT want = o->ctx;
@@ -2073,6 +2149,7 @@ static Result rewind(Sess& S, bool planOnly, uint32_t runTicks = 0) {
   r.add("handlesClosed", (double)pl.closeHandles.size()); r.add("handlesReinserted", (double)pl.reinsert.size());
   r.add("viewsUnmapped", (double)pl.unmap.size()); r.add("viewsRemapped", (double)pl.remap.size()); r.add("viewsRecreated", (double)pl.recreate.size());
   r.add("allocsFreed", (double)pl.freeAllocs.size()); r.add("allocsReserved", (double)pl.reserve.size());
+  r.add("threadsKept", (double)pl.stash.size());
   for (auto& [o, th] : pl.set) r.add("threadsRestarted", o->kernel);
   if (r.code || planOnly) { thaw(S); unpark(S); return r; }
   S.gdiLeft = S.gdiPend; S.wndLeft = S.wndPend; S.gdiGrow = S.gdiGrowPend; S.userGrow = S.userGrowPend;  // from here on the additions are orphans: restored memory does not know them
@@ -2125,6 +2202,15 @@ static Result rewind(Sess& S, bool planOnly, uint32_t runTicks = 0) {
   std::string err;
   for (auto* th : pl.reap) {
     if (!TerminateThread(th->h, 0) || WaitForSingleObject(th->h, 3000) != WAIT_OBJECT_0) { dirty(S, r, fmt("cannot end pool worker %lu", th->tid)); return r; }
+    if (auto it = S.stash.find(th->tid); it != S.stash.end()) { CloseHandle(it->second); S.stash.erase(it); }  // no held snapshot has it any more
+  }
+  for (auto* th : pl.stash) {  // one suspension of ours past the thaw, until the rewind to a snapshot that has it
+    if (S.stash.count(th->tid)) continue;
+    HANDLE d = nullptr;
+    if (Wow64SuspendThread(th->h) == (DWORD)-1 || !DuplicateHandle(GetCurrentProcess(), th->h, GetCurrentProcess(), &d, 0, FALSE, DUPLICATE_SAME_ACCESS)) {
+      dirty(S, r, fmt("cannot keep thread %lu suspended for another snapshot", th->tid)); return r;
+    }
+    S.stash[th->tid] = d;
   }
   for (ULONG_PTR v : pl.closeHandles) if (!closeIn(S.p, v)) { dirty(S, r, fmt("cannot close handle %zx: error %lu", (size_t)v, GetLastError())); return r; }
   for (auto* h : pl.reinsert) {  // disk files recorded by name (docs/270 §43): reopened now that the target's later handles are closed
@@ -2164,7 +2250,7 @@ static Result rewind(Sess& S, bool planOnly, uint32_t runTicks = 0) {
     if (st < 0 || (ULONG_PTR)base != v->base) { dirty(S, r, fmt("cannot make view %p again: status %lx", (void*)v->base, st)); return r; }
   }
   lap("map");
-  if (!restoreMemory(S, r, err)) { dirty(S, r, err); return r; }
+  if (!restoreMemory(S, r, err, pl.keep)) { dirty(S, r, err); return r; }
   lap("memory");
   // the GC may have read and reset dirty bits after the snapshot: make every write-watch page dirty (a superset)
   for (auto& [b, e] : s.ww) {
@@ -2203,6 +2289,8 @@ static Result rewind(Sess& S, bool planOnly, uint32_t runTicks = 0) {
   lap("threads");
   if (!verify(S, r, pl, err)) { dirty(S, r, err); return r; }
   lap("verify");
+  // kept threads this snapshot has: the suspend-count step above already took our suspension back (snapshot count 0, live 1)
+  for (auto& o : s.threads) if (auto it = S.stash.find(o.tid); it != S.stash.end()) { CloseHandle(it->second); S.stash.erase(it); r.add("threadsBack", 1); }
   // after the check: the few words that must differ from the snapshot
   for (auto& [o, th] : pl.late) {  // a thread in a short Sleep takes the snapshot context when the Sleep returns (WOW64 keeps it in memory until then)
     WOW64_CONTEXT c = o->ctx, got{};
@@ -2264,6 +2352,9 @@ static void freeAll(Sess& S) {
   for (auto& [k, h] : S.shelf) dropSnap(S, h.s);
   S.shelf.clear();
   dropSnap(S, S.s);
+  // threads kept for snapshots that are gone now: the state the target runs in does not know them
+  for (auto& [tid, h] : S.stash) { TerminateThread(h, 0); WaitForSingleObject(h, 3000); CloseHandle(h); }
+  S.stash.clear();
   for (auto it = S.poolKeep.rbegin(); it != S.poolKeep.rend(); ++it) { poolSetMin(it->first, it->second); CloseHandle(it->first); }
   S.poolKeep.clear();
 }

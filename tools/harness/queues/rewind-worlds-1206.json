@@ -1,0 +1,74 @@
+{
+  "note": "Two worlds in one game process (docs/270 §49.5 item 1), job 2 of rewind-multi-1206 alone: the world switch (main menu, then Baseline-SV-Spring loaded in the same process) and a rewind across it. Expected at rewind b: the §49.6 run-3 thread refusal (threads made after a are ended by the rewind to a), so the result to read is the switch and rewind a.",
+  "rewind": "off",
+  "stopQueueOnFail": true,
+  "agentPackage": "game-copy/rewind-multi-1206/ts3agent.package",
+  "jobs": [
+    {
+      "id": "bp-sv-rewind-multi-worlds",
+      "note": "[est 25 min] [natural play, no cheats] Two worlds in one game process (docs/270 §49.5 item 1): snapshot a after the Bridgeport load, then main menu and Sunset Valley (Baseline-SV-Spring) loaded in the same process, 90 s of play, snapshot b, then rewinds a (SV -> BP), b (BP -> SV), a. Each rewind must bring back its snapshot save (game_state load_file) and sim clock. Runs only when bp-rewind-multi passed (stopQueueOnFail).",
+      "asi": "game-copy/rewind-multi-1206/ts3native.asi",
+      "iniBase": "game-copy/rewind-multi-1206/ts3native.ini",
+      "fixesPackage": "game-copy/rewind-multi-1206/ts3fixes.package",
+      "pinReason": "the build of farstack-pr-1206 (pr/far-stack-1206 = origin/main 781a6960 + far stack 4/4b): a current main build with the [Rewind] Park / Offline / PoolPark code; sha256 ts3native.asi ceaed89221a6, ts3native.ini f1aef7606b19, ts3fixes.package 033e21b21593, ts3agent.package 77ee86ad7df3 (copied from stackwt game-copy/farstack-pr-1206)",
+      "releaseDefaults": true,
+      "save": "Baseline-BP-Spring",
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "noiseCheck": false,
+      "scriptErrorsMax": 0,
+      "timeoutMin": 60,
+      "callSites": false,
+      "ini": {
+        "Rewind.Park": 1,
+        "Rewind.Offline": 1,
+        "Rewind.PoolPark": 1
+      },
+      "run": {
+        "script": [
+          "rewind-multi.ts",
+          "--tag",
+          "multi-worlds-1206",
+          "--run-s",
+          "90",
+          "--clock-min",
+          "10",
+          "--world2",
+          "Baseline-SV-Spring.sims3"
+        ]
+      },
+      "logRequire": {
+        "^ts3native 0\\.36\\.311-m1203m ": 1,
+        "^\\[Rewind\\] Park on: ": 1,
+        "^\\[Rewind\\] Offline on: ": 1
+      },
+      "regexCases": {
+        "^ts3native 0\\.36\\.311-m1203m ": {
+          "match": [
+            "ts3native 0.36.311-m1203m 2026-12-04 14:00:00"
+          ],
+          "noMatch": [
+            "ts3native 0.36.306-m1126b 2026-11-26 10:00:00"
+          ]
+        },
+        "^\\[Rewind\\] Park on: ": {
+          "match": [
+            "[Rewind] Park on: the route worker parks in its idle wait"
+          ],
+          "noMatch": [
+            "[Rewind] Offline on: 18 wininet imports"
+          ]
+        },
+        "^\\[Rewind\\] Offline on: ": {
+          "match": [
+            "[Rewind] Offline on: 18 wininet imports of TS3W.exe turned away"
+          ],
+          "noMatch": [
+            "[Rewind] Park on: the route worker parks"
+          ]
+        }
+      }
+    }
+  ]
+}

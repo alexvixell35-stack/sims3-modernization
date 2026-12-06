@@ -2265,13 +2265,24 @@ server's D3D9 objects stay at the newer state.
   is free. A snapshot store is a delete-on-close temp file mapped into the tool, so it costs disk and page cache, not commit.
 - **Pool minimums** (§25): a dropped snapshot's worker factory minimums stay held while another snapshot is held, because its
   workers may be the ones a later rewind needs. They are put back, oldest record last, when the session ends.
+- **Kept threads.** A thread made after the snapshot a rewind goes to, and held by another snapshot, is not ended (the
+  `--reap-workers` way of §16.3). A thread cannot be made again (§32), so ending it refuses the other snapshot's rewind for good
+  (run 3, 49.6). An idle or waiting thread that owns no mutex stays suspended with one more suspension of the tool (`Sess::stash`).
+  The rewind does not free its stacks and does not decommit its TEB block: the 4 pages from its TEB, shared with the other TEBs in
+  one allocation, where the kernel refuses a decommit even of reserved pages (error 87, toy). `verify` compares the map with those
+  pages shown as reserved, as at the snapshot, and counts the kept threads apart. A rewind to a snapshot that has the thread takes
+  the suspension back with the suspend-count step and the thaw lets it run (`threadsBack`). A snapshot taken while a thread is kept
+  leaves it and its memory out (`threadsKeptOut`). When no held snapshot has it any more, the next rewind ends it as before, and the
+  session's end ends the ones still kept. Stats `threadsKept`, `threadsBack`, `threadsKeptOut`.
 - Results carry `held`, `heldMB`, `slot`, `dropped` and `bridgeSlotsDropped`; `list` gives one note per snapshot (slot, MB, threads,
   handles, last use).
 - **Toy proof** (`build.cmd multi`, PASS): snapshots a and b of one run, then rewinds to a, b and a again, each hash-equal and
   each parked at its own tick + 1000; `list`; `drop a` then `rewind a` refused, `rewind b` fine. A version 1 bridge client: the
   second snapshot drops the first. A version 2 client: slots 1 and 2 go out as ops `0x101` and `0x201`, the plan of a rewind to a
   as `0x103`, `drop b` as `0x204`, and slot 2 is reused. Budget: three held, then a 1 MB limit drops all three in least recently
-  used order before the fourth.
+  used order before the fourth. Kept threads: snapshot a, a new thread, snapshot b; the rewind to a keeps it (`threadsKept` 1, no
+  reap), snapshot c leaves it out, the rewinds to b (`threadsBack` 1), c (kept again) and b pass, each hash-equal and advancing;
+  after `drop b` the rewind to a ends it (`workersReaped` 1).
 
 ### 49.3 Bridge server: one state per slot (built: Apex patch 0017, offline tests pass)
 
@@ -2355,8 +2366,12 @@ How it differs from the plan above [verified, source]:
    state and the tool drops other snapshots at each new one, which is today's behaviour.
 4. **A ts3fixes build** invalidates every snapshot (Mono does not unload an assembly). That is unchanged: this speeds up a queue on
    one build.
+5. **Kept threads (49.2).** A suspended thread leaves its kernel wait, so it takes no event, semaphore or completion packet
+   meant for the threads of the restored state. But kernel objects are not rewound: a thread-pool worker factory still counts a
+   kept worker, so with many kept workers a pool of the restored state may start fewer new ones. Not seen on the toy; the game
+   run shows whether Apex or the game pools stall.
 
-### 49.6 First game run (queued)
+### 49.6 Game runs
 
 - `tools/harness/rewind-multi.ts` (run.script job): snapshot a after the load, 90 s of play, snapshot b, then rewinds to
   a, b and a, 90 s of play before each, every op through `queue-rewind.ts rewindSession` (now with an id: `snapshot(id)`,
@@ -2385,6 +2400,13 @@ How it differs from the plan above [verified, source]:
   Fixed: a view is audio when every holder but the target is audiodg.exe, opened or only named, and no holder is unnamed.
   The toy now fails when a note names audiodg and the view is not audio. Toy `refusals`: the audio path runs
   (`viewsAudioMoved` 1). Full selftest PASS, 18 cases, 289 checks, no skip.
+- **Run 3 (14:07 UTC, FAIL, tool):** snapshot a (14.3 s, 141 threads) and b (13.7 s, 72 sim minutes later, 146 threads) passed.
+  The rewind to a passed in 4.3 s: code 0, the sim clock back to exactly a's (20874.3), bridge slot 1 brought back
+  (`bridgeRevive` 446) while slot 2 stayed held. This is the first rewind in the game with two snapshots held. It ended 5
+  ApexRadiance workers (start `apexradiance.asi+a81e0`) made between a and b. The rewind to b then refused before any change
+  (code 2): `thread 20356 (start apexradiance.asi+a81e0) exited after the snapshot`, 5 times. Snapshot b needs those threads,
+  and a thread cannot be made again (§32). Two worlds hit the same problem with every thread one load makes. Fixed: kept threads
+  (49.2).
 
 Before: the server slots (49.3) in the Apex fork with its offline tests, then a game run: one world, two points, rewinds in both
 orders; then two worlds.

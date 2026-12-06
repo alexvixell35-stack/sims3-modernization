@@ -13,6 +13,7 @@ import assert from 'node:assert/strict';
 import { appendFileSync, copyFileSync, existsSync, mkdirSync, readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { parseArgs } from 'node:util';
+import { dumpHungGame } from './game-alive.ts';
 import { BIN } from './game-exe.ts';
 import { atMenu, sameSave } from './load-split.ts';
 import { COMBASE_KEPT, rewindSession, SETTLE_S, type Op } from './queue-rewind.ts';
@@ -83,7 +84,11 @@ async function main() {
   const toWorld = async (save: string): Promise<string> => {
     const m = await agent('main_menu');
     if (!m?.ok) return `main_menu: ${m?.error ?? 'no answer'}`;
-    for (let t = Date.now(); !atMenu(await agent('game_state')); await sleep(2000)) if (Date.now() - t > 300000) return 'not at the main menu 300 s after main_menu';
+    // first two-world run 12-06: the world quit began (ts3fixes "world quit") and the menu never came, game silent; the last
+    // answer and the game's stacks (main thread in the bridge client or in EA code) say which
+    let g: any;
+    for (let t = Date.now(); !atMenu(g = await agent('game_state')); await sleep(2000))
+      if (Date.now() - t > 300000) return `not at the main menu 300 s after main_menu (last game_state ${JSON.stringify(g?.result ?? g?.error ?? null).slice(0, 200)}); ${dumpHungGame('rewind-multi world switch')}`;
     const l = await agent('load_save', { file: save });
     if (!l?.ok) return `load_save ${save}: ${l?.error ?? 'no answer'}`;
     for (let t = Date.now(); ; await sleep(5000)) {

@@ -684,6 +684,24 @@ static void caseGui(const char* exe) {  // window-system objects (docs/270 §45)
 }
 static void caseMulti(const char* exe) {  // several snapshots in one session (docs/270 §49)
   const uint32_t N = 1000;
+  { Toy t; if (!t.start(exe, "")) return;  // a thread made between two snapshots: kept by the rewind to the first, back at the second's
+    t.S.o.reapWorkers = true;
+    Result a = snapshotAs(t.S, "a");
+    CHECK(ok(a) && t.cmd(C_THREAD_NEW));
+    Result b = snapshotAs(t.S, "b");
+    CHECK(ok(b) && b.stat("threads") == a.stat("threads") + 1);
+    Result ra = rewindTo(t.S, "a", false); ra.print();
+    CHECK(ok(ra) && ra.stat("threadsKept") == 1 && ra.stat("workersReaped") == 0 && t.S.stash.size() == 1 && t.advancing() && t.audit());
+    Result c = snapshotAs(t.S, "c");  // taken while the thread is kept: it is not part of this state
+    CHECK(ok(c) && c.stat("threadsKeptOut") == 1 && c.stat("threads") == a.stat("threads"));
+    Result rb = rewindTo(t.S, "b", false); rb.print();
+    CHECK(ok(rb) && rb.stat("threadsBack") == 1 && t.S.stash.empty() && t.advancing() && t.audit());
+    Result rc = rewindTo(t.S, "c", false);  // c does not have it, b still does: kept again
+    CHECK(ok(rc) && rc.stat("threadsKept") == 1 && t.advancing() && t.audit());
+    CHECK(ok(rewindTo(t.S, "b", false)) && t.advancing());  // and back once more
+    CHECK(ok(dropAs(t.S, "b")));
+    Result rx = rewindTo(t.S, "a", false);  // no held snapshot has it any more: ended, as a single snapshot does
+    CHECK(ok(rx) && rx.stat("workersReaped") == 1 && rx.stat("threadsKept") == 0 && t.S.stash.empty() && t.advancing() && t.audit()); }
   { Toy t; if (!t.start(exe, "")) return;  // two snapshots of one run: each rewind lands on its own state, in any order
     Result a = snapshotAs(t.S, "a");
     CHECK(ok(a) && a.stat("held") == 1);
