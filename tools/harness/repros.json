@@ -185747,10 +185747,12 @@
       {
         "cmd": "start_room_fire",
         "args": {
-          "max": 30,
+          "max": 34,
           "radius": 6,
           "call": true,
-          "force": true
+          "force": true,
+          "doors": true,
+          "outside": true
         },
         "waitS": 5,
         "note": "a bedroom fully on fire, fire department called"
@@ -185823,10 +185825,12 @@
       {
         "cmd": "start_room_fire",
         "args": {
-          "max": 30,
+          "max": 34,
           "radius": 6,
           "call": true,
-          "force": true
+          "force": true,
+          "doors": true,
+          "outside": true
         },
         "waitS": 5,
         "note": "a bedroom fully on fire, fire department called"
