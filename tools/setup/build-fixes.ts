@@ -953,6 +953,8 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
     <kFglnNearSpotMargin value="4" />
     <kFollowerLastTry value="True" />
     <kMiniRelSet value="True" />
+    <kRandPosBasement value="False" />
+    <kSprinklerSnowShelter value="False" />
     <kNearestLotLazy value="True" />
     <kNearestLotLazyShadow value="False" />
     <kStuckTaskFlag value="True" />
