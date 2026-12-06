@@ -186191,7 +186191,7 @@
     "bug": "A scare whose ring behind the target (1-2.5 m, the target's room) objects close: Sim+BaseScare.Run plans it, falls back to RouteToDynamicObjectRadius, and both fail: the scarer gives up with the route-fail balloon and tries again (docs/624 §1: Scare 93 retry episodes in 76 logs)",
     "fix": "ts3fixes ReachAssist.cs: reachmore + reachmorehh (default off), docs/624",
     "save": "any world with a vacant empty lot of 16 x 16 tiles (Sunset Valley new game; the household is made by the repro)",
-    "note": "UNVERIFIED (2026-12-06; s2392-s2402 failed to force the case, see docs/624 §4). Case check [decompiled Sim+BaseScare.Run, RoutingComponent.RouteToDynamicObjectRadiusWithCondition]: (1) PlanToPointRadialRange 1-2.5 m from Ben, a 70-degree cone behind him, only in Ben's room; a failed plan never reaches DoRoute. (2) Fallback RouteToDynamicObjectRadius(Target, 1, 2.5): the same ring all round (360 degrees), only in Ben's room, MakeDynamicObjectAdjustments, DoRoute (canFail); on success the ring is planned and walked once more without the adjustments. No other retry: a false answer ends Scare.Run. So both fail when every point 1-2.5 m from Ben in his room is covered: in a 1-tile hall the walls leave only the hall's own tiles (rows 2-3 and 5-6 at 1-2 m), the stoves on rows 1-3 and 5-7 cover them and the 2.5 m edge (s2400: a 5x5 block left the 2.5 m edge open and the fallback walked there). Plan (2) fails into DoRoute, so the off arm counts would; on: ReachAssist's clip walk from the door end through the stoves to a ring point (no wall between: it is inside the hall); near spots outside the hall have a wall between and are refused, and the policy never snaps. One firing holds the arms off, on, on, off (ABBA); Ada is ordered from the door to scare Ben.",
+    "note": "UNVERIFIED (2026-12-06; s2392-s2402 failed to force the case, see docs/624 §4). Case check [decompiled Sim+BaseScare.Run, RoutingComponent.RouteToDynamicObjectRadiusWithCondition]: (1) PlanToPointRadialRange 1-2.5 m from Ben, a 70-degree cone behind him, only in Ben's room; a failed plan never reaches DoRoute. (2) Fallback RouteToDynamicObjectRadius(Target, 1, 2.5): the same ring all round (360 degrees), only in Ben's room, MakeDynamicObjectAdjustments, DoRoute (canFail); on success the ring is planned and walked once more without the adjustments. No other retry: a false answer ends Scare.Run. So both fail when no point 1-2.5 m from Ben lies in Ben's room: a one-tile closet (its walls and door are the blocker; the plans answer 'no destination'). Plan (2) fails into DoRoute, so the off arm counts would. On: the grace and the goal repair keep EA's room rule and fail, the clip walk has no destination either; the near spot (1-2.5 m, no room rule, no wall between) lies straight out through the closet's door, so near spots counts; the policy never snaps. One firing holds the arms off, on, on, off (ABBA); Ada is ordered from 4 m outside the door to scare Ben.",
     "expect": "off arms: 'reachassist: cases' and 'scare' up, would up, the routefail lines of Scare. on arms: scare up, then 'clip walks' (or 'near spots') up, snaps 0 (rings never snap); errors 0.",
     "steps": [
       {
@@ -186267,28 +186267,20 @@
           "household": "Reachmore",
           "set": 20000
         },
-        "note": "funds for 6 stoves (about 390 each)",
+        "note": "funds for the walls and the door",
         "waitS": 1
       },
       {
         "cmd": "build_layout",
         "args": {
           "map": [
-            "E",
-            "s",
-            "s",
-            "s",
-            "E",
-            "s",
-            "s",
-            "s",
             "E"
           ],
           "house": true,
           "margin_top": 0,
           "origin": [
             6,
-            16
+            20
           ],
           "roof": false,
           "lights": 0,
@@ -186311,7 +186303,7 @@
           "everyS": 3,
           "maxS": 300
         },
-        "note": "a 1x9 house (margin 0, door on the +z end): Ben's middle tile (row 4, lot tile 6,20) with three stoves on each side along the hall (rows 1-3, 5-7; a column of stoves facing S, as the 5x5 block of s2400 placed); every point 1-2.5 m from Ben is either a stove tile or behind the hall's walls (another room)"
+        "note": "a 1x1 house (margin 0, its door on the +z wall) at lot tile 6,20: Ben's room is one tile, so no point 1-2.5 m from him lies in his room; no objects (s2402/s2404: the Buy tool refuses stoves in a block or a 1-tile hall)"
       },
       {
         "cmd": "setup_sims",
@@ -186324,7 +186316,7 @@
           "teleport": true,
           "autonomy": false
         },
-        "note": "Ben teleported onto the hall's middle tile, lot tile 6,20 of 18 Maywood Lane (world x = 1200.6 - tile x, z = 1201.6 - tile z, from the tiles build_layout reported in s2392-s2402)",
+        "note": "Ben teleported into the closet, lot tile 6,20 of 18 Maywood Lane (world x = 1200.6 - tile x, z = 1201.6 - tile z, from the tiles build_layout reported in s2392-s2404)",
         "max": 400,
         "waitS": 4
       },
@@ -186381,9 +186373,10 @@
           ],
           "teleport": true,
           "autonomy": false,
-          "near": "@type:Door"
+          "x": 1194.6,
+          "z": 1177.6
         },
-        "note": "queue cancelled, autonomy off, the scarer by the door (outside the ring of cans)",
+        "note": "the scarer 4 m out from the closet door (world z lower = the +z side), queue cancelled, autonomy off",
         "max": 400,
         "waitS": 4,
         "optional": true
@@ -186399,7 +186392,7 @@
           "teleport": true,
           "autonomy": false
         },
-        "note": "Ben teleported onto the hall's middle tile, lot tile 6,20 of 18 Maywood Lane (world x = 1200.6 - tile x, z = 1201.6 - tile z, from the tiles build_layout reported in s2392-s2402)",
+        "note": "Ben teleported into the closet, lot tile 6,20 of 18 Maywood Lane (world x = 1200.6 - tile x, z = 1201.6 - tile z, from the tiles build_layout reported in s2392-s2404)",
         "max": 400,
         "waitS": 4
       },
@@ -186472,9 +186465,10 @@
           ],
           "teleport": true,
           "autonomy": false,
-          "near": "@type:Door"
+          "x": 1194.6,
+          "z": 1177.6
         },
-        "note": "queue cancelled, autonomy off, the scarer by the door (outside the ring of cans)",
+        "note": "the scarer 4 m out from the closet door (world z lower = the +z side), queue cancelled, autonomy off",
         "max": 400,
         "waitS": 4,
         "optional": true
@@ -186490,7 +186484,7 @@
           "teleport": true,
           "autonomy": false
         },
-        "note": "Ben teleported onto the hall's middle tile, lot tile 6,20 of 18 Maywood Lane (world x = 1200.6 - tile x, z = 1201.6 - tile z, from the tiles build_layout reported in s2392-s2402)",
+        "note": "Ben teleported into the closet, lot tile 6,20 of 18 Maywood Lane (world x = 1200.6 - tile x, z = 1201.6 - tile z, from the tiles build_layout reported in s2392-s2404)",
         "max": 400,
         "waitS": 4
       },
@@ -186563,9 +186557,10 @@
           ],
           "teleport": true,
           "autonomy": false,
-          "near": "@type:Door"
+          "x": 1194.6,
+          "z": 1177.6
         },
-        "note": "queue cancelled, autonomy off, the scarer by the door (outside the ring of cans)",
+        "note": "the scarer 4 m out from the closet door (world z lower = the +z side), queue cancelled, autonomy off",
         "max": 400,
         "waitS": 4,
         "optional": true
@@ -186581,7 +186576,7 @@
           "teleport": true,
           "autonomy": false
         },
-        "note": "Ben teleported onto the hall's middle tile, lot tile 6,20 of 18 Maywood Lane (world x = 1200.6 - tile x, z = 1201.6 - tile z, from the tiles build_layout reported in s2392-s2402)",
+        "note": "Ben teleported into the closet, lot tile 6,20 of 18 Maywood Lane (world x = 1200.6 - tile x, z = 1201.6 - tile z, from the tiles build_layout reported in s2392-s2404)",
         "max": 400,
         "waitS": 4
       },
@@ -186654,9 +186649,10 @@
           ],
           "teleport": true,
           "autonomy": false,
-          "near": "@type:Door"
+          "x": 1194.6,
+          "z": 1177.6
         },
-        "note": "queue cancelled, autonomy off, the scarer by the door (outside the ring of cans)",
+        "note": "the scarer 4 m out from the closet door (world z lower = the +z side), queue cancelled, autonomy off",
         "max": 400,
         "waitS": 4,
         "optional": true
@@ -186672,7 +186668,7 @@
           "teleport": true,
           "autonomy": false
         },
-        "note": "Ben teleported onto the hall's middle tile, lot tile 6,20 of 18 Maywood Lane (world x = 1200.6 - tile x, z = 1201.6 - tile z, from the tiles build_layout reported in s2392-s2402)",
+        "note": "Ben teleported into the closet, lot tile 6,20 of 18 Maywood Lane (world x = 1200.6 - tile x, z = 1201.6 - tile z, from the tiles build_layout reported in s2392-s2404)",
         "max": 400,
         "waitS": 4
       },
