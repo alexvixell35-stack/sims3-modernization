@@ -186262,16 +186262,27 @@
         "note": "speed x1 before the build"
       },
       {
+        "cmd": "household_funds",
+        "args": {
+          "household": "Reachmore",
+          "set": 60000
+        },
+        "note": "funds for 48 stoves (about 390 each)",
+        "waitS": 1
+      },
+      {
         "cmd": "build_layout",
         "args": {
           "map": [
-            "E E E E E E E",
-            "E s s s s s E",
-            "E s s s s s E",
-            "E s s E s s E",
-            "E s s s s s E",
-            "E s s s s s E",
-            "E E E E E E E"
+            "E E E E E E E E E",
+            "E s s s s s s s E",
+            "E s s s s s s s E",
+            "E s s s s s s s E",
+            "E s s s E s s s E",
+            "E s s s s s s s E",
+            "E s s s s s s s E",
+            "E s s s s s s s E",
+            "E E E E E E E E E"
           ],
           "house": true,
           "margin_top": 0,
@@ -186299,7 +186310,7 @@
           "everyS": 3,
           "maxS": 300
         },
-        "note": "room 7x7 at origin 6,16 (clear of the new Sims, s2394): a 5x5 block of stoves with one free tile in its middle (lot tile 9,19); every spot 1-2.5 m round it is closed by objects, none by a wall. No anchor object: the Buy tool refuses one inside the block or with a stove on its front tile (s2396, s2398)"
+        "note": "room 9x9 at origin 6,16 (clear of the new Sims, s2394): a 7x7 block of stoves with one free tile in its middle (lot tile 10,20); every spot within 3 m of it is closed by objects, none by a wall (s2400: a 5x5 block left EA's 2.5 m fallback ring open at its edge)"
       },
       {
         "cmd": "setup_sims",
@@ -186307,12 +186318,12 @@
           "sims": [
             "Ben Reachmore"
           ],
-          "x": 1191.6,
-          "z": 1182.6,
+          "x": 1190.6,
+          "z": 1181.6,
           "teleport": true,
           "autonomy": false
         },
-        "note": "Ben teleported onto the free middle tile, lot tile 9,19 of 18 Maywood Lane (world x = 1200.6 - tile x, z = 1201.6 - tile z, from the tiles build_layout reported in s2392 and s2398)",
+        "note": "Ben teleported onto the free middle tile, lot tile 10,20 of 18 Maywood Lane (world x = 1200.6 - tile x, z = 1201.6 - tile z, from the tiles build_layout reported in s2392, s2398, s2400)",
         "max": 400,
         "waitS": 4
       },
@@ -186382,12 +186393,12 @@
           "sims": [
             "Ben Reachmore"
           ],
-          "x": 1191.6,
-          "z": 1182.6,
+          "x": 1190.6,
+          "z": 1181.6,
           "teleport": true,
           "autonomy": false
         },
-        "note": "Ben teleported onto the free middle tile, lot tile 9,19 of 18 Maywood Lane (world x = 1200.6 - tile x, z = 1201.6 - tile z, from the tiles build_layout reported in s2392 and s2398)",
+        "note": "Ben teleported onto the free middle tile, lot tile 10,20 of 18 Maywood Lane (world x = 1200.6 - tile x, z = 1201.6 - tile z, from the tiles build_layout reported in s2392, s2398, s2400)",
         "max": 400,
         "waitS": 4
       },
@@ -186473,12 +186484,12 @@
           "sims": [
             "Ben Reachmore"
           ],
-          "x": 1191.6,
-          "z": 1182.6,
+          "x": 1190.6,
+          "z": 1181.6,
           "teleport": true,
           "autonomy": false
         },
-        "note": "Ben teleported onto the free middle tile, lot tile 9,19 of 18 Maywood Lane (world x = 1200.6 - tile x, z = 1201.6 - tile z, from the tiles build_layout reported in s2392 and s2398)",
+        "note": "Ben teleported onto the free middle tile, lot tile 10,20 of 18 Maywood Lane (world x = 1200.6 - tile x, z = 1201.6 - tile z, from the tiles build_layout reported in s2392, s2398, s2400)",
         "max": 400,
         "waitS": 4
       },
@@ -186564,12 +186575,12 @@
           "sims": [
             "Ben Reachmore"
           ],
-          "x": 1191.6,
-          "z": 1182.6,
+          "x": 1190.6,
+          "z": 1181.6,
           "teleport": true,
           "autonomy": false
         },
-        "note": "Ben teleported onto the free middle tile, lot tile 9,19 of 18 Maywood Lane (world x = 1200.6 - tile x, z = 1201.6 - tile z, from the tiles build_layout reported in s2392 and s2398)",
+        "note": "Ben teleported onto the free middle tile, lot tile 10,20 of 18 Maywood Lane (world x = 1200.6 - tile x, z = 1201.6 - tile z, from the tiles build_layout reported in s2392, s2398, s2400)",
         "max": 400,
         "waitS": 4
       },
@@ -186655,12 +186666,12 @@
           "sims": [
             "Ben Reachmore"
           ],
-          "x": 1191.6,
-          "z": 1182.6,
+          "x": 1190.6,
+          "z": 1181.6,
           "teleport": true,
           "autonomy": false
         },
-        "note": "Ben teleported onto the free middle tile, lot tile 9,19 of 18 Maywood Lane (world x = 1200.6 - tile x, z = 1201.6 - tile z, from the tiles build_layout reported in s2392 and s2398)",
+        "note": "Ben teleported onto the free middle tile, lot tile 10,20 of 18 Maywood Lane (world x = 1200.6 - tile x, z = 1201.6 - tile z, from the tiles build_layout reported in s2392, s2398, s2400)",
         "max": 400,
         "waitS": 4
       },
