@@ -186187,6 +186187,465 @@
     ]
   },
   {
+    "id": "reachmore-scare-force",
+    "bug": "A scare whose ring behind the target (1-2.5 m, the target's room) objects close: Sim+BaseScare.Run plans it, falls back to RouteToDynamicObjectRadius, and both fail: the scarer gives up with the route-fail balloon and tries again (docs/624 §1: Scare 93 retry episodes in 76 logs)",
+    "fix": "ts3fixes ReachAssist.cs: reachmore + reachmorehh (default off), docs/624",
+    "save": "any world with a vacant empty lot of 16 x 16 tiles (Sunset Valley new game; the household is made by the repro)",
+    "note": "UNVERIFIED (2026-12-06, built from code, never run). One firing holds the arms off, on, on, off (ABBA) on one layout: Ben boxed by a 5x5 block of small trash cans, Ada ordered to scare him from the door. The 'scare' pie label may sit in a submenu; the do_interaction steps are optional, so a missing label shows as scare cases 0 in every arm (VOID for the fix, not a FAIL).",
+    "expect": "off arms: 'reachassist: cases' and 'scare' up, would up, the routefail lines of Scare. on arms: scare up, then 'clip walks' (or 'near spots') up, snaps 0 (rings never snap); errors 0.",
+    "steps": [
+      {
+        "cmd": "make_household",
+        "args": {
+          "name": "Reachmore",
+          "empty_lot": true,
+          "sims": [
+            {
+              "key": "a",
+              "first": "Ben",
+              "last": "Reachmore",
+              "age": "YoungAdult",
+              "gender": "Male",
+              "traits": [
+                                "Loner"
+              ]
+            },
+            {
+              "key": "b",
+              "first": "Ada",
+              "last": "Reachmore",
+              "age": "YoungAdult",
+              "gender": "Female",
+              "traits": [
+                "MeanSpirited",
+                "Evil"
+              ]
+            }
+          ]
+        },
+        "waitS": 5,
+        "note": "Edit Town: two-Sim household on a vacant empty lot; Ben (first, selected) is the target and stands at X"
+      },
+      {
+        "cmd": "switch_household",
+        "args": {
+          "household": "Reachmore"
+        },
+        "waitS": 30,
+        "note": "Edit Town: Change Active Household"
+      },
+      {
+        "cmd": "clock_hour",
+        "setup": true,
+        "args": {
+          "hour": 11
+        },
+        "waitS": 1,
+        "note": "daylight"
+      },
+      {
+        "cmd": "autonomy",
+        "setup": true,
+        "args": {
+          "sim": "household",
+          "enabled": false
+        },
+        "waitS": 1,
+        "note": "nothing but the orders moves the Sim"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "speed x1 before the build"
+      },
+      {
+        "cmd": "build_layout",
+        "args": {
+          "map": [
+            "E E E E E E E",
+            "E b b b b b E",
+            "E b b b b b E",
+            "E b b X b b E",
+            "E b b b b b E",
+            "E b b b b b E",
+            "E E E E E E E"
+          ],
+          "house": true,
+          "margin_top": 0,
+          "origin": [
+            6,
+            6
+          ],
+          "roof": false,
+          "lights": 0,
+          "sim_timeout_s": 120
+        },
+        "waitS": 3,
+        "until": {
+          "cmd": "build_layout",
+          "args": {
+            "result": true
+          },
+          "all": [
+            {
+              "path": "passed",
+              "equals": true
+            }
+          ],
+          "failOn": "error",
+          "everyS": 3,
+          "maxS": 300
+        },
+        "note": "room 7x7: Ben (X) in the middle of a 5x5 block of small trash cans: every spot 1-2.5 m round him is closed by objects, none by a wall"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "reachuse2log": true,
+          "routefaillog": true
+        },
+        "note": "log lines on",
+        "waitS": 1
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "speed x1"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ReachMoreCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "note": "rules check (switch values read back)",
+        "max": 2500,
+        "waitS": 2
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "reachmore": false,
+          "reachmorehh": false
+        },
+        "note": "arm off1",
+        "waitS": 1
+      },
+      {
+        "cmd": "mem_mark",
+        "args": {
+          "tag": "reachmore-off1"
+        },
+        "note": "log marker"
+      },
+      {
+        "cmd": "setup_sims",
+        "args": {
+          "sims": [
+            "Ada Reachmore"
+          ],
+          "teleport": true,
+          "autonomy": false,
+          "near": "@type:Door"
+        },
+        "note": "queue cancelled, autonomy off, the scarer by the door (outside the ring of cans)",
+        "max": 400,
+        "waitS": 4,
+        "optional": true
+      },
+      {
+        "cmd": "do_interaction",
+        "args": {
+          "sim": "Ada Reachmore",
+          "target": "Ben Reachmore",
+          "interaction": "scare"
+        },
+        "note": "order: Scare on Ben, whose ring 1-2.5 m round him the cans close (EA's plan and its RouteToDynamicObjectRadius fallback both fail)",
+        "max": 600,
+        "waitS": 30,
+        "optional": true
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ReachMoreCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "note": "off1 at 30 s: off = scare cases up, would up; on = clip walk (or near spot) up, no snap",
+        "max": 2500,
+        "waitS": 15
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ReachMoreCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "note": "off1 at 45 s",
+        "max": 2500,
+        "waitS": 2
+      },
+      {
+        "cmd": "cancel_interactions",
+        "args": {
+          "sim": "Ada Reachmore"
+        },
+        "note": "end the scare",
+        "waitS": 3,
+        "optional": true
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "reachmore": true,
+          "reachmorehh": true
+        },
+        "note": "arm on1",
+        "waitS": 1
+      },
+      {
+        "cmd": "mem_mark",
+        "args": {
+          "tag": "reachmore-on1"
+        },
+        "note": "log marker"
+      },
+      {
+        "cmd": "setup_sims",
+        "args": {
+          "sims": [
+            "Ada Reachmore"
+          ],
+          "teleport": true,
+          "autonomy": false,
+          "near": "@type:Door"
+        },
+        "note": "queue cancelled, autonomy off, the scarer by the door (outside the ring of cans)",
+        "max": 400,
+        "waitS": 4,
+        "optional": true
+      },
+      {
+        "cmd": "do_interaction",
+        "args": {
+          "sim": "Ada Reachmore",
+          "target": "Ben Reachmore",
+          "interaction": "scare"
+        },
+        "note": "order: Scare on Ben, whose ring 1-2.5 m round him the cans close (EA's plan and its RouteToDynamicObjectRadius fallback both fail)",
+        "max": 600,
+        "waitS": 30,
+        "optional": true
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ReachMoreCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "note": "on1 at 30 s: off = scare cases up, would up; on = clip walk (or near spot) up, no snap",
+        "max": 2500,
+        "waitS": 15
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ReachMoreCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "note": "on1 at 45 s",
+        "max": 2500,
+        "waitS": 2
+      },
+      {
+        "cmd": "cancel_interactions",
+        "args": {
+          "sim": "Ada Reachmore"
+        },
+        "note": "end the scare",
+        "waitS": 3,
+        "optional": true
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "reachmore": true,
+          "reachmorehh": true
+        },
+        "note": "arm on2",
+        "waitS": 1
+      },
+      {
+        "cmd": "mem_mark",
+        "args": {
+          "tag": "reachmore-on2"
+        },
+        "note": "log marker"
+      },
+      {
+        "cmd": "setup_sims",
+        "args": {
+          "sims": [
+            "Ada Reachmore"
+          ],
+          "teleport": true,
+          "autonomy": false,
+          "near": "@type:Door"
+        },
+        "note": "queue cancelled, autonomy off, the scarer by the door (outside the ring of cans)",
+        "max": 400,
+        "waitS": 4,
+        "optional": true
+      },
+      {
+        "cmd": "do_interaction",
+        "args": {
+          "sim": "Ada Reachmore",
+          "target": "Ben Reachmore",
+          "interaction": "scare"
+        },
+        "note": "order: Scare on Ben, whose ring 1-2.5 m round him the cans close (EA's plan and its RouteToDynamicObjectRadius fallback both fail)",
+        "max": 600,
+        "waitS": 30,
+        "optional": true
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ReachMoreCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "note": "on2 at 30 s: off = scare cases up, would up; on = clip walk (or near spot) up, no snap",
+        "max": 2500,
+        "waitS": 15
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ReachMoreCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "note": "on2 at 45 s",
+        "max": 2500,
+        "waitS": 2
+      },
+      {
+        "cmd": "cancel_interactions",
+        "args": {
+          "sim": "Ada Reachmore"
+        },
+        "note": "end the scare",
+        "waitS": 3,
+        "optional": true
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "reachmore": false,
+          "reachmorehh": false
+        },
+        "note": "arm off2",
+        "waitS": 1
+      },
+      {
+        "cmd": "mem_mark",
+        "args": {
+          "tag": "reachmore-off2"
+        },
+        "note": "log marker"
+      },
+      {
+        "cmd": "setup_sims",
+        "args": {
+          "sims": [
+            "Ada Reachmore"
+          ],
+          "teleport": true,
+          "autonomy": false,
+          "near": "@type:Door"
+        },
+        "note": "queue cancelled, autonomy off, the scarer by the door (outside the ring of cans)",
+        "max": 400,
+        "waitS": 4,
+        "optional": true
+      },
+      {
+        "cmd": "do_interaction",
+        "args": {
+          "sim": "Ada Reachmore",
+          "target": "Ben Reachmore",
+          "interaction": "scare"
+        },
+        "note": "order: Scare on Ben, whose ring 1-2.5 m round him the cans close (EA's plan and its RouteToDynamicObjectRadius fallback both fail)",
+        "max": 600,
+        "waitS": 30,
+        "optional": true
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ReachMoreCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "note": "off2 at 30 s: off = scare cases up, would up; on = clip walk (or near spot) up, no snap",
+        "max": 2500,
+        "waitS": 15
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ReachMoreCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "note": "off2 at 45 s",
+        "max": 2500,
+        "waitS": 2
+      },
+      {
+        "cmd": "cancel_interactions",
+        "args": {
+          "sim": "Ada Reachmore"
+        },
+        "note": "end the scare",
+        "waitS": 3,
+        "optional": true
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "reachmore": false,
+          "reachmorehh": false
+        },
+        "note": "default off again",
+        "waitS": 1
+      }
+    ]
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",

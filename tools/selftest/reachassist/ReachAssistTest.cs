@@ -82,6 +82,25 @@ static class ReachAssistTest
         Check(ReachAssistCore.Scope(true, false, false, false) == HhSharedCore.kWould, "both off: would");
         Check(ReachAssistCore.Scope(false, false, true, true) == HhSharedCore.kExempt, "pets: humans only");
 
+        // reachmore (docs/624): rings round a Sim
+        const int Ch = ReachAssistCore.kTaskCheer, Sc = ReachAssistCore.kTaskScare;
+        Check(ReachAssistCore.Task("|ParticipateInBirthdayCelebration|Interaction`2|", "|Sim|GameObject|", true, false, No, true) == Ch, "birthday cheer round the celebrant");
+        Check(ReachAssistCore.Task("|Sim+Scare|Sim+BaseScare|Interaction`2|", "|Sim|", true, false, No, true) == Sc, "scare");
+        Check(ReachAssistCore.Task("|Sim+StaticShock|Sim+BaseScare|Interaction`2|", "|Sim|", true, false, No, true) == Sc, "static shock: a scare");
+        Check(ReachAssistCore.Task("|Sim+Scare|Sim+BaseScare|", "|Sim|", true, true, No, true) == O, "carrying a child: kept (no ring task)");
+        Check(ReachAssistCore.Task("|Sim+Scare|Sim+BaseScare|", "|Toy|", false, false, No, true) == O, "a scare at an object: not a ring");
+        Check(ReachAssistCore.Task("|SocialInteractionA|", "|Sim|", true, false, No, true) == O && ReachAssistCore.Task("|Sim+PillowFight|SocialInteractionA|", "|Sim|", true, false, No, true) == O
+            && ReachAssistCore.Task("|PutDownChild|", "|Sim|", true, true, No, false) == O, "socials, pillow fights, put-downs: not reachmore's");
+        ReachPolicy ch = ReachAssistCore.Policy(Ch), sc = ReachAssistCore.Policy(Sc);
+        Check(ch.SimRing && sc.SimRing && ch.Switch == "reachmore" && ch.HhSwitch == "reachmorehh" && sc.Switch == "reachmore", "ring policies: reachmore / reachmorehh");
+        Check(ch.SnapMax == 0f && sc.SnapMax == 0f && ReachAssistCore.Step(ch, false, false, false, 0f, false, false, true) == ReachAssistCore.kKeep, "rings never snap");
+        Check(ch.Grace && sc.Grace && ch.ClipWalk && sc.ClipWalk, "rings: the grace first, then the clip walk");
+        Check(ReachAssistCore.Step(sc, false, false, true, 3f, true, false, false) != ReachAssistCore.kClip, "a clip walk ending on a Sim: never");
+        Check(ch.MinDist == ReachAssistCore.kCheerMin && ch.Reach == ReachAssistCore.kCheerMax + 1f && sc.MinDist == ReachAssistCore.kScareMin && sc.Reach == ReachAssistCore.kScareMax,
+            "near spots: EA's ring (cheer one tile farther)");
+        Check(!ReachAssistCore.Policy(Fo).SimRing && !ReachAssistCore.Policy(ReachAssistCore.kTaskFire).SimRing, "other tasks: no Sim target");
+        Check(!ReachAssistCore.PlanKind(16, true) && !ReachAssistCore.PlanKind(18, false), "a Sim in the way or a locked door: the game's answer");
+
         // hand-over and the early answer
         Check(ReachAssistCore.HandOver(true, HhSharedCore.kGo) && !ReachAssistCore.HandOver(false, HhSharedCore.kGo) && !ReachAssistCore.HandOver(true, HhSharedCore.kExempt), "hand over only failed plans in scope");
         Check(ReachAssistCore.DropExitReason(false, true, false), "kept: the RouteFailed exit reason DoRoute added goes again");

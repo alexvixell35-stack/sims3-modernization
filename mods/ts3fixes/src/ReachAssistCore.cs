@@ -8,12 +8,14 @@ namespace Ts3Fixes
     //   Grace     wait the shared grace and plan again first (false only at portals and showers, where clipping is at once)
     //   ClipWalk  the walk through objects is allowed (walls and locked doors always count)
     //   SnapMax   0 = never snapped; otherwise at most kSnapCap metres
+    //   SimRing   the goal is a ring round a Sim (a guest's cheer, a scare): the target may be a Sim; the near spot keeps
+    //             MinDist from it, a clip walk never ends on a Sim, and the policy never snaps (SnapMax 0)
     public sealed class ReachPolicy
     {
         public int Task;
         public string Switch, HhSwitch;
         public float Reach, MinDist, SnapMax;
-        public bool Grace, ClipWalk;
+        public bool Grace, ClipWalk, SimRing;
     }
 
     // Game-independent rules of ReachAssist.cs (reachuse2 / reachuse2hh and every fix that calls ReachAssist.TryResolve),
@@ -29,7 +31,7 @@ namespace Ts3Fixes
     //   6. otherwise the game's own answer, and the case cools down (no retry loop)
     public static class ReachAssistCore
     {
-        public const int kTaskOther = 0, kTaskFire = 1, kTaskFood = 2, kTaskKitchen = 3, kTaskCarry = 4;
+        public const int kTaskOther = 0, kTaskFire = 1, kTaskFood = 2, kTaskKitchen = 3, kTaskCarry = 4, kTaskCheer = 5, kTaskScare = 6;
         public const int kKeep = 0, kGrace = 1, kRepair = 2, kClip = 3, kNear = 4, kSnap = 5;
         public const float kClipMax = 6f, kMaxDy = 1f, kSnapCap = 2f;
 
@@ -44,10 +46,16 @@ namespace Ts3Fixes
             {
                 case kTaskFire: p.Switch = "fireclip"; p.HhSwitch = "fireclip" + "hh"; p.Reach = 4f; p.MinDist = 0.5f; p.SnapMax = 1.5f; break;
                 case kTaskFood: case kTaskKitchen: case kTaskCarry: p.Switch = "reachuse2"; p.HhSwitch = "reachuse2" + "hh"; p.Reach = 1.5f; p.SnapMax = 1.5f; break;
+                // rings round a Sim (docs/624): EA's own ring, without its room and angle limits, plus one tile for the cheer
+                case kTaskCheer: p.Switch = "reachmore"; p.HhSwitch = "reachmore" + "hh"; p.SimRing = true; p.MinDist = kCheerMin; p.Reach = kCheerMax + 1f; p.SnapMax = 0f; break;
+                case kTaskScare: p.Switch = "reachmore"; p.HhSwitch = "reachmore" + "hh"; p.SimRing = true; p.MinDist = kScareMin; p.Reach = kScareMax; p.SnapMax = 0f; break;
                 default: p.Reach = 1.5f; p.SnapMax = 0f; break;
             }
             return p;
         }
+
+        // EA's rings (AgingManager.kCheerForBirthdayMin/MaxDistanceToCheer, Sim+BaseScare.kMin/MaxRouteRadius)
+        public const float kCheerMin = 2f, kCheerMax = 3.5f, kScareMin = 1f, kScareMax = 2.5f;
 
         // slot routes (blockeduse's steps) may snap a little farther: the Sim walked up to the object's room first
         public const float kSnapSlot = 2f;
@@ -69,12 +77,21 @@ namespace Ts3Fixes
         static readonly string[] kCarryActs = { "PutAway", "PutDownHeldObject", "PutBookDown", "Dispose", "EmptyTrash", "TakeOutTrash", "CleanUp", "Recycle", "ThrowAway" };
         // never through reachuse2: fire (its own policy, fireclip), toys and play
         static readonly string[] kNever = { "Extinguish", "|Fire|", "Toy", "Play" };
+        // reachmore's rings round a Sim (docs/624): a guest's cheer for a birthday, a scare (and its static-shock subclass)
+        static readonly string[] kCheerActs = { "|ParticipateInBirthdayCelebration|" };
+        static readonly string[] kScareActs = { "+BaseScare|" };
 
         // reachuse2's task of a running interaction whose route failed. carrying: the Sim holds something; reachKind:
         // reachuse's kind (ReachUseCore.Kind); atTarget: the route goes to the interaction's own target (spot or own slots).
         public static int Task(string ia, string target, bool targetIsSim, bool carrying, int reachKind, bool atTarget)
         {
-            if (ia == null || ia.Length == 0 || targetIsSim) return kTaskOther;
+            if (ia == null || ia.Length == 0) return kTaskOther;
+            if (targetIsSim && !carrying)
+            {
+                if (HasAny(ia, kCheerActs)) return kTaskCheer;
+                if (HasAny(ia, kScareActs)) return kTaskScare;
+            }
+            if (targetIsSim) return kTaskOther;
             if (HasAny(ia, kNever) || HasAny(target, kNever)) return kTaskOther;
             if (reachKind != ReachUseCore.kNoKind && atTarget) return kTaskOther;  // reachuse's own case
             if (HasAny(ia, kFoodActs)) return kTaskFood;

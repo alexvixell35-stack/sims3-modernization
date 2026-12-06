@@ -21,6 +21,11 @@ namespace Ts3Fixes
     //     hook (BlockedUse.cs). Slot routes: blockeduse's own steps (walk up, clip, snap) with this order and limits: the
     //     grace first, the snap at most kSnapSlot (BuCase.Assist).
     //   fireclip (its own branch): Fire.PlanRouteToExtinguish's failed plan, policy kTaskFire.
+    //   reachmore / reachmorehh (docs/624): rings round a Sim, point routes through RouteReach2 as reachuse2's: a guest's
+    //     cheer at a birthday (ParticipateInBirthdayCelebration, 2-3.5 m from the celebrant in the celebrant's room) and a
+    //     scare (Sim+BaseScare: 1-2.5 m behind the target in its room, then EA's own RouteToDynamicObjectRadius). Policies
+    //     kTaskCheer / kTaskScare: the grace, the goal repair, the clip walk (never ending on a Sim), the near spot without
+    //     EA's room and angle limits (cheer one tile farther), never a snap. A Sim as blocker keeps the game's answer.
     //
     // [verified, route-failure logs: tools/static/route-reach + the routefail lines of 1,676 distinct ts3native logs] After
     // the chores reachuse and blockeduse cover, the household tasks whose walk fails most often (no Sim as blocker, a locked
@@ -34,7 +39,7 @@ namespace Ts3Fixes
     // fridge; fridgeshare's FrsRouteSlot (FridgeShare.cs) copied that early answer. With reachuse2 on (and the Sim in scope)
     // the failed plan goes on to DoRoute (RaWalk); a case the steps keep gets the game's early answer back.
     //
-    // Never: a Sim as target, a locked door (no plan passes walls or portals the planner refuses), a snap into a room the
+    // Never: a Sim as target (except a SimRing policy, which only walks to a ring round it), a locked door (no plan passes walls or portals the planner refuses), a snap into a room the
     // player locked against the Sim, across a wall, to another level or lot. The Sim keeps its object and its order: nothing
     // is redirected. Humans only. Off = compare mode: counted, nothing done. reachuse2log writes one line per act. A kept case
     // cools down kRaCooldownMinutes. Counters 8000-8019. Check: ReachUse2Check.
@@ -43,6 +48,8 @@ namespace Ts3Fixes
         const int kRaCases = 8000, kRaWould = 8001, kRaExempt = 8002, kRaGrace = 8003, kRaRepair = 8004, kRaClip = 8005, kRaNear = 8006,
             kRaSnap = 8007, kRaSnapUnseen = 8008, kRaKept = 8009, kRaCooling = 8010, kRaStopped = 8011, kRaHandOver = 8012, kRaHandKept = 8013,
             kRaErrors = 8014, kRaFire = 8015, kRaFood = 8016, kRaKitchen = 8017, kRaCarry = 8018, kRaSlot = 8019;
+        // reachmore (docs/624): 8020-8039 reserved; cases per ring task, of them with a Sim as blocker (the game's answer)
+        const int kRaCheer = 8020, kRaScare = 8021, kRaRingSim = 8022;
         const float kRaCooldownMinutes = 30f;
         const int kRaMaxCool = 256;
 
@@ -110,13 +117,15 @@ namespace Ts3Fixes
                 case ReachAssistCore.kTaskFood: c[kRaFood]++; break;
                 case ReachAssistCore.kTaskKitchen: c[kRaKitchen]++; break;
                 case ReachAssistCore.kTaskCarry: c[kRaCarry]++; break;
+                case ReachAssistCore.kTaskCheer: c[kRaCheer]++; break;
+                case ReachAssistCore.kTaskScare: c[kRaScare]++; break;
             }
         }
 
         static string RaTaskName(int task)
         {
             return task == ReachAssistCore.kTaskFire ? "fire" : task == ReachAssistCore.kTaskFood ? "food" : task == ReachAssistCore.kTaskKitchen ? "kitchen"
-                : task == ReachAssistCore.kTaskCarry ? "carry" : "other";
+                : task == ReachAssistCore.kTaskCarry ? "carry" : task == ReachAssistCore.kTaskCheer ? "cheer" : task == ReachAssistCore.kTaskScare ? "scare" : "other";
         }
 
         static string RaStepName(int step)
@@ -212,13 +221,15 @@ namespace Ts3Fixes
             res.Policy = p;
             if (sim == null || sim.HasBeenDestroyed || sim.SimDescription == null || failed == null || p == null) { res.Why = "no Sim or route"; return res; }
             RoutePlanResult saved = failed.PlanResult;
+            if (!BuValid(goal) && p.SimRing && target != null) goal = p.Task == ReachAssistCore.kTaskCheer && target.Parent != null ? target.Parent.Position : target.Position;  // the ring's centre, as EA plans it
             if (!BuValid(goal)) goal = failed.GetApproximateOriginalDestination();
             if (!BuValid(goal) && target != null) goal = target.Position;
             res.Goal = goal;
             res.Head = BuWho(sim) + " " + sim.FullName + ", " + (ia != null ? ia.GetType().Name : "?") + " -> " + (target != null ? target.GetType().Name : "?") + " at "
                 + BuAt(goal) + " (" + RaTaskName(p.Task) + ", " + saved.mType + ")";
             bool blockerSim = saved.mBlockerType == RouteBlockerType.Sim || (saved.mBlockerObjectId != 0 && GameObject.GetObject(new ObjectGuid(saved.mBlockerObjectId)) is Sim);
-            if (!BuValid(goal) || target is Sim || !BuSimOk(sim) || !ReachAssistCore.PlanKind((int)saved.mType, blockerSim)) { res.Why = "not a closed spot"; return res; }
+            if (p.SimRing && blockerSim && ReachAssistCore.PlanKind((int)saved.mType, false)) PatchCounters()[kRaRingSim]++;
+            if (!BuValid(goal) || (target is Sim && !p.SimRing) || !BuSimOk(sim) || !ReachAssistCore.PlanKind((int)saved.mType, blockerSim)) { res.Why = "not a closed spot"; return res; }
             int[] c = PatchCounters();
             c[kRaCases]++;
             RaCountTask(p.Task);
@@ -483,7 +494,8 @@ namespace Ts3Fixes
             string sites = "";
             for (int i = 0; i < sRaSiteErrors.Length; i++)
                 if (sRaSiteErrors[i] > 0) sites += (sites.Length > 0 ? ", " : "") + kRaSites[i] + " " + sRaSiteErrors[i];
-            return "reachassist: cases " + c[kRaCases] + " (fire " + c[kRaFire] + ", food " + c[kRaFood] + ", kitchen " + c[kRaKitchen] + ", carry " + c[kRaCarry] + "; slot routes " + c[kRaSlot]
+            return "reachassist: cases " + c[kRaCases] + " (fire " + c[kRaFire] + ", food " + c[kRaFood] + ", kitchen " + c[kRaKitchen] + ", carry " + c[kRaCarry] + ", cheer " + c[kRaCheer]
+                + ", scare " + c[kRaScare] + " (a Sim in the way, kept " + c[kRaRingSim] + "); slot routes " + c[kRaSlot]
                 + "); on: walked after the grace " + c[kRaGrace] + ", goal repaired " + c[kRaRepair] + ", clip walks " + c[kRaClip] + ", near spots " + c[kRaNear]
                 + ", snaps faded " + c[kRaSnap] + ", snaps unseen " + c[kRaSnapUnseen] + "; kept " + c[kRaKept] + ", walk stopped " + c[kRaStopped] + ", cooling " + c[kRaCooling]
                 + "; hand-overs " + c[kRaHandOver] + " (kept, early answer back " + c[kRaHandKept] + "); exempt " + c[kRaExempt] + "; off: would " + c[kRaWould]
@@ -520,6 +532,35 @@ namespace Ts3Fixes
             return "reachuse2 check (switch " + (on ? "on" : "off") + ", household " + (hh ? "on" : "off") + "): a kitchen, food or carry task whose spot objects close is done through them=" + fixedNow
                 + "; control: fire, a child, reachuse's own case, object use kept=" + ctlTask + ", locked door, a Sim in the way, long clip, snap across a wall, into a locked room or past 2 m kept=" + ctlStep
                 + ", scope per switch (household needs the base switch)=" + ctlScope + "; controls ok=" + controls + "; verdict: " + GlVerdict(on && hh, fixedNow, controls, sBuMissing.Length == 0 && sRaMissing.Length == 0)
+                + "; " + RaCounters();
+        }
+
+        // ReachMoreCheck run: the ring rules with controls (read-only). Bug case: a guest whose ring round the birthday Sim
+        // objects close, or a scarer whose spot behind the target is closed, gives up with the route-fail balloon; with
+        // reachmore + reachmorehh the walk goes through the objects (or to the nearest place on the ring), never onto a Sim.
+        public static object ReachMoreCheck(string what)
+        {
+            if (what == "result") return RaCounters();
+            if (what != "run") return "reachmore <run|result>";
+            bool on = ShortcutOn("reachmore"), hh = ShortcutOn("reachmorehh");
+            const int O = ReachAssistCore.kTaskOther;
+            ReachPolicy cheer = ReachAssistCore.Policy(ReachAssistCore.kTaskCheer), scare = ReachAssistCore.Policy(ReachAssistCore.kTaskScare);
+            bool tasks = ReachAssistCore.Task("|ParticipateInBirthdayCelebration|Interaction`2|", "|Sim|", true, false, ReachUseCore.kNoKind, true) == ReachAssistCore.kTaskCheer
+                && ReachAssistCore.Task("|Sim+Scare|Sim+BaseScare|Interaction`2|", "|Sim|", true, false, ReachUseCore.kNoKind, true) == ReachAssistCore.kTaskScare;
+            bool steps = ReachAssistCore.Step(cheer, false, false, true, 3f, false, false, false) == ReachAssistCore.kClip
+                && ReachAssistCore.Step(scare, false, false, false, 0f, false, true, false) == ReachAssistCore.kNear && cheer.SimRing && scare.SimRing;
+            bool scope = ReachAssistCore.Scope(true, true, on, hh) == HhSharedCore.kGo;
+            bool fixedNow = tasks && steps && scope;
+            bool ctlTask = ReachAssistCore.Task("|SocialInteractionA|", "|Sim|", true, false, ReachUseCore.kNoKind, true) == O
+                && ReachAssistCore.Task("|Sim+Scare|Sim+BaseScare|", "|Sim|", true, true, ReachUseCore.kNoKind, true) == O
+                && ReachAssistCore.Task("|PutDownChild|", "|Sim|", true, true, ReachUseCore.kNoKind, false) == O;
+            bool ctlStep = ReachAssistCore.Step(cheer, false, false, false, 0f, false, false, true) == ReachAssistCore.kKeep
+                && ReachAssistCore.Step(scare, false, false, true, 3f, true, false, false) != ReachAssistCore.kClip && !ReachAssistCore.PlanKind(16, true) && !ReachAssistCore.PlanKind(18, false);
+            bool ctlScope = ReachAssistCore.Scope(true, true, false, true) == HhSharedCore.kWould && ReachAssistCore.Scope(true, true, true, false) == HhSharedCore.kExempt;
+            bool controls = ctlTask && ctlStep && ctlScope;
+            return "reachmore check (switch " + (on ? "on" : "off") + ", household " + (hh ? "on" : "off") + "): a cheer or scare ring that objects close is walked through them or to its nearest place=" + fixedNow
+                + "; control: socials, a carried child, put-downs kept=" + ctlTask + ", no snap, no clip walk ending on a Sim, a Sim in the way or a locked door kept=" + ctlStep
+                + ", scope per switch (household needs the base switch)=" + ctlScope + "; controls ok=" + controls + "; verdict: " + GlVerdict(on && hh, fixedNow, controls, sBuMissing.Length == 0)
                 + "; " + RaCounters();
         }
     }
