@@ -190161,12 +190161,122 @@
     "id": "reachprop-fire",
     "bug": "A small burning room (the smallest bedroom, every tile on fire, the tile beyond its door too): Fire.PlanRouteToExtinguish's goals lie only in the tile's room and are all covered (NoDestinationSpecified); fireclip's own places counted the open door as a wall (World.WallExistsBetweenPoints counts the door) and tried the planner's one nearest place, so the firefighter gave up ('no place in reach', s2702: gave up 2 of 3 cases)",
     "fix": "ts3fixes FireReach.cs / ReachDoor.cs: fireclip through ReachAssist (kTaskFire, NearFirst, doorway places from the door's routing slots, no ray across the door, a locked door stays a wall); reachdoor / reachprop for the older fixes and EA's come-and-see (default off), docs/642",
-    "save": "any world with an active household on a home lot with a bedroom",
+    "save": "any world with a vacant empty lot of 16 x 16 tiles (Sunset Valley new game; the household is made by the repro)",
     "switches": [],
-    "note": "Case check (docs/642): EA's every fallback for a put-out stays in the tile's room: Fire.PlanRouteToExtinguish plans 0.5-2.5 m in the tile's room with footprints checked, then 0-2.5 m in the room with that tile ignored; ExtinguishBase.RemoveFire tries every tile that way; ReactToFire.PlanToNearestFire 1.5-3 m then 0-3 m in the tile's room; FirefighterSituation.RouteCloseToFire a ring in the room. The smallest bedroom with every tile burning (pick smallest, max 34 > its tiles, but the lot's 10-fire cap: doorway tiles first, then round the bed) leaves no goal in the room: every plan fails with no destination (s2702: fireclip cases 3, gave up 2). Off arms: fireclip would > 0. On arms: places through the door (ReachPropCheck 'from a doorway' > 0), put out after a fallback. Package built --on kFireClip,kFireClipHh (the RemoveFire hook goes in from ApplyTuned only then). Arms off, on, on, off.",
+    "note": "Case check (docs/642): EA's every fallback for a put-out stays in the tile's room: Fire.PlanRouteToExtinguish plans 0.5-2.5 m in the tile's room with footprints checked, then 0-2.5 m in the room with that tile ignored; ExtinguishBase.RemoveFire tries every tile that way; ReactToFire.PlanToNearestFire 1.5-3 m then 0-3 m in the tile's room; FirefighterSituation.RouteCloseToFire a ring in the room. A 2x2 room with all 4 tiles burning (and the toilet on one): every goal in the room is another burning tile's or the toilet's, and the second plan's own tile is reached only through the doorway, whose inside tile and the tile beyond the door (doors: true) burn: no plan in the room succeeds. The only places in EA's reach (2.5 m + 0.25) are outside, through the door (1-2.25 m out past the burning tile beyond it). s2420 VOID for this case: pick smallest on the save's household lot took a 26-tile bedroom where the 10-fire lot cap left free tiles and Sims put every fire out normally (cases 0 in all arms). Package built --on kFireClip,kFireClipHh. Arms off, on, on, off.",
     "expect": "off: FireClipCheck 'would' > 0. on: ReachPropCheck 'fireclip through ReachAssist' > 0 and 'from a doorway' > 0, FireClipCheck 'normal place' > 0, 'put out after' > 0; errors 0, snaps 0.",
     "steps": [
       {
+        "cmd": "make_household",
+        "args": {
+          "name": "Reachprop",
+          "empty_lot": true,
+          "sims": [
+            {
+              "key": "a",
+              "first": "Ben",
+              "last": "Reachprop",
+              "age": "YoungAdult",
+              "gender": "Male",
+              "traits": [
+                "Brave"
+              ]
+            },
+            {
+              "key": "b",
+              "first": "Ada",
+              "last": "Reachprop",
+              "age": "YoungAdult",
+              "gender": "Female",
+              "traits": [
+                "Brave"
+              ]
+            }
+          ]
+        },
+        "waitS": 5,
+        "note": "Edit Town: two-Sim household on a vacant empty lot"
+      },
+      {
+        "cmd": "switch_household",
+        "args": {
+          "household": "Reachprop"
+        },
+        "waitS": 30,
+        "note": "Edit Town: Change Active Household"
+      },
+      {
+        "cmd": "clock_hour",
+        "setup": true,
+        "args": {
+          "hour": 11
+        },
+        "waitS": 1,
+        "note": "daylight"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "speed x1 before the build"
+      },
+      {
+        "cmd": "household_funds",
+        "args": {
+          "household": "Reachprop",
+          "set": 20000
+        },
+        "note": "funds for the walls, the door and the toilet",
+        "waitS": 1
+      },
+      {
+        "cmd": "build_layout",
+        "args": {
+          "map": [
+            "t E",
+            "E E"
+          ],
+          "house": true,
+          "margin_top": 0,
+          "origin": [
+            6,
+            20
+          ],
+          "roof": false,
+          "lights": 0,
+          "sim_timeout_s": 120,
+          "margin": 0
+        },
+        "waitS": 3,
+        "until": {
+          "cmd": "build_layout",
+          "args": {
+            "result": true
+          },
+          "all": [
+            {
+              "path": "passed",
+              "equals": true
+            }
+          ],
+          "failOn": "error",
+          "everyS": 3,
+          "maxS": 300
+        },
+        "note": "a 2x2 house (margin 0, its door on the +z wall) at lot tile 6,20 (the s2418 closet's spot): one room of 4 tiles, a toilet in one corner facing in (start_room_fire's anchor: no bed, the first indoor object's room)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "reachuse2log": true,
+          "routefaillog": true
+        },
+        "note": "log lines on",
+        "waitS": 1
+      },
+      {
         "cmd": "patches",
         "args": {
           "fireclip": false,
@@ -190178,14 +190288,6 @@
         },
         "waitS": 1,
         "note": "off"
-      },
-      {
-        "cmd": "sim_go_home",
-        "args": {
-          "sim": "active"
-        },
-        "waitS": 20,
-        "optional": true
       },
       {
         "cmd": "start_room_fire",
@@ -190222,11 +190324,10 @@
           "call": true,
           "force": true,
           "doors": true,
-          "outside": true,
-          "pick": "smallest"
+          "outside": true
         },
         "waitS": 5,
-        "note": "the smallest bedroom fully on fire (doorway tiles and the tile beyond each door too), fire department called"
+        "note": "every tile of the 2x2 room on fire (toilet tile forced) and the tile beyond its door; household Sims by the mailbox; fire department called"
       },
       {
         "cmd": "set_speed",
@@ -190290,14 +190391,6 @@
         "note": "on"
       },
       {
-        "cmd": "sim_go_home",
-        "args": {
-          "sim": "active"
-        },
-        "waitS": 20,
-        "optional": true
-      },
-      {
         "cmd": "start_room_fire",
         "args": {
           "clear": true
@@ -190332,11 +190425,10 @@
           "call": true,
           "force": true,
           "doors": true,
-          "outside": true,
-          "pick": "smallest"
+          "outside": true
         },
         "waitS": 5,
-        "note": "the smallest bedroom fully on fire (doorway tiles and the tile beyond each door too), fire department called"
+        "note": "every tile of the 2x2 room on fire (toilet tile forced) and the tile beyond its door; household Sims by the mailbox; fire department called"
       },
       {
         "cmd": "set_speed",
@@ -190400,14 +190492,6 @@
         "note": "on"
       },
       {
-        "cmd": "sim_go_home",
-        "args": {
-          "sim": "active"
-        },
-        "waitS": 20,
-        "optional": true
-      },
-      {
         "cmd": "start_room_fire",
         "args": {
           "clear": true
@@ -190442,11 +190526,10 @@
           "call": true,
           "force": true,
           "doors": true,
-          "outside": true,
-          "pick": "smallest"
+          "outside": true
         },
         "waitS": 5,
-        "note": "the smallest bedroom fully on fire (doorway tiles and the tile beyond each door too), fire department called"
+        "note": "every tile of the 2x2 room on fire (toilet tile forced) and the tile beyond its door; household Sims by the mailbox; fire department called"
       },
       {
         "cmd": "set_speed",
@@ -190510,14 +190593,6 @@
         "note": "off"
       },
       {
-        "cmd": "sim_go_home",
-        "args": {
-          "sim": "active"
-        },
-        "waitS": 20,
-        "optional": true
-      },
-      {
         "cmd": "start_room_fire",
         "args": {
           "clear": true
@@ -190552,11 +190627,10 @@
           "call": true,
           "force": true,
           "doors": true,
-          "outside": true,
-          "pick": "smallest"
+          "outside": true
         },
         "waitS": 5,
-        "note": "the smallest bedroom fully on fire (doorway tiles and the tile beyond each door too), fire department called"
+        "note": "every tile of the 2x2 room on fire (toilet tile forced) and the tile beyond its door; household Sims by the mailbox; fire department called"
       },
       {
         "cmd": "set_speed",
