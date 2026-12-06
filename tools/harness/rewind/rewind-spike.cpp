@@ -221,6 +221,9 @@ struct Sess {
   // threads made after the current state's snapshot that another held snapshot has: kept suspended (one suspension of
   // ours past the thaw) with their TEBs and stacks, so that snapshot's rewind finds them; left out of new snapshots
   std::map<DWORD, HANDLE> stash;
+  // per kept thread: the handles it waits on, as our duplicates of their objects when it was kept. The rewind that keeps it
+  // closes the handles made after its snapshot; the rewind that brings it back checks the snapshot's handle is that object
+  std::map<DWORD, std::map<DWORD, HANDLE>> keptWaits;
   bool bridge = false;                           // the cooperation block comes from a renderer bridge client (docs/270 §12)
   std::map<DWORD, std::string> stubs;            // 32-bit syscall stub address -> export name
   std::map<ULONG, std::wstring> kinds;           // object type index -> name
@@ -1441,7 +1444,7 @@ struct Plan {
   std::vector<std::pair<const TS*, const Th*>> alert;            // in an ntdll alert wait at another depth: snapshot context, then alerted
   int deadRegs = 0;                                              // left although callee-saved registers differ (dead at the return site)
   std::vector<const Th*> reap;
-  std::vector<std::pair<const Th*, ULONG64>> stash;  // made after the snapshot, held by another snapshot: kept suspended (Sess::stash); its TEB
+  std::vector<std::pair<const Th*, const TS*>> stash;  // made after the snapshot, held by another snapshot: kept suspended (Sess::stash)
   Keep keep;                     // their stacks and TEB pages: not freed or decommitted, shown as before by verify
   std::vector<ULONG_PTR> closeHandles, unmap, freeAllocs;
   std::vector<const HRec*> reinsert;
@@ -1553,6 +1556,21 @@ static bool sameWait(Sess& S, const TS& o, const TS& n, std::string& diff, std::
   }
   return diff.empty();
 }
+// The handles a thread in a kernel wait names now (its syscall arguments), read as sameWait reads them.
+static std::vector<DWORD> waitedHandles(HANDLE p, const TS& t) {
+  std::vector<DWORD> hs;
+  const WaitShape* w = nullptr;
+  for (auto& x : waitShapes) if (t.kernel && t.name == x.name) w = &x;
+  if (!w) return hs;
+  auto arg = [&](int k) { return t.sig[6 + k]; };
+  if (w->handle && arg(w->handle) && arg(w->handle) < 0xFFFFFFF0) hs.push_back(arg(w->handle));
+  if (w->array) {
+    std::vector<DWORD> is(std::min<DWORD>(arg(w->count), 64));
+    if (!is.empty()) ReadProcessMemory(p, (void*)(ULONG_PTR)arg(w->array), is.data(), is.size() * 4, nullptr);
+    for (DWORD h : is) if (h && h < 0xFFFFFFF0) hs.push_back(h);
+  }
+  return hs;
+}
 // A thread in NtWaitForAlertByThreadId at the snapshot and again now, but at another depth (another lock or address).
 // Every user of that call is ntdll's own wait-on-address, SRW lock and condition variable code, built to take a
 // spurious return: it re-checks its condition and waits again. The rewind gives the thread its snapshot context at the
@@ -1585,6 +1603,15 @@ static std::string callers(Sess& S, const TS& o) {
     if (call) out += fmt("%s%s+%lx", found++ ? ", " : ", called from ", mod.c_str(), (unsigned long)(d - v->base));
   }
   return out;
+}
+// A kept thread is no longer kept (ended, back in its snapshot, or the session ends): our handles to it and to what it waits on go.
+static bool unkeep(Sess& S, DWORD tid) {
+  auto it = S.stash.find(tid);
+  if (it == S.stash.end()) return false;
+  CloseHandle(it->second); S.stash.erase(it);
+  for (auto& [h, o] : S.keptWaits[tid]) CloseHandle(o);
+  S.keptWaits.erase(tid);
+  return true;
 }
 // Another held snapshot (not the one the rewind goes to) has this thread.
 static bool heldElsewhere(const Sess& S, DWORD tid) {
@@ -1688,7 +1715,7 @@ static void planThreads(Sess& S, Result& r, Plan& pl, std::vector<TS>& now) {
     // a thread another held snapshot has (made between the two): ending it would refuse that snapshot's rewind for good
     // (12-06 game run 3: five Apex workers made between a and b, ended by the rewind to a, refused the rewind to b). Kept
     // suspended in its wait with its TEB and stacks instead; the memory of state a does not know it (docs/270 §49)
-    if ((idleWorker || waiting) && !ownsMutex && heldElsewhere(S, n.tid)) { pl.stash.push_back({&S.frozen[i], n.teb}); threadAllocs(S.p, n, pl.keep); continue; }
+    if ((idleWorker || waiting) && !ownsMutex && heldElsewhere(S, n.tid)) { pl.stash.push_back({&S.frozen[i], &n}); threadAllocs(S.p, n, pl.keep); continue; }
     if ((idleWorker || waiting) && !ownsMutex && S.o.reapWorkers) pl.reap.push_back(&S.frozen[i]);
     else if (idleWorker && !ownsMutex) r.refuse(fmt("thread %lu is a pool worker made after the snapshot (--reap-workers ends idle ones)", n.tid));
     else if (waiting && !ownsMutex) r.refuse(fmt("thread %lu (start %s, %s) was made after the snapshot (--reap-workers ends threads in a wait)", n.tid, where.c_str(), describe(n).c_str()));
@@ -1787,9 +1814,20 @@ static void planRest(Sess& S, Result& r, Plan& pl, const std::vector<Reg>& now) 
     if (why.empty()) pl.reinsert.push_back(&h);
     else r.refuse(fmt("handle %zx (%s) was closed or replaced after the snapshot and would not come back as the snapshot's object: %s", (size_t)h.value, handleWhat(h).c_str(), why.c_str()));
   }
+  std::map<ULONG_PTR, const HRec*> back;  // snapshot handles this rewind puts back
+  for (auto* h : pl.reinsert) back[h->value] = h;
   for (auto& [o, hs] : pl.waitOn)
-    for (DWORD h : hs)
-      if (!kept.count(h)) r.refuse(fmt("thread %lu %s in %s on handle %lx, which is no longer the snapshot's object", o->tid, o->parked ? "is parked" : "waits", o->name.c_str(), h));
+    for (DWORD h : hs) {
+      if (kept.count(h)) continue;
+      // a kept thread (49.2) still waits on the object its handle named when it was kept; the rewind that kept it closed the
+      // handle. Fine when this rewind puts the snapshot's handle back and that handle is the same object
+      HANDLE was = nullptr;
+      if (auto k = S.keptWaits.find(o->tid); k != S.keptWaits.end())
+        if (auto w = k->second.find(h); w != k->second.end()) was = w->second;
+      auto b = back.find(h);
+      if (was && b != back.end() && b->second->pin && CompareObjectHandles_ && CompareObjectHandles_(was, b->second->pin)) { r.add("keptWaitsBack", 1); continue; }
+      r.refuse(fmt("thread %lu %s in %s on handle %lx, which is no longer the snapshot's object", o->tid, o->parked ? "is parked" : "waits", o->name.c_str(), h));
+    }
   for (auto& [v, e] : cur) {
     if (kept.count(v)) continue;
     if (e.attrs & 1) r.refuse(fmt("handle %zx (%s) made after the snapshot is protected from close (window-system state of a thread)", (size_t)v, newHandleWhat(S, e).c_str()));
@@ -2202,9 +2240,10 @@ static Result rewind(Sess& S, bool planOnly, uint32_t runTicks = 0) {
   std::string err;
   for (auto* th : pl.reap) {
     if (!TerminateThread(th->h, 0) || WaitForSingleObject(th->h, 3000) != WAIT_OBJECT_0) { dirty(S, r, fmt("cannot end pool worker %lu", th->tid)); return r; }
-    if (auto it = S.stash.find(th->tid); it != S.stash.end()) { CloseHandle(it->second); S.stash.erase(it); }  // no held snapshot has it any more
+    unkeep(S, th->tid);  // no held snapshot has it any more
   }
-  for (auto& [th, teb] : pl.stash) {  // one suspension of ours past the thaw, until the rewind to a snapshot that has it
+  for (auto& [th, ts] : pl.stash) {  // one suspension of ours past the thaw, until the rewind to a snapshot that has it
+    const ULONG64 teb = ts->teb;
     // its TLS vectors are heap blocks of the state it leaves: a DLL with static TLS loaded in the restored state makes the
     // kernel swap every thread's vector (ProcessTlsInformation) and ntdll frees the old one in a heap that never had it (game
     // run 4, 12-06: LdrpHandleTlsData -> RtlFreeHeap AV at the probe's re-attach after the rewind to a). Zero = no vector yet,
@@ -2221,6 +2260,10 @@ static Result rewind(Sess& S, bool planOnly, uint32_t runTicks = 0) {
       dirty(S, r, fmt("cannot keep thread %lu suspended for another snapshot", th->tid)); return r;
     }
     S.stash[th->tid] = d;
+    for (DWORD h : waitedHandles(S.p, *ts)) {  // before the handles made after the snapshot are closed below
+      HANDLE o = nullptr;
+      if (DuplicateHandle(S.p, (HANDLE)(ULONG_PTR)h, GetCurrentProcess(), &o, 0, FALSE, DUPLICATE_SAME_ACCESS)) S.keptWaits[th->tid][h] = o;
+    }
   }
   for (ULONG_PTR v : pl.closeHandles) if (!closeIn(S.p, v)) { dirty(S, r, fmt("cannot close handle %zx: error %lu", (size_t)v, GetLastError())); return r; }
   for (auto* h : pl.reinsert) {  // disk files recorded by name (docs/270 §43): reopened now that the target's later handles are closed
@@ -2300,7 +2343,7 @@ static Result rewind(Sess& S, bool planOnly, uint32_t runTicks = 0) {
   if (!verify(S, r, pl, err)) { dirty(S, r, err); return r; }
   lap("verify");
   // kept threads this snapshot has: the suspend-count step above already took our suspension back (snapshot count 0, live 1)
-  for (auto& o : s.threads) if (auto it = S.stash.find(o.tid); it != S.stash.end()) { CloseHandle(it->second); S.stash.erase(it); r.add("threadsBack", 1); }
+  for (auto& o : s.threads) if (unkeep(S, o.tid)) r.add("threadsBack", 1);
   // after the check: the few words that must differ from the snapshot
   for (auto& [o, th] : pl.late) {  // a thread in a short Sleep takes the snapshot context when the Sleep returns (WOW64 keeps it in memory until then)
     WOW64_CONTEXT c = o->ctx, got{};
@@ -2363,8 +2406,8 @@ static void freeAll(Sess& S) {
   S.shelf.clear();
   dropSnap(S, S.s);
   // threads kept for snapshots that are gone now: the state the target runs in does not know them
-  for (auto& [tid, h] : S.stash) { TerminateThread(h, 0); WaitForSingleObject(h, 3000); CloseHandle(h); }
-  S.stash.clear();
+  for (auto& [tid, h] : S.stash) { TerminateThread(h, 0); WaitForSingleObject(h, 3000); }
+  while (!S.stash.empty()) unkeep(S, S.stash.begin()->first);
   for (auto it = S.poolKeep.rbegin(); it != S.poolKeep.rend(); ++it) { poolSetMin(it->first, it->second); CloseHandle(it->first); }
   S.poolKeep.clear();
 }

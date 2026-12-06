@@ -42,6 +42,7 @@ enum ToyCmd : uint32_t {
   C_ICON_NEW, C_ICON_DEL,  // an icon: a USER object plus GDI bitmaps the handle table does not name as ours (docs/270 §47)
   C_BRIDGE_V2,             // act as a bridge client of block version 2: one server state per slot (docs/270 §49)
   C_LOAD_TLS,              // load rewind-tls.dll (static TLS): ntdll gives every thread a new TLS vector (docs/270 §49.2)
+  C_THREAD_WAIT_NEW,       // a new thread that makes an event and waits on it: a kept thread's handle (docs/270 §49.2)
 };
 enum ToyBad : uint32_t {  // bits of ToyState.bad
   B_INV = 1, B_BLK = 2, B_ALLOC = 4, B_VIEW_A = 8, B_VIEW_B = 0x10, B_FILE = 0x20, B_RO = 0x40, B_CODE = 0x80, B_TP = 0x100,

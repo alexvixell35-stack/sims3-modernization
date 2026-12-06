@@ -2280,6 +2280,10 @@ server's D3D9 objects stay at the newer state.
     49.6). A thread with no vector is skipped. The rewind to a snapshot that has the thread restores its TEB from that copy.
     Other per-thread heap blocks (FLS data, the activation context stack) are reached only from the thread itself or from lists in
     the restored memory, which do not name it [inferred].
+  - **Its wait handles.** A kept thread usually waits on a handle made after the snapshot the rewind goes to, and that rewind
+    closes it. The thread still waits on the object, because a kernel wait holds it. At the rewind that keeps it, the tool keeps a
+    duplicate of each object it waits on (`Sess::keptWaits`). The rewind that brings it back leaves it in its wait only when
+    that snapshot's handle is put back and is the same object (`keptWaitsBack`); otherwise it refuses as before.
 - Results carry `held`, `heldMB`, `slot`, `dropped` and `bridgeSlotsDropped`; `list` gives one note per snapshot (slot, MB, threads,
   handles, last use).
 - **Toy proof** (`build.cmd multi`, PASS): snapshots a and b of one run, then rewinds to a, b and a again, each hash-equal and
@@ -2291,7 +2295,9 @@ server's D3D9 objects stay at the newer state.
   after `drop b` the rewind to a ends it (`workersReaped` 1). The toy has static TLS (as the game): the kept thread's vector
   reads 0 after the rewind to a and b's value after the rewind to b, and a DLL with static TLS (`rewind-tls.dll`, `C_LOAD_TLS`)
   loads while it is kept. Without the clear the toy did not crash: the old vector's block is free in the toy's quiet heap and
-  the free went unnoticed. So the toy checks the clear, and the game dump (run 4) shows the crash.
+  the free went unnoticed. So the toy checks the clear, and the game dump (run 4) shows the crash. Kept waits: a thread made
+  between a and b waits on its own event (`C_THREAD_WAIT_NEW`); the rewind to a keeps it, and the rewind to b leaves it in its
+  wait (`keptWaitsBack` 1, `threadsBack` 1, hash-equal, advancing). Without the check the rewind to b refuses as in run 5.
 
 ### 49.3 Bridge server: one state per slot (built: Apex patch 0017, offline tests pass)
 
@@ -2427,6 +2433,11 @@ How it differs from the plan above [verified, source]:
   `LdrpMapAndSnapDependency` is on the stack) has static TLS. The load swapped
   every thread's TLS vector, and ntdll freed the kept threads' old ones, which are heap blocks of b. Fixed: the vectors are
   cleared while the thread is kept (49.2).
+- **Run 5 (14:52 UTC, FAIL, tool):** snapshots a and b passed (13.4 s, 13.9 s). The rewind to a passed in 3.9 s, with the sim
+  clock back to a's (20874.0 vs 20873.7), `threadsKept` 5, `workersReaped` 0. The probe re-attached, and the game answered through
+  90 s of play. The rewind to b then refused before any change (code 2): `thread 23696 waits in NtWaitForSingleObject on handle
+  c80, which is no longer the snapshot's object`, for each of the 5 kept Apex workers. The rewind to a had closed their events
+  (made after a). Fixed: kept waits (49.2).
 
 Before: the server slots (49.3) in the Apex fork with its offline tests, then a game run: one world, two points, rewinds in both
 orders; then two worlds.

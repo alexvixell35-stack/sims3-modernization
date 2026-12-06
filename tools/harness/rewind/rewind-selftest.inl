@@ -684,6 +684,14 @@ static void caseGui(const char* exe) {  // window-system objects (docs/270 §45)
 }
 static void caseMulti(const char* exe) {  // several snapshots in one session (docs/270 §49)
   const uint32_t N = 1000;
+  { Toy t; if (!t.start(exe, "")) return;  // a kept thread waits on a handle made after the first snapshot: the rewind to it closes
+    // the handle, the rewind to the second puts it back as the object the thread still waits on (game run 5, 12-06: 5 Apex workers)
+    t.S.o.reapWorkers = true;
+    CHECK(ok(snapshotAs(t.S, "a")) && t.cmd(C_THREAD_WAIT_NEW) && ok(snapshotAs(t.S, "b")));
+    Result ra = rewindTo(t.S, "a", false);
+    CHECK(ok(ra) && ra.stat("threadsKept") == 1 && t.S.keptWaits.size() == 1 && t.advancing() && t.audit());
+    Result rb = rewindTo(t.S, "b", false); rb.print();
+    CHECK(ok(rb) && rb.stat("keptWaitsBack") == 1 && rb.stat("threadsBack") == 1 && t.S.keptWaits.empty() && t.advancing() && t.audit()); }
   { Toy t; if (!t.start(exe, "")) return;  // a thread made between two snapshots: kept by the rewind to the first, back at the second's
     t.S.o.reapWorkers = true;
     Result a = snapshotAs(t.S, "a");
