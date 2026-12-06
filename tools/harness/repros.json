@@ -185782,10 +185782,10 @@
         "cmd": "build_layout",
         "args": {
           "map": [
-            "E t E n E",
-            "E E E E E",
+            "E E E t E",
             "E X E E E",
-            "E E E E E"
+            "E E E E E",
+            "n E E E E"
           ],
           "house": true,
           "margin_top": 0,
