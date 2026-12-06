@@ -206,6 +206,8 @@ namespace Ts3Fixes
             foreach (Sims3.Gameplay.Objects.FoodObjects.Recipe x in Sims3.Gameplay.Objects.FoodObjects.Recipe.Recipes)
                 if (x != null && x.CanSpoil && !string.IsNullOrEmpty(x.SingleServingContainer) && x.SingleServingContainer != "PlateChild") { recipe = x; break; }
             if (recipe == null) return "no recipe";
+            // an outside write onto a parked lot: wake it first (FO-12), or the seeded rows stay out of its record until a promote
+            bool woke = FarObjModel.Wake(pick.LotId, SimClock.CurrentTicks);
             sFaSeedAt = SimClock.CurrentTicks;
             for (int k = 0; k < 2; k++)
             {
@@ -223,7 +225,7 @@ namespace Ts3Fixes
             if (t == null) return "no trash";
             sFaSeed.Add(t);
             sFaSeeded++;
-            return "lot 0x" + pick.LotId.ToString("X") + ", state " + FarObjModel.State(pick.LotId) + ", objects " + sFaSeed.Count + ", tick " + sFaSeedAt;
+            return "lot 0x" + pick.LotId.ToString("X") + ", state " + FarObjModel.State(pick.LotId) + ", woke " + woke + ", objects " + sFaSeed.Count + ", tick " + sFaSeedAt;
         }
         static string FaSeeded()
         {
