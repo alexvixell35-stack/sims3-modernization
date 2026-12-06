@@ -428,7 +428,7 @@ namespace Ts3Fixes
             ApplyRummageBcast();   // docs/611 §4 (LotCallbacks80.cs)
             ApplyStairWaitEnd();   // docs/612 §2 (StairDup82.cs)
             ApplyPrivacyRoom();   // PrivacyRoom.cs
-            ApplyPrivacyShoo();   // PrivacyShoo.cs (docs/686 �49)
+            ApplyPrivacyShoo();   // PrivacyShoo.cs (docs/686 �49)
             ApplyCompatPrecedence();   // docs/328 §7 (CompatResolve.cs): our cleanupvfx / lifeguardquit / stairwaitend on mod overrides that skip the game's method
             ApplySimDisposeLink();   // docs/612 §3 (StairDup82.cs)
             ApplyRhExitUnseen();   // docs/613 §2 (StuckJobs83.cs)
@@ -1726,7 +1726,7 @@ namespace Ts3Fixes
         // [1662-1668] viewerridehooks (docs/335, UnseenViewers.cs): see the list there
         // [4870-4879] farobjapply, FO-7 apply at promote (FarApply.cs, docs/358 section 12); list in that file
         // [5192-5199] far-object save flush, sidecar block, history ring, farobjlotshadow (FarSidecar.cs, docs/358 section 10, FO-5); list in that file
-        // [5180-5191] farobjlot, FarParked (FarObj.cs, docs/358 �9, FO-4); list in that file
+        // [5180-5191] farobjlot, FarParked (FarObj.cs, docs/358 §9, FO-4); list in that file
         // [1834-1897] far features (docs/358): [1834-1847] farhold (FarHold.cs), [1848-1855] farhub (FarHub.cs), [1856-1897] farobj FarLight (FarObj.cs); lists in those files
         // One size for every slot a fix may take (maintainer slots below 2000, contributor ranges up to 3999 since 2026-11-17, then
         // the contributor block 4000-4199, docs/registry.md), so a new fix never needs the array resized by hand.
@@ -1889,7 +1889,7 @@ namespace Ts3Fixes
         // [5250-5255] followveh (FollowVeh.cs, docs/886): deleted followers dropped / trips fixed / trips left with no follower /
         // trips with a deleted follower seen while off / household trips left alone (followvehhh off) / errors.
         // [5120-5123] castfill (CastFill.cs, docs/875; reserved 2026-11-29 after lanewaitspot 5110-5119): fills run by the hook / tiles added / yields / debug-only name builds skipped
-        // [5110-5116] lanewaitspot (LaneWaitSpot.cs, docs/686 �49; 5117-5119 spare): lane waits whose waiting-spot walk had a failed plan / waited where they
+        // [5110-5116] lanewaitspot (LaneWaitSpot.cs, docs/686 �49; 5117-5119 spare): lane waits whose waiting-spot walk had a failed plan / waited where they
         // stood (on) / would (off) / exempt (household without lanewaitspothh) / of the waits in place: got the lane / gave up / errors.
         // [5142-5149] farsurface (FarSurface.cs, docs/900 FX-1; reserved by hand 2026-12-04, free in source, registry, reservations and open PRs):
         // calls answered / "not available" / park refusals by scope / callbacks registered / callbacks dropped / wrong-thread calls /
@@ -2102,7 +2102,7 @@ namespace Ts3Fixes
                 case "castfill": return Instantiator.kCastFill;
                 case "cartrip": return Instantiator.kCarTrip;  // CarTrip.cs (docs/693): an unseen NPC's car drive ended mid-trip at the leg end, EA's get-out follows, off
                 case "cartriplog": return Instantiator.kCarTripLog;  // CarTrip.cs: measure NPC drives, count what cartrip would cut, off
-                case "lanewaitspot": return Instantiator.kLaneWaitSpot;  // LaneWaitSpot.cs (docs/686 �49): a lane wait whose waiting-spot walk has a failed plan waits where the Sim stands instead of failing the route
+                case "lanewaitspot": return Instantiator.kLaneWaitSpot;  // LaneWaitSpot.cs (docs/686 �49): a lane wait whose waiting-spot walk has a failed plan waits where the Sim stands instead of failing the route
                 case "lanewaitspothh": return Instantiator.kLaneWaitSpotHousehold;  // LaneWaitSpot.cs: lanewaitspot for household and selected Sims too
                 case "spatialcache": return Instantiator.kSpatialCache;
                 case "routablecache": return Instantiator.kRoutableCache;
@@ -2607,7 +2607,7 @@ namespace Ts3Fixes
                 case "stairwaitend": return Instantiator.kStairWaitEnd;  // docs/612 §2 (StairDup82.cs), EA bug fix, off
                 case "privacyroom": return Instantiator.kPrivacyRoom;  // PrivacyRoom.cs, EA bug fix, ON (2026-11-29 decision)
                 case "bathroomwait": return Instantiator.kBathroomWait;  // BathroomWait.cs, ON (2026-11-29 decision)
-                case "privacyshoo": return Instantiator.kPrivacyShoo;  // PrivacyShoo.cs (docs/686 �49), EA bug fix, NPC shooers, off
+                case "privacyshoo": return Instantiator.kPrivacyShoo;  // PrivacyShoo.cs (docs/686 �49), EA bug fix, NPC shooers, off
                 case "privacyshoohh": return Instantiator.kPrivacyShooHousehold;  // PrivacyShoo.cs, household and selected shooers too, off
                 case "privacyshoolog": return Instantiator.kPrivacyShooLog;  // PrivacyShoo.cs, one line per room clearing, off
                 case "fridgeline": return Instantiator.kFridgeLine;  // FridgeBusy.cs, NPCs, ON (#738)
@@ -3106,7 +3106,7 @@ namespace Ts3Fixes
                 case "farobj": return Instantiator.kFarObj;  // docs/358, off
                 case "farobjlight": return Instantiator.kFarObjLight;  // docs/358, off
                 case "farobjshadow": return Instantiator.kFarObjShadow;  // docs/358 diagnostic, off
-                case "farobjlot": return Instantiator.kFarObjLot;  // docs/358 �9 (FO-4), off
+                case "farobjlot": return Instantiator.kFarObjLot;  // docs/358 §9 (FO-4), off
                 case "farobjapply": return Instantiator.kFarObjApply;  // docs/358 section 12 (FO-7), off
                 case "farobjfire": return Instantiator.kFarObjFire;  // docs/358 section 18 (FO-11), off
                 case "farobjlotshadow": return Instantiator.kFarObjLotShadow;  // docs/358 section 10 (FO-5) diagnostic, off

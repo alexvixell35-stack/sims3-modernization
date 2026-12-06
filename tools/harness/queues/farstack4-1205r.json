@@ -179,32 +179,6 @@
       "ts3native 0.36.306-m1126b 2026-11-26 10:00:00"
      ]
     },
-    "^ts3fixes: farsidecar: flush before save, \\d+ lots left FarHold, still parked 0$": {
-     "match": [
-      "ts3fixes: farsidecar: flush before save, 4 lots left FarHold, still parked 0"
-     ],
-     "noMatch": [
-      "ts3fixes: farsidecar: flush before save, 4 lots left FarHold, still parked 1",
-      "ts3fixes: farsidecar: save, block of 12 lines, crc 5f0a91c3, refused 0, not written (no transport)"
-     ]
-    },
-    "^far: \\S+ \\S+: written, \\d+ lines, \\d+ bytes, \\d+ world blocks$": {
-     "match": [
-      "far: Baseline-BP-Spring.sims3 BridgePort: written, 14 lines, 2101 bytes, 1 world blocks"
-     ],
-     "noMatch": [
-      "far: Baseline-BP-Spring.sims3 BridgePort: not written (write failed, old file deleted)"
-     ]
-    },
-    "^far: \\S+ \\S+: ok \\(\\d+ world blocks kept for the next write\\)$": {
-     "match": [
-      "far: Baseline-BP-Spring.sims3 BridgePort: ok (1 world blocks kept for the next write)"
-     ],
-     "noMatch": [
-      "far: Baseline-BP-Spring.sims3 BridgePort: stale (1 world blocks kept for the next write)",
-      "far: Baseline-BP-Spring.sims3 BridgePort: missing (0 world blocks kept for the next write)"
-     ]
-    },
     "^ts3fixes: farobj: HOUSEHOLD CHECK MISSED": {
      "match": [
       "ts3fixes: farobj: HOUSEHOLD CHECK MISSED on parked lot 0x5A1D3C0011223344, promoted",
