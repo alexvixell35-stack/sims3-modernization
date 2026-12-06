@@ -62,6 +62,7 @@ namespace Ts3Fixes
             public bool Tried;  // the case was in scope and the steps ran (kKeep with Tried: the game's answer, and it cools down)
             internal Vector3 Goal; internal ulong LotId; internal ReachPolicy Policy; internal string Head = "";
             internal bool OptSet, OptObjects, OptOverride, OptChecks, OptNear;
+            internal string NearWhy = "";
         }
 
         static readonly Dictionary<ulong, long> sRaCool = new Dictionary<ulong, long>();
@@ -288,7 +289,7 @@ namespace Ts3Fixes
                 return res;  // counted in Finish, where it is done
             }
             return RaKeep(sim, res, "no repaired goal, no clip walk, no near spot within " + p.Reach.ToString("0.0") + " m, no snap (" + BuFlat(from, goal).ToString("0.0") + " m"
-                + (locked ? ", a locked room" : "") + ")");
+                + (locked ? ", a locked room" : "") + (res.NearWhy.Length > 0 ? "; " + res.NearWhy : "") + ")");
         }
 
         // Step 4, second try: places on rings round the goal (ReachAssistCore.NearRadii / NearPlaceOk), nearest to the Sim
@@ -301,13 +302,15 @@ namespace Ts3Fixes
             Lot lot = sim.LotCurrent;
             bool locked = goalRoom != sim.RoomId && HhDoorLockedAgainst(sim, lot, goalRoom);
             List<Vector3> at = new List<Vector3>();
+            int wall = 0, lockedOut = 0, other = 0, failed = 0;
             foreach (float rad in ReachAssistCore.NearRadii(p.MinDist, p.Reach))
                 for (int k = 0; k < ReachAssistCore.kNearAngles; k++)
                 {
                     double ang = k * 2.0 * Math.PI / ReachAssistCore.kNearAngles;
                     Vector3 v = new Vector3(g.x + rad * (float)Math.Cos(ang), g.y, g.z + rad * (float)Math.Sin(ang));
                     if (LotManager.GetLotAtPoint(v) != lot) continue;
-                    if (!ReachAssistCore.NearPlaceOk(BuFlat(v, g), 0f, p.MinDist, p.Reach, RuWall(res.LotId, v, g), World.GetRoomId(v) != goalRoom, locked)) continue;
+                    bool w = RuWall(res.LotId, v, g), o = World.GetRoomId(v) != goalRoom;
+                    if (!ReachAssistCore.NearPlaceOk(BuFlat(v, g), 0f, p.MinDist, p.Reach, w, o, locked)) { if (w) wall++; else if (o && locked) lockedOut++; else other++; continue; }
                     at.Add(v);
                 }
             Vector3 from = sim.Position;
@@ -318,11 +321,12 @@ namespace Ts3Fixes
                 r.DoRouteFail = false;
                 r.ExecutionFromNonSimTaskIsSafe = safeFromNonSimTask;
                 RoutePlanResult pr = r.PlanToPointRadialRange(at[i], 0f, 0.3f, RouteDistancePreference.PreferNearestToRouteDestination, RouteOrientationPreference.TowardsObject, res.LotId, null);
-                if (!pr.Succeeded() || !BuValid(pr.mDestination)) continue;
+                if (!pr.Succeeded() || !BuValid(pr.mDestination)) { failed++; continue; }
                 Vector3 d = pr.mDestination;
-                if (!ReachAssistCore.NearPlaceOk(BuFlat(d, g), d.y - g.y, p.MinDist, p.Reach, RuWall(res.LotId, d, g), World.GetRoomId(d) != goalRoom, locked)) continue;
+                if (!ReachAssistCore.NearPlaceOk(BuFlat(d, g), d.y - g.y, p.MinDist, p.Reach, RuWall(res.LotId, d, g), World.GetRoomId(d) != goalRoom, locked)) { failed++; continue; }
                 return r;
             }
+            res.NearWhy = "ring places " + at.Count + " (behind a wall " + wall + ", locked room " + lockedOut + ", other lot or reach " + other + "), plans failed " + failed;
             return null;
         }
 
