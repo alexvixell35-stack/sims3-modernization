@@ -738,6 +738,12 @@ static void caseMulti(const char* exe) {  // several snapshots in one session (d
       Result r2 = rewindTo(t.S, "a", false); r2.print();
       CHECK(ok(r2) && r2.stat("workersReaped") == 1 && t.advancing() && t.audit() && t.state().hole != 0);
     } }
+  { Toy t; if (!t.start(exe, "")) return;  // the same block made again with another allocation protection (two-world run 10,
+    // 12-06: a 256 KB block 4 -> 40 at one base; the plan took it for the snapshot's, the verify found the map changed, code 3)
+    CHECK(t.cmd(C_HOLE) && ok(snapshotAs(t.S, "a")) && t.cmd(C_HOLE_RWX) && t.state().hole != 0);
+    Result r = rewindTo(t.S, "a", false); r.print();
+    MEMORY_BASIC_INFORMATION m{};
+    CHECK(ok(r) && t.advancing() && t.audit() && VirtualQueryEx(t.S.p, (void*)(ULONG_PTR)t.state().hole, &m, sizeof m) && m.AllocationProtect == PAGE_READWRITE); }
   {  // the toy's folder
     char d[MAX_PATH], p[MAX_PATH]; GetTempPathA(MAX_PATH, d);
     for (DWORD id : {gpid, gpid2}) {

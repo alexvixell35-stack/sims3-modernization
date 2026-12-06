@@ -2531,6 +2531,15 @@ How it differs from the plan above [verified, source]:
 - **Two-world job, run 9 (21:55 UTC, PASS, 13.5 min, the count fix in):** the same sequence, every rewind code 0 and on the
   snapshot's clock (rewind a 4013 ms, b 3667 ms, a 3700 ms). Counts once now: `keptWaitsBack` 5 for 5 threads back. No kept
   stack overlapped the snapshot's memory this time, so none was released; run 8 released 6 per rewind a. The layout decides.
+- **One-world job, run 8 (22:10 UTC, PASS, 13.1 min, the count fix in):** rewinds a, b, a code 0 in 3.8-3.9 s, `keptWaitsBack` 5
+  for 5 threads.
+- **Two-world job, run 10 (22:24 UTC, CRASH, tool):** the same queue's second job. Snapshots a and b fine, then rewind a ended the
+  game at the verify: `region map differs: snapshot 32610000 +40000 ... alloc 32610000/4, now ... alloc 32610000/40`. A 256 KB
+  private block was freed after the snapshot and made again at the same base and size, now with PAGE_EXECUTE_READWRITE (a JIT
+  block, likely). The plan knew allocations by base and extent only, so it took the new block for the snapshot's and copied into
+  it. The allocation protection cannot change without a free, so the verify failed after the changes. Fixed: the plan compares
+  the allocation protection too, and frees and reserves a block that differs. Toy proof: `C_HOLE_RWX` makes the toy's 64 MB block
+  again as PAGE_EXECUTE_READWRITE. Without the fix it fails with the game's message (`alloc .../4, now .../40`, target ended).
 - **Run 4 (14:35 UTC, CRASH, tool):** with kept threads, snapshots a and b passed (14.1 s, 13.3 s). The rewind to a applied, and the
   probe's re-attach crashed the game: AV in `ntdll!RtlpFreeHeap` < `RtlFreeHeap` < `LdrpHandleTlsData` < `LdrpDoPostSnapWork` <
   `LdrLoadDll`, on the thread that loads the probe agent (cdb, Apex crash dump). A DLL of that load (the agent or one it needs:

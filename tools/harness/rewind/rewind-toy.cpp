@@ -341,6 +341,13 @@ static void run(unsigned c) {
       for (unsigned i = 0; i < 1024; ++i) ((unsigned*)hl)[i] = s.sigV + 4 + i;
       break;
     }
+    case C_HOLE_RWX: {  // as a JIT taking a freed block: same base and extent, another allocation protection
+      void* hl = (void*)(UINT_PTR)s.hole;
+      VirtualFree(hl, 0, MEM_RELEASE);
+      if (VirtualAlloc(hl, 64 << 20, MEM_RESERVE, PAGE_EXECUTE_READWRITE) != hl || !VirtualAlloc(hl, 4096, MEM_COMMIT, PAGE_READWRITE)) { s.bad |= B_SETUP; s.hole = 0; break; }
+      for (unsigned i = 0; i < 1024; ++i) ((unsigned*)hl)[i] = s.sigV + 4 + i;
+      break;
+    }
     case C_HOLE_THREAD: {
       void* hl = (void*)(UINT_PTR)s.hole;
       VirtualFree(hl, 0, MEM_RELEASE); s.hole = 0;

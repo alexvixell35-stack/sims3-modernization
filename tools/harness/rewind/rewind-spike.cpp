@@ -2029,11 +2029,14 @@ static void planRest(Sess& S, Result& r, Plan& pl, const std::vector<Reg>& now) 
       r.refuse(fmt("view %p maps %ls in EA's folder, which the rewind puts back before it unmaps views", (void*)w.base, w.file.c_str()));
     pl.unmap.push_back(w.base);
   }
-  // private allocations: base -> end
+  // private allocations: base -> end, and their allocation protection. Same base and extent with another protection is
+  // another allocation, freed and made again (two-world run 10, 12-06: `alloc 32610000/4, now .../40` at the verify, game ended)
   std::map<ULONG_PTR, ULONG_PTR> was, is;
-  for (auto& g : s.regs) if (g.type == MEM_PRIVATE) was[g.abase] = g.base + g.size;
-  for (auto& g : now) if (g.type == MEM_PRIVATE) is[g.abase] = g.base + g.size;
-  for (auto& [b, e] : is) if ((!was.count(b) || was[b] != e) && !pl.keep.allocs.count(b)) pl.freeAllocs.push_back(b);
+  std::map<ULONG_PTR, DWORD> wasP, isP;
+  for (auto& g : s.regs) if (g.type == MEM_PRIVATE) { was[g.abase] = g.base + g.size; wasP[g.abase] = g.aprot; }
+  for (auto& g : now) if (g.type == MEM_PRIVATE) { is[g.abase] = g.base + g.size; isP[g.abase] = g.aprot; }
+  auto same = [&](ULONG_PTR b) { return was.count(b) && is.count(b) && was[b] == is[b] && wasP[b] == isP[b]; };
+  for (auto& [b, e] : is) if (!same(b) && !pl.keep.allocs.count(b)) pl.freeAllocs.push_back(b);
   // memory the kernel secured (win32k: the page a first solid brush brings) refuses a protection change and a free
   // (error 87): probed here, on the frozen target, so the rewind refuses instead of failing half way (docs/270 §45)
   std::set<ULONG_PTR> fresh(pl.freeAllocs.begin(), pl.freeAllocs.end());
@@ -2045,11 +2048,11 @@ static void planRest(Sess& S, Result& r, Plan& pl, const std::vector<Reg>& now) 
       fresh.erase(g.abase);
     } else if (!VirtualProtectEx(S.p, (void*)g.base, g.size, old, &old)) r.refuse(fmt("cannot put back the protection of %p after the free probe: error %lu", (void*)g.base, GetLastError()));
   }
-  for (auto& [b, e] : was) if (!is.count(b) || is[b] != e) pl.reserve.push_back({b, e});
+  for (auto& [b, e] : was) if (!same(b)) pl.reserve.push_back({b, e});
   // a reaped thread's stack at a base the snapshot also has is another allocation even with the same extent: it goes with the
   // thread, so the snapshot's is reserved again (selftest 12-06: a 64 MB stack in a freed 64 MB reservation, commit error 487)
   for (ULONG_PTR k : pl.reaped.allocs)
-    if (was.count(k) && is.count(k) && is[k] == was[k]) { pl.freeAllocs.push_back(k); pl.reserve.push_back({k, was[k]}); }
+    if (same(k)) { pl.freeAllocs.push_back(k); pl.reserve.push_back({k, was[k]}); }
   {  // what stays through the apply (kept thread memory, views left mapped, memory not freed) must not sit where the snapshot's
     // allocations and views go back: the reserve or map fails after the first change and the target ends (two-world run 4, 12-06:
     // `cannot reserve 68120000 (+aa000) again: error 487`, game ended). Refused here instead, naming what is in the way.
@@ -2072,7 +2075,7 @@ static void planRest(Sess& S, Result& r, Plan& pl, const std::vector<Reg>& now) 
         ULONG_PTR b64 = ab(rd<ULONG64>(S.p, ts->teb + 0x1478)), b32 = ab(rd<DWORD>(S.p, ts->teb + 0x2000 + 0xE0C));
         if (g.abase == b64 || g.abase == b32) {
           pl.release.push_back({ts, g.abase, g.abase == b64}); pl.keep.allocs.erase(g.abase); pl.freeAllocs.push_back(g.abase); gone.insert(g.abase);
-          if (was.count(g.abase) && is.count(g.abase) && is[g.abase] == was[g.abase]) pl.reserve.push_back({g.abase, was[g.abase]});  // same extent: not reserved above
+          if (same(g.abase)) pl.reserve.push_back({g.abase, was[g.abase]});  // same extent: not reserved above
           rel = true; break;
         }
       }

@@ -49,6 +49,7 @@ enum ToyCmd : uint32_t {
   C_GAME_WRITEW,           // write a new word through that handle
   C_HOLE,                  // reserve 64 MB at the lowest place it fits, sign its first page
   C_HOLE_THREAD,           // free it, then a waiting thread with a 64 MB stack: the stack takes the same place (kept-thread overlap)
+  C_HOLE_RWX,              // free it and reserve it again at the same base and size as PAGE_EXECUTE_READWRITE, same first page
 };
 enum ToyBad : uint32_t {  // bits of ToyState.bad
   B_INV = 1, B_BLK = 2, B_ALLOC = 4, B_VIEW_A = 8, B_VIEW_B = 0x10, B_FILE = 0x20, B_RO = 0x40, B_CODE = 0x80, B_TP = 0x100,
