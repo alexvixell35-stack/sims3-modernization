@@ -192519,7 +192519,7 @@
       "sims": [],
       "minutes": 1
     },
-    "note": "NOT RUN (written 2026-12-04, FO-10). Forced: FarParkCheck(\"zombie\") gives the lowest-id non-household NPC Sim the Zombie buff as EA's full moon does (Origin.FromFullMoon) and sends it to the lowest-id parked lot with EA's Teleport Me Here; \"zombied\" checks that lot is not far while the zombie is on it (or woke since the force if it walked off). Test setup only: never a household Sim. HOLLOW if no lot parked (farobjForced 0).",
+    "note": "Run 1 (farstack4b-1205n2, 2026-12-06): FAIL ok False: the lot woke (state 0, Sim on it) but IsZombie was false 25 sim minutes after the force (EA clears it only when the Zombie buff goes); the answers now report the buff's minutes left and the minutes since the force. | NOT RUN (written 2026-12-04, FO-10). Forced: FarParkCheck(\"zombie\") gives the lowest-id non-household NPC Sim the Zombie buff as EA's full moon does (Origin.FromFullMoon) and sends it to the lowest-id parked lot with EA's Teleport Me Here; \"zombied\" checks that lot is not far while the zombie is on it (or woke since the force if it walked off). Test setup only: never a household Sim. HOLLOW if no lot parked (farobjForced 0).",
     "steps": [
       {
         "cmd": "patches",
@@ -192625,7 +192625,7 @@
           ]
         },
         "waitS": 1,
-        "mustMatch": "farpark: zombied: lot 0x[0-9A-F]+, zombie on lot (True|False), zombies \\d+, state \\d, sim arrive \\d+, ok True;"
+        "mustMatch": "farpark: zombied: lot 0x[0-9A-F]+, zombie on lot (True|False), zombies \\d+, state \\d, sim arrive \\d+, buff (?:\\d+|gone), minutes \\d+, ok True;"
       },
       {
         "cmd": "reflect_call",
@@ -192692,12 +192692,12 @@
       }
     ],
     "regexCases": {
-      "farpark: zombied: lot 0x[0-9A-F]+, zombie on lot (True|False), zombies \\d+, state \\d, sim arrive \\d+, ok True;": {
+      "farpark: zombied: lot 0x[0-9A-F]+, zombie on lot (True|False), zombies \\d+, state \\d, sim arrive \\d+, buff (?:\\d+|gone), minutes \\d+, ok True;": {
         "match": [
-          "farpark: zombied: lot 0x5A1D3C0011223344, zombie on lot True, zombies 1, state 0, sim arrive 3, ok True; lot True, read True, parked 2 (high 4), parks 7, promotes 5, due 4, write 0, hh caught 0, parkedHousehold 0"
+          "farpark: zombied: lot 0x5A1D3C0011223344, zombie on lot True, zombies 1, state 0, sim arrive 3, buff 220, minutes 25, ok True; lot True, read True, parked 2 (high 4), parks 7, promotes 5, due 4, write 0, hh caught 0, parkedHousehold 0"
         ],
         "noMatch": [
-          "farpark: zombied: lot 0x5A1D3C0011223344, zombie on lot True, zombies 1, state 3, sim arrive 2, ok False; lot True, read True, parked 2 (high 4), parks 7, promotes 5, due 4, write 0, hh caught 0, parkedHousehold 0",
+          "farpark: zombied: lot 0x5A1D3C0011223344, zombie on lot True, zombies 1, state 3, sim arrive 2, buff gone, minutes 25, ok False; lot True, read True, parked 2 (high 4), parks 7, promotes 5, due 4, write 0, hh caught 0, parkedHousehold 0",
           "farpark: zombied: not forced; lot True, read True, parked 2 (high 4), parks 7, promotes 5, due 4, write 0, hh caught 0, parkedHousehold 0"
         ]
       }

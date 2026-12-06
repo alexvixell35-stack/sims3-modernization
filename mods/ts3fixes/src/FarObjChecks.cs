@@ -71,6 +71,7 @@ namespace Ts3Fixes
         static ulong sFtDoorLot, sFtZombieLot;
         static int sFtArrive0, sFtPromote0;
         static Sim sFtZombie;
+        static float sFtZombieAt;  // FO-10 check: sim minutes at the force, for the minutes the zombied answer reports
 
         // Door privacy. Lot.UpdateDoorPrivacy works only while mbNeedPrivacyUpdate is set; EA sets it when a privacy situation
         // starts or ends (Lot.PortalPathPlan add / remove), when a door is created or loaded (Door.RecalculatePortalCost ->
@@ -138,6 +139,13 @@ namespace Ts3Fixes
         // and EA's body ran (flag clear); "zombie": a non-household NPC made a zombie as EA's full moon does
         // (BuffNames.Zombie, Origin.FromFullMoon, LunarCycleManager.TriggerLunarEvents) and sent onto a parked lot with EA's
         // Teleport Me Here, "zombied": that lot is not far while the zombie stands on it. Test setup only.
+        // FO-10 check: minutes left on the Zombie buff (EA's TimeoutCount), "gone" once removed (1205n2: IsZombie was false 25 sim minutes after the force)
+        static string FtBuffLeft(Sim s)
+        {
+            BuffInstance b = s == null || s.BuffManager == null ? null : s.BuffManager.GetElement(BuffNames.Zombie);
+            return b == null ? "gone" : ((int)b.TimeoutCount).ToString();
+        }
+
         static string FtCheck(string what)
         {
             if (!sFarWorld) return "no world";
@@ -194,8 +202,8 @@ namespace Ts3Fixes
                 if (tp == null || dest == null) return "Teleport Me Here not available";
                 dest.SetValue(tp, c);
                 if (!pick.InteractionQueue.Add(tp)) return "Teleport Me Here refused";
-                sFtZombieLot = l.LotId; sFtZombie = pick; sFtForced++; sFtArrive0 = FarObjModel.SimArrive; sFtPromote0 = FarObjModel.Promotes;
-                return "lot 0x" + l.LotId.ToString("X") + ", zombie " + pick.SimDescription.SimDescriptionId + ", sim arrive " + FarObjModel.SimArrive;
+                sFtZombieLot = l.LotId; sFtZombie = pick; sFtZombieAt = SimClock.ElapsedTime(TimeUnit.Minutes); sFtForced++; sFtArrive0 = FarObjModel.SimArrive; sFtPromote0 = FarObjModel.Promotes;
+                return "lot 0x" + l.LotId.ToString("X") + ", zombie " + pick.SimDescription.SimDescriptionId + ", sim arrive " + FarObjModel.SimArrive + ", buff " + FtBuffLeft(pick);
             }
             if (what == "zombied")
             {
@@ -206,7 +214,8 @@ namespace Ts3Fixes
                 bool on = sFtZombie.LotCurrent == l, woke = FarObjModel.SimArrive > sFtArrive0 && FarObjModel.Promotes > sFtPromote0;
                 bool ok = sFtZombie.SimDescription.IsZombie && (on ? st != FarObjModel.FarParked && st != FarObjModel.FarLight : woke);
                 if (!ok) sFtBad++;
-                string r = "lot 0x" + l.LotId.ToString("X") + ", zombie on lot " + on + ", zombies " + l.NumZombiesOnLot() + ", state " + st + ", sim arrive " + FarObjModel.SimArrive + ", ok " + ok;
+                string r = "lot 0x" + l.LotId.ToString("X") + ", zombie on lot " + on + ", zombies " + l.NumZombiesOnLot() + ", state " + st + ", sim arrive " + FarObjModel.SimArrive
+                    + ", buff " + FtBuffLeft(sFtZombie) + ", minutes " + (int)(SimClock.ElapsedTime(TimeUnit.Minutes) - sFtZombieAt) + ", ok " + ok;
                 sFtZombie = null;  // no Sim reference kept past the check
                 return r;
             }
