@@ -184119,8 +184119,16 @@
     "fix": "no fix: Fixes.FarSurfaceDiag calls every FarSurface call once and prints \"far surface: check ...\" and \"far surface: counts ...\"",
     "save": "Baseline-BP-Spring",
     "area": "far",
-    "note": "NOT RUN (written 2026-12-04). Sets no switch: the queue job sets the ini key. Works on any save with a selected Sim.",
+    "note": "Run 2 (farstack4-1205m, 2026-12-06): FAIL, the first count had no mirror generation (1205l had one): the repro set no speed; it now runs at normal speed first. | NOT RUN (written 2026-12-04). Sets no switch: the queue job sets the ini key. Works on any save with a selected Sim.",
     "steps": [
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 3,
+        "note": "the mirror opens a generation only while the game runs (paused: dropped); the first count must not race a pause"
+      },
       {
         "cmd": "time",
         "args": {},
