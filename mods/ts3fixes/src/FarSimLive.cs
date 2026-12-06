@@ -31,7 +31,7 @@ namespace Ts3Fixes
     //   - Travel (docs/355 §3.4): GameStates.StopOperationsThatCannotTravel, the first step of EA's travel
     //     (TravelToVacationWorld [verified, decompiled]; the other travel entries [inferred]), unparks every parked Sim
     //     before EA saves the home world, as the save flush does.
-    //   - Motives (docs/345 §6.1, docs/910 §2.4: the live model owns the phase): at the park, a motive EA has not phased
+    //   - Motives (docs/345 §6.1, docs/911 §2.4: the live model owns the phase): at the park, a motive EA has not phased
     //     (AutoUpdated false: last update at high LOD) gets the snapshot's seeded phase, so EA's first update after the
     //     go-live takes the curve at the model's phase instead of a fresh RandomUtil draw (Motive.AutoSatisfyMotive, Update
     //     [verified, decompiled]). The only needs write; no motive value is ever written (line 3).

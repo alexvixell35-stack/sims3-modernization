@@ -298,7 +298,7 @@ cost of that choice in the shadow build.
 |---|---|---|---|
 | sleep | `W - 8 h - j`, j in 0..90 min | `W` (`Occupation.WakeupTime`, else 6:00) | `sleepJitter` |
 | work / school (only `farsimwork` on) | shift start minus travel time | shift end plus travel time | - |
-| venue (only `farsimvenue` on) | model v2 (docs/910 §3.1): up to two tries per free block, each after a seeded 0..120 min at home; a try goes with `VenueGoPct` (75), else the Sim stays home 2 h; at most 2 trips a day, 1 on a shift day (v1: one try at the start of a free block of at least 2 h, 40%) | seeded stay of 120..360 min (v1: 60..180), cut at closing time and at the next sleep, shift or visit edge | `venueGap`, `venueGo`, `venuePick`, `stayLen` |
+| venue (only `farsimvenue` on) | model v2 (docs/911 §3.1): up to two tries per free block, each after a seeded 0..120 min at home; a try goes with `VenueGoPct` (75), else the Sim stays home 2 h; at most 2 trips a day, 1 on a shift day (v1: one try at the start of a free block of at least 2 h, 40%) | seeded stay of 120..360 min (v1: 60..180), cut at closing time and at the next sleep, shift or visit edge | `venueGap`, `venueGo`, `venuePick`, `stayLen` |
 | visit (only `farsimvisit` on) | drawn hour inside a free block | hand-over to EA at T16 | `visitDraw`, `visitHour` |
 | home | everything else | | - |
 
@@ -440,7 +440,7 @@ slot 3)` = `a0fea6b83f171b02`; `range(90)` = 56.
 | 4 | `stayLen` | same | T10 |
 | 5 | `visitDraw` | day | T14 |
 | 6 | `visitHour` | day | T14 |
-| 7 | `venueGap` (minutes at home before a venue try; model v2, docs/910) | day, plus block index in bits 8-15 and try index in bits 16-23 (also on slots 2-4 from v2) | T10 |
+| 7 | `venueGap` (minutes at home before a venue try; model v2, docs/911) | day, plus block index in bits 8-15 and try index in bits 16-23 (also on slots 2-4 from v2) | T10 |
 | 0x200 + ledger kind, mixed with the other id by one more `M` | `drift` | day | §6.4 |
 
 A new slot or a changed table bumps the model version `fs` (docs/343 §4): the seed changes and old `S` / `D` / `E`

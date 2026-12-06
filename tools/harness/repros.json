@@ -131137,7 +131137,7 @@
     "bug": "docs/345 / docs/354 (shadow measurement, no bug): how far the far-Sim state machine is from what EA does with the same Sims (state, place, needs, relationship drift, visits), and that no household, selected or unknown-scope Sim ever gets a far record",
     "fix": "ts3fixes farsim + farsimshadow (FarSimShadow.cs + FarSimModel.cs, compare only, default off; farsimwork / farsimvenue / farsimvisit / farsimdrift add those model parts to the comparison)",
     "save": "any world (BP / IP / SV baselines); world-agnostic steps",
-    "note": "farsim-shadow-session made long for calibration (docs/910): ultra speed, 15 + 15 min of play around the far trip, about 7-10 sim days. Same steps, switches and checks; more hour samples, drift pair-days and visit candidates. Shadow only: nothing is parked, hidden, moved, held or written; no EA method is hooked. The household is touched only by the visit step.",
+    "note": "farsim-shadow-session made long for calibration (docs/911): ultra speed, 15 + 15 min of play around the far trip, about 7-10 sim days. Same steps, switches and checks; more hour samples, drift pair-days and visit candidates. Shadow only: nothing is parked, hidden, moved, held or written; no EA method is hooked. The household is touched only by the visit step.",
     "steps": [
       {
         "cmd": "patches",

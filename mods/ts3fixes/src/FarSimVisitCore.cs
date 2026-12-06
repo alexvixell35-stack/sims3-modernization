@@ -14,7 +14,7 @@ namespace Ts3Fixes
     //   - household visit pushes due at the visit hour (T16 + PrebuildMin): id -> due tick, taken once.
     public sealed class FarSimVisitCore
     {
-        public const ulong SlotVisitLive = 8;  // after docs/910's slot 7 (venueGap); orders go-lives only, not F(t), so no model version bump
+        public const ulong SlotVisitLive = 8;  // after docs/911's slot 7 (venueGap); orders go-lives only, not F(t), so no model version bump
         public int VisitLotMax = 4;       // needs ME-10: per venue lot and sim hour; first value = the lowest DesiredNumSims cap of EA's meta autonomy (docs/347 §2.3 step 3)
         public int VisitsPerHour = 10;    // needs ME-10: town-wide per sim hour; first value = the 10-Sim visitor burst (docs/324 §6.1, docs/325)
         public int PrebuildLeadMs = 4000; // 2 x RingLeadMs: docs/355 §2.6 leaves a factor of 4 over a restore [inferred]

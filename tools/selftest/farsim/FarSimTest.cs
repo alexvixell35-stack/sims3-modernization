@@ -127,7 +127,7 @@ static class FarSimTest
                 }
         }
         Check(maxBlocks > 6 && maxBlocks <= FM.kMaxBlocks, "plans use up to " + maxBlocks + " blocks (<= 12)");
-        // v2 venue rule (docs/910 §3): two trips in one free block happen, and the venue share is near EA's (FS-4: 21-35%)
+        // v2 venue rule (docs/911 §3): two trips in one free block happen, and the venue share is near EA's (FS-4: 21-35%)
         Check(twoTrips > 0 && venueMin / 4000 >= 180 && venueMin / 4000 <= 420, "venue: " + twoTrips + " two-trip days, " + venueMin / 4000 + " min a day at a venue");
         Console.WriteLine("farsim selftest: venue " + venueMin / 4000 + " min a day, " + twoTrips + " of 4000 plan days with two trips");
         Check(FM.TravelMin(0, 160) == 20 && FM.TravelMin(100000, 1500) == 87 && FM.TravelMin(100000, 160) == 720, "travel time: min 20, x 1.3 rounded up, capped at 12 h");
@@ -452,7 +452,7 @@ static class FarSimTest
             Check(t.Line("x") == "farsim: shadow err x need:Hunger n 0 meanabs 0 bias 0 max 0 buckets le5:0 le10:0 le20:0 le40:0 over:0", "empty err line");
             FM.Confusion cf = new FM.Confusion();
             cf.Add(FM.FarHome, FM.EaHome); cf.Add(FM.FarHome, FM.EaVenue); cf.Add(FM.FarSleep, FM.EaSleep); cf.Add(FM.VisitProposed, FM.EaHome); cf.Add(FM.Live, FM.EaHome); cf.Add(FM.FarHome, 99);
-            cf.Add(FM.FarSleep, FM.EaHome); cf.Add(FM.FarSleep, FM.EaTransit);  // home and sleep are one class (docs/910 §2.1)
+            cf.Add(FM.FarSleep, FM.EaHome); cf.Add(FM.FarSleep, FM.EaTransit);  // home and sleep are one class (docs/911 §2.1)
             List<string> ls = cf.Lines("end");
             Check(ls.Count == 8, "7 state rows and the total");
             Check(ls[0] == "farsim: shadow state end FarHome ea home:1 sleep:0 transit:0 work:0 school:0 venue:1 visit:0 other:0", "state row: " + ls[0]);

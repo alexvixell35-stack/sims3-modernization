@@ -625,7 +625,7 @@ namespace Ts3Fixes
             }
             // EA's VisitLot rule (docs/347 §2.3-§2.5): every Sim who knows the lot may come, liking only vetoes below 0, and
             // the household lot takes about one autonomous visit start a day: each candidate gets an equal share of that
-            // slot, at most one visit in 3 days (v1 was 2 x best liking, docs/910 §3.2).
+            // slot, at most one visit in 3 days (v1 was 2 x best liking, docs/911 §3.2).
             // shortcut: "knows the lot" = a relationship with a member; the 3 neighbour households are not added (docs/347 §2.2)
             Household act = Household.ActiveHousehold;
             bool met = false, veto = false;
@@ -661,7 +661,7 @@ namespace Ts3Fixes
                 School sc = d.CareerManager != null ? d.CareerManager.School : null;
                 return sc != null && sc.IsAtWork ? FM.EaSchool : FM.EaVenue;
             }
-            if (lc == null || lc.IsWorldLot) return FM.EaTransit;  // a route inside a lot is not transit (docs/910 §2.2)
+            if (lc == null || lc.IsWorldLot) return FM.EaTransit;  // a route inside a lot is not transit (docs/911 §2.2)
             if (lc == d.LotHome) return FM.EaHome;
             return lc.IsCommunityLot ? FM.EaVenue : lc.IsResidentialLot ? FM.EaVisit : FM.EaOther;
         }
@@ -674,7 +674,7 @@ namespace Ts3Fixes
             Lot lc = s.LotCurrent;
             k[kFsSamples]++;
             t.State.Add(state, FsEaClass(s, d, lc));
-            // a FarTransit place is the destination, not a point on the way: no place sample (docs/910 §2.3)
+            // a FarTransit place is the destination, not a point on the way: no place sample (docs/911 §2.3)
             Lot ml = r.Place != 0 && state != FM.FarTransit ? LotManager.GetLot(r.Place) : null;
             if (ml != null)
             {
@@ -701,7 +701,7 @@ namespace Ts3Fixes
                 FM.ErrTable e;
                 if (!t.Need.TryGetValue(name, out e)) t.Need[name] = e = new FM.ErrTable("need:" + name, 2, 5, 10, 20, 40);
                 // EA off the curve (high LOD while on screen) or on a phase it drew again after that: EA's camera-made
-                // LOD, which a hidden far Sim never has; counted, not compared (docs/910 §2.4, Motive.Update)
+                // LOD, which a hidden far Sim never has; counted, not compared (docs/911 §2.4, Motive.Update)
                 if (!m.AutoUpdated || Math.Abs(m.MotiveTimeDelta * 1000f - phase) > 1f) sFsNeedLod++;
                 else e.Add((long)Math.Round(model), (long)Math.Round(m.Value));
                 if (model < low) low = model;

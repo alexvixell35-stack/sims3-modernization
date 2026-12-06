@@ -14,7 +14,7 @@ namespace Ts3Fixes
     // clock, no table keyed by an object and no floating-point field.
     public static class FarSimModel
     {
-        public const int kModelVersion = 2;  // sidecar mv.fs; a new slot or a changed table bumps it (docs/345 §8.3); 2 = venue calibration (docs/910)
+        public const int kModelVersion = 2;  // sidecar mv.fs; a new slot or a changed table bumps it (docs/345 §8.3); 2 = venue calibration (docs/911)
 
         // States (docs/345 §4.1), ordinals are part of the trace hash.
         public const int Live = 0, GoFarPending = 1, FarHome = 2, FarSleep = 3, FarTransit = 4, FarWork = 5, FarSchool = 6,
@@ -187,7 +187,7 @@ namespace Ts3Fixes
             public int TpmNum = 75, TpmDen = 2;  // SimClock: 37.5 ticks per sim minute [verified decompiled], kept as a fraction
             public int LiveRadiusCm = 15000, HandoffRadiusCm = 20000, FarRadiusCm = 45000, RingCm = 0;
             public int FarDwellMin = 30, ParkedDwellMin = 60, BoundaryPassMin = 5, GoFarTimeoutMin = 120, GoFarRetryMin = 60,
-                FlapWindowMin = 10, DueBudget = 8, PrebuildMin = 60, VenueGoPct = 75;  // 75: FS-4 venue share (docs/910 §3)
+                FlapWindowMin = 10, DueBudget = 8, PrebuildMin = 60, VenueGoPct = 75;  // 75: FS-4 venue share (docs/911 §3)
             public bool Work, Venue, Visit;
             public int StatesOff;  // bit per state: unreachable ([FarSim] StatesOff)
             public long Ticks(int minutes) { return (long)minutes * TpmNum / TpmDen; }
@@ -278,7 +278,7 @@ namespace Ts3Fixes
                 for (int bi = 0; bi < free.Count && n > 0 && left > 0; bi++)
                 {
                     Piece f = free[bi];
-                    // v2 (docs/910 §3): up to two tries per free block, each after a seeded 0-2 h at home; a try that
+                    // v2 (docs/911 §3): up to two tries per free block, each after a seeded 0-2 h at home; a try that
                     // draws "stay home" keeps the Sim home for 2 h. Stays 2-6 h (v1: one try at the block start, 1-3 h).
                     for (int ti = 0, a = f.A; ti < 2 && left > 0; ti++)
                     {
@@ -863,7 +863,7 @@ namespace Ts3Fixes
                 if (state < FarHome || state > VisitProposed || ea < 0 || ea >= kEa) return;
                 Cell[state * kEa + ea]++; Count++;
                 // home and sleep are one class: EA's far (low-LOD) Sims run their motives on the auto-satisfy curve and
-                // are at home, not asleep, at night (FS-4 long runs: EA sleep 0 of 15680 hour samples; docs/910 §2.1)
+                // are at home, not asleep, at night (FS-4 long runs: EA sleep 0 of 15680 hour samples; docs/911 §2.1)
                 if ((kEaOfState[state] == EaSleep ? EaHome : kEaOfState[state]) == (ea == EaSleep ? EaHome : ea)) Agree++;
             }
             public void Clear() { Array.Clear(Cell, 0, Cell.Length); Count = Agree = 0; }
