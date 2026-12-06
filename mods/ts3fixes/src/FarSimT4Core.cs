@@ -11,7 +11,7 @@ namespace Ts3Fixes
         public const int ROk = 0, ROff = 1, RPlayer = 2, RNotParked = 3, RExcl = 4, RAge = 5, RCareer = 6, RNotHome = 7, RSeen = 8, RDwell = 9, RHave = 10, kR = 11;
         public static readonly string[] kRName = { "ok", "switchOff", "player", "notParked", "excl", "age", "career", "notHome", "seen", "dwell", "have" };
 
-        // Wake-first kinds; counter of kind k is 6043 + k.
+        // Wake-first kinds; counter of kind k is 5363 + k.
         public const int KLevel = 0, KAlarm = 1, KStory = 2, KNear = 3, KFlush = 4, KScope = 5, kK = 6;
         public static readonly string[] kKName = { "career level change", "due alarm", "story entry", "approach", "flush", "scope / age / invalid" };
 

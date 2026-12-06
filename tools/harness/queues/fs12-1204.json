@@ -1,5 +1,5 @@
 {
- "note": "fs12-1204 (2026-12-04, written + dry-run, NOT RUN; est ~30 min game time): FS-12 of docs/340 §6.3 (docs/355 §8.8). On arms run farsim + farsimt3 + farhold + farsimring (shadow off) plus the job's FS-12 switch (farsimprebuild, then farsimloadbatch for the reload; farsimvisitlive); each off arm is the same steps with those off. Gate: every repro PASS; budget over [5304] 0, player Sims at a push [4339] 0; household counters 0; script errors 0; version read-back; no FAIL lines. Visit caps VisitLotMax 4 / VisitsPerHour 10 are first values (needs ME-10). Correctness only: run with --no-smoke. Pins: game-copy/fs12-1204/.",
+ "note": "fs12-1204 (2026-12-04, written + dry-run, NOT RUN; est ~30 min game time): FS-12 of docs/340 §6.3 (docs/355 §8.8). On arms run farsim + farsimt3 + farhold + farsimring (shadow off) plus the job's FS-12 switch (farsimprebuild, then farsimloadbatch for the reload; farsimvisitlive); each off arm is the same steps with those off. Gate: every repro PASS; budget over [5304] 0, player Sims at a push [5461] 0; household counters 0; script errors 0; version read-back; no FAIL lines. Visit caps VisitLotMax 4 / VisitsPerHour 10 are first values (needs ME-10). Correctness only: run with --no-smoke. Pins: game-copy/fs12-1204/.",
  "rewind": "auto",
  "stopQueueOnFail": false,
  "agentPackage": "game-copy/fs12-1204/ts3agent.package",

@@ -38,13 +38,13 @@ namespace Ts3Fixes
     //     the .sims3 holds plain EA Sims, no placeholder of ours, nothing far. Switch off: rebuilt. World quit: dropped.
     // Household, selected, unknown scope: never (IsPlayerSim and FsExcl first; HouseholdToo is not read). Never selects a Sim.
     // Leaks: one description ref, one placeholder ref and one position per held placeholder; dropped at rebuild, P4, quit.
-    // Counters [6040-6059]: held now / demotes / rebuilds / wakes before: a career level change, a due alarm, a story entry,
-    // approach, flush, scope or age (6043-6048) / P4 built by another path / must be 0: conflict (no Sim after a wake-first),
+    // Counters [5360-5379]: held now / demotes / rebuilds / wakes before: a career level change, a due alarm, a story entry,
+    // approach, flush, scope or age (5363-5368) / P4 built by another path / must be 0: conflict (no Sim after a wake-first),
     // left with no Sim when EA saved, errors, placeholder off the home lot / demotes refused (all reasons) / of them player
     // scope / fallback rebuilds (EA placeholder gone) / save flushes.
     public static partial class Fixes
     {
-        const int kFt4 = 6040, kFt4LogCap = 20, kFt4PerFrame = 2, kFt4GapCm = 5000, kFt4DwellMin = 30;
+        const int kFt4 = 5360, kFt4LogCap = 20, kFt4PerFrame = 2, kFt4GapCm = 5000, kFt4DwellMin = 30;
         static readonly FarSimT4Core sFt4 = new FarSimT4Core();
         static readonly Dictionary<ulong, SimDescription> sFt4Desc = new Dictionary<ulong, SimDescription>();
         static readonly Dictionary<ulong, Sim.Placeholder> sFt4Ph = new Dictionary<ulong, Sim.Placeholder>();

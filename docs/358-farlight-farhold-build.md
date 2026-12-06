@@ -588,8 +588,8 @@ docs/331 §4.1. The spawner and harvest apply of FO-9 is NOT built: it waits on 
 - Not built: rows from EA's live broadcasters at the park (only modelled rows today), room and radius per row (EA's
   tuning), the docs/345 reader, `ServingContainer`'s dirty reaction broadcaster that `ForceSpoil` also creates for food in
   a serving container (the model row does not know the container type).
-- Counters 4259-4269 (`fixes-4259`, outside the contributor range: owner approval pending): `farobjExposureReads` (4259),
-  `farobjExposureRows` (4260), `farobjExposureLots` (4261, last dump), `farobjExposureBad` (4262, must be 0); 4263-4269 spare.
+- Counters 5420-5430 (`fixes-5420`, outside the contributor range: owner approval pending): `farobjExposureReads` (5420),
+  `farobjExposureRows` (5421), `farobjExposureLots` (5422, last dump), `farobjExposureBad` (5423, must be 0); 5424-5430 spare.
 - Selftest `tools/selftest/farobj/FarObjExposureTest.cs`: fresh, spoiled / Old and Ancient rows, horizons, L15 (rows, hash,
   trace untouched), D2, and a trash model mutation the table must show.
 
@@ -623,9 +623,9 @@ case blocks the park or wakes the lot; nothing new is modelled (no owner sign-of
 - Repros `farobj-door-wake`, `farobj-zombie-wake`, `farobj-ownthread-block` (a free `BirdCage` on the far community lot),
   `farobj-exposure` (FO-9); queue `tools/harness/queues/fo10-1204.json` (4 jobs, dry-run ok), build set `game-copy/fo10-1204/`
   (packages from the branch tip, native copied from `fo89-1204`).
-- Counters 4290-4299 (`fixes-4290`, outside the contributor range: owner approval pending): `farobjBlockThread` (4290),
-  `farobjThreadObjects` (4291), `farobjDoorWake` (4292), `farobjParkedThread` (4293, must be 0), `farobjForced` (4294),
-  `farobjForcedBad` (4295, must be 0); 4296-4299 spare. The FarLight hooks now also need `Lot.mbNeedPrivacyUpdate`;
+- Counters 5440-5449 (`fixes-5440`, outside the contributor range: owner approval pending): `farobjBlockThread` (5440),
+  `farobjThreadObjects` (5441), `farobjDoorWake` (5442), `farobjParkedThread` (5443, must be 0), `farobjForced` (5444),
+  `farobjForcedBad` (5445, must be 0); 5446-5449 spare. The FarLight hooks now also need `Lot.mbNeedPrivacyUpdate`;
   without it none is patched (as for the other two fields).
 
 ## 16. FO-12: traffic and seasons lot effects (2026-12-04)
@@ -675,9 +675,9 @@ Nothing below needed a model; the one systematic write the count check can miss 
 ### 16.3 Names, counters, tests
 
 - `Fixes.FarTrafficCheck(what)`: `counts`, `cleanup`, `puddle`, `traffic`, `vehicles`. Read-back line `fartraffic: ...`.
-- Counters 6090-6109 (`fixes-6090`), `kCounterSlots` 6200: `farobjWakeCleanup`, `farobjBlockHhVehicle`,
+- Counters 5380-5399 (`fixes-5380`), `kCounterSlots` 7000 (main): `farobjWakeCleanup`, `farobjBlockHhVehicle`,
   `farobjVehHhParked` (0), `farobjVehGone` (0), `farobjVehSeen`, `farobjTrafficAlarmParked` (0), `farobjTrafficErrors` (0),
-  `farobjBlockKind<Kind>` x 6; 6103-6109 spare.
+  `farobjBlockKind<Kind>` x 6; 5393-5399 spare.
 - Selftest `tools/selftest/farobj` (`FarTrafficTest.cs`): wake (applied first, record kept, FarHold released, shadow, no
   second wake), the X5 truth table with four mutations it must catch, the kind table. Swapping `Wake` for a drop fails 2 cases.
 - Repros `farobj-season-cleanup-wake`, `farobj-season-puddle-wake`, `farobj-traffic-parked`, `farobj-vehicle-owned`; queue
@@ -718,7 +718,7 @@ non-object owner, 47 an object owner (`docs/data/alarm-callback-census.csv`) [ve
 | 5 | objects in an inventory (docs/346 Q2) | live | a far Sim's inventory belongs to the far-Sim lane (docs/345) | [inferred] | `farobj-worldlot-lotless` (counted as lot-less) |
 | 6 | roaming objects: traffic and NPC cars (`LiteDriver`), `MarineLifeBase` | live | docs/350 §6.6; FO-12 (§16.1): traffic never touches a parked lot's manager | [verified] code; marine life not read (no EP10 test world) | `farobj-worldlot-roaming` |
 | 7 | world singletons (G-W: gnome spawners, meteors, lunar zombies, `ResortManager`, ...) | live | docs/350 §6.7; an object they put on a parked lot with a timer ends the park by Hook A's count check (§9.1 G2); one without a timer just lands | [verified] count check; [inferred] the rest | FO-12 `farobj-season-puddle-wake` (same path) |
-| 8 | world-lot reaction pulses (lot-less broadcasters) | live | X9; the world lot always simulates; no split of their cost exists | [inferred] | counted in the census (6121) |
+| 8 | world-lot reaction pulses (lot-less broadcasters) | live | X9; the world lot always simulates; no split of their cost exists | [inferred] | counted in the census (5411) |
 | 9 | global walkers (G-F: wildflowers, daylight, headlights, ...) | not FO-15 | docs/350 §6.7 gives them `farobjwalkers` | - | - |
 
 Cost basis: docs/331 §2.1 measured `WorldLot` (global manager + world-lot pulses) at 20.0 / 27.5 / 24.1 ms/s on BP / IP / SV
@@ -748,10 +748,10 @@ neither exists. If the census shows a real share, the cell park keys cells to th
 ### 17.3 Names, counters, tests
 
 - Read-back line `farworldlot: ...`.
-- Counters 6110-6129 (`fixes-6110`, owner approval pending): `farobjWlCensus`, `farobjWlTimers`, `farobjWlNone`,
+- Counters 5400-5419 (`fixes-5400`, owner approval pending): `farobjWlCensus`, `farobjWlTimers`, `farobjWlNone`,
   `farobjWlSim`, `farobjWlLotless`, `farobjWlOnLot`, `farobjWlOther`, `farobjWlLotlessFar`, `farobjWlLotlessPerDay`,
   `farobjWlLate` (0), `farobjWlOnLotParked`, `farobjWlBroadcasters`, `farobjWlWorldBad` (0), `farobjWlRoaming`,
-  `farobjWlRoamMoved`, `farobjWlErrors` (0); 6126-6129 spare.
+  `farobjWlRoamMoved`, `farobjWlErrors` (0); 5416-5419 spare.
 - Selftest `tools/selftest/farobj` (`FarWorldLotTest.cs`): the owner-kind table, the late boundary and the rate, with
   four, three and two mutations each must catch.
 - Repros `farobj-worldlot-never`, `farobj-worldlot-lotless`, `farobj-worldlot-roaming`; queue
@@ -763,7 +763,7 @@ neither exists. If the census shows a real share, the cell park keys cells to th
   enough far lot-less work to build Hook B take mode and a cell park, or does docs/346 Q2 close as "live"?
 - Q-W2: the world-lot pulse share of the 20-27 ms/s `WorldLot` row is unmeasured; a timed split (FO-1 probe style) would
   say whether a cell FarLight for lot-less broadcasters pays.
-- Q-W3: approval for 6110-6129.
+- Q-W3: approval for 6110-6129 (moved 2026-12-06 to 5400-5419, in the block given on #841).
 
 ## 18. FO-11: fire model (2026-12-04)
 
@@ -811,9 +811,9 @@ which never parks either.
 - `Fixes.FarFireCheck(what)`: `counts`, `seed` (lights, with EA's `StartFire`, the first unlit fireplace on the first far lot that
   is not exempt, gate-false, no household near), `seeded` (EA's fire count against the model's 0; after `burn`: the lot must be
   `Excluded`, not held), `burn` (test only: a fire in front of the seeded fireplace through EA's `Fire.CreateFire`), `home`.
-- Counters 6020-6039 (`fixes-6020`; `kCounterSlots` 6200): `farobjFireSkip`, `farobjFireBlock`, `farobjFireHhBlock`,
+- Counters 5340-5359 (`fixes-5340`; `kCounterSlots` 7000 (main)): `farobjFireSkip`, `farobjFireBlock`, `farobjFireHhBlock`,
   `fireNearHousehold` (0), `farobjFireLeft`, `farobjFireChecks`, `farFireSeeded`, `farFireSeedBad` (0), `farFireBurns`,
-  `farFireErrors`; 6030-6039 spare.
+  `farFireErrors`; 5350-5359 spare.
 - Selftest `tools/selftest/farfire` (model, D5 split, household guard, park + promote with the row left to EA, block, D2, and a
   mutation that ignores the gate, which three checks catch); `tools/selftest/farobj` compiles `FarObjFire.cs`.
 - Repros `farfire-block`, `farfire-model-promote`, `farfire-household-never`; queue `tools/harness/queues/fo11-fire-1204.json`

@@ -270,27 +270,27 @@ namespace Ts3Agent
                 r["farSidecarOpens"] = c[4860]; r["farSidecarUsed"] = c[4861]; r["farSidecarWritten"] = c[4862]; r["farSidecarNotWritten"] = c[4863];
                 r["farSidecarSent"] = c[4864]; r["farSidecarLong"] = c[4865];
             }
-            if (c.Length > 4262) // docs/358 §14 (FO-9), FarObjChecks.cs [4259-4262]: exposure tables, read only; farobjExposureBad must stay 0
+            if (c.Length > 5423) // docs/358 §14 (FO-9), FarObjChecks.cs [5420-5423]: exposure tables, read only; farobjExposureBad must stay 0
             {
                 string[] fo9n = { "farobjExposureReads", "farobjExposureRows", "farobjExposureLots", "farobjExposureBad" };
-                for (int fo9i = 0; fo9i < fo9n.Length; fo9i++) r[fo9n[fo9i]] = c[4259 + fo9i];
+                for (int fo9i = 0; fo9i < fo9n.Length; fo9i++) r[fo9n[fo9i]] = c[5420 + fo9i];
             }
-            if (c.Length > 4295) // docs/358 §15 (FO-10), FarObjChecks.cs [4290-4295]: own-thread park block, door wake, forced checks; farobjParkedThread and farobjForcedBad must stay 0
+            if (c.Length > 5445) // docs/358 §15 (FO-10), FarObjChecks.cs [5440-5445]: own-thread park block, door wake, forced checks; farobjParkedThread and farobjForcedBad must stay 0
             {
                 string[] fo10n = { "farobjBlockThread", "farobjThreadObjects", "farobjDoorWake", "farobjParkedThread", "farobjForced", "farobjForcedBad" };
-                for (int fo10i = 0; fo10i < fo10n.Length; fo10i++) r[fo10n[fo10i]] = c[4290 + fo10i];
+                for (int fo10i = 0; fo10i < fo10n.Length; fo10i++) r[fo10n[fo10i]] = c[5440 + fo10i];
             }
-            if (c.Length > 6102) // docs/358 §16 (FO-12), FarTraffic.cs [6090-6102]: wake before the nightly clean-up, X5 vehicles, blocks by kind; farobjVehHhParked, farobjVehGone, farobjTrafficAlarmParked, farobjTrafficErrors must stay 0
+            if (c.Length > 5392) // docs/358 §16 (FO-12), FarTraffic.cs [5380-5392]: wake before the nightly clean-up, X5 vehicles, blocks by kind; farobjVehHhParked, farobjVehGone, farobjTrafficAlarmParked, farobjTrafficErrors must stay 0
             {
                 string[] fo12n = { "farobjWakeCleanup", "farobjBlockHhVehicle", "farobjVehHhParked", "farobjVehGone", "farobjVehSeen", "farobjTrafficAlarmParked", "farobjTrafficErrors",
                     "farobjBlockKindOther", "farobjBlockKindPuddle", "farobjBlockKindSnowAngel", "farobjBlockKindSculpture", "farobjBlockKindSeasonKick", "farobjBlockKindVehicle" };
-                for (int fo12i = 0; fo12i < fo12n.Length; fo12i++) r[fo12n[fo12i]] = c[6090 + fo12i];
+                for (int fo12i = 0; fo12i < fo12n.Length; fo12i++) r[fo12n[fo12i]] = c[5380 + fo12i];
             }
-            if (c.Length > 6125) // docs/358 §17 (FO-15), FarWorldLot.cs [6110-6125]: census of AlarmManager.Global, world-lot invariants, lot-less vehicles; farobjWlLate, farobjWlWorldBad, farobjWlErrors must stay 0
+            if (c.Length > 5415) // docs/358 §17 (FO-15), FarWorldLot.cs [5400-5415]: census of AlarmManager.Global, world-lot invariants, lot-less vehicles; farobjWlLate, farobjWlWorldBad, farobjWlErrors must stay 0
             {
                 string[] fo15n = { "farobjWlCensus", "farobjWlTimers", "farobjWlNone", "farobjWlSim", "farobjWlLotless", "farobjWlOnLot", "farobjWlOther", "farobjWlLotlessFar",
                     "farobjWlLotlessPerDay", "farobjWlLate", "farobjWlOnLotParked", "farobjWlBroadcasters", "farobjWlWorldBad", "farobjWlRoaming", "farobjWlRoamMoved", "farobjWlErrors" };
-                for (int fo15i = 0; fo15i < fo15n.Length; fo15i++) r[fo15n[fo15i]] = c[6110 + fo15i];
+                for (int fo15i = 0; fo15i < fo15n.Length; fo15i++) r[fo15n[fo15i]] = c[5400 + fo15i];
             }
             if (c.Length > 4726) // docs/358 §13 (FO-8), FarApply.cs [4722-4726]: replays by class, forced seed; farobjSeedBad must stay 0
             {
@@ -302,10 +302,10 @@ namespace Ts3Agent
                 string[] fo7n = { "farobjSkipRows", "farobjApplyLots", "farobjReplayed", "farobjRearmed", "farobjBracketRemoved", "farobjGoNearFallback", "farobjApplyDiff", "farobjApplyLeft", "farobjApplyAtFlush", "farobjReaderRefused" };
                 for (int fo7i = 0; fo7i < fo7n.Length; fo7i++) r[fo7n[fo7i]] = c[4870 + fo7i];
             }
-            if (c.Length > 6029) // docs/358 §18 (FO-11), FarFire.cs [6020-6029]: fire model; fireNearHousehold and farFireSeedBad must stay 0
+            if (c.Length > 5349) // docs/358 §18 (FO-11), FarFire.cs [5340-5349]: fire model; fireNearHousehold and farFireSeedBad must stay 0
             {
                 string[] fo11n = { "farobjFireSkip", "farobjFireBlock", "farobjFireHhBlock", "fireNearHousehold", "farobjFireLeft", "farobjFireChecks", "farFireSeeded", "farFireSeedBad", "farFireBurns", "farFireErrors" };
-                for (int fo11i = 0; fo11i < fo11n.Length; fo11i++) r[fo11n[fo11i]] = c[6020 + fo11i];
+                for (int fo11i = 0; fo11i < fo11n.Length; fo11i++) r[fo11n[fo11i]] = c[5340 + fo11i];
             }
             if (c.Length > 5199) // docs/358 §10 (FO-5), FarSidecar.cs [5192-5199]; farobjSaveWhileParked and farSidecarHouseholdRefused must stay 0
             {

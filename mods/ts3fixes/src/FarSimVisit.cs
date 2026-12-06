@@ -27,7 +27,7 @@ namespace Ts3Fixes
     //     every eligible NPC farther than R_far + LoadMarginM from every load viewer gets FS-10's dwell credit (it cannot
     //     have been seen since the load), so it is GoFarPending before play starts. Until the first running live frame the
     //     park point may park (docs/345 §11 has no go-far on a loading screen; this switch overrides that) and parks take no
-    //     GoFarOpsPerFrame budget. Whether EA runs Sim idle loops before the scene is ready is [inferred]: [4334] counts parks
+    //     GoFarOpsPerFrame budget. Whether EA runs Sim idle loops before the scene is ready is [inferred]: [5456] counts parks
     //     inside the window; parks after it keep the budget.
     //   - farsimvisitlive: on near-scan frames a parked Sim whose model state is FarVenue on a community lot near a viewer
     //     (FS-11's lead segments) goes live with reason visit (T15, budgeted, TTV order), picked in draw order under
@@ -38,15 +38,15 @@ namespace Ts3Fixes
     //     ForActiveLot / ForNPCLot), no relationship below zero with a member, and VisitLot's Test (Lot.CommonVisitTest,
     //     autonomous) run by InteractionQueue.Add. Never a lot a household owns otherwise; nothing pushed during a save or travel.
     // Household, selected, unknown scope: never parked (GF1), so never prebuilt, armed or sent; every push re-checks
-    // IsPlayerSim ([4339] must be 0). HouseholdToo is not read.
+    // IsPlayerSim ([5461] must be 0). HouseholdToo is not read.
     // Leaks: prebuilt set (dropped at the restore, pruned to the parked set on scan frames), visit history (one sim hour),
     // venue table (dropped at T18 or when the record is no longer PendingLive), due table (taken once); all cleared on FsReset.
-    // Counters [4328-4339]: prebuilds / outfits built ahead / budgeted restores found prebuilt / not prebuilt / load windows /
+    // Counters [5450-5461]: prebuilds / outfits built ahead / budgeted restores found prebuilt / not prebuilt / load windows /
     // Sims armed at a load / parks inside a load window / visit go-lives requested / held back (cap or owned lot) / visit
     // pushes EA queued / pushes refused / player Sims reached at a push (must be 0).
     public static partial class Fixes
     {
-        const int kFsv = 4328, kFsvLogCap = 20;
+        const int kFsv = 5450, kFsvLogCap = 20;
         static readonly FarSimVisitCore sFsv = new FarSimVisitCore();
         static readonly Dictionary<ulong, ulong> sFsvVenue = new Dictionary<ulong, ulong>();  // id -> lot of a requested venue visit
         static readonly int[] sFsvBase = new int[12];

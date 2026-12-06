@@ -24,13 +24,13 @@ namespace Ts3Fixes
     //    the lot promotes; [inferred] no EA path moves one there without its Sim (X3 / X4 then exclude the lot).
     //  - Counts: a refused park whose blocking timer has no named FO-6 model is counted by FO-12 kind (FarTrafficCore.KindOf).
     // Household rule: the wake only ever promotes (the household's lots are never parked); X5 only refuses parks.
-    // Counters [6090-6109] (fixes-6090): 6090 wakes before the clean-up, 6091 parks refused by X5 vehicles, 6092 household
-    // vehicles found on parked lots (must be 0), 6093 vehicles that left a lot that stayed parked (must be 0), 6094 vehicles
-    // looked at on parked lots, 6095 traffic-car timers found on a parked lot's manager (must be 0), 6096 errors (must be 0),
-    // 6097-6102 refused parks by FO-12 kind (Other, Puddle, SnowAngel, Sculpture, SeasonKick, Vehicle), 6103-6109 spare.
+    // Counters [5380-5399] (fixes-5380): 5380 wakes before the clean-up, 5381 parks refused by X5 vehicles, 5382 household
+    // vehicles found on parked lots (must be 0), 5383 vehicles that left a lot that stayed parked (must be 0), 5384 vehicles
+    // looked at on parked lots, 5385 traffic-car timers found on a parked lot's manager (must be 0), 5386 errors (must be 0),
+    // 5387-5392 refused parks by FO-12 kind (Other, Puddle, SnowAngel, Sculpture, SeasonKick, Vehicle), 5393-5399 spare.
     public static partial class Fixes
     {
-        const int kFt = 6090;
+        const int kFt = 5380;
         static bool sFtIn;
         static int sFtWake, sFtHhVeh, sFtVehHhParked, sFtVehGone, sFtVehSeen, sFtTrafficAlarm, sFtErrors;
         static readonly int[] sFtBlock = new int[FarTrafficCore.kKinds];
@@ -101,9 +101,9 @@ namespace Ts3Fixes
         // Harness entry (reflect_call), diagnostics only. "" / "counts": the read-back line. "cleanup": EA's
         // Lot.MagicallyCleanUp(false) on the first parked lot (through the wake). "puddle": EA's PuddleManager.AddPuddle at the
         // first parked lot's centre (its timer is added to the parked manager: Hook A must promote on the count). "traffic":
-        // every parked lot's timers read; a traffic car's timer there counts 6095. "vehicles": the vehicles on parked lots;
-        // a household one counts 6092, and one seen by the previous call on a lot that stayed parked since and now gone or
-        // elsewhere counts 6093.
+        // every parked lot's timers read; a traffic car's timer there counts 5385. "vehicles": the vehicles on parked lots;
+        // a household one counts 5382, and one seen by the previous call on a lot that stayed parked since and now gone or
+        // elsewhere counts 5383.
         public static string FarTrafficCheck(string what)
         {
             string r = "";

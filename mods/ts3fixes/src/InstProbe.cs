@@ -31,8 +31,8 @@ namespace Ts3Fixes
     // createsplit (ME-7 of docs/340, docs/325 §4): with ts3native [CreateSplit] Enabled=1 (UserDiag op 60, asked once) each
     // timed create is a native window: ts3native times the native parts and splits the `native` row by part (createsplit #
     // lines); this side names Simulator.CreateObject (host), GetInitializedScriptObject (place) and the OnCreation / OnStartup
-    // it already subtracts (excl). Counters: [6000] windows opened, [6001] closed with the parts inside the row, [6002] closed
-    // over or unbalanced, [6003] 1 = native [CreateSplit] seen.
+    // it already subtracts (excl). Counters: [5330] windows opened, [5331] closed with the parts inside the row, [5332] closed
+    // over or unbalanced, [5333] 1 = native [CreateSplit] seen.
     public static partial class Fixes
     {
         const int kIpPartNone = 0, kIpPartCreate = 1, kIpPartFoot = 2, kIpPartInit = 3, kIpPartAge = 4;
@@ -94,7 +94,7 @@ namespace Ts3Fixes
             if (sCspOn < 0)
             {
                 try { sCspOn = DiagSend(kCspOp, 0, 0) ? 1 : 0; } catch (Exception) { sCspOn = 0; }
-                if (sCspOn == 1) PatchCounters()[6003] = 1;
+                if (sCspOn == 1) PatchCounters()[5333] = 1;
             }
             return sCspOn == 1;
         }
@@ -111,7 +111,7 @@ namespace Ts3Fixes
             try
             {
                 bool ok = DiagSend(kCspOp, (uint)InstProbeCore.NativeUs(e.CreateUs, e.OnCreUs, e.OnStartUs), 2);
-                PatchCounters()[ok ? 6001 : 6002]++;
+                PatchCounters()[ok ? 5331 : 5332]++;
             }
             catch (Exception) { PatchCounters()[1534]++; }
         }
@@ -416,7 +416,7 @@ namespace Ts3Fixes
                 try
                 {
                     uint w = CspOn() ? (++sCspWin == 0 ? ++sCspWin : sCspWin) : 0;
-                    if (w != 0 && DiagSend(kCspOp, w, 1)) { e.CsWin = w; PatchCounters()[6000]++; }
+                    if (w != 0 && DiagSend(kCspOp, w, 1)) { e.CsWin = w; PatchCounters()[5330]++; }
                 }
                 catch (Exception) { PatchCounters()[1534]++; }
                 uint t0 = IpNow();

@@ -11755,6 +11755,24 @@
       "at": "2026-12-04T22:00:00.000Z"
     },
     {
+      "id": "fixes-5320",
+      "kind": "fixes",
+      "from": 5320,
+      "to": 5329,
+      "by": "alexvixell35-stack",
+      "what": "far-Sim FS-10 correctness checks (FarSimCorrect.cs), docs/340, reserved by hand: free in source, registry, reservations and open PRs | moved from 5230-5239 on 2026-12-06 (clashed with main cloudedrecloud / streetcloud) into the 5320-5519 block given on #841",
+      "at": "2026-12-04T20:00:00.000Z"
+    },
+    {
+      "id": "fixes-5330",
+      "kind": "fixes",
+      "from": 5330,
+      "to": 5333,
+      "by": "alexvixell35-stack",
+      "what": "ME-7 createsplit (InstProbe.cs, docs/340, docs/325 §4): windows opened / closed inside / closed over / native seen; was 6000-6003 (no reservation), moved 2026-12-06 into the 5320-5519 block given on #841",
+      "at": "2026-12-06T12:00:00.000Z"
+    },
+    {
       "id": "fixes-4909",
       "kind": "fixes",
       "from": 4909,
@@ -11764,21 +11782,21 @@
       "at": "2026-12-04T22:00:00.000Z"
     },
     {
-      "id": "fixes-6040",
+      "id": "fixes-5360",
       "kind": "fixes",
-      "from": 6040,
-      "to": 6059,
+      "from": 5360,
+      "to": 5379,
       "by": "alexvixell35-stack",
-      "what": "far-Sim FS-16 T4 placeholder (FarSimT4.cs), docs/340, pending RX-9 sign-off, reserved by hand: free in source, registry, reservations and open PRs",
+      "what": "far-Sim FS-16 T4 placeholder (FarSimT4.cs), docs/340, pending RX-9 sign-off, reserved by hand: free in source, registry, reservations and open PRs | moved from 6040-6059 on 2026-12-06 (inside the maintainer block 6000-6999) into the 5320-5519 block given on #841",
       "at": "2026-12-04T23:00:00.000Z"
     },
     {
-      "id": "fixes-4328",
+      "id": "fixes-5450",
       "kind": "fixes",
-      "from": 4328,
-      "to": 4339,
+      "from": 5450,
+      "to": 5461,
       "by": "alexvixell35-stack",
-      "what": "far-Sim FS-12 prebuild, loading-screen batching, visits live (FarSimVisit.cs), docs/340, reserved by hand: free in source, registry, reservations and open PRs (4328-4329 sit in FailReplanBoat's block note 4320-4329, unused there)",
+      "what": "far-Sim FS-12 prebuild, loading-screen batching, visits live (FarSimVisit.cs), docs/340, reserved by hand: free in source, registry, reservations and open PRs (4328-4329 sit in FailReplanBoat's block note 4320-4329, unused there) | moved from 4328-4339 on 2026-12-06 (hand-picked in the fork-local area, not approved) into the 5320-5519 block given on #841",
       "at": "2026-12-04T23:00:00.000Z"
     },
     {
@@ -11791,48 +11809,48 @@
       "at": "2026-12-04T23:30:00.000Z"
     },
     {
-      "id": "fixes-4259",
+      "id": "fixes-5420",
       "kind": "fixes",
-      "from": 4259,
-      "to": 4269,
+      "from": 5420,
+      "to": 5430,
       "by": "alexvixell35-stack",
-      "what": "far-object FO-9 exposure tables (FarObjChecks.cs, FarObjExposure.cs; docs/358 §14): reads, rows, lots, bad rows; 4263-4269 spare; reserved by hand: free in source, registry and reservations; outside the contributor range, owner approval pending",
+      "what": "far-object FO-9 exposure tables (FarObjChecks.cs, FarObjExposure.cs; docs/358 §14): reads, rows, lots, bad rows; 4263-4269 spare; reserved by hand: free in source, registry and reservations; outside the contributor range, owner approval pending | moved from 4259-4269 on 2026-12-06 (hand-picked in the fork-local area, not approved) into the 5320-5519 block given on #841",
       "at": "2026-12-04T14:00:00.000Z"
     },
     {
-      "id": "fixes-4290",
+      "id": "fixes-5440",
       "kind": "fixes",
-      "from": 4290,
-      "to": 4299,
+      "from": 5440,
+      "to": 5449,
       "by": "alexvixell35-stack",
-      "what": "far-object FO-10 door privacy wake, own-thread park block, forced checks (FarObjChecks.cs; docs/358 §15); 4296-4299 spare; reserved by hand: free in source, registry and reservations; outside the contributor range, owner approval pending",
+      "what": "far-object FO-10 door privacy wake, own-thread park block, forced checks (FarObjChecks.cs; docs/358 §15); 4296-4299 spare; reserved by hand: free in source, registry and reservations; outside the contributor range, owner approval pending | moved from 4290-4299 on 2026-12-06 (hand-picked in the fork-local area, not approved) into the 5320-5519 block given on #841",
       "at": "2026-12-04T14:10:00.000Z"
     },
     {
-      "id": "fixes-6090",
+      "id": "fixes-5380",
       "kind": "fixes",
-      "from": 6090,
-      "to": 6109,
+      "from": 5380,
+      "to": 5399,
       "by": "alexvixell35-stack",
-      "what": "far-object FO-12 traffic and seasons lot effects (FarTraffic.cs, FarTrafficCore.cs; docs/358 §16): wake before the nightly clean-up, X5 vehicles, refusals by kind; 6103-6109 spare; assigned by the coordinator, outside the contributor range, owner approval pending",
+      "what": "far-object FO-12 traffic and seasons lot effects (FarTraffic.cs, FarTrafficCore.cs; docs/358 §16): wake before the nightly clean-up, X5 vehicles, refusals by kind; 6103-6109 spare; assigned by the coordinator, outside the contributor range, owner approval pending | moved from 6090-6109 on 2026-12-06 (inside the maintainer block 6000-6999) into the 5320-5519 block given on #841",
       "at": "2026-12-04T23:59:00.000Z"
     },
     {
-      "id": "fixes-6110",
+      "id": "fixes-5400",
       "kind": "fixes",
-      "from": 6110,
-      "to": 6129,
+      "from": 5400,
+      "to": 5419,
       "by": "alexvixell35-stack",
-      "what": "far-object FO-15 world-lot and lot-less objects (FarWorldLot.cs, FarWorldLotCore.cs; docs/358 §17): census of AlarmManager.Global by owner kind, world-lot invariants, lot-less vehicles; 6126-6129 spare; assigned by the coordinator, outside the contributor range, owner approval pending",
+      "what": "far-object FO-15 world-lot and lot-less objects (FarWorldLot.cs, FarWorldLotCore.cs; docs/358 §17): census of AlarmManager.Global by owner kind, world-lot invariants, lot-less vehicles; 6126-6129 spare; assigned by the coordinator, outside the contributor range, owner approval pending | moved from 6110-6129 on 2026-12-06 (inside the maintainer block 6000-6999) into the 5320-5519 block given on #841",
       "at": "2026-12-04T23:59:30.000Z"
     },
     {
-      "id": "fixes-6020",
+      "id": "fixes-5340",
       "kind": "fixes",
-      "from": 6020,
-      "to": 6039,
+      "from": 5340,
+      "to": 5359,
       "by": "alexvixell35-stack",
-      "what": "far-object FO-11 fire model (FarFire.cs, FarObjFire.cs; docs/358 §18): fire rows skipped / kept / kept for a household near, fireNearHousehold (must be 0), rows left to EA at promote, checks covered, forced seeds, seed mismatches (must be 0), test fires, errors; 6030-6039 spare; inside the far block 6000-6199 (checked free in source, registry, reservations and open PRs), owner approval pending",
+      "what": "far-object FO-11 fire model (FarFire.cs, FarObjFire.cs; docs/358 §18): fire rows skipped / kept / kept for a household near, fireNearHousehold (must be 0), rows left to EA at promote, checks covered, forced seeds, seed mismatches (must be 0), test fires, errors; 6030-6039 spare; inside the far block 6000-6199 (checked free in source, registry, reservations and open PRs), owner approval pending | moved from 6020-6039 on 2026-12-06 (inside the maintainer block 6000-6999) into the 5320-5519 block given on #841",
       "at": "2026-12-04T23:59:00.000Z"
     },
     {

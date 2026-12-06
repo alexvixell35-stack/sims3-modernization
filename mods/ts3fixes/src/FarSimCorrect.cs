@@ -34,11 +34,11 @@ namespace Ts3Fixes
     //     counters).
     //   - "drift expect fixed" (farsimdrift on, after a travel-arm flush): no drift write reached a player pair, counts.
     //   - Off arm ("<mode> expect broken", farsimt3 off): no live driver, nothing parked, the forced go-far refuses.
-    // Counters [5230-5239]: forced go-fars / forced refused (not eligible, not far, no pass yet) / line checks passed /
-    // line checks failed / test alarms fired / of those with the owner still parked (must be 0) / 5236-5239 spare.
+    // Counters [5320-5329]: forced go-fars / forced refused (not eligible, not far, no pass yet) / line checks passed /
+    // line checks failed / test alarms fired / of those with the owner still parked (must be 0) / 5326-5329 spare.
     public static partial class Fixes
     {
-        const int kFsc = 5230;
+        const int kFsc = 5320;
         static readonly List<ulong> sFsCorUsed = new List<ulong>();
         static Sim sFscSim;
         static InteractionInstance sFscChat;

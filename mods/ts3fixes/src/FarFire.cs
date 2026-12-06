@@ -17,13 +17,13 @@ namespace Ts3Fixes
     // the lot and no household Sim, selected Sim or home lot is within kFfExposureM; at promote the row is Left (EA fires the
     // overdue check once: zero starts, as the model). A burning lot never parks (X10, FarObj.cs) and the gate-true lots are
     // household lots: neither is ever modelled. Nothing here starts a fire, except the test-only "burn" of FarFireCheck.
-    // Counters [6020-6039]: rows skipped at park, rows kept (block), kept for a household near, fireNearHousehold (a gate-true
+    // Counters [5340-5359]: rows skipped at park, rows kept (block), kept for a household near, fireNearHousehold (a gate-true
     // lot that reached a park, or a row modelled with its gate or a household near: must be 0), rows left to EA at promote,
     // checks covered (capped), forced seeds, seeded lots whose EA state differs from the model (must be 0), test fires, errors;
-    // 6030-6039 spare.
+    // 5350-5359 spare.
     public static partial class Fixes
     {
-        const int kFf = 6020;
+        const int kFf = 5340;
         const float kFfExposureM = 30f;  // [inferred] a fire's reach for a household Sim (docs/331 E2); a far fire never starts, so this only widens the guard
         static bool sFoFire;
         static int sFfGateHh, sFfSeeded, sFfSeedBad, sFfBurns, sFfErrors;

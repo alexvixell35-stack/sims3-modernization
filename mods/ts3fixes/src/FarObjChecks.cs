@@ -15,15 +15,15 @@ namespace Ts3Fixes
     // Far-object FO-9 exposure dump (build notes docs/358 §14). Diagnostics only: nothing in the game reads the table yet.
     // FO-10 (docs/358 §15): door privacy wakes a far lot, an own-thread object keeps a lot from parking, plus forced checks.
     //
-    // Counters [4259-4269] (`fixes-4259`): [4259] parked records read into an exposure table, [4260] rows built, [4261] lots
-    // with at least one row (last dump), [4262] rows outside their park span (must be 0); 4263-4269 spare.
-    // Counters [4290-4299] (`fixes-4290`): [4290] parks refused by an own-thread object, [4291] own-thread objects found at
-    // park attempts (summed), [4292] far lots woken by queued door privacy work, [4293] parked lots found holding an
-    // own-thread object by the "thread" check (must be 0), [4294] forced checks set up, [4295] forced checks that failed
-    // (must be 0); 4296-4299 spare.
+    // Counters [5420-5430] (`fixes-5420`): [5420] parked records read into an exposure table, [5421] rows built, [5422] lots
+    // with at least one row (last dump), [5423] rows outside their park span (must be 0); 5424-5430 spare.
+    // Counters [5440-5449] (`fixes-5440`): [5440] parks refused by an own-thread object, [5441] own-thread objects found at
+    // park attempts (summed), [5442] far lots woken by queued door privacy work, [5443] parked lots found holding an
+    // own-thread object by the "thread" check (must be 0), [5444] forced checks set up, [5445] forced checks that failed
+    // (must be 0); 5446-5449 spare.
     public static partial class Fixes
     {
-        const int kFoExp = 4259;
+        const int kFoExp = 5420;
         static int sFxLots;
         static readonly List<FarObjExposure.ExposureRow> sFxRows = new List<FarObjExposure.ExposureRow>();
 
@@ -64,7 +64,7 @@ namespace Ts3Fixes
         }
 
         // ---- FO-10 -------------------------------------------------------------------------------------------------------
-        const int kFoGuard = 4290;
+        const int kFoGuard = 5440;
         static FieldInfo sFdNeed;  // Lot.mbNeedPrivacyUpdate (private): FarObj.cs reads it at setup, FarLight is not patched without it
         static readonly Dictionary<Type, int> sFtOf = new Dictionary<Type, int>();
         static int sFtObjects, sFtParked, sFtForced, sFtBad;
@@ -135,7 +135,7 @@ namespace Ts3Fixes
         }
 
         // Harness forced checks (FarParkCheck): "thread": far lots holding an own-thread object, by state (a parked one counts
-        // 4293); "door": EA's own RequestPrivacyUpdate on a parked lot with doors (as a new door does), "doored": that lot woke
+        // 5443); "door": EA's own RequestPrivacyUpdate on a parked lot with doors (as a new door does), "doored": that lot woke
         // and EA's body ran (flag clear); "zombie": a non-household NPC made a zombie as EA's full moon does
         // (BuffNames.Zombie, Origin.FromFullMoon, LunarCycleManager.TriggerLunarEvents) and sent onto a parked lot with EA's
         // Teleport Me Here, "zombied": that lot is not far while the zombie stands on it. Test setup only.

@@ -23,7 +23,7 @@ namespace Ts3Fixes
         // HhNear: a household or selected Sim, or the home lot, is within the exposure distance of the lot (FarFire.cs).
         public sealed class FireRow { public ulong Obj; public long Due = FarObjClasses.NoDue, Period, Checks; public bool Gate, HhNear; }
 
-        // Counters 6020-6039 (FarFire.cs): rows skipped at park, rows kept (block), kept for a household near, fireNearHousehold
+        // Counters 5340-5359 (FarFire.cs): rows skipped at park, rows kept (block), kept for a household near, fireNearHousehold
         // (a row the model was asked to evaluate with its gate or a household near: must be 0), overdue rows left to EA at promote,
         // checks the parks covered.
         public static int Skips, Blocks, HhBlocks, NearHousehold, Left;

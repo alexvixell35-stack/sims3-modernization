@@ -1,5 +1,5 @@
 {
-  "note": "fs16-1204 (2026-12-04, written + dry-run, NOT RUN; est ~30 min game time): FS-16 of docs/340 §6.5 (docs/355 §8.7), T4 placeholder, PENDING RX-9 sign-off (docs/922 is a draft). On arms run farsim + farsimt3 + farhold + farsimt4 (shadow off); each off arm has farsimt3, farhold and farsimt4 off. Gate: every repro PASS (an N/A line is HOLLOW, not PASS); farsimt4 must-0 counters [6050-6053] 0; household counters 0; script errors 0; version read-back; no FAIL lines. Correctness only: run with --no-smoke. Pins: game-copy/fs16-1204/.",
+  "note": "fs16-1204 (2026-12-04, written + dry-run, NOT RUN; est ~30 min game time): FS-16 of docs/340 §6.5 (docs/355 §8.7), T4 placeholder, PENDING RX-9 sign-off (docs/922 is a draft). On arms run farsim + farsimt3 + farhold + farsimt4 (shadow off); each off arm has farsimt3, farhold and farsimt4 off. Gate: every repro PASS (an N/A line is HOLLOW, not PASS); farsimt4 must-0 counters [5370-5373] 0; household counters 0; script errors 0; version read-back; no FAIL lines. Correctness only: run with --no-smoke. Pins: game-copy/fs16-1204/.",
   "rewind": "auto",
   "stopQueueOnFail": false,
   "agentPackage": "game-copy/fs16-1204/ts3agent.package",
