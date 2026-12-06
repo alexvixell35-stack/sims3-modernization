@@ -214,6 +214,7 @@ namespace Ts3Fixes
         // those rows skipped; seeded: EA's state of each now against its model evaluated from the seed tick (M8).
         static readonly List<GameObject> sFaSeed = new List<GameObject>();
         static long sFaSeedAt;
+        static ulong sFaSeedLot;   // seedlot: the lot of the last seed
         static int sFaSeeded, sFaSeedBad;
         static string FaSeed()
         {
@@ -234,6 +235,7 @@ namespace Ts3Fixes
             // an outside write onto a parked lot: wake it first (FO-12), or the seeded rows stay out of its record until a promote
             bool woke = FarObjModel.Wake(pick.LotId, SimClock.CurrentTicks);
             sFaSeedAt = SimClock.CurrentTicks;
+            sFaSeedLot = pick.LotId;
             for (int k = 0; k < 2; k++)
             {
                 ServingContainerSingle p = recipe.CreateFinishedFood(Sims3.Gameplay.Objects.FoodObjects.Recipe.MealQuantity.Single, Sims3.Gameplay.Objects.Quality.Nice) as ServingContainerSingle;
@@ -252,6 +254,22 @@ namespace Ts3Fixes
             sFaSeeded++;
             return "lot 0x" + pick.LotId.ToString("X") + ", state " + FarObjModel.State(pick.LotId) + ", woke " + woke + ", objects " + sFaSeed.Count + ", tick " + sFaSeedAt
                 + ", recipe " + recipe.Key;
+        }
+        // seedlot (diagnostic, farstack-pr-1206 objects: the seeded lot 0x...3E20 never parked again): why the seed's lot
+        // is not parked now. Its record (state, last reason, refused-park bits, retry), its rows and who is on it.
+        static string FaSeedLot()
+        {
+            if (sFaSeedLot == 0) return "not seeded";
+            Lot l = null;
+            foreach (Lot x in LotManager.AllLots) if (x != null && x.LotId == sFaSeedLot) { l = x; break; }
+            long now = SimClock.CurrentTicks;
+            string s = "lot 0x" + sFaSeedLot.ToString("X");
+            if (l == null || l.HasBeenDestroyed) return s + ", gone";
+            s += ", community " + l.IsCommunityLot + ", household " + (l.Household != null) + ", actors " + l.GetAllActorsCount() + ", exempt " + FarLotExempt(l);
+            FarObjModel.Rec r = FarObjModel.Get(sFaSeedLot);
+            if (r == null) return s + ", no record";
+            return s + ", state " + r.State + ", why " + r.Why + ", block " + r.Block + ", retry in " + Math.Round(SimClock.ConvertFromTicks(r.RetryAt - now, TimeUnit.Minutes))
+                + " min, since " + Math.Round(SimClock.ConvertFromTicks(now - r.Since, TimeUnit.Minutes)) + " min, rows " + r.Rows + ", skips " + r.Skips;
         }
         static string FaSeeded()
         {
@@ -321,6 +339,7 @@ namespace Ts3Fixes
                 if (what == "d12") { string e = FarObjApply.D12(); r = e.Length == 0 ? "ok" : "FAILED " + e; }
                 else if (what == "flush") { FarSaveFlush(); r = "parked after " + FarObjModel.ParkedLots; }
                 else if (what == "seed") r = FaSeed();
+                else if (what == "seedlot") r = FaSeedLot();
                 else if (what == "seeded") r = FaSeeded();
             }
             catch (Exception e) { sFoErrors++; r = "error " + e.GetType().Name; }

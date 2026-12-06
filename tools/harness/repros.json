@@ -192588,6 +192588,17 @@
       {
         "cmd": "reflect_call",
         "args": {
+          "path": "Ts3Fixes.Fixes.FarApplyCheck",
+          "args": [
+            "seedlot"
+          ]
+        },
+        "waitS": 1,
+        "note": "diagnostic (farstack-pr-1206: the seed took lot 0x...3E20, which did not park again; 1205n4 seeded 0x...3B90): the seeded lot's record (state, last reason, block bits, retry) and who is on it"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
           "path": "Ts3Fixes.Fixes.FarParkCheck",
           "args": [
             "exposure"
