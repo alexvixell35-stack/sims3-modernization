@@ -176,5 +176,5 @@
 #   lanewaitspothh
 # cartrip (docs/693), default off at the 2026-12-03 import, not proven: placement proven in game (SV, BP), no CPU gain (docs/693 §5):
 #   cartrip cartriplog
-# sprinkler in a basement (docs/745, built 2026-12-06 from code; game run s2430 pending): sprinklerbasement off:
+# sprinkler in a basement (docs/745, built 2026-12-06, proven in game s2431, default off until import): sprinklerbasement off:
 #   sprinklerbasement

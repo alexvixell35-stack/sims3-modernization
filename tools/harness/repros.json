@@ -185708,7 +185708,7 @@
     "fix": "ts3fixes SprinklerBasement.cs, sprinklerbasement (default off): a tile below ground gets EA's walk on its own level (down to min(0, level)); counters 8060-8065",
     "save": "any",
     "world": "IslaParadiso.world",
-    "note": "Needs a ts3agent with stair_force (post/staircombo-1205) for the basement dig under the Collins house (Colonial Casa); the check sets the switch itself, places a catalog sprinkler and a planted soil 1 tile apart in one room, runs EA's TurnOnSprinkler + ProcessSprinklerCallback, reads the plant's water, removes both. L0 = ground-floor indoor control.",
+    "note": "Needs a ts3agent with stair_force (post/staircombo-1205) for the basement dig under the Collins house (Colonial Casa); the check sets the switch itself, places a catalog sprinkler and a planted soil 1 tile apart in one room, runs EA's TurnOnSprinkler + ProcessSprinklerCallback, reads the plant's water, removes both. L0 = ground-floor indoor control. The check runs in a task of its own; 'result' reads it. s2431 (2026-12-06): L0 off/on WATERED, L-1 off DRY (would +75), L-1 on WATERED (tiles walked +75, soil +3, puddles +45), errors 0.",
     "expect": "off L0 WATERED, on L0 WATERED (control), off L-1 DRY (bug, would +n), on L-1 WATERED (tiles walked +n, soil +1)",
     "steps": [
       {
@@ -185776,7 +185776,16 @@
             "off L0"
           ]
         },
-        "max": 800
+        "waitS": 10
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SprinklerBasementCheck",
+          "args": [
+            "result"
+          ]
+        }
       },
       {
         "cmd": "reflect_call",
@@ -185786,7 +185795,16 @@
             "off L-1"
           ]
         },
-        "max": 800
+        "waitS": 10
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SprinklerBasementCheck",
+          "args": [
+            "result"
+          ]
+        }
       },
       {
         "cmd": "patches",
@@ -185803,7 +185821,16 @@
             "on L0"
           ]
         },
-        "max": 800
+        "waitS": 10
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SprinklerBasementCheck",
+          "args": [
+            "result"
+          ]
+        }
       },
       {
         "cmd": "reflect_call",
@@ -185813,7 +185840,16 @@
             "on L-1"
           ]
         },
-        "max": 800
+        "waitS": 10
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SprinklerBasementCheck",
+          "args": [
+            "result"
+          ]
+        }
       }
     ]
   },

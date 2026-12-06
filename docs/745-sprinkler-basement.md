@@ -1,6 +1,6 @@
 # 745. Sprinklers do not water plants in a basement (2026-12-06)
 
-Status: **built from code; game run s2430 (proof status in §5)**. Switch `sprinklerbasement` (ts3fixes, tuning
+Status: **PROVEN in game (s2431, 2026-12-06)**: off arm basement plant stays dry, on arm watered, 0 errors. Switch `sprinklerbasement` (ts3fixes, tuning
 `kSprinklerBasement`, default off). Not a household behaviour, so no `hh` variant.
 
 ## 1. Report
@@ -67,10 +67,23 @@ Rule `tools/static/basement-level.astgrep.yml` (ast-grep, all decompiled gamepla
 
 Offline: `node tools/selftest/sprinklerbasement/run.ts` (the bound, the levels walked, no double walk from level 0 up).
 
-Game: repro `sprinkler-basement` / spool job s2430 (Isla Paradiso, Collins house): `stair_force` (post/staircombo-1205
-agent) digs a basement under the house; `SprinklerBasementCheck "off|on L0|L-1"` sets the switch, puts a catalog
+Game: repro `sprinkler-basement` / spool jobs s2430, s2431 (Isla Paradiso, Collins house): `stair_force` (post/staircombo-1205
+agent) digs a basement under the house (tiles 5,3-16,9); `SprinklerBasementCheck "off|on L0|L-1"` sets the switch and
+starts a task of its own (`"result"` reads it) that puts a catalog
 sprinkler and a planted soil one tile apart in one room (L0 = ground-floor indoor control), sets the plant's water to 10,
 runs EA's `TurnOnSprinkler` + `ProcessSprinklerCallback` + `TurnOffSprinkler` + `SetPuddles(false)` and reads the water.
 Expected: L0 watered in both arms, L-1 dry off and watered on.
 
-Result: see the PR body (filled in after s2430).
+Results:
+- s2430: VOID for the fix. The first check ran EA's sprinkler path inside the agent's `reflect_call` and hit the
+  interpreter's stack depth limit (StackOverflowException) before any result. Since then the check runs in its own task.
+- s2431 (Isla Paradiso, Colonial Casa, CI asi ci-47492466162, one load):
+
+| level | arm | water | counters |
+|---|---|---|---|
+| L0 (ground-floor room 12, control) | off | 10 -> 100 WATERED | none |
+| L0 | on | 10 -> 100 WATERED | none (no lookup from level 0 up) |
+| L-1 (basement room 14) | off | 10 -> 10 DRY | would +75 |
+| L-1 | on | 10 -> 100 WATERED | tiles walked +75, soil +3, puddles +45 |
+
+  Errors 0 (counter 8065 and the job's mustNot list), verdict PASS, Bin pair restored.

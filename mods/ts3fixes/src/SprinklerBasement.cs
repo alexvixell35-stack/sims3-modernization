@@ -84,23 +84,48 @@ namespace Ts3Fixes
             }
         }
 
-        // Agent check (repro sprinkler-basement). One step per arm and level:
-        //   "off L-1" | "on L-1" | "off L0" | "on L0": sets the switch, finds an interior tile of a room on that level of a lot with a
-        //   basement (the active household's first), puts a catalog sprinkler there and a planted soil one tile over (same room),
-        //   sets the plant's water to 10, runs EA's TurnOnSprinkler + ProcessSprinklerCallback (the alarm's own call) +
-        //   TurnOffSprinkler + SetPuddles(false), reads the water, removes what it placed. The answer starts with
-        //   "sprinklerbasement L<level> <arm>: WATERED|DRY".
+        // Agent check (repro sprinkler-basement). One start and one read per arm and level:
+        //   "off L-1" | "on L-1" | "off L0" | "on L0": sets the switch and starts a task of its own (a short stack: the first run,
+        //   s2430, called EA's sprinkler path from inside the agent's reflect_call and hit the interpreter's stack depth limit) that
+        //   finds an interior tile of a room on that level of a lot with a basement (the active household's first), puts a catalog
+        //   sprinkler there and a planted soil one tile over (same room), sets the plant's water to 10, runs EA's TurnOnSprinkler +
+        //   ProcessSprinklerCallback (the alarm's own call) + TurnOffSprinkler + SetPuddles(false), reads the water and removes
+        //   what it placed.
+        //   "result": that task's answer, "sprinklerbasement L<level> <arm>: WATERED|DRY ...", or the stage it failed in.
+        static string sSpbResult = "not run", sSpbStage = "";
+
         public static string SprinklerBasementCheck(string what)
         {
+            if (what == "result") return sSpbResult;
             string[] w = what.Split(' ');
-            if (w.Length != 2 || (w[0] != "on" && w[0] != "off") || !w[1].StartsWith("L")) return "usage: on|off L-1|L0";
+            if (w.Length != 2 || (w[0] != "on" && w[0] != "off") || !w[1].StartsWith("L")) return "usage: on|off L-1|L0|result";
             int level = int.Parse(w[1].Substring(1));
+            string arm = w[0];
             SwTable();
-            sSwitches["sprinklerbasement"] = w[0] == "on";
+            sSwitches["sprinklerbasement"] = arm == "on";
             SwitchesChanged();
+            sSpbResult = "running L" + level + " " + arm;
+            sSpbStage = "start";
+            Simulator.AddObject(new LoopTask(delegate
+            {
+                try { sSpbResult = SpbRun(level, arm); }
+                catch (Exception e)
+                {
+                    string t = e.ToString();
+                    sSpbResult = "sprinklerbasement L" + level + " " + arm + ": FAILED at " + sSpbStage + ": " + (t.Length > 1500 ? t.Substring(0, 1500) : t);
+                }
+            }));
+            return "started L" + level + " " + arm;
+        }
+
+        static string SpbRun(int level, string armName)
+        {
+            string[] w = { armName };
+            sSpbStage = "lot";
             Lot lot = SpbLot();
             if (lot == null) return "sprinklerbasement L" + level + " " + w[0] + ": NO LOT (no lot with a basement)";
             int tx, tz;
+            sSpbStage = "tile";
             if (!SpbTile(lot, level, out tx, out tz)) return "sprinklerbasement L" + level + " " + w[0] + ": NO TILE (no free interior room tile on " + lot.Name + ")";
             int[] c = PatchCounters();
             int c0 = c[8060], c1 = c[8061], c3 = c[8063], c4 = c[8064];
@@ -113,8 +138,10 @@ namespace Ts3Fixes
                 Vector3 ps = Vector3.Zero, pp = Vector3.Zero;
                 World.GetWorldPosition(lot.LotId, new LotLocation(tx, tz, (sbyte)level, 0), ref ps);
                 World.GetWorldPosition(lot.LotId, new LotLocation(tx + 1, tz, (sbyte)level, 0), ref pp);
+                sSpbStage = "sprinkler";
                 spr = SpbSprinkler(ps, level);
                 if (spr == null) return "sprinklerbasement L" + level + " " + w[0] + ": NO SPRINKLER (none in the catalog)";
+                sSpbStage = "plant";
                 seed = PlantHelper.CreateRandomPlantable(PlantRarity.Common, Quality.Neutral, true, PlayerDisclosure.Exposed);
                 soil = GlobalFunctions.CreateObject("GardenSoil", pp, level, Vector3.UnitZ) as Soil;
                 if (seed == null || soil == null) return "sprinklerbasement L" + level + " " + w[0] + ": NO PLANT (seed " + (seed != null) + ", soil " + (soil != null) + ")";
@@ -127,10 +154,14 @@ namespace Ts3Fixes
                 World.GetLotLocation(spr.PositionOnFloor, ref sl);
                 World.GetLotLocation(soil.Position, ref pl);
                 short sr = World.GetRoomId(lot.LotId, sl, eRoomDefinition.LightBlocking), pr = World.GetRoomId(lot.LotId, pl, eRoomDefinition.LightBlocking);
+                sSpbStage = "turn on";
                 spr.TurnOnSprinkler();
+                sSpbStage = "spray";
                 spr.ProcessSprinklerCallback();
                 float after = plant.WaterLevel;
+                sSpbStage = "turn off";
                 spr.TurnOffSprinkler();
+                sSpbStage = "puddles off";
                 spr.SetPuddles(false);
                 bool watered = after >= 99f;
                 return "sprinklerbasement L" + level + " " + w[0] + ": " + (watered ? "WATERED" : "DRY") + " water 10 -> " + after
@@ -139,6 +170,7 @@ namespace Ts3Fixes
             }
             finally
             {
+                sSpbStage += " (cleanup)";
                 if (plant != null) plant.Destroy();
                 if (soil != null) soil.Destroy();
                 if (spr != null) spr.Destroy();
