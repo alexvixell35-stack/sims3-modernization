@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using Sims3.Gameplay.Actors;
 using Sims3.Gameplay.Core;
 using Sims3.Gameplay.Objects;
@@ -25,17 +26,56 @@ namespace Ts3Fixes
 
     public static partial class Fixes
     {
-        // A plan to a place in reach of the tile. clip: furniture and fire footprints ignored (walls kept). room: the tile's room only.
-        static Route FrPlan(Sim actor, FireReachPolicy p, Fire[] fires, bool clip, bool room)
+        // A plan to a place in reach of the tile. clip: furniture and fire footprints ignored (walls kept). room: the tile's
+        // room only. spots: when the game's own pick fails the fire policy, places around the tile tried one by one. The
+        // game's radial plan picks one goal, nearest the tile, and with the tiles around it burning that goal stands on fire
+        // (refused here): s2702's firefighter gave up with no clip walk for that reason.
+        static Route FrPlan(Sim actor, FireReachPolicy p, Fire[] fires, bool clip, bool room, bool spots)
+        {
+            Route r = FrRoute(actor, clip);
+            RoutePlanResult pr = r.PlanToPointRadialRange(p.Fire.Position, p.Min, p.Max, RouteDistancePreference.PreferNearestToRouteDestination,
+                RouteOrientationPreference.TowardsObject, p.Lot.LotId, room ? new int[] { p.Fire.RoomId } : null);
+            if (pr.Succeeded() && FrPlaceOk(p, fires, pr.mDestination)) return r;
+            if (!spots) return null;
+            List<Vector3> at = FrSpots(actor, p, fires, room);
+            for (int i = 0; i < at.Count && i < kFrSpotTries; i++)
+            {
+                r = FrRoute(actor, clip);
+                pr = r.PlanToPoint(at[i]);
+                if (pr.Succeeded() && BuFlat(pr.mDestination, at[i]) <= kFrSpotSnapM && FrPlaceOk(p, fires, pr.mDestination)) return r;
+            }
+            return null;
+        }
+
+        const int kFrSpotTries = 8;
+        const float kFrSpotSnapM = 0.35f;
+
+        static Route FrRoute(Sim actor, bool clip)
         {
             Route r = actor.CreateRoute();
             r.DoRouteFail = false;
             r.SetOption(Route.RouteOption.UseMostDirectPath, true);
             r.SetOption(Route.RouteOption.CheckForFootprintsNearGoals, !clip);
             if (clip) r.SetOption(Route.RouteOption.PassThroughObjects, true);
-            RoutePlanResult pr = r.PlanToPointRadialRange(p.Fire.Position, p.Min, p.Max, RouteDistancePreference.PreferNearestToRouteDestination,
-                RouteOrientationPreference.TowardsObject, p.Lot.LotId, room ? new int[] { p.Fire.RoomId } : null);
-            return pr.Succeeded() && FrPlaceOk(p, fires, pr.mDestination) ? r : null;
+            return r;
+        }
+
+        // Places in reach of the tile on its level and lot that pass the fire policy (not burning, no wall to the tile),
+        // nearest the Sim first.
+        static List<Vector3> FrSpots(Sim actor, FireReachPolicy p, Fire[] fires, bool room)
+        {
+            List<Vector3> at = new List<Vector3>();
+            Vector3 g = p.Fire.Position, from = actor.Position;
+            for (float rad = Math.Max(p.Min, 0.75f); rad <= p.Max; rad += 0.5f)
+                for (int k = 0; k < 12; k++)
+                {
+                    double ang = k * Math.PI / 6.0;
+                    Vector3 v = new Vector3(g.x + rad * (float)Math.Cos(ang), g.y, g.z + rad * (float)Math.Sin(ang));
+                    if (LotManager.GetLotAtPoint(v) != p.Lot || (room && World.GetRoomId(v) != p.Fire.RoomId)) continue;
+                    if (FrPlaceOk(p, fires, v)) at.Add(v);
+                }
+            at.Sort(delegate(Vector3 x, Vector3 y) { return BuFlat(x, from).CompareTo(BuFlat(y, from)); });
+            return at;
         }
 
         // A place to spray from under the fire policy: FcpPlaceOk (reach, level, not a burning tile, no wall between; an open
@@ -92,12 +132,12 @@ namespace Ts3Fixes
                         if (!r.PlanToPoint(actor.Position).Succeeded()) r = null;
                         else RuFace(actor, p.Fire.Position);
                     }
-                    if (r == null) r = FrPlan(actor, p, fires, false, true) ?? FrPlan(actor, p, fires, false, false);
+                    if (r == null) r = FrPlan(actor, p, fires, false, true, true) ?? FrPlan(actor, p, fires, false, false, true);
                 }
                 else if (FireClipCore.Clips(step))
                 {
                     if (!p.ClipOk) continue;
-                    r = FrPlan(actor, p, fires, true, step == FireClipCore.kStepClipRoom);
+                    r = FrPlan(actor, p, fires, true, step == FireClipCore.kStepClipRoom, true);
                     if (r != null) p.Seen = UcOnScreen(actor);
                 }
                 else if (p.SnapOk) r = FrSnap(actor, p, fires);

@@ -498,14 +498,16 @@ namespace Ts3Agent
             return r;
         }
 
-        // start_room_fire {max?: 34, call?: true, radius?: 6, force?: false, doors?: false, outside?: false} (fireclip repro,
-        // docs/629): a room of the active household's home lot on fire, so no put-out spot in it can be routed to. The room:
-        // the next indoor bed's room, round robin over rooms with a bed (a fresh room per firing), else the first indoor
-        // object's room. Every tile of that room within `radius` tiles of the bed, on its level, up to `max` fires (EA caps a
-        // lot at 35), each by Fire.CreateFire (FireManager.AddFire's spawner, with EA's spread test). force: a tile that test
-        // refuses (burned before, a non-burning object on it) gets a fire too, as Fire.CreateFire makes one past the test
-        // (FireManager.CreateFire, then Fire.BurstIntoFlame). doors: the tile on the far side of each door of the room burns
-        // too (the player's case: rooms 2 and 4 both burning, every household Sim outside). outside: every household Sim of
+        // start_room_fire {max?: 34, call?: true, radius?: 6, force?: false, doors?: false, outside?: false, pick?: "next"}
+        // (fireclip repro, docs/629): a room of the active household's home lot on fire, so no put-out spot in it can be
+        // routed to. The room: pick "next" = the next indoor bed's room, round robin over rooms with a bed; "smallest" = the
+        // bed room with the fewest tiles (the game allows FireManager.kMaxFiresPerLot fires at once, 10 in s2702 and in the
+        // player's log, so only a small room fills); else the first indoor object's room. Tiles of that room within `radius`
+        // tiles of the bed, on its level: its doorway tiles first, then nearest the bed (a cluster, as an explosion leaves),
+        // up to `max` and the lot cap, each by Fire.CreateFire (FireManager.AddFire's spawner, with EA's spread test). force:
+        // a tile that test refuses (burned before, a non-burning object on it) gets a fire too, as Fire.CreateFire makes one
+        // past the test (FireManager.CreateFire, then Fire.BurstIntoFlame). doors: the tile on the far side of each door of
+        // the room burns too (the player's case: rooms 2 and 4 both burning, every household Sim outside). outside: every household Sim of
         // the lot stood by the mailbox first (a repro placement, like place_sim). call: the fire department asked as a smoke
         // detector asks (Firefighter.Instance.MakeServiceRequest(lot, true, none)). The reply checks itself: room tiles with
         // a fire after lighting, doorway tiles burning (inside / far side), and why tiles stayed unlit.
@@ -575,6 +577,20 @@ namespace Ts3Agent
                 beds.Add(b); bedRooms.Add(b.RoomId);
             }
             GameObject anchor = beds.Count > 0 ? beds[sRfPick++ % beds.Count] : null;
+            if (beds.Count > 0 && a.Str("pick", "next") == "smallest")
+            {
+                int best = int.MaxValue;
+                foreach (GameObject b in beds)
+                {
+                    LotLocation bl = LotLocation.Invalid;
+                    World.GetLotLocationAtFloor(b.Position, ref bl);
+                    int n = 0;
+                    for (int dx = -radius; dx <= radius; dx++)
+                        for (int dz = -radius; dz <= radius; dz++)
+                            if (World.GetRoomId(lot.LotId, new LotLocation(bl.mX + dx, bl.mZ + dz, bl.mLevel, 0)) == b.RoomId) n++;
+                    if (n < best) { best = n; anchor = b; }
+                }
+            }
             if (anchor == null)
                 foreach (GameObject o in lot.GetObjects<GameObject>())
                     if (o != null && !o.HasBeenDestroyed && !(o is Sim) && !LotManager.RoomIdIsOutside(o.RoomId)) { anchor = o; break; }
@@ -634,7 +650,13 @@ namespace Ts3Agent
             List<LotLocation> todo = new List<LotLocation>();
             foreach (LotLocation t in inSide) todo.Add(t);   // doorway tiles first, so the cap never leaves them out
             if (doors) foreach (LotLocation t in farSide) todo.Add(t);
-            foreach (LotLocation t in tiles) if (!todo.Contains(t)) todo.Add(t);
+            List<LotLocation> rest = new List<LotLocation>(tiles);
+            rest.Sort(delegate(LotLocation x, LotLocation y)
+            {
+                int ex = (x.mX - c.mX) * (x.mX - c.mX) + (x.mZ - c.mZ) * (x.mZ - c.mZ), ey = (y.mX - c.mX) * (y.mX - c.mX) + (y.mZ - c.mZ) * (y.mZ - c.mZ);
+                return ex.CompareTo(ey);
+            });
+            foreach (LotLocation t in rest) if (!todo.Contains(t)) todo.Add(t);
 
             FieldInfo fLot = typeof(Fire).GetField("mLotId", BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public);
             FieldInfo fLoc = typeof(Fire).GetField("mLotLocation", BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public);
@@ -650,7 +672,7 @@ namespace Ts3Agent
                 try
                 {
                     Fire f = fm.CreateFire(lot.LotId, t);  // EA's spread test refused the tile
-                    if (f == null) { forceNull++; continue; }
+                    if (f == null) { forceNull++; continue; }  // the lot is at the game's fire cap
                     fLot.SetValue(f, lot.LotId);
                     fLoc.SetValue(f, t);
                     burst.Invoke(f, null);
@@ -687,6 +709,7 @@ namespace Ts3Agent
             r["force_errors"] = forceErr;
             if (err != null) r["force_error"] = err;
             r["fires_on_lot"] = fm.FireCount;
+            r["lot_cap_reached"] = forceNull > 0;
             r["sims_outside"] = placed;
             r["fire_department_called"] = call && made > 0;
             return r;

@@ -157,7 +157,7 @@ namespace Ts3Fixes
                 FireReachPolicy p = new FireReachPolicy();
                 p.Lot = lot; p.Fire = tiles[i]; p.Min = min; p.Max = max;
                 p.RoomLocked = HhDoorLockedAgainst(actor, lot, tiles[i].RoomId);
-                if (FrPlan(actor, p, all, false, false) != null) { roomLocked = p.RoomLocked; return tiles[i]; }
+                if (FrPlan(actor, p, all, false, false, false) != null) { roomLocked = p.RoomLocked; return tiles[i]; }
             }
             roomLocked = HhDoorLockedAgainst(actor, lot, tiles[0].RoomId);
             return tiles[0];
