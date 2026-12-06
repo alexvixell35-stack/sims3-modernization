@@ -229,6 +229,8 @@ export function rewindSession(pid: number, io: Io, dep = { serve, settleMs: 1000
     if (sd) io.log(`rewind: thread set ${sd.code ? `not steady: ${sd.why.join('; ')}` : `steady after ${((sd.stats?.steadyMs ?? 0) / 1000).toFixed(1)} s (${sd.stats?.threads ?? '?'} threads)`}`);
     const stop = g.code ? g : sd?.code ? sd : null;
     if (stop) await s.cmd('plan', 300);
+    // a rewind may change world and household: the mode watcher (queue.ts, game-alive.ts modeExit) counts it as requested
+    else if (c === 'rewind') await io.get('statenote?cmd=rewind');
     const row = stop ? { ...stop, code: 2 } : await s.cmd(id ? `${c} ${id}` : c, 300); // the tool's frida-agent module guard stays as the last check
     // code 3: the tool ended the game (TerminateProcess); an attach then only adds STATUS_PROCESS_IS_TERMINATING noise (0xc000010a)
     const a = row.code === 3 ? { attached: true } : await io.get('fridaattach', 60000);
@@ -364,6 +366,7 @@ async function selfCheck() {
   const snapRow = parseRow('result {"op":"snapshot","code":0,"why":[],"ms":{"park":150.3,"freeze":37.9,"copy":1645.7,"handles":5.1,"views":953.5,"resume":0.5},"stats":{}}')!;
   const a = await run([snapRow, good]);
   assert.deepEqual([a.snap.code, a.rew!.code], [0, 0]);
+  assert.equal(a.calls.indexOf('statenote?cmd=rewind'), a.calls.indexOf('tool rewind') - 1, 'the mode watcher is told just before a rewind');
   { let f: string[] = []; rewindSession(1, { agent: async () => ({}), get: async () => ({}), log: () => {}, flags: ['--game-folder'] }, { serve: ((_p: number, x: string[]) => (f = x, {})) as any, settleMs: 0 });
     assert.deepEqual(f, [...MODES['bridge-apply'].flags, '--game-folder'], 'io.flags go after the mode flags'); }
   assert.deepEqual(a.calls.slice(0, 13), ['tool settle 40', 'time', 'autopilot', 'tool park', 'set_speed pause', 'fridadetach', `tool gone ${GONE_S}`, `tool steady ${STEADY_S} ${STEADY_WINDOW_S}`, 'tool snapshot', 'fridaattach', 'set_speed ultra', 'autopilot none', 'game_state'], 'speed and autopilot target read first, put back after');

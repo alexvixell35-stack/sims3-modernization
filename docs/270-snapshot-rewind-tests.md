@@ -2506,6 +2506,14 @@ How it differs from the plan above [verified, source]:
   still held TravelDB without write sharing after the later handles were closed: a game handle from before snapshot a, most
   likely (no pins: all 212 disk files kept by name). Fixed: the folder plan (49.2). `stacksReleased` read 16 for 10 stacks: the
   plan runs again under the bridge (reset now, as `keptWaitsBack`).
+- **Two-world job, run 7 (17:04 UTC, rewind across worlds PASS, then FAIL, harness):** snapshot a in BP (14.0 s), the switch,
+  snapshot b in SV (13.2 s), then the rewind to a passed in 4.2 s: SV 20892.6 -> BP 20873.7, memory hash equal, the probe back.
+  It released 6 stacks, kept 5 threads and 2 views (the first game run with kept views), reaped 1 worker, and put EA's folder
+  back by name (2 deleted, 5 written, 5 reopened). TravelDB was not held this time. So run 6's holder came and went: a game
+  handle, or another process (Windows Search ran during the job). The 1 s retry covers a short open. Then the queue's mode
+  watcher stopped the job: `unrequested mode exit: household Keaton -> Angelista`. A rewind is no ts3agent command, so the probe's
+  `state_cmd_ago_s` did not excuse it. Fixed: the probe takes `statenote?cmd=rewind`, and `rewindSession` sends it just before
+  each rewind, so the watcher counts the change as requested for its 180 s window.
 - **Run 4 (14:35 UTC, CRASH, tool):** with kept threads, snapshots a and b passed (14.1 s, 13.3 s). The rewind to a applied, and the
   probe's re-attach crashed the game: AV in `ntdll!RtlpFreeHeap` < `RtlFreeHeap` < `LdrpHandleTlsData` < `LdrpDoPostSnapWork` <
   `LdrLoadDll`, on the thread that loads the probe agent (cdb, Apex crash dump). A DLL of that load (the agent or one it needs:

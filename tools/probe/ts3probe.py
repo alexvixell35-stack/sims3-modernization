@@ -659,6 +659,9 @@ class Probe:
             return {'detaching': True}
         if path == 'exceptions':  # per-site counts (only with --exception-stacks)
             return rpc.exception_counts()
+        if path == 'statenote':  # a state change the harness makes outside ts3agent: a rewind to another world (docs/270 §49)
+            self.state_cmd = (q.get('cmd', 'note'), time.time())
+            return {'ok': True}
         if path == 'agentstatus':
             return rpc.agent_status()
         if path == 'agent' and q['cmd'] in ('window_minimize', 'window_restore'):  # probe-side: the game's Mono has no user32
