@@ -1,6 +1,8 @@
 # 728. Basement sweep: EA code that assumes floors are 0 and up (2026-12-06)
 
-Status: **built from code, not yet run in game** (game run s2450 pending). Two switches, both ts3fixes, default off, not
+Status: **proven in game (s2450, 2026-12-06)**: `sprinklersnowshelter` basement sprinkler OFF off / ON on, outdoor
+sprinkler OFF both arms; `randposbasement` basement points 0 off / 3 of 60 on (`(true, true)` calls), none outside a room,
+errors 0. Inside-only calls stay on the ground floor in both arms (EA's neighbour test, §2.1). Two switches, both ts3fixes, default off, not
 household behaviour (they act on lots and objects, the same for every lot), so no `hh` variant:
 `randposbasement` (tuning `kRandPosBasement`) and `sprinklersnowshelter` (tuning `kSprinklerSnowShelter`).
 
@@ -79,9 +81,12 @@ and calls with their own floor list are EA's. A returned point on a basement lev
 tile below ground) is refused and the call is redone with EA's list, so the fix never returns an underground outdoor spot.
 Counters: [8090] calls given basement levels (on), [8091] would (off), [8092] basement points returned, [8093] refused.
 
-Open question for the game run: for `insideValid != outsideValid` EA checks the four neighbour points with
-`World.GetRoomId(Vector3)` at the corner height, not at the picked level; whether a basement (or an upper floor) can pass
-that is native behaviour the check measures (the `inside` and `floor` shapes below).
+Measured (s2450): for `insideValid != outsideValid` EA checks the four neighbour points with `World.GetRoomId(Vector3)` at
+the corner height, not at the picked level, so inside-only calls (`(true, false)`, the scenarios' `(true, false, LotFloor)`)
+return ground-floor points only, for upper floors as much as for basements, in both arms (60/60 L0). The fix therefore
+changes the `(true, true)` callers (sky-is-falling runs, cat toys, `SpiritMaker`, `MagicWand`, `ResortManager`, party
+spots, ...). Making inside-only calls reach other floors would mean changing EA's neighbour test for upper floors too: not
+done (lead). The basement refusal matters: 10 of 13 basement draws in the on arm were outside a room and were redone.
 
 ### 2.2 sprinklersnowshelter
 
@@ -104,3 +109,19 @@ basement OFF / outdoors OFF, on basement ON / outdoors OFF.
 
 Case check: `TurnOnUpgradedSprinkler` has no fallback (one test, then `TurnOnSprinkler`); `GetRandomPosition` has none
 either (20 tries over the shuffled list, then `Vector3.Invalid`), so the off arms show the case on any lot with a basement.
+
+Results, s2450 (Isla Paradiso, Colonial Casa with a dug basement, lowest level -1, CI asi ci-47492466162, one load,
+verdict PASS, Bin pair restored):
+
+| check | off | on |
+|---|---|---|
+| randpos `inside` (60 draws) | L0 59, none 1 | L0 60 |
+| randpos `both` (60 draws) | L0 13, L1 14, L2 12, L3 21 | L-1 3, L0 13, L1 12, L2 16, L3 16 |
+| randpos `floor` (60 draws) | L0 60 | L0 59, none 1 |
+| randpos counters | would +180 | given +180, kept +3, refused +10, basement points not in a room 0 |
+| snow: basement sprinkler (L-1 room 16, sheltered) | OFF (would +1) | ON (turned on +1), off alarm turned it off |
+| snow: outdoor sprinkler (not sheltered) | OFF | OFF (EA's skip, +1 each arm) |
+
+Errors 0. Side finding (lead): EA's outdoor-only pick `GetRandomPosition(false, true, LotTerrain)` returned points on
+levels 1 and 3 (roof or balcony tiles with room 0) for the test's outdoor sprinkler: EA's 0..4 list also feeds upper-level
+"outside" tiles to outdoor callers. Not basement-specific, not changed here.
