@@ -2528,6 +2528,9 @@ How it differs from the plan above [verified, source]:
   end. The bridge kept 2.1-2.3 GB for both slots. The plan counts in the rows are doubled (`stacksReleased` 12, `keptWaitsBack`
   10 for 5 threads): both passes under the bridge counted (fixed, see run 7 of the one-world job). The toy's 32 MB case now runs
   under a bridge client. Without the fix it reads `keptWaitsBack` 4 for 2 waited handles.
+- **Two-world job, run 9 (21:55 UTC, PASS, 13.5 min, the count fix in):** the same sequence, every rewind code 0 and on the
+  snapshot's clock (rewind a 4013 ms, b 3667 ms, a 3700 ms). Counts once now: `keptWaitsBack` 5 for 5 threads back. No kept
+  stack overlapped the snapshot's memory this time, so none was released; run 8 released 6 per rewind a. The layout decides.
 - **Run 4 (14:35 UTC, CRASH, tool):** with kept threads, snapshots a and b passed (14.1 s, 13.3 s). The rewind to a applied, and the
   probe's re-attach crashed the game: AV in `ntdll!RtlpFreeHeap` < `RtlFreeHeap` < `LdrpHandleTlsData` < `LdrpDoPostSnapWork` <
   `LdrLoadDll`, on the thread that loads the probe agent (cdb, Apex crash dump). A DLL of that load (the agent or one it needs:
