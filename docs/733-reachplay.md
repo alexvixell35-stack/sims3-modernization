@@ -69,6 +69,13 @@ locked` rows) keep the game's answer.
   `ReachPlayCheck run|result` in game (rules with controls, the counters).
 - In game: repro `reachplay-merged` (one 1x1 closet, off arm then on arm): scare (control, s2418), chat with the target in
   the closet (reachdoor through socialreach), a birthday cheer, a dance at a stereo in the closet and a come-and-see of it.
-  Run results: see the PR.
+  Results (s2441, one firing, 0 errors, 0 snaps faded or unseen):
+  - dance (the reachplay fix): off case 1 (would up, arrived 0); on: case 1, arrived dance 1 (near spot through the
+    door, 1194.6,1177.1). Same in s2440. PROVEN.
+  - cheer (control, reachmore): off cases 2, would 2; on arrived cheer 2. Scare (control): off case 1, would 1; on
+    arrived scare 2 (the on arm scares Cal: after one scare the game no longer offers Scare on the same pair).
+  - chat (reachdoor through socialreach): no case in either arm; the chat ran through the open door. Not proven here.
+  - come-and-see: AddComeAndSeeComponent (AddedFromCatalog in s2440, Upgraded in s2441) left no enabled ComeAndSee on
+    the stereo; no case. Not proven here (lead: a component the game adds itself, e.g. a fresh Buy purchase).
 - crib, meet, catch, tag, child: built from code, not yet run in game (no cheap forced repro: random jig places, a
   tag situation, a carried toddler).

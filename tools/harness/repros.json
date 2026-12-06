@@ -186976,7 +186976,7 @@
     "bug": "Sims whose spot a small room closes give up: a scare, a chat, a birthday cheer, a dance at a stereo and a come-and-see at an object in a one-tile closet (docs/624, docs/642, docs/733)",
     "fix": "ts3fixes ReachAssist.cs / ReachDoor.cs / ReachPlay.cs: reachmore, reachdoor, reachprop, reachplay and their household switches (default off)",
     "save": "any world with a vacant empty lot (Sunset Valley new game; the household is made by the repro); lot tiles as reachmore-scare-force (s2418)",
-    "note": "Case checks [decompiled]. One 1x1 closet (the s2418 layout), one firing: every case off, then on. (1) Scare (control, proven in s2418): Sim+BaseScare.Run plans 1-2.5 m behind the target in its room, then RouteToDynamicObjectRadius 1-2.5 m all round, also in its room; a one-tile room has no such point: both fail, the second into DoRoute. (2) reachdoor via socialreach: SocialInteraction.SocialRouteA plans a ring round the target only in the target's room (no destination in a one-tile closet) and DoRoutes the failed plan; socialreach (on in both arms) walks near or talks from where the Sim stands, its wall test (RdWall) counts the closet door as a wall unless reachdoor is on: off = reachdoor would, kept; on = a place through the door. (3) Cheer: AgeUp's broadcaster pushes ParticipateInBirthdayCelebration; its Run plans 2-3.5 m round the celebrant (or its parent object) only in the celebrant's room and ends on a failed DoRoute; no fallback. In the closet no point qualifies. Risk: the broadcaster's reach (XML-tuned) must include Ada 4 m out through the door; without a push the arm shows no cheer case. (4) Dance: Stereo+DanceSolo.Run: no dance floor (DanceFloor.FindAndRouteToADanceFloor null), RouteInFrontOfStereo plans a cone 2-7 m in the stereo's room (checked, no DoRoute), then RouteNearStereo plans 2-7 m in the stereo's room and DoRoutes it unchecked; with the stereo on the closet's one tile both find nothing. The stereo is put there by set_transform (the Buy tool refuses a door's front tile). (5) Come and see: ComeAndSeeComponent+ComeAndSee.Run plans 0.5-2 m round the object only in its room and ends on a failed DoRoute (docs/642); the stereo in the closet leaves no point. A fresh component per arm (AddComeAndSeeComponent replaces it, SimsReacted empty). Off arms (all reach switches off): each case counts its cases and would, the routefail line shows. On arms: arrived per task up. PutDownChild, the crib, catch, tag and the pillow fight have no cheap forced repro (random jig places, a carried toddler, a tag situation): built from code.",
+    "note": "Case checks [decompiled]. One 1x1 closet (the s2418 layout), one firing: every case off, then on. (1) Scare (control, proven in s2418): Sim+BaseScare.Run plans 1-2.5 m behind the target in its room, then RouteToDynamicObjectRadius 1-2.5 m all round, also in its room; a one-tile room has no such point: both fail, the second into DoRoute. (2) reachdoor via socialreach: SocialInteraction.SocialRouteA plans a ring round the target only in the target's room (no destination in a one-tile closet) and DoRoutes the failed plan; socialreach (on in both arms) walks near or talks from where the Sim stands, its wall test (RdWall) counts the closet door as a wall unless reachdoor is on: off = reachdoor would, kept; on = a place through the door. (3) Cheer: AgeUp's broadcaster pushes ParticipateInBirthdayCelebration; its Run plans 2-3.5 m round the celebrant (or its parent object) only in the celebrant's room and ends on a failed DoRoute; no fallback. In the closet no point qualifies. Risk: the broadcaster's reach (XML-tuned) must include Ada 4 m out through the door; without a push the arm shows no cheer case. (4) Dance: Stereo+DanceSolo.Run: no dance floor (DanceFloor.FindAndRouteToADanceFloor null), RouteInFrontOfStereo plans a cone 2-7 m in the stereo's room (checked, no DoRoute), then RouteNearStereo plans 2-7 m in the stereo's room and DoRoutes it unchecked; with the stereo on the closet's one tile both find nothing. The stereo is put there by set_transform (the Buy tool refuses a door's front tile). (5) Come and see: ComeAndSeeComponent+ComeAndSee.Run plans 0.5-2 m round the object only in its room and ends on a failed DoRoute (docs/642); the stereo in the closet leaves no point. A fresh component per arm (AddComeAndSeeComponent replaces it, SimsReacted empty; type Upgraded, as the catalog type is refused on the stereo). Off arms (all reach switches off): each case counts its cases and would, the routefail line shows. On arms: arrived per task up. PutDownChild, the crib, catch, tag and the pillow fight have no cheap forced repro (random jig places, a carried toddler, a tag situation): built from code.",
     "expect": "ReachPlayCheck result after each case: off arm: cases scare / cheer / dance and come-and-see up, reachdoor would up, arrived unchanged; on arm: arrived scare, cheer, dance, come-and-see up, reachdoor socialreach up; snaps 0, errors 0.",
     "steps": [
       {
@@ -187033,10 +187033,10 @@
         "cmd": "clock_hour",
         "setup": true,
         "args": {
-          "hour": 11
+          "hour": 17
         },
         "waitS": 1,
-        "note": "daylight"
+        "note": "daylight, after school (s2440: at 11 Cal was at school and the off cheer never ran)"
       },
       {
         "cmd": "autonomy",
@@ -187219,6 +187219,15 @@
         "cmd": "cancel_interactions",
         "args": {
           "sim": "Ada Reachplay"
+        },
+        "note": "end it",
+        "waitS": 2,
+        "optional": true
+      },
+      {
+        "cmd": "cancel_interactions",
+        "args": {
+          "sim": "Ben Reachplay"
         },
         "note": "end it",
         "waitS": 2,
@@ -187488,10 +187497,10 @@
           "path": "Sims3.Gameplay.ObjectComponents.ComeAndSeeComponent.AddComeAndSeeComponent",
           "args": [
             "@type:Stereo",
-            "AddedFromCatalog"
+            "Upgraded"
           ]
         },
-        "note": "the stereo gets a fresh come-and-see component (a new purchase; fresh: nobody has reacted)",
+        "note": "the stereo gets a fresh come-and-see component (type Upgraded: AddedFromCatalog skips objects whose buy flags carry 0x40000000, as the stereo does, s2440; fresh: nobody has reacted)",
         "max": 800,
         "waitS": 1
       },
@@ -187583,7 +187592,7 @@
         "cmd": "setup_sims",
         "args": {
           "sims": [
-            "Ben Reachplay"
+            "Cal Reachplay"
           ],
           "x": 1194.6,
           "z": 1181.6,
@@ -187592,7 +187601,7 @@
           "motives": true,
           "moodlets": true
         },
-        "note": "Ben into the closet",
+        "note": "Cal into the closet",
         "max": 400,
         "waitS": 3
       },
@@ -187600,10 +187609,10 @@
         "cmd": "do_interaction",
         "args": {
           "sim": "Ada Reachplay",
-          "target": "Ben Reachplay",
+          "target": "Cal Reachplay",
           "interaction": "scare"
         },
-        "note": "on scare (control, s2418's case): Ada scares Ben in the closet",
+        "note": "on scare (control, s2418's case): Ada scares Cal in the closet",
         "max": 600,
         "waitS": 25,
         "optional": true
@@ -187628,6 +187637,32 @@
         "note": "end it",
         "waitS": 2,
         "optional": true
+      },
+      {
+        "cmd": "cancel_interactions",
+        "args": {
+          "sim": "Cal Reachplay"
+        },
+        "note": "end it",
+        "waitS": 2,
+        "optional": true
+      },
+      {
+        "cmd": "setup_sims",
+        "args": {
+          "sims": [
+            "Cal Reachplay"
+          ],
+          "x": 1190.6,
+          "z": 1179.6,
+          "teleport": true,
+          "autonomy": false,
+          "motives": true,
+          "moodlets": true
+        },
+        "note": "Cal out of the closet again",
+        "max": 400,
+        "waitS": 3
       },
       {
         "cmd": "setup_sims",
@@ -187893,10 +187928,10 @@
           "path": "Sims3.Gameplay.ObjectComponents.ComeAndSeeComponent.AddComeAndSeeComponent",
           "args": [
             "@type:Stereo",
-            "AddedFromCatalog"
+            "Upgraded"
           ]
         },
-        "note": "the stereo gets a fresh come-and-see component (a new purchase; fresh: nobody has reacted)",
+        "note": "the stereo gets a fresh come-and-see component (type Upgraded: AddedFromCatalog skips objects whose buy flags carry 0x40000000, as the stereo does, s2440; fresh: nobody has reacted)",
         "max": 800,
         "waitS": 1
       },
