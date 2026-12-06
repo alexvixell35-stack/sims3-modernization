@@ -2546,6 +2546,15 @@ How it differs from the plan above [verified, source]:
   to yield in a non-yielding context!` in `Lot:Simulate` of the WorldLot (IsValid False), written twice by ErrorTrap. This is
   the world-quit teardown race of the known `ea-worldquit-*` entries, now known as `ea-worldquit-lot-simulate-yield`.
 - **Two-world job, run 12 (22:53 UTC, PASS, 13.6 min):** every fix in, rewinds a, b, a code 0, no new script error.
+- **One-world job, run 9 (23:07 UTC, FAIL, refused):** rewind a fine, then rewind b refused (code 2, nothing changed): `write-watch
+  pages at 72C2C000 have protection 104: they cannot be marked dirty`. The write-watch probe walked b's write-watch ranges in the
+  live process and found a guard page there (PAGE_READWRITE | PAGE_GUARD, a thread stack's, likely one made in a's timeline).
+  That memory is another allocation, which the plan frees before b's block is reserved again with write watch. Fixed: the probe
+  skips allocations the plan frees or the reap takes. The toy then showed a second gap: a block made again at the same base,
+  extent and protection without write watch was taken for the snapshot's block, so write watch would be lost. The plan now also
+  requires that a block of the snapshot's write-watch set still has it. Toy proof: `C_HOLE_WW` (1 MB with write watch), then
+  `C_HOLE_GUARD` (same extent) or `C_HOLE_GUARD2` (512 KB), a guard page first. Without the skip both refuse with the game's
+  message; without the write-watch check the same-extent case frees nothing and refuses.
 - **Run 4 (14:35 UTC, CRASH, tool):** with kept threads, snapshots a and b passed (14.1 s, 13.3 s). The rewind to a applied, and the
   probe's re-attach crashed the game: AV in `ntdll!RtlpFreeHeap` < `RtlFreeHeap` < `LdrpHandleTlsData` < `LdrpDoPostSnapWork` <
   `LdrLoadDll`, on the thread that loads the probe agent (cdb, Apex crash dump). A DLL of that load (the agent or one it needs:

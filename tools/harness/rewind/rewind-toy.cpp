@@ -348,6 +348,19 @@ static void run(unsigned c) {
       for (unsigned i = 0; i < 1024; ++i) ((unsigned*)hl)[i] = s.sigV + 4 + i;
       break;
     }
+    case C_HOLE_WW: {
+      void* hl = VirtualAlloc(nullptr, 1 << 20, MEM_RESERVE | MEM_WRITE_WATCH, PAGE_READWRITE);
+      if (!hl || !VirtualAlloc(hl, 4096, MEM_COMMIT, PAGE_READWRITE)) { s.bad |= B_SETUP; break; }
+      s.hole = (uint32_t)(UINT_PTR)hl; s.holeTaken = 0;
+      for (unsigned i = 0; i < 1024; ++i) ((unsigned*)hl)[i] = s.sigV + 4 + i;
+      break;
+    }
+    case C_HOLE_GUARD: case C_HOLE_GUARD2: {  // nothing touches the guard page until the rewind puts the block back
+      void* hl = (void*)(UINT_PTR)s.hole;
+      VirtualFree(hl, 0, MEM_RELEASE);
+      if (VirtualAlloc(hl, c == C_HOLE_GUARD2 ? 512 << 10 : 1 << 20, MEM_RESERVE, PAGE_READWRITE) != hl || !VirtualAlloc(hl, 4096, MEM_COMMIT, PAGE_READWRITE | PAGE_GUARD)) { s.bad |= B_SETUP; s.hole = 0; }
+      break;
+    }
     case C_HOLE_THREAD: {
       void* hl = (void*)(UINT_PTR)s.hole;
       VirtualFree(hl, 0, MEM_RELEASE); s.hole = 0;

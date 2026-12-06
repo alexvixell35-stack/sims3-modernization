@@ -1319,12 +1319,14 @@ static long wwTouch(HANDLE p, ULONG_PTR a, ULONG_PTR e) {
 
 // Before any change: every committed write-watch page can be written by this tool, and one clean page shows that such a
 // write sets its dirty bit (the write is content-equal, harmless to a superset-safe owner). Not run by --plan-only.
-static void wwProbe(Sess& S, Result& r) {
+// Memory there that the plan frees is another allocation now (a thread stack with its guard page, one-world run 9, 12-06:
+// `write-watch pages at 72C2C000 have protection 104`): the snapshot's block is reserved again with write watch instead.
+static void wwProbe(Sess& S, Result& r, const std::set<ULONG_PTR>& gone) {
   bool proved = false;
   MEMORY_BASIC_INFORMATION m;
   for (auto& [b, e] : S.s.ww)
     for (ULONG_PTR x = b; x < e && VirtualQueryEx(S.p, (void*)x, &m, sizeof m) == sizeof m; x = (ULONG_PTR)m.BaseAddress + m.RegionSize) {
-      if (m.State != MEM_COMMIT) continue;
+      if (m.State != MEM_COMMIT || gone.count((ULONG_PTR)m.AllocationBase)) continue;
       if (!writable(m.Protect) || (m.Protect & PAGE_GUARD)) { r.refuse(fmt("write-watch pages at %p have protection %lx: they cannot be marked dirty", m.BaseAddress, m.Protect)); return; }
       for (ULONG_PTR pg = x; !proved && pg < (ULONG_PTR)m.BaseAddress + m.RegionSize && pg < x + 64 * 4096; pg += 4096) {
         if (wwDirty(S.p, pg, 4096) != 0) continue;
@@ -2035,7 +2037,9 @@ static void planRest(Sess& S, Result& r, Plan& pl, const std::vector<Reg>& now) 
   std::map<ULONG_PTR, DWORD> wasP, isP;
   for (auto& g : s.regs) if (g.type == MEM_PRIVATE) { was[g.abase] = g.base + g.size; wasP[g.abase] = g.aprot; }
   for (auto& g : now) if (g.type == MEM_PRIVATE) { is[g.abase] = g.base + g.size; isP[g.abase] = g.aprot; }
-  auto same = [&](ULONG_PTR b) { return was.count(b) && is.count(b) && was[b] == is[b] && wasP[b] == isP[b]; };
+  // write watch is fixed at the reserve too: a block of the snapshot's write-watch set must still have it
+  // shortcut: a block that gained write watch is not caught (no owner reads it after the rewind); check if one shows up
+  auto same = [&](ULONG_PTR b) { return was.count(b) && is.count(b) && was[b] == is[b] && wasP[b] == isP[b] && (!s.ww.count(b) || wwDirty(S.p, b, 4096) >= 0); };
   for (auto& [b, e] : is) if (!same(b) && !pl.keep.allocs.count(b)) pl.freeAllocs.push_back(b);
   // memory the kernel secured (win32k: the page a first solid brush brings) refuses a protection change and a free
   // (error 87): probed here, on the frozen target, so the rewind refuses instead of failing half way (docs/270 §45)
@@ -2426,7 +2430,9 @@ static Result rewind(Sess& S, bool planOnly, uint32_t runTicks = 0) {
   if (pass == 0) foreignCheck(S, r);
   if (!planOnly && S.o.wwRedirty && !r.code) {
     auto w0 = counts();
-    wwProbe(S, r);
+    std::set<ULONG_PTR> gone(pl.freeAllocs.begin(), pl.freeAllocs.end());
+    gone.insert(pl.reaped.allocs.begin(), pl.reaped.allocs.end());
+    wwProbe(S, r, gone);
     if (pass == 0) for (auto& [k, v] : counts()) if (v != w0[k]) planAdd[k] += v - w0[k];
   }
   lap("plan");

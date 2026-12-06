@@ -744,6 +744,12 @@ static void caseMulti(const char* exe) {  // several snapshots in one session (d
     Result r = rewindTo(t.S, "a", false); r.print();
     MEMORY_BASIC_INFORMATION m{};
     CHECK(ok(r) && t.advancing() && t.audit() && VirtualQueryEx(t.S.p, (void*)(ULONG_PTR)t.state().hole, &m, sizeof m) && m.AllocationProtect == PAGE_READWRITE); }
+  for (ToyCmd gcmd : {C_HOLE_GUARD, C_HOLE_GUARD2}) { Toy t; if (!t.start(exe, "")) return;  // a write-watch block of the
+    // snapshot where a guard page is now (one-world run 9, 12-06: a stack's guard page in b's write-watch range, the probe
+    // refused): the block is made again with write watch. Same extent: the plan must not take the new block for the snapshot's
+    CHECK(t.cmd(C_HOLE_WW) && ok(snapshotAs(t.S, "a")) && t.cmd(gcmd) && t.state().hole != 0);
+    Result r = rewindTo(t.S, "a", false); r.print();
+    CHECK(ok(r) && t.advancing() && t.audit() && r.stat("allocsFreed") >= 1 && wwDirty(t.S.p, t.state().hole, 1 << 20) >= 1); }
   {  // the toy's folder
     char d[MAX_PATH], p[MAX_PATH]; GetTempPathA(MAX_PATH, d);
     for (DWORD id : {gpid, gpid2}) {
