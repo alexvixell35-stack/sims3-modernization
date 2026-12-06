@@ -109,36 +109,46 @@ static class ReachAssistTest
         Check(!ReachAssistCore.NearPlaceOk(1.2f, 0f, sc.MinDist, sc.Reach, true, true, false), "behind the closet's solid wall: never");
         Check(!ReachAssistCore.NearPlaceOk(0.5f, 0f, sc.MinDist, sc.Reach, false, true, false) && !ReachAssistCore.NearPlaceOk(2.8f, 0f, sc.MinDist, sc.Reach, false, true, false), "outside the ring: never");
         Check(!ReachAssistCore.NearPlaceOk(1.5f, 1.5f, sc.MinDist, sc.Reach, false, true, false), "another level: never");
-        // doors (s2410: every ring place round the closet was "behind a wall")
-        Check(!ReachAssistCore.WallBetween(true, true, false, false, false), "closet, open door: the place out through the doorway is not behind a wall");
-        Check(ReachAssistCore.WallBetween(true, true, true, false, false), "closet, door locked against the Sim: a wall");
-        Check(ReachAssistCore.WallBetween(true, false, false, false, false), "solid wall, no door: a wall");
-        Check(ReachAssistCore.WallBetween(true, true, false, true, false) && ReachAssistCore.WallBetween(true, true, false, false, true), "a wall on either leg past the door: a wall");
-        Check(!ReachAssistCore.WallBetween(false, false, true, true, true), "no wall on the straight line: none");
-        Check(ReachAssistCore.kDoorSteps[0] == 0f && ReachAssistCore.kDoorSteps[2] == 1f
-            && ReachAssistCore.NearPlaceOk(0.5f + 1f, 0f, sc.MinDist, sc.Reach, ReachAssistCore.WallBetween(true, true, false, false, false), false, false),
-            "closet: the tile just outside the door (1.5 m) is a scare place");
-        // s2414 geometry: the closet is lot tile 6,20 (Ben at 1194.6,1181.6), Ada outside at 1194.6,1177.6, the door on the
-        // closet's -z side (the wall line z 1181.1), facing along its wall or out of it
+        // doors (s2410: every ring place round the closet was "behind a wall"; s2416: every door place too, the wall test
+        // counts the door). s2414/s2416 geometry: the closet is lot tile 6,20 (Ben at 1194.6,1181.6), Ada outside at
+        // 1194.6,1177.6, the door on the closet's -z side: its opening centre lies exactly on the wall line z 1181.1.
         {
-            float bx = 1194.6f, bz = 1181.6f, dx = 1194.6f, dz = 1181.1f;
-            float[] along = ReachAssistCore.DoorOut(1f, 0f, dx - bx, dz - bz), outw = ReachAssistCore.DoorOut(0f, 1f, dx - bx, dz - bz);
+            float bx = 1194.6f, bz = 1181.6f, cx = 1194.6f, cz = 1181.1f;
+            float[] along = ReachAssistCore.DoorOut(1f, 0f, cx - bx, cz - bz), outw = ReachAssistCore.DoorOut(0f, 1f, cx - bx, cz - bz);
             Check(along != null && Math.Abs(along[0]) < 0.01f && along[1] < -0.99f, "s2414: a door facing along its wall still points out towards Ada (-z)");
             Check(outw != null && outw[1] < -0.99f, "s2414: a door facing into the closet is turned out (-z)");
+            float nx = 0f, nz = -1f, h = ReachAssistCore.kDoorHalf;
             int[] want = { ReachAssistCore.kDoorNear, ReachAssistCore.kDoorOk, ReachAssistCore.kDoorOk };
-            bool all = true;
+            bool all = true, legsOk = true;
             for (int i = 0; i < 3; i++)
             {
                 float t = ReachAssistCore.kDoorSteps[i];
-                float vx = dx + along[0] * t, vz = dz + along[1] * t;
+                float vx = cx + nx * t, vz = cz + nz * t;
                 float flat = (float)Math.Sqrt((vx - bx) * (vx - bx) + (vz - bz) * (vz - bz));
-                bool wall = ReachAssistCore.WallBetween(true, true, false, false, false);  // the closet's door line only
-                if (ReachAssistCore.DoorPlace(flat, 0f, sc.MinDist, sc.Reach, wall) != want[i]) all = false;
+                float[] l = new float[8];
+                int cross = ReachAssistCore.DoorCross(bx, bz, vx, vz, cx, cz, nx, nz, h, l);
+                if (cross != ReachAssistCore.kDoorOk) all = false;
+                // neither leg reaches the wall line: the goal leg ends 0.3 m inside (z 1181.4), the place leg 0.3 m outside
+                if (l[3] < cz + ReachAssistCore.kDoorGap - 0.01f || l[7] > cz - ReachAssistCore.kDoorGap + 0.01f && l[7] != vz) legsOk = false;
+                if (ReachAssistCore.DoorPlace(flat, 0f, sc.MinDist, sc.Reach, cross, true, false, false) != want[i]) all = false;
             }
-            Check(all, "s2414: the doorway (0.5 m) is too near, 0.5 m and 1 m out (1.0, 1.5 m from Ben) are scare places");
-            Check(ReachAssistCore.DoorPlace(1.5f, 0f, sc.MinDist, sc.Reach, ReachAssistCore.WallBetween(true, true, true, false, false)) == ReachAssistCore.kDoorWall,
-                "s2414 with the closet locked against Ada: refused (a wall)");
-            Check(ReachAssistCore.DoorPlace(3f, 0f, sc.MinDist, sc.Reach, false) == ReachAssistCore.kDoorFar, "past the scare ring: far");
+            Check(all, "s2416: through the open door, the opening (0.5 m from Ben) is too near, 0.5 m and 1 m out (1.0, 1.5 m) are scare places");
+            Check(legsOk, "s2416: the short legs stop 0.3 m short of the wall line on each side (no ray across the door)");
+            float[] lo = new float[8];
+            Check(ReachAssistCore.DoorCross(bx, bz, cx, cz, cx, cz, nx, nz, h, lo) == ReachAssistCore.kDoorOk && lo[6] == cx && lo[7] == cz,
+                "s2416: the place on the wall line itself: through the opening, its own leg empty");
+            Check(ReachAssistCore.DoorCross(bx, bz, cx + 2f, cz - 0.5f, cx, cz, nx, nz, h, null) == ReachAssistCore.kDoorMiss,
+                "a place out past the closet's solid wall (the line misses the opening): refused");
+            Check(ReachAssistCore.DoorCross(bx, bz, cx, cz + 0.8f, cx, cz, nx, nz, h, null) == ReachAssistCore.kDoorSide,
+                "a place on Ben's side of the wall line: not a door place");
+            Check(ReachAssistCore.DoorPlace(1.5f, 0f, sc.MinDist, sc.Reach, ReachAssistCore.kDoorOk, true, true, false) == ReachAssistCore.kDoorLocked,
+                "s2416 with the closet locked against Ada: refused (locked)");
+            Check(ReachAssistCore.DoorPlace(1.5f, 0f, sc.MinDist, sc.Reach, ReachAssistCore.kDoorOk, false, false, false) == ReachAssistCore.kDoorRoom,
+                "a place in neither of the door's rooms: refused");
+            Check(ReachAssistCore.DoorPlace(1.5f, 0f, sc.MinDist, sc.Reach, ReachAssistCore.kDoorOk, true, false, true) == ReachAssistCore.kDoorWall,
+                "a wall on a short leg (furniture wall, a second wall): refused");
+            Check(ReachAssistCore.DoorPlace(3f, 0f, sc.MinDist, sc.Reach, ReachAssistCore.kDoorOk, true, false, false) == ReachAssistCore.kDoorFar, "past the scare ring: far");
+            Check(ReachAssistCore.DoorWhy(ReachAssistCore.kDoorMiss) == "past the opening" && ReachAssistCore.DoorWhy(ReachAssistCore.kDoorWall) == "wall", "reject reasons are named");
         }
         float[] rr = ReachAssistCore.NearRadii(1f, 2.5f);
         Check(rr.Length == 4 && rr[0] == 1f && rr[3] == 2.5f, "rings 1, 1.5, 2, 2.5 m");

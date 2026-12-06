@@ -73,7 +73,12 @@ no wall between (a door portal is no wall, as fireclip's place test already coun
 goal's only when that room is not locked against the Sim. Fire, food, kitchen, carry and the rings all get it. s2410: every ring place round the
 closet was "behind a wall" (48 of 48): the straight-line wall test counts the closet's door. So the doorways of the goal's
 room (doors not locked against the Sim) and the tiles just outside them come first, and a line through an unlocked door
-counts as no wall when both legs past the door are clear (`ReachAssistCore.WallBetween`, also used for the arrival test).
+counts as no wall. s2414: the door's forward may run along its wall; s2416: every leg that touched the door line still hit the
+door (the wall test counts it), and the door's Position is not its opening. Now the opening comes from the door's routing
+slots (front and rear slot of each lane face each other across the wall line), and no ray crosses the door: a place counts
+when it is on the far side, in one of the door's rooms, the straight line from the goal crosses the wall line inside the
+opening, the door is not locked against the Sim, and the legs that stop 0.3 m short of the wall line on each side are clear
+(`ReachAssistCore.DoorCross` / `DoorPlace`, also used for the arrival test). The kept line names each door place's reason.
 
 Counters [8020-8039]: cheer cases, scare cases, ring cases with a Sim as blocker (kept); steps count in ReachAssist's shared
 8000-8019. `ReachMoreCheck run|result`; lines through `reachuse2log`.

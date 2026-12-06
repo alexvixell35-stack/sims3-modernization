@@ -133,19 +133,8 @@ namespace Ts3Fixes
             return flat >= min - 0.01f && flat <= max + 0.01f && h <= kMaxDy && !wallBetween && !(otherRoom && goalRoomLocked);
         }
 
-        // Wall between a place and the goal, doors counted (s2410: every ring place round a Sim in a closet was "behind a
-        // wall", the line through the open door included). direct: a wall on the straight line. Through a door of the goal's
-        // room: the leg from the place to the doorway's outer side and the leg from its inner side to the goal; an unlocked
-        // door portal is no wall, a door locked against the Sim (the player's lock) stays one.
-        public static bool WallBetween(bool direct, bool viaDoor, bool doorLocked, bool outerLegWall, bool innerLegWall)
-        {
-            if (!direct) return false;
-            if (!viaDoor || doorLocked) return true;
-            return outerLegWall || innerLegWall;
-        }
-
-        // Places at a door of the goal's room: the doorway (on the door line) and the tile just outside it, metres along the
-        // door's normal away from the goal; only those MinDist..Reach from the goal are tried.
+        // Places at a door of the goal's room: the opening centre (on the wall line) and points just outside it, metres along
+        // the door's normal away from the goal; only those MinDist..Reach from the goal are tried.
         public static readonly float[] kDoorSteps = { 0f, 0.5f, 1f };
 
         // The door's outward normal (x, z), away from the goal: the door's forward or its perpendicular, whichever lines up
@@ -163,14 +152,62 @@ namespace Ts3Fixes
             return n;
         }
 
-        // Why a door place is refused (kDoorOk = taken): too near or too far from the goal, a wall past the door.
-        public const int kDoorOk = 0, kDoorNear = 1, kDoorFar = 2, kDoorWall = 3, kDoorLevel = 4;
-        public static int DoorPlace(float flat, float dy, float min, float max, bool wallBetween)
+        // A place out through a door of the goal's room, without a ray across the door (s2416: the wall test counts the
+        // door itself, so every leg touching the door line was "a wall"). The door is its opening: centre (cx, cz) on the
+        // wall line, normal (nx, nz) away from the goal, half width `half`. DoorCross: kDoorSide when the goal is not on
+        // the inner side or the place not on the outer side (on the line counts as outer), kDoorMiss when the straight
+        // line goal -> place crosses the wall line outside the opening; else kDoorOk and legs = the two legs that stop
+        // kDoorGap short of the wall line, {goal x, z, goal leg end x, z, place x, z, place leg end x, z} (a point
+        // within kDoorGap of the line: its leg is empty, end = start).
+        public const float kDoorGap = 0.3f, kDoorOnLine = 0.05f, kDoorHalf = 0.5f;
+        public const int kDoorOk = 0, kDoorNear = 1, kDoorFar = 2, kDoorWall = 3, kDoorLevel = 4, kDoorSide = 5, kDoorMiss = 6, kDoorRoom = 7, kDoorLocked = 8;
+        public static int DoorCross(float gx, float gz, float vx, float vz, float cx, float cz, float nx, float nz, float half, float[] legs)
+        {
+            float sg = (gx - cx) * nx + (gz - cz) * nz, sv = (vx - cx) * nx + (vz - cz) * nz;
+            if (sg > kDoorOnLine || sv < -kDoorOnLine) return kDoorSide;
+            float span = sv - sg;
+            float s = span < 0.001f ? 0f : -sg / span;
+            float xx = gx + s * (vx - gx), xz = gz + s * (vz - gz);
+            float lat = (xx - cx) * -nz + (xz - cz) * nx;
+            if ((lat < 0f ? -lat : lat) > half + 0.01f) return kDoorMiss;
+            float s1 = sg < -kDoorGap && span >= 0.001f ? (-kDoorGap - sg) / span : 0f;
+            float s2 = sv > kDoorGap && span >= 0.001f ? (kDoorGap - sg) / span : 1f;
+            if (legs != null && legs.Length >= 8)
+            {
+                legs[0] = gx; legs[1] = gz; legs[2] = gx + s1 * (vx - gx); legs[3] = gz + s1 * (vz - gz);
+                legs[4] = vx; legs[5] = vz; legs[6] = s2 < 1f ? gx + s2 * (vx - gx) : vx; legs[7] = s2 < 1f ? gz + s2 * (vz - gz) : vz;
+            }
+            return kDoorOk;
+        }
+
+        // Why a door place is refused (kDoorOk = taken), in this order: distance from the goal, level, the DoorCross
+        // geometry, the place in neither of the door's rooms (roomOk false; on the wall line it is not asked), the door
+        // locked against the Sim (the player's lock stays a wall), a wall on either short leg.
+        public static int DoorPlace(float flat, float dy, float min, float max, int cross, bool roomOk, bool doorLocked, bool legWall)
         {
             if (flat < min - 0.01f) return kDoorNear;
             if (flat > max + 0.01f) return kDoorFar;
             if ((dy < 0f ? -dy : dy) > kMaxDy) return kDoorLevel;
-            return wallBetween ? kDoorWall : kDoorOk;
+            if (cross != kDoorOk) return cross;
+            if (!roomOk) return kDoorRoom;
+            if (doorLocked) return kDoorLocked;
+            return legWall ? kDoorWall : kDoorOk;
+        }
+
+        public static string DoorWhy(int why)
+        {
+            switch (why)
+            {
+                case kDoorOk: return "ok";
+                case kDoorNear: return "near";
+                case kDoorFar: return "far";
+                case kDoorLevel: return "level";
+                case kDoorSide: return "side";
+                case kDoorMiss: return "past the opening";
+                case kDoorRoom: return "room";
+                case kDoorLocked: return "locked";
+                default: return "wall";
+            }
         }
 
         // The ring radii: MinDist, then every kNearStep out to Reach (Reach itself last). MinDist 0 starts at kNearStep.
