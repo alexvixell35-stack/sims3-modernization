@@ -228,6 +228,11 @@ struct Sess {
   // per kept thread: the handles it waits on, as our duplicates of their objects when it was kept. The rewind that keeps it
   // closes the handles made after its snapshot; the rewind that brings it back checks the snapshot's handle is that object
   std::map<DWORD, std::map<DWORD, HANDLE>> keptWaits;
+  // kept threads whose stacks were released for the state that needs their place (docs/270 §49.2): the thread state and the
+  // stack bytes at the release, read by the plans instead of the target (its WOW64 context sits on the 64-bit stack) until the
+  // rewind that brings the thread back puts the stacks back from that snapshot
+  struct Released { TS ts; std::vector<std::pair<ULONG_PTR, std::string>> mem; };
+  std::map<DWORD, Released> released;
   bool bridge = false;                           // the cooperation block comes from a renderer bridge client (docs/270 §12)
   std::map<DWORD, std::string> stubs;            // 32-bit syscall stub address -> export name
   std::map<ULONG, std::wstring> kinds;           // object type index -> name
@@ -440,7 +445,19 @@ static bool sameParked(const TS& o, const TS& n) {
          a.Edx == b.Edx && a.EFlags == b.EFlags && a.SegCs == b.SegCs && a.SegSs == b.SegSs && a.SegFs == b.SegFs;
 }
 
+// Target memory as a thread's plan reads it: from the bytes saved when its stacks were released, else the target.
+static bool readFor(Sess& S, DWORD tid, ULONG_PTR a, void* b, size_t n) {
+  if (auto it = S.released.find(tid); it != S.released.end())
+    for (auto& [base, bytes] : it->second.mem)
+      if (a >= base && a + n <= base + bytes.size()) { memcpy(b, bytes.data() + (a - base), n); return true; }
+  SIZE_T got = 0;
+  return ReadProcessMemory(S.p, (void*)a, b, n, &got) && got == n;
+}
 static bool classify(Sess& S, const Th& t, TS& o) {
+  if (auto it = S.released.find(t.tid); it != S.released.end()) {  // suspended since its stacks were released: as then
+    o = it->second.ts; o.prevSuspend = t.prev; o.prio = GetThreadPriority(t.h);
+    return true;
+  }
   o.tid = t.tid; o.prevSuspend = t.prev; o.prio = GetThreadPriority(t.h);
   o.ctx.ContextFlags = WOW64_CONTEXT_ALL;
   if (!Wow64GetThreadContext(t.h, &o.ctx)) return false;
@@ -1547,6 +1564,8 @@ struct Plan {
   std::vector<std::pair<const Th*, const TS*>> stash;  // made after the snapshot, held by another snapshot: kept suspended (Sess::stash)
   Keep keep;                     // their stacks and TEB pages: not freed or decommitted, shown as before by verify
   Keep reaped;                   // stacks and TEBs of the threads in reap: the kernel frees them as the thread ends
+  struct Rel { const TS* ts; ULONG_PTR ab; bool is64; };
+  std::vector<Rel> release;      // kept threads' stacks where the snapshot's memory goes back: freed (Sess::released)
   std::vector<ULONG_PTR> closeHandles, unmap, freeAllocs;
   std::vector<const HRec*> reinsert;
   std::vector<const View*> remap, recreate;
@@ -1561,7 +1580,7 @@ struct Plan {
 // effect at that return.
 static bool shortSleep(Sess& S, const TS& n) {
   if (!n.kernel || n.name != "NtDelayExecution") return false;
-  LONGLONG interval = rd<LONGLONG>(S.p, n.sig[8]);
+  LONGLONG interval = 0; readFor(S, n.tid, n.sig[8], &interval, 8);
   return interval < 0 && interval >= -10000000;
 }
 // Bytes of the snapshot's memory copy at a target address (false when that range was not copied).
@@ -1645,13 +1664,13 @@ static bool sameWait(Sess& S, const TS& o, const TS& n, std::string& diff, std::
   if (w->handle && arg(w->handle) && arg(w->handle) < 0xFFFFFFF0) handles.push_back(arg(w->handle));
   bool copy = S.s.store != nullptr;  // --plan-only has no memory copy to compare inputs with: a plan only lists
   if (copy && w->timeout && arg(w->timeout)) {
-    LONGLONG was = 0, is = rd<LONGLONG>(S.p, arg(w->timeout));
+    LONGLONG was = 0, is = 0; readFor(S, n.tid, arg(w->timeout), &is, 8);
     if (!snapBytes(S.s, arg(w->timeout), 8, &was) || was != is) diff += " timeout value";
   }
   if (w->array) {
     DWORD cnt = std::min<DWORD>(arg(w->count), 64);
     std::vector<DWORD> was(cnt), is(cnt);
-    if (cnt) ReadProcessMemory(S.p, (void*)(ULONG_PTR)arg(w->array), is.data(), cnt * 4, nullptr);
+    if (cnt) readFor(S, n.tid, arg(w->array), is.data(), cnt * 4);
     if (copy && cnt && (!snapBytes(S.s, arg(w->array), cnt * 4, was.data()) || was != is)) diff += " handle array";
     for (DWORD h : is) if (h && h < 0xFFFFFFF0) handles.push_back(h);
   }
@@ -1712,6 +1731,7 @@ static bool unkeep(Sess& S, DWORD tid) {
   CloseHandle(it->second); S.stash.erase(it);
   for (auto& [h, o] : S.keptWaits[tid]) CloseHandle(o);
   S.keptWaits.erase(tid);
+  S.released.erase(tid);
   return true;
 }
 // Another held snapshot (not the one the rewind goes to) has this view, at the same place, size, type and file.
@@ -2012,6 +2032,19 @@ static void planRest(Sess& S, Result& r, Plan& pl, const std::vector<Reg>& now) 
     std::set<ULONG_PTR> told;
     for (auto& [b, e] : need) for (auto& g : now) {
       if (gone.count(g.abase) || g.base >= e || b >= g.base + g.size || !told.insert(g.abase).second) continue;
+      // a kept thread's stack: released. The snapshot holding the thread has its bytes and puts them back with the thread, which
+      // stays suspended in its wait meanwhile (two-world run 5, 12-06: both stacks of 4 kept threads where BP's memory goes back)
+      bool rel = false;
+      for (auto& [th, ts] : pl.stash) {
+        auto ab = [&](ULONG64 a) { MEMORY_BASIC_INFORMATION m{}; return a && VirtualQueryEx(S.p, (void*)a, &m, sizeof m) && m.State != MEM_FREE ? (ULONG_PTR)m.AllocationBase : 0; };
+        ULONG_PTR b64 = ab(rd<ULONG64>(S.p, ts->teb + 0x1478)), b32 = ab(rd<DWORD>(S.p, ts->teb + 0x2000 + 0xE0C));
+        if (g.abase == b64 || g.abase == b32) {
+          pl.release.push_back({ts, g.abase, g.abase == b64}); pl.keep.allocs.erase(g.abase); pl.freeAllocs.push_back(g.abase); gone.insert(g.abase);
+          if (was.count(g.abase) && is.count(g.abase) && is[g.abase] == was[g.abase]) pl.reserve.push_back({g.abase, was[g.abase]});  // same extent: not reserved above
+          rel = true; break;
+        }
+      }
+      if (rel) { r.add("stacksReleased", 1); continue; }
       std::string what = g.type == MEM_PRIVATE ? "allocation" : g.type == MEM_IMAGE ? "module " + baseName(mappedFile(S.p, g.base)) : "view of " + baseName(mappedFile(S.p, g.base));
       for (auto& [th, ts] : pl.stash) {
         Keep k; threadAllocs(S.p, *ts, k);
@@ -2415,6 +2448,22 @@ static Result rewind(Sess& S, bool planOnly, uint32_t runTicks = 0) {
     for (DWORD h : waitedHandles(S.p, *ts)) {  // before the handles made after the snapshot are closed below
       HANDLE o = nullptr;
       if (DuplicateHandle(S.p, (HANDLE)(ULONG_PTR)h, GetCurrentProcess(), &o, 0, FALSE, DUPLICATE_SAME_ACCESS)) S.keptWaits[th->tid][h] = o;
+    }
+  }
+  for (auto& x : pl.release) {  // kept stacks where the restored state's memory goes (docs/270 §49.2): their bytes and the
+    // thread state stay with the tool for the plans. DeallocationStack zeroed: the kernel frees that range when the thread ends,
+    // and it will hold the restored state's memory. The rewind that brings the thread back puts its TEB back from its snapshot.
+    auto& rel = S.released[x.ts->tid];
+    rel.ts = *x.ts;
+    MEMORY_BASIC_INFORMATION m{};
+    for (ULONG_PTR a = x.ab; VirtualQueryEx(S.p, (void*)a, &m, sizeof m) && (ULONG_PTR)m.AllocationBase == x.ab && m.State != MEM_FREE; a = (ULONG_PTR)m.BaseAddress + m.RegionSize) {
+      if (m.State != MEM_COMMIT || (m.Protect & (PAGE_GUARD | PAGE_NOACCESS))) continue;
+      std::string b(m.RegionSize, '\0'); SIZE_T got = 0;
+      if (ReadProcessMemory(S.p, m.BaseAddress, b.data(), b.size(), &got) && got == b.size()) rel.mem.push_back({(ULONG_PTR)m.BaseAddress, std::move(b)});
+    }
+    ULONG64 none = 0;
+    if (!WriteProcessMemory(S.p, (void*)(x.ts->teb + (x.is64 ? 0x1478 : 0x2000 + 0xE0C)), &none, x.is64 ? 8 : 4, nullptr)) {
+      dirty(S, r, fmt("cannot clear the stack field of kept thread %lu: error %lu", x.ts->tid, GetLastError())); return r;
     }
   }
   for (ULONG_PTR v : pl.closeHandles) if (!closeIn(S.p, v)) { dirty(S, r, fmt("cannot close handle %zx: error %lu", (size_t)v, GetLastError())); return r; }

@@ -705,8 +705,10 @@ static void caseMulti(const char* exe) {  // several snapshots in one session (d
     Result r = rewindTo(t.S, "a", false);
     CHECK(r.code == 2 && !r.why.empty() && r.why[0].find("cannot be reopened by name (status c0000034)") != std::string::npos && t.advancing() && t.audit()); }
   for (uint32_t mb : {32u, 64u}) { Toy t; if (!t.start(exe, "")) return;  // a kept thread's stack where the target's memory goes
-    // back (two-world run 4, 12-06: `cannot reserve ... again: error 487`, game ended): refused before any change; after `drop b`
-    // the thread is reaped and it passes. 32 MB: the target's 64 MB must be reserved again; 64 MB: same base and end, another allocation
+    // back (two-world run 4, 12-06: `cannot reserve ... again: error 487`, game ended): the stacks are released while the thread is
+    // kept (run 5 refused here), and the rewind to b puts them back. The thread waits on its own handle array with a timeout on its
+    // stack, so the plan of the rewind to b reads them from the saved bytes. After `drop b` the thread is reaped, and the kernel
+    // must not free its old stack range, which holds a's 64 MB then. 32 MB: the 64 MB reserved again; 64 MB: same base, another allocation
     t.S.o.reapWorkers = true;
     CHECK(t.cmd(C_HOLE) && ok(snapshotAs(t.S, "a")));
     wr<uint32_t>(t.S.p, t.st + offsetof(ToyState, holeStackMB), mb);
@@ -714,8 +716,11 @@ static void caseMulti(const char* exe) {  // several snapshots in one session (d
     if (!t.state().holeTaken) printf("  note: the new thread's %u MB stack did not take the freed 64 MB; overlap case not run\n", mb);
     else {
       CHECK(ok(snapshotAs(t.S, "b")));
-      Result r = rewindTo(t.S, "a", false); r.print();
-      CHECK(r.code == 2 && !r.why.empty() && r.why[0].find("stack or TEB (kept") != std::string::npos && t.advancing() && t.audit());
+      for (const char* id : {"a", "b", "a"}) {
+        Result r = rewindTo(t.S, id, false); r.print();
+        CHECK(ok(r) && t.advancing() && t.audit() && (*id == 'a' ? r.stat("stacksReleased") >= 1 && r.stat("threadsKept") == 1 && t.state().hole != 0
+                                                                 : r.stat("threadsBack") == 1 && r.stat("keptWaitsBack") == 2));
+      }
       CHECK(ok(dropAs(t.S, "b")));
       Result r2 = rewindTo(t.S, "a", false); r2.print();
       CHECK(ok(r2) && r2.stat("workersReaped") == 1 && t.advancing() && t.audit() && t.state().hole != 0);

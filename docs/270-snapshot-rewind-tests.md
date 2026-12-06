@@ -2307,6 +2307,15 @@ server's D3D9 objects stay at the newer state.
   allocation. A reaped thread's stack at such a base is freed with the thread (the kernel frees it before the thread ends), so
   the snapshot's allocation is reserved again there. Before, the plan took it for the snapshot's own, and the commit failed
   after the reap.
+- **Released stacks.** A kept thread's 64-bit or 32-bit stack in such a place is released instead of refused (`stacksReleased`;
+  two-world run 5: both stacks of 4 kept threads where BP's memory goes back). The snapshot that holds the thread has the
+  stacks' bytes and puts them back at the rewind to it, as for any kept thread. The thread stays suspended in its wait
+  meanwhile, so nothing runs on them. The plans in between must not read the thread from the target: its WOW64 context sits
+  on the 64-bit stack, and its wait inputs (handle array, timeout) on the 32-bit one. So the tool keeps the thread state and the
+  stacks' committed bytes from the release (`Sess::released`); `classify` returns that state, and `sameWait` / `shortSleep`
+  read the inputs from those bytes. The TEB's `DeallocationStack` of a released stack is zeroed, so a thread end cannot free
+  the range, which then holds the restored state's memory. The TEB comes back from the holding snapshot. A TEB in the way
+  still refuses.
 - Results carry `held`, `heldMB`, `slot`, `dropped` and `bridgeSlotsDropped`; `list` gives one note per snapshot (slot, MB, threads,
   handles, last use).
 - **Toy proof** (`build.cmd multi`, PASS): snapshots a and b of one run, then rewinds to a, b and a again, each hash-equal and
@@ -2331,6 +2340,13 @@ server's D3D9 objects stay at the newer state.
   waiting thread whose stack takes its place (`C_HOLE`, `C_HOLE_THREAD`; 32 MB and 64 MB stacks), snapshot b. The rewind to a
   refuses and names the thread. After `drop b` the rewind to a reaps the thread and reserves the 64 MB again. Without the check,
   the toy fails as the game did: `cannot reserve ... again: error 487` (32 MB) and `commit ... error 487` (64 MB), toy ended.
+  With released stacks the thread waits on its own handle array with a timeout on its stack (`waitArr`). The rewinds to a, b
+  and a pass, each verified and advancing: a releases 1 stack (64 MB case: the 64-bit one) or 2 (32 MB case) with a's
+  reservation back, and b brings the thread back (`threadsBack` 1, `keptWaitsBack` 2). After `drop b` the rewind to a reaps
+  it, and a's reservation stays. Controls: plans reading the target instead of the saved state refuse the rewind to b
+  (`return address 7574117f->0 arg1 2->0 ...`), and so do plans reading the inputs from the target (`timeout value handle
+  array`). Without the `DeallocationStack` zero the toy still passes: a thread end did not free the old range here, so that
+  zero is a guard, not proven needed.
 
 ### 49.3 Bridge server: one state per slot (built: Apex patch 0017, offline tests pass)
 
@@ -2473,6 +2489,9 @@ How it differs from the plan above [verified, source]:
   changes: `cannot reserve 68120000 (+aa000) again: error 487`, and the tool ended the game. Something kept through the apply sat
   where BP's allocation goes back: 5 threads were kept and no view (`viewsKept` absent). The plan now refuses this case and names
   the occupant (49.2).
+- **Two-world job, run 5 (16:29 UTC, FAIL, refused, tool):** the same steps; the rewind to a refused before any change, the game
+  answering. 7 reasons, all kept threads' stacks: both stacks of threads 17244, 4764, 1340 and 20768 (regions +35000 and
+  +3c000, 256 KB allocations) inside BP allocations that go back. No TEB. Fixed: released stacks (49.2).
 - **Run 4 (14:35 UTC, CRASH, tool):** with kept threads, snapshots a and b passed (14.1 s, 13.3 s). The rewind to a applied, and the
   probe's re-attach crashed the game: AV in `ntdll!RtlpFreeHeap` < `RtlFreeHeap` < `LdrpHandleTlsData` < `LdrpDoPostSnapWork` <
   `LdrLoadDll`, on the thread that loads the probe agent (cdb, Apex crash dump). A DLL of that load (the agent or one it needs:

@@ -79,6 +79,12 @@ static DWORD WINAPI sleeper(void*) {
 thread_local volatile int tlsMark;  // static TLS in the exe: every thread has a TLS vector on the heap, as in the game
 static DWORD WINAPI idle(void*) { tlsMark = 1; Sleep(INFINITE); return 0; }
 static DWORD WINAPI waitOwn(void*) { WaitForSingleObject(CreateEventA(nullptr, TRUE, FALSE, nullptr), INFINITE); return 0; }
+// A wait whose inputs sit on its own stack (handle array, timeout): a plan reads them through the thread's stack.
+static DWORD WINAPI waitArr(void*) {
+  HANDLE hs[2] = {CreateEventA(nullptr, TRUE, FALSE, nullptr), CreateEventA(nullptr, TRUE, FALSE, nullptr)};
+  WaitForMultipleObjects(2, hs, FALSE, 3600 * 1000);
+  return 0;
+}
 // A "world file" in the toy's own CurrentGame.sims3: 4096 bytes of `word`, held open for reading sharing READ only.
 static HANDLE gameFile(const char* name, uint32_t word) {
   char d[MAX_PATH], p[MAX_PATH]; GetTempPathA(MAX_PATH, d);
@@ -324,7 +330,7 @@ static void run(unsigned c) {
     case C_HOLE_THREAD: {
       void* hl = (void*)(UINT_PTR)s.hole;
       VirtualFree(hl, 0, MEM_RELEASE); s.hole = 0;
-      CreateThread(nullptr, (s.holeStackMB ? s.holeStackMB : 64) << 20, waitOwn, nullptr, STACK_SIZE_PARAM_IS_A_RESERVATION, nullptr); Sleep(50);
+      CreateThread(nullptr, (s.holeStackMB ? s.holeStackMB : 64) << 20, waitArr, nullptr, STACK_SIZE_PARAM_IS_A_RESERVATION, nullptr); Sleep(50);
       MEMORY_BASIC_INFORMATION m{};
       s.holeTaken = VirtualQuery(hl, &m, sizeof m) && m.State != MEM_FREE && m.AllocationBase == hl;
       break;
