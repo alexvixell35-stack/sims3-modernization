@@ -2173,7 +2173,7 @@ Root cause pass on the c13 `sv-smoke-c1205c` FAIL (§42, last bullet). Static an
 - **Next in game:** a rewind start after a played job again; expect `gdiOther` > 0, no `did not add up` refusal, and the
   growth notes. A `fewer than at the snapshot` refusal there is a real loss of a snapshot object.
 
-## 48. Several snapshots at once (2026-12-06, branch `feature/rewind-multi-1206`, tool part built, toy only, not run in game)
+## 48. Several snapshots at once (2026-12-06, branch `work/rewind-multi-1206`, tool and bridge server built, offline tests pass, game run queued)
 
 Rodney 12-06 (handoff, PR #983): today `queue.ts` holds one snapshot per rewind group and drops it when the next group starts.
 Wanted: (1) one snapshot per world, so a job on any world starts from a rewind and queue order stops mattering (about 1 h per
@@ -2219,7 +2219,7 @@ server's D3D9 objects stay at the newer state.
   as `0x103`, `drop b` as `0x204`, and slot 2 is reused. Budget: three held, then a 1 MB limit drops all three in least recently
   used order before the fourth.
 
-### 48.3 Bridge server: one state per slot (design, not built)
+### 48.3 Bridge server: one state per slot (built: Apex patch 0017, offline tests pass)
 
 The server has to hold N states at once and keep each exact while the game writes objects that several states share. Plan for
 `rewind_mode.h`:
@@ -2242,6 +2242,33 @@ The server has to hold N states at once and keep each exact while the game write
   count.
 - **Tests** (`test_rewind_server.cpp`): two slots over one buffer written between them, rewinds in both orders; a destroy between
   the slots; a drop of the older slot with the newer one held; a write-back that has to save for another slot first.
+
+Built as Apex patch `native/remix-bridge/patches/0017-bridge-rewind-slots.patch` (local Apex branch
+`feature/bridge-rewind-slots`, on Apex 4.3.9; the bridge source is equal from 4.3.6 to 4.3.9 [verified: git diff]).
+How it differs from the plan above [verified, source]:
+
+- `gSnapshot` stays the state of the slot the last Op named (`gSlot`); the other held slots wait in `gShelf`
+  (`std::map<uint32_t, Snapshot>`). The hooks run once per held slot by swapping each one into `gSnapshot`, so the
+  per-slot code is the 0015 code unchanged (`keepBufferIn`, `keepSurfaceIn`, `keepSettingsIn`, `noteIssueIn`).
+- Tombstones moved out of `Snapshot` into `gTombstones`: a destroy is deferred while any held slot was alive with the
+  object, and `collect()` destroys the ones no slot holds after each drop, refusal or new snapshot. A rewind's
+  `dropNew` keeps (as a tombstone, with its versions) an object made after its slot's snapshot that another slot holds.
+- Versions: `gVersion` / `gSettingsVersion` per object, bumped after each kept write; each slot records them at its
+  snapshot. Before a rewind (`prepare()`, reads only) the shelved slots save the contents the write-backs will change;
+  `apply()` then writes back only where the version differs and sets it to the slot's. Render target and depth copies
+  (`Kind::Target`) are always put back, as in 0015.
+- A refusal while a snapshot is taken (`gTaking`: a multisampled target, a copy that failed, a state block) gives only
+  that slot up; the current slot becomes another held one. Every later refusal (a game write the slots cannot follow,
+  the memory cap) gives every slot up, as one 0015 snapshot was. `rewindMaxKeptMB` counts all slots together.
+- Data queue positions per slot in `finishRewind` (`main.cpp`); the client compares `opOf(op)` and drops a refused
+  snapshot's own slot; `Coop::version = 2`.
+- Tests: `test_rewind_server` `testSlots` (25 checks: two slots over a buffer written between and after them, a
+  buffer destroyed and one made between them, rewinds a, b, a, b, a write-back that saves for the other slot first, a
+  buffer nobody wrote copied by no slot, a plan for a shelved slot, drops of the current and a shelved slot, a refused
+  snapshot that leaves the other slot held, a later refusal that gives every slot up, no device reference left);
+  `test_rewind_device` sends slot Ops through the built pair (0x101, 0x201, 0x103, 0x203, 0x204, then 0x203 refused).
+  `test-rewind.cmd`: 168 checks pass on the system d3d9.dll; `test_rewind_server` on the game's DXVK
+  (`BinRewind\.trex\d3d9vk_x64.dll`): 118 pass [verified: run 12-06]. The stock 4.3.9 pair passed 133 before the patch.
 
 ### 48.4 Queue (design, not built)
 
@@ -2267,7 +2294,19 @@ The server has to hold N states at once and keep each exact while the game write
 4. **A ts3fixes build** invalidates every snapshot (Mono does not unload an assembly). That is unchanged: this speeds up a queue on
    one build.
 
-Next: the server slots (48.3) in the Apex fork with its offline tests, then a game run: one world, two points, rewinds in both
+### 48.6 First game run (queued)
+
+- `tools/harness/rewind-multi.ts` (run.script job): snapshot a after the load, 90 s of play, snapshot b, then rewinds to
+  a, b and a, 90 s of play before each, every op through `queue-rewind.ts rewindSession` (now with an id: `snapshot(id)`,
+  `rewind(id)`, `list()`). PASS: every rewind verified (memory hash equal), the sim clock after each rewind within 10 min
+  of the clock after its snapshot, the points at least 20 min apart, the game answers after. `--self-check` covers the
+  verdict (`judge`).
+- Queue `tools/harness/queues/rewind-multi-1206.json` on Bin copy `BinRewindSlots` = `BinRewind` (apex-rewind state)
+  with the 0017 pair (`d3d9.dll` 3ae9dc7b790b, `.trex/NvRemixBridge.exe` 5bfdf294faa1) and without
+  `RandomizedLoadingScreens.asi` (not a Bin-state module: the queue refuses to start with it); build of
+  farstack-pr-1206 (current main + far stack, has the [Rewind] Park / Offline / PoolPark code).
+
+Before: the server slots (48.3) in the Apex fork with its offline tests, then a game run: one world, two points, rewinds in both
 orders; then two worlds.
 
 ## Spike on the toy process, first version (2026-11-15, history)

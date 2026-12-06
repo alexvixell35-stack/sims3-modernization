@@ -197,7 +197,8 @@ export const bridgeGivenUp = (log64: string) => log64.split(/\r?\n/).filter(l =>
 export function rewindSession(pid: number, io: Io, dep = { serve, settleMs: 1000 }) {
   const s = dep.serve(pid, MODES['bridge-apply'].flags);
   let speed = 'normal', ap: string | undefined; // game speed and the autopilot's speed target before the snapshot (set_speed changes the target)
-  const op = async (c: 'snapshot' | 'rewind'): Promise<Op> => {
+  // id: a held snapshot of the tool (docs/270 §48); none = the tool's single snapshot "0", as before
+  const op = async (c: 'snapshot' | 'rewind', id?: string): Promise<Op> => {
     const t0 = Date.now(), why: string[] = [];
     const settleS = io.settleS ?? SETTLE_S;
     if (c === 'snapshot' && settleS > 0) { // combase's RPC cache workers end after 30 s idle: snapshot after they did (docs/270 §32)
@@ -227,7 +228,7 @@ export function rewindSession(pid: number, io: Io, dep = { serve, settleMs: 1000
     if (sd) io.log(`rewind: thread set ${sd.code ? `not steady: ${sd.why.join('; ')}` : `steady after ${((sd.stats?.steadyMs ?? 0) / 1000).toFixed(1)} s (${sd.stats?.threads ?? '?'} threads)`}`);
     const stop = g.code ? g : sd?.code ? sd : null;
     if (stop) await s.cmd('plan', 300);
-    const row = stop ? { ...stop, code: 2 } : await s.cmd(c, 300); // the tool's frida-agent module guard stays as the last check
+    const row = stop ? { ...stop, code: 2 } : await s.cmd(id ? `${c} ${id}` : c, 300); // the tool's frida-agent module guard stays as the last check
     // code 3: the tool ended the game (TerminateProcess); an attach then only adds STATUS_PROCESS_IS_TERMINATING noise (0xc000010a)
     const a = row.code === 3 ? { attached: true } : await io.get('fridaattach', 60000);
     const ok = c === 'snapshot' ? row.code === 0 : rewindOk(row);
@@ -243,7 +244,8 @@ export function rewindSession(pid: number, io: Io, dep = { serve, settleMs: 1000
     return { code, why: [...(code ? why : []), ...row.why], ms: Date.now() - t0, row };
   };
   // docs/270 §43: snapshot handles the game closed since; the tool's pin keeps each one open (read-only, no freeze)
-  return { snapshot: () => op('snapshot'), rewind: () => op('rewind'), closed: () => s.cmd('closed', 60), quit: () => s.quit() };
+  return { snapshot: (id?: string) => op('snapshot', id), rewind: (id?: string) => op('rewind', id), list: () => s.cmd('list', 60),
+    closed: () => s.cmd('closed', 60), quit: () => s.quit() };
 }
 
 async function selfCheck() {
