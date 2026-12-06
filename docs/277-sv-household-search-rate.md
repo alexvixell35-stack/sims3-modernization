@@ -403,7 +403,7 @@ with the switch on: the Sims' own autonomy, no push.
   design 2 unless `burnttilefloorhh` (default off). The SV loop is a household loop, so the fix there needs the switch.
 - Limit: a room split in two on one level (two decks in room 0, only one reachable) is refused whole until any Sim plans
   into it. Nothing is written to the save.
-- Counters 6190-6197 (registry), BurntTileCheck `list` prints the inferred count, `result` the new counters. Repros
+- Counters 5480-5487 (registry), BurntTileCheck `list` prints the inferred count, `result` the new counters. Repros
   `burnttile-infer-force` (2 pushes, expect <= 4 MopBurnt NoDestination lines) and `burnttile-infer-natural`; queue
   `tools/harness/queues/burnttile-learn-1204.json` (dry-run clean).
 - Other worlds [verified, logs; reset attribution inferred]: BP, IP and TB have no MopBurnt failures. Their failing-plan

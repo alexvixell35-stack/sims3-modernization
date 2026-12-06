@@ -45,14 +45,14 @@ namespace Ts3Fixes
     // plan of any Sim that ends in that room and level marks it reached: the inference is dropped and never made again there
     // until a build/buy object change on the lot. Same expiry and forget rules as the learned tiles; nothing is written.
     // Household rule: an inferred tile was never tried by EA's planner, so household, selected and unknown-scope Sims keep
-    // design 2 (per tile) unless burnttilefloorhh (default off). Counters 6190-6197 (BurntTileCheck "result").
+    // design 2 (per tile) unless burnttilefloorhh (default off). Counters 5480-5487 (BurntTileCheck "result").
     // shortcut: a room split in two on one level (e.g. two decks in room 0, only one reachable) is refused whole until a Sim
     // plans into it; a per-tile canary would close that if it ever shows up.
     public static partial class Fixes
     {
         const int kCBtDropped = 1135, kCBtLists = 1136, kCBtEmpty = 1137, kCBtErr = 1138, kCBtLearned = 1139, kCBtRepeat = 1140;
-        const int kCBtInfTiles = 6190, kCBtInfRegions = 6191, kCBtInfDropped = 6192, kCBtInfKept = 6193, kCBtInfRun = 6194,
-            kCBtInfReleased = 6195, kCBtInfSame = 6196, kCBtInfErr = 6197;
+        const int kCBtInfTiles = 5480, kCBtInfRegions = 5481, kCBtInfDropped = 5482, kCBtInfKept = 5483, kCBtInfRun = 5484,
+            kCBtInfReleased = 5485, kCBtInfSame = 5486, kCBtInfErr = 5487;
         // lot -> (level, room) -> sim-hour inferred, or -1 = a Sim planned into it (reachable); lot -> tile key -> (level, room)
         static readonly Dictionary<ulong, Dictionary<int, float>> sBtRegion = new Dictionary<ulong, Dictionary<int, float>>();
         static readonly Dictionary<ulong, Dictionary<int, int>> sBtInfer = new Dictionary<ulong, Dictionary<int, int>>();
@@ -255,9 +255,9 @@ namespace Ts3Fixes
             if (what == "result")
                 return "burnttilefloor: tiles left out 1135=" + c[kCBtDropped] + ", lists 1136=" + c[kCBtLists] + ", left empty 1137=" + c[kCBtEmpty]
                     + ", errors 1138=" + c[kCBtErr] + ", learned 1139=" + c[kCBtLearned] + ", repeat 1140=" + c[kCBtRepeat]
-                    + "; inferred tiles 6190=" + c[kCBtInfTiles] + ", rooms 6191=" + c[kCBtInfRegions] + ", inferred left out 6192=" + c[kCBtInfDropped]
-                    + ", lists kept for household 6193=" + c[kCBtInfKept] + ", run skips 6194=" + c[kCBtInfRun] + ", rooms reached 6195=" + c[kCBtInfReleased]
-                    + ", same-level learns 6196=" + c[kCBtInfSame] + ", errors 6197=" + c[kCBtInfErr]
+                    + "; inferred tiles 5480=" + c[kCBtInfTiles] + ", rooms 5481=" + c[kCBtInfRegions] + ", inferred left out 5482=" + c[kCBtInfDropped]
+                    + ", lists kept for household 5483=" + c[kCBtInfKept] + ", run skips 5484=" + c[kCBtInfRun] + ", rooms reached 5485=" + c[kCBtInfReleased]
+                    + ", same-level learns 5486=" + c[kCBtInfSame] + ", errors 5487=" + c[kCBtInfErr]
                     + " (burnttilefloorhh " + (ShortcutOn("burnttilefloorhh") ? "on" : "off") + ")";
             Sim sim = Sim.ActiveActor;
             Lot lot = sim != null ? sim.LotCurrent : null;

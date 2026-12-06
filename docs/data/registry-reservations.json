@@ -11810,6 +11810,15 @@
       "what": "rc1k re-cloud seed off-by-one",
       "at": "2026-12-05T08:40:43.805Z",
       "worktree": "C:\\Users\\<user>\\IdeaProjects\\sims-3-modernization\\.claude\\worktrees\\lane-b-recloud-1205"
+    },
+    {
+      "id": "fixes-5480",
+      "kind": "fixes",
+      "from": 5480,
+      "to": 5489,
+      "by": "alexvixell35-stack",
+      "what": "burnttilefloor design 3, 5480-5487 (BurntTileFloor.cs, docs/277 s8.5; fix/burnttile-learn-1204); was 6190-6199 by hand, moved 2026-12-06 out of the maintainer block into the 5320-5519 block given on #841",
+      "at": "2026-12-06T13:10:00.000Z"
     }
   ]
 }

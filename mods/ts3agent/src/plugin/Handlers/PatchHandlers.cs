@@ -365,7 +365,7 @@ namespace Ts3Agent
                 r["hhsearch_sims"] = d.GetData("ts3fixes.hhsearch");
             }
             if (c.Length > 1140) { r["burnttile_dropped"] = c[1135]; r["burnttile_lists"] = c[1136]; r["burnttile_empty"] = c[1137]; r["burnttile_err"] = c[1138]; r["burnttile_learned"] = c[1139]; r["burnttile_repeat"] = c[1140]; } // BurntTileFloor.cs (docs/277 §4.1)
-            if (c.Length > 6197) { string[] bi = { "burnttile_inf_tiles", "burnttile_inf_rooms", "burnttile_inf_dropped", "burnttile_inf_kept_hh", "burnttile_inf_runskip", "burnttile_inf_reached", "burnttile_inf_samelevel", "burnttile_inf_err" }; for (int i = 0; i < bi.Length; i++) r[bi[i]] = c[6190 + i]; } // BurntTileFloor.cs design 3 (docs/277 s8.5)
+            if (c.Length > 5487) { string[] bi = { "burnttile_inf_tiles", "burnttile_inf_rooms", "burnttile_inf_dropped", "burnttile_inf_kept_hh", "burnttile_inf_runskip", "burnttile_inf_reached", "burnttile_inf_samelevel", "burnttile_inf_err" }; for (int i = 0; i < bi.Length; i++) r[bi[i]] = c[5480 + i]; } // BurntTileFloor.cs design 3 (docs/277 s8.5)
             if (c.Length > 1134)
             {
                 string[] hx = { "hhsearch_scope_hh", "hhsearch_scope_unknown", "hhsearch_scope_gone", "hhsearch_scope_notlive",
