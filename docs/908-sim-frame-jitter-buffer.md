@@ -1,4 +1,4 @@
-# 907. Sim-frame jitter buffer: how much of the visible freezes it would hide
+# 908. Sim-frame jitter buffer: how much of the visible freezes it would hide
 
 Written 2026-12-04. **Offline what-if from existing run data. Nothing built, no game run.** Tool: `tools/harness/jitter-sim.ts`.
 

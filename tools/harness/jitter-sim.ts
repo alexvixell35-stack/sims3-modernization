@@ -1,4 +1,4 @@
-// What a sim-frame jitter buffer would hide of the visible Sim freezes (docs/907). Reads only; never talks to the game.
+// What a sim-frame jitter buffer would hide of the visible Sim freezes (docs/908). Reads only; never talks to the game.
 //   node tools/harness/jitter-sim.ts [--k 2,3,4,6,8] [--d 25,50,100,150,250] [--worlds sv,bp,tbpro,ip] <tag or tag prefix> [...]
 //   node tools/harness/jitter-sim.ts --self-check
 // Replays each run's sim-to-render publishes against a 60 fps render clock under three rules:
