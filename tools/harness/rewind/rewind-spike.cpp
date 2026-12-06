@@ -1613,6 +1613,11 @@ static bool unkeep(Sess& S, DWORD tid) {
   S.keptWaits.erase(tid);
   return true;
 }
+// Another held snapshot (not the one the rewind goes to) has this view, at the same place, size, type and file.
+static bool viewHeldElsewhere(const Sess& S, const View& w) {
+  for (auto& [id, h] : S.shelf) for (auto& v : h.s.views) if (v.base == w.base && v.size == w.size && v.type == w.type && v.file == w.file) return true;
+  return false;
+}
 // Another held snapshot (not the one the rewind goes to) has this thread.
 static bool heldElsewhere(const Sess& S, DWORD tid) {
   for (auto& [id, h] : S.shelf) for (auto& o : h.s.threads) if (o.tid == tid) return true;
@@ -1852,7 +1857,16 @@ static void planRest(Sess& S, Result& r, Plan& pl, const std::vector<Reg>& now) 
     else r.refuse(fmt("%s %p (+%zx) was unmapped after the snapshot and no section handle is left to map it again%s", v.type == MEM_IMAGE ? "module" : "view",
                       (void*)v.base, (size_t)v.size, v.anon ? " (--recreate-views makes a fresh one)" : ""));
   }
-  for (auto& w : nowViews) if (!keptViews.count(w.base)) pl.unmap.push_back(w.base);
+  for (auto& w : nowViews) {
+    if (keptViews.count(w.base)) continue;
+    // a view made after this snapshot that another held snapshot has: unmapped, it has no section left for the rewind to that
+    // snapshot (game run 6, 12-06: 3 views made between a and b refused the rewind to b). Left mapped where this snapshot has
+    // nothing; the restored memory does not know it, so verify leaves it out as a kept thread's stack (docs/270 §49.2)
+    bool free = true;
+    for (auto& g : s.regs) free &= !(g.base < w.base + w.size && w.base < g.base + g.size);
+    if (free && viewHeldElsewhere(S, w)) { pl.keep.allocs.insert(w.base); r.add("viewsKept", 1); continue; }
+    pl.unmap.push_back(w.base);
+  }
   // private allocations: base -> end
   std::map<ULONG_PTR, ULONG_PTR> was, is;
   for (auto& g : s.regs) if (g.type == MEM_PRIVATE) was[g.abase] = g.base + g.size;

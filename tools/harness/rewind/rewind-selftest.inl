@@ -692,6 +692,16 @@ static void caseMulti(const char* exe) {  // several snapshots in one session (d
     CHECK(ok(ra) && ra.stat("threadsKept") == 1 && t.S.keptWaits.size() == 1 && t.advancing() && t.audit());
     Result rb = rewindTo(t.S, "b", false); rb.print();
     CHECK(ok(rb) && rb.stat("keptWaitsBack") == 1 && rb.stat("threadsBack") == 1 && t.S.keptWaits.empty() && t.advancing() && t.audit()); }
+  { Toy t; if (!t.start(exe, "")) return;  // views made between two snapshots (one without a section handle): the rewind to the
+    // first leaves them mapped, the rewind to the second finds them (game run 6, 12-06: 3 views refused the rewind to b)
+    CHECK(ok(snapshotAs(t.S, "a")) && t.cmd(C_MAPNEW) && ok(snapshotAs(t.S, "b")));
+    Result ra = rewindTo(t.S, "a", false); ra.print();
+    CHECK(ok(ra) && ra.stat("viewsKept") == 2 && t.advancing() && t.audit());
+    Result rb = rewindTo(t.S, "b", false); rb.print();
+    CHECK(ok(rb) && rb.stat("viewsKept") == 0 && t.advancing() && t.audit());
+    CHECK(ok(dropAs(t.S, "b")));
+    Result rx = rewindTo(t.S, "a", false);  // no held snapshot has them: unmapped, as with one snapshot
+    CHECK(ok(rx) && rx.stat("viewsKept") == 0 && t.advancing() && t.audit()); }
   { Toy t; if (!t.start(exe, "")) return;  // a thread made between two snapshots: kept by the rewind to the first, back at the second's
     t.S.o.reapWorkers = true;
     Result a = snapshotAs(t.S, "a");

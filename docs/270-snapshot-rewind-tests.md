@@ -2284,6 +2284,11 @@ server's D3D9 objects stay at the newer state.
     closes it. The thread still waits on the object, because a kernel wait holds it. At the rewind that keeps it, the tool keeps a
     duplicate of each object it waits on (`Sess::keptWaits`). The rewind that brings it back leaves it in its wait only when
     that snapshot's handle is put back and is the same object (`keptWaitsBack`); otherwise it refuses as before.
+- **Kept views.** The same holds for a view mapped after the snapshot a rewind goes to and held by another snapshot (same base,
+  size, type and file). Unmapped, it often has no section handle left for the rewind to that snapshot (run 6). The rewind
+  leaves it mapped when the snapshot it goes to has nothing in that range (`viewsKept`). The restored memory does not know it,
+  so `verify` leaves it out of the map compare, as a kept thread's stack. A view no held snapshot has any more is unmapped at the
+  next rewind, as before. A snapshot taken meanwhile includes it.
 - Results carry `held`, `heldMB`, `slot`, `dropped` and `bridgeSlotsDropped`; `list` gives one note per snapshot (slot, MB, threads,
   handles, last use).
 - **Toy proof** (`build.cmd multi`, PASS): snapshots a and b of one run, then rewinds to a, b and a again, each hash-equal and
@@ -2298,6 +2303,9 @@ server's D3D9 objects stay at the newer state.
   the free went unnoticed. So the toy checks the clear, and the game dump (run 4) shows the crash. Kept waits: a thread made
   between a and b waits on its own event (`C_THREAD_WAIT_NEW`); the rewind to a keeps it, and the rewind to b leaves it in its
   wait (`keptWaitsBack` 1, `threadsBack` 1, hash-equal, advancing). Without the check the rewind to b refuses as in run 5.
+  Kept views: two views made between a and b (`C_MAPNEW`, one with no section handle). The rewind to a keeps both (`viewsKept` 2),
+  the rewind to b finds them, and after `drop b` the rewind to a unmaps them (`viewsKept` 0). Without the keep, the rewind to b
+  refuses as in run 6.
 
 ### 49.3 Bridge server: one state per slot (built: Apex patch 0017, offline tests pass)
 
@@ -2438,6 +2446,10 @@ How it differs from the plan above [verified, source]:
   90 s of play. The rewind to b then refused before any change (code 2): `thread 23696 waits in NtWaitForSingleObject on handle
   c80, which is no longer the snapshot's object`, for each of the 5 kept Apex workers. The rewind to a had closed their events
   (made after a). Fixed: kept waits (49.2).
+- **Run 6 (15:09 UTC, FAIL, tool):** snapshots a and b passed. The rewind to a passed in 4.0 s (clock exactly a's, 20874.3,
+  `threadsKept` 6). The rewind to b passed the thread checks (`keptWaitsBack` 5). It then refused before any change (code 2):
+  `view 0000000001420000 (+14000) was unmapped after the snapshot and no section handle is left to map it again`, plus 2 more
+  views (+9000, +e000) mapped between a and b and unmapped by the rewind to a. Fixed: kept views (49.2).
 
 Before: the server slots (49.3) in the Apex fork with its offline tests, then a game run: one world, two points, rewinds in both
 orders; then two worlds.
