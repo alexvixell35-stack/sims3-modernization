@@ -185726,11 +185726,22 @@
                 "Artistic",
                 "Virtuoso"
               ]
+            },
+            {
+              "key": "b",
+              "first": "Ben",
+              "last": "Reachtwo",
+              "age": "YoungAdult",
+              "gender": "Male",
+              "traits": [
+                "Bookworm",
+                "Loner"
+              ]
             }
           ]
         },
         "waitS": 5,
-        "note": "Edit Town: one-Sim household on a vacant empty lot"
+        "note": "Edit Town: two-Sim household (make_household needs 2..8 humans) on a vacant empty lot"
       },
       {
         "cmd": "switch_household",
