@@ -2545,6 +2545,7 @@ How it differs from the plan above [verified, source]:
   script error at the world switch's main_menu quit, after snapshot a and before any rewind: `NotSupportedException: Attempting
   to yield in a non-yielding context!` in `Lot:Simulate` of the WorldLot (IsValid False), written twice by ErrorTrap. This is
   the world-quit teardown race of the known `ea-worldquit-*` entries, now known as `ea-worldquit-lot-simulate-yield`.
+- **Two-world job, run 12 (22:53 UTC, PASS, 13.6 min):** every fix in, rewinds a, b, a code 0, no new script error.
 - **Run 4 (14:35 UTC, CRASH, tool):** with kept threads, snapshots a and b passed (14.1 s, 13.3 s). The rewind to a applied, and the
   probe's re-attach crashed the game: AV in `ntdll!RtlpFreeHeap` < `RtlFreeHeap` < `LdrpHandleTlsData` < `LdrpDoPostSnapWork` <
   `LdrLoadDll`, on the thread that loads the probe agent (cdb, Apex crash dump). A DLL of that load (the agent or one it needs:
