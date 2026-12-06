@@ -186277,7 +186277,7 @@
           "margin_top": 0,
           "origin": [
             6,
-            6
+            16
           ],
           "roof": false,
           "lights": 0,
@@ -186305,7 +186305,7 @@
           "everyS": 3,
           "maxS": 300
         },
-        "note": "room 7x7: a 5x5 block of stoves with a toilet facing the one free tile in its middle (no X: nobody walks in); every spot 1-2.5 m round that tile is closed by objects, none by a wall"
+        "note": "room 7x7: a 5x5 block of stoves with a toilet facing the one free tile in its middle (no X: nobody walks in); every spot 1-2.5 m round that tile is closed by objects, none by a wall; origin 6,16: the new household's Sims stand round tile 9,12 (s2394: area not clear)"
       },
       {
         "cmd": "put_in_front",
