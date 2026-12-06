@@ -1006,6 +1006,7 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
     <kMakeBedBothHousehold value="False" />
     <kMakeBedBothLog value="False" />
     <kBarCloseOrphan value="True" />
+    <kSprinklerBasement value="False" />
     <kVenueIntensity value="True" />
     <kCasPropagateOutfits value="True" />
     <kCasPropagateExtra value="True" />
