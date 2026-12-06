@@ -17,6 +17,8 @@ import { closeSync, existsSync, mkdirSync, openSync, readdirSync, readFileSync, 
 import { isAbsolute, join, resolve } from 'node:path';
 import { QUEUE_DIR } from './hold.ts';
 import { failed, preflight, PREFLIGHT_EXIT, report as preflightReport } from './preflight.ts';
+import { GAME_EXE, gameRunning } from './game-exe.ts';
+import { checkLine, guardStart, restore as playerRestore } from './player-baseline.ts';
 
 const HERE = import.meta.dirname, ROOT = resolve(HERE, '..', '..');
 const stamp = () => new Date().toISOString().replace('T', ' ').slice(0, 19);
@@ -104,11 +106,19 @@ function realDeps(name: string): Deps {
     },
     unlock: () => rmSync(p.lock, { recursive: true, force: true }),
     preflight: q => { try { const rows = preflight(resolve(q.cwd, q.queue), { cwd: q.cwd }); return failed(rows) ? preflightReport(rows).filter(l => /^s+FAIL/.test(l)).map(l => l.trim()).join(' | ') : ''; } catch (e) { return `preflight error: ${e}`; } },
+    // player baseline (docs/handoff/player-baseline-1205.md): this checkout's guard around every queue, whatever the worktree's queue.ts;
+    // the queue's own guard is off (TS3_PLAYER_GUARD=0). A refused start (a killed run's record not restorable) = exit 4, queue not run
     runQueue: (q, onPid) => new Promise(res => {
-      const c = spawn(process.execPath, ['tools/harness/queue.ts', q.queue], { windowsHide: true, cwd: q.cwd, stdio: ['ignore', 'inherit', 'inherit'] });
+      const say = (m: string) => console.log(`${stamp()} chain ${name}: ${m}`);
+      try { for (const l of guardStart(resolve(q.cwd, q.queue), q.cwd)) say(l); } catch (e) { say(`player baseline refused ${q.queue}: ${(e as Error).message}`); res(4); return; }
+      const end = (code: number) => {
+        if (gameRunning()) { say(`player record kept: ${GAME_EXE} still runs (the next queue start or node tools/harness/player-baseline.ts restore puts it back)`); res(code || 1); return; }
+        try { const r = playerRestore(); say(r.line); say(checkLine()); res(r.problems.length || r.diffs.length ? code || 1 : code); } catch (e) { say(`PLAYER RESTORE FAILED: ${(e as Error).message} (node tools/harness/player-baseline.ts restore)`); res(code || 1); }
+      };
+      const c = spawn(process.execPath, ['tools/harness/queue.ts', q.queue], { windowsHide: true, cwd: q.cwd, stdio: ['ignore', 'inherit', 'inherit'], env: { ...process.env, TS3_PLAYER_GUARD: '0' } });
       if (c.pid) onPid(c.pid);
-      c.on('error', e => { console.log(`${stamp()} chain ${name}: spawn failed: ${e.message}`); res(127); });
-      c.on('exit', (code, sig) => res(code ?? (sig ? 128 : 1)));
+      c.on('error', e => { say(`spawn failed: ${e.message}`); end(127); });
+      c.on('exit', (code, sig) => end(code ?? (sig ? 128 : 1)));
     }),
   };
 }

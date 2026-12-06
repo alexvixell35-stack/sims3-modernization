@@ -1,0 +1,25 @@
+{
+  "note": "Player baseline smoke (docs/handoff/player-baseline-1205.md): the harness on Rodney's player setup (stock Apex 4.3.6 + bridge as the launcher installed it, Modernization v0.3.3, his mods/CC/settings). Proves: the game starts through the harness, the test save Baseline-SV is staged in from game-copy/harness-saves and moved out at the end, a switch value is read back from ts3native.log, and his configs / Mods / Saves / InstalledWorlds are as at the start (queue log: 'player restore: ... Mods + Library equal the start', then node tools/harness/player-baseline.ts check). Run: node tools/harness/queue.ts tools/harness/queues/player-baseline-smoke-1205.json",
+  "agentPackage": "game-copy/ts3agent.package.clouded-integ-1205",
+  "regexCases": {
+    "^ts3fixes: settings on: (.*, )?kCloudedBorn(, |$)": { "match": ["ts3fixes: settings on: kCloudedBorn", "ts3fixes: settings on: kA, kCloudedBorn, kB"], "noMatch": ["ts3fixes: settings on: kCloudedBornX"] }
+  },
+  "jobs": [
+    {
+      "id": "sv-player-baseline-smoke",
+      "note": "2 min soak on the staged Baseline-SV with the clouded integ build (the build the resumed clouded queues run), Clouded.Born=1 read back.",
+      "asi": "game-copy/ts3native.asi.clouded-integ-1205",
+      "iniBase": "game-copy/ts3native.ini.clouded-p2-1204",
+      "fixesPackage": "game-copy/ts3fixes.package.clouded-integ-1205",
+      "pinReason": "clouded integ build of the 12-05 handoff (docs/handoff/clouded-night-1205.md): the queues resumed after this smoke run it",
+      "releaseDefaults": true,
+      "noiseCheck": false,
+      "save": "Baseline-SV",
+      "gameArgs": ["-disablestoryprogression"],
+      "timeoutMin": 30,
+      "ini": { "Clouded.Born": 1, "Startup.DxDiagCache": 1, "Clouded.Verbose": 0 },
+      "run": { "soak": { "minutes": 2 } },
+      "logRequire": { "^ts3fixes: settings on: (.*, )?kCloudedBorn(, |$)": 1 }
+    }
+  ]
+}
