@@ -269,7 +269,7 @@ namespace Ts3Fixes
                     if (Sims3.Gameplay.Queries.GetObjects<IGameObject>(v, 0.7f).Length == 0) { if (d < best) { best = d; free = v; } }
                     else if (d < bestBlocked) { bestBlocked = d; blocked = v; }
                 }
-                if (left > 0) PatchCounters()[6184] += left;
+                if (left > 0) PatchCounters()[5474] += left;
                 return free == Vector3.Invalid ? blocked : free;
             }
 

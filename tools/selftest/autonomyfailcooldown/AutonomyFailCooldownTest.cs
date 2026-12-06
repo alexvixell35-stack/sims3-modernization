@@ -143,8 +143,8 @@ static class AutonomyFailCooldownTest
         Check(AfcRow.Verdict(true, true, false) == AfcRow.kWouldHh && AfcRow.Verdict(false, true, true) == AfcRow.kWouldHh && AfcRow.Verdict(false, true, false) == AfcRow.kWouldHh,
             "household row, either switch off: not refused");
         Check(AfcRow.Refused(AfcRow.kRefuse) && AfcRow.Refused(AfcRow.kRefuseHh) && !AfcRow.Refused(AfcRow.kWould) && !AfcRow.Refused(AfcRow.kWouldHh), "only the two refuse verdicts refuse");
-        Check(AfcRow.VerdictCounter(AfcRow.kRefuse) == 1360 && AfcRow.VerdictCounter(AfcRow.kWould) == 1361 && AfcRow.VerdictCounter(AfcRow.kRefuseHh) == 6180
-            && AfcRow.VerdictCounter(AfcRow.kWouldHh) == 6181, "verdict counters: NPC 1360/1361, household 6180/6181");
+        Check(AfcRow.VerdictCounter(AfcRow.kRefuse) == 1360 && AfcRow.VerdictCounter(AfcRow.kWould) == 1361 && AfcRow.VerdictCounter(AfcRow.kRefuseHh) == 5470
+            && AfcRow.VerdictCounter(AfcRow.kWouldHh) == 5471, "verdict counters: NPC 1360/1361, household 5470/5471");
         Check(AfcRow.VerdictText(AfcRow.kRefuseHh) == "refused" && AfcRow.VerdictText(AfcRow.kWould) == "would be refused (switch off)"
             && AfcRow.VerdictText(AfcRow.kWouldHh) == "would be refused (household, switch off)", "verdict text");
         // immediate offers: the follow-up head's end (EA's Terrain.Mopping.Run returns true after a failed route)

@@ -319,8 +319,8 @@ namespace Ts3Agent
             for (int i = 2700; i < 2800 && i < c.Length; i++) r["slot" + i] = c[i]; // raw slots for the 27xx switches with no named export (docs/registry.md)
             for (int i = 3052; i < 3055 && i < c.Length; i++) r["slot" + i] = c[i]; // socialnoeffect
             for (int i = 1345; i < 1370 && i < c.Length; i++) r["slot" + i] = c[i]; // fightorphanwait 1345-1347, poolnolane 1348-1350, venuepicktime 1353-1356, venuepickfast 1357-1359, autonomyfailcooldown 1360-1369
-            if (c.Length > 6184) r["slot6184"] = c[6184]; // routefailflagfix: burnttilefloor's learned tiles left out of a mop run's next-tile pick
-            if (c.Length > 6183) { r["afchh_refused"] = c[6180]; r["afchh_would"] = c[6181]; r["afchh_cooldowns"] = c[6182]; r["afchh_all_targets"] = c[6183]; r["afchh_failures"] = c[1364]; r["afchh_errors"] = c[1365]; } // autonomyfailcooldownhh (AutonomyFailCooldown.cs): household rows; failures = household route failures seen (1364), errors shared with autonomyfailcooldown (1365)
+            if (c.Length > 5474) r["rffLearnedLeft"] = c[5474]; // routefailflagfix: burnttilefloor's learned tiles left out of a mop run's next-tile pick
+            if (c.Length > 5473) { r["afchh_refused"] = c[5470]; r["afchh_would"] = c[5471]; r["afchh_cooldowns"] = c[5472]; r["afchh_all_targets"] = c[5473]; r["afchh_failures"] = c[1364]; r["afchh_errors"] = c[1365]; } // autonomyfailcooldownhh (AutonomyFailCooldown.cs): household rows; failures = household route failures seen (1364), errors shared with autonomyfailcooldown (1365)
             for (int i = 1374; i < 1376 && i < c.Length; i++) r["slot" + i] = c[i]; // autonomyfailcooldown follow-up: search type None not recorded 1374, NPC pianist breaks 1375
             for (int i = 1500; i < 1508 && i < c.Length; i++) r["slot" + i] = c[i]; // commodmapfast 1500-1507 (CommodMapFast.cs, docs/313)
             if (c.Length > 2019) { r["bridgeguard_dropped"] = c[2016]; r["bridgeguard_seen_off"] = c[2017]; r["bridgeguard_busy"] = c[2018]; r["bridgeguard_errors"] = c[2019]; } // BridgeGuard.cs

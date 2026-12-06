@@ -102,7 +102,7 @@ namespace Ts3Fixes
             return on ? kRefuse : kWould;
         }
         public static bool Refused(int verdict) { return verdict == kRefuse || verdict == kRefuseHh; }
-        public static int VerdictCounter(int verdict) { return verdict == kRefuse ? 1360 : verdict == kWould ? 1361 : verdict == kRefuseHh ? 6180 : 6181; }
+        public static int VerdictCounter(int verdict) { return verdict == kRefuse ? 1360 : verdict == kWould ? 1361 : verdict == kRefuseHh ? 5470 : 5471; }
         public static string VerdictText(int verdict)
         {
             return Refused(verdict) ? "refused" : verdict == kWould ? "would be refused (switch off)" : "would be refused (household, switch off)";

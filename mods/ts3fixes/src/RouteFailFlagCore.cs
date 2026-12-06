@@ -23,7 +23,7 @@ namespace Ts3Fixes
     // objfailmemo, petstartleskip, wildlotskip, trashoutsidefallback and reachcache act at the failed plan; puddlereach and
     // boatroamcap read Run's result; blockeduse's RouteEnded runs after a walk; slotretry already sets RouteFailed aside.
     // No counters of its own: [2766] (puddles skipped in a run) and [51] / [2066] (watchdog) show it. Since 2026-12-05 one:
-    // [6184] learned burnt tiles left out of a mop run's next-tile pick (RunLeavesLearnedOut).
+    // [5474] learned burnt tiles left out of a mop run's next-tile pick (RunLeavesLearnedOut).
     public static class RouteFailFlagCore
     {
         public const float kTurnM = 1f;

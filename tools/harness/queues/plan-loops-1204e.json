@@ -32,7 +32,7 @@
           "noSamplers": true,
           "fixesReport": "afchh_,slot136,slot276,slot618,burnttile_",
           "fixesOn": "autonomyfailcooldownhh,routefailflagfix",
-          "fixesRequire": "afchh_errors<1,slot6184>=1",
+          "fixesRequire": "afchh_errors<1,rffLearnedLeft>=1",
           "repro": "afc-hh-natural"
         }
       },

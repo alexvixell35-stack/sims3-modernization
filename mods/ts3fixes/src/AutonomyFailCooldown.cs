@@ -145,8 +145,8 @@ namespace Ts3Fixes
     // route failures not counted after a locked door, [1369] route failures of a Hidden (script-pushed) head not recorded,
     // [1374] route failures of a head not made by an autonomy search (search type None) not recorded, [1375] NPC pianist
     // breaks after a failed PianistPerform route.
-    // [6180] household offers refused (autonomyfailcooldownhh on), [6181] household offers that would have been refused (rows
-    // of an on phase, a switch off), [6182] household cooldowns started, [6183] household all-targets cooldowns started.
+    // [5470] household offers refused (autonomyfailcooldownhh on), [5471] household offers that would have been refused (rows
+    // of an on phase, a switch off), [5472] household cooldowns started, [5473] household all-targets cooldowns started.
     // One "routefail autonomyfailcooldown:" line per new cooldown (first kAfcLines): the
     // "routefail" prefix has its own ts3native cap (userdiag.cpp); plain lines share one 400-line cap that play/nearvenue/
     // iaoutcome lines use up early (etl14d j: capped at log line 1709, first cooldown at 19041, 0 lines). Self-test:
@@ -394,8 +394,8 @@ namespace Ts3Fixes
                 if (!one && !all) return;
                 if (one && r.Until > sAfcUntilMax) sAfcUntilMax = r.Until;
                 if (all && dr.Until > sAfcUntilMax) sAfcUntilMax = dr.Until;
-                if (one) c[hh ? 6182 : 1363]++;
-                if (all) c[hh ? 6183 : 1367]++;
+                if (one) c[hh ? 5472 : 1363]++;
+                if (all) c[hh ? 5473 : 1367]++;
                 string who = a.FullName + ", " + what + " on " + t.GetType().Name + " 0x" + t.ObjectId.Value.ToString("X");
                 string last = " (last " + (planFail ? pf.Value.ToString() : "RouteFailed") + "), " + (hh ? "household, " : "") + "autonomous offers "
                     + AfcRow.VerdictText(AfcRow.Verdict(ShortcutOn("autonomyfailcooldown"), hh, ShortcutOn("autonomyfailcooldownhh")));
@@ -418,7 +418,7 @@ namespace Ts3Fixes
         //   push    queues EA's MopBurntTiles on every household Sim there as an autonomy pick (search type Autonomy). Through the
         //           queue, where autonomy runs its own pick in a Simulator task; either way the failed MopBurnt counts on the
         //           Sim's MopBurntTiles offer (header, Immediate offers)
-        //   result  counters 1360-1365 and 6180-6183, and the rows a failure can stop at before it is recorded (1368, 1369, 1374)
+        //   result  counters 1360-1365 and 5470-5473, and the rows a failure can stop at before it is recorded (1368, 1369, 1374)
         //   len N   test only: the cooldown in sim-minutes, 0 = kAfcLenMin again. plan-loops-1204 12-05: the harness's game ran
         //           about 435 ticks a real second (log), 37.5 ticks a sim-minute (SimClock.ConvertToTicks), so kAfcLenMin is about
         //           10 real seconds and may end before the Sim's next autonomy search scores the offer [inferred]
@@ -429,7 +429,7 @@ namespace Ts3Fixes
         {
             int[] c = PatchCounters();
             if (what == "result")
-                return "autonomyfailcooldownhh: refused 6180=" + c[6180] + ", would 6181=" + c[6181] + ", cooldowns 6182=" + c[6182] + ", all targets 6183=" + c[6183]
+                return "autonomyfailcooldownhh: refused 5470=" + c[5470] + ", would 5471=" + c[5471] + ", cooldowns 5472=" + c[5472] + ", all targets 5473=" + c[5473]
                     + ", household failures 1364=" + c[1364] + ", errors 1365=" + c[1365] + ", npc refused 1360=" + c[1360] + ", npc cooldowns 1363=" + c[1363]
                     + ", npc recorded 1362=" + c[1362] + ", after a locked door 1368=" + c[1368] + ", hidden head 1369=" + c[1369] + ", not from a search 1374=" + c[1374] + ", window " + sAfcWinMin + " sim-minutes"
                     + ", cooldown " + sAfcLenMin + " sim-minutes (switches " + (ShortcutOn("autonomyfailcooldown") ? "on" : "off") + " / hh " + (ShortcutOn("autonomyfailcooldownhh") ? "on" : "off") + ")";
