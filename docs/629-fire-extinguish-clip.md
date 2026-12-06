@@ -132,6 +132,9 @@ NaN distance; never seen]; `HangAroundThenExtinguish.Init` reads the `as RouteCl
 
 ## 5. Proof status and repro
 
+docs/642 (post/reachprop-1206): FireReach now goes through ReachAssist (policy kTaskFire with NearFirst and the fire place
+test), and the place test counts the openings of the tile room's doors as no wall (s2702's "no place in reach").
+
 Built from code, not yet run in game. Offline: `node tools/selftest/fireclip/run.ts` (30 rule checks). Agent step
 `start_room_fire {max, radius, call, force, doors, outside, clear, status}` (StoryHandlers.cs), built after the player's
 case (a detonation on an upstairs double bed set two rooms on fire; five household Sims stood outside 16-20 m off and every

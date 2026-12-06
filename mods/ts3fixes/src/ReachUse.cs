@@ -152,7 +152,7 @@ namespace Ts3Fixes
         delegate int RuStandAt(Vector3 at);  // ReachUseCore.kStand* for a place
 
         // A normal plan to the nearest place min..max metres from `goal` whose end passes `test`: the goal's room on
-        // lot `lotId` first, then any room; with reachdoor in scope (ReachDoor.cs, docs/624 §5) then the doorway and ring
+        // lot `lotId` first, then any room; with reachdoor in scope (ReachDoor.cs, docs/642) then the doorway and ring
         // places round the goal (the planner's one place is often behind the goal room's own wall). Null: no such place,
         // `stand` = the first reason found. Plans only; shared with viewlenient, socialreach and ReachAssist (rings false:
         // it runs its own ring step).

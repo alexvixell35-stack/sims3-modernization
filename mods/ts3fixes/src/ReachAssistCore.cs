@@ -57,7 +57,7 @@ namespace Ts3Fixes
                 // rings round a Sim (docs/624): EA's own ring, without its room and angle limits, plus one tile for the cheer
                 case kTaskCheer: p.Switch = "reachmore"; p.HhSwitch = "reachmore" + "hh"; p.SimRing = true; p.MinDist = kCheerMin; p.Reach = kCheerMax + 1f; p.SnapMax = 0f; break;
                 case kTaskScare: p.Switch = "reachmore"; p.HhSwitch = "reachmore" + "hh"; p.SimRing = true; p.MinDist = kScareMin; p.Reach = kScareMax; p.SnapMax = 0f; break;
-                // EA's goal limited to the target's room (docs/624 §5, reachprop): look from the doorway, never a clip walk, never a snap
+                // EA's goal limited to the target's room (docs/642, reachprop): look from the doorway, never a clip walk, never a snap
                 case kTaskComeSee: p.Switch = "reachprop"; p.HhSwitch = "reachprop" + "hh"; p.ClipWalk = false; p.MinDist = kComeSeeMin; p.Reach = kComeSeeMax + 1f; p.SnapMax = 0f; break;
                 default: p.Reach = 1.5f; p.SnapMax = 0f; break;
             }
@@ -92,7 +92,7 @@ namespace Ts3Fixes
         // reachmore's rings round a Sim (docs/624): a guest's cheer for a birthday, a scare (and its static-shock subclass)
         static readonly string[] kCheerActs = { "|ParticipateInBirthdayCelebration|" };
         static readonly string[] kScareActs = { "+BaseScare|" };
-        // reachprop's EA policies (docs/624 §5): a goal limited to the target's room with no doorway fallback
+        // reachprop's EA policies (docs/642): a goal limited to the target's room with no doorway fallback
         static readonly string[] kComeSeeActs = { "+ComeAndSee|" };
 
         // reachuse2's task of a running interaction whose route failed. carrying: the Sim holds something; reachKind:
@@ -225,7 +225,7 @@ namespace Ts3Fixes
         }
 
         // A wall test of the older reach fixes (reachuse, viewlenient, socialreach, fireclip's place test) that may count a
-        // door of the goal's room as a wall (docs/624 §5, reachdoor). wall: the game's straight-line wall test; door: the
+        // door of the goal's room as a wall (docs/642, reachdoor). wall: the game's straight-line wall test; door: the
         // line passes through the opening of a door of the goal's room not locked against the Sim, legs clear
         // (DoorCross); scope: ReachAssistCore.Scope of reachdoor / reachdoorhh. kSightOpen = no wall (the door is an
         // opening); kSightWould = the same, switch off (counted, still a wall).

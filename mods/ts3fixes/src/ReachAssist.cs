@@ -20,9 +20,9 @@ namespace Ts3Fixes
     //     through the objects in the way, as reachuse's clean-up already is. Point routes: RouteReach2 in blockeduse's DoRoute
     //     hook (BlockedUse.cs). Slot routes: blockeduse's own steps (walk up, clip, snap) with this order and limits: the
     //     grace first, the snap at most kSnapSlot (BuCase.Assist).
-    //   fireclip (FireReach.cs FrAssist, docs/624 §5): the game's own extinguish plan, policy kTaskFire (NearFirst: the
+    //   fireclip (FireReach.cs FrAssist, docs/642): the game's own extinguish plan, policy kTaskFire (NearFirst: the
     //     doorway before a clip walk; PlaceOk: never on a burning tile; its own grace and snap).
-    //   reachprop / reachprophh (docs/624 §5): EA's goals limited to the target's room with no doorway fallback (come and
+    //   reachprop / reachprophh (docs/642): EA's goals limited to the target's room with no doorway fallback (come and
     //     see), point routes through RouteReach2; policy kTaskComeSee: grace, goal repair, doorway and ring places only.
     //   reachmore / reachmorehh (docs/624): rings round a Sim, point routes through RouteReach2 as reachuse2's: a guest's
     //     cheer at a birthday (ParticipateInBirthdayCelebration, 2-3.5 m from the celebrant in the celebrant's room) and a

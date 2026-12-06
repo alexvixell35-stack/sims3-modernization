@@ -17,12 +17,12 @@ using Microsoft.CodeAnalysis.CSharp.Syntax;
 // plan result is tested and a failed plan returns false before the method's `DoRoute(r)`. Such a route never reaches
 // SimRoutingComponent.DoRoute with its failed plan, so the DoRoute rules (blockeduse, reachuse, reachuse2) never see it
 // (Fridge.RouteToOpen: fridge use, leftovers, serving to the fridge). Rows: PREPLAN, class, method, line, route, file.
-// Third rule, over every method: ROOMGOAL (docs/624 §5, reachprop) = a route goal limited to one room (a room list
+// Third rule, over every method: ROOMGOAL (docs/642, reachprop) = a route goal limited to one room (a room list
 // argument: `new int[] { x.RoomId }`, a variable named *room*) or to a ring (a literal minimum > 0), with no later goal in
 // the same method that drops both (a doorway fallback). A target in a small room behind an open door has no goal in its
 // room (furniture covers it) and a ring round it lies behind its walls: the plan fails with no destination. Rows: ROOMGOAL,
 // class, method, line, call, limit (room / ring / room+ring), fallback (none / same: another limited goal / any: a later
-// unlimited goal), file. Rank with the routefail tally (docs/624 §5).
+// unlimited goal), file. Rank with the routefail tally (docs/642).
 static class P
 {
     static readonly string[] SlotNames = { "RouteToSlot", "RouteToSlotList", "RouteToSlotListWithCustomRoute", "RouteToUnusedPart", "PlanToSlot", "RouteToSlotAndCheckInUse" };

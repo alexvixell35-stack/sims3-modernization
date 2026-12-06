@@ -8,7 +8,7 @@ using Sims3.SimIFace;
 
 namespace Ts3Fixes
 {
-    // FireReach (docs/629 §3, docs/624 §5): the reach steps fireclip needs, behind one function (FireReachResolve). The
+    // FireReach (docs/629 §3, docs/642): the reach steps fireclip needs, behind one function (FireReachResolve). The
     // shared steps are ReachAssist's (policy kTaskFire): the goal repair, the doorway and ring places of the tile's room
     // (NearFirst: a normal walk to the doorway before any clip walk), the clip walk in the tile's room. Fire's own parts
     // stay here: the first walk up and the grace counted from the failed plan, the place test (reach = EA's

@@ -8,7 +8,7 @@ using Sims3.SimIFace;
 
 namespace Ts3Fixes
 {
-    // The doorway rules of ReachAssist's near step (docs/624: s2410-s2418, proven in s2418), shared (docs/624 §5, reachprop):
+    // The doorway rules of ReachAssist's near step (docs/624: s2410-s2418, proven in s2418), shared (docs/642, reachprop):
     //   - a door of the goal's room is its opening (from the door's routing slots), not its Position, and its outward
     //     normal runs from the goal through the door, not along the door's forward vector;
     //   - no ray crosses the door (the game's wall test counts the door itself): a line through the opening counts when

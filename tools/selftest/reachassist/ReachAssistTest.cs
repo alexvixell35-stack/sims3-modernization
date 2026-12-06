@@ -154,7 +154,7 @@ static class ReachAssistTest
         Check(rr.Length == 4 && rr[0] == 1f && rr[3] == 2.5f, "rings 1, 1.5, 2, 2.5 m");
         Check(ReachAssistCore.NearRadii(0f, 1.5f)[0] == 0.5f && ReachAssistCore.NearRadii(0.5f, 4f).Length == 8, "rings from MinDist 0 and for fire");
 
-        // reachprop (docs/624 §5): the doorway rules propagated to every sibling
+        // reachprop (docs/642): the doorway rules propagated to every sibling
         {
             // reachdoor: a wall test of the older fixes (reachuse, viewlenient, socialreach) where the line runs through the
             // opening of the goal room's door

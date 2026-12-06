@@ -32,7 +32,7 @@ namespace Ts3Fixes
     //      wins (FcpPickTile): with the room's entry on fire that is the tile at the door, sprayed from the doorway side
     //      (EA's room filter excludes exactly those places). As tiles go out their cells free up and EA's own plans
     //      reach the next ones, so the room is cleared from the door inward, one tile at a time with EA's put-out;
-    //   1-6. the reach steps under the fire policy (FireReach.cs, through ReachAssist with policy kTaskFire, docs/624 §5):
+    //   1-6. the reach steps under the fire policy (FireReach.cs, through ReachAssist with policy kTaskFire, docs/642):
     //      a normal walk as close as the game routes (10 m), the grace (kClipGraceMinutes, counted from the failed plan),
     //      a normal place in EA's reach (2.5 m; the goal repair, then the doorways of the tile's room and the rings round
     //      the tile), a walk through furniture and fire footprints (PassThroughObjects, goal footprint check off, walls
