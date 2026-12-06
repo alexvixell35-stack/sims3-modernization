@@ -2430,11 +2430,14 @@ How it differs from the plan above [verified, source]:
   (code 2): `thread 20356 (start apexradiance.asi+a81e0) exited after the snapshot`, 5 times. Snapshot b needs those threads,
   and a thread cannot be made again (§32). Two worlds hit the same problem with every thread one load makes. Fixed: kept threads
   (49.2).
-- **Two-world job, run 1 (14:20 UTC, FAIL, open):** snapshot a passed (23.4 s). Then `main_menu`: the world quit began (ts3fixes
-  `world quit`, 14:26:57), the menu never came, and the agent did not answer for 300 s. Apex kept rendering (`world no`,
-  `draws 0`), and ts3native's 10-minute memory line was written. The bridge server's last line is at 14:26:58 (slot 1 keeping
-  341 MB of destroyed objects alive). That may only mean its next 128 MB log step never came. Cause not known. `rewind-multi.ts`
-  now logs the last `game_state` and dumps the game with stacks at that timeout.
+- **Two-world job, runs 1 (14:20 UTC) and 2 (15:35 UTC, after run 7's job 1), FAIL, harness:** snapshot a passed (23.4 s, 14.0
+  s). Then `main_menu`, and the script waited 300 s for the menu. Run 2 logged the last answer, `in_world` false, no modal, not
+  shutting down, `load_file` still `Baseline-BP-Spring.sims3`, and dumped the game: main thread in `Sleep(10)` from TS3W
+  (idle), no lock waits in 149 threads. The game was at the menu. The script used load-split's `atMenu`, which wants an empty
+  `load_file`. That holds only at a first launch: the agent keeps `load_file` after a world quit. The end check then said "game
+  does not answer" because it required `in_world`. Fixed: out of the world and not shutting down, then `untilMenuSettled`
+  (EA's `IsWorldShuttingDown` and `HasPendingState`, as `repro.ts` before a load). The end check now separates "answers" from
+  "in a world".
 - **Run 4 (14:35 UTC, CRASH, tool):** with kept threads, snapshots a and b passed (14.1 s, 13.3 s). The rewind to a applied, and the
   probe's re-attach crashed the game: AV in `ntdll!RtlpFreeHeap` < `RtlFreeHeap` < `LdrpHandleTlsData` < `LdrpDoPostSnapWork` <
   `LdrLoadDll`, on the thread that loads the probe agent (cdb, Apex crash dump). A DLL of that load (the agent or one it needs:
@@ -2450,6 +2453,20 @@ How it differs from the plan above [verified, source]:
   `threadsKept` 6). The rewind to b passed the thread checks (`keptWaitsBack` 5). It then refused before any change (code 2):
   `view 0000000001420000 (+14000) was unmapped after the snapshot and no section handle is left to map it again`, plus 2 more
   views (+9000, +e000) mapped between a and b and unmapped by the rewind to a. Fixed: kept views (49.2).
+- **Run 7 (15:22 UTC, PASS, 13.2 min):** first pass of the whole job: two snapshots of one world, then rewinds in both orders.
+
+  | step | code | ms | sim clock before -> after (snapshot) | kept / back | bridge revive |
+  |---|---|---|---|---|---|
+  | snapshot a | 0 | 13754 | 20873.4 -> 20874.0 | 141 threads | |
+  | snapshot b | 0 | 14068 | 20946.1 -> 20946.4 | 146 threads | |
+  | rewind a | 0 | 4267 | 21018.4 -> 20874.1 (20874.0) | `threadsKept` 5, `workersReaped` 0 | 455 |
+  | rewind b | 0 | 3826 | 20946.1 -> 20946.4 (20946.4) | `threadsBack` 5, `handlesReinserted` 15 | 541 |
+  | rewind a | 0 | 3924 | 21018.4 -> 20874.0 (20874.0) | `threadsKept` 5 | 452 |
+
+  Every rewind was verified by the tool (memory hash equal), and the probe re-attached after each. The game played 90 s after
+  the first two, and answered 20 s after the tool quit. No view was made between a and b in this run (`viewsKept` absent), so kept views are proven by
+  the toy only. The bridge kept 1.6-1.7 GB for both slots (`bridgeSavedKB`), under the 4096 MB cap. `keptWaitsBack` read 10 for
+  5 threads: the plan runs again after the alert wake-up and did not reset that count (fixed).
 
 Before: the server slots (49.3) in the Apex fork with its offline tests, then a game run: one world, two points, rewinds in both
 orders; then two worlds.

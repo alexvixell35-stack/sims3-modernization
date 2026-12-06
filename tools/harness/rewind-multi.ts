@@ -15,8 +15,9 @@ import { join, resolve } from 'node:path';
 import { parseArgs } from 'node:util';
 import { dumpHungGame } from './game-alive.ts';
 import { BIN } from './game-exe.ts';
-import { atMenu, sameSave } from './load-split.ts';
+import { sameSave } from './load-split.ts';
 import { COMBASE_KEPT, rewindSession, SETTLE_S, type Op } from './queue-rewind.ts';
+import { untilMenuSettled } from './repro-loop.ts';
 import { EXE, pidOf, REWIND_ON } from './rewind-smoke.ts';
 
 const ROOT = resolve(import.meta.dirname, '..', '..');
@@ -84,11 +85,14 @@ async function main() {
   const toWorld = async (save: string): Promise<string> => {
     const m = await agent('main_menu');
     if (!m?.ok) return `main_menu: ${m?.error ?? 'no answer'}`;
-    // first two-world run 12-06: the world quit began (ts3fixes "world quit") and the menu never came, game silent; the last
-    // answer and the game's stacks (main thread in the bridge client or in EA code) say which
+    // out of the world, then EA's own settle (repro.ts does the same). Not load-split's atMenu: the agent keeps load_file after
+    // a world quit, so its empty load_file (a first launch) never comes here (two-world runs 1 and 2, 12-06: the game was at the
+    // menu, answering, main thread idle, and the wait ran out). A real hang still gets the last answer and the game's stacks
     let g: any;
-    for (let t = Date.now(); !atMenu(g = await agent('game_state')); await sleep(2000))
-      if (Date.now() - t > 300000) return `not at the main menu 300 s after main_menu (last game_state ${JSON.stringify(g?.result ?? g?.error ?? null).slice(0, 200)}); ${dumpHungGame('rewind-multi world switch')}`;
+    for (let t = Date.now(); !((g = await agent('game_state'))?.ok && g.result?.in_world === false && !g.result?.shutting_down); await sleep(2000))
+      if (Date.now() - t > 300000) return `not out of the world 300 s after main_menu (last game_state ${JSON.stringify(g?.result ?? g?.error ?? null).slice(0, 200)}); ${dumpHungGame('rewind-multi world switch')}`;
+    const settle = await untilMenuSettled(agent, { sleep, now: Date.now, log: say });
+    if (settle) return settle;
     const l = await agent('load_save', { file: save });
     if (!l?.ok) return `load_save ${save}: ${l?.error ?? 'no answer'}`;
     for (let t = Date.now(); ; await sleep(5000)) {
@@ -124,7 +128,8 @@ async function main() {
   if (alive) {
     await sleep(20000);
     const st = await agent('game_state');
-    alive = !!st?.ok && !!st.result?.in_world;
+    alive = !!st?.ok;  // answers; out of a world is its own failure, not "does not answer" (two-world run 1 said that at the menu)
+    if (alive && !st.result?.in_world && !bad.length) bad.push('not in a world at the end');
   }
   // the bridge's [Rewind] lines with the slot of each Op; the Bin copy goes when the job puts Bin back
   for (const b of ['bridge32.log', 'bridge64.log']) {

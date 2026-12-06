@@ -2243,7 +2243,7 @@ static Result rewind(Sess& S, bool planOnly, uint32_t runTicks = 0) {
       r.refuse(why); thaw(S); unpark(S); return r;
     }
     pl.closeHandles.clear(); pl.unmap.clear(); pl.freeAllocs.clear(); pl.reinsert.clear(); pl.remap.clear(); pl.recreate.clear(); pl.reserve.clear(); pl.waitOn.clear();
-    for (const char* k : {"handlesUnverified", "viewsUnverified", "gdiDelta", "userDelta"})  // counted again by the new plan
+    for (const char* k : {"handlesUnverified", "viewsUnverified", "gdiDelta", "userDelta", "keptWaitsBack", "viewsKept"})  // counted again by the new plan
       r.stats.erase(std::remove_if(r.stats.begin(), r.stats.end(), [&](auto& x) { return x.first == k; }), r.stats.end());
     nowRegs = regions(S.p);
     planRest(S, r, pl, nowRegs);
