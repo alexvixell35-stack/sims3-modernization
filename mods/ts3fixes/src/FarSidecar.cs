@@ -30,6 +30,10 @@ namespace Ts3Fixes
         static readonly string[] kFsStates = { "Live", "GoFarPending", "FarLight", "FarParked", "PendingLive", "Excluded" };
         static int sFsFlushLots, sFsSaveParked, sFsSkippedHh, sFsErrors, sFsSaves, sFsMarkTimers = -1;
         static ulong sFsSeed, sFsMarkHash;
+        // mark: each lot's timer count and hash, and whether the model had it parked (compare names the lots that changed)
+        static Dictionary<ulong, ulong> sFsMarkLots = new Dictionary<ulong, ulong>();
+        static Dictionary<ulong, int> sFsMarkN = new Dictionary<ulong, int>();
+        static Dictionary<ulong, bool> sFsMarkParked = new Dictionary<ulong, bool>();  // no HashSet: System.Core is not referenced
 
         // DisposeSaveHook, before EA's save.
         static void FarSaveFlush()
@@ -150,10 +154,10 @@ namespace Ts3Fixes
             catch (Exception) { sFsErrors++; }
         }
 
-        static void FsWorldQuit() { FarSidecarCore.HistClear(); sFsSeed = 0; sFsMarkTimers = -1; sFscReady = false; }  // ts3native frees its side on "world quit"
+        static void FsWorldQuit() { FarSidecarCore.HistClear(); sFsSeed = 0; sFsMarkTimers = -1; sFsMarkLots.Clear(); sFsMarkN.Clear(); sFsMarkParked.Clear(); sFscReady = false; }  // ts3native frees its side on "world quit"
 
         // Every lot manager's armed timers (lot id, due, period), lots in id order, rows of a lot in any order.
-        static int FsAlarms(out ulong hash)
+        static int FsAlarms(out ulong hash, Dictionary<ulong, ulong> lotHash, Dictionary<ulong, int> lotN)
         {
             List<ulong> ids = new List<ulong>();
             foreach (Lot l in LotManager.AllLots) if (l != null && !l.HasBeenDestroyed) ids.Add(l.LotId);
@@ -167,6 +171,7 @@ namespace Ts3Fixes
                 for (int i = 0; i < n; i++) sum = unchecked(sum + FarObjModel.M((ulong)sFpDueBuf[i] ^ FarObjModel.M((ulong)sFpPerBuf[i])));
                 if (n > 0) timers += n;
                 hash = FarObjModel.M(FarObjModel.M(hash ^ id) ^ sum ^ (ulong)(long)n);
+                if (lotHash != null) { lotHash[id] = FarObjModel.M(sum ^ (ulong)(long)n); lotN[id] = n; }
             }
             return timers;
         }
@@ -183,11 +188,34 @@ namespace Ts3Fixes
                 if (what == "block") { List<string> b = FsBuild(); r = b[0] + " z " + FarSidecarCore.ZLine(b); }
                 else if (what == "flush") { int before = sFsFlushLots; FarSaveFlush(); r = (sFsFlushLots - before) + " lots"; }
                 else if (what == "sample") FsSample(SimClock.CurrentTicks);
-                else if (what == "mark") { sFsMarkTimers = FsAlarms(out sFsMarkHash); r = "timers " + sFsMarkTimers + " hash " + sFsMarkHash.ToString("x16"); }
+                else if (what == "mark")
+                {
+                    sFsMarkLots.Clear(); sFsMarkN.Clear(); sFsMarkParked.Clear();
+                    sFsMarkTimers = FsAlarms(out sFsMarkHash, sFsMarkLots, sFsMarkN);
+                    foreach (ulong id in sFsMarkLots.Keys) { FarObjModel.Rec m = FarObjModel.Get(id); if (m != null && m.State == FarObjModel.FarParked) sFsMarkParked[id] = true; }
+                    r = "timers " + sFsMarkTimers + " hash " + sFsMarkHash.ToString("x16");
+                }
                 else if (what == "compare")
                 {
-                    ulong h; int n = FsAlarms(out h);
-                    r = sFsMarkTimers < 0 ? "no mark" : "timers " + sFsMarkTimers + " -> " + n + ", equal " + (n == sFsMarkTimers && h == sFsMarkHash);
+                    Dictionary<ulong, ulong> lh = new Dictionary<ulong, ulong>(); Dictionary<ulong, int> ln = new Dictionary<ulong, int>();
+                    ulong h; int n = FsAlarms(out h, lh, ln);
+                    bool eq = n == sFsMarkTimers && h == sFsMarkHash;
+                    r = sFsMarkTimers < 0 ? "no mark" : "timers " + sFsMarkTimers + " -> " + n + ", equal " + eq;
+                    // unequal: which lots changed (count before -> after, p = parked at the mark), parked or not
+                    if (sFsMarkTimers >= 0 && !eq)
+                    {
+                        int cp = 0, co = 0; string list = "";
+                        foreach (KeyValuePair<ulong, ulong> e in lh)
+                        {
+                            ulong was; if (sFsMarkLots.TryGetValue(e.Key, out was) && was == e.Value) continue;
+                            bool p = sFsMarkParked.ContainsKey(e.Key);
+                            if (p) cp++; else co++;
+                            int n0; if (!sFsMarkN.TryGetValue(e.Key, out n0)) n0 = -2;
+                            if (cp + co <= 6) list += " 0x" + e.Key.ToString("X") + " " + n0 + "->" + ln[e.Key] + (p ? " p" : "");
+                        }
+                        foreach (ulong id in sFsMarkLots.Keys) if (!lh.ContainsKey(id)) { co++; if (cp + co <= 6) list += " 0x" + id.ToString("X") + " gone"; }
+                        r += ", lots changed " + (cp + co) + " (parked at mark " + cp + ", other " + co + "):" + list;
+                    }
                 }
             }
             catch (Exception e) { sFsErrors++; r = "error " + e.GetType().Name; }
