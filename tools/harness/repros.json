@@ -192881,7 +192881,7 @@
       "sims": [],
       "minutes": 1
     },
-    "note": "NOT RUN (written 2026-12-04, FO-9). Forced: FarApplyCheck(\"seed\") (FO-8) puts food, a dish and a trash pile on a far lot; once it parks again with those rows skipped, FarParkCheck(\"exposure\") dumps every parked lot's table to now + one sim day. HOLLOW if the seeded lot did not park again (farobjExposureRows 0).",
+    "note": "Runs 1-2 (farstack4b-1204f, 1205k): FAIL, 'lots 0, rows 0': the seed went onto a lot already parked, so its rows never entered the record (FaSeed now wakes the lot first, FO-12); the waits are now sim minutes (240, then 120; 3 AM cleanup, 1205g). | NOT RUN (written 2026-12-04, FO-9). Forced: FarApplyCheck(\"seed\") (FO-8) puts food, a dish and a trash pile on a far lot; once it parks again with those rows skipped, FarParkCheck(\"exposure\") dumps every parked lot's table to now + one sim day. HOLLOW if the seeded lot did not park again (farobjExposureRows 0).",
     "steps": [
       {
         "cmd": "patches",
@@ -192937,9 +192937,11 @@
       {
         "cmd": "time",
         "args": {},
-        "waitS": 45,
         "optional": true,
-        "note": "lots park"
+        "note": "lots park",
+        "waitUntil": {
+          "simMinutes": 240
+        }
       },
       {
         "cmd": "set_speed",
@@ -192968,9 +192970,11 @@
       {
         "cmd": "time",
         "args": {},
-        "waitS": 60,
         "optional": true,
-        "note": "the seeded lot parks with its rows skipped"
+        "note": "the seeded lot parks with its rows skipped",
+        "waitUntil": {
+          "simMinutes": 120
+        }
       },
       {
         "cmd": "set_speed",
