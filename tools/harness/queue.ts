@@ -1640,9 +1640,10 @@ export function routelockSummary(r: any): any {
   return { ...r, g11: r.g11 ? g11 : null };
 }
 
-// stopQueueOnFail / --stop-on-fail: '' = go on, else the STOP reason naming the job (a noisy job with its -rerun queued goes on)
-export function failStop(j: { id: string; stopQueueOnFail?: boolean }, row: { pass?: boolean; na?: boolean; rerun?: string; relaunchedAs?: string; error?: string | null; verdict?: string[] }, cli: boolean): string {
-  if (row.pass || row.na || row.rerun || row.relaunchedAs || !(j.stopQueueOnFail || cli)) return '';
+// stopQueueOnFail / --stop-on-fail: '' = go on, else the STOP reason naming the job (a noisy job with its -rerun queued goes on; so does
+// a FAIL with its rewindRetry -flake rerun queued, docs/270 §51: the rerun's own FAIL stops)
+export function failStop(j: { id: string; stopQueueOnFail?: boolean }, row: { pass?: boolean; na?: boolean; rerun?: string; relaunchedAs?: string; flakeRetry?: string; error?: string | null; verdict?: string[] }, cli: boolean): string {
+  if (row.pass || row.na || row.rerun || row.relaunchedAs || row.flakeRetry || !(j.stopQueueOnFail || cli)) return '';
   return `${j.id} failed (stopQueueOnFail): ${String(row.error || failText(row.verdict) || 'see the row').slice(0, 400)}`;
 }
 // all FAIL lines: a run head line ('FAIL: profile 16 min, seed N (rng-compare.ts)') carries no reason; the child's FAIL line after it does
@@ -2443,6 +2444,7 @@ if (values['self-check']) {
     const r = { pass: false, crashed: false, timedOut: false, error: null, verdict: [na, 'N/A (vanilla): asi build check'] };
     assert.ok(naRow(r)); assert.ok(!naRow({ ...r, pass: true }) && !naRow({ ...r, crashed: true }) && !naRow({ ...r, verdict: [na, 'FAIL: x'] }) && !naRow({ ...r, verdict: ['N/A (vanilla): asi build check'] }));
     assert.equal(failStop({ id: 'm', stopQueueOnFail: true }, { pass: false, na: true, verdict: [na] }, false), '');
+    assert.equal(failStop({ id: 'm', stopQueueOnFail: true }, { pass: false, flakeRetry: 'm-flake', verdict: ['FAIL: x'] }, false), '', 'rewindRetry: the -flake rerun decides');
     assert.equal(failStop({ id: 'm', stopQueueOnFail: true }, { pass: false, relaunchedAs: 'm-kc', verdict: ['VOID: known cause x (y): run void, relaunched once as m-kc'] }, false), '', 'known-cause VOID row: its relaunch decides');
   }
   assert.deepEqual(silentFail(0, 'ok', false), []);
