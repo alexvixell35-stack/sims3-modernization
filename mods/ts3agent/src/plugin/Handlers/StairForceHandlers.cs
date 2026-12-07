@@ -36,6 +36,8 @@ namespace Ts3Agent
     //       walk: the step itself sends the Sim (Go Here) to 1.5 m past the flight's end farther from it; waits until the Sim is on
     //       the flight (within 0.8 m of the run, between its end heights) and then destroys it or takes it out of the world
     //       (stairreset). {op: "result"} then shows where the Sim ended 10 s later and whether it still stands on that run.
+    //   {op: "door_trial", near, sims, pattern?: "updown" | "oneway", ...}   docs/712 doorstop: stair_trial legs through the door nearest
+    //       `near` (see SfDoorTrial).
     //   {op: "trial", sims: [...], pattern: "updown" | "downdown" | "upup", target?: "ref" | "last", trials?: 4, timeout_min?: 4}
     //       stair_trial with legs made from the flight's ends (1.5 m beyond each lane end on its own level): updown splits the Sims
     //       between both ends, downdown / upup send all one way; landings = both ends. Read with stair_trial {result: true}.
@@ -132,6 +134,7 @@ namespace Ts3Agent
             }
             if (op == "obj") return SfObj(a);
             if (op == "trial") return SfTrial(a);
+            if (op == "door_trial") return SfDoorTrial(a);
             if (op == "rotate")
             {
                 GameObject o = SfTarget(a);
@@ -257,7 +260,7 @@ namespace Ts3Agent
                     // bounded wait until the Sim is on the run (not only routing to it); the flight must stay in the world meanwhile
                     int t0 = System.Environment.TickCount;
                     double near = double.MaxValue;
-                    while (!SfOnRun(s, sim.Position))
+                    while (!SfOnRun(s, sim.Position) && !SfInStairWalk(s, sim))
                     {
                         if (s.S.HasBeenDestroyed || !s.S.InWorld) throw new McpException("the flight left the world before " + sim.FullName + " stood on it");
                         near = Math.Min(near, SfRunDist(s, sim.Position));
@@ -266,12 +269,12 @@ namespace Ts3Agent
                                 + Math.Round(near, 2) + " m from the run" + (walked != null ? ", sent " + walked : ", not sent: walk false") + ")");
                         Ticks(1);
                     }
-                    SfLine("gone: " + sim.FullName + " on the flight at " + StP(sim.Position) + ", " + (remove ? "removed" : "destroyed"));
+                    SfLine("gone: " + sim.FullName + " on the flight at " + StP(sim.Position) + (SfInStairWalk(s, sim) ? " (in the stair walk)" : "") + ", " + (remove ? "removed" : "destroyed"));
                     sSfGone = s;
                     if (remove) s.S.RemoveFromWorld(); else s.S.Destroy();
                     int t1 = System.Environment.TickCount;
                     while (System.Environment.TickCount - t1 < 10000) Ticks(1);
-                    bool still = SfOnRun(s, sim.Position);
+                    bool still = SfOnRun(s, sim.Position) || SfInStairWalk(s, sim);
                     sSfOut["after"] = StP(sim.Position);
                     sSfOut["still_on_run"] = still;
                     SfLine("gone: 10 s later " + sim.FullName + " at " + StP(sim.Position) + (still ? " STILL ON THE RUN" : " off the run"));
@@ -629,6 +632,79 @@ namespace Ts3Agent
         static double SfDist(Vector3 a, Vector3 b) { return Math.Sqrt((a.x - b.x) * (a.x - b.x) + (a.y - b.y) * (a.y - b.y) + (a.z - b.z) * (a.z - b.z)); }
 
         // on the run: within 0.8 m (flat) of the segment between the lane ends and strictly between their heights
+        // The Sim is in this flight's stair walk: its route action is the flight's PortalAnimateThroughAction with the
+        // animation begun. s2677: during the native stair walk the script Position stays at the lane start (nearest 0.97 m
+        // from the run), so SfOnRun alone never saw a Sim on the flight.
+        static bool SfInStairWalk(SfStair s, Sim sim)
+        {
+            try
+            {
+                if (sim == null || sim.RoutingComponent == null) return false;
+                Sims3.Gameplay.Routing.PortalAnimateThroughAction pa = sim.RoutingComponent.GetCurrentRouteAction() as Sims3.Gameplay.Routing.PortalAnimateThroughAction;
+                return pa != null && pa.AnimationStarted && pa.PortalObject == s.S;
+            }
+            catch (Exception) { return false; }
+        }
+
+        // {op: "door_trial", near: [x,y,z], front?: false (true: that lot's front door), sims: [...], pattern?: "updown" | "oneway", trials?: 4, timeout_min?: 4, out?: 1.8, label?}
+        // (docs/712 doorstop): the door nearest `near` (any lot); legs from its routing slots (front / back lane slot centres,
+        // `out` metres beyond each on the outward normal): updown sends every other Sim the other way (a crowd at both lane
+        // starts), oneway sends all front to back. Runs as stair_trial (read with stair_trial {result: true}); landings = the
+        // two lane-slot centres.
+        static object SfDoorTrial(Args a)
+        {
+            List<object> np = a.List("near");
+            Vector3 near = new Vector3((float)Convert.ToDouble(np[0]), (float)Convert.ToDouble(np[1]), (float)Convert.ToDouble(np[2]));
+            CommonDoor door = null;
+            float best = float.MaxValue;
+            if (a.Bool("front", false))  // the front door of the lot at `near` (open on both sides)
+            {
+                Lot lot = LotManager.GetLotAtPoint(near);
+                if (lot != null && !lot.IsWorldLot) door = lot.FindFrontDoor();
+            }
+            if (door == null) foreach (CommonDoor d in Sims3.Gameplay.Queries.GetObjects<CommonDoor>(near, 12f))
+            {
+                if (d == null || !d.InWorld) continue;
+                float dd = (float)SfDist(d.Position, near) + Math.Abs(d.Position.y - near.y) * 4f;
+                if (dd < best) { best = dd; door = d; }
+            }
+            if (door == null) throw new McpException("no door within 12 m of near");
+            List<Slot> fs = door.GetRoutingSlotsOnSide(CommonDoor.tSide.Front), bs = door.GetRoutingSlotsOnSide(CommonDoor.tSide.Back);
+            if (fs == null || bs == null || fs.Count == 0 || bs.Count == 0) throw new McpException("door has no routing slots");
+            Vector3 fp = door.GetPositionOfSlot(fs[0]), bp = door.GetPositionOfSlot(bs[0]);
+            Vector3 n = new Vector3(bp.x - fp.x, 0f, bp.z - fp.z);
+            float l = (float)Math.Sqrt(n.x * n.x + n.z * n.z);
+            if (l < 0.05f) throw new McpException("door slots coincide");
+            n = new Vector3(n.x / l, 0f, n.z / l);
+            float outM = a.Has("out") ? (float)a.Double("out") : 1.8f;
+            Vector3 front = Plus(fp, n, -outM), back = Plus(bp, n, outM);
+            string pat = a.Has("pattern") ? a.Str("pattern") : "updown";
+            Vector3 side = new Vector3(-n.z, 0f, n.x);
+            List<object> legs = new List<object>();
+            List<object> sims = a.List("sims");
+            for (int i = 0; i < sims.Count; i++)
+            {
+                bool fwd = pat == "oneway" || i % 2 == 0;
+                float off = (i / 2) * 0.6f - 0.3f;
+                Dictionary<string, object> leg = new Dictionary<string, object>();
+                leg["sim"] = sims[i];
+                leg["start"] = SfList(Plus(fwd ? front : back, side, off));
+                leg["goal"] = SfList(Plus(fwd ? back : front, side, -off));
+                leg["delay_ms"] = (double)(i * 150);
+                legs.Add(leg);
+            }
+            Dictionary<string, object> ta = new Dictionary<string, object>();
+            ta["legs"] = legs;
+            ta["trials"] = (double)a.Long("trials", 4);
+            ta["timeout_min"] = a.Double("timeout_min", 4);
+            ta["landings"] = new List<object> { SfList(fp), SfList(bp) };
+            ta["label"] = (a.Has("label") ? a.Str("label") : "door") + "-" + pat;
+            Dictionary<string, object> r = StairTrial(new Args(ta)) as Dictionary<string, object> ?? Util.Obj();
+            r["door"] = door.GetType().Name + " 0x" + door.ObjectId.Value.ToString("X") + " at " + StP(door.Position) + ", lane slots " + StP(fp) + " / " + StP(bp);
+            r["pattern"] = pat;
+            return r;
+        }
+
         static bool SfOnRun(SfStair s, Vector3 p)
         {
             float lo = Math.Min(s.B.y, s.T.y) + 0.2f, hi = Math.Max(s.B.y, s.T.y) - 0.2f;
