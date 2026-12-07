@@ -2494,9 +2494,9 @@ Status 12-07 (after the §49.6 runs and §50.1):
   - Open: rewinds to slots 2 and 3 after an eviction. Whether a higher `rewindMaxKeptMB` is safe depends on where the bridge
     server keeps those objects (video memory or the server's RAM): not measured.
 - Item 3: Apex draft PR loinyx/Sims3-ApexRadiance#206. Its open points are the same two as item 2.
-- The second new Bridgeport game in one process never went live (§50.1). Not a rewind fault. The virtual-slot guess was
-  disproved by `rewind-menu-multi-1207c` (same hang with the picker guard in). The cause is open; queues put a world's fresh
-  new game first.
+- The second new Bridgeport game in one process never went live (§50.1). Not a rewind fault: picker_play chose a household
+  whose Sims are all never-selectable, which EA's Play flow cannot activate [verified live]. Fixed in 7f566646; queue
+  `rewind-menu-multi-1207e` checks it.
 
 ### 49.6 Game runs
 
@@ -2852,13 +2852,28 @@ Results, 12-07 (test PC):
   that agent installed, sha 9596ca1ae3a8) picked the same Angelista at Floodgate Apartments and hung the same way (7.2 min,
   `ChosenState`, active household none). So that household is the lot's `Household`, and the stall comes after: in
   `ActivateExisting` (`MiniLoad.Show` with `waitForSims`) or in what the second load did to that household (household 7 at
-  "Air Spray - 2br, 2ba" in a first load, household 58 at Floodgate Apartments in a second). Not read yet. The guard stays:
+  "Air Spray - 2br, 2ba" in a first load, household 58 at Floodgate Apartments in a second). The guard stays:
   it is right for a virtual-slot household, and harmless here.
+  A second guess was wrong too: that the household's Sims were not in the world (33bf3d21, `rewind-menu-multi-1207d`). The
+  ts3fixes "still waiting" line shows `[none]` for each Sim, but that is the Sim's current interaction, not its presence. The
+  1207d picker reported `sims_in_world: true` and hung the same way.
+  Cause [verified, read live through the agent during the 1207d hang]: all 4 of Angelista's Sims (Jacquelin, Lotta, Sinjon,
+  Tilman, EP03 world Sims) are `IsNeverSelectable`. EA's `BinCommon.ActivateSim` picks the first member in the world that is
+  not never-selectable, so it returns null. `ActivateSimScreenMaskedFuncFromHousehold` then throws on `sim.LotCurrent`,
+  `MiniLoad` catches the exception and closes, and the flow stays in `ChosenState`: both UI tasks end, no household becomes
+  active. Fix 7f566646: picker_play's default pick takes only a household with such a Sim, and reports `selectable_sim`.
+  `rewind-menu-multi-1207e` runs the failing order (SV first) with it. Open: why the second new game has a household of
+  never-selectable Sims at Floodgate Apartments (household 58, created late in the load), and whether EA's own picker offers
+  Play for one.
+  `rewind-menu-multi-1207d` (SV first, 31677931): 2 of 4 PASS. Both BP jobs hung as above. The rewind half works: after the
+  first BP hang the queue kept the game (31677931: a failed menu prefix keeps it when the next job's snapshot is held), and
+  `sv-menu-multi-2` rewound from the stuck Play state in 3.5 s and passed in 1.1 min. The second BP job had no snapshot
+  (its prefix never got one), so it switched worlds and hung again. All files restored after.
 - `rewind-menu-multi-1207b` (BP first, so it is the first load): 4 of 4 PASS. BP fresh + prefix + snapshot 3.7 min
   (snapshot 13.9 s). SV world switch + prefix steps 1-3 + snapshot 3.3 min. The BP and SV rewinds took 3.9 s and 3.6 s;
   each job took 1.1 min. The queue line: "2 of 2 planned jobs started from a rewind (3.8 s each)". All files restored after.
   So menu-prefix groups with two snapshots work on this build, as long as no group's world is the second new game of its
-  world in one process. Until the stall is understood, queues put a world's fresh new game first.
+  world in one process. Until 1207e passes, queues put a world's fresh new game first.
 
 The first window after a load is its own sample (-9% to +18% off the rewinds that follow it). So a measured window in a
 rewind group is a rewound one (`rewindFirst`).
