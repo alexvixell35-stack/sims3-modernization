@@ -184,7 +184,9 @@ Handled at the root (M7), with the content untouched:
   on the completion of a node that is not in `mDreamNodes` and not promised [not built].
 - **Q3:** the slate window: one Sim tick, one event burst, or one game hour. Decide from Q2 and the census.
 - **Q4:** per household Sim, active nodes made by potential start functions, by function. Needed before §5 item 4.
-- **Q5:** per Sim, active nodes per (event, check) group, to size §5 item 2.
+  Census keys `start <function>` (queued with step 0).
+- **Q5:** per Sim, active nodes per (event, check) group, to size §5 item 2. Census keys `evcheck groups`,
+  `evcheck nodes in groups of 2+` and `evcheck largest <event>|<check>` (queued with step 0).
 
 ## Status
 

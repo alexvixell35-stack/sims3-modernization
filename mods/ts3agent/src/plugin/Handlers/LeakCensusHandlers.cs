@@ -378,7 +378,9 @@ namespace Ts3Agent
         // stays until SatisfyTime). dup = active nodes with the same primitive and subject as another. no_listener = active
         // nodes with no event listener. sleeping = repeatable nodes waiting to come back. stale_removal = entries of
         // mPotentialRemovalNodes no longer active (EA's RemoveActiveNode drops only Sim / OutOfWorldSim / Object subjects,
-        // AddActiveNode also adds Pet / SimOrPet ones).
+        // AddActiveNode also adds Pet / SimOrPet ones). docs/924 Q4: "start <function>" = active nodes whose primitive has a
+        // potential start function (one per subject, made up front). Q5: "evcheck ..." = active nodes grouped by (trigger
+        // event, check function): groups, nodes in groups of 2+, and the largest group.
         static Dictionary<string, object> LcDreamNodes(Dictionary<object, Dictionary<object, bool>> mgrs)
         {
             Dictionary<string, object> outp = Util.Obj();
@@ -397,6 +399,7 @@ namespace Ts3Agent
                     if (promised != null) foreach (object x in promised) if (x != null) prom[x] = true;
                     Dictionary<string, int> seen = new Dictionary<string, int>();
                     Dictionary<object, bool> act = new Dictionary<object, bool>();
+                    Dictionary<string, int> evcheck = new Dictionary<string, int>();
                     if (active != null) foreach (object o in active)
                     {
                         Sims3.Gameplay.DreamsAndPromises.ActiveDreamNode n = o as Sims3.Gameplay.DreamsAndPromises.ActiveDreamNode;
@@ -414,6 +417,16 @@ namespace Ts3Agent
                             if (ni != null && n.TimeActive > ni.DisplayTime && ni.DisplayTime > 0f) LcBump(c, "hidden past_display");
                         }
                         if (LcGet(n, "mEventListener") == null) LcBump(c, "no_listener");
+                        try
+                        {
+                            Sims3.Gameplay.DreamsAndPromises.DreamNodeInstance qi = n.NodeInstance;
+                            if (qi != null && qi.Primitive != null)
+                            {
+                                if (qi.PotentialStartFunction != null) LcBump(c, "start " + qi.PotentialStartFunction.Method.Name);
+                                LcBump(evcheck, qi.TriggerEvent + "|" + (qi.CheckFunction != null ? qi.CheckFunction.Method.Name : "-"));
+                            }
+                        }
+                        catch (Exception) { LcBump(c, "q45 error"); }
                         string key = "?";
                         try
                         {
@@ -425,6 +438,15 @@ namespace Ts3Agent
                         if (k >= 1) LcBump(c, "dup");
                     }
                     if (sleeping != null) c["sleeping"] = sleeping.Count;
+                    string big = null; int bigN = 0, shared = 0;
+                    foreach (KeyValuePair<string, int> g in evcheck)
+                    {
+                        if (g.Value >= 2) shared += g.Value;
+                        if (g.Value > bigN) { bigN = g.Value; big = g.Key; }
+                    }
+                    c["evcheck groups"] = evcheck.Count;
+                    c["evcheck nodes in groups of 2+"] = shared;
+                    if (big != null) c["evcheck largest " + big] = bigN;
                     if (removal != null) foreach (object v in removal.Values)
                     {
                         IEnumerable l = v as IEnumerable;
