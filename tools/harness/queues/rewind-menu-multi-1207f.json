@@ -1,0 +1,101 @@
+{
+  "note": "rewind-menu-multi-1207f (2026-12-07): 1207e again, with [EaCrashFixes] FglStaleObject=1 on every job. In 1207e the SV job crashed in the known EA find-good-location crash (TS3W+0x711A9C, docs/67 §41) after its snapshot, so bp-menu-multi-1 started a new process: a first Bridgeport load, which never hung. The failing order (a second new game in one process, BP after SV) was not run, so picker3 (game-copy/rewind-agent-picker3-1207, sha 8fd078410c95) is not yet checked on it. FglStaleObject only removes that crash; it does not touch the picker or the rewind.",
+  "stopQueueOnFail": false,
+  "agentPackage": "game-copy/rewind-agent-picker3-1207/ts3agent.package",
+  "rewind": "auto",
+  "rewindMulti": true,
+  "jobs": [
+    {
+      "id": "sv-menu-multi-1",
+      "note": "[rewindMulti menu prefix check, docs/270 §49.4] fresh + prefix + snapshot",
+      "asi": "game-copy/rewind-clouded-1207/ts3native.asi",
+      "iniBase": "game-copy/rewind-clouded-1207/ts3native.ini",
+      "fixesPackage": "game-copy/rewind-clouded-1207/ts3fixes.package",
+      "pinReason": "built from work/rewind-multi-1206 8cc0ca39 (share/rewind-1206 + multi-snapshot work; has the clouded born code) into game-copy/rewind-clouded-1207: sha256 ts3native.asi d6f6d0dde4c6, ts3native.ini 41009dd1ac44, ts3fixes.package 22c3d2badce5, ts3agent.package 3ca7ad8c8edb",
+      "releaseDefaults": true,
+      "noiseCheck": false,
+      "save": "menu",
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "timeoutMin": 40,
+      "ini": {
+        "Startup.DxDiagCache": 1,
+        "EaCrashFixes.FglStaleObject": 1
+      },
+      "run": {
+        "repro": "rewind-menu-sv"
+      }
+    },
+    {
+      "id": "bp-menu-multi-1",
+      "note": "[rewindMulti menu prefix check, docs/270 §49.4] world switch + prefix + snapshot",
+      "asi": "game-copy/rewind-clouded-1207/ts3native.asi",
+      "iniBase": "game-copy/rewind-clouded-1207/ts3native.ini",
+      "fixesPackage": "game-copy/rewind-clouded-1207/ts3fixes.package",
+      "pinReason": "built from work/rewind-multi-1206 8cc0ca39 (share/rewind-1206 + multi-snapshot work; has the clouded born code) into game-copy/rewind-clouded-1207: sha256 ts3native.asi d6f6d0dde4c6, ts3native.ini 41009dd1ac44, ts3fixes.package 22c3d2badce5, ts3agent.package 3ca7ad8c8edb",
+      "releaseDefaults": true,
+      "noiseCheck": false,
+      "save": "menu",
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "timeoutMin": 40,
+      "ini": {
+        "Startup.DxDiagCache": 1,
+        "EaCrashFixes.FglStaleObject": 1
+      },
+      "run": {
+        "repro": "rewind-menu-bp"
+      }
+    },
+    {
+      "id": "sv-menu-multi-2",
+      "note": "[rewindMulti menu prefix check, docs/270 §49.4] rewind",
+      "asi": "game-copy/rewind-clouded-1207/ts3native.asi",
+      "iniBase": "game-copy/rewind-clouded-1207/ts3native.ini",
+      "fixesPackage": "game-copy/rewind-clouded-1207/ts3fixes.package",
+      "pinReason": "built from work/rewind-multi-1206 8cc0ca39 (share/rewind-1206 + multi-snapshot work; has the clouded born code) into game-copy/rewind-clouded-1207: sha256 ts3native.asi d6f6d0dde4c6, ts3native.ini 41009dd1ac44, ts3fixes.package 22c3d2badce5, ts3agent.package 3ca7ad8c8edb",
+      "releaseDefaults": true,
+      "noiseCheck": false,
+      "save": "menu",
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "timeoutMin": 40,
+      "ini": {
+        "Startup.DxDiagCache": 1,
+        "EaCrashFixes.FglStaleObject": 1
+      },
+      "run": {
+        "repro": "rewind-menu-sv"
+      }
+    },
+    {
+      "id": "bp-menu-multi-2",
+      "note": "[rewindMulti menu prefix check, docs/270 §49.4] rewind",
+      "asi": "game-copy/rewind-clouded-1207/ts3native.asi",
+      "iniBase": "game-copy/rewind-clouded-1207/ts3native.ini",
+      "fixesPackage": "game-copy/rewind-clouded-1207/ts3fixes.package",
+      "pinReason": "built from work/rewind-multi-1206 8cc0ca39 (share/rewind-1206 + multi-snapshot work; has the clouded born code) into game-copy/rewind-clouded-1207: sha256 ts3native.asi d6f6d0dde4c6, ts3native.ini 41009dd1ac44, ts3fixes.package 22c3d2badce5, ts3agent.package 3ca7ad8c8edb",
+      "releaseDefaults": true,
+      "noiseCheck": false,
+      "save": "menu",
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "timeoutMin": 40,
+      "ini": {
+        "Startup.DxDiagCache": 1,
+        "EaCrashFixes.FglStaleObject": 1
+      },
+      "run": {
+        "repro": "rewind-menu-bp"
+      }
+    }
+  ]
+}

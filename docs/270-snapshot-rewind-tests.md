@@ -2890,9 +2890,46 @@ Results, 12-07 (test PC):
   each job took 1.1 min. The queue line: "2 of 2 planned jobs started from a rewind (3.8 s each)". All files restored after.
   So menu-prefix groups with two snapshots work on this build, as long as no group's world is the second new game of its
   world in one process. Until 1207e passes, queues put a world's fresh new game first.
+- `rewind-menu-multi-1207e` (SV first, 7f566646, picker3): 3 of 4 PASS, but the failing order was not run.
+  `sv-menu-multi-1` took its snapshot (14.4 s), and 24 s later the game crashed: AV at `TS3W+0x711A9C` reading 0x8 (Apex
+  crash report), the known EA find-good-location crash on a deleted object id (docs/67 §41, `[EaCrashFixes]
+  FglStaleObject`, off in this ini). S3SS then faulted inside the handler. So `bp-menu-multi-1` started a new process and
+  was a first Bridgeport load: household Angelista at "Air Spray - 2br, 2ba", live 10 s after Play, snapshot 14.2 s, PASS.
+  `sv-menu-multi-2` had no snapshot (it died with the process), so it switched worlds BP -> SV in that process and passed.
+  `bp-menu-multi-2` rewound to the BP snapshot after that world switch (5.6 s) and passed in 1.2 min: one world switch
+  between snapshot and rewind works [verified]. Picker3 on a second new Bridgeport game stays unchecked.
+  `rewind-menu-multi-1207f` is 1207e with `EaCrashFixes.FglStaleObject=1` on every job (job `ini` key; it removes only
+  that crash).
 
 The first window after a load is its own sample (-9% to +18% off the rewinds that follow it). So a measured window in a
 rewind group is a rewound one (`rewindFirst`).
+
+`rewind-calib-1207b` (12-07, timing jobs: noSamplers and the noise check on every job, 5-min profile windows, seed 12345):
+16 rows, 14 PASS. Rewinds: 4 of 6 planned started from a rewind, 2 refused (fresh load instead), 0 failed.
+
+- Only the first six jobs are timing-valid. From `calibt-r4` on, a second game ran on the PC (StardewModdingAPI 2-4% CPU)
+  and the clock fell to 59-93% at times. The noise check marked those rows "NOT comparable", and their sim iterations/s
+  halved for fresh and rewound windows alike (25-36 against 59-89 mean). `calibt-f3-rerun` was KILLED by the early noise
+  check.
+- Valid rows (`-300-seconds.csv`, per second over 290-297 s):
+
+  | job | start | iterations/s, median (mean) | hitches/s | worst iteration ms |
+  |---|---|---|---|---|
+  | f1 | fresh + snapshot | 63 (74.3) | 1.41 | 785 |
+  | x1 | fresh, no snapshot | 59 (72.9) | 1.66 | 835 |
+  | f2 | fresh + snapshot | 71 (106.7) | 1.26 | 788 |
+  | r1 | rewind | 73 (88.2) | 1.30 | 789 |
+  | r2 | rewind | 78 (89.4) | 1.27 | 854 |
+  | r3 | rewind | 71 (93.3) | 1.84 | 1040 |
+
+  Rewound windows ran a little faster than fresh ones (median 71-78 against 59-71 iterations/s), and their hitch rate and
+  worst iteration were in the fresh range. With 3 rows a side this is a direction, not a size [inferred]. It agrees with
+  `rewind-calib-1207` (no rewind bias, fresh windows vary more): a paired run compares rewound windows with rewound ones.
+- Refusals: `calibt-r1` was refused because a thread started after the snapshot (start `apexradiance.asi+5691e0`, running),
+  a new kind; `calibt-r4` because 2 dsound threads (start `dsound.dll+42f60`) exited after it, as in the slots3b run (49.6).
+  Both loaded fresh and passed their checks. `calibt-r4` then FAILed on 2 new script errors: an NRE in EA's
+  `SittingInBoat.GetAutonomyScoreMultiplierForInteraction` (`mContainer.RoutingComponent.IsRouting`; a Sim in the posture of a
+  boat that, or whose routing component, is gone), once per sim-minute. Not the rewind (fresh load); its rerun passed.
 
 Not done: arms that need a new load (ini, asi) cannot pair this way. A rewind keeps the loaded modules. Their A/B stays on
 separate loads (`-off-N` / `-on-N` jobs as before).
@@ -2926,6 +2963,10 @@ rewinds, a rerun cost a full load, so 3304 of 3502 keys ran once and a one-off F
 
 Queue `rewind-retry-1207`: a job that FAILs on purpose (logForbid names a start-up line every build writes). Expected:
 `bp-retry-fail` FAIL, `bp-retry-fail-flake` start `rewind (...)`, `flake: reproduces`.
+
+`rewind-retry-1207b` (12-07, 31677931): as expected [verified]. `bp-retry-fail` FAILed in 4.3 min (`[Rewind] Park on:` 1
+line), the queue queued `bp-retry-fail-flake` from the same snapshot, which started with `rewind (6251 ms)`, snapshot age
+2 min, and FAILed the same way in 2.5 min with `flake triage: reproduces`.
 
 ## Spike on the toy process, first version (2026-11-15, history)
 
