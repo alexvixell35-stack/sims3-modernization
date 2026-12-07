@@ -20,7 +20,8 @@ import { COMBASE_KEPT, rewindExeState, rewindReady, rewindSession, SETTLE_S, ste
 import { pidOf } from './rewind-smoke.ts';
 import { readSwitches } from './session-reuse.ts';
 import { mustMatchFail } from './fixes-require.ts';
-import { condMet, MENU_LOCKED, MODAL_MAX_S, modalStuck, softGate, softVerdict, untilMenuSettled, untilUnlocked } from './repro-loop.ts';
+import { condMet, MENU_LOCKED, MODAL_MAX_S, modalStuck, softGate, softVerdict, untilMainMenu, untilMenuSettled, untilUnlocked } from './repro-loop.ts';
+import { s3ssHidesDialog } from './load-split.ts';
 import { deleteScratch } from './scratch-files.ts';
 import { homedir } from 'node:os';
 import { probeReader, readLine } from './read-chain.ts';
@@ -174,8 +175,18 @@ const bad = async (s: any, i: number, msg: string): Promise<boolean> => { // tru
 const [stepFrom, stepTo] = stepRange(process.argv.includes('--steps') ? process.argv[process.argv.indexOf('--steps') + 1] : undefined, (r.steps ?? []).length);
 for (const s of stepFrom ? (r.steps as any[]).slice(0, stepFrom).filter(x => x.cmd === 'dialog_expect') : []) { const x = await ag(s.cmd, s.args); console.log(`${stamp()} replay ${s.cmd}: ${x.ok ? 'ok' : 'ERROR ' + x.error}`); }
 let prev: any = null, stepNo = stepFrom - 1;
+// docs/270 §50.1: S3SS's StartupWarningDialogFix with 'Hide Dialogue' never creates "Mod Scripts Found"; a step before the first load
+// that waits for a dialog (until auto_dialog, 109 of 111 menu repros) waits for EA's main menu instead
+const dialogHidden = (() => { try { return existsSync(join(BIN, 'Sims3SettingsSetter.asi')) && s3ssHidesDialog(readFileSync(join(userDir, 'S3SS', 'S3SS.toml'), 'utf8')); } catch { return false; } })();
+const firstLoad = (r.steps ?? []).findIndex((x: any) => x?.cmd === 'load_world' || x?.cmd === 'load_save');
 for (const s of (r.steps ?? []).slice(stepFrom, stepTo)) {
   stepNo++;
+  if (dialogHidden && s.until?.cmd === 'auto_dialog' && (firstLoad < 0 || stepNo < firstLoad)) {
+    console.log(`${stamp()} step ${stepNo} (${s.note ?? s.cmd}): S3SS StartupWarningDialogFix 'Hide Dialogue' is on, so the dialog is never created; waiting for the main menu instead`);
+    const why = await untilMainMenu(ag, { sleep, now: Date.now, log: l => console.log(`${stamp()} ${l}`) });
+    if (why) await bad(s, stepNo, why);
+    continue;
+  }
   // "probe": "<ts3probe path?query>" instead of cmd: one probe call (e.g. squeeze?targetMB=300, Atlas docs/040 §8); an error reply fails
   if (s.probe) {
     let j: any; try { j = await (await fetch(`http://127.0.0.1:47891/${s.probe}`, { signal: AbortSignal.timeout(60000) })).json(); } catch (e) { j = { error: String(e) }; }

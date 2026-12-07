@@ -305,6 +305,20 @@ export async function untilUnlocked(call: () => Promise<any>, r0: any,
 // at the menu for 900 s). Polls EA's GameStates.IsWorldShuttingDown + HasPendingState every 2 s until both are false; fails
 // after maxS. An answer that is not a bool (older agent, reflect error) is logged once and the load goes on as before.
 export const settledVal = (r: any): boolean | null => !r?.ok ? null : r.result === false || r.result === 'False' ? false : r.result === true || r.result === 'True' ? true : null;
+// docs/270 §50.1: with S3SS's 'Hide Dialogue' no "Mod Scripts Found" comes, so a wait for it (which also waited for the main menu)
+// waits for EA's GameStates.IsInMainMenuState instead, then untilMenuSettled. Polls every 2 s; no answer or not a bool yet (the sim
+// still starting) counts as not there; FAIL after maxS.
+export async function untilMainMenu(ag: (cmd: string, args?: any) => Promise<any>,
+  io: { sleep: (ms: number) => Promise<unknown>; now: () => number; log: (l: string) => void }, maxS = 300): Promise<string | null> {
+  const t0 = io.now();
+  let last: any = null;
+  for (;;) {
+    last = await ag('reflect_call', { path: 'Sims3.Gameplay.GameStates.get_IsInMainMenuState' });
+    if (settledVal(last) === true) { io.log(`main menu after ${((io.now() - t0) / 1000).toFixed(0)} s (GameStates.IsInMainMenuState)`); return untilMenuSettled(ag, io, maxS); }
+    if (io.now() - t0 >= maxS * 1000) return `FAIL: not in the main menu after ${maxS} s (GameStates.IsInMainMenuState: ${JSON.stringify(last).slice(0, 200)})`;
+    await io.sleep(2000);
+  }
+}
 export async function untilMenuSettled(ag: (cmd: string, args?: any) => Promise<any>,
   io: { sleep: (ms: number) => Promise<unknown>; now: () => number; log: (l: string) => void }, maxS = 300): Promise<string | null> {
   const t0 = io.now();
@@ -401,7 +415,12 @@ if (import.meta.url === `file:///${process.argv[1]?.replace(/\\/g, '/').replace(
     t = 0; lines.length = 0;
     assert.equal(await untilMenuSettled(async () => ({ ok: false, error: "no method 'HasPendingState'" }), mio), null);
     assert.deepEqual([t, lines.length], [0, 1]); assert.match(lines[0], /cannot read the game state/);
-    assert.equal(settledVal({ ok: true, result: { x: 1 } }), null); }
+    assert.equal(settledVal({ ok: true, result: { x: 1 } }), null);
+    // untilMainMenu: no answer, then false, then the menu: settles after it; never the menu -> FAIL at maxS
+    t = 0; lines.length = 0; let m = 0;
+    assert.equal(await untilMainMenu(async (_c, a) => a.path.endsWith('IsInMainMenuState') ? (++m === 1 ? { ok: false, error: 'no reply' } : bool(m >= 3)) : bool(false), mio), null);
+    assert.deepEqual([t, m], [4000, 3]); assert.match(lines[0], /^main menu after 4 s/);
+    t = 0; assert.match(String(await untilMainMenu(async () => bool(false), mio, 10)), /^FAIL: not in the main menu after 10 s/); }
   // onArm: once per firing, before its steps, with the arm and firing number
   { const s0 = sim(() => 1), seen: string[] = [];
     await runLoop(L({ perArm: 2 }), 30 * 60000, { ...s0.io, onArm: async (a, n) => { seen.push(`${a}${n}:${s0.log.length}`); } });
