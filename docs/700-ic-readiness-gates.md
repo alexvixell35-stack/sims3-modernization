@@ -70,5 +70,11 @@ this branch 0 (exit 0). The roots before the fix [verified, scan on upstream/mai
 
 ## 4. Proof status
 
-Built from code. ts3fixes builds (Roslyn, `build-fixes.ts`); the scan reports 0 not gated (exit 0). Native change built by CI
-only (not yet built). Game proof: see the PR (run s2496).
+Built from code; ts3fixes and ts3agent build; the scan reports 0 not gated. Native built by CI (PR #1009, run 47732311560).
+
+- s2496 (Sunset Valley, CI asi stallwatch-1205 without code 38): the no path. `icready_no` >= 1, `icready_yes` 0, two
+  households placed (`played: added hh=81`, `hh=384`), no access violation, 0 script errors. AutShadow stayed off (expected
+  with that asi).
+- s2497 (same job, PR #1009 CI asi with code 38): the yes path, PASS. Step answers `icready_yes` >= 1, `icready_count` 38,
+  `icready_no` 0. ts3native log: two households placed, AutShadow working as before (8 caps lines with `autshadow objs` > 0,
+  e.g. 53 objects / 78 pairs; 112 worker abort/miss rows), 0 access violations, 0 script errors.
