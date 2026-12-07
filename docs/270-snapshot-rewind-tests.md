@@ -2798,6 +2798,22 @@ been in Bin since 07-21, and the first run without the dialog was 11-07 01:37. W
   `untilMenuSettled`. cycle.ts uses the same wait after 5 s. Menu repros then pass on such a PC with nothing changed in them.
   `rewind-clouded-multi-1207c` is the 1207 queue as it was, to prove it.
 
+Results, 12-07 (test PC):
+
+- Step 0 passed in every 1207c and 1207e job: `main menu after 17-26 s (GameStates.IsInMainMenuState)` against the 330 s
+  timeout before. In the retry run, cycle.ts's wait was 5 s plus 16 s to the main menu, and the whole fresh job took 4.5 min.
+- 1207c then failed at step 4 (`cloudedborn: status left 0 marks`): the `rewind-clouded-1207` package was built without
+  `--on`, so `kCloudedBorn` and `kCloudedVacant` were False in its tuning (read from the package). `rewind-clouded-multi-1207e`
+  uses the same source built with `--on kCloudedBorn,kCloudedVacant` (read back True/True).
+- 1207e passed step 4 (SV: `mark-written lots=12`), then failed in the clouded steps themselves. SV step 7: `hold left 0`. All
+  12 marked lots were vacant homes, and they paged in during Play; every venue was refused (`untagged venue type`,
+  `purchasable venue type`). BP: `hold left 1`, then step 8 (Play in the born game, lot Floodgate Apartments) was not live
+  in 300 s. So `clouded-born-sv/bp` fail on their own on this build, before any rewind. That is clouded work (docs/370).
+- For the rewind check alone: repros `rewind-menu-sv` and `rewind-menu-bp` take the born repros' first four steps (main menu,
+  new game, Play: the shared prefix) and add a job part (in world, one minute of live play, in world and no save running).
+  Queue `rewind-menu-multi-1207` runs them in the 1207 order: SV fresh + prefix + snapshot, BP world switch + prefix (steps
+  1-3) + snapshot, then a rewind to each.
+
 The first window after a load is its own sample (-9% to +18% off the rewinds that follow it). So a measured window in a
 rewind group is a rewound one (`rewindFirst`).
 
