@@ -2904,7 +2904,7 @@ Results, 12-07 (test PC):
   (snapshot 13.9 s). SV world switch + prefix steps 1-3 + snapshot 3.3 min. The BP and SV rewinds took 3.9 s and 3.6 s;
   each job took 1.1 min. The queue line: "2 of 2 planned jobs started from a rewind (3.8 s each)". All files restored after.
   So menu-prefix groups with two snapshots work on this build, as long as no group's world is the second new game of its
-  world in one process. Until 1207e passes, queues put a world's fresh new game first.
+  world in one process. Until 1207e passes, queues put a world's fresh new game first. (1207f lifts this with picker3.)
 - `rewind-menu-multi-1207e` (SV first, 7f566646, picker3): 3 of 4 PASS, but the failing order was not run.
   `sv-menu-multi-1` took its snapshot (14.4 s), and 24 s later the game crashed: AV at `TS3W+0x711A9C` reading 0x8 (Apex
   crash report), the known EA find-good-location crash on a deleted object id (docs/67 §41, `[EaCrashFixes]
@@ -2915,6 +2915,13 @@ Results, 12-07 (test PC):
   between snapshot and rewind works [verified]. Picker3 on a second new Bridgeport game stays unchecked.
   `rewind-menu-multi-1207f` is 1207e with `EaCrashFixes.FglStaleObject=1` on every job (job `ini` key; it removes only
   that crash).
+- `rewind-menu-multi-1207f` (12-07, b6a79c84, picker3, FglStaleObject on): 4 of 4 PASS, and the failing order ran.
+  `sv-menu-multi-1` took its snapshot and passed (4.7 min); no crash this time (one run: it does not show the ini fix
+  works, the 1207e crash was one event). `bp-menu-multi-1` was a world switch in the same process, so the second new
+  Bridgeport game: picker3 chose Angelista at "Air Spray - 2br, 2ba" (`selectable_sim` true), live 11 s after Play,
+  snapshot 15.1 s, PASS (3.1 min). Before picker3 this job hung 300 s in 1207, 1207c and 1207d [verified].
+  `sv-menu-multi-2` and `bp-menu-multi-2` rewound to their world's snapshot (5.0 s each) and passed (1.1 and 1.2 min).
+  Picker3 is PR #1014 against main (the agent change only).
 
 The first window after a load is its own sample (-9% to +18% off the rewinds that follow it). So a measured window in a
 rewind group is a rewound one (`rewindFirst`).
