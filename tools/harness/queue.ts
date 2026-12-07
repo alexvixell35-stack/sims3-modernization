@@ -1,5 +1,8 @@
 // Unattended game-test queue: runs a list of jobs back to back, one game start per job, and records one result row each.
 //   node tools/harness/queue.ts tools/harness/queues/<name>.json [--from <job id>] [--only id,id] [--dry-run] [--no-smoke] [--stop-on-fail]
+//     [--skip-passed]: a job with a PASS row today in this queue on the same harness build, asi and Bin Apex sha, save, content, ini,
+//     fixes and run is not run again; its row is N/A and names that PASS (docs/270 §51; a -flake rerun's PASS does not count). A job
+//     the job before kept its game for (rewind group, reuse) runs anyway: only its end path may close that game.
 //   node tools/harness/queue.ts --self-check          queue parsing, ini merge, verdict and usage parsing, content stash round trip, no game
 //   node tools/harness/queue.ts --restore-content     put CC/Store packages (and ts3native + ts3fixes of an "ourMods": false job) back from the stash manifest of an unfinished run
 // Queue file: a JSON list of jobs (or { "jobs": [...] }):
@@ -362,7 +365,7 @@ import { community, defaultSpec as vanillaSpec, install as vanillaInstall, mfile
 import { inventory as modInventory, modClash, MOD_SET_RE, scriptAsmLine } from '../mod-set.ts';
 
 const { values, positionals } = parseArgs({ allowPositionals: true, options: {
-  'dry-run': { type: 'boolean' }, 'no-preflight': { type: 'boolean' }, 'no-publish': { type: 'boolean' }, from: { type: 'string' }, only: { type: 'string' }, 'self-check': { type: 'boolean' }, 'restore-content': { type: 'boolean' }, 'no-smoke': { type: 'boolean' }, 'stop-on-fail': { type: 'boolean' }, 'close-spotify': { type: 'boolean' }, port: { type: 'string', default: '47891' },
+  'dry-run': { type: 'boolean' }, 'skip-passed': { type: 'boolean' }, 'no-preflight': { type: 'boolean' }, 'no-publish': { type: 'boolean' }, from: { type: 'string' }, only: { type: 'string' }, 'self-check': { type: 'boolean' }, 'restore-content': { type: 'boolean' }, 'no-smoke': { type: 'boolean' }, 'stop-on-fail': { type: 'boolean' }, 'close-spotify': { type: 'boolean' }, port: { type: 'string', default: '47891' },
 } });
 const ROOT = resolve(import.meta.dirname, '..', '..');
 const H = (f: string) => join(ROOT, 'tools', 'harness', f);
@@ -1574,6 +1577,10 @@ export function worldInstalled(f: string, user: string, gameRoot: string): boole
   if (shipped(gameRoot)) return true;
   try { return readdirSync(gameRoot, { withFileTypes: true }).some(e => e.isDirectory() && shipped(join(gameRoot, e.name))); } catch { return false; }
 }
+// --skip-passed: today's PASS row of this job on identical inputs (the row fields that name them), or null
+const SAME_EXACT = ['build', 'asiSha', 'apexAsi', 'save', 'content'], SAME_JSON = ['ini', 'fixes', 'run', 'gameArgs', 'defaultIni'];
+export const samePass = (earlier: any[], row: any): any => earlier.find(r => r.pass && !r.flake && r.job === row.job && SAME_EXACT.every(k => r[k] === row[k])
+  && SAME_JSON.every(k => JSON.stringify(r[k] ?? null) === JSON.stringify(row[k] ?? null))) ?? null;
 export const naRow = (row: { pass?: boolean; crashed?: boolean; timedOut?: boolean; error?: string | null; selfCheckFail?: string; verdict: string[] }): boolean =>
   !row.pass && !row.crashed && !row.timedOut && !row.error && !row.selfCheckFail && row.verdict.some(l => /^N\/A: /.test(l)) && !row.verdict.some(isFail);
 // a verdict line in the children's own format: "FAIL: why" (repro.ts, profile-world.ts, cycle.ts) or "<id>: FAIL" (repro.ts, save-matrix.ts);
@@ -1922,6 +1929,12 @@ if (values['self-check']) {
   assert.ok(['noProf', 'noSamplers', 'noFrames'].every(k => (rewindGameProfile(rgp, 'x', 'on') as any)[k] === true), 'no Frida session of its own in a rewound game');
   const rgj = (g: object, extra: object = {}) => [{ id: 'rg', asi: 'tested', save: 'Baseline-BP-Spring', ini: { 'Rewind.Park': 1, 'Rewind.Offline': 1 }, run: { rewindGames: { n: 3, profile: { minutes: 2, seed: 1 }, ab: 'routefaillog', ...g } }, ...extra }];
   assert.equal(parseQueue(rgj({}))[0].run.rewindGames!.n, 3);
+  // --skip-passed: only a PASS on identical inputs counts (not a -flake rerun's, not another build, ini or run)
+  { const r0 = { job: 'a', pass: true, time: '2026-12-07T10:00:00Z', build: 'b1', asiSha: 's', apexAsi: 'x', save: 'S', content: 'as-is', ini: { 'A.b': 1 }, fixes: null, run: { profile: { minutes: 2 } }, gameArgs: [], defaultIni: null };
+    const { pass: _p, time: _t, ...cur } = r0;
+    assert.equal(samePass([r0], cur), r0); assert.equal(samePass([{ ...r0, pass: false }], cur), null); assert.equal(samePass([{ ...r0, flake: 'flaky' }], cur), null);
+    assert.equal(samePass([r0], { ...cur, build: 'b2' }), null); assert.equal(samePass([r0], { ...cur, ini: { 'A.b': 2 } }), null); assert.equal(samePass([r0], { ...cur, run: { profile: { minutes: 3 } } }), null);
+    assert.equal(samePass([r0], { ...cur, job: 'b' }), null); assert.ok(naRow({ verdict: ['N/A: passed at 10:00 today on the same build (--skip-passed)'] })); }
   // docs/270 §50 repeat: ABBA ids and arms, seeds, the first copy rewinds; refusals
   { const rp = (r: object, p: object = { minutes: 2, seed: 7 }) => parseQueue([{ id: 'ab', asi: 'tested', save: 'Baseline-BP-Spring', run: { profile: p }, repeat: r }]);
     const x = rp({ n: 4, ab: 'gohome' });
@@ -4064,6 +4077,13 @@ for (const [n, j] of jobs.entries()) {
   const row: any = { time: t0, apexAsi: binApex(), ...machineField(machineTag()), queue: queueName, build, job: j.id, base: rowBase(j), note: j.note ?? null, asi: j.asi, asiSha: sha(asiPath(j)), ini: rowIni(j), fixes: j.fixes ?? null,
     save: s, content: j.content ?? 'as-is', contentMoved: 0, run: j.run, gameArgs: j.gameArgs ?? [], defaultIni: j.defaultIni ?? null, s3ppIni: j.s3ppIni ?? null, s3ssToml: j.s3ssToml ?? null, dxvkConf: j.dxvkConf ?? null, profileTag: j.run.profile ? profileTag(j) : null, exitCode: null, verdict: [], pass: false, crashed: false, crash: null, timedOut: false, memory: {}, counters: {}, error: null };
   log(`${j.id}: Bin ApexRadiance.asi ${row.apexAsi}`);
+  const passed = values['skip-passed'] && !sess ? samePass(earlier, row) : null; // a game the job before kept for this one: the job runs (its end path closes it)
+  if (passed) {
+    row.verdict = [`N/A: passed at ${String(passed.time).slice(11, 16)} today on the same build, asi, Apex, save, content, ini, fixes and run (--skip-passed)`]; row.end = t0; row.minutes = 0; row.na = naRow(row); row.skippedFor = passed.time;
+    appendFileSync(jsonl, JSON.stringify(row) + '\n');
+    appendFileSync(md, `| ${j.id} | ${t0.slice(11, 16)} (${pht(t0)}) | 0 | **N/A** | ${row.verdict[0].replace(/\|/g, '/')} | - | - | - | - |${machineCols(machineTag()).cell(MACHINE)}\n`);
+    log(`${j.id}: ${row.verdict[0]}`); clearJob(); continue;
+  }
   const pin = pinConfig(j.pin, process.env, undefined, isTimingJob(j)), machineFile = join(OUT, `${queueName}-${date}-${j.id}-${t0.slice(11, 16).replace(':', '')}-machine.jsonl`);
   const sweepFile = machineFile.replace(/-machine\.jsonl$/, '-sweep.json');
   process.env.TS3_SWEEP_ON = pin?.sweep ? '1' : '0'; // machine-load.ts in children (profile-world.ts): rule figures from the apps on the game CPUs

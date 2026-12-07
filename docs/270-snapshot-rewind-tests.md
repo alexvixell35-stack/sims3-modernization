@@ -2756,6 +2756,12 @@ attempts, with the start state held equal.
 - Not for crashes or hangs: their game process is gone or untrusted, and the existing relaunch rules (known causes, deadlock
   retry) stay.
 
+`--skip-passed` (queue.ts option, off by default) is the other half, a test-result cache. When a queue runs again the same day,
+it skips a job that already has a PASS row on identical inputs. Identical means the same harness build, asi and Bin Apex sha,
+save, content, ini, fixes, run, game args and default ini (`samePass`). The skipped row is N/A and names that PASS. A -flake
+rerun's PASS does not count. A job runs anyway when the job before kept its game for it (rewind group, reuse), because only a
+job's end path may close a game.
+
 `tools/harness/flake-report.ts` gives the history behind it, from the committed queue results. It counts jobs that both passed
 and failed on one build (a section's `build <hash>`), with the first non-PASS row's cause class, and rewindRetry triage rows.
 On 12-07: 3739 rows and 3502 job+build keys; 198 keys ran 2+ times on one build and 58 of those flipped. By cause: repro step
