@@ -2555,6 +2555,15 @@ How it differs from the plan above [verified, source]:
   requires that a block of the snapshot's write-watch set still has it. Toy proof: `C_HOLE_WW` (1 MB with write watch), then
   `C_HOLE_GUARD` (same extent) or `C_HOLE_GUARD2` (512 KB), a guard page first. Without the skip both refuse with the game's
   message; without the write-watch check the same-extent case frees nothing and refuses.
+- **Full queue, run 10 (23:23 UTC):** one-world job PASS (13.1 min, the write-watch fix in). Two-world job CRASH: rewinds a fine,
+  rewind b verified by the tool (memory hash equal, 5 threads back, 1 thread set late), then TS3W crashed seconds later:
+  access violation reading 10 at TS3W+0x4957, in a 32-byte copy loop (`mov ebx,[edx+10h]`), eax 0, edx 0, ecx in ntdll, on
+  TS3W's time-critical thread (priority 15, start TS3W+0xB00170, 24 KB stack, buffers of 0x400: likely the audio mixer). The
+  stores at +0x4943..+0x4954 just before would have faulted with eax 0, so the thread came to +0x4957 with that context
+  rather than running into it. The first guess was the late set (a Sleep's return dropping eax, ecx and edx), but the toy
+  disproved it: a thread spinning on a pointer in edx at the snapshot, late-set from a Sleep, came back with edx intact.
+  Not explained yet. The tool now notes each late-set thread (tid, start, eip, esp, eax, edx), and the job rows keep the
+  tool's notes, so the next case shows which path the crashing thread took.
 - **Run 4 (14:35 UTC, CRASH, tool):** with kept threads, snapshots a and b passed (14.1 s, 13.3 s). The rewind to a applied, and the
   probe's re-attach crashed the game: AV in `ntdll!RtlpFreeHeap` < `RtlFreeHeap` < `LdrpHandleTlsData` < `LdrpDoPostSnapWork` <
   `LdrLoadDll`, on the thread that loads the probe agent (cdb, Apex crash dump). A DLL of that load (the agent or one it needs:

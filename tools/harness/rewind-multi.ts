@@ -118,7 +118,7 @@ async function main() {
     const now = op.code === 3 ? {} : await point();
     if (c === 'snapshot') at[p] = now;
     const why = judge(step, op, now, at, tol);
-    appendFileSync(file, JSON.stringify({ utc: new Date().toISOString(), step, code: op.code, ms: op.ms, why: op.why, before, now, stats: op.row?.stats ?? {} }) + '\n');
+    appendFileSync(file, JSON.stringify({ utc: new Date().toISOString(), step, code: op.code, ms: op.ms, why: op.why, before, now, stats: op.row?.stats ?? {}, notes: op.row?.notes ?? [] }) + '\n');
     say(`${step}: code ${op.code} in ${op.ms} ms, ${before.world} ${before.clock} -> ${now.world} ${now.clock}${c === 'rewind' ? ` (snapshot ${p}: ${at[p]?.world} ${at[p]?.clock})` : ''}; stats ${JSON.stringify(op.row?.stats ?? {})}`);
     ended = op.code === 3;
     if (why) { bad.push(`${step}: ${why}`); break; }

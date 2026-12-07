@@ -2623,6 +2623,8 @@ static Result rewind(Sess& S, bool planOnly, uint32_t runTicks = 0) {
     WOW64_CONTEXT c = o->ctx, got{};
     got.ContextFlags = WOW64_CONTEXT_CONTROL;
     if (o->kernel) c.Eip = o->stub;
+    // named, so a crash after the rewind can be matched to a thread (two-world queue run 10, 12-06: unexplained, eip mid-copy)
+    r.notes.push_back(fmt("thread %lu (start %08lx) late: eip %08lx esp %08lx eax %08lx edx %08lx (%s)", o->tid, o->start, c.Eip, c.Esp, c.Eax, c.Edx, o->kernel ? "stub" : "running"));
     if (!Wow64SetThreadContext(th->h, &c) || !Wow64GetThreadContext(th->h, &got) || got.Eip != c.Eip || got.Esp != c.Esp) { dirty(S, r, fmt("cannot set the context of sleeping thread %lu", o->tid)); return r; }
   }
   for (auto& [o, th] : pl.alert) {  // realert(): the memory restore wrote the snapshot's WOW64 state back: the stub context again
