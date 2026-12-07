@@ -1,6 +1,7 @@
 # 712: load hitch leads from the docs/698 census (ImageSha, unnamed callers, ActiveTopic depth)
 
-Status: built from code, default off, **not yet run in game**. The native parts are built by CI (MSVC) only; no local
+Status: built, default off. Game check s2470 (off) / s2471 (on), CI ts3native run 47723994925: same verdict, hash moved to
+the worker, no hitch gain measurable in that setup (§1.1). The native parts are built by CI (MSVC) only; no local
 native build. The census branch (docs/698, PR #1005) measured the three leads; this doc answers them.
 
 ## 1. `imageshaasync`: the module content hash on a ts3native worker
@@ -36,6 +37,22 @@ waited; docs/712)` gives the time.
 
 **Proof plan.** A go-live soak, off then on: the `ImageSha` stall-watch lines and their ms (off) against none, plus
 8132 = 1 and the same `accepted set` line (on). This needs the CI ts3native with `ImageShaAsync`. It has not run.
+
+### 1.1 Game check s2470 / s2471 (2026-12-07, Isla Paradiso, one load each, same packages and ini, Caller=3)
+
+- **Same verdict in both arms:** 7 modules hashed, 0 unknown, `accepted set 1 (by content)`, and the same G-M4/G-M5 lines.
+- **On arm:** the hash moved to the worker. Counters: 8130 queued 1, 8131 waited 1, 8132 async done 1, 8133 gave up 0,
+  8135 no native 0. The log has `module hashes on the ts3native worker took 9018 ms (1 sweeps waited)`. The worker runs at
+  below-normal priority during the load, so AutShadow starts about 9 s later than before.
+- **No measurable hitch change in this setup.** Neither arm has a stall-watch sample in `bcrypt` or `ImageSha`: the first
+  sweep runs in `AutShadowWorldLoad`, under the load frames. Hitch frames: off 23 frames / 37.9 s, on 24 / 39.1 s. Both are
+  dominated by load frames (1.4-9.7 s), and the frame lists match within noise.
+- **Where the gain would be:** the census's 1.2 s live-mode `ImageSha` hitches are runs whose first sweep falls in live
+  mode (`Ready`). There the switch takes the hash off the frame. That case has not been reproduced yet.
+- **Caller=3 works:** for example, `caller of System.Reflection.Assembly.GetTypes: InitializerType.Invoke < Action.DoInit
+  < Sims3.Gameplay.Utilities.Initializers.Initialize`, and `caller of ScriptCore.Route.Route_GetOption:
+  RouteBackoffHook.PlanBackoffBody < ...`.
+- **Script errors:** one ScriptError file was written in each arm.
 
 Offline checks: native selftest (`autshadow-test.h`: two images hashed in parallel equal `ImageSha`, a bad image fails on
 the worker, a short array is refused, the worker exits; CI runs it), `tools/selftest/autshadow` (`ShaWait`).
