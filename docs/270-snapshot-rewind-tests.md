@@ -2744,7 +2744,8 @@ Queue `rewind-paired-1207`: bp-aa (6 copies) and bp-gohere (8 copies, ABBA on `g
 
 ### 50.1 Calibration: fresh and rewound windows (2026-12-07, queue `rewind-calib-1207`, 11 of 11 PASS)
 
-Setup: Bridgeport, 4-min profile windows, seed 12345, samplers off. There were three groups, each a fresh load (`f`) and two
+Setup: Bridgeport, 4-min profile windows, seed 12345. The stack samplers were on (the job was copied from a stack job), so the
+rows are timing-invalid: the numbers compare within this run only. `rewind-calib-1207b` repeats it as timing jobs. There were three groups, each a fresh load (`f`) and two
 rewinds to its snapshot (`r`, snapshot age 5 and 11 min). Two fresh loads without the rewind ini and snapshot (`x`) ran between
 the groups. Sim ms/s (`all` arm, arm-ms.ts):
 
