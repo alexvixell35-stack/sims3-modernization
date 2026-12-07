@@ -2776,14 +2776,18 @@ Cause: S3SS (`Bin/Sims3SettingsSetter.asi`) runs its `StartupWarningDialogFix` w
 created (the asi's own option text, and S3SS_LOG.txt `Successfully installed (hideDialogue)`). Without that option the fix only
 makes the dialog visible (the Windows 11 25H2 black-screen guard). Fixes:
 
-- cycle.ts reads S3SS.toml and Bin: with S3SS present and Hide Dialogue on, the menu wait is 20 s, then EA's own menu-ready state
-  (`untilMenuSettled`: no world shutdown, no pending state). That saves about 4.5 min per fresh start on that PC. MonoJit Mode=2
+- cycle.ts reads S3SS.toml and Bin: with S3SS present and Hide Dialogue on, the menu wait is 5 s, then EA's main-menu state
+  (`untilMainMenu`, below). That saves about 4.5 min per fresh start on that PC. MonoJit Mode=2
   (the menu comes 110-150+ s late) or a Mode that does not parse keeps the 300 s. `TS3_MENU_DIALOG_WAIT_S` overrides both
   (load-split.ts `s3ssHidesDialog`, `monoJitMode`, self-check).
 - The clouded menu repros wait for the dialog in step 0 (`until auto_dialog title`, 330 s), so on that PC they failed there:
   `rewind-clouded-multi-1207` sv and bp, 12-07. `rewind-clouded-multi-1207b` sets the job key
   `s3ssToml: {"patches.StartupWarningDialogFix.'Hide Dialogue'": false}` on every job. The fix stays on, the dialog shows, and the
   file is put back after each job. s3ssToml now takes a quoted last key.
+- General fix (aecaa50d): with S3SS hiding the dialog, repro.ts treats a step before the first load that waits for a dialog
+  (`until auto_dialog`) as a wait for EA's main menu: `untilMainMenu` polls `GameStates.IsInMainMenuState`, then runs
+  `untilMenuSettled`. cycle.ts uses the same wait after 5 s. Menu repros then pass on such a PC with nothing changed in them.
+  `rewind-clouded-multi-1207c` is the 1207 queue as it was, to prove it.
 
 The first window after a load is its own sample (-9% to +18% off the rewinds that follow it). So a measured window in a
 rewind group is a rewound one (`rewindFirst`).
