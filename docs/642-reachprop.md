@@ -100,6 +100,12 @@ stays outside git (it quotes EA names).
   extinguish plans, RemoveFire's tile loop, ReactToFire's two plans, RouteCloseToFire) stays in the tile's room; s2702
   showed fireclip giving up there ("no place in reach", 2 of 3 cases). Run s2420: see the PR for the verdict.
 - reachdoor (reachuse / viewlenient / socialreach) and reachprop (come and see): built from code, not yet run in game.
+- Fire doorway path (`from a doorway`): s2424/s2426 (2x2 room): fireclip through ReachAssist 1, its near walk found a
+  normal place in the room (from a doorway 0). s2502 (post/reachplay-1206, repro `reachplay-siblings`: the fire in a
+  one-tile closet, its only free places outside the door, the tile beyond the door burning): off arm no case (4 fires put
+  out by Sims normally: once the tile beyond the door is out, EA's second plan with the tile ignored reaches the closet);
+  the on arms stopped at a dialog that locked the speed. Not proven. Lead: a blocker that stays (furniture on the tile
+  beyond the door instead of fire), so EA's second plan keeps failing.
 - `ReachPropCheck run|result` (agent reflect_call): the rules with controls, the counters.
 
 Counters [8040-8059]: doors counted as openings / would / exempt / near plans to doorway or ring places / of them doorway /
