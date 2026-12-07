@@ -1,0 +1,153 @@
+# 924. Wish engine modernization: how wishes are made, and a plan to fix the root
+
+2026-12-07. Plan, from the decompiled game code (patch 1.67) and docs/619, docs/623, docs/654, docs/923. Step 1 (the
+census, §4) is built, NOT RUN (queue `wish-census-1207`). Nothing else is built. Claim marks: **[verified]** = read in the
+decompiled code; **[measured]** = seen in a run; **[inferred]** = our reading, not checked yet. Line numbers are those of
+an ILSpy export of `DreamsAndPromisesManager` ("M") in `Sims3GameplaySystems`.
+
+docs/923 fixes single wishes, and docs/619 / docs/623 fix single engine bugs. This doc is about the shape of the engine:
+why wishes feel random and out of context, and how to rebuild that part the way other subsystems were rebuilt here
+(census, then a shadow path beside EA's, then a live path behind a switch, then an A/B).
+
+## 1. How EA makes a wish
+
+1. **Trees.** Each Sim gets every tree its species and install allow. A tree is a graph of node instances; each points at
+   a primitive (the wish: its trigger event, check function, completion function). Roots and most logic nodes are hidden.
+2. **One listener per node [verified].** Each active node registers its own `EventTracker` listener for its trigger
+   (`ActiveDreamNode.ActivateListener`). A household Sim holds 1000-3000 of them [measured, docs/654 §2].
+3. **A completion rolls alone [verified, M 1403-1450, 1050-1085].** When a node completes (its trigger event fired and
+   its completion function said yes), `ScoreChildren` makes a node for each child, throws away one that is already active
+   (`IsNodeAlreadyActive`) before its check runs, runs the check, and weighs the visible ones. `SelectDreamsToDisplay` then
+   makes one weighted pick per completed event. Unpicked children without children are removed; unpicked ones with
+   children stay as hidden listeners.
+4. **The panel shows the oldest three [verified, M 1582-1609].** Candidates go into `mDreamNodes`, sorted by
+   `SortDisplayedDreams` (`b.TimeActive.CompareTo(a.TimeActive)`: the longest-active first), and the first three are
+   displayed. A wish born now waits until an older one leaves the panel (completed, promised, dismissed, or purged at its
+   `DisplayTime`), so it often shows hours after the moment that made it. Fit plays no part in which three show.
+5. **The purge keeps the listener [verified, M 926-935].** A wish older than its `DisplayTime` (6 h by default) leaves
+   the panel and `mDreamNodes`, but not `mActiveNodes`: it keeps listening. With the default `SatisfactionTime` 0 it never
+   times out. If its event happens days later, it completes unseen and its children are rolled.
+6. **Repeats.** The only dedup is per node instance (`IsNodeAlreadyActive`) and per equivalent wish on the same Sim
+   (`NodeIsAlreadyDisplayed`). The same primitive in another tree, or for another Sim of the household, passes.
+
+## 2. The root causes
+
+| # | Root cause | What the player sees, or what it costs |
+|---|---|---|
+| R1 | A listener per node, owned by the node, for the node's whole life | A whole class of leaks: `dreamrootorphan`, `blogorphan`, `dnpdisposelistener` (docs/545, on), the 1180 orphan listeners of docs/654 §2 (cause not found). A node that left its manager can still fire. |
+| R2 | Hidden nodes never die: a purged wish keeps its listener, and so do the shadow nodes of docs/619 finding 10 | Wishes that come out of nowhere: a silent completion days later rolls children. The hidden copy also blocks the same wish from being offered again (`IsNodeAlreadyActive`). |
+| R3 | Each completion decides alone, with no view of the Sim's other wishes | No budget: every tree's morning node rolls at `kSimWokeUp`. The panel shows the oldest candidates, so a new wish waits hours behind them and shows after its moment has passed. |
+| R4 | No memory across trees, or across the Sims of a household | The same wish again from another tree, or for each Sim of the house. |
+| R5 | Scoring and selection run inside whatever event completed the node | An exception surfaces in the event's sender (`dnpupdateguard`, docs/623). The cost lands in an unrelated frame. |
+| R6 | Content bugs are found one at a time | docs/923 found seven by hand. Three of its patterns can be searched for mechanically (§3 M6). |
+
+Wish work is about 0.3% of managed samples (docs/73, docs/619 (b)). This plan is about behaviour, memory and leaks, not
+speed.
+
+## 3. Target shape
+
+What stays EA's: the trees and primitives (the content), the check and completion functions, the panel and promise UI,
+rewards, lifetime wishes, and saves. Each step below has its own default-off switch. A step that changes which wishes
+a household Sim sees gets a switch name ending in `hh` (household rule).
+
+- **M1, manager-owned dispatch (R1).** One listener per (manager, event type). On the event, the manager calls its own
+  active nodes for that event from an index. A node that is not in its manager cannot fire, so orphans are gone by
+  construction, and a Sim goes from thousands of listeners to tens. Listeners are not saved, so this is save-safe.
+  Third-party nodes (`IsSatisfiableByThirdParty`, owner key 0, docs/580 §17) go into one shared index per event.
+  Parity: with M1 on, the nodes called for an event are EA's held nodes for it, in the order they were added.
+- **M2, node lifecycle (R2).** A wish purged from the panel without being promised retires (listener and node removed)
+  unless it has children. A hidden node with children stays: that is a chain EA meant. docs/619 finding 10's shadow nodes
+  get the same rule. Changes visible wishes: `hh` switch.
+- **M3, the wish slate (R3), the root fix for generation.** Completions add their scored children to a per-Sim slate
+  instead of each rolling alone. The slate is picked once per window, with a view of the whole panel and of the Sim's
+  history (M4), and a fresh pick can take a panel slot from a stale one instead of queueing behind it. EA's weights, `null_dream` siblings and checks stay the base. With every rule off, a slate of one
+  completion picks exactly as EA does (the parity test). Changes visible wishes: `hh` switch.
+- **M4, wish history (R4).** Per Sim and per household: offered, shown, dismissed, completed, by primitive and subject,
+  in wish days. M3 reads it; mods read it instead of keeping their own memories. Log-only first.
+- **M5, off the event stack (R5).** Scoring and selection move to the manager's own update. EA already queues the manager
+  (`sNeedToUpdateList`) but drains the queue inside `EventTracker.SendEvent`. Timing changes, so this step comes last.
+- **M6, tree audit (R6).** An offline tool that reads the installed game's trees and primitives and the decompiled
+  function bodies on the machine that runs it, and lists candidates by pattern:
+  - trigger events that no code sends (`kGaveFashionAdvice`, docs/923 §5);
+  - a check function that tests the wish's subject while its completion function does not (golf, docs/923 §6);
+  - nodes no Sim can ever be offered (weight 0 for every Sim, zero-check with weight 0);
+  - mood ranges that can never score (min = max = 0 with only negative mood flavors);
+  - visible nodes on primitives the game never shows.
+
+  Each candidate is still checked by hand before it becomes a switch (docs/923 pattern). Only the tool, ids and names
+  are committed: no game data.
+
+- **M7, compiled trees (§5).** At load, EA's trees are compiled once into a runtime graph: one wish identity across
+  trees, shared trigger subscriptions, glue nodes folded into edges, subjects made on demand, timers on one per-Sim
+  scheduler. The tree files stay as they are, and mods that add or replace trees keep working: they are compiled too.
+
+What stays out: taste. Personality weights, variety windows and appetite belong to wish mods. Modernization ships
+EA-parity defaults, plus M4 and M3's rule seam for mods to plug into.
+
+## 4. Order and gates
+
+| Step | What | Gate to the next step |
+|---|---|---|
+| 0 | Census (built): orphans by primitive and cause, nodes per manager (`leak_census` `events.dream_listeners`) | Orphan causes split into "twin held" (duplicates, re-made nodes) and "no twin" (left without listener) |
+| 1 | M6 audit tool (offline, no game), with the §5 counts and a parameter-aware subtree compare | Candidate list; each verified finding goes to docs/923 as its own switch |
+| 2 | M1 shadow: the index is built beside EA's listeners; per event, compare the nodes EA called with the nodes the index would call | Every difference has a cause (an orphan, a duplicate); 0 unexplained |
+| 3 | M1 live, switch default off | In-load A/B on/off: same wishes offered and completed (counters); listener count drops |
+| 4 | M4 history, log only | A day of play: offered / shown / dismissed / completed per Sim |
+| 5 | M2 live, `hh` switch | Census: purged nodes retire; no chain lost (hidden nodes with children kept) |
+| 6 | M3 shadow: the slate pick is computed and logged next to EA's pick | Agreement rate, and the top disagreements with reasons |
+| 7 | M3 live, `hh` switch, default off | Player-visible: the owner's call |
+| 8 | M5 | A/B on timing and errors |
+| 9 | M7, one item at a time (identity, shared triggers, glue, timers, subjects, shared sub-chains); each with a shadow compare of the nodes made and the wishes offered | Same offers as EA with its rules off; fewer nodes and listeners (census) |
+
+## 5. Tree structure: what the data shows, and how to handle it at the root
+
+Counted on a parse of EA's 492 tree resources and `DreamsAndPromisesNodes` (patch 1.67, all packs) [measured, offline].
+M6 will recount from the installed game.
+
+| Fact | Count | What it does at run time |
+|---|---|---|
+| Nodes | 15,274 in 492 trees: 8,386 visible wishes, 5,836 hidden logic nodes (all with children), 1,052 timers | Each active one is a node object with its own listener (R1) |
+| The same wish in many trees | 1,668 visible primitives. 6,198 of the 8,386 visible nodes (74%) use a primitive that is in 2 or more trees; 3,578 (43%) one in 5 or more. Top: "Learn $skill" 104 trees / 334 nodes, "Improve at $skill" 64 / 387, "Master $skill" 63 / 128, "Buy first $category" 56 / 264, "Join $career" 32 / 249 | `IsNodeAlreadyActive` keys on the tree too, so each tree offers its own copy (R4) |
+| Copied sub-chains | 712 non-root subtrees (same primitives, same shape) appear in more than one place: 2,573 copies | The same chain runs once per copy [inferred: copies may differ in weights or gates; M6 compares parameters] |
+| Wake-up triggers | 368 hidden `kSimWokeUp` nodes in 206 trees | Every morning, each active one completes and rolls its children: the morning flood (R3) |
+| Other shared triggers | Hidden nodes on `kSkillLevelUp` 554, `kCareerDataChanged` 381, `kDnPSynchronizeEvent` 357, `kRelationshipLTRChanged` 211, `kSimHeartbeat` 180 | One listener and one check per node, for the same event |
+| Glue | 357 "Satisfy on Next Heart Beat" nodes | A hidden node whose only job is to pass the decision one step on |
+| Subject fan-out | 895 potential start nodes: `HaveACareerLevelStartFunction` 357, `HaveASkillLevelStartFunction` 302, `LearnSkillStartFunction` 83 | One node per subject the function returns (per skill, career level, known Sim), made up front |
+| Lifetimes | 8,321 of 8,386 visible nodes have `SatisfactionTime` 0 (never time out); 9,429 have `DisplayTime` 6 | Without M2, a purged wish keeps listening for good (R2) |
+| Silence | `null_dream` siblings in 55 of 492 trees (188 nodes) | Volume is only controlled where a tree author remembered |
+| Shape | Depth up to 12 or more under 66 of the 492 roots; up to 30 or more children under one parent | Long chains are EA's intent: they stay |
+
+Handled at the root (M7), with the content untouched:
+
+1. **One wish identity across trees.** A live wish is (primitive, subject, number). When a second tree proposes a wish
+   that is already live, it adds its weight and context to the live one instead of a second node. This is the
+   structural fix for repeats (R4), and it is why M3's slate and M4's history can work per wish, not per tree node.
+2. **Shared triggers.** Hidden nodes that wait for the same event with the same check (the 368 wake-up nodes, the skill
+   and career level nodes) become one subscription per Sim, fanning out to their places in the trees. With M1 this is
+   one listener per (Sim, event).
+3. **Glue folded into edges.** A "Satisfy on Next Heart Beat" node becomes a deferred edge: its children are scored on
+   the Sim's next update (M5), with no node or listener of its own.
+4. **Subjects on demand.** A potential start node keeps its function but makes the node for a subject when an event
+   names that subject (a skill level-up, a career change), not one node per subject up front. Parity needs care: an
+   up-front node also gates whether the wish shows at all. [inferred; Q4 below]
+5. **Timers on one scheduler.** The 1,052 timer nodes become entries in one per-Sim schedule run by the manager's
+   update, instead of one game alarm each (docs/623 fixed their leak; this removes the alarms).
+6. **Shared sub-chains.** Identical subtrees, once M6 shows that their parameters match, are compiled once and
+   referenced from each parent.
+7. **Lifetimes and volume move to the engine.** "Never times out" stays the data's answer for logic nodes. For a
+   visible wish, the engine decides how long it stays (M2) and how many show (M3), instead of 6 h for every wish and
+   `null_dream` in a quarter of the trees.
+
+## 6. Measure first
+
+- **Q1:** what the 654 orphans are (step 0, queued).
+- **Q2:** purged wishes per Sim per day, and how many later complete unseen and roll children. This needs a counter hook
+  on the completion of a node that is not in `mDreamNodes` and not promised [not built].
+- **Q3:** the slate window: one Sim tick, one event burst, or one game hour. Decide from Q2 and the census.
+- **Q4:** per household Sim, active nodes made by potential start functions, by function. Needed before §5 item 4.
+- **Q5:** per Sim, active nodes per (event, check) group, to size §5 item 2.
+
+## Status
+
+- 2026-12-07: plan written; §5 counted offline. Step 0 built in ts3agent (`LcOrphanKey`, log only), repro `wish-census`, queue
+  `wish-census-1207`: NOT RUN.
