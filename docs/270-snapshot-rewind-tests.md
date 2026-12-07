@@ -2636,6 +2636,8 @@ How it differs from the plan above [verified, source]:
 - **Full queue, run 26 (06:11 UTC 12-07): both jobs PASS** (13.2 and 13.7 min); three in a row with all fixes in (24-26).
 - **Full queue, run 27 (06:38 UTC 12-07): both jobs PASS** (13.2 and 13.6 min); four in a row (24-27).
 - **Full queue, run 28 (07:05 UTC 12-07): both jobs PASS** (13.2 and 13.5 min); five in a row (24-28).
+- **Full queue, run 29 (07:32 UTC 12-07): both jobs PASS** (13.3 and 13.5 min); six in a row (24-29). Snapshots in runs
+  24-28 took 3 or 21 freeze tries; a 21-try one costs ~0.5 s (14.5 against 13.9 s); one with a `brief` wait 24.5 s.
 - **Run 4 (14:35 UTC, CRASH, tool):** with kept threads, snapshots a and b passed (14.1 s, 13.3 s). The rewind to a applied, and the
   probe's re-attach crashed the game: AV in `ntdll!RtlpFreeHeap` < `RtlFreeHeap` < `LdrpHandleTlsData` < `LdrpDoPostSnapWork` <
   `LdrLoadDll`, on the thread that loads the probe agent (cdb, Apex crash dump). A DLL of that load (the agent or one it needs:
