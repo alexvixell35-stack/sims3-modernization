@@ -2491,8 +2491,24 @@ Status 12-07 (after the §49.6 runs and §50.1):
     switched worlds (PASS, 3.9 and 2.1 min), and no rewind ran. Fixed in 31677931: a failed menu prefix keeps the game when
     the tool holds the next job's snapshot, whose rewind replaces the stuck state. `rewind-slots3-1207b` runs the check
     again with that and with the picker fix of 33bf3d21.
-  - Open: rewinds to slots 2 and 3 after an eviction. Whether a higher `rewindMaxKeptMB` is safe depends on where the bridge
-    server keeps those objects (video memory or the server's RAM): not measured.
+  Result, `rewind-slots3-1207b` (31677931, same picker agent; 5 of 6 PASS, 0 crashes) [verified, queue rows]:
+  - Snapshots 14.2, 14.0 and 13.8 s; the bridge let slot 1 go at the third as before, and the BP rewind was refused in 2 s.
+    The BP world switch hung (§50.1); the queue kept the game (31677931), as planned.
+  - The rewind to slot 2 (SV) was refused before any change: 3 sound threads made before the SV snapshot had exited
+    (2 starting at `dsound.dll+42f60`, 1 at `dsound.dll+5cc20` called from `audioses.dll`), and 2 ALPC ports were replaced
+    (access 1f0001 at the snapshot, 1f0000 now). The job switched worlds and passed.
+  - The rewind to slot 3 (Riverview) was refused the same way: 1 ALPC port replaced. Fresh switch, PASS.
+  - So "0 of 3 planned jobs started from a rewind, 3 refused, 0 failed". Each refusal took 2-3 s and changed nothing.
+  - Reading [inferred, 4 cases]: a snapshot survives one world switch after it (1207b BP, 1207d SV: both rewound), not two
+    (here SV after Riverview + BP, Riverview after BP + SV). The game's sound (DirectSound over WASAPI) and its ALPC
+    connections are rebuilt by then. A thread cannot be made again (§32) and a replaced ALPC port cannot be put back (§36), so
+    these refusals are final. Not checked: whether the count of switches or the time is what matters.
+  - Memory, sampled every 30 s (bridge server private bytes, whole-GPU memory in use): 1.6 GB and 0.8 GB at the start, then
+    3.8/2.1, 6.2/3.8 and 9.1/5.7 GB after the three snapshots, at most 10.5/6.7 GB later. The eviction freed nothing that
+    shows. So kept objects sit in both the server's RAM and the video memory (8 GB on this laptop): a higher
+    `rewindMaxKeptMB` is not safe here.
+  - For queues: plan at most two worlds per game process (the bridge limit fits two anyway). Order each world's rewinds
+    before a second world switch, as `rewind-menu-multi` does. The tool's quit after this run returned 2; not read.
 - Item 3: Apex draft PR loinyx/Sims3-ApexRadiance#206. Its open points are the same two as item 2.
 - The second new Bridgeport game in one process never went live (§50.1). Not a rewind fault: picker_play chose a household
   whose Sims are all never-selectable, which EA's Play flow cannot activate [verified live]. Fixed in 7f566646; queue
