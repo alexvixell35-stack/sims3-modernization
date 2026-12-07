@@ -232,3 +232,17 @@ Handled at the root (M7), with the content untouched:
   prints its whole `events` section, the last wait is 5 min, and `Fixes.WishEngineCounters` (reflect_call) prints
   5541-5559 after each census and each A/B phase. Step 0 built in ts3agent (`LcOrphanKey`, log only), repro `wish-census`, queue
   `wish-census-1207`: NOT RUN.
+- 2026-12-07: `wish-engine-1207c` ran; the wish engine was stalled, so its wish counts measure nothing.
+  `bp-wishcensus-2` (Baseline-BP-Spring, 15 min ultra): live reads at 20 min showed the 3 wish managers queued in
+  `sNeedToUpdateList` the whole time, the drain flag false, and the active Sim's `mLastUpdateTime` 20861 (load 20874,
+  clock 22613): EA's `Update` never ran (it clears `mFullUpdate` and stamps the time first; `mFullUpdate` stayed true).
+  `EventTracker.mActiveList` held 19817 lists, +55/s, every one the `kMadeMoneyBartending` list (NRaas Overwatch
+  `BarMoonlightingListener` and one other mod's story listener, both catch everything); `kMadeMoneyBartending`
+  ran 552 times in 10 s (event_cost), each with one nested `kHighFamilyFunds` (Overwatch's `ModifyFunds`).
+  EA bug [verified, decompiled 1.67]: `ProcessEvent` pushes the list and pops it with no try/finally; only each
+  listener call is in a try. An exception between the two leaves the list on the stack, and the wish drain and
+  `LifeEventManager` after it are skipped for that event. Which exception escapes, and why the drain stops for every
+  event, is not known yet [inferred link]. The same run's `switch_household` threw TargetInvocationException.
+  On a fresh load of the same save the drain works (W86 check: test manager updated 2x; stack 0), so the stall starts
+  later in play. Built: probe in `EventCost.cs` (always on, rethrows: 5560-5564, `Fixes.EventEscapeReport()`) and
+  `eventstackleak` (default off: pops the lists an escaped dispatch left). Queue `eventstack-1207`: NOT RUN.
