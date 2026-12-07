@@ -110,6 +110,12 @@ namespace Ts3Agent
         // picker_play {name?}: the in-world flow: the household's info panel "approve" (HouseholdSelectApproved) and the Play
         // arrow (OnNavigation Play -> PlayGame single task -> PlayFlowModel.PlayExisting). Default: the first household by name
         // with a home lot, humans and not the active one.
+        // Only a household that is its home lot's Household: PlayExisting(lotId) plays lot.Household and does nothing when that
+        // is null (a household in an apartment's virtual slot, EP9, has the building as its LotHome).
+        // Default pick: only a household with a Sim EA's BinCommon.ActivateSim would select (in the world, not never-selectable).
+        // With none, ActivateSim returns null, ActivateSimScreenMaskedFuncFromHousehold throws, MiniLoad swallows it and the flow
+        // stays in ChosenState: Bridgeport's second new game in a process puts Angelista at Floodgate Apartments with all 4 Sims
+        // never-selectable (docs/270 §50.1, PR #1012).
         static object PickerPlay(Args a)
         {
             PlayFlowController c = Picker();
@@ -117,12 +123,12 @@ namespace Ts3Agent
             Household target = null;
             foreach (Household h in Household.sHouseholdList)
             {
-                if (h == null || h.LotHome == null || h.IsSpecialHousehold || h.IsServiceNpcHousehold || h == Household.ActiveHousehold || h.NumMembers == 0) continue;
-                if (name != null ? !string.Equals(h.Name, name, StringComparison.OrdinalIgnoreCase) : target != null && string.CompareOrdinal(h.Name, target.Name) >= 0) continue;
+                if (h == null || h.LotHome == null || h.LotHome.Household != h || h.IsSpecialHousehold || h.IsServiceNpcHousehold || h == Household.ActiveHousehold || h.NumMembers == 0) continue;
+                if (name != null) { if (!string.Equals(h.Name, name, StringComparison.OrdinalIgnoreCase)) continue; target = h; break; }
+                if (!HasSelectableSim(h) || target != null && string.CompareOrdinal(h.Name, target.Name) >= 0) continue;
                 target = h;
-                if (name != null) break;
             }
-            if (target == null) throw new McpException(name != null ? "no playable household named '" + name + "'" : "no playable household with a home lot");
+            if (target == null) throw new McpException(name != null ? "no playable household named '" + name + "' (it must be its home lot's household, not one in an apartment's virtual slot)" : "no playable household with a home lot");
             UIBinInfo info = Sims3.UI.Responder.Instance.BinModel.GetLotInfo(target.LotHome.LotId);
             if (info == null) throw new McpException("no bin info for lot " + target.LotHome.Name);
             object flow = UseFlow(c, c.InWorldFlow);
@@ -135,8 +141,15 @@ namespace Ts3Agent
             sPickerTarget = target.Name;
             r["household"] = target.Name;
             r["lot"] = target.LotHome.Name;
+            r["selectable_sim"] = HasSelectableSim(target);
             r["note"] = "Play queued as a UI single task: poll picker_state until live and target_active";
             return r;
+        }
+
+        static bool HasSelectableSim(Household h)
+        {
+            foreach (SimDescription sd in h.CurrentMembers.SimDescriptionList) if (sd != null && sd.CreatedSim != null && !sd.IsNeverSelectable) return true;
+            return false;
         }
 
         // picker_bin {name?}: the library flow (ImportFlow): approve a household-only bin entry with humans
