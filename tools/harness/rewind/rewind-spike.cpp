@@ -1853,10 +1853,10 @@ static void planThreads(Sess& S, Result& r, Plan& pl, std::vector<TS>& now) {
     // from its Sleep with esi = its TEB and crashed, twice; the toy's registers come back whole, so the cause is not known)
     if (o.kernel && shortSleep(S, *n) && o.xs.empty()) { pl.late.push_back({&o, th}); continue; }
     std::string where;
-    if (o.kernel && n->kernel) {  // which code waits: start and return sites, so the next run names the owner
+    if (n->kernel) {  // which code waits: start and return sites, so the next run names the owner
       auto views = viewsOf(S.p, regions(S.p));
       auto at = [&](DWORD a) { const View* v = viewAt(views, a); return v && v->type == MEM_IMAGE ? fmt("%s+%lx", baseName(v->file).c_str(), (unsigned long)(a - v->base)) : fmt("%08lx", a); };
-      where = fmt("; start %s, returns to %s (snapshot %s)", at(o.start).c_str(), at(n->sig[6]).c_str(), at(o.sig[6]).c_str());
+      where = fmt("; start %s, returns to %s (snapshot %s)", at(o.start).c_str(), at(n->sig[6]).c_str(), at(o.sig[o.kernel ? 6 : 0]).c_str());
     }
     if (o.kernel) pl.catchable.push_back(o.tid);
     pl.retry.push_back(fmt("thread %lu is %s; at the snapshot it was %s%s%s%s", o.tid, describe(*n).c_str(), describe(o).c_str(),

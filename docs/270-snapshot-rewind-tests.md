@@ -2584,6 +2584,13 @@ How it differs from the plan above [verified, source]:
 - **Full queue, run 13 (00:30 UTC 12-07): both jobs PASS** (13.2 and 13.5 min). 2-3 freeze attempts per rewind, every late
   set at a stub.
 - **Full queue, run 14 (00:57 UTC 12-07): both jobs PASS** (13.1 and 13.7 min).
+- **Full queue, run 15 (01:25 UTC 12-07):** one-world PASS (13.2 min). Two-world rewind b refused (code 2, game untouched,
+  41 freeze attempts in 9.5 s): `thread 19740 is in NtWaitForSingleObject; at the snapshot it was running`. Not from the
+  late rule: a running snapshot context and a thread now blocked in a wait has always been retried. The first time in these
+  jobs; a thread that ran at the SV snapshot and stays blocked in Bridgeport. The refusal now names start, return site and
+  snapshot eip for such a thread too, so the next one names its owner. The toy esi now counts each pass (mirrored in
+  memory, so a live esi kept over the snapshot's would fail the check): with the old late rule, a running context late-set
+  from a Sleep still comes back whole (negative control, late 1, regBad 0). The game's lost esi stays unexplained.
 - **Run 4 (14:35 UTC, CRASH, tool):** with kept threads, snapshots a and b passed (14.1 s, 13.3 s). The rewind to a applied, and the
   probe's re-attach crashed the game: AV in `ntdll!RtlpFreeHeap` < `RtlFreeHeap` < `LdrpHandleTlsData` < `LdrpDoPostSnapWork` <
   `LdrLoadDll`, on the thread that loads the probe agent (cdb, Apex crash dump). A DLL of that load (the agent or one it needs:

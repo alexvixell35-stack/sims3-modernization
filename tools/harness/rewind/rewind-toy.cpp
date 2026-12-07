@@ -76,9 +76,11 @@ static DWORD WINAPI regCheck(void*) {  // C_REGCHK
   for (;;) {
     __asm {
       mov ebx, 0x22222222
-      mov esi, 0x55555555
+      mov esi, s.regEsi
       mov edi, 0x66666666
     top:
+      add esi, 1
+      mov s.regEsi, esi
       cmp s.regFlag, 0
       je slp
       mov eax, 0x11111111
@@ -93,7 +95,7 @@ static DWORD WINAPI regCheck(void*) {  // C_REGCHK
       jne bad
       cmp ebx, 0x22222222
       jne bad
-      cmp esi, 0x55555555
+      cmp esi, s.regEsi
       jne bad
       cmp edi, 0x66666666
       jne bad
@@ -110,7 +112,7 @@ static DWORD WINAPI regCheck(void*) {  // C_REGCHK
       call Sleep
       cmp ebx, 0x22222222
       jne bad
-      cmp esi, 0x55555555
+      cmp esi, s.regEsi
       jne bad
       cmp edi, 0x66666666
       jne bad
