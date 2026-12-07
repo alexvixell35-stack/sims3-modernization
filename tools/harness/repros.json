@@ -188921,7 +188921,8 @@
         },
         "waitS": 2,
         "mustMatch": "wishcontent live: ok",
-        "note": "hooks in place (switches off)"
+        "note": "hooks in place (switches off)",
+        "max": 3000
       },
       {
         "cmd": "game_state",
@@ -188938,7 +188939,8 @@
         },
         "waitS": 2,
         "mustMatch": "wishlikingempty check \\(switch off\\).*: score 0\\).*verdict: BROKEN",
-        "note": "off: EA's empty list scores 0"
+        "note": "off: EA's empty list scores 0",
+        "max": 3000
       },
       {
         "cmd": "patches",
@@ -188970,7 +188972,8 @@
         },
         "waitS": 2,
         "mustMatch": "wishlikingempty check \\(switch on\\).*verdict: FIXED",
-        "note": "on: the liking score"
+        "note": "on: the liking score",
+        "max": 3000
       },
       {
         "cmd": "reflect_call",
@@ -188981,7 +188984,8 @@
           ]
         },
         "waitS": 2,
-        "note": "counters after play"
+        "note": "counters after play",
+        "max": 3000
       },
       {
         "cmd": "reflect_call",
@@ -188993,7 +188997,8 @@
         },
         "waitS": 2,
         "mustMatch": "wishcontent live: ok",
-        "note": "hooks in place and counters (switches on)"
+        "note": "hooks in place and counters (switches on)",
+        "max": 3000
       },
       {
         "cmd": "patches",
@@ -189024,7 +189029,8 @@
         },
         "waitS": 2,
         "mustMatch": "wishlikingempty check \\(switch off\\).*: score 0\\).*verdict: BROKEN",
-        "note": "off again: EA's behaviour back (lists put back)"
+        "note": "off again: EA's behaviour back (lists put back)",
+        "max": 3000
       }
     ],
     "cleanup": [

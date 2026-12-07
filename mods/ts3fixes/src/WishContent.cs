@@ -45,6 +45,7 @@ namespace Ts3Fixes
         // liking weight counted 0 now scored, 5522 lists put back at switch off, 5523 errors.
         static readonly FieldInfo sWcRelList = typeof(DreamNodeInstance).GetField("mRelationshipsList", kWcAll);
         static readonly FieldInfo sWcRelMin = typeof(DreamNodeInstance).GetField("mMinRelationship", kWcAll);
+        static readonly FieldInfo sWcRelMax = typeof(DreamNodeInstance).GetField("mMaxRelationship", kWcAll);
         static readonly FieldInfo sWcTrees = typeof(DreamsAndPromisesManager).GetField("sDreamTrees", kWcAll);
         static readonly List<KeyValuePair<DreamNodeInstance, object>> sWcNulled = new List<KeyValuePair<DreamNodeInstance, object>>();
         // for the check's switch-off sample: up to 8 instances EA scored with an empty list while the switch was off (the walk
@@ -495,10 +496,14 @@ namespace Ts3Fixes
             if (other != null)
                 foreach (DreamNodeInstance n in cands)
                 {
-                    if (sWcRelMin == null || liking <= Convert.ToSingle(sWcRelMin.GetValue(n))) continue;
+                    // a liking range the pair is inside: above min, and not an inverted range (max < min: EA scores low
+                    // liking high there, so a liked Sim scores 0 by design)
+                    if (sWcRelMin == null || sWcRelMax == null) continue;
+                    float rmin = Convert.ToSingle(sWcRelMin.GetValue(n)), rmax = Convert.ToSingle(sWcRelMax.GetValue(n));
+                    if (liking <= rmin || rmax < rmin) continue;
                     float score = n.RelationshipScore(s.SimDescription, other);
                     fixedNow = score > 0f;
-                    sample = "node " + n.PrimitiveId + " for " + s.Name + " -> " + other.FullName + " (liking " + liking + ", min " + sWcRelMin.GetValue(n) + "): score " + score;
+                    sample = "node " + n.PrimitiveId + " for " + s.Name + " -> " + other.FullName + " (liking " + liking + ", range " + rmin + ".." + rmax + "): score " + score;
                     break;
                 }
             // no real candidate (another installed mod may turn these lists to null at load, so none is left to score): a
