@@ -152,8 +152,14 @@ Handled at the root (M7), with the content untouched:
   `SimDescriptionMatchesSubject`, ...), 10 candidates are left, out of 35 without the helpers:
   - the golf wish (docs/923 §6, fixed);
   - seven meal-quality wishes: built as docs/923 §8 `wishmealsubject` (PR #1013);
-  - "Learn a recipe using fish" (a judgment call, docs/923 "Not built here") and "Buy a new recipe" (not read yet).
-- **C3, a mood trap: 1** ("Have a Bad Dream about $DreamTheme", DreamPod). Not read yet.
+  - "Learn a recipe using fish" (a judgment call, docs/923 "Not built here");
+  - "Buy a new recipe": left out. Its name has no `$meal`; the check function only uses the random meal subject to
+    filter (snacks, vegetarians), and the completion accepts any recipe the Sim does not know [verified].
+- **C3, a mood trap: 1** ("Have a Bad Dream about $DreamTheme", DreamPod). Left out as a judgment call. The node lists
+  only negative mood flavors with `MinMood` = `MaxMood` = 0 and the zero-mood exclusion on. `DreamNodeInstance.MoodScore`
+  with min = max returns 1 only when the mood value is at least the bound [verified], so the wish is offered only to a
+  Sim whose dominant moodlet is negative while its overall mood is 0 or above. EA may have meant "any Sim in a negative
+  mood"; the data alone does not say.
 - **C1, two weight scales [verified in code, intent inferred].** `ActiveDreamNode.CalculateWeight` returns 1 when a
   node's six weights are all 0 and it has no zero-check flag and no required or excluded trait. When the weights are 0
   but a gate is set, the same 1 goes on through the gates and is divided by 100 at the end: 0.01. Every other path
