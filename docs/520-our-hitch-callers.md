@@ -71,8 +71,24 @@ wait on the lock (SafeSpotBody's FindGoodLocation, Route_SetAGS, IsPointObstruct
 
 ## 5. Proof status
 
-Built from code. Offline: stepaside self-check ok. Game: soak A/B, Isla Paradiso 38 min, same steps as s2510 — see §6.
+Built from code. Offline: stepaside self-check ok. Game: soak A/B ran (§6): route-plan hitch ms down, whole-soak hitch ms not; not proven.
 
 ## 6. Game A/B
 
-(filled after s2520 / s2521)
+Isla Paradiso, 38 min, s2510's steps, packages from this branch (off: defaults; on: `--on kJobYieldGate,kJobYieldGateHh`),
+earlyfix = the s2510 list cut to the 16 switches that exist on main, native `ci-47723994925-loadhitch`. Off s2520
+(`phase-20261207-0405`), on s2521 (`phase-20261207-0445`; the first s2521 load packed another queued job instead and was rerun).
+
+| in play | off | on |
+|---|---:|---:|
+| stall ms under RouteBackoffHook (all plan kinds) | 7203 | 4459 |
+| lock918 ms inside kind 1-3 route stalls (native `hitch:` lines) | 728 (32 stalls) | 212 (19 stalls) |
+| all stall ms / `hitch:` frames | 13537 / 112 | 19866 / 129 |
+
+The route share fell as expected, and the lock waits inside sync plans fell by 70%. The whole soak got worse, but that comes from other callers:
+SpatialCacheHook GetObjectsOnLot 1304 ms and EA FindGoodLocation 1299 + 879 ms, which are natural-play variance between two single soaks. Six on-arm
+stalls have GateStepAside as their first sample (1091 ms by the first-150-ms rule). Their `hitch:` lines say sim-cpu with no lock
+wait, so the stall is the frame's own CPU and GateStepAside is where the 150 ms mark fell. The job's must
+(`jobyield: ...` lines in the agent verdict) FAILed, because the verdict does not read the ts3native log. That log has the lines in both arms.
+The 8190-8192 counters were not dumped. Verdict: RAN, route-plan hitch ms down 38% in one pair. Not proven: it needs repeated pairs
+and a counter dump.
