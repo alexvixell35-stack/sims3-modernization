@@ -411,7 +411,7 @@ Batch = where the switch came from (batch 1 = #452-#518, batch 2 = #524-#529, #5
 | `unseenservice` | #540 | a | `BarAdvanced.EnqueueInteractionAndWait` `BarInteraction.Run` | a Late Night bar drink, food or bartender chat between two unseen low-LOD NPCs completes at once with EA's end | none found |
 | `zoomtier` | #540 | a |  | an on-screen NPC with the camera >= 250 m away or in map view counts as off screen for the tier-2 (off-screen, | none found |
 | `balancingballcareer` | #540 | c | `MagicBroomArena.RouteToTipJar` `MagicGnomeElvis.TryToCreateElvisGnome` | balancing ball trick offered to performance artists only (Run assumes the career) | none found |
-| `bartendinghourlypay` | #540 | c | `Bartending.OnStopBartending` | bartending hourly pay that EA announces is paid | none found |
+| `bartendinghourlypay` | #540 | c | `Bartending.OnStopBartending` | bartending hourly pay that EA announces is paid | NRaas Overwatch `BarMoonlightingListener` (pays the same increment on kMadeMoneyBartending; found 2026-12-07, the fix stands down when it is loaded) |
 | `bodysculptorweight` | #540 | c | `SocialCallback.RunPostWoohoo` | the body sculptor no longer mirrors thin weights (Thin makes thin Sims thinner) | none found |
 | `boxofmysterywoohoo` | #540 | c | `WooHooInBoxOfMystery.Run` | Try for Baby in the Box of Mystery rolls pregnancy only after a woohoo that happened | inert: NRaas Woohooer replaces the box Try for Baby (`BoxOfMysteryWooHoo`): ours does not run for Woohooer's interaction |
 | `broomarenachoice` | #540 | c | `MagicBroomArena.GetMagicBroomToUse` | Ride in Arena from a broom uses that broom (and no longer rewrites a running ride's broom) | none found |

@@ -25,7 +25,7 @@ namespace Ts3Fixes
             return B582Line("consignmentlastday", on, "day 5 in range, day 6 returned", fixedNow, "days 1-5 roll, days 1-4 prices, empty table as EA=" + controls, controls, miss, counters);
         }
 
-        // BartendingHourlyPayCheck run: a 30 wage is paid. Control: no wage pays nothing.
+        // BartendingHourlyPayCheck run: a 30 wage is paid. Controls: no wage pays nothing; nothing when NRaas Overwatch pays it.
         public static object BartendingHourlyPayCheck(string what)
         {
             string miss = EpLive(typeof(BEp2BhHook), 1);
@@ -33,8 +33,9 @@ namespace Ts3Fixes
             if (what == "result") return counters;
             if (what != "run") return "bartendinghourlypay <run|result>";
             bool on = ShortcutOn("bartendinghourlypay");
-            bool fixedNow = BhPaid(on, 30) == 30, controls = BhPaid(on, 0) == 0;
-            return B582Line("bartendinghourlypay", on, "30 wage paid", fixedNow, "no wage pays nothing=" + controls, controls, miss, counters);
+            bool fixedNow = BhPaid(on, false, 30) == 30, controls = BhPaid(on, false, 0) == 0 && BhPaid(on, true, 30) == 0;
+            return B582Line("bartendinghourlypay", on, "30 wage paid", fixedNow, "no wage, or Overwatch paying it, pays nothing=" + controls
+                + " (NRaas Overwatch pays here: " + BhOverwatchPays() + ")", controls, miss, counters);
         }
 
         // InfluenceFollowerBonusCheck run: 250 of 500 followers gives 0.5. Controls: 0, 500, 1000 and 5000 as EA.

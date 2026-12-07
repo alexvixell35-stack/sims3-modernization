@@ -125,15 +125,30 @@ namespace Ts3Fixes
         // [verified, decompiled + shipped bar data: HourlyPay 5-100 at 51 of 53 bar types] Bartending.OnStopBartending
         // computes hours x HourlyPay, adds it to the lifetime and session totals, sends kMadeMoneyBartending and shows the
         // "money made this session" notice, but nothing pays it: no ModifyFunds there, at its only caller
-        // (BarAdvanced+StopTending.Run) or in any listener; only tips are paid (at the serve site). Fix: the hourly pay
+        // (BarAdvanced+StopTending.Run) or in any EA listener; only tips are paid (at the serve site). Fix: the hourly pay
         // EA added to the totals is paid to the bartender's household (SimDescription.ModifyFunds, which skips NPC
         // roommates and Sims without a household). Household-visible: a player bartender gets the wage the notice shows.
         // RE pass, not fixed: a shift that ends without StopTending (reset, posture pop) never reaches OnStopBartending,
         // so its tips roll into the next session's notice.
+        // NRaas Overwatch pays the same wage [verified, Overwatch BarMoonlightingListener source + EA IL]: its listener on
+        // kMadeMoneyBartending calls actor.ModifyFunds(increment) unless the Sim is in BarAdvanced.MakeDrink, and the stop
+        // event carries the hourly amount (IncrementalEvent) while the Sim runs StopTending. With that class loaded the
+        // fix stands down (one applied-log line), or the wage is paid twice.
         // Counters: [3902] wages paid, [3903] wages unpaid with the switch off, [3904] errors.
 
         // Pure: money paid on stop for this hourly amount.
-        internal static int BhPaid(bool on, int hourly) { return on && hourly > 0 ? hourly : 0; }
+        internal static int BhPaid(bool on, bool otherPays, int hourly) { return on && !otherPays && hourly > 0 ? hourly : 0; }
+
+        static int sBhOverwatch = -1;  // NRaas Overwatch's BarMoonlightingListener loaded: 1, not: 0, not looked yet: -1
+        static bool BhOverwatchPays()
+        {
+            if (sBhOverwatch >= 0) return sBhOverwatch == 1;
+            sBhOverwatch = 0;
+            foreach (System.Reflection.Assembly a in AppDomain.CurrentDomain.GetAssemblies())
+                if (a.GetName().Name == "NRaasOverwatch" && a.GetType("NRaas.OverwatchSpace.Loadup.BarMoonlightingListener") != null) sBhOverwatch = 1;
+            if (sBhOverwatch == 1) AppliedLog().Add("bartendinghourlypay: NRaas Overwatch pays the hourly wage (BarMoonlightingListener): left to it");
+            return sBhOverwatch == 1;
+        }
 
         static void ApplyBartendingHourlyPay()
         {
@@ -153,7 +168,7 @@ namespace Ts3Fixes
                     int hourly = b.AmountOfMoneyMadeBartending - before;
                     SimDescription sd = b.SkillOwner;
                     if (sd == null) return;  // nobody to pay, either way
-                    int paid = BhPaid(on, hourly);
+                    int paid = BhPaid(on, on && BhOverwatchPays(), hourly);
                     if (paid > 0) { sd.ModifyFunds(paid); PatchCounters()[3902]++; }
                     else if (!on && hourly > 0) PatchCounters()[3903]++;
                 }
