@@ -2785,6 +2785,20 @@ Built:
   at 10 looks). The row of the deciding copy says why and which copies it dropped (arm-ms.ts `earlyStop`, `pairDiffs`).
 
 Queue `rewind-paired-1207`: bp-aa (6 copies) and bp-gohere (8 copies, ABBA on `gohere`), 4-min windows, one snapshot for all 14.
+bp-aa: 6 of 6 PASS. bp-gohere failed at start: `gohere` is not a switch (the switch is `unseenfbgohere`).
+
+`rewind-paired-1207b` (12-07, f3ca545d): bp-ufgohere, 8 copies ABBA on `unseenfbgohere`, 4-min windows. 16 rows, 16 PASS
+after reruns: a second game ran on the PC, the noise check marked 7 of the 8 first windows not comparable, and the queue
+reran each once (the reruns were not comparable either). 7 of 7 planned rewinds started (6.0 s each), 0 refused.
+Paired result (arm-ms.ts `--paired`, 4 pairs, same snapshot and seed per pair): on - off -0.5 ms/s (-0.4%), 95% CI
+[-9.2, +8.2] ms/s (-6.4% .. +5.7%), sign test p 0.625, pair sd 5.5 ms/s; per pair +7.1, -2.9, -5.7, -0.6. The pooled
+summary of the same 16 rows: off 139.3, on 140.7 ms/s (+1.0%).
+
+- The +13.5% that the 11-23 in-load A/B measured for this switch does not come back: the paired interval excludes it
+  [verified for this run]. Either that number was the pooled design's noise or it needs conditions this window lacks
+  (an unseen-Sim load the 4-min Bridgeport window does not build); this run cannot tell which.
+- The design worked as meant: one snapshot, a 6 s start per window, and a pair sd of 5.5 ms/s (about 4%) on a noisy
+  machine. The tool's power line: 29 pairs for a 2% effect at that sd.
 
 ### 50.1 Calibration: fresh and rewound windows (2026-12-07, queue `rewind-calib-1207`, 11 of 11 PASS)
 
