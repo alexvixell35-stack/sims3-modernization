@@ -52,6 +52,7 @@ namespace Ts3Fixes
         [Tunable] public static bool kWildflowerProbe = false;     // test only: the spring wildflower drain logs tries and times per fire, same behaviour (ScriptHotSpots.cs, docs/110)
         [Tunable] public static bool kWildflowerTask = true;       // on (docs/247 §11.2, 923 ms on BP): spring wildflower placement runs one try per sim tick in its own task instead of all tries inside the alarm (docs/110 W1)
         [Tunable] public static bool kDoorMirror = true;           // on since 2026-11-29 ([DoorFast] Mode=2 needs its pushes, docs/269): per-lot managed door records, pushed to the ts3native door mirror at each plan (DoorMirror.cs, docs/105 §10.5)
+        [Tunable] public static bool kImageShaAsync = false;     // imageshaasync (docs/712): AutShadow's module content hashes (docs/218 §5) run on a ts3native worker instead of ~1.2 s on the sim thread; AutShadow waits until they are in, same result
         [Tunable] public static bool kAutShadow = false;          // test only: [AutShadow] pilot, meta autonomy scored again in shadow on ts3native's worker and compared (AutShadow.cs, docs/122)
         [Tunable] public static bool kReplanDefer = false;         // opt-in: door/elevator route replans go to the Sim's own route loop instead of the callback (ReplanDefer.cs, docs/141 §6)
         [Tunable] public static bool kReplanSpread = false;        // opt-in: build/buy exit and replan-all spread over sim ticks, 4 routing Sims a tick (ReplanDefer.cs, docs/141 §6)

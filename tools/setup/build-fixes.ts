@@ -87,6 +87,7 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
     <kTooltipThrottle value="False" />
     <kDoorMirror value="True" />
     <kAutShadow value="False" />
+    <kImageShaAsync value="False" />
     <kReplanDefer value="False" />
     <kReplanSpread value="False" />
     <kUnseenEnvThrottle value="False" />
