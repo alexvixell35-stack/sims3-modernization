@@ -146,9 +146,13 @@ Handled at the root (M7), with the content untouched:
 
 - **C5, trigger events no code sends: 3, all known.** `kGaveFashionAdvice` (docs/923 §5, fixed), `kInvitedSimToStay`
   and `kPerformSweetMove` (docs/923 "Not built here"). The tool finds the hand findings, and no others.
-- **C6, the check function reads the subject and the completion function does not: 35 candidates.** They include the
-  golf wish (docs/923 §6). Most of the rest compare by other means (social names, meal types, date counts), so each one
-  needs reading. Not triaged yet.
+- **C6, the check function reads the subject and the completion function does not.** EA's framework does no subject
+  test of its own (`FeedBackFunctionWrapper` only stores the subject a completion returns) [verified], so the completion
+  function alone decides. With the helpers each function calls followed three levels deep (`BaseSocialFunction`,
+  `SimDescriptionMatchesSubject`, ...), 10 candidates are left, out of 35 without the helpers:
+  - the golf wish (docs/923 §6, fixed);
+  - seven meal-quality wishes: built as docs/923 §8 `wishmealsubject` (PR #1013);
+  - "Learn a recipe using fish" (a judgment call, docs/923 "Not built here") and "Buy a new recipe" (not read yet).
 - **C3, a mood trap: 1** ("Have a Bad Dream about $DreamTheme", DreamPod). Not read yet.
 - **C1, two weight scales [verified in code, intent inferred].** `ActiveDreamNode.CalculateWeight` returns 1 when a
   node's six weights are all 0 and it has no zero-check flag and no required or excluded trait. When the weights are 0

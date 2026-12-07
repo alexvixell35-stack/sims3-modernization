@@ -123,7 +123,7 @@ export function audit(trees: Tree[], prims: Map<string, Prim>, code?: { sent: (e
       if (ev && ev !== 'kEventNone' && !seen.has('ev:' + ev)) { seen.add('ev:' + ev); if (!code.sent(ev)) add('C5 trigger event no code names outside the enum and the wish code (never sent?)', `${ev}: ${name(n)}`); }
       const chk = p.CheckFunction ? code.fn(p.CheckFunction) : undefined, fb = p.FeedbackFunction ? code.fn(p.FeedbackFunction) : undefined;
       if (chk && fb && !seen.has('fn:' + n.prim) && /\bSubject\b/.test(chk) && !/\bSubject\b|MatchesSubject/.test(fb) && p.SubjectType && p.SubjectType !== 'None') {
-        seen.add('fn:' + n.prim); add('C6 check function reads the subject, completion function does not (golf pattern)', `${p.CheckFunction} / ${p.FeedbackFunction}: ${name(n)}`);
+        seen.add('fn:' + n.prim); add('C6 check function reads the subject, completion function and its helpers do not (golf pattern)', `${p.CheckFunction} / ${p.FeedbackFunction}: ${name(n)}`);
       }
     }
   }
@@ -175,7 +175,15 @@ function codeIndex(root: string) {
       fns.set(m[1], s.slice(i, j + 1));
     }
   }
-  return { sent: (ev: string) => refs.get(ev) ?? 0, fn: (n: string) => fns.get(n) };
+  // a function's body with the bodies of the functions of the same class it calls, 3 levels deep (EA's wish functions hand
+  // the subject test to helpers: BaseSocialFunction, SimDescriptionMatchesSubject, ...)
+  const deep = (n: string, d = 0, seen = new Set<string>()): string | undefined => {
+    const b = fns.get(n); if (b === undefined || seen.has(n)) return b === undefined ? undefined : '';
+    seen.add(n);
+    if (d >= 3) return b;
+    return b + [...b.matchAll(/\b(\w+)\(/g)].map((m) => (fns.has(m[1]) ? deep(m[1], d + 1, seen) ?? '' : '')).join('');
+  };
+  return { sent: (ev: string) => refs.get(ev) ?? 0, fn: (n: string) => deep(n) };
 }
 
 function selfCheck() {
