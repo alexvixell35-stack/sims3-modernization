@@ -9,7 +9,7 @@ using Sims3.SimIFace;
 
 namespace Ts3Fixes
 {
-    // frontroomonce / frontroomoncehh (docs/712 §4, default off). Lead from docs/698 §3.
+    // frontroomonce / frontroomoncehh (docs/737 §4, default off). Lead from docs/698 §3.
     // [verified, decompiled Lot.ValidateRoomForFrontDoor] The front-door search scores each door's room by a walk over the
     // linked rooms: popped from a stack, sizes summed until kFrontRoomTotalQuadrantCount, each push counted as a connected
     // room. A linked room is pushed when it is not in the visited table, but the table is written when a room is popped, so

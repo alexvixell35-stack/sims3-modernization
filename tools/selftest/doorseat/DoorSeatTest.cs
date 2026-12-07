@@ -58,7 +58,7 @@ static class DoorSeatTest
         Check(DoorSeatCore.FirstPass(new bool[] { true }, 0) == -1, "empty list");
         Check(DoorSeatCore.FirstPass(new bool[] { false }, 4) == -1, "n beyond the array");
 
-        // doorseatopen (docs/712): distance to the opening segment, not to the door's Position
+        // doorseatopen (docs/737): distance to the opening segment, not to the door's Position
         Check(Near(DoorSeatCore.OpeningDist(0f, 1f, 0f, 1f, 0.5f), 1f), "straight in front of the opening: depth only");
         Check(Near(DoorSeatCore.OpeningDist(1.2f, 0.5f, 0f, 1f, 1.5f), 0.5f), "beside the centre but within a 3-tile opening's half width");
         Check(Near(DoorSeatCore.OpeningDist(2f, 0f, 0f, 1f, 0.5f), 1.5f), "on the wall line past the opening's end");

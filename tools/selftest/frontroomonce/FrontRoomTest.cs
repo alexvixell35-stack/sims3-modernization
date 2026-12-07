@@ -2,7 +2,7 @@ using System;
 using System.Collections.Generic;
 using Ts3Fixes;
 
-// Offline checks of FrontRoomCore (frontroomonce, docs/712).
+// Offline checks of FrontRoomCore (frontroomonce, docs/737).
 static class FrontRoomTest
 {
     static int sFail, sRun;

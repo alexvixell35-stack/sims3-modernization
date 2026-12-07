@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# docs/712 (frontroomonce) sibling scan: graph walks that check a visited table before Push/Enqueue but write it only
+# docs/737 (frontroomonce) sibling scan: graph walks that check a visited table before Push/Enqueue but write it only
 # after Pop/Dequeue (Lot.ValidateRoomForFrontDoor), so a node reachable from two queued nodes is handled twice.
 # Heuristic per while-loop body: `x = s.Pop()` / `Dequeue()`, later `t[x] =` or `t.Add(x)`, and a `!t.ContainsKey(` /
 # `!t.Contains(` guarding a Push/Enqueue, with no write of the table at the push. semgrep's C# parser misses the EA file.

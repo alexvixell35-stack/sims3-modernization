@@ -134,7 +134,7 @@ namespace Ts3Fixes
         }
 
         // The doors near the chair: by Position within kDsReach (EA's door Position is not its opening: s2416 found it 1.1 m
-        // off; logged refusals by a 3x1 arch reach 2.99 m, the edge of kDsReach). doorseatopen (docs/712, default off) adds the
+        // off; logged refusals by a 3x1 arch reach 2.99 m, the edge of kDsReach). doorseatopen (docs/737, default off) adds the
         // doors whose opening (ReachDoor.cs RaDoorOpening, from the routing slots) lies within kDsReach while their Position
         // does not; off counts them (would). The retry's own placement test still decides, so a door added here is allowed
         // only when it alone was refusing the chair.
@@ -158,7 +158,7 @@ namespace Ts3Fixes
         }
 
         const float kDsOpenSearch = 3f;  // query radius past kDsReach: a door's Position lies at most about half a 3-tile opening plus 1.1 m off
-        const int kDsoAdded = 8150, kDsoWould = 8151, kDsoAllowed = 8152, kDsoErrors = 8153;  // doorseatopen (docs/712)
+        const int kDsoAdded = 8150, kDsoWould = 8151, kDsoAllowed = 8152, kDsoErrors = 8153;  // doorseatopen (docs/737)
 
         // Flat metres from p to the door's opening (a segment on the wall line); float.MaxValue when it has none.
         static float DsOpeningDist(CommonDoor d, Vector3 p)
@@ -436,7 +436,7 @@ namespace Ts3Fixes
             sDsSeats.Sort(delegate(GameObject a, GameObject b) { return a.ObjectId.Value.CompareTo(b.ObjectId.Value); });
         }
 
-        // DoorSeatCheck open (read-only, docs/712): every seat of the selected Sim's lot with a door whose opening lies within
+        // DoorSeatCheck open (read-only, docs/737): every seat of the selected Sim's lot with a door whose opening lies within
         // kDsReach while its Position does not (the doors doorseatopen adds), and the game's seat test for that seat.
         static string DsOpenLot()
         {

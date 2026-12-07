@@ -450,10 +450,10 @@ namespace Ts3Fixes
         [Tunable] public static bool kSimPass = false;  // simpass (docs/686 §8): a walking Sim that meets only Sims (none of them at the route's end) starts the game's ignore-obstacles timer and walks through them instead of running the obstacle stand-and-wait
         [Tunable] public static bool kStairStop = false;  // stairstop (docs/697): no stop-and-restart on the walk to a stair / spiral / ladder lane start for Sims in the way
         [Tunable] public static bool kStairStopHh = true;  // stairstophh: the same for household and selected Sims (acts only with stairstop)
-        [Tunable] public static bool kDoorStop = false;  // doorstop (docs/712): no stop at a door / arch / gate on the walk to its lane start for Sims in the way
+        [Tunable] public static bool kDoorStop = false;  // doorstop (docs/737): no stop at a door / arch / gate on the walk to its lane start for Sims in the way
         [Tunable] public static bool kDoorStopHh = true;  // doorstophh: the same for household and selected Sims (acts only with doorstop)
-        [Tunable] public static bool kDoorSeatOpen = false;  // doorseatopen (docs/712): doorseat finds doors by their opening too, not only by Position
-        [Tunable] public static bool kFrontRoomOnce = false;  // frontroomonce (docs/712): EA's front-door room walk counts each linked room once (swap only when on at load)
+        [Tunable] public static bool kDoorSeatOpen = false;  // doorseatopen (docs/737): doorseat finds doors by their opening too, not only by Position
+        [Tunable] public static bool kFrontRoomOnce = false;  // frontroomonce (docs/737): EA's front-door room walk counts each linked room once (swap only when on at load)
         [Tunable] public static bool kFrontRoomOnceHh = false;  // frontroomoncehh: the same on the player's household lot (needs frontroomonce)
         [Tunable] public static bool kSimPassHousehold = false;  // simpasshh: simpass for household and selected Sims too, as the walker and as a Sim walked through
         [Tunable] public static float kSimPassMinutes = 3f;  // simpass: sim-minutes the ignore-obstacles timer runs per start (the game's own value after a portal is 5)

@@ -47,7 +47,7 @@ namespace Ts3Fixes
         static bool StpOn() { return ShortcutOn("stairstop"); }
         static bool StpHh() { return StpOn() && ShortcutOn("stairstophh"); }
 
-        // doorstop / doorstophh (docs/712, default off; doorstophh defaults on and acts only with doorstop): the door sibling.
+        // doorstop / doorstophh (docs/737, default off; doorstophh defaults on and acts only with doorstop): the door sibling.
         // [verified, decompiled RoutingComponent / PortalRouteThroughAction / PortalTraversalAction] A door, arch or gate is a
         // RouteThroughPortalObject: the route's PortalPath runs as PortalRouteThroughAction (the walk to the door's lane start,
         // OnApproachingPortalObject opens the door), then the PortalTraversalPath as PortalTraversalAction (through the

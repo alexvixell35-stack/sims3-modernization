@@ -544,7 +544,7 @@ namespace Ts3Fixes
                     {
                         Route route = fa == null ? null : fa.RouteToBeFollowed;
                         bool counted = false;
-                        // stairstop / doorstop (StairStop.cs, docs/697, docs/712) first: the walk to a stair or door lane start
+                        // stairstop / doorstop (StairStop.cs, docs/697, docs/737) first: the walk to a stair or door lane start
                         if (!StpObst(sim, fa, obstacles) && !PrxPass(sim, route, obstacles, false))
                             SpsPass(sim, route, obstacles, kSpsAtEvent, ref counted);  // petrelax (PetRelax.cs, §11) before simpass: small pets
                     }

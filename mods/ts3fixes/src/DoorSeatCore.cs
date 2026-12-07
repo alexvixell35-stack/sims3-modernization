@@ -59,7 +59,7 @@ namespace Ts3Fixes
         }
 
         // Flat distance from a point (dx, dz from the opening's centre) to the opening: a segment of half width `half` on the
-        // wall line, whose normal is (nx, nz). doorseatopen (docs/712).
+        // wall line, whose normal is (nx, nz). doorseatopen (docs/737).
         public static float OpeningDist(float dx, float dz, float nx, float nz, float half)
         {
             float l = (float)System.Math.Sqrt(nx * nx + nz * nz);

@@ -1,5 +1,5 @@
 rules:
-  # docs/712 (doorseatopen): a door's Position is not its opening (s2416: 1.1 m off; a 3x1 arch's refusals reach 2.99 m),
+  # docs/737 (doorseatopen): a door's Position is not its opening (s2416: 1.1 m off; a 3x1 arch's refusals reach 2.99 m),
   # so a distance test against Position can miss a door whose opening is near. Use ReachDoor.cs RaDoorOpening (routing
   # slots). Run over our code and the decompiled gameplay code:
   #   semgrep --no-git-ignore --config tools/static/door-position-near.semgrep.yml mods game-copy/decompiled
@@ -7,7 +7,7 @@ rules:
     languages: [csharp]
     severity: INFO
     message: >-
-      Distance to a door's Position used as nearness to the door (docs/712 shape). Check whether the opening is meant.
+      Distance to a door's Position used as nearness to the door (docs/737 shape). Check whether the opening is meant.
     patterns:
       - pattern-either:
           - pattern-inside: |

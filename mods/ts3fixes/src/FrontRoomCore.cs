@@ -1,6 +1,6 @@
 namespace Ts3Fixes
 {
-    // Game-independent rules of frontroomonce (FrontRoom.cs, docs/712). Offline selftest: tools/selftest/frontroomonce.
+    // Game-independent rules of frontroomonce (FrontRoom.cs, docs/737). Offline selftest: tools/selftest/frontroomonce.
     public static class FrontRoomCore
     {
         public delegate uint RoomSize(int room);
