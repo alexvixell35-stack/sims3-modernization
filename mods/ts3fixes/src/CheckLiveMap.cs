@@ -186,7 +186,6 @@ namespace Ts3Fixes
                 case "eventcost": return EpLive(typeof(EcHook), 1);
                 case "eventcrowdring": return EpJoin(EpLive(typeof(CeremonySpotHook), 1), EpLive(typeof(EventCrowdRingHook), 1));
                 case "eventrouteretry": return EpJoin(EpJoin(EpLive(typeof(CeremonySpotHook), 1), EpLive(typeof(EventCrowdRingHook), 1)), EpLive(typeof(EventRouteRetryHook), 1));
-                case "eventstackleak": return EpLive(typeof(EcHook), 1);
                 case "facialidleweight": return EpLive(typeof(BFiHook), 1, "sFiSim", sFiSim, null);
                 case "facilityplanlog": return EpJoin(EpLive(typeof(FfHaveHook), 1, "sFfThing", sFfThing, null), EpLive(typeof(FfLeftHook), 0, "sFfChosen", sFfChosen, null));
                 case "failrepeat": return EpLive(typeof(RouteBackoffHook), 4);
@@ -676,7 +675,6 @@ namespace Ts3Fixes
                 case "wildhorsegender": return EpLive(typeof(WildHorseGenderHook), 0);
                 case "wildlotskip": return EpJoin(EpLive(typeof(WlsAnimalHook), 2), EpLive(typeof(WlsHerdHook), 1));
                 case "wishfeedbackkeep": return EpLive(typeof(W86FeedbackHook), 1);
-                case "wishretirehh": return EpLive(typeof(WeSelectHook), 0);
                 case "wishsubjectgone": return EpLive(typeof(W86MgrHook), 3);
                 case "wishupdatelost": return EpLive(typeof(W86MgrHook), 3);
                 case "wishweightscalehh": return EpLive(typeof(WeWeightHook), 1);

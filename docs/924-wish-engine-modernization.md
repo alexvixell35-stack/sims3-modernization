@@ -232,17 +232,16 @@ Handled at the root (M7), with the content untouched:
   prints its whole `events` section, the last wait is 5 min, and `Fixes.WishEngineCounters` (reflect_call) prints
   5541-5559 after each census and each A/B phase. Step 0 built in ts3agent (`LcOrphanKey`, log only), repro `wish-census`, queue
   `wish-census-1207`: NOT RUN.
-- 2026-12-07: `wish-engine-1207c` ran; the wish engine was stalled, so its wish counts measure nothing.
-  `bp-wishcensus-2` (Baseline-BP-Spring, 15 min ultra): live reads at 20 min showed the 3 wish managers queued in
-  `sNeedToUpdateList` the whole time, the drain flag false, and the active Sim's `mLastUpdateTime` 20861 (load 20874,
-  clock 22613): EA's `Update` never ran (it clears `mFullUpdate` and stamps the time first; `mFullUpdate` stayed true).
-  `EventTracker.mActiveList` held 19817 lists, +55/s, every one the `kMadeMoneyBartending` list (NRaas Overwatch
-  `BarMoonlightingListener` and one other mod's story listener, both catch everything); `kMadeMoneyBartending`
-  ran 552 times in 10 s (event_cost), each with one nested `kHighFamilyFunds` (Overwatch's `ModifyFunds`).
-  EA bug [verified, decompiled 1.67]: `ProcessEvent` pushes the list and pops it with no try/finally; only each
-  listener call is in a try. An exception between the two leaves the list on the stack, and the wish drain and
-  `LifeEventManager` after it are skipped for that event. Which exception escapes, and why the drain stops for every
-  event, is not known yet [inferred link]. The same run's `switch_household` threw TargetInvocationException.
-  On a fresh load of the same save the drain works (W86 check: test manager updated 2x; stack 0), so the stall starts
-  later in play. Built: probe in `EventCost.cs` (always on, rethrows: 5560-5564, `Fixes.EventEscapeReport()`) and
-  `eventstackleak` (default off: pops the lists an escaped dispatch left). Queue `eventstack-1207`: NOT RUN.
+- 2026-12-07: `wish-engine-1207c` measured nothing: our own dropped-pick hook stopped the wish engine. Live reads in
+  `bp-wishcensus-2`: the 3 managers sat in `sNeedToUpdateList`, EA's `Update` never started (`mFullUpdate` stayed true,
+  `mLastUpdateTime` frozen), `EventTracker.mActiveList` held 19817 copies of the `kMadeMoneyBartending` list (+55/s),
+  and `switch_household` threw TargetInvocationException. A probe on `ProcessEvent` (queue `eventstack-1207`) showed the
+  cause: MissingMethodException "Method not found: DreamsAndPromisesManager.SelectDreamsToDisplay". The hook took an
+  `object` where EA's method takes `Dictionary<Event, List<ScoredNode>>`, and once swapped EA's callers could no longer
+  call it [verified: only that hook touches the method; the wishcontent build without it updates normally, W86 drain
+  check 2 updates, the active manager's time advancing]. The exception got past every catch, the check's own too, so
+  `ProcessEvent` never reached its `Pop` [inferred]. Removed the hook (5558-5559 unused); the probe and its pop switch
+  are reverted (no trigger without that hook). Rule: never patch a method whose parameter is a generic of an EA private
+  type with an `object` stand-in. The t0 censuses (taken at load) stand; every later count and the wish A/Bs of
+  `wish-census-1207` and `wish-engine-1207c` are void and rerun on build `wish-engine-1207e`. M6 has a new pattern, C7:
+  a liking weight or zero check with no relationship types (docs/923 §1), counted as `liking_no_types`: NOT RUN.

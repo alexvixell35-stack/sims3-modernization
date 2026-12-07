@@ -58,6 +58,8 @@ export function fixedWeight(n: Node): number | undefined {
   return ZC.some((z) => n.f[z] === 'true') || n.req > 0 ? 0.01 : 1;
 }
 const visible = (n: Node) => n.f.DreamVisible !== 'false' && n.prim !== TIMER;
+// a liking weight or the zero-relationship check, and no <Relationships> type: EA's RelationshipScore returns 0 (docs/923 §1)
+export const likingNoTypes = (n: Node) => (Number(n.f.RelationshipWeight ?? 0) > 0 || n.f.RelationshipZeroCheck === 'true') && !n.f.Relationships;
 const NEG_MOODS = new Set(['Sad', 'Tense', 'Uncomfortable', 'Angry', 'Depressed', 'Stressed', 'Miserable', 'Furious']);
 
 export type Report = { counts: Record<string, unknown>; candidates: Record<string, string[]> };
@@ -114,7 +116,9 @@ export function audit(trees: Tree[], prims: Map<string, Prim>, code?: { sent: (e
     if (moods.length && moods.every((m) => NEG_MOODS.has(m)) && Number(n.f.MinMood) === 0 && Number(n.f.MaxMood) === 0 && (Number(n.f.MoodWeight) > 0 || n.f.MoodZeroCheck === 'true'))
       add('C3 negative mood flavors with MinMood = MaxMood = 0 (the mood score may never be above 0)', name(n));
     if ((p.IsEverVisible ?? '').toLowerCase() !== 'true') add('C4 visible node on a primitive without IsEverVisible', name(n));
+    if (likingNoTypes(n)) add('C7 liking weight or zero check with no relationship types (EA scores the liking 0: docs/923 §1)', `${name(n)} (weight ${n.f.RelationshipWeight ?? 0}, zero check ${n.f.RelationshipZeroCheck ?? 'false'})`);
   }
+  counts.liking_no_types = `${vis.filter(likingNoTypes).length} visible, ${all.filter(likingNoTypes).length} all`;
   if (code) {
     const seen = new Set<string>();
     for (const n of vis) {
@@ -205,6 +209,8 @@ function selfCheck() {
   assert.match(keys, /C3/); assert.match(keys, /C4/); assert.match(keys, /C5/); assert.match(keys, /C6/);
   assert.ok(!r.candidates[Object.keys(r.candidates).find((k) => k.startsWith('C5'))!].some((s) => s.startsWith('kA')));
   assert.equal(r.counts.visible_wishes, 4); assert.equal(r.counts.visible_nodes_prim_in_2plus_trees, 0);
+  const lt = parseTree('L', `<DreamTree>${node(1, 1, 10, '<RelationshipWeight>5</RelationshipWeight>')}${node(2, 1, 10, '<RelationshipZeroCheck>true</RelationshipZeroCheck><Relationships><LongTermRelationshipTypes>Friend</LongTermRelationshipTypes></Relationships>')}${node(3, 1, 10, '<RelationshipZeroCheck>true</RelationshipZeroCheck>')}</DreamTree>`, defs);
+  assert.deepEqual(lt.nodes.map(likingNoTypes), [true, false, true]); assert.ok(!likingNoTypes(t.nodes[1]));
   console.log('wish-tree-audit self-check: ok');
 }
 
