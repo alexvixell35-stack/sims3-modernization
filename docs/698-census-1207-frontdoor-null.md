@@ -1,7 +1,7 @@
 # 698: soak census 2026-12-06 and frontdoornull
 
-Status: census measured (read-only scripts over run logs); `frontdoornull` / `frontdoornullhh` built from code,
-default off, offline selftest only, **not yet run in game**.
+Status: census measured (read-only scripts over run logs); `frontdoornull` / `frontdoornullhh` built, default off,
+live check s2460 (Sunset Valley): off BROKEN, on FIXED (§2.1). Not soak-timed.
 
 ## 1. Census
 
@@ -97,6 +97,20 @@ searches again)` at searches 1, 2, 10 and 100.
 **Checks.** Offline: `node tools/selftest/frontdoornull/run.ts`. Live: repro `frontdoornull-check`
 (`FrontDoorNullCheck run`, FindFrontDoor twice per lot; off BROKEN or N/A, on FIXED). Soak evidence: 8112 in the off
 arm is the number of repeated searches the fix removes.
+
+### 2.1 Game run s2460 (Sunset Valley, package with the switch on at load, then off, then on)
+
+- In the first minute with the switch on, 11 lots were cached and EA's flag answered 301 calls (8111) that would
+  otherwise each have been a full search.
+- Off arm, 4 minutes of fast play: 12 natural repeat searches (8112), plus 72 from the check. Check verdict
+  `BROKEN (36 of 47 lots searched again)`.
+- On arm: `FIXED (47 lots answered from the flag)`. 8111 reached 373. Errors (8115) 0, gate lots 0, household
+  lots 0.
+- Sunset Valley has 47 lots without a front door. Most have no door at all, where a repeat search is cheap
+  (`GetObjects<Door>` comes back empty). The costly ones are lots with doors whose rooms all fail validation:
+  Central Park 2 doors, Landgraab Industries Science Facility 5, Le Petit Shark Pool Center 4, Hogan's Diner 2,
+  Outstanding Citizen Warehouse 1.
+- The hitch time this saves is not measured yet. That needs a timed off/on soak.
 
 ## 3. Leads (not built)
 

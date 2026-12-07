@@ -95,7 +95,7 @@
 # (burnttilefloor moved to default ON at the PR #837 import 2026-12-03: natural play docs/277 §8.4, so no longer listed)
 # autonomy quality PR #575 (import 2026-11-20): fightorphanwait poolnolane autonomyfailcooldown venuepicktime default ON; still off, no verdict (timing only):
 #   venuepickfast
-# built 2026-12-07 (docs/698 census, post/census-1207), default off, NOT RUN in game (offline selftest frontdoornull; live check frontdoornull-check):
+# built 2026-12-07 (docs/698 census, post/census-1207), default off; live check s2460 Sunset Valley off BROKEN 36/47 lots, on FIXED 47 (no timing verdict yet):
 #   frontdoornull frontdoornullhh
 # built 2026-11-19 (docs/661 lot gameplay, contributor PR), default off, NOT RUN in game (pure checks only: barcloseorphan-check, venueintensity-check):
 # built 2026-11-19 (docs/658 CAS audit, contributor PR), default off, NOT RUN in game (castintreset is an unconfirmed candidate; casoccultlog is log only):
