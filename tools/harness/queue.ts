@@ -3133,6 +3133,13 @@ function binApex(): string {
 }
 // docs/170: jobs with the same key need the same game start (what is written before the launch); reuseOf null = reuse off
 const reuseOf = (j: Job): ReuseOpts | null => parseReuse(j.reuseSession);
+// preflight (docs/283): one line per problem for the whole queue, in the first second, --dry-run too. Before any start key: it makes
+// the worktree's game-copy junction, and a key made without it (sha "missing") never matched the run's (12-07, cut 0, no prefix)
+{
+  const pf = preflightProblems(jobs, { root: ROOT, mainRoot: MAIN_ROOT, exists: existsSync, link: (t, l) => symlinkSync(t, l, 'junction'), kind: p => { try { return lstatSync(p).isSymbolicLink() ? 'link' : 'other'; } catch { return 'none'; } }, real: p => realpathSync(p), unlink: p => rmSync(p, { force: true }), mkdir: p => { mkdirSync(p, { recursive: true }); }, log, knownRepros: new Set(REPROS.map(r => r.id)),
+    reproIds: j => [j.run.repro, j.run.profile?.repro, ...(j.run.profile?.repros ? reproItems(j.run.profile.repros).map(i => i.id) : [])].filter((x): x is string => !!x) });
+  if (pf.length) { console.error(pf.map(l => `preflight: ${l}`).join('\n')); console.error(`preflight: ${pf.length} problem(s), queue refused before touching the game`); process.exit(2); }
+}
 const keyOf = (j: Job) => stableKey({ asi: asiPath(j), sha: sha(asiPath(j)), ini: jobIni(j) ?? {}, fixes: j.fixes ?? null, fixesPackage: j.fixesPackage ?? null, save: saveFile(saveOf(j) ?? ''), ...(isDirect(j) ? { launch: 'direct' } : {}), content: j.content ?? 'as-is', ccSet: j.ccSet ?? null, ccLots: j.ccLots ?? null, modSet: j.modSet ?? null,
   gameArgs: j.gameArgs ?? [], defaultIni: j.defaultIni ?? null, optionsIni: j.optionsIni ?? null, s3ppIni: j.s3ppIni ?? null, s3ssToml: j.s3ssToml ?? null, apexProfiler: j.apexProfiler ?? false, apexToml: j.apexToml ?? null, dxvkConf: j.dxvkConf ?? null, d3d9Dll: j.d3d9Dll ?? null, pin: pinConfig(j.pin) ?? null, ...(j.extraAsi ? { extraAsi: j.extraAsi, extraAsiSha: sha(resolve(ROOT, j.extraAsi.asi)) } : {}), ...(j.agentPackage ? { agent: sha(resolve(ROOT, j.agentPackage)) } : {}) });
 const itemsOf = (j: Job): ReproItem[] | null => (j.run.profile?.repros ? reproItems(j.run.profile.repros) : null);
@@ -3160,14 +3167,14 @@ const MULTI = queueJson?.rewindMulti === true, MIN_AVAIL_MB = 4096, RETRY = queu
 const procKey = (j: Job) => keyOf({ ...j, save: 'menu', launch: undefined, callSites: false, ini: { ...j.ini, ...REWIND_INI } });
 const rwGroups = MULTI ? rewindRuns(jobs, () => REWIND === 'auto', rwBlock, rwKey, procKey, RETRY) : rewindGroups(jobs, () => REWIND === 'auto', rwBlock, rwKey, RETRY);
 // menu-prefix groups: the step cut per group and start key (repro.ts --steps 0:cut before the snapshot, cut: for each job's own steps)
-const cutKey = (j: Job) => `${rwGroups.get(j)}|${rwKey(j)}`, rwCut = new Map<string, number>();
+const cutKey = (j: Job) => `${rwGroups.get(j)}|${rwKey(j)}`, rwCut = new Map<Job, number>(); // per job: a key that drifts mid-run keeps the cut
 for (const ck of new Set([...rwGroups.keys()].map(cutKey))) {
   const ms = jobs.filter(j => rwGroups.has(j) && cutKey(j) === ck);
   if (!reproSteps(ms[0])) continue;
   const c = groupCut(ms.map(j => reproSteps(j)!));
-  if (c) rwCut.set(ck, c); else for (const j of ms) rwGroups.delete(j); // cannot happen with equal keys; never a group without a cut
+  if (c) for (const j of ms) rwCut.set(j, c); else for (const j of ms) rwGroups.delete(j); // cannot happen with equal keys; never a group without a cut
 }
-function rwCutOf(j: Job): number { return rwGroups.has(j) ? rwCut.get(cutKey(j)) ?? 0 : 0; }
+function rwCutOf(j: Job): number { return rwGroups.has(j) ? rwCut.get(j) ?? 0 : 0; }
 // a later job of the same run (group) and start key: it rewinds to a snapshot taken after this job's start
 const rwLater = (j: Job) => jobs.slice(jobs.indexOf(j) + 1).filter(x => rwGroups.has(j) && rwGroups.get(x) === rwGroups.get(j) && rwKey(x) === rwKey(j));
 const rwStarts = () => new Set([...rwGroups.keys()].map(cutKey)).size; // one start per group and key: the others rewind
@@ -3184,12 +3191,6 @@ let rwOff = false, rwFails = 0;
 const repeatRows: any[] = []; // docs/270 §50: this run's rows of repeat copies, for the md "Repeat copies" lines
 const armRuns: ArmSummary[] = []; // docs/272 §4: this run's per-arm profile data for the A/B summary at the end
 const rwRun = { rewinds: [] as number[], fresh: [] as number[], refused: 0, failed: 0 };
-// preflight (docs/283): one line per problem for the whole queue, in the first second, --dry-run too
-{
-  const pf = preflightProblems(jobs, { root: ROOT, mainRoot: MAIN_ROOT, exists: existsSync, link: (t, l) => symlinkSync(t, l, 'junction'), kind: p => { try { return lstatSync(p).isSymbolicLink() ? 'link' : 'other'; } catch { return 'none'; } }, real: p => realpathSync(p), unlink: p => rmSync(p, { force: true }), mkdir: p => { mkdirSync(p, { recursive: true }); }, log, knownRepros: new Set(REPROS.map(r => r.id)),
-    reproIds: j => [j.run.repro, j.run.profile?.repro, ...(j.run.profile?.repros ? reproItems(j.run.profile.repros).map(i => i.id) : [])].filter((x): x is string => !!x) });
-  if (pf.length) { console.error(pf.map(l => `preflight: ${l}`).join('\n')); console.error(`preflight: ${pf.length} problem(s), queue refused before touching the game`); process.exit(2); }
-}
 for (const j of jobs) {
   if (j.run.repro && !REPROS.some(r => r.id === j.run.repro)) { console.error(`${j.id}: no repro ${j.run.repro} in tools/harness/repros.json`); process.exit(2); }
   if (j.run.profile?.repro && !REPROS.some(r => r.id === j.run.profile!.repro)) { console.error(`${j.id}: no repro ${j.run.profile.repro} in tools/harness/repros.json`); process.exit(2); }
@@ -4661,7 +4662,7 @@ for (const [n, j] of jobs.entries()) {
   if (j.flakeOf) { row.flake = row.pass ? 'flaky' : 'reproduces'; row.verdict.push(`note: flake triage of ${j.flakeOf}: the same start from its snapshot ${row.pass ? 'PASSED, so that FAIL is flaky' : 'FAILED again, so it reproduces'}`); log(`${j.id}: flake triage: ${row.flake}`); }
   else if (RETRY && !row.pass && !row.crashed && !row.timedOut && !row.error && !row.knownCause && !retry && !resume && !stopWhy && sess?.held.has(rwKey(j)) && rwGroups.has(j)) {
     const fj: Job = { ...j, id: `${j.id}-flake`, flakeOf: j.id, rewindFirst: undefined, note: `flake triage: ${j.id} again from its snapshot${j.note ? `: ${j.note}` : ''}` };
-    if (![...all, ...jobs].some(x => x.id === fj.id)) { jobs.splice(n + 1, 0, fj); rwGroups.set(fj, rwGroups.get(j)!); row.flakeRetry = fj.id; row.verdict.push(`note: rewindRetry: ${fj.id} reruns it from the same snapshot next`); log(`${j.id}: FAIL: ${fj.id} queued next from the same snapshot (flake triage)`); }
+    if (![...all, ...jobs].some(x => x.id === fj.id)) { jobs.splice(n + 1, 0, fj); rwGroups.set(fj, rwGroups.get(j)!); if (rwCut.has(j)) rwCut.set(fj, rwCut.get(j)!); row.flakeRetry = fj.id; row.verdict.push(`note: rewindRetry: ${fj.id} reruns it from the same snapshot next`); log(`${j.id}: FAIL: ${fj.id} queued next from the same snapshot (flake triage)`); }
   }
   // docs/170 §2: the next job may take this game over (reuse on for both, same game start); else it closes now, as always
   const next = jobs[n + 1];
