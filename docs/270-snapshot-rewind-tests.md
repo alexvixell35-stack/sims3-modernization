@@ -2724,8 +2724,9 @@ Built:
   - seeds `same` (default) or `vary` (`profile.seed + k`: a sample of RNG streams from one state, as snapshot fuzzers run
     inputs from one snapshot).
   Runtime switches are not in the start key, so every copy is in one rewind group.
-- `rewindFirst` (set on a repeat's first copy): after its snapshot the job rewinds to it before its own window. A rewound window
-  has measured heavier than a fresh one (calibration run, 12-07), so no counted window may start unrewound.
+- `rewindFirst` (set on a repeat's first copy): after its snapshot the job rewinds to it before its own window. The first
+  window after a load is not a copy of the rewound windows from its snapshot. It was -9%, 0% and +18% off them in the 12-07
+  calibration (§50.1), while rewinds from one snapshot agreed within 2%. So no counted window may start unrewound.
 - arm-ms.ts `pairedSummary` / `--paired`, also as the queue md "Paired" lines. Per pair `on - off` of the window's sim ms/s
   (`all` arm). Mean with a 95% t interval, an exact two-sided sign test, and the pair sd. Also the per-pair `>= 300 ms` rate
   difference, and the pairs needed for a 2% effect (two-sided 5%, power 80%). A/A copies give the run-to-run sd and the same
@@ -2740,6 +2741,32 @@ Built:
   at 10 looks). The row of the deciding copy says why and which copies it dropped (arm-ms.ts `earlyStop`, `pairDiffs`).
 
 Queue `rewind-paired-1207`: bp-aa (6 copies) and bp-gohere (8 copies, ABBA on `gohere`), 4-min windows, one snapshot for all 14.
+
+### 50.1 Calibration: fresh and rewound windows (2026-12-07, queue `rewind-calib-1207`, 11 of 11 PASS)
+
+Setup: Bridgeport, 4-min profile windows, seed 12345, samplers off. There were three groups, each a fresh load (`f`) and two
+rewinds to its snapshot (`r`, snapshot age 5 and 11 min). Two fresh loads without the rewind ini and snapshot (`x`) ran between
+the groups. Sim ms/s (`all` arm, arm-ms.ts):
+
+| group | fresh | rewound (age 5 / 11 min) | rewinds apart | fresh vs rewinds |
+|---|---|---|---|---|
+| 1 | f1 129.0 | r1 139.6 / r2 142.6 | 2.1% | -8.6% |
+| 2 | f2 132.0 | r3 132.1 / r4 130.8 | 1.0% | +0.4% |
+| 3 | f3 161.8 | r5 135.5 / r6 137.9 | 1.8% | +18.4% |
+| no rewind | x1 124.7, x2 138.2 | | | |
+
+- No rewind bias. The 6 rewound windows averaged 136.4 ms/s and the 5 fresh ones 137.1 (-0.5%). The +10% of the first group
+  (seen mid-run) did not come back.
+- Rewound windows vary less: sd 4.5 ms/s (CV 3.3%) over three snapshots, against 14.6 (CV 10.7%) for fresh windows. f3's
+  route was 41.2 ms/s, against 15.9-22.1 everywhere else.
+- Two rewinds to one snapshot agree within 1.6% on average. That is the A/A floor a paired run starts from (§50), before any
+  seed or arm change.
+- Snapshot age, 5 against 11 min, shows nothing: age 5 vs 11 was 139.6/142.6, 132.1/130.8 and 135.5/137.9. A snapshot age limit
+  is not needed for now.
+- 6 of 6 rewinds started (4.0-4.25 s). The queue counted ~36 min saved against its 366 s mean fresh start.
+
+The first window after a load is its own sample (-9% to +18% off the rewinds that follow it). So a measured window in a
+rewind group is a rewound one (`rewindFirst`).
 
 Not done: arms that need a new load (ini, asi) cannot pair this way. A rewind keeps the loaded modules. Their A/B stays on
 separate loads (`-off-N` / `-on-N` jobs as before).

@@ -4311,7 +4311,7 @@ for (const [n, j] of jobs.entries()) {
     if (rwCutOf(j) && !/^rewind \(/.test(row.start)) await rwPrefix(j, row, logFile, deadline); // menu prefix (docs/270 §42): the game is at the menu
     if ((sess!.reuse || itemsOf(j) || rwNext) && !sess!.base) sess!.base = await snapshot(ioAgent); // switch values and world right after the load
     if (rwNext && !sess!.held.has(rwKey(j))) await rwSnapshot(j, row, logFile, deadline);
-    // docs/270 §50: a repeat's first copy starts from the snapshot as its later copies do (a rewound window measures heavier than a fresh one)
+    // docs/270 §50.1: a repeat's first copy starts from the snapshot as its later copies do (the first window after a load is no copy of them)
     if (j.rewindFirst && !rwOff && sess!.held.has(rwKey(j)) && !/^rewind \(/.test(row.start)) { row.freshStart = row.start; await rwStart(j, row, logFile, deadline); }
     jobLogOff = logSize();
     const fsize = (f: string) => { try { return statSync(join(BIN, f)).size; } catch { return 0; } };
