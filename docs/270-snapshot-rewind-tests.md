@@ -2751,6 +2751,12 @@ attempts, with the start state held equal.
 - Not for crashes or hangs: their game process is gone or untrusted, and the existing relaunch rules (known causes, deadlock
   retry) stay.
 
+`tools/harness/flake-report.ts` gives the history behind it, from the committed queue results. It counts jobs that both passed
+and failed on one build (a section's `build <hash>`), with the first non-PASS row's cause class, and rewindRetry triage rows.
+On 12-07: 3739 rows and 3502 job+build keys; 198 keys ran 2+ times on one build and 58 of those flipped. By cause: repro step
+12, events not fired 11, game start or load 9, other 9, crash 6, noisy machine 6, hang 3, build check 1, known cause 1. Before
+rewinds, a rerun cost a full load, so 3304 of 3502 keys ran once and a one-off FAIL stayed a guess.
+
 Queue `rewind-retry-1207`: a job that FAILs on purpose (logForbid names a start-up line every build writes). Expected:
 `bp-retry-fail` FAIL, `bp-retry-fail-flake` start `rewind (...)`, `flake: reproduces`.
 
