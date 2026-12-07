@@ -19,7 +19,8 @@
 //       time; with rewind on they share one snapshot. ab: ABBA arms <id>-off-1, -on-1, -on-2, -off-2, ... (profile.fixesOff / fixesOn
 //       += ab, n even); no ab: <id>-1 .. -n (A/A noise floor). seeds same (default, common random numbers) or vary (profile.seed + k).
 //       The first copy rewinds right after its snapshot (rewindFirst), so no counted window starts unrewound. arm-ms.ts --paired and
-//       the queue md "Paired" lines test the per-pair differences. early: true (with ab): after each whole ABBA block from 4 pairs on,
+//       the queue md "Paired" lines test the per-pair differences. A run.repro job without profile takes repeat too, A/A only (no ab,
+//       no seeds): n copies from one state, and the md "Repeat copies" line gives how many passed (a flake rate). early: true (with ab): after each whole ABBA block from 4 pairs on,
 //       the group's later copies are dropped once the paired 99% interval excludes 0 or sits within 1% of off (arm-ms.ts earlyStop).
 //     run.rewindGames: {n, profile: {minutes, seed?, ...}, ab?: "name,name"} (docs/270 §9.2, test-only, needs the patched RTX Remix bridge): n games from one load, each from the same snapshot; see rewindArms
 // Vanilla mode (docs/236, TS3_VANILLA=1 or queue-level "vanilla": true): the game runs without ts3native and ts3fixes, only the
@@ -587,19 +588,19 @@ export function expandRepeat(jobs: unknown): unknown {
     if (typeof r !== 'object' || !r || Object.keys(r).some(k => !['n', 'ab', 'seeds', 'early'].includes(k))) throw new Error(`${at} takes n, ab, seeds and early`);
     if (r.early !== undefined && !(r.early === true && r.ab)) throw new Error(`${at}.early must be true, with ab`);
     if (!(Number.isInteger(r.n) && r.n >= 2 && r.n <= 40)) throw new Error(`${at}.n must be 2..40`);
-    if (!j.run?.profile) throw new Error(`${at} needs run.profile`);
+    if (!j.run?.profile && !(j.run?.repro && r.ab === undefined && r.seeds === undefined)) throw new Error(`${at} needs run.profile (a run.repro job: A/A only, without ab and seeds)`);
     if (r.ab !== undefined && !(typeof r.ab === 'string' && /^[a-z0-9]+(,[a-z0-9]+)*$/.test(r.ab))) throw new Error(`${at}.ab must be comma-separated switch names`);
     if (r.ab && r.n % 2) throw new Error(`${at}.n must be even with ab (on/off pairs)`);
     if (r.seeds !== undefined && r.seeds !== 'same' && r.seeds !== 'vary') throw new Error(`${at}.seeds must be same or vary`);
-    if (!Number.isInteger(j.run.profile.seed)) throw new Error(`${at} needs run.profile.seed (every copy starts its window with it)`);
+    if (j.run.profile && !Number.isInteger(j.run.profile.seed)) throw new Error(`${at} needs run.profile.seed (every copy starts its window with it)`);
     for (const k of ['rewindFirst', 'repeatOf', 'repeatEarly']) if (j[k] !== undefined) throw new Error(`job ${j.id}: ${k} is set by repeat only`);
     const { repeat: _, ...base } = j, cnt: Record<string, number> = { on: 0, off: 0 };
     return rewindArms(r.n, r.ab).map((arm, k) => {
-      const p = { ...j.run.profile, ...(r.seeds === 'vary' ? { seed: j.run.profile.seed + k } : {}) };
-      if (arm === 'on') p.fixesOn = [p.fixesOn, r.ab].filter(Boolean).join(',');
-      if (arm === 'off') p.fixesOff = [p.fixesOff, r.ab].filter(Boolean).join(',');
-      return { ...base, id: arm ? `${j.id}-${arm}-${++cnt[arm]}` : `${j.id}-${k + 1}`, run: { ...j.run, profile: p }, repeatOf: j.id, ...(r.early ? { repeatEarly: true } : {}), ...(k === 0 ? { rewindFirst: true } : {}),
-        note: `[repeat ${k + 1}/${r.n}${arm ? ` ${arm}` : ''}, seed ${p.seed}${r.early ? ', early stop' : ''}] ${j.note ?? ''}`.trim() };
+      const p = j.run.profile ? { ...j.run.profile, ...(r.seeds === 'vary' ? { seed: j.run.profile.seed + k } : {}) } : undefined;
+      if (arm === 'on') p!.fixesOn = [p!.fixesOn, r.ab].filter(Boolean).join(',');
+      if (arm === 'off') p!.fixesOff = [p!.fixesOff, r.ab].filter(Boolean).join(',');
+      return { ...base, id: arm ? `${j.id}-${arm}-${++cnt[arm]}` : `${j.id}-${k + 1}`, run: p ? { ...j.run, profile: p } : j.run, repeatOf: j.id, ...(r.early ? { repeatEarly: true } : {}), ...(k === 0 ? { rewindFirst: true } : {}),
+        note: `[repeat ${k + 1}/${r.n}${arm ? ` ${arm}` : ''}${p ? `, seed ${p.seed}` : ''}${r.early ? ', early stop' : ''}] ${j.note ?? ''}`.trim() };
     });
   });
 }
@@ -1945,6 +1946,9 @@ if (values['self-check']) {
       assert.throws(() => rp(r, p), re);
     assert.throws(() => parseQueue([{ id: 'r', asi: 'tested', save: 'Baseline-BP-Spring', run: { profile: { minutes: 2, seed: 1 } }, rewindFirst: true, repeat: { n: 2 } }]), /set by repeat only/);
     assert.deepEqual(rp({ n: 4, ab: 'gohome', early: true }).map(j => [j.repeatOf, !!j.repeatEarly]), Array(4).fill(['ab', true]));
+    const rr = (r: object) => parseQueue([{ id: 'rr', asi: 'tested', save: 'Baseline-BP-Spring', run: { repro: 'x' }, repeat: r }]);
+    assert.deepEqual(rr({ n: 3 }).map(j => [j.id, j.run.repro, j.run.profile, !!j.rewindFirst]), [['rr-1', 'x', undefined, true], ['rr-2', 'x', undefined, false], ['rr-3', 'x', undefined, false]]);
+    assert.throws(() => rr({ n: 2, ab: 'x' }), /A\/A only/); assert.throws(() => rr({ n: 2, seeds: 'vary' }), /A\/A only/);
     assert.equal(x[0].repeatOf, 'ab'); assert.equal(x[0].repeatEarly, undefined); assert.throws(() => rp({ n: 2, early: true }), /early must be true, with ab/); }
   assert.deepEqual(callSitesIni(parseQueue(rgj({}))[0]), {}, 'no coverage traps across a rewind');
   for (const [q, re] of [[rgj({ n: 0 }), /n must be 1..12/], [rgj({ profile: { minutes: 0 } }), /minutes must be > 0/], [rgj({ profile: { minutes: 2, ab: 'x' } }), /takes only .*: ab/],
@@ -3173,6 +3177,7 @@ const swRw = jobs.filter(j => REWIND === 'auto' && j.sweepRewind && !rwGroups.ha
 if (!values['dry-run'] && swRw.length && !rwBin) { log('rewind: Bin state is not apex-rewind / player-rewind: clouded sweeps run without rewind, no [Rewind] ini added'); swRw.length = 0; }
 for (const j of swRw) { rwIniBefore.set(j, { ini: j.ini, callSites: j.callSites }); j.ini = { ...j.ini, ...REWIND_INI }; j.callSites ??= false; }
 let rwOff = false, rwFails = 0;
+const repeatRows: any[] = []; // docs/270 §50: this run's rows of repeat copies, for the md "Repeat copies" lines
 const armRuns: ArmSummary[] = []; // docs/272 §4: this run's per-arm profile data for the A/B summary at the end
 const rwRun = { rewinds: [] as number[], fresh: [] as number[], refused: 0, failed: 0 };
 // preflight (docs/283): one line per problem for the whole queue, in the first second, --dry-run too
@@ -4827,6 +4832,7 @@ for (const [n, j] of jobs.entries()) {
   stopWhy ||= failStop(j, row, !!values['stop-on-fail']);
   prevCrashed = row.crashed;
   earlier.push(row);
+  if (j.repeatOf) repeatRows.push({ ...row, repeatOf: j.repeatOf });
   if (stopWhy) { log(`STOP: ${stopWhy}${next ? `; resume: node tools/harness/queue.ts ${file} --from ${next.id}` : ''}`); exitCode = 1; break; }
   // AI budget (best effort): pause at >= 80% in either window, or at the percent in probe-out/queue/ai-pause-pct (a day's raised line)
   try {
@@ -4876,6 +4882,9 @@ if (PLAYER_GUARD && playerHeld) {
 }
 if (agentSaved) try { copyFileSync(AGENT_BAK, AGENT_PKG); log(`agentPackage: build/ts3agent.package put back (${sha(AGENT_PKG)})`); } catch (e) { log(`RESTORE FAILED: build/ts3agent.package (copy in ${AGENT_BAK}): ${(e as Error).message}`); exitCode = 1; }
 for (const b of ledgerBlocks) appendFileSync(md, b);
+{ const g = new Map<string, any[]>(); for (const r of repeatRows) g.set(r.repeatOf, [...(g.get(r.repeatOf) ?? []), r]);
+  const ls = [...g].map(([id, rs]) => `${id}: ${rs.filter(r => r.pass).length} of ${rs.length} copies passed${rs.some(r => !r.pass) ? ` (not: ${rs.filter(r => !r.pass).map(r => `${r.job} ${r.na ? 'N/A' : r.crashed ? 'CRASH' : 'FAIL'}`).join(', ')})` : ''}`);
+  if (ls.length) { appendFileSync(md, `\nRepeat copies (docs/270 §50, one start state per group):\n\n${ls.map(l => `- ${l}`).join('\n')}\n`); ls.forEach(l => log(`repeat: ${l}`)); } }
 { const pr = pairedSummary(armRuns); if (pr.length) appendFileSync(md, `\nPaired over rewound repeats (docs/270 §50, arm-ms.ts --paired):\n\n${pr.map(l => `- ${l}`).join('\n')}\n`); pr.forEach(l => log(`paired: ${l}`)); }
 { const ab = abSummary(armRuns); if (ab.length) appendFileSync(md, `\nA/B summary of this run (sim ms/s = script + route + animPose + locomotion, arm-ms.ts; hitches per 10 min over the same arms, hitch-ab.ts):\n\n${ab.map(l => `- ${l}`).join('\n')}\n`); }
 if (rwGroups.size && !values['dry-run']) { const l = rewindSummary({ ...rwRun, groups: rwStarts(), members: rwGroups.size, jobs: jobs.length }); log(l); appendFileSync(md, `\n${l}\n`); }

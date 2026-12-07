@@ -2731,6 +2731,9 @@ Built:
   difference, and the pairs needed for a 2% effect (two-sided 5%, power 80%). A/A copies give the run-to-run sd and the same
   count if pairs were independent.
 
+- A `run.repro` job without profile takes `repeat` too, as A/A only (no ab, no seeds). Its n copies start from one state, and the
+  md "Repeat copies" line says how many passed. That is a flake rate for one load and n windows. The 58 flips in
+  flake-report.ts (§51) are the first candidates.
 - `repeat.early: true` (with ab): a sequential test. After each whole ABBA block from 4 pairs on, the group's later copies
   are dropped when the paired 99% interval excludes 0, or when it lies within 1% of off (no effect worth more runs). A 99%
   interval per look keeps the overall false-stop rate near 5% over up to 10 looks (Pocock's constant boundary: 1.06% per look
