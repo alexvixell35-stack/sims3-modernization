@@ -19,7 +19,7 @@ import { focusGame, giveFocusBack } from './focus-game.ts';
 import { captureHang, hangDir, launchGuard, stallGuard } from './game-alive.ts';
 import { BIN, GAME_EXE, killLeftovers } from './game-exe.ts';
 import { defaultSpec, problems, vanilla } from './vanilla.ts';
-import { atMenu, directLoadLine, loadSplitLine, peakPrivateMB, sameSave } from './load-split.ts';
+import { atMenu, directLoadLine, loadSplitLine, monoJitMode, peakPrivateMB, s3ssHidesDialog, sameSave } from './load-split.ts';
 import { untilMenuSettled } from './repro-loop.ts';
 
 const { values } = parseArgs({ options: { save: { type: 'string' }, restart: { type: 'boolean' }, direct: { type: 'boolean' }, switch: { type: 'boolean' }, port: { type: 'string', default: '47891' } } });
@@ -155,9 +155,13 @@ if (values.save) {
   // queued main-menu transition quits the fresh world. The menu guard fails a real stall; this cap only ends a menu without the dialog.
   // Accepting it during a load leaves the game stuck on the loading screen, so clear it first and wait for quiet.
   // direct: no menu to wait for (the load already runs); a dialog during the load is the world-load loop's accept below
-  // TS3_MENU_DIALOG_WAIT_S (default 300): how long to wait for the warning before loading anyway. A machine whose game never shows
-  // it (12-07: no run on the test PC since 11-07 saw it; every fresh start waited the 300 s) sets less; MonoJit Mode=2 needs the 300.
-  const dialogWaitMs = 1000 * Number(process.env.TS3_MENU_DIALOG_WAIT_S ?? 300);
+  // TS3_MENU_DIALOG_WAIT_S (default 300): how long to wait for the warning before loading anyway. S3SS with 'Hide Dialogue' never
+  // creates it (12-07: every fresh start on the test PC waited the 300 s since 11-07): then 20 s and EA's own menu-ready state
+  // (untilMenuSettled below), unless MonoJit Mode=2 (the menu comes 110-150+ s late) or the mode does not parse.
+  const readOr = (p: string) => { try { return readFileSync(p, 'utf8'); } catch { return ''; } }, mj = monoJitMode(readOr(join(BIN, 'ts3native.ini')));
+  const hidden = existsSync(join(BIN, 'Sims3SettingsSetter.asi')) && s3ssHidesDialog(readOr(join(USER_DIR, 'S3SS', 'S3SS.toml'))) && Number.isFinite(mj) && mj !== 2;
+  const dialogWaitMs = 1000 * Number(process.env.TS3_MENU_DIALOG_WAIT_S ?? (hidden ? 20 : 300));
+  if (hidden && !direct && !values.switch) log(`S3SS StartupWarningDialogFix 'Hide Dialogue' is on: no "Mod Scripts Found" comes; menu wait ${dialogWaitMs / 1000} s, then until the menu settles`);
   let quietSince = Date.now(), sawWarning = direct || !!values.switch; // --switch: the warning came at this process's first menu
   const t0 = Date.now(), menuGuard = stallGuard('main menu', { port: Number(values.port) });
   while (!direct && Date.now() - t0 < dialogWaitMs + 30000 && (!sawWarning ? Date.now() - t0 < dialogWaitMs : Date.now() - quietSince < 5000)) {
@@ -171,7 +175,8 @@ if (values.save) {
     }
     await sleep(2000);
   }
-  if (!sawWarning) log(`no "Mod Scripts Found" warning within ${dialogWaitMs / 1000} s; loading anyway${process.env.TS3_MENU_DIALOG_WAIT_S ? ' (TS3_MENU_DIALOG_WAIT_S)' : ''}`);
+  if (!sawWarning) log(`no "Mod Scripts Found" warning within ${dialogWaitMs / 1000} s; loading anyway${process.env.TS3_MENU_DIALOG_WAIT_S ? ' (TS3_MENU_DIALOG_WAIT_S)' : hidden ? ' (S3SS hides it)' : ''}`);
+  if (hidden && !direct && !sawWarning) { const why = await untilMenuSettled(agent, { sleep, now: Date.now, log }); if (why) throw new Error(why); }
   // in-game autopilot clears popups within a frame once in a world (load, Edit Town, live); speed left alone
   await agent('autopilot', { enabled: true, speed: 'none', dialogs: true });
   // On a slow first start (script cache just rebuilt) the reply can time out although the load started

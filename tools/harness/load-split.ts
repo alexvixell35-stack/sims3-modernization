@@ -51,6 +51,25 @@ export function peakPrivateMB(exe = 'TS3W'): number | null {
   } catch { return null; }
 }
 
+// keys of one [section] of a TOML or ini text (lower-cased; a quoted TOML key without its quotes); comment lines skipped
+export function iniSection(text: string, name: string): Record<string, string> {
+  const out: Record<string, string> = {};
+  let cur = '';
+  for (const raw of text.split(/\r?\n/)) {
+    const l = raw.trim(), h = l.match(/^\[([^\]]+)\]$/);
+    if (h) { cur = h[1].trim().toLowerCase(); continue; }
+    if (cur !== name.toLowerCase() || !l || /^[#;]/.test(l)) continue;
+    const m = l.match(/^(?:'([^']*)'|"([^"]*)"|([\w.-]+))\s*=\s*(.*?)\s*$/);
+    if (m) out[(m[1] ?? m[2] ?? m[3]).toLowerCase()] = m[4];
+  }
+  return out;
+}
+// "Mod Scripts Found" never comes when S3SS (Bin/Sims3SettingsSetter.asi) runs StartupWarningDialogFix with 'Hide Dialogue': its
+// scanner callback returns 0 and the dialog is never created (2026-12-07: no run on the test PC saw it since 11-07)
+export const s3ssHidesDialog = (toml: string) => { const s = iniSection(toml, 'patches.StartupWarningDialogFix'); return /^true$/i.test(s.enabled ?? '') && /^true$/i.test(s['hide dialogue'] ?? ''); };
+// ts3native.ini [MonoJit] Mode (absent: 0); NaN when it does not parse
+export const monoJitMode = (ini: string) => Number(iniSection(ini, 'MonoJit').mode ?? 0);
+
 if (import.meta.main) {
   if (process.argv[2] !== '--self-check') { console.error('usage: node tools/harness/load-split.ts --self-check'); process.exit(2); }
   const assert = (await import('node:assert')).strict;
@@ -82,6 +101,13 @@ if (import.meta.main) {
   assert.ok(!atMenu({ ok: false, error: 'no reply' }) && !atMenu({ ok: true, result: { in_world: true, load_file: 'Baseline-SV.sims3' } }));
   assert.ok(!atMenu({ ok: true, result: { in_world: false, load_file: 'Baseline-SV.sims3' } }), 'load started: not the menu');
   assert.equal(parseLoadSplit('nothing'), null);
+  // S3SS's hidden startup dialog (the test PC's S3SS.toml shape) and the MonoJit mode that keeps the full wait
+  const tm = "[patches.Mimalloc]\nenabled = true\n\n[patches.StartupWarningDialogFix]\n'Hide Dialogue' = true\nenabled = true\n\n[patches.X]\nenabled = false\n";
+  assert.ok(s3ssHidesDialog(tm)); assert.ok(!s3ssHidesDialog(tm.replace("'Hide Dialogue' = true", "'Hide Dialogue' = false")));
+  assert.ok(!s3ssHidesDialog(tm.replace('Fix]\n\'Hide Dialogue\' = true\nenabled = true', 'Fix]\n\'Hide Dialogue\' = true\nenabled = false')), 'patch off');
+  assert.ok(!s3ssHidesDialog(''), 'no S3SS.toml'); assert.ok(s3ssHidesDialog(tm.replace(/\n/g, '\r\n')), 'CRLF');
+  assert.ok(!s3ssHidesDialog("[patches.StartupWarningDialogFix]\nenabled = true\n[patches.Other]\n'Hide Dialogue' = true\n"), 'the key of another table');
+  assert.equal(monoJitMode('[GC]\nMode=2\n[MonoJit]\n; note\nMode=1\n'), 1); assert.equal(monoJitMode('[GC]\nMode=2\n'), 0); assert.ok(Number.isNaN(monoJitMode('[MonoJit]\nMode=x\n')));
   assert.equal(peakPrivateMB('ts3w-not-running-selfcheck'), null);
   if (process.platform === 'win32') assert.ok((peakPrivateMB('node') ?? 0) > 0, 'reads a running process');
   console.log('self-check ok');

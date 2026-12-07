@@ -2769,10 +2769,21 @@ the groups. Sim ms/s (`all` arm, arm-ms.ts):
 Fresh start cost: 366 s mean, of which about 283 s was waiting. calib-f1's job log shows the agent answering 17 s after
 launch, then `no "Mod Scripts Found" warning within 300 s; loading anyway`, and the world loaded 23 s after the load. No job on
 the test PC since 11-07 saw the dialog (every queue .out has the "no warning" line and none has a dialog line), so every fresh
-start there paid the full 300 s cap. cycle.ts now reads `TS3_MENU_DIALOG_WAIT_S` (default 300, unchanged). A machine whose game
-never shows the dialog sets less; MonoJit Mode=2 still needs 300. The cause on the test PC is not named yet (Mods has 46 S3SA
-packages). The clouded menu repros wait for this dialog in step 0 (`until auto_dialog title`, 330 s), so they cannot pass
-there. `rewind-clouded-multi-1207` sv-clouded-multi-1 failed at that step on 12-07.
+start there paid the full 300 s cap.
+
+Cause: S3SS (`Bin/Sims3SettingsSetter.asi`) runs its `StartupWarningDialogFix` with `'Hide Dialogue' = true` in
+`<user>/S3SS/S3SS.toml`. That option turns the scanner's callback wrapper into `xor eax, eax; ret`, so the dialog is never
+created (the asi's own option text, and S3SS_LOG.txt `Successfully installed (hideDialogue)`). Without that option the fix only
+makes the dialog visible (the Windows 11 25H2 black-screen guard). Fixes:
+
+- cycle.ts reads S3SS.toml and Bin: with S3SS present and Hide Dialogue on, the menu wait is 20 s, then EA's own menu-ready state
+  (`untilMenuSettled`: no world shutdown, no pending state). That saves about 4.5 min per fresh start on that PC. MonoJit Mode=2
+  (the menu comes 110-150+ s late) or a Mode that does not parse keeps the 300 s. `TS3_MENU_DIALOG_WAIT_S` overrides both
+  (load-split.ts `s3ssHidesDialog`, `monoJitMode`, self-check).
+- The clouded menu repros wait for the dialog in step 0 (`until auto_dialog title`, 330 s), so on that PC they failed there:
+  `rewind-clouded-multi-1207` sv and bp, 12-07. `rewind-clouded-multi-1207b` sets the job key
+  `s3ssToml: {"patches.StartupWarningDialogFix.'Hide Dialogue'": false}` on every job. The fix stays on, the dialog shows, and the
+  file is put back after each job. s3ssToml now takes a quoted last key.
 
 The first window after a load is its own sample (-9% to +18% off the rewinds that follow it). So a measured window in a
 rewind group is a rewound one (`rewindFirst`).

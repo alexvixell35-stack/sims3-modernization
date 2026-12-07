@@ -629,7 +629,7 @@ export function parseQueue(json: unknown): Job[] {
     for (const k of Object.keys(j.defaultIni ?? {})) if (!/^\w+\.\w+$/.test(k)) throw new Error(`${at}: defaultIni key "${k}" must be Section.Key`);
     for (const k of Object.keys(j.s3ppIni ?? {})) if (!/^\w+\.\w+$/.test(k)) throw new Error(`${at}: s3ppIni key "${k}" must be Section.Key`);
     for (const k of Object.keys(j.optionsIni ?? {})) if (!/^options\.\w+$/.test(k)) throw new Error(`${at}: optionsIni key "${k}" must be options.<key>`);
-    for (const k of Object.keys(j.s3ssToml ?? {})) if (!/^\w+(\.\w+)+$/.test(k)) throw new Error(`${at}: s3ssToml key "${k}" must be table.key (e.g. patches.LotStreamingOptimizations.enabled)`);
+    for (const k of Object.keys(j.s3ssToml ?? {})) if (!/^\w+(\.\w+)*\.(\w+|'[\w ]+')$/.test(k)) throw new Error(`${at}: s3ssToml key "${k}" must be table.key (e.g. patches.LotStreamingOptimizations.enabled; a key with spaces in single quotes: patches.StartupWarningDialogFix.'Hide Dialogue')`);
     if (j.apexProfiler !== undefined && j.apexProfiler !== true) throw new Error(`${at}: apexProfiler is true or left out`);
     for (const k of Object.keys(j.apexToml ?? {})) if (!/^\w+(\.\w+)+$/.test(k)) throw new Error(`${at}: apexToml key "${k}" must be table.key (e.g. patches.StringTableIndex.enabled)`);
     if (j.ourMods !== undefined) { // refused here, so a --dry-run shows it too
@@ -2069,6 +2069,10 @@ if (values['self-check']) {
   assert.doesNotThrow(() => parseQueue([{ id: 'a', asi: 'tested', save: 'menu', d3d9Dll: 'tools/d3d9on12-test/out/d3d9.dll', run: { menuMemory: {} } }]));
   // S3SS.toml: dotted tables, true/false values
   const toml = '[patches.Mimalloc]\nenabled = true\n\n[patches.LotStreamingOptimizations]\nenabled = true\n';
+  // a quoted TOML key (S3SS 'Hide Dialogue', docs/270 §50.1): accepted and written in place
+  assert.equal(mergeIni("[patches.StartupWarningDialogFix]\n'Hide Dialogue' = true\nenabled = true\n", tomlSet({ "patches.StartupWarningDialogFix.'Hide Dialogue'": false })), "[patches.StartupWarningDialogFix]\n'Hide Dialogue'=false\nenabled = true\n");
+  assert.ok(parseQueue([{ id: 'q', asi: 'x', save: 'S', s3ssToml: { "patches.StartupWarningDialogFix.'Hide Dialogue'": false }, run: { repro: 'x' } }]));
+  assert.throws(() => parseQueue([{ id: 'q', asi: 'x', save: 'S', s3ssToml: { "patches.'a.b'.c": false }, run: { repro: 'x' } }]), /s3ssToml key/);
   assert.equal(mergeIni(toml, tomlSet({ 'patches.LotStreamingOptimizations.enabled': false })), '[patches.Mimalloc]\nenabled = true\n\n[patches.LotStreamingOptimizations]\nenabled=false\n');
   assert.equal(parseQueue([{ id: 'l', asi: 'x', save: 'S', s3ssToml: { 'patches.LotStreamingOptimizations.enabled': false }, run: { profile: { minutes: 6, repro: 'lotstream-pan' } } }])[0].run.profile!.repro, 'lotstream-pan');
   assert.equal(parseQueue([{ id: 'l', asi: 'x', save: 'S', apexToml: { 'patches.StringTableIndex.enabled': true }, run: { profile: { minutes: 6, repro: 'lotstream-pan' } } }]).length, 1);
