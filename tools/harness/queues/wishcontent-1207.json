@@ -8,7 +8,7 @@
       "note": "wishcontent-check on Baseline-BP-Spring: live paths, liking check off (BROKEN) / on (FIXED) / off again, two minutes of play with all eight on",
       "asi": "game-copy/rewind-clouded-1207/ts3native.asi",
       "iniBase": "game-copy/rewind-clouded-1207/ts3native.ini",
-      "fixesPackage": "game-copy/wishcontent-1207c/ts3fixes.package",
+      "fixesPackage": "game-copy/wishcontent-1207d/ts3fixes.package",
       "pinReason": "ts3fixes built from fix/wish-ea-content-1207 (origin/main 781a6960 + WishContent.cs) into game-copy/wishcontent-1207c (eight switches, sha 7458c526a2b7); native ini/asi as rewind-menu-multi-1207b",
       "releaseDefaults": true,
       "noiseCheck": false,

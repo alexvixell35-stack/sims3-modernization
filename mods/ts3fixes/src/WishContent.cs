@@ -445,6 +445,15 @@ namespace Ts3Fixes
             }
             bool controls = true;
             foreach (KeyValuePair<DreamNodeInstance, object> p in sWcNulled) { ICollection was = p.Value as ICollection; if (was == null || was.Count != 0) controls = false; }
+            // the lists the hook replaced are on the instances EA scores; in the 12-07 run (wishcontent-1207) the walk over
+            // sDreamTrees reached none of them (0 empty of 556 in both phases while the hook replaced 552), so they are
+            // candidates too, and the line says how many of them the walk reached
+            int nulledInTrees = 0;
+            foreach (KeyValuePair<DreamNodeInstance, object> p in sWcNulled)
+            {
+                if (seen.ContainsKey(p.Key)) { nulledInTrees++; continue; }
+                if (sWcRelList.GetValue(p.Key) == null) cands.Add(p.Key);
+            }
             string sample = "no sample";
             bool fixedNow = false;
             Sim s = PlumbBob.SelectedActor;
@@ -466,7 +475,8 @@ namespace Ts3Fixes
                     break;
                 }
             return B582Line("wishlikingempty", on, "liking scored (" + empty + " of " + withLiking + " liking wishes have an empty list, "
-                + emptyExcl + " of them never offered while it scores 0; " + ours + " read as any now; " + sample + ")", fixedNow,
+                + emptyExcl + " of them never offered while it scores 0; " + ours + " read as any now; replaced " + sWcNulled.Count + ", "
+                + nulledInTrees + " of them reached from sDreamTrees; " + sample + ")", fixedNow,
                 "every replaced list was empty", controls, sWcLMissing, counters);
         }
     }
