@@ -449,6 +449,7 @@ namespace Ts3Fixes
             }
         }
 
+        // ic-gate: offload batch (OffScore), posted only after Ready() said yes (docs/700, tools/static/ic-guard-scan)
         static void Settle(ref int abort)
         {
             int ab = AutShadowNative.Aborted();  // always clear off the worker
@@ -591,6 +592,7 @@ namespace Ts3Fixes
         static int BcClass(BcRes w, BcRes r) { return AutOffloadCore.SeqClass(w.Sims, w.Near, w.N, r.Sims, r.Near, r.N); }
 
         static int sOffLogged;
+        // ic-gate: offload batch (OffScore), posted only after Ready() said yes (docs/700, tools/static/ic-guard-scan)
         static void OffLog(string what, IGameObject o, float wa, float ra, float wb, float rb, int wf, int rf)
         {
             if (sOffLogged >= 100) return;
@@ -707,6 +709,7 @@ namespace Ts3Fixes
             r.Flags = flags | (window ? 2 : 0) | (light ? 4 : 0);
         }
 
+        // ic-gate: offload batch (OffScore), posted only after Ready() said yes (docs/700, tools/static/ic-guard-scan)
         static bool EnvObjOk(GameObject o, bool worker)
         {
             bool ok = OffTypeOk(o.GetType(), worker);
@@ -789,6 +792,7 @@ namespace Ts3Fixes
             IcG1(o, v); IcAb(r, 0); IcG2(o, v); IcAb(r, 1); IcG3(o, v); IcAb(r, 2); IcG4(o, v); IcAb(r, 3); IcG5(o, v); IcAb(r, 4);
             IcG6(o, v); IcAb(r, 5); IcG7(o, v); IcAb(r, 6); IcG8(o, v); IcAb(r, 7); IcG9(o, v); IcAb(r, 8);
         }
+        // ic-gate: offload batch (OffScore), posted only after Ready() said yes (docs/700, tools/static/ic-guard-scan)
         static void IcAb(IcRes r, int g)
         {
             int ab = AutShadowNative.Aborted();  // as Settle, per group; the sim thread never aborts

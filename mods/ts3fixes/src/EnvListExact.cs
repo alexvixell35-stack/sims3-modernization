@@ -46,7 +46,7 @@ namespace Ts3Fixes
         const int cEx = 1241, cEc = 1255, cExWorker = 1261, cExStand = 1262, kExLog = 20;
         static FieldInfo fExCaches;
         static ElCache sExG, sExA;
-        static bool sExOff, sExDiffSeen, sExInstalled, sExIcTried;
+        static bool sExOff, sExDiffSeen, sExInstalled;
         static int sExRoom, sExServed, sExCaptured, sExVerifyN, sExLogged, sExWk;  // sExWk: 0 untried, 1 a script worker mode is on, -1 none
         static ulong sExSig;
         static long sExTick;
@@ -162,24 +162,23 @@ namespace Ts3Fixes
             if (sExWk < 0) return false;
             try
             {
-                if (sExWk == 0) sExWk = ExShadowCfg(0) >= 1 ? 1 : -1;
+                if (sExWk == 0) { if (!AsIcReady(kAsIcAll)) return false; sExWk = ExShadowCfg(0) >= 1 ? 1 : -1; }
                 return sExWk > 0 && ExShadowCfg(4) == 0;
             }
             catch (Exception) { sExWk = -1; return false; }
         }
 
+        // docs/700: LotPrint is registered with the [UnseenTable] ICs (code 25); an unregistered IC crashes, a catch never sees it
         static ulong ExPrint(ulong lot)
         {
-            try { ulong p = ExPrintIc(lot); sExIcTried = true; return p; }
-            catch (Exception e)
+            if (UtbIcReady()) return ExPrintIc(lot);
+            PatchCounters()[kCIcExPrintNo]++;
+            if (!sExOff)
             {
-                if (!sExIcTried)
-                {
-                    sExIcTried = true; sExOff = true;
-                    AppliedLog().Add("EnvListMemo.Exact: off: no EnvOrderNative.LotPrint (needs ts3native 0.36.284+ with [UnseenTable] Enabled=1): " + e.GetType().Name);
-                }
-                return 0;
+                sExOff = true;
+                AppliedLog().Add("EnvListMemo.Exact: off: no EnvOrderNative.LotPrint (needs ts3native 0.36.284+ with [UnseenTable] Enabled=1)");
             }
+            return 0;
         }
 
         [MethodImpl(MethodImplOptions.NoInlining)]
