@@ -2470,6 +2470,19 @@ Queue key `rewindMulti: true` (default off; needs a slot bridge pair, Apex patch
    kept worker, so with many kept workers a pool of the restored state may start fewer new ones. Not seen on the toy; the game
    run shows whether Apex or the game pools stall.
 
+Status 12-07 (after the §49.6 runs and §50.1):
+
+- Item 1: done. A to B to A passes in the two-world job (runs 24-33: 10 of 10) and in the queue (`rewind-queue-multi-1207`,
+  `rewind-menu-multi-1207b`).
+- Item 2: queue `rewind-slots3-1207` (BP, SV and Riverview in one process, a snapshot each, then a rewind to each). With two
+  slots the bridge already kept 1799 MB of contents and 1216 MB of destroyed objects against its 4096 MB, and the tool keeps
+  ~1.9 GB per snapshot above a 4096 MB free-memory floor. So the third snapshot should reach one of the two limits, and the
+  run shows which path each rewind takes (rewound, refused then a world switch, or failed then a fresh load).
+- Item 3: Apex draft PR loinyx/Sims3-ApexRadiance#206. Its open points are the same two as item 2.
+- The second new Bridgeport game in one process never went live (§50.1). The cause is a harness bug [inferred, run pending]:
+  picker_play chose a household in an apartment's virtual slot (7ac931f7).
+  Queue `rewind-menu-multi-1207c` runs the failing order again.
+
 ### 49.6 Game runs
 
 - `tools/harness/rewind-multi.ts` (run.script job): snapshot a after the load, 90 s of play, snapshot b, then rewinds to
@@ -2817,12 +2830,16 @@ Results, 12-07 (test PC):
   Bridgeport game in the process. There `picker_play` found the first family by name (Angelista) as household 58 at
   Floodgate Apartments, and Play was not live in 300 s. In a first load of the same process the family is household 7 at
   "Air Spray - 2br, 2ba", and Play is live. This is the same Floodgate hang as born-bp step 8 above: a second new Bridgeport
-  game in one process, not the rewind. [verified, two runs; why the second load picks the apartment: not read]
+  game in one process, not the rewind. [verified, two runs] Cause [inferred from EA's code, run pending]: EA's
+  `PlayFlowModel.PlayExisting(lotId)` plays `lot.Household` and does nothing when that is null. Floodgate Apartments is an
+  EP9 apartment with virtual slots: a household in a virtual slot has the building as its `LotHome` but is not its
+  `Household`. picker_play picked such a household by name, so the flow stayed in `ChosenState`. Fix 7ac931f7: picker_play
+  takes only a household that is its home lot's `Household`, and names the skipped ones in its answer.
 - `rewind-menu-multi-1207b` (BP first, so it is the first load): 4 of 4 PASS. BP fresh + prefix + snapshot 3.7 min
   (snapshot 13.9 s). SV world switch + prefix steps 1-3 + snapshot 3.3 min. The BP and SV rewinds took 3.9 s and 3.6 s;
   each job took 1.1 min. The queue line: "2 of 2 planned jobs started from a rewind (3.8 s each)". All files restored after.
   So menu-prefix groups with two snapshots work on this build, as long as no group's world is the second new game of its
-  world in one process. Until the Floodgate hang is understood, queues put a world's fresh new game first.
+  world in one process. Queue `rewind-menu-multi-1207c` runs the failing order (SV first) with the fix.
 
 The first window after a load is its own sample (-9% to +18% off the rewinds that follow it). So a measured window in a
 rewind group is a rewound one (`rewindFirst`).
