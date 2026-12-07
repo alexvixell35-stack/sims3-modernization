@@ -2642,6 +2642,7 @@ How it differs from the plan above [verified, source]:
 - **Full queue, run 31 (08:27 UTC 12-07): both jobs PASS** (13.3 and 13.5 min); eight in a row (24-31). `brief` waited
   13.9 s for a movie decode thread before a one-world snapshot; every rewind after it passed.
 - **Full queue, run 32 (08:55 UTC 12-07): both jobs PASS** (13.2 and 13.6 min); nine in a row (24-32).
+- **Full queue, run 33: both jobs PASS** (13.2 and 13.6 min); ten in a row (24-33).
 - **Run 4 (14:35 UTC, CRASH, tool):** with kept threads, snapshots a and b passed (14.1 s, 13.3 s). The rewind to a applied, and the
   probe's re-attach crashed the game: AV in `ntdll!RtlpFreeHeap` < `RtlFreeHeap` < `LdrpHandleTlsData` < `LdrpDoPostSnapWork` <
   `LdrLoadDll`, on the thread that loads the probe agent (cdb, Apex crash dump). A DLL of that load (the agent or one it needs:
