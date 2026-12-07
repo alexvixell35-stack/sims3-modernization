@@ -3715,7 +3715,7 @@ let stopPin = () => {}, probe: ReturnType<typeof spawn> | undefined, applied = {
 type Sess = { key: string; reuse: ReuseOpts | null; load: number; windows: number; logOff: number; base: WorldSnap | null; frames: string; carry?: string; rw?: ReturnType<typeof rewindSession>; rwUsed?: boolean;
   held: Map<string, Held>; rwKept?: boolean }; // held: per start key (rwKey) a snapshot of the tool; rwKept: kept for a rewind run's next job
 // a held snapshot (docs/270 §49.4): tool id (none = its single one), the game start and load it put back
-type Held = { id?: string; key: string; base: WorldSnap | null; load: number; logOff: number };
+type Held = { id?: string; key: string; base: WorldSnap | null; load: number; logOff: number; at: number }; // at: when taken (age at each rewind)
 let sess: Sess | null = null, loads = 0;
 const logSize = () => { try { return statSync(LOG).size; } catch { return 0; } };
 // build verification (2026-10-24: the whole v0.1.5 release check ran an old ts3fixes.package; docs/TESTING.md "Build verification"):
@@ -3855,7 +3855,7 @@ async function rwSnapshot(j: Job, row: any, logFile: string, deadline: number) {
   noteRefusals(j, 'snapshot', op);
   if (op.code === 0 && j.clearUserDirs && rwCutOf(j)) try { log(`${j.id}: rewind: kept ${keepUserDirs(j.clearUserDirs, rwUser(id))} clearUserDirs files with the snapshot`); }
   catch (e) { row.snapshot = `dropped: clearUserDirs copy failed (${(e as Error).message})`; log(`${j.id}: rewind snapshot ${row.snapshot}${sess!.held.size ? '' : `; tool exit ${await rw.quit()}`}`); return; } // shortcut: an unheld id stays in the tool until its LRU drop
-  if (op.code === 0) { sess!.rw = rw; sess!.rwUsed = true; sess!.held.set(rwKey(j), { id, key: sess!.key, base: sess!.base, load: sess!.load, logOff: sess!.logOff }); return; }
+  if (op.code === 0) { sess!.rw = rw; sess!.rwUsed = true; sess!.held.set(rwKey(j), { id, key: sess!.key, base: sess!.base, load: sess!.load, logOff: sess!.logOff, at: Date.now() }); return; }
   if (!sess!.held.size) log(`rewind: tool exit ${await rw.quit()}`); // rewindMulti: the other held snapshots stay
   if (op.code === 2) return; // refused before any change: the game plays on, the next job starts fresh
   rwRun.failed++; row.rewindFailed = true;
@@ -3872,9 +3872,9 @@ async function rwStart(j: Job, row: any, logFile: string, deadline: number) {
   if (op.code === 0 && h.base) { const d = switchDiff(h.base, await readSwitches(ioAgent)); if (d.length) Object.assign(op, { code: 3, why: [`switches differ from the load after the rewind: ${d.slice(0, 6).join(', ')}`] }); }
   if (op.code === 0 && j.clearUserDirs && rwCutOf(j)) try { log(`${j.id}: rewind: ${putBackUserDirs(j.clearUserDirs, rwUser(h.id))} clearUserDirs files put back from the snapshot copy`); }
   catch (e) { Object.assign(op, { code: 3, why: [`clearUserDirs put-back failed: ${(e as Error).message}`] }); }
-  row.start = startLine(op); row.startMs = op.ms;
+  row.start = startLine(op); row.startMs = op.ms; row.rwAgeMin = Math.round((Date.now() - h.at) / 60000); // clocks jump by the age at a rewind (docs/270 §33.3)
   noteRefusals(j, 'rewind', op);
-  log(`${j.id}: start: ${row.start}`);
+  log(`${j.id}: start: ${row.start}; snapshot age ${row.rwAgeMin} min`);
   if (op.code) log(`${j.id}: rewind: why in full: ${op.why.join('; ')}`); // row.start cuts it at 200 characters
   if (op.code) try { const g = bridgeGivenUp(readFileSync(join(BIN, 'rtx-remix', 'logs', 'bridge64.log'), 'utf8')); if (g) log(`${j.id}: rewind: bridge64.log: ${g}`); } catch { /* no bridge log */ }
   if (op.code === 0) { Object.assign(sess!, { key: h.key, base: h.base, load: h.load, logOff: h.logOff }); rwRun.rewinds.push(op.ms); row.session = { load: sess!.load, window: sess!.windows, line: `rewind to the snapshot after load #${sess!.load}` }; return; }

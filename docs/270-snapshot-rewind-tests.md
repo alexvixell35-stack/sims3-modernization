@@ -2417,7 +2417,7 @@ How it differs from the plan above [verified, source]:
   (`BinRewind\.trex\d3d9vk_x64.dll`): 124 pass; `test-rewind.cmd` 174 with the memory guard tests [verified: run 12-06].
   The stock 4.3.9 pair passed 133 before the patch.
 
-### 49.4 Queue (built 12-07 for goal 1, branch `work/rewind-queue-1207`; game run queued)
+### 49.4 Queue (built 12-07 for goal 1; queue `rewind-queue-multi-1207` PASS)
 
 Queue key `rewindMulti: true` (default off; needs a slot bridge pair, Apex patch 0017):
 
@@ -2435,6 +2435,12 @@ Queue key `rewindMulti: true` (default off; needs a slot bridge pair, Apex patch
   the process log up to that snapshot + its own lines), its load number, a clearUserDirs copy under `rewind-user/<id>`.
 - **Not the same as a fresh load:** a switched world is the second load of its process (heap, caches and script statics of
   the world before). Compare switched or rewound-to-switched jobs with each other, not with fresh loads.
+- **Game run 12-07 09:49-10:10, `rewind-queue-multi-1207` (BinRewindSlots): 4 of 4 PASS.** bp-multi-1 fresh launch (346 s to live,
+  script cache rebuilt) + snapshot s1 (13.2 s); sv-multi-1 world switch (out of the world 5 s, Sunset Valley loaded 20 s, live 31 s
+  after the switch began) + snapshot s2 (22.5 s); bp-multi-2 rewind to s1 across the world (4.0 s, back in Baseline-BP-Spring,
+  household Angelista); sv-multi-2 rewind to s2 (4.6 s). Job times 9.5, 4.2, 3.2 and 3.6 min.
+- Each rewind logs the snapshot's age (`row.rwAgeMin`, the start line): the clock jump and the timers due at a rewind grow
+  with it (§33.3), and held snapshots get old in a long run.
 - Old design notes:
 - `--keep-mb` from free disk and RAM (Rodney: about 12-15 snapshots of 0.6-1.4 GB fit in 24 GB); the bridge's kept bytes are a
   second limit (`rewindMaxKeptMB`, 4096 on the player baseline) that the server applies per run.
