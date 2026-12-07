@@ -542,7 +542,8 @@ namespace Ts3Fixes
                         FollowRouteAction fa = sSpsAction.GetValue(this) as FollowRouteAction;
                         Route route = fa == null ? null : fa.RouteToBeFollowed;
                         bool counted = false;
-                        if (!PrxPass(sim, route, obstacles, false)) SpsPass(sim, route, obstacles, kSpsAtEvent, ref counted);  // petrelax (PetRelax.cs, §11) first: small pets
+                        if (!StpObst(sim, fa, obstacles) && !PrxPass(sim, route, obstacles, false))  // stairstop (StairStop.cs, docs/697) first: the walk to a stair lane start
+                            SpsPass(sim, route, obstacles, kSpsAtEvent, ref counted);  // petrelax (PetRelax.cs, §11) before simpass: small pets
                     }
                 }
                 catch (ResetException) { throw; }

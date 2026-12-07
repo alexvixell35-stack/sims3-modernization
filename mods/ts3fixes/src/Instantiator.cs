@@ -448,6 +448,8 @@ namespace Ts3Fixes
         [Tunable] public static float kStairFlowDeg = 30f;  // stairflow: largest angle between the walk's heading and the lane at which the stop / start animation is dropped
         [Tunable] public static bool kStairTimeLog = false;  // stairtimelog: one ts3native.log line per stair, ladder or spiral stair use (either switch state)
         [Tunable] public static bool kSimPass = false;  // simpass (docs/686 §8): a walking Sim that meets only Sims (none of them at the route's end) starts the game's ignore-obstacles timer and walks through them instead of running the obstacle stand-and-wait
+        [Tunable] public static bool kStairStop = false;  // stairstop (docs/697): no stop-and-restart on the walk to a stair / spiral / ladder lane start for Sims in the way
+        [Tunable] public static bool kStairStopHh = true;  // stairstophh: the same for household and selected Sims (acts only with stairstop)
         [Tunable] public static bool kSimPassHousehold = false;  // simpasshh: simpass for household and selected Sims too, as the walker and as a Sim walked through
         [Tunable] public static float kSimPassMinutes = 3f;  // simpass: sim-minutes the ignore-obstacles timer runs per start (the game's own value after a portal is 5)
         [Tunable] public static float kClipGraceMinutes = 2.5f;  // simpass, petrelax, clipwait (docs/686 §8.8): sim-minutes a Sim or pet stands in the game's wait before it walks through a Sim or pet away from a portal (2.5 = about 2-3 seconds at normal speed)
