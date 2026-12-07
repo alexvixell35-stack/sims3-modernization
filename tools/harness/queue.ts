@@ -9,6 +9,11 @@
 //     s3ppIni?: { "Patches.MonoTypeEHashProbe": 0 }, s3ssToml?: { "patches.LotStreamingOptimizations.enabled": false }, minCounters?: 20, timeoutMin?,
 //     pin?: false | { cpus?: "4-15", priority?: "High", others?: boolean | [names] } }   (also queue-level beside "jobs"; pin.ts)
 //     quitsGame?: true (run.script only, e.g. quit-cycle.ts): the script quits the game and judges that exit; a gone game is not a crash or stall, only its "game died" line or a fresh EA crash report is; its "after" numbers come from $TS3_AFTERRUN_FILE
+//     repeat?: {n, ab?: "name,name", seeds?: "same" | "vary"} (run.profile jobs; docs/270 §50): the job n times in a row, expanded at parse
+//       time; with rewind on they share one snapshot. ab: ABBA arms <id>-off-1, -on-1, -on-2, -off-2, ... (profile.fixesOff / fixesOn
+//       += ab, n even); no ab: <id>-1 .. -n (A/A noise floor). seeds same (default, common random numbers) or vary (profile.seed + k).
+//       The first copy rewinds right after its snapshot (rewindFirst), so no counted window starts unrewound. arm-ms.ts --paired and
+//       the queue md "Paired" lines test the per-pair differences.
 //     run.rewindGames: {n, profile: {minutes, seed?, ...}, ab?: "name,name"} (docs/270 §9.2, test-only, needs the patched RTX Remix bridge): n games from one load, each from the same snapshot; see rewindArms
 // Vanilla mode (docs/236, TS3_VANILLA=1 or queue-level "vanilla": true): the game runs without ts3native and ts3fixes, only the
 // ts3agent package from TS3_AGENT_PACKAGE. vanilla.ts installs the state at the start (unless a stash is already installed, which
@@ -255,7 +260,7 @@ import { ledgerReport } from './mono-ledger-report.ts';
 import { saveStats } from './save-stats.ts';
 import { matchKnown } from './known-script-errors.ts';
 import { KC_SUFFIX, matchCause, voidRow } from './known-causes.ts';
-import { abSummary, armSummary, type ArmSummary } from './arm-ms.ts';
+import { abSummary, armSummary, pairedSummary, type ArmSummary } from './arm-ms.ts';
 // correction-only report: every content line (headers, blanks and the Loaded Assemblies tail aside) matches an allow regex; a stack frame never does
 // generic rule (all queues): the only section is 'Correction Logs' and no line looks like an exception, a stack frame or our own Ts3Fixes/Wildflower code;
 // the per-job allow regexes stay as an extra (a line the generic rule rejects can still be allowed by name)
@@ -428,7 +433,7 @@ function machineField(tag: string): { machineTag?: string } { return tag ? { mac
 type Job = { id: string; note?: string; asi: string; atlasSet?: AtlasSet; extraAsi?: { asi: string; ini?: Record<string, string | number>; logRequire?: Record<string, number>; logForbid?: Record<string, number>; sha256?: string }; ini?: Record<string, string | number | boolean>; fixes?: { install?: string[]; uninstall?: string[] };
   save?: string; content?: string; ccSet?: string | string[]; ccLots?: string; clearUserDirs?: string[]; modSet?: string; run: { repro?: string; saveReload?: string[]; script?: string[]; matrix?: string[]; soak?: { minutes: number; speed?: string }; menuMemory?: { waitS?: number; draws?: number };
     profile?: { minutes: number; seed?: number; repro?: string; mainstack?: string; ab?: string; fixedwork?: number | boolean; abOnFirst?: boolean; slice?: number; taskstall?: number; routelockDiag?: boolean; inroom?: boolean; watchstalk?: boolean | 'worker'; livereads2?: boolean; f4b?: boolean; vres?: boolean; noEnv?: boolean; quitJobs?: boolean; envGuard?: boolean; travel?: string; loadWorld?: string }; routelock?: { minutes: number; speed?: string }; worldimage?: { captures: number; settleS?: number; gapS?: number; speed?: string }; age?: { days: number; checkpoint: number; keepAlive?: number | 'off'; save?: string }; rewindGames?: { n: number; profile: { minutes: number; seed?: number; fixesOn?: string; fixesOff?: string }; ab?: string } }; gameArgs?: string[]; launch?: 'direct' | 'menu'; defaultIni?: Record<string, string | number | boolean>; optionsIni?: Record<string, string | number | boolean>; s3ppIni?: Record<string, string | number | boolean>; s3ssToml?: Record<string, string | number | boolean>; apexProfiler?: boolean; apexToml?: Record<string, string | number | boolean>; dxvkConf?: Record<string, string | number | boolean>; d3d9Dll?: string; minCounters?: number; noiseCheck?: boolean; callSites?: boolean; releaseDefaults?: boolean; nativeRequire?: string; logRequire?: Record<string, number>; logForbid?: Record<string, number>; apexLogRequire?: Record<string, number>; apexLogForbid?: Record<string, number>; routingFailFast?: FailFast; earlyGates?: EarlyGate[]; report?: string[]; stopQueueOnFail?: boolean; crashHunt?: boolean; scriptErrorsMax?: number; scriptErrorsAllow?: string[]; scriptErrorsReport?: string[]; scriptErrorsReportBefore?: string; timeoutMin?: number; pin?: false | PinOpts;
-  saveMatrix?: { fixes?: 'all' | 'shipped' }; regexCases?: Record<string, { match: string[]; noMatch: string[] }>; fixesBuild?: string; fixesPackage?: string; iniBase?: string; dogfood?: boolean; pinReason?: string; rerunOf?: string; retryOf?: string; sweepRewind?: boolean; sweepResumeOf?: string; kcOf?: string; expectHang?: string; shadowCheck?: boolean; quitsGame?: boolean; skipIfMissing?: boolean; ourMods?: false; rewind?: false; rewindRequire?: 'snapshot' | 'rewind'; checkAt?: 'end' | Record<string, 'end'>; expectFail?: boolean; agentPackage?: string; probeTestSqueeze?: true };
+  saveMatrix?: { fixes?: 'all' | 'shipped' }; regexCases?: Record<string, { match: string[]; noMatch: string[] }>; fixesBuild?: string; fixesPackage?: string; iniBase?: string; dogfood?: boolean; pinReason?: string; rerunOf?: string; retryOf?: string; rewindFirst?: boolean; sweepRewind?: boolean; sweepResumeOf?: string; kcOf?: string; expectHang?: string; shadowCheck?: boolean; quitsGame?: boolean; skipIfMissing?: boolean; ourMods?: false; rewind?: false; rewindRequire?: 'snapshot' | 'rewind'; checkAt?: 'end' | Record<string, 'end'>; expectFail?: boolean; agentPackage?: string; probeTestSqueeze?: true };
 
 function checkRegexCases(cases: Record<string, { match?: unknown; noMatch?: unknown }>, res: string[], at: string, requireAll = true) {
   if (requireAll) for (const re of res) if (!cases[re]) throw new Error(`${at}: regexCases has no case for /${re}/`);
@@ -453,7 +458,7 @@ function versionPinMiss(j: { asi?: string; logRequire?: Record<string, number> }
 }
 
 // every top-level job key queue.ts reads (Job type plus the optional extras); anything else is a typo or a profile key at the wrong level
-const JOB_KEYS = new Set(['id', 'sweepRewind', 'sweepResumeOf', 'atlasRequires', 'preflightGone', 'clearUserDirs', 'atlasSet', 'dogfood', 'quitsGame', 'note', 'expectHang', 'asi', 'ini', 'defaultIni', 'optionsIni', 's3ppIni', 's3ssToml', 'apexProfiler', 'apexToml', 'dxvkConf', 'd3d9Dll', 'gameArgs', 'launch', 'fixes', 'fixesBuild', 'fixesPackage', 'iniBase', 'scriptErrorsAllow', 'fixesRequire', 'save', 'content', 'ccSet', 'ccLots', 'modSet', 'callSites', 'run', 'saveMatrix', 'pin', 'pinReason', 'rerunOf', 'shadowCheck', 'timeoutMin', 'minCounters', 'nativeRequire', 'logRequire', 'logForbid', 'apexLogRequire', 'apexLogForbid', 'regexCases', 'noiseCheck', 'earlyGates', 'report', 'routingFailFast', 'scriptErrorsMax', 'scriptErrorsReport', 'scriptErrorsReportBefore', 'stopQueueOnFail', 'crashHunt', 'reuseSession', 'rewind', 'releaseDefaults', 'skipIfMissing', 'ourMods', 'agentArm', 'rewindRequire', 'checkAt', 'expectFail', 'agentPackage', 'extraAsi', 'probeTestSqueeze']);
+const JOB_KEYS = new Set(['id', 'rewindFirst', 'sweepRewind', 'sweepResumeOf', 'atlasRequires', 'preflightGone', 'clearUserDirs', 'atlasSet', 'dogfood', 'quitsGame', 'note', 'expectHang', 'asi', 'ini', 'defaultIni', 'optionsIni', 's3ppIni', 's3ssToml', 'apexProfiler', 'apexToml', 'dxvkConf', 'd3d9Dll', 'gameArgs', 'launch', 'fixes', 'fixesBuild', 'fixesPackage', 'iniBase', 'scriptErrorsAllow', 'fixesRequire', 'save', 'content', 'ccSet', 'ccLots', 'modSet', 'callSites', 'run', 'saveMatrix', 'pin', 'pinReason', 'rerunOf', 'shadowCheck', 'timeoutMin', 'minCounters', 'nativeRequire', 'logRequire', 'logForbid', 'apexLogRequire', 'apexLogForbid', 'regexCases', 'noiseCheck', 'earlyGates', 'report', 'routingFailFast', 'scriptErrorsMax', 'scriptErrorsReport', 'scriptErrorsReportBefore', 'stopQueueOnFail', 'crashHunt', 'reuseSession', 'rewind', 'releaseDefaults', 'skipIfMissing', 'ourMods', 'agentArm', 'rewindRequire', 'checkAt', 'expectFail', 'agentPackage', 'extraAsi', 'probeTestSqueeze']);
 // ---- vanilla mode (docs/236): what a job may not ask for without ts3native/ts3fixes, and the checks the row names as N/A
 // results md cell: at most `max` chars, cut at an item boundary (", " / "; " / "<br>") and marked, never inside a number
 // (docs/277 §1: the cut at 400 turned aut_l0_pairn_hh 397 / 3163 into "3" / "316"; full values stay in the jsonl row)
@@ -565,8 +570,33 @@ function checkRewindGames(j: any, at: string) {
   if (!j.save || j.save === 'menu') throw new Error(`${at}: run.rewindGames needs a save to load`);
   if (j.reuseSession) throw new Error(`${at}: run.rewindGames takes no reuseSession (the next job would get a rewound game)`);
 }
+// docs/270 §50 job key repeat (header): expanded before every other check, so each copy is checked as a plain job
+export function expandRepeat(jobs: unknown): unknown {
+  if (!Array.isArray(jobs)) return jobs;
+  return jobs.flatMap((j: any) => {
+    const r = j?.repeat;
+    if (r === undefined) return [j];
+    const at = `job ${j?.id ?? '?'}: repeat`;
+    if (typeof r !== 'object' || !r || Object.keys(r).some(k => !['n', 'ab', 'seeds'].includes(k))) throw new Error(`${at} takes n, ab and seeds`);
+    if (!(Number.isInteger(r.n) && r.n >= 2 && r.n <= 40)) throw new Error(`${at}.n must be 2..40`);
+    if (!j.run?.profile) throw new Error(`${at} needs run.profile`);
+    if (r.ab !== undefined && !(typeof r.ab === 'string' && /^[a-z0-9]+(,[a-z0-9]+)*$/.test(r.ab))) throw new Error(`${at}.ab must be comma-separated switch names`);
+    if (r.ab && r.n % 2) throw new Error(`${at}.n must be even with ab (on/off pairs)`);
+    if (r.seeds !== undefined && r.seeds !== 'same' && r.seeds !== 'vary') throw new Error(`${at}.seeds must be same or vary`);
+    if (!Number.isInteger(j.run.profile.seed)) throw new Error(`${at} needs run.profile.seed (every copy starts its window with it)`);
+    if (j.rewindFirst !== undefined) throw new Error(`job ${j.id}: rewindFirst is set by repeat only`);
+    const { repeat: _, ...base } = j, cnt: Record<string, number> = { on: 0, off: 0 };
+    return rewindArms(r.n, r.ab).map((arm, k) => {
+      const p = { ...j.run.profile, ...(r.seeds === 'vary' ? { seed: j.run.profile.seed + k } : {}) };
+      if (arm === 'on') p.fixesOn = [p.fixesOn, r.ab].filter(Boolean).join(',');
+      if (arm === 'off') p.fixesOff = [p.fixesOff, r.ab].filter(Boolean).join(',');
+      return { ...base, id: arm ? `${j.id}-${arm}-${++cnt[arm]}` : `${j.id}-${k + 1}`, run: { ...j.run, profile: p }, ...(k === 0 ? { rewindFirst: true } : {}),
+        note: `[repeat ${k + 1}/${r.n}${arm ? ` ${arm}` : ''}, seed ${p.seed}] ${j.note ?? ''}`.trim() };
+    });
+  });
+}
 export function parseQueue(json: unknown): Job[] {
-  const jobs = Array.isArray(json) ? json : (json as any)?.jobs;
+  const jobs = expandRepeat(Array.isArray(json) ? json : (json as any)?.jobs);
   if (!Array.isArray(jobs) || !jobs.length) throw new Error('queue: expected a non-empty list of jobs (or { "jobs": [...] })');
   const seen = new Set<string>();
   if (!Array.isArray(json)) parseRewindMode((json as any).rewind, 'queue rewind');
@@ -1885,6 +1915,15 @@ if (values['self-check']) {
   assert.ok(['noProf', 'noSamplers', 'noFrames'].every(k => (rewindGameProfile(rgp, 'x', 'on') as any)[k] === true), 'no Frida session of its own in a rewound game');
   const rgj = (g: object, extra: object = {}) => [{ id: 'rg', asi: 'tested', save: 'Baseline-BP-Spring', ini: { 'Rewind.Park': 1, 'Rewind.Offline': 1 }, run: { rewindGames: { n: 3, profile: { minutes: 2, seed: 1 }, ab: 'routefaillog', ...g } }, ...extra }];
   assert.equal(parseQueue(rgj({}))[0].run.rewindGames!.n, 3);
+  // docs/270 §50 repeat: ABBA ids and arms, seeds, the first copy rewinds; refusals
+  { const rp = (r: object, p: object = { minutes: 2, seed: 7 }) => parseQueue([{ id: 'ab', asi: 'tested', save: 'Baseline-BP-Spring', run: { profile: p }, repeat: r }]);
+    const x = rp({ n: 4, ab: 'gohome' });
+    assert.deepEqual(x.map(j => j.id), ['ab-off-1', 'ab-on-1', 'ab-on-2', 'ab-off-2']);
+    assert.deepEqual(x.map(j => [(j.run.profile as any).fixesOn ?? '', (j.run.profile as any).fixesOff ?? '', j.run.profile!.seed, !!j.rewindFirst]), [['', 'gohome', 7, true], ['gohome', '', 7, false], ['gohome', '', 7, false], ['', 'gohome', 7, false]]);
+    assert.deepEqual(rp({ n: 3, seeds: 'vary' }).map(j => [j.id, j.run.profile!.seed]), [['ab-1', 7], ['ab-2', 8], ['ab-3', 9]]);
+    for (const [r, p, re] of [[{ n: 3, ab: 'x' }, undefined, /n must be even/], [{ n: 1 }, undefined, /2\.\.40/], [{ n: 2 }, { minutes: 2 }, /needs run\.profile\.seed/], [{ n: 2, x: 1 }, undefined, /takes n, ab and seeds/]] as [object, object | undefined, RegExp][])
+      assert.throws(() => rp(r, p), re);
+    assert.throws(() => parseQueue([{ id: 'r', asi: 'tested', save: 'Baseline-BP-Spring', run: { profile: { minutes: 2, seed: 1 } }, rewindFirst: true, repeat: { n: 2 } }]), /set by repeat only/); }
   assert.deepEqual(callSitesIni(parseQueue(rgj({}))[0]), {}, 'no coverage traps across a rewind');
   for (const [q, re] of [[rgj({ n: 0 }), /n must be 1..12/], [rgj({ profile: { minutes: 0 } }), /minutes must be > 0/], [rgj({ profile: { minutes: 2, ab: 'x' } }), /takes only .*: ab/],
     [rgj({ profile: { minutes: 2, repros: ['a'] } }), /takes only/], [rgj({ ab: 'Bad-Name' }), /ab must be/], [rgj({ profile: { minutes: 2, fixesOff: 'routefaillog' } }), /twice/], [rgj({ arms: 2 }), /takes n, profile and ab/],
@@ -3199,7 +3238,7 @@ if (values['dry-run']) {
     const ro = reuseOf(j), key = keyOf(j), items = itemsOf(j), reused = rwPrev || rwSw || (!!ro && !reuseBlock(j) && key === dryKey && dryWin < ro.maxJobs);
     if (rwPrev) console.log(`  0 start: rewind to the snapshot after the load (rewind group ${rg}; ${MULTI ? 'refused -> world switch, failed' : 'refused or failed'} -> close + fresh load, row.start says which); steps 1-6 skipped`);
     else if (rwSw) console.log(`  0 start: world switch in the game process of run ${rg} (cycle.ts --switch: main menu, then ${saveOf(j) === 'menu' ? 'the menu prefix' : `load_save ${saveOf(j)}`})${rwNext ? '; then a rewind snapshot for its later job(s)' : ''}`);
-    else if (rwNext) console.log(`  0 start: fresh; after the load a rewind snapshot for the next job(s) of rewind group ${rg} (ini + ${Object.entries(REWIND_INI).map(([k, v]) => `${k}=${v}`).join(', ')}, callSites off)`);
+    else if (rwNext) console.log(`  0 start: fresh; after the load a rewind snapshot for the next job(s) of rewind group ${rg} (ini + ${Object.entries(REWIND_INI).map(([k, v]) => `${k}=${v}`).join(', ')}, callSites off)${j.rewindFirst ? '; then rewound to it before its own window (repeat: rewindFirst, docs/270 §50)' : ''}`);
     else if (REWIND === 'auto') console.log(`  0 start: fresh (no rewind: ${rwBlock(j) || 'game start differs from its neighbours'})`);
     if (rwCutOf(j)) console.log(`  0 rewind group ${rg} (${j.run.repro}, menu prefix): ${rwPrev ? 'after the rewind' : rwSw ? 'after the world switch' : 'after the game start'}: clearUserDirs files ${rwPrev ? 'put back to the snapshot copy' : 'cleared'}; ${rwPrev ? '' : `repro steps ${rwSw ? switchFrom(reproSteps(j)!, rwCutOf(j)) : 0}-${rwCutOf(j) - 1} (the shared prefix)${rwNext ? ', then the snapshot (+ copy of clearUserDirs files)' : ''}; `}ts3native.log copy = start-up + prefix lines + this job's own; then steps ${rwCutOf(j)}-${reproSteps(j)!.length - 1} (--steps ${rwCutOf(j)}:); a refused/failed rewind -> fresh start to the menu + the prefix again + a new snapshot`);
     if (MULTI ? inRg(jobs[di + 1]) : rwNext) console.log(`  0 rewound after this job: profile-world --rewind-next (no frames session, no repro save; docs/270 §36-37)`);
@@ -4237,6 +4276,8 @@ for (const [n, j] of jobs.entries()) {
     if (rwCutOf(j) && !/^rewind \(/.test(row.start)) await rwPrefix(j, row, logFile, deadline); // menu prefix (docs/270 §42): the game is at the menu
     if ((sess!.reuse || itemsOf(j) || rwNext) && !sess!.base) sess!.base = await snapshot(ioAgent); // switch values and world right after the load
     if (rwNext && !sess!.held.has(rwKey(j))) await rwSnapshot(j, row, logFile, deadline);
+    // docs/270 §50: a repeat's first copy starts from the snapshot as its later copies do (a rewound window measures heavier than a fresh one)
+    if (j.rewindFirst && !rwOff && sess!.held.has(rwKey(j)) && !/^rewind \(/.test(row.start)) { row.freshStart = row.start; await rwStart(j, row, logFile, deadline); }
     jobLogOff = logSize();
     const fsize = (f: string) => { try { return statSync(join(BIN, f)).size; } catch { return 0; } };
     if (/^(rewind|world switch) \(/.test(row.start)) rwOffs = { sh: fsize('ts3native-shadow.jsonl'), aut: fsize('autshadow.jsonl') };
@@ -4792,6 +4833,7 @@ if (PLAYER_GUARD && playerHeld) {
 }
 if (agentSaved) try { copyFileSync(AGENT_BAK, AGENT_PKG); log(`agentPackage: build/ts3agent.package put back (${sha(AGENT_PKG)})`); } catch (e) { log(`RESTORE FAILED: build/ts3agent.package (copy in ${AGENT_BAK}): ${(e as Error).message}`); exitCode = 1; }
 for (const b of ledgerBlocks) appendFileSync(md, b);
+{ const pr = pairedSummary(armRuns); if (pr.length) appendFileSync(md, `\nPaired over rewound repeats (docs/270 §50, arm-ms.ts --paired):\n\n${pr.map(l => `- ${l}`).join('\n')}\n`); pr.forEach(l => log(`paired: ${l}`)); }
 { const ab = abSummary(armRuns); if (ab.length) appendFileSync(md, `\nA/B summary of this run (sim ms/s = script + route + animPose + locomotion, arm-ms.ts; hitches per 10 min over the same arms, hitch-ab.ts):\n\n${ab.map(l => `- ${l}`).join('\n')}\n`); }
 if (rwGroups.size && !values['dry-run']) { const l = rewindSummary({ ...rwRun, groups: rwStarts(), members: rwGroups.size, jobs: jobs.length }); log(l); appendFileSync(md, `\n${l}\n`); }
 if (stopWhy) appendFileSync(md, `\nStopped: ${stopWhy}.\n`);

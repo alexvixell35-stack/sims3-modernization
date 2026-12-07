@@ -5,6 +5,8 @@
 //     (throttle-ms-2026-11-02-bp-thr-bundle -> throttle-ms-bp-thr-bundle).
 //   node tools/harness/arm-ms.ts <tag> --json                  pooled sum ms/s per job group: {job:{runs,off,on,diff,pct}}
 //   node tools/harness/arm-ms.ts <tag> --gate-on-slower bp,ip  one line 'GATE run: ...' if ON is slower than OFF (or unknown) in any listed world, else 'GATE skip: ...'
+//   node tools/harness/arm-ms.ts <tag prefix> --paired          rewound repeats (queue job key repeat, docs/270 §50): per-pair on - off with a
+//     95% t interval and an exact sign test, the A/A noise floor of copies without arms, and the pairs needed for a 2% effect
 //   node tools/harness/arm-ms.ts --self-check
 // Arm of each seconds row: the slice / arm columns profile-world.ts adds to <tag>-<secs>-seconds.csv after an --ab run (arm 1 on,
 // 0 off, -1 not counted: warm-up slice, 15 s after each switch, a short last slice), else hitch-ab.ts rowArms over <tag>-ab.json
@@ -174,6 +176,58 @@ export function abSummary(runs: Pick<ArmSummary, 'tag' | 'arms' | 'hitch'>[]): s
   return out;
 }
 
+// ---- paired A/B over rewound repeats (docs/270 §50, queue.ts job key repeat): every run starts from one snapshot with one seed
+// (common random numbers), so the runs of pair k (<name>-off-k, <name>-on-k) differ by the arm and little else; the test is on
+// the per-pair differences, not on pooled arms. Copies without arms (<name>-1 .. -n, repeat without ab) give the A/A noise floor.
+// Two-sided t quantiles at 95% for df 1..30 (beyond: 1.96)
+const T95 = [12.706, 4.303, 3.182, 2.776, 2.571, 2.447, 2.365, 2.306, 2.262, 2.228, 2.201, 2.179, 2.160, 2.145, 2.131, 2.120, 2.110, 2.101, 2.093, 2.086,
+  2.080, 2.074, 2.069, 2.064, 2.060, 2.056, 2.052, 2.048, 2.045, 2.042];
+export const t95 = (df: number) => df >= 1 ? (T95[df - 1] ?? 1.96) : NaN;
+// exact two-sided sign test: the chance of a split at least this uneven among the non-zero differences
+export function signP(d: number[]): number {
+  const nz = d.filter(x => x !== 0), n = nz.length, k = Math.min(nz.filter(x => x > 0).length, nz.filter(x => x < 0).length);
+  if (!n) return 1;
+  let c = 1, p = 0; // c = C(n, i)
+  for (let i = 0; i <= k; i++) { p += c; c = c * (n - i) / (i + 1); }
+  return Math.min(1, 2 * p / 2 ** n);
+}
+export function meanCI(x: number[]): { n: number; mean: number; sd: number; lo: number; hi: number } {
+  const n = x.length, mean = x.reduce((s, v) => s + v, 0) / n, sd = n > 1 ? Math.sqrt(x.reduce((s, v) => s + (v - mean) ** 2, 0) / (n - 1)) : NaN, h = t95(n - 1) * sd / Math.sqrt(n);
+  return { n, mean, sd, lo: mean - h, hi: mean + h };
+}
+// pairs (two-sided 5%, power 80%) to see a difference of `delta` with paired-difference sd `sd`
+export const pairsNeeded = (sd: number, delta: number) => Math.max(2, Math.ceil(((1.96 + 0.8416) * sd / delta) ** 2));
+const repeatOf = (tag: string) => jobOf(tag).match(/^(.*)-(\d+)$/);
+export function pairedSummary(runs: Pick<ArmSummary, 'tag' | 'arms' | 'hitch'>[]): string[] {
+  const ab = new Map<string, Map<number, { on?: number; off?: number; on3?: number; off3?: number }>>(), aa = new Map<string, number[]>(), out: string[] = [];
+  for (const r of runs) {
+    const ms = msps(r.arms.all), m = abbaOf(r.tag);
+    if (ms === null) continue;
+    if (m) {
+      const k = Number(jobOf(r.tag).match(/-(\d+)$/)![1]), h = r.hitch.all, pr = (ab.get(m[1]) ?? ab.set(m[1], new Map()).get(m[1])!);
+      const e = pr.get(k) ?? pr.set(k, {}).get(k)!;
+      (e as any)[m[2]] = ms; (e as any)[`${m[2]}3`] = h && h.mins ? h.n300 * 10 / h.mins : undefined;
+    } else { const c = repeatOf(r.tag); if (c) aa.set(c[1], [...(aa.get(c[1]) ?? []), ms]); }
+  }
+  for (const [name, pr] of ab) {
+    const full = [...pr.entries()].filter(([, e]) => e.on !== undefined && e.off !== undefined).sort((a, b) => a[0] - b[0]);
+    if (full.length < 2) continue;
+    const d = full.map(([, e]) => e.on! - e.off!), off = meanCI(full.map(([, e]) => e.off!)), s = meanCI(d), pct = (v: number) => off.mean ? sgn(100 * v / off.mean) : '?';
+    const h = full.every(([, e]) => e.on3 !== undefined && e.off3 !== undefined) ? meanCI(full.map(([, e]) => e.on3! - e.off3!)) : null;
+    out.push(`${name}: paired over ${s.n} pairs (same snapshot and seed per pair): on - off ${sgn(s.mean)} ms/s (${pct(s.mean)}%), 95% CI [${sgn(s.lo)}, ${sgn(s.hi)}] (${pct(s.lo)}% .. ${pct(s.hi)}%), `
+      + `sign test p ${signP(d).toFixed(3)}, pair sd ${f1(s.sd)} ms/s; per pair ${d.map(v => sgn(v)).join(', ')}`
+      + (h ? `; >=300 ms per 10 min on - off ${sgn(h.mean)} [${sgn(h.lo)}, ${sgn(h.hi)}]` : '')
+      + (s.sd > 0 ? `; pairs for a 2% effect: ${pairsNeeded(s.sd, 0.02 * off.mean)}` : ''));
+  }
+  for (const [name, xs] of aa) {
+    if (xs.length < 2) continue;
+    const s = meanCI(xs), dsd = Math.SQRT2 * s.sd;
+    out.push(`${name}: A/A over ${s.n} repeats (same snapshot and seed): sim ms/s mean ${f1(s.mean)}, sd ${f1(s.sd)} (${s.mean ? (100 * s.sd / s.mean).toFixed(1) : '?'}%), range ${f1(Math.min(...xs))} .. ${f1(Math.max(...xs))}`
+      + (s.sd > 0 ? `; pairs for a 2% effect if pairs are independent: ${pairsNeeded(dsd, 0.02 * s.mean)}` : ''));
+  }
+  return out;
+}
+
 function selfCheck() {
   // 2-min slices: warm-up on 0-119, off 120-239, on 240-359; 15 s settle after each switch
   const slices: Slice[] = [{ from: 0, on: true }, { from: 120, on: false }, { from: 240, on: true }, { from: 360, on: true }, { from: 480, on: false }];
@@ -230,6 +284,15 @@ function selfCheck() {
   const sw = Array.from({ length: 300 }, (_, i) => (i < 235 ? i : i + 8) * 1000); // 9 s row at index 235 ends 243 s: starts off, ends on
   assert.equal(rowArms(300, sl2, sw)[235], null, 'row across the switch is out, not counted on'); assert.equal(rowArms(300, sl2, sw)[236], null, 'settle after the switch');
   assert.deepEqual(rowArms(300, sl2, Array.from({ length: 300 }, (_, i) => i * 1000)), rowArms(300, sl2), '1 s rows = index mapping');
+  // paired over rewound repeats: the textbook sign test (n 6, 1 against: p = 2 * 7/64) and t quantiles; a pair missing an arm is left out
+  assert.equal(signP([1, 2, 3, 4, 5, -1]).toFixed(4), (14 / 64).toFixed(4)); assert.equal(signP([1, 1, 1]), 0.25); assert.equal(signP([0, 0]), 1);
+  assert.equal(t95(1), 12.706); assert.equal(t95(40), 1.96); assert.equal(pairsNeeded(2, 1), 32);
+  { const c = meanCI([1, 2, 3]); assert.equal(c.mean, 2); assert.equal(c.sd, 1); assert.equal(c.hi.toFixed(3), (2 + 4.303 / Math.sqrt(3)).toFixed(3)); }
+  const allArm = (ms: number) => ({ all: { secs: 10, iters: 10, ms: { script: ms * 10, route: 0, animPose: 0, locomotion: 0, taskObjects: 0, threaded: 0 } } });
+  const pr = pairedSummary([['off-1', 100], ['on-1', 95], ['on-2', 96], ['off-2', 100], ['off-3', 101], ['on-4', 90]].map(([t, v]) => ({ tag: `q-2026-12-07-bp-x-${t}`, arms: allArm(v as number), hitch: {} })));
+  assert.equal(pr.length, 1); assert.match(pr[0], /^q-bp-x: paired over 2 pairs .*on - off -4\.5 ms\/s \(-4\.5%\).*sign test p 0\.500.*per pair -5\.0, -4\.0/, pr[0]);
+  const aa = pairedSummary([1, 2, 3].map(k => ({ tag: `q-2026-12-07-bp-aa-${k}`, arms: allArm(99 + k), hitch: {} })));
+  assert.match(aa[0], /^q-bp-aa: A\/A over 3 repeats .*mean 101\.0, sd 1\.0 .*range 100\.0 \.\. 102\.0; pairs for a 2% effect if pairs are independent: 4$/, aa[0]);
   console.log('arm-ms self-check ok');
 }
 
@@ -246,6 +309,7 @@ if (resolve(process.argv[1] ?? '') === fileURLToPath(import.meta.url)) {
     const runs = tags.map(tag => ({ tag, arms: loadRun(tag) }));
     if (gate) { const g = onSlowerOrUnknown(sumsJson(runs), gate); console.log(`GATE ${g.run ? 'run' : 'skip'}: ${g.why}`); }
     else if (json) console.log(JSON.stringify(sumsJson(runs), null, 1));
+    else if (args.includes('--paired')) { const p = pairedSummary(tags.map(t => armSummary(t)).filter((x): x is ArmSummary => !!x)); console.log(p.length ? p.join('\n') : 'no paired runs (<name>-off-k / -on-k with both arms in 2+ pairs, or <name>-1 .. -n repeats)'); }
     else console.log(table(runs).join('\n'));
   }
 }

@@ -2703,6 +2703,39 @@ Queue key `rewindMulti: true` (default off; needs a slot bridge pair, Apex patch
 Before: the server slots (49.3) in the Apex fork with its offline tests, then a game run: one world, two points, rewinds in both
 orders; then two worlds.
 
+## 50. Paired A/B over rewound repeats (2026-12-07, branch `work/harness-1207`; game run queued)
+
+Goal: fewer and shorter timing runs. A rewind restores the game's state to the snapshot, and the profile window re-seeds the
+game's RNG (`profile.seed`). Every window from one snapshot then starts from the same state with the same random numbers. This
+is common random numbers, the variance-reduction method of discrete-event simulation. Two arms run that way differ by the arm
+and little else, so the test is on the difference within each pair, not on pooled arms. hitch-ab.ts `--power` asks for about 80
+runs for a 30% hitch cut with pooled arms. The A/A run below measures how much the pairing saves.
+
+What existed: `run.rewindGames` (§9.2, 11-16): n games from one snapshot, ABBA arms, one seed. It ran once, before the handle
+fixes, and both rewinds ended the game (§35). It runs each game without the stutter profiler (no Frida beside a rewind). That
+rule predates queue rewinds, which now attach the profiler after the rewind, so it has no ms/s data. The queue's own rewinds now
+do all it did, with the full job machinery (verdicts, timing, noise, arm-ms rows).
+
+Built:
+
+- Job key `repeat: {n, ab?, seeds?}` (queue.ts `expandRepeat`, run.profile jobs). The job is expanded at parse time:
+  - with `ab`: `<id>-off-1`, `-on-1`, `-on-2`, `-off-2`, ... (`rewindArms` order, `profile.fixesOff` / `fixesOn` += ab, n even);
+  - without: `<id>-1` .. `-n`, the A/A noise floor;
+  - seeds `same` (default) or `vary` (`profile.seed + k`: a sample of RNG streams from one state, as snapshot fuzzers run
+    inputs from one snapshot).
+  Runtime switches are not in the start key, so every copy is in one rewind group.
+- `rewindFirst` (set on a repeat's first copy): after its snapshot the job rewinds to it before its own window. A rewound window
+  has measured heavier than a fresh one (calibration run, 12-07), so no counted window may start unrewound.
+- arm-ms.ts `pairedSummary` / `--paired`, also as the queue md "Paired" lines. Per pair `on - off` of the window's sim ms/s
+  (`all` arm). Mean with a 95% t interval, an exact two-sided sign test, and the pair sd. Also the per-pair `>= 300 ms` rate
+  difference, and the pairs needed for a 2% effect (two-sided 5%, power 80%). A/A copies give the run-to-run sd and the same
+  count if pairs were independent.
+
+Queue `rewind-paired-1207`: bp-aa (6 copies) and bp-gohere (8 copies, ABBA on `gohere`), 4-min windows, one snapshot for all 14.
+
+Not done: arms that need a new load (ini, asi) cannot pair this way. A rewind keeps the loaded modules. Their A/B stays on
+separate loads (`-off-N` / `-on-N` jobs as before).
+
 ## Spike on the toy process, first version (2026-11-15, history)
 
 The first version (commit 87baa5e7) suspended the threads, copied writable memory and the region map, and on rewind restored
