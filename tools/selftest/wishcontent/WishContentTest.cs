@@ -60,6 +60,12 @@ static class WishContentTest
         Check(!WishContentCore.LifetimeDropped(true, true), "slot 0 filled again (EA's SetupForNewSim): not dropped");
         Check(!WishContentCore.LifetimeDropped(false, false), "no lifetime wish before: nothing to put back");
 
+        // wishmealsubject
+        Check(WishContentCore.MealCounts(true, true, true), "on, the wish's meal: counts");
+        Check(!WishContentCore.MealCounts(true, true, false), "on, another meal: refused");
+        Check(WishContentCore.MealCounts(false, true, false), "off, another meal: EA completes");
+        Check(WishContentCore.MealCounts(true, false, false), "on, a wish with no meal subject: EA's answer");
+
         Console.WriteLine("wishcontent selftest: " + (sRun - sFail) + "/" + sRun + " passed");
         return sFail == 0 ? 0 : 1;
     }

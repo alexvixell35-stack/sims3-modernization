@@ -1,8 +1,8 @@
-# 923. Wish content fixes: seven EA bugs in single wishes
+# 923. Wish content fixes: eight EA bugs in single wishes
 
-Seven wishes, or groups of wishes, that EA's own code next to them shows were meant to work otherwise. Each fix is its own
+Eight wishes, or groups of wishes, that EA's own code next to them shows were meant to work otherwise. Each fix is its own
 `ts3fixes` switch, default off, in `mods/ts3fixes/src/WishContent.cs` (rules in `WishContentCore.cs`, offline self-check
-`tools/selftest/wishcontent`). Counters 5520-5540 (docs/registry.md). The engine-level wish fixes are docs/619 and docs/623;
+`tools/selftest/wishcontent`). Counters 5520-5540 and 5544-5546 (docs/registry.md). The engine-level wish fixes are docs/619 and docs/623;
 this doc is about the content of single wishes.
 
 Found while porting fixes from a private wish mod (its EA-bug part only); each finding below was read again in the decompiled
@@ -93,6 +93,19 @@ our reading, not yet checked in game. Line numbers are those of an ILSpy export 
   `kPromisedLifetimeDream`, and other objects are still loading there.
 - **[inferred]** Not seen in game: the trigger needs a save whose lifetime wish tree changed since it was made.
 
+## §8 `wishmealsubject`: meal-quality wishes about one meal (5544-5546)
+
+- **[verified]** `DreamsAndPromisesDelegateFunctions.IsMealAtQualityOrBetter` tests only the meal's quality. It is the
+  completion of "Make / Eat a perfect $meal", "Serve a great / perfect $meal" and "Make a great / outstanding or better
+  $meal"; `CookAMealWithPerfectIngredientsFeedbackFunction` ("Cook $meal with perfect ingredients") tests only the
+  ingredients. Their siblings test the wish's meal: `CookAMealFeedbackFunction` and `GetAMealFeedbackFunction` call
+  `MealMatchesSubject` / `RecipeMatchesSubject`, and the shared check function `BaseMealCheckFunction` validates that meal.
+- **[measured, offline]** Several of these nodes do carry a meal: "Make a perfect $meal", "Serve a perfect $meal" and
+  "Cook $meal with perfect ingredients" inherit it from "Cook $meal"; "Eat a perfect $meal" has the fixed subject
+  PeanutButterAndJelly. Any perfect meal completes them. Found by the tree audit (docs/924 §5.1, pattern C6).
+- **Fix:** when EA's function completes and the wish has a meal subject, the completion counts only if the meal's recipe
+  is that meal (EA's `RecipeMatchesSubject` rule). A wish with no meal subject keeps EA's answer.
+
 ## Checked and left out
 
 - **Watch the Holo TV:** `WatchHoloTvFeedbackFunction` reads `node.Owner.CurrentInteraction.Target` with no null check. The
@@ -116,5 +129,6 @@ our reading, not yet checked in game. Line numbers are those of an ILSpy export 
 
 - 2026-12-07: built, default off; offline self-check 25/25; swap-stack audit rows added. In game: NOT RUN yet (queue
   `wishcontent-1207`).
+- 2026-12-07: §8 added, default off; offline self-check 36/36; swap-stack audit rows added. In game: NOT RUN.
 - 2026-12-07: §6 and §7 added, default off; offline self-check 32/32; swap-stack audit rows added (`OnLoadFixup` can
   yield, so its hook has a stub). In game: NOT RUN yet (queue `wishcontent-1207`, live-path check for all seven).

@@ -8,6 +8,8 @@ using Sims3.Gameplay.CAS;
 using Sims3.Gameplay.Core;
 using Sims3.Gameplay.DreamsAndPromises;
 using Sims3.Gameplay.EventSystem;
+using Sims3.Gameplay.Objects;
+using Sims3.Gameplay.Objects.CookingObjects;
 using Sims3.Gameplay.Objects.DreamsAndPromises;
 using Sims3.Gameplay.Socializing;
 using Sims3.SimIFace;
@@ -16,8 +18,8 @@ using Sims3.UI.CAS;
 
 namespace Ts3Fixes
 {
-    // Wish content fixes (docs/923), seven EA bugs in single wishes, each default off. Each one makes a wish do what EA's own code
-    // next to it does: nothing is skipped, cut or added. Rules: WishContentCore.cs. Counters 5520-5540.
+    // Wish content fixes (docs/923), eight EA bugs in single wishes, each default off. Each one makes a wish do what EA's own code
+    // next to it does: nothing is skipped, cut or added. Rules: WishContentCore.cs. Counters 5520-5540, 5544-5546.
     //   wishlikingempty   DreamNodeInstance.RelationshipScore: an empty relationship list reads as "any", as EA's constructor
     //                     already does for the careers and mood-flavor lists. Wishes with a liking condition and no relationship
     //                     types then score how much the Sim likes the subject; with ZeroRelationshipExclusionCheck they were
@@ -32,6 +34,9 @@ namespace Ts3Fixes
     //                     tests; EA's completion function accepted a record at any tee.
     //   wishlifetimeload  a lifetime wish that a load dropped from promise slot 0 (its tree changed: a patch, an expansion, a
     //                     tree mod) is put back with EA's TryAddLifetimeWish once the world has loaded.
+    //   wishmealsubject   a meal-quality wish about one meal ("Make a perfect $meal" after "Cook $meal", "Eat a perfect
+    //                     Peanut Butter and Jelly") completes only with that meal, as EA's CookAMealFeedbackFunction already
+    //                     requires; EA's quality functions accepted any meal of the quality.
     public static partial class Fixes
     {
         const BindingFlags kWcAll = BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic;
@@ -345,10 +350,49 @@ namespace Ts3Fixes
             public void LoadOrig(Dictionary<ulong, ulong> refreshTrees) { }  // receives DreamsAndPromisesManager.OnLoadFixup
         }
 
-        // WishContentLiveCheck: every switch's live path (hooks swapped in, reflection handles usable) and the counters 5520-5540.
+        // ---- wishmealsubject [5544-5546]: 5544 meal-quality completions refused (another meal than the wish's), 5545 the same
+        // case with the switch off (EA completes it), 5546 errors. IsMealAtQualityOrBetter (used by "Make / Eat a perfect $meal",
+        // "Serve a great / perfect $meal", "Make a great / outstanding or better $meal") and
+        // CookAMealWithPerfectIngredientsFeedbackFunction test the quality only; CookAMealFeedbackFunction and the other meal
+        // functions test the wish's meal with RecipeMatchesSubject. A wish with no meal subject keeps EA's answer.
+        static void ApplyWishMealSubject()
+        {
+            Patch(typeof(DreamsAndPromisesDelegateFunctions), "IsMealAtQualityOrBetter", new Type[] { typeof(Event), typeof(Quality), typeof(ActiveDreamNode) },
+                typeof(WcMealHook), "QualityHook", "QualityOrig");
+            Patch(typeof(DreamsAndPromisesDelegateFunctions), "CookAMealWithPerfectIngredientsFeedbackFunction", new Type[] { typeof(Event), typeof(ActiveDreamNode) },
+                typeof(WcMealHook), "IngredientsHook", "IngredientsOrig");
+        }
+
+        public class WcMealHook
+        {
+            public static FeedbackResult QualityHook(Event e, Quality q, ActiveDreamNode node) { return MealCheck(QualityOrig(e, q, node), e, node); }
+            public static FeedbackResult QualityOrig(Event e, Quality q, ActiveDreamNode node) { return null; }  // receives IsMealAtQualityOrBetter
+            public static FeedbackResult IngredientsHook(Event e, ActiveDreamNode node) { return MealCheck(IngredientsOrig(e, node), e, node); }
+            public static FeedbackResult IngredientsOrig(Event e, ActiveDreamNode node) { return null; }  // receives CookAMealWithPerfectIngredientsFeedbackFunction
+
+            static FeedbackResult MealCheck(FeedbackResult r, Event e, ActiveDreamNode node)
+            {
+                try
+                {
+                    if (r == null || !r.Result) return r;
+                    ActiveNodeBase.NodeSubject s = node != null ? node.Subject : null;
+                    bool hasMeal = s != null && s.mType == DreamNodePrimitive.InputSubjectType.Meal && !string.IsNullOrEmpty(s.KeyValue);
+                    ServingContainer sc = e != null ? e.TargetObject as ServingContainer : null;
+                    string key = sc != null && sc.CookingProcess != null && sc.CookingProcess.Recipe != null ? sc.CookingProcess.Recipe.Key : null;
+                    if (WishContentCore.MealCounts(true, hasMeal, hasMeal && key == s.KeyValue)) return r;
+                    bool on = ShortcutOn("wishmealsubject");
+                    PatchCounters()[on ? 5544 : 5545]++;
+                    return on ? new FeedbackResult(false) : r;
+                }
+                catch (ResetException) { throw; }
+                catch (Exception) { PatchCounters()[5546]++; return r; }
+            }
+        }
+
+        // WishContentLiveCheck: every switch's live path (hooks swapped in, reflection handles usable) and the counters 5520-5540, 5544-5546.
         public static object WishContentLiveCheck(string what)
         {
-            string[] names = { "wishlikingempty", "wishfortunebranch", "wishfightwinner", "wishcaninelittle", "wishfashionadvice", "wishgolfrange", "wishlifetimeload" };
+            string[] names = { "wishlikingempty", "wishfortunebranch", "wishfightwinner", "wishcaninelittle", "wishfashionadvice", "wishgolfrange", "wishlifetimeload", "wishmealsubject" };
             System.Text.StringBuilder b = new System.Text.StringBuilder();
             bool ok = true;
             foreach (string n in names)
@@ -358,8 +402,8 @@ namespace Ts3Fixes
                 b.Append(n).Append(" (switch ").Append(ShortcutOn(n) ? "on" : "off").Append(live.Length == 0 ? ") live" : ") NOT LIVE: " + live).Append("; ");
             }
             int[] c = PatchCounters();
-            b.Append("counters 5520-5540:");
-            for (int i = 5520; i <= 5540; i++) b.Append(' ').Append(c[i]);
+            b.Append("counters 5520-5540, 5544-5546:");
+            for (int i = 5520; i <= 5546; i++) if (i <= 5540 || i >= 5544) b.Append(' ').Append(c[i]);
             return (ok ? "wishcontent live: ok; " : "wishcontent live: PROBLEM; ") + b;
         }
 

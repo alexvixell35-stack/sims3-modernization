@@ -57,6 +57,13 @@ namespace Ts3Fixes
             return !on || !wishHasTee || sameTee;
         }
 
+        // wishmealsubject: does a meal-quality completion count? Only for the wish's own meal when it has one (EA's other meal
+        // functions test it with RecipeMatchesSubject); a wish with no meal subject keeps EA's answer.
+        public static bool MealCounts(bool on, bool wishHasMeal, bool sameMeal)
+        {
+            return !on || !wishHasMeal || sameMeal;
+        }
+
         // wishlifetimeload: did OnLoadFixup drop the lifetime wish? Slot 0 held it (a major wish) before and is empty after.
         public static bool LifetimeDropped(bool slot0WasLifetime, bool slot0Now)
         {
