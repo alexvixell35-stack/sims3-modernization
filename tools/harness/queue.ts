@@ -329,7 +329,7 @@ import { parseRule } from './frame-lead.ts';
 import { abFixesClash } from './native-switches.ts';
 import { checkLoop, ruleText, STOP_LINE, withRule, type Loop } from './repro-loop.ts';
 import { drift, driftLine, failMode, logCopy, parseReuse, readSwitches, REUSE_DEFAULTS, reproItems, restoreSwitches, reuseBlock, snapshot, stableKey, subTag, type Extra, type ReproItem, type ReuseOpts, type WorldSnap } from './session-reuse.ts';
-import { bridgeGivenUp, bySaveGain, COMBASE_KEPT, groupBySave, groupCut, prefixKey, parseRewindMode, rewindRequireFail, SETTLE_S, queueRewind, REWIND_INI, rewindBlock, rewindExeState, rewindGroups, rewindRuns, rewindReady, rewindSession, rewindSummary, startLine, switchDiff } from './queue-rewind.ts';
+import { bridgeGivenUp, bySaveGain, COMBASE_KEPT, groupBySave, groupCut, prefixKey, parseRewindMode, rewindRequireFail, SETTLE_S, queueRewind, REWIND_INI, rewindBlock, rewindExeState, rewindGroups, rewindRuns, switchFrom, rewindReady, rewindSession, rewindSummary, startLine, switchDiff } from './queue-rewind.ts';
 import { recordRefusals, REFUSALS } from './rewind-refusals.ts';
 import { EXE as REWIND_EXE, pidOf, REWIND_ON } from './rewind-smoke.ts';
 const rewindExe = () => rewindExeState(REWIND_EXE);
@@ -3201,7 +3201,7 @@ if (values['dry-run']) {
     else if (rwSw) console.log(`  0 start: world switch in the game process of run ${rg} (cycle.ts --switch: main menu, then ${saveOf(j) === 'menu' ? 'the menu prefix' : `load_save ${saveOf(j)}`})${rwNext ? '; then a rewind snapshot for its later job(s)' : ''}`);
     else if (rwNext) console.log(`  0 start: fresh; after the load a rewind snapshot for the next job(s) of rewind group ${rg} (ini + ${Object.entries(REWIND_INI).map(([k, v]) => `${k}=${v}`).join(', ')}, callSites off)`);
     else if (REWIND === 'auto') console.log(`  0 start: fresh (no rewind: ${rwBlock(j) || 'game start differs from its neighbours'})`);
-    if (rwCutOf(j)) console.log(`  0 rewind group ${rg} (${j.run.repro}, menu prefix): ${rwPrev ? 'after the rewind' : 'after the game start'}: clearUserDirs files ${rwPrev ? 'put back to the snapshot copy' : 'cleared'}; ${rwPrev ? '' : `repro steps 0-${rwCutOf(j) - 1} (the shared prefix)${rwNext ? ', then the snapshot (+ copy of clearUserDirs files)' : ''}; `}ts3native.log copy = start-up + prefix lines + this job's own; then steps ${rwCutOf(j)}-${reproSteps(j)!.length - 1} (--steps ${rwCutOf(j)}:); a refused/failed rewind -> fresh start to the menu + the prefix again + a new snapshot`);
+    if (rwCutOf(j)) console.log(`  0 rewind group ${rg} (${j.run.repro}, menu prefix): ${rwPrev ? 'after the rewind' : rwSw ? 'after the world switch' : 'after the game start'}: clearUserDirs files ${rwPrev ? 'put back to the snapshot copy' : 'cleared'}; ${rwPrev ? '' : `repro steps ${rwSw ? switchFrom(reproSteps(j)!, rwCutOf(j)) : 0}-${rwCutOf(j) - 1} (the shared prefix)${rwNext ? ', then the snapshot (+ copy of clearUserDirs files)' : ''}; `}ts3native.log copy = start-up + prefix lines + this job's own; then steps ${rwCutOf(j)}-${reproSteps(j)!.length - 1} (--steps ${rwCutOf(j)}:); a refused/failed rewind -> fresh start to the menu + the prefix again + a new snapshot`);
     if (MULTI ? inRg(jobs[di + 1]) : rwNext) console.log(`  0 rewound after this job: profile-world --rewind-next (no frames session, no repro save; docs/270 §36-37)`);
     if (!rwPrev && !rwSw) console.log(`  0 session: ${reused ? `reuses the game of ${dryPrev} (window #${dryWin} since load, if its carry-over check passes: switches back to the load values, drift within ${JSON.stringify(ro)}); steps 1-6 skipped`
       : `fresh game start + load${ro && reuseBlock(j) ? ` (no reuse: ${reuseBlock(j)})` : ro && dryKey && key !== dryKey ? ' (game start differs from the job before)' : ro && dryKey ? ` (maxJobs ${ro.maxJobs} reached)` : ''}`}`);
@@ -3821,11 +3821,11 @@ async function reloadGame(j: Job, logFile: string, deadline: number, why: string
 // throws (the job fails, the game closes, the next job starts fresh and runs the prefix again)
 const RW_USER = join(ROOT, 'probe-out', 'queue', 'rewind-user');
 async function rwPrefix(j: Job, row: any, logFile: string, deadline: number) {
-  const cut = rwCutOf(j);
-  log(`${j.id}: rewind group ${rwGroups.get(j)}: shared prefix = ${j.run.repro} steps 0-${cut - 1}`);
-  const t = Date.now(), r = await node([H('repro.ts'), 'run', j.run.repro!, '--no-load', '--steps', `0:${cut}`], logFile, deadline);
-  row.prefix = `steps 0-${cut - 1}: exit ${r.code} (${Math.round((Date.now() - t) / 1000)} s)`;
-  if (r.code !== 0) throw new Error(`rewind group prefix (${j.run.repro} steps 0-${cut - 1}) exit ${r.code}${r.timedOut ? ' (timeout)' : ''}: ${(r.out.match(/FAIL.*/g) ?? []).slice(-1)[0]?.slice(0, 300) ?? ''}`);
+  const cut = rwCutOf(j), from = /^world switch/.test(row.start) ? switchFrom(reproSteps(j)!, cut) : 0; // §49.4: no Mod Scripts Found at a second menu
+  log(`${j.id}: rewind group ${rwGroups.get(j)}: shared prefix = ${j.run.repro} steps ${from}-${cut - 1}${from ? ` (steps 0-${from - 1} wait for the first menu's dialog: skipped after the world switch)` : ''}`);
+  const t = Date.now(), r = await node([H('repro.ts'), 'run', j.run.repro!, '--no-load', '--steps', `${from}:${cut}`], logFile, deadline);
+  row.prefix = `steps ${from}-${cut - 1}: exit ${r.code} (${Math.round((Date.now() - t) / 1000)} s)`;
+  if (r.code !== 0) throw new Error(`rewind group prefix (${j.run.repro} steps ${from}-${cut - 1}) exit ${r.code}${r.timedOut ? ' (timeout)' : ''}: ${(r.out.match(/FAIL.*/g) ?? []).slice(-1)[0]?.slice(0, 300) ?? ''}`);
   sess!.logOff = logSize(); // the prefix's ts3native.log lines (world loads, born lines) count as the load part of every group job's log copy
 }
 // docs/270 §30: the tool holds the snapshot; quit it before the game closes (puts the pool worker minimums back)

@@ -121,6 +121,15 @@ export function rewindRuns<J>(jobs: J[], on: (j: J) => boolean, block: (j: J) =>
   return out;
 }
 
+// docs/270 §49.4: a menu prefix after a world switch starts at this process's second main menu, where EA's "Mod Scripts Found"
+// dialog does not come again. 109 of 111 menu repros (12-07) begin with a step that waits for it (until auto_dialog, maxS 330):
+// the prefix starts after the last such step before load_world.
+export function switchFrom(steps: any[], cut: number): number {
+  let from = 0;
+  for (let i = 0; i < Math.min(cut, steps.length); i++) { const s = steps[i]; if (s?.cmd === 'load_world') break; if (s?.until?.cmd === 'auto_dialog') from = i + 1; }
+  return from;
+}
+
 // queue key rewindGroupBySave: true (docs/272 §3; the dry-run census found 773 of 1900 neighbouring job pairs differing only by
 // save): a stable reorder so jobs with the same start key sit next to each other. Barriers keep their place and are never crossed:
 // a job that cannot start from a rewind (it restarts, saves, travels or quits), a stopQueueOnFail gate (later jobs wait on its
@@ -288,6 +297,12 @@ async function selfCheck() {
   const rs = rewindRuns(ms, () => true, j => rewindBlock(j), j => j.k, j => j.p);
   assert.deepEqual(ms.map(j => rs.get(j) ?? 0), [1, 1, 1, 1, 0, 0, 0, 2, 2], 'bp1-ip1 one process (bp again); x+y other asi, no key again; the script job splits');
   assert.equal(rewindRuns(ms, () => false, j => rewindBlock(j), j => j.k, j => j.p).size, 0, 'rewind off: no runs');
+  // switchFrom: the first menu's dialog wait is skipped after a world switch; a dialog wait after load_world is not
+  const dlg = { cmd: 'game_state', until: { cmd: 'auto_dialog', args: { accept: true }, all: [{ path: 'title' }], maxS: 330 } };
+  const lw = { cmd: 'load_world', args: { file: 'Sunset Valley.world' } }, pp = { cmd: 'picker_play' };
+  assert.equal(switchFrom([dlg, { cmd: 'game_state', waitS: 8 }, lw, pp], 4), 1, 'atlas/clouded form: step 0 skipped');
+  assert.equal(switchFrom([lw, dlg, pp], 3), 0, 'start-picker form: nothing before the load');
+  assert.equal(switchFrom([dlg, lw, pp], 0), 0, 'no prefix: nothing skipped');
   assert.equal(rewindGroups([J('a', 'A')], () => true, () => '', j => j.k).size, 0, 'one job: nothing to share');
   // rewindGroupBySave: the re-baseline block form (bp/ip/sv alternate) groups per save; barriers stay and are never crossed
   const bar = (j: any) => rewindBlock(j) || (j.stopQueueOnFail ? 'stopQueueOnFail' : '') || (/smoke/i.test(j.id) ? 'smoke job' : '');
