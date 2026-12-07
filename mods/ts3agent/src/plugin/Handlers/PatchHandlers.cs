@@ -316,6 +316,7 @@ namespace Ts3Agent
                     "reactoverlay_would_drop", "reactoverlay_ran", "reactoverlay_ran_ms", "reactoverlay_ran_max_ms", "reactoverlay_errors" };
                 for (int i = 0; i < ro.Length; i++) r[ro[i]] = c[4670 + i];
             }
+            if (c.Length > 8135) { r["imagesha_queued"] = c[8130]; r["imagesha_waited"] = c[8131]; r["imagesha_async_done"] = c[8132]; r["imagesha_gaveup"] = c[8133]; r["imagesha_ms"] = c[8134]; r["imagesha_no_native"] = c[8135]; } // docs/712 imageshaasync
             for (int i = 2700; i < 2800 && i < c.Length; i++) r["slot" + i] = c[i]; // raw slots for the 27xx switches with no named export (docs/registry.md)
             for (int i = 3052; i < 3055 && i < c.Length; i++) r["slot" + i] = c[i]; // socialnoeffect
             for (int i = 1345; i < 1370 && i < c.Length; i++) r["slot" + i] = c[i]; // fightorphanwait 1345-1347, poolnolane 1348-1350, venuepicktime 1353-1356, venuepickfast 1357-1359, autonomyfailcooldown 1360-1369
