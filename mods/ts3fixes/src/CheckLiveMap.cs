@@ -235,6 +235,8 @@ namespace Ts3Fixes
                 case "fridgesharelog": return EpLive(typeof(FrsCleanHook), 0);
                 case "fridgetestnull": return EpLive(typeof(BFtHook), 1);
                 case "frolicexit": return EpLive(typeof(B12FeHook), 1, "sFeSustained", sFeSustained, typeof(long));
+                case "frontroomonce": return EpLive(typeof(FrontRoomHook), 0);
+                case "frontroomoncehh": return EpLive(typeof(FrontRoomHook), 0);
                 case "frontstageowner": return EpLive(typeof(FrontStageOwnerHook), 1);
                 case "genealogycycle": return EpLive(typeof(GgHook), 4, "sGgAnc", sGgAnc, null);
                 case "geniebanish": return EpLive(typeof(GbHook), 0);

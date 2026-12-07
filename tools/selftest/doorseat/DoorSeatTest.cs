@@ -58,6 +58,17 @@ static class DoorSeatTest
         Check(DoorSeatCore.FirstPass(new bool[] { true }, 0) == -1, "empty list");
         Check(DoorSeatCore.FirstPass(new bool[] { false }, 4) == -1, "n beyond the array");
 
+        // doorseatopen (docs/712): distance to the opening segment, not to the door's Position
+        Check(Near(DoorSeatCore.OpeningDist(0f, 1f, 0f, 1f, 0.5f), 1f), "straight in front of the opening: depth only");
+        Check(Near(DoorSeatCore.OpeningDist(1.2f, 0.5f, 0f, 1f, 1.5f), 0.5f), "beside the centre but within a 3-tile opening's half width");
+        Check(Near(DoorSeatCore.OpeningDist(2f, 0f, 0f, 1f, 0.5f), 1.5f), "on the wall line past the opening's end");
+        Check(Near(DoorSeatCore.OpeningDist(-2f, 0f, 0f, 2f, 0.5f), 1.5f), "unnormalised normal, other side");
+        Check(DoorSeatCore.OpeningDist(1f, 1f, 0f, 0f, 0.5f) == float.MaxValue, "no normal: no opening");
+        // a 3x1 arch whose Position sits 1.5 m off its opening centre (one end): a chair 0.4 m before the far end lies 3.2 m from
+        // the Position (missed) and 0.4 m from the opening (found)
+        Check(Near(DoorSeatCore.OpeningDist(1.7f, 0.4f, 0f, 1f, 1.5f), 0.4472f) && !DoorSeatCore.DoorNear(3.2f, 0f, 3f)
+            && DoorSeatCore.DoorNear(DoorSeatCore.OpeningDist(1.7f, 0.4f, 0f, 1f, 1.5f), 0f, 3f), "far end of a 3x1 arch: found by the opening only");
+
         Console.WriteLine("doorseat selftest: " + (sRun - sFail) + "/" + sRun + " ok");
         return sFail == 0 ? 0 : 1;
     }

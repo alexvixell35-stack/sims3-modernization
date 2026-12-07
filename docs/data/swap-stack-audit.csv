@@ -1457,3 +1457,4 @@ RaFridgeHook.OpenHook,Fridge,RouteToOpen,ReachAssist.cs,OpenOrig,yes,Fridge::Rou
 RaSynthHook.OpenHook,FutureFoodSynthesizer,RouteToOpen,ReachAssist.cs,OpenOrig,yes,FutureFoodSynthesizer::RouteToOpen > SimQueue::WaitForTurn > .. > Simulator::Sleep,"`this` is the game's FutureFoodSynthesizer. EA's body; the only change is RaWalk instead of the early answer","keep, stub remap (SavedStacks.cs)"
 FcpRemoveHook.RemoveHook,ExtinguishBase,RemoveFire,FireClip.cs,RemoveOrig,yes,,fireclip (docs/629),"keep, stub remap (SavedStacks.cs)"
 FcrPlanHook.PlanHook,FireSource.ReactToFire,PlanToNearestFire,FireClip.cs,PlanOrig,no,,fireclip ReactToFire plan repair (docs/629),keep
+FrontRoomHook.ValidateHook,Lot,ValidateRoomForFrontDoor,FrontRoom.cs,ValidateOrig,no,,frontroomonce (docs/712; swapped only when on at load),keep

@@ -534,21 +534,26 @@ namespace Ts3Fixes
         {
             public bool ObstHook(RouteContext context, ref List<ObjectGuid> obstacles, bool bForceReplan)
             {
+                Sim sim = null;
+                FollowRouteAction fa = null;
                 try
                 {
-                    Sim sim = sSpsSim.GetValue(this) as Sim;
+                    sim = sSpsSim.GetValue(this) as Sim;
+                    fa = sSpsAction.GetValue(this) as FollowRouteAction;
                     if (sim != null && obstacles != null && obstacles.Count > 0 && sim.SimRoutingComponent != null && !sim.SimRoutingComponent.ShouldIgnoreAllObstacles)
                     {
-                        FollowRouteAction fa = sSpsAction.GetValue(this) as FollowRouteAction;
                         Route route = fa == null ? null : fa.RouteToBeFollowed;
                         bool counted = false;
-                        if (!StpObst(sim, fa, obstacles) && !PrxPass(sim, route, obstacles, false))  // stairstop (StairStop.cs, docs/697) first: the walk to a stair lane start
+                        // stairstop / doorstop (StairStop.cs, docs/697, docs/712) first: the walk to a stair or door lane start
+                        if (!StpObst(sim, fa, obstacles) && !PrxPass(sim, route, obstacles, false))
                             SpsPass(sim, route, obstacles, kSpsAtEvent, ref counted);  // petrelax (PetRelax.cs, §11) before simpass: small pets
                     }
                 }
                 catch (ResetException) { throw; }
                 catch (Exception e) { ShlError(6, e); }
-                return ObstOrig(context, ref obstacles, bForceReplan);
+                bool r = ObstOrig(context, ref obstacles, bForceReplan);
+                StpDoorAfter(sim, fa, r);  // doorstop seen: the door stop the game's handler just queued
+                return r;
             }
             public bool ObstOrig(RouteContext context, ref List<ObjectGuid> obstacles, bool bForceReplan) { return false; }  // receives HandleEventEncounteredObstacles' original body
         }

@@ -117,7 +117,9 @@ namespace Ts3Fixes
                 string door = doors[k].GetType().Name + " " + BuFlat(doors[k].Position, chair.Position).ToString("0.00") + " m";
                 if (d != DoorSeatCore.kGo) { c[kDsWould]++; DsLine(what + ": refused by door " + door + ": would allow"); return SrTestFallback(chair, s, which, "doorseat off"); }
                 c[which == 1 ? kDsFeetFixed : kDsScootFixed]++;
-                DsLine(what + ": refused by door " + door + ": allowed");
+                bool byOpening = !DoorSeatCore.DoorNear(BuFlat(doors[k].Position, chair.Position), 0f, kDsReach);
+                if (byOpening) c[kDsoAllowed]++;
+                DsLine(what + ": refused by door " + door + (byOpening ? " (found by its opening, doorseatopen)" : "") + ": allowed");
                 return true;
             }
             catch (ResetException) { throw; }
@@ -131,16 +133,44 @@ namespace Ts3Fixes
             if (sDsCap.Take(System.Environment.TickCount)) DiagLine("doorseat: " + text);
         }
 
+        // The doors near the chair: by Position within kDsReach (EA's door Position is not its opening: s2416 found it 1.1 m
+        // off; logged refusals by a 3x1 arch reach 2.99 m, the edge of kDsReach). doorseatopen (docs/712, default off) adds the
+        // doors whose opening (ReachDoor.cs RaDoorOpening, from the routing slots) lies within kDsReach while their Position
+        // does not; off counts them (would). The retry's own placement test still decides, so a door added here is allowed
+        // only when it alone was refusing the chair.
         static List<CommonDoor> DsDoorsNear(GameObject chair)
         {
             List<CommonDoor> r = new List<CommonDoor>();
             Vector3 p = chair.Position;
-            foreach (CommonDoor d in Sims3.Gameplay.Queries.GetObjects<CommonDoor>(p, kDsReach + 1f))
+            bool open = ShortcutOn("doorseatopen");
+            foreach (CommonDoor d in Sims3.Gameplay.Queries.GetObjects<CommonDoor>(p, kDsReach + kDsOpenSearch))
             {
                 if (d == null || !d.InWorld) continue;
-                if (DoorSeatCore.DoorNear(BuFlat(d.Position, p), d.Position.y - p.y, kDsReach)) r.Add(d);
+                float dy = d.Position.y - p.y;
+                if (DoorSeatCore.DoorNear(BuFlat(d.Position, p), dy, kDsReach)) { r.Add(d); continue; }
+                if (!DoorSeatCore.DoorNear(DsOpeningDist(d, p), dy, kDsReach)) continue;
+                int[] c = PatchCounters();
+                if (!open) { c[kDsoWould]++; continue; }
+                c[kDsoAdded]++;
+                r.Add(d);
             }
             return r;
+        }
+
+        const float kDsOpenSearch = 3f;  // query radius past kDsReach: a door's Position lies at most about half a 3-tile opening plus 1.1 m off
+        const int kDsoAdded = 8150, kDsoWould = 8151, kDsoAllowed = 8152, kDsoErrors = 8153;  // doorseatopen (docs/712)
+
+        // Flat metres from p to the door's opening (a segment on the wall line); float.MaxValue when it has none.
+        static float DsOpeningDist(CommonDoor d, Vector3 p)
+        {
+            try
+            {
+                Vector3 c, n; float half;
+                if (!RaDoorOpening(d, p, out c, out n, out half)) return float.MaxValue;
+                return DoorSeatCore.OpeningDist(p.x - c.x, p.z - c.z, n.x, n.z, half);
+            }
+            catch (ResetException) { throw; }
+            catch (Exception e) { if (PatchCounters()[kDsoErrors]++ < 3) DiagLine("doorseatopen: error: " + e.GetType().Name + ": " + e.Message); return float.MaxValue; }
         }
 
         // The game's test of `which`, with `allow` (may be null) allowed to intersect; allSims also lets every Sim through
@@ -293,6 +323,8 @@ namespace Ts3Fixes
                 + ", kept: door allowed still refused " + c[kDsKept] + ", refused, no door near " + c[kDsNoDoor] + ", exempt " + c[kDsExempt]
                 + "; seatreach: seat cases " + c[kSrCases] + ", walked after the grace " + c[kSrGraceWalked] + ", clip " + c[kSrClip] + ", snap " + c[kSrSnap] + " (faded " + c[kSrFaded] + "), seat test allowed " + c[kSrTestAllowed]
                 + "; check: sit orders " + c[4992] + ", seated " + c[4993] + ", not seated " + c[4994] + ", errors " + c[kDsErrors] + ", lines " + c[kDsLines]
+                + "; doorseatopen (" + (ShortcutOn("doorseatopen") ? "on" : "off") + "): doors found by their opening only " + c[kDsoAdded] + ", would " + c[kDsoWould]
+                + ", allowed by such a door " + c[kDsoAllowed] + ", errors " + c[kDsoErrors]
                 + "; last: " + sDsLast + (sDsLastError.Length > 0 ? "; " + sDsLastError : "") + (sDsMiss.Length > 0 ? "; missing: " + sDsMiss : "");
         }
 
@@ -312,10 +344,11 @@ namespace Ts3Fixes
             {
                 if (what == "result") return DsCounters();
                 if (what == "lot") return DsLot();
+                if (what == "open") return DsOpenLot();
                 if (what == "seated") return DsSeated();
                 if (what == "furnish" || what == "furnish all") return DsFurnish(what == "furnish all");
                 if (what != null && what.StartsWith("sit ")) return DsSit(what.Substring(4));
-                if (what != "run") return "doorseat <run|result|lot|sit <i> [auto]|seated>";
+                if (what != "run") return "doorseat <run|result|lot|open|sit <i> [auto]|seated>";
                 bool on = ShortcutOn("doorseat"), hh = ShortcutOn("doorseathh");
                 const int G = DoorSeatCore.kGo;
                 bool fixedNow = DoorSeatCore.Kind(false, true, 1) && DoorSeatCore.Decide(true, true, false, on, hh) == G
@@ -401,6 +434,36 @@ namespace Ts3Fixes
             foreach (GameObject o in lot.GetObjects<GameObject>())
                 if (o != null && o.InWorld && DsIsSeat(o) && !(o is Sim)) sDsSeats.Add(o);
             sDsSeats.Sort(delegate(GameObject a, GameObject b) { return a.ObjectId.Value.CompareTo(b.ObjectId.Value); });
+        }
+
+        // DoorSeatCheck open (read-only, docs/712): every seat of the selected Sim's lot with a door whose opening lies within
+        // kDsReach while its Position does not (the doors doorseatopen adds), and the game's seat test for that seat.
+        static string DsOpenLot()
+        {
+            Sim sel = PlumbBob.SelectedActor;
+            if (sel == null || sel.LotCurrent == null) return "doorseat open: no selected Sim on a lot";
+            Lot lot = sel.LotCurrent;
+            DsListSeats(lot);
+            System.Text.StringBuilder b = new System.Text.StringBuilder("doorseat open " + lot.Name + ":");
+            int seats = 0, hits = 0, refused = 0;
+            foreach (GameObject o in sDsSeats)
+            {
+                seats++;
+                Vector3 p = o.Position;
+                foreach (CommonDoor d in lot.GetObjects<CommonDoor>())
+                {
+                    if (d == null || !d.InWorld) continue;
+                    float dy = d.Position.y - p.y, byPos = BuFlat(d.Position, p), byOpen = DsOpeningDist(d, p);
+                    if (DoorSeatCore.DoorNear(byPos, dy, kDsReach) || !DoorSeatCore.DoorNear(byOpen, dy, kDsReach)) continue;
+                    hits++;
+                    int which = o is ChairBarStool ? 2 : o is ChairDining ? (((ChairDining)o).IsParentedToSurface() ? 0 : 1) : -1;
+                    bool ea = which < 0 || DsTest(o, which, sel, which == 1);
+                    if (!ea) refused++;
+                    b.Append(" | " + o.GetType().Name + " 0x" + o.ObjectId.Value.ToString("X") + " door " + d.GetType().Name + " Position " + byPos.ToString("0.00")
+                        + " m, opening " + byOpen.ToString("0.00") + " m" + (which >= 0 ? ", " + kDsTestNames[which] + " test " + (ea ? "ok" : "REFUSED") : ""));
+                }
+            }
+            return b.Append(" | seats " + seats + ", seat-door pairs found by the opening only " + hits + " (seat test refused " + refused + ")").ToString();
         }
 
         static CommonDoor DsNearestDoor(Vector3 p, Lot lot, out float dist)

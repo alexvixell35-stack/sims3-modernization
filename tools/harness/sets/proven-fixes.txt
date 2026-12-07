@@ -183,3 +183,5 @@
 #   fireclip firecliphh
 # stair stop-and-restart (docs/697, built 2026-12-05 from code, not yet run in game): stairstop off (stairstophh defaults on, acts only with stairstop):
 #   stairstop
+# docs/712 portals (post/portals-1207), default off; proof status in docs/712 (doorstophh defaults on, acts only with doorstop):
+#   doorstop doorseatopen frontroomonce frontroomoncehh

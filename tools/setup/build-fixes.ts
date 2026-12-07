@@ -995,6 +995,11 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
     <kSimPass value="False" />
     <kStairStop value="False" />
     <kStairStopHh value="True" />
+    <kDoorStop value="False" />
+    <kDoorStopHh value="True" />
+    <kDoorSeatOpen value="False" />
+    <kFrontRoomOnce value="False" />
+    <kFrontRoomOnceHh value="False" />
     <kSimPassHousehold value="False" />
     <kSimPassMinutes value="3" />
     <kClipGraceMinutes value="2.5" />

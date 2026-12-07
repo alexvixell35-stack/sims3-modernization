@@ -47,17 +47,49 @@ namespace Ts3Fixes
         static bool StpOn() { return ShortcutOn("stairstop"); }
         static bool StpHh() { return StpOn() && ShortcutOn("stairstophh"); }
 
+        // doorstop / doorstophh (docs/712, default off; doorstophh defaults on and acts only with doorstop): the door sibling.
+        // [verified, decompiled RoutingComponent / PortalRouteThroughAction / PortalTraversalAction] A door, arch or gate is a
+        // RouteThroughPortalObject: the route's PortalPath runs as PortalRouteThroughAction (the walk to the door's lane start,
+        // OnApproachingPortalObject opens the door), then the PortalTraversalPath as PortalTraversalAction (through the
+        // opening, AvoidanceEnabled = false: no obstacle event there). During the first walk the obstacle wait is on (EA turns
+        // only the destination wait off, and only for a non-preferred lane), so Sims at the door insert
+        // ObstacleEncounteredRouteInterruptAction: Kill (PortalRouteThroughAction.Kill makes it an emergency stop), DoPortal
+        // answers Continue, CancelApproachingPortalObject (the door closes again), PortalAction.PerformAction frees the lane,
+        // the wait runs with its cycle-0 replan disallowed (OnEnqueue: previous action is a PortalAction), and the walk starts
+        // over: the stop at the door the stairs had. Same rule (StairStopCore.Decide), own switches and counters (8140-8149).
+        const int kDstBase = 8140 /* 8140-8145: events, passed, would, exempt, kept: object, kept: not near (kStp* order) */,
+            kDstStops = 8146, kDstStopsHh = 8147, kDstStopsAfterGo = 8148, kDstErrors = 8149;
+        static string sDstLastError = "";
+
+        static bool DstOn() { return ShortcutOn("doorstop"); }
+        static bool DstHh() { return DstOn() && ShortcutOn("doorstophh"); }
+
+        // The portal walk an obstacle event belongs to: 1 = the walk to a stair / spiral / ladder lane start (animation not
+        // begun), 2 = the walk to a door / arch / gate lane start, 0 = neither.
+        static int StpWalkKind(FollowRouteAction fa)
+        {
+            PortalAnimateThroughAction pa = fa as PortalAnimateThroughAction;
+            if (pa != null)
+            {
+                string kind; bool straight;
+                return !pa.AnimationStarted && pa.PortalObject != null && SflWatched(pa.PortalObject.PortalComponent, out kind, out straight) ? 1 : 0;
+            }
+            PortalRouteThroughAction rt = fa as PortalRouteThroughAction;
+            return rt != null && rt.PortalObject is CommonDoor ? 2 : 0;
+        }
+
         // SpsSteerHook.ObstHook (ShareLanes.cs), before simpass. True = the timer was started (the game's handler skips the Sims).
         static bool StpObst(Sim sim, FollowRouteAction fa, IList<ObjectGuid> obstacles)
         {
             int[] c = PatchCounters();
+            bool door = false;
             try
             {
-                PortalAnimateThroughAction pa = fa as PortalAnimateThroughAction;
-                if (pa == null || pa.AnimationStarted || pa.PortalObject == null) return false;
-                string kind; bool straight;
-                if (!SflWatched(pa.PortalObject.PortalComponent, out kind, out straight)) return false;
-                bool hh = StpHh(), scopeAll = hh || !StpOn();  // off: count what both switches would do
+                int walk = StpWalkKind(fa);
+                if (walk == 0) return false;
+                door = walk == 2;
+                bool on = door ? DstOn() : StpOn();
+                bool hh = door ? DstHh() : StpHh(), scopeAll = hh || !on;  // off: count what both switches would do
                 int sims = 0, others = 0;
                 bool all = ShlScope(sim, scopeAll);
                 sStpSeen.Clear();
@@ -74,23 +106,81 @@ namespace Ts3Fixes
                 }
                 bool near = sims > 0 && others == 0 && ShlNearPortal(sim, sStpSeen);
                 sStpSeen.Clear();
-                int d = StairStopCore.Decide(StpOn(), all, true, near, sims, others);
+                int d = StairStopCore.Decide(on, all, true, near, sims, others);
                 if (d == StairStopCore.kNone) return false;
-                c[kStpEvents]++;
-                StpNote(sim, sims, others, d);
+                int b0 = door ? kDstBase : kStpEvents;  // same slot order for both
+                c[b0]++;
+                if (!door) StpNote(sim, sims, others, d);
+                else sDstLastGo = d == StairStopCore.kGo ? sim : null;
                 switch (d)
                 {
-                    case StairStopCore.kKeptObject: c[kStpKeptObject]++; return false;
-                    case StairStopCore.kKeptFar: c[kStpKeptFar]++; return false;
-                    case StairStopCore.kWould: c[kStpWould]++; return false;
-                    case StairStopCore.kExempt: c[kStpExempt]++; return false;
+                    case StairStopCore.kKeptObject: c[b0 + (kStpKeptObject - kStpEvents)]++; return false;
+                    case StairStopCore.kKeptFar: c[b0 + (kStpKeptFar - kStpEvents)]++; return false;
+                    case StairStopCore.kWould: c[b0 + (kStpWould - kStpEvents)]++; return false;
+                    case StairStopCore.kExempt: c[b0 + (kStpExempt - kStpEvents)]++; return false;
                 }
                 sim.SimRoutingComponent.StartIgnoringObstacles(Math.Max(0.5f, Instantiator.kSimPassMinutes));  // the game's own timer
-                c[kStpGo]++;
+                c[b0 + (kStpGo - kStpEvents)]++;
                 return true;
             }
             catch (ResetException) { throw; }
-            catch (Exception e) { StpError(e); return false; }
+            catch (Exception e) { if (door) DstError(e); else StpError(e); return false; }
+        }
+
+        static Sim sDstLastGo;  // the walker doorstop passed at this event (StpDoorAfter reads it right after the game's handler)
+
+        // SpsSteerHook.ObstHook, after the game's handler: inserted = it answered true, which on a walk to a door lane start
+        // means it queued the obstacle wait (the door stop). Seen either way.
+        static void StpDoorAfter(Sim sim, FollowRouteAction fa, bool inserted)
+        {
+            Sim passed = sDstLastGo;
+            sDstLastGo = null;
+            if (!inserted || sim == null) return;
+            try
+            {
+                if (StpWalkKind(fa) != 2) return;
+                int[] c = PatchCounters();
+                c[kDstStops]++;
+                if (IsPlayerSim(sim)) c[kDstStopsHh]++;
+                if (passed == sim) c[kDstStopsAfterGo]++;  // must stay 0 with doorstop on
+            }
+            catch (ResetException) { throw; }
+            catch (Exception e) { DstError(e); }
+        }
+
+        static void DstError(Exception e)
+        {
+            int[] c = PatchCounters();
+            if (c[kDstErrors]++ < 3) { sDstLastError = e.GetType().Name + ": " + e.Message; DiagLine("doorstop: error " + sDstLastError); }
+        }
+
+        static string DstCounters()
+        {
+            int[] c = PatchCounters();
+            int b0 = kDstBase;
+            return "doorstop (" + (DstOn() ? "on" : "off") + ", hh " + (DstHh() ? "on" : "off") + "): door approach obstacle events " + c[b0]
+                + ", passed " + c[b0 + 1] + ", would pass (off) " + c[b0 + 2] + ", exempt " + c[b0 + 3] + ", kept: object " + c[b0 + 4]
+                + ", kept: not near " + c[b0 + 5] + "; door stops (obstacle wait on the walk to the door) " + c[kDstStops] + " (household " + c[kDstStopsHh]
+                + "); stops after a pass " + c[kDstStopsAfterGo] + ", errors " + c[kDstErrors] + (sDstLastError.Length > 0 ? " (last " + sDstLastError + ")" : "");
+        }
+
+        // DoorStopCheck result | run (rules with controls; the walk-kind rule on null).
+        public static object DoorStopCheck(string what)
+        {
+            try
+            {
+                if (what == "run")
+                {
+                    bool ok = StairStopCore.Decide(true, true, true, true, 2, 0) == StairStopCore.kGo
+                        && StairStopCore.Decide(true, true, true, true, 1, 1) == StairStopCore.kKeptObject
+                        && StairStopCore.Decide(false, true, true, true, 1, 0) == StairStopCore.kWould
+                        && StpWalkKind(null) == 0;
+                    return "DoorStopCheck run: rules " + (ok ? "ok" : "WRONG") + "; " + DstCounters();
+                }
+                return DstCounters();
+            }
+            catch (ResetException) { throw; }
+            catch (Exception e) { return "DoorStopCheck: " + e.GetType().Name + ": " + e.Message; }
         }
 
         static void StpNote(Sim sim, int sims, int others, int d)
