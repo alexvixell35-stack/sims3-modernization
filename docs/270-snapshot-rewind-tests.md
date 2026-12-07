@@ -2591,6 +2591,8 @@ How it differs from the plan above [verified, source]:
   snapshot eip for such a thread too, so the next one names its owner. The toy esi now counts each pass (mirrored in
   memory, so a live esi kept over the snapshot's would fail the check): with the old late rule, a running context late-set
   from a Sleep still comes back whole (negative control, late 1, regBad 0). The game's lost esi stays unexplained.
+- **Full queue, run 16 (01:55 UTC 12-07): both jobs PASS** (13.2 and 13.6 min). Since the late fix: 5 full queues, no
+  crash, 3 full passes, 2 refusals (code 2, game untouched).
 - **Run 4 (14:35 UTC, CRASH, tool):** with kept threads, snapshots a and b passed (14.1 s, 13.3 s). The rewind to a applied, and the
   probe's re-attach crashed the game: AV in `ntdll!RtlpFreeHeap` < `RtlFreeHeap` < `LdrpHandleTlsData` < `LdrpDoPostSnapWork` <
   `LdrLoadDll`, on the thread that loads the probe agent (cdb, Apex crash dump). A DLL of that load (the agent or one it needs:
