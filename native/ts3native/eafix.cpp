@@ -1152,6 +1152,138 @@ static bool ApplyVbFreeDelay(const wchar_t* ini) {
     return ok || own;
 }
 
+// ---- DrainDestroyGuard (docs/540 §3, docs/144 §3.5.1) ----
+// FrameDb_DrainEvents 0x5937B0 destroys each drained render message with `ecx = [msg+4]; call [[ecx]](msg+0x10)` at two
+// sites (0x593866 -> ret 0x59386B; 0x59387B -> ret 0x593880, a chunk's last message). Posters set +4 to a static manager in
+// the exe or 0 (I-421-1); the main-thread crashes of 11-25, 11-30 and 12-05 (all [UnseenAnim] Mode=1) had a heap manager
+// whose "vtable" was heap too, so the call went to a heap address. Guard: the destroy runs only when the manager's vtable
+// lies in a loaded image and its first slot in an image's code; otherwise it is skipped (the payload leaks, the frame lives).
+static const DWORD DD_SITES[2] = {TS3A(0x00593866), TS3A(0x0059387B)};
+static const u8 kDdSite[5] = {0x50, 0x8B, 0x02, 0xFF, 0xD0};  // push eax; mov eax,[edx]; call eax
+static volatile LONG g_ddSkipped, g_ddLogged;
+
+static bool DdImage(DWORD p, bool code) {
+    if (code ? (p >= g_ecaTxLo && p < g_ecaTxHi) : (p >= g_ecaRdLo && p < g_ecaRdHi)) return true;  // the exe: no syscall
+    MEMORY_BASIC_INFORMATION m;
+    if (!VirtualQuery((const void*)(uintptr_t)p, &m, sizeof(m)) || m.State != MEM_COMMIT || m.Type != MEM_IMAGE) return false;
+    return !code || (m.Protect & (PAGE_EXECUTE | PAGE_EXECUTE_READ | PAGE_EXECUTE_READWRITE | PAGE_EXECUTE_WRITECOPY)) != 0;
+}
+// true = the game's destroy may run; main thread
+static bool __stdcall DdOk(const u8* mgr) {
+    DWORD vt = 0, fn = 0;
+    __try { vt = *(const volatile DWORD*)mgr; fn = *(const volatile DWORD*)(uintptr_t)vt; } __except (EXCEPTION_EXECUTE_HANDLER) { vt = 0; }
+    if (vt && !(vt & 3) && DdImage(vt, false) && DdImage(fn, true)) return true;
+    const LONG n = InterlockedIncrement(&g_ddSkipped);
+    if (InterlockedIncrement(&g_ddLogged) <= 8)
+        Log("ea fix: DrainDestroyGuard #%ld: render message manager %p (vtable 0x%08lX, slot 0 0x%08lX) outside any image: destroy skipped",
+            n, mgr, vt, fn);
+    return false;
+}
+// Called in place of `push eax; mov eax,[edx]; call eax`: eax = msg+0x10, ecx = manager, edx = its vtable; the destroy is
+// thiscall with one argument (callee pops it), so the site's stack is the same either way. eax/ecx/edx are dead after both sites.
+static __declspec(naked) void DdStub() {
+    __asm {
+        push eax
+        push ecx
+        push ecx
+        call DdOk
+        test al, al
+        pop ecx
+        pop edx
+        jz skip
+        push edx
+        mov eax, [ecx]
+        call dword ptr [eax]
+    skip:
+        ret
+    }
+}
+static bool DdPatch(u8* at) {
+    if (!Matches(at, kDdSite, sizeof(kDdSite))) return false;
+    u8 b[5] = {0xE8, 0, 0, 0, 0};
+    *(LONG*)(b + 1) = (LONG)((uintptr_t)&DdStub - ((uintptr_t)at + 5));
+    return Write(at, b, sizeof(b));
+}
+static bool ApplyDrainDestroyGuard(const wchar_t* ini) {
+    if (!GetPrivateProfileIntW(L"EaCrashFixes", L"DrainDestroyGuard", 0, ini)) return false;
+    for (DWORD s : DD_SITES)
+        if (!Matches((const void*)(uintptr_t)s, kDdSite, sizeof(kDdSite))) {
+            Log("SKIP ea fix: DrainDestroyGuard: a destroy site's bytes differ (another hook owns it): not installed");
+            return false;
+        }
+    int n = 0;
+    for (DWORD s : DD_SITES) n += DdPatch((u8*)(uintptr_t)s);
+    Log("%s ea fix: DrainDestroyGuard (docs/540 §3): %d of 2 render-message destroy sites check the manager's vtable",
+        n == 2 ? "OK  " : "PART", n);
+    return n > 0;  // keep the log open for the skip lines
+}
+
+// ---- IcNullGuard (docs/540 §2) ----
+// mint's internal-call path 0xE52630 hands the resolved function pointer [ebp+10h] to the per-signature stub, which calls it
+// without a check (call site 0xE526C2). An [InternalCall] method with no registration resolves to 0, so a script that
+// calls one (a ts3fixes IC before ts3native registered it, or a mod whose native part is missing: I-950-1) jumps to EIP 0
+// instead of throwing. Guard: a 0 pointer skips the call, zeroes the 8-byte return slot (0 / null / false to the script),
+// and logs the method and script stack once per method (the first 16). eip-0 sim-thread crashes 11-27 to 12-01: docs/540 §2.
+static const DWORD IN_SITE = TS3A(0x00E526BD);
+static const u8 kInSite[7] = {0x8B, 0x55, 0x10, 0x51, 0x52, 0xFF, 0xD0};  // mov edx,[ebp+10h]; push ecx; push edx; call eax
+typedef char* (__cdecl* InNameFn)(void* method, int signature);
+static InNameFn g_inName = (InNameFn)(uintptr_t)TS3A(0x00E72010);  // mono_method_full_name (as ilpatch.cpp); selftest swaps it
+static volatile LONG g_inHits, g_inLogged;
+static void* g_inSeen[16];
+
+// frame = the stub's caller frame (esi at the site: +4 runtime method, +0xC return slot); any thread running scripts
+static void __stdcall InHit(const u8* frame, u8* ret) {
+    const LONG n = InterlockedIncrement(&g_inHits);
+    __try { if (ret) memset(ret, 0, 8); } __except (EXCEPTION_EXECUTE_HANDLER) {}
+    void* m = NULL;
+    __try { m = **(void** const*)(frame + 4); } __except (EXCEPTION_EXECUTE_HANDLER) { m = NULL; }
+    for (int i = 0; i < 16; i++) {
+        void* prev = InterlockedCompareExchangePointer(&g_inSeen[i], m, NULL);
+        if (prev == m) return;  // logged before
+        if (!prev) break;
+    }
+    if (InterlockedIncrement(&g_inLogged) > 16) return;
+    const char* name = NULL;
+    __try { if (m) name = g_inName(m, 1); } __except (EXCEPTION_EXECUTE_HANDLER) { name = NULL; }
+    char st[440];
+    if (FbStackText(st, sizeof(st), 8) <= 0) SCpy(st, "unreadable");
+    Log("ea fix: IcNullGuard #%ld: internal call %s (method %p) has no function: call skipped, result 0; script stack: %s",
+        n, name ? name : "(name unreadable)", m, st);
+}
+// Called in place of the 7 site bytes (call + 2-byte nop): ecx = the third argument, eax = the per-signature stub. Builds
+// the stub's 4-argument frame under the return address, so the stub (or the skip) returns to the nop and `add esp,10h`.
+static __declspec(naked) void InStub() {
+    __asm {
+        mov edx, [ebp + 0x10]
+        xchg ecx, [esp]
+        push edx
+        push ecx
+        test edx, edx
+        jz none
+        jmp eax
+    none:
+        pushad
+        push dword ptr [esp + 0x2C]
+        push esi
+        call InHit
+        popad
+        ret
+    }
+}
+static bool ApplyIcNullGuard(const wchar_t* ini) {
+    if (!GetPrivateProfileIntW(L"EaCrashFixes", L"IcNullGuard", 0, ini)) return false;
+    u8* at = (u8*)(uintptr_t)IN_SITE;
+    if (!Matches(at, kInSite, sizeof(kInSite))) {
+        Log("SKIP ea fix: IcNullGuard: the internal-call site's bytes differ: not installed");
+        return false;
+    }
+    u8 b[7] = {0xE8, 0, 0, 0, 0, 0x66, 0x90};
+    *(LONG*)(b + 1) = (LONG)((uintptr_t)&InStub - ((uintptr_t)at + 5));
+    if (!Write(at, b, sizeof(b))) return false;  // no script runs yet (DllMain)
+    Log("OK   ea fix: IcNullGuard (docs/540 §2): an internal call with no function returns 0 and is logged, not called");
+    return true;
+}
+
 static bool ApplyEaCrashFixes(const wchar_t* ini) {
     bool keep = ApplyConformActor(ini);
     ApplyThumbPose(ini);
@@ -1162,6 +1294,8 @@ static bool ApplyEaCrashFixes(const wchar_t* ini) {
     keep = ApplyMintDivGuard(ini) || keep;
     keep = ApplySlaveLink(ini) || keep;
     keep = ApplyVbFreeDelay(ini) || keep;
+    keep = ApplyDrainDestroyGuard(ini) || keep;
+    keep = ApplyIcNullGuard(ini) || keep;
 #ifdef TS3N_EA_PORT
     keep = ApplySimNoTexture(ini) || keep;
     keep = ApplySimNoTextureAtlas(ini) || keep;

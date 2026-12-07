@@ -96,7 +96,9 @@ constexpr unsigned long ts3addr_pairs[][2] = {
     {0x0058D996, 0x00000000},
     {0x00593590, 0x00594090},
     {0x00593600, 0x00594100},
+    {0x00593866, 0x00594366},
     {0x0059386B, 0x0059436B},
+    {0x0059387B, 0x0059437B},
     {0x00593880, 0x00594380},
     {0x005989C0, 0x00599380},
     {0x00598F90, 0x00599950},
@@ -1176,6 +1178,7 @@ constexpr unsigned long ts3addr_pairs[][2] = {
     {0x00E52540, 0x00E52830},
     {0x00E525B8, 0x00E528A8},
     {0x00E525C0, 0x00E528B0},
+    {0x00E526BD, 0x00E529AD},
     {0x00E529A0, 0x00E52C90},
     {0x00E52B60, 0x00E52E50},
     {0x00E52B90, 0x00000000},
@@ -1752,7 +1755,7 @@ constexpr unsigned long ts3addr_pairs[][2] = {
 // unresolved: 0x00E597F0 no-retail-row native/ts3native/interpdepth.cpp ([Interp] Depth128, kIdSites in interpdepth.h; Steam 1.67 only, docs/873)
 // unresolved: 0x00E59841 no-retail-row native/ts3native/interpdepth.cpp ([Interp] Depth128, kIdSites in interpdepth.h; Steam 1.67 only, docs/873)
 // unresolved: 0x00E59872 no-retail-row native/ts3native/interpdepth.cpp ([Interp] Depth128, kIdSites in interpdepth.h; Steam 1.67 only, docs/873)
-constexpr int ts3addr_count = 1724;
+constexpr int ts3addr_count = 1727;
 // unresolved: 0x0061A340 no-retail-row native/ts3native/eafix.cpp (VbFreeDelay, retail stub logs SKIP; docs/314 §5)
 // unresolved: 0x0061A410 no-retail-row native/ts3native/eafix.cpp (VbFreeDelay, retail stub logs SKIP; docs/314 §5)
 // unresolved: 0x005A2C00 xref-none native/ts3native/allocsites-owners.h:16 (+1)

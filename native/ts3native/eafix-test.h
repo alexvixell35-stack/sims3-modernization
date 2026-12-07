@@ -478,6 +478,24 @@ static void TestVbDelay() {
            "flush frees all due; VbGuard owner from the 0xA84D00 frame: ok\n", kVqCap);
 }
 
+// DrainDestroyGuard / IcNullGuard (docs/540): fake render-message managers; the stub run with the site's registers
+static LONG g_ddtCalls;
+static void* g_ddtArg;
+static void __fastcall DdtDestroy(void* mgr, void*, void* arg) { g_ddtCalls++, g_ddtArg = arg; (void)mgr; }  // thiscall, pops 1
+static DWORD g_ddtVt[2];
+static DWORD g_ddtEsp0, g_ddtEsp1;
+static char* __cdecl IntName(void*, int) { return (char*)"Ts3Fixes.Fake::Missing"; }
+static void DdtRun(void* mgr, void* arg) {
+    __asm {
+        mov g_ddtEsp0, esp
+        mov eax, arg
+        mov ecx, mgr
+        mov edx, [ecx]
+        call DdStub
+        mov g_ddtEsp1, esp
+    }
+}
+
 static void TestEaCrashFixes() {
     static_assert(offsetof(Ts3nCounters, caOn) == 0x5480 && offsetof(Ts3nCounters, caSkip) == 0x5484 &&
                       offsetof(Ts3nCounters, caOther) == 0x5490 && offsetof(Ts3nCounters, caOverflow) == 0x549C &&
@@ -861,13 +879,55 @@ static void TestEaCrashFixes() {
     assert(k.mdDivOverflow == 1 && k.mdRemMinus1 == 1 && g_mdLogged == 2);
     g_mdDiv = md0[0], g_mdRem = md0[1], g_mdOvf = md0[2], g_mdNext = md0[3];
     k.mdDivOverflow = k.mdRemMinus1 = 0, g_mdLogged = 0;
+    // DrainDestroyGuard: a manager whose vtable and slot 0 lie in the (swapped) exe ranges is destroyed through its slot;
+    // a heap vtable, an unreadable manager word and a slot outside code are skipped; the stack is balanced either way
+    {
+        const DWORD rd0[4] = {g_ecaRdLo, g_ecaRdHi, g_ecaTxLo, g_ecaTxHi};
+        g_ddtVt[0] = (DWORD)(uintptr_t)&DdtDestroy;
+        g_ecaRdLo = (DWORD)(uintptr_t)g_ddtVt, g_ecaRdHi = g_ecaRdLo + sizeof(g_ddtVt);
+        g_ecaTxLo = (DWORD)(uintptr_t)&DdtDestroy, g_ecaTxHi = g_ecaTxLo + 1;
+        DWORD good[1] = {(DWORD)(uintptr_t)g_ddtVt}, heapVt[2] = {0, (DWORD)(uintptr_t)&DdtDestroy};
+        heapVt[0] = (DWORD)(uintptr_t)(heapVt + 1);  // the crash shape: a stack/heap "vtable" whose slot is code
+        DWORD badSlot[1] = {(DWORD)(uintptr_t)(g_ddtVt + 1)};  // vtable in range, slot 0 = 0
+        u8 arg[16];
+        g_ddtCalls = 0, g_ddSkipped = g_ddLogged = 0;
+        DdtRun(good, arg);
+        assert(g_ddtCalls == 1 && g_ddtArg == arg && g_ddtEsp0 == g_ddtEsp1 && g_ddSkipped == 0);
+        DdtRun(heapVt, arg);
+        DdtRun(badSlot, arg);
+        assert(g_ddtCalls == 1 && g_ddtEsp0 == g_ddtEsp1 && g_ddSkipped == 2);
+        u8 site[5] = {0x50, 0x8B, 0x02, 0xFF, 0xD0};
+        assert(DdPatch(site) && site[0] == 0xE8 && !DdPatch(site));  // patched once; other bytes refused
+        g_ecaRdLo = rd0[0], g_ecaRdHi = rd0[1], g_ecaTxLo = rd0[2], g_ecaTxHi = rd0[3];
+        g_ddSkipped = g_ddLogged = 0;
+    }
+    // IcNullGuard: the hit zeroes the 8-byte return slot and logs a method once
+    {
+        void* method = (void*)0x1234;
+        void* rtm[1] = {method};
+        u8 frame[0x18] = {};
+        *(void***)(frame + 4) = rtm;
+        u8 ret[8];
+        memset(ret, 0xCC, sizeof(ret));
+        const InNameFn name0 = g_inName;
+        g_inName = &IntName;
+        g_inHits = g_inLogged = 0;
+        memset(g_inSeen, 0, sizeof(g_inSeen));
+        InHit(frame, ret);
+        InHit(frame, NULL);
+        assert(g_inHits == 2 && g_inLogged == 1 && ret[0] == 0 && ret[7] == 0 && g_inSeen[0] == method);
+        g_inHits = g_inLogged = 0;
+        memset(g_inSeen, 0, sizeof(g_inSeen));
+        g_inName = name0;
+    }
     printf("EaCrashFixes: ConformActor live call unchanged, destroyed / null / freed / clobbered actors skipped, other types "
            "called, patched sequence run; ThumbPose reference kept across the evaluation and released by the stub; "
            "ThumbPoseBones short holders dropped at all three stubs, matching / longer / other holders unchanged, sites patched once; "
            "GeomBoneIndex in-range bones unchanged, past-the-list indices answered 0, key printed, vtable slot patched once; "
            "LotLevelPastEnd in-range levels on the game's getter, past-the-table levels answered the top Group, empty table 0, slot patched once; "
            "GeomNoMaterial meshes with a material unchanged, no material skipped, other types and null meshes unchanged, "
-           "site patched once; "
+           "site patched once; DrainDestroyGuard image managers destroyed, heap / slotless ones skipped, stack balanced; "
+           "IcNullGuard return slot zeroed, method logged once; "
            "MintDivGuard 18 normal div/rem cases on the game's path, INT_MIN / -1 to the overflow stub, INT_MIN %% -1 = 0, "
            "table patched once: ok\n");
     TestSlaveLink();
