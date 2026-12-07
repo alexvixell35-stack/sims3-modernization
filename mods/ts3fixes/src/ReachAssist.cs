@@ -421,9 +421,18 @@ namespace Ts3Fixes
 
         static int RaTaskOf(Sim sim, InteractionInstance ia, bool atTarget)
         {
+            string names;
+            return RaTaskOf(sim, ia, atTarget, out names);
+        }
+
+        // names: the interaction's class chain (ReachAssistCore.Policy(task, names) takes its own dance ring)
+        static int RaTaskOf(Sim sim, InteractionInstance ia, bool atTarget, out string names)
+        {
+            names = null;
             if (ia == null) return ReachAssistCore.kTaskOther;
             IGameObject t = ia.Target;
-            return ReachAssistCore.Task(RuNames(ia.GetType()), t != null ? RuNames(t.GetType()) : "", t is Sim, sim.GetObjectInRightHand() != null, RuKindOf(ia), atTarget);
+            names = RuNames(ia.GetType());
+            return ReachAssistCore.Task(names, t != null ? RuNames(t.GetType()) : "", t is Sim, sim.GetObjectInRightHand() != null, RuKindOf(ia), atTarget);
         }
 
         // A failed point plan in DoRoute: reachuse2's case? Null = not one (counts nothing).
@@ -434,8 +443,9 @@ namespace Ts3Fixes
             IGameObject t = ia != null ? ia.Target : null;
             Vector3 goal = r.GetApproximateOriginalDestination();
             if (t == null || !BuValid(goal)) return null;
-            int task = RaTaskOf(sim, ia, t is Terrain || BuFlat(goal, t.Position) <= kRuGoalSlack);
-            return task == ReachAssistCore.kTaskOther || ReachAssistCore.SlotOnly(task) ? null : ReachAssistCore.Policy(task);
+            string names;
+            int task = RaTaskOf(sim, ia, t is Terrain || BuFlat(goal, t.Position) <= kRuGoalSlack, out names);
+            return task == ReachAssistCore.kTaskOther || ReachAssistCore.SlotOnly(task) ? null : ReachAssistCore.Policy(task, names);
         }
 
         // A failed slot plan to obj (BuBegin): reachuse2's case in scope? Non-null = blockeduse's steps run with this policy's

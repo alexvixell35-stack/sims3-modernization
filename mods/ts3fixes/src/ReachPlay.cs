@@ -5,6 +5,8 @@ using Sims3.Gameplay.ActorSystems;
 using Sims3.Gameplay.ActorSystems.Children;
 using Sims3.Gameplay.Core;
 using Sims3.Gameplay.Interactions;
+using Sims3.Gameplay.Autonomy;
+using Sims3.Gameplay.Objects.Electronics;
 using Sims3.Gameplay.Objects.Toys;
 using Sims3.Gameplay.Situations;
 using Sims3.Gameplay.Utilities;
@@ -17,10 +19,16 @@ namespace Ts3Fixes
     //   dance (kTaskDance): Stereo+DanceSolo.Run walks to EA's cone, then RouteNearStereo's ring 2-7 m, both only in the
     //     stereo's room; the ring's DoRoute fails into blockeduse's DoRoute rules (RouteReach2): ReachAssist's grace, goal
     //     repair, doorway and ring places 2-7 m (no room limit, no wall between); never a clip walk, never a snap.
+    //     The same unchecked ring (route-reach DANCERING) in the stereo's TurnOn / FrugalTurnOff, Jukebox / KaraokeMachine
+    //     RouteToDance (dance, karaoke watch), WallMountedSpeaker RouteNearSpeaker, DJTurntable RouteNearTable (dance,
+    //     request) and WatchDJForTips: one table, ReachAssistCore.DanceRing, each with EA's own ring.
     //   crib (kTaskCrib): Crib+PutCarriedChildInCrib routes to the crib's own routing slot (RouteToSlotAndCheckInUse) and
     //     ends on a failed plan. meet (kTaskMeet): a paired social's starter (Sim+PillowFight, PlayCatchSocialInteraction)
     //     routes to its jig slot (SocialInteraction.SetupTwoPersonSocial plans it from where its approach ended and never
-    //     checks it; the partner already walked to the other slot). Both: blockeduse's slot steps with the grace (planned
+    //     checks it; the partner already walked to the other slot); the EP7 wand duel and two-person spells
+    //     (MagicWand.SpellcastingDuel / CastSpell / BeTargetOfSpell: FindGoodLocationNearby's jig, slot walks unchecked).
+    //     pairsnap runs first in the DoRoute chain but never takes these: its cover needs the plain social classes
+    //     (SrExact), and the wand's are no socials. Both: blockeduse's slot steps with the grace (planned
     //     again from where the Sim stands) and the goal repair only; never a clip walk (never into a crib, never onto a
     //     partner), never a snap, no way-out memory.
     //   catch (kTaskPlay, here): PlayCatchInteraction.CreateJig puts the jig on a random outdoor place of the lot and never
@@ -239,17 +247,65 @@ namespace Ts3Fixes
                 + "; errors " + c[kRpErrors] + (sRpLast.Length > 0 ? "; last: " + sRpLast : "") + (sRpLastError.Length > 0 ? "; " + sRpLastError : "");
         }
 
+        // push turnon|comeandsee <full name> (forced repro reachplay-merged): EA offers the stereo's TurnOnInteraction and
+        // ComeAndSeeComponent's ComeAndSee only to autonomy (no pie entry, s2442), so the repro queues them here as the
+        // Sim's own pick on the stereo of its home lot that stands indoors (the closet's), after the game's own Test.
+        static string RpPush(string kind, string name)
+        {
+            Sim s = null;
+            foreach (Sim x in Sims3.Gameplay.Queries.GetObjects<Sim>()) if (x.FullName == name) { s = x; break; }
+            if (s == null || s.LotHome == null) return "no Sim " + name + " with a home lot";
+            Stereo st = null;
+            foreach (Stereo x in s.LotHome.GetObjects<Stereo>()) if (st == null || (st.RoomId == 0 && x.RoomId != 0)) st = x;
+            if (st == null) return "no stereo on " + name + "'s lot";
+            InteractionDefinition def;
+            string state;
+            if (kind == "turnon")
+            {
+                Type t = typeof(Stereo).GetNestedType("TurnOnInteraction", BindingFlags.NonPublic | BindingFlags.Public);
+                FieldInfo f = t != null ? t.GetField("Singleton", BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic) : null;
+                def = f != null ? f.GetValue(null) as InteractionDefinition : null;
+                state = "on " + st.TurnedOn;
+            }
+            else if (kind == "comeandsee")
+            {
+                def = Sims3.Gameplay.ObjectComponents.ComeAndSeeComponent.ComeAndSee.Singleton;
+                Sims3.Gameplay.ObjectComponents.ComeAndSeeComponent cs = st.ComeAndSee;
+                state = cs == null ? "no come-and-see component" : "come-and-see " + cs.ComeAndSeeType + ", reacted " + cs.SimsReacted.Contains(s);
+            }
+            else return "reachplay push <turnon|comeandsee> <full name>";
+            if (def == null) return "no definition for " + kind;
+            string head = kind + " " + st.GetType().Name + " room " + st.RoomId + " (" + state + ")";
+            InteractionPriority pr = new InteractionPriority(InteractionPriorityLevel.UserDirected);
+            InteractionInstanceParameters p = new InteractionInstanceParameters(new InteractionObjectPair(def, st), s, pr, true, true);
+            GreyedOutTooltipCallback cb = null;
+            if (!InteractionDefinitionUtilities.IsPass(def.Test(ref p, ref cb))) return head + ": refused by the game's Test";
+            InteractionInstance ii = def.CreateInstance(st, s, pr, true, true);
+            return head + (ii != null && s.InteractionQueue.Add(ii) ? ": queued" : ": not queued");
+        }
+
         // ReachPlayCheck run: the rules with controls (read-only). result: the counters (reachplay, reachdoor, ReachAssist).
+        // push: RpPush (forced repro only).
         public static object ReachPlayCheck(string what)
         {
             if (what == "result") return RpCounters() + "; " + RdCounters() + "; " + RaCounters();
-            if (what != "run") return "reachplay <run|result>";
+            if (what != null && what.StartsWith("push "))
+            {
+                string[] a = what.Split(new char[] { ' ' }, 3);
+                try { return a.Length < 3 ? "reachplay push <turnon|comeandsee> <full name>" : RpPush(a[1], a[2]); }
+                catch (ResetException) { throw; }
+                catch (Exception e) { return "push: " + e.GetType().Name + ": " + e.Message; }
+            }
+            if (what != "run") return "reachplay <run|result|push>";
             bool on = ShortcutOn("reachplay"), hh = ShortcutOn("reachplayhh");
             const int O = ReachAssistCore.kTaskOther;
             ReachPolicy dance = ReachAssistCore.Policy(ReachAssistCore.kTaskDance), crib = ReachAssistCore.Policy(ReachAssistCore.kTaskCrib), meet = ReachAssistCore.Policy(ReachAssistCore.kTaskMeet);
             bool tasks = ReachAssistCore.Task("|Stereo+DanceSolo|Interaction`2|", "|StereoCheap|Stereo|", false, false, ReachUseCore.kNoKind, true) == ReachAssistCore.kTaskDance
                 && ReachAssistCore.Task("|Crib+PutCarriedChildInCrib|Interaction`2|", "|CribCheap|Crib|", false, true, ReachUseCore.kNoKind, true) == ReachAssistCore.kTaskCrib
                 && ReachAssistCore.Task("|Sim+PillowFight|SocialInteractionA|", "|Sim|", true, false, ReachUseCore.kNoKind, false) == ReachAssistCore.kTaskMeet
+                && ReachAssistCore.Task("|MagicWand+SpellcastingDuel|Interaction`2|", "|Sim|", true, false, ReachUseCore.kNoKind, false) == ReachAssistCore.kTaskMeet
+                && ReachAssistCore.Policy(ReachAssistCore.kTaskDance, "|WallMountedSpeaker+Dance|Stereo+DanceSolo|").Reach == 4f
+                && ReachAssistCore.Policy(ReachAssistCore.kTaskDance, "|DJTurntable+DanceSolo|Stereo+DanceSolo|").Reach == 4f
                 && ReachAssistCore.SlotOnly(ReachAssistCore.kTaskCrib) && ReachAssistCore.SlotOnly(ReachAssistCore.kTaskMeet)
                 && ReachAssistCore.MeetMove(false, true, HhSharedCore.kGo) && ReachAssistCore.TagPlaceOk(2f, 0f, false) && ReachAssistCore.ChildFacing(new bool[] { false, true }) == 1;
             bool ctl = !dance.ClipWalk && dance.SnapMax == 0f && !crib.ClipWalk && crib.SnapMax == 0f && crib.Reach == 0f && !meet.ClipWalk && meet.SnapMax == 0f
@@ -257,7 +313,7 @@ namespace Ts3Fixes
                 && ReachAssistCore.Task("|Crib+PutCarriedChildInCrib|", "|CribCheap|", false, true, ReachUseCore.kNoKind, false) == O    // the crib's own slot only
                 && !ReachAssistCore.MeetMove(true, true, HhSharedCore.kGo) && !ReachAssistCore.MeetMove(false, true, HhSharedCore.kWould)
                 && !ReachAssistCore.TagPlaceOk(2f, 0f, true) && !ReachAssistCore.TagPlaceOk(3f, 0f, false) && ReachAssistCore.ChildFacing(new bool[] { false, false }) < 0;
-            return "reachplay check (reachplay " + (on ? "on" : "off") + ", reachplayhh " + (hh ? "on" : "off") + "): dance, crib and jig tasks through ReachAssist, catch, tag and child rules=" + tasks
+            return "reachplay check (reachplay " + (on ? "on" : "off") + ", reachplayhh " + (hh ? "on" : "off") + "): dance, crib and jig tasks through ReachAssist, catch, tag and child rules (with the dance siblings and the wand duel)=" + tasks
                 + "; control: no clip and no snap for dance, crib and jig slots, a partner or another crib slot kept, reachable jig kept, off would, a wall or past the tag reach, no free facing kept=" + ctl
                 + "; verdict: " + GlVerdict(on && hh, tasks, ctl, true) + "; " + RpCounters();
         }

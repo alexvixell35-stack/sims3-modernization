@@ -60,8 +60,8 @@ namespace Ts3Fixes
                 case kTaskScare: p.Switch = "reachmore"; p.HhSwitch = "reachmore" + "hh"; p.SimRing = true; p.MinDist = kScareMin; p.Reach = kScareMax; p.SnapMax = 0f; break;
                 // EA's goal limited to the target's room (docs/642, reachprop): look from the doorway, never a clip walk, never a snap
                 case kTaskComeSee: p.Switch = "reachprop"; p.HhSwitch = "reachprop" + "hh"; p.ClipWalk = false; p.MinDist = kComeSeeMin; p.Reach = kComeSeeMax + 1f; p.SnapMax = 0f; break;
-                // reachplay (docs/733): EA's dance ring (Stereo.RouteNearStereo, 2-7 m in the stereo's room) without its room
-                // limit: the doorway and ring places; never a clip walk, never a snap
+                // reachplay (docs/733): EA's dance ring round a music object (the stereo's 2-7 m here; Policy(task, ia) takes the
+                // interaction's own ring, DanceRing) without its room limit: the doorway and ring places; never a clip walk, never a snap
                 case kTaskDance: p.Switch = "reachplay"; p.HhSwitch = "reachplay" + "hh"; p.ClipWalk = false; p.MinDist = kDanceMin; p.Reach = kDanceMax; p.SnapMax = 0f; break;
                 // a slot the Sim must stand on (the crib's side, a social jig's slot): the grace (planned again from where the
                 // Sim stands) and the goal repair only; never a clip walk (never into a crib, never onto a partner), no near
@@ -80,7 +80,7 @@ namespace Ts3Fixes
         // ComeAndSeeComponent.ComeAndSee.kRouteRange (0.5-2 m, in the target's room only)
         public const float kComeSeeMin = 0.5f, kComeSeeMax = 2f;
 
-        // Stereo.kMinDistanceToUse / kMaxDistanceToUse (RouteNearStereo's ring)
+        // Stereo.kMinDistanceToUse / kMaxDistanceToUse (RouteNearStereo's ring): Policy(kTaskDance) without an interaction
         public const float kDanceMin = 2f, kDanceMax = 7f;
         // PlayTagInteraction tags a prey within 3 m (RunAfterPreyLoop: GetDistanceToObject < 3); its walk goes 0.7 m from the
         // prey's spot. The near place stays inside the tag reach: kTagMin..kTagNear from that spot.
@@ -113,13 +113,41 @@ namespace Ts3Fixes
         static readonly string[] kScareActs = { "+BaseScare|" };
         // reachprop's EA policies (docs/642): a goal limited to the target's room with no doorway fallback
         static readonly string[] kComeSeeActs = { "+ComeAndSee|" };
-        // reachplay (docs/733): a dance at a stereo (Stereo+DanceSolo itself), a carried child put in a crib, a
-        // paired social's jig slot (pillow fight, catch as a social)
-        // the dance is Stereo.DanceSolo itself (its 2-7 m ring); the subclasses with their own rings (jukebox, karaoke, wall
-        // speaker 0.5-4 m, DJ booth) are leads, not this policy
-        const string kDanceAct = "|Stereo+DanceSolo|";
+        // reachplay (docs/733): a carried child put in a crib; a jig's slot walked with no check that it can be reached
+        // (pillow fight, catch as a social, the EP7 wand duel and two-person spell: MagicWand.SpellcastingDuel /
+        // CastSpell / BeTargetOfSpell plan from where the approach ended, FindGoodLocationNearby never asks the slots)
         static readonly string[] kCribActs = { "+PutCarriedChildInCrib|" };
-        static readonly string[] kMeetActs = { "|Sim+PillowFight|", "|PlayCatchSocialInteraction|" };
+        static readonly string[] kMeetActs = { "|Sim+PillowFight|", "|PlayCatchSocialInteraction|", "|MagicWand+SpellcastingDuel|", "|MagicWand+CastSpell|",
+            "|MagicWand+BeTargetOfSpell|" };
+        // reachplay's dance rings (docs/733 §3): EA's ring round a music object, limited to its room, handed unchecked to
+        // DoRoute with nothing after it (route-reach DANCERING). Matched on the interaction's own class (the first name of the
+        // chain), so a subclass with its own ring never takes its base's. min / max: EA's ring.
+        //   Stereo.RouteNearStereo 2-7 m (DanceSolo after RouteInFrontOfStereo's cone; TurnOnInteraction, FrugalTurnOff)
+        //   Jukebox / KaraokeMachine.RouteToDance 0.5-4 m (after the 1-5 m cone; karaoke's watch too)
+        //   WallMountedSpeaker.RouteNearSpeaker 0.5-4 m (after RouteInFrontOfSpeaker's cone)
+        //   DJTurntable.RouteNearTable 2-4 m (DanceSolo, RequestMusic after RouteInFrontOfTable's cone); WatchDJForTips 2-7 m
+        static readonly string[] kDanceRingActs = { "|Stereo+DanceSolo|", "|Stereo+TurnOnInteraction|", "|Stereo+FrugalTurnOff|", "|Jukebox+Dance|",
+            "|KaraokeMachine+DanceKaraokeMachine|", "|KaraokeMachine+WatchKaraokeMachine|", "|WallMountedSpeaker+Dance|", "|DJTurntable+DanceSolo|",
+            "|DJTurntable+RequestMusic|", "|DJTurntable+WatchDJForTips|" };
+        static readonly float[] kDanceRingMin = { 2f, 2f, 2f, 0.5f, 0.5f, 0.5f, 0.5f, 2f, 2f, 2f };
+        static readonly float[] kDanceRingMax = { 7f, 7f, 7f, 4f, 4f, 4f, 4f, 4f, 4f, 7f };
+
+        // The dance ring of an interaction (its own class), -1: none. The one lookup for the task and the policy's ring.
+        public static int DanceRing(string ia)
+        {
+            if (ia == null) return -1;
+            for (int i = 0; i < kDanceRingActs.Length; i++) if (ia.StartsWith(kDanceRingActs[i], StringComparison.Ordinal)) return i;
+            return -1;
+        }
+
+        // Policy(task) with the interaction's own ring (a dance ring's MinDist / Reach); other tasks: Policy(task).
+        public static ReachPolicy Policy(int task, string ia)
+        {
+            ReachPolicy p = Policy(task);
+            int ring = task == kTaskDance ? DanceRing(ia) : -1;
+            if (ring >= 0) { p.MinDist = kDanceRingMin[ring]; p.Reach = kDanceRingMax[ring]; }
+            return p;
+        }
 
         // reachuse2's task of a running interaction whose route failed. carrying: the Sim holds something; reachKind:
         // reachuse's kind (ReachUseCore.Kind); atTarget: the route goes to the interaction's own target (spot or own slots).
@@ -135,7 +163,7 @@ namespace Ts3Fixes
             if (targetIsSim) return kTaskOther;
             if (HasAny(ia, kCribActs)) return atTarget ? kTaskCrib : kTaskOther;  // the crib's own slot only
             if (!carrying && HasAny(ia, kComeSeeActs)) return kTaskComeSee;
-            if (!carrying && ia.StartsWith(kDanceAct)) return kTaskDance;
+            if (!carrying && DanceRing(ia) >= 0) return kTaskDance;
             if (HasAny(ia, kNever) || HasAny(target, kNever)) return kTaskOther;
             if (reachKind != ReachUseCore.kNoKind && atTarget) return kTaskOther;  // reachuse's own case
             if (HasAny(ia, kFoodActs)) return kTaskFood;

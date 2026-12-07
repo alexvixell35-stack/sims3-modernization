@@ -55,17 +55,34 @@ locked` rows) keep the game's answer.
 - The near-spot doorway rule (docs/642) now serves the dance ring.
 - putdownplace (NPC) gets the free facing (behind `reachplay`).
 - `repros.json`: `reachprop-fire` sat after the `sweep-*` block (interaction-sweep-report failed); moved.
-- Siblings (rg over the decompile: `PlanToPointRadialRange(.., new int[1] { RoomId }); return x.DoRoute(route);`):
-  `Jukebox.RouteToDance` / `KaraokeMachine.RouteToDance` / `WallMountedSpeaker.RouteNearSpeaker` (0.5-4 m rings; their
-  `Dance` classes subclass `Stereo.DanceSolo`), `DJTurntable.RouteNearTable`, and the stereo's own `TurnOnInteraction` /
-  `FrugalTurnOff` fallbacks: leads (each needs its own ring, not the stereo's). Unchecked jig placement + slot walk:
-  `MagicWand` (EP alchemy duel) besides PlayCatch: lead.
-- pairsnap (WooHooSnap.cs) runs before these rules for paired socials; with pairsnap on a pillow fight's jig walk is
-  pairsnap's (it snaps). Lead: exempt PillowFight / catch socials from pairsnap when reachplay is on.
+- Dance siblings (Roslyn rule DANCERING in `tools/static/route-reach`: a method of an `IDanceable` type whose last
+  goal is a ring limited to the object's room, handed unchecked to `return x.DoRoute(route)`, with the interactions of
+  the file that call it): all five hits now go through the dance policy, each with EA's own ring, from one table
+  (`ReachAssistCore.DanceRing`, matched on the interaction's own class so a subclass never takes its base's ring):
+
+  | method (ring) | interactions |
+  |---|---|
+  | `Stereo.RouteNearStereo` (2-7 m) | `DanceSolo`, `TurnOnInteraction`, `FrugalTurnOff` |
+  | `Jukebox.RouteToDance` (0.5-4 m, after the 1-5 m cone) | `Jukebox.Dance` |
+  | `KaraokeMachine.RouteToDance` (0.5-4 m, after the cone) | `DanceKaraokeMachine`, `WatchKaraokeMachine` |
+  | `WallMountedSpeaker.RouteNearSpeaker` (0.5-4 m) | `WallMountedSpeaker.Dance` |
+  | `DJTurntable.RouteNearTable` (2-4 m) | `DJTurntable.DanceSolo`, `RequestMusic` (its `DoRouting`) |
+
+  Same shape outside an `IDanceable` method: `DJTurntable.WatchDJForTips.RouteToWatch` (2-7 m): in the table too.
+- Jig slots: the EP7 wand duel and two-person spells (`MagicWand.SpellcastingDuel`, `CastSpell`, `BeTargetOfSpell`)
+  place their jig with `FindGoodLocationNearby` at the defender and walk both slots unchecked: meet policy (grace and
+  goal repair, no clip, no snap). `PracticeSpellCasting` plans its slot and checks it: not ours.
+- pairsnap order (checked, no change): `RouteUse` runs `WhsBegin` (woohoosnap / pairsnap) before blockeduse's
+  `BuBegin`, where the meet policy is. A social Sim's jig route goes to `PrsBegin`, whose cover needs both interactions
+  to be the plain `SocialInteractionA` / `B` classes (`SrExact`); `Sim.PillowFight` and `PlayCatchSocialInteraction`
+  are subclasses (cover "other"), so pairsnap returns null and the chain goes on to the meet policy. The wand
+  interactions are no socials. The earlier lead ("with pairsnap on a pillow fight's jig walk is pairsnap's") was wrong.
+- Leads: none new from DANCERING. `PlayCatchInteraction`'s and the wand duel's jig placement (no reachable-place check
+  for the duel: a moved jig like catch's) stays a lead.
 
 ## 4. Proof status
 
-- Offline: `node tools/selftest/reachassist/run.ts` 114/114 (crib, meet, dance, catch, tag, child rules and controls).
+- Offline: `node tools/selftest/reachassist/run.ts` 117/117 (crib, meet, dance, catch, tag, child rules and controls).
   `ReachPlayCheck run|result` in game (rules with controls, the counters).
 - In game: repro `reachplay-merged` (one 1x1 closet, off arm then on arm): scare (control, s2418), chat with the target in
   the closet (reachdoor through socialreach), a birthday cheer, a dance at a stereo in the closet and a come-and-see of it.
@@ -79,3 +96,22 @@ locked` rows) keep the game's answer.
     the stereo; no case. Not proven here (lead: a component the game adds itself, e.g. a fresh Buy purchase).
 - crib, meet, catch, tag, child: built from code, not yet run in game (no cheap forced repro: random jig places, a
   tag situation, a carried toddler).
+- Repro v2 (`reachplay-merged`, s2442): the come-and-see stereo is bought with the Buy tool (`build_layout` legend:
+  `GameObject.OnHandToolPickup` adds EA's AddedFromCatalog component; the reflection call of s2440/s2441 gave no
+  interaction), after the off cheer, and the on arm starts with the stereo cases (12 sim hours of advertising). The
+  chat starts 6.4 m out: `SocialRouteA` plans its room-limited ring only past `kSocialRouteMinDist` (5 m); from 4 m the
+  social starts at once and talks through the open door (s2441). The stereo's `TurnOnInteraction` (RouteNearStereo
+  only) is the dance sibling in the run. Jukebox (needs music playing), karaoke, wall speaker, DJ booth and the wand duel
+  (witches, wands): built from code, not run (no cheap repro).
+  Results: s2442 (repro fixes only: TurnOn and come and see were not in the pie menu, so ReachPlayCheck push was added)
+  and s2443 (PASS, one firing, 0 errors, 0 snaps). Off -> on counter steps:
+  - turn on (dance sibling through the shared DanceRing table): off cases dance 0 -> 1, arrived 0; on arrived dance 0 -> 1.
+    PROVEN.
+  - dance (stereo, now through DanceRing): off cases 1 -> 2, arrived 0; on arrived 1 -> 2. PROVEN again.
+  - come-and-see (reachprop, Buy-tool stereo, component AddedFromCatalog, Ada not reacted): off ReachAssist would 2 -> 3,
+    arrived 0; on arrived come-and-see 0 -> 1. PROVEN.
+  - chat (reachdoor through socialreach, 6.4 m out): off reachdoor would 0 -> 1; on socialreach 0 -> 2, near plans to
+    doorway places 1 (doorway 1). PROVEN.
+  - scare, cheer (controls): on arrived scare 2, cheer 2.
+  - jukebox, karaoke, wall speaker, DJ booth rings, the wand duel: built from code, not run.
+

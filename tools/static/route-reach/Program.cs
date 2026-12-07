@@ -23,6 +23,11 @@ using Microsoft.CodeAnalysis.CSharp.Syntax;
 // room (furniture covers it) and a ring round it lies behind its walls: the plan fails with no destination. Rows: ROOMGOAL,
 // class, method, line, call, limit (room / ring / room+ring), fallback (none / same: another limited goal / any: a later
 // unlimited goal), file. Rank with the routefail tally (docs/642).
+// Fourth rule (docs/733, reachplay): DANCERING = a method of an IDanceable type (stereo, jukebox, karaoke, speaker, DJ
+// booth, instruments ...) whose last goal is a ROOMGOAL ring with no unlimited fallback and whose route goes straight to
+// `return x.DoRoute(route)` unchecked: a dance or listen ring in the object's room with nothing after it. Rows: DANCERING,
+// class, method, line, call, min, max, callers (the interactions of the same file whose Run calls the method directly or
+// through one method of the type), file.
 static class P
 {
     static readonly string[] SlotNames = { "RouteToSlot", "RouteToSlotList", "RouteToSlotListWithCustomRoute", "RouteToUnusedPart", "PlanToSlot", "RouteToSlotAndCheckInUse" };
@@ -143,6 +148,37 @@ static class P
         }
     }
 
+    // (line, call, min, max) of m's room-limited ring whose route is handed to an unchecked `return x.DoRoute(r)`, none after it
+    static IEnumerable<(int, string, string, string)> DanceRing(MethodDeclarationSyntax m)
+    {
+        if (m.Body == null) yield break;
+        var last = RoomGoal(m).Where(h => h.Item4 == "none" && h.Item3 != "ring").ToList();
+        if (last.Count == 0) yield break;
+        var ret = m.Body.Statements.LastOrDefault() as ReturnStatementSyntax;
+        if (ret == null || !(ret.Expression is InvocationExpressionSyntax ri) || Name(ri) != "DoRoute") yield break;
+        foreach (var h in last)
+        {
+            var inv = m.Body.DescendantNodes().OfType<InvocationExpressionSyntax>().First(i => i.GetLocation().GetLineSpan().StartLinePosition.Line + 1 == h.Item1 && Name(i) == h.Item2);
+            var a = inv.ArgumentList.Arguments;
+            yield return (h.Item1, h.Item2, a.Count > 2 ? a[1].Expression.ToString() : "?", a.Count > 2 ? a[2].Expression.ToString() : "?");
+        }
+    }
+
+    static bool IsDanceable(TypeDeclarationSyntax t) =>
+        t.BaseList != null && t.BaseList.Types.Any(b => b.Type.ToString().EndsWith("IDanceable"));
+
+    // The interactions of the file whose Run calls method (directly, or through one method of owner that calls it).
+    static string Callers(SyntaxNode root, TypeDeclarationSyntax owner, string method)
+    {
+        var via = new HashSet<string> { method };
+        foreach (var m in owner.Members.OfType<MethodDeclarationSyntax>())
+            if (m.DescendantNodes().OfType<InvocationExpressionSyntax>().Any(i => Name(i) == method)) via.Add(m.Identifier.Text);
+        var hits = root.DescendantNodes().OfType<ClassDeclarationSyntax>()
+            .Where(c => c.Members.OfType<MethodDeclarationSyntax>().Any(m => m.Identifier.Text == "Run" && m.DescendantNodes().OfType<InvocationExpressionSyntax>().Any(i => via.Contains(Name(i)))))
+            .Select(c => string.Join("+", c.AncestorsAndSelf().OfType<BaseTypeDeclarationSyntax>().Reverse().Select(x => x.Identifier.Text)));
+        return string.Join(",", hits.Distinct());
+    }
+
     static int Main(string[] args)
     {
         if (args.Length < 2) { Console.Error.WriteLine("usage: route-reach <out.tsv> <root>..."); return 2; }
@@ -162,6 +198,11 @@ static class P
                     foreach (var hit in RoomGoal(m))
                         rows.Add(string.Join("\t", "ROOMGOAL", string.Join("+", m.Ancestors().OfType<BaseTypeDeclarationSyntax>().Reverse().Select(x => x.Identifier.Text)),
                             m.Identifier.Text, hit.Item1, hit.Item2, hit.Item3, hit.Item4, Path.GetFileName(f)));
+                foreach (var t in tree.GetRoot().DescendantNodes().OfType<TypeDeclarationSyntax>().Where(IsDanceable))
+                    foreach (var m in t.Members.OfType<MethodDeclarationSyntax>())
+                        foreach (var hit in DanceRing(m))
+                            rows.Add(string.Join("\t", "DANCERING", t.Identifier.Text, m.Identifier.Text, hit.Item1, hit.Item2, hit.Item3, hit.Item4,
+                                Callers(tree.GetRoot(), t, m.Identifier.Text), Path.GetFileName(f)));
                 foreach (var cls in tree.GetRoot().DescendantNodes().OfType<ClassDeclarationSyntax>().Where(IsInteraction))
                 {
                     string owner = string.Join("+", cls.AncestorsAndSelf().OfType<BaseTypeDeclarationSyntax>().Reverse().Select(x => x.Identifier.Text));
