@@ -174,8 +174,8 @@ namespace Ts3Fixes
         //     one outdoors, sets deep snow (EA's debug setter), runs EA's TurnOnUpgradedSprinkler (the alarm's call) on both, reads
         //     whether each turned on, runs TurnOffUpgradedSprinkler, restores the snow level and removes both.
         //   "greet off|on": sets basementgreet, takes an NPC Sim (AlPickNpc) that is not greeted on the lot and puts it in a
-        //     ground-floor room, then in a basement room; at each, EA's Sim.RoomChanged (the engine's call, else ours with the
-        //     same arguments) and whether the Sim is greeted. Ground = EA's path (greeted in both arms). Restores the Sim's
+        //     ground-floor room, then in a basement room; at each, the engine's own Sim.RoomChanged runs, and the check reads
+        //     whether the Sim is greeted and how often BgAfter saw the case (hook +n). Ground = EA's path (greeted in both arms). Restores the Sim's
         //     place and greeted state.
         //   "result": the task's answer.
         const int kBswDraws = 60;
@@ -302,8 +302,6 @@ namespace Ts3Fixes
             }
         }
 
-        static readonly MethodInfo sBgRoomChanged = typeof(Sim).GetMethod("RoomChanged", kInstAll, null, new Type[] { typeof(int), typeof(int), typeof(Lot) }, null);
-
         static string BswGreet(string arm)
         {
             string head = "basementsweep greet " + arm + ": ";
@@ -330,15 +328,15 @@ namespace Ts3Fixes
                     bool atBasement = i == 1;
                     sBswStage = atBasement ? "basement" : "ground";
                     npc.RemoveSimGreetedOnLot(lot);
+                    int seen = c[8200] + c[8201];
                     AlPlace(npc, atBasement ? basement : ground);
                     Simulator.Sleep(30);
-                    bool engine = npc.IsGreetedOnLot(lot);
-                    if (!engine && npc.LotCurrent == lot) sBgRoomChanged.Invoke(npc, new object[] { npc.RoomId, 0, lot });
                     bool greeted = npc.IsGreetedOnLot(lot);
+                    seen = c[8200] + c[8201] - seen;
                     Vector3 p = npc.Position;
                     sb.Append(atBasement ? "basement" : "ground").Append(" L").Append(npc.Level).Append(" room ").Append(npc.RoomId)
                       .Append(" onlot ").Append(npc.LotCurrent == lot).Append(" inside ").Append(GlobalFunctions.IsInside(p.x, p.y, p.z, 0f))
-                      .Append(" engine ").Append(engine).Append(" -> ").Append(greeted ? "GREETED" : "NOTGREETED").Append("; ");
+                      .Append(" hook +").Append(seen).Append(" -> ").Append(greeted ? "GREETED" : "NOTGREETED").Append("; ");
                     if (atBasement) basementWord = npc.Level >= 0 ? "NOT IN BASEMENT" : greeted ? "GREETED" : "NOTGREETED";
                 }
             }

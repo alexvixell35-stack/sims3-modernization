@@ -53,8 +53,8 @@ without a basement, swimmer, below the lowest level, level 0 and up).
 
 Game: repro `basement-greet` (the docs/728 setup: Isla Paradiso, Collins house, `stair_force` basement dig).
 `BasementSweepCheck "greet off|on"` takes an NPC (`AlPickNpc`) not living on the lot, ungreets it, puts it in a
-ground-floor room (control: EA's path) and then in a basement room, lets the engine's `RoomChanged` run (else calls it with
-the same arguments), and reads `IsGreetedOnLot`; restores the Sim's place and greeted state. Expected: ground GREETED in
+ground-floor room (control: EA's path) and then in a basement room, lets the engine's own `RoomChanged` run, and reads `IsGreetedOnLot`
+and how often `BgAfter` saw the case (`hook +n`); restores the Sim's place and greeted state. Expected: ground GREETED in
 both arms; basement off NOTGREETED, on GREETED.
 
 ## 4. Results
