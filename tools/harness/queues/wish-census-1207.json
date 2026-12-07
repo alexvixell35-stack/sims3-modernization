@@ -1,0 +1,29 @@
+{
+  "note": "wish-census-1207: ts3agent with the orphan census (feat/wish-engine-census-1207) on Baseline-BP-Spring, about 45 min of play, log only.",
+  "stopQueueOnFail": false,
+  "agentPackage": "game-copy/wish-census-1207/ts3agent.package",
+  "jobs": [
+    {
+      "id": "bp-wishcensus-1",
+      "note": "wish-census: four censuses over natural play and a household switch round trip",
+      "asi": "game-copy/rewind-clouded-1207/ts3native.asi",
+      "iniBase": "game-copy/rewind-clouded-1207/ts3native.ini",
+      "fixesPackage": "game-copy/rewind-clouded-1207/ts3fixes.package",
+      "pinReason": "ts3fixes, native ini/asi as the 12-07 rewind queues (origin/main build); only the agent differs (orphan census)",
+      "releaseDefaults": true,
+      "noiseCheck": false,
+      "save": "Baseline-BP-Spring",
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "timeoutMin": 70,
+      "ini": {
+        "Startup.DxDiagCache": 1
+      },
+      "run": {
+        "repro": "wish-census"
+      }
+    }
+  ]
+}

@@ -188887,5 +188887,88 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
+  },
+  {
+    "id": "wish-census",
+    "bug": "wish engine census (docs/654 §2 item 3): orphan wish listeners named by primitive and cause, wish nodes per manager, over natural play and one household switch round trip",
+    "fix": "none (log only; ts3agent leak_census events.dream_listeners.orphans_by_node)",
+    "save": "Baseline-BP-Spring",
+    "note": "log only: four censuses (start, 15 min ultra, after a household switch round trip and 10 min ultra, 15 min more). Read events.dream_listeners: state, orphans_by_node (primitive | root/child complete killed | twin held / no twin), nodes_by_manager. NOT RUN yet.",
+    "steps": [
+      {
+        "cmd": "leak_census",
+        "args": {
+          "top": 30
+        },
+        "note": "t0, after load"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "ultra"
+        },
+        "waitS": 900,
+        "note": "15 min of natural play"
+      },
+      {
+        "cmd": "leak_census",
+        "args": {
+          "top": 30
+        },
+        "note": "t1, natural play"
+      },
+      {
+        "cmd": "switch_household",
+        "args": {
+          "household": "@other"
+        },
+        "waitS": 30
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "ultra"
+        },
+        "waitS": 60
+      },
+      {
+        "cmd": "switch_household",
+        "args": {
+          "household": "@previous"
+        },
+        "waitS": 30
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "ultra"
+        },
+        "waitS": 600,
+        "note": "10 min after the switch round trip"
+      },
+      {
+        "cmd": "leak_census",
+        "args": {
+          "top": 30
+        },
+        "note": "t2, after the switch round trip"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "ultra"
+        },
+        "waitS": 900,
+        "note": "15 min more"
+      },
+      {
+        "cmd": "leak_census",
+        "args": {
+          "top": 30
+        },
+        "note": "t3"
+      }
+    ],
+    "expect": "log only: no crash, 0 script errors; orphans_by_node names a primitive and a cause for every orphan group"
   }
 ]
