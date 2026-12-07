@@ -1,0 +1,51 @@
+{
+  "note": "wish-engine-1207e: wish-engine-1207c again on a build without the SelectDreamsToDisplay hook (1207c measured a stopped wish engine: that hook broke EA's Update, docs/924 Status). (1) wishweight-check: wishweightscalehh and wishretirehh off 10 min then on 10 min. (2) the wish census, every switch off. scriptErrorsMax 30: the save logs NRaas Register tourist CreateObject errors (11 per run), not ours.",
+  "stopQueueOnFail": false,
+  "agentPackage": "game-copy/wish-census-1207/ts3agent.package",
+  "jobs": [
+    {
+      "id": "bp-wishpick-3",
+      "note": "wishweight-check: wishweightscalehh and wishretirehh live paths and counters, now with the SelectDreamsToDisplay hook, 10 min off then 10 min on",
+      "asi": "game-copy/rewind-clouded-1207/ts3native.asi",
+      "iniBase": "game-copy/rewind-clouded-1207/ts3native.ini",
+      "fixesPackage": "game-copy/wish-engine-1207e/ts3fixes.package",
+      "pinReason": "ts3fixes built from feat/wish-engine-census-1207 d30111cf (dropped-pick hook removed, eventstackleak reverted), sha adca08e1a356, every switch off by default; native ini/asi as the 1207 rewind runs",
+      "releaseDefaults": true,
+      "noiseCheck": false,
+      "save": "Baseline-BP-Spring",
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 30,
+      "timeoutMin": 40,
+      "ini": {
+        "Startup.DxDiagCache": 1
+      },
+      "run": {
+        "repro": "wishweight-check"
+      }
+    },
+    {
+      "id": "bp-wishcensus-3",
+      "note": "wish-census: four censuses over natural play and a household switch round trip, every switch off (counters 5547-5559 count what wishretirehh would do)",
+      "asi": "game-copy/rewind-clouded-1207/ts3native.asi",
+      "iniBase": "game-copy/rewind-clouded-1207/ts3native.ini",
+      "fixesPackage": "game-copy/wish-engine-1207e/ts3fixes.package",
+      "pinReason": "ts3fixes built from feat/wish-engine-census-1207 d30111cf (dropped-pick hook removed, eventstackleak reverted), sha adca08e1a356, every switch off by default; native ini/asi as the 1207 rewind runs",
+      "releaseDefaults": true,
+      "noiseCheck": false,
+      "save": "Baseline-BP-Spring",
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 30,
+      "timeoutMin": 60,
+      "ini": {
+        "Startup.DxDiagCache": 1
+      },
+      "run": {
+        "repro": "wish-census"
+      }
+    }
+  ]
+}
