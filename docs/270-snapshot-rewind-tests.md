@@ -2478,6 +2478,21 @@ Status 12-07 (after the §49.6 runs and §50.1):
   slots the bridge already kept 1799 MB of contents and 1216 MB of destroyed objects against its 4096 MB, and the tool keeps
   ~1.9 GB per snapshot above a 4096 MB free-memory floor. So the third snapshot should reach one of the two limits, and the
   run shows which path each rewind takes (rewound, refused then a world switch, or failed then a fresh load).
+  Result, `rewind-slots3-1207` (5 of 6 PASS) [verified, queue rows and bridge64.log]:
+  - Three snapshots in one process: BP fresh (13.4 s), then world switches to SV (13.5 s) and Riverview (13.6 s).
+  - At the third the bridge passed its limit and let the oldest slot go, as designed: "Slot 1, the one used longest ago, is
+    let go: the slots keep 4592 MB alive, the limit is 4096 MB". The Riverview snapshot alone kept 2104 MB of contents and
+    1897 MB of destroyed objects. So with the default 4096 MB, two world slots fit and a third evicts the oldest. The tool
+    dropped nothing: its 4096 MB free-memory floor was not reached (about 10 GB free with the game running).
+  - The rewind to BP was refused in 2 s (`op 3`, result 80004005), the game untouched, and the job fell back to a world
+    switch. That was a second new Bridgeport game in the process, and Play hung as in §50.1 (this queue still had the older
+    picker agent), so the job failed.
+  - The failed prefix closed the game, which dropped the tool's snapshots: the SV and Riverview jobs then loaded fresh or
+    switched worlds (PASS, 3.9 and 2.1 min), and no rewind ran. Fixed in 31677931: a failed menu prefix keeps the game when
+    the tool holds the next job's snapshot, whose rewind replaces the stuck state. `rewind-slots3-1207b` runs the check
+    again with that and with the picker fix of 33bf3d21.
+  - Open: rewinds to slots 2 and 3 after an eviction. Whether a higher `rewindMaxKeptMB` is safe depends on where the bridge
+    server keeps those objects (video memory or the server's RAM): not measured.
 - Item 3: Apex draft PR loinyx/Sims3-ApexRadiance#206. Its open points are the same two as item 2.
 - The second new Bridgeport game in one process never went live (§50.1). Not a rewind fault. The virtual-slot guess was
   disproved by `rewind-menu-multi-1207c` (same hang with the picker guard in). The cause is open; queues put a world's fresh
