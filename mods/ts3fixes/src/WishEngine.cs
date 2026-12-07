@@ -6,7 +6,7 @@ using Sims3.SimIFace;
 
 namespace Ts3Fixes
 {
-    // Wish engine fixes (docs/924), each default off. Rules: WishEngineCore.cs. Counters 5541-5543, 5547-5553.
+    // Wish engine fixes (docs/924), each default off. Rules: WishEngineCore.cs. Counters 5541-5543, 5547-5557.
     //   wishweightscalehh ActiveDreamNode.CalculateWeight: a wish with no weights and a gate (zero-check flag, required or
     //                     excluded trait) that the Sim passes gets weight 1, as one with no weights and no gate already does.
     //                     EA gives it 0.01, 100 times less likely than a plain sibling (docs/924 §5.1: 3,319 of EA's 8,386
@@ -33,6 +33,14 @@ namespace Ts3Fixes
         static readonly FieldInfo sWeOffered = typeof(DreamsAndPromisesManager).GetField("mDreamNodes", kInstAll);
         static readonly FieldInfo sWeActive = typeof(DreamsAndPromisesManager).GetField("mActiveNodes", kInstAll);
         static readonly FieldInfo sWeCompleted = typeof(DreamsAndPromisesManager).GetField("mCompletedNodes", kInstAll);
+        static readonly FieldInfo sWeDisplayed = typeof(DreamsAndPromisesManager).GetField("mDisplayedDreamNodes", kInstAll);
+
+        // ---- panel census for M3 (docs/924 Q3), log only, the active household Sim's panel: 5554 offered wishes that left
+        // the offered list never shown in the panel, 5555 ones that left after being shown, 5556 sim-minutes the shown ones
+        // waited in the offered list before their first showing (sum), 5557 wishes shown for the first time.
+        // shortcut: a wish shown while another Sim was active is not seen; the set is cleared past 4096 entries (a manager
+        // dropped without its wishes leaving).
+        static readonly Dictionary<ActiveDreamNode, bool> sWeShown = new Dictionary<ActiveDreamNode, bool>();
 
         // before EA's Update: the offered list as it was, and the unseen completions this Update will process.
         // shortcut: only removals inside Update are seen (the purge and SelectDreamsToDisplay's exact-match swap both run
@@ -70,9 +78,18 @@ namespace Ts3Fixes
                 if (offered == null || active == null) return;
                 int[] c = PatchCounters();
                 bool on = ShortcutOn("wishretirehh");
+                bool panel = mgr == DreamsAndPromisesManager.ActiveDreamsAndPromisesManager;
+                List<ActiveDreamNode> shown = panel && sWeDisplayed != null ? sWeDisplayed.GetValue(mgr) as List<ActiveDreamNode> : null;
+                if (shown != null)
+                {
+                    if (sWeShown.Count > 4096) sWeShown.Clear();
+                    foreach (ActiveDreamNode n in shown)
+                        if (n != null && !sWeShown.ContainsKey(n)) { sWeShown[n] = true; c[5556] += (int)(n.TimeActive * 60f); c[5557]++; }
+                }
                 foreach (ActiveDreamNode n in was)
                 {
                     if (n == null || offered.Contains(n)) continue;
+                    if (panel) c[sWeShown.Remove(n) ? 5555 : 5554]++;
                     int k = WishEngineCore.LeftPanel(n.IsVisible, false, active.Contains(n), n.IsComplete, n.IsPromised,
                         n.GetNonPromiseLinkChildren().Count, n.IsRepeatable);
                     if (k == WishEngineCore.KeepChain) c[5549]++;

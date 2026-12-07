@@ -31,7 +31,7 @@
       "asi": "game-copy/rewind-clouded-1207/ts3native.asi",
       "iniBase": "game-copy/rewind-clouded-1207/ts3native.ini",
       "fixesPackage": "game-copy/wish-census-1207/ts3fixes.package",
-      "pinReason": "ts3fixes built from feat/wish-engine-census-1207 (origin/main 781a6960 + WishEngine.cs), sha 2d513bf01af5 (wishweightscalehh + wishretirehh); native ini/asi as the 12-07 rewind queues",
+      "pinReason": "ts3fixes built from feat/wish-engine-census-1207 (origin/main 781a6960 + WishEngine.cs), sha 1dbdc61f92cd (wishweightscalehh + wishretirehh + panel census); native ini/asi as the 12-07 rewind queues",
       "releaseDefaults": true,
       "noiseCheck": false,
       "save": "Baseline-BP-Spring",

@@ -195,7 +195,9 @@ Handled at the root (M7), with the content untouched:
   the offered list unpromised: retire-eligible, kept for children, kept as repeatable) and 5552-5553 (unseen completions
   of a wish past its `DisplayTime`, and those that roll children) count with `wishretirehh` off (built, queued with the
   `wishweight-check` job).
-- **Q3:** the slate window: one Sim tick, one event burst, or one game hour. Decide from Q2 and the census.
+- **Q3:** the slate window: one Sim tick, one event burst, or one game hour. Decide from Q2 and the census. With it, how
+  much the oldest-first panel costs: counters 5554-5557 (built, log only, the active Sim) count offered wishes that leave
+  without ever being shown against those shown first, and the sim-minutes a shown wish waited before its first showing.
 - **Q4:** per household Sim, active nodes made by potential start functions, by function. Needed before §5 item 4.
   Census keys `start <function>` (queued with step 0).
 - **Q5:** per Sim, active nodes per (event, check) group, to size §5 item 2. Census keys `evcheck groups`,
