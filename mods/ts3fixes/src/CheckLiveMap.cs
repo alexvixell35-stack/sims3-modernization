@@ -675,6 +675,7 @@ namespace Ts3Fixes
                 case "wildhorsegender": return EpLive(typeof(WildHorseGenderHook), 0);
                 case "wildlotskip": return EpJoin(EpLive(typeof(WlsAnimalHook), 2), EpLive(typeof(WlsHerdHook), 1));
                 case "wishfeedbackkeep": return EpLive(typeof(W86FeedbackHook), 1);
+                case "wishretirehh": return EpLive(typeof(WeSelectHook), 0);
                 case "wishsubjectgone": return EpLive(typeof(W86MgrHook), 3);
                 case "wishupdatelost": return EpLive(typeof(W86MgrHook), 3);
                 case "wishweightscalehh": return EpLive(typeof(WeWeightHook), 1);

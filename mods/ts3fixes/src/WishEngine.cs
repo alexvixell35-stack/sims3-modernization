@@ -1,12 +1,14 @@
 using System;
+using System.Collections;
 using System.Collections.Generic;
 using System.Reflection;
 using Sims3.Gameplay.DreamsAndPromises;
+using Sims3.Gameplay.EventSystem;
 using Sims3.SimIFace;
 
 namespace Ts3Fixes
 {
-    // Wish engine fixes (docs/924), each default off. Rules: WishEngineCore.cs. Counters 5541-5543, 5547-5557.
+    // Wish engine fixes (docs/924), each default off. Rules: WishEngineCore.cs. Counters 5541-5543, 5547-5559.
     //   wishweightscalehh ActiveDreamNode.CalculateWeight: a wish with no weights and a gate (zero-check flag, required or
     //                     excluded trait) that the Sim passes gets weight 1, as one with no weights and no gate already does.
     //                     EA gives it 0.01, 100 times less likely than a plain sibling (docs/924 §5.1: 3,319 of EA's 8,386
@@ -18,12 +20,76 @@ namespace Ts3Fixes
     //                     it again. With the switch on, such a wish is removed with EA's RemoveActiveNode when nothing
     //                     would follow it: no non-promise-link children (a chain stays) and not repeatable (EA's sleep
     //                     and return stays). Household rule: hh. Shares WishListenerFixes' WlMgr Update hook.
+    //                     The same rule for a wish that is never offered: SelectDreamsToDisplay picks a scored wish, then
+    //                     drops it when an equivalent is promised or shown (NodeIsAlreadyDisplayed) and picks again. The
+    //                     dropped wish leaves the scored list, so EA's cleanup after the pick (RemoveActiveNode for every
+    //                     unselected wish with no children) skips it: it stays active and listening, never offered.
     public static partial class Fixes
     {
         static void ApplyWishWeightScale()
         {
             Patch(typeof(ActiveDreamNode), "CalculateWeight", new Type[] { typeof(ActiveNodeBase), typeof(ActiveDreamNode.WeightData).MakeByRefType() },
                 typeof(WeWeightHook), "WeightHook", "WeightOrig");
+        }
+
+        // docs/924's counters on one line, for repros (reflect_call Ts3Fixes.Fixes.WishEngineCounters): a repro step log keeps
+        // 160 chars of a patches answer, which lost them in wish-census-1207 (12-07). 5544-5546 are WishContent.cs (PR #1013).
+        public static string WishEngineCounters()
+        {
+            int[] c = PatchCounters();
+            System.Text.StringBuilder b = new System.Text.StringBuilder("wishengine");
+            for (int i = 5541; i <= 5559; i++)
+                if (i < 5544 || i > 5546) b.Append(' ').Append(i).Append('=').Append(c != null && c.Length > i ? c[i] : -1);
+            return b.ToString();
+        }
+
+        static void ApplyWishDroppedPick()
+        {
+            if (sWeScored != null)
+                Patch(typeof(DreamsAndPromisesManager), "SelectDreamsToDisplay", new Type[] { typeof(Dictionary<,>).MakeGenericType(typeof(Event), typeof(List<>).MakeGenericType(sWeScored)) },
+                    typeof(WeSelectHook), "SelectHook", "SelectOrig");
+        }
+
+        // ---- wishretirehh on a dropped pick [5558-5559], counted with the switch off too: 5558 dropped picks retired (on),
+        // 5559 the same with the switch off (kept); errors 5551. ScoredNode is EA's nested type: read through reflection.
+        static readonly Type sWeScored = typeof(DreamsAndPromisesManager).GetNestedType("ScoredNode", BindingFlags.Public | BindingFlags.NonPublic);
+        static readonly PropertyInfo sWeScoredNode = sWeScored != null ? sWeScored.GetProperty("Node", kInstAll) : null;
+        static readonly FieldInfo sWeScoredSel = sWeScored != null ? sWeScored.GetField("WasSelected", kInstAll) : null;
+
+        // every scored wish of every event, before EA picks (it takes dropped picks out of these lists)
+        static List<object> WeBeforeSelect(object completedNodes)
+        {
+            try
+            {
+                IDictionary d = completedNodes as IDictionary;
+                if (d == null || sWeScoredNode == null || sWeScoredSel == null) return null;
+                List<object> all = new List<object>();
+                foreach (object v in d.Values) { IList l = v as IList; if (l != null) foreach (object s in l) all.Add(s); }
+                return all;
+            }
+            catch (ResetException) { throw; }
+            catch (Exception) { PatchCounters()[5551]++; return null; }
+        }
+
+        static void WeAfterSelect(DreamsAndPromisesManager mgr, object completedNodes, List<object> before, bool on)
+        {
+            if (mgr == null || before == null || before.Count == 0) return;
+            try
+            {
+                Dictionary<object, bool> still = new Dictionary<object, bool>();
+                foreach (object v in ((IDictionary)completedNodes).Values) { IList l = v as IList; if (l != null) foreach (object s in l) still[s] = true; }
+                int[] c = null;
+                foreach (object s in before)
+                {
+                    ActiveDreamNode n = sWeScoredNode.GetValue(s, null) as ActiveDreamNode;
+                    if (n == null || !WishEngineCore.DroppedPick((bool)sWeScoredSel.GetValue(s), still.ContainsKey(s), n.IsNullNode, n.Children.Count)) continue;
+                    if (c == null) c = PatchCounters();
+                    if (on) { mgr.RemoveActiveNode(n); c[5558]++; }
+                    else c[5559]++;
+                }
+            }
+            catch (ResetException) { throw; }
+            catch (Exception) { PatchCounters()[5551]++; }
         }
 
         // ---- wishretirehh [5547-5553], counted with the switch off too (docs/924 Q2): 5547 wishes retired (on), 5548 the
@@ -126,6 +192,18 @@ namespace Ts3Fixes
                 catch (Exception) { PatchCounters()[5543]++; return w; }
             }
             public float WeightOrig(ActiveNodeBase parentNode, out ActiveDreamNode.WeightData weightData) { weightData = null; return 0f; } // receives ActiveDreamNode.CalculateWeight
+        }
+
+        public class WeSelectHook
+        {
+            public bool SelectHook(object completedNodes)
+            {
+                List<object> scored = WeBeforeSelect(completedNodes);
+                bool r = SelectOrig(completedNodes);
+                if (scored != null) WeAfterSelect((object)this as DreamsAndPromisesManager, completedNodes, scored, ShortcutOn("wishretirehh"));
+                return r;
+            }
+            public bool SelectOrig(object completedNodes) { return false; } // receives DreamsAndPromisesManager.SelectDreamsToDisplay
         }
     }
 }

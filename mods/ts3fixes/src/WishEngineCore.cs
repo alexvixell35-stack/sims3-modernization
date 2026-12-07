@@ -25,6 +25,11 @@ namespace Ts3Fixes
         // unseen completion would still roll children (non-promise-link ones), a chain EA meant. KeepRepeat: EA puts a
         // repeatable wish to sleep and brings it back. Retire: nothing would follow it; it only keeps a listener and blocks
         // its own tree from offering it again (IsNodeAlreadyActive matches node and subject).
+        // a scored wish SelectDreamsToDisplay dropped after picking it: not selected, gone from its scored list (only the drop
+        // branch removes), not a null_dream and no children (EA's own cleanup rule for unselected wishes)
+        public static bool DroppedPick(bool selected, bool stillScored, bool nullNode, int children)
+        { return !selected && !stillScored && !nullNode && children <= 0; }
+
         public const int NotLeft = 0, KeepChain = 1, KeepRepeat = 2, Retire = 3;
 
         public static int LeftPanel(bool visible, bool stillOffered, bool stillActive, bool complete, bool promised,

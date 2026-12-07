@@ -69,6 +69,14 @@ a household Sim sees gets a switch name ending in `hh` (household rule).
   of the panel blocks itself until it completes unseen. `SelectDreamsToDisplay` has the same hole: when a new wish is an
   exact match of one still offered (`NodeIsAlreadyDisplayed`), EA takes the old one off `mDreamNodes` and leaves its node
   active. Built as `wishretirehh` (below, Status).
+  A third case, a wish that is never offered [verified, decompiled 1.67]. `ScoreChildren` makes every child it scores
+  above 0 an active node with its listener before the pick. `SelectDreamsToDisplay` then draws one per event; when
+  `NodeIsAlreadyDisplayed` finds an equivalent wish promised or shown, it drops the drawn wish, takes it out of the scored
+  list and draws again. Its cleanup after the pick (`RemoveActiveNode` for every unselected wish with no children) walks
+  that list, so the dropped wish is skipped: it stays active and listening, never offered, until it completes unseen and
+  rolls its children. While it lives, `IsNodeAlreadyActive` also blocks its tree from that wish. The same path runs for
+  promise-link children in `PromiseDream`. `wishretirehh` covers it: a dropped wish with no children is removed the way
+  EA removes its unselected siblings.
 - **M3, the wish slate (R3), the root fix for generation.** Completions add their scored children to a per-Sim slate
   instead of each rolling alone. The slate is picked once per window, with a view of the whole panel and of the Sim's
   history (M4), and a fresh pick can take a panel slot from a stale one instead of queueing behind it. EA's weights, `null_dream` siblings and checks stay the base. With every rule off, a slate of one
@@ -212,5 +220,15 @@ Handled at the root (M7), with the content untouched:
   wish that left the list is sorted by `WishEngineCore.LeftPanel`. Still offered, promised, completed, inactive or hidden:
   untouched. Non-promise-link children: kept (a chain). Repeatable: kept (EA's sleep and return). Otherwise, with the
   switch on, EA's `RemoveActiveNode` (the same path EA uses for completed and timed-out nodes). Only removals inside
-  Update are seen; the purge and the exact-match swap both run there. Offline self-check 18/18. Step 0 built in ts3agent (`LcOrphanKey`, log only), repro `wish-census`, queue
+  Update are seen; the purge and the exact-match swap both run there. Offline self-check 18/18.
+  Dropped picks (M2's third case): a hook on `SelectDreamsToDisplay` (EA's `Update`, `PartialUpdate` and `PromiseDream`
+  call it) copies the scored lists before EA picks; after, a scored wish that is not selected, has left its list (only the
+  drop removes) and has no children is a dropped pick (`WishEngineCore.DroppedPick`): 5558 removed with the switch on,
+  5559 counted with it off. Self-check 23/23. Built after the `wish-census-1207` package, so that run does not count it.
+- 2026-12-07: `wish-census-1207` ran, nothing learned. The census job was killed at 45.9 min, in its last wait, by an
+  unrequested mode exit (household Angelista to none, after an acting-career dialog). Its three censuses that ran are
+  lost: the step log keeps 160 chars of each answer. `bp-wishweight-1` (both switches off 10 min, on 10 min, off) PASS
+  with 0 script errors, but its counters were cut the same way. Fixed for the rerun (`wish-engine-1207c`): each census
+  prints its whole `events` section, the last wait is 5 min, and `Fixes.WishEngineCounters` (reflect_call) prints
+  5541-5559 after each census and each A/B phase. Step 0 built in ts3agent (`LcOrphanKey`, log only), repro `wish-census`, queue
   `wish-census-1207`: NOT RUN.

@@ -188893,14 +188893,25 @@
     "bug": "wish engine census (docs/654 §2 item 3): orphan wish listeners named by primitive and cause, wish nodes per manager, over natural play and one household switch round trip",
     "fix": "none (log only; ts3agent leak_census events.dream_listeners.orphans_by_node)",
     "save": "Baseline-BP-Spring",
-    "note": "log only: four censuses (start, 15 min ultra, after a household switch round trip and 10 min ultra, 15 min more). Read events.dream_listeners: state, orphans_by_node (primitive | root/child complete killed | twin held / no twin), nodes_by_manager. NOT RUN yet.",
+    "note": "log only: four censuses (start, 15 min ultra, after a household switch round trip and 10 min ultra, 5 min more), each printing its whole events section. Read events.dream_listeners: state, orphans_by_node (primitive | root/child complete killed | twin held / no twin), nodes_by_manager. NOT RUN yet.",
     "steps": [
       {
         "cmd": "leak_census",
         "args": {
           "top": 30
         },
+        "show": "events",
+        "max": 60000,
         "note": "t0, after load"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.WishEngineCounters",
+          "args": []
+        },
+        "max": 600,
+        "note": "docs/924 counters 5541-5559"
       },
       {
         "cmd": "set_speed",
@@ -188915,7 +188926,18 @@
         "args": {
           "top": 30
         },
+        "show": "events",
+        "max": 60000,
         "note": "t1, natural play"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.WishEngineCounters",
+          "args": []
+        },
+        "max": 600,
+        "note": "docs/924 counters 5541-5559"
       },
       {
         "cmd": "switch_household",
@@ -188951,22 +188973,44 @@
         "args": {
           "top": 30
         },
+        "show": "events",
+        "max": 60000,
         "note": "t2, after the switch round trip"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.WishEngineCounters",
+          "args": []
+        },
+        "max": 600,
+        "note": "docs/924 counters 5541-5559"
       },
       {
         "cmd": "set_speed",
         "args": {
           "speed": "ultra"
         },
-        "waitS": 900,
-        "note": "15 min more"
+        "waitS": 300,
+        "note": "5 min more (wish-census-1207 was killed in a 15-min wait by an unrequested mode exit)"
       },
       {
         "cmd": "leak_census",
         "args": {
           "top": 30
         },
+        "show": "events",
+        "max": 60000,
         "note": "t3"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.WishEngineCounters",
+          "args": []
+        },
+        "max": 600,
+        "note": "docs/924 counters 5541-5559"
       }
     ],
     "expect": "log only: no crash, 0 script errors; orphans_by_node names a primitive and a cause for every orphan group"
@@ -189002,6 +189046,15 @@
         "note": "fix_counters: 5542 > 0, 5541 = 0"
       },
       {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.WishEngineCounters",
+          "args": []
+        },
+        "max": 600,
+        "note": "docs/924 counters 5541-5559"
+      },
+      {
         "cmd": "patches",
         "args": {
           "wishweightscalehh": true,
@@ -189023,6 +189076,15 @@
           "top": 10
         },
         "note": "fix_counters: 5541 > 0, 5543 = 0"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.WishEngineCounters",
+          "args": []
+        },
+        "max": 600,
+        "note": "docs/924 counters 5541-5559"
       },
       {
         "cmd": "patches",

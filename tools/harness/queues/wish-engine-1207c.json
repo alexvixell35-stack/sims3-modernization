@@ -1,0 +1,51 @@
+{
+  "note": "wish-engine-1207c: (1) wishweight-check on the build with M2's dropped-pick hook (docs/924 M2 third case): wishweightscalehh and wishretirehh off 10 min then on 10 min; the activity lines carry 5547-5559 (5558 dropped picks removed, 5559 kept with the switch off). (2) the wish census again, every switch off, each census printing its whole events section (wish-census-1207's job was killed in its last wait and its log kept 160 chars of each census)",
+  "stopQueueOnFail": false,
+  "agentPackage": "game-copy/wish-census-1207/ts3agent.package",
+  "jobs": [
+    {
+      "id": "bp-wishpick-1",
+      "note": "wishweight-check: wishweightscalehh and wishretirehh live paths and counters, now with the SelectDreamsToDisplay hook, 10 min off then 10 min on",
+      "asi": "game-copy/rewind-clouded-1207/ts3native.asi",
+      "iniBase": "game-copy/rewind-clouded-1207/ts3native.ini",
+      "fixesPackage": "game-copy/wish-engine-1207c/ts3fixes.package",
+      "pinReason": "ts3fixes built from feat/wish-engine-census-1207 with the dropped-pick hook (WeSelectHook), sha 53dc32b8c930, every switch off by default; native ini/asi as the 1207 rewind runs",
+      "releaseDefaults": true,
+      "noiseCheck": false,
+      "save": "Baseline-BP-Spring",
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "timeoutMin": 40,
+      "ini": {
+        "Startup.DxDiagCache": 1
+      },
+      "run": {
+        "repro": "wishweight-check"
+      }
+    },
+    {
+      "id": "bp-wishcensus-2",
+      "note": "wish-census: four censuses over natural play and a household switch round trip, every switch off (counters 5547-5559 count what wishretirehh would do)",
+      "asi": "game-copy/rewind-clouded-1207/ts3native.asi",
+      "iniBase": "game-copy/rewind-clouded-1207/ts3native.ini",
+      "fixesPackage": "game-copy/wish-engine-1207c/ts3fixes.package",
+      "pinReason": "ts3fixes built from feat/wish-engine-census-1207 with the dropped-pick hook, sha 53dc32b8c930, every switch off: only counters differ from main",
+      "releaseDefaults": true,
+      "noiseCheck": false,
+      "save": "Baseline-BP-Spring",
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "timeoutMin": 60,
+      "ini": {
+        "Startup.DxDiagCache": 1
+      },
+      "run": {
+        "repro": "wish-census"
+      }
+    }
+  ]
+}
