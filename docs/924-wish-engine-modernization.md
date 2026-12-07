@@ -55,6 +55,11 @@ a household Sim sees gets a switch name ending in `hh` (household rule).
   construction, and a Sim goes from thousands of listeners to tens. Listeners are not saved, so this is save-safe.
   Third-party nodes (`IsSatisfiableByThirdParty`, owner key 0, docs/580 §17) go into one shared index per event.
   Parity: with M1 on, the nodes called for an event are EA's held nodes for it, in the order they were added.
+  What M1 gains [verified, `EventTracker.ProcessEvent`]: EA already files listeners by (event id, actor key), plus key 0
+  for third-party listeners, so an event reaches only its own Sim's listeners. M1 does not save a scan of other Sims'
+  wishes. It removes the orphans (called for nothing), one `EventListener` object per node, and the list edits on every
+  add and remove. An exception in a listener makes `ProcessEvent` drop it for good; for wish nodes `wishfeedbackkeep`
+  (docs/623 §2) already keeps the listener of a live wish, and M1 must keep that rule.
 - **M2, node lifecycle (R2).** A wish purged from the panel without being promised retires (listener and node removed)
   unless it has children. A hidden node with children stays: that is a chain EA meant. docs/619 finding 10's shadow nodes
   get the same rule. Changes visible wishes: `hh` switch.
