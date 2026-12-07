@@ -180,6 +180,9 @@ export const pingBudgetS = (later = 1) => Math.max(0, Math.min(PING_S, Math.roun
 // snapshot precondition (docs/270 §40): with the game paused and the probe agent out, no thread may start or end for
 // STEADY_WINDOW_S in a row (transient workers end first), at most STEADY_S; else refused with the threads named, no snapshot
 export const STEADY_S = 60, STEADY_WINDOW_S = 10;
+// before the pause for a snapshot, with the game running: TS3W's movie decode thread ends at most BRIEF_S later. Alive at the
+// snapshot, it ends in the play after it and every rewind to that snapshot is refused; paused, it never ends (docs/270 §49.6)
+export const BRIEF_S = 180;
 const sum = (x: number[]) => x.reduce((a, b) => a + b, 0);
 // dry run (plan) or end of a run (with rewinds/fresh: what happened, saved against this run's own fresh starts when it had any)
 export function rewindSummary(x: { groups: number; members: number; jobs: number; rewinds?: number[]; fresh?: number[]; refused?: number; failed?: number }): string {
@@ -215,6 +218,10 @@ export function rewindSession(pid: number, io: Io, dep = { serve, settleMs: 1000
       }
     }
     if (c === 'snapshot') { speed = speedArg((await io.agent('time'))?.result?.speed); ap = (await io.agent('autopilot'))?.result?.speed; }
+    if (c === 'snapshot' && speed !== 'pause') {
+      const b = await s.cmd(`brief ${BRIEF_S}`, BRIEF_S + 30);
+      if ((b.stats?.briefMs ?? 0) >= 1000 || b.notes?.length) io.log(`rewind: ${b.notes?.length ? b.notes.join('; ') : `short-lived thread ended after ${(b.stats!.briefMs / 1000).toFixed(1)} s`}`);
+    }
     const p = await s.cmd('park', 30); // before the pause: a route job waits for script ticks (docs/270 §21); held until the op ends
     if (p.code) why.push(`park: ${p.why.join('; ')}`);
     const ps = await io.agent('set_speed', { speed: 'pause' });
@@ -357,7 +364,7 @@ async function selfCheck() {
   // the op sequence on fakes: park, pause, detach, op, attach, speed back, game_state; and the fallback paths
   const run = async (rows: Row[], o: { attach?: boolean; inWorld?: boolean; pause?: boolean; settleS?: number; settleBusy?: boolean; gone?: Row; steady?: Row } = {}) => {
     const calls: string[] = [];
-    const fake = (_pid: number, _f: string[]) => ({ cmd: async (c: string) => { calls.push(`tool ${c}`); return c === 'park' ? { op: 'park', code: 0, why: [] } : c.startsWith('settle') ? { op: 'settle', code: 0, why: [], stats: { settleMs: 31000, settleLeft: 0 } } : c.startsWith('gone') ? (o.gone ?? { op: 'gone', code: 0, why: [], stats: { goneMs: 400 } }) : c.startsWith('steady') ? (o.steady ?? { op: 'steady', code: 0, why: [], stats: { steadyMs: 10000, threads: 60 } }) : c === 'plan' ? { op: 'plan', code: 0, why: [] } : rows.shift()!; }, quit: async () => 0 });
+    const fake = (_pid: number, _f: string[]) => ({ cmd: async (c: string) => { calls.push(`tool ${c}`); return c === 'park' ? { op: 'park', code: 0, why: [] } : c.startsWith('settle') ? { op: 'settle', code: 0, why: [], stats: { settleMs: 31000, settleLeft: 0 } } : c.startsWith('gone') ? (o.gone ?? { op: 'gone', code: 0, why: [], stats: { goneMs: 400 } }) : c.startsWith('steady') ? (o.steady ?? { op: 'steady', code: 0, why: [], stats: { steadyMs: 10000, threads: 60 } }) : c.startsWith('brief') ? { op: 'brief', code: 0, why: [], stats: { briefMs: 0 } } : c === 'plan' ? { op: 'plan', code: 0, why: [] } : rows.shift()!; }, quit: async () => 0 });
     const io: Io = { settleS: o.settleS, settleBusy: o.settleBusy, log: () => {}, get: async (p: string) => { calls.push(p); return p === 'fridadetach' ? { detached: true } : { attached: o.attach !== false }; },
       agent: async (c: string, a?: any) => { calls.push(`${c}${a?.speed ? ` ${a.speed}` : ''}`); return c === 'time' ? { ok: true, result: { speed: 'Triple' } } : c === 'autopilot' ? { ok: true, result: { speed: 'none' } } : c === 'game_state' ? { ok: true, result: { in_world: o.inWorld !== false } } : { ok: c !== 'set_speed' || a.speed !== 'pause' || o.pause !== false, error: 'game speed is locked' }; } };
     const s = rewindSession(1, io, { serve: fake as any, settleMs: 0 });
@@ -369,7 +376,7 @@ async function selfCheck() {
   assert.equal(a.calls.indexOf('statenote?cmd=rewind'), a.calls.indexOf('tool rewind') - 1, 'the mode watcher is told just before a rewind');
   { let f: string[] = []; rewindSession(1, { agent: async () => ({}), get: async () => ({}), log: () => {}, flags: ['--game-folder'] }, { serve: ((_p: number, x: string[]) => (f = x, {})) as any, settleMs: 0 });
     assert.deepEqual(f, [...MODES['bridge-apply'].flags, '--game-folder'], 'io.flags go after the mode flags'); }
-  assert.deepEqual(a.calls.slice(0, 13), ['tool settle 40', 'time', 'autopilot', 'tool park', 'set_speed pause', 'fridadetach', `tool gone ${GONE_S}`, `tool steady ${STEADY_S} ${STEADY_WINDOW_S}`, 'tool snapshot', 'fridaattach', 'set_speed ultra', 'autopilot none', 'game_state'], 'speed and autopilot target read first, put back after');
+  assert.deepEqual(a.calls.slice(0, 14), ['tool settle 40', 'time', 'autopilot', `tool brief ${BRIEF_S}`, 'tool park', 'set_speed pause', 'fridadetach', `tool gone ${GONE_S}`, `tool steady ${STEADY_S} ${STEADY_WINDOW_S}`, 'tool snapshot', 'fridaattach', 'set_speed ultra', 'autopilot none', 'game_state'], 'speed and autopilot target read first, put back after');
   assert.deepEqual((await run([{ ...snapRow }, refused])).rew!.code, 2, 'refused: fresh, nothing changed');
   assert.ok(!(await run([{ ...snapRow }, good], { settleS: 0 })).calls.some(c => c.startsWith('tool settle')), 'combase patched: no settle');
   const busy = (await run([{ ...snapRow }, good], { settleS: 0, settleBusy: true })).calls;

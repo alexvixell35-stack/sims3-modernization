@@ -2608,6 +2608,14 @@ How it differs from the plan above [verified, source]:
   snapshot; if not, steady waits the full 60 s and notes it.
 - **Full queue, run 18 (02:42 UTC 12-07, steady fix in): both jobs PASS** (13.1 and 13.6 min). Every steady 10.0-10.2 s:
   no short-lived thread at any snapshot, so the new wait was not exercised.
+- **Full queue, run 19 (03:09 UTC 12-07):** answered the open question. Snapshot b: `steady after 60.0 s (146 threads);
+  steady: short-lived thread still alive after 60 s: 19340 (TS3W movie decode thread, ends with its movie)`. Paused, the movie
+  does not end. In the 90 s of play after b it did (the rewind to a kept 5), and the rewind to b was refused as in runs 12
+  and 17. So the wait moved before the pause: the tool's new `brief <s>` polls, with the game running, until no short-lived
+  thread is alive (at most s; never refuses, a note at the limit), and queue-rewind calls `brief 180` before `park` for a
+  snapshot when the game is not paused. `steady` only notes one still alive. Toy: `brief` waits the 2.5 s napper out, notes
+  a longer one at its limit, and `steady` notes it without waiting; the address never matched (negative control) fails all
+  three.
 - **Run 4 (14:35 UTC, CRASH, tool):** with kept threads, snapshots a and b passed (14.1 s, 13.3 s). The rewind to a applied, and the
   probe's re-attach crashed the game: AV in `ntdll!RtlpFreeHeap` < `RtlFreeHeap` < `LdrpHandleTlsData` < `LdrpDoPostSnapWork` <
   `LdrLoadDll`, on the thread that loads the probe agent (cdb, Apex crash dump). A DLL of that load (the agent or one it needs:

@@ -256,18 +256,20 @@ static void caseThreads(const char* exe) {
     r = steady(t.S, 3, 2);
     c.stop = 1; WaitForSingleObject(h, INFINITE); CloseHandle(h);
     CHECK(refused(r, "not steady") && refused(r, "(start rewind-toy.exe+") && refused(r, ") started;") && t.advancing());
-    // a short-lived thread (by a return address on its stack) is waited out; one that outlives the limit only gets a note
+    // a short-lived thread (by a return address on its stack): brief waits it out, or notes it at its limit; steady notes it
     wr<uint32_t>(t.S.p, t.st + offsetof(ToyState, napMs), 2500);
     CHECK(t.cmd(C_NAPPER));
     View tv{}; for (auto& v : viewsOf(t.S.p, regions(t.S.p))) if (v.type == MEM_IMAGE && baseName(v.file) == "rewind-toy.exe") tv = v;
     shortLived.push_back({"rewind-toy.exe", t.state().napRet - (DWORD)tv.base, "toy napper"});
-    r = steady(t.S, 10, 1);
-    printf("  short-lived: waited %.0f ms, notes %zu\n", r.stat("steadyMs"), r.notes.size());
-    CHECK(tv.base && r.code == 0 && r.stat("steadyMs") >= 1500 && r.notes.empty());
+    r = brief(t.S, 10);
+    printf("  short-lived: waited %.0f ms, notes %zu\n", r.stat("briefMs"), r.notes.size());
+    CHECK(tv.base && r.code == 0 && r.stat("briefMs") >= 1500 && r.notes.empty());
     wr<uint32_t>(t.S.p, t.st + offsetof(ToyState, napMs), 6000);
     CHECK(t.cmd(C_NAPPER));
-    r = steady(t.S, 2, 1);
+    r = brief(t.S, 2);
     CHECK(r.code == 0 && r.stat("shortLived") == 1 && r.notes.size() == 1 && r.notes[0].find("toy napper") != std::string::npos);
+    r = steady(t.S, 10, 1);
+    CHECK(r.code == 0 && r.stat("steadyMs") < 3000 && r.stat("shortLived") == 1 && r.notes.size() == 1);
     shortLived.pop_back();
     Sleep(6500);
     r = steady(t.S, 10, 1);                 // the churn ended: steady again, then a steady thread that ends is still the backstop's

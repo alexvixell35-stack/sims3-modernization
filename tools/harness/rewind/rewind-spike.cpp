@@ -2888,7 +2888,8 @@ static Result settle(Sess& S, unsigned secs, const std::string& mod, bool busy =
 // threads that came or went with their start site, so the log says which worker to classify.
 // Threads that end on their own long after they start (full queue runs 12 and 17, 12-07: TS3W's movie decode thread, alive at
 // snapshot b, ended in the 90 s before the rewind to a, so the rewind to b was refused for good, §32). Known by a return
-// address in the top 4 pages of the 32-bit stack: the thread procedure's frames. steady waits for them to end.
+// address in the top 4 pages of the 32-bit stack: the thread procedure's frames. brief waits for them to end with the game
+// running, before the pause for a snapshot; steady, with the game paused, notes one still alive.
 struct ShortLived { std::string mod; DWORD off; std::string what; };
 static std::vector<ShortLived> shortLived = {{"ts3w.exe", 0xb19588, "TS3W movie decode thread, ends with its movie"}};
 static std::string shortLivedOf(Sess& S, HANDLE th, const std::vector<View>& views) {
@@ -2904,6 +2905,25 @@ static std::string shortLivedOf(Sess& S, HANDLE th, const std::vector<View>& vie
     for (DWORD d : page) for (auto& [a, k] : want) if (d == a) return k->what;
   }
   return "";
+}
+// With the game running, before the pause for a snapshot: no short-lived thread alive, at most secs. Never refuses: at the
+// limit a note, and the snapshot goes ahead (a rewind before the thread ends still works).
+static Result brief(Sess& S, unsigned secs) {
+  Result r; r.op = "brief";
+  ULONGLONG t0 = GetTickCount64();
+  for (;;) {
+    auto views = viewsOf(S.p, regions(S.p));
+    std::string alive;
+    for (HANDLE th : threadHandles(S.p)) {
+      if (WaitForSingleObject(th, 0) == WAIT_TIMEOUT) { std::string w = shortLivedOf(S, th, views); if (!w.empty()) alive += fmt(" %lu (%s);", GetThreadId(th), w.c_str()); }
+      CloseHandle(th);
+    }
+    if (alive.empty()) break;
+    if (GetTickCount64() - t0 >= secs * 1000ull) { r.notes.push_back(fmt("brief: short-lived thread still alive after %u s:%s", secs, alive.c_str())); r.add("shortLived", 1); break; }
+    Sleep(500);
+  }
+  r.add("briefMs", (double)(GetTickCount64() - t0));
+  return r;
 }
 static Result steady(Sess& S, unsigned secs, unsigned window) {
   Result r; r.op = "steady";
@@ -2933,13 +2953,12 @@ static Result steady(Sess& S, unsigned secs, unsigned window) {
       if (!d.empty()) { quiet = GetTickCount64(); churn = d; }
     }
     was.swap(now);
-    bool still = GetTickCount64() - quiet >= window * 1000ull, out = GetTickCount64() - t0 >= secs * 1000ull;
-    if (still && brief.empty()) break;
-    // only short-lived threads left at the limit: the snapshot goes ahead (a rewind before they end works), with a note
-    if (still && out) { r.notes.push_back(fmt("steady: short-lived thread still alive after %u s:%s a rewind to this snapshot is refused once it ends", secs, brief.c_str())); r.add("shortLived", 1); break; }
-    if (out) { r.refuse(fmt("thread set not steady for %u s within %u s; last change:%s", window, secs, churn.c_str())); break; }
+    if (GetTickCount64() - quiet >= window * 1000ull) break;
+    if (GetTickCount64() - t0 >= secs * 1000ull) { r.refuse(fmt("thread set not steady for %u s within %u s; last change:%s", window, secs, churn.c_str())); break; }
     Sleep(250);
   }
+  // paused here, and a movie decode thread does not end while the game is (run 19, 12-07: alive through 60 s): only noted
+  if (!brief.empty()) { r.notes.push_back(fmt("steady: short-lived thread alive:%s a rewind to this snapshot is refused once it ends", brief.c_str())); r.add("shortLived", 1); }
   r.add("steadyMs", (double)(GetTickCount64() - t0)); r.add("threads", (double)was.size());
   return r;
 }
@@ -3003,6 +3022,7 @@ static int serve(DWORD pid, const Opt& o) {
       sscanf_s(line, "settle %*u %63s %15s", mod, (unsigned)sizeof mod, how, (unsigned)sizeof how);
       settle(S, ticks, mod, !strcmp(how, "busy")).print();
     }
+    else if (sscanf_s(line, "brief %u", &ticks) == 1) brief(S, ticks).print();  // brief <s>: no short-lived thread alive, game running
     else if (sscanf_s(line, "steady %u", &ticks) == 1) {  // steady <s> [window s, default 10]: no thread starts or ends for window s
       unsigned window = 10;
       sscanf_s(line, "steady %*u %u", &window);
@@ -3012,7 +3032,7 @@ static int serve(DWORD pid, const Opt& o) {
     else if (!strncmp(line, "park", 4)) { Result r; r.op = "park"; parkWorker(S, r); r.print(); }  // held until the next op ends
     else if (!strncmp(line, "closed", 6)) closedPins(S).print();  // snapshot handles the target closed since (docs/270 §43)
     else if (!strncmp(line, "quit", 4)) break;
-    else printf("result {\"op\":\"?\",\"code\":1,\"why\":[\"commands: snapshot [id] | rewind [id] | plan [id] | ticks <n> [id] | drop <id> | list | settle <s> [module] [busy] | steady <s> [window] | gone <s> | park | closed | quit\"]}\n"), fflush(stdout);
+    else printf("result {\"op\":\"?\",\"code\":1,\"why\":[\"commands: snapshot [id] | rewind [id] | plan [id] | ticks <n> [id] | drop <id> | list | settle <s> [module] [busy] | brief <s> | steady <s> [window] | gone <s> | park | closed | quit\"]}\n"), fflush(stdout);
   }
   freeAll(S);
   return code;
