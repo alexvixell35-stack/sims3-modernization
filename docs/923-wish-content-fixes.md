@@ -1,8 +1,8 @@
-# 923. Wish content fixes: eight EA bugs in single wishes
+# 923. Wish content fixes: nine EA bugs in single wishes
 
-Eight wishes, or groups of wishes, that EA's own code next to them shows were meant to work otherwise. Each fix is its own
+Nine wishes, or groups of wishes, that EA's own code next to them shows were meant to work otherwise. Each fix is its own
 `ts3fixes` switch, default off, in `mods/ts3fixes/src/WishContent.cs` (rules in `WishContentCore.cs`, offline self-check
-`tools/selftest/wishcontent`). Counters 5520-5540 and 5544-5546 (docs/registry.md). The engine-level wish fixes are docs/619 and docs/623;
+`tools/selftest/wishcontent`). Counters 5520-5540, 5544-5546 and 5560-5562 (docs/registry.md). The engine-level wish fixes are docs/619 and docs/623;
 this doc is about the content of single wishes.
 
 Found while porting fixes from a private wish mod (its EA-bug part only); each finding below was read again in the decompiled
@@ -106,6 +106,28 @@ our reading, not yet checked in game. Line numbers are those of an ILSpy export 
 - **Fix:** when EA's function completes and the wish has a meal subject, the completion counts only if the meal's recipe
   is that meal (EA's `RecipeMatchesSubject` rule). A wish with no meal subject keeps EA's answer.
 
+## §9 `wishgatedweighthh`: weightless wishes with a trait test or zero check (5560-5562)
+
+- **[verified]** `ActiveDreamNode.CalculateWeight` starts with `num = 1` when all six weights (age, traits, liking, mood,
+  career, skill) are 0, and returns that 1 at once when the wish has no zero check and no required or excluded trait.
+  With a required or excluded trait or a zero check it runs those tests (each can return -1, never offered), adds nothing
+  (every weight is 0) and returns `num / 100f`: 0.01. The `/ 100` turns a weighted sum (weights up to 100 times scores
+  0-1) into 0-1; the 1 it divides here is already on that scale.
+- **[verified]** What the weight does: `CalculateAdvertisement` returns `weight * (MaxAdvertisement - MinAdvertisement) *
+  lifetime + MinAdvertisement`, and `SelectDreamsToDisplay` draws one of a completed wish's scored children with
+  `RandomUtil.GetWeightedRandomObjectFromList`. With the defaults (0-100) a plain weightless wish advertises 100 and the
+  same wish with a trait test 1, so it comes up 1/100 as often as a plain sibling.
+- **[measured, offline]** EA's trees (local copies of all packs, 492 trees): 8,386 visible nodes, 6,381 of them with all
+  weights 0. 3,319 of those have a trait test or zero check: 1,823 a required or excluded trait (the most common required
+  ones: the fairy, witch and robot hidden traits, Snob, BookWorm, Evil, ComputerWhiz, Artistic, Neat), 1,496 a zero check
+  only, on 938 primitives. These are the wishes EA wrote for one kind of Sim, offered at 1/100 the rate of the generic ones.
+- **Fix:** a wish with all six weights 0 that passes its tests gets weight 1, as EA's other weightless wishes. A failed test
+  (-1) and every weighted wish keep EA's value. Household-visible (which wishes a player's Sims get), so the switch ends in
+  `hh`.
+- **Check:** `WishGatedWeightCheck` makes one such wish for the selected Sim (`CreateNodeForPotentialStartTesting`: the
+  node only, no listener) and asks EA for its advertisement: weight 0.01 with the switch off, 1 with it on. Control: a
+  weightless wish with no test gets 1 either way. The check's own call is taken off the counters.
+
 ## Checked and left out
 
 - **Watch the Holo TV:** `WatchHoloTvFeedbackFunction` reads `node.Owner.CurrentInteraction.Target` with no null check. The
@@ -126,6 +148,9 @@ our reading, not yet checked in game. Line numbers are those of an ILSpy export 
   (it may mean the main ingredient), and the cheating wish counts a rejected flirt (trying may be meant to count).
 
 ## Status
+
+- 2026-12-07 (night): §9 added, default off; offline self-check 41/41; swap-stack audit row added (the method can reach a
+  yield through `RelationshipScore`: stub remap). In game: NOT RUN (queue `wishcontent-1207`).
 
 - 2026-12-07: built, default off; offline self-check 25/25; swap-stack audit rows added. In game: NOT RUN yet (queue
   `wishcontent-1207`).

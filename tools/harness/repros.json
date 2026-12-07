@@ -188891,10 +188891,10 @@
   {
     "id": "wishcontent-check",
     "bug": "Five EA wish content bugs (docs/923): an empty relationship list scores 0 liking (DreamNodeInstance.RelationshipScore), the Fortune Teller lifetime wish checks test the other branch, the occult fight wishes read ActorWonFight on the recipient copy, the Canine Companion check skips little dogs, kGaveFashionAdvice is never sent",
-    "fix": "ts3fixes WishContent.cs: wishlikingempty, wishfortunebranch, wishfightwinner, wishcaninelittle, wishfashionadvice, wishgolfrange, wishlifetimeload, wishmealsubject (all default off), docs/923",
+    "fix": "ts3fixes WishContent.cs: wishlikingempty, wishfortunebranch, wishfightwinner, wishcaninelittle, wishfashionadvice, wishgolfrange, wishlifetimeload, wishmealsubject, wishgatedweighthh (all default off), docs/923",
     "save": "any save with a played household whose selected Sim likes another Sim",
     "note": "WishContentLiveCheck: the five switches' hooks are swapped in and their reflection handles usable. WishLikingEmptyCheck run walks every wish tree, counts the liking wishes with an empty relationship list, and scores one for the selected Sim and the Sim it likes most: 0 with the switch off (BROKEN), the liking score with it on (FIXED). Two minutes of play with the switches on fill the counters 5520-5534 (wish scoring, fights, dog checks, fashion advice as they happen).",
-    "expect": "live check 'wishcontent live: ok' off and on; liking check off 'verdict: BROKEN', on 'verdict: FIXED'.",
+    "expect": "live check 'wishcontent live: ok' off and on; liking check off 'verdict: BROKEN', on 'verdict: FIXED'; gated weight check off 'verdict: BROKEN', on 'verdict: FIXED'.",
     "steps": [
       {
         "cmd": "patches",
@@ -188906,7 +188906,8 @@
           "wishfashionadvice": false,
           "wishgolfrange": false,
           "wishlifetimeload": false,
-          "wishmealsubject": false
+          "wishmealsubject": false,
+          "wishgatedweighthh": false
         },
         "note": "all five off first",
         "waitS": 1
@@ -188943,6 +188944,19 @@
         "max": 3000
       },
       {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.WishGatedWeightCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "mustMatch": "wishgatedweighthh check \\(switch off\\).*verdict: BROKEN",
+        "note": "off: a weightless wish with a trait test or zero check at weight 0.01 (EA)",
+        "waitS": 2,
+        "max": 3000
+      },
+      {
         "cmd": "patches",
         "args": {
           "wishlikingempty": true,
@@ -188952,7 +188966,8 @@
           "wishfashionadvice": true,
           "wishgolfrange": true,
           "wishlifetimeload": true,
-          "wishmealsubject": true
+          "wishmealsubject": true,
+          "wishgatedweighthh": true
         },
         "note": "all five on",
         "waitS": 1
@@ -188973,6 +188988,31 @@
         "waitS": 2,
         "mustMatch": "wishlikingempty check \\(switch on\\).*verdict: FIXED",
         "note": "on: the liking score",
+        "max": 3000
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.WishGatedWeightCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "mustMatch": "wishgatedweighthh check \\(switch on\\).*verdict: FIXED",
+        "note": "on: a weightless wish with a trait test or zero check at weight 1",
+        "waitS": 2,
+        "max": 3000
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.WishGatedWeightCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "note": "gated weight counters after play",
+        "waitS": 2,
         "max": 3000
       },
       {
@@ -189010,7 +189050,8 @@
           "wishfashionadvice": false,
           "wishgolfrange": false,
           "wishlifetimeload": false,
-          "wishmealsubject": false
+          "wishmealsubject": false,
+          "wishgatedweighthh": false
         },
         "note": "off again: the replaced lists are put back at the next scoring"
       },

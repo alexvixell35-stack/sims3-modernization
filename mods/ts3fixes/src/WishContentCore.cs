@@ -57,6 +57,13 @@ namespace Ts3Fixes
             return !on || !wishHasTee || sameTee;
         }
 
+        // wishgatedweighthh: the weight of a wish with all six weights 0. EA gives it 1, but returns 1/100 (the scale of a weighted
+        // sum) when the wish has a required or excluded trait or a zero check; a failed test (-1) and weighted wishes stay EA's.
+        public static float GatedWeight(bool on, float weightSum, float ea)
+        {
+            return on && weightSum == 0f && ea > 0f ? 1f : ea;
+        }
+
         // wishmealsubject: does a meal-quality completion count? Only for the wish's own meal when it has one (EA's other meal
         // functions test it with RecipeMatchesSubject); a wish with no meal subject keeps EA's answer.
         public static bool MealCounts(bool on, bool wishHasMeal, bool sameMeal)

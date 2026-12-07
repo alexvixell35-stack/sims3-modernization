@@ -60,6 +60,13 @@ static class WishContentTest
         Check(!WishContentCore.LifetimeDropped(true, true), "slot 0 filled again (EA's SetupForNewSim): not dropped");
         Check(!WishContentCore.LifetimeDropped(false, false), "no lifetime wish before: nothing to put back");
 
+        // wishgatedweighthh
+        Check(WishContentCore.GatedWeight(true, 0f, 0.01f) == 1f, "on, weightless wish with a trait test: weight 1");
+        Check(WishContentCore.GatedWeight(false, 0f, 0.01f) == 0.01f, "off: EA's 0.01");
+        Check(WishContentCore.GatedWeight(true, 0f, -1f) == -1f, "on, the Sim fails the test: still excluded");
+        Check(WishContentCore.GatedWeight(true, 100f, 0.01f) == 0.01f, "on, a weighted wish with a low score: EA's weight");
+        Check(WishContentCore.GatedWeight(true, 0f, 1f) == 1f, "on, a plain weightless wish: EA's 1");
+
         // wishmealsubject
         Check(WishContentCore.MealCounts(true, true, true), "on, the wish's meal: counts");
         Check(!WishContentCore.MealCounts(true, true, false), "on, another meal: refused");
