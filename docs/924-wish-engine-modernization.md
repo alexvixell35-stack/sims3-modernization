@@ -89,7 +89,7 @@ EA-parity defaults, plus M4 and M3's rule seam for mods to plug into.
 | Step | What | Gate to the next step |
 |---|---|---|
 | 0 | Census (built): orphans by primitive and cause, nodes per manager (`leak_census` `events.dream_listeners`) | Orphan causes split into "twin held" (duplicates, re-made nodes) and "no twin" (left without listener) |
-| 1 | M6 audit tool (offline, no game), with the §5 counts and a parameter-aware subtree compare | Candidate list; each verified finding goes to docs/923 as its own switch |
+| 1 | M6 audit tool (built, §5.1) | Candidate list; each verified finding goes to docs/923 as its own switch |
 | 2 | M1 shadow: the index is built beside EA's listeners; per event, compare the nodes EA called with the nodes the index would call | Every difference has a cause (an orphan, a duplicate); 0 unexplained |
 | 3 | M1 live, switch default off | In-load A/B on/off: same wishes offered and completed (counters); listener count drops |
 | 4 | M4 history, log only | A day of play: offered / shown / dismissed / completed per Sim |
@@ -101,14 +101,14 @@ EA-parity defaults, plus M4 and M3's rule seam for mods to plug into.
 
 ## 5. Tree structure: what the data shows, and how to handle it at the root
 
-Counted on a parse of EA's 492 tree resources and `DreamsAndPromisesNodes` (patch 1.67, all packs) [measured, offline].
-M6 will recount from the installed game.
+Counted by `tools/wish-tree-audit.ts` (M6) from the installed game: EA's 492 tree resources, 2,877 primitives (patch
+1.67, all packs) [measured, offline].
 
 | Fact | Count | What it does at run time |
 |---|---|---|
 | Nodes | 15,274 in 492 trees: 8,386 visible wishes, 5,836 hidden logic nodes (all with children), 1,052 timers | Each active one is a node object with its own listener (R1) |
 | The same wish in many trees | 1,668 visible primitives. 6,198 of the 8,386 visible nodes (74%) use a primitive that is in 2 or more trees; 3,578 (43%) one in 5 or more. Top: "Learn $skill" 104 trees / 334 nodes, "Improve at $skill" 64 / 387, "Master $skill" 63 / 128, "Buy first $category" 56 / 264, "Join $career" 32 / 249 | `IsNodeAlreadyActive` keys on the tree too, so each tree offers its own copy (R4) |
-| Copied sub-chains | 712 non-root subtrees (same primitives, same shape) appear in more than one place: 2,573 copies | The same chain runs once per copy [inferred: copies may differ in weights or gates; M6 compares parameters] |
+| Copied sub-chains | 231 non-root subtrees appear in more than one place with every field equal: 639 copies (712 / 2,573 when only primitives and shape are compared) | The same chain runs once per copy |
 | Wake-up triggers | 368 hidden `kSimWokeUp` nodes in 206 trees | Every morning, each active one completes and rolls its children: the morning flood (R3) |
 | Other shared triggers | Hidden nodes on `kSkillLevelUp` 554, `kCareerDataChanged` 381, `kDnPSynchronizeEvent` 357, `kRelationshipLTRChanged` 211, `kSimHeartbeat` 180 | One listener and one check per node, for the same event |
 | Glue | 357 "Satisfy on Next Heart Beat" nodes | A hidden node whose only job is to pass the decision one step on |
@@ -134,9 +134,35 @@ Handled at the root (M7), with the content untouched:
    update, instead of one game alarm each (docs/623 fixed their leak; this removes the alarms).
 6. **Shared sub-chains.** Identical subtrees, once M6 shows that their parameters match, are compiled once and
    referenced from each parent.
-7. **Lifetimes and volume move to the engine.** "Never times out" stays the data's answer for logic nodes. For a
+7. **One weight scale (§5.1).** A gate flag with zero weights must not change a wish's odds.
+8. **Lifetimes and volume move to the engine.** "Never times out" stays the data's answer for logic nodes. For a
    visible wish, the engine decides how long it stays (M2) and how many show (M3), instead of 6 h for every wish and
    `null_dream` in a quarter of the trees.
+
+### 5.1 First M6 run: what it found
+
+`node tools/wish-tree-audit.ts --code <ILSpy export>`. Patterns C0 (missing primitive), C2 (`MaxAdvertisement` 0) and C4
+(visible node on a primitive that is never shown): none.
+
+- **C5, trigger events no code sends: 3, all known.** `kGaveFashionAdvice` (docs/923 §5, fixed), `kInvitedSimToStay`
+  and `kPerformSweetMove` (docs/923 "Not built here"). The tool finds the hand findings, and no others.
+- **C6, the check function reads the subject and the completion function does not: 35 candidates.** They include the
+  golf wish (docs/923 §6). Most of the rest compare by other means (social names, meal types, date counts), so each one
+  needs reading. Not triaged yet.
+- **C3, a mood trap: 1** ("Have a Bad Dream about $DreamTheme", DreamPod). Not read yet.
+- **C1, two weight scales [verified in code, intent inferred].** `ActiveDreamNode.CalculateWeight` returns 1 when a
+  node's six weights are all 0 and it has no zero-check flag and no required or excluded trait. When the weights are 0
+  but a gate is set, the same 1 goes on through the gates and is divided by 100 at the end: 0.01. Every other path
+  divides by 100 too (a node with `TraitsWeight` 100 and a full trait match gets 1). So a gate, which should only
+  exclude Sims, also makes the wish 100 times less likely than a plain sibling. EA's data: of 8,386 visible wishes,
+  3,062 take the plain path (1), 3,319 the gated path (0.01: required or excluded traits 955, age gate 556, trait gate +
+  trait 404, skill gate 377, career gate 366, ...), 2,005 depend on the Sim. In 340 of the 1,352 parents with two or
+  more visible children, gated and plain siblings are rolled together: 575 gated wishes are drawn about 100 times less
+  often than their plain siblings (C1 lists 270 of them after their `MaxAdvertisement` is counted). Where all siblings
+  are gated (412 parents), the odds between them are unchanged.
+  A fix (`wishweightscalehh`, not built): a node whose weights are all 0 and that passes its gates gets 1, as the plain
+  path. It changes the mix of wishes offered for every household Sim, so it is the owner's call after an in-load A/B on
+  offered wishes.
 
 ## 6. Measure first
 
@@ -149,5 +175,5 @@ Handled at the root (M7), with the content untouched:
 
 ## Status
 
-- 2026-12-07: plan written; §5 counted offline. Step 0 built in ts3agent (`LcOrphanKey`, log only), repro `wish-census`, queue
+- 2026-12-07: plan written; §5 counted offline; M6 (`tools/wish-tree-audit.ts`, self-check) built and run once (§5.1). Step 0 built in ts3agent (`LcOrphanKey`, log only), repro `wish-census`, queue
   `wish-census-1207`: NOT RUN.
