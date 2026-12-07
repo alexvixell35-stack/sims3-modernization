@@ -11810,6 +11810,26 @@
       "what": "rc1k re-cloud seed off-by-one",
       "at": "2026-12-05T08:40:43.805Z",
       "worktree": "C:\\Users\\<user>\\IdeaProjects\\sims-3-modernization\\.claude\\worktrees\\lane-b-recloud-1205"
+    },
+    {
+      "id": "fixes-8190",
+      "kind": "fixes",
+      "from": 8190,
+      "to": 8199,
+      "by": "post/ourhitch-1207",
+      "what": "jobyieldgate / jobyieldgatehh (docs/520)",
+      "at": "2026-12-07T05:00:00.000Z",
+      "worktree": "s3m-ourhitch"
+    },
+    {
+      "id": "doc-520",
+      "kind": "doc",
+      "from": 520,
+      "to": 520,
+      "by": "post/ourhitch-1207",
+      "what": "our hitch callers ranked by ms (docs/520)",
+      "at": "2026-12-07T05:00:00.000Z",
+      "worktree": "s3m-ourhitch"
     }
   ]
 }

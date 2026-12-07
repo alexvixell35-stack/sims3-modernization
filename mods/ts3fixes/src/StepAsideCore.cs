@@ -44,6 +44,10 @@ namespace Ts3Fixes
         // held by the planning task's Sim or by the route's Sim.
         public static bool KeepSync(int jigOfTaskSim, int jigOfRouteSim) { return jigOfTaskSim != 0 || jigOfRouteSim != 0; }
 
+        // jobyieldgate (docs/520): a plan kept synchronous before its START was sent steps aside as a refused START does;
+        // household, selected and unknown route Sims only with the hh variant.
+        public static bool GateAside(bool on, bool hhOn, bool household) { return on && (!household || hhOn); }
+
         static readonly string[] kEnd = { "job over", "cap", "reset" };
         public static string EndName(int end) { return end >= 0 && end < kEnd.Length ? kEnd[end] : "?"; }
     }

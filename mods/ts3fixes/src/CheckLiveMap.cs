@@ -286,6 +286,8 @@ namespace Ts3Fixes
                 case "jetpackflyingbuff": return EpLive(typeof(JetpackBuffHook), 1);
                 case "jobyield": return EpLive(typeof(RouteBackoffHook), 4);
                 case "jobyieldfp": return EpJoin(EpLive(typeof(FpYieldHook), 3), EpLive(typeof(RouteBackoffHook), 4));
+                case "jobyieldgate": return EpLive(typeof(RouteBackoffHook), 4);
+                case "jobyieldgatehh": return EpLive(typeof(RouteBackoffHook), 4);
                 case "jobyieldready": return EpLive(typeof(RouteBackoffHook), 4);
                 case "jobyieldroad": return EpJoin(EpLive(typeof(RoadOffScreenHook), 1), EpLive(typeof(TrafficCreateHook), 1));
                 case "jobyieldroadow": return EpJoin(EpJoin(EpLive(typeof(RoadOffScreenHook), 1), EpLive(typeof(RouteBackoffHook), 4)), EpLive(typeof(TrafficCreateHook), 1));

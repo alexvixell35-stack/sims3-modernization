@@ -506,11 +506,11 @@ namespace Ts3Fixes
                 {
                     Sims3.Gameplay.Actors.Sim rs = proxy != null ? proxy.Target as Sims3.Gameplay.Actors.Sim : null;
                     if (!sInRoutableCheck || sInWdCheck || rs == null || rs.SimDescription == null || rs.SimDescription.IsPet || UfWhy(rs) != 0)
-                    { PatchCounters()[2737]++; return false; }
+                    { PatchCounters()[2737]++; GateStepAside(kind); return false; }
                     PatchCounters()[2736]++;
                 }
                 bool own = wd || AsyncEligible(proxy != null ? proxy.Target as Sims3.Gameplay.Actors.Sim : null, "asyncreplan");
-                if (!own && !(ShortcutOn("asyncreplan") && ShortcutOn("asyncreplanforeign") && ForeignEligible())) return false;
+                if (!own && !(ShortcutOn("asyncreplan") && ShortcutOn("asyncreplanforeign") && ForeignEligible())) { GateStepAside(kind); return false; }
                 PreCb(kind, ref pre, rtGate);
                 if (kind >= 2) { AsyncPoint(0, p.x); AsyncPoint(1, p.y); AsyncPoint(2, p.z); }
                 if (wd) { if (a1) PatchCounters()[872]++; GetOption2(kProbe | (Sims3.SimIFace.Route.RouteOption2)0x10400UL); }
@@ -526,6 +526,27 @@ namespace Ts3Fixes
                 if (!started) StepAside(kind == 1 ? "Replan" : kind == 2 ? "PlanFromPoint" : "ReplanFromPoint");  // the kind's sync plan follows
                 if (rtGate && !started) PatchCounters()[2738]++;
                 return started;
+            }
+
+            // jobyieldgate (docs/520, default off): AsyncKindStart's two refusals before any START is sent (the routableasync
+            // gate, and a task that is neither the route's own nor foreign-eligible) returned without the step-aside a START
+            // ts3native refused gets, so the kind's sync plan that follows waited natively for the worker's routing lock with
+            // the sim thread stopped (2026-12-07 soaks: lock918 41-216 ms inside sync PlanFromPoint hitches). PlanBackoffBody's
+            // sync branch (kind 0) already steps aside whether or not a START was sent; this gives kinds 1-3 the same. Timing
+            // only: the same plan, a few ticks later, and only while a job runs (StepAside's JOBBUSY poll, MayYield, jig rule).
+            // Household, selected and unknown route Sims (IsPlayerSim, non-Sim followers included) only with jobyieldgatehh.
+            // Counters [8190] NPC step-asides tried, [8191] household ones tried (hh on), [8192] household ones left to the
+            // native wait (hh off).
+            void GateStepAside(int kind)
+            {
+                if (!ShortcutOn("jobyieldgate")) return;
+                IScriptProxy fp = Follower;
+                bool household = IsPlayerSim(fp != null ? fp.Target as Sims3.Gameplay.Actors.Sim : null);
+                bool hh = household && ShortcutOn("jobyieldgatehh");
+                int[] c = PatchCounters();
+                if (!StepAsideCore.GateAside(true, hh, household)) { c[8192]++; return; }
+                c[household ? 8191 : 8190]++;
+                StepAside(kind == 1 ? "Replan" : kind == 2 ? "PlanFromPoint" : "ReplanFromPoint");
             }
 
             // docs/183 JobYield: a plan about to run here (START refused, or the READY poll cap) would wait natively for the

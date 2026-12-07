@@ -54,6 +54,8 @@ static class StepAsideTest
         l.Begin(unchecked((int)0x7FFFFFF0), 10000);
         Check(l.AfterSleep(unchecked((int)0x80000010)) && l.Ticks == 1, "the tick count wraps: still inside the cap");
         Check(l.FinalOp() == StepAsideLoop.kOpDrop, "left before any answer: drop");
+        Check(!StepAsideCore.GateAside(false, true, false) && StepAsideCore.GateAside(true, false, false) && !StepAsideCore.GateAside(true, false, true)
+            && StepAsideCore.GateAside(true, true, true) && !StepAsideCore.GateAside(false, true, true), "jobyieldgate: NPC with the switch, household only with hh");
         Check(!StepAsideCore.KeepSync(0, 0) && StepAsideCore.KeepSync(1, 0) && StepAsideCore.KeepSync(0, 2), "jig of the task's Sim or the route's Sim keeps the plan sync");
         Check(StepAsideCore.EndName(0) == "job over" && StepAsideCore.EndName(1) == "cap" && StepAsideCore.EndName(2) == "reset" && StepAsideCore.EndName(9) == "?", "end names");
         Console.WriteLine(fails == 0 ? "stepaside self-check ok" : "stepaside self-check: " + fails + " failed");

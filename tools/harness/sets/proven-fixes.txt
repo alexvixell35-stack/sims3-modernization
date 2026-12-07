@@ -176,3 +176,6 @@
 #   lanewaitspothh
 # cartrip (docs/693), default off at the 2026-12-03 import, not proven: placement proven in game (SV, BP), no CPU gain (docs/693 §5):
 #   cartrip cartriplog
+# docs/520 (2026-12-07, post/ourhitch-1207), default off, built from code, soak A/B s2520/s2521: a sync plan refused before its START steps aside from a running route job; household behind jobyieldgatehh:
+#   jobyieldgate
+#   jobyieldgatehh

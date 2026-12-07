@@ -25,6 +25,8 @@ const MONO ='Mono offload, parked: no Mono game runs allowed now (memory mono-pa
 const DEADSIM = 'opt-in, Dalexlol leak stress (#40, al342-al358)';
 // Switches with no repro on purpose. Dead ends: "dead end: <evidence>"; diagnostics; parked work.
 export const EXEMPT: Record<string, string> = {
+  jobyieldgate: 'docs/520: timing-only step-aside before a sync plan refused ahead of START; judged by the 38-min soak A/B s2520/s2521 (hitch ms from the named callers, jobyield step-aside counters), rule StepAsideCore.GateAside in tools/selftest/stepaside',
+  jobyieldgatehh: 'household scope of jobyieldgate (docs/520), same soak A/B; rule StepAsideCore.GateAside in tools/selftest/stepaside',
   rhimportcache: 'load-time cache during the world-file character import (docs/130): measured by new-game load A/B on Sims University, not a forced live-mode repro',
   rhimportcacheverify: DIAG,
   lanewaitspot: 'docs/686 §49: stair_trial A/B s716 (docs/871 cases, agent step on post/stairstack-1128, not on main yet); a forced repro needs that step',
