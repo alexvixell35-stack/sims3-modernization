@@ -4658,14 +4658,11 @@ for (const [n, j] of jobs.entries()) {
   if (VANILLA) row.verdict.push(`N/A (vanilla): ${VANILLA_NA.join(', ')}`); // skipped, never PASS
   else if (j.ourMods === false) row.verdict.push(`N/A (ourMods false): ${OURMODS_NA.join(', ')}`);
   row.pass = !row.knownCause && row.exitCode === 0 && !row.crashed && !row.error && !row.timedOut && !row.selfCheckFail && !row.verdict.some(isFail); // any FAIL line counts, exit 0 or not (docs/236 #15)
-  // docs/270 §51 rewindRetry: flake triage from the job's own snapshot
-  if (j.flakeOf) { row.flake = row.pass ? 'flaky' : 'reproduces'; row.verdict.push(`note: flake triage of ${j.flakeOf}: the same start from its snapshot ${row.pass ? 'PASSED, so that FAIL is flaky' : 'FAILED again, so it reproduces'}`); log(`${j.id}: flake triage: ${row.flake}`); }
-  else if (RETRY && !row.pass && !row.crashed && !row.timedOut && !row.error && !row.knownCause && !retry && !resume && !stopWhy && sess?.held.has(rwKey(j)) && rwGroups.has(j)) {
-    const fj: Job = { ...j, id: `${j.id}-flake`, flakeOf: j.id, rewindFirst: undefined, note: `flake triage: ${j.id} again from its snapshot${j.note ? `: ${j.note}` : ''}` };
-    if (![...all, ...jobs].some(x => x.id === fj.id)) { jobs.splice(n + 1, 0, fj); rwGroups.set(fj, rwGroups.get(j)!); if (rwCut.has(j)) rwCut.set(fj, rwCut.get(j)!); row.flakeRetry = fj.id; row.verdict.push(`note: rewindRetry: ${fj.id} reruns it from the same snapshot next`); log(`${j.id}: FAIL: ${fj.id} queued next from the same snapshot (flake triage)`); }
-  }
+  // docs/270 §51 rewindRetry: a job that may want its flake rerun keeps the game and snapshot until the log rules below have run
+  // (12-07: decided here, on the pass before the log rules, a logForbid FAIL never queued its -flake; the game had closed)
+  const flakeMay = RETRY && !j.flakeOf && !row.crashed && !row.timedOut && !row.error && !row.knownCause && !retry && !resume && !stopWhy && !!sess?.held.has(rwKey(j)) && rwGroups.has(j);
   // docs/170 §2: the next job may take this game over (reuse on for both, same game start); else it closes now, as always
-  const next = jobs[n + 1];
+  let next = jobs[n + 1];
   // docs/270 §43 detector: a FAIL while the tool holds a snapshot names the game's handles it closed since (the pins keep those
   // files open: an exclusive reopen, e.g. at a world load after the snapshot, fails); files and sections first
   if (!row.pass && sess?.rw && !row.crashed) try {
@@ -4674,9 +4671,11 @@ for (const [n, j] of jobs.entries()) {
     log(`${j.id}: rewind: handles the game closed since the snapshot (disk files are not held, held = kept open by the tool): ${row.rwClosed}`);
   } catch (e) { log(`${j.id}: rewind: closed-handle list failed (${(e as Error).message})`); }
   // docs/270 §30: a rewind group keeps the game for its next job whatever the verdict (the rewind puts it back), not after a crash or hang
-  const rwKeep = (MULTI ? !!sess : !!sess?.rw) && !rwOff && rwGroups.has(j) && rwGroups.get(j) === rwGroups.get(next) && !row.crashed && !row.timedOut && !row.error && !row.retriedAs && !row.knownCause && !stopWhy; // retried/VOID rows: error cleared, the game hung
+  let rwKeep = (MULTI ? !!sess : !!sess?.rw) && !rwOff && rwGroups.has(j) && (rwGroups.get(j) === rwGroups.get(next) || flakeMay) && !row.crashed && !row.timedOut && !row.error && !row.retriedAs && !row.knownCause && !stopWhy; // retried/VOID rows: error cleared, the game hung
   if (!rwKeep) await rwDrop();
-  const mayKeep = rwKeep || (!!sess?.reuse && !reuseBlock(j) && !row.crashed && !row.knownCause && !stopWhy && canTakeOver(sess.key, next));
+  const takeOver = () => !!sess?.reuse && !reuseBlock(j) && !row.crashed && !row.knownCause && !stopWhy && canTakeOver(sess.key, next);
+  let mayKeep = rwKeep || takeOver();
+  const open = mayKeep; // the game is still running
   if (!mayKeep) await endGame(j);
   // the game rewrites Bin/ts3native.log at every start: keep this job's copy (travel save lines, hook OK lines); in a shared load
   // the start-up part plus this job's own lines (session-reuse.ts logCopy)
@@ -4772,6 +4771,12 @@ for (const [n, j] of jobs.entries()) {
       if (fails.length) row.pass = false;
     }
   }
+  // docs/270 §51: the flake rerun, now that the log rules have run; no rerun: the game was only kept for it -> as without rewindRetry
+  if (flakeMay && !row.pass) {
+    const fj: Job = { ...j, id: `${j.id}-flake`, flakeOf: j.id, rewindFirst: undefined, note: `flake triage: ${j.id} again from its snapshot${j.note ? `: ${j.note}` : ''}` };
+    if (![...all, ...jobs].some(x => x.id === fj.id)) { jobs.splice(n + 1, 0, fj); next = fj; rwGroups.set(fj, rwGroups.get(j)!); if (rwCut.has(j)) rwCut.set(fj, rwCut.get(j)!); row.flakeRetry = fj.id; row.verdict.push(`note: rewindRetry: ${fj.id} reruns it from the same snapshot next`); log(`${j.id}: FAIL: ${fj.id} queued next from the same snapshot (flake triage)`); }
+  }
+  if (rwKeep && rwGroups.get(j) !== rwGroups.get(next)) { rwKeep = false; await rwDrop(); mayKeep = open && takeOver(); }
   let keep = mayKeep && (rwKeep || row.pass);
   if (rwKeep) { row.session.next = `${sess!.held.has(rwKey(next)) ? 'rewind' : 'world switch'} for ${next.id}`; sess!.rwKept = true; }
   else if (keep) {
@@ -4781,7 +4786,7 @@ for (const [n, j] of jobs.entries()) {
     if (c.reasons.length) { keep = false; row.session.next = `fresh start for ${next.id}`; }
     else row.session.next = `kept for ${next.id}`;
   }
-  if (mayKeep && !keep) await endGame(j);
+  if (open && !keep) await endGame(j);
   if (!keep) { const errs = await restoreStart(j.id, logFile); if (errs.length) row.error = [row.error, ...errs].filter(Boolean).join('; '); }
   // docs/170: a crash or failed window of a session job ends the session; daytime that also stops the queue
   if (reuseOf(j) && !row.pass && !row.retriedAs && !row.relaunchedAs && failMode(reuseOf(j)!) === 'stop') stopWhy ||= `${j.id} ${row.crashed ? 'crashed' : 'failed'} in a reuseSession queue (daytime rule; TS3_NIGHT=1 or reuseSession.onFail "restart" goes on with a fresh start)`;
@@ -4796,6 +4801,7 @@ for (const [n, j] of jobs.entries()) {
   if (row.retriedAs) neutralizeRetried(row, row.retriedAs); // checks above that ran on the hung game added their own FAIL lines
   if (row.knownCause) voidRow(row, row.knownCause, row.relaunchedAs);
   expectedFail(j, row);
+  if (j.flakeOf) { row.flake = row.pass ? 'flaky' : 'reproduces'; row.verdict.push(`note: flake triage of ${j.flakeOf}: the same start from its snapshot ${row.pass ? 'PASSED, so that FAIL is flaky' : 'FAILED again, so it reproduces'}`); log(`${j.id}: flake triage: ${row.flake}`); }
   // noisy timing job: once more at the end of this run as <id>-rerun (both rows kept; the note says which counts)
   const again = noisyRerun(j, row, [...all, ...jobs].map(x => x.id));
   if (again) { jobs.push(again); row.rerun = again.id; log(`${j.id}: noisy machine: ${again.id} queued at the end of this run`); }
