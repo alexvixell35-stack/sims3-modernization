@@ -2616,6 +2616,8 @@ How it differs from the plan above [verified, source]:
   snapshot when the game is not paused. `steady` only notes one still alive. Toy: `brief` waits the 2.5 s napper out, notes
   a longer one at its limit, and `steady` notes it without waiting; the address never matched (negative control) fails all
   three.
+- **Full queue, run 20 (03:24 UTC 12-07, brief in): both jobs PASS** (13.1 and 13.8 min). No movie thread before any
+  snapshot, so `brief` returned at once.
 - **Run 4 (14:35 UTC, CRASH, tool):** with kept threads, snapshots a and b passed (14.1 s, 13.3 s). The rewind to a applied, and the
   probe's re-attach crashed the game: AV in `ntdll!RtlpFreeHeap` < `RtlFreeHeap` < `LdrpHandleTlsData` < `LdrpDoPostSnapWork` <
   `LdrLoadDll`, on the thread that loads the probe agent (cdb, Apex crash dump). A DLL of that load (the agent or one it needs:
