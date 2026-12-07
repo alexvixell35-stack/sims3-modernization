@@ -882,39 +882,39 @@ static void TestEaCrashFixes() {
     // DrainDestroyGuard: a manager whose vtable and slot 0 lie in the (swapped) exe ranges is destroyed through its slot;
     // a heap vtable, an unreadable manager word and a slot outside code are skipped; the stack is balanced either way
     {
-        const DWORD rd0[4] = {g_ecaRdLo, g_ecaRdHi, g_ecaTxLo, g_ecaTxHi};
+        const DWORD ddRd0[4] = {g_ecaRdLo, g_ecaRdHi, g_ecaTxLo, g_ecaTxHi};
         g_ddtVt[0] = (DWORD)(uintptr_t)&DdtDestroy;
         g_ecaRdLo = (DWORD)(uintptr_t)g_ddtVt, g_ecaRdHi = g_ecaRdLo + sizeof(g_ddtVt);
         g_ecaTxLo = (DWORD)(uintptr_t)&DdtDestroy, g_ecaTxHi = g_ecaTxLo + 1;
         DWORD good[1] = {(DWORD)(uintptr_t)g_ddtVt}, heapVt[2] = {0, (DWORD)(uintptr_t)&DdtDestroy};
         heapVt[0] = (DWORD)(uintptr_t)(heapVt + 1);  // the crash shape: a stack/heap "vtable" whose slot is code
-        DWORD badSlot[1] = {(DWORD)(uintptr_t)(g_ddtVt + 1)};  // vtable in range, slot 0 = 0
+        DWORD ddBadSlot[1] = {(DWORD)(uintptr_t)(g_ddtVt + 1)};  // vtable in range, slot 0 = 0
         u8 arg[16];
         g_ddtCalls = 0, g_ddSkipped = g_ddLogged = 0;
         DdtRun(good, arg);
         assert(g_ddtCalls == 1 && g_ddtArg == arg && g_ddtEsp0 == g_ddtEsp1 && g_ddSkipped == 0);
         DdtRun(heapVt, arg);
-        DdtRun(badSlot, arg);
+        DdtRun(ddBadSlot, arg);
         assert(g_ddtCalls == 1 && g_ddtEsp0 == g_ddtEsp1 && g_ddSkipped == 2);
-        u8 site[5] = {0x50, 0x8B, 0x02, 0xFF, 0xD0};
-        assert(DdPatch(site) && site[0] == 0xE8 && !DdPatch(site));  // patched once; other bytes refused
-        g_ecaRdLo = rd0[0], g_ecaRdHi = rd0[1], g_ecaTxLo = rd0[2], g_ecaTxHi = rd0[3];
+        u8 ddSite[5] = {0x50, 0x8B, 0x02, 0xFF, 0xD0};
+        assert(DdPatch(ddSite) && ddSite[0] == 0xE8 && !DdPatch(ddSite));  // patched once; other bytes refused
+        g_ecaRdLo = ddRd0[0], g_ecaRdHi = ddRd0[1], g_ecaTxLo = ddRd0[2], g_ecaTxHi = ddRd0[3];
         g_ddSkipped = g_ddLogged = 0;
     }
     // IcNullGuard: the hit zeroes the 8-byte return slot and logs a method once
     {
         void* method = (void*)0x1234;
         void* rtm[1] = {method};
-        u8 frame[0x18] = {};
-        *(void***)(frame + 4) = rtm;
+        u8 inFrame[0x18] = {};
+        *(void***)(inFrame + 4) = rtm;
         u8 ret[8];
         memset(ret, 0xCC, sizeof(ret));
         const InNameFn name0 = g_inName;
         g_inName = &IntName;
         g_inHits = g_inLogged = 0;
         memset(g_inSeen, 0, sizeof(g_inSeen));
-        InHit(frame, ret);
-        InHit(frame, NULL);
+        InHit(inFrame, ret);
+        InHit(inFrame, NULL);
         assert(g_inHits == 2 && g_inLogged == 1 && ret[0] == 0 && ret[7] == 0 && g_inSeen[0] == method);
         g_inHits = g_inLogged = 0;
         memset(g_inSeen, 0, sizeof(g_inSeen));
