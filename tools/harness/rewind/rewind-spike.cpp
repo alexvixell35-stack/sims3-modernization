@@ -1847,7 +1847,11 @@ static void planThreads(Sess& S, Result& r, Plan& pl, std::vector<TS>& now) {
       else pl.set.push_back({&o, th});
       continue;
     }
-    if (shortSleep(S, *n) && o.xs.empty()) { pl.late.push_back({&o, th}); continue; }  // a late context cannot carry the vector state
+    // A late context cannot carry the vector state, and its registers cannot be read back after the Sleep returns. Only a
+    // snapshot context at a system call stub goes late: a thread running at the snapshot is retried until it is caught
+    // running, then set and checked (queue runs 10-11, 12-06/07: TS3W's mixer thread, running at the snapshot, came back
+    // from its Sleep with esi = its TEB and crashed, twice; the toy's registers come back whole, so the cause is not known)
+    if (o.kernel && shortSleep(S, *n) && o.xs.empty()) { pl.late.push_back({&o, th}); continue; }
     std::string where;
     if (o.kernel && n->kernel) {  // which code waits: start and return sites, so the next run names the owner
       auto views = viewsOf(S.p, regions(S.p));

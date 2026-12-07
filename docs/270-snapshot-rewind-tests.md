@@ -203,7 +203,8 @@ behind the call [verified on the toy, Windows 11 26300].
 - Rewind, per thread: same wait as at the snapshot (eip, esp, ebp, ebx, esi, edi and 11 stack words equal): left alone
   (`threadsLeft`). Running now: context written back; if it was waiting at the snapshot, eip is set to the start of the stub,
   so it calls the same wait again (`threadsRestarted`). In a Sleep of at most 1 s now: context written, it takes effect when
-  the Sleep returns (`threadsSetLate`). Toy: `waits` (all three; the restarted waiter is signalled afterwards and wakes).
+  the Sleep returns (`threadsSetLate`), only when the snapshot context was at a system call stub (§49.6, full-queue run 11).
+  Toy: `waits` (all three; the restarted waiter is signalled afterwards and wakes).
 - Refused: a thread now in any other call (toy: a second infinite wait, "at the snapshot it was"); a thread at another
   user-callback depth than at the snapshot, read from WOW64 TLS slot 5 of the 64-bit TEB (toy: window thread inside a
   SendNotifyMessage callback) [slot meaning inferred from WOW64, behaviour verified on the toy].
@@ -2564,6 +2565,16 @@ How it differs from the plan above [verified, source]:
   disproved it: a thread spinning on a pointer in edx at the snapshot, late-set from a Sleep, came back with edx intact.
   Not explained yet. The tool now notes each late-set thread (tid, start, eip, esp, eax, edx), and the job rows keep the
   tool's notes, so the next case shows which path the crashing thread took.
+- **Full queue, run 11 (00:01 UTC 12-07):** the one-world job crashed the same way at rewind b. The new note named the late
+  thread: `thread 11856 (start msvcr80 _threadstartex) late: eip 00ED5067 esp 4B2EFE48 eax 284d355d edx b7e3 (running)`,
+  the crash thread. It ran from the snapshot eip (just after an `rdtsc`) to `00ED507A mov eax,[ecx+eax*4+4]` and faulted:
+  esi was 00242000, its own TEB, where the code had set esi to 0 a few instructions before the snapshot point. Run 10's crash
+  had esi = its TEB too. So a late set from a running context lost esi: the Sleep's return path kept the live register. The
+  toy does not reproduce it (a thread holding known values in eax..edi, late-set from a running context and from a stub,
+  checks them all: every register came back). Fixed by the evidence: only a snapshot context at a system call stub goes late.
+  A thread running at the snapshot is retried until it is caught running, then set, and the verify reads its registers back.
+  Toy `C_REGCHK`: running at the snapshot and sleeping at the rewind now refuses (retries 3), while the stub case stays late
+  with every register intact. Open: why the game's return path drops esi; whether the stub case can too (no crash seen).
 - **Run 4 (14:35 UTC, CRASH, tool):** with kept threads, snapshots a and b passed (14.1 s, 13.3 s). The rewind to a applied, and the
   probe's re-attach crashed the game: AV in `ntdll!RtlpFreeHeap` < `RtlFreeHeap` < `LdrpHandleTlsData` < `LdrpDoPostSnapWork` <
   `LdrLoadDll`, on the thread that loads the probe agent (cdb, Apex crash dump). A DLL of that load (the agent or one it needs:

@@ -49,6 +49,8 @@ enum ToyCmd : uint32_t {
   C_GAME_WRITEW,           // write a new word through that handle
   C_HOLE,                  // reserve 64 MB at the lowest place it fits, sign its first page
   C_HOLE_THREAD,           // free it, then a waiting thread with a 64 MB stack: the stack takes the same place (kept-thread overlap)
+  C_REGCHK,                // a thread that holds known values in eax..edi and checks them: spinning (regFlag 1) or around a Sleep
+  C_REGCHK_SLEEP,          // regFlag 0: it calls Sleep(sleepMs2 or 50) from its asm and checks ebx, esi, edi after each
   C_HOLE_RWX,              // free it and reserve it again at the same base and size as PAGE_EXECUTE_READWRITE, same first page
   C_HOLE_WW,               // as C_HOLE, 1 MB with write watch
   C_HOLE_GUARD,            // free it, reserve the same place without write watch, first page committed as a guard page (a stack's)
@@ -80,6 +82,7 @@ struct ToyState {
   uint32_t hGame, gameWord;  // C_GAME_OPEN / C_GAME_SWAP: a file in <temp>\rewind-toy-<pid>-g\CurrentGame.sims3 and its first word
   uint32_t hGameW, gameWordW;  // C_GAME_HOLDW / C_GAME_WRITEW
   uint32_t hole, holeTaken, holeStackMB;  // C_HOLE: a 64 MB reservation, first page signed; C_HOLE_THREAD: freed, then a thread
+  volatile uint32_t regFlag, regRuns, regBad, badEsi, sleepMs2;  // C_REGCHK: regBad 1 when a register came back wrong (esi kept)
                                           // with a holeStackMB (host writes it) stack; holeTaken 1 if that stack starts there
 };
 #pragma pack(pop)

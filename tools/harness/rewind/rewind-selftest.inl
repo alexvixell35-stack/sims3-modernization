@@ -200,23 +200,33 @@ static void caseWaits(const char* exe) {
   t.S.o.retries = 3;
   CHECK(refused(rewind(t.S, false), "at the snapshot it was") && t.advancing());
   CHECK(t.cmd(C_UNBLOCK2) && ok(rewind(t.S, false)) && t.audit());
-  // snapshot with the sleeper running; then it sleeps again. A loaded machine can leave the sleeper outside its short Sleep
-  // at the rewind (timing only): tried once more, with a note
-  bool late = false;
-  for (int tries = 0; tries < 2 && !late; ++tries) {
-    if (tries) printf("  note: sleeper not caught in its Sleep at the rewind (timing only), trying again\n");
-    CHECK(t.cmd(C_SLEEPER_SPIN) && ok(snapshot(t.S)));
-    wr<uint32_t>(t.S.p, t.st + offsetof(ToyState, sleeperSpin), 0);
-    Sleep(150);
-    r = rewind(t.S, false);         // a thread in a short Sleep takes the snapshot context when the Sleep returns
-    uint32_t spins = t.state().spinCount;
-    bool spun = false;
-    for (int i = 0; i < 50 && !spun; ++i, Sleep(100)) spun = t.state().spinCount != spins;
-    late = ok(r) && r.stat("threadsSetLate") == 1 && t.state().sleeperSpin == 1 && spun;
-  }
-  CHECK(late && t.audit());
   wr<uint32_t>(t.S.p, t.st + offsetof(ToyState, sleeperSpin), 0);
   Sleep(150);
+  {  // registers through a late context (queue runs 10-11, 12-06/07: TS3W's mixer thread, running at the snapshot and late-set
+    // from a Sleep, came back with esi = its TEB and crashed). Running at the snapshot: refused, it cannot go late
+    CHECK(t.cmd(C_REGCHK) && ok(snapshot(t.S)) && t.cmd(C_REGCHK_SLEEP));
+    Result g = rewind(t.S, false); g.print();
+    Sleep(300);
+    printf("  regchk running: late %.0f, regBad %u, esi %08x\n", g.stat("threadsSetLate"), t.state().regBad, t.state().badEsi);
+    CHECK(refused(g, "at the snapshot it was") && t.state().regBad == 0 && t.advancing());
+    wr<uint32_t>(t.S.p, t.st + offsetof(ToyState, regFlag), 0);
+    // in its Sleep(50) at the snapshot, in a Sleep(60) at the rewind: late at the stub, which loads what it needs; the caller's
+    // ebx, esi and edi must come back through the two Sleeps
+    bool lateOk = false;
+    for (int tries = 0; tries < 2 && !lateOk; ++tries) {
+      Sleep(150);
+      CHECK(ok(snapshot(t.S)));
+      wr<uint32_t>(t.S.p, t.st + offsetof(ToyState, sleepMs2), 60);
+      Sleep(150);
+      Result h = rewind(t.S, false); h.print();
+      uint32_t n0 = t.state().regRuns;
+      Sleep(300);
+      printf("  regchk stub: late %.0f, regBad %u, esi %08x, runs %u -> %u\n", h.stat("threadsSetLate"), t.state().regBad, t.state().badEsi, n0, t.state().regRuns);
+      lateOk = ok(h) && h.stat("threadsSetLate") >= 1 && t.state().regRuns != n0;
+      CHECK(t.state().regBad == 0);
+    }
+    CHECK(lateOk && t.audit());
+  }
   CHECK(ok(snapshot(t.S)));
   CHECK(t.cmd(C_CB_ON));          // the window thread is inside a callback from the kernel
   CHECK(refused(rewind(t.S, false), "user-callback depth") && t.advancing());

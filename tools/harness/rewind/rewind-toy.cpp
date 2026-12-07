@@ -72,6 +72,56 @@ static DWORD WINAPI waiter(void*) {
     if (s.block2) { WaitForSingleObject((HANDLE)(UINT_PTR)s.hEvt2, INFINITE); s.block2 = 0; }
   }
 }
+static DWORD WINAPI regCheck(void*) {  // C_REGCHK
+  for (;;) {
+    __asm {
+      mov ebx, 0x22222222
+      mov esi, 0x55555555
+      mov edi, 0x66666666
+    top:
+      cmp s.regFlag, 0
+      je slp
+      mov eax, 0x11111111
+      mov ecx, 0x33333333
+      mov edx, 0x44444444
+    spin:
+      cmp eax, 0x11111111
+      jne bad
+      cmp ecx, 0x33333333
+      jne bad
+      cmp edx, 0x44444444
+      jne bad
+      cmp ebx, 0x22222222
+      jne bad
+      cmp esi, 0x55555555
+      jne bad
+      cmp edi, 0x66666666
+      jne bad
+      cmp s.regFlag, 0
+      jne spin
+      jmp top
+    slp:
+      mov eax, s.sleepMs2
+      test eax, eax
+      jnz have
+      mov eax, 50
+    have:
+      push eax
+      call Sleep
+      cmp ebx, 0x22222222
+      jne bad
+      cmp esi, 0x55555555
+      jne bad
+      cmp edi, 0x66666666
+      jne bad
+      add s.regRuns, 1
+      jmp top
+    bad:
+      mov s.badEsi, esi
+      mov s.regBad, 1
+    }
+  }
+}
 static DWORD WINAPI sleeper(void*) {
   while (!s.t3exit) { Sleep(50); s.sleeps = s.sleeps + 1; while (s.sleeperSpin) s.spinCount = s.spinCount + 1; }
   return 0;
@@ -361,6 +411,8 @@ static void run(unsigned c) {
       if (VirtualAlloc(hl, c == C_HOLE_GUARD2 ? 512 << 10 : 1 << 20, MEM_RESERVE, PAGE_READWRITE) != hl || !VirtualAlloc(hl, 4096, MEM_COMMIT, PAGE_READWRITE | PAGE_GUARD)) { s.bad |= B_SETUP; s.hole = 0; }
       break;
     }
+    case C_REGCHK: s.regFlag = 1; CreateThread(nullptr, 0, regCheck, nullptr, 0, nullptr); Sleep(50); break;
+    case C_REGCHK_SLEEP: s.regFlag = 0; Sleep(120); break;
     case C_HOLE_THREAD: {
       void* hl = (void*)(UINT_PTR)s.hole;
       VirtualFree(hl, 0, MEM_RELEASE); s.hole = 0;
