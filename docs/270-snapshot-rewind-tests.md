@@ -2606,6 +2606,8 @@ How it differs from the plan above [verified, source]:
   thread found by `nap()`'s return address: waited out in 3.6 s, and a longer one gets the note; with the address never
   matched (negative control) steady returns after 1 s. Open: whether the movie runs on while the game is paused for the
   snapshot; if not, steady waits the full 60 s and notes it.
+- **Full queue, run 18 (02:42 UTC 12-07, steady fix in): both jobs PASS** (13.1 and 13.6 min). Every steady 10.0-10.2 s:
+  no short-lived thread at any snapshot, so the new wait was not exercised.
 - **Run 4 (14:35 UTC, CRASH, tool):** with kept threads, snapshots a and b passed (14.1 s, 13.3 s). The rewind to a applied, and the
   probe's re-attach crashed the game: AV in `ntdll!RtlpFreeHeap` < `RtlFreeHeap` < `LdrpHandleTlsData` < `LdrpDoPostSnapWork` <
   `LdrLoadDll`, on the thread that loads the probe agent (cdb, Apex crash dump). A DLL of that load (the agent or one it needs:
