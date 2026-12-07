@@ -677,6 +677,7 @@ namespace Ts3Fixes
                 case "wishfeedbackkeep": return EpLive(typeof(W86FeedbackHook), 1);
                 case "wishsubjectgone": return EpLive(typeof(W86MgrHook), 3);
                 case "wishupdatelost": return EpLive(typeof(W86MgrHook), 3);
+                case "wishweightscalehh": return EpLive(typeof(WeWeightHook), 1);
                 case "woohootywait": return EpLive(typeof(WooHootyWaitHook), 0);
                 case "zdemptyout": return EpJoin(EpLive(typeof(BuffAddHook), 0), EpLive(typeof(ZdHook), 0, "sZdTableField", sZdTableField, null));
                 case "zdemptyoutverify": return EpJoin(EpLive(typeof(BuffAddHook), 0), EpLive(typeof(ZdHook), 0, "sZdTableField", sZdTableField, null));

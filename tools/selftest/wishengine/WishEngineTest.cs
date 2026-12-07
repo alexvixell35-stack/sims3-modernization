@@ -1,0 +1,33 @@
+using System;
+using Ts3Fixes;
+
+// Offline checks of WishEngineCore (wish engine fixes, docs/924): what each switch changes against EA's answer.
+static class WishEngineTest
+{
+    static int sFail, sRun;
+
+    static void Check(bool ok, string what)
+    {
+        sRun++;
+        if (!ok) { sFail++; Console.WriteLine("FAIL " + what); }
+    }
+
+    static int Main()
+    {
+        // wishweightscalehh: EA's CalculateWeight answers 1 (no weights, no gate), 0.01 (no weights, gate passed),
+        // -1 (excluded by a gate), or sum(weight x score) / 100 (any weight)
+        Check(WishEngineCore.Weight(true, 0f, 0.01f) == 1f, "on, no weights, gate passed: 1 as the plain path");
+        Check(WishEngineCore.Weight(false, 0f, 0.01f) == 0.01f, "off: EA's 0.01");
+        Check(WishEngineCore.Weight(true, 0f, 1f) == 1f, "on, no weights, no gate: EA's 1 stays");
+        Check(WishEngineCore.Weight(true, 0f, -1f) == -1f, "on, excluded by a gate: stays excluded");
+        Check(WishEngineCore.Weight(true, 50f, 0.3f) == 0.3f, "on, a node with weights: EA's weight");
+        Check(WishEngineCore.Weight(true, 50f, 0.01f) == 0.01f, "on, weights with a low score: EA's weight");
+        Check(WishEngineCore.GatedZeroWeight(0f, 0.01f), "the gated case is the one changed");
+        Check(!WishEngineCore.GatedZeroWeight(0f, 1f), "the plain path is not counted");
+        Check(!WishEngineCore.GatedZeroWeight(0f, -1f), "an exclusion is not counted");
+        Check(!WishEngineCore.GatedZeroWeight(20f, 0.01f), "a node with weights is not counted");
+
+        Console.WriteLine("wishengine selftest: " + (sRun - sFail) + "/" + sRun + " passed");
+        return sFail == 0 ? 0 : 1;
+    }
+}

@@ -135,6 +135,7 @@ namespace Ts3Fixes
             ApplyListenerFixes();
             ApplyEventCost();  // docs/545 §5 diagnostics, switch eventcost off
             ApplyWishListenerFixes();
+            ApplyWishWeightScale();   // docs/924 §5.1 (WishEngine.cs)
             ApplyBuyCellRecycle();
             ApplyMoodPending();
             ApplyJoyrideCostume();  // docs/546 §4, on
@@ -2630,6 +2631,7 @@ namespace Ts3Fixes
                 case "mooddriftnoalloc": return Instantiator.kMoodDriftNoAlloc;  // docs/622 §8 (Hitch622.cs), exact speedup, off
                 case "timeralarmleak": return Instantiator.kTimerAlarmLeak;  // docs/623 §1 (Wishes86.cs), EA bug fix, off
                 case "wishfeedbackkeep": return Instantiator.kWishFeedbackKeep;  // docs/623 §2 (Wishes86.cs), EA bug fix, off
+                case "wishweightscalehh": return Instantiator.kWishWeightScaleHh;  // docs/924 §5.1 (WishEngine.cs), EA bug fix, household, off
                 case "wishsubjectgone": return Instantiator.kWishSubjectGone;  // docs/623 §3 (Wishes86.cs), EA bug fix, off
                 case "wishupdatelost": return Instantiator.kWishUpdateLost;  // docs/623 §4 (Wishes86.cs), EA bug fix, off
                 case "socialworkerpromise": return Instantiator.kSocialWorkerPromise;  // docs/623 §5 (Wishes86.cs), EA bug fix, off

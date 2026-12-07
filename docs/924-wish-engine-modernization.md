@@ -160,9 +160,12 @@ Handled at the root (M7), with the content untouched:
   more visible children, gated and plain siblings are rolled together: 575 gated wishes are drawn about 100 times less
   often than their plain siblings (C1 lists 270 of them after their `MaxAdvertisement` is counted). Where all siblings
   are gated (412 parents), the odds between them are unchanged.
-  A fix (`wishweightscalehh`, not built): a node whose weights are all 0 and that passes its gates gets 1, as the plain
-  path. It changes the mix of wishes offered for every household Sim, so it is the owner's call after an in-load A/B on
-  offered wishes.
+  The fix, `wishweightscalehh` (`WishEngine.cs`, rule `WishEngineCore.Weight`, counters 5541-5543, default off): a node
+  whose weights are all 0 and that passes its gates gets 1, as the plain path. Exclusions (-1) and nodes with any
+  weight keep EA's answer. It changes the mix of wishes offered for every household Sim, so it is the owner's call after
+  an in-load A/B on offered wishes. `CalculateWeight` can yield (through `RelationshipScore`), so its hook has a stub
+  (swap-stack audit). Offline self-check `tools/selftest/wishengine` 10/10; repro `wishweight-check` (live path and
+  counters, queue `wish-census-1207` job `bp-wishweight-1`): NOT RUN.
 
 ## 6. Measure first
 
@@ -175,5 +178,6 @@ Handled at the root (M7), with the content untouched:
 
 ## Status
 
-- 2026-12-07: plan written; §5 counted offline; M6 (`tools/wish-tree-audit.ts`, self-check) built and run once (§5.1). Step 0 built in ts3agent (`LcOrphanKey`, log only), repro `wish-census`, queue
+- 2026-12-07: plan written; §5 counted offline; M6 (`tools/wish-tree-audit.ts`, self-check) built and run once (§5.1).
+- 2026-12-07: `wishweightscalehh` built, default off, NOT RUN (§5.1). Step 0 built in ts3agent (`LcOrphanKey`, log only), repro `wish-census`, queue
   `wish-census-1207`: NOT RUN.

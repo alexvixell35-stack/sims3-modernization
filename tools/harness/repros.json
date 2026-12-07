@@ -188970,5 +188970,66 @@
       }
     ],
     "expect": "log only: no crash, 0 script errors; orphans_by_node names a primitive and a cause for every orphan group"
+  },
+  {
+    "id": "wishweight-check",
+    "bug": "ActiveDreamNode.CalculateWeight gives a wish with no weights and a gate 0.01 and one with no gate 1 (docs/924 §5.1): gated wishes are drawn about 100 times less often than plain siblings",
+    "fix": "ts3fixes wishweightscalehh (default off, household-visible)",
+    "save": "Baseline-BP-Spring",
+    "note": "live path and counters: 10 min of play with the switch off (5542 counts the gated case), then 10 min on (5541 counts the wishes raised to 1); 5543 errors must stay 0. Which wishes are offered is read from the wish census, not here. NOT RUN.",
+    "steps": [
+      {
+        "cmd": "patches",
+        "args": {
+          "wishweightscalehh": false
+        },
+        "waitS": 1
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "ultra"
+        },
+        "waitS": 600,
+        "note": "switch off"
+      },
+      {
+        "cmd": "leak_census",
+        "args": {
+          "top": 10
+        },
+        "note": "fix_counters: 5542 > 0, 5541 = 0"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "wishweightscalehh": true
+        },
+        "waitS": 1
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "ultra"
+        },
+        "waitS": 600,
+        "note": "switch on"
+      },
+      {
+        "cmd": "leak_census",
+        "args": {
+          "top": 10
+        },
+        "note": "fix_counters: 5541 > 0, 5543 = 0"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "wishweightscalehh": false
+        },
+        "waitS": 1
+      }
+    ],
+    "expect": "5542 rises with the switch off, 5541 with it on, 5543 stays 0; no crash, 0 script errors"
   }
 ]
