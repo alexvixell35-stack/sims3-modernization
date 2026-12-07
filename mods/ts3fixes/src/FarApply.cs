@@ -237,6 +237,7 @@ namespace Ts3Fixes
                 if (x != null && x.CanSpoil && !string.IsNullOrEmpty(x.SingleServingContainer) && x.SingleServingContainer != "PlateChild") { recipe = x; break; }
             if (recipe == null) return "no recipe";
             // an outside write onto a parked lot: wake it first (FO-12), or the seeded rows stay out of its record until a promote
+            FarObjModel.WatchLot = pick.LotId; FarObjModel.WatchLog = "";
             bool woke = FarObjModel.Wake(pick.LotId, SimClock.CurrentTicks);
             sFaSeedAt = SimClock.CurrentTicks;
             sFaSeedLot = pick.LotId;
@@ -274,7 +275,8 @@ namespace Ts3Fixes
             if (r == null) return s + ", no record";
             return s + ", state " + r.State + ", why " + r.Why + ", block " + r.Block + ", retry in " + Math.Round(SimClock.ConvertFromTicks(r.RetryAt - now, TimeUnit.Minutes))
                 + " min, since " + Math.Round(SimClock.ConvertFromTicks(now - r.Since, TimeUnit.Minutes)) + " min, rows " + r.Rows + ", skips " + r.Skips
-                + ", trace since the seed " + FarObjModel.TraceOf(sFaSeedLot, sFaSeedAt, SimClock.ConvertToTicks(1f, TimeUnit.Minutes));
+                + ", trace since the seed " + FarObjModel.TraceOf(sFaSeedLot, sFaSeedAt, SimClock.ConvertToTicks(1f, TimeUnit.Minutes))
+                + ", seed tick " + sFaSeedAt + ", parks/wakes " + (FarObjModel.WatchLog.Length == 0 ? "none" : FarObjModel.WatchLog);
         }
         static string FaSeeded()
         {

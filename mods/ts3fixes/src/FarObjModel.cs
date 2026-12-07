@@ -100,6 +100,7 @@ namespace Ts3Fixes
         {
             Rec r;
             if (!sRecs.TryGetValue(lot, out r)) return false;
+            Watch(lot, "drop@" + sNow + " w" + why + " from" + r.State);
             if (r.State == FarParked) Unpark(lot, r, sNow, why);
             if (r.State == FarLight) Leave(lot, r);
             sRecs.Remove(lot);
@@ -249,6 +250,12 @@ namespace Ts3Fixes
                 FarObjApply.Rows += r.Skips;
             }
             r.Shadow = shadow;
+            if (lot == WatchLot && WatchLot != 0)
+            {
+                string c = "";
+                if (cls != null) for (int i = 0; i < n; i++) if (cls[i] > 0) c += (c.Length == 0 ? "" : ",") + cls[i];
+                Watch(lot, "park@" + now + " n" + n + " s" + r.Skips + (c.Length == 0 ? "" : "(" + c + ")"));
+            }
             if (shadow) ShadowParks++; else Parks++;
             TimerRows += n;
             if (++ParkedLots > ParkedHigh) ParkedHigh = ParkedLots;
@@ -271,6 +278,7 @@ namespace Ts3Fixes
             r.State = FarLight; r.ParkStart = -1; r.NextDue = long.MaxValue; r.Rows = 0; r.Due = null; r.Period = null;
             r.Cls = r.Tune = null; r.Obj = r.H = null; r.Row = null; r.Skips = 0;
             Log(lot, r, now, FarParked, FarLight, why);
+            Watch(lot, "wake@" + now + " w" + why + (ap == null ? "" : " a" + ap.Rows));
             if (ap != null) try { FarObjApply.Run(lot, ap, now, why == WhyFlush); } catch (Exception) { FarObjApply.Fallback++; }
         }
 
@@ -311,6 +319,10 @@ namespace Ts3Fixes
         // FarLight; it parks again on a later pass. Hook A's timer-count check misses a write that adds as many timers as it
         // removes, and an apply after EA destroyed a skipped row's object has nothing to apply to.
         public static int Wakes;
+        // seedlot diagnostic: one watched lot's parks (timer rows, skipped rows by class) and promotes (why, skipped rows applied)
+        public static ulong WatchLot;
+        public static string WatchLog = "";
+        static void Watch(ulong lot, string s) { if (lot == WatchLot && WatchLot != 0 && WatchLog.Length < 600) WatchLog += (WatchLog.Length == 0 ? "" : " ") + s; }
         public static bool Wake(ulong lot, long now)
         {
             Rec r;

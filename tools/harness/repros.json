@@ -192705,7 +192705,7 @@
       "sims": [],
       "minutes": 1
     },
-    "note": "Forced (farstack-pr-1206: the seed took lot 0x6C1100346E873E20 and that lot never parked again within 120 sim minutes; 1205n4 and 1206b seeded 0x6C11003475223B90 and passed). farobj-exposure with the seed on 0x6C1100346E873E20: once the lots parked, wait at ultra until that lot is FarParked (FarApplyCheck parked:<lot>, its answer's length), then seed it (seed:<lot>). seedlot then gives its state, last reason, block bits, retry and every park / wake transition since the seed. Hollow when the lot does not park within 900 s.",
+    "note": "Forced (farstack-pr-1206: the seed took lot 0x6C1100346E873E20 and that lot never parked again within 120 sim minutes; 1205n4 and 1206b seeded 0x6C11003475223B90 and passed). farobj-exposure with the seed on 0x6C1100346E873E20: once the lots parked, wait at ultra until that lot is FarParked (FarApplyCheck parked:<lot>, its answer's length), then seed it (seed:<lot>). seedlot then gives its state, last reason, block bits, retry and every park / wake transition since the seed. Hollow when the lot does not park within 900 s. Daytime only (12-07): the seed comes between 06:00 and 20:59, so the 120 sim-min window never reaches EA's 3 AM clean-up; seedlot also lists the lot's parks (timer rows, skipped rows by class) and wakes since the seed.",
     "steps": [
       {
         "cmd": "patches",
@@ -192789,6 +192789,72 @@
           "everyS": 5,
           "maxS": 900,
           "hollow": "lot 0x6C1100346E873E20 not FarParked within 900 s at ultra"
+        }
+      },
+      {
+        "cmd": "time",
+        "args": {},
+        "note": "daytime: wait (ultra) for 06:00-20:59 once the lot parked (run 1207 seeded at 01:42; EA's clean-up woke the lot at 03:59 and threw the seeded objects away)",
+        "until": {
+          "cmd": "time",
+          "args": {},
+          "all": [
+            {
+              "path": "hour",
+              "atLeast": 6
+            },
+            {
+              "path": "hour",
+              "atMost": 20
+            }
+          ],
+          "everyS": 5,
+          "maxS": 900
+        }
+      },
+      {
+        "cmd": "time",
+        "args": {},
+        "note": "the lot is FarParked again (EA's 3 AM clean-up may have woken it; it re-parks within minutes)",
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Ts3Fixes.Fixes.FarApplyCheck",
+            "args": [
+              "parked:6C1100346E873E20"
+            ]
+          },
+          "all": [
+            {
+              "path": "length",
+              "atLeast": 1
+            }
+          ],
+          "everyS": 5,
+          "maxS": 300,
+          "hollow": "lot 0x6C1100346E873E20 not FarParked within 900 s at ultra"
+        }
+      },
+      {
+        "cmd": "time",
+        "args": {},
+        "note": "daytime check: the seed and its 120 sim-min window stay clear of the 3 AM clean-up",
+        "until": {
+          "cmd": "time",
+          "args": {},
+          "all": [
+            {
+              "path": "hour",
+              "atLeast": 6
+            },
+            {
+              "path": "hour",
+              "atMost": 20
+            }
+          ],
+          "everyS": 5,
+          "maxS": 10,
+          "hollow": "lot 0x6C1100346E873E20 parked only outside 06:00-20:59: the seed window would reach EA's 3 AM clean-up (Lot.MagicallyCleanUp throws the seeded objects away)"
         }
       },
       {
