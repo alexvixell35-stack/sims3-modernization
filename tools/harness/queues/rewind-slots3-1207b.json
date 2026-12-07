@@ -1,0 +1,141 @@
+{
+  "note": "rewind-slots3-1207b (2026-12-07): rewind-slots3-1207 again with the picker agent that prefers a household in the world (game-copy/rewind-agent-picker2-1207) and the queue keeping a game whose menu prefix failed when the next snapshot is held. 1207 (first run): 3 snapshots (13.4-13.6 s), the bridge let slot 1 go at 4592 of 4096 MB, the rewind to BP was refused in 2 s and fell back to a world switch, which hit the second-load Play hang; the failure closed the game, so slots 2 and 3 were never rewound. [previous] rewind-slots3-1207 (2026-12-07, docs/270 §49.5 item 2; Apex #206 \"unverified: more than two slots at once, and the memory limit reached in game\"): three worlds in one process, each fresh or switched + menu prefix + snapshot (BP, SV, Riverview), then a rewind to each in the same order. With two slots the bridge already kept ~3 GB of its 4096 MB (1207b: 1799 MB contents + 1216 MB destroyed), and the tool keeps ~1.9 GB per snapshot with a 4096 MB free-memory floor, so the third snapshot should reach a limit. Read: the bridge64 \"[Rewind] The snapshot keeps\" and \"Op .. slot ..\" lines, the tool drops, and what each rewind does (rewound, refused -> world switch, or failed -> fresh). Every job PASSes on any of those paths; the point is which path and the memory numbers. Agent with the picker_play fix (game-copy/rewind-agent-picker-1207).",
+  "stopQueueOnFail": false,
+  "agentPackage": "game-copy/rewind-agent-picker2-1207/ts3agent.package",
+  "rewind": "auto",
+  "rewindMulti": true,
+  "jobs": [
+    {
+      "id": "bp-slots-1",
+      "note": "[three-slot check] BP fresh + prefix + snapshot (slot 1)",
+      "asi": "game-copy/rewind-clouded-1207/ts3native.asi",
+      "iniBase": "game-copy/rewind-clouded-1207/ts3native.ini",
+      "fixesPackage": "game-copy/rewind-clouded-1207/ts3fixes.package",
+      "pinReason": "built from work/rewind-multi-1206 8cc0ca39 (share/rewind-1206 + multi-snapshot work; has the clouded born code) into game-copy/rewind-clouded-1207: sha256 ts3native.asi d6f6d0dde4c6, ts3native.ini 41009dd1ac44, ts3fixes.package 22c3d2badce5, ts3agent.package 3ca7ad8c8edb",
+      "releaseDefaults": true,
+      "noiseCheck": false,
+      "save": "menu",
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "timeoutMin": 40,
+      "ini": {
+        "Startup.DxDiagCache": 1
+      },
+      "run": {
+        "repro": "rewind-menu-bp"
+      }
+    },
+    {
+      "id": "sv-slots-1",
+      "note": "[three-slot check] world switch to SV + prefix + snapshot (slot 2)",
+      "asi": "game-copy/rewind-clouded-1207/ts3native.asi",
+      "iniBase": "game-copy/rewind-clouded-1207/ts3native.ini",
+      "fixesPackage": "game-copy/rewind-clouded-1207/ts3fixes.package",
+      "pinReason": "built from work/rewind-multi-1206 8cc0ca39 (share/rewind-1206 + multi-snapshot work; has the clouded born code) into game-copy/rewind-clouded-1207: sha256 ts3native.asi d6f6d0dde4c6, ts3native.ini 41009dd1ac44, ts3fixes.package 22c3d2badce5, ts3agent.package 3ca7ad8c8edb",
+      "releaseDefaults": true,
+      "noiseCheck": false,
+      "save": "menu",
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "timeoutMin": 40,
+      "ini": {
+        "Startup.DxDiagCache": 1
+      },
+      "run": {
+        "repro": "rewind-menu-sv"
+      }
+    },
+    {
+      "id": "rv-slots-1",
+      "note": "[three-slot check] world switch to Riverview + prefix + snapshot (slot 3)",
+      "asi": "game-copy/rewind-clouded-1207/ts3native.asi",
+      "iniBase": "game-copy/rewind-clouded-1207/ts3native.ini",
+      "fixesPackage": "game-copy/rewind-clouded-1207/ts3fixes.package",
+      "pinReason": "built from work/rewind-multi-1206 8cc0ca39 (share/rewind-1206 + multi-snapshot work; has the clouded born code) into game-copy/rewind-clouded-1207: sha256 ts3native.asi d6f6d0dde4c6, ts3native.ini 41009dd1ac44, ts3fixes.package 22c3d2badce5, ts3agent.package 3ca7ad8c8edb",
+      "releaseDefaults": true,
+      "noiseCheck": false,
+      "save": "menu",
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "timeoutMin": 40,
+      "ini": {
+        "Startup.DxDiagCache": 1
+      },
+      "run": {
+        "repro": "rewind-menu-rv"
+      }
+    },
+    {
+      "id": "bp-slots-2",
+      "note": "[three-slot check] rewind to BP (the slot named longest ago: first to go at a limit)",
+      "asi": "game-copy/rewind-clouded-1207/ts3native.asi",
+      "iniBase": "game-copy/rewind-clouded-1207/ts3native.ini",
+      "fixesPackage": "game-copy/rewind-clouded-1207/ts3fixes.package",
+      "pinReason": "built from work/rewind-multi-1206 8cc0ca39 (share/rewind-1206 + multi-snapshot work; has the clouded born code) into game-copy/rewind-clouded-1207: sha256 ts3native.asi d6f6d0dde4c6, ts3native.ini 41009dd1ac44, ts3fixes.package 22c3d2badce5, ts3agent.package 3ca7ad8c8edb",
+      "releaseDefaults": true,
+      "noiseCheck": false,
+      "save": "menu",
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "timeoutMin": 40,
+      "ini": {
+        "Startup.DxDiagCache": 1
+      },
+      "run": {
+        "repro": "rewind-menu-bp"
+      }
+    },
+    {
+      "id": "sv-slots-2",
+      "note": "[three-slot check] rewind to SV",
+      "asi": "game-copy/rewind-clouded-1207/ts3native.asi",
+      "iniBase": "game-copy/rewind-clouded-1207/ts3native.ini",
+      "fixesPackage": "game-copy/rewind-clouded-1207/ts3fixes.package",
+      "pinReason": "built from work/rewind-multi-1206 8cc0ca39 (share/rewind-1206 + multi-snapshot work; has the clouded born code) into game-copy/rewind-clouded-1207: sha256 ts3native.asi d6f6d0dde4c6, ts3native.ini 41009dd1ac44, ts3fixes.package 22c3d2badce5, ts3agent.package 3ca7ad8c8edb",
+      "releaseDefaults": true,
+      "noiseCheck": false,
+      "save": "menu",
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "timeoutMin": 40,
+      "ini": {
+        "Startup.DxDiagCache": 1
+      },
+      "run": {
+        "repro": "rewind-menu-sv"
+      }
+    },
+    {
+      "id": "rv-slots-2",
+      "note": "[three-slot check] rewind to Riverview",
+      "asi": "game-copy/rewind-clouded-1207/ts3native.asi",
+      "iniBase": "game-copy/rewind-clouded-1207/ts3native.ini",
+      "fixesPackage": "game-copy/rewind-clouded-1207/ts3fixes.package",
+      "pinReason": "built from work/rewind-multi-1206 8cc0ca39 (share/rewind-1206 + multi-snapshot work; has the clouded born code) into game-copy/rewind-clouded-1207: sha256 ts3native.asi d6f6d0dde4c6, ts3native.ini 41009dd1ac44, ts3fixes.package 22c3d2badce5, ts3agent.package 3ca7ad8c8edb",
+      "releaseDefaults": true,
+      "noiseCheck": false,
+      "save": "menu",
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "timeoutMin": 40,
+      "ini": {
+        "Startup.DxDiagCache": 1
+      },
+      "run": {
+        "repro": "rewind-menu-rv"
+      }
+    }
+  ]
+}

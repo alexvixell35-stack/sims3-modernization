@@ -4671,7 +4671,11 @@ for (const [n, j] of jobs.entries()) {
     log(`${j.id}: rewind: handles the game closed since the snapshot (disk files are not held, held = kept open by the tool): ${row.rwClosed}`);
   } catch (e) { log(`${j.id}: rewind: closed-handle list failed (${(e as Error).message})`); }
   // docs/270 §30: a rewind group keeps the game for its next job whatever the verdict (the rewind puts it back), not after a crash or hang
-  let rwKeep = (MULTI ? !!sess : !!sess?.rw) && !rwOff && rwGroups.has(j) && (rwGroups.get(j) === rwGroups.get(next) || flakeMay) && !row.crashed && !row.timedOut && !row.error && !row.retriedAs && !row.knownCause && !stopWhy; // retried/VOID rows: error cleared, the game hung
+  // docs/270 §49.5 (rewind-slots3-1207): a failed menu prefix (Play stuck) while the tool holds the next job's snapshot keeps the game
+  // too: the rewind replaces the stuck state, and closing would lose every held slot. A refused or failed rewind falls back as before.
+  const prefixFailHeld = MULTI && !!sess && /: exit [1-9]/.test(row.prefix ?? '') && !!next && sess.held.has(rwKey(next));
+  let rwKeep = (MULTI ? !!sess : !!sess?.rw) && !rwOff && rwGroups.has(j) && (rwGroups.get(j) === rwGroups.get(next) || flakeMay) && !row.crashed && !row.timedOut && (!row.error || prefixFailHeld) && !row.retriedAs && !row.knownCause && !stopWhy; // retried/VOID rows: error cleared, the game hung
+  if (prefixFailHeld && rwKeep) log(`${j.id}: menu prefix failed; the game stays for ${next.id}: its rewind replaces the stuck state`);
   if (!rwKeep) await rwDrop();
   const takeOver = () => !!sess?.reuse && !reuseBlock(j) && !row.crashed && !row.knownCause && !stopWhy && canTakeOver(sess.key, next);
   let mayKeep = rwKeep || takeOver();
