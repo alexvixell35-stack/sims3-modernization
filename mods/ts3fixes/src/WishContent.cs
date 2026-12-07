@@ -501,6 +501,23 @@ namespace Ts3Fixes
                     sample = "node " + n.PrimitiveId + " for " + s.Name + " -> " + other.FullName + " (liking " + liking + ", min " + sWcRelMin.GetValue(n) + "): score " + score;
                     break;
                 }
+            // no real candidate (another installed mod may turn these lists to null at load, so none is left to score): a
+            // test node of our own, no relationship types and liking range -100..100, scored the same way; it is taken back
+            // out of the replaced and seen lists and its counter, so the census numbers stay the game's
+            if (sample == "no sample" && other != null && liking > -100f)
+            {
+                DreamNodeInstance.ConstructorData d = new DreamNodeInstance.ConstructorData();
+                d.traits = new List<DreamNodeInstance.TraitInfo>(); d.skills = new List<Sims3.Gameplay.Skills.SkillNames>(); d.careers = new List<Sims3.Gameplay.Careers.OccupationNames>();
+                d.moodFlavors = new List<Sims3.Gameplay.ActorSystems.MoodFlavor>(); d.relationships = new List<Sims3.UI.Controller.LongTermRelationshipTypes>();
+                d.relationshipWeight = 1f; d.minRelationship = -100; d.maxRelationship = 100;
+                DreamNodeInstance t = new DreamNodeInstance(d, false);
+                int nb = sWcNulled.Count;
+                float score = t.RelationshipScore(s.SimDescription, other);
+                if (sWcNulled.Count > nb && ReferenceEquals(sWcNulled[sWcNulled.Count - 1].Key, t)) { sWcNulled.RemoveAt(sWcNulled.Count - 1); PatchCounters()[5521]--; }
+                sWcSeenEmpty.Remove(t);
+                fixedNow = score > 0f;
+                sample = "test node (no relationship types, liking -100..100) for " + s.Name + " -> " + other.FullName + " (liking " + liking + "): score " + score;
+            }
             return B582Line("wishlikingempty", on, "liking scored (" + empty + " of " + withLiking + " liking wishes have an empty list, "
                 + emptyExcl + " of them never offered while it scores 0; " + ours + " read as any now; replaced " + sWcNulled.Count + ", "
                 + nulledInTrees + " of them reached from sDreamTrees; seen empty while off " + sWcSeenEmpty.Count + ", " + seenInTrees

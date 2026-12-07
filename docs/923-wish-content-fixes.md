@@ -26,7 +26,7 @@ our reading, not yet checked in game. Line numbers are those of an ILSpy export 
   object is kept and put back when the switch goes off. Lists that name types are never touched.
 - **Check:** `Ts3Fixes.Fixes.WishLikingEmptyCheck run` walks every wish tree, counts the liking wishes with an empty list and
   those of them with the exclusion, and scores one for the selected Sim and the Sim it likes most (off: 0 = BROKEN, on: the
-  liking score = FIXED). Control: every list the switch replaced was empty.
+  liking score = FIXED). Control: every list the switch replaced was empty. When no real list is left to score (another installed mod can turn these lists to null at load: in `wishcontent-1207` the switch nulled 552 lists in its first 2 s on, and the two reruns found none on or off), the check scores a test node of its own instead (no relationship types, liking range -100..100, built with EA's constructor; taken back out of the replaced and seen lists and of counter 5521).
 
 ## §2 `wishfortunebranch`: the Fortune Teller lifetime wishes (5524-5525)
 
