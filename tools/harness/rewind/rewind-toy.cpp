@@ -10,6 +10,7 @@
 #include <mmsystem.h>
 #include <evntprov.h>
 #include <immintrin.h>
+#include <intrin.h>
 #include <stdio.h>
 #include <string.h>
 #include "rewind-toy.h"
@@ -124,6 +125,8 @@ static DWORD WINAPI regCheck(void*) {  // C_REGCHK
     }
   }
 }
+static __declspec(noinline) void nap() { s.napRet = (uint32_t)(uintptr_t)_ReturnAddress(); Sleep(50); }
+static DWORD WINAPI napper(void*) { for (ULONGLONG end = GetTickCount64() + s.napMs; GetTickCount64() < end;) nap(); return 0; }
 static DWORD WINAPI sleeper(void*) {
   while (!s.t3exit) { Sleep(50); s.sleeps = s.sleeps + 1; while (s.sleeperSpin) s.spinCount = s.spinCount + 1; }
   return 0;
@@ -413,6 +416,7 @@ static void run(unsigned c) {
       if (VirtualAlloc(hl, c == C_HOLE_GUARD2 ? 512 << 10 : 1 << 20, MEM_RESERVE, PAGE_READWRITE) != hl || !VirtualAlloc(hl, 4096, MEM_COMMIT, PAGE_READWRITE | PAGE_GUARD)) { s.bad |= B_SETUP; s.hole = 0; }
       break;
     }
+    case C_NAPPER: s.napRet = 0; CloseHandle(CreateThread(nullptr, 0, napper, nullptr, 0, nullptr)); while (!s.napRet) Sleep(5); break;
     case C_REGCHK: s.regFlag = 1; CreateThread(nullptr, 0, regCheck, nullptr, 0, nullptr); Sleep(50); break;
     case C_REGCHK_SLEEP: s.regFlag = 0; Sleep(120); break;
     case C_HOLE_THREAD: {

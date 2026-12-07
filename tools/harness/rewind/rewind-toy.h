@@ -52,6 +52,7 @@ enum ToyCmd : uint32_t {
   C_REGCHK,                // a thread that holds known values in eax..edi and checks them: spinning (regFlag 1) or around a Sleep;
                            // esi counts each pass and is mirrored in regEsi, so a live esi kept over the snapshot's shows
   C_REGCHK_SLEEP,          // regFlag 0: it calls Sleep(sleepMs2 or 50) from its asm and checks ebx, esi, edi after each
+  C_NAPPER,                // a thread that naps through nap() for napMs, then ends; napRet = nap()'s return address (steady's short-lived)
   C_HOLE_RWX,              // free it and reserve it again at the same base and size as PAGE_EXECUTE_READWRITE, same first page
   C_HOLE_WW,               // as C_HOLE, 1 MB with write watch
   C_HOLE_GUARD,            // free it, reserve the same place without write watch, first page committed as a guard page (a stack's)
@@ -84,6 +85,7 @@ struct ToyState {
   uint32_t hGameW, gameWordW;  // C_GAME_HOLDW / C_GAME_WRITEW
   uint32_t hole, holeTaken, holeStackMB;  // C_HOLE: a 64 MB reservation, first page signed; C_HOLE_THREAD: freed, then a thread
   volatile uint32_t regFlag, regRuns, regBad, badEsi, sleepMs2, regEsi;  // C_REGCHK: regBad 1 when a register came back wrong
+  volatile uint32_t napRet, napMs;  // C_NAPPER
                                           // with a holeStackMB (host writes it) stack; holeTaken 1 if that stack starts there
 };
 #pragma pack(pop)

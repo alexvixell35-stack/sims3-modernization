@@ -226,7 +226,7 @@ export function rewindSession(pid: number, io: Io, dep = { serve, settleMs: 1000
     const g = await s.cmd(`gone ${GONE_S}`, GONE_S + 30);
     io.log(`rewind: probe agent out (${!d?.detached ? `detach: ${d?.error ?? 'no answer'}` : g.code ? g.why.join('; ') : `unloaded after ${((g.stats?.goneMs ?? 0) / 1000).toFixed(1)} s`})`);
     const sd = c === 'snapshot' && !g.code ? await s.cmd(`steady ${STEADY_S} ${STEADY_WINDOW_S}`, STEADY_S + 30) : null;
-    if (sd) io.log(`rewind: thread set ${sd.code ? `not steady: ${sd.why.join('; ')}` : `steady after ${((sd.stats?.steadyMs ?? 0) / 1000).toFixed(1)} s (${sd.stats?.threads ?? '?'} threads)`}`);
+    if (sd) io.log(`rewind: thread set ${sd.code ? `not steady: ${sd.why.join('; ')}` : `steady after ${((sd.stats?.steadyMs ?? 0) / 1000).toFixed(1)} s (${sd.stats?.threads ?? '?'} threads)${sd.notes?.length ? `; ${sd.notes.join('; ')}` : ''}`}`);
     const stop = g.code ? g : sd?.code ? sd : null;
     if (stop) await s.cmd('plan', 300);
     // a rewind may change world and household: the mode watcher (queue.ts, game-alive.ts modeExit) counts it as requested

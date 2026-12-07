@@ -2886,14 +2886,34 @@ static Result settle(Sess& S, unsigned secs, const std::string& mod, bool busy =
 // waited out here instead: no thread may start or end for window s in a row, at most secs. Without a freeze, by thread id and
 // creation time (a reused id is another thread). Refused (code 2, nothing changed) when the set never holds still, naming the
 // threads that came or went with their start site, so the log says which worker to classify.
+// Threads that end on their own long after they start (full queue runs 12 and 17, 12-07: TS3W's movie decode thread, alive at
+// snapshot b, ended in the 90 s before the rewind to a, so the rewind to b was refused for good, §32). Known by a return
+// address in the top 4 pages of the 32-bit stack: the thread procedure's frames. steady waits for them to end.
+struct ShortLived { std::string mod; DWORD off; std::string what; };
+static std::vector<ShortLived> shortLived = {{"ts3w.exe", 0xb19588, "TS3W movie decode thread, ends with its movie"}};
+static std::string shortLivedOf(Sess& S, HANDLE th, const std::vector<View>& views) {
+  struct { LONG status; PVOID teb; ULONG_PTR pid, tid, affinity; LONG prio, basePrio; } tbi{};
+  if (NtQueryInformationThread_(th, 0, &tbi, sizeof tbi, nullptr) < 0 || !tbi.teb) return "";
+  DWORD top = rd<DWORD>(S.p, (ULONG64)tbi.teb + 0x2000 + 4);  // TEB32 StackBase
+  std::vector<std::pair<DWORD, const ShortLived*>> want;
+  for (auto& k : shortLived)
+    for (auto& v : views) if (v.type == MEM_IMAGE && baseName(v.file) == k.mod) { want.push_back({(DWORD)v.base + k.off, &k}); break; }
+  DWORD page[1024];
+  for (DWORD n = 1; n <= 4 && top > n * 4096; ++n) {
+    if (!ReadProcessMemory(S.p, (void*)(ULONG_PTR)(top - n * 4096), page, sizeof page, nullptr)) break;
+    for (DWORD d : page) for (auto& [a, k] : want) if (d == a) return k->what;
+  }
+  return "";
+}
 static Result steady(Sess& S, unsigned secs, unsigned window) {
   Result r; r.op = "steady";
   ULONGLONG t0 = GetTickCount64(), quiet = t0;
   std::map<std::pair<DWORD, ULONGLONG>, std::string> was;
-  std::string churn;
+  std::string churn, brief;
   for (bool first = true;; first = false) {
     auto views = viewsOf(S.p, regions(S.p));
     std::map<std::pair<DWORD, ULONGLONG>, std::string> now;
+    brief.clear();
     for (HANDLE th : threadHandles(S.p)) {
       FILETIME c{}, e{}, k{}, u{}; ULONG64 st = 0;
       if (WaitForSingleObject(th, 0) == WAIT_TIMEOUT && GetThreadTimes(th, &c, &e, &k, &u)) {
@@ -2901,6 +2921,8 @@ static Result steady(Sess& S, unsigned secs, unsigned window) {
         const View* v = viewAt(views, (DWORD)st);
         now[{GetThreadId(th), ((ULONGLONG)c.dwHighDateTime << 32) | c.dwLowDateTime}] =
           v && v->type == MEM_IMAGE ? fmt("%s+%lx", baseName(v->file).c_str(), (unsigned long)((DWORD)st - v->base)) : fmt("%08lx", (DWORD)st);
+        std::string w = shortLivedOf(S, th, views);
+        if (!w.empty()) brief += fmt(" %lu (%s);", GetThreadId(th), w.c_str());
       }
       CloseHandle(th);
     }
@@ -2911,8 +2933,11 @@ static Result steady(Sess& S, unsigned secs, unsigned window) {
       if (!d.empty()) { quiet = GetTickCount64(); churn = d; }
     }
     was.swap(now);
-    if (GetTickCount64() - quiet >= window * 1000ull) break;
-    if (GetTickCount64() - t0 >= secs * 1000ull) { r.refuse(fmt("thread set not steady for %u s within %u s; last change:%s", window, secs, churn.c_str())); break; }
+    bool still = GetTickCount64() - quiet >= window * 1000ull, out = GetTickCount64() - t0 >= secs * 1000ull;
+    if (still && brief.empty()) break;
+    // only short-lived threads left at the limit: the snapshot goes ahead (a rewind before they end works), with a note
+    if (still && out) { r.notes.push_back(fmt("steady: short-lived thread still alive after %u s:%s a rewind to this snapshot is refused once it ends", secs, brief.c_str())); r.add("shortLived", 1); break; }
+    if (out) { r.refuse(fmt("thread set not steady for %u s within %u s; last change:%s", window, secs, churn.c_str())); break; }
     Sleep(250);
   }
   r.add("steadyMs", (double)(GetTickCount64() - t0)); r.add("threads", (double)was.size());

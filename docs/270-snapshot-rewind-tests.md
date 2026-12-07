@@ -2593,6 +2593,19 @@ How it differs from the plan above [verified, source]:
   from a Sleep still comes back whole (negative control, late 1, regBad 0). The game's lost esi stays unexplained.
 - **Full queue, run 16 (01:55 UTC 12-07): both jobs PASS** (13.2 and 13.6 min). Since the late fix: 5 full queues, no
   crash, 3 full passes, 2 refusals (code 2, game untouched).
+- **Full queue, run 17 (02:22 UTC 12-07):** one-world rewind b refused again as in run 12: `thread 10116 (start
+  msvcr80.dll+29e1) exited after the snapshot, called from sims3settingssetter.asi+4c68c, ts3w.exe+e27a9, ts3w.exe+b19588`.
+  The frames: S3SS's WaitForSingleObject hook, `Semaphore_Wait 0x4E2760`, and `0xF19588` among the VideoManager functions
+  next to `str_RwmoviePlaybackRequestObject 0xF19440` (ts3w-1.67 symbol CSV): TS3W's movie decode thread, which ends with its
+  movie. Every refused round of the job has 6 threads more at b than at a and only 5 kept by the rewind to a (the Apex
+  workers); in the rounds where the sixth lived until the rewind to a (kept 6), the rewind to b passed. So it ended in the
+  90 s of play between b and the rewind to a, with no rewind involved, and nothing can bring it back (§32): the refusal is
+  right. Fixed on the snapshot side: `steady` also waits while a thread with a known short-lived return address in the top
+  4 pages of its 32-bit stack is alive (list `shortLived`: `ts3w.exe+b19588`). At the limit (60 s) with only such threads left,
+  the snapshot goes ahead with a note (a rewind before the movie ends still works), stat `shortLived`. Toy: `C_NAPPER`, a
+  thread found by `nap()`'s return address: waited out in 3.6 s, and a longer one gets the note; with the address never
+  matched (negative control) steady returns after 1 s. Open: whether the movie runs on while the game is paused for the
+  snapshot; if not, steady waits the full 60 s and notes it.
 - **Run 4 (14:35 UTC, CRASH, tool):** with kept threads, snapshots a and b passed (14.1 s, 13.3 s). The rewind to a applied, and the
   probe's re-attach crashed the game: AV in `ntdll!RtlpFreeHeap` < `RtlFreeHeap` < `LdrpHandleTlsData` < `LdrpDoPostSnapWork` <
   `LdrLoadDll`, on the thread that loads the probe agent (cdb, Apex crash dump). A DLL of that load (the agent or one it needs:
