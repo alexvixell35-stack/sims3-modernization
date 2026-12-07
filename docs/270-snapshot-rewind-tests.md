@@ -2736,6 +2736,24 @@ Queue `rewind-paired-1207`: bp-aa (6 copies) and bp-gohere (8 copies, ABBA on `g
 Not done: arms that need a new load (ini, asi) cannot pair this way. A rewind keeps the loaded modules. Their A/B stays on
 separate loads (`-off-N` / `-on-N` jobs as before).
 
+## 51. Flake triage by rewind (2026-12-07, branch `work/harness-1207`; game check queued)
+
+A FAIL that does not come back costs a whole rerun today, and often a second one to decide. With a snapshot of the job's own
+start, the rerun is a 4 s rewind plus the window, from the same state. This is a retry-on-fail like a build system's flaky-test
+attempts, with the start state held equal.
+
+- Queue key `rewindRetry: true` (default off). Every rewind-eligible job gets a group and a snapshot, even when no later job
+  shares its start (`rewindGroups` / `rewindRuns` `singles`). Its window runs rewind-safe (`--rewind-next`), and it gets the
+  rewind ini as group jobs do.
+- A FAIL row (no crash, hang, error, VOID, deadlock retry or stop) queues `<id>-flake` next. It rewinds to the job's snapshot
+  and runs the same job. Its row says `flake: flaky` (it passed) or `flake: reproduces`; the first row keeps its FAIL and names
+  the rerun (`flakeRetry`).
+- Not for crashes or hangs: their game process is gone or untrusted, and the existing relaunch rules (known causes, deadlock
+  retry) stay.
+
+Queue `rewind-retry-1207`: a job that FAILs on purpose (logForbid names a start-up line every build writes). Expected:
+`bp-retry-fail` FAIL, `bp-retry-fail-flake` start `rewind (...)`, `flake: reproduces`.
+
 ## Spike on the toy process, first version (2026-11-15, history)
 
 The first version (commit 87baa5e7) suspended the threads, copied writable memory and the region map, and on rewind restored

@@ -91,14 +91,15 @@ export function stepRange(v: string | undefined, n: number): [number, number] {
   return [a, b];
 }
 
-// group number per job for runs of >= 2 consecutive jobs that may rewind and share the start key; others are not in the map
-export function rewindGroups<J>(jobs: J[], on: (j: J) => boolean, block: (j: J) => string, key: (j: J) => string): Map<J, number> {
+// group number per job for runs of >= 2 consecutive jobs that may rewind and share the start key; others are not in the map.
+// singles (queue key rewindRetry, docs/270 §51): one eligible job is a group too (its snapshot is for a rerun after a FAIL)
+export function rewindGroups<J>(jobs: J[], on: (j: J) => boolean, block: (j: J) => string, key: (j: J) => string, singles = false): Map<J, number> {
   const out = new Map<J, number>();
   let g = 0;
   for (let i = 0; i < jobs.length;) {
     let e = i + 1;
     if (on(jobs[i]) && !block(jobs[i])) { const k = key(jobs[i]); while (e < jobs.length && on(jobs[e]) && !block(jobs[e]) && key(jobs[e]) === k) e++; }
-    if (e - i >= 2) { g++; for (let x = i; x < e; x++) out.set(jobs[x], g); }
+    if (e - i >= 2 || singles && on(jobs[i]) && !block(jobs[i])) { g++; for (let x = i; x < e; x++) out.set(jobs[x], g); }
     i = e;
   }
   return out;
@@ -108,14 +109,14 @@ export function rewindGroups<J>(jobs: J[], on: (j: J) => boolean, block: (j: J) 
 // the start key without save and menu prefix). One game process runs it: the tool holds one snapshot per start key, a later job
 // of a key rewinds to it, a key not held loads its world in this process (cycle.ts --switch). A stretch where no key comes
 // again saves nothing and is no run (fresh starts as without the key).
-export function rewindRuns<J>(jobs: J[], on: (j: J) => boolean, block: (j: J) => string, key: (j: J) => string, proc: (j: J) => string): Map<J, number> {
+export function rewindRuns<J>(jobs: J[], on: (j: J) => boolean, block: (j: J) => string, key: (j: J) => string, proc: (j: J) => string, singles = false): Map<J, number> {
   const out = new Map<J, number>();
   let g = 0;
   for (let i = 0; i < jobs.length;) {
     let e = i + 1;
     if (on(jobs[i]) && !block(jobs[i])) { const p = proc(jobs[i]); while (e < jobs.length && on(jobs[e]) && !block(jobs[e]) && proc(jobs[e]) === p) e++; }
     const ks = jobs.slice(i, e).map(key);
-    if (new Set(ks).size < ks.length) { g++; for (let x = i; x < e; x++) out.set(jobs[x], g); }
+    if (new Set(ks).size < ks.length || singles && on(jobs[i]) && !block(jobs[i])) { g++; for (let x = i; x < e; x++) out.set(jobs[x], g); }
     i = e;
   }
   return out;
@@ -304,6 +305,9 @@ async function selfCheck() {
   assert.equal(switchFrom([lw, dlg, pp], 3), 0, 'start-picker form: nothing before the load');
   assert.equal(switchFrom([dlg, lw, pp], 0), 0, 'no prefix: nothing skipped');
   assert.equal(rewindGroups([J('a', 'A')], () => true, () => '', j => j.k).size, 0, 'one job: nothing to share');
+  assert.equal(rewindGroups([J('a', 'A')], () => true, () => '', j => j.k, true).size, 1, 'rewindRetry: one job is a group (snapshot for the rerun)');
+  assert.equal(rewindGroups([J('a', 'A')], () => true, () => 'blocked', j => j.k, true).size, 0, 'rewindRetry: a blocked job stays out');
+  assert.deepEqual([...rewindRuns([J('a', 'A'), J('b', 'B')], () => true, () => '', j => j.k, () => 'p', true).values()], [1, 1], 'rewindRetry: a run without a repeated key');
   // rewindGroupBySave: the re-baseline block form (bp/ip/sv alternate) groups per save; barriers stay and are never crossed
   const bar = (j: any) => rewindBlock(j) || (j.stopQueueOnFail ? 'stopQueueOnFail' : '') || (/smoke/i.test(j.id) ? 'smoke job' : '');
   const rb = ['bp-1', 'ip-1', 'sv-1', 'ip-2', 'bp-2', 'ip-3', 'sv-2', 'ip-4'].map(id => J(id, id.split('-')[0]));
