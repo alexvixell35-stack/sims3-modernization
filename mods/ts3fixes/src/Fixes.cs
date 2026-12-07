@@ -136,7 +136,6 @@ namespace Ts3Fixes
             ApplyEventCost();  // docs/545 §5 diagnostics, switch eventcost off
             ApplyWishListenerFixes();
             ApplyWishWeightScale();   // docs/924 §5.1 (WishEngine.cs)
-            ApplyWishDroppedPick();   // docs/924 M2 dropped picks (WishEngine.cs), wishretirehh
             ApplyBuyCellRecycle();
             ApplyMoodPending();
             ApplyJoyrideCostume();  // docs/546 §4, on

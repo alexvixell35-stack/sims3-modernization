@@ -36,11 +36,6 @@ static class WishEngineTest
         Check(WishEngineCore.LeftPanel(true, false, false, false, false, 0, false) == WishEngineCore.NotLeft, "no longer active: nothing to do");
         Check(WishEngineCore.LeftPanel(true, true, true, false, false, 0, false) == WishEngineCore.NotLeft, "still offered: not touched");
         Check(WishEngineCore.LeftPanel(false, false, true, false, false, 0, false) == WishEngineCore.NotLeft, "hidden node: not a wish");
-        Check(WishEngineCore.DroppedPick(false, false, false, 0), "dropped pick, no children: retire");
-        Check(!WishEngineCore.DroppedPick(true, false, false, 0), "the selected wish: keep");
-        Check(!WishEngineCore.DroppedPick(false, true, false, 0), "still scored: EA's own cleanup handles it");
-        Check(!WishEngineCore.DroppedPick(false, false, true, 0), "null_dream: never active");
-        Check(!WishEngineCore.DroppedPick(false, false, false, 2), "has children: a chain, keep");
 
         Console.WriteLine("wishengine selftest: " + (sRun - sFail) + "/" + sRun + " passed");
         return sFail == 0 ? 0 : 1;
