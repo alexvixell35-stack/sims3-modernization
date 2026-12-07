@@ -2628,6 +2628,8 @@ How it differs from the plan above [verified, source]:
   running only after 3 tries in a row running and none in a wait, so a busy thread goes as before and one that also waits is
   taken in its wait (stat `freezeSoftTries`). Toy `C_BLINK` (runs ~20 ms, sleeps ~20 ms): in its wait at 4 of 4 snapshots;
   with the rule off (negative control) at 2 of 4.
+- **Full queue, run 24 (05:16 UTC 12-07, soft rule in): both jobs PASS** (13.2 and 13.6 min). One-world snapshots: 3 tries
+  (2 soft) and 21 tries (16 soft: the half-limit reached, one thread then taken running).
 - **Run 4 (14:35 UTC, CRASH, tool):** with kept threads, snapshots a and b passed (14.1 s, 13.3 s). The rewind to a applied, and the
   probe's re-attach crashed the game: AV in `ntdll!RtlpFreeHeap` < `RtlFreeHeap` < `LdrpHandleTlsData` < `LdrpDoPostSnapWork` <
   `LdrLoadDll`, on the thread that loads the probe agent (cdb, Apex crash dump). A DLL of that load (the agent or one it needs:
