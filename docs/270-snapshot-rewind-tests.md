@@ -2794,7 +2794,8 @@ Paired result (arm-ms.ts `--paired`, 4 pairs, same snapshot and seed per pair): 
 [-9.2, +8.2] ms/s (-6.4% .. +5.7%), sign test p 0.625, pair sd 5.5 ms/s; per pair +7.1, -2.9, -5.7, -0.6. The pooled
 summary of the same 16 rows: off 139.3, on 140.7 ms/s (+1.0%).
 
-- The +13.5% that the 11-23 in-load A/B measured for this switch does not come back: the paired interval excludes it
+- The +13.5% cost that the 11-23 in-load A/B measured for this switch (`correct-bundle-m1123b` bp-gohere-ab, 1 off and 1 on
+  window of 10 min: 149.1 against 169.3 ms/s) does not come back: the paired interval excludes it
   [verified for this run]. Either that number was the pooled design's noise or it needs conditions this window lacks
   (an unseen-Sim load the 4-min Bridgeport window does not build); this run cannot tell which.
 - The design worked as meant: one snapshot, a 6 s start per window, and a pair sd of 5.5 ms/s (about 4%) on a noisy
