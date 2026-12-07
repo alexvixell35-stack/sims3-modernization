@@ -3848,7 +3848,7 @@ async function rwSnapshot(j: Job, row: any, logFile: string, deadline: number) {
   rwJob = j.id;
   // shortcut: later (the settle ping-loop budget) is the first snapshot's count in a rewindMulti run; per snapshot if it matters
   const rw = sess!.rw ?? rewindSession(pidOf(GAME_EXE), { agent, get, log: m => log(`${rwJob}: ${m}`), settleS: kept ? 0 : SETTLE_S, settleBusy: kept,
-    later: rwLater(j).length, ...(MULTI ? { flags: ['--min-avail-mb', String(MIN_AVAIL_MB)] } : {}) });
+    later: rwLater(j).length, ...(MULTI ? { flags: ['--min-avail-mb', String(MIN_AVAIL_MB), '--game-folder'] } : {}) }); // a world load empties EA's CurrentGame.sims3: each snapshot keeps it (§49.2)
   const id = MULTI ? `s${++rwIds}` : undefined, op = await rw.snapshot(id);
   row.snapshot = op.code === 0 ? `taken (${op.ms} ms)` : `${op.code === 2 ? 'refused' : 'failed'}: ${op.why.join('; ').slice(0, 200)}`;
   log(`${j.id}: rewind snapshot ${row.snapshot}`);

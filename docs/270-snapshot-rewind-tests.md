@@ -2428,7 +2428,7 @@ Queue key `rewindMulti: true` (default off; needs a slot bridge pair, Apex patch
   the run has the same key. A job whose key is held rewinds to it; any other job loads its world in this process
   (`cycle.ts --switch`: main menu, EA's settle, then `load_save`, or for a save "menu" job its clearUserDirs and menu prefix).
   `row.start` = `world switch (N ms)`. A refused rewind switches as well; a failed one closes the game and loads fresh.
-- **Memory:** the tool runs with `--min-avail-mb 4096` and drops the least recently used snapshot first; a rewind to a dropped
+- **Memory:** the tool runs with `--min-avail-mb 4096 --game-folder` (each snapshot keeps EA's CurrentGame.sims3, §49.2) and drops the least recently used snapshot first; a rewind to a dropped
   id is refused and the job switches. The bridge's own limit (`rewindMaxKeptMB`) gives a slot up on its side; the tool then
   refuses at the bridge op, before the game process changes (§49.6).
 - **Kept per snapshot:** switch values after its load (the post-rewind check), the ts3native.log offset (each job's log copy =
