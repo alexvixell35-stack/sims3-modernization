@@ -2,7 +2,7 @@
 
 2026-12-07. Sources: the test rig's run logs of the last 14 days (ts3native crash-forensics lines, autotest `RESULT:` lines),
 Ghidra on a copy of the Steam 1.67 exe, objdump of the same copy. Marks: **[verified]** = read in a log, the disassembly or
-a decompile; **[inferred]** = reasoning. Built from code, not yet run in game (native: CI MSVC build).
+a decompile; **[inferred]** = reasoning. CI-built; safety soak s2490 passed, effect not yet proven (§4).
 
 ## 1. Counting
 
@@ -65,7 +65,14 @@ destroyed with the argument, heap and slotless managers skipped, stack balanced,
 
 ## 4. Proof status and next
 
-- Both: built from code, native (CI MSVC builds it), not run in game.
+- Both: CI MSVC build (run 47727973825, PR #1008). Safety soak **s2490** (2026-12-07, Bridgeport, 17.7 min wall, Apex Bin
+  pair, `IcNullGuard=1`, `DrainDestroyGuard=1`, `[UnseenAnim] Mode=1 Every=4 CapPasses=4`): **safe**. Both install lines
+  present (`OK   ea fix: DrainDestroyGuard (docs/540 §3): 2 of 2 ...`, `OK   ea fix: IcNullGuard (docs/540 §2) ...`), no
+  crash, game quit normally, 0 guard hits (no `IcNullGuard #` / `DrainDestroyGuard #` line), 0 script exceptions (the one
+  new file is NRaas ErrorTrap's load correction log: 4 destroyed doors found). Two first-chance ntdll AVs on the sim thread
+  (handled; the same shape is in 3 of 60 logs from 12-05/06 without the guards). The harness verdict read FAIL only because
+  its `must` patterns are not matched against ts3native-full.log; the lines are there. The far-lot visit did not queue
+  (`Def_TestFailed`), so there was no lot change. Neither crash fired, so the guards' effect is not proven yet.
 - Game proof plan: IcNullGuard: rerun the m1124d H2Ic A/B phase (Sunset Valley, s703/s800 switch set) with the guard on;
   must line `IcNullGuard #` with the IC name, no `eip 0` crash. DrainDestroyGuard: Bridgeport `[UnseenAnim] Mode=1` soak; must
   no main-thread crash at `0x59386B`; skip lines show how often.
