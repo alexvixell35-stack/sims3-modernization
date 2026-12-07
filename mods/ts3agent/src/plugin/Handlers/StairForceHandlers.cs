@@ -36,7 +36,7 @@ namespace Ts3Agent
     //       walk: the step itself sends the Sim (Go Here) to 1.5 m past the flight's end farther from it; waits until the Sim is on
     //       the flight (within 0.8 m of the run, between its end heights) and then destroys it or takes it out of the world
     //       (stairreset). {op: "result"} then shows where the Sim ended 10 s later and whether it still stands on that run.
-    //   {op: "door_trial", near, sims, pattern?: "updown" | "oneway", ...}   docs/712 doorstop: stair_trial legs through the door nearest
+    //   {op: "door_trial", near, sims, pattern?: "updown" | "oneway", ...}   docs/737 doorstop: stair_trial legs through the door nearest
     //       `near` (see SfDoorTrial).
     //   {op: "trial", sims: [...], pattern: "updown" | "downdown" | "upup", target?: "ref" | "last", trials?: 4, timeout_min?: 4}
     //       stair_trial with legs made from the flight's ends (1.5 m beyond each lane end on its own level): updown splits the Sims
@@ -647,7 +647,7 @@ namespace Ts3Agent
         }
 
         // {op: "door_trial", near: [x,y,z], front?: false (true: that lot's front door), sims: [...], pattern?: "updown" | "oneway", trials?: 4, timeout_min?: 4, out?: 1.8, label?}
-        // (docs/712 doorstop): the door nearest `near` (any lot); legs from its routing slots (front / back lane slot centres,
+        // (docs/737 doorstop): the door nearest `near` (any lot); legs from its routing slots (front / back lane slot centres,
         // `out` metres beyond each on the outward normal): updown sends every other Sim the other way (a crowd at both lane
         // starts), oneway sends all front to back. Runs as stair_trial (read with stair_trial {result: true}); landings = the
         // two lane-slot centres.
