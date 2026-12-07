@@ -1,0 +1,97 @@
+{
+  "note": "docs/270 §49.4 rewindMulti menu-prefix check on two harness-only menu repros (rewind-menu-sv, rewind-menu-bp; 2026-12-07). The clouded queues (rewind-clouded-multi-1207 to 1207e) used clouded-born-sv/bp as the payload; those fail on their own on this build (1207e: hold left 0), so the rewind path was never reached. Same order: SV fresh + prefix + snapshot, BP world switch + prefix + snapshot, then a rewind to each. Bin copy BinRewindSlots.",
+  "stopQueueOnFail": false,
+  "agentPackage": "game-copy/rewind-clouded-1207/ts3agent.package",
+  "rewind": "auto",
+  "rewindMulti": true,
+  "jobs": [
+    {
+      "id": "sv-menu-multi-1",
+      "note": "[rewindMulti menu prefix check, docs/270 §49.4] fresh + prefix + snapshot",
+      "asi": "game-copy/rewind-clouded-1207/ts3native.asi",
+      "iniBase": "game-copy/rewind-clouded-1207/ts3native.ini",
+      "fixesPackage": "game-copy/rewind-clouded-1207/ts3fixes.package",
+      "pinReason": "built from work/rewind-multi-1206 8cc0ca39 (share/rewind-1206 + multi-snapshot work; has the clouded born code) into game-copy/rewind-clouded-1207: sha256 ts3native.asi 3ca7ad8c8edb, ts3native.ini 22c3d2badce5, ts3fixes.package d6f6d0dde4c6, ts3agent.package 41009dd1ac44",
+      "releaseDefaults": true,
+      "noiseCheck": false,
+      "save": "menu",
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "timeoutMin": 40,
+      "ini": {
+        "Startup.DxDiagCache": 1
+      },
+      "run": {
+        "repro": "rewind-menu-sv"
+      }
+    },
+    {
+      "id": "bp-menu-multi-1",
+      "note": "[rewindMulti menu prefix check, docs/270 §49.4] world switch + prefix + snapshot",
+      "asi": "game-copy/rewind-clouded-1207/ts3native.asi",
+      "iniBase": "game-copy/rewind-clouded-1207/ts3native.ini",
+      "fixesPackage": "game-copy/rewind-clouded-1207/ts3fixes.package",
+      "pinReason": "built from work/rewind-multi-1206 8cc0ca39 (share/rewind-1206 + multi-snapshot work; has the clouded born code) into game-copy/rewind-clouded-1207: sha256 ts3native.asi 3ca7ad8c8edb, ts3native.ini 22c3d2badce5, ts3fixes.package d6f6d0dde4c6, ts3agent.package 41009dd1ac44",
+      "releaseDefaults": true,
+      "noiseCheck": false,
+      "save": "menu",
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "timeoutMin": 40,
+      "ini": {
+        "Startup.DxDiagCache": 1
+      },
+      "run": {
+        "repro": "rewind-menu-bp"
+      }
+    },
+    {
+      "id": "sv-menu-multi-2",
+      "note": "[rewindMulti menu prefix check, docs/270 §49.4] rewind",
+      "asi": "game-copy/rewind-clouded-1207/ts3native.asi",
+      "iniBase": "game-copy/rewind-clouded-1207/ts3native.ini",
+      "fixesPackage": "game-copy/rewind-clouded-1207/ts3fixes.package",
+      "pinReason": "built from work/rewind-multi-1206 8cc0ca39 (share/rewind-1206 + multi-snapshot work; has the clouded born code) into game-copy/rewind-clouded-1207: sha256 ts3native.asi 3ca7ad8c8edb, ts3native.ini 22c3d2badce5, ts3fixes.package d6f6d0dde4c6, ts3agent.package 41009dd1ac44",
+      "releaseDefaults": true,
+      "noiseCheck": false,
+      "save": "menu",
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "timeoutMin": 40,
+      "ini": {
+        "Startup.DxDiagCache": 1
+      },
+      "run": {
+        "repro": "rewind-menu-sv"
+      }
+    },
+    {
+      "id": "bp-menu-multi-2",
+      "note": "[rewindMulti menu prefix check, docs/270 §49.4] rewind",
+      "asi": "game-copy/rewind-clouded-1207/ts3native.asi",
+      "iniBase": "game-copy/rewind-clouded-1207/ts3native.ini",
+      "fixesPackage": "game-copy/rewind-clouded-1207/ts3fixes.package",
+      "pinReason": "built from work/rewind-multi-1206 8cc0ca39 (share/rewind-1206 + multi-snapshot work; has the clouded born code) into game-copy/rewind-clouded-1207: sha256 ts3native.asi 3ca7ad8c8edb, ts3native.ini 22c3d2badce5, ts3fixes.package d6f6d0dde4c6, ts3agent.package 41009dd1ac44",
+      "releaseDefaults": true,
+      "noiseCheck": false,
+      "save": "menu",
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "timeoutMin": 40,
+      "ini": {
+        "Startup.DxDiagCache": 1
+      },
+      "run": {
+        "repro": "rewind-menu-bp"
+      }
+    }
+  ]
+}
