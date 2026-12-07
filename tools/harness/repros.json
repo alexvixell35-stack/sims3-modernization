@@ -190159,12 +190159,12 @@
   },
   {
     "id": "reachprop-fire",
-    "bug": "A small burning room (the smallest bedroom, every tile on fire, the tile beyond its door too): Fire.PlanRouteToExtinguish's goals lie only in the tile's room and are all covered (NoDestinationSpecified); fireclip's own places counted the open door as a wall (World.WallExistsBetweenPoints counts the door) and tried the planner's one nearest place, so the firefighter gave up ('no place in reach', s2702: gave up 2 of 3 cases)",
+    "bug": "A burning one-tile closet whose doorway is closed by furniture on the tile beyond its door (the player's case: firefighters and Sims cannot get into a burning room): Fire.PlanRouteToExtinguish's goals lie only in the tile's room, so every plan fails and the firefighter gives up (docs/642)",
     "fix": "ts3fixes FireReach.cs / ReachDoor.cs: fireclip through ReachAssist (kTaskFire, NearFirst, doorway places from the door's routing slots, no ray across the door, a locked door stays a wall); reachdoor / reachprop for the older fixes and EA's come-and-see (default off), docs/642",
     "save": "any world with a vacant empty lot of 16 x 16 tiles (Sunset Valley new game; the household is made by the repro)",
     "switches": [],
-    "note": "Case check (docs/642): EA's every fallback for a put-out stays in the tile's room: Fire.PlanRouteToExtinguish plans 0.5-2.5 m in the tile's room with footprints checked, then 0-2.5 m in the room with that tile ignored; ExtinguishBase.RemoveFire tries every tile that way; ReactToFire.PlanToNearestFire 1.5-3 m then 0-3 m in the tile's room; FirefighterSituation.RouteCloseToFire a ring in the room. A 2x2 room with all 4 tiles burning (and the toilet on one): every goal in the room is another burning tile's or the toilet's, and the second plan's own tile is reached only through the doorway, whose inside tile and the tile beyond the door (doors: true) burn: no plan in the room succeeds. The only places in EA's reach (2.5 m + 0.25) are outside, through the door (1-2.25 m out past the burning tile beyond it). s2420 VOID for this case: pick smallest on the save's household lot took a 26-tile bedroom where the 10-fire lot cap left free tiles and Sims put every fire out normally (cases 0 in all arms). Package built --on kFireClip,kFireClipHh. Arms off, on, on, off.",
-    "expect": "off: FireClipCheck 'would' > 0. on: ReachPropCheck 'fireclip through ReachAssist' > 0 and 'from a doorway' > 0, FireClipCheck 'normal place' > 0, 'put out after' > 0; errors 0, snaps 0.",
+    "note": "Case check (ilspycmd, docs/642): Fire.PlanRouteToExtinguish plans 0.5-2.5 m round the fire in its RoomId only, footprints checked; on failure the fire is ignored and 0-2.5 m is planned, still RoomId only. ExtinguishBase.RemoveFire's fallback is that same plan for every other fire of the lot (closest first); ReactToFire.PlanToNearestFire (1.5-3 m, then 0-3 m) and FirefighterSituation.RouteCloseToFire (a ring) also stay in the fire's room. Layout: the s2418 1x1 closet (tile 1194.6,1181.6, door towards -z), a stereo on its one tile, a fridge on the tile beyond its door (1194.6,1180.6, set_transform). Plan 1: no place 0.5 m or more from the centre inside a 1 m room; plan 2: the closet tile itself (stereo still there) and only through the door, whose outside routing slots the fridge covers: every EA plan fails, whatever stands outside. The fridge does not burn out (s2502 VOID cause: the burning tile beyond the door went out and Sims walked in). Fix: RaPlacesPlan doorway places (0, 0.5, 1 m out along the door normal, radial 0.3: those on the fridge tile fail) then ring places 0.5-2.5 m, behind-a-wall places dropped (the opening counts): straight out through the door at 2-2.5 m (1194.6,1179.6 / 1179.1 and the 240/300 degree places) are free floor in reach, not burning, no wall but the opening, nearest the Sims outside first; ends outside the fire's room count 'from a doorway'. The door is unlocked (no lock bypass). Package built --on kFireClip,kFireClipHh. Arms off, on, on; autopilot clears dialogs (s2502 on arm: speed locked by a dialog). Older: s2420 VOID (26-tile bedroom, fires put out normally); s2421-s2426 2x2 room with the tile beyond the door burning; s2502 one-tile closet, no off case once the tile beyond the door burned out. s2514 VOID: the Buy tool placed no toilet outside (stereo instead, as in reachplay-siblings). RUN 2026-12-07 (Deck, Sunset Valley new game) s2515: no off case (put out by Sims 1 in every arm, FireClipCheck would 0; on arms fireclip through ReachAssist 0): the Buy tool's 'fridge' was the Icebox Drawer (a counter drawer, small footprint), and after set_transform the stereo stood at y 33.4 and the fridge at y 43.7 (the lot floor 49.1 in s2502), so neither blocked the doorway. Lead: a full-tile blocker (legend prefer, or a dresser) and set_transform's height checked in its answer. Autopilot and auto_dialog: no speed lock in s2515.",
+    "expect": "off: FireClipCheck 'would' > 0 (the firefighter's plan failed, gave up). on: ReachPropCheck 'fireclip through ReachAssist' > 0 with 'from a doorway' > 0, FireClipCheck 'put out after' > 0; errors 0, snaps 0.",
     "steps": [
       {
         "cmd": "make_household",
@@ -190206,6 +190206,16 @@
         "note": "Edit Town: Change Active Household"
       },
       {
+        "cmd": "autopilot",
+        "args": {
+          "enabled": true,
+          "speed": "none",
+          "dialogs": true
+        },
+        "waitS": 3,
+        "note": "popups cleared as they open, speed left to the steps (s2502: a dialog locked the speed in the on arm)"
+      },
+      {
         "cmd": "clock_hour",
         "setup": true,
         "args": {
@@ -190228,15 +190238,14 @@
           "household": "Reachprop",
           "set": 20000
         },
-        "note": "funds for the walls, the door and the toilet",
+        "note": "funds for the walls, the door, the toilet and the fridge",
         "waitS": 1
       },
       {
         "cmd": "build_layout",
         "args": {
           "map": [
-            "t E",
-            "E E"
+            "E"
           ],
           "house": true,
           "margin_top": 0,
@@ -190247,14 +190256,9 @@
           "roof": false,
           "lights": 0,
           "sim_timeout_s": 120,
-          "margin": 0,
-          "legend": {
-            "t": {
-              "name": "toilet",
-              "facing": "S"
-            }
-          }
+          "margin": 0
         },
+        "note": "the s2418 closet: a 1x1 house at lot tile 6,20 (its tile 1194.6,1181.6, door towards -z world)",
         "waitS": 3,
         "until": {
           "cmd": "build_layout",
@@ -190270,8 +190274,85 @@
           "failOn": "error",
           "everyS": 3,
           "maxS": 300
+        }
+      },
+      {
+        "cmd": "build_layout",
+        "args": {
+          "map": [
+            "sef"
+          ],
+          "legend": {
+            "s": {
+              "name": "stereo",
+              "class": "Stereo",
+              "facing": "S"
+            },
+            "f": {
+              "name": "fridge",
+              "class": "Fridge",
+              "facing": "S",
+              "loose": true
+            }
+          },
+          "origin": [
+            2,
+            25
+          ],
+          "house": false,
+          "clear": false,
+          "lights": 0,
+          "sim_timeout_s": 60
         },
-        "note": "a 2x2 house (margin 0, its door on the +z wall) at lot tile 6,20 (the s2418 closet's spot): one room of 4 tiles, a toilet in one corner facing in (start_room_fire's anchor: no bed, the first indoor object's room)"
+        "note": "a stereo and a fridge bought with the Buy tool out in the open (lot tiles 2-4,25; s2514 VOID: the Buy tool placed no toilet out there)",
+        "waitS": 3,
+        "until": {
+          "cmd": "build_layout",
+          "args": {
+            "result": true
+          },
+          "all": [
+            {
+              "path": "passed",
+              "equals": true
+            }
+          ],
+          "failOn": "error",
+          "everyS": 3,
+          "maxS": 300
+        }
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "Buy mode paused the clock"
+      },
+      {
+        "cmd": "set_transform",
+        "args": {
+          "target": "@type:Stereo",
+          "x": 1194.6,
+          "z": 1181.6,
+          "facing": 180
+        },
+        "max": 400,
+        "waitS": 2,
+        "note": "the stereo onto the closet's one tile (forced placement): start_room_fire's room anchor (the first indoor object's room), and no free floor in the room"
+      },
+      {
+        "cmd": "set_transform",
+        "args": {
+          "target": "@type:Fridge",
+          "x": 1194.6,
+          "z": 1180.6,
+          "facing": 180
+        },
+        "max": 400,
+        "waitS": 2,
+        "note": "the fridge onto the tile beyond the closet door (forced placement): a lasting blocker, so no Sim reaches the doorway (s2502: the burning tile beyond the door burned out and Sims walked in)"
       },
       {
         "cmd": "patches",
@@ -190329,11 +190410,18 @@
           "radius": 6,
           "call": true,
           "force": true,
-          "doors": true,
+          "doors": false,
           "outside": true
         },
         "waitS": 5,
-        "note": "every tile of the 2x2 room on fire (toilet tile forced) and the tile beyond its door; household Sims by the mailbox; fire department called"
+        "note": "the closet's one tile on fire (stereo tile forced); household Sims by the mailbox; fire department called"
+      },
+      {
+        "cmd": "auto_dialog",
+        "args": {},
+        "waitS": 2,
+        "optional": true,
+        "note": "a dialog the fire opened (s2502: the speed stayed locked) is closed before the speed step"
       },
       {
         "cmd": "set_speed",
@@ -190341,6 +190429,13 @@
           "speed": "fast"
         },
         "waitS": 140
+      },
+      {
+        "cmd": "auto_dialog",
+        "args": {},
+        "waitS": 2,
+        "optional": true,
+        "note": "close any dialog before the speed step"
       },
       {
         "cmd": "set_speed",
@@ -190430,11 +190525,18 @@
           "radius": 6,
           "call": true,
           "force": true,
-          "doors": true,
+          "doors": false,
           "outside": true
         },
         "waitS": 5,
-        "note": "every tile of the 2x2 room on fire (toilet tile forced) and the tile beyond its door; household Sims by the mailbox; fire department called"
+        "note": "the closet's one tile on fire (stereo tile forced); household Sims by the mailbox; fire department called"
+      },
+      {
+        "cmd": "auto_dialog",
+        "args": {},
+        "waitS": 2,
+        "optional": true,
+        "note": "a dialog the fire opened (s2502: the speed stayed locked) is closed before the speed step"
       },
       {
         "cmd": "set_speed",
@@ -190442,6 +190544,13 @@
           "speed": "fast"
         },
         "waitS": 140
+      },
+      {
+        "cmd": "auto_dialog",
+        "args": {},
+        "waitS": 2,
+        "optional": true,
+        "note": "close any dialog before the speed step"
       },
       {
         "cmd": "set_speed",
@@ -190531,11 +190640,18 @@
           "radius": 6,
           "call": true,
           "force": true,
-          "doors": true,
+          "doors": false,
           "outside": true
         },
         "waitS": 5,
-        "note": "every tile of the 2x2 room on fire (toilet tile forced) and the tile beyond its door; household Sims by the mailbox; fire department called"
+        "note": "the closet's one tile on fire (stereo tile forced); household Sims by the mailbox; fire department called"
+      },
+      {
+        "cmd": "auto_dialog",
+        "args": {},
+        "waitS": 2,
+        "optional": true,
+        "note": "a dialog the fire opened (s2502: the speed stayed locked) is closed before the speed step"
       },
       {
         "cmd": "set_speed",
@@ -190545,105 +190661,11 @@
         "waitS": 140
       },
       {
-        "cmd": "set_speed",
-        "args": {
-          "speed": "normal"
-        },
-        "waitS": 2
-      },
-      {
-        "cmd": "start_room_fire",
-        "args": {
-          "status": true
-        },
-        "waitS": 1
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.FireClipCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "max": 4000
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.ReachPropCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "max": 8000
-      },
-      {
-        "cmd": "start_room_fire",
-        "args": {
-          "clear": true
-        },
-        "waitS": 5
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "fireclip": false,
-          "firecliphh": false,
-          "reachdoor": false,
-          "reachdoorhh": false,
-          "reachprop": false,
-          "reachprophh": false
-        },
-        "waitS": 1,
-        "note": "off"
-      },
-      {
-        "cmd": "start_room_fire",
-        "args": {
-          "clear": true
-        },
-        "waitS": 3
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.FireClipCheck",
-          "args": [
-            "run"
-          ]
-        },
-        "max": 4000
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.ReachPropCheck",
-          "args": [
-            "run"
-          ]
-        },
-        "max": 6000
-      },
-      {
-        "cmd": "start_room_fire",
-        "args": {
-          "max": 34,
-          "radius": 6,
-          "call": true,
-          "force": true,
-          "doors": true,
-          "outside": true
-        },
-        "waitS": 5,
-        "note": "every tile of the 2x2 room on fire (toilet tile forced) and the tile beyond its door; household Sims by the mailbox; fire department called"
-      },
-      {
-        "cmd": "set_speed",
-        "args": {
-          "speed": "fast"
-        },
-        "waitS": 140
+        "cmd": "auto_dialog",
+        "args": {},
+        "waitS": 2,
+        "optional": true,
+        "note": "close any dialog before the speed step"
       },
       {
         "cmd": "set_speed",
