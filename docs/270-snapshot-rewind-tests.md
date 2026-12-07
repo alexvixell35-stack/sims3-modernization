@@ -2731,6 +2731,11 @@ Built:
   difference, and the pairs needed for a 2% effect (two-sided 5%, power 80%). A/A copies give the run-to-run sd and the same
   count if pairs were independent.
 
+- `repeat.early: true` (with ab): a sequential test. After each whole ABBA block from 4 pairs on, the group's later copies
+  are dropped when the paired 99% interval excludes 0, or when it lies within 1% of off (no effect worth more runs). A 99%
+  interval per look keeps the overall false-stop rate near 5% over up to 10 looks (Pocock's constant boundary: 1.06% per look
+  at 10 looks). The row of the deciding copy says why and which copies it dropped (arm-ms.ts `earlyStop`, `pairDiffs`).
+
 Queue `rewind-paired-1207`: bp-aa (6 copies) and bp-gohere (8 copies, ABBA on `gohere`), 4-min windows, one snapshot for all 14.
 
 Not done: arms that need a new load (ini, asi) cannot pair this way. A rewind keeps the loaded modules. Their A/B stays on

@@ -16,7 +16,8 @@
 //       time; with rewind on they share one snapshot. ab: ABBA arms <id>-off-1, -on-1, -on-2, -off-2, ... (profile.fixesOff / fixesOn
 //       += ab, n even); no ab: <id>-1 .. -n (A/A noise floor). seeds same (default, common random numbers) or vary (profile.seed + k).
 //       The first copy rewinds right after its snapshot (rewindFirst), so no counted window starts unrewound. arm-ms.ts --paired and
-//       the queue md "Paired" lines test the per-pair differences.
+//       the queue md "Paired" lines test the per-pair differences. early: true (with ab): after each whole ABBA block from 4 pairs on,
+//       the group's later copies are dropped once the paired 99% interval excludes 0 or sits within 1% of off (arm-ms.ts earlyStop).
 //     run.rewindGames: {n, profile: {minutes, seed?, ...}, ab?: "name,name"} (docs/270 §9.2, test-only, needs the patched RTX Remix bridge): n games from one load, each from the same snapshot; see rewindArms
 // Vanilla mode (docs/236, TS3_VANILLA=1 or queue-level "vanilla": true): the game runs without ts3native and ts3fixes, only the
 // ts3agent package from TS3_AGENT_PACKAGE. vanilla.ts installs the state at the start (unless a stash is already installed, which
@@ -263,7 +264,7 @@ import { ledgerReport } from './mono-ledger-report.ts';
 import { saveStats } from './save-stats.ts';
 import { matchKnown } from './known-script-errors.ts';
 import { KC_SUFFIX, matchCause, voidRow } from './known-causes.ts';
-import { abSummary, armSummary, pairedSummary, type ArmSummary } from './arm-ms.ts';
+import { abSummary, armSummary, earlyStop, pairDiffs, pairedSummary, type ArmSummary } from './arm-ms.ts';
 // correction-only report: every content line (headers, blanks and the Loaded Assemblies tail aside) matches an allow regex; a stack frame never does
 // generic rule (all queues): the only section is 'Correction Logs' and no line looks like an exception, a stack frame or our own Ts3Fixes/Wildflower code;
 // the per-job allow regexes stay as an extra (a line the generic rule rejects can still be allowed by name)
@@ -436,7 +437,7 @@ function machineField(tag: string): { machineTag?: string } { return tag ? { mac
 type Job = { id: string; note?: string; asi: string; atlasSet?: AtlasSet; extraAsi?: { asi: string; ini?: Record<string, string | number>; logRequire?: Record<string, number>; logForbid?: Record<string, number>; sha256?: string }; ini?: Record<string, string | number | boolean>; fixes?: { install?: string[]; uninstall?: string[] };
   save?: string; content?: string; ccSet?: string | string[]; ccLots?: string; clearUserDirs?: string[]; modSet?: string; run: { repro?: string; saveReload?: string[]; script?: string[]; matrix?: string[]; soak?: { minutes: number; speed?: string }; menuMemory?: { waitS?: number; draws?: number };
     profile?: { minutes: number; seed?: number; repro?: string; mainstack?: string; ab?: string; fixedwork?: number | boolean; abOnFirst?: boolean; slice?: number; taskstall?: number; routelockDiag?: boolean; inroom?: boolean; watchstalk?: boolean | 'worker'; livereads2?: boolean; f4b?: boolean; vres?: boolean; noEnv?: boolean; quitJobs?: boolean; envGuard?: boolean; travel?: string; loadWorld?: string }; routelock?: { minutes: number; speed?: string }; worldimage?: { captures: number; settleS?: number; gapS?: number; speed?: string }; age?: { days: number; checkpoint: number; keepAlive?: number | 'off'; save?: string }; rewindGames?: { n: number; profile: { minutes: number; seed?: number; fixesOn?: string; fixesOff?: string }; ab?: string } }; gameArgs?: string[]; launch?: 'direct' | 'menu'; defaultIni?: Record<string, string | number | boolean>; optionsIni?: Record<string, string | number | boolean>; s3ppIni?: Record<string, string | number | boolean>; s3ssToml?: Record<string, string | number | boolean>; apexProfiler?: boolean; apexToml?: Record<string, string | number | boolean>; dxvkConf?: Record<string, string | number | boolean>; d3d9Dll?: string; minCounters?: number; noiseCheck?: boolean; callSites?: boolean; releaseDefaults?: boolean; nativeRequire?: string; logRequire?: Record<string, number>; logForbid?: Record<string, number>; apexLogRequire?: Record<string, number>; apexLogForbid?: Record<string, number>; routingFailFast?: FailFast; earlyGates?: EarlyGate[]; report?: string[]; stopQueueOnFail?: boolean; crashHunt?: boolean; scriptErrorsMax?: number; scriptErrorsAllow?: string[]; scriptErrorsReport?: string[]; scriptErrorsReportBefore?: string; timeoutMin?: number; pin?: false | PinOpts;
-  saveMatrix?: { fixes?: 'all' | 'shipped' }; regexCases?: Record<string, { match: string[]; noMatch: string[] }>; fixesBuild?: string; fixesPackage?: string; iniBase?: string; dogfood?: boolean; pinReason?: string; rerunOf?: string; retryOf?: string; rewindFirst?: boolean; flakeOf?: string; sweepRewind?: boolean; sweepResumeOf?: string; kcOf?: string; expectHang?: string; shadowCheck?: boolean; quitsGame?: boolean; skipIfMissing?: boolean; ourMods?: false; rewind?: false; rewindRequire?: 'snapshot' | 'rewind'; checkAt?: 'end' | Record<string, 'end'>; expectFail?: boolean; agentPackage?: string; probeTestSqueeze?: true };
+  saveMatrix?: { fixes?: 'all' | 'shipped' }; regexCases?: Record<string, { match: string[]; noMatch: string[] }>; fixesBuild?: string; fixesPackage?: string; iniBase?: string; dogfood?: boolean; pinReason?: string; rerunOf?: string; retryOf?: string; rewindFirst?: boolean; flakeOf?: string; repeatOf?: string; repeatEarly?: boolean; sweepRewind?: boolean; sweepResumeOf?: string; kcOf?: string; expectHang?: string; shadowCheck?: boolean; quitsGame?: boolean; skipIfMissing?: boolean; ourMods?: false; rewind?: false; rewindRequire?: 'snapshot' | 'rewind'; checkAt?: 'end' | Record<string, 'end'>; expectFail?: boolean; agentPackage?: string; probeTestSqueeze?: true };
 
 function checkRegexCases(cases: Record<string, { match?: unknown; noMatch?: unknown }>, res: string[], at: string, requireAll = true) {
   if (requireAll) for (const re of res) if (!cases[re]) throw new Error(`${at}: regexCases has no case for /${re}/`);
@@ -461,7 +462,7 @@ function versionPinMiss(j: { asi?: string; logRequire?: Record<string, number> }
 }
 
 // every top-level job key queue.ts reads (Job type plus the optional extras); anything else is a typo or a profile key at the wrong level
-const JOB_KEYS = new Set(['id', 'rewindFirst', 'sweepRewind', 'sweepResumeOf', 'atlasRequires', 'preflightGone', 'clearUserDirs', 'atlasSet', 'dogfood', 'quitsGame', 'note', 'expectHang', 'asi', 'ini', 'defaultIni', 'optionsIni', 's3ppIni', 's3ssToml', 'apexProfiler', 'apexToml', 'dxvkConf', 'd3d9Dll', 'gameArgs', 'launch', 'fixes', 'fixesBuild', 'fixesPackage', 'iniBase', 'scriptErrorsAllow', 'fixesRequire', 'save', 'content', 'ccSet', 'ccLots', 'modSet', 'callSites', 'run', 'saveMatrix', 'pin', 'pinReason', 'rerunOf', 'shadowCheck', 'timeoutMin', 'minCounters', 'nativeRequire', 'logRequire', 'logForbid', 'apexLogRequire', 'apexLogForbid', 'regexCases', 'noiseCheck', 'earlyGates', 'report', 'routingFailFast', 'scriptErrorsMax', 'scriptErrorsReport', 'scriptErrorsReportBefore', 'stopQueueOnFail', 'crashHunt', 'reuseSession', 'rewind', 'releaseDefaults', 'skipIfMissing', 'ourMods', 'agentArm', 'rewindRequire', 'checkAt', 'expectFail', 'agentPackage', 'extraAsi', 'probeTestSqueeze']);
+const JOB_KEYS = new Set(['id', 'rewindFirst', 'repeatOf', 'repeatEarly', 'sweepRewind', 'sweepResumeOf', 'atlasRequires', 'preflightGone', 'clearUserDirs', 'atlasSet', 'dogfood', 'quitsGame', 'note', 'expectHang', 'asi', 'ini', 'defaultIni', 'optionsIni', 's3ppIni', 's3ssToml', 'apexProfiler', 'apexToml', 'dxvkConf', 'd3d9Dll', 'gameArgs', 'launch', 'fixes', 'fixesBuild', 'fixesPackage', 'iniBase', 'scriptErrorsAllow', 'fixesRequire', 'save', 'content', 'ccSet', 'ccLots', 'modSet', 'callSites', 'run', 'saveMatrix', 'pin', 'pinReason', 'rerunOf', 'shadowCheck', 'timeoutMin', 'minCounters', 'nativeRequire', 'logRequire', 'logForbid', 'apexLogRequire', 'apexLogForbid', 'regexCases', 'noiseCheck', 'earlyGates', 'report', 'routingFailFast', 'scriptErrorsMax', 'scriptErrorsReport', 'scriptErrorsReportBefore', 'stopQueueOnFail', 'crashHunt', 'reuseSession', 'rewind', 'releaseDefaults', 'skipIfMissing', 'ourMods', 'agentArm', 'rewindRequire', 'checkAt', 'expectFail', 'agentPackage', 'extraAsi', 'probeTestSqueeze']);
 // ---- vanilla mode (docs/236): what a job may not ask for without ts3native/ts3fixes, and the checks the row names as N/A
 // results md cell: at most `max` chars, cut at an item boundary (", " / "; " / "<br>") and marked, never inside a number
 // (docs/277 §1: the cut at 400 turned aut_l0_pairn_hh 397 / 3163 into "3" / "316"; full values stay in the jsonl row)
@@ -580,21 +581,22 @@ export function expandRepeat(jobs: unknown): unknown {
     const r = j?.repeat;
     if (r === undefined) return [j];
     const at = `job ${j?.id ?? '?'}: repeat`;
-    if (typeof r !== 'object' || !r || Object.keys(r).some(k => !['n', 'ab', 'seeds'].includes(k))) throw new Error(`${at} takes n, ab and seeds`);
+    if (typeof r !== 'object' || !r || Object.keys(r).some(k => !['n', 'ab', 'seeds', 'early'].includes(k))) throw new Error(`${at} takes n, ab, seeds and early`);
+    if (r.early !== undefined && !(r.early === true && r.ab)) throw new Error(`${at}.early must be true, with ab`);
     if (!(Number.isInteger(r.n) && r.n >= 2 && r.n <= 40)) throw new Error(`${at}.n must be 2..40`);
     if (!j.run?.profile) throw new Error(`${at} needs run.profile`);
     if (r.ab !== undefined && !(typeof r.ab === 'string' && /^[a-z0-9]+(,[a-z0-9]+)*$/.test(r.ab))) throw new Error(`${at}.ab must be comma-separated switch names`);
     if (r.ab && r.n % 2) throw new Error(`${at}.n must be even with ab (on/off pairs)`);
     if (r.seeds !== undefined && r.seeds !== 'same' && r.seeds !== 'vary') throw new Error(`${at}.seeds must be same or vary`);
     if (!Number.isInteger(j.run.profile.seed)) throw new Error(`${at} needs run.profile.seed (every copy starts its window with it)`);
-    if (j.rewindFirst !== undefined) throw new Error(`job ${j.id}: rewindFirst is set by repeat only`);
+    for (const k of ['rewindFirst', 'repeatOf', 'repeatEarly']) if (j[k] !== undefined) throw new Error(`job ${j.id}: ${k} is set by repeat only`);
     const { repeat: _, ...base } = j, cnt: Record<string, number> = { on: 0, off: 0 };
     return rewindArms(r.n, r.ab).map((arm, k) => {
       const p = { ...j.run.profile, ...(r.seeds === 'vary' ? { seed: j.run.profile.seed + k } : {}) };
       if (arm === 'on') p.fixesOn = [p.fixesOn, r.ab].filter(Boolean).join(',');
       if (arm === 'off') p.fixesOff = [p.fixesOff, r.ab].filter(Boolean).join(',');
-      return { ...base, id: arm ? `${j.id}-${arm}-${++cnt[arm]}` : `${j.id}-${k + 1}`, run: { ...j.run, profile: p }, ...(k === 0 ? { rewindFirst: true } : {}),
-        note: `[repeat ${k + 1}/${r.n}${arm ? ` ${arm}` : ''}, seed ${p.seed}] ${j.note ?? ''}`.trim() };
+      return { ...base, id: arm ? `${j.id}-${arm}-${++cnt[arm]}` : `${j.id}-${k + 1}`, run: { ...j.run, profile: p }, repeatOf: j.id, ...(r.early ? { repeatEarly: true } : {}), ...(k === 0 ? { rewindFirst: true } : {}),
+        note: `[repeat ${k + 1}/${r.n}${arm ? ` ${arm}` : ''}, seed ${p.seed}${r.early ? ', early stop' : ''}] ${j.note ?? ''}`.trim() };
     });
   });
 }
@@ -1926,9 +1928,11 @@ if (values['self-check']) {
     assert.deepEqual(x.map(j => j.id), ['ab-off-1', 'ab-on-1', 'ab-on-2', 'ab-off-2']);
     assert.deepEqual(x.map(j => [(j.run.profile as any).fixesOn ?? '', (j.run.profile as any).fixesOff ?? '', j.run.profile!.seed, !!j.rewindFirst]), [['', 'gohome', 7, true], ['gohome', '', 7, false], ['gohome', '', 7, false], ['', 'gohome', 7, false]]);
     assert.deepEqual(rp({ n: 3, seeds: 'vary' }).map(j => [j.id, j.run.profile!.seed]), [['ab-1', 7], ['ab-2', 8], ['ab-3', 9]]);
-    for (const [r, p, re] of [[{ n: 3, ab: 'x' }, undefined, /n must be even/], [{ n: 1 }, undefined, /2\.\.40/], [{ n: 2 }, { minutes: 2 }, /needs run\.profile\.seed/], [{ n: 2, x: 1 }, undefined, /takes n, ab and seeds/]] as [object, object | undefined, RegExp][])
+    for (const [r, p, re] of [[{ n: 3, ab: 'x' }, undefined, /n must be even/], [{ n: 1 }, undefined, /2\.\.40/], [{ n: 2 }, { minutes: 2 }, /needs run\.profile\.seed/], [{ n: 2, x: 1 }, undefined, /takes n, ab, seeds and early/]] as [object, object | undefined, RegExp][])
       assert.throws(() => rp(r, p), re);
-    assert.throws(() => parseQueue([{ id: 'r', asi: 'tested', save: 'Baseline-BP-Spring', run: { profile: { minutes: 2, seed: 1 } }, rewindFirst: true, repeat: { n: 2 } }]), /set by repeat only/); }
+    assert.throws(() => parseQueue([{ id: 'r', asi: 'tested', save: 'Baseline-BP-Spring', run: { profile: { minutes: 2, seed: 1 } }, rewindFirst: true, repeat: { n: 2 } }]), /set by repeat only/);
+    assert.deepEqual(rp({ n: 4, ab: 'gohome', early: true }).map(j => [j.repeatOf, !!j.repeatEarly]), Array(4).fill(['ab', true]));
+    assert.equal(x[0].repeatOf, 'ab'); assert.equal(x[0].repeatEarly, undefined); assert.throws(() => rp({ n: 2, early: true }), /early must be true, with ab/); }
   assert.deepEqual(callSitesIni(parseQueue(rgj({}))[0]), {}, 'no coverage traps across a rewind');
   for (const [q, re] of [[rgj({ n: 0 }), /n must be 1..12/], [rgj({ profile: { minutes: 0 } }), /minutes must be > 0/], [rgj({ profile: { minutes: 2, ab: 'x' } }), /takes only .*: ab/],
     [rgj({ profile: { minutes: 2, repros: ['a'] } }), /takes only/], [rgj({ ab: 'Bad-Name' }), /ab must be/], [rgj({ profile: { minutes: 2, fixesOff: 'routefaillog' } }), /twice/], [rgj({ arms: 2 }), /takes n, profile and ab/],
@@ -4778,6 +4782,13 @@ for (const [n, j] of jobs.entries()) {
     const tags: [string, string][] = row.repros?.length ? row.repros.map((r: any) => [r.id, r.tag]) : row.profileTag ? [['', row.profileTag]] : [];
     const parts = tags.flatMap(([id, t]) => { const a = armSummary(t); return a?.line ? [{ id, ...a }] : []; });
     if (parts.length) { row.armMs = { line: parts.map(x => `${x.id ? `${x.id}: ` : ''}${x.line}`).join('<br>'), runs: parts.map(x => ({ tag: x.tag, line: x.line })) }; armRuns.push(...parts); }
+    // docs/270 §50 repeat.early: drop the group's later copies once the pairs so far decide
+    const pd = j.repeatEarly && j.repeatOf ? pairDiffs(armRuns, j.repeatOf) : null, why = pd ? earlyStop(pd.d, pd.offMean) : '';
+    if (why) {
+      const gone = jobs.slice(n + 1).filter(x => x.repeatOf === j.repeatOf).map(x => x.id);
+      for (let i = jobs.length - 1; i > n; i--) if (jobs[i].repeatOf === j.repeatOf) jobs.splice(i, 1);
+      if (gone.length) { row.verdict.push(`note: repeat early stop for ${j.repeatOf}: ${why}; dropped ${gone.join(', ')}`); log(`${j.id}: repeat early stop: ${why}; dropped ${gone.length} copies`); }
+    }
   } catch (e) { row.armMs = { line: `arm ms/s not read: ${String(e).split('\n')[0].slice(0, 200)}` }; }
   row.na = naRow(row);
   appendFileSync(jsonl, JSON.stringify(row) + '\n');

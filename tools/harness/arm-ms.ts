@@ -198,6 +198,32 @@ export function meanCI(x: number[]): { n: number; mean: number; sd: number; lo: 
 // pairs (two-sided 5%, power 80%) to see a difference of `delta` with paired-difference sd `sd`
 export const pairsNeeded = (sd: number, delta: number) => Math.max(2, Math.ceil(((1.96 + 0.8416) * sd / delta) ** 2));
 const repeatOf = (tag: string) => jobOf(tag).match(/^(.*)-(\d+)$/);
+// two-sided t quantiles at 99% for df 1..30 (beyond: 2.576), for the early stop's repeated looks
+const T99 = [63.657, 9.925, 5.841, 4.604, 4.032, 3.707, 3.499, 3.355, 3.250, 3.169, 3.106, 3.055, 3.012, 2.977, 2.947, 2.921, 2.898, 2.878, 2.861, 2.845,
+  2.831, 2.819, 2.807, 2.797, 2.787, 2.779, 2.771, 2.763, 2.756, 2.750];
+export const t99 = (df: number) => df >= 1 ? (T99[df - 1] ?? 2.576) : NaN;
+// docs/270 §50 repeat.early: looked at after each whole ABBA block (an even number of pairs, from 4 on). A 99% interval per look keeps
+// the overall false-stop rate near 5% over up to 10 looks (Pocock's constant boundary is 1.06% per look for 10). '' = go on.
+export function earlyStop(d: number[], offMean: number): string {
+  if (d.length < 4 || d.length % 2) return '';
+  const c = meanCI(d), h = t99(d.length - 1) * c.sd / Math.sqrt(d.length);
+  if (!(h >= 0)) return '';
+  if (Math.abs(c.mean) > h) return `on - off ${sgn(c.mean)} ms/s, the 99% interval [${sgn(c.mean - h)}, ${sgn(c.mean + h)}] excludes 0 after ${d.length} pairs`;
+  if (h < 0.01 * offMean) return `no effect of 1% or more: the 99% interval [${sgn(c.mean - h)}, ${sgn(c.mean + h)}] is within 1% of off (${f1(offMean)}) after ${d.length} pairs`;
+  return '';
+}
+// the pair differences (on - off sim ms/s, pairs with both arms, by pair number) of runs <...>-off-k / -on-k whose job ends in `name`
+export function pairDiffs(runs: Pick<ArmSummary, 'tag' | 'arms'>[], name: string): { d: number[]; offMean: number } {
+  const pr = new Map<number, { on?: number; off?: number }>();
+  for (const r of runs) {
+    const m = abbaOf(r.tag), ms = msps(r.arms.all);
+    if (!m || ms === null || !(m[1] === name || m[1].endsWith(`-${name}`))) continue;
+    const k = Number(jobOf(r.tag).match(/-(\d+)$/)![1]), e = pr.get(k) ?? pr.set(k, {}).get(k)!;
+    e[m[2] as 'on' | 'off'] = ms;
+  }
+  const full = [...pr.entries()].filter(([, e]) => e.on !== undefined && e.off !== undefined).sort((a, b) => a[0] - b[0]);
+  return { d: full.map(([, e]) => e.on! - e.off!), offMean: full.length ? full.reduce((s, [, e]) => s + e.off!, 0) / full.length : 0 };
+}
 export function pairedSummary(runs: Pick<ArmSummary, 'tag' | 'arms' | 'hitch'>[]): string[] {
   const ab = new Map<string, Map<number, { on?: number; off?: number; on3?: number; off3?: number }>>(), aa = new Map<string, number[]>(), out: string[] = [];
   for (const r of runs) {
@@ -291,6 +317,13 @@ function selfCheck() {
   const allArm = (ms: number) => ({ all: { secs: 10, iters: 10, ms: { script: ms * 10, route: 0, animPose: 0, locomotion: 0, taskObjects: 0, threaded: 0 } } });
   const pr = pairedSummary([['off-1', 100], ['on-1', 95], ['on-2', 96], ['off-2', 100], ['off-3', 101], ['on-4', 90]].map(([t, v]) => ({ tag: `q-2026-12-07-bp-x-${t}`, arms: allArm(v as number), hitch: {} })));
   assert.equal(pr.length, 1); assert.match(pr[0], /^q-bp-x: paired over 2 pairs .*on - off -4\.5 ms\/s \(-4\.5%\).*sign test p 0\.500.*per pair -5\.0, -4\.0/, pr[0]);
+  // early stop: whole ABBA blocks only, decided when the 99% interval excludes 0, futile when it sits within 1% of off
+  assert.equal(earlyStop([-5, -4, -6], 100), '', 'odd pair count: no look'); assert.equal(earlyStop([-5, -4], 100), '', 'under 4 pairs: no look');
+  assert.match(earlyStop([-5, -4, -6, -5], 100), /^on - off -5\.0 ms\/s, the 99% interval .* excludes 0 after 4 pairs$/);
+  assert.match(earlyStop([0.1, -0.1, 0.2, -0.2], 100), /^no effect of 1% or more/); assert.equal(earlyStop([5, -5, 6, -6], 100), '', 'undecided: go on');
+  assert.equal(t99(3), 5.841); assert.equal(t99(99), 2.576);
+  { const pd = pairDiffs([['off-1', 100], ['on-1', 95], ['on-2', 96], ['off-2', 100], ['off-3', 101]].map(([t, v]) => ({ tag: `q-2026-12-07-bp-x-${t}`, arms: allArm(v as number) })), 'bp-x');
+    assert.deepEqual(pd, { d: [-5, -4], offMean: 100 }); }
   const aa = pairedSummary([1, 2, 3].map(k => ({ tag: `q-2026-12-07-bp-aa-${k}`, arms: allArm(99 + k), hitch: {} })));
   assert.match(aa[0], /^q-bp-aa: A\/A over 3 repeats .*mean 101\.0, sd 1\.0 .*range 100\.0 \.\. 102\.0; pairs for a 2% effect if pairs are independent: 4$/, aa[0]);
   console.log('arm-ms self-check ok');
