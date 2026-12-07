@@ -216,7 +216,8 @@ namespace Ts3Fixes
         static long sFaSeedAt;
         static ulong sFaSeedLot;   // seedlot: the lot of the last seed
         static int sFaSeeded, sFaSeedBad;
-        static string FaSeed()
+        // force: seed this lot only (forced repro farobj-seed-3e20), with the reason when it is not a seed candidate now
+        static string FaSeed(ulong force = 0)
         {
             if (!sFarWorld) return "no world";
             foreach (GameObject g in sFaSeed) if (g != null && !g.HasBeenDestroyed) g.Destroy();
@@ -224,8 +225,11 @@ namespace Ts3Fixes
             Lot pick = null;
             foreach (Lot l in LotManager.AllLots)
                 if (l != null && !l.IsWorldLot && !l.HasBeenDestroyed && FarObjModel.State(l.LotId) >= FarObjModel.FarLight && FarObjModel.State(l.LotId) <= FarObjModel.FarParked
-                    && l.GetAllActorsCount() == 0 && !FarLotExempt(l) && (pick == null || l.LotId < pick.LotId)) pick = l;
-            if (pick == null) return "no far lot";
+                    && l.GetAllActorsCount() == 0 && !FarLotExempt(l) && (force == 0 || l.LotId == force) && (pick == null || l.LotId < pick.LotId)) pick = l;
+            if (pick == null && force != 0)
+                foreach (Lot l in LotManager.AllLots)
+                    if (l != null && l.LotId == force) return "lot 0x" + force.ToString("X") + " not a candidate: state " + FarObjModel.State(force) + ", actors " + l.GetAllActorsCount() + ", exempt " + FarLotExempt(l);
+            if (pick == null) return force != 0 ? "lot 0x" + force.ToString("X") + " not found" : "no far lot";
             Vector3 c; float rad;
             UfLotShape(pick, SimClock.CurrentTicks, out c, out rad);
             Sims3.Gameplay.Objects.FoodObjects.Recipe recipe = null;
@@ -269,7 +273,8 @@ namespace Ts3Fixes
             FarObjModel.Rec r = FarObjModel.Get(sFaSeedLot);
             if (r == null) return s + ", no record";
             return s + ", state " + r.State + ", why " + r.Why + ", block " + r.Block + ", retry in " + Math.Round(SimClock.ConvertFromTicks(r.RetryAt - now, TimeUnit.Minutes))
-                + " min, since " + Math.Round(SimClock.ConvertFromTicks(now - r.Since, TimeUnit.Minutes)) + " min, rows " + r.Rows + ", skips " + r.Skips;
+                + " min, since " + Math.Round(SimClock.ConvertFromTicks(now - r.Since, TimeUnit.Minutes)) + " min, rows " + r.Rows + ", skips " + r.Skips
+                + ", trace since the seed " + FarObjModel.TraceOf(sFaSeedLot, sFaSeedAt, SimClock.ConvertToTicks(1f, TimeUnit.Minutes));
         }
         static string FaSeeded()
         {
@@ -332,6 +337,8 @@ namespace Ts3Fixes
         // interpreter (FarObjApply.FakeHost, no EA timer touched); "flush": the save flush now (FarSaveFlush), parked after.
         public static string FarApplyCheck(string what)
         {
+            // "parked:<hex lot>": "parked" while that lot is FarParked, else "" (a repro until-step polls the answer's length)
+            if (what.StartsWith("parked:")) { try { return FarObjModel.State(ulong.Parse(what.Substring(7), System.Globalization.NumberStyles.HexNumber)) == FarObjModel.FarParked ? "parked" : ""; } catch (Exception) { return ""; } }
             string r = "";
             try
             {
@@ -339,6 +346,7 @@ namespace Ts3Fixes
                 if (what == "d12") { string e = FarObjApply.D12(); r = e.Length == 0 ? "ok" : "FAILED " + e; }
                 else if (what == "flush") { FarSaveFlush(); r = "parked after " + FarObjModel.ParkedLots; }
                 else if (what == "seed") r = FaSeed();
+                else if (what.StartsWith("seed:")) r = FaSeed(ulong.Parse(what.Substring(5), System.Globalization.NumberStyles.HexNumber));
                 else if (what == "seedlot") r = FaSeedLot();
                 else if (what == "seeded") r = FaSeeded();
             }

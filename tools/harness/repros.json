@@ -192696,6 +192696,264 @@
     "expect": "exposure line with lots >= 1, rows >= 1, bad 0, the same hash twice; farobjExposureRows >= 1, farobjExposureBad 0"
   },
   {
+    "id": "farobj-seed-3e20",
+    "bug": "none (feature check, docs/358 §14, FO-9): the read-only exposure table of a parked lot lists the broadcasters its skipped food and trash rows carry (foodDisgust, trashSmelly, trashElder) without changing the record",
+    "fix": "ts3fixes farobjlot + farobjapply (FarObjExposure.cs, FarObjChecks.cs; default off; no reader, diag only)",
+    "save": "Baseline-BP-Spring",
+    "watch": {
+      "kind": "stuck",
+      "sims": [],
+      "minutes": 1
+    },
+    "note": "Forced (farstack-pr-1206: the seed took lot 0x6C1100346E873E20 and that lot never parked again within 120 sim minutes; 1205n4 and 1206b seeded 0x6C11003475223B90 and passed). farobj-exposure with the seed on 0x6C1100346E873E20: once the lots parked, wait at ultra until that lot is FarParked (FarApplyCheck parked:<lot>, its answer's length), then seed it (seed:<lot>). seedlot then gives its state, last reason, block bits, retry and every park / wake transition since the seed. Hollow when the lot does not park within 900 s.",
+    "steps": [
+      {
+        "cmd": "patches",
+        "args": {
+          "farobj": true,
+          "farobjlight": true,
+          "farobjlot": true,
+          "farobjapply": true,
+          "farhold": true
+        },
+        "waitS": 1,
+        "note": "arm"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarObjDiag",
+          "args": [
+            "dwell:1"
+          ]
+        },
+        "waitS": 1,
+        "note": "test setting"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarObjDiag",
+          "args": [
+            "passmin:1"
+          ]
+        },
+        "waitS": 1,
+        "note": "test setting"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarParkCheck",
+          "args": [
+            "minpark:5"
+          ]
+        },
+        "waitS": 1
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "ultra"
+        },
+        "waitS": 2
+      },
+      {
+        "cmd": "time",
+        "args": {},
+        "optional": true,
+        "note": "lots park",
+        "waitUntil": {
+          "simMinutes": 240
+        },
+        "maxS": 600
+      },
+      {
+        "cmd": "time",
+        "args": {},
+        "note": "wait (ultra) until lot 0x6C1100346E873E20 is FarParked",
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Ts3Fixes.Fixes.FarApplyCheck",
+            "args": [
+              "parked:6C1100346E873E20"
+            ]
+          },
+          "all": [
+            {
+              "path": "length",
+              "atLeast": 1
+            }
+          ],
+          "everyS": 5,
+          "maxS": 900,
+          "hollow": "lot 0x6C1100346E873E20 not FarParked within 900 s at ultra"
+        }
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "pause"
+        },
+        "waitS": 2
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarApplyCheck",
+          "args": [
+            "seed:6C1100346E873E20"
+          ]
+        },
+        "waitS": 2
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "ultra"
+        },
+        "waitS": 2
+      },
+      {
+        "cmd": "time",
+        "args": {},
+        "optional": true,
+        "note": "the seeded lot parks with its rows skipped",
+        "waitUntil": {
+          "simMinutes": 120
+        },
+        "maxS": 300
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "pause"
+        },
+        "waitS": 2
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarApplyCheck",
+          "args": [
+            "counts"
+          ]
+        },
+        "waitS": 1,
+        "note": "diagnostic (farstack4b-1204f: exposure lots 0, rows 0): farapply rows, lots and rows by class once the seeded lot's window ran, before the dump"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarApplyCheck",
+          "args": [
+            "seedlot"
+          ]
+        },
+        "waitS": 1,
+        "note": "diagnostic (farstack-pr-1206: the seed took lot 0x...3E20, which did not park again; 1205n4 seeded 0x...3B90): the seeded lot's record (state, last reason, block bits, retry) and who is on it"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarParkCheck",
+          "args": [
+            "exposure"
+          ]
+        },
+        "waitS": 1,
+        "mustMatch": "farpark: exposure: parked \\d+, lots [1-9]\\d*, rows [1-9]\\d*, .*, bad 0;"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarParkCheck",
+          "args": [
+            "exposure"
+          ]
+        },
+        "waitS": 1,
+        "mustMatch": "farpark: exposure: parked \\d+, lots [1-9]\\d*, rows [1-9]\\d*, .*, bad 0;"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarParkCheck",
+          "args": [
+            "counts"
+          ]
+        },
+        "waitS": 1
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 1,
+        "note": "resume: the job's profile window goes on after the last step, and its sim clock guard fails a pause of ~60 s"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "farobj": false,
+          "farobjlight": false,
+          "farobjlot": false,
+          "farobjapply": false,
+          "farhold": false
+        },
+        "waitS": 3
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarObjDiag",
+          "args": [
+            "dwell:30"
+          ]
+        },
+        "waitS": 1,
+        "note": "default back"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarObjDiag",
+          "args": [
+            "passmin:5"
+          ]
+        },
+        "waitS": 1,
+        "note": "default back"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FarParkCheck",
+          "args": [
+            "minpark:30"
+          ]
+        },
+        "waitS": 1,
+        "note": "default back"
+      }
+    ],
+    "regexCases": {
+      "farpark: exposure: parked \\d+, lots [1-9]\\d*, rows [1-9]\\d*, .*, bad 0;": {
+        "match": [
+          "farpark: exposure: parked 3, lots 1, rows 3, foodDisgust 1, trashSmelly 1, trashElder 1, hash 1b8f3ecd9c1e1b1b, bad 0; lot True, read True, parked 2 (high 4), parks 7, promotes 5, due 4, write 0, hh caught 0, parkedHousehold 0"
+        ],
+        "noMatch": [
+          "farpark: exposure: parked 3, lots 0, rows 0, foodDisgust 0, trashSmelly 0, trashElder 0, hash 0000000000000000, bad 0; lot True, read True, parked 2 (high 4), parks 7, promotes 5, due 4, write 0, hh caught 0, parkedHousehold 0"
+        ]
+      }
+    },
+    "expect": "seed answer 'lot 0x6C1100346E873E20, state 2, woke True'; then as farobj-exposure (lots >= 1, rows >= 1, bad 0), or the seedlot line says why the lot did not park again"
+  },
+  {
     "id": "farobj-season-cleanup-wake",
     "bug": "none (feature check, docs/358 §16, FO-12): EA's nightly Lot.MagicallyCleanUp (throw-aways, puddle removal, the 1-minute season kick for seasonal decorations and festival objects) promotes a parked lot before its body runs: skipped rows applied first, the lot keeps FarLight, no timer late",
     "fix": "ts3fixes farobjlot (FarTraffic.cs; no own switch; default off; needs farobj, farobjlight, farhold)",

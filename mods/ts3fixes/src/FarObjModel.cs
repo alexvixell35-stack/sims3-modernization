@@ -171,6 +171,18 @@ namespace Ts3Fixes
             foreach (int i in sBIdx) h = TraceMix(h, sBT[i], sBL[i], sBO[i], sBI[i]);
             return h;
         }
+        // one lot's trace lines since a tick, oldest first: "+<min> <from>><to> w<why>" (seedlot diagnostic; perMin = ticks per sim minute)
+        public static string TraceOf(ulong lot, long since, long perMin)
+        {
+            string s = "";
+            for (int i = Math.Max(0, TraceCount - kTraceMax); i < TraceCount; i++)
+            {
+                int k = i % kTraceMax, info = sTrInfo[k];
+                if (sTrLot[k] != lot || sTrTick[k] < since) continue;
+                s += " +" + (sTrTick[k] - since) / Math.Max(1L, perMin) + " " + (info >> 12 & 15) + ">" + (info >> 8 & 15) + " w" + (info & 255);
+            }
+            return s.Length == 0 ? "none" : s.Substring(1);
+        }
         static void Log(ulong lot, Rec r, long tick, int from, int to, int why)
         {
             r.Ti++; r.Why = why;
