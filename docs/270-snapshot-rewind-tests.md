@@ -2813,6 +2813,16 @@ Results, 12-07 (test PC):
   new game, Play: the shared prefix) and add a job part (in world, one minute of live play, in world and no save running).
   Queue `rewind-menu-multi-1207` runs them in the 1207 order: SV fresh + prefix + snapshot, BP world switch + prefix (steps
   1-3) + snapshot, then a rewind to each.
+- `rewind-menu-multi-1207`: both SV jobs passed; both BP jobs failed the same way. The BP world switch was the second new
+  Bridgeport game in the process. There `picker_play` found the first family by name (Angelista) as household 58 at
+  Floodgate Apartments, and Play was not live in 300 s. In a first load of the same process the family is household 7 at
+  "Air Spray - 2br, 2ba", and Play is live. This is the same Floodgate hang as born-bp step 8 above: a second new Bridgeport
+  game in one process, not the rewind. [verified, two runs; why the second load picks the apartment: not read]
+- `rewind-menu-multi-1207b` (BP first, so it is the first load): 4 of 4 PASS. BP fresh + prefix + snapshot 3.7 min
+  (snapshot 13.9 s). SV world switch + prefix steps 1-3 + snapshot 3.3 min. The BP and SV rewinds took 3.9 s and 3.6 s;
+  each job took 1.1 min. The queue line: "2 of 2 planned jobs started from a rewind (3.8 s each)". All files restored after.
+  So menu-prefix groups with two snapshots work on this build, as long as no group's world is the second new game of its
+  world in one process. Until the Floodgate hang is understood, queues put a world's fresh new game first.
 
 The first window after a load is its own sample (-9% to +18% off the rewinds that follow it). So a measured window in a
 rewind group is a rewound one (`rewindFirst`).
