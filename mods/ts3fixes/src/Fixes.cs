@@ -2632,6 +2632,7 @@ namespace Ts3Fixes
                 case "timeralarmleak": return Instantiator.kTimerAlarmLeak;  // docs/623 §1 (Wishes86.cs), EA bug fix, off
                 case "wishfeedbackkeep": return Instantiator.kWishFeedbackKeep;  // docs/623 §2 (Wishes86.cs), EA bug fix, off
                 case "wishweightscalehh": return Instantiator.kWishWeightScaleHh;  // docs/924 §5.1 (WishEngine.cs), EA bug fix, household, off
+                case "wishretirehh": return Instantiator.kWishRetireHh;  // docs/924 M2 (WishEngine.cs, shares the WlMgr Update hook), household, off
                 case "wishsubjectgone": return Instantiator.kWishSubjectGone;  // docs/623 §3 (Wishes86.cs), EA bug fix, off
                 case "wishupdatelost": return Instantiator.kWishUpdateLost;  // docs/623 §4 (Wishes86.cs), EA bug fix, off
                 case "socialworkerpromise": return Instantiator.kSocialWorkerPromise;  // docs/623 §5 (Wishes86.cs), EA bug fix, off

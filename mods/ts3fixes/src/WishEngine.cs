@@ -1,21 +1,92 @@
 using System;
+using System.Collections.Generic;
+using System.Reflection;
 using Sims3.Gameplay.DreamsAndPromises;
 using Sims3.SimIFace;
 
 namespace Ts3Fixes
 {
-    // Wish engine fixes (docs/924), each default off. Rules: WishEngineCore.cs. Counters 5541-5543.
+    // Wish engine fixes (docs/924), each default off. Rules: WishEngineCore.cs. Counters 5541-5543, 5547-5553.
     //   wishweightscalehh ActiveDreamNode.CalculateWeight: a wish with no weights and a gate (zero-check flag, required or
     //                     excluded trait) that the Sim passes gets weight 1, as one with no weights and no gate already does.
     //                     EA gives it 0.01, 100 times less likely than a plain sibling (docs/924 §5.1: 3,319 of EA's 8,386
     //                     visible wishes take that path). Changes which wishes household Sims are offered: household rule,
     //                     hence the hh name; the owner's call after an in-load A/B on the offered wishes.
+    //   wishretirehh      docs/924 M2. A wish that leaves the offered list without being promised (purged at its
+    //                     DisplayTime, or replaced by an exact match) stays an active node: its listener stays, it can
+    //                     complete unseen days later, and while it lives IsNodeAlreadyActive stops its tree from offering
+    //                     it again. With the switch on, such a wish is removed with EA's RemoveActiveNode when nothing
+    //                     would follow it: no non-promise-link children (a chain stays) and not repeatable (EA's sleep
+    //                     and return stays). Household rule: hh. Shares WishListenerFixes' WlMgr Update hook.
     public static partial class Fixes
     {
         static void ApplyWishWeightScale()
         {
             Patch(typeof(ActiveDreamNode), "CalculateWeight", new Type[] { typeof(ActiveNodeBase), typeof(ActiveDreamNode.WeightData).MakeByRefType() },
                 typeof(WeWeightHook), "WeightHook", "WeightOrig");
+        }
+
+        // ---- wishretirehh [5547-5553], counted with the switch off too (docs/924 Q2): 5547 wishes retired (on), 5548 the
+        // same case with the switch off (kept), 5549 left the offered list unpromised and kept for their children, 5550 kept
+        // as repeatable, 5551 errors, 5552 completions of a wish past its DisplayTime that was neither offered nor promised
+        // (an unseen completion), 5553 the ones of those that roll children.
+        static readonly FieldInfo sWeOffered = typeof(DreamsAndPromisesManager).GetField("mDreamNodes", kInstAll);
+        static readonly FieldInfo sWeActive = typeof(DreamsAndPromisesManager).GetField("mActiveNodes", kInstAll);
+        static readonly FieldInfo sWeCompleted = typeof(DreamsAndPromisesManager).GetField("mCompletedNodes", kInstAll);
+
+        // before EA's Update: the offered list as it was, and the unseen completions this Update will process.
+        // shortcut: only removals inside Update are seen (the purge and SelectDreamsToDisplay's exact-match swap both run
+        // there); a removal from outside Update is left as EA leaves it.
+        static object WeBeforeUpdate(DreamsAndPromisesManager mgr)
+        {
+            try
+            {
+                if (mgr == null || sWeOffered == null || sWeActive == null || sWeCompleted == null) return null;
+                List<ActiveDreamNode> offered = sWeOffered.GetValue(mgr) as List<ActiveDreamNode>;
+                List<ActiveDreamNode> done = sWeCompleted.GetValue(mgr) as List<ActiveDreamNode>;
+                int[] c = PatchCounters();
+                if (done != null) foreach (ActiveDreamNode n in done)
+                {
+                    DreamNodeInstance ni = n != null ? n.NodeInstance : null;
+                    if (ni == null || !n.IsVisible || n.IsPromised || (offered != null && offered.Contains(n)) || n.TimeActive <= ni.DisplayTime) continue;
+                    c[5552]++;
+                    if (n.GetNonPromiseLinkChildren().Count > 0) c[5553]++;
+                }
+                return offered != null && offered.Count > 0 ? new List<ActiveDreamNode>(offered) : null;
+            }
+            catch (ResetException) { throw; }
+            catch (Exception) { PatchCounters()[5551]++; return null; }
+        }
+
+        // after EA's Update: each wish that left the offered list is sorted by WishEngineCore.LeftPanel.
+        static void WeAfterUpdate(DreamsAndPromisesManager mgr, object before)
+        {
+            List<ActiveDreamNode> was = before as List<ActiveDreamNode>;
+            if (was == null) return;
+            try
+            {
+                List<ActiveDreamNode> offered = sWeOffered.GetValue(mgr) as List<ActiveDreamNode>;
+                List<ActiveNodeBase> active = sWeActive.GetValue(mgr) as List<ActiveNodeBase>;
+                if (offered == null || active == null) return;
+                int[] c = PatchCounters();
+                bool on = ShortcutOn("wishretirehh");
+                foreach (ActiveDreamNode n in was)
+                {
+                    if (n == null || offered.Contains(n)) continue;
+                    int k = WishEngineCore.LeftPanel(n.IsVisible, false, active.Contains(n), n.IsComplete, n.IsPromised,
+                        n.GetNonPromiseLinkChildren().Count, n.IsRepeatable);
+                    if (k == WishEngineCore.KeepChain) c[5549]++;
+                    else if (k == WishEngineCore.KeepRepeat) c[5550]++;
+                    else if (k == WishEngineCore.Retire)
+                    {
+                        if (!on) { c[5548]++; continue; }
+                        mgr.RemoveActiveNode(n);
+                        c[5547]++;
+                    }
+                }
+            }
+            catch (ResetException) { throw; }
+            catch (Exception) { PatchCounters()[5551]++; }
         }
 
         public class WeWeightHook

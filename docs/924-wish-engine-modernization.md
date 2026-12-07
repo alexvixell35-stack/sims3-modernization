@@ -63,6 +63,12 @@ a household Sim sees gets a switch name ending in `hh` (household rule).
 - **M2, node lifecycle (R2).** A wish purged from the panel without being promised retires (listener and node removed)
   unless it has children. A hidden node with children stays: that is a chain EA meant. docs/619 finding 10's shadow nodes
   get the same rule. Changes visible wishes: `hh` switch.
+  A second effect of R2 [verified]: while the purged node lives, its tree cannot offer that wish again.
+  `ScoreChildren` skips a child when `IsNodeAlreadyActive` finds the same node instance with an equal subject
+  (`NodeSubject ==` compares by value) in `mReferenceList`, and the purged node is still there. So a wish that timed out
+  of the panel blocks itself until it completes unseen. `SelectDreamsToDisplay` has the same hole: when a new wish is an
+  exact match of one still offered (`NodeIsAlreadyDisplayed`), EA takes the old one off `mDreamNodes` and leaves its node
+  active. Built as `wishretirehh` (below, Status).
 - **M3, the wish slate (R3), the root fix for generation.** Completions add their scored children to a per-Sim slate
   instead of each rolling alone. The slate is picked once per window, with a view of the whole panel and of the Sim's
   history (M4), and a fresh pick can take a panel slot from a stale one instead of queueing behind it. EA's weights, `null_dream` siblings and checks stay the base. With every rule off, a slate of one
@@ -185,8 +191,10 @@ Handled at the root (M7), with the content untouched:
 ## 6. Measure first
 
 - **Q1:** what the 654 orphans are (step 0, queued).
-- **Q2:** purged wishes per Sim per day, and how many later complete unseen and roll children. This needs a counter hook
-  on the completion of a node that is not in `mDreamNodes` and not promised [not built].
+- **Q2:** purged wishes per Sim per day, and how many later complete unseen and roll children. Counters 5548-5550 (left
+  the offered list unpromised: retire-eligible, kept for children, kept as repeatable) and 5552-5553 (unseen completions
+  of a wish past its `DisplayTime`, and those that roll children) count with `wishretirehh` off (built, queued with the
+  `wishweight-check` job).
 - **Q3:** the slate window: one Sim tick, one event burst, or one game hour. Decide from Q2 and the census.
 - **Q4:** per household Sim, active nodes made by potential start functions, by function. Needed before §5 item 4.
   Census keys `start <function>` (queued with step 0).
@@ -196,5 +204,11 @@ Handled at the root (M7), with the content untouched:
 ## Status
 
 - 2026-12-07: plan written; §5 counted offline; M6 (`tools/wish-tree-audit.ts`, self-check) built and run once (§5.1).
-- 2026-12-07: `wishweightscalehh` built, default off, NOT RUN (§5.1). Step 0 built in ts3agent (`LcOrphanKey`, log only), repro `wish-census`, queue
+- 2026-12-07: `wishweightscalehh` built, default off, NOT RUN (§5.1).
+- 2026-12-07: M2 built as `wishretirehh` (counters 5547-5553), default off, NOT RUN. It shares WishListenerFixes' `WlMgr`
+  Update hook: before EA's Update it copies the offered list (`mDreamNodes`) and counts unseen completions; after it, each
+  wish that left the list is sorted by `WishEngineCore.LeftPanel`. Still offered, promised, completed, inactive or hidden:
+  untouched. Non-promise-link children: kept (a chain). Repeatable: kept (EA's sleep and return). Otherwise, with the
+  switch on, EA's `RemoveActiveNode` (the same path EA uses for completed and timed-out nodes). Only removals inside
+  Update are seen; the purge and the exact-match swap both run there. Offline self-check 18/18. Step 0 built in ts3agent (`LcOrphanKey`, log only), repro `wish-census`, queue
   `wish-census-1207`: NOT RUN.

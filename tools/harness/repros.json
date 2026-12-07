@@ -188974,14 +188974,15 @@
   {
     "id": "wishweight-check",
     "bug": "ActiveDreamNode.CalculateWeight gives a wish with no weights and a gate 0.01 and one with no gate 1 (docs/924 §5.1): gated wishes are drawn about 100 times less often than plain siblings",
-    "fix": "ts3fixes wishweightscalehh (default off, household-visible)",
+    "fix": "ts3fixes wishweightscalehh and wishretirehh (docs/924 M2), default off, household-visible",
     "save": "Baseline-BP-Spring",
-    "note": "live path and counters: 10 min of play with the switch off (5542 counts the gated case), then 10 min on (5541 counts the wishes raised to 1); 5543 errors must stay 0. Which wishes are offered is read from the wish census, not here. NOT RUN.",
+    "note": "live path and counters: 10 min of play with the switch off (5542 counts the gated case), then 10 min on (5541 counts the wishes raised to 1); 5543 errors must stay 0. wishretirehh rides along: off, 5548-5550 and 5552-5553 count (Q2); on, 5547 counts retired wishes; 5551 errors must stay 0. Which wishes are offered is read from the wish census, not here. NOT RUN.",
     "steps": [
       {
         "cmd": "patches",
         "args": {
-          "wishweightscalehh": false
+          "wishweightscalehh": false,
+          "wishretirehh": false
         },
         "waitS": 1
       },
@@ -189003,7 +189004,8 @@
       {
         "cmd": "patches",
         "args": {
-          "wishweightscalehh": true
+          "wishweightscalehh": true,
+          "wishretirehh": true
         },
         "waitS": 1
       },
@@ -189025,7 +189027,8 @@
       {
         "cmd": "patches",
         "args": {
-          "wishweightscalehh": false
+          "wishweightscalehh": false,
+          "wishretirehh": false
         },
         "waitS": 1
       }

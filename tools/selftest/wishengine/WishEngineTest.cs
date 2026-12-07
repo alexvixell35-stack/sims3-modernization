@@ -27,6 +27,16 @@ static class WishEngineTest
         Check(!WishEngineCore.GatedZeroWeight(0f, -1f), "an exclusion is not counted");
         Check(!WishEngineCore.GatedZeroWeight(20f, 0.01f), "a node with weights is not counted");
 
+        // wishretirehh: LeftPanel(visible, stillOffered, stillActive, complete, promised, nonPromiseChildren, repeatable)
+        Check(WishEngineCore.LeftPanel(true, false, true, false, false, 0, false) == WishEngineCore.Retire, "left unpromised, childless, not repeatable: retire");
+        Check(WishEngineCore.LeftPanel(true, false, true, false, false, 2, false) == WishEngineCore.KeepChain, "children an unseen completion would roll: kept");
+        Check(WishEngineCore.LeftPanel(true, false, true, false, false, 0, true) == WishEngineCore.KeepRepeat, "repeatable: kept for EA's return");
+        Check(WishEngineCore.LeftPanel(true, false, true, false, true, 0, false) == WishEngineCore.NotLeft, "promised: not touched");
+        Check(WishEngineCore.LeftPanel(true, false, true, true, false, 0, false) == WishEngineCore.NotLeft, "completed: EA removes it");
+        Check(WishEngineCore.LeftPanel(true, false, false, false, false, 0, false) == WishEngineCore.NotLeft, "no longer active: nothing to do");
+        Check(WishEngineCore.LeftPanel(true, true, true, false, false, 0, false) == WishEngineCore.NotLeft, "still offered: not touched");
+        Check(WishEngineCore.LeftPanel(false, false, true, false, false, 0, false) == WishEngineCore.NotLeft, "hidden node: not a wish");
+
         Console.WriteLine("wishengine selftest: " + (sRun - sFail) + "/" + sRun + " passed");
         return sFail == 0 ? 0 : 1;
     }

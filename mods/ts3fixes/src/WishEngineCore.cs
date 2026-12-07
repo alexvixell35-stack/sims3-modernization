@@ -19,5 +19,21 @@ namespace Ts3Fixes
         {
             return weightSum == 0f && eaWeight > 0f && eaWeight < 1f;
         }
+
+        // wishretirehh (docs/924 M2): what happens to a wish that left the offered list (mDreamNodes) during one manager
+        // Update. NotLeft: still offered, promised, completed, no longer active, or hidden (not a wish). KeepChain: an
+        // unseen completion would still roll children (non-promise-link ones), a chain EA meant. KeepRepeat: EA puts a
+        // repeatable wish to sleep and brings it back. Retire: nothing would follow it; it only keeps a listener and blocks
+        // its own tree from offering it again (IsNodeAlreadyActive matches node and subject).
+        public const int NotLeft = 0, KeepChain = 1, KeepRepeat = 2, Retire = 3;
+
+        public static int LeftPanel(bool visible, bool stillOffered, bool stillActive, bool complete, bool promised,
+            int nonPromiseChildren, bool repeatable)
+        {
+            if (!visible || stillOffered || !stillActive || complete || promised) return NotLeft;
+            if (nonPromiseChildren > 0) return KeepChain;
+            if (repeatable) return KeepRepeat;
+            return Retire;
+        }
     }
 }
