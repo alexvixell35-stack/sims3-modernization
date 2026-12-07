@@ -248,6 +248,18 @@ static void caseThreads(const char* exe) {
     CHECK(ok(snapshot(t.S)) && t.cmd(C_THREAD_EXIT));  // a game thread ends: refused, named by its start module
     Result r = rewind(t.S, false);
     CHECK(refused(r, "(start rewind-toy.exe+") && refused(r, "called from rewind-toy.exe+") && t.advancing()); }
+  { Toy t; if (!t.start(exe, "")) return;  // a thread that runs half the time is taken in its wait (two-world run 23, 12-07)
+    CHECK(t.cmd(C_BLINK));
+    int inWait = 0;
+    double soft = 0;
+    for (int i = 0; i < 4; ++i) {
+      Result b = snapshot(t.S);
+      CHECK(ok(b));
+      soft += b.stat("freezeSoftTries");
+      for (auto& o : t.S.s.threads) if (o.tid == t.state().blinkTid) inWait += o.kernel;
+    }
+    printf("  blink: in its wait at %d of 4 snapshots, %.0f soft tries\n", inWait, soft);
+    CHECK(inWait == 4 && t.advancing()); }
   { Toy t; if (!t.start(exe, "")) return;  // snapshot precondition (docs/270 §40): a steady thread set
     Result r = steady(t.S, 10, 1);          // steady toy: holds still at once
     CHECK(r.code == 0 && r.stat("steadyMs") < 3000 && r.stat("threads") >= 2);

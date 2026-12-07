@@ -2620,6 +2620,14 @@ How it differs from the plan above [verified, source]:
   snapshot, so `brief` returned at once.
 - **Full queue, run 21 (03:52 UTC 12-07): both jobs PASS** (13.2 and 13.6 min); `brief` again not exercised.
 - **Full queue, run 22 (04:19 UTC 12-07): both jobs PASS** (13.2 and 13.5 min); four full passes in a row (18, 20-22).
+- **Full queue, run 23 (04:46 UTC 12-07):** one-world PASS. Two-world rewind b refused as in run 15, now with the owner
+  named: `thread 22624 is in NtWaitForMultipleObjects; at the snapshot it was running; start dsound.dll+5cc20, returns to
+  kernelbase.dll+16117f (snapshot dsound.dll+65c14)`. DirectSound's worker ran at the SV snapshot and stayed in its wait in
+  Bridgeport through 41 tries. A thread running at a snapshot must be caught running again by the rewind; a thread that runs
+  only now and then may never be. Fixed on the snapshot side (`freezeClean`): in the first half of the tries a thread is taken
+  running only after 3 tries in a row running and none in a wait, so a busy thread goes as before and one that also waits is
+  taken in its wait (stat `freezeSoftTries`). Toy `C_BLINK` (runs ~20 ms, sleeps ~20 ms): in its wait at 4 of 4 snapshots;
+  with the rule off (negative control) at 2 of 4.
 - **Run 4 (14:35 UTC, CRASH, tool):** with kept threads, snapshots a and b passed (14.1 s, 13.3 s). The rewind to a applied, and the
   probe's re-attach crashed the game: AV in `ntdll!RtlpFreeHeap` < `RtlFreeHeap` < `LdrpHandleTlsData` < `LdrpDoPostSnapWork` <
   `LdrLoadDll`, on the thread that loads the probe agent (cdb, Apex crash dump). A DLL of that load (the agent or one it needs:

@@ -1234,9 +1234,11 @@ static bool xstate(HANDLE h, const TS& o, bool set) {
 // that only waits, or parked in a wait for another process (parkedWait). Tries again a few times; false = refused (reasons
 // in r, with how often each thread was caught there), threads resumed.
 static bool freezeClean(Sess& S, Result& r, std::vector<TS>& out) {
-  std::map<DWORD, int> badTries;
+  std::map<DWORD, int> badTries, waited, ranRun;  // per thread: tries caught in a wait, tries in a row caught running
+  int softTries = 0;
   for (int attempt = 0; attempt <= S.o.retries; ++attempt) {
     std::vector<std::pair<size_t, std::string>> bad;
+    bool soft = false;
     std::vector<std::string> noCtx;
     out.clear();
     if (!freeze(S)) { thaw(S); r.refuse("cannot suspend the target"); return false; }
@@ -1260,8 +1262,16 @@ static bool freezeClean(Sess& S, Result& r, std::vector<TS>& out) {
       if (why.empty() && poolStarts.count(ts.start) && !(ts.kernel && ts.name == "NtWaitForWorkViaWorkerFactory"))
         why = "is a thread-pool worker inside a work item (the stack modules below name its callback)";
       if (!why.empty()) { bad.push_back({i, why}); ++badTries[ts.tid]; }
+      // A thread running at the snapshot must be caught running again by the rewind, and one that then blocks for good
+      // refuses it (two-world runs 15 and 23, 12-07: dsound's worker ran at the SV snapshot and waited in Bridgeport
+      // through 41 tries). So in the first half of the tries a thread is taken running only after 3 tries in a row running
+      // and none in a wait: a busy thread goes as before, one that also waits is taken in its wait
+      bool running = !ts.kernel && !ts.transit;
+      if (why.empty() && running && attempt < S.o.retries / 2 && (waited[ts.tid] || ranRun[ts.tid] < 2)) soft = true;
+      waited[ts.tid] += !running; ranRun[ts.tid] = running ? ranRun[ts.tid] + 1 : 0;
     }
-    if (bad.empty() && noCtx.empty()) { r.add("freezeAttempts", attempt + 1); return true; }
+    softTries += soft && bad.empty() && noCtx.empty();
+    if (bad.empty() && noCtx.empty() && !soft) { r.add("freezeAttempts", attempt + 1); r.add("freezeSoftTries", softTries); return true; }
     if (attempt == S.o.retries) {  // last try: say who and what while the threads are still held
       auto views = viewsOf(S.p, regions(S.p));
       for (auto& [i, why] : bad) r.refuse(fmt("thread %lu %s (%s; caught there in %d of %d tries)", out[i].tid, why.c_str(), detail(S, out[i], views).c_str(), badTries[out[i].tid], attempt + 1));
