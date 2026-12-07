@@ -6,6 +6,8 @@
 //     launch "direct", Apex Radiance's launcher path): no main menu and no load_save, only the wait for that world (same
 //     timeouts and guards), then the save read back from game_state and one "direct load:" line (load-split.ts DIRECT_LOAD_RE);
 //     FAIL when the game sits at the main menu instead
+//   node tools/harness/cycle.ts --switch [--save X.sims3]   queue rewindMulti (docs/270 §49.4): the game is in a world of this
+//     process; out to the main menu and EA's settle, then (with --save) the same load as above, without the menu start waits
 // Windows-only by nature (TS3W.exe, taskkill).
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
@@ -18,8 +20,9 @@ import { captureHang, hangDir, launchGuard, stallGuard } from './game-alive.ts';
 import { BIN, GAME_EXE, killLeftovers } from './game-exe.ts';
 import { defaultSpec, problems, vanilla } from './vanilla.ts';
 import { atMenu, directLoadLine, loadSplitLine, peakPrivateMB, sameSave } from './load-split.ts';
+import { untilMenuSettled } from './repro-loop.ts';
 
-const { values } = parseArgs({ options: { save: { type: 'string' }, restart: { type: 'boolean' }, direct: { type: 'boolean' }, port: { type: 'string', default: '47891' } } });
+const { values } = parseArgs({ options: { save: { type: 'string' }, restart: { type: 'boolean' }, direct: { type: 'boolean' }, switch: { type: 'boolean' }, port: { type: 'string', default: '47891' } } });
 const direct = !!values.direct;
 const ROOT = resolve(import.meta.dirname, '..', '..');
 const USER_DIR = process.env.TS3_USER ?? join(homedir(), 'Documents', 'Electronic Arts', 'The Sims 3');
@@ -118,6 +121,16 @@ if (values.restart) {
   }
 }
 
+// --switch: out of the world to the main menu (rewind-multi.ts toWorld: the agent keeps load_file after a quit, so not atMenu)
+if (values.switch) {
+  if (direct) throw new Error('--switch loads from the main menu: not with --direct');
+  const m = await agent('main_menu');
+  if (!m.ok) throw new Error(`switch: main_menu: ${m.error}`);
+  await until('out of the world', 300, async () => { const g = await agent('game_state'); return g.ok && g.result?.in_world === false && !g.result?.shutting_down; }, 2000);
+  const why = await untilMenuSettled(agent, { sleep, now: Date.now, log });
+  if (why) throw new Error(`switch: ${why}`);
+  if (!values.save) log('switch: at the main menu');
+}
 // load a save, ending in live mode (a save can come back in Edit Town, which pauses the clock)
 if (values.save) {
   const tStart = Date.now(); // load split (docs/17 M1, docs/302 §6.3): the probe launches the game right before this process starts
@@ -142,7 +155,7 @@ if (values.save) {
   // queued main-menu transition quits the fresh world. The menu guard fails a real stall; this cap only ends a menu without the dialog.
   // Accepting it during a load leaves the game stuck on the loading screen, so clear it first and wait for quiet.
   // direct: no menu to wait for (the load already runs); a dialog during the load is the world-load loop's accept below
-  let quietSince = Date.now(), sawWarning = direct;
+  let quietSince = Date.now(), sawWarning = direct || !!values.switch; // --switch: the warning came at this process's first menu
   const t0 = Date.now(), menuGuard = stallGuard('main menu', { port: Number(values.port) });
   while (!direct && Date.now() - t0 < 330000 && (!sawWarning ? Date.now() - t0 < 300000 : Date.now() - quietSince < 5000)) {
     const why = await menuGuard();

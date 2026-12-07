@@ -104,6 +104,23 @@ export function rewindGroups<J>(jobs: J[], on: (j: J) => boolean, block: (j: J) 
   return out;
 }
 
+// queue key rewindMulti: true (docs/270 §49.4): a run is a stretch of eligible jobs whose game starts differ only by world (proc:
+// the start key without save and menu prefix). One game process runs it: the tool holds one snapshot per start key, a later job
+// of a key rewinds to it, a key not held loads its world in this process (cycle.ts --switch). A stretch where no key comes
+// again saves nothing and is no run (fresh starts as without the key).
+export function rewindRuns<J>(jobs: J[], on: (j: J) => boolean, block: (j: J) => string, key: (j: J) => string, proc: (j: J) => string): Map<J, number> {
+  const out = new Map<J, number>();
+  let g = 0;
+  for (let i = 0; i < jobs.length;) {
+    let e = i + 1;
+    if (on(jobs[i]) && !block(jobs[i])) { const p = proc(jobs[i]); while (e < jobs.length && on(jobs[e]) && !block(jobs[e]) && proc(jobs[e]) === p) e++; }
+    const ks = jobs.slice(i, e).map(key);
+    if (new Set(ks).size < ks.length) { g++; for (let x = i; x < e; x++) out.set(jobs[x], g); }
+    i = e;
+  }
+  return out;
+}
+
 // queue key rewindGroupBySave: true (docs/272 §3; the dry-run census found 773 of 1900 neighbouring job pairs differing only by
 // save): a stable reorder so jobs with the same start key sit next to each other. Barriers keep their place and are never crossed:
 // a job that cannot start from a rewind (it restarts, saves, travels or quits), a stopQueueOnFail gate (later jobs wait on its
@@ -265,6 +282,12 @@ async function selfCheck() {
   const gs = rewindGroups(js, () => true, j => rewindBlock(j), j => j.k);
   assert.deepEqual(js.map(j => gs.get(j) ?? 0), [1, 1, 0, 0, 2, 2, 0, 0], 'a+b, e+f; c opts out, d and h alone, g a script');
   assert.equal(rewindGroups(js, () => false, j => rewindBlock(j), j => j.k).size, 0, 'rewind off: no groups');
+  // rewindMulti runs: k = start key, p = proc key (k without the world); a run needs a key that comes again
+  const M = (id: string, k: string, p = 'P', x: any = {}) => J(id, k, { p, ...x });
+  const ms = [M('bp1', 'bp'), M('sv1', 'sv'), M('bp2', 'bp'), M('ip1', 'ip'), M('x', 'bp', 'Q'), M('y', 'sv', 'Q'), M('s', 'bp', 'P', { run: { script: ['x.ts'] } }), M('bp3', 'bp'), M('bp4', 'bp')];
+  const rs = rewindRuns(ms, () => true, j => rewindBlock(j), j => j.k, j => j.p);
+  assert.deepEqual(ms.map(j => rs.get(j) ?? 0), [1, 1, 1, 1, 0, 0, 0, 2, 2], 'bp1-ip1 one process (bp again); x+y other asi, no key again; the script job splits');
+  assert.equal(rewindRuns(ms, () => false, j => rewindBlock(j), j => j.k, j => j.p).size, 0, 'rewind off: no runs');
   assert.equal(rewindGroups([J('a', 'A')], () => true, () => '', j => j.k).size, 0, 'one job: nothing to share');
   // rewindGroupBySave: the re-baseline block form (bp/ip/sv alternate) groups per save; barriers stay and are never crossed
   const bar = (j: any) => rewindBlock(j) || (j.stopQueueOnFail ? 'stopQueueOnFail' : '') || (/smoke/i.test(j.id) ? 'smoke job' : '');

@@ -1,0 +1,221 @@
+{
+  "note": "rewindMulti in queue.ts (docs/270 §49.4): four 3-minute profile jobs, Bridgeport, Sunset Valley, Bridgeport, Sunset Valley, in one game process. Expected starts: bp-1 fresh + snapshot s1; sv-1 world switch (cycle.ts --switch) + snapshot s2; bp-2 rewind to s1; sv-2 rewind to s2. Bin copy BinRewindSlots (bridge pair with patch 0017, slots). Pass: all four PASS and row.start as expected (the md and queue log).",
+  "rewind": "auto",
+  "rewindMulti": true,
+  "stopQueueOnFail": true,
+  "agentPackage": "game-copy/rewind-multi-1206/ts3agent.package",
+  "jobs": [
+    {
+      "id": "bp-multi-1",
+      "note": "[est 8 min] fresh load, snapshot s1 for bp-multi-2",
+      "asi": "game-copy/rewind-multi-1206/ts3native.asi",
+      "iniBase": "game-copy/rewind-multi-1206/ts3native.ini",
+      "fixesPackage": "game-copy/rewind-multi-1206/ts3fixes.package",
+      "pinReason": "the build of farstack-pr-1206 (pr/far-stack-1206 = origin/main 781a6960 + far stack 4/4b): a current main build with the [Rewind] Park / Offline / PoolPark code; sha256 ts3native.asi ceaed89221a6, ts3native.ini f1aef7606b19, ts3fixes.package 033e21b21593, ts3agent.package 77ee86ad7df3 (copied from stackwt game-copy/farstack-pr-1206)",
+      "releaseDefaults": true,
+      "save": "Baseline-BP-Spring",
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "noiseCheck": false,
+      "scriptErrorsMax": 0,
+      "timeoutMin": 40,
+      "callSites": false,
+      "run": {
+        "profile": {
+          "minutes": 3
+        }
+      },
+      "logRequire": {
+        "^ts3native 0\\.36\\.311-m1203m ": 1,
+        "^\\[Rewind\\] Park on: ": 1,
+        "^\\[Rewind\\] Offline on: ": 1
+      },
+      "regexCases": {
+        "^ts3native 0\\.36\\.311-m1203m ": {
+          "match": [
+            "ts3native 0.36.311-m1203m 2026-12-04 14:00:00"
+          ],
+          "noMatch": [
+            "ts3native 0.36.306-m1126b 2026-11-26 10:00:00"
+          ]
+        },
+        "^\\[Rewind\\] Park on: ": {
+          "match": [
+            "[Rewind] Park on: the route worker parks in its idle wait"
+          ],
+          "noMatch": [
+            "[Rewind] Offline on: 18 wininet imports"
+          ]
+        },
+        "^\\[Rewind\\] Offline on: ": {
+          "match": [
+            "[Rewind] Offline on: 18 wininet imports of TS3W.exe turned away"
+          ],
+          "noMatch": [
+            "[Rewind] Park on: the route worker parks"
+          ]
+        }
+      }
+    },
+    {
+      "id": "sv-multi-1",
+      "note": "[est 6 min] world switch in the process, snapshot s2 for sv-multi-2",
+      "asi": "game-copy/rewind-multi-1206/ts3native.asi",
+      "iniBase": "game-copy/rewind-multi-1206/ts3native.ini",
+      "fixesPackage": "game-copy/rewind-multi-1206/ts3fixes.package",
+      "pinReason": "the build of farstack-pr-1206 (pr/far-stack-1206 = origin/main 781a6960 + far stack 4/4b): a current main build with the [Rewind] Park / Offline / PoolPark code; sha256 ts3native.asi ceaed89221a6, ts3native.ini f1aef7606b19, ts3fixes.package 033e21b21593, ts3agent.package 77ee86ad7df3 (copied from stackwt game-copy/farstack-pr-1206)",
+      "releaseDefaults": true,
+      "save": "Baseline-SV-Spring",
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "noiseCheck": false,
+      "scriptErrorsMax": 0,
+      "timeoutMin": 40,
+      "callSites": false,
+      "run": {
+        "profile": {
+          "minutes": 3
+        }
+      },
+      "logRequire": {
+        "^ts3native 0\\.36\\.311-m1203m ": 1,
+        "^\\[Rewind\\] Park on: ": 1,
+        "^\\[Rewind\\] Offline on: ": 1
+      },
+      "regexCases": {
+        "^ts3native 0\\.36\\.311-m1203m ": {
+          "match": [
+            "ts3native 0.36.311-m1203m 2026-12-04 14:00:00"
+          ],
+          "noMatch": [
+            "ts3native 0.36.306-m1126b 2026-11-26 10:00:00"
+          ]
+        },
+        "^\\[Rewind\\] Park on: ": {
+          "match": [
+            "[Rewind] Park on: the route worker parks in its idle wait"
+          ],
+          "noMatch": [
+            "[Rewind] Offline on: 18 wininet imports"
+          ]
+        },
+        "^\\[Rewind\\] Offline on: ": {
+          "match": [
+            "[Rewind] Offline on: 18 wininet imports of TS3W.exe turned away"
+          ],
+          "noMatch": [
+            "[Rewind] Park on: the route worker parks"
+          ]
+        }
+      }
+    },
+    {
+      "id": "bp-multi-2",
+      "note": "[est 5 min] rewind to s1",
+      "asi": "game-copy/rewind-multi-1206/ts3native.asi",
+      "iniBase": "game-copy/rewind-multi-1206/ts3native.ini",
+      "fixesPackage": "game-copy/rewind-multi-1206/ts3fixes.package",
+      "pinReason": "the build of farstack-pr-1206 (pr/far-stack-1206 = origin/main 781a6960 + far stack 4/4b): a current main build with the [Rewind] Park / Offline / PoolPark code; sha256 ts3native.asi ceaed89221a6, ts3native.ini f1aef7606b19, ts3fixes.package 033e21b21593, ts3agent.package 77ee86ad7df3 (copied from stackwt game-copy/farstack-pr-1206)",
+      "releaseDefaults": true,
+      "save": "Baseline-BP-Spring",
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "noiseCheck": false,
+      "scriptErrorsMax": 0,
+      "timeoutMin": 40,
+      "callSites": false,
+      "run": {
+        "profile": {
+          "minutes": 3
+        }
+      },
+      "logRequire": {
+        "^ts3native 0\\.36\\.311-m1203m ": 1,
+        "^\\[Rewind\\] Park on: ": 1,
+        "^\\[Rewind\\] Offline on: ": 1
+      },
+      "regexCases": {
+        "^ts3native 0\\.36\\.311-m1203m ": {
+          "match": [
+            "ts3native 0.36.311-m1203m 2026-12-04 14:00:00"
+          ],
+          "noMatch": [
+            "ts3native 0.36.306-m1126b 2026-11-26 10:00:00"
+          ]
+        },
+        "^\\[Rewind\\] Park on: ": {
+          "match": [
+            "[Rewind] Park on: the route worker parks in its idle wait"
+          ],
+          "noMatch": [
+            "[Rewind] Offline on: 18 wininet imports"
+          ]
+        },
+        "^\\[Rewind\\] Offline on: ": {
+          "match": [
+            "[Rewind] Offline on: 18 wininet imports of TS3W.exe turned away"
+          ],
+          "noMatch": [
+            "[Rewind] Park on: the route worker parks"
+          ]
+        }
+      }
+    },
+    {
+      "id": "sv-multi-2",
+      "note": "[est 5 min] rewind to s2",
+      "asi": "game-copy/rewind-multi-1206/ts3native.asi",
+      "iniBase": "game-copy/rewind-multi-1206/ts3native.ini",
+      "fixesPackage": "game-copy/rewind-multi-1206/ts3fixes.package",
+      "pinReason": "the build of farstack-pr-1206 (pr/far-stack-1206 = origin/main 781a6960 + far stack 4/4b): a current main build with the [Rewind] Park / Offline / PoolPark code; sha256 ts3native.asi ceaed89221a6, ts3native.ini f1aef7606b19, ts3fixes.package 033e21b21593, ts3agent.package 77ee86ad7df3 (copied from stackwt game-copy/farstack-pr-1206)",
+      "releaseDefaults": true,
+      "save": "Baseline-SV-Spring",
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "noiseCheck": false,
+      "scriptErrorsMax": 0,
+      "timeoutMin": 40,
+      "callSites": false,
+      "run": {
+        "profile": {
+          "minutes": 3
+        }
+      },
+      "logRequire": {
+        "^ts3native 0\\.36\\.311-m1203m ": 1,
+        "^\\[Rewind\\] Park on: ": 1,
+        "^\\[Rewind\\] Offline on: ": 1
+      },
+      "regexCases": {
+        "^ts3native 0\\.36\\.311-m1203m ": {
+          "match": [
+            "ts3native 0.36.311-m1203m 2026-12-04 14:00:00"
+          ],
+          "noMatch": [
+            "ts3native 0.36.306-m1126b 2026-11-26 10:00:00"
+          ]
+        },
+        "^\\[Rewind\\] Park on: ": {
+          "match": [
+            "[Rewind] Park on: the route worker parks in its idle wait"
+          ],
+          "noMatch": [
+            "[Rewind] Offline on: 18 wininet imports"
+          ]
+        },
+        "^\\[Rewind\\] Offline on: ": {
+          "match": [
+            "[Rewind] Offline on: 18 wininet imports of TS3W.exe turned away"
+          ],
+          "noMatch": [
+            "[Rewind] Park on: the route worker parks"
+          ]
+        }
+      }
+    }
+  ]
+}

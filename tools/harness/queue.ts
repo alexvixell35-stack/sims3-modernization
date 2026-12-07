@@ -202,6 +202,13 @@
 //   turn rewind off for the run. row.start = fresh | rewind (N ms) | rewind refused/failed -> fresh (...); the md note and a summary
 //   line give the wall time saved against this run's fresh starts. Counters are back at their snapshot values: every job reads its
 //   own /native and patches baselines after the rewind, as after a load. The hitch reports treat a rewound window as a fresh load.
+// rewindMulti: true (queue level, default off; docs/270 §49.4; needs a slot bridge pair, Apex patch 0017): runs instead of groups
+//   (queue-rewind.ts rewindRuns): eligible jobs in a row whose game starts differ only by world (save, launch, menu prefix) share
+//   one game process when a start key comes again in it. The tool holds one snapshot per start key (--min-avail-mb MIN_AVAIL_MB:
+//   the least recently used goes first); a job whose key is held rewinds to it, any other job of the run loads its world in this
+//   process (cycle.ts --switch: main menu, EA's settle, load_save or the menu prefix), row.start = world switch (N ms). A refused
+//   rewind there switches too; a failed one closes the game and loads fresh, as without the key. The switched world is a second
+//   load of the process (caches, heap and statics of the world before): compare such jobs with each other, not with fresh loads.
 // Per job: cycle.ts --restart; copy the job's asi to Bin; write Bin/ts3native.ini = repo native/ts3native/ts3native.ini + job.ini
 // (+ [CrashForensics] Light=1 unless the job sets it, runs a release asi or says releaseDefaults: true, docs/67 §18; [CrashReport] Enabled=1 in every job)
 // (fresh each job, so settings never leak); install-fixes.ts changes; start `ts3probe.py serve --launch` as a child; cycle.ts --save
@@ -322,7 +329,7 @@ import { parseRule } from './frame-lead.ts';
 import { abFixesClash } from './native-switches.ts';
 import { checkLoop, ruleText, STOP_LINE, withRule, type Loop } from './repro-loop.ts';
 import { drift, driftLine, failMode, logCopy, parseReuse, readSwitches, REUSE_DEFAULTS, reproItems, restoreSwitches, reuseBlock, snapshot, stableKey, subTag, type Extra, type ReproItem, type ReuseOpts, type WorldSnap } from './session-reuse.ts';
-import { bridgeGivenUp, bySaveGain, COMBASE_KEPT, groupBySave, groupCut, prefixKey, parseRewindMode, rewindRequireFail, SETTLE_S, queueRewind, REWIND_INI, rewindBlock, rewindExeState, rewindGroups, rewindReady, rewindSession, rewindSummary, startLine, switchDiff } from './queue-rewind.ts';
+import { bridgeGivenUp, bySaveGain, COMBASE_KEPT, groupBySave, groupCut, prefixKey, parseRewindMode, rewindRequireFail, SETTLE_S, queueRewind, REWIND_INI, rewindBlock, rewindExeState, rewindGroups, rewindRuns, rewindReady, rewindSession, rewindSummary, startLine, switchDiff } from './queue-rewind.ts';
 import { recordRefusals, REFUSALS } from './rewind-refusals.ts';
 import { EXE as REWIND_EXE, pidOf, REWIND_ON } from './rewind-smoke.ts';
 const rewindExe = () => rewindExeState(REWIND_EXE);
@@ -564,6 +571,7 @@ export function parseQueue(json: unknown): Job[] {
   const seen = new Set<string>();
   if (!Array.isArray(json)) parseRewindMode((json as any).rewind, 'queue rewind');
   if (!Array.isArray(json) && (json as any).rewindGroupBySave !== undefined && typeof (json as any).rewindGroupBySave !== 'boolean') throw new Error('queue rewindGroupBySave must be true or false');
+  if (!Array.isArray(json) && (json as any).rewindMulti !== undefined && typeof (json as any).rewindMulti !== 'boolean') throw new Error('queue rewindMulti must be true or false');
   // queue-level regexCases were never tested: an unescaped "(gcgMode 0)" key FAILed bp-gcsub-smoke (gc-subtimers-measure-1118).
   // Lines only: queue-level cases also cover regexes outside logRequire/logForbid (earlyGates, older keys).
   if (!Array.isArray(json) && (json as any).regexCases !== undefined) checkRegexCases((json as any).regexCases, [], 'queue', false);
@@ -1867,6 +1875,7 @@ if (values['self-check']) {
   }
   assert.throws(() => parseQueue({ rewindGroupBySave: "yes", jobs: [{ id: "x", asi: "tested", save: "S", run: { soak: { minutes: 1 } } }] }), /rewindGroupBySave must be true or false/);
   assert.equal(parseQueue({ rewindGroupBySave: true, jobs: [{ id: "x", asi: "tested", save: "S", run: { soak: { minutes: 1 } } }] }).length, 1);
+  assert.throws(() => parseQueue({ rewindMulti: 1, jobs: [{ id: "x", asi: "tested", save: "S", run: { soak: { minutes: 1 } } }] }), /rewindMulti must be true or false/);
   const age = (a: object, extra: object = {}) => [{ id: 'age-bp', asi: 'tested', save: 'Baseline-BP', run: { age: { days: 14, checkpoint: 2, ...a } }, ...extra }];
   // docs/270 §9.2: run.rewindGames planning and refusals
   assert.deepEqual(rewindArms(5, 'routefaillog'), ['off', 'on', 'on', 'off', 'off']);
@@ -3076,17 +3085,23 @@ const rwBarrier = (j: Job) => rwBlock(j) || (j.stopQueueOnFail ? 'stopQueueOnFai
 const BY_SAVE = queueJson?.rewindGroupBySave === true, grouped = groupBySave(all, rwKey, rwBarrier);
 const bySaveLine = bySaveGain(all, grouped, rwBarrier, rwKey, BY_SAVE);
 if (BY_SAVE) { all.splice(0, all.length, ...grouped); jobs = selectJobs(); }
-const rwGroups = rewindGroups(jobs, () => REWIND === 'auto', rwBlock, rwKey);
-// menu-prefix groups: the step cut per group (repro.ts --steps 0:cut before the snapshot, cut: for each job's own steps)
-const rwCut = new Map<number, number>();
-for (const g of new Set(rwGroups.values())) {
-  const ms = jobs.filter(j => rwGroups.get(j) === g);
+// docs/270 §49.4 rewindMulti: runs of one game process; procKey = the start key without its world (save, launch, menu prefix)
+const MULTI = queueJson?.rewindMulti === true, MIN_AVAIL_MB = 4096;
+const procKey = (j: Job) => keyOf({ ...j, save: 'menu', launch: undefined, callSites: false, ini: { ...j.ini, ...REWIND_INI } });
+const rwGroups = MULTI ? rewindRuns(jobs, () => REWIND === 'auto', rwBlock, rwKey, procKey) : rewindGroups(jobs, () => REWIND === 'auto', rwBlock, rwKey);
+// menu-prefix groups: the step cut per group and start key (repro.ts --steps 0:cut before the snapshot, cut: for each job's own steps)
+const cutKey = (j: Job) => `${rwGroups.get(j)}|${rwKey(j)}`, rwCut = new Map<string, number>();
+for (const ck of new Set([...rwGroups.keys()].map(cutKey))) {
+  const ms = jobs.filter(j => rwGroups.has(j) && cutKey(j) === ck);
   if (!reproSteps(ms[0])) continue;
   const c = groupCut(ms.map(j => reproSteps(j)!));
-  if (c) rwCut.set(g, c); else for (const j of ms) rwGroups.delete(j); // cannot happen with equal keys; never a group without a cut
+  if (c) rwCut.set(ck, c); else for (const j of ms) rwGroups.delete(j); // cannot happen with equal keys; never a group without a cut
 }
-function rwCutOf(j: Job): number { const g = rwGroups.get(j); return g === undefined ? 0 : rwCut.get(g) ?? 0; }
-const rwPlanned = rewindSummary({ groups: new Set(rwGroups.values()).size, members: rwGroups.size, jobs: jobs.length });
+function rwCutOf(j: Job): number { return rwGroups.has(j) ? rwCut.get(cutKey(j)) ?? 0 : 0; }
+// a later job of the same run (group) and start key: it rewinds to a snapshot taken after this job's start
+const rwLater = (j: Job) => jobs.slice(jobs.indexOf(j) + 1).filter(x => rwGroups.has(j) && rwGroups.get(x) === rwGroups.get(j) && rwKey(x) === rwKey(j));
+const rwStarts = () => new Set([...rwGroups.keys()].map(cutKey)).size; // one start per group and key: the others rewind
+const rwPlanned = rewindSummary({ groups: rwStarts(), members: rwGroups.size, jobs: jobs.length });
 if (!values['dry-run'] && rwGroups.size && !rwBin) { log('rewind: Bin state is not apex-rewind (no rewindMode = True in Bin\\bridge.conf): every job starts fresh, no [Rewind] ini added'); rwGroups.clear(); }
 const rwIniBefore = new Map([...rwGroups.keys()].map(j => [j, { ini: j.ini, callSites: j.callSites }] as const));
 for (const j of rwGroups.keys()) { j.ini = { ...j.ini, ...REWIND_INI }; j.callSites ??= false; }
@@ -3178,14 +3193,17 @@ if (values['dry-run']) {
     console.log(`\n${j.id}${j.note ? ` - ${j.note}` : ''} (timeout ${j.timeoutMin ?? 60} min)`);
     console.log(`  0 Bin ApexRadiance.asi now: ${binApex()} (the chain sets the queue's Bin state before the run)`);
     // docs/170: the game of the job before is taken over when both have reuse on, the same game start and the window budget left
-    const rg = rwGroups.get(j), rwPrev = rg !== undefined && rwGroups.get(jobs[di - 1]) === rg, rwNext = rg !== undefined && rwGroups.get(jobs[di + 1]) === rg;
-    const ro = reuseOf(j), key = keyOf(j), items = itemsOf(j), reused = rwPrev || (!!ro && !reuseBlock(j) && key === dryKey && dryWin < ro.maxJobs);
-    if (rwPrev) console.log(`  0 start: rewind to the snapshot after the load (rewind group ${rg}; refused or failed -> close + fresh load, row.start says which); steps 1-6 skipped`);
+    const rg = rwGroups.get(j), inRg = (x?: Job) => rg !== undefined && !!x && rwGroups.get(x) === rg;
+    const rwPrev = jobs.slice(0, di).some(x => inRg(x) && rwKey(x) === rwKey(j)), rwNext = rwLater(j).length > 0;
+    const rwSw = MULTI && !rwPrev && inRg(jobs[di - 1]); // docs/270 §49.4: a run's first job of this key after another world's job
+    const ro = reuseOf(j), key = keyOf(j), items = itemsOf(j), reused = rwPrev || rwSw || (!!ro && !reuseBlock(j) && key === dryKey && dryWin < ro.maxJobs);
+    if (rwPrev) console.log(`  0 start: rewind to the snapshot after the load (rewind group ${rg}; ${MULTI ? 'refused -> world switch, failed' : 'refused or failed'} -> close + fresh load, row.start says which); steps 1-6 skipped`);
+    else if (rwSw) console.log(`  0 start: world switch in the game process of run ${rg} (cycle.ts --switch: main menu, then ${saveOf(j) === 'menu' ? 'the menu prefix' : `load_save ${saveOf(j)}`})${rwNext ? '; then a rewind snapshot for its later job(s)' : ''}`);
     else if (rwNext) console.log(`  0 start: fresh; after the load a rewind snapshot for the next job(s) of rewind group ${rg} (ini + ${Object.entries(REWIND_INI).map(([k, v]) => `${k}=${v}`).join(', ')}, callSites off)`);
     else if (REWIND === 'auto') console.log(`  0 start: fresh (no rewind: ${rwBlock(j) || 'game start differs from its neighbours'})`);
     if (rwCutOf(j)) console.log(`  0 rewind group ${rg} (${j.run.repro}, menu prefix): ${rwPrev ? 'after the rewind' : 'after the game start'}: clearUserDirs files ${rwPrev ? 'put back to the snapshot copy' : 'cleared'}; ${rwPrev ? '' : `repro steps 0-${rwCutOf(j) - 1} (the shared prefix)${rwNext ? ', then the snapshot (+ copy of clearUserDirs files)' : ''}; `}ts3native.log copy = start-up + prefix lines + this job's own; then steps ${rwCutOf(j)}-${reproSteps(j)!.length - 1} (--steps ${rwCutOf(j)}:); a refused/failed rewind -> fresh start to the menu + the prefix again + a new snapshot`);
-    if (rwNext) console.log(`  0 rewound after this job: profile-world --rewind-next (no frames session, no repro save; docs/270 §36-37)`);
-    if (!rwPrev) console.log(`  0 session: ${reused ? `reuses the game of ${dryPrev} (window #${dryWin} since load, if its carry-over check passes: switches back to the load values, drift within ${JSON.stringify(ro)}); steps 1-6 skipped`
+    if (MULTI ? inRg(jobs[di + 1]) : rwNext) console.log(`  0 rewound after this job: profile-world --rewind-next (no frames session, no repro save; docs/270 §36-37)`);
+    if (!rwPrev && !rwSw) console.log(`  0 session: ${reused ? `reuses the game of ${dryPrev} (window #${dryWin} since load, if its carry-over check passes: switches back to the load values, drift within ${JSON.stringify(ro)}); steps 1-6 skipped`
       : `fresh game start + load${ro && reuseBlock(j) ? ` (no reuse: ${reuseBlock(j)})` : ro && dryKey && key !== dryKey ? ' (game start differs from the job before)' : ro && dryKey ? ` (maxJobs ${ro.maxJobs} reached)` : ''}`}`);
     dryWin = (reused ? dryWin : 0) + (items?.length ?? 1); dryKey = ro && !reuseBlock(j) ? key : ''; dryPrev = j.id;
     if (!reused) {
@@ -3694,7 +3712,10 @@ const ledgerBlocks: string[] = [];  // mono ledger probe (docs/51, mono-ledger-r
 // the running game and what its start changed; kept across jobs only when reuseSession lets the next job take it over (docs/170 §2)
 let d3d9Orig: Buffer | null = null; // DXVK d3d9.dll while a d3d9Dll job has the Bin swapped; not reset per job (a failed put-back must survive)
 let stopPin = () => {}, probe: ReturnType<typeof spawn> | undefined, applied = { install: [] as string[], uninstall: [] as string[] }, launched = false, defaultIniOrig: string | null = null, s3ppIniOrig: string | null = null, s3ssTomlOrig: string | null = null, apexTomlOrig: string | null = null, dxvkConfOrig: string | null = null, optionsIniOrig: string | null = null, stashed = false, ccInstalled = false, modInstalled = false, lotsInstalled = false;
-type Sess = { key: string; reuse: ReuseOpts | null; load: number; windows: number; logOff: number; base: WorldSnap | null; frames: string; carry?: string; rw?: ReturnType<typeof rewindSession>; rwUsed?: boolean };
+type Sess = { key: string; reuse: ReuseOpts | null; load: number; windows: number; logOff: number; base: WorldSnap | null; frames: string; carry?: string; rw?: ReturnType<typeof rewindSession>; rwUsed?: boolean;
+  held: Map<string, Held>; rwKept?: boolean }; // held: per start key (rwKey) a snapshot of the tool; rwKept: kept for a rewind run's next job
+// a held snapshot (docs/270 §49.4): tool id (none = its single one), the game start and load it put back
+type Held = { id?: string; key: string; base: WorldSnap | null; load: number; logOff: number };
 let sess: Sess | null = null, loads = 0;
 const logSize = () => { try { return statSync(LOG).size; } catch { return 0; } };
 // build verification (2026-10-24: the whole v0.1.5 release check ran an old ts3fixes.package; docs/TESTING.md "Build verification"):
@@ -3749,7 +3770,7 @@ const startProbe = (j: Job, world?: string) => { // world: the save of a launch 
     : existsSync(LOG) ? hookFailLine(readFileSync(LOG, 'latin1')) : ''; // a hook refused mid-run (lazy route worker hook) voids the run
 };
 // a fresh load of the job's game start (asi, ini, configs and fixes already in place): one Sess per load
-const loaded = (j: Job): Sess => (sess = { key: keyOf(j), reuse: reuseOf(j), load: ++loads, windows: 0, logOff: logSize(), base: null,
+const loaded = (j: Job): Sess => (sess = { key: keyOf(j), reuse: reuseOf(j), load: ++loads, windows: 0, logOff: logSize(), base: null, held: new Map(),
   frames: join(ROOT, 'probe-out', 'profile', `${queueName}-${date}-${j.id}-load${loads}-${new Date().toISOString().slice(11, 19).replace(/:/g, '')}-frames.csv`) });
 // windows that share a load (reuseSession or profile.repros) tell profile-world.ts so (first minute, lead-in, one frames session)
 const sessionFlags = (j: Job) => sess && !sess.rw && (sess.reuse || itemsOf(j)) ? ['--since-load', String(sess.windows), '--frames-shared', sess.frames] : [];
@@ -3808,7 +3829,9 @@ async function rwPrefix(j: Job, row: any, logFile: string, deadline: number) {
   sess!.logOff = logSize(); // the prefix's ts3native.log lines (world loads, born lines) count as the load part of every group job's log copy
 }
 // docs/270 §30: the tool holds the snapshot; quit it before the game closes (puts the pool worker minimums back)
-async function rwDrop() { if (sess?.rw) { const rw = sess.rw; sess.rw = undefined; log(`rewind: snapshot dropped (tool exit ${await rw.quit()})`); } }
+async function rwDrop() { sess?.held.clear(); if (sess?.rw) { const rw = sess.rw; sess.rw = undefined; log(`rewind: snapshot dropped (tool exit ${await rw.quit()})`); } }
+const rwUser = (id?: string) => (id ? join(RW_USER, id) : RW_USER);
+let rwJob = '', rwIds = 0; // rwJob: the job the tool's lines belong to (one tool per game process)
 // docs/270 §33: every refusal reason with its owner goes to probe-out/rewind-refusals.jsonl; a kind+owner pair not seen before is logged
 function noteRefusals(j: Job, c: string, op: { code: number; why: string[] }) {
   if (!op.code) return;
@@ -3822,38 +3845,58 @@ async function rwSnapshot(j: Job, row: any, logFile: string, deadline: number) {
   const why = rewindReady({ exe: rewindExe(), conf: existsSync(BRIDGE_CONF) ? readFileSync(BRIDGE_CONF, 'utf8') : null, bridgeRuns, log: existsSync(LOG) ? readFileSync(LOG, 'latin1') : '' });
   if (why) { row.snapshot = `skipped: ${why}`; log(`${j.id}: rewind snapshot skipped: ${why} (the next job starts fresh)`); return; }
   const kept = existsSync(LOG) && COMBASE_KEPT.test(readFileSync(LOG, 'latin1'));  // docs/270 §32: combase patched: no idle-end wait; §36: busy-worker wait
-  const rw = rewindSession(pidOf(GAME_EXE), { agent, get, log: m => log(`${j.id}: ${m}`), settleS: kept ? 0 : SETTLE_S, settleBusy: kept,
-    later: jobs.slice(jobs.indexOf(j) + 1).filter(x => rwGroups.get(x) === rwGroups.get(j)).length });
-  const op = await rw.snapshot();
+  rwJob = j.id;
+  // shortcut: later (the settle ping-loop budget) is the first snapshot's count in a rewindMulti run; per snapshot if it matters
+  const rw = sess!.rw ?? rewindSession(pidOf(GAME_EXE), { agent, get, log: m => log(`${rwJob}: ${m}`), settleS: kept ? 0 : SETTLE_S, settleBusy: kept,
+    later: rwLater(j).length, ...(MULTI ? { flags: ['--min-avail-mb', String(MIN_AVAIL_MB)] } : {}) });
+  const id = MULTI ? `s${++rwIds}` : undefined, op = await rw.snapshot(id);
   row.snapshot = op.code === 0 ? `taken (${op.ms} ms)` : `${op.code === 2 ? 'refused' : 'failed'}: ${op.why.join('; ').slice(0, 200)}`;
   log(`${j.id}: rewind snapshot ${row.snapshot}`);
   noteRefusals(j, 'snapshot', op);
-  if (op.code === 0 && j.clearUserDirs && rwCutOf(j)) try { log(`${j.id}: rewind: kept ${keepUserDirs(j.clearUserDirs, RW_USER)} clearUserDirs files with the snapshot`); }
-  catch (e) { row.snapshot = `dropped: clearUserDirs copy failed (${(e as Error).message})`; log(`${j.id}: rewind snapshot ${row.snapshot}; tool exit ${await rw.quit()}`); return; }
-  if (op.code === 0) { sess!.rw = rw; sess!.rwUsed = true; return; }
-  log(`rewind: tool exit ${await rw.quit()}`);
+  if (op.code === 0 && j.clearUserDirs && rwCutOf(j)) try { log(`${j.id}: rewind: kept ${keepUserDirs(j.clearUserDirs, rwUser(id))} clearUserDirs files with the snapshot`); }
+  catch (e) { row.snapshot = `dropped: clearUserDirs copy failed (${(e as Error).message})`; log(`${j.id}: rewind snapshot ${row.snapshot}${sess!.held.size ? '' : `; tool exit ${await rw.quit()}`}`); return; } // shortcut: an unheld id stays in the tool until its LRU drop
+  if (op.code === 0) { sess!.rw = rw; sess!.rwUsed = true; sess!.held.set(rwKey(j), { id, key: sess!.key, base: sess!.base, load: sess!.load, logOff: sess!.logOff }); return; }
+  if (!sess!.held.size) log(`rewind: tool exit ${await rw.quit()}`); // rewindMulti: the other held snapshots stay
   if (op.code === 2) return; // refused before any change: the game plays on, the next job starts fresh
   rwRun.failed++; row.rewindFailed = true;
   if (++rwFails >= 2) { rwOff = true; log('rewind: 2 failures in this run: off for the rest of it'); }
   await reloadGame(j, logFile, deadline, `rewind snapshot failed: ${op.why.join('; ').slice(0, 160)}`);
 }
 // before a group's later job: back to the snapshot; anything but a verified rewind with equal switches -> close + the same start fresh
+// docs/270 §49.4: no snapshot of this start held (rewindMulti) -> its world in this process
 async function rwStart(j: Job, row: any, logFile: string, deadline: number) {
-  const op = await sess!.rw!.rewind();
-  if (op.code === 0 && sess!.base) { const d = switchDiff(sess!.base, await readSwitches(ioAgent)); if (d.length) Object.assign(op, { code: 3, why: [`switches differ from the load after the rewind: ${d.slice(0, 6).join(', ')}`] }); }
-  if (op.code === 0 && j.clearUserDirs && rwCutOf(j)) try { log(`${j.id}: rewind: ${putBackUserDirs(j.clearUserDirs, RW_USER)} clearUserDirs files put back from the snapshot copy`); }
+  sess!.rwKept = false; rwJob = j.id;
+  const h = sess!.held.get(rwKey(j));
+  if (!h) return rwSwitch(j, row, logFile, deadline);
+  const op = await sess!.rw!.rewind(h.id);
+  if (op.code === 0 && h.base) { const d = switchDiff(h.base, await readSwitches(ioAgent)); if (d.length) Object.assign(op, { code: 3, why: [`switches differ from the load after the rewind: ${d.slice(0, 6).join(', ')}`] }); }
+  if (op.code === 0 && j.clearUserDirs && rwCutOf(j)) try { log(`${j.id}: rewind: ${putBackUserDirs(j.clearUserDirs, rwUser(h.id))} clearUserDirs files put back from the snapshot copy`); }
   catch (e) { Object.assign(op, { code: 3, why: [`clearUserDirs put-back failed: ${(e as Error).message}`] }); }
   row.start = startLine(op); row.startMs = op.ms;
   noteRefusals(j, 'rewind', op);
   log(`${j.id}: start: ${row.start}`);
   if (op.code) log(`${j.id}: rewind: why in full: ${op.why.join('; ')}`); // row.start cuts it at 200 characters
   if (op.code) try { const g = bridgeGivenUp(readFileSync(join(BIN, 'rtx-remix', 'logs', 'bridge64.log'), 'utf8')); if (g) log(`${j.id}: rewind: bridge64.log: ${g}`); } catch { /* no bridge log */ }
-  if (op.code === 0) { rwRun.rewinds.push(op.ms); row.session = { load: sess!.load, window: sess!.windows, line: `rewind to the snapshot after load #${sess!.load}` }; return; }
+  if (op.code === 0) { Object.assign(sess!, { key: h.key, base: h.base, load: h.load, logOff: h.logOff }); rwRun.rewinds.push(op.ms); row.session = { load: sess!.load, window: sess!.windows, line: `rewind to the snapshot after load #${sess!.load}` }; return; }
   if (op.code === 2) rwRun.refused++; else { rwRun.failed++; row.rewindFailed = true; if (++rwFails >= 2) { rwOff = true; log('rewind: 2 failures in this run: off for the rest of it'); } }
+  if (MULTI && op.code === 2) { sess!.held.delete(rwKey(j)); return rwSwitch(j, row, logFile, deadline, `rewind refused: ${op.why.join('; ').slice(0, 200)}`); } // refused: nothing changed, the game plays on
   const t = Date.now();
   await reloadGame(j, logFile, deadline, row.start);
   row.startMs = Date.now() - t; rwRun.fresh.push(row.startMs);
   row.session = { line: `fresh load (${row.start.split(' -> ')[0]})` };
+}
+// docs/270 §49.4 rewindMulti: the job's world in this game process (cycle.ts --switch), the run's held snapshots kept. A save
+// "menu" job gets the main menu and its clearUserDirs here; the caller runs its prefix as after a fresh start
+async function rwSwitch(j: Job, row: any, logFile: string, deadline: number, why = '') {
+  const t = Date.now(), menu = saveOf(j) === 'menu';
+  log(`${j.id}: world switch in this game process (${menu ? 'main menu, then the menu prefix' : `load_save ${saveOf(j)}`})${why ? `; ${why}` : ''}`);
+  const r = await node([H('cycle.ts'), '--switch', ...(menu ? [] : ['--save', saveFile(saveOf(j)!)])], logFile, deadline);
+  if (r.code !== 0) throw new Error(`world switch: cycle.ts --switch exit ${r.code}${r.timedOut ? ' (timeout)' : ''}`);
+  if (menu && j.clearUserDirs) log(`${j.id}: clearUserDirs ${j.clearUserDirs.join(', ')}: ${clearUserDirs(j.clearUserDirs)} files deleted (game at the menu)`);
+  const { rw, held } = sess!;
+  loaded(j); Object.assign(sess!, { rw, held, rwUsed: true });
+  row.startMs = Date.now() - t; row.start = `world switch (${row.startMs} ms)${why ? `; ${why}` : ''}`;
+  row.session = { load: sess!.load, line: `world switch: load #${sess!.load}, in the game process of an earlier load` };
 }
 // close the running game (pins back first)
 async function endGame(j: Job) {
@@ -4186,16 +4229,16 @@ for (const [n, j] of jobs.entries()) {
     } else {
       stopLoad = startMachineLoad(machineFile, 30, pin?.cpus ?? gameCpus());
       stopSweep = startSweep(pin, sweepFile, machineFile);
-      if (sess!.rw) await rwStart(j, row, logFile, deadline); // docs/270 §30
+      if (sess!.rwKept) await rwStart(j, row, logFile, deadline); // docs/270 §30, §49.4
     } // ---- end of game start and load
     sess!.reuse = reuseOf(j); // this job's limits decide whether the next one may take the game over
-    const rwNext = !rwOff && rwGroups.has(j) && rwGroups.get(j) === rwGroups.get(jobs[n + 1]);
+    const rwNext = !rwOff && rwLater(j).length > 0, rwFollows = () => !rwOff && rwGroups.has(j) && rwGroups.get(j) === rwGroups.get(jobs[n + 1]) && (MULTI || !!sess!.rw); // after the snapshot
     if (rwCutOf(j) && !/^rewind \(/.test(row.start)) await rwPrefix(j, row, logFile, deadline); // menu prefix (docs/270 §42): the game is at the menu
     if ((sess!.reuse || itemsOf(j) || rwNext) && !sess!.base) sess!.base = await snapshot(ioAgent); // switch values and world right after the load
-    if (rwNext && !sess!.rw) await rwSnapshot(j, row, logFile, deadline);
+    if (rwNext && !sess!.held.has(rwKey(j))) await rwSnapshot(j, row, logFile, deadline);
     jobLogOff = logSize();
     const fsize = (f: string) => { try { return statSync(join(BIN, f)).size; } catch { return 0; } };
-    if (/^rewind \(/.test(row.start)) rwOffs = { sh: fsize('ts3native-shadow.jsonl'), aut: fsize('autshadow.jsonl') };
+    if (/^(rewind|world switch) \(/.test(row.start)) rwOffs = { sh: fsize('ts3native-shadow.jsonl'), aut: fsize('autshadow.jsonl') };
     if (rwOffs) apexLogOff = sizeOf(APEX_LOG); // a rewound job keeps only its own Apex log lines
     if (j.run.menuMemory) await sleep((j.run.menuMemory.waitS ?? 60) * 1000);
     if (j.run.menuMemory?.draws) { // 0.0 means gRandomGen not cached yet (docs/27 §1.1)
@@ -4217,7 +4260,7 @@ for (const [n, j] of jobs.entries()) {
     const fixRead = async () => ({ p: (await agent('patches'))?.result, t: (await agent('time'))?.result }); // ts3fixes rows of ACTIVITY
     const fx0 = !VANILLA && (j.run.profile || j.run.soak || j.ourMods === false) ? await fixRead() : null;
     // rewound after this run (docs/270 §36): no kept frames session and no repro save
-    const items = itemsOf(j), args = j.run.profile && !items ? profileArgs(j, j.run.profile, profileTag(j), [...sessionFlags(j), ...(rwNext && sess!.rw ? ['--rewind-next'] : [])]) : runArgs(j);
+    const items = itemsOf(j), args = j.run.profile && !items ? profileArgs(j, j.run.profile, profileTag(j), [...sessionFlags(j), ...(rwFollows() ? ['--rewind-next'] : [])]) : runArgs(j);
     let afterRun: { mem: any; native: any } | null = null;
     // early machine-load verdict (PLAN.md 2026-10-24): a timing run on a noisy machine stops ~2.5 min in instead of finishing void;
     // judged once, on the samples after the profiler's first minute. noiseCheck: false = correctness job, no timing read
@@ -4543,7 +4586,7 @@ for (const [n, j] of jobs.entries()) {
     log(`${j.id}: rewind: handles the game closed since the snapshot (disk files are not held, held = kept open by the tool): ${row.rwClosed}`);
   } catch (e) { log(`${j.id}: rewind: closed-handle list failed (${(e as Error).message})`); }
   // docs/270 §30: a rewind group keeps the game for its next job whatever the verdict (the rewind puts it back), not after a crash or hang
-  const rwKeep = !!sess?.rw && !rwOff && rwGroups.has(j) && rwGroups.get(j) === rwGroups.get(next) && !row.crashed && !row.timedOut && !row.error && !row.retriedAs && !row.knownCause && !stopWhy; // retried/VOID rows: error cleared, the game hung
+  const rwKeep = (MULTI ? !!sess : !!sess?.rw) && !rwOff && rwGroups.has(j) && rwGroups.get(j) === rwGroups.get(next) && !row.crashed && !row.timedOut && !row.error && !row.retriedAs && !row.knownCause && !stopWhy; // retried/VOID rows: error cleared, the game hung
   if (!rwKeep) await rwDrop();
   const mayKeep = rwKeep || (!!sess?.reuse && !reuseBlock(j) && !row.crashed && !row.knownCause && !stopWhy && canTakeOver(sess.key, next));
   if (!mayKeep) await endGame(j);
@@ -4642,7 +4685,7 @@ for (const [n, j] of jobs.entries()) {
     }
   }
   let keep = mayKeep && (rwKeep || row.pass);
-  if (rwKeep) row.session.next = `rewind for ${next.id}`;
+  if (rwKeep) { row.session.next = `${sess!.held.has(rwKey(next)) ? 'rewind' : 'world switch'} for ${next.id}`; sess!.rwKept = true; }
   else if (keep) {
     const c = await carryCheck(reuseOf(next)!, { windows: sess!.windows, stuck: row.repros?.at(-1)?.stuck ?? row.stuck ?? 0, cleanupFailed: !!(row.repros?.at(-1)?.cleanupFailed ?? row.cleanupFailed) });
     row.session.after = sess!.carry = c.line;
@@ -4749,7 +4792,7 @@ if (PLAYER_GUARD && playerHeld) {
 if (agentSaved) try { copyFileSync(AGENT_BAK, AGENT_PKG); log(`agentPackage: build/ts3agent.package put back (${sha(AGENT_PKG)})`); } catch (e) { log(`RESTORE FAILED: build/ts3agent.package (copy in ${AGENT_BAK}): ${(e as Error).message}`); exitCode = 1; }
 for (const b of ledgerBlocks) appendFileSync(md, b);
 { const ab = abSummary(armRuns); if (ab.length) appendFileSync(md, `\nA/B summary of this run (sim ms/s = script + route + animPose + locomotion, arm-ms.ts; hitches per 10 min over the same arms, hitch-ab.ts):\n\n${ab.map(l => `- ${l}`).join('\n')}\n`); }
-if (rwGroups.size && !values['dry-run']) { const l = rewindSummary({ ...rwRun, groups: new Set(rwGroups.values()).size, members: rwGroups.size, jobs: jobs.length }); log(l); appendFileSync(md, `\n${l}\n`); }
+if (rwGroups.size && !values['dry-run']) { const l = rewindSummary({ ...rwRun, groups: rwStarts(), members: rwGroups.size, jobs: jobs.length }); log(l); appendFileSync(md, `\n${l}\n`); }
 if (stopWhy) appendFileSync(md, `\nStopped: ${stopWhy}.\n`);
 log(`results: ${jsonl}, ${md}`);
 if (!values['dry-run'] && !process.env.TS3_SMOKE_PARENT) log(`end sweep: ${sweepSaves()}`); // harness saves, dumps, frames older than 3 d (docs/283)

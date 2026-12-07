@@ -2417,11 +2417,25 @@ How it differs from the plan above [verified, source]:
   (`BinRewind\.trex\d3d9vk_x64.dll`): 124 pass; `test-rewind.cmd` 174 with the memory guard tests [verified: run 12-06].
   The stock 4.3.9 pair passed 133 before the patch.
 
-### 49.4 Queue (design, not built)
+### 49.4 Queue (built 12-07 for goal 1, branch `work/rewind-queue-1207`; game run queued)
 
-- One serve per game process, as now; it holds one snapshot per rewind group key (`rwKey`, the start key plus the menu prefix).
-  A group change no longer quits the tool: the next group rewinds to its key's snapshot when one is held, otherwise it runs its
-  prefix and takes one.
+Queue key `rewindMulti: true` (default off; needs a slot bridge pair, Apex patch 0017):
+
+- **Runs instead of groups** (`queue-rewind.ts` `rewindRuns`): eligible jobs in a row whose game starts differ only by world
+  (`procKey` = the start key with save, launch and menu prefix taken out) form one run when some start key comes again in it.
+  One game process and one `rewind-spike serve` run it.
+- **One snapshot per start key** (`sess.held`, tool ids `s1`, `s2`, ...): taken after a key's first start when a later job of
+  the run has the same key. A job whose key is held rewinds to it; any other job loads its world in this process
+  (`cycle.ts --switch`: main menu, EA's settle, then `load_save`, or for a save "menu" job its clearUserDirs and menu prefix).
+  `row.start` = `world switch (N ms)`. A refused rewind switches as well; a failed one closes the game and loads fresh.
+- **Memory:** the tool runs with `--min-avail-mb 4096` and drops the least recently used snapshot first; a rewind to a dropped
+  id is refused and the job switches. The bridge's own limit (`rewindMaxKeptMB`) gives a slot up on its side; the tool then
+  refuses at the bridge op, before the game process changes (§49.6).
+- **Kept per snapshot:** switch values after its load (the post-rewind check), the ts3native.log offset (each job's log copy =
+  the process log up to that snapshot + its own lines), its load number, a clearUserDirs copy under `rewind-user/<id>`.
+- **Not the same as a fresh load:** a switched world is the second load of its process (heap, caches and script statics of
+  the world before). Compare switched or rewound-to-switched jobs with each other, not with fresh loads.
+- Old design notes:
 - `--keep-mb` from free disk and RAM (Rodney: about 12-15 snapshots of 0.6-1.4 GB fit in 24 GB); the bridge's kept bytes are a
   second limit (`rewindMaxKeptMB`, 4096 on the player baseline) that the server applies per run.
 - Grouping can then sort by world without making groups adjacent: `groupBySave` stops mattering for rewinds.
