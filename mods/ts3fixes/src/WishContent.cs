@@ -47,6 +47,11 @@ namespace Ts3Fixes
         static readonly FieldInfo sWcRelMin = typeof(DreamNodeInstance).GetField("mMinRelationship", kWcAll);
         static readonly FieldInfo sWcTrees = typeof(DreamsAndPromisesManager).GetField("sDreamTrees", kWcAll);
         static readonly List<KeyValuePair<DreamNodeInstance, object>> sWcNulled = new List<KeyValuePair<DreamNodeInstance, object>>();
+        // for the check's switch-off sample: up to 8 instances EA scored with an empty list while the switch was off (the walk
+        // over sDreamTrees did not reach the scored instances in wishcontent-1207, 12-07). Looked for in the first 20000
+        // switch-off calls only, so a session with none pays the flag test alone after that.
+        static readonly List<DreamNodeInstance> sWcSeenEmpty = new List<DreamNodeInstance>();
+        static int sWcSeenCalls;
         static string sWcLMissing = "";
 
         static void ApplyWishLikingEmpty()
@@ -76,6 +81,18 @@ namespace Ts3Fixes
             catch (Exception) { PatchCounters()[5523]++; }
         }
 
+        static void WcLikingSeen(object self)
+        {
+            try
+            {
+                DreamNodeInstance n = self as DreamNodeInstance;
+                ICollection l = n != null ? sWcRelList.GetValue(n) as ICollection : null;
+                if (l != null && l.Count == 0 && !sWcSeenEmpty.Contains(n)) sWcSeenEmpty.Add(n);
+            }
+            catch (ResetException) { throw; }
+            catch (Exception) { PatchCounters()[5523]++; }
+        }
+
         static void WcLikingPutBack()
         {
             foreach (KeyValuePair<DreamNodeInstance, object> p in sWcNulled)
@@ -97,7 +114,11 @@ namespace Ts3Fixes
             public float ScoreHook(SimDescription toCheck, IMiniSimDescription target)
             {
                 if (ShortcutOn("wishlikingempty")) WcLikingBefore(this);
-                else if (sWcNulled.Count > 0) WcLikingPutBack();
+                else
+                {
+                    if (sWcNulled.Count > 0) WcLikingPutBack();
+                    if (sWcSeenEmpty.Count < 8 && sWcSeenCalls < 20000) { sWcSeenCalls++; WcLikingSeen(this); }
+                }
                 return ScoreOrig(toCheck, target);
             }
             public float ScoreOrig(SimDescription toCheck, IMiniSimDescription target) { return 0f; }  // receives DreamNodeInstance.RelationshipScore
@@ -448,11 +469,17 @@ namespace Ts3Fixes
             // the lists the hook replaced are on the instances EA scores; in the 12-07 run (wishcontent-1207) the walk over
             // sDreamTrees reached none of them (0 empty of 556 in both phases while the hook replaced 552), so they are
             // candidates too, and the line says how many of them the walk reached
-            int nulledInTrees = 0;
+            int nulledInTrees = 0, seenInTrees = 0;
             foreach (KeyValuePair<DreamNodeInstance, object> p in sWcNulled)
             {
                 if (seen.ContainsKey(p.Key)) { nulledInTrees++; continue; }
                 if (sWcRelList.GetValue(p.Key) == null) cands.Add(p.Key);
+            }
+            foreach (DreamNodeInstance n in sWcSeenEmpty)
+            {
+                if (seen.ContainsKey(n)) { seenInTrees++; continue; }
+                ICollection l = sWcRelList.GetValue(n) as ICollection;
+                if (l == null ? nulledByUs.ContainsKey(n) : l.Count == 0) cands.Add(n);
             }
             string sample = "no sample";
             bool fixedNow = false;
@@ -476,7 +503,8 @@ namespace Ts3Fixes
                 }
             return B582Line("wishlikingempty", on, "liking scored (" + empty + " of " + withLiking + " liking wishes have an empty list, "
                 + emptyExcl + " of them never offered while it scores 0; " + ours + " read as any now; replaced " + sWcNulled.Count + ", "
-                + nulledInTrees + " of them reached from sDreamTrees; " + sample + ")", fixedNow,
+                + nulledInTrees + " of them reached from sDreamTrees; seen empty while off " + sWcSeenEmpty.Count + ", " + seenInTrees
+                + " reached; " + sample + ")", fixedNow,
                 "every replaced list was empty", controls, sWcLMissing, counters);
         }
     }

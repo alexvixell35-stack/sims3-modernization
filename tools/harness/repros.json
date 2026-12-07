@@ -188924,6 +188924,11 @@
         "note": "hooks in place (switches off)"
       },
       {
+        "cmd": "game_state",
+        "waitS": 60,
+        "note": "a minute of play first: the hook keeps a few instances EA scores with an empty list, the off check scores one"
+      },
+      {
         "cmd": "reflect_call",
         "args": {
           "path": "Ts3Fixes.Fixes.WishLikingEmptyCheck",
@@ -188932,7 +188937,7 @@
           ]
         },
         "waitS": 2,
-        "mustMatch": "wishlikingempty check \\(switch off\\).*verdict: BROKEN",
+        "mustMatch": "wishlikingempty check \\(switch off\\).*: score 0\\).*verdict: BROKEN",
         "note": "off: EA's empty list scores 0"
       },
       {
@@ -188951,6 +188956,11 @@
         "waitS": 1
       },
       {
+        "cmd": "game_state",
+        "waitS": 120,
+        "note": "two minutes of live play with the switches on (counters)"
+      },
+      {
         "cmd": "reflect_call",
         "args": {
           "path": "Ts3Fixes.Fixes.WishLikingEmptyCheck",
@@ -188961,11 +188971,6 @@
         "waitS": 2,
         "mustMatch": "wishlikingempty check \\(switch on\\).*verdict: FIXED",
         "note": "on: the liking score"
-      },
-      {
-        "cmd": "game_state",
-        "waitS": 120,
-        "note": "two minutes of live play with the switches on (counters)"
       },
       {
         "cmd": "reflect_call",
@@ -189018,7 +189023,7 @@
           ]
         },
         "waitS": 2,
-        "mustMatch": "wishlikingempty check \\(switch off\\).*verdict: BROKEN",
+        "mustMatch": "wishlikingempty check \\(switch off\\).*: score 0\\).*verdict: BROKEN",
         "note": "off again: EA's behaviour back (lists put back)"
       }
     ],
