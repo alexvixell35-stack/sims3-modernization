@@ -2439,6 +2439,11 @@ Queue key `rewindMulti: true` (default off; needs a slot bridge pair, Apex patch
   script cache rebuilt) + snapshot s1 (13.2 s); sv-multi-1 world switch (out of the world 5 s, Sunset Valley loaded 20 s, live 31 s
   after the switch began) + snapshot s2 (22.5 s); bp-multi-2 rewind to s1 across the world (4.0 s, back in Baseline-BP-Spring,
   household Angelista); sv-multi-2 rewind to s2 (4.6 s). Job times 9.5, 4.2, 3.2 and 3.6 min.
+- **ts3native.log copy after a world switch** (fixed 12-07): the copy was the whole process log up to the switch, so a switched
+  job's `logRequire` could match another job's lines (sv-multi-1's copy was 730 KB against 417 KB for bp-multi-1). It now
+  leaves out the earlier worlds' windows: start-up part + the switch's own load (and prefix) + the job's lines (`logCut`, kept
+  per snapshot). After a save start the first world's load stays in (the launch does not split start-up from load). The
+  four verdicts above stand: their required lines are start-up lines (log lines 1, 7, 8).
 - Each rewind logs the snapshot's age (`row.rwAgeMin`, the start line): the clock jump and the timers due at a rewind grow
   with it (§33.3), and held snapshots get old in a long run.
 - Old design notes:

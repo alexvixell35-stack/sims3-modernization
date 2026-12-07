@@ -90,8 +90,11 @@ export function sliceFrames(src: string, dst: string, from: number, to: number):
   return keep.length;
 }
 // ts3native.log copy for one window of a shared load: the start-up part (up to the end of the load: hook OK lines, ini echo) plus
-// what the window itself wrote, so logRequire and the --causes sync-plan join never see an earlier window's lines
-export const logCopy = (b: Buffer, loadOff: number, from: number) => b.length < loadOff ? b : Buffer.concat([b.subarray(0, loadOff), b.subarray(Math.max(from, loadOff))]);
+// what the window itself wrote, so logRequire and the --causes sync-plan join never see an earlier window's lines.
+// cut: a world switch's load part leaves out [cut[0], cut[1]) = the earlier worlds' windows, from the end of the process's
+// first start (cut[0]) to the switch (cut[1]); see queue.ts rwSwitch
+export const logCopy = (b: Buffer, loadOff: number, from: number, cut?: [number, number]) => b.length < loadOff ? b
+  : Buffer.concat([...(cut && cut[0] <= cut[1] && cut[1] <= loadOff ? [b.subarray(0, cut[0]), b.subarray(cut[1], loadOff)] : [b.subarray(0, loadOff)]), b.subarray(Math.max(from, loadOff))]);
 
 // ---- carry-over check
 export type IO = { ag: (cmd: string, args?: object) => Promise<any>; get: (path: string) => Promise<any> };
@@ -214,6 +217,9 @@ if (process.argv[1] && import.meta.url === `file:///${process.argv[1].replace(/\
   assert.equal(logCopy(Buffer.from('HEADjob1job2'), 4, 8).toString(), 'HEADjob2');
   assert.equal(logCopy(Buffer.from('HEADjob1'), 4, 4).toString(), 'HEADjob1');
   assert.equal(logCopy(Buffer.from('NEW'), 4, 8).toString(), 'NEW'); // the game restarted its log: all of it
+  // world switch: start-up BOOT, world 1 window w1, switch load SW, own window own -> BOOT + SW + own
+  assert.equal(logCopy(Buffer.from('BOOTw1w1SWown'), 10, 10, [4, 8]).toString(), 'BOOTSWown');
+  assert.equal(logCopy(Buffer.from('BOOTSWown'), 6, 6, [4, 4]).toString(), 'BOOTSWown', 'empty cut');
 
   // fake game: switches, world, memory; a job flips switches and grows things
   const world = { minutes: 1000, sims: Array.from({ length: 40 }, (_, i) => ({ active_household: i < 4 })), objs: 200, commit: 2400, free: 600,

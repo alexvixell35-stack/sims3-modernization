@@ -3712,10 +3712,10 @@ const ledgerBlocks: string[] = [];  // mono ledger probe (docs/51, mono-ledger-r
 // the running game and what its start changed; kept across jobs only when reuseSession lets the next job take it over (docs/170 §2)
 let d3d9Orig: Buffer | null = null; // DXVK d3d9.dll while a d3d9Dll job has the Bin swapped; not reset per job (a failed put-back must survive)
 let stopPin = () => {}, probe: ReturnType<typeof spawn> | undefined, applied = { install: [] as string[], uninstall: [] as string[] }, launched = false, defaultIniOrig: string | null = null, s3ppIniOrig: string | null = null, s3ssTomlOrig: string | null = null, apexTomlOrig: string | null = null, dxvkConfOrig: string | null = null, optionsIniOrig: string | null = null, stashed = false, ccInstalled = false, modInstalled = false, lotsInstalled = false;
-type Sess = { key: string; reuse: ReuseOpts | null; load: number; windows: number; logOff: number; base: WorldSnap | null; frames: string; carry?: string; rw?: ReturnType<typeof rewindSession>; rwUsed?: boolean;
+type Sess = { key: string; reuse: ReuseOpts | null; load: number; windows: number; logOff: number; boot: number; logCut?: [number, number]; base: WorldSnap | null; frames: string; carry?: string; rw?: ReturnType<typeof rewindSession>; rwUsed?: boolean;
   held: Map<string, Held>; rwKept?: boolean }; // held: per start key (rwKey) a snapshot of the tool; rwKept: kept for a rewind run's next job
 // a held snapshot (docs/270 §49.4): tool id (none = its single one), the game start and load it put back
-type Held = { id?: string; key: string; base: WorldSnap | null; load: number; logOff: number; at: number }; // at: when taken (age at each rewind)
+type Held = { id?: string; key: string; base: WorldSnap | null; load: number; logOff: number; logCut?: [number, number]; at: number }; // at: when taken (age at each rewind)
 let sess: Sess | null = null, loads = 0;
 const logSize = () => { try { return statSync(LOG).size; } catch { return 0; } };
 // build verification (2026-10-24: the whole v0.1.5 release check ran an old ts3fixes.package; docs/TESTING.md "Build verification"):
@@ -3770,7 +3770,7 @@ const startProbe = (j: Job, world?: string) => { // world: the save of a launch 
     : existsSync(LOG) ? hookFailLine(readFileSync(LOG, 'latin1')) : ''; // a hook refused mid-run (lazy route worker hook) voids the run
 };
 // a fresh load of the job's game start (asi, ini, configs and fixes already in place): one Sess per load
-const loaded = (j: Job): Sess => (sess = { key: keyOf(j), reuse: reuseOf(j), load: ++loads, windows: 0, logOff: logSize(), base: null, held: new Map(),
+const loaded = (j: Job): Sess => (sess = { key: keyOf(j), reuse: reuseOf(j), load: ++loads, windows: 0, logOff: logSize(), boot: logSize(), base: null, held: new Map(),
   frames: join(ROOT, 'probe-out', 'profile', `${queueName}-${date}-${j.id}-load${loads}-${new Date().toISOString().slice(11, 19).replace(/:/g, '')}-frames.csv`) });
 // windows that share a load (reuseSession or profile.repros) tell profile-world.ts so (first minute, lead-in, one frames session)
 const sessionFlags = (j: Job) => sess && !sess.rw && (sess.reuse || itemsOf(j)) ? ['--since-load', String(sess.windows), '--frames-shared', sess.frames] : [];
@@ -3855,7 +3855,7 @@ async function rwSnapshot(j: Job, row: any, logFile: string, deadline: number) {
   noteRefusals(j, 'snapshot', op);
   if (op.code === 0 && j.clearUserDirs && rwCutOf(j)) try { log(`${j.id}: rewind: kept ${keepUserDirs(j.clearUserDirs, rwUser(id))} clearUserDirs files with the snapshot`); }
   catch (e) { row.snapshot = `dropped: clearUserDirs copy failed (${(e as Error).message})`; log(`${j.id}: rewind snapshot ${row.snapshot}${sess!.held.size ? '' : `; tool exit ${await rw.quit()}`}`); return; } // shortcut: an unheld id stays in the tool until its LRU drop
-  if (op.code === 0) { sess!.rw = rw; sess!.rwUsed = true; sess!.held.set(rwKey(j), { id, key: sess!.key, base: sess!.base, load: sess!.load, logOff: sess!.logOff, at: Date.now() }); return; }
+  if (op.code === 0) { sess!.rw = rw; sess!.rwUsed = true; sess!.held.set(rwKey(j), { id, key: sess!.key, base: sess!.base, load: sess!.load, logOff: sess!.logOff, logCut: sess!.logCut, at: Date.now() }); return; }
   if (!sess!.held.size) log(`rewind: tool exit ${await rw.quit()}`); // rewindMulti: the other held snapshots stay
   if (op.code === 2) return; // refused before any change: the game plays on, the next job starts fresh
   rwRun.failed++; row.rewindFailed = true;
@@ -3877,7 +3877,7 @@ async function rwStart(j: Job, row: any, logFile: string, deadline: number) {
   log(`${j.id}: start: ${row.start}; snapshot age ${row.rwAgeMin} min`);
   if (op.code) log(`${j.id}: rewind: why in full: ${op.why.join('; ')}`); // row.start cuts it at 200 characters
   if (op.code) try { const g = bridgeGivenUp(readFileSync(join(BIN, 'rtx-remix', 'logs', 'bridge64.log'), 'utf8')); if (g) log(`${j.id}: rewind: bridge64.log: ${g}`); } catch { /* no bridge log */ }
-  if (op.code === 0) { Object.assign(sess!, { key: h.key, base: h.base, load: h.load, logOff: h.logOff }); rwRun.rewinds.push(op.ms); row.session = { load: sess!.load, window: sess!.windows, line: `rewind to the snapshot after load #${sess!.load}` }; return; }
+  if (op.code === 0) { Object.assign(sess!, { key: h.key, base: h.base, load: h.load, logOff: h.logOff, logCut: h.logCut }); rwRun.rewinds.push(op.ms); row.session = { load: sess!.load, window: sess!.windows, line: `rewind to the snapshot after load #${sess!.load}` }; return; }
   if (op.code === 2) rwRun.refused++; else { rwRun.failed++; row.rewindFailed = true; if (++rwFails >= 2) { rwOff = true; log('rewind: 2 failures in this run: off for the rest of it'); } }
   if (MULTI && op.code === 2) { sess!.held.delete(rwKey(j)); return rwSwitch(j, row, logFile, deadline, `rewind refused: ${op.why.join('; ').slice(0, 200)}`); } // refused: nothing changed, the game plays on
   const t = Date.now();
@@ -3890,11 +3890,12 @@ async function rwStart(j: Job, row: any, logFile: string, deadline: number) {
 async function rwSwitch(j: Job, row: any, logFile: string, deadline: number, why = '') {
   const t = Date.now(), menu = saveOf(j) === 'menu';
   log(`${j.id}: world switch in this game process (${menu ? 'main menu, then the menu prefix' : `load_save ${saveOf(j)}`})${why ? `; ${why}` : ''}`);
+  const pre = logSize(); // the earlier worlds' windows end here: the switched job's log copy leaves out [boot, pre)
   const r = await node([H('cycle.ts'), '--switch', ...(menu ? [] : ['--save', saveFile(saveOf(j)!)])], logFile, deadline);
   if (r.code !== 0) throw new Error(`world switch: cycle.ts --switch exit ${r.code}${r.timedOut ? ' (timeout)' : ''}`);
   if (menu && j.clearUserDirs) log(`${j.id}: clearUserDirs ${j.clearUserDirs.join(', ')}: ${clearUserDirs(j.clearUserDirs)} files deleted (game at the menu)`);
-  const { rw, held } = sess!;
-  loaded(j); Object.assign(sess!, { rw, held, rwUsed: true });
+  const { rw, held, boot } = sess!;
+  loaded(j); Object.assign(sess!, { rw, held, rwUsed: true, boot, logCut: [boot, pre] });
   row.startMs = Date.now() - t; row.start = `world switch (${row.startMs} ms)${why ? `; ${why}` : ''}`;
   row.session = { load: sess!.load, line: `world switch: load #${sess!.load}, in the game process of an earlier load` };
 }
@@ -4297,7 +4298,7 @@ for (const [n, j] of jobs.entries()) {
           rr.verdict.push(f.length ? `FAIL: ${it.id}: events not fired: ${f.join('; ')}` : `PASS: ${it.id}: repro events fired`);
           if (f.length) rr.exitCode ||= 1;
         }
-        if (existsSync(LOG)) try { writeFileSync(rr.nativeLog = join(OUT, `${tag}-${new Date().toISOString().slice(11, 16).replace(':', '')}-ts3native.log`), logCopy(readFileSync(LOG), sess!.logOff, from)); } catch (e) { log(`${j.id}: ${it.id}: ts3native.log slice: ${e}`); }
+        if (existsSync(LOG)) try { writeFileSync(rr.nativeLog = join(OUT, `${tag}-${new Date().toISOString().slice(11, 16).replace(':', '')}-ts3native.log`), logCopy(readFileSync(LOG), sess!.logOff, from, sess!.logCut)); } catch (e) { log(`${j.id}: ${it.id}: ts3native.log slice: ${e}`); }
         row.repros.push(rr); row.verdict.push(...rr.verdict);
         const lost = r.timedOut || stall ? '' : await childLost('profile-world', r, closeLost, s => log(`${j.id}: ${s}`));
         if (lost) { row.error = lost; break; }
@@ -4349,7 +4350,7 @@ for (const [n, j] of jobs.entries()) {
           const r = await node(profileArgs(j, p, tag), join(OUT, `${tag}.log`), deadline);
           // read now: the next rewind puts the counters back, and the log keeps growing past this game
           writeFileSync(gr.counters = join(OUT, `${tag}-counters.json`), JSON.stringify({ before, after: { native: await get('native'), patches: (await agent('patches'))?.result ?? null } }, null, 1));
-          if (existsSync(LOG)) try { writeFileSync(gr.nativeLog = join(OUT, `${tag}-ts3native.log`), logCopy(readFileSync(LOG), sess!.logOff, from)); } catch (e) { log(`${j.id}: game ${k + 1}: ts3native.log slice: ${e}`); }
+          if (existsSync(LOG)) try { writeFileSync(gr.nativeLog = join(OUT, `${tag}-ts3native.log`), logCopy(readFileSync(LOG), sess!.logOff, from, sess!.logCut)); } catch (e) { log(`${j.id}: game ${k + 1}: ts3native.log slice: ${e}`); }
           Object.assign(gr, { tag, exitCode: r.code, timedOut: r.timedOut });
           gr.verdict = [`${r.code === 0 ? 'PASS' : 'FAIL'}: game ${k + 1}${arm ? ` ${arm}` : ''}: profile ${p.minutes} min, ${how}`, ...(r.code === 0 ? verdicts(r.out).filter(isFail) : silentFail(r.code, r.out, r.timedOut))];
           // the arm's switches read back after the rewind
@@ -4592,7 +4593,7 @@ for (const [n, j] of jobs.entries()) {
   if (!mayKeep) await endGame(j);
   // the game rewrites Bin/ts3native.log at every start: keep this job's copy (travel save lines, hook OK lines); in a shared load
   // the start-up part plus this job's own lines (session-reuse.ts logCopy)
-  if (launched && existsSync(LOG)) try { writeFileSync(row.nativeLog = join(OUT, `${queueName}-${date}-${j.id}-${t0.slice(11, 16).replace(':', '')}-ts3native.log`), sess && (sess.reuse || sess.rwUsed || row.repros) ? logCopy(readFileSync(LOG), sess.logOff, jobLogOff) : readFileSync(LOG)); } catch (e) { log(`${j.id}: copy ts3native.log: ${e}`); }
+  if (launched && existsSync(LOG)) try { writeFileSync(row.nativeLog = join(OUT, `${queueName}-${date}-${j.id}-${t0.slice(11, 16).replace(':', '')}-ts3native.log`), sess && (sess.reuse || sess.rwUsed || row.repros) ? logCopy(readFileSync(LOG), sess.logOff, jobLogOff, sess.logCut) : readFileSync(LOG)); } catch (e) { log(`${j.id}: copy ts3native.log: ${e}`); }
   // [Diag] ModTime (docs/298) writes these next to the log and the next job overwrites them: keep this job's copy
   for (const f of ['modtime-summary.txt', 'modtime.csv']) try {
     const p = join(BIN, f);
