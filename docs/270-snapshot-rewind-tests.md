@@ -2575,6 +2575,14 @@ How it differs from the plan above [verified, source]:
   A thread running at the snapshot is retried until it is caught running, then set, and the verify reads its registers back.
   Toy `C_REGCHK`: running at the snapshot and sleeping at the rewind now refuses (retries 3), while the stub case stays late
   with every register intact. Open: why the game's return path drops esi; whether the stub case can too (no crash seen).
+- **Full queue, run 12 (00:17 UTC 12-07, the fix in):** one-world rewind a code 0 after 4 freeze attempts (a running thread
+  retried until caught running), the one late thread at a stub. Rewind b refused (code 2, game untouched): `thread 20160
+  (start msvcr80.dll+29e1) exited after the snapshot, called from sims3settingssetter.asi+4c68c, ts3w.exe+e27a9`. A TS3W
+  thread, made through the Sims3SettingsSetter hook, held by b and ended in a's replay before the rewind to b. The first such
+  exit in these jobs. A thread that has ended cannot come back, so the refusal stands. Why it ended in the replay and not in
+  the first timeline is not known: it may wait on wall-clock time.
+- **Full queue, run 13 (00:30 UTC 12-07): both jobs PASS** (13.2 and 13.5 min). 2-3 freeze attempts per rewind, every late
+  set at a stub.
 - **Run 4 (14:35 UTC, CRASH, tool):** with kept threads, snapshots a and b passed (14.1 s, 13.3 s). The rewind to a applied, and the
   probe's re-attach crashed the game: AV in `ntdll!RtlpFreeHeap` < `RtlFreeHeap` < `LdrpHandleTlsData` < `LdrpDoPostSnapWork` <
   `LdrLoadDll`, on the thread that loads the probe agent (cdb, Apex crash dump). A DLL of that load (the agent or one it needs:
