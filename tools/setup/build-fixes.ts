@@ -1102,6 +1102,11 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
     <kWishSubjectGone value="True" />
     <kWishUpdateLost value="True" />
     <kSocialWorkerPromise value="True" />
+    <kWishLikingEmpty value="False" />
+    <kWishFortuneBranch value="False" />
+    <kWishFightWinner value="False" />
+    <kWishCanineLittle value="False" />
+    <kWishFashionAdvice value="False" />
     <kEnumCmpNoBox value="True" />
     <kAlarmCmpNoBox value="True" />
     <kSarcMummyNpc value="True" />

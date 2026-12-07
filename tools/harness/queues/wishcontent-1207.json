@@ -1,0 +1,29 @@
+{
+  "note": "wishcontent-1207 (docs/923): the five wish content switches on Baseline-BP-Spring, all off then all on in one game (repro wishcontent-check). ts3fixes from fix/wish-ea-content-1207 in game-copy/wishcontent-1207; native and agent as the 12-07 rewind queues.",
+  "stopQueueOnFail": false,
+  "agentPackage": "game-copy/rewind-clouded-1207/ts3agent.package",
+  "jobs": [
+    {
+      "id": "bp-wishcontent-1",
+      "note": "wishcontent-check on Baseline-BP-Spring: live paths, liking check off (BROKEN) / on (FIXED) / off again, two minutes of play with all five on",
+      "asi": "game-copy/rewind-clouded-1207/ts3native.asi",
+      "iniBase": "game-copy/rewind-clouded-1207/ts3native.ini",
+      "fixesPackage": "game-copy/wishcontent-1207/ts3fixes.package",
+      "pinReason": "ts3fixes built from fix/wish-ea-content-1207 (origin/main 781a6960 + WishContent.cs) into game-copy/wishcontent-1207; native ini/asi as rewind-menu-multi-1207b",
+      "releaseDefaults": true,
+      "noiseCheck": false,
+      "save": "Baseline-BP-Spring",
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "timeoutMin": 40,
+      "ini": {
+        "Startup.DxDiagCache": 1
+      },
+      "run": {
+        "repro": "wishcontent-check"
+      }
+    }
+  ]
+}

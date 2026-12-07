@@ -674,7 +674,12 @@ namespace Ts3Fixes
                 case "wildherdmother": return EpLive(typeof(WildHerdMotherHook), 0, "sWhMother", sWhMother, typeof(ulong), "sWhMother", sWhMother, null);
                 case "wildhorsegender": return EpLive(typeof(WildHorseGenderHook), 0);
                 case "wildlotskip": return EpJoin(EpLive(typeof(WlsAnimalHook), 2), EpLive(typeof(WlsHerdHook), 1));
+                case "wishcaninelittle": return EpLive(typeof(WcCanineHook), 1);
+                case "wishfashionadvice": return EpLive(typeof(WcFashionHook), 1);
                 case "wishfeedbackkeep": return EpLive(typeof(W86FeedbackHook), 1);
+                case "wishfightwinner": return EpLive(typeof(WcFightHook), 2, "sWcOccultTarget", sWcOccultTarget, 2);
+                case "wishfortunebranch": return EpLive(typeof(WcFortuneHook), 2);
+                case "wishlikingempty": return EpLive(typeof(WcLikingHook), 1);
                 case "wishsubjectgone": return EpLive(typeof(W86MgrHook), 3);
                 case "wishupdatelost": return EpLive(typeof(W86MgrHook), 3);
                 case "woohootywait": return EpLive(typeof(WooHootyWaitHook), 0);

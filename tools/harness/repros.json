@@ -188887,5 +188887,143 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
+  },
+  {
+    "id": "wishcontent-check",
+    "bug": "Five EA wish content bugs (docs/923): an empty relationship list scores 0 liking (DreamNodeInstance.RelationshipScore), the Fortune Teller lifetime wish checks test the other branch, the occult fight wishes read ActorWonFight on the recipient copy, the Canine Companion check skips little dogs, kGaveFashionAdvice is never sent",
+    "fix": "ts3fixes WishContent.cs: wishlikingempty, wishfortunebranch, wishfightwinner, wishcaninelittle, wishfashionadvice (all default off), docs/923",
+    "save": "any save with a played household whose selected Sim likes another Sim",
+    "note": "WishContentLiveCheck: the five switches' hooks are swapped in and their reflection handles usable. WishLikingEmptyCheck run walks every wish tree, counts the liking wishes with an empty relationship list, and scores one for the selected Sim and the Sim it likes most: 0 with the switch off (BROKEN), the liking score with it on (FIXED). Two minutes of play with the switches on fill the counters 5520-5534 (wish scoring, fights, dog checks, fashion advice as they happen).",
+    "expect": "live check 'wishcontent live: ok' off and on; liking check off 'verdict: BROKEN', on 'verdict: FIXED'.",
+    "steps": [
+      {
+        "cmd": "patches",
+        "args": {
+          "wishlikingempty": false,
+          "wishfortunebranch": false,
+          "wishfightwinner": false,
+          "wishcaninelittle": false,
+          "wishfashionadvice": false
+        },
+        "note": "all five off first",
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.WishContentLiveCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "waitS": 2,
+        "mustMatch": "wishcontent live: ok",
+        "note": "hooks in place (switches off)"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.WishLikingEmptyCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "waitS": 2,
+        "mustMatch": "wishlikingempty check \\(switch off\\).*verdict: BROKEN",
+        "note": "off: EA's empty list scores 0"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "wishlikingempty": true,
+          "wishfortunebranch": true,
+          "wishfightwinner": true,
+          "wishcaninelittle": true,
+          "wishfashionadvice": true
+        },
+        "note": "all five on",
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.WishLikingEmptyCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "waitS": 2,
+        "mustMatch": "wishlikingempty check \\(switch on\\).*verdict: FIXED",
+        "note": "on: the liking score"
+      },
+      {
+        "cmd": "game_state",
+        "waitS": 120,
+        "note": "two minutes of live play with the switches on (counters)"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.WishLikingEmptyCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "waitS": 2,
+        "note": "counters after play"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.WishContentLiveCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "waitS": 2,
+        "mustMatch": "wishcontent live: ok",
+        "note": "hooks in place and counters (switches on)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "wishlikingempty": false,
+          "wishfortunebranch": false,
+          "wishfightwinner": false,
+          "wishcaninelittle": false,
+          "wishfashionadvice": false
+        },
+        "note": "off again: the replaced lists are put back at the next scoring"
+      },
+      {
+        "cmd": "game_state",
+        "waitS": 30,
+        "note": "scoring after the switch-off"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.WishLikingEmptyCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "waitS": 2,
+        "mustMatch": "wishlikingempty check \\(switch off\\).*verdict: BROKEN",
+        "note": "off again: EA's behaviour back (lists put back)"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "wishlikingempty": false,
+          "wishfortunebranch": false,
+          "wishfightwinner": false,
+          "wishcaninelittle": false,
+          "wishfashionadvice": false
+        }
+      }
+    ]
   }
 ]
