@@ -114,4 +114,16 @@ locked` rows) keep the game's answer.
     doorway places 1 (doorway 1). PROVEN.
   - scare, cheer (controls): on arrived scare 2, cheer 2.
   - jukebox, karaoke, wall speaker, DJ booth rings, the wand duel: built from code, not run.
-
+- Repro `reachplay-siblings` (s2500-s2502, one load each; s2500 VOID: jukebox footprint, s2501 VOID: speaker toggled
+  off and start_room_fire's old agent, s2502 VOID at the fire's on arm: a dialog locked the speed). The dance and crib
+  parts ran to their result steps in s2501 and s2502 (0 errors, 0 snaps faded or unseen). ReachAssist's last line now
+  names the interaction and object on the off arm too (`off, would`), so each object is read from its own step answer:
+  - jukebox (`Jukebox+Dance`, RouteToDance 0.5-4 m in its room): off `Dance -> JukeboxCheap ... off, would`; on `near
+    spot to 1194.4,49.1,1180.0` (through the door), arrived dance up. s2501 and s2502. PROVEN.
+  - wall speaker (`WallMountedSpeaker+Dance`, RouteInFrontOfSpeaker / RouteNearSpeaker): off `off, would`; on near spot
+    through the door, arrived dance up. s2502. PROVEN.
+  - crib (`Crib+PutCarriedChildInCrib`, a fridge on the toddler's RoutingSlot_0, then 0.6 m off it): off case and would
+    in both runs; on `blockeduse's steps`, kept 1 (no grace walk, no goal repair: the fridge still covers the slot), Dot
+    stays carried, no clip, no snap. Off case shown, on help not shown: not proven.
+  - karaoke and DJ booth (a singer / a DJ must play first), put-down (EA's in-place branch takes the same free floor the
+    fix would; only the jig's footprint separates them), meet, catch, tag: not run (no cheap forced repro).

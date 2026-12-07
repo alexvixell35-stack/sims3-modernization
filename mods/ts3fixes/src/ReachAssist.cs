@@ -256,7 +256,7 @@ namespace Ts3Fixes
             c[kRaCases]++;
             RaCountTask(p.Task);
             int d = RaScope(sim, p);
-            if (d == HhSharedCore.kWould) { c[kRaWould]++; res.Why = "off"; return res; }
+            if (d == HhSharedCore.kWould) { c[kRaWould]++; res.Why = "off"; RaLine(res.Head + ": off, would"); return res; }
             if (d != HhSharedCore.kGo) { c[kRaExempt]++; res.Why = "out of scope"; return res; }
             if (RaCooling(sim, goal)) { c[kRaCooling]++; res.Why = "cooling down"; return res; }
             res.Tried = true;
@@ -464,12 +464,13 @@ namespace Ts3Fixes
                 c[kRaCases]++;
                 RaCountTask(task);
                 int d = RaScope(sim, p);
-                if (d == HhSharedCore.kWould) { c[kRaWould]++; return null; }
+                string head = BuWho(sim) + " " + sim.FullName + ", " + ia.GetType().Name + " -> " + obj.GetType().Name + " 0x" + obj.ObjectId.Value.ToString("X") + " (" + RaTaskName(task) + ", slot)";
+                if (d == HhSharedCore.kWould) { c[kRaWould]++; RaLine(head + ": off, would"); return null; }
                 if (d != HhSharedCore.kGo) { c[kRaExempt]++; return null; }
                 if (RaCooling(sim, obj.Position)) { c[kRaCooling]++; return null; }
                 c[kRaSlot]++;
                 if (p.SnapMax > 0f) p.SnapMax = ReachAssistCore.kSnapSlot;  // a policy that never snaps (crib, a jig's slot) keeps 0
-                RaLine(BuWho(sim) + " " + sim.FullName + ", " + ia.GetType().Name + " -> " + obj.GetType().Name + " 0x" + obj.ObjectId.Value.ToString("X") + " (" + RaTaskName(task) + ", slot): blockeduse's steps");
+                RaLine(head + ": blockeduse's steps");
                 return p;
             }
             catch (ResetException) { throw; }

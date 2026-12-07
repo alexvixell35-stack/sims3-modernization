@@ -188105,6 +188105,1104 @@
     ]
   },
   {
+    "id": "reachplay-siblings",
+    "bug": "Dance siblings (a jukebox and a wall speaker), a crib whose routing slot furniture closes, and a fire in a one-tile room: EA's every goal lies in the closed room or on the closed slot, so the walk fails and the Sim gives up (docs/733, docs/642)",
+    "fix": "ts3fixes ReachAssist.cs / ReachPlay.cs / FireReach.cs: reachplay(hh) dance ring table and crib slot steps, fireclip through ReachAssist (doorway places), default off",
+    "save": "any world with a vacant empty lot (Sunset Valley new game; the household is made by the repro); lot tiles as reachplay-merged",
+    "note": "Case checks [decompiled]. (1) Jukebox+Dance.Run -> Jukebox.RouteToDance: a 1-5 m cone in the jukebox's room (Plan only), then PlanToPointRadialRange 0.5-4 m in its room into DoRoute; (2) WallMountedSpeaker+Dance.Run -> RouteInFrontOfSpeaker: 0.5-4 m cone in its room (Plan only), then RouteNearSpeaker 0.5-4 m in its room into DoRoute. A one-tile room (1 m, a Sim's radius 0.3 m from each wall) has no Sim place 0.5 m or more from its centre: both plans fail, whatever stands there; the jukebox and the speaker go onto the closet tile (set_transform, as the stereo in s2443). Jukebox dance Test needs IsPlayingMusic (its TurnOnOff is immediate: no walk); the speaker's needs mIsOn (on when bought) and its master stereo on (InternalOnSetLotCurrent: the lot stereo, bought first and turned on out in the open). (3) Crib+PutCarriedChildInCrib.Run: RouteToSlotAndCheckInUse to GetRoutingSlot (RoutingSlot_0 for a toddler) and false on a failed walk, no other slot or fallback; slot_close puts a fridge on that slot. (4) fire: the s2424 case on the closet: Fire.PlanRouteToExtinguish 0.5-2.5 m in the tile's room (no place in one tile), then 0-2.5 m with the tile ignored (only through the doorway, whose far tile burns: doors true); ReactToFire and RouteCloseToFire also stay in the room. The closet's only free places are outside its door, so ReachAssist's goal repair (never on a burning tile) and the room have nothing: the near walk must go to a doorway place (from a doorway). Not here: put-down (EA's own in-place branch takes the free floor the fix would: no case without the jig's footprint data), Karaoke and DJTurntable (a singer / a DJ must play first), meet, catch, tag (no cheap forced setup). Off-arm attribution: ReachAssist's last line names the interaction and object ('off, would'). Package built --on kReachPlay,kFireClip,kFireClipHh. RUN 2026-12-07 (Deck, Sunset Valley new game) s2500-s2502: jukebox (s2501, s2502) and wall speaker (s2502) off 'off, would', on near spot through the door: proven; crib off case, on kept 1 (fridge still covers the slot at 0.6 m); fire: s2502 off arm no case (the one-tile closet's fire was put out normally, put out by Sims 4), on arm stopped by a dialog that locked the speed.",
+    "expect": "off: last lines Dance -> Jukebox / WallMountedSpeaker and PutCarriedChildInCrib -> Crib 'off, would'; FireClipCheck would > 0. on: near spot for both dances (arrived dance 2+), arrived slot 1+ (crib), fireclip through ReachAssist > 0 from a doorway > 0, put out after > 0; errors 0, snaps 0.",
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "reachmore": false,
+          "reachmorehh": false,
+          "reachprop": false,
+          "reachprophh": false,
+          "reachdoor": false,
+          "reachdoorhh": false,
+          "reachplay": false,
+          "reachplayhh": false,
+          "fireclip": false,
+          "firecliphh": false
+        }
+      },
+      {
+        "cmd": "start_room_fire",
+        "args": {
+          "clear": true
+        }
+      }
+    ],
+    "steps": [
+      {
+        "cmd": "make_household",
+        "args": {
+          "name": "Reachsib",
+          "empty_lot": true,
+          "sims": [
+            {
+              "key": "a",
+              "first": "Ben",
+              "last": "Reachsib",
+              "age": "YoungAdult",
+              "gender": "Male",
+              "traits": [
+                "Brave"
+              ]
+            },
+            {
+              "key": "b",
+              "first": "Ada",
+              "last": "Reachsib",
+              "age": "YoungAdult",
+              "gender": "Female",
+              "traits": [
+                "Brave"
+              ]
+            },
+            {
+              "key": "c",
+              "first": "Dot",
+              "last": "Reachsib",
+              "age": "Toddler",
+              "gender": "Female",
+              "traits": [
+                "Friendly"
+              ]
+            }
+          ]
+        },
+        "note": "Edit Town: Ben (first, selected), Ada, toddler Dot on a vacant empty lot",
+        "waitS": 5
+      },
+      {
+        "cmd": "switch_household",
+        "args": {
+          "household": "Reachsib"
+        },
+        "note": "Edit Town: Change Active Household",
+        "waitS": 30
+      },
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 11
+        },
+        "note": "daylight",
+        "waitS": 1,
+        "setup": true
+      },
+      {
+        "cmd": "autonomy",
+        "args": {
+          "sim": "household",
+          "enabled": false
+        },
+        "note": "nothing but the orders moves the Sims",
+        "waitS": 1,
+        "setup": true
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "note": "speed x1",
+        "waitS": 2
+      },
+      {
+        "cmd": "household_funds",
+        "args": {
+          "household": "Reachsib",
+          "set": 30000
+        },
+        "note": "funds for the closet, stereo, jukebox, crib, speaker and fridge",
+        "waitS": 1
+      },
+      {
+        "cmd": "build_layout",
+        "args": {
+          "map": [
+            "E"
+          ],
+          "house": true,
+          "margin_top": 0,
+          "origin": [
+            6,
+            20
+          ],
+          "roof": false,
+          "lights": 0,
+          "sim_timeout_s": 120,
+          "margin": 0
+        },
+        "note": "the s2418 closet: a 1x1 house at lot tile 6,20 (its tile 1194.6,1181.6, door towards -z world)",
+        "waitS": 3,
+        "until": {
+          "cmd": "build_layout",
+          "args": {
+            "result": true
+          },
+          "all": [
+            {
+              "path": "passed",
+              "equals": true
+            }
+          ],
+          "failOn": "error",
+          "everyS": 3,
+          "maxS": 300
+        }
+      },
+      {
+        "cmd": "build_layout",
+        "args": {
+          "map": [
+            "fejec"
+          ],
+          "legend": {
+            "f": {
+              "name": "stereo",
+              "class": "Stereo",
+              "facing": "S"
+            },
+            "j": {
+              "name": "jukebox",
+              "class": "Jukebox",
+              "facing": "S",
+              "loose": true
+            },
+            "c": {
+              "name": "crib",
+              "class": "Crib",
+              "facing": "S",
+              "loose": true
+            }
+          },
+          "origin": [
+            2,
+            25
+          ],
+          "house": false,
+          "clear": false,
+          "lights": 0,
+          "sim_timeout_s": 60
+        },
+        "note": "stereo (the speaker master), jukebox and crib bought with the Buy tool outside the closet, lot tiles 2-6,25 (jukebox loose: s2500 VOID, its two-tile footprint landed on 4,24)",
+        "waitS": 3,
+        "until": {
+          "cmd": "build_layout",
+          "args": {
+            "result": true
+          },
+          "all": [
+            {
+              "path": "passed",
+              "equals": true
+            }
+          ],
+          "failOn": "error",
+          "everyS": 3,
+          "maxS": 300
+        }
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "note": "Buy mode paused the clock",
+        "waitS": 2
+      },
+      {
+        "cmd": "buy_object",
+        "args": {
+          "type": "WallMountedSpeaker",
+          "near": "@type:Stereo",
+          "must_place": true
+        },
+        "note": "a wall speaker after the stereo (InternalOnSetLotCurrent makes the lot stereo its master)",
+        "max": 600,
+        "waitS": 2
+      },
+      {
+        "cmd": "slot_close",
+        "args": {
+          "target": "@type:Crib",
+          "close": "fridge",
+          "slot": 0
+        },
+        "note": "a fridge on the crib's RoutingSlot_0 (Crib.GetRoutingSlot: a toddler's slot); then moved 0.6 m away from the crib (-z): its footprint still covers the Sim's place at the slot (EA's plan fails) but the slot point itself is clear (s2501: the fridge right on the slot left nothing to repair, kept 1)",
+        "max": 900,
+        "waitS": 2
+      },
+      {
+        "cmd": "set_transform",
+        "args": {
+          "target": "@type:Fridge",
+          "dz": -0.6
+        },
+        "note": "the fridge 0.6 m off the slot, away from the crib (slot at 1193.9,1175.6, crib centre z 1176.5 in s2501)",
+        "max": 400,
+        "waitS": 2
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "reachuse2log": true,
+          "routefaillog": true
+        },
+        "note": "log lines on",
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ReachPlayCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "note": "rules check (switch values read back)",
+        "max": 3000,
+        "waitS": 1
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "reachmore": false,
+          "reachmorehh": false,
+          "reachprop": false,
+          "reachprophh": false,
+          "reachdoor": false,
+          "reachdoorhh": false,
+          "reachplay": false,
+          "reachplayhh": false,
+          "fireclip": false,
+          "firecliphh": false
+        },
+        "note": "everything off for the setup",
+        "waitS": 1
+      },
+      {
+        "cmd": "setup_sims",
+        "args": {
+          "sims": [
+            "Ada Reachsib"
+          ],
+          "x": 1194.6,
+          "z": 1177.6,
+          "teleport": true,
+          "autonomy": false,
+          "motives": true,
+          "moodlets": true
+        },
+        "note": "Ada 4 m out",
+        "max": 400,
+        "waitS": 3,
+        "optional": true
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ReachPlayCheck",
+          "args": [
+            "push turnon Ada Reachsib"
+          ]
+        },
+        "note": "Ada turns the stereo on out in the open (a normal walk; the speaker needs its master on)",
+        "max": 3000,
+        "waitS": 20
+      },
+      {
+        "cmd": "cancel_interactions",
+        "args": {
+          "sim": "Ada Reachsib"
+        },
+        "note": "end it",
+        "waitS": 2,
+        "optional": true
+      },
+      {
+        "cmd": "set_transform",
+        "args": {
+          "target": "@type:Jukebox",
+          "x": 1194.6,
+          "z": 1181.6,
+          "facing": 180
+        },
+        "note": "the jukebox onto the closet's one tile (forced placement)",
+        "max": 400,
+        "waitS": 2
+      },
+      {
+        "cmd": "set_transform",
+        "args": {
+          "target": "@type:WallMountedSpeaker",
+          "x": 1194.6,
+          "z": 1181.6,
+          "facing": 180
+        },
+        "note": "the speaker onto the closet's tile too (its RoomId the closet's)",
+        "max": 400,
+        "waitS": 2
+      },
+      {
+        "cmd": "do_interaction",
+        "args": {
+          "sim": "Ada Reachsib",
+          "target": "@type:Jukebox",
+          "interaction": "def:jukebox+turnonoff"
+        },
+        "note": "jukebox on (an immediate interaction: no walk); the speaker comes on when bought (s2501: its TurnOnOff turned it off)",
+        "max": 600,
+        "waitS": 2,
+        "optional": true
+      },
+      {
+        "cmd": "setup_sims",
+        "args": {
+          "sims": [
+            "Ben Reachsib"
+          ],
+          "x": 1190.6,
+          "z": 1179.6,
+          "teleport": true,
+          "autonomy": false,
+          "motives": true,
+          "moodlets": true
+        },
+        "note": "Ben by the closet",
+        "max": 400,
+        "waitS": 3
+      },
+      {
+        "cmd": "setup_sims",
+        "args": {
+          "sims": [
+            "Dot Reachsib"
+          ],
+          "x": 1190.6,
+          "z": 1178.6,
+          "teleport": true,
+          "autonomy": false,
+          "motives": true,
+          "moodlets": true
+        },
+        "note": "Dot by Ben",
+        "max": 400,
+        "waitS": 3
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "reachmore": false,
+          "reachmorehh": false,
+          "reachprop": false,
+          "reachprophh": false,
+          "reachdoor": false,
+          "reachdoorhh": false,
+          "reachplay": false,
+          "reachplayhh": false
+        },
+        "note": "arm off: reachmore, reachprop, reachdoor, reachplay and their household switches off",
+        "waitS": 1
+      },
+      {
+        "cmd": "mem_mark",
+        "args": {
+          "tag": "reachsib-off"
+        },
+        "note": "log marker"
+      },
+      {
+        "cmd": "setup_sims",
+        "args": {
+          "sims": [
+            "Ada Reachsib"
+          ],
+          "x": 1194.6,
+          "z": 1177.6,
+          "teleport": true,
+          "autonomy": false,
+          "motives": true,
+          "moodlets": true
+        },
+        "note": "Ada 4 m out from the closet door",
+        "max": 400,
+        "waitS": 3,
+        "optional": true
+      },
+      {
+        "cmd": "do_interaction",
+        "args": {
+          "sim": "Ada Reachsib",
+          "target": "@type:Jukebox",
+          "interaction": "def:jukebox+dance+definition"
+        },
+        "note": "off jukebox: Ada dances to the jukebox in the closet (Jukebox.RouteToDance)",
+        "max": 600,
+        "waitS": 20,
+        "optional": true
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ReachPlayCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "note": "off after the jukebox dance: off: last Dance -> Jukebox ... off, would; on: near spot",
+        "max": 3000,
+        "waitS": 1
+      },
+      {
+        "cmd": "cancel_interactions",
+        "args": {
+          "sim": "Ada Reachsib"
+        },
+        "note": "end it",
+        "waitS": 2,
+        "optional": true
+      },
+      {
+        "cmd": "setup_sims",
+        "args": {
+          "sims": [
+            "Ada Reachsib"
+          ],
+          "x": 1194.6,
+          "z": 1177.6,
+          "teleport": true,
+          "autonomy": false,
+          "motives": true,
+          "moodlets": true
+        },
+        "note": "Ada 4 m out",
+        "max": 400,
+        "waitS": 3,
+        "optional": true
+      },
+      {
+        "cmd": "do_interaction",
+        "args": {
+          "sim": "Ada Reachsib",
+          "target": "@type:WallMountedSpeaker",
+          "interaction": "def:wallmountedspeaker+dance+definition"
+        },
+        "note": "off speaker: Ada dances to the wall speaker in the closet (RouteInFrontOfSpeaker, RouteNearSpeaker)",
+        "max": 600,
+        "waitS": 20,
+        "optional": true
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ReachPlayCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "note": "off after the speaker dance: off: last Dance -> WallMountedSpeaker ... off, would; on: near spot",
+        "max": 3000,
+        "waitS": 1
+      },
+      {
+        "cmd": "cancel_interactions",
+        "args": {
+          "sim": "Ada Reachsib"
+        },
+        "note": "end it",
+        "waitS": 2,
+        "optional": true
+      },
+      {
+        "cmd": "setup_sims",
+        "args": {
+          "sims": [
+            "Ada Reachsib"
+          ],
+          "x": 1190.6,
+          "z": 1177.6,
+          "teleport": true,
+          "autonomy": false,
+          "motives": true,
+          "moodlets": true
+        },
+        "note": "Ada parked",
+        "max": 400,
+        "waitS": 3,
+        "optional": true
+      },
+      {
+        "cmd": "do_interaction",
+        "args": {
+          "sim": "Ben Reachsib",
+          "target": "Dot Reachsib",
+          "interaction": "def:children.pickupchild+definition"
+        },
+        "note": "Ben picks Dot up (optional: he may still carry her)",
+        "max": 600,
+        "waitS": 12,
+        "optional": true
+      },
+      {
+        "cmd": "do_interaction",
+        "args": {
+          "sim": "Ben Reachsib",
+          "target": "@type:Crib",
+          "interaction": "def:crib+putcarriedchildincrib"
+        },
+        "note": "off crib: Ben puts Dot in the crib whose routing slot a fridge closes",
+        "max": 600,
+        "waitS": 20,
+        "optional": true
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ReachPlayCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "note": "off after the crib: off: last PutCarriedChildInCrib -> Crib ... (crib, slot): off, would; on: arrived slot",
+        "max": 3000,
+        "waitS": 1
+      },
+      {
+        "cmd": "cancel_interactions",
+        "args": {
+          "sim": "Ben Reachsib"
+        },
+        "note": "end it",
+        "waitS": 2,
+        "optional": true
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "reachmore": true,
+          "reachmorehh": true,
+          "reachprop": true,
+          "reachprophh": true,
+          "reachdoor": true,
+          "reachdoorhh": true,
+          "reachplay": true,
+          "reachplayhh": true
+        },
+        "note": "arm on: reachmore, reachprop, reachdoor, reachplay and their household switches on",
+        "waitS": 1
+      },
+      {
+        "cmd": "mem_mark",
+        "args": {
+          "tag": "reachsib-on"
+        },
+        "note": "log marker"
+      },
+      {
+        "cmd": "setup_sims",
+        "args": {
+          "sims": [
+            "Ada Reachsib"
+          ],
+          "x": 1194.6,
+          "z": 1177.6,
+          "teleport": true,
+          "autonomy": false,
+          "motives": true,
+          "moodlets": true
+        },
+        "note": "Ada 4 m out from the closet door",
+        "max": 400,
+        "waitS": 3,
+        "optional": true
+      },
+      {
+        "cmd": "do_interaction",
+        "args": {
+          "sim": "Ada Reachsib",
+          "target": "@type:Jukebox",
+          "interaction": "def:jukebox+dance+definition"
+        },
+        "note": "on jukebox: Ada dances to the jukebox in the closet (Jukebox.RouteToDance)",
+        "max": 600,
+        "waitS": 20,
+        "optional": true
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ReachPlayCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "note": "on after the jukebox dance: off: last Dance -> Jukebox ... off, would; on: near spot",
+        "max": 3000,
+        "waitS": 1
+      },
+      {
+        "cmd": "cancel_interactions",
+        "args": {
+          "sim": "Ada Reachsib"
+        },
+        "note": "end it",
+        "waitS": 2,
+        "optional": true
+      },
+      {
+        "cmd": "setup_sims",
+        "args": {
+          "sims": [
+            "Ada Reachsib"
+          ],
+          "x": 1194.6,
+          "z": 1177.6,
+          "teleport": true,
+          "autonomy": false,
+          "motives": true,
+          "moodlets": true
+        },
+        "note": "Ada 4 m out",
+        "max": 400,
+        "waitS": 3,
+        "optional": true
+      },
+      {
+        "cmd": "do_interaction",
+        "args": {
+          "sim": "Ada Reachsib",
+          "target": "@type:WallMountedSpeaker",
+          "interaction": "def:wallmountedspeaker+dance+definition"
+        },
+        "note": "on speaker: Ada dances to the wall speaker in the closet (RouteInFrontOfSpeaker, RouteNearSpeaker)",
+        "max": 600,
+        "waitS": 20,
+        "optional": true
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ReachPlayCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "note": "on after the speaker dance: off: last Dance -> WallMountedSpeaker ... off, would; on: near spot",
+        "max": 3000,
+        "waitS": 1
+      },
+      {
+        "cmd": "cancel_interactions",
+        "args": {
+          "sim": "Ada Reachsib"
+        },
+        "note": "end it",
+        "waitS": 2,
+        "optional": true
+      },
+      {
+        "cmd": "setup_sims",
+        "args": {
+          "sims": [
+            "Ada Reachsib"
+          ],
+          "x": 1190.6,
+          "z": 1177.6,
+          "teleport": true,
+          "autonomy": false,
+          "motives": true,
+          "moodlets": true
+        },
+        "note": "Ada parked",
+        "max": 400,
+        "waitS": 3,
+        "optional": true
+      },
+      {
+        "cmd": "do_interaction",
+        "args": {
+          "sim": "Ben Reachsib",
+          "target": "Dot Reachsib",
+          "interaction": "def:children.pickupchild+definition"
+        },
+        "note": "Ben picks Dot up (optional: he may still carry her)",
+        "max": 600,
+        "waitS": 12,
+        "optional": true
+      },
+      {
+        "cmd": "do_interaction",
+        "args": {
+          "sim": "Ben Reachsib",
+          "target": "@type:Crib",
+          "interaction": "def:crib+putcarriedchildincrib"
+        },
+        "note": "on crib: Ben puts Dot in the crib whose routing slot a fridge closes",
+        "max": 600,
+        "waitS": 20,
+        "optional": true
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ReachPlayCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "note": "on after the crib: off: last PutCarriedChildInCrib -> Crib ... (crib, slot): off, would; on: arrived slot",
+        "max": 3000,
+        "waitS": 1
+      },
+      {
+        "cmd": "cancel_interactions",
+        "args": {
+          "sim": "Ben Reachsib"
+        },
+        "note": "end it",
+        "waitS": 2,
+        "optional": true
+      },
+      {
+        "cmd": "setup_sims",
+        "args": {
+          "sims": [
+            "Ada Reachsib"
+          ],
+          "x": 1188.6,
+          "z": 1176.6,
+          "teleport": true,
+          "autonomy": false,
+          "motives": true,
+          "moodlets": true
+        },
+        "note": "Ada out of the way",
+        "max": 400,
+        "waitS": 3,
+        "optional": true
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "fireclip": false,
+          "firecliphh": false,
+          "reachdoor": false,
+          "reachdoorhh": false,
+          "reachprop": false,
+          "reachprophh": false
+        },
+        "note": "fire arm off",
+        "waitS": 1
+      },
+      {
+        "cmd": "start_room_fire",
+        "args": {
+          "clear": true
+        },
+        "note": "no fire left",
+        "waitS": 3
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FireClipCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "note": "rules check",
+        "max": 4000
+      },
+      {
+        "cmd": "start_room_fire",
+        "args": {
+          "max": 34,
+          "radius": 6,
+          "call": true,
+          "force": true,
+          "doors": true,
+          "outside": true
+        },
+        "note": "every fire of the closet (its one tile) and the tile beyond its door; household Sims by the mailbox; fire department called",
+        "waitS": 5
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "fast"
+        },
+        "note": "the put-outs",
+        "waitS": 120
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "note": "speed x1",
+        "waitS": 2
+      },
+      {
+        "cmd": "start_room_fire",
+        "args": {
+          "status": true
+        },
+        "note": "fires left",
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FireClipCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "note": "fire off: off would; on normal place, put out after",
+        "max": 4000
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ReachPropCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "note": "fire off: on fireclip through ReachAssist, from a doorway",
+        "max": 8000
+      },
+      {
+        "cmd": "start_room_fire",
+        "args": {
+          "clear": true
+        },
+        "note": "no fire left",
+        "waitS": 5
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "fireclip": true,
+          "firecliphh": true,
+          "reachdoor": true,
+          "reachdoorhh": true,
+          "reachprop": true,
+          "reachprophh": true
+        },
+        "note": "fire arm on",
+        "waitS": 1
+      },
+      {
+        "cmd": "start_room_fire",
+        "args": {
+          "clear": true
+        },
+        "note": "no fire left",
+        "waitS": 3
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FireClipCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "note": "rules check",
+        "max": 4000
+      },
+      {
+        "cmd": "start_room_fire",
+        "args": {
+          "max": 34,
+          "radius": 6,
+          "call": true,
+          "force": true,
+          "doors": true,
+          "outside": true
+        },
+        "note": "every fire of the closet (its one tile) and the tile beyond its door; household Sims by the mailbox; fire department called",
+        "waitS": 5
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "fast"
+        },
+        "note": "the put-outs",
+        "waitS": 120
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "note": "speed x1",
+        "waitS": 2
+      },
+      {
+        "cmd": "start_room_fire",
+        "args": {
+          "status": true
+        },
+        "note": "fires left",
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FireClipCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "note": "fire on: off would; on normal place, put out after",
+        "max": 4000
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ReachPropCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "note": "fire on: on fireclip through ReachAssist, from a doorway",
+        "max": 8000
+      },
+      {
+        "cmd": "start_room_fire",
+        "args": {
+          "clear": true
+        },
+        "note": "no fire left",
+        "waitS": 5
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "fireclip": true,
+          "firecliphh": true,
+          "reachdoor": true,
+          "reachdoorhh": true,
+          "reachprop": true,
+          "reachprophh": true
+        },
+        "note": "fire arm on",
+        "waitS": 1
+      },
+      {
+        "cmd": "start_room_fire",
+        "args": {
+          "clear": true
+        },
+        "note": "no fire left",
+        "waitS": 3
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FireClipCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "note": "rules check",
+        "max": 4000
+      },
+      {
+        "cmd": "start_room_fire",
+        "args": {
+          "max": 34,
+          "radius": 6,
+          "call": true,
+          "force": true,
+          "doors": true,
+          "outside": true
+        },
+        "note": "every fire of the closet (its one tile) and the tile beyond its door; household Sims by the mailbox; fire department called",
+        "waitS": 5
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "fast"
+        },
+        "note": "the put-outs",
+        "waitS": 120
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "note": "speed x1",
+        "waitS": 2
+      },
+      {
+        "cmd": "start_room_fire",
+        "args": {
+          "status": true
+        },
+        "note": "fires left",
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FireClipCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "note": "fire on: off would; on normal place, put out after",
+        "max": 4000
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ReachPropCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "note": "fire on: on fireclip through ReachAssist, from a doorway",
+        "max": 8000
+      },
+      {
+        "cmd": "start_room_fire",
+        "args": {
+          "clear": true
+        },
+        "note": "no fire left",
+        "waitS": 5
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "reachmore": false,
+          "reachmorehh": false,
+          "reachprop": false,
+          "reachprophh": false,
+          "reachdoor": false,
+          "reachdoorhh": false,
+          "reachplay": false,
+          "reachplayhh": false,
+          "fireclip": false,
+          "firecliphh": false
+        },
+        "note": "default off again",
+        "waitS": 1
+      }
+    ]
+  },
+  {
     "id": "reachprop-fire",
     "bug": "A small burning room (the smallest bedroom, every tile on fire, the tile beyond its door too): Fire.PlanRouteToExtinguish's goals lie only in the tile's room and are all covered (NoDestinationSpecified); fireclip's own places counted the open door as a wall (World.WallExistsBetweenPoints counts the door) and tried the planner's one nearest place, so the firefighter gave up ('no place in reach', s2702: gave up 2 of 3 cases)",
     "fix": "ts3fixes FireReach.cs / ReachDoor.cs: fireclip through ReachAssist (kTaskFire, NearFirst, doorway places from the door's routing slots, no ray across the door, a locked door stays a wall); reachdoor / reachprop for the older fixes and EA's come-and-see (default off), docs/642",
