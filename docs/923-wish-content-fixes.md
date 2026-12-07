@@ -1,8 +1,8 @@
-# 923. Wish content fixes: five EA bugs in single wishes
+# 923. Wish content fixes: seven EA bugs in single wishes
 
-Five wishes, or groups of wishes, that EA's own code next to them shows were meant to work otherwise. Each fix is its own
+Seven wishes, or groups of wishes, that EA's own code next to them shows were meant to work otherwise. Each fix is its own
 `ts3fixes` switch, default off, in `mods/ts3fixes/src/WishContent.cs` (rules in `WishContentCore.cs`, offline self-check
-`tools/selftest/wishcontent`). Counters 5520-5534 (docs/registry.md). The engine-level wish fixes are docs/619 and docs/623;
+`tools/selftest/wishcontent`). Counters 5520-5540 (docs/registry.md). The engine-level wish fixes are docs/619 and docs/623;
 this doc is about the content of single wishes.
 
 Found while porting fixes from a private wish mod (its EA-bug part only); each finding below was read again in the decompiled
@@ -66,6 +66,44 @@ our reading, not yet checked in game. Line numbers are those of an ILSpy export 
 - **Fix:** after EA's step, for `FinishGiveFashionAdvice` itself, `kGaveFashionAdvice` is sent with the same Sims as
   `kGaveMakeover`. The hooked method is virtual; `KeepVirtual` (docs/536) keeps the bad makeover's override dispatching.
 
+## §6 `wishgolfrange`: "Break a Driving Range Record at $object" (5535-5537)
+
+- **[verified]** The wish (primitive 203586784, EP6) has subject type `Object`: the tee in its text. Its check function
+  `GolfNotRecordHolderCheckFunction` tests that tee (`node.Subject.mObject`): the wish shows while the Sim does not hold its
+  record. Its completion function `GolfRecordHolderFeedbackFunction` tests only that the event's tee
+  (`e.TargetObject as DrivingRangeGolfTee`) has the Sim as record holder, any tee. The sibling "Play Some Golf at $object"
+  uses `ObjectMatchesSubjectFeedbackFunction`, which does test the tee.
+- So a record broken at another driving range completes the wish for this one.
+- **Fix:** when EA's function completes and the wish has a tee subject, the completion counts only if the event's tee is that
+  tee. A wish with no tee subject keeps EA's answer.
+
+## §7 `wishlifetimeload`: the lifetime wish after a tree change (5538-5540)
+
+- **[verified]** `DreamsAndPromisesManager.OnLoadFixup(refreshTrees)` drops every active node whose tree is in
+  `refreshTrees` (its hash differs from the save's: a patch, an expansion, a tree mod). For a dream node it also calls
+  `RemoveDisplayedPromiseNode`, which empties promise slot 0 when the node is the lifetime wish. It then activates the
+  refreshed trees' roots again, but nothing promises the lifetime wish again: `TryAddLifetimeWish` is called only at a new
+  Sim (`SetupForNewSim`, when no node is left at all), at export (`CreateFromExportData`), at age-up, in CAS and from the
+  lifetime wish dialog. `LifetimeWishNode` keeps pointing at the dropped node, so `ValidateLifetimeWishes` sees a supported
+  node and shows no dialog. The Sim keeps its lifetime wish id, and the slot stays empty.
+- **Fix:** the hook notes a manager whose slot 0 held a lifetime wish before `OnLoadFixup` and is empty after. Once the world
+  has loaded, EA's `TryAddLifetimeWish` runs for it if the slot is still empty, the Sim has not completed its lifetime wish,
+  the manager is still the Sim's, and `sMajorWishes` knows the id. For an id it does not know, `TryAddLifetimeWish` picks a
+  random new lifetime wish, so it is never called for one. It does not run inside `OnLoadFixup`: it tests the wish and sends
+  `kPromisedLifetimeDream`, and other objects are still loading there.
+- **[inferred]** Not seen in game: the trigger needs a save whose lifetime wish tree changed since it was made.
+
+## Checked and left out
+
+- **Watch the Holo TV:** `WatchHoloTvFeedbackFunction` reads `node.Owner.CurrentInteraction.Target` with no null check. The
+  `kWatchedTv` senders are TV and movie screen interactions (the Sim's current interaction is the watching) and the career's
+  "take it easy" tone at work (the Sim is in its rabbit hole interaction). A null current interaction was not found on any of
+  these paths, and `wishfeedbackkeep` (docs/623 §2) already keeps the listener if the function throws.
+- **Befriend a pet:** `BeFriendsWithAPetStartFunction` makes its subjects with type `Sim` for a wish whose subject type is
+  `Pet` [verified]. What that changes for the start node and its children was not traced [inferred], so it is not built.
+- **docs/619 finding 11** (`PromiseDream` returns true when no slot took the node): every caller ignores the result
+  (`DreamsAndPromisesModel.DreamPromised`, `TryAddLifetimeWish`), so it changes nothing.
+
 ## Not built here
 
 - `kPerformSweetMove` (band "Do a sweet move at a gig") is also never sent. Where a sweet move really plays, and whether the
@@ -78,3 +116,5 @@ our reading, not yet checked in game. Line numbers are those of an ILSpy export 
 
 - 2026-12-07: built, default off; offline self-check 25/25; swap-stack audit rows added. In game: NOT RUN yet (queue
   `wishcontent-1207`).
+- 2026-12-07: §6 and §7 added, default off; offline self-check 32/32; swap-stack audit rows added (`OnLoadFixup` can
+  yield, so its hook has a stub). In game: NOT RUN yet (queue `wishcontent-1207`, live-path check for all seven).

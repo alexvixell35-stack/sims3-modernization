@@ -456,6 +456,8 @@ namespace Ts3Fixes
             ApplyWishFightWinner();   // docs/923 §3 (WishContent.cs)
             ApplyWishCanineLittle();   // docs/923 §4 (WishContent.cs)
             ApplyWishFashionAdvice();   // docs/923 §5 (WishContent.cs)
+            ApplyWishGolfRange();       // docs/923 §6 (WishContent.cs)
+            ApplyWishLifetimeLoad();    // docs/923 §7 (WishContent.cs)
             ApplyAlloc87();   // docs/625 (Alloc87Comparers.cs): enumcmpnobox, alarmcmpnobox
             ApplyMegaphoneRun();   // docs/608 §2 (WalkStyleLeak77.cs)
             ApplyDragonCurseRun();   // docs/608 §3 (WalkStyleLeak77.cs)
@@ -2643,6 +2645,8 @@ namespace Ts3Fixes
                 case "wishfightwinner": return Instantiator.kWishFightWinner;  // docs/923 §3 (WishContent.cs), EA bug fix, off
                 case "wishcaninelittle": return Instantiator.kWishCanineLittle;  // docs/923 §4 (WishContent.cs), EA bug fix, off
                 case "wishfashionadvice": return Instantiator.kWishFashionAdvice;  // docs/923 §5 (WishContent.cs), EA bug fix, off
+                case "wishgolfrange": return Instantiator.kWishGolfRange;  // docs/923 §6 (WishContent.cs), EA bug fix, off
+                case "wishlifetimeload": return Instantiator.kWishLifetimeLoad;  // docs/923 §7 (WishContent.cs), EA bug fix, off
                 case "enumcmpnobox": return Instantiator.kEnumCmpNoBox;  // docs/625 §2 (Alloc87Comparers.cs), exact allocation cut, off
                 case "alarmcmpnobox": return Instantiator.kAlarmCmpNoBox;  // docs/625 §3 (Alloc87Comparers.cs), exact allocation cut, off
                 case "alarmzeroperiod": return Instantiator.kAlarmZeroPeriod;  // docs/609 §6 (GameSpeed78.cs), EA bug fix (hang guard), off

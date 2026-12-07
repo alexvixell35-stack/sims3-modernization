@@ -49,6 +49,17 @@ static class WishContentTest
         Check(!WishContentCore.SendFashionAdvice(true, false, true), "a subclass (bad makeover): not sent");
         Check(!WishContentCore.SendFashionAdvice(true, true, false), "a Sim missing: not sent");
 
+        // wishgolfrange: (wishHasTee, sameTee)
+        Check(WishContentCore.GolfCounts(false, true, false), "off: a record at another tee counts (EA)");
+        Check(!WishContentCore.GolfCounts(true, true, false), "on: a record at another tee does not count");
+        Check(WishContentCore.GolfCounts(true, true, true), "on: a record at the wish's tee counts");
+        Check(WishContentCore.GolfCounts(true, false, false), "on, no tee subject: EA's answer");
+
+        // wishlifetimeload: (slot0WasLifetime, slot0Now)
+        Check(WishContentCore.LifetimeDropped(true, false), "lifetime wish in slot 0 before, empty after: dropped");
+        Check(!WishContentCore.LifetimeDropped(true, true), "slot 0 filled again (EA's SetupForNewSim): not dropped");
+        Check(!WishContentCore.LifetimeDropped(false, false), "no lifetime wish before: nothing to put back");
+
         Console.WriteLine("wishcontent selftest: " + (sRun - sFail) + "/" + sRun + " passed");
         return sFail == 0 ? 0 : 1;
     }

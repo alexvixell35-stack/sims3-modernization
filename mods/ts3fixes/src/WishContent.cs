@@ -16,8 +16,8 @@ using Sims3.UI.CAS;
 
 namespace Ts3Fixes
 {
-    // Wish content fixes (docs/923), five EA bugs in single wishes, each default off. Each one makes a wish do what EA's own code
-    // next to it does: nothing is skipped, cut or added. Rules: WishContentCore.cs. Counters 5520-5534.
+    // Wish content fixes (docs/923), seven EA bugs in single wishes, each default off. Each one makes a wish do what EA's own code
+    // next to it does: nothing is skipped, cut or added. Rules: WishContentCore.cs. Counters 5520-5540.
     //   wishlikingempty   DreamNodeInstance.RelationshipScore: an empty relationship list reads as "any", as EA's constructor
     //                     already does for the careers and mood-flavor lists. Wishes with a liking condition and no relationship
     //                     types then score how much the Sim likes the subject; with ZeroRelationshipExclusionCheck they were
@@ -28,6 +28,10 @@ namespace Ts3Fixes
     //   wishcaninelittle  the Canine Companion check counts little dogs, as its completion function does.
     //   wishfashionadvice a finished fashion advice sends kGaveFashionAdvice (the wish "Give fashion advice" waits for it; the
     //                     game never sends it), next to the kGaveMakeover / kGotMakeover EA sends at the same step.
+    //   wishgolfrange     "Break a Driving Range Record at $object" completes only at that tee, the one its check function
+    //                     tests; EA's completion function accepted a record at any tee.
+    //   wishlifetimeload  a lifetime wish that a load dropped from promise slot 0 (its tree changed: a patch, an expansion, a
+    //                     tree mod) is put back with EA's TryAddLifetimeWish once the world has loaded.
     public static partial class Fixes
     {
         const BindingFlags kWcAll = BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic;
@@ -249,10 +253,102 @@ namespace Ts3Fixes
             public void FinishOrig() { }  // receives Stylist.FinishGiveFashionAdvice.OnFashionInteractionFinishing
         }
 
-        // WishContentLiveCheck: every switch's live path (hooks swapped in, reflection handles usable) and the counters 5520-5534.
+        // ---- wishgolfrange [5535-5537]: 5535 completions refused (the record was at another tee; switch on), 5536 the same case
+        // with the switch off (EA's completion kept), 5537 errors (EA's answer kept).
+        static void ApplyWishGolfRange()
+        {
+            Patch(typeof(DreamsAndPromisesDelegateFunctions), "GolfRecordHolderFeedbackFunction", new Type[] { typeof(Event), typeof(ActiveDreamNode) },
+                typeof(WcGolfHook), "GolfHook", "GolfOrig");
+        }
+
+        public class WcGolfHook
+        {
+            public static FeedbackResult GolfHook(Event e, ActiveDreamNode node)
+            {
+                FeedbackResult r = GolfOrig(e, node);
+                try
+                {
+                    if (r == null || !r.Result) return r;
+                    ActiveNodeBase.NodeSubject s = node != null ? node.Subject : null;
+                    bool hasTee = s != null && s.mType == DreamNodePrimitive.InputSubjectType.Object && s.mObject != null;
+                    if (WishContentCore.GolfCounts(true, hasTee, hasTee && (object)s.mObject == (object)e.TargetObject)) return r;
+                    bool on = ShortcutOn("wishgolfrange");
+                    PatchCounters()[on ? 5535 : 5536]++;
+                    return on ? new FeedbackResult(false) : r;
+                }
+                catch (ResetException) { throw; }
+                catch (Exception) { PatchCounters()[5537]++; return r; }
+            }
+            public static FeedbackResult GolfOrig(Event e, ActiveDreamNode node) { return null; }  // receives GolfRecordHolderFeedbackFunction
+        }
+
+        // ---- wishlifetimeload [5538-5540]: 5538 lifetime wishes put back (switch on), 5539 lifetime wishes a load dropped with the
+        // switch off (slot 0 left empty, as EA), 5540 errors. OnLoadFixup drops every node of a tree whose hash changed, the
+        // lifetime wish in promise slot 0 included, and leaves LifetimeWishNode on the dropped node. TryAddLifetimeWish runs after
+        // the world load, not inside OnLoadFixup: it tests the wish and sends events while other objects are still loading.
+        static readonly FieldInfo sWcPromise = typeof(DreamsAndPromisesManager).GetField("mPromiseNodes", kWcAll);
+        static readonly List<DreamsAndPromisesManager> sWcLifetimeDropped = new List<DreamsAndPromisesManager>();
+
+        static void ApplyWishLifetimeLoad()
+        {
+            if (sWcPromise == null) { AppliedLog().Add("wishlifetimeload: not found: mPromiseNodes"); return; }
+            Patch(typeof(DreamsAndPromisesManager), "OnLoadFixup", new Type[] { typeof(Dictionary<ulong, ulong>) }, typeof(WcLoadHook), "LoadHook", "LoadOrig");
+            World.OnWorldLoadFinishedEventHandler -= WcWorldLoaded;
+            World.OnWorldLoadFinishedEventHandler += WcWorldLoaded;
+        }
+
+        static ActiveDreamNode WcSlot0(DreamsAndPromisesManager m)
+        {
+            ActiveDreamNode[] p = sWcPromise.GetValue(m) as ActiveDreamNode[];
+            return p != null && p.Length > 0 ? p[0] : null;
+        }
+
+        static void WcWorldLoaded(object sender, EventArgs e)
+        {
+            List<DreamsAndPromisesManager> todo = new List<DreamsAndPromisesManager>(sWcLifetimeDropped);
+            sWcLifetimeDropped.Clear();
+            foreach (DreamsAndPromisesManager m in todo)
+            {
+                try
+                {
+                    SimDescription d = m.Actor != null ? m.Actor.SimDescription : null;
+                    // Still empty, and a wish EA knows: for an id it does not know, TryAddLifetimeWish picks a random new one.
+                    if (d == null || d.HasCompletedLifetimeWish || m.Actor.DreamsAndPromisesManager != m || WcSlot0(m) != null
+                        || !DreamsAndPromisesManager.sMajorWishes.ContainsKey(d.LifetimeWish)) continue;
+                    m.TryAddLifetimeWish();
+                    PatchCounters()[5538]++;
+                }
+                catch (ResetException) { throw; }
+                catch (Exception) { PatchCounters()[5540]++; }
+            }
+        }
+
+        public class WcLoadHook
+        {
+            public void LoadHook(Dictionary<ulong, ulong> refreshTrees)
+            {
+                DreamsAndPromisesManager m = (DreamsAndPromisesManager)(object)this;
+                ActiveDreamNode before = null;
+                try { before = WcSlot0(m); }
+                catch (ResetException) { throw; }
+                catch (Exception) { PatchCounters()[5540]++; }
+                LoadOrig(refreshTrees);
+                try
+                {
+                    if (!WishContentCore.LifetimeDropped(before != null && before.IsMajorWish, WcSlot0(m) != null)) return;
+                    if (ShortcutOn("wishlifetimeload")) sWcLifetimeDropped.Add(m);
+                    else PatchCounters()[5539]++;
+                }
+                catch (ResetException) { throw; }
+                catch (Exception) { PatchCounters()[5540]++; }
+            }
+            public void LoadOrig(Dictionary<ulong, ulong> refreshTrees) { }  // receives DreamsAndPromisesManager.OnLoadFixup
+        }
+
+        // WishContentLiveCheck: every switch's live path (hooks swapped in, reflection handles usable) and the counters 5520-5540.
         public static object WishContentLiveCheck(string what)
         {
-            string[] names = { "wishlikingempty", "wishfortunebranch", "wishfightwinner", "wishcaninelittle", "wishfashionadvice" };
+            string[] names = { "wishlikingempty", "wishfortunebranch", "wishfightwinner", "wishcaninelittle", "wishfashionadvice", "wishgolfrange", "wishlifetimeload" };
             System.Text.StringBuilder b = new System.Text.StringBuilder();
             bool ok = true;
             foreach (string n in names)
@@ -262,8 +358,8 @@ namespace Ts3Fixes
                 b.Append(n).Append(" (switch ").Append(ShortcutOn(n) ? "on" : "off").Append(live.Length == 0 ? ") live" : ") NOT LIVE: " + live).Append("; ");
             }
             int[] c = PatchCounters();
-            b.Append("counters 5520-5534:");
-            for (int i = 5520; i <= 5534; i++) b.Append(' ').Append(c[i]);
+            b.Append("counters 5520-5540:");
+            for (int i = 5520; i <= 5540; i++) b.Append(' ').Append(c[i]);
             return (ok ? "wishcontent live: ok; " : "wishcontent live: PROBLEM; ") + b;
         }
 

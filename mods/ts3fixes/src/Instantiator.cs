@@ -978,6 +978,8 @@ namespace Ts3Fixes
         [Tunable] public static bool kWishFightWinner = false; // wishfightwinner (docs/923 §3): the vampire-vs-mummy and occult fight wishes read the winner as EA's FightHelper does (an attacked Sim that lost fulfilled them)
         [Tunable] public static bool kWishCanineLittle = false; // wishcaninelittle (docs/923 §4): the Canine Companion check counts little dogs, as its completion function does
         [Tunable] public static bool kWishFashionAdvice = false; // wishfashionadvice (docs/923 §5): a finished fashion advice sends kGaveFashionAdvice, which the "Give fashion advice" wish waits for (never sent)
+        [Tunable] public static bool kWishGolfRange = false; // wishgolfrange (docs/923 §6): "Break a Driving Range Record at $object" completes only at that tee
+        [Tunable] public static bool kWishLifetimeLoad = false; // wishlifetimeload (docs/923 §7): a lifetime wish a load dropped (its tree changed) is put back after the load
         [Tunable] public static bool kEnumCmpNoBox = true; // enumcmpnobox (docs/625 §2): EqualityComparer<T>.Default for CommodityKind, BuffNames, SkillNames is a non-boxing comparer with the same hash and equality (enum-keyed Dictionary / List.Contains)
         [Tunable] public static bool kAlarmCmpNoBox = true; // alarmcmpnobox (docs/625 §3): EqualityComparer<AlarmHandle>.Default and the live AlarmManager.mTimers use a non-boxing comparer with EA's == and GetHashCode
         [Tunable] public static bool kSarcMummyNpc = true;  // ON since 2026-11-18 (save-matrix bundle, docs/289 §6): sarcmummynpc (docs/607 §3): a reset or deleted Sarcophagus takes its tomb mummy out of NpcHousehold, as TombMummyDestroy does

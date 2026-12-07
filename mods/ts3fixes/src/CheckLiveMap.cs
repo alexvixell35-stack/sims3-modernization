@@ -679,6 +679,8 @@ namespace Ts3Fixes
                 case "wishfeedbackkeep": return EpLive(typeof(W86FeedbackHook), 1);
                 case "wishfightwinner": return EpLive(typeof(WcFightHook), 2, "sWcOccultTarget", sWcOccultTarget, 2);
                 case "wishfortunebranch": return EpLive(typeof(WcFortuneHook), 2);
+                case "wishgolfrange": return EpLive(typeof(WcGolfHook), 1);
+                case "wishlifetimeload": return EpLive(typeof(WcLoadHook), 1);
                 case "wishlikingempty": return EpLive(typeof(WcLikingHook), 1);
                 case "wishsubjectgone": return EpLive(typeof(W86MgrHook), 3);
                 case "wishupdatelost": return EpLive(typeof(W86MgrHook), 3);

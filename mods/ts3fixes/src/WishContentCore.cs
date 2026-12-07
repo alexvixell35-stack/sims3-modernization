@@ -49,5 +49,18 @@ namespace Ts3Fixes
         {
             return on && fashionAdviceItself && bothSims;
         }
+
+        // wishgolfrange: does a record EA's completion function accepted count? The wish names a tee (its subject, the one its
+        // check function tests); EA's completion function ignores it. A wish with no tee subject is left to EA.
+        public static bool GolfCounts(bool on, bool wishHasTee, bool sameTee)
+        {
+            return !on || !wishHasTee || sameTee;
+        }
+
+        // wishlifetimeload: did OnLoadFixup drop the lifetime wish? Slot 0 held it (a major wish) before and is empty after.
+        public static bool LifetimeDropped(bool slot0WasLifetime, bool slot0Now)
+        {
+            return slot0WasLifetime && !slot0Now;
+        }
     }
 }
