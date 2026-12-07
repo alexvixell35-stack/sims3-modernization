@@ -155,9 +155,12 @@ if (values.save) {
   // queued main-menu transition quits the fresh world. The menu guard fails a real stall; this cap only ends a menu without the dialog.
   // Accepting it during a load leaves the game stuck on the loading screen, so clear it first and wait for quiet.
   // direct: no menu to wait for (the load already runs); a dialog during the load is the world-load loop's accept below
+  // TS3_MENU_DIALOG_WAIT_S (default 300): how long to wait for the warning before loading anyway. A machine whose game never shows
+  // it (12-07: no run on the test PC since 11-07 saw it; every fresh start waited the 300 s) sets less; MonoJit Mode=2 needs the 300.
+  const dialogWaitMs = 1000 * Number(process.env.TS3_MENU_DIALOG_WAIT_S ?? 300);
   let quietSince = Date.now(), sawWarning = direct || !!values.switch; // --switch: the warning came at this process's first menu
   const t0 = Date.now(), menuGuard = stallGuard('main menu', { port: Number(values.port) });
-  while (!direct && Date.now() - t0 < 330000 && (!sawWarning ? Date.now() - t0 < 300000 : Date.now() - quietSince < 5000)) {
+  while (!direct && Date.now() - t0 < dialogWaitMs + 30000 && (!sawWarning ? Date.now() - t0 < dialogWaitMs : Date.now() - quietSince < 5000)) {
     const why = await menuGuard();
     if (why) throw new Error(why);
     const d = await agent('auto_dialog');
@@ -168,7 +171,7 @@ if (values.save) {
     }
     await sleep(2000);
   }
-  if (!sawWarning) log('no "Mod Scripts Found" warning within 300 s; loading anyway');
+  if (!sawWarning) log(`no "Mod Scripts Found" warning within ${dialogWaitMs / 1000} s; loading anyway${process.env.TS3_MENU_DIALOG_WAIT_S ? ' (TS3_MENU_DIALOG_WAIT_S)' : ''}`);
   // in-game autopilot clears popups within a frame once in a world (load, Edit Town, live); speed left alone
   await agent('autopilot', { enabled: true, speed: 'none', dialogs: true });
   // On a slow first start (script cache just rebuilt) the reply can time out although the load started

@@ -2766,6 +2766,14 @@ the groups. Sim ms/s (`all` arm, arm-ms.ts):
   is not needed for now.
 - 6 of 6 rewinds started (4.0-4.25 s). The queue counted ~36 min saved against its 366 s mean fresh start.
 
+Fresh start cost: 366 s mean, of which about 283 s was waiting. calib-f1's job log shows the agent answering 17 s after
+launch, then `no "Mod Scripts Found" warning within 300 s; loading anyway`, and the world loaded 23 s after the load. No job on
+the test PC since 11-07 saw the dialog (every queue .out has the "no warning" line and none has a dialog line), so every fresh
+start there paid the full 300 s cap. cycle.ts now reads `TS3_MENU_DIALOG_WAIT_S` (default 300, unchanged). A machine whose game
+never shows the dialog sets less; MonoJit Mode=2 still needs 300. The cause on the test PC is not named yet (Mods has 46 S3SA
+packages). The clouded menu repros wait for this dialog in step 0 (`until auto_dialog title`, 330 s), so they cannot pass
+there. `rewind-clouded-multi-1207` sv-clouded-multi-1 failed at that step on 12-07.
+
 The first window after a load is its own sample (-9% to +18% off the rewinds that follow it). So a measured window in a
 rewind group is a rewound one (`rewindFirst`).
 
