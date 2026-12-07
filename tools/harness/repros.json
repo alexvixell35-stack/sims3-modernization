@@ -233547,5 +233547,125 @@
         "note": "still in world, no save running"
       }
     ]
+  },
+  {
+    "id": "rewind-menu-rv",
+    "bug": "none: harness check of the rewind menu prefix (docs/270 §42, §49.4): fresh start + prefix + snapshot, world switch + prefix, rewinds to each snapshot",
+    "fix": "none under test",
+    "save": "menu",
+    "note": "docs/270 §49.5 (2026-12-07): rewind-menu-bp on Riverview.world (EA store world), the third world of the three-slot check (queue rewind-slots3-1207).",
+    "expect": "in world after Play; still in world, no save running, after one minute of live play",
+    "steps": [
+      {
+        "cmd": "game_state",
+        "until": {
+          "cmd": "auto_dialog",
+          "args": {
+            "accept": true
+          },
+          "all": [
+            {
+              "path": "title"
+            }
+          ],
+          "everyS": 2,
+          "maxS": 330
+        },
+        "note": "accept Mod Scripts Found at the main menu"
+      },
+      {
+        "cmd": "dialog_expect",
+        "args": {
+          "seconds": 1800,
+          "accept_all": true,
+          "all_seconds": 1800
+        },
+        "note": "the autopilot accepts new-game dialogs"
+      },
+      {
+        "cmd": "load_world",
+        "timeoutS": 900,
+        "args": {
+          "file": "Riverview.world",
+          "state": "PlayFlow"
+        },
+        "waitS": 10,
+        "until": {
+          "cmd": "picker_state",
+          "all": [
+            {
+              "path": "controller",
+              "equals": true
+            },
+            {
+              "path": "model_ready",
+              "equals": true
+            }
+          ],
+          "everyS": 10,
+          "maxS": 900
+        },
+        "note": "new game: Riverview.world from the main menu (the family picker)"
+      },
+      {
+        "cmd": "picker_play",
+        "args": {},
+        "until": {
+          "cmd": "picker_state",
+          "all": [
+            {
+              "path": "live",
+              "equals": true
+            },
+            {
+              "path": "target_active",
+              "equals": true
+            }
+          ],
+          "everyS": 5,
+          "maxS": 300
+        },
+        "note": "Play on the first family: in world, live (the menu-prefix cut, docs/270 §42)"
+      },
+      {
+        "cmd": "game_state",
+        "until": {
+          "cmd": "game_state",
+          "all": [
+            {
+              "path": "in_world",
+              "equals": true
+            }
+          ],
+          "everyS": 5,
+          "maxS": 120
+        },
+        "note": "job part: in world (after the prefix, or after a rewind)"
+      },
+      {
+        "cmd": "game_state",
+        "waitS": 60,
+        "note": "one minute of live play"
+      },
+      {
+        "cmd": "game_state",
+        "until": {
+          "cmd": "game_state",
+          "all": [
+            {
+              "path": "in_world",
+              "equals": true
+            },
+            {
+              "path": "save_in_progress",
+              "equals": false
+            }
+          ],
+          "everyS": 5,
+          "maxS": 120
+        },
+        "note": "still in world, no save running"
+      }
+    ]
   }
 ]
