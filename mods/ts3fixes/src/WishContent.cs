@@ -498,6 +498,43 @@ namespace Ts3Fixes
             return r;
         }
 
+        // The gain test: the first instantiated Sim with a waiting root of the primitive whose check is `check` that accepts the
+        // trait. A Sim at its trait cap has one ordinary trait taken off for the test and put back after. tested: a Sim took
+        // the trait; completed: that root completed on the trait's kTraitGained.
+        static string WcGainTest(Sims3.Gameplay.ActorSystems.TraitNames trait, string check, out bool tested, out bool completed)
+        {
+            tested = completed = false;
+            uint prim = 0;
+            foreach (DreamNodePrimitive p in DreamsAndPromisesManager.sNodePrimitves.Values)
+                if (p != null && p.CheckFunction != null && p.CheckFunction.Method.Name == check) { prim = p.Id; break; }
+            if (prim == 0) return trait + ": no primitive with " + check;
+            int tried = 0;
+            foreach (Sim s in Sims3.Gameplay.Queries.GetObjects<Sim>())
+            {
+                DreamsAndPromisesManager m = s != null ? s.DreamsAndPromisesManager : null;
+                if (m == null || s.TraitManager == null || s.TraitManager.HasElement(trait)) continue;
+                ActiveDreamNode root = null;
+                foreach (object o in m.ActiveNodes) { ActiveDreamNode n = o as ActiveDreamNode; if (n != null && n.NodeInstance != null && n.NodeInstance.PrimitiveId == prim && !n.IsComplete) { root = n; break; } }
+                if (root == null) continue;
+                tried++;
+                Sims3.Gameplay.ActorSystems.Trait spare = null;
+                if (!s.TraitManager.AddElement(trait))
+                {
+                    // at the cap (or a conflicting trait): free a slot with an ordinary trait, put it back if that does not help
+                    foreach (Sims3.Gameplay.ActorSystems.Trait t in s.TraitManager.List) if (t != null && !t.IsReward && t.CasGroup != TraitGroup.None) { spare = t; break; }
+                    if (spare == null) continue;
+                    s.TraitManager.RemoveElement(spare.Guid);
+                    if (!s.TraitManager.AddElement(trait)) { s.TraitManager.AddElement(spare.Guid); continue; }
+                }
+                tested = true;
+                completed = root.IsComplete;
+                s.TraitManager.RemoveElement(trait);
+                if (spare != null) s.TraitManager.AddElement(spare.Guid);
+                return trait + " given to " + s.SimDescription.FullName + (spare != null ? " (" + spare.Guid + " off for the test)" : "") + ", " + tried + " Sims tried: its waiting root completed=" + completed;
+            }
+            return trait + ": no Sim with a waiting root took the trait (" + tried + " tried)";
+        }
+
         // EA's HaveTraitFeedbackHelperFunction for a root whose trait has no Have<X>TraitFeedbackFunction: passes when the
         // root's own check (HaveTraitHelperFunction for its trait) says the Sim has the trait.
         static FeedbackResult WcTraitRootFeedback(Event e, ActiveDreamNode node)
@@ -696,10 +733,21 @@ namespace Ts3Fixes
             string miss = sWcPrimTrigger == null || sWcPrimFeedback == null ? "DreamNodePrimitive.mTriggerEvent / mFeedbackFunction" : "";
             string counters = B582Counters("wishtraitroothh", 5560, new[] { "roots re-armed on kTraitGained", "roots completed (the Sim has the trait)", "roots left as EA (switch off)", "errors" }, miss);
             if (what == "result") return counters;
-            if (what != "run") return "wishtraitroothh <run|result>";
+            if (what != "run" && what != "gain") return "wishtraitroothh <run|gain|result>";
             bool on = ShortcutOn("wishtraitroothh");
             if (miss.Length > 0) return B582Line("wishtraitroothh", on, "trait roots", false, "members missing", false, miss, counters);
             int[] r = WcRootSync(on);
+            if (what == "gain")
+            {
+                // A Sim whose Daredevil root waits gains the trait (EA's TraitManager.AddElement sends kTraitGained), and the
+                // root is read back: completed means the tree opened. The trait is taken off again; the opened tree stays
+                // (a test session is not saved). Control: the same for Evil, whose primitive has EA's trigger.
+                bool dTested, dare, eTested, evilDone;
+                string d = WcGainTest(Sims3.Gameplay.ActorSystems.TraitNames.Daredevil, "HaveDaredevilTraitCheckFunction", out dTested, out dare);
+                string ev = WcGainTest(Sims3.Gameplay.ActorSystems.TraitNames.Evil, "HaveEvilTraitCheckFunction", out eTested, out evilDone);
+                // an untested Daredevil case is no BROKEN: it fails the controls
+                return B582Line("wishtraitroothh", on, "gain test: " + d, dare, "gain test: " + ev, dTested && eTested && evilDone, miss, counters);
+            }
             List<DreamNodePrimitive> prims = WcRootPrims();
             System.Text.StringBuilder names = new System.Text.StringBuilder();
             bool fixedNow = prims.Count > 0;

@@ -131,7 +131,10 @@ our reading, not yet checked in game. Line numbers are those of an ILSpy export 
 - **Check:** `WishTraitRootCheck` lists the roots found with their trigger and feedback function after a sync: off
   `kEventNone` / `DefaultFeedbackFunction` (BROKEN), on `kTraitGained` / `HaveDaredevilTraitFeedbackFunction` or
   `WcTraitRootFeedback` (FIXED), with
-  the counts re-armed and completed. Control: "Have Evil Trait" keeps EA's trigger and function.
+  the counts re-armed and completed. Control: "Have Evil Trait" keeps EA's trigger and function. End to end
+  (`WishTraitRootCheck gain`): a Sim whose Daredevil root waits gains Daredevil through EA's `TraitManager.AddElement`
+  (which sends `kTraitGained`); off the root stays waiting (BROKEN), on it completes (FIXED). The trait is taken off
+  again. Control: the same with Evil completes either way.
 
 ## §10 `wishnurturinghh`: the Nurturing trait tree asks every wish for Perceptive (5564-5566)
 
