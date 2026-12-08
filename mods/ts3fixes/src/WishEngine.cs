@@ -8,7 +8,7 @@ using Sims3.SimIFace;
 
 namespace Ts3Fixes
 {
-    // Wish engine fixes (docs/924), each default off. Rules: WishEngineCore.cs. Counters 5541-5543, 5547-5561.
+    // Wish engine fixes (docs/924), each default off. Rules: WishEngineCore.cs. Counters 5541-5543, 5547-5562.
     //   wishweightscalehh ActiveDreamNode.CalculateWeight: a wish with no weights and a gate (zero-check flag, required or
     //                     excluded trait) that the Sim passes gets weight 1, as one with no weights and no gate already does.
     //                     EA gives it 0.01, 100 times less likely than a plain sibling (docs/924 §5.1: 3,319 of EA's 8,386
@@ -29,6 +29,9 @@ namespace Ts3Fixes
     //   wishunseencopyhh  docs/924 §5.6. A visible child is no longer thrown away for an unseen copy of itself (visible,
     //                     active, not offered, not promised): the copy is removed and the child scored. 5561 counts the
     //                     blocks (switch off too). Household rule: hh.
+    //   wishtraitexcludehh docs/924 §5.7. A trait EA excludes from a wish in at least half of the wish's nodes (and
+    //                     requires in none) is applied to the wish's other nodes: CalculateWeight scores -1 for a Sim with
+    //                     it. 5562 counts the cases (switch off too). Household rule: hh. Shares the CalculateWeight hook.
     //   wishpanelfillhh   docs/924 §5.5. EA's full Update purges shown wishes past their DisplayTime but calls
     //                     RefreshDisplayedDreams only when something else changed, so a freed panel slot can stay empty
     //                     while offered wishes wait. With the switch on, the active Sim's panel is refilled after such an
@@ -59,7 +62,7 @@ namespace Ts3Fixes
         {
             int[] c = PatchCounters();
             System.Text.StringBuilder b = new System.Text.StringBuilder("wishengine");
-            for (int i = 5541; i <= 5561; i++)
+            for (int i = 5541; i <= 5562; i++)
                 if (i < 5544 || i > 5546) b.Append(' ').Append(i).Append('=').Append(c != null && c.Length > i ? c[i] : -1);
             b.Append("; new offers (human Sims) by parent: promised ").Append(sWeOrigin[0]).Append(", on the list ").Append(sWeOrigin[1])
                 .Append(", unseen leftover ").Append(sWeOrigin[2]).Append(", hidden node ").Append(sWeOrigin[3]).Append(", none in this Update ").Append(sWeOrigin[4]);
@@ -489,6 +492,7 @@ namespace Ts3Fixes
                     ActiveDreamNode n = (object)this as ActiveDreamNode;
                     DreamNodeInstance ni = n != null ? n.NodeInstance : null;
                     if (ni == null) return w;
+                    if (w >= 0f && !n.IsNullNode && WeTraitExcluded(n.Owner, ni) && ShortcutOn("wishtraitexcludehh")) return -1f;
                     float sum = ni.SkillsWeight + ni.AgeWeight + ni.CareersWeight + ni.TraitsWeight + ni.MoodWeight + ni.RelationshipWeight;
                     if (!WishEngineCore.GatedZeroWeight(sum, w)) return w;
                     bool on = ShortcutOn("wishweightscalehh");
@@ -503,6 +507,99 @@ namespace Ts3Fixes
 
         static readonly FieldInfo sWeMinTraits = typeof(DreamNodeInstance).GetField("mMinTraitsReqired", kInstAll);
         static readonly FieldInfo sWeTrees = typeof(DreamsAndPromisesManager).GetField("sDreamTrees", BindingFlags.Static | BindingFlags.NonPublic);
+
+        // wishtraitexcludehh (docs/924 §5.7): wish (primitive, input subject) -> traits EA excludes in at least half of the
+        // wish's visible non-root nodes and requires in none; fate-ball trees left out. Built once the trees are loaded.
+        static Dictionary<string, List<Sims3.Gameplay.ActorSystems.TraitNames>> sWeExcl;
+        static string WeExclKey(DreamNodeInstance ni)
+        {
+            ActiveNodeBase.NodeSubject s = ni.InputSubject;
+            return ni.PrimitiveId + ":" + (s != null ? (int)s.mType + ":" + s.EnumValue : "-");
+        }
+        static Dictionary<string, List<Sims3.Gameplay.ActorSystems.TraitNames>> WeExclTable()
+        {
+            if (sWeExcl != null) return sWeExcl;
+            IDictionary trees = sWeTrees != null ? sWeTrees.GetValue(null) as IDictionary : null;
+            if (trees == null || trees.Count == 0) return null;
+            Dictionary<string, int> nodes = new Dictionary<string, int>();
+            Dictionary<string, Dictionary<Sims3.Gameplay.ActorSystems.TraitNames, int>> exc = new Dictionary<string, Dictionary<Sims3.Gameplay.ActorSystems.TraitNames, int>>();
+            Dictionary<string, Dictionary<Sims3.Gameplay.ActorSystems.TraitNames, bool>> req = new Dictionary<string, Dictionary<Sims3.Gameplay.ActorSystems.TraitNames, bool>>();
+            foreach (object v in trees.Values)
+            {
+                DreamTree tree = v as DreamTree;
+                if (tree == null || (tree.Name != null && tree.Name.Contains("MagicFateBall"))) continue;
+                foreach (DreamNodeInstanceBase nb in tree.Nodes)
+                {
+                    DreamNodeInstance ni = nb as DreamNodeInstance;
+                    if (ni == null || ni.IsRootNode || !ni.IsVisible) continue;
+                    string k = WeExclKey(ni);
+                    int c0; nodes.TryGetValue(k, out c0); nodes[k] = c0 + 1;
+                    foreach (object o in ni.TraitsList)
+                    {
+                        DreamNodeInstance.TraitInfo t = (DreamNodeInstance.TraitInfo)o;
+                        if (t.Excluded)
+                        {
+                            Dictionary<Sims3.Gameplay.ActorSystems.TraitNames, int> e; if (!exc.TryGetValue(k, out e)) exc[k] = e = new Dictionary<Sims3.Gameplay.ActorSystems.TraitNames, int>();
+                            int c1; e.TryGetValue(t.Trait, out c1); e[t.Trait] = c1 + 1;
+                        }
+                        if (t.Required)
+                        {
+                            Dictionary<Sims3.Gameplay.ActorSystems.TraitNames, bool> r; if (!req.TryGetValue(k, out r)) req[k] = r = new Dictionary<Sims3.Gameplay.ActorSystems.TraitNames, bool>();
+                            r[t.Trait] = true;
+                        }
+                    }
+                }
+            }
+            Dictionary<string, List<Sims3.Gameplay.ActorSystems.TraitNames>> res = new Dictionary<string, List<Sims3.Gameplay.ActorSystems.TraitNames>>();
+            foreach (KeyValuePair<string, Dictionary<Sims3.Gameplay.ActorSystems.TraitNames, int>> e in exc)
+            {
+                Dictionary<Sims3.Gameplay.ActorSystems.TraitNames, bool> r; req.TryGetValue(e.Key, out r);
+                foreach (KeyValuePair<Sims3.Gameplay.ActorSystems.TraitNames, int> t in e.Value)
+                    if (WishEngineCore.MajorityExcluded(t.Value, nodes[e.Key], r != null && r.ContainsKey(t.Key)))
+                    {
+                        List<Sims3.Gameplay.ActorSystems.TraitNames> l; if (!res.TryGetValue(e.Key, out l)) res[e.Key] = l = new List<Sims3.Gameplay.ActorSystems.TraitNames>();
+                        l.Add(t.Key);
+                    }
+            }
+            sWeExcl = res;
+            return res;
+        }
+        // Does the Sim have a trait the wish's other nodes exclude and this node leaves open? Counts 5562 (switch off too).
+        static bool WeTraitExcluded(Sims3.Gameplay.Actors.Sim sim, DreamNodeInstance ni)
+        {
+            if (sim == null || sim.TraitManager == null) return false;
+            Dictionary<string, List<Sims3.Gameplay.ActorSystems.TraitNames>> tab = WeExclTable();
+            List<Sims3.Gameplay.ActorSystems.TraitNames> l;
+            if (tab == null || !tab.TryGetValue(WeExclKey(ni), out l)) return false;
+            foreach (Sims3.Gameplay.ActorSystems.TraitNames t in l)
+            {
+                if (!sim.HasTrait(t)) continue;
+                bool own = false;
+                foreach (object o in ni.TraitsList) { DreamNodeInstance.TraitInfo x = (DreamNodeInstance.TraitInfo)o; if (x.Trait == t && (x.Excluded || x.Required)) own = true; }
+                if (own) continue;
+                PatchCounters()[5562]++;
+                return true;
+            }
+            return false;
+        }
+        // docs/924 §5.7 offline check (reflect_call Ts3Fixes.Fixes.WishTraitExcludeTable): the table's size and a few rows.
+        public static string WishTraitExcludeTable()
+        {
+            Dictionary<string, List<Sims3.Gameplay.ActorSystems.TraitNames>> tab = WeExclTable();
+            if (tab == null) return "wishtraitexclude: trees not loaded";
+            int n = 0; foreach (List<Sims3.Gameplay.ActorSystems.TraitNames> l in tab.Values) n += l.Count;
+            System.Text.StringBuilder b = new System.Text.StringBuilder("wishtraitexclude: wishes ").Append(tab.Count).Append(", wish-trait rules ").Append(n);
+            Sims3.Gameplay.Actors.Sim sim = Sims3.Gameplay.Actors.Sim.ActiveActor;
+            if (sim != null && sim.TraitManager != null)
+            {
+                int hit = 0; System.Text.StringBuilder ex = new System.Text.StringBuilder();
+                foreach (KeyValuePair<string, List<Sims3.Gameplay.ActorSystems.TraitNames>> e in tab)
+                    foreach (Sims3.Gameplay.ActorSystems.TraitNames t in e.Value)
+                        if (sim.HasTrait(t)) { hit++; if (hit <= 12) ex.Append(e.Key).Append(' ').Append(t).Append("; "); }
+                b.Append("; rules matching the selected Sim's traits ").Append(hit).Append(": ").Append(ex.ToString());
+            }
+            return b.ToString();
+        }
 
         // the node's trait entries: plain ones, and required or excluded ones (gates)
         static void WeTraitCounts(DreamNodeInstance ni, out int plain, out int gates)

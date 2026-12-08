@@ -44,6 +44,13 @@ namespace Ts3Fixes
         // repeatable parent never resets its active time (Reset clears only the repeat timer), so a one-off child of a
         // repeatable parent with a SatisfactionTime loses its chance as the parent ages, past 0 to below the minimum.
         // LifeFactor is EA's formula for a given flag; FixedLifeFactor uses the parent's flag and keeps the result in 0..1.
+        // wishtraitexcludehh (docs/924 §5.7): a trait EA excludes from a wish in at least half of the wish's nodes, and requires
+        // in none, is taken as EA's rule for that wish (the nodes that leave it open are the oversight).
+        public static bool MajorityExcluded(int excluded, int nodes, bool requiredSomewhere)
+        {
+            return !requiredSomewhere && nodes >= 2 && excluded < nodes && excluded * 2 >= nodes;
+        }
+
         public static float LifeFactor(bool repeats, float repeatTime, float repeatTimer, float satTime, float timeActive, bool promised)
         {
             float limit = repeats ? repeatTime : satTime, t = repeats ? repeatTimer : timeActive;

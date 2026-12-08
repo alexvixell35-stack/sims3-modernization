@@ -341,6 +341,19 @@ draw history counts those that would have entered a draw. `wishunseencopyhh` (de
 unseen copy and lets EA test and score the child; the copy's progress (`InternalCount`, time active) is lost, and the
 child carries the same children. Repro `wishunseencopy-check`.
 
+### 5.7 Trait exclusions EA left out (`wishtraitexcludehh`)
+
+The same wish (primitive and input subject) sits in many tree nodes, each with its own trait list. Offline, over the
+installed trees [measured, 12-08]: 1,454 wishes are used by 2+ visible nodes; for 206 of them a trait is excluded in at
+least half of the nodes, required in none, and left open in 399 others. Examples: Get Married excluded for Commitment
+Issues in 13 of 18 nodes; Swim in the Ocean for Hydrophobic in 4 of 8 (open in the summer holiday tree); Paint something
+for Can't Stand Art in 5 of 8 (open in the child and career openers); Baby/Toddler Snuggle for Dislikes Children in 7 of
+8 (open in the daycare career). Many open nodes sit in trees gated by a conflicting trait (Clean for Slob in the Neat
+tree), where the rule changes nothing. Exclusions that differ by context (a trait required in one node and excluded in
+another, or a minority exclusion) are left alone, and so are the Magic Fate Ball trees. `wishtraitexcludehh` (default
+off, household) builds the table from the loaded trees and makes `CalculateWeight` score -1 for a Sim with such a trait;
+5562 counts the cases with the switch off too, and `WishTraitExcludeTable` reads the table.
+
 Open [inferred, not measured]: `ActiveDreamNode.CalculateAdvertisement` tests the child's `IsRepeatable` but reads the
 parent's `RepeatTime` and `mRepeatTimer`, and scales a child by how long its parent was active ((SatisfyTime -
 TimeActive) / SatisfyTime, below 0 past it).

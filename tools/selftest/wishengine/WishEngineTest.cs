@@ -37,6 +37,14 @@ static class WishEngineTest
         Check(WishEngineCore.TraitScore(true, 0f, 0, 0, 1) == 0f, "no traits at all: not this case");
         Check(!WishEngineCore.GateOnlyZero(0.5f, 0, 1, 1), "a non-zero score is not counted");
 
+        // wishtraitexcludehh: MajorityExcluded(excluded, nodes, requiredSomewhere)
+        Check(WishEngineCore.MajorityExcluded(13, 18, false), "Get Married: Commitment Issues excluded in 13 of 18");
+        Check(WishEngineCore.MajorityExcluded(1, 2, false), "half counts");
+        Check(!WishEngineCore.MajorityExcluded(1, 3, false), "a minority does not");
+        Check(!WishEngineCore.MajorityExcluded(5, 6, true), "required in another node: context, not an oversight");
+        Check(!WishEngineCore.MajorityExcluded(3, 3, false), "excluded everywhere: nothing left open");
+        Check(!WishEngineCore.MajorityExcluded(1, 1, false), "one node: no majority to read");
+
         // wishlifetimehh: LifeFactor(repeats, repeatTime, repeatTimer, satTime, timeActive, promised), FixedLifeFactor(parentRepeats, ...)
         Check(WishEngineCore.LifeFactor(false, 0f, 2f, 6f, 12f, false) == -1f, "EA: a one-off child of a 12 h old repeatable parent (6 h) goes to -1");
         Check(WishEngineCore.FixedLifeFactor(true, 0f, 2f, 6f, 12f, false) == 1f, "parent's flag: no repeat timeout, factor 1");

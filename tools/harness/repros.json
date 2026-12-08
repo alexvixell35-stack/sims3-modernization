@@ -191546,5 +191546,416 @@
         "waitS": 1
       }
     ]
+  },
+  {
+    "id": "wishtraitexclude-check",
+    "bug": "EA excludes a trait from a wish in most of its tree nodes but leaves it open in others, so e.g. a Commitment Issues Sim can wish to get married (docs/924 §5.7)",
+    "fix": "ts3fixes WishEngine.cs wishtraitexcludehh: the majority exclusion applies to the open nodes (CalculateWeight -1)",
+    "save": "Baseline-BP-Spring",
+    "expect": "the table lists about 206 wishes; off: 5562 counts scorings for Sims with such a trait (BROKEN when above 0); on: 5562 still counts and those wishes are not offered (FIXED); 5543 and 5551 stay 0",
+    "steps": [
+      {
+        "cmd": "set_aging",
+        "args": {
+          "enabled": false
+        },
+        "note": "aging off before the clock moves"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.WishTraitExcludeTable",
+          "args": []
+        },
+        "note": "the exclusion table built from the loaded trees",
+        "waitS": 1,
+        "max": 4000
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "wishtraitexcludehh": false
+        },
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.WishTraitShare",
+          "args": [
+            "reset"
+          ]
+        },
+        "note": "draw history on, counts reset",
+        "waitS": 1,
+        "max": 4000
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.WishEngineCounters",
+          "args": []
+        },
+        "note": "counters at the phase start",
+        "waitS": 1,
+        "max": 4000
+      },
+      {
+        "cmd": "set_motive",
+        "args": {
+          "motive": "Hunger",
+          "sim": "household",
+          "value": 60
+        },
+        "note": "keep the household fed",
+        "waitS": 1
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "ultra"
+        },
+        "note": "10 min of ultra speed",
+        "waitS": 60
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.WishEngineCounters",
+          "args": []
+        },
+        "note": "sample",
+        "waitS": 60,
+        "max": 4000
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.WishEngineCounters",
+          "args": []
+        },
+        "note": "sample",
+        "waitS": 60,
+        "max": 4000
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.WishEngineCounters",
+          "args": []
+        },
+        "note": "sample",
+        "waitS": 60,
+        "max": 4000
+      },
+      {
+        "cmd": "set_motive",
+        "args": {
+          "motive": "Hunger",
+          "sim": "household",
+          "value": 60
+        },
+        "note": "keep the household fed",
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.WishEngineCounters",
+          "args": []
+        },
+        "note": "sample",
+        "waitS": 60,
+        "max": 4000
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.WishEngineCounters",
+          "args": []
+        },
+        "note": "sample",
+        "waitS": 60,
+        "max": 4000
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.WishEngineCounters",
+          "args": []
+        },
+        "note": "sample",
+        "waitS": 60,
+        "max": 4000
+      },
+      {
+        "cmd": "set_motive",
+        "args": {
+          "motive": "Hunger",
+          "sim": "household",
+          "value": 60
+        },
+        "note": "keep the household fed",
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.WishEngineCounters",
+          "args": []
+        },
+        "note": "sample",
+        "waitS": 60,
+        "max": 4000
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.WishEngineCounters",
+          "args": []
+        },
+        "note": "sample",
+        "waitS": 60,
+        "max": 4000
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.WishEngineCounters",
+          "args": []
+        },
+        "note": "sample",
+        "waitS": 60,
+        "max": 4000
+      },
+      {
+        "cmd": "set_motive",
+        "args": {
+          "motive": "Hunger",
+          "sim": "household",
+          "value": 60
+        },
+        "note": "keep the household fed",
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.WishEngineCounters",
+          "args": []
+        },
+        "note": "counters at the phase end",
+        "waitS": 1,
+        "max": 4000
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.WishTraitShare",
+          "args": [
+            "stop"
+          ]
+        },
+        "note": "lifetime factors in the draws",
+        "waitS": 1,
+        "max": 4000
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "wishtraitexcludehh": true
+        },
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.WishTraitShare",
+          "args": [
+            "reset"
+          ]
+        },
+        "note": "draw history on, counts reset",
+        "waitS": 1,
+        "max": 4000
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.WishEngineCounters",
+          "args": []
+        },
+        "note": "counters at the phase start",
+        "waitS": 1,
+        "max": 4000
+      },
+      {
+        "cmd": "set_motive",
+        "args": {
+          "motive": "Hunger",
+          "sim": "household",
+          "value": 60
+        },
+        "note": "keep the household fed",
+        "waitS": 1
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "ultra"
+        },
+        "note": "10 min of ultra speed",
+        "waitS": 60
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.WishEngineCounters",
+          "args": []
+        },
+        "note": "sample",
+        "waitS": 60,
+        "max": 4000
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.WishEngineCounters",
+          "args": []
+        },
+        "note": "sample",
+        "waitS": 60,
+        "max": 4000
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.WishEngineCounters",
+          "args": []
+        },
+        "note": "sample",
+        "waitS": 60,
+        "max": 4000
+      },
+      {
+        "cmd": "set_motive",
+        "args": {
+          "motive": "Hunger",
+          "sim": "household",
+          "value": 60
+        },
+        "note": "keep the household fed",
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.WishEngineCounters",
+          "args": []
+        },
+        "note": "sample",
+        "waitS": 60,
+        "max": 4000
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.WishEngineCounters",
+          "args": []
+        },
+        "note": "sample",
+        "waitS": 60,
+        "max": 4000
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.WishEngineCounters",
+          "args": []
+        },
+        "note": "sample",
+        "waitS": 60,
+        "max": 4000
+      },
+      {
+        "cmd": "set_motive",
+        "args": {
+          "motive": "Hunger",
+          "sim": "household",
+          "value": 60
+        },
+        "note": "keep the household fed",
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.WishEngineCounters",
+          "args": []
+        },
+        "note": "sample",
+        "waitS": 60,
+        "max": 4000
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.WishEngineCounters",
+          "args": []
+        },
+        "note": "sample",
+        "waitS": 60,
+        "max": 4000
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.WishEngineCounters",
+          "args": []
+        },
+        "note": "sample",
+        "waitS": 60,
+        "max": 4000
+      },
+      {
+        "cmd": "set_motive",
+        "args": {
+          "motive": "Hunger",
+          "sim": "household",
+          "value": 60
+        },
+        "note": "keep the household fed",
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.WishEngineCounters",
+          "args": []
+        },
+        "note": "counters at the phase end",
+        "waitS": 1,
+        "max": 4000
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.WishTraitShare",
+          "args": [
+            "stop"
+          ]
+        },
+        "note": "lifetime factors in the draws",
+        "waitS": 1,
+        "max": 4000
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "wishtraitexcludehh": false
+        },
+        "waitS": 1
+      }
+    ]
   }
 ]
