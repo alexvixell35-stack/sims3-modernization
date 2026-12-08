@@ -8,7 +8,7 @@ using Sims3.SimIFace;
 
 namespace Ts3Fixes
 {
-    // Wish engine fixes (docs/924), each default off. Rules: WishEngineCore.cs. Counters 5541-5543, 5547-5559.
+    // Wish engine fixes (docs/924), each default off. Rules: WishEngineCore.cs. Counters 5541-5543, 5547-5561.
     //   wishweightscalehh ActiveDreamNode.CalculateWeight: a wish with no weights and a gate (zero-check flag, required or
     //                     excluded trait) that the Sim passes gets weight 1, as one with no weights and no gate already does.
     //                     EA gives it 0.01, 100 times less likely than a plain sibling (docs/924 §5.1: 3,319 of EA's 8,386
@@ -26,6 +26,9 @@ namespace Ts3Fixes
     //   wishlifetimehh    docs/924 §5.4. CalculateAdvertisement's lifetime factor: EA picks the parent's timer by the
     //                     child's repeat flag; this uses the parent's own flag and keeps the factor in 0..1. 5560 counts
     //                     the scorings that differ (switch off too). Household rule: hh.
+    //   wishunseencopyhh  docs/924 §5.6. A visible child is no longer thrown away for an unseen copy of itself (visible,
+    //                     active, not offered, not promised): the copy is removed and the child scored. 5561 counts the
+    //                     blocks (switch off too). Household rule: hh.
     //   wishpanelfillhh   docs/924 §5.5. EA's full Update purges shown wishes past their DisplayTime but calls
     //                     RefreshDisplayedDreams only when something else changed, so a freed panel slot can stay empty
     //                     while offered wishes wait. With the switch on, the active Sim's panel is refilled after such an
@@ -46,6 +49,8 @@ namespace Ts3Fixes
             Patch(typeof(ActiveDreamNode), "CalculateAdvertisement", new Type[] { typeof(ActiveNodeBase), typeof(float).MakeByRefType(),
                 typeof(float).MakeByRefType(), typeof(ActiveDreamNode.WeightData).MakeByRefType() },
                 typeof(WeAdvHook), "AdvHook", "AdvOrig");  // wishlifetimehh, docs/924 §5.4
+            Patch(typeof(DreamsAndPromisesManager), "IsNodeAlreadyActive", new Type[] { typeof(ActiveNodeBase) },
+                typeof(WeActiveHook), "ActiveHook", "ActiveOrig");  // wishunseencopyhh, docs/924 §5.6
         }
 
         // docs/924's counters on one line, for repros (reflect_call Ts3Fixes.Fixes.WishEngineCounters): a repro step log keeps
@@ -54,11 +59,13 @@ namespace Ts3Fixes
         {
             int[] c = PatchCounters();
             System.Text.StringBuilder b = new System.Text.StringBuilder("wishengine");
-            for (int i = 5541; i <= 5559; i++)
+            for (int i = 5541; i <= 5561; i++)
                 if (i < 5544 || i > 5546) b.Append(' ').Append(i).Append('=').Append(c != null && c.Length > i ? c[i] : -1);
             b.Append("; new offers (human Sims) by parent: promised ").Append(sWeOrigin[0]).Append(", on the list ").Append(sWeOrigin[1])
                 .Append(", unseen leftover ").Append(sWeOrigin[2]).Append(", hidden node ").Append(sWeOrigin[3]).Append(", none in this Update ").Append(sWeOrigin[4]);
             b.Append("; muted wishes removed after a sim-day ").Append(sWeMutedGone).Append(", muted now ").Append(sWeMuted.Count);
+            b.Append("; unseen completions by source: muted ").Append(sWeUnseenSrc[0]).Append(", left the panel and kept ").Append(sWeUnseenSrc[1])
+                .Append(", never offered ").Append(sWeUnseenSrc[2]).Append(" (debug-completed ").Append(sWeUnseenSrc[3]).Append(")");
             b.Append("; panel: Updates ending with a free slot while wishes wait ").Append(sWeSlotIdle).Append(" (refilled ").Append(sWeSlotFilled)
                 .Append("), shown pairs EA counts as equivalent ").Append(sWePanelTwins);
             List<KeyValuePair<string, int>> hubs = new List<KeyValuePair<string, int>>(sWeOriginHub);
@@ -82,7 +89,7 @@ namespace Ts3Fixes
         // to stop, drained into sWdh by every scan so it never grows. Test reading only.
         static readonly FieldInfo sWeSaveHist = typeof(DreamsAndPromisesManager).GetField("sSaveHistory", BindingFlags.Static | BindingFlags.NonPublic);
         static readonly FieldInfo sWeHist = typeof(DreamsAndPromisesManager).GetField("mNodeHistory", kInstAll);
-        static readonly int[] sWdh = new int[23];
+        static readonly int[] sWdh = new int[26];
         static Sims3.Gameplay.Utilities.AlarmHandle sWeTallyAlarm = Sims3.Gameplay.Utilities.AlarmHandle.kInvalidHandle;
         public static string WishTraitShare(string what)
         {
@@ -210,7 +217,21 @@ namespace Ts3Fixes
                                     if (t) tied++;
                                     if (c.WasSelected) { picked = true; if (t) tiedWon = true; else plainWon = true; }
                                 }
-                                else if (c.CheckResult == ActiveNodeBase.CheckResult.kThrowAway) { sWdh[10]++; sWdh[WdhCopy(c.Node, offered, active)]++; }
+                                else if (c.CheckResult == ActiveNodeBase.CheckResult.kThrowAway)
+                                {
+                                    sWdh[10]++;
+                                    int k = WdhCopy(c.Node, offered, active);
+                                    sWdh[k]++;
+                                    // blocked by an unseen copy (visible, active, not offered, not promised) where it would have
+                                    // entered the draw: the parent rolled to show and completed by its event
+                                    if (k == 13 && cd != null && cd.IsVisible && cn.ShowChildren && !cn.WasDebugComplete)
+                                    {
+                                        sWdh[23]++;
+                                        ActiveDreamNode old = WdhMatch(c.Node, active) as ActiveDreamNode;
+                                        if (old != null && sWeMuted.ContainsKey(old)) sWdh[25]++;
+                                        else if (old != null && old.NodeInstance != null && !sWeLeftAt.ContainsKey(WeLeftKey(m, old))) sWdh[24]++;
+                                    }
+                                }
                             }
                         }
                         if (cand == 0) continue;
@@ -229,19 +250,27 @@ namespace Ts3Fixes
         // offered, 12 promised, 13 visible but off the list (an unseen leftover), 14 hidden, 15 no copy now (Test failed).
         static int WdhCopy(ActiveNodeBase n, IList offered, IList active)
         {
+            ActiveNodeBase x = WdhMatch(n, active);
+            if (x == null) return 15;
+            ActiveDreamNode ad = x as ActiveDreamNode;
+            if (ad == null || !ad.IsVisible) return 14;
+            if (ad.IsPromised) return 12;
+            return offered != null && offered.Contains(ad) ? 11 : 13;
+        }
+
+        // the active copy (same node, tree and subject) that made EA throw this child away, or null
+        static ActiveNodeBase WdhMatch(ActiveNodeBase n, IList active)
+        {
             DreamNodeInstanceBase ni = n != null ? n.GetNodeInstance() : null;
-            if (ni == null || active == null) return 15;
+            if (ni == null || active == null) return null;
             foreach (object o in active)
             {
                 ActiveNodeBase x = o as ActiveNodeBase;
                 DreamNodeInstanceBase xi = x != null && x != n ? x.GetNodeInstance() : null;
                 if (xi == null || xi.NodeId != ni.NodeId || xi.OwnerTreeId != ni.OwnerTreeId || !(x.Subject == n.Subject)) continue;
-                ActiveDreamNode ad = x as ActiveDreamNode;
-                if (ad == null || !ad.IsVisible) return 14;
-                if (ad.IsPromised) return 12;
-                return offered != null && offered.Contains(ad) ? 11 : 13;
+                return x;
             }
-            return 15;
+            return null;
         }
 
         static string WdhText()
@@ -253,7 +282,8 @@ namespace Ts3Fixes
                 + "; thrown away " + sWdh[10] + ": copy offered " + sWdh[11] + ", promised " + sWdh[12] + ", unseen leftover " + sWdh[13]
                 + ", hidden " + sWdh[14] + ", no copy now " + sWdh[15] + "; lifetime factor computed " + sWdh[17] + ": below 1 " + sWdh[18]
                 + ", 0.5 or less " + sWdh[19] + ", 0 or less " + sWdh[20] + "; child and parent repeat differently " + sWdh[21]
-                + " (factor below 1 " + sWdh[22] + ")";
+                + " (factor below 1 " + sWdh[22] + "); thrown away for an unseen copy where it would have entered a draw " + sWdh[23]
+                + " (copy never offered " + sWdh[24] + ", copy muted " + sWdh[25] + ")";
         }
 
         // Is an ancestor of this node a trait tree's root? Parents by EA's own lookup (GetNodeInstance by id and tree).
@@ -302,6 +332,10 @@ namespace Ts3Fixes
                     if (ni == null || !n.IsVisible || n.IsPromised || (offered != null && offered.Contains(n)) || n.TimeActive <= ni.DisplayTime) continue;
                     c[5552]++;
                     if (n.GetNonPromiseLinkChildren().Count > 0) c[5553]++;
+                    if (sWeMuted.ContainsKey(n)) sWeUnseenSrc[0]++;
+                    else if (sWeLeftAt.ContainsKey(WeLeftKey(mgr, n))) sWeUnseenSrc[1]++;
+                    else sWeUnseenSrc[2]++;
+                    if (n.DebugCompleteFlags != ActiveDreamNode.DebugCompleteReasons.kNone) sWeUnseenSrc[3]++;
                 }
                 WeBefore wb = new WeBefore();
                 wb.Offered = offered != null ? new List<ActiveDreamNode>(offered) : new List<ActiveDreamNode>();
@@ -443,6 +477,7 @@ namespace Ts3Fixes
             catch (Exception) { PatchCounters()[5551]++; }
         }
         static int sWeSlotIdle, sWeSlotFilled, sWePanelTwins;
+        static readonly int[] sWeUnseenSrc = new int[4];  // unseen completions (5552): muted, left the panel and kept, never offered; debug-completed
 
         public class WeWeightHook
         {
@@ -505,6 +540,37 @@ namespace Ts3Fixes
             }
             public float AdvOrig(ActiveNodeBase parentNode, out float weight, out float lifeTimeWeight, out ActiveDreamNode.WeightData weightData)
             { weight = 0f; lifeTimeWeight = 1f; weightData = null; return 0f; } // receives ActiveDreamNode.CalculateAdvertisement
+        }
+
+        // wishunseencopyhh: when the copy that blocks a visible child is unseen (visible, not offered, not promised), the copy
+        // goes (RemoveActiveNode: active and reference lists, offered list; the completed list EA is looping over is not
+        // touched) and EA's check runs again, so the child is tested and scored as if the copy were not there. The copy's
+        // progress (InternalCount, time active) is lost; the child has the same children, so a chain goes on through it.
+        // 5561 counts such blocks, with the switch off too.
+        public class WeActiveHook
+        {
+            public bool ActiveHook(ActiveNodeBase node)
+            {
+                bool r = ActiveOrig(node);
+                if (!r) return r;
+                try
+                {
+                    DreamsAndPromisesManager mgr = (object)this as DreamsAndPromisesManager;
+                    ActiveDreamNode nd = node as ActiveDreamNode;
+                    if (mgr == null || nd == null || !nd.IsVisible || sWeActive == null || sWeOffered == null) return r;
+                    IList active = sWeActive.GetValue(mgr) as IList, offered = sWeOffered.GetValue(mgr) as IList;
+                    ActiveDreamNode old = WdhMatch(node, active) as ActiveDreamNode;
+                    if (old == null || !old.IsVisible || old.IsPromised || offered == null || offered.Contains(old)) return r;
+                    PatchCounters()[5561]++;
+                    if (!ShortcutOn("wishunseencopyhh")) return r;
+                    mgr.RemoveActiveNode(old);
+                    sWeMuted.Remove(old);
+                    return ActiveOrig(node);  // another copy (offered, promised) still blocks
+                }
+                catch (ResetException) { throw; }
+                catch (Exception) { PatchCounters()[5543]++; return r; }
+            }
+            public bool ActiveOrig(ActiveNodeBase node) { return false; } // receives DreamsAndPromisesManager.IsNodeAlreadyActive
         }
 
         public class WeTraitsHook

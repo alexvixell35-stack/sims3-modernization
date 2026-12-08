@@ -678,6 +678,7 @@ namespace Ts3Fixes
                 case "wishlifetimehh": return EpLive(typeof(WeAdvHook), 1);
                 case "wishsubjectgone": return EpLive(typeof(W86MgrHook), 3);
                 case "wishtraitgatehh": return EpLive(typeof(WeTraitsHook), 1, "sWeMinTraits", sWeMinTraits, null);
+                case "wishunseencopyhh": return EpLive(typeof(WeActiveHook), 1, "sWeActive", sWeActive, null, "sWeOffered", sWeOffered, null);
                 case "wishupdatelost": return EpLive(typeof(W86MgrHook), 3);
                 case "wishweightscalehh": return EpLive(typeof(WeWeightHook), 1);
                 case "woohootywait": return EpLive(typeof(WooHootyWaitHook), 0);

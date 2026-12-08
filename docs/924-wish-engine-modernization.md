@@ -329,6 +329,18 @@ then be shown together). Repro `wishpanelfill-check`. The order itself: in tonig
 sim-minutes on average before a wish was first shown (5556 / 5557) and 0-1 wishes per 5 sim-days left unseen (5554),
 so oldest first costs little; showing the newest first would be taste (a wish mod), not an EA fix.
 
+### 5.6 Unseen copies block their own offer (`wishunseencopyhh`)
+
+`ScoreChildren` throws a child away when `IsNodeAlreadyActive` finds an active copy of it (same node and subject)
+[verified, decompiled]. Copies stay active unseen in three ways: a visible child the roll did not show is activated
+anyway when it has children (`kBecomeActive` with weight 0, so its chain can go on); `SelectDreamsToDisplay` keeps a
+draw's losers that have children; and a wish that left the panel keeps listening (chain, repeat, or muted by
+`wishretirehh`). Such a copy is never shown, but it blocks the same wish from being offered later. In
+`wish-rewind-1208c` 116-143 children per arm were thrown away for such a copy, against 25-40 offers [measured]; the
+draw history counts those that would have entered a draw. `wishunseencopyhh` (default off, household) removes the
+unseen copy and lets EA test and score the child; the copy's progress (`InternalCount`, time active) is lost, and the
+child carries the same children. Repro `wishunseencopy-check`.
+
 Open [inferred, not measured]: `ActiveDreamNode.CalculateAdvertisement` tests the child's `IsRepeatable` but reads the
 parent's `RepeatTime` and `mRepeatTimer`, and scales a child by how long its parent was active ((SatisfyTime -
 TimeActive) / SatisfyTime, below 0 past it).

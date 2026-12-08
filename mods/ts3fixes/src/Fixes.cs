@@ -2634,6 +2634,7 @@ namespace Ts3Fixes
                 case "wishweightscalehh": return Instantiator.kWishWeightScaleHh;  // docs/924 ยง5.1 (WishEngine.cs), EA bug fix, household, off
                 case "wishtraitgatehh": return Instantiator.kWishTraitGateHh;  // docs/924 ง5.4 (WishEngine.cs), EA bug fix, household, off
                 case "wishlifetimehh": return Instantiator.kWishLifetimeHh;  // docs/924 ง5.4 (WishEngine.cs WeAdvHook), household, off
+                case "wishunseencopyhh": return Instantiator.kWishUnseenCopyHh;  // docs/924 ง5.6 (WishEngine.cs WeActiveHook), household, off
                 case "wishpanelfillhh": return Instantiator.kWishPanelFillHh;  // docs/924 ง5.5 (WishEngine.cs, shares the WlMgr Update hook), household, off
                 case "wishretirehh": return Instantiator.kWishRetireHh;  // docs/924 M2 (WishEngine.cs, shares the WlMgr Update hook), household, off
                 case "wishsubjectgone": return Instantiator.kWishSubjectGone;  // docs/623 ยง3 (Wishes86.cs), EA bug fix, off
