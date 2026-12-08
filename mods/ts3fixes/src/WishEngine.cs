@@ -58,6 +58,11 @@ namespace Ts3Fixes
         static readonly int[] sWeTally = new int[3];  // new offers: tree, gate, plain
         static int sWeTallyScans;
         static readonly Dictionary<string, int> sWeTallyWish = new Dictionary<string, int>();  // new offers by wish
+        // EA's draw history (DreamsAndPromisesManager.sSaveHistory, the -SaveDnPHistory switch): on from WishTraitShare reset
+        // to stop, drained into sWdh by every scan so it never grows. Test reading only.
+        static readonly FieldInfo sWeSaveHist = typeof(DreamsAndPromisesManager).GetField("sSaveHistory", BindingFlags.Static | BindingFlags.NonPublic);
+        static readonly FieldInfo sWeHist = typeof(DreamsAndPromisesManager).GetField("mNodeHistory", kInstAll);
+        static readonly int[] sWdh = new int[17];
         static Sims3.Gameplay.Utilities.AlarmHandle sWeTallyAlarm = Sims3.Gameplay.Utilities.AlarmHandle.kInvalidHandle;
         public static string WishTraitShare(string what)
         {
@@ -69,12 +74,14 @@ namespace Ts3Fixes
             if (what == "reset")
             {
                 sWeTallySeen.Clear(); sWeTally[0] = sWeTally[1] = sWeTally[2] = 0; sWeTallyScans = 0; sWeTallyWish.Clear();
+                Array.Clear(sWdh, 0, sWdh.Length); WdhSet(true);
                 sWeTallyAlarm = Sims3.Gameplay.Utilities.AlarmManager.Global.AddAlarmRepeating(10f, Sims3.Gameplay.Utilities.TimeUnit.Minutes,
                     delegate { try { WishTraitShareScan(); } catch (Exception) { } }, 10f, Sims3.Gameplay.Utilities.TimeUnit.Minutes,
                     "Ts3Fixes.WishTraitShare", Sims3.Gameplay.Utilities.AlarmType.NeverPersisted, null);
             }
             else if (what != "read" && what != "stop") return "WishTraitShare <reset|read|stop>";
             string r = WishTraitShareScan();
+            if (what == "stop") WdhSet(false);
             if (what != "stop" || sWeTallyWish.Count == 0) return r;
             List<KeyValuePair<string, int>> top = new List<KeyValuePair<string, int>>(sWeTallyWish);
             top.Sort(delegate (KeyValuePair<string, int> a, KeyValuePair<string, int> b) { return b.Value.CompareTo(a.Value); });
@@ -86,6 +93,7 @@ namespace Ts3Fixes
         static string WishTraitShareScan()
         {
             sWeTallyScans++;
+            WdhDrain();
             int sims = 0, offered = 0, tree = 0, gate = 0;
             foreach (Sims3.Gameplay.Actors.Sim s in Sims3.Gameplay.Queries.GetObjects<Sims3.Gameplay.Actors.Sim>())
             {
@@ -98,14 +106,7 @@ namespace Ts3Fixes
                     ActiveDreamNode n = o as ActiveDreamNode;
                     if (n == null || n.NodeInstance == null) continue;
                     offered++;
-                    int k = 2;
-                    if (WeUnderTraitRoot(n.NodeInstance)) k = 0;
-                    else
-                        foreach (object t in n.NodeInstance.TraitsList)
-                        {
-                            DreamNodeInstance.TraitInfo ti = (DreamNodeInstance.TraitInfo)t;
-                            if (ti.Required && s.TraitManager.HasElement(ti.Trait)) { k = 1; break; }
-                        }
+                    int k = WeTieKind(s, n.NodeInstance);
                     if (k == 0) tree++; else if (k == 1) gate++;
                     if (!sWeTallySeen.ContainsKey(n))
                     {
@@ -119,7 +120,106 @@ namespace Ts3Fixes
             return "wishtraits sims " + sims + " offered " + offered + " tree " + tree + " gate " + gate + " plain " + (offered - tree - gate)
                 + " (tied to the Sim's traits " + (offered == 0 ? 0 : (tree + gate) * 100 / offered) + "%); offers since reset: tree "
                 + sWeTally[0] + " gate " + sWeTally[1] + " plain " + sWeTally[2] + " (tied " + (all == 0 ? 0 : (sWeTally[0] + sWeTally[1]) * 100 / all) + "%) in "
-                + sWeTallyScans + " scans" + (sWeTallyAlarm == Sims3.Gameplay.Utilities.AlarmHandle.kInvalidHandle ? "" : " (alarm on)");
+                + sWeTallyScans + " scans" + (sWeTallyAlarm == Sims3.Gameplay.Utilities.AlarmHandle.kInvalidHandle ? "" : " (alarm on)") + WdhText();
+        }
+
+        // 0 under a trait tree's root, 1 requires a trait the Sim has, 2 plain
+        static int WeTieKind(Sims3.Gameplay.Actors.Sim s, DreamNodeInstance ni)
+        {
+            if (WeUnderTraitRoot(ni)) return 0;
+            foreach (object t in ni.TraitsList)
+            {
+                DreamNodeInstance.TraitInfo ti = (DreamNodeInstance.TraitInfo)t;
+                if (ti.Required && s.TraitManager.HasElement(ti.Trait)) return 1;
+            }
+            return 2;
+        }
+
+        static void WdhSet(bool on)
+        {
+            if (sWeSaveHist == null || sWeHist == null) return;
+            sWeSaveHist.SetValue(null, on);
+            foreach (Sims3.Gameplay.Actors.Sim s in Sims3.Gameplay.Queries.GetObjects<Sims3.Gameplay.Actors.Sim>())
+            {
+                IDictionary d = s != null && s.DreamsAndPromisesManager != null ? sWeHist.GetValue(s.DreamsAndPromisesManager) as IDictionary : null;
+                if (d != null) d.Clear();
+            }
+        }
+
+        // One HistoryNode per completion event = one draw of PartialUpdate (SelectDreamsToDisplay picks one wish per event).
+        static void WdhDrain()
+        {
+            if (sWeHist == null) return;
+            foreach (Sims3.Gameplay.Actors.Sim s in Sims3.Gameplay.Queries.GetObjects<Sims3.Gameplay.Actors.Sim>())
+            {
+                DreamsAndPromisesManager m = s != null ? s.DreamsAndPromisesManager : null;
+                IDictionary d = m == null ? null : sWeHist.GetValue(m) as IDictionary;
+                if (d == null || d.Count == 0) continue;
+                if (s.SimDescription != null && s.SimDescription.IsHuman && s.TraitManager != null)
+                {
+                    IList offered = sWeOffered.GetValue(m) as IList, active = sWeActive.GetValue(m) as IList;
+                    foreach (object v in d.Values)
+                    {
+                        HistoryNode h = v as HistoryNode;
+                        if (h == null) continue;
+                        int cand = 0, tied = 0;
+                        bool picked = false, tiedWon = false, plainWon = false;
+                        foreach (CompletedNode cn in h.nodes)
+                        {
+                            sWdh[8]++;
+                            if (!cn.ShowChildren) sWdh[9]++;
+                            foreach (DreamsAndPromisesManager.ScoredNode c in cn.Children)
+                            {
+                                if (c.Weight > 0f)
+                                {
+                                    cand++;
+                                    ActiveDreamNode a = c.Node as ActiveDreamNode;
+                                    bool t = a != null && a.NodeInstance != null && WeTieKind(s, a.NodeInstance) < 2;
+                                    if (t) tied++;
+                                    if (c.WasSelected) { picked = true; if (t) tiedWon = true; else plainWon = true; }
+                                }
+                                else if (c.CheckResult == ActiveNodeBase.CheckResult.kThrowAway) { sWdh[10]++; sWdh[WdhCopy(c.Node, offered, active)]++; }
+                            }
+                        }
+                        if (cand == 0) continue;
+                        sWdh[0]++; sWdh[3] += cand;
+                        if (cand > 1) sWdh[1]++;
+                        if (cand > sWdh[2]) sWdh[2] = cand;
+                        if (picked) sWdh[4]++;
+                        if (tied > 0) { sWdh[16]++; sWdh[5] += tied; if (tiedWon) sWdh[6]++; else if (plainWon) sWdh[7]++; }
+                    }
+                }
+                d.Clear();
+            }
+        }
+
+        // What a thrown-away child collides with now (EA's IsNodeAlreadyActive: same node, same subject): 11 the copy is
+        // offered, 12 promised, 13 visible but off the list (an unseen leftover), 14 hidden, 15 no copy now (Test failed).
+        static int WdhCopy(ActiveNodeBase n, IList offered, IList active)
+        {
+            DreamNodeInstanceBase ni = n != null ? n.GetNodeInstance() : null;
+            if (ni == null || active == null) return 15;
+            foreach (object o in active)
+            {
+                ActiveNodeBase x = o as ActiveNodeBase;
+                DreamNodeInstanceBase xi = x != null && x != n ? x.GetNodeInstance() : null;
+                if (xi == null || xi.NodeId != ni.NodeId || xi.OwnerTreeId != ni.OwnerTreeId || !(x.Subject == n.Subject)) continue;
+                ActiveDreamNode ad = x as ActiveDreamNode;
+                if (ad == null || !ad.IsVisible) return 14;
+                if (ad.IsPromised) return 12;
+                return offered != null && offered.Contains(ad) ? 11 : 13;
+            }
+            return 15;
+        }
+
+        static string WdhText()
+        {
+            if (sWeSaveHist == null || sWeHist == null) return "; draw history unavailable";
+            return "; draws (human Sims) " + sWdh[0] + ", with 2+ wishes " + sWdh[1] + ", biggest " + sWdh[2] + ", wishes in draws " + sWdh[3]
+                + ", draws shown " + sWdh[4] + "; draws with a trait wish " + sWdh[16] + " (trait wishes " + sWdh[5] + "): trait wish won "
+                + sWdh[6] + ", plain wish won " + sWdh[7] + "; parents completed " + sWdh[8] + ", children not shown by the roll " + sWdh[9]
+                + "; thrown away " + sWdh[10] + ": copy offered " + sWdh[11] + ", promised " + sWdh[12] + ", unseen leftover " + sWdh[13]
+                + ", hidden " + sWdh[14] + ", no copy now " + sWdh[15];
         }
 
         // Is an ancestor of this node a trait tree's root? Parents by EA's own lookup (GetNodeInstance by id and tree).
