@@ -564,16 +564,24 @@ namespace Ts3Fixes
                     IList list = byKey != null && byKey.Contains(l.Key) ? byKey[l.Key] as IList : null;
                     reg = list == null ? "no list" : list.Contains(l).ToString();
                 }
-                string fb = "?";
+                string fb = "?", wrap = "?", run = "?";
                 DreamNodeInstance ni = root.NodeInstance;
+                Event ev = new Event(EventTypeId.kTraitGained, s);
                 if (ni != null && ni.FeedbackFunction != null)
                 {
-                    object r = ni.FeedbackFunction(new Event(EventTypeId.kTraitGained, s), root);
-                    FieldInfo rf = r == null ? null : r.GetType().GetField("mResult", kWcAll);
-                    fb = rf != null ? rf.GetValue(r).ToString() : (r == null ? "null" : r.ToString());
+                    FeedbackResult r = ni.FeedbackFunction(ev, root);
+                    fb = r == null ? "null" : r.Result.ToString();
+                    FieldInfo wf = typeof(ActiveDreamNode).GetField("sFeedbackWrapper", kWcAll);
+                    Delegate w = wf == null ? null : wf.GetValue(null) as Delegate;
+                    wrap = w == null ? "none" : w.Method.DeclaringType.FullName + "." + w.Method.Name + "=" + w.DynamicInvoke(new object[] { ev, root, ni.FeedbackFunction });
                 }
+                // EA's listener body on this root, called directly (as EventTracker would): Remove = it completes
+                MethodInfo rm = typeof(ActiveDreamNode).GetMethod("RunFeedbackFunction", kWcAll, null, new Type[] { typeof(Event) }, null);
+                try { run = rm == null ? "not found" : rm.Invoke(root, new object[] { ev }).ToString(); }
+                catch (TargetInvocationException tie) { run = "threw " + (tie.InnerException != null ? tie.InnerException.GetType().Name : "?"); }
                 return "listener " + (l == null ? "none" : l.EventId + " key " + l.Key + " (Sim " + s.ObjectId.Value + ") registered " + reg)
                     + ", check " + (ni != null && ni.CheckFunction != null ? ni.CheckFunction(root).ToString() : "?") + ", feedback " + fb
+                    + ", wrapper " + wrap + ", RunFeedbackFunction " + run + ", owner " + (root.Owner == s ? "this Sim" : root.Owner == null ? "null" : "another Sim object")
                     + ", kTraitGained events at the Sim " + probeHits;
             }
             catch (Exception ex) { return "why: " + ex.GetType().Name; }
