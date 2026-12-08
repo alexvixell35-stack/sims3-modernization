@@ -2651,6 +2651,7 @@ namespace Ts3Fixes
                 case "wishlifetimeload": return Instantiator.kWishLifetimeLoad;  // docs/923 §7 (WishContent.cs), EA bug fix, off
                 case "wishmealsubject": return Instantiator.kWishMealSubject;  // docs/923 §8 (WishContent.cs), EA bug fix, off
                 case "wishtraitroothh": return Instantiator.kWishTraitRootHh;  // docs/923 �9 (WishContent.cs), EA bug fix, household-visible, off
+                case "wishnurturinghh": return Instantiator.kWishNurturingHh;  // docs/923 �10 (WishContent.cs), EA bug fix, household-visible, off
                 case "enumcmpnobox": return Instantiator.kEnumCmpNoBox;  // docs/625 §2 (Alloc87Comparers.cs), exact allocation cut, off
                 case "alarmcmpnobox": return Instantiator.kAlarmCmpNoBox;  // docs/625 §3 (Alloc87Comparers.cs), exact allocation cut, off
                 case "alarmzeroperiod": return Instantiator.kAlarmZeroPeriod;  // docs/609 §6 (GameSpeed78.cs), EA bug fix (hang guard), off

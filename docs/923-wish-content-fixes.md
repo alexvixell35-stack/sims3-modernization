@@ -1,8 +1,8 @@
-# 923. Wish content fixes: nine EA bugs in single wishes
+# 923. Wish content fixes: ten EA bugs in single wishes
 
-Nine wishes, or groups of wishes, that EA's own code next to them shows were meant to work otherwise. Each fix is its own
+Ten wishes, or groups of wishes, that EA's own code next to them shows were meant to work otherwise. Each fix is its own
 `ts3fixes` switch, default off, in `mods/ts3fixes/src/WishContent.cs` (rules in `WishContentCore.cs`, offline self-check
-`tools/selftest/wishcontent`). Counters 5520-5540, 5544-5546 and 5560-5563 (docs/registry.md). The engine-level wish fixes are docs/619 and docs/623;
+`tools/selftest/wishcontent`). Counters 5520-5540, 5544-5546 and 5560-5566 (docs/registry.md). The engine-level wish fixes are docs/619 and docs/623;
 this doc is about the content of single wishes.
 
 Found while porting fixes from a private wish mod (its EA-bug part only); each finding below was read again in the decompiled
@@ -133,7 +133,31 @@ our reading, not yet checked in game. Line numbers are those of an ILSpy export 
   `WcTraitRootFeedback` (FIXED), with
   the counts re-armed and completed. Control: "Have Evil Trait" keeps EA's trigger and function.
 
+## §10 `wishnurturinghh`: the Nurturing trait tree asks every wish for Perceptive (5564-5566)
+
+- **[verified, EA data]** The Generations tree "Trait - Nurturing" (instance 0xE6061062CA07D31E) hangs under "Have
+  Nurturing Trait". Its three wishes are Learn Cooking (node 3599321090), Learn Charisma (1756314376) and Join the Daycare
+  career (1347892204, after "Have no job"). Each one's trait list is a single required Perceptive, an Ambitions trait
+  with no tie to them; Perceptive appears nowhere else in the Generations trees. Of the 99 trait-tree roots, this is the
+  only tree that asks every wish for a second trait.
+- **Effect:** `TraitsScore` returns -1 when a required trait is missing, so a Nurturing Sim who is not also Perceptive
+  gets none of its tree's wishes; the tree only works for the rare Nurturing + Perceptive Sim.
+- **Fix:** the entry names Nurturing, the trait the tree is about (its root already requires it), on the instances EA
+  scores (`DreamsAndPromisesManager.GetNodeInstance`, the lookup `ActiveDreamNode.SetupNodeInstance` uses), at world load
+  and at each check run. An entry that does not read "Perceptive, required" is left alone. Switch off: nothing is
+  written unless an earlier on changed the entries; then they go back. Household-visible, so the switch ends in `hh`.
+- **Check:** `WishNurturingCheck` reads the three lists back: off `Perceptive+` (BROKEN), on `Nurturing+` (FIXED).
+  Control: the Diva tree's TV purchase wish (3608424274) keeps `Snob+`.
+
 ## Checked and left out
+
+- **Diva tree purchases that require Snob** (eight "Buy a ... worth at least" wishes under "Have Diva Trait"): only a
+  Diva who is also a Snob gets them. Left as EA: their amounts differ from the Snob tree's, so they are not a straight
+  copy, and EA does write two-trait wishes on purpose (Hates the Outdoors + Workaholic "Work at home").
+- **Dead copies in pet trees:** two "Sniff" wishes under "Have Brave Pet Trait" exclude BravePet (a horse-only trait), and
+  "Horse Nap" under "Have Lazy Pet Trait" (cats and dogs) requires the horse-only LazyHorse. They can never show; each is
+  one variant of a reaction block copied whole into the tree, and the trait it was written for gets it elsewhere or not at
+  all. No player-visible loss, so left as EA.
 
 - **Watch the Holo TV:** `WatchHoloTvFeedbackFunction` reads `node.Owner.CurrentInteraction.Target` with no null check. The
   `kWatchedTv` senders are TV and movie screen interactions (the Sim's current interaction is the watching) and the career's
@@ -154,7 +178,7 @@ our reading, not yet checked in game. Line numbers are those of an ILSpy export 
 
 ## Status
 
-- 2026-12-08 (night): §9 added, default off; offline self-check 49/49. In game: NOT RUN (queue `wishcontent-1207`).
+- 2026-12-08 (night): §9 and §10 added, default off; offline self-check 56/56. In game: NOT RUN (queue `wishcontent-1207`).
 
 - 2026-12-07: built, default off; offline self-check 25/25; swap-stack audit rows added. In game: NOT RUN yet (queue
   `wishcontent-1207`).

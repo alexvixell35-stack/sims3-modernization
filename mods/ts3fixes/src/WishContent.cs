@@ -513,13 +513,64 @@ namespace Ts3Fixes
                 try { WcRootSync(ShortcutOn("wishtraitroothh")); }
                 catch (ResetException) { throw; }
                 catch (Exception) { PatchCounters()[5563]++; }
+                try { WcNurturingSync(ShortcutOn("wishnurturinghh")); }
+                catch (ResetException) { throw; }
+                catch (Exception) { PatchCounters()[5566]++; }
             }
+        }
+
+        // ---- wishnurturinghh [5564-5566]: 5564 trait entries put to Nurturing (switch on), 5565 put back to Perceptive (switch
+        // off, after an on), 5566 entries not found / errors. EA's "Trait - Nurturing" tree (Generations) hangs under "Have
+        // Nurturing Trait", and its three wishes (Learn Cooking, Learn Charisma, Join the Daycare career) each require
+        // Perceptive, an Ambitions trait with no tie to them; no other trait tree asks every wish for a second trait. A
+        // Nurturing Sim who is not also Perceptive gets none of its tree's wishes (docs/923 §10). Fix: the entry names
+        // Nurturing, the trait its tree is about (the root already requires it). The instances are the ones EA scores
+        // (DreamsAndPromisesManager.GetNodeInstance, as ActiveDreamNode.SetupNodeInstance finds them). Switch off: nothing is
+        // written unless an earlier on changed them; then they go back to Perceptive. Household-visible.
+        const ulong kWcNurturingTree = 0xE6061062CA07D31EUL;
+        static readonly uint[] kWcNurturingNodes = { 3599321090u, 1756314376u, 1347892204u };  // Learn Cooking, Learn Charisma, Join Daycare
+        static readonly FieldInfo sWcTraitList = typeof(DreamNodeInstance).GetField("mTraitsList", kWcAll);
+        static bool sWcNurturingDone;  // an on-sync changed the entries
+
+        // Returns entries changed by this sync.
+        static int WcNurturingSync(bool on)
+        {
+            int changed = 0;
+            foreach (uint id in kWcNurturingNodes)
+            {
+                IList l = WcTraitEntries(kWcNurturingTree, id);
+                if (l == null || l.Count != 1) { PatchCounters()[5566]++; continue; }
+                DreamNodeInstance.TraitInfo t = (DreamNodeInstance.TraitInfo)l[0];
+                int act = WishContentCore.TraitEntryAction(on, sWcNurturingDone, t.Required, t.Excluded, t.Trait == Sims3.Gameplay.ActorSystems.TraitNames.Perceptive, t.Trait == Sims3.Gameplay.ActorSystems.TraitNames.Nurturing);
+                if (act == 0) continue;
+                t.Trait = act == 1 ? Sims3.Gameplay.ActorSystems.TraitNames.Nurturing : Sims3.Gameplay.ActorSystems.TraitNames.Perceptive;
+                l[0] = t;
+                changed++;
+                PatchCounters()[act == 1 ? 5564 : 5565]++;
+            }
+            if (on && changed > 0) sWcNurturingDone = true;
+            return changed;
+        }
+
+        // The trait list EA scores for a tree's node; null when the node or the field is not there.
+        static IList WcTraitEntries(ulong tree, uint node)
+        {
+            DreamNodeInstance n = DreamsAndPromisesManager.GetNodeInstance(node, tree) as DreamNodeInstance;
+            return n == null || sWcTraitList == null ? null : sWcTraitList.GetValue(n) as IList;
+        }
+
+        static string WcTraitText(IList l)
+        {
+            if (l == null) return "(not found)";
+            System.Text.StringBuilder b = new System.Text.StringBuilder();
+            foreach (object o in l) { DreamNodeInstance.TraitInfo t = (DreamNodeInstance.TraitInfo)o; b.Append(t.Trait).Append(t.Required ? "+" : t.Excluded ? "-" : "").Append(' '); }
+            return b.ToString().Trim();
         }
 
         // WishContentLiveCheck: every switch's live path (hooks swapped in, reflection handles usable) and the counters 5520-5540, 5544-5546, 5560-5563.
         public static object WishContentLiveCheck(string what)
         {
-            string[] names = { "wishlikingempty", "wishfortunebranch", "wishfightwinner", "wishcaninelittle", "wishfashionadvice", "wishgolfrange", "wishlifetimeload", "wishmealsubject", "wishtraitroothh" };
+            string[] names = { "wishlikingempty", "wishfortunebranch", "wishfightwinner", "wishcaninelittle", "wishfashionadvice", "wishgolfrange", "wishlifetimeload", "wishmealsubject", "wishtraitroothh", "wishnurturinghh" };
             System.Text.StringBuilder b = new System.Text.StringBuilder();
             bool ok = true;
             foreach (string n in names)
@@ -529,9 +580,9 @@ namespace Ts3Fixes
                 b.Append(n).Append(" (switch ").Append(ShortcutOn(n) ? "on" : "off").Append(live.Length == 0 ? ") live" : ") NOT LIVE: " + live).Append("; ");
             }
             int[] c = PatchCounters();
-            b.Append("counters 5520-5540, 5544-5546, 5560-5563:");
+            b.Append("counters 5520-5540, 5544-5546, 5560-5566:");
             for (int i = 5520; i <= 5546; i++) if (i <= 5540 || i >= 5544) b.Append(' ').Append(c[i]);
-            for (int i = 5560; i <= 5563; i++) b.Append(' ').Append(c[i]);
+            for (int i = 5560; i <= 5566; i++) b.Append(' ').Append(c[i]);
             return (ok ? "wishcontent live: ok; " : "wishcontent live: PROBLEM; ") + b;
         }
 
@@ -664,6 +715,32 @@ namespace Ts3Fixes
             bool controls = evil != null && evil.TriggerEvent == EventTypeId.kTraitGained && evil.FeedbackFunction != null && evil.FeedbackFunction.Method.Name == "HaveEvilTraitFeedbackFunction";
             return B582Line("wishtraitroothh", on, "trait roots (" + prims.Count + " without a trigger in EA's data: " + names + "this sync: re-armed " + r[0]
                 + ", completed " + r[1] + ", left as EA " + r[2] + ")", fixedNow, "Have Evil Trait keeps " + (evil == null ? "(not found)" : evil.TriggerEvent + " / " + (evil.FeedbackFunction != null ? evil.FeedbackFunction.Method.Name : "none")), controls, miss, counters);
+        }
+
+        // WishNurturingCheck: syncs the three entries to the switch (the same sync as at world load) and reads them back from
+        // the instances EA scores. Off: Perceptive required (BROKEN: a Nurturing Sim needs Perceptive too). On: Nurturing.
+        //   Control: a Diva-tree purchase wish that requires Snob (left as EA, docs/923 "Checked and left out") keeps Snob.
+        public static object WishNurturingCheck(string what)
+        {
+            string miss = sWcTraitList == null ? "DreamNodeInstance.mTraitsList" : "";
+            string counters = B582Counters("wishnurturinghh", 5564, new[] { "entries put to Nurturing", "entries put back to Perceptive", "not found / errors" }, miss);
+            if (what == "result") return counters;
+            if (what != "run") return "wishnurturinghh <run|result>";
+            bool on = ShortcutOn("wishnurturinghh");
+            if (miss.Length > 0) return B582Line("wishnurturinghh", on, "Nurturing tree", false, "members missing", false, miss, counters);
+            int changed = WcNurturingSync(on);
+            System.Text.StringBuilder s = new System.Text.StringBuilder();
+            bool fixedNow = true;
+            foreach (uint id in kWcNurturingNodes)
+            {
+                IList l = WcTraitEntries(kWcNurturingTree, id);
+                string t = WcTraitText(l);
+                s.Append(id).Append(' ').Append(t).Append("; ");
+                if (t != "Nurturing+") fixedNow = false;
+            }
+            string ctl = WcTraitText(WcTraitEntries(0xC3A5E3C21FBC83F4UL, 3608424274u));
+            return B582Line("wishnurturinghh", on, "Nurturing tree wishes (" + s + "this sync changed " + changed + ")", fixedNow,
+                "Diva tree TV wish 3608424274 " + ctl, ctl == "Snob+", miss, counters);
         }
     }
 }

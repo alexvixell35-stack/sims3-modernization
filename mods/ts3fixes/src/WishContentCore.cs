@@ -66,6 +66,15 @@ namespace Ts3Fixes
             return m.Substring(a.Length, m.Length - a.Length - z.Length);
         }
 
+        // wishnurturinghh: what a sync does with a wish's one trait entry. 0 leave it, 1 name the tree's trait (switch on, the
+        // entry is EA's required wrong trait), 2 put EA's back (switch off, after an on changed it, the entry is the tree's).
+        public static int TraitEntryAction(bool on, bool changedBefore, bool required, bool excluded, bool namesWrong, bool namesTree)
+        {
+            if (!required || excluded) return 0;
+            if (on) return namesWrong ? 1 : 0;
+            return changedBefore && namesTree ? 2 : 0;
+        }
+
         // wishtraitroothh: a trait tree's root primitive is named "Have <X> Trait", with " (EP<n>)" after it in a pack.
         public static bool IsTraitRootName(string n)
         {

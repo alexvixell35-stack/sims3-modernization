@@ -60,6 +60,15 @@ static class WishContentTest
         Check(!WishContentCore.LifetimeDropped(true, true), "slot 0 filled again (EA's SetupForNewSim): not dropped");
         Check(!WishContentCore.LifetimeDropped(false, false), "no lifetime wish before: nothing to put back");
 
+        // wishnurturinghh
+        Check(WishContentCore.TraitEntryAction(true, false, true, false, true, false) == 1, "on: EA's wrong required trait becomes the tree's");
+        Check(WishContentCore.TraitEntryAction(true, true, true, false, false, true) == 0, "on: already the tree's trait: left");
+        Check(WishContentCore.TraitEntryAction(true, false, false, false, true, false) == 0, "on: an optional entry: left");
+        Check(WishContentCore.TraitEntryAction(true, false, true, true, true, false) == 0, "on: an excluded entry: left");
+        Check(WishContentCore.TraitEntryAction(false, true, true, false, false, true) == 2, "off after an on: put back");
+        Check(WishContentCore.TraitEntryAction(false, false, true, false, false, true) == 0, "off, never changed: left (a pack's own fix stays)");
+        Check(WishContentCore.TraitEntryAction(false, true, true, false, true, false) == 0, "off: EA's entry: left");
+
         // wishtraitroothh
         Check(WishContentCore.TraitFromCheckName("HaveDaredevilTraitCheckFunction") == "Daredevil", "trait from a Have<X>Trait check");
         Check(WishContentCore.TraitFromCheckName("HaveCouchPotatoTraitCheckFunction") == "CouchPotato", "two-word trait");
