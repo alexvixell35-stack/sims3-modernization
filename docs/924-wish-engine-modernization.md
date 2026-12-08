@@ -660,3 +660,7 @@ Repro `wishrepeatcount-check` (EA's generic counting wish, made with `DebugCreat
   `wish-repeatcount-1208` (build `wish-engine-1208r2`, repro `wishrepeatcount-check`) PASS in 1.7 min [measured]: EA's
   counting wish made for 3 completes on events 1-3 (False, False, True) both ways; after EA's `Reset` the count is 3 off
   and one event completes it again (count 4, BROKEN), 0 on and one event does not (count 1, FIXED); off again BROKEN.
+- 2026-12-08 22:39: `wish-allon2-1208` (build `wish-engine-1208r2`, repro `wishall-soak2`) PASS in 31.9 min [measured]:
+  every switch of this file on, `wishrepeatcounthh` included, 30 min of ultra speed on Baseline-BP-Spring: errors 0
+  (5543, 5551, 5588); 5586 = 8, so in normal play EA's repeat kept a count 8 times in 30 minutes (the bug is live, not
+  only in the data); 5584 141, 5581 373, 5580 19.
