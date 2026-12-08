@@ -227,7 +227,8 @@ scores are set to 0.5 and the zero checks pass, so its numbers are shares, not r
   gets 1-3%. Occult hidden traits do better (88-97% where offered), since their trees hold few generic wishes.
 - Trait wishes sit mostly under the trait trees' roots, behind hubs that roll rarely [verified, `ScoreChildren`]: a
   completed node rolls its own `NextDreamSelectionProbability` once; only on success do its visible children get a
-  weight (and only when it completed by its event, not by a debug or setup completion), while hidden children with
+  weight (and only when it completed by its event, not by a debug completion: an offered or promised wish found already
+  true when re-tested, or a lifetime wish already done; `kStartNode` is never set), while hidden children with
   children are made either way. "Wakeup after at least 5 hours" holds 42 trait wishes and rolls 5%; the Traits.xml hubs
   roll 15-25%. Under the 99 trait roots there are 498 hubs (nodes with visible children): completed by waking up 65
   (165 wishes), by the manager's sync event 86 (111), by timers 76 (86), by coming home from work 17 (63), then a long
@@ -263,6 +264,26 @@ So the trees decide how often a Sim's traits show, through which nodes a Sim rea
 weight formula does not. The EA bugs that cut trait trees off are fixed as switches (docs/923 §9, §10). Raising the
 rate beyond EA's (a trait rule in M3's slate pick, other hub odds) is taste: it belongs to wish mods, through M3's rule
 seam (§3).
+
+### 5.3 Where offers come from, and what else can go wrong (2026-12-08)
+
+- **Every new offer has a hidden parent** [measured, `wish-engine-1208f`, counter in `WishEngineCounters`]: each new offer
+  of a human Sim, by the node that completed and made it. Off phase: hidden node 27, none in that Update 4; on phase
+  (`wishretirehh`): hidden node 18, none 5. A visible wish (offered, promised or an unseen leftover) parented 0. So the
+  unseen completions of M2 (5552: 34 and 8 in the phases) make no offers directly; the plain-wish flood is the hidden
+  hubs. Nothing was promised in these runs, so follow-ups of promised wishes are not measured.
+- **One wish per completion event** [verified, `PartialUpdate`, `SelectDreamsToDisplay`]: every node completed by one
+  event (a wake-up, the manager's sync) adds its weighted children to one list, and one wish is drawn from it. A
+  Sim's trait hubs that fire on waking compete with every generic wake-up hub for that one offer. EA's design, not a bug;
+  how often a trait wish loses this way is read from EA's own draw history (`sSaveHistory`, drained by the
+  `WishTraitShare` tally from `wish-engine-1208i`). Giving trait-tied children their own draw is taste (M3 rule seam).
+- **A live copy blocks a wish** [verified, `IsNodeAlreadyActive`]: a child with the node and subject of any active node is
+  thrown away, so a wish that left the panel unseen and stays active (M2) cannot be offered again until it completes or
+  is retired. 1208i counts thrown-away children by the copy they hit (offered, promised, unseen leftover, hidden, none).
+- **Other household Sims** [verified]: only the active Sim's manager has a panel, so the other Sims' offers all leave
+  their lists unseen; a switch to that Sim shows the three oldest. Covered by M2's retire rule.
+- Checked and not a fault: trigger events no code sends (C5: three, fixed or listed, docs/923), completion functions
+  that ignore the subject (C6, docs/923), debug completion at setup (above: not set).
 
 ## 6. Measure first
 
