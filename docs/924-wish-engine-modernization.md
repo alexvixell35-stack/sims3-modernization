@@ -624,3 +624,7 @@ clock, and the factor ((total - elapsed) / total) falls below 0 once the parent 
   broad: every node it kept sat past "Wakeup after at least 5 hours" below Winter Begins or Spring Holiday Announced, and
   a wake-up ends neither. Fixed in the next build: an event skips a gate only when it can end the gate's state
   (`WishEngineCore.EventEndsGate`, §5.9; offline 18 paths instead of 232).
+- 2026-12-08 21:05: `wish-rewind-1208j` (build `wish-engine-1208x`, the event table) PASS 4/4 [measured]: errors 0
+  (5543, 5551, 5583); 5585 0 in every arm (the wake-up keeps are gone); winter wishes only in the off arms (Apply Holiday
+  House Lights x2 and Build a Snowman x1 in each); 5584 off 82 and 50, on 54 and 53, top gates "Be friends with $sim"
+  (27-53) and Winter Begins (13-23). None of the 18 event paths fired in these 10-minute arms (not measured in game).
