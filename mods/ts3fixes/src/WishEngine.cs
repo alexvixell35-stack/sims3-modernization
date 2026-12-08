@@ -168,6 +168,12 @@ namespace Ts3Fixes
             catch (Exception) { PatchCounters()[5551]++; return null; }
         }
 
+        // 5558 (log only, docs/924 Status 06:06): new offers of a wish (manager, primitive) that left the offered list
+        // unpromised as a retire case less than a sim-day before, with the switch on (retired) or off (kept).
+        // shortcut: keyed by primitive, not subject; cleared past 4096 entries.
+        static readonly Dictionary<ulong, float> sWeLeftAt = new Dictionary<ulong, float>();
+        static ulong WeLeftKey(DreamsAndPromisesManager mgr, ActiveDreamNode n) { return ((ulong)(uint)mgr.GetHashCode() << 32) | (uint)n.NodeInstance.PrimitiveId; }
+
         // after EA's Update: each wish that left the offered list is sorted by WishEngineCore.LeftPanel.
         static void WeAfterUpdate(DreamsAndPromisesManager mgr, object before)
         {
@@ -181,6 +187,14 @@ namespace Ts3Fixes
                 int[] c = PatchCounters();
                 bool on = ShortcutOn("wishretirehh");
                 bool panel = mgr == DreamsAndPromisesManager.ActiveDreamsAndPromisesManager;
+                float now = Sims3.Gameplay.Utilities.SimClock.ElapsedTime(Sims3.Gameplay.Utilities.TimeUnit.Hours);
+                foreach (ActiveDreamNode n in offered)
+                {
+                    float t;
+                    if (n == null || n.NodeInstance == null || was.Contains(n) || !sWeLeftAt.TryGetValue(WeLeftKey(mgr, n), out t)) continue;
+                    if (now - t < 24f) c[5558]++;
+                    sWeLeftAt.Remove(WeLeftKey(mgr, n));
+                }
                 List<ActiveDreamNode> shown = panel && sWeDisplayed != null ? sWeDisplayed.GetValue(mgr) as List<ActiveDreamNode> : null;
                 if (shown != null)
                 {
@@ -198,6 +212,7 @@ namespace Ts3Fixes
                     else if (k == WishEngineCore.KeepRepeat) c[5550]++;
                     else if (k == WishEngineCore.Retire)
                     {
+                        if (n.NodeInstance != null) { if (sWeLeftAt.Count > 4096) sWeLeftAt.Clear(); sWeLeftAt[WeLeftKey(mgr, n)] = now; }
                         if (!on) { c[5548]++; continue; }
                         mgr.RemoveActiveNode(n);
                         c[5547]++;
