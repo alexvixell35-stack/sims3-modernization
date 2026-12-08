@@ -711,6 +711,64 @@ namespace Ts3Fixes
             return b.ToString();
         }
 
+        // docs/924 §5.9 forced check of the event table (reflect_call Ts3Fixes.Fixes.WishLostFriendCheck): "drop" finds a
+        // household Sim's active hidden "Be friends with $sim" node (Lost Friendship's gate) whose subject is still a friend
+        // or better and ends that friendship (EA's Relationship.ForceChangeState to Acquaintance, which sends
+        // kRelationshipLTRChanged, the trigger of "Stop being friends with $sim"); "after" lists that Sim's active nodes about
+        // the dropped friend, with 5584 and 5585. The new nodes past the event must be kept (5585), not thrown away.
+        static Sims3.Gameplay.CAS.SimDescription sWeLfOwner, sWeLfFriend;
+        public static string WishLostFriendCheck(string mode)
+        {
+            Sims3.Gameplay.Actors.Sim act = Sims3.Gameplay.Actors.Sim.ActiveActor;
+            if (act == null || act.Household == null) return "wishlostfriend: no selected Sim";
+            int[] c = PatchCounters();
+            string ctr = "; 5584=" + c[5584] + " 5585=" + c[5585];
+            if (mode == "after")
+            {
+                if (sWeLfOwner == null || sWeLfOwner.CreatedSim == null) return "wishlostfriend after: no earlier drop" + ctr;
+                DreamsAndPromisesManager m0 = sWeLfOwner.CreatedSim.DreamsAndPromisesManager;
+                IList act0 = m0 != null ? sWeActive.GetValue(m0) as IList : null;
+                System.Text.StringBuilder b0 = new System.Text.StringBuilder("wishlostfriend after: " + sWeLfOwner.FullName + " about " + sWeLfFriend.FullName + ":");
+                int k0 = 0;
+                if (act0 != null)
+                    foreach (object o in act0)
+                    {
+                        ActiveDreamNode a = o as ActiveDreamNode;
+                        if (a == null || a.Subject == null || a.NodeInstance == null || a.NodeInstance.Primitive == null) continue;
+                        if (!object.ReferenceEquals(a.Subject.SimDescription, sWeLfFriend)) continue;
+                        k0++;
+                        b0.Append(' ').Append(a.NodeInstance.Primitive.Name).Append(a.IsVisible ? "" : " (hidden)").Append(';');
+                    }
+                return b0.Append(" nodes ").Append(k0).Append(ctr).ToString();
+            }
+            int hubs = 0;
+            foreach (Sims3.Gameplay.Actors.Sim sim in act.Household.Sims)
+            {
+                DreamsAndPromisesManager m = sim != null ? sim.DreamsAndPromisesManager : null;
+                IList active = m != null ? sWeActive.GetValue(m) as IList : null;
+                if (active == null) continue;
+                foreach (object o in active)
+                {
+                    ActiveDreamNode a = o as ActiveDreamNode;
+                    if (a == null || a.IsVisible || a.NodeInstance == null || a.NodeInstance.Primitive == null || a.Subject == null) continue;
+                    if (a.NodeInstance.Primitive.Name != "Be friends with $sim") continue;
+                    hubs++;
+                    Sims3.Gameplay.CAS.SimDescription f = a.Subject.SimDescription as Sims3.Gameplay.CAS.SimDescription;
+                    if (f == null || f.CreatedSim == null || f.IsDead) continue;
+                    Sims3.Gameplay.Socializing.Relationship r = Sims3.Gameplay.Socializing.Relationship.Get(sim.SimDescription, f, false);
+                    if (r == null || r.LTR == null) continue;
+                    Sims3.UI.Controller.LongTermRelationshipTypes was = r.LTR.CurrentLTR;
+                    if (was != Sims3.UI.Controller.LongTermRelationshipTypes.Friend && was != Sims3.UI.Controller.LongTermRelationshipTypes.GoodFriend
+                        && was != Sims3.UI.Controller.LongTermRelationshipTypes.BestFriend) continue;
+                    if (mode != "drop") return "wishlostfriend " + mode + ": " + sim.SimDescription.FullName + " and " + f.FullName + " (" + was + ")" + ctr;
+                    r.ForceChangeState(Sims3.UI.Controller.LongTermRelationshipTypes.Acquaintance);
+                    sWeLfOwner = sim.SimDescription; sWeLfFriend = f;
+                    return "wishlostfriend drop: " + sim.SimDescription.FullName + " and " + f.FullName + ": " + was + " -> " + r.LTR.CurrentLTR + ctr;
+                }
+            }
+            throw new InvalidOperationException("wishlostfriend " + mode + ": no active hidden \"Be friends with $sim\" node with a friend now (" + hubs + " such nodes)" + ctr);
+        }
+
         // wishtraitexcludehh (docs/924 §5.7): wish (primitive, input subject) -> traits EA excludes in at least half of the
         // wish's visible non-root nodes and requires in none; fate-ball trees left out. Built once the trees are loaded.
         static Dictionary<string, List<Sims3.Gameplay.ActorSystems.TraitNames>> sWeExcl;
