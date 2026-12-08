@@ -48,6 +48,7 @@ namespace Ts3Fixes
                 if (i < 5544 || i > 5546) b.Append(' ').Append(i).Append('=').Append(c != null && c.Length > i ? c[i] : -1);
             b.Append("; new offers (human Sims) by parent: promised ").Append(sWeOrigin[0]).Append(", on the list ").Append(sWeOrigin[1])
                 .Append(", unseen leftover ").Append(sWeOrigin[2]).Append(", hidden node ").Append(sWeOrigin[3]).Append(", none in this Update ").Append(sWeOrigin[4]);
+            b.Append("; muted wishes removed after a sim-day ").Append(sWeMutedGone).Append(", muted now ").Append(sWeMuted.Count);
             List<KeyValuePair<string, int>> hubs = new List<KeyValuePair<string, int>>(sWeOriginHub);
             hubs.Sort(delegate (KeyValuePair<string, int> x, KeyValuePair<string, int> y) { return y.Value.CompareTo(x.Value); });
             if (hubs.Count > 0) b.Append("; hidden parents (trigger):");
@@ -69,7 +70,7 @@ namespace Ts3Fixes
         // to stop, drained into sWdh by every scan so it never grows. Test reading only.
         static readonly FieldInfo sWeSaveHist = typeof(DreamsAndPromisesManager).GetField("sSaveHistory", BindingFlags.Static | BindingFlags.NonPublic);
         static readonly FieldInfo sWeHist = typeof(DreamsAndPromisesManager).GetField("mNodeHistory", kInstAll);
-        static readonly int[] sWdh = new int[17];
+        static readonly int[] sWdh = new int[23];
         static Sims3.Gameplay.Utilities.AlarmHandle sWeTallyAlarm = Sims3.Gameplay.Utilities.AlarmHandle.kInvalidHandle;
         public static string WishTraitShare(string what)
         {
@@ -175,8 +176,20 @@ namespace Ts3Fixes
                         {
                             sWdh[8]++;
                             if (!cn.ShowChildren) sWdh[9]++;
+                            ActiveDreamNode par = cn.Node as ActiveDreamNode;
                             foreach (DreamsAndPromisesManager.ScoredNode c in cn.Children)
                             {
+                                // CalculateAdvertisement's lifetime factor, read where EA computed it (a visible child that
+                                // became active under a parent that rolled to show and completed by its event)
+                                ActiveDreamNode cd = c.Node as ActiveDreamNode;
+                                if (cd != null && cd.IsVisible && c.CheckResult == ActiveNodeBase.CheckResult.kBecomeActive && cn.ShowChildren && !cn.WasDebugComplete)
+                                {
+                                    sWdh[17]++;
+                                    if (c.LifetimeWeight < 1f) sWdh[18]++;
+                                    if (c.LifetimeWeight <= 0.5f) sWdh[19]++;
+                                    if (c.LifetimeWeight <= 0f) sWdh[20]++;
+                                    if (par != null && cd.IsRepeatable != par.IsRepeatable) { sWdh[21]++; if (c.LifetimeWeight < 1f) sWdh[22]++; }
+                                }
                                 if (c.Weight > 0f)
                                 {
                                     cand++;
@@ -226,7 +239,9 @@ namespace Ts3Fixes
                 + ", draws shown " + sWdh[4] + "; draws with a trait wish " + sWdh[16] + " (trait wishes " + sWdh[5] + "): trait wish won "
                 + sWdh[6] + ", plain wish won " + sWdh[7] + "; parents completed " + sWdh[8] + ", children not shown by the roll " + sWdh[9]
                 + "; thrown away " + sWdh[10] + ": copy offered " + sWdh[11] + ", promised " + sWdh[12] + ", unseen leftover " + sWdh[13]
-                + ", hidden " + sWdh[14] + ", no copy now " + sWdh[15];
+                + ", hidden " + sWdh[14] + ", no copy now " + sWdh[15] + "; lifetime factor computed " + sWdh[17] + ": below 1 " + sWdh[18]
+                + ", 0.5 or less " + sWdh[19] + ", 0 or less " + sWdh[20] + "; child and parent repeat differently " + sWdh[21]
+                + " (factor below 1 " + sWdh[22] + ")";
         }
 
         // Is an ancestor of this node a trait tree's root? Parents by EA's own lookup (GetNodeInstance by id and tree).
@@ -314,6 +329,26 @@ namespace Ts3Fixes
         static string WeNodeKey(ulong tree, uint node) { return tree.ToString() + ":" + node.ToString(); }
 
         // after EA's Update: each wish that left the offered list is sorted by WishEngineCore.LeftPanel.
+        // wishretirehh's muted wishes: node -> (manager, sim-hour muted). After kWeMutedHours the node is removed, so the wish
+        // can be offered again; an entry of another manager is dropped (not removed) after twice that.
+        const float kWeMutedHours = 24f;
+        static readonly Dictionary<ActiveDreamNode, KeyValuePair<DreamsAndPromisesManager, float>> sWeMuted = new Dictionary<ActiveDreamNode, KeyValuePair<DreamsAndPromisesManager, float>>();
+        static int sWeMutedGone;
+        static void WeMutedSweep(DreamsAndPromisesManager mgr, float now, List<ActiveDreamNode> offered, List<ActiveNodeBase> active)
+        {
+            List<ActiveDreamNode> drop = null;
+            foreach (KeyValuePair<ActiveDreamNode, KeyValuePair<DreamsAndPromisesManager, float>> e in sWeMuted)
+                if (now - e.Value.Value >= kWeMutedHours && (e.Value.Key == mgr || now - e.Value.Value >= 2f * kWeMutedHours))
+                    (drop ?? (drop = new List<ActiveDreamNode>())).Add(e.Key);
+            if (drop == null) return;
+            foreach (ActiveDreamNode n in drop)
+            {
+                bool mine = sWeMuted[n].Key == mgr;
+                sWeMuted.Remove(n);
+                if (mine && active.Contains(n) && !n.IsPromised && !offered.Contains(n)) { mgr.RemoveActiveNode(n); sWeMutedGone++; }
+            }
+        }
+
         static void WeAfterUpdate(DreamsAndPromisesManager mgr, object before)
         {
             WeBefore wb = before as WeBefore;
@@ -329,6 +364,7 @@ namespace Ts3Fixes
                 bool panel = mgr == DreamsAndPromisesManager.ActiveDreamsAndPromisesManager;
                 float now = Sims3.Gameplay.Utilities.SimClock.ElapsedTime(Sims3.Gameplay.Utilities.TimeUnit.Hours);
                 bool human = mgr.Actor != null && mgr.Actor.SimDescription != null && mgr.Actor.SimDescription.IsHuman;
+                if (sWeMuted.Count > 0) WeMutedSweep(mgr, now, offered, active);
                 if (human) foreach (ActiveDreamNode n in offered)
                 {
                     if (n == null || n.NodeInstance == null || was.Contains(n)) continue;
@@ -365,10 +401,12 @@ namespace Ts3Fixes
                     {
                         if (n.NodeInstance != null) { if (sWeLeftAt.Count > 4096) sWeLeftAt.Clear(); sWeLeftAt[WeLeftKey(mgr, n)] = now; }
                         if (!on) { c[5548]++; continue; }
-                        // listener only: the node stays active until EA's full Update times it out (SatisfyTime), so it
-                        // still blocks a re-offer of itself (IsNodeAlreadyActive) but can no longer complete unseen.
-                        // Removing the node let a repeating parent offer it again at once (docs/924 Status 08:35).
-                        n.RemoveListenerFromTracker();
+                        // muted for a sim-day: the listener goes (no unseen completion) and the node stays, so it still
+                        // blocks a re-offer of itself (IsNodeAlreadyActive); removing it at once let a repeating parent
+                        // offer it again and again (docs/924 Status 08:35). EA never times it out (SatisfactionTime 0 on
+                        // 7,643 of 7,708 visible wishes), so the sweep above removes it after kWeMutedHours.
+                        if (sWeMuted.Count >= 4096) mgr.RemoveActiveNode(n);  // shortcut: past the cap, removed at once
+                        else { n.RemoveListenerFromTracker(); sWeMuted[n] = new KeyValuePair<DreamsAndPromisesManager, float>(mgr, now); }
                         c[5547]++;
                     }
                 }

@@ -444,3 +444,15 @@ TimeActive) / SatisfyTime, below 0 past it).
 - 2026-12-08 10:40: §5.4 found offline (58 visible wishes never offered: gate-only trait lists score 0). Built
   `wishtraitgatehh` (`wish-engine-1208k`), selftest 28/28, swap audit and fix-repro check ok; queue `wish-traitgate-1208`.
   The switches `wishweightscalehh`, `wishretirehh` and `wishtraitgatehh` are now in the agent's names list.
+- 2026-12-08 10:09: `wish-traitgate-1208` (`bp-traitgate-1`, fresh load, no play) PASS [measured]: 119 gate-only trait
+  nodes loaded, the selected Sim (Tiara Angelista) fails a gate on 80; the 39 she passes score 0 with `wishtraitgatehh`
+  off (skinny dip, the werewolf curse, "Become a $OccultType", ...) and 1 with it on; errors 0 (5543).
+- 2026-12-08 10:30: `wishretirehh` again. 7,643 of 7,708 visible wishes have `SatisfactionTime` 0, and EA times out only
+  a node with a `SatisfactionTime` [verified, `ActiveDreamNode.Update`], so a muted wish would stay forever and block its
+  own re-offer for the session (likely why the on arms of 1208b made fewer offers, 63 against 76 [inferred]). Now a
+  muted wish is removed after 24 sim-hours (`kWeMutedHours`; `WishEngineCounters` reads the removals). Build
+  `wish-engine-1208l`.
+- 2026-12-08 10:30: `CalculateAdvertisement` checked offline [measured]: it picks the lifetime branch by the child's
+  `Repeatable` but reads the parent's timers. For 6,721 visible children both give factor 1 and 759 decay by the
+  parent's active time either way; 228 differ: 188 decay where the parent's own flag gives 1, 40 the other way.
+  The draw history now reads the factor live (computed, below 1, 0.5 or less, 0 or less, and the mixed cases).
