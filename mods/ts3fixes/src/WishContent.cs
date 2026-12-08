@@ -518,25 +518,65 @@ namespace Ts3Fixes
                 if (root == null) continue;
                 tried++;
                 Sims3.Gameplay.ActorSystems.Trait spare = null;
+                sWcProbeHits = 0;
+                EventListener probe = EventTracker.AddListener(EventTypeId.kTraitGained, WcProbe, s);
                 if (!s.TraitManager.AddElement(trait))
                 {
                     // at the cap (or a conflicting trait): free a slot with an ordinary trait, put it back if that does not help
                     foreach (Sims3.Gameplay.ActorSystems.Trait t in s.TraitManager.List) if (t != null && !t.IsReward && t.CasGroup != TraitGroup.None) { spare = t; break; }
-                    if (spare == null) continue;
+                    if (spare == null) { EventTracker.RemoveListener(probe); continue; }
                     s.TraitManager.RemoveElement(spare.Guid);
-                    if (!s.TraitManager.AddElement(trait)) { s.TraitManager.AddElement(spare.Guid); continue; }
+                    if (!s.TraitManager.AddElement(trait)) { s.TraitManager.AddElement(spare.Guid); EventTracker.RemoveListener(probe); continue; }
                 }
                 tested = true;
+                string why = WcGainWhy(s, root, sWcProbeHits);
                 // EA completes the root inside SendEvent (RunFeedbackFunction, then the manager's PartialUpdate in
                 // EventTracker.ProcessEvent) and, as it does not repeat, takes it off the active list at once
                 bool active = false;
                 foreach (object o in m.ActiveNodes) if (o == root) { active = true; break; }
                 completed = root.IsComplete || root.CompletionEvent != null || !active;
+                EventTracker.RemoveListener(probe);
                 s.TraitManager.RemoveElement(trait);
                 if (spare != null) s.TraitManager.AddElement(spare.Guid);
-                return trait + " given to " + s.SimDescription.FullName + (spare != null ? " (" + spare.Guid + " off for the test)" : "") + ", " + tried + " Sims tried: its waiting root completed=" + completed + " (IsComplete " + root.IsComplete + ", still active " + active + ")";
+                return trait + " given to " + s.SimDescription.FullName + (spare != null ? " (" + spare.Guid + " off for the test)" : "") + ", " + tried + " Sims tried: its waiting root completed=" + completed + " (IsComplete " + root.IsComplete + ", still active " + active + "; " + why + ")";
             }
             return trait + ": no Sim with a waiting root took the trait (" + tried + " tried)";
+        }
+
+        // Gain-test probe: a listener on kTraitGained for the test Sim counts the events that reach the Sim's key.
+        static int sWcProbeHits;
+        static ListenerAction WcProbe(Event e) { sWcProbeHits++; return ListenerAction.Keep; }
+
+        // Why a waiting root did or did not take the event: its listener (event, registered in EventTracker under its key),
+        // what its own check and feedback say now, and how many kTraitGained events reached the Sim (the probe).
+        static string WcGainWhy(Sim s, ActiveDreamNode root, int probeHits)
+        {
+            try
+            {
+                FieldInfo lf = typeof(ActiveDreamNode).GetField("mEventListener", kWcAll);
+                EventListener l = lf == null ? null : lf.GetValue(root) as EventListener;
+                string reg = "?";
+                FieldInfo mf = typeof(EventTracker).GetField("mListeners", kWcAll);
+                IDictionary byId = mf == null || EventTracker.Instance == null ? null : mf.GetValue(EventTracker.Instance) as IDictionary;
+                if (l != null && byId != null)
+                {
+                    IDictionary byKey = byId.Contains((ulong)l.EventId) ? byId[(ulong)l.EventId] as IDictionary : null;
+                    IList list = byKey != null && byKey.Contains(l.Key) ? byKey[l.Key] as IList : null;
+                    reg = list == null ? "no list" : list.Contains(l).ToString();
+                }
+                string fb = "?";
+                DreamNodeInstance ni = root.NodeInstance;
+                if (ni != null && ni.FeedbackFunction != null)
+                {
+                    object r = ni.FeedbackFunction(new Event(EventTypeId.kTraitGained, s), root);
+                    FieldInfo rf = r == null ? null : r.GetType().GetField("mResult", kWcAll);
+                    fb = rf != null ? rf.GetValue(r).ToString() : (r == null ? "null" : r.ToString());
+                }
+                return "listener " + (l == null ? "none" : l.EventId + " key " + l.Key + " (Sim " + s.ObjectId.Value + ") registered " + reg)
+                    + ", check " + (ni != null && ni.CheckFunction != null ? ni.CheckFunction(root).ToString() : "?") + ", feedback " + fb
+                    + ", kTraitGained events at the Sim " + probeHits;
+            }
+            catch (Exception ex) { return "why: " + ex.GetType().Name; }
         }
 
         // EA's HaveTraitFeedbackHelperFunction for a root whose trait has no Have<X>TraitFeedbackFunction: passes when the

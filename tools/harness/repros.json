@@ -188960,19 +188960,6 @@
       {
         "cmd": "reflect_call",
         "args": {
-          "path": "Ts3Fixes.Fixes.WishTraitRootCheck",
-          "args": [
-            "gain"
-          ]
-        },
-        "mustMatch": "wishtraitroothh check \\(switch off\\).*verdict: BROKEN",
-        "note": "off: a Sim with a waiting Daredevil root gains Daredevil; the root stays waiting (EA); control Evil completes either way",
-        "waitS": 2,
-        "max": 3000
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
           "path": "Ts3Fixes.Fixes.WishNurturingCheck",
           "args": [
             "run"
@@ -189028,19 +189015,6 @@
         },
         "mustMatch": "wishtraitroothh check \\(switch on\\).*verdict: FIXED",
         "note": "on: those roots wait for kTraitGained",
-        "waitS": 2,
-        "max": 3000
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.WishTraitRootCheck",
-          "args": [
-            "gain"
-          ]
-        },
-        "mustMatch": "wishtraitroothh check \\(switch on\\).*verdict: FIXED",
-        "note": "on: a Sim with a waiting Daredevil root gains Daredevil; the root completes; control Evil completes either way",
         "waitS": 2,
         "max": 3000
       },
@@ -189115,6 +189089,65 @@
         "mustMatch": "wishlikingempty check \\(switch off\\).*: score 0\\).*verdict: BROKEN",
         "note": "off again: EA's behaviour back (lists put back)",
         "max": 3000
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.WishTraitRootCheck",
+          "args": [
+            "gain"
+          ]
+        },
+        "mustMatch": "wishtraitroothh check \\(switch off\\).*verdict: BROKEN",
+        "note": "gain test last, so the other verdicts are in the log whatever it says",
+        "waitS": 2,
+        "max": 3000
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "wishlikingempty": true,
+          "wishfortunebranch": true,
+          "wishfightwinner": true,
+          "wishcaninelittle": true,
+          "wishfashionadvice": true,
+          "wishgolfrange": true,
+          "wishlifetimeload": true,
+          "wishmealsubject": true,
+          "wishtraitroothh": true,
+          "wishnurturinghh": true
+        },
+        "note": "all five on",
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.WishTraitRootCheck",
+          "args": [
+            "gain"
+          ]
+        },
+        "mustMatch": "wishtraitroothh check \\(switch on\\).*verdict: FIXED",
+        "note": "on: a Sim with a waiting Daredevil root gains Daredevil; the root completes; control Evil completes either way",
+        "waitS": 2,
+        "max": 3000
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "wishlikingempty": false,
+          "wishfortunebranch": false,
+          "wishfightwinner": false,
+          "wishcaninelittle": false,
+          "wishfashionadvice": false,
+          "wishgolfrange": false,
+          "wishlifetimeload": false,
+          "wishmealsubject": false,
+          "wishtraitroothh": false,
+          "wishnurturinghh": false
+        },
+        "note": "off again: the replaced lists are put back at the next scoring"
       }
     ],
     "cleanup": [
