@@ -45,15 +45,34 @@ namespace Ts3Fixes
         // docs/924 §6 Q6, trait reactivity live (reflect_call Ts3Fixes.Fixes.WishTraitShare): each instantiated Sim's offered
         // wishes (mDreamNodes) sorted by their tie to the Sim's traits. "tree": the wish hangs under a "Have <X> Trait" root
         // (the Sim reached a trait tree); "gate": outside one, it requires a trait the Sim has; "plain": neither. A snapshot
-        // (no hook); "reset" starts a tally, and each "read" adds the wishes offered since the last read (by node), so a phase
-        // sampled every minute counts the offers it saw. shortcut: an offer that comes and goes between two reads is missed,
-        // and a repeatable wish offered again is the same node (counted once); sample more often if that matters.
+        // (no hook); "reset" starts a tally: a sim-time alarm scans every 10 sim-minutes until "stop", and each scan (and
+        // each "read") adds the wishes newly offered (by node), at any game speed. shortcut: an offer that comes and goes
+        // within 10 sim-minutes is missed, and a repeatable wish offered again is the same node (counted once).
         static readonly Dictionary<ActiveDreamNode, bool> sWeTallySeen = new Dictionary<ActiveDreamNode, bool>();
         static readonly int[] sWeTally = new int[3];  // new offers: tree, gate, plain
+        static int sWeTallyScans;
+        static Sims3.Gameplay.Utilities.AlarmHandle sWeTallyAlarm = Sims3.Gameplay.Utilities.AlarmHandle.kInvalidHandle;
         public static string WishTraitShare(string what)
         {
-            if (what == "reset") { sWeTallySeen.Clear(); sWeTally[0] = sWeTally[1] = sWeTally[2] = 0; }
-            else if (what != "read") return "WishTraitShare <reset|read>";
+            if (what == "reset" || what == "stop")
+            {
+                if (sWeTallyAlarm != Sims3.Gameplay.Utilities.AlarmHandle.kInvalidHandle) Sims3.Gameplay.Utilities.AlarmManager.Global.RemoveAlarm(sWeTallyAlarm);
+                sWeTallyAlarm = Sims3.Gameplay.Utilities.AlarmHandle.kInvalidHandle;
+            }
+            if (what == "reset")
+            {
+                sWeTallySeen.Clear(); sWeTally[0] = sWeTally[1] = sWeTally[2] = 0; sWeTallyScans = 0;
+                sWeTallyAlarm = Sims3.Gameplay.Utilities.AlarmManager.Global.AddAlarmRepeating(10f, Sims3.Gameplay.Utilities.TimeUnit.Minutes,
+                    delegate { try { WishTraitShareScan(); } catch (Exception) { } }, 10f, Sims3.Gameplay.Utilities.TimeUnit.Minutes,
+                    "Ts3Fixes.WishTraitShare", Sims3.Gameplay.Utilities.AlarmType.NeverPersisted, null);
+            }
+            else if (what != "read" && what != "stop") return "WishTraitShare <reset|read|stop>";
+            return WishTraitShareScan();
+        }
+
+        static string WishTraitShareScan()
+        {
+            sWeTallyScans++;
             int sims = 0, offered = 0, tree = 0, gate = 0;
             foreach (Sims3.Gameplay.Actors.Sim s in Sims3.Gameplay.Queries.GetObjects<Sims3.Gameplay.Actors.Sim>())
             {
@@ -81,7 +100,8 @@ namespace Ts3Fixes
             int all = sWeTally[0] + sWeTally[1] + sWeTally[2];
             return "wishtraits sims " + sims + " offered " + offered + " tree " + tree + " gate " + gate + " plain " + (offered - tree - gate)
                 + " (tied to the Sim's traits " + (offered == 0 ? 0 : (tree + gate) * 100 / offered) + "%); offers since reset: tree "
-                + sWeTally[0] + " gate " + sWeTally[1] + " plain " + sWeTally[2] + " (tied " + (all == 0 ? 0 : (sWeTally[0] + sWeTally[1]) * 100 / all) + "%)";
+                + sWeTally[0] + " gate " + sWeTally[1] + " plain " + sWeTally[2] + " (tied " + (all == 0 ? 0 : (sWeTally[0] + sWeTally[1]) * 100 / all) + "%) in "
+                + sWeTallyScans + " scans" + (sWeTallyAlarm == Sims3.Gameplay.Utilities.AlarmHandle.kInvalidHandle ? "" : " (alarm on)");
         }
 
         // Is an ancestor of this node a trait tree's root? Parents by EA's own lookup (GetNodeInstance by id and tree).

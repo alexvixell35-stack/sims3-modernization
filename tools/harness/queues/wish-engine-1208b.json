@@ -1,0 +1,29 @@
+{
+  "note": "wish-engine-1208b: wishweight-check again with WishTraitShare sampling on a 10 sim-minute alarm (1208a sampled every 60 s real, about 12 game hours at ultra, and missed most offers). Off then on, aging off; reads trait-tied offers per phase.",
+  "stopQueueOnFail": false,
+  "agentPackage": "game-copy/wish-census-1207/ts3agent.package",
+  "jobs": [
+    {
+      "id": "bp-wishpick-5",
+      "note": "wishweight-check: wishweightscalehh and wishretirehh live paths and counters, aging off, 10 min off then 10 min on",
+      "asi": "game-copy/rewind-clouded-1207/ts3native.asi",
+      "iniBase": "game-copy/rewind-clouded-1207/ts3native.ini",
+      "fixesPackage": "game-copy/wish-engine-1208b/ts3fixes.package",
+      "pinReason": "ts3fixes feat/wish-engine-census-1207 + alarm tally (sha 667eebc8a4f5), every switch off by default",
+      "releaseDefaults": true,
+      "noiseCheck": false,
+      "save": "Baseline-BP-Spring",
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 30,
+      "timeoutMin": 40,
+      "ini": {
+        "Startup.DxDiagCache": 1
+      },
+      "run": {
+        "repro": "wishweight-check"
+      }
+    }
+  ]
+}
