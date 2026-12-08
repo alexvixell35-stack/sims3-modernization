@@ -42,6 +42,60 @@ namespace Ts3Fixes
             return b.ToString();
         }
 
+        // docs/924 §6 Q6, trait reactivity live (reflect_call Ts3Fixes.Fixes.WishTraitShare): each instantiated Sim's offered
+        // wishes (mDreamNodes) sorted by their tie to the Sim's traits. "tree": the wish hangs under a "Have <X> Trait" root
+        // (the Sim reached a trait tree); "gate": outside one, it requires a trait the Sim has; "plain": neither. A snapshot
+        // (no hook); "reset" starts a tally, and each "read" adds the wishes offered since the last read (by node), so a phase
+        // sampled every minute counts the offers it saw. shortcut: an offer that comes and goes between two reads is missed,
+        // and a repeatable wish offered again is the same node (counted once); sample more often if that matters.
+        static readonly Dictionary<ActiveDreamNode, bool> sWeTallySeen = new Dictionary<ActiveDreamNode, bool>();
+        static readonly int[] sWeTally = new int[3];  // new offers: tree, gate, plain
+        public static string WishTraitShare(string what)
+        {
+            if (what == "reset") { sWeTallySeen.Clear(); sWeTally[0] = sWeTally[1] = sWeTally[2] = 0; }
+            else if (what != "read") return "WishTraitShare <reset|read>";
+            int sims = 0, offered = 0, tree = 0, gate = 0;
+            foreach (Sims3.Gameplay.Actors.Sim s in Sims3.Gameplay.Queries.GetObjects<Sims3.Gameplay.Actors.Sim>())
+            {
+                DreamsAndPromisesManager m = s != null ? s.DreamsAndPromisesManager : null;
+                IList l = m == null || sWeOffered == null ? null : sWeOffered.GetValue(m) as IList;
+                if (l == null || s.TraitManager == null) continue;
+                sims++;
+                foreach (object o in l)
+                {
+                    ActiveDreamNode n = o as ActiveDreamNode;
+                    if (n == null || n.NodeInstance == null) continue;
+                    offered++;
+                    int k = 2;
+                    if (WeUnderTraitRoot(n.NodeInstance)) k = 0;
+                    else
+                        foreach (object t in n.NodeInstance.TraitsList)
+                        {
+                            DreamNodeInstance.TraitInfo ti = (DreamNodeInstance.TraitInfo)t;
+                            if (ti.Required && s.TraitManager.HasElement(ti.Trait)) { k = 1; break; }
+                        }
+                    if (k == 0) tree++; else if (k == 1) gate++;
+                    if (!sWeTallySeen.ContainsKey(n)) { sWeTallySeen[n] = true; sWeTally[k]++; }
+                }
+            }
+            int all = sWeTally[0] + sWeTally[1] + sWeTally[2];
+            return "wishtraits sims " + sims + " offered " + offered + " tree " + tree + " gate " + gate + " plain " + (offered - tree - gate)
+                + " (tied to the Sim's traits " + (offered == 0 ? 0 : (tree + gate) * 100 / offered) + "%); offers since reset: tree "
+                + sWeTally[0] + " gate " + sWeTally[1] + " plain " + sWeTally[2] + " (tied " + (all == 0 ? 0 : (sWeTally[0] + sWeTally[1]) * 100 / all) + "%)";
+        }
+
+        // Is an ancestor of this node a trait tree's root? Parents by EA's own lookup (GetNodeInstance by id and tree).
+        static bool WeUnderTraitRoot(DreamNodeInstanceBase n)
+        {
+            for (int depth = 0; n != null && depth < 64; depth++)
+            {
+                if (n.Primitive != null && WishEngineCore.IsTraitRootName(n.Primitive.Name)) return true;
+                if (n.IsRootNode) return false;
+                n = DreamsAndPromisesManager.GetNodeInstance(n.ParentInstanceId, n.OwnerTreeId);
+            }
+            return false;
+        }
+
         // ---- wishretirehh [5547-5553], counted with the switch off too (docs/924 Q2): 5547 wishes retired (on), 5548 the
         // same case with the switch off (kept), 5549 left the offered list unpromised and kept for their children, 5550 kept
         // as repeatable, 5551 errors, 5552 completions of a wish past its DisplayTime that was neither offered nor promised

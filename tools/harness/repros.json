@@ -188896,6 +188896,13 @@
     "note": "log only: four censuses (start, 15 min ultra, after a household switch round trip and 10 min ultra, 5 min more), each printing its whole events section. Read events.dream_listeners: state, orphans_by_node (primitive | root/child complete killed | twin held / no twin), nodes_by_manager. NOT RUN yet.",
     "steps": [
       {
+        "cmd": "set_aging",
+        "args": {
+          "enabled": false
+        },
+        "note": "aging off before the clock moves: at ultra speed Baseline-BP-Spring reaches day 21, where two runs (wish-census-1207, wish-engine-1207e) ended with household Angelista -> none"
+      },
+      {
         "cmd": "leak_census",
         "args": {
           "top": 30
@@ -188914,12 +188921,204 @@
         "note": "docs/924 counters 5541-5559"
       },
       {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.WishTraitShare",
+          "args": [
+            "read"
+          ]
+        },
+        "note": "offered wishes by tie to the Sim's traits, and the offers since the phase began (docs/924 §6 Q6)",
+        "waitS": 1,
+        "max": 3000
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.WishTraitShare",
+          "args": [
+            "reset"
+          ]
+        },
+        "note": "start the offer tally for this phase",
+        "waitS": 1,
+        "max": 3000
+      },
+      {
         "cmd": "set_speed",
         "args": {
           "speed": "ultra"
         },
-        "waitS": 900,
+        "waitS": 60,
         "note": "15 min of natural play"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.WishTraitShare",
+          "args": [
+            "read"
+          ]
+        },
+        "note": "sample",
+        "waitS": 60,
+        "max": 3000
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.WishTraitShare",
+          "args": [
+            "read"
+          ]
+        },
+        "note": "sample",
+        "waitS": 60,
+        "max": 3000
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.WishTraitShare",
+          "args": [
+            "read"
+          ]
+        },
+        "note": "sample",
+        "waitS": 60,
+        "max": 3000
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.WishTraitShare",
+          "args": [
+            "read"
+          ]
+        },
+        "note": "sample",
+        "waitS": 60,
+        "max": 3000
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.WishTraitShare",
+          "args": [
+            "read"
+          ]
+        },
+        "note": "sample",
+        "waitS": 60,
+        "max": 3000
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.WishTraitShare",
+          "args": [
+            "read"
+          ]
+        },
+        "note": "sample",
+        "waitS": 60,
+        "max": 3000
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.WishTraitShare",
+          "args": [
+            "read"
+          ]
+        },
+        "note": "sample",
+        "waitS": 60,
+        "max": 3000
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.WishTraitShare",
+          "args": [
+            "read"
+          ]
+        },
+        "note": "sample",
+        "waitS": 60,
+        "max": 3000
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.WishTraitShare",
+          "args": [
+            "read"
+          ]
+        },
+        "note": "sample",
+        "waitS": 60,
+        "max": 3000
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.WishTraitShare",
+          "args": [
+            "read"
+          ]
+        },
+        "note": "sample",
+        "waitS": 60,
+        "max": 3000
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.WishTraitShare",
+          "args": [
+            "read"
+          ]
+        },
+        "note": "sample",
+        "waitS": 60,
+        "max": 3000
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.WishTraitShare",
+          "args": [
+            "read"
+          ]
+        },
+        "note": "sample",
+        "waitS": 60,
+        "max": 3000
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.WishTraitShare",
+          "args": [
+            "read"
+          ]
+        },
+        "note": "sample",
+        "waitS": 60,
+        "max": 3000
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.WishTraitShare",
+          "args": [
+            "read"
+          ]
+        },
+        "note": "sample",
+        "waitS": 60,
+        "max": 3000
       },
       {
         "cmd": "leak_census",
@@ -188938,6 +189137,18 @@
         },
         "max": 600,
         "note": "docs/924 counters 5541-5559"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.WishTraitShare",
+          "args": [
+            "read"
+          ]
+        },
+        "note": "offered wishes by tie to the Sim's traits, and the offers since the phase began (docs/924 §6 Q6)",
+        "waitS": 1,
+        "max": 3000
       },
       {
         "cmd": "switch_household",
@@ -188961,12 +189172,132 @@
         "waitS": 30
       },
       {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.WishTraitShare",
+          "args": [
+            "reset"
+          ]
+        },
+        "note": "start the offer tally for this phase",
+        "waitS": 1,
+        "max": 3000
+      },
+      {
         "cmd": "set_speed",
         "args": {
           "speed": "ultra"
         },
-        "waitS": 600,
+        "waitS": 60,
         "note": "10 min after the switch round trip"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.WishTraitShare",
+          "args": [
+            "read"
+          ]
+        },
+        "note": "sample",
+        "waitS": 60,
+        "max": 3000
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.WishTraitShare",
+          "args": [
+            "read"
+          ]
+        },
+        "note": "sample",
+        "waitS": 60,
+        "max": 3000
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.WishTraitShare",
+          "args": [
+            "read"
+          ]
+        },
+        "note": "sample",
+        "waitS": 60,
+        "max": 3000
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.WishTraitShare",
+          "args": [
+            "read"
+          ]
+        },
+        "note": "sample",
+        "waitS": 60,
+        "max": 3000
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.WishTraitShare",
+          "args": [
+            "read"
+          ]
+        },
+        "note": "sample",
+        "waitS": 60,
+        "max": 3000
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.WishTraitShare",
+          "args": [
+            "read"
+          ]
+        },
+        "note": "sample",
+        "waitS": 60,
+        "max": 3000
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.WishTraitShare",
+          "args": [
+            "read"
+          ]
+        },
+        "note": "sample",
+        "waitS": 60,
+        "max": 3000
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.WishTraitShare",
+          "args": [
+            "read"
+          ]
+        },
+        "note": "sample",
+        "waitS": 60,
+        "max": 3000
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.WishTraitShare",
+          "args": [
+            "read"
+          ]
+        },
+        "note": "sample",
+        "waitS": 60,
+        "max": 3000
       },
       {
         "cmd": "leak_census",
@@ -188987,12 +189318,84 @@
         "note": "docs/924 counters 5541-5559"
       },
       {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.WishTraitShare",
+          "args": [
+            "read"
+          ]
+        },
+        "note": "offered wishes by tie to the Sim's traits, and the offers since the phase began (docs/924 §6 Q6)",
+        "waitS": 1,
+        "max": 3000
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.WishTraitShare",
+          "args": [
+            "reset"
+          ]
+        },
+        "note": "start the offer tally for this phase",
+        "waitS": 1,
+        "max": 3000
+      },
+      {
         "cmd": "set_speed",
         "args": {
           "speed": "ultra"
         },
-        "waitS": 300,
+        "waitS": 60,
         "note": "5 min more (wish-census-1207 was killed in a 15-min wait by an unrequested mode exit)"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.WishTraitShare",
+          "args": [
+            "read"
+          ]
+        },
+        "note": "sample",
+        "waitS": 60,
+        "max": 3000
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.WishTraitShare",
+          "args": [
+            "read"
+          ]
+        },
+        "note": "sample",
+        "waitS": 60,
+        "max": 3000
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.WishTraitShare",
+          "args": [
+            "read"
+          ]
+        },
+        "note": "sample",
+        "waitS": 60,
+        "max": 3000
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.WishTraitShare",
+          "args": [
+            "read"
+          ]
+        },
+        "note": "sample",
+        "waitS": 60,
+        "max": 3000
       },
       {
         "cmd": "leak_census",
@@ -189011,6 +189414,18 @@
         },
         "max": 600,
         "note": "docs/924 counters 5541-5559"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.WishTraitShare",
+          "args": [
+            "read"
+          ]
+        },
+        "note": "offered wishes by tie to the Sim's traits, and the offers since the phase began (docs/924 §6 Q6)",
+        "waitS": 1,
+        "max": 3000
       }
     ],
     "expect": "log only: no crash, 0 script errors; orphans_by_node names a primitive and a cause for every orphan group"
@@ -189023,6 +189438,13 @@
     "note": "live path and counters: 10 min of play with the switch off (5542 counts the gated case), then 10 min on (5541 counts the wishes raised to 1); 5543 errors must stay 0. wishretirehh rides along: off, 5548-5550 and 5552-5553 count (Q2); on, 5547 counts retired wishes; 5551 errors must stay 0. Which wishes are offered is read from the wish census, not here. NOT RUN.",
     "steps": [
       {
+        "cmd": "set_aging",
+        "args": {
+          "enabled": false
+        },
+        "note": "aging off before the clock moves: at ultra speed Baseline-BP-Spring reaches day 21, where two runs (wish-census-1207, wish-engine-1207e) ended with household Angelista -> none"
+      },
+      {
         "cmd": "patches",
         "args": {
           "wishweightscalehh": false,
@@ -189031,12 +189453,132 @@
         "waitS": 1
       },
       {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.WishTraitShare",
+          "args": [
+            "reset"
+          ]
+        },
+        "note": "start the offer tally for this phase",
+        "waitS": 1,
+        "max": 3000
+      },
+      {
         "cmd": "set_speed",
         "args": {
           "speed": "ultra"
         },
-        "waitS": 600,
+        "waitS": 60,
         "note": "switch off"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.WishTraitShare",
+          "args": [
+            "read"
+          ]
+        },
+        "note": "sample",
+        "waitS": 60,
+        "max": 3000
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.WishTraitShare",
+          "args": [
+            "read"
+          ]
+        },
+        "note": "sample",
+        "waitS": 60,
+        "max": 3000
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.WishTraitShare",
+          "args": [
+            "read"
+          ]
+        },
+        "note": "sample",
+        "waitS": 60,
+        "max": 3000
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.WishTraitShare",
+          "args": [
+            "read"
+          ]
+        },
+        "note": "sample",
+        "waitS": 60,
+        "max": 3000
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.WishTraitShare",
+          "args": [
+            "read"
+          ]
+        },
+        "note": "sample",
+        "waitS": 60,
+        "max": 3000
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.WishTraitShare",
+          "args": [
+            "read"
+          ]
+        },
+        "note": "sample",
+        "waitS": 60,
+        "max": 3000
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.WishTraitShare",
+          "args": [
+            "read"
+          ]
+        },
+        "note": "sample",
+        "waitS": 60,
+        "max": 3000
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.WishTraitShare",
+          "args": [
+            "read"
+          ]
+        },
+        "note": "sample",
+        "waitS": 60,
+        "max": 3000
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.WishTraitShare",
+          "args": [
+            "read"
+          ]
+        },
+        "note": "sample",
+        "waitS": 60,
+        "max": 3000
       },
       {
         "cmd": "leak_census",
@@ -189055,6 +189597,18 @@
         "note": "docs/924 counters 5541-5559"
       },
       {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.WishTraitShare",
+          "args": [
+            "read"
+          ]
+        },
+        "note": "offered wishes by tie to the Sim's traits, and the offers since the phase began (docs/924 §6 Q6)",
+        "waitS": 1,
+        "max": 3000
+      },
+      {
         "cmd": "patches",
         "args": {
           "wishweightscalehh": true,
@@ -189063,12 +189617,132 @@
         "waitS": 1
       },
       {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.WishTraitShare",
+          "args": [
+            "reset"
+          ]
+        },
+        "note": "start the offer tally for this phase",
+        "waitS": 1,
+        "max": 3000
+      },
+      {
         "cmd": "set_speed",
         "args": {
           "speed": "ultra"
         },
-        "waitS": 600,
+        "waitS": 60,
         "note": "switch on"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.WishTraitShare",
+          "args": [
+            "read"
+          ]
+        },
+        "note": "sample",
+        "waitS": 60,
+        "max": 3000
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.WishTraitShare",
+          "args": [
+            "read"
+          ]
+        },
+        "note": "sample",
+        "waitS": 60,
+        "max": 3000
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.WishTraitShare",
+          "args": [
+            "read"
+          ]
+        },
+        "note": "sample",
+        "waitS": 60,
+        "max": 3000
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.WishTraitShare",
+          "args": [
+            "read"
+          ]
+        },
+        "note": "sample",
+        "waitS": 60,
+        "max": 3000
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.WishTraitShare",
+          "args": [
+            "read"
+          ]
+        },
+        "note": "sample",
+        "waitS": 60,
+        "max": 3000
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.WishTraitShare",
+          "args": [
+            "read"
+          ]
+        },
+        "note": "sample",
+        "waitS": 60,
+        "max": 3000
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.WishTraitShare",
+          "args": [
+            "read"
+          ]
+        },
+        "note": "sample",
+        "waitS": 60,
+        "max": 3000
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.WishTraitShare",
+          "args": [
+            "read"
+          ]
+        },
+        "note": "sample",
+        "waitS": 60,
+        "max": 3000
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.WishTraitShare",
+          "args": [
+            "read"
+          ]
+        },
+        "note": "sample",
+        "waitS": 60,
+        "max": 3000
       },
       {
         "cmd": "leak_census",
@@ -189085,6 +189759,18 @@
         },
         "max": 600,
         "note": "docs/924 counters 5541-5559"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.WishTraitShare",
+          "args": [
+            "read"
+          ]
+        },
+        "note": "offered wishes by tie to the Sim's traits, and the offers since the phase began (docs/924 §6 Q6)",
+        "waitS": 1,
+        "max": 3000
       },
       {
         "cmd": "patches",

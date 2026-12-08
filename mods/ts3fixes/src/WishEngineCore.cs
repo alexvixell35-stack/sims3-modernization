@@ -4,6 +4,16 @@ namespace Ts3Fixes
     // tools/selftest/wishengine (node tools/selftest/wishengine/run.ts).
     public static class WishEngineCore
     {
+        // WishTraitShare: a trait tree's root primitive is named "Have <X> Trait", with " (EP<n>)" after it in a pack.
+        // shortcut: the same test as WishContentCore.IsTraitRootName (docs/923 §9, PR #1013); keep one when both are merged.
+        public static bool IsTraitRootName(string n)
+        {
+            if (n == null) return false;
+            int k = n.LastIndexOf(" (EP");
+            if (k > 0 && n.EndsWith(")")) n = n.Substring(0, k);
+            return n.Length > "Have  Trait".Length && n.StartsWith("Have ") && n.EndsWith(" Trait");
+        }
+
         // wishweightscalehh (docs/924 §5.1): ActiveDreamNode.CalculateWeight returns 1 for a node whose six weights are all 0
         // and that has no gate, but for one with a gate (a zero-check flag, a required or excluded trait) the same base 1 goes
         // through the gates and is divided by 100 with the rest: 0.01. A gate should only exclude. With the switch on, a node

@@ -195,6 +195,69 @@ Handled at the root (M7), with the content untouched:
   an in-load A/B on offered wishes. `CalculateWeight` can yield (through `RelationshipScore`), so its hook has a stub
   (swap-stack audit). Offline self-check `tools/selftest/wishengine` 10/10; repro `wishweight-check` (live path and
   counters, queue `wish-census-1207` job `bp-wishweight-1`): NOT RUN.
+  What it does for traits [modelled, `tools/wish-pick-model.ts`]: little. Of the 1,823 wishes gated by a required or
+  excluded trait, 815 only exclude one (generic wishes that some traits are kept from), so lifting the gated path to 1
+  helps generic wishes as much as trait wishes; the share of trait wishes at the large hubs goes from 12.5% to 11.3%.
+  It is a parity fix, not a trait fix. Live, 30 gated nodes with no weights were scored in ten minutes of play with the
+  switch off (counter 5542, `wish-engine-1207e`).
+- **`MinTraitsMatch` above the traits listed: left out.** 336 visible wishes (182 lifetime, 154 regular, most of them
+  10) ask for more trait matches than they list, so `TraitsScore` (matches / minimum, capped at 1) can never reach 1.
+  It is a linear factor and the same inside each tree (Opening_Book 50 of 50 nodes, the careers trees 22 of 22, EP2 12
+  of 12, Traits 11 of 11), so the draws between siblings do not change, and CAS lifetime wishes do not use it
+  (`GetTopMajorDreamMatches` counts matches). Not a bug with an effect.
+- **C8, a trait root whose primitive has no trigger: 4.** "Have Daredevil Trait" and World Adventures' Adventurous,
+  Disciplined and Photographer's Eye: a Sim who gains the trait after its wish setup never gets the tree. Built as
+  docs/923 §9 `wishtraitroothh`.
+- **C9, a visible wish under a trait root that excludes that trait or requires another: 19, in 6 groups.** The Nurturing
+  tree's 3 wishes all require Perceptive: built as docs/923 §10 `wishnurturinghh`. Left out (docs/923 "Checked and left
+  out"): 8 Diva purchases that also require Snob, 4 Aggressive-horse wishes that require MeanPet and 1 Hates the
+  Outdoors + Workaholic wish (two-trait wishes EA writes on purpose), 3 dead copies in pet trees (never shown).
+  Trait names in the trees and in the root names differ in spelling (`ComputerWhiz` / "Computer Wiz", `MeanSpirited` /
+  "Mean", the "Cluless" typo), so the tool matches them loosely (`sameTrait`).
+
+### 5.2 Trait reactivity: where it is decided
+
+`tools/wish-pick-model.ts` replays EA's pick offline from the trees: `CalculateWeight`, `TraitsScore`,
+`CalculateAdvertisement` and the weighted draw among a completed node's children, for a Sim with given traits. Other
+scores are set to 0.5 and the zero checks pass, so its numbers are shares, not rates [modelled].
+
+- Where a wish for trait T can be offered (a parent with a T-wish among its children), it wins the draw 69-88% of the
+  time (mean 79%). The formula already favours trait wishes where they compete.
+- At the 80 hubs with 8 or more visible children, trait wishes get about 12% of the draws, and of all draws a given trait
+  gets 1-3%. Occult hidden traits do better (88-97% where offered), since their trees hold few generic wishes.
+- Trait wishes sit mostly under the trait trees' roots, behind hubs that roll rarely [verified, `ScoreChildren`]: a
+  completed node rolls its own `NextDreamSelectionProbability` once; only on success do its visible children get a
+  weight (and only when it completed by its event, not by a debug or setup completion), while hidden children with
+  children are made either way. "Wakeup after at least 5 hours" holds 42 trait wishes and rolls 5%; the Traits.xml hubs
+  roll 15-25%. Under the 99 trait roots there are 498 hubs (nodes with visible children): completed by waking up 65
+  (165 wishes), by the manager's sync event 86 (111), by timers 76 (86), by coming home from work 17 (63), then a long
+  tail of events. A Daredevil Sim's daily wake-up offers its 7-wish hub on 15% of mornings.
+- Reactions repeat: of the 498 hubs, 169 (188 wishes) neither repeat nor sit under a repeating node, and they are
+  milestones (money and skill levels, relationship steps, books read, timers, leaving a job). Neat's "See trash pile"
+  and the like are re-made each time their repeating parent completes ("Start having dirtiness score", every 3 h).
+- Trait exclusions are consistent across copies [measured, offline]: of 1,428 wishes that appear in two or more places
+  (same primitive and subject, root listeners and the lifetime-wish feeders left out), 27 (wish, trait) pairs have
+  three or more copies, at least 75% of them, that exclude a trait while one open copy lets it in. Most open copies
+  sit where the context explains them: the daycare job (DislikesChildren), the midlife crisis (Frugal), the magic
+  8-ball (the player asked), tomb exploration, a newborn pet, teen mood swings. The few that read as omissions are
+  taste for a wish mod: Meet the Social Groups (Loner), Career and Skill Opener's "Join Professional Sports"
+  (CouchPotato), Academics' "Enroll in University" (CouchPotato, Coward, Loser), "Hire a babysitter" (Frugal). So
+  missing exclusions do not explain the weird offers; tree reach and hub chances do.
+- A third of the traits have no tree [measured, offline]: 36 of the 102 adult CAS personality traits have no "Have <X>
+  Trait" root (among them Ambitious, Flirty, Family-Oriented, Hot-Headed, Dramatic, Childish, Night Owl, Brooding). They
+  reach wishes only through trait lists on wishes in other trees: a required or excluded trait (a gate), or a plain
+  entry that raises the wish's `TraitsWeight` score for Sims with the trait. Most have dozens of plain entries
+  (Ambitious 181, Childish 82, Flirty 70). Nine touch two wishes or fewer outside the lifetime-wish feeders, so for
+  their Sims the trait changes almost nothing that is offered: Light Sleeper, Night Owl, Supernatural Fan, Brooding,
+  Loves the Heat, Unlucky (two exclusions), No Sense of Humor (one), Heavy Sleeper (two). Never Nude has eight
+  exclusions and nothing else. Filling these is new content (a tree per trait), a wish mod's job, not an EA fix.
+- Following affinity (wishes of one primitive across trees, 773 linked) and weighting them 4x moves a trait's share of
+  the hub draws from 10.9% to 11.5%.
+
+So the trees decide how often a Sim's traits show, through which nodes a Sim reaches and how often their hubs roll; the
+weight formula does not. The EA bugs that cut trait trees off are fixed as switches (docs/923 §9, §10). Raising the
+rate beyond EA's (a trait rule in M3's slate pick, other hub odds) is taste: it belongs to wish mods, through M3's rule
+seam (§3).
 
 ## 6. Measure first
 
@@ -210,6 +273,8 @@ Handled at the root (M7), with the content untouched:
   Census keys `start <function>` (queued with step 0).
 - **Q5:** per Sim, active nodes per (event, check) group, to size §5 item 2. Census keys `evcheck groups`,
   `evcheck nodes in groups of 2+` and `evcheck largest <event>|<check>` (queued with step 0).
+- **Q6:** how many offered wishes tie to the Sim's traits, live: `Fixes.WishTraitShare` (tree / gate / plain), read at
+  each census. The baseline any trait rule (§5.2) is measured against.
 
 ## Status
 
@@ -245,3 +310,14 @@ Handled at the root (M7), with the content untouched:
   type with an `object` stand-in. The t0 censuses (taken at load) stand; every later count and the wish A/Bs of
   `wish-census-1207` and `wish-engine-1207c` are void and rerun on build `wish-engine-1207e`. M6 has a new pattern, C7:
   a liking weight or zero check with no relationship types (docs/923 §1), counted as `liking_no_types`: NOT RUN.
+- 2026-12-08 (night): M6 has two trait patterns, C8 (trait root without a trigger) and C9 (a wish that contradicts its
+  trait root), and `Node` keeps each node's traits; self-check ok. Run on EA's trees offline: C8 4, C9 19 (§5.1).
+  `tools/wish-pick-model.ts` added (self-check ok) and §5.2 written: trait reactivity is decided by the trees, not by
+  the weight formula. `wish-engine-1207e` (both A/Bs and the census) is running.
+- 2026-12-08 (night): `wish-engine-1207e`'s A/B (`bp-wishpick-3`) was killed in its on phase by household Angelista ->
+  none at sim day 21, the end of the save's household after five ultra-speed days; `wish-census-1207` ended the same way
+  [inferred: an old-age death; the census job of 1207e passed day 22 with the household alive, so it is not a fixed
+  date]. `wishweight-check` and `wish-census` now turn aging off first. Trait reactivity live (Q6):
+  `Fixes.WishTraitShare` sorts each Sim's offered wishes into "tree" (under a trait root), "gate" (requires a trait
+  the Sim has) and "plain"; both repros read it after each counters step. Rerun as queue `wish-engine-1208a` (build
+  `wish-engine-1208a`, the 1207e switches plus that read): NOT RUN.

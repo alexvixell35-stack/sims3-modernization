@@ -37,6 +37,10 @@ static class WishEngineTest
         Check(WishEngineCore.LeftPanel(true, true, true, false, false, 0, false) == WishEngineCore.NotLeft, "still offered: not touched");
         Check(WishEngineCore.LeftPanel(false, false, true, false, false, 0, false) == WishEngineCore.NotLeft, "hidden node: not a wish");
 
+        // WishTraitShare
+        Check(WishEngineCore.IsTraitRootName("Have Nurturing Trait") && WishEngineCore.IsTraitRootName("Have Disciplined Trait (EP1)"), "trait root names");
+        Check(!WishEngineCore.IsTraitRootName("Have Trait") && !WishEngineCore.IsTraitRootName("Have no job") && !WishEngineCore.IsTraitRootName(null), "not trait roots");
+
         Console.WriteLine("wishengine selftest: " + (sRun - sFail) + "/" + sRun + " passed");
         return sFail == 0 ? 0 : 1;
     }

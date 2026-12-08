@@ -12,7 +12,8 @@ import { join } from 'node:path';
 import { readIndex, refpack } from './extract-assemblies.ts';
 
 const TYPE_DMTR = 0x0604abda, TYPE_XML = 0x0333406c, TIMER = '245410120';
-export type Node = { tree: string; id: string; parent: string; prim: string; root: boolean; f: Record<string, string>; req: number };
+export type Trait = { name: string; req: boolean; exc: boolean };
+export type Node = { tree: string; id: string; parent: string; prim: string; root: boolean; f: Record<string, string>; req: number; traits: Trait[] };
 export type Prim = Record<string, string>;
 export type Tree = { key: string; name: string; nodes: Node[] };
 
@@ -32,9 +33,10 @@ export function parseTree(key: string, xml: string, defs: Record<string, string>
     const f: Record<string, string> = { ...defs };
     for (const m of b.matchAll(/<([A-Za-z]+)>([^<]*)<\/\1>/g)) f[m[1]] = m[2].trim();
     for (const t of ['MoodFlavors', 'AgeGroups', 'Careers', 'Skills', 'Relationships']) f[t] = (tagList(b, t).match(/<[A-Za-z]+>[^<]*<\/[A-Za-z]+>/g) ?? []).map((x) => x.replace(/<[^>]+>/g, '').trim()).join(' ');
-    const req = [...tagList(b, 'Traits').matchAll(/<SelectedTrait>([\s\S]*?)<\/SelectedTrait>/g)].filter((m) => tag(m[1], 'Required') === 'true' || tag(m[1], 'Excluded') === 'true').length;
+    const traits = [...tagList(b, 'Traits').matchAll(/<SelectedTrait>([\s\S]*?)<\/SelectedTrait>/g)].map((m) => ({ name: tag(m[1], 'Trait') ?? '', req: tag(m[1], 'Required') === 'true', exc: tag(m[1], 'Excluded') === 'true' }));
+    const req = traits.filter((t) => t.req || t.exc).length;
     const id = f.Id ?? '', parent = f.ParentId ?? '';
-    nodes.push({ tree: key, id, parent, prim: f.PrototypeId ?? '', root: f.IsRoot === 'true', f, req });
+    nodes.push({ tree: key, id, parent, prim: f.PrototypeId ?? '', root: f.IsRoot === 'true', f, req, traits });
   }
   const rest = xml.replace(/<InstanceNode[\s\S]*?<\/InstanceNode>/g, '');
   return { key, name: tag(rest, 'Name') ?? key, nodes };
@@ -60,6 +62,17 @@ export function fixedWeight(n: Node): number | undefined {
 const visible = (n: Node) => n.f.DreamVisible !== 'false' && n.prim !== TIMER;
 // a liking weight or the zero-relationship check, and no <Relationships> type: EA's RelationshipScore returns 0 (docs/923 §1)
 export const likingNoTypes = (n: Node) => (Number(n.f.RelationshipWeight ?? 0) > 0 || n.f.RelationshipZeroCheck === 'true') && !n.f.Relationships;
+const TRAIT_ROOT = /^Have (.+) Trait(?: \(EP\d+\))?$/;
+// a trait as the root's primitive name and the trait list spell it: "Hates the Outdoors" / HatesOutdoors, "Loves the
+// Outdoors" / LovesTheOutdoors, "Mean" / MeanSpirited, "Computer Wiz" / ComputerWhiz, "Cluless Pet" / CluelessPet
+export const traitKey = (s: string) => s.replace(/([a-z])([A-Z])/g, '$1 $2').toLowerCase().replace(/\bthe\b/g, '').replace(/[^a-z]/g, '');
+export function sameTrait(a: string, b: string): boolean {
+  if (a.startsWith(b) || b.startsWith(a)) return true;
+  if (Math.abs(a.length - b.length) > 1) return false;
+  let i = 0;
+  while (i < a.length && a[i] === b[i]) i++;
+  return a.slice(i + 1) === b.slice(i + 1) || a.slice(i + 1) === b.slice(i) || a.slice(i) === b.slice(i + 1);  // one letter off
+}
 const NEG_MOODS = new Set(['Sad', 'Tense', 'Uncomfortable', 'Angry', 'Depressed', 'Stressed', 'Miserable', 'Furious']);
 
 export type Report = { counts: Record<string, unknown>; candidates: Record<string, string[]> };
@@ -119,6 +132,25 @@ export function audit(trees: Tree[], prims: Map<string, Prim>, code?: { sent: (e
     if (likingNoTypes(n)) add('C7 liking weight or zero check with no relationship types (EA scores the liking 0: docs/923 §1)', `${name(n)} (weight ${n.f.RelationshipWeight ?? 0}, zero check ${n.f.RelationshipZeroCheck ?? 'false'})`);
   }
   counts.liking_no_types = `${vis.filter(likingNoTypes).length} visible, ${all.filter(likingNoTypes).length} all`;
+  // C8, C9: a trait's wishes hang under a hidden "Have <X> Trait" node; its primitive's trigger (kTraitGained) opens the
+  // subtree for a Sim who gains the trait after its wish setup (docs/923 §9), and the root already requires the trait
+  let traitRoots = 0;
+  for (const r of all) {
+    const p = prims.get(r.prim), m = (p?.Name ?? '').match(TRAIT_ROOT);
+    if (!m) continue;
+    traitRoots++;
+    if (!p!.TriggerEvent || p!.TriggerEvent === 'kEventNone') add('C8 trait root whose primitive has no trigger (a Sim who gains the trait later never gets its wishes: docs/923 §9)', name(r));
+    const own = traitKey(m[1]), seen = new Set<string>(), stack = childrenOf(r).slice();
+    while (stack.length) {
+      const n = stack.pop()!;
+      if (seen.has(n.id)) continue;
+      seen.add(n.id); stack.push(...childrenOf(n));
+      if (!visible(n)) continue;
+      const exc = n.traits.some((t) => t.exc && sameTrait(traitKey(t.name), own)), other = n.traits.filter((t) => t.req && !sameTrait(traitKey(t.name), own)).map((t) => t.name);
+      if (exc || other.length) add('C9 visible wish under a trait root that excludes that trait or requires another (never, or only for a two-trait Sim: docs/923 §10)', `${name(n)} under "${p!.Name}": ${exc ? 'excludes it' : ''}${exc && other.length ? ', ' : ''}${other.length ? 'requires ' + other.join(' + ') : ''}`);
+    }
+  }
+  counts.trait_roots = traitRoots;
   if (code) {
     const seen = new Set<string>();
     for (const n of vis) {
@@ -211,6 +243,20 @@ function selfCheck() {
   assert.equal(r.counts.visible_wishes, 4); assert.equal(r.counts.visible_nodes_prim_in_2plus_trees, 0);
   const lt = parseTree('L', `<DreamTree>${node(1, 1, 10, '<RelationshipWeight>5</RelationshipWeight>')}${node(2, 1, 10, '<RelationshipZeroCheck>true</RelationshipZeroCheck><Relationships><LongTermRelationshipTypes>Friend</LongTermRelationshipTypes></Relationships>')}${node(3, 1, 10, '<RelationshipZeroCheck>true</RelationshipZeroCheck>')}</DreamTree>`, defs);
   assert.deepEqual(lt.nodes.map(likingNoTypes), [true, false, true]); assert.ok(!likingNoTypes(t.nodes[1]));
+  // C8 / C9: a trait root with no trigger; under it one wish requires another trait, one excludes the root's, one is fine
+  const tp = parsePrims('<DreamsAndPromisesNodes><Primitives><Name>Have Hates the Outdoors Trait</Name><Id>20</Id></Primitives><Primitives><Name>Have Evil Trait</Name><Id>21</Id><TriggerEvent>kTraitGained</TriggerEvent></Primitives>' +
+    '<Primitives><Name>W</Name><Id>10</Id><IsEverVisible>True</IsEverVisible></Primitives></DreamsAndPromisesNodes>');
+  const sel = (t: string, k: string) => `<SelectedTrait><Trait>${t}</Trait><${k}>true</${k}></SelectedTrait>`;
+  const tt = parseTree('R', `<DreamTree>${node(1, 1, 20, '<IsRoot>true</IsRoot><DreamVisible>false</DreamVisible>')}${node(2, 1, 10, `<Traits>${sel('Perceptive', 'Required')}</Traits>`)}` +
+    `${node(3, 1, 10, `<Traits>${sel('HatesOutdoors', 'Excluded')}</Traits>`)}${node(4, 1, 10, `<Traits>${sel('HatesOutdoors', 'Required')}</Traits>`)}${node(5, 1, 21, '<DreamVisible>false</DreamVisible>')}${node(6, 5, 10)}</DreamTree>`, defs);
+  assert.deepEqual(tt.nodes[1].traits, [{ name: 'Perceptive', req: true, exc: false }]);
+  const tr = audit([tt], tp);
+  const c8 = Object.keys(tr.candidates).find((k) => k.startsWith('C8'))!, c9 = Object.keys(tr.candidates).find((k) => k.startsWith('C9'))!;
+  assert.equal(tr.candidates[c8].length, 1); assert.match(tr.candidates[c8][0], /Have Hates the Outdoors Trait/);
+  assert.deepEqual(tr.candidates[c9].map((s) => s.replace(/.*: /, '')), ['excludes it', 'requires Perceptive']);
+  assert.equal(tr.counts.trait_roots, 2);
+  assert.ok(sameTrait(traitKey('Mean'), traitKey('MeanSpirited')) && sameTrait(traitKey('Computer Wiz'), traitKey('ComputerWhiz')) && sameTrait(traitKey('Cluless Pet'), traitKey('CluelessPet')));
+  assert.ok(sameTrait(traitKey('Loves the Outdoors'), traitKey('LovesTheOutdoors')) && !sameTrait(traitKey('Nurturing'), traitKey('Perceptive')) && !sameTrait(traitKey('Diva'), traitKey('Snob')));
   console.log('wish-tree-audit self-check: ok');
 }
 
