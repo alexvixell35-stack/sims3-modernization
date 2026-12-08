@@ -333,3 +333,11 @@ seam (§3).
   is not traced. Repros on this save that run more than about 5 game days now top up Hunger in every phase. Tally of
   `bp-wishpick-5` (alarm, 10 sim-minutes): off phase tree 2, gate 0, plain 69 (tied 2%); on phase (`wishweightscalehh`,
   `wishretirehh`) tree 0, gate 0, plain 14, cut short by the deaths [measured, 2 Sims]. Rerun: NOT RUN.
+- 2026-12-08 04:58: `wish-engine-1208c` (`bp-wishpick-6`, Baseline-BP-Spring, aging off, Hunger topped up, 10 min of
+  ultra speed per phase) PASS, household alive, 0 script errors [measured]. Off phase (both switches off): 50 new offers,
+  tree 0, gate 0; 24 gated nodes with no weights scored (5542), 36 wishes left the offered list unpromised and would
+  have been retired (5548), 18 unseen completions (5552, 11 rolling children). On phase (`wishweightscalehh`,
+  `wishretirehh`): 29 new offers, tree 3 (10%); 23 nodes given weight 1 (5541), 21 wishes retired (5547), errors 0
+  (5543, 5551). Panel (active Sim): 26 wishes shown for the first time, 1 left the list unseen (5554). Both switches'
+  live paths work. The on phase made fewer new offers (29 against 50); another run on this save showed the same drop in
+  their second phase, so it is not yet read as an effect of the switches [inferred: needs the reverse order].
