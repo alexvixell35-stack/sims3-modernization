@@ -443,6 +443,24 @@ clock, and the factor ((total - elapsed) / total) falls below 0 once the parent 
 (`WishEngineCore.FixedLifeFactor`); 5580 counts the scorings that differ, with the switch off too. Repro
 `wishlifetime-check`.
 
+### 5.11 A repeatable node keeps its count (`wishrepeatcounthh`)
+
+A counting node adds to `ActiveDreamNode.InternalCount` in its feedback function and completes at `$n`
+(`CountFeedbackFunction`, `CollectNGemsFeedbackFunction`, the tips and money functions: 89 of EA's feedback functions
+write the count). When a repeatable node completes, `DreamsAndPromisesManager`'s update calls its `Reset` (at once, or
+when it wakes from sleep), and `Reset` clears the promise, the debug flags, the repeat timer and the subject but not
+`InternalCount` [verified, decompiled; simler90's core has the same code]. So once such a node has counted to `$n`, every
+later event completes it again. In EA's data six repeatable counting nodes exist, all hidden hubs [measured, offline]:
+"Collect $n Gems" (Gatherer, $n 15, no wait between repeats; Alchemy and the gem machine, $n 1), "Collect $n Dew" ($n 3),
+"Earn $n in tips with your Laser Harp" ($n 5000), "Earn $n simoleons" (ServoBot trait chips, $n 100) and the dive well.
+After the first round each fires its child wish on every gem, tip or payment instead of every `$n`. EA's own "in a row"
+and "in a day" functions zero the count themselves when their streak breaks; nothing does after a repeat.
+`wishrepeatcounthh` (default off, household) sets the count to 0 after EA's `Reset`; every `Reset` call follows a
+completion, so no progress toward an unfinished `$n` is lost. EA's two money wishes (2004388412, 3609988628) keep their
+count: it is a target set when the node is made. 5586 counts the counts zeroed, 5587 the counts kept with the switch off.
+Repro `wishrepeatcount-check` (EA's generic counting wish, made with `DebugCreateOneOffDream`, run through
+`RunFeedbackFunction`: three events, EA's `Reset`, one event).
+
 ## 6. Measure first
 
 - **Q1:** what the 654 orphans are (step 0, queued).
@@ -638,3 +656,7 @@ clock, and the factor ((total - elapsed) / total) falls below 0 once the parent 
   switch of this file on together (`wishweightscalehh`, `wishretirehh`, `wishtraitgatehh`, `wishstalebranchhh`,
   `wishlifetimehh`, `wishunseencopyhh`, `wishtraitexcludehh`, `wishpanelfillhh`) for 30 min of ultra speed on
   Baseline-BP-Spring: errors 0 (5543, 5551), script errors within the limit.
+- 2026-12-08 22:06: §5.11 `wishrepeatcounthh` built (default off; build checks, swap-stack row, self-check 78/78).
+  `wish-repeatcount-1208` (build `wish-engine-1208r2`, repro `wishrepeatcount-check`) PASS in 1.7 min [measured]: EA's
+  counting wish made for 3 completes on events 1-3 (False, False, True) both ways; after EA's `Reset` the count is 3 off
+  and one event completes it again (count 4, BROKEN), 0 on and one event does not (count 1, FIXED); off again BROKEN.

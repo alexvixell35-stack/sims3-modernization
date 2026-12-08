@@ -8,7 +8,7 @@ using Sims3.SimIFace;
 
 namespace Ts3Fixes
 {
-    // Wish engine fixes (docs/924), each default off. Rules: WishEngineCore.cs. Counters 5541-5543, 5547-5559, 5580-5585.
+    // Wish engine fixes (docs/924), each default off. Rules: WishEngineCore.cs. Counters 5541-5543, 5547-5559, 5580-5588.
     //   wishweightscalehh ActiveDreamNode.CalculateWeight: a wish with no weights and a gate (zero-check flag, required or
     //                     excluded trait) that the Sim passes gets weight 1, as one with no weights and no gate already does.
     //                     EA gives it 0.01, 100 times less likely than a plain sibling (docs/924 §5.1: 3,319 of EA's 8,386
@@ -50,6 +50,9 @@ namespace Ts3Fixes
     //                     while offered wishes wait. With the switch on, the active Sim's panel is refilled after any
     //                     manager Update (full or partial, the hook wraps both) that ends so. Household rule: hh. Shares
     //                     the WlMgr Update hook; read with WishEngineCounters.
+    //   wishrepeatcounthh docs/924 §5.11. A repeatable node's count (InternalCount) starts again at 0 when EA resets it
+    //                     after a completion; EA kept it, so a counting hub fired on every later event. 5586-5588.
+    //                     Household rule: hh.
     //   wishtraitgatehh   docs/924 §5.4. DreamNodeInstance.TraitsScore counts only plain trait entries as matches, so a wish
     //                     whose list is only "requires X" or "excludes Y" (MinTraitsMatch above 0) scores 0 for every Sim
     //                     who passes it: with TraitsZeroCheck it is never offered, and a TraitsWeight is never earned (58
@@ -68,6 +71,65 @@ namespace Ts3Fixes
                 typeof(WeAdvHook), "AdvHook", "AdvOrig");  // wishlifetimehh, docs/924 §5.10
             Patch(typeof(DreamsAndPromisesManager), "IsNodeAlreadyActive", new Type[] { typeof(ActiveNodeBase) },
                 typeof(WeActiveHook), "ActiveHook", "ActiveOrig");  // wishunseencopyhh, wishstalebranchhh, wishretirehh (docs/924 §5.6, §5.9, M2)
+            Patch(typeof(ActiveDreamNode), "Reset", new Type[] { typeof(bool) }, typeof(WeResetHook), "ResetHook", "ResetOrig");  // wishrepeatcounthh, docs/924 §5.11
+        }
+
+        // wishrepeatcounthh (docs/924 §5.11): EA's ActiveDreamNode.Reset clears the promise, the debug flags, the repeat timer
+        // and the subject, but keeps InternalCount, so a repeatable counting node ("Collect $n Gems", "Earn $n simoleons")
+        // completes again on every later event once it has counted to $n. Reset runs only after a completion (the repeat in
+        // DreamsAndPromisesManager's update, and the wake of a sleeping node), so the count starts again at 0. EA's two money
+        // wishes (2004388412, 3609988628) keep theirs: it is a target set when the node is made. 5586 counts zeroed (switch
+        // on), 5587 counts kept with the switch off (EA), 5588 errors.
+        public class WeResetHook
+        {
+            public void ResetHook(bool resetListener)
+            {
+                ResetOrig(resetListener);
+                object self = this;
+                ActiveDreamNode n = self as ActiveDreamNode;
+                if (n == null || n.InternalCount == 0f) return;
+                try
+                {
+                    uint prim = n.NodeInstance == null ? 0u : n.NodeInstance.PrimitiveId;
+                    if (prim == 2004388412u || prim == 3609988628u) return;
+                    if (!ShortcutOn("wishrepeatcounthh")) { PatchCounters()[5587]++; return; }
+                    n.InternalCount = 0f;
+                    PatchCounters()[5586]++;
+                }
+                catch (ResetException) { throw; }
+                catch (Exception) { PatchCounters()[5588]++; }
+            }
+            public void ResetOrig(bool resetListener) { }  // receives ActiveDreamNode.Reset(bool)
+        }
+
+        // WishRepeatCountCheck: EA's generic counting wish ("Inventing - Detonate $n objects", primitive 153251678,
+        // CountFeedbackFunction) made for 3 with EA's DebugCreateOneOffDream (not listening). Events go through EA's
+        // DreamsAndPromisesManager.RunFeedbackFunction: three complete it; then EA's Reset(false), as after a repeatable
+        // completion; then one more. Off: that one event completes it again (count 4 of 3, BROKEN). On: it does not (count
+        // 1 of 3, FIXED). Control: the first round completes on the third event and not before.
+        public static object WishRepeatCountCheck(string what)
+        {
+            string counters = B582Counters("wishrepeatcounthh", 5586, new[] { "counts zeroed at a reset", "counts kept at a reset (switch off)", "errors" }, "");
+            if (what == "result") return counters;
+            if (what != "run") return "wishrepeatcounthh <run|result>";
+            bool on = ShortcutOn("wishrepeatcounthh");
+            Sims3.Gameplay.Actors.Sim s = Sims3.Gameplay.Core.PlumbBob.SelectedActor;
+            ActiveDreamNode n = s == null || s.DreamsAndPromisesManager == null ? null : s.DreamsAndPromisesManager.DebugCreateOneOffDream(153251678u, 3, 0f,
+                ActiveNodeBase.NodeSubject.Create(), default(SocialNodeInstance.SocialAction));
+            if (n == null) return B582Line("wishrepeatcounthh", on, "repeat count", false, "no wish node", false, "DebugCreateOneOffDream(153251678)", counters);
+            string first = "";
+            bool ctl = true;
+            for (int k = 1; k <= 3; k++)
+            {
+                bool c = DreamsAndPromisesManager.RunFeedbackFunction(n, new Event(EventTypeId.kDetonatedObject, s, null), true);
+                first += (k == 1 ? "" : ", ") + c;
+                if (c != (k == 3)) ctl = false;
+            }
+            n.Reset(false);
+            float after = n.InternalCount;
+            bool again = DreamsAndPromisesManager.RunFeedbackFunction(n, new Event(EventTypeId.kDetonatedObject, s, null), true);
+            return B582Line("wishrepeatcounthh", on, "one event after the reset (count after reset " + after + ", completes again " + again
+                + ", count " + n.InternalCount + ")", !again && after == 0f, "first round completes on events 1-3: " + first, ctl, "", counters);
         }
 
         // docs/924's counters on one line, for repros (reflect_call Ts3Fixes.Fixes.WishEngineCounters): a repro step log keeps
@@ -77,7 +139,7 @@ namespace Ts3Fixes
         {
             int[] c = PatchCounters();
             System.Text.StringBuilder b = new System.Text.StringBuilder("wishengine");
-            for (int i = 5541; i <= 5585; i++)
+            for (int i = 5541; i <= 5588; i++)
                 if ((i < 5544 || i > 5546) && (i < 5560 || i > 5579)) b.Append(' ').Append(i).Append('=').Append(c != null && c.Length > i ? c[i] : -1);
             b.Append("; new offers (human Sims) by parent: promised ").Append(sWeOrigin[0]).Append(", on the list ").Append(sWeOrigin[1])
                 .Append(", unseen leftover ").Append(sWeOrigin[2]).Append(", hidden node ").Append(sWeOrigin[3]).Append(", none in this Update ").Append(sWeOrigin[4]);

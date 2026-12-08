@@ -192485,5 +192485,91 @@
         "max": 4000
       }
     ]
+  },
+  {
+    "id": "wishrepeatcount-check",
+    "bug": "docs/924 §5.11: EA's ActiveDreamNode.Reset keeps InternalCount, so a repeatable counting wish node completes again on every event after its first $n",
+    "fix": "ts3fixes WishEngine.cs wishrepeatcounthh (default off): the count starts again at 0 at the reset",
+    "save": "Baseline-BP-Spring",
+    "expect": "WishRepeatCountCheck off BROKEN (completes again on one event), on FIXED, off again BROKEN; no script errors",
+    "steps": [
+      {
+        "cmd": "set_aging",
+        "args": {
+          "enabled": false
+        },
+        "note": "aging off"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "wishrepeatcounthh": false
+        },
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.WishRepeatCountCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "mustMatch": "wishrepeatcounthh check \\(switch off\\).*verdict: BROKEN",
+        "note": "off: one event after EA's reset completes the wish again (EA keeps the count)",
+        "waitS": 2,
+        "max": 3000
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "wishrepeatcounthh": true
+        },
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.WishRepeatCountCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "mustMatch": "wishrepeatcounthh check \\(switch on\\).*verdict: FIXED",
+        "note": "on: one event after the reset does not complete the wish",
+        "waitS": 2,
+        "max": 3000
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "wishrepeatcounthh": false
+        },
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.WishRepeatCountCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "mustMatch": "wishrepeatcounthh check \\(switch off\\).*verdict: BROKEN",
+        "note": "off: one event after EA's reset completes the wish again (EA keeps the count)",
+        "waitS": 2,
+        "max": 3000
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.WishEngineCounters",
+          "args": []
+        },
+        "note": "counters",
+        "waitS": 1,
+        "max": 4000
+      }
+    ]
   }
 ]
