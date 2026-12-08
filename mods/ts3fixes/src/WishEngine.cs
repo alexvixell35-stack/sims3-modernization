@@ -41,6 +41,10 @@ namespace Ts3Fixes
                 if (i < 5544 || i > 5546) b.Append(' ').Append(i).Append('=').Append(c != null && c.Length > i ? c[i] : -1);
             b.Append("; new offers (human Sims) by parent: promised ").Append(sWeOrigin[0]).Append(", on the list ").Append(sWeOrigin[1])
                 .Append(", unseen leftover ").Append(sWeOrigin[2]).Append(", hidden node ").Append(sWeOrigin[3]).Append(", none in this Update ").Append(sWeOrigin[4]);
+            List<KeyValuePair<string, int>> hubs = new List<KeyValuePair<string, int>>(sWeOriginHub);
+            hubs.Sort(delegate (KeyValuePair<string, int> x, KeyValuePair<string, int> y) { return y.Value.CompareTo(x.Value); });
+            if (hubs.Count > 0) b.Append("; hidden parents (trigger):");
+            for (int i = 0; i < hubs.Count && i < 15; i++) b.Append(' ').Append(hubs[i].Key).Append(" x").Append(hubs[i].Value).Append(';');
             return b.ToString();
         }
 
@@ -170,7 +174,10 @@ namespace Ts3Fixes
                 {
                     if (n == null || n.NodeInstance == null) continue;
                     int k = n.IsPromised ? 0 : (offered != null && offered.Contains(n)) ? 1 : n.IsVisible ? 2 : 3;
-                    wb.Parents[WeNodeKey(n.NodeInstance.OwnerTreeId, n.NodeInstance.NodeId)] = k;
+                    string pk = WeNodeKey(n.NodeInstance.OwnerTreeId, n.NodeInstance.NodeId);
+                    wb.Parents[pk] = k;
+                    wb.Names[pk] = (n.NodeInstance.Primitive != null ? n.NodeInstance.Primitive.Name : n.NodeInstance.PrimitiveId.ToString())
+                        + " (" + (n.NodeInstance.Primitive != null ? n.NodeInstance.Primitive.TriggerEvent.ToString() : "?") + ")";
                 }
                 return wb;
             }
@@ -193,7 +200,9 @@ namespace Ts3Fixes
         {
             public List<ActiveDreamNode> Offered;
             public readonly Dictionary<string, int> Parents = new Dictionary<string, int>();
+            public readonly Dictionary<string, string> Names = new Dictionary<string, string>();  // parent key -> "tree: parent"
         }
+        static readonly Dictionary<string, int> sWeOriginHub = new Dictionary<string, int>();  // new offers by parent node
         static string WeNodeKey(ulong tree, uint node) { return tree.ToString() + ":" + node.ToString(); }
 
         // after EA's Update: each wish that left the offered list is sorted by WishEngineCore.LeftPanel.
@@ -216,8 +225,11 @@ namespace Ts3Fixes
                 {
                     if (n == null || n.NodeInstance == null || was.Contains(n)) continue;
                     int k;
-                    if (!wb.Parents.TryGetValue(WeNodeKey(n.NodeInstance.OwnerTreeId, n.NodeInstance.ParentInstanceId), out k)) k = 4;
+                    string pk = WeNodeKey(n.NodeInstance.OwnerTreeId, n.NodeInstance.ParentInstanceId);
+                    if (!wb.Parents.TryGetValue(pk, out k)) k = 4;
                     sWeOrigin[k]++;
+                    string hn;
+                    if (k == 3 && wb.Names.TryGetValue(pk, out hn) && sWeOriginHub.Count < 2048) { int c0; sWeOriginHub.TryGetValue(hn, out c0); sWeOriginHub[hn] = c0 + 1; }
                 }
                 foreach (ActiveDreamNode n in offered)
                 {
