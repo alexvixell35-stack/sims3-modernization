@@ -411,51 +411,10 @@ namespace Ts3Fixes
             }
         }
 
-        // ---- wishgatedweighthh [5560-5562]: 5560 weights raised to 1 (switch on), 5561 the same case with the switch off (EA's
-        // 0.01 kept), 5562 errors (EA's weight kept). ActiveDreamNode.CalculateWeight gives a wish with all six weights 0 the
-        // weight 1, but when the wish has a required or excluded trait or a zero check it runs those tests and returns that 1
-        // divided by 100, the scale of a weighted sum. The pick draws among a completed wish's children by these weights, so such
-        // a wish comes up 1/100 as often as a plain weightless sibling (docs/923 §9). Household-visible.
-        static void ApplyWishGatedWeight()
-        {
-            Patch(typeof(ActiveDreamNode), "CalculateWeight", new Type[] { typeof(ActiveNodeBase), typeof(ActiveDreamNode.WeightData).MakeByRefType() },
-                typeof(WcGatedHook), "WeightHook", "WeightOrig");
-        }
-
-        static float WcWeightSum(DreamNodeInstance n)
-        {
-            return n.SkillsWeight + n.AgeWeight + n.CareersWeight + n.TraitsWeight + n.MoodWeight + n.RelationshipWeight;
-        }
-
-        public class WcGatedHook
-        {
-            public float WeightHook(ActiveNodeBase parentNode, out ActiveDreamNode.WeightData weightData)
-            {
-                float w = WeightOrig(parentNode, out weightData);
-                try
-                {
-                    DreamNodeInstance n = ((ActiveDreamNode)(object)this).NodeInstance;
-                    if (n == null) return w;
-                    float g = WishContentCore.GatedWeight(true, WcWeightSum(n), w);
-                    if (g == w) return w;
-                    bool on = ShortcutOn("wishgatedweighthh");
-                    PatchCounters()[on ? 5560 : 5561]++;
-                    return on ? g : w;
-                }
-                catch (ResetException) { throw; }
-                catch (Exception) { PatchCounters()[5562]++; return w; }
-            }
-            public float WeightOrig(ActiveNodeBase parentNode, out ActiveDreamNode.WeightData weightData)  // receives ActiveDreamNode.CalculateWeight
-            {
-                weightData = default(ActiveDreamNode.WeightData);
-                return 0f;
-            }
-        }
-
-        // WishContentLiveCheck: every switch's live path (hooks swapped in, reflection handles usable) and the counters 5520-5540, 5544-5546, 5560-5562.
+        // WishContentLiveCheck: every switch's live path (hooks swapped in, reflection handles usable) and the counters 5520-5540, 5544-5546.
         public static object WishContentLiveCheck(string what)
         {
-            string[] names = { "wishlikingempty", "wishfortunebranch", "wishfightwinner", "wishcaninelittle", "wishfashionadvice", "wishgolfrange", "wishlifetimeload", "wishmealsubject", "wishgatedweighthh" };
+            string[] names = { "wishlikingempty", "wishfortunebranch", "wishfightwinner", "wishcaninelittle", "wishfashionadvice", "wishgolfrange", "wishlifetimeload", "wishmealsubject" };
             System.Text.StringBuilder b = new System.Text.StringBuilder();
             bool ok = true;
             foreach (string n in names)
@@ -465,9 +424,8 @@ namespace Ts3Fixes
                 b.Append(n).Append(" (switch ").Append(ShortcutOn(n) ? "on" : "off").Append(live.Length == 0 ? ") live" : ") NOT LIVE: " + live).Append("; ");
             }
             int[] c = PatchCounters();
-            b.Append("counters 5520-5540, 5544-5546, 5560-5562:");
+            b.Append("counters 5520-5540, 5544-5546:");
             for (int i = 5520; i <= 5546; i++) if (i <= 5540 || i >= 5544) b.Append(' ').Append(c[i]);
-            for (int i = 5560; i <= 5562; i++) b.Append(' ').Append(c[i]);
             return (ok ? "wishcontent live: ok; " : "wishcontent live: PROBLEM; ") + b;
         }
 
@@ -570,56 +528,6 @@ namespace Ts3Fixes
                 + nulledInTrees + " of them reached from sDreamTrees; seen empty while off " + sWcSeenEmpty.Count + ", " + seenInTrees
                 + " reached; " + sample + ")", fixedNow,
                 "every replaced list was empty", controls, sWcLMissing, counters);
-        }
-
-        // WishGatedWeightCheck: walks every wish tree and counts the visible wishes with no weights, with and without a trait test
-        // or zero check. For the selected Sim it makes one gated wish the Sim passes (none that takes a liking, skill or career
-        // from its parent; the node is only created, no listener) and asks EA for its advertisement, which runs CalculateWeight.
-        // Switch off: weight 0.01 (BROKEN). On: weight 1 (FIXED).
-        //   Control: a visible weightless wish with no trait test or zero check gets EA's weight 1 either way.
-        public static object WishGatedWeightCheck(string what)
-        {
-            string miss = sWcTrees == null ? "sDreamTrees" : "";
-            string counters = B582Counters("wishgatedweighthh", 5560, new[] { "weights raised to 1", "left at 0.01 with the switch off", "errors" }, miss);
-            if (what == "result") return counters;
-            if (what != "run") return "wishgatedweighthh <run|result>";
-            bool on = ShortcutOn("wishgatedweighthh");
-            Sim sim = PlumbBob.SelectedActor;
-            if (miss.Length > 0 || sim == null) return B582Line("wishgatedweighthh", on, "gated weight", false, "no selected Sim or no trees", false, miss.Length > 0 ? miss : "no selected Sim", counters);
-            int gated = 0, plain = 0, tried = 0;
-            bool fixedNow = false, controls = false, haveSample = false, haveControl = false;
-            string sample = "no sample", control = "no control";
-            Dictionary<DreamNodeInstanceBase, bool> seen = new Dictionary<DreamNodeInstanceBase, bool>();
-            Stack<DreamNodeInstanceBase> todo = new Stack<DreamNodeInstanceBase>();
-            IDictionary trees = sWcTrees.GetValue(null) as IDictionary;
-            if (trees != null) foreach (object tr in trees.Values) { DreamTree t = tr as DreamTree; if (t != null && t.Root != null) todo.Push(t.Root); }
-            int slot = on ? 5560 : 5561;
-            while (todo.Count > 0)
-            {
-                DreamNodeInstanceBase b = todo.Pop();
-                if (b == null || seen.ContainsKey(b)) continue;
-                seen[b] = true;
-                foreach (DreamNodeInstanceBase c in b.Children) todo.Push(c);
-                DreamNodeInstance n = b as DreamNodeInstance;
-                if (n == null || !n.IsVisible || WcWeightSum(n) != 0f) continue;
-                bool gatedNode = n.HasRequiredOrExcludedTraits || n.ZeroCheckFlags != DreamNodeInstance.ZeroCheckExclusionFlags.None;
-                if (gatedNode) gated++; else plain++;
-                if (gatedNode ? haveSample || tried >= 200 : haveControl) continue;
-                if (n.InheritsSkill || n.InheritsCareer || n.ZeroRelationshipExclusionCheck) continue;
-                if (gatedNode) tried++;
-                ActiveDreamNode a = ActiveDreamNode.CreateNodeForPotentialStartTesting(sim, n);
-                float wt, lw;
-                ActiveDreamNode.WeightData wd;
-                int before = PatchCounters()[slot];
-                float ad = a.CalculateAdvertisement(a, out wt, out lw, out wd);
-                if (PatchCounters()[slot] > before) PatchCounters()[slot]--;  // the check's own call is not play
-                if (ad < 0f) continue;  // the Sim fails a test of this wish
-                string line = "node " + n.PrimitiveId + " for " + sim.Name + ": weight " + wt + ", ad " + ad + " (range " + n.MinAdvertisement + ".." + n.MaxAdvertisement + ")";
-                if (gatedNode) { haveSample = true; fixedNow = wt == 1f; sample = line; }
-                else { haveControl = true; controls = wt == 1f; control = line; }
-            }
-            return B582Line("wishgatedweighthh", on, "gated weight (" + gated + " visible weightless wishes with a trait test or zero check, " + plain
-                + " without; tried " + tried + "; " + sample + ")", fixedNow, "plain weightless wish at weight 1: " + control, controls, miss, counters);
         }
     }
 }
