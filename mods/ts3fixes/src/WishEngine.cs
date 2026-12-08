@@ -8,7 +8,7 @@ using Sims3.SimIFace;
 
 namespace Ts3Fixes
 {
-    // Wish engine fixes (docs/924), each default off. Rules: WishEngineCore.cs. Counters 5541-5543, 5547-5564.
+    // Wish engine fixes (docs/924), each default off. Rules: WishEngineCore.cs. Counters 5541-5543, 5547-5559, 5580-5585.
     //   wishweightscalehh ActiveDreamNode.CalculateWeight: a wish with no weights and a gate (zero-check flag, required or
     //                     excluded trait) that the Sim passes gets weight 1, as one with no weights and no gate already does.
     //                     EA gives it 0.01, 100 times less likely than a plain sibling (docs/924 §5.1: 3,319 of EA's 8,386
@@ -26,14 +26,14 @@ namespace Ts3Fixes
     //                     on SelectDreamsToDisplay with an object parameter for EA's Dictionary<Event, List<ScoredNode>>
     //                     broke EA's callers (MissingMethodException, 2026-12-07): never patch it that way.
     //   wishlifetimehh    docs/924 §5.10. CalculateAdvertisement's lifetime factor: EA picks the parent's timer by the
-    //                     child's repeat flag; this uses the parent's own flag and keeps the factor in 0..1. 5560 counts
+    //                     child's repeat flag; this uses the parent's own flag and keeps the factor in 0..1. 5580 counts
     //                     the scorings that differ (switch off too). Household rule: hh.
     //   wishunseencopyhh  docs/924 §5.6. A visible child is no longer thrown away for an unseen copy of itself (visible,
-    //                     active, not offered, not promised): the copy is removed and the child scored. 5561 counts the
+    //                     active, not offered, not promised): the copy is removed and the child scored. 5581 counts the
     //                     blocks (switch off too). Household rule: hh.
     //   wishtraitexcludehh docs/924 §5.7. A trait EA excludes from a wish in at least half of the wish's nodes (and
     //                     requires in none) is applied to the wish's other nodes: CalculateWeight scores -1 for a Sim with
-    //                     it. 5562 counts the cases (switch off too). Household rule: hh. Shares the CalculateWeight hook.
+    //                     it. 5582 counts the cases (switch off too). Household rule: hh. Shares the CalculateWeight hook.
     //   wishstalebranchhh docs/924 §5.8-5.9. A new node (wish or hidden node) is thrown away, as an already active one
     //                     is (the IsNodeAlreadyActive hook, WeActiveHook), while a gate of its branch is closed. A gate is
     //                     a hidden ancestor below the node's first visible ancestor, start node or one-time hidden event
@@ -43,7 +43,7 @@ namespace Ts3Fixes
     //                     node's own subject when the check reads one; or a festival or First Snow Day node, held in its
     //                     season. EA opens such branches and never closes them, so a trait tree keeps offering after the
     //                     trait is gone and wake-up hubs offer snowmen in spring. The hub stays, so the branch comes back
-    //                     with the state. 5564 (state) and 5563 (season) count the cases (switch off too). Household
+    //                     with the state. 5584 (state) and 5583 (season) count the cases (switch off too). Household
     //                     rule: hh. Replaces wishseasonhh (12-08).
     //   wishpanelfillhh   docs/924 §5.5. EA's full Update purges shown wishes past their DisplayTime but calls
     //                     RefreshDisplayedDreams only when something else changed, so a freed panel slot can stay empty
@@ -71,13 +71,14 @@ namespace Ts3Fixes
         }
 
         // docs/924's counters on one line, for repros (reflect_call Ts3Fixes.Fixes.WishEngineCounters): a repro step log keeps
-        // 160 chars of a patches answer, which lost them in wish-census-1207 (12-07). 5544-5546 are WishContent.cs (PR #1013).
+        // 160 chars of a patches answer, which lost them in wish-census-1207 (12-07). 5544-5546 and 5560-5566 are WishContent.cs
+        // (PR #1013); this file's 5560-5564 moved to 5580-5584 on 12-08.
         public static string WishEngineCounters()
         {
             int[] c = PatchCounters();
             System.Text.StringBuilder b = new System.Text.StringBuilder("wishengine");
-            for (int i = 5541; i <= 5564; i++)
-                if (i < 5544 || i > 5546) b.Append(' ').Append(i).Append('=').Append(c != null && c.Length > i ? c[i] : -1);
+            for (int i = 5541; i <= 5585; i++)
+                if ((i < 5544 || i > 5546) && (i < 5560 || i > 5579)) b.Append(' ').Append(i).Append('=').Append(c != null && c.Length > i ? c[i] : -1);
             b.Append("; new offers (human Sims) by parent: promised ").Append(sWeOrigin[0]).Append(", on the list ").Append(sWeOrigin[1])
                 .Append(", unseen leftover ").Append(sWeOrigin[2]).Append(", hidden node ").Append(sWeOrigin[3]).Append(", none in this Update ").Append(sWeOrigin[4]);
             b.Append("; retired wishes kept from a re-offer for a sim-day ").Append(sWeRetireBlocked).Append(", on cooldown now ").Append(sWeRetired.Count);
@@ -543,10 +544,14 @@ namespace Ts3Fixes
         sealed class WeGate
         {
             public readonly DreamNodeInstance Node; public readonly int Season; public readonly bool Subject;
+            public string Event;  // for a gate the walk skipped: the one-time event node below it
             public WeGate(DreamNodeInstance node, int season, bool subject) { Node = node; Season = season; Subject = subject; }
         }
         static readonly Dictionary<DreamNodeInstanceBase, List<WeGate>> sWeGates = new Dictionary<DreamNodeInstanceBase, List<WeGate>>();
         static readonly Dictionary<string, int> sWeStaleNames = new Dictionary<string, int>();
+        // gates the walk skipped because a one-time event lies between them and the node (measure of that rule, 5585)
+        static readonly Dictionary<DreamNodeInstanceBase, List<WeGate>> sWeEventSkips = new Dictionary<DreamNodeInstanceBase, List<WeGate>>();
+        static readonly Dictionary<string, int> sWeEventKeptNames = new Dictionary<string, int>();
         static ActiveDreamNode sWeGateLast; static bool sWeGateLastClosed;  // WeActiveHook's last node and its gate result
         static bool WePassesSubject(DreamNodeInstanceBase n)
         {
@@ -560,6 +565,7 @@ namespace Ts3Fixes
             l = null;
             bool passes = WePassesSubject(node);  // every node below the current ancestor, down to this one, passes its subject on
             bool afterEvent = false;  // a one-time event lies between the current ancestor and this node, with no repeating node above it
+            string evName = null; List<WeGate> skipped = null;
             DreamNodeInstanceBase n = node.IsRootNode ? null : DreamsAndPromisesManager.GetNodeInstance(node.ParentInstanceId, node.OwnerTreeId);
             for (int depth = 0; n != null && depth < 64; depth++)
             {
@@ -570,20 +576,26 @@ namespace Ts3Fixes
                     int kind = !di.IsVisible && p.CheckFunction != null
                         ? WishEngineCore.StateGate(p.CheckFunction.Method.Name) : WishEngineCore.GateNone;
                     int season = WishEngineCore.SeasonOfPrimitive(n.PrimitiveId);
-                    if (afterEvent) { }
+                    if (afterEvent)
+                    {
+                        WeGate sg = null;
+                        if (kind == WishEngineCore.GateOwner || (kind == WishEngineCore.GateSubject && passes)) sg = new WeGate(di, 0, kind == WishEngineCore.GateSubject);
+                        else if (kind == WishEngineCore.GateNone && season != 0) sg = new WeGate(di, season, false);
+                        if (sg != null) { sg.Event = evName; (skipped ?? (skipped = new List<WeGate>())).Add(sg); }
+                    }
                     else if (kind == WishEngineCore.GateOwner || (kind == WishEngineCore.GateSubject && passes))
                         (l ?? (l = new List<WeGate>())).Add(new WeGate(di, 0, kind == WishEngineCore.GateSubject));
                     else if (kind == WishEngineCore.GateNone && season != 0)
                         (l ?? (l = new List<WeGate>())).Add(new WeGate(di, season, false));
                     if (di.IsRepeatable) afterEvent = false;
                     else if (kind == WishEngineCore.GateNone && season == 0 && !di.IsVisible && p.TriggerEvent != EventTypeId.kEventNone
-                        && p.TriggerEvent != EventTypeId.kDnPSynchronizeEvent) afterEvent = true;  // not the next-heartbeat glue
+                        && p.TriggerEvent != EventTypeId.kDnPSynchronizeEvent) { afterEvent = true; evName = p.Name; }  // not the next-heartbeat glue
                 }
                 if (n.IsRootNode || n.PotentialStartNode || (di != null && di.IsVisible)) break;  // a visible season node still holds
                 passes = passes && WePassesSubject(n);
                 n = DreamsAndPromisesManager.GetNodeInstance(n.ParentInstanceId, n.OwnerTreeId);
             }
-            if (sWeGates.Count < 16384) sWeGates[node] = l;
+            if (sWeGates.Count < 16384) { sWeGates[node] = l; if (skipped != null) sWeEventSkips[node] = skipped; }
             return l;
         }
         // The first gate of the node that is closed for its owner (its branch is stale), or null. Called from WeActiveHook for
@@ -591,7 +603,7 @@ namespace Ts3Fixes
         // gate is re-tested on a throwaway node, as EA's tree setup tests start nodes (DreamTree.StartupTree.RunTest), given
         // the node's subject
         // for a subject gate; open when it auto-satisfies, when the node has no subject to give, or when EA reports the
-        // check unsupported. count: 5564 (state) or 5563 (season), and the gate names.
+        // check unsupported. count: 5584 (state) or 5583 (season), and the gate names.
         static DreamNodeInstance WeClosedGate(ActiveDreamNode n, bool count)
         {
             Sims3.Gameplay.Actors.Sim sim = n.Owner;
@@ -600,39 +612,10 @@ namespace Ts3Fixes
             if (l == null) return null;
             foreach (WeGate g in l)
             {
-                if (g.Season != 0)
-                {
-                    if (!Sims3.Gameplay.Seasons.SeasonsManager.Enabled
-                        || !WishEngineCore.OutOfSeason(g.Season, (int)Sims3.Gameplay.Seasons.SeasonsManager.CurrentSeason)) continue;
-                }
-                else
-                {
-                    if (g.Subject)
-                    {
-                        // EA's constructor turns a Sim subject into an OutOfWorldSim one (or back) down a chain, the only
-                        // change of type: a subject of the other kind than the gate's is left open (a friendship check given
-                        // an OutOfWorldSim fails while the friendship holds). A gone Sim subject (none, dead, not contactable)
-                        // is left to EA: RunCheckFunction's subject pre-checks would close the gate even for wishes valid
-                        // after death.
-                        ActiveNodeBase.NodeSubject s = n.Subject;
-                        if (s == null || s.mType == DreamNodePrimitive.InputSubjectType.None) continue;
-                        if ((s.mType == DreamNodePrimitive.InputSubjectType.OutOfWorldSim) != (g.Node.SubjectType == DreamNodePrimitive.InputSubjectType.OutOfWorldSim)) continue;
-                        if (s.mType == DreamNodePrimitive.InputSubjectType.Sim || s.mType == DreamNodePrimitive.InputSubjectType.Pet
-                            || s.mType == DreamNodePrimitive.InputSubjectType.SimOrPet || s.mType == DreamNodePrimitive.InputSubjectType.OutOfWorldSim)
-                        {
-                            Sims3.UI.CAS.IMiniSimDescription sd = s.SimDescription;
-                            if (sd == null || sd.IsDead || !sd.IsContactable) continue;
-                        }
-                    }
-                    ActiveDreamNode t = ActiveDreamNode.CreateNodeForPotentialStartTesting(sim, g.Node);
-                    if (t == null) continue;
-                    if (g.Subject) t.SetSubject(n.Subject);
-                    ActiveNodeBase.CheckResult r = t.Test();
-                    if (r == ActiveNodeBase.CheckResult.kAutoSatisfy || r == ActiveNodeBase.CheckResult.kNotSupported) continue;
-                }
+                if (!WeGateClosed(n, sim, g)) continue;
                 if (count)
                 {
-                    PatchCounters()[g.Season != 0 ? 5563 : 5564]++;
+                    PatchCounters()[g.Season != 0 ? 5583 : 5584]++;
                     string k = g.Node.Primitive.Name; int c0;
                     if (sWeStaleNames.Count < 256 || sWeStaleNames.ContainsKey(k)) { sWeStaleNames.TryGetValue(k, out c0); sWeStaleNames[k] = c0 + 1; }
                 }
@@ -640,8 +623,60 @@ namespace Ts3Fixes
             }
             return null;
         }
+        // Is this gate closed for the node's owner? A state gate is re-tested on a throwaway node (see WeClosedGate).
+        static bool WeGateClosed(ActiveDreamNode n, Sims3.Gameplay.Actors.Sim sim, WeGate g)
+        {
+            if (g.Season != 0)
+            {
+                if (!Sims3.Gameplay.Seasons.SeasonsManager.Enabled
+                    || !WishEngineCore.OutOfSeason(g.Season, (int)Sims3.Gameplay.Seasons.SeasonsManager.CurrentSeason)) return false;
+            }
+            else
+            {
+                if (g.Subject)
+                {
+                    // EA's constructor turns a Sim subject into an OutOfWorldSim one (or back) down a chain, the only
+                    // change of type: a subject of the other kind than the gate's is left open (a friendship check given
+                    // an OutOfWorldSim fails while the friendship holds). A gone Sim subject (none, dead, not contactable)
+                    // is left to EA: RunCheckFunction's subject pre-checks would close the gate even for wishes valid
+                    // after death.
+                    ActiveNodeBase.NodeSubject s = n.Subject;
+                    if (s == null || s.mType == DreamNodePrimitive.InputSubjectType.None) return false;
+                    if ((s.mType == DreamNodePrimitive.InputSubjectType.OutOfWorldSim) != (g.Node.SubjectType == DreamNodePrimitive.InputSubjectType.OutOfWorldSim)) return false;
+                    if (s.mType == DreamNodePrimitive.InputSubjectType.Sim || s.mType == DreamNodePrimitive.InputSubjectType.Pet
+                        || s.mType == DreamNodePrimitive.InputSubjectType.SimOrPet || s.mType == DreamNodePrimitive.InputSubjectType.OutOfWorldSim)
+                    {
+                        Sims3.UI.CAS.IMiniSimDescription sd = s.SimDescription;
+                        if (sd == null || sd.IsDead || !sd.IsContactable) return false;
+                    }
+                }
+                ActiveDreamNode t = ActiveDreamNode.CreateNodeForPotentialStartTesting(sim, g.Node);
+                if (t == null) return false;
+                if (g.Subject) t.SetSubject(n.Subject);
+                ActiveNodeBase.CheckResult r = t.Test();
+                if (r == ActiveNodeBase.CheckResult.kAutoSatisfy || r == ActiveNodeBase.CheckResult.kNotSupported) return false;
+            }
+            return true;
+        }
+        // A new node no gate closed: was it kept only because a one-time event lies between it and a gate that is closed now?
+        // Counts 5585 and the gate and event names (switch off too). Called once per new node, from WeActiveHook.
+        static void WeCountEventKept(ActiveDreamNode n)
+        {
+            Sims3.Gameplay.Actors.Sim sim = n.Owner;
+            List<WeGate> l;
+            if (sim == null || sim.SimDescription == null || n.NodeInstance == null || !sWeEventSkips.TryGetValue(n.NodeInstance, out l)) return;
+            foreach (WeGate g in l)
+            {
+                if (!WeGateClosed(n, sim, g)) continue;
+                PatchCounters()[5585]++;
+                string k = g.Node.Primitive.Name + " < " + g.Event; int c0;
+                if (sWeEventKeptNames.Count < 256 || sWeEventKeptNames.ContainsKey(k)) { sWeEventKeptNames.TryGetValue(k, out c0); sWeEventKeptNames[k] = c0 + 1; }
+                return;
+            }
+        }
         // docs/924 §5.9 live check (reflect_call Ts3Fixes.Fixes.WishStaleBranchCheck): the selected Sim's active nodes under a
-        // gate and under a closed one, by gate, and the nodes thrown away so far (5563 + 5564) by gate.
+        // gate and under a closed one, by gate, the nodes thrown away so far (5583 + 5584) by gate, and the new nodes kept
+        // past a one-time event below a gate that was closed (5585).
         public static string WishStaleBranchCheck()
         {
             Sims3.Gameplay.Actors.Sim sim = Sims3.Gameplay.Actors.Sim.ActiveActor;
@@ -669,6 +704,8 @@ namespace Ts3Fixes
             foreach (KeyValuePair<string, int> e in by) b.Append("; ").Append(e.Key).Append(" x").Append(e.Value);
             b.Append(" | thrown away by gate:");
             foreach (KeyValuePair<string, int> e in sWeStaleNames) b.Append(' ').Append(e.Key).Append(" x").Append(e.Value).Append(';');
+            b.Append(" | kept past a one-time event (closed gate < event):");
+            foreach (KeyValuePair<string, int> e in sWeEventKeptNames) b.Append(' ').Append(e.Key).Append(" x").Append(e.Value).Append(';');
             return b.ToString();
         }
 
@@ -728,7 +765,7 @@ namespace Ts3Fixes
             sWeExcl = res;
             return res;
         }
-        // Does the Sim have a trait the wish's other nodes exclude and this node leaves open? Counts 5562 (switch off too).
+        // Does the Sim have a trait the wish's other nodes exclude and this node leaves open? Counts 5582 (switch off too).
         static bool WeTraitExcluded(Sims3.Gameplay.Actors.Sim sim, DreamNodeInstance ni)
         {
             if (sim == null || sim.TraitManager == null) return false;
@@ -741,7 +778,7 @@ namespace Ts3Fixes
                 bool own = false;
                 foreach (object o in ni.TraitsList) { DreamNodeInstance.TraitInfo x = (DreamNodeInstance.TraitInfo)o; if (x.Trait == t && (x.Excluded || x.Required)) own = true; }
                 if (own) continue;
-                PatchCounters()[5562]++;
+                PatchCounters()[5582]++;
                 return true;
             }
             return false;
@@ -776,7 +813,7 @@ namespace Ts3Fixes
             }
         }
 
-        // wishlifetimehh: EA's advertisement, then the lifetime factor by the parent's own repeat flag (0..1). 5560 counts the
+        // wishlifetimehh: EA's advertisement, then the lifetime factor by the parent's own repeat flag (0..1). 5580 counts the
         // scorings where the two differ, with the switch off too.
         public class WeAdvHook
         {
@@ -791,7 +828,7 @@ namespace Ts3Fixes
                     float f = WishEngineCore.FixedLifeFactor(par.IsRepeatable, par.NodeInstance.RepeatTime, par.RepeatTimer,
                         par.NodeInstance.SatisfyTime, par.TimeActive, me.IsPromised);
                     if (f == lifeTimeWeight) return r;
-                    PatchCounters()[5560]++;
+                    PatchCounters()[5580]++;
                     if (!ShortcutOn("wishlifetimehh")) return r;
                     lifeTimeWeight = f;
                     return weight * (me.NodeInstance.MaxAdvertisement - me.NodeInstance.MinAdvertisement) * f + me.NodeInstance.MinAdvertisement;
@@ -807,7 +844,7 @@ namespace Ts3Fixes
         // goes (RemoveActiveNode: active and reference lists, offered list; the completed list EA is looping over is not
         // touched) and EA's check runs again, so the child is tested and scored as if the copy were not there. The copy's
         // progress (InternalCount, time active) is lost; the child has the same children, so a chain goes on through it.
-        // 5561 counts such blocks, with the switch off too.
+        // 5581 counts such blocks, with the switch off too.
         public class WeActiveHook
         {
             public bool ActiveHook(ActiveNodeBase node)
@@ -822,7 +859,11 @@ namespace Ts3Fixes
                     try
                     {
                         // ScoreChildren asks again for a hidden node with children: one test and one count per node
-                        if (nn != sWeGateLast) { sWeGateLast = nn; sWeGateLastClosed = WeClosedGate(nn, true) != null; }
+                        if (nn != sWeGateLast)
+                        {
+                            sWeGateLast = nn; sWeGateLastClosed = WeClosedGate(nn, true) != null;
+                            if (!sWeGateLastClosed && sWeEventSkips.Count > 0) WeCountEventKept(nn);
+                        }
                         if (sWeGateLastClosed && ShortcutOn("wishstalebranchhh")) return true;  // docs/924 §5.9
                     }
                     catch (ResetException) { throw; }
@@ -845,7 +886,7 @@ namespace Ts3Fixes
                     IList active = sWeActive.GetValue(mgr) as IList, offered = sWeOffered.GetValue(mgr) as IList;
                     ActiveDreamNode old = WdhMatch(node, active) as ActiveDreamNode;
                     if (old == null || !old.IsVisible || old.IsPromised || offered == null || offered.Contains(old)) return r;
-                    PatchCounters()[5561]++;
+                    PatchCounters()[5581]++;
                     if (!ShortcutOn("wishunseencopyhh")) return r;
                     mgr.RemoveActiveNode(old);
                     return ActiveOrig(node);  // another copy (offered, promised) still blocks

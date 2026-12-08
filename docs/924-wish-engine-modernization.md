@@ -352,7 +352,7 @@ for Can't Stand Art in 5 of 8 (open in the child and career openers); Baby/Toddl
 tree), where the rule changes nothing. Exclusions that differ by context (a trait required in one node and excluded in
 another, or a minority exclusion) are left alone, and so are the Magic Fate Ball trees. `wishtraitexcludehh` (default
 off, household) builds the table from the loaded trees and makes `CalculateWeight` score -1 for a Sim with such a trait;
-5562 counts the cases with the switch off too, and `WishTraitExcludeTable` reads the table.
+5582 counts the cases with the switch off too, and `WishTraitExcludeTable` reads the table.
 
 ### 5.8 Season branches never close (`wishseasonhh`)
 
@@ -363,7 +363,7 @@ is Is Born -> Winter Begins (hidden, `kSeasonStarted`, `IsWinterCheckFunction`) 
 Fun also off First Snow Day. Nothing removes the branch when the season ends, so after the first winter every
 wake-up can offer winter wishes. `wishseasonhh` (default off, household) gives a visible wish the season of its
 nearest season-start ancestor (the four `<Season> Begins`, `<Season> Holiday Announced`, First Snow Day, the festival
-starts and visits, by primitive id) and makes `CalculateWeight` score -1 outside that season; 5563 counts the cases
+starts and visits, by primitive id) and makes `CalculateWeight` score -1 outside that season; 5583 counts the cases
 with the switch off too. Repro `wishseason-check` (removed with the merge; queue `wish-season-trait-1208` is the record,
 pinned to build `wish-engine-1208q`). Merged into `wishstalebranchhh` (§5.9) on 12-08: the four season
 starts and the four holiday checks are state checks there, and the festival and First Snow Day nodes, which have none,
@@ -424,7 +424,7 @@ other kind fails while the friendship holds) [verified, decompiled 12-08].
 While a gate is closed, `ScoreChildren` throws a new node away (the `IsNodeAlreadyActive` hook, called only there and
 before `Test`), wish or hidden node; a -1 from `CalculateWeight` would still activate a wish that has children, unseen
 [verified, decompiled; review 12-08]. The hub stays, so the branch returns with the state (a trait regained, the next
-winter). One cached ancestor walk per node; 5564 (state gates) and 5563 (season gates) count the
+winter). One cached ancestor walk per node; 5584 (state gates) and 5583 (season gates) count the
 cases with the switch off too; `WishStaleBranchCheck` lists the selected Sim's active nodes under a closed gate.
 Replaces `wishseasonhh` (12-08). Repro `wishstale-check`.
 
@@ -435,7 +435,7 @@ timer by the child's `IsRepeatable` but reads the parent's `RepeatTime` and `mRe
 `mTimeActive` [verified, decompiled], so a child whose repeat flag differs from its parent's is scaled by the wrong
 clock, and the factor ((total - elapsed) / total) falls below 0 once the parent is past its time. `wishlifetimehh`
 (default off, household) uses the parent's own repeat flag and keeps the factor in 0..1
-(`WishEngineCore.FixedLifeFactor`); 5560 counts the scorings that differ, with the switch off too. Repro
+(`WishEngineCore.FixedLifeFactor`); 5580 counts the scorings that differ, with the switch off too. Repro
 `wishlifetime-check`.
 
 ## 6. Measure first
@@ -606,3 +606,6 @@ clock, and the factor ((total - elapsed) / total) falls below 0 once the parent 
   x2 and Build An Igloo x2), none in the on arms. 5564 per arm: off 61 and 63, on 64 and 57; the top gates in all arms
   are the hidden "Be friends with $sim" (52-54) and Winter Begins (5-11). The logs name gates, not the wishes kept by the
   event rule, so its effect in game is not measured; the offline count (§5.9) stands [modelled].
+- 2026-12-08 19:40: counters 5560-5564 renumbered to 5580-5584 (PR #1013 holds 5560-5566; the entries above use the old
+  numbers). New 5585: new nodes no gate closed that lie past a one-time event below a gate that is closed now, the nodes
+  the event rule keeps; `WishStaleBranchCheck` names them (closed gate < event).

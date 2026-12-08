@@ -190750,7 +190750,7 @@
     "bug": "ActiveDreamNode.CalculateAdvertisement picks the parent's timer by the child's Repeatable flag; a repeatable parent never resets its active time, so one-off children of a repeatable parent with a SatisfactionTime fade and go below the minimum (docs/924 §5.4)",
     "fix": "ts3fixes WishEngine.cs wishlifetimehh: the factor by the parent's own flag, kept in 0..1",
     "save": "Baseline-BP-Spring",
-    "expect": "off: 5560 rises and the draw history shows factors below 1 from mixed cases (BROKEN); on: 5560 still counts, the mixed cases' factors below 1 drop to near 0 (FIXED); 5543 and 5551 stay 0",
+    "expect": "off: 5580 rises and the draw history shows factors below 1 from mixed cases (BROKEN); on: 5580 still counts, the mixed cases' factors below 1 drop to near 0 (FIXED); 5543 and 5551 stay 0",
     "steps": [
       {
         "cmd": "set_aging",
@@ -190784,7 +190784,7 @@
           "path": "Ts3Fixes.Fixes.WishEngineCounters",
           "args": []
         },
-        "note": "5560 at the phase start",
+        "note": "5580 at the phase start",
         "waitS": 1,
         "max": 4000
       },
@@ -190932,7 +190932,7 @@
           "path": "Ts3Fixes.Fixes.WishEngineCounters",
           "args": []
         },
-        "note": "5560 at the phase end",
+        "note": "5580 at the phase end",
         "waitS": 1,
         "max": 4000
       },
@@ -190973,7 +190973,7 @@
           "path": "Ts3Fixes.Fixes.WishEngineCounters",
           "args": []
         },
-        "note": "5560 at the phase start",
+        "note": "5580 at the phase start",
         "waitS": 1,
         "max": 4000
       },
@@ -191121,7 +191121,7 @@
           "path": "Ts3Fixes.Fixes.WishEngineCounters",
           "args": []
         },
-        "note": "5560 at the phase end",
+        "note": "5580 at the phase end",
         "waitS": 1,
         "max": 4000
       },
@@ -191151,7 +191151,7 @@
     "bug": "DreamsAndPromisesManager.ScoreChildren throws a visible child away when an unseen copy of it (visible, active, not offered, not promised) is active, so a wish the Sim never saw blocks its own offer (docs/924 §5.6)",
     "fix": "ts3fixes WishEngine.cs wishunseencopyhh: the unseen copy is removed and the child scored",
     "save": "Baseline-BP-Spring",
-    "expect": "off: 5561 rises, draw history \"thrown away for an unseen copy where it would have entered a draw\" above 0 (BROKEN); on: 5561 still counts, that draw-history count near 0, offers not lower (FIXED); 5543 and 5551 stay 0",
+    "expect": "off: 5581 rises, draw history \"thrown away for an unseen copy where it would have entered a draw\" above 0 (BROKEN); on: 5581 still counts, that draw-history count near 0, offers not lower (FIXED); 5543 and 5551 stay 0",
     "steps": [
       {
         "cmd": "set_aging",
@@ -191552,7 +191552,7 @@
     "bug": "EA excludes a trait from a wish in most of its tree nodes but leaves it open in others, so e.g. a Commitment Issues Sim can wish to get married (docs/924 §5.7)",
     "fix": "ts3fixes WishEngine.cs wishtraitexcludehh: the majority exclusion applies to the open nodes (CalculateWeight -1)",
     "save": "Baseline-BP-Spring",
-    "expect": "the table lists about 206 wishes; off: 5562 counts scorings for Sims with such a trait (BROKEN when above 0); on: 5562 still counts and those wishes are not offered (FIXED); 5543 and 5551 stay 0",
+    "expect": "the table lists about 206 wishes; off: 5582 counts scorings for Sims with such a trait (BROKEN when above 0); on: 5582 still counts and those wishes are not offered (FIXED); 5543 and 5551 stay 0",
     "steps": [
       {
         "cmd": "set_aging",
@@ -191963,7 +191963,7 @@
     "bug": "Tree branches started on a state (a trait, a life stage, no job, the season) never close, so their hubs keep offering after the state ends (docs/924 §5.8-5.9)",
     "fix": "ts3fixes WishEngine.cs wishstalebranchhh: a wish or hidden node under a closed gate (a state that no longer holds, a festival or First Snow Day node out of its season) is thrown away when created",
     "save": "Baseline-BP-Spring",
-    "expect": "WishStaleBranchCheck lists active nodes under a closed gate when the save has any; off: 5563 and 5564 count nodes created under a closed gate (BROKEN when above 0); on: they still count, those wishes are not offered (FIXED); 5543 and 5551 stay 0",
+    "expect": "WishStaleBranchCheck lists active nodes under a closed gate when the save has any; off: 5583 and 5584 count nodes created under a closed gate (BROKEN when above 0); on: they still count, those wishes are not offered (FIXED); 5543 and 5551 stay 0",
     "steps": [
       {
         "cmd": "set_aging",
