@@ -664,3 +664,5 @@ Repro `wishrepeatcount-check` (EA's generic counting wish, made with `DebugCreat
   every switch of this file on, `wishrepeatcounthh` included, 30 min of ultra speed on Baseline-BP-Spring: errors 0
   (5543, 5551, 5588); 5586 = 8, so in normal play EA's repeat kept a count 8 times in 30 minutes (the bug is live, not
   only in the data); 5584 141, 5581 373, 5580 19.
+- 2026-12-08 23:46: `wish-allon3-1208` (same build and switches, repro `wishall-soak3` on Baseline-IP) PASS in 31.7 min
+  [measured]: errors 0 (5543, 5551, 5588); 5586 = 7, the repeat bug again on a second save; 5585 3, 5584 305, 5581 261.
