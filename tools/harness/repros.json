@@ -189465,6 +189465,16 @@
         "waitS": 1
       },
       {
+        "cmd": "set_motive",
+        "args": {
+          "motive": "Hunger",
+          "sim": "household",
+          "value": 60
+        },
+        "note": "keep the household fed in both phases (it starves about 8 game days in at ultra speed, docs/924 Status 2026-12-08 03:00)",
+        "waitS": 1
+      },
+      {
         "cmd": "reflect_call",
         "args": {
           "path": "Ts3Fixes.Fixes.WishTraitShare",
@@ -189521,16 +189531,14 @@
         "max": 3000
       },
       {
-        "cmd": "reflect_call",
+        "cmd": "set_motive",
         "args": {
-          "path": "Ts3Fixes.Fixes.WishTraitShare",
-          "args": [
-            "read"
-          ]
+          "motive": "Hunger",
+          "sim": "household",
+          "value": 60
         },
-        "note": "sample",
-        "waitS": 60,
-        "max": 3000
+        "note": "keep the household fed in both phases (it starves about 8 game days in at ultra speed, docs/924 Status 2026-12-08 03:00)",
+        "waitS": 1
       },
       {
         "cmd": "reflect_call",
@@ -189569,6 +189577,16 @@
         "max": 3000
       },
       {
+        "cmd": "set_motive",
+        "args": {
+          "motive": "Hunger",
+          "sim": "household",
+          "value": 60
+        },
+        "note": "keep the household fed in both phases (it starves about 8 game days in at ultra speed, docs/924 Status 2026-12-08 03:00)",
+        "waitS": 1
+      },
+      {
         "cmd": "reflect_call",
         "args": {
           "path": "Ts3Fixes.Fixes.WishTraitShare",
@@ -189591,6 +189609,28 @@
         "note": "sample",
         "waitS": 60,
         "max": 3000
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.WishTraitShare",
+          "args": [
+            "read"
+          ]
+        },
+        "note": "sample",
+        "waitS": 60,
+        "max": 3000
+      },
+      {
+        "cmd": "set_motive",
+        "args": {
+          "motive": "Hunger",
+          "sim": "household",
+          "value": 60
+        },
+        "note": "keep the household fed in both phases (it starves about 8 game days in at ultra speed, docs/924 Status 2026-12-08 03:00)",
+        "waitS": 1
       },
       {
         "cmd": "leak_census",
@@ -189613,10 +189653,10 @@
         "args": {
           "path": "Ts3Fixes.Fixes.WishTraitShare",
           "args": [
-            "read"
+            "stop"
           ]
         },
-        "note": "offered wishes by tie to the Sim's traits, and the offers since the phase began (docs/924 §6 Q6)",
+        "note": "phase end: tally and top offers",
         "waitS": 1,
         "max": 3000
       },
@@ -189626,6 +189666,16 @@
           "wishweightscalehh": true,
           "wishretirehh": true
         },
+        "waitS": 1
+      },
+      {
+        "cmd": "set_motive",
+        "args": {
+          "motive": "Hunger",
+          "sim": "household",
+          "value": 60
+        },
+        "note": "keep the household fed in both phases (it starves about 8 game days in at ultra speed, docs/924 Status 2026-12-08 03:00)",
         "waitS": 1
       },
       {
@@ -189685,16 +189735,14 @@
         "max": 3000
       },
       {
-        "cmd": "reflect_call",
+        "cmd": "set_motive",
         "args": {
-          "path": "Ts3Fixes.Fixes.WishTraitShare",
-          "args": [
-            "read"
-          ]
+          "motive": "Hunger",
+          "sim": "household",
+          "value": 60
         },
-        "note": "sample",
-        "waitS": 60,
-        "max": 3000
+        "note": "keep the household fed in both phases (it starves about 8 game days in at ultra speed, docs/924 Status 2026-12-08 03:00)",
+        "waitS": 1
       },
       {
         "cmd": "reflect_call",
@@ -189733,6 +189781,16 @@
         "max": 3000
       },
       {
+        "cmd": "set_motive",
+        "args": {
+          "motive": "Hunger",
+          "sim": "household",
+          "value": 60
+        },
+        "note": "keep the household fed in both phases (it starves about 8 game days in at ultra speed, docs/924 Status 2026-12-08 03:00)",
+        "waitS": 1
+      },
+      {
         "cmd": "reflect_call",
         "args": {
           "path": "Ts3Fixes.Fixes.WishTraitShare",
@@ -189755,6 +189813,28 @@
         "note": "sample",
         "waitS": 60,
         "max": 3000
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.WishTraitShare",
+          "args": [
+            "read"
+          ]
+        },
+        "note": "sample",
+        "waitS": 60,
+        "max": 3000
+      },
+      {
+        "cmd": "set_motive",
+        "args": {
+          "motive": "Hunger",
+          "sim": "household",
+          "value": 60
+        },
+        "note": "keep the household fed in both phases (it starves about 8 game days in at ultra speed, docs/924 Status 2026-12-08 03:00)",
+        "waitS": 1
       },
       {
         "cmd": "leak_census",
@@ -189777,10 +189857,10 @@
         "args": {
           "path": "Ts3Fixes.Fixes.WishTraitShare",
           "args": [
-            "read"
+            "stop"
           ]
         },
-        "note": "offered wishes by tie to the Sim's traits, and the offers since the phase began (docs/924 §6 Q6)",
+        "note": "phase end: tally and top offers",
         "waitS": 1,
         "max": 3000
       },

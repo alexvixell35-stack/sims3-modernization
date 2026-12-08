@@ -326,3 +326,10 @@ seam (§3).
   `Fixes.WishTraitShare` sorts each Sim's offered wishes into "tree" (under a trait root), "gate" (requires a trait
   the Sim has) and "plain"; both repros read it after each counters step. Rerun as queue `wish-engine-1208a` (build
   `wish-engine-1208a`, the 1207e switches plus that read): NOT RUN.
+- 2026-12-08 03:00: `wish-engine-1208b` (`bp-wishpick-5`, aging off) lost the household again in its on phase (household
+  Angelista -> none at +876 s), so the old-age reading above is wrong for these runs. A death census (every urnstone's
+  death type, read in the local trait-hub run on the same save) shows Tiara Angelista dead of `Starve`, at about 8 game
+  days of ultra speed; the save already holds Tatiana Angelista's `Starve` urnstone [measured]. Why the Sims do not eat
+  is not traced. Repros on this save that run more than about 5 game days now top up Hunger in every phase. Tally of
+  `bp-wishpick-5` (alarm, 10 sim-minutes): off phase tree 2, gate 0, plain 69 (tied 2%); on phase (`wishweightscalehh`,
+  `wishretirehh`) tree 0, gate 0, plain 14, cut short by the deaths [measured, 2 Sims]. Rerun: NOT RUN.

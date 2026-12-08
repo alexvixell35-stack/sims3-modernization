@@ -1,0 +1,29 @@
+{
+  "note": "wish-engine-1208c: wishweight-check with Hunger topped up in both phases (1208b lost the household to starvation in its on phase) and the top 12 offers at each phase end.",
+  "stopQueueOnFail": false,
+  "agentPackage": "game-copy/wish-census-1207/ts3agent.package",
+  "jobs": [
+    {
+      "id": "bp-wishpick-6",
+      "note": "wishweight-check: wishweightscalehh and wishretirehh live paths and counters, aging off, 10 min off then 10 min on",
+      "asi": "game-copy/rewind-clouded-1207/ts3native.asi",
+      "iniBase": "game-copy/rewind-clouded-1207/ts3native.ini",
+      "fixesPackage": "game-copy/wish-engine-1208c/ts3fixes.package",
+      "pinReason": "ts3fixes feat/wish-engine-census-1207 + alarm tally + top offers (sha 5ef738e7908b), every switch off by default",
+      "releaseDefaults": true,
+      "noiseCheck": false,
+      "save": "Baseline-BP-Spring",
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 30,
+      "timeoutMin": 40,
+      "ini": {
+        "Startup.DxDiagCache": 1
+      },
+      "run": {
+        "repro": "wishweight-check"
+      }
+    }
+  ]
+}
