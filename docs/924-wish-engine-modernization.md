@@ -246,11 +246,16 @@ scores are set to 0.5 and the zero checks pass, so its numbers are shares, not r
 - A third of the traits have no tree [measured, offline]: 36 of the 102 adult CAS personality traits have no "Have <X>
   Trait" root (among them Ambitious, Flirty, Family-Oriented, Hot-Headed, Dramatic, Childish, Night Owl, Brooding). They
   reach wishes only through trait lists on wishes in other trees: a required or excluded trait (a gate), or a plain
-  entry that raises the wish's `TraitsWeight` score for Sims with the trait. Most have dozens of plain entries
-  (Ambitious 181, Childish 82, Flirty 70). Nine touch two wishes or fewer outside the lifetime-wish feeders, so for
-  their Sims the trait changes almost nothing that is offered: Light Sleeper, Night Owl, Supernatural Fan, Brooding,
-  Loves the Heat, Unlucky (two exclusions), No Sense of Humor (one), Heavy Sleeper (two). Never Nude has eight
-  exclusions and nothing else. Filling these is new content (a tree per trait), a wish mod's job, not an EA fix.
+  entry that counts toward the wish's `TraitsScore` [verified, decompiled: matches / `MinTraitsMatch`, capped at 1; a
+  `MinTraitsMatch` of 0 scores 1 for everyone] times its `TraitsWeight`. Most have dozens of such entries (Ambitious
+  162, Childish 72, Flirty 65). Six touch two wishes or fewer outside the lifetime-wish feeders, so for their Sims the
+  trait changes almost nothing that is offered: Light Sleeper and Loves the Heat (none), Night Owl (two), Unlucky (two
+  exclusions), No Sense of Humor (one), Heavy Sleeper (two). Never Nude has eight exclusions and nothing else.
+  (The trees spell three of them with a suffix: `NightOwlTrait`, `BroodingTrait`, `SupernaturalFanTrait`.) Filling
+  these is new content (a tree per trait), a wish mod's job, not an EA fix.
+- 58 visible wishes list plain trait entries but have `TraitsWeight` 0, so the entries do nothing; 16 are Get Rich's
+  "Be worth more than $n" (Ambitious, Mooch, Snob), and in 15 a sibling under the same parent does carry a trait
+  weight (Revenge's "Win a fight" for Childish, Hot-Headed, Mean). Possibly a missed weight; small, and taste to change.
 - Following affinity (wishes of one primitive across trees, 773 linked) and weighting them 4x moves a trait's share of
   the hub draws from 10.9% to 11.5%.
 
