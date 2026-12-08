@@ -46,6 +46,26 @@ namespace Ts3Fixes
         // LifeFactor is EA's formula for a given flag; FixedLifeFactor uses the parent's flag and keeps the result in 0..1.
         // wishtraitexcludehh (docs/924 §5.7): a trait EA excludes from a wish in at least half of the wish's nodes, and requires
         // in none, is taken as EA's rule for that wish (the nodes that leave it open are the oversight).
+        // wishseasonhh (docs/924 §5.8): the season-start wish primitives (EA ids; season bits as Sims3.SimIFace.Enums.Season:
+        // Summer 1, Fall 2, Winter 4, Spring 8): <Season> Begins (kSeasonStarted), <Season> Holiday Announced, First Snow Day,
+        // <Season> Festival Begins, Visit <Season> Festival. 0: not a season start.
+        public static int SeasonOfPrimitive(uint id)
+        {
+            switch (id)
+            {
+                case 202590141u: case 202590091u: case 202590021u: case 202590025u: return 1;  // summer
+                case 202590142u: case 202590094u: case 202590022u: case 202590026u: return 2;  // fall
+                case 202590143u: case 202590092u: case 202590111u: case 202590023u: case 202590027u: return 4;  // winter
+                case 202590144u: case 202590093u: case 202590024u: case 202590028u: return 8;  // spring
+                default: return 0;
+            }
+        }
+
+        public static bool OutOfSeason(int wishSeason, int current)
+        {
+            return wishSeason != 0 && current != 0 && (wishSeason & current) == 0;
+        }
+
         public static bool MajorityExcluded(int excluded, int nodes, bool requiredSomewhere)
         {
             return !requiredSomewhere && nodes >= 2 && excluded < nodes && excluded * 2 >= nodes;

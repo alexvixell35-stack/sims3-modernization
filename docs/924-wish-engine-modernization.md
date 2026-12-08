@@ -354,6 +354,18 @@ another, or a minority exclusion) are left alone, and so are the Magic Fate Ball
 off, household) builds the table from the loaded trees and makes `CalculateWeight` score -1 for a Sim with such a trait;
 5562 counts the cases with the switch off too, and `WishTraitExcludeTable` reads the table.
 
+### 5.8 Season branches never close (`wishseasonhh`)
+
+In spring (`Baseline-BP-Spring`) tonight's runs offered Apply Holiday House Lights in every arm, and Build a Snowman,
+Make a SnowAngel, Build An Igloo and Go Skating on a Pond [measured, 12-08]. The trees [verified, offline]: Winter Fun
+is Is Born -> Winter Begins (hidden, `kSeasonStarted`, `IsWinterCheckFunction`) -> Wakeup after at least 5 hours
+(hidden, repeating) -> the snow wishes; Holiday - Winter hangs off Winter Holiday Announced the same way, and Winter
+Fun also off First Snow Day. Nothing removes the branch when the season ends, so after the first winter every
+wake-up can offer winter wishes. `wishseasonhh` (default off, household) gives a visible wish the season of its
+nearest season-start ancestor (the four `<Season> Begins`, `<Season> Holiday Announced`, First Snow Day, the festival
+starts and visits, by primitive id) and makes `CalculateWeight` score -1 outside that season; 5563 counts the cases
+with the switch off too. Repro `wishseason-check`.
+
 Open [inferred, not measured]: `ActiveDreamNode.CalculateAdvertisement` tests the child's `IsRepeatable` but reads the
 parent's `RepeatTime` and `mRepeatTimer`, and scales a child by how long its parent was active ((SatisfyTime -
 TimeActive) / SatisfyTime, below 0 past it).

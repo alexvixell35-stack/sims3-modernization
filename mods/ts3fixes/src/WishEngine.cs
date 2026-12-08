@@ -8,7 +8,7 @@ using Sims3.SimIFace;
 
 namespace Ts3Fixes
 {
-    // Wish engine fixes (docs/924), each default off. Rules: WishEngineCore.cs. Counters 5541-5543, 5547-5562.
+    // Wish engine fixes (docs/924), each default off. Rules: WishEngineCore.cs. Counters 5541-5543, 5547-5563.
     //   wishweightscalehh ActiveDreamNode.CalculateWeight: a wish with no weights and a gate (zero-check flag, required or
     //                     excluded trait) that the Sim passes gets weight 1, as one with no weights and no gate already does.
     //                     EA gives it 0.01, 100 times less likely than a plain sibling (docs/924 §5.1: 3,319 of EA's 8,386
@@ -32,6 +32,9 @@ namespace Ts3Fixes
     //   wishtraitexcludehh docs/924 §5.7. A trait EA excludes from a wish in at least half of the wish's nodes (and
     //                     requires in none) is applied to the wish's other nodes: CalculateWeight scores -1 for a Sim with
     //                     it. 5562 counts the cases (switch off too). Household rule: hh. Shares the CalculateWeight hook.
+    //   wishseasonhh      docs/924 §5.8. A wish under a season start (Winter Begins, First Snow Day, a holiday or festival)
+    //                     scores -1 outside that season: EA never closes those branches, so their wake-up hubs offer
+    //                     snowmen in spring. 5563 counts the cases (switch off too). Household rule: hh. CalculateWeight hook.
     //   wishpanelfillhh   docs/924 §5.5. EA's full Update purges shown wishes past their DisplayTime but calls
     //                     RefreshDisplayedDreams only when something else changed, so a freed panel slot can stay empty
     //                     while offered wishes wait. With the switch on, the active Sim's panel is refilled after such an
@@ -62,7 +65,7 @@ namespace Ts3Fixes
         {
             int[] c = PatchCounters();
             System.Text.StringBuilder b = new System.Text.StringBuilder("wishengine");
-            for (int i = 5541; i <= 5562; i++)
+            for (int i = 5541; i <= 5563; i++)
                 if (i < 5544 || i > 5546) b.Append(' ').Append(i).Append('=').Append(c != null && c.Length > i ? c[i] : -1);
             b.Append("; new offers (human Sims) by parent: promised ").Append(sWeOrigin[0]).Append(", on the list ").Append(sWeOrigin[1])
                 .Append(", unseen leftover ").Append(sWeOrigin[2]).Append(", hidden node ").Append(sWeOrigin[3]).Append(", none in this Update ").Append(sWeOrigin[4]);
@@ -493,6 +496,7 @@ namespace Ts3Fixes
                     DreamNodeInstance ni = n != null ? n.NodeInstance : null;
                     if (ni == null) return w;
                     if (w >= 0f && !n.IsNullNode && WeTraitExcluded(n.Owner, ni) && ShortcutOn("wishtraitexcludehh")) return -1f;
+                    if (w >= 0f && !n.IsNullNode && WeOutOfSeason(ni) && ShortcutOn("wishseasonhh")) return -1f;
                     float sum = ni.SkillsWeight + ni.AgeWeight + ni.CareersWeight + ni.TraitsWeight + ni.MoodWeight + ni.RelationshipWeight;
                     if (!WishEngineCore.GatedZeroWeight(sum, w)) return w;
                     bool on = ShortcutOn("wishweightscalehh");
@@ -507,6 +511,34 @@ namespace Ts3Fixes
 
         static readonly FieldInfo sWeMinTraits = typeof(DreamNodeInstance).GetField("mMinTraitsReqired", kInstAll);
         static readonly FieldInfo sWeTrees = typeof(DreamsAndPromisesManager).GetField("sDreamTrees", BindingFlags.Static | BindingFlags.NonPublic);
+
+        // wishseasonhh (docs/924 §5.8): the season of a node's nearest season-start ancestor (WishEngineCore.SeasonOfPrimitive),
+        // 0 for none; cached per node. Ancestors by EA's own lookup, as WeUnderTraitRoot.
+        static readonly Dictionary<DreamNodeInstanceBase, int> sWeSeason = new Dictionary<DreamNodeInstanceBase, int>();
+        static int WeSeasonOf(DreamNodeInstanceBase node)
+        {
+            int s;
+            if (sWeSeason.TryGetValue(node, out s)) return s;
+            s = 0;
+            DreamNodeInstanceBase n = node.IsRootNode ? null : DreamsAndPromisesManager.GetNodeInstance(node.ParentInstanceId, node.OwnerTreeId);
+            for (int depth = 0; n != null && depth < 64; depth++)
+            {
+                s = WishEngineCore.SeasonOfPrimitive(n.PrimitiveId);
+                if (s != 0 || n.IsRootNode) break;
+                n = DreamsAndPromisesManager.GetNodeInstance(n.ParentInstanceId, n.OwnerTreeId);
+            }
+            if (sWeSeason.Count < 16384) sWeSeason[node] = s;
+            return s;
+        }
+        // Is this wish under a season start other than the current season? Counts 5563 (switch off too).
+        static bool WeOutOfSeason(DreamNodeInstance ni)
+        {
+            int s = WeSeasonOf(ni);
+            if (s == 0 || !Sims3.Gameplay.Seasons.SeasonsManager.Enabled) return false;
+            if (!WishEngineCore.OutOfSeason(s, (int)Sims3.Gameplay.Seasons.SeasonsManager.CurrentSeason)) return false;
+            PatchCounters()[5563]++;
+            return true;
+        }
 
         // wishtraitexcludehh (docs/924 §5.7): wish (primitive, input subject) -> traits EA excludes in at least half of the
         // wish's visible non-root nodes and requires in none; fate-ball trees left out. Built once the trees are loaded.

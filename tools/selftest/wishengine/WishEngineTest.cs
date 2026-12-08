@@ -37,6 +37,16 @@ static class WishEngineTest
         Check(WishEngineCore.TraitScore(true, 0f, 0, 0, 1) == 0f, "no traits at all: not this case");
         Check(!WishEngineCore.GateOnlyZero(0.5f, 0, 1, 1), "a non-zero score is not counted");
 
+        // wishseasonhh: SeasonOfPrimitive(id), OutOfSeason(wishSeason, current)
+        Check(WishEngineCore.SeasonOfPrimitive(202590143u) == 4, "Winter Begins is winter");
+        Check(WishEngineCore.SeasonOfPrimitive(202590111u) == 4, "First Snow Day is winter");
+        Check(WishEngineCore.SeasonOfPrimitive(202590093u) == 8, "Spring Holiday Announced is spring");
+        Check(WishEngineCore.SeasonOfPrimitive(202590029u) == 0, "Build a Snowman is not a season start");
+        Check(WishEngineCore.OutOfSeason(4, 8), "a winter wish in spring");
+        Check(!WishEngineCore.OutOfSeason(4, 4), "a winter wish in winter");
+        Check(!WishEngineCore.OutOfSeason(0, 8), "no season branch");
+        Check(!WishEngineCore.OutOfSeason(4, 0), "no seasons (EP not installed)");
+
         // wishtraitexcludehh: MajorityExcluded(excluded, nodes, requiredSomewhere)
         Check(WishEngineCore.MajorityExcluded(13, 18, false), "Get Married: Commitment Issues excluded in 13 of 18");
         Check(WishEngineCore.MajorityExcluded(1, 2, false), "half counts");
