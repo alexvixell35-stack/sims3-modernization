@@ -628,3 +628,13 @@ clock, and the factor ((total - elapsed) / total) falls below 0 once the parent 
   (5543, 5551, 5583); 5585 0 in every arm (the wake-up keeps are gone); winter wishes only in the off arms (Apply Holiday
   House Lights x2 and Build a Snowman x1 in each); 5584 off 82 and 50, on 54 and 53, top gates "Be friends with $sim"
   (27-53) and Winter Begins (13-23). None of the 18 event paths fired in these 10-minute arms (not measured in game).
+- 2026-12-08 21:10: `wish-lostfriend-1208` (build `wish-engine-1208z`, repro `wishlostfriend-check`) PASS in 5.2 min
+  [measured]: one of the 18 event paths forced in game. A household Sim's active hidden "Stop being friends with $sim"
+  node (below the completed "Be friends with $sim" gate) had a Best Friend; EA's `Relationship.ForceChangeState` to
+  Acquaintance sent `kRelationshipLTRChanged`; 90 s later the Sim's new nodes about that friend were kept and 5585 rose
+  0 -> 3 ("Be friends with $sim < Stop being friends with $sim" x3); errors 0. (The first try, 1208y, looked for a
+  waiting "Be friends with $sim" gate: wrong node, no candidate.)
+- 2026-12-08 21:43: `wish-allon-1208` (build `wish-engine-1208z`, repro `wishall-soak`) PASS in 32 min [measured]: every
+  switch of this file on together (`wishweightscalehh`, `wishretirehh`, `wishtraitgatehh`, `wishstalebranchhh`,
+  `wishlifetimehh`, `wishunseencopyhh`, `wishtraitexcludehh`, `wishpanelfillhh`) for 30 min of ultra speed on
+  Baseline-BP-Spring: errors 0 (5543, 5551), script errors within the limit.

@@ -192384,7 +192384,7 @@
     "bug": "docs/924 §5.9: a branch gate above an event that can end its state (Lost Friendship: Stop being friends with $sim below \"Be friends with $sim\") would close as soon as the event fires, so the reaction wishes were thrown away",
     "fix": "ts3fixes WishEngine.cs wishstalebranchhh with WishEngineCore.EventEndsGate: such a gate is skipped for the nodes past the event (5585 counts them, WishStaleBranchCheck names them)",
     "save": "Baseline-BP-Spring",
-    "expect": "drop finds a household Sim's active hidden \"Be friends with $sim\" node whose subject is still a friend and ends the friendship; after 90 s: 5585 rose and \"kept past an event\" names Be friends with $sim < Stop being friends with $sim; the owner holds new nodes about that Sim; 5543 stays 0",
+    "expect": "drop finds a household Sim's active hidden \"Stop being friends with $sim\" node whose subject is still a friend and ends the friendship; after 90 s: 5585 rose and \"kept past an event\" names Be friends with $sim < Stop being friends with $sim; the owner holds new nodes about that Sim; 5543 stays 0",
     "steps": [
       {
         "cmd": "set_aging",

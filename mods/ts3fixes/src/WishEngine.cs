@@ -712,8 +712,8 @@ namespace Ts3Fixes
         }
 
         // docs/924 §5.9 forced check of the event table (reflect_call Ts3Fixes.Fixes.WishLostFriendCheck): "drop" finds a
-        // household Sim's active hidden "Be friends with $sim" node (Lost Friendship's gate) whose subject is still a friend
-        // or better and ends that friendship (EA's Relationship.ForceChangeState to Acquaintance, which sends
+        // household Sim's active hidden "Stop being friends with $sim" node (it waits below Lost Friendship's "Be friends with
+        // $sim" gate, which completed when they became friends) whose subject is still a friend or better and ends that friendship (EA's Relationship.ForceChangeState to Acquaintance, which sends
         // kRelationshipLTRChanged, the trigger of "Stop being friends with $sim"); "after" lists that Sim's active nodes about
         // the dropped friend, with 5584 and 5585. The new nodes past the event must be kept (5585), not thrown away.
         static Sims3.Gameplay.CAS.SimDescription sWeLfOwner, sWeLfFriend;
@@ -751,7 +751,7 @@ namespace Ts3Fixes
                 {
                     ActiveDreamNode a = o as ActiveDreamNode;
                     if (a == null || a.IsVisible || a.NodeInstance == null || a.NodeInstance.Primitive == null || a.Subject == null) continue;
-                    if (a.NodeInstance.Primitive.Name != "Be friends with $sim") continue;
+                    if (a.NodeInstance.Primitive.Name != "Stop being friends with $sim") continue;
                     hubs++;
                     Sims3.Gameplay.CAS.SimDescription f = a.Subject.SimDescription as Sims3.Gameplay.CAS.SimDescription;
                     if (f == null || f.CreatedSim == null || f.IsDead) continue;
@@ -766,7 +766,7 @@ namespace Ts3Fixes
                     return "wishlostfriend drop: " + sim.SimDescription.FullName + " and " + f.FullName + ": " + was + " -> " + r.LTR.CurrentLTR + ctr;
                 }
             }
-            throw new InvalidOperationException("wishlostfriend " + mode + ": no active hidden \"Be friends with $sim\" node with a friend now (" + hubs + " such nodes)" + ctr);
+            throw new InvalidOperationException("wishlostfriend " + mode + ": no active hidden \"Stop being friends with $sim\" node with a friend now (" + hubs + " such nodes)" + ctr);
         }
 
         // wishtraitexcludehh (docs/924 §5.7): wish (primitive, input subject) -> traits EA excludes in at least half of the
