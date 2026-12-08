@@ -529,18 +529,31 @@ namespace Ts3Fixes
                     if (!s.TraitManager.AddElement(trait)) { s.TraitManager.AddElement(spare.Guid); EventTracker.RemoveListener(probe); continue; }
                 }
                 tested = true;
-                string why = WcGainWhy(s, root, sWcProbeHits);
                 // EA completes the root inside SendEvent (RunFeedbackFunction, then the manager's PartialUpdate in
-                // EventTracker.ProcessEvent) and, as it does not repeat, takes it off the active list at once
+                // EventTracker.ProcessEvent) and, as it does not repeat, takes it off the active list at once.
+                // (A) after AddElement's own kTraitGained; (B) after the same event sent again through EventTracker.
+                bool doneA = WcRootDone(m, root);
+                int hitsA = sWcProbeHits;
+                if (!doneA) EventTracker.SendEvent(new TraitGainedEvent(trait, s));
+                bool doneB = doneA || WcRootDone(m, root);
+                completed = doneB;
+                string why = "after AddElement " + doneA + " (events at the Sim " + hitsA + "), after a second SendEvent " + doneB
+                    + (doneB ? "" : "; " + WcGainWhy(s, root, sWcProbeHits));
                 bool active = false;
                 foreach (object o in m.ActiveNodes) if (o == root) { active = true; break; }
-                completed = root.IsComplete || root.CompletionEvent != null || !active;
                 EventTracker.RemoveListener(probe);
                 s.TraitManager.RemoveElement(trait);
                 if (spare != null) s.TraitManager.AddElement(spare.Guid);
                 return trait + " given to " + s.SimDescription.FullName + (spare != null ? " (" + spare.Guid + " off for the test)" : "") + ", " + tried + " Sims tried: its waiting root completed=" + completed + " (IsComplete " + root.IsComplete + ", still active " + active + "; " + why + ")";
             }
             return trait + ": no Sim with a waiting root took the trait (" + tried + " tried)";
+        }
+
+        static bool WcRootDone(DreamsAndPromisesManager m, ActiveDreamNode root)
+        {
+            bool active = false;
+            foreach (object o in m.ActiveNodes) if (o == root) { active = true; break; }
+            return root.IsComplete || root.CompletionEvent != null || !active;
         }
 
         // Gain-test probe: a listener on kTraitGained for the test Sim counts the events that reach the Sim's key.
