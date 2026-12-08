@@ -263,6 +263,7 @@ namespace Ts3Fixes
         [Tunable] public static bool kBookHandDiag = false;       // opt-in: logs a book still in the hand with no carry machine 10 s after StopUsingBook (BookHand.cs, docs/251)
         [Tunable] public static bool kMetricSkillMissing = true; // on by default (2026-11-08): a career skill metric whose skill is not registered gives an empty name and a neutral value instead of EA's NullReferenceException (MetricSkillMissing.cs, docs/532)
         [Tunable] public static bool kInvNotYet = true;         // on by default (2026-11-08): a Sim with no inventory yet (mid-creation) refuses the object instead of EA's NullReferenceException (InvNotYet.cs, docs/531)
+        [Tunable] public static bool kNpcCamera = false;        // npccamera (NpcCamera.cs): an NPC gets EA's free camera with its first Photography level, not with the empty skill a smartphone adds; off
         [Tunable] public static bool kLeaveJobDispose = true;    // on by default (repro docs/529): a Sim deleted at work leaves its job at once (LeaveJobDispose.cs, docs/529)
         [Tunable] public static bool kUnseenTraffic = true;    // ON (PR #499, 43,118 teleport legs in 17 soak jobs): unseen ambient-traffic legs placed at the spot after the drive time; unseen drive-offs release where the car stands (UnseenTraffic.cs, docs/855)
         [Tunable] public static bool kNpcCarExit = true;    // ON (PR #499, 1,691 exit asks in 17 soak jobs): NPC car drive-away skips off-screen exits whose car plan failed NoPath before (UnseenTraffic.cs, docs/855)

@@ -841,6 +841,8 @@ namespace Ts3Fixes
         // walks, walks asked by kSimDestroyed / kSimDescriptionDisposed (the rest are the daily walk).
         // [2058] invnotyet (InvNotYet.cs, issue #166 build 13, docs/531): objects TryAddObjectToInventory destroyed and refused for a Sim with no inventory yet.
         // [2059-2060] metricskillmissing (MetricSkillMissing.cs, issue #166 build 94, docs/532): skill metric titles / descriptions given an empty skill name, values answered Map0 (neutral), for a skill with no static skill.
+        // [2100-2102] npccamera (NpcCamera.cs): cameras EA's Photography.OnSkillAddition gave an NPC at skill level 0 taken back /
+        // cameras given at an NPC's Photography level-up (it had none) / errors.
         // [2061] fireworksfizzle (FireworksFizzle.cs, issue #166 build 23, docs/533): fireworks watchers finished on a fizzle without EA's LaunchFailure state request.
         // [1345-1347] fightorphanwait (FightOrphan.cs): snow/water fight Waits the fight no longer holds (or whose fight / controller alarm is gone) ended after two hourly passes / left per pass (switch off) / errors.
         // [1348-1350] poolnolane (PoolNoLane.cs): autonomous GetInPool / DoggyGetInPool offers refused for a pool with no enabled Inside lane / would have been refused (switch off) / errors.
@@ -3015,6 +3017,7 @@ namespace Ts3Fixes
                 case "datingprofile": return Instantiator.kDatingProfile;
                 case "leavejobdispose": return Instantiator.kLeaveJobDispose;
                 case "invnotyet": return Instantiator.kInvNotYet;
+                case "npccamera": return Instantiator.kNpcCamera;  // NpcCamera.cs, EA bug fix, NPCs, off
                 case "metricskillmissing": return Instantiator.kMetricSkillMissing;
                 case "fireworksfizzle": return Instantiator.kFireworksFizzle;
                 case "boatroutenull": return Instantiator.kBoatRouteNull;

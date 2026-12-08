@@ -188887,5 +188887,52 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
+  },
+  {
+    "id": "npc-camera-check",
+    "bug": "Every human NPC carries a camera: PhoneSmart's inventory event adds the Photography skill to any Sim that gets a smartphone, and Photography.OnSkillAddition gives an NPC a CameraMedium when the skill is added (World Adventures installed), so each townie gets one with its phone at skill level 0; cameras are never purged from NPC inventories",
+    "fix": "ts3fixes NpcCamera.cs: npccamera (default off): the camera comes with the first Photography level, not with the empty skill",
+    "save": "Baseline-BP",
+    "note": "NpcCameraCheck takes one instantiated human teen-or-older NPC at Photography level 0, removes its cameras and the skill, adds the skill back (EA: a camera; switch on: none, 2100 +1) and forces level 1 (switch on: a camera, 2101 +1). It also counts the NPCs at level 0 holding a camera. Needs World Adventures (EP1).",
+    "expect": "off: expect broken sees a camera right after the skill came (BROKEN). on: expect fixed sees no camera after the skill and one after level 1 (FIXED); 2102 stays 0",
+    "steps": [
+      {
+        "cmd": "patches",
+        "args": {
+          "npccamera": false
+        },
+        "note": "off first",
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.NpcCameraCheck",
+          "args": [
+            "expect broken"
+          ]
+        },
+        "note": "off: EA's camera with the empty skill",
+        "waitS": 1
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "npccamera": true
+        },
+        "note": "on",
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.NpcCameraCheck",
+          "args": [
+            "expect fixed"
+          ]
+        },
+        "note": "on: no camera with the empty skill, one at level 1"
+      }
+    ]
   }
 ]
