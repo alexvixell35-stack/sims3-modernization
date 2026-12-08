@@ -191961,9 +191961,9 @@
   {
     "id": "wishstale-check",
     "bug": "Tree branches started on a state (a trait, a life stage, no job, the season) never close, so their hubs keep offering after the state ends (docs/924 §5.8-5.9)",
-    "fix": "ts3fixes WishEngine.cs wishstalebranchhh: a wish under a closed gate (a state that no longer holds, a season-start node out of its season) scores -1",
+    "fix": "ts3fixes WishEngine.cs wishstalebranchhh: a wish or hidden node under a closed gate (a state that no longer holds, a festival or First Snow Day node out of its season) is thrown away when created",
     "save": "Baseline-BP-Spring",
-    "expect": "WishStaleBranchCheck lists active nodes under a closed gate when the save has any; off: 5563 and 5564 count closed-gate scorings (BROKEN when above 0); on: they still count, those wishes are not offered (FIXED); 5543 and 5551 stay 0",
+    "expect": "WishStaleBranchCheck lists active nodes under a closed gate when the save has any; off: 5563 and 5564 count nodes created under a closed gate (BROKEN when above 0); on: they still count, those wishes are not offered (FIXED); 5543 and 5551 stay 0",
     "steps": [
       {
         "cmd": "set_aging",

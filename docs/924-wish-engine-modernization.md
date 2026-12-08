@@ -323,7 +323,8 @@ case-sensitive and turns an unknown name into `Unknown`/`None`): 0 unknown in 8,
 wishes), shown ones included, but calls `RefreshDisplayedDreams` only when a timeout or a new pick changed something in
 that Update [verified, decompiled]. So a slot freed by the purge can stay empty while offered wishes wait, until the next
 pick. `wishpanelfillhh` (default off, household) refills the active Sim's panel after such an Update; the census counts
-the Updates that end with a free slot and waiting wishes, the refills, and shown pairs EA counts as equivalent
+the manager Updates (full or partial: the hook wraps EA's `Update`, which runs either) that end with a free slot and
+waiting wishes, the refills (after EA's own `DreamsAndPromisesModel.Singleton` guard), and shown pairs EA counts as equivalent
 (`IsNodeEquivalent`: a new pick replaces a waiting exact match, but equivalent wishes of other primitives can wait and
 then be shown together). Repro `wishpanelfill-check`. The order itself: in tonight's runs the active Sim waited 16-25
 sim-minutes on average before a wish was first shown (5556 / 5557) and 0-1 wishes per 5 sim-days left unseen (5554),
@@ -334,8 +335,7 @@ so oldest first costs little; showing the newest first would be taste (a wish mo
 `ScoreChildren` throws a child away when `IsNodeAlreadyActive` finds an active copy of it (same node and subject)
 [verified, decompiled]. Copies stay active unseen in three ways: a visible child the roll did not show is activated
 anyway when it has children (`kBecomeActive` with weight 0, so its chain can go on); `SelectDreamsToDisplay` keeps a
-draw's losers that have children; and a wish that left the panel keeps listening (chain, repeat, or muted by
-`wishretirehh`). Such a copy is never shown, but it blocks the same wish from being offered later. In
+draw's losers that have children; and a wish that left the panel keeps listening (chain or repeat). Such a copy is never shown, but it blocks the same wish from being offered later. In
 `wish-rewind-1208c` 116-143 children per arm were thrown away for such a copy, against 25-40 offers [measured]; the
 draw history counts those that would have entered a draw. `wishunseencopyhh` (default off, household) removes the
 unseen copy and lets EA test and score the child; the copy's progress (`InternalCount`, time active) is lost, and the
@@ -364,9 +364,10 @@ Fun also off First Snow Day. Nothing removes the branch when the season ends, so
 wake-up can offer winter wishes. `wishseasonhh` (default off, household) gives a visible wish the season of its
 nearest season-start ancestor (the four `<Season> Begins`, `<Season> Holiday Announced`, First Snow Day, the festival
 starts and visits, by primitive id) and makes `CalculateWeight` score -1 outside that season; 5563 counts the cases
-with the switch off too. Repro `wishseason-check`. Merged into `wishstalebranchhh` (§5.9) on 12-08: the four season
-starts are state checks there, and the holiday, festival and First Snow Day nodes, which have none, keep this id table
-as season gates.
+with the switch off too. Repro `wishseason-check` (removed with the merge; queue `wish-season-trait-1208` is the record,
+pinned to build `wish-engine-1208q`). Merged into `wishstalebranchhh` (§5.9) on 12-08: the four season
+starts and the four holiday checks are state checks there, and the festival and First Snow Day nodes, which have none,
+keep this id table as season gates.
 
 ### 5.9 Branch gates never close (`wishstalebranchhh`)
 
@@ -398,16 +399,34 @@ still hold for a wish below it to be offered:
   first kiss, a flirty conversation), partner (EA counts an engaged or married Sim as not a partner) and states that
   never end (Is Born, skill levels, visits). A check not in the list, from EA or another mod, is never a gate:
   missing one keeps EA's behaviour. `kNotSupported` counts as open.
-- A holiday, festival or First Snow Day node with no state check: held in its season (§5.8's id table).
+- A festival or First Snow Day node with no state check: held in its season (§5.8's id table).
 
-`CalculateWeight` scores -1 while a gate is closed. The hub stays, so the wishes return with the state (a trait
-regained, the next winter). One cached ancestor walk per node; 5564 (state gates) and 5563 (season gates) count the
+Only ancestors up to the wish's first visible ancestor or start node count (that node itself still can be a gate: a
+visible festival or First Snow Day node holds its branch in its season; state checks count on hidden nodes only). A
+follow-up of a wish the Sim did is not gated by what held before: doing it can end the state (Join a career ends Have
+no job, Buy a TV ends Have no TV). Offline [measured, 12-08]: of the visible wishes under a gate, 2,111 have only hidden
+nodes between, 993 sit in such a follow-up chain, and 81 hang off a repeating hub below a visible wish (left ungated).
+EA's `StartupTree` starts a start node on its own, whatever its ancestors (34 wishes below one). A subject gate is left
+open when the wish's subject is gone (none, dead, not contactable: EA's own subject checks decide) or of the other kind
+(EA's constructor turns a Sim subject into an OutOfWorldSim one, or back, down a chain; a friendship check given the
+other kind fails while the friendship holds) [verified, decompiled 12-08].
+
+While a gate is closed, `ScoreChildren` throws a new node away (the `IsNodeAlreadyActive` hook, called only there and
+before `Test`), wish or hidden node; a -1 from `CalculateWeight` would still activate a wish that has children, unseen
+[verified, decompiled; review 12-08]. The hub stays, so the branch returns with the state (a trait regained, the next
+winter). One cached ancestor walk per node; 5564 (state gates) and 5563 (season gates) count the
 cases with the switch off too; `WishStaleBranchCheck` lists the selected Sim's active nodes under a closed gate.
 Replaces `wishseasonhh` (12-08). Repro `wishstale-check`.
 
-Open [inferred, not measured]: `ActiveDreamNode.CalculateAdvertisement` tests the child's `IsRepeatable` but reads the
-parent's `RepeatTime` and `mRepeatTimer`, and scales a child by how long its parent was active ((SatisfyTime -
-TimeActive) / SatisfyTime, below 0 past it).
+### 5.10 A follow-up's chance read off the wrong clock (`wishlifetimehh`)
+
+`ActiveDreamNode.CalculateAdvertisement` scales a child's chance by how much of its parent's time is left. It picks the
+timer by the child's `IsRepeatable` but reads the parent's `RepeatTime` and `mRepeatTimer`, or `SatisfyTime` and
+`mTimeActive` [verified, decompiled], so a child whose repeat flag differs from its parent's is scaled by the wrong
+clock, and the factor ((total - elapsed) / total) falls below 0 once the parent is past its time. `wishlifetimehh`
+(default off, household) uses the parent's own repeat flag and keeps the factor in 0..1
+(`WishEngineCore.FixedLifeFactor`); 5560 counts the scorings that differ, with the switch off too. Repro
+`wishlifetime-check`.
 
 ## 6. Measure first
 
@@ -549,3 +568,21 @@ TimeActive) / SatisfyTime, below 0 past it).
   `Repeatable` but reads the parent's timers. For 6,721 visible children both give factor 1 and 759 decay by the
   parent's active time either way; 228 differ: 188 decay where the parent's own flag gives 1, 40 the other way.
   The draw history now reads the factor live (computed, below 1, 0.5 or less, 0 or less, and the mixed cases).
+- 2026-12-08 17:25: `wish-rewind-1208f` (build `wish-engine-1208s`, the gate model with seasons merged, rewind ABBA, 4 arms
+  of 10-12 min ultra in spring) PASS [measured]: off arms offered winter wishes (Apply Holiday House Lights x2; x2 plus
+  Make a SnowAngel and Build An Igloo), on arms none; 12-15 closed-gate scorings per arm (5564, all Winter Begins), 5563
+  0, errors 0 (5543, 5551). 29-37 of 1,268-1,360 active nodes sat under a closed gate.
+- 2026-12-08 17:40: review of the wish switches (an independent reviewer, each finding checked in EA's code), build
+  `wish-engine-1208u`:
+  - `wishretirehh` muted a wish by removing its listener and kept the node a sim-day in a static list. EA saves the node
+    without its listener and restores one on load only when `mEventListener` was set (`ActiveDreamNode.OnLoadFixup`), and
+    the static list is gone after a reload, so a muted wish stayed active for good and blocked its own re-offer. Now the
+    wish is removed with `RemoveActiveNode` and the `IsNodeAlreadyActive` hook throws away a new copy (same node and
+    subject, EA's own match) for a sim-day; the cooldown is not saved.
+  - `wishstalebranchhh` scored -1 in `CalculateWeight`, but `ScoreChildren` still activates a visible child with weight
+    0 or less that has children, unseen. The gate moved to the `IsNodeAlreadyActive` hook (§5.9): wishes and hidden nodes
+    under a closed gate are thrown away, as for an active copy. The walk stops at the first visible ancestor and at a start
+    node; a subject gate is left open for a gone subject or one EA turned into the other Sim kind (§5.9).
+  - An exception in `wishtraitexcludehh`'s count no longer skips `wishweightscalehh` in the same hook.
+  - `wishpanelfillhh` refills after EA's own `DreamsAndPromisesModel.Singleton` check; it runs after partial Updates too.
+  - Docs: §5.10 for `wishlifetimehh` (was cited as §5.4), the holiday checks are state gates (§5.8-5.9).

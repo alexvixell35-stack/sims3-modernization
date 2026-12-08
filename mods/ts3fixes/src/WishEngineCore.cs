@@ -39,7 +39,7 @@ namespace Ts3Fixes
             return on && GateOnlyZero(eaScore, plain, gates, minMatch) ? 1f : eaScore;
         }
 
-        // wishlifetimehh (docs/924 §5.4): ActiveDreamNode.CalculateAdvertisement scales a child's chance by how much of the
+        // wishlifetimehh (docs/924 §5.10): ActiveDreamNode.CalculateAdvertisement scales a child's chance by how much of the
         // parent's time is left. EA picks the timer by the CHILD's Repeatable flag but reads the parent's timers, and a
         // repeatable parent never resets its active time (Reset clears only the repeat timer), so a one-off child of a
         // repeatable parent with a SatisfactionTime loses its chance as the parent ages, past 0 to below the minimum.

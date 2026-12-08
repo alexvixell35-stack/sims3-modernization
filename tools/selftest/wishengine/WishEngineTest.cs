@@ -37,7 +37,7 @@ static class WishEngineTest
         Check(WishEngineCore.TraitScore(true, 0f, 0, 0, 1) == 0f, "no traits at all: not this case");
         Check(!WishEngineCore.GateOnlyZero(0.5f, 0, 1, 1), "a non-zero score is not counted");
 
-        // wishstalebranchhh: StateGate(checkFunction, triggerEvent), EA's names
+        // wishstalebranchhh: StateGate(checkFunction), EA's names
         const int O = WishEngineCore.GateOwner, S = WishEngineCore.GateSubject, N = WishEngineCore.GateNone;
         Check(WishEngineCore.StateGate("HaveSnobTraitCheckFunction") == O, "a trait check");
         Check(WishEngineCore.StateGate("HaveBookwormTrait") == O, "a trait check without the suffix");
