@@ -1,0 +1,29 @@
+{
+  "note": "wish-panelfill-1208: wishpanelfill-check, 10 min of ultra speed with wishpanelfillhh off, then 10 min on: Updates that end with a free panel slot while wishes wait, the refills, shown equivalent pairs (docs/924 §5.5). Build wish-engine-1208m.",
+  "stopQueueOnFail": false,
+  "agentPackage": "game-copy/wish-census-1207/ts3agent.package",
+  "jobs": [
+    {
+      "id": "bp-panelfill-1",
+      "note": "[est 25 min] fresh load, off then on",
+      "asi": "game-copy/rewind-clouded-1207/ts3native.asi",
+      "iniBase": "game-copy/rewind-clouded-1207/ts3native.ini",
+      "fixesPackage": "game-copy/wish-engine-1208m/ts3fixes.package",
+      "pinReason": "ts3fixes feat/wish-engine-census-1207 + wishpanelfillhh (sha 093953adf76a), every switch off by default",
+      "releaseDefaults": true,
+      "noiseCheck": false,
+      "save": "Baseline-BP-Spring",
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 30,
+      "timeoutMin": 35,
+      "ini": {
+        "Startup.DxDiagCache": 1
+      },
+      "run": {
+        "repro": "wishpanelfill-check"
+      }
+    }
+  ]
+}

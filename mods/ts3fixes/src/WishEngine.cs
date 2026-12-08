@@ -23,6 +23,10 @@ namespace Ts3Fixes
     //                     Not handled: the wish SelectDreamsToDisplay picks and then drops (docs/924 M2 third case). A hook
     //                     on SelectDreamsToDisplay with an object parameter for EA's Dictionary<Event, List<ScoredNode>>
     //                     broke EA's callers (MissingMethodException, 2026-12-07): never patch it that way.
+    //   wishpanelfillhh   docs/924 §5.5. EA's full Update purges shown wishes past their DisplayTime but calls
+    //                     RefreshDisplayedDreams only when something else changed, so a freed panel slot can stay empty
+    //                     while offered wishes wait. With the switch on, the active Sim's panel is refilled after such an
+    //                     Update. Household rule: hh. Shares the WlMgr Update hook; read with WishEngineCounters.
     //   wishtraitgatehh   docs/924 §5.4. DreamNodeInstance.TraitsScore counts only plain trait entries as matches, so a wish
     //                     whose list is only "requires X" or "excludes Y" (MinTraitsMatch above 0) scores 0 for every Sim
     //                     who passes it: with TraitsZeroCheck it is never offered, and a TraitsWeight is never earned (58
@@ -49,6 +53,8 @@ namespace Ts3Fixes
             b.Append("; new offers (human Sims) by parent: promised ").Append(sWeOrigin[0]).Append(", on the list ").Append(sWeOrigin[1])
                 .Append(", unseen leftover ").Append(sWeOrigin[2]).Append(", hidden node ").Append(sWeOrigin[3]).Append(", none in this Update ").Append(sWeOrigin[4]);
             b.Append("; muted wishes removed after a sim-day ").Append(sWeMutedGone).Append(", muted now ").Append(sWeMuted.Count);
+            b.Append("; panel: Updates ending with a free slot while wishes wait ").Append(sWeSlotIdle).Append(" (refilled ").Append(sWeSlotFilled)
+                .Append("), shown pairs EA counts as equivalent ").Append(sWePanelTwins);
             List<KeyValuePair<string, int>> hubs = new List<KeyValuePair<string, int>>(sWeOriginHub);
             hubs.Sort(delegate (KeyValuePair<string, int> x, KeyValuePair<string, int> y) { return y.Value.CompareTo(x.Value); });
             if (hubs.Count > 0) b.Append("; hidden parents (trigger):");
@@ -410,10 +416,27 @@ namespace Ts3Fixes
                         c[5547]++;
                     }
                 }
+                // wishpanelfillhh (docs/924 §5.5): EA's full Update purges shown wishes past their DisplayTime but refills the
+                // panel only when something else changed in that Update, so a freed slot can stay empty while wishes wait.
+                // Log: Updates that end so (and the refills with the switch on), and shown pairs EA counts as equivalent.
+                if (shown != null)
+                {
+                    int waiting = 0;
+                    foreach (ActiveDreamNode n in offered) if (n != null && !shown.Contains(n)) waiting++;
+                    if (shown.Count < 3 && waiting > 0)
+                    {
+                        sWeSlotIdle++;
+                        if (ShortcutOn("wishpanelfillhh")) { mgr.RefreshDisplayedDreams(); sWeSlotFilled++; }
+                    }
+                    for (int i = 0; i < shown.Count; i++)
+                        for (int j = i + 1; j < shown.Count; j++)
+                            if (shown[i] != null && shown[j] != null && shown[i].IsNodeEquivalent(shown[j]) != ActiveDreamNode.EquivalentType.kNotEquivalent) sWePanelTwins++;
+                }
             }
             catch (ResetException) { throw; }
             catch (Exception) { PatchCounters()[5551]++; }
         }
+        static int sWeSlotIdle, sWeSlotFilled, sWePanelTwins;
 
         public class WeWeightHook
         {

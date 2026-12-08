@@ -227,8 +227,9 @@ scores are set to 0.5 and the zero checks pass, so its numbers are shares, not r
   gets 1-3%. Occult hidden traits do better (88-97% where offered), since their trees hold few generic wishes.
 - Trait wishes sit mostly under the trait trees' roots, behind hubs that roll rarely [verified, `ScoreChildren`]: a
   completed node rolls its own `NextDreamSelectionProbability` once; only on success do its visible children get a
-  weight (and only when it completed by its event, not by a debug completion: an offered or promised wish found already
-  true when re-tested, or a lifetime wish already done; `kStartNode` is never set), while hidden children with
+  weight (and only when it completed by its event, not by a debug completion: a start node completed at the Sim's wish
+  setup (`kStartNode`, set in `DreamTree.StartupTree.RunTest`), an offered or promised wish found already true when
+  re-tested, or a lifetime wish already done), while hidden children with
   children are made either way. "Wakeup after at least 5 hours" holds 42 trait wishes and rolls 5%; the Traits.xml hubs
   roll 15-25%. Under the 99 trait roots there are 498 hubs (nodes with visible children): completed by waking up 65
   (165 wishes), by the manager's sync event 86 (111), by timers 76 (86), by coming home from work 17 (63), then a long
@@ -283,7 +284,10 @@ seam (§3).
 - **Other household Sims** [verified]: only the active Sim's manager has a panel, so the other Sims' offers all leave
   their lists unseen; a switch to that Sim shows the three oldest. Covered by M2's retire rule.
 - Checked and not a fault: trigger events no code sends (C5: three, fixed or listed, docs/923), completion functions
-  that ignore the subject (C6, docs/923), debug completion at setup (above: not set).
+  that ignore the subject (C6, docs/923). Debug completion at setup is set (`kStartNode`, `StartupTree.RunTest`): a start
+  node's visible children are not offered at the wish setup and a repeatable start node is not reset; EA's way to set
+  up a Sim without a flood of offers, left as it is (an earlier note here said it was never set: wrong, it is set
+  outside `DreamsAndPromisesManager`).
 
 ### 5.4 Wishes gated only by traits score 0 (`wishtraitgatehh`)
 
@@ -311,6 +315,19 @@ scored for the selected Sim, off then on), queue `wish-traitgate-1208`.
 Checked and clean [measured, offline]: every trait, skill and career name in the trees parses (EA's `TryParseEnum` is
 case-sensitive and turns an unknown name into `Unknown`/`None`): 0 unknown in 8,510 trait entries, 687 skill lists and
 528 career lists; no trait listed twice or with two kinds on one node; no wish with plain entries and `MinTraitsMatch` 0.
+
+### 5.5 The panel (`wishpanelfillhh`)
+
+`RefreshDisplayedDreams` sorts the offered list oldest first (`SortDisplayedDreams`) and shows the first three. The full
+`Update` removes offered wishes whose `TimeActive` passed their `DisplayTime` (6 sim-hours on 7,703 of 7,708 visible
+wishes), shown ones included, but calls `RefreshDisplayedDreams` only when a timeout or a new pick changed something in
+that Update [verified, decompiled]. So a slot freed by the purge can stay empty while offered wishes wait, until the next
+pick. `wishpanelfillhh` (default off, household) refills the active Sim's panel after such an Update; the census counts
+the Updates that end with a free slot and waiting wishes, the refills, and shown pairs EA counts as equivalent
+(`IsNodeEquivalent`: a new pick replaces a waiting exact match, but equivalent wishes of other primitives can wait and
+then be shown together). Repro `wishpanelfill-check`. The order itself: in tonight's runs the active Sim waited 16-25
+sim-minutes on average before a wish was first shown (5556 / 5557) and 0-1 wishes per 5 sim-days left unseen (5554),
+so oldest first costs little; showing the newest first would be taste (a wish mod), not an EA fix.
 
 Open [inferred, not measured]: `ActiveDreamNode.CalculateAdvertisement` tests the child's `IsRepeatable` but reads the
 parent's `RepeatTime` and `mRepeatTimer`, and scales a child by how long its parent was active ((SatisfyTime -
