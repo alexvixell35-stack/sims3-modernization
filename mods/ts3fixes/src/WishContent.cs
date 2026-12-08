@@ -519,6 +519,7 @@ namespace Ts3Fixes
                 tried++;
                 Sims3.Gameplay.ActorSystems.Trait spare = null;
                 sWcProbeHits = 0;
+                int keep0 = PatchCounters()[3525], keepOff0 = PatchCounters()[3526];
                 EventListener probe = EventTracker.AddListener(EventTypeId.kTraitGained, WcProbe, s);
                 if (!s.TraitManager.AddElement(trait))
                 {
@@ -538,6 +539,7 @@ namespace Ts3Fixes
                 bool doneB = doneA || WcRootDone(m, root);
                 completed = doneB;
                 string why = "after AddElement " + doneA + " (events at the Sim " + hitsA + "), after a second SendEvent " + doneB
+                    + ", feedback throws kept (wishfeedbackkeep 3525) +" + (PatchCounters()[3525] - keep0) + ", passed on +" + (PatchCounters()[3526] - keepOff0)
                     + (doneB ? "" : "; " + WcGainWhy(s, root, sWcProbeHits));
                 bool active = false;
                 foreach (object o in m.ActiveNodes) if (o == root) { active = true; break; }
