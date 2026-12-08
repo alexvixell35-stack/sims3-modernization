@@ -46,18 +46,30 @@ namespace Ts3Fixes
         // LifeFactor is EA's formula for a given flag; FixedLifeFactor uses the parent's flag and keeps the result in 0..1.
         // wishtraitexcludehh (docs/924 §5.7): a trait EA excludes from a wish in at least half of the wish's nodes, and requires
         // in none, is taken as EA's rule for that wish (the nodes that leave it open are the oversight).
-        // wishseasonhh (docs/924 §5.8): the season-start wish primitives (EA ids; season bits as Sims3.SimIFace.Enums.Season:
-        // Summer 1, Fall 2, Winter 4, Spring 8): <Season> Begins (kSeasonStarted), <Season> Holiday Announced, First Snow Day,
-        // <Season> Festival Begins, Visit <Season> Festival. 0: not a season start.
-        // wishstalebranchhh (docs/924 §5.9): the hidden state primitives whose EA check returns kAutoSatisfy exactly while
-        // the state holds. "Be married" and "Be engaged" are left out: their checks read the wish's subject.
-        public static bool IsStateAncestorName(string name)
+        // wishstalebranchhh (docs/924 §5.8-5.9): a branch's gates. IsStateCheck: a check EA's code makes return kAutoSatisfy
+        // exactly while a state of the wish's owner holds [verified, decompiled 12-08]: the 85 kTraitGained checks named
+        // Have... (all HaveTraitHelperFunction; the other two kTraitGained checks watch another Sim), the four season starts
+        // (kSeasonStarted, IsSeasonCheckFunctionHelper) and seven owner checks below. Checks that read the wish's subject
+        // (Be married, $sim is a child) and event checks (Kiss $sim for the first time) are not states.
+        public static bool IsStateCheck(string checkFunction, string triggerEvent)
         {
-            if (name == null) return false;
-            if (name == "Be a child" || name == "Be a teen" || name == "Be an elder" || name == "Have no job") return true;
-            return name.StartsWith("Have ") && name.EndsWith(" Trait");
+            if (checkFunction == null) return false;
+            if (triggerEvent == "kTraitGained") return checkFunction.StartsWith("Have");
+            if (triggerEvent == "kSeasonStarted") return true;
+            switch (checkFunction)
+            {
+                case "BecomeAChildCheckFunction": case "BecomeATeenCheckFunction": case "BeAnEdlerCheckFunction":
+                case "IsTeenOrOlderCheckFunction": case "IsYoungAdultOrOlderCheckFunction":
+                case "HaveNoJobCheckFunction": case "HavingMidlifeCrisisCheckFunction":
+                    return true;
+                default:
+                    return false;
+            }
         }
 
+        // The season gates with no state check: SeasonOfPrimitive gives the season-start wish primitives (EA ids; season bits
+        // as Sims3.SimIFace.Enums.Season: Summer 1, Fall 2, Winter 4, Spring 8): <Season> Begins (also a state check),
+        // <Season> Holiday Announced, First Snow Day, <Season> Festival Begins, Visit <Season> Festival. 0: none.
         public static int SeasonOfPrimitive(uint id)
         {
             switch (id)
