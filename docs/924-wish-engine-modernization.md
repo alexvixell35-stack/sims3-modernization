@@ -601,3 +601,8 @@ clock, and the factor ((total - elapsed) / total) falls below 0 once the parent 
   mostly "Be friends with $sim" (34-54) and Winter Begins (11-24). Reading the trees under the friendship gate found
   Lost Friendship (§5.9): its wishes react to a friend's mean social, which can end the friendship the gate checks. Fixed
   in the next build: a one-time hidden event between gate and wish ends the gate's reach (232 of 2,084 paths offline).
+- 2026-12-08 19:10: `wish-rewind-1208h` (build `wish-engine-1208v`, with that event rule) PASS 4/4 [measured]: errors
+  0 (5543, 5551, 5563); winter wishes offered only in the off arms (Have a Snowball Fight x2; Apply Holiday House Lights
+  x2 and Build An Igloo x2), none in the on arms. 5564 per arm: off 61 and 63, on 64 and 57; the top gates in all arms
+  are the hidden "Be friends with $sim" (52-54) and Winter Begins (5-11). The logs name gates, not the wishes kept by the
+  event rule, so its effect in game is not measured; the offline count (§5.9) stands [modelled].
