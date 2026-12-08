@@ -521,13 +521,14 @@ namespace Ts3Fixes
                 sWcProbeHits = 0;
                 int keep0 = PatchCounters()[3525], keepOff0 = PatchCounters()[3526];
                 EventListener probe = EventTracker.AddListener(EventTypeId.kTraitGained, WcProbe, s);
+                WcWrap(root);
                 if (!s.TraitManager.AddElement(trait))
                 {
                     // at the cap (or a conflicting trait): free a slot with an ordinary trait, put it back if that does not help
                     foreach (Sims3.Gameplay.ActorSystems.Trait t in s.TraitManager.List) if (t != null && !t.IsReward && t.CasGroup != TraitGroup.None) { spare = t; break; }
-                    if (spare == null) { EventTracker.RemoveListener(probe); continue; }
+                    if (spare == null) { EventTracker.RemoveListener(probe); WcUnwrap(); continue; }
                     s.TraitManager.RemoveElement(spare.Guid);
-                    if (!s.TraitManager.AddElement(trait)) { s.TraitManager.AddElement(spare.Guid); EventTracker.RemoveListener(probe); continue; }
+                    if (!s.TraitManager.AddElement(trait)) { s.TraitManager.AddElement(spare.Guid); EventTracker.RemoveListener(probe); WcUnwrap(); continue; }
                 }
                 tested = true;
                 // EA completes the root inside SendEvent (RunFeedbackFunction, then the manager's PartialUpdate in
@@ -540,15 +541,65 @@ namespace Ts3Fixes
                 completed = doneB;
                 string why = "after AddElement " + doneA + " (events at the Sim " + hitsA + "), after a second SendEvent " + doneB
                     + ", feedback throws kept (wishfeedbackkeep 3525) +" + (PatchCounters()[3525] - keep0) + ", passed on +" + (PatchCounters()[3526] - keepOff0)
+                    + ", root listener called by dispatch " + sWcRootCalls + " (last " + sWcRootLast + "), " + WcTrackerState(s)
                     + (doneB ? "" : "; " + WcGainWhy(s, root, sWcProbeHits));
                 bool active = false;
                 foreach (object o in m.ActiveNodes) if (o == root) { active = true; break; }
-                EventTracker.RemoveListener(probe);
+                EventTracker.RemoveListener(probe); WcUnwrap();
                 s.TraitManager.RemoveElement(trait);
                 if (spare != null) s.TraitManager.AddElement(spare.Guid);
                 return trait + " given to " + s.SimDescription.FullName + (spare != null ? " (" + spare.Guid + " off for the test)" : "") + ", " + tried + " Sims tried: its waiting root completed=" + completed + " (IsComplete " + root.IsComplete + ", still active " + active + "; " + why + ")";
             }
             return trait + ": no Sim with a waiting root took the trait (" + tried + " tried)";
+        }
+
+        // Gain-test wrap: the root's own listener delegate (DelegateListener.mProcessEvent) is wrapped for the test, to see
+        // whether EventTracker's dispatch calls it and what it answers; put back right after.
+        static DelegateListener sWcWrapDl;
+        static ProcessEventDelegate sWcWrapOrig;
+        static int sWcRootCalls;
+        static string sWcRootLast = "none";
+        static void WcWrap(ActiveDreamNode root)
+        {
+            sWcRootCalls = 0; sWcRootLast = "none"; sWcWrapDl = null; sWcWrapOrig = null;
+            FieldInfo lf = typeof(ActiveDreamNode).GetField("mEventListener", kWcAll);
+            FieldInfo pf = typeof(DelegateListener).GetField("mProcessEvent", kWcAll);
+            DelegateListener dl = lf == null ? null : lf.GetValue(root) as DelegateListener;
+            ProcessEventDelegate orig = dl == null || pf == null ? null : pf.GetValue(dl) as ProcessEventDelegate;
+            if (orig == null) { sWcRootLast = dl == null ? "no DelegateListener" : "no mProcessEvent"; return; }
+            sWcWrapDl = dl; sWcWrapOrig = orig;
+            pf.SetValue(dl, new ProcessEventDelegate(delegate (Event e)
+            {
+                sWcRootCalls++;
+                try { ListenerAction a = orig(e); sWcRootLast = a.ToString(); return a; }
+                catch (Exception ex) { sWcRootLast = "threw " + ex.GetType().Name + ": " + ex.Message; throw; }
+            }));
+        }
+        static void WcUnwrap()
+        {
+            FieldInfo pf = typeof(DelegateListener).GetField("mProcessEvent", kWcAll);
+            if (sWcWrapDl != null && sWcWrapOrig != null && pf != null) pf.SetValue(sWcWrapDl, sWcWrapOrig);
+            sWcWrapDl = null; sWcWrapOrig = null;
+        }
+        // EventTracker's dispatch state: lists being dispatched (mActiveList) and removals it still holds back (mRemoveList).
+        static string WcTrackerState(Sim s)
+        {
+            try
+            {
+                EventTracker t = EventTracker.Instance;
+                if (t == null) return "no tracker";
+                FieldInfo af = typeof(EventTracker).GetField("mActiveList", kWcAll), rf = typeof(EventTracker).GetField("mRemoveList", kWcAll), mf = typeof(EventTracker).GetField("mListeners", kWcAll);
+                IEnumerable act = af == null ? null : af.GetValue(t) as IEnumerable;
+                ICollection rem = rf == null ? null : rf.GetValue(t) as ICollection;
+                IDictionary byId = mf == null ? null : mf.GetValue(t) as IDictionary;
+                IDictionary byKey = byId != null && byId.Contains((ulong)EventTypeId.kTraitGained) ? byId[(ulong)EventTypeId.kTraitGained] as IDictionary : null;
+                object simList = byKey != null && byKey.Contains(s.ObjectId.Value) ? byKey[s.ObjectId.Value] : null;
+                int n = 0, mine = 0;
+                if (act != null) foreach (object o in act) { n++; if (o == simList) mine++; }
+                return "tracker: lists in dispatch " + n + " (the Sim's kTraitGained list " + mine + " times), removals held " + (rem == null ? 0 : rem.Count)
+                    + ", the Sim's kTraitGained listeners " + (simList is ICollection ? ((ICollection)simList).Count.ToString() : "none");
+            }
+            catch (Exception ex) { return "tracker: " + ex.GetType().Name; }
         }
 
         static bool WcRootDone(DreamsAndPromisesManager m, ActiveDreamNode root)
