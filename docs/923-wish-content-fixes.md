@@ -158,6 +158,9 @@ our reading, not yet checked in game. Line numbers are those of an ILSpy export 
   "Horse Nap" under "Have Lazy Pet Trait" (cats and dogs) requires the horse-only LazyHorse. They can never show; each is
   one variant of a reaction block copied whole into the tree, and the trait it was written for gets it elsewhere or not at
   all. No player-visible loss, so left as EA.
+- **Aggressive horses' "Horse Kick" and "Stamp At"** (four wishes under "Have Aggressive Pet Trait") require MeanPet, a
+  horse-only trait: only an aggressive and mean horse gets them. A two-trait variant inside a reaction block, like the
+  Brave tree's; left as EA.
 
 - **Watch the Holo TV:** `WatchHoloTvFeedbackFunction` reads `node.Owner.CurrentInteraction.Target` with no null check. The
   `kWatchedTv` senders are TV and movie screen interactions (the Sim's current interaction is the watching) and the career's
