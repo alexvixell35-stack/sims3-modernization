@@ -341,3 +341,13 @@ seam (§3).
   (5543, 5551). Panel (active Sim): 26 wishes shown for the first time, 1 left the list unseen (5554). Both switches'
   live paths work. The on phase made fewer new offers (29 against 50); another run on this save showed the same drop in
   their second phase, so it is not yet read as an effect of the switches [inferred: needs the reverse order].
+- 2026-12-08 06:06: `wish-engine-1208d` (`bp-wishpick-7`, the same A/B with the switches on first) PASS, household alive
+  [measured]. On phase: 68 new offers, 29 distinct, tree 0; 5541 38, 5547 57 retired, errors 0. Off phase: 37 offers,
+  31 distinct, tree 2; 5542 33, 5548 29. With 1208c: the first phase makes more offers in either order (50 and 68
+  against 29 and 37), so the count drop is the phase order, not the switches. But the switches' first phase repeats
+  far more: one custom-content wish ("Do Some Spring Cleaning", from a CC tree) was offered 11 times and "Get first
+  $category" 7 times, where every other phase has at most 4 of one wish (distinct per offer 0.43 against 0.64-0.84).
+  Likely `wishretirehh` [inferred]: a retired wish leaves the active list, so a parent that repeats makes it again as
+  a new offer, where EA keeps the old node active and `IsNodeAlreadyActive` throws the new one away. If it holds, M2
+  needs a rule against re-offering a just-retired wish (by primitive and subject, for some sim-hours) before it can
+  be a default. Not built.
