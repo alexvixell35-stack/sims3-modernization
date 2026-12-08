@@ -23,12 +23,19 @@ namespace Ts3Fixes
     //                     Not handled: the wish SelectDreamsToDisplay picks and then drops (docs/924 M2 third case). A hook
     //                     on SelectDreamsToDisplay with an object parameter for EA's Dictionary<Event, List<ScoredNode>>
     //                     broke EA's callers (MissingMethodException, 2026-12-07): never patch it that way.
+    //   wishtraitgatehh   docs/924 §5.4. DreamNodeInstance.TraitsScore counts only plain trait entries as matches, so a wish
+    //                     whose list is only "requires X" or "excludes Y" (MinTraitsMatch above 0) scores 0 for every Sim
+    //                     who passes it: with TraitsZeroCheck it is never offered, and a TraitsWeight is never earned (58
+    //                     visible wishes dead, 19 more at their minimum advertisement). With the switch on, a Sim who
+    //                     passes the gates scores 1. Household rule: hh. Counter 5559 (the case, either mode), errors 5543.
     public static partial class Fixes
     {
         static void ApplyWishWeightScale()
         {
             Patch(typeof(ActiveDreamNode), "CalculateWeight", new Type[] { typeof(ActiveNodeBase), typeof(ActiveDreamNode.WeightData).MakeByRefType() },
                 typeof(WeWeightHook), "WeightHook", "WeightOrig");
+            Patch(typeof(DreamNodeInstance), "TraitsScore", new Type[] { typeof(Sims3.Gameplay.Actors.Sim) },
+                typeof(WeTraitsHook), "TraitsHook", "TraitsOrig");  // wishtraitgatehh, docs/924 §5.4
         }
 
         // docs/924's counters on one line, for repros (reflect_call Ts3Fixes.Fixes.WishEngineCounters): a repro step log keeps
@@ -390,6 +397,74 @@ namespace Ts3Fixes
                 catch (Exception) { PatchCounters()[5543]++; return w; }
             }
             public float WeightOrig(ActiveNodeBase parentNode, out ActiveDreamNode.WeightData weightData) { weightData = null; return 0f; } // receives ActiveDreamNode.CalculateWeight
+        }
+
+        static readonly FieldInfo sWeMinTraits = typeof(DreamNodeInstance).GetField("mMinTraitsReqired", kInstAll);
+        static readonly FieldInfo sWeTrees = typeof(DreamsAndPromisesManager).GetField("sDreamTrees", BindingFlags.Static | BindingFlags.NonPublic);
+
+        // the node's trait entries: plain ones, and required or excluded ones (gates)
+        static void WeTraitCounts(DreamNodeInstance ni, out int plain, out int gates)
+        {
+            plain = 0; gates = 0;
+            foreach (object o in ni.TraitsList)
+            {
+                DreamNodeInstance.TraitInfo t = (DreamNodeInstance.TraitInfo)o;
+                if (t.Required || t.Excluded) gates++; else plain++;
+            }
+        }
+
+        public class WeTraitsHook
+        {
+            public float TraitsHook(Sims3.Gameplay.Actors.Sim toCheck)
+            {
+                float s = TraitsOrig(toCheck);
+                try
+                {
+                    DreamNodeInstance ni = (object)this as DreamNodeInstance;
+                    if (s != 0f || ni == null || !ni.HasRequiredOrExcludedTraits || sWeMinTraits == null) return s;
+                    int plain, gates;
+                    WeTraitCounts(ni, out plain, out gates);
+                    int min = Convert.ToInt32(sWeMinTraits.GetValue(ni));
+                    if (!WishEngineCore.GateOnlyZero(s, plain, gates, min)) return s;
+                    PatchCounters()[5559]++;
+                    return WishEngineCore.TraitScore(ShortcutOn("wishtraitgatehh"), s, plain, gates, min);
+                }
+                catch (ResetException) { throw; }
+                catch (Exception) { PatchCounters()[5543]++; return s; }
+            }
+            public float TraitsOrig(Sims3.Gameplay.Actors.Sim toCheck) { return 0f; } // receives DreamNodeInstance.TraitsScore
+        }
+
+        // docs/924 §5.4 live check (reflect_call Ts3Fixes.Fixes.WishTraitGateCheck): every loaded node whose trait list is only
+        // gates (MinTraitsMatch above 0), scored for the selected Sim through EA's TraitsScore (and the hook): -1 a gate fails,
+        // 0 EA's dead score, 1 the switch's. Each call counts in 5559 like a live scoring.
+        public static string WishTraitGateCheck()
+        {
+            Sims3.Gameplay.Actors.Sim sim = Sims3.Gameplay.Actors.Sim.ActiveActor;
+            IDictionary trees = sWeTrees != null ? sWeTrees.GetValue(null) as IDictionary : null;
+            if (sim == null || trees == null || sWeMinTraits == null) return "wishtraitgate: no selected Sim or no trees";
+            int nodes = 0, vis = 0, fail = 0, zero = 0, one = 0;
+            System.Text.StringBuilder ex = new System.Text.StringBuilder();
+            foreach (object v in trees.Values)
+            {
+                DreamTree tree = v as DreamTree;
+                if (tree == null) continue;
+                foreach (DreamNodeInstanceBase nb in tree.Nodes)
+                {
+                    DreamNodeInstance ni = nb as DreamNodeInstance;
+                    if (ni == null || !ni.HasRequiredOrExcludedTraits) continue;
+                    int plain, gates;
+                    WeTraitCounts(ni, out plain, out gates);
+                    if (plain > 0 || gates == 0 || Convert.ToInt32(sWeMinTraits.GetValue(ni)) <= 0) continue;
+                    nodes++;
+                    if (ni.IsVisible) vis++;
+                    float s = ni.TraitsScore(sim);
+                    if (s < 0f) fail++; else if (s == 0f) zero++; else one++;
+                    if (s >= 0f && ni.IsVisible && ex.Length < 300) ex.Append(ni.Primitive != null ? ni.Primitive.Name : ni.PrimitiveId.ToString()).Append('=').Append(s).Append("; ");
+                }
+            }
+            return "wishtraitgate " + (ShortcutOn("wishtraitgatehh") ? "on" : "off") + ", Sim " + sim.Name + ": gate-only nodes " + nodes
+                + " (visible " + vis + "): a gate fails " + fail + ", score 0 " + zero + ", score 1 " + one + "; passed: " + ex;
         }
 
     }

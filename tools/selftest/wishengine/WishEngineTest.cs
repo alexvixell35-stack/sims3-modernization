@@ -27,6 +27,16 @@ static class WishEngineTest
         Check(!WishEngineCore.GatedZeroWeight(0f, -1f), "an exclusion is not counted");
         Check(!WishEngineCore.GatedZeroWeight(20f, 0.01f), "a node with weights is not counted");
 
+        // wishtraitgatehh: GateOnlyZero(eaScore, plain, gates, minMatch), TraitScore(on, ...)
+        Check(WishEngineCore.TraitScore(true, 0f, 0, 1, 1) == 1f, "on, only a required trait the Sim has: 1");
+        Check(WishEngineCore.TraitScore(false, 0f, 0, 1, 1) == 0f, "off: EA's 0");
+        Check(WishEngineCore.TraitScore(true, 0f, 0, 3, 1) == 1f, "on, only exclusions the Sim passes: 1");
+        Check(WishEngineCore.TraitScore(true, -1f, 0, 1, 1) == -1f, "on, a gate failed: stays excluded");
+        Check(WishEngineCore.TraitScore(true, 0f, 2, 1, 1) == 0f, "on, plain entries with no match: EA's 0");
+        Check(WishEngineCore.TraitScore(true, 0f, 0, 1, 0) == 0f, "MinTraitsMatch 0 never scores 0 in EA; not this case");
+        Check(WishEngineCore.TraitScore(true, 0f, 0, 0, 1) == 0f, "no traits at all: not this case");
+        Check(!WishEngineCore.GateOnlyZero(0.5f, 0, 1, 1), "a non-zero score is not counted");
+
         // wishretirehh: LeftPanel(visible, stillOffered, stillActive, complete, promised, nonPromiseChildren, repeatable)
         Check(WishEngineCore.LeftPanel(true, false, true, false, false, 0, false) == WishEngineCore.Retire, "left unpromised, childless, not repeatable: retire");
         Check(WishEngineCore.LeftPanel(true, false, true, false, false, 2, false) == WishEngineCore.KeepChain, "children an unseen completion would roll: kept");

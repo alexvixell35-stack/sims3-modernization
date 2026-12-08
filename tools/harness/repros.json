@@ -190331,5 +190331,65 @@
       }
     ],
     "expect": "reverse order of wishweight-check (switches on first): 5541 and 5547 rise in the first phase, 5542 and 5548 in the second, 5543 and 5551 stay 0; compare new offers per phase with wish-engine-1208c"
+  },
+  {
+    "id": "wishtraitgate-check",
+    "bug": "DreamNodeInstance.TraitsScore counts only plain trait entries, so a wish whose traits are only required or excluded entries (MinTraitsMatch above 0) scores 0 for every Sim who passes them: 58 visible wishes are never offered (docs/924 §5.4)",
+    "fix": "ts3fixes WishEngine.cs wishtraitgatehh: such a wish scores 1 for a Sim who passes its gates",
+    "save": "Baseline-BP-Spring",
+    "expect": "off: every gate-only node the selected Sim passes scores 0 (BROKEN); on: they score 1 (FIXED), the failed ones stay -1; 5543 stays 0",
+    "steps": [
+      {
+        "cmd": "patches",
+        "args": {
+          "wishtraitgatehh": false
+        },
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.WishTraitGateCheck",
+          "args": []
+        },
+        "note": "off: EA's scores for the selected Sim",
+        "waitS": 2,
+        "max": 4000
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "wishtraitgatehh": true
+        },
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.WishTraitGateCheck",
+          "args": []
+        },
+        "note": "on: the passed ones score 1",
+        "waitS": 2,
+        "max": 4000
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "wishtraitgatehh": false
+        },
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.WishEngineCounters",
+          "args": []
+        },
+        "note": "5559 counts the case, 5543 errors",
+        "waitS": 2,
+        "max": 4000
+      }
+    ]
   }
 ]

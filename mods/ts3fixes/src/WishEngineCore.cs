@@ -24,6 +24,21 @@ namespace Ts3Fixes
             return on && weightSum == 0f && eaWeight > 0f ? 1f : eaWeight;
         }
 
+        // wishtraitgatehh (docs/924 §5.4): DreamNodeInstance.TraitsScore counts only plain trait entries (a required trait the
+        // Sim has is not a match), so a node whose list holds only required or excluded entries and whose MinTraitsMatch is
+        // above 0 scores 0 for every Sim who passes them: with TraitsZeroCheck the wish is never offered, and its
+        // TraitsWeight is never earned. With the switch on, such a node scores 1 for a Sim who passes its gates; EA's -1
+        // (a gate failed) and every node with a plain entry stay EA's.
+        public static bool GateOnlyZero(float eaScore, int plain, int gates, int minMatch)
+        {
+            return eaScore == 0f && plain == 0 && gates > 0 && minMatch > 0;
+        }
+
+        public static float TraitScore(bool on, float eaScore, int plain, int gates, int minMatch)
+        {
+            return on && GateOnlyZero(eaScore, plain, gates, minMatch) ? 1f : eaScore;
+        }
+
         // The case the switch changes: zero weights, passed the gates, EA's gated answer (below the plain path's 1).
         public static bool GatedZeroWeight(float weightSum, float eaWeight)
         {

@@ -676,6 +676,7 @@ namespace Ts3Fixes
                 case "wildlotskip": return EpJoin(EpLive(typeof(WlsAnimalHook), 2), EpLive(typeof(WlsHerdHook), 1));
                 case "wishfeedbackkeep": return EpLive(typeof(W86FeedbackHook), 1);
                 case "wishsubjectgone": return EpLive(typeof(W86MgrHook), 3);
+                case "wishtraitgatehh": return EpLive(typeof(WeTraitsHook), 1, "sWeMinTraits", sWeMinTraits, null);
                 case "wishupdatelost": return EpLive(typeof(W86MgrHook), 3);
                 case "wishweightscalehh": return EpLive(typeof(WeWeightHook), 1);
                 case "woohootywait": return EpLive(typeof(WooHootyWaitHook), 0);

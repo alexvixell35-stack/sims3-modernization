@@ -285,6 +285,37 @@ seam (§3).
 - Checked and not a fault: trigger events no code sends (C5: three, fixed or listed, docs/923), completion functions
   that ignore the subject (C6, docs/923), debug completion at setup (above: not set).
 
+### 5.4 Wishes gated only by traits score 0 (`wishtraitgatehh`)
+
+`DreamNodeInstance.TraitsScore` returns -1 when a required trait is missing or an excluded one is present, and otherwise
+counts matches of the **plain** entries only (`!Required && HasTrait`); the score is matches / `MinTraitsMatch`, capped at
+1, and 1 for everyone when `MinTraitsMatch` is 0 [verified, decompiled]. So a wish whose list holds only required or
+excluded traits and whose `MinTraitsMatch` is above 0 scores 0 for every Sim who passes its gates. `CalculateWeight`
+then returns -1 when `TraitsZeroCheck` is set (never offered), and when `TraitsWeight` is its only weight the
+advertisement is 0 plus `MinAdvertisement` [verified]. In the installed trees [measured, offline, 8,375 visible wishes]:
+
+- 58 visible wishes are never offered: the whole Rebellious tree (Skip school, Skip work, Pull a Prank, Sneak out after
+  curfew, Stay out after curfew, Get a Tattoo), Athletic's "Swim in the Ocean", every skinny-dip wish (they exclude Shy,
+  Never Nude, Hydrophobic), the werewolf curse wishes, "Eat Blood Fruit", EP11's Family-Oriented "Create a Baby", Bot
+  Fan's "Meet a ServoBot", the ServoBot Capacity-to-Love chip tree (17), four lifetime feeders.
+- 19 more never earn their `TraitsWeight` and are offered at their `MinAdvertisement` only ("Write a romance novel" for
+  Hopeless Romantics, "Clean entire house" for Neat Sims, Friendly pets' "Be best friends", "Go out").
+
+The data says "for Sims with X" or "for everyone but Y", and EA's own lifetime-wish matcher counts a required trait as
+a match (twice: `GetNumTraitMatchesForMajorDream`), so this reads as a scoring bug, not a design. Fix, `wishtraitgatehh`
+(`WishEngine.cs`, rule `WishEngineCore.TraitScore`, default off, household): a node with no plain entries, at least one
+gate and `MinTraitsMatch` above 0 scores 1 for a Sim who passes the gates; -1 and every node with a plain entry stay
+EA's. Counter 5559 (the case, either mode), errors in 5543. Live check: repro `wishtraitgate-check` (every gate-only node
+scored for the selected Sim, off then on), queue `wish-traitgate-1208`.
+
+Checked and clean [measured, offline]: every trait, skill and career name in the trees parses (EA's `TryParseEnum` is
+case-sensitive and turns an unknown name into `Unknown`/`None`): 0 unknown in 8,510 trait entries, 687 skill lists and
+528 career lists; no trait listed twice or with two kinds on one node; no wish with plain entries and `MinTraitsMatch` 0.
+
+Open [inferred, not measured]: `ActiveDreamNode.CalculateAdvertisement` tests the child's `IsRepeatable` but reads the
+parent's `RepeatTime` and `mRepeatTimer`, and scales a child by how long its parent was active ((SatisfyTime -
+TimeActive) / SatisfyTime, below 0 past it).
+
 ## 6. Measure first
 
 - **Q1:** what the 654 orphans are (step 0, queued).
@@ -410,3 +441,6 @@ seam (§3).
   retire), 297 a hidden copy, 8 an offered copy, and 6,607 had no copy (their own test failed). Busiest hidden parents
   of new offers: coming home from work, waking after 5 hours, seeing a Sim or pet, heartbeat checks (temperature, fun),
   meeting up, going to work.
+- 2026-12-08 10:40: §5.4 found offline (58 visible wishes never offered: gate-only trait lists score 0). Built
+  `wishtraitgatehh` (`wish-engine-1208k`), selftest 28/28, swap audit and fix-repro check ok; queue `wish-traitgate-1208`.
+  The switches `wishweightscalehh`, `wishretirehh` and `wishtraitgatehh` are now in the agent's names list.

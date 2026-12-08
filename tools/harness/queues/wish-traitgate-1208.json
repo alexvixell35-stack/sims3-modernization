@@ -1,0 +1,29 @@
+{
+  "note": "wish-traitgate-1208: wishtraitgate-check, every gate-only trait node scored for the selected Sim with wishtraitgatehh off (EA: 0) and on (1), docs/924 §5.4. Build wish-engine-1208k.",
+  "stopQueueOnFail": false,
+  "agentPackage": "game-copy/wish-census-1207/ts3agent.package",
+  "jobs": [
+    {
+      "id": "bp-traitgate-1",
+      "note": "[est 5 min] fresh load, off then on, no play",
+      "asi": "game-copy/rewind-clouded-1207/ts3native.asi",
+      "iniBase": "game-copy/rewind-clouded-1207/ts3native.ini",
+      "fixesPackage": "game-copy/wish-engine-1208k/ts3fixes.package",
+      "pinReason": "ts3fixes feat/wish-engine-census-1207 + wishtraitgatehh (sha e7a3f4586fd3), every switch off by default",
+      "releaseDefaults": true,
+      "noiseCheck": false,
+      "save": "Baseline-BP-Spring",
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 30,
+      "timeoutMin": 15,
+      "ini": {
+        "Startup.DxDiagCache": 1
+      },
+      "run": {
+        "repro": "wishtraitgate-check"
+      }
+    }
+  ]
+}
