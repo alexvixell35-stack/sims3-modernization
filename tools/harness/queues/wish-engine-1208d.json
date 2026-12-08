@@ -1,0 +1,29 @@
+{
+  "note": "wish-engine-1208d: wishweight-check in reverse order (switches on first), to tell an effect of the switches from a second-phase drop in new offers (1208c: off 50, on 29).",
+  "stopQueueOnFail": false,
+  "agentPackage": "game-copy/wish-census-1207/ts3agent.package",
+  "jobs": [
+    {
+      "id": "bp-wishpick-7",
+      "note": "wishweight-check-ba: on 10 min, then off 10 min, aging off, Hunger topped up",
+      "asi": "game-copy/rewind-clouded-1207/ts3native.asi",
+      "iniBase": "game-copy/rewind-clouded-1207/ts3native.ini",
+      "fixesPackage": "game-copy/wish-engine-1208c/ts3fixes.package",
+      "pinReason": "ts3fixes feat/wish-engine-census-1207 + alarm tally + top offers (sha 5ef738e7908b), every switch off by default",
+      "releaseDefaults": true,
+      "noiseCheck": false,
+      "save": "Baseline-BP-Spring",
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 30,
+      "timeoutMin": 40,
+      "ini": {
+        "Startup.DxDiagCache": 1
+      },
+      "run": {
+        "repro": "wishweight-check-ba"
+      }
+    }
+  ]
+}
