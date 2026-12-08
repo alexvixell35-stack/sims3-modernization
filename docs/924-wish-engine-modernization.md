@@ -382,14 +382,23 @@ Sim lacks the tree's buff [verified, decompiled].
 `wishstalebranchhh` (default off, household) applies that idea per branch. A gate is an ancestor whose state must
 still hold for a wish below it to be offered:
 
-- A hidden node whose EA check returns `kAutoSatisfy` exactly while a state of the Sim holds, told by EA's check
-  function and trigger event (`WishEngineCore.IsStateCheck`) [verified, decompiled]. These are the 85 `kTraitGained`
-  checks named Have... (all `HaveTraitHelperFunction`), the four season starts (`IsSeasonCheckFunctionHelper`), and
-  `BecomeAChildCheckFunction`, `BecomeATeenCheckFunction`, `BeAnEdlerCheckFunction`, `IsTeenOrOlderCheckFunction`,
-  `IsYoungAdultOrOlderCheckFunction`, `HaveNoJobCheckFunction`, `HavingMidlifeCrisisCheckFunction`. It is re-tested
-  on a throwaway node, as EA's tree setup tests start nodes. Checks that read the wish's subject (Be married, `$sim is
-  a child`) and event checks (Kiss `$sim` for the first time) are left out.
-- A holiday, festival or First Snow Day node, which has no such check: held in its season (§5.8's id table).
+- A hidden node whose EA check returns `kAutoSatisfy` exactly while a state holds (`WishEngineCore.StateGate`),
+  re-tested on a throwaway node as EA's tree setup tests start nodes. The census
+  (`docs/data/wish-gate-census.csv`) lists all 408 check functions on a hidden ancestor or root of a visible wish in
+  the installed data, read in EA's code with helpers followed [verified, decompiled 12-08]. 112 never return
+  `kAutoSatisfy`, so they record an event, not a state. Every one with a repeating hub below (the case that keeps
+  offering) has a decision. Owner gates: the 89 trait checks (every check whose returns are all
+  `HaveTraitHelperFunction`, listed by name because four have no trigger event in the data), the seasons and holidays,
+  the owner's life stage, no job, boss, midlife crisis, enrolment, the university world, a horse, mummy, imaginary doll,
+  n friends, a band, a party. Subject gates: the other Sim's age, friends, best friends, enemy, negative
+  relationship, married, lives in my household, an occult type, having or lacking an object category. A subject gate
+  is used only when every node from it down to the wish passes the subject on (`SubjectType` None or
+  `InheritSubject`, as EA's `ActiveDreamNode` constructor does), so the wish's own subject is the gate's; otherwise the
+  branch is left as EA leaves it. Left out on purpose: checks that hold at one moment (celebrity level n exactly, a
+  first kiss, a flirty conversation), partner (EA counts an engaged or married Sim as not a partner) and states that
+  never end (Is Born, skill levels, visits). A check not in the list, from EA or another mod, is never a gate:
+  missing one keeps EA's behaviour. `kNotSupported` counts as open.
+- A holiday, festival or First Snow Day node with no state check: held in its season (§5.8's id table).
 
 `CalculateWeight` scores -1 while a gate is closed. The hub stays, so the wishes return with the state (a trait
 regained, the next winter). One cached ancestor walk per node; 5564 (state gates) and 5563 (season gates) count the

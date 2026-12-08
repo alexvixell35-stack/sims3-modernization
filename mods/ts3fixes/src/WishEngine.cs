@@ -33,9 +33,10 @@ namespace Ts3Fixes
     //                     requires in none) is applied to the wish's other nodes: CalculateWeight scores -1 for a Sim with
     //                     it. 5562 counts the cases (switch off too). Household rule: hh. Shares the CalculateWeight hook.
     //   wishstalebranchhh docs/924 §5.8-5.9. A wish scores -1 (CalculateWeight) while a gate of its branch is closed. A gate
-    //                     is a hidden ancestor whose EA check holds exactly while a state of the Sim does (a trait, a life
-    //                     stage, no job, a midlife crisis, the season: WishEngineCore.IsStateCheck), re-tested; or a
-    //                     festival, holiday or First Snow Day node, held in its season. EA opens such branches and never
+    //                     is a hidden ancestor whose EA check holds exactly while a state does (a trait, a life stage, no
+    //                     job, the season, a relationship, the other Sim's age, an occult: WishEngineCore.StateGate),
+    //                     re-tested, with the wish's own subject when the check reads one; or a festival, holiday or First
+    //                     Snow Day node, held in its season. EA opens such branches and never
     //                     closes them, so a trait tree keeps offering after the trait is gone and wake-up hubs offer
     //                     snowmen in spring. The hub stays, so the wishes come back with the state. 5564 (state) and 5563
     //                     (season) count the cases (switch off too). Household rule: hh. Replaces wishseasonhh (12-08).
@@ -500,7 +501,7 @@ namespace Ts3Fixes
                     DreamNodeInstance ni = n != null ? n.NodeInstance : null;
                     if (ni == null) return w;
                     if (w >= 0f && !n.IsNullNode && WeTraitExcluded(n.Owner, ni) && ShortcutOn("wishtraitexcludehh")) return -1f;
-                    if (w >= 0f && !n.IsNullNode && WeClosedGate(n.Owner, ni, true) != null && ShortcutOn("wishstalebranchhh")) return -1f;
+                    if (w >= 0f && !n.IsNullNode && WeClosedGate(n, true) != null && ShortcutOn("wishstalebranchhh")) return -1f;
                     float sum = ni.SkillsWeight + ni.AgeWeight + ni.CareersWeight + ni.TraitsWeight + ni.MoodWeight + ni.RelationshipWeight;
                     if (!WishEngineCore.GatedZeroWeight(sum, w)) return w;
                     bool on = ShortcutOn("wishweightscalehh");
@@ -517,21 +518,28 @@ namespace Ts3Fixes
         static readonly FieldInfo sWeTrees = typeof(DreamsAndPromisesManager).GetField("sDreamTrees", BindingFlags.Static | BindingFlags.NonPublic);
 
         // wishstalebranchhh (docs/924 §5.8-5.9): a node's gates, the ancestors whose state must still hold for it to be offered.
-        // A state gate (Season 0): a hidden node with an EA state check (WishEngineCore.IsStateCheck). A season gate: a
-        // season-start node without one (WishEngineCore.SeasonOfPrimitive). One walk per node by EA's own parent lookup,
-        // cached (null for none).
+        // A state gate (Season 0): a hidden node with an EA state check (WishEngineCore.StateGate). A subject gate is kept
+        // only when every node from the gate down to this one passes its subject on (SubjectType None or InheritsSubject, as
+        // EA's ActiveDreamNode constructor does), so the wish's own subject is the gate's. A season gate: a season-start node
+        // without a state check (WishEngineCore.SeasonOfPrimitive). One walk per node by EA's own parent lookup, cached.
         sealed class WeGate
         {
-            public readonly DreamNodeInstance Node; public readonly int Season;
-            public WeGate(DreamNodeInstance node, int season) { Node = node; Season = season; }
+            public readonly DreamNodeInstance Node; public readonly int Season; public readonly bool Subject;
+            public WeGate(DreamNodeInstance node, int season, bool subject) { Node = node; Season = season; Subject = subject; }
         }
         static readonly Dictionary<DreamNodeInstanceBase, List<WeGate>> sWeGates = new Dictionary<DreamNodeInstanceBase, List<WeGate>>();
         static readonly Dictionary<string, int> sWeStaleNames = new Dictionary<string, int>();
+        static bool WePassesSubject(DreamNodeInstanceBase n)
+        {
+            DreamNodeInstance di = n as DreamNodeInstance;
+            return di != null && (di.SubjectType == DreamNodePrimitive.InputSubjectType.None || di.InheritsSubject);
+        }
         static List<WeGate> WeGates(DreamNodeInstanceBase node)
         {
             List<WeGate> l;
             if (sWeGates.TryGetValue(node, out l)) return l;
             l = null;
+            bool passes = WePassesSubject(node);  // every node below the current ancestor, down to this one, passes its subject on
             DreamNodeInstanceBase n = node.IsRootNode ? null : DreamsAndPromisesManager.GetNodeInstance(node.ParentInstanceId, node.OwnerTreeId);
             for (int depth = 0; n != null && depth < 64; depth++)
             {
@@ -539,25 +547,30 @@ namespace Ts3Fixes
                 DreamNodePrimitive p = n.Primitive;
                 if (di != null && p != null)
                 {
+                    int kind = !di.IsVisible && p.CheckFunction != null
+                        ? WishEngineCore.StateGate(p.CheckFunction.Method.Name) : WishEngineCore.GateNone;
                     int season = WishEngineCore.SeasonOfPrimitive(n.PrimitiveId);
-                    if (!di.IsVisible && p.CheckFunction != null && WishEngineCore.IsStateCheck(p.CheckFunction.Method.Name, p.TriggerEvent.ToString()))
-                        (l ?? (l = new List<WeGate>())).Add(new WeGate(di, 0));
-                    else if (season != 0)
-                        (l ?? (l = new List<WeGate>())).Add(new WeGate(di, season));
+                    if (kind == WishEngineCore.GateOwner || (kind == WishEngineCore.GateSubject && passes))
+                        (l ?? (l = new List<WeGate>())).Add(new WeGate(di, 0, kind == WishEngineCore.GateSubject));
+                    else if (kind == WishEngineCore.GateNone && season != 0)
+                        (l ?? (l = new List<WeGate>())).Add(new WeGate(di, season, false));
                 }
                 if (n.IsRootNode) break;
+                passes = passes && WePassesSubject(n);
                 n = DreamsAndPromisesManager.GetNodeInstance(n.ParentInstanceId, n.OwnerTreeId);
             }
             if (sWeGates.Count < 16384) sWeGates[node] = l;
             return l;
         }
-        // The first gate of the node that is closed for this Sim (its branch is stale), or null. A state gate is re-tested on
-        // a throwaway node, as EA's tree setup tests start nodes (DreamTree.StartupTree.RunTest). count: 5564 (state) or
-        // 5563 (season), and the gate names.
-        static DreamNodeInstance WeClosedGate(Sims3.Gameplay.Actors.Sim sim, DreamNodeInstanceBase ni, bool count)
+        // The first gate of the node that is closed for its owner (its branch is stale), or null. A state gate is re-tested
+        // on a throwaway node, as EA's tree setup tests start nodes (DreamTree.StartupTree.RunTest), given the node's subject
+        // for a subject gate; open when it auto-satisfies, when the node has no subject to give, or when EA reports the
+        // check unsupported. count: 5564 (state) or 5563 (season), and the gate names.
+        static DreamNodeInstance WeClosedGate(ActiveDreamNode n, bool count)
         {
-            if (sim == null || sim.SimDescription == null) return null;
-            List<WeGate> l = WeGates(ni);
+            Sims3.Gameplay.Actors.Sim sim = n.Owner;
+            if (sim == null || sim.SimDescription == null || n.NodeInstance == null) return null;
+            List<WeGate> l = WeGates(n.NodeInstance);
             if (l == null) return null;
             foreach (WeGate g in l)
             {
@@ -568,8 +581,12 @@ namespace Ts3Fixes
                 }
                 else
                 {
+                    if (g.Subject && (n.Subject == null || n.Subject.mType == DreamNodePrimitive.InputSubjectType.None)) continue;
                     ActiveDreamNode t = ActiveDreamNode.CreateNodeForPotentialStartTesting(sim, g.Node);
-                    if (t == null || t.Test() == ActiveNodeBase.CheckResult.kAutoSatisfy) continue;
+                    if (t == null) continue;
+                    if (g.Subject) t.SetSubject(n.Subject);
+                    ActiveNodeBase.CheckResult r = t.Test();
+                    if (r == ActiveNodeBase.CheckResult.kAutoSatisfy || r == ActiveNodeBase.CheckResult.kNotSupported) continue;
                 }
                 if (count)
                 {
@@ -598,10 +615,12 @@ namespace Ts3Fixes
                 n++;
                 if (WeGates(a.NodeInstance) == null) continue;
                 under++;
-                DreamNodeInstance s = WeClosedGate(sim, a.NodeInstance, false);
+                DreamNodeInstance s = WeClosedGate(a, false);
                 if (s == null) continue;
                 stale++;
-                string k = s.Primitive.Name + (a.IsVisible ? "" : " (hidden node)"); int c0; by.TryGetValue(k, out c0); by[k] = c0 + 1;
+                string subj = a.Subject != null && a.Subject.mType != DreamNodePrimitive.InputSubjectType.None
+                    ? " [" + a.Subject.mType + " " + (a.Subject.SimDescription is Sims3.Gameplay.CAS.SimDescription ? ((Sims3.Gameplay.CAS.SimDescription)a.Subject.SimDescription).FullName : a.Subject.SimDescription != null ? "sim " + a.Subject.SimDescription.SimDescriptionId : a.Subject.EnumValue.ToString()) + "]" : "";
+                string k = s.Primitive.Name + subj + (a.IsVisible ? "" : " (hidden node)"); int c0; by.TryGetValue(k, out c0); by[k] = c0 + 1;
             }
             System.Text.StringBuilder b = new System.Text.StringBuilder("wishstale: active nodes ").Append(n).Append(", under a gate ").Append(under)
                 .Append(", under a closed gate ").Append(stale);

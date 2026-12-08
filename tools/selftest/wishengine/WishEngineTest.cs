@@ -37,18 +37,28 @@ static class WishEngineTest
         Check(WishEngineCore.TraitScore(true, 0f, 0, 0, 1) == 0f, "no traits at all: not this case");
         Check(!WishEngineCore.GateOnlyZero(0.5f, 0, 1, 1), "a non-zero score is not counted");
 
-        // wishstalebranchhh: IsStateCheck(checkFunction, triggerEvent), EA's names
-        Check(WishEngineCore.IsStateCheck("HaveSnobTraitCheckFunction", "kTraitGained"), "a trait check");
-        Check(WishEngineCore.IsStateCheck("HaveBookwormTrait", "kTraitGained"), "a trait check without the suffix");
-        Check(!WishEngineCore.IsStateCheck("SeeSimBecomeEvilCheckFunction", "kTraitGained"), "another Sim gaining a trait is an event");
-        Check(WishEngineCore.IsStateCheck("IsWinterCheckFunction", "kSeasonStarted"), "a season start");
-        Check(WishEngineCore.IsStateCheck("BecomeAChildCheckFunction", "kSimAgeTransition"), "a life stage");
-        Check(!WishEngineCore.IsStateCheck("BecomeAnElderCheckFunction", "kSimAgeTransition"), "becoming an elder waits for the event");
-        Check(!WishEngineCore.IsStateCheck("SimIsAChildCheckFunction", "kSimAgeTransition"), "the subject's age: not the owner's state");
-        Check(WishEngineCore.IsStateCheck("HaveNoJobCheckFunction", "kLeftJob"), "no job");
-        Check(!WishEngineCore.IsStateCheck("HaveAJobCheckFunction", "kLeftJob"), "Quit job is an event");
-        Check(!WishEngineCore.IsStateCheck("BeMarriedCheckFunction", "kMarriage"), "married: the check reads the subject");
-        Check(!WishEngineCore.IsStateCheck(null, "kTraitGained"), "no check function");
+        // wishstalebranchhh: StateGate(checkFunction, triggerEvent), EA's names
+        const int O = WishEngineCore.GateOwner, S = WishEngineCore.GateSubject, N = WishEngineCore.GateNone;
+        Check(WishEngineCore.StateGate("HaveSnobTraitCheckFunction") == O, "a trait check");
+        Check(WishEngineCore.StateGate("HaveBookwormTrait") == O, "a trait check without the suffix");
+        Check(WishEngineCore.StateGate("HaveDaredevilTraitCheckFunction") == O, "a trait check with no trigger event in the data");
+        Check(WishEngineCore.StateGate("SeeSimBecomeEvilCheckFunction") == N, "another Sim gaining a trait is an event");
+        Check(WishEngineCore.StateGate("IsWinterCheckFunction") == O, "a season start");
+        Check(WishEngineCore.StateGate("IsWinterHolidayCheckFunction") == O, "a holiday");
+        Check(WishEngineCore.StateGate("BecomeAChildCheckFunction") == O, "a life stage");
+        Check(WishEngineCore.StateGate("BecomeAnElderCheckFunction") == N, "becoming an elder waits for the event");
+        Check(WishEngineCore.StateGate("HaveNoJobCheckFunction") == O, "no job");
+        Check(WishEngineCore.StateGate("HaveAJobCheckFunction") == N, "Quit job is an event");
+        Check(WishEngineCore.StateGate("SimIsAChildCheckFunction") == S, "the subject's age");
+        Check(WishEngineCore.StateGate("BeMarriedCheckFunction") == S, "married to the subject");
+        Check(WishEngineCore.StateGate("IsOccultCheckFunction") == S, "an occult type");
+        Check(WishEngineCore.StateGate("BePartnerWithSimCheckFunction") == N, "partner: engaged counts as not a partner");
+        Check(WishEngineCore.StateGate("ReachLevelNCelebrityLevelCheckFunction") == N, "celebrity level n exactly: passing it is not losing it");
+        Check(WishEngineCore.StateGate("KissSimForTheFirstTimeCheckFunction") == N, "a first kiss");
+        Check(WishEngineCore.StateGate("BeInFlirtyContextCheckFunction") == N, "one conversation's context");
+        Check(WishEngineCore.StateGate("IsBornCheckFunction") == N, "never ends");
+        Check(WishEngineCore.StateGate("IsUniversityWorldCheckFunction") == O, "the university world");
+        Check(WishEngineCore.StateGate(null) == N, "no check function");
 
         // wishstalebranchhh season gates: SeasonOfPrimitive(id), OutOfSeason(wishSeason, current)
         Check(WishEngineCore.SeasonOfPrimitive(202590143u) == 4, "Winter Begins is winter");

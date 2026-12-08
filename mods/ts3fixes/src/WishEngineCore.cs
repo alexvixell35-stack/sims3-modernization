@@ -46,24 +46,65 @@ namespace Ts3Fixes
         // LifeFactor is EA's formula for a given flag; FixedLifeFactor uses the parent's flag and keeps the result in 0..1.
         // wishtraitexcludehh (docs/924 §5.7): a trait EA excludes from a wish in at least half of the wish's nodes, and requires
         // in none, is taken as EA's rule for that wish (the nodes that leave it open are the oversight).
-        // wishstalebranchhh (docs/924 §5.8-5.9): a branch's gates. IsStateCheck: a check EA's code makes return kAutoSatisfy
-        // exactly while a state of the wish's owner holds [verified, decompiled 12-08]: the 85 kTraitGained checks named
-        // Have... (all HaveTraitHelperFunction; the other two kTraitGained checks watch another Sim), the four season starts
-        // (kSeasonStarted, IsSeasonCheckFunctionHelper) and seven owner checks below. Checks that read the wish's subject
-        // (Be married, $sim is a child) and event checks (Kiss $sim for the first time) are not states.
-        public static bool IsStateCheck(string checkFunction, string triggerEvent)
+        // wishstalebranchhh (docs/924 §5.8-5.9): a branch's gates. StateGate: GateOwner for a check EA's code makes return
+        // kAutoSatisfy exactly while a state of the wish's owner holds, GateSubject for one that reads the wish's subject the
+        // same way, GateNone otherwise [verified, decompiled 12-08: every check function on a hidden ancestor of a wish with a
+        // repeating hub below, docs/data/wish-gate-census.csv]. Traits: TraitChecks, every check whose returns are all
+        // HaveTraitHelperFunction (89; not told by trigger event: four have none in the data). Left out on purpose: checks that hold at one moment and
+        // not after (celebrity level n exactly, a first kiss, one conversation's flirty context), partner (EA counts an
+        // engaged or married Sim as not a partner) and states that never end (Is Born, skill levels, visits).
+        public const int GateNone = 0, GateOwner = 1, GateSubject = 2;
+        static readonly string[] TraitChecks = {
+            "HaveAdventurousPetTrait", "HaveAdventurousTraitCheckFunction", "HaveAggressivePetTrait",
+            "HaveAgilePetTrait", "HaveAnglerTrait", "HaveAnimalLoverTraitCheckFunction", "HaveArtisticTrait",
+            "HaveAthleticTrait", "HaveAvantGardeTrait", "HaveBookwormTrait", "HaveBornSalesmanTrait",
+            "HaveBravePetTrait", "HaveCantStandArtTrait", "HaveCatPersonTraitCheckFunction", "HaveCharismaticTrait",
+            "HaveCluelessPetTrait", "HaveComputerWizTrait", "HaveCouchPotatoTrait", "HaveCowardTrait",
+            "HaveDaredevilTraitCheckFunction", "HaveDestructivePetTrait", "HaveDisciplinedTraitCheckFunction",
+            "HaveDivaTraitCheckFunction", "HaveDogPersonTraitCheckFunction", "HaveEccentricTrait",
+            "HaveEnironmentallyConsciousTrait", "HaveEquestrianTraitCheckFunction", "HaveEvilTraitCheckFunction",
+            "HaveFastPetTrait", "HaveFriendlyPetTrait", "HaveFriendlyTraitCheckFunction", "HaveFrugalTrait",
+            "HaveGathererTrait", "HaveGeniusPetTrait", "HaveGeniusTrait", "HaveGentlePetTrait", "HaveGoodTrait",
+            "HaveGreenThumbTrait", "HaveHandyTraitCheckFunction", "HaveHatesJumpingPetTrait",
+            "HaveHatesTheOutdoorsTrait", "HaveHopelessRomanticTrait", "HaveHunterPetTrait", "HaveHydrophobicPetTrait",
+            "HaveHyperPetTrait", "HaveIndependentPetTrait", "HaveInsaneTraitCheckFunction",
+            "HaveKleptomaniacTraitCheckFunction", "HaveLazyPetTrait", "HaveLikesSwimmingPetTrait", "HaveLonerTrait",
+            "HaveLoserTrait", "HaveLovesTheOutdoorsTrait", "HaveLovesToSwimTrait", "HaveLoyalPetTrait",
+            "HaveMeanPetTrait", "HaveMeanTrait", "HaveMoochTrait", "HaveNaturalBornPerformerTraitCheckFunction",
+            "HaveNaturalCookTrait", "HaveNeatPetTrait", "HaveNeatTraitCheckFunction", "HaveNervousPetTrait",
+            "HaveNeuroticTraitCheckFunction", "HaveNoisyPetTrait", "HaveNonDestructivePetTrait", "HaveNurturingTrait",
+            "HavePartyAnimalTraitCheckFunction", "HavePerceptiveTrait", "HavePerfectionistTrait",
+            "HavePhotographersEyeCheckFunction", "HavePiggyPetTrait", "HavePlayfulPetTrait", "HaveProperTrait",
+            "HaveProudPetTrait", "HaveQuietPetTrait", "HaveRebelliousTraitCheckFunction", "HaveSailorTrait",
+            "HaveSavvySculptorTrait", "HaveShyPetTrait", "HaveShyTrait", "HaveSkittishPetTrait",
+            "HaveSnobTraitCheckFunction", "HaveSocialButterflyTraitCheckFunction", "HaveUntrainedHorseTrait",
+            "HaveVegetarianTrait", "HaveVirtuosoTrait", "HaveWorkaholicTraitCheckFunction", "HaveXFactorTrait"
+        };
+        public static int StateGate(string checkFunction)
         {
-            if (checkFunction == null) return false;
-            if (triggerEvent == "kTraitGained") return checkFunction.StartsWith("Have");
-            if (triggerEvent == "kSeasonStarted") return true;
+            if (checkFunction == null) return GateNone;
+            if (System.Array.IndexOf(TraitChecks, checkFunction) >= 0) return GateOwner;
             switch (checkFunction)
             {
+                case "IsSummerCheckFunction": case "IsFallCheckFunction": case "IsWinterCheckFunction": case "IsSpringCheckFunction":
+                case "IsSummerHolidayCheckFunction": case "IsFallHolidayCheckFunction": case "IsWinterHolidayCheckFunction":
+                case "IsSpringHolidayCheckFunction":
                 case "BecomeAChildCheckFunction": case "BecomeATeenCheckFunction": case "BeAnEdlerCheckFunction":
                 case "IsTeenOrOlderCheckFunction": case "IsYoungAdultOrOlderCheckFunction":
-                case "HaveNoJobCheckFunction": case "HavingMidlifeCrisisCheckFunction":
-                    return true;
+                case "HaveNoJobCheckFunction": case "HaveBossCheckFunction": case "HavingMidlifeCrisisCheckFunction":
+                case "EnrollInUniversityCheckFunction": case "HaveAHorseCheckFunction": case "ImAMummyCheckFunction":
+                case "HasImaginaryDollFunction": case "HaveNFriendsOrBetterCheckFunction": case "CurrentlyInABandCheckFunction":
+                case "IAmAtAPartyCheckFunction": case "InvitedToPartyCheckFunction":
+                case "IsUniversityWorldCheckFunction":
+                    return GateOwner;
+                case "SimIsABabyCheckFunction": case "SimIsAToddlerCheckFunction": case "SimIsAChildCheckFunction":
+                case "SimIsATeenCheckFunction": case "SimLivesInMyHouseholdRightNowCheckFunction": case "BeMarriedCheckFunction":
+                case "BeFriendsWithSimCheckFunction": case "BeBestFriendsWithSimCheckFunction": case "BeEnemyWithSimCheckFunction":
+                case "HaveNegativeRelationshipWithSimCheckFunction": case "IsOccultCheckFunction":
+                case "HaveACategoryCheckFunction": case "HaveNoCategoryCheckFunction":
+                    return GateSubject;
                 default:
-                    return false;
+                    return GateNone;
             }
         }
 
