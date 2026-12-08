@@ -168,9 +168,10 @@ our reading, not yet checked in game. Line numbers are those of an ILSpy export 
   price (EA's own type for money events: tips, bake sales, royalties). `IncrementalEvent` is an `Event`, so every other
   `kSoldObject` listener reads the same actor and target; nothing else listens to it in code. Other objects keep EA's
   path. Household-visible, so the switch ends in `hh`.
-- **Check:** `WishPhotoSaleCheck` makes a photo out of world (as the cell phone does), sells it for 250 through EA's
-  method and reads the `kSoldObject` events: off a plain `Event` (BROKEN), on one `IncrementalEvent` of 250 on a
-  `Photograph` (FIXED). Control: exactly one event per sale.
+- **Check:** `WishPhotoSaleCheck` makes a photo out of world (as the cell phone does) and sells it twice for 250 through
+  EA's method. Each `kSoldObject` event goes through EA's own feedback for the wish (made for 400 with EA's
+  `DebugCreateOneOffDream`, not listening; `DreamsAndPromisesManager.RunFeedbackFunction`): off the wish never completes
+  (BROKEN), on it completes on the second sale (FIXED). Control: exactly one event per sale.
 - Found by an offline scan that pairs each feedback function's event casts with the event classes sent for its trigger.
   Its other hits were checked and are not faults: a fallback for the plain event (career levels, `SimDescription`
   subjects, celebrity), an event id held in a variable (band compositions, instrument hours), or a qualified type name
@@ -212,6 +213,9 @@ our reading, not yet checked in game. Line numbers are those of an ILSpy export 
   (Baseline-BP-Spring, `wishcontent-check` with the photo check) PASS in 5.7 min. `WishPhotoSaleCheck` off: one plain
   `Event` per sale, BROKEN; on: one `IncrementalEvent` of 250 on the photo, FIXED. The other ten checks kept their
   verdicts (10 BROKEN off, 9 FIXED on).
+- 2026-12-08: the check runs EA's own wish feedback end to end. `wishcontent-1208q` PASS in 5.6 min: off two plain
+  `Event`s, EA's wish completes after sale 1, 2: False, False (count 0), BROKEN; on two `IncrementalEvent`s of 250:
+  False, True (count 500 of 400), FIXED.
 - 2026-12-08 (night): §9 and §10 added, default off; offline self-check 56/56. In game: NOT RUN (queue `wishcontent-1207`).
 - 2026-12-08 00:52: first in-game run FAIL at the §9 gain step, a test bug: the test read `IsComplete` after EA had
   completed the root inside `SendEvent` and taken it off the active list, so even the Evil control read "not complete".

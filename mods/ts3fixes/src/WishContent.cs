@@ -942,9 +942,11 @@ namespace Ts3Fixes
                 "Diva tree TV wish 3608424274 " + ctl, ctl == "Snob+", miss, counters);
         }
 
-        // WishPhotoSaleCheck: sells a photo made out of world (as the cell phone makes one) through EA's SendObjectSoldEvent and
-        // reads the kSoldObject events it sends. Fixed: one IncrementalEvent with the price on a Photograph, the event
-        // MakeNSimoleonsFromPhotosFeedbackFunction counts. Off: a plain Event (BROKEN: the wish never completes).
+        // WishPhotoSaleCheck: sells a photo made out of world (as the cell phone makes one) twice for 250 through EA's
+        // SendObjectSoldEvent and reads the kSoldObject events. Each event goes through EA's own feedback for the wish
+        // ("Make $n simoleans from photos", primitive 3455235203, made with EA's DebugCreateOneOffDream for 400, not
+        // listening): DreamsAndPromisesManager.RunFeedbackFunction. Fixed: the wish completes on the second sale (250 + 250).
+        // Off: never (BROKEN).
         //   Control: exactly one kSoldObject event per sale (the hook replaces EA's event, it never adds a second one).
         static List<Event> sWcPhotoEvents;
         static Sims3.Gameplay.Objects.HobbiesSkills.Photograph sWcPhotoTarget;
@@ -974,15 +976,26 @@ namespace Ts3Fixes
                 if (p == null) return B582Line("wishphotosalehh", on, "photo sale", false, "no photo made", false, "PhotographFrameB", counters);
                 sWcPhotoEvents = new List<Event>();
                 sWcPhotoTarget = p;
+                ActiveDreamNode wish = s.DreamsAndPromisesManager == null ? null : s.DreamsAndPromisesManager.DebugCreateOneOffDream(3455235203u, 400, 0f,
+                    ActiveNodeBase.NodeSubject.Create(), default(SocialNodeInstance.SocialAction));
+                if (wish == null) return B582Line("wishphotosalehh", on, "photo sale", false, "no wish node", false, "DebugCreateOneOffDream(3455235203)", counters);
                 l = EventTracker.AddListener(EventTypeId.kSoldObject, WcPhotoListen);
                 p.SendObjectSoldEvent(s, 250f);
+                int first = sWcPhotoEvents.Count;
+                p.SendObjectSoldEvent(s, 250f);
                 List<Event> got = sWcPhotoEvents;
-                IncrementalEvent ie = got.Count == 1 ? got[0] as IncrementalEvent : null;
-                bool fixedNow = ie != null && ie.Increment == 250f && ie.TargetObject is Sims3.Gameplay.Objects.HobbiesSkills.Photograph;
-                string kinds = "";
-                foreach (Event e in got) kinds += e.GetType().Name + (e is IncrementalEvent ? " " + ((IncrementalEvent)e).Increment : "") + "; ";
-                return B582Line("wishphotosalehh", on, "photo sale sends the price (" + kinds + ")", fixedNow,
-                    "kSoldObject events per sale " + got.Count, got.Count == 1, "", counters);
+                string kinds = "", done = "";
+                bool fixedNow = got.Count == 2;
+                for (int k = 0; k < got.Count; k++)
+                {
+                    Event e = got[k];
+                    bool c = DreamsAndPromisesManager.RunFeedbackFunction(wish, e, true);
+                    kinds += e.GetType().Name + (e is IncrementalEvent ? " " + ((IncrementalEvent)e).Increment : "") + "; ";
+                    done += (k == 0 ? "" : ", ") + c;
+                    if (c != (k == 1)) fixedNow = false;  // 250 < 400 after the first sale, 500 >= 400 after the second
+                }
+                return B582Line("wishphotosalehh", on, "photo sales (" + kinds + "EA's wish completes after sale 1, 2: " + done + ", count " + wish.InternalCount + ")", fixedNow,
+                    "kSoldObject events per sale " + first + ", " + (got.Count - first), first == 1 && got.Count == 2, "", counters);
             }
             finally
             {
