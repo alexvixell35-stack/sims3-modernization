@@ -609,3 +609,7 @@ clock, and the factor ((total - elapsed) / total) falls below 0 once the parent 
 - 2026-12-08 19:40: counters 5560-5564 renumbered to 5580-5584 (PR #1013 holds 5560-5566; the entries above use the old
   numbers). New 5585: new nodes no gate closed that lie past a one-time event below a gate that is closed now, the nodes
   the event rule keeps; `WishStaleBranchCheck` names them (closed gate < event).
+- 2026-12-08 19:55: simler90's Gameplay Core Mod UPDATE242 (the core the harness and most players run) leaves the wish
+  engine as EA wrote it [verified]: DreamsAndPromisesManager, ActiveDreamNode (with EA's check functions),
+  ActiveNodeBase, DreamNodeInstance, DreamNodeInstanceBase, DreamTree and DreamsAndPromisesModel decompile the same as
+  EA's (ilspycmd with the same reference path; the only differences are the order of nested types and attributes).
