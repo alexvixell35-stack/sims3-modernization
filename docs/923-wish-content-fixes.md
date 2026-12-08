@@ -1,8 +1,8 @@
-# 923. Wish content fixes: ten EA bugs in single wishes
+# 923. Wish content fixes: eleven EA bugs in single wishes
 
-Ten wishes, or groups of wishes, that EA's own code next to them shows were meant to work otherwise. Each fix is its own
+Eleven wishes, or groups of wishes, that EA's own code next to them shows were meant to work otherwise. Each fix is its own
 `ts3fixes` switch, default off, in `mods/ts3fixes/src/WishContent.cs` (rules in `WishContentCore.cs`, offline self-check
-`tools/selftest/wishcontent`). Counters 5520-5540, 5544-5546 and 5560-5566 (docs/registry.md). The engine-level wish fixes are docs/619 and docs/623;
+`tools/selftest/wishcontent`). Counters 5520-5540, 5544-5546 and 5560-5569 (docs/registry.md). The engine-level wish fixes are docs/619 and docs/623;
 this doc is about the content of single wishes.
 
 Found while porting fixes from a private wish mod (its EA-bug part only); each finding below was read again in the decompiled
@@ -154,6 +154,28 @@ our reading, not yet checked in game. Line numbers are those of an ILSpy export 
 - **Check:** `WishNurturingCheck` reads the three lists back: off `Perceptive+` (BROKEN), on `Nurturing+` (FIXED).
   Control: the Diva tree's TV purchase wish (3608424274) keeps `Snob+`.
 
+## §11 `wishphotosalehh`: "Make $n simoleans from photos" can never complete (5567-5569)
+
+- **[verified]** The wish (primitive 3455235203, trigger `kSoldObject`; 11 visible and 7 hidden nodes, in "Photography
+  Use" and "Active Career - Skill - Photographer") completes in `MakeNSimoleonsFromPhotosFeedbackFunction`, which only
+  counts an `IncrementalEvent` whose target is a `Photograph`, adding its `Increment` to the node's count.
+- **[verified]** The game's only `kSoldObject` sender is `GameObject.SendObjectSoldEvent(Sim, float)`. It sends a plain
+  `Event` (`EventTracker.SendEvent(EventTypeId.kSoldObject, seller, this)`) and drops the price it is given; the price
+  goes only into the fruit-and-vegetable `SoldHarvestablesEvent`. Photo sales (`ImageObject`) come through the one-argument
+  overload, which passes the object's value. So the cast never matches and the wish never completes. The challenge
+  copy of the same function (`ChallengeDelegateFunctions`) has the same requirement. simler90's core has the same code.
+- **Fix:** for a `Photograph`, `SendObjectSoldEvent` sends EA's one `kSoldObject` event as an `IncrementalEvent` with the
+  price (EA's own type for money events: tips, bake sales, royalties). `IncrementalEvent` is an `Event`, so every other
+  `kSoldObject` listener reads the same actor and target; nothing else listens to it in code. Other objects keep EA's
+  path. Household-visible, so the switch ends in `hh`.
+- **Check:** `WishPhotoSaleCheck` makes a photo out of world (as the cell phone does), sells it for 250 through EA's
+  method and reads the `kSoldObject` events: off a plain `Event` (BROKEN), on one `IncrementalEvent` of 250 on a
+  `Photograph` (FIXED). Control: exactly one event per sale.
+- Found by an offline scan that pairs each feedback function's event casts with the event classes sent for its trigger.
+  Its other hits were checked and are not faults: a fallback for the plain event (career levels, `SimDescription`
+  subjects, celebrity), an event id held in a variable (band compositions, instrument hours), or a qualified type name
+  (travel, martial arts).
+
 ## Checked and left out
 
 - **Diva tree purchases that require Snob** (eight "Buy a ... worth at least" wishes under "Have Diva Trait"): only a
@@ -186,6 +208,10 @@ our reading, not yet checked in game. Line numbers are those of an ILSpy export 
 
 ## Status
 
+- 2026-12-08: §11 added, default off; build checks and swap-stack audit row added. In game: `wishcontent-1208p`
+  (Baseline-BP-Spring, `wishcontent-check` with the photo check) PASS in 5.7 min. `WishPhotoSaleCheck` off: one plain
+  `Event` per sale, BROKEN; on: one `IncrementalEvent` of 250 on the photo, FIXED. The other ten checks kept their
+  verdicts (10 BROKEN off, 9 FIXED on).
 - 2026-12-08 (night): §9 and §10 added, default off; offline self-check 56/56. In game: NOT RUN (queue `wishcontent-1207`).
 - 2026-12-08 00:52: first in-game run FAIL at the §9 gain step, a test bug: the test read `IsComplete` after EA had
   completed the root inside `SendEvent` and taken it off the active list, so even the Evil control read "not complete".

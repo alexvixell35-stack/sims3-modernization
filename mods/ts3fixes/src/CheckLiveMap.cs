@@ -683,6 +683,7 @@ namespace Ts3Fixes
                 case "wishlifetimeload": return EpLive(typeof(WcLoadHook), 1);
                 case "wishlikingempty": return EpLive(typeof(WcLikingHook), 1);
                 case "wishmealsubject": return EpLive(typeof(WcMealHook), 2);
+                case "wishphotosalehh": return EpLive(typeof(WcPhotoSaleHook), 1);
                 case "wishsubjectgone": return EpLive(typeof(W86MgrHook), 3);
                 case "wishupdatelost": return EpLive(typeof(W86MgrHook), 3);
                 case "woohootywait": return EpLive(typeof(WooHootyWaitHook), 0);

@@ -980,6 +980,7 @@ namespace Ts3Fixes
         [Tunable] public static bool kWishFashionAdvice = false; // wishfashionadvice (docs/923 §5): a finished fashion advice sends kGaveFashionAdvice, which the "Give fashion advice" wish waits for (never sent)
         [Tunable] public static bool kWishGolfRange = false; // wishgolfrange (docs/923 §6): "Break a Driving Range Record at $object" completes only at that tee
         [Tunable] public static bool kWishLifetimeLoad = false; // wishlifetimeload (docs/923 §7): a lifetime wish a load dropped (its tree changed) is put back after the load
+        [Tunable] public static bool kWishPhotoSaleHh = false;  // wishphotosalehh (docs/923 §11): a photo sale sends kSoldObject with its price, so "Make $n simoleans from photos" can complete; household-visible; off
         [Tunable] public static bool kWishNurturingHh = false;  // wishnurturinghh (docs/923 §10): the three wishes of EA's Nurturing trait tree require Nurturing, not Perceptive; household-visible; off
         [Tunable] public static bool kWishTraitRootHh = false;  // wishtraitroothh (docs/923 §9): a trait root EA's data left without a trigger (Daredevil, EP1 Adventurous/Disciplined/Photographer's Eye) waits for kTraitGained, so a Sim who gains the trait later gets its wishes; household-visible; off
         [Tunable] public static bool kWishMealSubject = false;  // wishmealsubject (docs/923 §8): a meal-quality wish about one meal completes only with that meal (EA: any meal of the quality); off

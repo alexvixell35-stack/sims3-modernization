@@ -37,6 +37,8 @@ namespace Ts3Fixes
     //   wishmealsubject   a meal-quality wish about one meal ("Make a perfect $meal" after "Cook $meal", "Eat a perfect
     //                     Peanut Butter and Jelly") completes only with that meal, as EA's CookAMealFeedbackFunction already
     //                     requires; EA's quality functions accepted any meal of the quality.
+    //   wishphotosalehh   a photo sale sends kSoldObject with its price (an IncrementalEvent, as EA's tips and bake sales do),
+    //                     the event "Make $n simoleans from photos" counts; EA's plain event left the wish unable to complete.
     public static partial class Fixes
     {
         const BindingFlags kWcAll = BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic;
@@ -278,6 +280,40 @@ namespace Ts3Fixes
                 WcFashionAfter(this, ShortcutOn("wishfashionadvice"));
             }
             public void FinishOrig() { }  // receives Stylist.FinishGiveFashionAdvice.OnFashionInteractionFinishing
+        }
+
+        // ---- wishphotosalehh [5567-5569]: 5567 photo sales sent as an IncrementalEvent with the sale price (switch on), 5568
+        // photo sales with the switch off (EA's plain event), 5569 errors (EA's event sent). EA's GameObject.SendObjectSoldEvent
+        // sends kSoldObject as a plain Event and drops the price it is given; "Make $n simoleans from photos"
+        // (MakeNSimoleonsFromPhotosFeedbackFunction) counts only an IncrementalEvent on a Photograph, so it never completes.
+        static void ApplyWishPhotoSale()
+        {
+            Patch(typeof(Sims3.Gameplay.Abstracts.GameObject), "SendObjectSoldEvent", new Type[] { typeof(Sim), typeof(float) }, typeof(WcPhotoSaleHook), "SoldHook", "SoldOrig");
+        }
+
+        public class WcPhotoSaleHook
+        {
+            public void SoldHook(Sim seller, float valueUsed)
+            {
+                object self = this;
+                bool photo = self is Sims3.Gameplay.Objects.HobbiesSkills.Photograph;
+                bool on = photo && ShortcutOn("wishphotosalehh");
+                if (!on)
+                {
+                    if (photo) PatchCounters()[5568]++;
+                    SoldOrig(seller, valueUsed);
+                    return;
+                }
+                IncrementalEvent e;
+                try { e = new IncrementalEvent(EventTypeId.kSoldObject, seller, (Sims3.Gameplay.Interfaces.IGameObject)self, valueUsed); }
+                catch (ResetException) { throw; }
+                catch (Exception) { PatchCounters()[5569]++; SoldOrig(seller, valueUsed); return; }
+                // EA's one event, now with the price: IncrementalEvent is an Event, so every other kSoldObject listener reads the
+                // same Actor and TargetObject. EA's second event (SoldHarvestablesEvent) is for fruit and vegetables only.
+                PatchCounters()[5567]++;
+                EventTracker.SendEvent(e);
+            }
+            public void SoldOrig(Sim seller, float valueUsed) { }  // receives GameObject.SendObjectSoldEvent(Sim, float)
         }
 
         // ---- wishgolfrange [5535-5537]: 5535 completions refused (the record was at another tee; switch on), 5536 the same case
@@ -719,10 +755,10 @@ namespace Ts3Fixes
             return b.ToString().Trim();
         }
 
-        // WishContentLiveCheck: every switch's live path (hooks swapped in, reflection handles usable) and the counters 5520-5540, 5544-5546, 5560-5563.
+        // WishContentLiveCheck: every switch's live path (hooks swapped in, reflection handles usable) and the counters 5520-5540, 5544-5546, 5560-5569.
         public static object WishContentLiveCheck(string what)
         {
-            string[] names = { "wishlikingempty", "wishfortunebranch", "wishfightwinner", "wishcaninelittle", "wishfashionadvice", "wishgolfrange", "wishlifetimeload", "wishmealsubject", "wishtraitroothh", "wishnurturinghh" };
+            string[] names = { "wishlikingempty", "wishfortunebranch", "wishfightwinner", "wishcaninelittle", "wishfashionadvice", "wishgolfrange", "wishlifetimeload", "wishmealsubject", "wishtraitroothh", "wishnurturinghh", "wishphotosalehh" };
             System.Text.StringBuilder b = new System.Text.StringBuilder();
             bool ok = true;
             foreach (string n in names)
@@ -732,9 +768,9 @@ namespace Ts3Fixes
                 b.Append(n).Append(" (switch ").Append(ShortcutOn(n) ? "on" : "off").Append(live.Length == 0 ? ") live" : ") NOT LIVE: " + live).Append("; ");
             }
             int[] c = PatchCounters();
-            b.Append("counters 5520-5540, 5544-5546, 5560-5566:");
+            b.Append("counters 5520-5540, 5544-5546, 5560-5569:");
             for (int i = 5520; i <= 5546; i++) if (i <= 5540 || i >= 5544) b.Append(' ').Append(c[i]);
-            for (int i = 5560; i <= 5566; i++) b.Append(' ').Append(c[i]);
+            for (int i = 5560; i <= 5569; i++) b.Append(' ').Append(c[i]);
             return (ok ? "wishcontent live: ok; " : "wishcontent live: PROBLEM; ") + b;
         }
 
@@ -904,6 +940,57 @@ namespace Ts3Fixes
             string ctl = WcTraitText(WcTraitEntries(0xC3A5E3C21FBC83F4UL, 3608424274u));
             return B582Line("wishnurturinghh", on, "Nurturing tree wishes (" + s + "this sync changed " + changed + ")", fixedNow,
                 "Diva tree TV wish 3608424274 " + ctl, ctl == "Snob+", miss, counters);
+        }
+
+        // WishPhotoSaleCheck: sells a photo made out of world (as the cell phone makes one) through EA's SendObjectSoldEvent and
+        // reads the kSoldObject events it sends. Fixed: one IncrementalEvent with the price on a Photograph, the event
+        // MakeNSimoleonsFromPhotosFeedbackFunction counts. Off: a plain Event (BROKEN: the wish never completes).
+        //   Control: exactly one kSoldObject event per sale (the hook replaces EA's event, it never adds a second one).
+        static List<Event> sWcPhotoEvents;
+        static Sims3.Gameplay.Objects.HobbiesSkills.Photograph sWcPhotoTarget;
+        static ListenerAction WcPhotoListen(Event e)
+        {
+            if (sWcPhotoEvents != null && e != null && e.TargetObject == sWcPhotoTarget) sWcPhotoEvents.Add(e);
+            return ListenerAction.Keep;
+        }
+
+        public static object WishPhotoSaleCheck(string what)
+        {
+            string counters = B582Counters("wishphotosalehh", 5567, new[] { "photo sales sent with the price", "photo sales left as EA (switch off)", "errors" }, "");
+            if (what == "result") return counters;
+            if (what != "run") return "wishphotosalehh <run|result>";
+            bool on = ShortcutOn("wishphotosalehh");
+            Sim s = PlumbBob.SelectedActor;
+            if (s == null) return B582Line("wishphotosalehh", on, "photo sale", false, "no active Sim", false, "PlumbBob.SelectedActor", counters);
+            Sims3.Gameplay.Objects.HobbiesSkills.Photograph p = null;
+            EventListener l = null;
+            try
+            {
+                Sims3.Gameplay.Objects.HobbiesSkills.PhotographInitParameters init = new Sims3.Gameplay.Objects.HobbiesSkills.PhotographInitParameters(s,
+                    ResourceKey.kInvalidResourceKey, 250, Sims3.Gameplay.Skills.PhotographSize.Small, PaintingStyle.PhotoPlain, null,
+                    new Sims3.Gameplay.Skills.SubjectScoringFunctionResult(true), GameUtils.GetCurrentWorld(), Sims3.Gameplay.Careers.OccupationNames.Undefined,
+                    Sims3.Gameplay.Careers.JobId.Invalid);
+                p = Sims3.Gameplay.GlobalFunctions.CreateObjectOutOfWorld("PhotographFrameB", ProductVersion.BaseGame, null, init) as Sims3.Gameplay.Objects.HobbiesSkills.Photograph;
+                if (p == null) return B582Line("wishphotosalehh", on, "photo sale", false, "no photo made", false, "PhotographFrameB", counters);
+                sWcPhotoEvents = new List<Event>();
+                sWcPhotoTarget = p;
+                l = EventTracker.AddListener(EventTypeId.kSoldObject, WcPhotoListen);
+                p.SendObjectSoldEvent(s, 250f);
+                List<Event> got = sWcPhotoEvents;
+                IncrementalEvent ie = got.Count == 1 ? got[0] as IncrementalEvent : null;
+                bool fixedNow = ie != null && ie.Increment == 250f && ie.TargetObject is Sims3.Gameplay.Objects.HobbiesSkills.Photograph;
+                string kinds = "";
+                foreach (Event e in got) kinds += e.GetType().Name + (e is IncrementalEvent ? " " + ((IncrementalEvent)e).Increment : "") + "; ";
+                return B582Line("wishphotosalehh", on, "photo sale sends the price (" + kinds + ")", fixedNow,
+                    "kSoldObject events per sale " + got.Count, got.Count == 1, "", counters);
+            }
+            finally
+            {
+                if (l != null) EventTracker.RemoveListener(l);
+                sWcPhotoEvents = null;
+                sWcPhotoTarget = null;
+                if (p != null) p.Destroy();
+            }
         }
     }
 }

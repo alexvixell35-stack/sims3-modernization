@@ -188891,7 +188891,7 @@
   {
     "id": "wishcontent-check",
     "bug": "Five EA wish content bugs (docs/923): an empty relationship list scores 0 liking (DreamNodeInstance.RelationshipScore), the Fortune Teller lifetime wish checks test the other branch, the occult fight wishes read ActorWonFight on the recipient copy, the Canine Companion check skips little dogs, kGaveFashionAdvice is never sent",
-    "fix": "ts3fixes WishContent.cs: wishlikingempty, wishfortunebranch, wishfightwinner, wishcaninelittle, wishfashionadvice, wishgolfrange, wishlifetimeload, wishmealsubject, wishtraitroothh, wishnurturinghh (all default off), docs/923",
+    "fix": "ts3fixes WishContent.cs: wishlikingempty, wishfortunebranch, wishfightwinner, wishcaninelittle, wishfashionadvice, wishgolfrange, wishlifetimeload, wishmealsubject, wishtraitroothh, wishnurturinghh, wishphotosalehh (all default off), docs/923",
     "save": "any save with a played household whose selected Sim likes another Sim",
     "note": "WishContentLiveCheck: the five switches' hooks are swapped in and their reflection handles usable. WishLikingEmptyCheck run walks every wish tree, counts the liking wishes with an empty relationship list, and scores one for the selected Sim and the Sim it likes most: 0 with the switch off (BROKEN), the liking score with it on (FIXED). Two minutes of play with the switches on fill the counters 5520-5534 (wish scoring, fights, dog checks, fashion advice as they happen).",
     "expect": "live check 'wishcontent live: ok' off and on; liking check off 'verdict: BROKEN', on 'verdict: FIXED'; trait root check off 'verdict: BROKEN', on 'verdict: FIXED'; Nurturing check off 'verdict: BROKEN', on 'verdict: FIXED'; trait root gain test off 'verdict: BROKEN', on 'verdict: FIXED'.",
@@ -188908,7 +188908,8 @@
           "wishlifetimeload": false,
           "wishmealsubject": false,
           "wishtraitroothh": false,
-          "wishnurturinghh": false
+          "wishnurturinghh": false,
+          "wishphotosalehh": false
         },
         "note": "all five off first",
         "waitS": 1
@@ -188971,6 +188972,19 @@
         "max": 3000
       },
       {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.WishPhotoSaleCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "mustMatch": "wishphotosalehh check \\(switch off\\).*verdict: BROKEN",
+        "note": "off: a photo sale sends a plain Event (EA), which \"Make $n simoleans from photos\" never counts",
+        "waitS": 2,
+        "max": 3000
+      },
+      {
         "cmd": "patches",
         "args": {
           "wishlikingempty": true,
@@ -188982,7 +188996,8 @@
           "wishlifetimeload": true,
           "wishmealsubject": true,
           "wishtraitroothh": true,
-          "wishnurturinghh": true
+          "wishnurturinghh": true,
+          "wishphotosalehh": true
         },
         "note": "all five on",
         "waitS": 1
@@ -189034,6 +189049,19 @@
       {
         "cmd": "reflect_call",
         "args": {
+          "path": "Ts3Fixes.Fixes.WishPhotoSaleCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "mustMatch": "wishphotosalehh check \\(switch on\\).*verdict: FIXED",
+        "note": "on: a photo sale sends kSoldObject as one IncrementalEvent with the price",
+        "waitS": 2,
+        "max": 3000
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
           "path": "Ts3Fixes.Fixes.WishLikingEmptyCheck",
           "args": [
             "result"
@@ -189068,7 +189096,8 @@
           "wishlifetimeload": false,
           "wishmealsubject": false,
           "wishtraitroothh": false,
-          "wishnurturinghh": false
+          "wishnurturinghh": false,
+          "wishphotosalehh": false
         },
         "note": "off again: the replaced lists are put back at the next scoring"
       },
@@ -189115,7 +189144,8 @@
           "wishlifetimeload": true,
           "wishmealsubject": true,
           "wishtraitroothh": true,
-          "wishnurturinghh": true
+          "wishnurturinghh": true,
+          "wishphotosalehh": true
         },
         "note": "all five on",
         "waitS": 1
@@ -189145,7 +189175,8 @@
           "wishlifetimeload": false,
           "wishmealsubject": false,
           "wishtraitroothh": false,
-          "wishnurturinghh": false
+          "wishnurturinghh": false,
+          "wishphotosalehh": false
         },
         "note": "off again: the replaced lists are put back at the next scoring"
       }
