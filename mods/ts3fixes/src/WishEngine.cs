@@ -39,6 +39,8 @@ namespace Ts3Fixes
             System.Text.StringBuilder b = new System.Text.StringBuilder("wishengine");
             for (int i = 5541; i <= 5559; i++)
                 if (i < 5544 || i > 5546) b.Append(' ').Append(i).Append('=').Append(c != null && c.Length > i ? c[i] : -1);
+            b.Append("; new offers (human Sims) by parent: promised ").Append(sWeOrigin[0]).Append(", on the list ").Append(sWeOrigin[1])
+                .Append(", unseen leftover ").Append(sWeOrigin[2]).Append(", hidden node ").Append(sWeOrigin[3]).Append(", none in this Update ").Append(sWeOrigin[4]);
             return b.ToString();
         }
 
@@ -85,7 +87,7 @@ namespace Ts3Fixes
             {
                 DreamsAndPromisesManager m = s != null ? s.DreamsAndPromisesManager : null;
                 IList l = m == null || sWeOffered == null ? null : sWeOffered.GetValue(m) as IList;
-                if (l == null || s.TraitManager == null) continue;
+                if (l == null || s.TraitManager == null || s.SimDescription == null || !s.SimDescription.IsHuman) continue;  // people only (08:00)
                 sims++;
                 foreach (object o in l)
                 {
@@ -162,7 +164,15 @@ namespace Ts3Fixes
                     c[5552]++;
                     if (n.GetNonPromiseLinkChildren().Count > 0) c[5553]++;
                 }
-                return offered != null && offered.Count > 0 ? new List<ActiveDreamNode>(offered) : null;
+                WeBefore wb = new WeBefore();
+                wb.Offered = offered != null ? new List<ActiveDreamNode>(offered) : new List<ActiveDreamNode>();
+                if (done != null) foreach (ActiveDreamNode n in done)
+                {
+                    if (n == null || n.NodeInstance == null) continue;
+                    int k = n.IsPromised ? 0 : (offered != null && offered.Contains(n)) ? 1 : n.IsVisible ? 2 : 3;
+                    wb.Parents[WeNodeKey(n.NodeInstance.OwnerTreeId, n.NodeInstance.NodeId)] = k;
+                }
+                return wb;
             }
             catch (ResetException) { throw; }
             catch (Exception) { PatchCounters()[5551]++; return null; }
@@ -174,11 +184,24 @@ namespace Ts3Fixes
         static readonly Dictionary<ulong, float> sWeLeftAt = new Dictionary<ulong, float>();
         static ulong WeLeftKey(DreamsAndPromisesManager mgr, ActiveDreamNode n) { return ((ulong)(uint)mgr.GetHashCode() << 32) | (uint)n.NodeInstance.PrimitiveId; }
 
+        // ---- offer origins (log only, docs/924 Status 2026-12-08 08:00). Each new offer of a human Sim, by the parent that
+        // completed in the same Update: 0 a promised wish, 1 a wish on the offered list, 2 a visible wish no longer on the
+        // list (an unseen leftover, see 5552), 3 a hidden node (root, hub, trigger), 4 no completed wish parent in this
+        // Update (a timer, a chain of auto-satisfied nodes, a full refresh). Read with WishEngineCounters.
+        static readonly int[] sWeOrigin = new int[5];
+        sealed class WeBefore
+        {
+            public List<ActiveDreamNode> Offered;
+            public readonly Dictionary<string, int> Parents = new Dictionary<string, int>();
+        }
+        static string WeNodeKey(ulong tree, uint node) { return tree.ToString() + ":" + node.ToString(); }
+
         // after EA's Update: each wish that left the offered list is sorted by WishEngineCore.LeftPanel.
         static void WeAfterUpdate(DreamsAndPromisesManager mgr, object before)
         {
-            List<ActiveDreamNode> was = before as List<ActiveDreamNode>;
-            if (was == null) return;
+            WeBefore wb = before as WeBefore;
+            if (wb == null) return;
+            List<ActiveDreamNode> was = wb.Offered;
             try
             {
                 List<ActiveDreamNode> offered = sWeOffered.GetValue(mgr) as List<ActiveDreamNode>;
@@ -188,6 +211,14 @@ namespace Ts3Fixes
                 bool on = ShortcutOn("wishretirehh");
                 bool panel = mgr == DreamsAndPromisesManager.ActiveDreamsAndPromisesManager;
                 float now = Sims3.Gameplay.Utilities.SimClock.ElapsedTime(Sims3.Gameplay.Utilities.TimeUnit.Hours);
+                bool human = mgr.Actor != null && mgr.Actor.SimDescription != null && mgr.Actor.SimDescription.IsHuman;
+                if (human) foreach (ActiveDreamNode n in offered)
+                {
+                    if (n == null || n.NodeInstance == null || was.Contains(n)) continue;
+                    int k;
+                    if (!wb.Parents.TryGetValue(WeNodeKey(n.NodeInstance.OwnerTreeId, n.NodeInstance.ParentInstanceId), out k)) k = 4;
+                    sWeOrigin[k]++;
+                }
                 foreach (ActiveDreamNode n in offered)
                 {
                     float t;
