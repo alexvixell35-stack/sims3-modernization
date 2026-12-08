@@ -37,6 +37,14 @@ static class WishEngineTest
         Check(WishEngineCore.TraitScore(true, 0f, 0, 0, 1) == 0f, "no traits at all: not this case");
         Check(!WishEngineCore.GateOnlyZero(0.5f, 0, 1, 1), "a non-zero score is not counted");
 
+        // wishstalebranchhh: IsStateAncestorName(name)
+        Check(WishEngineCore.IsStateAncestorName("Have Snob Trait"), "a trait state");
+        Check(WishEngineCore.IsStateAncestorName("Be a child"), "a life stage");
+        Check(WishEngineCore.IsStateAncestorName("Have no job"), "no job");
+        Check(!WishEngineCore.IsStateAncestorName("Be married"), "married: the check reads the subject");
+        Check(!WishEngineCore.IsStateAncestorName("Wakeup after at least 5 hours"), "an event hub is not a state");
+        Check(!WishEngineCore.IsStateAncestorName(null), "no name");
+
         // wishseasonhh: SeasonOfPrimitive(id), OutOfSeason(wishSeason, current)
         Check(WishEngineCore.SeasonOfPrimitive(202590143u) == 4, "Winter Begins is winter");
         Check(WishEngineCore.SeasonOfPrimitive(202590111u) == 4, "First Snow Day is winter");

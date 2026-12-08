@@ -366,6 +366,22 @@ nearest season-start ancestor (the four `<Season> Begins`, `<Season> Holiday Ann
 starts and visits, by primitive id) and makes `CalculateWeight` score -1 outside that season; 5563 counts the cases
 with the switch off too. Repro `wishseason-check`.
 
+### 5.9 Branches on a state never close (`wishstalebranchhh`)
+
+The season case (§5.8) is one of a class. Trees start branches on a state: a hidden node (Have Snob Trait, Be a child,
+Be a teen, Be an elder, Have no job) auto-satisfies once and its children, often a repeating hidden hub, stay active
+for good. Offline [measured, 12-08]: 712 visible wishes sit under a "Have X Trait" node (560 through a repeating hidden
+hub), 199 under a life stage (165), and more under relationship, occult and job states. EA closes none of them when the
+state ends; its only cleanups (`CancelWinterHolidayDreams` and the other holidays, midlife crisis, teen mood swings)
+remove offered, shown and promised wishes of one tree but leave the hidden hub listening [verified, decompiled]. EA's
+checks for these states return `kAutoSatisfy` exactly while the state holds (`HaveTraitHelperFunction`,
+`BecomeAChildCheckFunction`, `BecomeATeenCheckFunction`, `BeAnEdlerCheckFunction`, `HaveNoJobCheckFunction`); "Be
+married" and "Be engaged" read the wish's subject and are left out. `wishstalebranchhh` (default off, household)
+re-tests a wish's hidden state ancestors with a throwaway test node (as EA's tree setup does) and makes
+`CalculateWeight` score -1 when one no longer holds. The hub stays, so the wishes return with the state (a trait
+regained, the next winter). 5564 counts the cases with the switch off too; `WishStaleBranchCheck` lists the selected
+Sim's active nodes under a stale state. Repro `wishstale-check`.
+
 Open [inferred, not measured]: `ActiveDreamNode.CalculateAdvertisement` tests the child's `IsRepeatable` but reads the
 parent's `RepeatTime` and `mRepeatTimer`, and scales a child by how long its parent was active ((SatisfyTime -
 TimeActive) / SatisfyTime, below 0 past it).

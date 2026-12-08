@@ -49,6 +49,15 @@ namespace Ts3Fixes
         // wishseasonhh (docs/924 §5.8): the season-start wish primitives (EA ids; season bits as Sims3.SimIFace.Enums.Season:
         // Summer 1, Fall 2, Winter 4, Spring 8): <Season> Begins (kSeasonStarted), <Season> Holiday Announced, First Snow Day,
         // <Season> Festival Begins, Visit <Season> Festival. 0: not a season start.
+        // wishstalebranchhh (docs/924 §5.9): the hidden state primitives whose EA check returns kAutoSatisfy exactly while
+        // the state holds. "Be married" and "Be engaged" are left out: their checks read the wish's subject.
+        public static bool IsStateAncestorName(string name)
+        {
+            if (name == null) return false;
+            if (name == "Be a child" || name == "Be a teen" || name == "Be an elder" || name == "Have no job") return true;
+            return name.StartsWith("Have ") && name.EndsWith(" Trait");
+        }
+
         public static int SeasonOfPrimitive(uint id)
         {
             switch (id)

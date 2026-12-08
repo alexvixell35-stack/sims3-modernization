@@ -8,7 +8,7 @@ using Sims3.SimIFace;
 
 namespace Ts3Fixes
 {
-    // Wish engine fixes (docs/924), each default off. Rules: WishEngineCore.cs. Counters 5541-5543, 5547-5563.
+    // Wish engine fixes (docs/924), each default off. Rules: WishEngineCore.cs. Counters 5541-5543, 5547-5564.
     //   wishweightscalehh ActiveDreamNode.CalculateWeight: a wish with no weights and a gate (zero-check flag, required or
     //                     excluded trait) that the Sim passes gets weight 1, as one with no weights and no gate already does.
     //                     EA gives it 0.01, 100 times less likely than a plain sibling (docs/924 §5.1: 3,319 of EA's 8,386
@@ -35,6 +35,10 @@ namespace Ts3Fixes
     //   wishseasonhh      docs/924 §5.8. A wish under a season start (Winter Begins, First Snow Day, a holiday or festival)
     //                     scores -1 outside that season: EA never closes those branches, so their wake-up hubs offer
     //                     snowmen in spring. 5563 counts the cases (switch off too). Household rule: hh. CalculateWeight hook.
+    //   wishstalebranchhh docs/924 §5.9. A wish under a hidden state node (Have X Trait, Be a child/teen, Be an elder, Have
+    //                     no job) whose EA check no longer holds (trait lost, aged up, got a job) scores -1: EA never
+    //                     closes those branches. The hub stays, so the wishes come back if the state does. 5564 counts the
+    //                     cases (switch off too). Household rule: hh. CalculateWeight hook.
     //   wishpanelfillhh   docs/924 §5.5. EA's full Update purges shown wishes past their DisplayTime but calls
     //                     RefreshDisplayedDreams only when something else changed, so a freed panel slot can stay empty
     //                     while offered wishes wait. With the switch on, the active Sim's panel is refilled after such an
@@ -65,7 +69,7 @@ namespace Ts3Fixes
         {
             int[] c = PatchCounters();
             System.Text.StringBuilder b = new System.Text.StringBuilder("wishengine");
-            for (int i = 5541; i <= 5563; i++)
+            for (int i = 5541; i <= 5564; i++)
                 if (i < 5544 || i > 5546) b.Append(' ').Append(i).Append('=').Append(c != null && c.Length > i ? c[i] : -1);
             b.Append("; new offers (human Sims) by parent: promised ").Append(sWeOrigin[0]).Append(", on the list ").Append(sWeOrigin[1])
                 .Append(", unseen leftover ").Append(sWeOrigin[2]).Append(", hidden node ").Append(sWeOrigin[3]).Append(", none in this Update ").Append(sWeOrigin[4]);
@@ -497,6 +501,7 @@ namespace Ts3Fixes
                     if (ni == null) return w;
                     if (w >= 0f && !n.IsNullNode && WeTraitExcluded(n.Owner, ni) && ShortcutOn("wishtraitexcludehh")) return -1f;
                     if (w >= 0f && !n.IsNullNode && WeOutOfSeason(ni) && ShortcutOn("wishseasonhh")) return -1f;
+                    if (w >= 0f && !n.IsNullNode && WeStaleBranch(n.Owner, ni, true) != null && ShortcutOn("wishstalebranchhh")) return -1f;
                     float sum = ni.SkillsWeight + ni.AgeWeight + ni.CareersWeight + ni.TraitsWeight + ni.MoodWeight + ni.RelationshipWeight;
                     if (!WishEngineCore.GatedZeroWeight(sum, w)) return w;
                     bool on = ShortcutOn("wishweightscalehh");
@@ -511,6 +516,78 @@ namespace Ts3Fixes
 
         static readonly FieldInfo sWeMinTraits = typeof(DreamNodeInstance).GetField("mMinTraitsReqired", kInstAll);
         static readonly FieldInfo sWeTrees = typeof(DreamsAndPromisesManager).GetField("sDreamTrees", BindingFlags.Static | BindingFlags.NonPublic);
+
+        // wishstalebranchhh (docs/924 §5.9): a node's hidden state ancestors (WishEngineCore.IsStateAncestorName), cached per
+        // node (null for none); ancestors by EA's own lookup.
+        static readonly Dictionary<DreamNodeInstanceBase, List<DreamNodeInstance>> sWeStateAnc = new Dictionary<DreamNodeInstanceBase, List<DreamNodeInstance>>();
+        static readonly Dictionary<string, int> sWeStaleNames = new Dictionary<string, int>();
+        static List<DreamNodeInstance> WeStateAncestors(DreamNodeInstanceBase node)
+        {
+            List<DreamNodeInstance> l;
+            if (sWeStateAnc.TryGetValue(node, out l)) return l;
+            l = null;
+            DreamNodeInstanceBase n = node.IsRootNode ? null : DreamsAndPromisesManager.GetNodeInstance(node.ParentInstanceId, node.OwnerTreeId);
+            for (int depth = 0; n != null && depth < 64; depth++)
+            {
+                DreamNodeInstance di = n as DreamNodeInstance;
+                if (di != null && !di.IsVisible && n.Primitive != null && WishEngineCore.IsStateAncestorName(n.Primitive.Name))
+                    (l ?? (l = new List<DreamNodeInstance>())).Add(di);
+                if (n.IsRootNode) break;
+                n = DreamsAndPromisesManager.GetNodeInstance(n.ParentInstanceId, n.OwnerTreeId);
+            }
+            if (sWeStateAnc.Count < 16384) sWeStateAnc[node] = l;
+            return l;
+        }
+        // The first state ancestor whose EA check no longer auto-satisfies for this Sim (the branch is stale), or null.
+        // A throwaway test node, as EA's own tree setup makes (DreamTree.StartupTree.RunTest). count: 5564 and the names.
+        static DreamNodeInstance WeStaleBranch(Sims3.Gameplay.Actors.Sim sim, DreamNodeInstanceBase ni, bool count)
+        {
+            if (sim == null || sim.SimDescription == null) return null;
+            List<DreamNodeInstance> l = WeStateAncestors(ni);
+            if (l == null) return null;
+            foreach (DreamNodeInstance a in l)
+            {
+                ActiveDreamNode t = ActiveDreamNode.CreateNodeForPotentialStartTesting(sim, a);
+                if (t == null || t.Test() == ActiveNodeBase.CheckResult.kAutoSatisfy) continue;
+                if (count)
+                {
+                    PatchCounters()[5564]++;
+                    string k = a.Primitive.Name; int c0;
+                    if (sWeStaleNames.Count < 256 || sWeStaleNames.ContainsKey(k)) { sWeStaleNames.TryGetValue(k, out c0); sWeStaleNames[k] = c0 + 1; }
+                }
+                return a;
+            }
+            return null;
+        }
+        // docs/924 §5.9 live check (reflect_call Ts3Fixes.Fixes.WishStaleBranchCheck): the selected Sim's active nodes that sit
+        // under a stale state, by state, and the stale wish scorings so far (5564) by state.
+        public static string WishStaleBranchCheck()
+        {
+            Sims3.Gameplay.Actors.Sim sim = Sims3.Gameplay.Actors.Sim.ActiveActor;
+            DreamsAndPromisesManager m = sim != null ? sim.DreamsAndPromisesManager : null;
+            IList active = m != null && sWeActive != null ? sWeActive.GetValue(m) as IList : null;
+            if (active == null) return "wishstale: no selected Sim";
+            int n = 0, under = 0, stale = 0;
+            Dictionary<string, int> by = new Dictionary<string, int>();
+            foreach (object o in active)
+            {
+                ActiveDreamNode a = o as ActiveDreamNode;
+                if (a == null || a.NodeInstance == null) continue;
+                n++;
+                if (WeStateAncestors(a.NodeInstance) == null) continue;
+                under++;
+                DreamNodeInstance s = WeStaleBranch(sim, a.NodeInstance, false);
+                if (s == null) continue;
+                stale++;
+                string k = s.Primitive.Name + (a.IsVisible ? "" : " (hidden node)"); int c0; by.TryGetValue(k, out c0); by[k] = c0 + 1;
+            }
+            System.Text.StringBuilder b = new System.Text.StringBuilder("wishstale: active nodes ").Append(n).Append(", under a state ").Append(under)
+                .Append(", under a stale state ").Append(stale);
+            foreach (KeyValuePair<string, int> e in by) b.Append("; ").Append(e.Key).Append(" x").Append(e.Value);
+            b.Append(" | stale scorings by state:");
+            foreach (KeyValuePair<string, int> e in sWeStaleNames) b.Append(' ').Append(e.Key).Append(" x").Append(e.Value).Append(';');
+            return b.ToString();
+        }
 
         // wishseasonhh (docs/924 §5.8): the season of a node's nearest season-start ancestor (WishEngineCore.SeasonOfPrimitive),
         // 0 for none; cached per node. Ancestors by EA's own lookup, as WeUnderTraitRoot.
