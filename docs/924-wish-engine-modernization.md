@@ -390,3 +390,23 @@ seam (§3).
   rewinds of 4.2 s, 0 refused. Arms from one snapshot still differ a lot (off 28 and 44 offers), so offer counts need
   more arms than this. Unseen completions (5552) do not drop in 10-minute arms (on 16 and 18, off 18 and 19): most
   likely they come from leftovers already in the snapshot, which a retire never touches [inferred].
+- 2026-12-08 09:38: `wish-rewind-1208b` (the same ABBA with `wish-engine-1208j`: a retire case loses only its listener)
+  PASS, 4 of 4, three rewinds of about 4.1 s, 0 refused [measured, 2 Sims, 10 min an arm]:
+
+  | arm | new offers | re-offered within a sim-day (5558) | unseen completions (5552) | retired (5547) |
+  |---|---|---|---|---|
+  | off-1 | 37 | 1 | 25 | 0 |
+  | on-1 | 33 | 1 | 8 | 40 |
+  | on-2 | 30 | 3 | 19 | 33 |
+  | off-2 | 39 | 2 | 23 | 0 |
+
+  The re-offer loop is gone: on 4 against off 3, where the old retire had 21 against 1; no wish more than 3 times in
+  an arm. Unseen completions fall with the switch on (27 against 48), errors 0 (5543, 5551). Two arms each, so the
+  offer counts (63 against 76) are read as noise for now.
+  EA's draw history in the same arms (from `WishTraitShare`): 239 draws, 119 with two or more wishes (largest 12);
+  10 draws held a trait-tied wish (10 wishes) and it won 7, close to the 79% of §5.2's model. So one draw per event
+  is not what keeps traits out: trait wishes reach about 4% of draws. 42-44% of completed parents roll "no children
+  shown". Of 7,625 thrown-away children, 713 hit an unseen leftover copy (EA's duplicate block, kept by the new
+  retire), 297 a hidden copy, 8 an offered copy, and 6,607 had no copy (their own test failed). Busiest hidden parents
+  of new offers: coming home from work, waking after 5 hours, seeing a Sim or pet, heartbeat checks (temperature, fun),
+  meeting up, going to work.
