@@ -386,3 +386,7 @@ seam (§3).
   loses only its listener. The node stays active until EA's full Update times it out (`SatisfyTime`, the retest alarm),
   so it still blocks its own re-offer and can no longer complete unseen. No new timer. Test: `wish-rewind-1208b`, the
   same ABBA with 1208j.
+  The other two arms (08:55) agree: on-2 41 offers, 5558 7 ("Spring Cleaning" 8 times); off-2 44 offers, 5558 1. Three
+  rewinds of 4.2 s, 0 refused. Arms from one snapshot still differ a lot (off 28 and 44 offers), so offer counts need
+  more arms than this. Unseen completions (5552) do not drop in 10-minute arms (on 16 and 18, off 18 and 19): most
+  likely they come from leftovers already in the snapshot, which a retire never touches [inferred].
