@@ -351,3 +351,8 @@ seam (§3).
   a new offer, where EA keeps the old node active and `IsNodeAlreadyActive` throws the new one away. If it holds, M2
   needs a rule against re-offering a just-retired wish (by primitive and subject, for some sim-hours) before it can
   be a default. Not built.
+- 2026-12-08 07:08: `wish-engine-1208e` (`bp-wishpick-8`, off first, counter 5558: a wish offered again within a sim-day
+  of leaving the list as a retire case) PASS [measured]. Off: 54 new offers, 43 retire cases kept (5548), 1 offered
+  again (5558). On: 29 offers, 23 retired (5547), 0 offered again; errors 0; no wish more than 3 times in either phase.
+  So the repeats of 06:06 are not reproduced: one custom-content wish in one phase, not a retire effect shown. The
+  re-offer rule stays unbuilt unless 5558 rises with the switch on in a longer run.
