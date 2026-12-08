@@ -188,6 +188,14 @@ our reading, not yet checked in game. Line numbers are those of an ILSpy export 
 - 2026-12-08 00:52: first in-game run FAIL at the §9 gain step, a test bug: the test read `IsComplete` after EA had
   completed the root inside `SendEvent` and taken it off the active list, so even the Evil control read "not complete".
   The test now also counts a root that left the active list or holds its completion event. Rerun queued.
+- 2026-12-08 01:43, in game (Baseline-BP-Spring, `wishcontent-check` on package `wishcontent-1208e`): live paths ok for
+  all ten switches, off and on. §1 `wishlikingempty` off BROKEN, on FIXED, off again BROKEN. §9 `wishtraitroothh`
+  data check off BROKEN (the four primitives on `kEventNone` / `DefaultFeedbackFunction`), on FIXED (`kTraitGained`,
+  8 waiting roots re-armed), control Evil unchanged. §10 `wishnurturinghh` off BROKEN (`Perceptive+` x3), on FIXED
+  (`Nurturing+` x3), control Diva `Snob+`. The §9 gain test is still inconclusive: its control (Evil, EA's own trigger)
+  did not complete either. The root's `kTraitGained` listener is registered under the Sim's key, a probe listener on
+  that key saw the event, and the root's check passes, yet the root stays active with no completion event.
+  Diagnostics added (the feedback, `sFeedbackWrapper` and `RunFeedbackFunction` called on the root); rerun queued.
 
 - 2026-12-07: built, default off; offline self-check 25/25; swap-stack audit rows added. In game: NOT RUN yet (queue
   `wishcontent-1207`).
