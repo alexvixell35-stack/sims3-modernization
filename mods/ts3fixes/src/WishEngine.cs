@@ -36,7 +36,8 @@ namespace Ts3Fixes
     //                     it. 5562 counts the cases (switch off too). Household rule: hh. Shares the CalculateWeight hook.
     //   wishstalebranchhh docs/924 §5.8-5.9. A new node (wish or hidden node) is thrown away, as an already active one
     //                     is (the IsNodeAlreadyActive hook, WeActiveHook), while a gate of its branch is closed. A gate is
-    //                     a hidden ancestor below the node's first visible ancestor or start node whose EA check holds
+    //                     a hidden ancestor below the node's first visible ancestor, start node or one-time hidden event
+    //                     (unless a repeating hub lies between the event and the gate) whose EA check holds
     //                     exactly while a state does (a trait, a life stage, no job, the season, a holiday, a
     //                     relationship, the other Sim's age, an occult: WishEngineCore.StateGate), re-tested, with the
     //                     node's own subject when the check reads one; or a festival or First Snow Day node, held in its
@@ -530,7 +531,11 @@ namespace Ts3Fixes
         // wishstalebranchhh (docs/924 §5.8-5.9): a node's gates, the ancestors whose state must still hold for it to be created.
         // The walk stops at the node's first visible ancestor (a follow-up of a wish the Sim did: gates above it held then, and
         // doing it can end one, as Join a career ends Have no job) and at a start node (EA's StartupTree starts it on its
-        // own, whatever its ancestors), each still a gate itself. A state gate (Season 0): a hidden node with an EA state check
+        // own, whatever its ancestors), each still a gate itself. A gate below a one-time event is skipped: a hidden node that
+        // is not repeatable and waited for an event (Receive mean social, Party I am at ends, See a Sim die) completed once,
+        // while the gates above held, and the node reacts to it; the event can end the state itself (Lost Friendship's
+        // wishes follow a mean social from a friend). A repeating node above the event (a hub) re-creates it, so the cycle
+        // stays gated. Offline (docs/924 §5.9): of 2,084 gated wish paths, 232 react to such an event. A state gate (Season 0): a hidden node with an EA state check
         // (WishEngineCore.StateGate). A subject gate is kept
         // only when every node from the gate down to this one passes its subject on (SubjectType None or InheritsSubject, as
         // EA's ActiveDreamNode constructor does), so the wish's own subject is the gate's. A season gate: a season-start node
@@ -554,6 +559,7 @@ namespace Ts3Fixes
             if (sWeGates.TryGetValue(node, out l)) return l;
             l = null;
             bool passes = WePassesSubject(node);  // every node below the current ancestor, down to this one, passes its subject on
+            bool afterEvent = false;  // a one-time event lies between the current ancestor and this node, with no repeating node above it
             DreamNodeInstanceBase n = node.IsRootNode ? null : DreamsAndPromisesManager.GetNodeInstance(node.ParentInstanceId, node.OwnerTreeId);
             for (int depth = 0; n != null && depth < 64; depth++)
             {
@@ -564,10 +570,14 @@ namespace Ts3Fixes
                     int kind = !di.IsVisible && p.CheckFunction != null
                         ? WishEngineCore.StateGate(p.CheckFunction.Method.Name) : WishEngineCore.GateNone;
                     int season = WishEngineCore.SeasonOfPrimitive(n.PrimitiveId);
-                    if (kind == WishEngineCore.GateOwner || (kind == WishEngineCore.GateSubject && passes))
+                    if (afterEvent) { }
+                    else if (kind == WishEngineCore.GateOwner || (kind == WishEngineCore.GateSubject && passes))
                         (l ?? (l = new List<WeGate>())).Add(new WeGate(di, 0, kind == WishEngineCore.GateSubject));
                     else if (kind == WishEngineCore.GateNone && season != 0)
                         (l ?? (l = new List<WeGate>())).Add(new WeGate(di, season, false));
+                    if (di.IsRepeatable) afterEvent = false;
+                    else if (kind == WishEngineCore.GateNone && season == 0 && !di.IsVisible && p.TriggerEvent != EventTypeId.kEventNone
+                        && p.TriggerEvent != EventTypeId.kDnPSynchronizeEvent) afterEvent = true;  // not the next-heartbeat glue
                 }
                 if (n.IsRootNode || n.PotentialStartNode || (di != null && di.IsVisible)) break;  // a visible season node still holds
                 passes = passes && WePassesSubject(n);

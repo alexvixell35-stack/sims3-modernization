@@ -406,7 +406,17 @@ visible festival or First Snow Day node holds its branch in its season; state ch
 follow-up of a wish the Sim did is not gated by what held before: doing it can end the state (Join a career ends Have
 no job, Buy a TV ends Have no TV). Offline [measured, 12-08]: of the visible wishes under a gate, 2,111 have only hidden
 nodes between, 993 sit in such a follow-up chain, and 81 hang off a repeating hub below a visible wish (left ungated).
-EA's `StartupTree` starts a start node on its own, whatever its ancestors (34 wishes below one). A subject gate is left
+EA's `StartupTree` starts a start node on its own, whatever its ancestors (34 wishes below one). The same holds for a
+one-time hidden event between the gate and the wish (not repeatable, waits for a trigger other than the next-heartbeat
+glue): it completed once, while the gate held, and the wish reacts to it, so the gate is skipped. The event can end the
+state itself: Lost Friendship hangs Receive mean social, Lose a fight and their wishes (Be friends with $sim again, Win a
+fight) under "Be friends with $sim", and Parties EP3 hangs Invite a Celebrity under Party I am at ends below "I am at a
+party" (in `wish-rewind-1208g` the friendship gate threw away 34-54 new nodes per arm; which branches is not logged).
+A repeating node above the
+event (a hub) re-creates it, so that cycle stays gated. Offline [measured, 12-08, `tn25`]: of 2,084 gated wish paths,
+232 react to a one-time event and are left to EA, 1,852 stay gated (every season hub and the trait hubs among them).
+Social primitives without a `TriggerEvent` listen for `kSocialInteraction` in game and count as events there; the offline
+count reads the data field only. A subject gate is left
 open when the wish's subject is gone (none, dead, not contactable: EA's own subject checks decide) or of the other kind
 (EA's constructor turns a Sim subject into an OutOfWorldSim one, or back, down a chain; a friendship check given the
 other kind fails while the friendship holds) [verified, decompiled 12-08].
@@ -586,3 +596,8 @@ clock, and the factor ((total - elapsed) / total) falls below 0 once the parent 
   - An exception in `wishtraitexcludehh`'s count no longer skips `wishweightscalehh` in the same hook.
   - `wishpanelfillhh` refills after EA's own `DreamsAndPromisesModel.Singleton` check; it runs after partial Updates too.
   - Docs: §5.10 for `wishlifetimehh` (was cited as §5.4), the holiday checks are state gates (§5.8-5.9).
+- 2026-12-08 18:25: `wish-rewind-1208g` (build `wish-engine-1208u`) PASS [measured]: on arms offered no winter wishes,
+  off arms 3 and 2; errors 0. New nodes thrown away under a closed gate per arm (5564): off 85 and 66, on 49 and 51,
+  mostly "Be friends with $sim" (34-54) and Winter Begins (11-24). Reading the trees under the friendship gate found
+  Lost Friendship (§5.9): its wishes react to a friend's mean social, which can end the friendship the gate checks. Fixed
+  in the next build: a one-time hidden event between gate and wish ends the gate's reach (232 of 2,084 paths offline).
