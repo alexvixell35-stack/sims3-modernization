@@ -141,7 +141,7 @@ our reading, not yet checked in game. Line numbers are those of an ILSpy export 
 - **[verified, EA data]** The Generations tree "Trait - Nurturing" (instance 0xE6061062CA07D31E) hangs under "Have
   Nurturing Trait". Its three wishes are Learn Cooking (node 3599321090), Learn Charisma (1756314376) and Join the Daycare
   career (1347892204, after "Have no job"). Each one's trait list is a single required Perceptive, an Ambitions trait
-  with no tie to them; Perceptive appears nowhere else in the Generations trees. Of the 99 trait-tree roots, this is the
+  with no tie to them; Perceptive appears nowhere else in the Generations trees. Of the trait trees, this is the
   only tree that asks every wish for a second trait.
 - **Effect:** `TraitsScore` returns -1 when a required trait is missing, so a Nurturing Sim who is not also Perceptive
   gets none of its tree's wishes; the tree only works for the rare Nurturing + Perceptive Sim.
@@ -185,6 +185,9 @@ our reading, not yet checked in game. Line numbers are those of an ILSpy export 
 ## Status
 
 - 2026-12-08 (night): §9 and §10 added, default off; offline self-check 56/56. In game: NOT RUN (queue `wishcontent-1207`).
+- 2026-12-08 00:52: first in-game run FAIL at the §9 gain step, a test bug: the test read `IsComplete` after EA had
+  completed the root inside `SendEvent` and taken it off the active list, so even the Evil control read "not complete".
+  The test now also counts a root that left the active list or holds its completion event. Rerun queued.
 
 - 2026-12-07: built, default off; offline self-check 25/25; swap-stack audit rows added. In game: NOT RUN yet (queue
   `wishcontent-1207`).

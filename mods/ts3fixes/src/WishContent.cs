@@ -527,10 +527,14 @@ namespace Ts3Fixes
                     if (!s.TraitManager.AddElement(trait)) { s.TraitManager.AddElement(spare.Guid); continue; }
                 }
                 tested = true;
-                completed = root.IsComplete;
+                // EA completes the root inside SendEvent (RunFeedbackFunction, then the manager's PartialUpdate in
+                // EventTracker.ProcessEvent) and, as it does not repeat, takes it off the active list at once
+                bool active = false;
+                foreach (object o in m.ActiveNodes) if (o == root) { active = true; break; }
+                completed = root.IsComplete || root.CompletionEvent != null || !active;
                 s.TraitManager.RemoveElement(trait);
                 if (spare != null) s.TraitManager.AddElement(spare.Guid);
-                return trait + " given to " + s.SimDescription.FullName + (spare != null ? " (" + spare.Guid + " off for the test)" : "") + ", " + tried + " Sims tried: its waiting root completed=" + completed;
+                return trait + " given to " + s.SimDescription.FullName + (spare != null ? " (" + spare.Guid + " off for the test)" : "") + ", " + tried + " Sims tried: its waiting root completed=" + completed + " (IsComplete " + root.IsComplete + ", still active " + active + ")";
             }
             return trait + ": no Sim with a waiting root took the trait (" + tried + " tried)";
         }
