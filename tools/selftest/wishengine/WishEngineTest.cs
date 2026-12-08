@@ -48,6 +48,17 @@ static class WishEngineTest
         Check(WishEngineCore.StateGate("BecomeAChildCheckFunction") == O, "a life stage");
         Check(WishEngineCore.StateGate("BecomeAnElderCheckFunction") == N, "becoming an elder waits for the event");
         Check(WishEngineCore.StateGate("HaveNoJobCheckFunction") == O, "no job");
+        // the event rule: a one-time event skips a gate only when it can end the gate's state
+        Check(WishEngineCore.EventEndsGate("BeFriendsWithSimCheckFunction", "kRecievedMeanSocial"), "Lost Friendship: a mean social can end a friendship");
+        Check(WishEngineCore.EventEndsGate("BeFriendsWithSimCheckFunction", "kRelationshipLTRChanged"), "stop being friends");
+        Check(WishEngineCore.EventEndsGate("IAmAtAPartyCheckFunction", "kPartyOver"), "the party ends");
+        Check(WishEngineCore.EventEndsGate("BeAnEdlerCheckFunction", "kSimAgeTransition"), "EA's own spelling of the elder check");
+        Check(!WishEngineCore.EventEndsGate("IsWinterCheckFunction", "kSimWokeUp"), "waking up ends no season");
+        Check(!WishEngineCore.EventEndsGate("IsWinterHolidayCheckFunction", "kSimWokeUp"), "nor a holiday");
+        Check(!WishEngineCore.EventEndsGate("HaveNoisyPetTrait", "kBoughtObject"), "a purchase ends no trait");
+        Check(!WishEngineCore.EventEndsGate("HaveNFriendsOrBetterCheckFunction", "kSocialInteraction"), "socializing keeps the friend count");
+        Check(!WishEngineCore.EventEndsGate("IsOccultCheckFunction", "kSkillLevelUp"), "a skill level ends no occult");
+        Check(!WishEngineCore.EventEndsGate(null, "kPartyOver") && !WishEngineCore.EventEndsGate("IAmAtAPartyCheckFunction", null), "nulls");
         Check(WishEngineCore.StateGate("HaveAJobCheckFunction") == N, "Quit job is an event");
         Check(WishEngineCore.StateGate("SimIsAChildCheckFunction") == S, "the subject's age");
         Check(WishEngineCore.StateGate("BeMarriedCheckFunction") == S, "married to the subject");

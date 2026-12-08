@@ -408,15 +408,20 @@ no job, Buy a TV ends Have no TV). Offline [measured, 12-08]: of the visible wis
 nodes between, 993 sit in such a follow-up chain, and 81 hang off a repeating hub below a visible wish (left ungated).
 EA's `StartupTree` starts a start node on its own, whatever its ancestors (34 wishes below one). The same holds for a
 one-time hidden event between the gate and the wish (not repeatable, waits for a trigger other than the next-heartbeat
-glue): it completed once, while the gate held, and the wish reacts to it, so the gate is skipped. The event can end the
-state itself: Lost Friendship hangs Receive mean social, Lose a fight and their wishes (Be friends with $sim again, Win a
-fight) under "Be friends with $sim", and Parties EP3 hangs Invite a Celebrity under Party I am at ends below "I am at a
-party" (in `wish-rewind-1208g` the friendship gate threw away 34-54 new nodes per arm; which branches is not logged).
-A repeating node above the
-event (a hub) re-creates it, so that cycle stays gated. Offline [measured, 12-08, `tn25`]: of 2,084 gated wish paths,
-232 react to a one-time event and are left to EA, 1,852 stay gated (every season hub and the trait hubs among them).
-Social primitives without a `TriggerEvent` listen for `kSocialInteraction` in game and count as events there; the offline
-count reads the data field only. A subject gate is left
+glue) that can end the gate's state (`WishEngineCore.EventEndsGate`): it completed once, while the gate held, and the
+wish reacts to that end, so the gate is skipped. Lost Friendship hangs Receive mean social, Lose a fight, Stop being
+friends and their wishes (Be friends with $sim again, Win a fight) under "Be friends with $sim"; Parties EP3 hangs
+Invite a Celebrity under Party I am at ends below "I am at a party"; Fired hangs its wish under Get fired below "have a
+boss"; I'm a Teen hangs Have a great birthday party under Throw a birthday party below "becoming a teen". The table:
+relationship gates end by a social, a mean social or a relationship change; party gates by the party's end or the
+arrival; "have a boss" by leaving the job; "becoming a child / teen / elder" by the birthday party or the age change.
+No event in the trees ends a season, a holiday, a trait or a life stage, so those gates stay above any event.
+A repeating node above the event (a hub) re-creates it, so that cycle stays gated. Offline [measured, 12-08, `tn27`]: of
+2,084 gated wish paths, 18 are left to EA this way and 2,066 stay gated. The first cut (`tn25`, builds 1208v-1208w)
+skipped a gate above any one-time event: 232 paths, mostly wrong (a wake-up below Winter Begins, a purchase below a
+trait); in `wish-rewind-1208i` its 5585 kept 4-17 new nodes per arm, all past "Wakeup after at least 5 hours" below
+Winter Begins or Spring Holiday Announced [measured]. Social primitives without a `TriggerEvent` listen for
+`kSocialInteraction` in game and count as events there; the offline count reads the data field only. A subject gate is left
 open when the wish's subject is gone (none, dead, not contactable: EA's own subject checks decide) or of the other kind
 (EA's constructor turns a Sim subject into an OutOfWorldSim one, or back, down a chain; a friendship check given the
 other kind fails while the friendship holds) [verified, decompiled 12-08].
@@ -613,3 +618,9 @@ clock, and the factor ((total - elapsed) / total) falls below 0 once the parent 
   engine as EA wrote it [verified]: DreamsAndPromisesManager, ActiveDreamNode (with EA's check functions),
   ActiveNodeBase, DreamNodeInstance, DreamNodeInstanceBase, DreamTree and DreamsAndPromisesModel decompile the same as
   EA's (ilspycmd with the same reference path; the only differences are the order of nested types and attributes).
+- 2026-12-08 20:30: `wish-rewind-1208i` (build `wish-engine-1208w`) PASS 4/4 [measured]: errors 0 (5543, 5551, 5583);
+  winter wishes offered only in the off arms (Apply Holiday House Lights x2, Build a Snowman x1, Make a SnowAngel x1);
+  5584 per arm off 61 and 65, on 63 and 50. The new 5585 (off 16 and 17, on 13 and 4) shows the event rule was too
+  broad: every node it kept sat past "Wakeup after at least 5 hours" below Winter Begins or Spring Holiday Announced, and
+  a wake-up ends neither. Fixed in the next build: an event skips a gate only when it can end the gate's state
+  (`WishEngineCore.EventEndsGate`, §5.9; offline 18 paths instead of 232).

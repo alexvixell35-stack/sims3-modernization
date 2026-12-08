@@ -36,8 +36,8 @@ namespace Ts3Fixes
     //                     it. 5582 counts the cases (switch off too). Household rule: hh. Shares the CalculateWeight hook.
     //   wishstalebranchhh docs/924 §5.8-5.9. A new node (wish or hidden node) is thrown away, as an already active one
     //                     is (the IsNodeAlreadyActive hook, WeActiveHook), while a gate of its branch is closed. A gate is
-    //                     a hidden ancestor below the node's first visible ancestor, start node or one-time hidden event
-    //                     (unless a repeating hub lies between the event and the gate) whose EA check holds
+    //                     a hidden ancestor below the node's first visible ancestor or start node, and not above a
+    //                     one-time hidden event that can end its state (WishEngineCore.EventEndsGate), whose EA check holds
     //                     exactly while a state does (a trait, a life stage, no job, the season, a holiday, a
     //                     relationship, the other Sim's age, an occult: WishEngineCore.StateGate), re-tested, with the
     //                     node's own subject when the check reads one; or a festival or First Snow Day node, held in its
@@ -532,11 +532,12 @@ namespace Ts3Fixes
         // wishstalebranchhh (docs/924 §5.8-5.9): a node's gates, the ancestors whose state must still hold for it to be created.
         // The walk stops at the node's first visible ancestor (a follow-up of a wish the Sim did: gates above it held then, and
         // doing it can end one, as Join a career ends Have no job) and at a start node (EA's StartupTree starts it on its
-        // own, whatever its ancestors), each still a gate itself. A gate below a one-time event is skipped: a hidden node that
-        // is not repeatable and waited for an event (Receive mean social, Party I am at ends, See a Sim die) completed once,
-        // while the gates above held, and the node reacts to it; the event can end the state itself (Lost Friendship's
-        // wishes follow a mean social from a friend). A repeating node above the event (a hub) re-creates it, so the cycle
-        // stays gated. Offline (docs/924 §5.9): of 2,084 gated wish paths, 232 react to such an event. A state gate (Season 0): a hidden node with an EA state check
+        // own, whatever its ancestors), each still a gate itself. A gate above a one-time event that can end its state is
+        // skipped: a hidden node that is not repeatable and waited for an event completed once, while the gates above held,
+        // and the wishes below react to it (Lost Friendship's follow a friend's mean social; WishEngineCore.EventEndsGate).
+        // A wake-up, a purchase or a skill level ends no trait, season or holiday: those gates stay. A repeating node above
+        // the event (a hub) re-creates it, so the cycle stays gated. Offline (docs/924 §5.9): 18 of 2,084 gated wish paths.
+        // A state gate (Season 0): a hidden node with an EA state check
         // (WishEngineCore.StateGate). A subject gate is kept
         // only when every node from the gate down to this one passes its subject on (SubjectType None or InheritsSubject, as
         // EA's ActiveDreamNode constructor does), so the wish's own subject is the gate's. A season gate: a season-start node
@@ -544,12 +545,12 @@ namespace Ts3Fixes
         sealed class WeGate
         {
             public readonly DreamNodeInstance Node; public readonly int Season; public readonly bool Subject;
-            public string Event;  // for a gate the walk skipped: the one-time event node below it
+            public string Event;  // for a gate the walk skipped: the one-time event node below it that can end its state
             public WeGate(DreamNodeInstance node, int season, bool subject) { Node = node; Season = season; Subject = subject; }
         }
         static readonly Dictionary<DreamNodeInstanceBase, List<WeGate>> sWeGates = new Dictionary<DreamNodeInstanceBase, List<WeGate>>();
         static readonly Dictionary<string, int> sWeStaleNames = new Dictionary<string, int>();
-        // gates the walk skipped because a one-time event lies between them and the node (measure of that rule, 5585)
+        // gates the walk skipped because a one-time event that can end their state lies between them and the node (5585)
         static readonly Dictionary<DreamNodeInstanceBase, List<WeGate>> sWeEventSkips = new Dictionary<DreamNodeInstanceBase, List<WeGate>>();
         static readonly Dictionary<string, int> sWeEventKeptNames = new Dictionary<string, int>();
         static ActiveDreamNode sWeGateLast; static bool sWeGateLastClosed;  // WeActiveHook's last node and its gate result
@@ -564,8 +565,8 @@ namespace Ts3Fixes
             if (sWeGates.TryGetValue(node, out l)) return l;
             l = null;
             bool passes = WePassesSubject(node);  // every node below the current ancestor, down to this one, passes its subject on
-            bool afterEvent = false;  // a one-time event lies between the current ancestor and this node, with no repeating node above it
-            string evName = null; List<WeGate> skipped = null;
+            List<DreamNodePrimitive> evs = null;  // one-time events between the current ancestor and this node, no repeating node above them
+            List<WeGate> skipped = null;
             DreamNodeInstanceBase n = node.IsRootNode ? null : DreamsAndPromisesManager.GetNodeInstance(node.ParentInstanceId, node.OwnerTreeId);
             for (int depth = 0; n != null && depth < 64; depth++)
             {
@@ -576,20 +577,20 @@ namespace Ts3Fixes
                     int kind = !di.IsVisible && p.CheckFunction != null
                         ? WishEngineCore.StateGate(p.CheckFunction.Method.Name) : WishEngineCore.GateNone;
                     int season = WishEngineCore.SeasonOfPrimitive(n.PrimitiveId);
-                    if (afterEvent)
+                    if (kind == WishEngineCore.GateOwner || (kind == WishEngineCore.GateSubject && passes))
                     {
-                        WeGate sg = null;
-                        if (kind == WishEngineCore.GateOwner || (kind == WishEngineCore.GateSubject && passes)) sg = new WeGate(di, 0, kind == WishEngineCore.GateSubject);
-                        else if (kind == WishEngineCore.GateNone && season != 0) sg = new WeGate(di, season, false);
-                        if (sg != null) { sg.Event = evName; (skipped ?? (skipped = new List<WeGate>())).Add(sg); }
+                        WeGate gg = new WeGate(di, 0, kind == WishEngineCore.GateSubject);
+                        string ck = p.CheckFunction.Method.Name;
+                        if (evs != null) foreach (DreamNodePrimitive e in evs)
+                            if (WishEngineCore.EventEndsGate(ck, e.TriggerEvent.ToString())) { gg.Event = e.Name; break; }
+                        if (gg.Event != null) (skipped ?? (skipped = new List<WeGate>())).Add(gg);
+                        else (l ?? (l = new List<WeGate>())).Add(gg);
                     }
-                    else if (kind == WishEngineCore.GateOwner || (kind == WishEngineCore.GateSubject && passes))
-                        (l ?? (l = new List<WeGate>())).Add(new WeGate(di, 0, kind == WishEngineCore.GateSubject));
                     else if (kind == WishEngineCore.GateNone && season != 0)
-                        (l ?? (l = new List<WeGate>())).Add(new WeGate(di, season, false));
-                    if (di.IsRepeatable) afterEvent = false;
+                        (l ?? (l = new List<WeGate>())).Add(new WeGate(di, season, false));  // no event ends a season
+                    if (di.IsRepeatable) evs = null;
                     else if (kind == WishEngineCore.GateNone && season == 0 && !di.IsVisible && p.TriggerEvent != EventTypeId.kEventNone
-                        && p.TriggerEvent != EventTypeId.kDnPSynchronizeEvent) { afterEvent = true; evName = p.Name; }  // not the next-heartbeat glue
+                        && p.TriggerEvent != EventTypeId.kDnPSynchronizeEvent) (evs ?? (evs = new List<DreamNodePrimitive>())).Add(p);  // not the next-heartbeat glue
                 }
                 if (n.IsRootNode || n.PotentialStartNode || (di != null && di.IsVisible)) break;  // a visible season node still holds
                 passes = passes && WePassesSubject(n);
@@ -658,7 +659,8 @@ namespace Ts3Fixes
             }
             return true;
         }
-        // A new node no gate closed: was it kept only because a one-time event lies between it and a gate that is closed now?
+        // A new node no gate closed: was it kept only because an event that can end a gate's state lies between them, and
+        // that gate is closed now?
         // Counts 5585 and the gate and event names (switch off too). Called once per new node, from WeActiveHook.
         static void WeCountEventKept(ActiveDreamNode n)
         {
@@ -676,7 +678,7 @@ namespace Ts3Fixes
         }
         // docs/924 §5.9 live check (reflect_call Ts3Fixes.Fixes.WishStaleBranchCheck): the selected Sim's active nodes under a
         // gate and under a closed one, by gate, the nodes thrown away so far (5583 + 5584) by gate, and the new nodes kept
-        // past a one-time event below a gate that was closed (5585).
+        // past an event that can end the state of a gate that was closed (5585).
         public static string WishStaleBranchCheck()
         {
             Sims3.Gameplay.Actors.Sim sim = Sims3.Gameplay.Actors.Sim.ActiveActor;
@@ -704,7 +706,7 @@ namespace Ts3Fixes
             foreach (KeyValuePair<string, int> e in by) b.Append("; ").Append(e.Key).Append(" x").Append(e.Value);
             b.Append(" | thrown away by gate:");
             foreach (KeyValuePair<string, int> e in sWeStaleNames) b.Append(' ').Append(e.Key).Append(" x").Append(e.Value).Append(';');
-            b.Append(" | kept past a one-time event (closed gate < event):");
+            b.Append(" | kept past an event that ends the gate (closed gate < event):");
             foreach (KeyValuePair<string, int> e in sWeEventKeptNames) b.Append(' ').Append(e.Key).Append(" x").Append(e.Value).Append(';');
             return b.ToString();
         }

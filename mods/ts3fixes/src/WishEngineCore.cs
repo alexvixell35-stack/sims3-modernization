@@ -108,6 +108,30 @@ namespace Ts3Fixes
             }
         }
 
+        // Can a one-time event (a hidden node's TriggerEvent, EA's EventTypeId name) end the state a gate checks? Then the
+        // wishes below the event react to that end and the gate is skipped (docs/924 §5.9): a mean social or a lost
+        // friendship below a relationship gate (Lost Friendship), the party ending or the arrival below a party gate, being
+        // fired below "have a boss", the birthday below "becoming a child / teen / elder". No event ends a season, a holiday,
+        // a trait, an age or a household.
+        public static bool EventEndsGate(string checkFunction, string triggerEvent)
+        {
+            if (checkFunction == null || triggerEvent == null) return false;
+            switch (checkFunction)
+            {
+                case "BeFriendsWithSimCheckFunction": case "BeBestFriendsWithSimCheckFunction": case "BeMarriedCheckFunction":
+                case "BeEnemyWithSimCheckFunction": case "HaveNegativeRelationshipWithSimCheckFunction":
+                    return triggerEvent == "kSocialInteraction" || triggerEvent == "kRecievedMeanSocial" || triggerEvent == "kRelationshipLTRChanged";
+                case "IAmAtAPartyCheckFunction": case "InvitedToPartyCheckFunction":
+                    return triggerEvent == "kPartyOver" || triggerEvent == "kPartyArrivedGuest";
+                case "HaveBossCheckFunction":
+                    return triggerEvent == "kLeftJob";
+                case "BecomeAChildCheckFunction": case "BecomeATeenCheckFunction": case "BeAnEdlerCheckFunction":
+                    return triggerEvent == "kThrewParty" || triggerEvent == "kSimAgeTransition";
+                default:
+                    return false;
+            }
+        }
+
         // The season gates with no state check: SeasonOfPrimitive gives the season-start wish primitives (EA ids; season bits
         // as Sims3.SimIFace.Enums.Season: Summer 1, Fall 2, Winter 4, Spring 8): <Season> Begins (also a state check),
         // <Season> Holiday Announced, First Snow Day, <Season> Festival Begins, Visit <Season> Festival. 0: none.
