@@ -203,6 +203,11 @@ our reading, not yet checked in game. Line numbers are those of an ILSpy export 
   EA's dispatch calls the Evil root's listener on `AddElement`'s `kTraitGained` and it answers Remove (completion);
   the root is then back in the active list with a new listener, so every state read said "waiting". The test now
   reads the listener's answer. Rerun queued.
+- 2026-12-08 05:08, in game (`wishcontent-1208j`): `wishcontent-check` PASS, all 20 steps. §9 gain test: off, EA's
+  dispatch never calls the Daredevil root's listener (it waits on `kEventNone`): BROKEN; on, it calls it once on
+  `AddElement`'s `kTraitGained` and the listener answers Remove: FIXED. Control Evil completes either way. The trait
+  roots are repeatable (the 00:52 entry's "taken off the active list" was wrong): EA resets a completed root with a new
+  listener inside the same `SendEvent`. All ten switches are now verified in game [measured, Baseline-BP-Spring].
 
 - 2026-12-07: built, default off; offline self-check 25/25; swap-stack audit rows added. In game: NOT RUN yet (queue
   `wishcontent-1207`).
