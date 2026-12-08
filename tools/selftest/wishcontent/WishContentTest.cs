@@ -60,6 +60,21 @@ static class WishContentTest
         Check(!WishContentCore.LifetimeDropped(true, true), "slot 0 filled again (EA's SetupForNewSim): not dropped");
         Check(!WishContentCore.LifetimeDropped(false, false), "no lifetime wish before: nothing to put back");
 
+        // wishtraitroothh
+        Check(WishContentCore.TraitFromCheckName("HaveDaredevilTraitCheckFunction") == "Daredevil", "trait from a Have<X>Trait check");
+        Check(WishContentCore.TraitFromCheckName("HaveCouchPotatoTraitCheckFunction") == "CouchPotato", "two-word trait");
+        Check(WishContentCore.TraitFromCheckName("DefaultCheckFunction") == null, "another check function: none");
+        Check(WishContentCore.TraitFromCheckName("HaveTraitCheckFunction") == null, "no trait name: none");
+        Check(WishContentCore.TraitFromCheckName(null) == null, "no check function: none");
+        Check(WishContentCore.IsTraitRootName("Have Daredevil Trait"), "root name");
+        Check(WishContentCore.IsTraitRootName("Have Photographer's Eye Trait (EP1)"), "pack root name");
+        Check(!WishContentCore.IsTraitRootName("Have Trait"), "no trait: not a root name");
+        Check(!WishContentCore.IsTraitRootName("Have Private Wedding"), "another wish: not a root name");
+        Check(!WishContentCore.IsTraitRootName("Have Evil Trait Friend") && !WishContentCore.IsTraitRootName(null), "not a root name");
+        Check(WishContentCore.TraitRootAction(false, true) == 0 && WishContentCore.TraitRootAction(false, false) == 0, "off: left as EA");
+        Check(WishContentCore.TraitRootAction(true, false) == 1, "on, the Sim lacks the trait: wait for kTraitGained");
+        Check(WishContentCore.TraitRootAction(true, true) == 2, "on, the Sim has the trait: complete now");
+
         // wishmealsubject
         Check(WishContentCore.MealCounts(true, true, true), "on, the wish's meal: counts");
         Check(!WishContentCore.MealCounts(true, true, false), "on, another meal: refused");

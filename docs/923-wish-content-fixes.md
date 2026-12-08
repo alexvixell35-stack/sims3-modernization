@@ -1,8 +1,8 @@
-# 923. Wish content fixes: eight EA bugs in single wishes
+# 923. Wish content fixes: nine EA bugs in single wishes
 
-Eight wishes, or groups of wishes, that EA's own code next to them shows were meant to work otherwise. Each fix is its own
+Nine wishes, or groups of wishes, that EA's own code next to them shows were meant to work otherwise. Each fix is its own
 `ts3fixes` switch, default off, in `mods/ts3fixes/src/WishContent.cs` (rules in `WishContentCore.cs`, offline self-check
-`tools/selftest/wishcontent`). Counters 5520-5540 and 5544-5546 (docs/registry.md). The engine-level wish fixes are docs/619 and docs/623;
+`tools/selftest/wishcontent`). Counters 5520-5540, 5544-5546 and 5560-5563 (docs/registry.md). The engine-level wish fixes are docs/619 and docs/623;
 this doc is about the content of single wishes.
 
 Found while porting fixes from a private wish mod (its EA-bug part only); each finding below was read again in the decompiled
@@ -106,6 +106,33 @@ our reading, not yet checked in game. Line numbers are those of an ILSpy export 
 - **Fix:** when EA's function completes and the wish has a meal subject, the completion counts only if the meal's recipe
   is that meal (EA's `RecipeMatchesSubject` rule). A wish with no meal subject keeps EA's answer.
 
+## §9 `wishtraitroothh`: four trait trees never open for a Sim who gains the trait later (5560-5563)
+
+- **[verified]** A trait's wishes hang under a hidden root "Have <X> Trait" (75 traits, 96 roots, most in the Traits and
+  pet trees). `DreamTree.ActivateTreeForSim` runs the root's check at the Sim's wish setup: `HaveTraitHelperFunction`
+  returns `kAutoSatisfy` when the Sim has the trait (the root completes, its hubs start) and `kBecomeActiveButNonVisible`
+  when not, and the root then waits for its primitive's `TriggerEvent` with its `FeedbackFunction`. 89 of the 93 "Have
+  <X> Trait" primitives name `kTraitGained` and a trait feedback function. Four rows have only the check function: "Have
+  Daredevil Trait" (id 3801827184) and World Adventures' "Have Adventurous Trait (EP1)", "Have Disciplined Trait (EP1)"
+  and "Have Photographer's Eye Trait (EP1)". `ParseNodePrimitivesFromXmlDbData` then gives them `kEventNone` and
+  `DefaultFeedbackFunction`, and `ResetListener` files the root under `kEventNone`, which no code sends. The code has
+  `HaveDaredevilTraitFeedbackFunction`, the same one-liner as the other traits'; the three World Adventures traits have
+  check functions but no feedback function.
+- **Effect:** a Sim who has one of these traits at its wish setup gets the tree; one who gains it later (the trait a
+  child or teen picks at age-up, a trait reward) never does. Daredevil: 14 wishes, among them a daily wake-up hub of 7
+  Daredevil wishes; Adventurous 4, Disciplined 5, Photographer's Eye 10.
+- **Fix:** each "Have <X> Trait" primitive the game loaded with `kEventNone` gets `kTraitGained` and a feedback function
+  that passes when the Sim has the trait: EA's `Have<X>TraitFeedbackFunction` where it exists, else one that runs the
+  root's own check, which is what EA's `HaveTraitFeedbackHelperFunction` does (found from the loaded data, so a pack that
+  already fixes a row is left alone). At world load the waiting roots are re-armed on it; a root whose Sim already has the trait
+  (gained before the fix was on) completes the way setup completes it (`SetDebugComplete(kGeneral)`, `SetToUpdate`).
+  Switch off: nothing is written; after an on, the trigger goes back to `kEventNone`. Household-visible, so the switch ends
+  in `hh`. A Sim not in the world at load is caught up at the next load.
+- **Check:** `WishTraitRootCheck` lists the roots found with their trigger and feedback function after a sync: off
+  `kEventNone` / `DefaultFeedbackFunction` (BROKEN), on `kTraitGained` / `HaveDaredevilTraitFeedbackFunction` or
+  `WcTraitRootFeedback` (FIXED), with
+  the counts re-armed and completed. Control: "Have Evil Trait" keeps EA's trigger and function.
+
 ## Checked and left out
 
 - **Watch the Holo TV:** `WatchHoloTvFeedbackFunction` reads `node.Owner.CurrentInteraction.Target` with no null check. The
@@ -126,6 +153,8 @@ our reading, not yet checked in game. Line numbers are those of an ILSpy export 
   (it may mean the main ingredient), and the cheating wish counts a rejected flirt (trying may be meant to count).
 
 ## Status
+
+- 2026-12-08 (night): §9 added, default off; offline self-check 49/49. In game: NOT RUN (queue `wishcontent-1207`).
 
 - 2026-12-07: built, default off; offline self-check 25/25; swap-stack audit rows added. In game: NOT RUN yet (queue
   `wishcontent-1207`).

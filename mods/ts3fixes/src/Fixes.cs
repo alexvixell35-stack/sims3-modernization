@@ -459,6 +459,7 @@ namespace Ts3Fixes
             ApplyWishGolfRange();       // docs/923 §6 (WishContent.cs)
             ApplyWishLifetimeLoad();    // docs/923 §7 (WishContent.cs)
             ApplyWishMealSubject();     // docs/923 §8 (WishContent.cs)
+            ApplyWishTraitRoot();       // docs/923 �9 (WishContent.cs)
             ApplyAlloc87();   // docs/625 (Alloc87Comparers.cs): enumcmpnobox, alarmcmpnobox
             ApplyMegaphoneRun();   // docs/608 §2 (WalkStyleLeak77.cs)
             ApplyDragonCurseRun();   // docs/608 §3 (WalkStyleLeak77.cs)
@@ -2649,6 +2650,7 @@ namespace Ts3Fixes
                 case "wishgolfrange": return Instantiator.kWishGolfRange;  // docs/923 §6 (WishContent.cs), EA bug fix, off
                 case "wishlifetimeload": return Instantiator.kWishLifetimeLoad;  // docs/923 §7 (WishContent.cs), EA bug fix, off
                 case "wishmealsubject": return Instantiator.kWishMealSubject;  // docs/923 §8 (WishContent.cs), EA bug fix, off
+                case "wishtraitroothh": return Instantiator.kWishTraitRootHh;  // docs/923 �9 (WishContent.cs), EA bug fix, household-visible, off
                 case "enumcmpnobox": return Instantiator.kEnumCmpNoBox;  // docs/625 §2 (Alloc87Comparers.cs), exact allocation cut, off
                 case "alarmcmpnobox": return Instantiator.kAlarmCmpNoBox;  // docs/625 §3 (Alloc87Comparers.cs), exact allocation cut, off
                 case "alarmzeroperiod": return Instantiator.kAlarmZeroPeriod;  // docs/609 §6 (GameSpeed78.cs), EA bug fix (hang guard), off

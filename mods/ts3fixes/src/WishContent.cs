@@ -411,10 +411,115 @@ namespace Ts3Fixes
             }
         }
 
-        // WishContentLiveCheck: every switch's live path (hooks swapped in, reflection handles usable) and the counters 5520-5540, 5544-5546.
+        // ---- wishtraitroothh [5560-5563]: 5560 trait roots set to wait for kTraitGained (switch on), 5561 roots completed at
+        // a sync because the Sim has the trait (switch on), 5562 roots seen at a sync with the switch off (left as EA), 5563
+        // errors. A trait tree starts at a hidden root "Have <X> Trait": at a Sim's setup its check completes it when the Sim
+        // has the trait, or leaves it waiting for its primitive's TriggerEvent (kTraitGained) and feedback function. In EA's
+        // data four of 93 "Have <X> Trait" primitives have neither (Daredevil, and World Adventures' Adventurous, Disciplined
+        // and Photographer's Eye): they wait for kEventNone, so a Sim who gains the trait later (an age-up) never opens the
+        // subtree (docs/923 §9). Fix: such a primitive gets kTraitGained and a feedback function that passes when the Sim has
+        // the trait: EA's own Have<X>TraitFeedbackFunction where the code has one (Daredevil), else WcTraitRootFeedback,
+        // which is EA's HaveTraitFeedbackHelperFunction run through the root's own check; at world load (and at each check run) the
+        // waiting roots are re-armed, and a root whose Sim already has the trait completes the way EA's setup completes it
+        // (SetDebugComplete kGeneral + SetToUpdate). Switch off: the trigger goes back to kEventNone and the roots are re-armed
+        // on it; the trait feedback function stays (on kEventNone it never runs). Household-visible.
+        // shortcut: a Sim not in the world at a sync is caught up at the next world load, not when it is instantiated.
+        static readonly FieldInfo sWcPrimTrigger = typeof(DreamNodePrimitive).GetField("mTriggerEvent", kWcAll);
+        static readonly FieldInfo sWcPrimFeedback = typeof(DreamNodePrimitive).GetField("mFeedbackFunction", kWcAll);
+        static List<DreamNodePrimitive> sWcRoots;  // the primitives this fix found (null: not looked yet)
+        static List<Delegate> sWcRootFb;            // their feedback functions, same order
+        static bool sWcRootPatched;                 // a sync with the switch on has written them
+
+        static void ApplyWishTraitRoot()
+        {
+            if (sWcPrimTrigger == null || sWcPrimFeedback == null) { AppliedLog().Add("wishtraitroothh: not found: DreamNodePrimitive.mTriggerEvent / mFeedbackFunction"); return; }
+            World.OnWorldLoadFinishedEventHandler -= WcRootHook.WorldLoaded;
+            World.OnWorldLoadFinishedEventHandler += WcRootHook.WorldLoaded;
+        }
+
+        // The trait roots EA's data left without a trigger: named "Have <X> Trait", with a check function and kEventNone.
+        // Found once, from the loaded primitives; nothing is written here.
+        static List<DreamNodePrimitive> WcRootPrims()
+        {
+            if (sWcRoots != null) return sWcRoots;
+            List<DreamNodePrimitive> found = new List<DreamNodePrimitive>();
+            List<Delegate> fbs = new List<Delegate>();
+            Type fns = typeof(DreamsAndPromisesDelegateFunctions);
+            foreach (DreamNodePrimitive p in DreamsAndPromisesManager.sNodePrimitves.Values)
+            {
+                if (p == null || p.CheckFunction == null || p.TriggerEvent != EventTypeId.kEventNone || !WishContentCore.IsTraitRootName(p.Name)) continue;
+                string trait = WishContentCore.TraitFromCheckName(p.CheckFunction.Method.Name);
+                MethodInfo mi = trait == null ? null : fns.GetMethod("Have" + trait + "TraitFeedbackFunction", BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic);
+                Delegate fb = mi != null ? Delegate.CreateDelegate(typeof(DreamsAndPromisesFeedbackFunctionDelegate), null, mi)  // static, as EA binds it by name
+                    : new DreamsAndPromisesFeedbackFunctionDelegate(WcTraitRootFeedback);
+                found.Add(p);
+                fbs.Add(fb);
+            }
+            sWcRootFb = fbs;
+            return sWcRoots = found;
+        }
+
+        // Switch on: the found primitives get kTraitGained and their trait's feedback function, and every waiting root in the
+        // world is re-armed (or completed, when its Sim has the trait). Switch off: nothing is written unless an earlier sync
+        // with the switch on did; then the trigger goes back to kEventNone (the feedback function stays: it never runs on
+        // kEventNone) and the roots are re-armed on it. Returns roots re-armed, roots completed, roots seen with the switch off.
+        static int[] WcRootSync(bool on)
+        {
+            int[] r = new int[3];
+            List<DreamNodePrimitive> prims = WcRootPrims();
+            if (prims.Count == 0) return r;
+            Dictionary<uint, bool> ids = new Dictionary<uint, bool>();
+            for (int i = 0; i < prims.Count; i++)
+            {
+                ids[prims[i].Id] = true;
+                if (on) { sWcPrimFeedback.SetValue(prims[i], sWcRootFb[i]); sWcPrimTrigger.SetValue(prims[i], EventTypeId.kTraitGained); }
+                else if (sWcRootPatched) sWcPrimTrigger.SetValue(prims[i], EventTypeId.kEventNone);
+            }
+            if (on) sWcRootPatched = true;
+            foreach (Sim s in Sims3.Gameplay.Queries.GetObjects<Sim>())
+            {
+                DreamsAndPromisesManager m = s != null ? s.DreamsAndPromisesManager : null;
+                if (m == null) continue;
+                List<ActiveDreamNode> roots = new List<ActiveDreamNode>();
+                foreach (object o in m.ActiveNodes) { ActiveDreamNode n = o as ActiveDreamNode; if (n != null && n.NodeInstance != null && ids.ContainsKey(n.NodeInstance.PrimitiveId) && !n.IsComplete) roots.Add(n); }
+                foreach (ActiveDreamNode n in roots)
+                {
+                    try
+                    {
+                        int act = WishContentCore.TraitRootAction(on, n.RunCheckFunction() == ActiveNodeBase.CheckResult.kAutoSatisfy);
+                        if (act == 0) { if (sWcRootPatched) n.ResetListener(); r[2]++; PatchCounters()[5562]++; }
+                        else if (act == 1) { n.ResetListener(); r[0]++; PatchCounters()[5560]++; }
+                        else { n.SetDebugComplete(ActiveDreamNode.DebugCompleteReasons.kGeneral); m.SetToUpdate(true, false); r[1]++; PatchCounters()[5561]++; }
+                    }
+                    catch (ResetException) { throw; }
+                    catch (Exception) { PatchCounters()[5563]++; }
+                }
+            }
+            return r;
+        }
+
+        // EA's HaveTraitFeedbackHelperFunction for a root whose trait has no Have<X>TraitFeedbackFunction: passes when the
+        // root's own check (HaveTraitHelperFunction for its trait) says the Sim has the trait.
+        static FeedbackResult WcTraitRootFeedback(Event e, ActiveDreamNode node)
+        {
+            return new FeedbackResult(node != null && node.NodeInstance != null && node.NodeInstance.CheckFunction != null
+                && node.NodeInstance.CheckFunction(node) == ActiveNodeBase.CheckResult.kAutoSatisfy);
+        }
+
+        public class WcRootHook
+        {
+            public static void WorldLoaded(object sender, EventArgs e)
+            {
+                try { WcRootSync(ShortcutOn("wishtraitroothh")); }
+                catch (ResetException) { throw; }
+                catch (Exception) { PatchCounters()[5563]++; }
+            }
+        }
+
+        // WishContentLiveCheck: every switch's live path (hooks swapped in, reflection handles usable) and the counters 5520-5540, 5544-5546, 5560-5563.
         public static object WishContentLiveCheck(string what)
         {
-            string[] names = { "wishlikingempty", "wishfortunebranch", "wishfightwinner", "wishcaninelittle", "wishfashionadvice", "wishgolfrange", "wishlifetimeload", "wishmealsubject" };
+            string[] names = { "wishlikingempty", "wishfortunebranch", "wishfightwinner", "wishcaninelittle", "wishfashionadvice", "wishgolfrange", "wishlifetimeload", "wishmealsubject", "wishtraitroothh" };
             System.Text.StringBuilder b = new System.Text.StringBuilder();
             bool ok = true;
             foreach (string n in names)
@@ -424,8 +529,9 @@ namespace Ts3Fixes
                 b.Append(n).Append(" (switch ").Append(ShortcutOn(n) ? "on" : "off").Append(live.Length == 0 ? ") live" : ") NOT LIVE: " + live).Append("; ");
             }
             int[] c = PatchCounters();
-            b.Append("counters 5520-5540, 5544-5546:");
+            b.Append("counters 5520-5540, 5544-5546, 5560-5563:");
             for (int i = 5520; i <= 5546; i++) if (i <= 5540 || i >= 5544) b.Append(' ').Append(c[i]);
+            for (int i = 5560; i <= 5563; i++) b.Append(' ').Append(c[i]);
             return (ok ? "wishcontent live: ok; " : "wishcontent live: PROBLEM; ") + b;
         }
 
@@ -528,6 +634,36 @@ namespace Ts3Fixes
                 + nulledInTrees + " of them reached from sDreamTrees; seen empty while off " + sWcSeenEmpty.Count + ", " + seenInTrees
                 + " reached; " + sample + ")", fixedNow,
                 "every replaced list was empty", controls, sWcLMissing, counters);
+        }
+
+        // WishTraitRootCheck: lists the trait roots EA's data left without a trigger and syncs them to the switch (the same
+        // sync as at world load). Switch off: their trigger is kEventNone (BROKEN: a Sim who gains the trait never opens the
+        // tree). On: kTraitGained with a trait feedback function, EA's or WcTraitRootFeedback (FIXED).
+        //   Control: "Have Evil Trait" keeps EA's kTraitGained and HaveEvilTraitFeedbackFunction either way.
+        public static object WishTraitRootCheck(string what)
+        {
+            string miss = sWcPrimTrigger == null || sWcPrimFeedback == null ? "DreamNodePrimitive.mTriggerEvent / mFeedbackFunction" : "";
+            string counters = B582Counters("wishtraitroothh", 5560, new[] { "roots re-armed on kTraitGained", "roots completed (the Sim has the trait)", "roots left as EA (switch off)", "errors" }, miss);
+            if (what == "result") return counters;
+            if (what != "run") return "wishtraitroothh <run|result>";
+            bool on = ShortcutOn("wishtraitroothh");
+            if (miss.Length > 0) return B582Line("wishtraitroothh", on, "trait roots", false, "members missing", false, miss, counters);
+            int[] r = WcRootSync(on);
+            List<DreamNodePrimitive> prims = WcRootPrims();
+            System.Text.StringBuilder names = new System.Text.StringBuilder();
+            bool fixedNow = prims.Count > 0;
+            foreach (DreamNodePrimitive p in prims)
+            {
+                string fb = p.FeedbackFunction != null ? p.FeedbackFunction.Method.Name : "none";
+                names.Append(p.Name).Append(" (").Append(p.TriggerEvent).Append(", ").Append(fb).Append("); ");
+                if (p.TriggerEvent != EventTypeId.kTraitGained || (fb != "WcTraitRootFeedback" && !fb.EndsWith("TraitFeedbackFunction"))) fixedNow = false;
+            }
+            DreamNodePrimitive evil = null;
+            foreach (DreamNodePrimitive p in DreamsAndPromisesManager.sNodePrimitves.Values)
+                if (p != null && p.CheckFunction != null && p.CheckFunction.Method.Name == "HaveEvilTraitCheckFunction") { evil = p; break; }
+            bool controls = evil != null && evil.TriggerEvent == EventTypeId.kTraitGained && evil.FeedbackFunction != null && evil.FeedbackFunction.Method.Name == "HaveEvilTraitFeedbackFunction";
+            return B582Line("wishtraitroothh", on, "trait roots (" + prims.Count + " without a trigger in EA's data: " + names + "this sync: re-armed " + r[0]
+                + ", completed " + r[1] + ", left as EA " + r[2] + ")", fixedNow, "Have Evil Trait keeps " + (evil == null ? "(not found)" : evil.TriggerEvent + " / " + (evil.FeedbackFunction != null ? evil.FeedbackFunction.Method.Name : "none")), controls, miss, counters);
         }
     }
 }

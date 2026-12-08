@@ -57,6 +57,31 @@ namespace Ts3Fixes
             return !on || !wishHasTee || sameTee;
         }
 
+        // wishtraitroothh: the trait of a "Have <X> Trait" root from its check function's name (HaveDaredevilTraitCheckFunction
+        // -> Daredevil); null for any other check function.
+        public static string TraitFromCheckName(string m)
+        {
+            const string a = "Have", z = "TraitCheckFunction";
+            if (m == null || m.Length <= a.Length + z.Length || !m.StartsWith(a) || !m.EndsWith(z)) return null;
+            return m.Substring(a.Length, m.Length - a.Length - z.Length);
+        }
+
+        // wishtraitroothh: a trait tree's root primitive is named "Have <X> Trait", with " (EP<n>)" after it in a pack.
+        public static bool IsTraitRootName(string n)
+        {
+            if (n == null) return false;
+            int k = n.LastIndexOf(" (EP");
+            if (k > 0 && n.EndsWith(")")) n = n.Substring(0, k);
+            return n.Length > "Have  Trait".Length && n.StartsWith("Have ") && n.EndsWith(" Trait");
+        }
+
+        // wishtraitroothh: what a sync does with a waiting trait root. 0 leave it (switch off), 1 re-arm it on kTraitGained,
+        // 2 complete it now (the Sim already has the trait: EA's setup completes it the same way).
+        public static int TraitRootAction(bool on, bool simHasTrait)
+        {
+            return !on ? 0 : simHasTrait ? 2 : 1;
+        }
+
         // wishmealsubject: does a meal-quality completion count? Only for the wish's own meal when it has one (EA's other meal
         // functions test it with RecipeMatchesSubject); a wish with no meal subject keeps EA's answer.
         public static bool MealCounts(bool on, bool wishHasMeal, bool sameMeal)
