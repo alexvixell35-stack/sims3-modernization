@@ -133,8 +133,10 @@ our reading, not yet checked in game. Line numbers are those of an ILSpy export 
   `WcTraitRootFeedback` (FIXED), with
   the counts re-armed and completed. Control: "Have Evil Trait" keeps EA's trigger and function. End to end
   (`WishTraitRootCheck gain`): a Sim whose Daredevil root waits gains Daredevil through EA's `TraitManager.AddElement`
-  (which sends `kTraitGained`); off the root stays waiting (BROKEN), on it completes (FIXED). The trait is taken off
-  again. Control: the same with Evil completes either way.
+  (which sends `kTraitGained`); off the root's listener is never called (BROKEN), on EA's dispatch calls it and it
+  answers Remove, EA's completion (FIXED). The listener is wrapped for the test to see the call: the root's state cannot
+  be read after, since the manager processes the completion inside the same `SendEvent` and resets a repeatable root
+  with a new listener at once. The trait is taken off again. Control: the same with Evil completes either way.
 
 ## §10 `wishnurturinghh`: the Nurturing trait tree asks every wish for Perceptive (5564-5566)
 
@@ -196,6 +198,11 @@ our reading, not yet checked in game. Line numbers are those of an ILSpy export 
   did not complete either. The root's `kTraitGained` listener is registered under the Sim's key, a probe listener on
   that key saw the event, and the root's check passes, yet the root stays active with no completion event.
   Diagnostics added (the feedback, `sFeedbackWrapper` and `RunFeedbackFunction` called on the root); rerun queued.
+
+- 2026-12-08 04:31: the gain test's puzzle is a test bug, not an EA one. With the root's listener delegate wrapped,
+  EA's dispatch calls the Evil root's listener on `AddElement`'s `kTraitGained` and it answers Remove (completion);
+  the root is then back in the active list with a new listener, so every state read said "waiting". The test now
+  reads the listener's answer. Rerun queued.
 
 - 2026-12-07: built, default off; offline self-check 25/25; swap-stack audit rows added. In game: NOT RUN yet (queue
   `wishcontent-1207`).

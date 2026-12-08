@@ -531,18 +531,19 @@ namespace Ts3Fixes
                     if (!s.TraitManager.AddElement(trait)) { s.TraitManager.AddElement(spare.Guid); EventTracker.RemoveListener(probe); WcUnwrap(); continue; }
                 }
                 tested = true;
-                // EA completes the root inside SendEvent (RunFeedbackFunction, then the manager's PartialUpdate in
-                // EventTracker.ProcessEvent) and, as it does not repeat, takes it off the active list at once.
-                // (A) after AddElement's own kTraitGained; (B) after the same event sent again through EventTracker.
-                bool doneA = WcRootDone(m, root);
-                int hitsA = sWcProbeHits;
-                if (!doneA) EventTracker.SendEvent(new TraitGainedEvent(trait, s));
-                bool doneB = doneA || WcRootDone(m, root);
-                completed = doneB;
-                string why = "after AddElement " + doneA + " (events at the Sim " + hitsA + "), after a second SendEvent " + doneB
+                // Completion is read where EA decides it: AddElement's kTraitGained reaches the root's listener (wrapped for the
+                // test) inside SendEvent, and an answer of Remove is EA's completion (RunFeedbackFunction sets the completion
+                // event and hands the node to the manager). The root's state cannot be read after: the manager processes the
+                // completion in the same SendEvent and a repeatable root is reset at once, with a new listener (1208i).
+                int callsA = sWcRootCalls;
+                string lastA = sWcRootLast;
+                completed = (callsA > 0 && lastA == "Remove") || WcRootDone(m, root);
+                FieldInfo lfNow = typeof(ActiveDreamNode).GetField("mEventListener", kWcAll);
+                bool replaced = lfNow != null && sWcWrapDl != null && !ReferenceEquals(lfNow.GetValue(root), sWcWrapDl);
+                string why = "EA's dispatch called the root's listener " + callsA + " times (answer " + lastA + ", kTraitGained events at the Sim "
+                    + sWcProbeHits + "), root repeatable " + root.IsRepeatable + ", listener replaced after " + replaced
                     + ", feedback throws kept (wishfeedbackkeep 3525) +" + (PatchCounters()[3525] - keep0) + ", passed on +" + (PatchCounters()[3526] - keepOff0)
-                    + ", root listener called by dispatch " + sWcRootCalls + " (last " + sWcRootLast + "), " + WcTrackerState(s)
-                    + (doneB ? "" : "; " + WcGainWhy(s, root, sWcProbeHits));
+                    + (completed ? "" : "; " + WcTrackerState(s) + "; " + WcGainWhy(s, root, sWcProbeHits));
                 bool active = false;
                 foreach (object o in m.ActiveNodes) if (o == root) { active = true; break; }
                 EventTracker.RemoveListener(probe); WcUnwrap();
