@@ -23,6 +23,9 @@ namespace Ts3Fixes
     //                     Not handled: the wish SelectDreamsToDisplay picks and then drops (docs/924 M2 third case). A hook
     //                     on SelectDreamsToDisplay with an object parameter for EA's Dictionary<Event, List<ScoredNode>>
     //                     broke EA's callers (MissingMethodException, 2026-12-07): never patch it that way.
+    //   wishlifetimehh    docs/924 §5.4. CalculateAdvertisement's lifetime factor: EA picks the parent's timer by the
+    //                     child's repeat flag; this uses the parent's own flag and keeps the factor in 0..1. 5560 counts
+    //                     the scorings that differ (switch off too). Household rule: hh.
     //   wishpanelfillhh   docs/924 §5.5. EA's full Update purges shown wishes past their DisplayTime but calls
     //                     RefreshDisplayedDreams only when something else changed, so a freed panel slot can stay empty
     //                     while offered wishes wait. With the switch on, the active Sim's panel is refilled after such an
@@ -40,6 +43,9 @@ namespace Ts3Fixes
                 typeof(WeWeightHook), "WeightHook", "WeightOrig");
             Patch(typeof(DreamNodeInstance), "TraitsScore", new Type[] { typeof(Sims3.Gameplay.Actors.Sim) },
                 typeof(WeTraitsHook), "TraitsHook", "TraitsOrig");  // wishtraitgatehh, docs/924 §5.4
+            Patch(typeof(ActiveDreamNode), "CalculateAdvertisement", new Type[] { typeof(ActiveNodeBase), typeof(float).MakeByRefType(),
+                typeof(float).MakeByRefType(), typeof(ActiveDreamNode.WeightData).MakeByRefType() },
+                typeof(WeAdvHook), "AdvHook", "AdvOrig");  // wishlifetimehh, docs/924 §5.4
         }
 
         // docs/924's counters on one line, for repros (reflect_call Ts3Fixes.Fixes.WishEngineCounters): a repro step log keeps
@@ -472,6 +478,33 @@ namespace Ts3Fixes
                 DreamNodeInstance.TraitInfo t = (DreamNodeInstance.TraitInfo)o;
                 if (t.Required || t.Excluded) gates++; else plain++;
             }
+        }
+
+        // wishlifetimehh: EA's advertisement, then the lifetime factor by the parent's own repeat flag (0..1). 5560 counts the
+        // scorings where the two differ, with the switch off too.
+        public class WeAdvHook
+        {
+            public float AdvHook(ActiveNodeBase parentNode, out float weight, out float lifeTimeWeight, out ActiveDreamNode.WeightData weightData)
+            {
+                float r = AdvOrig(parentNode, out weight, out lifeTimeWeight, out weightData);
+                try
+                {
+                    ActiveDreamNode me = (object)this as ActiveDreamNode;
+                    ActiveDreamNode par = parentNode as ActiveDreamNode;
+                    if (weight < 0f || me == null || par == null || me.NodeInstance == null || par.NodeInstance == null) return r;
+                    float f = WishEngineCore.FixedLifeFactor(par.IsRepeatable, par.NodeInstance.RepeatTime, par.RepeatTimer,
+                        par.NodeInstance.SatisfyTime, par.TimeActive, me.IsPromised);
+                    if (f == lifeTimeWeight) return r;
+                    PatchCounters()[5560]++;
+                    if (!ShortcutOn("wishlifetimehh")) return r;
+                    lifeTimeWeight = f;
+                    return weight * (me.NodeInstance.MaxAdvertisement - me.NodeInstance.MinAdvertisement) * f + me.NodeInstance.MinAdvertisement;
+                }
+                catch (ResetException) { throw; }
+                catch (Exception) { PatchCounters()[5543]++; return r; }
+            }
+            public float AdvOrig(ActiveNodeBase parentNode, out float weight, out float lifeTimeWeight, out ActiveDreamNode.WeightData weightData)
+            { weight = 0f; lifeTimeWeight = 1f; weightData = null; return 0f; } // receives ActiveDreamNode.CalculateAdvertisement
         }
 
         public class WeTraitsHook

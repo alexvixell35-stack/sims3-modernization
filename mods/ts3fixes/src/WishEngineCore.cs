@@ -39,6 +39,23 @@ namespace Ts3Fixes
             return on && GateOnlyZero(eaScore, plain, gates, minMatch) ? 1f : eaScore;
         }
 
+        // wishlifetimehh (docs/924 §5.4): ActiveDreamNode.CalculateAdvertisement scales a child's chance by how much of the
+        // parent's time is left. EA picks the timer by the CHILD's Repeatable flag but reads the parent's timers, and a
+        // repeatable parent never resets its active time (Reset clears only the repeat timer), so a one-off child of a
+        // repeatable parent with a SatisfactionTime loses its chance as the parent ages, past 0 to below the minimum.
+        // LifeFactor is EA's formula for a given flag; FixedLifeFactor uses the parent's flag and keeps the result in 0..1.
+        public static float LifeFactor(bool repeats, float repeatTime, float repeatTimer, float satTime, float timeActive, bool promised)
+        {
+            float limit = repeats ? repeatTime : satTime, t = repeats ? repeatTimer : timeActive;
+            if (limit == 0f || promised) return 1f;
+            return (limit - t) / limit;
+        }
+
+        public static float FixedLifeFactor(bool parentRepeats, float repeatTime, float repeatTimer, float satTime, float timeActive, bool promised)
+        {
+            return System.Math.Max(0f, System.Math.Min(1f, LifeFactor(parentRepeats, repeatTime, repeatTimer, satTime, timeActive, promised)));
+        }
+
         // The case the switch changes: zero weights, passed the gates, EA's gated answer (below the plain path's 1).
         public static bool GatedZeroWeight(float weightSum, float eaWeight)
         {

@@ -1,5 +1,5 @@
 {
-  "note": "wish-panelfill-1208: wishpanelfill-check, 10 min of ultra speed with wishpanelfillhh off, then 10 min on: Updates that end with a free panel slot while wishes wait, the refills, shown equivalent pairs (docs/924 §5.5). Build wish-engine-1208m.",
+  "note": "wish-panelfill-1208: two checks, build wish-engine-1208n (sha 4ee2717db20e). wishpanelfill-check: 10 min ultra with wishpanelfillhh off, then on (Updates ending with a free panel slot while wishes wait, refills, shown equivalent pairs; docs/924 §5.5). wishlifetime-check: the same with wishlifetimehh (5560, lifetime factors in the draw history; docs/924 §5.4).",
   "stopQueueOnFail": false,
   "agentPackage": "game-copy/wish-census-1207/ts3agent.package",
   "jobs": [
@@ -8,8 +8,8 @@
       "note": "[est 25 min] fresh load, off then on",
       "asi": "game-copy/rewind-clouded-1207/ts3native.asi",
       "iniBase": "game-copy/rewind-clouded-1207/ts3native.ini",
-      "fixesPackage": "game-copy/wish-engine-1208m/ts3fixes.package",
-      "pinReason": "ts3fixes feat/wish-engine-census-1207 + wishpanelfillhh (sha 093953adf76a), every switch off by default",
+      "fixesPackage": "game-copy/wish-engine-1208n/ts3fixes.package",
+      "pinReason": "ts3fixes feat/wish-engine-census-1207 wish-engine-1208n (sha 4ee2717db20e), every switch off by default",
       "releaseDefaults": true,
       "noiseCheck": false,
       "save": "Baseline-BP-Spring",
@@ -23,6 +23,28 @@
       },
       "run": {
         "repro": "wishpanelfill-check"
+      }
+    },
+    {
+      "id": "bp-lifetime-1",
+      "note": "[est 25 min] fresh load, off then on",
+      "asi": "game-copy/rewind-clouded-1207/ts3native.asi",
+      "iniBase": "game-copy/rewind-clouded-1207/ts3native.ini",
+      "fixesPackage": "game-copy/wish-engine-1208n/ts3fixes.package",
+      "pinReason": "ts3fixes feat/wish-engine-census-1207 wish-engine-1208n (sha 4ee2717db20e), every switch off by default",
+      "releaseDefaults": true,
+      "noiseCheck": false,
+      "save": "Baseline-BP-Spring",
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 30,
+      "timeoutMin": 35,
+      "ini": {
+        "Startup.DxDiagCache": 1
+      },
+      "run": {
+        "repro": "wishlifetime-check"
       }
     }
   ]

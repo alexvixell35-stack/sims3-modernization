@@ -37,6 +37,14 @@ static class WishEngineTest
         Check(WishEngineCore.TraitScore(true, 0f, 0, 0, 1) == 0f, "no traits at all: not this case");
         Check(!WishEngineCore.GateOnlyZero(0.5f, 0, 1, 1), "a non-zero score is not counted");
 
+        // wishlifetimehh: LifeFactor(repeats, repeatTime, repeatTimer, satTime, timeActive, promised), FixedLifeFactor(parentRepeats, ...)
+        Check(WishEngineCore.LifeFactor(false, 0f, 2f, 6f, 12f, false) == -1f, "EA: a one-off child of a 12 h old repeatable parent (6 h) goes to -1");
+        Check(WishEngineCore.FixedLifeFactor(true, 0f, 2f, 6f, 12f, false) == 1f, "parent's flag: no repeat timeout, factor 1");
+        Check(WishEngineCore.FixedLifeFactor(false, 0f, 0f, 6f, 12f, false) == 0f, "a one-off parent past its time: clamped to 0");
+        Check(WishEngineCore.FixedLifeFactor(false, 0f, 0f, 6f, 3f, false) == 0.5f, "half the parent's time left: 0.5, as EA");
+        Check(WishEngineCore.FixedLifeFactor(true, 24f, 6f, 0f, 100f, false) == 0.75f, "repeatable parent: its repeat timer, as EA's repeat branch");
+        Check(WishEngineCore.FixedLifeFactor(false, 0f, 0f, 6f, 12f, true) == 1f, "promised: 1, as EA");
+
         // wishretirehh: LeftPanel(visible, stillOffered, stillActive, complete, promised, nonPromiseChildren, repeatable)
         Check(WishEngineCore.LeftPanel(true, false, true, false, false, 0, false) == WishEngineCore.Retire, "left unpromised, childless, not repeatable: retire");
         Check(WishEngineCore.LeftPanel(true, false, true, false, false, 2, false) == WishEngineCore.KeepChain, "children an unseen completion would roll: kept");
