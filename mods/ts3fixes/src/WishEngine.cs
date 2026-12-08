@@ -51,6 +51,7 @@ namespace Ts3Fixes
         static readonly Dictionary<ActiveDreamNode, bool> sWeTallySeen = new Dictionary<ActiveDreamNode, bool>();
         static readonly int[] sWeTally = new int[3];  // new offers: tree, gate, plain
         static int sWeTallyScans;
+        static readonly Dictionary<string, int> sWeTallyWish = new Dictionary<string, int>();  // new offers by wish
         static Sims3.Gameplay.Utilities.AlarmHandle sWeTallyAlarm = Sims3.Gameplay.Utilities.AlarmHandle.kInvalidHandle;
         public static string WishTraitShare(string what)
         {
@@ -61,13 +62,19 @@ namespace Ts3Fixes
             }
             if (what == "reset")
             {
-                sWeTallySeen.Clear(); sWeTally[0] = sWeTally[1] = sWeTally[2] = 0; sWeTallyScans = 0;
+                sWeTallySeen.Clear(); sWeTally[0] = sWeTally[1] = sWeTally[2] = 0; sWeTallyScans = 0; sWeTallyWish.Clear();
                 sWeTallyAlarm = Sims3.Gameplay.Utilities.AlarmManager.Global.AddAlarmRepeating(10f, Sims3.Gameplay.Utilities.TimeUnit.Minutes,
                     delegate { try { WishTraitShareScan(); } catch (Exception) { } }, 10f, Sims3.Gameplay.Utilities.TimeUnit.Minutes,
                     "Ts3Fixes.WishTraitShare", Sims3.Gameplay.Utilities.AlarmType.NeverPersisted, null);
             }
             else if (what != "read" && what != "stop") return "WishTraitShare <reset|read|stop>";
-            return WishTraitShareScan();
+            string r = WishTraitShareScan();
+            if (what != "stop" || sWeTallyWish.Count == 0) return r;
+            List<KeyValuePair<string, int>> top = new List<KeyValuePair<string, int>>(sWeTallyWish);
+            top.Sort(delegate (KeyValuePair<string, int> a, KeyValuePair<string, int> b) { return b.Value.CompareTo(a.Value); });
+            System.Text.StringBuilder sb = new System.Text.StringBuilder(r).Append("; top offers:");
+            for (int i = 0; i < top.Count && i < 12; i++) sb.Append(' ').Append(top[i].Key).Append(" x").Append(top[i].Value).Append(';');
+            return sb.Append(" (").Append(top.Count).Append(" distinct)").ToString();
         }
 
         static string WishTraitShareScan()
@@ -94,7 +101,12 @@ namespace Ts3Fixes
                             if (ti.Required && s.TraitManager.HasElement(ti.Trait)) { k = 1; break; }
                         }
                     if (k == 0) tree++; else if (k == 1) gate++;
-                    if (!sWeTallySeen.ContainsKey(n)) { sWeTallySeen[n] = true; sWeTally[k]++; }
+                    if (!sWeTallySeen.ContainsKey(n))
+                    {
+                        sWeTallySeen[n] = true; sWeTally[k]++;
+                        string w = (n.NodeInstance.Primitive != null ? n.NodeInstance.Primitive.Name : n.NodeInstance.PrimitiveId.ToString()) + (k == 0 ? " [tree]" : k == 1 ? " [gate]" : "");
+                        int c; sWeTallyWish.TryGetValue(w, out c); sWeTallyWish[w] = c + 1;
+                    }
                 }
             }
             int all = sWeTally[0] + sWeTally[1] + sWeTally[2];
