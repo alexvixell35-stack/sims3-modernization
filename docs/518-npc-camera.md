@@ -22,9 +22,9 @@ checked in game.
 - A camera added to an inventory also adds the skill (`Camera`'s inventory event) **[verified]**. An NPC with no skill
   that is given or sold a camera gets a second one from `OnSkillAddition` **[inferred]**.
 
-What EA meant **[inferred]**: NPC photographers (the Photographer career of World Adventures, the paparazzi role,
-skilled townies) carry a camera, so the camera interactions they run have one. The smartphone (University Life, two
-packs later) turned "has the skill" into "has a phone".
+What EA meant **[inferred]**: NPCs who photograph (skilled townies; the paparazzi role of Late Night, which adds and
+levels the skill **[verified]**) carry a camera, so the camera interactions they run have one. The smartphone came
+with University Life (EP9), eight packs after World Adventures (EP1), and turned "has the skill" into "has a phone".
 
 ## 2. The fix
 
