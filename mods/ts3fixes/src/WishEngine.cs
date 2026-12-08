@@ -234,7 +234,8 @@ namespace Ts3Fixes
             return false;
         }
 
-        // ---- wishretirehh [5547-5553], counted with the switch off too (docs/924 Q2): 5547 wishes retired (on), 5548 the
+        // ---- wishretirehh [5547-5553], counted with the switch off too (docs/924 Q2): 5547 wishes retired (on: listener
+        // removed, node left to EA's timeout), 5548 the
         // same case with the switch off (kept), 5549 left the offered list unpromised and kept for their children, 5550 kept
         // as repeatable, 5551 errors, 5552 completions of a wish past its DisplayTime that was neither offered nor promised
         // (an unseen completion), 5553 the ones of those that roll children.
@@ -357,7 +358,10 @@ namespace Ts3Fixes
                     {
                         if (n.NodeInstance != null) { if (sWeLeftAt.Count > 4096) sWeLeftAt.Clear(); sWeLeftAt[WeLeftKey(mgr, n)] = now; }
                         if (!on) { c[5548]++; continue; }
-                        mgr.RemoveActiveNode(n);
+                        // listener only: the node stays active until EA's full Update times it out (SatisfyTime), so it
+                        // still blocks a re-offer of itself (IsNodeAlreadyActive) but can no longer complete unseen.
+                        // Removing the node let a repeating parent offer it again at once (docs/924 Status 08:35).
+                        n.RemoveListenerFromTracker();
                         c[5547]++;
                     }
                 }

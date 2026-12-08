@@ -377,3 +377,12 @@ seam (§3).
   again (5558). On: 29 offers, 23 retired (5547), 0 offered again; errors 0; no wish more than 3 times in either phase.
   So the repeats of 06:06 are not reproduced: one custom-content wish in one phase, not a retire effect shown. The
   re-offer rule stays unbuilt unless 5558 rises with the switch on in a longer run.
+- 2026-12-08 08:35: `wish-rewind-1208` (BP, rewind arms: every arm 10 min of ultra speed from one snapshot taken after
+  the load, so both arms start from the same Sim state; off, on, on, off). off-1 PASS: 28 new offers, 22 distinct,
+  5558 0. on-1 (`wishretirehh`, rewound in 4.4 s) PASS: 34 new offers, 38 retired (5547), 5558 14: a retired wish
+  offered again within a sim-day, the custom-content "Do Some Spring Cleaning" 9 times [measured]. So the 06:06 reading
+  holds once the start state is the same: removing the node lets a repeating parent make the same wish again at once,
+  where EA's kept copy makes `IsNodeAlreadyActive` throw the new one away. Fix (`wish-engine-1208j`): a retire case
+  loses only its listener. The node stays active until EA's full Update times it out (`SatisfyTime`, the retest alarm),
+  so it still blocks its own re-offer and can no longer complete unseen. No new timer. Test: `wish-rewind-1208b`, the
+  same ABBA with 1208j.
