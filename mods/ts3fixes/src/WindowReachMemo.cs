@@ -26,7 +26,8 @@ namespace Ts3Fixes
     // ExtinguishBase.RemoveFire (the firefighter's own ExtinguishWindow) plans every burning window the same way each pass.
     // Fix: Windows.PlanRouteToExtinguish remembers, per (window, router, cone side), an answer whose final plan found no
     // destination (geometry, not the router's path), for kWindowReachMemoMinutes sim-minutes while the window stays in
-    // place; a fresh entry returns a route that failed the same way without planning. The caller sees EA's answer: the
+    // place and the lot's stamp holds (any build / buy change drops it); a fresh entry returns a route that failed the
+    // same way without planning. The table, stamp and freshness are the shared reach memo's (ReachMemo.cs, docs/721). The caller sees EA's answer: the
     // spread picks the same next window, RemoveFire starts EA's 15-minute self-extinguish alarm as it does on a failure.
     // No teleport, no route change. windowreachmemo: the spread / setup probe (no Sim acts on it) and NPC firefighters;
     // windowreachmemohh: the household firefighter's own extinguish runs. Installed when either is on at load.
@@ -35,8 +36,6 @@ namespace Ts3Fixes
     public static partial class Fixes
     {
         const int kWrm = 8220;
-        sealed class WrmEntry { public float Min; public Vector3 Pos; }
-        static readonly Dictionary<string, WrmEntry> sWrm = new Dictionary<string, WrmEntry>();
         static int sWrmProbe;  // > 0 while TestCanBeSetOnFire runs (sim thread)
         static string sWrmMissing = "";
 
@@ -54,7 +53,7 @@ namespace Ts3Fixes
         static string WrmKey(Windows w, Sim actor)
         {
             bool front = w.GetRoomIdContainingFrontTile() == actor.RoomId;  // EA's cone side
-            return w.ObjectId.Value.ToString("X") + "/" + actor.ObjectId.Value.ToString("X") + (front ? "/f" : "/b");
+            return "w/" + RmId(w) + "/" + RmId(actor) + (front ? "/f" : "/b");
         }
 
         public class WrmHook
@@ -71,29 +70,24 @@ namespace Ts3Fixes
             {
                 Windows w = (Windows)(object)this;
                 string key = null;
+                long stamp = 0;
                 bool probe = sWrmProbe > 0;
                 try
                 {
                     if (actor != null)
                     {
                         key = WrmKey(w, actor);
-                        WrmEntry e;
-                        float now = SimClock.ElapsedTime(TimeUnit.Minutes);
-                        bool hit = sWrm.TryGetValue(key, out e)
-                            && WindowReachMemoCore.Fresh(now, e.Min, Instantiator.kWindowReachMemoMinutes, (e.Pos - w.Position).LengthSqr() < 0.01f);
+                        stamp = RmStamp(w.LotCurrent, 0);
+                        RoutePlanResultType t;
+                        bool hit = RmLookup(key, w, stamp, Instantiator.kWindowReachMemoMinutes, out t);
                         bool player = !probe && IsPlayerSim(actor);
-                        int v = WindowReachMemoCore.Decide(hit, probe, player, ShortcutOn("windowreachmemo"), ShortcutOn("windowreachmemohh"));
-                        if (v == WindowReachMemoCore.kSkip)
+                        int v = ReachMemoCore.Decide(hit, probe, player, ShortcutOn("windowreachmemo"), ShortcutOn("windowreachmemohh"));
+                        if (v == ReachMemoCore.kSkip)
                         {
                             PatchCounters()[probe ? kWrm : (player ? kWrm + 2 : kWrm + 1)]++;
-                            Route r = actor.CreateRoute();
-                            RoutePlanResult pr = r.PlanResult;
-                            pr.mType = RoutePlanResultType.FailedBecauseNoDestinationSpecified;
-                            r.PlanResult = pr;
-                            return r;
+                            return RmFailed(actor, t);
                         }
-                        if (v == WindowReachMemoCore.kWould) PatchCounters()[kWrm + 3]++;
-                        if (!hit && e != null) sWrm.Remove(key);
+                        if (v == ReachMemoCore.kWould) PatchCounters()[kWrm + 3]++;
                     }
                 }
                 catch (Exception) { PatchCounters()[kWrm + 5]++; key = null; }
@@ -104,12 +98,7 @@ namespace Ts3Fixes
                     int[] pc = PatchCounters();
                     pc[kWrm + 6]++;
                     pc[kWrm + 7] += unchecked(System.Environment.TickCount - t0);
-                    if (key != null && route != null && WindowReachMemoCore.Remember(route.PlanResult.mType == RoutePlanResultType.FailedBecauseNoDestinationSpecified))
-                    {
-                        if (sWrm.Count > 4096) sWrm.Clear();  // bound: a long session on many lots
-                        sWrm[key] = new WrmEntry { Min = SimClock.ElapsedTime(TimeUnit.Minutes), Pos = w.Position };
-                        PatchCounters()[kWrm + 4]++;
-                    }
+                    if (RmStore(key, w, stamp, route, ReachMemoCore.kMaskWindow)) pc[kWrm + 4]++;
                 }
                 catch (Exception) { PatchCounters()[kWrm + 5]++; }
                 return route;
@@ -158,7 +147,7 @@ namespace Ts3Fixes
                     }
                     if (best == null) return "windowreachmemo light: NO CASE (no lot with 6 upper outside windows)";
                     sWrmLot = best;
-                    sWrm.Clear();
+                    RmClear();
                     List<Windows> up = WrmUpper(best);
                     StringBuilder sb = new StringBuilder("windowreachmemo light: lot " + best.LotId.ToString("X") + (best.HasVirtualResidentialSlots ? " apt" : "")
                         + ", upper outside windows " + up.Count + ", lit");
@@ -169,7 +158,7 @@ namespace Ts3Fixes
                 List<string> ids = new List<string>();
                 foreach (Windows w in sWrmLot.GetObjects<Windows>())
                     if (w != null && w.IsOnFire()) { if (what == "clear") w.ExtinguishFire(); else ids.Add(w.ObjectId.Value.ToString("X")); }
-                if (what == "clear") { sWrm.Clear(); return "windowreachmemo clear: done; " + WrmCounters(); }
+                if (what == "clear") { RmClear(); return "windowreachmemo clear: done; " + WrmCounters(); }
                 ids.Sort();
                 return "windowreachmemo state: burning " + ids.Count + " [" + string.Join(" ", ids.ToArray()) + "]; switch " + (ShortcutOn("windowreachmemo") ? "on" : "off") + "; " + WrmCounters();
             }

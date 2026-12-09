@@ -178,3 +178,5 @@
 #   cartrip cartriplog
 # windowreachmemo (docs/714), built from code 2026-12-09, not yet run in game, default off until proven:
 #   windowreachmemo windowreachmemohh
+# reachmemofire (docs/721), built from code 2026-12-09, not yet run in game, default off until proven:
+#   reachmemofire reachmemofirehh

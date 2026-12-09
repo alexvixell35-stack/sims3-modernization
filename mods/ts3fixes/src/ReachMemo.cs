@@ -1,0 +1,159 @@
+using System;
+using System.Collections.Generic;
+using Sims3.Gameplay.Core;
+using Sims3.Gameplay.Abstracts;
+using Sims3.Gameplay.Actors;
+using Sims3.Gameplay.Interactions;
+using Sims3.Gameplay.Interfaces;
+using Sims3.Gameplay.ObjectComponents;
+using Sims3.Gameplay.Objects;
+using Sims3.Gameplay.Utilities;
+using Sims3.SimIFace;
+
+namespace Ts3Fixes
+{
+    // Shared reach memo (docs/721; rules in ReachMemoCore.cs, self-check tools/selftest/reachmemo). EA scans that plan a
+    // sync route to every target on a lot again and again, with no memory of the targets they could not reach, keep one
+    // entry per (site, target, router, side) here: the failure EA's own plan gave, the sim-minute it was stored, the
+    // target's position and a stamp. An entry is used only while it is fresh (ReachMemoCore.Fresh): within the site's
+    // sim-minutes, the target in place, and the stamp unchanged. The stamp is the lot's portal-cache version
+    // (Lot.GetObjectCacheVersion<IPortalConnectionObject>: EA's ObjectCache.Refresh / RefreshUsers bump it on
+    // LotManager.ExitBuildBuyMode, a portal object placed or moved, Lot.RefreshObjectCacheUsers on a door lock or room
+    // restriction change) plus the site's own part, so any build or buy change on the lot clears the lot's answers.
+    // A hit hands back a route whose plan result is the remembered failure: the caller takes EA's failure branch.
+    // No teleport, no route change. Sites:
+    //   windowreachmemo / windowreachmemohh: Windows.PlanRouteToExtinguish (WindowReachMemo.cs, docs/714).
+    //   reachmemofire / reachmemofirehh: Fire.PlanRouteToExtinguish (below).
+    //
+    // reachmemofire / reachmemofirehh (tunings kReachMemoFire, kReachMemoFireHh, kReachMemoMinutes 30; default off).
+    // [verified, decompiled] ExtinguishBase.RemoveFire (the extinguish interactions of household Sims and firefighters)
+    // walks every IExtinguishable on the lot closest first and plans Fire.PlanRouteToExtinguish (two sync plans: a 0.5-2.5 m
+    // ring in the fire's room, then 0-2.5 m) until one succeeds; a fire whose plan fails gets StartExtinguishAlarm, which
+    // is empty for Fire (Windows starts its 15-minute self-extinguish alarm). So every pass of the extinguish loop, and
+    // every new extinguish run the situation or autonomy pushes, plans every unreachable fire nearer than the first
+    // reachable one again; when none is reachable the Sim stops and the next push plans them all again. reachuse
+    // (ReachUse.cs) adds a third plan to each failed fire. Windows in the same walk are windowreachmemo's.
+    // Fix: the fire's answer is kept per (fire, router, router's room and level) when its final result is no
+    // destination, all points obstructed, no path or a locked portal; the stamp adds the set of fires on the lot (a fire
+    // is an obstacle for the ring of its neighbour), so a fire put out or a new one drops the lot's fire answers.
+    // reachmemofire: NPCs (firefighters, townies); reachmemofirehh: household and selected Sims. Installed (after
+    // reachuse's hook, so a hit skips its plan too) when either is on at load.
+    // Counters: [8230] fire plans skipped NPC, [8231] household, [8232] would skip (switch off), [8233] answers
+    // remembered, [8234] errors, [8235] EA calls, [8236] EA ms, [8237] entries dropped as stale (moved / stamp / age),
+    // [8238-8249] spare.
+    public static partial class Fixes
+    {
+        const int kRm = 8230;
+
+        sealed class RmEntry { public float Min; public Vector3 Pos; public long Stamp; public RoutePlanResultType Type; }
+        static readonly Dictionary<string, RmEntry> sRm = new Dictionary<string, RmEntry>();
+
+        // The lot's stamp: portal-cache version (high half) and the site's own part (low half).
+        static long RmStamp(Lot lot, int own)
+        {
+            if (lot == null) return long.MinValue;
+            return ((long)lot.GetObjectCacheVersion<IPortalConnectionObject>() << 32) | (uint)own;
+        }
+
+        // A fresh entry for key: its failure in type. A stale one is dropped.
+        static bool RmLookup(string key, IGameObject target, long stamp, float ttlMinutes, out RoutePlanResultType type)
+        {
+            type = RoutePlanResultType.Unknown;
+            RmEntry e;
+            if (!sRm.TryGetValue(key, out e)) return false;
+            if (ReachMemoCore.Fresh(SimClock.ElapsedTime(TimeUnit.Minutes), e.Min, ttlMinutes, (e.Pos - target.Position).LengthSqr() < 0.01f, e.Stamp == stamp))
+            {
+                type = e.Type;
+                return true;
+            }
+            sRm.Remove(key);
+            PatchCounters()[kRm + 7]++;
+            return false;
+        }
+
+        // Keep route's answer when its result is in the site's mask. True when stored.
+        static bool RmStore(string key, IGameObject target, long stamp, Route route, int mask)
+        {
+            if (key == null || route == null) return false;
+            RoutePlanResultType t = route.PlanResult.mType;
+            if (!ReachMemoCore.Remember((int)t, mask)) return false;
+            if (sRm.Count >= ReachMemoCore.kMaxEntries) sRm.Clear();
+            sRm[key] = new RmEntry { Min = SimClock.ElapsedTime(TimeUnit.Minutes), Pos = target.Position, Stamp = stamp, Type = t };
+            return true;
+        }
+
+        // EA's failure answer without planning: a fresh route of the router with the remembered result.
+        static Route RmFailed(Sim actor, RoutePlanResultType type)
+        {
+            Route r = actor.CreateRoute();
+            RoutePlanResult pr = r.PlanResult;
+            pr.mType = type;
+            r.PlanResult = pr;
+            return r;
+        }
+
+        static string RmId(IGameObject o) { return o.ObjectId.Value.ToString("X"); }
+
+        static void RmClear() { sRm.Clear(); }
+
+        // ---- reachmemofire / reachmemofirehh ----
+        static string sRmMissing = "";
+
+        static void ApplyReachMemo()
+        {
+            if (!Instantiator.kReachMemoFire && !Instantiator.kReachMemoFireHh) return;
+            sRmMissing = NotPatchable(typeof(Fire), "PlanRouteToExtinguish", new Type[] { typeof(Sim) }) ?? "";
+            if (sRmMissing.Length > 0) { AppliedLog().Add("reachmemofire: not patchable: " + sRmMissing); return; }
+            TunedLog("kReachMemoFire", Patch(typeof(Fire), "PlanRouteToExtinguish", new Type[] { typeof(Sim) }, typeof(RmFireHook), "PlanHook", "PlanOrig"),
+                "Fire.PlanRouteToExtinguish");
+        }
+
+        // The fire site's stamp part: the fires on the lot.
+        static int RmFireSet(Lot lot)
+        {
+            Fire[] fires = lot.GetObjects<Fire>();
+            ulong[] ids = new ulong[fires.Length];
+            for (int i = 0; i < fires.Length; i++) ids[i] = fires[i] != null ? fires[i].ObjectId.Value : 0;
+            return ReachMemoCore.FireSet(ids);
+        }
+
+        public class RmFireHook : Fire
+        {
+            public Route PlanHook(Sim actor)
+            {
+                string key = null;
+                long stamp = 0;
+                try
+                {
+                    Lot lot = LotCurrent;
+                    if (actor != null && lot != null)
+                    {
+                        stamp = RmStamp(lot, RmFireSet(lot));
+                        key = "f/" + RmId(this) + "/" + RmId(actor) + "/" + actor.RoomId + "/" + actor.Level;
+                        RoutePlanResultType t;
+                        bool hit = RmLookup(key, this, stamp, Instantiator.kReachMemoMinutes, out t);
+                        bool player = IsPlayerSim(actor);
+                        int v = ReachMemoCore.Decide(hit, false, player, ShortcutOn("reachmemofire"), ShortcutOn("reachmemofirehh"));
+                        if (v == ReachMemoCore.kSkip) { PatchCounters()[player ? kRm + 1 : kRm]++; return RmFailed(actor, t); }
+                        if (v == ReachMemoCore.kWould) PatchCounters()[kRm + 2]++;
+                    }
+                }
+                catch (ResetException) { throw; }
+                catch (Exception) { PatchCounters()[kRm + 4]++; key = null; }
+                int t0 = System.Environment.TickCount;
+                Route route = PlanOrig(actor);
+                try
+                {
+                    int[] pc = PatchCounters();
+                    pc[kRm + 5]++;
+                    pc[kRm + 6] += unchecked(System.Environment.TickCount - t0);
+                    if (RmStore(key, this, stamp, route, ReachMemoCore.kMaskFire)) pc[kRm + 3]++;
+                }
+                catch (Exception) { PatchCounters()[kRm + 4]++; }
+                return route;
+            }
+
+            public Route PlanOrig(Sim actor) { return null; }  // receives Fire.PlanRouteToExtinguish(Sim)'s body (reachuse's hook when it is in)
+        }
+    }
+}

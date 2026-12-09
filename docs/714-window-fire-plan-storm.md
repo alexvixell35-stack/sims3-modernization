@@ -33,7 +33,7 @@ WindowFires) asks the same test. `ExtinguishBase.RemoveFire` (the firefighter's 
 burning window, and on a failure only starts EA's 15-minute self-extinguish alarm. The window still counts as
 extinguishable, so the next pass plans it again.
 
-## 3. Fix (`WindowReachMemo.cs`, `WindowReachMemoCore.cs`, default off)
+## 3. Fix (`WindowReachMemo.cs`, `ReachMemoCore.cs` (shared, docs/721), default off)
 
 `Windows.PlanRouteToExtinguish` remembers an answer whose final plan found **no destination** (geometry, not the
 router's path). The key is the window, the router and EA's cone side (whether the router is in the window's front
@@ -50,7 +50,7 @@ alarm. No teleport, no route change, no state of a Sim touched.
   (switch off), [8224] answers remembered, [8225] errors, [8226] calls planned by EA (two sync plans each), [8227] ms in those calls. 8228-8229 are spare. Live check: `WindowReachMemoCheck light | state | clear`. Each skip saves two sync plans.
 - Expected effect on the logged case: after the first burst, each later burst drops from 110 plans (one spread pass)
   to none for 30 sim-minutes. Most of the 3.6 s of sync planning goes [inferred from the log, not measured].
-- Self-check: `node tools/selftest/windowreachmemo/run.ts`.
+- Self-check: `node tools/selftest/reachmemo/run.ts` (the shared reach memo, docs/721).
 
 ## 4. Siblings
 
