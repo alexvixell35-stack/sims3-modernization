@@ -61,6 +61,25 @@ alarm. No teleport, no route change, no state of a Sim touched.
   4 such failures.
 - Burglar and gawk situations: no per-tick route test over many targets was found on these paths.
 
+### In game, s2591 (2026-12-09, Bridgeport, one load, arms off/on/on/off, memo reset per firing)
+
+A forced repro runs `WindowReachMemoCheck probe 3`: 3 passes of EA's own `TestCanBeSetOnFire` over all 28 windows of
+an apartment lot (lot F590...B550), routed as the selected Sim, the way the WindowFires setup and every spread alarm
+run it. Lighting windows by hand (s2590) was hollow: `StartOnFire` starts no spread alarm, and the job turns spread on
+later. s2590 is VOID.
+
+| arm | pass 1 | pass 2 | pass 3 |
+|---|---|---|---|
+| off (x2) | 56 plans, 110-117 ms | 56 plans, 101-131 ms (would skip 15) | 56 plans, 109-111 ms (would skip 15) |
+| on (x2) | 56 plans, 108-113 ms | 26 plans, 75-81 ms (15 skipped) | 26 plans, 75-80 ms (15 skipped) |
+
+- Windows that pass the test: 0 in every pass of every arm. The spread answer is unchanged.
+- 15 of the 28 windows fail with no destination and are remembered.
+- The other 13 fail another way (a path failure, depends on the router) and are kept to EA on purpose.
+- After the first pass, each pass costs about 30 % less (101-131 ms down to 75-81 ms).
+- The verdict was PASS (report rule), and the Bin pair was restored.
+- Proof status: **proven in game (forced repro s2591)**. Default off until review.
+
 ## 5. Proof status
 
 Case check for a non-emergency repro [verified, decompiled]: an ordinary fire lights a window with
