@@ -114,3 +114,61 @@ Charge, so those siblings get the same path):
   tended after the grace. Case risk: EA's ring has no outer bound in script (max radius -1); if the planner finds a spot
   past the lamps the off arm shows no failure and the run is VOID (the log case failed with one fairy lamp as blocker, so
   the planner's bound is short).
+
+## 6. Put Away Leftovers tries one unreachable fridge three times (`fridgeskip`, `fridgeskiphh`)
+
+**Root (EA)** [verified, decompiled]: `ServingContainer.PutAwayLeftovers.Run` tries up to 3 times; each try sets its field
+`FridgeUsed` to `GlobalFunctions.GetClosestObject<Fridge>(Actor, ..., objectsToIgnore: null, ...)` and calls
+`Fridge.RouteToOpen` (line, plan to the routing slot, walk). The closest fridge is the same each time, so an unreachable
+nearest fridge is planned 3 times and a reachable second fridge is never tried; the plate goes on a counter or the floor.
+`GetClosestObject` takes an ignore list; EA passes none. The retry itself is meant for `ObjectStateChanged` (EA clears that
+reason and goes on).
+
+**Fix** (`FridgeSkip.cs`, memo `TendSkipCore`): `Fridge.RouteToOpen` swapped; only calls from a Put Away Leftovers change.
+A failed `RouteToOpen` that is not an `ObjectStateChanged` retry remembers the fridge for that interaction. The next try
+that comes to a remembered fridge takes the closest fridge with the remembered ones as EA's ignore list (same lot test as
+EA's loop): the Sim leaves the failed fridge's line, `FridgeUsed` is set to the other fridge (the rest of `Run` and
+`Cleanup` use it) and the route goes there. With no other fridge the try fails at once (no plan, no walk). Not a redirect
+of an order: the order's target is the plate; the fridge is EA's own "closest" pick, now with the failed ones ignored.
+- Scope: `fridgeskip` = NPCs, `fridgeskiphh` = household and selected Sims, only with `fridgeskip`. Off = "would".
+  Installed only when `kFridgeSkip` is on at load. Counters 8640-8645. Check `FridgeSkipCheck run|result`.
+- Repro `fridgeskip-check`: the tendskip room with fridge f inside (no door), fridge g outside and farther; a group meal
+  in the open, the player's Put Away. Off: f tried 3 times, the platter stays; on: g used.
+- Siblings: `TeppanyakiGrill` / `WoodFireOven.FindAndGetIngredients` call `RouteToOpen` once on the closest fridge, no
+  retry: not this shape.
+
+## 7. Autonomous raking goes back to the same unreachable leaf tile (`rakeskip`, `rakeskiphh`)
+
+**Root (EA)** [verified, decompiled]: `LeafPile.AutonomousRake.Run` pushes a `Rake` on `Rake.GetClosestLeafPuddle` from the
+Sim's tile (nearest leaf tile in its room and level). `Rake.Run` places its jig there and routes; a failed placement or
+route ends the rake, as does a failed step to the next tile. The next autonomous pick starts from the same spot and takes
+the same tile again. Leaf tiles are not objects, so `objfailmemo` does not see them.
+
+**Fix** (`RakeSkip.cs`, memo `TendSkipCore` with scope = the sim hour, key = lot + tile + level): `Rake.Run` swapped to
+remember the tile it last aimed at when it ends on a failed placement or route (`RouteFailed` or no exit reason; a cancel
+is not remembered; no tile left = a normal end). `AutonomousRake.Run` swapped: when EA's nearest tile is remembered, the
+nearest tile that is not (same room and level) is pushed instead, or the run ends as EA's does with no tile. A rake the
+player clicks keeps its tile.
+- Scope: `rakeskip` = NPCs, `rakeskiphh` = household and selected Sims, only with `rakeskip`. Off = "would". Installed
+  only when `kRakeSkip` is on at load. Counters 8646-8651. Check `RakeSkipCheck run|result`.
+- No forced repro (fix-repro-check EXEMPT): it needs Seasons autumn leaf tiles; no agent step makes them yet.
+
+## 8. Other multi-step loops reviewed for "same failed target again" (no new fix)
+
+[verified, decompiled] None re-routes to a target that already failed within one run:
+- `BarAdvanced` practice bartending (`PracticeAsBartender` loop, `while (!Actor.HasExitReason())`): a failed
+  `RouteToSlot` or `RouteToBarAsBartender` adds `RouteFailed`, which ends the loop.
+- `BoxStall`: the slot loop removes the failed slot and returns (BoxStall.cs:767); the wander step (:2098) tries up to 3
+  random points but routes only once and returns its result.
+- Casino tables (`PokerTable`, `BlackjackTable`, `RouletteTable`): one `RouteToObjectRadius` per watch/join, route-fail
+  balloon and return on failure.
+- `SaunaClassic`: one `RouteToSlotList` / `RouteToUnusedPart` per run, failure returns.
+
+Posture-cast leads from `post/npcloopexit-1209` (`TV.WatchTV.SetupStateMachine` TV.cs:487, `PlayVideoGameSystemOnTV.Run`
+TV.cs:1625, `MovieScreen` :767, `WatchAndReactFromSeat.Run` :36), checked for a reachable non-`SittingPosture` seat:
+`WatchAndReactFromSeat` is pushed only for Sims already in a `SittingPosture` (`WeddingCeremony`) or onto a `ChairDining`
+(`WeddingArch.PushAudienceToSitInFacingSeats`), so its cast holds. For the three TV / movie screen sites the sitting branch
+runs from the Sim's current posture with no route; `PoolBarPosture` and `InBalloonPosture` answer 1 for `Sitting` and are
+not a `SittingPosture`, so the cast would be null if those interactions can start from such a posture. That depends on the
+interactions' ITUN posture preconditions, which are not in the decompiled C# and not extracted here: not confirmed, left as
+leads (no change to `posturecastguard`).

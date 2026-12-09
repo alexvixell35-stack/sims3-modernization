@@ -231,6 +231,8 @@ namespace Ts3Fixes
                 case "fridgeshare": return EpLive(typeof(FrsCleanHook), 0);
                 case "fridgesharehh": return EpLive(typeof(FrsCleanHook), 0);
                 case "fridgesharelog": return EpLive(typeof(FrsCleanHook), 0);
+                case "fridgeskip": return EpLive(typeof(FskHook), 0, "sFskField", sFskField, null);
+                case "fridgeskiphh": return EpLive(typeof(FskHook), 0, "sFskField", sFskField, null);
                 case "fridgetestnull": return EpLive(typeof(BFtHook), 1);
                 case "frolicexit": return EpLive(typeof(B12FeHook), 1, "sFeSustained", sFeSustained, typeof(long));
                 case "frontstageowner": return EpLive(typeof(FrontStageOwnerHook), 1);
@@ -428,6 +430,8 @@ namespace Ts3Fixes
                 case "putdownsurfaceuse": return EpLive(typeof(PduSurfaceHook), 1);
                 case "queueproximity": return EpLive(typeof(SqPlaceHook), 1);
                 case "rainsheltercheap": return EpLive(typeof(RfHook), 1, "sRfNextField", sRfNextField, null, "sRfSchedule", sRfSchedule, 1);
+                case "rakeskip": return EpLive(typeof(RkHook), 0, "sRkLotId", sRkLotId, typeof(ulong));
+                case "rakeskiphh": return EpLive(typeof(RkHook), 0, "sRkLotId", sRkLotId, typeof(ulong));
                 case "reactioncopy": return EpLive(typeof(BRcHook), 1);
                 case "reactiongrumpy": return EpLive(typeof(BRgHook), 1, "sRgType", sRgType, null);
                 case "reaperflow": return EpJoin(EpLive(typeof(RfChessHook), 0), EpLive(typeof(RfVendingHook), 0));
