@@ -5,6 +5,7 @@ using System.Reflection;
 using Sims3.Gameplay.ActiveCareer.ActiveCareers;
 using Sims3.Gameplay.Actors;
 using Sims3.Gameplay.CAS;
+using Sims3.Gameplay.Careers;
 using Sims3.Gameplay.Core;
 using Sims3.Gameplay.DreamsAndPromises;
 using Sims3.Gameplay.EventSystem;
@@ -47,6 +48,8 @@ namespace Ts3Fixes
     //                     so a household that got a pet later never had the pet wishes. Waiting gates are swept at load.
     //   wishdateroothh    a child's "Go on 1st date" (the root of Dating Progression) waits instead of dropping the tree
     //                     for good at the child's wish setup; a Sim missing the tree gets it set up at load.
+    //   wishschoolgatehh  at the toddler -> child age-up the child gets its school before its wishes are set up, so the
+    //                     school gates of the child trees are not thrown away.
     public static partial class Fixes
     {
         const BindingFlags kWcAll = BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic;
@@ -549,6 +552,55 @@ namespace Ts3Fixes
             }
         }
 
+        // ---- wishschoolgatehh [5593-5595]: 5593 schools assigned before a child's wish setup (switch on), 5594 the same case
+        // with the switch off (EA sets up the wishes first), 5595 errors.
+        // AgingState.AgeTransitionCompleted, at the toddler -> child age-up of a selectable Sim, calls
+        // Sim.SetupManagersOnBecomingChild (the wish setup: the "Is Born" roots complete and their children wait for the next
+        // update), then GrantSpecialObjects, whose phone gift sends kInventoryObjectAdded; EventTracker.SendEvent runs every
+        // pending wish update at its end, so the roots' children are tested there. Only after that comes AssignSchool. Hidden
+        // gates under "Is Born" roots that need the school (HasSchoolCheckFunction, DoHomeworkCheckFunction,
+        // GetAnAInSchoolCheckFunction answer kThrowAway with no school) are thrown away for good, and the root is removed
+        // once complete. Fix: the school first (SimDescription.AssignSchool, which does nothing for a child that has one, so
+        // EA's own call after it changes nothing).
+        static readonly uint[] kWcSchoolGates = { 1245164340u, 3927725457u, 3321009569u };  // Stay on the honor role (Child and Teen Lifetime Dreams), Do homework (EP9 lifetime), Get an A (AfterSchoolActivities)
+        static readonly FieldInfo sWcSchool = typeof(CareerManager).GetField("mSchool", kWcAll);
+
+        static void ApplyWishSchoolGate()
+        {
+            Patch(typeof(Sim), "SetupManagersOnBecomingChild", Type.EmptyTypes, typeof(WcSchoolGateHook), "Hook", "Orig");
+        }
+
+        // The hook's step before EA's wish setup: a human child with no school gets one (switch on).
+        static void WcSchoolFirst(Sim s)
+        {
+            SimDescription d = s == null ? null : s.SimDescription;
+            if (d == null || !d.IsHuman || !d.Child || d.CareerManager == null || d.CareerManager.School != null) return;
+            bool on = ShortcutOn("wishschoolgatehh");
+            PatchCounters()[on ? 5593 : 5594]++;
+            if (WishContentCore.SchoolFirst(on, true, true)) d.AssignSchool();
+        }
+
+        // The school gates the manager holds (active or sleeping).
+        static int WcCountGates(DreamsAndPromisesManager m)
+        {
+            int k = 0;
+            foreach (ActiveNodeBase n in m.ActiveNodes) { DreamNodeInstanceBase i = n == null ? null : n.GetNodeInstance(); if (i != null && Array.IndexOf(kWcSchoolGates, i.NodeId) >= 0) k++; }
+            foreach (ActiveDreamNode n in m.SleepingNodes) { DreamNodeInstanceBase i = n == null ? null : n.GetNodeInstance(); if (i != null && Array.IndexOf(kWcSchoolGates, i.NodeId) >= 0) k++; }
+            return k;
+        }
+
+        public class WcSchoolGateHook
+        {
+            public void Hook()
+            {
+                try { WcSchoolFirst((Sim)(object)this); }
+                catch (ResetException) { throw; }
+                catch (Exception) { PatchCounters()[5595]++; }
+                Orig();
+            }
+            public void Orig() { }  // receives Sim.SetupManagersOnBecomingChild
+        }
+
         // ---- wishgolfrange [5535-5537]: 5535 completions refused (the record was at another tee; switch on), 5536 the same case
         // with the switch off (EA's completion kept), 5537 errors (EA's answer kept).
         static void ApplyWishGolfRange()
@@ -988,10 +1040,10 @@ namespace Ts3Fixes
             return b.ToString().Trim();
         }
 
-        // WishContentLiveCheck: every switch's live path (hooks swapped in, reflection handles usable) and the counters 5520-5540, 5544-5546, 5560-5577, 5589-5592.
+        // WishContentLiveCheck: every switch's live path (hooks swapped in, reflection handles usable) and the counters 5520-5540, 5544-5546, 5560-5577, 5589-5595.
         public static object WishContentLiveCheck(string what)
         {
-            string[] names = { "wishlikingempty", "wishfortunebranch", "wishfightwinner", "wishcaninelittle", "wishfashionadvice", "wishgolfrange", "wishlifetimeload", "wishmealsubject", "wishtraitroothh", "wishnurturinghh", "wishphotosalehh", "wishfullmoonhh", "wishpetgatehh", "wishdateroothh" };
+            string[] names = { "wishlikingempty", "wishfortunebranch", "wishfightwinner", "wishcaninelittle", "wishfashionadvice", "wishgolfrange", "wishlifetimeload", "wishmealsubject", "wishtraitroothh", "wishnurturinghh", "wishphotosalehh", "wishfullmoonhh", "wishpetgatehh", "wishdateroothh", "wishschoolgatehh" };
             System.Text.StringBuilder b = new System.Text.StringBuilder();
             bool ok = true;
             foreach (string n in names)
@@ -1001,10 +1053,10 @@ namespace Ts3Fixes
                 b.Append(n).Append(" (switch ").Append(ShortcutOn(n) ? "on" : "off").Append(live.Length == 0 ? ") live" : ") NOT LIVE: " + live).Append("; ");
             }
             int[] c = PatchCounters();
-            b.Append("counters 5520-5540, 5544-5546, 5560-5577, 5589-5592:");
+            b.Append("counters 5520-5540, 5544-5546, 5560-5577, 5589-5595:");
             for (int i = 5520; i <= 5546; i++) if (i <= 5540 || i >= 5544) b.Append(' ').Append(c[i]);
             for (int i = 5560; i <= 5577; i++) b.Append(' ').Append(c[i]);
-            for (int i = 5589; i <= 5592; i++) b.Append(' ').Append(c[i]);
+            for (int i = 5589; i <= 5595; i++) b.Append(' ').Append(c[i]);
             return (ok ? "wishcontent live: ok; " : "wishcontent live: PROBLEM; ") + b;
         }
 
@@ -1384,6 +1436,58 @@ namespace Ts3Fixes
                 + (on ? "; taken off and set up again by the sync " + resynced + " (trees set up " + synced + ")" : ""), fixedNow,
                 "dating root for " + s.SimDescription.FullName + " answers " + ra + "; EA's setup gave the child " + trees + " trees", ra == ActiveNodeBase.CheckResult.kBecomeActive && trees > 100,
                 missing, B582Counters("wishdateroothh", 5589, labels, missing));
+        }
+
+        // WishSchoolGateCheck: replays the age-up order on a human child in the world that has a school and no wish manager:
+        // its school taken off (CareerManager.mSchool), the hook's step (switch on: AssignSchool), EA's wish setup
+        // (CreateAndIntitForSim), the pending wish update (the one the age-up's phone gift runs), then the school put back.
+        // Off: fewer school gates than the same setup with the school in place (BROKEN); on: as many (FIXED). A school the
+        // check assigned leaves again (LeaveJob, EA's call when it replaces a school), and the child's manager is dropped.
+        public static object WishSchoolGateCheck(string what)
+        {
+            string[] labels = { "schools assigned before a child's wish setup", "the same case with the switch off", "errors" };
+            string missing = sWcSchool == null ? "CareerManager.mSchool" : "";
+            if (what == "result") return B582Counters("wishschoolgatehh", 5593, labels, missing);
+            if (what != "run") return "wishschoolgatehh <run|result>";
+            bool on = ShortcutOn("wishschoolgatehh");
+            Sim child = null;
+            foreach (Sim c in Sims3.Gameplay.Queries.GetObjects<Sim>())
+            {
+                SimDescription d = c == null ? null : c.SimDescription;
+                if (d != null && d.IsHuman && d.Child && c.DreamsAndPromisesManager == null && d.CareerManager != null && d.CareerManager.School != null && d.CareerManager.School.CareerLoc != null) { child = c; break; }
+            }
+            if (child == null || sWcSchool == null)
+                return B582Line("wishschoolgatehh", on, "school gates after a child's wish setup with no school", false, "a child with a school and no wish manager " + (child != null), false,
+                    missing, B582Counters("wishschoolgatehh", 5593, labels, missing));
+            CareerManager cm = child.SimDescription.CareerManager;
+            School old = cm.School;
+            int kept = -1, control = -1;
+            bool assigned = false;
+            try
+            {
+                sWcSchool.SetValue(cm, null);
+                WcSchoolFirst(child);
+                assigned = cm.School != null;
+                DreamsAndPromisesManager.CreateAndIntitForSim(child);
+                DreamsAndPromisesManager m = child.DreamsAndPromisesManager;
+                if (m != null) { m.Update(); DreamsAndPromisesManager.sNeedToUpdateList.Remove(m); kept = WcCountGates(m); }
+            }
+            finally
+            {
+                if (cm.School != null && cm.School != old) cm.School.LeaveJob(false, Career.LeaveJobReason.kDebug);
+                sWcSchool.SetValue(cm, old);
+                child.NullDnPManager();
+            }
+            try
+            {
+                DreamsAndPromisesManager.CreateAndIntitForSim(child);
+                DreamsAndPromisesManager m = child.DreamsAndPromisesManager;
+                if (m != null) { m.Update(); DreamsAndPromisesManager.sNeedToUpdateList.Remove(m); control = WcCountGates(m); }
+            }
+            finally { child.NullDnPManager(); }
+            return B582Line("wishschoolgatehh", on, "child " + child.SimDescription.FullName + " set up with no school: school assigned first " + assigned + ", school gates kept " + kept + " of " + control, control > 0 && kept == control,
+                "the same setup with its school in place keeps " + control + " gates; the child's school is back " + (cm.School == old), control > 0 && cm.School == old,
+                missing, B582Counters("wishschoolgatehh", 5593, labels, missing));
         }
 
         // The key EventTracker files a listener under for an event (ulong.MaxValue: not registered).

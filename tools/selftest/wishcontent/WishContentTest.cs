@@ -111,6 +111,12 @@ static class WishContentTest
         Check(!WishContentCore.DateRootWaits(true, true, true, false), "on, a teen or older: EA's answer");
         Check(!WishContentCore.DateRootWaits(true, false, true, true), "on, EA does not throw away: EA's answer");
 
+        // wishschoolgatehh
+        Check(!WishContentCore.SchoolFirst(false, true, true), "off: EA sets up a new child's wishes before the school");
+        Check(WishContentCore.SchoolFirst(true, true, true), "on: a new child with no school gets it first");
+        Check(!WishContentCore.SchoolFirst(true, true, false), "on, the child has a school: nothing to do");
+        Check(!WishContentCore.SchoolFirst(true, false, true), "on, not a human child: nothing to do");
+
         Console.WriteLine("wishcontent selftest: " + (sRun - sFail) + "/" + sRun + " passed");
         return sFail == 0 ? 0 : 1;
     }

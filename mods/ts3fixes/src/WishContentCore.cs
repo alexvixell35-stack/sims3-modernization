@@ -126,6 +126,14 @@ namespace Ts3Fixes
             return on && eaThrows && root && childOrBelow;
         }
 
+        // wishschoolgatehh: at the toddler -> child age-up EA sets up the child's wishes before it assigns the school, and a
+        // gift event in between runs the first wish update, so school gates are tested with no school and thrown away. With
+        // the switch on, a human child with no school gets it just before the wish setup.
+        public static bool SchoolFirst(bool on, bool child, bool noSchool)
+        {
+            return on && child && noSchool;
+        }
+
         // A gate already waiting at a sync: 0 left as EA, 1 removed (no pet yet), 2 completed (the pet is there now).
         public static int PetGateSweep(bool on, bool petThere)
         {

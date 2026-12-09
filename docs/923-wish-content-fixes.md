@@ -1,8 +1,8 @@
-# 923. Wish content fixes: fourteen EA bugs in single wishes
+# 923. Wish content fixes: fifteen EA bugs in single wishes
 
-Fourteen wishes, or groups of wishes, that EA's own code next to them shows were meant to work otherwise. Each fix is its own
+Fifteen wishes, or groups of wishes, that EA's own code next to them shows were meant to work otherwise. Each fix is its own
 `ts3fixes` switch, default off, in `mods/ts3fixes/src/WishContent.cs` (rules in `WishContentCore.cs`, offline self-check
-`tools/selftest/wishcontent`). Counters 5520-5540, 5544-5546, 5560-5577 and 5589-5592 (docs/registry.md). The engine-level wish fixes are docs/619 and docs/623;
+`tools/selftest/wishcontent`). Counters 5520-5540, 5544-5546, 5560-5577 and 5589-5595 (docs/registry.md). The engine-level wish fixes are docs/619 and docs/623;
 this doc is about the content of single wishes.
 
 Found while porting fixes from a private wish mod (its EA-bug part only); each finding below was read again in the decompiled
@@ -272,6 +272,36 @@ our reading, not yet checked in game. Line numbers are those of an ILSpy export 
   It has its own repro, `wishdateroot-check`, with the off and on runs back to back: a townie child can leave the world
   within minutes, and the check needs one there (in `wishcontent-check` the on run found none and gave UNEXPECTED).
 
+## §15 `wishschoolgatehh`: a child raised in the household loses the school gates (5593-5595)
+
+- **[verified]** At the toddler-to-child age-up of a selectable Sim, `AgingState.AgeTransitionCompleted` calls
+  `Sim.SetupManagersOnBecomingChild` first. That is the wish setup: the "Is Born" roots complete, and their children
+  wait for the next update. Next comes `GrantSpecialObjects`. Its `GrantCellPhone` gives the new child a phone, and
+  `Inventory` sends `kInventoryObjectAdded`. `EventTracker.SendEvent` runs every pending wish update at its end, so the
+  roots' children are tested there. Only after that comes `SimDescription.AssignSchool`.
+- **[verified]** Three hidden gates sit right under "Is Born" roots and need the school. Their checks answer
+  `kThrowAway` with no school, so they are thrown away for good. "Is Born" roots are removed once complete, so nothing
+  tests them again.
+  - "Stay on the honor role for $n days" (`HasSchoolCheckFunction`, Child and Teen Lifetime Dreams) leads to 3 wishes
+    (Level 9 science career, Logic and Handiness level 10, Level 10 medical career).
+  - "Do homework" (`DoHomeworkCheckFunction`, Child and Teen Lifetime Dreams (EP9)) leads to 3 wishes (a university
+    degree with a perfect GPA, ...).
+  - "Get an A in school" (`GetAnAInSchoolCheckFunction`, AfterSchoolActivities) leads to "Sign up for an Afterschool
+    Activity".
+  The other nodes with these checks sit under event nodes ("Come home from school", "Wakeup after at least 5 hours"),
+  which are tested after the school exists [verified, offline scan of every tree]. simler90's core has the same order
+  and the same checks.
+- **Fix:** with the switch on, a human child with no school gets it (`SimDescription.AssignSchool`) just before EA's wish
+  setup in `SetupManagersOnBecomingChild`. For a child that already has a school with a location, `AssignSchool` does
+  nothing, so EA's own call a moment later changes nothing. Household-visible: `hh`. Children who aged up before keep
+  missing the gates: a dropped gate cannot be told from one already done.
+- **Check:** `WishSchoolGateCheck` replays the age-up order on a human child in the world that has a school and no
+  wish manager. It takes the school off (`CareerManager.mSchool`) and runs the hook's step (switch on: `AssignSchool`).
+  Then it runs EA's wish setup (`CreateAndIntitForSim`) and the pending wish update (the one the phone gift runs).
+  Then it puts the school back. Off: fewer school gates than the same setup with the school in place (BROKEN). On:
+  as many (FIXED). A school the check assigned leaves again (`LeaveJob`, EA's call when it replaces a school), and the
+  child's wish manager is dropped.
+
 ## Checked and left out
 
 - **Diva tree purchases that require Snob** (eight "Buy a ... worth at least" wishes under "Have Diva Trait"): only a
@@ -324,6 +354,14 @@ our reading, not yet checked in game. Line numbers are those of an ILSpy export 
   `WishPetGateCheck` off: "Have Cat" with no cat answers `kBecomeActive` with trigger `kEventNone`, and the selected Sim
   has 2 pet gates waiting (BROKEN); on: `kThrowAway` (FIXED), and the sweep removed 4 waiting gates (all Sims) and
   completed 0. Controls both ways: "Have No Cat" answers `kAutoSatisfy`. Errors 0; the other checks kept their verdicts.
+- 2026-12-09: `wishcontent-soak4-1209` (all fourteen switches on, 30 min ultra on Baseline-BP-Spring, build
+  `wish-content-1209d`): PASS in 31.7 min. Live paths ok, no script errors, error counters 0.
+- 2026-12-09: §15 added, default off; offline self-check 75/75; swap-stack audit row added. In game [measured], queue
+  `wishschoolgate-1209` (build `wish-content-1209g`): `wishschoolgate-check` PASS on Baseline-BP-Spring (06:14) and on
+  Baseline-IP (06:17), 2.5 min each. Off: the child (Belisama Hemlock on BP, Kerri Hamada on IP) set up with no school
+  kept 0 of 3 school gates (BROKEN). On: the school was assigned first and 3 of 3 were kept (FIXED). Control both
+  ways: the same setup with the school in place keeps 3, and the child's school is back. Errors 0. `wishcontent-check`
+  with the switch in its live check: PASS in 5.5 min, the other checks kept their verdicts.
 - 2026-12-09: §14 added, default off; offline self-check 71/71; swap-stack audit row added. In game [measured]:
   `wishdateroot-check` PASS on Baseline-IP (queue `wishdateroot-1209`, 05:20) and on Baseline-BP-Spring (queue
   `wishdateroot-1209b`, 05:23), 2.5 min each. Off: after EA's wish setup the child (Kerri Hamada on IP, Belisama

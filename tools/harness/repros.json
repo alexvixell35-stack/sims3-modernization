@@ -188891,7 +188891,7 @@
   {
     "id": "wishcontent-check",
     "bug": "Five EA wish content bugs (docs/923): an empty relationship list scores 0 liking (DreamNodeInstance.RelationshipScore), the Fortune Teller lifetime wish checks test the other branch, the occult fight wishes read ActorWonFight on the recipient copy, the Canine Companion check skips little dogs, kGaveFashionAdvice is never sent",
-    "fix": "ts3fixes WishContent.cs: wishlikingempty, wishfortunebranch, wishfightwinner, wishcaninelittle, wishfashionadvice, wishgolfrange, wishlifetimeload, wishmealsubject, wishtraitroothh, wishnurturinghh, wishphotosalehh (all default off), docs/923; wishfullmoonhh (docs/923 §12), wishpetgatehh, wishdateroothh (live path; its check is wishdateroot-check, which needs a child in the world)",
+    "fix": "ts3fixes WishContent.cs: wishlikingempty, wishfortunebranch, wishfightwinner, wishcaninelittle, wishfashionadvice, wishgolfrange, wishlifetimeload, wishmealsubject, wishtraitroothh, wishnurturinghh, wishphotosalehh (all default off), docs/923; wishfullmoonhh (docs/923 §12), wishpetgatehh, wishdateroothh (live path; its check is wishdateroot-check, which needs a child in the world), wishschoolgatehh (live path; its check is wishschoolgate-check)",
     "save": "any save with a played household whose selected Sim likes another Sim",
     "note": "WishContentLiveCheck: the five switches' hooks are swapped in and their reflection handles usable. WishLikingEmptyCheck run walks every wish tree, counts the liking wishes with an empty relationship list, and scores one for the selected Sim and the Sim it likes most: 0 with the switch off (BROKEN), the liking score with it on (FIXED). Two minutes of play with the switches on fill the counters 5520-5534 (wish scoring, fights, dog checks, fashion advice as they happen).",
     "expect": "live check 'wishcontent live: ok' off and on; liking check off 'verdict: BROKEN', on 'verdict: FIXED'; trait root check off 'verdict: BROKEN', on 'verdict: FIXED'; Nurturing check off 'verdict: BROKEN', on 'verdict: FIXED'; trait root gain test off 'verdict: BROKEN', on 'verdict: FIXED'; full-moon check off 'verdict: BROKEN', on 'verdict: FIXED'.",
@@ -188912,7 +188912,8 @@
           "wishphotosalehh": false,
           "wishfullmoonhh": false,
           "wishpetgatehh": false,
-          "wishdateroothh": false
+          "wishdateroothh": false,
+          "wishschoolgatehh": false
         },
         "note": "all five off first",
         "waitS": 1
@@ -189029,7 +189030,8 @@
           "wishphotosalehh": true,
           "wishfullmoonhh": true,
           "wishpetgatehh": true,
-          "wishdateroothh": true
+          "wishdateroothh": true,
+          "wishschoolgatehh": true
         },
         "note": "all five on",
         "waitS": 1
@@ -189158,7 +189160,8 @@
           "wishphotosalehh": false,
           "wishfullmoonhh": false,
           "wishpetgatehh": false,
-          "wishdateroothh": false
+          "wishdateroothh": false,
+          "wishschoolgatehh": false
         },
         "note": "off again: the replaced lists are put back at the next scoring"
       },
@@ -189209,7 +189212,8 @@
           "wishphotosalehh": true,
           "wishfullmoonhh": true,
           "wishpetgatehh": true,
-          "wishdateroothh": true
+          "wishdateroothh": true,
+          "wishschoolgatehh": true
         },
         "note": "all five on",
         "waitS": 1
@@ -189243,7 +189247,8 @@
           "wishphotosalehh": false,
           "wishfullmoonhh": false,
           "wishpetgatehh": false,
-          "wishdateroothh": false
+          "wishdateroothh": false,
+          "wishschoolgatehh": false
         },
         "note": "off again: the replaced lists are put back at the next scoring"
       }
@@ -189352,6 +189357,115 @@
         },
         "waitS": 2,
         "mustMatch": "errors 5591=0",
+        "note": "no errors",
+        "max": 3000
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "wishlikingempty": false,
+          "wishfortunebranch": false,
+          "wishfightwinner": false,
+          "wishcaninelittle": false,
+          "wishfashionadvice": false,
+          "wishgolfrange": false,
+          "wishlifetimeload": false,
+          "wishmealsubject": false
+        }
+      }
+    ]
+  },
+  {
+    "id": "wishschoolgate-check",
+    "bug": "docs/923 §15: at the toddler -> child age-up EA sets up the child's wishes before the school, so the school gates of the child trees are thrown away for good",
+    "fix": "ts3fixes WishContent.cs: wishschoolgatehh",
+    "save": "any save with a human child in the world that has a school",
+    "expect": "live check ok; WishSchoolGateCheck off 'verdict: BROKEN', on 'verdict: FIXED'; errors 0",
+    "steps": [
+      {
+        "cmd": "patches",
+        "args": {
+          "wishlikingempty": false,
+          "wishfortunebranch": false,
+          "wishfightwinner": false,
+          "wishcaninelittle": false,
+          "wishfashionadvice": false,
+          "wishgolfrange": false,
+          "wishlifetimeload": false,
+          "wishmealsubject": false,
+          "wishtraitroothh": false,
+          "wishnurturinghh": false,
+          "wishphotosalehh": false,
+          "wishfullmoonhh": false,
+          "wishpetgatehh": false,
+          "wishdateroothh": false,
+          "wishschoolgatehh": false
+        },
+        "note": "every content switch off"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.WishContentLiveCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "waitS": 2,
+        "mustMatch": "wishcontent live: ok",
+        "note": "hooks in place (switches off)",
+        "max": 3000
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.WishSchoolGateCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "waitS": 3,
+        "mustMatch": "wishschoolgatehh check \\(switch off\\).*verdict: BROKEN",
+        "note": "off: a child set up with no school loses the school gates",
+        "max": 3000
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "wishschoolgatehh": true
+        },
+        "note": "the switch on"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.WishSchoolGateCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "waitS": 3,
+        "mustMatch": "wishschoolgatehh check \\(switch on\\).*verdict: FIXED",
+        "note": "on: the school comes first and the gates stay",
+        "max": 3000
+      },
+      {
+        "cmd": "game_state",
+        "waitS": 60,
+        "note": "a minute of play with the switch on"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.WishSchoolGateCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "waitS": 2,
+        "mustMatch": "errors 5595=0",
         "note": "no errors",
         "max": 3000
       }

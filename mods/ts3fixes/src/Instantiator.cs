@@ -980,6 +980,7 @@ namespace Ts3Fixes
         [Tunable] public static bool kWishFashionAdvice = false; // wishfashionadvice (docs/923 §5): a finished fashion advice sends kGaveFashionAdvice, which the "Give fashion advice" wish waits for (never sent)
         [Tunable] public static bool kWishGolfRange = false; // wishgolfrange (docs/923 §6): "Break a Driving Range Record at $object" completes only at that tee
         [Tunable] public static bool kWishLifetimeLoad = false; // wishlifetimeload (docs/923 §7): a lifetime wish a load dropped (its tree changed) is put back after the load
+        [Tunable] public static bool kWishSchoolGateHh = false;  // wishschoolgatehh (docs/923 §15): at the toddler -> child age-up the school is assigned before the wish setup, so the school gates of the child trees are kept. Household rule.
         [Tunable] public static bool kWishDateRootHh = false;  // wishdateroothh (docs/923 §14): a child's "Go on 1st date" root waits at wish setup, so Dating Progression is not dropped for good; a Sim missing it gets it set up at load. Household rule.
         [Tunable] public static bool kWishPetGateHh = false;  // wishpetgatehh (docs/923 §13): a pet gate whose Sim has no such pet is thrown away, so the daily parent tests it again; waiting gates are swept at load. Household rule.
         [Tunable] public static bool kWishFullMoonHh = false;  // wishfullmoonhh (docs/923 §12): "Is Full Moon" listens as a third party, so EA's moonrise reaches it and the full-moon wishes come back. Household rule.
