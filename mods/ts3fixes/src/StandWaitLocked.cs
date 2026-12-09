@@ -84,7 +84,9 @@ namespace Ts3Fixes
                 SwlRoom(sim, target.LotCurrent, target.RoomId, gate, ref all, ref locking, ref who);
             int kind = StandWaitLockedCore.LockKind(inRoom, all, locking, sim.SimRoutingComponent != null ? sim.SimRoutingComponent.LockedDoorsDuringPlan.Count : 0);
             way = false;
-            if (kind == StandWaitLockedCore.kLockOther && !inRoom)
+            // not gated on inRoom: a goal on a bathroom doorway reads as the Sim's own room (s2692, MopPuddle at the 8>13 door);
+            // the record already says the plan's only locks were privacy situations
+            if (kind == StandWaitLockedCore.kLockOther)
             {
                 // standwaitlockway (docs/686 §7a): the replan's locked portals were all privacy locks of rooms on the way
                 // (RouteCausePortal.cs keeps them per Sim); no door rule, engine lock or other handler took part
