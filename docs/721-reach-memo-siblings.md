@@ -79,6 +79,23 @@ keeps only its listed result types (planner aborts, Sim-blocked spots and the ge
   - s2603 VOID at the hard gate: the room fires were seen, but no household Sim stood on the home lot.
     start_room_fire's `outside: true` stands them 1.5 m in front of the mailbox, which is off the lot; that also explains
     s2601.
-  - **On arm NOT PROVEN.** Fixed since: `ReachMemoCheck home` stands every household Sim on an outdoor spot of the home lot
-    (`Lot.GetRandomPosition`) after each relight, and `outside: true` is dropped. Built, not run (the run budget
-    s2600-s2603 is used up); the next `reachmemo-fire` run is the proof run.
+  - s2604 VOID at the gate: no fire left anywhere 23 s after the relight. The Sims had been placed on the lot after the
+    relight; now they are placed before it, and a `start_room_fire status` step logs the fires right before the gate.
+  - s2605 (PASS as a report, all gates CASE: 4 room fires, probe `FailedBecauseNoDestinationSpecified`, phases
+    off, on, on, off). Per phase (EA calls / planner ms / memo hits):
+
+    | phase | EA calls | ms | memo hits | would | stale | outdoor fire put out | errors |
+    |---|---|---|---|---|---|---|---|
+    | off | 50 | 4,490 | 0 | 38 | 1 | yes | 0 |
+    | on | 18 | 2,738 | 224 | 0 | 2 | yes | 0 |
+    | on | 28 | 2,642 | 58 | 0 | 7 | yes | 0 |
+    | off | 16 | 1,100 | 0 | 6 | 0 | yes | 0 |
+
+    Off total 66 calls / 5,590 ms; on total 46 calls / 5,380 ms. The memo answered 282 calls and the reachable fire
+    was put out every time, with 0 errors. But calls and ms are not clearly down: the two off phases differ threefold
+    (50 vs 16 calls), and the on phases still planned after each fire-set change. Fires burn out (4 -> 1-3), and each
+    change makes the lot's fire answers stale (9 dropped). On the first on phase the Sims also retried about five
+    times as often (242 attempts against 50), because a memo answer comes back at once.
+  - **reachmemofire(hh): NOT PROVEN** (memo hits shown; no clear plan or ms reduction against off in s2605). Leads: a
+    longer phase or several cycles to tame the off variance; a stamp that ignores fires burning out in another room
+    (only the fire's own room's fire set).
