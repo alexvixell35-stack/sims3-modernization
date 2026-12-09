@@ -188635,6 +188635,46 @@
         "note": "a stereo bought with the Buy tool outside the closet, lot tile 2,25 (the lot's +z is world -z here, the closet's camera in s2441; a 180 degree lot puts it on s2441's 1198.6,1176.6, else on 1190.6,1176.6, 1 m off parked Ben): the hand tool's new object gets EA's ComeAndSeeComponent (OnHandToolPickup, AddedFromCatalog, 12 sim hours), bought here so it lasts to the on arm"
       },
       {
+        "cmd": "build_layout",
+        "args": {
+          "map": [
+            "b"
+          ],
+          "legend": {
+            "b": {
+              "name": "book",
+              "class": "Bookshelf",
+              "facing": "S"
+            }
+          },
+          "origin": [
+            4,
+            25
+          ],
+          "house": false,
+          "clear": false,
+          "lights": 0,
+          "sim_timeout_s": 60
+        },
+        "note": "a bookshelf (full-tile floor furniture) bought with the Buy tool at lot 4,25, next to the stereo while the Buy tool's calibration still holds (s2571/s2573: built later at the door tile, after the closet cases, the floor picks found no floor even with the camera on the closet); moved onto the tile beyond the closet door before the fire (gate below)",
+        "waitS": 3,
+        "until": {
+          "cmd": "build_layout",
+          "args": {
+            "result": true
+          },
+          "all": [
+            {
+              "path": "passed",
+              "equals": true
+            }
+          ],
+          "failOn": "error",
+          "everyS": 3,
+          "maxS": 300
+        }
+      },
+      {
         "cmd": "set_speed",
         "args": {
           "speed": "normal"
@@ -189137,69 +189177,24 @@
         "note": "as reachprop-fire: dialogs closed, the fire arms set their own speed"
       },
       {
-        "cmd": "camera",
-        "args": {
-          "pos": {
-            "x": 1194.6,
-            "y": 63,
-            "z": 1188.6
-          },
-          "target": {
-            "x": 1194.6,
-            "y": 49,
-            "z": 1181.6
-          }
-        },
-        "note": "camera on the closet again (s2571: the parked Sims took it to bare ground and the Buy tool's floor picks found no floor)",
-        "waitS": 2
-      },
-      {
-        "cmd": "build_layout",
-        "args": {
-          "map": [
-            "b"
-          ],
-          "legend": {
-            "b": {
-              "name": "book",
-              "class": "Bookshelf",
-              "facing": "S"
-            }
-          },
-          "origin": [
-            6,
-            21
-          ],
-          "house": false,
-          "clear": false,
-          "lights": 0,
-          "sim_timeout_s": 60
-        },
-        "note": "a bookshelf (full-tile floor furniture) bought with the Buy tool on the tile beyond the closet door (lot 6,21 = world 1194.6,1180.6), its front away from the door (s2515: the catalog 'fridge' was a counter drawer, and set_transform left it off the floor)",
-        "waitS": 3,
-        "until": {
-          "cmd": "build_layout",
-          "args": {
-            "result": true
-          },
-          "all": [
-            {
-              "path": "passed",
-              "equals": true
-            }
-          ],
-          "failOn": "error",
-          "everyS": 3,
-          "maxS": 300
-        }
-      },
-      {
         "cmd": "set_speed",
         "args": {
           "speed": "normal"
         },
         "waitS": 2,
         "note": "Buy mode paused the clock"
+      },
+      {
+        "cmd": "set_transform",
+        "args": {
+          "target": "@type:Bookshelf",
+          "x": 1194.6,
+          "z": 1180.6,
+          "facing": 180
+        },
+        "max": 400,
+        "waitS": 2,
+        "note": "the bookshelf onto the tile beyond the closet door (lot 6,21 = world 1194.6,1180.6), its front away from the door; the lot_layout gate checks tile and floor height before any fire arm"
       },
       {
         "cmd": "set_transform",
