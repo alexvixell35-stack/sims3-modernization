@@ -345,10 +345,13 @@ namespace Ts3Fixes
                 if (what == "result") return DsCounters();
                 if (what == "lot") return DsLot();
                 if (what == "open") return DsOpenLot();
+                if (what == "open world") return DsOpenWorld();
+                if (what == "open go") return DsOpenGo();
+                if (what == "open sit") return DsOpenSit();
                 if (what == "seated") return DsSeated();
                 if (what == "furnish" || what == "furnish all") return DsFurnish(what == "furnish all");
                 if (what != null && what.StartsWith("sit ")) return DsSit(what.Substring(4));
-                if (what != "run") return "doorseat <run|result|lot|open|sit <i> [auto]|seated>";
+                if (what != "run") return "doorseat <run|result|lot|open|open world|open go|open sit|sit <i> [auto]|seated>";
                 bool on = ShortcutOn("doorseat"), hh = ShortcutOn("doorseathh");
                 const int G = DoorSeatCore.kGo;
                 bool fixedNow = DoorSeatCore.Kind(false, true, 1) && DoorSeatCore.Decide(true, true, false, on, hh) == G
@@ -438,32 +441,100 @@ namespace Ts3Fixes
 
         // DoorSeatCheck open (read-only, docs/737): every seat of the selected Sim's lot with a door whose opening lies within
         // kDsReach while its Position does not (the doors doorseatopen adds), and the game's seat test for that seat.
+        // open world: the same over every lot (only the refused pairs are listed); every refused seat is kept. open go: the
+        // selected Sim to a good location near the first kept seat on an unoccupied lot or its own household's lot (test setup
+        // only); open sit: orders the Sim onto that seat, only after open go found one.
+        static readonly List<GameObject> sDsOpenCases = new List<GameObject>();
+
         static string DsOpenLot()
         {
             Sim sel = PlumbBob.SelectedActor;
             if (sel == null || sel.LotCurrent == null) return "doorseat open: no selected Sim on a lot";
             Lot lot = sel.LotCurrent;
-            DsListSeats(lot);
             System.Text.StringBuilder b = new System.Text.StringBuilder("doorseat open " + lot.Name + ":");
-            int seats = 0, hits = 0, refused = 0;
+            int[] n = new int[3];
+            DsOpenScan(lot, sel, b, n, false, null);
+            return b.Append(" | seats " + n[0] + ", seat-door pairs found by the opening only " + n[1] + " (seat test refused " + n[2] + ")").ToString();
+        }
+
+        static string DsOpenWorld()
+        {
+            Sim sel = PlumbBob.SelectedActor;
+            if (sel == null) return "doorseat open world: no selected Sim";
+            sDsOpenCases.Clear();
+            System.Text.StringBuilder b = new System.Text.StringBuilder("doorseat open world:");
+            int[] n = new int[3];
+            int lots = 0;
+            foreach (object x in LotManager.AllLots)
+            {
+                Lot lot = x as Lot;
+                if (lot == null || lot.IsWorldLot) continue;
+                lots++;
+                DsOpenScan(lot, sel, b, n, true, sDsOpenCases);
+            }
+            int usable = 0;
+            foreach (GameObject o in sDsOpenCases) if (DsOpenUsable(o, sel)) usable++;
+            return b.Append(" | lots " + lots + ", seats " + n[0] + ", seat-door pairs found by the opening only " + n[1] + ", seat test refused " + n[2]
+                + ", refused seats on an unoccupied or own lot " + usable).ToString();
+        }
+
+        // n: seats, pairs, refused. refusedOnly: list only the refused pairs. cases: refused seats are added (once each).
+        static void DsOpenScan(Lot lot, Sim sel, System.Text.StringBuilder b, int[] n, bool refusedOnly, List<GameObject> cases)
+        {
+            DsListSeats(lot);
             foreach (GameObject o in sDsSeats)
             {
-                seats++;
+                n[0]++;
                 Vector3 p = o.Position;
                 foreach (CommonDoor d in lot.GetObjects<CommonDoor>())
                 {
                     if (d == null || !d.InWorld) continue;
                     float dy = d.Position.y - p.y, byPos = BuFlat(d.Position, p), byOpen = DsOpeningDist(d, p);
                     if (DoorSeatCore.DoorNear(byPos, dy, kDsReach) || !DoorSeatCore.DoorNear(byOpen, dy, kDsReach)) continue;
-                    hits++;
+                    n[1]++;
                     int which = o is ChairBarStool ? 2 : o is ChairDining ? (((ChairDining)o).IsParentedToSurface() ? 0 : 1) : -1;
                     bool ea = which < 0 || DsTest(o, which, sel, which == 1);
-                    if (!ea) refused++;
-                    b.Append(" | " + o.GetType().Name + " 0x" + o.ObjectId.Value.ToString("X") + " door " + d.GetType().Name + " Position " + byPos.ToString("0.00")
+                    if (!ea) { n[2]++; if (cases != null && !cases.Contains(o)) cases.Add(o); }
+                    if (refusedOnly && ea) continue;
+                    b.Append(" | " + (refusedOnly ? lot.Name + " " : "") + o.GetType().Name + " 0x" + o.ObjectId.Value.ToString("X") + " door " + d.GetType().Name + " Position " + byPos.ToString("0.00")
                         + " m, opening " + byOpen.ToString("0.00") + " m" + (which >= 0 ? ", " + kDsTestNames[which] + " test " + (ea ? "ok" : "REFUSED") : ""));
                 }
             }
-            return b.Append(" | seats " + seats + ", seat-door pairs found by the opening only " + hits + " (seat test refused " + refused + ")").ToString();
+        }
+
+        static bool DsOpenUsable(GameObject seat, Sim sel)
+        {
+            Lot lot = seat != null ? seat.LotCurrent : null;
+            return lot != null && (lot.Household == null || lot.Household == sel.Household);
+        }
+
+        static GameObject sDsOpenSeat;
+
+        // open go: the selected Sim to a good location near the first usable refused seat (test setup only).
+        static string DsOpenGo()
+        {
+            Sim sel = PlumbBob.SelectedActor;
+            sDsOpenSeat = null;
+            if (sel == null) return "doorseat open go: no selected Sim";
+            GameObject seat = sDsOpenCases.Find(delegate(GameObject o) { return o.InWorld && DsOpenUsable(o, sel); });
+            if (seat == null) return "doorseat open go: NO CASE (" + sDsOpenCases.Count + " refused seats, none on an unoccupied or own lot)";
+            Vector3 pos = seat.Position, fwd = seat.ForwardVector;
+            if (!GlobalFunctions.FindGoodLocationNearby(sel, ref pos, ref fwd)) return "doorseat open go: NO SPOT near " + seat.GetType().Name;
+            sel.InteractionQueue.CancelAllInteractions();
+            sel.SetPosition(pos);
+            sel.SetForward(fwd);
+            sDsOpenSeat = seat;
+            return "doorseat open go: " + sel.FullName + " to " + seat.LotCurrent.Name + " " + BuFlat(pos, seat.Position).ToString("0.00")
+                + " m from " + seat.GetType().Name + " 0x" + seat.ObjectId.Value.ToString("X");
+        }
+
+        // open sit: the seat open go chose, ordered (sit 0 on a one-seat list).
+        static string DsOpenSit()
+        {
+            if (sDsOpenSeat == null || !sDsOpenSeat.InWorld) return "doorseat open sit: NO CASE (open go found no seat)";
+            sDsSeats.Clear();
+            sDsSeats.Add(sDsOpenSeat);
+            return DsSit("0");
         }
 
         static CommonDoor DsNearestDoor(Vector3 p, Lot lot, out float dist)

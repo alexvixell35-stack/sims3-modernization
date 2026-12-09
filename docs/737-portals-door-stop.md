@@ -72,6 +72,28 @@ the selected Sim's lot, the seat/door pairs found only by the opening, with the 
 refused chair depended on it, and the fix's counters show "found 2, allowed 0". Proof status: **built, runs clean in
 game, effect not shown** (it needs a refused chair at the far end of a wide door).
 
+**s2540-s2546 (12-09, real refused seats in three worlds).** `DoorSeatCheck open world` (new, read-only) runs the game's
+seat test for every seat with a door found only by its opening, on every lot. `open go` and `open sit` then order the
+selected Sim onto the first refused seat on an unoccupied lot or the Sim's own lot (the Landgraabs for Sunset Valley). Arms
+were ABBA, with doorseat and doorseathh on in both.
+- Refused pairs: Sunset Valley 1 of 168 (Landgraab Estate, a dining chair 3.68 m from a `DoorFrenchTwoTile` Position and
+  2.97 m from its opening). Twinbrook 2 of 149 (bar stools). Bridgeport 2 of 150 (a bar stool and a dining chair).
+- Ordered seats: Landgraab chair (s2542 off, s2546 x4), Twinbrook Fire Department stool (s2543 x4), Bridgeport Prosper Room
+  stool (s2544 x2).
+  - Off: `scoot refused (no door near)`, would +1.
+  - On: the door was added (`found by their opening only` +1), but the retest with that door allowed was still refused
+    (`a door allowed still refused`, allowed by such a door 0).
+- So the door is not what refuses these seats. **Not proven: no real seat depends on the fix.** Errors 0.
+- Lead: in every firing of both arms, seatreach's fallback answered `allowed, the chair clips`, yet the ordered Sim was
+  NOT SEATED 45-60 s later (16 of 16). That is seatreach's side, not doorseatopen.
+
+**frontroomonce, more worlds (s2540, s2543, s2544).** Lots whose picked door changes:
+- Sunset Valley: 0 of 51. It walks 1 room twice, and 1 score differs.
+- Twinbrook: 0 of 59.
+- Bridgeport: 0 of 67.
+- With Isla Paradiso (0 of 66), no lot in four worlds changes its pick. The live method matched in every room in both arms.
+  **Bug verified, no effect in the shipped worlds: not proven.**
+
 Sibling rule `tools/static/door-position-near.semgrep.yml` (door Position distance inside a door loop) found, outside
 DoorSeat, only these:
 - EA's `SimRoutingComponent` route-fail door pick, the locked door nearest the Sim. It only chooses which door the
