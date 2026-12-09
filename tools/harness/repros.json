@@ -190000,6 +190000,17 @@
         "max": 4000
       },
       {
+        "cmd": "weather",
+        "args": {
+          "set": "clear",
+          "hours": 12
+        },
+        "waitS": 2,
+        "optional": true,
+        "max": 2000,
+        "note": "sunny for 12 h before each fire: the room has no roof, and rain puts fires out (s2641: all 4 room fires gone 20 s after the start, burned_out_or_other 4)"
+      },
+      {
         "cmd": "start_room_fire",
         "args": {
           "max": 34,
@@ -190057,6 +190068,16 @@
           "status": true
         },
         "waitS": 1
+      },
+      {
+        "cmd": "weather",
+        "args": {
+          "get": true
+        },
+        "waitS": 1,
+        "optional": true,
+        "max": 2000,
+        "note": "diagnostic: the weather at the fire status"
       },
       {
         "cmd": "reflect_call",
@@ -190111,6 +190132,17 @@
         "max": 4000
       },
       {
+        "cmd": "weather",
+        "args": {
+          "set": "clear",
+          "hours": 12
+        },
+        "waitS": 2,
+        "optional": true,
+        "max": 2000,
+        "note": "sunny for 12 h before each fire: the room has no roof, and rain puts fires out (s2641: all 4 room fires gone 20 s after the start, burned_out_or_other 4)"
+      },
+      {
         "cmd": "start_room_fire",
         "args": {
           "max": 34,
@@ -190168,6 +190200,16 @@
           "status": true
         },
         "waitS": 1
+      },
+      {
+        "cmd": "weather",
+        "args": {
+          "get": true
+        },
+        "waitS": 1,
+        "optional": true,
+        "max": 2000,
+        "note": "diagnostic: the weather at the fire status"
       },
       {
         "cmd": "reflect_call",
@@ -190222,6 +190264,17 @@
         "max": 4000
       },
       {
+        "cmd": "weather",
+        "args": {
+          "set": "clear",
+          "hours": 12
+        },
+        "waitS": 2,
+        "optional": true,
+        "max": 2000,
+        "note": "sunny for 12 h before each fire: the room has no roof, and rain puts fires out (s2641: all 4 room fires gone 20 s after the start, burned_out_or_other 4)"
+      },
+      {
         "cmd": "start_room_fire",
         "args": {
           "max": 34,
@@ -190279,6 +190332,16 @@
           "status": true
         },
         "waitS": 1
+      },
+      {
+        "cmd": "weather",
+        "args": {
+          "get": true
+        },
+        "waitS": 1,
+        "optional": true,
+        "max": 2000,
+        "note": "diagnostic: the weather at the fire status"
       },
       {
         "cmd": "reflect_call",
