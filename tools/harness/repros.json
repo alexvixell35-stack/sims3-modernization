@@ -187295,6 +187295,124 @@
     ]
   },
   {
+    "id": "basement-greet",
+    "bug": "EA's Sim.RoomChanged greets a visitor who walks inside a residential lot only when Level >= 0 (docs/748): one who comes in on a basement level stays ungreeted",
+    "fix": "ts3fixes BasementSweep.cs (from AptLeave's AlRoomHook), basementgreet / basementgreethh (default off); counters 8200-8204",
+    "save": "any",
+    "world": "IslaParadiso.world",
+    "note": "Needs a ts3agent with stair_force (post/staircombo-1205) for the basement dig under the Collins house (Colonial Casa), as basement-sweep. BasementSweepCheck greet sets basementgreet itself, ungreets an NPC, puts it in a ground-floor room (control) then a basement room, reads IsGreetedOnLot, restores.",
+    "expect": "greet off: ground GREETED, basement NOTGREETED; greet on: ground GREETED, basement GREETED",
+    "steps": [
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2
+      },
+      {
+        "cmd": "setup_sims",
+        "args": {
+          "sims": [
+            "Rosemarie Collins",
+            "Omar Collins",
+            "Cristobel Collins",
+            "Christopher Collins"
+          ],
+          "x": 930,
+          "y": 61,
+          "z": 1202,
+          "teleport": true,
+          "autonomy": false
+        },
+        "max": 400,
+        "waitS": 10
+      },
+      {
+        "cmd": "stair_force",
+        "args": {
+          "op": "find",
+          "near": [
+            929.4,
+            61,
+            1201.5
+          ]
+        },
+        "max": 600
+      },
+      {
+        "cmd": "stair_force",
+        "args": {
+          "op": "dig",
+          "margin": 3
+        },
+        "waitS": 60
+      },
+      {
+        "cmd": "stair_force",
+        "args": {
+          "op": "result"
+        },
+        "optional": true,
+        "max": 2500
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "basementgreet": false
+        },
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BasementSweepCheck",
+          "args": [
+            "greet off"
+          ]
+        },
+        "waitS": 10
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BasementSweepCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "max": 2500
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "basementgreet": true
+        },
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BasementSweepCheck",
+          "args": [
+            "greet on"
+          ]
+        },
+        "waitS": 10
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BasementSweepCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "max": 2500
+      }
+    ]
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",

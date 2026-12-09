@@ -957,6 +957,8 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
     <kMiniRelSet value="True" />
     <kRandPosBasement value="False" />
     <kSprinklerSnowShelter value="False" />
+    <kBasementGreet value="False" />
+    <kBasementGreetHh value="False" />
     <kNearestLotLazy value="True" />
     <kNearestLotLazyShadow value="False" />
     <kStuckTaskFlag value="True" />
