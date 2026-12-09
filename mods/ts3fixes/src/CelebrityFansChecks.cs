@@ -22,6 +22,14 @@ namespace Ts3Fixes
     public static partial class Fixes
     {
         static readonly MethodInfo sCfOnEntered = typeof(Celebrity).GetMethod("OnEntered", kInstAll);
+        static readonly Type sCfAskInd = typeof(Sim.AskForAutograph).GetNestedType("DefinitionIndividual", BindingFlags.NonPublic);
+        static readonly MethodInfo sCfAskTest = sCfAskInd != null ? sCfAskInd.GetMethod("Test", kInstAll, null,
+            new Type[] { typeof(Sim), typeof(Sim), typeof(bool), typeof(GreyedOutTooltipCallback).MakeByRefType() }, null) : null;
+
+        // Mono refuses MethodInfo.Invoke of a swapped instance method (TargetException, see Batch593Logic HeJournal): the
+        // checks call through bound delegates, which run the swapped body (our hook, then EA's).
+        delegate void CfEnteredFn(Sim actor, ReactionBroadcaster broadcaster);
+        delegate bool CfAskTestFn(Sim a, Sim target, bool isAutonomous, ref GreyedOutTooltipCallback cb);
 
         public static object CelebrityFansCheck(string what)
         {
@@ -62,7 +70,7 @@ namespace Ts3Fixes
                 if (!waiting.Contains(fan)) { waiting.Add(fan); added = true; }
                 int[] n = PatchCounters();
                 int before = n[8280];
-                sCfOnEntered.Invoke(c, new object[] { fan, null });
+                ((CfEnteredFn)Bind(typeof(CfEnteredFn), c, sCfOnEntered))(fan, null);
                 int cleared = n[8280] - before;
                 bool kept = waiting.Contains(fan);
                 string verdict = cleared == 1 ? "FIXED" : (kept && cleared == 0 ? "BROKEN" : "UNCLEAR");
@@ -102,15 +110,19 @@ namespace Ts3Fixes
                 else if (!signs && fan == null) fan = s;
             }
             if (star == null || fan == null) return "autographfan check: " + how + (star == null ? "no NPC of this world can sign an individual autograph" : "no NPC fan") + ", verdict: VOID";
+            if (sCfAskTest == null) return "autographfan check: DefinitionIndividual.Test not found, verdict: VOID";
+            // The queue's full test (tuning availability first, then the definition's test) is reported; the verdict reads the
+            // definition's own test, the one EA got wrong.
             InteractionObjectPair iop = new InteractionObjectPair(Sim.AskForAutograph.SingletonIndividual, star);
             InteractionInstanceParameters p = new InteractionInstanceParameters(iop, fan, new InteractionPriority(InteractionPriorityLevel.NonCriticalNPCBehavior), true, true);
             GreyedOutTooltipCallback cb = null;
             int[] n = PatchCounters();
             int before = n[8284];
-            InteractionTestResult r = iop.InteractionDefinition.Test(ref p, ref cb);
-            bool pass = r == InteractionTestResult.Pass;
+            InteractionTestResult full = iop.InteractionDefinition.Test(ref p, ref cb);
+            cb = null;
+            bool pass = ((CfAskTestFn)Bind(typeof(CfAskTestFn), Sim.AskForAutograph.SingletonIndividual, sCfAskTest))(fan, star, true, ref cb);
             return "autographfan check (switch " + (ShortcutOn("autographfan") ? "on" : "off") + "): " + how + fan.FullName + " asks " + star.FullName
-                + ", test " + r + ", 8284+" + (n[8284] - before) + ", verdict: " + (pass ? "FIXED" : "BROKEN");
+                + ", queue test " + full + ", definition test " + pass + ", 8284+" + (n[8284] - before) + ", verdict: " + (pass ? "FIXED" : "BROKEN");
         }
     }
 }
