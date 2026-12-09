@@ -458,6 +458,8 @@ namespace Ts3Fixes
         [Tunable] public static bool kFglSocialMidHh = false; // fglsocialmidhh: household, selected and unknown Sims too
         [Tunable] public static bool kFglRopFloor = true; // ON in the v0.3.4 RC (fixed-by-us contributor fix, Rodney 2026-12-10); fglropfloor (docs/931): outdoor-only PlaceObjectOnLot with no floors given starts on floor 0 (NPC tasks, not the active lot)
         [Tunable] public static bool kFglRopFloorHh = false; // fglropfloorhh: household Sims and the active household's lot too
+        [Tunable] public static bool kCarpoolSkipMemo = false; // carpoolskipmemo (SearchStallMemos.cs): the carpool skip check once per Run and per lot pair, EA's answer (exact memo, all Sims)
+        [Tunable] public static bool kMarkerLotMemo = false; // markerlotmemo (SearchStallMemos.cs): DoesLotHaveUnchartedIslandMarker per lot while the marker set is the same, EA's answer (exact memo; install at load)
         [Tunable] public static bool kFglnAdjRoomHh = false; // fglnadjroomhh: household, selected and unknown Sims too
         [Tunable] public static bool kFglnNearSpot = false;  // fglnnearspot (docs/675, relaxed rule): the nearest valid spot of the lot wins unless an indoor one lies within kFglnNearSpotMargin metres further out (EA: any indoor spot first); NPC Sims only; includes the one scan
         [Tunable] public static float kFglnNearSpotMargin = 4f;  // fglnnearspot: metres an indoor spot may be further out than the nearest spot and still win

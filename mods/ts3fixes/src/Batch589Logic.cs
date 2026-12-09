@@ -420,11 +420,12 @@ namespace Ts3Fixes
                 honk();
                 List<Sim> list = data.RiderDelegate(lot, lot2, false);
                 List<Sim> skipped = null;
+                int skipOnce = 0;  // carpoolskipmemo (SearchStallMemos.cs): EA's check does not read the rider, one call per Run
                 foreach (Sim rider in riders)
                 {
                     bool onLot = rider.LotCurrent == lot;
                     bool skips = RidingPosture.SimIsRidingHorseAndCanGallop(rider) && lot == rider.LotHome && onLot;
-                    if (!skips && onLot) skips = skip(rider, lot, lot2);
+                    if (!skips && onLot) skips = CpmSkip(skip, rider, lot, lot2, ref skipOnce);
                     if (!rider.HasBeenDestroyed && !list.Contains(rider) && !skips) list.Add(rider);
                     // EA handled a skipping rider only when RiderDelegate had listed it; one it had not was neither sent nor
                     // skipped, and the GetIn loop below pushed a GetIn its definition (built from list) refuses: no ride at all

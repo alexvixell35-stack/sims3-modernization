@@ -1563,3 +1563,4 @@ MailRouteHook.MailHook,Lot,RouteToMailbox,RworldLeads.cs,MailOrig,yes,Lot::Route
 IslandMemoHook.HasHook,UnchartedIslandMarker,DoesLotHaveUnchartedIslandMarker,RworldLeads.cs,HasOrig,no,no path to a yield in 1 overload(s),RworldLeads,keep
 IslandMarkerHook.StartHook,UnchartedIslandMarker,OnStartup,RworldLeads.cs,StartOrig,yes,UnchartedIslandMarker::OnStartup > UnchartedIslandMarker::RefreshModelVisibility > .. 11 .. > SACS::SACS_AcquireDriverImpl,RworldLeads,"keep, stub remap (SavedStacks.cs)"
 IslandMarkerHook.DestroyHook,UnchartedIslandMarker,Destroy,RworldLeads.cs,DestroyOrig,yes,UnchartedIslandMarker::Destroy > GameObject::Destroy > .. 3 .. > StateMachineClient::RequestState,RworldLeads,"keep, stub remap (SavedStacks.cs)"
+MlmHook.HasHook,UnchartedIslandMarker,DoesLotHaveUnchartedIslandMarker,SearchStallMemos.cs,HasOrig,no,no path to a yield (one native count),SearchStallMemos,keep

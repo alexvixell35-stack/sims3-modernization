@@ -358,3 +358,5 @@
 #   landmemo landmemoverify vehpick vehpickhh
 # post/rworld-1204 docs/984 §6 leads: built, default off, not yet run in game; islandmemoverify is a diagnostic:
 #   limoleak mailroute mailroutehh lockvisit lockvisithh islandmemo islandmemoverify
+# search stalls (post/searchstalls-1209, log leads 1209b #8 / #10), default off: exact memos built from code, not yet run in game; need an IP A/B (Windows PC rewind or full loads):
+#   carpoolskipmemo markerlotmemo
