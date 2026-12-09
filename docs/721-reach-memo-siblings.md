@@ -96,6 +96,19 @@ keeps only its listed result types (planner aborts, Sim-blocked spots and the ge
     (50 vs 16 calls), and the on phases still planned after each fire-set change. Fires burn out (4 -> 1-3), and each
     change makes the lot's fire answers stale (9 dropped). On the first on phase the Sims also retried about five
     times as often (242 attempts against 50), because a memo answer comes back at once.
-  - **reachmemofire(hh): NOT PROVEN** (memo hits shown; no clear plan or ms reduction against off in s2605). Leads: a
-    longer phase or several cycles to tame the off variance; a stamp that ignores fires burning out in another room
-    (only the fire's own room's fire set).
+  - Stamp change after s2605: a place answer (no destination, all points obstructed: the ring inside the fire's own
+    room) is dropped only when a fire of that same room starts or ends. A path answer (no path, locked portal) is still
+    dropped when any fire of the lot changes, because a fire elsewhere may stand in a corridor. Both are dropped on the
+    portal-cache version (build / buy, locks, room restrictions) and when the fire moves or is gone.
+  - s2606 (one load, same setup, phases off/on x3, gate CASE in every phase, probe `FailedBecauseNoDestinationSpecified`):
+
+    | cycle | off calls / ms | on calls / ms | on memo hits | outdoor fire put out | errors |
+    |---|---|---|---|---|---|
+    | 1 | 16 / 1,689 | 17 / 1,487 | 3 | yes / yes | 0 |
+    | 2 | 109 / 9,331 | 13 / 1,440 | 12 | yes / yes | 0 |
+    | 3 | 80 / 5,971 | 39 / 2,547 | 136 | yes / yes | 0 |
+    | **median** | **80 / 5,971** | **17 / 1,487** | | | |
+
+    Medians: EA plan calls -79 %, planner ms -75 %. Every reachable fire was put out, and errors were 0 in every phase.
+  - **reachmemofirehh: PROVEN in game** (s2606). reachmemofire (NPCs) runs the same hook behind the other switch and was not
+    exercised by this repro (household Sims only).
