@@ -165915,7 +165915,8 @@
           ]
         },
         "waitS": 2,
-        "note": "off: EA's path"
+        "note": "off: EA's path",
+        "max": 20000
       },
       {
         "cmd": "reflect_call",
@@ -165924,7 +165925,8 @@
           "args": [
             "result"
           ]
-        }
+        },
+        "max": 20000
       },
       {
         "cmd": "patches",
@@ -165944,7 +165946,8 @@
           ]
         },
         "waitS": 2,
-        "note": "on: the fix"
+        "note": "on: the fix",
+        "max": 20000
       },
       {
         "cmd": "reflect_call",
@@ -165953,7 +165956,8 @@
           "args": [
             "result"
           ]
-        }
+        },
+        "max": 20000
       },
       {
         "cmd": "patches",
@@ -187139,7 +187143,8 @@
           "args": [
             "result"
           ]
-        }
+        },
+        "max": 2500
       },
       {
         "cmd": "reflect_call",
@@ -187158,7 +187163,8 @@
           "args": [
             "result"
           ]
-        }
+        },
+        "max": 2500
       },
       {
         "cmd": "patches",
@@ -187184,7 +187190,8 @@
           "args": [
             "result"
           ]
-        }
+        },
+        "max": 2500
       },
       {
         "cmd": "reflect_call",
@@ -187203,7 +187210,8 @@
           "args": [
             "result"
           ]
-        }
+        },
+        "max": 2500
       }
     ]
   },
