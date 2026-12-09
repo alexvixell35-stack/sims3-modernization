@@ -280,6 +280,18 @@ this section's `lock privacy (... begun in room N)` tail. A strand is a plan tha
   repeating the same wait every few minutes (same Sim, same goal, 3 or more `gave up` lines in a run would be a retry
   loop to look at).
 
+## 7a. Privacy locks on the way (`standwaitlockway` / `standwaitlockwayhh`, 2026-12-09, `post/portallocked-1209`, default off)
+
+**Log lead (12-07 Isla Paradiso soaks, Collins household).** Household Sims upstairs stood out the whole 20 sim-minute stand-and-wait on `FailedBecauseDestinationPortalLocked` (0633: 145 lines; standwait `end timeout ... lock other: 13 locked cycles, 0 privacy`), while routecause said `locked doors 0`.
+
+**Which portal and why [verified in game, s2690/s2691, same save and steps].** `routecauselog` now also writes a `routecause portal:` line at each locked answer of `LotManager.PortalLockedCallback` (hook already in place: `DoorShareCbHook`), naming the portal and re-running each lot handler alone (`RouteCausePortal.cs`). On the Collins lot every household lock was a `DoorSingleCountry` with lock `Anybody`, door rule `None`, `Sim.OnPortalPathPlan=open`, and a `PrivacySituation.OnPortalPathPlan` (toilet, shower, bath) of a Sim inside that room `=LOCKED`: rooms 15 and 6 upstairs, 13 downstairs (bathrooms). So the lock is EA's privacy rule for an occupied bathroom, as designed. Not ours: ts3native DoorShare / DoorMemo rows only ever carry "unlocked", and all these asks were live. "locked doors 0" is because `LockedDoorsDuringPlan` is filled only by `Sim.OnPortalPathPlan` for a Door it refuses (and cleared by `AboutToPlanCallback` after an async job, docs/185 §5). The engine reports the whole plan as `DestinationPortalLocked` when the only way runs through such a room.
+
+**Gap in §7.** `standwaitlocked` (ON by default) ends a privacy-locked wait after 2 cycles, but only when a privacy situation sits in the destination room or the target Sim's room. Here the private room is on the way (a pass-through bathroom, e.g. 9>15, 4>6, 10>6), so the wait is classed `other` and runs to EA's timeout, while the same route planned from a standstill fails at once.
+
+**Fix.** At each locked answer the handlers' classification is kept per Sim (one plan = answers closer than 500 ms). When a blocked cycle's replan failed `DestinationPortalLocked`, §7's rule found nothing, the Sim is not inside the destination room, and the record of that replan (at most 1 s old) holds privacy locks only (no door rule, no engine initial lock, no other handler, no unknown source), `standwaitlockway` treats the cycle as privacy-locked, and §7's own give-up applies (the game's end of a wait that ran out; no teleport, no lock opened). A player-set door lock in the same plan keeps EA's wait; a player's own order is never privacy-locked by EA's rule. Household and selected Sims need `standwaitlockwayhh` as well (with `standwaitlockedhh`). Off: the standwait line says `..., standwaitlockway off` when the rule would have applied (needs `routecauselog` on to keep records).
+
+**Checks.** `StandWaitLockedCheck run` adds controls for the record rule (privacy-only plan counts; old record, door/other lock in the same plan, unknown source kept; next plan starts a new record). Run plan: Collins IP soak (s2526 steps), on arm s2692; must: `lock privacy (... on the way, room N): ... fix on: gave up cycle`.
+
 ## 8. Sims share stairs, doors and ladders and walk through each other (`sharelanes`, `laddershare`, `simpass`, `angleentry`; 2026-11-21, `feat/sharelanes-1121`, built, default off; storms s444-s495, see §8.7)
 
 A player's wish: Sims may use the same stairs and doors at the same time in both directions and enter stairs and

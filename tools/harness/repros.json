@@ -165405,6 +165405,101 @@
     ]
   },
   {
+    "id": "standwaitlockway-check",
+    "bug": "A household Sim on its way through a room that goes private (an occupied pass-through bathroom) and then meets an obstacle stands for EA's whole 20 sim-min obstacle stand-and-wait: each replan fails DestinationPortalLocked from PrivacySituation.OnPortalPathPlan of a room on the way, which standwaitlocked (destination / target room only) classes as 'other' (Collins, Isla Paradiso, s2526/s2690/s2691; docs/686 §7a)",
+    "fix": "ts3fixes StandWaitLocked.cs + RouteCausePortal.cs: standwaitlockway (+ standwaitlockwayhh for household and selected Sims), default off, docs/686 §7a",
+    "save": "any world (pure check)",
+    "note": "UNVERIFIED (2026-12-09, offline controls only; in-game ON soak s2692 queued). StandWaitLockedCheck 'run' now also checks the per-plan lock record rule. Natural case: IP save (any), Collins household, s2526 soak steps with standwaitlog + routecauselog.",
+    "expect": "off arm: 'standwaitlockway (switch off' and 'controls ok=True'. on arm: 'standwaitlockway (switch on, household on' and 'controls ok=True'. The verdict word is standwaitlocked's (ON in both arms).",
+    "steps": [
+      {
+        "cmd": "patches",
+        "args": {
+          "standwaitlocked": true,
+          "standwaitlockedhh": true,
+          "standwaitlockway": false,
+          "standwaitlockwayhh": false
+        },
+        "note": "off first",
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.StandWaitLockedCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "note": "off: EA's path",
+        "waitS": 2
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.StandWaitLockedCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "note": "off: counters",
+        "waitS": 2
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "standwaitlocked": true,
+          "standwaitlockedhh": true,
+          "standwaitlockway": true,
+          "standwaitlockwayhh": true
+        },
+        "note": "on",
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.StandWaitLockedCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "note": "on: the fix",
+        "waitS": 2
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.StandWaitLockedCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "note": "on: counters",
+        "waitS": 2
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "standwaitlocked": true,
+          "standwaitlockedhh": true,
+          "standwaitlockway": false,
+          "standwaitlockwayhh": false
+        },
+        "note": "back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "standwaitlockway": false,
+          "standwaitlockwayhh": false
+        }
+      }
+    ]
+  },
+  {
     "id": "cas-skin-probe",
     "bug": "In CAS the body skin (neck, shoulders, back) sometimes shows lighter and greyer than the face, seen in swimwear and in the mirror; a hair change or leaving CAS clears it (docs/658 §3)",
     "fix": "diagnostic first: cas_skin_probe (read only) at each tab. Candidate fix castintreset (CasTintReset.cs, UNCONFIRMED, default off) and casdefaultskin (CasDefaultSkin.cs, default off, logs the picked ramp)",
