@@ -22,8 +22,8 @@ player and test logs only as support. Built from code, offline self-check; **not
 |---|------|---------|--------------------|----------|------|
 | 1 | `Windows.SpreadWindowFire` -> `TestCanBeSetOnFire` -> `PlanRouteToExtinguish` | 5-min alarm per burning window | none | measured 2,794 plans, 3.6 s in one fire (docs/714) | `windowreachmemo(hh)`, now on the shared memo |
 | 2 | `ExtinguishBase.RemoveFire` -> `Fire.PlanRouteToExtinguish` | every pass of every extinguish run (household, firefighter, pushed again by the situation) | none: `Fire.StartExtinguishAlarm` is empty | 2-3 plans per unreachable fire per pass; 5-30 fires in a house fire: tens to hundreds of plans, ~0.1-0.5 s per fire event | `reachmemofire(hh)` |
-| 3 | `ServingContainer_CleanUp.GetBestObjectToWashDishes` -> `CheckInUseAndRoutable` -> `Sink.CanRouteToSink` / `Dishwasher.CanRouteToDishwasher` | every dish clean-up (room, then whole lot) | none | 2-6 slot plans per clean-up; a geometry-blocked sink is rare, locked rooms are `reachcache`'s (docs/688) | lead |
-| 4 | `SocialTest.TestHorseWooHoo` -> `GetClosestAvailableBoxStallForWooHoo` | social / autonomy test of a horse pair | none | one radial plan per box stall per test; Pets with horses only | lead |
+| 3 | `ServingContainer_CleanUp.GetBestObjectToWashDishes` -> `CheckInUseAndRoutable` -> `Sink.CanRouteToSink` / `Dishwasher.CanRouteToDishwasher` | every dish clean-up (room, then whole lot) | none | 2-6 slot plans per clean-up; a geometry-blocked sink is rare, locked rooms are `reachcache`'s (docs/688) | `reachmemodish(hh)` (§6) |
+| 4 | `SocialTest.TestHorseWooHoo` -> `GetClosestAvailableBoxStallForWooHoo` | social / autonomy test of a horse pair | none | one radial plan per free box stall per test, but the social is not autonomous (§5): pie menu only | not the shape (§5) |
 | 5 | `GhostHunter.VerifyConsistency` -> `IsObjectInValidLocation` | 10-min alarm during the job | self-heals (moves the spirit) | a few plans per 10 min | no |
 | - | `Lot.GetRoutableIndoorPositions` (party guests, firefighter small fires) | once per party / emergency | none, but one-shot | a closed room plans every object x fire position | `indoorcap` (CandidateLoops.cs #5) already caps it |
 | - | `LotManager.RunStuckCheck`, `CarNpcWithNoDriver`, `PrivateEye` snoop | alarm / loop | random points | not memo-able (no fixed target) | no |
@@ -112,3 +112,51 @@ keeps only its listed result types (planner aborts, Sim-blocked spots and the ge
     Medians: EA plan calls -79 %, planner ms -75 %. Every reachable fire was put out, and errors were 0 in every phase.
   - **reachmemofirehh: PROVEN in game** (s2606). reachmemofire (NPCs) runs the same hook behind the other switch and was not
     exercised by this repro (household Sims only).
+
+## 5. Leads 3 and 4 checked (2026-12-09, decompiled)
+
+- **Lead 3, dish clean-up sink pick: the shape holds.** `ServingContainer_CleanUp.Run` ends every dish trip with
+  `GetBestObjectToWashDishes`: `GlobalFunctions.GetClosestObject` over `Lot.GetObjects<Sink>()`, then `<Dishwasher>`,
+  then `<FutureFoodSynthesizer>`, first for the Sim's room, then (nothing found) for the whole lot. Its validity test
+  `CheckInUseAndRoutable` runs for every candidate before the distance compare, and calls `Sink.CanRouteToSink` (one
+  `PlanToSlot` to `RoutingSlot_0`, `RoutingSlot_1` for children; `SinkCounter` overrides it with the counter's surface slot
+  plan) and `Dishwasher.CanRouteToDishwasher` (one `PlanToSlot`). Plans per pass: every sink and dishwasher in the Sim's
+  room, plus every one on the lot when none in the room is reachable (room ones twice). The clean-up's Test only counts
+  sinks / dishwashers on the lot (`CheckSink`: not broken, not charred), never reach, so with no reachable one the Sim
+  plays the route failure, puts the dishes down dirty (`Food.PutHeldObjectDownOnCounterTableOrFloor`), and the next
+  clean-up (autonomy, the player, the next meal) plans them all again. sinkfree (`SinkFree.cs`, on by default) calls
+  `CanRouteToSink` once more per kitchen sink in its own pick. `BarTray.CleanUp`'s sink pick has no route test.
+- **Lead 4, horse box stall scan: not the shape, skipped.** The only stall scan that plans is
+  `SocialTest.GetClosestAvailableBoxStallForWooHoo` (one `PlanToPointRadialRange` per free stall, routed by the target
+  horse). It is the ProcTest of the `HorseWooHoo` social ("Try for Foal"), whose social data says `auto="False"
+  udo="True"`: not autonomous, so it runs only when the player opens a horse's pie menu (and once in `OnHorseWooHoo`),
+  not every autonomy pass. The horse sleep pick (`Sim.AutonomousPutHorseIntoBoxStall.GetBoxStallForHorse`) and `AddHorse` scan stalls
+  with no plan; `BoxStall`'s own route loops plan one stall (a 5-try loop with push-aside, a 3-try wander), not a scan.
+
+## 6. `reachmemodish` / `reachmemodishhh` (`ReachMemoDish.cs`)
+
+- Tunings `kReachMemoDish`, `kReachMemoDishHh` (default off), `kReachMemoMinutes` (30, shared). `reachmemodish` covers
+  NPCs; `reachmemodishhh` household and selected Sims and works only with `reachmemodish` on
+  (`ReachMemoCore.DecideGated`). Hooks installed only when `reachmemodish` is on at load: `Sink.CanRouteToSink`,
+  `SinkCounter.CanRouteToSink`, `Dishwasher.CanRouteToDishwasher` (all three probes, so EA's pick and sinkfree's both use it).
+- Key (probe kind, sink or dishwasher, Sim, Sim's room and level). Kept: no destination, no path, locked portal
+  (`kMaskDish`). Not kept: all points obstructed (a dish, toy or laundry dropped in live mode in front of the sink moves no
+  portal-cache version, so that answer could outlive its blocker), Sim-blocked spots, aborts, the generic failure.
+- Dropped: lot portal-cache version change (build / buy exit, a door placed or moved, a door lock or room restriction
+  changed), the object moved or gone (a new one has a new id), another room or level of the Sim (another key), 30 sim-min.
+- A hit returns false (EA's own answer when the probe's plan fails) without planning; the trip itself
+  (`Sink.WashDishes`, `UseDishwasher` routes) is untouched; nothing is moved or redirected. A player's order runs as EA's:
+  the probe answer is the one EA's plan gave within the last 30 sim-min with nothing on the lot changed.
+- The result type comes from the plan funnel: the probe registers its Sim, and `RouteBackoffHook.PlanHook` reports the
+  final result of that Sim's plan (`RmdNote`); an answer is kept only when the probe made exactly one plan (a plan can
+  yield, so probes are per Sim).
+- Counters 8240-8247: skipped NPC, skipped household, would skip (switch off), remembered, errors, EA probes planned, EA
+  ms, failed probes not kept; stale entries in 8237 with the other sites.
+- Known effect to watch (as s2605 for fires): a failure that comes back at once can make the Sim retry sooner; the dish
+  is put down dirty as before.
+- Forced repro `reachmemo-dish` (package `--on kReachMemoDish`): a closed doorless 2x2 room with one pedestal sink, a
+  group meal outdoors, hard gate `ReachMemoDishCheck gatex` (one sink, no dishwasher, Sim outdoors, EA-equal `PlanToSlot`
+  fails), phases off, on, off, on with 5 pushed clean-ups each; plans per pass = EA probes / 5 (expected off 1 per pass,
+  on 1 for the whole phase). sinkfree off in every phase.
+- Proof status: built (Roslyn on Linux against the game DLLs), offline self-check `tools/selftest/reachmemo` 109/109;
+  **not yet run in game**.
