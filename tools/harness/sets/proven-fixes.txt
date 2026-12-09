@@ -183,3 +183,5 @@
 #   fireclip firecliphh
 # sprinkler in a basement (docs/745, built 2026-12-06, proven in game s2431, default off until import): sprinklerbasement off:
 #   sprinklerbasement
+# basement sweep (docs/728), proven in game s2450 2026-12-06, default off until review: randposbasement sprinklersnowshelter off:
+#   randposbasement sprinklersnowshelter

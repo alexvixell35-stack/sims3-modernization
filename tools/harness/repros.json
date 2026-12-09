@@ -187123,6 +187123,178 @@
     ]
   },
   {
+    "id": "basement-sweep",
+    "bug": "EA code that assumes floors are 0 and up (docs/728): Lot.GetRandomPosition with no floor list picks floors 0-4 only, so random inside spots never land in a basement; Sprinkler.TurnOnUpgradedSprinkler skips the auto-water run while snow lies outside even for a sheltered (basement, greenhouse) sprinkler",
+    "fix": "ts3fixes BasementSweep.cs, randposbasement and sprinklersnowshelter (default off); counters 8090-8097",
+    "save": "any",
+    "world": "IslaParadiso.world",
+    "note": "Needs a ts3agent with stair_force (post/staircombo-1205) for the basement dig under the Collins house (Colonial Casa). BasementSweepCheck sets the switch itself: randpos draws 60 points per EA inside call shape and reports levels; snow places an auto-water sprinkler in a basement room and one outdoors, sets deep snow, runs EA's alarm call on both, restores the snow level.",
+    "expect": "randpos off NOBASEMENT, on BASEMENT (no basement point outside a room); snow off basement OFF outdoors OFF, on basement ON outdoors OFF",
+    "steps": [
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2
+      },
+      {
+        "cmd": "setup_sims",
+        "args": {
+          "sims": [
+            "Rosemarie Collins",
+            "Omar Collins",
+            "Cristobel Collins",
+            "Christopher Collins"
+          ],
+          "x": 930,
+          "y": 61,
+          "z": 1202,
+          "teleport": true,
+          "autonomy": false
+        },
+        "max": 400,
+        "waitS": 10
+      },
+      {
+        "cmd": "stair_force",
+        "args": {
+          "op": "find",
+          "near": [
+            929.4,
+            61,
+            1201.5
+          ]
+        },
+        "max": 600
+      },
+      {
+        "cmd": "stair_force",
+        "args": {
+          "op": "dig",
+          "margin": 3
+        },
+        "waitS": 60
+      },
+      {
+        "cmd": "stair_force",
+        "args": {
+          "op": "result"
+        },
+        "optional": true,
+        "max": 2500
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "randposbasement": false
+        },
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BasementSweepCheck",
+          "args": [
+            "randpos off"
+          ]
+        },
+        "waitS": 10
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BasementSweepCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "max": 2500
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "randposbasement": true
+        },
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BasementSweepCheck",
+          "args": [
+            "randpos on"
+          ]
+        },
+        "waitS": 10
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BasementSweepCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "max": 2500
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "sprinklersnowshelter": false
+        },
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BasementSweepCheck",
+          "args": [
+            "snow off"
+          ]
+        },
+        "waitS": 10
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BasementSweepCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "max": 2500
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "sprinklersnowshelter": true
+        },
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BasementSweepCheck",
+          "args": [
+            "snow on"
+          ]
+        },
+        "waitS": 10
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BasementSweepCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "max": 2500
+      }
+    ]
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",
