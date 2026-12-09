@@ -96,6 +96,14 @@ static class WishContentTest
         Check(!WishContentCore.FullMoonThirdParty(true, false, 202586695u), "on, another primitive: EA's flag");
         Check(WishContentCore.FullMoonThirdParty(false, true, 202586695u), "EA's third-party flag kept");
 
+        // wishpetgatehh
+        Check(!WishContentCore.PetGateThrowAway(false, true), "off: EA's gate waits");
+        Check(WishContentCore.PetGateThrowAway(true, true), "on, no pet: thrown away");
+        Check(!WishContentCore.PetGateThrowAway(true, false), "on, EA completes or throws away: EA's answer");
+        Check(WishContentCore.PetGateSweep(false, false) == 0 && WishContentCore.PetGateSweep(false, true) == 0, "off: waiting gates left as EA");
+        Check(WishContentCore.PetGateSweep(true, false) == 1, "on, still no pet: removed");
+        Check(WishContentCore.PetGateSweep(true, true) == 2, "on, the pet is there: completed");
+
         Console.WriteLine("wishcontent selftest: " + (sRun - sFail) + "/" + sRun + " passed");
         return sFail == 0 ? 0 : 1;
     }

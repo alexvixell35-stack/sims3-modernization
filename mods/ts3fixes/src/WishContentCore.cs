@@ -110,5 +110,18 @@ namespace Ts3Fixes
         {
             return eaThirdParty || (on && primitiveId == kFullMoonPrimitive);
         }
+
+        // wishpetgatehh: a pet gate ("Have Pet / Dog / Cat / Horse", no trigger) whose check found no such pet is thrown away
+        // with the switch on (EA's "Have No <pet>" answer for its own miss), so its repeatable parent tests it again later.
+        public static bool PetGateThrowAway(bool on, bool eaWaits)
+        {
+            return on && eaWaits;
+        }
+
+        // A gate already waiting at a sync: 0 left as EA, 1 removed (no pet yet), 2 completed (the pet is there now).
+        public static int PetGateSweep(bool on, bool petThere)
+        {
+            return !on ? 0 : petThere ? 2 : 1;
+        }
     }
 }

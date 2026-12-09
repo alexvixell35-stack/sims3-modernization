@@ -980,6 +980,7 @@ namespace Ts3Fixes
         [Tunable] public static bool kWishFashionAdvice = false; // wishfashionadvice (docs/923 §5): a finished fashion advice sends kGaveFashionAdvice, which the "Give fashion advice" wish waits for (never sent)
         [Tunable] public static bool kWishGolfRange = false; // wishgolfrange (docs/923 §6): "Break a Driving Range Record at $object" completes only at that tee
         [Tunable] public static bool kWishLifetimeLoad = false; // wishlifetimeload (docs/923 §7): a lifetime wish a load dropped (its tree changed) is put back after the load
+        [Tunable] public static bool kWishPetGateHh = false;  // wishpetgatehh (docs/923 §13): a pet gate whose Sim has no such pet is thrown away, so the daily parent tests it again; waiting gates are swept at load. Household rule.
         [Tunable] public static bool kWishFullMoonHh = false;  // wishfullmoonhh (docs/923 §12): "Is Full Moon" listens as a third party, so EA's moonrise reaches it and the full-moon wishes come back. Household rule.
         [Tunable] public static bool kWishPhotoSaleHh = false;  // wishphotosalehh (docs/923 §11): a photo sale sends kSoldObject with its price, so "Make $n simoleans from photos" can complete; household-visible; off
         [Tunable] public static bool kWishNurturingHh = false;  // wishnurturinghh (docs/923 §10): the three wishes of EA's Nurturing trait tree require Nurturing, not Perceptive; household-visible; off

@@ -1,8 +1,8 @@
-# 923. Wish content fixes: twelve EA bugs in single wishes
+# 923. Wish content fixes: thirteen EA bugs in single wishes
 
-Twelve wishes, or groups of wishes, that EA's own code next to them shows were meant to work otherwise. Each fix is its own
+Thirteen wishes, or groups of wishes, that EA's own code next to them shows were meant to work otherwise. Each fix is its own
 `ts3fixes` switch, default off, in `mods/ts3fixes/src/WishContent.cs` (rules in `WishContentCore.cs`, offline self-check
-`tools/selftest/wishcontent`). Counters 5520-5540, 5544-5546 and 5560-5572 (docs/registry.md). The engine-level wish fixes are docs/619 and docs/623;
+`tools/selftest/wishcontent`). Counters 5520-5540, 5544-5546 and 5560-5577 (docs/registry.md). The engine-level wish fixes are docs/619 and docs/623;
 this doc is about the content of single wishes.
 
 Found while porting fixes from a private wish mod (its EA-bug part only); each finding below was read again in the decompiled
@@ -208,6 +208,35 @@ our reading, not yet checked in game. Line numbers are those of an ILSpy export 
   third-party "Become Nighttime" sits under key 0 both ways. It does not send a moonrise (werewolves, fairies and
   zombies listen to it).
 
+## §13 `wishpetgatehh`: the pet gates wait for good when the household has no such pet (5573-5577)
+
+- **[verified]** "Have Pet / Dog / Cat / Horse" (primitives 202586680-202586683) are hidden gates with no trigger event
+  (the loader gives them `kEventNone`) and no feedback function. Their checks (`HaveA<Pet>CheckFunction`) answer
+  `kAutoSatisfy` when the Sim's household has that pet, and `kBecomeActive` when not. EA's matching "Have No <pet>" gates
+  answer `kThrowAway` for their miss. A waiting node with no trigger can never complete; it is hidden, so
+  `RetestVisibleNodes` never tests it again; it has no satisfy time, so it never times out. simler90's core has the same
+  four checks.
+- **[verified]** The gates hang under repeatable parents: "Come home from work" in the Dog Person, Cat Person, Animal
+  Lover and Equestrian trait trees (their pet wishes: "Play Fetch", "Play With Cat Toy Wall Dancer", "Sim Rode $pet"),
+  and "Wakeup after at least 5 hours" in "Sim - Cat Objects" and "Sim - Horse Objects" (six "Have no $category" branches
+  each, leading to "Buy first $category"). They are not repeatable. The first time the parent completes while the
+  household has no such pet, `ScoreChildren` gets `kBecomeActive`; the gate has children, so it is added and waits for
+  good. Each later completion of the parent makes a new copy, and `IsNodeAlreadyActive` throws it away. A household that
+  gets the pet later never gets those wishes. Other gates sit under one-time parents ("Learn $skill" in "Sim - Riding
+  Skill Use", the New Horse / New Foal chains); there a miss ends the branch either way.
+- **[measured]** The wish census (60 min of ultra on Baseline-BP-Spring and on Baseline-IP, every switch off): two "Have
+  Cat" and two "Have Horse" nodes waited through all 21 samples on both saves.
+- **Fix:** with the switch on, a gate's `kBecomeActive` becomes `kThrowAway`, EA's "Have No <pet>" answer for its own
+  miss. `ScoreChildren` removes the listener and does not add the node, so the parent's next completion tests the gate
+  again. `kAutoSatisfy` (the pet is there) is left as EA's. At world load (and at each check run) the gates already
+  waiting are tested again: completed (`SetDebugComplete(kGeneral)`, `SetToUpdate`, as §9) when the pet is there now,
+  else removed with EA's `RemoveActiveNode`, so the parent can make a new one. Household-visible: `hh`.
+- **Check:** `WishPetGateCheck` picks a pet the selected Sim's household has none of (Cat, else Dog, else Horse: the
+  first whose EA "Have No <pet>" gate answers `kAutoSatisfy`). It makes that pet's gate with EA's
+  `DebugCreateOneOffDream` (not added to the manager) and runs its check: off `kBecomeActive` (BROKEN), on `kThrowAway`
+  (FIXED). Controls: "Have No <pet>" answers `kAutoSatisfy`, and the gate's trigger is `kEventNone`. Then it runs the
+  world-load sweep and reports how many waiting gates it removed and completed.
+
 ## Checked and left out
 
 - **Diva tree purchases that require Snob** (eight "Buy a ... worth at least" wishes under "Have Diva Trait"): only a
@@ -246,6 +275,14 @@ our reading, not yet checked in game. Line numbers are those of an ILSpy export 
   EA's moonrise event has Key 0, "Become Nighttime" is under key 0. The selected Sim's own two "Is Full Moon" nodes were
   under the owner's key (waiting since an earlier night, as §12 says; EA's `OnLoadFixup` re-registers them at a load
   with the switch on). The other checks kept their verdicts.
+- 2026-12-09: §13 added, default off; offline self-check 66/66; swap-stack audit rows added (4). In game:
+  `wishcontent-1209p` (Baseline-BP-Spring, `wishcontent-check` with the pet gate check) PASS in 5.5 min [measured].
+  `WishPetGateCheck` off: "Have Cat" with no cat answers `kBecomeActive` with trigger `kEventNone`, and the selected Sim
+  has 2 pet gates waiting (BROKEN); on: `kThrowAway` (FIXED), and the sweep removed 4 waiting gates (all Sims) and
+  completed 0. Controls both ways: "Have No Cat" answers `kAutoSatisfy`. Errors 0; the other checks kept their verdicts.
+- 2026-12-09 03:58: `wishcontent-soak2-1209` (build `wish-content-1209m`): the twelve switches of §1-§12 on, 30 min of
+  ultra on Baseline-BP-Spring, PASS in 31.6 min [measured]: `wishcontent live: ok` in all 12 checks, the error counters
+  0, no script errors.
 - 2026-12-09 03:09: the switches of this doc and of docs/924 together (a local build of this branch at 2370a853 with the
   docs/924 branch, no shared method, swap-stack audit clean): every content and engine wish switch on, 30 min of ultra on
   Baseline-BP-Spring, PASS in 31.9 min [measured]: `wishcontent live: ok` at start and end, the content error counters 0,

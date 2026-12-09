@@ -42,6 +42,9 @@ namespace Ts3Fixes
     //   wishfullmoonhh    "Is Full Moon" listens as a third party, as EA's other wishes on an event with no actor do: EA's
     //                     moonrise event reaches it, so the Lunar Cycle and Werewolf full-moon wishes come back. EA's node
     //                     waited for good after a night without a full moon and blocked every later copy.
+    //   wishpetgatehh     a "Have Pet / Dog / Cat / Horse" gate whose Sim has no such pet is thrown away (EA's "Have No
+    //                     <pet>" answer), so the daily parent tests it again; EA's gate has no trigger and waited for good,
+    //                     so a household that got a pet later never had the pet wishes. Waiting gates are swept at load.
     public static partial class Fixes
     {
         const BindingFlags kWcAll = BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic;
@@ -354,6 +357,93 @@ namespace Ts3Fixes
                 catch (Exception) { PatchCounters()[5572]++; return false; }
             }
             public bool ThirdOrig() { return false; }  // receives DreamNodePrimitive.get_IsSatisfiableByThirdParty
+        }
+
+        // ---- wishpetgatehh [5573-5577]: 5573 pet gates thrown away (switch on), 5574 the same case with the switch off (EA's
+        // gate waits), 5575 errors (EA's answer kept), 5576 waiting gates removed at a sync, 5577 waiting gates completed at a
+        // sync (the pet is there now). EA's pet gates "Have Pet / Dog / Cat / Horse" (202586680-202586683) have no trigger
+        // event: their check (HaveA<Pet>CheckFunction) completes them when the household has that pet and answers
+        // kBecomeActive when not. A waiting node with no trigger can never complete, and it is hidden, so RetestVisibleNodes
+        // never tests it again. They hang under repeatable parents ("Come home from work" in the Dog / Cat Person, Animal
+        // Lover and Equestrian trait trees, "Wakeup after at least 5 hours" in "Sim - Cat Objects" and "Sim - Horse Objects"),
+        // are not repeatable and have no satisfy time: the first time the parent completes without the pet the gate waits
+        // for good, and IsNodeAlreadyActive throws away every later copy, so a household that gets the pet later never gets
+        // those wishes. EA's own "Have No <pet>" gates answer kThrowAway for their miss. Fix: the same for these; the parent's
+        // next completion tests the gate again. At world load (and at each check run) the gates already waiting are tested
+        // again: completed when the pet is there, else removed so the parent can make a new one.
+        static readonly uint[] kWcPetGates = { 202586680u, 202586681u, 202586682u, 202586683u };  // Have Pet, Dog, Cat, Horse
+
+        static void ApplyWishPetGate()
+        {
+            Type[] a = new Type[] { typeof(ActiveDreamNode) };
+            Patch(typeof(DreamsAndPromisesDelegateFunctions), "HaveAPetCheckFunction", a, typeof(WcPetGateHook), "PetHook", "PetOrig");
+            Patch(typeof(DreamsAndPromisesDelegateFunctions), "HaveADogCheckFunction", a, typeof(WcPetGateHook), "DogHook", "DogOrig");
+            Patch(typeof(DreamsAndPromisesDelegateFunctions), "HaveACatCheckFunction", a, typeof(WcPetGateHook), "CatHook", "CatOrig");
+            Patch(typeof(DreamsAndPromisesDelegateFunctions), "HaveAHorseCheckFunction", a, typeof(WcPetGateHook), "HorseHook", "HorseOrig");
+            World.OnWorldLoadFinishedEventHandler -= WcPetGateHook.WorldLoaded;
+            World.OnWorldLoadFinishedEventHandler += WcPetGateHook.WorldLoaded;
+        }
+
+        static ActiveNodeBase.CheckResult WcPetGate(ActiveNodeBase.CheckResult ea)
+        {
+            if (ea != ActiveNodeBase.CheckResult.kBecomeActive) return ea;
+            try
+            {
+                bool on = ShortcutOn("wishpetgatehh");
+                PatchCounters()[on ? 5573 : 5574]++;
+                return WishContentCore.PetGateThrowAway(on, true) ? ActiveNodeBase.CheckResult.kThrowAway : ea;
+            }
+            catch (ResetException) { throw; }
+            catch (Exception) { PatchCounters()[5575]++; return ea; }
+        }
+
+        // The gates waiting on every instantiated Sim, tested again with the switch on: { removed, completed }.
+        static int[] WcPetGateSync(bool on)
+        {
+            int[] r = new int[2];
+            if (!on) return r;
+            foreach (Sim s in Sims3.Gameplay.Queries.GetObjects<Sim>())
+            {
+                DreamsAndPromisesManager m = s != null ? s.DreamsAndPromisesManager : null;
+                if (m == null) continue;
+                List<ActiveDreamNode> gates = new List<ActiveDreamNode>();
+                foreach (object o in m.ActiveNodes)
+                {
+                    ActiveDreamNode n = o as ActiveDreamNode;
+                    if (n != null && n.NodeInstance != null && !n.IsComplete && Array.IndexOf(kWcPetGates, n.NodeInstance.PrimitiveId) >= 0) gates.Add(n);
+                }
+                foreach (ActiveDreamNode n in gates)
+                {
+                    try
+                    {
+                        int act = WishContentCore.PetGateSweep(on, n.RunCheckFunction() == ActiveNodeBase.CheckResult.kAutoSatisfy);
+                        if (act == 2) { n.SetDebugComplete(ActiveDreamNode.DebugCompleteReasons.kGeneral); m.SetToUpdate(true, false); r[1]++; PatchCounters()[5577]++; }
+                        else if (act == 1) { m.RemoveActiveNode(n); r[0]++; PatchCounters()[5576]++; }
+                    }
+                    catch (ResetException) { throw; }
+                    catch (Exception) { PatchCounters()[5575]++; }
+                }
+            }
+            return r;
+        }
+
+        public class WcPetGateHook
+        {
+            public static ActiveNodeBase.CheckResult PetHook(ActiveDreamNode node) { return WcPetGate(PetOrig(node)); }
+            public static ActiveNodeBase.CheckResult PetOrig(ActiveDreamNode node) { return ActiveNodeBase.CheckResult.kBecomeActive; }  // receives HaveAPetCheckFunction
+            public static ActiveNodeBase.CheckResult DogHook(ActiveDreamNode node) { return WcPetGate(DogOrig(node)); }
+            public static ActiveNodeBase.CheckResult DogOrig(ActiveDreamNode node) { return ActiveNodeBase.CheckResult.kBecomeActive; }  // receives HaveADogCheckFunction
+            public static ActiveNodeBase.CheckResult CatHook(ActiveDreamNode node) { return WcPetGate(CatOrig(node)); }
+            public static ActiveNodeBase.CheckResult CatOrig(ActiveDreamNode node) { return ActiveNodeBase.CheckResult.kBecomeActive; }  // receives HaveACatCheckFunction
+            public static ActiveNodeBase.CheckResult HorseHook(ActiveDreamNode node) { return WcPetGate(HorseOrig(node)); }
+            public static ActiveNodeBase.CheckResult HorseOrig(ActiveDreamNode node) { return ActiveNodeBase.CheckResult.kBecomeActive; }  // receives HaveAHorseCheckFunction
+
+            public static void WorldLoaded(object sender, EventArgs e)
+            {
+                try { WcPetGateSync(ShortcutOn("wishpetgatehh")); }
+                catch (ResetException) { throw; }
+                catch (Exception) { PatchCounters()[5575]++; }
+            }
         }
 
         // ---- wishgolfrange [5535-5537]: 5535 completions refused (the record was at another tee; switch on), 5536 the same case
@@ -795,10 +885,10 @@ namespace Ts3Fixes
             return b.ToString().Trim();
         }
 
-        // WishContentLiveCheck: every switch's live path (hooks swapped in, reflection handles usable) and the counters 5520-5540, 5544-5546, 5560-5572.
+        // WishContentLiveCheck: every switch's live path (hooks swapped in, reflection handles usable) and the counters 5520-5540, 5544-5546, 5560-5577.
         public static object WishContentLiveCheck(string what)
         {
-            string[] names = { "wishlikingempty", "wishfortunebranch", "wishfightwinner", "wishcaninelittle", "wishfashionadvice", "wishgolfrange", "wishlifetimeload", "wishmealsubject", "wishtraitroothh", "wishnurturinghh", "wishphotosalehh", "wishfullmoonhh" };
+            string[] names = { "wishlikingempty", "wishfortunebranch", "wishfightwinner", "wishcaninelittle", "wishfashionadvice", "wishgolfrange", "wishlifetimeload", "wishmealsubject", "wishtraitroothh", "wishnurturinghh", "wishphotosalehh", "wishfullmoonhh", "wishpetgatehh" };
             System.Text.StringBuilder b = new System.Text.StringBuilder();
             bool ok = true;
             foreach (string n in names)
@@ -808,9 +898,9 @@ namespace Ts3Fixes
                 b.Append(n).Append(" (switch ").Append(ShortcutOn(n) ? "on" : "off").Append(live.Length == 0 ? ") live" : ") NOT LIVE: " + live).Append("; ");
             }
             int[] c = PatchCounters();
-            b.Append("counters 5520-5540, 5544-5546, 5560-5572:");
+            b.Append("counters 5520-5540, 5544-5546, 5560-5577:");
             for (int i = 5520; i <= 5546; i++) if (i <= 5540 || i >= 5544) b.Append(' ').Append(c[i]);
-            for (int i = 5560; i <= 5572; i++) b.Append(' ').Append(c[i]);
+            for (int i = 5560; i <= 5577; i++) b.Append(' ').Append(c[i]);
             return (ok ? "wishcontent live: ok; " : "wishcontent live: PROBLEM; ") + b;
         }
 
@@ -1093,6 +1183,49 @@ namespace Ts3Fixes
                 if (moon != null) moon.RemoveListenerFromTracker();
                 if (night != null) night.RemoveListenerFromTracker();
             }
+        }
+
+        // WishPetGateCheck: EA's gate for a pet the selected Sim's household has none of (Cat, else Dog, else Horse: the first
+        // whose EA "Have No <pet>" gate completes), made with DebugCreateOneOffDream (never added to the manager) and tested:
+        // off EA's check answers kBecomeActive and the gate has no trigger, so it would wait for good (BROKEN); on it answers
+        // kThrowAway (FIXED). Controls: "Have No <pet>" completes (kAutoSatisfy) both ways, and the gate's trigger is
+        // kEventNone. Then the sync of world load: the gates waiting on every Sim are tested again (switch on: removed, or
+        // completed when the pet is there; off: left).
+        public static object WishPetGateCheck(string what)
+        {
+            string counters = B582Counters("wishpetgatehh", 5573, new[] { "pet gates thrown away", "pet gates left waiting (switch off)", "errors", "waiting gates removed at a sync", "waiting gates completed at a sync" }, "");
+            if (what == "result") return counters;
+            if (what != "run") return "wishpetgatehh <run|result>";
+            bool on = ShortcutOn("wishpetgatehh");
+            Sim s = PlumbBob.SelectedActor;
+            DreamsAndPromisesManager m = s == null ? null : s.DreamsAndPromisesManager;
+            if (m == null || s.Household == null) return B582Line("wishpetgatehh", on, "pet gate thrown away", false, "no active Sim with wishes", false, "PlumbBob.SelectedActor", counters);
+            string[] pets = { "Cat", "Dog", "Horse" };
+            uint[] gate = { 202586682u, 202586681u, 202586683u }, none = { 202586904u, 202586903u, 202586905u };
+            ActiveDreamNode cat = null;
+            ActiveNodeBase.CheckResult nc = ActiveNodeBase.CheckResult.kNotSupported;
+            string pet = "none";
+            for (int i = 0; i < 3 && cat == null; i++)
+            {
+                ActiveDreamNode no = m.DebugCreateOneOffDream(none[i], 0, 0f, ActiveNodeBase.NodeSubject.Create(), default(SocialNodeInstance.SocialAction));
+                if (no == null || no.RunCheckFunction() != ActiveNodeBase.CheckResult.kAutoSatisfy) continue;
+                nc = ActiveNodeBase.CheckResult.kAutoSatisfy; pet = pets[i];
+                cat = m.DebugCreateOneOffDream(gate[i], 0, 0f, ActiveNodeBase.NodeSubject.Create(), default(SocialNodeInstance.SocialAction));
+            }
+            if (cat == null) return B582Line("wishpetgatehh", on, "pet gate thrown away", false, "no pet the household lacks, or no wish node (" + pet + ")", false, "DebugCreateOneOffDream(Have / Have No Cat, Dog, Horse)", counters);
+            ActiveNodeBase.CheckResult c = cat.RunCheckFunction();
+            EventTypeId trig = cat.NodeInstance.TriggerEvent;
+            int waiting = 0;
+            foreach (object o in m.ActiveNodes)
+            {
+                ActiveDreamNode n = o as ActiveDreamNode;
+                if (n != null && n.NodeInstance != null && !n.IsComplete && Array.IndexOf(kWcPetGates, n.NodeInstance.PrimitiveId) >= 0) waiting++;
+            }
+            int[] sync = WcPetGateSync(on);
+            return B582Line("wishpetgatehh", on, "Have " + pet + " with no " + pet + " answers " + c + " (trigger " + trig + "); this Sim's waiting pet gates " + waiting
+                + "; sync: removed " + sync[0] + ", completed " + sync[1], c == ActiveNodeBase.CheckResult.kThrowAway,
+                "Have No " + pet + " answers " + nc, nc == ActiveNodeBase.CheckResult.kAutoSatisfy && trig == EventTypeId.kEventNone, "",
+                B582Counters("wishpetgatehh", 5573, new[] { "pet gates thrown away", "pet gates left waiting (switch off)", "errors", "waiting gates removed at a sync", "waiting gates completed at a sync" }, ""));  // read after the test and the sync
         }
 
         // The key EventTracker files a listener under for an event (ulong.MaxValue: not registered).
