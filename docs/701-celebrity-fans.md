@@ -1,9 +1,9 @@
-# 701: Late Night celebrity: impress, autographs and fans (`celebwaitreact`, `autographfan`)
+# 701: Late Night celebrity: impress, autographs and fans (`celebwaitreact`, `autographfan`, `celebimpress`)
 
 2026-12-09, decompiled script code (ilspycmd output, grep / targeted reads) + a log scan of the player's logs and the
 phase-* run logs. Managed ts3fixes switches `celebwaitreact` / `celebwaitreacthh`, `autographfan` / `autographfanhh`,
-all default off, `CelebrityFans.cs`, pure rules `CelebrityFansCore.cs`, self-check `tools/selftest/celebrityfans`, harness
-checks `CelebrityFansChecks.cs` (repros `celebrity-wait-stale`, `autograph-fan-test`). Slots 8280-8299 (`kCounterSlots`
+`celebimpress` / `celebimpresshh`, all default off, `CelebrityFans.cs`, `CelebrityImpress.cs`, pure rules `CelebrityFansCore.cs`, self-check `tools/selftest/celebrityfans`, harness
+checks `CelebrityFansChecks.cs` (repros `celebrity-wait-stale`, `autograph-fan-test`, `celebrity-impress-seated`). Slots 8280-8299 (`kCounterSlots`
 8300, docs/registry.md).
 
 ## 1. How EA's flow works [verified, decompiled]
@@ -47,9 +47,25 @@ checks `CelebrityFansChecks.cs` (repros `celebrity-wait-stale`, `autograph-fan-t
    interaction branches. Fix: when the Sim enters the broadcaster again with no reaction queued and no interaction on the
    celebrity, it leaves the list through EA's `RemoveSimFromWaitingToReactList`; EA's 2-hour memory still applies. Gone
    reactors were already handled (DeadRefs, docs/523).
-3. **Lead, not fixed:** `SocialCallback.ImpressCelebrityCallbackBeforeAnimation` and `UpdateCelebrityImpressProgress` cast
-   the celebrity's posture to `Sim.SocializingPosture` with no null check. `EnterSocializingPosture` returns early for
-   scuba, jetpack and pets, so an impress social there would throw. No such error in any log scanned; not changed.
+3. **A seated celebrity can never be impressed** (`celebimpress`) [verified, decompiled]. The impress socials show the
+   impress meter over the celebrity through the celebrity's `Sim.SocializingPosture`:
+   `SocialCallback.ImpressCelebrityCallbackBeforeAnimation` (the social rule's before-update callback, run from
+   `Conversation.UpdateOnSelectingInteraction -> UpdateConversation`) and `UpdateCelebrityImpressProgress` (from the
+   success / failure callbacks) cast `target.Posture` to `SocializingPosture` and call it with no null check. Only the
+   standing paired social puts the celebrity in that posture (`SocialInteractionB.Run -> EnterSocializingPosture`).
+   `SocialComponent.AddSocials` builds every Friendly social that allows a carried child (the four impress socials do:
+   data bits 0 / 0x100) as a `SeatedSocialInteractionA` when either Sim is in an `ISeatedSocialPosture` (sofa, bar stool,
+   dining chair), and that class never enters `SocializingPosture`. Its `StartSocial` then throws a
+   NullReferenceException in the before callback, before any impress points are added: impressing a celebrity at a
+   bar or on a sofa always fails with a script error. `EnterSocializingPosture` also returns early for scuba, jetpack and
+   pets (the lead of the first pass), but those do not reach the callbacks: `SocialInteraction`'s start paths pop the jetpack
+   posture before a non-jetpack social [inferred: three `PopJetpackPostureIfNecessary` sites], the impress socials lack `IsAllowedWhileScubaDiving` in the EP3 social data
+   (`SocialInteractionA.CanSocializeWith` refuses them under water), and pets are never celebrities. Fix: with no
+   `SocializingPosture` on the celebrity, the meter is skipped; EA's points, impress attempt and "impressed" notice run as
+   written (in the update callback EA's whole body runs and only the NullReferenceException of its last statement, the
+   meter on the missing posture, is taken, when the celebrity is still out of that posture). The meter is not shown in
+   that case: only `SocializingPosture`'s exit hides it, so showing it there would leave it up. Posture-agnostic, so a
+   scuba or jetpack case from later social data is covered too.
 
 Checked and left alone (EA design, working): the impress cooldown, the 1-hour autograph cooldown, the friend / household
 gates, the impressed bit never clearing except at level 0, the mean-trait fight after a refused photo, the paparazzi
@@ -64,15 +80,26 @@ sync waits of the photo / autograph socials that all ended ok.
 
 ## 4. Scope and switches
 
-Both fixes use `HhSharedCore.Scope`: the base switch covers pairs of Sims the player does not control, the `hh` switch a
+`celebwaitreact` and `autographfan` use `HhSharedCore.Scope`: the base switch covers pairs of Sims the player does not control, the `hh` switch a
 pair with a household or selected Sim. Hooks: `Celebrity.OnEntered`, `Sim.AskForAutograph+DefinitionIndividual.Test`,
 `Sim.AskForAutograph.SingleAskForAutographLoop` (stubs for saved stacks). Counters: 8280 stale waits cleared, 8281 exempt,
 8282 would, 8283 errors; 8284 asks passed by the fixed test, 8285 exempt, 8286 would, 8287 individual asks ended, 8288
 errors.
 
+`celebimpress` is the base switch (pairs of Sims the player does not control); `celebimpresshh` adds a pair with a
+household or selected Sim and works only with `celebimpress` on (`CelebrityFansCore.ImpressScope`). The impress socials
+are player-directed in practice, so the `hh` switch is the one that matters to players. Hooks (stubs for saved stacks):
+`SocialCallback.ImpressCelebrityCallbackBeforeAnimation`, `SocialCallback.UpdateCelebrityImpressProgress`. Counters: 8289
+meter skipped in the before callback, 8290 meter skipped after EA's points, 8291 exempt, 8292 would, 8293 errors.
+
 Siblings: a scan of every `Test(Sim a, Sim target, ...)` that returns a call on `a` alone found only this one wrong read
 (BeExtinguished, TellGhostStory, the ghost and soaked-pet tests read the actor on purpose; AskForVaccination and
-AskForDiagnosis read the target). A scan for reactor lists with an ignored `PlayReaction` result found only `Celebrity`.
+AskForDiagnosis read the target). A scan for reactor lists with an ignored `PlayReaction` result found only `Celebrity`. `celebimpress`: every
+`as SocializingPosture` cast in the decompiled code (3) and in our mods (1): only the two impress callbacks deref it
+unchecked (`Sim`'s bridge-origin reset and `BridgeGuard.cs` check it). A wider scan of `x.Posture as T` followed by an
+unchecked use within three lines found 26 more sites, all on the interaction's own actor in a posture the interaction put
+it in, except two social-shaped leads not changed here: `JoinSkinnyDipping` (`Target.Posture as SwimmingInPool`) and
+`AskToJoinSkinnyDipping` (`Actor.Posture as SwimmingInPool`).
 
 ## 5. Proof status
 
@@ -84,5 +111,7 @@ AskForDiagnosis read the target). A scan for reactor lists with an ignored `Play
   on: queue test `Pass`, definition test `True`. The job's must lines missed only because the firing output cut the line
   before `verdict:`; the checks now print the verdict first.
 - `autographfan` follow end (8287) and both `hh` variants: **NOT PROVEN** in game (built from code, selftest ok).
+- `celebimpress` / `celebimpresshh`: **NOT PROVEN** in game (built from code 2026-12-09; selftest ok; repro
+  `celebrity-impress-seated` calls EA's two callbacks through the hooks for a standing NPC target, off then on).
 - s2620 (first try) was void: `MethodInfo.Invoke` of a swapped instance method throws TargetException (known, Batch593Logic
   HeJournal); the checks now call through bound delegates.

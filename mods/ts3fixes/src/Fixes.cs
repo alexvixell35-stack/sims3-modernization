@@ -247,6 +247,7 @@ namespace Ts3Fixes
             ApplyShuffleboardNpcCap();   // docs/647 (ShuffleboardNpcCap.cs)
             ApplyPaparazziCooldown();   // docs/648 (PaparazziCooldown.cs)
             ApplyCelebrityFans();   // docs/701 (CelebrityFans.cs): celebwaitreact(hh), autographfan(hh), off by default (counts either way)
+            ApplyCelebrityImpress();   // docs/701 �2.3 (CelebrityImpress.cs): celebimpress(hh), off by default (counts either way)
             ApplySandwichAlarm();   // docs/580 §16 (SandwichAlarm.cs)
             ApplyDreamCleanup();   // docs/580 §18 (DreamCleanup.cs), memory only
             ApplyVehicleFxHelper();   // docs/582 §1 (Batch582Logic.cs)
@@ -918,6 +919,7 @@ namespace Ts3Fixes
         // [2491-2492] hottubwoohoofx (HotTubWoohooFx.cs, docs/561 §7): woohoo effects stopped after a cut-off woohoo / errors.
         // [2493-2494] bribeguard (BouncerBribeGuard.cs, docs/561 §7): bouncer bribe charges guarded after the nightly rope cleanup / errors.
         // [8280-8288] celebwaitreact / autographfan (CelebrityFans.cs, docs/701): stale waits cleared / exempt / would / errors; asks queued by the fixed test / exempt / would / individual asks ended / errors.
+        // [8289-8293] celebimpress (CelebrityImpress.cs, docs/701 �2.3): impress meter skipped in the before callback / after EA's points / exempt / would / errors.
         // [2495-2496] oppdeadlisteners (OppDeadListeners.cs, docs/562 §1): ended opportunities' Sim died / disposed / instantiated listeners removed / errors.
         // [2497-2498] daycarequit (DaycareQuit.cs, docs/562 §2): daycare child managers cleaned after a quit outside work hours / errors.
         // [2499-2504] privateeyecase (PrivateEyeCase.cs, docs/562 §5): mail no-case / door fallback / garbage dead-case exits / stale snoop alarms ignored / break-in locks restored / errors / stakeouts fixed.
@@ -2090,6 +2092,8 @@ namespace Ts3Fixes
                 case "celebwaitreact": return Instantiator.kCelebWaitReact;  // CelebrityFans.cs (docs/701): stale celebrity waiting-to-react entries cleared, NPC pairs, off
                 case "celebwaitreacthh": return Instantiator.kCelebWaitReactHousehold;  // CelebrityFans.cs: the same with a household or selected Sim, off
                 case "autographfan": return Instantiator.kAutographFan;  // CelebrityFans.cs (docs/701): individual autograph ask tests the autographer, NPC pairs, off
+                case "celebimpress": return Instantiator.kCelebImpress;  // CelebrityImpress.cs (docs/701 �2.3): impress meter skipped on a celebrity out of SocializingPosture (seated social), NPC pairs, off
+                case "celebimpresshh": return Instantiator.kCelebImpressHousehold;  // CelebrityImpress.cs: the same with a household or selected Sim (needs celebimpress), off
                 case "autographfanhh": return Instantiator.kAutographFanHousehold;  // CelebrityFans.cs: the same with a household or selected Sim, off
                 case "lanewaitspot": return Instantiator.kLaneWaitSpot;  // LaneWaitSpot.cs (docs/686 �49): a lane wait whose waiting-spot walk has a failed plan waits where the Sim stands instead of failing the route
                 case "lanewaitspothh": return Instantiator.kLaneWaitSpotHousehold;  // LaneWaitSpot.cs: lanewaitspot for household and selected Sims too

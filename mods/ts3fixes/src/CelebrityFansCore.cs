@@ -1,7 +1,7 @@
 namespace Ts3Fixes
 {
     // Game-independent rules of CelebrityFans.cs (celebwaitreact / celebwaitreacthh, autographfan / autographfanhh,
-    // docs/701), checked offline by tools/selftest/celebrityfans.
+    // celebimpress / celebimpresshh, docs/701), checked offline by tools/selftest/celebrityfans.
     public static class CelebrityFansCore
     {
         // celebwaitreact: a Sim still in a celebrity's waiting-to-react list is stale when nothing it could still react
@@ -27,6 +27,18 @@ namespace Ts3Fixes
         public static bool FollowEnds(bool individual, bool autographerGone, bool autographerInRabbitHole)
         {
             return individual && (autographerGone || autographerInRabbitHole);
+        }
+
+        public const int kNone = 0, kWould = 1, kExempt = 2, kGo = 3;
+
+        // celebimpress: an impress social's meter callback on a celebrity outside SocializingPosture (seated social, scuba,
+        // jetpack) is skipped. The base switch decides; the household / selected-Sim scope needs the hh switch as well.
+        public static int ImpressScope(bool noSocializingPosture, bool player, bool on, bool hhOn)
+        {
+            if (!noSocializingPosture) return kNone;
+            if (!on) return kWould;
+            if (player && !hhOn) return kExempt;
+            return kGo;
         }
     }
 }

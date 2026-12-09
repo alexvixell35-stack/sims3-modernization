@@ -25,6 +25,14 @@ static class CelebrityFansTest
         Check(!CelebrityFansCore.FollowEnds(true, false, false), "individual, autographer here: EA's loop");
         Check(!CelebrityFansCore.FollowEnds(false, true, true), "session ask: left to the situation");
 
+        // celebimpress: only a celebrity out of SocializingPosture; hh needs the base switch
+        Check(CelebrityFansCore.ImpressScope(false, false, true, true) == CelebrityFansCore.kNone, "standing paired social (SocializingPosture): EA's body");
+        Check(CelebrityFansCore.ImpressScope(true, false, true, false) == CelebrityFansCore.kGo, "seated NPC pair, on: meter skipped");
+        Check(CelebrityFansCore.ImpressScope(true, false, false, false) == CelebrityFansCore.kWould, "seated NPC pair, off: would");
+        Check(CelebrityFansCore.ImpressScope(true, true, true, false) == CelebrityFansCore.kExempt, "household Sim, hh off: exempt");
+        Check(CelebrityFansCore.ImpressScope(true, true, true, true) == CelebrityFansCore.kGo, "household Sim, both on: meter skipped");
+        Check(CelebrityFansCore.ImpressScope(true, true, false, true) == CelebrityFansCore.kWould, "hh alone does nothing: would");
+
         Console.WriteLine(sFails == 0 ? "celebrityfans selftest: ok" : "celebrityfans selftest: " + sFails + " failures");
         if (sFails != 0) Environment.Exit(1);
     }

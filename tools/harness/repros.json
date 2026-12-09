@@ -185815,6 +185815,62 @@
     ]
   },
   {
+    "id": "celebrity-impress-seated",
+    "bug": "SocialCallback.ImpressCelebrityCallbackBeforeAnimation and UpdateCelebrityImpressProgress cast the celebrity's Posture to Sim.SocializingPosture with no null check; a seated impress social (SeatedSocialInteractionA, which never enters that posture) throws a NullReferenceException before any impress points are added (docs/701 2.3). Scuba / jetpack are the same shape (EnterSocializingPosture skips them) but EA's tests keep them out.",
+    "fix": "ts3fixes CelebrityImpress.cs: celebimpress (default off; celebimpresshh adds household / selected Sims and needs celebimpress), docs/701",
+    "save": "any world with two NPC adults on the active lot or nearby with no relationship between them (pure check through the live hooks)",
+    "note": "CelebrityFansCheck 'impress' calls EA's two real callbacks through our hooks for a standing NPC target (out of SocializingPosture, the seated-social case), off then on. A natural seated repro (player Sim and an NPC celebrity on one sofa, Name Drop) needs a Late Night world and celebimpresshh; not scripted. Off arm side effect: one impress attempt recorded on the NPC target's CelebrityManager.",
+    "expect": "off: 'verdict: BROKEN' (both callbacks NRE). on: 'verdict: FIXED' (no throw, 8289+1 and 8290+1). VOID when no NPC pair qualifies.",
+    "steps": [
+      {
+        "cmd": "patches",
+        "args": {
+          "celebimpress": false
+        },
+        "note": "off first",
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.CelebrityFansCheck",
+          "args": [
+            "impress"
+          ]
+        },
+        "waitS": 2,
+        "note": "off: EA's path"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "celebimpress": true
+        },
+        "note": "on",
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.CelebrityFansCheck",
+          "args": [
+            "impress"
+          ]
+        },
+        "waitS": 2,
+        "note": "on: the fix"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "celebimpress": false
+        }
+      }
+    ]
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",
