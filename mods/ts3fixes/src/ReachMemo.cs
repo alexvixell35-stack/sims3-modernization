@@ -233,8 +233,17 @@ namespace Ts3Fixes
                 }
                 if (what == "outfire")
                 {
-                    Vector3 p = sim.Position + new Vector3(2.5f, 0f, 0f);
-                    p.y = World.GetTerrainHeight(p.x, p.z);
+                    // the first of four spots 2.5 m round the Sim that is on the home lot and outdoors (s2601: east of the Sim
+                    // could be another lot)
+                    float[] dx = { 2.5f, -2.5f, 0f, 0f }, dz = { 0f, 0f, 2.5f, -2.5f };
+                    Vector3 p = Vector3.Invalid;
+                    for (int i = 0; i < 4; i++)
+                    {
+                        Vector3 q = sim.Position + new Vector3(dx[i], 0f, dz[i]);
+                        q.y = World.GetTerrainHeight(q.x, q.z);
+                        if (LotManager.GetLotAtPoint(q) == lot && LotManager.RoomIdIsOutside(World.GetRoomId(q))) { p = q; break; }
+                    }
+                    if (p == Vector3.Invalid) return "reachmemo outfire: none (no outdoor spot of the home lot 2.5 m round the Sim)";
                     Fire f = Sims3.Gameplay.Controllers.FireManager.AddFire(p, true);
                     return "reachmemo outfire: " + (f != null ? "lit " + RmId(f) + " room " + f.RoomId : "none (the game refused the tile)");
                 }
