@@ -1,0 +1,82 @@
+# 783: NPC spawn probes and seen go-home fades (user log 12-09)
+
+2026-12-09, decompiled + one player log (79-min session, Icolopolis, build 0.36.308-m1201, experimental switch set).
+Built, default off where it changes play, NOT RUN in game. Branch `post/npcspawnprobe-1209`. Counters 8500-8509.
+
+## §1 Spot probes run on the selected Sim (lead 2)
+
+**Log.** 28 `routefail: <household Sim> ..., spot probe at ... (stand-in for a placed NPC, not this Sim's route), PlanFromPoint
+sync FailedBecauseDestinationPortalLocked` lines, all at upper-floor heights (y 24.6 to 49.6). Callers (from the lines' own
+frames): `Service.CreateSim < Service.FindAssignmentOnLot < FakeMetaAutonomy.FindAssignment` 10,
+`SimDescription.Instantiate < ActiveFireFighter.RegularWorkDayGoToWorkHandle` 6, `< Role.StartRole` (Bartender 6,
+Paparazzi 3), `< LunarCycleManager.PossiblySpawnZombie` 3. Every Instantiate line shows `SimDescription.InstOrig`, so
+`residentspawnslot` (docs/582 B5 §8) was installed and on; `residentspawnwalk` (B8 §8) was not in the player's set.
+
+**Root [verified, decompiled].** `SimDescription.Instantiate(Lot, ResourceKey)` tests each lane slot of the resident's
+`GetAssociatedNPCDoor`, then the routing spot of each elevator on another level, with
+`PlumbBob.SelectedActor.IsPointInLotSafelyRoutable`, then falls back to `Service.GetPositionNearLotCorners`
+(`Sim.ActiveActor`). `Service.CreateSim` tests the door slots the same way, then a free level-0 elevator. The plan from an
+upper floor to the lot edge rides the elevators; `ElevatorDoors.IsAllowedThrough` refuses them to a selected Sim that is not
+on its home lot (`DoorRestriction`, reported as `FailedBecauseDestinationPortalLocked`). That refusal does not fill
+`SimRoutingComponent.LockedDoorsDuringPlan` (only `Door` portals do, `Sim.OnPortalPathPlan`), so `residentspawnslot` sees no
+locked door and keeps the failure; the Bartender run shows two passes over the same three spots (no slot accepted). The fix
+for this case exists: `residentspawnwalk` judges the spot with the resident's own rules (elevator open to an NPC of that lot,
+door locks by `CommonDoor` rules). It is default off and not yet proven; this log is field evidence for it.
+
+**Built here (logging only, under `routefailprobe` + `routefaillog`):**
+- The probe line is now `routefail probe: for <placed NPC> 0x<id> (router <selected Sim>, its door rights), spot ...,
+  from <EA frames>, goal ..., N ms, route ...`: it names the NPC being placed (residentspawnslot's per-task context) and no
+  longer carries the selected Sim's name and interaction in the `routefail:` form, so log tools stop counting it as that
+  Sim's route failure. `an NPC` when no resident context is set (rabbit-hole and corner probes). Counter 8507.
+- New `residentspawn: <NPC> 0x<id>, spot ... level L: selected Sim's plan failed, locked doors N (<first door kept>) ->
+  <outcome>` after each re-judged spot: accepted / would accept by residentspawnslot or residentspawnwalk, or kept with the
+  reason. 10 lines a minute. Counter 8508.
+
+**Repro** `npcspawn-resident-upper` (Baseline-BP): helper `Fixes.NpcSpawnProbeForce pick|spawn|service|remove` picks an
+upper-level resident outside the world, spawns it by EA's `Instantiate(Lot)` and by `Service.CreateSim`, and reports where EA
+put it (door / elevator / other) with the counter deltas. Arms: residentspawnwalk off, on.
+
+**Not changed (siblings).** `Service.GetPositionNearLotCorners` (Service.cs:1111-1132) uses `Sim.ActiveActor` both to find and
+to check the spot; its callers (RoleManagerTask, Burglar, Firefighter, TimeTraveler, Instantiate's last fallback) inherit it.
+Inside Instantiate / CreateSim the active Sim's verdict already goes through the resident re-judge (the active Sim is the
+selected one). Outside that context the spots are ground-level lot corners, where the active Sim's and the NPC's answers agree
+in practice, and the log has no failed corner probe (0 of 28): left as a lead. `Windows.TestCanBeSetOnFire`
+(Windows.cs:1121) plans with `Sim.ActiveActor` without a null check: lead (null guard only).
+
+## §2 Seen townies fade out on the way home (lead 7)
+
+**Log.** 14 `routefail job: ..., GoToVirtualHomeInternal target Lot, ... result 10` (FailedBecauseNoDestinationSpecified,
+0 ms, `nodes 0 in 0 plans`), 11 of them `seen npc`; 17 `VisitLot target Lot ... result 10`. The job lines carry no lot.
+
+**Root, VisitLot [verified, decompiled].** `VisitLot.Run` calls `Lot.RouteToMailbox(..., doRoute: false)`, which creates the
+route before it asks `PlanToMailbox`; on a lot with a callbox and no mailbox (apartments) it returns false with an unplanned
+route, and VisitLot still runs `DoRouteWithFollowers` on it: one empty plan (NoDestinationSpecified, 0 ms, `DoRouteFail`
+false), then its own `PlanToLotEx` fallback. Harmless and no fade: not fixed.
+
+**Root, GoToVirtualHomeInternal [partly verified].** `Run` routes with `BuildableShells[0].RouteInsideShell` or
+`RouteToLot(VirtualLotHome)` (`Lot.PlanToLot` -> `Route.PlanToLotCore`: one `LotDestination`); on failure the next line is
+`FadeOut(yield, destroyObject)` + `Sleep`: a seen Sim vanishes where it stands. Why the planner had no destination for those
+lots is not in the log (lot id, shells, entry points are not printed). The follower ids are all recent objects (spawned role /
+service Sims); no boat matched. **Diagnostic built:** `vhomenodest:` line (logging only, routefaillog) for every
+NoDestinationSpecified plan of a Sim (or the boat it drives) in GoToVirtualHomeInternal or VisitLot: target lot (residential
+or community, shells and main door, entry points, mailbox, callbox, virtual slots), its virtual home, where it stands, seen.
+Counters 8505 / 8506.
+
+**Fix built: `vhomefadewalk`** (default off, NPCs only; hooks installed only when on at load). When EA's route of a
+GoToVirtualHomeInternal run fails for a Sim someone may see (UfWhy), the Sim first walks (ordinary route, `DoRouteFail`
+off, no teleport) to the road spot EA's own off-screen search gives (`World.FindPlaceOnRoadOffScreen`, footpath, 200 m, as
+`Service` does), then EA's fade runs as before. Unseen Sims, household / selectable Sims and runs where the Sim already stands
+on the lot are EA's. Nothing else in `Run` changes. Hooks: `RoutingComponent.RouteToLot(ulong)`,
+`ShellWithDoor.RouteInsideShell(Sim)` (answers unchanged; the step runs only in the same task and for the same Sim as a
+GoToVirtualHomeInternal run, context from `RouteFixes.cs` VirtualHomeHook). Counters: 8500 walked, 8501 would (off), 8502
+unseen, 8503 no road spot / walk failed, 8504 errors. Rule self-check `tools/selftest/vhomefadewalk` (32 inputs + 11 cases).
+
+**Repro** `vhomefadewalk-force` (package built `--on vhomefadewalk`): helper `Fixes.VhomeFadeWalkForce` puts a townie next to
+the selected Sim with the nearest shell-less lot as virtual home and, test only, makes EA's RouteToLot of that Sim's run fail
+unplanned (the field failure). Off: gone where it stood; on: walks off, then fades.
+
+**Not changed (siblings).** `GoToVirtualHome.Run` (Sim.cs:4613) fades in place when it has no lot or cannot push the inner
+interaction: not a route failure, rare. `ServiceSituation.CleanUp` (ServiceSituation.cs:762-768) fades a service worker with no
+virtual home in place when its leave fails: EA's `MakeSimGoHome` branch (:772) would not help (with no virtual home it ends in
+the same outer fade), and CleanUp is not guaranteed to run on the worker's own task, so a walk there needs its own design:
+lead. `CityHall` ceremony (CityHall.cs:697-698): low, lead.

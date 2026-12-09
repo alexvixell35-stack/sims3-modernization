@@ -1,0 +1,46 @@
+using System;
+using Ts3Fixes;
+
+static class VhomeFadeWalkTest
+{
+    static int sFail;
+    static void Eq(object got, object want, string what)
+    {
+        if (!Equals(got, want)) { sFail++; Console.WriteLine("FAIL " + what + ": got " + got + ", want " + want); }
+    }
+
+    static int Main()
+    {
+        // exhaustive over (on, ctx, household, offLot, seen): only ctx && !household && offLot leaves "exempt"
+        int walks = 0, woulds = 0;
+        for (int m = 0; m < 32; m++)
+        {
+            bool on = (m & 1) != 0, ctx = (m & 2) != 0, hh = (m & 4) != 0, off = (m & 8) != 0, seen = (m & 16) != 0;
+            int v = VhomeFadeWalkCore.Decide(on, ctx, hh, off, seen);
+            bool ours = ctx && !hh && off;
+            if (!ours) Eq(v, VhomeFadeWalkCore.kExempt, "exempt (mask " + m + ")");
+            else if (!seen) Eq(v, VhomeFadeWalkCore.kUnseen, "unseen left to EA (mask " + m + ")");
+            else Eq(v, on ? VhomeFadeWalkCore.kWalk : VhomeFadeWalkCore.kWould, "seen (mask " + m + ")");
+            if (v == VhomeFadeWalkCore.kWalk) walks++;
+            if (v == VhomeFadeWalkCore.kWould) woulds++;
+        }
+        Eq(walks, 1, "exactly one walking input of 32");
+        Eq(woulds, 1, "exactly one would input of 32");
+        // the walk goal: not a step, not beyond EA's search radius
+        Eq(VhomeFadeWalkCore.GoalOk(1f), false, "goal at the Sim's feet");
+        Eq(VhomeFadeWalkCore.GoalOk(60f), true, "goal 60 m");
+        Eq(VhomeFadeWalkCore.GoalOk(250f), false, "goal past 200 m");
+        // probe labels
+        Eq(VhomeFadeWalkCore.ProbeWho("Ann Bee 0x1", "Cy Dee"), "Ann Bee 0x1 (router Cy Dee, its door rights)", "named resident");
+        Eq(VhomeFadeWalkCore.ProbeWho(null, "Cy Dee"), "an NPC (router Cy Dee, its door rights)", "unknown NPC");
+        // resident spot outcomes
+        Eq(VhomeFadeWalkCore.RsOutcome(2, true, true, -1, false), "accepted (residentspawnslot)", "slot on");
+        Eq(VhomeFadeWalkCore.RsOutcome(2, true, false, -1, false), "would accept (residentspawnslot off)", "slot off");
+        Eq(VhomeFadeWalkCore.RsOutcome(0, false, true, 1, false), "would accept (residentspawnwalk off)", "elevator case, walk off (the 12-09 log's case)");
+        Eq(VhomeFadeWalkCore.RsOutcome(0, false, true, 1, true), "accepted (residentspawnwalk)", "elevator case, walk on");
+        Eq(VhomeFadeWalkCore.RsOutcome(0, false, true, 0, true), "kept: no way out for the resident either", "no way out");
+        Eq(VhomeFadeWalkCore.RsOutcome(1, false, true, -1, true), "kept: a locked door the resident cannot pass", "door kept");
+        Console.WriteLine(sFail == 0 ? "vhomefadewalk: ok (32 inputs + 11 cases)" : "vhomefadewalk: " + sFail + " failures");
+        return sFail == 0 ? 0 : 1;
+    }
+}

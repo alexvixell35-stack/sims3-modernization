@@ -46,6 +46,7 @@
 #   petrelaxhh petrelaxlog
 #   clipwait clipwaithh clipwaitlog
 #   reachusehh reachuselog
+#   vhomefadewalk
 #   linewaitlog rhsharehh servingsharehh
 #   showertogetherhh showerpeehh showersharelog
 #   viewlenienthh viewlenientlog
