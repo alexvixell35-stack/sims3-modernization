@@ -1,8 +1,8 @@
-# 923. Wish content fixes: thirteen EA bugs in single wishes
+# 923. Wish content fixes: fourteen EA bugs in single wishes
 
-Thirteen wishes, or groups of wishes, that EA's own code next to them shows were meant to work otherwise. Each fix is its own
+Fourteen wishes, or groups of wishes, that EA's own code next to them shows were meant to work otherwise. Each fix is its own
 `ts3fixes` switch, default off, in `mods/ts3fixes/src/WishContent.cs` (rules in `WishContentCore.cs`, offline self-check
-`tools/selftest/wishcontent`). Counters 5520-5540, 5544-5546 and 5560-5577 (docs/registry.md). The engine-level wish fixes are docs/619 and docs/623;
+`tools/selftest/wishcontent`). Counters 5520-5540, 5544-5546, 5560-5577 and 5589-5592 (docs/registry.md). The engine-level wish fixes are docs/619 and docs/623;
 this doc is about the content of single wishes.
 
 Found while porting fixes from a private wish mod (its EA-bug part only); each finding below was read again in the decompiled
@@ -237,6 +237,41 @@ our reading, not yet checked in game. Line numbers are those of an ILSpy export 
   (FIXED). Controls: "Have No <pet>" answers `kAutoSatisfy`, and the gate's trigger is `kEventNone`. Then it runs the
   world-load sweep and reports how many waiting gates it removed and completed.
 
+## §14 `wishdateroothh`: a Sim set up as a child never gets Dating Progression (5589-5592)
+
+- **[verified]** EA sets up a Sim's wish trees only in `SetupForNewSim`. That runs for a new Sim, for a child at the
+  toddler-to-child age-up (`Sim.SetupManagersOnBecomingChild`), for a selectable Sim that has no wish manager yet
+  (`SetupSelectableSimManagers`), and for the "reset wishes" cheat (`Sim.ResetDnP`). At a load, `PostWorldStartup`
+  sets up again only trees that are new or whose hash changed (`OnLoadFixup`). `DreamTree.ActivateTreeForSim` tests the
+  tree's root, and `kThrowAway` drops the tree; only the tree's potential start nodes are still tried. A tree's
+  availability flags name species only (all 492 trees), so the root decides.
+- **[verified]** "Go on 1st date" (1466009180) is the root of Dating Progression, which has 30 visible wish nodes, 15 different
+  wishes (Kiss $sim, Go steady with $sim, the 2nd to 4th dates, ...), and no potential start node. Its check, `CanGoOnDateCheckFunction`,
+  is the one the date wishes use, and it answers `kThrowAway` for a child. EA's other age-gated roots wait instead:
+  "Learn $skill" answers `kBecomeActiveButNonVisible` for a skill the Sim's age cannot use yet. simler90's core has the
+  same check and the same setup.
+- **Effect:** a Sim set up as a child never gets Dating Progression. That covers every child raised in the household
+  (set up at the toddler-to-child age-up) and every child made in CAS. A patch that changes the tree sets it up again for
+  every Sim, and throws it away again for the children.
+- **[measured]** A local diagnostic (not in this branch) ran EA's setup rules with no listener, for a child and a young
+  adult over every tree. It applied EA's root rule, the first `Update`'s rule for which children stay active, and the
+  removal of "Is Born" roots once complete (`IsNotSpecialCaseNode`). On Baseline-BP-Spring and on Baseline-IP, of about
+  395 trees, Dating Progression was the only tree the young adult keeps and the child loses.
+- **Fix:** with the switch on, a child's "Go on 1st date" root answers `kBecomeActiveButNonVisible` and waits. The
+  Sim's first date completes it (`GoOnNthDateWithSimHelper`: the first date with any Sim). Only EA's `kThrowAway` at
+  this root changes; the date wishes keep EA's answer. At world load (and at each check run), a Sim whose manager has
+  no node of Dating Progression gets it set up with EA's `ActivateTreeForSim`, as `OnLoadFixup` sets up a changed
+  tree. A root that still answers `kThrowAway` is not set up, because EA's call would leave its listener behind.
+  Household-visible: `hh`.
+- **Check:** `WishDateRootCheck` runs EA's own wish setup (`ResetDnP`) for a human child in the world that has no wish
+  manager. It then looks for Dating Progression's root in the new manager: off it is missing (BROKEN), on it is there,
+  waiting (FIXED). With the switch on, the check takes the tree's nodes off again and runs the world-load sync, which must
+  set the tree up again. At the end it drops the child's manager (`NullDnPManager`, which clears its listeners).
+  Controls: the root answers `kBecomeActive` for the selected Sim (a young adult or older) both ways, and EA's setup gave
+  the child its other trees.
+  It has its own repro, `wishdateroot-check`, with the off and on runs back to back: a townie child can leave the world
+  within minutes, and the check needs one there (in `wishcontent-check` the on run found none and gave UNEXPECTED).
+
 ## Checked and left out
 
 - **Diva tree purchases that require Snob** (eight "Buy a ... worth at least" wishes under "Have Diva Trait"): only a
@@ -259,6 +294,15 @@ our reading, not yet checked in game. Line numbers are those of an ILSpy export 
 - **docs/619 finding 11** (`PromiseDream` returns true when no slot took the node): every caller ignores the result
   (`DreamsAndPromisesModel.DreamPromised`, `TryAddLifetimeWish`), so it changes nothing.
 
+- **"Learn $skill" roots for a skill the Sim already knows:** `LearnSkillCheckFunction` throws the root of a skill
+  tree away for a Sim who knows the skill at its wish setup. EA covers that case with a potential start node (a second
+  "Learn $skill" under the root, run through `LearnSkillStartFunction`, or "Reach level $n" nodes). In 27 of the 29 skill
+  trees, the start nodes reach every wish the root path reaches [verified, offline scan]. Cooking Use has no start
+  node, so a Sim who knows Cooking at its setup gets none of its 13 wishes. Its second "Learn $skill" is authored
+  hidden, with fulfillment and advertisement 0, where the other Use trees have a visible start node. Mixology Use's
+  three beginner wishes (Mix A Drink, Create $n New Drinks, Make $n Simoleons Bartending) are reached only from the
+  root. Both may be meant that way, so neither is built.
+
 ## Not built here
 
 - `kPerformSweetMove` (band "Do a sweet move at a gig") is also never sent. Where a sweet move really plays, and whether the
@@ -280,6 +324,13 @@ our reading, not yet checked in game. Line numbers are those of an ILSpy export 
   `WishPetGateCheck` off: "Have Cat" with no cat answers `kBecomeActive` with trigger `kEventNone`, and the selected Sim
   has 2 pet gates waiting (BROKEN); on: `kThrowAway` (FIXED), and the sweep removed 4 waiting gates (all Sims) and
   completed 0. Controls both ways: "Have No Cat" answers `kAutoSatisfy`. Errors 0; the other checks kept their verdicts.
+- 2026-12-09: §14 added, default off; offline self-check 71/71; swap-stack audit row added. In game [measured]:
+  `wishdateroot-check` PASS on Baseline-IP (queue `wishdateroot-1209`, 05:20) and on Baseline-BP-Spring (queue
+  `wishdateroot-1209b`, 05:23), 2.5 min each. Off: after EA's wish setup the child (Kerri Hamada on IP, Belisama
+  Hemlock on BP) has 409 trees and no Dating Progression, and its root answers `kThrowAway` (BROKEN). On: 410 trees,
+  the root waits (`kBecomeActiveButNonVisible`), and after its nodes were taken off the sync set the tree up again
+  (FIXED). Control both ways: the root answers `kBecomeActive` for the selected young adult. Errors 0. `wishcontent-check`
+  with the switch in its live check: PASS in 5.5 min, the other checks kept their verdicts.
 - 2026-12-09 04:46: `wishcontent-soak3-1209` (build `wish-content-1209p`): all thirteen switches on, 30 min of ultra on
   Baseline-BP-Spring, PASS in 31.6 min [measured]: `wishcontent live: ok` in all 12 checks, the error counters 0, no
   script errors; 5570 = 2 (two "Is Full Moon" listeners made in play went third-party), no pet gate tested in the run.

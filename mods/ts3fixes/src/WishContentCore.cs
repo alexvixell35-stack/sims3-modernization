@@ -118,6 +118,14 @@ namespace Ts3Fixes
             return on && eaWaits;
         }
 
+        // wishdateroothh: "Go on 1st date", the root of Dating Progression, answers kThrowAway for a child; EA tests a root only at
+        // the Sim's wish setup, so a Sim set up as a child never gets the tree. With the switch on, a child's dating root waits
+        // (kBecomeActiveButNonVisible, EA's answer for an age-gated root). Only EA's kThrowAway at the root is changed.
+        public static bool DateRootWaits(bool on, bool eaThrows, bool root, bool childOrBelow)
+        {
+            return on && eaThrows && root && childOrBelow;
+        }
+
         // A gate already waiting at a sync: 0 left as EA, 1 removed (no pet yet), 2 completed (the pet is there now).
         public static int PetGateSweep(bool on, bool petThere)
         {

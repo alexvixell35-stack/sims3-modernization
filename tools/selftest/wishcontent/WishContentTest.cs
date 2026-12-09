@@ -104,6 +104,13 @@ static class WishContentTest
         Check(WishContentCore.PetGateSweep(true, false) == 1, "on, still no pet: removed");
         Check(WishContentCore.PetGateSweep(true, true) == 2, "on, the pet is there: completed");
 
+        // wishdateroothh
+        Check(!WishContentCore.DateRootWaits(false, true, true, true), "off: EA throws the child's dating root away");
+        Check(WishContentCore.DateRootWaits(true, true, true, true), "on: a child's dating root waits");
+        Check(!WishContentCore.DateRootWaits(true, true, false, true), "on, not a root (a date wish): EA's answer");
+        Check(!WishContentCore.DateRootWaits(true, true, true, false), "on, a teen or older: EA's answer");
+        Check(!WishContentCore.DateRootWaits(true, false, true, true), "on, EA does not throw away: EA's answer");
+
         Console.WriteLine("wishcontent selftest: " + (sRun - sFail) + "/" + sRun + " passed");
         return sFail == 0 ? 0 : 1;
     }

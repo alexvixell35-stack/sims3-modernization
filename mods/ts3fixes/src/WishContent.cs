@@ -45,6 +45,8 @@ namespace Ts3Fixes
     //   wishpetgatehh     a "Have Pet / Dog / Cat / Horse" gate whose Sim has no such pet is thrown away (EA's "Have No
     //                     <pet>" answer), so the daily parent tests it again; EA's gate has no trigger and waited for good,
     //                     so a household that got a pet later never had the pet wishes. Waiting gates are swept at load.
+    //   wishdateroothh    a child's "Go on 1st date" (the root of Dating Progression) waits instead of dropping the tree
+    //                     for good at the child's wish setup; a Sim missing the tree gets it set up at load.
     public static partial class Fixes
     {
         const BindingFlags kWcAll = BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic;
@@ -443,6 +445,107 @@ namespace Ts3Fixes
                 try { WcPetGateSync(ShortcutOn("wishpetgatehh")); }
                 catch (ResetException) { throw; }
                 catch (Exception) { PatchCounters()[5575]++; }
+            }
+        }
+
+        // ---- wishdateroothh [5589-5592]: 5589 dating roots left waiting for a child (switch on), 5590 the same case with the
+        // switch off (EA throws the tree away), 5591 errors (EA's answer kept), 5592 Dating Progression trees set up at a sync.
+        // EA sets up a Sim's wish trees only in SetupForNewSim (a new Sim, a child at the toddler -> child age-up, a selectable
+        // Sim with no wish manager yet, the reset-wishes cheat), and again at a load only for trees that are new or whose hash
+        // changed. ActivateTreeForSim tests the root; kThrowAway drops the tree. "Go on 1st date" (root of Dating Progression,
+        // no potential start node) uses CanGoOnDateCheckFunction, written for the date wishes, which throws a child away, so a
+        // Sim set up as a child (every child raised in the household) never gets the tree. EA's other age-gated roots wait
+        // (kBecomeActiveButNonVisible): "Learn $skill" for a skill the age cannot use yet. Fix: the same answer at this root;
+        // the Sim's first date completes it (GoOnNthDateWithSimHelper). At world load (and at each check run) a Sim whose
+        // manager has no node of Dating Progression gets it set up with EA's ActivateTreeForSim, as OnLoadFixup sets up a
+        // changed tree; a root that still answers kThrowAway is not set up (EA's call would leave its listener).
+        const uint kWcDateRoot = 1466009180u;  // Go on 1st date
+        static readonly FieldInfo sWcDreamTrees = typeof(DreamsAndPromisesManager).GetField("sDreamTrees", kWcAll);
+        static readonly MethodInfo sWcAddActiveList = typeof(DreamsAndPromisesManager).GetMethod("AddActiveNode", kWcAll, null, new Type[] { typeof(List<ActiveNodeBase>) }, null);
+
+        static void ApplyWishDateRoot()
+        {
+            Patch(typeof(DreamsAndPromisesDelegateFunctions), "CanGoOnDateCheckFunction", new Type[] { typeof(ActiveDreamNode) }, typeof(WcDateRootHook), "DateHook", "DateOrig");
+            World.OnWorldLoadFinishedEventHandler -= WcDateRootHook.WorldLoaded;
+            World.OnWorldLoadFinishedEventHandler += WcDateRootHook.WorldLoaded;
+        }
+
+        // The tree whose root is "Go on 1st date" (sDreamTrees is EA's table; read, never written).
+        static DreamTree WcDateTree()
+        {
+            IDictionary trees = sWcDreamTrees == null ? null : sWcDreamTrees.GetValue(null) as IDictionary;
+            if (trees == null) return null;
+            foreach (DictionaryEntry de in trees)
+            {
+                DreamTree t = de.Value as DreamTree;
+                if (t != null && t.Root != null && t.Root.PrimitiveId == kWcDateRoot) return t;
+            }
+            return null;
+        }
+
+        // True when the manager holds a node of the tree (active or sleeping); root: only the tree's root counts.
+        static bool WcHasTree(DreamsAndPromisesManager m, ulong tree, bool root)
+        {
+            foreach (ActiveNodeBase n in m.ActiveNodes) { DreamNodeInstanceBase i = n == null ? null : n.GetNodeInstance(); if (i != null && i.OwnerTreeId == tree && (!root || i.IsRootNode)) return true; }
+            foreach (ActiveDreamNode n in m.SleepingNodes) { DreamNodeInstanceBase i = n == null ? null : n.GetNodeInstance(); if (i != null && i.OwnerTreeId == tree && (!root || i.IsRootNode)) return true; }
+            return false;
+        }
+
+        // Sets up Dating Progression on every instantiated Sim with wishes whose manager has no node of it. Returns the count
+        // set up. Switch off: nothing.
+        static int WcDateRootSync(bool on)
+        {
+            DreamTree t = on ? WcDateTree() : null;
+            if (t == null || sWcAddActiveList == null) return 0;
+            int added = 0;
+            foreach (Sim s in Sims3.Gameplay.Queries.GetObjects<Sim>())
+            {
+                DreamsAndPromisesManager m = s != null ? s.DreamsAndPromisesManager : null;
+                if (m == null || s.SimDescription == null || WcHasTree(m, t.Id, false)) continue;
+                try
+                {
+                    ActiveNodeBase r = t.Root.CreateNode(s, null, false);
+                    if (r == null) continue;
+                    ActiveNodeBase.CheckResult res = r.Test();
+                    r.RemoveListenerFromTracker();
+                    if (res == ActiveNodeBase.CheckResult.kThrowAway || res == ActiveNodeBase.CheckResult.kNotSupported) continue;
+                    List<ActiveNodeBase> l = t.ActivateTreeForSim(s);
+                    if (l == null || l.Count == 0) continue;
+                    sWcAddActiveList.Invoke(m, new object[] { l });
+                    added++; PatchCounters()[5592]++;
+                }
+                catch (ResetException) { throw; }
+                catch (Exception) { PatchCounters()[5591]++; }
+            }
+            return added;
+        }
+
+        public class WcDateRootHook
+        {
+            public static ActiveNodeBase.CheckResult DateHook(ActiveDreamNode node)
+            {
+                ActiveNodeBase.CheckResult ea = DateOrig(node);
+                if (ea != ActiveNodeBase.CheckResult.kThrowAway) return ea;
+                try
+                {
+                    if (node == null || node.NodeInstance == null || !node.NodeInstance.IsRootNode || node.Owner == null || node.Owner.SimDescription == null) return ea;
+                    if (node.Subject != null && node.Subject.mSim == node.Owner) return ea;
+                    bool child = node.Owner.SimDescription.ChildOrBelow;
+                    if (!child) return ea;
+                    bool on = ShortcutOn("wishdateroothh");
+                    PatchCounters()[on ? 5589 : 5590]++;
+                    return WishContentCore.DateRootWaits(on, true, true, child) ? ActiveNodeBase.CheckResult.kBecomeActiveButNonVisible : ea;
+                }
+                catch (ResetException) { throw; }
+                catch (Exception) { PatchCounters()[5591]++; return ea; }
+            }
+            public static ActiveNodeBase.CheckResult DateOrig(ActiveDreamNode node) { return ActiveNodeBase.CheckResult.kThrowAway; }  // receives CanGoOnDateCheckFunction
+
+            public static void WorldLoaded(object sender, EventArgs e)
+            {
+                try { WcDateRootSync(ShortcutOn("wishdateroothh")); }
+                catch (ResetException) { throw; }
+                catch (Exception) { PatchCounters()[5591]++; }
             }
         }
 
@@ -885,10 +988,10 @@ namespace Ts3Fixes
             return b.ToString().Trim();
         }
 
-        // WishContentLiveCheck: every switch's live path (hooks swapped in, reflection handles usable) and the counters 5520-5540, 5544-5546, 5560-5577.
+        // WishContentLiveCheck: every switch's live path (hooks swapped in, reflection handles usable) and the counters 5520-5540, 5544-5546, 5560-5577, 5589-5592.
         public static object WishContentLiveCheck(string what)
         {
-            string[] names = { "wishlikingempty", "wishfortunebranch", "wishfightwinner", "wishcaninelittle", "wishfashionadvice", "wishgolfrange", "wishlifetimeload", "wishmealsubject", "wishtraitroothh", "wishnurturinghh", "wishphotosalehh", "wishfullmoonhh", "wishpetgatehh" };
+            string[] names = { "wishlikingempty", "wishfortunebranch", "wishfightwinner", "wishcaninelittle", "wishfashionadvice", "wishgolfrange", "wishlifetimeload", "wishmealsubject", "wishtraitroothh", "wishnurturinghh", "wishphotosalehh", "wishfullmoonhh", "wishpetgatehh", "wishdateroothh" };
             System.Text.StringBuilder b = new System.Text.StringBuilder();
             bool ok = true;
             foreach (string n in names)
@@ -898,9 +1001,10 @@ namespace Ts3Fixes
                 b.Append(n).Append(" (switch ").Append(ShortcutOn(n) ? "on" : "off").Append(live.Length == 0 ? ") live" : ") NOT LIVE: " + live).Append("; ");
             }
             int[] c = PatchCounters();
-            b.Append("counters 5520-5540, 5544-5546, 5560-5577:");
+            b.Append("counters 5520-5540, 5544-5546, 5560-5577, 5589-5592:");
             for (int i = 5520; i <= 5546; i++) if (i <= 5540 || i >= 5544) b.Append(' ').Append(c[i]);
             for (int i = 5560; i <= 5577; i++) b.Append(' ').Append(c[i]);
+            for (int i = 5589; i <= 5592; i++) b.Append(' ').Append(c[i]);
             return (ok ? "wishcontent live: ok; " : "wishcontent live: PROBLEM; ") + b;
         }
 
@@ -1226,6 +1330,60 @@ namespace Ts3Fixes
                 + "; sync: removed " + sync[0] + ", completed " + sync[1], c == ActiveNodeBase.CheckResult.kThrowAway,
                 "Have No " + pet + " answers " + nc, nc == ActiveNodeBase.CheckResult.kAutoSatisfy && trig == EventTypeId.kEventNone, "",
                 B582Counters("wishpetgatehh", 5573, new[] { "pet gates thrown away", "pet gates left waiting (switch off)", "errors", "waiting gates removed at a sync", "waiting gates completed at a sync" }, ""));  // read after the test and the sync
+        }
+
+        // WishDateRootCheck: EA's own wish setup run for a human child in the world that has no wish manager (Sim.ResetDnP, the
+        // reset-wishes path: a new manager and SetupForNewSim), then Dating Progression looked up in the new manager: off its
+        // root is missing (EA threw the tree away: BROKEN), on it is there, waiting (FIXED). With the switch on the check then
+        // takes the tree's nodes off again and runs the world-load sync, which must set the tree up again. The child's manager
+        // is dropped at the end (Sim.NullDnPManager, which clears its listeners). Controls: the dating root answers
+        // kBecomeActive for the selected Sim (a young adult or older) both ways, and EA's setup gave the child other trees.
+        public static object WishDateRootCheck(string what)
+        {
+            string[] labels = { "dating roots left waiting (child)", "dating roots thrown away (switch off)", "errors", "trees set up at a sync" };
+            string missing = sWcDreamTrees == null ? "DreamsAndPromisesManager.sDreamTrees" : sWcAddActiveList == null ? "DreamsAndPromisesManager.AddActiveNode(List)" : "";
+            if (what == "result") return B582Counters("wishdateroothh", 5589, labels, missing);
+            if (what != "run") return "wishdateroothh <run|result>";
+            bool on = ShortcutOn("wishdateroothh");
+            Sim s = PlumbBob.SelectedActor;
+            DreamTree date = WcDateTree();
+            Sim child = null;
+            foreach (Sim c in Sims3.Gameplay.Queries.GetObjects<Sim>())
+                if (c != null && c.SimDescription != null && c.SimDescription.IsHuman && c.SimDescription.Child && c.DreamsAndPromisesManager == null) { child = c; break; }
+            if (s == null || s.SimDescription == null || !s.SimDescription.YoungAdultOrAbove || date == null || child == null)
+                return B582Line("wishdateroothh", on, "Dating Progression set up for a child", false, "selected young adult or older " + (s != null) + ", tree " + (date != null) + ", a child with no wish manager " + (child != null), false,
+                    EpJoin(missing, date == null ? "the Dating Progression tree" : ""), B582Counters("wishdateroothh", 5589, labels, missing));
+            ActiveNodeBase.CheckResult ra = ActiveNodeBase.CheckResult.kNotSupported, rc = ActiveNodeBase.CheckResult.kNotSupported;
+            ActiveNodeBase n0 = date.Root.CreateNode(s, null, false); if (n0 != null) { ra = n0.Test(); n0.RemoveListenerFromTracker(); }
+            bool rootKept = false, resynced = false;
+            int trees = 0, synced = 0;
+            try
+            {
+                child.ResetDnP();
+                DreamsAndPromisesManager m = child.DreamsAndPromisesManager;
+                if (m != null)
+                {
+                    n0 = date.Root.CreateNode(child, null, false); if (n0 != null) { rc = n0.Test(); n0.RemoveListenerFromTracker(); }
+                    Dictionary<ulong, bool> seen = new Dictionary<ulong, bool>();
+                    foreach (ActiveNodeBase n in m.ActiveNodes) { DreamNodeInstanceBase i = n == null ? null : n.GetNodeInstance(); if (i != null) seen[i.OwnerTreeId] = true; }
+                    trees = seen.Count;
+                    rootKept = WcHasTree(m, date.Id, true);
+                    if (on && rootKept)
+                    {
+                        List<ActiveNodeBase> drop = new List<ActiveNodeBase>();
+                        foreach (ActiveNodeBase n in m.ActiveNodes) { DreamNodeInstanceBase i = n == null ? null : n.GetNodeInstance(); if (i != null && i.OwnerTreeId == date.Id) drop.Add(n); }
+                        foreach (ActiveNodeBase n in drop) m.RemoveActiveNode(n);
+                        synced = WcDateRootSync(on);
+                        resynced = WcHasTree(m, date.Id, true);
+                    }
+                }
+            }
+            finally { child.NullDnPManager(); }
+            bool fixedNow = rootKept && rc == ActiveNodeBase.CheckResult.kBecomeActiveButNonVisible && resynced;
+            return B582Line("wishdateroothh", on, "after EA's wish setup for child " + child.SimDescription.FullName + " its dating root answers " + rc + ", Dating Progression root kept " + rootKept
+                + (on ? "; taken off and set up again by the sync " + resynced + " (trees set up " + synced + ")" : ""), fixedNow,
+                "dating root for " + s.SimDescription.FullName + " answers " + ra + "; EA's setup gave the child " + trees + " trees", ra == ActiveNodeBase.CheckResult.kBecomeActive && trees > 100,
+                missing, B582Counters("wishdateroothh", 5589, labels, missing));
         }
 
         // The key EventTracker files a listener under for an event (ulong.MaxValue: not registered).
