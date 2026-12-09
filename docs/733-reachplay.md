@@ -113,7 +113,7 @@ locked` rows) keep the game's answer.
   - chat (reachdoor through socialreach, 6.4 m out): off reachdoor would 0 -> 1; on socialreach 0 -> 2, near plans to
     doorway places 1 (doorway 1). PROVEN.
   - scare, cheer (controls): on arrived scare 2, cheer 2.
-  - jukebox, karaoke, wall speaker, DJ booth rings, the wand duel: built from code, not run.
+  - jukebox, karaoke, wall speaker, DJ booth rings, the wand duel: built from code, not run (later runs below).
 - Repro `reachplay-siblings` (s2500-s2502, one load each; s2500 VOID: jukebox footprint, s2501 VOID: speaker toggled
   off and start_room_fire's old agent, s2502 VOID at the fire's on arm: a dialog locked the speed). The dance and crib
   parts ran to their result steps in s2501 and s2502 (0 errors, 0 snaps faded or unseen). ReachAssist's last line now
@@ -125,5 +125,26 @@ locked` rows) keep the game's answer.
   - crib (`Crib+PutCarriedChildInCrib`, a fridge on the toddler's RoutingSlot_0, then 0.6 m off it): off case and would
     in both runs; on `blockeduse's steps`, kept 1 (no grace walk, no goal repair: the fridge still covers the slot), Dot
     stays carried, no clip, no snap. Off case shown, on help not shown: not proven.
-  - karaoke and DJ booth (a singer / a DJ must play first), put-down (EA's in-place branch takes the same free floor the
+  - put-down (EA's in-place branch takes the same free floor the
     fix would; only the jig's footprint separates them), meet, catch, tag: not run (no cheap forced repro).
+- Repro `reachplay-perform` (s2545, Sunset Valley new game, one load, off arm then on arm; s2541 VOID: the repro's save
+  text was not an "any" save). The performers are household Sims: Ben plays a set at the DJ booth and Ada sings alone at
+  the karaoke machine out in the open, then the object in use is moved onto the closet's one tile (set_transform, gated
+  on tile and level; room 0 -> 1 in each arm). Cal dances to the booth, Eve to the machine. Off -> on counter steps
+  (0 errors, 0 snaps faded or unseen):
+  - DJ booth (`DJTurntable+DanceSolo`, failsafe cone then RouteNearTable in its room): off `DanceSolo -> DJTurntable at
+    1194.6,49.1,1181.6 (dance, FailedBecauseNoDestinationSpecified): off, would`, cases dance 0 -> 1, arrived 0. On: 2
+    new dance cases at the booth (Cal's DanceSolo and a `RequestMusic` by Eve, the third DJ ring), near spots 0 -> 2,
+    would unchanged, arrived dance 0 -> 1. PROVEN (the step's last line named the RequestMusic, so the repro's Cal
+    `near spot` must line missed; the counters show every on-arm case at the booth got a near spot).
+  - karaoke (`KaraokeMachine+DanceKaraokeMachine`, RouteToDance 1-5 m then 0.5-4 m in its room): off `DanceKaraokeMachine
+    -> KaraokeMachine ... off, would`, would 1 -> 2, arrived 0. On: `near spot to 1194.4,49.1,1180.0` (through the
+    door), arrived dance 1 -> 2. PROVEN.
+- Not run, with the reason (case check, 12-09):
+  - wand duel: needs two witches (Supernatural); the harness makes no occult Sims.
+  - pillow fight and the catch social (jig meet): the failing route is the starter's slot route planned from wherever its
+    approach ended; EA's jig takes a free place first (FindGoodLocation), so a placed blocker moves the jig instead of
+    failing the route: no forced layout makes the off arm fail.
+  - catch (jig on a random outdoor place) and tag (the prey keeps running; the 0.7 m goal moves): no fixed place to block.
+  - child put-down: EA's in-place branch takes the same free floor the fix would (only the jig's footprint separates
+    them).

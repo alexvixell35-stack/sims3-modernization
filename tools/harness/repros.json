@@ -189203,6 +189203,1088 @@
     ]
   },
   {
+    "id": "reachplay-perform",
+    "bug": "Dance siblings that need a performer: KaraokeMachine.RouteToDance (dance, watch) and DJTurntable's dance ring then RouteNearTable keep every goal in the object's room; with the object in a one-tile room the walk fails and the Sim gives up (docs/733)",
+    "fix": "ts3fixes ReachAssist.cs / ReachPlay.cs: reachplay(hh) dance ring table (ReachAssistCore.DanceRing), default off",
+    "save": "any world with a vacant empty lot (Sunset Valley new game; lot tiles as reachplay-siblings)",
+    "note": "Case checks [decompiled]. KaraokeMachine dance (DanceKaraokeMachine.Run, WatchKaraokeMachine.Run) -> RouteToDance: RadialRangeDestination 1-5 m (kMinDanceDistance/kMaxDanceDistance, cone pi) in the machine's room, Plan only; then PlanToPointRadialRange 0.5-4 m in its room into DoRoute; no other fallback. Test: Singing() = InUse and a song (a singer). DJTurntable.DanceSolo -> the failsafe cone kMinDistanceToUse..kMaxDistanceToUse in its room (Plan only), then RouteNearTable: PlanToPointRadialRange in its room into DoRoute. Test: IsPlayingMusic and a DJOwnerSim other than the dancer. A one-tile room has no Sim place 0.5 m or more from its centre (a Sim's radius 0.3 m from each wall), so every EA goal fails whatever the radii; the performer starts out in the open (a normal walk to the slot), then the object in use goes onto the closet tile (set_transform, as the jukebox in s2502), gated on tile and level. Performers are household Sims (Ben DJ, Ada singer), so no second performer is missing. Off-arm attribution: ReachAssist's last line names the interaction and object ('off, would'). RUN 2026-12-09 (Deck, Sunset Valley new game): s2541 VOID (save text), s2545 FAIL on one must only: off 'off, would' for DJ (Cal) and karaoke (Eve); on karaoke near spot (arrived dance 1 -> 2), DJ near spots 0 -> 2 for both on-arm booth cases (Cal's DanceSolo and Eve's RequestMusic), arrived dance 0 -> 1; the DJ step's last line named the RequestMusic, so the Cal 'near spot' line missed. 0 errors, 0 snaps.",
+    "expect": "off: last lines DanceSolo -> DJTurntable and DanceKaraokeMachine -> KaraokeMachine 'off, would'. on: near spot for both (arrived dance up); errors 0, snaps 0.",
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "reachmore": false,
+          "reachmorehh": false,
+          "reachprop": false,
+          "reachprophh": false,
+          "reachdoor": false,
+          "reachdoorhh": false,
+          "reachplay": false,
+          "reachplayhh": false
+        }
+      }
+    ],
+    "steps": [
+      {
+        "cmd": "make_household",
+        "args": {
+          "name": "Reachperf",
+          "empty_lot": true,
+          "sims": [
+            {
+              "key": "a",
+              "first": "Ben",
+              "last": "Reachperf",
+              "age": "YoungAdult",
+              "gender": "Male",
+              "traits": [
+                "Brave"
+              ]
+            },
+            {
+              "key": "b",
+              "first": "Ada",
+              "last": "Reachperf",
+              "age": "YoungAdult",
+              "gender": "Female",
+              "traits": [
+                "Brave"
+              ]
+            },
+            {
+              "key": "c",
+              "first": "Cal",
+              "last": "Reachperf",
+              "age": "YoungAdult",
+              "gender": "Male",
+              "traits": [
+                "Brave"
+              ]
+            },
+            {
+              "key": "d",
+              "first": "Eve",
+              "last": "Reachperf",
+              "age": "YoungAdult",
+              "gender": "Female",
+              "traits": [
+                "Brave"
+              ]
+            }
+          ]
+        },
+        "note": "Edit Town: Ben (selected), Ada, Cal, Eve on a vacant empty lot",
+        "waitS": 5
+      },
+      {
+        "cmd": "switch_household",
+        "args": {
+          "household": "Reachperf"
+        },
+        "note": "Edit Town: Change Active Household",
+        "waitS": 30
+      },
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 11
+        },
+        "note": "daylight",
+        "waitS": 1,
+        "setup": true
+      },
+      {
+        "cmd": "autonomy",
+        "args": {
+          "sim": "household",
+          "enabled": false
+        },
+        "note": "nothing but the orders moves the Sims",
+        "waitS": 1,
+        "setup": true
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "note": "speed x1",
+        "waitS": 2
+      },
+      {
+        "cmd": "household_funds",
+        "args": {
+          "household": "Reachperf",
+          "set": 30000
+        },
+        "note": "funds for the closet, karaoke machine and DJ booth",
+        "waitS": 1
+      },
+      {
+        "cmd": "build_layout",
+        "args": {
+          "map": [
+            "E"
+          ],
+          "house": true,
+          "margin_top": 0,
+          "origin": [
+            6,
+            20
+          ],
+          "roof": false,
+          "lights": 0,
+          "sim_timeout_s": 120,
+          "margin": 0
+        },
+        "note": "the s2418 closet: a 1x1 house at lot tile 6,20 (its tile 1194.6,1181.6, door towards -z world)",
+        "waitS": 3,
+        "until": {
+          "cmd": "build_layout",
+          "args": {
+            "result": true
+          },
+          "all": [
+            {
+              "path": "passed",
+              "equals": true
+            }
+          ],
+          "failOn": "error",
+          "everyS": 3,
+          "maxS": 300
+        }
+      },
+      {
+        "cmd": "build_layout",
+        "args": {
+          "map": [
+            "keeed"
+          ],
+          "legend": {
+            "k": {
+              "name": "karaoke",
+              "class": "KaraokeMachine",
+              "facing": "S",
+              "loose": true
+            },
+            "d": {
+              "name": "dj",
+              "class": "DJTurntable",
+              "facing": "S",
+              "loose": true
+            }
+          },
+          "origin": [
+            2,
+            25
+          ],
+          "house": false,
+          "clear": false,
+          "lights": 0,
+          "sim_timeout_s": 60
+        },
+        "note": "karaoke machine and DJ booth bought with the Buy tool outside the closet (lot tiles 2 and 6, row 25)",
+        "waitS": 3,
+        "until": {
+          "cmd": "build_layout",
+          "args": {
+            "result": true
+          },
+          "all": [
+            {
+              "path": "passed",
+              "equals": true
+            }
+          ],
+          "failOn": "error",
+          "everyS": 3,
+          "maxS": 300
+        }
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "note": "Buy mode paused the clock",
+        "waitS": 2
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "reachuse2log": true,
+          "routefaillog": true
+        },
+        "note": "log lines on",
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ReachPlayCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "note": "rules check",
+        "max": 3000,
+        "waitS": 1
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "reachmore": false,
+          "reachmorehh": false,
+          "reachprop": false,
+          "reachprophh": false,
+          "reachdoor": false,
+          "reachdoorhh": false,
+          "reachplay": false,
+          "reachplayhh": false
+        },
+        "note": "arm off",
+        "waitS": 1
+      },
+      {
+        "cmd": "mem_mark",
+        "args": {
+          "tag": "reachperf-off"
+        },
+        "note": "log marker"
+      },
+      {
+        "cmd": "set_transform",
+        "args": {
+          "target": "@type:DJTurntable",
+          "x": 1194.6,
+          "z": 1174.6,
+          "facing": 180
+        },
+        "note": "off: DJ booth out in the open (gate: tile and room checked, else the job fails here)",
+        "max": 400,
+        "waitS": 2,
+        "until": {
+          "cmd": "set_transform",
+          "args": {
+            "target": "@type:DJTurntable",
+            "x": 1194.6,
+            "z": 1174.6,
+            "facing": 180
+          },
+          "all": [
+            {
+              "path": "position.x",
+              "atLeast": 1194.3
+            },
+            {
+              "path": "position.x",
+              "atMost": 1194.8999999999999
+            },
+            {
+              "path": "position.z",
+              "atLeast": 1174.3
+            },
+            {
+              "path": "position.z",
+              "atMost": 1174.8999999999999
+            },
+            {
+              "path": "level",
+              "equals": 0
+            }
+          ],
+          "everyS": 3,
+          "maxS": 20
+        }
+      },
+      {
+        "cmd": "setup_sims",
+        "args": {
+          "sims": [
+            "Ben Reachperf"
+          ],
+          "x": 1196.1,
+          "z": 1176.1,
+          "teleport": true,
+          "autonomy": false,
+          "motives": true,
+          "moodlets": true
+        },
+        "note": "Ben by the booth",
+        "max": 400,
+        "waitS": 3,
+        "optional": true
+      },
+      {
+        "cmd": "do_interaction",
+        "args": {
+          "sim": "Ben Reachperf",
+          "target": "@type:DJTurntable",
+          "interaction": "def:djturntable+doplay+definition"
+        },
+        "note": "off: Ben plays a set (DJTurntable.DoPlay; the first enabled genre)",
+        "max": 600,
+        "waitS": 40,
+        "optional": true
+      },
+      {
+        "cmd": "set_transform",
+        "args": {
+          "target": "@type:DJTurntable",
+          "x": 1194.6,
+          "z": 1181.6,
+          "facing": 180
+        },
+        "note": "off: the playing booth onto the closet tile (its RoomId the closet's) (gate: tile and room checked, else the job fails here)",
+        "max": 400,
+        "waitS": 2,
+        "until": {
+          "cmd": "set_transform",
+          "args": {
+            "target": "@type:DJTurntable",
+            "x": 1194.6,
+            "z": 1181.6,
+            "facing": 180
+          },
+          "all": [
+            {
+              "path": "position.x",
+              "atLeast": 1194.3
+            },
+            {
+              "path": "position.x",
+              "atMost": 1194.8999999999999
+            },
+            {
+              "path": "position.z",
+              "atLeast": 1181.3
+            },
+            {
+              "path": "position.z",
+              "atMost": 1181.8999999999999
+            },
+            {
+              "path": "level",
+              "equals": 0
+            }
+          ],
+          "everyS": 3,
+          "maxS": 20
+        }
+      },
+      {
+        "cmd": "setup_sims",
+        "args": {
+          "sims": [
+            "Cal Reachperf"
+          ],
+          "x": 1194.6,
+          "z": 1177.6,
+          "teleport": true,
+          "autonomy": false,
+          "motives": true,
+          "moodlets": true
+        },
+        "note": "Cal 4 m out from the closet door",
+        "max": 400,
+        "waitS": 3,
+        "optional": true
+      },
+      {
+        "cmd": "do_interaction",
+        "args": {
+          "sim": "Cal Reachperf",
+          "target": "@type:DJTurntable",
+          "interaction": "def:djturntable+dancesolo+definition"
+        },
+        "note": "off DJ: Cal dances to the booth in the closet (cone in its room, then RouteNearTable in its room)",
+        "max": 600,
+        "waitS": 20,
+        "optional": true
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ReachPlayCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "note": "off after the DJ dance: off: last DanceSolo -> DJTurntable ... off, would; on: near spot",
+        "max": 3000,
+        "waitS": 1
+      },
+      {
+        "cmd": "cancel_interactions",
+        "args": {
+          "sim": "Cal Reachperf"
+        },
+        "note": "end it",
+        "waitS": 2,
+        "optional": true
+      },
+      {
+        "cmd": "cancel_interactions",
+        "args": {
+          "sim": "Ben Reachperf"
+        },
+        "note": "end it",
+        "waitS": 2,
+        "optional": true
+      },
+      {
+        "cmd": "setup_sims",
+        "args": {
+          "sims": [
+            "Cal Reachperf"
+          ],
+          "x": 1191.6,
+          "z": 1181.6,
+          "teleport": true,
+          "autonomy": false,
+          "motives": true,
+          "moodlets": true
+        },
+        "note": "Cal out of the way",
+        "max": 400,
+        "waitS": 3,
+        "optional": true
+      },
+      {
+        "cmd": "set_transform",
+        "args": {
+          "target": "@type:KaraokeMachine",
+          "x": 1190.6,
+          "z": 1179.6,
+          "facing": 180
+        },
+        "note": "off: karaoke machine out in the open (gate: tile and room checked, else the job fails here)",
+        "max": 400,
+        "waitS": 2,
+        "until": {
+          "cmd": "set_transform",
+          "args": {
+            "target": "@type:KaraokeMachine",
+            "x": 1190.6,
+            "z": 1179.6,
+            "facing": 180
+          },
+          "all": [
+            {
+              "path": "position.x",
+              "atLeast": 1190.3
+            },
+            {
+              "path": "position.x",
+              "atMost": 1190.8999999999999
+            },
+            {
+              "path": "position.z",
+              "atLeast": 1179.3
+            },
+            {
+              "path": "position.z",
+              "atMost": 1179.8999999999999
+            },
+            {
+              "path": "level",
+              "equals": 0
+            }
+          ],
+          "everyS": 3,
+          "maxS": 20
+        }
+      },
+      {
+        "cmd": "setup_sims",
+        "args": {
+          "sims": [
+            "Ada Reachperf"
+          ],
+          "x": 1190.6,
+          "z": 1178.1,
+          "teleport": true,
+          "autonomy": false,
+          "motives": true,
+          "moodlets": true
+        },
+        "note": "Ada in front of the machine",
+        "max": 400,
+        "waitS": 3,
+        "optional": true
+      },
+      {
+        "cmd": "do_interaction",
+        "args": {
+          "sim": "Ada Reachperf",
+          "target": "@type:KaraokeMachine",
+          "interaction": "def:karaokemachine+singalone+definition"
+        },
+        "note": "off: Ada sings alone (Singing(): InUse and a song)",
+        "max": 600,
+        "waitS": 25,
+        "optional": true
+      },
+      {
+        "cmd": "set_transform",
+        "args": {
+          "target": "@type:KaraokeMachine",
+          "x": 1194.6,
+          "z": 1181.6,
+          "facing": 180
+        },
+        "note": "off: the machine in use onto the closet tile (gate: tile and room checked, else the job fails here)",
+        "max": 400,
+        "waitS": 2,
+        "until": {
+          "cmd": "set_transform",
+          "args": {
+            "target": "@type:KaraokeMachine",
+            "x": 1194.6,
+            "z": 1181.6,
+            "facing": 180
+          },
+          "all": [
+            {
+              "path": "position.x",
+              "atLeast": 1194.3
+            },
+            {
+              "path": "position.x",
+              "atMost": 1194.8999999999999
+            },
+            {
+              "path": "position.z",
+              "atLeast": 1181.3
+            },
+            {
+              "path": "position.z",
+              "atMost": 1181.8999999999999
+            },
+            {
+              "path": "level",
+              "equals": 0
+            }
+          ],
+          "everyS": 3,
+          "maxS": 20
+        }
+      },
+      {
+        "cmd": "setup_sims",
+        "args": {
+          "sims": [
+            "Eve Reachperf"
+          ],
+          "x": 1194.6,
+          "z": 1177.6,
+          "teleport": true,
+          "autonomy": false,
+          "motives": true,
+          "moodlets": true
+        },
+        "note": "Eve 4 m out from the closet door",
+        "max": 400,
+        "waitS": 3,
+        "optional": true
+      },
+      {
+        "cmd": "do_interaction",
+        "args": {
+          "sim": "Eve Reachperf",
+          "target": "@type:KaraokeMachine",
+          "interaction": "def:karaokemachine+dancekaraokemachine+definition"
+        },
+        "note": "off karaoke: Eve dances to the machine in the closet (KaraokeMachine.RouteToDance)",
+        "max": 600,
+        "waitS": 20,
+        "optional": true
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ReachPlayCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "note": "off after the karaoke dance: off: last DanceKaraokeMachine -> KaraokeMachine ... off, would; on: near spot",
+        "max": 3000,
+        "waitS": 1
+      },
+      {
+        "cmd": "cancel_interactions",
+        "args": {
+          "sim": "Eve Reachperf"
+        },
+        "note": "end it",
+        "waitS": 2,
+        "optional": true
+      },
+      {
+        "cmd": "cancel_interactions",
+        "args": {
+          "sim": "Ada Reachperf"
+        },
+        "note": "end it",
+        "waitS": 2,
+        "optional": true
+      },
+      {
+        "cmd": "setup_sims",
+        "args": {
+          "sims": [
+            "Eve Reachperf"
+          ],
+          "x": 1191.6,
+          "z": 1182.6,
+          "teleport": true,
+          "autonomy": false,
+          "motives": true,
+          "moodlets": true
+        },
+        "note": "Eve out of the way",
+        "max": 400,
+        "waitS": 3,
+        "optional": true
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "reachmore": true,
+          "reachmorehh": true,
+          "reachprop": true,
+          "reachprophh": true,
+          "reachdoor": true,
+          "reachdoorhh": true,
+          "reachplay": true,
+          "reachplayhh": true
+        },
+        "note": "arm on",
+        "waitS": 1
+      },
+      {
+        "cmd": "mem_mark",
+        "args": {
+          "tag": "reachperf-on"
+        },
+        "note": "log marker"
+      },
+      {
+        "cmd": "set_transform",
+        "args": {
+          "target": "@type:DJTurntable",
+          "x": 1194.6,
+          "z": 1174.6,
+          "facing": 180
+        },
+        "note": "on: DJ booth out in the open (gate: tile and room checked, else the job fails here)",
+        "max": 400,
+        "waitS": 2,
+        "until": {
+          "cmd": "set_transform",
+          "args": {
+            "target": "@type:DJTurntable",
+            "x": 1194.6,
+            "z": 1174.6,
+            "facing": 180
+          },
+          "all": [
+            {
+              "path": "position.x",
+              "atLeast": 1194.3
+            },
+            {
+              "path": "position.x",
+              "atMost": 1194.8999999999999
+            },
+            {
+              "path": "position.z",
+              "atLeast": 1174.3
+            },
+            {
+              "path": "position.z",
+              "atMost": 1174.8999999999999
+            },
+            {
+              "path": "level",
+              "equals": 0
+            }
+          ],
+          "everyS": 3,
+          "maxS": 20
+        }
+      },
+      {
+        "cmd": "setup_sims",
+        "args": {
+          "sims": [
+            "Ben Reachperf"
+          ],
+          "x": 1196.1,
+          "z": 1176.1,
+          "teleport": true,
+          "autonomy": false,
+          "motives": true,
+          "moodlets": true
+        },
+        "note": "Ben by the booth",
+        "max": 400,
+        "waitS": 3,
+        "optional": true
+      },
+      {
+        "cmd": "do_interaction",
+        "args": {
+          "sim": "Ben Reachperf",
+          "target": "@type:DJTurntable",
+          "interaction": "def:djturntable+doplay+definition"
+        },
+        "note": "on: Ben plays a set (DJTurntable.DoPlay; the first enabled genre)",
+        "max": 600,
+        "waitS": 40,
+        "optional": true
+      },
+      {
+        "cmd": "set_transform",
+        "args": {
+          "target": "@type:DJTurntable",
+          "x": 1194.6,
+          "z": 1181.6,
+          "facing": 180
+        },
+        "note": "on: the playing booth onto the closet tile (its RoomId the closet's) (gate: tile and room checked, else the job fails here)",
+        "max": 400,
+        "waitS": 2,
+        "until": {
+          "cmd": "set_transform",
+          "args": {
+            "target": "@type:DJTurntable",
+            "x": 1194.6,
+            "z": 1181.6,
+            "facing": 180
+          },
+          "all": [
+            {
+              "path": "position.x",
+              "atLeast": 1194.3
+            },
+            {
+              "path": "position.x",
+              "atMost": 1194.8999999999999
+            },
+            {
+              "path": "position.z",
+              "atLeast": 1181.3
+            },
+            {
+              "path": "position.z",
+              "atMost": 1181.8999999999999
+            },
+            {
+              "path": "level",
+              "equals": 0
+            }
+          ],
+          "everyS": 3,
+          "maxS": 20
+        }
+      },
+      {
+        "cmd": "setup_sims",
+        "args": {
+          "sims": [
+            "Cal Reachperf"
+          ],
+          "x": 1194.6,
+          "z": 1177.6,
+          "teleport": true,
+          "autonomy": false,
+          "motives": true,
+          "moodlets": true
+        },
+        "note": "Cal 4 m out from the closet door",
+        "max": 400,
+        "waitS": 3,
+        "optional": true
+      },
+      {
+        "cmd": "do_interaction",
+        "args": {
+          "sim": "Cal Reachperf",
+          "target": "@type:DJTurntable",
+          "interaction": "def:djturntable+dancesolo+definition"
+        },
+        "note": "on DJ: Cal dances to the booth in the closet (cone in its room, then RouteNearTable in its room)",
+        "max": 600,
+        "waitS": 20,
+        "optional": true
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ReachPlayCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "note": "on after the DJ dance: off: last DanceSolo -> DJTurntable ... off, would; on: near spot",
+        "max": 3000,
+        "waitS": 1
+      },
+      {
+        "cmd": "cancel_interactions",
+        "args": {
+          "sim": "Cal Reachperf"
+        },
+        "note": "end it",
+        "waitS": 2,
+        "optional": true
+      },
+      {
+        "cmd": "cancel_interactions",
+        "args": {
+          "sim": "Ben Reachperf"
+        },
+        "note": "end it",
+        "waitS": 2,
+        "optional": true
+      },
+      {
+        "cmd": "setup_sims",
+        "args": {
+          "sims": [
+            "Cal Reachperf"
+          ],
+          "x": 1191.6,
+          "z": 1181.6,
+          "teleport": true,
+          "autonomy": false,
+          "motives": true,
+          "moodlets": true
+        },
+        "note": "Cal out of the way",
+        "max": 400,
+        "waitS": 3,
+        "optional": true
+      },
+      {
+        "cmd": "set_transform",
+        "args": {
+          "target": "@type:KaraokeMachine",
+          "x": 1190.6,
+          "z": 1179.6,
+          "facing": 180
+        },
+        "note": "on: karaoke machine out in the open (gate: tile and room checked, else the job fails here)",
+        "max": 400,
+        "waitS": 2,
+        "until": {
+          "cmd": "set_transform",
+          "args": {
+            "target": "@type:KaraokeMachine",
+            "x": 1190.6,
+            "z": 1179.6,
+            "facing": 180
+          },
+          "all": [
+            {
+              "path": "position.x",
+              "atLeast": 1190.3
+            },
+            {
+              "path": "position.x",
+              "atMost": 1190.8999999999999
+            },
+            {
+              "path": "position.z",
+              "atLeast": 1179.3
+            },
+            {
+              "path": "position.z",
+              "atMost": 1179.8999999999999
+            },
+            {
+              "path": "level",
+              "equals": 0
+            }
+          ],
+          "everyS": 3,
+          "maxS": 20
+        }
+      },
+      {
+        "cmd": "setup_sims",
+        "args": {
+          "sims": [
+            "Ada Reachperf"
+          ],
+          "x": 1190.6,
+          "z": 1178.1,
+          "teleport": true,
+          "autonomy": false,
+          "motives": true,
+          "moodlets": true
+        },
+        "note": "Ada in front of the machine",
+        "max": 400,
+        "waitS": 3,
+        "optional": true
+      },
+      {
+        "cmd": "do_interaction",
+        "args": {
+          "sim": "Ada Reachperf",
+          "target": "@type:KaraokeMachine",
+          "interaction": "def:karaokemachine+singalone+definition"
+        },
+        "note": "on: Ada sings alone (Singing(): InUse and a song)",
+        "max": 600,
+        "waitS": 25,
+        "optional": true
+      },
+      {
+        "cmd": "set_transform",
+        "args": {
+          "target": "@type:KaraokeMachine",
+          "x": 1194.6,
+          "z": 1181.6,
+          "facing": 180
+        },
+        "note": "on: the machine in use onto the closet tile (gate: tile and room checked, else the job fails here)",
+        "max": 400,
+        "waitS": 2,
+        "until": {
+          "cmd": "set_transform",
+          "args": {
+            "target": "@type:KaraokeMachine",
+            "x": 1194.6,
+            "z": 1181.6,
+            "facing": 180
+          },
+          "all": [
+            {
+              "path": "position.x",
+              "atLeast": 1194.3
+            },
+            {
+              "path": "position.x",
+              "atMost": 1194.8999999999999
+            },
+            {
+              "path": "position.z",
+              "atLeast": 1181.3
+            },
+            {
+              "path": "position.z",
+              "atMost": 1181.8999999999999
+            },
+            {
+              "path": "level",
+              "equals": 0
+            }
+          ],
+          "everyS": 3,
+          "maxS": 20
+        }
+      },
+      {
+        "cmd": "setup_sims",
+        "args": {
+          "sims": [
+            "Eve Reachperf"
+          ],
+          "x": 1194.6,
+          "z": 1177.6,
+          "teleport": true,
+          "autonomy": false,
+          "motives": true,
+          "moodlets": true
+        },
+        "note": "Eve 4 m out from the closet door",
+        "max": 400,
+        "waitS": 3,
+        "optional": true
+      },
+      {
+        "cmd": "do_interaction",
+        "args": {
+          "sim": "Eve Reachperf",
+          "target": "@type:KaraokeMachine",
+          "interaction": "def:karaokemachine+dancekaraokemachine+definition"
+        },
+        "note": "on karaoke: Eve dances to the machine in the closet (KaraokeMachine.RouteToDance)",
+        "max": 600,
+        "waitS": 20,
+        "optional": true
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ReachPlayCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "note": "on after the karaoke dance: off: last DanceKaraokeMachine -> KaraokeMachine ... off, would; on: near spot",
+        "max": 3000,
+        "waitS": 1
+      },
+      {
+        "cmd": "cancel_interactions",
+        "args": {
+          "sim": "Eve Reachperf"
+        },
+        "note": "end it",
+        "waitS": 2,
+        "optional": true
+      },
+      {
+        "cmd": "cancel_interactions",
+        "args": {
+          "sim": "Ada Reachperf"
+        },
+        "note": "end it",
+        "waitS": 2,
+        "optional": true
+      },
+      {
+        "cmd": "setup_sims",
+        "args": {
+          "sims": [
+            "Eve Reachperf"
+          ],
+          "x": 1191.6,
+          "z": 1182.6,
+          "teleport": true,
+          "autonomy": false,
+          "motives": true,
+          "moodlets": true
+        },
+        "note": "Eve out of the way",
+        "max": 400,
+        "waitS": 3,
+        "optional": true
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "reachmore": false,
+          "reachmorehh": false,
+          "reachprop": false,
+          "reachprophh": false,
+          "reachdoor": false,
+          "reachdoorhh": false,
+          "reachplay": false,
+          "reachplayhh": false
+        },
+        "note": "default off again",
+        "waitS": 1
+      }
+    ]
+  },
+  {
     "id": "reachprop-fire",
     "bug": "A small burning room (the smallest bedroom, every tile on fire, the tile beyond its door too): Fire.PlanRouteToExtinguish's goals lie only in the tile's room and are all covered (NoDestinationSpecified); fireclip's own places counted the open door as a wall (World.WallExistsBetweenPoints counts the door) and tried the planner's one nearest place, so the firefighter gave up ('no place in reach', s2702: gave up 2 of 3 cases)",
     "fix": "ts3fixes FireReach.cs / ReachDoor.cs: fireclip through ReachAssist (kTaskFire, NearFirst, doorway places from the door's routing slots, no ray across the door, a locked door stays a wall); reachdoor / reachprop for the older fixes and EA's come-and-see (default off), docs/642",
