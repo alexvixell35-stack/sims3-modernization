@@ -29,6 +29,8 @@ namespace Ts3Fixes
                 case "asyncroute": return EpLive(typeof(RouteBackoffHook), 4);
                 case "attractionalarm": return EpLive(typeof(RagHook), 0, "sRagParent", sRagParent, null);
                 case "autlastsearch": return EpLive(typeof(AutPushHook), 0);
+                case "autographfan": return EpJoin(EpLive(typeof(CfAskLoopHook), 1), EpLive(typeof(CfAskTestHook), 1));
+                case "autographfanhh": return EpJoin(EpLive(typeof(CfAskLoopHook), 1), EpLive(typeof(CfAskTestHook), 1));
                 case "autonomyfailblock": return EpLive(typeof(AfbHook), 1);
                 case "autonomyfailcooldown": return EpLive(typeof(AutonomyFailCooldownHook), 1);
                 case "autonomyinuseblock": return EpLive(typeof(AibHook), 1, "sAibHeadActive", sAibHeadActive, typeof(bool));
@@ -108,6 +110,8 @@ namespace Ts3Fixes
                 case "catgymwatch": return EpLive(typeof(BCgHook), 1);
                 case "catnamecache": return EpJoin(EpLive(typeof(BuffParseHook), 0), EpLive(typeof(CatalogNameHook), 0));
                 case "celebalarmnull": return EpLive(typeof(BCaHook), 2);
+                case "celebwaitreact": return EpLive(typeof(CfReactHook), 0);
+                case "celebwaitreacthh": return EpLive(typeof(CfReactHook), 0);
                 case "ceremonyspot": return EpJoin(EpLive(typeof(CeremonySpotHook), 1), EpLive(typeof(EventCrowdRingHook), 1));
                 case "chessdefeated": return EpLive(typeof(B12CdHook), 1, "sCdRank", sCdRank, typeof(int), "sCdBest", sCdBest, typeof(int), "sCdWho", sCdWho, null, "sCdBest", sCdBest, null);
                 case "chestuselist": return EpLive(typeof(ChestUseListHook), 0);

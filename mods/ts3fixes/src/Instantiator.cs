@@ -603,6 +603,10 @@ namespace Ts3Fixes
         [Tunable] public static bool kFamilyBathLog = false;  // familybathlog: one ts3native.log line per new answer
         [Tunable] public static bool kCarTrip = false;  // cartrip (docs/693, CarTrip.cs): an NPC's car drive nobody sees (camsafe CsDecideRider) is ended mid-trip: the car is set at the leg's planned end and EA's get-out and last walk follow; never household Sims, carpools, service cars
         [Tunable] public static bool kCarTripLog = false;  // cartriplog: track and measure NPC drives and count what cartrip would cut, behaviour unchanged
+        [Tunable] public static bool kCelebWaitReact = false;  // celebwaitreact (docs/701, CelebrityFans.cs): an NPC stuck in an NPC celebrity's waiting-to-react list with nothing pending leaves it (reacts again)
+        [Tunable] public static bool kCelebWaitReactHousehold = false;  // celebwaitreacthh: the same when the celebrity or the reactor is a household or selected Sim
+        [Tunable] public static bool kAutographFan = false;  // autographfan (docs/701, CelebrityFans.cs): the fan's individual autograph ask tests the autographer (EA tested the fan); ends when the autographer is gone or in a rabbit hole
+        [Tunable] public static bool kAutographFanHousehold = false;  // autographfanhh: the same when the fan or the autographer is a household or selected Sim
         [Tunable] public static float kCarTripMinM = 80f;  // cartrip: least metres of the leg still to drive for a cut
         [Tunable] public static float kCarTripCheckMin = 0.25f;  // cartrip: sim-minutes between passes over the tracked drives
         [Tunable] public static float kCamSafeMarginPct = 25f;  // camsafe: the camera reach (largest of the last kCamSafeHoldS s) grown by this many percent (screen-border margin)

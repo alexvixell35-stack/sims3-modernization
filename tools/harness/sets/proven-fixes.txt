@@ -176,3 +176,5 @@
 #   lanewaitspothh
 # cartrip (docs/693), default off at the 2026-12-03 import, not proven: placement proven in game (SV, BP), no CPU gain (docs/693 §5):
 #   cartrip cartriplog
+# celebrity fans (docs/701), default off, built 2026-12-09, NOT RUN in game:
+#   celebwaitreact celebwaitreacthh autographfan autographfanhh

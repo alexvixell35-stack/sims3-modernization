@@ -185703,6 +185703,118 @@
     ]
   },
   {
+    "id": "celebrity-wait-stale",
+    "bug": "Celebrity.OnEntered skips a Sim left in mWaitingToReact when its boo / cheer was refused or its paired photo skipped; that Sim never reacts to the celebrity again (docs/701 §2.1)",
+    "fix": "ts3fixes CelebrityFans.cs: celebwaitreact (default off), docs/701",
+    "save": "any world with NPCs on the active lot or nearby (pure check through the live hooks)",
+    "note": "CelebrityFansCheck 'wait' runs EA's real method through our hook, off then on (docs/701).",
+    "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED' (8280 +1).",
+    "steps": [
+      {
+        "cmd": "patches",
+        "args": {
+          "celebwaitreact": false
+        },
+        "note": "off first",
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.CelebrityFansCheck",
+          "args": [
+            "wait"
+          ]
+        },
+        "waitS": 2,
+        "note": "off: EA's path"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "celebwaitreact": true
+        },
+        "note": "on",
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.CelebrityFansCheck",
+          "args": [
+            "wait"
+          ]
+        },
+        "waitS": 2,
+        "note": "on: the fix"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "celebwaitreact": false
+        }
+      }
+    ]
+  },
+  {
+    "id": "autograph-fan-test",
+    "bug": "Sim.AskForAutograph+DefinitionIndividual.Test calls SignAutographTest on the fan instead of the autographer, so a fan's individual autograph ask is never queued (docs/701 §2.2)",
+    "fix": "ts3fixes CelebrityFans.cs: autographfan (default off), docs/701",
+    "save": "any world with NPCs on the active lot or nearby (pure check through the live hooks)",
+    "note": "CelebrityFansCheck 'ask' runs EA's real method through our hook, off then on (docs/701).",
+    "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'. VOID when no NPC of the world can sign.",
+    "steps": [
+      {
+        "cmd": "patches",
+        "args": {
+          "autographfan": false
+        },
+        "note": "off first",
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.CelebrityFansCheck",
+          "args": [
+            "ask"
+          ]
+        },
+        "waitS": 2,
+        "note": "off: EA's path"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "autographfan": true
+        },
+        "note": "on",
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.CelebrityFansCheck",
+          "args": [
+            "ask"
+          ]
+        },
+        "waitS": 2,
+        "note": "on: the fix"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "autographfan": false
+        }
+      }
+    ]
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",
