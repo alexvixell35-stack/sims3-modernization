@@ -280,6 +280,9 @@ our reading, not yet checked in game. Line numbers are those of an ILSpy export 
   `WishPetGateCheck` off: "Have Cat" with no cat answers `kBecomeActive` with trigger `kEventNone`, and the selected Sim
   has 2 pet gates waiting (BROKEN); on: `kThrowAway` (FIXED), and the sweep removed 4 waiting gates (all Sims) and
   completed 0. Controls both ways: "Have No Cat" answers `kAutoSatisfy`. Errors 0; the other checks kept their verdicts.
+- 2026-12-09 04:46: `wishcontent-soak3-1209` (build `wish-content-1209p`): all thirteen switches on, 30 min of ultra on
+  Baseline-BP-Spring, PASS in 31.6 min [measured]: `wishcontent live: ok` in all 12 checks, the error counters 0, no
+  script errors; 5570 = 2 (two "Is Full Moon" listeners made in play went third-party), no pet gate tested in the run.
 - 2026-12-09 03:58: `wishcontent-soak2-1209` (build `wish-content-1209m`): the twelve switches of §1-§12 on, 30 min of
   ultra on Baseline-BP-Spring, PASS in 31.6 min [measured]: `wishcontent live: ok` in all 12 checks, the error counters
   0, no script errors.
