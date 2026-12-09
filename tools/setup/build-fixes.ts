@@ -1014,6 +1014,8 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
     <kBarCloseOrphan value="True" />
     <kSprinklerBasement value="False" />
     <kVenueIntensity value="True" />
+    <kFrontDoorNull value="False" />
+    <kFrontDoorNullHh value="False" />
     <kCasPropagateOutfits value="True" />
     <kCasPropagateExtra value="True" />
     <kCasDefaultSkin value="True" />
