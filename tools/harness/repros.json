@@ -185945,13 +185945,13 @@
       {
         "cmd": "make_household",
         "args": {
-          "name": "Garden",
+          "name": "Lamp",
           "empty_lot": true,
           "sims": [
             {
               "key": "a",
               "first": "Gale",
-              "last": "Garden",
+              "last": "Lamp",
               "age": "YoungAdult",
               "gender": "Female",
               "traits": []
@@ -185964,7 +185964,7 @@
       {
         "cmd": "switch_household",
         "args": {
-          "household": "Garden"
+          "household": "Lamp"
         },
         "waitS": 30,
         "note": "Edit Town: Change Active Household"
@@ -186157,13 +186157,13 @@
       {
         "cmd": "make_household",
         "args": {
-          "name": "Garden",
+          "name": "Fridge",
           "empty_lot": true,
           "sims": [
             {
               "key": "a",
               "first": "Gale",
-              "last": "Garden",
+              "last": "Fridge",
               "age": "YoungAdult",
               "gender": "Female",
               "traits": []
@@ -186176,7 +186176,7 @@
       {
         "cmd": "switch_household",
         "args": {
-          "household": "Garden"
+          "household": "Fridge"
         },
         "waitS": 30,
         "note": "Edit Town: Change Active Household"
