@@ -666,3 +666,8 @@ Repro `wishrepeatcount-check` (EA's generic counting wish, made with `DebugCreat
   only in the data); 5584 141, 5581 373, 5580 19.
 - 2026-12-08 23:46: `wish-allon3-1208` (same build and switches, repro `wishall-soak3` on Baseline-IP) PASS in 31.7 min
   [measured]: errors 0 (5543, 5551, 5588); 5586 = 7, the repeat bug again on a second save; 5585 3, 5584 305, 5581 261.
+- 2026-12-09 03:09: the switches of this file and of docs/923 (PR #1013, 2370a853) together, never run before: a local
+  build of this branch (35b9e858) with PR #1013's diff applied (no shared method, swap-stack audit clean), repro
+  `wishboth-soak` (every engine and content switch on, 30 min of ultra on Baseline-BP-Spring) PASS in 31.9 min
+  [measured]: engine errors 0 (5543, 5551, 5588), `wishcontent live: ok` at start and end, the content error counters 0;
+  5586 = 10.
