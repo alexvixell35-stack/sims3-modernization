@@ -12,7 +12,7 @@ rows: their world-loop and precompute work does not touch this search).
 
 **Proof status: built from code + log evidence, NOT YET RUN IN GAME** (user 2026-12-04: build now, test later). Offline:
 Roslyn build, `tools/selftest/fglfamily` (memo, room, floor and social-step rules), fix-repro-check, proven-fixes,
-swap-stack-audit (one new swap, `GlobalFunctions.PlaceObjectOnLot` for `fglropfloor`, with a stub; the rest live in the
+swap-stack-audit (one new swap, `GlobalFunctions.PlaceObjectOnLot` for `fglropfloor`, with a stub, swapped from `ApplyTuned` only when `fglropfloor` or `fglcensus` is on at load; the rest live in the
 existing `FindGoodLocationNearby` swap), pr-preflight. Queued, not read: s1590 (Isla Paradiso
 10-min route storm, arm a `fglcensus`, arm b + `fglnmemo fglnmemohh fglnadjroom fglnadjroomhh`; driver
 `FglFamilyCheck result` -> `s1590-fgc-<arm>-10min.txt`). `fglnsaneany` is in that package but off in both arms.

@@ -422,7 +422,6 @@ namespace Ts3Fixes
             ApplyAlarmZeroPeriod();   // docs/609 §6 (GameSpeed78.cs); also carries the alarmtime stamp (HitchCause.cs)
             ApplyHeartBrokenBcast();   // docs/609 §7 (GameSpeed78.cs)
             ApplySpawnerSkip();   // docs/610 §2 (SpawnerMapTag79.cs); also carries the alarmtime spawn timing (HitchCause.cs)
-            ApplyFglPool();   // docs/931 (FglFamily.cs): fglropfloor and the PlaceObjectOnLot census rows
             ApplyMapTagTaskAlive();   // docs/610 §3 (SpawnerMapTag79.cs)
             ApplyLotMgrCallbacks();   // docs/611 §2 (LotCallbacks80.cs)
             ApplyFireplaceHerb();   // docs/611 §3 (LotCallbacks80.cs)
@@ -636,6 +635,7 @@ namespace Ts3Fixes
             ApplyPetArrivePoint();     // docs/656 §4.1 (PetArrivePoint.cs), off by default
             ApplyStrayLeave();         // docs/656 §4.2 (StrayLeave.cs), off by default
             ApplyMarkerLotMemo();      // SearchStallMemos.cs: markerlotmemo, installed only when on at load
+            ApplyFglPool();   // docs/931 (FglFamily.cs): fglropfloor and the PlaceObjectOnLot census rows (swapped only when fglropfloor or fglcensus is on at load)
             ApplyWildLotSkip();        // docs/656 §8.3 (WildLotSkip.cs; FindGoodLot rides wildhorselot's BEp4WhHook), off by default
             // Last, so its hooks are the outermost of every stacked swap: a hook patched later that answers without calling its
             // original (initstacktrace's OnAddedToQueue) would cut the probe off (docs/684 �7; tools/probe-swap-order.ts checks)

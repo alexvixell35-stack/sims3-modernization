@@ -419,6 +419,7 @@ namespace Ts3Fixes
 
         static void ApplyFglPool()
         {
+            if (!Instantiator.kFglRopFloor && !Instantiator.kFglCensus) return;  // PlaceObjectOnLot swapped only when one is on at load
             Patch(typeof(GlobalFunctions), "PlaceObjectOnLot", new Type[] { typeof(IGameObject), typeof(Lot), typeof(RandomObjectPlacementParams) },
                 typeof(FgpPoolHook), "PoolHook", "PoolOrig");
         }
