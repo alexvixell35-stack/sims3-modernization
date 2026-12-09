@@ -185868,6 +185868,21 @@
         "note": "speed x1 before the build"
       },
       {
+        "cmd": "setup_sims",
+        "args": {
+          "sims": [
+            "Ada Reachtwo",
+            "Ben Reachtwo"
+          ],
+          "near": "@type:Mailbox",
+          "autonomy": false,
+          "motives": true
+        },
+        "note": "everybody at the mailbox, off the layout area (s2571, after another household's repro: the active Sim's Plumb Bob stood on tile 4,5 and build_layout's clear refused it)",
+        "max": 300,
+        "waitS": 10
+      },
+      {
         "cmd": "build_layout",
         "args": {
           "map": [
@@ -189120,6 +189135,23 @@
         },
         "waitS": 3,
         "note": "as reachprop-fire: dialogs closed, the fire arms set their own speed"
+      },
+      {
+        "cmd": "camera",
+        "args": {
+          "pos": {
+            "x": 1194.6,
+            "y": 63,
+            "z": 1188.6
+          },
+          "target": {
+            "x": 1194.6,
+            "y": 49,
+            "z": 1181.6
+          }
+        },
+        "note": "camera on the closet again (s2571: the parked Sims took it to bare ground and the Buy tool's floor picks found no floor)",
+        "waitS": 2
       },
       {
         "cmd": "build_layout",
