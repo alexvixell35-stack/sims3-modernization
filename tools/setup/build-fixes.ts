@@ -1200,7 +1200,9 @@ if (onArg > 0) {
     { type: TYPE_XML, group: 0, instance: fnv64(`${ASSEMBLY}.Instantiator`), data: Buffer.from(xml, 'utf8') },
   ]);
   // a value may hold ':' (an NTFS stream name on Windows) or spaces: only the tuning names go in the file name
-  const vOut = join(outDir, `ts3fixes-on-${names.map(n => n.split('=')[0]).join('-')}.package`);
+  // many tunings (an all-on bundle): the joined names pass the 255-byte file name limit; then their count and a short hash
+  const joined = names.map(n => n.split('=')[0]).join('-');
+  const vOut = join(outDir, `ts3fixes-on-${joined.length > 150 ? `${names.length}-${fnv64(joined).toString(16)}` : joined}.package`);
   writeFileSync(vOut, variant);
   console.log(`built ${vOut} (${variant.length} bytes, ${names.join(', ')})`);
 }

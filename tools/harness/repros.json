@@ -188134,6 +188134,1540 @@
     ]
   },
   {
+    "id": "proven-closet",
+    "bug": "Sims whose spot a one-tile closet closes give up (scare, chat from 6.4 m, birthday cheer, come and see) and the firefighter gives up on a burning closet whose door tile is blocked (docs/624, docs/642): the s2443 and s2515 cases on one lot",
+    "fix": "ts3fixes ReachAssist.cs / ReachDoor.cs / FireClip.cs: reachmore, reachdoor (through socialreach), reachprop, fireclip and their household switches (default off)",
+    "save": "any world with a vacant empty lot (Sunset Valley new game; the household is made by the repro); lot tiles as reachmore-scare-force (s2418): it must be the load's first empty-lot household (absolute positions on the cheapest vacant lot)",
+    "note": "Combined-run repro for PR #1018 (post/proven-1209): reachplay-merged (s2443, post/reachplay-1206) without the reachplay turn-on and dance cases, then reachprop-fire (s2515) on the same closet, so the closet cases and the fire case share one cheapest vacant lot (the setup collision of running them as separate repros in one load: each one's absolute positions are that lot's, and the second make_household takes another lot). Case checks are those of reachplay-merged (scare: Sim+BaseScare.Run and RouteToDynamicObjectRadius both closet-only; chat: SocialRouteA ring closet-only past kSocialRouteMinDist 5 m; cheer: ParticipateInBirthdayCelebration 2-3.5 m in the celebrant's room, no fallback; come and see: ReachPropCheck push queues ComeAndSee after EA's own Test, EA offers it only to autonomy) and of reachprop-fire (a bookshelf on the door's front tile, the stereo as the closet's anchor; the lot_layout gate ends the run before any fire arm when the bookshelf is off its tile). Counters: ReachPropCheck result (reachdoor + ReachAssist lines) after each case; FireClipCheck result after each fire arm. Everyone is parked 12 m off before the fire.",
+    "expect": "closet off arm: reachassist scare and cheer cases up with off would up, reachdoor would up (chat), reachprop come-and-see cases up; on arm: near spots or clip walks up, reachdoor socialreach up, comeandsee queued; snaps 0, errors 0. fire: as reachprop-fire (off would > 0; on fireclip through ReachAssist > 0 from a doorway, put out after > 0).",
+    "steps": [
+      {
+        "cmd": "make_household",
+        "args": {
+          "name": "Closet",
+          "empty_lot": true,
+          "sims": [
+            {
+              "key": "a",
+              "first": "Ben",
+              "last": "Closet",
+              "age": "YoungAdult",
+              "gender": "Male",
+              "traits": [
+                "Loner"
+              ]
+            },
+            {
+              "key": "b",
+              "first": "Ada",
+              "last": "Closet",
+              "age": "YoungAdult",
+              "gender": "Female",
+              "traits": [
+                "MeanSpirited",
+                "Evil"
+              ]
+            },
+            {
+              "key": "c",
+              "first": "Cal",
+              "last": "Closet",
+              "age": "Child",
+              "gender": "Male",
+              "traits": [
+                "Friendly"
+              ]
+            }
+          ]
+        },
+        "waitS": 5,
+        "note": "Edit Town: three-Sim household on a vacant empty lot; Ben (first, selected)"
+      },
+      {
+        "cmd": "switch_household",
+        "args": {
+          "household": "Closet"
+        },
+        "waitS": 30,
+        "note": "Edit Town: Change Active Household"
+      },
+      {
+        "cmd": "clock_hour",
+        "setup": true,
+        "args": {
+          "hour": 17
+        },
+        "waitS": 1,
+        "note": "daylight, after school (s2440: at 11 Cal was at school and the off cheer never ran)"
+      },
+      {
+        "cmd": "autonomy",
+        "setup": true,
+        "args": {
+          "sim": "household",
+          "enabled": false
+        },
+        "waitS": 1,
+        "note": "nothing but the orders moves the Sims"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "speed x1"
+      },
+      {
+        "cmd": "household_funds",
+        "args": {
+          "household": "Closet",
+          "set": 20000
+        },
+        "note": "funds for the walls, the door and the stereo",
+        "waitS": 1
+      },
+      {
+        "cmd": "build_layout",
+        "args": {
+          "map": [
+            "E"
+          ],
+          "house": true,
+          "margin_top": 0,
+          "origin": [
+            6,
+            20
+          ],
+          "roof": false,
+          "lights": 0,
+          "sim_timeout_s": 120,
+          "margin": 0
+        },
+        "waitS": 3,
+        "until": {
+          "cmd": "build_layout",
+          "args": {
+            "result": true
+          },
+          "all": [
+            {
+              "path": "passed",
+              "equals": true
+            }
+          ],
+          "failOn": "error",
+          "everyS": 3,
+          "maxS": 300
+        },
+        "note": "the s2418 closet: a 1x1 house (margin 0, its door on the +z wall) at lot tile 6,20"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "reachuse2log": true,
+          "routefaillog": true,
+          "socialreach": true,
+          "socialreachhh": true
+        },
+        "note": "log lines on; socialreach on in every arm (the reachdoor case rides its wall test)",
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ReachMoreCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "note": "rules check (reachmore switch values read back)",
+        "max": 3000,
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ReachPropCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "note": "rules check (reachdoor, reachprop switch values read back)",
+        "max": 3000,
+        "waitS": 1
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "reachmore": false,
+          "reachmorehh": false,
+          "reachprop": false,
+          "reachprophh": false,
+          "reachdoor": false,
+          "reachdoorhh": false
+        },
+        "note": "arm off: reachmore, reachprop, reachdoor,  and their household switches off",
+        "waitS": 1
+      },
+      {
+        "cmd": "mem_mark",
+        "args": {
+          "tag": "closet-off"
+        },
+        "note": "log marker"
+      },
+      {
+        "cmd": "setup_sims",
+        "args": {
+          "sims": [
+            "Ada Closet"
+          ],
+          "x": 1194.6,
+          "z": 1177.6,
+          "teleport": true,
+          "autonomy": false,
+          "motives": true,
+          "moodlets": true
+        },
+        "note": "Ada 4 m out from the closet door",
+        "max": 400,
+        "waitS": 3,
+        "optional": true
+      },
+      {
+        "cmd": "setup_sims",
+        "args": {
+          "sims": [
+            "Ben Closet"
+          ],
+          "x": 1194.6,
+          "z": 1181.6,
+          "teleport": true,
+          "autonomy": false,
+          "motives": true,
+          "moodlets": true
+        },
+        "note": "Ben into the closet; 10 s so his teleport is over (SocialRouteA plans the ring only when the target is not routing; s2442 on arm: no case)",
+        "max": 400,
+        "waitS": 10
+      },
+      {
+        "cmd": "do_interaction",
+        "args": {
+          "sim": "Ada Closet",
+          "target": "Ben Closet",
+          "interaction": "scare"
+        },
+        "note": "off scare (control, s2418's case): Ada scares Ben in the closet",
+        "max": 600,
+        "waitS": 25,
+        "optional": true
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ReachPropCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "note": "off after scare: scare cases up (reachassist line); on: near spots / clip walks scare up",
+        "max": 8000,
+        "waitS": 1
+      },
+      {
+        "cmd": "cancel_interactions",
+        "args": {
+          "sim": "Ada Closet"
+        },
+        "note": "end it",
+        "waitS": 2,
+        "optional": true
+      },
+      {
+        "cmd": "cancel_interactions",
+        "args": {
+          "sim": "Ben Closet"
+        },
+        "note": "end it",
+        "waitS": 2,
+        "optional": true
+      },
+      {
+        "cmd": "setup_sims",
+        "args": {
+          "sims": [
+            "Ada Closet"
+          ],
+          "x": 1190.6,
+          "z": 1176.6,
+          "teleport": true,
+          "autonomy": false,
+          "motives": true,
+          "moodlets": true
+        },
+        "note": "Ada 6.4 m from Ben (past SocialInteraction.kSocialRouteMinDist 5 m: closer, the chat starts at once, s2441)",
+        "max": 400,
+        "waitS": 3,
+        "optional": true
+      },
+      {
+        "cmd": "setup_sims",
+        "args": {
+          "sims": [
+            "Ben Closet"
+          ],
+          "x": 1194.6,
+          "z": 1181.6,
+          "teleport": true,
+          "autonomy": false,
+          "motives": true,
+          "moodlets": true
+        },
+        "note": "Ben in the closet; 10 s so his teleport is over (SocialRouteA plans the ring only when the target is not routing; s2442 on arm: no case)",
+        "max": 400,
+        "waitS": 10
+      },
+      {
+        "cmd": "do_interaction",
+        "args": {
+          "sim": "Ada Closet",
+          "target": "Ben Closet",
+          "interaction": "Friendly... / Chat"
+        },
+        "note": "off reachdoor: Ada chats with Ben in the closet (socialreach on in both arms)",
+        "max": 600,
+        "waitS": 20,
+        "optional": true
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ReachPropCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "note": "off after chat: off reachdoor would up; on socialreach (doors counted) up",
+        "max": 8000,
+        "waitS": 1
+      },
+      {
+        "cmd": "cancel_interactions",
+        "args": {
+          "sim": "Ada Closet"
+        },
+        "note": "end it",
+        "waitS": 2,
+        "optional": true
+      },
+      {
+        "cmd": "cancel_interactions",
+        "args": {
+          "sim": "Ben Closet"
+        },
+        "note": "end it",
+        "waitS": 2,
+        "optional": true
+      },
+      {
+        "cmd": "setup_sims",
+        "args": {
+          "sims": [
+            "Ben Closet"
+          ],
+          "x": 1190.6,
+          "z": 1177.6,
+          "teleport": true,
+          "autonomy": false,
+          "motives": true,
+          "moodlets": true
+        },
+        "note": "Ben out of the closet (parked)",
+        "max": 400,
+        "waitS": 3
+      },
+      {
+        "cmd": "setup_sims",
+        "args": {
+          "sims": [
+            "Ada Closet"
+          ],
+          "x": 1194.6,
+          "z": 1177.6,
+          "teleport": true,
+          "autonomy": false,
+          "motives": true,
+          "moodlets": true
+        },
+        "note": "Ada 4 m out",
+        "max": 400,
+        "waitS": 3,
+        "optional": true
+      },
+      {
+        "cmd": "setup_sims",
+        "args": {
+          "sims": [
+            "Cal Closet"
+          ],
+          "x": 1194.6,
+          "z": 1181.6,
+          "teleport": true,
+          "autonomy": false,
+          "motives": true,
+          "moodlets": true
+        },
+        "note": "Cal (the celebrant) into the closet",
+        "max": 400,
+        "waitS": 3
+      },
+      {
+        "cmd": "age_up",
+        "args": {
+          "sim": "Cal Closet"
+        },
+        "note": "off cheer: Cal ages up (AgingManager.AgeTransitionWithoutCake: AgeUp's cheer broadcaster pushes ParticipateInBirthdayCelebration on Ada)",
+        "max": 1500,
+        "waitS": 30,
+        "optional": true
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ReachPropCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "note": "off after cheer: cheer cases up (reachassist line); on: near spots / clip walks cheer up",
+        "max": 8000,
+        "waitS": 1
+      },
+      {
+        "cmd": "cancel_interactions",
+        "args": {
+          "sim": "Ada Closet"
+        },
+        "note": "end it",
+        "waitS": 2,
+        "optional": true
+      },
+      {
+        "cmd": "setup_sims",
+        "args": {
+          "sims": [
+            "Cal Closet"
+          ],
+          "x": 1188.6,
+          "z": 1177.6,
+          "teleport": true,
+          "autonomy": false,
+          "motives": true,
+          "moodlets": true
+        },
+        "note": "Cal out of the closet (parked)",
+        "max": 400,
+        "waitS": 3
+      },
+      {
+        "cmd": "build_layout",
+        "args": {
+          "map": [
+            "f"
+          ],
+          "legend": {
+            "f": {
+              "name": "stereo",
+              "class": "Stereo",
+              "facing": "S"
+            }
+          },
+          "origin": [
+            2,
+            25
+          ],
+          "house": false,
+          "clear": false,
+          "lights": 0,
+          "sim_timeout_s": 60
+        },
+        "waitS": 3,
+        "until": {
+          "cmd": "build_layout",
+          "args": {
+            "result": true
+          },
+          "all": [
+            {
+              "path": "passed",
+              "equals": true
+            }
+          ],
+          "failOn": "error",
+          "everyS": 3,
+          "maxS": 300
+        },
+        "note": "a stereo bought with the Buy tool outside the closet, lot tile 2,25 (the lot's +z is world -z here, the closet's camera in s2441; a 180 degree lot puts it on s2441's 1198.6,1176.6, else on 1190.6,1176.6, 1 m off parked Ben): the hand tool's new object gets EA's ComeAndSeeComponent (OnHandToolPickup, AddedFromCatalog, 12 sim hours), bought here so it lasts to the on arm"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "Buy mode paused the clock and a map without X does not start it again"
+      },
+      {
+        "cmd": "set_transform",
+        "args": {
+          "target": "@type:Stereo",
+          "x": 1194.6,
+          "z": 1181.6,
+          "facing": 180
+        },
+        "note": "the stereo onto the closet's one tile (forced placement: the Buy tool refuses a door's front tile)",
+        "max": 400,
+        "waitS": 2
+      },
+      {
+        "cmd": "setup_sims",
+        "args": {
+          "sims": [
+            "Ada Closet"
+          ],
+          "x": 1194.6,
+          "z": 1177.6,
+          "teleport": true,
+          "autonomy": false,
+          "motives": true,
+          "moodlets": true
+        },
+        "note": "Ada 4 m out",
+        "max": 400,
+        "waitS": 3,
+        "optional": true
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ReachPropCheck",
+          "args": [
+            "push Ada Closet"
+          ]
+        },
+        "note": "off come and see: Ada looks at the new stereo in the closet (queued through ReachPropCheck push: EA offers it only to autonomy, no pie entry in s2442)",
+        "max": 3000,
+        "waitS": 20,
+        "optional": true
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ReachPropCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "note": "off after come and see: come-and-see cases up (reachassist line); on: near spots / clip walks come-and-see up",
+        "max": 8000,
+        "waitS": 1
+      },
+      {
+        "cmd": "cancel_interactions",
+        "args": {
+          "sim": "Ada Closet"
+        },
+        "note": "end it",
+        "waitS": 2,
+        "optional": true
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "reachmore": true,
+          "reachmorehh": true,
+          "reachprop": true,
+          "reachprophh": true,
+          "reachdoor": true,
+          "reachdoorhh": true
+        },
+        "note": "arm on: reachmore, reachprop, reachdoor,  and their household switches on",
+        "waitS": 1
+      },
+      {
+        "cmd": "mem_mark",
+        "args": {
+          "tag": "closet-on"
+        },
+        "note": "log marker"
+      },
+      {
+        "cmd": "set_transform",
+        "args": {
+          "target": "@type:Stereo",
+          "x": 1194.6,
+          "z": 1181.6,
+          "facing": 180
+        },
+        "note": "the stereo onto the closet's one tile (forced placement: the Buy tool refuses a door's front tile)",
+        "max": 400,
+        "waitS": 2
+      },
+      {
+        "cmd": "setup_sims",
+        "args": {
+          "sims": [
+            "Ada Closet"
+          ],
+          "x": 1194.6,
+          "z": 1177.6,
+          "teleport": true,
+          "autonomy": false,
+          "motives": true,
+          "moodlets": true
+        },
+        "note": "Ada 4 m out",
+        "max": 400,
+        "waitS": 3,
+        "optional": true
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ReachPropCheck",
+          "args": [
+            "push Ada Closet"
+          ]
+        },
+        "note": "on come and see: Ada looks at the new stereo in the closet (queued through ReachPropCheck push: EA offers it only to autonomy, no pie entry in s2442)",
+        "max": 3000,
+        "waitS": 20,
+        "optional": true
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ReachPropCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "note": "on after come and see: come-and-see cases up (reachassist line); on: near spots / clip walks come-and-see up",
+        "max": 8000,
+        "waitS": 1
+      },
+      {
+        "cmd": "cancel_interactions",
+        "args": {
+          "sim": "Ada Closet"
+        },
+        "note": "end it",
+        "waitS": 2,
+        "optional": true
+      },
+      {
+        "cmd": "set_transform",
+        "args": {
+          "target": "@type:Stereo",
+          "x": 1198.6,
+          "z": 1176.6
+        },
+        "note": "the stereo out of the closet again (the on arm's scare, chat and cheer use the closet)",
+        "max": 400,
+        "waitS": 1
+      },
+      {
+        "cmd": "setup_sims",
+        "args": {
+          "sims": [
+            "Ada Closet"
+          ],
+          "x": 1194.6,
+          "z": 1177.6,
+          "teleport": true,
+          "autonomy": false,
+          "motives": true,
+          "moodlets": true
+        },
+        "note": "Ada 4 m out from the closet door",
+        "max": 400,
+        "waitS": 3,
+        "optional": true
+      },
+      {
+        "cmd": "setup_sims",
+        "args": {
+          "sims": [
+            "Cal Closet"
+          ],
+          "x": 1194.6,
+          "z": 1181.6,
+          "teleport": true,
+          "autonomy": false,
+          "motives": true,
+          "moodlets": true
+        },
+        "note": "Cal into the closet",
+        "max": 400,
+        "waitS": 3
+      },
+      {
+        "cmd": "do_interaction",
+        "args": {
+          "sim": "Ada Closet",
+          "target": "Cal Closet",
+          "interaction": "scare"
+        },
+        "note": "on scare (control, s2418's case): Ada scares Cal in the closet",
+        "max": 600,
+        "waitS": 25,
+        "optional": true
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ReachPropCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "note": "on after scare: scare cases up (reachassist line); on: near spots / clip walks scare up",
+        "max": 8000,
+        "waitS": 1
+      },
+      {
+        "cmd": "cancel_interactions",
+        "args": {
+          "sim": "Ada Closet"
+        },
+        "note": "end it",
+        "waitS": 2,
+        "optional": true
+      },
+      {
+        "cmd": "cancel_interactions",
+        "args": {
+          "sim": "Cal Closet"
+        },
+        "note": "end it",
+        "waitS": 2,
+        "optional": true
+      },
+      {
+        "cmd": "setup_sims",
+        "args": {
+          "sims": [
+            "Cal Closet"
+          ],
+          "x": 1190.6,
+          "z": 1179.6,
+          "teleport": true,
+          "autonomy": false,
+          "motives": true,
+          "moodlets": true
+        },
+        "note": "Cal out of the closet again",
+        "max": 400,
+        "waitS": 3
+      },
+      {
+        "cmd": "setup_sims",
+        "args": {
+          "sims": [
+            "Ada Closet"
+          ],
+          "x": 1190.6,
+          "z": 1176.6,
+          "teleport": true,
+          "autonomy": false,
+          "motives": true,
+          "moodlets": true
+        },
+        "note": "Ada 6.4 m from Ben (past SocialInteraction.kSocialRouteMinDist 5 m: closer, the chat starts at once, s2441)",
+        "max": 400,
+        "waitS": 3,
+        "optional": true
+      },
+      {
+        "cmd": "setup_sims",
+        "args": {
+          "sims": [
+            "Ben Closet"
+          ],
+          "x": 1194.6,
+          "z": 1181.6,
+          "teleport": true,
+          "autonomy": false,
+          "motives": true,
+          "moodlets": true
+        },
+        "note": "Ben in the closet; 10 s so his teleport is over (SocialRouteA plans the ring only when the target is not routing; s2442 on arm: no case)",
+        "max": 400,
+        "waitS": 10
+      },
+      {
+        "cmd": "do_interaction",
+        "args": {
+          "sim": "Ada Closet",
+          "target": "Ben Closet",
+          "interaction": "Friendly... / Chat"
+        },
+        "note": "on reachdoor: Ada chats with Ben in the closet (socialreach on in both arms)",
+        "max": 600,
+        "waitS": 20,
+        "optional": true
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ReachPropCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "note": "on after chat: off reachdoor would up; on socialreach (doors counted) up",
+        "max": 8000,
+        "waitS": 1
+      },
+      {
+        "cmd": "cancel_interactions",
+        "args": {
+          "sim": "Ada Closet"
+        },
+        "note": "end it",
+        "waitS": 2,
+        "optional": true
+      },
+      {
+        "cmd": "cancel_interactions",
+        "args": {
+          "sim": "Ben Closet"
+        },
+        "note": "end it",
+        "waitS": 2,
+        "optional": true
+      },
+      {
+        "cmd": "setup_sims",
+        "args": {
+          "sims": [
+            "Ben Closet"
+          ],
+          "x": 1190.6,
+          "z": 1177.6,
+          "teleport": true,
+          "autonomy": false,
+          "motives": true,
+          "moodlets": true
+        },
+        "note": "Ben out of the closet (parked)",
+        "max": 400,
+        "waitS": 3
+      },
+      {
+        "cmd": "setup_sims",
+        "args": {
+          "sims": [
+            "Ada Closet"
+          ],
+          "x": 1194.6,
+          "z": 1177.6,
+          "teleport": true,
+          "autonomy": false,
+          "motives": true,
+          "moodlets": true
+        },
+        "note": "Ada 4 m out",
+        "max": 400,
+        "waitS": 3,
+        "optional": true
+      },
+      {
+        "cmd": "setup_sims",
+        "args": {
+          "sims": [
+            "Cal Closet"
+          ],
+          "x": 1194.6,
+          "z": 1181.6,
+          "teleport": true,
+          "autonomy": false,
+          "motives": true,
+          "moodlets": true
+        },
+        "note": "Cal (the celebrant) into the closet",
+        "max": 400,
+        "waitS": 3
+      },
+      {
+        "cmd": "age_up",
+        "args": {
+          "sim": "Cal Closet"
+        },
+        "note": "on cheer: Cal ages up (AgingManager.AgeTransitionWithoutCake: AgeUp's cheer broadcaster pushes ParticipateInBirthdayCelebration on Ada)",
+        "max": 1500,
+        "waitS": 30,
+        "optional": true
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ReachPropCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "note": "on after cheer: cheer cases up (reachassist line); on: near spots / clip walks cheer up",
+        "max": 8000,
+        "waitS": 1
+      },
+      {
+        "cmd": "cancel_interactions",
+        "args": {
+          "sim": "Ada Closet"
+        },
+        "note": "end it",
+        "waitS": 2,
+        "optional": true
+      },
+      {
+        "cmd": "setup_sims",
+        "args": {
+          "sims": [
+            "Cal Closet"
+          ],
+          "x": 1188.6,
+          "z": 1177.6,
+          "teleport": true,
+          "autonomy": false,
+          "motives": true,
+          "moodlets": true
+        },
+        "note": "Cal out of the closet (parked)",
+        "max": 400,
+        "waitS": 3
+      },
+      {
+        "cmd": "setup_sims",
+        "args": {
+          "sims": [
+            "Ben Closet"
+          ],
+          "x": 1186.6,
+          "z": 1172.6,
+          "teleport": true,
+          "autonomy": false,
+          "motives": true,
+          "moodlets": true
+        },
+        "note": "parked well outside the fire's 6 m radius",
+        "max": 400,
+        "waitS": 3,
+        "optional": true
+      },
+      {
+        "cmd": "setup_sims",
+        "args": {
+          "sims": [
+            "Ada Closet"
+          ],
+          "x": 1185.6,
+          "z": 1172.6,
+          "teleport": true,
+          "autonomy": false,
+          "motives": true,
+          "moodlets": true
+        },
+        "note": "parked well outside the fire's 6 m radius",
+        "max": 400,
+        "waitS": 3,
+        "optional": true
+      },
+      {
+        "cmd": "setup_sims",
+        "args": {
+          "sims": [
+            "Cal Closet"
+          ],
+          "x": 1184.6,
+          "z": 1172.6,
+          "teleport": true,
+          "autonomy": false,
+          "motives": true,
+          "moodlets": true
+        },
+        "note": "parked well outside the fire's 6 m radius",
+        "max": 400,
+        "waitS": 3,
+        "optional": true
+      },
+      {
+        "cmd": "autopilot",
+        "args": {
+          "enabled": true,
+          "speed": "none",
+          "dialogs": true
+        },
+        "waitS": 3,
+        "note": "as reachprop-fire: dialogs closed, the fire arms set their own speed"
+      },
+      {
+        "cmd": "build_layout",
+        "args": {
+          "map": [
+            "b"
+          ],
+          "legend": {
+            "b": {
+              "name": "book",
+              "class": "Bookshelf",
+              "facing": "S"
+            }
+          },
+          "origin": [
+            6,
+            21
+          ],
+          "house": false,
+          "clear": false,
+          "lights": 0,
+          "sim_timeout_s": 60
+        },
+        "note": "a bookshelf (full-tile floor furniture) bought with the Buy tool on the tile beyond the closet door (lot 6,21 = world 1194.6,1180.6), its front away from the door (s2515: the catalog 'fridge' was a counter drawer, and set_transform left it off the floor)",
+        "waitS": 3,
+        "until": {
+          "cmd": "build_layout",
+          "args": {
+            "result": true
+          },
+          "all": [
+            {
+              "path": "passed",
+              "equals": true
+            }
+          ],
+          "failOn": "error",
+          "everyS": 3,
+          "maxS": 300
+        }
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "Buy mode paused the clock"
+      },
+      {
+        "cmd": "set_transform",
+        "args": {
+          "target": "@type:Stereo",
+          "x": 1194.6,
+          "z": 1181.6,
+          "facing": 180
+        },
+        "max": 400,
+        "waitS": 2,
+        "note": "the stereo onto the closet's one tile (forced placement): start_room_fire's room anchor (the first indoor object's room), and no free floor in the room"
+      },
+      {
+        "cmd": "lot_layout",
+        "args": {
+          "query": "bookshelf"
+        },
+        "max": 400,
+        "note": "setup gate: the blocker stands on the tile beyond the door at floor height (world 1194.6,1180.6 +-0.55, y 49.1 +-0.5, the lot floor in s2502), else the job ends FAIL before any arm",
+        "until": {
+          "cmd": "lot_layout",
+          "args": {
+            "query": "bookshelf"
+          },
+          "all": [
+            {
+              "path": "objects.0.position.x",
+              "atLeast": 1194.05
+            },
+            {
+              "path": "objects.0.position.x",
+              "atMost": 1195.15
+            },
+            {
+              "path": "objects.0.position.z",
+              "atLeast": 1180.05
+            },
+            {
+              "path": "objects.0.position.z",
+              "atMost": 1181.15
+            },
+            {
+              "path": "objects.0.position.y",
+              "atLeast": 48.6
+            },
+            {
+              "path": "objects.0.position.y",
+              "atMost": 49.6
+            }
+          ],
+          "everyS": 2,
+          "maxS": 6
+        }
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "reachuse2log": true,
+          "routefaillog": true
+        },
+        "note": "log lines on",
+        "waitS": 1
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "fireclip": false,
+          "firecliphh": false,
+          "reachdoor": false,
+          "reachdoorhh": false,
+          "reachprop": false,
+          "reachprophh": false
+        },
+        "waitS": 1,
+        "note": "off"
+      },
+      {
+        "cmd": "start_room_fire",
+        "args": {
+          "clear": true
+        },
+        "waitS": 3
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FireClipCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "max": 4000
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ReachPropCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "max": 6000
+      },
+      {
+        "cmd": "start_room_fire",
+        "args": {
+          "max": 34,
+          "radius": 6,
+          "call": true,
+          "force": true,
+          "doors": false,
+          "outside": true
+        },
+        "waitS": 5,
+        "note": "the closet's one tile on fire (stereo tile forced); household Sims by the mailbox; fire department called"
+      },
+      {
+        "cmd": "auto_dialog",
+        "args": {},
+        "waitS": 2,
+        "optional": true,
+        "note": "a dialog the fire opened (s2502: the speed stayed locked) is closed before the speed step"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "fast"
+        },
+        "waitS": 140
+      },
+      {
+        "cmd": "auto_dialog",
+        "args": {},
+        "waitS": 2,
+        "optional": true,
+        "note": "close any dialog before the speed step"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2
+      },
+      {
+        "cmd": "start_room_fire",
+        "args": {
+          "status": true
+        },
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FireClipCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "max": 4000
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ReachPropCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "max": 8000
+      },
+      {
+        "cmd": "start_room_fire",
+        "args": {
+          "clear": true
+        },
+        "waitS": 5
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "fireclip": true,
+          "firecliphh": true,
+          "reachdoor": true,
+          "reachdoorhh": true,
+          "reachprop": true,
+          "reachprophh": true
+        },
+        "waitS": 1,
+        "note": "on"
+      },
+      {
+        "cmd": "start_room_fire",
+        "args": {
+          "clear": true
+        },
+        "waitS": 3
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FireClipCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "max": 4000
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ReachPropCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "max": 6000
+      },
+      {
+        "cmd": "start_room_fire",
+        "args": {
+          "max": 34,
+          "radius": 6,
+          "call": true,
+          "force": true,
+          "doors": false,
+          "outside": true
+        },
+        "waitS": 5,
+        "note": "the closet's one tile on fire (stereo tile forced); household Sims by the mailbox; fire department called"
+      },
+      {
+        "cmd": "auto_dialog",
+        "args": {},
+        "waitS": 2,
+        "optional": true,
+        "note": "a dialog the fire opened (s2502: the speed stayed locked) is closed before the speed step"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "fast"
+        },
+        "waitS": 140
+      },
+      {
+        "cmd": "auto_dialog",
+        "args": {},
+        "waitS": 2,
+        "optional": true,
+        "note": "close any dialog before the speed step"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2
+      },
+      {
+        "cmd": "start_room_fire",
+        "args": {
+          "status": true
+        },
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FireClipCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "max": 4000
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ReachPropCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "max": 8000
+      },
+      {
+        "cmd": "start_room_fire",
+        "args": {
+          "clear": true
+        },
+        "waitS": 5
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "fireclip": true,
+          "firecliphh": true,
+          "reachdoor": true,
+          "reachdoorhh": true,
+          "reachprop": true,
+          "reachprophh": true
+        },
+        "waitS": 1,
+        "note": "on"
+      },
+      {
+        "cmd": "start_room_fire",
+        "args": {
+          "clear": true
+        },
+        "waitS": 3
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FireClipCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "max": 4000
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ReachPropCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "max": 6000
+      },
+      {
+        "cmd": "start_room_fire",
+        "args": {
+          "max": 34,
+          "radius": 6,
+          "call": true,
+          "force": true,
+          "doors": false,
+          "outside": true
+        },
+        "waitS": 5,
+        "note": "the closet's one tile on fire (stereo tile forced); household Sims by the mailbox; fire department called"
+      },
+      {
+        "cmd": "auto_dialog",
+        "args": {},
+        "waitS": 2,
+        "optional": true,
+        "note": "a dialog the fire opened (s2502: the speed stayed locked) is closed before the speed step"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "fast"
+        },
+        "waitS": 140
+      },
+      {
+        "cmd": "auto_dialog",
+        "args": {},
+        "waitS": 2,
+        "optional": true,
+        "note": "close any dialog before the speed step"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2
+      },
+      {
+        "cmd": "start_room_fire",
+        "args": {
+          "status": true
+        },
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FireClipCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "max": 4000
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ReachPropCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "max": 8000
+      },
+      {
+        "cmd": "start_room_fire",
+        "args": {
+          "clear": true
+        },
+        "waitS": 5
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "fireclip": false,
+          "firecliphh": false,
+          "reachdoor": false,
+          "reachdoorhh": false,
+          "reachprop": false,
+          "reachprophh": false
+        }
+      },
+      {
+        "cmd": "start_room_fire",
+        "args": {
+          "clear": true
+        }
+      }
+    ]
+  },
+  {
+    "id": "icready-read",
+    "bug": "ts3fixes readiness gates asked the native AutShadow viewer before it was ready (docs/700, #1009)",
+    "fix": "ts3fixes AutShadow.cs AsIcReady (no switch): the gate answers from ts3native's viewer code 38 when present, else no",
+    "save": "any world (pure check after a household is placed)",
+    "note": "Combined-run read for PR #1018: s2496/s2497 in short. A household is made and placed (simdescindex writer hooks -> OnSimThread -> gate), then the icready counters are read. With the PR's CI asi (code 38): icready_yes >= 1, icready_count 38, icready_no 0. With the stallwatch-1205 asi (no code 38): icready_no >= 1, icready_yes 0.",
+    "expect": "yes asi: icready_yes >= 1, icready_count 38, icready_no 0; no asi: icready_no >= 1, icready_yes 0; no eip-0 crash, 0 script errors",
+    "steps": [
+      {
+        "cmd": "make_household",
+        "args": {
+          "name": "Icready Read",
+          "sims": [
+            {
+              "key": "m0",
+              "first": "Ada",
+              "last": "Icready",
+              "age": "Adult",
+              "gender": "Female",
+              "traits": [
+                "Good",
+                "Friendly",
+                "NaturalCook",
+                "Neat",
+                "Athletic"
+              ]
+            },
+            {
+              "key": "m1",
+              "first": "Ben",
+              "last": "Icready",
+              "age": "Adult",
+              "gender": "Male",
+              "traits": [
+                "Good",
+                "Angler",
+                "Grumpy",
+                "Brave",
+                "Loner"
+              ]
+            }
+          ],
+          "relations": [
+            {
+              "a": "m0",
+              "b": "m1",
+              "type": "spouse"
+            }
+          ],
+          "funds": 32000
+        },
+        "waitS": 20,
+        "note": "placed in a furnished house"
+      },
+      {
+        "cmd": "switch_household",
+        "args": {
+          "household": "Icready Read"
+        },
+        "waitS": 30
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 60
+      },
+      {
+        "cmd": "patches",
+        "args": {},
+        "show": "icready",
+        "max": 400,
+        "note": "icready_no / icready_yes / icready_count"
+      }
+    ]
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",
