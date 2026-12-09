@@ -1,6 +1,6 @@
 # 748. Basement sweep, part 2: walk-in greeting on a basement level (2026-12-07)
 
-Status: **built from code + offline self-check; in-game proof: see §4**. Two switches, ts3fixes, default off:
+Status: **proven in game (s2532, 2026-12-09)**: `basementgreet` basement visitor off NOTGREETED / on GREETED, ground-floor control GREETED in both arms, errors 0. Two switches, ts3fixes, default off:
 `basementgreet` (tuning `kBasementGreet`, NPC visitors) and `basementgreethh` (tuning `kBasementGreetHh`, the player's
 household Sims visiting another lot). Stacked on docs/728 (`post/basementsweep-1206`, PR #1002), whose helper it extends.
 
@@ -59,4 +59,13 @@ both arms; basement off NOTGREETED, on GREETED.
 
 ## 4. Results
 
-See the PR for the run status.
+s2532 (Isla Paradiso, Colonial Casa with a dug basement, lowest level -1, CI asi ci-47492466162, one load, verdict PASS,
+Bin pair restored). NPC Lopita Alto; s2530 FAILED in a reflection fallback the check no longer has, and s2531 was cut off
+mid-load (VOID).
+
+| place | off | on |
+|---|---|---|
+| ground L0 room 14 (control, EA's path) | GREETED, hook +0 | GREETED, hook +0 |
+| basement L-1 room 16 | NOTGREETED, hook +1 (would +1) | GREETED, hook +1 (greeted +1) |
+
+`basementgreethh` shares the path (only the switch name differs) and was not run separately.
