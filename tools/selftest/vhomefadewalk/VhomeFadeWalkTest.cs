@@ -40,7 +40,22 @@ static class VhomeFadeWalkTest
         Eq(VhomeFadeWalkCore.RsOutcome(0, false, true, 1, true), "accepted (residentspawnwalk)", "elevator case, walk on");
         Eq(VhomeFadeWalkCore.RsOutcome(0, false, true, 0, true), "kept: no way out for the resident either", "no way out");
         Eq(VhomeFadeWalkCore.RsOutcome(1, false, true, -1, true), "kept: a locked door the resident cannot pass", "door kept");
-        Console.WriteLine(sFail == 0 ? "vhomefadewalk: ok (32 inputs + 11 cases)" : "vhomefadewalk: " + sFail + " failures");
+        // servicefadewalk (docs/783 §3): ServiceDecide(on, live, fade, household, pendingShow, standing, onLot, special, seen)
+        Eq(VhomeFadeWalkCore.ServiceDecide(true, true, true, false, false, true, true, false, true), VhomeFadeWalkCore.kWalk, "seen worker, drive-away failed on the lot: walk off first");
+        Eq(VhomeFadeWalkCore.ServiceDecide(false, true, true, false, false, true, true, false, true), VhomeFadeWalkCore.kWould, "switch off: would");
+        Eq(VhomeFadeWalkCore.ServiceDecide(true, true, true, false, false, true, true, false, false), VhomeFadeWalkCore.kUnseen, "unseen: EA's fade");
+        Eq(VhomeFadeWalkCore.ServiceDecide(true, false, true, false, false, true, true, false, true), VhomeFadeWalkCore.kExempt, "not live (travel, shutdown): EA");
+        Eq(VhomeFadeWalkCore.ServiceDecide(true, true, false, false, false, true, true, false, true), VhomeFadeWalkCore.kExempt, "EA would not fade (virtual home, kept worker): EA");
+        Eq(VhomeFadeWalkCore.ServiceDecide(true, true, true, true, false, true, true, false, true), VhomeFadeWalkCore.kExempt, "household Sim: EA");
+        Eq(VhomeFadeWalkCore.ServiceDecide(true, true, true, false, true, true, true, false, true), VhomeFadeWalkCore.kExempt, "still hidden (show alarm pending): EA");
+        Eq(VhomeFadeWalkCore.ServiceDecide(true, true, true, false, false, false, true, false, true), VhomeFadeWalkCore.kExempt, "in the car (drive-away worked): EA");
+        Eq(VhomeFadeWalkCore.ServiceDecide(true, true, true, false, false, true, false, false, true), VhomeFadeWalkCore.kExempt, "on the street: EA");
+        Eq(VhomeFadeWalkCore.ServiceDecide(true, true, true, false, false, true, true, true, true), VhomeFadeWalkCore.kExempt, "game-state cleanup: EA");
+        Eq(VhomeFadeWalkCore.FadeNow(true, true, 1f), true, "walk over: fade");
+        Eq(VhomeFadeWalkCore.FadeNow(false, false, 1f), true, "nobody sees it mid-walk: fade");
+        Eq(VhomeFadeWalkCore.FadeNow(false, true, 29f), false, "seen and walking: not yet");
+        Eq(VhomeFadeWalkCore.FadeNow(false, true, 30f), true, "cap: fade");
+        Console.WriteLine(sFail == 0 ? "vhomefadewalk: ok (32 inputs + 25 cases)" : "vhomefadewalk: " + sFail + " failures");
         return sFail == 0 ? 0 : 1;
     }
 }

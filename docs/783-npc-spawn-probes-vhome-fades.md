@@ -1,7 +1,7 @@
 # 783: NPC spawn probes and seen go-home fades (user log 12-09)
 
 2026-12-09, decompiled + one player log (79-min session, Icolopolis, build 0.36.308-m1201, experimental switch set).
-Built, default off where it changes play, NOT RUN in game. Branch `post/npcspawnprobe-1209`. Counters 8500-8509.
+Built, default off where it changes play, NOT RUN in game. Branch `post/npcspawnprobe-1209`. Counters 8500-8509, 8710-8719 (§3).
 
 ## §1 Spot probes run on the selected Sim (lead 2)
 
@@ -75,8 +75,29 @@ unseen, 8503 no road spot / walk failed, 8504 errors. Rule self-check `tools/sel
 the selected Sim with the nearest shell-less lot as virtual home and, test only, makes EA's RouteToLot of that Sim's run fail
 unplanned (the field failure). Off: gone where it stood; on: walks off, then fades.
 
-**Not changed (siblings).** `GoToVirtualHome.Run` (Sim.cs:4613) fades in place when it has no lot or cannot push the inner
-interaction: not a route failure, rare. `ServiceSituation.CleanUp` (ServiceSituation.cs:762-768) fades a service worker with no
-virtual home in place when its leave fails: EA's `MakeSimGoHome` branch (:772) would not help (with no virtual home it ends in
-the same outer fade), and CleanUp is not guaranteed to run on the worker's own task, so a walk there needs its own design:
-lead. `CityHall` ceremony (CityHall.cs:697-698): low, lead.
+**Not changed (siblings).** Moved to §3 (built). `CityHall` ceremony (CityHall.cs:697-698): low, lead.
+
+## §3 Sibling fades (built 2026-12-09, NOT RUN)
+
+- `GoToVirtualHome.Run` (the outer interaction; Sim.cs:4613) fades in place (`FadeOut(yield, destroyObject)`, on the Sim's own
+  task) when it found no lot or could not push GoToVirtualHomeInternal. Same rule and switch (`vhomefadewalk`): hook on
+  `GameObject.FadeOut(bool, bool)` (installed only when on at load), acting only when the Sim's current interaction is exactly
+  `Sim.GoToVirtualHome` and the call runs on the Sim's own task; the walk of §2 runs (shared helper), then EA's fade.
+  Counters 8710 walked, 8711 would, 8712 unseen, 8713 no spot / walk failed. The seen test of both sites now also needs live
+  mode (UfWhy calls every Sim seen in travel, shutdown and build mode).
+- `ServiceSituation.CleanUp` (ServiceSituation.cs:762-768) fades a service worker with no virtual home in place:
+  `LeaveLot.OnEnterFailed` pushes `DriveAwayInServiceCar` with `OnRouteFailed` = `Exit()`, so a failed drive-away makes the
+  maid / repairman / other worker vanish on the player's lot in view. [verified, decompiled] The failure callback comes from
+  the interaction queue (end of the interaction, or `AddNext` when its Test fails) and a cancel can come from another task:
+  CleanUp is not on the worker's own task, so no route can run inside it. **`servicefadewalk`** (default off, hook on
+  `ServiceSituation.CleanUp`, stacked over serviceshowalarm's, installed only when on at load): when EA would fade a shown,
+  standing (not in a car) worker on a real lot that someone sees, in live mode with no game-state cleanup pending, EA's
+  CleanUp runs with `mDestroyWorkerOnExit` lowered for that one call (everything else as EA: role, service, alarm, car), then
+  the worker gets EA's own `Terrain.GoHere` (High priority, an ordinary walk) to the off-screen road spot EA's search gives,
+  and a 1-minute alarm (no owner, so a reset of the worker cannot drop it; not persisted) runs EA's two fade calls
+  (`ResetParentingHierarchy`, `FadeOut(false, true)`) once the walk is over, nobody sees the worker, or after 30 sim-minutes.
+  No spot or Go Here not queued: EA's fade at once. Counters 8714 walked, 8715 would, 8716 unseen, 8717 no spot / not
+  queued, 8718 deferred fades, 8719 errors (both sites). Not covered: a save made mid-walk loads a role-less worker (the alarm
+  is not saved).
+- Self-check `tools/selftest/vhomefadewalk` (32 inputs + 25 cases). No forced repro for `servicefadewalk` yet
+  (fix-repro-check EXEMPT): it needs a hired worker whose drive-away fails on the lot.

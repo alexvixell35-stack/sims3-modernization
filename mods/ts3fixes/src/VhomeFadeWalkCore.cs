@@ -19,6 +19,22 @@ namespace Ts3Fixes
             return on ? kWalk : kWould;
         }
 
+        // servicefadewalk (docs/783 §3): ServiceSituation.CleanUp is about to fade the worker where it stands (EA: destroy flag,
+        // no virtual home, service household, alive). live: live mode, not travelling or shutting down; pendingShow: the
+        // worker is still hidden (its show alarm runs); standing: not in a vehicle or parented; onLot: on a real lot;
+        // special: the situation ends into a game-state change (GameEntry / MainMenu cleanup). seen: UfWhy.
+        public static int ServiceDecide(bool on, bool live, bool fade, bool household, bool pendingShow, bool standing, bool onLot, bool special, bool seen)
+        {
+            if (!live || !fade || household || pendingShow || !standing || !onLot || special) return kExempt;
+            if (!seen) return kUnseen;
+            return on ? kWalk : kWould;
+        }
+
+        // The deferred fade of a worker sent walking: EA's fade runs once the walk is over (ended or failed), nobody sees the
+        // worker any more, or kFadeCapMin sim-minutes passed.
+        public const float kFadeCapMin = 30f;
+        public static bool FadeNow(bool walkOver, bool seen, float minutes) { return walkOver || !seen || minutes >= kFadeCapMin; }
+
         // The road spot EA's own off-screen search gave: used when it lies far enough from the Sim to be worth the walk and
         // inside the search radius (EA's service code uses the same 200 m).
         public const float kMinM = 4f, kMaxM = 200f;
