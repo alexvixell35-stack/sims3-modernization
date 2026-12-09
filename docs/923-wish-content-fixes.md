@@ -406,6 +406,9 @@ our reading, not yet checked in game. Line numbers are those of an ILSpy export 
   `wish-content-1209g`): PASS in 31.6 min. Live paths ok, no script errors, error counters 0.
 - 2026-12-09: the same soak on Baseline-IP (`wishcontent-soak5ip-1209`): PASS in 31.6 min. Live paths ok, no script
   errors, error counters 0.
+- 2026-12-09: `wishcontent-soak7-1209` (all sixteen switches on, 30 min ultra on Baseline-BP-Spring, build
+  `wish-content-1209i`): PASS in 31.7 min. Live paths ok, no script errors, error counters 0. 5596 stayed 0: nothing
+  pins a wish in unattended play.
 - 2026-12-09: §16 added, default off; offline self-check 81/81; swap-stack audit row added. In game [measured], queue
   `wishpromisedecay-1209b` (build `wish-content-1209i`): `wishpromisedecay-check` PASS on Baseline-BP-Spring (09:24) and on
   Baseline-IP (09:27), 2.5 min each. "Grow a great $plantable" (30 h) -> "Grow an outstanding $plantable" (Tiara
