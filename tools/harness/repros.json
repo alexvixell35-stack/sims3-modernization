@@ -189833,7 +189833,7 @@
     "fix": "ts3fixes ReachMemo.cs: reachmemofire (Sims the player does not control: firefighters, townies, visitors) keeps the failure per (fire, router, room, level) until the lot's portals or fires change or 30 sim-min",
     "save": "any world with a vacant empty lot (the household is made by the repro)",
     "switches": [],
-    "note": "The NPC switch of docs/721 on reachmemo-fire's setup (the closed 2x2 room with no door on fire, one reachable outdoor fire; same case check: Fire.Extinguish's Test never checks reach, ExtinguishBase.RemoveFire plans every room fire again on each run, 2 plans each, Fire.PlanRouteToExtinguish plans only in the fire's RoomId and a room with no door has no path, StartExtinguishAlarm is empty for Fire). The three Extinguish pushes per phase go to an NPC (ReachMemoCheck npcx: a Sim not in the household and not selectable, stood on an outdoor spot of the home lot, its probe plan into the room checked to fail) instead of the household Sim. Phases off, on x3 (ABABAB): reachmemofire only, reachmemofirehh off in every phase (household Sims' plans stay EA's and count as would when they hit). reachuse / fireclip / reachdoor / reachprop off in every phase. Package built --on kReachMemoFire (hook installed at load; the phase switch is read per call).",
+    "note": "The NPC switch of docs/721 on reachmemo-fire's setup (the closed 2x2 room with no door on fire, one reachable outdoor fire; same case check: Fire.Extinguish's Test never checks reach, ExtinguishBase.RemoveFire plans every room fire again on each run, 2 plans each, Fire.PlanRouteToExtinguish plans only in the fire's RoomId and a room with no door has no path, StartExtinguishAlarm is empty for Fire). The three Extinguish pushes per phase go to an NPC (ReachMemoCheck npcx: a Sim not in the household and not selectable, stood on an outdoor spot of the home lot, its probe plan into the room checked to fail) instead of the household Sim. Phases off, on x3 (ABABAB): reachmemofire only, reachmemofirehh off in every phase (household Sims' plans stay EA's and count as would when they hit). reachuse / fireclip / reachdoor / reachprop off in every phase. Package built --on kReachMemoFire (hook installed at load; the phase switch is read per call). Household autonomy off (s2645: household put-outs swamped the NPC's counts); pushnpc clears the NPC's queue first.",
     "expect": "off: state EA calls > 0, would > 0, skipped npc 0; on (switch npc on): skipped npc > 0, fewer EA calls; outdoor fire put out (outside 0) in every phase; errors 0.",
     "steps": [
       {
@@ -189915,6 +189915,16 @@
           "everyS": 5,
           "maxS": 240
         }
+      },
+      {
+        "cmd": "autonomy",
+        "setup": true,
+        "args": {
+          "sim": "household",
+          "enabled": false
+        },
+        "waitS": 1,
+        "note": "household Sims do not put fires out on their own (s2645: their plans, would 42/12/5 in the on phases, swamped the NPC's few)"
       },
       {
         "cmd": "set_speed",

@@ -178,7 +178,7 @@ namespace Ts3Fixes
         //   npcx     (the NPC switch's form) a Sim the player does not control stood on an outdoor spot of the home lot:
         //            one already in the world, else a townie made there; "CASE" when its probe plan into the room fails,
         //            else (or no such Sim) it throws like gatex
-        //   pushnpc  push, on that Sim (stood back on the lot first when a fire reaction took it off)
+        //   pushnpc  push, on that Sim (its queue cleared, stood back on the lot first when a fire reaction took it off)
         //   state    switches, fires (inside / outside), counters since clear
         static int[] sRmSnap;
         static Sim sRmNpc;
@@ -318,7 +318,8 @@ namespace Ts3Fixes
                     {
                         who = RmNpcOk(sRmNpc) && sRmNpc.InWorld ? sRmNpc : null;
                         if (who == null) return "reachmemo pushnpc: no NPC";
-                        if (who.LotCurrent != lot) { Vector3 p = RmLotSpot(lot); if (p != Vector3.Invalid) { who.InteractionQueue.CancelAllInteractions(); who.SetPosition(p); back = ", stood back on the lot"; } }
+                        who.InteractionQueue.CancelAllInteractions();  // the order runs now, not behind a fire reaction (s2645: it fled between pushes)
+                        if (who.LotCurrent != lot) { Vector3 p = RmLotSpot(lot); if (p != Vector3.Invalid) { who.SetPosition(p); back = ", stood back on the lot"; } }
                     }
                     Fire t = outside.Count > 0 ? outside[0] : (inside.Count > 0 ? inside[0] : null);
                     if (t == null) return "reachmemo " + what + ": no fire";
