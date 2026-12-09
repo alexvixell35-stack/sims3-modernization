@@ -188069,7 +188069,7 @@
           "legend": {
             "k": {
               "name": "sink",
-              "class": "SinkPedestalModerate",
+              "class": "SinkPedestal",
               "facing": "S"
             }
           },
@@ -188082,7 +188082,7 @@
           "lights": 0,
           "sim_timeout_s": 60
         },
-        "note": "a closed 2x2 room (walls all round, no door) with one pedestal sink inside, facing into the room; build_layout checks every wall edge and the sink's tile: passed = walls and sink placed",
+        "note": "a closed 2x2 room (walls all round, no door) with one pedestal sink inside, facing into the room; build_layout checks every wall edge and the sink's tile: passed = walls and sink placed Legend class SinkPedestal (any pedestal sink; s2660: no catalog product 'sink' of class SinkPedestalModerate).",
         "waitS": 3,
         "until": {
           "cmd": "build_layout",
