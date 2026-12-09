@@ -185703,6 +185703,238 @@
     ]
   },
   {
+    "id": "tendskip-check",
+    "bug": "Tend Garden keeps planning to a plant it cannot reach: Plant.TendGarden<T>.Run tries every wrapped chore (harvest, weed, water, fertilize, charge) on its target after the first one's route failed, each with a new plan and the route-fail balloon, before it goes on to the next plant (log 1209c: one boxed-in plant planned 5 times in two runs; docs/891 §1)",
+    "fix": "ts3fixes TendSkip.cs: tendskip (Sims the player does not control), tendskiphh (household and selected Sims, only with tendskip), default off, docs/891 §1",
+    "save": "any world with a vacant lot (an empty lot is bought by make_household)",
+    "note": "UNVERIFIED (2026-12-09, built from code, never run). The hook is installed only when kTendSkip is on at load: run with a package built by build-fixes.ts --on kTendSkip,kTendSkipHh (patches then flips the runtime switches per arm). Case check (docs/891 §1): EA's plant route (Plant.DoPlantRoute) is one radial plan to the soil inside the plant's own room with no fallback; plant0 sits in a 2x2 room closed by four walls (no door), so every chore's plan fails with no path, and our DoRoute rules cannot clip through walls (blockeduse snaps only to routing slots, reachuse needs no wall between). plant0 gets weeds and dry soil, so Tend Garden has two chores on it (weed, water); plant1 stands outside, reachable. The Sim is ordered to Tend Garden on plant0 (the player's pick stays the target and is tried first in both arms). Setup gate: garden_plant must report plant0 in a room other than plant1's.",
+    "expect": "off arm: TendSkipCheck result 'would=' >= 1 (the second chore on plant0 would have been skipped) and 'skipped=0'; on arm: 'skipped=' >= 1, 'errors=0'; in both arms the run goes on to plant1 (EA's chain). TendSkipCheck run: 'controls ok=True'; off 'verdict: BROKEN', on 'verdict: FIXED'.",
+    "steps": [
+      {
+        "cmd": "make_household",
+        "args": {
+          "name": "Garden",
+          "empty_lot": true,
+          "sims": [
+            {
+              "key": "a",
+              "first": "Gale",
+              "last": "Garden",
+              "age": "YoungAdult",
+              "gender": "Female",
+              "traits": []
+            }
+          ]
+        },
+        "waitS": 5,
+        "note": "Edit Town: one-Sim household on a vacant empty lot"
+      },
+      {
+        "cmd": "switch_household",
+        "args": {
+          "household": "Garden"
+        },
+        "waitS": 30,
+        "note": "Edit Town: Change Active Household"
+      },
+      {
+        "cmd": "clock_hour",
+        "setup": true,
+        "args": {
+          "hour": 11
+        },
+        "waitS": 1,
+        "note": "daylight"
+      },
+      {
+        "cmd": "autonomy",
+        "setup": true,
+        "args": {
+          "sim": "household",
+          "enabled": false
+        },
+        "waitS": 1,
+        "note": "no free will: only the ordered Tend Garden runs"
+      },
+      {
+        "cmd": "build_layout",
+        "args": {
+          "map": [
+            "e e e e e e",
+            "e e w w e e",
+            "e w e e w e",
+            "e w e e w e",
+            "e e w w e e",
+            "X e e e e e"
+          ],
+          "house": false,
+          "origin": [
+            4,
+            4
+          ],
+          "margin_top": 0,
+          "roof": false,
+          "lights": 0,
+          "legend": {}
+        },
+        "waitS": 3,
+        "until": {
+          "cmd": "build_layout",
+          "args": {
+            "result": true
+          },
+          "all": [
+            {
+              "path": "passed",
+              "equals": true
+            }
+          ],
+          "failOn": "error",
+          "everyS": 3,
+          "maxS": 300
+        },
+        "note": "a 2x2 room closed by four walls (game tiles 1..2, lot tiles 5..6 with origin 4,4); X (game tile 0,3) is where the Sim stands. layout-map.ts: size 4x4, runs (1,1)-(1,3) (3,1)-(3,3) (1,1)-(3,1) (1,3)-(3,3), X tile 0,3"
+      },
+      {
+        "cmd": "garden_plant",
+        "setup": true,
+        "args": {
+          "tiles": [
+            [
+              5,
+              5
+            ],
+            [
+              7,
+              7
+            ]
+          ],
+          "seed": "Tomato",
+          "weeds": true,
+          "skill": 3
+        },
+        "waitS": 2,
+        "note": "plant0 inside the closed room, plant1 outside; weeds on both; gardening 3 for the selected Sim (cheat, setup only). Gate: plants[0].room differs from plants[1].room"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "tendskip": false,
+          "tendskiphh": false
+        },
+        "waitS": 1,
+        "note": "off arm"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.TendSkipCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "max": 1500,
+        "waitS": 1,
+        "note": "off: rule with controls"
+      },
+      {
+        "cmd": "do_interaction",
+        "args": {
+          "target": "@plant0",
+          "interaction": "tend garden"
+        },
+        "waitS": 60,
+        "note": "the player's order on the boxed plant (user-directed)"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.TendSkipCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "max": 1500,
+        "waitS": 1,
+        "note": "off: would >= 1, skipped 0"
+      },
+      {
+        "cmd": "cancel_interactions",
+        "args": {},
+        "waitS": 3,
+        "note": "end the off run"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "tendskip": true,
+          "tendskiphh": true
+        },
+        "waitS": 1,
+        "note": "on arm"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.TendSkipCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "max": 1500,
+        "waitS": 1,
+        "note": "on: rule with controls"
+      },
+      {
+        "cmd": "do_interaction",
+        "args": {
+          "target": "@plant0",
+          "interaction": "tend garden"
+        },
+        "waitS": 60,
+        "note": "the same order; plant0 still has weeds and dry soil (nobody reached it)"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.TendSkipCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "max": 1500,
+        "waitS": 1,
+        "note": "on: skipped >= 1, errors 0"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "cancel_interactions",
+        "args": {},
+        "waitS": 1,
+        "note": "stop the run"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "tendskip": false,
+          "tendskiphh": false
+        },
+        "waitS": 1,
+        "note": "default off again"
+      },
+      {
+        "cmd": "autonomy",
+        "args": {
+          "sim": "household",
+          "enabled": true
+        },
+        "waitS": 1,
+        "note": "free will back"
+      }
+    ]
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",
