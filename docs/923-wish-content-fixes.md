@@ -196,8 +196,8 @@ our reading, not yet checked in game. Line numbers are those of an ILSpy export 
   `SatisfiableByThirdParty` in EA's data (Become Daytime, Become Nighttime, Apply Holiday House Lights, Clean entire
   house); "Is Full Moon" is not, and "Put on Exhibition" is in no tree.
 - **[measured]** The wish census (a local diagnostic build that counts every wish listener's calls; 60 min of ultra on
-  Baseline-BP-Spring and on Baseline-IP, every switch off): each Sim's "Is Full Moon" nodes listened through all 21
-  samples on both saves and were called 0 times, while the moon rose every game night.
+  Baseline-BP-Spring, run twice, every switch off): each Sim's "Is Full Moon" nodes listened through all 21 samples in
+  both runs and were called 0 times, while the moon rose every game night.
 - **Fix:** with the switch on, `DreamNodePrimitive.IsSatisfiableByThirdParty` answers true for "Is Full Moon", EA's flag
   for its other wishes on events with no actor. New nodes listen with no owner; the next full moon's moonrise completes a
   waiting node, and the full-moon wishes are offered that night. A node already waiting is re-registered by EA's own
@@ -224,8 +224,8 @@ our reading, not yet checked in game. Line numbers are those of an ILSpy export 
   good. Each later completion of the parent makes a new copy, and `IsNodeAlreadyActive` throws it away. A household that
   gets the pet later never gets those wishes. Other gates sit under one-time parents ("Learn $skill" in "Sim - Riding
   Skill Use", the New Horse / New Foal chains); there a miss ends the branch either way.
-- **[measured]** The wish census (60 min of ultra on Baseline-BP-Spring and on Baseline-IP, every switch off): two "Have
-  Cat" and two "Have Horse" nodes waited through all 21 samples on both saves.
+- **[measured]** The wish census (60 min of ultra on Baseline-BP-Spring, run twice, every switch off): two "Have Cat"
+  and two "Have Horse" nodes waited through all 21 samples in both runs.
 - **Fix:** with the switch on, a gate's `kBecomeActive` becomes `kThrowAway`, EA's "Have No <pet>" answer for its own
   miss. `ScoreChildren` removes the listener and does not add the node, so the parent's next completion tests the gate
   again. `kAutoSatisfy` (the pet is there) is left as EA's. At world load (and at each check run) the gates already
