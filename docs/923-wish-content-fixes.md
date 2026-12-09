@@ -246,6 +246,13 @@ our reading, not yet checked in game. Line numbers are those of an ILSpy export 
   EA's moonrise event has Key 0, "Become Nighttime" is under key 0. The selected Sim's own two "Is Full Moon" nodes were
   under the owner's key (waiting since an earlier night, as §12 says; EA's `OnLoadFixup` re-registers them at a load
   with the switch on). The other checks kept their verdicts.
+- 2026-12-09 03:09: the switches of this doc and of docs/924 together (a local build of this branch at 2370a853 with the
+  docs/924 branch, no shared method, swap-stack audit clean): every content and engine wish switch on, 30 min of ultra on
+  Baseline-BP-Spring, PASS in 31.9 min [measured]: `wishcontent live: ok` at start and end, the content error counters 0,
+  the engine error counters 0, no script errors.
+- 2026-12-08 23:11: `wishcontent-soak-1208` (build `wish-content-1208q`): all eleven switches of §1-§11 on, 30 min of ultra
+  on Baseline-BP-Spring, PASS in 31.7 min [measured]: `wishcontent live: ok` in all 12 checks, the error counters 0, no
+  script errors.
 - 2026-12-08: §11 added, default off; build checks and swap-stack audit row added. In game: `wishcontent-1208p`
   (Baseline-BP-Spring, `wishcontent-check` with the photo check) PASS in 5.7 min. `WishPhotoSaleCheck` off: one plain
   `Event` per sale, BROKEN; on: one `IncrementalEvent` of 250 on the photo, FIXED. The other ten checks kept their
