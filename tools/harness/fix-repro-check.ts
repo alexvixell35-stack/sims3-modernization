@@ -34,6 +34,8 @@ export const EXEMPT: Record<string, string> = {
   seatsnaphh: 'household snap gate of seatsnap (docs/686 §47): pure rule DoorSeatCore.HhSnapOk with the four visibility combinations in tools/selftest/doorseat; the forced seat repro doorseat-force is exempt above',
   unseenfbgohere: 'docs/328 §7.5 (2026-11-23): natural-play switch, no forced GoHere visit repro; judged by compat-switchon-1122g-1123 bp-gohere-ab (--ab unseenfbgohere, eligibility log line)',
   standwaitsocial: 'storm proof (docs/686 §30): the Bridgeport computer-chair receiver of storms s543a / s545a / s549a (seed 152), judged by storm replays with standwaitlog; no forced repro yet',
+  cribwait: 'soak proof (docs/703): Isla Paradiso Collins soak (s2690 / s2691 shape, job in docs/703 §5) with standwaitlog, judged by the cribwait text of the standwait lines; a forced repro needs a baby in a crib and a Sim in the parent\'s way (no layout step places a child in a crib yet)',
+  cribwaithh: 'soak proof (docs/703), as cribwait: the Collins parents and teens are household Sims',
   standwaitsocialhh: 'storm proof (docs/686 §30), as standwaitsocial: the household receivers of the same storms',
   spiralshare: 'no forced repro yet: judged by the route storms of docs/686 §8.7 (spiral stair waits of 7-12 sim-min gone); its hooks are the ones sharelanes-check reads',
   spiralsharehh: 'as spiralshare (household scope of the same hooks)',
