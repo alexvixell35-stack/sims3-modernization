@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using Sims3.Gameplay.CAS;
 using Sims3.Gameplay.Core;
 using Sims3.Gameplay.Abstracts;
 using Sims3.Gameplay.Actors;
@@ -174,8 +175,54 @@ namespace Ts3Fixes
         //   outfire  one reachable fire outdoors 2.5 m from the Sim (FireManager.AddFire, the game's spawner)
         //   push     Fire.Extinguish (EA's interaction, Fire priority, not autonomous) on the Sim: an outdoor fire first, else
         //            the first fire; ExtinguishBase.RemoveFire then walks every fire of the lot as EA does
-        //   state    switch, fires (inside / outside), counters since clear
+        //   npcx     (the NPC switch's form) a Sim the player does not control stood on an outdoor spot of the home lot:
+        //            one already in the world, else a townie made there; "CASE" when its probe plan into the room fails,
+        //            else (or no such Sim) it throws like gatex
+        //   pushnpc  push, on that Sim (stood back on the lot first when a fire reaction took it off)
+        //   state    switches, fires (inside / outside), counters since clear
         static int[] sRmSnap;
+        static Sim sRmNpc;
+
+        static bool RmNpcOk(Sim s)
+        {
+            SimDescription d = s != null && !s.HasBeenDestroyed ? s.SimDescription : null;
+            return d != null && d.IsHuman && d.TeenOrAbove && !d.IsGhost && !d.IsServicePerson && d.AssignedRole == null && !IsPlayerSim(s);
+        }
+
+        static Vector3 RmLotSpot(Lot lot)
+        {
+            Vector3 p = Vector3.Invalid;
+            for (int i = 0; i < 20 && (p == Vector3.Invalid || LotManager.GetLotAtPoint(p) != lot); i++) p = lot.GetRandomPosition(false, true);
+            return p != Vector3.Invalid && LotManager.GetLotAtPoint(p) == lot ? p : Vector3.Invalid;
+        }
+
+        // the NPC on an outdoor spot of the home lot: the last one while it is fit, else one in the world, else a townie made there
+        static Sim RmNpcPlace(Lot lot, Household mine)
+        {
+            Vector3 p = RmLotSpot(lot);
+            if (p == Vector3.Invalid) return null;
+            Sim npc = RmNpcOk(sRmNpc) && sRmNpc.InWorld ? sRmNpc : null;
+            if (npc == null)
+                foreach (Sim s in Sims3.Gameplay.Queries.GetObjects<Sim>())
+                    if (s.InWorld && s.Household != mine && RmNpcOk(s)) { npc = s; break; }
+            if (npc == null)
+                foreach (Household h in new List<Household>(Household.sHouseholdList))
+                {
+                    if (h == null || h == mine || h.IsServiceNpcHousehold || h.IsTouristHousehold || h.IsPreviousTravelerHousehold || h.IsAlienHousehold) continue;
+                    foreach (SimDescription d in h.SimDescriptions)
+                        if (d != null && d.CreatedSim == null && d.IsHuman && d.TeenOrAbove && !d.IsGhost && !d.IsServicePerson && d.AssignedRole == null)
+                        {
+                            Sim s = d.Instantiate(p);
+                            if (RmNpcOk(s)) { npc = s; break; }
+                        }
+                    if (npc != null) break;
+                }
+            if (npc == null) return null;
+            npc.InteractionQueue.CancelAllInteractions();
+            npc.SetPosition(p);
+            sRmNpc = npc;
+            return npc;
+        }
 
         static string RmSince()
         {
@@ -210,9 +257,8 @@ namespace Ts3Fixes
                     foreach (Sim s in new List<Sim>(sim.Household.Sims))
                     {
                         if (s == null || s.HasBeenDestroyed) continue;
-                        Vector3 p = Vector3.Invalid;
-                        for (int i = 0; i < 20 && (p == Vector3.Invalid || LotManager.GetLotAtPoint(p) != lot); i++) p = lot.GetRandomPosition(false, true);
-                        if (p == Vector3.Invalid || LotManager.GetLotAtPoint(p) != lot) continue;
+                        Vector3 p = RmLotSpot(lot);
+                        if (p == Vector3.Invalid) continue;
                         s.InteractionQueue.CancelAllInteractions();
                         s.SetPosition(p);
                         moved++;
@@ -239,6 +285,15 @@ namespace Ts3Fixes
                     return RmGateOut(closed ? "gate" : what, "reachmemo gate: " + (closed ? "CASE" : "NO CASE") + " fires inside " + inside.Count + " (room " + inside[0].RoomId + "), outside "
                         + outside.Count + ", probe " + pr.mType + (sim.LotCurrent == lot ? "" : ", Sim off the lot") + src);
                 }
+                if (what == "npcx")
+                {
+                    if (inside.Count == 0) return RmGateOut("gatex", "reachmemo npc: NO CASE (no fire in an inside room)" + src);
+                    Sim npc = RmNpcPlace(lot, sim.Household);
+                    if (npc == null) return RmGateOut("gatex", "reachmemo npc: NO CASE (no NPC to place on the home lot)");
+                    RoutePlanResult pr = npc.CreateRoute().PlanToPoint(inside[0].Position);
+                    if (pr.Succeeded() || IsPlayerSim(npc)) return RmGateOut("gatex", "reachmemo npc: NO CASE (" + npc.FullName + " probe " + pr.mType + ")");
+                    return "reachmemo npc: CASE " + npc.FullName + " " + RmId(npc) + " room " + npc.RoomId + ", fires inside " + inside.Count + ", probe " + pr.mType;
+                }
                 if (what == "outfire")
                 {
                     // the first of four spots 2.5 m round the Sim that is on the home lot and outdoors (s2601: east of the Sim
@@ -255,16 +310,24 @@ namespace Ts3Fixes
                     Fire f = Sims3.Gameplay.Controllers.FireManager.AddFire(p, true);
                     return "reachmemo outfire: " + (f != null ? "lit " + RmId(f) + " room " + f.RoomId : "none (the game refused the tile)");
                 }
-                if (what == "push")
+                if (what == "push" || what == "pushnpc")
                 {
+                    Sim who = sim;
+                    string back = "";
+                    if (what == "pushnpc")
+                    {
+                        who = RmNpcOk(sRmNpc) && sRmNpc.InWorld ? sRmNpc : null;
+                        if (who == null) return "reachmemo pushnpc: no NPC";
+                        if (who.LotCurrent != lot) { Vector3 p = RmLotSpot(lot); if (p != Vector3.Invalid) { who.InteractionQueue.CancelAllInteractions(); who.SetPosition(p); back = ", stood back on the lot"; } }
+                    }
                     Fire t = outside.Count > 0 ? outside[0] : (inside.Count > 0 ? inside[0] : null);
-                    if (t == null) return "reachmemo push: no fire";
-                    InteractionInstance ia = Fire.Extinguish.Singleton.CreateInstance(t, sim, new InteractionPriority(InteractionPriorityLevel.Fire, 5f), false, true);
-                    sim.InteractionQueue.Add(ia);
-                    return "reachmemo push: Extinguish on " + RmId(t) + (outside.Contains(t) ? " (outdoor)" : " (inside)");
+                    if (t == null) return "reachmemo " + what + ": no fire";
+                    InteractionInstance ia = Fire.Extinguish.Singleton.CreateInstance(t, who, new InteractionPriority(InteractionPriorityLevel.Fire, 5f), false, true);
+                    who.InteractionQueue.Add(ia);
+                    return "reachmemo " + what + ": Extinguish on " + RmId(t) + (outside.Contains(t) ? " (outdoor)" : " (inside)") + (who != sim ? " by " + who.FullName : "") + back;
                 }
                 return "reachmemo state: switch hh " + (ShortcutOn("reachmemofirehh") ? "on" : "off") + ", fires inside " + inside.Count + " outside "
-                    + outside.Count + "; " + RmSince();
+                    + outside.Count + "; " + RmSince() + "; switch npc " + (ShortcutOn("reachmemofire") ? "on" : "off");
             }
             catch (RmGateException) { throw; }
             catch (Exception e) { return "reachmemo " + what + ": error " + e.GetType().Name + " " + e.Message; }

@@ -189826,5 +189826,1022 @@
         "args": {}
       }
     ]
+  },
+  {
+    "id": "reachmemo-fire-npc",
+    "bug": "ExtinguishBase.RemoveFire plans every fire of the lot (Fire.PlanRouteToExtinguish, 2 sync plans each) on every extinguish run; Fire.StartExtinguishAlarm is empty, so a fire nobody can reach is planned again on every run (docs/721)",
+    "fix": "ts3fixes ReachMemo.cs: reachmemofire (Sims the player does not control: firefighters, townies, visitors) keeps the failure per (fire, router, room, level) until the lot's portals or fires change or 30 sim-min",
+    "save": "any world with a vacant empty lot (the household is made by the repro)",
+    "switches": [],
+    "note": "The NPC switch of docs/721 on reachmemo-fire's setup (the closed 2x2 room with no door on fire, one reachable outdoor fire; same case check: Fire.Extinguish's Test never checks reach, ExtinguishBase.RemoveFire plans every room fire again on each run, 2 plans each, Fire.PlanRouteToExtinguish plans only in the fire's RoomId and a room with no door has no path, StartExtinguishAlarm is empty for Fire). The three Extinguish pushes per phase go to an NPC (ReachMemoCheck npcx: a Sim not in the household and not selectable, stood on an outdoor spot of the home lot, its probe plan into the room checked to fail) instead of the household Sim. Phases off, on x3 (ABABAB): reachmemofire only, reachmemofirehh off in every phase (household Sims' plans stay EA's and count as would when they hit). reachuse / fireclip / reachdoor / reachprop off in every phase. Package built --on kReachMemoFire (hook installed at load; the phase switch is read per call).",
+    "expect": "off: state EA calls > 0, would > 0, skipped npc 0; on (switch npc on): skipped npc > 0, fewer EA calls; outdoor fire put out (outside 0) in every phase; errors 0.",
+    "steps": [
+      {
+        "cmd": "make_household",
+        "args": {
+          "name": "Reachmemo",
+          "empty_lot": true,
+          "sims": [
+            {
+              "key": "a",
+              "first": "Ben",
+              "last": "Reachmemo",
+              "age": "YoungAdult",
+              "gender": "Male",
+              "traits": [
+                "Brave"
+              ]
+            },
+            {
+              "key": "b",
+              "first": "Ada",
+              "last": "Reachmemo",
+              "age": "YoungAdult",
+              "gender": "Female",
+              "traits": [
+                "Brave"
+              ]
+            }
+          ]
+        },
+        "waitS": 5,
+        "note": "Edit Town: two brave Sims on a vacant empty lot (make_household needs 2..8 humans; s2600 VOID)"
+      },
+      {
+        "cmd": "switch_household",
+        "args": {
+          "household": "Reachmemo"
+        },
+        "waitS": 30
+      },
+      {
+        "cmd": "autopilot",
+        "args": {
+          "enabled": true,
+          "speed": "none",
+          "dialogs": true
+        },
+        "waitS": 3,
+        "note": "popups cleared as they open"
+      },
+      {
+        "cmd": "clock_hour",
+        "setup": true,
+        "args": {
+          "hour": 11
+        },
+        "waitS": 1
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2
+      },
+      {
+        "cmd": "household_funds",
+        "args": {
+          "household": "Reachmemo",
+          "set": 20000
+        },
+        "waitS": 1
+      },
+      {
+        "cmd": "build_layout",
+        "args": {
+          "map": [
+            "EwwE",
+            "wEsw",
+            "wEEw",
+            "EwwE"
+          ],
+          "legend": {
+            "s": {
+              "name": "stereo",
+              "class": "Stereo",
+              "facing": "S"
+            }
+          },
+          "origin": [
+            4,
+            4
+          ],
+          "house": false,
+          "clear": true,
+          "lights": 0,
+          "sim_timeout_s": 60
+        },
+        "note": "a closed 2x2 room (walls all round, no door) with a stereo inside; build_layout checks every wall edge (WallExistsBetween) and the stereo's tile: passed = walls placed",
+        "waitS": 3,
+        "until": {
+          "cmd": "build_layout",
+          "args": {
+            "result": true
+          },
+          "all": [
+            {
+              "path": "passed",
+              "equals": true
+            }
+          ],
+          "failOn": "error",
+          "everyS": 3,
+          "maxS": 300
+        }
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "Buy mode paused the clock"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ReachMemoCheck",
+          "args": [
+            "home"
+          ]
+        },
+        "max": 2000,
+        "waitS": 3,
+        "note": "repro placement: household Sims off the home lot stood by its mailbox (s2601: they stood on another lot)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "reachuse": false,
+          "reachusehh": false,
+          "fireclip": false,
+          "firecliphh": false,
+          "reachdoor": false,
+          "reachdoorhh": false,
+          "reachprop": false,
+          "reachprophh": false
+        },
+        "waitS": 1,
+        "note": "other fire fixes off in every phase"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "reachmemofire": false,
+          "reachmemofirehh": false
+        },
+        "waitS": 1,
+        "note": "arm off: reachmemofire (NPCs) only; reachmemofirehh off in every phase"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ReachMemoCheck",
+          "args": [
+            "home"
+          ]
+        },
+        "max": 2000,
+        "waitS": 3,
+        "note": "repro placement: household Sims off the home lot stood by its mailbox (s2601: they stood on another lot)"
+      },
+      {
+        "cmd": "start_room_fire",
+        "args": {
+          "clear": true
+        },
+        "waitS": 3,
+        "note": "every fire out: each phase starts from the same lit room"
+      },
+      {
+        "cmd": "start_room_fire",
+        "args": {
+          "max": 4,
+          "radius": 2,
+          "force": true,
+          "call": false,
+          "doors": false
+        },
+        "waitS": 20,
+        "note": "the closed room's tiles on fire (the stereo is the anchor); 20 s so the fires are in the world before the gate (s2602: gate saw none after 3 s)"
+      },
+      {
+        "cmd": "start_room_fire",
+        "args": {
+          "status": true
+        },
+        "waitS": 1,
+        "max": 1000,
+        "note": "diagnostic: fires burning in the room right before the gate (s2604: none left at the gate)"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ReachMemoCheck",
+          "args": [
+            "gatex"
+          ]
+        },
+        "max": 2000,
+        "note": "hard setup gate: a room fire burns on the home lot, the Sim stands outdoors there and a probe plan into the room fails; NO CASE throws, the job ends FAIL"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ReachMemoCheck",
+          "args": [
+            "npcx"
+          ]
+        },
+        "max": 4000,
+        "waitS": 3,
+        "note": "hard setup gate for the NPC: a Sim the player does not control (one in the world, else a townie made there) stood outdoors on the home lot, its probe plan into the closed room fails; NO CASE throws, the job ends FAIL"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ReachMemoCheck",
+          "args": [
+            "clear"
+          ]
+        },
+        "max": 2000
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ReachMemoCheck",
+          "args": [
+            "outfire"
+          ]
+        },
+        "max": 2000,
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ReachMemoCheck",
+          "args": [
+            "pushnpc"
+          ]
+        },
+        "max": 2000,
+        "waitS": 45,
+        "note": "the outdoor fire first: walked to and put out, then RemoveFire walks the room fires (on the NPC)"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ReachMemoCheck",
+          "args": [
+            "pushnpc"
+          ]
+        },
+        "max": 2000,
+        "waitS": 15,
+        "note": "only room fires left: every one planned again (off) or answered from the memo (on) (on the NPC)"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ReachMemoCheck",
+          "args": [
+            "pushnpc"
+          ]
+        },
+        "max": 2000,
+        "waitS": 15,
+        "note": "(on the NPC)"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ReachMemoCheck",
+          "args": [
+            "state"
+          ]
+        },
+        "max": 2000,
+        "note": "phase off"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "reachmemofire": true,
+          "reachmemofirehh": false
+        },
+        "waitS": 1,
+        "note": "arm on: reachmemofire (NPCs) only; reachmemofirehh off in every phase"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ReachMemoCheck",
+          "args": [
+            "home"
+          ]
+        },
+        "max": 2000,
+        "waitS": 3,
+        "note": "repro placement: household Sims off the home lot stood by its mailbox (s2601: they stood on another lot)"
+      },
+      {
+        "cmd": "start_room_fire",
+        "args": {
+          "clear": true
+        },
+        "waitS": 3,
+        "note": "every fire out: each phase starts from the same lit room"
+      },
+      {
+        "cmd": "start_room_fire",
+        "args": {
+          "max": 4,
+          "radius": 2,
+          "force": true,
+          "call": false,
+          "doors": false
+        },
+        "waitS": 20,
+        "note": "the closed room's tiles on fire (the stereo is the anchor); 20 s so the fires are in the world before the gate (s2602: gate saw none after 3 s)"
+      },
+      {
+        "cmd": "start_room_fire",
+        "args": {
+          "status": true
+        },
+        "waitS": 1,
+        "max": 1000,
+        "note": "diagnostic: fires burning in the room right before the gate (s2604: none left at the gate)"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ReachMemoCheck",
+          "args": [
+            "gatex"
+          ]
+        },
+        "max": 2000,
+        "note": "hard setup gate: a room fire burns on the home lot, the Sim stands outdoors there and a probe plan into the room fails; NO CASE throws, the job ends FAIL"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ReachMemoCheck",
+          "args": [
+            "npcx"
+          ]
+        },
+        "max": 4000,
+        "waitS": 3,
+        "note": "hard setup gate for the NPC: a Sim the player does not control (one in the world, else a townie made there) stood outdoors on the home lot, its probe plan into the closed room fails; NO CASE throws, the job ends FAIL"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ReachMemoCheck",
+          "args": [
+            "clear"
+          ]
+        },
+        "max": 2000
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ReachMemoCheck",
+          "args": [
+            "outfire"
+          ]
+        },
+        "max": 2000,
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ReachMemoCheck",
+          "args": [
+            "pushnpc"
+          ]
+        },
+        "max": 2000,
+        "waitS": 45,
+        "note": "the outdoor fire first: walked to and put out, then RemoveFire walks the room fires (on the NPC)"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ReachMemoCheck",
+          "args": [
+            "pushnpc"
+          ]
+        },
+        "max": 2000,
+        "waitS": 15,
+        "note": "only room fires left: every one planned again (off) or answered from the memo (on) (on the NPC)"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ReachMemoCheck",
+          "args": [
+            "pushnpc"
+          ]
+        },
+        "max": 2000,
+        "waitS": 15,
+        "note": "(on the NPC)"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ReachMemoCheck",
+          "args": [
+            "state"
+          ]
+        },
+        "max": 2000,
+        "note": "phase on"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "reachmemofire": false,
+          "reachmemofirehh": false
+        },
+        "waitS": 1,
+        "note": "arm off: reachmemofire (NPCs) only; reachmemofirehh off in every phase"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ReachMemoCheck",
+          "args": [
+            "home"
+          ]
+        },
+        "max": 2000,
+        "waitS": 3,
+        "note": "repro placement: household Sims off the home lot stood by its mailbox (s2601: they stood on another lot)"
+      },
+      {
+        "cmd": "start_room_fire",
+        "args": {
+          "clear": true
+        },
+        "waitS": 3,
+        "note": "every fire out: each phase starts from the same lit room"
+      },
+      {
+        "cmd": "start_room_fire",
+        "args": {
+          "max": 4,
+          "radius": 2,
+          "force": true,
+          "call": false,
+          "doors": false
+        },
+        "waitS": 20,
+        "note": "the closed room's tiles on fire (the stereo is the anchor); 20 s so the fires are in the world before the gate (s2602: gate saw none after 3 s)"
+      },
+      {
+        "cmd": "start_room_fire",
+        "args": {
+          "status": true
+        },
+        "waitS": 1,
+        "max": 1000,
+        "note": "diagnostic: fires burning in the room right before the gate (s2604: none left at the gate)"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ReachMemoCheck",
+          "args": [
+            "gatex"
+          ]
+        },
+        "max": 2000,
+        "note": "hard setup gate: a room fire burns on the home lot, the Sim stands outdoors there and a probe plan into the room fails; NO CASE throws, the job ends FAIL"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ReachMemoCheck",
+          "args": [
+            "npcx"
+          ]
+        },
+        "max": 4000,
+        "waitS": 3,
+        "note": "hard setup gate for the NPC: a Sim the player does not control (one in the world, else a townie made there) stood outdoors on the home lot, its probe plan into the closed room fails; NO CASE throws, the job ends FAIL"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ReachMemoCheck",
+          "args": [
+            "clear"
+          ]
+        },
+        "max": 2000
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ReachMemoCheck",
+          "args": [
+            "outfire"
+          ]
+        },
+        "max": 2000,
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ReachMemoCheck",
+          "args": [
+            "pushnpc"
+          ]
+        },
+        "max": 2000,
+        "waitS": 45,
+        "note": "the outdoor fire first: walked to and put out, then RemoveFire walks the room fires (on the NPC)"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ReachMemoCheck",
+          "args": [
+            "pushnpc"
+          ]
+        },
+        "max": 2000,
+        "waitS": 15,
+        "note": "only room fires left: every one planned again (off) or answered from the memo (on) (on the NPC)"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ReachMemoCheck",
+          "args": [
+            "pushnpc"
+          ]
+        },
+        "max": 2000,
+        "waitS": 15,
+        "note": "(on the NPC)"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ReachMemoCheck",
+          "args": [
+            "state"
+          ]
+        },
+        "max": 2000,
+        "note": "phase off"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "reachmemofire": true,
+          "reachmemofirehh": false
+        },
+        "waitS": 1,
+        "note": "arm on: reachmemofire (NPCs) only; reachmemofirehh off in every phase"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ReachMemoCheck",
+          "args": [
+            "home"
+          ]
+        },
+        "max": 2000,
+        "waitS": 3,
+        "note": "repro placement: household Sims off the home lot stood by its mailbox (s2601: they stood on another lot)"
+      },
+      {
+        "cmd": "start_room_fire",
+        "args": {
+          "clear": true
+        },
+        "waitS": 3,
+        "note": "every fire out: each phase starts from the same lit room"
+      },
+      {
+        "cmd": "start_room_fire",
+        "args": {
+          "max": 4,
+          "radius": 2,
+          "force": true,
+          "call": false,
+          "doors": false
+        },
+        "waitS": 20,
+        "note": "the closed room's tiles on fire (the stereo is the anchor); 20 s so the fires are in the world before the gate (s2602: gate saw none after 3 s)"
+      },
+      {
+        "cmd": "start_room_fire",
+        "args": {
+          "status": true
+        },
+        "waitS": 1,
+        "max": 1000,
+        "note": "diagnostic: fires burning in the room right before the gate (s2604: none left at the gate)"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ReachMemoCheck",
+          "args": [
+            "gatex"
+          ]
+        },
+        "max": 2000,
+        "note": "hard setup gate: a room fire burns on the home lot, the Sim stands outdoors there and a probe plan into the room fails; NO CASE throws, the job ends FAIL"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ReachMemoCheck",
+          "args": [
+            "npcx"
+          ]
+        },
+        "max": 4000,
+        "waitS": 3,
+        "note": "hard setup gate for the NPC: a Sim the player does not control (one in the world, else a townie made there) stood outdoors on the home lot, its probe plan into the closed room fails; NO CASE throws, the job ends FAIL"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ReachMemoCheck",
+          "args": [
+            "clear"
+          ]
+        },
+        "max": 2000
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ReachMemoCheck",
+          "args": [
+            "outfire"
+          ]
+        },
+        "max": 2000,
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ReachMemoCheck",
+          "args": [
+            "pushnpc"
+          ]
+        },
+        "max": 2000,
+        "waitS": 45,
+        "note": "the outdoor fire first: walked to and put out, then RemoveFire walks the room fires (on the NPC)"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ReachMemoCheck",
+          "args": [
+            "pushnpc"
+          ]
+        },
+        "max": 2000,
+        "waitS": 15,
+        "note": "only room fires left: every one planned again (off) or answered from the memo (on) (on the NPC)"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ReachMemoCheck",
+          "args": [
+            "pushnpc"
+          ]
+        },
+        "max": 2000,
+        "waitS": 15,
+        "note": "(on the NPC)"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ReachMemoCheck",
+          "args": [
+            "state"
+          ]
+        },
+        "max": 2000,
+        "note": "phase on"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "reachmemofire": false,
+          "reachmemofirehh": false
+        },
+        "waitS": 1,
+        "note": "arm off: reachmemofire (NPCs) only; reachmemofirehh off in every phase"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ReachMemoCheck",
+          "args": [
+            "home"
+          ]
+        },
+        "max": 2000,
+        "waitS": 3,
+        "note": "repro placement: household Sims off the home lot stood by its mailbox (s2601: they stood on another lot)"
+      },
+      {
+        "cmd": "start_room_fire",
+        "args": {
+          "clear": true
+        },
+        "waitS": 3,
+        "note": "every fire out: each phase starts from the same lit room"
+      },
+      {
+        "cmd": "start_room_fire",
+        "args": {
+          "max": 4,
+          "radius": 2,
+          "force": true,
+          "call": false,
+          "doors": false
+        },
+        "waitS": 20,
+        "note": "the closed room's tiles on fire (the stereo is the anchor); 20 s so the fires are in the world before the gate (s2602: gate saw none after 3 s)"
+      },
+      {
+        "cmd": "start_room_fire",
+        "args": {
+          "status": true
+        },
+        "waitS": 1,
+        "max": 1000,
+        "note": "diagnostic: fires burning in the room right before the gate (s2604: none left at the gate)"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ReachMemoCheck",
+          "args": [
+            "gatex"
+          ]
+        },
+        "max": 2000,
+        "note": "hard setup gate: a room fire burns on the home lot, the Sim stands outdoors there and a probe plan into the room fails; NO CASE throws, the job ends FAIL"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ReachMemoCheck",
+          "args": [
+            "npcx"
+          ]
+        },
+        "max": 4000,
+        "waitS": 3,
+        "note": "hard setup gate for the NPC: a Sim the player does not control (one in the world, else a townie made there) stood outdoors on the home lot, its probe plan into the closed room fails; NO CASE throws, the job ends FAIL"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ReachMemoCheck",
+          "args": [
+            "clear"
+          ]
+        },
+        "max": 2000
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ReachMemoCheck",
+          "args": [
+            "outfire"
+          ]
+        },
+        "max": 2000,
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ReachMemoCheck",
+          "args": [
+            "pushnpc"
+          ]
+        },
+        "max": 2000,
+        "waitS": 45,
+        "note": "the outdoor fire first: walked to and put out, then RemoveFire walks the room fires (on the NPC)"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ReachMemoCheck",
+          "args": [
+            "pushnpc"
+          ]
+        },
+        "max": 2000,
+        "waitS": 15,
+        "note": "only room fires left: every one planned again (off) or answered from the memo (on) (on the NPC)"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ReachMemoCheck",
+          "args": [
+            "pushnpc"
+          ]
+        },
+        "max": 2000,
+        "waitS": 15,
+        "note": "(on the NPC)"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ReachMemoCheck",
+          "args": [
+            "state"
+          ]
+        },
+        "max": 2000,
+        "note": "phase off"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "reachmemofire": true,
+          "reachmemofirehh": false
+        },
+        "waitS": 1,
+        "note": "arm on: reachmemofire (NPCs) only; reachmemofirehh off in every phase"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ReachMemoCheck",
+          "args": [
+            "home"
+          ]
+        },
+        "max": 2000,
+        "waitS": 3,
+        "note": "repro placement: household Sims off the home lot stood by its mailbox (s2601: they stood on another lot)"
+      },
+      {
+        "cmd": "start_room_fire",
+        "args": {
+          "clear": true
+        },
+        "waitS": 3,
+        "note": "every fire out: each phase starts from the same lit room"
+      },
+      {
+        "cmd": "start_room_fire",
+        "args": {
+          "max": 4,
+          "radius": 2,
+          "force": true,
+          "call": false,
+          "doors": false
+        },
+        "waitS": 20,
+        "note": "the closed room's tiles on fire (the stereo is the anchor); 20 s so the fires are in the world before the gate (s2602: gate saw none after 3 s)"
+      },
+      {
+        "cmd": "start_room_fire",
+        "args": {
+          "status": true
+        },
+        "waitS": 1,
+        "max": 1000,
+        "note": "diagnostic: fires burning in the room right before the gate (s2604: none left at the gate)"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ReachMemoCheck",
+          "args": [
+            "gatex"
+          ]
+        },
+        "max": 2000,
+        "note": "hard setup gate: a room fire burns on the home lot, the Sim stands outdoors there and a probe plan into the room fails; NO CASE throws, the job ends FAIL"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ReachMemoCheck",
+          "args": [
+            "npcx"
+          ]
+        },
+        "max": 4000,
+        "waitS": 3,
+        "note": "hard setup gate for the NPC: a Sim the player does not control (one in the world, else a townie made there) stood outdoors on the home lot, its probe plan into the closed room fails; NO CASE throws, the job ends FAIL"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ReachMemoCheck",
+          "args": [
+            "clear"
+          ]
+        },
+        "max": 2000
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ReachMemoCheck",
+          "args": [
+            "outfire"
+          ]
+        },
+        "max": 2000,
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ReachMemoCheck",
+          "args": [
+            "pushnpc"
+          ]
+        },
+        "max": 2000,
+        "waitS": 45,
+        "note": "the outdoor fire first: walked to and put out, then RemoveFire walks the room fires (on the NPC)"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ReachMemoCheck",
+          "args": [
+            "pushnpc"
+          ]
+        },
+        "max": 2000,
+        "waitS": 15,
+        "note": "only room fires left: every one planned again (off) or answered from the memo (on) (on the NPC)"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ReachMemoCheck",
+          "args": [
+            "pushnpc"
+          ]
+        },
+        "max": 2000,
+        "waitS": 15,
+        "note": "(on the NPC)"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ReachMemoCheck",
+          "args": [
+            "state"
+          ]
+        },
+        "max": 2000,
+        "note": "phase on"
+      },
+      {
+        "cmd": "start_room_fire",
+        "args": {
+          "clear": true
+        },
+        "waitS": 3
+      },
+      {
+        "cmd": "patches",
+        "args": {}
+      }
+    ]
   }
 ]
