@@ -12,7 +12,7 @@ using Sims3.SimIFace.RouteDestinations;
 
 namespace Ts3Fixes
 {
-    // tendskip / tendskiphh (docs/891, default off). Tend Garden kept walking at a plant it cannot reach.
+    // tendskip / tendskiphh (docs/895, default off). Tend Garden kept walking at a plant it cannot reach.
     //
     // [verified, decompiled] Plant.TendGarden<T>.Run wraps the plant's chores (harvest, weed, water, optimum
     // fertilize, emotion charge) one after another on its target. Each wrapped chore starts with
@@ -35,7 +35,7 @@ namespace Ts3Fixes
     // counted as "would". Installed only when tendskip is on at load (ApplyTuned).
     // Counters 8420-8424: skipped / would / exempt / remembered / errors. Check: TendSkipCheck.
     //
-    // tendclip / tendcliphh (docs/891 §5, default off; hh only with tendclip). A player's wish: a Sim may clip through to
+    // tendclip / tendcliphh (docs/895 §5, default off; hh only with tendclip). A player's wish: a Sim may clip through to
     // tend a boxed-in plant. [verified, decompiled] blockeduse does not see plant routes: Plant.DoPlantRoute plans a
     // RadialRangeDestination (a ring from 0.7 m round the soil, the plant's room), not a routing slot. reachuse's plant
     // kind only walks to a normal plan's nearest point in reach; a plant boxed in on every side by objects has none.

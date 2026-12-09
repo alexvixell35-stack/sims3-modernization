@@ -10,7 +10,7 @@ using Sims3.SimIFace;
 
 namespace Ts3Fixes
 {
-    // rakeskip / rakeskiphh (docs/891 §7, default off; hh only with rakeskip). Autonomous raking went back to the same leaf
+    // rakeskip / rakeskiphh (docs/895 §7, default off; hh only with rakeskip). Autonomous raking went back to the same leaf
     // tile it could not reach.
     //
     // [verified, decompiled] LeafPile.AutonomousRake.Run takes LeafPile.Rake.GetClosestLeafPuddle from the Sim's tile (the

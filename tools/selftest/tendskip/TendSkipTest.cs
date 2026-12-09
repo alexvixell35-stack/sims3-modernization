@@ -1,7 +1,7 @@
 using System;
 using Ts3Fixes;
 
-// Offline self-check of TendSkipCore and TendClipCore (docs/891): tendskip, tendclip, fridgeskip, rakeskip.
+// Offline self-check of TendSkipCore and TendClipCore (docs/895): tendskip, tendclip, fridgeskip, rakeskip.
 static class TendSkipTest
 {
     static int sFails;

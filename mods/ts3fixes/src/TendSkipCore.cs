@@ -2,7 +2,7 @@ using System.Collections.Generic;
 
 namespace Ts3Fixes
 {
-    // Game-independent rule of tendskip / tendskiphh (TendSkip.cs, docs/891). Self-check: tools/selftest/tendskip.
+    // Game-independent rule of tendskip / tendskiphh (TendSkip.cs, docs/895). Self-check: tools/selftest/tendskip.
     // A short memo of failed targets per Sim and scope: the scope is a run (the interaction instance that wraps the chores)
     // or any other key the caller picks (fridgeskip: the Put Away interaction; rakeskip: the sim hour). A later route of
     // the same scope to a remembered target is skipped; another scope or a route that reached the target forgets it.
@@ -106,7 +106,7 @@ namespace Ts3Fixes
         }
     }
 
-    // Game-independent rules of tendclip / tendcliphh (TendSkip.cs, docs/891 §5). Self-check: tools/selftest/tendskip.
+    // Game-independent rules of tendclip / tendcliphh (TendSkip.cs, docs/895 §5). Self-check: tools/selftest/tendskip.
     // A plant whose route failed: (1) the shared grace, then the same plan again; (2) the plan with only the objects that
     // block it ignored (at most kMaxIgnored; never Sims, walls, doors, stairs, cribs); walked only when it ends at a
     // tending spot (within kEndMax of the plant, on its level), on no Sim and in no crib; (3) otherwise EA's failed route.

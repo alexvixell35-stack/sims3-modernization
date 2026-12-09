@@ -13,7 +13,7 @@ using Sims3.SimIFace;
 
 namespace Ts3Fixes
 {
-    // fridgeskip / fridgeskiphh (docs/891 §6, default off; hh only with fridgeskip). Put Away Leftovers tried one fridge
+    // fridgeskip / fridgeskiphh (docs/895 §6, default off; hh only with fridgeskip). Put Away Leftovers tried one fridge
     // three times and never another.
     //
     // [verified, decompiled] ServingContainer.PutAwayLeftovers.Run tries up to 3 times: each try takes

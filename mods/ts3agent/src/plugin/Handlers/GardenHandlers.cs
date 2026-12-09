@@ -13,13 +13,13 @@ using Sims3.SimIFace.BuildBuy;
 
 namespace Ts3Agent
 {
-    // garden_plant (repro tendskip-check, docs/891): plants seeds on lot tiles of the selected Sim's lot, the way a spawner
+    // garden_plant (repro tendskip-check, docs/895): plants seeds on lot tiles of the selected Sim's lot, the way a spawner
     // does (soil placed, Plant.CreatePlantFromSeed), so a repro can put a plant where the player cannot reach it.
     //   {tiles: [[x, z], ...], level: 0, seed: "Tomato", weeds: true, skill: 3}
     //   tiles: lot tiles (as build_layout's origin + map tile); weeds: each plant gets weeds, so Tend Garden has two chores
     //   on it (weed, water); skill: the selected Sim's gardening level (cheat, setup only). Roots @plant0, @plant1: the
     //   plants in order, for do_interaction and reflect.
-    //   box: {type: "FloorLamp", name: "lamp", plant: 0} (repro tendclip-check, docs/891 §5): the 8 tiles round that plant
+    //   box: {type: "FloorLamp", name: "lamp", plant: 0} (repro tendclip-check, docs/895 §5): the 8 tiles round that plant
     //   each get one object of that class (catalogue name hint first), set on the tile centre without a placement search,
     //   so the plant is closed in by objects, not walls. Answer "box": the objects placed; gate on its count (8).
     public static partial class Handlers
