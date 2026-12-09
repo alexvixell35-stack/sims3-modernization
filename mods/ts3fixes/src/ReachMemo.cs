@@ -43,7 +43,7 @@ namespace Ts3Fixes
     // (a new fire is a new id), and after kReachMemoMinutes. s2605: a lot-wide fire set dropped the answers on every fire
     // that burned out (9 stale entries in two phases).
     // reachmemofire: NPCs (firefighters, townies); reachmemofirehh: household and selected Sims. Installed (after
-    // reachuse's hook, so a hit skips its plan too) when either is on at load.
+    // reachuse's hook, so a hit skips its plan too) when reachmemofire is on at load; reachmemofirehh needs it.
     // Counters: [8230] fire plans skipped NPC, [8231] household, [8232] would skip (switch off), [8233] answers
     // remembered, [8234] errors, [8235] EA calls, [8236] EA ms, [8237] entries dropped as stale (moved / stamp / age),
     // [8238-8249] spare.
@@ -109,7 +109,7 @@ namespace Ts3Fixes
 
         static void ApplyReachMemo()
         {
-            if (!Instantiator.kReachMemoFire && !Instantiator.kReachMemoFireHh) return;
+            if (!Instantiator.kReachMemoFire) return;  // reachmemofirehh needs reachmemofire
             sRmMissing = NotPatchable(typeof(Fire), "PlanRouteToExtinguish", new Type[] { typeof(Sim) }) ?? "";
             if (sRmMissing.Length > 0) { AppliedLog().Add("reachmemofire: not patchable: " + sRmMissing); return; }
             TunedLog("kReachMemoFire", Patch(typeof(Fire), "PlanRouteToExtinguish", new Type[] { typeof(Sim) }, typeof(RmFireHook), "PlanHook", "PlanOrig"),

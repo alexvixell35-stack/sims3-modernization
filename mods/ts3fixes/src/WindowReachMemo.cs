@@ -30,9 +30,10 @@ namespace Ts3Fixes
     // same way without planning. The table, stamp and freshness are the shared reach memo's (ReachMemo.cs, docs/721). The caller sees EA's answer: the
     // spread picks the same next window, RemoveFire starts EA's 15-minute self-extinguish alarm as it does on a failure.
     // No teleport, no route change. windowreachmemo: the spread / setup probe (no Sim acts on it) and NPC firefighters;
-    // windowreachmemohh: the household firefighter's own extinguish runs. Installed when either is on at load.
+    // windowreachmemohh: the household firefighter's own extinguish runs. Installed when windowreachmemo is on at load (the hh switch needs it).
     // Counters: [8220] probe plans skipped, [8221] NPC plans skipped, [8222] household plans skipped, [8223] would skip
-    // (switch off), [8224] answers remembered, [8225] errors, [8226-8229] spare (each skip saves two sync plans).
+    // (switch off), [8224] answers remembered, [8225] errors, [8226] EA calls, [8227] EA ms, [8228] spread
+    // test with no active Sim answered false (windowreachmemo; EA would throw), [8229] spare (each skip saves two sync plans).
     public static partial class Fixes
     {
         const int kWrm = 8220;
@@ -41,7 +42,7 @@ namespace Ts3Fixes
 
         static void ApplyWindowReachMemo()
         {
-            if (!Instantiator.kWindowReachMemo && !Instantiator.kWindowReachMemoHh) return;
+            if (!Instantiator.kWindowReachMemo) return;  // windowreachmemohh needs windowreachmemo
             sWrmMissing = ((NotPatchable(typeof(Windows), "PlanRouteToExtinguish", new Type[] { typeof(Sim) }) ?? "") + " "
                 + (NotPatchable(typeof(Windows), "TestCanBeSetOnFire", Type.EmptyTypes) ?? "")).Trim();
             if (sWrmMissing.Length > 0) { AppliedLog().Add("windowreachmemo: not patchable: " + sWrmMissing); return; }
@@ -60,6 +61,10 @@ namespace Ts3Fixes
         {
             public bool TestHook()
             {
+                // EA plans the reach as Sim.ActiveActor and never checks it: with no active Sim (a load, a household switch,
+                // edit town) PlanRouteToExtinguish(null) throws out of the spread alarm / FireFightingJob's setup. EA's own
+                // answer for a window nobody can reach is false (the window is not lit).
+                if (Sim.ActiveActor == null && ShortcutOn("windowreachmemo")) { PatchCounters()[kWrm + 8]++; return false; }
                 sWrmProbe++;
                 try { return TestOrig(); }
                 finally { sWrmProbe--; }

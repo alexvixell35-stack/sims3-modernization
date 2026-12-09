@@ -20,7 +20,8 @@ static class ReachMemoTest
         Check(ReachMemoCore.Decide(true, true, true, true, false) == Skip, "probe routed as the selected Sim: the probe switch decides");
         Check(ReachMemoCore.Decide(true, true, false, false, true) == Would, "probe, only hh on: would");
         Check(ReachMemoCore.Decide(true, false, true, true, false) == Would, "household extinguish, only NPC switch: would");
-        Check(ReachMemoCore.Decide(true, false, true, false, true) == Skip, "household extinguish, hh on: skip");
+        Check(ReachMemoCore.Decide(true, false, true, true, true) == Skip, "household extinguish, both on: skip");
+        Check(ReachMemoCore.Decide(true, false, true, false, true) == Would, "household extinguish, only hh on: would (hh needs the base)");
         Check(ReachMemoCore.Decide(true, false, false, true, false) == Skip, "NPC extinguish, on: skip");
         Check(ReachMemoCore.Decide(true, false, false, false, true) == Would, "NPC extinguish, only hh on: would");
         for (int m = 0; m < 16; m++)
