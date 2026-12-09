@@ -365,6 +365,12 @@ our reading, not yet checked in game. Line numbers are those of an ILSpy export 
   `wish-content-1209d`): PASS in 31.7 min. Live paths ok, no script errors, error counters 0.
 - 2026-12-09: `wishcontent-soak5-1209` (all fifteen switches on, 30 min ultra on Baseline-BP-Spring, build
   `wish-content-1209g`): PASS in 31.6 min. Live paths ok, no script errors, error counters 0.
+- 2026-12-09: the same soak on Baseline-IP (`wishcontent-soak5ip-1209`): PASS in 31.6 min. Live paths ok, no script
+  errors, error counters 0.
+- 2026-12-09: `wishcontent-soak6-1209` (all fifteen switches on, 90 min ultra with aging on, Baseline-BP-Spring, build
+  `wish-content-1209g`): the wish checks pass [measured]: live paths ok, error counters 0. The queue's script-error cap
+  (5) failed on 7 files: 6 periodic status reports written by another installed mod, and 1 EA error outside wishes
+  (`PoliceSituation.BringTeensHome.OnTeenOutOfCar`, `NullReferenceException`). None comes from a wish switch.
 - 2026-12-09: §15 added, default off; offline self-check 75/75; swap-stack audit row added. In game [measured], queue
   `wishschoolgate-1209` (build `wish-content-1209g`): `wishschoolgate-check` PASS on Baseline-BP-Spring (06:14) and on
   Baseline-IP (06:17), 2.5 min each. Off: the child (Belisama Hemlock on BP, Kerri Hamada on IP) set up with no school
