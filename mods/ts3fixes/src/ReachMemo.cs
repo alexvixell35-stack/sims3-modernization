@@ -162,7 +162,7 @@ namespace Ts3Fixes
         //            Sim to the first inside fire (Route.PlanToPoint): "CASE" only when every inside fire's room is closed to
         //            the Sim (the probe fails) and at least one fire burns there; else "NO CASE"
         //   gatex    the same, but NO CASE throws (the repro's hard setup gate)
-        //   home     every household Sim off the home lot stood by its mailbox (repro placement; s2601 had them on another lot)
+        //   home     every household Sim stood on an outdoor spot of the home lot (repro placement; s2601-s2603 had them off it)
         //   outfire  one reachable fire outdoors 2.5 m from the Sim (FireManager.AddFire, the game's spawner)
         //   push     Fire.Extinguish (EA's interaction, Fire priority, not autonomous) on the Sim: an outdoor fire first, else
         //            the first fire; ExtinguishBase.RemoveFire then walks every fire of the lot as EA does
@@ -196,17 +196,15 @@ namespace Ts3Fixes
                 if (sim == null || lot == null || lot.IsWorldLot) return RmGateOut(what, "reachmemo " + what + ": NO CASE (no selected Sim with a home lot)");
                 if (what == "home")
                 {
-                    // repro placement (as start_room_fire's outside:true): every household Sim off the home lot is stood by its mailbox
-                    Mailbox box = null;
-                    foreach (Mailbox m in lot.GetObjects<Mailbox>()) if (m != null && !m.HasBeenDestroyed) { box = m; break; }
-                    if (box == null) return "reachmemo home: no mailbox";
+                    // repro placement: every household Sim stood on an outdoor spot of the home lot (s2603: start_room_fire's
+                    // outside:true puts them 1.5 m in front of the mailbox, off the lot, so the gate saw no Sim on the lot)
                     int moved = 0;
                     foreach (Sim s in new List<Sim>(sim.Household.Sims))
                     {
-                        if (s == null || s.HasBeenDestroyed || s.LotCurrent == lot) continue;
-                        Vector3 p = box.Position + box.ForwardVector * 1.5f;
-                        p.x += 0.8f * moved;
-                        p.y = World.GetTerrainHeight(p.x, p.z);
+                        if (s == null || s.HasBeenDestroyed) continue;
+                        Vector3 p = Vector3.Invalid;
+                        for (int i = 0; i < 20 && (p == Vector3.Invalid || LotManager.GetLotAtPoint(p) != lot); i++) p = lot.GetRandomPosition(false, true);
+                        if (p == Vector3.Invalid || LotManager.GetLotAtPoint(p) != lot) continue;
                         s.InteractionQueue.CancelAllInteractions();
                         s.SetPosition(p);
                         moved++;

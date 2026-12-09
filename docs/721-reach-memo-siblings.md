@@ -74,5 +74,11 @@ keeps only its listed result types (planner aborts, Sim-blocked spots and the ge
     (3 fires inside). The household then re-planned those fires 228 times in about 30 s: 23,835 ms of planning, 217
     of the calls a memo hit would have answered, every routefail line `Extinguish ... FailedBecauseNoDestinationSpecified`
     (435 lines). Errors 0 in every phase.
-  - **On arm NOT PROVEN.** Fixed since: the check reads the household's home lot and the gate needs the Sim there; the repro
-    sends the active Sim home first. The next run of `reachmemo-fire` is the proof run.
+  - s2602 VOID at the hard gate (`ReachMemoCheck gatex`): `Lot.GetObjects<Fire>()` gave no fire 3 s after lighting; the
+    gate now counts the world's fires on the lot and waits 20 s.
+  - s2603 VOID at the hard gate: the room fires were seen, but no household Sim stood on the home lot.
+    start_room_fire's `outside: true` stands them 1.5 m in front of the mailbox, which is off the lot; that also explains
+    s2601.
+  - **On arm NOT PROVEN.** Fixed since: `ReachMemoCheck home` stands every household Sim on an outdoor spot of the home lot
+    (`Lot.GetRandomPosition`) after each relight, and `outside: true` is dropped. Built, not run (the run budget
+    s2600-s2603 is used up); the next `reachmemo-fire` run is the proof run.

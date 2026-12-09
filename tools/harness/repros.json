@@ -189082,11 +189082,22 @@
           "radius": 2,
           "force": true,
           "call": false,
-          "doors": false,
-          "outside": true
+          "doors": false
         },
         "waitS": 20,
         "note": "the closed room's tiles on fire (the stereo is the anchor); 20 s so the fires are in the world before the gate (s2602: gate saw none after 3 s)"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ReachMemoCheck",
+          "args": [
+            "home"
+          ]
+        },
+        "max": 2000,
+        "waitS": 3,
+        "note": "household Sims onto outdoor spots of the home lot (s2603: start_room_fire outside:true left them off the lot)"
       },
       {
         "cmd": "reflect_call",
@@ -189202,11 +189213,22 @@
           "radius": 2,
           "force": true,
           "call": false,
-          "doors": false,
-          "outside": true
+          "doors": false
         },
         "waitS": 20,
         "note": "the closed room's tiles on fire (the stereo is the anchor); 20 s so the fires are in the world before the gate (s2602: gate saw none after 3 s)"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ReachMemoCheck",
+          "args": [
+            "home"
+          ]
+        },
+        "max": 2000,
+        "waitS": 3,
+        "note": "household Sims onto outdoor spots of the home lot (s2603: start_room_fire outside:true left them off the lot)"
       },
       {
         "cmd": "reflect_call",
@@ -189322,11 +189344,22 @@
           "radius": 2,
           "force": true,
           "call": false,
-          "doors": false,
-          "outside": true
+          "doors": false
         },
         "waitS": 20,
         "note": "the closed room's tiles on fire (the stereo is the anchor); 20 s so the fires are in the world before the gate (s2602: gate saw none after 3 s)"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ReachMemoCheck",
+          "args": [
+            "home"
+          ]
+        },
+        "max": 2000,
+        "waitS": 3,
+        "note": "household Sims onto outdoor spots of the home lot (s2603: start_room_fire outside:true left them off the lot)"
       },
       {
         "cmd": "reflect_call",
@@ -189442,11 +189475,22 @@
           "radius": 2,
           "force": true,
           "call": false,
-          "doors": false,
-          "outside": true
+          "doors": false
         },
         "waitS": 20,
         "note": "the closed room's tiles on fire (the stereo is the anchor); 20 s so the fires are in the world before the gate (s2602: gate saw none after 3 s)"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ReachMemoCheck",
+          "args": [
+            "home"
+          ]
+        },
+        "max": 2000,
+        "waitS": 3,
+        "note": "household Sims onto outdoor spots of the home lot (s2603: start_room_fire outside:true left them off the lot)"
       },
       {
         "cmd": "reflect_call",
