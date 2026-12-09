@@ -588,3 +588,13 @@ only, no pointer outlives a slice. World events clear the queue; 50 load / quit 
 - Queue `tools/harness/queues/cp4b-correct-1123.json` (one BP load, ~35 min, repro `lanea-gate-travel-reload`): lot unloads
   while playing, one whole-map pass queued, ~60 s paused (no work, the gate turned it away), CAS and Build/Buy (no work),
   unpause (drained), France and home, save-reload, verify counters 0. Results: (pending).
+
+## 12. Which AsSet is full (2026-12-09, branch `post/logleads-1209`)
+
+A player log (Apex build, apartment fire, 50 min) ended with `asSet 3072/3072 224069`: from about minute 40 on, AutShadow
+(go-live Mode 3) refused 224,069 set adds, and the lane-0 row names only the fullest set. The effect depends on the set:
+a full `dirty` bumps the epoch (full refresh at the next cut, fail-safe), while `work`, `evDirty` and the per-cut lot sets
+drop the id silently, so that owner's rows may stay unrefreshed for the cut. `AsSetAdd` now logs
+`autshadow set full: <set> refused add #<n> (<ids> ids, cap 3072, cut <cut>)` at the 1st, 2nd, 4th, 8th ... refusal of
+each set (logging only, no switch, at most ~31 lines a set). Next step once a log names the set: grow that set or route
+its overflow to `AsEpochBump` like `dirty`. Native code, built by CI; not run in game.

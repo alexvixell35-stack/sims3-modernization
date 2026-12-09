@@ -1137,19 +1137,39 @@ static int AsInsert(int idx, const DWORD* key, int n, int flags) {
 }
 
 // ---- change tracking ----
+// docs/321 lane 0 names only the fullest set; a player log (12-09) had 224,069 refused adds and no way to tell which set.
+// A refused add is logged per set at the 1st, 2nd, 4th, 8th ... refusal (logging only, at most ~31 lines a set).
+static const char* const kAsSetName[] = {"dirty", "always", "work", "sims", "learnSims", "t2skip", "t2ref", "lotDirty", "lotRoom",
+    "t1Lots", "lotDirtySim", "lotRoomSim", "simIds", "kids", "listLots", "simPtrs", "seeded", "suspectW", "suspect", "readCold",
+    "evDirty", "simFree", "newIds", "simSeat", "par0", "reqLots", "other"};
+static const int AS_SET_NAMES = sizeof(kAsSetName) / sizeof(kAsSetName[0]);
+static volatile LONG g_asSetFull[AS_SET_NAMES];
+static void AsSetFullNote(const AsSet& s) {
+    int i = AS_SET_NAMES - 1;
+    if (g_as) {
+        const AsSet* const t[] = {&g_as->dirty, &g_as->always, &g_as->work, &g_as->sims, &g_as->learnSims, &g_as->t2skip,
+            &g_as->t2ref, &g_as->lotDirty, &g_as->lotRoom, &g_as->t1Lots, &g_as->lotDirtySim, &g_as->lotRoomSim, &g_as->simIds,
+            &g_as->kids, &g_as->listLots, &g_as->simPtrs, &g_as->seeded, &g_as->suspectW, &g_as->suspect, &g_as->readCold,
+            &g_as->evDirty, &g_as->simFree, &g_as->newIds, &g_as->simSeat, &g_as->par0, &g_as->reqLots};
+        static_assert(sizeof(t) / sizeof(t[0]) == AS_SET_NAMES - 1, "kAsSetName and the set table differ");
+        for (int j = 0; j < AS_SET_NAMES - 1; j++) if (t[j] == &s) { i = j; break; }
+    }
+    const LONG c = InterlockedIncrement(&g_asSetFull[i]);
+    if (!(c & (c - 1))) Log("autshadow set full: %s refused add #%ld (%ld ids, cap 3072, cut %ld)", kAsSetName[i], c, s.n, g_asCut);
+}
 static bool AsSetAdd(AsSet& s, AsU64 id) {
     if (!id) return true;
     for (DWORD h = (DWORD)(id ^ id >> 29) * 0x9E3779B1u, i = 0; i < 4096; i++) {
         AsU64& v = s.k[(h + i) & 4095];
         if (v == id) return true;
         if (!v) {
-            if (s.n >= 3072) { CapFull(CAP_ASSET); return false; }
+            if (s.n >= 3072) { CapFull(CAP_ASSET), AsSetFullNote(s); return false; }
             v = id, s.at[s.n++] = (WORD)((h + i) & 4095);
             CapSee(CAP_ASSET, s.n, 3072);  // docs/321 lane 0: the fullest of all sets
             return true;
         }
     }
-    CapFull(CAP_ASSET);
+    CapFull(CAP_ASSET), AsSetFullNote(s);
     return false;
 }
 static void LaAsApply();  // lanea.cpp (included later)
