@@ -47,7 +47,7 @@ alarm. No teleport, no route change, no state of a Sim touched.
 - Installed from `ApplyTuned` when either switch is on at load. Swaps `Windows.PlanRouteToExtinguish` and
   `Windows.TestCanBeSetOnFire`. The second swap only marks the probe.
 - Counters: [8220] probe plans skipped, [8221] NPC plans skipped, [8222] household plans skipped, [8223] would skip
-  (switch off), [8224] answers remembered, [8225] errors, [8226] calls planned by EA (two sync plans each), [8227] ms in those calls. 8228-8229 are spare. Live check: `WindowReachMemoCheck light | state | clear`. Each skip saves two sync plans.
+  (switch off), [8224] answers remembered, [8225] errors, [8226] calls planned by EA (two sync plans each), [8227] ms in those calls. 8228-8229 are spare. Live check: `WindowReachMemoCheck pick | probe N | reset`. Each skip saves two sync plans.
 - Expected effect on the logged case: after the first burst, each later burst drops from 110 plans (one spread pass)
   to none for 30 sim-minutes. Most of the 3.6 s of sync planning goes [inferred from the log, not measured].
 - Self-check: `node tools/selftest/windowreachmemo/run.ts`.
