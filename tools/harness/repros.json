@@ -188912,11 +188912,21 @@
               "traits": [
                 "Brave"
               ]
+            },
+            {
+              "key": "b",
+              "first": "Ada",
+              "last": "Reachmemo",
+              "age": "YoungAdult",
+              "gender": "Female",
+              "traits": [
+                "Brave"
+              ]
             }
           ]
         },
         "waitS": 5,
-        "note": "Edit Town: one brave Sim on a vacant empty lot"
+        "note": "Edit Town: two brave Sims on a vacant empty lot (make_household needs 2..8 humans; s2600 VOID)"
       },
       {
         "cmd": "switch_household",
