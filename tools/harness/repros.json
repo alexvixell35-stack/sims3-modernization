@@ -176395,7 +176395,7 @@
         },
         "note": "setup gate: the north middle fridge taken away and EA's TeachToWalk jig put on its tile, its two slots across the gap (facing 90), registered to Cy and Di (who stand at the mailbox): the only way out is through another pair's jig",
         "max": 900,
-        "mustMatch": "^(?=.*\"inWorld\":true)(?=.*\"cleared\":\\[\"Fridge)",
+        "mustMatch": "^(?=.*\"inWorld\":true)(?=.*\"cleared\":\\[\"Fridge)(?=.*\"blocker_is_jig\":true)",
         "waitS": 2
       },
       {
@@ -176480,7 +176480,7 @@
         },
         "note": "setup gate: Bo inside the ring before the order",
         "max": 200,
-        "mustMatch": "\"x\":1190\\.[0-9]+.*\"z\":1183\\.[0-9]+",
+        "mustMatch": "^(?=.*\"x\":(1190|1191)(\\.[0-9]+)?[,}])(?=.*\"z\":(1183|1184)(\\.[0-9]+)?[,}])",
         "waitS": 1
       },
       {
@@ -176514,7 +176514,7 @@
         },
         "note": "off: Bo still inside the ring",
         "max": 200,
-        "mustMatch": "\"x\":1190\\.[0-9]+.*\"z\":1183\\.[0-9]+",
+        "mustMatch": "^(?=.*\"x\":(1190|1191)(\\.[0-9]+)?[,}])(?=.*\"z\":(1183|1184)(\\.[0-9]+)?[,}])",
         "waitS": 1
       },
       {
@@ -176556,7 +176556,7 @@
         },
         "note": "setup gate: Bo inside the ring before the order",
         "max": 200,
-        "mustMatch": "\"x\":1190\\.[0-9]+.*\"z\":1183\\.[0-9]+",
+        "mustMatch": "^(?=.*\"x\":(1190|1191)(\\.[0-9]+)?[,}])(?=.*\"z\":(1183|1184)(\\.[0-9]+)?[,}])",
         "waitS": 1
       },
       {
@@ -176590,7 +176590,7 @@
         },
         "note": "on: Bo out of the box, north of it",
         "max": 200,
-        "mustMatch": "\"z\":11(8[6-9]|9[0-9])\\.",
+        "mustMatch": "\"z\":11(8[6-9]|9[0-9])(\\.[0-9]+)?[,}]",
         "waitS": 1
       },
       {

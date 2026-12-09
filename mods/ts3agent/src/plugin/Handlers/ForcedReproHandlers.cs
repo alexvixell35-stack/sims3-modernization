@@ -404,6 +404,13 @@ namespace Ts3Agent
             r["position"] = Pos(jig.Position);
             r["inWorld"] = jig.InWorld;
             r["cleared"] = cleared;
+            // the set-up gate: `on`'s plan to a place 6-8 m away, and whether the planner names this jig as its blocker
+            Route probe = on.CreateRoute();
+            probe.DoRouteFail = false;
+            probe.PlanToPointRadialRange(on.Position, 6f, 8f, RouteDistancePreference.PreferNearestToRouteOrigin, RouteOrientationPreference.NoPreference, 0UL, null);
+            r["plan_out"] = probe.PlanResult.mType.ToString();
+            r["blocker"] = probe.PlanResult.mBlockerObjectId.ToString("X");
+            r["blocker_is_jig"] = !probe.PlanResult.Succeeded() && probe.PlanResult.mBlockerObjectId == jig.ObjectId.Value;
             return r;
         }
 
