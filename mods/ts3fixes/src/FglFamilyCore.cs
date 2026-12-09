@@ -27,6 +27,19 @@ namespace Ts3Fixes
             return age < failTtl ? kFail : kMiss;
         }
 
+        // FindGoodLocationBooleans.PreferEmptyTiles [verified, ilspycmd]
+        public const int kPreferEmptyTiles = 4;
+
+        // fglnsaneany: its lot search (caller's constraints minus PreferEmptyTiles / StayInRoom, RequiredRoomID -1, no check or
+        // the outdoor check) can find a spot EA's same-lot stage did not only when the caller asked for PreferEmptyTiles: without
+        // it the constraints are the same-lot stage's (EA clears StayInRoom before it, RequiredRoomID -1, no check) or tighter,
+        // and that stage already searched from the same start in this call and failed. A failed search walks every lot tile
+        // (docs/931 §2), so the answer would be the same failure.
+        public static bool SaneUseful(int searches, int bools)
+        {
+            return (searches & kSameLot) == 0 || (bools & kPreferEmptyTiles) != 0;
+        }
+
         // fglnadjroom: EA's adjoining-rooms stage reads the PLACED OBJECT's room (GameObject.RoomId; -1 for an object never
         // placed, e.g. every jig made out of world) instead of the room at the start. Our stage runs only when EA's would run
         // (adjoining rooms asked, on a lot, start in a light-blocking room) and the two rooms differ.

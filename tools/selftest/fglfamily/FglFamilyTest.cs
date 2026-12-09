@@ -55,6 +55,11 @@ static class FglFamilyTest
         Check(FglFamilyCore.SocialStep(FglFamilyCore.kSameLot, B, true, true, false, false) == FglFamilyCore.kStepNone, "SameLot not from the mailbox");
         Check(FglFamilyCore.WithinFlat(0, 0, 6, 0, 6f), "6 m: inside EA's limit");
         Check(!FglFamilyCore.WithinFlat(0, 0, 4.3f, 4.3f, 6f), "6.08 m: outside");
+        // fglnsaneany: its own search only when it can find more than EA's same-lot stage already did
+        Check(FglFamilyCore.SaneUseful(0x7F, 0x10 | FglFamilyCore.kPreferEmptyTiles), "PreferEmptyTiles asked: the sane search may find a tile with an object");
+        Check(!FglFamilyCore.SaneUseful(0x7F, 0x10), "no PreferEmptyTiles, same lot searched: the same failure");
+        Check(!FglFamilyCore.SaneUseful(0x7F, 0x10 | 2), "StayInRoom is cleared by both");
+        Check(FglFamilyCore.SaneUseful(FglFamilyCore.kAnywhere | FglFamilyCore.kOutdoors, 0x10), "same lot not asked: the sane search is new");
         if (sFails > 0) { Console.WriteLine("fglfamily selftest: " + sFails + " FAILED"); Environment.Exit(1); }
         Console.WriteLine("fglfamily selftest: ok");
     }

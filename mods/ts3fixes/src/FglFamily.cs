@@ -66,13 +66,14 @@ namespace Ts3Fixes
     // the active household's lot, or hh): floor 0 only for that shape. The census (fglcensus) adds a "POOL" row per
     // caller (lot kind) and start-level counters 6008-6013, which is the in-game proof of the cause.
     //
-    // Counters 5980-6015 (FgfCounters).
+    // Counters 5980-6016 (FgfCounters).
     public static partial class Fixes
     {
         const int kFgfMemoFail = 5980, kFgfMemoSpot = 5981, kFgfSpotStale = 5982, kFgfFailStored = 5983, kFgfSpotStored = 5984,
             kFgfMemoExempt = 5985, kFgfErrors = 5986, kFgfSavedMs = 5987, kFgfAdjRuns = 5988, kFgfAdjFound = 5989, kFgfAdjExempt = 5990,
             kFgfAdjStale = 5991, kFgfCensusCalls = 5992, kFgfAdjNone = 5993, kFgfProbeFound = 5994,
-            kFgfSaneRuns = 5995, kFgfSaneFound = 5996, kFgfSaneExempt = 5997, kFgfSaneEa = 5998;
+            kFgfSaneRuns = 5995, kFgfSaneFound = 5996, kFgfSaneExempt = 5997, kFgfSaneEa = 5998,
+            kFgfSaneSame = 6016;
         internal static float kFgfFailMinutes = 10f;
         internal static float kFgfSpotMinutes = 60f;
         internal static int sBbEpoch;   // build/buy enters since start (GameSpeed78.cs BbLockHook.EnterHook)
@@ -224,7 +225,10 @@ namespace Ts3Fixes
                 return true;
             position = p0; forward = f0;
             c[kFgfSaneRuns]++;
-            try
+            // without PreferEmptyTiles this search is EA's same-lot stage again (or tighter), which just failed from the same
+            // start: the same failure, one full lot walk saved (FglFamilyCore.SaneUseful)
+            if (!FglFamilyCore.SaneUseful(s, (int)bools)) c[kFgfSaneSame]++;
+            else try
             {
                 LotLocation loc = LotLocation.Invalid;
                 if (World.GetLotLocation(p0, ref loc) != 0)
@@ -549,7 +553,7 @@ namespace Ts3Fixes
                 + "; fglnadjroom: runs " + kFgfAdjRuns + "=" + c[kFgfAdjRuns] + ", found in an adjoining room " + kFgfAdjFound + "=" + c[kFgfAdjFound]
                 + ", none " + kFgfAdjNone + "=" + c[kFgfAdjNone] + ", object in another room " + kFgfAdjStale + "=" + c[kFgfAdjStale]
                 + ", household exempt " + kFgfAdjExempt + "=" + c[kFgfAdjExempt]
-                + "; fglnsaneany: runs " + kFgfSaneRuns + "=" + c[kFgfSaneRuns] + ", routable spot found " + kFgfSaneFound + "=" + c[kFgfSaneFound] + ", EA anywhere stage after " + kFgfSaneEa + "=" + c[kFgfSaneEa] + ", household exempt " + kFgfSaneExempt + "=" + c[kFgfSaneExempt]
+                + "; fglnsaneany: runs " + kFgfSaneRuns + "=" + c[kFgfSaneRuns] + ", routable spot found " + kFgfSaneFound + "=" + c[kFgfSaneFound] + ", EA anywhere stage after " + kFgfSaneEa + "=" + c[kFgfSaneEa] + ", search skipped (same as EA's same-lot stage) " + kFgfSaneSame + "=" + c[kFgfSaneSame] + ", household exempt " + kFgfSaneExempt + "=" + c[kFgfSaneExempt]
                 + "; fglsocialmid: step 1 runs " + kFgsStep1 + "=" + c[kFgsStep1] + ", midpoint kept " + kFgsStep1Mid + "=" + c[kFgsStep1Mid] + " (lot with no mailbox " + kFgsNoMailbox + "=" + c[kFgsNoMailbox]
                 + "), step 2 runs " + kFgsStep2 + "=" + c[kFgsStep2] + ", midpoint before the mailbox " + kFgsStep2Mid + "=" + c[kFgsStep2Mid] + ", household exempt " + kFgsExempt + "=" + c[kFgsExempt]
                 + "; fglropfloor: floor 0 set " + kFgpFloorFix + "=" + c[kFgpFloorFix] + ", household exempt " + kFgpFloorExempt + "=" + c[kFgpFloorExempt]
@@ -566,7 +570,7 @@ namespace Ts3Fixes
             {
                 sFgcRows.Clear();
                 int[] c = PatchCounters();
-                for (int i = 5980; i < 6016; i++) c[i] = 0;
+                for (int i = 5980; i < 6017; i++) c[i] = 0;
                 return "fglfamily: census and counters reset";
             }
             if (what == "fixes") return FgfCounters();

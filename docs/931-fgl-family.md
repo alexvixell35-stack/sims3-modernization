@@ -210,6 +210,19 @@ jig on a free, reachable spot that may share a tile with a small object, instead
 more lot walk on a path that already failed four; with `fglnmemo` it is paid once per window. Counters 5995 runs, 5996
 found, 5998 EA's stage after, 5997 exempt.
 
+2026-12-09 (log leads 1209b #6, branch `post/searchstalls-1209`, built from code, not yet run in game): the search is
+skipped when it cannot find more than EA's same-lot stage did: the caller did not ask for `PreferEmptyTiles` and the
+searches include `SameLot`. Then its constraints are the same-lot stage's (EA clears `StayInRoom` before that stage,
+`RequiredRoomID` -1, no check) or tighter (the outdoor check), and that stage already failed from the same start in this
+call; a failed search walks every lot tile (§1), so the answer is the same failure. Counter 6016,
+`FglFamilyCore.SaneUseful` (self-check). Not the PassOut storm case below: its jig asks for `PreferEmptyTiles`.
+
+Read of the 12-07 IP runs (0226:2969-3038): `BuffExhausted.PassOut.Run` asks FGLN for its sleeping jig from the Sim's
+feet up to three times per Run, and the Run repeats: four requests in about a minute from the same tile, each ~350 ms
+(one scan 61 ms, 0 spots passed; the sane search ~110 ms; EA's anywhere stage 176 ms, nothing found). The three stages
+are not repeats of each other (each has looser constraints than the one before, `PreferEmptyTiles` set); the repeat is
+across requests, which is `fglnmemo`'s failure memo (off in those runs). Next A/B: `fglnmemo` on with `fglnsaneany`.
+
 ### 5.4 `fglcensus` (measurement only), §3.
 Also a `POOL/<world|res|com>[/floor0] <object type> | <caller < caller>` row per `GlobalFunctions.PlaceObjectOnLot`
 (new swap, `FgpPoolHook`, below `CreateObjectOnLot`) and, for each `PlaceAtGoodLocation` inside it, the start's level:
