@@ -189681,6 +189681,30 @@
         "note": "daylight, after school (s2440: at 11 Cal was at school and the off cheer never ran)"
       },
       {
+        "cmd": "weather",
+        "args": {
+          "set": "clear",
+          "hours": 24
+        },
+        "waitS": 2,
+        "max": 2000,
+        "note": "sunny early, so rain has stopped before any fire (s2643: weather Rain at the relight although Sunny was asked 3 s before; the roofless room's fires all went out in 20 s)",
+        "until": {
+          "cmd": "weather",
+          "args": {
+            "get": true
+          },
+          "all": [
+            {
+              "path": "weather",
+              "equals": "Sunny"
+            }
+          ],
+          "everyS": 5,
+          "maxS": 240
+        }
+      },
+      {
         "cmd": "autonomy",
         "setup": true,
         "args": {
