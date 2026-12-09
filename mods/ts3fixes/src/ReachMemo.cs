@@ -161,6 +161,8 @@ namespace Ts3Fixes
         //   gate     the case: fires on the Sim's lot, how many stand in an inside room, and one EA-equal probe plan from the
         //            Sim to the first inside fire (Route.PlanToPoint): "CASE" only when every inside fire's room is closed to
         //            the Sim (the probe fails) and at least one fire burns there; else "NO CASE"
+        //   gatex    the same, but NO CASE throws (the repro's hard setup gate)
+        //   home     every household Sim off the home lot stood by its mailbox (repro placement; s2601 had them on another lot)
         //   outfire  one reachable fire outdoors 2.5 m from the Sim (FireManager.AddFire, the game's spawner)
         //   push     Fire.Extinguish (EA's interaction, Fire priority, not autonomous) on the Sim: an outdoor fire first, else
         //            the first fire; ExtinguishBase.RemoveFire then walks every fire of the lot as EA does
@@ -191,21 +193,40 @@ namespace Ts3Fixes
                     for (int i = 0; i < 20; i++) sRmSnap[i] = c[kRm + i];
                     return "reachmemo clear: done";
                 }
-                if (sim == null || lot == null || lot.IsWorldLot) return "reachmemo " + what + ": NO CASE (no selected Sim on a lot)";
+                if (sim == null || lot == null || lot.IsWorldLot) return RmGateOut(what, "reachmemo " + what + ": NO CASE (no selected Sim with a home lot)");
+                if (what == "home")
+                {
+                    // repro placement (as start_room_fire's outside:true): every household Sim off the home lot is stood by its mailbox
+                    Mailbox box = null;
+                    foreach (Mailbox m in lot.GetObjects<Mailbox>()) if (m != null && !m.HasBeenDestroyed) { box = m; break; }
+                    if (box == null) return "reachmemo home: no mailbox";
+                    int moved = 0;
+                    foreach (Sim s in new List<Sim>(sim.Household.Sims))
+                    {
+                        if (s == null || s.HasBeenDestroyed || s.LotCurrent == lot) continue;
+                        Vector3 p = box.Position + box.ForwardVector * 1.5f;
+                        p.x += 0.8f * moved;
+                        p.y = World.GetTerrainHeight(p.x, p.z);
+                        s.InteractionQueue.CancelAllInteractions();
+                        s.SetPosition(p);
+                        moved++;
+                    }
+                    return "reachmemo home: moved " + moved;
+                }
                 Fire[] fires = lot.GetObjects<Fire>();
                 List<Fire> inside = new List<Fire>(), outside = new List<Fire>();
                 foreach (Fire f in fires)
                     if (f != null && !f.HasBeenDestroyed) (LotManager.RoomIdIsOutside(f.RoomId) ? outside : inside).Add(f);
-                if (what == "gate")
+                if (what == "gate" || what == "gatex")
                 {
-                    if (inside.Count == 0) return "reachmemo gate: NO CASE (no fire in an inside room; fires " + fires.Length + ")";
-                    if (sim.LotCurrent != lot) return "reachmemo gate: NO CASE (the Sim is not on its home lot)";
-                    if (!LotManager.RoomIdIsOutside(sim.RoomId)) return "reachmemo gate: NO CASE (the Sim stands inside, room " + sim.RoomId + ")";
+                    if (inside.Count == 0) return RmGateOut(what, "reachmemo gate: NO CASE (no fire in an inside room; fires " + fires.Length + ")");
+                    if (sim.LotCurrent != lot) return RmGateOut(what, "reachmemo gate: NO CASE (the Sim is not on its home lot)");
+                    if (!LotManager.RoomIdIsOutside(sim.RoomId)) return RmGateOut(what, "reachmemo gate: NO CASE (the Sim stands inside, room " + sim.RoomId + ")");
                     Route r = sim.CreateRoute();
                     RoutePlanResult pr = r.PlanToPoint(inside[0].Position);
                     bool closed = !pr.Succeeded();
-                    return "reachmemo gate: " + (closed ? "CASE" : "NO CASE") + " fires inside " + inside.Count + " (room " + inside[0].RoomId + "), outside "
-                        + outside.Count + ", probe " + pr.mType;
+                    return RmGateOut(closed ? "gate" : what, "reachmemo gate: " + (closed ? "CASE" : "NO CASE") + " fires inside " + inside.Count + " (room " + inside[0].RoomId + "), outside "
+                        + outside.Count + ", probe " + pr.mType);
                 }
                 if (what == "outfire")
                 {
@@ -225,7 +246,16 @@ namespace Ts3Fixes
                 return "reachmemo state: switch hh " + (ShortcutOn("reachmemofirehh") ? "on" : "off") + ", fires inside " + inside.Count + " outside "
                     + outside.Count + "; " + RmSince();
             }
+            catch (RmGateException) { throw; }
             catch (Exception e) { return "reachmemo " + what + ": error " + e.GetType().Name + " " + e.Message; }
+        }
+
+        // gatex: the setup gate's form; NO CASE throws, so the repro step fails and the job ends FAIL before (or at) the phase
+        sealed class RmGateException : Exception { public RmGateException(string m) : base(m) { } }
+        static string RmGateOut(string what, string line)
+        {
+            if (what == "gatex") throw new RmGateException(line);
+            return line;
         }
     }
 }
