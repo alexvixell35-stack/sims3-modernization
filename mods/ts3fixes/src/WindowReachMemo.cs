@@ -1,5 +1,8 @@
 using System;
 using System.Collections.Generic;
+using System.Text;
+using Sims3.Gameplay.Core;
+using Sims3.Gameplay.CAS;
 using Sims3.Gameplay.Abstracts;
 using Sims3.Gameplay.Actors;
 using Sims3.Gameplay.Utilities;
@@ -94,9 +97,13 @@ namespace Ts3Fixes
                     }
                 }
                 catch (Exception) { PatchCounters()[kWrm + 5]++; key = null; }
+                int t0 = System.Environment.TickCount;
                 Route route = PlanOrig(actor);
                 try
                 {
+                    int[] pc = PatchCounters();
+                    pc[kWrm + 6]++;
+                    pc[kWrm + 7] += unchecked(System.Environment.TickCount - t0);
                     if (key != null && route != null && WindowReachMemoCore.Remember(route.PlanResult.mType == RoutePlanResultType.FailedBecauseNoDestinationSpecified))
                     {
                         if (sWrm.Count > 4096) sWrm.Clear();  // bound: a long session on many lots
@@ -108,6 +115,65 @@ namespace Ts3Fixes
                 return route;
             }
             public Route PlanOrig(Sim actor) { return null; } // receives Windows.PlanRouteToExtinguish(Sim)'s original
+        }
+
+        // ---- WindowReachMemoCheck (test only, docs/714 §5): the emergency's own WindowFires step on a chosen lot ----
+        //   light   pick a lot (an apartment building first, never the active household's home) with upper-floor outside
+        //           windows (level 1, EA's spread limit is below 2) and light the first 3 the way FireFightingJob does
+        //           (Windows.StartOnFire(OnFire, spreadable: true)); the memo is emptied so each arm starts cold
+        //   state   burning windows on that lot (count and ids) and the counters 8220-8227
+        //   clear   put every window fire on that lot out (Windows.ExtinguishFire) and empty the memo
+        static Lot sWrmLot;
+
+        static List<Windows> WrmUpper(Lot lot)
+        {
+            List<Windows> l = new List<Windows>();
+            foreach (Windows w in lot.GetObjects<Windows>())
+                if (w != null && !w.HasBeenDestroyed && w.Level == 1 && w.ConnectsToRoom(0) && !w.IsOnFire()) l.Add(w);
+            return l;
+        }
+
+        static string WrmCounters()
+        {
+            int[] c = PatchCounters();
+            return "skipped probe " + c[kWrm] + " npc " + c[kWrm + 1] + " hh " + c[kWrm + 2] + ", would " + c[kWrm + 3] + ", remembered " + c[kWrm + 4]
+                + ", errors " + c[kWrm + 5] + ", EA calls " + c[kWrm + 6] + " (" + (2 * c[kWrm + 6]) + " plans) " + c[kWrm + 7] + " ms";
+        }
+
+        public static object WindowReachMemoCheck(string what)
+        {
+            try
+            {
+                if (what == "light")
+                {
+                    Lot home = Household.ActiveHousehold != null ? Household.ActiveHousehold.LotHome : null;
+                    Lot best = null; int bestN = 0;
+                    foreach (Lot lot in LotManager.AllLots)
+                    {
+                        if (lot == null || lot.IsWorldLot || lot == home) continue;
+                        int n = WrmUpper(lot).Count;
+                        if (n < 6) continue;
+                        int score = n + (lot.HasVirtualResidentialSlots ? 1000 : 0);
+                        if (score > bestN) { bestN = score; best = lot; }
+                    }
+                    if (best == null) return "windowreachmemo light: NO CASE (no lot with 6 upper outside windows)";
+                    sWrmLot = best;
+                    sWrm.Clear();
+                    List<Windows> up = WrmUpper(best);
+                    StringBuilder sb = new StringBuilder("windowreachmemo light: lot " + best.LotId.ToString("X") + (best.HasVirtualResidentialSlots ? " apt" : "")
+                        + ", upper outside windows " + up.Count + ", lit");
+                    for (int i = 0; i < 3 && i < up.Count; i++) { up[i].StartOnFire(Windows.FireStates.OnFire, true); sb.Append(' ').Append(up[i].ObjectId.Value.ToString("X")); }
+                    return sb.Append("; ").Append(WrmCounters()).ToString();
+                }
+                if (sWrmLot == null) return "windowreachmemo " + what + ": no lot (run light first)";
+                List<string> ids = new List<string>();
+                foreach (Windows w in sWrmLot.GetObjects<Windows>())
+                    if (w != null && w.IsOnFire()) { if (what == "clear") w.ExtinguishFire(); else ids.Add(w.ObjectId.Value.ToString("X")); }
+                if (what == "clear") { sWrm.Clear(); return "windowreachmemo clear: done; " + WrmCounters(); }
+                ids.Sort();
+                return "windowreachmemo state: burning " + ids.Count + " [" + string.Join(" ", ids.ToArray()) + "]; switch " + (ShortcutOn("windowreachmemo") ? "on" : "off") + "; " + WrmCounters();
+            }
+            catch (Exception e) { return "windowreachmemo " + what + ": error " + e.GetType().Name + " " + e.Message; }
         }
     }
 }
