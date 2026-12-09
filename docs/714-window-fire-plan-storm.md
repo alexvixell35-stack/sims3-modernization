@@ -63,6 +63,14 @@ alarm. No teleport, no route change, no state of a Sim touched.
 
 ## 5. Proof status
 
+Case check for a non-emergency repro [verified, decompiled]: an ordinary fire lights a window with
+`Windows.StartOnFire(OnFire, spreadable: false)` (`Fire.cs`, a burning tile next to the window). Spreading needs a
+spreadable window: `SpreadWindowFire` returns unless `FireManager.HasMajorWindowFires()` (some registered window with
+`bSpreadable`), and the only `spreadable: true` callers are `FireFightingJob`'s WindowFires setup and the spread
+itself. So `start_room_fire` cannot reach the case, and no repro was run. A forced repro would have to call
+`StartOnFire(OnFire, true)` on an upper window by reflection, which is the emergency's own step. That is left for
+a reviewer to accept as a repro.
+
 Built and self-checked (selftest 29 checks, build-fixes, swap-stack-audit, fix-repro-check, proven-fixes,
 tuned-gate, ea-ini, pr-preflight). Not run in game: no agent step starts a firefighter emergency with spreading window
 fires, so a forced repro cannot show the off case. Natural test: a firefighter large fire on a tall Bridgeport
