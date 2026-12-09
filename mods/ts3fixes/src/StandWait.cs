@@ -83,6 +83,8 @@ namespace Ts3Fixes
             public int Dead, DeadRun, DeadWould, DeadCycle, DeadEnd, FreeDeadCycle;
             public bool DeadConfirmed, DeadProbed, DeadHeld, DeadExempt;
             public string DeadText = "", DeadBy = "";
+            public bool CrwTried;  // CribWait.cs (docs/703): this wait planned (or judged) with the held children ignored
+            public string CrwText = "";
             public readonly ulong[] Named = new ulong[kSwfMaxBlockers];
             public int NamedN;
             public string Plan = "", Mutual = "";
@@ -225,6 +227,7 @@ namespace Ts3Fixes
                 sSwfBlk[i].Id = b.ObjectId.Value;
                 sSwfBlk[i].Rank = SwfRank(b);
                 sSwfBlk[i].Pushable = RoutingComponent.IsSimPushable(sim, b);
+                if (sSwfBlk[i].Pushable && CrwNoPush(b)) { sSwfBlk[i].Pushable = false; PatchCounters()[kCrwPushSkipped]++; }  // cribwait: a baby in a crib cannot step aside
                 sSwfBlk[i].InScope = SwfInScope(b, hhOn) && (!sSwfBlk[i].Lane || laneHh || !IsPlayerSim(b));
                 sSwfBlk[i].Partner = SwfPartner(sim, b);
                 SwfState o;
@@ -259,6 +262,7 @@ namespace Ts3Fixes
                 if (st.Blocked == 1) c[kSwfBlockedWaits]++;
                 if (st.Blocked > c[kSwfLongest]) c[kSwfLongest] = st.Blocked;
                 st.Plan = res.mType + " blocker " + res.mBlockerType;
+                if (CrwCycle(action, sim, path, res, st, c)) return false;  // cribwait (CribWait.cs, docs/703), off by default: a child held in the destination crib
 
                 bool fixOn = ShortcutOn("standwaitfix"), hhOn = ShortcutOn("standwaitfixhh");
                 bool on = fixOn && SwfInScope(sim, hhOn);
@@ -430,7 +434,7 @@ namespace Ts3Fixes
                     + ", fix " + (st.On ? "on" : st.Exempt ? "exempt" : "off")
                     + (st.On ? ": yield cycle " + st.YieldCycle + ", pushed " + st.Pushed + " in " + st.PushCycles + " cycles, pass cycle " + st.PassCycle + " (" + st.Probes + " plans)"
                              : ": would yield cycle " + st.WouldYield + ", push " + st.WouldPush + ", pass cycle " + st.WouldPass)
-                    + ", timeout cycles left " + left + SwsEnd(st) + SwndEnd(st) + SwlEnd(st, kind, left, c) + SwdEnd(st) + SwnEnd(st)
+                    + ", timeout cycles left " + left + SwsEnd(st) + SwndEnd(st) + SwlEnd(st, kind, left, c) + SwdEnd(st) + SwnEnd(st) + CrwEnd(st)
                     + ", near: " + (st.Who.Length > 0 ? st.Who : "nobody");
                 if (ShortcutOn("standwaitlog") && c[kSwfLines] < Instantiator.kStandWaitLogLines && DiagLine(sSwfLast)) c[kSwfLines]++;
                 if (st.LaneWho.Length > 0)

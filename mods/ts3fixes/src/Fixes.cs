@@ -2005,6 +2005,9 @@ namespace Ts3Fixes
         // [5120-5123] castfill (CastFill.cs, docs/875; reserved 2026-11-29 after lanewaitspot 5110-5119): fills run by the hook / tiles added / yields / debug-only name builds skipped
         // [5110-5116] lanewaitspot (LaneWaitSpot.cs, docs/686 §49; 5117-5119 spare): lane waits whose waiting-spot walk had a failed plan / waited where they
         // stood (on) / would (off) / exempt (household without lanewaitspothh) / of the waits in place: got the lane / gave up / errors.
+        // [8700-8706] cribwait (CribWait.cs, docs/703; slots picked 2026-12-09 above every origin post/* branch, branch post/cribreplan-1209; 8707-8709 spare):
+        //   waits with a held child at the destination / walked on after the plan without it / plan still failed / would, off / exempt (household without
+        //   cribwaithh) / pushes of a held child skipped / errors.
         // [8420-8424] tendskip(hh) (TendSkip.cs, docs/895; 8425-8429 spare): plant routes of a Tend Garden run skipped after a failed
         //   route to the same plant in the run / would skip (off) / exempt (household without tendskiphh) / failures remembered / errors.
         // [8630-8637] tendclip(hh) (TendSkip.cs, docs/895 §2; 8638-8639 spare): failed plant routes taken / walked after the grace /
@@ -2755,6 +2758,8 @@ namespace Ts3Fixes
                 case "standwaitdeadhh": return Instantiator.kStandWaitDeadHousehold;  // standwaitdead for household and selected Sims too, default off
                 case "standwaitfixhh": return Instantiator.kStandWaitFixHousehold;  // StandWait.cs (docs/686): standwaitfix for household and selected Sims too, off
                 case "standwaitsocial": return Instantiator.kStandWaitSocial;  // StandWaitSocial.cs (docs/686 §30): a social half whose spot cannot be reached without people either ends its stand-and-wait after 2 failed passes, NPCs, ON (2026-11-29 decision)
+                case "cribwait": return Instantiator.kCribWait;  // CribWait.cs (docs/703): a stand-and-wait on the way to a crib whose child blocks the replan plans once with the child ignored, off
+                case "cribwaithh": return Instantiator.kCribWaitHh;  // CribWait.cs (docs/703): household and selected Sims too, off
                 case "standwaitsocialhh": return Instantiator.kStandWaitSocialHh;  // StandWaitSocial.cs (docs/686 §30): household and selected Sims too, off
                 case "standwaitnodest": return Instantiator.kStandWaitNoDest;  // ON in the v0.3.4 RC StandWaitNoDest.cs (docs/955 �2): a stand-and-wait whose people-free passes find no destination ends as the timeout ends it
                 case "standwaitnodesthh": return Instantiator.kStandWaitNoDestHh;  // StandWaitNoDest.cs (docs/955 �2): household and selected Sims too, off
