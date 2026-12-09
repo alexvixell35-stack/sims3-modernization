@@ -333,6 +333,13 @@ our reading, not yet checked in game. Line numbers are those of an ILSpy export 
   three beginner wishes (Mix A Drink, Create $n New Drinks, Make $n Simoleons Bartending) are reached only from the
   root. Both may be meant that way, so neither is built.
 
+- **Traveling: "$n days since last trip":** four hidden gates (`NDaysSinceLastTripCheckFunction`, repeatable, no
+  trigger event) sit right under the tree's "Is Born" root, so EA tests them once, at the Sim's wish setup [verified,
+  offline dump of the tree]. A Sim with no trip yet answers `kThrowAway`, and a gate that passes is not kept, so the
+  gates never repeat. They look meant as the tree's recurring "go on a trip again" wish. "Go on a trip" still comes from
+  the other paths (the first wake-up, getting paid, the young adult and elder age-ups). A fix needs a re-test the engine
+  has no hook for (a timed or event trigger on the gates), so it is not built.
+
 ## Not built here
 
 - `kPerformSweetMove` (band "Do a sweet move at a gig") is also never sent. Where a sweet move really plays, and whether the
@@ -356,6 +363,8 @@ our reading, not yet checked in game. Line numbers are those of an ILSpy export 
   completed 0. Controls both ways: "Have No Cat" answers `kAutoSatisfy`. Errors 0; the other checks kept their verdicts.
 - 2026-12-09: `wishcontent-soak4-1209` (all fourteen switches on, 30 min ultra on Baseline-BP-Spring, build
   `wish-content-1209d`): PASS in 31.7 min. Live paths ok, no script errors, error counters 0.
+- 2026-12-09: `wishcontent-soak5-1209` (all fifteen switches on, 30 min ultra on Baseline-BP-Spring, build
+  `wish-content-1209g`): PASS in 31.6 min. Live paths ok, no script errors, error counters 0.
 - 2026-12-09: §15 added, default off; offline self-check 75/75; swap-stack audit row added. In game [measured], queue
   `wishschoolgate-1209` (build `wish-content-1209g`): `wishschoolgate-check` PASS on Baseline-BP-Spring (06:14) and on
   Baseline-IP (06:17), 2.5 min each. Off: the child (Belisama Hemlock on BP, Kerri Hamada on IP) set up with no school
