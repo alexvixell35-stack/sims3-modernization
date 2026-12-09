@@ -20,7 +20,8 @@ static class WindowReachMemoTest
         Check(WindowReachMemoCore.Decide(true, true, true, true, false) == Skip, "probe routed as the selected Sim: the probe switch decides");
         Check(WindowReachMemoCore.Decide(true, true, false, false, true) == Would, "probe, only hh on: would");
         Check(WindowReachMemoCore.Decide(true, false, true, true, false) == Would, "household extinguish, only NPC switch: would");
-        Check(WindowReachMemoCore.Decide(true, false, true, false, true) == Skip, "household extinguish, hh on: skip");
+        Check(WindowReachMemoCore.Decide(true, false, true, true, true) == Skip, "household extinguish, both on: skip");
+        Check(WindowReachMemoCore.Decide(true, false, true, false, true) == Would, "household extinguish, only hh on: would (hh needs the base)");
         Check(WindowReachMemoCore.Decide(true, false, false, true, false) == Skip, "NPC extinguish, on: skip");
         for (int m = 0; m < 16; m++)
             Check(WindowReachMemoCore.Decide(false, (m & 1) != 0, (m & 2) != 0, (m & 4) != 0, (m & 8) != 0) == Ea, "no memo: EA plans, mask " + m);

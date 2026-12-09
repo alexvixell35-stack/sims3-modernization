@@ -44,7 +44,8 @@ alarm. No teleport, no route change, no state of a Sim touched.
 
 - `windowreachmemo`: the spread and setup probe (`TestCanBeSetOnFire`, no Sim acts on it) and NPC firefighters.
 - `windowreachmemohh`: the household firefighter's own extinguish runs.
-- Installed from `ApplyTuned` when either switch is on at load. Swaps `Windows.PlanRouteToExtinguish` and
+- `windowreachmemohh` needs `windowreachmemo` (alone it does nothing).
+- Installed from `ApplyTuned` when `windowreachmemo` is on at load. Swaps `Windows.PlanRouteToExtinguish` and
   `Windows.TestCanBeSetOnFire`. The second swap only marks the probe.
 - Counters: [8220] probe plans skipped, [8221] NPC plans skipped, [8222] household plans skipped, [8223] would skip
   (switch off), [8224] answers remembered, [8225] errors, [8226] calls planned by EA (two sync plans each), [8227] ms in those calls. [8228] spread tests with no active Sim answered false (below). 8229 is spare. Live check: `WindowReachMemoCheck pick | probe N | reset`. Each skip saves two sync plans.

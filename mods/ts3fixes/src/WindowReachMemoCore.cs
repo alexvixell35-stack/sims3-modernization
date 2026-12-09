@@ -13,7 +13,7 @@ namespace Ts3Fixes
         public static int Decide(bool memoHit, bool spreadProbe, bool player, bool on, bool onHh)
         {
             if (!memoHit) return kEa;
-            bool sw = spreadProbe ? on : (player ? onHh : on);
+            bool sw = spreadProbe ? on : (player ? on && onHh : on);  // windowreachmemohh needs windowreachmemo
             return sw ? kSkip : kWould;
         }
 
