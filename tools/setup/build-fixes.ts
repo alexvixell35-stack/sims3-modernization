@@ -284,6 +284,9 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
     <kFamilyBath value="True" />
     <kFamilyBathHh value="True" />
     <kFamilyBathLog value="False" />
+    <kWindowReachMemo value="False" />
+    <kWindowReachMemoHh value="False" />
+    <kWindowReachMemoMinutes value="30" />
     <kWildLotSkip value="False" />
     <kWildLotSkipHours value="6" />
     <kWildLotSkipWalkHours value="8" />

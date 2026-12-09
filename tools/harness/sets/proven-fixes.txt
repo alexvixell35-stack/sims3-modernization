@@ -176,3 +176,5 @@
 #   lanewaitspothh
 # cartrip (docs/693), default off at the 2026-12-03 import, not proven: placement proven in game (SV, BP), no CPU gain (docs/693 §5):
 #   cartrip cartriplog
+# windowreachmemo (docs/714), built from code 2026-12-09, not yet run in game, default off until proven:
+#   windowreachmemo windowreachmemohh
