@@ -76,4 +76,13 @@ AskForDiagnosis read the target). A scan for reactor lists with an ignored `Play
 
 ## 5. Proof status
 
-Built from code; selftest ok. Game check s2620: see §6.
+- `celebwaitreact`: **proven in game** (2026-12-09, Sunset Valley, job s2621 packed into load s2630, checks off then on in
+  one load through the live hook): off `cleared 8280+0, entry after OnEntered True, verdict: BROKEN`; on `cleared 8280+1,
+  verdict: FIXED` (EA then rolled a fresh reaction for the Sim, as intended).
+- `autographfan` test: **proven in game** (same load): no NPC of Sunset Valley reaches athlete level 8, so the check lowered
+  `ProSports.kWorshipInteractionLevel` to 1 for its own test (put back at once). Off: the queue's test `Def_TestFailed`;
+  on: queue test `Pass`, definition test `True`. The job's must lines missed only because the firing output cut the line
+  before `verdict:`; the checks now print the verdict first.
+- `autographfan` follow end (8287) and both `hh` variants: **NOT PROVEN** in game (built from code, selftest ok).
+- s2620 (first try) was void: `MethodInfo.Invoke` of a swapped instance method throws TargetException (known, Batch593Logic
+  HeJournal); the checks now call through bound delegates.

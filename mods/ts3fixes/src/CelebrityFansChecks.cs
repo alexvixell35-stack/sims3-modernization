@@ -74,8 +74,8 @@ namespace Ts3Fixes
                 int cleared = n[8280] - before;
                 bool kept = waiting.Contains(fan);
                 string verdict = cleared == 1 ? "FIXED" : (kept && cleared == 0 ? "BROKEN" : "UNCLEAR");
-                return "celebwaitreact check (switch " + (ShortcutOn("celebwaitreact") ? "on" : "off") + "): " + owner.FullName + " <- " + fan.FullName
-                    + ", made celebrity object " + made + ", cleared 8280+" + cleared + ", entry after OnEntered " + kept + ", verdict: " + verdict;
+                return "celebwaitreact check (switch " + (ShortcutOn("celebwaitreact") ? "on" : "off") + "): verdict: " + verdict + "; " + owner.FullName + " <- " + fan.FullName
+                    + ", made celebrity object " + made + ", cleared 8280+" + cleared + ", entry after OnEntered " + kept + " (EA may add it back with a new reaction)";
             }
             finally
             {
@@ -121,8 +121,8 @@ namespace Ts3Fixes
             InteractionTestResult full = iop.InteractionDefinition.Test(ref p, ref cb);
             cb = null;
             bool pass = ((CfAskTestFn)Bind(typeof(CfAskTestFn), Sim.AskForAutograph.SingletonIndividual, sCfAskTest))(fan, star, true, ref cb);
-            return "autographfan check (switch " + (ShortcutOn("autographfan") ? "on" : "off") + "): " + how + fan.FullName + " asks " + star.FullName
-                + ", queue test " + full + ", definition test " + pass + ", 8284+" + (n[8284] - before) + ", verdict: " + (pass ? "FIXED" : "BROKEN");
+            return "autographfan check (switch " + (ShortcutOn("autographfan") ? "on" : "off") + "): verdict: " + (pass ? "FIXED" : "BROKEN") + "; queue test " + full + "; " + how + fan.FullName + " asks " + star.FullName
+                + ", definition test " + pass + ", 8284+" + (n[8284] - before);
         }
     }
 }
