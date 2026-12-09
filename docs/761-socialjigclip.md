@@ -80,7 +80,11 @@ gives the rules check and the counters.
   The regex is fixed.
 - Run s2632 (2026-12-09): VOID at the same gate. `social_jig` took its height and lot from the jig's first Sim, who
   had not reached the lot yet, so the jig landed 6 m below Bo's tile and no fridge was cleared. The step now takes them
-  from Bo (`on`). The repro needs one more load. **NOT PROVEN.**
+  from Bo (`on`).
+- Run s2633 (2026-12-09): VOID at the new blocker gate. The ring and the jig were in place (north fridge cleared, jig on
+  Bo's tile level) and Bo's plan out failed, but the planner named another object (likely a ring fridge), not the jig, as
+  the blocker. The rule acts only on a jig blocker, so this ring cannot show the case. A layout where the jig is the
+  nearest blocker on the only way out (walls, not a fridge ring) is still to be found. **NOT PROVEN; runs stopped.**
 - Not covered by the repro: a running lesson. The harness cannot set the toddler's facing, so it cannot place the lesson's
   own jig. Whether the parent and toddler carry on while a Sim passes through their footprint is still open. During the
   walk, the Sims in the jig stay obstacles: the walk passes the jig's footprint, not its Sims.
