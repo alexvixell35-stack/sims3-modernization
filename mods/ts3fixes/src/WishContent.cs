@@ -52,6 +52,8 @@ namespace Ts3Fixes
     //                     school gates of the child trees are not thrown away.
     //   wishpromisedecayhh a pinned wish completed after its SatisfactionTime still offers its follow-up wishes (EA's
     //                     promise test reads the new child, not the parent).
+    //   wishgeyserrifthh  "Explore a Geyser Rift" listens for the event its completion function waits for, so exploring a
+    //                     rift completes it.
     public static partial class Fixes
     {
         const BindingFlags kWcAll = BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic;
@@ -603,6 +605,64 @@ namespace Ts3Fixes
             public void Orig() { }  // receives Sim.SetupManagersOnBecomingChild
         }
 
+        // ---- wishgeyserrifthh [5606-5608]: 5606 geyser wishes re-armed on kExploredGeyserRift (switch on), 5607 re-armed back
+        // on EA's trigger (switch off after an on), 5608 not found / errors. Into the Future's "Explore a Geyser Rift" (tree
+        // "Cause and Effect Outcomes") listens on kInteractionSuccess, but its feedback function
+        // (ExploreAGeyserRiftFeedbackFunction) passes only for kExploredGeyserRift, the event GeyserRift's explore interaction
+        // sends when it succeeds. EventTracker hands a listener only events of its own id, so the wish never completes
+        // (docs/923 §17). Fix: the primitive's trigger becomes kExploredGeyserRift and the Sims' active geyser wishes are
+        // re-armed on it, at world load and at each check run. Switch off: nothing is written unless an earlier sync with
+        // the switch on did; then the trigger goes back to kInteractionSuccess. Household-visible.
+        static DreamNodePrimitive sWcGeyserPrim;  // found once (null: not looked yet, or Into the Future not installed)
+        static bool sWcGeyserLooked, sWcGeyserPatched;
+
+        static void ApplyWishGeyserRift()
+        {
+            if (sWcPrimTrigger == null) { AppliedLog().Add("wishgeyserrifthh: not found: DreamNodePrimitive.mTriggerEvent"); return; }
+            World.OnWorldLoadFinishedEventHandler -= WcGeyserHook.WorldLoaded;
+            World.OnWorldLoadFinishedEventHandler += WcGeyserHook.WorldLoaded;
+        }
+
+        static DreamNodePrimitive WcGeyserPrimitive()
+        {
+            if (sWcGeyserLooked) return sWcGeyserPrim;
+            sWcGeyserLooked = true;
+            foreach (DreamNodePrimitive p in DreamsAndPromisesManager.sNodePrimitves.Values)
+                if (p != null && p.FeedbackFunction != null && p.FeedbackFunction.Method.Name == "ExploreAGeyserRiftFeedbackFunction") { sWcGeyserPrim = p; break; }
+            return sWcGeyserPrim;
+        }
+
+        // Writes the trigger for the switch and re-arms the Sims' active geyser wishes on it. Returns the wishes re-armed.
+        static int WcGeyserSync(bool on)
+        {
+            DreamNodePrimitive p = WcGeyserPrimitive();
+            if (p == null || sWcPrimTrigger == null) return 0;
+            int act = WishContentCore.GeyserTriggerAction(on, sWcGeyserPatched, p.TriggerEvent == EventTypeId.kInteractionSuccess, p.TriggerEvent == EventTypeId.kExploredGeyserRift);
+            if (act == 0) return 0;
+            sWcPrimTrigger.SetValue(p, act == 1 ? EventTypeId.kExploredGeyserRift : EventTypeId.kInteractionSuccess);
+            if (act == 1) sWcGeyserPatched = true;
+            int n = 0;
+            foreach (Sim s in Sims3.Gameplay.Queries.GetObjects<Sim>())
+            {
+                DreamsAndPromisesManager m = s != null ? s.DreamsAndPromisesManager : null;
+                if (m == null) continue;
+                List<ActiveDreamNode> nodes = new List<ActiveDreamNode>();
+                foreach (object o in m.ActiveNodes) { ActiveDreamNode a = o as ActiveDreamNode; if (a != null && a.NodeInstance != null && a.NodeInstance.PrimitiveId == p.Id && !a.IsComplete) nodes.Add(a); }
+                foreach (ActiveDreamNode a in nodes) { a.ResetListener(); n++; PatchCounters()[act == 1 ? 5606 : 5607]++; }
+            }
+            return n;
+        }
+
+        public class WcGeyserHook
+        {
+            public static void WorldLoaded(object sender, EventArgs e)
+            {
+                try { WcGeyserSync(ShortcutOn("wishgeyserrifthh")); }
+                catch (ResetException) { throw; }
+                catch (Exception) { PatchCounters()[5608]++; }
+            }
+        }
+
         // ---- wishpromisedecayhh [5596-5598]: 5596 follow-ups given the full scale under a promised parent (switch on), 5597
         // the same case with the switch off (EA's decayed value kept), 5598 errors (EA's value kept).
         // ActiveDreamNode.CalculateAdvertisement (its only caller is DreamsAndPromisesManager.ScoreChildren, on a child it has
@@ -1087,10 +1147,10 @@ namespace Ts3Fixes
             return b.ToString().Trim();
         }
 
-        // WishContentLiveCheck: every switch's live path (hooks swapped in, reflection handles usable) and the counters 5520-5540, 5544-5546, 5560-5577, 5589-5598.
+        // WishContentLiveCheck: every switch's live path (hooks swapped in, reflection handles usable) and the counters 5520-5540, 5544-5546, 5560-5577, 5589-5598, 5606-5608.
         public static object WishContentLiveCheck(string what)
         {
-            string[] names = { "wishlikingempty", "wishfortunebranch", "wishfightwinner", "wishcaninelittle", "wishfashionadvice", "wishgolfrange", "wishlifetimeload", "wishmealsubject", "wishtraitroothh", "wishnurturinghh", "wishphotosalehh", "wishfullmoonhh", "wishpetgatehh", "wishdateroothh", "wishschoolgatehh", "wishpromisedecayhh" };
+            string[] names = { "wishlikingempty", "wishfortunebranch", "wishfightwinner", "wishcaninelittle", "wishfashionadvice", "wishgolfrange", "wishlifetimeload", "wishmealsubject", "wishtraitroothh", "wishnurturinghh", "wishphotosalehh", "wishfullmoonhh", "wishpetgatehh", "wishdateroothh", "wishschoolgatehh", "wishpromisedecayhh", "wishgeyserrifthh" };
             System.Text.StringBuilder b = new System.Text.StringBuilder();
             bool ok = true;
             foreach (string n in names)
@@ -1100,10 +1160,11 @@ namespace Ts3Fixes
                 b.Append(n).Append(" (switch ").Append(ShortcutOn(n) ? "on" : "off").Append(live.Length == 0 ? ") live" : ") NOT LIVE: " + live).Append("; ");
             }
             int[] c = PatchCounters();
-            b.Append("counters 5520-5540, 5544-5546, 5560-5577, 5589-5598:");
+            b.Append("counters 5520-5540, 5544-5546, 5560-5577, 5589-5598, 5606-5608:");
             for (int i = 5520; i <= 5546; i++) if (i <= 5540 || i >= 5544) b.Append(' ').Append(c[i]);
             for (int i = 5560; i <= 5577; i++) b.Append(' ').Append(c[i]);
             for (int i = 5589; i <= 5598; i++) b.Append(' ').Append(c[i]);
+            for (int i = 5606; i <= 5608; i++) b.Append(' ').Append(c[i]);
             return (ok ? "wishcontent live: ok; " : "wishcontent live: PROBLEM; ") + b;
         }
 
@@ -1535,6 +1596,80 @@ namespace Ts3Fixes
             return B582Line("wishschoolgatehh", on, "child " + child.SimDescription.FullName + " set up with no school: school assigned first " + assigned + ", school gates kept " + kept + " of " + control, control > 0 && kept == control,
                 "the same setup with its school in place keeps " + control + " gates; the child's school is back " + (cm.School == old), control > 0 && cm.School == old,
                 missing, B582Counters("wishschoolgatehh", 5593, labels, missing));
+        }
+
+        // WishGeyserRiftCheck: syncs the primitive to the switch (the same sync as at world load) and makes a geyser wish node
+        // for the selected Sim as ScoreChildren does (no listener, no manager). A test listener on the node's trigger runs EA's
+        // feedback function on each event it gets; then the event GeyserRift's explore sends on success
+        // (EventTracker.SendEvent(kExploredGeyserRift, Sim)) is sent once. Off: the listener sits on kInteractionSuccess and gets
+        // nothing, so the wish would not complete (BROKEN). On: it gets the event and EA's feedback passes (FIXED).
+        //   Control: a second test listener on kExploredGeyserRift gets the event once either way (it is sent and handed out).
+        static int sWcGeyserGot, sWcGeyserPassed, sWcGeyserCtl;
+        static ActiveDreamNode sWcGeyserNode;
+        static ListenerAction WcGeyserListen(Event e)
+        {
+            sWcGeyserGot++;
+            if (sWcGeyserNode != null && sWcGeyserNode.RunStandaloneFeedbackFunction(e)) sWcGeyserPassed++;
+            return ListenerAction.Keep;
+        }
+        static ListenerAction WcGeyserControl(Event e) { sWcGeyserCtl++; return ListenerAction.Keep; }
+
+        // The first instance of a primitive in EA's trees (null: none).
+        static DreamNodeInstance WcFindInstance(uint prim)
+        {
+            IDictionary trees = sWcDreamTrees == null ? null : sWcDreamTrees.GetValue(null) as IDictionary;
+            if (trees == null) return null;
+            foreach (DictionaryEntry de in trees)
+            {
+                DreamTree t = de.Value as DreamTree;
+                if (t == null || t.Root == null) continue;
+                List<DreamNodeInstanceBase> todo = new List<DreamNodeInstanceBase>();
+                Dictionary<uint, bool> seen = new Dictionary<uint, bool>();
+                todo.Add(t.Root);
+                while (todo.Count > 0)
+                {
+                    DreamNodeInstanceBase b = todo[todo.Count - 1];
+                    todo.RemoveAt(todo.Count - 1);
+                    if (b == null || seen.ContainsKey(b.NodeId)) continue;
+                    seen[b.NodeId] = true;
+                    DreamNodeInstance d = b as DreamNodeInstance;
+                    if (d != null && d.PrimitiveId == prim) return d;
+                    foreach (DreamNodeInstanceBase c in b.Children) todo.Add(c);
+                }
+            }
+            return null;
+        }
+
+        public static object WishGeyserRiftCheck(string what)
+        {
+            string[] labels = { "geyser wishes re-armed on kExploredGeyserRift", "geyser wishes re-armed back on kInteractionSuccess", "not found / errors" };
+            string missing = sWcPrimTrigger == null ? "DreamNodePrimitive.mTriggerEvent" : sWcDreamTrees == null ? "DreamsAndPromisesManager.sDreamTrees" : "";
+            string counters = B582Counters("wishgeyserrifthh", 5606, labels, missing);
+            if (what == "result") return counters;
+            if (what != "run") return "wishgeyserrifthh <run|result>";
+            bool on = ShortcutOn("wishgeyserrifthh");
+            if (missing.Length > 0) return B582Line("wishgeyserrifthh", on, "geyser wish", false, "members missing", false, missing, counters);
+            int rearmed = WcGeyserSync(on);
+            DreamNodePrimitive p = WcGeyserPrimitive();
+            Sim s = Sim.ActiveActor;
+            DreamNodeInstance ni = p == null ? null : WcFindInstance(p.Id);
+            ActiveDreamNode node = ni == null || s == null ? null : ni.CreateNode(s, null, false) as ActiveDreamNode;
+            if (node == null)
+            {
+                PatchCounters()[5608]++;
+                return B582Line("wishgeyserrifthh", on, "no geyser wish node (primitive " + (p == null ? "not found" : "found") + ", active Sim " + (s != null) + ")", false, "not run", false, missing, counters);
+            }
+            EventTypeId trig = node.NodeInstance.TriggerEvent;
+            sWcGeyserNode = node;
+            sWcGeyserGot = sWcGeyserPassed = sWcGeyserCtl = 0;
+            EventListener l1 = EventTracker.AddListener(trig, WcGeyserListen, s);
+            EventListener l2 = EventTracker.AddListener(EventTypeId.kExploredGeyserRift, WcGeyserControl, s);
+            try { EventTracker.SendEvent(EventTypeId.kExploredGeyserRift, s); }
+            finally { EventTracker.RemoveListener(l1); EventTracker.RemoveListener(l2); sWcGeyserNode = null; }
+            return B582Line("wishgeyserrifthh", on, "\"" + p.Name + "\" for " + s.SimDescription.FullName + ": listens on " + trig
+                + "; the explore event reached it " + sWcGeyserGot + " time(s), EA's feedback passed " + sWcGeyserPassed
+                + " (this sync re-armed " + rearmed + " active geyser wishes)", sWcGeyserPassed > 0,
+                "a listener on kExploredGeyserRift got the event " + sWcGeyserCtl + " time(s)", sWcGeyserCtl == 1, missing, counters);
         }
 
         // WishPromiseDecayCheck: on the selected Sim, finds a visible wish with a SatisfactionTime whose visible, non-repeatable child

@@ -466,6 +466,7 @@ namespace Ts3Fixes
             ApplyWishDateRoot();        // docs/923 ง14 (WishContent.cs)
             ApplyWishSchoolGate();      // docs/923 ง15 (WishContent.cs)
             ApplyWishPromiseDecay();    // docs/923 ง16 (WishContent.cs)
+            ApplyWishGeyserRift();      // docs/923 ง17 (WishContent.cs)
             ApplyAlloc87();   // docs/625 (Alloc87Comparers.cs): enumcmpnobox, alarmcmpnobox
             ApplyMegaphoneRun();   // docs/608 ยง2 (WalkStyleLeak77.cs)
             ApplyDragonCurseRun();   // docs/608 ยง3 (WalkStyleLeak77.cs)
@@ -2659,6 +2660,7 @@ namespace Ts3Fixes
                 case "wishtraitroothh": return Instantiator.kWishTraitRootHh;  // docs/923 ง9 (WishContent.cs), EA bug fix, household-visible, off
                 case "wishnurturinghh": return Instantiator.kWishNurturingHh;  // docs/923 ง10 (WishContent.cs), EA bug fix, household-visible, off
                 case "wishpromisedecayhh": return Instantiator.kWishPromiseDecayHh;  // docs/923 ง16 (WishContent.cs), EA bug fix, household rule
+                case "wishgeyserrifthh": return Instantiator.kWishGeyserRiftHh;  // docs/923 ง17 (WishContent.cs), EA bug fix, household rule
                 case "wishschoolgatehh": return Instantiator.kWishSchoolGateHh;  // docs/923 ง15 (WishContent.cs), EA bug fix, household rule
                 case "wishdateroothh": return Instantiator.kWishDateRootHh;  // docs/923 ง14 (WishContent.cs), EA bug fix, household rule
                 case "wishpetgatehh": return Instantiator.kWishPetGateHh;  // docs/923 ง13 (WishContent.cs), EA bug fix, household rule

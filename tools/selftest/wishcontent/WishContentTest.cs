@@ -125,6 +125,14 @@ static class WishContentTest
         Check(WishContentCore.PromisedParentAd(true, true, -1f, 0f, 100f, -1f, -1f) == -1f, "on, child excluded by EA: stays excluded");
         Check(WishContentCore.PromisedParentAd(true, true, 0.5f, 0f, 100f, 1f, 50f) == 50f, "on, scale already 1: EA's value");
 
+        // wishgeyserrifthh
+        Check(WishContentCore.GeyserTriggerAction(false, false, true, false) == 0, "off: EA's kInteractionSuccess left");
+        Check(WishContentCore.GeyserTriggerAction(true, false, true, false) == 1, "on: the trigger becomes kExploredGeyserRift");
+        Check(WishContentCore.GeyserTriggerAction(true, true, false, true) == 0, "on, already the geyser event: nothing to write");
+        Check(WishContentCore.GeyserTriggerAction(false, true, false, true) == 2, "off after an on: back to EA's trigger");
+        Check(WishContentCore.GeyserTriggerAction(false, false, false, true) == 0, "off, never written by us: left alone");
+        Check(WishContentCore.GeyserTriggerAction(true, false, false, false) == 0, "on, a trigger neither EA's nor ours: left alone");
+
         Console.WriteLine("wishcontent selftest: " + (sRun - sFail) + "/" + sRun + " passed");
         return sFail == 0 ? 0 : 1;
     }

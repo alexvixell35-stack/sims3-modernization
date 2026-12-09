@@ -136,6 +136,15 @@ namespace Ts3Fixes
             return weight * (max - min) + min;
         }
 
+        // wishgeyserrifthh: what a sync writes to the "Explore a Geyser Rift" primitive's trigger. 0 nothing, 1 the event its
+        // feedback function waits for (kExploredGeyserRift; switch on, the trigger still EA's kInteractionSuccess), 2 back to
+        // EA's trigger (switch off, after an on wrote ours). A trigger that is neither (another mod's) is left alone.
+        public static int GeyserTriggerAction(bool on, bool patchedBefore, bool isEaTrigger, bool isFixTrigger)
+        {
+            if (on) return isEaTrigger ? 1 : 0;
+            return patchedBefore && isFixTrigger ? 2 : 0;
+        }
+
         // wishschoolgatehh: at the toddler -> child age-up EA sets up the child's wishes before it assigns the school, and a
         // gift event in between runs the first wish update, so school gates are tested with no school and thrown away. With
         // the switch on, a human child with no school gets it just before the wish setup.

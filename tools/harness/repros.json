@@ -188914,7 +188914,8 @@
           "wishpetgatehh": false,
           "wishdateroothh": false,
           "wishschoolgatehh": false,
-          "wishpromisedecayhh": false
+          "wishpromisedecayhh": false,
+          "wishgeyserrifthh": false
         },
         "note": "all five off first",
         "waitS": 1
@@ -189033,7 +189034,8 @@
           "wishpetgatehh": true,
           "wishdateroothh": true,
           "wishschoolgatehh": true,
-          "wishpromisedecayhh": true
+          "wishpromisedecayhh": true,
+          "wishgeyserrifthh": true
         },
         "note": "all five on",
         "waitS": 1
@@ -189164,7 +189166,8 @@
           "wishpetgatehh": false,
           "wishdateroothh": false,
           "wishschoolgatehh": false,
-          "wishpromisedecayhh": false
+          "wishpromisedecayhh": false,
+          "wishgeyserrifthh": false
         },
         "note": "off again: the replaced lists are put back at the next scoring"
       },
@@ -189217,7 +189220,8 @@
           "wishpetgatehh": true,
           "wishdateroothh": true,
           "wishschoolgatehh": true,
-          "wishpromisedecayhh": true
+          "wishpromisedecayhh": true,
+          "wishgeyserrifthh": true
         },
         "note": "all five on",
         "waitS": 1
@@ -189253,7 +189257,8 @@
           "wishpetgatehh": false,
           "wishdateroothh": false,
           "wishschoolgatehh": false,
-          "wishpromisedecayhh": false
+          "wishpromisedecayhh": false,
+          "wishgeyserrifthh": false
         },
         "note": "off again: the replaced lists are put back at the next scoring"
       }
@@ -189597,6 +189602,118 @@
           "wishgolfrange": false,
           "wishlifetimeload": false,
           "wishmealsubject": false
+        }
+      }
+    ]
+  },
+  {
+    "id": "wishgeyserrift-check",
+    "bug": "docs/923 §17: \"Explore a Geyser Rift\" listens on kInteractionSuccess, but its completion function passes only for kExploredGeyserRift, so the wish never completes",
+    "fix": "ts3fixes WishContent.cs: wishgeyserrifthh",
+    "save": "any save with a selected Sim",
+    "expect": "live check ok; WishGeyserRiftCheck off 'verdict: BROKEN', on 'verdict: FIXED'; errors 0",
+    "steps": [
+      {
+        "cmd": "patches",
+        "args": {
+          "wishlikingempty": false,
+          "wishfortunebranch": false,
+          "wishfightwinner": false,
+          "wishcaninelittle": false,
+          "wishfashionadvice": false,
+          "wishgolfrange": false,
+          "wishlifetimeload": false,
+          "wishmealsubject": false,
+          "wishtraitroothh": false,
+          "wishnurturinghh": false,
+          "wishphotosalehh": false,
+          "wishfullmoonhh": false,
+          "wishpetgatehh": false,
+          "wishdateroothh": false,
+          "wishschoolgatehh": false,
+          "wishgeyserrifthh": false,
+          "wishpromisedecayhh": false
+        },
+        "note": "every content switch off"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.WishContentLiveCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "waitS": 2,
+        "mustMatch": "wishcontent live: ok",
+        "note": "hooks in place (switches off)",
+        "max": 3000
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.WishGeyserRiftCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "waitS": 3,
+        "mustMatch": "wishgeyserrifthh check \\(switch off\\).*verdict: BROKEN",
+        "note": "off: the wish listens on kInteractionSuccess and the explore event never reaches it",
+        "max": 3000
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "wishgeyserrifthh": true
+        },
+        "note": "the switch on"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.WishGeyserRiftCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "waitS": 3,
+        "mustMatch": "wishgeyserrifthh check \\(switch on\\).*verdict: FIXED",
+        "note": "on: the explore event reaches the wish and EA's completion passes",
+        "max": 3000
+      },
+      {
+        "cmd": "game_state",
+        "waitS": 60,
+        "note": "a minute of play with the switch on"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.WishGeyserRiftCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "waitS": 2,
+        "mustMatch": "errors 5608=0",
+        "note": "no errors",
+        "max": 3000
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "wishlikingempty": false,
+          "wishfortunebranch": false,
+          "wishfightwinner": false,
+          "wishcaninelittle": false,
+          "wishfashionadvice": false,
+          "wishgolfrange": false,
+          "wishlifetimeload": false,
+          "wishmealsubject": false,
+          "wishpromisedecayhh": false
         }
       }
     ]

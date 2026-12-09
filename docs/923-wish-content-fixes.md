@@ -1,8 +1,8 @@
-# 923. Wish content fixes: sixteen EA bugs in single wishes
+# 923. Wish content fixes: seventeen EA bugs in single wishes
 
-Sixteen wishes, or groups of wishes, that EA's own code next to them shows were meant to work otherwise. Each fix is its own
+Seventeen wishes, or groups of wishes, that EA's own code next to them shows were meant to work otherwise. Each fix is its own
 `ts3fixes` switch, default off, in `mods/ts3fixes/src/WishContent.cs` (rules in `WishContentCore.cs`, offline self-check
-`tools/selftest/wishcontent`). Counters 5520-5540, 5544-5546, 5560-5577 and 5589-5598 (docs/registry.md). The engine-level wish fixes are docs/619 and docs/623;
+`tools/selftest/wishcontent`). Counters 5520-5540, 5544-5546, 5560-5577, 5589-5598 and 5606-5608 (docs/registry.md). The engine-level wish fixes are docs/619 and docs/623;
 this doc is about the content of single wishes.
 
 Found while porting fixes from a private wish mod (its EA-bug part only); each finding below was read again in the decompiled
@@ -327,6 +327,27 @@ our reading, not yet checked in game. Line numbers are those of an ILSpy export 
   Off: EA's negative value (BROKEN). On: the fresh value (FIXED). Second control: the parent not promised and half its
   time gone keeps EA's half scale both ways.
 
+## §17 `wishgeyserrifthh`: "Explore a Geyser Rift" never completes (5606-5608)
+
+- **[verified]** The primitive "Explore a Geyser Rift" (Into the Future, tree "Cause and Effect Outcomes", 3 visible nodes)
+  has the trigger `kInteractionSuccess`. Its feedback function `ExploreAGeyserRiftFeedbackFunction` passes only when
+  `e.Id == EventTypeId.kExploredGeyserRift`. `ActiveDreamNode.ResetListener` listens on the primitive's trigger, and
+  `EventTracker.ProcessEvent` hands a listener only the events of its own id, so the function only ever sees
+  `kInteractionSuccess` and the wish never completes. `GeyserRift`'s explore interaction sends `kExploredGeyserRift` when it
+  succeeds (GeyserRift.cs 151), and nothing listens for it.
+- **[measured, offline scan of the decompiled feedback functions]** Of the primitives in use whose feedback function tests
+  `e.Id`, this is the only one whose trigger is not among the ids it tests (the career-level functions test
+  `kActiveCareerAdvanceLevel` beside an interface branch that takes the promotion events, so they are fine).
+- **Fix:** with the switch on, the primitive's trigger becomes `kExploredGeyserRift` (the node instances read it from the
+  primitive), and the Sims' active geyser wishes are re-armed on it, at world load and at each check run. Switch off:
+  nothing is written unless an earlier sync with the switch on did; then the trigger goes back to `kInteractionSuccess`.
+  Household-visible: `hh`.
+- **Check:** `WishGeyserRiftCheck` syncs the primitive to the switch, makes a geyser wish node for the selected Sim (no
+  listener, no manager), puts a test listener on the node's trigger that runs EA's feedback function, and sends the
+  event the rift sends (`EventTracker.SendEvent(kExploredGeyserRift, Sim)`). Off: the listener is on `kInteractionSuccess`
+  and gets nothing (BROKEN). On: it gets the event and EA's feedback passes (FIXED). Control: a test listener on
+  `kExploredGeyserRift` gets the event once either way.
+
 ## Checked and left out
 
 - The relationship weight reads the parent's subject (`parentNode.Subject.SimDescription`), not the new wish's. A node
@@ -406,6 +427,15 @@ our reading, not yet checked in game. Line numbers are those of an ILSpy export 
   `wish-content-1209g`): PASS in 31.6 min. Live paths ok, no script errors, error counters 0.
 - 2026-12-09: the same soak on Baseline-IP (`wishcontent-soak5ip-1209`): PASS in 31.6 min. Live paths ok, no script
   errors, error counters 0.
+- 2026-12-09: `wishcontent-soak8-1209` (all sixteen switches of §1-§16 on, 90 min ultra with aging on,
+  Baseline-BP-Spring, build `wish-content-1209i`, script-error cap 10): PASS in 92 min [measured]. Live paths ok at
+  every check, no script errors, error counters 0.
+- 2026-12-09: §17 added, default off; offline self-check 87/87; no hook, so no swap-stack row (audit clean). In game
+  [measured], queue `engine-verify-1209` (build `wish-content-1209j`): `wishgeyserrift-check` PASS on Baseline-BP-Spring
+  (11:45, 2.7 min) and on Baseline-IP (11:48, 2.6 min). Off, "Explore a Geyser Rift" (Tiara Angelista on BP, Cara Dregg
+  on IP) listens on `kInteractionSuccess`: the explore event reached it 0 times and EA's feedback function passed 0
+  (BROKEN). On, it listens on `kExploredGeyserRift`: the event reached it once and the feedback function passed (FIXED).
+  The control listener on `kExploredGeyserRift` got the event once both ways. Errors 0 (5608).
 - 2026-12-09: `wishcontent-soak7-1209` (all sixteen switches on, 30 min ultra on Baseline-BP-Spring, build
   `wish-content-1209i`): PASS in 31.7 min. Live paths ok, no script errors, error counters 0. 5596 stayed 0: nothing
   pins a wish in unattended play.
