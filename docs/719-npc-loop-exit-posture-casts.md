@@ -63,8 +63,20 @@ Each site instead takes EA's nearest branch at its entry, only in the exact case
 Scope: `posturecastguard` = NPCs, `posturecastguardhh` = household and selected Sims too. Counters 8612-8618. No forced repro
 (no harness step seats a Sim in `PoolBarPosture`): exempt in fix-repro-check, rule in `tools/selftest/npcloopexit`.
 
-Leads, not changed (cast without a Satisfies guard, safe only by their preconditions): `TV.cs` 487 / 1625, `MovieScreen.cs`
-767, `WatchAndReactFromSeat.cs` 36.
+Checked, not guarded: `TV.WatchTV` / `TV.PlayVideoGameSystemOnTV` (`SetupStateMachine` and `Run`) and
+`MovieScreen.WatchMovie` (`SetupStateMachine`) also cast `Actor.Posture as SittingPosture` after `Satisfies(Sitting)`, but
+the interaction's posture preconditions keep the pool bar, balloon and pet surface postures out [verified, decompiled +
+the game's interaction tuning, `GameplayData.package` ITUN 0x03B33DDF, read 2026-12-09]:
+- Every ITUN of these interactions (WatchTV, WatchTVAutonomously and PlayVideoGameSystemOnTV on the six TV objects;
+  MovieScreen WatchMovie / WatchMovieAutonomously) gives the `Sitting` option the `MutualFacing` check. `PreconditionSet.Satisfies`
+  multiplies the posture's `Satisfaction` over the option's commodity and every check; `PoolBarPosture` and
+  `InBalloonPosture` answer 0 for `MutualFacing` (and for `Standing` / `Relaxing`, the other options), so
+  `Posture.GetTransition` returns their standing transition (`LeavePoolBar`, `StandFromBalloon` / `Land`) before `Run`.
+  `SittingPosture` stacked on a carry keeps `Actor.Posture` the `SittingPosture` (the carry is its `PreviousPosture`).
+- `PetSurfacePosture` answers `MutualFacing`, but all of these ITUNs are human only (`B,P,C,T,Y,A,E` / `C,T,Y,A,E`);
+  `PetWatchMovie` is its own class with no such cast. `PlayVideoGameSystemOnTVOnline` is an immediate interaction (no posture).
+- No tuning at all (null preconditions) makes `PreconditionOptions.Satisfies` false: the Sim stands first, too.
+Remaining lead, not checked: `WatchAndReactFromSeat.cs` 36.
 
 ## 3. Counters 8600-8619
 
