@@ -1,7 +1,8 @@
 namespace Ts3Fixes
 {
     // Game-independent rules of the shared reach memo (ReachMemo.cs, docs/721): windowreachmemo / windowreachmemohh
-    // (WindowReachMemo.cs, docs/714) and reachmemofire / reachmemofirehh. Self-check: tools/selftest/reachmemo.
+    // (WindowReachMemo.cs, docs/714), reachmemofire / reachmemofirehh and
+    // reachmemodish / reachmemodishhh (ReachMemoDish.cs). Self-check: tools/selftest/reachmemo.
     public static class ReachMemoCore
     {
         public const int kEa = 0, kWould = 1, kSkip = 2;
@@ -12,6 +13,10 @@ namespace Ts3Fixes
         // router's path answers (no path, a locked portal), which the stamp ties to the lot's portals and fires.
         public const int kMaskWindow = 1 << kNoDestination;
         public const int kMaskFire = (1 << kNoDestination) | (1 << kAllObstructed) | (1 << kNoPath) | (1 << kPortalLocked);
+        // Dish wash spots (sink / dishwasher slot probes, reachmemodish): no destination, no path, a locked portal. Not "all
+        // points obstructed": a slot in front of a sink is often blocked by a dish, toy or laundry a Sim dropped in live mode,
+        // which moves no portal-cache version, so that answer could outlive the blocker.
+        public const int kMaskDish = (1 << kNoDestination) | (1 << kNoPath) | (1 << kPortalLocked);
 
         // One verdict per planning call. memoHit: a fresh entry for this target, router and side. probe: the call only
         // probes (no Sim acts on its answer); player: the router is a household or selected Sim acting on its own.
@@ -22,6 +27,17 @@ namespace Ts3Fixes
             bool sw = probe ? on : (player ? onHh : on);
             return sw ? kSkip : kWould;
         }
+
+        // The same verdict for a site whose household switch only works with its base switch on (reachmemodish /
+        // reachmemodishhh): a household or selected Sim is skipped only when both are on.
+        public static int DecideGated(bool memoHit, bool player, bool on, bool onHh)
+        {
+            return Decide(memoHit, false, player, on, on && onHh);
+        }
+
+        // A probe answer is kept only when the probe made exactly one plan of its own (a probe that planned twice, or whose
+        // plan another memo answered, says nothing certain about which plan the result belongs to).
+        public static bool OnePlan(int plans) { return plans == 1; }
 
         // Keep an answer only when its result type is in the site's mask. Planner aborts (3), Sim-blocked spots (9, 17),
         // the generic failure (2) and success are never kept: they say nothing lasting about the place.

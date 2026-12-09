@@ -1456,3 +1456,6 @@ PrivacyShooHook.InitHook,sPvClear,Init,PrivacyShoo.cs,InitOrig,?,not found in th
 WrmHook.PlanHook,Windows,PlanRouteToExtinguish,WindowReachMemo.cs,PlanOrig,no,no path to a yield in 1 overload(s),windowreachmemo (docs/714),keep
 WrmHook.TestHook,Windows,TestCanBeSetOnFire,WindowReachMemo.cs,TestOrig,no,no path to a yield in 1 overload(s),windowreachmemo (docs/714),keep
 RmFireHook.PlanHook,Fire,PlanRouteToExtinguish,ReachMemo.cs,PlanOrig,yes,Fire::PlanRouteToExtinguish > GameObject::CreateRoute > .. 8 .. > StateMachineClient::RequestState,reachmemofire (docs/721),"keep, stub remap (SavedStacks.cs)"
+RmdHook.SinkHook,Sink,CanRouteToSink,ReachMemoDish.cs,SinkOrig,yes,Sink::CanRouteToSink > GameObject::CreateRoute > .. 8 .. > StateMachineClient::RequestState,reachmemodish (docs/721 §6),"keep, stub remap (SavedStacks.cs)"
+RmdHook.CounterHook,SinkCounter,CanRouteToSink,ReachMemoDish.cs,CounterOrig,yes,SinkCounter::CanRouteToSink > SurfaceUtil::CanRouteToObjectOnSurface > .. 11 .. > StateMachineClient::RequestState,reachmemodish (docs/721 §6),"keep, stub remap (SavedStacks.cs)"
+RmdHook.DwHook,Dishwasher,CanRouteToDishwasher,ReachMemoDish.cs,DwOrig,yes,Dishwasher::CanRouteToDishwasher > Dishwasher::CreateRoute > .. 9 .. > StateMachineClient::RequestState,reachmemodish (docs/721 §6),"keep, stub remap (SavedStacks.cs)"

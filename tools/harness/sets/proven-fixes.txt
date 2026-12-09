@@ -183,3 +183,5 @@ reachmemofirehh
 #   windowreachmemo windowreachmemohh
 # reachmemofire (docs/721), NPC gate of reachmemofirehh (same hook), not exercised by its repro yet:
 #   reachmemofire
+# reachmemodish (docs/721 §6), built from code 2026-12-09, not yet run in game, default off until proven (repro reachmemo-dish):
+#   reachmemodish reachmemodishhh

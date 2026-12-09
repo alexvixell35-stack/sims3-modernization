@@ -1,7 +1,7 @@
 using System;
 using Ts3Fixes;
 
-// Offline checks of ReachMemoCore (the shared reach memo, docs/721: windowreachmemo(hh) docs/714, reachmemofire(hh)).
+// Offline checks of ReachMemoCore (the shared reach memo, docs/721: windowreachmemo(hh) docs/714, reachmemofire(hh), reachmemodish(hh)).
 static class ReachMemoTest
 {
     static int sFail, sRun;
@@ -51,6 +51,18 @@ static class ReachMemoTest
         // which stamp an answer follows
         Check(ReachMemoCore.PathType(16) && ReachMemoCore.PathType(18), "no path, locked portal: path answers (lot-wide stamp)");
         Check(!ReachMemoCore.PathType(10) && !ReachMemoCore.PathType(15), "no destination, all obstructed: place answers (room stamp)");
+        // reachmemodish: the household switch works only with the base switch on
+        Check(ReachMemoCore.DecideGated(true, false, true, false) == Skip, "dish, NPC, base on: skip");
+        Check(ReachMemoCore.DecideGated(true, true, true, false) == Would, "dish, household, only base on: would");
+        Check(ReachMemoCore.DecideGated(true, true, true, true) == Skip, "dish, household, base and hh on: skip");
+        Check(ReachMemoCore.DecideGated(true, true, false, true) == Would, "dish, household, only hh on: would (gated by the base)");
+        Check(ReachMemoCore.DecideGated(true, false, false, true) == Would, "dish, NPC, only hh on: would");
+        for (int m = 0; m < 8; m++)
+            Check(ReachMemoCore.DecideGated(false, (m & 1) != 0, (m & 2) != 0, (m & 4) != 0) == Ea, "dish, no memo: EA plans, mask " + m);
+        int[] dishKept = { 10, 16, 18 };
+        for (int t = 0; t < 19; t++)
+            Check(ReachMemoCore.Remember(t, ReachMemoCore.kMaskDish) == (Array.IndexOf(dishKept, t) >= 0), "dish: type " + t);
+        Check(ReachMemoCore.OnePlan(1) && !ReachMemoCore.OnePlan(0) && !ReachMemoCore.OnePlan(2), "dish: kept only after exactly one plan of the probe");
         Console.WriteLine((sFail == 0 ? "OK" : "FAIL") + " reachmemo: " + (sRun - sFail) + "/" + sRun);
         return sFail == 0 ? 0 : 1;
     }

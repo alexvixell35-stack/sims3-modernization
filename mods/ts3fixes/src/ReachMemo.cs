@@ -24,6 +24,7 @@ namespace Ts3Fixes
     // No teleport, no route change. Sites:
     //   windowreachmemo / windowreachmemohh: Windows.PlanRouteToExtinguish (WindowReachMemo.cs, docs/714).
     //   reachmemofire / reachmemofirehh: Fire.PlanRouteToExtinguish (below).
+    //   reachmemodish / reachmemodishhh: Sink / SinkCounter.CanRouteToSink, Dishwasher.CanRouteToDishwasher (ReachMemoDish.cs).
     //
     // reachmemofire / reachmemofirehh (tunings kReachMemoFire, kReachMemoFireHh, kReachMemoMinutes 30; default off).
     // [verified, decompiled] ExtinguishBase.RemoveFire (the extinguish interactions of household Sims and firefighters)
@@ -84,9 +85,14 @@ namespace Ts3Fixes
             if (key == null || route == null) return false;
             RoutePlanResultType t = route.PlanResult.mType;
             if (!ReachMemoCore.Remember((int)t, mask)) return false;
+            RmPut(key, target, stamp, stampPath, t);
+            return true;
+        }
+
+        static void RmPut(string key, IGameObject target, long stamp, long stampPath, RoutePlanResultType t)
+        {
             if (sRm.Count >= ReachMemoCore.kMaxEntries) sRm.Clear();
             sRm[key] = new RmEntry { Min = SimClock.ElapsedTime(TimeUnit.Minutes), Pos = target.Position, Stamp = stamp, StampPath = stampPath, Type = t };
-            return true;
         }
 
         // EA's failure answer without planning: a fresh route of the router with the remembered result.
