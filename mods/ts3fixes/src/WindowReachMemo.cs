@@ -79,7 +79,7 @@ namespace Ts3Fixes
                         key = WrmKey(w, actor);
                         stamp = RmStamp(w.LotCurrent, 0);
                         RoutePlanResultType t;
-                        bool hit = RmLookup(key, w, stamp, Instantiator.kWindowReachMemoMinutes, out t);
+                        bool hit = RmLookup(key, w, stamp, stamp, Instantiator.kWindowReachMemoMinutes, out t);
                         bool player = !probe && IsPlayerSim(actor);
                         int v = ReachMemoCore.Decide(hit, probe, player, ShortcutOn("windowreachmemo"), ShortcutOn("windowreachmemohh"));
                         if (v == ReachMemoCore.kSkip)
@@ -98,7 +98,7 @@ namespace Ts3Fixes
                     int[] pc = PatchCounters();
                     pc[kWrm + 6]++;
                     pc[kWrm + 7] += unchecked(System.Environment.TickCount - t0);
-                    if (RmStore(key, w, stamp, route, ReachMemoCore.kMaskWindow)) pc[kWrm + 4]++;
+                    if (RmStore(key, w, stamp, stamp, route, ReachMemoCore.kMaskWindow)) pc[kWrm + 4]++;
                 }
                 catch (Exception) { PatchCounters()[kWrm + 5]++; }
                 return route;

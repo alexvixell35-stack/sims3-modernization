@@ -48,6 +48,9 @@ static class ReachMemoTest
         Check(ReachMemoCore.FireSet(new ulong[] { a, b }) != ReachMemoCore.FireSet(new ulong[] { a }), "fire set: a fire put out changes it");
         Check(ReachMemoCore.FireSet(new ulong[] { a, b }) != ReachMemoCore.FireSet(new ulong[] { a, c }), "fire set: one out, another lit changes it");
         Check(ReachMemoCore.FireSet(null) == 0 && ReachMemoCore.FireSet(new ulong[0]) == 0, "fire set: none");
+        // which stamp an answer follows
+        Check(ReachMemoCore.PathType(16) && ReachMemoCore.PathType(18), "no path, locked portal: path answers (lot-wide stamp)");
+        Check(!ReachMemoCore.PathType(10) && !ReachMemoCore.PathType(15), "no destination, all obstructed: place answers (room stamp)");
         Console.WriteLine((sFail == 0 ? "OK" : "FAIL") + " reachmemo: " + (sRun - sFail) + "/" + sRun);
         return sFail == 0 ? 0 : 1;
     }

@@ -34,8 +34,13 @@ namespace Ts3Fixes
     // reachable one again; when none is reachable the Sim stops and the next push plans them all again. reachuse
     // (ReachUse.cs) adds a third plan to each failed fire. Windows in the same walk are windowreachmemo's.
     // Fix: the fire's answer is kept per (fire, router, router's room and level) when its final result is no
-    // destination, all points obstructed, no path or a locked portal; the stamp adds the set of fires on the lot (a fire
-    // is an obstacle for the ring of its neighbour), so a fire put out or a new one drops the lot's fire answers.
+    // destination, all points obstructed, no path or a locked portal. A place answer (no destination, all points
+    // obstructed: the 0.5-2.5 m ring inside the fire's own room) is dropped when a fire of that room starts or ends (a fire
+    // is an obstacle for its neighbour's ring); a path answer (no path, locked portal) when any fire of the lot starts or
+    // ends (a fire elsewhere may stand in a corridor; Fire scripts set no footprint, so this stays conservative). Both
+    // are dropped on the lot's portal-cache version (build / buy, locks, room restrictions), when the fire moves or is gone
+    // (a new fire is a new id), and after kReachMemoMinutes. s2605: a lot-wide fire set dropped the answers on every fire
+    // that burned out (9 stale entries in two phases).
     // reachmemofire: NPCs (firefighters, townies); reachmemofirehh: household and selected Sims. Installed (after
     // reachuse's hook, so a hit skips its plan too) when either is on at load.
     // Counters: [8230] fire plans skipped NPC, [8231] household, [8232] would skip (switch off), [8233] answers
@@ -45,7 +50,7 @@ namespace Ts3Fixes
     {
         const int kRm = 8230;
 
-        sealed class RmEntry { public float Min; public Vector3 Pos; public long Stamp; public RoutePlanResultType Type; }
+        sealed class RmEntry { public float Min; public Vector3 Pos; public long Stamp, StampPath; public RoutePlanResultType Type; }
         static readonly Dictionary<string, RmEntry> sRm = new Dictionary<string, RmEntry>();
 
         // The lot's stamp: portal-cache version (high half) and the site's own part (low half).
@@ -55,13 +60,15 @@ namespace Ts3Fixes
             return ((long)lot.GetObjectCacheVersion<IPortalConnectionObject>() << 32) | (uint)own;
         }
 
-        // A fresh entry for key: its failure in type. A stale one is dropped.
-        static bool RmLookup(string key, IGameObject target, long stamp, float ttlMinutes, out RoutePlanResultType type)
+        // A fresh entry for key: its failure in type. A stale one is dropped. stamp: what a place answer (no destination, all
+        // points obstructed) depends on; stampPath: what a path answer (no path, locked portal) depends on (ReachMemoCore.PathType).
+        static bool RmLookup(string key, IGameObject target, long stamp, long stampPath, float ttlMinutes, out RoutePlanResultType type)
         {
             type = RoutePlanResultType.Unknown;
             RmEntry e;
             if (!sRm.TryGetValue(key, out e)) return false;
-            if (ReachMemoCore.Fresh(SimClock.ElapsedTime(TimeUnit.Minutes), e.Min, ttlMinutes, (e.Pos - target.Position).LengthSqr() < 0.01f, e.Stamp == stamp))
+            if (ReachMemoCore.Fresh(SimClock.ElapsedTime(TimeUnit.Minutes), e.Min, ttlMinutes, (e.Pos - target.Position).LengthSqr() < 0.01f,
+                ReachMemoCore.PathType((int)e.Type) ? e.StampPath == stampPath : e.Stamp == stamp))
             {
                 type = e.Type;
                 return true;
@@ -72,13 +79,13 @@ namespace Ts3Fixes
         }
 
         // Keep route's answer when its result is in the site's mask. True when stored.
-        static bool RmStore(string key, IGameObject target, long stamp, Route route, int mask)
+        static bool RmStore(string key, IGameObject target, long stamp, long stampPath, Route route, int mask)
         {
             if (key == null || route == null) return false;
             RoutePlanResultType t = route.PlanResult.mType;
             if (!ReachMemoCore.Remember((int)t, mask)) return false;
             if (sRm.Count >= ReachMemoCore.kMaxEntries) sRm.Clear();
-            sRm[key] = new RmEntry { Min = SimClock.ElapsedTime(TimeUnit.Minutes), Pos = target.Position, Stamp = stamp, Type = t };
+            sRm[key] = new RmEntry { Min = SimClock.ElapsedTime(TimeUnit.Minutes), Pos = target.Position, Stamp = stamp, StampPath = stampPath, Type = t };
             return true;
         }
 
@@ -108,13 +115,13 @@ namespace Ts3Fixes
                 "Fire.PlanRouteToExtinguish");
         }
 
-        // The fire site's stamp part: the fires on the lot.
-        static int RmFireSet(Lot lot)
+        // The fire site's stamp parts: the fires of one room (room >= 0: its id on the fire's level) or of the whole lot (room -1).
+        static int RmFireSet(Lot lot, int room, int level)
         {
-            Fire[] fires = lot.GetObjects<Fire>();
-            ulong[] ids = new ulong[fires.Length];
-            for (int i = 0; i < fires.Length; i++) ids[i] = fires[i] != null ? fires[i].ObjectId.Value : 0;
-            return ReachMemoCore.FireSet(ids);
+            List<ulong> ids = new List<ulong>();
+            foreach (Fire f in lot.GetObjects<Fire>())
+                if (f != null && !f.HasBeenDestroyed && (room < 0 || (f.RoomId == room && f.Level == level))) ids.Add(f.ObjectId.Value);
+            return ReachMemoCore.FireSet(ids.ToArray());
         }
 
         public class RmFireHook : Fire
@@ -122,16 +129,17 @@ namespace Ts3Fixes
             public Route PlanHook(Sim actor)
             {
                 string key = null;
-                long stamp = 0;
+                long stamp = 0, stampPath = 0;
                 try
                 {
                     Lot lot = LotCurrent;
                     if (actor != null && lot != null)
                     {
-                        stamp = RmStamp(lot, RmFireSet(lot));
+                        stamp = RmStamp(lot, RmFireSet(lot, RoomId, Level));     // place answers: the fire's own room
+                        stampPath = RmStamp(lot, RmFireSet(lot, -1, 0));         // path answers: every fire of the lot
                         key = "f/" + RmId(this) + "/" + RmId(actor) + "/" + actor.RoomId + "/" + actor.Level;
                         RoutePlanResultType t;
-                        bool hit = RmLookup(key, this, stamp, Instantiator.kReachMemoMinutes, out t);
+                        bool hit = RmLookup(key, this, stamp, stampPath, Instantiator.kReachMemoMinutes, out t);
                         bool player = IsPlayerSim(actor);
                         int v = ReachMemoCore.Decide(hit, false, player, ShortcutOn("reachmemofire"), ShortcutOn("reachmemofirehh"));
                         if (v == ReachMemoCore.kSkip) { PatchCounters()[player ? kRm + 1 : kRm]++; return RmFailed(actor, t); }
@@ -147,7 +155,7 @@ namespace Ts3Fixes
                     int[] pc = PatchCounters();
                     pc[kRm + 5]++;
                     pc[kRm + 6] += unchecked(System.Environment.TickCount - t0);
-                    if (RmStore(key, this, stamp, route, ReachMemoCore.kMaskFire)) pc[kRm + 3]++;
+                    if (RmStore(key, this, stamp, stampPath, route, ReachMemoCore.kMaskFire)) pc[kRm + 3]++;
                 }
                 catch (Exception) { PatchCounters()[kRm + 4]++; }
                 return route;

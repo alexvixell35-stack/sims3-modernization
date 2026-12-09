@@ -40,8 +40,8 @@ namespace Ts3Fixes
             return samePlace && sameStamp && nowMin >= storedMin && nowMin - storedMin < ttlMinutes;
         }
 
-        // The fire site's own stamp part: the set of fires on the lot (count and ids). A fire is an obstacle for the ring
-        // around another fire, so a fire put out or a new one invalidates the lot's fire entries.
+        // The fire site's own stamp parts: a set of fires (count and ids), of the fire's own room for place answers and of
+        // the whole lot for path answers (ReachMemo.cs RmFireSet).
         public static int FireSet(ulong[] ids)
         {
             if (ids == null) return 0;
@@ -49,6 +49,9 @@ namespace Ts3Fixes
             for (int i = 0; i < ids.Length; i++) h ^= (int)ids[i] ^ (int)(ids[i] >> 32);
             return h;
         }
+
+        // A path answer (no path, a locked portal) depends on the whole lot's route state; the others on the target's place.
+        public static bool PathType(int resultType) { return resultType == kNoPath || resultType == kPortalLocked; }
 
         // The table bound: a long session on many lots.
         public const int kMaxEntries = 4096;
