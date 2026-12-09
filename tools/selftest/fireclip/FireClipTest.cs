@@ -21,7 +21,8 @@ static class FireClipTest
         Check(FireClipCore.Decide(true, false, true, false) == FireClipCore.kGo, "NPC, fireclip on: go");
         Check(FireClipCore.Decide(true, false, false, true) == FireClipCore.kWould, "NPC, only firecliphh on: would");
         Check(FireClipCore.Decide(true, true, true, false) == FireClipCore.kExempt, "household, only fireclip on: exempt");
-        Check(FireClipCore.Decide(true, true, false, true) == FireClipCore.kGo, "household, firecliphh on: go");
+        Check(FireClipCore.Decide(true, true, true, true) == FireClipCore.kGo, "household, both on: go");
+        Check(FireClipCore.Decide(true, true, false, true) == FireClipCore.kWould, "household, only firecliphh on: would (hh needs the base)");
         Check(FireClipCore.Decide(true, true, false, false) == FireClipCore.kWould, "both off: would");
         Check(FireClipCore.Decide(false, false, true, true) == FireClipCore.kNone, "not a case: none");
         // cap

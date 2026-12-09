@@ -33,6 +33,7 @@ namespace Ts3Fixes
 
         static void ApplyFrontDoorNull()
         {
+            if (!Instantiator.kFrontDoorNull) return;  // Lot.GetFrontDoor swapped only when on at load (frontdoornullhh needs it)
             Patch(typeof(Lot), "GetFrontDoor", new Type[] { typeof(eFrontDoorType) }, typeof(FrontDoorNullHook), "DoorHook", "DoorOrig");
         }
 

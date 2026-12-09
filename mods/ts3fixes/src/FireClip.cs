@@ -74,7 +74,7 @@ namespace Ts3Fixes
         static void ApplyFireClip()
         {
             // called from ApplyTuned: the package tuning is set there
-            if (sFcpHooked || (!Instantiator.kFireClip && !Instantiator.kFireClipHh)) return;  // default off: no hook
+            if (sFcpHooked || !Instantiator.kFireClip) return;  // default off: no hook (firecliphh needs fireclip)
             sFcpHooked = true;
             if (sFcpCur == null) { AppliedLog().Add("fireclip: ExtinguishBase.mCurrentExtinguishable not found, not patched"); return; }
             World.OnWorldQuitEventHandler += delegate { sFcpPlans.Clear(); sFcpArmed.Clear(); sFcpUsed.Clear(); sFcpCool.Clear(); sFcpRoomPutOut.Clear(); };
@@ -340,7 +340,7 @@ namespace Ts3Fixes
                     && !FireClipCore.IsCase(false, 0, 0, false, false, false)    // control: no plan was asked
                     && !FireClipCore.IsCase(false, 0, 3, true, false, false)     // control: exit reason
                     && !FireClipCore.IsCase(false, 0, 3, false, true, false)     // control: a burning Sim waits
-                    && FireClipCore.Decide(true, true, false, true) == FireClipCore.kGo && FireClipCore.Decide(true, true, true, false) == FireClipCore.kExempt
+                    && FireClipCore.Decide(true, true, true, true) == FireClipCore.kGo && FireClipCore.Decide(true, true, false, true) == FireClipCore.kWould && FireClipCore.Decide(true, true, true, false) == FireClipCore.kExempt
                     && FireClipCore.SnapPoint(3.5f, 0f, 0f, 0f, 2.25f, 1.5f, out px, out pz, out moved) && Math.Abs(px - 2.25f) < 0.01f
                     && !FireClipCore.SnapPoint(5f, 0f, 0f, 0f, 2.25f, 1.5f, out px, out pz, out moved);  // control: too far
                 return "FireClipCheck run: rules " + (ok ? "ok" : "WRONG") + ", handles " + (sFcpCur != null && sFcpMaxF != null && sFcpMinF != null ? "ok" : "MISSING")

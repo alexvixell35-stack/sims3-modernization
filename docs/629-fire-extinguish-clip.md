@@ -89,7 +89,7 @@ run goes through EA's planning again (from inside the room most of them now rout
 fallbacks per put-out interaction.
 
 Scope: `fireclip` = Sims the player does not control (the fire department, NPC helpers), `firecliphh` = household and
-selected Sims; each stands alone. Off: counted as "would" (the hook is in only when one of the two is True in the package).
+selected Sims, only with `fireclip` on (hh needs the base). Off: counted as "would" (the hook is in only when `fireclip` is True in the package).
 Counters: [7960] cases, [7961] would, [7962] exempt (other scope, cap, cooling, no tile), [7963] near walks,
 [7964] normal place, [7965] clip walks in the room, [7966] clip walks any room, [7967] clip walks seen on screen,
 [7968] snaps, [7969] snaps faded, [7970] gave up, [7971] put out after the fallback, [7972] errors, [7973] walks stopped

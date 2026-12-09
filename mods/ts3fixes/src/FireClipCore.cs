@@ -17,9 +17,9 @@ namespace Ts3Fixes
         public static int Decide(bool isCase, bool player, bool on, bool hhOn)
         {
             if (!isCase) return kNone;
-            if (!on && !hhOn) return kWould;
+            if (!on) return kWould;  // firecliphh needs fireclip
             if (player) return hhOn ? kGo : kExempt;
-            return on ? kGo : kWould;
+            return kGo;
         }
 
         // A RemoveFire that returned false is the fix's case when no plan to any fire succeeded (EA's two plans and

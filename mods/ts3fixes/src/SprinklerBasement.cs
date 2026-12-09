@@ -43,6 +43,7 @@ namespace Ts3Fixes
 
         static void ApplySprinklerBasement()
         {
+            if (!Instantiator.kSprinklerBasement) return;  // swapped only when on at load
             Patch(typeof(Sprinkler), "PlacePuddleIfSprayable", new Type[] { typeof(ulong), typeof(LotLocation), typeof(Vector3), typeof(bool), typeof(short) },
                 typeof(SprinklerBasementHook), "PlaceHook", "PlaceOrig");
         }

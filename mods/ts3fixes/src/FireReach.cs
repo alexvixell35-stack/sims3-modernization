@@ -124,8 +124,8 @@ namespace Ts3Fixes
                 failed.PlanResult = pr;
             }
             ReachPolicy pol = ReachAssistCore.Policy(ReachAssistCore.kTaskFire);
-            // fireclip decided the scope already (FcpFallback: fireclip for NPCs, firecliphh for household Sims, each alone)
-            pol.Switch = pol.HhSwitch = IsPlayerSim(actor) ? "firecliphh" : "fireclip";
+            // fireclip decided the scope already (FcpFallback: fireclip for NPCs, firecliphh with fireclip for household Sims)
+            pol.Switch = "fireclip"; pol.HhSwitch = "firecliphh";
             pol.Reach = p.Max + p.Slack; pol.MinDist = p.Min;
             pol.Grace = false;      // FrGrace waited, counted from the failed plan
             pol.SnapMax = 0f;       // FrSnap: toward the tile onto a place in reach, not onto the tile
