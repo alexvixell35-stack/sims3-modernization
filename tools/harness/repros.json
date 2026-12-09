@@ -185708,14 +185708,14 @@
     "fix": "ts3fixes NpcLoopExit.cs: npcloopexit (default off), docs/719; the npcstallend cut line gets the why (ea3h: ...) in both arms",
     "save": "Baseline-BP",
     "switches": [
-      "npcstallend"
+      "npcstallend",
+      "npcloopexit"
     ],
-    "note": "Forced in part: the active Sim stays on a busy venue long enough for its townies to start fun loops while it is there (flag set true), then goes home, and time runs past 3 sim-hours. Off arm: npcstallend lines 'ea3h: ... -> stale local-autonomy flag' and npcstallend_why_stale_flag > 0 show the case. On arm: npcloopexit_let_through > 0 and fewer stale-flag cuts. Natural traffic decides which loops start (Hogan's has arcade / stereo / chat loops on most loads); a run with npcstallend_why_stale_flag 0 in the off arm is HOLLOW, not a pass. Built 2026-12-09, NOT RUN.",
+    "note": "Forced in part: the active Sim stays on a busy venue long enough for its townies to start fun loops while it is there (flag set true), then goes home, and time runs past 3 sim-hours. Off arm: npcstallend lines 'ea3h: ... -> stale local-autonomy flag' and npcstallend_why_stale_flag > 0 show the case. On arm: npcloopexit_let_through > 0 and fewer stale-flag cuts. Natural traffic decides which loops start (Hogan's has arcade / stereo / chat loops on most loads); a run with npcstallend_why_stale_flag 0 in the off arm is HOLLOW, not a pass. Built 2026-12-09, NOT RUN. npcloopexit is set per arm by the job (spool arms set {npcloopexit: false|true}); the steps do not set it (repro.ts sends a top-level \"$on\" literally, which the patches command reads as false).",
     "steps": [
       {
         "cmd": "patches",
         "args": {
-          "npcloopexit": "$on",
           "npcstallend": true
         },
         "waitS": 1
