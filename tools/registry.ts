@@ -150,6 +150,7 @@ export function srcSlots(texts: string[]): Set<number> {
       const b = get(m[1]); if (b != null) out.add(b + (m[2] === '-' ? -1 : 1) * +(m[3] ?? 0));
     }
     for (const m of t.matchAll(/\bc\[(\d{2,5})\]/g)) out.add(+m[1]);
+    for (const m of t.matchAll(/\bc\[[^\]?]+\?\s*(\d{2,5})\s*:\s*(\d{2,5})\]/g)) { out.add(+m[1]); out.add(+m[2]); }  // c[hh ? 8191 : 8190]
   }
   return out;
 }
@@ -170,6 +171,13 @@ export function checkSlots(doc: string, res: Res[], used: Set<number>): string[]
   for (let i = 0; i < fr.length; i++) for (let j = i + 1; j < fr.length; j++) if (fr[i].from <= fr[j].to && fr[j].from <= fr[i].to) out.push(`reservations ${fr[i].id} (${fr[i].by}, ${fr[i].from}-${fr[i].to}) and ${fr[j].id} (${fr[j].by}, ${fr[j].from}-${fr[j].to}) overlap`);
   for (const c of scanDoc(doc).collisions) out.push(c);
   return out;
+}
+// Slots the source indexes at or past ts3fixes' kCounterSlots (Fixes.cs): PatchCounters() is that long, so such an index throws
+// IndexOutOfRange inside the hook that counts it (post/ourhitch-1207: jobyieldgate's 8190-8192 with kCounterSlots 7000 threw out of
+// every gated plan). No kCounterSlots in the texts: nothing to check.
+export function overCap(texts: string[], used: Set<number>): number[] {
+  const m = texts.map(t => t.match(/\bkCounterSlots\s*=\s*(\d+)\s*;/)).find(x => x);
+  return m ? [...used].filter(n => n >= +m[1]).sort((a, b) => a - b) : [];
 }
 // A doc row that holds reservation `id` (not another owner's row that merely names the id).
 export const isResRow = (l: string, id: string) => /^\|[^|]*\|\s*reserved \(/.test(l) && l.includes('`' + id + '`');
@@ -308,6 +316,8 @@ function check(args: string[]) {
   const { wt, main } = roots(args), roots2 = [wt, main];
   if (args.includes('--worktrees')) try { for (const m of execFileSync('git', ['worktree', 'list', '--porcelain'], { encoding: 'utf8', windowsHide: true }).matchAll(/^worktree (.+)$/gm)) roots2.push(m[1]); } catch { /* no git */ }
   const used = srcOf([...new Set(roots2)]), probs = checkSlots(readFileSync(join(wt, 'docs', 'registry.md'), 'utf8'), loadRes(main), used);
+  const over = overCap(csFiles(wt).map(f => readFileSync(f, 'utf8')), srcOf([wt]));
+  if (over.length) probs.push(`slots used at or past kCounterSlots (Fixes.cs; the index throws): ${runsText(over)}`);
   for (const p of probs) console.log('PROBLEM: ' + p);
   console.log(`${used.size} source slots scanned in ${new Set(roots2).size} checkout(s), ${probs.length} problem(s)`);
   if (probs.length) process.exitCode = 1;
@@ -421,6 +431,8 @@ async function selfCheck() {
     ok(rc === 0 && loadRes(t1).some(r => r.by === 'c' && r.from === 2000) && !loadRes(t1).some(r => r.by === 'c' && r.from >= 6000), 'reserve --contributor stays in the contributor blocks while 6000+ rows exist');
     ok(checkSlots(readFileSync(join(t1, 'docs', 'registry.md'), 'utf8'), loadRes(t1), new Set([6000, 6002])).length === 0, 'check: slots 6000-6003 used in source and reserved pass');
     ok(checkSlots('', [], new Set([6500])).some(p => p.includes('6500')), 'check: a slot used in 6000-6999 with no row is reported');
+    ok(overCap(['const int kCounterSlots = 7000;'], srcSlots(['c[household ? 8191 : 8190]++; c[8192]++; c[6999]++;'])).join() === '8190,8191,8192', 'check: slots at or past kCounterSlots are reported (ternary index too)');
+    ok(overCap(['const int kCounterSlots = 8200;'], new Set([8190, 8199])).length === 0 && overCap(['no constant'], new Set([9000])).length === 0, 'check: slots under kCounterSlots, or no kCounterSlots, pass');
     rmSync(t1, { recursive: true, force: true });
     t1 = mk('const int kOd = 1981;\nc[kOd]++; c[kOd + 5]++;', ['| 0-1980 | a | b |', '| **1981+** | next free | reserve here  |'], []);
     await runIn(t1, ['reserve', 'fixes', '2', '--by', 'u', '--what', 'x']);
