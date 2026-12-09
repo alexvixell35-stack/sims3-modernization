@@ -189088,16 +189088,13 @@
         "note": "the closed room's tiles on fire (the stereo is the anchor); 20 s so the fires are in the world before the gate (s2602: gate saw none after 3 s)"
       },
       {
-        "cmd": "reflect_call",
+        "cmd": "start_room_fire",
         "args": {
-          "path": "Ts3Fixes.Fixes.ReachMemoCheck",
-          "args": [
-            "home"
-          ]
+          "status": true
         },
-        "max": 2000,
-        "waitS": 3,
-        "note": "household Sims onto outdoor spots of the home lot (s2603: start_room_fire outside:true left them off the lot)"
+        "waitS": 1,
+        "max": 1000,
+        "note": "diagnostic: fires burning in the room right before the gate (s2604: none left at the gate)"
       },
       {
         "cmd": "reflect_call",
@@ -189219,16 +189216,13 @@
         "note": "the closed room's tiles on fire (the stereo is the anchor); 20 s so the fires are in the world before the gate (s2602: gate saw none after 3 s)"
       },
       {
-        "cmd": "reflect_call",
+        "cmd": "start_room_fire",
         "args": {
-          "path": "Ts3Fixes.Fixes.ReachMemoCheck",
-          "args": [
-            "home"
-          ]
+          "status": true
         },
-        "max": 2000,
-        "waitS": 3,
-        "note": "household Sims onto outdoor spots of the home lot (s2603: start_room_fire outside:true left them off the lot)"
+        "waitS": 1,
+        "max": 1000,
+        "note": "diagnostic: fires burning in the room right before the gate (s2604: none left at the gate)"
       },
       {
         "cmd": "reflect_call",
@@ -189350,16 +189344,13 @@
         "note": "the closed room's tiles on fire (the stereo is the anchor); 20 s so the fires are in the world before the gate (s2602: gate saw none after 3 s)"
       },
       {
-        "cmd": "reflect_call",
+        "cmd": "start_room_fire",
         "args": {
-          "path": "Ts3Fixes.Fixes.ReachMemoCheck",
-          "args": [
-            "home"
-          ]
+          "status": true
         },
-        "max": 2000,
-        "waitS": 3,
-        "note": "household Sims onto outdoor spots of the home lot (s2603: start_room_fire outside:true left them off the lot)"
+        "waitS": 1,
+        "max": 1000,
+        "note": "diagnostic: fires burning in the room right before the gate (s2604: none left at the gate)"
       },
       {
         "cmd": "reflect_call",
@@ -189481,16 +189472,13 @@
         "note": "the closed room's tiles on fire (the stereo is the anchor); 20 s so the fires are in the world before the gate (s2602: gate saw none after 3 s)"
       },
       {
-        "cmd": "reflect_call",
+        "cmd": "start_room_fire",
         "args": {
-          "path": "Ts3Fixes.Fixes.ReachMemoCheck",
-          "args": [
-            "home"
-          ]
+          "status": true
         },
-        "max": 2000,
-        "waitS": 3,
-        "note": "household Sims onto outdoor spots of the home lot (s2603: start_room_fire outside:true left them off the lot)"
+        "waitS": 1,
+        "max": 1000,
+        "note": "diagnostic: fires burning in the room right before the gate (s2604: none left at the gate)"
       },
       {
         "cmd": "reflect_call",

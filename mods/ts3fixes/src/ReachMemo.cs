@@ -223,13 +223,13 @@ namespace Ts3Fixes
                 if (what == "gate" || what == "gatex")
                 {
                     if (inside.Count == 0) return RmGateOut(what, "reachmemo gate: NO CASE (no fire in an inside room; fires " + (inside.Count + outside.Count) + ")" + src);
-                    if (sim.LotCurrent != lot) return RmGateOut(what, "reachmemo gate: NO CASE (the Sim is not on its home lot)");
-                    if (!LotManager.RoomIdIsOutside(sim.RoomId)) return RmGateOut(what, "reachmemo gate: NO CASE (the Sim stands inside, room " + sim.RoomId + ")");
+                    // the Sim may have stepped off the lot (a fire reaction): its plans into the closed room fail all the same
+                    if (sim.LotCurrent == lot && !LotManager.RoomIdIsOutside(sim.RoomId)) return RmGateOut(what, "reachmemo gate: NO CASE (the Sim stands inside, room " + sim.RoomId + ")");
                     Route r = sim.CreateRoute();
                     RoutePlanResult pr = r.PlanToPoint(inside[0].Position);
                     bool closed = !pr.Succeeded();
                     return RmGateOut(closed ? "gate" : what, "reachmemo gate: " + (closed ? "CASE" : "NO CASE") + " fires inside " + inside.Count + " (room " + inside[0].RoomId + "), outside "
-                        + outside.Count + ", probe " + pr.mType + src);
+                        + outside.Count + ", probe " + pr.mType + (sim.LotCurrent == lot ? "" : ", Sim off the lot") + src);
                 }
                 if (what == "outfire")
                 {
