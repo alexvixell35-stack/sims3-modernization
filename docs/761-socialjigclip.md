@@ -75,6 +75,9 @@ gives the rules check and the counters.
 - Game: **not yet run.** `socialjigclip-force` boxes Bo in with unstuck-force's fridge ring. It then takes the north
   fridge away and puts EA's own `TeachToWalkJig` on that tile the way TeachToWalk does, registered to two other Sims.
   Off: Bo's Go Here fails with the jig as blocker (`would` goes up). On: Bo walks out through the jig after the grace.
+- Run s2631 (2026-12-09): VOID at a set-up gate before any arm. box_in boxed Bo, and social_jig put EA's
+  `TeachToWalk.Jig` in the world on the cleared tile, but the gate's regex expected the answer's keys in another order.
+  The regex is fixed; the repro needs one more load. **NOT PROVEN.**
 - Not covered by the repro: a running lesson. The harness cannot set the toddler's facing, so it cannot place the lesson's
   own jig. Whether the parent and toddler carry on while a Sim passes through their footprint is still open. During the
   walk, the Sims in the jig stay obstacles: the walk passes the jig's footprint, not its Sims.

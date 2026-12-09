@@ -176394,7 +176394,7 @@
         },
         "note": "setup gate: the north middle fridge taken away and EA's TeachToWalk jig put on its tile, its two slots across the gap (facing 90), registered to Cy and Di (who stand at the mailbox): the only way out is through another pair's jig",
         "max": 900,
-        "mustMatch": "\"inWorld\":true.*\"cleared\":\\[\"Fridge",
+        "mustMatch": "^(?=.*\"inWorld\":true)(?=.*\"cleared\":\\[\"Fridge)",
         "waitS": 2
       },
       {
