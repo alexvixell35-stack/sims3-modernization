@@ -181,6 +181,8 @@ namespace Ts3Fixes
                 case "elevatorlightrig": return EpLive(typeof(ElrHook), 3, "sErAssigned", sErAssigned, null);
                 case "elevatorresetriders": return EpLive(typeof(BErHook), 1);
                 case "elevatorridertimeout": return EpLive(typeof(BE2Hook), 1, "sErAssigned", sErAssigned, null);
+                case "emergencylift": return EpLive(typeof(EmlHook), 0);
+                case "emergencylifthh": return EpLive(typeof(EmlHook), 0);
                 case "errortraploop": return EpLive(typeof(ErrorTrapLoopHook), 1);
                 case "etderefdiag": return EpLive(typeof(EtdHook), 1);
                 case "eventcost": return EpLive(typeof(EcHook), 1);

@@ -479,6 +479,8 @@ namespace Ts3Fixes
         [Tunable] public static bool kPetArrivePoint = false;          // petarrivepoint (docs/656 §4.1): Lot.PlanRouteIntoLot skips the lot's inside-front-door point for a non-exempt NPC animal that door refuses (EA's mailbox / PlanToLotEx tail runs instead)
         [Tunable] public static bool kStrayLeave = false;              // strayleave (docs/656 §4.2): a non-exempt instantiated stray without the StrayPet buff for kStrayLeaveHours gets EA's MakeSimGoHome (what the buff's timeout does)
         [Tunable] public static float kStrayLeaveHours = 3f;           // strayleave: sim-hours without the buff (and not leaving, busy or held) before the push
+        [Tunable] public static bool kEmergencyLift = false;           // emergencylift (docs/713): an NPC working a job on an apartment lot (firefighter coworker) may ride its elevators, as EA lets a ghost hunter at its job lot
+        [Tunable] public static bool kEmergencyLiftHh = false;         // emergencylifthh (docs/713): the same for household and selected Sims (the player's firefighter at an apartment fire)
         [Tunable] public static bool kWildLotSkip = false;             // wildlotskip (docs/656 §8.3): wild horses and NPC animals (raccoon, deer) skip a lot their GoToLot could not reach lately (EA's weights over the rest), and a GoToLot walk past kWildLotSkipWalkHours is cancelled
         [Tunable] public static float kWildLotSkipHours = 6f;          // wildlotskip: sim-hours an (animal, lot) pair stays remembered
         [Tunable] public static float kWildLotSkipWalkHours = 8f;      // wildlotskip: sim-hours one GoToLot may run before the guard cancels it

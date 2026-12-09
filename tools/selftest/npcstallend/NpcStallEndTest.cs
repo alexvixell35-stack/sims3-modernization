@@ -49,6 +49,8 @@ static class NpcStallEndTest
             new string[] { "Sims3.Gameplay.Objects.HobbiesSkills.Guitar+Watch+Definition", "watching" },
             new string[] { "Sims3.Gameplay.Abstracts.ShowVenue+AutonomouslyAttendShow+Definition", "watching" },
             new string[] { "Sims3.Gameplay.Situations.ThrowRice+Definition", "watching" },
+            new string[] { "Sims3.Gameplay.Situations.FirefighterEmergencySituation+PanicInteraction+Definition", "emergency victim" },
+            new string[] { "Sims3.Gameplay.Situations.FirefighterEmergencySituation+RubbleTrapped+Definition", "emergency victim" },
         };
         foreach (string[] k in kept)
         {

@@ -14,6 +14,9 @@ namespace Ts3Fixes
             new string[] { "service role", "Tending", "TendBar", "Bartend", "Barista", "WaitTables", "WatchDoor", "VelvetRopes", "Bouncer", "Register", "Proprietor", "Butler", "Maid", "Service" },
             new string[] { "fishing", "Fish" },
             new string[] { "reading", "Read", "Newspaper", "Magazine" },
+            // EA keeps an emergency victim in place until the firefighter frees it (FirefighterEmergencySituation.Panic re-forces
+            // PanicInteraction / RubbleTrapped whenever it ends; docs/713 §4): ending it only restarts the panic
+            new string[] { "emergency victim", "FirefighterEmergencySituation", "RubbleTrapped" },
             new string[] { "watching", "Watch", "AttendShow", "ShowVenue", "Audience", "Applaud", "Cheer", "ThrowRice", "Wedding" },
         };
 

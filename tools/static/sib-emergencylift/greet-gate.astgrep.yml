@@ -1,0 +1,20 @@
+# docs/713 sibling rule: an access gate that lets a Sim through on the lot greeting (IsGreetedOnLot). EA drops a
+# household's greeting when its last member steps off the lot, so a Sim working a job on that lot (firefighter, ghost
+# hunter, designer) can lose access mid-job unless the gate also checks the job (Occupation.SimIsWorkingAtJobOnLot /
+# HasJobAtLot). Review each hit: is it an access gate, and does it have the job-at-lot exemption?
+#   ast-grep scan --no-ignore vcs --no-ignore parent -r tools/static/sib-emergencylift/greet-gate.astgrep.yml game-copy/decompiled
+id: greet-gate-no-job
+language: csharp
+severity: info
+message: access decided on the lot greeting; check for a job-at-lot exemption (docs/713)
+rule:
+  kind: invocation_expression
+  pattern: $S.IsGreetedOnLot($L)
+  not:
+    inside:
+      kind: method_declaration
+      has:
+        stopBy: end
+        any:
+          - pattern: SimIsWorkingAtJobOnLot($$$)
+          - pattern: $X.HasJobAtLot($$$)
