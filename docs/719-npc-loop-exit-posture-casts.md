@@ -1,0 +1,72 @@
+# 719. EA's 3 h NPC loop exit and unchecked posture casts
+
+Built 2026-12-09 from code (ilspycmd decompile, sibling sweep 1209 shapes 6 and 7, the 2026-12-09 player log). Not run in game.
+All switches default off. No EA value is changed (Autonomy.kTimeoutForFunOrStressInteractions stays 3 h, npcstallend's 3 h
+stays).
+
+## 1. npcloopexit: EA's 3 h exit reads a stale flag
+
+[verified, decompiled] `InteractionInstance.UpdateLoop` (every `DoLoop` pass) ends a loop with `ExitReason.Finished` after
+`Autonomy.TimeoutForFunOrStressInteractions` (3 sim-h) when (a) the interaction is autonomous or its priority level is at most
+`Autonomous`, (b) its tuning tradeoff has `FunExit` or `StressExit`, (c) `!InstanceActor.Autonomy.IsRunningLocalAutonomy`.
+
+`IsRunningLocalAutonomy` is a plain field. Only the `Autonomy.ShouldRunLocalAutonomy` getter writes it (forced, or
+`CanRunLocalAutonomy() && IsSufficientlyOnScreenForHighLODSimulation`: same household as the active Sim, the active lot, the
+active Sim's lot, a hosted situation, daycare, resort worker). The getter runs when the Sim picks its next action
+(`Sim.CanRunAutonomyImmediately` with an empty queue, `RunAutonomy`'s scoring); `RunAutonomy(CommodityKind, bool)` returns
+before it while a head interaction runs. So a townie that picked its loop while the player was on its lot keeps the flag
+true for the whole loop. EA's intent is plain from (c): loops of Sims nobody watches (whose motives no longer decay to give a
+commodity exit) end at 3 h. The stale flag makes them run until npcstallend cuts them: 10 cuts at 3.0-3.2 sim-h in the
+2026-12-09 player log (7 `Computer.ChatRandom`, 2 `Stereo.DanceSolo`, 1 `DanceTogetherA`, 1 `BoardBreaker.Practice`).
+
+Fix (`NpcLoopExit.cs`, `npcloopexit`): when (a), (b) and the 3 h hold and the flag says local, the `UpdateLoop` run reads EA's
+own getter now; the old value is put back after `UpdateLoop`, so no other reader sees a change. On screen now = EA keeps the
+loop as before. The `UpdateLoop` swap is installed only when the tuning is on (hot path).
+
+Priority rule (a) kept as EA wrote it: the same test gates EA's fun-exit branch just above it, and there EA lowers a
+`UserDirected` loop's priority instead of ending it. Loops pushed above `Autonomous` (`NonCriticalNPCBehavior` from
+situations, player orders) are left to whoever pushed them, on purpose.
+
+Household: household, selected and unknown-scope Sims keep EA's flag (`HouseholdExempt || IsPlayerSim`). EA's getter calls a
+household member on screen in any case.
+
+Diagnostic (always, at each npcstallend cut, `NleWhy`): the cut line ends with
+`; ea3h: prio <level> [autonomous], funexit F stressexit S, H h, localflag L localnow N -> <why>`, and counter
+8604 + why counts: no tuning, priority above Autonomous, no FunExit/StressExit, under 3 h since `InteractionStartedAt`, on
+screen now, stale flag (this fix's case), flag off (EA's test passes, so the loop never reaches `UpdateLoop`'s exit, e.g. a
+`PlayCatch`-style loop with no `DoLoop`). It tells which part of the 10 cuts npcloopexit can take over.
+
+Repro `npcloopexit-venue` (Baseline-BP, Hogan's): the active Sim stays on the venue, goes home, time runs past 3 h. Off arm must
+show `npcstallend_why_stale_flag > 0`, else HOLLOW.
+
+## 2. posturecastguard: SittingPosture / HotTubPosture casts with no check
+
+[verified, decompiled] Three sites take a sitting-only branch on `Posture.Satisfies(CommodityKind.Sitting, ...)` and then use
+`(Posture as SittingPosture).Part`: `EatHeldFood.Run`, `Newspaper.StartUsingNewspaper`, `AlienUtils.RestoreBrainPower.Run`.
+`PoolBarPosture`, `InBalloonPosture`, the cat condo posture and `PetSurfacePosture` all answer 1 for Sitting and are not a
+`SittingPosture`, so the cast is null (the two pet postures cannot reach these human interactions; the pool bar is the likely
+case). EA handles this case itself elsewhere: `EatHeldFood.GetPostureParam` falls back to the container's sittable part, and
+`BarAdvanced` has its own `PoolBarPosture` branch. `HotTubBase.ChangeSeat.Run` and `HotTubBase.Relax.DoFunExit` (every loop
+pass) use `Actor.Posture as HotTubPosture` with no check.
+
+The casts are in the middle of EA's bodies, so a guard in place would copy them (the rule eanullguards row 5 follows in EaFixes.cs).
+Each site instead takes EA's nearest branch at its entry, only in the exact case that would throw:
+
+| Site | Guard |
+|---|---|
+| `EatHeldFood.Run` | EA's own "cannot eat" branch of the same method: held plate put down (continuation), `false` |
+| `Newspaper.StartUsingNewspaper` | `false` before anything leaves the inventory (EA's failure return; callers end on it) |
+| `RestoreBrainPower.Run` | `false` before the state machine (only when neither Relaxing nor Lounging matched first) |
+| `HotTubBase.ChangeSeat.Run` | `false` out of `HotTubPosture` (EA's `Definition.Test` refuses that case; continuations skip it) |
+| `HotTubBase.Relax.DoFunExit` | out of `HotTubPosture`: `InteractionInstance.DoFunExit`, the base EA's override ends with |
+
+Scope: `posturecastguard` = NPCs, `posturecastguardhh` = household and selected Sims too. Counters 8612-8618. No forced repro
+(no harness step seats a Sim in `PoolBarPosture`): exempt in fix-repro-check, rule in `tools/selftest/npcloopexit`.
+
+Leads, not changed (cast without a Satisfies guard, safe only by their preconditions): `TV.cs` 487 / 1625, `MovieScreen.cs`
+767, `WatchAndReactFromSeat.cs` 36.
+
+## 3. Counters 8600-8619
+
+8600 let through, 8601 still local, 8602 exempt, 8603 errors; 8604-8610 npcstallend why, 8611 errors; 8612-8616 posture
+guards (eat, newspaper, brain power, seat change, fun exit), 8617 exempt, 8618 errors, 8619 spare.
