@@ -220,6 +220,16 @@ static void TestUnseenThrottle() {
     // 1. viewer channel: refused while not installed; sequence and count checked; a good table goes live
     g_utOn = false;
     assert(UtMsg(1, 1) == 0);
+    {  // docs/700: code 38 answers without [UnseenThrottle]: more than lo AutShadowNative ICs registered
+        const LONG icSave = ts3native_autshadow.icRegistered;
+        ts3native_autshadow.icRegistered = 0;
+        assert(UtMsg(38, 0) == 0);
+        ts3native_autshadow.icRegistered = 36;  // 0.36.305's set: no IsSimThread
+        assert(UtMsg(38, 0) == 1 && UtMsg(38, 35) == 1 && UtMsg(38, 36) == 0);
+        ts3native_autshadow.icRegistered = 38;
+        assert(UtMsg(38, 36) == 1 && UtMsg(38, 37) == 1 && UtMsg(38, 38) == 0);
+        ts3native_autshadow.icRegistered = icSave;
+    }
     {  // docs/249: the held table without [UnseenThrottle]: refused with nobody to read it, live for [UnseenAnim]; both id halves match
         const bool aaSave = g_aaOn;
         const auto heldSave = g_utHeld;
