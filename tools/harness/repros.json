@@ -189085,8 +189085,8 @@
           "doors": false,
           "outside": true
         },
-        "waitS": 3,
-        "note": "the closed room's tiles on fire (the stereo is the anchor)"
+        "waitS": 20,
+        "note": "the closed room's tiles on fire (the stereo is the anchor); 20 s so the fires are in the world before the gate (s2602: gate saw none after 3 s)"
       },
       {
         "cmd": "reflect_call",
@@ -189205,8 +189205,8 @@
           "doors": false,
           "outside": true
         },
-        "waitS": 3,
-        "note": "the closed room's tiles on fire (the stereo is the anchor)"
+        "waitS": 20,
+        "note": "the closed room's tiles on fire (the stereo is the anchor); 20 s so the fires are in the world before the gate (s2602: gate saw none after 3 s)"
       },
       {
         "cmd": "reflect_call",
@@ -189325,8 +189325,8 @@
           "doors": false,
           "outside": true
         },
-        "waitS": 3,
-        "note": "the closed room's tiles on fire (the stereo is the anchor)"
+        "waitS": 20,
+        "note": "the closed room's tiles on fire (the stereo is the anchor); 20 s so the fires are in the world before the gate (s2602: gate saw none after 3 s)"
       },
       {
         "cmd": "reflect_call",
@@ -189445,8 +189445,8 @@
           "doors": false,
           "outside": true
         },
-        "waitS": 3,
-        "note": "the closed room's tiles on fire (the stereo is the anchor)"
+        "waitS": 20,
+        "note": "the closed room's tiles on fire (the stereo is the anchor); 20 s so the fires are in the world before the gate (s2602: gate saw none after 3 s)"
       },
       {
         "cmd": "reflect_call",

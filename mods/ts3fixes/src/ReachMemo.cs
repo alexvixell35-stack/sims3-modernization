@@ -213,20 +213,25 @@ namespace Ts3Fixes
                     }
                     return "reachmemo home: moved " + moved;
                 }
-                Fire[] fires = lot.GetObjects<Fire>();
+                // every Fire of the world on this lot (s2602: Lot.GetObjects<Fire> gave 0 while the lot's FireManager held the
+                // room's fires); the lot's own list and FireManager count go in the gate line
+                Fire[] fires = Sims3.Gameplay.Queries.GetObjects<Fire>();
                 List<Fire> inside = new List<Fire>(), outside = new List<Fire>();
                 foreach (Fire f in fires)
-                    if (f != null && !f.HasBeenDestroyed) (LotManager.RoomIdIsOutside(f.RoomId) ? outside : inside).Add(f);
+                    if (f != null && !f.HasBeenDestroyed && (f.LotCurrent == lot || LotManager.GetLotAtPoint(f.Position) == lot))
+                        (LotManager.RoomIdIsOutside(f.RoomId) ? outside : inside).Add(f);
+                string src = " [lot " + lot.LotId.ToString("X") + " own list " + lot.GetObjects<Fire>().Length + ", FireManager " + (lot.FireManager != null ? lot.FireManager.FireCount : -1)
+                    + ", world " + fires.Length + "]";
                 if (what == "gate" || what == "gatex")
                 {
-                    if (inside.Count == 0) return RmGateOut(what, "reachmemo gate: NO CASE (no fire in an inside room; fires " + fires.Length + ")");
+                    if (inside.Count == 0) return RmGateOut(what, "reachmemo gate: NO CASE (no fire in an inside room; fires " + (inside.Count + outside.Count) + ")" + src);
                     if (sim.LotCurrent != lot) return RmGateOut(what, "reachmemo gate: NO CASE (the Sim is not on its home lot)");
                     if (!LotManager.RoomIdIsOutside(sim.RoomId)) return RmGateOut(what, "reachmemo gate: NO CASE (the Sim stands inside, room " + sim.RoomId + ")");
                     Route r = sim.CreateRoute();
                     RoutePlanResult pr = r.PlanToPoint(inside[0].Position);
                     bool closed = !pr.Succeeded();
                     return RmGateOut(closed ? "gate" : what, "reachmemo gate: " + (closed ? "CASE" : "NO CASE") + " fires inside " + inside.Count + " (room " + inside[0].RoomId + "), outside "
-                        + outside.Count + ", probe " + pr.mType);
+                        + outside.Count + ", probe " + pr.mType + src);
                 }
                 if (what == "outfire")
                 {
