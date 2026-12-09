@@ -510,6 +510,8 @@ namespace Ts3Fixes
         [Tunable] public static bool kReachUse2Household = false;  // reachuse2hh: reachuse2 for household and selected Sims (needs reachuse2)
         [Tunable] public static bool kReachMore = false;  // reachmore (docs/624): a Sim the player does not control whose walk to a ring round a Sim (a guest's birthday cheer, a scare) fails for objects gets there after the shared grace by a walk through the objects (walls, locked doors and Sims count), else from the nearest place on the ring (cheer up to one tile farther); never a snap
         [Tunable] public static bool kReachMoreHousehold = false;
+        [Tunable] public static bool kSocialJigClip = false;  // socialjigclip (docs/761): a Sim the player does not control whose route fails only against another pair's social jig (TeachToWalk, talk, dance) walks through that jig's footprint after the shared grace; Sims, objects, walls and doors still block
+        [Tunable] public static bool kSocialJigClipHousehold = false;  // socialjigcliphh: socialjigclip for household and selected Sims (needs socialjigclip)
         [Tunable] public static bool kReachDoor = false;  // reachdoor (docs/624 §5): the older reach fixes (reachuse, viewlenient, socialreach) count a door of the goal's room as its opening, not a wall, and try doorway and ring places when the planner's one place fails; NPCs
         [Tunable] public static bool kReachDoorHousehold = false;  // reachdoorhh: the same for household and selected Sims (needs reachdoor)
         [Tunable] public static bool kReachProp = false;  // reachprop (docs/624 §5): EA's room-limited goals (come and see) go through ReachAssist (grace, goal repair, doorway places; no clip, no snap); NPCs

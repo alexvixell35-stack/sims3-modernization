@@ -33,6 +33,7 @@ namespace Ts3Agent
             Dispatcher.Register("route_points", RoutePoints);
             Dispatcher.Register("box_in", BoxIn);
             Dispatcher.Register("slot_close", SlotClose);
+            Dispatcher.Register("social_jig", SocialJigAt);
         }
 
         // The place `forward` metres along the target's facing (negative = behind) and `right` metres to its right.
@@ -354,6 +355,54 @@ namespace Ts3Agent
                 }
             Dictionary<string, object> r = Util.Obj();
             r["jigs"] = rows;
+            return r;
+        }
+
+        // social_jig {x, z, facing?: degrees (0 = +z), a, b: the jig's two Sims (names), name?: "TeachToWalkJig", clear?: true}
+        //   (socialjigclip-force, docs/761): a social jig put in the world as EA's socials put theirs (CreateObjectOutOfWorld,
+        //   RegisterParticipants, SetPosition / SetForward, model hidden, AddToWorld), so its footprint blocks every other
+        //   Sim's plan. clear: the objects (not Sims) within 0.5 m of the place are destroyed first (one tile of a box_in
+        //   ring opened). social_jig {remove: true}: the last jig destroyed.
+        static ulong sSocialJigId;
+
+        static object SocialJigAt(Args a)
+        {
+            RequireLive();
+            Dictionary<string, object> r = Util.Obj();
+            if (sSocialJigId != 0)
+            {
+                GameObject old = GameObject.GetObject(new ObjectGuid(sSocialJigId));
+                if (old != null && !old.HasBeenDestroyed) old.Destroy();
+                r["removed"] = sSocialJigId.ToString("X");
+                sSocialJigId = 0;
+            }
+            if (a.Bool("remove", false)) return r;
+            Sim sa = Util.FindSim(a, "a"), sb = Util.FindSim(a, "b");
+            Vector3 p = new Vector3((float)a.Double("x"), sa.Position.y, (float)a.Double("z"));
+            List<object> cleared = new List<object>();
+            if (a.Bool("clear", false) && sa.LotCurrent != null)
+                foreach (GameObject o in sa.LotCurrent.GetObjects<GameObject>())
+                {
+                    if (o == null || o is Sim || o.HasBeenDestroyed || !o.InWorld) continue;
+                    float dx = o.Position.x - p.x, dz = o.Position.z - p.z;
+                    if (dx * dx + dz * dz > 0.25f || Math.Abs(o.Position.y - p.y) > 0.5f) continue;
+                    if (o.GetType().Name.IndexOf("Fridge") < 0 && o.GetType().Name.IndexOf("Counter") < 0) continue;
+                    cleared.Add(o.GetType().Name);
+                    o.Destroy();
+                }
+            SocialJigTwoPerson jig = GlobalFunctions.CreateObjectOutOfWorld(a.Str("name", "TeachToWalkJig")) as SocialJigTwoPerson;
+            if (jig == null) throw new McpException("social_jig: no SocialJigTwoPerson named " + a.Str("name", "TeachToWalkJig"));
+            jig.RegisterParticipants(sa, sb);
+            jig.SetPosition(p);
+            jig.SetForward(FacingVector(a.Double("facing", 0)));
+            jig.SetHiddenFlags(HiddenFlags.Model);
+            jig.AddToWorld();
+            sSocialJigId = jig.ObjectId.Value;
+            r["jig"] = jig.ObjectId.Value.ToString("X");
+            r["type"] = jig.GetType().Name;
+            r["position"] = Pos(jig.Position);
+            r["inWorld"] = jig.InWorld;
+            r["cleared"] = cleared;
             return r;
         }
 
