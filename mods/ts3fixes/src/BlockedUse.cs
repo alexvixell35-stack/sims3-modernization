@@ -323,6 +323,7 @@ namespace Ts3Fixes
             RoutePlanResult pr = k.Saved;
             if (k.Seat && here && SrGrace(sim, r, k)) return BlockedUseCore.kClip;  // the slot opened during the grace: walked as planned, options unchanged
             if (k.Assist != null && k.Assist.Grace && here && RaGraceWait(sim, r, k.Saved)) { c[kRaGrace]++; return BlockedUseCore.kClip; }  // reachuse2: the shared grace (HhGraceMs)
+            if (sim.HasBeenDestroyed || sim.HasExitReason()) return BlockedUseCore.kKeep;  // cancelled or gone during a grace: the game's failure, no clip
             if (here)
             {
                 r.SetOption(Route.RouteOption.PassThroughObjects, true);

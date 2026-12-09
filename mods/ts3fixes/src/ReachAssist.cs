@@ -262,6 +262,7 @@ namespace Ts3Fixes
 
             // 1. the grace
             if (p.Grace && RaGraceWait(sim, failed, saved)) return RaGo(res, ReachAssistCore.kGrace, failed, c);
+            if (sim.HasBeenDestroyed || sim.HasExitReason()) { res.Step = ReachAssistCore.kKeep; res.Walk = null; res.Why = "cancelled or gone during the grace"; return res; }  // the game's failure: no repair, clip or snap, no cooldown
             // 2. the goal repair: slot obstruction and footprints near the goal ignored, a normal walk
             RaRepairOptions(failed, res);
             RoutePlanResult pr = failed.Plan();
@@ -354,7 +355,7 @@ namespace Ts3Fixes
         {
             int[] c = PatchCounters();
             RaRestore(failed, res);
-            if (res.Step == ReachAssistCore.kKeep || sim == null || sim.HasBeenDestroyed) return false;
+            if (res.Step == ReachAssistCore.kKeep || sim == null || sim.HasBeenDestroyed || sim.HasExitReason()) return false;
             if (res.Step == ReachAssistCore.kSnap)
             {
                 Vector3 at = sim.Position, to = new Vector3(res.Goal.x - at.x, 0f, res.Goal.z - at.z);
