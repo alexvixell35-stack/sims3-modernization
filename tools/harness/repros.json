@@ -176255,9 +176255,9 @@
     "id": "socialjigclip-force",
     "bug": "A Sim whose only way to its goal crosses another pair's social jig (TeachToWalk, talk, dance) fails its route for the whole social: in a user's log a toddler's UsePottyChair failed 9 times in 3.5 min against a TeachToWalk jig (docs/761 §1)",
     "fix": "ts3fixes SocialJigClip.cs: socialjigclip + socialjigcliphh (default off), docs/761",
-    "save": "any world with a vacant empty lot (Sunset Valley new game: 18 Maywood Lane; the places are that lot's, from unstuck-force)",
-    "note": "Case check [decompiled TeachToWalk.Run, SocialInteraction.Cleanup, SocialJigTwoPerson.RouteToJigA/B]: EA puts the jig in the world for the whole lesson (0.7 m in front of the toddler, FindGoodLocationInSameRoom) and routes only its two Sims into it; every other Sim's plan treats it as an obstacle and EA has no fallback for them: Go Here and object routes fail with blocker Jig. The lesson's own jig spot cannot be set from the harness (it follows the toddler's facing), so the forced repro puts EA's own TeachToWalkJig the way TeachToWalk does (agent step social_jig: CreateObjectOutOfWorld, RegisterParticipants, model hidden, AddToWorld) on the one open tile of unstuck-force's fridge ring (box_in, which holds a Sim). Bo is not in that social, so the case is his. Gates: box_in boxed, social_jig in the world with the north fridge cleared, Bo on his tile before each order, and the off arm's would count (the planner named the jig as blocker). UNVERIFIED (built 2026-12-09, not yet run in game). Not covered: a running lesson (the toddler's and parent's side), see docs/761 §4.",
-    "expect": "off: 'socialjigclip: cases' and would up, jig walks 0, Bo inside the ring. on: after the shared grace (kClipGraceMinutes 2.5 = 2.5 s) 'jig walks 1', Bo north of the ring at z >= 1186, errors 0.",
+    "save": "any world with a vacant empty lot (Sunset Valley new game); every place is given from the built house's door (go_at / sim_where near @type:Door: forward negative = into the house)",
+    "note": "VERIFIED 2026-12-09 (Deck, Sunset Valley new game): automated run s2637 (PASS, off/on/off/on in one load), docs/761 §4. Case check [decompiled TeachToWalk.Run, SocialInteraction.Cleanup, SocialJigTwoPerson.RouteToJigA/B]: EA puts the jig in the world for the whole lesson (0.7 m in front of the toddler, FindGoodLocationInSameRoom) and routes only its two Sims into it; every other Sim's plan treats it as an obstacle and EA has no fallback for them. Walled layout (s2631-s2633 VOID: a fridge ring let the planner name a fridge, not the jig): petrelax-force's verified house, a 1-tile corridor 2 tiles long is the only way between the door row and the back row. The lesson's own jig spot cannot be set from the harness (it follows the toddler's facing), so agent step social_jig puts EA's own TeachToWalkJig in the corridor the way TeachToWalk does (CreateObjectOutOfWorld, RegisterParticipants, model hidden, AddToWorld), registered to Cy and Di; Bo is not in that social. Gates: layout passed, Bo in the door row, the planner names the jig as the blocker of Bo's plan to the back row, Bo on the right side before each order. ABAB in one load: off, on (door row -> back row), off, on (back row -> door row). Not covered: a running lesson (the toddler's and parent's side), see docs/761 §4.",
+    "expect": "off 1: cases and would up, jig walks 0, Bo not past the jig (forward > -2). on 1: after the shared grace (kClipGraceMinutes 2.5 = 2.5 s) jig walks 1+, Bo in the back row (forward -3.x), errors 0. off 2: Bo stays on the back side. on 2: jig walks 2+, Bo in the door row again, errors 0.",
     "steps": [
       {
         "cmd": "make_household",
@@ -176355,65 +176355,119 @@
         "waitS": 10
       },
       {
-        "cmd": "setup_sims",
+        "cmd": "build_layout",
         "args": {
-          "sims": [
-            "Bo Jigclip"
+          "map": [
+            "E E E E E E E",
+            "w w w E w w w",
+            "E E w E w E E",
+            "E E w E w E E",
+            "w w w E w w w",
+            "E E E X E E E"
           ],
-          "x": 1190.8,
-          "z": 1183.6,
-          "autonomy": false,
-          "motives": true
+          "house": true,
+          "margin": 0,
+          "origin": [
+            6,
+            6
+          ],
+          "roof": false,
+          "lights": 0,
+          "sim_timeout_s": 120
         },
-        "note": "Bo on a lawn tile of the back yard (unstuck-force's tile)",
-        "max": 300,
-        "waitS": 10
+        "note": "petrelax-force's house (verified): a door row, a corridor one tile wide and two long between two closed cells, a back row reached only through the corridor",
+        "waitS": 3,
+        "until": {
+          "cmd": "build_layout",
+          "args": {
+            "result": true
+          },
+          "all": [
+            {
+              "path": "passed",
+              "equals": true
+            }
+          ],
+          "failOn": "error",
+          "everyS": 3,
+          "maxS": 300
+        }
       },
       {
-        "cmd": "box_in",
+        "cmd": "autonomy",
+        "args": {
+          "sim": "household",
+          "enabled": false
+        },
+        "note": "nothing but the orders moves the Sims",
+        "waitS": 1
+      },
+      {
+        "cmd": "go_at",
         "args": {
           "sim": "Bo Jigclip",
-          "x": 1190.8,
-          "z": 1183.6
+          "near": "@type:Door",
+          "forward": -0.9,
+          "right": 1
         },
-        "note": "setup gate: eight fridges round Bo, his plan out fails",
-        "max": 900,
-        "mustMatch": "\"boxed\":true",
-        "waitS": 2
+        "note": "Bo to the door row, beside the corridor's mouth",
+        "max": 300,
+        "waitS": 9
+      },
+      {
+        "cmd": "sim_where",
+        "args": {
+          "sim": "Bo Jigclip",
+          "near": "@type:Door"
+        },
+        "note": "setup gate: Bo in the door row before the jig goes in (polled until he stands there: s2634 FAILed this gate on a snapshot taken while Bo was still in the doorway; s2635: Go Here to 0.6 m inside the door failed, the places are now petrelax-force's verified -0.9 / -3.7)",
+        "max": 200,
+        "waitS": 1,
+        "until": {
+          "cmd": "sim_where",
+          "args": {
+            "sim": "Bo Jigclip",
+            "near": "@type:Door"
+          },
+          "all": [
+            {
+              "path": "routing",
+              "equals": false
+            },
+            {
+              "path": "forward",
+              "atLeast": -1.4
+            },
+            {
+              "path": "forward",
+              "atMost": -0.4
+            }
+          ],
+          "failOn": "error",
+          "everyS": 2,
+          "maxS": 60
+        }
       },
       {
         "cmd": "social_jig",
         "args": {
-          "x": 1190.8,
-          "z": 1184.6,
+          "near": "@type:Door",
+          "forward": -2,
           "on": "Bo Jigclip",
-          "facing": 90,
+          "facings": [
+            0,
+            90
+          ],
           "a": "Cy Jigclip",
           "b": "Di Jigclip",
           "name": "TeachToWalkJig",
-          "clear": true
+          "to_forward": -3.7,
+          "to_right": 0
         },
-        "note": "setup gate: the north middle fridge taken away and EA's TeachToWalk jig put on its tile, its two slots across the gap (facing 90), registered to Cy and Di (who stand at the mailbox): the only way out is through another pair's jig",
+        "note": "setup gate: EA's TeachToWalk jig in the middle of the corridor (2 m in from the door), registered to Cy and Di (at the mailbox); facing along the corridor first, across it if that leaves a gap. Bo's plan to the back row must fail with this jig as the blocker",
         "max": 900,
-        "mustMatch": "^(?=.*\"inWorld\":true)(?=.*\"cleared\":\\[\"Fridge)(?=.*\"blocker_is_jig\":true)",
+        "mustMatch": "^(?=.*\"inWorld\":true)(?=.*\"blocker_is_jig\":true)",
         "waitS": 2
-      },
-      {
-        "cmd": "camera",
-        "args": {
-          "pos": {
-            "x": 1190.8,
-            "y": 63,
-            "z": 1188.4
-          },
-          "target": {
-            "x": 1190.8,
-            "y": 49,
-            "z": 1185.4
-          }
-        },
-        "note": "camera above the box",
-        "waitS": 1
       },
       {
         "cmd": "patches",
@@ -176425,7 +176479,7 @@
           "socialreach": false,
           "socialreachhh": false
         },
-        "note": "log lines on; the other boxed-Sim rules off",
+        "note": "log lines on; the other failed-plan rules off",
         "waitS": 1
       },
       {
@@ -176453,45 +176507,20 @@
       {
         "cmd": "mem_mark",
         "args": {
-          "tag": "socialjigclip-off"
+          "tag": "socialjigclip-off1"
         },
         "note": "log marker"
       },
       {
-        "cmd": "setup_sims",
-        "args": {
-          "sims": [
-            "Bo Jigclip"
-          ],
-          "x": 1190.8,
-          "z": 1183.6,
-          "teleport": true,
-          "autonomy": false,
-          "motives": true
-        },
-        "note": "Bo back on his tile inside the ring",
-        "max": 300,
-        "waitS": 4
-      },
-      {
-        "cmd": "sim_where",
-        "args": {
-          "sim": "Bo Jigclip"
-        },
-        "note": "setup gate: Bo inside the ring before the order",
-        "max": 200,
-        "mustMatch": "^(?=.*\"x\":(1190|1191)(\\.[0-9]+)?[,}])(?=.*\"z\":(1183|1184)(\\.[0-9]+)?[,}])",
-        "waitS": 1
-      },
-      {
-        "cmd": "go_here",
+        "cmd": "go_at",
         "args": {
           "sim": "Bo Jigclip",
-          "x": 1190.8,
-          "z": 1189.6
+          "near": "@type:Door",
+          "forward": -3.7,
+          "right": 0
         },
-        "note": "off order: Go Here, 6 m north of the box, through the jig's tile",
-        "max": 200,
+        "note": "off 1: Go Here to the back row, through the jig's corridor",
+        "max": 300,
         "waitS": 12
       },
       {
@@ -176502,19 +176531,20 @@
             "result"
           ]
         },
-        "note": "off: the case seen (would up), nothing walked; this is also the gate that the jig, not a fridge, is the blocker counters",
+        "note": "off 1: the case seen with the jig as blocker (would up), nothing walked",
         "max": 2500,
-        "mustMatch": "cases [1-9].*jig walks 0.*off: would [1-9]",
-        "waitS": 1
+        "waitS": 1,
+        "mustMatch": "cases [1-9].*jig walks 0.*off: would [1-9]"
       },
       {
         "cmd": "sim_where",
         "args": {
-          "sim": "Bo Jigclip"
+          "sim": "Bo Jigclip",
+          "near": "@type:Door"
         },
-        "note": "off: Bo still inside the ring",
+        "note": "off 1: Bo not past the jig",
         "max": 200,
-        "mustMatch": "^(?=.*\"x\":(1190|1191)(\\.[0-9]+)?[,}])(?=.*\"z\":(1183|1184)(\\.[0-9]+)?[,}])",
+        "mustMatch": "\"forward\":-(0\\.[0-9]+|1|1\\.[0-9]+)[,}]",
         "waitS": 1
       },
       {
@@ -176529,46 +176559,97 @@
       {
         "cmd": "mem_mark",
         "args": {
-          "tag": "socialjigclip-on"
+          "tag": "socialjigclip-on1"
         },
         "note": "log marker"
       },
       {
-        "cmd": "setup_sims",
+        "cmd": "go_at",
         "args": {
-          "sims": [
-            "Bo Jigclip"
-          ],
-          "x": 1190.8,
-          "z": 1183.6,
-          "teleport": true,
-          "autonomy": false,
-          "motives": true
+          "sim": "Bo Jigclip",
+          "near": "@type:Door",
+          "forward": -0.9,
+          "right": 1
         },
-        "note": "Bo back on his tile inside the ring",
+        "note": "on 1 start: Bo back to the door row (same side)",
         "max": 300,
-        "waitS": 4
+        "waitS": 8
       },
       {
         "cmd": "sim_where",
         "args": {
-          "sim": "Bo Jigclip"
+          "sim": "Bo Jigclip",
+          "near": "@type:Door"
         },
-        "note": "setup gate: Bo inside the ring before the order",
+        "note": "setup gate: Bo in the door row before the order (polled until he stands there: s2634 FAILed this gate on a snapshot taken while Bo was still in the doorway; s2635: Go Here to 0.6 m inside the door failed, the places are now petrelax-force's verified -0.9 / -3.7)",
         "max": 200,
-        "mustMatch": "^(?=.*\"x\":(1190|1191)(\\.[0-9]+)?[,}])(?=.*\"z\":(1183|1184)(\\.[0-9]+)?[,}])",
-        "waitS": 1
+        "waitS": 1,
+        "until": {
+          "cmd": "sim_where",
+          "args": {
+            "sim": "Bo Jigclip",
+            "near": "@type:Door"
+          },
+          "all": [
+            {
+              "path": "routing",
+              "equals": false
+            },
+            {
+              "path": "forward",
+              "atLeast": -1.4
+            },
+            {
+              "path": "forward",
+              "atMost": -0.4
+            }
+          ],
+          "failOn": "error",
+          "everyS": 2,
+          "maxS": 60
+        }
       },
       {
-        "cmd": "go_here",
+        "cmd": "go_at",
         "args": {
           "sim": "Bo Jigclip",
-          "x": 1190.8,
-          "z": 1189.6
+          "near": "@type:Door",
+          "forward": -3.7,
+          "right": 0
         },
-        "note": "on order: Go Here, 6 m north of the box, through the jig's tile",
-        "max": 200,
+        "note": "on 1: Go Here to the back row, through the jig's corridor",
+        "max": 300,
         "waitS": 20
+      },
+      {
+        "cmd": "sim_where",
+        "args": {
+          "sim": "Bo Jigclip",
+          "near": "@type:Door"
+        },
+        "note": "on 1: Bo in the back row",
+        "max": 200,
+        "waitS": 1,
+        "until": {
+          "cmd": "sim_where",
+          "args": {
+            "sim": "Bo Jigclip",
+            "near": "@type:Door"
+          },
+          "all": [
+            {
+              "path": "routing",
+              "equals": false
+            },
+            {
+              "path": "forward",
+              "atMost": -3.0
+            }
+          ],
+          "failOn": "error",
+          "everyS": 2,
+          "maxS": 40
+        }
       },
       {
         "cmd": "reflect_call",
@@ -176578,20 +176659,136 @@
             "result"
           ]
         },
-        "note": "on: after the grace Bo walked through the jig's footprint only (jig walks 1), errors 0 counters",
+        "note": "on 1: after the grace Bo walked through the jig's footprint only (jig walks 1+), errors 0",
         "max": 2500,
-        "mustMatch": "jig walks [1-9].*errors 0",
+        "waitS": 1,
+        "mustMatch": "jig walks [1-9].*errors 0"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "socialjigclip": false,
+          "socialjigcliphh": false
+        },
+        "note": "arm off",
+        "waitS": 1
+      },
+      {
+        "cmd": "mem_mark",
+        "args": {
+          "tag": "socialjigclip-off2"
+        },
+        "note": "log marker"
+      },
+      {
+        "cmd": "go_at",
+        "args": {
+          "sim": "Bo Jigclip",
+          "near": "@type:Door",
+          "forward": -0.9,
+          "right": 1
+        },
+        "note": "off 2: Go Here back to the door row, through the jig's corridor",
+        "max": 300,
+        "waitS": 12
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SocialJigClipCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "note": "off 2: counters (would up again)",
+        "max": 2500,
         "waitS": 1
       },
       {
         "cmd": "sim_where",
         "args": {
-          "sim": "Bo Jigclip"
+          "sim": "Bo Jigclip",
+          "near": "@type:Door"
         },
-        "note": "on: Bo out of the box, north of it",
+        "note": "off 2: Bo still on the back side of the jig (the back row reaches forward -4.1: s2636)",
         "max": 200,
-        "mustMatch": "\"z\":11(8[6-9]|9[0-9])(\\.[0-9]+)?[,}]",
+        "mustMatch": "\"forward\":-([2-4]|[2-4]\\.[0-9]+)[,}]",
         "waitS": 1
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "socialjigclip": true,
+          "socialjigcliphh": true
+        },
+        "note": "arm on",
+        "waitS": 1
+      },
+      {
+        "cmd": "mem_mark",
+        "args": {
+          "tag": "socialjigclip-on2"
+        },
+        "note": "log marker"
+      },
+      {
+        "cmd": "go_at",
+        "args": {
+          "sim": "Bo Jigclip",
+          "near": "@type:Door",
+          "forward": -0.9,
+          "right": 1
+        },
+        "note": "on 2: Go Here back to the door row, through the jig's corridor",
+        "max": 300,
+        "waitS": 20
+      },
+      {
+        "cmd": "sim_where",
+        "args": {
+          "sim": "Bo Jigclip",
+          "near": "@type:Door"
+        },
+        "note": "on 2: Bo in the door row",
+        "max": 200,
+        "waitS": 1,
+        "until": {
+          "cmd": "sim_where",
+          "args": {
+            "sim": "Bo Jigclip",
+            "near": "@type:Door"
+          },
+          "all": [
+            {
+              "path": "routing",
+              "equals": false
+            },
+            {
+              "path": "forward",
+              "atLeast": -1.4
+            },
+            {
+              "path": "forward",
+              "atMost": -0.4
+            }
+          ],
+          "failOn": "error",
+          "everyS": 2,
+          "maxS": 40
+        }
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SocialJigClipCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "note": "on 2: a second jig walk, errors 0",
+        "max": 2500,
+        "waitS": 1,
+        "mustMatch": "jig walks [2-9].*errors 0"
       },
       {
         "cmd": "social_jig",

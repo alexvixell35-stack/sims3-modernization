@@ -1,6 +1,6 @@
 # 761: socialjigclip: walk through another pair's social jig after the grace
 
-Status: built 2026-12-09, default off (`socialjigclip`, `socialjigcliphh`), self-check 31/31, **not yet run in game**.
+Status: built 2026-12-09, default off (`socialjigclip`, `socialjigcliphh`), self-check 31/31, **proven in game s2637** (2026-12-09).
 Code: `mods/ts3fixes/src/SocialJigClip.cs`, `SocialJigClipCore.cs`; rule `RouteJig` in blockeduse's DoRoute hook
 (`BlockedUse.cs`, no new hook). Counters 8300-8309. Repro `socialjigclip-force`, agent step `social_jig`.
 
@@ -72,7 +72,7 @@ gives the rules check and the counters.
 
 - Offline: `node tools/selftest/socialjigclip/run.ts` passes 31/31. Both packages build, and refs-resolve-check finds
   0 unresolved references.
-- Game: **not yet run.** `socialjigclip-force` boxes Bo in with unstuck-force's fridge ring. It then takes the north
+- Game: first design (s2631-s2633): `socialjigclip-force` boxed Bo in with unstuck-force's fridge ring. It then takes the north
   fridge away and puts EA's own `TeachToWalkJig` on that tile the way TeachToWalk does, registered to two other Sims.
   Off: Bo's Go Here fails with the jig as blocker (`would` goes up). On: Bo walks out through the jig after the grace.
 - Run s2631 (2026-12-09): VOID at a set-up gate before any arm. box_in boxed Bo, and social_jig put EA's
@@ -84,7 +84,28 @@ gives the rules check and the counters.
 - Run s2633 (2026-12-09): VOID at the new blocker gate. The ring and the jig were in place (north fridge cleared, jig on
   Bo's tile level) and Bo's plan out failed, but the planner named another object (likely a ring fridge), not the jig, as
   the blocker. The rule acts only on a jig blocker, so this ring cannot show the case. A layout where the jig is the
-  nearest blocker on the only way out (walls, not a fridge ring) is still to be found. **NOT PROVEN; runs stopped.**
+  nearest blocker on the only way out (walls, not a fridge ring) is still to be found.
+- Walled layout (repro rewritten 2026-12-09): petrelax-force's verified house, built with the real tools. A corridor one tile
+  wide and two long is the only way between the door row and the back row. EA's `TeachToWalkJig` goes in the middle of the
+  corridor (2 m in from the door, facing along it), registered to Cy and Di. Places are given from the door (`go_at`,
+  `sim_where near`). Gate: the planner names the jig as the blocker of Bo's plan to the back row. One load, ABAB: off, on
+  (door row to back row), off, on (back row to door row).
+- s2634 and s2635 (2026-12-09): FAIL at the start gate, before the jig. s2634 read Bo's place while he was still in the
+  doorway (the gate now polls). In s2635 the start 0.6 m inside the door gave FailedBecauseNoDestinationSpecified (now
+  petrelax-force's verified -0.9 m and -3.7 m). s2636: off 1 and on 1 as below, then FAIL at off 2 on a wrong place
+  regex (the back row reaches -4.1 m from the door). Fixed.
+- **s2637 (2026-12-09): PASS, proven.** Gate: plan to the back row FailedBecauseNoPathToDestination, blocker the jig
+  (facing 0, the first one tried).
+  - off 1: `would 1`, `jig walks 0`. EA's Go Here falls back to the jig's own spot, which also fails, and it ends 1.0 m
+    from its goal on the door side (Bo stays at 1.0 m inside the door).
+  - on 1: `socialjigclip: selected Bo Jigclip, GoHere, blocked by Jig ... walks through 1 jig(s)`. The game's first
+    two plans failed against the jig, then came the grace and the jig walk. Go Here ended 0.0 m from its goal in the
+    back row, 5.7 s after the order (2.5 s grace + a 3.5 m walk).
+  - off 2: `would 2`, `jig walks` stays 1. Bo stays in the back row, 2.0 m from EA's fallback goal.
+  - on 2: `jig walks 2`. Go Here back to the door row ended 0.0 m from its goal after 3.8 s. Errors 0, no
+    `socialjigclip: error`, no script errors.
+  - Seen, not a fault: 15 s after on 1 Bo had stepped 1.8 m aside in the back row on his own. sim_where read
+    `standing: false` there, and his next order ran normally.
 - Not covered by the repro: a running lesson. The harness cannot set the toddler's facing, so it cannot place the lesson's
   own jig. Whether the parent and toddler carry on while a Sim passes through their footprint is still open. During the
   walk, the Sims in the jig stay obstacles: the walk passes the jig's footprint, not its Sims.

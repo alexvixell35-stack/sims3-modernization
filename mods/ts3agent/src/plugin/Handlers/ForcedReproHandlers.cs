@@ -39,14 +39,22 @@ namespace Ts3Agent
         // The place `forward` metres along the target's facing (negative = behind) and `right` metres to its right.
         static Vector3 PlaceNear(Args a)
         {
-            GameObject t = FindTarget(a, "near");
+            return PlaceFrom(FindTarget(a, "near"), a.Double("forward", 0), a.Double("right", 0));
+        }
+
+        static Vector3 PlaceFrom(GameObject t, double forward, double right)
+        {
+            Vector3 f = FlatFacing(t);
+            return t.Position + f * (float)forward + new Vector3(-f.z, 0f, f.x) * (float)right;
+        }
+
+        static Vector3 FlatFacing(GameObject t)
+        {
             Vector3 f = t.ForwardVector;
             f.y = 0f;
             float len = f.Length();
             if (len < 0.001f) throw new McpException("the target has no facing");
-            f = f * (1f / len);
-            Vector3 right = new Vector3(-f.z, 0f, f.x);
-            return t.Position + f * (float)a.Double("forward", 0) + right * (float)a.Double("right", 0);
+            return f * (1f / len);
         }
 
         // The player's click on a lot's floor at p: the terrain's pie menu with a lot-terrain hit (Terrain.MopPuddle's and
@@ -358,28 +366,35 @@ namespace Ts3Agent
             return r;
         }
 
-        // social_jig {x, z, on: the Sim whose lot and level the place is on, facing?: degrees (0 = +z), a, b: the jig's two
-        //   Sims (names), name?: "TeachToWalkJig", clear?: true}
+        // social_jig {x, z | near + forward?/right? (as go_at), on: the Sim whose lot and level the place is on, facing?: degrees
+        //   (0 = +z), facings?: [degrees] tried in order until the planner names the jig as the probe's blocker, a, b: the
+        //   jig's two Sims (names), name?: "TeachToWalkJig", clear?: true, to_forward?/to_right?: the probe's goal from `near`}
         //   (socialjigclip-force, docs/761): a social jig put in the world as EA's socials put theirs (CreateObjectOutOfWorld,
         //   RegisterParticipants, SetPosition / SetForward, model hidden, AddToWorld), so its footprint blocks every other
-        //   Sim's plan. clear: the objects (not Sims) within 0.5 m of the place are destroyed first (one tile of a box_in
-        //   ring opened). social_jig {remove: true}: the last jig destroyed.
+        //   Sim's plan. clear: fridges and counters within 0.5 m of the place are destroyed first. The probe: `on`'s plan to
+        //   the to_ place (else to any place 6-8 m away), and whether the planner names this jig as its blocker.
+        //   social_jig {remove: true}: the last jig destroyed.
         static ulong sSocialJigId;
+
+        static void SocialJigRemove(Dictionary<string, object> r)
+        {
+            if (sSocialJigId == 0) return;
+            GameObject old = GameObject.GetObject(new ObjectGuid(sSocialJigId));
+            if (old != null && !old.HasBeenDestroyed) old.Destroy();
+            r["removed"] = sSocialJigId.ToString("X");
+            sSocialJigId = 0;
+        }
 
         static object SocialJigAt(Args a)
         {
             RequireLive();
             Dictionary<string, object> r = Util.Obj();
-            if (sSocialJigId != 0)
-            {
-                GameObject old = GameObject.GetObject(new ObjectGuid(sSocialJigId));
-                if (old != null && !old.HasBeenDestroyed) old.Destroy();
-                r["removed"] = sSocialJigId.ToString("X");
-                sSocialJigId = 0;
-            }
+            SocialJigRemove(r);
             if (a.Bool("remove", false)) return r;
             Sim sa = Util.FindSim(a, "a"), sb = Util.FindSim(a, "b"), on = Util.FindSim(a, "on");  // s2632: the jig's Sims may stand elsewhere
-            Vector3 p = new Vector3((float)a.Double("x"), on.Position.y, (float)a.Double("z"));
+            GameObject near = a.Has("near") ? FindTarget(a, "near") : null;
+            Vector3 p = near != null ? PlaceFrom(near, a.Double("forward", 0), a.Double("right", 0)) : new Vector3((float)a.Double("x"), 0f, (float)a.Double("z"));
+            p.y = on.Position.y;
             List<object> cleared = new List<object>();
             if (a.Bool("clear", false) && on.LotCurrent != null)
                 foreach (GameObject o in on.LotCurrent.GetObjects<GameObject>())
@@ -391,26 +406,41 @@ namespace Ts3Agent
                     cleared.Add(o.GetType().Name);
                     o.Destroy();
                 }
-            SocialJigTwoPerson jig = GlobalFunctions.CreateObjectOutOfWorld(a.Str("name", "TeachToWalkJig")) as SocialJigTwoPerson;
-            if (jig == null) throw new McpException("social_jig: no SocialJigTwoPerson named " + a.Str("name", "TeachToWalkJig"));
-            jig.RegisterParticipants(sa, sb);
-            jig.SetPosition(p);
-            jig.SetForward(FacingVector(a.Double("facing", 0)));
-            jig.SetHiddenFlags(HiddenFlags.Model);
-            jig.AddToWorld();
-            sSocialJigId = jig.ObjectId.Value;
-            r["jig"] = jig.ObjectId.Value.ToString("X");
-            r["type"] = jig.GetType().Name;
-            r["position"] = Pos(jig.Position);
-            r["inWorld"] = jig.InWorld;
             r["cleared"] = cleared;
-            // the set-up gate: `on`'s plan to a place 6-8 m away, and whether the planner names this jig as its blocker
-            Route probe = on.CreateRoute();
-            probe.DoRouteFail = false;
-            probe.PlanToPointRadialRange(on.Position, 6f, 8f, RouteDistancePreference.PreferNearestToRouteOrigin, RouteOrientationPreference.NoPreference, 0UL, null);
-            r["plan_out"] = probe.PlanResult.mType.ToString();
-            r["blocker"] = probe.PlanResult.mBlockerObjectId.ToString("X");
-            r["blocker_is_jig"] = !probe.PlanResult.Succeeded() && probe.PlanResult.mBlockerObjectId == jig.ObjectId.Value;
+            bool to = near != null && a.Has("to_forward");
+            Vector3 goal = to ? PlaceFrom(near, a.Double("to_forward"), a.Double("to_right", 0)) : Vector3.Invalid;
+            if (to) r["probe_goal"] = Pos(goal);
+            List<object> facings = a.Has("facings") ? a.List("facings") : new List<object> { a.Double("facing", 0) };
+            List<object> tried = new List<object>();
+            foreach (object fo in facings)
+            {
+                SocialJigRemove(Util.Obj());  // the previous facing's jig
+                double facing = Convert.ToDouble(fo, System.Globalization.CultureInfo.InvariantCulture);
+                SocialJigTwoPerson jig = GlobalFunctions.CreateObjectOutOfWorld(a.Str("name", "TeachToWalkJig")) as SocialJigTwoPerson;
+                if (jig == null) throw new McpException("social_jig: no SocialJigTwoPerson named " + a.Str("name", "TeachToWalkJig"));
+                jig.RegisterParticipants(sa, sb);
+                jig.SetPosition(p);
+                jig.SetForward(FacingVector(facing));
+                jig.SetHiddenFlags(HiddenFlags.Model);
+                jig.AddToWorld();
+                sSocialJigId = jig.ObjectId.Value;
+                Route probe = on.CreateRoute();
+                probe.DoRouteFail = false;
+                if (to) probe.PlanToPoint(goal);
+                else probe.PlanToPointRadialRange(on.Position, 6f, 8f, RouteDistancePreference.PreferNearestToRouteOrigin, RouteOrientationPreference.NoPreference, 0UL, null);
+                bool isJig = !probe.PlanResult.Succeeded() && probe.PlanResult.mBlockerObjectId == jig.ObjectId.Value;
+                tried.Add(facing + ":" + probe.PlanResult.mType + (isJig ? ":jig" : ""));
+                r["jig"] = jig.ObjectId.Value.ToString("X");
+                r["type"] = jig.GetType().Name;
+                r["position"] = Pos(jig.Position);
+                r["facing"] = facing;
+                r["inWorld"] = jig.InWorld;
+                r["plan_out"] = probe.PlanResult.mType.ToString();
+                r["blocker"] = probe.PlanResult.mBlockerObjectId.ToString("X");
+                r["blocker_is_jig"] = isJig;
+                if (isJig) break;
+            }
+            r["tried"] = tried;
             return r;
         }
 

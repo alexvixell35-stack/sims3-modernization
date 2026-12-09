@@ -48,7 +48,6 @@
 #   reachusehh reachuselog
 #   reachuse2 reachuse2hh reachuse2log
 #   reachmore reachmorehh
-#   socialjigclip socialjigcliphh
 #   reachdoor reachdoorhh reachprop reachprophh
 #   linewaitlog rhsharehh servingsharehh
 #   showertogetherhh showerpeehh showersharelog
@@ -190,3 +189,5 @@
 #   randposbasement sprinklersnowshelter
 # basementgreet (docs/748), proven in game s2532 2026-12-09 (hh variant not run), default off until review:
 #   basementgreet basementgreethh
+# socialjigclip (docs/761), proven in game s2637 2026-12-09 (walled corridor, off/on/off/on in one load, household Sim so both switches on), default off until review:
+#   socialjigclip socialjigcliphh

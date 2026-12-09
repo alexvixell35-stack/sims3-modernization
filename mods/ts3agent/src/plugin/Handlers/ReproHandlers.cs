@@ -765,6 +765,13 @@ namespace Ts3Agent
             r["sim"] = s.FullName;
             r["x"] = Math.Round(s.Position.x, 2); r["z"] = Math.Round(s.Position.z, 2);
             r["lot"] = s.LotCurrent != null ? s.LotCurrent.Name : null;
+            if (a.Has("near"))  // near: the place in go_at's terms (metres along the target's facing and to its right)
+            {
+                GameObject t = FindTarget(a, "near");
+                Vector3 f = FlatFacing(t), d = s.Position - t.Position;
+                r["forward"] = Math.Round(d.x * f.x + d.z * f.z, 1);
+                r["right"] = Math.Round(d.x * -f.z + d.z * f.x, 1);
+            }
             r["interaction"] = cur != null ? cur.GetInteractionName() : null;
             r["routing"] = routing;
             r["standing"] = s.Posture == s.Standing;
