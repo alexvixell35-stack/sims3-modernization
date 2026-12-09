@@ -27,6 +27,8 @@ namespace Ts3Fixes
     // tile is not remembered.
     // Scope: rakeskip = Sims the player does not control, rakeskiphh = household and selected Sims (needs rakeskip).
     // Off = compare mode ("would"). Installed only when rakeskip is on at load (ApplyTuned).
+    // With choreclip on (ChoreClip.cs, docs/895 §9) a rake whose route to its jig fails clips first (after the grace,
+    // through at most 3 blocking objects); only a rake that still fails ends here and remembers its tile.
     // Counters 8646-8651: other tile taken / no other tile / would / exempt / remembered / errors.
     public static partial class Fixes
     {

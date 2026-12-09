@@ -1,6 +1,7 @@
 // Offline self-check of tendskip (mods/ts3fixes/src/TendSkipCore.cs, docs/895): scope with the hh gate,
 // failures per Sim and run (bounded), skip of remembered objects only, forget on another run or a reached route, bounded
-// table; tile keys and hour scope (rakeskip); tendclip's scope, ignorable objects, walk end and steps.
+// table; tile keys and hour scope (rakeskip); tendclip's scope, ignorable objects, walk end and steps; choreclip's kinds,
+// scope and end bounds.
 // Windows (.NET Framework csc), or Linux with TS3_CSC (csc-shim).
 //   node tools/selftest/tendskip/run.ts
 import { execFileSync, CSC } from '../csc-shim.ts';

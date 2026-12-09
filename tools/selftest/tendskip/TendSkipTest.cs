@@ -62,6 +62,24 @@ static class TendSkipTest
         Check(TendClipCore.Step(true, false, false) == TendClipCore.kGrace && TendClipCore.Step(false, true, true) == TendClipCore.kClip
             && TendClipCore.Step(false, true, false) == TendClipCore.kKeep && TendClipCore.Step(false, false, true) == TendClipCore.kKeep, "steps: grace, clip, else EA");
 
+        // choreclip rules (args: slotRoute, rakeJig, fire, floor, small, plant, toy, firePit)
+        Check(ChoreClipCore.Kind(false, false, false, true, false, false, false, false) == ChoreClipCore.kFloor
+            && ChoreClipCore.Kind(false, false, false, false, true, false, false, false) == ChoreClipCore.kSmall
+            && ChoreClipCore.Kind(false, false, false, false, false, false, true, false) == ChoreClipCore.kSmall
+            && ChoreClipCore.Kind(false, false, false, false, false, false, false, true) == ChoreClipCore.kFirePit
+            && ChoreClipCore.Kind(true, true, false, false, false, false, false, false) == ChoreClipCore.kRake, "choreclip kinds: mop, pick-up, toy, fire pit, the rake's jig");
+        Check(ChoreClipCore.Kind(true, false, false, true, true, false, true, true) == ChoreClipCore.kNone, "a routing-slot route stays blockeduse's");
+        Check(ChoreClipCore.Kind(false, true, false, false, false, false, false, false) == ChoreClipCore.kNone, "a rake's ring route (not its jig's slot) is not choreclip's");
+        Check(ChoreClipCore.Kind(false, false, false, false, true, true, false, false) == ChoreClipCore.kNone && ChoreClipCore.Kind(false, false, true, false, false, false, false, true) == ChoreClipCore.kNone
+            && ChoreClipCore.Kind(false, false, false, false, false, false, false, false) == ChoreClipCore.kNone, "plants stay tendclip's, fires reachuse's, other chores nobody's");
+        Check(ChoreClipCore.Scope(true, true, false, false, false) == HhSharedCore.kWould && ChoreClipCore.Scope(true, true, true, false, true) == HhSharedCore.kWould
+            && ChoreClipCore.Scope(true, true, false, true, false) == HhSharedCore.kGo && ChoreClipCore.Scope(true, true, true, true, false) == HhSharedCore.kExempt
+            && ChoreClipCore.Scope(true, true, true, true, true) == HhSharedCore.kGo && ChoreClipCore.Scope(true, false, false, true, true) == HhSharedCore.kExempt, "choreclip scope: hh only with the base switch, humans only");
+        Check(ChoreClipCore.EndMax(ChoreClipCore.kFloor) == TendClipCore.kEndMax && ChoreClipCore.EndMax(ChoreClipCore.kRake) < 1f && ChoreClipCore.EndMax(ChoreClipCore.kNone) == 0f, "end bounds per kind");
+        Check(ChoreClipCore.EndOk(0.3f, 0f, false, false, ChoreClipCore.EndMax(ChoreClipCore.kRake)) && !ChoreClipCore.EndOk(0.8f, 0f, false, false, ChoreClipCore.EndMax(ChoreClipCore.kRake))
+            && !ChoreClipCore.EndOk(1f, 0f, false, true, 1.6f) && !ChoreClipCore.EndOk(1f, 1.2f, false, false, 1.6f), "the rake ends on its jig; never in a crib or on another level");
+        Check(TendClipCore.EndOk(1f, 0f, false, false) == ChoreClipCore.EndOk(1f, 0f, false, false, TendClipCore.kEndMax), "tendclip's end test is the shared one");
+
         TendSkipCore b = new TendSkipCore();
         for (ulong s = 1; s <= TendSkipCore.kMaxRecs + 5; s++) b.Failed(s, 3, 4);
         Check(b.Count <= TendSkipCore.kMaxRecs, "bounded table");

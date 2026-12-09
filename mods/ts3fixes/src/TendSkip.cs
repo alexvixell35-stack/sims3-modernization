@@ -48,7 +48,8 @@ namespace Ts3Fixes
     // and Sims still block). Walked only when it ends at EA's tending ring (TendClipCore.EndOk: within 1.6 m of the
     // plant, its level), on no Sim and in no crib. No teleport. (3) otherwise EA's failed route (route-fail walk,
     // RouteFailed) and tendskip's memo as before. With reachuse on, tendclip runs first; reachuse still gets the failed
-    // plan of step 3. Off = compare mode: a failed plant route counts as "would". Installed when tendskip or tendclip
+    // plan of step 3. Steps 1-2 are ChoreClip.cs's engine (CcPlan), shared with choreclip (docs/895 §9).
+    // Off = compare mode: a failed plant route counts as "would". Installed when tendskip or tendclip
     // is on at load. Counters 8630-8637: cases / grace walks / clip walks / kept / would / exempt / walk stopped /
     // errors. Check: TendSkipCheck (both rules).
     public static partial class Fixes
@@ -191,60 +192,6 @@ namespace Ts3Fixes
             return true;
         }
 
-        static bool TcCrib(Lot lot, Vector3 p)
-        {
-            if (lot == null) return false;
-            foreach (Sims3.Gameplay.Objects.Beds.Crib c in lot.GetObjects<Sims3.Gameplay.Objects.Beds.Crib>())
-                if (c != null && !c.HasBeenDestroyed && BuFlat(c.Position, p) < 0.9f && Math.Abs(c.Position.y - p.y) < 1f) return true;
-            return false;
-        }
-
-        static bool TcIgnorable(GameObject o, GameObject plant, IGameObject plantObj, List<ObjectGuid> ignored)
-        {
-            if (o == null || o.HasBeenDestroyed) return false;
-            bool target = o == plant || o == plantObj || o is Soil || o is Plant && BuFlat(o.Position, plant.Position) < 0.05f;
-            return TendClipCore.Ignorable(o is Sim, target, o.PortalComponent != null, o is Sims3.Gameplay.Objects.Beds.Crib,
-                o.InWorld && !o.InInventory && Math.Abs(o.Position.y - plant.Position.y) < 1f, ignored.Contains(o.ObjectId), ignored.Count);
-        }
-
-        // the next object to ignore: the planner's blocker, else the object near the plant closest to the Sim-plant line
-        static GameObject TcNextBlocker(Sim sim, GameObject plant, IGameObject plantObj, RoutePlanResult pr, List<ObjectGuid> ignored)
-        {
-            GameObject named = pr.mBlockerObjectId != 0 ? GameObject.GetObject(new ObjectGuid(pr.mBlockerObjectId)) as GameObject : null;
-            if (TcIgnorable(named, plant, plantObj, ignored)) return named;
-            GameObject best = null;
-            float bestD = float.MaxValue;
-            Vector3 a = sim.Position, b = plant.Position;
-            foreach (GameObject o in Sims3.Gameplay.Queries.GetObjects<GameObject>(plant.Position, kTcNear))
-            {
-                if (!TcIgnorable(o, plant, plantObj, ignored) || o.LotCurrent != plant.LotCurrent) continue;
-                float d = TcSegDist(o.Position, a, b);
-                if (d < bestD) { bestD = d; best = o; }
-            }
-            return best;
-        }
-
-        static float TcSegDist(Vector3 p, Vector3 a, Vector3 b)
-        {
-            float vx = b.x - a.x, vz = b.z - a.z, l2 = vx * vx + vz * vz;
-            float t = l2 > 1e-6f ? ((p.x - a.x) * vx + (p.z - a.z) * vz) / l2 : 0f;
-            if (t < 0f) t = 0f; else if (t > 1f) t = 1f;
-            float dx = a.x + t * vx - p.x, dz = a.z + t * vz - p.z;
-            return (float)Math.Sqrt(dx * dx + dz * dz);
-        }
-
-        // The grace: the Sim stands HhGraceMs (real time). False = cancelled, reset or destroyed meanwhile.
-        static bool TcGrace(Sim sim)
-        {
-            int t0 = System.Environment.TickCount, ms = HhGraceMs();
-            for (int i = 0; i < 2000 && System.Environment.TickCount - t0 < ms; i++)
-            {
-                Simulator.Sleep(10);
-                if (sim.HasBeenDestroyed || sim.HasExitReason()) return false;
-            }
-            return true;
-        }
-
         // The whole plant route for a Sim in tendclip's scope; DoPlantRouteAndCheckInUse's answer.
         static bool TcRoute(Sim sim, IGameObject plantObj)
         {
@@ -261,39 +208,19 @@ namespace Ts3Fixes
                 saved = pr;
                 c[kTcCases]++;
                 string head = BuWho(sim) + " " + sim.FullName + " -> " + plant.GetType().Name + " 0x" + plant.ObjectId.Value.ToString("X") + " (" + pr.mType + ", blocker 0x" + pr.mBlockerObjectId.ToString("X") + ")";
-                // 1. the grace, then the same plan
-                bool graceOk = TcGrace(sim);
-                if (graceOk)
+                // 1. the grace, then the same plan; 2. only the blocking objects ignored (ChoreClip.cs's engine)
+                Vector3 end;
+                string why;
+                int step = CcPlan(sim, r, saved, plant.Position, plant.LotCurrent,
+                    delegate(GameObject o) { return o == plant || o == plantObj || o is Soil || o is Plant && BuFlat(o.Position, plant.Position) < 0.05f; },
+                    kTcNear, TendClipCore.kEndMax, ignored, out end, out why);
+                if (step == TendClipCore.kGrace)
                 {
-                    pr = r.Plan();
-                    if (pr.Succeeded())
-                    {
-                        c[kTcGrace]++;
-                        TcLine(head + ": open after the grace, walks");
-                        return TcAnswer(sim, plantObj, sim.DoRoute(r));
-                    }
+                    c[kTcGrace]++;
+                    TcLine(head + ": open after the grace, walks");
+                    return TcAnswer(sim, plantObj, sim.DoRoute(r));
                 }
-                // 2. only the blocking objects ignored
-                bool planned = false, endOk = false;
-                Vector3 end = Vector3.Invalid;
-                if (graceOk)
-                {
-                    GameObject b = TcNextBlocker(sim, plant, plantObj, pr, ignored);
-                    while (b != null)
-                    {
-                        ignored.Add(b.ObjectId);
-                        r.AddObjectToIgnoreForRoute(b.ObjectId);
-                        pr = r.Plan();
-                        if (pr.Succeeded()) { planned = true; break; }
-                        b = TcNextBlocker(sim, plant, plantObj, pr, ignored);
-                    }
-                    if (planned)
-                    {
-                        end = pr.mDestination;
-                        endOk = TendClipCore.EndOk(BuFlat(end, plant.Position), end.y - plant.Position.y, BuSimAt(end, sim, plant.LotCurrent), TcCrib(plant.LotCurrent, end));
-                    }
-                }
-                if (TendClipCore.Step(false, planned, endOk) == TendClipCore.kClip)
+                if (step == TendClipCore.kClip)
                 {
                     c[kTcClip]++;
                     TcLine(head + ": walks through " + ignored.Count + " object(s) to " + BuAt(end));
@@ -301,19 +228,16 @@ namespace Ts3Fixes
                     if (!walked) c[kTcStopped]++;
                     return TcAnswer(sim, plantObj, walked);
                 }
-                // 3. EA's failed route
-                foreach (ObjectGuid g in ignored) r.RemoveObjectToIgnoreForRoute(g);
-                ignored.Clear();
+                // 3. EA's failed route (CcPlan put the route back as it was)
                 c[kTcKept]++;
-                TcLine(head + ": kept, " + (!graceOk ? "cancelled in the grace" : planned ? "the walk would end off the ring, on a Sim or in a crib at " + BuAt(end) : "no plan with the blockers ignored (" + pr.mType + ")"));
-                r.PlanResult = saved;
+                TcLine(head + ": kept, " + why);
                 return TcAnswer(sim, plantObj, sim.DoRoute(r));
             }
             catch (ResetException) { throw; }
             catch (Exception)
             {
                 c[kTcErrors]++;
-                if (r != null) foreach (ObjectGuid g in ignored) r.RemoveObjectToIgnoreForRoute(g);
+                CcUnignore(r, ignored);
                 return TsRouteHook.RouteOrig(sim, plantObj);
             }
         }

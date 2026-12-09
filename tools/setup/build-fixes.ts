@@ -288,6 +288,8 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
     <kTendSkipHh value="False" />
     <kTendClip value="False" />
     <kTendClipHh value="False" />
+    <kChoreClip value="False" />
+    <kChoreClipHh value="False" />
     <kFridgeSkip value="False" />
     <kFridgeSkipHh value="False" />
     <kRakeSkip value="False" />

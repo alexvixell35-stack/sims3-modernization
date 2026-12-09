@@ -186409,6 +186409,616 @@
     ]
   },
   {
+    "id": "choreclip-trash-check",
+    "bug": "A trash pile in a room whose only way in is closed by an object (a lamp on the door tile) cannot be cleaned up: the pick-up ring plan fails, blockeduse only takes routing slots and reachuse only walks a normal plan, so the chore ends with the route-fail walk (docs/895 §9)",
+    "fix": "ts3fixes ChoreClip.cs: choreclip (Sims the player does not control), chorecliphh (household and selected Sims, only with choreclip), default off, docs/895 §9",
+    "save": "any world with a vacant lot (an empty lot is bought by make_household)",
+    "note": "UNVERIFIED (2026-12-09, built from code, never run). Install: package built by build-fixes.ts --on kChoreClip,kChoreClipHh (the step is a no-op unless kChoreClip is on at load; patches flips the runtime switches per arm). Case check (docs/895 §9): TrashPile.DisposeTrash -> CarrySystem.PickUp -> RoutingComponent.RouteToObjectRadius(pile, CarryRouteToObjectRadius): one plan, a ring from the pile's radius with no outer bound, the pile's room only, line-of-sight option on, no fallback; DoRoute's failed plan ends the chore (route-fail walk). The ring has no outer bound, so the only failing layout is a room the Sim cannot enter: the closet's only way in is the door tile, closed by the lamp (no wall); every ring place lies inside the closet. blockeduse never sees it (no slot), reachuse is off. choreclip ignores the planner's named blocker, else the object within 2.5 m of the pile nearest the Sim-pile line (the lamp is ~2 m off). If the lamp's footprint leaves a gap a Sim passes, the off arm shows no failure (would 0): that run is VOID and the lamp needs a fuller object (an end table). Gates: build_layout passed; off arm would >= 1.",
+    "expect": "off arm: ChoreClipCheck result 'would=' >= 1, 'clip=0', ReachUseCheck lot 'targets 1'; on arm: 'clip=' >= 1 with 'small=' >= 1 (or 'grace=' >= 1), 'errors=0', a new trash pile made after the off arm is gone ('targets 0').",
+    "steps": [
+      {
+        "cmd": "make_household",
+        "args": {
+          "name": "Chore",
+          "empty_lot": true,
+          "sims": [
+            {
+              "key": "a",
+              "first": "Cleo",
+              "last": "Chore",
+              "age": "YoungAdult",
+              "gender": "Female",
+              "traits": [
+                "Neat"
+              ]
+            }
+          ]
+        },
+        "waitS": 5,
+        "note": "Edit Town: one-Sim household on a vacant empty lot"
+      },
+      {
+        "cmd": "switch_household",
+        "args": {
+          "household": "Chore"
+        },
+        "waitS": 30,
+        "note": "Edit Town: Change Active Household"
+      },
+      {
+        "cmd": "clock_hour",
+        "setup": true,
+        "args": {
+          "hour": 11
+        },
+        "waitS": 1,
+        "note": "daylight"
+      },
+      {
+        "cmd": "autonomy",
+        "setup": true,
+        "args": {
+          "sim": "household",
+          "enabled": false
+        },
+        "waitS": 1,
+        "note": "no free will: only the orders move the Sim"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "speed x1 before the build"
+      },
+      {
+        "cmd": "build_layout",
+        "args": {
+          "map": [
+            "E",
+            "E",
+            "f"
+          ],
+          "house": true,
+          "margin": 0,
+          "origin": [
+            6,
+            6
+          ],
+          "roof": false,
+          "lights": 0,
+          "legend": {
+            "f": {
+              "name": "lamp",
+              "class": "FloorLamp"
+            }
+          },
+          "sim_timeout_s": 120
+        },
+        "waitS": 3,
+        "until": {
+          "cmd": "build_layout",
+          "args": {
+            "result": true
+          },
+          "all": [
+            {
+              "path": "passed",
+              "equals": true
+            }
+          ],
+          "failOn": "error",
+          "everyS": 3,
+          "maxS": 300
+        },
+        "note": "gate: closet 1 x 3, door on its short (+z) wall, a floor lamp on the tile inside the door (the only way in). build_layout checks the lamp's lot object, tile and facing; a refused or misplaced lamp ends the job FAIL before any arm"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "reachuse": false,
+          "reachusehh": false,
+          "routefaillog": true
+        },
+        "waitS": 1,
+        "note": "reachuse off in both arms (only choreclip differs); route-fail lines on"
+      },
+      {
+        "cmd": "add_trash",
+        "args": {
+          "near": "@type:Door",
+          "forward": -2.5
+        },
+        "note": "a trash pile on the closet's far tile, 2.5 m behind the door",
+        "max": 400,
+        "waitS": 2
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ChoreClipCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "max": 1500,
+        "waitS": 1,
+        "note": "rules with controls: 'controls ok=True'"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "choreclip": false,
+          "chorecliphh": false
+        },
+        "waitS": 1,
+        "note": "off arm (compare mode: counts would)"
+      },
+      {
+        "cmd": "mem_mark",
+        "args": {
+          "tag": "choreclip-off"
+        },
+        "note": "log marker"
+      },
+      {
+        "cmd": "go_here",
+        "args": {
+          "target": "@type:Mailbox"
+        },
+        "note": "start: the Sim at the mailbox, outside the closet",
+        "max": 200,
+        "waitS": 14,
+        "optional": true
+      },
+      {
+        "cmd": "do_interaction",
+        "args": {
+          "target": "@type:TrashPile",
+          "interaction": "def:DisposeTrash"
+        },
+        "note": "off order: Clean Up",
+        "max": 400,
+        "waitS": 45
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ChoreClipCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "max": 1500,
+        "waitS": 1,
+        "note": "off: would >= 1 (the case exists), clip 0; would 0 = VOID run"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ReachUseCheck",
+          "args": [
+            "lot"
+          ]
+        },
+        "max": 900,
+        "waitS": 2,
+        "note": "off: 'targets 1' (the chore stayed)"
+      },
+      {
+        "cmd": "cancel_interactions",
+        "args": {},
+        "waitS": 3,
+        "note": "end the arm"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "choreclip": true,
+          "chorecliphh": true
+        },
+        "waitS": 1,
+        "note": "on arm"
+      },
+      {
+        "cmd": "mem_mark",
+        "args": {
+          "tag": "choreclip-on"
+        },
+        "note": "log marker"
+      },
+      {
+        "cmd": "go_here",
+        "args": {
+          "target": "@type:Mailbox"
+        },
+        "note": "start: the Sim at the mailbox, outside the closet",
+        "max": 200,
+        "waitS": 14,
+        "optional": true
+      },
+      {
+        "cmd": "do_interaction",
+        "args": {
+          "target": "@type:TrashPile",
+          "interaction": "def:DisposeTrash"
+        },
+        "note": "on order: the same Clean Up; after the grace the Sim walks through the lamp",
+        "max": 400,
+        "waitS": 60
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ChoreClipCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "max": 1500,
+        "waitS": 1,
+        "note": "on: clip >= 1 and the kind counter >= 1 (or grace >= 1), errors 0"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ReachUseCheck",
+          "args": [
+            "lot"
+          ]
+        },
+        "max": 900,
+        "waitS": 2,
+        "note": "on: 'targets 0' (done)"
+      },
+      {
+        "cmd": "cancel_interactions",
+        "args": {},
+        "waitS": 3,
+        "note": "end the arm"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "cancel_interactions",
+        "args": {},
+        "waitS": 1,
+        "note": "stop"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "choreclip": false,
+          "chorecliphh": false
+        },
+        "waitS": 1,
+        "note": "default off again"
+      },
+      {
+        "cmd": "autonomy",
+        "args": {
+          "sim": "household",
+          "enabled": true
+        },
+        "waitS": 1,
+        "note": "free will back"
+      },
+      {
+        "cmd": "remove_objects",
+        "args": {},
+        "waitS": 2,
+        "note": "the lamp and the pile"
+      }
+    ]
+  },
+  {
+    "id": "choreclip-puddle-check",
+    "bug": "A puddle in a room whose only way in is closed by an object (a lamp on the door tile) cannot be mopped: both of Terrain.Mopping.RouteToPuddle's ring plans fail and the mop ends with the route-fail walk (docs/895 §9)",
+    "fix": "ts3fixes ChoreClip.cs: choreclip (Sims the player does not control), chorecliphh (household and selected Sims, only with choreclip), default off, docs/895 §9",
+    "save": "any world with a vacant lot (an empty lot is bought by make_household)",
+    "note": "UNVERIFIED (2026-12-09, built from code, never run). Install as choreclip-trash-check. Case check (docs/895 §9): Terrain.Mopping.RouteToPuddle: a ring from 1 m round the puddle (no outer bound), the puddle's room only, one level; on a failed plan the same again with CheckForFootprintsNearGoals off; then DoRoute. Both plans need a place inside the closet, whose only way in (the door tile) the lamp closes, so both fail with the lamp. The clip plan ignores the lamp and ends at 1.0 m from the puddle (the middle tile), within choreclip's 1.6 m. reachuse (2.5 m) and mopunreachable off. If the lamp leaves a gap, the off arm shows would 0: VOID. Gates: build_layout passed; off arm would >= 1.",
+    "expect": "off arm: ChoreClipCheck 'would=' >= 1, 'clip=0', the puddle stays ('targets 1'); on arm: 'clip=' >= 1 with 'floor=' >= 1 (or 'grace=' >= 1), 'errors=0', the puddle mopped ('targets 0').",
+    "steps": [
+      {
+        "cmd": "make_household",
+        "args": {
+          "name": "Mop",
+          "empty_lot": true,
+          "sims": [
+            {
+              "key": "a",
+              "first": "Mona",
+              "last": "Mop",
+              "age": "YoungAdult",
+              "gender": "Female",
+              "traits": [
+                "Neat"
+              ]
+            }
+          ]
+        },
+        "waitS": 5,
+        "note": "Edit Town: one-Sim household on a vacant empty lot"
+      },
+      {
+        "cmd": "switch_household",
+        "args": {
+          "household": "Mop"
+        },
+        "waitS": 30,
+        "note": "Edit Town: Change Active Household"
+      },
+      {
+        "cmd": "clock_hour",
+        "setup": true,
+        "args": {
+          "hour": 11
+        },
+        "waitS": 1,
+        "note": "daylight"
+      },
+      {
+        "cmd": "autonomy",
+        "setup": true,
+        "args": {
+          "sim": "household",
+          "enabled": false
+        },
+        "waitS": 1,
+        "note": "no free will: only the orders move the Sim"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "speed x1 before the build"
+      },
+      {
+        "cmd": "build_layout",
+        "args": {
+          "map": [
+            "E",
+            "E",
+            "f"
+          ],
+          "house": true,
+          "margin": 0,
+          "origin": [
+            6,
+            6
+          ],
+          "roof": false,
+          "lights": 0,
+          "legend": {
+            "f": {
+              "name": "lamp",
+              "class": "FloorLamp"
+            }
+          },
+          "sim_timeout_s": 120
+        },
+        "waitS": 3,
+        "until": {
+          "cmd": "build_layout",
+          "args": {
+            "result": true
+          },
+          "all": [
+            {
+              "path": "passed",
+              "equals": true
+            }
+          ],
+          "failOn": "error",
+          "everyS": 3,
+          "maxS": 300
+        },
+        "note": "gate: closet 1 x 3, door on its short (+z) wall, a floor lamp on the tile inside the door (the only way in). build_layout checks the lamp's lot object, tile and facing; a refused or misplaced lamp ends the job FAIL before any arm"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "reachuse": false,
+          "reachusehh": false,
+          "routefaillog": true
+        },
+        "waitS": 1,
+        "note": "reachuse off in both arms (only choreclip differs); route-fail lines on"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "mopunreachable": false,
+          "puddlereach": false
+        },
+        "waitS": 1,
+        "note": "the other puddle rules off"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ChoreClipCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "max": 1500,
+        "waitS": 1,
+        "note": "rules with controls"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "choreclip": false,
+          "chorecliphh": false
+        },
+        "waitS": 1,
+        "note": "off arm (compare mode: counts would)"
+      },
+      {
+        "cmd": "mem_mark",
+        "args": {
+          "tag": "choreclip-off"
+        },
+        "note": "log marker"
+      },
+      {
+        "cmd": "go_here",
+        "args": {
+          "target": "@type:Mailbox"
+        },
+        "note": "start: the Sim at the mailbox, outside the closet",
+        "max": 200,
+        "waitS": 14,
+        "optional": true
+      },
+      {
+        "cmd": "add_puddle",
+        "args": {
+          "near": "@type:Door",
+          "forward": -2.5,
+          "order": "mop"
+        },
+        "note": "off: the game's puddle on the far tile, the selected Sim ordered to mop it",
+        "max": 400,
+        "waitS": 45
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ChoreClipCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "max": 1500,
+        "waitS": 1,
+        "note": "off: would >= 1 (the case exists), clip 0; would 0 = VOID run"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ReachUseCheck",
+          "args": [
+            "lot"
+          ]
+        },
+        "max": 900,
+        "waitS": 2,
+        "note": "off: 'targets 1' (the chore stayed)"
+      },
+      {
+        "cmd": "cancel_interactions",
+        "args": {},
+        "waitS": 3,
+        "note": "end the arm"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "choreclip": true,
+          "chorecliphh": true
+        },
+        "waitS": 1,
+        "note": "on arm"
+      },
+      {
+        "cmd": "mem_mark",
+        "args": {
+          "tag": "choreclip-on"
+        },
+        "note": "log marker"
+      },
+      {
+        "cmd": "go_here",
+        "args": {
+          "target": "@type:Mailbox"
+        },
+        "note": "start: the Sim at the mailbox, outside the closet",
+        "max": 200,
+        "waitS": 14,
+        "optional": true
+      },
+      {
+        "cmd": "add_puddle",
+        "args": {
+          "near": "@type:Door",
+          "forward": -2.5,
+          "no_add": true,
+          "order": "mop"
+        },
+        "note": "on: the same puddle, the same order; after the grace the Sim walks through the lamp",
+        "max": 400,
+        "waitS": 60
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ChoreClipCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "max": 1500,
+        "waitS": 1,
+        "note": "on: clip >= 1 and the kind counter >= 1 (or grace >= 1), errors 0"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ReachUseCheck",
+          "args": [
+            "lot"
+          ]
+        },
+        "max": 900,
+        "waitS": 2,
+        "note": "on: 'targets 0' (done)"
+      },
+      {
+        "cmd": "cancel_interactions",
+        "args": {},
+        "waitS": 3,
+        "note": "end the arm"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "cancel_interactions",
+        "args": {},
+        "waitS": 1,
+        "note": "stop"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "choreclip": false,
+          "chorecliphh": false
+        },
+        "waitS": 1,
+        "note": "default off again"
+      },
+      {
+        "cmd": "autonomy",
+        "args": {
+          "sim": "household",
+          "enabled": true
+        },
+        "waitS": 1,
+        "note": "free will back"
+      },
+      {
+        "cmd": "remove_objects",
+        "args": {},
+        "waitS": 2,
+        "note": "the lamp"
+      }
+    ]
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",

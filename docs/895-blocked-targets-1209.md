@@ -1,4 +1,4 @@
-# 891. Blocked targets from the 12-09 player log: Tend Garden repeats, and four leads that are not new bugs
+# 895. Blocked targets from the 12-09 player log: Tend Garden repeats, and four leads that are not new bugs
 
 2026-12-09. Source: player log 1209c (one 79-min Icolopolis session, ts3native 0.36.308, experimental switch set), leads 1, 3,
 4 and 5. Read with the decompiled C# (ilspycmd) and our own code. Built from code, not yet run in game.
@@ -172,3 +172,55 @@ runs from the Sim's current posture with no route; `PoolBarPosture` and `InBallo
 not a `SittingPosture`, so the cast would be null if those interactions can start from such a posture. That depends on the
 interactions' ITUN posture preconditions, which are not in the decompiled C# and not extracted here: not confirmed, left as
 leads (no change to `posturecastguard`).
+
+## 9. More chores a short clip fixes (`choreclip`, `chorecliphh`)
+
+**Wish**: more chores like the boxed-in plant (§5) and raking that a short clip after the grace would fix.
+
+**Sweep** [verified, decompiled; route kind = what the chore's route asks the planner for]. Rules from §5 apply to every
+"clip" row: the shared grace first, at most 3 ignored objects, never Sims, walls, doors / stairs / portals, cribs or a
+locked door; the walk must end where the chore is done; the player's target never changes.
+
+| Chore | Route (EA) | Kind | Covered by | Why |
+|---|---|---|---|---|
+| Tend / water / weed / harvest a plant | `Plant.DoPlantRoute`, ring from 0.7 m | ring | `tendclip` (§5) | already built |
+| Rake leaves (player or autonomous) | `LeafPile.Rake.Run`: jig placed on the tile (`FindGoodLocationNearby`, Routable), `RouteToSlot` of the jig | slot of its own jig | `blockeduse` when on; else **`choreclip` (rake)**, then `rakeskip` | clip first, the tile is remembered only when the clip fails too |
+| Mop a puddle / burnt tile | `Terrain.Mopping.RouteToPuddle`: ring from 1 m, room, one level; again without the footprint test | ring | `reachuse` (walk up, no clip); **`choreclip` (floor)** | room closed by an object, or a replan on the way |
+| Clean up trash / ash pile, newspaper, dishes on the floor, homework | `CarrySystem.PickUp` / `RouteToObjectRadius(CarryRouteToObjectRadius)` | ring | `reachuse` (walk up); **`choreclip` (small)** | as mop |
+| Put a toy away (`ToyBoxToy.PutAway`) | `CarrySystem.PickUp` | ring | **`choreclip` (small)** | not one of reachuse's kinds |
+| Fire pit chores (light, roast, warm, put out, add wood) | `FirePit.RouteToFireplace`: ring at exactly 1.1 m, footprint test off | bounded ring | **`choreclip` (firepit)** | a pit ringed by seats / decor at 1.1 m has no free place |
+| Empty trash can (indoor / outside), mailbox (get mail, bills), toy box, telescope, litter box, pet bowl and feeding station, grill, easel (`RouteToEasel`), chess table, snowman, jump in leaf pile | `RouteToSlot*` | routing slot | `blockeduse` / `blockedusehh` | slot route |
+| Clean tub / shower / toilet / sink, unclog, repair (21 classes `RouteToSlotAndCheckInUse`, the rest own `RouteToX` slot helpers) | routing slot | slot | `blockeduse`, `reachuse` chore kind | slot route |
+| Repair by alien / servo bot | `RouteToObjectRadialRangeAndCheckInUse` 1-3 m | ring | none | not fit: not a human Sim (servo bot) or a rare NPC visit; 1-3 m ring rarely all blocked |
+| Put out a fire | `Fire.PlanRouteToExtinguish`, 0.5-2.5 m then 0-2.5 m | ring | `reachuse` (from 4 m) | not fit: reach from 4 m already; no clip toward a fire |
+| Collect rocks / gems / metals, catch bugs, seeds, fish | `RouteToObjectRadialRange` / `RouteToObjectRadius` / `PlanToPointRadialRange` | ring | none | not fit: spawned mostly on the world lot (choreclip and tendclip never act there) and placed by `FindGoodLocation` in the open |
+| Watch / view (chess, easel, telescope crowd) | `RouteToObjectRadius` | ring | `viewlenient` | look from where the Sim stands |
+| Shovel snow, wash windows, wash a car | none | - | - | no such interaction in the game |
+| Knock on the front door | the door's slot | portal | none | never: doors are never ignored or bypassed |
+| Outdoor chess / play sets | seats, `RouteToSlot*` | slot | `blockeduse` | slot route |
+
+**Why rings fail at all** [verified, ru-r2, docs/686 §12.7]: EA's chore rings have no outer bound in the target's room, so a
+target ringed by furniture in an open room is done from any free place of the room. They fail when no place of the room
+can be reached: a closet or bathroom whose way in is closed by an object, a passage closed on the way (the storm logs'
+replans: MopPuddle 1,091 of 1,525 near failures), and bounded routes (the fire pit's 1.1 m, the rake's jig).
+
+**Fix** (`ChoreClip.cs`, default off): a step of the DoRoute chain (BlockedUse.cs) after reachuse. A failed plan (first plan
+or a replan that ended the walk with no exit reason) of a human Sim whose running interaction is one of the kinds above and
+whose route goes to that interaction's target (the rake: to its own jig's slot) gets §5's engine, now shared
+(`CcPlan`: `tendclip` uses the same code): the grace, the same plan again, then the plan with only the blocking objects
+ignored (the planner's named blocker, else the object within 2.5 m of the place nearest the Sim-place line). The walk is
+taken only when it ends within 1.6 m of the target (rake: 0.5 m of its jig's slot), on its level, on no Sim, in no crib.
+Otherwise the chain goes on unchanged (viewlenient, socialreach, unstuck, the game's route-fail walk), and the same Sim and
+place are not tried again for 30 sim minutes (no grace on every replan). Plants stay tendclip's, fires reachuse's, routing
+slots blockeduse's. With `rakeskip` on, a rake clips first and remembers its tile only when the clip did not reach it.
+Scope: `choreclip` = Sims the player does not control; `chorecliphh` = household and selected Sims, only with `choreclip`.
+Humans only, never on the world lot. The step does nothing unless `kChoreClip` is on at load; off at runtime = compare
+mode (counts "would"). Counters 8660-8672 (`kCounterSlots` 8680), `Fixes.ChoreClipCheck`.
+
+**Repros** (`tools/harness/repros.json`, UNVERIFIED): `choreclip-trash-check` and `choreclip-puddle-check`: a closet
+1 x 3 (build_layout), a floor lamp on the tile inside its door, a trash pile / puddle on the far tile; off arm `would >= 1`
+and the chore stays, on arm `clip >= 1` (small / floor) and the target gone. A lamp that leaves a gap makes the off arm VOID.
+No agent step makes leaf tiles or a fire pit ring yet: the rake and fire pit kinds rest on the selftest
+(`tools/selftest/tendskip`) and `ChoreClipCheck run`.
+
+Built from code, not yet run in game.

@@ -178,7 +178,9 @@
 #   cartrip cartriplog
 # tendskip (docs/895), built from code 2026-12-09, not yet run in game, default off until proven:
 #   tendskip tendskiphh
-# tendclip (docs/895 ง5), built from code 2026-12-09, not yet run in game, default off until proven:
+# tendclip (docs/895 ยง5), built from code 2026-12-09, not yet run in game, default off until proven:
 #   tendclip tendcliphh
-# fridgeskip, rakeskip (docs/895 ง6-7), built from code 2026-12-09, not yet run in game, default off until proven:
+# fridgeskip, rakeskip (docs/895 ยง6-7), built from code 2026-12-09, not yet run in game, default off until proven:
 #   fridgeskip fridgeskiphh rakeskip rakeskiphh
+# choreclip (docs/895 ยง9), built from code 2026-12-09, not yet run in game, default off until proven:
+#   choreclip chorecliphh
