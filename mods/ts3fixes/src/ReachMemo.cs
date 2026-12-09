@@ -178,6 +178,7 @@ namespace Ts3Fixes
         //            the Sim (the probe fails) and at least one fire burns there; else "NO CASE"
         //   gatex    the same, but NO CASE throws (the repro's hard setup gate)
         //   home     every household Sim stood on an outdoor spot of the home lot (repro placement; s2601-s2603 had them off it)
+        //   away     every household Sim stood on the nearest other lot 40 m or more off (NPC phases: only the NPC plans)
         //   outfire  one reachable fire outdoors 2.5 m from the Sim (FireManager.AddFire, the game's spawner)
         //   push     Fire.Extinguish (EA's interaction, Fire priority, not autonomous) on the Sim: an outdoor fire first, else
         //            the first fire; ExtinguishBase.RemoveFire then walks every fire of the lot as EA does
@@ -270,6 +271,31 @@ namespace Ts3Fixes
                         moved++;
                     }
                     return "reachmemo home: moved " + moved;
+                }
+                if (what == "away")
+                {
+                    // NPC phases: every household Sim stood on the nearest other lot at least 40 m off, so only the NPC
+                    // plans the fires (s2645 / s2647: household Sims' fire reactions planned too and swamped the NPC counts)
+                    Lot far = null;
+                    float best = float.MaxValue;
+                    foreach (Lot l in LotManager.AllLots)
+                    {
+                        if (l == null || l == lot || l.IsWorldLot) continue;
+                        float d2 = (l.Position - lot.Position).LengthSqr();
+                        if (d2 >= 1600f && d2 < best) { best = d2; far = l; }
+                    }
+                    if (far == null) return "reachmemo away: none (no other lot 40 m off)";
+                    int moved = 0;
+                    foreach (Sim s in new List<Sim>(sim.Household.Sims))
+                    {
+                        if (s == null || s.HasBeenDestroyed) continue;
+                        Vector3 p = RmLotSpot(far);
+                        if (p == Vector3.Invalid) continue;
+                        s.InteractionQueue.CancelAllInteractions();
+                        s.SetPosition(p);
+                        moved++;
+                    }
+                    return "reachmemo away: moved " + moved + " to lot " + far.LotId.ToString("X") + " (" + (int)Math.Sqrt(best) + " m)";
                 }
                 // every Fire of the world on this lot (s2602: Lot.GetObjects<Fire> gave 0 while the lot's FireManager held the
                 // room's fires); the lot's own list and FireManager count go in the gate line
