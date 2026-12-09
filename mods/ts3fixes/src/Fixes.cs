@@ -246,8 +246,6 @@ namespace Ts3Fixes
             ApplyTrashOutsideFallback();   // docs/646 §2 (TrashOutsideFallback.cs)
             ApplyShuffleboardNpcCap();   // docs/647 (ShuffleboardNpcCap.cs)
             ApplyPaparazziCooldown();   // docs/648 (PaparazziCooldown.cs)
-            ApplyCelebrityFans();   // docs/701 (CelebrityFans.cs): celebwaitreact(hh), autographfan(hh), off by default (counts either way)
-            ApplyCelebrityImpress();   // docs/701 �2.3 (CelebrityImpress.cs): celebimpress(hh), off by default (counts either way)
             ApplySandwichAlarm();   // docs/580 §16 (SandwichAlarm.cs)
             ApplyDreamCleanup();   // docs/580 §18 (DreamCleanup.cs), memory only
             ApplyVehicleFxHelper();   // docs/582 §1 (Batch582Logic.cs)
@@ -633,6 +631,8 @@ namespace Ts3Fixes
             ApplyElevParked();         // docs/686 §34 (ElevParked.cs): elevparked / elevparkedhh; elevparked ON by default since the 2026-11-27 import, elevparkedhh off (counts either way); swaps ElevatorDoorsPortalComponent.OnApproachingPortalObject
             ApplyCrowdPort();          // docs/686 §19 (CrowdPort.cs): crowdport / crowdporthh, off by default; its line and enter-slot steps are in ApplyShareLanes's and ApplyObjShare's hooks
             ApplyRhExitShare();        // docs/686 �50 (RhExitShare.cs): rhexitshare / rhexitsharehh, off by default (counts either way): Sims leaving a rabbit hole share a held exit slot
+            ApplyCelebrityFans();   // docs/701 (CelebrityFans.cs): celebwaitreact(hh), autographfan(hh), off by default (swapped only when on; moved from Apply)
+            ApplyCelebrityImpress();   // docs/701 �2.3 (CelebrityImpress.cs): celebimpress(hh), off by default (swapped only when on; moved from Apply)
             ApplyPetStartleSkip();     // docs/656 §8.1 (PetStartleSkip.cs), off by default
             ApplyPetArrivePoint();     // docs/656 §4.1 (PetArrivePoint.cs), off by default
             ApplyStrayLeave();         // docs/656 §4.2 (StrayLeave.cs), off by default

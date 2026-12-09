@@ -43,8 +43,13 @@ namespace Ts3Fixes
 
         static void ApplyCelebrityFans()
         {
-            if (sCfOwner == null || sCelebWaiting == null) AppliedLog().Add("celebwaitreact: Celebrity.mOwner / mWaitingToReact not found, not patched");
-            else Patch(typeof(Celebrity), "OnEntered", typeof(CfReactHook), "EnteredHook", "EnteredOrig");
+            if (!Instantiator.kCelebWaitReact && !Instantiator.kAutographFan) return;  // the hh switches need their base
+            if (Instantiator.kCelebWaitReact)
+            {
+                if (sCfOwner == null || sCelebWaiting == null) AppliedLog().Add("celebwaitreact: Celebrity.mOwner / mWaitingToReact not found, not patched");
+                else Patch(typeof(Celebrity), "OnEntered", typeof(CfReactHook), "EnteredHook", "EnteredOrig");
+            }
+            if (!Instantiator.kAutographFan) return;
             Type ind = typeof(Sim.AskForAutograph).GetNestedType("DefinitionIndividual", BindingFlags.NonPublic);
             if (ind == null) { AppliedLog().Add("autographfan: Sim.AskForAutograph+DefinitionIndividual not found, not patched"); return; }
             Patch(ind, "Test", typeof(CfAskTestHook), "TestHook", "TestOrig");
@@ -56,7 +61,7 @@ namespace Ts3Fixes
         static bool CfGo(Sim a, Sim b, string sw, string swHh, int goSlot, int exemptSlot, int wouldSlot)
         {
             bool on = ShortcutOn(sw), hh = ShortcutOn(swHh);
-            int scope = HhSharedCore.Scope(true, true, IsPlayerSim(a) || IsPlayerSim(b), on, hh);
+            int scope = HhSharedCore.Scope(true, true, IsPlayerSim(a) || IsPlayerSim(b), on, on && hh);  // hh needs the base
             int[] n = PatchCounters();
             if (scope == HhSharedCore.kGo) { n[goSlot]++; return true; }
             n[scope == HhSharedCore.kExempt ? exemptSlot : wouldSlot]++;

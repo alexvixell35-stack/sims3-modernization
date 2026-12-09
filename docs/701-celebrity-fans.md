@@ -81,14 +81,16 @@ sync waits of the photo / autograph socials that all ended ok.
 ## 4. Scope and switches
 
 `celebwaitreact` and `autographfan` use `HhSharedCore.Scope`: the base switch covers pairs of Sims the player does not control, the `hh` switch a
-pair with a household or selected Sim. Hooks: `Celebrity.OnEntered`, `Sim.AskForAutograph+DefinitionIndividual.Test`,
+pair with a household or selected Sim, only with its base switch on (`on && hh`). Each switch's hooks are swapped from
+`ApplyTuned` only when its base switch is on at load (the "would" counters then count only with the hooks in). Hooks: `Celebrity.OnEntered`, `Sim.AskForAutograph+DefinitionIndividual.Test`,
 `Sim.AskForAutograph.SingleAskForAutographLoop` (stubs for saved stacks). Counters: 8280 stale waits cleared, 8281 exempt,
 8282 would, 8283 errors; 8284 asks passed by the fixed test, 8285 exempt, 8286 would, 8287 individual asks ended, 8288
 errors.
 
 `celebimpress` is the base switch (pairs of Sims the player does not control); `celebimpresshh` adds a pair with a
 household or selected Sim and works only with `celebimpress` on (`CelebrityFansCore.ImpressScope`). The impress socials
-are player-directed in practice, so the `hh` switch is the one that matters to players. Hooks (stubs for saved stacks):
+are player-directed in practice, so the `hh` switch is the one that matters to players. Hooks (stubs for saved stacks; swapped from `ApplyTuned` only
+with `celebimpress` on at load):
 `SocialCallback.ImpressCelebrityCallbackBeforeAnimation`, `SocialCallback.UpdateCelebrityImpressProgress`. Counters: 8289
 meter skipped in the before callback, 8290 meter skipped after EA's points, 8291 exempt, 8292 would, 8293 errors.
 

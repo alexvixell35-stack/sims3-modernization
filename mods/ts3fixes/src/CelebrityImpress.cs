@@ -31,6 +31,7 @@ namespace Ts3Fixes
     {
         static void ApplyCelebrityImpress()
         {
+            if (!Instantiator.kCelebImpress) return;  // celebimpresshh needs celebimpress
             Type[] cb = { typeof(Sim), typeof(Sim), typeof(string), typeof(ActiveTopic), typeof(InteractionInstance) };
             Patch(typeof(SocialCallback), "ImpressCelebrityCallbackBeforeAnimation", cb, typeof(CiHook), "BeforeHook", "BeforeOrig");
             Patch(typeof(SocialCallback), "UpdateCelebrityImpressProgress",
