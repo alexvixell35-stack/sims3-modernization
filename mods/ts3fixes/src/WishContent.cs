@@ -39,6 +39,9 @@ namespace Ts3Fixes
     //                     requires; EA's quality functions accepted any meal of the quality.
     //   wishphotosalehh   a photo sale sends kSoldObject with its price (an IncrementalEvent, as EA's tips and bake sales do),
     //                     the event "Make $n simoleans from photos" counts; EA's plain event left the wish unable to complete.
+    //   wishfullmoonhh    "Is Full Moon" listens as a third party, as EA's other wishes on an event with no actor do: EA's
+    //                     moonrise event reaches it, so the Lunar Cycle and Werewolf full-moon wishes come back. EA's node
+    //                     waited for good after a night without a full moon and blocked every later copy.
     public static partial class Fixes
     {
         const BindingFlags kWcAll = BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic;
@@ -314,6 +317,43 @@ namespace Ts3Fixes
                 EventTracker.SendEvent(e);
             }
             public void SoldOrig(Sim seller, float valueUsed) { }  // receives GameObject.SendObjectSoldEvent(Sim, float)
+        }
+
+        // ---- wishfullmoonhh [5570-5572]: 5570 "Is Full Moon" listeners made third-party (switch on), 5571 the same with the
+        // switch off (EA's owner listener kept), 5572 errors (EA's answer kept). LunarCycleManager.TriggerLunarEvents sends
+        // kMoonRise as a LunarCycleEvent, which has no actor (Event.Key 0), and EventTracker.ProcessEvent hands a key-0 event
+        // only to listeners with no owner. EA marks every other wish on an event with no actor SatisfiableByThirdParty (Become
+        // Daytime, Become Nighttime, Apply Holiday House Lights, Clean entire house) but not "Is Full Moon" (203587021), so
+        // ActiveDreamNode.ResetListener keys its listener by the owner and the moonrise never reaches it. The node is hidden
+        // (RetestVisibleNodes never re-runs its check), not repeatable and has no satisfy time: made at nightfall on a night
+        // without a full moon it waits for good, and IsNodeAlreadyActive throws away every later copy, so the Lunar Cycle
+        // tree's 14 and the Werewolf tree's 3 full-moon wishes stop. On: the primitive reads as third-party; the next full
+        // moon's moonrise completes it (its feedback checks night and full moon). A node already waiting is re-registered
+        // by EA's OnLoadFixup at the next load (it calls ResetListener for third-party nodes).
+        static void ApplyWishFullMoon()
+        {
+            Patch(typeof(DreamNodePrimitive), "get_IsSatisfiableByThirdParty", Type.EmptyTypes, typeof(WcMoonHook), "ThirdHook", "ThirdOrig");
+        }
+
+        public class WcMoonHook
+        {
+            public bool ThirdHook()
+            {
+                bool ea = ThirdOrig();
+                if (ea) return true;
+                try
+                {
+                    object self = this;
+                    DreamNodePrimitive p = self as DreamNodePrimitive;
+                    if (p == null || p.Id != WishContentCore.kFullMoonPrimitive) return false;
+                    bool on = ShortcutOn("wishfullmoonhh");
+                    PatchCounters()[on ? 5570 : 5571]++;
+                    return WishContentCore.FullMoonThirdParty(on, false, p.Id);
+                }
+                catch (ResetException) { throw; }
+                catch (Exception) { PatchCounters()[5572]++; return false; }
+            }
+            public bool ThirdOrig() { return false; }  // receives DreamNodePrimitive.get_IsSatisfiableByThirdParty
         }
 
         // ---- wishgolfrange [5535-5537]: 5535 completions refused (the record was at another tee; switch on), 5536 the same case
@@ -755,10 +795,10 @@ namespace Ts3Fixes
             return b.ToString().Trim();
         }
 
-        // WishContentLiveCheck: every switch's live path (hooks swapped in, reflection handles usable) and the counters 5520-5540, 5544-5546, 5560-5569.
+        // WishContentLiveCheck: every switch's live path (hooks swapped in, reflection handles usable) and the counters 5520-5540, 5544-5546, 5560-5572.
         public static object WishContentLiveCheck(string what)
         {
-            string[] names = { "wishlikingempty", "wishfortunebranch", "wishfightwinner", "wishcaninelittle", "wishfashionadvice", "wishgolfrange", "wishlifetimeload", "wishmealsubject", "wishtraitroothh", "wishnurturinghh", "wishphotosalehh" };
+            string[] names = { "wishlikingempty", "wishfortunebranch", "wishfightwinner", "wishcaninelittle", "wishfashionadvice", "wishgolfrange", "wishlifetimeload", "wishmealsubject", "wishtraitroothh", "wishnurturinghh", "wishphotosalehh", "wishfullmoonhh" };
             System.Text.StringBuilder b = new System.Text.StringBuilder();
             bool ok = true;
             foreach (string n in names)
@@ -768,9 +808,9 @@ namespace Ts3Fixes
                 b.Append(n).Append(" (switch ").Append(ShortcutOn(n) ? "on" : "off").Append(live.Length == 0 ? ") live" : ") NOT LIVE: " + live).Append("; ");
             }
             int[] c = PatchCounters();
-            b.Append("counters 5520-5540, 5544-5546, 5560-5569:");
+            b.Append("counters 5520-5540, 5544-5546, 5560-5572:");
             for (int i = 5520; i <= 5546; i++) if (i <= 5540 || i >= 5544) b.Append(' ').Append(c[i]);
-            for (int i = 5560; i <= 5569; i++) b.Append(' ').Append(c[i]);
+            for (int i = 5560; i <= 5572; i++) b.Append(' ').Append(c[i]);
             return (ok ? "wishcontent live: ok; " : "wishcontent live: PROBLEM; ") + b;
         }
 
@@ -1004,6 +1044,68 @@ namespace Ts3Fixes
                 sWcPhotoTarget = null;
                 if (p != null) p.Destroy();
             }
+        }
+
+        // WishFullMoonCheck: EA's "Is Full Moon" node (DebugCreateOneOffDream, no listener yet) registered by EA's own
+        // ResetListener, then where its listener sits in EventTracker: under key 0 the moonrise (a LunarCycleEvent, Key 0)
+        // reaches it (FIXED); under the owner's key it never does (BROKEN). Controls: EA's moonrise event has Key 0, and a node
+        // of EA's third-party "Become Nighttime" (202586695) sits under key 0 both ways. Also reports the selected Sim's own
+        // "Is Full Moon" nodes and their listener keys (left as they are; EA's OnLoadFixup re-registers them at a load).
+        public static object WishFullMoonCheck(string what)
+        {
+            string counters = B582Counters("wishfullmoonhh", 5570, new[] { "Is Full Moon listeners made third-party", "Is Full Moon listeners left as EA (switch off)", "errors" }, "");
+            if (what == "result") return counters;
+            if (what != "run") return "wishfullmoonhh <run|result>";
+            bool on = ShortcutOn("wishfullmoonhh");
+            Sim s = PlumbBob.SelectedActor;
+            DreamsAndPromisesManager m = s == null ? null : s.DreamsAndPromisesManager;
+            if (m == null) return B582Line("wishfullmoonhh", on, "moonrise reaches Is Full Moon", false, "no active Sim with wishes", false, "PlumbBob.SelectedActor", counters);
+            FieldInfo lf = typeof(ActiveDreamNode).GetField("mEventListener", kWcAll);
+            FieldInfo tf = typeof(EventTracker).GetField("mListeners", kWcAll);
+            if (lf == null || tf == null) return B582Line("wishfullmoonhh", on, "moonrise reaches Is Full Moon", false, "members missing", false, "mEventListener / mListeners", counters);
+            ActiveDreamNode moon = null, night = null;
+            try
+            {
+                moon = m.DebugCreateOneOffDream(WishContentCore.kFullMoonPrimitive, 0, 0f, ActiveNodeBase.NodeSubject.Create(), default(SocialNodeInstance.SocialAction));
+                night = m.DebugCreateOneOffDream(202586695u, 0, 0f, ActiveNodeBase.NodeSubject.Create(), default(SocialNodeInstance.SocialAction));
+                if (moon == null || night == null) return B582Line("wishfullmoonhh", on, "moonrise reaches Is Full Moon", false, "no wish node", false, "DebugCreateOneOffDream(203587021 / 202586695)", counters);
+                moon.ResetListener();
+                night.ResetListener();
+                IDictionary all = tf.GetValue(EventTracker.Instance) as IDictionary;
+                ulong moonKey = WcListenerKey(all, EventTypeId.kMoonRise, lf.GetValue(moon) as EventListener);
+                ulong nightKey = WcListenerKey(all, EventTypeId.kBecameNighttime, lf.GetValue(night) as EventListener);
+                Event rise = new LunarCycleEvent(EventTypeId.kMoonRise, (Sims3.Gameplay.Controllers.LunarCycleManager.LunarPhase)World.GetLunarPhase());
+                string own = "";
+                foreach (ActiveNodeBase b in m.ActiveNodes)
+                {
+                    ActiveDreamNode n = b as ActiveDreamNode;
+                    if (n == null || n.NodeInstance == null || n.NodeInstance.PrimitiveId != WishContentCore.kFullMoonPrimitive) continue;
+                    ulong k = WcListenerKey(all, EventTypeId.kMoonRise, lf.GetValue(n) as EventListener);
+                    own += (own.Length == 0 ? "" : ", ") + (k == ulong.MaxValue ? "none" : k == 0 ? "key 0" : "owner key");
+                }
+                bool fixedNow = moonKey == 0;
+                return B582Line("wishfullmoonhh", on, "moonrise reaches Is Full Moon (its listener under " + (moonKey == ulong.MaxValue ? "no key" : moonKey == 0 ? "key 0" : "the owner's key") + ")", fixedNow,
+                    "EA's moonrise Key " + rise.Key + ", Become Nighttime under " + (nightKey == 0 ? "key 0" : "key " + nightKey) + "; the Sim's own Is Full Moon nodes: " + (own.Length == 0 ? "none" : own),
+                    rise.Key == 0 && nightKey == 0 && moonKey != ulong.MaxValue, "", counters);
+            }
+            finally
+            {
+                if (moon != null) moon.RemoveListenerFromTracker();
+                if (night != null) night.RemoveListenerFromTracker();
+            }
+        }
+
+        // The key EventTracker files a listener under for an event (ulong.MaxValue: not registered).
+        static ulong WcListenerKey(IDictionary all, EventTypeId id, EventListener l)
+        {
+            IDictionary byKey = all == null || l == null ? null : all[(ulong)id] as IDictionary;
+            if (byKey == null) return ulong.MaxValue;
+            foreach (DictionaryEntry kv in byKey)
+            {
+                IList list = kv.Value as IList;
+                if (list != null && list.Contains(l)) return (ulong)kv.Key;
+            }
+            return ulong.MaxValue;
         }
     }
 }

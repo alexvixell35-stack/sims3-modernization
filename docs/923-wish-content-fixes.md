@@ -1,8 +1,8 @@
-# 923. Wish content fixes: eleven EA bugs in single wishes
+# 923. Wish content fixes: twelve EA bugs in single wishes
 
-Eleven wishes, or groups of wishes, that EA's own code next to them shows were meant to work otherwise. Each fix is its own
+Twelve wishes, or groups of wishes, that EA's own code next to them shows were meant to work otherwise. Each fix is its own
 `ts3fixes` switch, default off, in `mods/ts3fixes/src/WishContent.cs` (rules in `WishContentCore.cs`, offline self-check
-`tools/selftest/wishcontent`). Counters 5520-5540, 5544-5546 and 5560-5569 (docs/registry.md). The engine-level wish fixes are docs/619 and docs/623;
+`tools/selftest/wishcontent`). Counters 5520-5540, 5544-5546 and 5560-5572 (docs/registry.md). The engine-level wish fixes are docs/619 and docs/623;
 this doc is about the content of single wishes.
 
 Found while porting fixes from a private wish mod (its EA-bug part only); each finding below was read again in the decompiled
@@ -177,6 +177,37 @@ our reading, not yet checked in game. Line numbers are those of an ILSpy export 
   subjects, celebrity), an event id held in a variable (band compositions, instrument hours), or a qualified type name
   (travel, martial arts).
 
+## §12 `wishfullmoonhh`: "Is Full Moon" never hears the moonrise (5570-5572)
+
+- **[verified]** "Is Full Moon" (primitive 203587021, trigger `kMoonRise`, hidden, not repeatable, satisfy time 0) sits
+  under the repeatable "Become Nighttime" in two trees: the Lunar Cycle tree (after a timer node; 14 visible full-moon
+  wishes under it: "Dance under a full moon", "Visit graveyard under a full moon", ...) and the Werewolf tree (3: "Howl
+  At Moon", "Scratch Furniture in Werewolf Form", "Hunt As Pack"). Its check and feedback both ask `SimClock.IsNightTime()
+  && SimClock.IsFullMoon()`: made on a full-moon night it completes at once, otherwise it waits for `kMoonRise`.
+- **[verified]** `LunarCycleManager.TriggerLunarEvents` (an alarm at sunset, every day) sends `kMoonRise` as a
+  `LunarCycleEvent`, whose constructor gives no actor, so `Event.Key` is 0. `EventTracker.ProcessEvent` looks up the
+  listeners under the event's key and then under key 0; a wish listener registered with an owner
+  (`ActiveDreamNode.ResetListener`: owner unless `IsSatisfiableByThirdParty`) sits under the owner's key, so a key-0
+  event never reaches it. The node is hidden, so `RetestVisibleNodes` never re-runs its check either. Made on a night
+  without a full moon, it waits for good; `IsNodeAlreadyActive` then throws away every later copy "Become Nighttime"
+  makes, so after one such night the 17 full-moon wishes are no longer offered. simler90's core has the same code.
+- **[verified]** EA's pattern: an offline scan of every event sent only without an actor (`SendEvent(EventTypeId)` and
+  event classes whose constructor passes no actor) finds six wish primitives on them. Four are marked
+  `SatisfiableByThirdParty` in EA's data (Become Daytime, Become Nighttime, Apply Holiday House Lights, Clean entire
+  house); "Is Full Moon" is not, and "Put on Exhibition" is in no tree.
+- **[measured]** The wish census (a local diagnostic build that counts every wish listener's calls; 60 min of ultra on
+  Baseline-BP-Spring and on Baseline-IP, every switch off): each Sim's "Is Full Moon" nodes listened through all 21
+  samples on both saves and were called 0 times, while the moon rose every game night.
+- **Fix:** with the switch on, `DreamNodePrimitive.IsSatisfiableByThirdParty` answers true for "Is Full Moon", EA's flag
+  for its other wishes on events with no actor. New nodes listen with no owner; the next full moon's moonrise completes a
+  waiting node, and the full-moon wishes are offered that night. A node already waiting is re-registered by EA's own
+  `OnLoadFixup` at the next load (it calls `ResetListener` for third-party nodes). Household-visible: `hh`.
+- **Check:** `WishFullMoonCheck` makes an "Is Full Moon" node with EA's `DebugCreateOneOffDream` (no listener yet),
+  registers it with EA's `ResetListener`, and reads the key `EventTracker` filed it under: the owner's key off (the
+  moonrise cannot reach it: BROKEN), key 0 on (FIXED). Controls: EA's moonrise event has key 0, and a node of EA's
+  third-party "Become Nighttime" sits under key 0 both ways. It does not send a moonrise (werewolves, fairies and
+  zombies listen to it).
+
 ## Checked and left out
 
 - **Diva tree purchases that require Snob** (eight "Buy a ... worth at least" wishes under "Have Diva Trait"): only a
@@ -209,6 +240,12 @@ our reading, not yet checked in game. Line numbers are those of an ILSpy export 
 
 ## Status
 
+- 2026-12-09: §12 added, default off; offline self-check 60/60; swap-stack audit row added. In game: `wishcontent-1209m`
+  (Baseline-BP-Spring, `wishcontent-check` with the full-moon check) PASS in 5.5 min [measured]. `WishFullMoonCheck` off:
+  EA's `ResetListener` files "Is Full Moon" under the owner's key, BROKEN; on: under key 0, FIXED. Controls both ways:
+  EA's moonrise event has Key 0, "Become Nighttime" is under key 0. The selected Sim's own two "Is Full Moon" nodes were
+  under the owner's key (waiting since an earlier night, as §12 says; EA's `OnLoadFixup` re-registers them at a load
+  with the switch on). The other checks kept their verdicts.
 - 2026-12-08: §11 added, default off; build checks and swap-stack audit row added. In game: `wishcontent-1208p`
   (Baseline-BP-Spring, `wishcontent-check` with the photo check) PASS in 5.7 min. `WishPhotoSaleCheck` off: one plain
   `Event` per sale, BROKEN; on: one `IncrementalEvent` of 250 on the photo, FIXED. The other ten checks kept their

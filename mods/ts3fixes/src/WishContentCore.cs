@@ -103,5 +103,12 @@ namespace Ts3Fixes
         {
             return slot0WasLifetime && !slot0Now;
         }
+
+        // wishfullmoonhh: does the primitive read as satisfiable by a third party? EA's flag, or "Is Full Moon" with the switch on.
+        public const uint kFullMoonPrimitive = 203587021u;
+        public static bool FullMoonThirdParty(bool on, bool eaThirdParty, uint primitiveId)
+        {
+            return eaThirdParty || (on && primitiveId == kFullMoonPrimitive);
+        }
     }
 }

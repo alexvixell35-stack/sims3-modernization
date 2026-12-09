@@ -461,6 +461,7 @@ namespace Ts3Fixes
             ApplyWishMealSubject();     // docs/923 ยง8 (WishContent.cs)
             ApplyWishTraitRoot();       // docs/923 ง9 (WishContent.cs)
             ApplyWishPhotoSale();       // docs/923 ง11 (WishContent.cs)
+            ApplyWishFullMoon();        // docs/923 ง12 (WishContent.cs)
             ApplyAlloc87();   // docs/625 (Alloc87Comparers.cs): enumcmpnobox, alarmcmpnobox
             ApplyMegaphoneRun();   // docs/608 ยง2 (WalkStyleLeak77.cs)
             ApplyDragonCurseRun();   // docs/608 ยง3 (WalkStyleLeak77.cs)
@@ -2653,6 +2654,7 @@ namespace Ts3Fixes
                 case "wishmealsubject": return Instantiator.kWishMealSubject;  // docs/923 ยง8 (WishContent.cs), EA bug fix, off
                 case "wishtraitroothh": return Instantiator.kWishTraitRootHh;  // docs/923 ง9 (WishContent.cs), EA bug fix, household-visible, off
                 case "wishnurturinghh": return Instantiator.kWishNurturingHh;  // docs/923 ง10 (WishContent.cs), EA bug fix, household-visible, off
+                case "wishfullmoonhh": return Instantiator.kWishFullMoonHh;  // docs/923 ง12 (WishContent.cs), EA bug fix, household rule
                 case "wishphotosalehh": return Instantiator.kWishPhotoSaleHh;  // docs/923 ง11 (WishContent.cs), EA bug fix, household-visible, off
                 case "enumcmpnobox": return Instantiator.kEnumCmpNoBox;  // docs/625 ยง2 (Alloc87Comparers.cs), exact allocation cut, off
                 case "alarmcmpnobox": return Instantiator.kAlarmCmpNoBox;  // docs/625 ยง3 (Alloc87Comparers.cs), exact allocation cut, off

@@ -90,6 +90,12 @@ static class WishContentTest
         Check(WishContentCore.MealCounts(false, true, false), "off, another meal: EA completes");
         Check(WishContentCore.MealCounts(true, false, false), "on, a wish with no meal subject: EA's answer");
 
+        // wishfullmoonhh
+        Check(!WishContentCore.FullMoonThirdParty(false, false, WishContentCore.kFullMoonPrimitive), "off: Is Full Moon keeps EA's owner listener");
+        Check(WishContentCore.FullMoonThirdParty(true, false, WishContentCore.kFullMoonPrimitive), "on: Is Full Moon is third-party");
+        Check(!WishContentCore.FullMoonThirdParty(true, false, 202586695u), "on, another primitive: EA's flag");
+        Check(WishContentCore.FullMoonThirdParty(false, true, 202586695u), "EA's third-party flag kept");
+
         Console.WriteLine("wishcontent selftest: " + (sRun - sFail) + "/" + sRun + " passed");
         return sFail == 0 ? 0 : 1;
     }
