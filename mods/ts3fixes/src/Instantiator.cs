@@ -412,6 +412,8 @@ namespace Ts3Fixes
         [Tunable] public static bool kFglnAdjRoom = false; // fglnadjroom (docs/931): EA bug, adjoining rooms of the start room, not of the placed object (NPC tasks)
         [Tunable] public static bool kFglnSaneAny = false; // fglnsaneany (docs/931): a routable lot spot before EA's constraint-free anywhere stage (NPC tasks)
         [Tunable] public static bool kFglnSaneAnyHh = false; // fglnsaneanyhh: household, selected and unknown Sims too
+        [Tunable] public static bool kCarpoolSkipMemo = false; // carpoolskipmemo (SearchStallMemos.cs): the carpool skip check once per Run and per lot pair, EA's answer (exact memo, all Sims)
+        [Tunable] public static bool kMarkerLotMemo = false; // markerlotmemo (SearchStallMemos.cs): DoesLotHaveUnchartedIslandMarker per lot while the marker set is the same, EA's answer (exact memo; install at load)
         [Tunable] public static bool kFglSocialMid = false; // fglsocialmid (docs/931): outdoor two-person social jig from the Sims' midpoint, not the mailbox (NPC pairs)
         [Tunable] public static bool kFglSocialMidHh = false; // fglsocialmidhh: household, selected and unknown Sims too
         [Tunable] public static bool kFglRopFloor = false; // fglropfloor (docs/931): outdoor-only PlaceObjectOnLot with no floors given starts on floor 0 (NPC tasks, not the active lot)

@@ -1454,3 +1454,4 @@ FvRouteHook.DrwHook,SimRoutingComponent,DoRouteWithFollowers,FollowVeh.cs,DrwOri
 LwSubjectHook.SdHook,ActiveNodeBase.NodeSubject,get_SimDescription,LifetimeWishCost.cs,SdOrig,no,no path to a yield in 1 overload(s),LifetimeWishCost,keep
 PrivacyShooHook.InitHook,sPvClear,Init,PrivacyShoo.cs,InitOrig,?,not found in the index: sPvClear::Init,PrivacyShoo,"keep, stub remap (SavedStacks.cs)"
 FgpPoolHook.PoolHook,GlobalFunctions,PlaceObjectOnLot,FglFamily.cs,PoolOrig,yes,GlobalFunctions::PlaceObjectOnLot > Simulator::Sleep,fglropfloor (docs/931): outdoor-only random placement with no floors starts on floor 0; POOL census rows,"keep, stub remap (SavedStacks.cs)"
+MlmHook.HasHook,UnchartedIslandMarker,DoesLotHaveUnchartedIslandMarker,SearchStallMemos.cs,HasOrig,no,no path to a yield (one native count),SearchStallMemos,keep
