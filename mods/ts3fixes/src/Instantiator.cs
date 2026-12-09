@@ -481,6 +481,8 @@ namespace Ts3Fixes
         [Tunable] public static float kStrayLeaveHours = 3f;           // strayleave: sim-hours without the buff (and not leaving, busy or held) before the push
         [Tunable] public static bool kTendSkip = false;               // tendskip (docs/891): a Tend Garden run does not plan again to a plant whose route failed earlier in the run (EA goes on to the next plant)
         [Tunable] public static bool kTendSkipHh = false;             // tendskiphh (docs/891): the same for household and selected Sims, only with kTendSkip
+        [Tunable] public static bool kTendClip = false;               // tendclip (docs/891 §5): a failed plant route waits the shared grace, then walks through only the objects that box the plant in (never Sims, walls, doors, cribs), ending on EA's tending ring
+        [Tunable] public static bool kTendClipHh = false;             // tendcliphh (docs/891 §5): the same for household and selected Sims, only with kTendClip
         [Tunable] public static bool kWildLotSkip = false;             // wildlotskip (docs/656 §8.3): wild horses and NPC animals (raccoon, deer) skip a lot their GoToLot could not reach lately (EA's weights over the rest), and a GoToLot walk past kWildLotSkipWalkHours is cancelled
         [Tunable] public static float kWildLotSkipHours = 6f;          // wildlotskip: sim-hours an (animal, lot) pair stays remembered
         [Tunable] public static float kWildLotSkipWalkHours = 8f;      // wildlotskip: sim-hours one GoToLot may run before the guard cancels it

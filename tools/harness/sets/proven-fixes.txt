@@ -178,3 +178,5 @@
 #   cartrip cartriplog
 # tendskip (docs/891), built from code 2026-12-09, not yet run in game, default off until proven:
 #   tendskip tendskiphh
+# tendclip (docs/891 §5), built from code 2026-12-09, not yet run in game, default off until proven:
+#   tendclip tendcliphh

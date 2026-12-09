@@ -1,7 +1,7 @@
 using System;
 using Ts3Fixes;
 
-// Offline self-check of TendSkipCore (docs/891).
+// Offline self-check of TendSkipCore and TendClipCore (docs/891): tendskip, tendclip, fridgeskip, rakeskip.
 static class TendSkipTest
 {
     static int sFails;
@@ -32,7 +32,35 @@ static class TendSkipTest
         Check(!m.Skip(1, 7, 9) && m.Count == 0, "reached (our rules rescued it): forgotten");
         m.Failed(1, 7, 9);
         m.Failed(1, 7, 11);
-        Check(!m.Skip(1, 7, 9) && m.Skip(1, 7, 11) && m.Count == 1, "one record per Sim: the latest failure");
+        Check(m.Skip(1, 7, 9) && m.Skip(1, 7, 11) && m.Count == 1, "two failures of one Sim and run: both remembered");
+        ulong[] f = new ulong[TendSkipCore.kPerSim];
+        Check(m.Failures(1, 7, f) == 2 && f[0] == 9 && f[1] == 11 && m.Failures(1, 8, f) == 0 && m.Failures(2, 7, f) == 0, "failures listed per Sim and run");
+        for (ulong o = 20; o < 20 + TendSkipCore.kPerSim; o++) m.Failed(1, 7, o);
+        Check(!m.Skip(1, 7, 9) && !m.Skip(1, 7, 11) && m.Skip(1, 7, 20 + TendSkipCore.kPerSim - 1), "bounded per Sim: the oldest goes first");
+        Check(m.Failed(1, 7, 20 + TendSkipCore.kPerSim - 1) && m.Failures(1, 7, f) == TendSkipCore.kPerSim, "a repeat failure is not stored twice");
+        m.Failed(1, 9, 5);
+        Check(m.Skip(1, 9, 5) && !m.Skip(1, 9, 20) && m.Failures(1, 9, f) == 1, "a new run starts an empty list");
+
+        // rakeskip keys and scope
+        Check(TendSkipCore.TileKey(0, 0, 0, 0) != 0, "tile key never 0");
+        Check(TendSkipCore.TileKey(5, 1, 2, 0) != TendSkipCore.TileKey(5, 2, 1, 0) && TendSkipCore.TileKey(5, 1, 2, 0) != TendSkipCore.TileKey(5, 1, 2, 1)
+            && TendSkipCore.TileKey(5, 1, 2, 0) != TendSkipCore.TileKey(6, 1, 2, 0) && TendSkipCore.TileKey(5, 1, 2, 0) == TendSkipCore.TileKey(5, 1, 2, 0), "tile keys differ by tile, level and lot");
+        Check(TendSkipCore.HourScope(0, 100) == 1 && TendSkipCore.HourScope(99, 100) == 1 && TendSkipCore.HourScope(100, 100) == 2 && TendSkipCore.HourScope(5, 0) == 1, "hour scope, 1-based");
+
+        // tendclip rules
+        Check(TendClipCore.Scope(true, false, false, false) == HhSharedCore.kWould && TendClipCore.Scope(true, true, false, true) == HhSharedCore.kWould, "tendclip off (hh alone too): would");
+        Check(TendClipCore.Scope(true, false, true, false) == HhSharedCore.kGo && TendClipCore.Scope(true, true, true, false) == HhSharedCore.kExempt
+            && TendClipCore.Scope(true, true, true, true) == HhSharedCore.kGo && TendClipCore.Scope(false, false, true, true) == HhSharedCore.kExempt, "tendclip scope: NPC, household with hh, humans only");
+        Check(TendClipCore.Ignorable(false, false, false, false, true, false, 0), "a plain object may be ignored");
+        Check(!TendClipCore.Ignorable(true, false, false, false, true, false, 0) && !TendClipCore.Ignorable(false, true, false, false, true, false, 0)
+            && !TendClipCore.Ignorable(false, false, true, false, true, false, 0) && !TendClipCore.Ignorable(false, false, false, true, true, false, 0)
+            && !TendClipCore.Ignorable(false, false, false, false, false, false, 0) && !TendClipCore.Ignorable(false, false, false, false, true, true, 0)
+            && !TendClipCore.Ignorable(false, false, false, false, true, false, TendClipCore.kMaxIgnored), "never a Sim, the plant, a portal, a crib, an object out of the world, twice or past the cap");
+        Check(TendClipCore.EndOk(0.8f, 0.1f, false, false) && TendClipCore.EndOk(TendClipCore.kEndMax, -0.5f, false, false), "an end on the tending ring");
+        Check(!TendClipCore.EndOk(TendClipCore.kEndMax + 0.1f, 0f, false, false) && !TendClipCore.EndOk(0.8f, 1.5f, false, false) && !TendClipCore.EndOk(0.8f, 0f, true, false)
+            && !TendClipCore.EndOk(0.8f, 0f, false, true), "never off the ring, another level, on a Sim or in a crib");
+        Check(TendClipCore.Step(true, false, false) == TendClipCore.kGrace && TendClipCore.Step(false, true, true) == TendClipCore.kClip
+            && TendClipCore.Step(false, true, false) == TendClipCore.kKeep && TendClipCore.Step(false, false, true) == TendClipCore.kKeep, "steps: grace, clip, else EA");
 
         TendSkipCore b = new TendSkipCore();
         for (ulong s = 1; s <= TendSkipCore.kMaxRecs + 5; s++) b.Failed(s, 3, 4);

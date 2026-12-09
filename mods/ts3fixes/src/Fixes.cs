@@ -634,7 +634,7 @@ namespace Ts3Fixes
             ApplyPetStartleSkip();     // docs/656 §8.1 (PetStartleSkip.cs), off by default
             ApplyPetArrivePoint();     // docs/656 §4.1 (PetArrivePoint.cs), off by default
             ApplyStrayLeave();         // docs/656 §4.2 (StrayLeave.cs), off by default
-            ApplyTendSkip();           // docs/891 (TendSkip.cs): tendskip / tendskiphh, off by default; installed only when tendskip is on at load; swaps Plant.DoPlantRouteAndCheckInUse
+            ApplyTendSkip();           // docs/891 (TendSkip.cs): tendskip / tendskiphh, tendclip / tendcliphh, off by default; installed only when tendskip or tendclip is on at load; swaps Plant.DoPlantRouteAndCheckInUse
             ApplyWildLotSkip();        // docs/656 §8.3 (WildLotSkip.cs; FindGoodLot rides wildhorselot's BEp4WhHook), off by default
             // Last, so its hooks are the outermost of every stacked swap: a hook patched later that answers without calling its
             // original (initstacktrace's OnAddedToQueue) would cut the probe off (docs/684 �7; tools/probe-swap-order.ts checks)
@@ -1880,7 +1880,9 @@ namespace Ts3Fixes
         // stood (on) / would (off) / exempt (household without lanewaitspothh) / of the waits in place: got the lane / gave up / errors.
         // [8420-8424] tendskip(hh) (TendSkip.cs, docs/891; 8425-8429 spare): plant routes of a Tend Garden run skipped after a failed
         //   route to the same plant in the run / would skip (off) / exempt (household without tendskiphh) / failures remembered / errors.
-        const int kCounterSlots = 8430;  // 8420-8429 tendskip (docs/891, post/blockedtargets-1209); was 7000: covers the maintainer block 6000-6999 (docs/registry.md, 2026-12-05), was 5320; 5220-5227 rhimportcache (#819, docs/692); 5310-5319 dnpsubjzero (#832, docs/695); 5124-5127, 5140-5141 owresethidden (#806, below 5260), 5128-5139 rhexitshare (#805); 5260: followveh 5250-5259 (post/followveh-1202); 4960 from #752 (nextplan 4940-4959); 5110: doorseat 4980-4999, sinkfree 5000-5019 and 5080-5089, seatclash 5020-5039, fridgeshare 5040-5059, mopclaim 5060-5079, familybath 5090-5099, cleandefer 5100-5109 (other branches)
+        // [8630-8637] tendclip(hh) (TendSkip.cs, docs/891 �5; 8638-8639 spare): failed plant routes taken / walked after the grace /
+        //   clip walks / kept (EA's failed route) / would (off) / exempt (household without tendcliphh) / clip walk stopped / errors.
+        const int kCounterSlots = 8660;  // 8630-8659 blockedtargets siblings (tendclip, fridgeskip, rakeskip; docs/891, post/blockedtargets-1209; past npcloopexit 8600-8619); was 8430: 8420-8429 tendskip (docs/891, post/blockedtargets-1209); was 7000: covers the maintainer block 6000-6999 (docs/registry.md, 2026-12-05), was 5320; 5220-5227 rhimportcache (#819, docs/692); 5310-5319 dnpsubjzero (#832, docs/695); 5124-5127, 5140-5141 owresethidden (#806, below 5260), 5128-5139 rhexitshare (#805); 5260: followveh 5250-5259 (post/followveh-1202); 4960 from #752 (nextplan 4940-4959); 5110: doorseat 4980-4999, sinkfree 5000-5019 and 5080-5089, seatclash 5020-5039, fridgeshare 5040-5059, mopclaim 5060-5079, familybath 5090-5099, cleandefer 5100-5109 (other branches)
         // [5090-5099] familybath (FamilyBath.cs, docs/686 §44; reserved 2026-11-27): household members let in / would / joined Sim accepted /
         // modest / not family / door locked by the player / let in on screen / errors / lines / planner asks answered open.
         // [4590-4595] readwalk (ReadWalk.cs, docs/686 §22): walks to the sit slot instead of the 3-5 m walk / while the child gets in / would, off /
@@ -2875,6 +2877,8 @@ namespace Ts3Fixes
                 case "junglegymexitqueue": return Instantiator.kJungleGymExitQueue;
                 case "wildhorselot": return Instantiator.kWildHorseLot;
                 case "tendskip": return Instantiator.kTendSkip;              // off (TendSkip.cs, docs/891): a Tend Garden run does not re-plan to a plant whose route failed in the run
+                case "tendclip": return Instantiator.kTendClip;              // off (TendSkip.cs, docs/891 �5): a boxed-in plant is reached after the grace through only its blocking objects
+                case "tendcliphh": return Instantiator.kTendClipHh;  // off (TendSkip.cs, docs/891 �5): the same for household and selected Sims, only with tendclip on
                 case "tendskiphh": return Instantiator.kTendSkipHh;  // off (TendSkip.cs, docs/891): the same for household and selected Sims, only with tendskip on (TendSkipCore.Decide)
                 case "wildlotskip": return Instantiator.kWildLotSkip;        // off (WildLotSkip.cs, docs/656 §8.3)
                 case "petstartleskip": return Instantiator.kPetStartleSkip;  // off (PetStartleSkip.cs, docs/656 §8.1)

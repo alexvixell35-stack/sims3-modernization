@@ -24,7 +24,7 @@ their turn) and the Sim has `RouteFailed`, the run (interaction instance) and th
 the same run to the same object answers at once the way EA's failed route does (`RouteFailed`, false): no plan, no
 route-fail walk. The run then finishes its chore list on that plant with no further plans and continues to the next plant,
 exactly as EA's loop does after the last failed chore. A route that reaches the object, another run or another object
-forgets the record (one record per Sim, table capped at 256).
+forgets the record (up to 4 objects per Sim and run, the oldest dropped first; table capped at 256 Sims).
 
 - No redirect: the player's pick is tried first with EA's full answer; the next plant is the one EA's loop would pick.
 - No tuning; no clip, no snap, no wait.
@@ -40,7 +40,7 @@ forgets the record (one record per Sim, table capped at 256).
   Off: `would` >= 1; on: `skipped` >= 1.
 
 Siblings: `ClearExitReasons` + `RunInteraction` inside one interaction also appear in BarAdvanced, BoxStall and some store
-objects (bar, casino tables, sauna); not reviewed for this shape (leads). Bookshelf ReadSomething (lead 4's second case) is
+objects (bar, casino tables, sauna); reviewed in §8 (none repeats a failed target). Bookshelf ReadSomething (lead 4's second case) is
 a slot route (`RouteToSlot`), one attempt per interaction: covered by `blockeduse` / `blockedusehh`, not by this fix.
 
 ## 2. Lead 1: sarcophagus on a raised Platform: evidence for `blockedusehh`, no EA bug found
@@ -80,3 +80,37 @@ from within 3 m, else walk to the nearest place within 2 m) is the existing answ
 
 Lead (diagnostics): mark gohere plans made by EA's route-fail walk (`DoRouteFail` cleared on the same route) so they are
 not counted as the order's attempts.
+
+## 5. Tend a boxed-in plant by clipping through what boxes it in (`tendclip`, `tendcliphh`)
+
+A player's wish (2026-12-09): "maybe Sims can clip through to tend boxed-in plants". Built within the movement rules:
+elsewhere than portals a clip only after the shared 2-3 s grace, no teleport, never through walls, locked doors or Sims.
+
+**Why the existing rules miss it** [verified, our code + decompiled]: `blockeduse` / `blockedusehh` work on routing-slot
+destinations only (`BuIsSlotRoute`); `Plant.DoPlantRoute` plans a `RadialRangeDestination` (ring from 0.7 m round the soil,
+the plant's room), so it never comes there. `reachuse`'s plant kind walks only a normal plan to the nearest point within
+reach; a plant closed in on every side by objects has no such point.
+
+**Fix** (`TendSkip.cs`, rules `TendClipCore` in `TendSkipCore.cs`), in the same swap of `Plant.DoPlantRouteAndCheckInUse`
+(every plant chore routes through it: Tend Garden's wrapped chores and the single Harvest / Weed / Water / Fertilize /
+Charge, so those siblings get the same path):
+1. The ring is planned as `DoPlantRoute` plans it; a plan that succeeds is walked as EA walks it.
+2. A failed plan: the Sim stands the shared grace (`HhGraceMs`, `kClipGraceMinutes` 2.5 = 2-3 s), then the same plan again.
+3. Still failed: the plan again with only the objects that block it ignored (`Route.AddObjectToIgnoreForRoute`, the pattern
+   of `socialjigclip`): the planner's named blocker, else the object within 1.6 m of the plant nearest the line from the
+   Sim to the plant; one more per failed replan, at most 3. Never a Sim, a door / stairs / any portal, a crib, the plant or
+   its soil. No `PassThroughObjects`, so walls, locked doors and Sims still block. Walked only when its end lies on EA's
+   tending ring (within 1.6 m of the plant, its level), on no Sim and in no crib.
+4. Otherwise EA's failed route (its route-fail walk, `RouteFailed`), and `tendskip`'s memo as before.
+- With `reachuse` on, `tendclip` runs first; `reachuse` still gets the failed plan of step 4 (lead: let `reachuse`'s
+  normal-plan walk go before the clip).
+- Scope: `tendclip` = Sims the player does not control, `tendcliphh` = household and selected Sims, only with `tendclip`;
+  humans only, not riding. Off = compare mode: a failed plant route counts as "would". Installed when `kTendSkip` or
+  `kTendClip` is on at load; proof packages `build-fixes.ts --on kTendClip,kTendClipHh`.
+- Counters 8630-8637 (8638-8639 spare): cases / grace walks / clip walks / kept / would / exempt / clip walk stopped /
+  errors; lines `tendclip:`; `TendSkipCheck run|result` reports both rules. Self-check `tools/selftest/tendskip`.
+- Repro `tendclip-check`: `garden_plant` with the new `box` option sets 8 floor lamps on the tiles round plant0 (objects,
+  no wall). Expect off: the route fails (`would` >= 1), plant0 keeps its weeds; on: `clip` (or `grace`) >= 1 and plant0
+  tended after the grace. Case risk: EA's ring has no outer bound in script (max radius -1); if the planner finds a spot
+  past the lamps the off arm shows no failure and the run is VOID (the log case failed with one fairy lamp as blocker, so
+  the planner's bound is short).
