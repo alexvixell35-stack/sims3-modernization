@@ -358,7 +358,8 @@ namespace Ts3Agent
             return r;
         }
 
-        // social_jig {x, z, facing?: degrees (0 = +z), a, b: the jig's two Sims (names), name?: "TeachToWalkJig", clear?: true}
+        // social_jig {x, z, on: the Sim whose lot and level the place is on, facing?: degrees (0 = +z), a, b: the jig's two
+        //   Sims (names), name?: "TeachToWalkJig", clear?: true}
         //   (socialjigclip-force, docs/761): a social jig put in the world as EA's socials put theirs (CreateObjectOutOfWorld,
         //   RegisterParticipants, SetPosition / SetForward, model hidden, AddToWorld), so its footprint blocks every other
         //   Sim's plan. clear: the objects (not Sims) within 0.5 m of the place are destroyed first (one tile of a box_in
@@ -377,11 +378,11 @@ namespace Ts3Agent
                 sSocialJigId = 0;
             }
             if (a.Bool("remove", false)) return r;
-            Sim sa = Util.FindSim(a, "a"), sb = Util.FindSim(a, "b");
-            Vector3 p = new Vector3((float)a.Double("x"), sa.Position.y, (float)a.Double("z"));
+            Sim sa = Util.FindSim(a, "a"), sb = Util.FindSim(a, "b"), on = Util.FindSim(a, "on");  // s2632: the jig's Sims may stand elsewhere
+            Vector3 p = new Vector3((float)a.Double("x"), on.Position.y, (float)a.Double("z"));
             List<object> cleared = new List<object>();
-            if (a.Bool("clear", false) && sa.LotCurrent != null)
-                foreach (GameObject o in sa.LotCurrent.GetObjects<GameObject>())
+            if (a.Bool("clear", false) && on.LotCurrent != null)
+                foreach (GameObject o in on.LotCurrent.GetObjects<GameObject>())
                 {
                     if (o == null || o is Sim || o.HasBeenDestroyed || !o.InWorld) continue;
                     float dx = o.Position.x - p.x, dz = o.Position.z - p.z;
