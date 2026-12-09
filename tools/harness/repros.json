@@ -189613,6 +189613,679 @@
     ]
   },
   {
+    "id": "fireclip-extinguish",
+    "bug": "Fire.PlanRouteToExtinguish plans only inside the fire tile's room (0.5-2.5 m, then 0-2.5 m with that tile ignored); with the room's only way in blocked, ExtinguishBase.RemoveFire finds no plan to any tile and the put-out ends false (docs/629)",
+    "fix": "ts3fixes FireClip.cs: fireclip / firecliphh, the put-out (extinguish) leg: after such a RemoveFire, a normal place in reach from any room, else a clip walk through furniture and fire footprints (walls kept), else a snap of at most 1.5 m; EA's own put-out then runs",
+    "save": "any world with a vacant empty lot (the household is made by the repro)",
+    "switches": [],
+    "note": "The extinguish leg of fireclip (PR #1018; the ReactToFire leg is proven by s2575). Setup is proven-closet's fire part (s2575): the 1x1 closet with its door on +z at lot 6,20, the stereo forced onto its one tile (start_room_fire's room anchor), a bookshelf forced onto the door's front tile (lot 6,21), every Sim parked 12 m off, the lot_layout gate ends the job FAIL before any arm when the bookshelf is off its tile or off the floor. Case check (ilspycmd, docs/629 and docs/642): Fire.PlanRouteToExtinguish plans 0.5-2.5 m round the tile in its RoomId only with footprints checked, then 0-2.5 m with the tile ignored, still RoomId only; the closet's one tile is the fire and the stereo, so no goal in the room; RemoveFire tries every other fire of the lot the same way (only this one); FireSource.ReactToFire.PlanToNearestFire is RoomId-only too. Every fallback fails, so RemoveFire ends false: the case (FireClipCheck cases). s2575's off arm had it (cases 5, would 5) but its on arms had reachdoor on, whose doorway ring answered the plan first (cases stayed 5). Here reachdoor, reachprop, reachuse, reachmore are off in every arm, so only fireclip can answer. Arms off, on, on in one firing; the fire department is called each arm (fireclip = NPC firefighters, firecliphh = household Sims after the ReactToFire repair). FireClipCheck counters are cumulative and the off arm comes first, so any place, clip walk, snap or put-out-after count is from an on arm. Package built --on kFireClip,kFireClipHh (pkg proven-1209-allon).",
+    "expect": "off: cases > 0, would = cases, places/clip walks/snaps 0. on: cases rise, normal place or clip walks > 0, put out after > 0, errors 0; snaps only unseen for household Sims.",
+    "steps": [
+      {
+        "cmd": "make_household",
+        "args": {
+          "name": "Closet",
+          "empty_lot": true,
+          "sims": [
+            {
+              "key": "a",
+              "first": "Ben",
+              "last": "Closet",
+              "age": "YoungAdult",
+              "gender": "Male",
+              "traits": [
+                "Loner"
+              ]
+            },
+            {
+              "key": "b",
+              "first": "Ada",
+              "last": "Closet",
+              "age": "YoungAdult",
+              "gender": "Female",
+              "traits": [
+                "MeanSpirited",
+                "Evil"
+              ]
+            },
+            {
+              "key": "c",
+              "first": "Cal",
+              "last": "Closet",
+              "age": "Child",
+              "gender": "Male",
+              "traits": [
+                "Friendly"
+              ]
+            }
+          ]
+        },
+        "waitS": 5,
+        "note": "Edit Town: three-Sim household on a vacant empty lot (proven-closet's household; Ben first, selected)"
+      },
+      {
+        "cmd": "switch_household",
+        "args": {
+          "household": "Closet"
+        },
+        "waitS": 30,
+        "note": "Edit Town: Change Active Household"
+      },
+      {
+        "cmd": "clock_hour",
+        "setup": true,
+        "args": {
+          "hour": 17
+        },
+        "waitS": 1,
+        "note": "daylight, after school (s2440: at 11 Cal was at school and the off cheer never ran)"
+      },
+      {
+        "cmd": "autonomy",
+        "setup": true,
+        "args": {
+          "sim": "household",
+          "enabled": false
+        },
+        "waitS": 1,
+        "note": "nothing but the orders moves the Sims"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "speed x1"
+      },
+      {
+        "cmd": "household_funds",
+        "args": {
+          "household": "Closet",
+          "set": 20000
+        },
+        "note": "funds for the walls, the door and the stereo",
+        "waitS": 1
+      },
+      {
+        "cmd": "build_layout",
+        "args": {
+          "map": [
+            "E"
+          ],
+          "house": true,
+          "margin_top": 0,
+          "origin": [
+            6,
+            20
+          ],
+          "roof": false,
+          "lights": 0,
+          "sim_timeout_s": 120,
+          "margin": 0
+        },
+        "waitS": 3,
+        "until": {
+          "cmd": "build_layout",
+          "args": {
+            "result": true
+          },
+          "all": [
+            {
+              "path": "passed",
+              "equals": true
+            }
+          ],
+          "failOn": "error",
+          "everyS": 3,
+          "maxS": 300
+        },
+        "note": "the s2418 closet: a 1x1 house (margin 0, its door on the +z wall) at lot tile 6,20"
+      },
+      {
+        "cmd": "build_layout",
+        "args": {
+          "map": [
+            "f"
+          ],
+          "legend": {
+            "f": {
+              "name": "stereo",
+              "class": "Stereo",
+              "facing": "S"
+            }
+          },
+          "origin": [
+            2,
+            25
+          ],
+          "house": false,
+          "clear": false,
+          "lights": 0,
+          "sim_timeout_s": 60
+        },
+        "waitS": 3,
+        "until": {
+          "cmd": "build_layout",
+          "args": {
+            "result": true
+          },
+          "all": [
+            {
+              "path": "passed",
+              "equals": true
+            }
+          ],
+          "failOn": "error",
+          "everyS": 3,
+          "maxS": 300
+        },
+        "note": "a stereo bought with the Buy tool outside the closet, lot tile 2,25 (the lot's +z is world -z here, the closet's camera in s2441; a 180 degree lot puts it on s2441's 1198.6,1176.6, else on 1190.6,1176.6, 1 m off parked Ben): the hand tool's new object gets EA's ComeAndSeeComponent (OnHandToolPickup, AddedFromCatalog, 12 sim hours), bought here so it lasts to the on arm"
+      },
+      {
+        "cmd": "build_layout",
+        "args": {
+          "map": [
+            "b"
+          ],
+          "legend": {
+            "b": {
+              "name": "book",
+              "class": "Bookshelf",
+              "facing": "S"
+            }
+          },
+          "origin": [
+            4,
+            25
+          ],
+          "house": false,
+          "clear": false,
+          "lights": 0,
+          "sim_timeout_s": 60
+        },
+        "note": "a bookshelf (full-tile floor furniture) bought with the Buy tool at lot 4,25, next to the stereo while the Buy tool's calibration still holds (s2571/s2573: built later at the door tile, after the closet cases, the floor picks found no floor even with the camera on the closet); moved onto the tile beyond the closet door before the fire (gate below). Optional with no until: s2574 placed it on its tile and then failed the Buy tool's live floor-pick check (285 picks on bare ground); the lot_layout gate before the fire arms is the check that counts",
+        "waitS": 15,
+        "optional": true,
+        "max": 600
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "Buy mode paused the clock and a map without X does not start it again"
+      },
+      {
+        "cmd": "setup_sims",
+        "args": {
+          "sims": [
+            "Ben Closet"
+          ],
+          "x": 1186.6,
+          "z": 1172.6,
+          "teleport": true,
+          "autonomy": false,
+          "motives": true,
+          "moodlets": true
+        },
+        "note": "parked well outside the fire's 6 m radius",
+        "max": 400,
+        "waitS": 3,
+        "optional": true
+      },
+      {
+        "cmd": "setup_sims",
+        "args": {
+          "sims": [
+            "Ada Closet"
+          ],
+          "x": 1185.6,
+          "z": 1172.6,
+          "teleport": true,
+          "autonomy": false,
+          "motives": true,
+          "moodlets": true
+        },
+        "note": "parked well outside the fire's 6 m radius",
+        "max": 400,
+        "waitS": 3,
+        "optional": true
+      },
+      {
+        "cmd": "setup_sims",
+        "args": {
+          "sims": [
+            "Cal Closet"
+          ],
+          "x": 1184.6,
+          "z": 1172.6,
+          "teleport": true,
+          "autonomy": false,
+          "motives": true,
+          "moodlets": true
+        },
+        "note": "parked well outside the fire's 6 m radius",
+        "max": 400,
+        "waitS": 3,
+        "optional": true
+      },
+      {
+        "cmd": "autopilot",
+        "args": {
+          "enabled": true,
+          "speed": "none",
+          "dialogs": true
+        },
+        "waitS": 3,
+        "note": "as reachprop-fire: dialogs closed, the fire arms set their own speed"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "Buy mode paused the clock"
+      },
+      {
+        "cmd": "set_transform",
+        "args": {
+          "target": "@type:Bookshelf",
+          "x": 1194.6,
+          "z": 1180.6,
+          "facing": 180
+        },
+        "max": 400,
+        "waitS": 2,
+        "note": "the bookshelf onto the tile beyond the closet door (lot 6,21 = world 1194.6,1180.6), its front away from the door; the lot_layout gate checks tile and floor height before any fire arm"
+      },
+      {
+        "cmd": "set_transform",
+        "args": {
+          "target": "@type:Stereo",
+          "x": 1194.6,
+          "z": 1181.6,
+          "facing": 180
+        },
+        "max": 400,
+        "waitS": 2,
+        "note": "the stereo onto the closet's one tile (forced placement): start_room_fire's room anchor (the first indoor object's room), and no free floor in the room"
+      },
+      {
+        "cmd": "lot_layout",
+        "args": {
+          "query": "bookshelf"
+        },
+        "max": 400,
+        "note": "setup gate: the blocker stands on the tile beyond the door at floor height (world 1194.6,1180.6 +-0.55, y 49.1 +-0.5, the lot floor in s2502), else the job ends FAIL before any arm",
+        "until": {
+          "cmd": "lot_layout",
+          "args": {
+            "query": "bookshelf"
+          },
+          "all": [
+            {
+              "path": "objects.0.position.x",
+              "atLeast": 1194.05
+            },
+            {
+              "path": "objects.0.position.x",
+              "atMost": 1195.15
+            },
+            {
+              "path": "objects.0.position.z",
+              "atLeast": 1180.05
+            },
+            {
+              "path": "objects.0.position.z",
+              "atMost": 1181.15
+            },
+            {
+              "path": "objects.0.position.y",
+              "atLeast": 48.6
+            },
+            {
+              "path": "objects.0.position.y",
+              "atMost": 49.6
+            }
+          ],
+          "everyS": 2,
+          "maxS": 6
+        }
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "reachuse2log": true,
+          "routefaillog": true
+        },
+        "note": "log lines on",
+        "waitS": 1
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "reachdoor": false,
+          "reachdoorhh": false,
+          "reachprop": false,
+          "reachprophh": false,
+          "reachuse": false,
+          "reachusehh": false,
+          "reachmore": false,
+          "reachmorehh": false,
+          "fireclip": false,
+          "firecliphh": false
+        },
+        "waitS": 1,
+        "note": "arm off: fireclip and firecliphh off; reachdoor, reachprop, reachuse, reachmore off in every arm (s2575: with reachdoor on its doorway ring answered the extinguish plan first, so fireclip never got a case)"
+      },
+      {
+        "cmd": "start_room_fire",
+        "args": {
+          "clear": true
+        },
+        "waitS": 3,
+        "note": "every fire out: each arm starts from the same closet"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FireClipCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "max": 4000
+      },
+      {
+        "cmd": "start_room_fire",
+        "args": {
+          "max": 34,
+          "radius": 6,
+          "call": true,
+          "force": true,
+          "doors": false,
+          "outside": true
+        },
+        "waitS": 5,
+        "note": "the closet's one tile on fire (stereo tile forced); household Sims by the mailbox; fire department called"
+      },
+      {
+        "cmd": "auto_dialog",
+        "args": {},
+        "waitS": 2,
+        "optional": true,
+        "note": "a dialog the fire opened (s2502: the speed stayed locked) is closed before the speed step"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "fast"
+        },
+        "waitS": 140
+      },
+      {
+        "cmd": "auto_dialog",
+        "args": {},
+        "waitS": 2,
+        "optional": true,
+        "note": "close any dialog before the speed step"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2
+      },
+      {
+        "cmd": "start_room_fire",
+        "args": {
+          "status": true
+        },
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FireClipCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "max": 4000
+      },
+      {
+        "cmd": "start_room_fire",
+        "args": {
+          "clear": true
+        },
+        "waitS": 5
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "reachdoor": false,
+          "reachdoorhh": false,
+          "reachprop": false,
+          "reachprophh": false,
+          "reachuse": false,
+          "reachusehh": false,
+          "reachmore": false,
+          "reachmorehh": false,
+          "fireclip": true,
+          "firecliphh": true
+        },
+        "waitS": 1,
+        "note": "arm on: fireclip and firecliphh on; reachdoor, reachprop, reachuse, reachmore off in every arm (s2575: with reachdoor on its doorway ring answered the extinguish plan first, so fireclip never got a case)"
+      },
+      {
+        "cmd": "start_room_fire",
+        "args": {
+          "clear": true
+        },
+        "waitS": 3,
+        "note": "every fire out: each arm starts from the same closet"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FireClipCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "max": 4000
+      },
+      {
+        "cmd": "start_room_fire",
+        "args": {
+          "max": 34,
+          "radius": 6,
+          "call": true,
+          "force": true,
+          "doors": false,
+          "outside": true
+        },
+        "waitS": 5,
+        "note": "the closet's one tile on fire (stereo tile forced); household Sims by the mailbox; fire department called"
+      },
+      {
+        "cmd": "auto_dialog",
+        "args": {},
+        "waitS": 2,
+        "optional": true,
+        "note": "a dialog the fire opened (s2502: the speed stayed locked) is closed before the speed step"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "fast"
+        },
+        "waitS": 140
+      },
+      {
+        "cmd": "auto_dialog",
+        "args": {},
+        "waitS": 2,
+        "optional": true,
+        "note": "close any dialog before the speed step"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2
+      },
+      {
+        "cmd": "start_room_fire",
+        "args": {
+          "status": true
+        },
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FireClipCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "max": 4000
+      },
+      {
+        "cmd": "start_room_fire",
+        "args": {
+          "clear": true
+        },
+        "waitS": 5
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "reachdoor": false,
+          "reachdoorhh": false,
+          "reachprop": false,
+          "reachprophh": false,
+          "reachuse": false,
+          "reachusehh": false,
+          "reachmore": false,
+          "reachmorehh": false,
+          "fireclip": true,
+          "firecliphh": true
+        },
+        "waitS": 1,
+        "note": "arm on (second): fireclip and firecliphh on; reachdoor, reachprop, reachuse, reachmore off in every arm (s2575: with reachdoor on its doorway ring answered the extinguish plan first, so fireclip never got a case)"
+      },
+      {
+        "cmd": "start_room_fire",
+        "args": {
+          "clear": true
+        },
+        "waitS": 3,
+        "note": "every fire out: each arm starts from the same closet"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FireClipCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "max": 4000
+      },
+      {
+        "cmd": "start_room_fire",
+        "args": {
+          "max": 34,
+          "radius": 6,
+          "call": true,
+          "force": true,
+          "doors": false,
+          "outside": true
+        },
+        "waitS": 5,
+        "note": "the closet's one tile on fire (stereo tile forced); household Sims by the mailbox; fire department called"
+      },
+      {
+        "cmd": "auto_dialog",
+        "args": {},
+        "waitS": 2,
+        "optional": true,
+        "note": "a dialog the fire opened (s2502: the speed stayed locked) is closed before the speed step"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "fast"
+        },
+        "waitS": 140
+      },
+      {
+        "cmd": "auto_dialog",
+        "args": {},
+        "waitS": 2,
+        "optional": true,
+        "note": "close any dialog before the speed step"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2
+      },
+      {
+        "cmd": "start_room_fire",
+        "args": {
+          "status": true
+        },
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FireClipCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "max": 4000
+      },
+      {
+        "cmd": "start_room_fire",
+        "args": {
+          "clear": true
+        },
+        "waitS": 5
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "fireclip": false,
+          "firecliphh": false,
+          "reachdoor": false,
+          "reachdoorhh": false,
+          "reachprop": false,
+          "reachprophh": false
+        }
+      },
+      {
+        "cmd": "start_room_fire",
+        "args": {
+          "clear": true
+        }
+      }
+    ]
+  },
+  {
     "id": "icready-read",
     "bug": "ts3fixes readiness gates asked the native AutShadow viewer before it was ready (docs/700, #1009)",
     "fix": "ts3fixes AutShadow.cs AsIcReady (no switch): the gate answers from ts3native's viewer code 38 when present, else no",
