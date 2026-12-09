@@ -1,8 +1,8 @@
-# 923. Wish content fixes: fifteen EA bugs in single wishes
+# 923. Wish content fixes: sixteen EA bugs in single wishes
 
-Fifteen wishes, or groups of wishes, that EA's own code next to them shows were meant to work otherwise. Each fix is its own
+Sixteen wishes, or groups of wishes, that EA's own code next to them shows were meant to work otherwise. Each fix is its own
 `ts3fixes` switch, default off, in `mods/ts3fixes/src/WishContent.cs` (rules in `WishContentCore.cs`, offline self-check
-`tools/selftest/wishcontent`). Counters 5520-5540, 5544-5546, 5560-5577 and 5589-5595 (docs/registry.md). The engine-level wish fixes are docs/619 and docs/623;
+`tools/selftest/wishcontent`). Counters 5520-5540, 5544-5546, 5560-5577 and 5589-5598 (docs/registry.md). The engine-level wish fixes are docs/619 and docs/623;
 this doc is about the content of single wishes.
 
 Found while porting fixes from a private wish mod (its EA-bug part only); each finding below was read again in the decompiled
@@ -302,7 +302,46 @@ our reading, not yet checked in game. Line numbers are those of an ILSpy export 
   as many (FIXED). A school the check assigned leaves again (`LeaveJob`, EA's call when it replaces a school), and the
   child's wish manager is dropped.
 
+## §16 `wishpromisedecayhh`: a pinned wish completed late drops its follow-up wishes (5596-5598)
+
+- **[verified]** `ActiveDreamNode.CalculateAdvertisement` scales a new wish by how much of its parent's time is left:
+  `lifeTimeWeight = (parent SatisfyTime - parent mTimeActive) / SatisfyTime` (the repeat time and repeat timer for a
+  repeatable child). It means to skip that under a promise: `if (num == 0f || IsPromised) lifeTimeWeight = 1f`. But
+  `IsPromised` there is the new child's. The method's only caller, `DreamsAndPromisesManager.ScoreChildren`, calls it on
+  a child it has just made, which is never promised, so that test is never true.
+- **[verified]** The test was meant for the parent. `ActiveDreamNode.Update` exempts a promised node from its
+  `SatisfyTime` timeout, so a pinned wish can complete long after that time. Then `lifeTimeWeight` is below 0, the
+  advertisement `weight * (Max - Min) * lifeTimeWeight + Min` is at most 0, and `ScoreChildren` keeps only values above 0:
+  the follow-up is dropped. The parent is scored before its `OnCompletion` and `Reset`, so its promise still holds there.
+- **[measured, offline scan of every tree]** 50 visible wishes have a `SatisfactionTime` and children that are not
+  repeatable. Among them: "Grow a great/outstanding $plantable" (30 h, 24 nodes) before "Grow an outstanding/perfect
+  $plantable"; "Catch a great/excellent $fish" (96 h) before the next grade; "Make an outstanding or better $meal" (48 h)
+  before "Make a perfect $meal"; "See $sim get an A" (96 h) before "See $sim get on Honor roll"; "Invite $sim over"
+  (72 h, Dating Progression) before "Cook favorite meal of $sim". Pinned and done later than that, these chains stop.
+  simler90's core has the same code.
+- **Fix:** with the switch on, a promised parent gives the scale 1, as EA's test meant. A child EA excludes
+  (weight below 0) stays excluded, and a parent that is not promised keeps EA's decay. Household-visible: `hh`.
+- **Check:** `WishPromiseDecayCheck` finds, on the selected Sim, a visible wish with a `SatisfactionTime` whose visible child
+  scores for that Sim. It makes both nodes as `ScoreChildren` does, with no listener, and asks the child's
+  advertisement. Control: the parent fresh (EA's full scale). Case: the parent promised and active for twice its time.
+  Off: EA's negative value (BROKEN). On: the fresh value (FIXED). Second control: the parent not promised and half its
+  time gone keeps EA's half scale both ways.
+
 ## Checked and left out
+
+- The relationship weight reads the parent's subject (`parentNode.Subject.SimDescription`), not the new wish's. A node
+  whose own subject type is None, or that inherits, takes its parent's subject (the `ActiveDreamNode` constructor, timers
+  too), so the Sim reaches the wish through gates and timers. Traced up the chain, 480 relationship-weighted wishes score
+  the Sim they inherit, 20 score the parent's Sim on purpose ("Woohoo in UnderwaterCave" with the partner), and 12 pick
+  their own Sim while scoring the parent's (for example "Meet $sim" after a friendship ends, liking with the lost friend).
+  That reads as meant, so it is left as is.
+- The "CAS Major Dream Feeder" trees are never set up for a Sim (`SetupForNewSim` skips them); they hold the lifetime
+  wishes (`SetupMajorDreams`), and promising the lifetime wish scores its promise-link helpers. Setting them up would offer
+  every lifetime wish as a plain wish, so the skip is meant. Their hidden "Lifetime dream aquired" branch (after a
+  completed lifetime wish) never runs as a result; it is unbuilt content, not a bug.
+- A non-repeatable wish under a repeatable parent with a `SatisfactionTime` (277 nodes, for example the toddler wishes of
+  "My Baby and Toddler", 168 h) fades as the parent ages, since `mTimeActive` only resets with the node. The parent times
+  out at that time, so the scale never goes below 0; the fade reads as designed.
 
 - **Diva tree purchases that require Snob** (eight "Buy a ... worth at least" wishes under "Have Diva Trait"): only a
   Diva who is also a Snob gets them. Left as EA: their amounts differ from the Snob tree's, so they are not a straight
@@ -367,6 +406,13 @@ our reading, not yet checked in game. Line numbers are those of an ILSpy export 
   `wish-content-1209g`): PASS in 31.6 min. Live paths ok, no script errors, error counters 0.
 - 2026-12-09: the same soak on Baseline-IP (`wishcontent-soak5ip-1209`): PASS in 31.6 min. Live paths ok, no script
   errors, error counters 0.
+- 2026-12-09: §16 added, default off; offline self-check 81/81; swap-stack audit row added. In game [measured], queue
+  `wishpromisedecay-1209b` (build `wish-content-1209i`): `wishpromisedecay-check` PASS on Baseline-BP-Spring (09:24) and on
+  Baseline-IP (09:27), 2.5 min each. "Grow a great $plantable" (30 h) -> "Grow an outstanding $plantable" (Tiara
+  Angelista on BP, Cara Dregg on IP): the parent pinned and completed after 60 h gives the follow-up -100 off (dropped,
+  BROKEN) and 100 on, the fresh value (FIXED). Control both ways: the parent not pinned with half its time gone gives 50,
+  EA's half scale. Errors 0. `wishcontent-check` with the switch in its live check (queue `wishpromisedecay-1209`, build
+  `wish-content-1209h`, the same hook): PASS in 5.5 min, the other checks kept their verdicts.
 - 2026-12-09: `wishcontent-soak6-1209` (all fifteen switches on, 90 min ultra with aging on, Baseline-BP-Spring, build
   `wish-content-1209g`): the wish checks pass [measured]: live paths ok, error counters 0. The queue's script-error cap
   (5) failed on 7 files: 6 periodic status reports written by another installed mod, and 1 EA error outside wishes

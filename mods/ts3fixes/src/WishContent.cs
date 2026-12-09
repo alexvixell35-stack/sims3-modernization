@@ -50,6 +50,8 @@ namespace Ts3Fixes
     //                     for good at the child's wish setup; a Sim missing the tree gets it set up at load.
     //   wishschoolgatehh  at the toddler -> child age-up the child gets its school before its wishes are set up, so the
     //                     school gates of the child trees are not thrown away.
+    //   wishpromisedecayhh a pinned wish completed after its SatisfactionTime still offers its follow-up wishes (EA's
+    //                     promise test reads the new child, not the parent).
     public static partial class Fixes
     {
         const BindingFlags kWcAll = BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic;
@@ -601,6 +603,51 @@ namespace Ts3Fixes
             public void Orig() { }  // receives Sim.SetupManagersOnBecomingChild
         }
 
+        // ---- wishpromisedecayhh [5596-5598]: 5596 follow-ups given the full scale under a promised parent (switch on), 5597
+        // the same case with the switch off (EA's decayed value kept), 5598 errors (EA's value kept).
+        // ActiveDreamNode.CalculateAdvertisement (its only caller is DreamsAndPromisesManager.ScoreChildren, on a child it has
+        // just made) scales the child by lifeTimeWeight = (parent SatisfyTime - parent mTimeActive) / SatisfyTime (the repeat
+        // time and repeat timer for a repeatable child) and means to skip that under a promise: `num == 0f || IsPromised`.
+        // IsPromised there is the new child's, never true. Update exempts a promised node from its SatisfyTime timeout, so a
+        // pinned wish completed after its SatisfactionTime (30 h for "Grow a great/outstanding $plantable", 96 h for "Catch a
+        // great/excellent $fish", 48 h for "Make an outstanding or better $meal") gives lifeTimeWeight < 0, an advertisement
+        // <= 0, and ScoreChildren drops the follow-up ("Grow a perfect $plantable"). The parent is scored before its
+        // OnCompletion and Reset, so its promise still holds there. Fix: a promised parent gives the scale 1, as EA's test meant.
+        static readonly FieldInfo sWcTimeActive = typeof(ActiveDreamNode).GetField("mTimeActive", kWcAll);
+
+        static void ApplyWishPromiseDecay()
+        {
+            Type f = typeof(float).MakeByRefType();
+            Patch(typeof(ActiveDreamNode), "CalculateAdvertisement", new Type[] { typeof(ActiveNodeBase), f, f, typeof(ActiveDreamNode.WeightData).MakeByRefType() },
+                typeof(WcPromiseDecayHook), "AdHook", "AdOrig");
+        }
+
+        public class WcPromiseDecayHook
+        {
+            public float AdHook(ActiveNodeBase parentNode, out float weight, out float lifeTimeWeight, out ActiveDreamNode.WeightData weightData)
+            {
+                float ea = AdOrig(parentNode, out weight, out lifeTimeWeight, out weightData);
+                try
+                {
+                    ActiveDreamNode p = parentNode as ActiveDreamNode;
+                    if (p == null || !p.IsPromised || weight < 0f || lifeTimeWeight == 1f) return ea;
+                    DreamNodeInstance ni = ((ActiveDreamNode)(object)this).NodeInstance;
+                    if (ni == null) return ea;
+                    bool on = ShortcutOn("wishpromisedecayhh");
+                    PatchCounters()[on ? 5596 : 5597]++;
+                    float r = WishContentCore.PromisedParentAd(on, true, weight, ni.MinAdvertisement, ni.MaxAdvertisement, lifeTimeWeight, ea);
+                    if (on) lifeTimeWeight = 1f;
+                    return r;
+                }
+                catch (ResetException) { throw; }
+                catch (Exception) { PatchCounters()[5598]++; return ea; }
+            }
+            public float AdOrig(ActiveNodeBase parentNode, out float weight, out float lifeTimeWeight, out ActiveDreamNode.WeightData weightData)
+            {
+                weight = 0f; lifeTimeWeight = 0f; weightData = null; return 0f;  // receives ActiveDreamNode.CalculateAdvertisement
+            }
+        }
+
         // ---- wishgolfrange [5535-5537]: 5535 completions refused (the record was at another tee; switch on), 5536 the same case
         // with the switch off (EA's completion kept), 5537 errors (EA's answer kept).
         static void ApplyWishGolfRange()
@@ -1040,10 +1087,10 @@ namespace Ts3Fixes
             return b.ToString().Trim();
         }
 
-        // WishContentLiveCheck: every switch's live path (hooks swapped in, reflection handles usable) and the counters 5520-5540, 5544-5546, 5560-5577, 5589-5595.
+        // WishContentLiveCheck: every switch's live path (hooks swapped in, reflection handles usable) and the counters 5520-5540, 5544-5546, 5560-5577, 5589-5598.
         public static object WishContentLiveCheck(string what)
         {
-            string[] names = { "wishlikingempty", "wishfortunebranch", "wishfightwinner", "wishcaninelittle", "wishfashionadvice", "wishgolfrange", "wishlifetimeload", "wishmealsubject", "wishtraitroothh", "wishnurturinghh", "wishphotosalehh", "wishfullmoonhh", "wishpetgatehh", "wishdateroothh", "wishschoolgatehh" };
+            string[] names = { "wishlikingempty", "wishfortunebranch", "wishfightwinner", "wishcaninelittle", "wishfashionadvice", "wishgolfrange", "wishlifetimeload", "wishmealsubject", "wishtraitroothh", "wishnurturinghh", "wishphotosalehh", "wishfullmoonhh", "wishpetgatehh", "wishdateroothh", "wishschoolgatehh", "wishpromisedecayhh" };
             System.Text.StringBuilder b = new System.Text.StringBuilder();
             bool ok = true;
             foreach (string n in names)
@@ -1053,10 +1100,10 @@ namespace Ts3Fixes
                 b.Append(n).Append(" (switch ").Append(ShortcutOn(n) ? "on" : "off").Append(live.Length == 0 ? ") live" : ") NOT LIVE: " + live).Append("; ");
             }
             int[] c = PatchCounters();
-            b.Append("counters 5520-5540, 5544-5546, 5560-5577, 5589-5595:");
+            b.Append("counters 5520-5540, 5544-5546, 5560-5577, 5589-5598:");
             for (int i = 5520; i <= 5546; i++) if (i <= 5540 || i >= 5544) b.Append(' ').Append(c[i]);
             for (int i = 5560; i <= 5577; i++) b.Append(' ').Append(c[i]);
-            for (int i = 5589; i <= 5595; i++) b.Append(' ').Append(c[i]);
+            for (int i = 5589; i <= 5598; i++) b.Append(' ').Append(c[i]);
             return (ok ? "wishcontent live: ok; " : "wishcontent live: PROBLEM; ") + b;
         }
 
@@ -1488,6 +1535,78 @@ namespace Ts3Fixes
             return B582Line("wishschoolgatehh", on, "child " + child.SimDescription.FullName + " set up with no school: school assigned first " + assigned + ", school gates kept " + kept + " of " + control, control > 0 && kept == control,
                 "the same setup with its school in place keeps " + control + " gates; the child's school is back " + (cm.School == old), control > 0 && cm.School == old,
                 missing, B582Counters("wishschoolgatehh", 5593, labels, missing));
+        }
+
+        // WishPromiseDecayCheck: on the selected Sim, finds a visible wish with a SatisfactionTime whose visible, non-repeatable child
+        // scores for the Sim (weight >= 0, MaxAdvertisement > MinAdvertisement), makes both nodes as ScoreChildren does (no
+        // listener) and asks the child's advertisement. Control: the parent fresh (EA's full scale). Case: the parent promised
+        // and active for twice its SatisfactionTime. Off: the follow-up's value is EA's negative scale (BROKEN); on: the fresh
+        // value (FIXED). Second control: the parent not promised and active for half its time keeps EA's half scale both ways.
+        public static object WishPromiseDecayCheck(string what)
+        {
+            string[] labels = { "follow-ups given the full scale under a promised parent", "the same case with the switch off", "errors" };
+            string missing = sWcDreamTrees == null ? "DreamsAndPromisesManager.sDreamTrees" : sWcTimeActive == null ? "ActiveDreamNode.mTimeActive" : "";
+            if (what == "result") return B582Counters("wishpromisedecayhh", 5596, labels, missing);
+            if (what != "run") return "wishpromisedecayhh <run|result>";
+            bool on = ShortcutOn("wishpromisedecayhh");
+            Sim s = Sim.ActiveActor;
+            IDictionary trees = sWcDreamTrees == null ? null : sWcDreamTrees.GetValue(null) as IDictionary;
+            string found = null;
+            float fresh = 0f, late = 0f, half = 0f, halfEa = 0f;
+            if (s != null && trees != null && sWcTimeActive != null)
+            {
+                foreach (DictionaryEntry de in trees)
+                {
+                    DreamTree t = de.Value as DreamTree;
+                    if (t == null || t.Root == null) continue;
+                    List<DreamNodeInstanceBase> todo = new List<DreamNodeInstanceBase>();
+                    Dictionary<uint, bool> seen = new Dictionary<uint, bool>();
+                    todo.Add(t.Root);
+                    while (todo.Count > 0 && found == null)
+                    {
+                        DreamNodeInstanceBase b = todo[todo.Count - 1];
+                        todo.RemoveAt(todo.Count - 1);
+                        if (b == null || seen.ContainsKey(b.NodeId)) continue;
+                        seen[b.NodeId] = true;
+                        foreach (DreamNodeInstanceBase c in b.Children) todo.Add(c);
+                        DreamNodeInstance pi = b as DreamNodeInstance;
+                        if (pi == null || !pi.IsVisible || pi.SatisfyTime <= 0f) continue;  // a wish the player can pin
+                        foreach (DreamNodeInstanceBase cb in pi.Children)
+                        {
+                            DreamNodeInstance ci = cb as DreamNodeInstance;
+                            if (ci == null || !ci.IsVisible || ci.IsRepeatable || ci.MaxAdvertisement <= ci.MinAdvertisement) continue;
+                            ActiveDreamNode pn = pi.CreateNode(s, null, false) as ActiveDreamNode;
+                            ActiveDreamNode cn = pn == null ? null : ci.CreateNode(s, pn, false) as ActiveDreamNode;
+                            if (cn == null) continue;
+                            float w, l;
+                            ActiveDreamNode.WeightData wd;
+                            sWcTimeActive.SetValue(pn, 0f);
+                            float f0 = cn.CalculateAdvertisement(pn, out w, out l, out wd);
+                            if (w < 0f || f0 <= 0f) continue;
+                            pn.PromiseDream();
+                            sWcTimeActive.SetValue(pn, 2f * pi.SatisfyTime);
+                            late = cn.CalculateAdvertisement(pn, out w, out l, out wd);
+                            ActiveDreamNode pn2 = pi.CreateNode(s, null, false) as ActiveDreamNode;
+                            if (pn2 == null) continue;
+                            sWcTimeActive.SetValue(pn2, 0.5f * pi.SatisfyTime);
+                            half = cn.CalculateAdvertisement(pn2, out w, out l, out wd);
+                            halfEa = w * (ci.MaxAdvertisement - ci.MinAdvertisement) * 0.5f + ci.MinAdvertisement;
+                            fresh = f0;
+                            found = "\"" + (pi.Primitive == null ? pi.PrimitiveId.ToString() : pi.Primitive.Name) + "\" (SatisfactionTime " + pi.SatisfyTime + " h) -> \""
+                                + (ci.Primitive == null ? ci.PrimitiveId.ToString() : ci.Primitive.Name) + "\"";
+                            break;
+                        }
+                    }
+                    if (found != null) break;
+                }
+            }
+            if (found == null)
+                return B582Line("wishpromisedecayhh", on, "a follow-up under a promised parent completed late", false, "a parent with a SatisfactionTime and a child that scores for " + (s == null ? "no selected Sim" : s.SimDescription.FullName) + " found False", false,
+                    missing, B582Counters("wishpromisedecayhh", 5596, labels, missing));
+            return B582Line("wishpromisedecayhh", on, found + " for " + s.SimDescription.FullName + ": parent pinned and completed after twice its time gives the follow-up " + late + " (offered only above 0; fresh " + fresh + ")",
+                fresh > 0f && Math.Abs(late - fresh) < 0.001f,
+                "the parent not pinned, half its time gone: " + half + " (EA's half scale " + halfEa + ")", Math.Abs(half - halfEa) < 0.001f,
+                missing, B582Counters("wishpromisedecayhh", 5596, labels, missing));
         }
 
         // The key EventTracker files a listener under for an event (ulong.MaxValue: not registered).

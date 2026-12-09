@@ -117,6 +117,14 @@ static class WishContentTest
         Check(!WishContentCore.SchoolFirst(true, true, false), "on, the child has a school: nothing to do");
         Check(!WishContentCore.SchoolFirst(true, false, true), "on, not a human child: nothing to do");
 
+        // wishpromisedecayhh
+        Check(WishContentCore.PromisedParentAd(false, true, 0.5f, 0f, 100f, -1f, -50f) == -50f, "off: EA's decayed value under a promised parent");
+        Check(WishContentCore.PromisedParentAd(true, true, 0.5f, 0f, 100f, -1f, -50f) == 50f, "on, promised parent completed late: the full scale");
+        Check(WishContentCore.PromisedParentAd(true, true, 0.5f, 10f, 30f, 0.25f, 12.5f) == 20f, "on, promised parent part way: the full scale over the minimum");
+        Check(WishContentCore.PromisedParentAd(true, false, 0.5f, 0f, 100f, -1f, -50f) == -50f, "on, parent not promised: EA's decay kept");
+        Check(WishContentCore.PromisedParentAd(true, true, -1f, 0f, 100f, -1f, -1f) == -1f, "on, child excluded by EA: stays excluded");
+        Check(WishContentCore.PromisedParentAd(true, true, 0.5f, 0f, 100f, 1f, 50f) == 50f, "on, scale already 1: EA's value");
+
         Console.WriteLine("wishcontent selftest: " + (sRun - sFail) + "/" + sRun + " passed");
         return sFail == 0 ? 0 : 1;
     }

@@ -687,6 +687,7 @@ namespace Ts3Fixes
                 case "wishmealsubject": return EpLive(typeof(WcMealHook), 2);
                 case "wishpetgatehh": return EpLive(typeof(WcPetGateHook), 4);
                 case "wishphotosalehh": return EpLive(typeof(WcPhotoSaleHook), 1);
+                case "wishpromisedecayhh": return EpLive(typeof(WcPromiseDecayHook), 1);
                 case "wishschoolgatehh": return EpLive(typeof(WcSchoolGateHook), 1);
                 case "wishsubjectgone": return EpLive(typeof(W86MgrHook), 3);
                 case "wishupdatelost": return EpLive(typeof(W86MgrHook), 3);

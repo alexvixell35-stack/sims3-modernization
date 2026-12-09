@@ -126,6 +126,16 @@ namespace Ts3Fixes
             return on && eaThrows && root && childOrBelow;
         }
 
+        // wishpromisedecayhh: EA scales a new wish by the share of its parent's SatisfactionTime left (lifeTimeWeight) and
+        // means to skip that under a promise, but tests the new child, never promised there. A pinned parent completed after
+        // that time gives a negative scale and the follow-up is dropped. With the switch on, a promised parent gives the
+        // scale 1: weight * (max - min) + min. A child EA excluded (weight < 0) or already at scale 1 keeps EA's value.
+        public static float PromisedParentAd(bool on, bool parentPromised, float weight, float min, float max, float scale, float ea)
+        {
+            if (!on || !parentPromised || weight < 0f || scale == 1f) return ea;
+            return weight * (max - min) + min;
+        }
+
         // wishschoolgatehh: at the toddler -> child age-up EA sets up the child's wishes before it assigns the school, and a
         // gift event in between runs the first wish update, so school gates are tested with no school and thrown away. With
         // the switch on, a human child with no school gets it just before the wish setup.
