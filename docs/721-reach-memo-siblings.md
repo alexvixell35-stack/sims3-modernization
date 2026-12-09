@@ -56,8 +56,23 @@ keeps only its listed result types (planner aborts, Sim-blocked spots and the ge
 ## 4. Proof status
 
 - Built (Roslyn on Linux, against the game DLLs), offline self-check 74/74, fix-repro-check, swap-stack-audit,
-  check-live-map, tuned-gate-check clean. **Not run in game.**
-- No repro run: an off arm would need a house fire whose fires an extinguishing Sim cannot reach and that stay lit
-  across repeated extinguish runs; no agent step lights fires in a chosen closed room, and docs/714's window repro needs
-  a firefighter emergency no step starts. Next step: a `ReachMemoCheck fire` step (light 3 fires in a doorless room,
-  push Extinguish on an NPC twice, read 8230-8236) before any timing claim.
+  check-live-map, tuned-gate-check clean.
+- Case check (decompiled): `Fire.Extinguish`'s Test never checks reach; `ExtinguishBase.Run` plans its target, then
+  `RemoveFire` plans every fire of the lot closest first; `Fire.PlanRouteToExtinguish` plans only inside the fire's room,
+  so a room with no door fails every time; `Fire.StartExtinguishAlarm` does nothing. Household Sims retry through
+  autonomy (the Test passes) and pushes; an NPC firefighter retries up to `kNumAttemptsBeforeFirefighterLeaves` (6) rounds
+  of Extinguish + RouteCloseToFire, then leaves. reachuse adds a plan per failed fire, so the repro turns reachuse,
+  fireclip, reachdoor and reachprop off in every phase.
+- Forced repro `reachmemo-fire` (tools/harness/repros.json; package built `--on kReachMemoFireHh`): a closed 2x2 room
+  with no door (build_layout, every wall edge checked) and a stereo, set on fire with start_room_fire; an outdoor fire;
+  three Extinguish pushes per phase; phases off, on, on, off in one firing.
+  - s2600 VOID: make_household needs 2-8 humans.
+  - s2601 (Sunset Valley, CI asi ci-47492466162): walls built (build_layout passed) and the room's 4 tiles burned in every
+    phase, but the household stood on another lot, and ReachMemoCheck read the Sim's current lot, so the gate said NO CASE
+    and the on phases saw no room fire (EA calls 15 / 10, nothing kept, outdoor fire put out, errors 0). **Off case
+    shown, by accident:** in the last off phase the outdoor fire spread into a house on the lot where the Sims stood
+    (3 fires inside). The household then re-planned those fires 228 times in about 30 s: 23,835 ms of planning, 217
+    of the calls a memo hit would have answered, every routefail line `Extinguish ... FailedBecauseNoDestinationSpecified`
+    (435 lines). Errors 0 in every phase.
+  - **On arm NOT PROVEN.** Fixed since: the check reads the household's home lot and the gate needs the Sim there; the repro
+    sends the active Sim home first. The next run of `reachmemo-fire` is the proof run.

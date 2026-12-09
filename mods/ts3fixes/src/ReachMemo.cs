@@ -182,7 +182,7 @@ namespace Ts3Fixes
             try
             {
                 Sim sim = PlumbBob.SelectedActor;
-                Lot lot = sim != null ? sim.LotCurrent : null;
+                Lot lot = sim != null ? sim.LotHome : null;  // the household's home lot, where start_room_fire lit the room (s2601: the Sims stood on another lot)
                 if (what == "clear")
                 {
                     RmClear();
@@ -199,6 +199,7 @@ namespace Ts3Fixes
                 if (what == "gate")
                 {
                     if (inside.Count == 0) return "reachmemo gate: NO CASE (no fire in an inside room; fires " + fires.Length + ")";
+                    if (sim.LotCurrent != lot) return "reachmemo gate: NO CASE (the Sim is not on its home lot)";
                     if (!LotManager.RoomIdIsOutside(sim.RoomId)) return "reachmemo gate: NO CASE (the Sim stands inside, room " + sim.RoomId + ")";
                     Route r = sim.CreateRoute();
                     RoutePlanResult pr = r.PlanToPoint(inside[0].Position);

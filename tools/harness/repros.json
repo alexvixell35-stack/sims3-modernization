@@ -189020,6 +189020,15 @@
         "note": "Buy mode paused the clock"
       },
       {
+        "cmd": "sim_go_home",
+        "args": {
+          "sim": "active"
+        },
+        "waitS": 20,
+        "optional": true,
+        "note": "s2601: the household stood on another lot (its fires were planned there); start_room_fire's outside:true only moves Sims already on the home lot"
+      },
+      {
         "cmd": "patches",
         "args": {
           "reachuse": false,
