@@ -155,5 +155,76 @@ namespace Ts3Fixes
 
             public Route PlanOrig(Sim actor) { return null; }  // receives Fire.PlanRouteToExtinguish(Sim)'s body (reachuse's hook when it is in)
         }
+
+        // ---- ReachMemoCheck (test only, docs/721 §5): extinguish runs of the selected Sim on its lot's fires ----
+        //   clear    empty the memo, take a counter snapshot (state reports counts since it)
+        //   gate     the case: fires on the Sim's lot, how many stand in an inside room, and one EA-equal probe plan from the
+        //            Sim to the first inside fire (Route.PlanToPoint): "CASE" only when every inside fire's room is closed to
+        //            the Sim (the probe fails) and at least one fire burns there; else "NO CASE"
+        //   outfire  one reachable fire outdoors 2.5 m from the Sim (FireManager.AddFire, the game's spawner)
+        //   push     Fire.Extinguish (EA's interaction, Fire priority, not autonomous) on the Sim: an outdoor fire first, else
+        //            the first fire; ExtinguishBase.RemoveFire then walks every fire of the lot as EA does
+        //   state    switch, fires (inside / outside), counters since clear
+        static int[] sRmSnap;
+
+        static string RmSince()
+        {
+            int[] c = PatchCounters();
+            if (sRmSnap == null) sRmSnap = new int[20];
+            int[] d = new int[8];
+            for (int i = 0; i < 8; i++) d[i] = c[kRm + i] - sRmSnap[i];
+            return "EA calls " + d[5] + " (" + d[6] + " ms), skipped npc " + d[0] + " hh " + d[1] + ", would " + d[2] + ", remembered " + d[3]
+                + ", stale " + d[7] + ", errors " + d[4];
+        }
+
+        public static object ReachMemoCheck(string what)
+        {
+            try
+            {
+                Sim sim = PlumbBob.SelectedActor;
+                Lot lot = sim != null ? sim.LotCurrent : null;
+                if (what == "clear")
+                {
+                    RmClear();
+                    int[] c = PatchCounters();
+                    sRmSnap = new int[20];
+                    for (int i = 0; i < 20; i++) sRmSnap[i] = c[kRm + i];
+                    return "reachmemo clear: done";
+                }
+                if (sim == null || lot == null || lot.IsWorldLot) return "reachmemo " + what + ": NO CASE (no selected Sim on a lot)";
+                Fire[] fires = lot.GetObjects<Fire>();
+                List<Fire> inside = new List<Fire>(), outside = new List<Fire>();
+                foreach (Fire f in fires)
+                    if (f != null && !f.HasBeenDestroyed) (LotManager.RoomIdIsOutside(f.RoomId) ? outside : inside).Add(f);
+                if (what == "gate")
+                {
+                    if (inside.Count == 0) return "reachmemo gate: NO CASE (no fire in an inside room; fires " + fires.Length + ")";
+                    if (!LotManager.RoomIdIsOutside(sim.RoomId)) return "reachmemo gate: NO CASE (the Sim stands inside, room " + sim.RoomId + ")";
+                    Route r = sim.CreateRoute();
+                    RoutePlanResult pr = r.PlanToPoint(inside[0].Position);
+                    bool closed = !pr.Succeeded();
+                    return "reachmemo gate: " + (closed ? "CASE" : "NO CASE") + " fires inside " + inside.Count + " (room " + inside[0].RoomId + "), outside "
+                        + outside.Count + ", probe " + pr.mType;
+                }
+                if (what == "outfire")
+                {
+                    Vector3 p = sim.Position + new Vector3(2.5f, 0f, 0f);
+                    p.y = World.GetTerrainHeight(p.x, p.z);
+                    Fire f = Sims3.Gameplay.Controllers.FireManager.AddFire(p, true);
+                    return "reachmemo outfire: " + (f != null ? "lit " + RmId(f) + " room " + f.RoomId : "none (the game refused the tile)");
+                }
+                if (what == "push")
+                {
+                    Fire t = outside.Count > 0 ? outside[0] : (inside.Count > 0 ? inside[0] : null);
+                    if (t == null) return "reachmemo push: no fire";
+                    InteractionInstance ia = Fire.Extinguish.Singleton.CreateInstance(t, sim, new InteractionPriority(InteractionPriorityLevel.Fire, 5f), false, true);
+                    sim.InteractionQueue.Add(ia);
+                    return "reachmemo push: Extinguish on " + RmId(t) + (outside.Contains(t) ? " (outdoor)" : " (inside)");
+                }
+                return "reachmemo state: switch hh " + (ShortcutOn("reachmemofirehh") ? "on" : "off") + ", fires inside " + inside.Count + " outside "
+                    + outside.Count + "; " + RmSince();
+            }
+            catch (Exception e) { return "reachmemo " + what + ": error " + e.GetType().Name + " " + e.Message; }
+        }
     }
 }
