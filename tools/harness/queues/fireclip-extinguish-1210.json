@@ -1,5 +1,5 @@
 {
-  "note": "fireclip-extinguish (docs/629 §5): the 1x1 closet, a fridge re-added on the door's outer tile, gate: a plan into the closet fails with door locks ignored (s2842: Ben failed only on a lock, the firefighter, who passes locks, put the fire out, cases 0). Package built --on kFireClip,kFireClipHh; ts3agent of post/proven-1209 (sim_route_to ignore_locks, set_transform readd). New game in Sunset Valley (Baseline-BP saves are missing on the Deck). Run with --no-smoke. NOT RUN YET.",
+  "note": "fireclip-extinguish (docs/629 \u00a75): the 1x1 closet at origin [6,-10] (any lot size), a fridge set flush outside the door's wall line (from_wall 0.4 m, back to the door, re-added), positions from @label:layout-door; gate: a plan into the closet fails with door locks ignored. s2849 failed at build_layout (origin [6,20] off 2450 Pinochle Point). Package built --on kFireClip,kFireClipHh; NEW ts3agent from post/proven-1209 (anchors, layout-door label, enginesiblings merged). New game in Sunset Valley. Run with --no-smoke. NOT RUN YET.",
   "jobs": [
     {
       "id": "fireclip-extinguish",
@@ -7,9 +7,21 @@
       "save": "menu",
       "noiseCheck": false,
       "nativeRequire": "watchdogs<=0",
-      "logRequire": { "stove-wall: layout passed": 1 },
-      "run": { "profile": { "seed": 12345, "minutes": 30, "loadWorld": "Sunset Valley.world", "repro": "fireclip-extinguish", "noSamplers": true } },
-      "gameArgs": ["-disablestoryprogression"],
+      "logRequire": {
+        "stove-wall: layout passed": 1
+      },
+      "run": {
+        "profile": {
+          "seed": 12345,
+          "minutes": 30,
+          "loadWorld": "Sunset Valley.world",
+          "repro": "fireclip-extinguish",
+          "noSamplers": true
+        }
+      },
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
       "timeoutMin": 45
     }
   ]

@@ -946,7 +946,7 @@ namespace Ts3Agent
             return r;
         }
 
-        // sim_route_to {sim, x, z} or {sim, target, radius?: 1}: plan a route for any Sim to a point or to an object (any
+        // sim_route_to {sim, x, z} or {sim, near, forward?, right?, from_wall?} (PlaceNear) or {sim, target, radius?: 1}: plan a route for any Sim to a point or to an object (any
         // FindTarget form, e.g. "@upstairs" for a plan across levels) or {sim, to: pond|ocean|far}, options?, options2?, ignore_locks? (go_here only drives the active Sim); a route-failure
         // sim_route_to {sim, x, z} or {sim, near, forward?, right?, from_wall?} (PlaceNear) or {sim, target, radius?: 1}: plan a route for any Sim to a point or to an object (any
         // FindTarget form, e.g. "@upstairs" for a plan across levels) or {sim, to: pond|ocean|far}, options?, options2? (go_here only drives the active Sim); a route-failure
@@ -998,6 +998,7 @@ namespace Ts3Agent
                     if (t == null || t.Count != 2) throw new McpException("layout_tile needs [x, z]");
                     route.PlanToPoint(LayoutTilePoint(Convert.ToInt32(t[0], System.Globalization.CultureInfo.InvariantCulture), Convert.ToInt32(t[1], System.Globalization.CultureInfo.InvariantCulture)));
                 }
+                else if (a.Has("near")) { Vector3 np = PlaceNear(a); np.y = World.GetTerrainHeight(np.x, np.z); route.PlanToPoint(np); }  // {near, forward?, right?, from_wall?}: lot-free points
                 else if (a.Has("to")) { Vector3 tp = RequireRarePoint(s, a.Str("to")); route.PlanToPoint(IsSealed(a) ? tp : WalkableClick(s, tp)); }  // "pond", "ocean", "far"; a lot centre can be a pond or a building (WalkableClick, ControlHandlers); "sealed" stays unreachable
                 else
                 {
