@@ -187074,7 +187074,7 @@
     "id": "strandrefail-box",
     "bug": "An unseen townie stranded where no goal can be reached (lead 1210c #6, Bret Redman: 90 FailedBecauseNoPathToDestination plans to many goals in one session) fails every plan quickly; only a plan cut at the deadline gets the unseen fallback's recovery, so he stays stuck all day",
     "fix": "ts3fixes strandrefail (StrandRefail.cs, default off): no-path plans to 3 goals >= 8 m apart from one unmoved spot (first >= 3 s ago, within 10 min) send that plan through UfCutRecover with all its gates; off = counts would",
-    "save": "Baseline-BP",
+    "save": "any world: Bridgeport (Deck test prefix has no Baseline-BP save; the world-file townies are the same)",
     "switches": [
       "strandrefail"
     ],
@@ -190609,7 +190609,7 @@
     "id": "reachmemo-puddle-force",
     "bug": "Sim.AutonomousSplashInPuddle's Test only asks whether the lot has a valid rain puddle; Run then plans the 3 nearest and fails on every pick when none can be reached (IP soaks: 82+ NoDestinationSpecified routefails per run)",
     "fix": "ts3fixes reachmemopuddle / reachmemopuddlehh (ReachMemoPuddle.cs, default off): Run's failed puddle plans are remembered per (lot, puddle, Sim, level, start room group); the autonomy Test answers false while all of Run's picks are remembered",
-    "save": "Baseline-BP",
+    "save": "any world: Bridgeport (Deck test prefix has no Baseline-BP save; the world-file townies are the same)",
     "switches": [
       "reachmemopuddle"
     ],
