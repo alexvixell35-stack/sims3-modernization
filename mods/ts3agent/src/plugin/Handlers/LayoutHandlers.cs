@@ -486,7 +486,7 @@ namespace Ts3Agent
             r["door_tries"] = tries;
             r["door_price"] = (int)door.Price;
             GameObject got = LayDoorTry(l, door, tries);
-            if (got != null) r["door"] = Placed(got);
+            if (got != null) { r["door"] = Placed(got); sBuyLabels["layout-door"] = got.ObjectId.Value; }  // "@label:layout-door": this door, not the Sim's nearest
             else
             {
                 r["door_missing"] = door.CatalogName;

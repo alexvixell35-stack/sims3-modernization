@@ -1,0 +1,27 @@
+{
+  "note": "tendclip and choreclip-trash closet repros (docs/895 §5): a 1x2 closet by build_layout, a fridge set on its door's outer front tile, the target on the far tile; setup gates: closer outdoors, target in the closet room, a plan into it fails. s2841/s2843 were hollow (closet open: the plant stood on the wall line, the lamp was the Sim's nearest lamp at the Sim's nearest door); fixed on post/blockedtargets-1209. One repro per load. New game in Sunset Valley (Baseline-BP saves are missing on the Deck). Run with --no-smoke. NOT RUN YET.",
+  "jobs": [
+    {
+      "id": "tendclip-check",
+      "asi": "tested",
+      "save": "menu",
+      "noiseCheck": false,
+      "nativeRequire": "watchdogs<=0",
+      "logRequire": { "stove-wall: layout passed": 1, "tendclip: ": 1 },
+      "run": { "profile": { "seed": 12345, "minutes": 10, "loadWorld": "Sunset Valley.world", "repro": "tendclip-check", "noSamplers": true } },
+      "gameArgs": ["-disablestoryprogression"],
+      "timeoutMin": 25
+    },
+    {
+      "id": "choreclip-trash-check",
+      "asi": "tested",
+      "save": "menu",
+      "noiseCheck": false,
+      "nativeRequire": "watchdogs<=0",
+      "logRequire": { "stove-wall: layout passed": 1, "choreclip: ": 1 },
+      "run": { "profile": { "seed": 12345, "minutes": 10, "loadWorld": "Sunset Valley.world", "repro": "choreclip-trash-check", "noSamplers": true } },
+      "gameArgs": ["-disablestoryprogression"],
+      "timeoutMin": 25
+    }
+  ]
+}

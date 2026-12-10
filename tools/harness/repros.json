@@ -186083,13 +186083,15 @@
       {
         "cmd": "buy_object",
         "args": {
-          "type": "LightFloorLamp",
-          "near": "@type:Mailbox",
-          "free": true
+          "type": "Fridge",
+          "near": "@label:layout-door",
+          "free": true,
+          "must_place": true,
+          "label": "closer"
         },
         "waitS": 2,
         "max": 600,
-        "note": "the lamp made from the catalogue near the mailbox (no Buy tool: s2803 FAILed this step on three lots, 'no floor tile' - the Buy tool's floor picks find nothing on bare ground)"
+        "note": "the closer: a fridge (a full-tile footprint; s2841/s2843's floor lamp was the Sim's nearest lamp, a candle or bollard, and @type:Door the Sim's nearest door), made beside the layout's own door"
       },
       {
         "cmd": "set_speed",
@@ -186100,28 +186102,19 @@
       },
       {
         "cmd": "put_in_front",
+        "setup": true,
         "args": {
-          "target": "@type:LightFloorLamp",
-          "of": "@type:Door",
-          "forward": 1.5,
+          "target": "@label:closer",
+          "of": "@label:layout-door",
+          "forward": 0.5,
           "outside": true,
           "face": true
         },
-        "waitS": 1,
+        "waitS": 2,
         "max": 400,
         "mustMatch": "\"room\":0",
-        "note": "the lamp on lot tile 6,9 facing the closet, as the old Buy step left it: 1.5 m from the closet door's wall line on its outdoor side (outside picks the side, face turns it to the door); the next steps place the targets and move it onto the door's outer front tile relative to it"
-      },
-      {
-        "cmd": "put_in_front",
-        "setup": true,
-        "args": {
-          "target": "@type:LightFloorLamp",
-          "of": "@type:LightFloorLamp",
-          "forward": 1
-        },
-        "waitS": 2,
-        "note": "the lamp one tile along its facing, from 6,9 onto the door's outer front tile 6,8, set directly as the moveobjects cheat lets a player: the closet's only way in is closed"
+        "hollow": "the closer is not on the closet door's outer front tile",
+        "note": "the fridge on the door's outer front tile (0.5 m out from the door, its outdoor side), set directly as the moveobjects cheat lets a player: the closet's only way in is closed"
       },
       {
         "cmd": "garden_plant",
@@ -186142,7 +186135,9 @@
           "skill": 3
         },
         "waitS": 2,
-        "note": "plant0 on the closet's far tile (lot 6,6), plant1 open at 11,11; weeds on both"
+        "note": "plant0 on the closet's far tile (lot 6,6, room checked: s2843 put it on the wall line, room 0), plant1 open at 11,11; weeds on both",
+        "mustMatch": "\"room\":[1-9]",
+        "hollow": "plant0 is not inside the closet room"
       },
       {
         "cmd": "sim_route_to",
@@ -186709,13 +186704,15 @@
       {
         "cmd": "buy_object",
         "args": {
-          "type": "LightFloorLamp",
-          "near": "@type:Mailbox",
-          "free": true
+          "type": "Fridge",
+          "near": "@label:layout-door",
+          "free": true,
+          "must_place": true,
+          "label": "closer"
         },
         "waitS": 2,
         "max": 600,
-        "note": "the lamp made from the catalogue near the mailbox (no Buy tool: s2803 FAILed this step on three lots, 'no floor tile' - the Buy tool's floor picks find nothing on bare ground)"
+        "note": "the closer: a fridge (a full-tile footprint; s2841/s2843's floor lamp was the Sim's nearest lamp, a candle or bollard, and @type:Door the Sim's nearest door), made beside the layout's own door"
       },
       {
         "cmd": "set_speed",
@@ -186726,39 +186723,32 @@
       },
       {
         "cmd": "put_in_front",
+        "setup": true,
         "args": {
-          "target": "@type:LightFloorLamp",
-          "of": "@type:Door",
-          "forward": 1.5,
+          "target": "@label:closer",
+          "of": "@label:layout-door",
+          "forward": 0.5,
           "outside": true,
           "face": true
         },
-        "waitS": 1,
+        "waitS": 2,
         "max": 400,
         "mustMatch": "\"room\":0",
-        "note": "the lamp on lot tile 6,9 facing the closet, as the old Buy step left it: 1.5 m from the closet door's wall line on its outdoor side (outside picks the side, face turns it to the door); the next steps place the targets and move it onto the door's outer front tile relative to it"
+        "hollow": "the closer is not on the closet door's outer front tile",
+        "note": "the fridge on the door's outer front tile (0.5 m out from the door, its outdoor side), set directly as the moveobjects cheat lets a player: the closet's only way in is closed"
       },
       {
         "cmd": "add_trash",
         "setup": true,
         "args": {
-          "near": "@type:LightFloorLamp",
-          "forward": 3
+          "near": "@label:layout-door",
+          "forward": -1.5
         },
         "max": 400,
         "waitS": 2,
-        "note": "the pile 3 tiles along the lamp's facing: closet tile 6,6 (the far tile)"
-      },
-      {
-        "cmd": "put_in_front",
-        "setup": true,
-        "args": {
-          "target": "@type:LightFloorLamp",
-          "of": "@type:LightFloorLamp",
-          "forward": 1
-        },
-        "waitS": 2,
-        "note": "the lamp one tile along its facing, from 6,9 onto the door's outer front tile 6,8, set directly as the moveobjects cheat lets a player: the closet's only way in is closed"
+        "note": "the trash 1.5 m behind the door (the door faces out: put_in_front's 'outside' found 1.5 m forward outdoors in s2843), on the closet's far tile; room checked",
+        "mustMatch": "\"room\":[1-9]",
+        "hollow": "the trash is not inside the closet room (the door faces in on this lot?)"
       },
       {
         "cmd": "sim_route_to",
