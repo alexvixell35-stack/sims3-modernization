@@ -634,6 +634,7 @@ namespace Ts3Fixes
             ApplyPetStartleSkip();     // docs/656 §8.1 (PetStartleSkip.cs), off by default
             ApplyPetArrivePoint();     // docs/656 §4.1 (PetArrivePoint.cs), off by default
             ApplyStrayLeave();         // docs/656 §4.2 (StrayLeave.cs), off by default
+            ApplyJobDoorGreet();       // docs/713 5b (EmergencyLift.cs): jobdoorgreet / jobdoorgreethh, off by default; swaps SimRoutingComponent.AboutToPlanRouteCallback only when jobdoorgreet is on at load
             ApplyEmergencyLift();      // docs/713 (EmergencyLift.cs): emergencylift / emergencylifthh, off by default; installed only when one is on at load; swaps ElevatorDoors.CanTravelInElevator
             ApplyWildLotSkip();        // docs/656 §8.3 (WildLotSkip.cs; FindGoodLot rides wildhorselot's BEp4WhHook), off by default
             // Last, so its hooks are the outermost of every stacked swap: a hook patched later that answers without calling its
@@ -1878,7 +1879,7 @@ namespace Ts3Fixes
         // [5120-5123] castfill (CastFill.cs, docs/875; reserved 2026-11-29 after lanewaitspot 5110-5119): fills run by the hook / tiles added / yields / debug-only name builds skipped
         // [5110-5116] lanewaitspot (LaneWaitSpot.cs, docs/686 �49; 5117-5119 spare): lane waits whose waiting-spot walk had a failed plan / waited where they
         // stood (on) / would (off) / exempt (household without lanewaitspothh) / of the waits in place: got the lane / gave up / errors.
-        // [8210-8213] emergencylift(hh) (EmergencyLift.cs, docs/713; 8214-8219 spare): apartment elevator rides allowed for an NPC /
+        // [8210-8213] emergencylift(hh), [8214-8217] jobdoorgreet(hh) (EmergencyLift.cs, docs/713; 8218-8219 spare): apartment elevator rides allowed for an NPC /
         //   a household Sim working a job on the lot / would allow (switch off) / errors.
         const int kCounterSlots = 8220;  // 8210-8219 emergencylift (docs/713, post/emergencylift-1209); was 7000: covers the maintainer block 6000-6999 (docs/registry.md, 2026-12-05), was 5320; 5220-5227 rhimportcache (#819, docs/692); 5310-5319 dnpsubjzero (#832, docs/695); 5124-5127, 5140-5141 owresethidden (#806, below 5260), 5128-5139 rhexitshare (#805); 5260: followveh 5250-5259 (post/followveh-1202); 4960 from #752 (nextplan 4940-4959); 5110: doorseat 4980-4999, sinkfree 5000-5019 and 5080-5089, seatclash 5020-5039, fridgeshare 5040-5059, mopclaim 5060-5079, familybath 5090-5099, cleandefer 5100-5109 (other branches)
         // [5090-5099] familybath (FamilyBath.cs, docs/686 §44; reserved 2026-11-27): household members let in / would / joined Sim accepted /
@@ -2876,6 +2877,8 @@ namespace Ts3Fixes
                 case "wildhorselot": return Instantiator.kWildHorseLot;
                 case "emergencylift": return Instantiator.kEmergencyLift;    // off (EmergencyLift.cs, docs/713): NPCs working a job on an apartment lot may ride its elevators
                 case "emergencylifthh": return Instantiator.kEmergencyLiftHh;  // off (EmergencyLift.cs, docs/713): the same for household and selected Sims
+                case "jobdoorgreet": return Instantiator.kJobDoorGreet;  // off (EmergencyLift.cs, docs/713): a Sim working its job on a client's lot gets past the not-greeted private-door ban
+                case "jobdoorgreethh": return Instantiator.kJobDoorGreetHh;  // off (EmergencyLift.cs): the same for household and selected Sims; needs jobdoorgreet (DecideDoor)
                 case "wildlotskip": return Instantiator.kWildLotSkip;        // off (WildLotSkip.cs, docs/656 §8.3)
                 case "petstartleskip": return Instantiator.kPetStartleSkip;  // off (PetStartleSkip.cs, docs/656 §8.1)
                 case "petlonghome": return Instantiator.kPetLongHome;        // off (PetLongHome.cs, docs/656 §8.2)

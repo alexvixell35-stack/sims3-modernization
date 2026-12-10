@@ -1454,3 +1454,4 @@ FvRouteHook.DrwHook,SimRoutingComponent,DoRouteWithFollowers,FollowVeh.cs,DrwOri
 LwSubjectHook.SdHook,ActiveNodeBase.NodeSubject,get_SimDescription,LifetimeWishCost.cs,SdOrig,no,no path to a yield in 1 overload(s),LifetimeWishCost,keep
 PrivacyShooHook.InitHook,sPvClear,Init,PrivacyShoo.cs,InitOrig,?,not found in the index: sPvClear::Init,PrivacyShoo,"keep, stub remap (SavedStacks.cs)"
 EmlHook.CanHook,ElevatorDoors,CanTravelInElevator,EmergencyLift.cs,CanOrig,no,no path to a yield in 1 overload(s),emergencylift (docs/713),keep
+JdgHook.PlanHook,SimRoutingComponent,AboutToPlanRouteCallback,EmergencyLift.cs,PlanOrig,yes,SimRoutingComponent::AboutToPlanRouteCallback > Terrain::PreModifyRouteForSpecies > .. 4 .. > StateMachineClient::RequestState,"jobdoorgreet: a Sim working its job on a client lot gets past the not-greeted private-door ban (docs/713 5b)","keep, stub remap (SavedStacks.cs)"

@@ -68,6 +68,20 @@ the decompiled code, mostly social and visit tests). Portal gates among them: `E
 only), `DivingBoard` / `WaterSlide` (pool use, not job related). Police and burglar are NPC service Sims and already
 ride (`IsServicePerson`).
 
+### 5b. jobdoorgreet / jobdoorgreethh (2026-12-10, built from code, NOT RUN in game)
+
+The private-door gate in `SimRoutingComponent.AboutToPlanRouteCallback` (every non-front door of a residential lot the Sim
+does not own and is not greeted on is forbidden, unless the route sets `IgnoreGreetedStatusOnLot`) has the same gap as the
+elevator: a ghost hunter, interior designer or private eye is greeted once when the job starts (`GhostHunter` job setup,
+`InteriorDesigner` renovation start, `PrivateEye` break-in) and loses it when the household's last Sim steps off the lot.
+`firegreet` (docs/681) re-greets the firefighter only. Fix (EmergencyLift.cs `JdgHook`, rule `EmergencyLiftCore.DecideDoor`,
+selftest tools/selftest/emergencylift): when every gated lot of the plan (where the Sim stands, where it goes) is its
+current job's lot, the route gets `IgnoreGreetedStatusOnLot`, as EA gives the ghost hunter's spot checks. Door locks stay.
+`jobdoorgreethh` (household / selected Sims, i.e. every active-career Sim) needs `jobdoorgreet`; the hook is installed only
+when `jobdoorgreet` is on at load. Counters 8214-8217. Not covered: the babysitter, butler and maid are NPC service Sims with
+no `Occupation.CurrentJob` on the lot (EA only forces them through the main entrance); a household Sim has no such job, so
+their greeting is a separate lead.
+
 ## 6. Leads from the same logs
 
 - `ExtinguishWindow`: about 1,000 failing sync plans for upper-floor window spots in one emergency (EA's spot loop

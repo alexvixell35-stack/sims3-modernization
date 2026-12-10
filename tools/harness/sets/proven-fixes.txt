@@ -178,3 +178,5 @@
 #   cartrip cartriplog
 # emergencylift (docs/713), built from code 2026-12-09, not yet run in game, default off until proven:
 #   emergencylift emergencylifthh
+# jobdoorgreet (docs/713 5b), built from code 2026-12-10, not yet run in game, default off until proven:
+#   jobdoorgreet jobdoorgreethh

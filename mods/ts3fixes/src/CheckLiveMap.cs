@@ -181,8 +181,8 @@ namespace Ts3Fixes
                 case "elevatorlightrig": return EpLive(typeof(ElrHook), 3, "sErAssigned", sErAssigned, null);
                 case "elevatorresetriders": return EpLive(typeof(BErHook), 1);
                 case "elevatorridertimeout": return EpLive(typeof(BE2Hook), 1, "sErAssigned", sErAssigned, null);
-                case "emergencylift": return EpLive(typeof(EmlHook), 0);
-                case "emergencylifthh": return EpLive(typeof(EmlHook), 0);
+                case "emergencylift": return EpJoin(EpLive(typeof(EmlHook), 0), EpLive(typeof(JdgHook), 0));
+                case "emergencylifthh": return EpJoin(EpLive(typeof(EmlHook), 0), EpLive(typeof(JdgHook), 0));
                 case "errortraploop": return EpLive(typeof(ErrorTrapLoopHook), 1);
                 case "etderefdiag": return EpLive(typeof(EtdHook), 1);
                 case "eventcost": return EpLive(typeof(EcHook), 1);
@@ -286,6 +286,8 @@ namespace Ts3Fixes
                 case "invnotyet": return EpLive(typeof(InvNotYetHook), 1);
                 case "jazzparam": return EpLive(typeof(JazzParamHook), 1);
                 case "jetpackflyingbuff": return EpLive(typeof(JetpackBuffHook), 1);
+                case "jobdoorgreet": return EpLive(typeof(JdgHook), 0);
+                case "jobdoorgreethh": return EpLive(typeof(JdgHook), 0);
                 case "jobyield": return EpLive(typeof(RouteBackoffHook), 4);
                 case "jobyieldfp": return EpJoin(EpLive(typeof(FpYieldHook), 3), EpLive(typeof(RouteBackoffHook), 4));
                 case "jobyieldready": return EpLive(typeof(RouteBackoffHook), 4);

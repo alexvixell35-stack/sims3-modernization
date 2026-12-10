@@ -481,6 +481,8 @@ namespace Ts3Fixes
         [Tunable] public static float kStrayLeaveHours = 3f;           // strayleave: sim-hours without the buff (and not leaving, busy or held) before the push
         [Tunable] public static bool kEmergencyLift = false;           // emergencylift (docs/713): an NPC working a job on an apartment lot (firefighter coworker) may ride its elevators, as EA lets a ghost hunter at its job lot
         [Tunable] public static bool kEmergencyLiftHh = false;         // emergencylifthh (docs/713): the same for household and selected Sims (the player's firefighter at an apartment fire)
+        [Tunable] public static bool kJobDoorGreet = false;            // jobdoorgreet (EmergencyLift.cs, docs/713 §5b): a Sim working its current job on a client's residential lot gets past EA's not-greeted private-door ban there (IgnoreGreetedStatusOnLot, as EA's ghost hunter); hook installed only when on at load
+        [Tunable] public static bool kJobDoorGreetHh = false;          // jobdoorgreethh (EmergencyLift.cs): the same for household and selected Sims (ghost hunter, designer, private eye, firefighter); needs kJobDoorGreet
         [Tunable] public static bool kWildLotSkip = false;             // wildlotskip (docs/656 §8.3): wild horses and NPC animals (raccoon, deer) skip a lot their GoToLot could not reach lately (EA's weights over the rest), and a GoToLot walk past kWildLotSkipWalkHours is cancelled
         [Tunable] public static float kWildLotSkipHours = 6f;          // wildlotskip: sim-hours an (animal, lot) pair stays remembered
         [Tunable] public static float kWildLotSkipWalkHours = 8f;      // wildlotskip: sim-hours one GoToLot may run before the guard cancels it

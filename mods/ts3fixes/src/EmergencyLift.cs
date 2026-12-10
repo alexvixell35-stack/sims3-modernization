@@ -3,6 +3,7 @@ using Sims3.Gameplay.Actors;
 using Sims3.Gameplay.Careers;
 using Sims3.Gameplay.Core;
 using Sims3.Gameplay.Objects.Elevator;
+using Sims3.SimIFace;
 
 namespace Ts3Fixes
 {
@@ -27,8 +28,23 @@ namespace Ts3Fixes
     // (neighbours' flats) and door locks are CommonDoor checks and stay EA's (the firefighter breaks locked doors down as EA
     // intends). No teleport, no route change: the elevator is ridden normally. emergencylift: NPC Sims (coworkers);
     // emergencylifthh: household / selected Sims (the player's firefighter). Installed when either switch is on at load.
-    // Counters: [8210] NPC rides allowed, [8211] household rides allowed, [8212] would allow (switch off), [8213] errors,
-    // [8214-8219] spare.
+    // Counters: [8210] NPC rides allowed, [8211] household rides allowed, [8212] would allow (switch off), [8213] errors.
+    //
+    // jobdoorgreet / jobdoorgreethh (tunings kJobDoorGreet, kJobDoorGreetHh, default off; docs/713 §5b), the sibling gate.
+    // [verified, decompiled] SimRoutingComponent.AboutToPlanRouteCallback forbids every private door (not the front door, not
+    // a public residential room) of a residential lot the Sim does not own and is not greeted on, unless the route sets
+    // IgnoreGreetedStatusOnLot (EA sets it for a ghost hunter's spot checks and the time traveler). Active-career jobs on a
+    // client's lot are greeted once when they start (GhostHunter job setup, InteriorDesigner renovation start, PrivateEye
+    // break-in, RespondToEmergency) and lose the greeting like the firefighter above when the household's last Sim steps
+    // off that lot; then the ghost hunter, designer or private eye cannot get back past the front door for the rest of the
+    // job. firegreet (FireGreet.cs) re-greets the firefighter only. Fix: when the route's Sim has a current job, and every
+    // lot of the route (where it stands, where it goes) that EA would gate is that job's lot (Occupation.SimIsWorkingAtJobOnLot),
+    // the route gets IgnoreGreetedStatusOnLot as EA gives the ghost hunter. Door locks (CommonDoor lock settings, the
+    // player's) are separate checks and stay. jobdoorgreethh: household / selected Sims (every active-career Sim is one);
+    // it needs jobdoorgreet. Hook installed only when jobdoorgreet is on at load; the callback is EA's pre-plan delegate,
+    // so the test runs first for every plan: a Sim with no current job leaves at once.
+    // Counters: [8214] NPC routes let past, [8215] household routes let past, [8216] would (switch off), [8217] errors;
+    // 8218-8219 spare.
     public static partial class Fixes
     {
         const int kEml = 8210;
@@ -41,6 +57,48 @@ namespace Ts3Fixes
             if (sEmlMissing.Length > 0) { AppliedLog().Add("emergencylift: not patchable: " + sEmlMissing); return; }
             TunedLog("kEmergencyLift", Patch(typeof(ElevatorDoors), "CanTravelInElevator", new Type[] { typeof(Sim) }, typeof(EmlHook), "CanHook", "CanOrig"),
                 "ElevatorDoors.CanTravelInElevator");
+        }
+
+        static void ApplyJobDoorGreet()
+        {
+            if (!Instantiator.kJobDoorGreet) return;
+            TunedLog("kJobDoorGreet", Patch(typeof(SimRoutingComponent), "AboutToPlanRouteCallback", new Type[] { typeof(Route), typeof(string), typeof(Vector3) },
+                typeof(JdgHook), "PlanHook", "PlanOrig"), "SimRoutingComponent.AboutToPlanRouteCallback (jobdoorgreet)");
+        }
+
+        // a lot whose private doors EA forbids this Sim for not being greeted (AboutToPlanRouteCallback's residential test)
+        static bool JdgGated(Sim s, Lot l)
+        {
+            return l != null && l.IsResidentialLot && !l.IsResidentialOwnedBy(s) && !s.IsGreetedOnLot(l);
+        }
+
+        static void JdgBefore(Route r, Vector3 point)
+        {
+            if (r == null || r.IgnoreGreetedStatusOnLot || r.Follower == null) return;
+            Sim s = r.Follower.Target as Sim;
+            if (s == null || s.Occupation == null || s.Occupation.CurrentJob == null) return;
+            try
+            {
+                LotLocation loc = LotLocation.Invalid;
+                Lot cur = s.LotCurrent, dest = LotManager.GetLot(World.GetLotLocation(point, ref loc));
+                bool gc = JdgGated(s, cur), gd = dest != cur && JdgGated(s, dest);
+                bool working = (!gc || Occupation.SimIsWorkingAtJobOnLot(s, cur)) && (!gd || Occupation.SimIsWorkingAtJobOnLot(s, dest));
+                bool player = IsPlayerSim(s);
+                int v = EmergencyLiftCore.DecideDoor(gc || gd, working, player, ShortcutOn("jobdoorgreet"), ShortcutOn("jobdoorgreethh"));
+                if (v == EmergencyLiftCore.kRun) { r.IgnoreGreetedStatusOnLot = true; PatchCounters()[player ? kEml + 5 : kEml + 4]++; }
+                else if (v == EmergencyLiftCore.kWould) PatchCounters()[kEml + 6]++;
+            }
+            catch (Exception) { PatchCounters()[kEml + 7]++; }
+        }
+
+        public class JdgHook
+        {
+            public static void PlanHook(Route r, string routeType, Vector3 point)
+            {
+                JdgBefore(r, point);
+                PlanOrig(r, routeType, point);
+            }
+            public static void PlanOrig(Route r, string routeType, Vector3 point) { }  // receives SimRoutingComponent.AboutToPlanRouteCallback
         }
 
         public class EmlHook

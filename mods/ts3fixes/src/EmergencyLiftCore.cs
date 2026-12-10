@@ -16,5 +16,15 @@ namespace Ts3Fixes
             if (eaAllows || !virtualLot || !workingHere) return kEa;
             return (player ? onHh : on) ? kRun : kWould;
         }
+
+        // jobdoorgreet / jobdoorgreethh: one verdict per route plan of a Sim with a current job.
+        // gated: EA forbids the private doors of the lot the Sim stands on or goes to (residential, not its own, not greeted);
+        // working: every such lot is the Sim's current job lot. kRun: the route ignores the greeting, as EA's ghost hunter's.
+        // The household switch needs the NPC one (it is the base switch).
+        public static int DecideDoor(bool gated, bool working, bool player, bool on, bool onHh)
+        {
+            if (!gated || !working) return kEa;
+            return on && (!player || onHh) ? kRun : kWould;
+        }
     }
 }

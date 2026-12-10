@@ -31,6 +31,17 @@ static class EmergencyLiftTest
             else Check(v == ((pl ? hh : on) ? Run : Would), "own switch decides: mask " + m);
             Check(v != Run || !ea, "never overrides a yes: mask " + m);
         }
+        // jobdoorgreet / jobdoorgreethh: a gated lot that is the job lot, own switch decides, hh needs the base switch
+        Check(EmergencyLiftCore.DecideDoor(true, true, true, true, true) == Run, "household ghost hunter, both on: past the doors");
+        Check(EmergencyLiftCore.DecideDoor(true, true, true, false, true) == Would, "household, hh on without the base: would");
+        Check(EmergencyLiftCore.DecideDoor(true, true, false, true, false) == Run, "NPC at its job lot, base on: past the doors");
+        for (int m = 0; m < 32; m++)
+        {
+            bool g = (m & 1) != 0, w = (m & 2) != 0, pl = (m & 4) != 0, on = (m & 8) != 0, hh = (m & 16) != 0;
+            int v = EmergencyLiftCore.DecideDoor(g, w, pl, on, hh);
+            if (!g || !w) Check(v == Ea, "door: EA kept: mask " + m);
+            else Check(v == (on && (!pl || hh) ? Run : Would), "door: own switch decides: mask " + m);
+        }
         Console.WriteLine((sFail == 0 ? "OK" : "FAIL") + " emergencylift: " + (sRun - sFail) + "/" + sRun);
         return sFail == 0 ? 0 : 1;
     }
