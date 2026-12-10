@@ -1,15 +1,20 @@
 using System;
 using System.Collections.Generic;
 using Sims3.Gameplay.Abstracts;
+using Sims3.Gameplay.Actors;
 using Sims3.Gameplay.CAS;
 using Sims3.Gameplay.Core;
+using Sims3.Gameplay.Situations;
 using Sims3.SimIFace;
 
 namespace Ts3Agent
 {
     // doors (read only; docs/546 §8): every door on the active household's lot (or {"lot":"<lot id>"}) with its lock type
     // (CommonDoor.tLock: Anybody, Pets, ...), position, level and the room on each side (World.GetRoomId 0.6 m in front and
-    // behind), lock owner (name, still a resident), owner-list size and gone ids, hidden sides, NPC door. Pet routes failed with DestinationPortalLocked on the Lionheart lot (phase-20261114-0117): which doors.
+    // behind), lock owner (name, still a resident), owner-list size and gone ids, hidden sides, NPC door.
+    // privacy_for: "<Sim>": per door, a live privacy situation (ToiletSituation, ...) on either side that this Sim may not
+    // ignore (PrivacySituation.OnPortalPathPlan's rule: !OtherSimCanIgnorePrivacy, not exited), and r["privacy_locked"] the
+    // count of such doors: a repro gate that the bathroom is really locked for that Sim's own walks. Pet routes failed with DestinationPortalLocked on the Lionheart lot (phase-20261114-0117): which doors.
     public static partial class Handlers
     {
         static void RegisterDoors() { Dispatcher.Register("doors", Doors); }
@@ -25,6 +30,8 @@ namespace Ts3Agent
             r["household"] = lot.Household == null ? "none" : lot.Household.Name;
             List<object> list = new List<object>();
             Dictionary<string, object> byLock = Util.Obj();
+            Sim pv = a.Has("privacy_for") ? Util.FindSim(a, "privacy_for") : null;
+            int pvLocked = 0;
             foreach (CommonDoor d in lot.GetObjects<CommonDoor>())
             {
                 if (d == null) continue;
@@ -54,15 +61,31 @@ namespace Ts3Agent
                     o["owner_list_gone"] = gone;
                 }
                 if (lot.IsRoomHidden(ra) || lot.IsRoomHidden(rb)) o["hidden"] = (lot.IsRoomHidden(ra) ? ra + " " : "") + (lot.IsRoomHidden(rb) ? rb.ToString() : "");
+                if (pv != null)
+                {
+                    string why = PrivacyLockFor(lot, pv, ra) ?? PrivacyLockFor(lot, pv, rb);
+                    if (why != null) { o["privacy_locked"] = why; pvLocked++; }
+                }
                 Door door = d as Door;
                 if (door != null && door.IsNPCDoor) o["npc_door"] = true;
                 list.Add(o);
                 string k = d.LockType.ToString();
                 byLock[k] = (byLock.ContainsKey(k) ? (int)byLock[k] : 0) + 1;
             }
+            if (pv != null) r["privacy_locked"] = pvLocked;
             r["by_lock"] = byLock;
             r["doors"] = list;
             return r;
+        }
+
+        // the first live privacy situation in room that sim may not ignore ("ToiletSituation of Ada Lockway, room 3"), else null
+        static string PrivacyLockFor(Lot lot, Sim sim, int room)
+        {
+            if (room == 0) return null;
+            foreach (PrivacySituation ps in lot.GetRoomPrivacySituations(room))
+                if (ps != null && !ps.SituationExited && !ps.SimIsInPrivacySituation(sim) && !ps.OtherSimCanIgnorePrivacy(sim))
+                    return ps.GetType().Name + (ps.SyncTarget is Sim ? " of " + ((Sim)ps.SyncTarget).FullName : "") + ", room " + room;
+            return null;
         }
     }
 }
