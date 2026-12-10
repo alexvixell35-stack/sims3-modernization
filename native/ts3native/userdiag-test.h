@@ -84,6 +84,28 @@ static void TestUserDiag() {
     assert(UdCfgPatterns(cfg, sizeof(cfg) - 1, l) == 2 && !strcmp(l.b, "Packages/*.package, Packages/*/*.package"));
     l.n = 0;
 
+    // Resource.cfg folders: priority order, depth per pattern, DirectoryFiles, nothing outside Mods
+    assert(UdGlob(L"*.package", L"A.PACKAGE") && !UdGlob(L"*.package", L"a.package.bak") && UdGlob(L"CC?*", L"CC1x") && !UdGlob(L"CC?*", L"CC"));
+    const char cfg2[] =
+        "Priority 500\r\nPackedFile Packages/*.package\r\nPackedFile Packages/*/*.package\r\nPackedFile Packages/*/*.package\r\n"
+        "DirectoryFiles Files/... autoupdate\r\nPriority 1000\r\nPackedFile \"Overrides/*.package\"\r\nPackedFile ../x/*.package\r\n"
+        "PackedFile C:/Users/alice/*.package\r\nPackedFile /abs/*.package\r\nDirectoryFiles Fi*/x\r\nPackedFile *.package\r\n";
+    static UdCfg uc;
+    UdCfgParse(cfg2, sizeof(cfg2) - 1, uc);
+    assert(uc.n == 4 && uc.refused == 4 && uc.dropped == 0);
+    assert(!wcscmp(uc.d[0].base, L"Packages") && uc.d[0].prio == 500 && uc.d[0].npat == 2 && uc.d[0].maxDir == 1 && !uc.d[0].loose);
+    assert(uc.d[0].pat[1].n == 2 && !wcscmp(uc.d[0].pat[1].seg[0], L"*") && !wcscmp(uc.d[0].pat[1].seg[1], L"*.package"));
+    assert(!wcscmp(uc.d[1].base, L"Files") && uc.d[1].loose && uc.d[1].all && uc.d[1].prio == 500);
+    assert(!wcscmp(uc.d[2].base, L"Overrides") && uc.d[2].prio == 1000 && uc.d[2].maxDir == 0);
+    assert(!uc.d[3].base[0] && uc.d[3].npat == 1);
+    const wchar_t* pn[2] = {L"Hair", L"a.package"};
+    assert(UdPatMatch(uc.d[0].pat[1], pn, 0, true) && !UdPatMatch(uc.d[0].pat[0], pn, 0, true));
+    assert(UdPatMatch(uc.d[0].pat[1], pn, 1, false) && !UdPatMatch(uc.d[0].pat[0], pn, 1, false));
+    UdListBegin(l, "diag: cfg:");
+    const char cfg3[] = "PackedFile C:/Users/alice/Mods/*.package\n";
+    assert(UdCfgPatterns(cfg3, sizeof(cfg3) - 1, l) == 1 && !strstr(l.b, "alice"));
+    l.n = 0;
+
     // ts3fixes text channel: begin, 4 bytes per message, non-printables replaced, end logs; off answers 0
     const bool wasOn = g_udOn;
     g_udOn = false;

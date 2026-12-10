@@ -55,7 +55,7 @@ export function parseLog(text: string): Session[] {
     else if ((m = l.match(/^diag: large address aware: (.*)$/))) s.laa = m[1];
     else if ((m = l.match(/^diag: Bin add-ons: (.*)$/))) s.addons = m[1].split(/, (?=\S+\.(?:asi|dll|orig)\b)/);
     else if ((m = l.match(/^diag: script mods \(S3SA packages\): (.*)$/))) s.scriptMods.push(...m[1].split(/(?<=\.package), /i).filter(x => /\.package$/i.test(x)));  // names may hold ", "
-    else if ((m = l.match(/^diag: Mods\\Packages (.*?); scan/))) s.packages = m[1];
+    else if ((m = l.match(/^diag: Mods(?:\\Packages| via Resource\.cfg) (.*?); scan/))) s.packages = m[1];
     else if ((m = l.match(/^diag: ini \(enabled sections, all keys\): (.*)$/))) s.ini.push(...m[1].split(/, (?=\[[^\]]*\](?:,|$)|[A-Za-z0-9_.]+=)/));
     else if ((m = l.match(/^crash log: first \d+ first-chance exceptions.*?\(module 0x([0-9A-F]+)-0x([0-9A-F]+)\)/))) s.selfRange = [parseInt(m[1], 16), parseInt(m[2], 16)];
     else if ((m = l.match(/^crash report: the previous session \(([^)]*)\) ended without a clean exit/))) { s.prevCrash = true; s.events.push(`previous session (${m[1]}) ended without a clean exit`); }
@@ -264,6 +264,7 @@ function selfCheck() {
   t(s.native === '0.36.148' && s.fixes === '0.2.4' && s.uiTasks && s.fixesBuild === '0123abcd', 'versions + ui tasks');
   t(ok.builds[0] === 'ts3native 0.36.148: ts3native.asi.x (v9.9 release asi)', 'builds.json');
   t(s.scriptMods.length === 3 && s.scriptMods[1] === 'Some Mod, With Comma.package', 'script mod names with a comma');
+  t(parseLog('diag: Mods via Resource.cfg 5 .package files, 1 MB, 0 with scripts (S3SA), 5 other (CC, tuning), 0 folders deeper than its patterns not read; scan 2 ms')[0]?.packages?.startsWith('5 .package files') === true, 'Resource.cfg mods label');
   t(ok.overlaps[0] === 'NRaas_ErrorTrap: overlaps OverwatchNotice (x) ...', 'compat-matrix overlap');
   t(s.events.some(e => e === '+2 min world load #1: Example.world, lots 10 (residential 5, with a household 3), households 4 with 9 Sims (active household 2), Sims in the world 7; largest free 1497 MB'), 'world load event');
   t(s.events.includes('+20 min save #1 (normal save): result 0 (ok), 9.0 s') && s.events.includes('+31 min save #2 (travel save): result 13 (FAILED), 70.0 s'), 'save events');
