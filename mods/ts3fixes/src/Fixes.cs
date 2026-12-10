@@ -1887,6 +1887,7 @@ namespace Ts3Fixes
         // near walks / normal place / clip walks in the tile's room / clip walks any room / clip walks seen / snaps / snaps faded / gave up /
         // put out after the fallback / errors / walks stopped short / put out from the doorway side / advances into the room /
         // rooms cleared / ReactToFire plans repaired / would (off) / kept.
+        // [8980-8981] fireclip (FireClip.cs, docs/629): case tests whose exit reason came only from the fire's ReactToFire push / of them released (on); 8982-8999 spare.
         // [8020-8039] reachmore (ReachAssist.cs, docs/624; reserved 2026-12-06): cheer cases / scare cases / ring cases with a Sim
         // as blocker (the game's answer); 8023-8039 spare.
         // [8000-8019] reachuse2 (ReachUse2.cs, docs/626; slots taken past every branch's kCounterSlots, 2026-12-06): cases (failed
@@ -1903,7 +1904,7 @@ namespace Ts3Fixes
         //   on under snow (on) / would (off) / outdoor ones left off (EA's skip) / errors.
         // [8200-8204] basementgreet(hh) (BasementSweep.cs, docs/748; 8205-8209 spare): basement visitors greeted (on) / would (off) /
         //   swimmers left to EA / errors / household Sims greeted (of 8200).
-        const int kCounterSlots = 8210;  // 8200-8209 basementgreet (docs/748, post/basementmore-1207); was 8100: 8090-8099 basement sweep (docs/728, post/basementsweep-1206); was 7000: covers the maintainer block 6000-6999 (docs/registry.md, 2026-12-05), was 5320; 5220-5227 rhimportcache (#819, docs/692); 5310-5319 dnpsubjzero (#832, docs/695); 5124-5127, 5140-5141 owresethidden (#806, below 5260), 5128-5139 rhexitshare (#805); 5260: followveh 5250-5259 (post/followveh-1202); 4960 from #752 (nextplan 4940-4959); 5110: doorseat 4980-4999, sinkfree 5000-5019 and 5080-5089, seatclash 5020-5039, fridgeshare 5040-5059, mopclaim 5060-5079, familybath 5090-5099, cleandefer 5100-5109 (other branches)
+        const int kCounterSlots = 9000;  // 8980-8999 (fireclip react-only 8980-8981, docs/629, 2026-12-10); was 8210: 8200-8209 basementgreet (docs/748, post/basementmore-1207); was 8100: 8090-8099 basement sweep (docs/728, post/basementsweep-1206); was 7000: covers the maintainer block 6000-6999 (docs/registry.md, 2026-12-05), was 5320; 5220-5227 rhimportcache (#819, docs/692); 5310-5319 dnpsubjzero (#832, docs/695); 5124-5127, 5140-5141 owresethidden (#806, below 5260), 5128-5139 rhexitshare (#805); 5260: followveh 5250-5259 (post/followveh-1202); 4960 from #752 (nextplan 4940-4959); 5110: doorseat 4980-4999, sinkfree 5000-5019 and 5080-5089, seatclash 5020-5039, fridgeshare 5040-5059, mopclaim 5060-5079, familybath 5090-5099, cleandefer 5100-5109 (other branches)
         // [5090-5099] familybath (FamilyBath.cs, docs/686 §44; reserved 2026-11-27): household members let in / would / joined Sim accepted /
         // modest / not family / door locked by the player / let in on screen / errors / lines / planner asks answered open.
         // [4590-4595] readwalk (ReadWalk.cs, docs/686 §22): walks to the sit slot instead of the 3-5 m walk / while the child gets in / would, off /

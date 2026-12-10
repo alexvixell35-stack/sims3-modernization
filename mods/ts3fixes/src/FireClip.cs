@@ -43,13 +43,18 @@ namespace Ts3Fixes
     // The chosen plan is handed to EA's RemoveFire through reachuse's plan hook (RuFireHook): EA walks it and plays its own
     // put-out (Enter, Low / Extinguish, timed loop of Fire.TimeToExtinguish, ExtinguishFire, the put-out event).
     // ReactToFire's own plan to the fire has the same room filter: FcrPlanHook (below) repairs it without clipping.
+    // Exit reasons: the fire's own ReactToFire push (FireSource.FireReaction, a hidden Fire-level reaction queued on every
+    // Sim in range) can outrank the put-out and leave HigherPriorityNext on the Sim; that alone does not end the case
+    // (FireClipCore.FireReactOnly): on, those ReactToFire entries leave the queue as EA's FireExit removes them and the
+    // put-out goes on. A player's cancel, a script cancel or any other outranking interaction keeps the game's end.
     // Scope: fireclip = Sims the player does not control (fire department, NPC helpers), firecliphh = household and
-    // selected Sims; each stands alone. Off: counted as "would". Counters 7960-7979 (FireClipCheck).
+    // selected Sims, gated by fireclip. Off: counted as "would". Counters 7960-7979, 8980-8981 (FireClipCheck).
     public static partial class Fixes
     {
         const int kFcpCases = 7960, kFcpWould = 7961, kFcpExempt = 7962, kFcpNear = 7963, kFcpPlace = 7964, kFcpClipRoom = 7965, kFcpClipAny = 7966,
             kFcpClipSeen = 7967, kFcpSnap = 7968, kFcpSnapFaded = 7969, kFcpGaveUp = 7970, kFcpPutOut = 7971, kFcpErrors = 7972, kFcpStalled = 7973,
-            kFcpDoorway = 7974, kFcpAdvance = 7975, kFcpRoomsCleared = 7976, kFcrRepaired = 7977, kFcrWould = 7978, kFcrKept = 7979;
+            kFcpDoorway = 7974, kFcpAdvance = 7975, kFcpRoomsCleared = 7976, kFcrRepaired = 7977, kFcrWould = 7978, kFcrKept = 7979,
+            kFcpReactOnly = 8980, kFcpReactReleased = 8981;  // exit reason only from the fire's ReactToFire push: seen at a case test / released (on)
         const float kFcpNearMax = 10f;    // the first, normal walk: nearest reachable place this close to the tile
         const float kFcpSnapMaxM = 1.5f;  // the last-resort snap moves the Sim at most this far
         const float kFcpSlack = 0.25f;    // a place this much past EA's reach still counts
@@ -74,7 +79,7 @@ namespace Ts3Fixes
         static void ApplyFireClip()
         {
             // called from ApplyTuned: the package tuning is set there
-            if (sFcpHooked || (!Instantiator.kFireClip && !Instantiator.kFireClipHh)) return;  // default off: no hook
+            if (sFcpHooked || !Instantiator.kFireClip) return;  // default off: no hook (firecliphh is gated by fireclip)
             sFcpHooked = true;
             if (sFcpCur == null) { AppliedLog().Add("fireclip: ExtinguishBase.mCurrentExtinguishable not found, not patched"); return; }
             World.OnWorldQuitEventHandler += delegate { sFcpPlans.Clear(); sFcpArmed.Clear(); sFcpUsed.Clear(); sFcpCool.Clear(); sFcpRoomPutOut.Clear(); };
@@ -186,6 +191,54 @@ namespace Ts3Fixes
             sFcpRoomPutOut.Remove(room);
         }
 
+        // FireClipCore.FireReactOnly on the Sim's queue: the head is the put-out (ExtinguishBase), the only exit reason is
+        // HigherPriorityNext, and every queued interaction that outranks the put-out is a ReactToFire for a fire on `lot`.
+        static bool FcpFireReactOnly(Sim actor, Lot lot)
+        {
+            Sims3.Gameplay.ActorSystems.InteractionQueue q = actor.InteractionQueue;
+            InteractionInstance head = q != null ? q.GetHeadInteraction() : null;
+            if (!(head is ExtinguishBase)) return false;
+            InteractionPriority p = head.GetPriority();
+            int outranking = 0, react = 0;
+            foreach (InteractionInstance e in q.InteractionList)
+            {
+                if (e == null || e == head || e.GetPriority().CompareTo(p) <= 0) continue;
+                outranking++;
+                IGameObject t = e.Target;
+                if (e is FireSource.ReactToFire && t != null && t.LotCurrent == lot) react++;
+            }
+            bool cancelledOtherwise = head.Cancelled && head.CancelledReason != ExitReason.HigherPriorityNext;
+            return FireClipCore.FireReactOnly(actor.OnlyHasExitReason(ExitReason.HigherPriorityNext), cancelledOtherwise, outranking, react);
+        }
+
+        // On (the Sim's case went): those ReactToFire entries leave the queue (as EA's FireExit removes them) and the
+        // put-out keeps running. False (keep the game's end) when the queue changed in between.
+        static bool FcpFireReactRelease(Sim actor, Lot lot)
+        {
+            if (!FcpFireReactOnly(actor, lot)) return false;
+            Sims3.Gameplay.ActorSystems.InteractionQueue q = actor.InteractionQueue;
+            InteractionInstance head = q.GetHeadInteraction();
+            InteractionPriority p = head.GetPriority();
+            List<InteractionInstance> drop = new List<InteractionInstance>();
+            foreach (InteractionInstance e in q.InteractionList)
+                if (e != null && e != head && e.GetPriority().CompareTo(p) > 0) drop.Add(e);
+            foreach (InteractionInstance e in drop) q.RemoveInteractionByRef(e);
+            head.Cancelled = false;
+            head.CancelledReason = ExitReason.None;
+            actor.RemoveExitReason(ExitReason.HigherPriorityNext);
+            PatchCounters()[kFcpReactReleased]++;
+            return true;
+        }
+
+        // The reach steps' stop test: the Sim is gone or has an exit reason, except one only from the fire's reaction
+        // push on this lot, which is released (the case already went: the switch is on for this Sim).
+        static bool FcpMustStop(Sim actor, Lot lot)
+        {
+            if (actor.HasBeenDestroyed) return true;
+            if (!actor.HasExitReason()) return false;
+            return !FcpFireReactRelease(actor, lot);
+        }
+
         static bool FcpBurningSimWaiting(Lot lot)
         {
             List<Sim> s = lot.GetObjects<Sim>(FirefighterSituation.IsSimOnFireAndNotBeingHelped);
@@ -201,13 +254,16 @@ namespace Ts3Fixes
             Fire cur = sFcpCur.GetValue(ii) as Fire;
             float max = FcpMax(), min = FcpMin();
             bool stalled = plans[0] > 0 && cur != null && !cur.HasBeenDestroyed && BuFlat(actor.Position, cur.Position) > max + kFcpSlack;
-            if (!FireClipCore.IsCase(false, plans[0], plans[1], actor.HasExitReason(), FcpBurningSimWaiting(lot), stalled)) return null;
+            bool reactOnly = actor.HasExitReason() && FcpFireReactOnly(actor, lot);
+            if (!FireClipCore.IsCase(false, plans[0], plans[1], actor.HasExitReason() && !reactOnly, FcpBurningSimWaiting(lot), stalled)) return null;
             int[] c = PatchCounters();
             c[kFcpCases]++;
             if (stalled) c[kFcpStalled]++;
+            if (reactOnly) c[kFcpReactOnly]++;
             int d = FireClipCore.Decide(true, IsPlayerSim(actor), ShortcutOn("fireclip"), ShortcutOn("firecliphh"));
             if (d == FireClipCore.kWould) { c[kFcpWould]++; return null; }
             if (d != FireClipCore.kGo) { c[kFcpExempt]++; return null; }
+            if (reactOnly && !FcpFireReactRelease(actor, lot)) return null;
             int used;
             sFcpUsed.TryGetValue(ii.Id, out used);
             if (!FireClipCore.UnderCap(used)) { c[kFcpExempt]++; return null; }
@@ -340,7 +396,10 @@ namespace Ts3Fixes
                     && !FireClipCore.IsCase(false, 0, 0, false, false, false)    // control: no plan was asked
                     && !FireClipCore.IsCase(false, 0, 3, true, false, false)     // control: exit reason
                     && !FireClipCore.IsCase(false, 0, 3, false, true, false)     // control: a burning Sim waits
-                    && FireClipCore.Decide(true, true, false, true) == FireClipCore.kGo && FireClipCore.Decide(true, true, true, false) == FireClipCore.kExempt
+                    && FireClipCore.FireReactOnly(true, false, 1, 1) && !FireClipCore.FireReactOnly(true, false, 2, 1)  // control: another outranking order
+                    && !FireClipCore.FireReactOnly(false, false, 1, 1)           // control: a cancel besides
+                    && FireClipCore.Decide(true, true, true, true) == FireClipCore.kGo && FireClipCore.Decide(true, true, true, false) == FireClipCore.kExempt
+                    && FireClipCore.Decide(true, true, false, true) == FireClipCore.kWould  // control: firecliphh gated by fireclip
                     && FireClipCore.SnapPoint(3.5f, 0f, 0f, 0f, 2.25f, 1.5f, out px, out pz, out moved) && Math.Abs(px - 2.25f) < 0.01f
                     && !FireClipCore.SnapPoint(5f, 0f, 0f, 0f, 2.25f, 1.5f, out px, out pz, out moved);  // control: too far
                 return "FireClipCheck run: rules " + (ok ? "ok" : "WRONG") + ", handles " + (sFcpCur != null && sFcpMaxF != null && sFcpMinF != null ? "ok" : "MISSING")
@@ -350,7 +409,7 @@ namespace Ts3Fixes
                 + ", near walks " + c[kFcpNear] + ", normal place " + c[kFcpPlace] + ", clip walks " + (c[kFcpClipRoom] + c[kFcpClipAny]) + " (room " + c[kFcpClipRoom]
                 + ", any " + c[kFcpClipAny] + ", seen " + c[kFcpClipSeen] + "), snaps " + c[kFcpSnap] + " (faded " + c[kFcpSnapFaded] + "), gave up " + c[kFcpGaveUp]
                 + ", put out after " + c[kFcpPutOut] + " (from the doorway side " + c[kFcpDoorway] + "), advances into the room " + c[kFcpAdvance]
-                + ", rooms cleared " + c[kFcpRoomsCleared] + (sFcpRooms.Length > 0 ? " (" + sFcpRooms + ")" : "") + "; react plans repaired " + c[kFcrRepaired] + ", would " + c[kFcrWould] + ", kept " + c[kFcrKept] + ", errors " + c[kFcpErrors] + "; last: " + sFcpLast + (sFcpLastError.Length > 0 ? "; " + sFcpLastError : "");
+                + ", rooms cleared " + c[kFcpRoomsCleared] + ", react-only exit " + c[kFcpReactOnly] + " (released " + c[kFcpReactReleased] + ")" + (sFcpRooms.Length > 0 ? " (" + sFcpRooms + ")" : "") + "; react plans repaired " + c[kFcrRepaired] + ", would " + c[kFcrWould] + ", kept " + c[kFcrKept] + ", errors " + c[kFcpErrors] + "; last: " + sFcpLast + (sFcpLastError.Length > 0 ? "; " + sFcpLastError : "");
         }
     }
 }

@@ -48,16 +48,16 @@ namespace Ts3Fixes
             return !p.RoomLocked || World.GetRoomId(at) == p.Fire.RoomId;
         }
 
-        // The grace, counted from FailedAtMs: false when the Sim is gone or has an exit reason.
-        static bool FrGrace(Sim actor, int t0)
+        // The grace, counted from FailedAtMs: false when the Sim is gone or has an exit reason (FcpMustStop).
+        static bool FrGrace(Sim actor, Lot lot, int t0)
         {
             int grace = HhGraceMs();
             for (int i = 0; i < 2000 && FireClipCore.GraceLeftMs(System.Environment.TickCount - t0, grace) > 0; i++)
             {
                 Simulator.Sleep(10);
-                if (actor.HasBeenDestroyed || actor.HasExitReason()) return false;
+                if (FcpMustStop(actor, lot)) return false;
             }
-            return !actor.HasBeenDestroyed && !actor.HasExitReason();
+            return !FcpMustStop(actor, lot);
         }
 
         // The steps: a normal walk as close as the game routes, the grace, then ReachAssist (kTaskFire) on the game's own
@@ -78,9 +78,9 @@ namespace Ts3Fixes
                     p.Walked = true;
                     actor.DoRoute(near);
                 }
-                if (actor.HasBeenDestroyed || actor.HasExitReason()) return null;
+                if (FcpMustStop(actor, p.Lot)) return null;
             }
-            if (!FrGrace(actor, p.FailedAtMs)) return null;
+            if (!FrGrace(actor, p.Lot, p.FailedAtMs)) return null;
             if (p.Fire.HasBeenDestroyed || !p.Fire.CanExtinguish())
             {
                 bool locked;
@@ -124,7 +124,7 @@ namespace Ts3Fixes
                 failed.PlanResult = pr;
             }
             ReachPolicy pol = ReachAssistCore.Policy(ReachAssistCore.kTaskFire);
-            // fireclip decided the scope already (FcpFallback: fireclip for NPCs, firecliphh for household Sims, each alone)
+            // fireclip decided the scope already (FcpFallback: fireclip for NPCs, firecliphh gated by fireclip for household Sims)
             pol.Switch = pol.HhSwitch = IsPlayerSim(actor) ? "firecliphh" : "fireclip";
             pol.Reach = p.Max + p.Slack; pol.MinDist = p.Min;
             pol.Grace = false;      // FrGrace waited, counted from the failed plan

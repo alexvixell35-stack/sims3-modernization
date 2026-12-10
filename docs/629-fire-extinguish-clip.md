@@ -47,7 +47,7 @@ One hook on `ExtinguishBase.RemoveFire` (EA's body runs first and unchanged). re
 `Fire.PlanRouteToExtinguish` (`RuFireHook`, always installed) counts each plan's answer for the running RemoveFire and
 hands over the plan this fix chose, once. When EA's RemoveFire returned false and no plan to any tile succeeded (or one
 did and the walk stopped farther than reach), with no exit reason on the Sim and no burning Sim waiting for help
-(`FireClipCore.IsCase`):
+(`FireClipCore.IsCase`; an exit reason only from the fire's own reaction push does not count, see below):
 
 0. **The tile, from the door inward** (`FcpPickTile`). [verified] EA picks tiles by straight-line distance
    (`GlobalFunctions.GetClosestObject`, `GetDistanceToObject`) and tries each with its in-room plan, so the order is not
@@ -88,8 +88,23 @@ Then EA's own RemoveFire runs once more with that tile and plan: EA walks it and
 run goes through EA's planning again (from inside the room most of them now route). Nothing is tuned. At most 20
 fallbacks per put-out interaction.
 
+**The fire's reaction push is not an exit reason** (2026-12-10, built from code, not yet run in game). s2805: Ben's
+ordered put-out failed every plan but the case test refused it, because `FireSource.FireReaction` queues a hidden
+`ReactToFire` (InteractionPriorityLevel.Fire) on every Sim in range and that left `HigherPriorityNext` on his put-out.
+[verified, decompiled] `ShouldReactToFire` skips a Sim only when a ReactToFire (or a window put-out) is already queued,
+not when it is putting the fire out; `FireExit` removes the queued ReactToFire with `CancelInteractionByType`. EA's intent
+for a Sim ordered (or pushed by ReactToFire) to put the fire out is the put-out; the reaction exists to start one.
+`FireClipCore.FireReactOnly`: the only exit reason is `HigherPriorityNext`, the put-out was cancelled for nothing else,
+and every queued interaction that outranks it is a ReactToFire for a fire on the put-out's lot. Then the case goes on;
+on (the Sim's switch), those ReactToFire entries leave the queue as `FireExit` removes them, the put-out's cancel mark
+and `HigherPriorityNext` are cleared, and the reach steps run (their stop test, `FcpMustStop`, does the same when a new
+push lands during the walk or the grace). A player's cancel (`UserCanceled`), a script cancel, a burning Sim, or any
+other outranking interaction keeps the game's end. Off: only counted. Counters [8980] react-only exits seen at a case
+test, [8981] released (on).
+
 Scope: `fireclip` = Sims the player does not control (the fire department, NPC helpers), `firecliphh` = household and
-selected Sims; each stands alone. Off: counted as "would" (the hook is in only when one of the two is True in the package).
+selected Sims, gated by `fireclip` (household Sims go only with both on). Off: counted as "would" (the hook is in only
+when `fireclip` is True in the package).
 Counters: [7960] cases, [7961] would, [7962] exempt (other scope, cap, cooling, no tile), [7963] near walks,
 [7964] normal place, [7965] clip walks in the room, [7966] clip walks any room, [7967] clip walks seen on screen,
 [7968] snaps, [7969] snaps faded, [7970] gave up, [7971] put out after the fallback, [7972] errors, [7973] walks stopped
@@ -153,4 +168,6 @@ one (in reach, on its level, not burning, no wall to it; nearest the Sim first, 
 refused, for the normal and the clip steps. `clear` puts the lot's fires out between firings. Repro `fire-clip` (repros.json) and
 spool jobs s2700 to s2703-fireclip-force (ABBA off/on/on/off, ~13 min,
 package built `--on kFireClip,kFireClipHh`). To read: off `cases` > 0 with `would` = cases; on `clip walks` or `normal
-place` > 0, `put out after` > 0, errors 0, snaps rare and counted.
+place` > 0, `put out after` > 0, errors 0, snaps rare and counted. `fireclip-extinguish` household arms (fireclip on,
+firecliphh off then on, Ben ordered, no fire department): off `react-only exit` > 0 with exempt rising; on `released` > 0
+and `put out after` rising.

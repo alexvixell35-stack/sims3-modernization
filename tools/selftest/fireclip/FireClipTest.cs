@@ -21,7 +21,16 @@ static class FireClipTest
         Check(FireClipCore.Decide(true, false, true, false) == FireClipCore.kGo, "NPC, fireclip on: go");
         Check(FireClipCore.Decide(true, false, false, true) == FireClipCore.kWould, "NPC, only firecliphh on: would");
         Check(FireClipCore.Decide(true, true, true, false) == FireClipCore.kExempt, "household, only fireclip on: exempt");
-        Check(FireClipCore.Decide(true, true, false, true) == FireClipCore.kGo, "household, firecliphh on: go");
+        Check(FireClipCore.Decide(true, true, true, true) == FireClipCore.kGo, "household, both on: go");
+        Check(FireClipCore.Decide(true, true, false, true) == FireClipCore.kWould, "control: household, firecliphh without fireclip: would (gated)");
+        // FireReactOnly(onlyHigherPriorityNext, cancelledOtherwise, outranking, outrankingFireReact)
+        Check(FireClipCore.FireReactOnly(true, false, 1, 1), "only the fire's ReactToFire outranks the put-out: not an exit");
+        Check(FireClipCore.FireReactOnly(true, false, 2, 2), "two ReactToFire pushes of the same lot's fire: not an exit");
+        Check(!FireClipCore.FireReactOnly(true, false, 2, 1), "control: another outranking interaction (a real order) besides");
+        Check(!FireClipCore.FireReactOnly(false, false, 1, 1), "control: a cancel or other exit reason besides HigherPriorityNext");
+        Check(!FireClipCore.FireReactOnly(true, true, 1, 1), "control: the put-out was cancelled for another reason");
+        Check(!FireClipCore.FireReactOnly(true, false, 0, 0), "control: nothing outranks (the exit reason is from elsewhere)");
+        Check(!FireClipCore.FireReactOnly(true, false, 1, 0), "control: a ReactToFire of another lot's fire");
         Check(FireClipCore.Decide(true, true, false, false) == FireClipCore.kWould, "both off: would");
         Check(FireClipCore.Decide(false, false, true, true) == FireClipCore.kNone, "not a case: none");
         // cap
