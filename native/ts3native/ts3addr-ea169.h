@@ -314,6 +314,8 @@ constexpr unsigned long ts3addr_pairs[][2] = {
     {0x00656277, 0x00657517},
     {0x00657650, 0x00658860},
     {0x006583E0, 0x006594A0},
+    {0x00659390, 0x00000000},  // plandeadline.cpp (docs/657 §3): unresolved, ClosestWpsSyncCut SKIPs its call site on other builds
+    {0x00659B39, 0x00000000},  // plandeadline.cpp (docs/657 §3): unresolved, ClosestWpsSyncCut SKIPs its call site on other builds
     {0x0065BB90, 0x0065CC50},
     {0x0065BC20, 0x00000000},
     {0x0065DF90, 0x00000000},
@@ -1822,4 +1824,4 @@ constexpr unsigned long ts3addr_pairs[][2] = {
 // unresolved: 0x01183538 no-ea-1.69-address native/ts3native/watergrid.cpp (Steam-only [WaterGrid] Par, docs/100 §14)
 // unresolved: 0x0118353C no-ea-1.69-address native/ts3native/watergrid.cpp (Steam-only [WaterGrid] Par, docs/100 §14)
 // unresolved: 0x011835D4 no-ea-1.69-address native/ts3native/fglprof.cpp (docs/670, docs/671)
-constexpr int ts3addr_count = 1710;
+constexpr int ts3addr_count = 1712;

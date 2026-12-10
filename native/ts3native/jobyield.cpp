@@ -83,3 +83,17 @@ static u8 JyBusy(DWORD handle, DWORD op) {
     InterlockedIncrement(&k.jyBusy);
     return 1;
 }
+
+// docs/657 §2 ROUTEBUSY (GetOption2 0x8500000000000003, ts3fixes safespotdefer): 1 = the route worker holds the routing lock
+// world+0x918 right now, so a sim-thread search that takes that lock (FindGoodLocation -> LotRouting_FootprintsNearPoint)
+// would wait for the worker. Read only: no park, no records, no counters, independent of [RouteAsync] JobYield. Answered on
+// the owner thread at the task's root state only (CanYield, as JOBBUSY); anywhere else 0, since that caller cannot sleep.
+// When busy, one pending managed call of the job is served, as JOBBUSY does, so the job keeps moving while the task sleeps.
+// The game and an older ts3native answer false (op 3 means nothing there), so ts3fixes then searches at once, as before.
+static u8 RouteLockBusy() {
+    if (GetCurrentThreadId() != g_async.owner || g_inInvoke || !CanYield()) return 0;
+    void* const lock = g_rgLock;
+    if (!lock || !RgIsWorker(LockOwnerTid(lock))) return 0;
+    if (WaitForSingleObject(g_invReady, 0) == WAIT_OBJECT_0) ServeInvoke(HC_READY);  // keep the running job moving
+    return 1;
+}

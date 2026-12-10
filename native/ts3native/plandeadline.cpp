@@ -51,6 +51,7 @@ static volatile DWORD g_pdTid;     // the sim's id while its session has a deadl
 static int g_fmIni;                // [RouteAsync] FailMemo as read
 static int g_fbjdIni;              // [RouteAsync] FbJobDeadline as read (docs/178 T1)
 static int g_cwIni;                // [RouteAsync] ClosestWpsCut as read (0 off, 1 cut, 2 count only)
+static int g_cwsIni;               // [RouteAsync] ClosestWpsSyncCut as read (docs/657 §3: 0 off, 1 on)
 struct PdSess {
     bool open;
     int entry;                     // 0 IC, 1 Route_PlanLocked
@@ -614,6 +615,7 @@ static void ReadPlanDeadline(const wchar_t* ini) {
     g_fmIni = Clamp(GetPrivateProfileIntW(L"RouteAsync", L"FailMemo", 0, ini), 0, 2);
     g_fbjdIni = Clamp(GetPrivateProfileIntW(L"RouteAsync", L"FbJobDeadline", 0, ini), 0, 1);  // docs/178 T1
     g_cwIni = Clamp(GetPrivateProfileIntW(L"RouteAsync", L"ClosestWpsCut", 0, ini), 0, 2);    // CowFindSkip below
+    g_cwsIni = GetPrivateProfileIntW(L"RouteAsync", L"ClosestWpsSyncCut", 0, ini) ? 1 : 0;   // CwSkip below (docs/657 §3)
     k.owReady = GetPrivateProfileIntW(L"RouteAsync", L"OwnJobWait", 0, ini) ? 1 : 0;          // docs/178 T4 (observe only)
     k.jyMode = GetPrivateProfileIntW(L"RouteAsync", L"JobYield", 0, ini) ? 1 : 0;             // docs/183 (runtime switch)
     g_jyFollowed = GetPrivateProfileIntW(L"RouteAsync", L"JobYieldFollowed", 0, ini) ? 1 : 0; // docs/183 §7: 1 = a followed route's plan steps aside too
@@ -970,7 +972,7 @@ static __declspec(naked) void PdWaterStub() {
 // 8.4 s in this call from PlanHierarchical 0x65FC97 after its cut at 250 ms. 1 = cut (ts3native_closestwps.cuts), 2 = count
 // only (would); the detour is installed for CutOnWait=1 or ClosestWpsCut 1 / 2.
 static void* g_cowFindOrig;
-static int __cdecl CowFindSkip() {
+static int CowPast(bool count) {
     Ts3nCounters& k = ts3native_counters;
     const bool cow = CowAsked();  // CutOnWait: a job a sim wait asked to end (unseen or seen NPC)
     if (!t_fbDeadline || (t_kdJobScope != 2 && !cow) || (k.fbjdMode != 1 && !t_scProbe && !t_kdKind && !t_ufJob)) return 0;
@@ -978,20 +980,35 @@ static int __cdecl CowFindSkip() {
     PdCowApply(&t_fbDeadline);
     if (now < t_fbDeadline || KdCamHold(now, &t_fbDeadline)) return 0;
     ClosestWpsCounters& cw = ts3native_closestwps;
-    if (cw.mode != 1 && !cow) { InterlockedIncrement(&cw.would); return 0; }
+    if (cw.mode != 1 && !cow) {
+        if (count) InterlockedIncrement(&cw.would);
+        return 0;
+    }
     if (t_jobT0 && !t_jobCapAt) t_jobCapAt = now;
-    if (!cow) InterlockedIncrement(&cw.cuts);
+    if (!cow && count) InterlockedIncrement(&cw.cuts);
     return 1;
 }
+static int __cdecl CowFindSkip() { return CowPast(true); }
+static int __cdecl CwSkip(int site);  // below (docs/657 §3): the sim-thread slot of the same exit
 static __declspec(naked) void CowFindStub() {
     __asm {
         push eax
         mov eax, dword ptr fs:[0x24]
         cmp eax, g_pdWkTid
+        je wk
+        cmp eax, g_pdTid                 // docs/657 §3: a sim-thread session with a deadline (CwSkip answers 0 with the switch off)
         jne off
         pushad
         pushfd
+        push 0
+        call CwSkip
+        add esp, 4
+        jmp ask
+    wk:
+        pushad
+        pushfd
         call CowFindSkip
+    ask:
         test eax, eax
         jnz skip
         popfd
@@ -1016,6 +1033,79 @@ static void CowFindInstall() {
         g_cowFindOrig ? "OK  " : "FAIL", ts3native_counters.cowMode, ts3native_closestwps.mode, g_cwIni);
 }
 
+// [RouteAsync] ClosestWpsSyncCut (docs/657 §3, default 0): the deadline of a sim-thread sync plan (PdSess, PlanDeadlineMs or
+// the KindDeadlines / UnseenFallback session) now also covers the closest-waypoint search, which has no exit of its own. The
+// 12-09 Isla Paradiso runs had sync Replans 151 ms past a 300 ms deadline with nothing cut (world A* capped 0, cell 0, water 0)
+// and the sim thread in ClosestWaypoints_Find -> 0x6595B0 -> 0x659390 -> Routing_SegmentClearOfRings -> PhysicsRayVertical ->
+// World_GetHeightAt -> terrain rays. Two check points, both past the session's deadline only:
+//   site 0, ClosestWaypoints_Find 0x65BB90 entry (the CowFind detour, sim-thread slot): AL = 0, the exit verified above for its
+//     8 callers; one per candidate of PathPlanner_PlanHierarchical.
+//   site 1, the routability test call 0x659B39 in 0x6595B0's per-waypoint loop (call site, target 0x659390: thiscall, 7 stack
+//     args, ret 0x1C, a wrapper that returns Routing_SegmentClearOfRings' AL) [verified disassembly, Steam 1.67]: AL = 0, "not
+//     clear". The loop then takes its own not-clear path (0x659B40 je 0x659B91: next waypoint, nothing written; the output
+//     vector gets only waypoints that passed), and 0x6595B0 returns AL = (vector not empty) as EA's. So the remaining
+//     waypoints of the running search cost no rays. Waypoints that passed before the deadline stay: a shorter list, never a
+//     made-up one. The other two callers of 0x659390 (0xC88D6D, 0xC892E2) are not patched.
+// The worker thread takes site 1 too, with CowFindSkip's rule (ClosestWpsCut mode 1: an unseen-scope job past its deadline,
+// or a job a sim wait asked to end), so a cut foreign job stops its rays as well. Not on a ceiling session (s.ceil: seen,
+// household or unknown-scope plans under KdSeenCeilMs keep EA's search) and never without a deadline already passed.
+// Counters (ts3native_closestwps, appended): syncCuts (site 0, sim), wpCuts (site 1, sim), wpCutsWk (site 1, worker).
+static void* g_cwWpTarget;  // 0x659390, the original target of the patched call
+static int __cdecl CwSkip(int site) {
+    if (!g_cwsIni) return 0;
+    ClosestWpsCounters& cw = ts3native_closestwps;
+    const DWORD me = GetCurrentThreadId();
+    if (me == g_pdWkTid) {
+        if (site != 1 || !CowPast(false)) return 0;  // CowFindSkip's rule, counted here (per waypoint, not per search)
+        InterlockedIncrement(&cw.wpCutsWk);
+        return 1;
+    }
+    PdSess& s = t_pd;
+    if (!s.open || me != g_pdTid || s.ceil || (ts3native_counters.pdMode != 1 && !t_ufSess)) return 0;
+    const LONGLONG now = PdNow();
+    if (now < s.dl || KdCamHold(now, &s.dl)) return 0;
+    InterlockedIncrement(site ? &cw.wpCuts : &cw.syncCuts);
+    return 1;
+}
+static __declspec(naked) void CwWpStub() {
+    __asm {
+        push eax
+        mov eax, dword ptr fs:[0x24]
+        cmp eax, g_pdTid
+        je on
+        cmp eax, g_pdWkTid
+        jne off
+    on:
+        pushad
+        pushfd
+        push 1
+        call CwSkip
+        add esp, 4
+        test eax, eax
+        jnz skip
+        popfd
+        popad
+    off:
+        pop eax
+        jmp dword ptr [g_cwWpTarget]
+    skip:
+        popfd
+        popad
+        pop eax
+        xor al, al                       // as 0x659390 when Routing_SegmentClearOfRings says not clear: AL = 0, thiscall ret 0x1C
+        ret 0x1C
+    }
+}
+static void CwWpInstall() {
+    static const CallSite kSite[] = {{TS3A(0x00659B39), TS3A(0x00659390), (void*)CwWpStub}};
+    g_cwWpTarget = (void*)(uintptr_t)TS3A(0x00659390);
+    const bool ok = kSite[0].site && PatchCalls("ClosestWaypoints routability test (sync deadline cut, docs/657)", kSite, 1);
+    ts3native_closestwps.syncMode = ok && g_cowFindOrig ? 3 : ok ? 2 : g_cowFindOrig ? 1 : 0;
+    Log("%s closest waypoint sync cut: ClosestWpsSyncCut=1, ready %ld (bit 0 ClosestWaypoints_Find entry, bit 1 the per-waypoint "
+        "routability test 0x659B39): past a sync plan's deadline the search answers none and its remaining waypoints not clear",
+        ts3native_closestwps.syncMode == 3 ? "OK  " : ts3native_closestwps.syncMode ? "PART" : "FAIL", ts3native_closestwps.syncMode);
+}
+
 static const u8 kPdCellPro[] = {0x55, 0x8B, 0xEC, 0x83, 0xE4, 0xF0};         // push ebp; mov ebp,esp; and esp,-16
 static const u8 kPdWaterPro[] = {0x8B, 0x44, 0x24, 0x24, 0x83, 0xEC, 0x50};  // mov eax,[esp+24h]; sub esp,50h
 
@@ -1034,7 +1124,8 @@ static void InstallPlanDeadline() {
     if (!g_qpf.QuadPart) QueryPerformanceFrequency(&g_qpf);
     if (k.pdUs || k.pdOwnUs || g_fbjdIni || g_kdIni || g_ufIni) {
         PdInstallAt(TS3A(0x0061E500), TS3A(0x00671930));
-        if (k.cowMode || g_cwIni) CowFindInstall();  // docs/850 [RouteAsync] CutOnWait=1 (the runtime switch alone asks without this exit), ClosestWpsCut
+        if (k.cowMode || g_cwIni || g_cwsIni) CowFindInstall();  // docs/850 [RouteAsync] CutOnWait=1 (the runtime switch alone asks without this exit), ClosestWpsCut, ClosestWpsSyncCut
+        if (g_cwsIni) CwWpInstall();  // docs/657 §3
         if (g_kdIni) KdInstalled();  // docs/197
         if (g_ufIni) UfInstalled();  // docs/202
         if (g_fbjdIni) {  // docs/178 T1: the worker slot of the same stubs; the deadline is FbJobCapMs's (t_fbDeadline)
