@@ -39,9 +39,22 @@ namespace Ts3Fixes
         // was already cancelled once by us (never twice; the watchdog's sim-day reset stays the backstop).
         public static int Decide(bool exempt, double stillHours, double limitHours, string kind, bool busy, bool outfitWait, bool tried)
         {
+            return Decide(exempt, stillHours, limitHours, kind, busy, outfitWait, tried, double.MaxValue);
+        }
+
+        // How long after our cancel the same head may still be running before "did not take" is reported. EA's cancel of a
+        // running head (InteractionQueue.CancelNthInteraction) only sets Cancelled and the actor's exit reason: the instance
+        // stays the head until its loop next reads the exit reason and its exit (animations, outfit change back) has run.
+        // [measured, s2781-s2784] all 13 "cancel did not take" lines came at the very next pass (10 sim-min after the cancel,
+        // 3.2-3.3 sim-h), and those Sims were doing other things later (e.g. s2781 Carolina Ichtaca L1978, stairs at L2921).
+        public const double kTriedGraceHours = 1.0;
+
+        // sinceCancelHours: sim-hours since our cancel of this head (tried only).
+        public static int Decide(bool exempt, double stillHours, double limitHours, string kind, bool busy, bool outfitWait, bool tried, double sinceCancelHours)
+        {
             if (exempt) return stillHours > Limit(limitHours) ? kExempt : kWait;
             if (stillHours <= Limit(limitHours)) return kWait;
-            if (tried) return kTried;
+            if (tried) return sinceCancelHours < kTriedGraceHours ? kWait : kTried;
             if (busy || kind != null) return kSkipKind;
             if (outfitWait) return kSkipOutfit;
             return kEnd;

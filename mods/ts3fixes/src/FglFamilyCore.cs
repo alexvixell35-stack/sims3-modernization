@@ -22,9 +22,27 @@ namespace Ts3Fixes
         // epochSame = no build/buy enter since it was stored, lotSame = the lot did not move.
         public static int Answer(bool have, bool found, long age, long failTtl, long spotTtl, bool epochSame, bool lotSame)
         {
+            return Answer(have, found, age, failTtl, spotTtl, epochSame, lotSame, true);
+        }
+
+        // nearSame: the objects near the start (Sims left out) are the ones the failure was stored with, at the same tiles.
+        // A failure is only kept while nothing near the start moved; a stored spot is re-tested by the caller anyway.
+        public static int Answer(bool have, bool found, long age, long failTtl, long spotTtl, bool epochSame, bool lotSame, bool nearSame)
+        {
             if (!have || age < 0 || !epochSame || !lotSame) return kMiss;
             if (found) return age < spotTtl ? kSpot : kMiss;
-            return age < failTtl ? kFail : kMiss;
+            return age < failTtl && nearSame ? kFail : kMiss;
+        }
+
+        // One object's share of the near-objects stamp: its id and its tile (quarter metres) and level. The stamp is the
+        // sum over the objects, so their order does not matter; any add, removal or move changes it (barring a collision).
+        public static ulong NearPart(ulong id, float x, float z, int level)
+        {
+            ulong h = id * 0x9E3779B97F4A7C15UL;
+            h ^= (ulong)(uint)(int)System.Math.Floor(x * 4f) * 0x100000001B3UL;
+            h ^= (ulong)(uint)(int)System.Math.Floor(z * 4f) * 0xC2B2AE3D27D4EB4FUL;
+            h ^= (ulong)(uint)level * 0x165667B19E3779F9UL;
+            return h;
         }
 
         // FindGoodLocationBooleans.PreferEmptyTiles [verified, ilspycmd]

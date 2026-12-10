@@ -32,9 +32,12 @@ namespace Ts3Fixes
     //   - a spot found less than kFgfSpotMinutes ago: one World.TestObjectPlacement of that spot and facing with the call's
     //     own constraints (EA's probe test, FGLN_TestLocation); it passes -> that spot; else the entry goes and the search runs;
     //   - a failure less than kFgfFailMinutes ago: false at once.
-    // An entry dies on any build/buy enter (Fixes.sBbEpoch, GameSpeed78.cs) or a lot move. Seen by the player: a Sim may use
-    // the spot an earlier Sim got for the same start where EA's scan could now find an earlier tile; a spot freed inside a
-    // failure's window is found up to kFgfFailMinutes later. Never a spot that fails the game's placement test now.
+    // An entry dies on any build/buy enter (Fixes.sBbEpoch, GameSpeed78.cs) or a lot move; a failure also dies as soon as an
+    // object within kFgfNearRadius of the start (Sims left out) was added, removed or moved (FgfNearStamp, counter 8784).
+    // Seen by the player: a Sim may use the spot an earlier Sim got for the same start where EA's scan could now find an
+    // earlier tile; a spot freed farther out inside a failure's window is found up to kFgfFailMinutes later. Never a spot
+    // that fails the game's placement test now. [measured, s2782 L4795-4855 / L6727-6790] the same Jig request failed four
+    // times in two frames ("0 spots passed, EA's anywhere stage failed", ~230 ms each); the key holds for those repeats.
     //
     // fglnadjroom / fglnadjroomhh (EA bug): the adjoining-rooms stage reads GameObject.RoomId of the object being placed.
     // That is -1 for an object never placed (every jig made with CreateObjectOutOfWorld), so the stage never runs for jigs,
@@ -66,21 +69,22 @@ namespace Ts3Fixes
     // the active household's lot, or hh): floor 0 only for that shape. The census (fglcensus) adds a "POOL" row per
     // caller (lot kind) and start-level counters 6008-6013, which is the in-game proof of the cause.
     //
-    // Counters 5980-6016 (FgfCounters).
+    // Counters 5980-6016 and 8784 (FgfCounters).
     public static partial class Fixes
     {
         const int kFgfMemoFail = 5980, kFgfMemoSpot = 5981, kFgfSpotStale = 5982, kFgfFailStored = 5983, kFgfSpotStored = 5984,
             kFgfMemoExempt = 5985, kFgfErrors = 5986, kFgfSavedMs = 5987, kFgfAdjRuns = 5988, kFgfAdjFound = 5989, kFgfAdjExempt = 5990,
             kFgfAdjStale = 5991, kFgfCensusCalls = 5992, kFgfAdjNone = 5993, kFgfProbeFound = 5994,
             kFgfSaneRuns = 5995, kFgfSaneFound = 5996, kFgfSaneExempt = 5997, kFgfSaneEa = 5998,
-            kFgfSaneSame = 6016;
+            kFgfSaneSame = 6016, kFgfNearMoved = 8784;
         internal static float kFgfFailMinutes = 10f;
         internal static float kFgfSpotMinutes = 60f;
+        const float kFgfNearRadius = 6f;  // metres around the start whose objects a stored failure depends on (FgfNearStamp)
         internal static int sBbEpoch;   // build/buy enters since start (GameSpeed78.cs BbLockHook.EnterHook)
 
         class FgfEntry
         {
-            public bool Found; public Vector3 Pos, Fwd; public long At; public int Epoch; public Vector3 LotPos; public uint Us;
+            public bool Found; public Vector3 Pos, Fwd; public long At; public int Epoch; public Vector3 LotPos; public uint Us; public ulong Near;
         }
         static readonly Dictionary<string, FgfEntry> sFgfMemo = new Dictionary<string, FgfEntry>();
 
@@ -126,8 +130,18 @@ namespace Ts3Fixes
             long now = SimClock.CurrentTicks;
             int ans = FglFamilyCore.kMiss;
             if (have)
-                ans = FglFamilyCore.Answer(true, e.Found, now - e.At, SimClock.ConvertToTicks(kFgfFailMinutes, TimeUnit.Minutes),
-                    SimClock.ConvertToTicks(kFgfSpotMinutes, TimeUnit.Minutes), e.Epoch == sBbEpoch, (lot.Position - e.LotPos).Length() < 0.5f);
+            {
+                long failTtl = SimClock.ConvertToTicks(kFgfFailMinutes, TimeUnit.Minutes), spotTtl = SimClock.ConvertToTicks(kFgfSpotMinutes, TimeUnit.Minutes);
+                bool epochSame = e.Epoch == sBbEpoch, lotSame = (lot.Position - e.LotPos).Length() < 0.5f;
+                ans = FglFamilyCore.Answer(true, e.Found, now - e.At, failTtl, spotTtl, epochSame, lotSame);
+                // a stored failure holds only while nothing near the start moved (the stamp is built only for that case)
+                ulong stamp;
+                if (ans == FglFamilyCore.kFail && (!FgfNearStamp(obj, ids, p0, out stamp) || stamp != e.Near))
+                {
+                    ans = FglFamilyCore.Answer(true, false, now - e.At, failTtl, spotTtl, epochSame, lotSame, false);
+                    c[kFgfNearMoved]++;
+                }
+            }
             int rest = s;
             if (ans != FglFamilyCore.kMiss)
             {
@@ -172,12 +186,42 @@ namespace Ts3Fixes
                 if (sFgfMemo.Count >= 512) sFgfMemo.Clear();  // bounded
                 FgfEntry n = new FgfEntry();
                 n.Found = found; n.Pos = position; n.Fwd = forward; n.At = now; n.Epoch = sBbEpoch; n.LotPos = lot.Position; n.Us = us;
-                sFgfMemo[key] = n;
-                c[found ? kFgfSpotStored : kFgfFailStored]++;
+                if (!found && !FgfNearStamp(obj, ids, p0, out n.Near)) n = null;  // no stamp, no stored failure
+                if (n != null)
+                {
+                    sFgfMemo[key] = n;
+                    c[found ? kFgfSpotStored : kFgfFailStored]++;
+                }
             }
             catch (ResetException) { throw; }
             catch (Exception) { c[kFgfErrors]++; }
             return found;
+        }
+
+        // The objects within kFgfNearRadius of the start (Sims, the object placed and the ignore list left out): ids, tiles and
+        // levels summed into one stamp. A stored failure is used only while the stamp is unchanged, so an object put down,
+        // picked up, moved or destroyed near the start (another jig leaving, a chair pulled out) ends it at once.
+        static bool FgfNearStamp(IGameObject obj, ObjectGuid[] ids, Vector3 p, out ulong sum)
+        {
+            sum = 0;
+            try
+            {
+                ulong self = obj.ObjectId.Value;
+                foreach (GameObject o in Sims3.Gameplay.Queries.GetObjects<GameObject>(p, kFgfNearRadius))
+                {
+                    if (o == null || o is Sim || o.HasBeenDestroyed) continue;
+                    ulong id = o.ObjectId.Value;
+                    if (id == self) continue;
+                    bool ignored = false;
+                    if (ids != null) for (int i = 0; i < ids.Length && !ignored; i++) ignored = ids[i].Value == id;
+                    if (ignored) continue;
+                    Vector3 q = o.Position;
+                    sum += FglFamilyCore.NearPart(id, q.x, q.z, o.Level);
+                }
+                return true;
+            }
+            catch (ResetException) { throw; }
+            catch (Exception) { PatchCounters()[kFgfErrors]++; return false; }
         }
 
         // null = not memo-able (no lot, the world lot)
@@ -550,7 +594,7 @@ namespace Ts3Fixes
             return "fglnmemo: failure answers " + kFgfMemoFail + "=" + c[kFgfMemoFail] + ", spot answers " + kFgfMemoSpot + "=" + c[kFgfMemoSpot]
                 + ", stale spots " + kFgfSpotStale + "=" + c[kFgfSpotStale] + ", failures stored " + kFgfFailStored + "=" + c[kFgfFailStored]
                 + ", spots stored " + kFgfSpotStored + "=" + c[kFgfSpotStored] + ", household exempt " + kFgfMemoExempt + "=" + c[kFgfMemoExempt]
-                + ", probe found before a memo answer " + kFgfProbeFound + "=" + c[kFgfProbeFound] + ", search ms saved " + kFgfSavedMs + "=" + c[kFgfSavedMs]
+                + ", probe found before a memo answer " + kFgfProbeFound + "=" + c[kFgfProbeFound] + ", failures dropped (object moved near the start) " + kFgfNearMoved + "=" + c[kFgfNearMoved] + ", search ms saved " + kFgfSavedMs + "=" + c[kFgfSavedMs]
                 + "; fglnadjroom: runs " + kFgfAdjRuns + "=" + c[kFgfAdjRuns] + ", found in an adjoining room " + kFgfAdjFound + "=" + c[kFgfAdjFound]
                 + ", none " + kFgfAdjNone + "=" + c[kFgfAdjNone] + ", object in another room " + kFgfAdjStale + "=" + c[kFgfAdjStale]
                 + ", household exempt " + kFgfAdjExempt + "=" + c[kFgfAdjExempt]

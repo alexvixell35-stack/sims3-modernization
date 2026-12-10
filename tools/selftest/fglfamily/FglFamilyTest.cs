@@ -25,6 +25,16 @@ static class FglFamilyTest
         Check(FglFamilyCore.Answer(true, false, 10, ft, st, false, true) == FglFamilyCore.kMiss, "build/buy since: miss");
         Check(FglFamilyCore.Answer(true, true, 10, ft, st, true, false) == FglFamilyCore.kMiss, "lot moved: miss");
         Check(FglFamilyCore.Answer(true, true, -5, ft, st, true, true) == FglFamilyCore.kMiss, "clock behind the entry (another world): miss");
+        // objects near the start moved since a failure was stored: the failure is dropped; a stored spot is re-tested anyway
+        Check(FglFamilyCore.Answer(true, false, 10, ft, st, true, true, false) == FglFamilyCore.kMiss, "object moved near the start: failure dropped");
+        Check(FglFamilyCore.Answer(true, false, 10, ft, st, true, true, true) == FglFamilyCore.kFail, "nothing moved near the start: failure kept");
+        Check(FglFamilyCore.Answer(true, true, 10, ft, st, true, true, false) == FglFamilyCore.kSpot, "object moved: a spot is still re-tested by the caller");
+        ulong a = FglFamilyCore.NearPart(7, 10f, 20f, 0), b = FglFamilyCore.NearPart(9, 12f, 20f, 0);
+        Check(a + b == b + a, "near stamp: order of objects does not matter");
+        Check(FglFamilyCore.NearPart(7, 10.3f, 20f, 0) != a, "near stamp: a move of 0.3 m changes it");
+        Check(FglFamilyCore.NearPart(7, 10.1f, 20.1f, 0) == a, "near stamp: same quarter-metre tile, same part");
+        Check(FglFamilyCore.NearPart(7, 10f, 20f, 1) != a, "near stamp: another level changes it");
+        Check(FglFamilyCore.NearPart(8, 10f, 20f, 0) != a, "near stamp: another object changes it");
         // fglnadjroom: a new jig (room -1) in a room: the fix runs; EA's stage would search nothing
         Check(FglFamilyCore.AdjFix(0x7F, true, 3, -1, 3), "new jig, start in room 3");
         Check(!FglFamilyCore.AdjFix(0x7F, true, 3, 3, 3), "object already in the start room: EA's stage is right");
