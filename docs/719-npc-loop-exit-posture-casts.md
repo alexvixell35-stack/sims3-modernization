@@ -1,0 +1,94 @@
+# 719. EA's 3 h NPC loop exit and unchecked posture casts
+
+Built 2026-12-09 from code (ilspycmd decompile, sibling sweep 1209 shapes 6 and 7, the 2026-12-09 player log). Not run in game.
+All switches default off. No EA value is changed (Autonomy.kTimeoutForFunOrStressInteractions stays 3 h, npcstallend's 3 h
+stays).
+
+## 1. npcloopexit: EA's 3 h exit reads a stale flag
+
+[verified, decompiled] `InteractionInstance.UpdateLoop` (every `DoLoop` pass) ends a loop with `ExitReason.Finished` after
+`Autonomy.TimeoutForFunOrStressInteractions` (3 sim-h) when (a) the interaction is autonomous or its priority level is at most
+`Autonomous`, (b) its tuning tradeoff has `FunExit` or `StressExit`, (c) `!InstanceActor.Autonomy.IsRunningLocalAutonomy`.
+
+`IsRunningLocalAutonomy` is a plain field. Only the `Autonomy.ShouldRunLocalAutonomy` getter writes it (forced, or
+`CanRunLocalAutonomy() && IsSufficientlyOnScreenForHighLODSimulation`: same household as the active Sim, the active lot, the
+active Sim's lot, a hosted situation, daycare, resort worker). The getter runs when the Sim picks its next action
+(`Sim.CanRunAutonomyImmediately` with an empty queue, `RunAutonomy`'s scoring); `RunAutonomy(CommodityKind, bool)` returns
+before it while a head interaction runs. So a townie that picked its loop while the player was on its lot keeps the flag
+true for the whole loop. EA's intent is plain from (c): loops of Sims nobody watches (whose motives no longer decay to give a
+commodity exit) end at 3 h. The stale flag makes them run until npcstallend cuts them: 10 cuts at 3.0-3.2 sim-h in the
+2026-12-09 player log (7 `Computer.ChatRandom`, 2 `Stereo.DanceSolo`, 1 `DanceTogetherA`, 1 `BoardBreaker.Practice`).
+
+Fix (`NpcLoopExit.cs`, `npcloopexit`): when (a), (b) and the 3 h hold and the flag says local, the `UpdateLoop` run reads EA's
+own getter now; the old value is put back after `UpdateLoop`, so no other reader sees a change. On screen now = EA keeps the
+loop as before. The `UpdateLoop` swap is installed only when the tuning is on (hot path).
+
+Priority rule (a) kept as EA wrote it: the same test gates EA's fun-exit branch just above it, and there EA lowers a
+`UserDirected` loop's priority instead of ending it. Loops pushed above `Autonomous` (`NonCriticalNPCBehavior` from
+situations, player orders) are left to whoever pushed them, on purpose.
+
+Household: household, selected and unknown-scope Sims keep EA's flag (`HouseholdExempt || IsPlayerSim`). EA's getter calls a
+household member on screen in any case.
+
+Diagnostic (always, at each npcstallend cut, `NleWhy`): the cut line ends with
+`; ea3h: prio <level> [autonomous], funexit F stressexit S, H h, localflag L localnow N -> <why>`, and counter
+8604 + why counts: no tuning, priority above Autonomous, no FunExit/StressExit, under 3 h since `InteractionStartedAt`, on
+screen now, stale flag (this fix's case), flag off (EA's test passes, so the loop never reaches `UpdateLoop`'s exit, e.g. a
+`PlayCatch`-style loop with no `DoLoop`). It tells which part of the 10 cuts npcloopexit can take over.
+
+Repro `npcloopexit-venue` (Baseline-BP, Hogan's): the active Sim stays on the venue, goes home, time runs past 3 h. Off arm must
+show `npcstallend_why_stale_flag > 0`, else HOLLOW.
+
+## 2. posturecastguard: SittingPosture / HotTubPosture casts with no check
+
+[verified, decompiled] Three sites take a sitting-only branch on `Posture.Satisfies(CommodityKind.Sitting, ...)` and then use
+`(Posture as SittingPosture).Part`: `EatHeldFood.Run`, `Newspaper.StartUsingNewspaper`, `AlienUtils.RestoreBrainPower.Run`.
+`PoolBarPosture`, `InBalloonPosture`, the cat condo posture and `PetSurfacePosture` all answer 1 for Sitting and are not a
+`SittingPosture`, so the cast is null (the two pet postures cannot reach these human interactions; the pool bar is the likely
+case). EA handles this case itself elsewhere: `EatHeldFood.GetPostureParam` falls back to the container's sittable part, and
+`BarAdvanced` has its own `PoolBarPosture` branch. `HotTubBase.ChangeSeat.Run` and `HotTubBase.Relax.DoFunExit` (every loop
+pass) use `Actor.Posture as HotTubPosture` with no check.
+
+The casts are in the middle of EA's bodies, so a guard in place would copy them (the rule eanullguards row 5 follows in EaFixes.cs).
+Each site instead takes EA's nearest branch at its entry, only in the exact case that would throw:
+
+| Site | Guard |
+|---|---|
+| `EatHeldFood.Run` | EA's own "cannot eat" branch of the same method: held plate put down (continuation), `false` |
+| `Newspaper.StartUsingNewspaper` | `false` before anything leaves the inventory (EA's failure return; callers end on it) |
+| `RestoreBrainPower.Run` | `false` before the state machine (only when neither Relaxing nor Lounging matched first) |
+| `HotTubBase.ChangeSeat.Run` | `false` out of `HotTubPosture` (EA's `Definition.Test` refuses that case; continuations skip it) |
+| `HotTubBase.Relax.DoFunExit` | out of `HotTubPosture`: `InteractionInstance.DoFunExit`, the base EA's override ends with |
+| `WatchAndReactFromSeat.Run` | not seated: EA's wait until the rings, then EA's exit without the seated reaction (below) |
+
+Scope: `posturecastguard` = NPCs, `posturecastguardhh` = household and selected Sims too. Counters 8612-8618. No forced repro
+(no harness step seats a Sim in `PoolBarPosture`): exempt in fix-repro-check, rule in `tools/selftest/npcloopexit`.
+
+Checked, not guarded: `TV.WatchTV` / `TV.PlayVideoGameSystemOnTV` (`SetupStateMachine` and `Run`) and
+`MovieScreen.WatchMovie` (`SetupStateMachine`) also cast `Actor.Posture as SittingPosture` after `Satisfies(Sitting)`, but
+the interaction's posture preconditions keep the pool bar, balloon and pet surface postures out [verified, decompiled +
+the game's interaction tuning, `GameplayData.package` ITUN 0x03B33DDF, read 2026-12-09]:
+- Every ITUN of these interactions (WatchTV, WatchTVAutonomously and PlayVideoGameSystemOnTV on the six TV objects;
+  MovieScreen WatchMovie / WatchMovieAutonomously) gives the `Sitting` option the `MutualFacing` check. `PreconditionSet.Satisfies`
+  multiplies the posture's `Satisfaction` over the option's commodity and every check; `PoolBarPosture` and
+  `InBalloonPosture` answer 0 for `MutualFacing` (and for `Standing` / `Relaxing`, the other options), so
+  `Posture.GetTransition` returns their standing transition (`LeavePoolBar`, `StandFromBalloon` / `Land`) before `Run`.
+  `SittingPosture` stacked on a carry keeps `Actor.Posture` the `SittingPosture` (the carry is its `PreviousPosture`).
+- `PetSurfacePosture` answers `MutualFacing`, but all of these ITUNs are human only (`B,P,C,T,Y,A,E` / `C,T,Y,A,E`);
+  `PetWatchMovie` is its own class with no such cast. `PlayVideoGameSystemOnTVOnline` is an immediate interaction (no posture).
+- No tuning at all (null preconditions) makes `PreconditionOptions.Satisfies` false: the Sim stands first, too.
+`WatchAndReactFromSeat.Run` (wedding guests) is reachable, and guarded [verified, decompiled + the same ITUN read,
+instance 0x135ABB6952A6AA4E]: its only option is `Sitting` with the `IsTarget` check. `WeddingCeremony` pushes it with the
+ring receiver (a Sim) as target, only to guests in a `SittingPosture`. `SittingPosture.Satisfaction(IsTarget, target)` is
+`target == Container` (the chair), so no seat satisfies it: `SittingPosture.GetTransition` falls to `Posture.GetTransition`,
+`FindTransitionInteraction` finds no sit whose container is the target, and the guest gets `GetStandingTransition` (Stand).
+Standing, `GetTransition` finds nothing again and returns null, so `InteractionQueue` runs `Run` standing. After the rings
+(`ExitReason.Finished`), `Run` reads `(Actor.Posture as SittingPosture).Part`: NullReferenceException for every seated guest.
+Guard (`PcgWatchHook`, posturecastguard scope): not seated at `Run` entry = EA's own steps up to its wait (`StandardEntry`,
+`BeginCommodityUpdates`, `DoLoop` until the rings), then EA's exit with no seated reaction; the guest watches standing.
+Counter 8619. The root is the tuning (target is the ring receiver, not the seat), which we do not change.
+
+## 3. Counters 8600-8619
+
+8600 let through, 8601 still local, 8602 exempt, 8603 errors; 8604-8610 npcstallend why, 8611 errors; 8612-8616 posture
+guards (eat, newspaper, brain power, seat change, fun exit), 8617 exempt, 8618 errors, 8619 wedding guests watched standing.

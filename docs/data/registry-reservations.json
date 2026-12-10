@@ -11810,6 +11810,16 @@
       "what": "rc1k re-cloud seed off-by-one",
       "at": "2026-12-05T08:40:43.805Z",
       "worktree": "C:\\Users\\<user>\\IdeaProjects\\sims-3-modernization\\.claude\\worktrees\\lane-b-recloud-1205"
+    },
+    {
+      "id": "fixes-8600",
+      "kind": "fixes",
+      "from": 8600,
+      "to": 8619,
+      "by": "post/npcloopexit-1209",
+      "what": "npcloopexit / npcstallend why / posturecastguard, docs/719",
+      "at": "2026-12-09T14:00:00.000Z",
+      "worktree": "/home/<user>/dev/s3m-npcloopexit"
     }
   ]
 }

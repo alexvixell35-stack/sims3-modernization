@@ -34,7 +34,8 @@ namespace Ts3Fixes
     // Household rule: HouseholdExempt and IsPlayerSim (household, selected, selectable, unknown scope) are never touched.
     // Counters [4100] ended, [4101] exempt, [4102] skipped (allowed kind or busy), [4103] errors, [4104] cancels that did not
     // take, [4105] left to outfitwaitend (outfit wait), [4106] cleared outfit waits ended (OutfitWait.cs), [4107] passes.
-    // Each stall is counted once. Log "npcstallend: <name> <definition> stuck H sim-h, ended", capped.
+    // Each stall is counted once. Log "npcstallend: <name> <definition> stuck H sim-h, ended; ea3h: ..." (why EA's own 3 h
+    // exit did not fire, NpcLoopExit.cs NleWhy, docs/719), capped.
     public static partial class Fixes
     {
         const int kNse = 4100, kNseTookLate = 8785;
@@ -128,9 +129,10 @@ namespace Ts3Fixes
                 t.Tried = true;
                 t.TriedAt = now;
                 t.Verdict = v;
+                string why = NleWhy(s, head);  // docs/719: why EA's own 3 h exit did not fire (read before the cancel)
                 s.InteractionQueue.CancelInteraction(head, false);  // EA's cancel: CanceledByScript, the interaction's own exit
                 c[kNse]++;
-                NseLog(s.FullName + " " + def + " stuck " + hours.ToString("0.0") + " sim-h, ended");
+                NseLog(s.FullName + " " + def + " stuck " + hours.ToString("0.0") + " sim-h, ended" + why);
                 return;
             }
             if (t.Verdict == v) return;  // each stall counted once per verdict

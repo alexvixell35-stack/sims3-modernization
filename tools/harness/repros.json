@@ -188815,6 +188815,82 @@
     ]
   },
   {
+    "id": "npcloopexit-venue",
+    "bug": "EA's 3 sim-hour exit for NPC fun/stress loops (InteractionInstance.UpdateLoop) is skipped while Autonomy.IsRunningLocalAutonomy is true, and that flag is only written when the Sim last chose an action: a townie that started its loop while the player was on the lot keeps it after the player leaves, until npcstallend cuts it at 3 h (docs/719)",
+    "fix": "ts3fixes NpcLoopExit.cs: npcloopexit (default off), docs/719; the npcstallend cut line gets the why (ea3h: ...) in both arms",
+    "save": "Baseline-BP",
+    "switches": [
+      "npcstallend",
+      "npcloopexit"
+    ],
+    "note": "Forced in part: the active Sim stays on a busy venue long enough for its townies to start fun loops while it is there (flag set true), then goes home, and time runs past 3 sim-hours. Off arm: npcstallend lines 'ea3h: ... -> stale local-autonomy flag' and npcstallend_why_stale_flag > 0 show the case. On arm: npcloopexit_let_through > 0 and fewer stale-flag cuts. Natural traffic decides which loops start (Hogan's has arcade / stereo / chat loops on most loads); a run with npcstallend_why_stale_flag 0 in the off arm is HOLLOW, not a pass. Built 2026-12-09, NOT RUN. npcloopexit is set per arm by the job (spool arms set {npcloopexit: false|true}); the steps do not set it (repro.ts sends a top-level \"$on\" literally, which the patches command reads as false).",
+    "steps": [
+      {
+        "cmd": "patches",
+        "args": {
+          "npcstallend": true
+        },
+        "waitS": 1
+      },
+      {
+        "cmd": "sim_visit_lot",
+        "args": {
+          "lot": "Hogan's Deep-Fried Diner"
+        },
+        "waitS": 5,
+        "note": "the active Sim's own visit: the venue becomes the active Sim's lot (EA's getter: local autonomy for its townies)"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "ultra"
+        },
+        "waitS": 240,
+        "note": "townies on the venue choose loops while the player is there"
+      },
+      {
+        "cmd": "time",
+        "args": {},
+        "waitS": 1
+      },
+      {
+        "cmd": "sim_visit_lot",
+        "args": {
+          "lot": "home"
+        },
+        "waitS": 5,
+        "note": "the player leaves: the townies' flags stay true (stale)"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "ultra"
+        },
+        "waitS": 900,
+        "note": "past 3 sim-hours of the loops (EA's 3 h; npcstallend's 10-minute passes)"
+      },
+      {
+        "cmd": "time",
+        "args": {},
+        "waitS": 1
+      },
+      {
+        "cmd": "leak_census",
+        "args": {},
+        "note": "fix_counters: npcloopexit_* and npcstallend_why_*"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "npcloopexit": false
+        }
+      }
+    ],
+    "expect": "off: npcstallend_why_stale_flag > 0 (lines '-> stale local-autonomy flag'), npcloopexit_let_through 0. on: npcloopexit_let_through > 0, npcloopexit_errors 0, npcstallend cuts with the stale-flag why fewer than off; no new exceptions, no crash"
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",
