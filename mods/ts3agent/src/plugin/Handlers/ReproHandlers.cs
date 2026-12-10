@@ -446,7 +446,7 @@ namespace Ts3Agent
             return r;
         }
 
-        // setup_sims {sims: [name | id | "picked:N"], lot?, near?: object id, a root ("@type:<class>" nearest, "@far" lot) or type name on `lot` (e.g. "DanceFloor"), x?, z?, y?,
+        // setup_sims {sims: [name | id | "picked:N"], lot?, near?: object id, a root ("@type:<class>" nearest, "@far" lot) or type name on `lot` (e.g. "DanceFloor"), forward?, right?, from_wall? (with an "@" near: PlaceNear offsets), x?, z?, y?,
         //   teleport?: true, motives?: true, moodlets?: true, autonomy?: true (false: off, tracked as the autonomy command)}: the standard Sim setup for repros (AGENTS.md "Repro Sim setup"; counts as
         //   realistic play, only the waiting is skipped): cancel each Sim's queue, teleport it to the spot unless it already stands
         //   within 2 m on that lot (teleport false when the walk there is what the repro tests), max its shown motives and clear its
@@ -467,7 +467,8 @@ namespace Ts3Agent
                     foreach (GameObject o in lot.GetObjects<GameObject>())
                         if (o.GetType().Name.IndexOf(q, StringComparison.OrdinalIgnoreCase) >= 0) { near = o; break; }
                 if (near == null) throw new McpException("setup_sims: no object " + q + (lot != null ? " on " + lot.Name : " (pass lot to search by type name)"));
-                spot = near is Lot ? ((Lot)near).GetCenterPosition() : near.Position;
+                spot = near is Lot ? ((Lot)near).GetCenterPosition()
+                    : a.Has("forward") || a.Has("right") ? PlaceNear(a) : near.Position;   // offsets along near's facing (PlaceNear)
             }
             else if (a.Has("x")) spot = new Vector3((float)a.Double("x"), 0f, (float)a.Double("z"));
             else throw new McpException("setup_sims: pass near or x/z");
@@ -907,7 +908,7 @@ namespace Ts3Agent
             return r;
         }
 
-        // sim_route_to {sim, x, z} or {sim, target, radius?: 1}: plan a route for any Sim to a point or to an object (any
+        // sim_route_to {sim, x, z} or {sim, near, forward?, right?, from_wall?} (PlaceNear) or {sim, target, radius?: 1}: plan a route for any Sim to a point or to an object (any
         // FindTarget form, e.g. "@upstairs" for a plan across levels) or {sim, to: pond|ocean|far}, options?, options2? (go_here only drives the active Sim); a route-failure
         // trigger for the backoff / route-fail repros (the plan goes through the patched planner). Plans only: walking must
         // run in the Sim's own task, not the agent's. The route is kept as "@route" for reflect_call "@route.Replan".
@@ -935,6 +936,7 @@ namespace Ts3Agent
                 if (t is Lot) route.PlanToPointRadius(((Lot)t).GetCenterPosition(), (float)a.Double("radius", 1.0));
                 else route.PlanToPointRadius(t, t.Position, (float)a.Double("radius", 1.0));
             }
+            else if (a.Has("near")) { Vector3 np = PlaceNear(a); np.y = World.GetTerrainHeight(np.x, np.z); route.PlanToPoint(np); }  // {near, forward?, right?, from_wall?}: lot-free points
             else if (a.Has("to")) { Vector3 tp = RequireRarePoint(s, a.Str("to")); route.PlanToPoint(IsSealed(a) ? tp : WalkableClick(s, tp)); }  // "pond", "ocean", "far"; a lot centre can be a pond or a building (WalkableClick, ControlHandlers); "sealed" stays unreachable
             else
             {

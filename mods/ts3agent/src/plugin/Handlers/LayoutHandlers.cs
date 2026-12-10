@@ -18,7 +18,7 @@ using Sims3.UI;
 namespace Ts3Agent
 {
     // build_layout: a text map (LayoutMap.cs: how tiles turn into edge walls) built on the home lot with the player's tools.
-    // {map: [rows] | "rows\n...", legend?: {"f": {name | product, facing?: N|E|S|W, class?: object class name, loose?: true (several tiles: the landing tile is not tested), nudge?: [dx, dz] tiles off the tile centre for the cursor}}, origin?: [lx, lz], rotation?: 0|90|180|270,
+    // {map: [rows] | "rows\n...", legend?: {"f": {name | product, facing?: N|E|S|W, class?: object class name, loose?: true (several tiles: the landing tile is not tested), nudge?: [dx, dz] tiles off the tile centre for the cursor}}, origin?: [lx, lz] (negative: from the lot's far edge), rotation?: 0|90|180|270,
     //  level?: 0, house?: false, margin?: 1, lights?: 2, clear?: true, sim_timeout_s?: 60} | {result: true}
     //   s = stove, b = trash can built in; facing default: back to the wall (LayoutPlan.AutoDir).
     //   origin omitted: the first free area nearest the lot centre (FindFootprint). house: a real house round the map, margin
@@ -126,6 +126,17 @@ namespace Ts3Agent
             {
                 l.ox = Convert.ToInt32(origin[0], CultureInfo.InvariantCulture);
                 l.oz = Convert.ToInt32(origin[1], CultureInfo.InvariantCulture);
+                // a negative value counts from the lot's far edge (-1 = the last tile row): one repro fits a 20x30 and a 30x20
+                // lot (s2849: [6,20] on 2450 Pinochle Point, 30x20)
+                if (l.ox < 0 || l.oz < 0)
+                {
+                    Vector3 c00 = TileCorner(lot, 0, 0), ex = Minus(TileCorner(lot, 1, 0), c00), ez = Minus(TileCorner(lot, 0, 1), c00);
+                    int w = 0, d = 0;
+                    while (w < 64 && TileOnLot(lot, c00, ex, ez, w, 0)) w++;
+                    while (d < 64 && TileOnLot(lot, c00, ex, ez, 0, d)) d++;
+                    if (l.ox < 0) l.ox += w;
+                    if (l.oz < 0) l.oz += d;
+                }
             }
             else
             {
