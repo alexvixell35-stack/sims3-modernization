@@ -186831,7 +186831,7 @@
     "fix": "ts3fixes ReachMemo.cs: reachmemofire (Sims the player does not control: firefighters, townies, visitors) keeps the failure per (fire, router, room, level) until the lot's portals or fires change or 30 sim-min",
     "save": "any world with a vacant empty lot (the household is made by the repro)",
     "switches": [],
-    "note": "The NPC switch of docs/721 on reachmemo-fire's setup (the closed 2x2 room with no door on fire, one reachable outdoor fire; same case check: Fire.Extinguish's Test never checks reach, ExtinguishBase.RemoveFire plans every room fire again on each run, 2 plans each, Fire.PlanRouteToExtinguish plans only in the fire's RoomId and a room with no door has no path, StartExtinguishAlarm is empty for Fire). The three Extinguish pushes per phase go to an NPC (ReachMemoCheck npcx: a Sim not in the household and not selectable, stood on an outdoor spot of the home lot, its probe plan into the room checked to fail) instead of the household Sim. Phases off, on x3 (ABABAB): reachmemofire only, reachmemofirehh off in every phase (household Sims' plans stay EA's and count as would when they hit). reachuse / fireclip / reachdoor / reachprop off in every phase. Package built --on kReachMemoFire (hook installed at load; the phase switch is read per call). Household autonomy off (s2645: household put-outs swamped the NPC's counts); pushnpc clears the NPC's queue first. Household Sims stood on another lot after the outdoor fire is lit (away) and sunny weather waited for before each fire (s2647: skipped npc 0 while household plans dominated).",
+    "note": "The NPC switch of docs/721 on reachmemo-fire's setup (the closed 2x2 room with no door on fire, one reachable outdoor fire; same case check: Fire.Extinguish's Test never checks reach, ExtinguishBase.RemoveFire plans every room fire again on each run, 2 plans each, Fire.PlanRouteToExtinguish plans only in the fire's RoomId and a room with no door has no path, StartExtinguishAlarm is empty for Fire). The three Extinguish pushes per phase go to an NPC (ReachMemoCheck npcx: a Sim not in the household and not selectable, stood on an outdoor spot of the home lot, its probe plan into the room checked to fail) instead of the household Sim. Phases off, on x3 (ABABAB): reachmemofire only, reachmemofirehh off in every phase (household Sims' plans stay EA's and count as would when they hit). reachuse / fireclip / reachdoor / reachprop off in every phase. Package built --on kReachMemoFire (hook installed at load; the phase switch is read per call). Household autonomy off (s2645: household put-outs swamped the NPC's counts); pushnpc clears the NPC's queue first. Household Sims stood on another lot after the outdoor fire is lit (away) and sunny weather waited for before each fire (s2647: skipped npc 0 while household plans dominated). Five room pushes 4 s apart after the outdoor one (s2663: 15 s apart, fires spread or burned out between runs, so the stamp changed and no run hit).",
     "expect": "off: state EA calls > 0, would > 0, skipped npc 0; on (switch npc on): skipped npc > 0, fewer EA calls; outdoor fire put out (outside 0) in every phase; errors 0; away: moved 2 in every phase.",
     "steps": [
       {
@@ -187178,8 +187178,8 @@
           ]
         },
         "max": 2000,
-        "waitS": 15,
-        "note": "only room fires left: every one planned again (off) or answered from the memo (on) (on the NPC)"
+        "waitS": 4,
+        "note": "the room fires again, 4 s apart: the NPC's next run comes while the lot's fire set is still the same (s2663: 15 s apart the set had changed, skipped npc 0-1)"
       },
       {
         "cmd": "reflect_call",
@@ -187190,8 +187190,44 @@
           ]
         },
         "max": 2000,
-        "waitS": 15,
-        "note": "(on the NPC)"
+        "waitS": 4,
+        "note": "the room fires again, 4 s apart: the NPC's next run comes while the lot's fire set is still the same (s2663: 15 s apart the set had changed, skipped npc 0-1)"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ReachMemoCheck",
+          "args": [
+            "pushnpc"
+          ]
+        },
+        "max": 2000,
+        "waitS": 4,
+        "note": "the room fires again, 4 s apart: the NPC's next run comes while the lot's fire set is still the same (s2663: 15 s apart the set had changed, skipped npc 0-1)"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ReachMemoCheck",
+          "args": [
+            "pushnpc"
+          ]
+        },
+        "max": 2000,
+        "waitS": 4,
+        "note": "the room fires again, 4 s apart: the NPC's next run comes while the lot's fire set is still the same (s2663: 15 s apart the set had changed, skipped npc 0-1)"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ReachMemoCheck",
+          "args": [
+            "pushnpc"
+          ]
+        },
+        "max": 2000,
+        "waitS": 4,
+        "note": "the room fires again, 4 s apart: the NPC's next run comes while the lot's fire set is still the same (s2663: 15 s apart the set had changed, skipped npc 0-1)"
       },
       {
         "cmd": "reflect_call",
@@ -187365,8 +187401,8 @@
           ]
         },
         "max": 2000,
-        "waitS": 15,
-        "note": "only room fires left: every one planned again (off) or answered from the memo (on) (on the NPC)"
+        "waitS": 4,
+        "note": "the room fires again, 4 s apart: the NPC's next run comes while the lot's fire set is still the same (s2663: 15 s apart the set had changed, skipped npc 0-1)"
       },
       {
         "cmd": "reflect_call",
@@ -187377,8 +187413,44 @@
           ]
         },
         "max": 2000,
-        "waitS": 15,
-        "note": "(on the NPC)"
+        "waitS": 4,
+        "note": "the room fires again, 4 s apart: the NPC's next run comes while the lot's fire set is still the same (s2663: 15 s apart the set had changed, skipped npc 0-1)"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ReachMemoCheck",
+          "args": [
+            "pushnpc"
+          ]
+        },
+        "max": 2000,
+        "waitS": 4,
+        "note": "the room fires again, 4 s apart: the NPC's next run comes while the lot's fire set is still the same (s2663: 15 s apart the set had changed, skipped npc 0-1)"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ReachMemoCheck",
+          "args": [
+            "pushnpc"
+          ]
+        },
+        "max": 2000,
+        "waitS": 4,
+        "note": "the room fires again, 4 s apart: the NPC's next run comes while the lot's fire set is still the same (s2663: 15 s apart the set had changed, skipped npc 0-1)"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ReachMemoCheck",
+          "args": [
+            "pushnpc"
+          ]
+        },
+        "max": 2000,
+        "waitS": 4,
+        "note": "the room fires again, 4 s apart: the NPC's next run comes while the lot's fire set is still the same (s2663: 15 s apart the set had changed, skipped npc 0-1)"
       },
       {
         "cmd": "reflect_call",
@@ -187552,8 +187624,8 @@
           ]
         },
         "max": 2000,
-        "waitS": 15,
-        "note": "only room fires left: every one planned again (off) or answered from the memo (on) (on the NPC)"
+        "waitS": 4,
+        "note": "the room fires again, 4 s apart: the NPC's next run comes while the lot's fire set is still the same (s2663: 15 s apart the set had changed, skipped npc 0-1)"
       },
       {
         "cmd": "reflect_call",
@@ -187564,8 +187636,44 @@
           ]
         },
         "max": 2000,
-        "waitS": 15,
-        "note": "(on the NPC)"
+        "waitS": 4,
+        "note": "the room fires again, 4 s apart: the NPC's next run comes while the lot's fire set is still the same (s2663: 15 s apart the set had changed, skipped npc 0-1)"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ReachMemoCheck",
+          "args": [
+            "pushnpc"
+          ]
+        },
+        "max": 2000,
+        "waitS": 4,
+        "note": "the room fires again, 4 s apart: the NPC's next run comes while the lot's fire set is still the same (s2663: 15 s apart the set had changed, skipped npc 0-1)"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ReachMemoCheck",
+          "args": [
+            "pushnpc"
+          ]
+        },
+        "max": 2000,
+        "waitS": 4,
+        "note": "the room fires again, 4 s apart: the NPC's next run comes while the lot's fire set is still the same (s2663: 15 s apart the set had changed, skipped npc 0-1)"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ReachMemoCheck",
+          "args": [
+            "pushnpc"
+          ]
+        },
+        "max": 2000,
+        "waitS": 4,
+        "note": "the room fires again, 4 s apart: the NPC's next run comes while the lot's fire set is still the same (s2663: 15 s apart the set had changed, skipped npc 0-1)"
       },
       {
         "cmd": "reflect_call",
@@ -187739,8 +187847,8 @@
           ]
         },
         "max": 2000,
-        "waitS": 15,
-        "note": "only room fires left: every one planned again (off) or answered from the memo (on) (on the NPC)"
+        "waitS": 4,
+        "note": "the room fires again, 4 s apart: the NPC's next run comes while the lot's fire set is still the same (s2663: 15 s apart the set had changed, skipped npc 0-1)"
       },
       {
         "cmd": "reflect_call",
@@ -187751,8 +187859,44 @@
           ]
         },
         "max": 2000,
-        "waitS": 15,
-        "note": "(on the NPC)"
+        "waitS": 4,
+        "note": "the room fires again, 4 s apart: the NPC's next run comes while the lot's fire set is still the same (s2663: 15 s apart the set had changed, skipped npc 0-1)"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ReachMemoCheck",
+          "args": [
+            "pushnpc"
+          ]
+        },
+        "max": 2000,
+        "waitS": 4,
+        "note": "the room fires again, 4 s apart: the NPC's next run comes while the lot's fire set is still the same (s2663: 15 s apart the set had changed, skipped npc 0-1)"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ReachMemoCheck",
+          "args": [
+            "pushnpc"
+          ]
+        },
+        "max": 2000,
+        "waitS": 4,
+        "note": "the room fires again, 4 s apart: the NPC's next run comes while the lot's fire set is still the same (s2663: 15 s apart the set had changed, skipped npc 0-1)"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ReachMemoCheck",
+          "args": [
+            "pushnpc"
+          ]
+        },
+        "max": 2000,
+        "waitS": 4,
+        "note": "the room fires again, 4 s apart: the NPC's next run comes while the lot's fire set is still the same (s2663: 15 s apart the set had changed, skipped npc 0-1)"
       },
       {
         "cmd": "reflect_call",
@@ -187926,8 +188070,8 @@
           ]
         },
         "max": 2000,
-        "waitS": 15,
-        "note": "only room fires left: every one planned again (off) or answered from the memo (on) (on the NPC)"
+        "waitS": 4,
+        "note": "the room fires again, 4 s apart: the NPC's next run comes while the lot's fire set is still the same (s2663: 15 s apart the set had changed, skipped npc 0-1)"
       },
       {
         "cmd": "reflect_call",
@@ -187938,8 +188082,44 @@
           ]
         },
         "max": 2000,
-        "waitS": 15,
-        "note": "(on the NPC)"
+        "waitS": 4,
+        "note": "the room fires again, 4 s apart: the NPC's next run comes while the lot's fire set is still the same (s2663: 15 s apart the set had changed, skipped npc 0-1)"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ReachMemoCheck",
+          "args": [
+            "pushnpc"
+          ]
+        },
+        "max": 2000,
+        "waitS": 4,
+        "note": "the room fires again, 4 s apart: the NPC's next run comes while the lot's fire set is still the same (s2663: 15 s apart the set had changed, skipped npc 0-1)"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ReachMemoCheck",
+          "args": [
+            "pushnpc"
+          ]
+        },
+        "max": 2000,
+        "waitS": 4,
+        "note": "the room fires again, 4 s apart: the NPC's next run comes while the lot's fire set is still the same (s2663: 15 s apart the set had changed, skipped npc 0-1)"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ReachMemoCheck",
+          "args": [
+            "pushnpc"
+          ]
+        },
+        "max": 2000,
+        "waitS": 4,
+        "note": "the room fires again, 4 s apart: the NPC's next run comes while the lot's fire set is still the same (s2663: 15 s apart the set had changed, skipped npc 0-1)"
       },
       {
         "cmd": "reflect_call",
@@ -188113,8 +188293,8 @@
           ]
         },
         "max": 2000,
-        "waitS": 15,
-        "note": "only room fires left: every one planned again (off) or answered from the memo (on) (on the NPC)"
+        "waitS": 4,
+        "note": "the room fires again, 4 s apart: the NPC's next run comes while the lot's fire set is still the same (s2663: 15 s apart the set had changed, skipped npc 0-1)"
       },
       {
         "cmd": "reflect_call",
@@ -188125,8 +188305,44 @@
           ]
         },
         "max": 2000,
-        "waitS": 15,
-        "note": "(on the NPC)"
+        "waitS": 4,
+        "note": "the room fires again, 4 s apart: the NPC's next run comes while the lot's fire set is still the same (s2663: 15 s apart the set had changed, skipped npc 0-1)"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ReachMemoCheck",
+          "args": [
+            "pushnpc"
+          ]
+        },
+        "max": 2000,
+        "waitS": 4,
+        "note": "the room fires again, 4 s apart: the NPC's next run comes while the lot's fire set is still the same (s2663: 15 s apart the set had changed, skipped npc 0-1)"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ReachMemoCheck",
+          "args": [
+            "pushnpc"
+          ]
+        },
+        "max": 2000,
+        "waitS": 4,
+        "note": "the room fires again, 4 s apart: the NPC's next run comes while the lot's fire set is still the same (s2663: 15 s apart the set had changed, skipped npc 0-1)"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ReachMemoCheck",
+          "args": [
+            "pushnpc"
+          ]
+        },
+        "max": 2000,
+        "waitS": 4,
+        "note": "the room fires again, 4 s apart: the NPC's next run comes while the lot's fire set is still the same (s2663: 15 s apart the set had changed, skipped npc 0-1)"
       },
       {
         "cmd": "reflect_call",
@@ -188252,8 +188468,9 @@
           ],
           "legend": {
             "k": {
-              "name": "sink",
-              "class": "SinkPedestal",
+              "name": "",
+              "class": "Sink",
+              "prefer": "pedestal",
               "facing": "S"
             }
           },
@@ -188266,7 +188483,7 @@
           "lights": 0,
           "sim_timeout_s": 60
         },
-        "note": "a closed 2x2 room (walls all round, no door) with one pedestal sink inside, facing into the room; build_layout checks every wall edge and the sink's tile: passed = walls and sink placed Legend class SinkPedestal (any pedestal sink; s2660: no catalog product 'sink' of class SinkPedestalModerate).",
+        "note": "any catalog sink (name part empty, class Sink, a pedestal one first): s2660 / s2663 found no product named 'sink' of class SinkPedestalModerate / SinkPedestal",
         "waitS": 3,
         "until": {
           "cmd": "build_layout",

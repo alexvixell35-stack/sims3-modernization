@@ -22,9 +22,52 @@ namespace Ts3Fixes
         // obstructed": a toy or a Sim's dropped object on the puddle moves no portal-cache version.
         public const int kMaskPuddle = (1 << kNoDestination) | (1 << kNoPath) | (1 << kPortalLocked);
 
-        // reachmemopuddle's autonomy test: false only when the lot has valid puddles and every one of them is remembered as
-        // out of reach for this Sim (from its room and level). A puddle not yet planned keeps EA's answer.
-        public static bool AllRemembered(int valid, int remembered) { return valid > 0 && remembered >= valid; }
+        // reachmemopuddle's autonomy test. EA's Run sorts the valid puddles by squared distance from the Sim and plans only
+        // the nearest kPuddlePicks; when none succeeds it returns false. So the test refuses (EA's own answer for "nothing to
+        // splash in") when every puddle Run could plan is remembered: each one at or below the kPuddlePicks-th smallest
+        // distance (ties kept: EA's sort is not stable, so any tied puddle may be among its picks). n = valid puddles.
+        // (The first version asked for every valid puddle of the lot, which Run never plans past the third: 0 refusals in the
+        // s2794 soak with 18 answers stored.)
+        public const int kPuddlePicks = 3;
+        public static bool PicksRemembered(float[] d2, bool[] known, int n)
+        {
+            if (d2 == null || known == null || n <= 0 || n > d2.Length || n > known.Length) return false;
+            float[] sorted = new float[n];
+            System.Array.Copy(d2, sorted, n);
+            System.Array.Sort(sorted);
+            float cut = sorted[System.Math.Min(kPuddlePicks, n) - 1];
+            for (int i = 0; i < n; i++)
+                if (!(d2[i] > cut) && !known[i]) return false;  // NaN counts as a pick
+            return true;
+        }
+
+        // reachmemopuddle's start key: rooms linked by portals (World.GetConnectedRooms, walked to the end) plan to the same
+        // goals, so the key holds the smallest room id of the start room's group, not the room itself (s2794: Collins Sims
+        // failed the same three roof puddles from rooms 3, 4 and 7, a new key each time). Over kMaxGroupRooms rooms, or with
+        // no link list, the start room alone. The caller uses the room alone while any door of the lot is locked (a lock
+        // splits the group for some Sims).
+        public const int kMaxGroupRooms = 64;
+        public delegate int[] RoomLinks(int room);
+        public static int RoomGroup(int start, RoomLinks links)
+        {
+            if (links == null) return start;
+            System.Collections.Generic.List<int> seen = new System.Collections.Generic.List<int>();
+            seen.Add(start);
+            int min = start;
+            for (int i = 0; i < seen.Count; i++)
+            {
+                int[] next = links(seen[i]);
+                if (next == null) continue;
+                foreach (int r in next)
+                {
+                    if (seen.Contains(r)) continue;
+                    if (seen.Count >= kMaxGroupRooms) return start;
+                    seen.Add(r);
+                    if (r < min) min = r;
+                }
+            }
+            return min;
+        }
 
         // One verdict per planning call. memoHit: a fresh entry for this target, router and side. probe: the call only
         // probes (no Sim acts on its answer); player: the router is a household or selected Sim acting on its own.

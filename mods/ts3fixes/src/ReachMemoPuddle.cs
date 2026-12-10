@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Reflection;
+using Sims3.Gameplay.Abstracts;
 using Sims3.Gameplay.Actors;
 using Sims3.Gameplay.Autonomy;
 using Sims3.Gameplay.Core;
@@ -17,10 +18,12 @@ namespace Ts3Fixes
     // room of the Sims connects to) is planned again on every pick: 82+ FailedBecauseNoDestinationSpecified routefails per run.
     // Fix: Run registers its Sim; RouteBackoffHook.PlanHook reports each plan's goal and final result (RmpNote). After Run,
     // each puddle whose plan failed with no destination, no path or a locked portal (ReachMemoCore.kMaskPuddle) is kept per
-    // (lot, puddle point, Sim, Sim's room and level) for kReachMemoMinutes. The autonomy test then answers false (EA's own
-    // answer for "nothing to splash in") when every valid puddle of the lot is remembered for that Sim; one not yet planned
-    // keeps EA's answer. Entries drop as the shared memo's do (portal-cache version: build / buy, doors, locks; the Sim in
-    // another room or level is another key; age). Only the autonomous pick is touched (EA's Test refuses the user-directed
+    // (lot, puddle point, Sim, level, the start room's portal-linked group; the room alone while a door of the lot is locked)
+    // for kReachMemoMinutes. The autonomy test then answers false (EA's own answer for "nothing to splash in") when each
+    // puddle Run could plan (the three nearest valid ones, ReachMemoCore.PicksRemembered) is remembered for that Sim; one not
+    // yet planned keeps EA's answer. Both plan paths feed it (sync and the native async job both return through
+    // RouteBackoffHook.PlanHook). Entries drop as the shared memo's do (portal-cache version: build / buy, doors, locks;
+    // another level or room group is another key; age). Only the autonomous pick is touched (EA's Test refuses the user-directed
     // case anyway); the splash itself (Terrain.SplashInPuddle) is untouched.
     // reachmemopuddle: NPCs; reachmemopuddlehh: household and selected Sims, only with reachmemopuddle on (DecideGated).
     // Installed only when reachmemopuddle is on at load.
@@ -57,20 +60,59 @@ namespace Ts3Fixes
             if (sRmpProbe.TryGetValue(sim, out l) && l.Count < 8) l.Add(new RmpPlan { Goal = goal, Type = r.mType });
         }
 
-        static string RmpKey(Lot lot, Vector3 p, Sim actor)
+        // Keyed by the puddle point (not the route's goal, which the router may move), the Sim, its level and its room group
+        // (RmpGroup).
+        static string RmpKey(Lot lot, Vector3 p, Sim actor, long stamp)
         {
-            return "p/" + lot.LotId.ToString("X") + "/" + Math.Round(p.x * 2) + "," + Math.Round(p.y * 2) + "," + Math.Round(p.z * 2) + "/" + RmId(actor) + "/" + actor.RoomId + "/" + actor.Level;
+            return "p/" + lot.LotId.ToString("X") + "/" + Math.Round(p.x * 2) + "," + Math.Round(p.y * 2) + "," + Math.Round(p.z * 2) + "/" + RmId(actor) + "/" + RmpGroup(lot, actor.RoomId, actor.Level, stamp) + "/" + actor.Level;
         }
 
+        // The start room's portal-linked group (ReachMemoCore.RoomGroup), cached per lot and stamp. While any door of the lot
+        // is locked, the room alone: a lock splits the group for the Sims it keeps out (never assume past a player's lock).
+        static readonly Dictionary<long, int> sRmpGroups = new Dictionary<long, int>();
+        static ulong sRmpGroupLot;
+        static long sRmpGroupStamp = long.MinValue;
+        static bool sRmpGroupLocked;
+
+        static int RmpGroup(Lot lot, int room, int level, long stamp)
+        {
+            if (lot.LotId != sRmpGroupLot || stamp != sRmpGroupStamp)
+            {
+                sRmpGroups.Clear();
+                sRmpGroupLot = lot.LotId; sRmpGroupStamp = stamp;
+                sRmpGroupLocked = false;
+                foreach (CommonDoor d in lot.GetObjects<CommonDoor>())
+                    if (d != null && d.LockType != CommonDoor.tLock.Anybody) { sRmpGroupLocked = true; break; }
+            }
+            if (sRmpGroupLocked) return room;
+            long k = ((long)level << 32) | (uint)room;
+            int g;
+            if (sRmpGroups.TryGetValue(k, out g)) return g;
+            ulong lotId = lot.LotId;
+            g = ReachMemoCore.RoomGroup(room, delegate(int r) { return World.GetConnectedRooms(lotId, r, level); });
+            if (sRmpGroups.Count < 256) sRmpGroups[k] = g;
+            return g;
+        }
+
+        // Each plan's goal matched to the lot's valid puddle within 1 m (the point Run planned to); a goal with none is not kept.
         static void RmpAfter(Sim actor, List<RmpPlan> plans)
         {
             Lot lot = actor.LotCurrent;
-            if (lot == null || plans == null) return;
+            if (lot == null || plans == null || plans.Count == 0) return;
             long stamp = RmStamp(lot, 0);
+            List<Vector3> puddles = World.GetRainPuddles(lot.LotId);
             foreach (RmpPlan p in plans)
             {
                 if (p.Goal == Vector3.Invalid || !ReachMemoCore.Remember((int)p.Type, ReachMemoCore.kMaskPuddle)) continue;
-                RmPut(RmpKey(lot, p.Goal, actor), p.Goal, stamp, stamp, p.Type);
+                Vector3 q = Vector3.Invalid;
+                float best = 1f;
+                foreach (Vector3 c in puddles)
+                {
+                    float d = (c - p.Goal).LengthSqr();
+                    if (d < best) { best = d; q = c; }
+                }
+                if (q == Vector3.Invalid) continue;
+                RmPut(RmpKey(lot, q, actor, stamp), q, stamp, stamp, p.Type);
                 sRmpLots[lot.LotId] = true;
                 PatchCounters()[kRmp + 3]++;
             }
@@ -98,7 +140,7 @@ namespace Ts3Fixes
                 {
                     if (!Terrain.SplashInPuddle.IsPuddleValid(p, false, true) || n++ >= 12) continue;
                     RoutePlanResultType t;
-                    s += " " + V(p) + (RmLookup(RmpKey(lot, p, a), p, stamp, stamp, Instantiator.kReachMemoMinutes, out t) ? " (" + t + ")" : " (not remembered)");
+                    s += " " + V(p) + (RmLookup(RmpKey(lot, p, a, stamp), p, stamp, stamp, Instantiator.kReachMemoMinutes, out t) ? " (" + t + ")" : " (not remembered)");
                 }
                 return (n == 0 ? s + " no valid puddle" : s) + "; " + counters;
             }
@@ -144,16 +186,19 @@ namespace Ts3Fixes
                     Lot lot = a.LotCurrent;
                     if (lot == null || !sRmpLots.ContainsKey(lot.LotId)) return true;
                     long stamp = RmStamp(lot, 0);
-                    int valid = 0, known = 0;
-                    foreach (Vector3 p in World.GetRainPuddles(lot.LotId))
+                    List<Vector3> all = World.GetRainPuddles(lot.LotId);
+                    float[] d2 = new float[all.Count];
+                    bool[] known = new bool[all.Count];
+                    Vector3 at = a.Position;
+                    int n = 0;
+                    foreach (Vector3 p in all)
                     {
-                        if (!Terrain.SplashInPuddle.IsPuddleValid(p, false, true)) continue;
-                        valid++;
+                        if (!Terrain.SplashInPuddle.IsPuddleValid(p, false, true)) continue;  // Run's own filter and distance
+                        d2[n] = (at - p).LengthSqr();
                         RoutePlanResultType t;
-                        if (RmLookup(RmpKey(lot, p, a), p, stamp, stamp, Instantiator.kReachMemoMinutes, out t)) known++;
-                        else break;  // one puddle EA has not planned (or whose answer is stale): EA's answer
+                        known[n++] = RmLookup(RmpKey(lot, p, a, stamp), p, stamp, stamp, Instantiator.kReachMemoMinutes, out t);
                     }
-                    if (!ReachMemoCore.AllRemembered(valid, known)) return true;
+                    if (!ReachMemoCore.PicksRemembered(d2, known, n)) return true;  // a puddle Run could plan is not (or no longer) remembered: EA's answer
                     bool player = IsPlayerSim(a);
                     int v = ReachMemoCore.DecideGated(true, player, ShortcutOn("reachmemopuddle"), ShortcutOn("reachmemopuddlehh"));
                     if (v == ReachMemoCore.kSkip) { PatchCounters()[player ? kRmp + 1 : kRmp]++; return false; }

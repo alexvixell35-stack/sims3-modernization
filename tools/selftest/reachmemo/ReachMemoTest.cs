@@ -63,8 +63,35 @@ static class ReachMemoTest
             && ReachMemoCore.Remember(ReachMemoCore.kPortalLocked, ReachMemoCore.kMaskPuddle), "puddle: no destination, no path, locked portal kept");
         Check(!ReachMemoCore.Remember(ReachMemoCore.kAllObstructed, ReachMemoCore.kMaskPuddle) && !ReachMemoCore.Remember(3, ReachMemoCore.kMaskPuddle)
             && !ReachMemoCore.Remember(0, ReachMemoCore.kMaskPuddle), "puddle: obstructed (a dropped object), aborted, success not kept");
-        Check(ReachMemoCore.AllRemembered(2, 2) && !ReachMemoCore.AllRemembered(3, 2), "puddle: refused only when every valid puddle is remembered");
-        Check(!ReachMemoCore.AllRemembered(0, 0), "puddle: no valid puddle: EA's answer");
+        // the test refuses only when each puddle EA's Run could plan (the 3 nearest, ties kept) is remembered
+        Check(!ReachMemoCore.PicksRemembered(new float[0], new bool[0], 0), "puddle: no valid puddle: EA's answer");
+        Check(ReachMemoCore.PicksRemembered(new float[] { 4, 1 }, new bool[] { true, true }, 2), "puddle: two puddles, both remembered: refuse");
+        Check(!ReachMemoCore.PicksRemembered(new float[] { 4, 1 }, new bool[] { true, false }, 2), "puddle: one not planned: EA");
+        Check(ReachMemoCore.PicksRemembered(new float[] { 9, 1, 50, 4, 70 }, new bool[] { true, true, false, true, false }, 5),
+            "puddle: the 3 nearest remembered, farther ones not (Run never plans them): refuse");
+        Check(!ReachMemoCore.PicksRemembered(new float[] { 9, 1, 9, 4, 70 }, new bool[] { true, true, false, true, false }, 5),
+            "puddle: a tie at the third distance not remembered: EA");
+        Check(!ReachMemoCore.PicksRemembered(new float[] { 9, 1, 2, 4 }, new bool[] { true, false, true, true }, 4), "puddle: the nearest not remembered: EA");
+        Check(!ReachMemoCore.PicksRemembered(new float[] { 1, 2 }, new bool[] { true, true }, 3), "puddle: n past the arrays: EA");
+        // the start key: the smallest room of the portal-linked group
+        ReachMemoCore.RoomLinks house = delegate(int r)
+        {
+            switch (r)
+            {
+                case 3: return new int[] { 4 };
+                case 4: return new int[] { 3, 6, 9 };
+                case 7: return new int[] { 9 };
+                case 9: return new int[] { 4, 7 };
+                case 6: return new int[] { 4 };
+                default: return new int[0];
+            }
+        };
+        Check(ReachMemoCore.RoomGroup(3, house) == 3 && ReachMemoCore.RoomGroup(7, house) == 3 && ReachMemoCore.RoomGroup(4, house) == 3,
+            "puddle key: rooms 3, 4, 7 share one group (s2794 Collins)");
+        Check(ReachMemoCore.RoomGroup(12, house) == 12, "puddle key: an unlinked room is its own group");
+        Check(ReachMemoCore.RoomGroup(5, null) == 5 && ReachMemoCore.RoomGroup(5, delegate(int r) { return null; }) == 5, "puddle key: no link list: the room");
+        Check(ReachMemoCore.RoomGroup(1000, delegate(int r) { return new int[] { r + 1 }; }) == 1000, "puddle key: an endless chain stops at the cap: the room");
+        Check(ReachMemoCore.RoomGroup(8, delegate(int r) { return new int[] { r, 2, r }; }) == 2, "puddle key: self and repeated links");
         for (int m = 0; m < 8; m++)
             Check(ReachMemoCore.DecideGated(false, (m & 1) != 0, (m & 2) != 0, (m & 4) != 0) == Ea, "dish, no memo: EA plans, mask " + m);
         int[] dishKept = { 10, 16, 18 };
