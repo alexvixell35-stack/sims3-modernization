@@ -188891,6 +188891,434 @@
     "expect": "off: npcstallend_why_stale_flag > 0 (lines '-> stale local-autonomy flag'), npcloopexit_let_through 0. on: npcloopexit_let_through > 0, npcloopexit_errors 0, npcstallend cuts with the stale-flag why fewer than off; no new exceptions, no crash"
   },
   {
+    "id": "npcspawn-resident-upper",
+    "bug": "An upper-floor apartment resident (Role.StartRole, firefighter, zombie via SimDescription.Instantiate; FakeMetaAutonomy service via Service.CreateSim) is not placed at its own NPC door: EA tests the door slot with PlumbBob.SelectedActor.IsPointInLotSafelyRoutable, and the selected Sim, not on that lot, may not ride its elevators (ElevatorDoors.IsAllowedThrough -> DoorRestriction -> FailedBecauseDestinationPortalLocked). User log 12-09: 28 such probe failures with residentspawnslot on (docs/783 §1)",
+    "fix": "ts3fixes ResidentSpawnSlot.cs: residentspawnwalk (default off, docs/582 B8 §8); probe and outcome lines (docs/783 §1, logging only)",
+    "save": "Baseline-BP",
+    "note": "NOT RUN (built 2026-12-09, post/npcspawnprobe-1209). Case check [decompiled SimDescription.Instantiate(Lot,ResourceKey), Service.CreateSim, SimRoutingComponent / Sim.OnPortalPathPlan]: EA tries every lane slot of GetAssociatedNPCDoor (selected-Sim plan each), then for Instantiate the routing spot of each elevator on another level (FindGoodLocation + the same selected-Sim plan), then Service.GetPositionNearLotCorners (Sim.ActiveActor); Service.CreateSim falls back to a free level-0 elevator, then GetNPCStartPosition. An elevator refused to the selected Sim is a DoorRestriction that does not fill LockedDoorsDuringPlan, so residentspawnslot (ON) keeps the failure and only residentspawnwalk's room walk accepts the door slot. The selected Sim must stand on another lot (pick checks it). Off arm gate: probe plans tagged and the walk's would-count up, placed not at the door. On arm: placed at the door.",
+    "expect": "off: 'placed elevator' or 'placed other', probe plans tagged +N, walk would +N; residentspawn lines '... -> would accept (residentspawnwalk off)'. on: 'placed door', walk accepted +N. Same for the service arms.",
+    "steps": [
+      {
+        "cmd": "patches",
+        "args": {
+          "routefaillog": true,
+          "residentspawnslot": true,
+          "residentspawnwalk": false
+        },
+        "note": "lines on, EA's door-slot test with residentspawnslot only",
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.NpcSpawnProbeForce",
+          "args": [
+            "pick"
+          ]
+        },
+        "note": "setup gate: an upper-level resident outside the world, selected Sim off its lot",
+        "max": 2500,
+        "waitS": 1,
+        "mustMatch": "picked .* door level [1-9]",
+        "setup": true
+      },
+      {
+        "cmd": "mem_mark",
+        "args": {
+          "tag": "npcspawn-off"
+        },
+        "note": "log marker"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.NpcSpawnProbeForce",
+          "args": [
+            "spawn"
+          ]
+        },
+        "note": "off: EA's Instantiate (Role.StartRole's path): not at the door, the case seen",
+        "max": 2500,
+        "waitS": 3,
+        "mustMatch": "placed (elevator|other).*probe plans tagged \\+[1-9].*walk accepted \\+0 would \\+[1-9]"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.NpcSpawnProbeForce",
+          "args": [
+            "remove"
+          ]
+        },
+        "note": "remove the spawned Sim",
+        "max": 2500,
+        "waitS": 2
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "residentspawnwalk": true
+        },
+        "note": "arm on",
+        "waitS": 1
+      },
+      {
+        "cmd": "mem_mark",
+        "args": {
+          "tag": "npcspawn-on"
+        },
+        "note": "log marker"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.NpcSpawnProbeForce",
+          "args": [
+            "spawn"
+          ]
+        },
+        "note": "on: placed at its own NPC door",
+        "max": 2500,
+        "waitS": 3,
+        "mustMatch": "placed door.*walk accepted \\+[1-9]"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.NpcSpawnProbeForce",
+          "args": [
+            "remove"
+          ]
+        },
+        "note": "remove the spawned Sim",
+        "max": 2500,
+        "waitS": 2
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "residentspawnwalk": false
+        },
+        "note": "service arm off",
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.NpcSpawnProbeForce",
+          "args": [
+            "service"
+          ]
+        },
+        "note": "off: EA's Service.CreateSim (FakeMetaAutonomy's path): not at the door",
+        "max": 2500,
+        "waitS": 3,
+        "mustMatch": "placed (elevator|other).*would \\+[1-9]"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.NpcSpawnProbeForce",
+          "args": [
+            "remove"
+          ]
+        },
+        "note": "remove the service Sim",
+        "max": 2500,
+        "waitS": 2
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "residentspawnwalk": true
+        },
+        "note": "service arm on",
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.NpcSpawnProbeForce",
+          "args": [
+            "service"
+          ]
+        },
+        "note": "on: the service Sim at its own NPC door",
+        "max": 2500,
+        "waitS": 3,
+        "mustMatch": "placed door.*walk accepted \\+[1-9]"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.NpcSpawnProbeForce",
+          "args": [
+            "remove"
+          ]
+        },
+        "note": "remove the service Sim",
+        "max": 2500,
+        "waitS": 2
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "residentspawnwalk": false
+        },
+        "note": "back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.NpcSpawnProbeForce",
+          "args": [
+            "remove"
+          ]
+        },
+        "note": "remove a Sim left over",
+        "max": 2500,
+        "waitS": 1
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "residentspawnwalk": false
+        }
+      }
+    ]
+  },
+  {
+    "id": "vhomefadewalk-force",
+    "bug": "A townie on screen whose GoToVirtualHomeInternal route fails fades out where it stands (EA's only fallback, Sim.GoToVirtualHome.GoToVirtualHomeInternal.Run). User log 12-09: 14 go-home plans FailedBecauseNoDestinationSpecified, 11 of them for seen Sims (docs/783 §2)",
+    "fix": "ts3fixes VhomeFadeWalk.cs: vhomefadewalk (default off, docs/783 §2)",
+    "save": "Baseline-BP",
+    "note": "NOT RUN (built 2026-12-09, post/npcspawnprobe-1209). Needs a package built with `build-fixes.ts --on vhomefadewalk` (the hooks install only when on at load; the arms flip the switch at runtime). The field cause (why the plan had no destination) is not known yet: the vhomenodest lines record it. This repro forces the failure itself: VhomeFadeWalkForce 'fail on' makes EA's RouteToLot of the test Sim's own run answer false unplanned (test only), so both arms meet EA's fade path exactly as in the log. Case check [decompiled Run]: after RouteToLot / RouteInsideShell fails EA has no other try: FadeOut(yield, destroyObject), Sleep. Set-up: a townie put 3 m in front of the selected Sim with the nearest other shell-less lot as virtual home. Gates: the hooks are in (patched True), the test Sim is seen when queued.",
+    "expect": "off: the Sim is gone within 20 s, would 8501 up, moved ~0 m. on: the Sim walks (moved > 3 m after 10 s), walked 8500 up, then it fades off screen; errors 0.",
+    "steps": [
+      {
+        "cmd": "patches",
+        "args": {
+          "routefaillog": true,
+          "vhomefadewalk": false
+        },
+        "note": "arm off first",
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.VhomeFadeWalkForce",
+          "args": [
+            "result"
+          ]
+        },
+        "note": "setup gate: the hooks are in (package built --on vhomefadewalk)",
+        "max": 2500,
+        "waitS": 1,
+        "mustMatch": "patched True",
+        "setup": true
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.VhomeFadeWalkForce",
+          "args": [
+            "setup"
+          ]
+        },
+        "note": "setup gate: a townie next to the selected Sim, a virtual home on the nearest shell-less lot",
+        "max": 2500,
+        "waitS": 3,
+        "mustMatch": "setup: .* m from ",
+        "setup": true
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.VhomeFadeWalkForce",
+          "args": [
+            "fail on"
+          ]
+        },
+        "note": "forced route failure for the test Sim's own run",
+        "max": 2500,
+        "waitS": 1
+      },
+      {
+        "cmd": "mem_mark",
+        "args": {
+          "tag": "vhomefadewalk-off"
+        },
+        "note": "log marker"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.VhomeFadeWalkForce",
+          "args": [
+            "go"
+          ]
+        },
+        "note": "off: GoToVirtualHomeInternal queued while seen",
+        "max": 2500,
+        "waitS": 20,
+        "mustMatch": "queued=True.*seen=True"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.VhomeFadeWalkForce",
+          "args": [
+            "state"
+          ]
+        },
+        "note": "off: faded where it stood",
+        "max": 2500,
+        "waitS": 1,
+        "mustMatch": "gone=True.*would 8501=[1-9]"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.VhomeFadeWalkForce",
+          "args": [
+            "restore"
+          ]
+        },
+        "note": "new test Sim for the on arm",
+        "max": 2500,
+        "waitS": 1
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "vhomefadewalk": true
+        },
+        "note": "arm on",
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.VhomeFadeWalkForce",
+          "args": [
+            "setup"
+          ]
+        },
+        "note": "setup gate: a fresh townie next to the selected Sim",
+        "max": 2500,
+        "waitS": 3,
+        "mustMatch": "setup: .* m from ",
+        "setup": true
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.VhomeFadeWalkForce",
+          "args": [
+            "fail on"
+          ]
+        },
+        "note": "forced route failure for the test Sim's own run",
+        "max": 2500,
+        "waitS": 1
+      },
+      {
+        "cmd": "mem_mark",
+        "args": {
+          "tag": "vhomefadewalk-on"
+        },
+        "note": "log marker"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.VhomeFadeWalkForce",
+          "args": [
+            "go"
+          ]
+        },
+        "note": "on: GoToVirtualHomeInternal queued while seen",
+        "max": 2500,
+        "waitS": 10,
+        "mustMatch": "queued=True.*seen=True"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.VhomeFadeWalkForce",
+          "args": [
+            "state"
+          ]
+        },
+        "note": "on: walking off (an ordinary walk)",
+        "max": 2500,
+        "waitS": 1,
+        "mustMatch": "gone=False, moved ([3-9]|[1-9][0-9]+)\\."
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.VhomeFadeWalkForce",
+          "args": [
+            "result"
+          ]
+        },
+        "note": "on: the walk ended and EA faded it (off screen)",
+        "max": 2500,
+        "waitS": 1,
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Ts3Fixes.Fixes.VhomeFadeWalkForce",
+            "args": [
+              "state"
+            ]
+          },
+          "all": [
+            {
+              "path": "result",
+              "matches": "gone=True"
+            }
+          ],
+          "failOn": "error",
+          "everyS": 5,
+          "maxS": 240
+        },
+        "mustMatch": "walked 8500=[1-9].*errors 8504=0"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "vhomefadewalk": false
+        },
+        "note": "back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.VhomeFadeWalkForce",
+          "args": [
+            "restore"
+          ]
+        },
+        "note": "old virtual home back, the test Sim removed",
+        "max": 2500,
+        "waitS": 1
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "vhomefadewalk": false
+        }
+      }
+    ]
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",

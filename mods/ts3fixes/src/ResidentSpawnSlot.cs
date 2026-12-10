@@ -107,21 +107,47 @@ namespace Ts3Fixes
             SimDescription d = RsResident();
             if (ok || d == null || sim == null || sim != PlumbBob.SelectedActor || sRsMissing.Length > 0) return ok;
             int n = 0;
+            bool allPass = false, slotOn = ShortcutOn("residentspawnslot");
+            string firstKept = null;
             try
             {
                 List<Door> locked = sim.SimRoutingComponent == null ? null : sim.SimRoutingComponent.LockedDoorsDuringPlan;
                 n = locked == null ? 0 : locked.Count;
                 if (n > 0)
                 {
-                    bool allPass = true;
-                    foreach (Door door in locked) if (door == null || !RsDoorPasses(door, d)) { allPass = false; break; }
-                    bool on = ShortcutOn("residentspawnslot");
-                    PatchCounters()[!allPass ? 2884 : on ? 2882 : 2883]++;
-                    if (RsDecide(on, ok, n, allPass)) return true;
+                    allPass = true;
+                    foreach (Door door in locked)
+                        if (door == null || !RsDoorPasses(door, d)) { allPass = false; firstKept = door == null ? "a removed door" : door.GetType().Name + " lock " + door.LockType; break; }
+                    PatchCounters()[!allPass ? 2884 : slotOn ? 2882 : 2883]++;
+                    if (RsDecide(slotOn, ok, n, allPass)) { RsOutcomeLine(d, pos, n, true, slotOn, -1, null); return true; }
                 }
             }
             catch (Exception) { PatchCounters()[2885]++; }
-            return RsWalk(sim, d, lot, pos);
+            int walk;
+            bool res = RsWalk(sim, d, lot, pos, out walk);
+            RsOutcomeLine(d, pos, n, allPass, slotOn, walk, firstKept);
+            return res;
+        }
+
+        // docs/783 §1 (logging only, routefaillog): what became of a resident's spot after the selected Sim's plan failed,
+        // so a log shows whether the NPC still went to the elevator / lot corner and why. 10 lines a minute.
+        static int sRsoMinute, sRsoInMinute;
+        static void RsOutcomeLine(SimDescription d, Vector3 pos, int locked, bool slotPass, bool slotOn, int walk, string firstKept)
+        {
+            try
+            {
+                if (!ShortcutOn("routefaillog")) return;
+                int minute = System.Environment.TickCount / 60000;
+                if (minute != sRsoMinute) { sRsoMinute = minute; sRsoInMinute = 0; }
+                if (sRsoInMinute++ >= 10) return;
+                PatchCounters()[8508]++;
+                LotLocation loc = default(LotLocation);
+                World.GetLotLocation(pos, ref loc);
+                DiagLine("residentspawn: " + d.FullName + " 0x" + d.SimDescriptionId.ToString("X") + ", spot " + V(pos) + " level " + loc.mLevel
+                    + ": selected Sim's plan failed, locked doors " + locked + (firstKept != null ? " (" + firstKept + ")" : "") + " -> "
+                    + VhomeFadeWalkCore.RsOutcome(locked, slotPass, slotOn, walk, ShortcutOn("residentspawnwalk")));
+            }
+            catch (Exception) { PatchCounters()[2885]++; }
         }
 
         // ---- residentspawnwalk (tuning kResidentSpawnWalk, default off; docs/582 B8 §8) ----
@@ -150,8 +176,10 @@ namespace Ts3Fixes
             return ok || (on && !household && reaches);
         }
 
-        static bool RsWalk(Sim sel, SimDescription d, Lot lot, Vector3 pos)
+        // walk: -1 not walked (world lot, household resident, error), 0 no way out for the resident, 1 reaches outside
+        static bool RsWalk(Sim sel, SimDescription d, Lot lot, Vector3 pos, out int walk)
         {
+            walk = -1;
             try
             {
                 if (lot == null || lot.IsWorldLot) return false;
@@ -168,6 +196,7 @@ namespace Ts3Fixes
                     return door != null && RsDoorPasses(door, d);
                 }, out rooms);
                 if (reaches == null) { PatchCounters()[3650]++; return false; }
+                walk = reaches.Value ? 1 : 0;
                 if (!reaches.Value) return false;
                 bool on = ShortcutOn("residentspawnwalk");
                 PatchCounters()[on ? 3648 : 3649]++;

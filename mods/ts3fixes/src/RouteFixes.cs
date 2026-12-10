@@ -71,8 +71,9 @@ namespace Ts3Fixes
                 // vhomewalk (docs/608 §4, WalkStyleLeak77.cs): EA's Run requests SimWalkStyle on the Sim and never takes it back
                 Sim.WalkStyle ws = SimWalkStyle;
                 int wsBefore = ws != Sim.WalkStyle.AutoSelect ? WsCount(Actor, ws) : -1;
+                bool vfw = VfwEnter(Actor, Target);  // vhomefadewalk (VhomeFadeWalk.cs, docs/783): a seen Sim walks off before EA's route-fail fade
                 try { return RunOrig(); }
-                finally { if (wsBefore >= 0) VhRelease(Actor, ws, wsBefore, ShortcutOn("vhomewalk")); }
+                finally { VfwLeave(vfw); if (wsBefore >= 0) VhRelease(Actor, ws, wsBefore, ShortcutOn("vhomewalk")); }
             }
             public bool RunOrig() { return false; } // receives GoToVirtualHomeInternal.Run's original header
         }

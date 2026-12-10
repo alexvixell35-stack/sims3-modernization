@@ -647,6 +647,8 @@ namespace Ts3Fixes
             ApplyMarkerLotMemo();      // SearchStallMemos.cs: markerlotmemo, installed only when on at load
             ApplyFglPool();   // docs/931 (FglFamily.cs): fglropfloor and the PlaceObjectOnLot census rows (swapped only when fglropfloor or fglcensus is on at load)
             ApplyWildLotSkip();        // docs/656 Â§8.3 (WildLotSkip.cs; FindGoodLot rides wildhorselot's BEp4WhHook), off by default
+            ApplyVhomeFadeWalk();      // docs/783 (VhomeFadeWalk.cs): vhomefadewalk, off by default; swaps RoutingComponent.RouteToLot, ShellWithDoor.RouteInsideShell and GameObject.FadeOut(bool, bool) only when on at load
+            ApplyServiceFadeWalk();    // docs/783 §3 (VhomeFadeWalk.cs): servicefadewalk, off by default; swaps ServiceSituation.CleanUp (over serviceshowalarm's swap) only when on at load
             // Last, so its hooks are the outermost of every stacked swap: a hook patched later that answers without calling its
             // original (initstacktrace's OnAddedToQueue) would cut the probe off (docs/684 ï¿½7; tools/probe-swap-order.ts checks)
             ApplyActDelay();      // ActDelay.cs (docs/684): actdelay probe, pass-through (off)
@@ -1904,6 +1906,11 @@ namespace Ts3Fixes
         // [8720-8724] agingscan (EaCaches.cs, docs/746): answered false without the cake scan / EA's scan (save lock held) / verify scans / stale flag found / errors.
         // [8725-8728] startdup (EaCaches.cs, docs/746): older duplicate alarms removed / new duplicate broadcasters disposed / object field re-pointed / errors; 8729 spare.
         // [8730-8734] activeactornull (EaCaches.cs, docs/746): zombie spawns skipped / death-event tests answered / fish tanks fed / notification calls skipped / errors; 8735-8739 spare.
+        // [8500-8509] vhomefadewalk (VhomeFadeWalk.cs, docs/783; slots given 2026-12-09, branch post/npcspawnprobe-1209): walked off (on) / would (off) /
+        //   unseen, EA's fade / no road spot or walk failed / errors / vhomenodest plans / lines / probe lines naming the placed NPC / resident spot outcome lines / spare.
+        // [8710-8719] vhomefadewalk outer fade + servicefadewalk (VhomeFadeWalk.cs, docs/783 §3; slots picked 2026-12-09 above every origin post/* branch):
+        //   outer GoToVirtualHome fade: walked off / would / unseen / no spot or walk failed; service CleanUp fade: walked off / would / unseen /
+        //   no spot or Go Here not queued / deferred fades run; errors (both).
         const int kCounterSlots = 8786;  // 8784 fglnmemo failures dropped by a near-object move (FglFamily.cs), 8785 npcstallend cancels that took late (NpcStallEnd.cs), post/searchstalls-1209 (8700-8783 cribwait and other branches); 8400-8409 SearchStallMemos.cs (post/searchstalls-1209); 5980-6019 FglFamily.cs (docs/931);  // 5220-5227 rhimportcache (#819, docs/692); 5310-5319 dnpsubjzero (#832, docs/695); 5124-5127, 5140-5141 owresethidden (#806, below 5260), 5128-5139 rhexitshare (#805); 5260: followveh 5250-5259 (post/followveh-1202); 4960 from #752 (nextplan 4940-4959); 5110: doorseat 4980-4999, sinkfree 5000-5019 and 5080-5089, seatclash 5020-5039, fridgeshare 5040-5059, mopclaim 5060-5079, familybath 5090-5099, cleandefer 5100-5109 (other branches)
         // [5090-5099] familybath (FamilyBath.cs, docs/686 Â§44; reserved 2026-11-27): household members let in / would / joined Sim accepted /
         // modest / not family / door locked by the player / let in on screen / errors / lines / planner asks answered open.
@@ -2752,6 +2759,8 @@ namespace Ts3Fixes
                 case "portasknohome": return Instantiator.kPortAskNoHome;
                 case "lecturebroadcaster": return Instantiator.kLectureBroadcaster;
                 case "residentspawnwalk": return Instantiator.kResidentSpawnWalk;
+                case "servicefadewalk": return Instantiator.kServiceFadeWalk;  // VhomeFadeWalk.cs (docs/783 §3): a seen service worker walks off before CleanUp's fade, off
+                case "vhomefadewalk": return Instantiator.kVhomeFadeWalk;  // VhomeFadeWalk.cs (docs/783): a seen townie whose go-home route fails walks toward an off-screen road spot before EA's fade, off
                 case "midlifewishsave": return Instantiator.kMidlifeWishSave;
                 case "innerbeautyonce": return Instantiator.kInnerBeautyOnce;
                 case "betrayednullsim": return Instantiator.kBetrayedNullSim;
