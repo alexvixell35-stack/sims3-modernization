@@ -188892,17 +188892,9 @@
     "id": "ungreeted-frontdoor",
     "bug": "docs/185 §5.2 (player report 0.36.310: paparazzi entering Sims' houses): with asyncroute the own-task START goes out before Route.AboutToPlanCallback, so the job never sees the front doors SimRoutingComponent.AboutToPlanRouteCallback forbids to a Sim not greeted on a residential lot it does not own; the NPC walks in through the front door and Sim.RoomChanged greets it",
     "fix": "ts3fixes preplancbgreet (RouteBackoff.cs GreetDoorsHere, tuning kPrePlanCallbackGreet, default off): EA's callback before the START only for plans that meet a door ban (not greeted on a residential lot, closed venue, tomb lot); preplancb (every async plan) covers it too",
-    "save": "Baseline-SV-Spring",
-    "note": "UNVERIFIED (built 2026-12-10 from code, not run). Agent step ungreeted_go_in picks a new ungreeted adult NPC per arm (never one picked before), stands it on outdoor ground of the active household's home, and orders it into a household Sim's room (a household Sim indoors at home, else the selected Sim stood on an indoor floor spot). Front doors must be unlocked (Anybody) so only EA's not-greeted ban keeps the NPC out. Arm off: inside (the bug); arms preplancbgreet and preplancb: outside (plan fails at the forbidden door). A hollow off arm (outside) means the plan did not run as an async job: check /native asyncCollected.",
+    "save": "any world with an active household on a home lot (a new Sunset Valley game does)",
+    "note": "UNVERIFIED (built 2026-12-10 from code, not run). Agent step ungreeted_go_in picks a new ungreeted adult NPC per arm (never one picked before), stands it on outdoor ground of the active household's home, and orders it into a household Sim's room (a household Sim indoors at home, else the selected Sim stood on an indoor floor spot). The push step sets every locked home door to Anybody first (mode restore puts the locks back), so only EA's not-greeted ban keeps the NPC out; with no instantiated candidate (a new game) it instantiates an adult of another household at the outdoor spot. No native_set: [RouteAsync] Mode=1 comes from the job's ts3native.ini. Arm off: inside (the bug); arms preplancbgreet and preplancb: outside (plan fails at the forbidden door). A hollow off arm (outside) means the plan did not run as an async job: check /native asyncCollected.",
     "steps": [
-      {
-        "cmd": "native_set",
-        "args": {
-          "routeasync": 1
-        },
-        "waitS": 1,
-        "note": "release default: own-task plans as async jobs"
-      },
       {
         "cmd": "patches",
         "args": {
@@ -188910,7 +188902,7 @@
           "preplancbgreet": false
         },
         "waitS": 1,
-        "note": "arm off"
+        "note": "arm off ([RouteAsync] Mode=1 in the job ini: own-task plans run as async jobs)"
       },
       {
         "cmd": "ungreeted_go_in",
@@ -188994,6 +188986,15 @@
         },
         "waitS": 1,
         "note": "defaults back"
+      },
+      {
+        "cmd": "ungreeted_go_in",
+        "args": {
+          "mode": "restore"
+        },
+        "waitS": 1,
+        "optional": true,
+        "note": "door locks the push steps opened go back"
       }
     ],
     "cleanup": [
@@ -189002,6 +189003,12 @@
         "args": {
           "preplancb": false,
           "preplancbgreet": false
+        }
+      },
+      {
+        "cmd": "ungreeted_go_in",
+        "args": {
+          "mode": "restore"
         }
       }
     ],

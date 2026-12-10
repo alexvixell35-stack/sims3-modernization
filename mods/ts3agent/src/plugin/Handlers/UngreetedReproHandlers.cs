@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using Sims3.Gameplay;
+using Sims3.Gameplay.Abstracts;
 using Sims3.Gameplay.Actors;
 using Sims3.Gameplay.CAS;
 using Sims3.Gameplay.Core;
@@ -32,8 +33,12 @@ namespace Ts3Agent
             if (home == null) throw new McpException("ungreeted_go_in: the active household has no home lot");
             string mode = a.Has("mode") ? a.Str("mode") : "push";
             if (mode == "check") return UgCheck(home);
-            if (mode != "push") throw new McpException("ungreeted_go_in: mode push|check");
+            if (mode == "restore") return UgRestoreLocks();
+            if (mode != "push") throw new McpException("ungreeted_go_in: mode push|check|restore");
 
+            int unlocked = UgUnlock(home), gates = 0;
+            foreach (CommonDoor d in home.GetObjects<CommonDoor>())
+                if (d is Sims3.Gameplay.Interfaces.IElectronicGate) gates++;
             Sim host = UgHost(hh, home);
             Sim npc = null;
             float best = float.MaxValue;
@@ -45,7 +50,6 @@ namespace Ts3Agent
                 float d = (s.Position - home.GetCenterPosition()).LengthSqr();
                 if (d < best) { best = d; npc = s; }
             }
-            if (npc == null) throw new McpException("ungreeted_go_in: no instantiated ungreeted adult NPC left");
 
             Vector3 stand = Vector3.Invalid;
             for (int i = 0; i < 80 && stand == Vector3.Invalid; i++)
@@ -55,6 +59,9 @@ namespace Ts3Agent
                 stand = p;
             }
             if (stand == Vector3.Invalid) throw new McpException("ungreeted_go_in: no outdoor ground spot on " + home.Name);
+            bool made = false;
+            if (npc == null) { npc = UgInstantiate(hh, home, stand); made = npc != null; }
+            if (npc == null) throw new McpException("ungreeted_go_in: no ungreeted adult NPC (instantiated or not) left");
 
             World.FindGoodLocationParams fgl = new World.FindGoodLocationParams(host.Position);
             fgl.StartPosition = host.Position;
@@ -80,7 +87,56 @@ namespace Ts3Agent
             r["room"] = (long)host.RoomId;
             r["goal"] = Math.Round(goal.x, 1) + "," + Math.Round(goal.y, 1) + "," + Math.Round(goal.z, 1);
             r["greeted"] = npc.IsGreetedOnLot(home);
+            r["instantiated"] = made;
+            r["unlocked"] = (long)unlocked;
+            r["gates"] = (long)gates;
             return r;
+        }
+
+        // setup: every door of the home locked to someone set to Anybody, so only EA's not-greeted ban can keep the NPC out;
+        // mode "restore" puts the old locks back (plain lock types only; owner lists are not touched)
+        static readonly Dictionary<ulong, CommonDoor.tLock> sUgLocks = new Dictionary<ulong, CommonDoor.tLock>();
+        static int UgUnlock(Lot home)
+        {
+            int n = 0;
+            foreach (CommonDoor d in home.GetObjects<CommonDoor>())
+            {
+                if (d == null || d.LockType == CommonDoor.tLock.Anybody || d.LockType == CommonDoor.tLock.OwnerList) continue;
+                if (!sUgLocks.ContainsKey(d.ObjectId.Value)) sUgLocks[d.ObjectId.Value] = d.LockType;
+                d.SetLockType(CommonDoor.tLock.Anybody);
+                n++;
+            }
+            return n;
+        }
+        static object UgRestoreLocks()
+        {
+            int n = 0;
+            foreach (KeyValuePair<ulong, CommonDoor.tLock> e in sUgLocks)
+            {
+                CommonDoor d = GameObject.GetObject(new ObjectGuid(e.Key)) as CommonDoor;
+                if (d != null) { d.SetLockType(e.Value); n++; }
+            }
+            sUgLocks.Clear();
+            Dictionary<string, object> r = Util.Obj();
+            r["restored"] = (long)n;
+            return r;
+        }
+
+        // no instantiated candidate (a fresh game): an adult human of another household with a home, not greeted on this
+        // one, made at the outdoor spot
+        static Sim UgInstantiate(Household hh, Lot home, Vector3 at)
+        {
+            foreach (Household h in Household.sHouseholdList)
+            {
+                if (h == null || h == hh || h.LotHome == null || h.LotHome == home) continue;
+                foreach (SimDescription d in h.SimDescriptions)
+                {
+                    if (d == null || d.CreatedSim != null || !d.IsHuman || !d.YoungAdultOrAbove || sUgPicked.ContainsKey(d.SimDescriptionId)) continue;
+                    Sim s = d.Instantiate(at);
+                    if (s != null && !s.IsGreetedOnLot(home)) return s;
+                }
+            }
+            return null;
         }
 
         // the Sim the NPC goes to: a household Sim standing indoors at home; none = the selected Sim is stood on a routable indoor
