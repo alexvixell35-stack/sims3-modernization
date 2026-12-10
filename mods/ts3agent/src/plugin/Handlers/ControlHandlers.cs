@@ -586,14 +586,16 @@ namespace Ts3Agent
             Sim actor = a.Has("sim") ? Util.FindSim(a, "sim") : Util.ActiveSim();
             GameObject target = FindTarget(a, "target");
             List<MenuEntry> menu = BuildMenu(actor, target, HitFor(target, a));
-            string q = a.Str("query", "").ToLowerInvariant();
+            string q = a.Str("query", "").ToLowerInvariant(), dq = a.Str("def", "").ToLowerInvariant();   // def: part of the definition's class name, as do_interaction "def:"
             List<object> list = new List<object>();
             foreach (MenuEntry e in menu)
             {
                 if (q.Length > 0 && e.Label.ToLowerInvariant().IndexOf(q) < 0) continue;
+                if (dq.Length > 0 && (e.Iop == null || e.Iop.InteractionDefinition == null || e.Iop.InteractionDefinition.GetType().FullName.ToLowerInvariant().IndexOf(dq) < 0)) continue;
                 if (!e.Enabled && !a.Bool("include_disabled", false)) continue;
                 Dictionary<string, object> d = Util.Obj();
                 d["interaction"] = e.Label;
+                if (e.Iop != null && e.Iop.InteractionDefinition != null) d["def"] = e.Iop.InteractionDefinition.GetType().FullName;  // the "def:" name (labels are localized)
                 if (!e.Enabled) d["disabled_reason"] = e.Reason ?? "unavailable";
                 if (q.Length > 0 && e.Enabled)
                 {
