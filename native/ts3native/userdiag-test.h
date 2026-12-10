@@ -253,7 +253,8 @@ static void TestUserDiag() {
     UdPacksLine();
     UdtLog(buf, sizeof(buf), h);
     assert(strstr(buf, "PackedFile:, Packages/*.package, Packages/*/*.package"));
-    assert(strstr(buf, "diag: Mods\\Packages 2 .package files, 0 MB, 1 with scripts (S3SA), 1 other"));
+    assert(strstr(buf, "diag: Mods via Resource.cfg 2 .package files, 0 MB, 1 with scripts (S3SA), 1 other"));  // a cfg: the walk follows it
+    assert(strstr(buf, "diag: mods folder Packages (PackedFile, priority ") && strstr(buf, " levels): 2 .package files, 0 MB, 1 with scripts (S3SA), "));
     assert(strstr(buf, "diag: script mods (S3SA packages): NRaas_Test_V1.package\r\n") && strstr(buf, "cc.package"));
     assert(strstr(buf, "diag: saves 1 (+0 .backup), 1 files") && strstr(buf, "diag: Bin add-ons: none") && strstr(buf, "diag: registry packs:"));
     for (const wchar_t* f : {L"Mods\\Resource.cfg", L"Mods\\Packages\\NRaas\\NRaas_Test_V1.package", L"Mods\\Packages\\cc.package", L"Saves\\A.sims3\\x.nhd"}) {
