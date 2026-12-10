@@ -1891,6 +1891,10 @@ namespace Ts3Fixes
         // [8660-8672] choreclip(hh) (ChoreClip.cs, docs/895 §9; 8673-8679 spare): cases / grace walks / clip walks / kept /
         //   would (off) / exempt / clip walk stopped / errors / cooling / clip walks per kind (floor, small, rake, fire pit).
         const int kCounterSlots = 8802;  // 8800-8801 routecause portal (RouteCausePortal.cs, post/portallocked-1209; 8790-8799 are post/routebusy-1210's); 8740-8759 standwaitdead, houseboatwait, reachmemopuddle (2026-12-10); covers the maintainer block 6000-6999 (docs/registry.md, 2026-12-05), was 5320; 5220-5227 rhimportcache (#819, docs/692); 5310-5319 dnpsubjzero (#832, docs/695); 5124-5127, 5140-5141 owresethidden (#806, below 5260), 5128-5139 rhexitshare (#805); 5260: followveh 5250-5259 (post/followveh-1202); 4960 from #752 (nextplan 4940-4959); 5110: doorseat 4980-4999, sinkfree 5000-5019 and 5080-5089, seatclash 5020-5039, fridgeshare 5040-5059, mopclaim 5060-5079, familybath 5090-5099, cleandefer 5100-5109 (other branches)
+        // [8700-8706] cribwait (CribWait.cs, docs/703; slots picked 2026-12-09 above every origin post/* branch, branch post/cribreplan-1209; 8707-8709 spare):
+        //   waits with a held child at the destination / walked on after the plan without it / plan still failed / would, off / exempt (household without
+        //   cribwaithh) / pushes of a held child skipped / errors.
+        // [8780-8783] cribwait crib race (CribWait.cs, docs/703 �3.1; assigned 2026-12-10): Hold walks to an emptied crib / ended / would / exempt.
         // [5090-5099] familybath (FamilyBath.cs, docs/686 §44; reserved 2026-11-27): household members let in / would / joined Sim accepted /
         // modest / not family / door locked by the player / let in on screen / errors / lines / planner asks answered open.
         // [4590-4595] readwalk (ReadWalk.cs, docs/686 §22): walks to the sit slot instead of the 3-5 m walk / while the child gets in / would, off /
@@ -2442,6 +2446,8 @@ namespace Ts3Fixes
                 case "standwaitdeadhh": return Instantiator.kStandWaitDeadHousehold;  // standwaitdead for household and selected Sims too, default off
                 case "standwaitfixhh": return Instantiator.kStandWaitFixHousehold;  // StandWait.cs (docs/686): standwaitfix for household and selected Sims too, off
                 case "standwaitsocial": return Instantiator.kStandWaitSocial;  // StandWaitSocial.cs (docs/686 §30): a social half whose spot cannot be reached without people either ends its stand-and-wait after 2 failed passes, NPCs, ON (2026-11-29 decision)
+                case "cribwait": return Instantiator.kCribWait;  // CribWait.cs (docs/703): a stand-and-wait on the way to a crib whose child blocks the replan plans once with the child ignored, off
+                case "cribwaithh": return Instantiator.kCribWaitHh;  // CribWait.cs (docs/703): household and selected Sims too, off
                 case "standwaitsocialhh": return Instantiator.kStandWaitSocialHh;  // StandWaitSocial.cs (docs/686 §30): household and selected Sims too, off
                 case "sharelanes": return Instantiator.kShareLanes;  // ShareLanes.cs (docs/686 §8): a stair, door, gate or ladder lane held from the other end is shared; a portal closed by standing Sims is tried without people at once, off
                 case "sharelaneshh": return Instantiator.kShareLanesHousehold;  // ShareLanes.cs: sharelanes for household and selected Sims too (as the arriving Sim and as a lane holder), off
