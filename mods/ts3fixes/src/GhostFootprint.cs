@@ -44,6 +44,8 @@ namespace Ts3Fixes
             return o;
         }
 
+        static GameObject BlockerOwner(ulong key) { bool comp; return BlockerOwner(key, out comp); }
+
         static void GfpLog(string s)
         {
             int minute = System.Environment.TickCount / 60000;

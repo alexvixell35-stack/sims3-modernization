@@ -65,6 +65,8 @@
 #   petstartleskip petarrivepoint strayleave wildlotskip
 # docs/660 ghost footprint blockers: built from code, never run in game:
 #   ghostfootprint ghostfootprinthh
+# docs/660 §7 footprint escape: built from code, never run in game:
+#   footprintescape footprintescapehh
 # unseen boats (docs/687, docs/851 §7-§8, docs/248 §12): unseenboatland / unseenboatgenboat acted in one-arm runs, no off/on verdict; unseenboatwide no recorded pass; failreplanboat never run:
 #   unseenboatland unseenboatwide failreplanboat
 # combo pieces: first in-game check only, not marked proven (docs/551):

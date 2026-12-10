@@ -59,9 +59,46 @@ the owner type of each complemented blocker. If owners are live, the stuck is a 
 footprint (a separate lead: start-inside-footprint recovery after the 2-3 s grace). If an owner is gone,
 `ghostfootprint_removed` (8834) > 0 and the next plan of that Sim succeeds.
 
-## 6. Siblings (leads, not changed)
+## 6. Siblings: our own lookups now decode the key (post/footprintescape-1210)
 
-Raw `GameObject.GetObject(mBlockerObjectId)` with no complement decode: ClipWait.cs `ClwAddObstacle`, PetRelax.cs (blocker
-object), StandWait.cs `SwfAdd`, BlockedUse.cs (blocker is a Sim), and EA's own `SimRoutingComponent.GetRouteFailPath` /
-`DoRouteFailureBehavior` (no fail-path plans for a complemented key). Each would see the owner with `BlockerOwner`; that changes
-those fixes' behaviour, so each needs its own switch and proof.
+Every ts3fixes read of `mBlockerObjectId` goes through `BlockerOwner` (the key, else its complement), under each fix's existing
+switch (a correctness fix of our code, not a new behaviour):
+
+- **clipwait** (ClipWait.cs, failed-plan obstacles): a complemented live blocker was null and dropped without a count, so a wait
+  whose real blocker is an object (`Others` 0) could be judged as Sims only and clip past the Sims nearby while the object kept the
+  plan failing; a complemented pet floor jig was never passed. Now the object counts (`kKeptObject`, the game's wait) and a jig
+  resolves to its pet.
+- **petrelax** (PetRelax.cs `PrxPlanJig`): a lying pet's floor jig named by a complemented key was not found, so the walker never
+  stood the grace and planned through the pet. Now it is.
+- **standwait** (StandWait.cs `SwfBlockers`): the plan's own blocker Sim under a complemented key was missed (only the radius
+  searches could still find it). Now it is a candidate.
+- **blockeduse** (BlockedUse.cs `BuBegin`): a Sim blocker under a complemented key with blocker type Object read as "no Sim", so
+  blockeduse could clip a case that is standwait's. Now `blockerIsSim` holds and the case is not blockeduse's.
+- Logs only: socialreplanlog's "blocker is the partner", boat taxi memo's "(the rider)/(the boat)", the agent's stove-wall
+  `SwWho`. `BtBlockerBoat` (BoatTrip.cs) already tried both forms; it now calls the helper.
+- Lead, not changed: `CcNextBlocker` (ChoreClip.cs, post/blockedtargets-1209, not on this base) reads the raw key: a complemented
+  blocker falls back to the nearest-object guess. EA's `SimRoutingComponent.GetRouteFailPath` / `DoRouteFailureBehavior` read
+  the raw key too (EA code, left).
+
+## 7. footprintescape / footprintescapehh (default off, built from code, not run)
+
+The §5 lead: a Sim standing inside a live object's Sim-blocking footprint fails every plan, even to his own spot.
+
+- **Where:** the first step of BlockedUse.cs's failed-plan chain (`RouteBlocked` → `RouteEscape`), for the first plan and for
+  a replan that ended the walk. No new hook; the DoRoute hook is always installed.
+- **Case:** `FailedBecauseNoPathToDestination`, blocker type Object, `BlockerOwner` gives a live object, and one of its footprints
+  (`World.ObjectGetFootprintNameHashes` + `World.ObjectFootprintContainsPoint`, as EA's Bed uses them) holds the Sim's position.
+  Then a probe plan to a ring 0.25-1 m round him; a plan there = he can step away, kept.
+- **Act:** the shared grace (`HhGraceMs`, 2-3 s real time; a cancel ends it with the game's answer), the route planned again
+  (a plan is walked as it is), then one plan with that one object ignored (`Route.AddObjectToIgnoreForRoute`; walls, doors,
+  locks and Sims still block), walked when it ends on no Sim and in no crib; the ignore is removed after the walk. The route's
+  destination is its own: no player target changes, nothing is teleported. Otherwise the failed plan goes on to the next rule.
+- **Never ignored:** Sims, portals (doors, stairs, ladders), cribs, objects out of the world, the route's `DestObj` or the running
+  interaction's target. One try per Sim and object per 30 s.
+- **Scope:** `footprintescape` = Sims the player does not control; `footprintescapehh` adds household and selected Sims and
+  needs `footprintescape` (`FootprintEscapeCore.Scope`). Off: the case is counted as "would" (no probe plan).
+- **Unlike unstuck** (docs/686 §18): unstuck waits for several failed plans over 2.5+ sim-minutes and passes through all objects
+  to a ring; this acts after the 2-3 s grace and ignores only the one object the planner names.
+- Counters 8850-8861 (registry), log `footprintescape: <Sim> inside <Type> 0x<id> [(complemented key)] at <pos>: ...`.
+  Offline: tools/selftest/footprintescape (27 checks). Repro `footprintescape-counter-check` (off/on arms in one job; the setup
+  step puts the selected Sim on the nearest counter or table and gates on `stuck`).

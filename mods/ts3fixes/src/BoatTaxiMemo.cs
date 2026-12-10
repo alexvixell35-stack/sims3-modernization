@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using Sims3.Gameplay.Abstracts;
 using Sims3.Gameplay.Actors;
 using Sims3.Gameplay.Core;
 using Sims3.Gameplay.Interfaces;
@@ -97,6 +98,13 @@ namespace Ts3Fixes
         }
 
         // true = some occupant is household, selected or of unknown scope (no occupant at all = unknown)
+        // the blocker of a boat's failed plan, when it is the rider or the boat (the key or its complement, docs/660)
+        static string BtmBlockerWho(ulong key, Sim rider, Boat boat)
+        {
+            GameObject o = BlockerOwner(key);
+            return o == null ? "" : rider != null && object.ReferenceEquals(o, rider) ? " (the rider)" : object.ReferenceEquals(o, boat) ? " (the boat)" : "";
+        }
+
         static bool BtmBoatExempt(Boat boat)
         {
             Sim[] occ = boat.Occupants;
@@ -176,7 +184,7 @@ namespace Ts3Fixes
                     Sim rider = boat.Driver;
                     Vector3 d = GetApproximateOriginalDestination();
                     if (r.mBlockerType == RouteBlockerType.Sim || r.mBlockerType == RouteBlockerType.Vehicle) skip = "blocker " + r.mBlockerType
-                        + (rider != null && r.mBlockerObjectId == rider.ObjectId.Value ? " (the rider)" : r.mBlockerObjectId == boat.ObjectId.Value ? " (the boat)" : "");
+                        + BtmBlockerWho(r.mBlockerObjectId, rider, boat);
                     else if (rider == null) skip = "no driver (" + (boat.Occupants != null ? boat.Occupants.Length : -1) + " aboard)";
                     else if (BtmBoatExempt(boat)) skip = "exempt rider " + rider.FullName;
                     else if (!BtmDest(d)) skip = "no destination";
