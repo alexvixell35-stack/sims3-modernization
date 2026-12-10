@@ -43,3 +43,31 @@ diagnostic line decides whether the freeze or the own route holds the wait.
 
 IP soak (s2781 save and steps), A/B: off arm npcstallend Helm+ReturnToPort lines as before; on arm (`houseboatwait`,
 `houseboatwaitlog`): must `houseboatwait: .* npc, .*ReturnToPort.*ended`, and no `npcstallend .*Helm\+ReturnToPort` line.
+
+## 5. Isla Paradiso soak 2026-12-10 (s2791-s2794): the hang is not in `WaitForSafeToRoute`
+
+On arms s2792 and s2794 (`houseboatwait`, `houseboatwaitlog` on): 9 timed waits, 0 over 60 sim-min, no `houseboatwait:` line.
+`npcstallend` still ended `Helm+ReturnToPort` after 3.0-3.2 sim-h: s2792 4 times (Lincoln Porter, Rubisel Ichtaca twice, Akoni
+Kahale), s2794 3 times (Rubisel Ichtaca twice, Akoni Kahale). So the fix in §3 is sound but does not reach this hang.
+
+What the stall must be, from npcstallend's own rule (`NpcStallEnd.cs`: same head instance, within 1 m, and not `IsRouting`,
+not parented, no role) and the EA code [verified, decompiled]:
+- **Not the boat route.** `Houseboat.DoRoute(Sim, Route)` hands a boat route with a driver to the driver's
+  `RoutingComponent.DoRoute`, which pushes route actions on the driver for the whole trip. `IsRouting` is `mRouteActions.Count > 0`,
+  so a Sim in a boat route would be skipped as busy. A moving boat would also carry the Sim more than 1 m.
+- **Not the docking push.** `Gangway.EnableDockingFootprint(waitForPush: true)` -> `PushSimsStatic` with no actor sleeps 10 ticks per
+  pass and stops after `kTotalSimMinutesToWaitForSimsToBePushed` (15 sim-min).
+- **Not `WaitForSafeToRoute`** (above), **not `LeavePort`** (the Test refuses a docked boat, so `LeavePort` returns at once).
+- **Left: before `ReturnToPort.Run`'s body.** `Run` itself never routes the Sim; the helm posture comes from `Helm.Enter`
+  (`RouteToSlot(RoutingSlot_0)`, `StandardEntry()` adds the Sim to the helm's use list, `StandardExit(removeFromUseList: false)`
+  leaves it there while the Sim mans the helm). An NPC pushed by `Houseboat.NpcMovePortCallback` ->
+  `PushSimToReturnHouseboatToPort` (NonCriticalNPCBehavior, `AddNextIfPossible`) is anywhere on the boat lot, so it has to get
+  into the helm posture first. A head interaction that never gets there (helm still listed as used by an earlier driver whose
+  posture was cut by a cancel or reset, or the posture step failing without a route line) fits every observed fact, including
+  the same Sims hanging again after npcstallend's cancel. [inferred: the posture requirement of `ReturnToPort` sits in the
+  interaction tuning, which is not in our extracted data; nothing in the logs names the step.]
+
+No fix is built: the hanging step is not proven, and a guess would risk cutting a working helm trip. Next step (a diagnostic, no
+behaviour change): when npcstallend ends a `Helm+` interaction, log the Sim's posture, the helm's `ActorsUsingMe`, whether the
+instance has started `Run` (a flag set by a `ReturnToPort.Run` timing hook) and the boat's status. Pass signal: the line names one
+step for every `Helm+ReturnToPort` stall in an IP soak.
