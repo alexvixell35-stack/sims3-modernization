@@ -7127,12 +7127,20 @@ static void Run(HMODULE self) {
         priorLog[strcspn(priorLog, "\r\n")] = 0;
         CloseHandle(oldLog);
     }
+    // one generation of the old log as ts3native.prev.log: a report about "the run before" still has its log. Best effort,
+    // only the game's own log (a launcher start keeps both), never over a good copy with nothing (no old log = no copy)
+    DWORD prevErr = MAXDWORD;  // MAXDWORD = not tried, 0 = copied, else GetLastError
+    if (!g_otherHost && oldLog != INVALID_HANDLE_VALUE) {
+        wchar_t prev[MAX_PATH];
+        prevErr = !PathFmt(prev, L"%s.prev.log", path) ? (DWORD)ERROR_FILENAME_EXCED_RANGE : CopyFileW(log, prev, FALSE) ? 0u : GetLastError();
+    }
     g_log = CreateFileW(log, GENERIC_WRITE, FILE_SHARE_READ, NULL, CREATE_ALWAYS, FILE_ATTRIBUTE_NORMAL, NULL);
 
     SYSTEMTIME st;
     GetLocalTime(&st);
     Log("ts3native " TS3NATIVE_VERSION " %04d-%02d-%02d %02d:%02d:%02d", st.wYear, st.wMonth, st.wDay, st.wHour, st.wMinute, st.wSecond);
     if (!strncmp(priorLog, "ts3native ", 10)) Log("prior log: %s", priorLog);
+    if (prevErr && prevErr != MAXDWORD) Log("prior log: copy to ts3native.prev.log failed (error %lu)", prevErr);
 #if defined(TS3A_TABLE) && defined(TS3A_RETAIL)
     Log("release: " TS3NATIVE_VERSION " retail");  // own line: log parsers read the header version as digits; never a stale release name
 #elif defined(TS3A_TABLE)
