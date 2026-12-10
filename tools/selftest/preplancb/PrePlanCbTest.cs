@@ -133,6 +133,11 @@ static class PrePlanCbTest
         r.Hook(0, true, true);
         Check(r.PreCalls == 0 && r.Log[0] == "START", "no callback");
 
+        // preplancbgreet: EA's not-greeted door ban applies only to a residential lot the Sim neither owns nor is greeted on
+        Check(PrePlanCbCore.GreetDoors(true, false, false), "greet: ungreeted visitor on a residential lot");
+        Check(!PrePlanCbCore.GreetDoors(true, true, false) && !PrePlanCbCore.GreetDoors(true, false, true), "greet: owner / greeted");
+        Check(!PrePlanCbCore.GreetDoors(false, false, false), "greet: community lot");
+
         // core edge cases
         Check(PrePlanCbCore.Snapshot<string>(null) == null && PrePlanCbCore.Snapshot(new List<string>()) == null, "snapshot empty");
         Check(!PrePlanCbCore.Restore(null, new List<string> { "a" }), "restore null live");

@@ -12,6 +12,14 @@ namespace Ts3Fixes
             return kind == 1 ? "Replan" : kind == 3 ? "ReplanFromPoint" : "Plan";
         }
 
+        // preplancbgreet (docs/185 §5.2): EA's SimRoutingComponent.AboutToPlanRouteCallback forbids a lot's front doors to a Sim
+        // that is not greeted on a residential lot it does not own (the lot it stands on or the goal's lot). Without the pre-call
+        // an async job never sees that list: true = this lot needs the callback before the START.
+        public static bool GreetDoors(bool residential, bool owned, bool greeted)
+        {
+            return residential && !owned && !greeted;
+        }
+
         // after the job's wait: the door list the job's door answers filled (null = nothing to keep)
         public static List<T> Snapshot<T>(List<T> live)
         {

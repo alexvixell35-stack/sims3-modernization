@@ -99,6 +99,27 @@ Selftest: a `tools/selftest` case with a fake route whose callback records call 
 - **Selftest:** `tools/selftest/preplancb` (in `selftest-all.ts`): a fake route with EA's order and a fake job; checks pre-call before START, the second call kept, one restore, names per kind, refused START (callback twice, sync doors), not eligible (no pre-call), uncollected job (no restore), no door, invalid destination object, no subscriber. The hook's order is mirrored in the fake (not the hook itself).
 - **Repro:** `route-aboutplan-order` arm C (`routeasync` 1 + `preplancb`), expected to match arm A. Not run.
 
+### 5.2 `preplancbgreet`: the not-greeted front-door ban (2026-12-10, built from code, not yet run in game)
+
+Player report on 0.36.310-m1203d: "paparazzi are now entering Sims' houses". §2 listed the closed-venue doors; the same
+`SimRoutingComponent.AboutToPlanRouteCallback` also puts **every front door** (`CommonDoor`, not `IAmNotAFrontDoor`, not in a
+public residential room) of a residential lot on the forbidden portal list when the Sim does not own the lot and
+`!sim.IsGreetedOnLot(lot)`: the lot it stands on (while outdoors) and the goal lot [verified, decompiled]. That list is EA's
+only barrier: `CommonDoor.IsAllowedThrough` checks greeting for strays only, and `Sim.RoomChanged` greets any Sim that ends
+up inside a residential room it does not own.
+
+EA's paparazzi (`RolePaparazzi.SimulateRole` -> `GetRandomHighCelebrityLevelLot` over `LotManager.AllLots`, `GoToLot` for a
+residential lot; `FollowCelebrity.Run` / `PaparazziLoopCallback` -> `RouteCloseToSim`: `FindGoodLocation` with
+`RequiredRoomID = Target.RoomId`, then `PlanToPoint`) plan straight into the celebrity's room. In vanilla that plan fails
+on the forbidden front door and the follow ends outside. With `asyncroute` (always on) the own-task kind-0 START goes out
+before the callback, the job finds the open front door, the paparazzo walks in and is greeted by `RoomChanged`, after which
+every later plan is free inside the house.
+
+Fix: `preplancbgreet` (tuning `kPrePlanCallbackGreet`, default off) takes `preplancb`'s pre-call only for a plan whose follower
+is not greeted on a residential lot it does not own (current lot or the goal point's lot, `PrePlanCbCore.GreetDoors`).
+EA's own callback decides the rest; nothing else changes. `preplancb` on covers it too (every async plan). Counter [295]
+counts these pre-calls as well. Selftest: `tools/selftest/preplancb` (GreetDoors cases).
+
 ## 6. Repro `route-aboutplan-order`
 
 BP spring save: lock the home door nearest the active Sim for everyone but the household (`@door.SetLockType SelectedHousehold`), send visitor townies on a lot visit into the home (their own task: own START), once with `asyncroute` off and once on. Expected today: off arm, the visitors walk to the locked door and show the door-locked failure; on arm, they fail in place. With `preplancb`: both arms the same. Unlock in cleanup.
