@@ -115,10 +115,34 @@ on the forbidden front door and the follow ends outside. With `asyncroute` (alwa
 before the callback, the job finds the open front door, the paparazzo walks in and is greeted by `RoomChanged`, after which
 every later plan is free inside the house.
 
-Fix: `preplancbgreet` (tuning `kPrePlanCallbackGreet`, default off) takes `preplancb`'s pre-call only for a plan whose follower
-is not greeted on a residential lot it does not own (current lot or the goal point's lot, `PrePlanCbCore.GreetDoors`).
-EA's own callback decides the rest; nothing else changes. `preplancb` on covers it too (every async plan). Counter [295]
-counts these pre-calls as well. Selftest: `tools/selftest/preplancb` (GreetDoors cases).
+Fix: `preplancbgreet` (tuning `kPrePlanCallbackGreet`, default off) takes `preplancb`'s pre-call only for a plan that meets one
+of EA's door bans (`PrePlanCbCore.DoorBan`): the follower is not greeted on a residential lot it does not own (current lot
+or the goal point's lot), it stands on a closed venue (`!IsResidentialLot && !IsOpenVenue()`), or the current or goal lot has
+tomb rooms (`TombRoomManager.AboutToPlanRouteCallback`). EA's own callbacks decide the rest. Counter [295] counts these
+pre-calls too. Selftest: `tools/selftest/preplancb` (DoorBan cases). Repro `ungreeted-frontdoor` (agent step
+`ungreeted_go_in`): arms off / preplancbgreet / preplancb.
+
+**Scope.** The gap is per follower, not per role: every Sim's own async plan misses the ban, so townies, walk-by visitors,
+party guests and any NPC ordered or pushed to an indoor goal of a home it is not greeted on can walk in; paparazzi are the
+common case because EA's `RouteCloseToSim` is the one NPC plan that targets a room inside an ungreeted home. Player door
+locks are not affected (`CommonDoor.IsAllowedThrough` answers during the search, via `OnPortalPathPlan`). Burglars use their
+own lock and greeting rules (not checked here). With `preplancbgreet` on, every forbidden-door input is restored. What only
+`preplancb` (every async plan) restores, because the job still plans before the callback:
+
+| Input set by the callback | Effect when the job misses it |
+|---|---|
+| `BeginAsCar` / `BeginAsBoat` / `UseFollowerStartOrientation` (Sim riding a car or boat) | first plan starts as a walker |
+| `ForceUseMainEntrance` (service Sims) | the service Sim may use another door |
+| `RouteAsGhost` (`CouldUseGhostRouting`, ghost Sims) | ghost plans with the previous value |
+| `EnablePlanningAsCar` off (Egypt NPCs, always-on hoverboard) | may plan as a car |
+| `ReplanUsingStroller` (replans with a stroller) | stroller not kept |
+| `Terrain.PreModifyRouteForSpecies` (pets, horses: `IgnorePrivateFootprints` etc.) | species options of the previous plan |
+| fire ignore list (daredevil, fireproof, ghost, Reaper) | the job avoids fires EA lets them cross (more constrained) |
+| `BunkBedContainer` loft footprints (child Sims) | loft footprints block the job |
+| `LockedDoorsDuringPlan` cleared, then restored by preplancb | locked-door reaction lost (§2) |
+
+The options stay on the route after the late call, so a later replan of the same route sees them; only each route's first
+plan is affected.
 
 ## 6. Repro `route-aboutplan-order`
 

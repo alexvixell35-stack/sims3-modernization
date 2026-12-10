@@ -341,21 +341,26 @@ namespace Ts3Fixes
             // the point the original passes: Plan / PlanFromPoint the destination, Replan / ReplanFromPoint the last result's
             Vector3 PreCbDest(int kind) { return kind == 0 || kind == 2 ? GetApproximateOriginalDestination() : PlanResult.mDestination; }
 
-            // docs/185 §5.2 preplancbgreet (default off): with preplancb off, an async job still plans without EA's not-greeted door
-            // ban (SimRoutingComponent.AboutToPlanRouteCallback puts every front door of a residential lot the Sim does not own and
-            // is not greeted on, current or goal lot, on the forbidden portal list). A paparazzo's RouteCloseToSim (FindGoodLocation
-            // in the celebrity's room) then walks in through the front door, and Sim.RoomChanged greets it once inside. This switch
-            // takes EA's own callback before the START for exactly those plans; everything else keeps preplancb's setting.
+            // docs/185 §5.2 preplancbgreet (default off): with preplancb off, an async job plans without the forbidden doors EA's
+            // callbacks put on the route: SimRoutingComponent.AboutToPlanRouteCallback bans every front door of a residential lot
+            // the Sim does not own and is not greeted on (current or goal lot) and every door of a closed venue it stands on;
+            // TombRoomManager.AboutToPlanRouteCallback bans tomb doors and stairs of the current and goal lot. A paparazzo's
+            // RouteCloseToSim (FindGoodLocation in the celebrity's room) then walks in through the front door, and Sim.RoomChanged
+            // greets it once inside. This switch takes EA's own callback before the START for exactly those plans (EA's callbacks
+            // decide the rest); everything else keeps preplancb's setting.
             bool GreetDoorsHere(Vector3 dest)
             {
                 IScriptProxy proxy = Follower;
                 Sims3.Gameplay.Actors.Sim sim = proxy != null ? proxy.Target as Sims3.Gameplay.Actors.Sim : null;
                 if (sim == null || sim.SimDescription == null) return false;
                 Lot cur = sim.LotCurrent;
-                if (cur != null && PrePlanCbCore.GreetDoors(cur.IsResidentialLot, cur.IsResidentialOwnedBy(sim), sim.IsGreetedOnLot(cur))) return true;
+                if (cur != null && !cur.IsWorldLot && PrePlanCbCore.DoorBan(cur.IsResidentialLot, cur.IsResidentialOwnedBy(sim), sim.IsGreetedOnLot(cur),
+                    !cur.IsResidentialLot && !cur.IsOpenVenue(), HasTombs(cur))) return true;
                 Lot goal = dest != Vector3.Invalid && dest != Vector3.Origin ? LotManager.GetLotAtPoint(dest) : null;
-                return goal != null && goal != cur && PrePlanCbCore.GreetDoors(goal.IsResidentialLot, goal.IsResidentialOwnedBy(sim), sim.IsGreetedOnLot(goal));
+                return goal != null && goal != cur && !goal.IsWorldLot
+                    && PrePlanCbCore.DoorBan(goal.IsResidentialLot, goal.IsResidentialOwnedBy(sim), sim.IsGreetedOnLot(goal), false, HasTombs(goal));
             }
+            static bool HasTombs(Lot lot) { return lot.TombRoomManager != null && lot.TombRoomManager.HasAnyTombRooms(); }
 
             // the original's IsDestObjectInvalid (private; sets the same failed result the original sets right after)
             bool DestObjectInvalid()
