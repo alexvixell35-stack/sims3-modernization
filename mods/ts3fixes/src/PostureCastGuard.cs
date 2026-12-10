@@ -7,6 +7,7 @@ using Sims3.Gameplay.Interfaces;
 using Sims3.Gameplay.Objects.CookingObjects;
 using Sims3.Gameplay.Objects.Miscellaneous;
 using Sims3.Gameplay.Objects.Plumbing;
+using Sims3.Gameplay.Situations;
 using Sims3.SimIFace;
 
 namespace Ts3Fixes
@@ -32,9 +33,15 @@ namespace Ts3Fixes
     //   ChangeSeat.Run: false when the Sim is not in the hot tub posture (EA's Definition.Test refuses that case; a pushed
     //     continuation skips the test).
     //   Relax.DoFunExit: not in the hot tub posture = InteractionInstance.DoFunExit, the base EA's override ends with.
+    //   WatchAndReactFromSeat.Run (wedding guests): after the rings it reads `(Actor.Posture as SittingPosture).Part`. Its
+    //     ITUN precondition is Sitting + IsTarget with the ring receiver (a Sim) as target, which no seat satisfies, so the
+    //     posture transition stands the seated guest up before Run [verified, decompiled + GameplayData ITUN]. Not seated
+    //     at Run: EA's own steps up to its wait (entry, commodity updates, DoLoop until the rings), then EA's exit with no
+    //     seated reaction (it needs the seat). The guest watches standing instead of throwing after the rings.
     // Scope: posturecastguard = NPCs; posturecastguardhh = household and selected Sims too (needs posturecastguard).
     // Counters [8612] eat refused, [8613] newspaper refused, [8614] brain power refused, [8615] seat change refused,
-    // [8616] hot tub fun exit by EA's base, [8617] exempt (household, hh off), [8618] errors.
+    // [8616] hot tub fun exit by EA's base, [8617] exempt (household, hh off), [8618] errors, [8619] wedding guests not
+    // seated at WatchAndReactFromSeat.Run (watched standing, no cast).
     public static partial class Fixes
     {
         const int kPcg = 8612;
@@ -48,7 +55,8 @@ namespace Ts3Fixes
             ok &= Patch(typeof(AlienUtils.RestoreBrainPower), "Run", Type.EmptyTypes, typeof(PcgHook), "BrainHook", "BrainOrig");
             ok &= Patch(typeof(HotTubBase.ChangeSeat), "Run", Type.EmptyTypes, typeof(PcgHook), "SeatHook", "SeatOrig");
             ok &= Patch(typeof(HotTubBase.Relax), "DoFunExit", Type.EmptyTypes, typeof(PcgHook), "FunHook", "FunOrig");
-            TunedLog("kPostureCastGuard", ok, "posturecastguard hooks (EatHeldFood, Newspaper, RestoreBrainPower, hot tub ChangeSeat / Relax)");
+            ok &= Patch(typeof(WatchAndReactFromSeat), "Run", Type.EmptyTypes, typeof(PcgWatchHook), "WatchHook", "WatchOrig");
+            TunedLog("kPostureCastGuard", ok, "posturecastguard hooks (EatHeldFood, Newspaper, RestoreBrainPower, hot tub ChangeSeat / Relax, WatchAndReactFromSeat)");
         }
 
         // True when the site takes EA's nearest branch (counts it in `slot`); false = EA's body.
@@ -111,6 +119,25 @@ namespace Ts3Fixes
                 return FunOrig();
             }
             public bool FunOrig() { return false; }  // receives HotTubBase.Relax.DoFunExit
+        }
+
+        public abstract class PcgWatchHook : WatchAndReactFromSeat
+        {
+            public bool WatchHook()
+            {
+                Sim s = Actor;
+                if (!PcgGo(s, s != null && !(s.Posture is SittingPosture), kPcg + 7)) return WatchOrig();
+                // EA's steps up to its wait, then EA's exit; the seated reaction is skipped (no seat to animate from)
+                StandardEntry(false);
+                BeginCommodityUpdates();
+                DoLoop(ExitReason.Default);
+                bool done = Actor.HasExitReason(ExitReason.Finished);
+                if (done) Actor.RemoveExitReason(ExitReason.Finished);
+                EndCommodityUpdates(done);
+                StandardExit(false, false);
+                return done;
+            }
+            public bool WatchOrig() { return false; }  // receives WatchAndReactFromSeat.Run
         }
 
         public class PcgPaperHook

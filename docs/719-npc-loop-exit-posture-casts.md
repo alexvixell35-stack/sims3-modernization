@@ -59,6 +59,7 @@ Each site instead takes EA's nearest branch at its entry, only in the exact case
 | `RestoreBrainPower.Run` | `false` before the state machine (only when neither Relaxing nor Lounging matched first) |
 | `HotTubBase.ChangeSeat.Run` | `false` out of `HotTubPosture` (EA's `Definition.Test` refuses that case; continuations skip it) |
 | `HotTubBase.Relax.DoFunExit` | out of `HotTubPosture`: `InteractionInstance.DoFunExit`, the base EA's override ends with |
+| `WatchAndReactFromSeat.Run` | not seated: EA's wait until the rings, then EA's exit without the seated reaction (below) |
 
 Scope: `posturecastguard` = NPCs, `posturecastguardhh` = household and selected Sims too. Counters 8612-8618. No forced repro
 (no harness step seats a Sim in `PoolBarPosture`): exempt in fix-repro-check, rule in `tools/selftest/npcloopexit`.
@@ -76,9 +77,18 @@ the game's interaction tuning, `GameplayData.package` ITUN 0x03B33DDF, read 2026
 - `PetSurfacePosture` answers `MutualFacing`, but all of these ITUNs are human only (`B,P,C,T,Y,A,E` / `C,T,Y,A,E`);
   `PetWatchMovie` is its own class with no such cast. `PlayVideoGameSystemOnTVOnline` is an immediate interaction (no posture).
 - No tuning at all (null preconditions) makes `PreconditionOptions.Satisfies` false: the Sim stands first, too.
-Remaining lead, not checked: `WatchAndReactFromSeat.cs` 36.
+`WatchAndReactFromSeat.Run` (wedding guests) is reachable, and guarded [verified, decompiled + the same ITUN read,
+instance 0x135ABB6952A6AA4E]: its only option is `Sitting` with the `IsTarget` check. `WeddingCeremony` pushes it with the
+ring receiver (a Sim) as target, only to guests in a `SittingPosture`. `SittingPosture.Satisfaction(IsTarget, target)` is
+`target == Container` (the chair), so no seat satisfies it: `SittingPosture.GetTransition` falls to `Posture.GetTransition`,
+`FindTransitionInteraction` finds no sit whose container is the target, and the guest gets `GetStandingTransition` (Stand).
+Standing, `GetTransition` finds nothing again and returns null, so `InteractionQueue` runs `Run` standing. After the rings
+(`ExitReason.Finished`), `Run` reads `(Actor.Posture as SittingPosture).Part`: NullReferenceException for every seated guest.
+Guard (`PcgWatchHook`, posturecastguard scope): not seated at `Run` entry = EA's own steps up to its wait (`StandardEntry`,
+`BeginCommodityUpdates`, `DoLoop` until the rings), then EA's exit with no seated reaction; the guest watches standing.
+Counter 8619. The root is the tuning (target is the ring receiver, not the seat), which we do not change.
 
 ## 3. Counters 8600-8619
 
 8600 let through, 8601 still local, 8602 exempt, 8603 errors; 8604-8610 npcstallend why, 8611 errors; 8612-8616 posture
-guards (eat, newspaper, brain power, seat change, fun exit), 8617 exempt, 8618 errors, 8619 spare.
+guards (eat, newspaper, brain power, seat change, fun exit), 8617 exempt, 8618 errors, 8619 wedding guests watched standing.
