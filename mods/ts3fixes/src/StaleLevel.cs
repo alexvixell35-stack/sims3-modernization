@@ -21,7 +21,8 @@ namespace Ts3Fixes
     // (GameObject.mLevel / mRoomId, written only by the engine's LotManager.UpdateObjectLot callback) mirrors it.
     // There is no IC that recomputes the level in place; re-running UpdateObjectLot would fix only the script copy.
     // Fix: on a failed NoDestinationSpecified plan of a Sim standing free whose engine record differs from the lot location of
-    // its position, call EA's Objects_SetPosition twice in the same script call: 1 mm along x, then back to the exact old
+    // its position, first levelpin's native refresh (LpRefresh, docs/699: clears the pin and runs EA's location refresh, no
+    // position change; [LevelPin] Enabled=1). When that is missing or leaves the record wrong, call EA's Objects_SetPosition twice in the same script call: 1 mm along x, then back to the exact old
     // position. Each call is a changed position, so the engine drops the pin and recomputes level and room from the
     // position, and fires its own lot / room update (UpdateObjectLot, RoomChanged) as for any placement. Net movement 0, no
     // frame in between, no route, the queue and locks untouched; EA's next plan (its own route-fail retry or the next
@@ -95,13 +96,23 @@ namespace Ts3Fixes
                     {
                         if (sSlvRefreshMs.Count > 256) sSlvRefreshMs.Clear();
                         sSlvRefreshMs[key] = now;
-                        sim.SetPosition(new Vector3(at.x + 0.001f, at.y, at.z));  // a changed position: the engine drops the route's level pin
-                        sim.SetPosition(at);                                       // and back: net movement 0, level and room from the position
+                        // levelpin's native first (LevelPin.cs LpRefresh, docs/699; [LevelPin] Enabled=1): clears the pin and runs
+                        // EA's own location refresh, no position change at all
+                        int code = LpRefresh(sim);
                         ulong lot2; int level2, room2;
                         Sims3.SimIFace.Objects.GetLocation(sim.ObjectId, out lot2, out level2, out room2);
-                        bool ok = level2 == live.mLevel && room2 == live.mRoom;
+                        bool ok = code >= 1 && level2 == live.mLevel && room2 == live.mRoom;
+                        string how = "native refresh " + code;
+                        if (!ok)  // no native call, not pinned, or still wrong: the 1 mm nudge
+                        {
+                            sim.SetPosition(new Vector3(at.x + 0.001f, at.y, at.z));  // a changed position: the engine drops the route's level pin
+                            sim.SetPosition(at);                                       // and back: net movement 0, level and room from the position
+                            Sims3.SimIFace.Objects.GetLocation(sim.ObjectId, out lot2, out level2, out room2);
+                            ok = level2 == live.mLevel && room2 == live.mRoom;
+                            how += ", then nudge";
+                        }
                         c[ok ? 8827 : 8828]++;
-                        fixedText = "; refreshed in place: native level " + level2 + " room " + room2 + (ok ? "" : " (engine record not updated in this call)");
+                        fixedText = "; refreshed in place (" + how + "): native level " + level2 + " room " + room2 + (ok ? "" : " (engine record not updated in this call)");
                     }
                     else c[8829]++;
                 }

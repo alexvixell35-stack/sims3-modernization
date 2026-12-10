@@ -56,8 +56,8 @@ no ts3fixes line moved Diego in 1210c (log review 1210c). A move by `Objects_Set
   fails on it; the managed DoRoute end would need an IL change of `RouteHook`, which resets Sims saved mid-route (docs/242
   §2). The script copy (`GameObject.mLevel / mRoomId`) is refreshed by the engine's own callbacks in the same call.
 - Relation to `stalelevel` (post/hudreset-1210): that one acts after a failed NoDestinationSpecified plan with a 1 mm
-  `SetPosition` nudge. With both merged, `stalelevel` should call `LevelPinNative.Refresh` first and keep the nudge as the
-  fallback for a missing native call.
+  `SetPosition` nudge. post/hudreset-1210 merges this branch and calls `LpRefresh` first (the shared helper in LevelPin.cs,
+  also used by footprintescape); the nudge stays as the fallback when the native refresh is missing or left the level wrong.
 - Counters 8870-8877 (registry), log `levelpin: <Sim> at <pos>: engine level L room R, floor level L room R; native <code>,
   now level L room R` (10 a minute), native log `levelpin: object 0x...: route level pin cleared, level -> level` (16 lines).
 - Rule self-check: tools/selftest/levelpin (16 checks). EXEMPT from a forced repro: no script call sets a wrong path level.
