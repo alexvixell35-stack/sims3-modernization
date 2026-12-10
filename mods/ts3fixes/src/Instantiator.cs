@@ -470,6 +470,8 @@ namespace Ts3Fixes
         [Tunable] public static bool kOptionsNoopApply = true;   // optionsnoopapply (docs/658 §7.3): OptionsDialog OK skips a graphics SetOption / ChangeResolution whose value equals the live DeviceConfig (a no-op set); the comparison is logged switch on or  ON (2026-11-28 import)
         [Tunable] public static bool kMakeBedBoth = true;   // makebedboth (docs/686 §13): a Sim the player does not control who makes a bed whose unmade half cannot be reached stands at the other side and the bed plays the unmade half's animation; both halves end made. A half that can be reached is walked to as before
         [Tunable] public static bool kPetStartleSkip = false;          // petstartleskip (docs/656 §8.1): an NPC pet whose startle flee route hit a pet-locked door (PortalLocked) skips further startles for kPetStartleSkipMinutes
+        [Tunable] public static bool kGhostFootprint = false;          // ghostfootprint (docs/660): a no-path blocker key whose owner is gone under the key and its complement: ts3native [GhostFootprint] removes its entries (EA remover 0x635700)
+        [Tunable] public static bool kGhostFootprintHousehold = false; // ghostfootprinthh (docs/660): the same for failures of household and selected Sims
         [Tunable] public static float kPetStartleSkipMinutes = 30f;    // petstartleskip: sim-minutes an entry lives
         [Tunable] public static bool kPetLongHome = true;             // petlonghome (docs/656 §8.2): an unseen NPC pet or horse on a long GoHome / GoToLot walk is placed on the lot like the human trip shortcuts
         [Tunable] public static float kPetLongHomeMeters = 150f;       // petlonghome: straight distance (m) above which the trip counts as long
