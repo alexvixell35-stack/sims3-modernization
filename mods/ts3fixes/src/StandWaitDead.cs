@@ -116,7 +116,7 @@ namespace Ts3Fixes
                     default: return 0;
                 }
                 st.DeadCycle = st.Blocked;
-                if (SwdClip(st, sim, path, ia, c)) return 2;
+                if (ans == StandWaitDeadCore.kAnsNoPath && SwdClip(st, sim, path, ia, c)) return 2;  // no destination: no goal to clip to
                 if (st.DeadEnd == 0) st.DeadEnd = StandWaitDeadCore.kEndByDead;
                 c[kSwdEnded]++;
                 return 1;
