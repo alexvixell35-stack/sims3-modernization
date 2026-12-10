@@ -224,11 +224,16 @@ namespace Ts3Fixes
         }
 
         // ReflectCall check (repros footprintescape-counter-check, footprintescape-platform-check). "setup": the selected Sim is
-        // put on the nearest counter or table of his lot; "platform": at the floor height under the nearest Platform's origin
-        // (below its top, as in the player log 1210c). Both are test teleports, the repro's own setup; the answer says whether
+        // put on the objects of his lot (counters and tables first) until one blocks him; "platform": at the floor height under
+        // the nearest Platform's origin (below its top, as in the player log 1210c). Both are test teleports, the repro's own setup; the answer says whether
         // he now stands inside a footprint with no plan within 1 m. "read": where he is, his distance from that spot, the
         // counters, the last line.
         static Vector3 sFeTestSpot = Vector3.Invalid;
+        static bool FeCounterLike(GameObject o)
+        {
+            string n = o.GetType().Name;
+            return n.IndexOf("Counter", StringComparison.Ordinal) >= 0 || n.IndexOf("Table", StringComparison.Ordinal) >= 0;
+        }
         public static object FootprintEscapeCheck(string what)
         {
             Dictionary<string, object> d = new Dictionary<string, object>();
@@ -237,33 +242,48 @@ namespace Ts3Fixes
             int[] c = PatchCounters();
             if (what == "setup" || what == "platform")
             {
-                GameObject best = null;
-                float bestD = 15f;
+                // candidates on the Sim's level, nearest first. "platform": floor pieces. "setup": counters and tables first,
+                // then every other object the fix may step out of (no Sim, portal, crib): EA's planner starts a Sim from
+                // inside some footprints (2026-12-10: TableEnd, TableCoffee probes Succeeded), so the gate tries each one
+                // until a probe from inside fails; at most 16 probes per call.
                 bool plat = what == "platform";
+                List<GameObject> cands = new List<GameObject>();
                 foreach (GameObject o in sim.LotCurrent.GetObjects<GameObject>())
                 {
-                    string n = o.GetType().Name;
-                    bool fit = plat ? FeFloorPiece(o) : o.PortalComponent == null
-                        && (n.IndexOf("Counter", StringComparison.Ordinal) >= 0 || n.IndexOf("Table", StringComparison.Ordinal) >= 0);
-                    if (!fit || o is Sim || !o.InWorld || Math.Abs(o.Position.y - sim.Position.y) > 0.5f) continue;
-                    float dd = BuFlat(o.Position, sim.Position);
-                    if (dd < bestD) { bestD = dd; best = o; }
+                    if (o == null || o is Sim || !o.InWorld || o.InInventory || Math.Abs(o.Position.y - sim.Position.y) > 0.5f) continue;
+                    if (plat ? !FeFloorPiece(o) : o.PortalComponent != null || o is Sims3.Gameplay.Objects.Beds.Crib) continue;
+                    cands.Add(o);
                 }
-                if (best == null) { d["error"] = plat ? "no Platform within 15 m on the Sim's level" : "no counter or table within 15 m on the Sim's level"; return d; }
+                Vector3 from = sim.Position;
+                cands.Sort(delegate(GameObject x, GameObject y)
+                {
+                    int px = FeCounterLike(x) ? 0 : 1, py = FeCounterLike(y) ? 0 : 1;
+                    return px != py ? px - py : BuFlat(x.Position, from).CompareTo(BuFlat(y.Position, from));
+                });
+                if (cands.Count == 0) { d["error"] = plat ? "no Platform on the Sim's level of his lot" : "no object on the Sim's level of his lot"; return d; }
                 sim.InteractionQueue.CancelAllInteractions();
-                Vector3 at = best.Position;
-                at.y = plat ? best.Position.y : sim.Position.y;  // a Platform sits on the floor: its origin height is below its top
-                sim.SetPosition(at);
-                sFeTestSpot = at;
-                Route p = sim.CreateRoute();
-                p.DoRouteFail = false;
-                p.PlanToPointRadialRange(at, 0.25f, 1f, RouteDistancePreference.PreferNearestToRouteOrigin, RouteOrientationPreference.NoPreference, 0UL, null);
-                d["object"] = best.GetType().Name + " 0x" + best.ObjectId.Value.ToString("X");
-                d["inside"] = FeInside(best, at);
-                d["probe"] = p.PlanResult.mType.ToString();
-                d["stuck"] = FeInside(best, at) && !p.PlanResult.Succeeded();
-                bool top;
-                d["below_top_m"] = Math.Round(FeFloor(at, out top).y - at.y, 2);
+                List<object> tried = new List<object>();
+                for (int i = 0; i < cands.Count && i < 16; i++)
+                {
+                    GameObject best = cands[i];
+                    Vector3 at = best.Position;
+                    at.y = plat ? best.Position.y : sim.Position.y;  // a Platform sits on the floor: its origin height is below its top
+                    sim.SetPosition(at);
+                    sFeTestSpot = at;
+                    Route p = sim.CreateRoute();
+                    p.DoRouteFail = false;
+                    p.PlanToPointRadialRange(at, 0.25f, 1f, RouteDistancePreference.PreferNearestToRouteOrigin, RouteOrientationPreference.NoPreference, 0UL, null);
+                    bool inside = FeInside(best, at), stuck = inside && !p.PlanResult.Succeeded();
+                    d["object"] = best.GetType().Name + " 0x" + best.ObjectId.Value.ToString("X");
+                    d["inside"] = inside;
+                    d["probe"] = p.PlanResult.mType.ToString();
+                    d["stuck"] = stuck;
+                    bool top;
+                    d["below_top_m"] = Math.Round(FeFloor(at, out top).y - at.y, 2);
+                    tried.Add(best.GetType().Name + (inside ? " inside " : " outside ") + p.PlanResult.mType);
+                    if (stuck) break;
+                }
+                d["tried"] = tried;
             }
             d["sim"] = sim.FullName;
             d["moved_m"] = sFeTestSpot != Vector3.Invalid ? Math.Round(BuFlat(sim.Position, sFeTestSpot), 2) : -1.0;

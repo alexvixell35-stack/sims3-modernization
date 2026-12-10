@@ -1,0 +1,47 @@
+{
+  "note": "footprintescape forced repros (docs/660 §7): counter-check (a room with toilet, double bed, fridge, trash; the gate takes the first object whose footprint blocks the Sim) and platform-check (an EA Platform bought next to the Sim). Each: arms off, on in one load. New game in Sunset Valley (Baseline-BP-Spring does not load on the Deck, s1424). Package built --on kFootprintEscape,kFootprintEscapeHh; ts3fixes and ts3agent of post/footprintescape-1210. Run with --no-smoke. NOT RUN YET.",
+  "jobs": [
+    {
+      "id": "footprintescape-counter-check",
+      "asi": "tested",
+      "save": "menu",
+      "noiseCheck": false,
+      "nativeRequire": "watchdogs<=0",
+      "logRequire": { "stove-wall: layout passed": 1, "footprintescape: .* inside .*: steps out to": 1 },
+      "run": {
+        "profile": {
+          "seed": 12345,
+          "minutes": 10,
+          "loadWorld": "Sunset Valley.world",
+          "repro": "footprintescape-counter-check",
+          "noSamplers": true
+        }
+      },
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "timeoutMin": 25
+    },
+    {
+      "id": "footprintescape-platform-check",
+      "asi": "tested",
+      "save": "menu",
+      "noiseCheck": false,
+      "nativeRequire": "watchdogs<=0",
+      "logRequire": { "footprintescape: .* inside Platform .*: steps out to": 1 },
+      "run": {
+        "profile": {
+          "seed": 12345,
+          "minutes": 8,
+          "loadWorld": "Sunset Valley.world",
+          "repro": "footprintescape-platform-check",
+          "noSamplers": true
+        }
+      },
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "timeoutMin": 20
+    }
+  ]
+}
