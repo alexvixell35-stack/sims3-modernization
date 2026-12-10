@@ -44,10 +44,11 @@ alarm. No teleport, no route change, no state of a Sim touched.
 
 - `windowreachmemo`: the spread and setup probe (`TestCanBeSetOnFire`, no Sim acts on it) and NPC firefighters.
 - `windowreachmemohh`: the household firefighter's own extinguish runs.
-- Installed from `ApplyTuned` when either switch is on at load. Swaps `Windows.PlanRouteToExtinguish` and
+- `windowreachmemohh` needs `windowreachmemo` (alone it does nothing).
+- Installed from `ApplyTuned` when `windowreachmemo` is on at load. Swaps `Windows.PlanRouteToExtinguish` and
   `Windows.TestCanBeSetOnFire`. The second swap only marks the probe.
 - Counters: [8220] probe plans skipped, [8221] NPC plans skipped, [8222] household plans skipped, [8223] would skip
-  (switch off), [8224] answers remembered, [8225] errors, [8226] calls planned by EA (two sync plans each), [8227] ms in those calls. 8228-8229 are spare. Live check: `WindowReachMemoCheck light | state | clear`. Each skip saves two sync plans.
+  (switch off), [8224] answers remembered, [8225] errors, [8226] calls planned by EA (two sync plans each), [8227] ms in those calls. [8228] spread tests with no active Sim answered false: `TestCanBeSetOnFire` plans as `Sim.ActiveActor` and never checks it, so with no active Sim (load, household switch, edit town) EA's `PlanRouteToExtinguish(null)` throws; the swapped test answers EA's own "cannot reach" (`false`) then, with `windowreachmemo` on [verified, decompiled; built from code, not yet run in game]. 8229 is spare. Live check: `WindowReachMemoCheck light | state | clear`. Each skip saves two sync plans.
 - Expected effect on the logged case: after the first burst, each later burst drops from 110 plans (one spread pass)
   to none for 30 sim-minutes. Most of the 3.6 s of sync planning goes [inferred from the log, not measured].
 - Self-check: `node tools/selftest/reachmemo/run.ts` (the shared reach memo, docs/721).

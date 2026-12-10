@@ -20,11 +20,11 @@ namespace Ts3Fixes
 
         // One verdict per planning call. memoHit: a fresh entry for this target, router and side. probe: the call only
         // probes (no Sim acts on its answer); player: the router is a household or selected Sim acting on its own.
-        // on / onHh: the site's two switches.
+        // on / onHh: the site's two switches (onHh needs on).
         public static int Decide(bool memoHit, bool probe, bool player, bool on, bool onHh)
         {
             if (!memoHit) return kEa;
-            bool sw = probe ? on : (player ? onHh : on);
+            bool sw = probe ? on : (player ? on && onHh : on);
             return sw ? kSkip : kWould;
         }
 
