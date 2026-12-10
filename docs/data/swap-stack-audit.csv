@@ -1484,3 +1484,4 @@ SprinklerBasementHook.PlaceHook,Sprinkler,PlacePuddleIfSprayable,SprinklerBaseme
 RandPosBasementHook.RandHook,Lot,GetRandomPosition,BasementSweep.cs,RandOrig,no,no path to a yield in 4 overload(s),BasementSweep,keep
 SprinklerSnowHook.AutoHook,Sprinkler,TurnOnUpgradedSprinkler,BasementSweep.cs,AutoOrig,yes,Sprinkler::TurnOnUpgradedSprinkler > Sprinkler::TurnOnSprinkler > StateMachineClient::RequestState,BasementSweep,"keep, stub remap (SavedStacks.cs)"
 FrontDoorNullHook.DoorHook,Lot,GetFrontDoor,FrontDoorNull.cs,DoorOrig,no,no path to a yield in 1 overload(s),docs/698 frontdoornull: an uncached null front door sets EA's own validated flag,keep
+HbwHook.WaitHook,Houseboat,WaitForSafeToRoute,HouseboatWait.cs,WaitOrig,yes,Houseboat::WaitForSafeToRoute > Simulator::Sleep,"HouseboatWait (docs/711): times an NPC driver's wait for safe to route, ends it through the loop's own exit","keep, stub remap (SavedStacks.cs)"
