@@ -245,7 +245,7 @@ namespace Ts3Fixes
             int[] c = PatchCounters();
             c[kBuTries]++;
             RoutePlanResult pr = r.PlanResult;
-            bool blockerSim = pr.mBlockerType == RouteBlockerType.Sim || (pr.mBlockerObjectId != 0 && GameObject.GetObject(new ObjectGuid(pr.mBlockerObjectId)) is Sim);
+            bool blockerSim = pr.mBlockerType == RouteBlockerType.Sim || BlockerOwner(pr.mBlockerObjectId) is Sim;
             bool kind = BlockedUseCore.Kind((int)pr.mType, blockerSim) && BuSimOk(sim) && BuObjOk(obj);
             int d = BlockedUseCore.Decide(kind, IsPlayerSim(sim), ShortcutOn("blockeduse"), ShortcutOn("blockedusehh"));
             if (kind && d != BlockedUseCore.kGo && RuSlotCase(sim, obj)) d = BlockedUseCore.kGo;  // reachuse (ReachUse.cs, docs/686 §12): a chore at its target's own slots
@@ -428,13 +428,48 @@ namespace Ts3Fixes
             int RouteBlocked(Route r, bool afterWalk)
             {
                 Sim sim = OwnerSim;
-                int s = RouteUse(sim, r, afterWalk);
+                int s = RouteEscape(sim, r);
+                if (s == kStNext) s = RouteUse(sim, r, afterWalk);
                 if (s == kStNext) s = RouteReach(sim, r, afterWalk);
                 if (s == kStNext) s = RouteView(sim, r, afterWalk);
                 if (s == kStNext) s = RouteSocial(sim, r, afterWalk);
                 if (s == kStStuck) s = RouteStuck(r);  // a failed plan the rules above leave to the game: unstuck's look first (Unstuck.cs)
                 if (s == kStEa) s = afterWalk ? kStNo : kStOrig;
                 return s;
+            }
+
+            // footprintescape (FootprintEscape.cs, docs/660 §7): a Sim inside a live object's footprint with no plan within
+            // 1 m, after the grace, walks a short step out (only that object ignored, at most 1.5 m) and then EA plans the route
+            // again with nothing ignored. No catch round a walk.
+            int RouteEscape(Sim sim, Route r)
+            {
+                FeCase q = null;
+                try { q = FeBegin(sim, r); }
+                catch (ResetException) { throw; }
+                catch (Exception e) { FeError(e); }
+                if (q == null) return kStNext;
+                int step = 0;
+                try { step = FePlan(sim, r, q); }
+                catch (ResetException) { throw; }
+                catch (Exception e)
+                {
+                    FeError(e);
+                    try { r.PlanResult = q.Saved; } catch (Exception) { }
+                }
+                if (step < 0) return kStEa;
+                if (step == 0) return kStNext;
+                if (step == 1) return RouteOrig(r) ? kStYes : kStNo;
+                if (!RouteOrig(q.Step))
+                {
+                    PatchCounters()[8858]++;  // the step was cancelled or stopped: the game's answer for the failed plan
+                    return kStEa;
+                }
+                RoutePlanResult pr = default(RoutePlanResult);
+                try { pr = r.Plan(); }
+                catch (ResetException) { throw; }
+                catch (Exception e) { FeError(e); return kStEa; }
+                FeLine(q.Head + ": after the step, its route plans " + pr.mType);
+                return pr.Succeeded() ? kStOrig : kStNext;  // a plan: EA walks it; still none: the next rules see the new failure
             }
 
             // No catch round a walk: a reset must unwind the Sim's stack.

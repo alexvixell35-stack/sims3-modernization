@@ -476,6 +476,10 @@ namespace Ts3Fixes
         [Tunable] public static bool kStaleLevel = false;              // stalelevel (StaleLevel.cs): an NPC whose plan found no goal because the engine pinned its level to a route's level is re-resolved in place (Objects_SetPosition out 1 mm and back), no move
         [Tunable] public static bool kStaleLevelHh = false;            // stalelevelhh: the same for household, selected and unknown-scope Sims
         [Tunable] public static bool kStaleLevelLog = false;           // stalelevellog (StaleLevel.cs): log only: a NoDestinationSpecified plan of a Sim whose cached level / room differ from its position's, which copy is stale, and the last build edit near
+        [Tunable] public static bool kGhostFootprint = false;          // ghostfootprint (docs/660): a no-path blocker key whose owner is gone under the key and its complement: ts3native [GhostFootprint] removes its entries (EA remover 0x635700)
+        [Tunable] public static bool kGhostFootprintHousehold = false; // ghostfootprinthh (docs/660): the same for failures of household and selected Sims
+        [Tunable] public static bool kFootprintEscape = false;         // footprintescape (docs/660 §7): a Sim inside a live object's footprint with no plan within 1 m walks his route with that one object ignored after the grace
+        [Tunable] public static bool kFootprintEscapeHousehold = false; // footprintescapehh (docs/660 §7): the same for household and selected Sims; needs footprintescape
         [Tunable] public static float kPetStartleSkipMinutes = 30f;    // petstartleskip: sim-minutes an entry lives
         [Tunable] public static bool kPetLongHome = true;             // petlonghome (docs/656 §8.2): an unseen NPC pet or horse on a long GoHome / GoToLot walk is placed on the lot like the human trip shortcuts
         [Tunable] public static float kPetLongHomeMeters = 150f;       // petlonghome: straight distance (m) above which the trip counts as long

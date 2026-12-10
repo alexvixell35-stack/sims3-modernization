@@ -184,8 +184,9 @@ namespace Ts3Fixes
 
         static string RflObj(ulong id)
         {
-            GameObject o = id != 0 ? GameObject.GetObject(new ObjectGuid(id)) : null;
-            return o != null ? o.GetType().Name : "none";
+            bool comp;
+            GameObject o = BlockerOwner(id, out comp);  // GhostFootprint.cs: the key or its complement (docs/660)
+            return o != null ? o.GetType().Name + (comp ? " (complemented key)" : "") : "none";
         }
 
         // the running interaction and its target's type, the text every routefail / gohere line carries
@@ -362,7 +363,8 @@ namespace Ts3Fixes
                 if (!ok) SlvPlan(sim, res);  // stalelevellog (StaleLevel.cs), logging only: cached level / room against the live lot location
                 if (!ok) StrandPlan(r, sim, kind, res);  // strand lines (StrandLog.cs, docs/183 §8), logging only: the household's cross-level no-path plans
                 if (!ok) PssPlan(sim, res);  // petstartleskip (PetStartleSkip.cs, docs/656 §8.1)
-                if (!ok) WlsPlan(sim, res);  // wildlotskip (WildLotSkip.cs, docs/656 §8.3): note no-path plans
+                if (!ok) WlsPlan(sim, res);
+                if (!ok) GfpPlan(sim, res);  // ghostfootprint (GhostFootprint.cs, docs/660): a no-path blocker key with no owner under either form  // wildlotskip (WildLotSkip.cs, docs/656 §8.3): note no-path plans
                 if (!ok && RfpPlan(sim, kind, res, r, t0)) return;  // routefailprobe (RhEntry627.cs, docs/627 §2): an NPC spot probe, not this Sim's route
                 if (!ok && sCtAny && res.mType == RoutePlanResultType.FailedBecauseDestinationPortalLocked) CtPlanLocked(sim);  // cartrip lockguard lines (CarTrip.cs, docs/693 §5.3), logging only
                 AfcPlan(sim, ok, res.mType);  // autonomyfailcooldown (AutonomyFailCooldown.cs): did the head's last plan fail
@@ -385,8 +387,10 @@ namespace Ts3Fixes
         static string RflBlocker(ulong id)
         {
             if (id == 0) return "";
-            GameObject o = GameObject.GetObject(new ObjectGuid(id));
-            if (o == null) return " 0x" + id.ToString("X") + " no object";
+            bool comp;
+            GameObject o = BlockerOwner(id, out comp);  // GhostFootprint.cs: a partial-class footprint is keyed by ~owner id (docs/660)
+            if (o == null) return " 0x" + id.ToString("X") + " no object (key or complement)";
+            if (comp) return " 0x" + id.ToString("X") + " footprint of " + o.GetType().Name + " 0x" + (~id).ToString("X") + " (complemented key) at " + V(o.Position);
             // a region's footprint is a "DynamicSlot" with script class Null, Model hidden (DynamicRegionBase.UpdateFootprint); other Nulls are props
             return " 0x" + id.ToString("X") + " " + (o is Null && (o.GetHiddenFlags() & HiddenFlags.Model) != 0 ? "region footprint (Null, DynamicSlot)" : o.GetType().Name) + " at " + V(o.Position);
         }
