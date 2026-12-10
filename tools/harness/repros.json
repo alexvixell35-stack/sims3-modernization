@@ -185703,6 +185703,53 @@
     ]
   },
   {
+    "id": "hudselectkeep-check",
+    "bug": "EA's HudModel.OnSelectedSimChanged adds handlers to the selected Sim's SkillManager / SocialComponent / CareerManager / OccultManager with no null check (its removal side checks them); for a Sim destroyed while selected (SocialComponent null after Sim.Dispose) it throws, EventTracker.ProcessEvent drops the listener for the session, and the funds stay hidden until a reload (player log 1210c, after a mod's Sim reset)",
+    "fix": "ts3fixes HudSelectKeep.cs: hudselectkeep (default off; hook installed only when on at load)",
+    "save": "any world with an active household on a home lot",
+    "note": "Build the package with build-fixes.ts --on hudselectkeep (the hook installs only when the switch is on at load). The agent check (HudSelectKeepCheck) sends EA's deselect event, then the selected Sim's kEventSimSelected with its SocialComponent hidden for that one synchronous call (restored in a finally). Fixed arm first: the broken arm leaves the HUD's selection listener gone until the world is loaded again.",
+    "expect": "on: 'arm expect fixed' passes (listener kept, household bound, hudselectkeep_kept +1). off: 'arm expect broken' passes (listener gone, HUD unbound).",
+    "steps": [
+      {
+        "cmd": "patches",
+        "args": {
+          "hudselectkeep": "$on"
+        },
+        "note": "on first",
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.HudSelectKeepCheck",
+          "args": [
+            "arm expect fixed"
+          ]
+        },
+        "note": "on: EA's handler throws, the hook re-binds the HUD and keeps the listener",
+        "waitS": 2
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "hudselectkeep": false
+        },
+        "note": "off: the hook passes the exception on",
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.HudSelectKeepCheck",
+          "args": [
+            "arm expect broken"
+          ]
+        },
+        "note": "off: EventTracker drops the HUD's selection listener (EA behaviour)"
+      }
+    ]
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",

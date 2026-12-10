@@ -64,8 +64,8 @@ namespace Ts3Fixes
         {
             if (sRflPlaced == null)
             {
-                sRflPlaced = delegate(object o, EventArgs e) { World.OnObjectPlacedInLotEventArgs a = e as World.OnObjectPlacedInLotEventArgs; if (a != null) RflObjectEvent(a.LotId, 1); };
-                sRflGone = delegate(object o, EventArgs e) { World.OnObjectPendingDestructionEventArgs a = e as World.OnObjectPendingDestructionEventArgs; if (a != null) RflObjectEvent(a.LotId, 2); };
+                sRflPlaced = delegate(object o, EventArgs e) { World.OnObjectPlacedInLotEventArgs a = e as World.OnObjectPlacedInLotEventArgs; if (a != null) { RflObjectEvent(a.LotId, 1); SlvEdit(a.ObjectId, a.LotId, true); } };
+                sRflGone = delegate(object o, EventArgs e) { World.OnObjectPendingDestructionEventArgs a = e as World.OnObjectPendingDestructionEventArgs; if (a != null) { RflObjectEvent(a.LotId, 2); SlvEdit(a.ObjectId, a.LotId, false); } };
             }
             World.OnObjectPlacedInLotEventHandler -= sRflPlaced;
             World.OnObjectPlacedInLotEventHandler += sRflPlaced;
@@ -359,6 +359,7 @@ namespace Ts3Fixes
                 if (!ok) PfmPlan(sim, res);  // poolfailmemo (PoolFailMemo.cs, docs/645 §2)
                 if (!ok) TofPlan(sim, res);  // trashoutsidefallback (TrashOutsideFallback.cs, docs/646 §2): note no-path plans
                 if (!ok) OfmPlan(sim, res);  // objfailmemo (ObjFailMemo.cs, docs/650): (NPC, object) no-path memo
+                if (!ok) SlvPlan(sim, res);  // stalelevellog (StaleLevel.cs), logging only: cached level / room against the live lot location
                 if (!ok) StrandPlan(r, sim, kind, res);  // strand lines (StrandLog.cs, docs/183 §8), logging only: the household's cross-level no-path plans
                 if (!ok) PssPlan(sim, res);  // petstartleskip (PetStartleSkip.cs, docs/656 §8.1)
                 if (!ok) WlsPlan(sim, res);  // wildlotskip (WildLotSkip.cs, docs/656 §8.3): note no-path plans
