@@ -187199,9 +187199,9 @@
           "near": "@type:LightFloorLamp",
           "forward": 2,
           "no_add": true,
-          "order": "mop"
+          "order": "def:moppuddle"
         },
-        "note": "mop order at the puddle: two tiles along the moved lamp's facing (closet tile 6,6)",
+        "note": "mop order at the puddle: two tiles along the moved lamp's facing (closet tile 6,6); add_puddle orders at the centre of the nearest puddle the lot reads back, by EA's class (s2838: no 'mop' entry at the raw point)",
         "max": 400,
         "waitS": 45
       },
@@ -187267,9 +187267,9 @@
           "near": "@type:LightFloorLamp",
           "forward": 2,
           "no_add": true,
-          "order": "mop"
+          "order": "def:moppuddle"
         },
-        "note": "mop order at the puddle: two tiles along the moved lamp's facing (closet tile 6,6)",
+        "note": "mop order at the puddle: two tiles along the moved lamp's facing (closet tile 6,6); add_puddle orders at the centre of the nearest puddle the lot reads back, by EA's class (s2838: no 'mop' entry at the raw point)",
         "max": 400,
         "waitS": 60
       },

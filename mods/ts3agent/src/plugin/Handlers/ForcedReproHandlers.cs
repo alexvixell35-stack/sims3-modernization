@@ -69,22 +69,51 @@ namespace Ts3Agent
         }
 
         // add_puddle {near: target, forward?: metres along the target's facing (negative = behind), right?: metres,
-        //   no_add?: true, order?: "mop"}: the game's own PuddleManager.AddPuddle at that place; order "mop" then orders the selected Sim
-        //   to mop it through the pie menu at that point.
+        //   no_add?: true, order?: menu label part or "def:<class>" (Mop: "def:moppuddle")}: the game's own PuddleManager.AddPuddle
+        //   at that place; order then orders the selected Sim through the pie menu at the puddle. EA's AddPuddle returns
+        //   default(LotLocation), not Invalid, when it adds nothing, and moves the puddle to a neighbour tile when the tile is
+        //   taken or not valid (IsValidPuddleLocation), so the answer reads the lot's puddles back (World.GetPuddles, the list
+        //   MopPuddle.GetValidTiles mops) and the order goes to the centre of the nearest one: Mop is offered only on a LotFloor
+        //   tile with a puddle (MopPuddle.TestMoppingTile), and a point on a tile line can read the neighbour (s2838).
         static object AddPuddleNear(Args a)
         {
             RequireLive();
             Vector3 p = PlaceNear(a);
             Dictionary<string, object> r = Util.Obj();
             r["pos"] = Pos(p);
-            if (!a.Bool("no_add", false))
-            {
-                LotLocation loc = PuddleManager.AddPuddle(p);
-                r["added"] = loc != LotLocation.Invalid;
-            }
+            if (!a.Bool("no_add", false)) PuddleManager.AddPuddle(p);
+            Vector3 at;
+            r["added"] = NearestPuddle(p, r, out at);
             string order = a.Str("order", null);
-            if (order != null) OrderAtPoint(Util.ActiveSim(), p, order, r);
+            if (order == null) return r;
+            if (at == Vector3.Invalid) throw new McpException("no puddle on the lot's level at " + Pos(p) + " to order '" + order + "' on");
+            OrderAtPoint(Util.ActiveSim(), at, order, r);
             return r;
+        }
+
+        // The lot's puddles on p's level, the nearest one's tile centre (Vector3.Invalid when none); true when p's own tile has one.
+        static bool NearestPuddle(Vector3 p, Dictionary<string, object> r, out Vector3 at)
+        {
+            at = Vector3.Invalid;
+            LotLocation loc = LotLocation.Invalid;
+            ulong lotId = World.GetLotLocation(p, ref loc);
+            if (lotId == 0UL || lotId == ulong.MaxValue) throw new McpException("no lot at " + Pos(p));
+            LotLocation[] all = World.GetPuddles(lotId, loc) ?? new LotLocation[0];
+            float best = float.MaxValue;
+            foreach (LotLocation l in all)
+            {
+                Vector3 w = Vector3.Invalid;
+                World.GetWorldPosition(lotId, l, ref w);
+                float d = (w - p).LengthSqr();
+                if (d < best) { best = d; at = w; }
+            }
+            r["puddles"] = all.Length;
+            if (at != Vector3.Invalid)
+            {
+                r["puddle"] = Pos(at);
+                r["puddle_floor"] = World.GetTerrainType(at) == TerrainType.LotFloor;
+            }
+            return World.HasPuddle(lotId, loc);
         }
 
         // sim: a name or id, "pet" = the active household's first pet in the world (an adopted pet's name is the pool's), default the selected Sim
