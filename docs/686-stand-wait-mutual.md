@@ -280,6 +280,69 @@ this section's `lock privacy (... begun in room N)` tail. A strand is a plan tha
   repeating the same wait every few minutes (same Sim, same goal, 3 or more `gave up` lines in a run would be a retry
   loop to look at).
 
+## 7a. Privacy locks on the way (`standwaitlockway` / `standwaitlockwayhh`, 2026-12-09, `post/portallocked-1209`, default off)
+
+**Log lead (12-07 Isla Paradiso soaks, Collins household).** Household Sims upstairs stood out the whole 20 sim-minute stand-and-wait on `FailedBecauseDestinationPortalLocked` (0633: 145 lines; standwait `end timeout ... lock other: 13 locked cycles, 0 privacy`), while routecause said `locked doors 0`.
+
+**Which portal and why [verified in game, s2690/s2691, same save and steps].** `routecauselog` now also writes a `routecause portal:` line at each locked answer of `LotManager.PortalLockedCallback` (hook already in place: `DoorShareCbHook`), naming the portal and re-running each lot handler alone (`RouteCausePortal.cs`). On the Collins lot every household lock was a `DoorSingleCountry` with lock `Anybody`, door rule `None`, `Sim.OnPortalPathPlan=open`, and a `PrivacySituation.OnPortalPathPlan` (toilet, shower, bath) of a Sim inside that room `=LOCKED`: rooms 15 and 6 upstairs, 13 downstairs (bathrooms). So the lock is EA's privacy rule for an occupied bathroom, as designed. Not ours: ts3native DoorShare / DoorMemo rows only ever carry "unlocked", and all these asks were live. "locked doors 0" is because `LockedDoorsDuringPlan` is filled only by `Sim.OnPortalPathPlan` for a Door it refuses (and cleared by `AboutToPlanCallback` after an async job, docs/185 §5). The engine reports the whole plan as `DestinationPortalLocked` when the only way runs through such a room.
+
+**Gap in §7.** `standwaitlocked` (ON by default) ends a privacy-locked wait after 2 cycles, but only when a privacy situation sits in the destination room or the target Sim's room. Here the private room is on the way (a pass-through bathroom, e.g. 9>15, 4>6, 10>6), so the wait is classed `other` and runs to EA's timeout, while the same route planned from a standstill fails at once.
+
+**Fix.** At each locked answer the handlers' classification is kept per Sim (one plan = answers closer than 500 ms). When a blocked cycle's replan failed `DestinationPortalLocked`, §7's rule found nothing, and the record of that replan (at most 1 s old) holds privacy locks only (no door rule, no engine initial lock, no other handler, no unknown source), `standwaitlockway` treats the cycle as privacy-locked, and §7's own give-up applies (the game's end of a wait that ran out; no teleport, no lock opened). A player-set door lock in the same plan keeps EA's wait; a player's own order is never privacy-locked by EA's rule. Household and selected Sims need `standwaitlockwayhh` as well (with `standwaitlockedhh`). Off: the standwait line says `..., standwaitlockway off` when the rule would have applied (needs `routecauselog` on to keep records).
+
+**Checks.** `StandWaitLockedCheck run` adds controls for the record rule (privacy-only plan counts; old record, door/other lock in the same plan, unknown source kept; next plan starts a new record). Run plan: Collins IP soak (s2526 steps); must: `lock privacy (... on the way, room N): ... fix on: gave up cycle`.
+
+**s2692 (ON arm, first build) [in game]:** HOLLOW. The long waits did not recur in that load (23 Collins DestinationPortalLocked lines against 90 in s2690; one locked wait, 2 cycles, ended by a push and a replan). Records worked (62 household locked answers classed `privacy only`, no errors), but that one wait read `other`: its MopPuddle goal is the 8>13 bathroom doorway, which [inferred] resolves to the Sim's own room, and the first build skipped Sims "in the destination room". That gate is dropped (the record already proves the locks were privacy only); the change is built from code and not yet run.
+
+**s2693 (ON arm, second build) [in game]:** HOLLOW for the rule, and a gap found. Rosemarie's MopPuddle wait (goal in the
+9>15 bathroom, Omar standing in its doorway) read `lock other: 5 locked cycles, 0 privacy`: after the wait's one async replan
+(39 ms) every cycle's replan was sync, 1-2 ms, `DestinationPortalLocked`, and [inferred] asked the callback nothing, so the
+record (at most 1 s old) was always stale. (The `routecause portal:` lines are capped at 3 per Sim, portal and rooms, so
+their absence alone proves nothing; the stale record does.) Fix: `RcpPrivacyInWait` also takes a privacy-only record of this
+wait's own plans (first answer at most 2 s before the wait began) when no locked answer came since; a newer locked answer of
+any other kind still replaces it. Controls added to `StandWaitLockedCheck run`. The run also lacked `standwaitlockedhh`
+(needed with `standwaitlockwayhh` for household Sims), so the line said `fix off` whatever the rule found; the rerun sets it.
+
+**s2794 (IP soak 12-10, B2) [from the log; the source is inferred]:** Rosemarie waited 21.3 sim-min on SocialInteractionA
+(`end timeout ... lock other: 12 locked cycles, 0 privacy`). Every replan was `Replan sync`, 0-3 ms, `DestinationPortalLocked`,
+with routecause `locked doors 0, privacy in target room 0` and no `routecause portal:` line for that Sim, door and room pair at
+all (so not the per-key cap). Her start is the door's own spot: she stands at 927.4,55.0,1204.5, the position of
+`DoorSingleCountry 0x4FC00534CA4C1E0` (rooms 13/14), and the goal is the target Sim's own position 927.4,55.0,1203.5, 1 m past
+the door in room 14 (an earlier `PlanFromPoint` failed NoPath with that Sim as the blocker). The same shape as s2693 (Omar in
+the doorway). No script callback answered "locked" in this wait, so no handler, privacy situation or player lock is involved;
+the 18 comes from the native goal step [inferred: the goal-room search from a start that sits on the portal, or a goal under a
+Sim in the door's far lane, marks its rejected record +0x30 = 1 without asking script; docs/548 §2 reads that flag as
+"locked portal on the way"]. Not fixed: the source is not proven, and both Sims are household Sims in one social, so any
+change (clip through the door, re-pick the social spot) is a movement change that needs its own repro. Next step: when a
+blocked cycle fails `DestinationPortalLocked` with no locked answer in the wait, the standwait line says `no callback lock`
+and names the nearest portal within 1 m of the start and of the goal; a forced repro is two household Sims chatting across a
+doorway, one on the door's spot.
+
+**Native source of a `DestinationPortalLocked` with no callback lock (2026-12-10, Ghidra 12.1.4 + llvm-objdump on the repack, static, NOT RUN).**
+- [verified bytes] The goal step's lot portal search (`Route_GoalStep 0x75C2D0 -> 0x63F490 -> 0x63EC40`) returns -1 ("locked") when it finds no way and *any* edge on the frontier cost >= 1e6 (`0x63EC40`, `bVar4`); the goal step turns -1 into the rejected record's `+0x30 = 1`, i.e. status 18.
+- [verified bytes] An edge through a portal (`PortalEdgeCost 0x634500`) costs 1e6 in three cases: a one-way portal from the wrong side; `Portal_IsLocked` (`0x64F2C0`: native cost/AGS/forbidden list, then the script answer, which overrides them when `lot+0x8F` is set); **or the portal's endpoint on either side fails the cell test `0x6338A0`** (quadtree cell class at the Sim's lane endpoint `0x64E910`; passable only for class < 2 or 0xD, `0x66B090`). The script is asked first and answers "open", so the routecause portal hook (locked answers only) prints nothing: that is exactly the `lock other ... 0 privacy`, `locked doors 0`, no `routecause portal:` shape of s2693/s2794 and the 12-10 Collins waits.
+- [verified bytes] The per-portal answer cache (`0x64F1E0`, hash at ctx `+0x20`) lives in a stack context built by each `0x63EC40` call, so it is not stale across plans; no reservation or lock flag outlives its owner on this path.
+- [inferred, from positions] The failing endpoint is a door's lane spot with a standing Sim on it: the waits stand about 1 m from the Collins doors (932.4,58.0,1202.5; 927.4,55.0,1204.5), Rosemarie on the door spot itself in s2794, Omar in the doorway in s2693. Standing Sims keep a footprint in the lot quadtree (`UpdateSimFootprint 0x833560`) and the goal-step context carries no own-Sim or `BlockedByPeople` filter for this test, so a Sim parked on a lane spot (often the waiting Sim itself) closes that door to every goal-step plan until it moves; EA's stand-and-wait only waits for others to move. Confirm by logging the cell class at both endpoints of the door nearest the start when a blocked cycle fails 18 with no locked answer.
+- **Not fixed:** the "lock" has a live owner (a Sim standing there) and no stale state was found, so the brief's stale-lock fix does not apply; the cure is a movement change (step the waiting Sim off the lane spot, which `standwaitfix`'s yield/pass already tries) that needs the forced repro below and a run first.
+
+**Forced repro `standwaitlockway-force` (2026-12-10, built, NOT RUN).** A 3x6 house: room C (no fixtures) reachable only
+through bathroom B (toilet), B through hall A; both inner doors are real doors (build_layout map `D`; a wall gap is an archway,
+which no privacy situation locks). [verified, decompiled] `PrivacySituation.OnPortalPathPlan` locks the bathroom only for a
+walk that is autonomous (priority up to Privacy) or non-autonomous below UserDirected, so a player's Go Here is never locked:
+Bo's walk is queued as his own (`go_here autonomous: true`), planned while the toilet is free (gate: plan Succeeded), then Ada
+sits. Off: Bo stands and waits (`lock other (..., standwaitlockway off)`); on: `lock privacy (ToiletSituation of Ada Lockway
+on the way, room R) ... fix on: gave up cycle 2`. Queue `tools/harness/queues/standwaitlockway-force-1210.json`.
+
+## 7b. Waits on an answer no waiting can change (`standwaitdead` / `standwaitdeadhh`, 2026-12-10, `post/portallocked-1209`, built from code, default off, NOT RUN)
+
+**Log lead (IP soaks s2781-s2784).** (a) An unseen townie (VisitCommunityLot) 1 m from its goal: 9 of 10 blocked cycles, 20.8 sim-min, `NoPathToDestination blocker None, end timeout`; each cycle's unseenrelax plan (people and dynamic footprints cleared) failed the same way, and each replan cost 256-384 ms (ten sim-cpu hitches of 274-333 ms). Twelve more unseenrelax lines show the same <= 1 m shape near y ~ 30. (b) A Collins birthday guest (ParticipateInBirthdayCelebration) 13 of 14 cycles, 21.6 sim-min, `NoDestinationSpecified blocker None, end timeout`, 18 routefail lines; a GoHere in the same room the same.
+
+**What EA does [verified, decompiled; §2].** The obstacle wait replans with "blocked by people" every cycle and, while that fails, answers "keep waiting" until the timeout fails the route. Its purpose is blockers that move (Sims). "No destination" and "no path, no blocker" are not about Sims once a plan without people fails the same way.
+
+**Fix (`StandWaitDead.cs`, rules in `StandWaitDeadCore.cs`).** A blocked cycle whose replan answers `FailedBecauseNoDestinationSpecified`, or `FailedBecauseNoPathToDestination` with blocker None, is dead once a people-free plan in this wait failed with such an answer: unseenrelax's own plan of that replan (record at most 1 s old), standwaitfix's pass plan of the same cycle, or else one people-free plan of ours (once per wait; when it finds a way, the plan is put back with people and the game's wait goes on). After `kStandWaitDeadCycles` (2) dead cycles in a row the wait ends as §7 does: the handler answers "stop" without electing an exit, the route fails the game's way and the interaction takes its own failure branch. A player's order ends the same way, only sooner; nothing is redirected. On a no-path answer (a no-destination answer has no goal to go to) an unseen townie (not household, UfWhy 0, not on screen or near the camera) is instead placed on the goal when the clip grace (`kClipGraceMinutes`) has passed, no Sim stands within 0.5 m of it, no crib is within 1 m and no player-set door lock closes the goal's room; the route is then planned once more from there (else it fails as above). A baby or toddler target, or a crib / high chair target, keeps the game's wait (cribwait's case, docs/703). Household and selected Sims need `standwaitdeadhh` as well (acts only with `standwaitdead`; never clipped). Off: compare mode counts (`would end`, `would plan without people`). Counters 8740-8750.
+
+**Checks (2026-12-10, no game).** `node tools/selftest/standwaitdead/run.ts` (answers, decisions, clip rule, both logged waits modelled: end in cycle 2 instead of 20.8 / 21.6 sim-min; Sim blockers and non-consecutive dead answers keep the wait). In game: `StandWaitDeadCheck run` (repro `standwaitdead-check`). Run plan: Collins IP soak with `standwaitlog`, A/B; must on the ON arm: `dead no path, no blocker: ... (unseenrelax), gave up (waiting cannot help) cycle 2` or `clipped to the goal`; count `end timeout` lines with those answers and the ReplanAsync hitches between them.
+
 ## 8. Sims share stairs, doors and ladders and walk through each other (`sharelanes`, `laddershare`, `simpass`, `angleentry`; 2026-11-21, `feat/sharelanes-1121`, built, default off; storms s444-s495, see §8.7)
 
 A player's wish: Sims may use the same stairs and doors at the same time in both directions and enter stairs and

@@ -730,12 +730,21 @@ namespace Ts3Agent
                 pos = t is Lot ? ((Lot)t).GetCenterPosition() : t.Position;
             }
             else if (a.Has("to")) pos = RequireRarePoint(s, a.Str("to"));  // "pond", "ocean", "far" (RareHandlers)
+            else if (a.Has("layout_tile"))  // [x, z]: a map game tile of the last build_layout (LayoutHandlers.LayoutTilePoint)
+            {
+                List<object> t = a.List("layout_tile");
+                if (t == null || t.Count != 2) throw new McpException("layout_tile needs [x, z]");
+                pos = LayoutTilePoint(Convert.ToInt32(t[0], System.Globalization.CultureInfo.InvariantCulture), Convert.ToInt32(t[1], System.Globalization.CultureInfo.InvariantCulture));
+            }
             else pos = new Vector3((float)a.Double("x"), (float)a.Double("y", 0), (float)a.Double("z"));
             // "sealed" (docs/264 §3) must stay unreachable; exact: true keeps the given point even when the Sim cannot plan there now
             // (WalkableClick would swap a goal behind a ladder closed by standing Sims for a random lot point, repro ladderfoot-force)
             if (!IsSealed(a) && !a.Bool("exact", false)) pos = WalkableClick(s, pos);
+            // autonomous: true queues the walk as the Sim's own pick (Autonomous priority and flag): EA's privacy rule
+            // (PrivacySituation.OnPortalPathPlan) locks an occupied bathroom only for such walks, never for a player's order
+            bool auto = a.Bool("autonomous", false);
             InteractionInstance ii = Terrain.GoHere.GetSingleton(s, pos).CreateInstance(Terrain.Singleton, s,
-                new InteractionPriority(InteractionPriorityLevel.UserDirected), false, true);
+                new InteractionPriority(auto ? InteractionPriorityLevel.Autonomous : InteractionPriorityLevel.UserDirected), auto, true);
             Terrain.GoHere gh = ii as Terrain.GoHere;
             if (gh != null) gh.SetDestination(pos, false);
             SetClickHit(ii, pos);  // a player's click: InteractionGameObjectHit.Hit holds the clicked terrain point (2026-11-07: without it the plan said FailedBecauseNoDestinationSpecified)
