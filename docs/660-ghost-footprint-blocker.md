@@ -72,6 +72,11 @@ those fixes' behaviour, so each needs its own switch and proof.
 a key that names no object while its complement does is rewritten to the owner's id, as EA itself rewrites the blocker to
 the locked door it picked. EA then plans the Sim to 1-3 m of the blocker, turns it to the object, shows its thumbnail, and
 skips the show for an NPC blocked by a Sim. Ghost keys (neither form) are untouched. Key rule: tools/selftest/routefailowner.
-Our own sites (ClipWait, PetRelax, StandWait, BlockedUse) are on `post/footprintescape-1210`. Still raw (leads):
-`ReplanRouteInterruptAction.PerformAction` and `ObstacleEncounteredRouteInterruptAction` (forced initial replan) pass a
-`Replan()` result's raw key to `PlayRouteFailureIfAppropriate` (thumbnail and the NPC-blocked-by-Sim test only).
+Our own sites (ClipWait, PetRelax, StandWait, BlockedUse) are on `post/footprintescape-1210`.
+
+**Replan siblings, built (same switches, counter 9014; NOT RUN in game).** `ReplanRouteInterruptAction.PerformAction` and
+`ObstacleEncounteredRouteInterruptAction.PerformAction` (forced initial replan) pass a failed `Replan()` result's raw key to
+`PlayRouteFailureIfAppropriate` (thumbnail, NPC-blocked-by-a-Sim skip). With `routefailowner` on at load, the tail of our
+`ScriptCore.Route.Replan` hook (RouteBackoff.cs, after routefaillog and ghostfootprint read the raw key) rewrites a Sim
+follower's failed result, and the route's stored `PlanResult`, the same way. A grep of `mBlockerObjectId` over the
+decompiled gameplay code finds no other reader (ChairDining / ChairBarStool only write it).

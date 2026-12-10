@@ -703,7 +703,7 @@ namespace Ts3Agent
                     r["unseencost_" + us2[i] + "_timed"] = c[752 + 4 * i]; r["unseencost_" + us2[i] + "_us"] = c[753 + 4 * i];
                 }
             }
-            if (c.Length > 9013) { r["routefailowner_fail"] = c[9010]; r["routefailowner_path"] = c[9011]; r["routefailowner_hh_skipped"] = c[9012]; r["routefailowner_errors"] = c[9013]; } // RouteFailOwner.cs
+            if (c.Length > 9014) { r["routefailowner_fail"] = c[9010]; r["routefailowner_path"] = c[9011]; r["routefailowner_hh_skipped"] = c[9012]; r["routefailowner_errors"] = c[9013]; r["routefailowner_replan"] = c[9014]; } // RouteFailOwner.cs
             if (c.Length > 749) // UnseenTable.cs (docs/227 §6): the central unseen table, script side (native [UnseenTable], --ab unseentable)
             {
                 string[] ut = { "ticks", "answers", "norow", "mis_unsafe", "mis_safe", "compared" };

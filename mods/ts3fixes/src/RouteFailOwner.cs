@@ -20,10 +20,14 @@ namespace Ts3Fixes
     // ghostfootprint), is untouched. Household and selected Sims only with routefailownerhh (EA's route-fail for them).
     // Works with: ghostfootprint (reads the key at plan time, before this), routefail / gohere lines (BlockerOwner resolves
     // the rewritten key directly), failreplan (an unseen townie's GetRouteFailPath still returns null first).
-    // Siblings left as leads: ReplanRouteInterruptAction.PerformAction and ObstacleEncounteredRouteInterruptAction
-    // (forced initial replan) pass the raw key of a Replan() result to PlayRouteFailureIfAppropriate.
+    // Siblings (same switches): ReplanRouteInterruptAction.PerformAction and ObstacleEncounteredRouteInterruptAction.PerformAction
+    // (forced initial replan) hand the raw key of a failed Replan() straight to PlayRouteFailureIfAppropriate [verified,
+    // decompiled]: no thumbnail, and the NPC-blocked-by-a-Sim skip misses. Switch on at load: a failed Sim Replan's result
+    // (RouteBackoff.cs ReplanHook tail, after ghostfootprint / routefaillog read the raw key) and the route's stored
+    // PlanResult carry the owner's id. Every other mBlockerObjectId reader in EA's gameplay code is one of these four
+    // (sweep: grep mBlockerObjectId over the decompiled code, 2026-12-10; ChairDining / ChairBarStool only write it).
     // Counters [9010] keys rewritten in DoRouteFailureBehavior, [9011] keys rewritten in GetRouteFailPath, [9012]
-    // household / selected skipped (hh off), [9013] errors; 9014-9019 spare.
+    // household / selected skipped (hh off), [9013] errors, [9014] keys rewritten in a failed Replan; 9015-9019 spare.
     public static partial class Fixes
     {
         const int kRfo = 9010;
@@ -32,7 +36,41 @@ namespace Ts3Fixes
         {
             if (!Instantiator.kRouteFailOwner) return;
             bool ok = Patch(typeof(SimRoutingComponent), "DoRouteFailureBehavior", new Type[] { typeof(Route) }, typeof(RfoHook), "FailHook", "FailOrig");
-            TunedLog("kRouteFailOwner", ok, "routefailowner hook (SimRoutingComponent.DoRouteFailureBehavior; GetRouteFailPath rides RouteFixes.cs)");
+            sRfoReplan = true;  // the Replan tail (RouteBackoff.cs ReplanHook) reads it; nothing runs there when off at load
+            TunedLog("kRouteFailOwner", ok, "routefailowner hook (SimRoutingComponent.DoRouteFailureBehavior; GetRouteFailPath rides RouteFixes.cs, Replan rides RouteBackoff.cs)");
+        }
+
+        static bool sRfoReplan;
+
+        // res's blocker key rewritten to its owner's id when only the complement names an object; false: left as it was
+        static bool RfoKey(Sim sim, ref RoutePlanResult res)
+        {
+            ulong key = res.mBlockerObjectId;
+            if (key == 0) return false;
+            bool comp;
+            GameObject o = BlockerOwner(key, out comp);
+            ulong id = RouteFailOwnerCore.Rewrite(key, o != null, comp, o != null ? o.ObjectId.Value : 0);
+            if (id == key) return false;
+            if (sim != null && HouseholdExempt(sim) && !ShortcutOn("routefailownerhh")) { PatchCounters()[kRfo + 2]++; return false; }
+            res.mBlockerObjectId = id;
+            return true;
+        }
+
+        // from RouteBackoff.cs ReplanHook: a Sim's failed Replan answers with the owner's id, in its result and its stored PlanResult
+        static RoutePlanResult RfoReplan(ScriptCore.Route route, RoutePlanResult r)
+        {
+            if (!sRfoReplan || r.mType == RoutePlanResultType.Succeeded || r.mBlockerObjectId == 0 || !ShortcutOn("routefailowner")) return r;
+            try
+            {
+                Sim sim = LfsFollower(route);
+                ulong raw = r.mBlockerObjectId;
+                if (sim == null || !RfoKey(sim, ref r)) return r;
+                RoutePlanResult st = route.PlanResult;
+                if (st.mBlockerObjectId == raw) { st.mBlockerObjectId = r.mBlockerObjectId; route.PlanResult = st; }
+                PatchCounters()[kRfo + 4]++;
+            }
+            catch (Exception) { PatchCounters()[kRfo + 3]++; }
+            return r;
         }
 
         // r's blocker key rewritten to its owner's id when only the complement names an object; slot = counter to bump
@@ -43,14 +81,7 @@ namespace Ts3Fixes
             try
             {
                 RoutePlanResult res = r.PlanResult;
-                ulong key = res.mBlockerObjectId;
-                if (key == 0) return;
-                bool comp;
-                GameObject o = BlockerOwner(key, out comp);
-                ulong id = RouteFailOwnerCore.Rewrite(key, o != null, comp, o != null ? o.ObjectId.Value : 0);
-                if (id == key) return;
-                if (sim != null && HouseholdExempt(sim) && !ShortcutOn("routefailownerhh")) { c[kRfo + 2]++; return; }
-                res.mBlockerObjectId = id;
+                if (!RfoKey(sim, ref res)) return;
                 r.PlanResult = res;
                 c[slot]++;
             }
