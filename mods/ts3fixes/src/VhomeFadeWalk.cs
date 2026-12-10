@@ -451,16 +451,21 @@ namespace Ts3Fixes
             if (pick == null) return "error: no other lot without shells";
             foreach (SimDescription d in SimDescription.GetSimDescriptionsInWorld())
             {
-                if (d == null || d.CreatedSim != null || d.Household == null || d.Household == Household.ActiveHousehold || d.Household.IsTouristHousehold
-                    || d.Household.IsAlienHousehold || d.Household.VirtualLotHome != null || d.VirtualLotHome != null || !d.IsHuman || !d.YoungAdultOrAdult) continue;
+                // a normal townie: no special household (service NPCs such as the Grim Reaper, tourists, aliens, pets...),
+                // no role (s2704 picked the Grim Reaper), not dead or a ghost
+                if (d == null || d.CreatedSim != null || d.Household == null || d.Household == Household.ActiveHousehold || d.Household.IsSpecialHousehold
+                    || d.AssignedRole != null || d.IsDead || d.IsGhost || d.Household.VirtualLotHome != null || d.VirtualLotHome != null || !d.IsHuman || !d.YoungAdultOrAdult) continue;
                 Vector3 at = sel.Position + sel.ForwardVector * 3f;
                 Sim s = d.Instantiate(at);
                 if (s == null) continue;
                 sVfwTest = s; sVfwDesc = d; sVfwPrevHome = (Lot)sVfwHomeField.GetValue(d);
                 sVfwHomeField.SetValue(d, pick);
                 sVfwStart = s.Position;
+                // EA's off-screen road spot from here (s2704: none at the Bridgeport home lot, so the on arm could only fade)
+                Vector3 spot;
+                bool road = VfwRoadSpot(s.Position, out spot);
                 return "setup: " + s.FullName + " at " + V(s.Position) + " (" + (s.Position - sel.Position).Length().ToString("0.0") + " m from " + sel.FullName
-                    + "), virtual home " + VfwLotFacts(pick) + " " + best.ToString("0") + " m away";
+                    + "), virtual home " + VfwLotFacts(pick) + " " + best.ToString("0") + " m away, road spot " + (road ? "yes " + (spot - s.Position).Length().ToString("0") + " m" : "no");
             }
             return "error: no townie to place";
         }
