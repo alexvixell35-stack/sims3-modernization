@@ -192,3 +192,5 @@ reachmemofirehh
 #   reachmemodish reachmemodishhh
 # reachmemopuddle (docs/721 §7), built from code 2026-12-10, not yet run in game, default off until proven (repro reachmemo-puddle):
 #   reachmemopuddle reachmemopuddlehh
+# docs/711 (2026-12-10, post/houseboat-1210), default off, built from code, not yet run in game: an NPC houseboat driver's wait for safe to route is bounded (the loop's own exit); houseboatwaitlog names the boat state:
+#   houseboatwait houseboatwaitlog
