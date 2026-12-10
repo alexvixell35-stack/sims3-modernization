@@ -11820,6 +11820,16 @@
       "what": "npcloopexit / npcstallend why / posturecastguard, docs/719",
       "at": "2026-12-09T14:00:00.000Z",
       "worktree": "/home/<user>/dev/s3m-npcloopexit"
+    },
+    {
+      "id": "fixes-8720",
+      "kind": "fixes",
+      "from": 8720,
+      "to": 8739,
+      "by": "post/eacaches-1209",
+      "what": "agingscan / startdup / activeactornull, docs/746",
+      "at": "2026-12-09T20:00:00.000Z",
+      "worktree": "/home/<user>/dev/s3m-eacaches"
     }
   ]
 }

@@ -634,6 +634,9 @@ namespace Ts3Fixes
             ApplyRhExitShare();        // docs/686 �50 (RhExitShare.cs): rhexitshare / rhexitsharehh, off by default (counts either way): Sims leaving a rabbit hole share a held exit slot
             ApplyNpcLoopExit();        // docs/719 (NpcLoopExit.cs): npcloopexit, off by default; swaps InteractionInstance.UpdateLoop only when on
             ApplyPostureCastGuard();   // docs/719 (PostureCastGuard.cs): posturecastguard / posturecastguardhh, off by default; swaps EatHeldFood.Run, Newspaper.StartUsingNewspaper, RestoreBrainPower.Run, HotTubBase.ChangeSeat.Run / Relax.DoFunExit only when on
+            ApplyAgingScan();          // docs/746 (EaCaches.cs): agingscan, off by default; swaps Household.IsSomeActiveSimAging only when on
+            ApplyStartDup();           // docs/746 (EaCaches.cs): startdup, off by default; swaps Stadium.OnStartupRabbitHole and seven OnStartup bodies only when on
+            ApplyActiveActorNull();    // docs/746 (EaCaches.cs): activeactornull, off by default; swaps PossiblySpawnZombie, ShouldDoDeathEvent, FishTank feed alarm, PlaceNotificationCall only when on
             ApplyPetStartleSkip();     // docs/656 §8.1 (PetStartleSkip.cs), off by default
             ApplyPetArrivePoint();     // docs/656 §4.1 (PetArrivePoint.cs), off by default
             ApplyStrayLeave();         // docs/656 §4.2 (StrayLeave.cs), off by default
@@ -1898,6 +1901,9 @@ namespace Ts3Fixes
         //   would skip (off), answers remembered, errors, EA probes, EA ms, failed probes not kept.
         // [8600-8611] npcloopexit (NpcLoopExit.cs, docs/719): EA's 3 h exit let through / re-read still local / exempt / errors; npcstallend cut diagnostic: no tuning / priority above Autonomous / no FunExit or StressExit / under 3 h / on screen now / stale flag / flag off / errors.
         // [8612-8618] posturecastguard (PostureCastGuard.cs, docs/719): eat / newspaper / brain power / hot tub seat change refused / hot tub fun exit by EA's base / exempt / errors; 8619 wedding guests not seated at WatchAndReactFromSeat.Run (watched standing).
+        // [8720-8724] agingscan (EaCaches.cs, docs/746): answered false without the cake scan / EA's scan (save lock held) / verify scans / stale flag found / errors.
+        // [8725-8728] startdup (EaCaches.cs, docs/746): older duplicate alarms removed / new duplicate broadcasters disposed / object field re-pointed / errors; 8729 spare.
+        // [8730-8734] activeactornull (EaCaches.cs, docs/746): zombie spawns skipped / death-event tests answered / fish tanks fed / notification calls skipped / errors; 8735-8739 spare.
         const int kCounterSlots = 8786;  // 8784 fglnmemo failures dropped by a near-object move (FglFamily.cs), 8785 npcstallend cancels that took late (NpcStallEnd.cs), post/searchstalls-1209 (8700-8783 cribwait and other branches); 8400-8409 SearchStallMemos.cs (post/searchstalls-1209); 5980-6019 FglFamily.cs (docs/931);  // 5220-5227 rhimportcache (#819, docs/692); 5310-5319 dnpsubjzero (#832, docs/695); 5124-5127, 5140-5141 owresethidden (#806, below 5260), 5128-5139 rhexitshare (#805); 5260: followveh 5250-5259 (post/followveh-1202); 4960 from #752 (nextplan 4940-4959); 5110: doorseat 4980-4999, sinkfree 5000-5019 and 5080-5089, seatclash 5020-5039, fridgeshare 5040-5059, mopclaim 5060-5079, familybath 5090-5099, cleandefer 5100-5109 (other branches)
         // [5090-5099] familybath (FamilyBath.cs, docs/686 §44; reserved 2026-11-27): household members let in / would / joined Sim accepted /
         // modest / not family / door locked by the player / let in on screen / errors / lines / planner asks answered open.
@@ -2105,6 +2111,9 @@ namespace Ts3Fixes
                 case "casgrid": case "casmemo": return Instantiator.kCasGrid;
                 case "castfill": return Instantiator.kCastFill;
                 case "cartrip": return Instantiator.kCarTrip;  // CarTrip.cs (docs/693): an unseen NPC's car drive ended mid-trip at the leg end, EA's get-out follows, off
+                case "agingscan": return Instantiator.kAgingScan;  // EaCaches.cs (docs/746): IsSomeActiveSimAging answered false with no save lock held, off
+                case "startdup": return Instantiator.kStartDup;  // EaCaches.cs (docs/746): duplicate saved alarms / broadcasters re-added at OnStartup dropped, off
+                case "activeactornull": return Instantiator.kActiveActorNull;  // EaCaches.cs (docs/746): four world-alarm sites with no active Sim, off
                 case "cartriplog": return Instantiator.kCarTripLog;  // CarTrip.cs: measure NPC drives, count what cartrip would cut, off
                 case "npcloopexit": return Instantiator.kNpcLoopExit;  // NpcLoopExit.cs (docs/719): EA's 3 h NPC loop exit reads the current local-autonomy state, off
                 case "posturecastguard": return Instantiator.kPostureCastGuard;  // PostureCastGuard.cs (docs/719): unchecked posture casts take EA's nearest branch, NPCs, off

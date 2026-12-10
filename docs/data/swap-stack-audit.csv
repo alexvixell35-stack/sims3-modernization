@@ -1471,3 +1471,15 @@ PcgHook.BrainHook,AlienUtils.RestoreBrainPower,Run,PostureCastGuard.cs,BrainOrig
 PcgHook.SeatHook,HotTubBase.ChangeSeat,Run,PostureCastGuard.cs,SeatOrig,yes,HotTubBase+ChangeSeat::Run > BoxStall+AtBoxStallGatePosture::Idle > StateMachineClient::RequestState,PostureCastGuard,"keep, stub remap (SavedStacks.cs)"
 PcgHook.FunHook,HotTubBase.Relax,DoFunExit,PostureCastGuard.cs,FunOrig,no,no path to a yield in 1 overload(s),PostureCastGuard,keep
 PcgWatchHook.WatchHook,WatchAndReactFromSeat,Run,PostureCastGuard.cs,WatchOrig,yes,WatchAndReactFromSeat::Run > InteractionInstance::AnimateSim > StateMachineClient::RequestState,PostureCastGuard,"keep, stub remap (SavedStacks.cs)"
+AsHook.AgingHook,Household,get_IsSomeActiveSimAging,EaCaches.cs,AgingOrig,no,no path to a yield in 1 overload(s),EaCaches,keep
+SdStadiumHook.StartHook,Stadium,OnStartupRabbitHole,EaCaches.cs,StartOrig,no,no path to a yield in 1 overload(s),EaCaches,keep
+SdSolarHook.StartHook,SolarPanel,OnStartup,EaCaches.cs,StartOrig,yes,SolarPanel::OnStartup > GameObject::AddComponent`1 > .. 6 .. > StateMachineClient::RequestState,EaCaches,"keep, stub remap (SavedStacks.cs)"
+SdPoolHook.StartHook,Pool,OnStartup,EaCaches.cs,StartOrig,yes,Pool::OnStartup > PoolPortalObject::OnStartup > .. 7 .. > StateMachineClient::RequestState,EaCaches,"keep, stub remap (SavedStacks.cs)"
+SdFireHook.StartHook,FireSource,OnStartup,EaCaches.cs,StartOrig,no,no path to a yield in 1 overload(s),EaCaches,keep
+AanHook.ZombieHook,LunarCycleManager,PossiblySpawnZombie,EaCaches.cs,ZombieOrig,yes,LunarCycleManager::PossiblySpawnZombie > Sims3.Gameplay.Interactions.InteractionDefinition`3::CreateInstance > .. 5 .. > StateMachineClient::RequestState,EaCaches,"keep, stub remap (SavedStacks.cs)"
+AanHook.DeathHook,GrimReaperSituation,ShouldDoDeathEvent,EaCaches.cs,DeathOrig,no,no path to a yield in 1 overload(s),EaCaches,keep
+AanFishHook.FeedHook,FishTank,OnShouldFeedAutonomously,EaCaches.cs,FeedOrig,yes,FishTank::OnShouldFeedAutonomously > FishTank::FeedAllFish > .. 10 .. > StateMachineClient::RequestState,EaCaches,"keep, stub remap (SavedStacks.cs)"
+AanHook.CallHook,sAanNotif,PlaceNotificationCall,EaCaches.cs,CallOrig,?,not found in the index: sAanNotif::PlaceNotificationCall,EaCaches,"keep, stub remap (SavedStacks.cs)"
+SdFridgeHook.StartHook,FridgeReward,OnStartup,EaCaches.cs,StartOrig,yes,FridgeReward::OnStartup > Fridge::OnStartup > .. 7 .. > StateMachineClient::RequestState,EaCaches,"keep, stub remap (SavedStacks.cs)"
+SdChocoHook.StartHook,ChocolateFountain,OnStartup,EaCaches.cs,StartOrig,yes,ChocolateFountain::OnStartup > GameObject::AddComponent`1 > .. 6 .. > StateMachineClient::RequestState,EaCaches,"keep, stub remap (SavedStacks.cs)"
+SdPlaypenHook.StartHook,PlaypenClassic,OnStartup,EaCaches.cs,StartOrig,yes,PlaypenClassic::OnStartup > GameObject::AddComponent`1 > .. 6 .. > StateMachineClient::RequestState,EaCaches,"keep, stub remap (SavedStacks.cs)"

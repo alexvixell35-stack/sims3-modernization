@@ -793,6 +793,9 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
     <kNpcLoopExit value="False" />
     <kPostureCastGuard value="False" />
     <kPostureCastGuardHousehold value="False" />
+    <kAgingScan value="False" />
+    <kStartDup value="False" />
+    <kActiveActorNull value="False" />
     <kStreetParkingListen value="True" />
     <kOwElevIdle value="True" />
     <kSocialUnlinkEnd value="True" />
