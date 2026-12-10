@@ -183,6 +183,7 @@ namespace Ts3Fixes
             }
             bool planned = false, endOk = false;
             int probes = 0;
+            string names = "";
             if (graceOk)
             {
                 GameObject b = CcNextBlocker(sim, at, lot, isTarget, pr, near, ignored, doors, doorsFirst);
@@ -190,6 +191,7 @@ namespace Ts3Fixes
                 {
                     ignored.Add(b.ObjectId);
                     r.AddObjectToIgnoreForRoute(b.ObjectId);
+                    names += (names.Length > 0 ? "; " : "") + b.GetType().Name + " 0x" + b.ObjectId.Value.ToString("X") + " at " + BuAt(b.Position);
                     if (CcFlushGoalCache(sim, pr)) probes++;
                     pr = r.Plan();
                     if (pr.Succeeded()) { planned = true; break; }
@@ -201,11 +203,15 @@ namespace Ts3Fixes
                     endOk = ChoreClipCore.EndOk(BuFlat(end, at), end.y - at.y, BuSimAt(end, sim, lot), CcCrib(lot, end), endMax);
                 }
             }
-            if (TendClipCore.Step(false, planned, endOk) == TendClipCore.kClip) return TendClipCore.kClip;
+            if (TendClipCore.Step(false, planned, endOk) == TendClipCore.kClip) { why = "ignored " + names; return TendClipCore.kClip; }
             int nIgnored = ignored.Count;
             CcUnignore(r, ignored);
             why = !graceOk ? "cancelled in the grace" : planned ? "the walk would end off the chore's place, on a Sim or in a crib at " + BuAt(end)
                 : "no plan with the blockers ignored (" + pr.mType + ", " + nIgnored + " ignored, " + probes + " probe plan(s))";
+            // which objects were ignored and where the last plan stopped (clipr1210c: the kept line named neither; a search's 16 names
+            // the wall nearest the goal it reached, outside the closet when its way in stayed shut)
+            if (graceOk && nIgnored > 0) why += ", ignored " + names;
+            if (graceOk && pr.mBlockerType != RouteBlockerType.None) why += ", last blocker " + pr.mBlockerType + " at " + BuAt(pr.mBlockerLocation);
             r.PlanResult = saved;
             return TendClipCore.kKeep;
         }
@@ -372,7 +378,7 @@ namespace Ts3Fixes
             {
                 c[kCcClip]++;
                 c[CcKindCounter(q.Kind)]++;
-                CcLine(q.Head + ": walks through " + q.Ignored.Count + " object(s) to " + BuAt(end));
+                CcLine(q.Head + ": walks through " + q.Ignored.Count + " object(s) to " + BuAt(end) + " (" + why + ")");
             }
             else
             {

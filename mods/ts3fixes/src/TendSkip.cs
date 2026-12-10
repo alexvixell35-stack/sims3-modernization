@@ -234,7 +234,7 @@ namespace Ts3Fixes
                 if (step == TendClipCore.kClip)
                 {
                     c[kTcClip]++;
-                    TcLine(head + ": walks through " + ignored.Count + " object(s) to " + BuAt(end));
+                    TcLine(head + ": walks through " + ignored.Count + " object(s) to " + BuAt(end) + " (" + why + ")");
                     bool walked = sim.DoRoute(r);
                     if (!walked) c[kTcStopped]++;
                     return TcAnswer(sim, plantObj, walked);

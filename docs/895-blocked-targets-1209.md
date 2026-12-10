@@ -308,3 +308,32 @@ ring from **1 m** round the target, in the target's room (`Terrain.Mopping.Route
 is only the door's own strip, 0-0.5 m in, under the door frame: no goal a Sim can stand on, with or without the fridge
 (the off arm's `would` was this, not only the closed door). The two repros now build a 1 x 3 closet with the target on its
 far tile (2.5 m in), so the ring reaches the middle tile; the fridge still closes the door. No engine change.
+
+### 9c. Rerun in the 1 x 3 closet: the probe works, the search still finds no way in (2026-12-10, clipr1210c)
+
+**Evidence (a1e1f4710):** tendclip (clipr1210a, 1 x 2 closet): `clip=1`, the plant tended. choreclip (1 x 3 closet), both on
+arms `kept, no plan with the blockers ignored (FailedBecauseNoPathToDestination, 1 ignored, 1 probe plan(s))`. In the native
+log the probe plan succeeded and the replan of EA's route with the fridge ignored then passed the goal step (trash 18 -> 16,
+mop 10 -> 16, 4 door asks, none locked) and failed in the search with `blocker Wall` at 1194.3,49.1,1195.6 (trash) and
+1466.3,85.9,1228.2 (mop): just outside the closet's side wall, abreast of the target. The search's nearest approach to the
+goal was along the outside of the closet; it never got through the door.
+
+**Checked, not the cause** [verified, decompiled]: the ignore list is on the route EA plans: `Terrain.Mopping.RouteToPuddle`
+and `RoutingComponent.RouteToObjectRadialRange` (through `SimRoutingComponent.RouteToObjectRadiusAndCheckInUse`, the trash
+pickup's 1 m ring) build one `Route` and pass that same object to `DoRoute`, which is the chain's `r`; neither builds a second
+route. Each restricts goals to the target's room (`SetValidRooms` / the room argument), as `Plant.DoPlantRoute` does for the
+working tendclip, so the room rule is the same. The ignored object is never the door (portals are excluded) nor a slot (the
+object id); the line did not name it, so it is inferred to be the fridge (the only ignorable object within 1.5 m of the door
+and the one whose removal turned the goal step's answer into a search).
+
+**Open** [inferred]: in all three kept cases (also clipr1210a's 1 x 2 trash) the Sim started behind the closet (go_here to the
+mailbox), while tendclip's clip started in front of the door. Either the way round the 1 x 3 closet to its door is shut by
+something other than the fridge, or the search does not pass the ignored footprint on that approach. Not fixed blind:
+
+- the kept and clip lines now name each ignored object (class, id, position) and the last plan's blocker kind and position;
+- both repros get a front arm: the second Sim (own cooling key) is walked to 2 m in front of the door beside the fridge,
+  gated by a plan to 1.3 m out that must succeed (hollow otherwise), then the same chore. Agent: `go_here` takes `near`
+  points (`PlaceNear`), `add_puddle`'s order takes `sim`.
+
+If the front arm clips and the back arm does not, the approach is the cause; if both keep with the fridge named, EA's
+search does not honour the ignore list past the door on that path and choreclip cannot be fixed narrowly.

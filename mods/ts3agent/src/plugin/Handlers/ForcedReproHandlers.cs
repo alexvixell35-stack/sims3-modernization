@@ -93,8 +93,8 @@ namespace Ts3Agent
         }
 
         // add_puddle {near: target, forward?: metres along the target's facing (negative = behind), right?: metres,
-        //   no_add?: true, order?: menu label part or "def:<class>" (Mop: "def:moppuddle")}: the game's own PuddleManager.AddPuddle
-        //   at that place; order then orders the selected Sim through the pie menu at the puddle. EA's AddPuddle returns
+        //   no_add?: true, order?: menu label part or "def:<class>" (Mop: "def:moppuddle"), sim?: as OrderSim}: the game's own
+        //   PuddleManager.AddPuddle at that place; order then orders that Sim (default the selected one) through the pie menu at the puddle. EA's AddPuddle returns
         //   default(LotLocation), not Invalid, when it adds nothing, and moves the puddle to a neighbour tile when the tile is
         //   taken or not valid (IsValidPuddleLocation), so the answer reads the lot's puddles back (World.GetPuddles, the list
         //   MopPuddle.GetValidTiles mops) and the order goes to the centre of the nearest one: Mop is offered only on a LotFloor
@@ -111,7 +111,7 @@ namespace Ts3Agent
             string order = a.Str("order", null);
             if (order == null) return r;
             if (at == Vector3.Invalid) throw new McpException("no puddle on the lot's level at " + Pos(p) + " to order '" + order + "' on");
-            OrderAtPoint(Util.ActiveSim(), at, order, r);
+            OrderAtPoint(OrderSim(a), at, order, r);
             return r;
         }
 

@@ -742,6 +742,7 @@ namespace Ts3Agent
                 pos = t is Lot ? ((Lot)t).GetCenterPosition() : t.Position;
             }
             else if (a.Has("to")) pos = RequireRarePoint(s, a.Str("to"));  // "pond", "ocean", "far" (RareHandlers)
+            else if (a.Has("near")) { pos = PlaceNear(a); pos.y = World.GetTerrainHeight(pos.x, pos.z); }  // lot-free: {near, forward?, right?, from_wall?}
             else pos = new Vector3((float)a.Double("x"), (float)a.Double("y", 0), (float)a.Double("z"));
             // "sealed" (docs/264 §3) must stay unreachable; exact: true keeps the given point even when the Sim cannot plan there now
             // (WalkableClick would swap a goal behind a ladder closed by standing Sims for a random lot point, repro ladderfoot-force)
