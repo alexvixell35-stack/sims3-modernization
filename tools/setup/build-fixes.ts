@@ -294,6 +294,16 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
     <kFridgeSkipHh value="False" />
     <kRakeSkip value="False" />
     <kRakeSkipHh value="False" />
+    <kWindowReachMemo value="False" />
+    <kWindowReachMemoHh value="False" />
+    <kWindowReachMemoMinutes value="30" />
+    <kReachMemoFire value="False" />
+    <kReachMemoFireHh value="False" />
+    <kReachMemoDish value="False" />
+    <kReachMemoDishHh value="False" />
+    <kReachMemoPuddle value="False" />
+    <kReachMemoPuddleHh value="False" />
+    <kReachMemoMinutes value="30" />
     <kWildLotSkip value="False" />
     <kWildLotSkipHours value="6" />
     <kWildLotSkipWalkHours value="8" />

@@ -12,6 +12,9 @@
 # +3 2026-11-19, moved to default ON at the 2026-11-20 import (so no longer listed: houseboatlegmemo houseboatgangwayrescue boatroamcap): s128 Isla Paradiso, one load off then on (repro-off/on, roam-off/on), off BROKEN / on FIXED, 0 errors (docs/853 §1).
 # -1 2026-11-25: seasonimposter moved to default ON as a rare-case fix after a static review (docs/44 §6.1, docs/51 §610), so no longer listed.
 
+# +1 2026-12-09: reachmemofirehh, s2606 reachmemo-fire 3 off/on cycles, medians EA plan calls 80 -> 17, planner ms 5,971 -> 1,487, every reachable fire put out, 0 errors (docs/721 §4).
+reachmemofirehh
+
 # ---- excluded (default off, not in the set), by reason
 # docs/686 §46 fridgeshare + fridgesharehh (Dalexlol #768) are ON by default since the 2026-11-28 import (8-Sim A/B and 12-min storm: 0 errors, 0 snaps, 0 clips; gain not proven; Rodney 2026-11-28); household and selected Sims are never unseen (no off-screen instant grab); the log line stays off:
 #   fridgesharelog
@@ -204,3 +207,11 @@
 #   basementgreet basementgreethh
 # strandrefail (StrandRefail.cs, lead 1210c #6), built from code 2026-12-10, not yet run in game, default off until proven:
 #   strandrefail
+# windowreachmemo (docs/714), built from code 2026-12-09, not yet run in game, default off until proven:
+#   windowreachmemo windowreachmemohh
+# reachmemofire (docs/721), NPC gate of reachmemofirehh (same hook), not exercised by its repro yet:
+#   reachmemofire
+# reachmemodish (docs/721 §6), built from code 2026-12-09, not yet run in game, default off until proven (repro reachmemo-dish):
+#   reachmemodish reachmemodishhh
+# reachmemopuddle (docs/721 §7), built from code 2026-12-10, not yet run in game, default off until proven (repro reachmemo-puddle):
+#   reachmemopuddle reachmemopuddlehh

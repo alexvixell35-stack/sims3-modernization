@@ -1,0 +1,85 @@
+using System;
+using System.Collections.Generic;
+using System.Reflection;
+using Sims3.Gameplay.Abstracts;
+using Sims3.Gameplay.Actors;
+using Sims3.Gameplay.Autonomy;
+using Sims3.Gameplay.Core;
+using Sims3.Gameplay.Interactions;
+using Sims3.SimIFace;
+
+namespace Ts3Agent
+{
+    // Set-up of the forced reachmemopuddle repro (reachmemo-puddle-force): rain puddles where the repro wants them, and
+    // EA's autonomous Splash in Puddle asked and queued as autonomy does. TEST-ONLY.
+    public static partial class Handlers
+    {
+        static void RegisterPuddleMemo()
+        {
+            Dispatcher.Register("rain_puddle", RainPuddle);
+            Dispatcher.Register("splash_puddle", SplashPuddle);
+        }
+
+        // rain_puddle {near, rain?: hours}: the lot's rain puddles, as Splash in Puddle sees them. Rain puddles are made only by the
+        // weather (native: the weather manager's puddle owner, refreshed with the weather, docs/126 row 6); the RainPuddle floor
+        // feature set from script does not reach World.GetRainPuddles (s2839: 3 tiles set, 0 puddles), so rain makes them:
+        // rain: SeasonsManager.ForceRequestRainWithIntensity(Heavy, hours), the call the weather cheat uses (EP8). Answers the
+        // lot's rain puddles, how many Run's own filter accepts (Terrain.SplashInPuddle.IsPuddleValid, outdoors only), and the
+        // three nearest valid ones' distances from near (Run plans those three; distinct distances keep its picks stable).
+        static object RainPuddle(Args a)
+        {
+            RequireLive();
+            GameObject t = FindTarget(a, "near");
+            Dictionary<string, object> r = Util.Obj();
+            if (a.Has("rain"))
+            {
+                if (!GameUtils.IsInstalled(ProductVersion.EP8)) throw new McpException("rain_puddle rain needs Seasons (EP8)");
+                float hours = (float)a.Double("rain", 6);
+                Sims3.Gameplay.Seasons.SeasonsManager.ForceRequestRainWithIntensity(Sims3.SimIFace.Enums.PrecipitationIntensity.Heavy, hours);
+                r["rain_hours"] = hours;
+            }
+            Lot lot = LotManager.GetLotAtPoint(t.Position);
+            if (lot == null) throw new McpException("rain_puddle: no lot at " + Pos(t.Position));
+            List<Vector3> all = World.GetRainPuddles(lot.LotId);
+            List<float> d = new List<float>();
+            foreach (Vector3 p in all)
+                if (Terrain.SplashInPuddle.IsPuddleValid(p, false, true)) d.Add((p - t.Position).Length());
+            d.Sort();
+            List<object> near = new List<object>();
+            for (int i = 0; i < 3 && i < d.Count; i++) near.Add(Math.Round(d[i], 2));
+            r["lot"] = lot.Name;
+            r["puddles"] = all.Count;
+            r["valid"] = d.Count;
+            r["nearest"] = near;
+            r["weather"] = Sims3.Gameplay.Seasons.SeasonsManager.CurrentWeather.ToString();
+            return r;
+        }
+
+        // splash_puddle {sim, test?: false}: Sim.AutonomousSplashInPuddle as autonomy has it. test: its Definition's Test with
+        // autonomous parameters (the call the autonomy search makes, so a patched Test answers); else the interaction is
+        // queued with autonomous priority and flag (its Run plans the nearest valid puddles).
+        static object SplashPuddle(Args a)
+        {
+            RequireLive();
+            Sim s = Util.FindSim(a, "sim");
+            Type ia = typeof(Sim).GetNestedType("AutonomousSplashInPuddle", BindingFlags.Public | BindingFlags.NonPublic);
+            FieldInfo sf = ia != null ? ia.GetField("Singleton", BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic) : null;
+            InteractionDefinition def = sf != null ? sf.GetValue(null) as InteractionDefinition : null;
+            if (def == null) throw new McpException("splash_puddle: Sim.AutonomousSplashInPuddle.Singleton not found");
+            InteractionPriority pri = new InteractionPriority(InteractionPriorityLevel.Autonomous);
+            Dictionary<string, object> r = Util.Obj();
+            r["sim"] = s.FullName;
+            r["lot_puddles"] = s.LotCurrent != null ? World.GetRainPuddles(s.LotCurrent.LotId).Count : 0;
+            if (a.Bool("test", false))
+            {
+                InteractionInstanceParameters ip = new InteractionInstanceParameters(new InteractionObjectPair(def, s), s, pri, true, true);
+                GreyedOutTooltipCallback cb = null;
+                r["test"] = def.Test(ref ip, ref cb).ToString();
+                return r;
+            }
+            InteractionInstance i = def.CreateInstance(s, s, pri, true, true);
+            r["queued"] = i != null && s.InteractionQueue.Add(i);
+            return r;
+        }
+    }
+}
