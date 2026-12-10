@@ -165500,6 +165500,95 @@
     ]
   },
   {
+    "id": "standwaitdead-check",
+    "bug": "The obstacle stand-and-wait keeps a Sim standing for EA's whole 20 sim-min wait on a replan answer no Sim stepping aside can change: FailedBecauseNoDestinationSpecified, or FailedBecauseNoPathToDestination with blocker None after a plan without people failed too (IP soak s2784: unseen townie 1 m from its goal, 9 of 10 cycles, 20.8 sim-min, ten ~300 ms replans; Collins birthday guest 13 of 14 cycles, 21.6 sim-min; docs/686 §7b)",
+    "fix": "ts3fixes StandWaitDead.cs: standwaitdead (+ standwaitdeadhh for household and selected Sims), default off, docs/686 §7b",
+    "save": "any world (pure check)",
+    "note": "UNVERIFIED (2026-12-10, built from code, offline controls only, not yet run in game). Natural case: IP save, Collins household, soak with standwaitlog: count standwait: lines with 'NoPathToDestination blocker None' / 'NoDestinationSpecified' and 'end timeout' (off) vs 'gave up (waiting cannot help)' / 'clipped to the goal' (on).",
+    "expect": "off arm: 'standwaitdead check (switch off' and 'controls ok=True'. on arm: 'standwaitdead check (switch on, household on' and 'verdict: FIXED'. off arm verdict: BROKEN.",
+    "steps": [
+      {
+        "cmd": "patches",
+        "args": {
+          "standwaitdead": false,
+          "standwaitdeadhh": false
+        },
+        "note": "off first",
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.StandWaitDeadCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "note": "off: EA's path",
+        "waitS": 2
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.StandWaitDeadCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "note": "off: counters",
+        "waitS": 2
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "standwaitdead": true,
+          "standwaitdeadhh": true
+        },
+        "note": "on",
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.StandWaitDeadCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "note": "on: the fix",
+        "waitS": 2
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.StandWaitDeadCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "note": "on: counters",
+        "waitS": 2
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "standwaitdead": false,
+          "standwaitdeadhh": false
+        },
+        "note": "back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "standwaitdead": false,
+          "standwaitdeadhh": false
+        }
+      }
+    ]
+  },
+  {
     "id": "cas-skin-probe",
     "bug": "In CAS the body skin (neck, shoulders, back) sometimes shows lighter and greyer than the face, seen in swimwear and in the mirror; a hair change or leaving CAS clears it (docs/658 §3)",
     "fix": "diagnostic first: cas_skin_probe (read only) at each tab. Candidate fix castintreset (CasTintReset.cs, UNCONFIRMED, default off) and casdefaultskin (CasDefaultSkin.cs, default off, logs the picked ramp)",
