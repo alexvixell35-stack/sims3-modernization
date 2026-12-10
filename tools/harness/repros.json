@@ -165482,7 +165482,7 @@
     "fix": "ts3fixes StandWaitLocked.cs + RouteCausePortal.cs: standwaitlockway (+ standwaitlockwayhh for household and selected Sims), default off, docs/686 §7a",
     "save": "any world with a vacant empty lot (the household is made by the repro)",
     "switches": [],
-    "note": "Forced case for the 12-07 Collins lead (s2690-s2693 were hollow: the soak did not recur). Case check (ilspycmd): PrivacySituation.OnPortalPathPlan locks the bathroom's room (RoomTo = the toilet's room) for a Sim whose current interaction is autonomous at priority <= Privacy, or non-autonomous below UserDirected, unless OtherSimCanIgnorePrivacy (ToiletSituation: a toddler, an imaginary friend's owner, or a romantic partner of the user); a player's own Go Here is UserDirected and never locked, so Bo's walk is queued autonomous (go_here autonomous: true). With the toilet free Bo plans through B (gate); his walk starts before Ada sits, so the lock appears on the way (the soak shape: the same plan from a standstill fails at once, no stand-wait). C has no other way in: outer walls on three sides, B's door on the fourth; the inner doors are real doors (build_layout map D, 2026-12-10) because a wall gap is an archway, which no privacy situation locks. Package built --on kStandWaitLockWay,kStandWaitLockWayHousehold (standwaitlocked + hh default on).",
+    "note": "Forced case for the 12-07 Collins lead (s2690-s2693 were hollow: the soak did not recur). Case check (ilspycmd): PrivacySituation.OnPortalPathPlan locks the bathroom's room (RoomTo = the toilet's room) for a Sim whose current interaction is autonomous at priority <= Privacy, or non-autonomous below UserDirected, unless OtherSimCanIgnorePrivacy (ToiletSituation: a toddler, an imaginary friend's owner, or a romantic partner of the user); a player's own Go Here is UserDirected and never locked, so Bo's walk is queued autonomous (go_here autonomous: true). With the toilet free Bo plans through B (gate); his walk starts before Ada sits, so the lock appears on the way (the soak shape: the same plan from a standstill fails at once, no stand-wait). C has no other way in: outer walls on three sides, B's door on the fourth; the inner doors are real doors (build_layout map D, 2026-12-10) because a wall gap is an archway, which no privacy situation locks. Package built --on kStandWaitLockWay,kStandWaitLockWayHousehold (standwaitlocked + hh default on). 2026-12-10 (s2850: no standwait line, one 'routecause portal: ... initial open' for Bo, so Bo was never held at a locked door): Ada is teleported to the toilet in every arm and a setup check before the arms proves the lock exists (doors privacy_for: a live ToiletSituation Bo may not ignore), else VOID before arms; in each arm Bo still plans first (through free B: PrivacySituation.OnPortalPathPlan locks at plan time, so a plan made after Ada sits fails FailedBecauseDestinationPortalLocked at once, SimRoutingComponent.DoRouteFailureBehavior, no stand-and-wait), then Ada's order and a 20 s gate that B is locked for Bo while he walks. Lead: a route planned through B is not replanned at the door unless something obstructs it, so the wait may still need an obstacle (docs/686 §7a's cases began with a Sim in the doorway).",
     "expect": "gates: three doors, Bo's plan into C Succeeded. off: Bo's standwait line 'lock other (... standwaitlockway off): N locked cycles, 0 privacy, ... kept (not a privacy lock for this Sim)' (the wait runs until Ada leaves or EA's timeout). on: 'lock privacy (ToiletSituation of Ada Lockway on the way, room R): ..., fix on: gave up cycle 2' and Bo's wait ends early; no teleport, no door opened; errors 0.",
     "steps": [
       {
@@ -165651,6 +165651,94 @@
         "note": "gate: with the toilet free Bo plans into C (through B)"
       },
       {
+        "cmd": "setup_sims",
+        "args": {
+          "sims": [
+            "Ada Lockway"
+          ],
+          "near": "@type:Toilet",
+          "teleport": true,
+          "autonomy": false,
+          "motives": true,
+          "moodlets": true
+        },
+        "max": 400,
+        "waitS": 3,
+        "note": "Ada teleported to the toilet, so her Use reaches the slot in seconds (ToiletSituation.Create runs after RouteToSlotAndCheckInUse; s2850: she walked from where she stood and the lock never came while Bo passed)",
+        "setup": true
+      },
+      {
+        "cmd": "do_interaction",
+        "args": {
+          "sim": "Ada Lockway",
+          "target": "@type:Toilet",
+          "interaction": "def:Toilet+UseToilet"
+        },
+        "max": 4000,
+        "waitS": 1,
+        "setup": true,
+        "note": "pre-arm check: Ada uses the toilet"
+      },
+      {
+        "cmd": "doors",
+        "args": {
+          "privacy_for": "Bo Lockway"
+        },
+        "max": 400,
+        "waitS": 1,
+        "until": {
+          "cmd": "doors",
+          "args": {
+            "privacy_for": "Bo Lockway"
+          },
+          "all": [
+            {
+              "path": "privacy_locked",
+              "atLeast": 1
+            }
+          ],
+          "everyS": 1,
+          "maxS": 60
+        },
+        "mustMatch": "\"privacy_locked\":[1-9]",
+        "hollow": "no privacy lock for Bo at B's doors with Ada on the toilet (ToiletSituation missing or Bo may ignore it): every arm would be hollow",
+        "note": "setup gate (VOID before the arms): with Ada on the toilet a door of B reports a live privacy situation Bo may not ignore (doors privacy_for: OnPortalPathPlan's rule)",
+        "setup": true
+      },
+      {
+        "cmd": "cancel_interactions",
+        "setup": true,
+        "args": {
+          "sim": "Ada Lockway"
+        },
+        "waitS": 2,
+        "note": "Ada off the toilet again"
+      },
+      {
+        "cmd": "doors",
+        "setup": true,
+        "args": {
+          "privacy_for": "Bo Lockway"
+        },
+        "max": 400,
+        "waitS": 1,
+        "until": {
+          "cmd": "doors",
+          "args": {
+            "privacy_for": "Bo Lockway"
+          },
+          "all": [
+            {
+              "path": "privacy_locked",
+              "atMost": 0
+            }
+          ],
+          "everyS": 2,
+          "maxS": 60
+        },
+        "note": "B unlocked before the arms"
+      },
+      {
         "cmd": "patches",
         "args": {
           "routecauselog": true,
@@ -165705,15 +165793,14 @@
             "Ada Lockway"
           ],
           "near": "@type:Toilet",
-          "teleport": false,
+          "teleport": true,
           "autonomy": false,
           "motives": true,
           "moodlets": true
         },
         "max": 400,
-        "waitS": 1,
-        "optional": true,
-        "note": "Ada's queue cleared (no teleport: she walks from where she stands)"
+        "waitS": 3,
+        "note": "Ada teleported to the toilet, so her Use reaches the slot in seconds (ToiletSituation.Create runs after RouteToSlotAndCheckInUse; s2850: she walked from where she stood and the lock never came while Bo passed)"
       },
       {
         "cmd": "go_here",
@@ -165738,8 +165825,33 @@
           "interaction": "def:Toilet+UseToilet"
         },
         "max": 4000,
-        "waitS": 40,
-        "note": "Ada uses the toilet in B: ToiletSituation locks B's doors for Bo (no romance, not a toddler) while Bo is on the way"
+        "waitS": 1,
+        "note": "Ada uses the toilet in B right after Bo's plan (through B, still free): ToiletSituation locks B's doors for Bo (no romance, not a toddler) while he is on the way"
+      },
+      {
+        "cmd": "doors",
+        "args": {
+          "privacy_for": "Bo Lockway"
+        },
+        "max": 400,
+        "waitS": 39,
+        "until": {
+          "cmd": "doors",
+          "args": {
+            "privacy_for": "Bo Lockway"
+          },
+          "all": [
+            {
+              "path": "privacy_locked",
+              "atLeast": 1
+            }
+          ],
+          "everyS": 1,
+          "maxS": 20
+        },
+        "mustMatch": "\"privacy_locked\":[1-9]",
+        "hollow": "Ada is not on the toilet while Bo walks: no privacy lock, the arm proves nothing (VOID)",
+        "note": "gate: B locked for Bo within 20 s of the order (Bo's walk from the far end is longer); then the arm's result steps"
       },
       {
         "cmd": "reflect_call",
@@ -165820,15 +165932,14 @@
             "Ada Lockway"
           ],
           "near": "@type:Toilet",
-          "teleport": false,
+          "teleport": true,
           "autonomy": false,
           "motives": true,
           "moodlets": true
         },
         "max": 400,
-        "waitS": 1,
-        "optional": true,
-        "note": "Ada's queue cleared (no teleport: she walks from where she stands)"
+        "waitS": 3,
+        "note": "Ada teleported to the toilet, so her Use reaches the slot in seconds (ToiletSituation.Create runs after RouteToSlotAndCheckInUse; s2850: she walked from where she stood and the lock never came while Bo passed)"
       },
       {
         "cmd": "go_here",
@@ -165853,8 +165964,33 @@
           "interaction": "def:Toilet+UseToilet"
         },
         "max": 4000,
-        "waitS": 40,
-        "note": "Ada uses the toilet in B: ToiletSituation locks B's doors for Bo (no romance, not a toddler) while Bo is on the way"
+        "waitS": 1,
+        "note": "Ada uses the toilet in B right after Bo's plan (through B, still free): ToiletSituation locks B's doors for Bo (no romance, not a toddler) while he is on the way"
+      },
+      {
+        "cmd": "doors",
+        "args": {
+          "privacy_for": "Bo Lockway"
+        },
+        "max": 400,
+        "waitS": 39,
+        "until": {
+          "cmd": "doors",
+          "args": {
+            "privacy_for": "Bo Lockway"
+          },
+          "all": [
+            {
+              "path": "privacy_locked",
+              "atLeast": 1
+            }
+          ],
+          "everyS": 1,
+          "maxS": 20
+        },
+        "mustMatch": "\"privacy_locked\":[1-9]",
+        "hollow": "Ada is not on the toilet while Bo walks: no privacy lock, the arm proves nothing (VOID)",
+        "note": "gate: B locked for Bo within 20 s of the order (Bo's walk from the far end is longer); then the arm's result steps"
       },
       {
         "cmd": "reflect_call",
