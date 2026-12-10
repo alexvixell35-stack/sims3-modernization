@@ -3,6 +3,8 @@ using System.Collections.Generic;
 using System.Reflection;
 using Sims3.Gameplay.Abstracts;
 using Sims3.Gameplay.Actors;
+using Sims3.Gameplay.CAS;
+using Sims3.Gameplay.Core;
 using Sims3.Gameplay.Interactions;
 using Sims3.Gameplay.Objects.Island;
 using Sims3.Gameplay.Utilities;
@@ -29,6 +31,16 @@ namespace Ts3Fixes
     //
     // The hook (WaitForSafeToRoute, stub WaitOrig) is installed only when houseboatwait or houseboatwaitlog is on at load.
     // Counters 8752-8755. Check: HouseboatWaitCheck.
+    //
+    // Helm step diagnostic (houseboatwaitlog, docs/711 §6; log only, nothing changes). The IP soak s2791-s2794 put the
+    // ReturnToPort hang outside WaitForSafeToRoute. npcstallend's pass (NpcStallEnd.cs, also with npcstallend off while
+    // houseboatwaitlog is on) asks HbhStall for each Sim whose head instance kept still: when the head is Helm.ReturnToPort,
+    // one "houseboathelm:" line after kHouseboatWaitMinutes and one more when npcstallend is about to cut it. It names the
+    // step: Run started or not (InteractionInstance.StandardEntryCalled: Run's first call), the posture transition the queue
+    // runs (InteractionQueue.TransitionInteraction, e.g. Helm+Enter), an open WaitForSafeToRoute, the Sim's posture, the
+    // helm's use list (each user manning this helm or not), routing / parent / distance to the helm, and the boat (status,
+    // driver, own route, autopilot, port gangway, safe-to-move time, owner household and whether the Sim lives there).
+    // Counters 8810-8814: lines past kHouseboatWaitMinutes, lines at npcstallend's cut, of those before Run, in Run, errors.
     public static partial class Fixes
     {
         const int kHbwWaits = 8752, kHbwLong = 8753, kHbwEnded = 8754, kHbwErrors = 8755;
@@ -132,12 +144,79 @@ namespace Ts3Fixes
             catch (Exception) { PatchCounters()[kHbwErrors]++; }
         }
 
+        const int kHbhStalled = 8810, kHbhCut = 8811, kHbhBeforeRun = 8812, kHbhInRun = 8813, kHbhErrors = 8814;
+        static int sHbhLines;
+
+        // From NpcStallEnd.cs, for a Sim whose head instance kept still for hours (cut: npcstallend is about to cancel it).
+        // True when this instance needs no more asking (not a ReturnToPort, or its stall line written); the cut line is
+        // written either way.
+        static bool HbhStall(Sim s, InteractionInstance head, double hours, bool cut)
+        {
+            try
+            {
+                Helm.ReturnToPort rtp = head as Helm.ReturnToPort;
+                if (rtp == null) return true;
+                float min = Instantiator.kHouseboatWaitMinutes > 0f ? Instantiator.kHouseboatWaitMinutes : 60f;
+                if (!cut && hours * 60.0 < min) return false;
+                int[] c = PatchCounters();
+                c[cut ? kHbhCut : kHbhStalled]++;
+                bool run = rtp.StandardEntryCalled;
+                c[run ? kHbhInRun : kHbhBeforeRun]++;
+                if (sHbhLines++ < 200) DiagLine(HbhLine(s, rtp, hours, cut, run));
+                return true;
+            }
+            catch (ResetException) { throw; }
+            catch (Exception) { PatchCounters()[kHbhErrors]++; return true; }
+        }
+
+        static string HbhLine(Sim s, Helm.ReturnToPort rtp, double hours, bool cut, bool run)
+        {
+            Helm helm = rtp.Target;
+            HbwWait w;
+            bool waiting = sHbw.TryGetValue(s.ObjectId.Value, out w) && !w.Done;
+            string line = "houseboathelm: " + s.FullName + (IsPlayerSim(s) ? " household" : " npc") + ", Helm+ReturnToPort still "
+                + hours.ToString("0.0") + " sim-h" + (cut ? ", npcstallend cuts it" : "") + "; step: "
+                + (run ? "in Run (" + (waiting ? "WaitForSafeToRoute " + SimClock.ElapsedTime(TimeUnit.Minutes, w.Start).ToString("0") + " sim-min" : "boat route or docking") + ")"
+                       : "before Run, transition " + RflIa(s.InteractionQueue.TransitionInteraction) + ", running " + RflIa(s.InteractionQueue.RunningInteraction))
+                + "; posture " + (s.Posture == null ? "none" : s.Posture.GetType().Name + (s.Posture is Helm.HelmPosture ? (object.ReferenceEquals(s.Posture.Container, helm) ? " (this helm)" : " (another helm)") : ""))
+                + "; route: routing " + (s.IsRouting ? "yes" : "no") + ", parent " + (s.Parent == null ? "none" : s.Parent.GetType().Name);
+            if (helm == null || helm.HasBeenDestroyed) return line + "; helm gone";
+            line += ", " + (s.Position - helm.Position).Length().ToString("0.0") + " m from the helm; helm " + (helm.Repairable != null && helm.Repairable.Broken ? "broken, " : "") + "used by";
+            List<Sim> users = helm.ActorsUsingMe;
+            if (users == null || users.Count == 0) line += " nobody";
+            else
+                for (int i = 0; i < users.Count && i < 4; i++)
+                {
+                    Sim u = users[i];
+                    if (u == null || u.HasBeenDestroyed) { line += " (gone Sim)"; continue; }
+                    bool mans = u.Posture is Helm.HelmPosture && object.ReferenceEquals(u.Posture.Container, helm);
+                    line += " " + (object.ReferenceEquals(u, s) ? "self" : u.FullName) + (mans ? " (manning)" : " (not manning: " + (u.Posture == null ? "none" : u.Posture.GetType().Name) + ")");
+                }
+            Lot boatLot = helm.LotCurrent;
+            Houseboat hb = boatLot != null ? boatLot.GetHouseboat() : null;
+            if (hb == null) return line + "; boat none";
+            Sim driver = hb.GetDriver();
+            string safe = "?";
+            if (sHbwSafe != null)
+            {
+                DateAndTime t = (DateAndTime)sHbwSafe.GetValue(hb);
+                safe = t == DateAndTime.Invalid ? "none" : SimClock.ElapsedTime(TimeUnit.Minutes, SimClock.CurrentTime(), t).ToString("0.0") + " sim-min ahead";
+            }
+            Household owner = boatLot.Household;
+            return line + "; boat " + hb.CurrentStatus + ", driver " + (driver == null ? "none" : object.ReferenceEquals(driver, s) ? "self" : driver.FullName)
+                + ", own route " + (hb.CurrentRoute != null ? "yes" : "none") + ", autopilot " + (hb.IsAutopiloting ? "yes" : "no")
+                + ", port gangway " + (hb.GetPortGangway() != null ? "yes" : "none") + ", safe to move " + safe
+                + ", owner " + (owner == null ? "none" : owner.Name) + (object.ReferenceEquals(s.LotHome, boatLot) ? " (the Sim lives here)" : "")
+                + (object.ReferenceEquals(s.LotCurrent, boatLot) ? ", Sim on board" : ", Sim off board");
+        }
+
         // HouseboatWaitCheck run: the rule with controls (read-only). HouseboatWaitCheck result: the counters.
         public static object HouseboatWaitCheck(string what)
         {
             int[] c = PatchCounters();
             string counters = "houseboatwait: waits " + c[kHbwWaits] + ", past " + Instantiator.kHouseboatWaitMinutes + " sim-min " + c[kHbwLong] + ", ended " + c[kHbwEnded]
-                + ", errors " + c[kHbwErrors] + ", open " + sHbw.Count + "; " + GlMembers(sHbwMissing) + (sHbwLast.Length > 0 ? "; last: " + sHbwLast : "");
+                + ", errors " + c[kHbwErrors] + ", open " + sHbw.Count + "; helm stalls logged " + c[kHbhStalled] + ", at npcstallend's cut " + c[kHbhCut]
+                + " (before Run " + c[kHbhBeforeRun] + ", in Run " + c[kHbhInRun] + "), errors " + c[kHbhErrors] + "; " + GlMembers(sHbwMissing) + (sHbwLast.Length > 0 ? "; last: " + sHbwLast : "");
             if (what == "result") return counters;
             if (what != "run") return "houseboatwait <run|result>";
             bool on = ShortcutOn("houseboatwait");

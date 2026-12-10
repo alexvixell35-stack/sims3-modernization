@@ -71,3 +71,28 @@ No fix is built: the hanging step is not proven, and a guess would risk cutting 
 behaviour change): when npcstallend ends a `Helm+` interaction, log the Sim's posture, the helm's `ActorsUsingMe`, whether the
 instance has started `Run` (a flag set by a `ReturnToPort.Run` timing hook) and the boat's status. Pass signal: the line names one
 step for every `Helm+ReturnToPort` stall in an IP soak.
+
+## 6. Helm step diagnostic (`houseboatwaitlog`, log only; built 2026-12-10, not yet run in game)
+
+The next step named in §5, built into `houseboatwaitlog` (no new switch, no behaviour change). npcstallend's 10 sim-min pass
+(`NpcStallEnd.cs`) now also runs while only `houseboatwaitlog` is on; then it tracks heads and cancels nothing. For a Sim whose head
+instance kept still (same instance, within 1 m) and is `Helm.ReturnToPort`, `HbhStall` (`HouseboatWait.cs`) writes one
+`houseboathelm:` line after `kHouseboatWaitMinutes` (60) and one more when npcstallend is about to cut it (before the cancel). The
+line names:
+- the step: `in Run` (`InteractionInstance.StandardEntryCalled`: `Run`'s first call; no hook needed), with an open
+  `WaitForSafeToRoute` and its age, else "boat route or docking"; or `before Run`, with the queue's posture transition
+  (`InteractionQueue.TransitionInteraction`, e.g. `Helm+Enter`) and its running interaction;
+- the Sim's posture (`HelmPosture` of this helm or another), routing, parent, distance to the helm;
+- the helm's use list (`ActorsUsingMe`): each user, `self` or a name, manning this helm or not (a stale user from a cut posture shows
+  as "not manning"), and whether the helm is broken;
+- the boat: status, driver, own route, autopilot, port gangway, safe-to-move time, owner household, whether the Sim lives there and
+  is on board.
+
+Counters 8810-8814 (`kCounterSlots` 8820): lines past `kHouseboatWaitMinutes`, lines at npcstallend's cut, of those before `Run`,
+in `Run`, errors. `HouseboatWaitCheck result` prints them. Lines capped at 200 per session.
+
+Pass signal (IP soak, `npcstallend` and `houseboatwaitlog` on, `houseboatwait` either way): every `npcstallend: .*Helm\+ReturnToPort`
+line has a `houseboathelm: .*npcstallend cuts it; step: ` line just before it, and the step part is the same for the stalls (one
+named step: e.g. `before Run, transition Enter ...` with the helm used by another Sim "not manning"). Mixed steps mean more than one
+cause; 8814 must stay 0.
+
