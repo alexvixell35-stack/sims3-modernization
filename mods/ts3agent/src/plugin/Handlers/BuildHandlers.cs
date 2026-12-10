@@ -46,7 +46,7 @@ namespace Ts3Agent
                 if (on) GameStates.TransitionToBuildMode(lot, null);
                 else GameStates.TransitionToLiveMode();
             });
-            sHomography = null;
+            ResetCalib();
             Dictionary<string, object> r = Util.Obj();
             r["requested"] = on ? "build" : "live";
             return r;
@@ -83,7 +83,7 @@ namespace Ts3Agent
 
         static Dictionary<string, object> CalibrateAt(double plane)
         {
-            sHomography = null;
+            ResetCalib();
             sCalibCamPos = CameraController.GetPosition();
             sCalibCamTarget = CameraController.GetTarget();
             Rect area = UIManager.GetMainWindow().Area;
@@ -123,9 +123,34 @@ namespace Ts3Agent
         static double[] ToPixels(double x, double z, double plane)
         {
             bool samePlane = double.IsNaN(plane) ? double.IsNaN(sCalibPlane) : Math.Abs(plane - sCalibPlane) < 0.01;
-            if (sHomography == null || !samePlane || CameraMoved()) CalibrateAt(plane);
-            return ScreenFit.Project(sHomography, x, z);
+            if ((sHomography == null && !sCalibGame) || !samePlane || CameraMoved())
+            {
+                try { CalibrateAt(plane); }
+                catch (McpException e)
+                {
+                    // no floor to pick (a bare lot before its first floor): the game's own projection, as build_layout's
+                    // pixels (LayPx, docs/200), at the plane's height, else the terrain's. Kept until the camera or plane moves.
+                    if (CameraMoved()) throw;
+                    sCalibGame = true;
+                    sCalibPlane = plane;
+                    sCalibInfo = Util.Obj();
+                    sCalibInfo["projection"] = "game (World.GetScreenSpacePos)";
+                    sCalibInfo["picks_error"] = e.Message;
+                }
+            }
+            if (!sCalibGame) return ScreenFit.Project(sHomography, x, z);
+            float y = double.IsNaN(plane) ? World.GetTerrainHeight((float)x, (float)z) : (float)plane;
+            Vector2 sp;
+            if (!World.GetScreenSpacePos(new Vector3((float)x, y, (float)z), out sp))
+                throw new McpException("no screen position for " + Math.Round(x, 2) + "," + Math.Round(y, 2) + "," + Math.Round(z, 2) + ": behind the camera?");
+            return new double[] { sp.x, sp.y };
         }
+
+        // ToPixels runs on the game's projection: the floor picks found too few tiles for a fit
+        static bool sCalibGame;
+
+        // next ToPixels fits again (camera, level or mode changed)
+        static void ResetCalib() { sHomography = null; sCalibGame = false; }
 
         // ------------------------------------------------------------ tiles
 
@@ -225,7 +250,7 @@ namespace Ts3Agent
             Lot lot = HomeLot();
             bool changed = a.Has("level") ? lot.SetDisplayLevel((int)a.Long("level"))
                                           : lot.ChangeDisplayLevel(a.Bool("up", true) ? 1 : -1);
-            sHomography = null;  // floor picks move with the displayed level
+            ResetCalib();  // floor picks move with the displayed level
             List<object> aim = a.List("aim");
             if (aim != null && aim.Count == 2)
             {
@@ -242,8 +267,9 @@ namespace Ts3Agent
         }
 
         // Press at the first point, move through the rest, release at the last (world x,z pairs, or pixels with
-        // "pixels": true, or home-lot tile coordinates [lx,lz] on the displayed level with "tiles": true, so a repro needs
-        // no world coordinates). One drag draws a wall run, paints a floor rectangle, or clicks (single point).
+        // "pixels": true, or home-lot vertex coordinates [lx,lz] on the displayed level with "tiles": true, so a repro needs
+        // no world coordinates: integers are grid vertices for wall runs, [lx + 0.5, lz + 0.5] the tile centre for floors and
+        // clicks). One drag draws a wall run, paints a floor rectangle, or clicks (single point).
         // Fails before any mouse event when points at least 0.5 m apart project closer than min_px (default 8), and
         // for tiles when a floor pick at a projected pixel lands more than 1 m from its tile. Returns pixels, calib
         // (the fit used) and, for tiles, check_m (largest pick-back distance).
@@ -257,17 +283,30 @@ namespace Ts3Agent
             int frames = (int)a.Long("frames", 3);
             List<double[]> world = new List<double[]>();
             double plane = double.NaN; // tiles: the displayed level's floor height, so the fit ignores other planes
+            // tiles: lot vertex coordinates in build_layout's frame (TileCorner, as LayAt), so [x + 0.5, z + 0.5] is the tile
+            // centre; GetWorldPosition of an integer LotLocation alone dropped the half and may answer a centre, not a corner
+            Vector3 c00 = Vector3.Zero, ex = Vector3.Zero, ez = Vector3.Zero;
+            if (tiles)
+            {
+                c00 = TileCorner(tileLot, 0, 0);
+                ex = Minus(TileCorner(tileLot, 1, 0), c00);
+                ez = Minus(TileCorner(tileLot, 0, 1), c00);
+            }
             foreach (object o in raw)
             {
                 IList p = (IList)o;
                 double x = Convert.ToDouble(p[0], CultureInfo.InvariantCulture), z = Convert.ToDouble(p[1], CultureInfo.InvariantCulture);
                 if (tiles)
                 {
-                    Vector3 wp = Vector3.Zero;
-                    World.GetWorldPosition(tileLot.LotId, new LotLocation((int)x, (int)z, (sbyte)tileLot.CurrentLotDisplayLevel, 0), ref wp);
-                    x = wp.x;
-                    z = wp.z;
-                    if (double.IsNaN(plane)) plane = wp.y;
+                    Vector3 tp = Plus(Plus(c00, ex, (float)x), ez, (float)z);
+                    if (double.IsNaN(plane))
+                    {
+                        Vector3 wp = Vector3.Zero;
+                        World.GetWorldPosition(tileLot.LotId, new LotLocation((int)Math.Floor(x), (int)Math.Floor(z), (sbyte)tileLot.CurrentLotDisplayLevel, 0), ref wp);
+                        plane = wp.y;
+                    }
+                    x = tp.x;
+                    z = tp.z;
                 }
                 world.Add(new double[] { x, z });
             }
@@ -278,8 +317,9 @@ namespace Ts3Agent
             {
                 string bad = ScreenFit.Degenerate(world, px, a.Double("min_px", 8));
                 if (bad != null) throw new McpException("degenerate drag: " + bad);
-                if (tiles)
-                    // Pick back through each pixel: the floor there must be the tile asked for (tiles are 1 m).
+                if (tiles && !sCalibGame)
+                    // Pick back through each pixel: the floor there must be the tile asked for (tiles are 1 m). On the game's
+                    // projection (no floor yet) a bare tile has nothing to pick: the pixels are the game's own, no second check.
                     for (int i = 0; i < px.Count; i++)
                     {
                         Vector3 hit = Vector3.Zero;
