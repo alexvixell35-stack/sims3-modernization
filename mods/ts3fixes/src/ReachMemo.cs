@@ -173,6 +173,7 @@ namespace Ts3Fixes
                 {
                     int[] pc = PatchCounters();
                     pc[kRm + 5]++;
+                    if (actor != null && !IsPlayerSim(actor)) sRmNpcCalls++;  // ReachMemoCheck state: the NPC's own share of the EA calls
                     pc[kRm + 6] += unchecked(System.Environment.TickCount - t0);
                     if (RmStore(key, this, stamp, stampPath, route, ReachMemoCore.kMaskFire)) pc[kRm + 3]++;
                 }
@@ -200,6 +201,7 @@ namespace Ts3Fixes
         //   pushnpc  push, on that Sim (its queue cleared, stood back on the lot first when a fire reaction took it off)
         //   state    switches, fires (inside / outside), counters since clear
         static int[] sRmSnap;
+        static int sRmNpcCalls, sRmNpcSnap;  // EA fire plans of Sims the player does not control (s2665: household Sims 50 m off still planned)
         static Sim sRmNpc;
 
         static bool RmNpcOk(Sim s)
@@ -249,7 +251,7 @@ namespace Ts3Fixes
             if (sRmSnap == null) sRmSnap = new int[20];
             int[] d = new int[8];
             for (int i = 0; i < 8; i++) d[i] = c[kRm + i] - sRmSnap[i];
-            return "EA calls " + d[5] + " (" + d[6] + " ms), skipped npc " + d[0] + " hh " + d[1] + ", would " + d[2] + ", remembered " + d[3]
+            return "EA calls " + d[5] + " (" + d[6] + " ms; NPC " + (sRmNpcCalls - sRmNpcSnap) + "), skipped npc " + d[0] + " hh " + d[1] + ", would " + d[2] + ", remembered " + d[3]
                 + ", stale " + d[7] + ", errors " + d[4];
         }
 
@@ -264,6 +266,7 @@ namespace Ts3Fixes
                     RmClear();
                     int[] c = PatchCounters();
                     sRmSnap = new int[20];
+                    sRmNpcSnap = sRmNpcCalls;
                     for (int i = 0; i < 20; i++) sRmSnap[i] = c[kRm + i];
                     return "reachmemo clear: done";
                 }
