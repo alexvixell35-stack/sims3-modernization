@@ -42,6 +42,7 @@ namespace Ts3Fixes
         static void ApplyHudSelectKeep()
         {
             if (!ShortcutOn("hudselectkeep")) return;  // the hook is installed only when the switch is on at load
+            ApplySelectListenKeep();  // SelectListenKeep.cs: the six sibling UI selection listeners, same switch
             Type t = typeof(HudModel);
             sHskSaved = t.GetField("mSavedCurrentSim", kHskFlags);
             sHskHousehold = t.GetField("mCurrentHousehold", kHskFlags);
@@ -235,7 +236,8 @@ namespace Ts3Fixes
         // unbound. Run the fixed arm first: the broken arm leaves the HUD dead until the world is loaded again.
         public static object HudSelectKeepCheck(string what)
         {
-            if (what != "arm expect fixed" && what != "arm expect broken") return "hudselectkeep <arm expect fixed|arm expect broken>";
+            if (what == "siblings arm expect fixed" || what == "siblings arm expect broken") return SlkCheck(what == "siblings arm expect fixed");
+            if (what != "arm expect fixed" && what != "arm expect broken") return "hudselectkeep <[siblings ]arm expect fixed|[siblings ]arm expect broken>";
             bool want = what == "arm expect fixed";
             Sim sim = PlumbBob.SelectedActor;
             if (sim == null || sim.Household == null) throw new InvalidOperationException("hudselectkeep check: no selected Sim with a household");

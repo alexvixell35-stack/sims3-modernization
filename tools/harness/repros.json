@@ -185708,7 +185708,7 @@
     "fix": "ts3fixes HudSelectKeep.cs: hudselectkeep (default off; hook installed only when on at load)",
     "save": "any world with an active household on a home lot",
     "note": "Build the package with build-fixes.ts --on hudselectkeep (the hook installs only when the switch is on at load). The agent check (HudSelectKeepCheck) sends EA's deselect event, then the selected Sim's kEventSimSelected with its SocialComponent hidden for that one synchronous call (restored in a finally). Fixed arm first: the broken arm leaves the HUD's selection listener gone until the world is loaded again.",
-    "expect": "on: 'arm expect fixed' passes (listener kept, household bound, hudselectkeep_kept +1). off: 'arm expect broken' passes (listener gone, HUD unbound).",
+    "expect": "on: 'arm expect fixed' passes (listener kept, household bound, hudselectkeep_kept +1), then 'siblings arm expect fixed' (opportunity and map-tag selection listeners kept, 8910 +2). off: 'arm expect broken' passes (listener gone, HUD unbound), then 'siblings arm expect broken' (both gone).",
     "steps": [
       {
         "cmd": "patches",
@@ -185730,6 +185730,17 @@
         "waitS": 2
       },
       {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.HudSelectKeepCheck",
+          "args": [
+            "siblings arm expect fixed"
+          ]
+        },
+        "note": "on: a throwing UI subscriber on OpportunitiesChanged and MapTagRefreshAll; both EA selection listeners kept (hudselectkeep siblings 8910 +2)",
+        "waitS": 2
+      },
+      {
         "cmd": "patches",
         "args": {
           "hudselectkeep": false
@@ -185746,6 +185757,17 @@
           ]
         },
         "note": "off: EventTracker drops the HUD's selection listener (EA behaviour)"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.HudSelectKeepCheck",
+          "args": [
+            "siblings arm expect broken"
+          ]
+        },
+        "note": "off: EventTracker drops the opportunity and map-tag selection listeners (EA behaviour)",
+        "waitS": 2
       }
     ]
   },
