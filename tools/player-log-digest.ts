@@ -28,7 +28,7 @@ export interface Session {
   edition?: string; fileVersion?: string; installClass?: string; exeSha?: string; patchOk: number; patchDiffer: string[];
   system: string[]; laa?: string; addons: string[]; scriptMods: string[]; packages?: string;
   events: string[]; exceptions: Map<string, number>; selfRange?: [number, number]; lowFree?: number; exited: boolean; prevCrash: boolean;
-  saveFails: string[]; longSaves: string[]; ini: string[];
+  saveFails: string[]; longSaves: string[]; ini: string[]; iniOld?: string;
 }
 export interface Digest { file: string; sessions: Session[]; doctor: string[]; exe: string; supported: boolean; issues: string[]; builds: string[]; overlaps: string[]; iniDiff: string[] }
 
@@ -49,12 +49,13 @@ export function parseLog(text: string): Session[] {
     else if (/^(SKIP|FAIL) .*(bytes differ|not as expected)/.test(l)) s.patchDiffer.push(l);
     else if ((m = l.match(/^diag: ts3native \S+ \(built ([^)]*)\)/))) s.built = m[1];
     else if ((m = l.match(/^diag: edition (Steam|not Steam), TS3W\.exe file version (\S+), install class (.+?)(?: - UNSUPPORTED.*)?$/))) [s.edition, s.fileVersion, s.installClass] = [m[1], m[2], m[3]];
+    else if ((m = l.match(/^WARN ini older than this ts3native \((ini .*?, build [^)]*)\)/))) s.iniOld = m[1];
     else if ((m = l.match(/^diag: exe TS3W\.exe \d+ bytes, sha256 ([0-9a-f]+)/))) s.exeSha = m[1];
     else if ((m = l.match(/^diag: (cpu|ram|os|gpu|display)\b:? ?(.*)$/))) s.system.push(`${m[1]} ${m[2].replace(/\s+,/g, ',').trim()}`);
     else if ((m = l.match(/^diag: large address aware: (.*)$/))) s.laa = m[1];
     else if ((m = l.match(/^diag: Bin add-ons: (.*)$/))) s.addons = m[1].split(/, (?=\S+\.(?:asi|dll|orig)\b)/);
     else if ((m = l.match(/^diag: script mods \(S3SA packages\): (.*)$/))) s.scriptMods.push(...m[1].split(/(?<=\.package), /i).filter(x => /\.package$/i.test(x)));  // names may hold ", "
-    else if ((m = l.match(/^diag: Mods\\Packages (.*?); scan/))) s.packages = m[1];
+    else if ((m = l.match(/^diag: Mods(?:\\Packages| via Resource\.cfg) (.*?); scan/))) s.packages = m[1];
     else if ((m = l.match(/^diag: ini \(enabled sections, all keys\): (.*)$/))) s.ini.push(...m[1].split(/, (?=\[[^\]]*\](?:,|$)|[A-Za-z0-9_.]+=)/));
     else if ((m = l.match(/^crash log: first \d+ first-chance exceptions.*?\(module 0x([0-9A-F]+)-0x([0-9A-F]+)\)/))) s.selfRange = [parseInt(m[1], 16), parseInt(m[2], 16)];
     else if ((m = l.match(/^crash report: the previous session \(([^)]*)\) ended without a clean exit/))) { s.prevCrash = true; s.events.push(`previous session (${m[1]}) ended without a clean exit`); }
@@ -160,6 +161,12 @@ export function digest(file: string, logs: string[], doctorText: string | null, 
       const ours = [...x.exceptions].length - other.length;
       if (ours) issues.push(`${ours} exception address(es) inside ts3native.asi: run tools/crash-symbolize.ts`);
     }
+    // log 1210b: an asi updated without its ini runs the keys the old ini lacks at their code defaults (mostly off). The asi
+    // says so since the ini stamp (userdiag.cpp UdIniStampCheck); older asis: an enabled [MonoJit] without YieldBodies (v0.3.3)
+    const mj = last.ini.indexOf('[MonoJit]'), after = last.ini.slice(mj + 1), end = after.findIndex(k => k.startsWith('['));
+    const mjKeys = mj < 0 ? [] : end < 0 ? after : after.slice(0, end);
+    if (last.iniOld) issues.push(`ts3native.ini older than the asi (${last.iniOld}): take the ini from the same release; missing keys run at their code defaults`);
+    else if (mj >= 0 && !mjKeys.some(k => k.startsWith('YieldBodies='))) issues.push('ts3native.ini older than v0.3.3 ([MonoJit] without YieldBodies): take the ini from the same release as the asi');
     if (last.laa && !/^yes/.test(last.laa)) issues.push(`TS3W.exe is not large address aware (${last.laa}): 2 GB instead of 4 GB`);
     if (!last.fixesLines) issues.push('no ts3fixes lines: ts3fixes.package not loaded (or before v0.2.0)');
     else if (!last.uiTasks) issues.push(`ts3fixes ${last.fixes ?? '?'} has no \`ui tasks\` field: before v0.2.4, ask for the current release`);
@@ -257,6 +264,7 @@ function selfCheck() {
   t(s.native === '0.36.148' && s.fixes === '0.2.4' && s.uiTasks && s.fixesBuild === '0123abcd', 'versions + ui tasks');
   t(ok.builds[0] === 'ts3native 0.36.148: ts3native.asi.x (v9.9 release asi)', 'builds.json');
   t(s.scriptMods.length === 3 && s.scriptMods[1] === 'Some Mod, With Comma.package', 'script mod names with a comma');
+  t(parseLog('diag: Mods via Resource.cfg 5 .package files, 1 MB, 0 with scripts (S3SA), 5 other (CC, tuning), 0 folders deeper than its patterns not read; scan 2 ms')[0]?.packages?.startsWith('5 .package files') === true, 'Resource.cfg mods label');
   t(ok.overlaps[0] === 'NRaas_ErrorTrap: overlaps OverwatchNotice (x) ...', 'compat-matrix overlap');
   t(s.events.some(e => e === '+2 min world load #1: Example.world, lots 10 (residential 5, with a household 3), households 4 with 9 Sims (active household 2), Sims in the world 7; largest free 1497 MB'), 'world load event');
   t(s.events.includes('+20 min save #1 (normal save): result 0 (ok), 9.0 s') && s.events.includes('+31 min save #2 (travel save): result 13 (FAILED), 70.0 s'), 'save events');
@@ -291,6 +299,11 @@ function selfCheck() {
   t(dd.join('|') === '[GC] InitialHeapMB=512 (repo 352)|[GC] GrowthStepMB=32 (not in the repo ini)|[Probe] on (repo default off)|[UserDiag] off (repo default on)', 'ini diff');
   t(iniDiff(['[GC]', 'InitialHeapMB=352'], relIni).join('|') === '[UserDiag] off (repo default on)' && iniDiff([], relIni).length === 0, 'ini same / no line');
   t(ok.iniDiff.length === 0, 'no ini line: no diff');
+  // ini older than the asi (log 1210b): the WARN line, or an older asi's ini dump with [MonoJit] but no YieldBodies
+  const io = digest('d.log', [log('Steam, TS3W.exe file version 1.67.2.024002, install class Steam library', STEAM_SHA, 'WARN ini older than this ts3native (ini none, before v0.3.3, build 2026-12-03): take the ini from the release')], null, B, M);
+  t(io.sessions[0].iniOld === 'ini none, before v0.3.3, build 2026-12-03' && io.issues.some(i => i.startsWith('ts3native.ini older than the asi (ini none')), 'ini older WARN');
+  const iniLine = (k: string) => digest('e.log', [log('Steam, TS3W.exe file version 1.67.2.024002, install class Steam library', STEAM_SHA, `diag: ini (enabled sections, all keys): [MonoJit], Mode=2, ${k}[UserDiag], LowSpaceMB=256`)], null, B, M).issues;
+  t(iniLine('').some(i => i.includes('older than v0.3.3')) && !iniLine('YieldBodies=1, ').some(i => i.includes('older than')), 'ini older by [MonoJit] keys');
   console.log(`player-log-digest self-check: ${n} checks${process.exitCode ? ', FAILED' : ', ok'}`);
 }
 

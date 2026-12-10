@@ -90,6 +90,7 @@ namespace Ts3Fixes
         // 1 = works, -1 = missing (older ts3native: the copy path for the rest of the load), 0 = untried this load
         static int sUtbLookupIc;
         static bool sUtbCopy, sUtbTicked;
+        // ic-gate: UtbBits calls it only after UtbTick() said yes (UtbIcReady, code 25, this load) (docs/700, tools/static/ic-guard-scan)
         static int UtbLookup(ulong id)
         {
             if (sUtbLookupIc < 0) return -3;

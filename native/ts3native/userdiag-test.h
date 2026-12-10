@@ -18,6 +18,15 @@ static void TestUserDiag() {
     assert(UdInstallClass(L"C:\\Program Files (x86)\\Electronic Arts\\The Sims 3\\Game\\Bin\\TS3W.exe") == UD_RETAIL);
     assert(UdInstallClass(L"E:\\Games\\TS3\\Game\\Bin\\TS3W.exe") == UD_OTHER);
 
+    // ini stamp (log 1210b): no key + no [MonoJit] YieldBodies = before v0.3.3 (older); no key + YieldBodies = v0.3.3; key wins
+    {
+        char e[32];
+        assert(UdIniAge("", false, e, sizeof(e)) < 0 && !e[0]);
+        assert(UdIniAge("", true, e, sizeof(e)) == (strcmp(kUdIniV033, TS3NATIVE_INI_STAMP) < 0 ? -1 : 0) && !strcmp(e, kUdIniV033));
+        assert(UdIniAge(TS3NATIVE_INI_STAMP, false, e, sizeof(e)) == 0 && UdIniAge("2026-11-25", true, e, sizeof(e)) < 0);
+        assert(UdIniAge("2099-01-01", false, e, sizeof(e)) > 0);
+    }
+
     // CC String Merge output names (docs/304): matches and non-matches
     assert(UdCcsmKind(L"CCStringMerge_Strings.package") == 1 && UdCcsmKind(L"ccstringmerge_strings.PACKAGE") == 1);
     assert(UdCcsmKind(L"CCStringMerge_Merged_001.package") == 2 && UdCcsmKind(L"ccstringmerge_merged_999.Package") == 2);
@@ -73,6 +82,28 @@ static void TestUserDiag() {
     const char cfg[] = "Priority 500\r\nPackedFile Packages/*.package\r\n  PackedFile Packages/*/*.package\r\nDirectoryFiles Files/... autoupdate\r\n";
     UdListBegin(l, "diag: cfg:");
     assert(UdCfgPatterns(cfg, sizeof(cfg) - 1, l) == 2 && !strcmp(l.b, "Packages/*.package, Packages/*/*.package"));
+    l.n = 0;
+
+    // Resource.cfg folders: priority order, depth per pattern, DirectoryFiles, nothing outside Mods
+    assert(UdGlob(L"*.package", L"A.PACKAGE") && !UdGlob(L"*.package", L"a.package.bak") && UdGlob(L"CC?*", L"CC1x") && !UdGlob(L"CC?*", L"CC"));
+    const char cfg2[] =
+        "Priority 500\r\nPackedFile Packages/*.package\r\nPackedFile Packages/*/*.package\r\nPackedFile Packages/*/*.package\r\n"
+        "DirectoryFiles Files/... autoupdate\r\nPriority 1000\r\nPackedFile \"Overrides/*.package\"\r\nPackedFile ../x/*.package\r\n"
+        "PackedFile C:/Users/alice/*.package\r\nPackedFile /abs/*.package\r\nDirectoryFiles Fi*/x\r\nPackedFile *.package\r\n";
+    static UdCfg uc;
+    UdCfgParse(cfg2, sizeof(cfg2) - 1, uc);
+    assert(uc.n == 4 && uc.refused == 4 && uc.dropped == 0);
+    assert(!wcscmp(uc.d[0].base, L"Packages") && uc.d[0].prio == 500 && uc.d[0].npat == 2 && uc.d[0].maxDir == 1 && !uc.d[0].loose);
+    assert(uc.d[0].pat[1].n == 2 && !wcscmp(uc.d[0].pat[1].seg[0], L"*") && !wcscmp(uc.d[0].pat[1].seg[1], L"*.package"));
+    assert(!wcscmp(uc.d[1].base, L"Files") && uc.d[1].loose && uc.d[1].all && uc.d[1].prio == 500);
+    assert(!wcscmp(uc.d[2].base, L"Overrides") && uc.d[2].prio == 1000 && uc.d[2].maxDir == 0);
+    assert(!uc.d[3].base[0] && uc.d[3].npat == 1);
+    const wchar_t* pn[2] = {L"Hair", L"a.package"};
+    assert(UdPatMatch(uc.d[0].pat[1], pn, 0, true) && !UdPatMatch(uc.d[0].pat[0], pn, 0, true));
+    assert(UdPatMatch(uc.d[0].pat[1], pn, 1, false) && !UdPatMatch(uc.d[0].pat[0], pn, 1, false));
+    UdListBegin(l, "diag: cfg:");
+    const char cfg3[] = "PackedFile C:/Users/alice/Mods/*.package\n";
+    assert(UdCfgPatterns(cfg3, sizeof(cfg3) - 1, l) == 1 && !strstr(l.b, "alice"));
     l.n = 0;
 
     // ts3fixes text channel: begin, 4 bytes per message, non-printables replaced, end logs; off answers 0
@@ -222,7 +253,8 @@ static void TestUserDiag() {
     UdPacksLine();
     UdtLog(buf, sizeof(buf), h);
     assert(strstr(buf, "PackedFile:, Packages/*.package, Packages/*/*.package"));
-    assert(strstr(buf, "diag: Mods\\Packages 2 .package files, 0 MB, 1 with scripts (S3SA), 1 other"));
+    assert(strstr(buf, "diag: Mods via Resource.cfg 2 .package files, 0 MB, 1 with scripts (S3SA), 1 other"));  // a cfg: the walk follows it
+    assert(strstr(buf, "diag: mods folder Packages (PackedFile, priority ") && strstr(buf, " levels): 2 .package files, 0 MB, 1 with scripts (S3SA), "));
     assert(strstr(buf, "diag: script mods (S3SA packages): NRaas_Test_V1.package\r\n") && strstr(buf, "cc.package"));
     assert(strstr(buf, "diag: saves 1 (+0 .backup), 1 files") && strstr(buf, "diag: Bin add-ons: none") && strstr(buf, "diag: registry packs:"));
     for (const wchar_t* f : {L"Mods\\Resource.cfg", L"Mods\\Packages\\NRaas\\NRaas_Test_V1.package", L"Mods\\Packages\\cc.package", L"Saves\\A.sims3\\x.nhd"}) {

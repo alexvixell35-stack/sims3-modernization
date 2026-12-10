@@ -63,10 +63,18 @@ namespace Ts3Fixes
             public bool SpsCounted;  // ShareLanes.cs: simpass judged this wait past the grace
             // StandWaitLocked.cs: cycles with a locked destination portal / of them a privacy lock / such cycles in a row
             public int Locked, Privacy, LockRun, LockKind, GaveUpCycle, WouldGiveUp, ClearedCycle;
+            public readonly int StartTick = System.Environment.TickCount;  // standwaitlockway: records of this wait's plans
             public bool GaveUp, LockOn, LockExempt;
             public string LockText = "";
             public bool ClwCounted;  // ClipWait.cs: this wait is in its counters
             public bool PrxCounted;  // PetRelax.cs: this wait is in its kept / would counters
+            // StandWaitDead.cs (docs/686 §7b): dead answers (no destination, no path without a blocker) in all / in a row
+            public int Dead, DeadRun, DeadWould, DeadCycle, DeadEnd, FreeDeadCycle;
+            public bool DeadConfirmed, DeadProbed, DeadHeld, DeadExempt;
+            public string DeadText = "", DeadBy = "";
+            public bool CrwTried;  // CribWait.cs (docs/703): this wait planned (or judged) with the held children ignored
+            public bool CrwEmpty;  // CribWait.cs: this wait was counted as a walk to a crib another Sim emptied
+            public string CrwText = "";
             public readonly ulong[] Named = new ulong[kSwfMaxBlockers];
             public int NamedN;
             public string Plan = "", Mutual = "";
@@ -195,7 +203,7 @@ namespace Ts3Fixes
         static int SwfBlockers(Sim sim, Route path, RoutePlanResult res, bool hhOn)
         {
             int n = 0;
-            if (res.mBlockerObjectId != 0) n = SwfAdd(sim, GameObject.GetObject(new ObjectGuid(res.mBlockerObjectId)) as Sim, false, n);
+            n = SwfAdd(sim, BlockerOwner(res.mBlockerObjectId) as Sim, false, n);  // the key or its complement (GhostFootprint.cs, docs/660)
             Vector3 dest = path.GetApproximateOriginalDestination();
             if (dest != Vector3.Invalid && dest != Vector3.Origin)
                 foreach (Sim s in Sims3.Gameplay.Queries.GetObjects<Sim>(dest, kSwfDestRadius)) n = SwfAdd(sim, s, true, n);
@@ -207,6 +215,7 @@ namespace Ts3Fixes
                 sSwfBlk[i].Id = b.ObjectId.Value;
                 sSwfBlk[i].Rank = SwfRank(b);
                 sSwfBlk[i].Pushable = RoutingComponent.IsSimPushable(sim, b);
+                if (sSwfBlk[i].Pushable && CrwNoPush(b)) { sSwfBlk[i].Pushable = false; PatchCounters()[kCrwPushSkipped]++; }  // cribwait: a baby in a crib cannot step aside
                 sSwfBlk[i].InScope = SwfInScope(b, hhOn);
                 sSwfBlk[i].Partner = SwfPartner(sim, b);
                 SwfState o;
@@ -241,6 +250,7 @@ namespace Ts3Fixes
                 if (st.Blocked == 1) c[kSwfBlockedWaits]++;
                 if (st.Blocked > c[kSwfLongest]) c[kSwfLongest] = st.Blocked;
                 st.Plan = res.mType + " blocker " + res.mBlockerType;
+                if (CrwCycle(action, sim, path, res, st, c)) return false;  // cribwait (CribWait.cs, docs/703), off by default: a child held in the destination crib
 
                 bool fixOn = ShortcutOn("standwaitfix"), hhOn = ShortcutOn("standwaitfixhh");
                 bool on = fixOn && SwfInScope(sim, hhOn);
@@ -297,7 +307,12 @@ namespace Ts3Fixes
                         c[kSwfProbes]++; st.Probes++;
                         bool ok = false;
                         path.SetOption(Route.RouteOption.BlockedByPeople, false);
-                        try { ok = path.Replan().Succeeded(); }
+                        try
+                        {
+                            RoutePlanResult free = path.Replan();
+                            ok = free.Succeeded();
+                            if (!ok && SwdAnswer(free) != StandWaitDeadCore.kAnsOther) st.FreeDeadCycle = st.Blocked;  // standwaitdead: no way without people either
+                        }
                         finally { if (!ok) path.SetOption(Route.RouteOption.BlockedByPeople, true); }  // the wait goes on as the game left it
                         if (ok)
                         {
@@ -314,6 +329,13 @@ namespace Ts3Fixes
                         // docs/686 §30 (StandWaitSocial.cs): a social's spot out of reach without people too ends the wait as the timeout does
                         if (on && SwsPassFailed(st, sim, sim.HasExitReason(ExitReason.CancelExternal | ExitReason.MidRoutePushRequested), c)) return false;
                     }
+                }
+
+                // standwaitdead (StandWaitDead.cs, docs/686 §7b), off by default: an answer no Sim stepping aside can change ends the wait
+                switch (SwdCycle(st, sim, path, res, c))
+                {
+                    case 1: return false;  // not "elected to exit": the game's own end of a wait that ran out (route failed)
+                    case 2: return false;  // clipped and planned: the handler's exit with "follow the path"
                 }
 
                 st.PushAcceptedLast = false;
@@ -366,11 +388,11 @@ namespace Ts3Fixes
                 if (kind == StandWaitCore.kEndYield || kind == StandWaitCore.kEndPass || kind == StandWaitCore.kEndPush) { c[kSwfResolved]++; c[kSwfCyclesLeft] += left; }
                 sSwfLast = "standwait: " + sim.FullName + (sim == PlumbBob.SelectedActor ? " selected" : sim.IsInActiveHousehold ? " household" : " npc")
                     + ", " + SwfIa(sim) + ": blocked " + st.Blocked + " of " + st.Cycles + " cycles, " + elapsed.ToString("0.0") + " sim-min, at " + V(sim.Position)
-                    + ", plan " + st.Plan + (st.Mutual.Length > 0 ? ", mutual with " + st.Mutual : "") + ", end " + StandWaitCore.kEndNames[kind]
+                    + ", plan " + st.Plan + (st.Mutual.Length > 0 ? ", mutual with " + st.Mutual : "") + ", end " + (st.DeadEnd > 0 ? StandWaitDeadCore.kEndNames[st.DeadEnd] : StandWaitCore.kEndNames[kind])
                     + ", fix " + (st.On ? "on" : st.Exempt ? "exempt" : "off")
                     + (st.On ? ": yield cycle " + st.YieldCycle + ", pushed " + st.Pushed + " in " + st.PushCycles + " cycles, pass cycle " + st.PassCycle + " (" + st.Probes + " plans)"
                              : ": would yield cycle " + st.WouldYield + ", push " + st.WouldPush + ", pass cycle " + st.WouldPass)
-                    + ", timeout cycles left " + left + SwsEnd(st) + SwlEnd(st, kind, left, c)
+                    + ", timeout cycles left " + left + SwsEnd(st) + SwlEnd(st, kind, left, c) + SwdEnd(st) + CrwEnd(st)
                     + ", near: " + (st.Who.Length > 0 ? st.Who : "nobody");
                 if (ShortcutOn("standwaitlog") && c[kSwfLines] < Instantiator.kStandWaitLogLines && DiagLine(sSwfLast)) c[kSwfLines]++;
             }

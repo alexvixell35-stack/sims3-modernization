@@ -14,7 +14,7 @@ E e w e
 E b w e
 ```
 
-A thin wall takes no tile. A column or row with a run of 2+ `w` collapses to the grid line between its neighbours; a lone `w`, or an object on a wall line, is an error. So X and `s` above stand on opposite faces of one wall; size 3 x 4, walls x=2 and z=0 (rules: `mods/ts3agent/src/plugin/LayoutMap.cs`).
+A `D` in a wall line is a wall edge with a real door (the Build door tool, interior or on the house's outer wall with `margin: 0`); an `e` there is an open archway, which no privacy situation locks. `go_here` / `sim_route_to` take `layout_tile: [x, z]` (a game tile of the last build_layout). A thin wall takes no tile. A column or row with a run of 2+ `w` collapses to the grid line between its neighbours; a lone `w`, or an object on a wall line, is an error. So X and `s` above stand on opposite faces of one wall; size 3 x 4, walls x=2 and z=0 (rules: `mods/ts3agent/src/plugin/LayoutMap.cs`).
 
 Check a map offline, no game:
 

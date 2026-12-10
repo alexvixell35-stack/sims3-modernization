@@ -93,15 +93,130 @@ static int UdCfgPatterns(const char* txt, size_t n, UdList& l) {
         while (m && (*s == ' ' || *s == '\t')) s++, m--;
         if (m > 11 && !_strnicmp(s, "PackedFile", 10) && (s[10] == ' ' || s[10] == '\t')) {
             char item[96];
-            size_t c = m - 11 < sizeof(item) - 1 ? m - 11 : sizeof(item) - 1;
-            memcpy(item, s + 11, c);
-            item[c] = 0;
+            CrScrub(s + 11, m - 11, item, sizeof(item));  // an absolute pattern can name a user folder (docs/188 privacy)
             k++;
             UdListAdd(l, item);
         }
         i = e + 1;
     }
     return k;
+}
+
+// Resource.cfg as the game reads it, for the mod scan: "Priority N" applies to the lines after it; "PackedFile <pattern>"
+// loads the .package files the pattern names, each folder segment exactly one level ("Packages/*/*.package" = the files one
+// folder below Packages); "DirectoryFiles <dir>[/...] [autoupdate]" loads loose files ("/..." = all subfolders) [community:
+// TS3 Resource.cfg format]. Patterns are relative to Mods; absolute ones, "..", a drive and wildcards in a DirectoryFiles
+// folder are refused: the scan never reads outside Mods. Lines with the same folder share one entry (one walk, one line).
+static const int kUdCfgDirs = 16, kUdCfgPats = 8, kUdCfgSegs = 8, kUdSegLen = 48;
+struct UdCfgPat { wchar_t seg[kUdCfgSegs][kUdSegLen]; int n; };  // segments below the folder; the last names files
+struct UdCfgDir {
+    wchar_t base[96];  // folder under Mods, '\\' separators ("" = Mods itself)
+    int prio, order, maxDir, npat;  // maxDir: deepest folder level a pattern reads
+    bool loose, all;   // DirectoryFiles; its "/..."
+    UdCfgPat pat[kUdCfgPats];
+};
+struct UdCfg { UdCfgDir d[kUdCfgDirs]; int n, refused, dropped; };
+
+static bool UdGlob(const wchar_t* p, const wchar_t* s) {  // '*' and '?', case ignored
+    for (; *p; p++, s++) {
+        if (*p == L'*') {
+            while (p[1] == L'*') p++;
+            do if (UdGlob(p + 1, s)) return true; while (*s++);
+            return false;
+        }
+        if (!*s || (*p != L'?' && towlower(*p) != towlower(*s))) return false;
+    }
+    return !*s;
+}
+
+// names[0..depth] = the path below the folder (the last one the entry itself); a folder is wanted when a pattern goes
+// deeper through it, a file when a pattern ends at its level
+static bool UdPatMatch(const UdCfgPat& pt, const wchar_t* const* names, int depth, bool dir) {
+    if (dir ? pt.n <= depth + 1 : pt.n != depth + 1) return false;
+    for (int i = 0; i <= depth; i++)
+        if (!UdGlob(pt.seg[i], names[i])) return false;
+    return true;
+}
+
+static void UdCfgParse(const char* txt, size_t n, UdCfg& c) {
+    memset(&c, 0, sizeof(c));
+    int prio = 0, order = 0;
+    for (size_t i = 0; i < n;) {
+        size_t e = i;
+        while (e < n && txt[e] != '\n' && txt[e] != '\r') e++;
+        char line[256];
+        const size_t m = e - i < sizeof(line) - 1 ? e - i : sizeof(line) - 1;
+        memcpy(line, txt + i, m);
+        line[m] = 0;
+        i = e + 1;
+        char* v = line;
+        while (*v == ' ' || *v == '\t') v++;
+        char* key = v;
+        while (*v && *v != ' ' && *v != '\t') v++;
+        if (*v) *v++ = 0;
+        while (*v == ' ' || *v == '\t') v++;
+        size_t vn = strlen(v);
+        while (vn && (v[vn - 1] == ' ' || v[vn - 1] == '\t')) v[--vn] = 0;
+        if (!_stricmp(key, "Priority")) { prio = atoi(v); continue; }
+        const bool packed = !_stricmp(key, "PackedFile"), loose = !_stricmp(key, "DirectoryFiles");
+        if (!packed && !loose) continue;
+        if (loose && vn > 11 && !_stricmp(v + vn - 11, " autoupdate")) v[vn -= 11] = 0;
+        while (vn && (v[vn - 1] == ' ' || v[vn - 1] == '\t')) v[--vn] = 0;
+        if (vn >= 2 && v[0] == '"' && v[vn - 1] == '"') v[--vn] = 0, v++, vn--;
+        wchar_t w[160];
+        if (!vn || !MultiByteToWideChar(CP_ACP, 0, v, -1, w, 160)) { c.refused++; continue; }
+        for (wchar_t* q = w; *q; q++) if (*q == L'/') *q = L'\\';
+        const wchar_t* seg[kUdCfgSegs + 1];
+        int ns = 0;
+        bool bad = w[0] == L'\\' || wcschr(w, L':');
+        for (wchar_t* t = w; !bad;) {
+            wchar_t* sl = wcschr(t, L'\\');
+            if (sl) *sl = 0;
+            if (!wcscmp(t, L"..") || wcslen(t) >= kUdSegLen) bad = true;
+            else if (*t && wcscmp(t, L".")) { if (ns > kUdCfgSegs) bad = true; else seg[ns++] = t; }
+            if (!sl) break;
+            t = sl + 1;
+        }
+        bool all = false;
+        if (!bad && loose && ns && !wcscmp(seg[ns - 1], L"...")) all = true, ns--;
+        int nb = 0;  // leading plain segments = the folder; a PackedFile's last segment always names files
+        while (!bad && nb < (packed ? ns - 1 : ns) && !wcspbrk(seg[nb], L"*?")) nb++;
+        if (bad || (packed ? !ns || ns - nb > kUdCfgSegs : nb < ns)) { c.refused++; continue; }
+        wchar_t base[96] = L"";
+        size_t bl = 0;
+        for (int k = 0; k < nb && bl < 96; k++) {
+            const size_t sl = wcslen(seg[k]);
+            if (bl + (k > 0) + sl >= 96) { bl = 96; break; }  // too long: refused, never a cut-off folder
+            if (k) base[bl++] = L'\\';
+            memcpy(base + bl, seg[k], sl * sizeof(wchar_t));
+            base[bl += sl] = 0;
+        }
+        if (bl >= 96) { c.refused++; continue; }
+        int d = 0;
+        while (d < c.n && (c.d[d].loose != loose || _wcsicmp(c.d[d].base, base))) d++;
+        if (d == c.n) {
+            if (c.n == kUdCfgDirs) { c.dropped++; continue; }
+            UdCfgDir& nd = c.d[c.n++];
+            wcscpy_s(nd.base, base);
+            nd.prio = prio, nd.order = order++, nd.loose = loose;
+        }
+        UdCfgDir& x = c.d[d];
+        if (prio > x.prio) x.prio = prio;
+        x.all |= all;
+        if (loose) continue;
+        UdCfgPat pt = {};
+        pt.n = ns - nb;
+        for (int k = 0; k < pt.n; k++) wcscpy_s(pt.seg[k], seg[nb + k]);
+        bool dup = false;
+        for (int k = 0; k < x.npat && !dup; k++) {
+            dup = x.pat[k].n == pt.n;
+            for (int j = 0; j < pt.n && dup; j++) dup = !_wcsicmp(x.pat[k].seg[j], pt.seg[j]);
+        }
+        if (dup) continue;
+        if (x.npat == kUdCfgPats) { c.dropped++; continue; }
+        x.pat[x.npat++] = pt;
+        if (pt.n - 1 > x.maxDir) x.maxDir = pt.n - 1;
+    }
 }
 
 // ---------------------------------------------------------------------------------------------------------------------
@@ -286,6 +401,7 @@ static DWORD WINAPI UdMemMain(LPVOID) {
     for (;;) {
         MdWorkerPoll();
         WaitForSingleObject(g_udMemEv, 1000);
+        TsFlushRepeats();  // threadstack.cpp: a run of identical thread-start lines ends as one counted line
         for (; g_udMemTail != g_udMemHead; InterlockedIncrement(&g_udMemTail))
             UdMemSample(g_udMemQ[g_udMemTail & 7], g_udMemQEv[g_udMemTail & 7][0] ? g_udMemQEv[g_udMemTail & 7] : NULL);
         if (GetTickCount() - g_udMemLast >= g_udMemPeriodMs) {
@@ -380,50 +496,59 @@ static int UdCcsmKind(const wchar_t* name) {
 }
 
 static const DWORD kUdIdxCap = 1 << 21;  // index read cap 2 MB (~65k entries); a bigger index counts as no script
-struct UdScan { int files, script, deep, cas, obj, ccsmStr, ccsmParts, bigIdx; u64 bytes; u8* idx; UdList names, scripts; };
-static void UdScanPackages(const wchar_t* dir, int depth, UdScan& s) {
+struct UdScan { int files, script, deep, links, cas, obj, ccsmStr, ccsmParts, bigIdx; u64 bytes; u8* idx; UdList names, scripts; };
+static void UdScanFile(const wchar_t* p, const WIN32_FIND_DATAW& f, UdScan& s) {
+    static u8 hdr[96];
+    s.files++;
+    s.bytes += ((u64)f.nFileSizeHigh << 32) | f.nFileSizeLow;
+    char name[MAX_PATH * 3];
+    CrUtf8(f.cFileName, name, sizeof(name));
+    if (s.files <= 200) UdListAdd(s.names, name);
+    const int ccsm = UdCcsmKind(f.cFileName);
+    s.ccsmStr += ccsm == 1, s.ccsmParts += ccsm == 2;
+    HANDLE fh = CreateFileW(p, GENERIC_READ, FILE_SHARE_READ | FILE_SHARE_WRITE, NULL, OPEN_EXISTING, FILE_FLAG_SEQUENTIAL_SCAN, NULL);
+    if (fh == INVALID_HANDLE_VALUE) return;
+    DWORD r = 0;
+    if (ReadFile(fh, hdr, sizeof(hdr), &r, NULL) && r == sizeof(hdr) && !memcmp(hdr, "DBPF", 4)) {
+        const DWORD pos = *(const DWORD*)(hdr + 0x40), size = *(const DWORD*)(hdr + 0x2C);
+        LARGE_INTEGER at;
+        at.QuadPart = pos;
+        DWORD got = 0;
+        s.bigIdx += size > kUdIdxCap;
+        if (s.idx && size && size <= kUdIdxCap && SetFilePointerEx(fh, at, NULL, FILE_BEGIN) && ReadFile(fh, s.idx, size, &got, NULL)) {
+            if (UdDbpfCount(hdr, sizeof(hdr), s.idx, got, kUdS3SA) > 0) {
+                s.script++;
+                if (s.script <= 100) UdListAdd(s.scripts, name);
+            }
+            s.cas += UdDbpfCount(hdr, sizeof(hdr), s.idx, got, kUdCASP) > 0;
+            s.obj += UdDbpfCount(hdr, sizeof(hdr), s.idx, got, kUdOBJD) > 0;
+        }
+    }
+    CloseHandle(fh);
+}
+
+// One PackedFile folder: only the folders and files its patterns name. A linked folder (junction, symlink) is never
+// followed: it can lead out of Mods. Recursion depth is bounded by kUdCfgSegs.
+static void UdWalk(const UdCfgDir& d, const wchar_t* dir, int depth, const wchar_t** names, UdScan& s) {
     wchar_t pat[MAX_PATH], p[MAX_PATH];
-    if (!PathFmt(pat, L"%s\\*", dir)) return;
+    if (depth >= kUdCfgSegs || !PathFmt(pat, L"%s\\*", dir)) return;
     WIN32_FIND_DATAW f;
     HANDLE h = FindFirstFileExW(pat, FindExInfoBasic, &f, FindExSearchNameMatch, NULL, FIND_FIRST_EX_LARGE_FETCH);
     if (h == INVALID_HANDLE_VALUE) return;
-    static u8 hdr[96];
     do {
         if (f.cFileName[0] == L'.') continue;
-        if (!PathFmt(p, L"%s\\%s", dir, f.cFileName)) continue;
-        if (f.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) {
-            if (depth >= 5) s.deep++;  // the game reads Packages\*\* only as deep as Resource.cfg says [community]
-            else UdScanPackages(p, depth + 1, s);
+        const bool isDir = (f.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) != 0;
+        if (isDir && (f.dwFileAttributes & FILE_ATTRIBUTE_REPARSE_POINT)) { s.links++; continue; }
+        names[depth] = f.cFileName;
+        bool want = false;
+        for (int k = 0; k < d.npat && !want; k++) want = UdPatMatch(d.pat[k], names, depth, isDir);
+        if (!want) {
+            if (isDir && d.maxDir && depth >= d.maxDir) s.deep++;  // below the deepest pattern: the game does not read it
             continue;
         }
-        const wchar_t* ext = wcsrchr(f.cFileName, L'.');
-        if (!ext || _wcsicmp(ext, L".package")) continue;
-        s.files++;
-        s.bytes += ((u64)f.nFileSizeHigh << 32) | f.nFileSizeLow;
-        char name[MAX_PATH * 3];
-        CrUtf8(f.cFileName, name, sizeof(name));
-        if (s.files <= 200) UdListAdd(s.names, name);
-        const int ccsm = UdCcsmKind(f.cFileName);
-        s.ccsmStr += ccsm == 1, s.ccsmParts += ccsm == 2;
-        HANDLE fh = CreateFileW(p, GENERIC_READ, FILE_SHARE_READ | FILE_SHARE_WRITE, NULL, OPEN_EXISTING, FILE_FLAG_SEQUENTIAL_SCAN, NULL);
-        if (fh == INVALID_HANDLE_VALUE) continue;
-        DWORD r = 0;
-        if (ReadFile(fh, hdr, sizeof(hdr), &r, NULL) && r == sizeof(hdr) && !memcmp(hdr, "DBPF", 4)) {
-            const DWORD pos = *(const DWORD*)(hdr + 0x40), size = *(const DWORD*)(hdr + 0x2C);
-            LARGE_INTEGER at;
-            at.QuadPart = pos;
-            DWORD got = 0;
-            s.bigIdx += size > kUdIdxCap;
-            if (s.idx && size && size <= kUdIdxCap && SetFilePointerEx(fh, at, NULL, FILE_BEGIN) && ReadFile(fh, s.idx, size, &got, NULL)) {
-                if (UdDbpfCount(hdr, sizeof(hdr), s.idx, got, kUdS3SA) > 0) {
-                    s.script++;
-                    if (s.script <= 100) UdListAdd(s.scripts, name);
-                }
-                s.cas += UdDbpfCount(hdr, sizeof(hdr), s.idx, got, kUdCASP) > 0;
-                s.obj += UdDbpfCount(hdr, sizeof(hdr), s.idx, got, kUdOBJD) > 0;
-            }
-        }
-        CloseHandle(fh);
+        if (!PathFmt(p, L"%s\\%s", dir, f.cFileName)) continue;
+        if (isDir) UdWalk(d, p, depth + 1, names, s);
+        else UdScanFile(p, f, s);
     } while (FindNextFileW(h, &f));
     FindClose(h);
 }
@@ -437,8 +562,9 @@ static u64 UdTreeBytes(const wchar_t* dir, int depth, int* files) {
     if (h == INVALID_HANDLE_VALUE) return 0;
     do {
         if (f.cFileName[0] == L'.') continue;
-        if (f.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) {
-            if (depth < 6 && PathFmt(p, L"%s\\%s", dir, f.cFileName)) b += UdTreeBytes(p, depth + 1, files);
+        if (f.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) {  // a link (junction, symlink) is not followed: it can lead anywhere
+            if (depth < 6 && !(f.dwFileAttributes & FILE_ATTRIBUTE_REPARSE_POINT) && PathFmt(p, L"%s\\%s", dir, f.cFileName))
+                b += UdTreeBytes(p, depth + 1, files);
         } else {
             b += ((u64)f.nFileSizeHigh << 32) | f.nFileSizeLow;
             if (files) (*files)++;
@@ -492,22 +618,73 @@ static void UdModsLines(const wchar_t* user) {
         if (!UdCfgPatterns(cfg, r, l)) UdListAdd(l, "none");
         UdListFlush(l);
     }
+    // the folders Resource.cfg loads, in its priority order (higher first, then file order); none or no cfg = the old scan
+    // of Mods\Packages 6 levels deep
+    static UdCfg c;  // ~100 KB: off the worker's stack
+    UdCfgParse(cfg, r, c);
+    int packed = 0;
+    for (int k = 0; k < c.n; k++) packed += !c.d[k].loose;
+    const bool viaCfg = packed > 0;
+    if (!viaCfg) {
+        memset(&c, 0, sizeof(c));
+        UdCfgDir& d = c.d[c.n++];
+        wcscpy_s(d.base, L"Packages");
+        d.npat = 6, d.maxDir = 5;
+        for (int k = 0; k < d.npat; k++) {
+            d.pat[k].n = k + 1;
+            for (int j = 0; j < k; j++) wcscpy_s(d.pat[k].seg[j], L"*");
+            wcscpy_s(d.pat[k].seg[k], L"*.package");
+        }
+    }
+    int ord[kUdCfgDirs];
+    for (int k = 0; k < c.n; k++) ord[k] = k;
+    for (int a = 1; a < c.n; a++)  // insertion sort, at most 16
+        for (int b = a; b > 0 && (c.d[ord[b]].prio > c.d[ord[b - 1]].prio ||
+                                  (c.d[ord[b]].prio == c.d[ord[b - 1]].prio && c.d[ord[b]].order < c.d[ord[b - 1]].order)); b--) {
+            const int t = ord[b];
+            ord[b] = ord[b - 1], ord[b - 1] = t;
+        }
     UdScan s = {};
     UdListBegin(s.names, "diag: packages (first 200 names):");
     UdListBegin(s.scripts, "diag: script mods (S3SA packages):");
-    PathFmt(p, L"%s\\Packages", mods);
     LARGE_INTEGER t0;
     QueryPerformanceCounter(&t0);
     s.idx = (u8*)VirtualAlloc(NULL, kUdIdxCap, MEM_COMMIT | MEM_RESERVE, PAGE_READWRITE);  // freed after: no address space kept
-    UdScanPackages(p, 0, s);
+    for (int k = 0; k < c.n; k++) {
+        const UdCfgDir& d = c.d[ord[k]];
+        char shown[200];
+        CrUtf8(d.base[0] ? d.base : L"(Mods itself)", shown, sizeof(shown));  // relative to Mods: no user folder in it
+        const bool okPath = d.base[0] ? PathFmt(p, L"%s\\%s", mods, d.base) : PathFmt(p, L"%s", mods);
+        if (d.loose) {
+            int n = 0;
+            // depth 6 = this folder only: UdTreeBytes recurses below 6
+            const u64 b = okPath ? UdTreeBytes(p, d.all ? 0 : 6, &n) : 0;
+            Log("diag: mods folder %s (DirectoryFiles%s, priority %d): %d loose files, %llu MB", shown, d.all ? ", all subfolders" : "", d.prio, n, b >> 20);
+            continue;
+        }
+        const UdScan before = s;
+        const wchar_t* names[kUdCfgSegs];
+        if (okPath) UdWalk(d, p, 0, names, s);
+        if (viaCfg)
+            Log("diag: mods folder %s (PackedFile, priority %d, %d levels): %d .package files, %llu MB, %d with scripts (S3SA), "
+                "%d with CAS parts (CASP), %d with objects (OBJD), %d folders deeper not read",
+                shown, d.prio, d.maxDir + 1, s.files - before.files, (s.bytes - before.bytes) >> 20, s.script - before.script,
+                s.cas - before.cas, s.obj - before.obj, s.deep - before.deep);
+    }
     if (s.idx) VirtualFree(s.idx, 0, MEM_RELEASE);
-    // shortcut: *.package directly in Mods (not loaded by the usual Resource.cfg) and Overrides are not counted
-    Log("diag: Mods\\Packages %d .package files, %llu MB, %d with scripts (S3SA), %d other (CC, tuning), %d folders deeper than 5 not read; scan %ld ms; "
+    // shortcut: without a cfg, *.package directly in Mods (not loaded by the usual Resource.cfg) and Overrides are not counted.
+    // Label "Mods\Packages" only for the old scan; player-log-digest.ts reads both labels up to "; scan".
+    Log("diag: %s %d .package files, %llu MB, %d with scripts (S3SA), %d other (CC, tuning), %d folders deeper than %s not read; scan %ld ms; "
         "CC by kind: %d with CAS parts (CASP), %d with objects (OBJD)",
-        s.files, s.bytes >> 20, s.script, s.files - s.script, s.deep, UsSince(t0) / 1000, s.cas, s.obj);
-    // separate lines, only when they apply: the Mods\Packages line above keeps its format (player-log-digest.ts parses it)
+        viaCfg ? "Mods via Resource.cfg" : "Mods\\Packages", s.files, s.bytes >> 20, s.script, s.files - s.script, s.deep,
+        viaCfg ? "its patterns" : "5", UsSince(t0) / 1000, s.cas, s.obj);
+    // separate lines, only when they apply: the line above keeps its format (player-log-digest.ts parses it)
+    if (c.refused || c.dropped)
+        Log("diag: Resource.cfg: %d lines not read (outside Mods, \"..\", a drive, or a wildcard folder for DirectoryFiles), %d over the scan's "
+            "limits (%d folders, %d patterns each)", c.refused, c.dropped, kUdCfgDirs, kUdCfgPats);
+    if (s.links) Log("diag: %d linked folders (junction, symlink) in the mod folders not followed", s.links);
     if (s.ccsmStr || s.ccsmParts)
-        Log("diag: CC String Merge output in Mods\\Packages: strings package %s, merged parts %d (offline STBL merge tool, docs/304)",
+        Log("diag: CC String Merge output in the mod folders: strings package %s, merged parts %d (offline STBL merge tool, docs/304)",
             s.ccsmStr ? "yes" : "no", s.ccsmParts);
     if (s.bigIdx) Log("diag: %d packages with an index over %lu KB: script and CC-kind counts skip them", s.bigIdx, kUdIdxCap >> 10);
     UdListFlush(s.scripts);
@@ -960,6 +1137,36 @@ static const CallSite kUdSites[] = {{UD_PRE_SITE, UD_PRE, (void*)UdPreHook}, {UD
 
 // ---------------------------------------------------------------------------------------------------------------------
 
+// Ini older than the build (log 1210b: an m1201 asi with an 11-25 ini ran without the [MonoJit] keys the release turns on,
+// 21 "IL hash is not a known one" refusals, nothing said why). [UserDiag] IniStamp names the defaults a shipped ini carries;
+// bump it together with TS3NATIVE_INI_STAMP whenever a shipped ini default changes (build.yml refuses a release where the two
+// differ). An ini without the key predates the stamp: with [MonoJit] YieldBodies (shipped from v0.3.3) it is the v0.3.3 ini,
+// without it older. Diag only: missing keys keep their code defaults, nothing is switched on here.
+#define TS3NATIVE_INI_STAMP "2026-12-03"
+static const char* const kUdIniV033 = "2026-12-03";  // the v0.3.3 ini's defaults (the first stamp)
+// Pure (selftest): the ini's effective stamp into out ("" = before v0.3.3); <0 older than the build, 0 same, >0 newer
+static int UdIniAge(const char* stamp, bool hasYieldBodies, char* out, size_t cap) {
+    SCpy(out, cap, stamp[0] ? stamp : hasYieldBodies ? kUdIniV033 : "");
+    const int c = strcmp(out, TS3NATIVE_INI_STAMP);
+    return c < 0 ? -1 : c > 0 ? 1 : 0;
+}
+
+static void UdIniStampCheck(const wchar_t* ini) {
+    wchar_t w[32], yb[8];
+    GetPrivateProfileStringW(L"UserDiag", L"IniStamp", L"", w, 32, ini);
+    GetPrivateProfileStringW(L"MonoJit", L"YieldBodies", L"", yb, 8, ini);
+    char stamp[32], eff[32];
+    CrUtf8(w, stamp, sizeof(stamp));
+    const int age = UdIniAge(stamp, yb[0] != 0, eff, sizeof(eff));
+    const char* shown = stamp[0] ? stamp : eff[0] ? "none, v0.3.3" : "none, before v0.3.3";
+    if (age < 0) {
+        Log("WARN ini older than this ts3native (ini %s, build " TS3NATIVE_INI_STAMP "): take the ini from the release; keys it lacks "
+            "keep their code defaults (mostly off)", shown);
+        SFmt(g_crIniTag, "ini: OLDER than this ts3native (ini %s, build " TS3NATIVE_INI_STAMP ")\r\n", shown);
+    } else if (age > 0)
+        Log("diag: ini %s is newer than this ts3native (build " TS3NATIVE_INI_STAMP ")", shown);
+}
+
 // DllMain part: cheap facts only (no file reads but the ini). Returns true when on (the log stays open).
 static bool ApplyUserDiag(const wchar_t* ini) {
     g_udT0 = GetTickCount();
@@ -979,20 +1186,22 @@ static bool ApplyUserDiag(const wchar_t* ini) {
     char ver[40];
     UdModVersion(GetModuleHandleW(NULL), ver, sizeof(ver));
     const int cls = UdInstallClass(exe);
-    const bool steam = cls == UD_STEAM;
-    Log("diag: ts3native " TS3NATIVE_VERSION " (built " __DATE__ "), send this whole file (ts3native.log next to TS3W.exe) with a report");
-#ifdef TS3A_TABLE
-    // EA build: supported = the exe the address table was made for (same PE timestamp + SizeOfImage as the host check)
-    (void)steam;
+    // supported = the exe the addresses were made for (same PE timestamp + SizeOfImage as the host check), wherever it is
+    // installed; the folder only names the install class (a Steam 1.67 exe copied to another folder reads file version
+    // 0.0.0.32 and class "other folder" and was logged UNSUPPORTED before, though every patch applied)
     const u8* hb = (const u8*)GetModuleHandleW(NULL);
     const IMAGE_NT_HEADERS* hn = (const IMAGE_NT_HEADERS*)(hb + ((const IMAGE_DOS_HEADER*)hb)->e_lfanew);
     const bool host = Ts3HostImageOk(hn);
+    Log("diag: ts3native " TS3NATIVE_VERSION " (built " __DATE__ "), send this whole file (ts3native.log next to TS3W.exe) with a report");
+#ifdef TS3A_TABLE
     Log("diag: edition %s, game exe file version %s, install class %s%s", host ? TS3A_HOST_NAME : "unknown", ver[0] ? ver : "?", kUdClass[cls],
         host ? " - supported" : " - UNSUPPORTED, this ts3native build supports " TS3A_HOST_NAME " only");
 #else
+    const bool steam = host || cls == UD_STEAM;
     Log("diag: edition %s, TS3W.exe file version %s, install class %s%s", steam ? "Steam" : "not Steam", ver[0] ? ver : "?", kUdClass[cls],
-        steam ? "" : " - UNSUPPORTED, ts3native supports the Steam TS3W.exe only (other exes skip patches whose bytes differ)");
+        !host ? " - UNSUPPORTED, ts3native supports the Steam TS3W.exe only (other exes skip patches whose bytes differ)" : "");
 #endif
+    UdIniStampCheck(ini);
     char sys[512];
     // g_crSys = "cpu: ...\r\nram: ...\r\nos: ...\r\nlarge address aware: ...\r\n": one log line each
     char* ctx2 = NULL;

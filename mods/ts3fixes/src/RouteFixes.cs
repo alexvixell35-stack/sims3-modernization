@@ -71,8 +71,9 @@ namespace Ts3Fixes
                 // vhomewalk (docs/608 §4, WalkStyleLeak77.cs): EA's Run requests SimWalkStyle on the Sim and never takes it back
                 Sim.WalkStyle ws = SimWalkStyle;
                 int wsBefore = ws != Sim.WalkStyle.AutoSelect ? WsCount(Actor, ws) : -1;
+                bool vfw = VfwEnter(Actor, Target);  // vhomefadewalk (VhomeFadeWalk.cs, docs/783): a seen Sim walks off before EA's route-fail fade
                 try { return RunOrig(); }
-                finally { if (wsBefore >= 0) VhRelease(Actor, ws, wsBefore, ShortcutOn("vhomewalk")); }
+                finally { VfwLeave(vfw); if (wsBefore >= 0) VhRelease(Actor, ws, wsBefore, ShortcutOn("vhomewalk")); }
             }
             public bool RunOrig() { return false; } // receives GoToVirtualHomeInternal.Run's original header
         }
@@ -102,6 +103,7 @@ namespace Ts3Fixes
                     PatchCounters()[30]++;
                     return null;
                 }
+                RfoDecode(OwnerSim, r, kRfo + 1);  // routefailowner (RouteFailOwner.cs), off by default: complemented blocker key -> owner id
                 return GetRouteFailPathOrig(r);
             }
             public Route GetRouteFailPathOrig(Route r) { return null; } // receives GetRouteFailPath's original header
@@ -176,6 +178,7 @@ namespace Ts3Fixes
             if (ok)
             {
                 if (sRouteFails.Count > 0) sRouteFails.Remove(follower.ObjectId.Value);
+                if (ShortcutOn("footprintescape")) FeNoteDest(follower, route);  // FootprintEscape.cs: where the planned path ends
                 if (ShortcutOn("idlememo") || ShortcutOn("routesrc"))
                 {
                     Sim s = follower.Target as Sim;

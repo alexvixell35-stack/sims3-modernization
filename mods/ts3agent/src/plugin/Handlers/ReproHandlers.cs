@@ -85,7 +85,7 @@ namespace Ts3Agent
             Sim me = Util.ActiveSim();
             GameObject best = null;
             float bestD = float.MaxValue;
-            foreach (Lot l in LotManager.AllLots)
+            foreach (Lot l in LotManager.Lots)
             {
                 if (l == null) continue;
                 foreach (GameObject o in Sims3.Gameplay.Queries.GetObjects<GameObject>(l))
@@ -104,7 +104,7 @@ namespace Ts3Agent
         static object RepoGangway()
         {
             if (sGangway != null && sGangway.InWorld) return sGangway;
-            foreach (Lot l in LotManager.AllLots)
+            foreach (Lot l in LotManager.Lots)
             {
                 if (l == null || !l.IsPortLot()) continue;
                 Sims3.Gameplay.Objects.Island.Gangway g = l.GetGangway();
@@ -332,7 +332,7 @@ namespace Ts3Agent
             List<Lot> lots = new List<Lot>();
             Household h = Household.ActiveHousehold;
             if (h != null && h.LotHome != null) lots.Add(h.LotHome);
-            foreach (Lot l in LotManager.AllLots)
+            foreach (Lot l in LotManager.Lots)
             {
                 if (lots.Count >= max) break;
                 if (l != null && !l.IsWorldLot && l.Household != null && !lots.Contains(l)) lots.Add(l);
@@ -824,7 +824,7 @@ namespace Ts3Agent
                 Sim me = Util.ActiveSim();
                 Lot far = FarLot(me), best = null;
                 float bestD = -1f;
-                foreach (Lot l in LotManager.AllLots)
+                foreach (Lot l in LotManager.Lots)
                 {
                     if (l == null || !l.IsCommunityLot || l.IsWorldLot || l == far || far == null) continue;
                     float d = Math.Min((l.GetCenterPosition() - me.Position).LengthSqr(), (l.GetCenterPosition() - far.GetCenterPosition()).LengthSqr());
@@ -838,7 +838,7 @@ namespace Ts3Agent
                 Sim me = Util.ActiveSim();
                 Lot best = null;
                 float bestD = -1f;
-                foreach (Lot l in LotManager.AllLots)
+                foreach (Lot l in LotManager.Lots)
                 {
                     if (l == null || l.IsWorldLot || l.IsCommunityLot || l.Household == null || l.Household == Household.ActiveHousehold) continue;
                     float d = (l.GetCenterPosition() - me.Position).LengthSqr();
@@ -848,7 +848,7 @@ namespace Ts3Agent
                 return best;
             }
             Lot partial = null;
-            foreach (Lot l in LotManager.AllLots)
+            foreach (Lot l in LotManager.Lots)
             {
                 if (l == null || l.Name == null) continue;
                 if (string.Equals(l.Name, name, StringComparison.OrdinalIgnoreCase)) return l;
@@ -859,6 +859,24 @@ namespace Ts3Agent
         }
 
         // The InteractionTestResult a lot trip's Test gives (and its greyed-out tooltip text) when InteractionQueue.Add refused it.
+        static Lot VisitableLot(Sim s, bool go, InteractionPriority pri, bool auto)
+        {
+            Lot best = null;
+            float bestD = float.MaxValue;
+            foreach (Lot l in LotManager.Lots)
+            {
+                if (l == null || l.IsWorldLot || !l.IsCommunityLot || l == s.LotCurrent) continue;
+                float d = (l.Position - s.Position).Length();
+                if (d >= bestD) continue;
+                string why;
+                string t = VisitTestResult(go ? GoToCommunityLot.Singleton : VisitCommunityLot.Singleton, l, s, pri, auto, out why);
+                if (t != "Pass" && t != "PassWithoutCustomTest") continue;
+                best = l; bestD = d;
+            }
+            if (best == null) throw new McpException("no community lot whose visit test passes for " + s.FullName);
+            return best;
+        }
+
         static string VisitTestResult(InteractionDefinition def, Lot lot, Sim s, InteractionPriority pri, bool auto, out string why)
         {
             why = null;
@@ -876,14 +894,16 @@ namespace Ts3Agent
         {
             Sim s = Util.FindSim(a, "sim");
             string ln = a.Str("lot");
-            Lot lot = ln.StartsWith("lot:") ? FindLot(ln.Substring(4)) : FindLotByName(ln);  // "lot:<id>" = story fuzzer venue targets (docs/171 §7)
             bool go = string.Equals(a.Str("how", "visit"), "goto", StringComparison.OrdinalIgnoreCase);
+            bool auto = a.Bool("autonomous", true);
+            InteractionPriority pri = new InteractionPriority(auto ? InteractionPriorityLevel.Autonomous : InteractionPriorityLevel.UserDirected);
+            // "visitable": the nearest community lot (not the one the Sim is on) whose visit test passes for this Sim (s2798: "far" refused, Def_TestFailed)
+            Lot lot = string.Equals(ln, "visitable", StringComparison.OrdinalIgnoreCase) ? VisitableLot(s, go, pri, auto)
+                : ln.StartsWith("lot:") ? FindLot(ln.Substring(4)) : FindLotByName(ln);  // "lot:<id>" = story fuzzer venue targets (docs/171 §7)
             InteractionDefinition def = go ? (lot.IsCommunityLot ? GoToCommunityLot.Singleton : GoToLot.Singleton)
                 : lot.IsCommunityLot ? VisitCommunityLot.Singleton : VisitLot.Singleton;
             // autonomous: false = player-directed (UserDirected priority, isAutonomous false): skips Lot.CommonVisitTest's autonomous-only
             // gates (visit frequency, LastVisitedSomeone < 1 day) and cancels the Sim's own queued autonomy, so a townie already visiting runs it now
-            bool auto = a.Bool("autonomous", true);
-            InteractionPriority pri = new InteractionPriority(auto ? InteractionPriorityLevel.Autonomous : InteractionPriorityLevel.UserDirected);
             InteractionInstance i = def.CreateInstance(lot, s, pri, auto, true);
             Dictionary<string, object> r = Util.Obj();
             // vehicle: true reserves the own_vehicle object ("@vehicle"), as CarOwnable.VisitCommunityLot does before its visit
@@ -934,6 +954,12 @@ namespace Ts3Agent
                 // a Lot as the destination object aborts the plan (FailedBecausePlannerAborted): plan to its centre point, as go_here does
                 if (t is Lot) route.PlanToPointRadius(((Lot)t).GetCenterPosition(), (float)a.Double("radius", 1.0));
                 else route.PlanToPointRadius(t, t.Position, (float)a.Double("radius", 1.0));
+            }
+            else if (a.Has("layout_tile"))  // [x, z]: a map game tile of the last build_layout, as go_here
+            {
+                List<object> t = a.List("layout_tile");
+                if (t == null || t.Count != 2) throw new McpException("layout_tile needs [x, z]");
+                route.PlanToPoint(LayoutTilePoint(Convert.ToInt32(t[0], System.Globalization.CultureInfo.InvariantCulture), Convert.ToInt32(t[1], System.Globalization.CultureInfo.InvariantCulture)));
             }
             else if (a.Has("to")) { Vector3 tp = RequireRarePoint(s, a.Str("to")); route.PlanToPoint(IsSealed(a) ? tp : WalkableClick(s, tp)); }  // "pond", "ocean", "far"; a lot centre can be a pond or a building (WalkableClick, ControlHandlers); "sealed" stays unreachable
             else
@@ -1013,7 +1039,7 @@ namespace Ts3Agent
             if (via == "houseboat")
             {
                 float best = float.MaxValue;
-                foreach (Lot l in LotManager.AllLots)
+                foreach (Lot l in LotManager.Lots)
                 {
                     if (l == null || !l.IsHouseboatLot()) continue;
                     Sims3.Gameplay.Objects.Island.Houseboat hb = l.GetHouseboat();
@@ -1060,7 +1086,7 @@ namespace Ts3Agent
             string want = a.Str("def");
             bool home = a.Str("kind", "community") == "home";
             List<Lot> lots = new List<Lot>();
-            foreach (Lot l in LotManager.AllLots)
+            foreach (Lot l in LotManager.Lots)
             {
                 if (l == me.LotCurrent || l == me.LotHome || l.IsWorldLot) continue;
                 if (a.Bool("noSubway", false) && l.GetObjects<Sims3.Gameplay.Objects.RabbitHoles.Subway>().Length > 0) continue;

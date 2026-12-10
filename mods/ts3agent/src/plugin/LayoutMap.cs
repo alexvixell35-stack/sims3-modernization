@@ -10,9 +10,11 @@ namespace Ts3Agent
     // So a map is not literal geometry. Reading:
     //   - A wall line is a column (or row) with a straight run of 2+ w tiles whose other tiles are all empty.
     //     It collapses: the column or row takes no game tile, and its w tiles become unit wall edges on the grid line
-    //     between its two neighbour columns (rows). An empty tile in a wall line is a gap in the wall (a door hole).
+    //     between its two neighbour columns (rows). An empty tile in a wall line is a gap in the wall (an open archway, never
+    //     locked). A D tile in a wall line is a wall edge with a real door on it (the Build door tool), interior or on the
+    //     house's outer wall; it counts toward the run like w.
     //   - All other columns and rows stay and are numbered 0.. without the collapsed ones: game size W x D.
-    //   - A w tile on no wall line (run of 1), or an object or X on a wall line, is an error, never guessed.
+    //   - A w or D tile on no wall line (run of 1), or an object or X on a wall line, is an error, never guessed.
     // So in "E X w s" X and s end up on tiles next to each other, on opposite faces of one thin wall.
     // Vertices: (x, z) with x 0..W, z 0..D; tile (x, z) has corners (x, z) .. (x + 1, z + 1).
     // Map directions: 0 N (row -), 1 E (col +), 2 S (row +), 3 W (col -). Rotation 0: col + = lot +x, row + = lot +z.
@@ -28,6 +30,7 @@ namespace Ts3Agent
         public int W, D;
         public List<int[]> Edges = new List<int[]>();  // unit edges {x0, z0, x1, z1}, x0 <= x1, z0 <= z1
         public List<int[]> Runs = new List<int[]>();   // the same edges joined into straight drags
+        public List<int[]> Doors = new List<int[]>();  // unit edges (also in Edges) that get a door, map order
         public List<LayoutItem> Items = new List<LayoutItem>();
         public int SimX = -1, SimZ = -1;
 
@@ -69,6 +72,7 @@ namespace Ts3Agent
             s.Append("size ").Append(W).Append('x').Append(D).Append(", runs");
             foreach (int[] r in Runs) s.Append(" (").Append(r[0]).Append(',').Append(r[1]).Append(")-(").Append(r[2]).Append(',').Append(r[3]).Append(')');
             foreach (LayoutItem i in Items) s.Append(", ").Append(i.Ch).Append(" tile ").Append(i.X).Append(',').Append(i.Z).Append(" faces ").Append("NESW"[i.Dir]);
+            foreach (int[] d in Doors) s.Append(", door (").Append(d[0]).Append(',').Append(d[1]).Append(")-(").Append(d[2]).Append(',').Append(d[3]).Append(')');
             if (SimX >= 0) s.Append(", X tile ").Append(SimX).Append(',').Append(SimZ);
             return s.ToString();
         }
@@ -76,7 +80,7 @@ namespace Ts3Agent
 
     public static class LayoutMap
     {
-        static bool IsWall(char c) { return c == 'w' || c == 'W'; }
+        static bool IsWall(char c) { return c == 'w' || c == 'W' || c == 'D'; }
         static bool IsEmpty(char c) { return c == 'e' || c == 'E'; }
 
         static List<string> Rows(IEnumerable<string> lines)
@@ -130,9 +134,15 @@ namespace Ts3Agent
                     char ch = m[r][c];
                     if (IsWall(ch))
                     {
-                        if (!wallCol[c] && !wallRow[r]) throw new ArgumentException("wall tile at row " + r + " column " + c + " has no run of 2: draw at least 2 tiles or leave it out");
-                        if (wallCol[c] && !wallRow[r]) AddEdge(p, gx[c], gz[r], gx[c], gz[r] + 1);
-                        else if (wallRow[r] && !wallCol[c]) AddEdge(p, gx[c], gz[r], gx[c] + 1, gz[r]);
+                        if (!wallCol[c] && !wallRow[r]) throw new ArgumentException((ch == 'D' ? "door" : "wall") + " tile at row " + r + " column " + c + " has no run of 2: draw at least 2 tiles or leave it out");
+                        int[] e = null;
+                        if (wallCol[c] && !wallRow[r]) e = AddEdge(p, gx[c], gz[r], gx[c], gz[r] + 1);
+                        else if (wallRow[r] && !wallCol[c]) e = AddEdge(p, gx[c], gz[r], gx[c] + 1, gz[r]);
+                        if (ch == 'D')
+                        {
+                            if (e == null) throw new ArgumentException("door at row " + r + " column " + c + " is on a wall corner: put it on one wall edge");
+                            p.Doors.Add(e);
+                        }
                         continue;
                     }
                     if (IsEmpty(ch)) continue;
@@ -157,9 +167,11 @@ namespace Ts3Agent
             return p;
         }
 
-        static void AddEdge(LayoutPlan p, int x0, int z0, int x1, int z1)
+        static int[] AddEdge(LayoutPlan p, int x0, int z0, int x1, int z1)
         {
-            if (!p.HasEdge(x0, z0, x1, z1)) p.Edges.Add(new int[] { x0, z0, x1, z1 });
+            int[] e = new int[] { x0, z0, x1, z1 };
+            if (!p.HasEdge(x0, z0, x1, z1)) p.Edges.Add(e);
+            return e;
         }
 
         static void JoinRuns(LayoutPlan p)

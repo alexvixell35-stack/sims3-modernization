@@ -1,0 +1,78 @@
+# 714: Lag in a large-fire emergency: window-fire spread re-plans unreachable windows (`windowreachmemo`)
+
+2026-12-09. Same player log as docs/713 (Bridgeport apartment fire, Apex Radiance build). Decompiled EA code (ilspycmd).
+Built from code, offline self-check; **not yet run in game**.
+
+## 1. Measured (player `ts3native.log`, our `routefail` lines)
+
+- 2,794 failing **sync** route plans, all with goals at this building's own window spots (x 272-303, z 846-866),
+  in 6 bursts about a minute apart (272, 322, 440, 440, 660, 660 plans). The planner time summed from those lines is 322, 394, 508, 584,
+  801 and 976 ms per burst, 3,585 ms in all. The cost of writing our own route-fail log lines comes on top.
+- Each window gives two plans: one at the window's height (y 32.7 / 46.7), then one at terrain height (y 15.7). Both
+  fail `FailedBecauseNoDestinationSpecified`, with no planner nodes: no valid outdoor spot exists around those windows.
+- The router is always whoever is **selected**, not a Sim near the fire: the firefighter (ExtinguishWindow 1,034,
+  idle 550, ConvinceToRun 110), his wife at home on another lot (GoHome 440, a social 330, a reaction 110), an elder
+  (Mourn 110, idle 113). The goals go round the building's facade in object order, not in distance order.
+- None of our hooks drives them. These are plain EA sync `Route.Plan` calls from an alarm. Checked against every
+  existing switch on upstream/main and the open branches:
+  - `failrepeat` (routebackoff family) only remembers `NoPathToDestination`, for 500 ms;
+  - `autonomyfailcooldown(hh)` only scores autonomous picks, and these plans are not interactions;
+  - `fireclip(hh)` and `reachuse` act on `Fire.PlanRouteToExtinguish` (floor tiles) and on a false `RemoveFire`, adding
+    plans rather than removing them;
+  - `reachassist` repairs failed plans, it does not remember them;
+  - `safespotdedupe` covers `FindGoodLocation`, not route plans.
+
+## 2. Cause [verified, decompiled]
+
+`Windows.SpreadWindowFire` runs on a repeating alarm every 5 sim-minutes (`kSpreadFrequency`) on every burning,
+spreadable window. It walks all the lot's windows and asks `TestCanBeSetOnFire` of each until one passes.
+`TestCanBeSetOnFire` ends with `PlanRouteToExtinguish(Sim.ActiveActor)`: a sync radial-range plan, then a second one
+at terrain height. EA's intent is to spread only to windows a firefighter can reach. Nothing remembers a "no", so
+every alarm of every burning window re-plans every unreachable window. Large-fire setup (`FireFightingJob`,
+WindowFires) asks the same test. `ExtinguishBase.RemoveFire` (the firefighter's own ExtinguishWindow) also plans every
+burning window, and on a failure only starts EA's 15-minute self-extinguish alarm. The window still counts as
+extinguishable, so the next pass plans it again.
+
+## 3. Fix (`WindowReachMemo.cs`, `ReachMemoCore.cs` (shared, docs/721), default off)
+
+`Windows.PlanRouteToExtinguish` remembers an answer whose final plan found **no destination** (geometry, not the
+router's path). The key is the window, the router and EA's cone side (whether the router is in the window's front
+room). An answer is kept for `kWindowReachMemoMinutes` (30) sim-minutes while the window stays in place. A clock that
+goes back makes the entry stale. A fresh entry returns a route that failed the same way, without planning. Callers
+take EA's own failure branch: the spread picks the same next window, and `RemoveFire` starts EA's self-extinguish
+alarm. No teleport, no route change, no state of a Sim touched.
+
+- `windowreachmemo`: the spread and setup probe (`TestCanBeSetOnFire`, no Sim acts on it) and NPC firefighters.
+- `windowreachmemohh`: the household firefighter's own extinguish runs.
+- `windowreachmemohh` needs `windowreachmemo` (alone it does nothing).
+- Installed from `ApplyTuned` when `windowreachmemo` is on at load. Swaps `Windows.PlanRouteToExtinguish` and
+  `Windows.TestCanBeSetOnFire`. The second swap only marks the probe.
+- Counters: [8220] probe plans skipped, [8221] NPC plans skipped, [8222] household plans skipped, [8223] would skip
+  (switch off), [8224] answers remembered, [8225] errors, [8226] calls planned by EA (two sync plans each), [8227] ms in those calls. [8228] spread tests with no active Sim answered false: `TestCanBeSetOnFire` plans as `Sim.ActiveActor` and never checks it, so with no active Sim (load, household switch, edit town) EA's `PlanRouteToExtinguish(null)` throws; the swapped test answers EA's own "cannot reach" (`false`) then, with `windowreachmemo` on [verified, decompiled; built from code, not yet run in game]. 8229 is spare. Live check: `WindowReachMemoCheck light | state | clear`. Each skip saves two sync plans.
+- Expected effect on the logged case: after the first burst, each later burst drops from 110 plans (one spread pass)
+  to none for 30 sim-minutes. Most of the 3.6 s of sync planning goes [inferred from the log, not measured].
+- Self-check: `node tools/selftest/reachmemo/run.ts` (the shared reach memo, docs/721).
+
+## 4. Siblings
+
+- `Fire.PlanRouteToExtinguish` (floor tiles): `fireclip` already keeps a 10 sim-minute per-Sim, per-tile cool-down
+  after it gives up; EA's own re-plan per pass stays (a lead).
+- `EmergencyFireObject` spread (`kSpreadFrequency` 5) places fire objects without a route test: no plan storm.
+- `FireSource.ReactToFire.PlanToNearestFire` (watchers) is repaired by `fireclip`'s react hook. These logs show only
+  4 such failures.
+- Burglar and gawk situations: no per-tick route test over many targets was found on these paths.
+
+## 5. Proof status
+
+Case check for a non-emergency repro [verified, decompiled]: an ordinary fire lights a window with
+`Windows.StartOnFire(OnFire, spreadable: false)` (`Fire.cs`, a burning tile next to the window). Spreading needs a
+spreadable window: `SpreadWindowFire` returns unless `FireManager.HasMajorWindowFires()` (some registered window with
+`bSpreadable`), and the only `spreadable: true` callers are `FireFightingJob`'s WindowFires setup and the spread
+itself. So `start_room_fire` cannot reach the case, and no repro was run. A forced repro would have to call
+`StartOnFire(OnFire, true)` on an upper window by reflection, which is the emergency's own step. That is left for
+a reviewer to accept as a repro.
+
+Built and self-checked (selftest 29 checks, build-fixes, swap-stack-audit, fix-repro-check, proven-fixes,
+tuned-gate, ea-ini, pr-preflight). Not run in game: no agent step starts a firefighter emergency with spreading window
+fires, so a forced repro cannot show the off case. Natural test: a firefighter large fire on a tall Bridgeport
+apartment building. With the switch on, 8220 rises and the `routefail` window-goal bursts stop after the first one.

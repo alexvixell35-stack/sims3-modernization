@@ -97,7 +97,7 @@ namespace Ts3Fixes
                 Sim partner = sim.SynchronizationTarget;
                 bool receiver = sim.SynchronizationRole == Sim.SyncRole.Receiver && sim.InteractionQueue != null
                     && sim.InteractionQueue.RunningInteraction is SocialInteraction;
-                bool blockerIsPartner = partner != null && res.mBlockerObjectId != 0 && res.mBlockerObjectId == partner.ObjectId.Value;
+                bool blockerIsPartner = partner != null && object.ReferenceEquals(BlockerOwner(res.mBlockerObjectId), partner);  // key or complement (docs/660)
                 if (!SrlShouldLog(true, (kind & 1) == 1, failed, receiver, blockerIsPartner)) return;
                 PatchCounters()[3972]++;
                 SrlState st = SrlOf(sim, true);

@@ -32,6 +32,7 @@ namespace Ts3Fixes
         {
             public RoutePlanResult PlanHook()
             {
+                LpBeforePlan(this); // levelpin: a route-pinned level that is not the floor under the Sim is refreshed first (LevelPin.cs, docs/699)
                 DoorMirror.SyncRoute(this, Vector3.Invalid); // doormirror: push the start/goal lots' doors to ts3native (DoorMirror.cs)
                 uint rflT0 = SrcNowUs(); // routefaillog (RouteFailLog.cs)
                 RouteSrcCall src = RouteSrcBegin(this, 0, Vector3.Invalid); // routesrc: source of this plan (RouteSources.cs, docs/151)
@@ -51,7 +52,10 @@ namespace Ts3Fixes
                 if (ShortcutOn("boattrip")) { try { r = BtAfter(0, Vector3.Invalid, r, rflT0); } finally { KdRescopeEnd(); } }  // boattrip (BoatTrip.cs) + retryscope (RetryScope.cs)
                 IaNote(0, Vector3.Invalid, r, rflT0);  // after BtAfter: iafailmemo sees the final result (boattrip may turn a failed boat plan into a working one)  // note: start and ms are read after BtAfter
                 r = LfsAfterPlan(0, Vector3.Invalid, r);  // ladderfootshoo (LadderFoot.cs, docs/183 §9), off by default
-                return BuAfterPlan(this, 0, r);  // blockeduse's way out (BlockedUse.cs, docs/686 §10), off by default
+                r = BuAfterPlan(this, 0, r);  // blockeduse's way out (BlockedUse.cs, docs/686 §10), off by default
+                if (sRmdProbe.Count != 0) RmdNote(Follower != null ? Follower.Target as Sims3.Gameplay.Actors.Sim : null, r);  // reachmemodish's probe result (ReachMemoDish.cs)
+                if (sRmpProbe.Count != 0) RmpNote(Follower != null ? Follower.Target as Sims3.Gameplay.Actors.Sim : null, GetApproximateOriginalDestination(), r);  // reachmemopuddle's plan goals (ReachMemoPuddle.cs)
+                return r;
             }
 
             // marked: this plan carries unseenfbplan's cut mark (an argument, not a static: UfPre's holds sleep before they plan)
@@ -798,11 +802,12 @@ namespace Ts3Fixes
                 try
                 {
                     PatchCounters()[4079]++;
-                    if (sUrxLogged >= 10) return;
-                    sUrxLogged++;
                     IScriptProxy f = Follower;
                     Sims3.Gameplay.Actors.Sim sim = f != null ? f.Target as Sims3.Gameplay.Actors.Sim : null;
                     if (sim == null) return;
+                    if ((m & 2) != 0) SwdUrxFailed(sim.ObjectId.Value, r);  // StandWaitDead.cs: a plan without people failed too
+                    if (sUrxLogged >= 10) return;
+                    sUrxLogged++;
                     Vector3 start = kind >= 2 ? from : sim.Position, goal = GetApproximateOriginalDestination();
                     DiagLine("unseenrelax: relaxed plan failed " + r.mType + " blocker " + r.mBlockerType + ", path " + r.mDistanceTotal.ToString("0.0", System.Globalization.CultureInfo.InvariantCulture) + " m, "
                         + sim.FullName + ", " + kRflKind[kind & 3] + ", cleared " + (((m & 1) != 0 ? "replan " : "") + ((m & 2) != 0 ? "people " : "") + ((m & 4) != 0 ? "dynamic" : "")).TrimEnd() + ", start " + V(start) + ", goal " + V(goal));
