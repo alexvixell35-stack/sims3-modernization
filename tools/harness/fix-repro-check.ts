@@ -25,6 +25,19 @@ const MONO ='Mono offload, parked: no Mono game runs allowed now (memory mono-pa
 const DEADSIM = 'opt-in, Dalexlol leak stress (#40, al342-al358)';
 // Switches with no repro on purpose. Dead ends: "dead end: <evidence>"; diagnostics; parked work.
 export const EXEMPT: Record<string, string> = {
+  fglcensus: DIAG + ' (docs/931: FindGoodLocationNearby / PlaceAtGoodLocation caller census, read in a storm)',
+  fglnmemo: 'docs/931: perf, a repeated FindGoodLocationNearby from the same start tile is answered from a verified spot or a 10 sim-minute failure memo; judged by a storm off/on with fglcensus, no forced repro',
+  fglnmemohh: 'household gate of fglnmemo (docs/931), same storm off/on; rule FglFamilyCore.Answer in tools/selftest/fglfamily',
+  fglnadjroom: 'docs/931: EA bug, the adjoining-rooms stage of FindGoodLocationNearby uses the placed object room (-1 for a new jig); judged by the storm off/on counters (runs / found), rule FglFamilyCore.AdjFix in tools/selftest/fglfamily',
+  fglnsaneany: 'docs/931: relaxed-but-sane fallback, a routable lot spot before EA\'s constraint-free anywhere stage of FindGoodLocationNearby; judged by a storm off/on with fglcensus (runs / found), no forced repro',
+  fglnsaneanyhh: 'household gate of fglnsaneany (docs/931), same storm off/on',
+  carpoolskipmemo: 'exact memo (SearchStallMemos.cs, log leads 1209b #10): EA\'s answer, 1-in-8 check vs EA; judged by an IP carpool-morning A/B (stall ms of CheckIfSimShouldSkipCarpool, differences 8403 = 0), no forced repro',
+  markerlotmemo: 'exact memo (SearchStallMemos.cs, log leads 1209b #8): EA\'s answer, 1-in-8 check vs EA; judged by an IP A/B over Jetpack / real-estate lot loops (stall ms of Query_CountObjectsOnLot under DoesLotHaveUnchartedIslandMarker, differences 8407 = 0), no forced repro',
+  fglsocialmid: 'docs/931: outdoor two-person social jig searched from the Sims\' midpoint (step 1 rescue, before the mailbox); judged by a storm off/on with fglcensus (step runs / midpoint kept), no forced repro',
+  fglsocialmidhh: 'household gate of fglsocialmid (docs/931), same storm off/on',
+  fglropfloor: 'docs/931: outdoor-only PlaceObjectOnLot (Play Catch jig) starts on floor 0; judged by the POOL census rows and start-level counters off/on, no forced repro',
+  fglropfloorhh: 'household gate of fglropfloor (docs/931), same storm off/on',
+  fglnadjroomhh: 'household gate of fglnadjroom (docs/931), same storm off/on',
   rhimportcache: 'load-time cache during the world-file character import (docs/130): measured by new-game load A/B on Sims University, not a forced live-mode repro',
   rhimportcacheverify: DIAG,
   lanewaitspot: 'docs/686 §49: stair_trial A/B s716 (docs/871 cases, agent step on post/stairstack-1128, not on main yet); a forced repro needs that step',

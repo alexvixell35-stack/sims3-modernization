@@ -194,3 +194,7 @@ reachmemofirehh
 #   reachmemopuddle reachmemopuddlehh
 # docs/711 (2026-12-10, post/houseboat-1210), default off, built from code, not yet run in game: an NPC houseboat driver's wait for safe to route is bounded (the loop's own exit); houseboatwaitlog names the boat state:
 #   houseboatwait houseboatwaitlog
+# docs/931 FindGoodLocation family (post/fgl-1204), default off: fglcensus is measurement only; fglnmemo / fglnadjroom and their household gates wait for a storm off/on verdict:
+#   fglcensus fglnmemo fglnmemohh fglnadjroom fglnadjroomhh fglnsaneany fglnsaneanyhh fglsocialmid fglsocialmidhh fglropfloor fglropfloorhh
+# search stalls (post/searchstalls-1209, log leads 1209b #8 / #10), default off: exact memos built from code, not yet run in game; need an IP A/B (Windows PC rewind or full loads):
+#   carpoolskipmemo markerlotmemo

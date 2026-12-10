@@ -25,7 +25,9 @@ namespace Ts3Fixes
     // A Sim that kept the same instance within 1 m for more than kNpcStallEndHours gets one EA cancel of that instance
     // (InteractionQueue.CancelInteraction(head, false): CanceledByScript on the actor, the interaction's own exit runs, so
     // postures, animations, linked partners (FinishLinkedInteraction) and commodity updates clean up as for a player cancel).
-    // Never twice on one instance: a cancel that did not take is counted and left to the watchdog's sim-day reset.
+    // Never twice on one instance: a cancel that did not take is counted and left to the watchdog's sim-day reset. "Did not
+    // take" means the same head still runs kTriedGraceHours (1 sim-h) after the cancel (NpcStallEndCore); a cancel that
+    // took later than the next pass is logged "cancel took after N sim-min" (counter 8785).
     // Left alone: the allowed kinds of NpcStallEndCore.Kind (sleep, work or school, performing, service roles, fishing,
     // reading, watching), Sims routing, in a rabbit hole posture, parented (vehicle, boat, helm, carried), with a role, babies
     // and toddlers, and Sims whose task is inside an outfit wait (outfitwaitend's).
@@ -35,8 +37,8 @@ namespace Ts3Fixes
     // Each stall is counted once. Log "npcstallend: <name> <definition> stuck H sim-h, ended", capped.
     public static partial class Fixes
     {
-        const int kNse = 4100;
-        sealed class NseTrack { public WeakReference Head; public Vector3 Pos; public long Since; public int Verdict = -1; public bool Tried; }
+        const int kNse = 4100, kNseTookLate = 8785;
+        sealed class NseTrack { public WeakReference Head; public Vector3 Pos; public long Since; public int Verdict = -1; public bool Tried; public long TriedAt; }
         static readonly Dictionary<ulong, NseTrack> sNse = new Dictionary<ulong, NseTrack>();
         static readonly Dictionary<ulong, int> sNseOutfitWait = new Dictionary<ulong, int>();  // Sim object id -> outfit waits in progress (OutfitWait.cs)
         static AlarmHandle sNseAlarm = AlarmHandle.kInvalidHandle;
@@ -98,6 +100,12 @@ namespace Ts3Fixes
             bool same = known && t.Head != null && object.ReferenceEquals(t.Head.Target, head);
             if (!known || NpcStallEndCore.Progress(same, (s.Position - t.Pos).Length()) || t.Since > now)
             {
+                // our cancel of the old head took (the head changed or the Sim moved on): say how long it needed
+                if (known && t.Tried && now >= t.TriedAt)
+                {
+                    c[kNseTookLate]++;
+                    NseLog(s.FullName + " cancel took after " + SimClock.ConvertFromTicks(now - t.TriedAt, TimeUnit.Minutes).ToString("0") + " sim-min (seen at a 10 sim-min pass)");
+                }
                 sNse[id] = new NseTrack { Head = new WeakReference(head), Pos = s.Position, Since = now };
                 return;
             }
@@ -112,11 +120,13 @@ namespace Ts3Fixes
                 busy = s.IsRouting || s.SimInRabbitHolePosture || s.Parent != null || d.AssignedRole != null || d.ToddlerOrBelow;
             }
             bool outfit = sNseOutfitWait.ContainsKey(id);
-            int v = NpcStallEndCore.Decide(exempt, hours, limit, exempt ? null : NpcStallEndCore.Kind(def), busy, outfit, t.Tried);
+            double sinceCancel = t.Tried ? SimClock.ConvertFromTicks(now - t.TriedAt, TimeUnit.Hours) : 0;
+            int v = NpcStallEndCore.Decide(exempt, hours, limit, exempt ? null : NpcStallEndCore.Kind(def), busy, outfit, t.Tried, sinceCancel);
             if (v == NpcStallEndCore.kWait) return;
             if (v == NpcStallEndCore.kEnd)
             {
                 t.Tried = true;
+                t.TriedAt = now;
                 t.Verdict = v;
                 s.InteractionQueue.CancelInteraction(head, false);  // EA's cancel: CanceledByScript, the interaction's own exit
                 c[kNse]++;
@@ -132,7 +142,8 @@ namespace Ts3Fixes
                 case NpcStallEndCore.kSkipOutfit: c[kNse + 5]++; break;
                 case NpcStallEndCore.kTried:
                     c[kNse + 4]++;
-                    NseLog(s.FullName + " " + def + " stuck " + hours.ToString("0.0") + " sim-h, cancel did not take (left to the watchdog)");
+                    NseLog(s.FullName + " " + def + " stuck " + hours.ToString("0.0") + " sim-h, cancel did not take in "
+                        + (sinceCancel * 60).ToString("0") + " sim-min (left to the watchdog)" + (head.Cancelled ? ", instance marked cancelled" : ", instance not marked cancelled"));
                     break;
             }
         }

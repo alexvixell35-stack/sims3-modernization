@@ -639,6 +639,8 @@ namespace Ts3Fixes
             ApplyReachMemoPuddle();    // docs/721 7 (ReachMemoPuddle.cs): reachmemopuddle / reachmemopuddlehh, off by default; installed only when reachmemopuddle is on at load; swaps Sim+AutonomousSplashInPuddle.Run and +Definition.Test
             ApplyReachMemo();          // docs/721 (ReachMemo.cs): reachmemofire / reachmemofirehh, off by default; installed only when one is on at load; swaps Fire.PlanRouteToExtinguish after reachuse
             ApplyWindowReachMemo();    // docs/714 (WindowReachMemo.cs): windowreachmemo / windowreachmemohh, off by default; installed only when one is on at load; swaps Windows.PlanRouteToExtinguish, Windows.TestCanBeSetOnFire
+            ApplyMarkerLotMemo();      // SearchStallMemos.cs: markerlotmemo, installed only when on at load
+            ApplyFglPool();   // docs/931 (FglFamily.cs): fglropfloor and the PlaceObjectOnLot census rows (swapped only when fglropfloor or fglcensus is on at load)
             ApplyWildLotSkip();        // docs/656 §8.3 (WildLotSkip.cs; FindGoodLot rides wildhorselot's BEp4WhHook), off by default
             // Last, so its hooks are the outermost of every stacked swap: a hook patched later that answers without calling its
             // original (initstacktrace's OnAddedToQueue) would cut the probe off (docs/684 �7; tools/probe-swap-order.ts checks)
@@ -1892,7 +1894,7 @@ namespace Ts3Fixes
         //   household, would skip (off), answers remembered, errors, EA calls, EA ms, stale entries dropped (all sites).
         // [8240-8247] reachmemodish(hh) (ReachMemoDish.cs, docs/721 �6): sink / dishwasher route probes skipped NPC / household,
         //   would skip (off), answers remembered, errors, EA probes, EA ms, failed probes not kept.
-        const int kCounterSlots = 8784;  // 8700-8709, 8780-8783 cribwait (docs/703, post/cribreplan-1209); 8740-8759 standwaitdead, houseboatwait, reachmemopuddle (2026-12-10); was 7000: covers the maintainer block 6000-6999 (docs/registry.md, 2026-12-05), was 5320; 5220-5227 rhimportcache (#819, docs/692); 5310-5319 dnpsubjzero (#832, docs/695); 5124-5127, 5140-5141 owresethidden (#806, below 5260), 5128-5139 rhexitshare (#805); 5260: followveh 5250-5259 (post/followveh-1202); 4960 from #752 (nextplan 4940-4959); 5110: doorseat 4980-4999, sinkfree 5000-5019 and 5080-5089, seatclash 5020-5039, fridgeshare 5040-5059, mopclaim 5060-5079, familybath 5090-5099, cleandefer 5100-5109 (other branches)
+        const int kCounterSlots = 8786;  // 8784 fglnmemo failures dropped by a near-object move (FglFamily.cs), 8785 npcstallend cancels that took late (NpcStallEnd.cs), post/searchstalls-1209 (8700-8783 cribwait and other branches); 8400-8409 SearchStallMemos.cs (post/searchstalls-1209); 5980-6019 FglFamily.cs (docs/931);  // 5220-5227 rhimportcache (#819, docs/692); 5310-5319 dnpsubjzero (#832, docs/695); 5124-5127, 5140-5141 owresethidden (#806, below 5260), 5128-5139 rhexitshare (#805); 5260: followveh 5250-5259 (post/followveh-1202); 4960 from #752 (nextplan 4940-4959); 5110: doorseat 4980-4999, sinkfree 5000-5019 and 5080-5089, seatclash 5020-5039, fridgeshare 5040-5059, mopclaim 5060-5079, familybath 5090-5099, cleandefer 5100-5109 (other branches)
         // [5090-5099] familybath (FamilyBath.cs, docs/686 §44; reserved 2026-11-27): household members let in / would / joined Sim accepted /
         // modest / not family / door locked by the player / let in on screen / errors / lines / planner asks answered open.
         // [4590-4595] readwalk (ReadWalk.cs, docs/686 §22): walks to the sit slot instead of the 3-5 m walk / while the child gets in / would, off /
@@ -2430,6 +2432,19 @@ namespace Ts3Fixes
                 case "fglnonescan": return Instantiator.kFglnOneScan;  // RouteRelax.cs (docs/675): one scan for FindGoodLocationNearby's lot-wide stages, ON (2026-11-28 import)
                 case "fglnnearspot": return Instantiator.kFglnNearSpot;  // RouteRelax.cs (docs/675): nearest valid spot instead of any indoor spot first (NPC Sims), relaxed rule, off
                 case "followerlasttry": return Instantiator.kFollowerLastTry;  // RouteRelax.cs (docs/675): full ring on an NPC follower's last meet-up try, relaxed rule, ON (2026-11-28 import)
+                case "carpoolskipmemo": return Instantiator.kCarpoolSkipMemo;  // SearchStallMemos.cs (log leads 1209b #10): carpool skip check once per Run, kept per lot pair, exact, off
+                case "markerlotmemo": return Instantiator.kMarkerLotMemo;  // SearchStallMemos.cs (log leads 1209b #8): uncharted-marker lot answers kept while the marker set is the same, exact, off (install at load)
+                case "fglcensus": return Instantiator.kFglCensus;  // FglFamily.cs (docs/931): FindGoodLocationNearby / PlaceAtGoodLocation callers, measurement only, off
+                case "fglnmemo": return Instantiator.kFglnMemo;  // FglFamily.cs (docs/931): FindGoodLocationNearby spot cache + failure memo per object, lot, start tile (NPC tasks), off
+                case "fglnmemohh": return Instantiator.kFglnMemoHh;  // FglFamily.cs: fglnmemo for household, selected and unknown Sims too, off
+                case "fglnadjroom": return Instantiator.kFglnAdjRoom;  // FglFamily.cs (docs/931): EA bug, the adjoining-rooms stage searches from the start room, not the object room (NPC tasks), off
+                case "fglnsaneany": return Instantiator.kFglnSaneAny;  // FglFamily.cs (docs/931): before EA's constraint-free "anywhere" stage, one lot search with Routable kept (PreferEmptyTiles / StayInRoom dropped), NPC tasks, off
+                case "fglnsaneanyhh": return Instantiator.kFglnSaneAnyHh;  // FglFamily.cs: fglnsaneany for household, selected and unknown Sims too, off
+                case "fglsocialmid": return Instantiator.kFglSocialMid;  // FglFamily.cs (docs/931): outdoor two-person social jig from the Sims' midpoint before the mailbox / after step 1 fails, NPC pairs, off
+                case "fglsocialmidhh": return Instantiator.kFglSocialMidHh;  // FglFamily.cs: fglsocialmid for household, selected and unknown Sims too, off
+                case "fglropfloor": return Instantiator.kFglRopFloor;  // FglFamily.cs (docs/931): outdoor-only PlaceObjectOnLot with no ValidFloors starts on floor 0, NPC tasks off the active lot, off
+                case "fglropfloorhh": return Instantiator.kFglRopFloorHh;  // FglFamily.cs: fglropfloor for household Sims and the active lot too, off
+                case "fglnadjroomhh": return Instantiator.kFglnAdjRoomHh;  // FglFamily.cs: fglnadjroom for household, selected and unknown Sims too, off
                 case "fglinboundhh": return Instantiator.kFglInBoundHousehold;  // FglInBound.cs (docs/682): fglinbound for household and selected Sims too, off
                 case "fireleftover": return Instantiator.kFireLeftover;
                 case "aptgasleak": return Instantiator.kAptGasLeak;

@@ -65,6 +65,12 @@ static class NpcStallEndTest
         Check(D(false, 20, catchDef, false, true, false) == NpcStallEndCore.kSkipOutfit, "outfit wait: left to outfitwaitend");
         // never two cancels of one instance
         Check(D(false, 20, catchDef, false, false, true) == NpcStallEndCore.kTried, "second time: cancel did not take, no retry");
+        // "did not take" only after the grace: EA's cancel leaves the head running until its loop reads the exit reason
+        Check(NpcStallEndCore.Decide(false, 3.3, 3, null, false, false, true, 10.0 / 60) == Wait, "next pass after the cancel (10 sim-min): not reported yet");
+        Check(NpcStallEndCore.Decide(false, 4.0, 3, null, false, false, true, 0.99) == Wait, "just under the grace: wait");
+        Check(NpcStallEndCore.Decide(false, 4.1, 3, null, false, false, true, NpcStallEndCore.kTriedGraceHours) == NpcStallEndCore.kTried, "grace over, same head: did not take");
+        Check(NpcStallEndCore.Decide(false, 4.1, 3, "sleep", true, true, true, 0.1) == Wait, "inside the grace nothing else is decided (never a second cancel)");
+        Check(NpcStallEndCore.Decide(true, 4.1, 3, null, false, false, true, 0.1) == NpcStallEndCore.kExempt, "exempt still wins");
         // tuning bounds
         Check(NpcStallEndCore.Limit(0) == 3 && NpcStallEndCore.Limit(-1) == 3 && NpcStallEndCore.Limit(double.NaN) == 3 && NpcStallEndCore.Limit(5000) == 3, "bad tuning: 3 h");
         Check(NpcStallEndCore.Limit(0.2) == 1 && NpcStallEndCore.Limit(6) == 6, "tuning floor 1 h, else as set");

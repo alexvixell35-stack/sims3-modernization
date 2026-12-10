@@ -92,6 +92,14 @@ namespace Ts3Fixes
             public bool Check(float x, float y, float z, float absAngle) { return Math.Abs(x - X) < 0.05f && Math.Abs(z - Z) < 0.05f; }
         }
 
+        // the Sim whose task runs the search, for the fglnonescan line (logged lines only)
+        static string FglnWho()
+        {
+            Sim s = RrTaskSim();
+            if (s == null || s.SimDescription == null) return "task of no Sim";
+            return s.FullName + (IsPlayerSim(s) ? " (household)" : " (npc)");
+        }
+
         static string FglnClassName(int rank) { return rank == 0 ? "indoor" : rank == 1 ? "outdoor" : rank == 2 ? "lot" : "none"; }
 
         // The lot-wide stages as one scan. Returns 1 found (position / forward set), 0 nothing (EA's answer: false), -1 run EA's stages.
@@ -141,7 +149,7 @@ namespace Ts3Fixes
             sFglnUs += us;
             if (us >= 20000 || pick.Stopped || res < 0)
                 HcLine("fglnonescan: " + (us / 1000) + " ms, " + obj.GetType().Name + ", stages " + stages + " (1 indoors, 2 outdoors, 4 lot) in one scan, "
-                    + pick.Calls + " spots passed, " + how);
+                    + pick.Calls + " spots passed, " + how + ", caller " + FgcCaller() + ", " + FglnWho());
             return res;
         }
 

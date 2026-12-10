@@ -406,6 +406,19 @@ namespace Ts3Fixes
         [Tunable] public static bool kDoorGen = true;    // doorgen (docs/585, by Dalexlol, PR #430): bump ts3native's door generation for DoorMemoX=3; memo answers only unseen / seen-NPC jobs (docs/585 §5)
         [Tunable] public static bool kFglInBound = false;  // fglinbound (docs/682 §9): FindGoodLocationNearby's lot-wide indoors search is made by ts3fixes and announced to ts3native, whose [FglInside] skips the placement tests on tiles without a room (EA's answer); needs ts3native [FglInside] Enabled=1; NPC task Sims; off until the maintainer's run
         [Tunable] public static bool kFglnOneScan = true;   // fglnonescan (docs/675): FindGoodLocationNearby's indoors, outdoors and same-lot searches as one scan with EA's stage order (same spot, no second and third whole-lot scan); ON (2026-11-28 import)
+        [Tunable] public static bool kFglCensus = false;   // fglcensus (docs/931): FindGoodLocationNearby / PlaceAtGoodLocation caller census, measurement only
+        [Tunable] public static bool kFglnMemo = false;    // fglnmemo (docs/931): FindGoodLocationNearby spot cache and failure memo (NPC tasks)
+        [Tunable] public static bool kFglnMemoHh = false;  // fglnmemohh: household, selected and unknown Sims too
+        [Tunable] public static bool kFglnAdjRoom = false; // fglnadjroom (docs/931): EA bug, adjoining rooms of the start room, not of the placed object (NPC tasks)
+        [Tunable] public static bool kFglnSaneAny = false; // fglnsaneany (docs/931): a routable lot spot before EA's constraint-free anywhere stage (NPC tasks)
+        [Tunable] public static bool kFglnSaneAnyHh = false; // fglnsaneanyhh: household, selected and unknown Sims too
+        [Tunable] public static bool kCarpoolSkipMemo = false; // carpoolskipmemo (SearchStallMemos.cs): the carpool skip check once per Run and per lot pair, EA's answer (exact memo, all Sims)
+        [Tunable] public static bool kMarkerLotMemo = false; // markerlotmemo (SearchStallMemos.cs): DoesLotHaveUnchartedIslandMarker per lot while the marker set is the same, EA's answer (exact memo; install at load)
+        [Tunable] public static bool kFglSocialMid = false; // fglsocialmid (docs/931): outdoor two-person social jig from the Sims' midpoint, not the mailbox (NPC pairs)
+        [Tunable] public static bool kFglSocialMidHh = false; // fglsocialmidhh: household, selected and unknown Sims too
+        [Tunable] public static bool kFglRopFloor = false; // fglropfloor (docs/931): outdoor-only PlaceObjectOnLot with no floors given starts on floor 0 (NPC tasks, not the active lot)
+        [Tunable] public static bool kFglRopFloorHh = false; // fglropfloorhh: household Sims and the active household's lot too
+        [Tunable] public static bool kFglnAdjRoomHh = false; // fglnadjroomhh: household, selected and unknown Sims too
         [Tunable] public static bool kFglnNearSpot = false;  // fglnnearspot (docs/675, relaxed rule): the nearest valid spot of the lot wins unless an indoor one lies within kFglnNearSpotMargin metres further out (EA: any indoor spot first); NPC Sims only; includes the one scan
         [Tunable] public static float kFglnNearSpotMargin = 4f;  // fglnnearspot: metres an indoor spot may be further out than the nearest spot and still win
         [Tunable] public static bool kFollowerLastTry = true;   // followerlasttry (docs/675, relaxed rule): an NPC follower's last meet-up try plans to the full ring around the meeting point instead of the two side arcs
