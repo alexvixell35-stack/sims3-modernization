@@ -1,0 +1,77 @@
+{
+  "note": "tendclip, choreclip-trash and choreclip-puddle closet repros (docs/895 \u00a75, \u00a79): a 1x2 closet by build_layout, a fridge flush outside its door (0.4 m from the door's wall line, back to the door, re-added; s2842's placement), the target on the far tile placed from the wall line; setup gates: closer outdoors on the floor, target in the closet room, a plan into it fails. s2848/s2849 were hollow (the closer stood 1 m out: put_in_front measured from the door's Position, ~0.5 m out from the wall line). One repro per load. New game in Sunset Valley. Run with --no-smoke. NOT RUN YET.",
+  "jobs": [
+    {
+      "id": "tendclip-check",
+      "asi": "tested",
+      "save": "menu",
+      "noiseCheck": false,
+      "nativeRequire": "watchdogs<=0",
+      "logRequire": {
+        "stove-wall: layout passed": 1,
+        "tendclip: ": 1
+      },
+      "run": {
+        "profile": {
+          "seed": 12345,
+          "minutes": 10,
+          "loadWorld": "Sunset Valley.world",
+          "repro": "tendclip-check",
+          "noSamplers": true
+        }
+      },
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "timeoutMin": 25
+    },
+    {
+      "id": "choreclip-trash-check",
+      "asi": "tested",
+      "save": "menu",
+      "noiseCheck": false,
+      "nativeRequire": "watchdogs<=0",
+      "logRequire": {
+        "stove-wall: layout passed": 1,
+        "choreclip: ": 1
+      },
+      "run": {
+        "profile": {
+          "seed": 12345,
+          "minutes": 10,
+          "loadWorld": "Sunset Valley.world",
+          "repro": "choreclip-trash-check",
+          "noSamplers": true
+        }
+      },
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "timeoutMin": 25
+    },
+    {
+      "id": "choreclip-puddle-check",
+      "asi": "tested",
+      "save": "menu",
+      "noiseCheck": false,
+      "nativeRequire": "watchdogs<=0",
+      "logRequire": {
+        "stove-wall: layout passed": 1,
+        "choreclip: ": 1
+      },
+      "run": {
+        "profile": {
+          "seed": 12345,
+          "minutes": 10,
+          "loadWorld": "Sunset Valley.world",
+          "repro": "choreclip-puddle-check",
+          "noSamplers": true
+        }
+      },
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "timeoutMin": 25
+    }
+  ]
+}
