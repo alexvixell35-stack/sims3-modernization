@@ -166119,6 +166119,95 @@
     ]
   },
   {
+    "id": "readlane-check",
+    "bug": "A bedtime story's parent idles on a door's lane end while the child walks to the bed; the child's stand-and-wait replans fail DestinationPortalLocked with no blocker and both wait until the timeout (IP soak s2852: Martina Collins 3 x 21 sim-min, Rosemarie on the bedroom door's lane end; docs/686 §22.8)",
+    "fix": "ts3fixes ReadWalk.cs: readlane (+ readlanehh for household and selected parents), default off, docs/686 §22.8",
+    "save": "any world (pure check)",
+    "note": "UNVERIFIED (2026-12-10, built from code, offline controls only, not yet run in game). No forced repro: the parent's spot is EA's (book fetch, 3-5 m walk). Natural case: IP save, Collins household, soak with readlane, readlanehh, readwalklog, standwaitlog, routecauselog: ON arm must show 'readwalk: readlane stepped off:' and no 'for Bed_BeReadToSleep' standwait line ending 'end timeout'.",
+    "expect": "both arms: 'readwalk check (switch' and 'controls ok' text with the readlane controls true ('control: ... kept=True'); result line names 'readlane (parent on a lane end): cases'. errors 0.",
+    "steps": [
+      {
+        "cmd": "patches",
+        "args": {
+          "readlane": false,
+          "readlanehh": false
+        },
+        "note": "off first",
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ReadWalkCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "note": "off: rules and controls",
+        "waitS": 2
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ReadWalkCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "note": "off: counters",
+        "waitS": 2
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "readlane": true,
+          "readlanehh": true
+        },
+        "note": "on",
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ReadWalkCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "note": "on: rules and controls",
+        "waitS": 2
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ReadWalkCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "note": "on: counters",
+        "waitS": 2
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "readlane": false,
+          "readlanehh": false
+        },
+        "note": "back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "readlane": false,
+          "readlanehh": false
+        }
+      }
+    ]
+  },
+  {
     "id": "cas-skin-probe",
     "bug": "In CAS the body skin (neck, shoulders, back) sometimes shows lighter and greyer than the face, seen in swimwear and in the mirror; a hair change or leaving CAS clears it (docs/658 §3)",
     "fix": "diagnostic first: cas_skin_probe (read only) at each tab. Candidate fix castintreset (CasTintReset.cs, UNCONFIRMED, default off) and casdefaultskin (CasDefaultSkin.cs, default off, logs the picked ramp)",
