@@ -34,6 +34,15 @@ namespace Ts3Fixes
 
         [MethodImpl(MethodImplOptions.NoInlining)] static int LpRefreshCall(ulong id) { return LevelPinNative.Refresh(id); }
 
+        // One native refresh of a Sim's level pin (the code of LevelPinNative.Refresh), or -3 when the internal call is missing
+        // ([LevelPin] Enabled=0 or an older ts3native). Shared by levelpin, footprintescape (docs/660 sec. 7) and stalelevel.
+        static int LpRefresh(Sim sim)
+        {
+            if (sLpNoNative || sim == null) return -3;
+            try { return LpRefreshCall(sim.ObjectId.Value); }
+            catch (Exception) { sLpNoNative = true; return -3; }
+        }
+
         // RouteBackoff.cs PlanHook, before the plan; zero work while levelpin is off
         static void LpBeforePlan(ScriptCore.Route route)
         {
@@ -60,12 +69,7 @@ namespace Ts3Fixes
                 if (LevelPinCore.Cooling(sLpTried.TryGetValue(key, out last), now, last)) { c[8872]++; return; }
                 if (sLpTried.Count > 256) sLpTried.Clear();
                 sLpTried[key] = now;
-                int code = -3;
-                if (!sLpNoNative)
-                {
-                    try { code = LpRefreshCall(sim.ObjectId.Value); }
-                    catch (Exception) { sLpNoNative = true; }  // no internal call: [LevelPin] Enabled=0 or an older ts3native
-                }
+                int code = LpRefresh(sim);
                 ulong lot2; int level2, room2;
                 Sims3.SimIFace.Objects.GetLocation(sim.ObjectId, out lot2, out level2, out room2);
                 bool ok = level2 == live.mLevel;
