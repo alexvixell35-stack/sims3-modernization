@@ -414,6 +414,7 @@ One entry per doc or doc group, moved from `CLAUDE.md` (2026-10-31) so sessions 
 - `docs/203-affinity-and-spin-loops.md` (2026-10-29, static): thread affinity and spin loops (Mjolnir_IV check) vs S3SS.
 - `docs/217-golive-late-bucket.md` (2026-10-31, static + data): go-live "late" bucket composition and moving it to the worker; `mono-cost-report.ts --tag golive-g7`.
 - `docs/71-main-thread-profile.md` (PLAN gap 2): render/UI thread (`MainLoop 0xECA960`) wall time in BP and IP, `tools/harness/main-profile.ts`.
+- `docs/711-houseboat-helm-wait.md` (2026-12-10, IP soaks s2781-s2784 + decompiled `Houseboat.WaitForSafeToRoute`, built from code, default off, NOT RUN): `houseboatwait` / `houseboatwaitlog` / `houseboathelmend` (§7: an unseen NPC's still Helm+ReturnToPort ends, the boat returns on EA's autopilot): an NPC helm driver's wait for safe to route (no exit but ExitReason.Default; `FreezeHouseboatMovement` pushes it 15 sim-min per Sim near the gangway) ends after `kHouseboatWaitMinutes` (60) through the loop's own exit; log line names the boat state (`HouseboatWait.cs`, counters 8752-8755)
 - `docs/MEMORY-RESEARCH.md`: start-here page for contributors on Error 12 and memory: what we know, measured, tools, open items.
 - `docs/RELEASE.md`: release checklist, current version, build hashes.
 - `docs/REQUIREMENTS.md`: contributor hardware and software requirements for reproducing measurements.

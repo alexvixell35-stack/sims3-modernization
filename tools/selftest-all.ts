@@ -69,6 +69,7 @@ const LOCAL_ONLY: Record<string, { why: string; needs?: string }> = {
   'tools/selftest/doorshare/run.ts': CSC,
   'tools/selftest/houseboatgangwayrescue/run.ts': CSC,
   'tools/selftest/houseboatlegmemo/run.ts': CSC,
+  'tools/selftest/houseboathelmend/run.ts': CSC,
   'tools/selftest/householdtoo/run.ts': CSC,
   'tools/selftest/hhaudit/run.ts': CSC,
   'tools/selftest/instprobe/run.ts': CSC,
