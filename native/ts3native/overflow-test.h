@@ -56,6 +56,14 @@ static void OvTreeFree(OvTree& t) {
 }
 
 // lane A: PathFmt and every walker / path builder that used swprintf_s / wcscat_s on MAX_PATH buffers
+// The fallback walk on one folder (the diag line uses the same patterns; selftest only, so no unused-function warning in the asi).
+static void UdScanPackages(const wchar_t* dir, UdScan& s) {
+    static UdCfgDir d;
+    UdPackagesDir(d);
+    const wchar_t* names[kUdCfgSegs];
+    UdWalk(d, dir, 0, names, s);
+}
+
 static void TestOverflowPaths() {
     // 1. PathFmt: normal input = swprintf_s's text; exact fit; one char over = false and "" (never a cut path)
     wchar_t a[MAX_PATH], b[MAX_PATH], name[300];

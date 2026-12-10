@@ -565,14 +565,6 @@ static void UdPackagesDir(UdCfgDir& d) {
     }
 }
 
-// The fallback walk on one folder (selftest entry; the diag line uses the same patterns).
-static void UdScanPackages(const wchar_t* dir, UdScan& s) {
-    static UdCfgDir d;
-    UdPackagesDir(d);
-    const wchar_t* names[kUdCfgSegs];
-    UdWalk(d, dir, 0, names, s);
-}
-
 static u64 UdTreeBytes(const wchar_t* dir, int depth, int* files) {
     wchar_t pat[MAX_PATH], p[MAX_PATH];
     WIN32_FIND_DATAW f;
