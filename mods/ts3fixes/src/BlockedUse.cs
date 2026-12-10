@@ -545,6 +545,8 @@ namespace Ts3Fixes
                 finally { CcUnignore(r, q.Ignored); }
                 if (!walked) PatchCounters()[kCcStopped]++;
                 return walked ? kStYes : kStNo;
+            }
+
             // reachuse2 (ReachAssist.cs, docs/626): a failed point plan of a kitchen, food or carry task that reachuse left
             // alone goes through ReachAssist: the grace, the goal repair, the clip walk, the near spot, the faded snap; else the
             // game's answer. The walk runs here, one frame under RouteHook, as reachuse's.

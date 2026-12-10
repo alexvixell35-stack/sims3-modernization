@@ -966,21 +966,6 @@ namespace Ts3Agent
                 route.SetOption2((Route.RouteOption2)Enum.Parse(typeof(Route.RouteOption2), (string)o, true), true);
                 set.Add((string)o);
             }
-            if (a.Has("target"))
-            {
-                GameObject t = FindTarget(a, "target");
-                // a Lot as the destination object aborts the plan (FailedBecausePlannerAborted): plan to its centre point, as go_here does
-                if (t is Lot) route.PlanToPointRadius(((Lot)t).GetCenterPosition(), (float)a.Double("radius", 1.0));
-                else route.PlanToPointRadius(t, t.Position, (float)a.Double("radius", 1.0));
-            }
-            else if (a.Has("layout_tile"))  // [x, z]: a map game tile of the last build_layout, as go_here
-            {
-                List<object> t = a.List("layout_tile");
-                if (t == null || t.Count != 2) throw new McpException("layout_tile needs [x, z]");
-                route.PlanToPoint(LayoutTilePoint(Convert.ToInt32(t[0], System.Globalization.CultureInfo.InvariantCulture), Convert.ToInt32(t[1], System.Globalization.CultureInfo.InvariantCulture)));
-            }
-            else if (a.Has("to")) { Vector3 tp = RequireRarePoint(s, a.Str("to")); route.PlanToPoint(IsSealed(a) ? tp : WalkableClick(s, tp)); }  // "pond", "ocean", "far"; a lot centre can be a pond or a building (WalkableClick, ControlHandlers); "sealed" stays unreachable
-            else
             // ignore_locks: the plan as a lock-ignoring Sim sees the doors (Sim.SimFlags.IgnoreDoorLocks; CommonDoor.IsAllowedThrough
             // lets firefighters, police, burglars and the reaper through any lock), so a sealed-room gate holds for them too (s2842)
             bool ignoreLocks = a.Bool("ignore_locks", false), hadIgnore = s.FlagIsSet(Sim.SimFlags.IgnoreDoorLocks);
@@ -993,6 +978,12 @@ namespace Ts3Agent
                     // a Lot as the destination object aborts the plan (FailedBecausePlannerAborted): plan to its centre point, as go_here does
                     if (t is Lot) route.PlanToPointRadius(((Lot)t).GetCenterPosition(), (float)a.Double("radius", 1.0));
                     else route.PlanToPointRadius(t, t.Position, (float)a.Double("radius", 1.0));
+                }
+                else if (a.Has("layout_tile"))  // [x, z]: a map game tile of the last build_layout, as go_here
+                {
+                    List<object> t = a.List("layout_tile");
+                    if (t == null || t.Count != 2) throw new McpException("layout_tile needs [x, z]");
+                    route.PlanToPoint(LayoutTilePoint(Convert.ToInt32(t[0], System.Globalization.CultureInfo.InvariantCulture), Convert.ToInt32(t[1], System.Globalization.CultureInfo.InvariantCulture)));
                 }
                 else if (a.Has("to")) { Vector3 tp = RequireRarePoint(s, a.Str("to")); route.PlanToPoint(IsSealed(a) ? tp : WalkableClick(s, tp)); }  // "pond", "ocean", "far"; a lot centre can be a pond or a building (WalkableClick, ControlHandlers); "sealed" stays unreachable
                 else

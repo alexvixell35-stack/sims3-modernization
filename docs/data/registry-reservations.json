@@ -11820,6 +11820,36 @@
       "what": "routefailowner / routefailownerhh (RouteFailOwner.cs)",
       "at": "2026-12-10T20:00:00.000Z",
       "worktree": "/home/<user>/dev/s3m-routefailowner"
+    },
+    {
+      "id": "fixes-8720",
+      "kind": "fixes",
+      "from": 8720,
+      "to": 8739,
+      "by": "post/eacaches-1209",
+      "what": "agingscan / startdup / activeactornull, docs/746",
+      "at": "2026-12-09T20:00:00.000Z",
+      "worktree": "/home/<user>/dev/s3m-eacaches"
+    },
+    {
+      "id": "fixes-9020",
+      "kind": "fixes",
+      "from": 9020,
+      "to": 9029,
+      "by": "post/routebusyidle-1210",
+      "what": "idlebusydefer / carpoolbusydefer (RouteBusyIdle.cs, docs/657 §6)",
+      "at": "2026-12-10T20:00:00.000Z",
+      "worktree": "/home/<user>/dev/s3m-routebusyidle"
+    },
+    {
+      "id": "fixes-9080",
+      "kind": "fixes",
+      "from": 9080,
+      "to": 9089,
+      "by": "post/routebusyidle-1210",
+      "what": "carpoolactornull (RouteBusyIdle.cs, docs/657)",
+      "at": "2026-12-10T22:00:00.000Z",
+      "worktree": "/home/<user>/dev/s3m-routebusyidle"
     }
   ]
 }
