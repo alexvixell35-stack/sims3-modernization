@@ -583,6 +583,37 @@ namespace Ts3Fixes
                 catch (Exception __swx) { VlThrew("boattrip", __swx); }
             }
 
+            // boattripasync (docs/716, default off): BtStart's extra walking Plans (the on-foot retry, the unseen Sim's plan from
+            // another shore) through the own START PlanBackoffBody sends (docs/18): ts3native plans on its worker while this
+            // task sleeps, instead of a second sync plan on the sim thread right after the failed one. BtStart runs only for
+            // townies (BtTownie); AsyncEligible keeps it to the Sim's own yielding task, ts3native refuses NoYield / Active / M1
+            // as for any START, and a refused START steps aside and plans here as before. The route options BtStart set stay
+            // set until the plan is collected (its finally runs after this returns). The boat-start PlanFromPoint (BeginAsBoat)
+            // stays sync: an own kind-2 START is taken only for routableasync's checks. Counters: [8773] STARTs that started,
+            // [8774] refused (planned sync).
+            RoutePlanResult BtPlanOrig(Sim sim)
+            {
+                if (!ShortcutOn("boattripasync") || !AsyncEligible(sim, "asyncroute")) return PlanOrig();
+                int[] c = PatchCounters();
+                bool pre = false;
+                if (!(PreCb(0, ref pre) && GetOption(kAsyncStart)))
+                {
+                    c[8774]++;
+                    StepAside("Plan");
+                    return PlanOrig();
+                }
+                c[8773]++;
+                try
+                {
+                    AsyncWait();
+                    List<Door> doors = pre ? PrePlanCbCore.Snapshot(LockedDoors()) : null;
+                    RoutePlanResult r = PlanOrig();
+                    RestoreDoors(doors);
+                    return r;
+                }
+                finally { GetOption2(kAsyncCancel); }
+            }
+
             // the walking Plan of a Sim on a real lot
             RoutePlanResult BtStart(int kind, RoutePlanResult r, int ms, Sim sim, Vector3 goal)
             {
@@ -631,7 +662,7 @@ namespace Ts3Fixes
                     planned = true;
                     SetOption(Sims3.SimIFace.Route.RouteOption.EnableWaterPlanning, false);
                     SetOption2(Sims3.SimIFace.Route.RouteOption2.EnablePlanningAsBoat, false);
-                    try { KdRescope(); sl = PlanOrig(); }
+                    try { KdRescope(); sl = BtPlanOrig(sim); }
                     finally
                     {
                         SetOption(Sims3.SimIFace.Route.RouteOption.EnableWaterPlanning, water);
@@ -653,7 +684,7 @@ namespace Ts3Fixes
                         PlaceSim(sim, shore, sim.ForwardVector, "boattrip shore");
                         if (sUrPlaced.Count >= 256) sUrPlaced.Clear();
                         sUrPlaced[sim.ObjectId.Value] = true;  // checked when it is seen and plans again (docs/202 3.9.7)
-                        KdRescope(); RoutePlanResult ss = PlanOrig();
+                        KdRescope(); RoutePlanResult ss = BtPlanOrig(sim);
                         if (ss.mType == RoutePlanResultType.Succeeded) NotePlanResult(Follower, true, this);
                         BtLog("start: unseen Sim " + BtId(sim) + " placed from " + V(at) + " on the shore " + V(shore) + " (" + tried + ", on foot " + sl.mType + "), plan "
                             + ss.mType + " " + BtM(ss.mDistanceTotal) + " m, goal " + V(goal));

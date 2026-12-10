@@ -1,0 +1,193 @@
+{
+  "note": "replanasync-1210 (PREPARED, NOT RUN; Windows test PC only: rewind needs Apex + the RTX Remix bridge, docs/270). Rewind-paired A/B for docs/716: every copy starts from one IP snapshot with one seed; ABBA on/off of a ts3fixes runtime switch (ShortcutOn), with [RouteAsync] Kinds=3 in BOTH arms so the IC_Route_Replan detour is installed at load and only the switch differs. Read with arm-ms.ts --paired + hitch-ab.ts. Pass rules in docs/716 \u00a76.",
+  "rewind": "auto",
+  "agentPackage": "game-copy/replanasync-1210/ts3agent.package",
+  "jobs": [
+    {
+      "id": "ip-replanasyncnpc-ab",
+      "note": "[est 70 min] 8 copies, replanasyncnpc off/on ABBA (unseen NPCs' own Replan as route jobs)",
+      "asi": "game-copy/replanasync-1210/ts3native.asi",
+      "iniBase": "game-copy/replanasync-1210/ts3native.ini",
+      "fixesPackage": "game-copy/replanasync-1210/ts3fixes.package",
+      "pinReason": "PLACEHOLDER: repin to the post/replanasync-1210 build set (CI ts3native.asi of upstream main + this branch's ts3fixes.package and ts3agent.package); ini = repo defaults, Kinds set per job below",
+      "releaseDefaults": true,
+      "save": "Baseline-IP-Spring",
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "timeoutMin": 60,
+      "callSites": false,
+      "run": {
+        "profile": {
+          "minutes": 6,
+          "seed": 12345,
+          "noSamplers": true,
+          "fixesOn": "ufplansplit"
+        }
+      },
+      "logRequire": {
+        "^route async A10: Kinds=3 KindsMode=1 ForeignKinds=4 ForeignKindsMode=1, hooked mask 7, WatchdogKind2=1, own gate unseen routes only": 1,
+        "^OK   H2 IC window: 7 of 7 IC slots \\(Mode=1": 1,
+        "^OK   refcount guard: .*\\(Mode=1": 1,
+        "^\\[Rewind\\] Park on: ": 1
+      },
+      "logForbid": {
+        "^(SKIP|FAIL|PART) (route async A10|H2 IC window|refcount guard)": 0
+      },
+      "regexCases": {
+        "^route async A10: Kinds=3 KindsMode=1 ForeignKinds=4 ForeignKindsMode=1, hooked mask 7, WatchdogKind2=1, own gate unseen routes only": {
+          "match": [
+            "route async A10: Kinds=3 KindsMode=1 ForeignKinds=4 ForeignKindsMode=1, hooked mask 7, WatchdogKind2=1, own gate unseen routes only, Mode 1 needs H2Ic + RefcountGuard"
+          ],
+          "noMatch": [
+            "route async A10: Kinds=2 KindsMode=1 ForeignKinds=4 ForeignKindsMode=1, hooked mask 6, WatchdogKind2=1, own gate unseen routes only, Mode 1 needs H2Ic + RefcountGuard"
+          ]
+        },
+        "^OK   H2 IC window: 7 of 7 IC slots \\(Mode=1": {
+          "match": [
+            "OK   H2 IC window: 7 of 7 IC slots (Mode=1: on)"
+          ],
+          "noMatch": [
+            "PART H2 IC window: 5 of 7 IC slots (Mode=1: on)"
+          ]
+        },
+        "^OK   refcount guard: .*\\(Mode=1": {
+          "match": [
+            "OK   refcount guard: 0x82F098 / 0x82F45C -> RcRelThunk (Mode=1: on)"
+          ],
+          "noMatch": [
+            "OK   refcount guard: 0x82F098 / 0x82F45C -> RcRelThunk (Mode=0: off)"
+          ]
+        },
+        "^\\[Rewind\\] Park on: ": {
+          "match": [
+            "[Rewind] Park on: the route worker parks in its idle wait"
+          ],
+          "noMatch": [
+            "[Rewind] Offline on: 18 wininet imports"
+          ]
+        },
+        "^(SKIP|FAIL|PART) (route async A10|H2 IC window|refcount guard)": {
+          "match": [
+            "PART H2 IC window: 5 of 7 IC slots (Mode=1: on)"
+          ],
+          "noMatch": [
+            "OK   H2 IC window: 7 of 7 IC slots (Mode=1: on)"
+          ]
+        }
+      },
+      "ini": {
+        "RouteAsync.Kinds": 3,
+        "RouteAsync.KindsMode": 1,
+        "RouteAsync.H2Ic": 1,
+        "RouteAsync.H2IcMode": 1,
+        "RouteAsync.RefcountGuard": 1,
+        "RouteAsync.RefcountGuardMode": 1,
+        "RouteAsync.LogFallbackCaller": 4,
+        "Rewind.Park": 1,
+        "Rewind.Offline": 1,
+        "Rewind.PoolPark": 1
+      },
+      "fixesRequire": "replanasyncnpc_sent>=1,replanasyncnpc_keptoff>=1",
+      "nativeRequire": "@arReady>=7,@hxReady>=7,@rcReady>=1,arStartedReplan>=1,arCollectedReplan>=1,arPrereqRefused<1,hhTooLift<1,arMismatch<=0,arOrphan<=0",
+      "repeat": {
+        "n": 8,
+        "ab": "replanasyncnpc"
+      }
+    },
+    {
+      "id": "ip-boattripasync-ab",
+      "note": "[est 70 min] 8 copies, boattripasync off/on ABBA with boattrip on in both arms",
+      "asi": "game-copy/replanasync-1210/ts3native.asi",
+      "iniBase": "game-copy/replanasync-1210/ts3native.ini",
+      "fixesPackage": "game-copy/replanasync-1210/ts3fixes.package",
+      "pinReason": "PLACEHOLDER: repin to the post/replanasync-1210 build set (CI ts3native.asi of upstream main + this branch's ts3fixes.package and ts3agent.package); ini = repo defaults, Kinds set per job below",
+      "releaseDefaults": true,
+      "save": "Baseline-IP-Spring",
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "timeoutMin": 60,
+      "callSites": false,
+      "run": {
+        "profile": {
+          "minutes": 6,
+          "seed": 12345,
+          "noSamplers": true,
+          "fixesOn": "boattrip,ufplansplit"
+        }
+      },
+      "logRequire": {
+        "^route async A10: Kinds=3 KindsMode=1 ForeignKinds=4 ForeignKindsMode=1, hooked mask 7, WatchdogKind2=1, own gate unseen routes only": 1,
+        "^OK   H2 IC window: 7 of 7 IC slots \\(Mode=1": 1,
+        "^OK   refcount guard: .*\\(Mode=1": 1,
+        "^\\[Rewind\\] Park on: ": 1
+      },
+      "logForbid": {
+        "^(SKIP|FAIL|PART) (route async A10|H2 IC window|refcount guard)": 0
+      },
+      "regexCases": {
+        "^route async A10: Kinds=3 KindsMode=1 ForeignKinds=4 ForeignKindsMode=1, hooked mask 7, WatchdogKind2=1, own gate unseen routes only": {
+          "match": [
+            "route async A10: Kinds=3 KindsMode=1 ForeignKinds=4 ForeignKindsMode=1, hooked mask 7, WatchdogKind2=1, own gate unseen routes only, Mode 1 needs H2Ic + RefcountGuard"
+          ],
+          "noMatch": [
+            "route async A10: Kinds=2 KindsMode=1 ForeignKinds=4 ForeignKindsMode=1, hooked mask 6, WatchdogKind2=1, own gate unseen routes only, Mode 1 needs H2Ic + RefcountGuard"
+          ]
+        },
+        "^OK   H2 IC window: 7 of 7 IC slots \\(Mode=1": {
+          "match": [
+            "OK   H2 IC window: 7 of 7 IC slots (Mode=1: on)"
+          ],
+          "noMatch": [
+            "PART H2 IC window: 5 of 7 IC slots (Mode=1: on)"
+          ]
+        },
+        "^OK   refcount guard: .*\\(Mode=1": {
+          "match": [
+            "OK   refcount guard: 0x82F098 / 0x82F45C -> RcRelThunk (Mode=1: on)"
+          ],
+          "noMatch": [
+            "OK   refcount guard: 0x82F098 / 0x82F45C -> RcRelThunk (Mode=0: off)"
+          ]
+        },
+        "^\\[Rewind\\] Park on: ": {
+          "match": [
+            "[Rewind] Park on: the route worker parks in its idle wait"
+          ],
+          "noMatch": [
+            "[Rewind] Offline on: 18 wininet imports"
+          ]
+        },
+        "^(SKIP|FAIL|PART) (route async A10|H2 IC window|refcount guard)": {
+          "match": [
+            "PART H2 IC window: 5 of 7 IC slots (Mode=1: on)"
+          ],
+          "noMatch": [
+            "OK   H2 IC window: 7 of 7 IC slots (Mode=1: on)"
+          ]
+        }
+      },
+      "ini": {
+        "RouteAsync.Kinds": 3,
+        "RouteAsync.KindsMode": 1,
+        "RouteAsync.H2Ic": 1,
+        "RouteAsync.H2IcMode": 1,
+        "RouteAsync.RefcountGuard": 1,
+        "RouteAsync.RefcountGuardMode": 1,
+        "RouteAsync.LogFallbackCaller": 4,
+        "Rewind.Park": 1,
+        "Rewind.Offline": 1,
+        "Rewind.PoolPark": 1
+      },
+      "fixesRequire": "boattripasync_started>=1",
+      "nativeRequire": "@arReady>=7,arMismatch<=0,arOrphan<=0",
+      "repeat": {
+        "n": 8,
+        "ab": "boattripasync"
+      }
+    }
+  ]
+}

@@ -193,6 +193,8 @@ export const EXEMPT: Record<string, string> = {
   buffbufcheck: 'Dalexlol #540: log, check or measurement switch, changes no game state; no forced repro',
   motivebufcheck: 'Dalexlol #540: log, check or measurement switch, changes no game state; no forced repro',
   stcsocialscheck: 'Dalexlol #540: log, check or measurement switch, changes no game state; no forced repro',
+  replanasyncnpc: 'docs/716: timing switch (same plan, run as a route job), needs [RouteAsync] Kinds bit 1; judged by the rewind-paired A/B replanasync-1210 and the Deck IP soak counters, no forced repro',
+  boattripasync: 'docs/716: timing switch (same plan, run as a route job); judged by the rewind-paired A/B replanasync-1210 (IP, boattrip on), no forced repro',
   routableasync: 'Dalexlol #469: ON 2026-11-19 with [RouteAsync] Kinds=2 (soak only); judged by the in-load --ab asyncreplan queue routableasync-ab-1119, no forced repro',
   stcsocials: 'Dalexlol #540: default off, not proven in game yet (routableasync held, #469); no forced repro',
   motivebuf: 'Dalexlol #540: default off, not proven in game yet (routableasync held, #469); no forced repro',

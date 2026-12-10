@@ -854,6 +854,8 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
     <kPuddleReach value="True" />
     <kPushWaitSkip value="True" />
     <kRoutableAsync value="True" />
+    <kReplanAsyncNpc value="False" />
+    <kBoatTripAsync value="False" />
     <kRouteCauseLog value="False" />
     <kScarePriority value="True" />
     <kGroupChatPriority value="True" />

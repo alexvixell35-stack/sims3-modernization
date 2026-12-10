@@ -510,7 +510,8 @@ namespace Ts3Fixes
                     PatchCounters()[2736]++;
                 }
                 bool own = wd || AsyncEligible(proxy != null ? proxy.Target as Sims3.Gameplay.Actors.Sim : null, "asyncreplan");
-                if (!own && !(ShortcutOn("asyncreplan") && ShortcutOn("asyncreplanforeign") && ForeignEligible())) return false;
+                if (own && !wd && kind == 1 && RpaKeepSync(proxy.Target as Sims3.Gameplay.Actors.Sim)) { StepAside("Replan"); return false; }  // replanasyncnpc (docs/716)
+                if (!own &&!(ShortcutOn("asyncreplan") && ShortcutOn("asyncreplanforeign") && ForeignEligible())) return false;
                 PreCb(kind, ref pre, rtGate);
                 if (kind >= 2) { AsyncPoint(0, p.x); AsyncPoint(1, p.y); AsyncPoint(2, p.z); }
                 if (wd) { if (a1) PatchCounters()[872]++; GetOption2(kProbe | (Sims3.SimIFace.Route.RouteOption2)0x10400UL); }
@@ -526,6 +527,26 @@ namespace Ts3Fixes
                 if (!started) StepAside(kind == 1 ? "Replan" : kind == 2 ? "PlanFromPoint" : "ReplanFromPoint");  // the kind's sync plan follows
                 if (rtGate && !started) PatchCounters()[2738]++;
                 return started;
+            }
+
+            // replanasyncnpc (docs/716, default off): an own Replan (kind 1) START goes out only for an unseen NPC, and only when
+            // the switch is on. Matters only with [RouteAsync] Kinds bit 1 (q 11; the release ini has Kinds=2, so this returns
+            // false at once and the START is sent and refused natively as before). With Kinds bit 1 and the switch off the START
+            // is never sent (the A/B's off arm: no kind-1 job ever starts); with it on, it is sent for a Sim this plan's
+            // UfPlanBody scoped unseen (op 11, the scope ts3native's own gate peeks, docs/288 §4), never for a household, pet,
+            // seen-NPC or unknown-scope route. A START kept here steps aside like a refused one, then plans sync as today.
+            // Counters: [8770] kept sync, switch off; [8771] sent for an unseen NPC; [8772] kept sync, not an unseen NPC.
+            static int sRpaKinds = -1;  // q 11 (Kinds has Replan): set at InstallA10 and never changed, so asked once
+            bool RpaKeepSync(Sims3.Gameplay.Actors.Sim sim)
+            {
+                if (sRpaKinds < 0) { try { sRpaKinds = HcWould(sYieldProbe, 11) ? 1 : 0; } catch (Exception) { sRpaKinds = 0; } }
+                if (sRpaKinds == 0) return false;
+                int[] c = PatchCounters();
+                if (!ShortcutOn("replanasyncnpc")) { c[8770]++; return true; }
+                if (sim == null || IsPlayerSim(sim) || sim.SimDescription == null || sim.SimDescription.IsPet
+                    || sKdLastH != Handle || sKdLastOp != UnseenFallbackCore.KdScopeOp(UnseenFallbackCore.kSeen)) { c[8772]++; return true; }
+                c[8771]++;
+                return false;
             }
 
             // docs/183 JobYield: a plan about to run here (START refused, or the READY poll cap) would wait natively for the
