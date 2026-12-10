@@ -46,7 +46,7 @@ namespace Ts3Agent
                 if (on) GameStates.TransitionToBuildMode(lot, null);
                 else GameStates.TransitionToLiveMode();
             });
-            sHomography = null;
+            ResetCalib();
             Dictionary<string, object> r = Util.Obj();
             r["requested"] = on ? "build" : "live";
             return r;
@@ -83,7 +83,7 @@ namespace Ts3Agent
 
         static Dictionary<string, object> CalibrateAt(double plane)
         {
-            sHomography = null;
+            ResetCalib();
             sCalibCamPos = CameraController.GetPosition();
             sCalibCamTarget = CameraController.GetTarget();
             Rect area = UIManager.GetMainWindow().Area;
@@ -123,9 +123,34 @@ namespace Ts3Agent
         static double[] ToPixels(double x, double z, double plane)
         {
             bool samePlane = double.IsNaN(plane) ? double.IsNaN(sCalibPlane) : Math.Abs(plane - sCalibPlane) < 0.01;
-            if (sHomography == null || !samePlane || CameraMoved()) CalibrateAt(plane);
-            return ScreenFit.Project(sHomography, x, z);
+            if ((sHomography == null && !sCalibGame) || !samePlane || CameraMoved())
+            {
+                try { CalibrateAt(plane); }
+                catch (McpException e)
+                {
+                    // no floor to pick (a bare lot before its first floor): the game's own projection, as build_layout's
+                    // pixels (LayPx, docs/200), at the plane's height, else the terrain's. Kept until the camera or plane moves.
+                    if (CameraMoved()) throw;
+                    sCalibGame = true;
+                    sCalibPlane = plane;
+                    sCalibInfo = Util.Obj();
+                    sCalibInfo["projection"] = "game (World.GetScreenSpacePos)";
+                    sCalibInfo["picks_error"] = e.Message;
+                }
+            }
+            if (!sCalibGame) return ScreenFit.Project(sHomography, x, z);
+            float y = double.IsNaN(plane) ? World.GetTerrainHeight((float)x, (float)z) : (float)plane;
+            Vector2 sp;
+            if (!World.GetScreenSpacePos(new Vector3((float)x, y, (float)z), out sp))
+                throw new McpException("no screen position for " + Math.Round(x, 2) + "," + Math.Round(y, 2) + "," + Math.Round(z, 2) + ": behind the camera?");
+            return new double[] { sp.x, sp.y };
         }
+
+        // ToPixels runs on the game's projection: the floor picks found too few tiles for a fit
+        static bool sCalibGame;
+
+        // next ToPixels fits again (camera, level or mode changed)
+        static void ResetCalib() { sHomography = null; sCalibGame = false; }
 
         // ------------------------------------------------------------ tiles
 
@@ -225,7 +250,7 @@ namespace Ts3Agent
             Lot lot = HomeLot();
             bool changed = a.Has("level") ? lot.SetDisplayLevel((int)a.Long("level"))
                                           : lot.ChangeDisplayLevel(a.Bool("up", true) ? 1 : -1);
-            sHomography = null;  // floor picks move with the displayed level
+            ResetCalib();  // floor picks move with the displayed level
             List<object> aim = a.List("aim");
             if (aim != null && aim.Count == 2)
             {
@@ -292,8 +317,9 @@ namespace Ts3Agent
             {
                 string bad = ScreenFit.Degenerate(world, px, a.Double("min_px", 8));
                 if (bad != null) throw new McpException("degenerate drag: " + bad);
-                if (tiles)
-                    // Pick back through each pixel: the floor there must be the tile asked for (tiles are 1 m).
+                if (tiles && !sCalibGame)
+                    // Pick back through each pixel: the floor there must be the tile asked for (tiles are 1 m). On the game's
+                    // projection (no floor yet) a bare tile has nothing to pick: the pixels are the game's own, no second check.
                     for (int i = 0; i < px.Count; i++)
                     {
                         Vector3 hit = Vector3.Zero;

@@ -59,7 +59,7 @@ namespace Ts3Agent
         static bool ShowLevel(Bld b, int L)
         {
             b.lot.SetDisplayLevel(L);
-            sHomography = null;
+            ResetCalib();
             Ticks(15);
             return b.lot.CurrentLotDisplayLevel == L;
         }
@@ -73,7 +73,7 @@ namespace Ts3Agent
             Vector3 c = Plus(t, b.ez, -back);
             CameraController.SetPositionAndTarget(new Vector3(c.x, t.y + up, c.z), new Vector3(t.x, t.y + 1f, t.z));
             Ticks(30);
-            sHomography = null;
+            ResetCalib();
             double[] planes = L > 0 ? new double[] { b.y[L], b.y[L - 1], b.y[0] } : new double[] { b.y[0] };
             foreach (double pl in planes)
             {
@@ -96,6 +96,13 @@ namespace Ts3Agent
 
         static string sFootprintCensus;
 
+        // tile (x, z) of the lot in build_layout's frame (TileCorner c00, ex, ez): its centre is on this lot and on that tile
+        static bool TileOnLot(Lot lot, Vector3 c00, Vector3 ex, Vector3 ez, int x, int z)
+        {
+            LotLocation back = new LotLocation();
+            return World.GetLotLocation(Plus(Plus(c00, ex, x + 0.5f), ez, z + 0.5f), ref back) == lot.LotId && back.mX == x && back.mZ == z;
+        }
+
         // first free w x d tile rectangle (1-tile margin) nearest the lot centre: on the lot, no floor, no wall edge, no object
         // tile (object positions only: a large object's other tiles count as free [inferred harmless: the wall tool refuses]),
         // not in avoid (the phase-1 room). null when none fits.
@@ -108,9 +115,8 @@ namespace Ts3Agent
             for (int x = 0; x < N; x++)
                 for (int z = 0; z < N; z++)
                 {
-                    LotLocation back = new LotLocation(), here = new LotLocation(x, z, 0, 0);
-                    bool on = World.GetLotLocation(Plus(Plus(c00, ex, x + 0.5f), ez, z + 0.5f), ref back) == lot.LotId && back.mX == x && back.mZ == z;
-                    if (!on) { busy[x, z] = true; continue; }
+                    LotLocation here = new LotLocation(x, z, 0, 0);
+                    if (!TileOnLot(lot, c00, ex, ez, x, z)) { busy[x, z] = true; continue; }
                     onLot++;
                     bool floor = GroundFloorAt(Plus(Plus(c00, ex, x + 0.5f), ez, z + 0.5f));
                     bool wall = World.WallExistsBetween(lot.LotId, here, new LotLocation(x + 1, z, 0, 0))

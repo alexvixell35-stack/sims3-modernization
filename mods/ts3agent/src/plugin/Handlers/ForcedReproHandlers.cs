@@ -36,16 +36,40 @@ namespace Ts3Agent
         }
 
         // The place `forward` metres along the target's facing (negative = behind) and `right` metres to its right.
+        // from_wall: true measures forward from the wall line the target (a door) stands in front of, not from its Position:
+        // a built door's Position lies about 0.5 m out from its wall line (s2848: 18 Maywood Lane door at 1193.5, wall at 1194.0,
+        // the plant at the closet tile's centre 1195.5 in room 1; s2842 the stereo 0.4 m inside that wall in room 1).
         static Vector3 PlaceNear(Args a)
         {
             GameObject t = FindTarget(a, "near");
+            Vector3 f = Facing(t);
+            Vector3 right = new Vector3(-f.z, 0f, f.x);
+            Vector3 o = a.Bool("from_wall", false) ? WallLine(t, f) : t.Position;
+            return o + f * (float)a.Double("forward", 0) + right * (float)a.Double("right", 0);
+        }
+
+        static Vector3 Facing(GameObject t)
+        {
             Vector3 f = t.ForwardVector;
             f.y = 0f;
             float len = f.Length();
-            if (len < 0.001f) throw new McpException("the target has no facing");
-            f = f * (1f / len);
-            Vector3 right = new Vector3(-f.z, 0f, f.x);
-            return t.Position + f * (float)a.Double("forward", 0) + right * (float)a.Double("right", 0);
+            if (len < 0.001f) throw new McpException(t.GetType().Name + " has no facing");
+            return f * (1f / len);
+        }
+
+        // The point on the wall line nearest the door's Position along its facing: the first place, walking from the Position
+        // along -f or +f in 2 cm steps (at most 1.5 m), whose room differs from the Position's own room.
+        static Vector3 WallLine(GameObject door, Vector3 f)
+        {
+            Vector3 p = door.Position;
+            int room = World.GetRoomId(p);
+            for (int i = 1; i <= 75; i++)
+            {
+                float d = i * 0.02f;
+                if (World.GetRoomId(p - f * d) != room) return p - f * (d - 0.01f);
+                if (World.GetRoomId(p + f * d) != room) return p + f * (d - 0.01f);
+            }
+            throw new McpException("from_wall: no room change within 1.5 m of " + door.GetType().Name + " along its facing");
         }
 
         // The player's click on a lot's floor at p: the terrain's pie menu with a lot-terrain hit (Terrain.MopPuddle's and
@@ -387,7 +411,9 @@ namespace Ts3Agent
         }
 
         // put_in_front {target: the object to move, of: the object it goes in front of, forward?: metres (default 1),
-        //   outside?: false, face?: false}
+        //   outside?: false, face?: false, back?: false, from_wall?: false, readd?: false}
+        //   from_wall: forward from of's wall line (PlaceNear), back: the moved object's back to `of`, readd: out of the world
+        //   and back so the planner sees its footprint. Answers of_m (metres from the reference) and on_floor.
         //   Sets the place directly (as the moveobjects cheat lets a player): the Buy tool refuses a fridge on the tile in
         //   front of a toilet (run bu-r9, 2026-11-22: "the tool placed nothing"), which is the case blockeduse is for.
         //   outside: the side of `of` that is outdoors (room 0), whichever way its facing points (a door of a built layout:
@@ -397,25 +423,28 @@ namespace Ts3Agent
         {
             RequireLive();
             GameObject o = FindTarget(a, "target"), of = FindTarget(a, "of");
-            Vector3 f = of.ForwardVector;
-            f.y = 0f;
-            float len = f.Length();
-            if (len < 0.001f) throw new McpException("'of' has no facing");
-            f = f * (1f / len);
+            Vector3 f = Facing(of);
+            Vector3 at = a.Bool("from_wall", false) ? WallLine(of, f) : of.Position;
             float d = (float)a.Double("forward", 1);
-            Vector3 p = of.Position + f * d;
-            if (a.Bool("outside", false) && World.GetRoomId(p) != 0)
+            // outside: the side is read 1 m out, so a small forward (a blocker flush at the wall) still picks the right side
+            if (a.Bool("outside", false) && World.GetRoomId(at + f * Math.Max(Math.Abs(d), 1f)) != 0)
             {
                 f = f * -1f;
-                p = of.Position + f * d;
-                if (World.GetRoomId(p) != 0) throw new McpException("put_in_front: neither side of " + of.GetType().Name + " is outdoors at " + d + " m");
+                if (World.GetRoomId(at + f * Math.Max(Math.Abs(d), 1f)) != 0) throw new McpException("put_in_front: neither side of " + of.GetType().Name + " is outdoors at " + d + " m");
             }
+            Vector3 p = at + f * d;
+            bool readd = a.Bool("readd", false) && o.InWorld;   // the routing footprint registered fresh at the new place
+            if (readd) o.RemoveFromWorld();
             o.SetPosition(p);
             if (a.Bool("face", false)) o.SetForward(f * -1f);
+            else if (a.Bool("back", false)) o.SetForward(f);   // back to `of` (a fridge's footprint is flush at its back)
+            if (readd) o.AddToWorld();
             Dictionary<string, object> r = Util.Obj();
             r["moved"] = o.GetType().Name;
             r["position"] = Pos(o.Position);
             r["room"] = World.GetRoomId(o.Position);
+            r["of_m"] = Math.Round((o.Position - at).Length(), 2);
+            r["on_floor"] = Math.Abs(o.Position.y - of.Position.y) < 0.3f;
             return r;
         }
 

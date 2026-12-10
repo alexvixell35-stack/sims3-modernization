@@ -185968,7 +185968,7 @@
     "bug": "A plant boxed in by objects (log 1209c: a fairy floor lamp) cannot be tended: Plant.DoPlantRoute plans one tending ring in the plant's room and fails; blockeduse only handles routing slots and reachuse only walks a normal plan, so the chore ends with the route-fail walk (docs/895 §5)",
     "fix": "ts3fixes TendSkip.cs: tendclip (Sims the player does not control), tendcliphh (household and selected Sims, only with tendclip), default off, docs/895 §5",
     "save": "any world with a vacant lot (an empty lot is bought by make_household)",
-    "note": "UNVERIFIED (2026-12-09, built from code, never run). Install: package built by build-fixes.ts --on kTendClip,kTendClipHh (patches then flips the runtime switches per arm). Case check (docs/895 §5): EA's only plan is Plant.DoPlantRoute's ring (from 0.7 m, max radius -1, the plant's room, no outer bound inside it) with no fallback. s2699: the 8-lamp box in the open did not block (the ring reaches past it in the open room), so the plant now stands in a 1x2 closet (walls and a door) whose door's inside front tile holds the lamp (set by put_in_front: the Buy tool refuses a door's front tile); every ring place lies inside the closet, the only way in is closed by the lamp, and tendclip may ignore the lamp, never the walls or door. Gates: build_layout passed, the route gate into the plant's tile fails; off arm would >= 1. s2796: the Buy tool placed nothing inside the walled closet (tile 0,0 too), so the closet is built empty and the lamp is bought outside facing the door, then moved onto the door's outer front tile; targets are placed relative to the lamp. s2803: the lamp's Buy-tool step failed on three lots ('no floor tile': floor picks find nothing on bare ground); the lamp is now made by buy_object and set 1.5 m outside the door facing it (put_in_front outside/face), the same spot and facing.",
+    "note": "UNVERIFIED (2026-12-09, built from code, never run). Install: package built by build-fixes.ts --on kTendClip,kTendClipHh (patches then flips the runtime switches per arm). Case check (docs/895 §5): EA's only plan is Plant.DoPlantRoute's ring (from 0.7 m, max radius -1, the plant's room, no outer bound inside it) with no fallback. s2699: the 8-lamp box in the open did not block (the ring reaches past it in the open room), so the plant now stands in a 1x2 closet (walls and a door) whose door's inside front tile holds the lamp (set by put_in_front: the Buy tool refuses a door's front tile); every ring place lies inside the closet, the only way in is closed by the lamp, and tendclip may ignore the lamp, never the walls or door. Gates: build_layout passed, the route gate into the plant's tile fails; off arm would >= 1. s2796: the Buy tool placed nothing inside the walled closet (tile 0,0 too), so the closet is built empty and the lamp is bought outside facing the door, then moved onto the door's outer front tile; targets are placed relative to the lamp. s2803: the lamp's Buy-tool step failed on three lots ('no floor tile': floor picks find nothing on bare ground); the lamp is now made by buy_object and set 1.5 m outside the door facing it (put_in_front outside/face), the same spot and facing. 2026-12-10 (s2848/s2849 hollow: the plan into the closet succeeded on 18 Maywood Lane and 2450 Pinochle Point): the closer stood 1 m out (put_in_front measured 0.5 m from the door's Position, which lies ~0.5 m out from the wall line), so it is now set 0.4 m from the wall line itself (from_wall), back to the door, re-added, as s2842's fridge that gave FailedBecauseDestinationPortalLocked; targets are placed from the wall line too. plant0 at tile 6,6 was already the tile centre (room 1: in s2848 the door's wall line was z 1194.0 and the back wall 1196.0, the plant at 1195.5; the door's Position 1193.5 misled the reading). Lead: a PortalLocked gate (18) is not one of ChoreClip's plan kinds (ReachUseCore.PlanKind 10, 14-17), so the choreclip off arm may read would 0 (VOID); tendclip takes any failed plan.",
     "expect": "off arm: TendSkipCheck result 'tendclip: ... would=' >= 1, 'clip=0', @plant0.HasWeeds True; on arm: 'clip=' >= 1 or 'grace=' >= 1, 'errors=0', @plant0.HasWeeds False (tended after the grace). TendSkipCheck run: 'controls ok=True'.",
     "steps": [
       {
@@ -186106,15 +186106,17 @@
         "args": {
           "target": "@label:closer",
           "of": "@label:layout-door",
-          "forward": 0.5,
+          "from_wall": true,
+          "forward": 0.4,
           "outside": true,
-          "face": true
+          "back": true,
+          "readd": true
         },
         "waitS": 2,
         "max": 400,
-        "mustMatch": "\"room\":0",
-        "hollow": "the closer is not on the closet door's outer front tile",
-        "note": "the fridge on the door's outer front tile (0.5 m out from the door, its outdoor side), set directly as the moveobjects cheat lets a player: the closet's only way in is closed"
+        "mustMatch": "\"room\":0,.*\"on_floor\":true",
+        "hollow": "the closer is not flush outside the closet door at floor height",
+        "note": "the fridge's centre 0.4 m out from the door's wall line, its back to the door (footprint flush at the back), re-added so the planner sees it: s2842's placement, which made the plan into the closet fail FailedBecauseDestinationPortalLocked (the door's outer endpoint cell is blocked, docs/686 §7a). s2848/s2849: 0.5 m from the door's Position (itself ~0.5 m out from the wall line) stood 1 m out and closed nothing"
       },
       {
         "cmd": "garden_plant",
@@ -186585,7 +186587,7 @@
     "bug": "A trash pile in a room whose only way in is closed by an object (a lamp on the door tile) cannot be cleaned up: the pick-up ring plan fails, blockeduse only takes routing slots and reachuse only walks a normal plan, so the chore ends with the route-fail walk (docs/895 §9)",
     "fix": "ts3fixes ChoreClip.cs: choreclip (Sims the player does not control), chorecliphh (household and selected Sims, only with choreclip), default off, docs/895 §9",
     "save": "any world with a vacant lot (an empty lot is bought by make_household)",
-    "note": "UNVERIFIED (2026-12-09, built from code, never run). Install: package built by build-fixes.ts --on kChoreClip,kChoreClipHh (the step is a no-op unless kChoreClip is on at load; patches flips the runtime switches per arm). Case check (docs/895 §9): TrashPile.DisposeTrash -> CarrySystem.PickUp -> RoutingComponent.RouteToObjectRadius(pile, CarryRouteToObjectRadius): one plan, a ring from the pile's radius with no outer bound, the pile's room only, line-of-sight option on, no fallback; DoRoute's failed plan ends the chore (route-fail walk). The ring has no outer bound, so the only failing layout is a room the Sim cannot enter: the closet (1x2, walls and a door) has one way in, the door, and the lamp is set on the door's inside front tile (put_in_front: the Buy tool refuses a door's front tile, s2699); every ring place lies inside the closet. blockeduse never sees it (no slot), reachuse is off. choreclip ignores the planner's named blocker, else the object within 2.5 m of the pile nearest the Sim-pile line (the lamp is ~2 m off). If the lamp's footprint leaves a gap a Sim passes, the off arm shows no failure (would 0): that run is VOID and the lamp needs a fuller object (an end table). Gates: build_layout passed; off arm would >= 1. Layout fixed 2026-12-10: s2699 built the room and door but the Buy tool refused the lamp on the door's front tile; now the lamp is bought on the far tile and moved one tile onto the door's front tile. s2796: the Buy tool placed nothing inside the walled closet (tile 0,0 too), so the closet is built empty and the lamp is bought outside facing the door, then moved onto the door's outer front tile; targets are placed relative to the lamp. s2803: the lamp's Buy-tool step failed on three lots ('no floor tile': floor picks find nothing on bare ground); the lamp is now made by buy_object and set 1.5 m outside the door facing it (put_in_front outside/face), the same spot and facing.",
+    "note": "UNVERIFIED (2026-12-09, built from code, never run). Install: package built by build-fixes.ts --on kChoreClip,kChoreClipHh (the step is a no-op unless kChoreClip is on at load; patches flips the runtime switches per arm). Case check (docs/895 §9): TrashPile.DisposeTrash -> CarrySystem.PickUp -> RoutingComponent.RouteToObjectRadius(pile, CarryRouteToObjectRadius): one plan, a ring from the pile's radius with no outer bound, the pile's room only, line-of-sight option on, no fallback; DoRoute's failed plan ends the chore (route-fail walk). The ring has no outer bound, so the only failing layout is a room the Sim cannot enter: the closet (1x2, walls and a door) has one way in, the door, and the lamp is set on the door's inside front tile (put_in_front: the Buy tool refuses a door's front tile, s2699); every ring place lies inside the closet. blockeduse never sees it (no slot), reachuse is off. choreclip ignores the planner's named blocker, else the object within 2.5 m of the pile nearest the Sim-pile line (the lamp is ~2 m off). If the lamp's footprint leaves a gap a Sim passes, the off arm shows no failure (would 0): that run is VOID and the lamp needs a fuller object (an end table). Gates: build_layout passed; off arm would >= 1. Layout fixed 2026-12-10: s2699 built the room and door but the Buy tool refused the lamp on the door's front tile; now the lamp is bought on the far tile and moved one tile onto the door's front tile. s2796: the Buy tool placed nothing inside the walled closet (tile 0,0 too), so the closet is built empty and the lamp is bought outside facing the door, then moved onto the door's outer front tile; targets are placed relative to the lamp. s2803: the lamp's Buy-tool step failed on three lots ('no floor tile': floor picks find nothing on bare ground); the lamp is now made by buy_object and set 1.5 m outside the door facing it (put_in_front outside/face), the same spot and facing. 2026-12-10 (s2848/s2849 hollow: the plan into the closet succeeded on 18 Maywood Lane and 2450 Pinochle Point): the closer stood 1 m out (put_in_front measured 0.5 m from the door's Position, which lies ~0.5 m out from the wall line), so it is now set 0.4 m from the wall line itself (from_wall), back to the door, re-added, as s2842's fridge that gave FailedBecauseDestinationPortalLocked; targets are placed from the wall line too. plant0 at tile 6,6 was already the tile centre (room 1: in s2848 the door's wall line was z 1194.0 and the back wall 1196.0, the plant at 1195.5; the door's Position 1193.5 misled the reading). Lead: a PortalLocked gate (18) is not one of ChoreClip's plan kinds (ReachUseCore.PlanKind 10, 14-17), so the choreclip off arm may read would 0 (VOID); tendclip takes any failed plan.",
     "expect": "off arm: ChoreClipCheck result 'would=' >= 1, 'clip=0', ReachUseCheck lot 'targets 1'; on arm: 'clip=' >= 1 with 'small=' >= 1 (or 'grace=' >= 1), 'errors=0', a new trash pile made after the off arm is gone ('targets 0').",
     "steps": [
       {
@@ -186727,26 +186729,29 @@
         "args": {
           "target": "@label:closer",
           "of": "@label:layout-door",
-          "forward": 0.5,
+          "from_wall": true,
+          "forward": 0.4,
           "outside": true,
-          "face": true
+          "back": true,
+          "readd": true
         },
         "waitS": 2,
         "max": 400,
-        "mustMatch": "\"room\":0",
-        "hollow": "the closer is not on the closet door's outer front tile",
-        "note": "the fridge on the door's outer front tile (0.5 m out from the door, its outdoor side), set directly as the moveobjects cheat lets a player: the closet's only way in is closed"
+        "mustMatch": "\"room\":0,.*\"on_floor\":true",
+        "hollow": "the closer is not flush outside the closet door at floor height",
+        "note": "the fridge's centre 0.4 m out from the door's wall line, its back to the door (footprint flush at the back), re-added so the planner sees it: s2842's placement, which made the plan into the closet fail FailedBecauseDestinationPortalLocked (the door's outer endpoint cell is blocked, docs/686 §7a). s2848/s2849: 0.5 m from the door's Position (itself ~0.5 m out from the wall line) stood 1 m out and closed nothing"
       },
       {
         "cmd": "add_trash",
         "setup": true,
         "args": {
           "near": "@label:layout-door",
+          "from_wall": true,
           "forward": -1.5
         },
         "max": 400,
         "waitS": 2,
-        "note": "the trash 1.5 m behind the door (the door faces out: put_in_front's 'outside' found 1.5 m forward outdoors in s2843), on the closet's far tile; room checked",
+        "note": "the trash 1.5 m in from the door's wall line: the closet's far tile centre; room checked",
         "mustMatch": "\"room\":[1-9]",
         "hollow": "the trash is not inside the closet room (the door faces in on this lot?)"
       },
@@ -186956,7 +186961,7 @@
     "bug": "A puddle in a room whose only way in is closed by an object (a lamp on the door tile) cannot be mopped: both of Terrain.Mopping.RouteToPuddle's ring plans fail and the mop ends with the route-fail walk (docs/895 §9)",
     "fix": "ts3fixes ChoreClip.cs: choreclip (Sims the player does not control), chorecliphh (household and selected Sims, only with choreclip), default off, docs/895 §9",
     "save": "any world with a vacant lot (an empty lot is bought by make_household)",
-    "note": "UNVERIFIED (2026-12-09, built from code, never run). Install as choreclip-trash-check. Case check (docs/895 §9): Terrain.Mopping.RouteToPuddle: a ring from 1 m round the puddle (no outer bound), the puddle's room only, one level; on a failed plan the same again with CheckForFootprintsNearGoals off; then DoRoute. Both plans need a place inside the closet, whose only way in (the door tile) the lamp closes, so both fail with the lamp. The clip plan ignores the lamp and ends at 1.0 m from the puddle (the middle tile), within choreclip's 1.6 m. reachuse (2.5 m) and mopunreachable off. If the lamp leaves a gap, the off arm shows would 0: VOID. Gates: build_layout passed; off arm would >= 1. Layout fixed 2026-12-10: s2699 built the room and door but the Buy tool refused the lamp on the door's front tile; now the lamp is bought on the far tile and moved one tile onto the door's front tile. s2796: the Buy tool placed nothing inside the walled closet (tile 0,0 too), so the closet is built empty and the lamp is bought outside facing the door, then moved onto the door's outer front tile; targets are placed relative to the lamp. s2803: the lamp's Buy-tool step failed on three lots ('no floor tile': floor picks find nothing on bare ground); the lamp is now made by buy_object and set 1.5 m outside the door facing it (put_in_front outside/face), the same spot and facing.",
+    "note": "UNVERIFIED (2026-12-09, built from code, never run). Install as choreclip-trash-check. Case check (docs/895 §9): Terrain.Mopping.RouteToPuddle: a ring from 1 m round the puddle (no outer bound), the puddle's room only, one level; on a failed plan the same again with CheckForFootprintsNearGoals off; then DoRoute. Both plans need a place inside the closet, whose only way in (the door tile) the lamp closes, so both fail with the lamp. The clip plan ignores the lamp and ends at 1.0 m from the puddle (the middle tile), within choreclip's 1.6 m. reachuse (2.5 m) and mopunreachable off. If the lamp leaves a gap, the off arm shows would 0: VOID. Gates: build_layout passed; off arm would >= 1. Layout fixed 2026-12-10: s2699 built the room and door but the Buy tool refused the lamp on the door's front tile; now the lamp is bought on the far tile and moved one tile onto the door's front tile. s2796: the Buy tool placed nothing inside the walled closet (tile 0,0 too), so the closet is built empty and the lamp is bought outside facing the door, then moved onto the door's outer front tile; targets are placed relative to the lamp. s2803: the lamp's Buy-tool step failed on three lots ('no floor tile': floor picks find nothing on bare ground); the lamp is now made by buy_object and set 1.5 m outside the door facing it (put_in_front outside/face), the same spot and facing. 2026-12-10 (s2848/s2849 hollow: the plan into the closet succeeded on 18 Maywood Lane and 2450 Pinochle Point): the closer stood 1 m out (put_in_front measured 0.5 m from the door's Position, which lies ~0.5 m out from the wall line), so it is now set 0.4 m from the wall line itself (from_wall), back to the door, re-added, as s2842's fridge that gave FailedBecauseDestinationPortalLocked; targets are placed from the wall line too. plant0 at tile 6,6 was already the tile centre (room 1: in s2848 the door's wall line was z 1194.0 and the back wall 1196.0, the plant at 1195.5; the door's Position 1193.5 misled the reading). Lead: a PortalLocked gate (18) is not one of ChoreClip's plan kinds (ReachUseCore.PlanKind 10, 14-17), so the choreclip off arm may read would 0 (VOID); tendclip takes any failed plan.",
     "expect": "off arm: ChoreClipCheck 'would=' >= 1, 'clip=0', the puddle stays ('targets 1'); on arm: 'clip=' >= 1 with 'floor=' >= 1 (or 'grace=' >= 1), 'errors=0', the puddle mopped ('targets 0').",
     "steps": [
       {
@@ -187075,13 +187080,15 @@
       {
         "cmd": "buy_object",
         "args": {
-          "type": "LightFloorLamp",
-          "near": "@type:Mailbox",
-          "free": true
+          "type": "Fridge",
+          "near": "@label:layout-door",
+          "free": true,
+          "must_place": true,
+          "label": "closer"
         },
         "waitS": 2,
         "max": 600,
-        "note": "the lamp made from the catalogue near the mailbox (no Buy tool: s2803 FAILed this step on three lots, 'no floor tile' - the Buy tool's floor picks find nothing on bare ground)"
+        "note": "the closer: a fridge (a full-tile footprint; s2841/s2843's floor lamp was the Sim's nearest lamp, a candle or bollard, and @type:Door the Sim's nearest door), made beside the layout's own door"
       },
       {
         "cmd": "set_speed",
@@ -187092,39 +187099,49 @@
       },
       {
         "cmd": "put_in_front",
+        "setup": true,
         "args": {
-          "target": "@type:LightFloorLamp",
-          "of": "@type:Door",
-          "forward": 1.5,
+          "target": "@label:closer",
+          "of": "@label:layout-door",
+          "from_wall": true,
+          "forward": 0.4,
           "outside": true,
-          "face": true
+          "back": true,
+          "readd": true
         },
-        "waitS": 1,
+        "waitS": 2,
         "max": 400,
-        "mustMatch": "\"room\":0",
-        "note": "the lamp on lot tile 6,9 facing the closet, as the old Buy step left it: 1.5 m from the closet door's wall line on its outdoor side (outside picks the side, face turns it to the door); the next steps place the targets and move it onto the door's outer front tile relative to it"
+        "mustMatch": "\"room\":0,.*\"on_floor\":true",
+        "hollow": "the closer is not flush outside the closet door at floor height",
+        "note": "the fridge's centre 0.4 m out from the door's wall line, its back to the door (footprint flush at the back), re-added so the planner sees it: s2842's placement, which made the plan into the closet fail FailedBecauseDestinationPortalLocked (the door's outer endpoint cell is blocked, docs/686 §7a). s2848/s2849: 0.5 m from the door's Position (itself ~0.5 m out from the wall line) stood 1 m out and closed nothing"
       },
       {
         "cmd": "add_puddle",
         "setup": true,
         "args": {
-          "near": "@type:LightFloorLamp",
-          "forward": 3
+          "near": "@label:layout-door",
+          "from_wall": true,
+          "forward": -1.5
         },
         "max": 400,
         "waitS": 2,
-        "note": "the puddle 3 tiles along the lamp's facing: closet tile 6,6 (the far tile)"
+        "mustMatch": "\"added\":true",
+        "hollow": "no puddle on the closet's far tile",
+        "note": "the puddle 1.5 m in from the door's wall line: the closet's far tile centre (a LotFloor tile, Deck floor)"
       },
       {
-        "cmd": "put_in_front",
+        "cmd": "sim_route_to",
         "setup": true,
         "args": {
-          "target": "@type:LightFloorLamp",
-          "of": "@type:LightFloorLamp",
-          "forward": 1
+          "sim": "Mona Mop",
+          "near": "@label:layout-door",
+          "from_wall": true,
+          "forward": -1.5
         },
-        "waitS": 2,
-        "note": "the lamp one tile along its facing, from 6,9 onto the door's outer front tile 6,8, set directly as the moveobjects cheat lets a player: the closet's only way in is closed"
+        "waitS": 1,
+        "mustMatch": "\"plan\":\"Fail",
+        "hollow": "the closet is not closed: a plan into it succeeds",
+        "note": "setup gate: a plan to the puddle's tile must fail, else the closer left the doorway open and the job ends FAIL before any arm"
       },
       {
         "cmd": "patches",
@@ -187186,12 +187203,13 @@
       {
         "cmd": "add_puddle",
         "args": {
-          "near": "@type:LightFloorLamp",
-          "forward": 2,
+          "near": "@label:layout-door",
+          "from_wall": true,
+          "forward": -1.5,
           "no_add": true,
           "order": "def:moppuddle"
         },
-        "note": "mop order at the puddle: two tiles along the moved lamp's facing (closet tile 6,6); add_puddle orders at the centre of the nearest puddle the lot reads back, by EA's class (s2838: no 'mop' entry at the raw point)",
+        "note": "mop order at the puddle on the closet's far tile; add_puddle orders at the centre of the nearest puddle the lot reads back, by EA's class (s2838)",
         "max": 400,
         "waitS": 45
       },
@@ -187254,12 +187272,13 @@
       {
         "cmd": "add_puddle",
         "args": {
-          "near": "@type:LightFloorLamp",
-          "forward": 2,
+          "near": "@label:layout-door",
+          "from_wall": true,
+          "forward": -1.5,
           "no_add": true,
           "order": "def:moppuddle"
         },
-        "note": "mop order at the puddle: two tiles along the moved lamp's facing (closet tile 6,6); add_puddle orders at the centre of the nearest puddle the lot reads back, by EA's class (s2838: no 'mop' entry at the raw point)",
+        "note": "mop order at the puddle on the closet's far tile; add_puddle orders at the centre of the nearest puddle the lot reads back, by EA's class (s2838)",
         "max": 400,
         "waitS": 60
       },
