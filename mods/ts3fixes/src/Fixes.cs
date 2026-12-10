@@ -652,6 +652,8 @@ namespace Ts3Fixes
             ApplyVhomeFadeWalk();      // docs/783 (VhomeFadeWalk.cs): vhomefadewalk, off by default; swaps RoutingComponent.RouteToLot, ShellWithDoor.RouteInsideShell and GameObject.FadeOut(bool, bool) only when on at load
             ApplyServiceFadeWalk();    // docs/783 §3 (VhomeFadeWalk.cs): servicefadewalk, off by default; swaps ServiceSituation.CleanUp (over serviceshowalarm's swap) only when on at load
             ApplyRouteFailOwner();     // RouteFailOwner.cs: routefailowner / routefailownerhh, off by default; swaps SimRoutingComponent.DoRouteFailureBehavior only when on
+            ApplyIdleBusyDefer();      // RouteBusyIdle.cs (docs/657 §6): idlebusydefer / idlebusydeferhh, off by default; swaps Sim.RunIdleLogic only when on
+            ApplyCarpoolBusyDefer();   // RouteBusyIdle.cs (docs/657 §6): carpoolbusydefer / carpoolbusydeferhh, off by default; swaps CheckIfSimShouldSkipCarpool only when on
             // Last, so its hooks are the outermost of every stacked swap: a hook patched later that answers without calling its
             // original (initstacktrace's OnAddedToQueue) would cut the probe off (docs/684 ï¿½7; tools/probe-swap-order.ts checks)
             ApplyActDelay();      // ActDelay.cs (docs/684): actdelay probe, pass-through (off)
@@ -1945,6 +1947,7 @@ namespace Ts3Fixes
         //   cribwaithh) / pushes of a held child skipped / errors.
         // [8780-8783] cribwait crib race (CribWait.cs, docs/703 §3.1; assigned 2026-12-10): Hold walks to an emptied crib / ended / would / exempt.
         // [9010-9013] routefailowner (RouteFailOwner.cs): blocker keys rewritten in DoRouteFailureBehavior / in GetRouteFailPath / household skipped (hh off) / errors; 9014-9019 spare.
+        // [9020-9027] idlebusydefer / carpoolbusydefer (RouteBusyIdle.cs, docs/657 §6): idle alarms skipped / run at the cap / idle household skipped / carpool first checks deferred / ticks slept / at the tick cap / carpool household skipped / errors; 9028-9029 spare.
         // [5090-5099] familybath (FamilyBath.cs, docs/686 Â§44; reserved 2026-11-27): household members let in / would / joined Sim accepted /
         // modest / not family / door locked by the player / let in on screen / errors / lines / planner asks answered open.
         // [4590-4595] readwalk (ReadWalk.cs, docs/686 Â§22): walks to the sit slot instead of the 3-5 m walk / while the child gets in / would, off /
@@ -3198,6 +3201,10 @@ namespace Ts3Fixes
                 case "reltablesapart": return Instantiator.kRelTablesApart;
                 case "routefailowner": return Instantiator.kRouteFailOwner;  // RouteFailOwner.cs: EA route-fail reads a complemented blocker key as its owner, off
                 case "routefailownerhh": return Instantiator.kRouteFailOwnerHousehold;  // RouteFailOwner.cs: the same for household / selected Sims (needs routefailowner), off
+                case "idlebusydefer": return Instantiator.kIdleBusyDefer;  // RouteBusyIdle.cs (docs/657 §6): idle alarm re-armed while the route worker holds +0x918, off
+                case "idlebusydeferhh": return Instantiator.kIdleBusyDeferHousehold;  // RouteBusyIdle.cs: idlebusydefer for household / selected Sims (needs idlebusydefer), off
+                case "carpoolbusydefer": return Instantiator.kCarpoolBusyDefer;  // RouteBusyIdle.cs (docs/657 §6): the Run's first carpool skip check waits up to 8 ticks while ROUTEBUSY, off
+                case "carpoolbusydeferhh": return Instantiator.kCarpoolBusyDeferHousehold;  // RouteBusyIdle.cs: carpoolbusydefer for household riders (needs carpoolbusydefer), off
                 case "ageupswap": return Instantiator.kAgeUpSwap;
                 case "asyncjigsync": return Instantiator.kAsyncJigSync;
                 case "deadrefsweep": return Instantiator.kDeadRefSweep;

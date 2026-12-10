@@ -232,3 +232,5 @@ reachmemofirehh
 #   houseboatwait houseboatwaitlog houseboathelmend
 # routefailowner / routefailownerhh (RouteFailOwner.cs, docs/660), default off, built 2026-12-10 from code, NOT RUN in game:
 #   routefailowner routefailownerhh
+# idlebusydefer / idlebusydeferhh / carpoolbusydefer / carpoolbusydeferhh (RouteBusyIdle.cs, docs/657 §6), default off, built 2026-12-10 from code, NOT RUN in game:
+#   idlebusydefer idlebusydeferhh carpoolbusydefer carpoolbusydeferhh
