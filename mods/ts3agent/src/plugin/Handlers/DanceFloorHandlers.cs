@@ -102,8 +102,7 @@ namespace Ts3Agent
                 sDtFloors.Clear();
                 sDtDropped.Clear();
                 sDtQueuedAt.Clear();
-                Util.Picked.Clear();
-                Util.PickFilter = null;
+                Util.ResetPicks(false);  // the pools re-pick removed NPCs (DtFits) instead of pinning
                 List<object> skipped = new List<object>();
                 foreach (DtFloor f in order)
                 {

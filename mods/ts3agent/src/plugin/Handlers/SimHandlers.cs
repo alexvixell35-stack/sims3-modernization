@@ -111,7 +111,7 @@ namespace Ts3Agent
             int count = (int)a.Long("count", 4);
             bool school = a.Bool("school", false), townies = a.Bool("townies", true), noPets = a.Bool("noPets", false);
             Household active = Household.ActiveHousehold;
-            Util.Picked.Clear();
+            Util.ResetPicks(true);  // every pick_sims starts a fresh list, pinned on first use (Util.PickPin)
             List<object> names = new List<object>();
             Util.PickFilter = delegate (SimDescription sd)
             {
