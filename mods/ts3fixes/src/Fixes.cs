@@ -651,6 +651,9 @@ namespace Ts3Fixes
             ApplyWindowReachMemo();    // docs/714 (WindowReachMemo.cs): windowreachmemo / windowreachmemohh, off by default; installed only when one is on at load; swaps Windows.PlanRouteToExtinguish, Windows.TestCanBeSetOnFire
             ApplyWildLotSkip();        // docs/656 Â§8.3 (WildLotSkip.cs; FindGoodLot rides wildhorselot's BEp4WhHook), off by default
             ApplyRouteFailOwner();     // RouteFailOwner.cs: routefailowner / routefailownerhh, off by default; swaps SimRoutingComponent.DoRouteFailureBehavior only when on
+            ApplyIdleBusyDefer();      // RouteBusyIdle.cs (docs/657 §6): idlebusydefer / idlebusydeferhh, off by default; swaps Sim.RunIdleLogic only when on
+            ApplyCarpoolBusyDefer();   // RouteBusyIdle.cs (docs/657 §6): carpoolbusydefer / carpoolbusydeferhh, off by default; swaps CheckIfSimShouldSkipCarpool only when on
+            ApplyCarpoolActorNull();   // RouteBusyIdle.cs (docs/657): carpoolactornull, off by default; swaps DoCarpoolPickupAndDropoff.Run only when on
             // Last, so its hooks are the outermost of every stacked swap: a hook patched later that answers without calling its
             // original (initstacktrace's OnAddedToQueue) would cut the probe off (docs/684 ï¿½7; tools/probe-swap-order.ts checks)
             ApplyActDelay();      // ActDelay.cs (docs/684): actdelay probe, pass-through (off)
@@ -1937,10 +1940,12 @@ namespace Ts3Fixes
         // [8240-8247] reachmemodish(hh) (ReachMemoDish.cs, docs/721 §6): sink / dishwasher route probes skipped NPC / household,
         //   would skip (off), answers remembered, errors, EA probes, EA ms, failed probes not kept.
         // [9010-9013] routefailowner (RouteFailOwner.cs): blocker keys rewritten in DoRouteFailureBehavior / in GetRouteFailPath / household skipped (hh off) / errors; 9014-9019 spare.
-        const int kCounterSlots = 9040;  // 9000-9039 windowfirenull / routefailowner / routebusyidle (post/*-1210 lead items 8, 4, 6); was 8840: 8830-8839 ghostfootprint (docs/660); was 7000: covers the maintainer block 6000-6999 (docs/registry.md, 2026-12-05), was 5320; 5220-5227 rhimportcache (#819, docs/692); 5310-5319 dnpsubjzero (#832, docs/695); 5124-5127, 5140-5141 owresethidden (#806, below 5260), 5128-5139 rhexitshare (#805); 5260: followveh 5250-5259 (post/followveh-1202); 4960 from #752 (nextplan 4940-4959); 5110: doorseat 4980-4999, sinkfree 5000-5019 and 5080-5089, seatclash 5020-5039, fridgeshare 5040-5059, mopclaim 5060-5079, familybath 5090-5099, cleandefer 5100-5109 (other branches)
         // [8720-8724] agingscan (EaCaches.cs, docs/746): answered false without the cake scan / EA's scan (save lock held) / verify scans / stale flag found / errors.
         // [8725-8728] startdup (EaCaches.cs, docs/746): older duplicate alarms removed / new duplicate broadcasters disposed / object field re-pointed / errors; 8729 spare.
         // [8730-8734] activeactornull (EaCaches.cs, docs/746): zombie spawns skipped / death-event tests answered / fish tanks fed / notification calls skipped / errors; 8735-8739 spare.
+        // [9020-9027] idlebusydefer / carpoolbusydefer (RouteBusyIdle.cs, docs/657 §6): idle alarms skipped / run at the cap / idle household skipped / carpool first checks deferred / ticks slept / at the tick cap / carpool household skipped / errors; 9028-9029 spare.
+        // [9080-9081] carpoolactornull (RouteBusyIdle.cs, docs/657): carpool Runs ended as no-riders on a null active Sim / errors in that exit; 9082-9089 spare.
+        const int kCounterSlots = 9090;  // 9080-9089 carpoolactornull (post/routebusyidle-1210); was 9040: 9000-9039 windowfirenull / routefailowner / routebusyidle (post/*-1210 lead items 8, 4, 6); was 8800: 8790-8799 safespotdefer (Fixes.cs SafeSpotDefer, docs/657, post/routebusy-1210); 7000: covers the maintainer block 6000-6999 (docs/registry.md, 2026-12-05), was 5320; 5220-5227 rhimportcache (#819, docs/692); 5310-5319 dnpsubjzero (#832, docs/695); 5124-5127, 5140-5141 owresethidden (#806, below 5260), 5128-5139 rhexitshare (#805); 5260: followveh 5250-5259 (post/followveh-1202); 4960 from #752 (nextplan 4940-4959); 5110: doorseat 4980-4999, sinkfree 5000-5019 and 5080-5089, seatclash 5020-5039, fridgeshare 5040-5059, mopclaim 5060-5079, familybath 5090-5099, cleandefer 5100-5109 (other branches)
         // [5090-5099] familybath (FamilyBath.cs, docs/686 Â§44; reserved 2026-11-27): household members let in / would / joined Sim accepted /
         // modest / not family / door locked by the player / let in on screen / errors / lines / planner asks answered open.
         // [4590-4595] readwalk (ReadWalk.cs, docs/686 Â§22): walks to the sit slot instead of the 3-5 m walk / while the child gets in / would, off /
@@ -2483,6 +2488,7 @@ namespace Ts3Fixes
                 case "nearestlotlazy": return Instantiator.kNearestLotLazy;  // NearestLot.cs (docs/677): GetNearestLot tests the nearest lots first, on
                 case "stucktaskflag": return Instantiator.kStuckTaskFlag;  // docs/662 ï¿½2: the stuck check's flag per task (FewerPlans.cs), on
                 case "watchdogbusydefer": return Instantiator.kWatchdogBusyDefer;  // docs/662 ï¿½3: a refused A1 watchdog START answers no verdict now (StutterSweep.cs), off
+                case "safespotdefer": return Instantiator.kSafeSpotDefer;  // Fixes.cs SafeSpotDefer (docs/657 Â§2): the first search waits up to 8 ticks while the route worker holds +0x918, off
                 case "safespotnospot": return Instantiator.kSafeSpotNoSpot;  // Fixes.cs SafeSpotBody (the s152-s189 runs): one failed fresh search ends the call, remembered 30 sim-min, off
                 case "fglnonescan": return Instantiator.kFglnOneScan;  // RouteRelax.cs (docs/675): one scan for FindGoodLocationNearby's lot-wide stages, ON (2026-11-28 import)
                 case "fglnnearspot": return Instantiator.kFglnNearSpot;  // RouteRelax.cs (docs/675): nearest valid spot instead of any indoor spot first (NPC Sims), relaxed rule, off
@@ -3183,6 +3189,11 @@ namespace Ts3Fixes
                 case "reltablesapart": return Instantiator.kRelTablesApart;
                 case "routefailowner": return Instantiator.kRouteFailOwner;  // RouteFailOwner.cs: EA route-fail reads a complemented blocker key as its owner, off
                 case "routefailownerhh": return Instantiator.kRouteFailOwnerHousehold;  // RouteFailOwner.cs: the same for household / selected Sims (needs routefailowner), off
+                case "idlebusydefer": return Instantiator.kIdleBusyDefer;  // RouteBusyIdle.cs (docs/657 §6): idle alarm re-armed while the route worker holds +0x918, off
+                case "idlebusydeferhh": return Instantiator.kIdleBusyDeferHousehold;  // RouteBusyIdle.cs: idlebusydefer for household / selected Sims (needs idlebusydefer), off
+                case "carpoolbusydefer": return Instantiator.kCarpoolBusyDefer;  // RouteBusyIdle.cs (docs/657 §6): the Run's first carpool skip check waits up to 8 ticks while ROUTEBUSY, off
+                case "carpoolbusydeferhh": return Instantiator.kCarpoolBusyDeferHousehold;  // RouteBusyIdle.cs: carpoolbusydefer for household riders (needs carpoolbusydefer), off
+                case "carpoolactornull": return Instantiator.kCarpoolActorNull;  // RouteBusyIdle.cs (docs/657): a carpool Run that throws on a null active Sim ends as EA's no-riders exit, off
                 case "ageupswap": return Instantiator.kAgeUpSwap;
                 case "asyncjigsync": return Instantiator.kAsyncJigSync;
                 case "deadrefsweep": return Instantiator.kDeadRefSweep;
@@ -3667,7 +3678,7 @@ namespace Ts3Fixes
             uint nsKind = noSpot ? NoSpotKind(sim) : 0u;
             Sims3.SimIFace.Vector3 lastFresh = Sims3.SimIFace.Vector3.Invalid;
             int freshTries = 0;
-            bool lastFound = false;
+            bool lastFound = false, searched = false;
             for (int i = 0; i < 2 + 3; i++)
             {
                 bool fresh = i >= 2;
@@ -3696,6 +3707,11 @@ namespace Ts3Fixes
                 long nowNs = Sims3.Gameplay.Utilities.SimClock.CurrentTicks;
                 if (noSpot && fresh && v.NoSpotSet && v.NoSpotWho == nsKind && nowNs >= v.NoSpotAt && nowNs - v.NoSpotAt < kNoSpotTicks
                     && (near - v.NoSpotNear).Length() < 0.5f) { c[1950]++; break; }
+                if (!searched)
+                {
+                    searched = true;
+                    if (!SafeSpotDefer(sim, near)) break;
+                }
                 c[91]++;
                 bool found = GlobalFunctions.FindGoodLocation(sim, new World.FindGoodLocationParams(start), out pos, out fwd);
                 if (noSpot && fresh && !found)
@@ -3751,6 +3767,36 @@ namespace Ts3Fixes
         // only in the Sim's own task (both hook callers, RabbitHoleHook.EnterPre (via RheEnterHook) and GoHomeHook.Run, and the lot trips run
         // in its interaction) and where a Sleep is safe (MayYield, RouteBackoff.cs). The Sim has not moved yet, so the yield
         // changes no outcome; after it the Sim must still be there and unseen, else false = the caller runs the game's trip.
+        // safespotdefer (docs/657 Â§2, default off): SafeSpot's first FindGoodLocation of a call takes the routing lock world+0x918
+        // (LotRouting_FootprintsNearPoint). While ts3native's route worker holds that lock for a job, the sim thread waits for the
+        // rest of the job (12-07 Isla Paradiso stall watch: 11 of 24 SafeSpot stalls, 2.8 s, were such waits). With the switch
+        // on, the Sim's own task sleeps one tick at a time while ROUTEBUSY (ts3native jobyield.cpp RouteLockBusy) says the worker
+        // holds the lock, at most kSafeSpotDeferTicks ticks, then searches anyway. The Sim has not moved: no position change.
+        // Only where safespotyield could yield (own task, MayYield), only while the caller's gate holds (Sim unseen, `near`
+        // away from viewers) and never for household, selected or unknown-scope Sims. After a sleep the gate must still hold,
+        // else false and the caller runs the game's trip (as safespotyield). No ts3native or an older one: never busy, so the
+        // search runs at once, as before. Counters: [8790] first searches deferred / [8791] ticks slept / [8792] given up after
+        // a sleep (Sim gone or seen) / [8793] searched at the tick cap, worker still busy / [8794] first searches asked.
+        const int kSafeSpotDeferTicks = 8;
+        static readonly Sims3.SimIFace.Route.RouteOption2 kRouteBusy = unchecked((Sims3.SimIFace.Route.RouteOption2)0x8500000000000003UL);
+        static bool SafeSpotDefer(Sims3.Gameplay.Actors.Sim sim, Sims3.SimIFace.Vector3 near)
+        {
+            if (!ShortcutOn("safespotdefer") || HouseholdExempt(sim) || Simulator.CurrentTask != sim.ObjectId || !MayYield()) return true;
+            if (!TownieUnseen(sim, null) || !FarFromViewers(near)) return true;  // not the shortcut's gate: no yield, as before
+            int[] c = PatchCounters();
+            c[8794]++;
+            if (!sYieldProbe.GetOption2(kRouteBusy)) return true;
+            c[8790]++;
+            for (int t = 1; ; t++)
+            {
+                c[8791]++;
+                Simulator.Sleep(0);
+                if (sim.HasBeenDestroyed || !TownieUnseen(sim, null) || !FarFromViewers(near)) { c[8792]++; return false; }
+                if (!sYieldProbe.GetOption2(kRouteBusy)) return true;
+                if (t >= kSafeSpotDeferTicks) { c[8793]++; return true; }
+            }
+        }
+
         // counters: yields / given up after the yield / not yielded (-1 = not counted): 276-278 safespotyield, 4088-4089 safespotplanyield
         static bool SafeSpotYield(Sims3.Gameplay.Actors.Sim sim, Sims3.SimIFace.Vector3 near) { return SafeSpotYield(sim, near, 276, 277, 278); }
         static bool SafeSpotYield(Sims3.Gameplay.Actors.Sim sim, Sims3.SimIFace.Vector3 near, int yields, int givenUp, int notYielded)

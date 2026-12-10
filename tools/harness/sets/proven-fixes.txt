@@ -223,3 +223,9 @@ reachmemofirehh
 #   routefailowner routefailownerhh
 # agingscan / startdup / activeactornull (docs/746), default off, built 2026-12-09 from code, NOT RUN in game:
 #   agingscan startdup activeactornull
+# post/routebusy-1210 safespotdefer (docs/657 §2): default off, built from code, not run in game (needs the ts3native ROUTEBUSY op):
+#   safespotdefer
+# idlebusydefer / idlebusydeferhh / carpoolbusydefer / carpoolbusydeferhh (RouteBusyIdle.cs, docs/657 §6), default off, built 2026-12-10 from code, NOT RUN in game:
+#   idlebusydefer idlebusydeferhh carpoolbusydefer carpoolbusydeferhh
+# carpoolactornull (RouteBusyIdle.cs, docs/657), default off, built 2026-12-10 from code, NOT RUN in game:
+#   carpoolactornull
