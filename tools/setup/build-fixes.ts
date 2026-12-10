@@ -798,6 +798,7 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
     <kPaparazziCooldownCheckMinutes value="10" />
     <kPaparazziCooldownHours value="2" />
     <kObjFailMemo value="True" />
+    <kStrandRefail value="False" />
     <kObjFailMemoFails value="2" />
     <kObjFailMemoWindowHours value="2" />
     <kObjFailMemoHours value="1" />
