@@ -262,6 +262,8 @@ export const EXEMPT: Record<string, string> = {
   familybathlog: 'measured by the household storm A/B of docs/686 §44 (8 Sims, one bathroom); no forced repro: the case needs a bath in progress and a second Sim with a bladder need, which the storm gives',
   dnpsubjzero: 'measured by the lwishlog off/on A/B at a Sims University new-game start (docs/695); a shadow lookup every 64th answer counts any disagreement ([5312]); no forced repro: every wish check that reads a non-Sim subject exercises it',
   lwishlog: 'diagnostics only (docs/695): one log line per new wish manager with its cost and the SimDescription.Find calls in it; changes no game state, nothing to repro',
+  levelpin: 'built from code (player log 1210c, docs/699): the route follower pins a Sim\'s engine level to its path\'s level (TS3W 0xC8A0E0, flag 0x80) and nothing unpins it at the route end; no script call sets a wrong path level, so no forced repro; rule LevelPinCore in tools/selftest/levelpin, judged by levelpin lines and counters 8870-8876 on a Platform / foundation-basement lot',
+  levelpinhh: 'household scope of levelpin (same reason; rule in tools/selftest/levelpin)',
 };
 
 // Every ts3fixes switch (a ShortcutOn("x") call or a SwDefault case in mods/ts3fixes/src) must be in the agent's names list,
