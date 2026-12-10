@@ -154,3 +154,17 @@ engine level differs from the floor level, and the 1210c strand B Sim's level (0
   plan whose end is more than 0.1 m below EA's floor height there (on a Platform) is counted (8899) and logged
   (`footprintescape: <Sim>: planned path ends at <pos>, <m> m below a Platform's top`). If every plan onto a Platform counts,
   the planner reports floor heights and the count says nothing; if only slot goals count, the slot pick is the source.
+Raw `GameObject.GetObject(mBlockerObjectId)` with no complement decode: ClipWait.cs `ClwAddObstacle`, PetRelax.cs (blocker
+object), StandWait.cs `SwfAdd`, BlockedUse.cs (blocker is a Sim), and EA's own `SimRoutingComponent.GetRouteFailPath` /
+`DoRouteFailureBehavior` (no fail-path plans for a complemented key). Each would see the owner with `BlockerOwner`; that changes
+those fixes' behaviour, so each needs its own switch and proof.
+
+**EA's route-fail, built (branch `post/routefailowner-1210`, on this branch; default off, NOT RUN in game).**
+`routefailowner` / `routefailownerhh` (RouteFailOwner.cs, counters 9010-9013): at the start of `DoRouteFailureBehavior`
+(new swap, installed only when on) and in the existing `GetRouteFailPath` hook (RouteFixes.cs; the second pass plans again),
+a key that names no object while its complement does is rewritten to the owner's id, as EA itself rewrites the blocker to
+the locked door it picked. EA then plans the Sim to 1-3 m of the blocker, turns it to the object, shows its thumbnail, and
+skips the show for an NPC blocked by a Sim. Ghost keys (neither form) are untouched. Key rule: tools/selftest/routefailowner.
+Our own sites (ClipWait, PetRelax, StandWait, BlockedUse) are on `post/footprintescape-1210`. Still raw (leads):
+`ReplanRouteInterruptAction.PerformAction` and `ObstacleEncounteredRouteInterruptAction` (forced initial replan) pass a
+`Replan()` result's raw key to `PlayRouteFailureIfAppropriate` (thumbnail and the NPC-blocked-by-Sim test only).

@@ -103,6 +103,7 @@ namespace Ts3Fixes
                     PatchCounters()[30]++;
                     return null;
                 }
+                RfoDecode(OwnerSim, r, kRfo + 1);  // routefailowner (RouteFailOwner.cs), off by default: complemented blocker key -> owner id
                 return GetRouteFailPathOrig(r);
             }
             public Route GetRouteFailPathOrig(Route r) { return null; } // receives GetRouteFailPath's original header

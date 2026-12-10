@@ -189,6 +189,8 @@ namespace Ts3Fixes
         [Tunable] public static bool kShowStageThrowables = false; // opt-in, changes save data: show stage throwable items made only to read a cost are destroyed (EaFixes.cs, issue #90)
         [Tunable] public static bool kFirePitChair = false;        // opt-in, changes save data: fire pit test chairs destroyed before a save (EaFixes.cs, issue #90)
         [Tunable] public static bool kAgeUpKeepOutfits = true;    // on by default (2026-11-08): a failed or cancelled age-up builder keeps the Sim's outfits instead of wiping them (EaFixes.cs, issue #100)
+        [Tunable] public static bool kRouteFailOwner = false;  // routefailowner (RouteFailOwner.cs, docs/660): EA's DoRouteFailureBehavior / GetRouteFailPath read a complemented footprint key as its owner's id (walk to the blocker, balloon thumbnail); hook swapped only when on
+        [Tunable] public static bool kRouteFailOwnerHousehold = false;  // routefailownerhh (RouteFailOwner.cs): routefailowner also for household and selected Sims; needs kRouteFailOwner
         [Tunable] public static bool kAgeUpSwap = false;           // opt-in until verified: an age-up outfit swap EA refuses goes to Everyday or is released, so the age-up task finishes (AgeUpSwap.cs, docs/503)
         [Tunable] public static bool kOutfitWaitPoll = true;      // on by default: an outfit wait not ready after 60 sim-minutes reads its flag once per sim-minute instead of every tick (OutfitWait.cs, issue #115)
         [Tunable] public static bool kOutfitWaitEnd = true;      // outfitwaitend (docs/583 §1): an off-screen NPC's outfit wait EA's loop holds forever (native swap never ready) ends with EA's instant switch after kOutfitWaitEndMinutes
