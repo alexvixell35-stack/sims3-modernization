@@ -435,16 +435,36 @@ namespace Ts3Agent
             if (floor == null) throw new McpException("no floor pattern preset");
             Tool(2u, floor.Product.ProductResourceKey, (int)floor.ID);
             UserToolUtils.SetUserToolMode(0u);
-            LayDrag(l, LayAt(l, l.hx0 + 0.5, l.hz0 + 0.5), LayAt(l, l.hx1 - 0.5, l.hz1 - 0.5), 0u);
-            Ticks(30);
-            int bare = 0;
-            for (int x = l.hx0; x < l.hx1; x++)
-                for (int z = l.hz0; z < l.hz1; z++)
-                    if (l.level == 0 ? !GroundFloorAt(LayAt(l, x + 0.5, z + 0.5)) : !World.HasSolidFloor(l.lot.LotId, new LotLocation(x, z, (sbyte)l.level, 0))) bare++;
+            // a floor drag paints only the room under its first tile (inferred, s2839/s2841: 6 of 18 floored, the start room), and the
+            // wall probe's run can already split the shell: drag again from the first bare tile until none is left or a drag floors
+            // nothing; each useful drag floors at least one tile, so the tile count caps the loop
+            List<int[]> bare = LayBareFloor(l);
+            int drags = 0;
+            while (bare.Count > 0)
+            {
+                int[] t = bare[0];
+                LayDrag(l, LayAt(l, t[0] + 0.5, t[1] + 0.5), LayAt(l, l.hx1 - 0.5, l.hz1 - 0.5), 0u);
+                drags++;
+                Ticks(30);
+                List<int[]> now = LayBareFloor(l);
+                if (now.Count >= bare.Count) break;
+                bare = now;
+            }
             r["floor"] = floor.Product.CatalogName;
             r["floor_price"] = (int)floor.Product.Price;
-            r["floor_tiles_missing"] = bare;
-            if (bare > 0) throw new McpException("floor tool: " + bare + " tiles without a floor");
+            r["floor_drags"] = drags;
+            r["floor_tiles_missing"] = bare.Count;
+            if (bare.Count > 0) throw new McpException("floor tool: " + bare.Count + " tiles without a floor after " + drags + " drags, first " + bare[0][0] + "," + bare[0][1]);
+        }
+
+        // house tiles without a floor, rows first (z outer), so the first is the top-left of the next room to floor
+        static List<int[]> LayBareFloor(Lay l)
+        {
+            List<int[]> bare = new List<int[]>();
+            for (int z = l.hz0; z < l.hz1; z++)
+                for (int x = l.hx0; x < l.hx1; x++)
+                    if (l.level == 0 ? !GroundFloorAt(LayAt(l, x + 0.5, z + 0.5)) : !World.HasSolidFloor(l.lot.LotId, new LotLocation(x, z, (sbyte)l.level, 0))) bare.Add(new int[] { x, z });
+            return bare;
         }
 
         // a mouse travelling to the pixel, as the wall drags send; the tool's preview follows the moves

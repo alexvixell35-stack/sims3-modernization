@@ -1,10 +1,10 @@
 {
-  "note": "standwaitlockway forced repro (docs/686 §7a): a pass-through bathroom with real doors (build_layout map D), Ada on the toilet, Bo's own walk into the room beyond it. Arms off, on in one load. Package built --on kStandWaitLockWay,kStandWaitLockWayHousehold; ts3agent of post/portallocked-1209 (build_layout map doors, go_here autonomous / layout_tile). Run with --no-smoke. NOT RUN YET.",
+  "note": "standwaitlockway forced repro (docs/686 §7a): a pass-through bathroom with real doors (build_layout map D), Ada on the toilet, Bo's own walk into the room beyond it. Arms off, on in one load. Package built --on kStandWaitLockWay,kStandWaitLockWayHousehold; ts3agent of post/portallocked-1209 (build_layout map doors, go_here autonomous / layout_tile). New game in Sunset Valley (Baseline-BP-Spring is missing on the Deck). s2839/s2841: layout floor step failed (12 of 18 tiles bare: the floor drag floors only its start room once the wall probe split the shell), fixed in build_layout. Run with --no-smoke. NOT RUN YET.",
   "jobs": [
     {
       "id": "standwaitlockway-force",
       "asi": "tested",
-      "save": "Baseline-BP-Spring",
+      "save": "menu",
       "noiseCheck": false,
       "nativeRequire": "watchdogs<=0",
       "logRequire": { "stove-wall: layout passed": 1, "lock privacy \\([A-Za-z]*Situation of Ada Lockway on the way": 1 },
@@ -12,6 +12,7 @@
         "profile": {
           "seed": 12345,
           "minutes": 10,
+          "loadWorld": "Sunset Valley.world",
           "repro": "standwaitlockway-force",
           "noSamplers": true
         }
