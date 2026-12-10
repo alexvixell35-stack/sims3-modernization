@@ -27,6 +27,8 @@ const DEADSIM = 'opt-in, Dalexlol leak stress (#40, al342-al358)';
 export const EXEMPT: Record<string, string> = {
   rakeskip: 'built 2026-12-09, default off (docs/895 §7): a forced repro needs Seasons autumn leaf tiles on the lot and a tile the Sim cannot reach; no agent step makes leaf tiles yet. Rule TendSkipCore (tile keys, hour scope) in tools/selftest/tendskip',
   rakeskiphh: 'household gate of rakeskip (docs/895 §7), same hooks; rule in tools/selftest/tendskip',
+  routefailowner: "docs/660 lead: needs a Sim-type-restricted footprint blocker (the Platform / step-stairs lot of the ghostfootprint soak s2825); judged by counters 9010/9011 with routefaillog on that save, not a forced repro; key rule in tools/selftest/routefailowner",
+  routefailownerhh: "household variant of routefailowner; same judge",
   rhimportcache: 'load-time cache during the world-file character import (docs/130): measured by new-game load A/B on Sims University, not a forced live-mode repro',
   rhimportcacheverify: DIAG,
   castime: DIAG + ' (play tracker CAS enter / ready / exit timing lines, docs/188)',
@@ -148,6 +150,8 @@ export const EXEMPT: Record<string, string> = {
   joyridecostume: 'hitch fix measured by ts3agent aut_census (docs/546 §4): longest GoForJoyride test 618/623 ms off (phase-20261113-2212/-2229), all under ~2 ms on (phase-20261113-2254, 45 tests answered, 0 errors); once per child per save, so no cheap repeatable repro (a fresh child with no ChildImagination outfit is needed each arm)',
   etderefdiag: 'log only, changes nothing (docs/552 §11): names who holds each destroyed object NRaas ErrorTrap cleans up at load; its etderef: lines are the result of any Bridgeport new-game load',
   alarmkilllog: 'log only, changes nothing (docs/546 §7): names a repeating alarm EA removed after its callback threw; nothing to repro but a throwing alarm, and its line is the result',
+  ghostfootprint: 'no repro (docs/660 §5): an orphan entry (owner gone under the key and its complement) has no known in-game recipe; EA drops dead entries at world load (0x639B40) and the player blockers decode to live-owner keys; proof is the decoded routefail blocker text plus ghostfootprint_removed on a natural fail',
+  ghostfootprinthh: 'no repro (docs/660 §5): the household variant of ghostfootprint; same reason',
   petstartleskip: 'no repro yet (docs/656 §4.4, §8.1): needs an NPC pet startled next to a door locked for NPC pets; the case is natural (Bridgeport / Isla Paradiso / Twinbrook sweeps) but no agent step builds it; its petstartleskip: lines and slots 4620-4621 are the measure',
   windowreachmemo: 'no repro yet (docs/714): needs a large-fire emergency with spreading window fires on a lot whose window spots have no destination (tall apartment, Bridgeport); no agent step starts a firefighter emergency; rule ReachMemoCore in tools/selftest/reachmemo, counters 8220-8225 are the measure',
   windowreachmemohh: 'household gate of windowreachmemo (docs/714): same WrmHook path, only the switch read differs (IsPlayerSim); rule in tools/selftest/reachmemo',

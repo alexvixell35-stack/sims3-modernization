@@ -187,6 +187,8 @@ namespace Ts3Fixes
         [Tunable] public static bool kShowStageThrowables = false; // opt-in, changes save data: show stage throwable items made only to read a cost are destroyed (EaFixes.cs, issue #90)
         [Tunable] public static bool kFirePitChair = false;        // opt-in, changes save data: fire pit test chairs destroyed before a save (EaFixes.cs, issue #90)
         [Tunable] public static bool kAgeUpKeepOutfits = true;    // on by default (2026-11-08): a failed or cancelled age-up builder keeps the Sim's outfits instead of wiping them (EaFixes.cs, issue #100)
+        [Tunable] public static bool kRouteFailOwner = false;  // routefailowner (RouteFailOwner.cs, docs/660): EA's DoRouteFailureBehavior / GetRouteFailPath read a complemented footprint key as its owner's id (walk to the blocker, balloon thumbnail); hook swapped only when on
+        [Tunable] public static bool kRouteFailOwnerHousehold = false;  // routefailownerhh (RouteFailOwner.cs): routefailowner also for household and selected Sims; needs kRouteFailOwner
         [Tunable] public static bool kAgeUpSwap = false;           // opt-in until verified: an age-up outfit swap EA refuses goes to Everyday or is released, so the age-up task finishes (AgeUpSwap.cs, docs/503)
         [Tunable] public static bool kOutfitWaitPoll = true;      // on by default: an outfit wait not ready after 60 sim-minutes reads its flag once per sim-minute instead of every tick (OutfitWait.cs, issue #115)
         [Tunable] public static bool kOutfitWaitEnd = true;      // outfitwaitend (docs/583 §1): an off-screen NPC's outfit wait EA's loop holds forever (native swap never ready) ends with EA's instant switch after kOutfitWaitEndMinutes
@@ -484,6 +486,8 @@ namespace Ts3Fixes
         [Tunable] public static bool kOptionsNoopApply = true;   // optionsnoopapply (docs/658 §7.3): OptionsDialog OK skips a graphics SetOption / ChangeResolution whose value equals the live DeviceConfig (a no-op set); the comparison is logged switch on or  ON (2026-11-28 import)
         [Tunable] public static bool kMakeBedBoth = true;   // makebedboth (docs/686 §13): a Sim the player does not control who makes a bed whose unmade half cannot be reached stands at the other side and the bed plays the unmade half's animation; both halves end made. A half that can be reached is walked to as before
         [Tunable] public static bool kPetStartleSkip = false;          // petstartleskip (docs/656 §8.1): an NPC pet whose startle flee route hit a pet-locked door (PortalLocked) skips further startles for kPetStartleSkipMinutes
+        [Tunable] public static bool kGhostFootprint = false;          // ghostfootprint (docs/660): a no-path blocker key whose owner is gone under the key and its complement: ts3native [GhostFootprint] removes its entries (EA remover 0x635700)
+        [Tunable] public static bool kGhostFootprintHousehold = false; // ghostfootprinthh (docs/660): the same for failures of household and selected Sims
         [Tunable] public static float kPetStartleSkipMinutes = 30f;    // petstartleskip: sim-minutes an entry lives
         [Tunable] public static bool kPetLongHome = true;             // petlonghome (docs/656 §8.2): an unseen NPC pet or horse on a long GoHome / GoToLot walk is placed on the lot like the human trip shortcuts
         [Tunable] public static float kPetLongHomeMeters = 150f;       // petlonghome: straight distance (m) above which the trip counts as long
