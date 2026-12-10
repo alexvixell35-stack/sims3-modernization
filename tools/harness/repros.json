@@ -189048,18 +189048,18 @@
         "cmd": "do_interaction",
         "args": {
           "sim": "Bo Crib",
-          "target": "Tod Crib",
-          "interaction": "pick up"
+          "target": "@type:Crib",
+          "interaction": "def:crib+hold"
         },
         "waitS": 1,
-        "note": "Bo's order: Pick Up Tod from the crib (EA posture transition Crib.Hold: RouteToSlot to the crib's routing slot, where Tod is a person on a BlockedByPeople route)"
+        "note": "Bo's order: Pick Up Tod from the crib, on the crib (EA's Crib.Hold, offered on the crib by Tod's InCribPosture through PostureInteractionProxyForObjects, not on Tod; s2845: 'pick up' on Tod matched nothing): RouteToSlot to the crib's routing slot, where Tod is a person on a BlockedByPeople route)"
       },
       {
         "cmd": "do_interaction",
         "args": {
           "sim": "Ada Crib",
-          "target": "Tod Crib",
-          "interaction": "pick up"
+          "target": "@type:Crib",
+          "interaction": "def:crib+hold"
         },
         "waitS": 45,
         "note": "Ada's order on the same child at once: the crib race (docs/703 §3.1): the loser walks to a crib the winner emptied"
@@ -189133,18 +189133,18 @@
         "cmd": "do_interaction",
         "args": {
           "sim": "Bo Crib",
-          "target": "Tod Crib",
-          "interaction": "pick up"
+          "target": "@type:Crib",
+          "interaction": "def:crib+hold"
         },
         "waitS": 1,
-        "note": "Bo's order: Pick Up Tod from the crib (EA posture transition Crib.Hold: RouteToSlot to the crib's routing slot, where Tod is a person on a BlockedByPeople route)"
+        "note": "Bo's order: Pick Up Tod from the crib, on the crib (EA's Crib.Hold, offered on the crib by Tod's InCribPosture through PostureInteractionProxyForObjects, not on Tod; s2845: 'pick up' on Tod matched nothing): RouteToSlot to the crib's routing slot, where Tod is a person on a BlockedByPeople route)"
       },
       {
         "cmd": "do_interaction",
         "args": {
           "sim": "Ada Crib",
-          "target": "Tod Crib",
-          "interaction": "pick up"
+          "target": "@type:Crib",
+          "interaction": "def:crib+hold"
         },
         "waitS": 45,
         "note": "Ada's order on the same child at once: the crib race (docs/703 §3.1): the loser walks to a crib the winner emptied"
