@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using Sims3.Gameplay.Abstracts;
 using Sims3.Gameplay.Actors;
 using Sims3.Gameplay.Interactions;
@@ -155,6 +156,30 @@ namespace Ts3Fixes
         static string CrwEnd(SwfState st)
         {
             return st.CrwText.Length > 0 ? ", cribwait: " + st.CrwText : "";
+        }
+    
+
+        // ReflectCall check (repro cribwait-force): the cribs of the selected Sim's lot and the child each holds (the setup
+        // gate: a child must sit in one before an arm), the counters 8700-8706 / 8780-8783.
+        public static object CribWaitCheck()
+        {
+            Dictionary<string, object> d = new Dictionary<string, object>();
+            Sim sim = Sims3.Gameplay.Core.PlumbBob.SelectedActor;
+            int held = 0, cribs = 0;
+            if (sim != null && sim.LotCurrent != null)
+                foreach (Crib k in sim.LotCurrent.GetObjects<Crib>())
+                {
+                    if (k == null || !k.InWorld) continue;
+                    cribs++;
+                    Sim ch = k.Child;
+                    if (ch != null) { held++; d["child"] = ch.FullName; }
+                }
+            int[] c = PatchCounters();
+            d["cribs"] = cribs; d["child_in_crib"] = held > 0;
+            d["cases"] = c[kCrwCases]; d["walked_on"] = c[kCrwResolved]; d["still_failed"] = c[kCrwStillFailed]; d["would"] = c[kCrwWould];
+            d["exempt"] = c[kCrwExempt]; d["push_skipped"] = c[kCrwPushSkipped]; d["errors"] = c[kCrwErrors];
+            d["empty_cases"] = c[kCrwEmptyCases]; d["empty_ended"] = c[kCrwEmptyEnded]; d["empty_would"] = c[kCrwEmptyWould]; d["empty_exempt"] = c[kCrwEmptyExempt];
+            return d;
         }
     }
 }
