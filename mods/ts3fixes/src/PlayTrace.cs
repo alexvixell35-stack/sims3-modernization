@@ -46,6 +46,7 @@ namespace Ts3Fixes
             if (sPlayTraceListener != null) EventTracker.RemoveListener(sPlayTraceListener);
             sPlayTraceListener = EventTracker.AddListener(EventTypeId.kLotChosenForActiveHousehold, OnLotChosenForActive);
             sUfHoldLogged = 0;
+            sCasAt = 0;
             ApplyPlayHooks();
             int gen = ++sActionGen;  // a watcher left from an earlier load ends at its next wake-up
             Simulator.AddObject(new LoopTask(delegate { ActionWatch(gen); }));
@@ -74,6 +75,7 @@ namespace Ts3Fixes
                 if (first || m != mode || f != family)
                 {
                     string mn = m == -1 ? "FamilyPicker" : m == -2 ? "?" : ((InWorldState.SubState)m).ToString(), fn = f != null ? f.Name : "none";
+                    if (m != mode) { try { CasTimeMode(first ? null : modeName, mn); } catch (Exception) { } }
                     DiagLine("action: mode " + modeName + " -> " + mn + ", family " + familyName + " -> " + fn + " at +" + (System.Environment.TickCount - t0) / 1000 + " s, holds " + UfHolds().Count + ", ui tasks " + Sims3.UI.UIManager.TaskCount + (sTaskQuiet != 0 ? " (" + sTaskQuiet + " changes in a world not logged)" : "") + (first ? " (task count hook " + sTaskHookState + ")" : ""));
                     mode = m;
                     family = f;
@@ -84,8 +86,46 @@ namespace Ts3Fixes
                 }
                 try { PlayStuckCheck(); } catch (Exception) { }
                 try { TaskStuckCheck(); } catch (Exception) { }
+                if (sCasAt != 0 && sCasReadyAt == 0) { try { CasTimeFrame(); } catch (Exception) { sCasReadyAt = -1; } }
                 Simulator.Sleep(0);
             }
+        }
+
+        // CAS timing (switch castime, default off; lines only while the play tracker writes, [UserDiag] on): "play: cas enter",
+        // "play: cas ready +N.N s" once CAS's own load screen (Sims3.UI.CAS.LoadScreen, shown by CASFullModeState.Startup) has
+        // come and gone, "play: cas exit +N.N s". No hook: ActionWatch's mode compare, plus one static read a frame between
+        // enter and ready.
+        static int sCasAt, sCasReadyAt;  // TickCount of the enter (0 = not in CAS) and of ready (0 = not yet, -1 = given up)
+        static bool sCasLoadSeen;
+        static string sCasMode;
+        static bool IsCasMode(string mn) { return mn != null && mn.StartsWith("CAS", StringComparison.Ordinal); }
+        static void CasTimeMode(string from, string to)
+        {
+            if (sCasAt != 0 && to != sCasMode)
+            {
+                int now = System.Environment.TickCount;
+                DiagLine("play: cas exit +" + (unchecked(now - sCasAt) / 100) / 10.0 + " s in " + sCasMode + " ("
+                    + (sCasReadyAt > 0 ? "ready at +" + (unchecked(sCasReadyAt - sCasAt) / 100) / 10.0 + " s" : "ready not seen") + ") -> " + to);
+                sCasAt = 0;
+            }
+            if (sCasAt != 0 || !IsCasMode(to) || !ShortcutOn("castime")) return;
+            sCasAt = System.Environment.TickCount;
+            if (sCasAt == 0) sCasAt = 1;  // 0 means "not in CAS"
+            sCasReadyAt = 0;
+            sCasLoadSeen = false;
+            sCasMode = to;
+            DiagLine("play: cas enter " + to + " from " + (from ?? "load"));
+        }
+        static void CasTimeFrame()
+        {
+            int now = System.Environment.TickCount;
+            if (Sims3.UI.CAS.LoadScreen.Loading()) { sCasLoadSeen = true; return; }
+            if (sCasLoadSeen)
+            {
+                sCasReadyAt = now == 0 ? 1 : now;
+                DiagLine("play: cas ready +" + (unchecked(now - sCasAt) / 100) / 10.0 + " s (load screen gone)");
+            }
+            else if (unchecked(now - sCasAt) > 120000) sCasReadyAt = -1;  // no load screen in 2 min (a mode without one): stop looking
         }
 
         // The Play path inside the game (PlayFlowModel): entry, result and exceptions of the family picker's Play
