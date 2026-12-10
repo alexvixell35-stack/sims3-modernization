@@ -6,6 +6,7 @@ using Sims3.Gameplay.Actors;
 using Sims3.Gameplay.Core;
 using Sims3.Gameplay.Interactions;
 using Sims3.Gameplay.Interfaces;
+using Sims3.Gameplay.ObjectComponents;
 using Sims3.Gameplay.Objects.Miscellaneous;
 using Sims3.Gameplay.Pools;
 using Sims3.Gameplay.Situations;
@@ -70,6 +71,13 @@ namespace Ts3Fixes
                     b.Append(", target ").Append(t.GetType().Name).Append(" at ").Append(V(t.Position)).Append(" level ").Append(t.Level)
                         .Append(" room ").Append(t.RoomId).Append(" lot ").Append(RclLot(t.LotCurrent)).Append(t.InUse ? " in use" : "");
                 b.Append(RclDetail(sim, ii, t, res));
+                if (res.mType == RoutePlanResultType.FailedBecauseDestinationPortalLocked && RclNoDoorLock(sim))
+                {
+                    b.Append(", no callback lock; lane ends at the start");
+                    RclLaneEnds(b, sim, sim.Position);
+                    b.Append("; at the goal");
+                    RclLaneEnds(b, sim, goal);
+                }
                 DiagLine(b.ToString());
             }
             catch (Exception) { PatchCounters()[2710]++; }
@@ -124,6 +132,52 @@ namespace Ts3Fixes
                 .Append(ra.LimitOutdoors ? " outdoors only" : "").Append(", outside ").Append(sim.IsOutside);
             if (RclIaName(ii) == "PlaceWelcomeKit") b.Append(", holding ").Append(sim.GetObjectInRightHand() != null ? sim.GetObjectInRightHand().GetType().Name : "nothing").Append(", outside ").Append(sim.IsOutside);
             return b.ToString();
+        }
+
+        static bool RclNoDoorLock(Sim sim)
+        {
+            List<Door> locked = sim.SimRoutingComponent != null ? sim.SimRoutingComponent.LockedDoorsDuringPlan : null;
+            return locked == null || locked.Count == 0;
+        }
+
+        // docs/686 §7a: a DestinationPortalLocked that no script callback answered comes [verified bytes] from the goal step's
+        // portal edge cost, whose lane endpoint cell test (0x6338A0) queries the quadtree cell class with an empty ignore list
+        // and no routing Sim: [inferred] a Sim standing on a lane end, the routing Sim itself included, closes that portal.
+        // Names the nearest portal within 2 m of p and, for each lane end (up to 4 lanes), the Sims within 0.5 m of it.
+        static void RclLaneEnds(StringBuilder b, Sim sim, Vector3 p)
+        {
+            if (p == Vector3.Invalid) { b.Append(" none"); return; }
+            GameObject best = null;
+            float bestD = float.MaxValue;
+            foreach (GameObject o in Sims3.Gameplay.Queries.GetObjects<GameObject>(p, 2f))
+            {
+                if (o == null || o is Sim || o.HasBeenDestroyed || o.PortalComponent == null) continue;
+                float d = (o.Position - p).Length();
+                if (d < bestD) { bestD = d; best = o; }
+            }
+            if (best == null) { b.Append(" none within 2 m"); return; }
+            PortalComponent pc = best.PortalComponent;
+            b.Append(' ').Append(best.GetType().Name).Append(" 0x").Append(best.ObjectId.Value.ToString("X")).Append(' ').Append(bestD.ToString("0.0")).Append(" m:");
+            uint lanes = pc.GetNumLanes();
+            for (uint i = 0; i < lanes && i < 4; i++)
+            {
+                Slot[] ss = pc.GetSlotsForLaneIndex(i);
+                if (ss == null || ss.Length == 0) continue;
+                b.Append(" L").Append(i).Append('=').Append(RclSimsAt(best, ss[0], sim)).Append('/').Append(RclSimsAt(best, ss[ss.Length - 1], sim));
+            }
+        }
+
+        static string RclSimsAt(GameObject portal, Slot slot, Sim self)
+        {
+            Vector3 at = portal.GetPositionOfSlot(slot);
+            StringBuilder w = new StringBuilder();
+            foreach (Sim s in Sims3.Gameplay.Queries.GetObjects<Sim>(at, 0.5f))
+            {
+                if (s == null || s.HasBeenDestroyed) continue;
+                if (w.Length > 0) w.Append('+');
+                w.Append(s == self ? "self" : s.FirstName);
+            }
+            return w.Length > 0 ? w.ToString() : "clear";
         }
 
         static string RclIaName(InteractionInstance ii) { return ii != null ? ii.GetType().Name : ""; }
