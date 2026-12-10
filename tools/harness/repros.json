@@ -189595,7 +189595,7 @@
     "fix": "ts3fixes FireClip.cs: fireclip / firecliphh, the put-out (extinguish) leg: after such a RemoveFire, a normal place in reach from any room, else a clip walk through furniture and fire footprints (walls kept), else a snap of at most 1.5 m; EA's own put-out then runs",
     "save": "any world with a vacant empty lot (the household is made by the repro)",
     "switches": [],
-    "note": "The extinguish leg of fireclip (PR #1018; the ReactToFire leg is proven by s2575). A 1x1 closet (door on its +z wall) at lot 6,20, a stereo forced onto its one tile (start_room_fire's room anchor), a fridge forced onto the door's front tile (lot 6,21, back to the door), every Sim parked 12 m off. Case check (ilspycmd): Fire.PlanRouteToExtinguish plans 0.5-2.5 m round the tile in its RoomId only with footprints checked, then 0-2.5 m with the fire ignored, still RoomId only; ExtinguishBase.RemoveFire tries the target, then every fire of the lot by distance with that plan, and returns false when none plans; FireSource.ReactToFire.PlanToNearestFire is RoomId-only too and Ben is ordered (do_interaction). The closet's only goals are inside it or in its doorway, and both need the door's outside: closed by the fridge, so every fallback fails and RemoveFire ends false (FireClipCheck cases). Why s2797 was hollow (cases 0, would 0 in all arms): the bookshelf on the front tile did not close the door. Its log: Ben's first put-out plans to the closet tile failed (NoDestinationSpecified, the doorway goal was next to the fire on the bookshelf's tile), RemoveFire then planned the bookshelf-tile fire (room 0, reachable) and put it out, and the next RemoveFire planned the closet tile with no failure and put it out from the doorway (put_out_by_sims 2, burned_out 0); s2644 the same with no second fire. So: a fridge (footprint flush at back and sides, box_in) instead of the bookshelf, no start_fire on the blocker (the closet tile is the only fire, nothing reachable to put out first), and two route gates before any arm: Ben's plan to the lawn 2 m out succeeds and his plan into the empty closet fails, else the job ends FAIL (hollow) before any arm. fireclip's answer: a normal place 2 m out on the door's line (no wall between, through the door), then EA's own put-out. Arms off, on, on in one firing; reachdoor, reachprop, reachuse, reachmore off in every arm (s2575: reachdoor's doorway ring answered first); the fire department called each arm, the firefighter's put-out is the case (fireclip, an NPC); no orders to Ben (s2805: his UserDirected put-out always had an exit reason from the fire's ReactToFire push, cases 0). FireClipCheck counters are cumulative and the off arm comes first. Package built --on kFireClip,kFireClipHh; agent package with buy_object type forwarding label. Household arms (2026-12-10, after the three fire-department arms): fireclip on, firecliphh off then on, no fire department, Ben's queue cleared and the put-out ordered three times 20 s apart (s2805's orders). s2805: the fire's ReactToFire push (FireSource.FireReaction, hidden, InteractionPriorityLevel.Fire) left HigherPriorityNext on Ben's put-out, so IsCase refused it; FireClipCore.FireReactOnly now lets that one exit reason through (only HigherPriorityNext, nothing else outranking the put-out but ReactToFire for this lot's fire), and on, those ReactToFire entries leave the queue as EA's FireExit removes them.",
+    "note": "The extinguish leg of fireclip (PR #1018; the ReactToFire leg is proven by s2575). A 1x1 closet (door on its +z wall) at lot 6,20, a stereo forced onto its one tile (start_room_fire's room anchor), a fridge forced onto the door's front tile (lot 6,21, back to the door), every Sim parked 12 m off. Case check (ilspycmd): Fire.PlanRouteToExtinguish plans 0.5-2.5 m round the tile in its RoomId only with footprints checked, then 0-2.5 m with the fire ignored, still RoomId only; ExtinguishBase.RemoveFire tries the target, then every fire of the lot by distance with that plan, and returns false when none plans; FireSource.ReactToFire.PlanToNearestFire is RoomId-only too and Ben is ordered (do_interaction). The closet's only goals are inside it or in its doorway, and both need the door's outside: closed by the fridge, so every fallback fails and RemoveFire ends false (FireClipCheck cases). Why s2797 was hollow (cases 0, would 0 in all arms): the bookshelf on the front tile did not close the door. Its log: Ben's first put-out plans to the closet tile failed (NoDestinationSpecified, the doorway goal was next to the fire on the bookshelf's tile), RemoveFire then planned the bookshelf-tile fire (room 0, reachable) and put it out, and the next RemoveFire planned the closet tile with no failure and put it out from the doorway (put_out_by_sims 2, burned_out 0); s2644 the same with no second fire. So: a fridge (footprint flush at back and sides, box_in) instead of the bookshelf, no start_fire on the blocker (the closet tile is the only fire, nothing reachable to put out first), and two route gates before any arm: Ben's plan to the lawn 2 m out succeeds and his plan into the empty closet fails, else the job ends FAIL (hollow) before any arm. fireclip's answer: a normal place 2 m out on the door's line (no wall between, through the door), then EA's own put-out. Arms off, on, on in one firing; reachdoor, reachprop, reachuse, reachmore off in every arm (s2575: reachdoor's doorway ring answered first); the fire department called each arm, the firefighter's put-out is the case (fireclip, an NPC); no orders to Ben (s2805: his UserDirected put-out always had an exit reason from the fire's ReactToFire push, cases 0). FireClipCheck counters are cumulative and the off arm comes first. Package built --on kFireClip,kFireClipHh; agent package with buy_object type forwarding label. Household arms (2026-12-10, after the three fire-department arms): fireclip on, firecliphh off then on, no fire department, Ben's queue cleared and the put-out ordered three times 20 s apart (s2805's orders). s2805: the fire's ReactToFire push (FireSource.FireReaction, hidden, InteractionPriorityLevel.Fire) left HigherPriorityNext on Ben's put-out, so IsCase refused it; FireClipCore.FireReactOnly now lets that one exit reason through (only HigherPriorityNext, nothing else outranking the put-out but ReactToFire for this lot's fire), and on, those ReactToFire entries leave the queue as EA's FireExit removes them. 2026-12-10 (s2849: origin [6,20] off 2450 Pinochle Point, 30x20): positions are lot-free: build_layout origins count from the lot's far z edge ([6,-10], [2,-5]), and the fridge, the parks, the gate points and the stereo are placed from the closet door (@label:layout-door, from_wall: its wall line).",
     "expect": "gates: lawn plan Succeeded, closet plan Failed, fire_department_called true. off: cases > 0 (the firefighter), would = cases, normal place/clip walks/snaps 0. on: cases rise, normal place or clip walks > 0, put out after > 0 (from the doorway side > 0), errors 0. Household arms: firecliphh off: react-only exit > 0, exempt rises, put out after unchanged; firecliphh on: released > 0, normal place or clip walks rise, put out after rises, errors 0; snaps only unseen.",
     "steps": [
       {
@@ -189718,7 +189718,7 @@
           "margin_top": 0,
           "origin": [
             6,
-            20
+            -10
           ],
           "roof": false,
           "lights": 0,
@@ -189741,7 +189741,7 @@
           "everyS": 3,
           "maxS": 300
         },
-        "note": "the s2418 closet: a 1x1 house (margin 0, its door on the +z wall) at lot tile 6,20"
+        "note": "the s2418 closet: a 1x1 house (margin 0, its door on the +z wall) at lot tile 6, 10 rows from the lot's far z edge (origin [6,-10]: tile 6,20 on 18 Maywood Lane 20x30, 6,10 on 2450 Pinochle Point 30x20; s2849's [6,20] was off that lot)"
       },
       {
         "cmd": "build_layout",
@@ -189758,7 +189758,7 @@
           },
           "origin": [
             2,
-            25
+            -5
           ],
           "house": false,
           "clear": false,
@@ -189781,22 +189781,20 @@
           "everyS": 3,
           "maxS": 300
         },
-        "note": "a stereo bought with the Buy tool outside the closet, lot tile 2,25 (the lot's +z is world -z here, the closet's camera in s2441; a 180 degree lot puts it on s2441's 1198.6,1176.6, else on 1190.6,1176.6, 1 m off parked Ben): the hand tool's new object gets EA's ComeAndSeeComponent (OnHandToolPickup, AddedFromCatalog, 12 sim hours), bought here so it lasts to the on arm"
+        "note": "a stereo bought with the Buy tool outside the closet at origin [2,-5]: 4 tiles to the closet's side and 5 rows past it, 5 rows from the lot's far z edge on any lot size"
       },
       {
         "cmd": "buy_object",
         "args": {
           "type": "Fridge",
-          "x": 1194.6,
-          "y": 49.1,
-          "z": 1178.6,
+          "near": "@label:layout-door",
           "free": true,
           "must_place": true,
           "label": "doorfridge"
         },
         "waitS": 2,
         "max": 600,
-        "note": "the door's blocker: a fridge made from the catalogue (no Buy tool; the bookshelf's Buy-tool step was optional and its live floor picks failed, s2574 / s2797) near the closet, labelled so the move below takes this one and not the fridge nearest Ben"
+        "note": "the door's blocker: a fridge made from the catalogue beside the closet's own door (labelled; no world coordinates)"
       },
       {
         "cmd": "set_speed",
@@ -189812,14 +189810,15 @@
           "sims": [
             "Ben Closet"
           ],
-          "x": 1186.6,
-          "z": 1172.6,
           "teleport": true,
           "autonomy": false,
           "motives": true,
-          "moodlets": true
+          "moodlets": true,
+          "near": "@label:layout-door",
+          "forward": 7,
+          "right": -8.4
         },
-        "note": "parked well outside the fire's 6 m radius",
+        "note": "parked well outside the fire's 6 m radius: 7 m out from the closet door and 8-10 m to its side (any lot)",
         "max": 400,
         "waitS": 3,
         "optional": true
@@ -189830,14 +189829,15 @@
           "sims": [
             "Ada Closet"
           ],
-          "x": 1185.6,
-          "z": 1172.6,
           "teleport": true,
           "autonomy": false,
           "motives": true,
-          "moodlets": true
+          "moodlets": true,
+          "near": "@label:layout-door",
+          "forward": 7,
+          "right": -9.4
         },
-        "note": "parked well outside the fire's 6 m radius",
+        "note": "parked well outside the fire's 6 m radius: 7 m out from the closet door and 8-10 m to its side (any lot)",
         "max": 400,
         "waitS": 3,
         "optional": true
@@ -189848,14 +189848,15 @@
           "sims": [
             "Cal Closet"
           ],
-          "x": 1184.6,
-          "z": 1172.6,
           "teleport": true,
           "autonomy": false,
           "motives": true,
-          "moodlets": true
+          "moodlets": true,
+          "near": "@label:layout-door",
+          "forward": 7,
+          "right": -10.4
         },
-        "note": "parked well outside the fire's 6 m radius",
+        "note": "parked well outside the fire's 6 m radius: 7 m out from the closet door and 8-10 m to its side (any lot)",
         "max": 400,
         "waitS": 3,
         "optional": true
@@ -189879,17 +189880,21 @@
         "note": "Buy mode paused the clock"
       },
       {
-        "cmd": "set_transform",
+        "cmd": "put_in_front",
         "args": {
           "target": "@label:doorfridge",
-          "x": 1194.6,
-          "z": 1180.6,
-          "facing": 180,
+          "of": "@label:layout-door",
+          "from_wall": true,
+          "forward": 0.4,
+          "outside": true,
+          "back": true,
           "readd": true
         },
         "max": 400,
         "waitS": 2,
-        "note": "the fridge onto the tile beyond the closet door (lot 6,21 = world 1194.6,1180.6), its back to the door (facing 180 = -z, away from the closet): a fridge's footprint is flush at its back and sides (box_in, docs/686), so no strip is left between it and the door. s2797: the bookshelf there left the doorway reachable (EA put the closet tile out from the doorway in every arm, cases 0) readd: out of the world and back, so the planner registers its footprint at the door (s2842: the firefighter still reached the closet)"
+        "mustMatch": "\"room\":0,.*\"on_floor\":true",
+        "hollow": "the fridge is not flush outside the closet door at floor height",
+        "note": "setup gate: the fridge's centre 0.4 m out from the closet door's wall line (s2842's 1180.6 against the wall at 1181.0), its back to the door (footprint flush at the back, box_in, docs/686), re-added so the planner registers it, outdoors and on the floor, else FAIL before any arm. from_wall: the door's Position lies ~0.5 m out from its wall line"
       },
       {
         "cmd": "lot_layout",
@@ -189897,42 +189902,9 @@
           "query": "fridge"
         },
         "max": 400,
-        "note": "setup gate: the fridge stands on the tile beyond the door at floor height (world 1194.6,1180.6 +-0.55, y 49.1 +-0.5, the lot floor in s2502), else the job ends FAIL before any arm",
-        "until": {
-          "cmd": "lot_layout",
-          "args": {
-            "query": "fridge"
-          },
-          "all": [
-            {
-              "path": "objects.0.position.x",
-              "atLeast": 1194.05
-            },
-            {
-              "path": "objects.0.position.x",
-              "atMost": 1195.15
-            },
-            {
-              "path": "objects.0.position.z",
-              "atLeast": 1180.05
-            },
-            {
-              "path": "objects.0.position.z",
-              "atMost": 1181.15
-            },
-            {
-              "path": "objects.0.position.y",
-              "atLeast": 48.6
-            },
-            {
-              "path": "objects.0.position.y",
-              "atMost": 49.6
-            }
-          ],
-          "everyS": 2,
-          "maxS": 6
-        },
-        "mustMatch": "\"room\":0"
+        "waitS": 1,
+        "optional": true,
+        "note": "diagnostic: the fridge's place (the world-coordinate gate moved to put_in_front's answer)"
       },
       {
         "cmd": "patches",
@@ -189964,14 +189936,15 @@
         "cmd": "sim_route_to",
         "args": {
           "sim": "Ben Closet",
-          "x": 1194.6,
-          "z": 1178.6
+          "near": "@label:layout-door",
+          "from_wall": true,
+          "forward": 2.5
         },
         "waitS": 1,
         "max": 400,
         "mustMatch": "\"plan\":\"Succeeded\"",
         "hollow": "Ben has no plan to the lawn 2 m in front of the closet door, so the closed-door gate below proves nothing",
-        "note": "gate control: Ben's plan to the lawn 2 m out from the door (where fireclip's normal place lies) succeeds"
+        "note": "gate control: Ben's plan to the lawn 2.5 m out from the door's wall line (where fireclip's normal place lies) succeeds"
       },
       {
         "cmd": "doors",
@@ -189984,9 +189957,10 @@
         "cmd": "sim_route_to",
         "args": {
           "sim": "Ben Closet",
-          "x": 1194.6,
-          "z": 1181.6,
-          "ignore_locks": true
+          "ignore_locks": true,
+          "near": "@label:layout-door",
+          "from_wall": true,
+          "forward": -0.5
         },
         "waitS": 1,
         "max": 400,
@@ -189998,13 +189972,14 @@
         "cmd": "set_transform",
         "args": {
           "target": "@type:Stereo",
-          "x": 1194.6,
-          "z": 1181.6,
-          "facing": 180
+          "facing": 180,
+          "near": "@label:layout-door",
+          "from_wall": true,
+          "forward": -0.5
         },
         "max": 400,
         "waitS": 2,
-        "note": "the stereo onto the closet's one tile (forced placement): start_room_fire's room anchor (the first indoor object's room), and no free floor in the room"
+        "note": "the stereo onto the closet's one tile (0.5 m in from the door's wall line, forced placement): start_room_fire's room anchor (the first indoor object's room), and no free floor in the room"
       },
       {
         "cmd": "start_room_fire",
