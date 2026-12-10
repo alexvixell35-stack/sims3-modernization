@@ -195815,8 +195815,8 @@
     "fix": "ts3fixes FireClip.cs: fireclip / firecliphh, the put-out (extinguish) leg: after such a RemoveFire, a normal place in reach from any room, else a clip walk through furniture and fire footprints (walls kept), else a snap of at most 1.5 m; EA's own put-out then runs",
     "save": "any world with a vacant empty lot (the household is made by the repro)",
     "switches": [],
-    "note": "The extinguish leg of fireclip (PR #1018; the ReactToFire leg is proven by s2575). A 1x1 closet (door on its +z wall) at lot 6,20, a stereo forced onto its one tile (start_room_fire's room anchor), a fridge forced onto the door's front tile (lot 6,21, back to the door), every Sim parked 12 m off. Case check (ilspycmd): Fire.PlanRouteToExtinguish plans 0.5-2.5 m round the tile in its RoomId only with footprints checked, then 0-2.5 m with the fire ignored, still RoomId only; ExtinguishBase.RemoveFire tries the target, then every fire of the lot by distance with that plan, and returns false when none plans; FireSource.ReactToFire.PlanToNearestFire is RoomId-only too and Ben is ordered (do_interaction). The closet's only goals are inside it or in its doorway, and both need the door's outside: closed by the fridge, so every fallback fails and RemoveFire ends false (FireClipCheck cases). Why s2797 was hollow (cases 0, would 0 in all arms): the bookshelf on the front tile did not close the door. Its log: Ben's first put-out plans to the closet tile failed (NoDestinationSpecified, the doorway goal was next to the fire on the bookshelf's tile), RemoveFire then planned the bookshelf-tile fire (room 0, reachable) and put it out, and the next RemoveFire planned the closet tile with no failure and put it out from the doorway (put_out_by_sims 2, burned_out 0); s2644 the same with no second fire. So: a fridge (footprint flush at back and sides, box_in) instead of the bookshelf, no start_fire on the blocker (the closet tile is the only fire, nothing reachable to put out first), and two route gates before any arm: Ben's plan to the lawn 2 m out succeeds and his plan into the empty closet fails, else the job ends FAIL (hollow) before any arm. fireclip's answer: a normal place 2 m out on the door's line (no wall between, through the door), then EA's own put-out. Arms off, on, on in one firing; reachdoor, reachprop, reachuse, reachmore off in every arm (s2575: reachdoor's doorway ring answered first); the fire department called each arm, the firefighter's put-out is the case (fireclip, an NPC); no orders to Ben (s2805: his UserDirected put-out always had an exit reason from the fire's ReactToFire push, cases 0). FireClipCheck counters are cumulative and the off arm comes first. Package built --on kFireClip,kFireClipHh; agent package with buy_object type forwarding label.",
-    "expect": "gates: lawn plan Succeeded, closet plan Failed, fire_department_called true. off: cases > 0 (the firefighter), would = cases, normal place/clip walks/snaps 0. on: cases rise, normal place or clip walks > 0, put out after > 0 (from the doorway side > 0), errors 0.",
+    "note": "The extinguish leg of fireclip (PR #1018; the ReactToFire leg is proven by s2575). A 1x1 closet (door on its +z wall) at lot 6,20, a stereo forced onto its one tile (start_room_fire's room anchor), a fridge forced onto the door's front tile (lot 6,21, back to the door), every Sim parked 12 m off. Case check (ilspycmd): Fire.PlanRouteToExtinguish plans 0.5-2.5 m round the tile in its RoomId only with footprints checked, then 0-2.5 m with the fire ignored, still RoomId only; ExtinguishBase.RemoveFire tries the target, then every fire of the lot by distance with that plan, and returns false when none plans; FireSource.ReactToFire.PlanToNearestFire is RoomId-only too and Ben is ordered (do_interaction). The closet's only goals are inside it or in its doorway, and both need the door's outside: closed by the fridge, so every fallback fails and RemoveFire ends false (FireClipCheck cases). Why s2797 was hollow (cases 0, would 0 in all arms): the bookshelf on the front tile did not close the door. Its log: Ben's first put-out plans to the closet tile failed (NoDestinationSpecified, the doorway goal was next to the fire on the bookshelf's tile), RemoveFire then planned the bookshelf-tile fire (room 0, reachable) and put it out, and the next RemoveFire planned the closet tile with no failure and put it out from the doorway (put_out_by_sims 2, burned_out 0); s2644 the same with no second fire. So: a fridge (footprint flush at back and sides, box_in) instead of the bookshelf, no start_fire on the blocker (the closet tile is the only fire, nothing reachable to put out first), and two route gates before any arm: Ben's plan to the lawn 2 m out succeeds and his plan into the empty closet fails, else the job ends FAIL (hollow) before any arm. fireclip's answer: a normal place 2 m out on the door's line (no wall between, through the door), then EA's own put-out. Arms off, on, on in one firing; reachdoor, reachprop, reachuse, reachmore off in every arm (s2575: reachdoor's doorway ring answered first); the fire department called each arm, the firefighter's put-out is the case (fireclip, an NPC); no orders to Ben (s2805: his UserDirected put-out always had an exit reason from the fire's ReactToFire push, cases 0). FireClipCheck counters are cumulative and the off arm comes first. Package built --on kFireClip,kFireClipHh; agent package with buy_object type forwarding label. Household arms (2026-12-10, after the three fire-department arms): fireclip on, firecliphh off then on, no fire department, Ben's queue cleared and the put-out ordered three times 20 s apart (s2805's orders). s2805: the fire's ReactToFire push (FireSource.FireReaction, hidden, InteractionPriorityLevel.Fire) left HigherPriorityNext on Ben's put-out, so IsCase refused it; FireClipCore.FireReactOnly now lets that one exit reason through (only HigherPriorityNext, nothing else outranking the put-out but ReactToFire for this lot's fire), and on, those ReactToFire entries leave the queue as EA's FireExit removes them.",
+    "expect": "gates: lawn plan Succeeded, closet plan Failed, fire_department_called true. off: cases > 0 (the firefighter), would = cases, normal place/clip walks/snaps 0. on: cases rise, normal place or clip walks > 0, put out after > 0 (from the doorway side > 0), errors 0. Household arms: firecliphh off: react-only exit > 0, exempt rises, put out after unchanged; firecliphh on: released > 0, normal place or clip walks rise, put out after rises, errors 0; snaps only unseen.",
     "steps": [
       {
         "cmd": "make_household",
@@ -196559,6 +196559,398 @@
         },
         "waitS": 200,
         "note": "the firefighter drives in, EA's put-out fails (off: FailedToExtinguish, HangAroundThenExtinguish, after six the situation removes the fires) or fireclip places him in reach (on)"
+      },
+      {
+        "cmd": "auto_dialog",
+        "args": {},
+        "waitS": 2,
+        "optional": true,
+        "note": "close any dialog before the speed step"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2
+      },
+      {
+        "cmd": "start_room_fire",
+        "args": {
+          "status": true
+        },
+        "waitS": 1
+      },
+      {
+        "cmd": "weather",
+        "args": {
+          "get": true
+        },
+        "waitS": 1,
+        "optional": true,
+        "max": 2000,
+        "note": "diagnostic: the weather at the fire status"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FireClipCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "max": 4000
+      },
+      {
+        "cmd": "start_room_fire",
+        "args": {
+          "clear": true
+        },
+        "waitS": 5
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "reachdoor": false,
+          "reachdoorhh": false,
+          "reachprop": false,
+          "reachprophh": false,
+          "reachuse": false,
+          "reachusehh": false,
+          "reachmore": false,
+          "reachmorehh": false,
+          "fireclip": true,
+          "firecliphh": false
+        },
+        "waitS": 1,
+        "note": "household arm, firecliphh off (fireclip on): no fire department, Ben ordered to put the closet fire out; reachdoor, reachprop, reachuse, reachmore off (s2575)"
+      },
+      {
+        "cmd": "start_room_fire",
+        "args": {
+          "clear": true
+        },
+        "waitS": 3,
+        "note": "every fire out: each arm starts from the same closet"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FireClipCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "max": 4000
+      },
+      {
+        "cmd": "weather",
+        "args": {
+          "set": "clear",
+          "hours": 12
+        },
+        "waitS": 2,
+        "max": 2000,
+        "note": "sunny for 12 h before each fire: the room has no roof, and rain puts fires out (s2641: all 4 room fires gone 20 s after the start, burned_out_or_other 4)",
+        "until": {
+          "cmd": "weather",
+          "args": {
+            "get": true
+          },
+          "all": [
+            {
+              "path": "weather",
+              "equals": "Sunny"
+            }
+          ],
+          "everyS": 5,
+          "maxS": 120
+        }
+      },
+      {
+        "cmd": "start_room_fire",
+        "args": {
+          "max": 34,
+          "radius": 6,
+          "call": false,
+          "force": true,
+          "doors": false,
+          "outside": true
+        },
+        "waitS": 5,
+        "note": "the closet's one tile on fire (stereo tile forced); no fire department: only Ben's ordered put-out runs (household case, firecliphh)"
+      },
+      {
+        "cmd": "auto_dialog",
+        "args": {},
+        "waitS": 2,
+        "optional": true,
+        "note": "a dialog the fire opened (s2502: the speed stayed locked) is closed before the speed step"
+      },
+      {
+        "cmd": "cancel_interactions",
+        "args": {
+          "sim": "Ben Closet"
+        },
+        "waitS": 1,
+        "optional": true,
+        "note": "Ben's queue cleared so the order runs now (s2642: it sat behind ReactToFire's 'Fire!!!')"
+      },
+      {
+        "cmd": "do_interaction",
+        "args": {
+          "sim": "Ben Closet",
+          "target": "@type:Fire",
+          "interaction": "def:fire+extinguish+definition"
+        },
+        "waitS": 20,
+        "max": 4000,
+        "note": "Ben is ordered to put the closet fire out (EA's Fire.Extinguish from the pie menu): ExtinguishBase.Run -> RemoveFire plans the tile in its room only and fails (s2640: with no order nobody ran a put-out, the household's ReactToFire plans failed and no TryToExtinguishFire push came, cases 0)"
+      },
+      {
+        "cmd": "cancel_interactions",
+        "args": {
+          "sim": "Ben Closet"
+        },
+        "waitS": 1,
+        "optional": true,
+        "note": "Ben's queue cleared so the order runs now (s2642: it sat behind ReactToFire's 'Fire!!!')"
+      },
+      {
+        "cmd": "do_interaction",
+        "args": {
+          "sim": "Ben Closet",
+          "target": "@type:Fire",
+          "interaction": "def:fire+extinguish+definition"
+        },
+        "waitS": 20,
+        "max": 4000,
+        "note": "the order again (the fire may already be out)",
+        "optional": true
+      },
+      {
+        "cmd": "cancel_interactions",
+        "args": {
+          "sim": "Ben Closet"
+        },
+        "waitS": 1,
+        "optional": true,
+        "note": "Ben's queue cleared so the order runs now (s2642: it sat behind ReactToFire's 'Fire!!!')"
+      },
+      {
+        "cmd": "do_interaction",
+        "args": {
+          "sim": "Ben Closet",
+          "target": "@type:Fire",
+          "interaction": "def:fire+extinguish+definition"
+        },
+        "waitS": 20,
+        "max": 4000,
+        "note": "the order again (the fire may already be out)",
+        "optional": true
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "fast"
+        },
+        "waitS": 140
+      },
+      {
+        "cmd": "auto_dialog",
+        "args": {},
+        "waitS": 2,
+        "optional": true,
+        "note": "close any dialog before the speed step"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2
+      },
+      {
+        "cmd": "start_room_fire",
+        "args": {
+          "status": true
+        },
+        "waitS": 1
+      },
+      {
+        "cmd": "weather",
+        "args": {
+          "get": true
+        },
+        "waitS": 1,
+        "optional": true,
+        "max": 2000,
+        "note": "diagnostic: the weather at the fire status"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FireClipCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "max": 4000
+      },
+      {
+        "cmd": "start_room_fire",
+        "args": {
+          "clear": true
+        },
+        "waitS": 5
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "reachdoor": false,
+          "reachdoorhh": false,
+          "reachprop": false,
+          "reachprophh": false,
+          "reachuse": false,
+          "reachusehh": false,
+          "reachmore": false,
+          "reachmorehh": false,
+          "fireclip": true,
+          "firecliphh": true
+        },
+        "waitS": 1,
+        "note": "household arm, firecliphh on: no fire department, Ben ordered to put the closet fire out; reachdoor, reachprop, reachuse, reachmore off (s2575)"
+      },
+      {
+        "cmd": "start_room_fire",
+        "args": {
+          "clear": true
+        },
+        "waitS": 3,
+        "note": "every fire out: each arm starts from the same closet"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FireClipCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "max": 4000
+      },
+      {
+        "cmd": "weather",
+        "args": {
+          "set": "clear",
+          "hours": 12
+        },
+        "waitS": 2,
+        "max": 2000,
+        "note": "sunny for 12 h before each fire: the room has no roof, and rain puts fires out (s2641: all 4 room fires gone 20 s after the start, burned_out_or_other 4)",
+        "until": {
+          "cmd": "weather",
+          "args": {
+            "get": true
+          },
+          "all": [
+            {
+              "path": "weather",
+              "equals": "Sunny"
+            }
+          ],
+          "everyS": 5,
+          "maxS": 120
+        }
+      },
+      {
+        "cmd": "start_room_fire",
+        "args": {
+          "max": 34,
+          "radius": 6,
+          "call": false,
+          "force": true,
+          "doors": false,
+          "outside": true
+        },
+        "waitS": 5,
+        "note": "the closet's one tile on fire (stereo tile forced); no fire department: only Ben's ordered put-out runs (household case, firecliphh)"
+      },
+      {
+        "cmd": "auto_dialog",
+        "args": {},
+        "waitS": 2,
+        "optional": true,
+        "note": "a dialog the fire opened (s2502: the speed stayed locked) is closed before the speed step"
+      },
+      {
+        "cmd": "cancel_interactions",
+        "args": {
+          "sim": "Ben Closet"
+        },
+        "waitS": 1,
+        "optional": true,
+        "note": "Ben's queue cleared so the order runs now (s2642: it sat behind ReactToFire's 'Fire!!!')"
+      },
+      {
+        "cmd": "do_interaction",
+        "args": {
+          "sim": "Ben Closet",
+          "target": "@type:Fire",
+          "interaction": "def:fire+extinguish+definition"
+        },
+        "waitS": 20,
+        "max": 4000,
+        "note": "Ben is ordered to put the closet fire out (EA's Fire.Extinguish from the pie menu): ExtinguishBase.Run -> RemoveFire plans the tile in its room only and fails (s2640: with no order nobody ran a put-out, the household's ReactToFire plans failed and no TryToExtinguishFire push came, cases 0)"
+      },
+      {
+        "cmd": "cancel_interactions",
+        "args": {
+          "sim": "Ben Closet"
+        },
+        "waitS": 1,
+        "optional": true,
+        "note": "Ben's queue cleared so the order runs now (s2642: it sat behind ReactToFire's 'Fire!!!')"
+      },
+      {
+        "cmd": "do_interaction",
+        "args": {
+          "sim": "Ben Closet",
+          "target": "@type:Fire",
+          "interaction": "def:fire+extinguish+definition"
+        },
+        "waitS": 20,
+        "max": 4000,
+        "note": "the order again (the fire may already be out)",
+        "optional": true
+      },
+      {
+        "cmd": "cancel_interactions",
+        "args": {
+          "sim": "Ben Closet"
+        },
+        "waitS": 1,
+        "optional": true,
+        "note": "Ben's queue cleared so the order runs now (s2642: it sat behind ReactToFire's 'Fire!!!')"
+      },
+      {
+        "cmd": "do_interaction",
+        "args": {
+          "sim": "Ben Closet",
+          "target": "@type:Fire",
+          "interaction": "def:fire+extinguish+definition"
+        },
+        "waitS": 20,
+        "max": 4000,
+        "note": "the order again (the fire may already be out)",
+        "optional": true
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "fast"
+        },
+        "waitS": 140
       },
       {
         "cmd": "auto_dialog",
