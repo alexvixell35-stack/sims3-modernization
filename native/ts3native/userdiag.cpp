@@ -553,6 +553,26 @@ static void UdWalk(const UdCfgDir& d, const wchar_t* dir, int depth, const wchar
     FindClose(h);
 }
 
+// No Resource.cfg PackedFile line: Packages\*.package down to 5 folder levels, as before the cfg was read.
+static void UdPackagesDir(UdCfgDir& d) {
+    memset(&d, 0, sizeof(d));
+    wcscpy_s(d.base, L"Packages");
+    d.npat = 6, d.maxDir = 5;
+    for (int k = 0; k < d.npat; k++) {
+        d.pat[k].n = k + 1;
+        for (int j = 0; j < k; j++) wcscpy_s(d.pat[k].seg[j], L"*");
+        wcscpy_s(d.pat[k].seg[k], L"*.package");
+    }
+}
+
+// The fallback walk on one folder (selftest entry; the diag line uses the same patterns).
+static void UdScanPackages(const wchar_t* dir, UdScan& s) {
+    static UdCfgDir d;
+    UdPackagesDir(d);
+    const wchar_t* names[kUdCfgSegs];
+    UdWalk(d, dir, 0, names, s);
+}
+
 static u64 UdTreeBytes(const wchar_t* dir, int depth, int* files) {
     wchar_t pat[MAX_PATH], p[MAX_PATH];
     WIN32_FIND_DATAW f;
@@ -627,14 +647,7 @@ static void UdModsLines(const wchar_t* user) {
     const bool viaCfg = packed > 0;
     if (!viaCfg) {
         memset(&c, 0, sizeof(c));
-        UdCfgDir& d = c.d[c.n++];
-        wcscpy_s(d.base, L"Packages");
-        d.npat = 6, d.maxDir = 5;
-        for (int k = 0; k < d.npat; k++) {
-            d.pat[k].n = k + 1;
-            for (int j = 0; j < k; j++) wcscpy_s(d.pat[k].seg[j], L"*");
-            wcscpy_s(d.pat[k].seg[k], L"*.package");
-        }
+        UdPackagesDir(c.d[c.n++]);
     }
     int ord[kUdCfgDirs];
     for (int k = 0; k < c.n; k++) ord[k] = k;

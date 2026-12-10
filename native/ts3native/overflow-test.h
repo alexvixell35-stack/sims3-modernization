@@ -93,7 +93,7 @@ static void TestOverflowPaths() {
     UdScan s = {};
     UdListBegin(s.names, "test names:");
     UdListBegin(s.scripts, "test scripts:");
-    UdScanPackages(t.base, 0, s);
+    UdScanPackages(t.base, s);
     assert(s.files == 1 && s.script == 0 && g_pathLong >= long1 + 2);  // normal.package only; long file + long folder skipped
     int files = 0;
     assert(UdTreeBytes(t.base, 0, &files) > 0 && files == 2);  // files are counted by name (no join); the long folder is skipped
