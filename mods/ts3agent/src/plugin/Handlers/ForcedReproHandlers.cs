@@ -357,9 +357,13 @@ namespace Ts3Agent
             return r;
         }
 
-        // put_in_front {target: the object to move, of: the object it goes in front of, forward?: metres (default 1)}
+        // put_in_front {target: the object to move, of: the object it goes in front of, forward?: metres (default 1),
+        //   outside?: false, face?: false}
         //   Sets the place directly (as the moveobjects cheat lets a player): the Buy tool refuses a fridge on the tile in
         //   front of a toilet (run bu-r9, 2026-11-22: "the tool placed nothing"), which is the case blockeduse is for.
+        //   outside: the side of `of` that is outdoors (room 0), whichever way its facing points (a door of a built layout:
+        //   the Buy tool finds no floor tile to pick on bare ground, s2803); error when neither side is. face: the moved
+        //   object then faces `of`.
         static object PutInFront(Args a)
         {
             RequireLive();
@@ -368,11 +372,21 @@ namespace Ts3Agent
             f.y = 0f;
             float len = f.Length();
             if (len < 0.001f) throw new McpException("'of' has no facing");
-            Vector3 p = of.Position + f * ((float)a.Double("forward", 1) / len);
+            f = f * (1f / len);
+            float d = (float)a.Double("forward", 1);
+            Vector3 p = of.Position + f * d;
+            if (a.Bool("outside", false) && World.GetRoomId(p) != 0)
+            {
+                f = f * -1f;
+                p = of.Position + f * d;
+                if (World.GetRoomId(p) != 0) throw new McpException("put_in_front: neither side of " + of.GetType().Name + " is outdoors at " + d + " m");
+            }
             o.SetPosition(p);
+            if (a.Bool("face", false)) o.SetForward(f * -1f);
             Dictionary<string, object> r = Util.Obj();
             r["moved"] = o.GetType().Name;
             r["position"] = Pos(o.Position);
+            r["room"] = World.GetRoomId(o.Position);
             return r;
         }
 
