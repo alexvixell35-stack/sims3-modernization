@@ -1453,3 +1453,5 @@ NearestLotHook.NearestHook,LotManager,GetNearestLot,NearestLot.cs,NearestOrig,no
 FvRouteHook.DrwHook,SimRoutingComponent,DoRouteWithFollowers,FollowVeh.cs,DrwOrig,yes,SimRoutingComponent::DoRouteWithFollowers > Harvester+Harvest::Cleanup > StateMachineClient::RequestState,FollowVeh,"keep, stub remap (SavedStacks.cs)"
 LwSubjectHook.SdHook,ActiveNodeBase.NodeSubject,get_SimDescription,LifetimeWishCost.cs,SdOrig,no,no path to a yield in 1 overload(s),LifetimeWishCost,keep
 PrivacyShooHook.InitHook,sPvClear,Init,PrivacyShoo.cs,InitOrig,?,not found in the index: sPvClear::Init,PrivacyShoo,"keep, stub remap (SavedStacks.cs)"
+RbiIdleHook.IdleHook,Sim,RunIdleLogic,RouteBusyIdle.cs,IdleOrig,yes,Sim::RunIdleLogic > CommonDoor+EnterDoor::Test > .. 3 .. > StateMachineClient::RequestState,RouteBusyIdle,"keep, stub remap (SavedStacks.cs)"
+RbiCarpoolHook.SkipHook,t,CheckIfSimShouldSkipCarpool,RouteBusyIdle.cs,SkipOrig,?,not found in the index: t::CheckIfSimShouldSkipCarpool,RouteBusyIdle,"keep, stub remap (SavedStacks.cs)"

@@ -97,3 +97,13 @@ static u8 RouteLockBusy() {
     if (WaitForSingleObject(g_invReady, 0) == WAIT_OBJECT_0) ServeInvoke(HC_READY);  // keep the running job moving
     return 1;
 }
+
+// docs/657 §6 ROUTEHELD (GetOption2 0x8500000000000004, ts3fixes idlebusydefer): 1 = the route worker holds world+0x918 right
+// now. For a caller that cannot sleep and only skips its own lock-taking query (an alarm callback, which retries on its next
+// alarm): no CanYield test and nothing served, so no managed code runs inside the caller. Read only. The game and an older
+// ts3native answer false (op 4 means nothing there): the caller runs its query at once, as before.
+static u8 RouteLockHeld() {
+    if (GetCurrentThreadId() != g_async.owner || g_inInvoke) return 0;
+    void* const lock = g_rgLock;
+    return lock && RgIsWorker(LockOwnerTid(lock)) ? 1 : 0;
+}

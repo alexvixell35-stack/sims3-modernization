@@ -5547,6 +5547,7 @@ static void SwNote(int site, LONG us, bool yieldable, DWORD handle, bool own) {
 static const DWORD kJobBusyHi = 0x85000000;
 static u8 JyBusy(DWORD handle, DWORD op);
 static u8 RouteLockBusy();  // jobyield.cpp, docs/657 §2: ROUTEBUSY (op 3), read only
+static u8 RouteLockHeld();  // jobyield.cpp, docs/657 §6: ROUTEHELD (op 4), read only, no yield context needed
 static void JyDrop(DWORD handle);
 
 // Owner side: runs the running job's managed calls until no job runs (2 s watchdog: log and keep waiting, as RunPlan does).
@@ -6300,6 +6301,7 @@ static u8 __cdecl GetOptionHook(DWORD handle, DWORD optLo, DWORD optHi, DWORD op
     if ((u8)options2 && optHi == kWouldHi) return ArWould(handle, optLo);
     if ((u8)options2 && optHi == kJobBusyHi && optLo <= 2) return JyBusy(handle, optLo);  // docs/183
     if ((u8)options2 && optHi == kJobBusyHi && optLo == 3) return RouteLockBusy();  // docs/657 §2 (ts3fixes safespotdefer)
+    if ((u8)options2 && optHi == kJobBusyHi && optLo == 4) return RouteLockHeld();  // docs/657 §6 (ts3fixes idlebusydefer)
     if ((u8)options2 && optHi == 0x83000000 && (optLo == 1 || optLo == 2 || optLo == 4)) return UfMsg(handle, optLo);  // docs/202; 4 = VIEW? (KdCutCamRecheck=2)
     if ((u8)options2 && optHi == 0x83000000 && (optLo & 0xFFFF00FF) == 3) return GvuMsg(handle, optLo >> 8 & 0xFF);  // docs/250 §7.3 B2 DEFER?
     if ((u8)options2 && (optHi & 0xFF00FFFF) == 0x83000000 && (optHi >> 16 & 0xFF) >= 3) return UfCamMsg(optLo, optHi);  // docs/202 §2.1

@@ -187,6 +187,10 @@ namespace Ts3Fixes
         [Tunable] public static bool kShowStageThrowables = false; // opt-in, changes save data: show stage throwable items made only to read a cost are destroyed (EaFixes.cs, issue #90)
         [Tunable] public static bool kFirePitChair = false;        // opt-in, changes save data: fire pit test chairs destroyed before a save (EaFixes.cs, issue #90)
         [Tunable] public static bool kAgeUpKeepOutfits = true;    // on by default (2026-11-08): a failed or cancelled age-up builder keeps the Sim's outfits instead of wiping them (EaFixes.cs, issue #100)
+        [Tunable] public static bool kIdleBusyDefer = false;  // idlebusydefer (RouteBusyIdle.cs, docs/657 §6): Sim.RunIdleLogic skips and re-arms (EA's QueueIdleLogic) while ts3native's ROUTEHELD says the route worker holds +0x918, at most 3 in a row; hook swapped only when on
+        [Tunable] public static bool kIdleBusyDeferHousehold = false;  // idlebusydeferhh (RouteBusyIdle.cs): idlebusydefer for household / selected Sims; needs kIdleBusyDefer
+        [Tunable] public static bool kCarpoolBusyDefer = false;  // carpoolbusydefer (RouteBusyIdle.cs, docs/657 §6): the driver's first CheckIfSimShouldSkipCarpool of a Run sleeps up to 8 ticks while ROUTEBUSY; hook swapped only when on
+        [Tunable] public static bool kCarpoolBusyDeferHousehold = false;  // carpoolbusydeferhh (RouteBusyIdle.cs): carpoolbusydefer for household riders; needs kCarpoolBusyDefer
         [Tunable] public static bool kAgeUpSwap = false;           // opt-in until verified: an age-up outfit swap EA refuses goes to Everyday or is released, so the age-up task finishes (AgeUpSwap.cs, docs/503)
         [Tunable] public static bool kOutfitWaitPoll = true;      // on by default: an outfit wait not ready after 60 sim-minutes reads its flag once per sim-minute instead of every tick (OutfitWait.cs, issue #115)
         [Tunable] public static bool kOutfitWaitEnd = true;      // outfitwaitend (docs/583 §1): an off-screen NPC's outfit wait EA's loop holds forever (native swap never ready) ends with EA's instant switch after kOutfitWaitEndMinutes

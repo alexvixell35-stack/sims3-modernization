@@ -102,6 +102,24 @@ own snapshot (ini 0 / 1), 8 copies each.
 
 ## 6. Leads (same shape, not built here)
 
+**Built since (branch `post/routebusyidle-1210`, on this branch; default off, NOT RUN in game; native built by CI).**
+- **ROUTEHELD** (op 4 on the JOBBUSY option word, `RouteLockHeld` in jobyield.cpp): 1 when the route worker owns +0x918, on
+  the owner thread outside a managed invoke. No `CanYield` test and nothing served (ROUTEBUSY serves one pending managed call,
+  which must not run inside an alarm callback). Older ts3native: false.
+- **`idlebusydefer` / `idlebusydeferhh`** (RouteBusyIdle.cs): `Sim.RunIdleLogic` is a one-shot alarm, so it cannot sleep.
+  While ROUTEHELD says held, the alarm is skipped and re-armed with EA's own `QueueIdleLogic` (EA's delay), at most 3 in a row
+  per Sim; a Sim with a queued interaction, one whose re-arm did not take, and household / selected Sims (without hh) run
+  EA's body. Counters 9020-9022, 9027.
+- **`carpoolbusydefer` / `carpoolbusydeferhh`** (RouteBusyIdle.cs): before the Run's first `CheckIfSimShouldSkipCarpool`
+  (swapped; carpoolschoolskip's CsRun calls the same method), the driver's own task sleeps while ROUTEBUSY, at most 8 ticks,
+  then EA's check runs. Riders are household as a rule, so a household rider needs the hh switch. carpoolskipmemo
+  (post/searchstalls-1209) answers before this hook. Counters 9023-9027.
+- Rule selftest: tools/selftest/routebusyidle. Judge: stall-watch ms of the two callers in an IP soak A/B.
+- Seen while reading the carpool Run (lead, not changed): `lot == Sim.ActiveActor.LotHome` has no null check
+  (`GetInCarpool.Definition`), the activeactornull shape (docs/746).
+
+Original leads:
+
 - EA `Sim.RunIdleLogic` -> `RouteManager.IsOkToIdleAtCurrentLocation` under +0x918 (1209b lead 9, 3 of 7 stalls were lock918
   waits): ROUTEBUSY lets a hook skip the check for one idle alarm while the worker holds the lock.
 - `DoCarpoolPickupAndDropoff.CheckIfSimShouldSkipCarpool` -> `Terrain.ArePointsConnectedByLand` (1209b, 2 lock918 hitches):
