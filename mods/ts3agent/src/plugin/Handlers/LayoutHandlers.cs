@@ -30,6 +30,8 @@ namespace Ts3Agent
     // margin_top: 0 makes the map's top row the room's own top wall (rotation 0), roof: false leaves it out (a GIF that must see inside).
     // Roof: World.LotDoAutoRoof is a no-op, its native worker 0xC0FD60 is a bare ret [verified static]. The Auto Roof button's route instead:
     //   SetAutoroofActive in Build, else the roof tool's drag; World.HasAnyRoof is the check (Lot.RoofLevel is 1 on an empty lot as well).
+    // Map doors: D on a wall line (LayoutMap) is a wall edge with a real door, interior or outer, placed after the walls (and the
+    //   house door) by the same door tool, on both faces of the edge's middle; r["map_doors"], missing ones fail the job.
     // Door: Build shows walls as stubs at this camera, so the door tool has no face to hit: walls up for the step, hover like a mouse,
     //   several pixels on both walls the camera sees. Door tool dead: Ctrl+drag a wall gap, the rest still runs, the job still fails.
     // Pixels (2026-11-07): World.GetScreenSpacePos, the game's own projection, for any point and in every mode. Floor picks cannot
@@ -59,6 +61,18 @@ namespace Ts3Agent
         }
 
         static Dictionary<string, object> sLayout;
+        static Lay sLayoutLay;  // the last build_layout's plan and placement (LayoutTilePoint)
+
+        // the centre of a map game tile (LayoutPlan numbering, wall lines taken out) of the last finished build_layout, on its
+        // floor: go_here {layout_tile: [x, z]} sends a Sim into a chosen room without world coordinates in the repro
+        internal static Vector3 LayoutTilePoint(int x, int z)
+        {
+            if (sLayout == null || sLayoutLay == null || !(bool)sLayout["done"]) throw new McpException("layout_tile: no finished build_layout");
+            Lay l = sLayoutLay;
+            if (x < 0 || z < 0 || x >= l.plan.W || z >= l.plan.D) throw new McpException("layout_tile " + x + "," + z + " is outside the map's " + l.plan.W + "x" + l.plan.D + " tiles");
+            int[] t = LayTile(l, x, z);
+            return LayAt(l, t[0] + 0.5, t[1] + 0.5);
+        }
 
         static object BuildLayout(Args a)
         {
@@ -167,6 +181,7 @@ namespace Ts3Agent
             r["funds_before"] = hh.FamilyFunds;
             r["calib"] = Util.Obj();
             sLayout = r;
+            sLayoutLay = l;
             RunAsync("build_layout", delegate
             {
                 string error = null;
@@ -420,16 +435,36 @@ namespace Ts3Agent
             if (floor == null) throw new McpException("no floor pattern preset");
             Tool(2u, floor.Product.ProductResourceKey, (int)floor.ID);
             UserToolUtils.SetUserToolMode(0u);
-            LayDrag(l, LayAt(l, l.hx0 + 0.5, l.hz0 + 0.5), LayAt(l, l.hx1 - 0.5, l.hz1 - 0.5), 0u);
-            Ticks(30);
-            int bare = 0;
-            for (int x = l.hx0; x < l.hx1; x++)
-                for (int z = l.hz0; z < l.hz1; z++)
-                    if (l.level == 0 ? !GroundFloorAt(LayAt(l, x + 0.5, z + 0.5)) : !World.HasSolidFloor(l.lot.LotId, new LotLocation(x, z, (sbyte)l.level, 0))) bare++;
+            // a floor drag paints only the room under its first tile (inferred, s2839/s2841: 6 of 18 floored, the start room), and the
+            // wall probe's run can already split the shell: drag again from the first bare tile until none is left or a drag floors
+            // nothing; each useful drag floors at least one tile, so the tile count caps the loop
+            List<int[]> bare = LayBareFloor(l);
+            int drags = 0;
+            while (bare.Count > 0)
+            {
+                int[] t = bare[0];
+                LayDrag(l, LayAt(l, t[0] + 0.5, t[1] + 0.5), LayAt(l, l.hx1 - 0.5, l.hz1 - 0.5), 0u);
+                drags++;
+                Ticks(30);
+                List<int[]> now = LayBareFloor(l);
+                if (now.Count >= bare.Count) break;
+                bare = now;
+            }
             r["floor"] = floor.Product.CatalogName;
             r["floor_price"] = (int)floor.Product.Price;
-            r["floor_tiles_missing"] = bare;
-            if (bare > 0) throw new McpException("floor tool: " + bare + " tiles without a floor");
+            r["floor_drags"] = drags;
+            r["floor_tiles_missing"] = bare.Count;
+            if (bare.Count > 0) throw new McpException("floor tool: " + bare.Count + " tiles without a floor after " + drags + " drags, first " + bare[0][0] + "," + bare[0][1]);
+        }
+
+        // house tiles without a floor, rows first (z outer), so the first is the top-left of the next room to floor
+        static List<int[]> LayBareFloor(Lay l)
+        {
+            List<int[]> bare = new List<int[]>();
+            for (int z = l.hz0; z < l.hz1; z++)
+                for (int x = l.hx0; x < l.hx1; x++)
+                    if (l.level == 0 ? !GroundFloorAt(LayAt(l, x + 0.5, z + 0.5)) : !World.HasSolidFloor(l.lot.LotId, new LotLocation(x, z, (sbyte)l.level, 0))) bare.Add(new int[] { x, z });
+            return bare;
         }
 
         // a mouse travelling to the pixel, as the wall drags send; the tool's preview follows the moves
@@ -445,40 +480,89 @@ namespace Ts3Agent
         // far wall's inner face, then the near wall's outer face (the two the camera sees), mid height, then low, middle tile first
         static GameObject LayDoorTry(Lay l, BuildBuyProduct door, List<object> tries)
         {
-            Rect area = UIManager.GetMainWindow().Area;
             int mid = l.hx0 + (l.hx1 - l.hx0) / 2;
+            List<double[]> at = new List<double[]>();  // {lot x, lot z} on a wall face
             foreach (double wallZ in new double[] { l.hz1 - 0.05, l.hz0 - 0.05 })
                 foreach (int x in new int[] { mid, mid - 1, mid + 1 })
-                    foreach (float up in new float[] { 1.3f, 0.4f })
+                    at.Add(new double[] { x + 0.5, wallZ });
+            return LayDoorAt(l, door, at, null, tries);
+        }
+
+        // the door tool at each point (lot x, z on a wall face), mid height then low: hover like a mouse, click, census after
+        // the tool lets go. near: the new object must stand within 0.8 m of it (a map door on its own edge), else any new object.
+        static GameObject LayDoorAt(Lay l, BuildBuyProduct door, List<double[]> at, Vector3? near, List<object> tries)
+        {
+            Rect area = UIManager.GetMainWindow().Area;
+            foreach (double[] a in at)
+                foreach (float up in new float[] { 1.3f, 0.4f })
+                {
+                    Vector3 p = LayAt(l, a[0], a[1]);
+                    p.y += up;
+                    double[] px = LayPx(p);
+                    string tag = "lot " + a[0] + "," + a[1] + " height " + up + " pixel " + Math.Round(px[0]) + "," + Math.Round(px[1]);
+                    if (px[0] < 4 || px[1] < 4 || px[0] > area.Width - 4 || px[1] > area.Height - 4) { tries.Add(tag + " off screen"); continue; }
+                    List<ulong> before = LayIds(l);
+                    Tool(4u, door.ProductResourceKey, -1);
+                    Ticks(l.dwell);
+                    LayHover(px);
+                    Click(px, l.dwell);
+                    // census after the tool lets go: a preview that hangs on the wall must not count as placed
+                    Tool(4u, new ResourceKey(0uL, 0u, 0u), -1);
+                    Ticks(l.dwell);
+                    GameObject got = LayNew(l, before);
+                    if (got != null && near != null)
                     {
-                        Vector3 p = LayAt(l, x + 0.5, wallZ);
-                        p.y += up;
-                        double[] px = LayPx(p);
-                        string tag = "tile " + x + " wall z " + wallZ + " height " + up + " pixel " + Math.Round(px[0]) + "," + Math.Round(px[1]);
-                        if (px[0] < 4 || px[1] < 4 || px[0] > area.Width - 4 || px[1] > area.Height - 4) { tries.Add(tag + " off screen"); continue; }
-                        List<ulong> before = LayIds(l);
-                        Tool(4u, door.ProductResourceKey, -1);
-                        Ticks(l.dwell);
-                        LayHover(px);
-                        Click(px, l.dwell);
-                        // census after the tool lets go: a preview that hangs on the wall must not count as placed
-                        Tool(4u, new ResourceKey(0uL, 0u, 0u), -1);
-                        Ticks(l.dwell);
-                        GameObject got = LayNew(l, before);
-                        tries.Add(tag + (got != null ? " placed" : " missed"));
-                        SwLine("stove-wall: layout door try " + tries[tries.Count - 1]);
-                        if (got != null) return got;
+                        Vector3 d = got.Position - near.Value;
+                        if (d.x * d.x + d.z * d.z > 0.64f) { tries.Add(tag + " placed off the edge at " + got.Position); got.Destroy(); got = null; continue; }
                     }
+                    tries.Add(tag + (got != null ? " placed" : " missed"));
+                    SwLine("stove-wall: layout door try " + tries[tries.Count - 1]);
+                    if (got != null) return got;
+                }
             return null;
+        }
+
+        static BuildBuyProduct LayDoorProduct()
+        {
+            foreach (BuildBuyProduct p in NamedProducts(UserToolUtils.BuildBuyProductType.Object, "", true))
+                if ((p.BuildCategoryFlags & (uint)BuildBuyProduct.eBuildCategory.kBuildCategoryDoor) != 0) return p;
+            throw new McpException("no door in the catalog");
+        }
+
+        // map doors (D on a wall line, LayoutMap): one per edge, interior or outer, with the player's door tool on both faces
+        // of the edge's middle. Missing ones are listed in r["map_doors_missing"]; the job fails after the rest ran.
+        static void LayMapDoors(Lay l, Dictionary<string, object> r)
+        {
+            LayPhase(r, "map doors");
+            BuildBuyProduct door = LayDoorProduct();
+            uint view = LotManager.GetWallsViewMode();
+            LotManager.SetWallsViewMode(300u);
+            Ticks(15);
+            List<object> placed = new List<object>(), missing = new List<object>(), tries = new List<object>();
+            r["map_door_tries"] = tries;
+            foreach (int[] e in l.plan.Doors)
+            {
+                int[] a = LayV(l, e[0], e[1]), b = LayV(l, e[2], e[3]);
+                double mx = (a[0] + b[0]) / 2.0, mz = (a[1] + b[1]) / 2.0;
+                bool alongX = a[1] == b[1];  // the edge runs along lot x: its faces are at z -/+
+                List<double[]> at = new List<double[]>();
+                foreach (double off in new double[] { -0.05, 0.05 })
+                    at.Add(alongX ? new double[] { mx, mz + off } : new double[] { mx + off, mz });
+                string edge = a[0] + "," + a[1] + "-" + b[0] + "," + b[1];
+                GameObject got = LayDoorAt(l, door, at, LayAt(l, mx, mz), tries);
+                if (got != null) { Dictionary<string, object> d = Placed(got); d["edge"] = edge; placed.Add(d); }
+                else missing.Add(edge);
+                SwLine("stove-wall: layout map door " + edge + (got != null ? " placed" : " missing"));
+            }
+            r["map_doors"] = placed;
+            if (missing.Count > 0) r["map_doors_missing"] = missing;
+            LotManager.SetWallsViewMode(view);
         }
 
         static void LayDoor(Lay l, ResourceKey wall, Dictionary<string, object> r)
         {
             LayPhase(r, "door");
-            BuildBuyProduct door = null;
-            foreach (BuildBuyProduct p in NamedProducts(UserToolUtils.BuildBuyProductType.Object, "", true))
-                if ((p.BuildCategoryFlags & (uint)BuildBuyProduct.eBuildCategory.kBuildCategoryDoor) != 0) { door = p; break; }
-            if (door == null) throw new McpException("no door in the catalog");
+            BuildBuyProduct door = LayDoorProduct();
             uint view = LotManager.GetWallsViewMode();
             LotManager.SetWallsViewMode(300u);  // walls up, before the tool: SetWallsViewMode is a UserToolGeneric call
             Ticks(15);
@@ -486,7 +570,7 @@ namespace Ts3Agent
             r["door_tries"] = tries;
             r["door_price"] = (int)door.Price;
             GameObject got = LayDoorTry(l, door, tries);
-            if (got != null) r["door"] = Placed(got);
+            if (got != null) { r["door"] = Placed(got); sBuyLabels["layout-door"] = got.ObjectId.Value; }  // "@label:layout-door": this door, not the Sim's nearest
             else
             {
                 r["door_missing"] = door.CatalogName;
@@ -731,6 +815,7 @@ namespace Ts3Agent
             r["funds_after_walls"] = Household.ActiveHousehold.FamilyFunds;
 
             if (l.house) LayDoor(l, wall.ProductResourceKey, r);
+            if (l.plan.Doors.Count > 0) LayMapDoors(l, r);
             if (l.roof) LayRoof(l, r);
             Tool(4u, new ResourceKey(0uL, 0u, 0u), -1);
 
@@ -761,6 +846,7 @@ namespace Ts3Agent
             LaySim(l, r);
             LaySlots(l, r);
             if (r.ContainsKey("door_missing")) throw new McpException("door tool placed nothing in " + ((List<object>)r["door_tries"]).Count + " tries (" + r["door_missing"] + "), wall gap " + r["wall_gap"] + "; the rest ran");
+            if (r.ContainsKey("map_doors_missing")) throw new McpException("door tool: map doors missing on edges " + string.Join(" ", ((List<object>)r["map_doors_missing"]).ConvertAll<string>(delegate(object x) { return x.ToString(); }).ToArray()) + "; the rest ran");
             if (r.ContainsKey("roof_missing")) throw new McpException("roof: " + r["roof_missing"] + "; the rest ran");
             LayPhase(r, "done");
         }

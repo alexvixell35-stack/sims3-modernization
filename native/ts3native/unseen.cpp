@@ -422,6 +422,9 @@ static u8 UtViewerMsg(DWORD lo, DWORD hi) {
     Ts3nCounters& k = ts3native_counters;
     const DWORD code = (hi >> 16) & 0xFF;
     if (code == 25 || code == 26) return UtbReadyMsg(code);
+    // docs/700: 38 = more than `lo` AutShadowNative ICs are registered (AsRegisterIcs, kIcs order: 36 = IsSimThread, 37 =
+    // MainHeap). An unregistered IC is not an exception for the script: mint calls address 0 (docs/540 §2), so ts3fixes asks first.
+    if (code == 38) return ts3native_autshadow.icRegistered > (LONG)lo ? 1 : 0;
     if (code == 27 || code == 28) return UbAutMsg(code, lo);
     if (code >= 29 && code <= 37) return NsLotMsg(code, lo);  // docs/329: the lot table (nonsim.cpp)  // docs/322: the autonomy search's actor (unseenband.cpp)  // docs/227 §6 [UnseenTable]: ts3fixes may call UnseenTableNative (unseentable.cpp)
     // the viewer table also feeds [AutShadow] TierMs, [UnseenAnim], [UnseenTable]; [UnseenAnim] reads the held table too (docs/249: refused

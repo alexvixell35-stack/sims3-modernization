@@ -1,0 +1,40 @@
+# docs/745 (sprinklerbasement): a walk down the floors that stops at level 0 never runs on a basement level (mLevel < 0),
+# so whatever sits on that basement floor is skipped (EA's Sprinkler.PlacePuddleIfSprayable: the sprinkler waters nothing
+# in its own basement room). Lower bound should be min(0, start level) or the lot's lowest level.
+# game-copy/ is git-ignored, and ast-grep skips ignored paths unless told not to:
+#   ast-grep scan --no-ignore vcs --no-ignore parent -r tools/static/basement-level.astgrep.yml game-copy/decompiled mods/
+id: level-walk-stops-at-ground
+language: csharp
+severity: warning
+message: A loop walks down from a floor level and stops at level 0; on a basement (level < 0) it does not run at all (docs/745). Use min(0, start) as the lower bound when the start may lie below ground.
+rule:
+  kind: for_statement
+  all:
+    - has:
+        stopBy: end
+        kind: binary_expression
+        regex: '^\w+ >= 0$'
+    - has:
+        field: update
+        regex: '^\w+--$|^\w+ = \(sbyte\)\(\w+ - 1\)$'
+    - has:
+        field: initializer
+        regex: '(?i)level|floor'
+    - not:
+        has:
+          field: initializer
+          regex: '(?i)career|skill|celebrity'
+---
+id: level-scan-from-ground
+language: csharp
+severity: info
+message: A tile is read at level 0 only in puddle, sprinkler, fire, weather or garden code; basement levels (< 0) are never visited (docs/745). Hand-check whether basements matter here.
+rule:
+  pattern: new LotLocation($X, $Z, 0, $R)
+  inside:
+    stopBy: end
+    kind: method_declaration
+    has:
+      stopBy: end
+      kind: identifier
+      regex: '(?i)puddle|sprinkl|fire|snow|rain|weather|plant|soil'

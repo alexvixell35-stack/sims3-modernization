@@ -3592,8 +3592,8 @@ extern "C" __declspec(dllexport) ReadyDrainCounters ts3native_readydrain = {0, 2
 struct TaskServeCounters { volatile LONG mode, ready, checks, served, skipped, queueUs; LONG maxQueueUs; };
 extern "C" __declspec(dllexport) TaskServeCounters ts3native_taskserve = {0, 0, 0, 0, 0, 0, 0};
 // [RouteAsync] ClosestWpsCut (plandeadline.cpp CowFindSkip): mode 1 = cut, 0 = count only (set at install); cuts; would (count only)
-struct ClosestWpsCounters { volatile LONG mode, cuts, would; };
-extern "C" __declspec(dllexport) ClosestWpsCounters ts3native_closestwps = {0, 0, 0};
+struct ClosestWpsCounters { volatile LONG mode, cuts, would, syncMode, syncCuts, wpCuts, wpCutsWk; };  // syncMode.. docs/657 §3 (appended)
+extern "C" __declspec(dllexport) ClosestWpsCounters ts3native_closestwps = {0, 0, 0, 0, 0, 0, 0};
 extern "C" __declspec(dllexport) Ts3nCounters ts3native_counters = {912,0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
                                                                     0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
                                                                     0, 0, 0, 0, 0, 0, 0, 0, 0, 0};
@@ -3808,6 +3808,10 @@ static void MaybeLogCounters(ULONGLONG now) {
     if (ts3native_closestwps.cuts || ts3native_closestwps.would)  // [RouteAsync] ClosestWpsCut
         Log("closest waypoint cut: mode %ld, ClosestWaypoints_Find calls answered none %ld, would have been (count only) %ld",
             ts3native_closestwps.mode, ts3native_closestwps.cuts, ts3native_closestwps.would);
+    if (ts3native_closestwps.syncMode)  // [RouteAsync] ClosestWpsSyncCut (docs/657 §3)
+        Log("closest waypoint sync cut: ready %ld, sync plans past their deadline: searches answered none %ld, waypoints answered "
+            "not clear %ld; worker jobs past their deadline: waypoints answered not clear %ld", ts3native_closestwps.syncMode,
+            ts3native_closestwps.syncCuts, ts3native_closestwps.wpCuts, ts3native_closestwps.wpCutsWk);
     if (ts3native_taskserve.ready)  // docs/637
         Log("route task serve: mode %ld, task runs with a call posted %ld, served %ld (queue %ld ms, max %ld us), not servable there %ld",
             ts3native_taskserve.mode, ts3native_taskserve.checks, ts3native_taskserve.served, ts3native_taskserve.queueUs / 1000,
@@ -5542,6 +5546,8 @@ static void SwNote(int site, LONG us, bool yieldable, DWORD handle, bool own) {
 // caller left its sleep by an exception.
 static const DWORD kJobBusyHi = 0x85000000;
 static u8 JyBusy(DWORD handle, DWORD op);
+static u8 RouteLockBusy();  // jobyield.cpp, docs/657 §2: ROUTEBUSY (op 3), read only
+static u8 RouteLockHeld();  // jobyield.cpp, docs/657 §6: ROUTEHELD (op 4), read only, no yield context needed
 static void JyDrop(DWORD handle);
 
 // Owner side: runs the running job's managed calls until no job runs (2 s watchdog: log and keep waiting, as RunPlan does).
@@ -6294,6 +6300,8 @@ static bool ArOwnGateOk(DWORD handle) {
 static u8 __cdecl GetOptionHook(DWORD handle, DWORD optLo, DWORD optHi, DWORD options2) {
     if ((u8)options2 && optHi == kWouldHi) return ArWould(handle, optLo);
     if ((u8)options2 && optHi == kJobBusyHi && optLo <= 2) return JyBusy(handle, optLo);  // docs/183
+    if ((u8)options2 && optHi == kJobBusyHi && optLo == 3) return RouteLockBusy();  // docs/657 §2 (ts3fixes safespotdefer)
+    if ((u8)options2 && optHi == kJobBusyHi && optLo == 4) return RouteLockHeld();  // docs/657 §6 (ts3fixes idlebusydefer)
     if ((u8)options2 && optHi == 0x83000000 && (optLo == 1 || optLo == 2 || optLo == 4)) return UfMsg(handle, optLo);  // docs/202; 4 = VIEW? (KdCutCamRecheck=2)
     if ((u8)options2 && optHi == 0x83000000 && (optLo & 0xFFFF00FF) == 3) return GvuMsg(handle, optLo >> 8 & 0xFF);  // docs/250 §7.3 B2 DEFER?
     if ((u8)options2 && (optHi & 0xFF00FFFF) == 0x83000000 && (optHi >> 16 & 0xFF) >= 3) return UfCamMsg(optLo, optHi);  // docs/202 §2.1
@@ -7014,6 +7022,8 @@ static void RewindPoolParkInit(const wchar_t* ini) {
 #include "unseenanim.cpp"    // docs/144 §3.4: [UnseenAnim] U-A1 (after unseen.cpp: classifier, household table)
 #include "unseenrm.cpp"      // docs/228: [UnseenRootMotion] (after unseenanim.cpp: pass hook, classifier, visible list)
 #include "unseentable.cpp"   // docs/227 §6: [UnseenTable] (after unseen.cpp: classifier; simloop.cpp SimPumpAdd; autshadow-run.cpp g_asAddIc)
+#include "ghostfp.cpp"       // docs/660: [GhostFootprint] (after unseentable.cpp; discourage.cpp g_lotRemove, CeDestroyObj)
+#include "levelpin.cpp"     // docs/699: [LevelPin] (after unseentable.cpp; routegate.cpp g_rtSimTidSlot, autshadow-run.cpp g_asAddIc)
 
 // the world A* cost-function stubs: [RouteBudget] on, or a deadline feature with [RouteBudget] off (budgetMode then stays 0:
 // no global cap). docs/134 SyncCapMs / FbJobCapMs, docs/164 §7 PlanDeadlineMs, docs/197 KindDeadlines, docs/202 UnseenFallback
@@ -7127,12 +7137,20 @@ static void Run(HMODULE self) {
         priorLog[strcspn(priorLog, "\r\n")] = 0;
         CloseHandle(oldLog);
     }
+    // one generation of the old log as ts3native.prev.log: a report about "the run before" still has its log. Best effort,
+    // only the game's own log (a launcher start keeps both), never over a good copy with nothing (no old log = no copy)
+    DWORD prevErr = MAXDWORD;  // MAXDWORD = not tried, 0 = copied, else GetLastError
+    if (!g_otherHost && oldLog != INVALID_HANDLE_VALUE) {
+        wchar_t prev[MAX_PATH];
+        prevErr = !PathFmt(prev, L"%s.prev.log", path) ? (DWORD)ERROR_FILENAME_EXCED_RANGE : CopyFileW(log, prev, FALSE) ? 0u : GetLastError();
+    }
     g_log = CreateFileW(log, GENERIC_WRITE, FILE_SHARE_READ, NULL, CREATE_ALWAYS, FILE_ATTRIBUTE_NORMAL, NULL);
 
     SYSTEMTIME st;
     GetLocalTime(&st);
     Log("ts3native " TS3NATIVE_VERSION " %04d-%02d-%02d %02d:%02d:%02d", st.wYear, st.wMonth, st.wDay, st.wHour, st.wMinute, st.wSecond);
     if (!strncmp(priorLog, "ts3native ", 10)) Log("prior log: %s", priorLog);
+    if (prevErr && prevErr != MAXDWORD) Log("prior log: copy to ts3native.prev.log failed (error %lu)", prevErr);
 #if defined(TS3A_TABLE) && defined(TS3A_RETAIL)
     Log("release: " TS3NATIVE_VERSION " retail");  // own line: log parsers read the header version as digits; never a stale release name
 #elif defined(TS3A_TABLE)
@@ -7315,6 +7333,8 @@ static void Run(HMODULE self) {
         keepLog = ApplyNonSimSplit(ini) || keepLog;  // docs/329: [Diag] NonSimSplit (off; needs the task seam just above)
         keepLog = ApplyUnseenRootMotion(ini) || keepLog;   // docs/228: needs [UnseenAnim]'s pass hook (applied just above)
         keepLog = ApplyUnseenTable(ini) || keepLog;  // docs/227 §6: no call sites; a sim-pump callback and the UnObjClass hook
+        keepLog = ApplyGhostFootprint(ini) || keepLog;  // docs/660: no call sites; a sim-pump callback registers one internal call
+        keepLog = ApplyLevelPin(ini) || keepLog;  // docs/699: no call sites; a sim-pump callback registers one internal call
         keepLog = ApplyRouteJobPhases(ini) || keepLog;  // docs/150 §7: after every owner of a phase site (observe only)
         keepLog = ApplyCellMemoProbe(ini) || keepLog;   // docs/150 §12: after [RouteJobPhases] (its job window and cell A* frame)
         keepLog = ApplyHitchSum(ini) || keepLog;        // docs/666 §5: after [RouteJobPhases] (SyncPlans) and [HitchAttr] Holders (log only, off)

@@ -980,6 +980,43 @@ static void TestA10() {
         cw.mode = cw.cuts = cw.would = 0;
     }
 
+    // 11a3. [RouteAsync] ClosestWpsSyncCut (docs/657 §3): CwSkip answers 1 only with the switch on, for the sim thread's own open
+    // session with a deadline already passed and not a ceiling session; site 0 / 1 counted apart; another thread never
+    {
+        ClosestWpsCounters& cw = ts3native_closestwps;
+        const PdSess sp = t_pd;
+        const DWORD tidS = g_pdTid, wkS = g_pdWkTid;
+        const LONG pmS = k.pdMode, sc0 = cw.syncCuts, wp0 = cw.wpCuts, wk0 = cw.wpCutsWk;
+        const int iniS = g_cwsIni;
+        const LONG camS = t_kdCam;
+        assert(!t_pd.open && !t_kdCam);
+        memset(&t_pd, 0, sizeof(t_pd));
+        t_pd.open = true, t_pd.dl = 1;  // already past
+        g_pdTid = GetCurrentThreadId(), g_pdWkTid = 0, k.pdMode = 1;
+        g_cwsIni = 0;
+        assert(!CwSkip(0) && !CwSkip(1));  // switch off: EA's search
+        g_cwsIni = 1;
+        assert(CwSkip(0) == 1 && cw.syncCuts == sc0 + 1 && cw.wpCuts == wp0);
+        assert(CwSkip(1) == 1 && cw.wpCuts == wp0 + 1 && cw.wpCutsWk == wk0);
+        t_pd.ceil = true;
+        assert(!CwSkip(0) && !CwSkip(1));  // ceiling session (seen, household, unknown scope): never
+        t_pd.ceil = false;
+        t_pd.dl = PdNow() + g_qpf.QuadPart;
+        assert(!CwSkip(1));  // before the deadline
+        t_pd.dl = 1;
+        k.pdMode = 0;
+        assert(!CwSkip(1) || t_ufSess);  // no PlanDeadlineMs session (and no unseen-fallback one): never
+        k.pdMode = 1;
+        g_pdTid = GetCurrentThreadId() + 1;
+        assert(!CwSkip(0) && !CwSkip(1));  // not the session's thread
+        t_pd.open = false;
+        g_pdTid = GetCurrentThreadId();
+        assert(!CwSkip(1));  // no open session
+        assert(cw.syncCuts == sc0 + 1 && cw.wpCuts == wp0 + 1 && cw.wpCutsWk == wk0);
+        t_pd = sp, g_pdTid = tidS, g_pdWkTid = wkS, k.pdMode = pmS, g_cwsIni = iniS, t_kdCam = camS;
+        cw.syncCuts = sc0, cw.wpCuts = wp0;
+    }
+
     // 11b. [RouteAsync] CutOnWait (docs/850): scope gate at the job's start (unseen and seen NPC only), one ask per job by site,
     // the deadline moves to start + the scope's minimum run and never later than it was, the asked job's ClosestWaypoints_Find
     // exit (asked jobs only), stale asks, counters. This thread plays the worker slot and the sim thread in turn.

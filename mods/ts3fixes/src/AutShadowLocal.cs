@@ -224,6 +224,7 @@ namespace Ts3Fixes
             for (int k = 0; k < q.LKindN; k++) LocalRowsList(map.InteractionsForCommodity((CommodityKind)q.LKinds[k]));
         }
 
+        // ic-gate: LocalFill, after LocalRequest passed Ready() (docs/700, tools/static/ic-guard-scan)
         static void LocalRowsList(List<InteractionObjectPair> list)
         {
             if (list == null) return;

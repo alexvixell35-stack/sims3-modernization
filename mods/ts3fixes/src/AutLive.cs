@@ -200,6 +200,7 @@ namespace Ts3Fixes
         static int sFlipFrame = -1, sB14Sample;
         static StopWatch sRateSw;
 
+        // ic-gate: AutLive counters, called on go-live paths only (Ready() said yes) (docs/700, tools/static/ic-guard-scan)
         static void LiveStat(int slot) { AutShadowNative.LiveStat(slot, 1); }
 
         // Ready(), sim thread, once per load: Mode 3 and its settings
@@ -457,6 +458,7 @@ namespace Ts3Fixes
         }
 
         // MetaHook with Mode 3 and autlive on. Returns B13's YieldResult as int (0 Continue, 1 SearchInterrupted, 2 ActorDestroyed).
+        // ic-gate: MetaHook calls it only when LiveWanted() > 0 (sProbe > 0: Ready() said yes) (docs/700, tools/static/ic-guard-scan)
         static int LiveMeta(AutMetaHook h, AutonomyT a, CommodityKind c)
         {
             if (!LiveEligible(a)) return h.MetaOrig(c);
@@ -731,6 +733,7 @@ namespace Ts3Fixes
         }
 
         // B14 hook, the consumer for one meta object (inside the game's B13)
+        // ic-gate: a LiveSearch exists only after LiveMeta, which runs when LiveWanted() > 0 (Ready() said yes) (docs/700, tools/static/ic-guard-scan)
         static void LiveB14(LiveSearch L, AutonomyT a, IMetaObject m, CommodityKind c, AutB14Hook h)
         {
             int o;
@@ -849,6 +852,7 @@ namespace Ts3Fixes
         }
 
         // C2 hook (AutScoreHook): the game's own score of a pair of the live search
+        // ic-gate: a LiveSearch exists only after LiveMeta (Ready() said yes) (docs/700, tools/static/ic-guard-scan)
         internal static void LiveScored(LiveSearch L, InteractionObjectPair iop, float s)
         {
             int p = -1;
@@ -1144,6 +1148,7 @@ namespace Ts3Fixes
             if (hi + lo == 0) k[kCQEmpty]++;
         }
 
+        // ic-gate: MetaHook calls it only when LiveWanted() != 0 (sProbe > 0: Ready() said yes) (docs/700, tools/static/ic-guard-scan)
         static void MetaStart(AutonomyT a)
         {
             if (!sLiveMode) return;

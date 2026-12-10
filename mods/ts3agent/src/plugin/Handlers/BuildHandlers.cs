@@ -242,8 +242,9 @@ namespace Ts3Agent
         }
 
         // Press at the first point, move through the rest, release at the last (world x,z pairs, or pixels with
-        // "pixels": true, or home-lot tile coordinates [lx,lz] on the displayed level with "tiles": true, so a repro needs
-        // no world coordinates). One drag draws a wall run, paints a floor rectangle, or clicks (single point).
+        // "pixels": true, or home-lot vertex coordinates [lx,lz] on the displayed level with "tiles": true, so a repro needs
+        // no world coordinates: integers are grid vertices for wall runs, [lx + 0.5, lz + 0.5] the tile centre for floors and
+        // clicks). One drag draws a wall run, paints a floor rectangle, or clicks (single point).
         // Fails before any mouse event when points at least 0.5 m apart project closer than min_px (default 8), and
         // for tiles when a floor pick at a projected pixel lands more than 1 m from its tile. Returns pixels, calib
         // (the fit used) and, for tiles, check_m (largest pick-back distance).
@@ -257,17 +258,30 @@ namespace Ts3Agent
             int frames = (int)a.Long("frames", 3);
             List<double[]> world = new List<double[]>();
             double plane = double.NaN; // tiles: the displayed level's floor height, so the fit ignores other planes
+            // tiles: lot vertex coordinates in build_layout's frame (TileCorner, as LayAt), so [x + 0.5, z + 0.5] is the tile
+            // centre; GetWorldPosition of an integer LotLocation alone dropped the half and may answer a centre, not a corner
+            Vector3 c00 = Vector3.Zero, ex = Vector3.Zero, ez = Vector3.Zero;
+            if (tiles)
+            {
+                c00 = TileCorner(tileLot, 0, 0);
+                ex = Minus(TileCorner(tileLot, 1, 0), c00);
+                ez = Minus(TileCorner(tileLot, 0, 1), c00);
+            }
             foreach (object o in raw)
             {
                 IList p = (IList)o;
                 double x = Convert.ToDouble(p[0], CultureInfo.InvariantCulture), z = Convert.ToDouble(p[1], CultureInfo.InvariantCulture);
                 if (tiles)
                 {
-                    Vector3 wp = Vector3.Zero;
-                    World.GetWorldPosition(tileLot.LotId, new LotLocation((int)x, (int)z, (sbyte)tileLot.CurrentLotDisplayLevel, 0), ref wp);
-                    x = wp.x;
-                    z = wp.z;
-                    if (double.IsNaN(plane)) plane = wp.y;
+                    Vector3 tp = Plus(Plus(c00, ex, (float)x), ez, (float)z);
+                    if (double.IsNaN(plane))
+                    {
+                        Vector3 wp = Vector3.Zero;
+                        World.GetWorldPosition(tileLot.LotId, new LotLocation((int)Math.Floor(x), (int)Math.Floor(z), (sbyte)tileLot.CurrentLotDisplayLevel, 0), ref wp);
+                        plane = wp.y;
+                    }
+                    x = tp.x;
+                    z = tp.z;
                 }
                 world.Add(new double[] { x, z });
             }

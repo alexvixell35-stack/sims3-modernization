@@ -284,6 +284,26 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
     <kFamilyBath value="True" />
     <kFamilyBathHh value="True" />
     <kFamilyBathLog value="False" />
+    <kTendSkip value="False" />
+    <kTendSkipHh value="False" />
+    <kTendClip value="False" />
+    <kTendClipHh value="False" />
+    <kChoreClip value="False" />
+    <kChoreClipHh value="False" />
+    <kFridgeSkip value="False" />
+    <kFridgeSkipHh value="False" />
+    <kRakeSkip value="False" />
+    <kRakeSkipHh value="False" />
+    <kWindowReachMemo value="False" />
+    <kWindowReachMemoHh value="False" />
+    <kWindowReachMemoMinutes value="30" />
+    <kReachMemoFire value="False" />
+    <kReachMemoFireHh value="False" />
+    <kReachMemoDish value="False" />
+    <kReachMemoDishHh value="False" />
+    <kReachMemoPuddle value="False" />
+    <kReachMemoPuddleHh value="False" />
+    <kReachMemoMinutes value="30" />
     <kWildLotSkip value="False" />
     <kWildLotSkipHours value="6" />
     <kWildLotSkipWalkHours value="8" />
@@ -315,6 +335,12 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
     <kShowStageThrowables value="False" />
     <kFirePitChair value="False" />
     <kAgeUpKeepOutfits value="True" />
+    <kRouteFailOwner value="False" />
+    <kRouteFailOwnerHousehold value="False" />
+    <kIdleBusyDefer value="False" />
+    <kIdleBusyDeferHousehold value="False" />
+    <kCarpoolBusyDefer value="False" />
+    <kCarpoolBusyDeferHousehold value="False" />
     <kAgeUpSwap value="False" />
     <kOutfitWaitPoll value="True" />
     <kUniformBackup value="True" />
@@ -780,6 +806,9 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
     <kDishPileCapBudget value="20" />
     <kNpcStallEnd value="True" />
     <kNpcStallEndHours value="3" />
+    <kAgingScan value="False" />
+    <kStartDup value="False" />
+    <kActiveActorNull value="False" />
     <kStreetParkingListen value="True" />
     <kOwElevIdle value="True" />
     <kSocialUnlinkEnd value="True" />
@@ -798,11 +827,14 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
     <kPaparazziCooldownCheckMinutes value="10" />
     <kPaparazziCooldownHours value="2" />
     <kObjFailMemo value="True" />
+    <kStrandRefail value="False" />
     <kObjFailMemoFails value="2" />
     <kObjFailMemoWindowHours value="2" />
     <kObjFailMemoHours value="1" />
     <kFireNre value="True" />
     <kFireCount value="True" />
+    <kFireClip value="False" />
+    <kFireClipHh value="False" />
     <kBirthdayAgers value="True" />
     <kSneakOutListener value="True" />
     <kPromCarpool value="True" />
@@ -953,10 +985,15 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
     <kFglnNearSpotMargin value="4" />
     <kFollowerLastTry value="True" />
     <kMiniRelSet value="True" />
+    <kRandPosBasement value="False" />
+    <kSprinklerSnowShelter value="False" />
+    <kBasementGreet value="False" />
+    <kBasementGreetHh value="False" />
     <kNearestLotLazy value="True" />
     <kNearestLotLazyShadow value="False" />
     <kStuckTaskFlag value="True" />
     <kWatchdogBusyDefer value="False" />
+    <kSafeSpotDefer value="False" />
     <kSafeSpotNoSpot value="False" />
     <kFglInBoundHousehold value="False" />
     <kFglInBoundShadow value="False" />
@@ -974,12 +1011,22 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
     <kStandWaitPassEvery value="3" />
     <kStandWaitSocial value="True" />
     <kStandWaitSocialHh value="False" />
+    <kCribWait value="False" />
+    <kCribWaitHh value="False" />
     <kStandWaitSocialPasses value="2" />
     <kStandWaitPassMinutes value="5" />
     <kStandWaitLogLines value="300" />
     <kStandWaitLocked value="True" />
     <kStandWaitLockedHousehold value="True" />
+    <kStandWaitLockWay value="False" />
+    <kStandWaitLockWayHousehold value="False" />
+    <kStandWaitDead value="False" />
+    <kStandWaitDeadHousehold value="False" />
+    <kStandWaitDeadCycles value="2" />
     <kStandWaitLockedCycles value="2" />
+    <kHouseboatWait value="False" />
+    <kHouseboatWaitLog value="False" />
+    <kHouseboatWaitMinutes value="60" />
     <kShareLanes value="True" />
     <kShareLanesHousehold value="False" />
     <kLadderShare value="True" />
@@ -1006,11 +1053,18 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
     <kMakeBedBothHousehold value="False" />
     <kMakeBedBothLog value="False" />
     <kBarCloseOrphan value="True" />
+    <kSprinklerBasement value="False" />
     <kVenueIntensity value="True" />
+    <kFrontDoorNull value="False" />
+    <kFrontDoorNullHh value="False" />
     <kCasPropagateOutfits value="True" />
     <kCasPropagateExtra value="True" />
     <kCasDefaultSkin value="True" />
     <kCasOccultLog value="False" />
+    <kHudSelectKeep value="False" />
+    <kStaleLevel value="False" />
+    <kStaleLevelHh value="False" />
+    <kStaleLevelLog value="False" />
     <kCasTintReset value="False" />
     <kElevatorLightRig value="True" />
     <kOptionsNoopApply value="True" />
@@ -1027,6 +1081,15 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
     <kReachUse value="True" />
     <kReachUseHousehold value="False" />
     <kReachUseLog value="False" />
+    <kReachUse2 value="False" />
+    <kReachUse2Household value="False" />
+    <kReachUse2Log value="False" />
+    <kReachMore value="False" />
+    <kReachMoreHousehold value="False" />
+    <kReachDoor value="False" />
+    <kReachDoorHousehold value="False" />
+    <kReachProp value="False" />
+    <kReachPropHousehold value="False" />
     <kLineWaitLog value="False" />
     <kRhShare value="True" />
     <kRhShareHousehold value="False" />
@@ -1182,7 +1245,9 @@ if (onArg > 0) {
     { type: TYPE_XML, group: 0, instance: fnv64(`${ASSEMBLY}.Instantiator`), data: Buffer.from(xml, 'utf8') },
   ]);
   // a value may hold ':' (an NTFS stream name on Windows) or spaces: only the tuning names go in the file name
-  const vOut = join(outDir, `ts3fixes-on-${names.map(n => n.split('=')[0]).join('-')}.package`);
+  // many tunings (an all-on bundle): the joined names pass the 255-byte file name limit; then their count and a short hash
+  const joined = names.map(n => n.split('=')[0]).join('-');
+  const vOut = join(outDir, `ts3fixes-on-${joined.length > 150 ? `${names.length}-${fnv64(joined).toString(16)}` : joined}.package`);
   writeFileSync(vOut, variant);
   console.log(`built ${vOut} (${variant.length} bytes, ${names.join(', ')})`);
 }

@@ -579,8 +579,8 @@ namespace Ts3Agent
         // strand_box {sim, lot, tries?: 200} (TEST-ONLY STRESS setup, bp-idle-unroutable v8): a room he cannot walk out of. Picks an
         // open routable 1 m tile of `lot` whose 8 neighbour tiles are free, puts one EA counter (buy subcategory Counters, free of
         // charge, no buy-mode join) on each neighbour tile, checks the game now judges the centre unroutable
-        // (Sim.IsPointInLotSafelyRoutable false) while the centre itself stays a standing spot (Route.IsPointRoutable), else
-        // removes the ring and tries the next tile. Then stands the Sim there as sim_strand does (same spot record for sim_where
+        // (Sim.IsPointInLotSafelyRoutable false) while the centre itself stays a standing spot (Route.IsPointRoutable) and the Sim's
+        // own plans out (12 m along each lot axis) all fail, else removes the ring and tries the next tile. Lot grid, counters square to it. Then stands the Sim there as sim_strand does (same spot record for sim_where
         // and sim_strand hold). Townies only: refuses household, selected or unknown-scope Sims and the active household's lot.
         // strand_box_end removes every counter it placed (repro cleanup). v7 found the open-ground strand spot left within 30 s
         // by EA's autonomous Move Away (rc1119 2117 cancel answer), so the 60 sim-minute idle rule never judged him.
@@ -604,37 +604,53 @@ namespace Ts3Agent
             {
                 Vector3 p = lot.GetRandomPosition(true, true, TerrainType.LotTerrain);
                 if (p == Vector3.Invalid) continue;
-                p.x = (float)Math.Floor(p.x) + 0.5f; p.z = (float)Math.Floor(p.z) + 0.5f; p.y = World.GetTerrainHeight(p.x, p.z);
+                // the lot's own tile grid (TileCorner, as build_layout): s2840 snapped to whole world metres, off this lot's grid,
+                // and set the corner counters at 45 degrees, so the ring had gaps and Wogan walked 13.5 m out of it
+                LotLocation loc = LotLocation.Invalid;
+                if (World.GetLotLocation(p, ref loc) != lot.LotId) continue;
+                Vector3 c00 = TileCorner(lot, loc.mX, loc.mZ);
+                Vector3 ex = Minus(TileCorner(lot, loc.mX + 1, loc.mZ), c00), ez = Minus(TileCorner(lot, loc.mX, loc.mZ + 1), c00);
+                ex.y = 0f; ez.y = 0f;
+                p = Plus(Plus(c00, ex, 0.5f), ez, 0.5f);
+                p.y = World.GetTerrainHeight(p.x, p.z);
                 if (LotManager.GetLotAtPoint(p) != lot || !s.IsPointInLotSafelyRoutable(lot, p)) continue;
                 List<Vector3> ring = new List<Vector3>();
+                List<Vector3> faces = new List<Vector3>();
                 for (int dx = -1; dx <= 1; dx++) for (int dz = -1; dz <= 1; dz++)
                     {
                         if (dx == 0 && dz == 0) continue;
-                        Vector3 q = new Vector3(p.x + dx, 0f, p.z + dz);
+                        Vector3 q = Plus(Plus(p, ex, dx), ez, dz);
                         q.y = World.GetTerrainHeight(q.x, q.z);
-                        if (LotManager.GetLotAtPoint(q) == lot && probe.IsPointRoutable(q)) ring.Add(q);
+                        if (LotManager.GetLotAtPoint(q) != lot || !probe.IsPointRoutable(q)) continue;
+                        ring.Add(q);
+                        Vector3 f = dz != 0 ? ez * (float)(-dz) : ex * (float)(-dx);  // square to the grid, corners too: no diagonal gap
+                        f.Normalize();
+                        faces.Add(f);
                     }
                 if (ring.Count < 8) continue;
                 rings++;
                 List<GameObject> made = new List<GameObject>();
-                foreach (Vector3 q in ring)
+                for (int k = 0; k < ring.Count; k++)
                 {
                     GameObject go = Sims3.Gameplay.GlobalFunctions.CreateObjectOutOfWorld(counter.ProductResourceKey) as GameObject;
                     if (go == null) break;
-                    Vector3 fwd = new Vector3(p.x - q.x, 0f, p.z - q.z);
-                    fwd.Normalize();
-                    go.SetPosition(q);
-                    go.SetForward(fwd);
+                    go.SetPosition(ring[k]);
+                    go.SetForward(faces[k]);
                     go.AddToWorld();
                     made.Add(go);
                 }
+                List<object> plansOut = null;
                 if (made.Count == 8 && !s.IsPointInLotSafelyRoutable(lot, p) && s.CreateRoute().IsPointRoutable(p))
                 {
-                    List<object> ids = new List<object>();
-                    foreach (GameObject go in made) { box.Add(go.ObjectId.Value); ids.Add(Util.Id(go.ObjectId)); }
                     s.InteractionQueue.CancelAllInteractions();
                     s.SetPosition(p);
                     if (s.Posture != s.Standing) s.Posture = s.Standing;
+                    plansOut = StrandPlansOut(s, p, ex, ez);
+                }
+                if (plansOut != null)
+                {
+                    List<object> ids = new List<object>();
+                    foreach (GameObject go in made) { box.Add(go.ObjectId.Value); ids.Add(Util.Id(go.ObjectId)); }
                     ulong id = s.SimDescription.SimDescriptionId;
                     sStrandSpot[id] = p;
                     sStrandStreak[id] = 0;
@@ -648,11 +664,33 @@ namespace Ts3Agent
                     r["samples"] = i + 1;
                     r["rings_tried"] = rings;
                     r["enclosed"] = true;
+                    r["plans_out"] = plansOut;
+                    r["sealed"] = true;
                     return r;
                 }
                 foreach (GameObject go in made) go.Destroy();
             }
             throw new McpException("strand_box: no enclosable tile on " + lot.Name + " in " + tries + " samples (" + rings + " rings placed and refused)");
+        }
+
+        // the sealed test for strand_box: the Sim's own plans from p to 12 m out along each lot axis (goals the planner can stand
+        // on); null when one succeeds or no goal could be tried, else the plan results (all failed)
+        static List<object> StrandPlansOut(Sim s, Vector3 p, Vector3 ex, Vector3 ez)
+        {
+            List<object> res = new List<object>();
+            Route probe = s.CreateRoute();
+            int[][] dirs = { new int[] { 1, 0 }, new int[] { -1, 0 }, new int[] { 0, 1 }, new int[] { 0, -1 } };
+            foreach (int[] d in dirs)
+            {
+                Vector3 g = Plus(Plus(p, ex, 12f * d[0]), ez, 12f * d[1]);
+                g.y = World.GetTerrainHeight(g.x, g.z);
+                if (!probe.IsPointRoutable(g)) continue;
+                Route rt = s.CreateRoute();
+                rt.PlanToPoint(g);
+                if (rt.PlanResult.Succeeded()) return null;
+                res.Add(rt.PlanResult.mType.ToString());
+            }
+            return res.Count > 0 ? res : null;
         }
 
         // watchdog_idle_now {sim} (TEST-ONLY, bp-idle-unroutable v9): skip only the watchdog's 60 sim-minute idle timer. Jumps the
@@ -908,7 +946,7 @@ namespace Ts3Agent
         }
 
         // sim_route_to {sim, x, z} or {sim, target, radius?: 1}: plan a route for any Sim to a point or to an object (any
-        // FindTarget form, e.g. "@upstairs" for a plan across levels) or {sim, to: pond|ocean|far}, options?, options2? (go_here only drives the active Sim); a route-failure
+        // FindTarget form, e.g. "@upstairs" for a plan across levels) or {sim, to: pond|ocean|far}, options?, options2?, ignore_locks? (go_here only drives the active Sim); a route-failure
         // trigger for the backoff / route-fail repros (the plan goes through the patched planner). Plans only: walking must
         // run in the Sim's own task, not the agent's. The route is kept as "@route" for reflect_call "@route.Replan".
         static object SimRouteTo(Args a)
@@ -928,24 +966,39 @@ namespace Ts3Agent
                 route.SetOption2((Route.RouteOption2)Enum.Parse(typeof(Route.RouteOption2), (string)o, true), true);
                 set.Add((string)o);
             }
-            if (a.Has("target"))
+            // ignore_locks: the plan as a lock-ignoring Sim sees the doors (Sim.SimFlags.IgnoreDoorLocks; CommonDoor.IsAllowedThrough
+            // lets firefighters, police, burglars and the reaper through any lock), so a sealed-room gate holds for them too (s2842)
+            bool ignoreLocks = a.Bool("ignore_locks", false), hadIgnore = s.FlagIsSet(Sim.SimFlags.IgnoreDoorLocks);
+            if (ignoreLocks) s.FlagSet(Sim.SimFlags.IgnoreDoorLocks, true);
+            try
             {
-                GameObject t = FindTarget(a, "target");
-                // a Lot as the destination object aborts the plan (FailedBecausePlannerAborted): plan to its centre point, as go_here does
-                if (t is Lot) route.PlanToPointRadius(((Lot)t).GetCenterPosition(), (float)a.Double("radius", 1.0));
-                else route.PlanToPointRadius(t, t.Position, (float)a.Double("radius", 1.0));
+                if (a.Has("target"))
+                {
+                    GameObject t = FindTarget(a, "target");
+                    // a Lot as the destination object aborts the plan (FailedBecausePlannerAborted): plan to its centre point, as go_here does
+                    if (t is Lot) route.PlanToPointRadius(((Lot)t).GetCenterPosition(), (float)a.Double("radius", 1.0));
+                    else route.PlanToPointRadius(t, t.Position, (float)a.Double("radius", 1.0));
+                }
+                else if (a.Has("layout_tile"))  // [x, z]: a map game tile of the last build_layout, as go_here
+                {
+                    List<object> t = a.List("layout_tile");
+                    if (t == null || t.Count != 2) throw new McpException("layout_tile needs [x, z]");
+                    route.PlanToPoint(LayoutTilePoint(Convert.ToInt32(t[0], System.Globalization.CultureInfo.InvariantCulture), Convert.ToInt32(t[1], System.Globalization.CultureInfo.InvariantCulture)));
+                }
+                else if (a.Has("to")) { Vector3 tp = RequireRarePoint(s, a.Str("to")); route.PlanToPoint(IsSealed(a) ? tp : WalkableClick(s, tp)); }  // "pond", "ocean", "far"; a lot centre can be a pond or a building (WalkableClick, ControlHandlers); "sealed" stays unreachable
+                else
+                {
+                    Vector3 p = new Vector3((float)a.Double("x"), 0f, (float)a.Double("z"));
+                    p.y = World.GetTerrainHeight(p.x, p.z);
+                    route.PlanToPoint(p);
+                }
             }
-            else if (a.Has("to")) { Vector3 tp = RequireRarePoint(s, a.Str("to")); route.PlanToPoint(IsSealed(a) ? tp : WalkableClick(s, tp)); }  // "pond", "ocean", "far"; a lot centre can be a pond or a building (WalkableClick, ControlHandlers); "sealed" stays unreachable
-            else
-            {
-                Vector3 p = new Vector3((float)a.Double("x"), 0f, (float)a.Double("z"));
-                p.y = World.GetTerrainHeight(p.x, p.z);
-                route.PlanToPoint(p);
-            }
+            finally { if (ignoreLocks) s.FlagSet(Sim.SimFlags.IgnoreDoorLocks, hadIgnore); }
             sLastRoute = route;
             Dictionary<string, object> r = Util.Obj();
             r["plan"] = route.PlanResult.mType.ToString();
             if (set.Count > 0) r["options"] = set;
+            if (ignoreLocks) r["ignore_locks"] = true;
             return r;
         }
 
