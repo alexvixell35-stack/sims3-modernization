@@ -89,6 +89,21 @@ middle of its body (zombies, lunacy buffs and the zombie alarm come after it); a
 No run log on hand shows a NullReferenceException at these sites (the window is short): this is a stability guard
 from code.
 
+### 5b. Reach filter (2026-12-10)
+
+`tools/static/activeactor-reach-sweep.py` keeps the unchecked rows whose method is reached (direct calls, depth <= 4, managed
+call graph) from an alarm, one-shot or `Simulator.AddObject` callback, UI and mode-state roots dropped. Read by hand:
+
+| Site | Verdict |
+|---|---|
+| `ProSports.GetWorkersForGameDayPickup` / `GetWorkersForGameDayTakeHome` (game-day carpool rider callbacks) | guarded: null active -> no riders (counter 8735) |
+| `Lot.MagicallyCleanUp` (maid `TimeToFinish`, travel, lot clean-ups): an owned book off its shelf reads `ActiveActor.LotHome` / `.Household` | lead: the read sits mid-loop; a guard would copy the body |
+| `PaperBoySituation.StartDelivery.Init`: spawn point from `ActiveActor.LotHome.Corners[0]` | lead: mid-body, the paper boy is placed before the read can be answered |
+| `FieldTripSituation.TriggerCarpoolHome`: `SelectedActor.LotHome` as the bus drop-off | lead: a household with a child on the trip always has a selectable Sim (only the social-worker game over reaches it) |
+| `DrillHole.TriggerConvictEscape`, `Annex.LaunchInvitationDialogOneShotFunction` | lead: rare alarms; EA's retry branch needs the private alarm field |
+| `LotManager.OnActiveLotChanged` (`ActiveActor.ObjectId` with an active household) | lead: needs a camera lot change in the null window |
+| tutorial `*TutorialCallback`, Passport, online gifting, `Commands`, `Urnstone.CreateGrave` (debug root) | out of scope (tutorial / online / debug) |
+
 ## 6. WatchAndReactFromSeat (docs/719 §2 lead)
 
 Settled on `post/npcloopexit-1209`, docs/719 §2: reachable (the ITUN's `Sitting` + `IsTarget` precondition cannot hold with

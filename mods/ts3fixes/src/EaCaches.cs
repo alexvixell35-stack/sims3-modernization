@@ -5,6 +5,7 @@ using System.Reflection;
 using Sims3.Gameplay.Abstracts;
 using Sims3.Gameplay.Actors;
 using Sims3.Gameplay.Autonomy;
+using Sims3.Gameplay.Careers;
 using Sims3.Gameplay.CAS;
 using Sims3.Gameplay.Controllers;
 using Sims3.Gameplay.Core;
@@ -67,10 +68,14 @@ namespace Ts3Fixes
     //   FishTank.OnShouldFeedAutonomously (alarm on every tank): null active, tank off the active lot -> EA's own feed
     //     branch (a null home lot is never the tank's lot).
     //   StoryProgression Notifications.PlaceNotificationCall: null active -> no call (no household to ring).
+    //   ProSports.GetWorkersForGameDayPickup / GetWorkersForGameDayTakeHome (the game-day carpools' rider callbacks, run by
+    //     CarpoolManager's alarms): null active -> no riders (EA lists the active household's pro athletes; there is none),
+    //     the carpool's own no-riders path, as carpoolactornull does for the carpool Run (docs/657).
     // The rest of the sweep is UI, interaction Run/Test (an actor exists) or already guarded (elvisgnomeguard, docs/587).
+    // Reach filter (tools/static/activeactor-reach-sweep.py, 2026-12-10): leads in docs/746 §5b.
     // Only the exact null case changes; nothing to exempt (no active household exists then).
     // Counters [8730] zombie spawns skipped, [8731] death-event tests answered, [8732] fish tanks fed, [8733] calls
-    // skipped, [8734] errors; 8735-8739 spare.
+    // skipped, [8734] errors, [8735] game-day rider lists answered empty; 8736-8739 spare.
     public static partial class Fixes
     {
         const int kEac = 8720;
@@ -360,7 +365,10 @@ namespace Ts3Fixes
                 ok &= Patch(sAanNotif, "PlaceNotificationCall", new Type[] { typeof(Household), typeof(Sims3.UI.CAS.IMiniSimDescription), typeof(string), typeof(string) },
                     typeof(AanHook), "CallHook", "CallOrig");
             else { ok = false; AppliedLog().Add("activeactornull: not found: StoryProgression.Notifications"); }
-            TunedLog("kActiveActorNull", ok, "activeactornull hooks (PossiblySpawnZombie, ShouldDoDeathEvent, FishTank feed alarm, PlaceNotificationCall)");
+            Type[] riders = new Type[] { typeof(Lot), typeof(Lot), typeof(bool) };
+            ok &= Patch(typeof(ProSports), "GetWorkersForGameDayPickup", riders, typeof(AanProHook), "PickHook", "PickOrig");
+            ok &= Patch(typeof(ProSports), "GetWorkersForGameDayTakeHome", riders, typeof(AanProHook), "HomeHook", "HomeOrig");
+            TunedLog("kActiveActorNull", ok, "activeactornull hooks (PossiblySpawnZombie, ShouldDoDeathEvent, FishTank feed alarm, PlaceNotificationCall, ProSports game-day riders)");
         }
 
         static bool AanOn() { return ShortcutOn("activeactornull"); }
@@ -393,6 +401,24 @@ namespace Ts3Fixes
                 CallOrig(subjectHousehold, subjectSimDescription, answerKey, missedKey);
             }
             public static void CallOrig(Household subjectHousehold, Sims3.UI.CAS.IMiniSimDescription subjectSimDescription, string answerKey, string missedKey) { }  // receives Notifications.PlaceNotificationCall
+        }
+
+        // ProSports' game-day carpool rider lists: no active Sim, no active household's athletes to list
+        public class AanProHook
+        {
+            public List<Sim> PickHook(Lot startLot, Lot destLot, bool bCheckCurrentLot)
+            {
+                if (Sim.ActiveActor == null && AanOn()) { PatchCounters()[kEac + 15]++; return new List<Sim>(); }
+                return PickOrig(startLot, destLot, bCheckCurrentLot);
+            }
+            public List<Sim> PickOrig(Lot startLot, Lot destLot, bool bCheckCurrentLot) { return null; }  // receives ProSports.GetWorkersForGameDayPickup
+
+            public List<Sim> HomeHook(Lot startLot, Lot destLot, bool bCheckCurrentLot)
+            {
+                if (Sim.ActiveActor == null && AanOn()) { PatchCounters()[kEac + 15]++; return new List<Sim>(); }
+                return HomeOrig(startLot, destLot, bCheckCurrentLot);
+            }
+            public List<Sim> HomeOrig(Lot startLot, Lot destLot, bool bCheckCurrentLot) { return null; }  // receives ProSports.GetWorkersForGameDayTakeHome
         }
 
         public abstract class AanFishHook : FishTank
