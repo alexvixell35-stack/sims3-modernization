@@ -955,6 +955,12 @@ namespace Ts3Agent
                 if (t is Lot) route.PlanToPointRadius(((Lot)t).GetCenterPosition(), (float)a.Double("radius", 1.0));
                 else route.PlanToPointRadius(t, t.Position, (float)a.Double("radius", 1.0));
             }
+            else if (a.Has("layout_tile"))  // [x, z]: a map game tile of the last build_layout, as go_here
+            {
+                List<object> t = a.List("layout_tile");
+                if (t == null || t.Count != 2) throw new McpException("layout_tile needs [x, z]");
+                route.PlanToPoint(LayoutTilePoint(Convert.ToInt32(t[0], System.Globalization.CultureInfo.InvariantCulture), Convert.ToInt32(t[1], System.Globalization.CultureInfo.InvariantCulture)));
+            }
             else if (a.Has("to")) { Vector3 tp = RequireRarePoint(s, a.Str("to")); route.PlanToPoint(IsSealed(a) ? tp : WalkableClick(s, tp)); }  // "pond", "ocean", "far"; a lot centre can be a pond or a building (WalkableClick, ControlHandlers); "sealed" stays unreachable
             else
             {

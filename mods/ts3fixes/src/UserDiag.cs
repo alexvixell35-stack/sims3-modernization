@@ -76,6 +76,7 @@ namespace Ts3Fixes
             AfcClear();  // autonomyfailcooldown: in memory only, never carried into another world
             try { DoorGenWorldLoad(); } catch (Exception) { }  // DoorGen.cs: arm ts3native DoorMemoX=3 when switch doorgen is on
             try { DoorShareWorldLoad(); } catch (Exception) { }  // DoorShare.cs (docs/674): after doorgen, which it needs
+            RcpWorldLoad();  // RouteCausePortal.cs: per-Sim lock records of the last world
             try { ActDelayWorldLoad(); } catch (Exception) { }  // ActDelay.cs (docs/684): open records of the world just left
             try { RouteRelaxWorldLoad(); } catch (Exception) { }  // RouteRelax.cs (docs/675): followerlasttry's per-Sim try memo
             try { LaneAWorldLoad(); } catch (Exception) { }  // LaneA.cs (docs/321 §10, CP-3/CP-4): lot hub consumers, all switches off by default
