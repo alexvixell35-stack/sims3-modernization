@@ -3105,6 +3105,8 @@ namespace Ts3Fixes
                 case "partnerpullhh": return Instantiator.kPartnerPullHh;  // PartnerPull.cs (docs/686 §21): household and selected Sims too, off
                 case "partnerpulllog": return Instantiator.kPartnerPullLog;  // PartnerPull.cs (docs/686 §21): one line per pull or kept case, off
                 case "readwalk": return Instantiator.kReadWalk;  // ReadWalk.cs (docs/686 §22): a bedtime story's parent walks straight to the sit slot of the child's bed part, every Sim, ON
+                case "readlane": return Instantiator.kReadLane;  // ReadWalk.cs (docs/686 22.8): a bedtime story's parent steps off a lane end while the child walks to the bed, default off
+                case "readlanehh": return Instantiator.kReadLaneHousehold;  // readlane for household and selected parents too, default off
                 case "readwalklog": return Instantiator.kReadWalkLog;  // ReadWalk.cs (docs/686 §22): one line per act, off
                 case "birthroute": return Instantiator.kBirthRoute;
                 case "putdownplace": return Instantiator.kPutDownPlace;

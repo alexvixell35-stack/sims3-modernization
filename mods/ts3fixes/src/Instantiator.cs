@@ -635,6 +635,8 @@ namespace Ts3Fixes
         [Tunable] public static bool kFridgeFfUnseen = false;  // fridgeffunseen: the same for household Sims other than the selected Sim, off screen and away from viewers (the player's opt-in)
         [Tunable] public static bool kFridgeFfLog = false;  // fridgefflog: one ts3native.log line per fast grab
         [Tunable] public static bool kReadWalk = true;  // readwalk (docs/686 §22, ON since the 2026-11-28 import): the parent of a bedtime story walks straight to the sit slot of the child's bed part once it is known, not 3-5 m away first and then again once the child is in bed; every Sim
+        [Tunable] public static bool kReadLane = false;  // readlane (docs/686 §22.8): a bedtime story's parent that idles on a door or stair lane end while the child walks to the bed steps to a free spot of its room first (EA moves it off the bed's routing slots only)
+        [Tunable] public static bool kReadLaneHousehold = false;  // readlanehh: readlane for household and selected parents too (acts only with readlane)
         [Tunable] public static bool kReadWalkLog = false;  // readwalklog: one ts3native.log line per act
         [Tunable] public static bool kSocialReachHousehold = false;  // socialreachhh: socialreach for pairs with a household or selected Sim (stands alone)
         [Tunable] public static bool kSocialReachLog = false;  // socialreachlog: one ts3native.log line per act
