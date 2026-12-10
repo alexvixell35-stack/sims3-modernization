@@ -186301,6 +186301,265 @@
     ]
   },
   {
+    "id": "reachmemo-puddle-force",
+    "bug": "Sim.AutonomousSplashInPuddle's Test only asks whether the lot has a valid rain puddle; Run then plans the 3 nearest and fails on every pick when none can be reached (IP soaks: 82+ NoDestinationSpecified routefails per run)",
+    "fix": "ts3fixes reachmemopuddle / reachmemopuddlehh (ReachMemoPuddle.cs, default off): Run's failed puddle plans are remembered per (lot, puddle, Sim, level, start room group); the autonomy Test answers false while all of Run's picks are remembered",
+    "save": "any world: a new Bridgeport game (Bridgeport.world; East Tradewinds Shipping Co. is a world lot)",
+    "switches": [
+      "reachmemopuddle"
+    ],
+    "note": "Forced (s2794 soak: 18 stored, 0 refused, the natural case never repeated a pick from the same spot with the same 3 nearest). Wogan Hemlock (townie) boxed by strand_box, heavy rain forced until his lot has >= 3 valid rain puddles (rain_puddle rain; s2839: the TEST-ONLY RainPuddle floor feature never reached GetRainPuddles, valid 0), then Run queued once and the autonomy Test asked from the same spot. Case check (ilspycmd): Test = isAutonomous && World.HasAnyValidRainPuddlesOnLot; Run = valid outdoor puddles sorted by distance, PlanToPoint to the nearest 3, no other fallback; PicksRemembered needs every puddle at or below the 3rd smallest distance remembered, so the 3 nearest at distinct distances (rain_puddle answers 'nearest'; the rain keeps falling through both arms, a new nearer puddle between Run and Test makes the off arm VOID, not a fail of the fix). Package built --on kReachMemoPuddle (hooks only when on at load); agent with rain_puddle / splash_puddle. 2026-12-10 (s2851: save Baseline-BP is missing on the Deck and overrode the job's Bridgeport new game): save any, world Bridgeport, the townie picked at run time (pick_sims) instead of Wogan Hemlock.",
+    "expect": "setup: sim_where in the box, rain_puddle valid >= 3 within 300 s of rain, splash_puddle queued true. off: ReachMemoPuddleCheck result 'answers remembered' >= 3, 'would' >= 1, test Pass, tests refused npc 0. on: test not Pass, 'tests refused npc' >= 1, errors 0.",
+    "area": [
+      389.4,
+      1360.1
+    ],
+    "steps": [
+      {
+        "cmd": "test_env",
+        "args": {
+          "mode": "fixed",
+          "season": "spring",
+          "weather": "sunny",
+          "weather_hours": 12,
+          "hour": 10
+        },
+        "waitS": 3,
+        "note": "10:00, sunny (no natural rain puddles join the three the repro sets)",
+        "until": {
+          "cmd": "test_env",
+          "args": {
+            "mode": "read"
+          },
+          "all": [
+            {
+              "path": "weather",
+              "equals": "Sunny"
+            }
+          ],
+          "everyS": 3,
+          "maxS": 90,
+          "hollow": "the weather never turned Sunny (an umbrella posture blocks the idle check)"
+        }
+      },
+      {
+        "cmd": "pick_sims",
+        "setup": true,
+        "args": {
+          "age": "youngadult,adult",
+          "count": 1,
+          "townies": true,
+          "noPets": true
+        },
+        "waitS": 1,
+        "mustMatch": "\"count\":[1-9]",
+        "note": "a townie chosen at run time (picked:1 in every later step): a new Bridgeport game does not promise Wogan Hemlock, Baseline-BP's townie (s2851: the save is missing on the Deck)"
+      },
+      {
+        "cmd": "place_sim",
+        "args": {
+          "sim": "picked:1",
+          "x": 389.4,
+          "z": 1360.1
+        },
+        "waitS": 2,
+        "note": "East Tradewinds Shipping Co. (bp-idle-unroutable's strand lot)"
+      },
+      {
+        "cmd": "autonomy",
+        "args": {
+          "sim": "picked:1",
+          "enabled": false
+        },
+        "waitS": 1,
+        "note": "only the repro's pushes run"
+      },
+      {
+        "cmd": "cancel_interactions",
+        "args": {
+          "sim": "picked:1"
+        },
+        "waitS": 2
+      },
+      {
+        "cmd": "strand_box",
+        "args": {
+          "sim": "picked:1",
+          "lot": "East Tradewinds Shipping Co.",
+          "tries": 200
+        },
+        "timeoutS": 30,
+        "note": "TEST-ONLY: 8 EA counters round him: no puddle outside the ring can be reached",
+        "until": {
+          "cmd": "sim_strand",
+          "args": {
+            "sim": "picked:1",
+            "hold": true
+          },
+          "all": [
+            {
+              "path": "held",
+              "equals": true
+            },
+            {
+              "path": "streak",
+              "atLeast": 2
+            }
+          ],
+          "everyS": 1,
+          "maxS": 60,
+          "hollow": "the picked townie never held the boxed spot"
+        }
+      },
+      {
+        "cmd": "sim_where",
+        "args": {
+          "sim": "picked:1",
+          "maxDist": 1,
+          "notRouting": true,
+          "requireStanding": true
+        },
+        "waitS": 0,
+        "note": "setup gate: in the box"
+      },
+      {
+        "cmd": "rain_puddle",
+        "args": {
+          "near": "picked:1",
+          "rain": 6
+        },
+        "waitS": 2,
+        "max": 400,
+        "note": "heavy rain for 6 h (SeasonsManager.ForceRequestRainWithIntensity, the weather cheat's call): only the weather makes rain puddles (s2839: the RainPuddle floor feature set from script gave GetRainPuddles 0); every outdoor puddle of the lot lies outside the counter ring, so Run's three nearest picks all fail",
+        "until": {
+          "cmd": "rain_puddle",
+          "args": {
+            "near": "picked:1"
+          },
+          "all": [
+            {
+              "path": "valid",
+              "atLeast": 3
+            }
+          ],
+          "everyS": 5,
+          "maxS": 300,
+          "hollow": "fewer than 3 valid rain puddles on his lot after 300 s of rain"
+        }
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "reachmemopuddle": false,
+          "reachmemopuddlehh": false,
+          "routefaillog": true,
+          "watchdogidle": false,
+          "unseenfbstuck": false
+        },
+        "waitS": 1,
+        "note": "arm off; watchdogidle / unseenfbstuck off so nothing moves him out of the box"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ReachMemoPuddleCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "max": 4000
+      },
+      {
+        "cmd": "splash_puddle",
+        "args": {
+          "sim": "picked:1"
+        },
+        "waitS": 8,
+        "max": 400,
+        "mustMatch": "\"queued\":true",
+        "note": "Sim.AutonomousSplashInPuddle queued as autonomy would: Run plans PlanToPoint to the 3 nearest valid puddles, each fails NoPath out of the box (the plans' goals are not RoutingComponent followers, so the unseen fallback's D refuses them and the plan runs), Run returns false; RmpAfter stores 3 answers (counter 8759)"
+      },
+      {
+        "cmd": "splash_puddle",
+        "args": {
+          "sim": "picked:1",
+          "test": true
+        },
+        "waitS": 1,
+        "max": 400,
+        "mustMatch": "\"test\":\"Pass\"",
+        "hollow": "EA's own Test refused (no valid rain puddle on his lot)",
+        "note": "arm off: the autonomy Test with all three picks remembered: EA's answer stays (Pass), would +1 (8758)"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ReachMemoPuddleCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "max": 4000
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "reachmemopuddle": true,
+          "reachmemopuddlehh": false
+        },
+        "waitS": 1,
+        "note": "arm on (NPC switch)"
+      },
+      {
+        "cmd": "splash_puddle",
+        "args": {
+          "sim": "picked:1",
+          "test": true
+        },
+        "waitS": 1,
+        "max": 400,
+        "note": "arm on: the same Test now answers false (EA's 'nothing to splash in'), tests refused npc +1 (8756)"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ReachMemoPuddleCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "max": 4000
+      },
+      {
+        "cmd": "weather",
+        "args": {
+          "set": "clear",
+          "hours": 12
+        },
+        "waitS": 1,
+        "optional": true,
+        "note": "the rain off again (the puddles dry with the weather)"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "strand_box_end"
+      },
+      {
+        "cmd": "autonomy",
+        "args": {
+          "enabled": true
+        }
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "reachmemopuddle": false
+        }
+      }
+    ]
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",
