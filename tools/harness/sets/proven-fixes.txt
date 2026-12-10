@@ -176,3 +176,5 @@
 #   lanewaitspothh
 # cartrip (docs/693), default off at the 2026-12-03 import, not proven: placement proven in game (SV, BP), no CPU gain (docs/693 §5):
 #   cartrip cartriplog
+# poolfailmemohh (docs/645 §2.1), default off, built from code, not yet run in game: poolfailmemo for household and selected Sims (autonomous picks only):
+#   poolfailmemohh

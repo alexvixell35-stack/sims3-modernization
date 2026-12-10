@@ -2313,6 +2313,7 @@ namespace Ts3Fixes
                 case "dishpilecap": return Instantiator.kDishPileCap;  // ON (DishPileCap.cs, docs/652)
                 case "picnicexit": return Instantiator.kPicnicExit;  // ON (PicnicExit.cs, docs/645 §1)
                 case "poolfailmemo": return Instantiator.kPoolFailMemo;  // ON (PoolFailMemo.cs, docs/645 §2)
+                case "poolfailmemohh": return Instantiator.kPoolFailMemoHousehold;  // PoolFailMemo.cs (docs/645 §2.1): the same for household and selected Sims, off
                 case "objfailmemo": return Instantiator.kObjFailMemo;  // ON (ObjFailMemo.cs, docs/650)
                 case "owelevidle": return Instantiator.kOwElevIdle;  // ON (OwElevIdle.cs, docs/655)
                 case "socialunlinkend": return Instantiator.kSocialUnlinkEnd;  // ON (SocialUnlinkEnd.cs, docs/650 §3)

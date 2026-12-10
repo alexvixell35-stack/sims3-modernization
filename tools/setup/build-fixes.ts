@@ -787,6 +787,7 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
     <kPicnicExit value="True" />
     <kPoolFailMemo value="True" />
     <kPoolFailMemoHours value="1" />
+    <kPoolFailMemoHousehold value="False" />
     <kShuffleboardNpcCap value="True" />
     <kShuffleboardNpcCapGames value="2" />
     <kShuffleboardNpcCapHours value="3" />

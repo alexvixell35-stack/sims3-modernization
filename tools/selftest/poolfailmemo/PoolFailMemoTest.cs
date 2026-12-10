@@ -39,6 +39,20 @@ static class PoolFailMemoTest
         Check(m.Test(1, 9, true, false, 1800) == PoolFailMemoCore.kRefuse, "a new failure renews the entry");
         Check(m.Record(1, 9, false, NoPath, 900, 0) == PoolFailMemoCore.kNotRecorded, "zero life: not recorded");
 
+        // scope (docs/645 §2.1): poolfailmemo = NPCs, poolfailmemohh = household / selected / unknown scope; each stands alone
+        Check(PoolFailMemoCore.Scope(false, true, false) == PoolFailMemoCore.kScopeAct, "NPC, poolfailmemo on: acts");
+        Check(PoolFailMemoCore.Scope(false, false, true) == PoolFailMemoCore.kScopeOff, "NPC, only poolfailmemohh on: nothing");
+        Check(PoolFailMemoCore.Scope(true, true, false) == PoolFailMemoCore.kScopeExempt, "household, poolfailmemo alone: exempt (EA's offer kept)");
+        Check(PoolFailMemoCore.Scope(true, false, true) == PoolFailMemoCore.kScopeAct, "household, poolfailmemohh on: acts");
+        Check(PoolFailMemoCore.Scope(true, true, true) == PoolFailMemoCore.kScopeAct, "household, both on: acts");
+        Check(PoolFailMemoCore.Scope(true, false, false) == PoolFailMemoCore.kScopeOff && PoolFailMemoCore.Scope(false, false, false) == PoolFailMemoCore.kScopeOff, "both off: nothing");
+        m.Clear();
+        bool hhExempt = PoolFailMemoCore.Scope(true, false, true) == PoolFailMemoCore.kScopeExempt;
+        Check(m.Record(7, 9, hhExempt, NoDest, 100, hour) == PoolFailMemoCore.kRecorded, "household under poolfailmemohh: recorded");
+        Check(m.Test(7, 9, true, hhExempt, 150) == PoolFailMemoCore.kRefuse, "household under poolfailmemohh: autonomous pick refused");
+        Check(m.Test(7, 9, false, hhExempt, 150) == PoolFailMemoCore.kPass, "household under poolfailmemohh: player order passes");
+        Check(m.Test(7, 9, true, PoolFailMemoCore.Scope(true, true, false) == PoolFailMemoCore.kScopeExempt, 150) == PoolFailMemoCore.kPassExempt, "poolfailmemohh turned off: household passes");
+
         // bounded table: expired entries go first, then a full clear
         m.Clear();
         for (ulong i = 1; i <= (ulong)PoolFailMemoCore.kMax; i++) m.Record(i, 9, false, NoPath, i <= 10 ? 0 : 5000, hour);

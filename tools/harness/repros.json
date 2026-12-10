@@ -166141,6 +166141,39 @@
     "expect": "each switch's fix_counters rise only in the ON arm where its case occurs in natural traffic; no new exceptions, no crash, no new hitches >= 300 ms from the switches"
   },
   {
+    "id": "poolfailmemohh-bp",
+    "bug": "docs/645 §2.1: a household Sim's autonomy picks GetInPool on a pool whose plan always fails (FailedBecauseNoDestinationSpecified, 0 nodes) hundreds of times; poolnolane, poolfailmemo and autonomyfailcooldown all skip household Sims",
+    "fix": "ts3fixes poolfailmemohh: the poolfailmemo (Sim, pool) memo for household and selected Sims; autonomous GetInPool picks of a recorded pair refused for kPoolFailMemoHours",
+    "save": "Baseline-BP",
+    "switches": [
+      "poolfailmemo"
+    ],
+    "note": "NOT RUN (built 2026-12-10 from code). Natural A/B: the active household (Angelista, Air Spray) failed its home pool's GetInPool plans 869 times in the 11-17/18 runs, all result 10. Both arms run the same steps; only poolfailmemohh differs. A forced lane-less pool is not built (no agent step makes one).",
+    "steps": [
+      {
+        "cmd": "patches",
+        "args": {
+          "poolfailmemohh": "$on"
+        },
+        "waitS": 1
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "ultra"
+        },
+        "waitS": 600,
+        "note": "about 10 min of natural household autonomy"
+      },
+      {
+        "cmd": "patches",
+        "args": {},
+        "note": "read back poolfailmemo_recorded / poolfailmemo_refused / npcloops_exempt"
+      }
+    ],
+    "expect": "OFF: repeated household 'routefail: ... active, GetInPool target Pool, Plan ... FailedBecauseNoDestinationSpecified' lines, npcloops_exempt grows. ON: 'poolfailmemo: recorded <household Sim>, pool 0x..., FailedBecauseNoDestinationSpecified, 1 sim-h, household' then 'poolfailmemo: refused ... (autonomous, household)'; household GetInPool routefail lines drop; no new exceptions; player-ordered swims unchanged"
+  },
+  {
     "id": "stairflow-ladderfp",
     "bug": "Two leads at Colonial Casa (Isla Paradiso): (A) docs/670 §29.3: the household's strands from the third floor, both ladder lanes free, cause not found; hypothesis: a footprint left on the ladder's top end (a climber's own) closes the down portal for planning. (B) one Sim alone on straight stairs stops (stop animation) before the first step and starts (start animation) after the last, even walking straight in and out (docs/686 §32).",
     "fix": "ts3fixes StairFlow.cs: stairtimelog (log), stairflow + stairflowhh (default off), docs/686 §32; StairFlowCheck plan is the lead's probe",

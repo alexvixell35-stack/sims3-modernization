@@ -6,8 +6,9 @@ namespace Ts3Fixes
     // Game-independent rule of poolfailmemo (PoolFailMemo.cs, docs/645 §2). Self-check: tools/selftest/poolfailmemo.
     // A (Sim, pool) pair whose GetInPool plan failed with no path (RoutePlanResultType 16) or no destination (10) is kept for
     // a caller-given life in sim ticks. While it lives, the pair's autonomous GetInPool tests are refused; user-directed tests
-    // always pass. Exempt Sims (household, selected, unknown scope) are never recorded, and a live pair whose Sim turned
-    // exempt is not refused. A success is never recorded; an entry is not extended by a refusal.
+    // always pass. Exempt Sims (household, selected, unknown scope, unless poolfailmemohh is on) are never recorded, and a live
+    // pair whose Sim turned exempt is not refused. A success is never recorded; an entry is not extended by a refusal.
+    // Scope: poolfailmemo acts on NPCs, poolfailmemohh on household, selected and unknown-scope Sims; each stands alone.
     public sealed class PoolFailMemoCore
     {
         public const int kMax = 256;
@@ -16,6 +17,16 @@ namespace Ts3Fixes
         public const int kRecorded = 0, kExempt = 1, kNotRecorded = 2;
         // Test results
         public const int kPass = 0, kRefuse = 1, kPassExempt = 2;
+        // Scope results: off (no switch for this Sim: do nothing), exempt (a player Sim under poolfailmemo alone: count only), act
+        public const int kScopeOff = 0, kScopeExempt = 1, kScopeAct = 2;
+
+        // player = household, selected or unknown scope (PoolFailMemo.PfmExempt); npcOn / hhOn = poolfailmemo / poolfailmemohh
+        public static int Scope(bool player, bool npcOn, bool hhOn)
+        {
+            if (!player) return npcOn ? kScopeAct : kScopeOff;
+            if (hhOn) return kScopeAct;
+            return npcOn ? kScopeExempt : kScopeOff;
+        }
 
         struct Key : IEquatable<Key>
         {

@@ -13,7 +13,7 @@ counts are shared and the log lines say which switch they came from:
 |---|---|---|
 | 1926 | picnicexit | finished picnic situations exited |
 | 1927 | picnicexit | finished picnics skipped (a Sim holds a role, or the situation's cleanup interaction is still queued) |
-| 1928 | poolfailmemo | NPC GetInPool plans that failed with no path / no destination, recorded |
+| 1928 | poolfailmemo | NPC GetInPool plans that failed with no path / no destination, recorded (household Sims too under `poolfailmemohh`, §2.1) |
 | 1929 | poolfailmemo | autonomous GetInPool tests refused |
 | 1930 | petstartleskip | NPC pets recorded after a startle flee route failed with PortalLocked |
 | 1931 | petstartleskip | startles skipped |
@@ -86,6 +86,38 @@ clock that went back (another save) drops it. Household, selected and unknown-sc
 `refused` lines instead of new GetInPool route fails for an hour; 1928 / 1929 grow, the GetInPool routefail count drops,
 no new exceptions, household Sims' GetInPool unchanged. Self-check: `tools/selftest/poolfailmemo` (recorded results,
 autonomous-only refusal, exemption, life window, bounded table).
+
+### 2.1 Household Sims loop on the same pool: `poolfailmemohh` (2026-12-10, built from code, not yet run in game)
+
+**Player report [log, 0.36.310-m1203d]:** an active-household Sim's autonomous GetInPool failed 318 times in one session
+(`routefail: ... Adult active, GetInPool target Pool, Plan async FailedBecauseNoDestinationSpecified blocker None`, `job ...
+0 ms result 10`, `nodes 0 in 0 plans`), always the same goal (the pool, level -1), from every level (0-2) and room of his
+home lot; ufloop saw GetInPool restarted "4 after failed plans in 20 sim-min". `kPoolFailMemo` and `kPoolNoLane` were on.
+
+**Cause [verified, decompiled + code]:** EA's. `GetInPool.Run` builds the destination before the plan
+(`Route.PlanToSlot`: `ClearDestinationList`, one `SlotArrayDestination` with the Inside slots, `AddDestination`, then
+`Plan`), so the async job (which starts inside `Plan`) gets the same destination list; `AboutToPlanRouteCallback` and the
+preplancb paths (docs/185 case 6) only change options and forbidden portals, never destinations. A 0 ms job with 0 nodes is
+the native slot-array generator making no candidate: no enabled Inside lane (`GetRoutingSlotsForGroup` gives `Slot.None` for
+disabled slots) or every slot rejected (docs/548 §2). A plan from outside on level 0 fails the same way, so it is not a
+level or door issue. Not ours: doorgen's `memo skips PoolLadder ... (router is no Sim)` is a diagnostic about a ladder on
+another lot asked live; routebackoff never fires callbacks; no FGL code is on this path. `level -1` is every pool's level
+(the soak's working pool reports it too).
+
+**Why nothing stopped it:** all three guards skip household Sims by design: `poolnolane` (`!IsPlayerSim`),
+`poolfailmemo` (`PfmExempt`: recorded as exempt, counter 1934, no log line) and `autonomyfailcooldown` (`IsPlayerSim`). The
+result (10), the async kind (RflPlan runs for async plans) and the Sim (GetInPool current) all matched.
+
+**Fix (default off, stands alone):** `poolfailmemohh` applies the same memo to household, selected and unknown-scope Sims
+(`PoolFailMemoCore.Scope`): their failed GetInPool plans (10 / 16) are recorded, and their *autonomous* GetInPool picks of
+that pool are refused for `kPoolFailMemoHours`. A player order and the pie menu are unchanged. Log lines end in `, household`.
+`poolfailmemo` alone keeps household Sims exempt as before.
+
+**Repro:** `poolfailmemohh-bp` (Baseline-BP, active household Angelista at Air Spray, whose home pool gave 869 failed
+GetInPool plans in the 11-17/18 runs, all result 10, PoolNoLane.cs notes): natural play, arms off/on. OFF: repeated household `routefail ... GetInPool`
+lines. ON: `poolfailmemo: recorded ..., household` then `refused ... (autonomous, household)`; the household GetInPool
+routefail count drops. A forced case (a pool whose Inside lanes are all disabled) is not built: the lane source is the
+engine's pool slots, and no agent step yet makes a lane-less pool.
 
 ## 3. Startled pets flee into pet-locked doors again and again: `petstartleskip` (`PetStartleSkip.cs`)
 
