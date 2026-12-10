@@ -1,5 +1,5 @@
 {
-  "note": "strandrefail-box (unseen townie boxed by strand_box, 4 Go Here orders per arm: off, on, on-ghost). s2840 leaked (ring off the lot grid, corner counters at 45 degrees; Wogan walked 13.5 m): strand_box now builds the ring on the lot grid, square to it, and refuses a ring unless Wogan's own plans 12 m out all fail (sealed true, mustMatch). Package built --on kStrandRefail; ts3agent of post/townierefail-1210. New game in Bridgeport (Baseline-BP saves are missing on the Deck; s2840 ran so). Run with --no-smoke. NOT RUN YET.",
+  "note": "strandrefail-box (unseen townie boxed by strand_box, 4 Go Here orders per arm: off, on, on-ghost). s2840 leaked (ring off the lot grid, corner counters at 45 degrees; Wogan walked 13.5 m): strand_box now builds the ring on the lot grid, square to it, and refuses a ring unless the townie's own plans 12 m out all fail (sealed true, mustMatch). Package built --on kStrandRefail; ts3agent of post/townierefail-1210. New game in Bridgeport (Baseline-BP saves are missing on the Deck; s2840 ran so). Run with --no-smoke. NOT RUN YET. 2026-12-10: the townie is picked at run time (pick_sims, picked:1), not Wogan Hemlock; the repro's save is any (s2851: Baseline-BP overrode the job).",
   "jobs": [
     {
       "id": "strandrefail-box",
@@ -7,9 +7,21 @@
       "save": "menu",
       "noiseCheck": false,
       "nativeRequire": "watchdogs<=0",
-      "logRequire": { "strandrefail: Wogan Hemlock": 1 },
-      "run": { "profile": { "seed": 12345, "minutes": 12, "loadWorld": "Bridgeport.world", "repro": "strandrefail-box", "noSamplers": true } },
-      "gameArgs": ["-disablestoryprogression"],
+      "logRequire": {
+        "strandrefail: ": 1
+      },
+      "run": {
+        "profile": {
+          "seed": 12345,
+          "minutes": 12,
+          "loadWorld": "Bridgeport.world",
+          "repro": "strandrefail-box",
+          "noSamplers": true
+        }
+      },
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
       "timeoutMin": 25
     }
   ]
