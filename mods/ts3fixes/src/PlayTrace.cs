@@ -74,7 +74,7 @@ namespace Ts3Fixes
                 if (first || m != mode || f != family)
                 {
                     string mn = m == -1 ? "FamilyPicker" : m == -2 ? "?" : ((InWorldState.SubState)m).ToString(), fn = f != null ? f.Name : "none";
-                    DiagLine("action: mode " + modeName + " -> " + mn + ", family " + familyName + " -> " + fn + " at +" + (System.Environment.TickCount - t0) / 1000 + " s, holds " + UfHolds().Count + ", ui tasks " + Sims3.UI.UIManager.TaskCount + (first ? " (task count hook " + sTaskHookState + ")" : ""));
+                    DiagLine("action: mode " + modeName + " -> " + mn + ", family " + familyName + " -> " + fn + " at +" + (System.Environment.TickCount - t0) / 1000 + " s, holds " + UfHolds().Count + ", ui tasks " + Sims3.UI.UIManager.TaskCount + (sTaskQuiet != 0 ? " (" + sTaskQuiet + " changes in a world not logged)" : "") + (first ? " (task count hook " + sTaskHookState + ")" : ""));
                     mode = m;
                     family = f;
                     modeName = mn;
@@ -83,6 +83,7 @@ namespace Ts3Fixes
                     lines++;
                 }
                 try { PlayStuckCheck(); } catch (Exception) { }
+                try { TaskStuckCheck(); } catch (Exception) { }
                 Simulator.Sleep(0);
             }
         }
@@ -119,8 +120,59 @@ namespace Ts3Fixes
             catch (Exception e) { sTaskHookState = "failed: " + e.Message; }
         }
 
-        static int sTaskLogLeft = 150;     // changes logged per session outside the Play window
+        static int sTaskLogLeft = 150;     // changes logged per session in the Play flow outside the Play window
         static int sTaskLogPlayUntil;      // TickCount: log every change until then (10 s after Play)
+        // In a world (live, build, buy) the ModalRetriever focus pairs 0 -> 1 -> 0 were 13% of a 5-min log and pushed real
+        // lines out of the crash report's last 50 (log 1210b), so there a change is only counted. A count above 1 is the
+        // case worth a line (the wall freeze: 1 -> 2 -> 3 -> 4, no dispose): its changes are held with their stacks and
+        // written once it has stayed above 1 for kTaskStuckMs (at the next change or ActionWatch's frame check) or reaches
+        // 3 (logged before a freeze can stop the game); after that every change until it is back at 1 or below.
+        const int kTaskStuckMs = 3000, kTaskHeldMax = 8;
+        static int sTaskQuiet;             // changes in a world not logged
+        static int sTaskAboveSince;        // TickCount the count went above 1 in a world, 0 = at most 1
+        static bool sTaskStuckLogged;
+        static int sTaskStuckLeft = 100;   // stuck-count lines per session
+        static readonly List<string> sTaskHeld = new List<string>();
+
+        // the Play flow the hook was made for: before the first world, the family picker, Edit Town (lot place is a single
+        // task too); unreadable = log
+        static bool TaskFlowState()
+        {
+            try { return !GameStates.IsInWorld() || GameStates.IsPlayFlowState || GameStates.IsEditTownState; }
+            catch (Exception) { return true; }
+        }
+
+        static void TaskStuckLine(string line)
+        {
+            if (sTaskStuckLeft <= 0) return;
+            sTaskStuckLeft--;
+            DiagLine(line);
+        }
+
+        // count above 1 for kTaskStuckMs (or reached 3): write the held changes once
+        static void TaskStuckFlush(uint now, string why)
+        {
+            sTaskStuckLogged = true;
+            TaskStuckLine("play: ui tasks " + now + " " + why + " in a world (" + (unchecked(System.Environment.TickCount - sTaskAboveSince) / 100) / 10.0
+                + " s above 1, " + sTaskQuiet + " quiet changes); the changes since it went above 1:");
+            foreach (string l in sTaskHeld) TaskStuckLine(l);
+            sTaskHeld.Clear();
+        }
+
+        static void TaskStuckReset()
+        {
+            sTaskAboveSince = 0;
+            sTaskStuckLogged = false;
+            sTaskHeld.Clear();
+        }
+
+        // ActionWatch, every frame: a count that stays above 1 with no further change still gets its lines
+        static void TaskStuckCheck()
+        {
+            if (sTaskAboveSince == 0 || sTaskStuckLogged || unchecked(System.Environment.TickCount - sTaskAboveSince) < kTaskStuckMs) return;
+            uint n = Sims3.UI.UIManager.TaskCount;
+            if (n > 1) TaskStuckFlush(n, "STUCK above 1");
+        }
 
         static string Callers()
         {
@@ -149,11 +201,31 @@ namespace Ts3Fixes
                 SetOrig(value);
                 try
                 {
-                    bool inPlay = sTaskLogPlayUntil != 0 && unchecked(System.Environment.TickCount - sTaskLogPlayUntil) < 0;
+                    int now = System.Environment.TickCount;
+                    bool inPlay = sTaskLogPlayUntil != 0 && unchecked(now - sTaskLogPlayUntil) < 0;
                     bool wrapped = value > 100000u;
-                    if (!wrapped && !inPlay && sTaskLogLeft <= 0) return;  // from script load: the tasks that hold Play start early
-                    if (!inPlay && !wrapped) sTaskLogLeft--;
-                    DiagLine("play: ui tasks " + old + " -> " + value + (wrapped ? " WRAPPED (a task ended that was counted before the reset)" : "") + " by " + Callers());
+                    if (wrapped || inPlay || TaskFlowState())
+                    {
+                        if (!wrapped && !inPlay && sTaskLogLeft <= 0) return;  // from script load: the tasks that hold Play start early
+                        if (!inPlay && !wrapped) sTaskLogLeft--;
+                        DiagLine("play: ui tasks " + old + " -> " + value + (wrapped ? " WRAPPED (a task ended that was counted before the reset)" : "") + " by " + Callers());
+                        if (value <= 1) TaskStuckReset();
+                        return;
+                    }
+                    if (value <= 1)
+                    {
+                        if (sTaskStuckLogged) TaskStuckLine("play: ui tasks " + old + " -> " + value + " by " + Callers() + ", back after " + (unchecked(now - sTaskAboveSince) / 100) / 10.0 + " s above 1");
+                        else sTaskQuiet++;
+                        TaskStuckReset();
+                        return;
+                    }
+                    if (sTaskAboveSince == 0) sTaskAboveSince = now == 0 ? 1 : now;
+                    string line = "play: ui tasks " + old + " -> " + value + " by " + Callers();
+                    if (sTaskStuckLogged) { TaskStuckLine(line); return; }
+                    sTaskQuiet++;
+                    if (sTaskHeld.Count < kTaskHeldMax) sTaskHeld.Add(line);
+                    if (value >= 3) TaskStuckFlush(value, "reached " + value);
+                    else if (unchecked(now - sTaskAboveSince) >= kTaskStuckMs) TaskStuckFlush(value, "STUCK above 1");
                 }
                 catch (Exception) { }
             }
