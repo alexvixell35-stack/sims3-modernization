@@ -25,6 +25,8 @@ const MONO ='Mono offload, parked: no Mono game runs allowed now (memory mono-pa
 const DEADSIM = 'opt-in, Dalexlol leak stress (#40, al342-al358)';
 // Switches with no repro on purpose. Dead ends: "dead end: <evidence>"; diagnostics; parked work.
 export const EXEMPT: Record<string, string> = {
+  routefailowner: "docs/660 lead: needs a Sim-type-restricted footprint blocker (the Platform / step-stairs lot of the ghostfootprint soak s2825); judged by counters 9010/9011 with routefaillog on that save, not a forced repro; key rule in tools/selftest/routefailowner",
+  routefailownerhh: "household variant of routefailowner; same judge",
   rhimportcache: 'load-time cache during the world-file character import (docs/130): measured by new-game load A/B on Sims University, not a forced live-mode repro',
   rhimportcacheverify: DIAG,
   lanewaitspot: 'docs/686 §49: stair_trial A/B s716 (docs/871 cases, agent step on post/stairstack-1128, not on main yet); a forced repro needs that step',

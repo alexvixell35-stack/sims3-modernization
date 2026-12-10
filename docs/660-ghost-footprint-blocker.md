@@ -65,3 +65,13 @@ Raw `GameObject.GetObject(mBlockerObjectId)` with no complement decode: ClipWait
 object), StandWait.cs `SwfAdd`, BlockedUse.cs (blocker is a Sim), and EA's own `SimRoutingComponent.GetRouteFailPath` /
 `DoRouteFailureBehavior` (no fail-path plans for a complemented key). Each would see the owner with `BlockerOwner`; that changes
 those fixes' behaviour, so each needs its own switch and proof.
+
+**EA's route-fail, built (branch `post/routefailowner-1210`, on this branch; default off, NOT RUN in game).**
+`routefailowner` / `routefailownerhh` (RouteFailOwner.cs, counters 9010-9013): at the start of `DoRouteFailureBehavior`
+(new swap, installed only when on) and in the existing `GetRouteFailPath` hook (RouteFixes.cs; the second pass plans again),
+a key that names no object while its complement does is rewritten to the owner's id, as EA itself rewrites the blocker to
+the locked door it picked. EA then plans the Sim to 1-3 m of the blocker, turns it to the object, shows its thumbnail, and
+skips the show for an NPC blocked by a Sim. Ghost keys (neither form) are untouched. Key rule: tools/selftest/routefailowner.
+Our own sites (ClipWait, PetRelax, StandWait, BlockedUse) are on `post/footprintescape-1210`. Still raw (leads):
+`ReplanRouteInterruptAction.PerformAction` and `ObstacleEncounteredRouteInterruptAction` (forced initial replan) pass a
+`Replan()` result's raw key to `PlayRouteFailureIfAppropriate` (thumbnail and the NPC-blocked-by-Sim test only).
