@@ -294,6 +294,15 @@ this section's `lock privacy (... begun in room N)` tail. A strand is a plan tha
 
 **s2692 (ON arm, first build) [in game]:** HOLLOW. The long waits did not recur in that load (23 Collins DestinationPortalLocked lines against 90 in s2690; one locked wait, 2 cycles, ended by a push and a replan). Records worked (62 household locked answers classed `privacy only`, no errors), but that one wait read `other`: its MopPuddle goal is the 8>13 bathroom doorway, which [inferred] resolves to the Sim's own room, and the first build skipped Sims "in the destination room". That gate is dropped (the record already proves the locks were privacy only); the change is built from code and not yet run.
 
+**s2693 (ON arm, second build) [in game]:** HOLLOW for the rule, and a gap found. Rosemarie's MopPuddle wait (goal in the
+9>15 bathroom, Omar standing in its doorway) read `lock other: 5 locked cycles, 0 privacy`: after the wait's one async replan
+(39 ms) every cycle's replan was sync, 1-2 ms, `DestinationPortalLocked`, and [inferred] asked the callback nothing, so the
+record (at most 1 s old) was always stale. (The `routecause portal:` lines are capped at 3 per Sim, portal and rooms, so
+their absence alone proves nothing; the stale record does.) Fix: `RcpPrivacyInWait` also takes a privacy-only record of this
+wait's own plans (first answer at most 2 s before the wait began) when no locked answer came since; a newer locked answer of
+any other kind still replaces it. Controls added to `StandWaitLockedCheck run`. The run also lacked `standwaitlockedhh`
+(needed with `standwaitlockwayhh` for household Sims), so the line said `fix off` whatever the rule found; the rerun sets it.
+
 ## 7b. Waits on an answer no waiting can change (`standwaitdead` / `standwaitdeadhh`, 2026-12-10, `post/portallocked-1209`, built from code, default off, NOT RUN)
 
 **Log lead (IP soaks s2781-s2784).** (a) An unseen townie (VisitCommunityLot) 1 m from its goal: 9 of 10 blocked cycles, 20.8 sim-min, `NoPathToDestination blocker None, end timeout`; each cycle's unseenrelax plan (people and dynamic footprints cleared) failed the same way, and each replan cost 256-384 ms (ten sim-cpu hitches of 274-333 ms). Twelve more unseenrelax lines show the same <= 1 m shape near y ~ 30. (b) A Collins birthday guest (ParticipateInBirthdayCelebration) 13 of 14 cycles, 21.6 sim-min, `NoDestinationSpecified blocker None, end timeout`, 18 routefail lines; a GoHere in the same room the same.

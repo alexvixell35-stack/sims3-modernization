@@ -57,7 +57,7 @@ namespace Ts3Fixes
         }
 
         // What locks the destination of a route whose plan just failed with "destination portal locked".
-        static int SwlLockKind(Sim sim, Route path, out string who, out bool way)
+        static int SwlLockKind(SwfState st, Sim sim, Route path, out string who, out bool way)
         {
             who = "";
             InteractionInstance ia = sim.InteractionQueue != null ? (sim.InteractionQueue.GetCurrentInteraction() ?? sim.InteractionQueue.TransitionInteraction) : null;
@@ -89,10 +89,11 @@ namespace Ts3Fixes
             if (kind == StandWaitLockedCore.kLockOther)
             {
                 // standwaitlockway (docs/686 §7a): the replan's locked portals were all privacy locks of rooms on the way
-                // (RouteCausePortal.cs keeps them per Sim); no door rule, engine lock or other handler took part
+                // (RouteCausePortal.cs keeps them per Sim); no door rule, engine lock or other handler took part. A replan that
+                // asked nothing keeps the record of this wait's earlier plan (RcpPrivacyInWait, s2693)
                 RcpLast r;
                 sRcpLast.TryGetValue(sim.ObjectId.Value, out r);
-                if (RcpPrivacyOnly(r, System.Environment.TickCount, kSwlWayMaxAgeMs))
+                if (RcpPrivacyInWait(r, System.Environment.TickCount, kSwlWayMaxAgeMs, st.StartTick))
                 {
                     way = true;
                     who = r.Who;
@@ -114,7 +115,7 @@ namespace Ts3Fixes
                 if (st.Locked == 1) c[kSwlLockedWaits]++;
                 string who;
                 bool way;
-                int kind = SwlLockKind(sim, path, out who, out way);
+                int kind = SwlLockKind(st, sim, path, out who, out way);
                 st.LockKind = kind;
                 st.LockText = StandWaitLockedCore.kLockNames[kind] + (who.Length > 0 ? " (" + who + ")" : "");
                 if (kind != StandWaitLockedCore.kLockPrivacy) { st.LockRun = 0; return false; }
@@ -212,15 +213,20 @@ namespace Ts3Fixes
             bool ctlWayNone = !RcpPrivacyOnly(w3, 1100, kSwlWayMaxAgeMs);
             RcpFold(w2, 1100 + kRcpBurstMs + 1, kRcpPrivacy, "c");  // the next plan starts a new record
             bool ctlWayNew = RcpPrivacyOnly(w2, 1100 + kRcpBurstMs + 2, kSwlWayMaxAgeMs) && w2.Who == "c";
+            // a record of this wait (begun at 900) counts when later replans ask nothing; one from before the wait does not
+            bool wayWait = RcpPrivacyInWait(w, 1200 + kSwlWayMaxAgeMs + 5000, kSwlWayMaxAgeMs, 900);
+            bool ctlWayBefore = !RcpPrivacyInWait(w, 1200 + kSwlWayMaxAgeMs + 5000, kSwlWayMaxAgeMs, 1000 + kRcpWaitLeadMs + 1);
+            bool ctlWayWaitDoor = !RcpPrivacyInWait(w3, 5000, kSwlWayMaxAgeMs, 900);
             bool way = ShortcutOn("standwaitlockway"), wayHh = ShortcutOn("standwaitlockwayhh");
             bool controls = gate && wouldNow && ctlEarly && ctlOrder && ctlNoIa && ctlDoor && ctlOther && ctlInside && ctlScope && ctlYield
-                && wayOk && ctlWayOld && ctlWayDoor && ctlWayNone && ctlWayNew;
+                && wayOk && ctlWayOld && ctlWayDoor && ctlWayNone && ctlWayNew && wayWait && ctlWayBefore && ctlWayWaitDoor;
             return "standwaitlocked check (switch " + (on ? "on" : "off") + ", household " + (hh ? "on" : "off") + "): wait at a privacy lock ends in cycle " + n + "=" + fixedNow
                 + "; control: off counts it=" + wouldNow + ", an earlier cycle waits=" + ctlEarly + ", a player's order is not locked=" + ctlOrder + ", no interaction not locked=" + ctlNoIa
                 + ", door lock kept=" + ctlDoor + ", other lock kept=" + ctlOther + ", Sim inside the room kept=" + ctlInside + ", household without its switch exempt=" + ctlScope
                 + ", push or cancel first=" + ctlYield + "; standwaitlockway (switch " + (way ? "on" : "off") + ", household " + (wayHh ? "on" : "off")
                 + "): privacy-only plan counts=" + wayOk + ", old record kept=" + ctlWayOld + ", door or other lock kept=" + ctlWayDoor + ", unknown source kept=" + ctlWayNone
-                + ", next plan new record=" + ctlWayNew + "; controls ok=" + controls + "; verdict: " + GlVerdict(on, fixedNow, controls, sSwfMissing.Length == 0) + "; " + counters;
+                + ", next plan new record=" + ctlWayNew + ", this wait's record counts=" + wayWait + ", record from before the wait kept=" + ctlWayBefore
+                + ", this wait's unknown source kept=" + ctlWayWaitDoor + "; controls ok=" + controls + "; verdict: " + GlVerdict(on, fixedNow, controls, sSwfMissing.Length == 0) + "; " + counters;
         }
 
         static string SwlLot()

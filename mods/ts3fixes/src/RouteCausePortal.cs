@@ -120,6 +120,17 @@ namespace Ts3Fixes
             return r != null && r.Bits == kRcpPrivacy && unchecked(now - r.Last) <= maxAgeMs;
         }
 
+        // Pure: as RcpPrivacyOnly, or the record is privacy only and from this wait's own plans (first answer at most
+        // kRcpWaitLeadMs before the wait began) with no locked answer since. s2693 [inferred from the log]: Rosemarie's
+        // MopPuddle wait had one async replan (39 ms), then sync replans of 1-2 ms failing DestinationPortalLocked with no new
+        // locked answer, so the 1 s record was always stale and the wait read "other" to EA's timeout. A newer locked answer
+        // of any other kind replaces the record, so a door rule or unknown source still keeps the wait.
+        internal static bool RcpPrivacyInWait(RcpLast r, int now, int maxAgeMs, int waitStart)
+        {
+            return RcpPrivacyOnly(r, now, maxAgeMs) || (r != null && r.Bits == kRcpPrivacy && unchecked(r.First - waitStart) >= -kRcpWaitLeadMs);
+        }
+        const int kRcpWaitLeadMs = 2000;
+
         // each handler of the lot alone, on fresh args: kRcpPrivacy when a privacy situation locks, kRcpOther for any other
         // handler or the engine's initial lock. who = the first privacy situation that locks. b (may be null) gets the answers.
         static int RcpClassify(Lot lot, Sim sim, GameObject portal, int roomFrom, int roomTo, bool initialLocked, StringBuilder b, out string who)
