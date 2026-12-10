@@ -157,6 +157,15 @@ namespace Ts3Agent
             l.c00 = TileCorner(lot, 0, 0);
             l.ex = Minus(TileCorner(lot, 1, 0), l.c00);
             l.ez = Minus(TileCorner(lot, 0, 1), l.c00);
+            // a given origin is the repro's lot guess: s2849 put origin [6,20] (18 Maywood Lane, 20x30) on 2450 Pinochle Point
+            // (30x20), the room tool built nothing past the lot edge and the job failed at "room" after the camera and Build
+            // mode. Say so before any change, with the lot's size.
+            for (int x = l.hx0; x < l.hx1; x++)
+                for (int z = l.hz0; z < l.hz1; z++)
+                    if (!TileOnLot(lot, l.c00, l.ex, l.ez, x, z))
+                        throw new McpException("origin [" + l.ox + "," + l.oz + "]: tile " + x + "," + z + " of the footprint "
+                            + l.hx0 + ".." + (l.hx1 - 1) + " x " + l.hz0 + ".." + (l.hz1 - 1) + " is off " + LayLotName(lot)
+                            + ": give an origin inside the lot or leave it out (first free area)");
             Vector3 wp = Vector3.Zero;
             World.GetWorldPosition(lot.LotId, new LotLocation(l.ox, l.oz, (sbyte)l.level, 0), ref wp);
             l.plane = wp.y;
