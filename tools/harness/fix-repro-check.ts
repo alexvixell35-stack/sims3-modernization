@@ -28,7 +28,6 @@ export const EXEMPT: Record<string, string> = {
   stalelevel: 'built from code (player log 1210c): the engine pins a Sim\'s level when a route sets it (TS3W FUN_00C8A0E0, flag 0x80) and only a changed position unpins it; no script call reproduces a route leaving the pin on a wrong level, so no forced repro; rule StaleLevelCore.WantsRefresh in tools/selftest/stalelevel, judged by stalelevellog lines in natural play',
   stalelevelhh: 'household scope of stalelevel (same reason; rule in tools/selftest/stalelevel)',
   stalelevellog: DIAG + ' (log only: which copy of a Sim\'s level / room is stale on a no-goal plan, and the last build edit near it)',
-  strandrefail: 'unseen-NPC-only recovery (lead 1210c #6): a forced repro needs an NPC stranded off camera with 3 autonomous goals; proof by counters 8841/8842 (would, switch off) and 8843 in a natural soak, rule in tools/selftest/strandrefail',
   rhimportcache: 'load-time cache during the world-file character import (docs/130): measured by new-game load A/B on Sims University, not a forced live-mode repro',
   rhimportcacheverify: DIAG,
   castime: DIAG + ' (play tracker CAS enter / ready / exit timing lines, docs/188)',
