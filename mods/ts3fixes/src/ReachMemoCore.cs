@@ -53,6 +53,40 @@ namespace Ts3Fixes
         // A path answer (no path, a locked portal) depends on the whole lot's route state; the others on the target's place.
         public static bool PathType(int resultType) { return resultType == kNoPath || resultType == kPortalLocked; }
 
+        // The memo's start key: rooms linked by portals (World.GetConnectedRooms, walked to the end) plan to the same goals,
+        // so the key holds the smallest room id of the start room's group, not the room itself (s2794: Collins Sims failed
+        // the same three roof puddles from rooms 3, 4 and 7, a new key each time). Over kMaxGroupRooms rooms, or with no
+        // link list, the start room alone.
+        public const int kMaxGroupRooms = 64;
+        public delegate int[] RoomLinks(int room);
+        public static int RoomGroup(int start, RoomLinks links)
+        {
+            if (links == null) return start;
+            System.Collections.Generic.List<int> seen = new System.Collections.Generic.List<int>();
+            seen.Add(start);
+            int min = start;
+            for (int i = 0; i < seen.Count; i++)
+            {
+                int[] next = links(seen[i]);
+                if (next == null) continue;
+                foreach (int r in next)
+                {
+                    if (seen.Contains(r)) continue;
+                    if (seen.Count >= kMaxGroupRooms) return start;
+                    seen.Add(r);
+                    if (r < min) min = r;
+                }
+            }
+            return min;
+        }
+
+        // The start key the sites use: the room alone off a lot or while any door of the lot is locked (a lock splits the
+        // group for the Sims it keeps out; never assume past a player's lock), else its group.
+        public static int StartGroup(int room, bool onLot, bool lotLocked, RoomLinks links)
+        {
+            return onLot && !lotLocked ? RoomGroup(room, links) : room;
+        }
+
         // The table bound: a long session on many lots.
         public const int kMaxEntries = 4096;
     }

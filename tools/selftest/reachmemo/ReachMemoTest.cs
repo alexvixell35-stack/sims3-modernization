@@ -52,6 +52,30 @@ static class ReachMemoTest
         // which stamp an answer follows
         Check(ReachMemoCore.PathType(16) && ReachMemoCore.PathType(18), "no path, locked portal: path answers (lot-wide stamp)");
         Check(!ReachMemoCore.PathType(10) && !ReachMemoCore.PathType(15), "no destination, all obstructed: place answers (room stamp)");
+        // the start key: the smallest room of the portal-linked group
+        ReachMemoCore.RoomLinks house = delegate(int r)
+        {
+            switch (r)
+            {
+                case 3: return new int[] { 4 };
+                case 4: return new int[] { 3, 6, 9 };
+                case 7: return new int[] { 9 };
+                case 9: return new int[] { 4, 7 };
+                case 6: return new int[] { 4 };
+                default: return new int[0];
+            }
+        };
+        Check(ReachMemoCore.RoomGroup(3, house) == 3 && ReachMemoCore.RoomGroup(7, house) == 3 && ReachMemoCore.RoomGroup(4, house) == 3,
+            "start key: rooms 3, 4, 7 share one group (s2794 Collins)");
+        Check(ReachMemoCore.RoomGroup(12, house) == 12, "start key: an unlinked room is its own group");
+        Check(ReachMemoCore.RoomGroup(5, null) == 5 && ReachMemoCore.RoomGroup(5, delegate(int r) { return null; }) == 5, "start key: no link list: the room");
+        Check(ReachMemoCore.RoomGroup(1000, delegate(int r) { return new int[] { r + 1 }; }) == 1000, "start key: an endless chain stops at the cap: the room");
+        Check(ReachMemoCore.RoomGroup(8, delegate(int r) { return new int[] { r, 2, r }; }) == 2, "start key: self and repeated links");
+        Check(ReachMemoCore.StartGroup(7, true, false, house) == 3, "start key: fire or dish probe from room 7 shares room 3's answer");
+        Check(ReachMemoCore.StartGroup(7, true, true, house) == 7, "start key: a locked door on the lot: the room alone");
+        Check(ReachMemoCore.StartGroup(7, false, false, house) == 7, "start key: off a lot: the room alone");
+        Check(ReachMemoCore.StartGroup(9, true, false, house) == ReachMemoCore.StartGroup(4, true, false, house)
+            && ReachMemoCore.StartGroup(12, true, false, house) != ReachMemoCore.StartGroup(4, true, false, house), "start key: one group one key, another group another");
         Console.WriteLine((sFail == 0 ? "OK" : "FAIL") + " reachmemo: " + (sRun - sFail) + "/" + sRun);
         return sFail == 0 ? 0 : 1;
     }

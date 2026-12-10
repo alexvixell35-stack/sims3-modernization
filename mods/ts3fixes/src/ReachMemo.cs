@@ -34,7 +34,7 @@ namespace Ts3Fixes
     // every new extinguish run the situation or autonomy pushes, plans every unreachable fire nearer than the first
     // reachable one again; when none is reachable the Sim stops and the next push plans them all again. reachuse
     // (ReachUse.cs) adds a third plan to each failed fire. Windows in the same walk are windowreachmemo's.
-    // Fix: the fire's answer is kept per (fire, router, router's room and level) when its final result is no
+    // Fix: the fire's answer is kept per (fire, router, router's level and start room group: RmGroup) when its final result is no
     // destination, all points obstructed, no path or a locked portal. A place answer (no destination, all points
     // obstructed: the 0.5-2.5 m ring inside the fire's own room) is dropped when a fire of that room starts or ends (a fire
     // is an obstacle for its neighbour's ring); a path answer (no path, locked portal) when any fire of the lot starts or
@@ -59,6 +59,37 @@ namespace Ts3Fixes
         {
             if (lot == null) return long.MinValue;
             return ((long)lot.GetObjectCacheVersion<IPortalConnectionObject>() << 32) | (uint)own;
+        }
+
+        // The router's start key (ReachMemoCore.StartGroup) on its own lot: the smallest room of its room's portal-linked group,
+        // cached per lot and portal-cache version (a door placed, moved, locked or unlocked moves it); the room alone off a lot
+        // or while any door of the lot is locked. Shared by the fire, dish and puddle keys.
+        static readonly Dictionary<long, int> sRmGroups = new Dictionary<long, int>();
+        static ulong sRmGroupLot;
+        static int sRmGroupVersion = int.MinValue;
+        static bool sRmGroupLocked;
+
+        static int RmGroup(Sim actor)
+        {
+            int room = actor.RoomId, level = actor.Level;
+            Lot lot = actor.LotCurrent;
+            if (lot == null || lot.IsWorldLot) return room;
+            int version = lot.GetObjectCacheVersion<IPortalConnectionObject>();
+            if (lot.LotId != sRmGroupLot || version != sRmGroupVersion)
+            {
+                sRmGroups.Clear();
+                sRmGroupLot = lot.LotId; sRmGroupVersion = version;
+                sRmGroupLocked = false;
+                foreach (CommonDoor d in lot.GetObjects<CommonDoor>())
+                    if (d != null && d.LockType != CommonDoor.tLock.Anybody) { sRmGroupLocked = true; break; }
+            }
+            long k = ((long)level << 32) | (uint)room;
+            int g;
+            if (!sRmGroupLocked && sRmGroups.TryGetValue(k, out g)) return g;
+            ulong lotId = lot.LotId;
+            g = ReachMemoCore.StartGroup(room, true, sRmGroupLocked, delegate(int r) { return World.GetConnectedRooms(lotId, r, level); });
+            if (!sRmGroupLocked && sRmGroups.Count < 256) sRmGroups[k] = g;
+            return g;
         }
 
         // A fresh entry for key: its failure in type. A stale one is dropped. stamp: what a place answer (no destination, all
@@ -138,7 +169,7 @@ namespace Ts3Fixes
                     {
                         stamp = RmStamp(lot, RmFireSet(lot, RoomId, Level));     // place answers: the fire's own room
                         stampPath = RmStamp(lot, RmFireSet(lot, -1, 0));         // path answers: every fire of the lot
-                        key = "f/" + RmId(this) + "/" + RmId(actor) + "/" + actor.RoomId + "/" + actor.Level;
+                        key = "f/" + RmId(this) + "/" + RmId(actor) + "/" + RmGroup(actor) + "/" + actor.Level;
                         RoutePlanResultType t;
                         bool hit = RmLookup(key, this, stamp, stampPath, Instantiator.kReachMemoMinutes, out t);
                         bool player = IsPlayerSim(actor);
