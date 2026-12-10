@@ -18,6 +18,15 @@ static void TestUserDiag() {
     assert(UdInstallClass(L"C:\\Program Files (x86)\\Electronic Arts\\The Sims 3\\Game\\Bin\\TS3W.exe") == UD_RETAIL);
     assert(UdInstallClass(L"E:\\Games\\TS3\\Game\\Bin\\TS3W.exe") == UD_OTHER);
 
+    // ini stamp (log 1210b): no key + no [MonoJit] YieldBodies = before v0.3.3 (older); no key + YieldBodies = v0.3.3; key wins
+    {
+        char e[32];
+        assert(UdIniAge("", false, e, sizeof(e)) < 0 && !e[0]);
+        assert(UdIniAge("", true, e, sizeof(e)) == (strcmp(kUdIniV033, TS3NATIVE_INI_STAMP) < 0 ? -1 : 0) && !strcmp(e, kUdIniV033));
+        assert(UdIniAge(TS3NATIVE_INI_STAMP, false, e, sizeof(e)) == 0 && UdIniAge("2026-11-25", true, e, sizeof(e)) < 0);
+        assert(UdIniAge("2099-01-01", false, e, sizeof(e)) > 0);
+    }
+
     // CC String Merge output names (docs/304): matches and non-matches
     assert(UdCcsmKind(L"CCStringMerge_Strings.package") == 1 && UdCcsmKind(L"ccstringmerge_strings.PACKAGE") == 1);
     assert(UdCcsmKind(L"CCStringMerge_Merged_001.package") == 2 && UdCcsmKind(L"ccstringmerge_merged_999.Package") == 2);

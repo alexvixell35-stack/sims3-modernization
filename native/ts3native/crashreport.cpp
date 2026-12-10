@@ -19,6 +19,7 @@ static wchar_t g_crUser[MAX_PATH];  // <Documents>\Electronic Arts\The Sims 3 ("
 static wchar_t g_crLog[MAX_PATH], g_crExe[MAX_PATH];
 static char g_crSections[1024];     // "[GC] [WaterJps] ..." read at start
 static char g_crSys[512];           // cpu / ram / os lines, read at start
+static char g_crIniTag[192];        // "ini: OLDER than this ts3native ..." line when the ini predates the build (userdiag.cpp), else ""
 static LPTOP_LEVEL_EXCEPTION_FILTER volatile g_crPrev;  // the filter ours calls next
 static volatile LONG g_crBusy;      // one report per process
 static DWORD* g_crIatSlot;          // exe IAT slot of SetUnhandledExceptionFilter (swapped)
@@ -314,7 +315,7 @@ static void CrFlush(HANDLE h) {
 static void CrCommonTail(HANDLE h, const char* tail, size_t tailN, const char* tailWhat) {
     char sha[65];
     CrPut("exe sha256: %s\r\n", CrFileSha(g_crExe, sha) ? sha : "?");
-    CrPut("%s", g_crSys);
+    CrPut("%s%s", g_crSys, g_crIniTag);
     CrFlush(h);
     int n = 0;
     CrPut("--- package files (names only) ---\r\n");

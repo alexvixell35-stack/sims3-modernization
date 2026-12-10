@@ -135,6 +135,10 @@ jobs:
           # [UnseenTable] read the household table through it (no fresh table = near the household); missing = the code default 1
           nv=$(awk -F= '{sub(/\r$/, ""); sub(/[ \t]*;.*/, "", $2)} /^\[/ {s=$0} s=="[UnseenThrottle]" && $1=="NeedViewers" {print $2+0}' ts3native/ts3native.ini)
           test "${nv:-1}" = 1 || { echo "[UnseenThrottle] NeedViewers must stay 1 in ts3native.ini (is $nv)"; exit 1; }
+          # ini defaults stamp (userdiag.cpp UdIniStampCheck): the shipped ini's [UserDiag] IniStamp must be the asi's TS3NATIVE_INI_STAMP
+          st=$(awk -F= '{sub(/\r$/, "")} /^\[/ {s=$0} s=="[UserDiag]" && $1=="IniStamp" {print $2}' ts3native/ts3native.ini)
+          cs=$(sed -n 's/^#define TS3NATIVE_INI_STAMP "\([^"]*\)".*/\1/p' native/ts3native/userdiag.cpp)
+          test -n "$st" && test "$st" = "$cs" || { echo "ts3native.ini [UserDiag] IniStamp=$st, userdiag.cpp TS3NATIVE_INI_STAMP=$cs: bump both together"; exit 1; }
           # every release lists everything switched on plus install steps (docs/PLAYERS.md): it must name each enabled
           # ts3native section and each ts3fixes tunable shipped True (kInstantiator is the loader, not a feature)
           on=$(awk -F= '{sub(/\r$/, "")} /^\[/ {s=$0} $1=="Enabled" && $2+0 {print s}' ts3native/ts3native.ini;

@@ -960,6 +960,36 @@ static const CallSite kUdSites[] = {{UD_PRE_SITE, UD_PRE, (void*)UdPreHook}, {UD
 
 // ---------------------------------------------------------------------------------------------------------------------
 
+// Ini older than the build (log 1210b: an m1201 asi with an 11-25 ini ran without the [MonoJit] keys the release turns on,
+// 21 "IL hash is not a known one" refusals, nothing said why). [UserDiag] IniStamp names the defaults a shipped ini carries;
+// bump it together with TS3NATIVE_INI_STAMP whenever a shipped ini default changes (build.yml refuses a release where the two
+// differ). An ini without the key predates the stamp: with [MonoJit] YieldBodies (shipped from v0.3.3) it is the v0.3.3 ini,
+// without it older. Diag only: missing keys keep their code defaults, nothing is switched on here.
+#define TS3NATIVE_INI_STAMP "2026-12-03"
+static const char* const kUdIniV033 = "2026-12-03";  // the v0.3.3 ini's defaults (the first stamp)
+// Pure (selftest): the ini's effective stamp into out ("" = before v0.3.3); <0 older than the build, 0 same, >0 newer
+static int UdIniAge(const char* stamp, bool hasYieldBodies, char* out, size_t cap) {
+    SCpy(out, cap, stamp[0] ? stamp : hasYieldBodies ? kUdIniV033 : "");
+    const int c = strcmp(out, TS3NATIVE_INI_STAMP);
+    return c < 0 ? -1 : c > 0 ? 1 : 0;
+}
+
+static void UdIniStampCheck(const wchar_t* ini) {
+    wchar_t w[32], yb[8];
+    GetPrivateProfileStringW(L"UserDiag", L"IniStamp", L"", w, 32, ini);
+    GetPrivateProfileStringW(L"MonoJit", L"YieldBodies", L"", yb, 8, ini);
+    char stamp[32], eff[32];
+    CrUtf8(w, stamp, sizeof(stamp));
+    const int age = UdIniAge(stamp, yb[0] != 0, eff, sizeof(eff));
+    const char* shown = stamp[0] ? stamp : eff[0] ? "none, v0.3.3" : "none, before v0.3.3";
+    if (age < 0) {
+        Log("WARN ini older than this ts3native (ini %s, build " TS3NATIVE_INI_STAMP "): take the ini from the release; keys it lacks "
+            "keep their code defaults (mostly off)", shown);
+        SFmt(g_crIniTag, "ini: OLDER than this ts3native (ini %s, build " TS3NATIVE_INI_STAMP ")\r\n", shown);
+    } else if (age > 0)
+        Log("diag: ini %s is newer than this ts3native (build " TS3NATIVE_INI_STAMP ")", shown);
+}
+
 // DllMain part: cheap facts only (no file reads but the ini). Returns true when on (the log stays open).
 static bool ApplyUserDiag(const wchar_t* ini) {
     g_udT0 = GetTickCount();
@@ -994,6 +1024,7 @@ static bool ApplyUserDiag(const wchar_t* ini) {
     Log("diag: edition %s, TS3W.exe file version %s, install class %s%s", steam ? "Steam" : "not Steam", ver[0] ? ver : "?", kUdClass[cls],
         !host ? " - UNSUPPORTED, ts3native supports the Steam TS3W.exe only (other exes skip patches whose bytes differ)" : "");
 #endif
+    UdIniStampCheck(ini);
     char sys[512];
     // g_crSys = "cpu: ...\r\nram: ...\r\nos: ...\r\nlarge address aware: ...\r\n": one log line each
     char* ctx2 = NULL;
