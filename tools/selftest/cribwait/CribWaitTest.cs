@@ -23,6 +23,12 @@ static class CribWaitTest
         Check(CribWaitCore.Decide(true, false, false, 1, true, true, true) == CribWaitCore.kKeep, "tried once this wait: no second plan");
         Check(CribWaitCore.Decide(true, false, false, 1, false, false, true) == CribWaitCore.kWould, "off: would");
         Check(CribWaitCore.Decide(true, false, false, 1, false, true, false) == CribWaitCore.kExempt, "household without cribwaithh: exempt");
+        // crib race: EmptyCrib(isHold, cribHasChild, fixOn, inScope)
+        Check(CribWaitCore.EmptyCrib(true, false, true, true) == CribWaitCore.kEnd, "Hold walk, another Sim took the child: the walk ends (EA's Hold exits at the slot)");
+        Check(CribWaitCore.EmptyCrib(true, true, true, true) == CribWaitCore.kKeep, "child still in the crib: the game's wait");
+        Check(CribWaitCore.EmptyCrib(false, false, true, true) == CribWaitCore.kKeep, "not a Hold (putting a child in an empty crib): the game's wait");
+        Check(CribWaitCore.EmptyCrib(true, false, false, true) == CribWaitCore.kWould, "off: would");
+        Check(CribWaitCore.EmptyCrib(true, false, true, false) == CribWaitCore.kExempt, "household without cribwaithh: exempt");
         Check(CribWaitCore.Held(true, false, true, false), "baby in the crib, posture does not route: held");
         Check(!CribWaitCore.Held(true, true, true, false), "toddler standing (routes): not held");
         Check(!CribWaitCore.Held(false, false, true, false), "baby in another object: not held");

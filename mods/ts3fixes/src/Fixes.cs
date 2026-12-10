@@ -2008,6 +2008,7 @@ namespace Ts3Fixes
         // [8700-8706] cribwait (CribWait.cs, docs/703; slots picked 2026-12-09 above every origin post/* branch, branch post/cribreplan-1209; 8707-8709 spare):
         //   waits with a held child at the destination / walked on after the plan without it / plan still failed / would, off / exempt (household without
         //   cribwaithh) / pushes of a held child skipped / errors.
+        // [8780-8783] cribwait crib race (CribWait.cs, docs/703 ง3.1; assigned 2026-12-10): Hold walks to an emptied crib / ended / would / exempt.
         // [8420-8424] tendskip(hh) (TendSkip.cs, docs/895; 8425-8429 spare): plant routes of a Tend Garden run skipped after a failed
         //   route to the same plant in the run / would skip (off) / exempt (household without tendskiphh) / failures remembered / errors.
         // [8630-8637] tendclip(hh) (TendSkip.cs, docs/895 ยง2; 8638-8639 spare): failed plant routes taken / walked after the grace /

@@ -51,9 +51,28 @@ household and selected Sims. Off: counts only (`would`). The standwait line gets
 Counters: 8700 waits with a held child at the destination, 8701 walked on, 8702 plan without them still failed,
 8703 would (off), 8704 exempt (household without `cribwaithh`), 8705 pushes of a held child skipped, 8706 errors.
 
+### 3.1 Crib race (same switches)
+
+[measured] s2690 / s2691 also have 5 `NoPath` replans with another Sim as blocker: two Sims start `Crib.Hold` on one crib.
+[verified, decompiled] The first takes the child (`ChildUtils.CarryChild`, `Target.RemoveFromUseList(child)`); the second
+waits on the first at the routing slot, then `Hold.Run` exits at the slot because `Crib.Child` is null.
+EA's in-use test of `PutCarriedChildInCrib` (`RouteToSlotAndCheckInUse`; autonomous `target.InUse`) cannot be copied to
+`Hold`: a child in the crib is itself on the crib's use list (`PutCarriedChildInCrib` adds it; `Crib.Child` reads the use
+list), so `InUse` is true whenever there is a child to take, and `Hold`'s `StandardEntry(addToUseList: false)` never lists
+the Sim taking it. The test would end every Hold and still not see the other parent.
+
+Fix: in a blocked cycle, when the waiter's running or head interaction is `Crib.Hold` on the route's destination crib and
+that crib's `Child` is null, the wait ends at once (route failed, `Terminate` + `CancelledByScript`, the stand-and-wait's
+own exit for a cancelled waiter), so `Hold` returns false as EA's would at the slot. Checked every blocked cycle (the child
+can leave mid-wait). No teleport, no other goal; a player's order ends where EA ends it, without the wait. A Sim walking to
+an empty crib to put a child in it is not a `Hold` and keeps EA's wait.
+
+Counters: 8780 walks to an emptied crib (once per wait), 8781 walks ended, 8782 would (off), 8783 exempt (household
+without `cribwaithh`). The `cribwait:` part of the standwait line says `crib emptied by another Sim`.
+
 ## 4. Checks
 
-- `node tools/selftest/cribwait/run.ts` (CribWaitCore rules, 13 cases), build, refs-resolve (0 unresolved).
+- `node tools/selftest/cribwait/run.ts` (CribWaitCore rules, 18 cases), build, refs-resolve (0 unresolved).
 - [inferred, to confirm in game] that the native planner drops an ignored Sim's footprint from a `BlockedByPeople`
   replan (EA relies on it in `ElevatorInterior`); 8702 rising with 8701 flat would say no.
 
@@ -61,5 +80,7 @@ Counters: 8700 waits with a held child at the destination, 8701 walked on, 8702 
 
 The Collins soak of s2690 / s2691 (Isla Paradiso, `portallock-ip` steps, `standwaitlog` + `routefaillog`), one arm with
 `cribwait` + `cribwaithh` on: must 8701 >= 1, `standwait: .* cribwait: .* walked on`, and fewer `Replan .*
-NoDestinationSpecified, .* goal 927.4,58.0,1208.0` lines than the off arm (s2691: 62). No forced repro yet: no layout step
+NoDestinationSpecified, .* goal 927.4,58.0,1208.0` lines than the off arm (s2691: 62). Crib race (§3.1): 8780 >= 1 with
+8781 = 8780 in the on arm (`cribwait: .*crib emptied by another Sim, walk ended`), and fewer `NoPath .* blocker Sim`
+replans to the crib than the off arm (5). No forced repro yet: no layout step
 places a child in a crib (fix-repro-check EXEMPT names the soak).

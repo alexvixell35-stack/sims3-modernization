@@ -84,6 +84,7 @@ namespace Ts3Fixes
             public bool DeadConfirmed, DeadProbed, DeadHeld, DeadExempt;
             public string DeadText = "", DeadBy = "";
             public bool CrwTried;  // CribWait.cs (docs/703): this wait planned (or judged) with the held children ignored
+            public bool CrwEmpty;  // CribWait.cs: this wait was counted as a walk to a crib another Sim emptied
             public string CrwText = "";
             public readonly ulong[] Named = new ulong[kSwfMaxBlockers];
             public int NamedN;

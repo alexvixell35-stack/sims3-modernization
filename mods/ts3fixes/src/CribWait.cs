@@ -1,6 +1,8 @@
 using System;
 using Sims3.Gameplay.Abstracts;
 using Sims3.Gameplay.Actors;
+using Sims3.Gameplay.Interactions;
+using Sims3.Gameplay.Objects.Beds;
 using Sims3.Gameplay.Routing;
 using Sims3.SimIFace;
 
@@ -29,11 +31,23 @@ namespace Ts3Fixes
     // also not pushed by standwaitfix (a baby in a crib cannot step aside).
     // Scope: cribwait for NPCs (nanny, babysitter, visitors), cribwaithh for household and selected Sims. Off = counts
     // only (would). Counters 8700-8706. Logged in the standwait line (standwaitlog). No swap (StandWait.cs's cycle hook).
+    //
+    // Same switches, crib race (docs/703 §5): two Sims start a Hold on one crib (both parents answer the baby). The first
+    // takes the child (ChildUtils.CarryChild, Crib.RemoveFromUseList(child)); the second stands and waits on the first at
+    // the routing slot (s2690 / s2691: 5 "NoPath blocker Sim" replans), and on arrival EA's Hold.Run exits because
+    // Crib.Child is null. [verified, decompiled] EA's in-use test of PutCarriedChildInCrib (RouteToSlotAndCheckInUse /
+    // "isAutonomous && target.InUse") cannot be copied to Hold: the child in the crib is itself on the crib's use list
+    // (PutCarriedChildInCrib's AddToUseList(child); Crib.Child reads the use list), so InUse is true whenever there is
+    // a child to take, and Hold's StandardEntry(addToUseList: false) never lists the Sim taking it. On: in a blocked cycle
+    // of a Hold walk whose destination crib is empty, the wait ends at once (route failed), the outcome EA reaches at
+    // the slot. No teleport, no other goal: an order ends where EA would end it, only without the wait. Counters 8780-8783.
     public static partial class Fixes
     {
         const int kCrwCases = 8700, kCrwResolved = 8701, kCrwStillFailed = 8702, kCrwWould = 8703, kCrwExempt = 8704,
             kCrwPushSkipped = 8705, kCrwErrors = 8706;
+        const int kCrwEmptyCases = 8780, kCrwEmptyEnded = 8781, kCrwEmptyWould = 8782, kCrwEmptyExempt = 8783;
         const int kCrwMaxHeld = 4;
+        const string kCrwHoldDef = "Sims3.Gameplay.Objects.Beds.Crib+Hold+Definition";  // private sealed in EA's Crib
         const float kCrwRadius = 2f;  // around the destination object's position: a crib's containment slot is its centre
         static readonly Sim[] sCrwHeld = new Sim[kCrwMaxHeld];
 
@@ -60,9 +74,46 @@ namespace Ts3Fixes
             return b.Posture.Container != null && !b.Posture.AllowsRouting() && b.SimDescription.ToddlerOrBelow;
         }
 
-        // A blocked cycle (the game's replan failed). true = the wait ends here and the Sim follows the new plan.
+        // Is ia EA's Crib.Hold on this crib?
+        static bool CrwIsHold(InteractionInstance ia, Crib crib)
+        {
+            return ia != null && ia.InteractionDefinition != null && object.ReferenceEquals(ia.Target, crib)
+                && ia.InteractionDefinition.GetType().FullName == kCrwHoldDef;
+        }
+
+        // Crib race: the waiter's Hold walks to a crib whose child another Sim already took. true = the wait ends now (route
+        // failed), as EA's Hold.Run ends at the slot.
+        static bool CrwEmpty(object action, Sim sim, Route path, SwfState st, int[] c)
+        {
+            Crib crib = path.DestObj as Crib;
+            if (crib == null || crib.HasBeenDestroyed || sim.InteractionQueue == null) return false;
+            bool hold = CrwIsHold(sim.InteractionQueue.RunningInteraction, crib) || CrwIsHold(sim.InteractionQueue.GetHeadInteraction(), crib);
+            int d = CribWaitCore.EmptyCrib(hold, crib.Child != null, ShortcutOn("cribwait"), SwfInScope(sim, ShortcutOn("cribwaithh")));
+            if (d == CribWaitCore.kKeep) return false;
+            if (!st.CrwEmpty)
+            {
+                st.CrwEmpty = true;
+                c[kCrwEmptyCases]++;
+                if (d == CribWaitCore.kWould) { c[kCrwEmptyWould]++; st.CrwText += (st.CrwText.Length > 0 ? "; " : "") + "crib emptied by another Sim, would end the walk"; }
+                else if (d == CribWaitCore.kExempt) { c[kCrwEmptyExempt]++; st.CrwText += (st.CrwText.Length > 0 ? "; " : "") + "crib emptied by another Sim, exempt (household)"; }
+            }
+            if (d != CribWaitCore.kEnd) return false;
+            // the game's own end of a cancelled waiter (StandWait.cs's yield): the route fails, Hold.Run returns false
+            sSwfReturn.SetValue(action, RouteAction.ActionResult.Terminate);
+            ((RouteAction)action).AddFailureExplanation(RouteAction.FailureExplanation.CancelledByScript);
+            sSwfElected.SetValue(action, true);
+            c[kCrwEmptyEnded]++;
+            st.CrwText += (st.CrwText.Length > 0 ? "; " : "") + "crib emptied by another Sim, walk ended at cycle " + st.Blocked;
+            return true;
+        }
+
+        // A blocked cycle (the game's replan failed). true = the wait ends here (the Sim follows the new plan, or the walk to
+        // an emptied crib ends).
         static bool CrwCycle(object action, Sim sim, Route path, RoutePlanResult res, SwfState st, int[] c)
         {
+            try { if (CrwEmpty(action, sim, path, st, c)) return true; }
+            catch (ResetException) { throw; }
+            catch (Exception) { c[kCrwErrors]++; }
             if (st.CrwTried) return false;
             bool noDest = res.mType == RoutePlanResultType.FailedBecauseNoDestinationSpecified;
             bool noPath = res.mType == RoutePlanResultType.FailedBecauseNoPathToDestination;
