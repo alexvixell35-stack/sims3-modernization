@@ -185802,10 +185802,40 @@
         "args": {
           "sim": "picked:1",
           "lot": "East Tradewinds Shipping Co.",
-          "tries": 200
+          "tries": 200,
+          "rings": 60
         },
         "timeoutS": 30,
-        "note": "TEST-ONLY: 8 EA counters on the lot grid round an open tile, square to it (corners too), the game judges the centre unroutable, he stands there, and setup gate: his own plans 12 m out along each lot axis all fail (sealed true; s2840: the old ring leaked and he walked 13.5 m); held 2 polls in a row (re-stranded otherwise)",
+        "note": "TEST-ONLY: 8 EA counters on the lot grid round an open tile, square to it (corners too), the game judges the centre unroutable, he stands there, and setup gate: his own plans 12 m out along each lot axis all fail (sealed true; s2840: the old ring leaked and he walked 13.5 m); held 2 polls in a row (re-stranded otherwise) Deferred check (strandr1210b: 97 of 97 rings read still_safe in one call, the next repro's call sealed at once): a ring not sealed at once stays up and is judged on the next poll, after game frames; up to 60 rings.",
+        "until": {
+          "cmd": "strand_box",
+          "args": {
+            "sim": "picked:1",
+            "lot": "East Tradewinds Shipping Co.",
+            "tries": 200,
+            "rings": 60,
+            "poll": true
+          },
+          "all": [
+            {
+              "path": "sealed",
+              "equals": true
+            }
+          ],
+          "everyS": 1,
+          "maxS": 120,
+          "hollow": "no sealed strand box on the lot in 60 rings (strand_box poll answer names the refusals and live_first)"
+        },
+        "max": 700
+      },
+      {
+        "cmd": "sim_strand",
+        "args": {
+          "sim": "picked:1",
+          "hold": true
+        },
+        "waitS": 0,
+        "note": "he holds the boxed spot 2 polls in a row (re-stranded otherwise)",
         "until": {
           "cmd": "sim_strand",
           "args": {
@@ -185826,8 +185856,7 @@
           "maxS": 60,
           "hollow": "the picked townie never held the boxed strand spot"
         },
-        "mustMatch": "\"sealed\":true",
-        "max": 700
+        "max": 400
       },
       {
         "cmd": "sim_where",
@@ -186021,10 +186050,40 @@
         "args": {
           "sim": "picked:1",
           "lot": "East Tradewinds Shipping Co.",
-          "tries": 200
+          "tries": 200,
+          "rings": 60
         },
         "timeoutS": 30,
-        "note": "TEST-ONLY: 8 EA counters on the lot grid round an open tile, square to it (corners too), the game judges the centre unroutable, he stands there, and setup gate: his own plans 12 m out along each lot axis all fail (sealed true; s2840: the old ring leaked and he walked 13.5 m); held 2 polls in a row (re-stranded otherwise)",
+        "note": "TEST-ONLY: 8 EA counters on the lot grid round an open tile, square to it (corners too), the game judges the centre unroutable, he stands there, and setup gate: his own plans 12 m out along each lot axis all fail (sealed true; s2840: the old ring leaked and he walked 13.5 m); held 2 polls in a row (re-stranded otherwise) Deferred check (strandr1210b: 97 of 97 rings read still_safe in one call, the next repro's call sealed at once): a ring not sealed at once stays up and is judged on the next poll, after game frames; up to 60 rings.",
+        "until": {
+          "cmd": "strand_box",
+          "args": {
+            "sim": "picked:1",
+            "lot": "East Tradewinds Shipping Co.",
+            "tries": 200,
+            "rings": 60,
+            "poll": true
+          },
+          "all": [
+            {
+              "path": "sealed",
+              "equals": true
+            }
+          ],
+          "everyS": 1,
+          "maxS": 120,
+          "hollow": "no sealed strand box on the lot in 60 rings (strand_box poll answer names the refusals and live_first)"
+        },
+        "max": 700
+      },
+      {
+        "cmd": "sim_strand",
+        "args": {
+          "sim": "picked:1",
+          "hold": true
+        },
+        "waitS": 0,
+        "note": "he holds the boxed spot 2 polls in a row (re-stranded otherwise)",
         "until": {
           "cmd": "sim_strand",
           "args": {
@@ -186045,8 +186104,7 @@
           "maxS": 60,
           "hollow": "the picked townie never held the boxed strand spot"
         },
-        "mustMatch": "\"sealed\":true",
-        "max": 700
+        "max": 400
       },
       {
         "cmd": "sim_where",
@@ -186162,10 +186220,40 @@
         "args": {
           "sim": "picked:1",
           "lot": "East Tradewinds Shipping Co.",
-          "tries": 200
+          "tries": 200,
+          "rings": 60
         },
         "timeoutS": 30,
-        "note": "TEST-ONLY: 8 EA counters on the lot grid round an open tile, square to it (corners too), the game judges the centre unroutable, he stands there, and setup gate: his own plans 12 m out along each lot axis all fail (sealed true; s2840: the old ring leaked and he walked 13.5 m); held 2 polls in a row (re-stranded otherwise)",
+        "note": "TEST-ONLY: 8 EA counters on the lot grid round an open tile, square to it (corners too), the game judges the centre unroutable, he stands there, and setup gate: his own plans 12 m out along each lot axis all fail (sealed true; s2840: the old ring leaked and he walked 13.5 m); held 2 polls in a row (re-stranded otherwise) Deferred check (strandr1210b: 97 of 97 rings read still_safe in one call, the next repro's call sealed at once): a ring not sealed at once stays up and is judged on the next poll, after game frames; up to 60 rings.",
+        "until": {
+          "cmd": "strand_box",
+          "args": {
+            "sim": "picked:1",
+            "lot": "East Tradewinds Shipping Co.",
+            "tries": 200,
+            "rings": 60,
+            "poll": true
+          },
+          "all": [
+            {
+              "path": "sealed",
+              "equals": true
+            }
+          ],
+          "everyS": 1,
+          "maxS": 120,
+          "hollow": "no sealed strand box on the lot in 60 rings (strand_box poll answer names the refusals and live_first)"
+        },
+        "max": 700
+      },
+      {
+        "cmd": "sim_strand",
+        "args": {
+          "sim": "picked:1",
+          "hold": true
+        },
+        "waitS": 0,
+        "note": "he holds the boxed spot 2 polls in a row (re-stranded otherwise)",
         "until": {
           "cmd": "sim_strand",
           "args": {
@@ -186186,8 +186274,7 @@
           "maxS": 60,
           "hollow": "the picked townie never held the boxed strand spot"
         },
-        "mustMatch": "\"sealed\":true",
-        "max": 700
+        "max": 400
       },
       {
         "cmd": "sim_where",
