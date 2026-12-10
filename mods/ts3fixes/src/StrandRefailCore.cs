@@ -3,11 +3,13 @@ using System.Collections.Generic;
 namespace Ts3Fixes
 {
     // strandrefail rule (StrandRefail.cs). Pure, no game types, so tools/selftest/strandrefail can run it offline.
-    // One row per unseen NPC: the start spot of its current streak of quick no-path plans (plans the unseen fallback marked
+    // One row per NPC (unseen, or seen: SeenScope): the start spot of its current streak of quick no-path plans (plans the unseen fallback marked
     // and did not cut) and the goals those plans had. The streak proves the START is the problem, not a goal, when
     // kGoals goals at least kGoalSepM apart all failed with no path from one spot the Sim never left (kMoveM), the
     // first of them at least kGraceMs ago (the 2-3 s grace for an unseen snap) and none older than kWindowMs.
     // Any plan that succeeded clears the row; a plan from another spot starts a new streak there.
+    // One table for both scopes: an unseen NPC's marked plans and a seen NPC's plans (SeenScope) feed the same row, so a streak
+    // begun in view and finished out of view (or the other way) still counts; the scope at the verdict picks the answer.
     public sealed class StrandRefailCore
     {
         public const int kGoals = 3, kMaxGoals = 4, kMax = 256;
@@ -16,6 +18,28 @@ namespace Ts3Fixes
         public const int kNoPath = 16;  // RoutePlanResultType.FailedBecauseNoPathToDestination [verified, decompiled]
         // Note answers
         public const int kNone = 0, kCounted = 1, kStrand = 2, kCleared = 3, kMoved = 4, kFull = 5;
+
+        // Seen arm. SeenScope: UnseenFallbackCore's why codes of a known NPC the player sees (kActiveLot 4, kOnScreen 5,
+        // kNearViewers 6, kSocialSeen 8). Not 0 (unseen: the cut recovery), not household / selected / unknown scope (1-3), not
+        // kHeld 7 (one of our own holds), not kGoalHousehold 9 or kBirth 10 (routes kept for the household and births).
+        public static bool SeenScope(int why) { return why == 4 || why == 5 || why == 6 || why == 8; }
+        // [verified, decompiled] LotManager.RunStuckCheckHelper: kMaxAttempts 3 rounds, each an alarm RandomUtil.GetFloat(20, 60)
+        // sim-minutes after the last. One arming by us is not repeated for a Sim while a chain it started may still run
+        // (3 x 60 = 180 sim-minutes), so we never stack chains of our own; the nightly arming stays EA's.
+        public const int kEaRounds = 3, kEaMaxDelayMin = 60, kArmHoldMin = kEaRounds * kEaMaxDelayMin;
+
+        readonly Dictionary<ulong, long> mArmed = new Dictionary<ulong, long>();
+        public int ArmedCount { get { return mArmed.Count; } }
+
+        // true = arm EA's check for this Sim now (recorded); false = armed by us less than kArmHoldMin sim-minutes ago
+        public bool MayArm(ulong sim, long nowMin)
+        {
+            long t;
+            if (mArmed.TryGetValue(sim, out t) && nowMin - t < kArmHoldMin && nowMin >= t) return false;
+            if (mArmed.Count >= kMax) mArmed.Clear();  // bounded: forgets old armings, at worst one more chain
+            mArmed[sim] = nowMin;
+            return true;
+        }
 
         sealed class Row
         {
@@ -28,7 +52,7 @@ namespace Ts3Fixes
         readonly Dictionary<ulong, Row> mRows = new Dictionary<ulong, Row>();
 
         public int Count { get { return mRows.Count; } }
-        public void Clear() { mRows.Clear(); }
+        public void Clear() { mRows.Clear(); mArmed.Clear(); }
         public void Forget(ulong sim) { mRows.Remove(sim); }
 
         static float D2(float ax, float ay, float az, float bx, float by, float bz)
