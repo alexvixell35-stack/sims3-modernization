@@ -391,6 +391,7 @@ namespace Ts3Fixes
         static SimDescription sVfwDesc;
         static Lot sVfwPrevHome;
         static Vector3 sVfwStart;
+        static bool sVfwBorrowed;  // the test Sim was already in the world (setup's fallback)
         static readonly FieldInfo sVfwHomeField = typeof(SimDescription).GetField("mVirtualLotHome", kInstAll);
 
         public static object VhomeFadeWalkForce(string what)
@@ -426,8 +427,8 @@ namespace Ts3Fixes
                         {
                             sVfwForceFail = false;
                             if (sVfwDesc != null && sVfwHomeField != null) sVfwHomeField.SetValue(sVfwDesc, sVfwPrevHome);
-                            if (sVfwTest != null && !sVfwTest.HasBeenDestroyed) sVfwTest.Destroy();
-                            sVfwTest = null; sVfwDesc = null; sVfwPrevHome = null;
+                            if (sVfwTest != null && !sVfwTest.HasBeenDestroyed && !sVfwBorrowed) sVfwTest.Destroy();  // a borrowed townie stays
+                            sVfwTest = null; sVfwDesc = null; sVfwPrevHome = null; sVfwBorrowed = false;
                             return "restored; " + counters;
                         }
                 }
@@ -458,6 +459,7 @@ namespace Ts3Fixes
                 Vector3 at = sel.Position + sel.ForwardVector * 3f;
                 Sim s = d.Instantiate(at);
                 if (s == null) continue;
+                sVfwBorrowed = false;
                 sVfwTest = s; sVfwDesc = d; sVfwPrevHome = (Lot)sVfwHomeField.GetValue(d);
                 sVfwHomeField.SetValue(d, pick);
                 sVfwStart = s.Position;
@@ -465,6 +467,24 @@ namespace Ts3Fixes
                 Vector3 spot;
                 bool road = VfwRoadSpot(s.Position, out spot);
                 return "setup: " + s.FullName + " at " + V(s.Position) + " (" + (s.Position - sel.Position).Length().ToString("0.0") + " m from " + sel.FullName
+                    + "), virtual home " + VfwLotFacts(pick) + " " + best.ToString("0") + " m away, road spot " + (road ? "yes " + (spot - s.Position).Length().ToString("0") + " m" : "no");
+            }
+            // s2798: no Sim out of the world passed (every candidate had a home lot, a role or a special household): borrow an ordinary
+            // townie already in the world, set next to the selected Sim; restore leaves it in the world (only its virtual home goes back)
+            foreach (Sim s in LotManager.Actors)
+            {
+                SimDescription d = s != null ? s.SimDescription : null;
+                if (d == null || s == sel || s.HasBeenDestroyed || d.Household == null || d.Household == Household.ActiveHousehold || d.Household.IsSpecialHousehold
+                    || d.AssignedRole != null || d.IsDead || d.IsGhost || d.Household.VirtualLotHome != null || d.VirtualLotHome != null || !d.IsHuman || !d.YoungAdultOrAdult
+                    || s.IsSelectable || IsPlayerSim(s)) continue;
+                s.InteractionQueue.CancelAllInteractions();
+                s.SetPosition(sel.Position + sel.ForwardVector * 3f);
+                sVfwTest = s; sVfwDesc = d; sVfwPrevHome = (Lot)sVfwHomeField.GetValue(d); sVfwBorrowed = true;
+                sVfwHomeField.SetValue(d, pick);
+                sVfwStart = s.Position;
+                Vector3 spot;
+                bool road = VfwRoadSpot(s.Position, out spot);
+                return "setup: " + s.FullName + " (in the world, borrowed) at " + V(s.Position) + " (" + (s.Position - sel.Position).Length().ToString("0.0") + " m from " + sel.FullName
                     + "), virtual home " + VfwLotFacts(pick) + " " + best.ToString("0") + " m away, road spot " + (road ? "yes " + (spot - s.Position).Length().ToString("0") + " m" : "no");
             }
             return "error: no townie to place";
