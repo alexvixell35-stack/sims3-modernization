@@ -315,6 +315,7 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
     <kShowStageThrowables value="False" />
     <kFirePitChair value="False" />
     <kAgeUpKeepOutfits value="True" />
+    <kWindowFireNull value="False" />
     <kAgeUpSwap value="False" />
     <kOutfitWaitPoll value="True" />
     <kUniformBackup value="True" />

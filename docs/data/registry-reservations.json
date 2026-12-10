@@ -11810,6 +11810,16 @@
       "what": "rc1k re-cloud seed off-by-one",
       "at": "2026-12-05T08:40:43.805Z",
       "worktree": "C:\\Users\\<user>\\IdeaProjects\\sims-3-modernization\\.claude\\worktrees\\lane-b-recloud-1205"
+    },
+    {
+      "id": "fixes-9000",
+      "kind": "fixes",
+      "from": 9000,
+      "to": 9004,
+      "by": "post/windowfirenull-1210",
+      "what": "windowfirenull (WindowFireNull.cs)",
+      "at": "2026-12-10T20:00:00.000Z",
+      "worktree": "/home/<user>/dev/s3m-windowfire"
     }
   ]
 }
