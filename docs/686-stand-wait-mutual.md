@@ -3114,6 +3114,51 @@ child walks and climbs in. Only then does it walk to `part.RoutingSlotForSit` (`
 - r8-rp1's on arms were EA's child-in case (Kit stayed in the bed after the off arm, `setup_sims` said "already there"):
   the repro now moves Kit 4 m away before each later arm.
 
+### 22.8 The story's parent idles on a door's lane end (`readlane` / `readlanehh`, 2026-12-10, `post/portallocked-1209`, built from code, default off, NOT RUN)
+
+**Log (IP soak s2852, fixes off; s2853 on) [verified, logs].** Child Martina Collins stood three times 21.1-21.6 sim-min at
+928.1,58.0,1203.8 (hall, room 9) in `transition EnterRelaxing target BedSingleBrass for Bed_BeReadToSleep`: every
+stand-and-wait replan `Replan sync FailedBecauseDestinationPortalLocked blocker None`, `lock other: 13 locked cycles, 0
+privacy`, `pushed 0`, `pass cycle 0 (5 plans)` (the people-free plans failed too), `end timeout`. routecause names the
+blocker each time: `lane ends at the start DoorSingleCountry 0x4FC00534D025B40 0.7 m: L0=clear/Rosemarie`, i.e. Rosemarie
+(follower 0x374A005429FBA970) within 0.5 m of the bedroom-side lane end of the bedroom door. Martina's own `PlanFromPoint`
+lines in the same waits fail `NoPathToDestination blocker Sim 0x374A005429FBA970 at 927.7,58.0,1202.7` (Rosemarie, the
+same spot all 65 sim-min, no route of hers in between; [inferred] she is the reader: the standwait line is cut before the
+target Sim's name). The same door was closed to Christopher earlier (line 4177,
+`L0=clear/Rosemarie`). s2853's MopPuddle / GussyUp waits at the 9>15 and 13/14 doors are the other shape of §7a (the
+waiting Sim itself or a busy Sim on the lane end), not this one.
+
+**Cause [verified, decompiled `Bed.Bed_ReadToSleep.Run`, `Bed_BeReadToSleep.Run`].** The parent loops `LoopIdle` + `Sleep(0)`
+until the child's `Bed_BeReadToSleep` runs; before that it moves only when farther than 5 m from the bed
+(`RouteToObjectRadialRange(bed, 3, 5)`) or standing on one of the bed's routing slot footprints
+(`World.ObjectFootprintContainsPoint`): EA's intent is a parent out of the child's way. A parent that stopped on a door's
+lane end (3-5 m from a bed is often just inside the bedroom door) is in the way all the same: the goal step's portal edge
+(`0x634500` -> `0x6338A0`, §7a) fails on a standing Sim's footprint, with or without "blocked by people", so the child's
+replans answer status 18 with no blocker, `standwaitfix` finds nobody to push (the parent is 1.2 m away, not at the
+destination), and the parent never moves (its interaction is no `IBePushedCanCancel`, so the game's push would be refused
+anyway, and must not cancel the story). Mutual wait until the timeout fails the child's route; the story starts over.
+
+**Fix (`ReadWalk.cs` `RlTry`, rule `ReadWalkCore.LaneStep`).** In the parent's own idle loop (the `LoopIdle` step readwalk
+already has), once per story and only while the child walks to the bed (EA's own condition for that loop): a parent within
+0.5 m (the door's `DoAdditionalLaneChecks` radius) of any portal lane end on its floor walks to a free spot of its own room
+(the game's push plan rule `SetValidRooms` = its room; petrelax's candidate rings 2-3 m, away from the lane end first,
+shared `PetRelaxCore.Candidate` / `PrxLaneEnds`), at least 1 m from every lane end and off the bed's routing slot
+footprints, planned with `DoRouteFail` off. The story goes on; nothing is pushed, cancelled or teleported, no lock is
+touched, the child's order is not changed. No spot or a failed walk keeps the game's wait. `readlane` covers parents the
+player does not control; household and selected parents need `readlanehh` as well. Off = compare mode (`would step off`).
+Counters 6020-6025; lines with `readwalklog`; `ReadWalkCheck run|result` carries the rule's controls; selftest
+`tools/selftest/readwalk` (15 checks).
+
+**Repro.** A forced repro is not written: the parent's spot is where EA's book fetch and 3-5 m walk leave it, which a
+harness cannot pin to a lane end without moving the parent itself (that would test our placement, not the case). Natural
+case: the Collins IP soak (s2852 steps) with `readlane`, `readlanehh`, `readwalklog`, `standwaitlog`, `routecauselog`;
+must on the ON arm: `readwalk: readlane stepped off: Rosemarie Collins` and no `Bed_BeReadToSleep ... end timeout`
+standwait line. Check repro `readlane-check` (controls only).
+
+**Siblings / leads.** Same shape (an idle Sim parked on a lane end while it waits for the Sim it closes the door to): any
+`LoopIdle` wait on a partner. Not built: no other case in these logs. s2853 cases where the waiting Sim itself stands on the
+lane end (`L0=Martina/self`) belong to `standwaitfix`'s yield/pass (§7a lead).
+
 ## 40. Dishes washed at a free kitchen sink, or joined to a wash instead of EA's sink line (`sinkfree`, `sinkfreehh`, `sinkfreelog`; 2026-11-27, `post/sinkfree-1127`, built, `sinkfree` ON since the 2026-11-28 import (`sinkfreehh`, `sinkfreelog` off), storm A/B s693, forced repro s700-s701)
 
 ### 40.1 What the household waits on

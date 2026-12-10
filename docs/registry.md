@@ -931,6 +931,7 @@ Source of truth: the comment block above `PatchCounters()` in `mods/ts3fixes/src
 | 1974-1979 | reserved (clouded-load-1204, `fixes-1974`) | cloudedcensus: clouded load must-load census (lots, cloudable, objects, est ms, unknown, errors) |
 | 1988-1991 | reserved (clouded-saveload-1204, `fixes-1988`) | cloudedsaveload: held lots, held post-loads run at page-in, list-mismatch load-now, page-in failed before save |
 | 1994-1999 | reserved (registry-fix-1205, `fixes-1994`) | unseenoutfitdefer kOd=1981 +13..+18 (already used in UnseenOutfitDefer.cs; registry gap fix) |
+| 6020-6025 | `ReadWalk.cs` / `ReadWalkCore.cs` (docs/686 §22.8, `kCounterSlots` 8802; reserved `fixes-6020` 2026-12-10, branch `post/portallocked-1209`), `readlane`, `readlanehh` | 6020 cases (parent on a lane end while the child walks to the bed), 6021 stepped off, 6022 would (off), 6023 exempt (household, readlanehh off), 6024 no spot or walk failed (the game's wait), 6025 errors |
 | 6040-6043 | reserved (lanedeadlock-1211, `fixes-6040`) | standwaitlane lane-end holders pushed/would/refused/errors |
 | 6044-6047 | reserved (lanedeadlock-1211, `fixes-6044`) | standwaitlaneclip clipped/would clip/kept/clipped but replan failed (docs/686 §7d) |
 | 6048-6051 | reserved (socialdoor-1211, `fixes-6048`) | standwaitlanesocial (docs/686 §7e): clipped, would, kept, spare |

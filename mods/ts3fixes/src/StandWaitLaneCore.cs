@@ -97,6 +97,7 @@ namespace Ts3Fixes
         public static int ClipSocial(bool playerLock, bool privacy, float nearDist, bool spot)
         {
             return Clip(playerLock, privacy, false, nearDist, 0f, 1f, spot);
+        }
 
         // A spot is taken only when it lies in the far end's lot and room, no Sim stands within kClipFree of it, no crib is
         // near, it is at least kClipMinMove from the waiter (never a "clip" onto its own place) and the game calls it routable.
