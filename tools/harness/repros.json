@@ -191996,5 +191996,265 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
+  },
+  {
+    "id": "reachmemo-puddle-force",
+    "bug": "Sim.AutonomousSplashInPuddle's Test only asks whether the lot has a valid rain puddle; Run then plans the 3 nearest and fails on every pick when none can be reached (IP soaks: 82+ NoDestinationSpecified routefails per run)",
+    "fix": "ts3fixes reachmemopuddle / reachmemopuddlehh (ReachMemoPuddle.cs, default off): Run's failed puddle plans are remembered per (lot, puddle, Sim, level, start room group); the autonomy Test answers false while all of Run's picks are remembered",
+    "save": "Baseline-BP",
+    "switches": [
+      "reachmemopuddle"
+    ],
+    "note": "Forced (s2794 soak: 18 stored, 0 refused, the natural case never repeated a pick from the same spot with the same 3 nearest). Wogan Hemlock (townie) boxed by strand_box, three rain puddles set 3/4/5 m outside the ring (rain_puddle, TEST-ONLY floor feature), then Run queued once and the autonomy Test asked from the same spot. Case check (ilspycmd): Test = isAutonomous && World.HasAnyValidRainPuddlesOnLot; Run = valid outdoor puddles sorted by distance, PlanToPoint to the nearest 3, no other fallback; PicksRemembered needs every puddle at or below the 3rd smallest distance remembered, so exactly 3 puddles at distinct distances. Package built --on kReachMemoPuddle (hooks only when on at load); agent with rain_puddle / splash_puddle.",
+    "expect": "setup: sim_where in the box, rain_puddle valid >= 3, splash_puddle queued true. off: ReachMemoPuddleCheck result 'answers remembered' >= 3, 'would' >= 1, test Pass, tests refused npc 0. on: test not Pass, 'tests refused npc' >= 1, errors 0.",
+    "area": [
+      389.4,
+      1360.1
+    ],
+    "steps": [
+      {
+        "cmd": "test_env",
+        "args": {
+          "mode": "fixed",
+          "season": "spring",
+          "weather": "sunny",
+          "weather_hours": 12,
+          "hour": 10
+        },
+        "waitS": 3,
+        "note": "10:00, sunny (no natural rain puddles join the three the repro sets)",
+        "until": {
+          "cmd": "test_env",
+          "args": {
+            "mode": "read"
+          },
+          "all": [
+            {
+              "path": "weather",
+              "equals": "Sunny"
+            }
+          ],
+          "everyS": 3,
+          "maxS": 90,
+          "hollow": "the weather never turned Sunny (an umbrella posture blocks the idle check)"
+        }
+      },
+      {
+        "cmd": "place_sim",
+        "args": {
+          "sim": "Wogan Hemlock",
+          "x": 389.4,
+          "z": 1360.1
+        },
+        "waitS": 2,
+        "note": "East Tradewinds Shipping Co. (bp-idle-unroutable's strand lot)"
+      },
+      {
+        "cmd": "autonomy",
+        "args": {
+          "sim": "Wogan Hemlock",
+          "enabled": false
+        },
+        "waitS": 1,
+        "note": "only the repro's pushes run"
+      },
+      {
+        "cmd": "cancel_interactions",
+        "args": {
+          "sim": "Wogan Hemlock"
+        },
+        "waitS": 2
+      },
+      {
+        "cmd": "strand_box",
+        "args": {
+          "sim": "Wogan Hemlock",
+          "lot": "East Tradewinds Shipping Co.",
+          "tries": 200
+        },
+        "timeoutS": 30,
+        "note": "TEST-ONLY: 8 EA counters round him: no puddle outside the ring can be reached",
+        "until": {
+          "cmd": "sim_strand",
+          "args": {
+            "sim": "Wogan Hemlock",
+            "hold": true
+          },
+          "all": [
+            {
+              "path": "held",
+              "equals": true
+            },
+            {
+              "path": "streak",
+              "atLeast": 2
+            }
+          ],
+          "everyS": 1,
+          "maxS": 60,
+          "hollow": "Wogan never held the boxed spot"
+        }
+      },
+      {
+        "cmd": "sim_where",
+        "args": {
+          "sim": "Wogan Hemlock",
+          "maxDist": 1,
+          "notRouting": true,
+          "requireStanding": true
+        },
+        "waitS": 0,
+        "note": "setup gate: in the box"
+      },
+      {
+        "cmd": "rain_puddle",
+        "args": {
+          "near": "Wogan Hemlock",
+          "points": [
+            [
+              3,
+              0
+            ],
+            [
+              0,
+              4
+            ],
+            [
+              -5,
+              0
+            ]
+          ]
+        },
+        "waitS": 1,
+        "max": 400,
+        "mustMatch": "\"valid\":[3-9]",
+        "hollow": "fewer than 3 valid rain puddles on his lot",
+        "note": "TEST-ONLY: three rain puddles 3, 4 and 5 m from him (outside the counter ring, distinct distances so Run's three nearest picks are exactly these)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "reachmemopuddle": false,
+          "reachmemopuddlehh": false,
+          "routefaillog": true,
+          "watchdogidle": false,
+          "unseenfbstuck": false
+        },
+        "waitS": 1,
+        "note": "arm off; watchdogidle / unseenfbstuck off so nothing moves him out of the box"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ReachMemoPuddleCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "max": 4000
+      },
+      {
+        "cmd": "splash_puddle",
+        "args": {
+          "sim": "Wogan Hemlock"
+        },
+        "waitS": 8,
+        "max": 400,
+        "mustMatch": "\"queued\":true",
+        "note": "Sim.AutonomousSplashInPuddle queued as autonomy would: Run plans PlanToPoint to the 3 nearest valid puddles, each fails NoPath out of the box (the plans' goals are not RoutingComponent followers, so the unseen fallback's D refuses them and the plan runs), Run returns false; RmpAfter stores 3 answers (counter 8759)"
+      },
+      {
+        "cmd": "splash_puddle",
+        "args": {
+          "sim": "Wogan Hemlock",
+          "test": true
+        },
+        "waitS": 1,
+        "max": 400,
+        "mustMatch": "\"test\":\"Pass\"",
+        "hollow": "EA's own Test refused (no valid rain puddle on his lot)",
+        "note": "arm off: the autonomy Test with all three picks remembered: EA's answer stays (Pass), would +1 (8758)"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ReachMemoPuddleCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "max": 4000
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "reachmemopuddle": true,
+          "reachmemopuddlehh": false
+        },
+        "waitS": 1,
+        "note": "arm on (NPC switch)"
+      },
+      {
+        "cmd": "splash_puddle",
+        "args": {
+          "sim": "Wogan Hemlock",
+          "test": true
+        },
+        "waitS": 1,
+        "max": 400,
+        "note": "arm on: the same Test now answers false (EA's 'nothing to splash in'), tests refused npc +1 (8756)"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ReachMemoPuddleCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "max": 4000
+      },
+      {
+        "cmd": "rain_puddle",
+        "args": {
+          "near": "Wogan Hemlock",
+          "points": [
+            [
+              3,
+              0
+            ],
+            [
+              0,
+              4
+            ],
+            [
+              -5,
+              0
+            ]
+          ],
+          "clear": true
+        },
+        "waitS": 1,
+        "optional": true,
+        "note": "the puddles off again"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "strand_box_end"
+      },
+      {
+        "cmd": "autonomy",
+        "args": {
+          "enabled": true
+        }
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "reachmemopuddle": false
+        }
+      }
+    ]
   }
 ]
