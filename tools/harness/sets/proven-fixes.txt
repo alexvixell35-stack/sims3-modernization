@@ -229,4 +229,4 @@ reachmemofirehh
 # basementgreet (docs/748), proven in game s2532 2026-12-09 (hh variant not run), default off until review:
 #   basementgreet basementgreethh
 # docs/711 (2026-12-10, post/houseboat-1210), default off, built from code, not yet run in game: an NPC houseboat driver's wait for safe to route is bounded (the loop's own exit); houseboatwaitlog names the boat state:
-#   houseboatwait houseboatwaitlog
+#   houseboatwait houseboatwaitlog houseboathelmend

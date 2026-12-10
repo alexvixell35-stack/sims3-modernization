@@ -34,10 +34,11 @@ namespace Ts3Fixes
     // take, [4105] left to outfitwaitend (outfit wait), [4106] cleared outfit waits ended (OutfitWait.cs), [4107] passes.
     // Each stall is counted once. Log "npcstallend: <name> <definition> stuck H sim-h, ended", capped.
     // The pass also runs with only houseboatwaitlog on, then it tracks and logs (HbhStall, HouseboatWait.cs) and cancels nothing.
+    // With houseboathelmend on it also asks HbeTry (HouseboatWait.cs, docs/711 §7) for an unseen NPC's still Helm+ReturnToPort.
     public static partial class Fixes
     {
         const int kNse = 4100;
-        sealed class NseTrack { public WeakReference Head; public Vector3 Pos; public long Since; public int Verdict = -1; public bool Tried, HelmDone; }
+        sealed class NseTrack { public WeakReference Head; public Vector3 Pos; public long Since; public int Verdict = -1; public bool Tried, HelmDone, HelmEndDone; }
         static readonly Dictionary<ulong, NseTrack> sNse = new Dictionary<ulong, NseTrack>();
         static readonly Dictionary<ulong, int> sNseOutfitWait = new Dictionary<ulong, int>();  // Sim object id -> outfit waits in progress (OutfitWait.cs)
         static AlarmHandle sNseAlarm = AlarmHandle.kInvalidHandle;
@@ -74,7 +75,8 @@ namespace Ts3Fixes
         static void NsePass()
         {
             bool on = ShortcutOn("npcstallend"), helmLog = ShortcutOn("houseboatwaitlog");  // houseboatwaitlog: the helm step log only (HouseboatWait.cs)
-            if (!on && !helmLog) { if (sNse.Count > 0) sNse.Clear(); return; }
+            bool helmEnd = ShortcutOn("houseboathelmend");  // houseboathelmend: an unseen NPC's still Helm+ReturnToPort (HouseboatWait.cs, docs/711 §7)
+            if (!on && !helmLog && !helmEnd) { if (sNse.Count > 0) sNse.Clear(); return; }
             int[] c = PatchCounters();
             if (on) c[kNse + 7]++;
             long now = SimClock.CurrentTicks;
@@ -105,6 +107,7 @@ namespace Ts3Fixes
             }
             double hours = SimClock.ConvertFromTicks(now - t.Since, TimeUnit.Hours);
             if (helmLog && !t.HelmDone) t.HelmDone = HbhStall(s, head, hours, false);
+            if (!t.HelmEndDone && ShortcutOn("houseboathelmend") && HbeTry(s, head, hours, ref t.HelmEndDone)) return;  // ended: the instance is gone
             if (!on || hours <= limit) return;
             bool exempt = HouseholdExempt(s) || IsPlayerSim(s);  // household rule: unknown scope counts as household
             string def = NseDefName(head);
