@@ -41,10 +41,18 @@ static class FootprintEscapeTest
         Check(!FootprintEscapeCore.Ignorable(false, false, false, true, true), "never the target");
 
         // the walk
-        Check(FootprintEscapeCore.Walk(true, false, false), "a plan ending free");
-        Check(!FootprintEscapeCore.Walk(false, false, false), "no plan");
-        Check(!FootprintEscapeCore.Walk(true, true, false), "ends on a Sim");
-        Check(!FootprintEscapeCore.Walk(true, false, true), "ends in a crib");
+        Check(FootprintEscapeCore.Step(true, 0.6f, false, false, false), "a step ending free just outside");
+        Check(!FootprintEscapeCore.Step(false, 0.6f, false, false, false), "no plan");
+        Check(!FootprintEscapeCore.Step(true, 0.6f, false, true, false), "ends on a Sim");
+        Check(!FootprintEscapeCore.Step(true, 0.6f, false, false, true), "ends in a crib");
+        Check(!FootprintEscapeCore.Step(true, 0.6f, true, false, false), "ends still inside the object's footprint");
+        Check(FootprintEscapeCore.Step(true, 1.5f, false, false, false) && !FootprintEscapeCore.Step(true, 1.6f, false, false, false), "at most 1.5 m away");
+        int nc = FootprintEscapeCore.kStepRadii.Length * FootprintEscapeCore.kStepDirs; float last = 0f; bool ordered = true, within = true;
+        for (int i = 0; i < nc; i++) { float dx, dz; FootprintEscapeCore.StepOffset(i, out dx, out dz); float d = (float)System.Math.Sqrt(dx * dx + dz * dz);
+            if (d + 0.001f < last) ordered = false; if (d > FootprintEscapeCore.kStepMaxM + 0.001f || d < 0.3f) within = false; last = d; }
+        Check(ordered, "candidate spots nearest ring first");
+        Check(within, "every candidate 0.3-1.5 m from the Sim");
+        Check(FootprintEscapeCore.kStepPlans > 0 && FootprintEscapeCore.kStepPlans <= 8, "a few plans at most per case");
 
         // cooling, with tick wrap
         int k = FootprintEscapeCore.kCoolMs;

@@ -89,16 +89,22 @@ The §5 lead: a Sim standing inside a live object's Sim-blocking footprint fails
 - **Case:** `FailedBecauseNoPathToDestination`, blocker type Object, `BlockerOwner` gives a live object, and one of its footprints
   (`World.ObjectGetFootprintNameHashes` + `World.ObjectFootprintContainsPoint`, as EA's Bed uses them) holds the Sim's position.
   Then a probe plan to a ring 0.25-1 m round him; a plan there = he can step away, kept.
-- **Act:** the shared grace (`HhGraceMs`, 2-3 s real time; a cancel ends it with the game's answer), the route planned again
-  (a plan is walked as it is), then one plan with that one object ignored (`Route.AddObjectToIgnoreForRoute`; walls, doors,
-  locks and Sims still block), walked when it ends on no Sim and in no crib; the ignore is removed after the walk. The route's
-  destination is its own: no player target changes, nothing is teleported. Otherwise the failed plan goes on to the next rule.
-- **Never ignored:** Sims, portals (doors, stairs, ladders), cribs, objects out of the world, the route's `DestObj` or the running
+- **Act (narrowed 2026-12-10):** the shared grace (`HhGraceMs`, 2-3 s real time; a cancel ends it with the game's answer), the
+  route planned again (a plan is walked as it is). Still no path: a separate short **step route** with that one object ignored
+  (`Route.AddObjectToIgnoreForRoute` on the step only; walls, doors, locks and Sims still block) to the nearest spot just
+  outside the object's footprints, at most 1.5 m away, on no Sim and in no crib (candidates on rings 0.35-1.5 m, 8 directions,
+  nearest first, at most 8 plans). The step is walked; then the original route is planned again **with nothing ignored** and
+  EA walks it when it has a plan (a new failure goes on to the next rules). The original route never ignores the object, so
+  the walk to the destination keeps every EA obstacle. No step spot: the failed plan goes on to the next rule.
+- **Where the end point came from:** every successful plan (while `footprintescape` is on) records where its path ends; the
+  line names the Sim's distance from his last planned end. About 0 m = the route ended where it was planned (EA's goal or slot
+  pick put him inside the footprint); far = a route cut short or a portal exit (docs/699 §4).
+- **Never ignored:** Sims, portals (doors, stairs, ladders, Platforms: a `Platform` is a portal object), cribs, objects out of the world, the route's `DestObj` or the running
   interaction's target. One try per Sim and object per 30 s.
 - **Scope:** `footprintescape` = Sims the player does not control; `footprintescapehh` adds household and selected Sims and
   needs `footprintescape` (`FootprintEscapeCore.Scope`). Off: the case is counted as "would" (no probe plan).
 - **Unlike unstuck** (docs/686 §18): unstuck waits for several failed plans over 2.5+ sim-minutes and passes through all objects
   to a ring; this acts after the 2-3 s grace and ignores only the one object the planner names.
 - Counters 8850-8861 (registry), log `footprintescape: <Sim> inside <Type> 0x<id> [(complemented key)] at <pos>: ...`.
-  Offline: tools/selftest/footprintescape (27 checks). Repro `footprintescape-counter-check` (off/on arms in one job; the setup
+  Offline: tools/selftest/footprintescape (32 checks). Repro `footprintescape-counter-check` (off/on arms in one job; the setup
   step puts the selected Sim on the nearest counter or table and gates on `stuck`).

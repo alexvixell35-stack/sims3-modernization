@@ -9,28 +9,49 @@ using Sims3.SimIFace;
 namespace Ts3Fixes
 {
     // footprintescape / footprintescapehh (tunings kFootprintEscape / kFootprintEscapeHousehold, default off; docs/660 §7).
-    // A Sim that stands inside a live object's Sim-blocking footprint (a Platform or step piece put round him, a snap or a
+    // A Sim that stands inside a live object's Sim-blocking footprint (a step piece or decor put round him, a snap or a
     // reset onto a counter tile) fails every plan with FailedBecauseNoPathToDestination and that object's footprint key as
     // the blocker, even a plan to his own spot. EA's DoRoute answers each failure with the route-fail behaviour; the game's
     // own stuck check (and unstuck, Unstuck.cs) look only after many sim-minutes.
     // Fix, the first step of BlockedUse.cs's failed-plan chain (RouteBlocked): the blocker key decoded with BlockerOwner
     // (the key or its complement, GhostFootprint.cs) names a live object one of whose footprints holds the Sim's position,
     // and a plan to a spot within 1 m of him fails too. Then he stands the shared grace (HhGraceMs, 2-3 s) and the route is
-    // planned again: a plan is walked as it is. Another no-path plan: the route is planned once with that one object ignored
-    // (Route.AddObjectToIgnoreForRoute; walls, doors, locks and Sims still block) and walked when it ends on no Sim and in
-    // no crib. Its destination is the route's own: the player's target never changes, nothing is teleported. Never ignored:
-    // Sims, portals (doors, stairs, ladders), cribs, the route's or the running interaction's target. One try per Sim and
-    // object in 30 s. Counters [8850] cases (no-path Object blocker with a live owner holding the Sim) / [8851] would, off /
-    // [8852] household skipped (hh off) / [8853] kept: the object may not be ignored / [8854] kept: a spot within 1 m has a
-    // plan / [8855] grace plan walked / [8856] escapes walked / [8857] kept: no plan or a bad end with the object ignored /
-    // [8858] escape walk stopped / [8859] cooling / [8860] errors / [8861] cancelled in the grace. Log "footprintescape: ...".
+    // planned again: a plan is walked as it is. Another no-path plan: a short step route with only that object ignored
+    // (Route.AddObjectToIgnoreForRoute on the step alone; walls, doors, locks and Sims still block) to the nearest spot just
+    // outside its footprints, at most 1.5 m away, on no Sim and in no crib (up to 8 candidate spots planned, nearest first).
+    // The step is walked, then EA plans the route again with nothing ignored and walks it when it has a plan. The route's
+    // destination is its own: the player's target never changes, nothing is teleported. Never ignored: Sims, portals (doors,
+    // stairs, ladders, Platforms), cribs, the route's or the running interaction's target. One try per Sim and object in 30 s.
+    // Counters [8850] cases (no-path Object blocker with a live owner holding the Sim) / [8851] would, off / [8852] household
+    // skipped (hh off) / [8853] kept: the object may not be ignored / [8854] kept: a spot within 1 m has a plan / [8855] grace
+    // plan walked / [8856] step-outs planned / [8857] kept: no free spot within 1.5 m with the object ignored / [8858] step
+    // stopped / [8859] cooling / [8860] errors / [8861] cancelled in the grace. Log "footprintescape: ...", with the Sim's
+    // distance from his last planned path end (where the stranding end point came from).
     public static partial class Fixes
     {
         static readonly Dictionary<ulong, int> sFeTried = new Dictionary<ulong, int>();
         static readonly LineCapCore sFeCap = new LineCapCore(10, 60000, 200);
         static string sFeLast = "none";
+        static readonly Dictionary<ulong, Vector3> sFeDest = new Dictionary<ulong, Vector3>();
 
-        sealed class FeCase { public GameObject Owner; public bool Comp; public RoutePlanResult Saved; public string Head; }
+        // RouteFixes.cs NotePlanResult, every successful plan while footprintescape is on: where the planned path ends. A Sim
+        // found inside a footprint is then named with how far he stands from it: about 0 m = his route ended where it was
+        // planned to (the goal or slot pick put him there); far = a route cut short or a portal exit (docs/660 §7, docs/699 §4).
+        static void FeNoteDest(IScriptProxy follower, ScriptCore.Route route)
+        {
+            if (follower == null || route == null || !(follower.Target is Sim)) return;
+            if (sFeDest.Count > 512) sFeDest.Clear();
+            sFeDest[follower.ObjectId.Value] = route.PlanResult.mDestination;
+        }
+
+        static string FeLastEnd(Sim sim, Vector3 at)
+        {
+            Vector3 d;
+            if (!sFeDest.TryGetValue(sim.ObjectId.Value, out d) || d == Vector3.Invalid) return "no planned end seen";
+            return "last planned end " + BuAt(d) + ", " + BuFlat(d, at).ToString("0.0") + " m away";
+        }
+
+        sealed class FeCase { public GameObject Owner; public bool Comp; public RoutePlanResult Saved; public string Head; public Route Step; }
 
         // one of o's footprints holds p
         static bool FeInside(GameObject o, Vector3 p)
@@ -71,7 +92,7 @@ namespace Ts3Fixes
             int d = FootprintEscapeCore.Scope(true, HouseholdExempt(sim), ShortcutOn("footprintescape"), ShortcutOn("footprintescapehh"));
             if (d == FootprintEscapeCore.kWould) { c[8851]++; return null; }
             if (d == FootprintEscapeCore.kExempt) { c[8852]++; return null; }
-            string head = sim.FullName + " inside " + o.GetType().Name + " 0x" + o.ObjectId.Value.ToString("X") + (comp ? " (complemented key)" : "") + " at " + BuAt(at);
+            string head = sim.FullName + " inside " + o.GetType().Name + " 0x" + o.ObjectId.Value.ToString("X") + (comp ? " (complemented key)" : "") + " at " + BuAt(at) + " (" + FeLastEnd(sim, at) + ")";
             InteractionInstance ia = sim.CurrentInteraction;
             bool isTarget = object.ReferenceEquals(o, r.DestObj) || (ia != null && object.ReferenceEquals(o, ia.Target));
             if (!FootprintEscapeCore.Ignorable(o is Sim, o.PortalComponent != null, o is Sims3.Gameplay.Objects.Beds.Crib, o.InWorld && !o.InInventory, isTarget))
@@ -91,8 +112,8 @@ namespace Ts3Fixes
             return q;
         }
 
-        // After the grace: 1 = r planned again (walk it), 2 = r planned with the object ignored (walk it, then FeUnignore),
-        // 0 = r as it was (the next rule), -1 = cancelled in the grace (the game's answer). Plans only.
+        // After the grace: 1 = r planned again (walk it), 2 = a step out planned in q.Step (walk it, then plan r again with
+        // nothing ignored), 0 = r as it was (the next rule), -1 = cancelled in the grace (the game's answer). Plans only.
         static int FePlan(Sim sim, Route r, FeCase q)
         {
             int[] c = PatchCounters();
@@ -104,35 +125,37 @@ namespace Ts3Fixes
             }
             RoutePlanResult pr = r.Plan();
             if (pr.Succeeded()) { c[8855]++; return 1; }
-            bool planned = false, endOk = false;
-            Vector3 end = Vector3.Invalid;
+            string why = "no free spot within " + FootprintEscapeCore.kStepMaxM + " m with it ignored (" + pr.mType + ")";
             if (pr.mType == RoutePlanResultType.FailedBecauseNoPathToDestination && !q.Owner.HasBeenDestroyed)
             {
-                r.AddObjectToIgnoreForRoute(q.Owner.ObjectId);
-                pr = r.Plan();
-                planned = pr.Succeeded();
-                if (planned)
+                Vector3 at = sim.Position;
+                Lot lot = sim.LotCurrent;
+                int plans = 0, n = FootprintEscapeCore.kStepRadii.Length * FootprintEscapeCore.kStepDirs;
+                for (int i = 0; i < n && plans < FootprintEscapeCore.kStepPlans; i++)
                 {
-                    end = pr.mDestination;
-                    endOk = FootprintEscapeCore.Walk(true, BuSimAt(end, sim, sim.LotCurrent), FeCrib(sim.LotCurrent, end));
+                    float dx, dz;
+                    FootprintEscapeCore.StepOffset(i, out dx, out dz);
+                    Vector3 p = new Vector3(at.x + dx, at.y, at.z + dz);
+                    if (FeInside(q.Owner, p) || BuSimAt(p, sim, lot) || FeCrib(lot, p)) continue;  // no plan to a spot that cannot do
+                    plans++;
+                    Route s = sim.CreateRoute();
+                    s.DoRouteFail = false;
+                    s.AddObjectToIgnoreForRoute(q.Owner.ObjectId);  // only for this short step; r itself never ignores it
+                    RoutePlanResult sr = s.PlanToPoint(p);
+                    if (!sr.Succeeded()) continue;
+                    Vector3 end = sr.mDestination;
+                    if (!FootprintEscapeCore.Step(true, BuFlat(end, at), FeInside(q.Owner, end), BuSimAt(end, sim, lot), FeCrib(lot, end))) continue;
+                    q.Step = s;
+                    c[8856]++;
+                    FeLine(q.Head + ": steps out to " + BuAt(end) + " (" + BuFlat(end, at).ToString("0.0") + " m, plan " + plans + "), then plans its route again");
+                    return 2;
                 }
+                why = plans == 0 ? "every spot within " + FootprintEscapeCore.kStepMaxM + " m is inside it, on a Sim or in a crib" : why;
             }
-            if (endOk)
-            {
-                c[8856]++;
-                FeLine(q.Head + ": walks out through it to " + BuAt(end));
-                return 2;
-            }
-            FeUnignore(r, q);
             r.PlanResult = q.Saved;
             c[8857]++;
-            FeLine(q.Head + ": kept, " + (planned ? "the walk would end on a Sim or in a crib at " + BuAt(end) : "no plan with it ignored (" + pr.mType + ")"));
+            FeLine(q.Head + ": kept, " + why);
             return 0;
-        }
-
-        static void FeUnignore(Route r, FeCase q)
-        {
-            if (r != null && q != null && q.Owner != null) r.RemoveObjectToIgnoreForRoute(q.Owner.ObjectId);
         }
 
         static void FeError(Exception e)

@@ -439,7 +439,8 @@ namespace Ts3Fixes
             }
 
             // footprintescape (FootprintEscape.cs, docs/660 §7): a Sim inside a live object's footprint with no plan within
-            // 1 m walks the route with that one object ignored after the grace. No catch round a walk.
+            // 1 m, after the grace, walks a short step out (only that object ignored, at most 1.5 m) and then EA plans the route
+            // again with nothing ignored. No catch round a walk.
             int RouteEscape(Sim sim, Route r)
             {
                 FeCase q = null;
@@ -453,15 +454,22 @@ namespace Ts3Fixes
                 catch (Exception e)
                 {
                     FeError(e);
-                    try { FeUnignore(r, q); r.PlanResult = q.Saved; } catch (Exception) { }
+                    try { r.PlanResult = q.Saved; } catch (Exception) { }
                 }
                 if (step < 0) return kStEa;
                 if (step == 0) return kStNext;
-                bool walked;
-                try { walked = RouteOrig(r); }
-                finally { if (step == 2) FeUnignore(r, q); }
-                if (!walked && step == 2) PatchCounters()[8858]++;
-                return walked ? kStYes : kStNo;
+                if (step == 1) return RouteOrig(r) ? kStYes : kStNo;
+                if (!RouteOrig(q.Step))
+                {
+                    PatchCounters()[8858]++;  // the step was cancelled or stopped: the game's answer for the failed plan
+                    return kStEa;
+                }
+                RoutePlanResult pr = default(RoutePlanResult);
+                try { pr = r.Plan(); }
+                catch (ResetException) { throw; }
+                catch (Exception e) { FeError(e); return kStEa; }
+                FeLine(q.Head + ": after the step, its route plans " + pr.mType);
+                return pr.Succeeded() ? kStOrig : kStNext;  // a plan: EA walks it; still none: the next rules see the new failure
             }
 
             // No catch round a walk: a reset must unwind the Sim's stack.

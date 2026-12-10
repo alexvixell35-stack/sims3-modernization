@@ -185705,10 +185705,10 @@
   {
     "id": "footprintescape-counter-check",
     "bug": "a Sim standing inside a live object's Sim-blocking footprint (Platform / step piece on the player's lot, or a counter tile) fails every plan NoPath with that object's footprint key as blocker, even to his own spot (docs/660 §1, §7)",
-    "fix": "ts3fixes footprintescape / footprintescapehh (FootprintEscape.cs, docs/660 §7): after the 2-3 s grace and a second no-path plan, the route is planned once with that one object ignored and walked",
+    "fix": "ts3fixes footprintescape / footprintescapehh (FootprintEscape.cs, docs/660 §7): after the 2-3 s grace and a second no-path plan, a short step route with only that object ignored walks the Sim to the nearest free spot outside its footprint (at most 1.5 m), then EA plans the route again with nothing ignored",
     "save": "Baseline-BP-Spring (any save whose selected Sim is on his home lot with a kitchen counter or a table on his level)",
     "note": "UNVERIFIED (built from code, not run). Case trace: Terrain.GoHere.RouteActorToDestination plans one radial-range route and hands it to Sim.DoRoute; DoRoute's failed-plan branch is our RouteBlocked chain then EA's route-fail behaviour (no replan, no fallback ring). The setup step teleports the selected Sim (test setup only) onto the counter's position; its answer stuck=true is the gate (inside one of the object's footprints and a plan within 1 m fails). If a save's counter lets the planner start from inside its footprint (stuck false), the repro is void: pick a save with another counter or a table.",
-    "expect": "off arm: the Sim stays on the counter (moved_m < 0.3), footprintescape_would >= 1, routefail line names the counter (complemented key or not); on arm: line 'footprintescape: <Sim> inside <Type> ...: walks out through it to ...', moved_m >= 1, footprintescape_escaped >= 1, errors 0",
+    "expect": "off arm: the Sim stays on the counter (moved_m < 0.3), footprintescape_would >= 1, routefail line names the counter (complemented key or not); on arm: line 'footprintescape: <Sim> inside <Type> ...: steps out to ...', 0.3 <= moved_m <= 1.6 right after the step, footprintescape_escaped >= 1, errors 0",
     "steps": [
       {
         "cmd": "patches",
@@ -185763,7 +185763,7 @@
             "read"
           ]
         },
-        "note": "off: moved_m < 0.3, would >= 1, escaped 0; on: moved_m >= 1, escaped >= 1 (or grace_walked >= 1), errors 0"
+        "note": "off: moved_m < 0.3, would >= 1, escaped 0; on: moved_m >= 0.3, escaped (step-outs) >= 1 (or grace_walked >= 1), errors 0"
       },
       {
         "cmd": "patches",

@@ -176,6 +176,7 @@ namespace Ts3Fixes
             if (ok)
             {
                 if (sRouteFails.Count > 0) sRouteFails.Remove(follower.ObjectId.Value);
+                if (ShortcutOn("footprintescape")) FeNoteDest(follower, route);  // FootprintEscape.cs: where the planned path ends
                 if (ShortcutOn("idlememo") || ShortcutOn("routesrc"))
                 {
                     Sim s = follower.Target as Sim;

@@ -29,10 +29,26 @@ namespace Ts3Fixes
             return !isSim && !portal && !crib && inWorld && !isTarget;
         }
 
-        // The plan with the object ignored is walked only when it exists and ends on no Sim and in no crib.
-        public static bool Walk(bool planned, bool endOnSim, bool endInCrib)
+        // The step out: a short route with only that object ignored, to the nearest spot just outside its footprints. Its end
+        // must be within kStepMaxM of the Sim, outside the object's footprints, on no Sim and in no crib. Then the step is
+        // walked and the route is planned again with nothing ignored (EA's own plan from the free spot).
+        public const float kStepMaxM = 1.5f;
+        public const int kStepPlans = 8;  // at most this many candidate spots are planned to, nearest first
+        public static readonly float[] kStepRadii = { 0.35f, 0.6f, 0.85f, 1.1f, 1.3f, 1.5f };
+        public const int kStepDirs = 8;
+
+        public static bool Step(bool planned, float endDist, bool endInside, bool endOnSim, bool endInCrib)
         {
-            return planned && !endOnSim && !endInCrib;
+            return planned && endDist <= kStepMaxM + 0.05f && !endInside && !endOnSim && !endInCrib;
+        }
+
+        // candidate i (0 .. kStepRadii.Length * kStepDirs - 1), nearest ring first: offset (dx, dz) from the Sim
+        public static void StepOffset(int i, out float dx, out float dz)
+        {
+            float r = kStepRadii[i / kStepDirs];
+            double a = (i % kStepDirs) * (2.0 * System.Math.PI / kStepDirs) + ((i / kStepDirs) % 2) * (System.Math.PI / kStepDirs);
+            dx = (float)(r * System.Math.Cos(a));
+            dz = (float)(r * System.Math.Sin(a));
         }
 
         // One try per Sim and object in kCoolMs of real time (no grace on every replan of the same stuck spot).
