@@ -22,11 +22,11 @@ namespace Ts3Fixes
     // per trip; with none reachable at all the Sim plays the route failure, puts the dishes down still dirty, and the next
     // clean-up (autonomy, the player, the next meal's dishes) plans them all again. sinkfree (SinkFree.cs, on by default)
     // adds one more CanRouteToSink per kitchen sink in its own pick.
-    // Fix: each of the three probes keeps its own failed answer per (sink or dishwasher, Sim, Sim's room and level) for
+    // Fix: each of the three probes keeps its own failed answer per (sink or dishwasher, Sim, Sim's level and start room group: RmGroup) for
     // kReachMemoMinutes (30) when the result was no destination, no path or a locked portal (ReachMemoCore.kMaskDish); a hit
     // returns false, EA's own answer for a spot it cannot route to, without planning. The answer is dropped when the lot's
     // portal-cache version changes (build / buy exit, a door placed or moved, a door lock or room restriction changed), when
-    // the sink or dishwasher moves or is gone (a new one is a new id), when the Sim is in another room or level (another key),
+    // the sink or dishwasher moves or is gone (a new one is a new id), when the Sim is in another room group or level (another key),
     // and after kReachMemoMinutes. Only failures are kept; a reachable spot is planned as before, and the trip itself
     // (Sink.WashDishes / UseDishwasher routes) is untouched.
     // The plan's result type: the probe registers its Sim in sRmdProbe; RouteBackoffHook.PlanHook (the funnel of every
@@ -73,7 +73,7 @@ namespace Ts3Fixes
                 Lot lot = target != null ? target.LotCurrent : null;
                 if (actor == null || lot == null || sRmdProbe.ContainsKey(actor)) return 0;  // a nested probe of the same Sim: plan as EA
                 stamp = RmStamp(lot, 0);
-                key = site + "/" + RmId(target) + "/" + RmId(actor) + "/" + actor.RoomId + "/" + actor.Level;
+                key = site + "/" + RmId(target) + "/" + RmId(actor) + "/" + RmGroup(actor) + "/" + actor.Level;
                 RoutePlanResultType t;
                 bool hit = RmLookup(key, target, stamp, stamp, Instantiator.kReachMemoMinutes, out t);
                 bool player = IsPlayerSim(actor);

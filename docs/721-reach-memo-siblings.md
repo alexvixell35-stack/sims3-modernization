@@ -145,11 +145,12 @@ keeps only its listed result types (planner aborts, Sim-blocked spots and the ge
   NPCs; `reachmemodishhh` household and selected Sims and works only with `reachmemodish` on
   (`ReachMemoCore.DecideGated`). Hooks installed only when `reachmemodish` is on at load: `Sink.CanRouteToSink`,
   `SinkCounter.CanRouteToSink`, `Dishwasher.CanRouteToDishwasher` (all three probes, so EA's pick and sinkfree's both use it).
-- Key (probe kind, sink or dishwasher, Sim, Sim's room and level). Kept: no destination, no path, locked portal
+- Key (probe kind, sink or dishwasher, Sim, Sim's level and start room group: `RmGroup`, §3; the first version held the
+  Sim's room, the miss the s2794 puddle soak showed: a clean-up starts wherever the meal was eaten). Kept: no destination, no path, locked portal
   (`kMaskDish`). Not kept: all points obstructed (a dish, toy or laundry dropped in live mode in front of the sink moves no
   portal-cache version, so that answer could outlive its blocker), Sim-blocked spots, aborts, the generic failure.
 - Dropped: lot portal-cache version change (build / buy exit, a door placed or moved, a door lock or room restriction
-  changed), the object moved or gone (a new one has a new id), another room or level of the Sim (another key), 30 sim-min.
+  changed), the object moved or gone (a new one has a new id), another room group or level of the Sim (another key), 30 sim-min.
 - A hit returns false (EA's own answer when the probe's plan fails) without planning; the trip itself
   (`Sink.WashDishes`, `UseDishwasher` routes) is untouched; nothing is moved or redirected. A player's order runs as EA's:
   the probe answer is the one EA's plan gave within the last 30 sim-min with nothing on the lot changed.
@@ -180,7 +181,7 @@ keeps only its listed result types (planner aborts, Sim-blocked spots and the ge
   each plan's goal is matched to the lot's puddle within 1 m, and each puddle whose plan failed with no destination, no path or a
   locked portal (`kMaskPuddle`) is kept per (lot, puddle point rounded to 0.5 m, Sim, level, start room group) for
   `kReachMemoMinutes`. The room group is the smallest room id of the rooms linked to the Sim's room by `World.GetConnectedRooms`
-  (`ReachMemoCore.RoomGroup`, cached per lot and portal-cache version); while any door of the lot is locked it is the room alone.
+  (`RmGroup`, shared with the fire and dish keys, §3); off a lot or while any door of the lot is locked it is the room alone.
   The autonomy test answers false (EA's own "nothing to splash in") when each puddle Run could plan is remembered for that Sim:
   the three valid puddles nearest the Sim, ties kept (`ReachMemoCore.PicksRemembered`). One not yet planned keeps EA's answer.
   Dropped as the shared memo's entries (portal-cache version, another level or room group = another key, age). Only the
