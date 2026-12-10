@@ -185723,11 +185723,19 @@
               "age": "YoungAdult",
               "gender": "Female",
               "traits": []
+            },
+            {
+              "key": "b",
+              "first": "Bo",
+              "last": "Garden",
+              "age": "YoungAdult",
+              "gender": "Male",
+              "traits": []
             }
           ]
         },
         "waitS": 5,
-        "note": "Edit Town: one-Sim household on a vacant empty lot"
+        "note": "Edit Town: two-Sim household on a vacant empty lot (make_household needs 2..8 humans; only the selected Sim is ordered, autonomy off for both)"
       },
       {
         "cmd": "switch_household",
@@ -185955,11 +185963,19 @@
               "age": "YoungAdult",
               "gender": "Female",
               "traits": []
+            },
+            {
+              "key": "b",
+              "first": "Bo",
+              "last": "Lamp",
+              "age": "YoungAdult",
+              "gender": "Male",
+              "traits": []
             }
           ]
         },
         "waitS": 5,
-        "note": "Edit Town: one-Sim household on a vacant empty lot"
+        "note": "Edit Town: two-Sim household on a vacant empty lot (make_household needs 2..8 humans; only the selected Sim is ordered, autonomy off for both)"
       },
       {
         "cmd": "switch_household",
@@ -186167,11 +186183,19 @@
               "age": "YoungAdult",
               "gender": "Female",
               "traits": []
+            },
+            {
+              "key": "b",
+              "first": "Bo",
+              "last": "Fridge",
+              "age": "YoungAdult",
+              "gender": "Male",
+              "traits": []
             }
           ]
         },
         "waitS": 5,
-        "note": "Edit Town: one-Sim household on a vacant empty lot"
+        "note": "Edit Town: two-Sim household on a vacant empty lot (make_household needs 2..8 humans; only the selected Sim is ordered, autonomy off for both)"
       },
       {
         "cmd": "switch_household",
@@ -186431,11 +186455,21 @@
               "traits": [
                 "Neat"
               ]
+            },
+            {
+              "key": "b",
+              "first": "Bo",
+              "last": "Chore",
+              "age": "YoungAdult",
+              "gender": "Male",
+              "traits": [
+                "Neat"
+              ]
             }
           ]
         },
         "waitS": 5,
-        "note": "Edit Town: one-Sim household on a vacant empty lot"
+        "note": "Edit Town: two-Sim household on a vacant empty lot (make_household needs 2..8 humans; only the selected Sim is ordered, autonomy off for both)"
       },
       {
         "cmd": "switch_household",
@@ -186735,11 +186769,21 @@
               "traits": [
                 "Neat"
               ]
+            },
+            {
+              "key": "b",
+              "first": "Bo",
+              "last": "Mop",
+              "age": "YoungAdult",
+              "gender": "Male",
+              "traits": [
+                "Neat"
+              ]
             }
           ]
         },
         "waitS": 5,
-        "note": "Edit Town: one-Sim household on a vacant empty lot"
+        "note": "Edit Town: two-Sim household on a vacant empty lot (make_household needs 2..8 humans; only the selected Sim is ordered, autonomy off for both)"
       },
       {
         "cmd": "switch_household",
