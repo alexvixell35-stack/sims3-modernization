@@ -601,7 +601,9 @@ namespace Ts3Fixes
             ApplyBlockedUse();         // docs/686 §10 (BlockedUse.cs): blockeduse ON, blockedusehh off by default (counts either way)
             ApplyMakeBedBoth();        // docs/686 §13 (MakeBedBoth.cs): makebedboth ON, makebedbothhh off by default (counts either way)
             ApplyBarCloseOrphan();     // docs/661 §3.1 (BarCloseOrphan.cs), off by default
+            ApplySprinklerBasement();  // docs/745 (SprinklerBasement.cs): sprinklerbasement, off by default (counts either way); swaps Sprinkler.PlacePuddleIfSprayable
             ApplyVenueIntensity();     // docs/661 §3.2 (VenueIntensity.cs), off by default
+            ApplyFrontDoorNull();      // docs/698 (FrontDoorNull.cs): frontdoornull / frontdoornullhh, off by default (counts either way); swaps Lot.GetFrontDoor
             ApplyCasPropagate();       // docs/658 §6.1-6.2 (CasPropagate.cs), off by default
             ApplyCasDefaultSkin();     // docs/658 §6.3 (CasDefaultSkin.cs), off by default (logs the pick)
             ApplyCasOccultLog();       // docs/658 §6.4 (CasOccultLog.cs), off by default
@@ -624,6 +626,8 @@ namespace Ts3Fixes
             ApplyUnseenSkip();         // docs/686 §37 (UnseenSkip.cs): rhskipunseen, bookskipunseen, gymtwin, lineswitchpc, slidehang and their household opt-ins; rhskipunseen, bookskipunseen, gymtwin ON by default since the 2026-11-27 import, the rest off (counts either way); swaps Bookshelf_ReadSomething.Run; the rest rides ObjShare's, ShareLanes' and LineSwitch's hooks
             ApplyReadWalk();           // docs/686 §22 (ReadWalk.cs): readwalk, ON by default (counts either way); LoopIdle step in LoopIdleHook.cs, swaps Sim.RouteToObjectRadialRange
             ApplyReachUse();           // docs/686 §12 (ReachUse.cs): reachuse / reachusehh, off by default (counts either way); the DoRoute hook is ApplyBlockedUse's
+            ApplyReachUse2();          // docs/626 (ReachUse2.cs): reachuse2 / reachuse2hh / reachuse2log, off by default (counts either way in ApplyBlockedUse's DoRoute hook); swaps Fridge.RouteToOpen and FutureFoodSynthesizer.RouteToOpen only with reachuse2 on at load
+            ApplyFireClip();           // docs/629 (FireClip.cs): fireclip / firecliphh, off by default (counts either way); after ApplyReachUse: its fire plan hook hands fireclip's plan over
             ApplyObjShare();           // docs/686 §14 (ObjShare.cs): rhshare / servingshare and their household switches, linewaitlog, off by default (counts either way); the line hook is ApplyShareLanes's
             ApplyShowerShare();        // docs/686 §15 (ShowerShare.cs): showertogether / showerpee and their household switches, off by default (counts either way); the line hook is ApplyShareLanes's
             ApplySmcSetActor();        // SmcSetActor.cs: StateMachineClient.SetActor for servingshare (docs/686 §14), a one-int test while nothing is armed
@@ -642,6 +646,7 @@ namespace Ts3Fixes
             ApplyFridgeSkip();         // docs/895 §6 (FridgeSkip.cs): fridgeskip / fridgeskiphh, off by default; installed only when fridgeskip is on at load; swaps Fridge.RouteToOpen
             ApplyRakeSkip();           // docs/895 §7 (RakeSkip.cs): rakeskip / rakeskiphh, off by default; installed only when rakeskip is on at load; swaps LeafPile.Rake.Run, LeafPile.AutonomousRake.Run
             ApplyTendSkip();           // docs/895 (TendSkip.cs): tendskip / tendskiphh, tendclip / tendcliphh, off by default; installed only when tendskip or tendclip is on at load; swaps Plant.DoPlantRouteAndCheckInUse
+            ApplyBasementSweep();      // docs/728 (BasementSweep.cs): randposbasement / sprinklersnowshelter (basementgreet(hh), docs/748, runs from AptLeave's Sim.RoomChanged hook), off by default (counts either way); swaps Lot.GetRandomPosition and Sprinkler.TurnOnUpgradedSprinkler
             ApplyWildLotSkip();        // docs/656 §8.3 (WildLotSkip.cs; FindGoodLot rides wildhorselot's BEp4WhHook), off by default
             ApplyVhomeFadeWalk();      // docs/783 (VhomeFadeWalk.cs): vhomefadewalk, off by default; swaps RoutingComponent.RouteToLot, ShellWithDoor.RouteInsideShell and GameObject.FadeOut(bool, bool) only when on at load
             ApplyServiceFadeWalk();    // docs/783 �3 (VhomeFadeWalk.cs): servicefadewalk, off by default; swaps ServiceSituation.CleanUp (over serviceshowalarm's swap) only when on at load
@@ -1760,6 +1765,7 @@ namespace Ts3Fixes
         //   watchdogbusydefer: [1947] refused A1 STARTs seen, [1948] checks deferred, [1949] deferral cap reached (planned sync as before).
         // [1950-1951] safespotnospot (Fixes.cs SafeSpotBody, the s152-s189 runs): fresh searches skipped by the no-spot memo / failed fresh searches remembered.
         // [4462-4469] makebedboth (MakeBedBoth.cs, docs/686 §13): Make Bed runs on a bed with exactly one unmade free half / second half made from the first
+        // [8110-8116] frontdoornull (FrontDoorNull.cs, docs/698; 8117-8129 spare): nulls cached / answered by EA's flag on a cached lot / would cache (off) / gate lots left to EA / household lots without frontdoornullhh / errors / lines
         // [4220-4239] docs/661 (lot gameplay): [4220-4229] visitwalkfinish VwfPass reasons (UnseenVisitTrip.cs / LotGameplayCore.cs, §4): walkers past the mark / not routing / resort or dive lot / pets / group / other lot refusal / not unseen / near viewers / asked, still walking / dropped; [4230-4232] barcloseorphan (BarCloseOrphan.cs, §3.1): NPC pushes skipped in open hours / exempt let through / errors; [4236-4239] venueintensity (VenueIntensity.cs, §3.2): venue types logged / NPC calls swapped / exempt calls that would swap / errors (4233-4235 left for another branch)
         // [4200-4219] docs/658 (CAS audit fixes): [4200-4203] caspropagateoutfits (CasPropagate.cs, §6.1): outfits EA dropped for age / gender / current index realigned / CareerOutfitIndex realigned / errors; [4204-4206] caspropagateextra (§6.2): outfits rebuilt / left (age / gender) / errors; [4207-4209] casdefaultskin (CasDefaultSkin.cs, §6.3): LoadDB runs / default changed / errors; [4210-4212] casoccultlog (CasOccultLog.cs, §6.4): occult change exceptions / werewolf age rebuilds that threw / errors; [4213-4214] castintreset (CasTintReset.cs, §6.6): stale HighlightIndex cleared / errors; [4215-4217] elevatorlightrig (ElevatorLightRig.cs, §7.1): rigs cleared / seen with the switch off / errors; [4218-4219] optionsnoopapply (OptionsNoopApply.cs, §7.3): no-op graphics sets found (skipped with the switch on) / errors.
         // side / closed half made from the other side (first make) / kept: the half can be reached / kept: no side to make it from / errors / would (off,
@@ -1889,7 +1895,7 @@ namespace Ts3Fixes
         // [5120-5123] castfill (CastFill.cs, docs/875; reserved 2026-11-29 after lanewaitspot 5110-5119): fills run by the hook / tiles added / yields / debug-only name builds skipped
         // [5110-5116] lanewaitspot (LaneWaitSpot.cs, docs/686 �49; 5117-5119 spare): lane waits whose waiting-spot walk had a failed plan / waited where they
         // stood (on) / would (off) / exempt (household without lanewaitspothh) / of the waits in place: got the lane / gave up / errors.
-        const int kCounterSlots = 8912;  // 8630-8679 blockedtargets, choreclip (post/blockedtargets-1209); 8740-8760 standwaitdead, houseboatwait, reachmemopuddle; 8220-8249 reach memo (post/memosiblings-1209); 8840-8849 strandrefail (post/townierefail-1210); 8790-8799 safespotdefer (post/routebusy-1210); 8710-8719, 8500-8509 vhomefadewalk (post/npcspawnprobe-1209); 8890-8909 footprintescape floor pieces / level refresh (2026-12-10); 8870-8877 levelpin (post/platformstrand-1210); 8850-8869 footprintescape (docs/660 �7); 8830-8839 ghostfootprint (docs/660); 8910-8911 hudselectkeep siblings (2026-12-10, post/hudreset-1210); 8820-8826 hudselectkeep, stalelevellog (2026-12-10, post/hudreset-1210); 8810-8814 houseboathelm, 8740-8759 on other 12-10 branches; covers the maintainer block 6000-6999 (docs/registry.md, 2026-12-05), was 5320; 5220-5227 rhimportcache (#819, docs/692); 5310-5319 dnpsubjzero (#832, docs/695); 5124-5127, 5140-5141 owresethidden (#806, below 5260), 5128-5139 rhexitshare (#805); 5260: followveh 5250-5259 (post/followveh-1202); 4960 from #752 (nextplan 4940-4959); 5110: doorseat 4980-4999, sinkfree 5000-5019 and 5080-5089, seatclash 5020-5039, fridgeshare 5040-5059, mopclaim 5060-5079, familybath 5090-5099, cleandefer 5100-5109 (other branches)
+        const int kCounterSlots = 8912;  // proven-1209 slots up to 8209; 8630-8679 blockedtargets, choreclip (post/blockedtargets-1209); 8740-8760 standwaitdead, houseboatwait, reachmemopuddle; 8220-8249 reach memo (post/memosiblings-1209); 8840-8849 strandrefail (post/townierefail-1210); 8790-8799 safespotdefer (post/routebusy-1210); 8710-8719, 8500-8509 vhomefadewalk (post/npcspawnprobe-1209); 8890-8909 footprintescape floor pieces / level refresh (2026-12-10); 8870-8877 levelpin (post/platformstrand-1210); 8850-8869 footprintescape (docs/660 �7); 8830-8839 ghostfootprint (docs/660); 8910-8911 hudselectkeep siblings (2026-12-10, post/hudreset-1210); 8820-8826 hudselectkeep, stalelevellog (2026-12-10, post/hudreset-1210); 8810-8814 houseboathelm, 8740-8759 on other 12-10 branches; covers the maintainer block 6000-6999 (docs/registry.md, 2026-12-05), was 5320; 5220-5227 rhimportcache (#819, docs/692); 5310-5319 dnpsubjzero (#832, docs/695); 5124-5127, 5140-5141 owresethidden (#806, below 5260), 5128-5139 rhexitshare (#805); 5260: followveh 5250-5259 (post/followveh-1202); 4960 from #752 (nextplan 4940-4959); 5110: doorseat 4980-4999, sinkfree 5000-5019 and 5080-5089, seatclash 5020-5039, fridgeshare 5040-5059, mopclaim 5060-5079, familybath 5090-5099, cleandefer 5100-5109 (other branches)
         // [8500-8509] vhomefadewalk (VhomeFadeWalk.cs, docs/783; slots given 2026-12-09, branch post/npcspawnprobe-1209): walked off (on) / would (off) /
         //   unseen, EA's fade / no road spot or walk failed / errors / vhomenodest plans / lines / probe lines naming the placed NPC / resident spot outcome lines / spare.
         // [8710-8719] vhomefadewalk outer fade + servicefadewalk (VhomeFadeWalk.cs, docs/783 �3; slots picked 2026-12-09 above every origin post/* branch):
@@ -1910,6 +1916,26 @@ namespace Ts3Fixes
         //   tile / would / exempt / failed tiles remembered / errors. 8652-8659 spare.
         // [8660-8672] choreclip(hh) (ChoreClip.cs, docs/895 §9; 8673-8679 spare): cases / grace walks / clip walks / kept /
         //   would (off) / exempt / clip walk stopped / errors / cooling / clip walks per kind (floor, small, rake, fire pit).
+        // [7960-7979] fireclip / firecliphh (FireClip.cs, docs/629; by hand above the fork's stair blocks 7720-7899): cases / would (off) / exempt /
+        // near walks / normal place / clip walks in the tile's room / clip walks any room / clip walks seen / snaps / snaps faded / gave up /
+        // put out after the fallback / errors / walks stopped short / put out from the doorway side / advances into the room /
+        // rooms cleared / ReactToFire plans repaired / would (off) / kept.
+        // [8020-8039] reachmore (ReachAssist.cs, docs/624; reserved 2026-12-06): cheer cases / scare cases / ring cases with a Sim
+        // as blocker (the game's answer); 8023-8039 spare.
+        // [8000-8019] reachuse2 (ReachUse2.cs, docs/626; slots taken past every branch's kCounterSlots, 2026-12-06): cases (failed
+        // plans of a kitchen, food or carry task) / would (off) / exempt (household without reachuse2hh) / walked after the grace / clip walks /
+        // near spots / snaps faded / snaps unseen / kept: nothing / kept: wall, lock, level or lot / cooling / walk stopped / plans handed over
+        // from RouteToOpen or FrsRouteSlot / of them kept (early answer back) / errors / slot cases / point cases / food / kitchen / carry.
+        // [8040-8059] reachdoor / reachprop (ReachDoor.cs, docs/624 �5; reserved 2026-12-06): doors counted as openings / would /
+        // exempt / near plans to doorway or ring places / of them doorway / would / per site reachuse, viewlenient, socialreach,
+        // fireclip / fire from a doorway / fireclip through ReachAssist / come-and-see cases / errors; 8054-8059 spare.
+        // [8060-8065] sprinklerbasement (SprinklerBasement.cs, docs/745; 8066-8069 spare): basement tiles walked (on) / would (off) /
+        //   sprinklables sprinkled below ground / of which soil / puddles set or cleared below ground / errors.
+        // [8090-8097] basement sweep (BasementSweep.cs, docs/728; 8098-8099 spare): randposbasement calls given basement levels (on) /
+        //   would (off) / basement points returned / basement "outside" points refused; sprinklersnowshelter sheltered sprinklers turned
+        //   on under snow (on) / would (off) / outdoor ones left off (EA's skip) / errors.
+        // [8200-8204] basementgreet(hh) (BasementSweep.cs, docs/748; 8205-8209 spare): basement visitors greeted (on) / would (off) /
+        //   swimmers left to EA / errors / household Sims greeted (of 8200).
         // [5090-5099] familybath (FamilyBath.cs, docs/686 §44; reserved 2026-11-27): household members let in / would / joined Sim accepted /
         // modest / not family / door locked by the player / let in on screen / errors / lines / planner asks answered open.
         // [4590-4595] readwalk (ReadWalk.cs, docs/686 §22): walks to the sit slot instead of the 3-5 m walk / while the child gets in / would, off /
@@ -2444,6 +2470,10 @@ namespace Ts3Fixes
                 case "horseshoesolo": return Instantiator.kHorseshoeSolo;
                 case "fglinbound": return Instantiator.kFglInBound;  // FglInBound.cs (docs/682 §9): FindGoodLocationNearby's indoors stage announced to ts3native [FglInside] (no placement tests on tiles without a room; EA's answer), off
                 case "minirelset": return Instantiator.kMiniRelSet;  // on (AlgoSweep665.cs, docs/665 �3.1), exact speedup
+                case "randposbasement": return Instantiator.kRandPosBasement;  // BasementSweep.cs (docs/728): Lot.GetRandomPosition's default floor list also holds the lot's basement levels (EA's 0..4 skips them), off
+                case "basementgreet": return Instantiator.kBasementGreet;  // BasementSweep.cs (docs/748): EA's walk-in greeting (Sim.RoomChanged) also on a basement level, NPC visitors, off
+                case "basementgreethh": return Instantiator.kBasementGreetHh;  // BasementSweep.cs (docs/748): the same for household Sims, off
+                case "sprinklersnowshelter": return Instantiator.kSprinklerSnowShelter;  // BasementSweep.cs (docs/728): the auto-water alarm runs a sheltered (greenhouse, basement, indoor) sprinkler under snow too, off
                 case "nearestlotlazy": return Instantiator.kNearestLotLazy;  // NearestLot.cs (docs/677): GetNearestLot tests the nearest lots first, on
                 case "stucktaskflag": return Instantiator.kStuckTaskFlag;  // docs/662 �2: the stuck check's flag per task (FewerPlans.cs), on
                 case "watchdogbusydefer": return Instantiator.kWatchdogBusyDefer;  // docs/662 �3: a refused A1 watchdog START answers no verdict now (StutterSweep.cs), off
@@ -2522,7 +2552,10 @@ namespace Ts3Fixes
                 case "blockeduse": return Instantiator.kBlockedUse;  // BlockedUse.cs (docs/686 §10): an NPC whose route to an object's slot fails on furniture or a wall walks the last stretch through objects or is put on the slot, and back afterwards, off
                 case "blockedusehh": return Instantiator.kBlockedUseHousehold;  // BlockedUse.cs: the same for household and selected Sims (stands alone), off
                 case "makebedboth": return Instantiator.kMakeBedBoth;  // MakeBedBoth.cs (docs/686 §13): an NPC makes a bed half it cannot reach from the other side, off
+                case "sprinklerbasement": return Instantiator.kSprinklerBasement;  // SprinklerBasement.cs (docs/745): a sprinkler on a basement level waters, puts out and wets its own room like on any other level, off
                 case "barcloseorphan": return Instantiator.kBarCloseOrphan;  // ON (BarCloseOrphan.cs, docs/661 §3.1)
+                case "frontdoornull": return Instantiator.kFrontDoorNull;  // off (FrontDoorNull.cs, docs/698)
+                case "frontdoornullhh": return Instantiator.kFrontDoorNullHh;  // off (FrontDoorNull.cs, docs/698)
                 case "venueintensity": return Instantiator.kVenueIntensity;  // ON (VenueIntensity.cs, docs/661 §3.2)
                 case "caspropagateoutfits": return Instantiator.kCasPropagateOutfits;  // ON (CasPropagate.cs, docs/658 §6.1)
                 case "caspropagateextra": return Instantiator.kCasPropagateExtra;  // ON (CasPropagate.cs, docs/658 §6.2)
@@ -2536,6 +2569,17 @@ namespace Ts3Fixes
                 case "reachuse": return Instantiator.kReachUse;  // ReachUse.cs (docs/686 §12): an NPC's chore (fire, mop, pick up, plant) whose spot is closed is done from within reach; chores at a slot get blockeduse's rules, off
                 case "reachusehh": return Instantiator.kReachUseHousehold;  // ReachUse.cs: the same for household and selected Sims (stands alone), off
                 case "reachuselog": return Instantiator.kReachUseLog;  // ReachUse.cs (docs/686 §12): one line per act, off
+                case "reachuse2": return Instantiator.kReachUse2;  // ReachUse2.cs (docs/626): an NPC's kitchen, food or carry task whose spot objects close is done through them (grace, clip walk, near spot, faded snap of 2 m at most), off
+                case "reachuse2hh": return Instantiator.kReachUse2Household;  // ReachUse2.cs: the same for household and selected Sims (needs reachuse2), off
+                case "reachmore": return Instantiator.kReachMore;  // ReachAssist.cs (docs/624): an NPC's walk to a ring round a Sim (birthday cheer, scare) that objects close goes through ReachAssist (grace, clip walk, near spot; no snap), off
+                case "reachmorehh": return Instantiator.kReachMoreHousehold;
+                case "reachdoor": return Instantiator.kReachDoor;  // ReachDoor.cs (docs/624 �5): door openings in the older reach fixes' wall tests and near plans, NPCs, off
+                case "reachdoorhh": return Instantiator.kReachDoorHousehold;  // the same for household and selected Sims (needs reachdoor), off
+                case "reachprop": return Instantiator.kReachProp;  // ReachDoor.cs / ReachAssistCore.cs (docs/624 �5): come-and-see through ReachAssist, NPCs, off
+                case "reachprophh": return Instantiator.kReachPropHousehold;  // the same for household and selected Sims (needs reachprop), off  // ReachAssist.cs: the same for household and selected Sims (needs reachmore), off
+                case "reachuse2log": return Instantiator.kReachUse2Log;  // ReachUse2.cs (docs/626): one line per act, off
+                case "fireclip": return Instantiator.kFireClip;      // FireClip.cs (docs/629): put-out with no plan to any tile walks / clips / snaps after the grace, NPCs, off
+                case "firecliphh": return Instantiator.kFireClipHh;  // same for household and selected Sims, off
                 case "viewlenient": return Instantiator.kViewLenient;  // ViewLenient.cs (docs/686 §16): an NPC whose route to contemplate, view or watch fails looks from where it stands or the nearest place with a view, no balloon, off
                 case "viewlenienthh": return Instantiator.kViewLenientHousehold;  // ViewLenient.cs: the same for household and selected Sims (stands alone), off
                 case "viewlenientlog": return Instantiator.kViewLenientLog;  // ViewLenient.cs (docs/686 §16): one line per act, off

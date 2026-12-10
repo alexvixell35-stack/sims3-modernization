@@ -34,6 +34,7 @@ export const EXEMPT: Record<string, string> = {
   rhimportcacheverify: DIAG,
   castime: DIAG + ' (play tracker CAS enter / ready / exit timing lines, docs/188)',
   lanewaitspot: 'docs/686 §49: stair_trial A/B s716 (docs/871 cases, agent step on post/stairstack-1128, not on main yet); a forced repro needs that step',
+  basementgreethh: 'household gate of basementgreet (docs/748): same BgAfter path, only the switch name differs (IsPlayerSim); repro basement-greet drives basementgreet with an NPC, rule BasementSweepCore.DecideGreet in tools/selftest/basementsweep',
   lanewaitspothh: 'household gate of lanewaitspot (docs/686 §49), same stair_trial A/B; rule LaneWaitSpotCore.Decide in tools/selftest/lanewaitspot',
   spotwaitattr: DIAG + ' (log and counters only, docs/641: slow lot-edge check waits split frame-bound / job-bound; read in natural play with ufplansplit)',
   gohomespot2: 'docs/802 (Dalexlol PR 481): second SafeSpot search for the GoHome shortcut, judged by his Sunset Valley and Bridgeport GoHome runs gm4 vs gm6; no forced repro',

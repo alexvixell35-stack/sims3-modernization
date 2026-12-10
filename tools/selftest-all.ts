@@ -96,6 +96,7 @@ const LOCAL_ONLY: Record<string, { why: string; needs?: string }> = {
   'tools/selftest/burglarapt/run.ts': CSC,
   'tools/selftest/firenre/run.ts': CSC,
   'tools/selftest/firecount/run.ts': CSC,
+  'tools/selftest/fireclip/run.ts': CSC,
   'tools/selftest/blanktns/run.ts': CSC,
   'tools/selftest/easpread/run.ts': CSC,
   'tools/selftest/errortrapspread/run.ts': CSC,
@@ -110,6 +111,7 @@ const LOCAL_ONLY: Record<string, { why: string; needs?: string }> = {
   'tools/selftest/castintreset/run.ts': CSC,
   'tools/selftest/elevatorlightrig/run.ts': CSC,
   'tools/selftest/lotgameplay/run.ts': CSC,
+  'tools/selftest/frontdoornull/run.ts': CSC,
   'tools/selftest/optionsnoopapply/run.ts': CSC,
   'tools/selftest/algosweep/run.ts': CSC,
   'tools/selftest/nearestlot/run.ts': CSC,
@@ -198,11 +200,13 @@ const LOCAL_ONLY: Record<string, { why: string; needs?: string }> = {
   'tools/selftest/reactoverlay/run.ts': CSC,
   'tools/selftest/sharelanes/run.ts': CSC,
   'tools/selftest/stairflow/run.ts': CSC,
+  'tools/selftest/sprinklerbasement/run.ts': CSC,
   'tools/selftest/blockeduse/run.ts': CSC,
   'tools/selftest/makebedboth/run.ts': CSC,
   'tools/selftest/clipwait/run.ts': CSC,
   'tools/selftest/petrelax/run.ts': CSC,
   'tools/selftest/reachuse/run.ts': CSC,
+  'tools/selftest/reachassist/run.ts': CSC,
   'tools/selftest/objshare/run.ts': CSC,
   'tools/selftest/fridgeshare/run.ts': CSC,
   'tools/selftest/woohoosnap/run.ts': CSC,
@@ -240,6 +244,7 @@ const LOCAL_ONLY: Record<string, { why: string; needs?: string }> = {
   'tools/selftest/nextplan/run.ts': CSC,
   'tools/selftest/hhshared/run.ts': CSC,
   'tools/selftest/levelpin/run.ts': CSC,
+  'tools/selftest/basementsweep/run.ts': CSC,
 };
 
 // No self-check, on purpose (the gap stays visible here). A new script needs a self-check or an entry with its reason.

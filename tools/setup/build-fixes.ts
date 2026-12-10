@@ -824,6 +824,8 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
     <kObjFailMemoHours value="1" />
     <kFireNre value="True" />
     <kFireCount value="True" />
+    <kFireClip value="False" />
+    <kFireClipHh value="False" />
     <kBirthdayAgers value="True" />
     <kSneakOutListener value="True" />
     <kPromCarpool value="True" />
@@ -976,6 +978,10 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
     <kFglnNearSpotMargin value="4" />
     <kFollowerLastTry value="True" />
     <kMiniRelSet value="True" />
+    <kRandPosBasement value="False" />
+    <kSprinklerSnowShelter value="False" />
+    <kBasementGreet value="False" />
+    <kBasementGreetHh value="False" />
     <kNearestLotLazy value="True" />
     <kNearestLotLazyShadow value="False" />
     <kStuckTaskFlag value="True" />
@@ -1030,7 +1036,10 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
     <kMakeBedBothHousehold value="False" />
     <kMakeBedBothLog value="False" />
     <kBarCloseOrphan value="True" />
+    <kSprinklerBasement value="False" />
     <kVenueIntensity value="True" />
+    <kFrontDoorNull value="False" />
+    <kFrontDoorNullHh value="False" />
     <kCasPropagateOutfits value="True" />
     <kCasPropagateExtra value="True" />
     <kCasDefaultSkin value="True" />
@@ -1055,6 +1064,15 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
     <kReachUse value="True" />
     <kReachUseHousehold value="False" />
     <kReachUseLog value="False" />
+    <kReachUse2 value="False" />
+    <kReachUse2Household value="False" />
+    <kReachUse2Log value="False" />
+    <kReachMore value="False" />
+    <kReachMoreHousehold value="False" />
+    <kReachDoor value="False" />
+    <kReachDoorHousehold value="False" />
+    <kReachProp value="False" />
+    <kReachPropHousehold value="False" />
     <kLineWaitLog value="False" />
     <kRhShare value="True" />
     <kRhShareHousehold value="False" />
@@ -1210,7 +1228,9 @@ if (onArg > 0) {
     { type: TYPE_XML, group: 0, instance: fnv64(`${ASSEMBLY}.Instantiator`), data: Buffer.from(xml, 'utf8') },
   ]);
   // a value may hold ':' (an NTFS stream name on Windows) or spaces: only the tuning names go in the file name
-  const vOut = join(outDir, `ts3fixes-on-${names.map(n => n.split('=')[0]).join('-')}.package`);
+  // many tunings (an all-on bundle): the joined names pass the 255-byte file name limit; then their count and a short hash
+  const joined = names.map(n => n.split('=')[0]).join('-');
+  const vOut = join(outDir, `ts3fixes-on-${joined.length > 150 ? `${names.length}-${fnv64(joined).toString(16)}` : joined}.package`);
   writeFileSync(vOut, variant);
   console.log(`built ${vOut} (${variant.length} bytes, ${names.join(', ')})`);
 }

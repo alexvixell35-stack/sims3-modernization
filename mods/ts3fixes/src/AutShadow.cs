@@ -451,7 +451,7 @@ namespace Ts3Fixes
             if (sModuleImpl == null) sModuleImpl = typeof(Module).GetField("_impl", BindingFlags.Instance | BindingFlags.NonPublic);
             if (sModuleImpl == null) return null;
             object v = sModuleImpl.GetValue(a.ManifestModule);
-            if (!(v is IntPtr) || (IntPtr)v == IntPtr.Zero) return null;
+            if (!(v is IntPtr) || (IntPtr)v == IntPtr.Zero || !AsIcReady(kAsIcAll)) return null;
             byte[] sha = new byte[32];
             return AutShadowNative.ImageSha((IntPtr)v, sha) > 0 ? AutShadowCore.Hex(sha) : null;
         }
@@ -504,7 +504,7 @@ namespace Ts3Fixes
 
         static bool LedgerOpen()
         {
-            if (sLedger < 0 || !ShortcutOn("autledger")) return false;
+            if (sLedger < 0 || !ShortcutOn("autledger") || !AsIcReady(kAsIcAll)) return false;
             try
             {
                 if (sLedger == 0)
@@ -518,11 +518,10 @@ namespace Ts3Fixes
             catch (Exception) { sLedger = -1; AppliedLog().Add("AutLedger: no ts3native internal calls this load (off)"); return false; }
         }
 
-        static void LedgerClose()
-        {
-            try { AutShadowNative.Config(6); } catch (Exception) { }
-        }
+        // ic-gate: called only when LedgerOpen() returned true (docs/700, tools/static/ic-guard-scan)
+        static void LedgerClose() { AutShadowNative.Config(6); }
 
+        // ic-gate: the LoopTask LedgerOpen starts after AsIcReady (docs/700, tools/static/ic-guard-scan)
         static void SleepProbe()
         {
             for (int i = 0; i <= 64; i++) { AutShadowNative.Config(9); if (i < 64) Simulator.Sleep(0); }
@@ -581,9 +580,8 @@ namespace Ts3Fixes
         {
             if (sProbe != 0) return sProbe > 0;
             sProbe = -1;
-            int v;
-            try { v = AutShadowNative.Version(); }
-            catch (Exception) { AppliedLog().Add("AutShadow: no ts3native internal calls this load (off)"); return false; }
+            if (!AsIcReady(kAsIcAll)) { AppliedLog().Add("AutShadow: no ts3native internal calls this load (off)"); return false; }
+            int v = AutShadowNative.Version();
             if (v != 11) { AppliedLog().Add("AutShadow: ts3native contract version " + v + ", want 11 (off)"); return false; }
             try
             {
@@ -593,7 +591,7 @@ namespace Ts3Fixes
                 ColdWarm();
                 // docs/362: the read-back, and the first call on the sim thread (a call first made on the worker is a cold transform there)
                 bool onSim = OnSimThread();
-                DiagLine("simthread: IsSimThread " + (onSim ? 1 : 0) + " on the sim thread, call " + (sNoSimThreadIc ? "missing" : "there") + " (docs/362)");
+                DiagLine("simthread: IsSimThread " + (onSim ? 1 : 0) + " on the sim thread, call " + (AsIcReady(kAsIcSimThread) ? "there" : "missing") + " (docs/362)");
                 sSample = Math.Max(1, AutShadowNative.Config(1));
                 sFreshEvery = AutShadowNative.Config(11);
                 sKeepPartial = AutShadowNative.Config(12) != 0;
@@ -1523,12 +1521,30 @@ namespace Ts3Fixes
         static bool OnWorker() { return sInWork && AutShadowNative.IsWorker(); }
         // docs/362: the game's mscorlib has no Thread class, so ts3native names the thread. False = not the sim thread, not known yet, or a
         // ts3native without the call: the caller then takes the game's own path.
-        static bool sNoSimThreadIc;
-        public static bool OnSimThread()
+        public static bool OnSimThread() { return AsIcReady(kAsIcSimThread) && AutShadowNative.IsSimThread(); }
+
+        // docs/700: ts3native's AutShadowNative ICs are registered (viewer code 38: more than n - 1 of them, in its kIcs order).
+        // An unregistered IC is no MissingMethodException in this game: mint calls address 0 and the game crashes (docs/540 §2),
+        // so the first IC call of every path asks here; a catch around the call protects nothing. ts3native registers the whole
+        // set at once (first Simulate tick, [MonoThread]'s slot stub) for the life of the process: the first yes reads the count
+        // and keeps it, so later asks (the worker's too) are answered here. Before that every ask goes to ts3native (sim thread).
+        // Counters: [8180] asks answered no (not registered yet, or a ts3native without code 38), [8181] yes (once per
+        // process), [8182] the registered count, [8183] EnvListExact prints refused (no [UnseenTable] ICs).
+        const int kAsIcAll = 1, kAsIcSimThread = 37;  // 37 = IsSimThread is in (ts3native 0.36.306+)
+        const int kCIcNo = 8180, kCIcYes = 8181, kCIcCount = 8182, kCIcExPrintNo = 8183;
+        static int sAsIcN = -1;  // -1 = none registered yet, else the count
+        internal static bool AsIcReady(int n)
         {
-            if (sNoSimThreadIc) return false;
-            try { return AutShadowNative.IsSimThread(); }
-            catch (Exception) { sNoSimThreadIc = true; return false; }
+            if (sAsIcN < 0)
+            {
+                int[] k = PatchCounters();
+                if (!ViewerSend(38, 0)) { k[kCIcNo]++; return false; }
+                int c = 1;
+                while (c < 256 && ViewerSend(38, (uint)c)) c++;
+                sAsIcN = c;
+                k[kCIcYes]++; k[kCIcCount] = c;
+            }
+            return sAsIcN >= n;
         }
 
         // H11 (docs/127 §4): Autonomy.CalculateScoreForObjectInteraction, with Seasons on, rain or hail, an autonomy search
@@ -1803,6 +1819,7 @@ namespace Ts3Fixes
             // I-122-37: mint transforms a method on its first call; warm Cached on the sim thread (lot 0 -> early return, no abort).
             internal static void Warm() { Cached(null, 0, 0, true); }
 
+            // ic-gate: worker side of AllowedHook, or Warm() from ColdWarm in Ready() after the gate (docs/700, tools/static/ic-guard-scan)
             static bool Cached(Sim s, ulong lotId, int roomId, bool warm)
             {
                 Lot lot = LotManager.GetLot(lotId);
@@ -2102,6 +2119,7 @@ namespace Ts3Fixes
         }
 
         // Worker, switch on: 0 answer (count `answered` if >= 0), else abort (household uncounted, else `abortSlot`).
+        // ic-gate: worker only, every caller hook returns first unless OnWorker() (docs/700, tools/static/ic-guard-scan)
         static bool T2HAbort(bool household, int abortSlot)
         {
             if (!household && abortSlot >= 0 && sCurRes != null) sCurRes.T2H[abortSlot]++;
@@ -2261,6 +2279,7 @@ namespace Ts3Fixes
         }
 
         // Worker, switch on: abort (household uncounted, else count abortSlot).
+        // ic-gate: worker only, every caller hook returns first unless OnWorker() (docs/700, tools/static/ic-guard-scan)
         static void T2P2Abort(bool household, int abortSlot)
         {
             if (!household && sCurRes != null) sCurRes.T2P2[abortSlot]++;
@@ -2355,6 +2374,7 @@ namespace Ts3Fixes
         // Sim+CallPet+Definition.Test(Sim, Sim, bool, ref GreyedOutTooltipCallback): the worker's list is its own (abort answer false)
         public class AutCallPetHook
         {
+            // ic-gate: T2CallPetSite answers 1 only on the worker (OnWorker() true: Ready() said yes) (docs/700, tools/static/ic-guard-scan)
             public bool TestHook(Sim a, Sim target, bool isAutonomous, ref GreyedOutTooltipCallback greyedOutTooltipCallback)
             {
                 int s = AutShadowCore.T2CallPetSite(OnWorker(), sReq.T2CallPet, sReq.T2Hh, (object)a == (object)target);

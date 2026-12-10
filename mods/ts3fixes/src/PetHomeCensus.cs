@@ -45,7 +45,7 @@ namespace Ts3Fixes
                         plan = ", plan into lot " + a.mType + ", plan to lot " + b.mType;
                         if (a.mType != RoutePlanResultType.Succeeded && b.mType != RoutePlanResultType.Succeeded) failHome++;
                     }
-                    if (horse && s.Level > 0) horseUpper++;
+                    if (horse && s.Level != 0) horseUpper++;  // off the ground floor: up or in a basement (docs/728)
                     Lot cur = s.LotCurrent;
                     rows.Add(s.FullName + " " + s.SimDescription.Species + " " + s.SimDescription.Age + (IsNpcSim(s) ? " npc" : " household")
                         + ", home " + hs + ", at " + (cur == null ? "none" : cur.IsWorldLot ? "street" : cur.Name) + " level " + s.Level + " room " + s.RoomId
@@ -53,7 +53,7 @@ namespace Ts3Fixes
                 }
                 catch (Exception e) { rows.Add("error " + e.GetType().Name); }
             }
-            return "pethomecensus: " + pets + " pets, " + horses + " horses, " + horseUpper + " horses above ground level, " + failHome
+            return "pethomecensus: " + pets + " pets, " + horses + " horses, " + horseUpper + " horses off the ground floor, " + failHome
                 + " pets whose GoHome plans both fail; " + string.Join(" | ", rows.ToArray());
         }
     }

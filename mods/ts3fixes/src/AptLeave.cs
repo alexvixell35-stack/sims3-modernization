@@ -232,6 +232,7 @@ namespace Ts3Fixes
                 try
                 {
                     RoomOrig(roomId, previousRoomId, previousLot);
+                    if (sim.Level < 0) BgAfter(sim);  // basementgreet(hh), BasementSweep.cs: EA's greeting skips basement levels
                     if (sAlPending.Count > 0 && sim.SimDescription != null) { try { AlPendingRoom(sim, previousLot); } catch (Exception) { PatchCounters()[2394]++; } }
                     if (sAlTrack != null) AlTrackRoom(sim, previousRoomId, roomId, previousLot);
                 }
