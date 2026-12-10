@@ -66,50 +66,6 @@ namespace Ts3Fixes
             TunedLog("kCarpoolBusyDefer", ok, "carpoolbusydefer hook (DoCarpoolPickupAndDropoff.CheckIfSimShouldSkipCarpool)");
         }
 
-        static FieldInfo sCanData;  // DoCarpoolPickupAndDropoff.mData
-
-        static void ApplyCarpoolActorNull()
-        {
-            if (!Instantiator.kCarpoolActorNull) return;
-            Type t = typeof(CarpoolManager.CarpoolData).GetNestedType("DoCarpoolPickupAndDropoff", BindingFlags.Public | BindingFlags.NonPublic);
-            sCanData = t != null ? t.GetField("mData", BindingFlags.Instance | BindingFlags.NonPublic) : null;
-            bool ok = sCanData != null && Patch(t, "Run", Type.EmptyTypes, typeof(CanRunHook), "RunHook", "RunOrig");
-            if (sCanData == null) AppliedLog().Add("carpoolactornull: not found: CarpoolData.DoCarpoolPickupAndDropoff.mData");
-            TunedLog("kCarpoolActorNull", ok, "carpoolactornull hook (DoCarpoolPickupAndDropoff.Run)");
-        }
-
-        public class CanRunHook
-        {
-            public bool RunHook()
-            {
-                if (!ShortcutOn("carpoolactornull")) return RunOrig();
-                try { return RunOrig(); }
-                catch (NullReferenceException)
-                {
-                    if (Sim.ActiveActor != null) throw;
-                    return CarpoolNoActorExit(this);
-                }
-            }
-            public bool RunOrig() { return false; }  // receives DoCarpoolPickupAndDropoff.Run
-        }
-
-        // EA's "no riders" exit of the Run: the car drives off from the start lot and is released.
-        static bool CarpoolNoActorExit(object run)
-        {
-            int[] c = PatchCounters();
-            c[kRbi + 60]++;
-            try
-            {
-                Sims3.Gameplay.Interactions.InteractionInstance ia = run as Sims3.Gameplay.Interactions.InteractionInstance;
-                CarNpcWithNpcDriver car = ia != null ? ia.Target as CarNpcWithNpcDriver : null;
-                CarpoolManager.CarpoolData data = sCanData.GetValue(run) as CarpoolManager.CarpoolData;
-                if (car != null && data != null) car.DriveOffscreenAndRelease(LotManager.GetLot(data.StartLotId));
-            }
-            catch (ResetException) { throw; }
-            catch (Exception) { c[kRbi + 61]++; }
-            return false;
-        }
-
         public class RbiIdleHook : Sim
         {
             public void IdleHook()
@@ -184,6 +140,50 @@ namespace Ts3Fixes
             }
             catch (ResetException) { throw; }
             catch (Exception) { c[kRbi + 7]++; }
+        }
+
+        static FieldInfo sCanData;  // DoCarpoolPickupAndDropoff.mData
+
+        static void ApplyCarpoolActorNull()
+        {
+            if (!Instantiator.kCarpoolActorNull) return;
+            Type t = typeof(CarpoolManager.CarpoolData).GetNestedType("DoCarpoolPickupAndDropoff", BindingFlags.Public | BindingFlags.NonPublic);
+            sCanData = t != null ? t.GetField("mData", BindingFlags.Instance | BindingFlags.NonPublic) : null;
+            bool ok = sCanData != null && Patch(t, "Run", Type.EmptyTypes, typeof(CanRunHook), "RunHook", "RunOrig");
+            if (sCanData == null) AppliedLog().Add("carpoolactornull: not found: CarpoolData.DoCarpoolPickupAndDropoff.mData");
+            TunedLog("kCarpoolActorNull", ok, "carpoolactornull hook (DoCarpoolPickupAndDropoff.Run)");
+        }
+
+        public class CanRunHook
+        {
+            public bool RunHook()
+            {
+                if (!ShortcutOn("carpoolactornull")) return RunOrig();
+                try { return RunOrig(); }
+                catch (NullReferenceException)
+                {
+                    if (Sim.ActiveActor != null) throw;
+                    return CarpoolNoActorExit(this);
+                }
+            }
+            public bool RunOrig() { return false; }  // receives DoCarpoolPickupAndDropoff.Run
+        }
+
+        // EA's "no riders" exit of the Run: the car drives off from the start lot and is released.
+        static bool CarpoolNoActorExit(object run)
+        {
+            int[] c = PatchCounters();
+            c[kRbi + 60]++;
+            try
+            {
+                Sims3.Gameplay.Interactions.InteractionInstance ia = run as Sims3.Gameplay.Interactions.InteractionInstance;
+                CarNpcWithNpcDriver car = ia != null ? ia.Target as CarNpcWithNpcDriver : null;
+                CarpoolManager.CarpoolData data = sCanData.GetValue(run) as CarpoolManager.CarpoolData;
+                if (car != null && data != null) car.DriveOffscreenAndRelease(LotManager.GetLot(data.StartLotId));
+            }
+            catch (ResetException) { throw; }
+            catch (Exception) { c[kRbi + 61]++; }
+            return false;
         }
     }
 }
