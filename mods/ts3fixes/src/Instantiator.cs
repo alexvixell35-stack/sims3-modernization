@@ -490,6 +490,16 @@ namespace Ts3Fixes
         [Tunable] public static bool kPetArrivePoint = false;          // petarrivepoint (docs/656 §4.1): Lot.PlanRouteIntoLot skips the lot's inside-front-door point for a non-exempt NPC animal that door refuses (EA's mailbox / PlanToLotEx tail runs instead)
         [Tunable] public static bool kStrayLeave = false;              // strayleave (docs/656 §4.2): a non-exempt instantiated stray without the StrayPet buff for kStrayLeaveHours gets EA's MakeSimGoHome (what the buff's timeout does)
         [Tunable] public static float kStrayLeaveHours = 3f;           // strayleave: sim-hours without the buff (and not leaving, busy or held) before the push
+        [Tunable] public static bool kWindowReachMemo = false;         // windowreachmemo (docs/714): a window whose extinguish spot has no destination is not re-planned for kWindowReachMemoMinutes (window-fire spread probe, NPC firefighters)
+        [Tunable] public static bool kWindowReachMemoHh = false;       // windowreachmemohh (docs/714): the same for the household firefighter's own extinguish runs
+        [Tunable] public static float kWindowReachMemoMinutes = 30f;   // windowreachmemo: sim-minutes an answer is kept
+        [Tunable] public static bool kReachMemoFire = false;           // reachmemofire (docs/721): a fire an NPC could not reach is not re-planned while the lot's portals and fires stay the same (ReachMemo.cs)
+        [Tunable] public static bool kReachMemoFireHh = false;         // reachmemofirehh (docs/721): the same for household and selected Sims
+        [Tunable] public static bool kReachMemoDish = false;           // reachmemodish (docs/721 §6): a sink or dishwasher an NPC's dish clean-up could not route to is not re-planned while the lot's portals stay the same (ReachMemoDish.cs)
+        [Tunable] public static bool kReachMemoDishHh = false;         // reachmemodishhh (docs/721 §6): the same for household and selected Sims, only with kReachMemoDish on
+        [Tunable] public static bool kReachMemoPuddle = false;         // reachmemopuddle (docs/721 §7): an NPC's autonomous SplashInPuddle pick is refused while every valid rain puddle of the lot is remembered as out of reach (no destination, no path, locked portal) from its room and level; installed only when on at load
+        [Tunable] public static bool kReachMemoPuddleHh = false;       // reachmemopuddlehh (docs/721 §7): the same for household and selected Sims (acts only with reachmemopuddle)
+        [Tunable] public static float kReachMemoMinutes = 30f;         // reach memo (docs/721): sim-minutes an answer is kept (sites without their own tuning)
         [Tunable] public static bool kWildLotSkip = false;             // wildlotskip (docs/656 §8.3): wild horses and NPC animals (raccoon, deer) skip a lot their GoToLot could not reach lately (EA's weights over the rest), and a GoToLot walk past kWildLotSkipWalkHours is cancelled
         [Tunable] public static float kWildLotSkipHours = 6f;          // wildlotskip: sim-hours an (animal, lot) pair stays remembered
         [Tunable] public static float kWildLotSkipWalkHours = 8f;      // wildlotskip: sim-hours one GoToLot may run before the guard cancels it
