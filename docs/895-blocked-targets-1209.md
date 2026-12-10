@@ -232,9 +232,9 @@ in is closed by a fridge on the door's lane end. Tendclip's plan failed `FailedB
 blocker 0x0 and stayed 18 after the grace and the blocker search (`kept, no plan with the blockers ignored`); choreclip took
 no 18 at all (its plan kinds were reachuse's 10, 14-17).
 
-**Why** (docs/686 §7a, verified bytes): with no script lock, the native goal step still answers 18 when a portal's lane
-end fails the cell test because a footprint covers it. That test skips the route's ignored objects, so ignoring the object on
-the lane end opens the door, but the blocker search looked only within 2.5 m of the target and the planner names no blocker.
+**Why** (verified bytes, §9b): with no script lock, the native goal step still answers 18 when a portal's lane
+end fails the cell test because a footprint covers it. That test skips the route's ignored objects (but see §9b: its answer
+is cached), so ignoring the object on the lane end opens the door, but the blocker search looked only within 2.5 m of the target and the planner names no blocker.
 
 **Fix** (no new switch: inside `tendclip` / `choreclip` and their hh switches, all default off). An 18 is read first
 (`CcPortalLock`, rule `TendClipCore.PortalLock`):
@@ -248,3 +248,53 @@ the lane end opens the door, but the blocker search looked only within 2.5 m of 
 The walk still ends only where the chore is done; walls, doors and locks are never passed. Checks: `tools/selftest/tendskip`
 (18 rules) and `ChoreClipCheck run` controls. Lines: `(... PortalLocked lane end: N door(s) into room R, ...)`, or
 `PortalLocked kept as EA's (<lock>)` / `kept, a lock holds for him`.
+
+### 9b. The lane test's answer is cached past the ignore list (2026-12-10, built from code, NOT RUN)
+
+**Evidence (s2871-s2873, on arm of `tendclip-check`, `choreclip-puddle-check`, `choreclip-trash-check`):** still
+`cases=1, clip=0, kept=1` with §9a in. Tend and mop failed 18 at the closet door's lane end (`1 door(s) into room 1`), the
+trash pickup 10, each `kept, no plan with the blockers ignored`: the fridge 0.4 m outside the door's wall line was within
+1.5 m of the door (and 1.9 m of the trash), so it was ignored first, and the plans with it ignored failed the same way.
+
+**Why** [verified, Ghidra decompile and disassembly of TS3W 1.67 through REA; addresses as docs/92, docs/101]:
+- The goal step (`Route_GoalStep 0x75C2D0`) asks `LotPlanner_GoalRooms 0x63F490` per goal room with the route's routing
+  agent record (its `+0x28` = the route options O). `LotPortalSearch 0x63EC40` hands that record to `PortalEdgeCost
+  0x634500` (search `+0x40`), which runs `LotPlan_PortalPointCheck 0x6338A0` on each lane end of a traverse edge; a failure
+  costs `1e6`, the search returns -1, and the goal is rejected with `+0x30 = 1`: 18 when it is the first rejected goal.
+- `0x6338A0` builds a query (flags `+0x50 = 0x10000`, agent `+0x40`) and asks the cell's A* node (`0x6320D0 ->
+  AStarNode_Get 0x664B10`, the routing world's node table Q) for its class (`QuadCell_Class 0x66B600`): pass = class 0, 1
+  or 13. The class is computed by `0x66B090 -> 0x6681E0`, which **does** skip a footprint whose owner is in O+0x38 (the
+  ignore list: `RoutingAgent_GetOptions 0x8294E0`, contains `0x81C970`), the agent's own footprint, and footprints that do
+  not apply to the agent's AGS.
+- But `0x66B600` keeps the answer in the node (`+0x20`) keyed only by the query flags (`+0x1C >> 8`): the next query with
+  flags `0x10000` gets the stored class without reading the footprints again. Only class 1 and the agent's own footprint
+  clear the key. The ignore list is not part of the key.
+- The node table is cleared only by `AStarSearch_Reset 0x61E320`: at the entry and every exit of the planner `0x65E0D0`
+  (`0x625400` / `0x625420`, inside `Route_PlanLocked`), at a room's first use (`0x63D2F0`) and at lot rebuilds. A plan that
+  fails in the goal step never reaches the planner.
+- So: EA's failed plan (or the engine's after-grace replan) stores "covered" in the lane-end node; the replan with the
+  fridge ignored, run at once with no search in between, reads "covered" again; every further replan too. Sims on a lane
+  end are not affected (a Sim footprint is class 1, which is never stored).
+- The trash pickup's 10: `RouteToObjectRadius(pile, 1 m)` is a ring from 1 m in the pile's room with
+  `DoLineOfSightCheckUserOverride`. In a 1 x 2 closet with the pile on the far tile, almost all ring goals lie in or
+  against a wall and are rejected by the goal step's own tests (obstacle query `0x82EDB0`, physics `0x83B3A0`), with
+  `+0x30 = 0`; the goals near the door are rejected by the lane end. 10 = the first rejected goal was not a lane-end one
+  [inferred from the goal step's code; goal order not read live]. The pile has no routing slots (a ring route), and the
+  fridge stands outside the closet, so no goal lies in its footprint. Same cause, another code.
+
+**Fix** (inside `tendclip` / `choreclip` and their hh switches, all default off; no native change). In the shared engine
+(`CcPlan`), before each replan with one more object ignored, when the last plan failed in the goal step
+(`TendClipCore.GoalStepFailure`: 10-15 or 18), `CcFlushGoalCache` plans one probe route of the Sim to a 0.5 m ring round
+where he stands, in his own room and lot (`PlanToPointRadius`), and drops it, as `Sim.IsPointInLotSafelyRoutable` plans
+and drops routes. Its goals are in his room, so the goal step passes and the planner runs, which clears the node table; the
+replan then reads the lane end with the fridge ignored. The probe never walks; the lock rules of §9a still decide first,
+and a locked door costs `1e6` through `Portal_IsLocked` whatever the cache holds. The kept line now says
+`(<result>, N ignored, P probe plan(s))`. Self-check: `tools/selftest/tendskip` (`GoalStepFailure`).
+
+- Not covered: a Sim boxed in so that the probe's own goals are all rejected (no search, no clear): the replan stays as
+  before. A native fix (key the class by the ignore list, or skip the stored class when O+0x38 is not empty) would cover
+  that too; not built.
+- Siblings reviewed: `petrelax` rule 2b replans after a plan that named a lying pet's jig as blocker, which is a search
+  result (16), so the scratch was cleared; not affected. `RhEntry627.AltSlot` plans a new route with the entry slots'
+  footprints ignored after the entry plan failed; if that failure was an 18 at the rabbit hole's lane end it reads the
+  same stale class (lead, not changed).

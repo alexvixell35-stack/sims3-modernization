@@ -81,6 +81,10 @@ static class TendSkipTest
         Check(TendClipCore.EndOk(1f, 0f, false, false) == ChoreClipCore.EndOk(1f, 0f, false, false, TendClipCore.kEndMax), "tendclip's end test is the shared one");
         // 18 (FailedBecauseDestinationPortalLocked): an occupied lane end may be clipped, a lock for this Sim never (s2854)
         Check(TendClipCore.PortalLock(16, false, 0) == TendClipCore.kNotPortal && TendClipCore.PortalLock(18, false, 0) == TendClipCore.kLaneEnd, "18 with no lock is an occupied lane end");
+        // a goal-step failure (10-15, 18) is followed by a probe plan before the next replan; a search's 16 and a success are not (docs/895 §9b)
+        Check(TendClipCore.GoalStepFailure(18) && TendClipCore.GoalStepFailure(10) && TendClipCore.GoalStepFailure(15)
+            && !TendClipCore.GoalStepFailure(16) && !TendClipCore.GoalStepFailure(1) && !TendClipCore.GoalStepFailure(17) && !TendClipCore.GoalStepFailure(2),
+            "goal-step failures (10-15, 18) get the probe plan, a search's 16 does not");
         Check(TendClipCore.PortalLock(18, true, 0) == TendClipCore.kLocked && TendClipCore.PortalLock(18, false, 1) == TendClipCore.kLocked
             && TendClipCore.PortalLock(18, true, 2) == TendClipCore.kLocked, "a door rule (player lock, hidden room) or a privacy lock keeps the 18");
         Check(ChoreClipCore.PlanKind(18, TendClipCore.kLaneEnd) && !ChoreClipCore.PlanKind(18, TendClipCore.kLocked) && !ChoreClipCore.PlanKind(18, TendClipCore.kNotPortal),

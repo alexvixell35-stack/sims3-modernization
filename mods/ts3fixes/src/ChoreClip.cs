@@ -22,10 +22,13 @@ namespace Ts3Fixes
     // as it was (ignores removed, the failed plan result back). Plans only; the caller walks. No teleport.
     // A plan that failed "destination portal locked" (18) is read first (CcPortalLock, TendClipCore.PortalLock): a door the
     // Sim's door rule refuses (a player-set lock, a hidden room) or a privacy situation that holds for him keeps EA's
-    // answer; with no lock the 18 is an occupied lane end (docs/686 §7a: a footprint on a door's lane end fails the native
-    // cell test, which skips the route's ignored objects), so step (2) looks first at objects within kCcLaneNear of the
-    // doors into the place's room (s2854: a fridge on the closet door's lane end, blocker 0x0, kept every time). Other
-    // results try those doors last, when nothing near the place is left to ignore (s2854's trash plan failed 10).
+    // answer; with no lock the 18 is an occupied lane end (docs/895 §9a/§9b: a footprint on a door's lane end fails the
+    // native lane cell test; that test skips the route's ignored objects, but it keeps each cell's answer in the routing
+    // world's search scratch, which only a search clears), so step (2) looks first at objects within kCcLaneNear of the
+    // doors into the place's room, and a replan after a plan that failed in the goal step (18, 10-15) is preceded by one
+    // probe plan of the Sim in his own room that reaches the search (CcFlushGoalCache; s2871-s2873: without it the fridge
+    // on the closet door's lane end stayed "covered" in every replan, cases=1, clip=0, kept=1). Other results try those
+    // doors last, when nothing near the place is left to ignore (s2854's trash plan failed 10).
     //
     // choreclip / chorecliphh (docs/895 §9, default off; hh only with choreclip). A player's wish: more chores like the
     // boxed-in plant that a short clip after the grace would fix. [verified, decompiled] These chores walk to a ring or to
@@ -138,6 +141,25 @@ namespace Ts3Fixes
             return true;
         }
 
+        // Before planning r again with another object ignored, after a plan that failed in the goal step
+        // (TendClipCore.GoalStepFailure): one probe plan of the Sim to a ring round where he stands, in his own room, never
+        // walked (as Sim.IsPointInLotSafelyRoutable plans and drops a route). [verified, native decompile, docs/895 §9b] The
+        // goal step's lane test (LotPlan_PortalPointCheck 0x6338A0 -> QuadCell_Class 0x66B600) keeps each cell's class in
+        // the routing world's A* scratch keyed only by the query flags (0x10000), not by the route's ignore list, and only a
+        // search clears that scratch (the planner 0x65E0D0 resets it at entry and exit, 0x625400 / 0x625420); a goal-step
+        // failure runs no search, so the next plan read the lane end as covered whatever it ignored (s2871-s2873:
+        // cases=1, clip=0, kept=1). The probe's own goals lie in the Sim's room, so it reaches the search and clears it.
+        // True = the probe was planned (whatever its result).
+        static bool CcFlushGoalCache(Sim sim, RoutePlanResult last)
+        {
+            if (sim == null || sim.HasBeenDestroyed || sim.RoutingComponent == null || !TendClipCore.GoalStepFailure((int)last.mType)) return false;
+            Route probe = sim.RoutingComponent.CreateRoute();
+            if (probe == null) return false;
+            Lot lot = sim.LotCurrent;
+            probe.PlanToPointRadius(sim.Position, 0.5f, RouteOrientationPreference.NoPreference, lot != null ? lot.LotId : 0UL, new int[] { sim.RoomId });
+            return true;
+        }
+
         static void CcUnignore(Route r, List<ObjectGuid> ignored)
         {
             if (r == null || ignored == null) return;
@@ -160,6 +182,7 @@ namespace Ts3Fixes
                 if (pr.Succeeded()) return TendClipCore.kGrace;
             }
             bool planned = false, endOk = false;
+            int probes = 0;
             if (graceOk)
             {
                 GameObject b = CcNextBlocker(sim, at, lot, isTarget, pr, near, ignored, doors, doorsFirst);
@@ -167,6 +190,7 @@ namespace Ts3Fixes
                 {
                     ignored.Add(b.ObjectId);
                     r.AddObjectToIgnoreForRoute(b.ObjectId);
+                    if (CcFlushGoalCache(sim, pr)) probes++;
                     pr = r.Plan();
                     if (pr.Succeeded()) { planned = true; break; }
                     b = CcNextBlocker(sim, at, lot, isTarget, pr, near, ignored, doors, doorsFirst);
@@ -178,9 +202,10 @@ namespace Ts3Fixes
                 }
             }
             if (TendClipCore.Step(false, planned, endOk) == TendClipCore.kClip) return TendClipCore.kClip;
+            int nIgnored = ignored.Count;
             CcUnignore(r, ignored);
             why = !graceOk ? "cancelled in the grace" : planned ? "the walk would end off the chore's place, on a Sim or in a crib at " + BuAt(end)
-                : "no plan with the blockers ignored (" + pr.mType + ")";
+                : "no plan with the blockers ignored (" + pr.mType + ", " + nIgnored + " ignored, " + probes + " probe plan(s))";
             r.PlanResult = saved;
             return TendClipCore.kKeep;
         }
@@ -389,7 +414,8 @@ namespace Ts3Fixes
                 && ChoreClipCore.Scope(true, true, true, false, true) == HhSharedCore.kWould && ChoreClipCore.Scope(true, true, true, true, false) == HhSharedCore.kExempt
                 && ChoreClipCore.EndOk(1f, 0f, false, false, 1.6f) && !ChoreClipCore.EndOk(1f, 0f, false, false, 0.5f) && !ChoreClipCore.EndOk(1f, 0f, true, false, 1.6f)
                 && ChoreClipCore.PlanKind(18, TendClipCore.PortalLock(18, false, 0)) && !ChoreClipCore.PlanKind(18, TendClipCore.PortalLock(18, true, 0))
-                && !ChoreClipCore.PlanKind(18, TendClipCore.PortalLock(18, false, 1));
+                && !ChoreClipCore.PlanKind(18, TendClipCore.PortalLock(18, false, 1))
+                && TendClipCore.GoalStepFailure(18) && TendClipCore.GoalStepFailure(10) && !TendClipCore.GoalStepFailure(16);
             int d = ChoreClipCore.Scope(true, true, true, ShortcutOn("choreclip"), ShortcutOn("chorecliphh"));
             return "choreclip check: controls ok=" + controls + ", installed=" + Instantiator.kChoreClip + ", household decision " + d
                 + ", verdict: " + (controls && Instantiator.kChoreClip && d == HhSharedCore.kGo ? "FIXED" : "BROKEN");

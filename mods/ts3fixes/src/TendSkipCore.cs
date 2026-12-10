@@ -134,13 +134,13 @@ namespace Ts3Fixes
             return clipPlanned && endOk ? kClip : kKeep;
         }
 
-        // A failed plan's "destination portal locked" (RoutePlanResultType 18) read for the clip engine (docs/686 §7a,
-        // docs/895 §9a). The planner gives 18 both for a real lock (a door the Sim's door rule refuses: a player-set lock,
+        // A failed plan's "destination portal locked" (RoutePlanResultType 18) read for the clip engine (docs/895 §9a,
+        // §9b). The planner gives 18 both for a real lock (a door the Sim's door rule refuses: a player-set lock,
         // a hidden room; a privacy situation that holds for him) and, with no lock at all, when a lane end of a portal on
         // the way fails the native cell test because a footprint covers it (an object or another Sim standing there).
         // kNotPortal: not 18. kLocked: a door rule or a privacy lock holds for this Sim; never clipped. kLaneEnd: no lock
         // holds, so the 18 is an occupied lane end; the engine may ignore the object on it (the cell test skips the route's
-        // ignored objects), never a Sim, the door itself or a wall.
+        // ignored objects once its cached answer is cleared, GoalStepFailure), never a Sim, the door itself or a wall.
         public const int kNotPortal = 0, kLaneEnd = 1, kLocked = 2;
         public const int kPortalLocked = 18;
 
@@ -148,6 +148,17 @@ namespace Ts3Fixes
         {
             if (resultType != kPortalLocked) return kNotPortal;
             return doorLockedForSim || privacyLocking > 0 ? kLocked : kLaneEnd;
+        }
+
+        // Did the plan that ended with resultType fail in the native goal step, before any search? Then the lane-end
+        // answers it cached are still in the routing world's search scratch (docs/895 §9b): the lane cell test keeps a
+        // cell's class keyed only by its query flags, not by the route's ignore list, and only a search clears it. A plan
+        // planned again right after with another object ignored reads the old answer, so it is preceded by a probe plan.
+        // 10 = no destination (every goal rejected), 11-15 = the destination generators' own codes, 18 = destination portal
+        // locked. 16 (no path) comes from the search itself, which clears the scratch.
+        public static bool GoalStepFailure(int resultType)
+        {
+            return resultType == kPortalLocked || (resultType >= 10 && resultType <= 15);
         }
     }
 
