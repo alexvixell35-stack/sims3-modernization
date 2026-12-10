@@ -3036,6 +3036,7 @@ namespace Ts3Fixes
                 case "overwatchrelretry": return Instantiator.kOverwatchRelRetry;
                 case "fightorphanwait": return Instantiator.kFightOrphanWait;
                 case "poolnolane": return Instantiator.kPoolNoLane;
+                case "poolnolanehh": return Instantiator.kPoolNoLaneHousehold;  // PoolNoLane.cs (docs/645 §2.2): the same for household and selected Sims, off
                 case "autonomyfailcooldown": return Instantiator.kAutonomyFailCooldown;
                 case "venuepicktime": return Instantiator.kVenuePickTime;
                 case "venuepickfast": return Instantiator.kVenuePickFast;

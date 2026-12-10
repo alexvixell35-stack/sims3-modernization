@@ -218,6 +218,7 @@ export const EXEMPT: Record<string, string> = {
   jobyieldready: 'Dalexlol #473: ON, jobyieldroad family (docs/800), judged by his natural games and soaks; no forced repro',
   // alexvixell35-stack autonomy quality PR (2026-11-18): soak counters, no forced trigger yet
   poolnolane: 'EA bug fix (PoolNoLane.cs): needs a pool whose Inside lane slots are all disabled; no forced trigger yet, judged by soak counters 1348-1350',
+  poolnolanehh: 'poolnolane for household Sims (PoolNoLane.cs, docs/645 §2.2): needs a pool whose Inside lane slots are all disabled; no forced trigger yet, judged by counter 1348 on a household-only lot',
   autonomyfailcooldown: 'route-failure cooldown for NPC autonomy (AutonomyFailCooldown.cs): needs an NPC whose route to one object keeps failing; judged by soak counters 1360-1369 and its routefail lines, no forced repro',
   venuepicktime: DIAG + ' (VenuePickTime.cs: venue arrival pick timing, logging only)',
   venuepickfast: 'timing only (VenuePickTime.cs): one yield before each venue arrival motive search of an NPC; judged by venuepicktime in soaks, no forced repro',

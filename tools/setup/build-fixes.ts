@@ -339,6 +339,7 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
     <kMetricSkillMissing value="True" />
     <kFightOrphanWait value="True" />
     <kPoolNoLane value="True" />
+    <kPoolNoLaneHousehold value="False" />
     <kAutonomyFailCooldown value="True" />
     <kVenuePickTime value="True" />
     <kVenuePickFast value="False" />

@@ -29,6 +29,10 @@ namespace Ts3Fixes
     // menu does not change) and DoggySwimAround / RunAround (their wander and radial plans pick random points: no exact
     // guard). Lane state can change only when the lot is edited, between this Test and Run. Counters [1348] autonomous offers
     // refused, [1349] would have been refused (switch off), [1350] errors.
+    // poolnolanehh (tuning kPoolNoLaneHousehold, default off; docs/645 §2.2): the same refusal for household, selected and
+    // unknown-scope Sims, standing alone (HhSharedCore.Scope). Their autonomy otherwise re-picks a pool whose Run cannot
+    // route, and poolfailmemohh covers GetInPool only after failed plans, never DoggyGetInPool. Only autonomous offers are
+    // refused; the player can still order the swim, and the pie menu is unchanged. Same counters.
     public static partial class Fixes
     {
         static void ApplyPoolNoLane()
@@ -48,26 +52,29 @@ namespace Ts3Fixes
         {
             public bool TestHook(Sim a, Pool target, bool isAutonomous, ref GreyedOutTooltipCallback greyedOutTooltipCallback)
             {
-                return TestOrig(a, target, isAutonomous, ref greyedOutTooltipCallback) && !(isAutonomous && !IsPlayerSim(a) && PoolNoLaneRefuse(target));
+                return TestOrig(a, target, isAutonomous, ref greyedOutTooltipCallback) && !(isAutonomous && PoolNoLaneRefuse(a, target));
             }
             public bool TestOrig(Sim a, Pool target, bool isAutonomous, ref GreyedOutTooltipCallback greyedOutTooltipCallback) { return false; } // GetInPool+Definition.Test
             public bool DTestHook(Sim a, Pool target, bool isAutonomous, ref GreyedOutTooltipCallback greyedOutTooltipCallback)
             {
-                return DTestOrig(a, target, isAutonomous, ref greyedOutTooltipCallback) && !(isAutonomous && !IsPlayerSim(a) && PoolNoLaneRefuse(target));
+                return DTestOrig(a, target, isAutonomous, ref greyedOutTooltipCallback) && !(isAutonomous && PoolNoLaneRefuse(a, target));
             }
             public bool DTestOrig(Sim a, Pool target, bool isAutonomous, ref GreyedOutTooltipCallback greyedOutTooltipCallback) { return false; } // DoggyGetInPool+Definition.Test
         }
 
-        // true = refuse: switch on and the pool has no enabled Inside lane
-        static bool PoolNoLaneRefuse(Pool p)
+        // true = refuse: the Sim is in scope (poolnolane: NPCs, poolnolanehh: household, selected and unknown-scope Sims) and
+        // the pool has no enabled Inside lane. Out of scope with its switch on the other side = EA's offer, not counted.
+        static bool PoolNoLaneRefuse(Sim a, Pool p)
         {
             try
             {
+                int scope = HhSharedCore.Scope(true, true, IsPlayerSim(a), ShortcutOn("poolnolane"), ShortcutOn("poolnolanehh"));
+                if (scope == HhSharedCore.kExempt) return false;
                 PoolPortalComponent pc = p == null ? null : p.PoolPortalComponent;
                 if (pc == null) return false;  // EA's Run meets the same null: its outcome, not ours
                 Slot[] s = pc.GetRoutingSlotsForGroup(PoolPortalComponent.RoutingSlotGroup.Inside);
                 for (int i = 0; i < s.Length; i++) if (s[i] != Slot.None) return false;
-                if (!ShortcutOn("poolnolane")) { PatchCounters()[1349]++; return false; }
+                if (scope != HhSharedCore.kGo) { PatchCounters()[1349]++; return false; }
                 PatchCounters()[1348]++;
                 return true;
             }

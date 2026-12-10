@@ -119,6 +119,22 @@ lines. ON: `poolfailmemo: recorded ..., household` then `refused ... (autonomous
 routefail count drops. A forced case (a pool whose Inside lanes are all disabled) is not built: the lane source is the
 engine's pool slots, and no agent step yet makes a lane-less pool.
 
+### 2.2 Household Sims re-pick a pool with no Inside lane: `poolnolanehh` (2026-12-10, built from code, not yet run in game)
+
+Found by the 12-10 sibling search for root "a loop breaker exempts household Sims". `poolnolane`'s refusal is exact: with
+every Inside lane `Slot.None`, each `PlanToSlot` of `GetInPool.Run` / `DoggyGetInPool.Run` has no slot to make a goal from,
+so Run can never route (§2 header of `PoolNoLane.cs`). It skips household, selected and unknown-scope Sims, so their
+autonomy keeps picking such a pool; `poolfailmemohh` catches `GetInPool` only after failed plans and never
+`DoggyGetInPool` (household dogs: BP 834 DoggyGetInPool failures in the 11-17/18 runs, §2).
+
+**Fix (default off, stands alone):** `poolnolanehh` gives household, selected and unknown-scope Sims the same refusal of an
+*autonomous* offer (`HhSharedCore.Scope`, the shared household rule: `poolnolane` = NPCs, `poolnolanehh` = household, each
+alone). A player order and the pie menu are unchanged; a pool with one enabled lane is EA's as before. Counters as
+`poolnolane` (1348 refused, 1349 would). With both switches off, household Sims now count in 1349 as well.
+
+**Repro:** none forced (the same gap as §2.1: no agent step makes a lane-less pool); `fix-repro-check` EXEMPT, judged by
+counter 1348 on a household-only lot.
+
 ## 3. Startled pets flee into pet-locked doors again and again: `petstartleskip` (`PetStartleSkip.cs`)
 
 **Root cause [verified, decompiled + logs]:** every pet startle goes through
