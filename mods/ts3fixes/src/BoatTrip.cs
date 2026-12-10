@@ -147,9 +147,7 @@ namespace Ts3Fixes
         // the boat a failed plan names as blocker: the id itself or its complement (a dynamic footprint's key)
         static Boat BtBlockerBoat(ulong id, Boat self)
         {
-            if (id == 0UL) return null;
-            Boat b = GameObject.GetObject(new ObjectGuid(id)) as Boat;
-            if (b == null) b = GameObject.GetObject(new ObjectGuid(~id)) as Boat;
+            Boat b = BlockerOwner(id) as Boat;  // the key or its complement (GhostFootprint.cs, docs/660)
             return b != null && b != self && !b.HasBeenDestroyed ? b : null;
         }
 

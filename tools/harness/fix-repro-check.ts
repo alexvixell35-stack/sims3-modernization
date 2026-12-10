@@ -144,6 +144,8 @@ export const EXEMPT: Record<string, string> = {
   joyridecostume: 'hitch fix measured by ts3agent aut_census (docs/546 §4): longest GoForJoyride test 618/623 ms off (phase-20261113-2212/-2229), all under ~2 ms on (phase-20261113-2254, 45 tests answered, 0 errors); once per child per save, so no cheap repeatable repro (a fresh child with no ChildImagination outfit is needed each arm)',
   etderefdiag: 'log only, changes nothing (docs/552 §11): names who holds each destroyed object NRaas ErrorTrap cleans up at load; its etderef: lines are the result of any Bridgeport new-game load',
   alarmkilllog: 'log only, changes nothing (docs/546 §7): names a repeating alarm EA removed after its callback threw; nothing to repro but a throwing alarm, and its line is the result',
+  ghostfootprint: 'no repro (docs/660 §5): an orphan entry (owner gone under the key and its complement) has no known in-game recipe; EA drops dead entries at world load (0x639B40) and the player blockers decode to live-owner keys; proof is the decoded routefail blocker text plus ghostfootprint_removed on a natural fail',
+  ghostfootprinthh: 'no repro (docs/660 §5): the household variant of ghostfootprint; same reason',
   petstartleskip: 'no repro yet (docs/656 §4.4, §8.1): needs an NPC pet startled next to a door locked for NPC pets; the case is natural (Bridgeport / Isla Paradiso / Twinbrook sweeps) but no agent step builds it; its petstartleskip: lines and slots 4620-4621 are the measure',
   wildlotskip: 'no repro yet (docs/656 §8.3): needs a wild horse herd or raccoon whose GoToLot lot refuses it (Twinbrook, Appaloosa Plains); natural only, no agent step builds it; its wildlotskip: lines and slots 4626-4630 are the measure',
   failreplanboat: 'no forced repro yet (docs/851 §8): needs an NPC stranded in a boat away from the camera whose Sim route fails through SimRoutingComponent.DoRoute; boat_nopath_repro seats its riders next to the selected Sim (seen, so kept) and plans without DoRoute. Judged by storm counters failreplanboat_* (would / off) and the route candidate split lines (docs/670 §28)',
@@ -260,6 +262,8 @@ export const EXEMPT: Record<string, string> = {
   familybathlog: 'measured by the household storm A/B of docs/686 §44 (8 Sims, one bathroom); no forced repro: the case needs a bath in progress and a second Sim with a bladder need, which the storm gives',
   dnpsubjzero: 'measured by the lwishlog off/on A/B at a Sims University new-game start (docs/695); a shadow lookup every 64th answer counts any disagreement ([5312]); no forced repro: every wish check that reads a non-Sim subject exercises it',
   lwishlog: 'diagnostics only (docs/695): one log line per new wish manager with its cost and the SimDescription.Find calls in it; changes no game state, nothing to repro',
+  levelpin: 'built from code (player log 1210c, docs/699): the route follower pins a Sim\'s engine level to its path\'s level (TS3W 0xC8A0E0, flag 0x80) and nothing unpins it at the route end; no script call sets a wrong path level, so no forced repro; rule LevelPinCore in tools/selftest/levelpin, judged by levelpin lines and counters 8870-8876 on a Platform / foundation-basement lot',
+  levelpinhh: 'household scope of levelpin (same reason; rule in tools/selftest/levelpin)',
 };
 
 // Every ts3fixes switch (a ShortcutOn("x") call or a SwDefault case in mods/ts3fixes/src) must be in the agent's names list,
