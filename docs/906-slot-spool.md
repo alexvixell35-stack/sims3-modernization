@@ -51,6 +51,12 @@ JSON, `$RUNS/spool/<id>.job.json`. `~` and `$HOME` in paths are expanded.
 | `repo` | no | worktree whose `repro.ts` / `repros.json` run the repros, default the runner's worktree |
 | `fixes` / `agent` / `native` | no | ts3fixes / ts3agent package, native dir with `ts3native.asi` + `.ini`; defaults `SPOOL_FIXES` / `SPOOL_AGENT` / `SPOOL_NATIVE` (see `spool.ts`); jobs pack only with the same three |
 
+A job whose steps, `until` polls or repro cleanup send a command the job's agent build does not have is refused at
+normalize (moved to `spool/bad/` with the reason). The command table is read from the agent package itself (the ts3agent
+DLL keeps each `Dispatcher.Register` name as a .NET user string; exact match), else from `repo`'s `mods/ts3agent/src`;
+harness-run commands (`delete_scratch`) are skipped. (2026-12-10: `ungreeted-frontdoor` called `native_set`, which only
+the loop runners handle, and spent a load on `unknown command`.)
+
 Results per job in its result dir: `firing-<n>-<arm>.txt` (full output), `fired.json`, `verdict.json`
 (`{id, run, verdict, reason, loadJobs, loadOverheadMin, loadSavedMin}`). The `.done` marker holds one line:
 `PASS|FAIL|VOID <id> (<run>): <reason>`. VOID = the job did not run in full (load failed, game died, Bin pair differed);

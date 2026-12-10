@@ -17,8 +17,8 @@
 // Jobs run one after another inside the load (the agent mailbox takes one command at a time); a job with two arms A,B fires
 // A,B,B,A (repro-loop.ts ABBA order) and REPEAT times that cycle.
 import { spawnSync } from 'node:child_process';
-import { existsSync, mkdirSync, readdirSync, readFileSync, renameSync, statSync, writeFileSync, appendFileSync } from 'node:fs';
-import { homedir } from 'node:os';
+import { existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync, appendFileSync } from 'node:fs';
+import { homedir, tmpdir } from 'node:os';
 import { basename, join, resolve } from 'node:path';
 import { parseArgs } from 'node:util';
 
@@ -35,6 +35,43 @@ const ANY = 'any';
 // the game's Saves folder (read only: an existence check, nothing is written there)
 const SAVES = process.env.TS3_SAVES ?? join(homedir(), 'Documents', 'The Sims 3 Collection', 'game', 'prefix', 'drive_c', 'users', 'Public', 'Documents', 'Electronic Arts', 'The Sims 3', 'Saves');
 let saveExists = (save: string) => existsSync(join(SAVES, `${save}.sims3`));
+// commands the harness runs itself (repro.ts), never sent to the agent
+const HARNESS_CMDS = new Set(['delete_scratch']);
+// The agent build's command table: the package's ts3agent DLL keeps every Dispatcher.Register name as a .NET user string
+// (#US heap: length byte 2n+1, UTF-16LE, a final 0/1 byte), so an exact match there means the build has the command; with
+// no package, the job repo's source (Dispatcher.Register("name", ...)); null = neither readable, nothing is checked.
+// (ungreeted-frontdoor called native_set, which that agent build did not have, and spent a firing on it.)
+const cmdTables = new Map<string, ((cmd: string) => boolean) | null>();
+let agentCmds = (agentPkg: string, repo: string): ((cmd: string) => boolean) | null => {
+  const key = `${agentPkg}|${repo}`;
+  if (cmdTables.has(key)) return cmdTables.get(key)!;
+  let t: ((cmd: string) => boolean) | null = null;
+  if (existsSync(agentPkg)) {
+    const b = readFileSync(agentPkg);
+    t = (cmd: string) => {
+      const u = Buffer.from(cmd, 'utf16le');
+      if (u.length + 1 > 127) return b.includes(u);
+      const head = Buffer.concat([Buffer.from([u.length + 1]), u]);
+      return b.includes(Buffer.concat([head, Buffer.from([0])])) || b.includes(Buffer.concat([head, Buffer.from([1])]));
+    };
+  } else {
+    const src = join(repo, 'mods', 'ts3agent', 'src');
+    if (existsSync(src)) {
+      const names = new Set<string>();
+      const walk = (d: string): void => {
+        for (const e of readdirSync(d, { withFileTypes: true }))
+          if (e.isDirectory()) walk(join(d, e.name));
+          else if (e.name.endsWith('.cs')) for (const m of readFileSync(join(d, e.name), 'utf8').matchAll(/Dispatcher\.Register\(\s*"([^"]+)"/g)) names.add(m[1]);
+      };
+      walk(src);
+      if (names.size) t = (cmd: string) => names.has(cmd);
+    }
+  }
+  cmdTables.set(key, t);
+  return t;
+};
+// every agent command a job sends: its steps (and their until polls), or its repros' steps, until polls and cleanup
+const jobCmds = (steps: any[]): string[] => steps.flatMap((s: any) => [s?.cmd, s?.until?.cmd]).filter((c: any) => typeof c === 'string' && !HARNESS_CMDS.has(c));
 
 type Arm = { name: string; set?: Record<string, boolean> };
 type Verdict = { rule?: 'pass' | 'fix' | 'report'; must?: string[]; mustNot?: string[] };
@@ -83,10 +120,17 @@ export function normalize(j: any, libOf: (repo: string) => any[] = lib): Job {
   if (!['pass', 'fix', 'report'].includes(rule)) err('verdict.rule: pass | fix | report');
   if (rule === 'fix' && arms.length !== 2) err('verdict.rule fix needs two arms (off first, on second)');
   for (const r of [...(j.verdict?.must ?? []), ...(j.verdict?.mustNot ?? [])]) new RegExp(r);
+  const agentPkg = home(j.agent ?? DEF.agent), has = agentCmds(agentPkg, repo);
+  if (has) {
+    const used = j.repros ? j.repros.flatMap((id: string) => { const e = libOf(repo).find(x => x.id === id)!; return jobCmds([...(e.steps ?? []), ...(e.cleanup ?? [])]).map(c => [id, c]); })
+      : jobCmds(j.steps).map(c => ['steps', c]);
+    const missing = [...new Set(used.filter(([, c]) => !has(c)).map(([w, c]) => `${c} (${w})`))];
+    if (missing.length) err(`agent ${basename(agentPkg)} has no command ${missing.join(', ')}: build the agent from the branch that adds it, or fix the step`);
+  }
   const rd = home(j.resultDir ?? join(RUNS, 'spool-results', j.id));
   return {
     ...j, repo, save, arms, repeat: j.repeat ?? 1, earlyfix: j.earlyfix ?? [], verdict: { ...j.verdict, rule },
-    world: j.world ?? DEF.world, fixes: home(j.fixes ?? DEF.fixes), agent: home(j.agent ?? DEF.agent), native: home(j.native ?? DEF.native),
+    world: j.world ?? DEF.world, fixes: home(j.fixes ?? DEF.fixes), agent: agentPkg, native: home(j.native ?? DEF.native),
     resultDir: rd, done: home(j.done ?? join(rd, `${j.id}.done`)),
   };
 }
@@ -263,6 +307,8 @@ function finish(planFile: string, voidWhy?: string) {
 
 function selfCheck() {
   saveExists = (sv: string) => sv !== 'Gone';   // fixtures: every save but 'Gone' is installed
+  const realCmds = agentCmds;
+  agentCmds = () => (c: string) => c !== 'native_set';   // fixtures: the agent has every command but native_set
   const L: any[] = [
     { id: 'r1', save: 'Baseline-BP', area: [0, 0], steps: [{ cmd: 'x', args: { sim: 'Ann' } }] },
     { id: 'r2', save: 'Baseline-BP', area: [100, 0], steps: [] },
@@ -271,6 +317,7 @@ function selfCheck() {
     { id: 'p1', save: 'any world (pure check)', steps: [] }, { id: 'p2', save: 'any world (pure check)', steps: [] },
     { id: 's1', save: 'Baseline-SV', steps: [] }, { id: 'n1', save: 'Baseline-BP', area: 'services', steps: [] },
     { id: 'n2', save: 'Baseline-BP', area: 'services', steps: [] }, { id: 'lp', save: 'Baseline-BP', loop: {} }, { id: 'g1', save: 'Gone', steps: [] },
+    { id: 'nx', save: 'any world', steps: [{ cmd: 'ping' }, { cmd: 'native_set' }] }, { id: 'nc', save: 'any world', steps: [], cleanup: [{ cmd: 'native_set' }] },
   ];
   const lo = () => L, mk = (j: any, at: number) => ({ ...normalize({ minutes: 5, ...j }, lo), at });
   const ids = (l: Load) => l.jobs.map(j => j.id).join(',');
@@ -312,6 +359,20 @@ function selfCheck() {
     && normalize({ id: 'w', repros: ['r1'], minutes: 1 }, lo).save === 'Baseline-BP', 'the job\'s own save / world wins over a repro save');
   console.assert(bad({ id: 'g', repros: ['g1'] }) && !bad({ id: 'g', repros: ['g1'], save: 'any' }), 'a missing repro save is refused');
   console.assert(normalize({ id: 'k', steps: [{ cmd: 'ping' }], minutes: 1, resultDir: '~/r' }, lo).done === join(homedir(), 'r', 'k.done'), 'default done marker');
+  console.assert(bad({ id: 'c', steps: [{ cmd: 'ping' }, { cmd: 'native_set' }] }) && bad({ id: 'c', steps: [{ cmd: 'ping', until: { cmd: 'native_set' } }] })
+    && bad({ id: 'c', repros: ['nx'], save: 'any' }) && bad({ id: 'c', repros: ['nc'], save: 'any' }) && !bad({ id: 'c', steps: [{ cmd: 'ping' }, { cmd: 'delete_scratch' }] }),
+    'a step, until poll or cleanup command the agent build lacks is refused');
+  agentCmds = () => null;
+  console.assert(!bad({ id: 'c', steps: [{ cmd: 'native_set' }] }), 'no readable command table: nothing checked');
+  agentCmds = realCmds;
+  const tmp = join(tmpdir(), `spool-selfcheck-${process.pid}.package`);
+  try {
+    const us = (n: string) => Buffer.concat([Buffer.from([2 * n.length + 1]), Buffer.from(n, 'utf16le'), Buffer.from([0])]);
+    writeFileSync(tmp, Buffer.concat([Buffer.from('DBPF'), us('ping'), us('strand_box_end')]));
+    const t = agentCmds(tmp, ROOT)!;
+    console.assert(t('ping') && t('strand_box_end') && !t('strand_box') && !t('native_set'), 'package user strings: exact names only');
+  } catch { console.assert(false, 'package command table fixture'); }
+  finally { try { rmSync(tmp); } catch { } }
   // the repo's own library loads and every repro there that a job could name has a save
   console.assert(lib(ROOT).length > 0, 'repros.json readable');
   console.log('spool self-check done');
