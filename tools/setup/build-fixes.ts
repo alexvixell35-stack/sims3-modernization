@@ -5,6 +5,7 @@
 // Also builds the TEST-ONLY mod mods/portalplan-test (MonoPatcher [TypePatch] on Lot.OnPortalPathPlan, docs/94 §20 job 17)
 // into build/ts3-portalplan-test.package when MonoPatcher's package is in the installer cache; skipped otherwise.
 import { execFileSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { join, resolve } from 'node:path';
@@ -1223,7 +1224,9 @@ if (onArg > 0) {
     { type: TYPE_XML, group: 0, instance: fnv64(`${ASSEMBLY}.Instantiator`), data: Buffer.from(xml, 'utf8') },
   ]);
   // a value may hold ':' (an NTFS stream name on Windows) or spaces: only the tuning names go in the file name
-  const vOut = join(outDir, `ts3fixes-on-${names.map(n => n.split('=')[0]).join('-')}.package`);
+  // a long list would pass the 255-byte file name limit: then the name is the count and a hash of the list
+  const vName = names.map(n => n.split('=')[0]).join('-');
+  const vOut = join(outDir, `ts3fixes-on-${vName.length <= 180 ? vName : `${names.length}-${createHash('sha1').update(names.join(',')).digest('hex').slice(0, 10)}`}.package`);
   writeFileSync(vOut, variant);
   console.log(`built ${vOut} (${variant.length} bytes, ${names.join(', ')})`);
 }
