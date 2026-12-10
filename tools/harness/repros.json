@@ -185765,6 +185765,17 @@
         "note": "no free will: only the ordered Tend Garden runs"
       },
       {
+        "cmd": "set_motive",
+        "setup": true,
+        "args": {
+          "sim": "household",
+          "motive": "all",
+          "value": 100
+        },
+        "waitS": 1,
+        "note": "full needs: new Sims start in a low mood and EA refuses Tend Garden (s2698: Mood is too low!)"
+      },
+      {
         "cmd": "build_layout",
         "args": {
           "map": [
@@ -186005,6 +186016,17 @@
         "note": "no free will: only the ordered Tend Garden runs"
       },
       {
+        "cmd": "set_motive",
+        "setup": true,
+        "args": {
+          "sim": "household",
+          "motive": "all",
+          "value": 100
+        },
+        "waitS": 1,
+        "note": "full needs: new Sims start in a low mood and EA refuses Tend Garden (s2698: Mood is too low!)"
+      },
+      {
         "cmd": "garden_plant",
         "setup": true,
         "args": {
@@ -186022,7 +186044,7 @@
           "weeds": true,
           "skill": 3,
           "box": {
-            "type": "FloorLamp",
+            "type": "LightFloorLamp",
             "name": "lamp",
             "plant": 0
           }
@@ -186223,6 +186245,17 @@
         },
         "waitS": 1,
         "note": "no free will: only the ordered Tend Garden runs"
+      },
+      {
+        "cmd": "set_motive",
+        "setup": true,
+        "args": {
+          "sim": "household",
+          "motive": "all",
+          "value": 100
+        },
+        "waitS": 1,
+        "note": "full needs: new Sims start in a low mood and EA refuses Tend Garden (s2698: Mood is too low!)"
       },
       {
         "cmd": "build_layout",
@@ -186499,6 +186532,17 @@
         "note": "no free will: only the orders move the Sim"
       },
       {
+        "cmd": "set_motive",
+        "setup": true,
+        "args": {
+          "sim": "household",
+          "motive": "all",
+          "value": 100
+        },
+        "waitS": 1,
+        "note": "full needs: new Sims start in a low mood and EA refuses Tend Garden (s2698: Mood is too low!)"
+      },
+      {
         "cmd": "set_speed",
         "args": {
           "speed": "normal"
@@ -186525,7 +186569,7 @@
           "legend": {
             "f": {
               "name": "lamp",
-              "class": "FloorLamp"
+              "class": "LightFloorLamp"
             }
           },
           "sim_timeout_s": 120
@@ -186813,6 +186857,17 @@
         "note": "no free will: only the orders move the Sim"
       },
       {
+        "cmd": "set_motive",
+        "setup": true,
+        "args": {
+          "sim": "household",
+          "motive": "all",
+          "value": 100
+        },
+        "waitS": 1,
+        "note": "full needs: new Sims start in a low mood and EA refuses Tend Garden (s2698: Mood is too low!)"
+      },
+      {
         "cmd": "set_speed",
         "args": {
           "speed": "normal"
@@ -186839,7 +186894,7 @@
           "legend": {
             "f": {
               "name": "lamp",
-              "class": "FloorLamp"
+              "class": "LightFloorLamp"
             }
           },
           "sim_timeout_s": 120

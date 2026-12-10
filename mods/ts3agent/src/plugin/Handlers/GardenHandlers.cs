@@ -19,7 +19,7 @@ namespace Ts3Agent
     //   tiles: lot tiles (as build_layout's origin + map tile); weeds: each plant gets weeds, so Tend Garden has two chores
     //   on it (weed, water); skill: the selected Sim's gardening level (cheat, setup only). Roots @plant0, @plant1: the
     //   plants in order, for do_interaction and reflect.
-    //   box: {type: "FloorLamp", name: "lamp", plant: 0} (repro tendclip-check, docs/895 §5): the 8 tiles round that plant
+    //   box: {type: "LightFloorLamp", name: "lamp", plant: 0} (repro tendclip-check, docs/895 §5): the 8 tiles round that plant
     //   each get one object of that class (catalogue name hint first), set on the tile centre without a placement search,
     //   so the plant is closed in by objects, not walls. Answer "box": the objects placed; gate on its count (8).
     public static partial class Handlers
@@ -85,7 +85,7 @@ namespace Ts3Agent
         // one object of the class on each of the 8 tiles round plant `plant`
         static List<object> GardenBox(Lot lot, Dictionary<string, object> box, int level)
         {
-            string type = box.ContainsKey("type") ? Convert.ToString(box["type"]) : "FloorLamp";
+            string type = box.ContainsKey("type") ? Convert.ToString(box["type"]) : "LightFloorLamp";  // EA's floor lamp class (FloorLamp names no game type)
             string hint = (box.ContainsKey("name") ? Convert.ToString(box["name"]) : "lamp").ToLowerInvariant();
             int idx = box.ContainsKey("plant") ? Convert.ToInt32(box["plant"]) : 0;
             if (idx < 0 || idx >= sGardenPlants.Count) throw new McpException("box: no plant " + idx);
