@@ -639,6 +639,9 @@ namespace Ts3Fixes
             ApplyReachMemoPuddle();    // docs/721 7 (ReachMemoPuddle.cs): reachmemopuddle / reachmemopuddlehh, off by default; installed only when reachmemopuddle is on at load; swaps Sim+AutonomousSplashInPuddle.Run and +Definition.Test
             ApplyReachMemo();          // docs/721 (ReachMemo.cs): reachmemofire / reachmemofirehh, off by default; installed only when one is on at load; swaps Fire.PlanRouteToExtinguish after reachuse
             ApplyWindowReachMemo();    // docs/714 (WindowReachMemo.cs): windowreachmemo / windowreachmemohh, off by default; installed only when one is on at load; swaps Windows.PlanRouteToExtinguish, Windows.TestCanBeSetOnFire
+            ApplyFridgeSkip();         // docs/895 §6 (FridgeSkip.cs): fridgeskip / fridgeskiphh, off by default; installed only when fridgeskip is on at load; swaps Fridge.RouteToOpen
+            ApplyRakeSkip();           // docs/895 §7 (RakeSkip.cs): rakeskip / rakeskiphh, off by default; installed only when rakeskip is on at load; swaps LeafPile.Rake.Run, LeafPile.AutonomousRake.Run
+            ApplyTendSkip();           // docs/895 (TendSkip.cs): tendskip / tendskiphh, tendclip / tendcliphh, off by default; installed only when tendskip or tendclip is on at load; swaps Plant.DoPlantRouteAndCheckInUse
             ApplyWildLotSkip();        // docs/656 §8.3 (WildLotSkip.cs; FindGoodLot rides wildhorselot's BEp4WhHook), off by default
             ApplyVhomeFadeWalk();      // docs/783 (VhomeFadeWalk.cs): vhomefadewalk, off by default; swaps RoutingComponent.RouteToLot, ShellWithDoor.RouteInsideShell and GameObject.FadeOut(bool, bool) only when on at load
             ApplyServiceFadeWalk();    // docs/783 �3 (VhomeFadeWalk.cs): servicefadewalk, off by default; swaps ServiceSituation.CleanUp (over serviceshowalarm's swap) only when on at load
@@ -1886,7 +1889,7 @@ namespace Ts3Fixes
         // [5120-5123] castfill (CastFill.cs, docs/875; reserved 2026-11-29 after lanewaitspot 5110-5119): fills run by the hook / tiles added / yields / debug-only name builds skipped
         // [5110-5116] lanewaitspot (LaneWaitSpot.cs, docs/686 �49; 5117-5119 spare): lane waits whose waiting-spot walk had a failed plan / waited where they
         // stood (on) / would (off) / exempt (household without lanewaitspothh) / of the waits in place: got the lane / gave up / errors.
-        const int kCounterSlots = 8912;  // 8740-8760 standwaitdead, houseboatwait, reachmemopuddle; 8220-8249 reach memo (post/memosiblings-1209); 8840-8849 strandrefail (post/townierefail-1210); 8790-8799 safespotdefer (post/routebusy-1210); 8710-8719, 8500-8509 vhomefadewalk (post/npcspawnprobe-1209); 8890-8909 footprintescape floor pieces / level refresh (2026-12-10); 8870-8877 levelpin (post/platformstrand-1210); 8850-8869 footprintescape (docs/660 �7); 8830-8839 ghostfootprint (docs/660); 8910-8911 hudselectkeep siblings (2026-12-10, post/hudreset-1210); 8820-8826 hudselectkeep, stalelevellog (2026-12-10, post/hudreset-1210); 8810-8814 houseboathelm, 8740-8759 on other 12-10 branches; covers the maintainer block 6000-6999 (docs/registry.md, 2026-12-05), was 5320; 5220-5227 rhimportcache (#819, docs/692); 5310-5319 dnpsubjzero (#832, docs/695); 5124-5127, 5140-5141 owresethidden (#806, below 5260), 5128-5139 rhexitshare (#805); 5260: followveh 5250-5259 (post/followveh-1202); 4960 from #752 (nextplan 4940-4959); 5110: doorseat 4980-4999, sinkfree 5000-5019 and 5080-5089, seatclash 5020-5039, fridgeshare 5040-5059, mopclaim 5060-5079, familybath 5090-5099, cleandefer 5100-5109 (other branches)
+        const int kCounterSlots = 8912;  // 8630-8679 blockedtargets, choreclip (post/blockedtargets-1209); 8740-8760 standwaitdead, houseboatwait, reachmemopuddle; 8220-8249 reach memo (post/memosiblings-1209); 8840-8849 strandrefail (post/townierefail-1210); 8790-8799 safespotdefer (post/routebusy-1210); 8710-8719, 8500-8509 vhomefadewalk (post/npcspawnprobe-1209); 8890-8909 footprintescape floor pieces / level refresh (2026-12-10); 8870-8877 levelpin (post/platformstrand-1210); 8850-8869 footprintescape (docs/660 �7); 8830-8839 ghostfootprint (docs/660); 8910-8911 hudselectkeep siblings (2026-12-10, post/hudreset-1210); 8820-8826 hudselectkeep, stalelevellog (2026-12-10, post/hudreset-1210); 8810-8814 houseboathelm, 8740-8759 on other 12-10 branches; covers the maintainer block 6000-6999 (docs/registry.md, 2026-12-05), was 5320; 5220-5227 rhimportcache (#819, docs/692); 5310-5319 dnpsubjzero (#832, docs/695); 5124-5127, 5140-5141 owresethidden (#806, below 5260), 5128-5139 rhexitshare (#805); 5260: followveh 5250-5259 (post/followveh-1202); 4960 from #752 (nextplan 4940-4959); 5110: doorseat 4980-4999, sinkfree 5000-5019 and 5080-5089, seatclash 5020-5039, fridgeshare 5040-5059, mopclaim 5060-5079, familybath 5090-5099, cleandefer 5100-5109 (other branches)
         // [8500-8509] vhomefadewalk (VhomeFadeWalk.cs, docs/783; slots given 2026-12-09, branch post/npcspawnprobe-1209): walked off (on) / would (off) /
         //   unseen, EA's fade / no road spot or walk failed / errors / vhomenodest plans / lines / probe lines naming the placed NPC / resident spot outcome lines / spare.
         // [8710-8719] vhomefadewalk outer fade + servicefadewalk (VhomeFadeWalk.cs, docs/783 �3; slots picked 2026-12-09 above every origin post/* branch):
@@ -1898,6 +1901,15 @@ namespace Ts3Fixes
         //   household, would skip (off), answers remembered, errors, EA calls, EA ms, stale entries dropped (all sites).
         // [8240-8247] reachmemodish(hh) (ReachMemoDish.cs, docs/721 �6): sink / dishwasher route probes skipped NPC / household,
         //   would skip (off), answers remembered, errors, EA probes, EA ms, failed probes not kept.
+        // [8420-8424] tendskip(hh) (TendSkip.cs, docs/895; 8425-8429 spare): plant routes of a Tend Garden run skipped after a failed
+        //   route to the same plant in the run / would skip (off) / exempt (household without tendskiphh) / failures remembered / errors.
+        // [8630-8637] tendclip(hh) (TendSkip.cs, docs/895 §5; 8638-8639 spare): failed plant routes taken / walked after the grace /
+        //   clip walks / kept (EA's failed route) / would (off) / exempt (household without tendcliphh) / clip walk stopped / errors.
+        // [8640-8645] fridgeskip(hh) (FridgeSkip.cs, docs/895 §6): other fridge taken / failed at once (no other) / would / exempt /
+        //   failed fridges remembered / errors. [8646-8651] rakeskip(hh) (RakeSkip.cs, docs/895 §7): other leaf tile taken / no other
+        //   tile / would / exempt / failed tiles remembered / errors. 8652-8659 spare.
+        // [8660-8672] choreclip(hh) (ChoreClip.cs, docs/895 §9; 8673-8679 spare): cases / grace walks / clip walks / kept /
+        //   would (off) / exempt / clip walk stopped / errors / cooling / clip walks per kind (floor, small, rake, fire pit).
         // [5090-5099] familybath (FamilyBath.cs, docs/686 §44; reserved 2026-11-27): household members let in / would / joined Sim accepted /
         // modest / not family / door locked by the player / let in on screen / errors / lines / planner asks answered open.
         // [4590-4595] readwalk (ReadWalk.cs, docs/686 §22): walks to the sit slot instead of the 3-5 m walk / while the child gets in / would, off /
@@ -2906,6 +2918,16 @@ namespace Ts3Fixes
                 case "reachmemopuddlehh": return Instantiator.kReachMemoPuddleHh;  // off (ReachMemoPuddle.cs, docs/721 7): the same for household and selected Sims, needs reachmemopuddle
                 case "reachmemofirehh": return Instantiator.kReachMemoFireHh;    // off (ReachMemo.cs, docs/721): the same for household and selected Sims
                 case "windowreachmemohh": return Instantiator.kWindowReachMemoHh;  // off (WindowReachMemo.cs, docs/714): the same for household firefighters
+                case "tendskip": return Instantiator.kTendSkip;              // off (TendSkip.cs, docs/895): a Tend Garden run does not re-plan to a plant whose route failed in the run
+                case "tendclip": return Instantiator.kTendClip;              // off (TendSkip.cs, docs/895 §5): a boxed-in plant is reached after the grace through only its blocking objects
+                case "choreclip": return Instantiator.kChoreClip;            // off (ChoreClip.cs, docs/895 §9): a mop, pick-up, rake or fire pit chore closed off by objects is reached after the grace through only its blockers
+                case "chorecliphh": return Instantiator.kChoreClipHh;  // off (ChoreClip.cs, docs/895 §9): the same for household and selected Sims, only with choreclip on
+                case "tendcliphh": return Instantiator.kTendClipHh;  // off (TendSkip.cs, docs/895 §5): the same for household and selected Sims, only with tendclip on
+                case "tendskiphh": return Instantiator.kTendSkipHh;
+                case "fridgeskip": return Instantiator.kFridgeSkip;          // off (FridgeSkip.cs, docs/895 §6): Put Away Leftovers takes another fridge after a failed one
+                case "fridgeskiphh": return Instantiator.kFridgeSkipHh;  // off (FridgeSkip.cs, docs/895 §6): the same for household and selected Sims, only with fridgeskip on
+                case "rakeskip": return Instantiator.kRakeSkip;              // off (RakeSkip.cs, docs/895 §7): autonomous raking skips a leaf tile it failed this hour
+                case "rakeskiphh": return Instantiator.kRakeSkipHh;  // off (RakeSkip.cs, docs/895 §7): the same for household and selected Sims, only with rakeskip on
                 case "wildlotskip": return Instantiator.kWildLotSkip;        // off (WildLotSkip.cs, docs/656 §8.3)
                 case "petstartleskip": return Instantiator.kPetStartleSkip;  // off (PetStartleSkip.cs, docs/656 §8.1)
                 case "hudselectkeep": return Instantiator.kHudSelectKeep;  // off (HudSelectKeep.cs; hook installed only when on at load)

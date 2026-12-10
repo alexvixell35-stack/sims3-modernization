@@ -231,6 +231,8 @@ namespace Ts3Fixes
                 case "fridgeshare": return EpLive(typeof(FrsCleanHook), 0);
                 case "fridgesharehh": return EpLive(typeof(FrsCleanHook), 0);
                 case "fridgesharelog": return EpLive(typeof(FrsCleanHook), 0);
+                case "fridgeskip": return EpLive(typeof(FskHook), 0, "sFskField", sFskField, null);
+                case "fridgeskiphh": return EpLive(typeof(FskHook), 0, "sFskField", sFskField, null);
                 case "fridgetestnull": return EpLive(typeof(BFtHook), 1);
                 case "frolicexit": return EpLive(typeof(B12FeHook), 1, "sFeSustained", sFeSustained, typeof(long));
                 case "frontstageowner": return EpLive(typeof(FrontStageOwnerHook), 1);
@@ -429,6 +431,8 @@ namespace Ts3Fixes
                 case "putdownsurfaceuse": return EpLive(typeof(PduSurfaceHook), 1);
                 case "queueproximity": return EpLive(typeof(SqPlaceHook), 1);
                 case "rainsheltercheap": return EpLive(typeof(RfHook), 1, "sRfNextField", sRfNextField, null, "sRfSchedule", sRfSchedule, 1);
+                case "rakeskip": return EpLive(typeof(RkHook), 0, "sRkLotId", sRkLotId, typeof(ulong));
+                case "rakeskiphh": return EpLive(typeof(RkHook), 0, "sRkLotId", sRkLotId, typeof(ulong));
                 case "reachmemodish": return EpLive(typeof(RmdHook), 0);
                 case "reachmemodishhh": return EpLive(typeof(RmdHook), 0);
                 case "reachmemofire": return EpLive(typeof(RmFireHook), 0);
@@ -579,6 +583,10 @@ namespace Ts3Fixes
                 case "talkoccupationchance": return EpLive(typeof(BTaoHook), 1);
                 case "teleportcommunitylot": return EpLive(typeof(BTcHook), 1);
                 case "tempforecast": return EpLive(typeof(B13TfHook), 1, "sTfMin", sTfMin, null, "sTfMin", sTfMin, "static", "sTfMax", sTfMax, null, "sTfMax", sTfMax, "static", "sTfWeight", sTfWeight, 1, "sTfGet", sTfGet, 2);
+                case "tendclip": return EpLive(typeof(TsRouteHook), 0);
+                case "tendcliphh": return EpLive(typeof(TsRouteHook), 0);
+                case "tendskip": return EpLive(typeof(TsRouteHook), 0);
+                case "tendskiphh": return EpLive(typeof(TsRouteHook), 0);
                 case "termlenguard": return EpLive(typeof(TlCourseHook), 2);
                 case "timeralarmleak": return EpLive(typeof(W86TimerHook), 2);
                 case "tipsnpcend": return EpLive(typeof(TneLoopHook), 1);

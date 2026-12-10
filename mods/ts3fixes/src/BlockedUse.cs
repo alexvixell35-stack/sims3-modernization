@@ -431,6 +431,7 @@ namespace Ts3Fixes
                 int s = RouteEscape(sim, r);
                 if (s == kStNext) s = RouteUse(sim, r, afterWalk);
                 if (s == kStNext) s = RouteReach(sim, r, afterWalk);
+                if (s == kStNext) s = RouteChore(sim, r, afterWalk);
                 if (s == kStNext) s = RouteView(sim, r, afterWalk);
                 if (s == kStNext) s = RouteSocial(sim, r, afterWalk);
                 if (s == kStStuck) s = RouteStuck(r);  // a failed plan the rules above leave to the game: unstuck's look first (Unstuck.cs)
@@ -549,6 +550,28 @@ namespace Ts3Fixes
                 catch (ResetException) { throw; }
                 catch (Exception e) { RuError(1, e); }
                 return arrived ? kStYes : kStStuck;
+            }
+
+            // choreclip (ChoreClip.cs, docs/895 §9): a failed ring or jig plan of a chore that blockeduse and reachuse left
+            // alone. After the grace the same plan, else the plan with only its blocking objects ignored; walked when it ends
+            // where the chore is done. A kept case goes on down the chain as before.
+            int RouteChore(Sim sim, Route r, bool afterWalk)
+            {
+                CcCase q = null;
+                try { q = CcBegin(sim, r, afterWalk); }
+                catch (ResetException) { throw; }
+                catch (Exception) { CcError(r, null); }
+                if (q == null) return kStNext;
+                int step = TendClipCore.kKeep;
+                try { step = CcStep(sim, r, q); }
+                catch (ResetException) { throw; }
+                catch (Exception) { CcError(r, q); step = TendClipCore.kKeep; }
+                if (step == TendClipCore.kKeep) return kStNext;
+                bool walked;
+                try { walked = RouteOrig(r); }
+                finally { CcUnignore(r, q.Ignored); }
+                if (!walked) PatchCounters()[kCcStopped]++;
+                return walked ? kStYes : kStNo;
             }
 
             // viewlenient (ViewLenient.cs, docs/686 §16): a failed plan that blockeduse and reachuse left alone. A Sim that

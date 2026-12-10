@@ -287,6 +287,10 @@ namespace Ts3Fixes
                 Sim sim = o as Sim;
                 RflCmd c;
                 if (sim == null || !sRflCmds.TryGetValue(sim.ObjectId.Value, out c) || c.Attempts == 0) return;
+                // a route of a later interaction (the order ended): not the command's. The Sim's routes all raise this event, so
+                // without this check every later walk was reported as the command's end (log 1209c: a Dance order that reached its
+                // goal "ended" 400 s later 376 m away, at home; docs/895 §3)
+                if (!ReferenceEquals(c.Ia.Target, sim.CurrentInteraction)) { sRflCmds.Remove(sim.ObjectId.Value); return; }
                 DiagLine("gohere end: cmd " + c.Id + " route " + (ok ? "ok" : "false") + ", last plan " + c.Last + (sim.HasExitReason() ? " exit " + sim.ExitReason : "")
                     + ", " + (sim.Position - c.Goal).Length().ToString("0.0", CultureInfo.InvariantCulture) + " m from goal " + V(c.Goal) + ", at " + V(sim.Position) + ", plans " + c.Attempts
                     + " failed " + c.Fails + ", routefail lines " + c.Lines + ", " + (unchecked(SrcNowUs() - c.T0) / 1000) + " ms, route " + c.Route.ToString("X8"));
