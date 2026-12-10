@@ -469,16 +469,18 @@ namespace Ts3Agent
             return r;
         }
 
-        // start_fire {object | sim | x,z}: FireManager.AddFire(pos, allowOffHomeLot: true) -> Fire.CreateFire(lotId,
+        // start_fire {object (id or "@type:<class>") | sim | x,z, force?}: FireManager.AddFire(pos, allowOffHomeLot: true) -> Fire.CreateFire(lotId,
         // LotLocation): the same spawner stoves, fireplaces and candles use (BurstIntoFlame, spread, "Talk About Fire").
         // Firefighters come only through the lot's smoke detectors (FireManager.CheckForSmokeDetector) or a phone call.
         // The game refuses without an active Sim that has a home lot, off any lot (world lot id 0), and on tiles that
         // cannot burn (Fire.SpreadChanceForTile 0: water, pools).
+        // force: true: a tile that spread test refuses (a full-tile object on it, s2646: the bookshelf's tile) gets a fire
+        // too, as start_room_fire force makes one (RfForceFire).
         static object StartFire(Args a)
         {
             RequireLive();
             Vector3 pos;
-            if (a.Has("object")) pos = Util.FindObject(a, "object").PositionOnFloor;
+            if (a.Has("object")) pos = (a.Str("object").StartsWith("@") ? FindTarget(a, "object") : Util.FindObject(a, "object")).PositionOnFloor;  // "@type:Bookshelf" too
             else if (a.Has("sim")) pos = Util.FindSim(a, "sim").PositionOnFloor;
             else if (a.Has("x"))
             {
@@ -487,7 +489,25 @@ namespace Ts3Agent
             }
             else throw new McpException("start_fire needs object, sim or x,z");
             Fire fire = Sims3.Gameplay.Controllers.FireManager.AddFire(pos, true);
-            if (fire == null) throw new McpException("start_fire: the game made no fire there (no active Sim with a home lot, not on a lot, or the tile cannot burn)");
+            bool forced = false, already = false;
+            string why = "";
+            if (fire == null && a.Bool("force", false))
+            {
+                LotLocation loc = LotLocation.Invalid;
+                ulong lotId = World.GetLotLocation(pos, ref loc);
+                Lot at = lotId != 0 ? LotManager.GetLot(lotId) : null;
+                string err = null;
+                if (at == null || at.FireManager == null) why = "; forced: no lot at the point";
+                else if (at.FireManager.HasFire(loc)) { fire = at.FireManager.GetFire(loc); already = fire != null; }  // s2664: spread had lit it; the goal holds
+                else
+                {
+                    fire = RfForceFire(at.FireManager, lotId, loc, out err);
+                    why = fire != null ? "" : "; forced: " + (err ?? (RfForceReady ? "at the lot's fire cap (" + at.FireManager.FireCount + " fires)" : "no Fire fields"));
+                }
+                if (fire == null) why += " (tile " + loc.mX + "," + loc.mZ + " level " + loc.mLevel + ", y " + Util.Round(pos.y) + ")";
+                forced = fire != null && !already;
+            }
+            if (fire == null) throw new McpException("start_fire: the game made no fire there (no active Sim with a home lot, not on a lot, or the tile cannot burn" + why + ")");
             Lot lot = fire.LotCurrent;
             Dictionary<string, object> r = Util.Obj();
             r["fire"] = Util.Id(fire.ObjectId);
@@ -495,7 +515,37 @@ namespace Ts3Agent
             r["lot_id"] = lot != null ? Util.Id(lot.LotId) : null;
             r["smoke_detectors"] = lot != null ? Sims3.Gameplay.Queries.GetObjects<Sims3.Gameplay.Controllers.SmokeDetector>(lot).Length : 0;
             r["x"] = Util.Round(pos.x); r["z"] = Util.Round(pos.z);
+            r["forced"] = forced;
+            r["already_burning"] = already;
             return r;
+        }
+
+        // A fire on a tile EA's spread test refused (Fire.CreateFire's test): FireManager.CreateFire, then the lot and tile
+        // set and Fire.BurstIntoFlame, as Fire.CreateFire does past its test. null at the lot's fire cap or when reflection
+        // finds no field; err names an exception.
+        static readonly FieldInfo sRfLotId = typeof(Fire).GetField("mLotId", BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public);
+        static readonly FieldInfo sRfLoc = typeof(Fire).GetField("mLotLocation", BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public);
+        static readonly MethodInfo sRfBurst = typeof(Fire).GetMethod("BurstIntoFlame", BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public, null, Type.EmptyTypes, null);
+        static bool RfForceReady { get { return sRfLotId != null && sRfLoc != null && sRfBurst != null; } }
+
+        static Fire RfForceFire(Sims3.Gameplay.Controllers.FireManager fm, ulong lotId, LotLocation t, out string err)
+        {
+            err = null;
+            if (!RfForceReady) return null;
+            try
+            {
+                Fire f = fm.CreateFire(lotId, t);
+                if (f == null) return null;
+                sRfLotId.SetValue(f, lotId);
+                sRfLoc.SetValue(f, t);
+                sRfBurst.Invoke(f, null);
+                return f;
+            }
+            catch (Exception e)
+            {
+                err = (e.InnerException ?? e).GetType().Name + ": " + (e.InnerException ?? e).Message;
+                return null;
+            }
         }
 
         // start_room_fire {max?: 34, call?: true, radius?: 6, force?: false, doors?: false, outside?: false, pick?: "next"}
@@ -658,9 +708,6 @@ namespace Ts3Agent
             });
             foreach (LotLocation t in rest) if (!todo.Contains(t)) todo.Add(t);
 
-            FieldInfo fLot = typeof(Fire).GetField("mLotId", BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public);
-            FieldInfo fLoc = typeof(Fire).GetField("mLotLocation", BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public);
-            MethodInfo burst = typeof(Fire).GetMethod("BurstIntoFlame", BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public, null, Type.EmptyTypes, null);
             int made = 0, forced = 0, had = 0, refused = 0, forceNull = 0, forceErr = 0;
             string err = null;
             foreach (LotLocation t in todo)
@@ -668,21 +715,12 @@ namespace Ts3Agent
                 if (made >= max) break;
                 if (fm.HasFire(t)) { had++; continue; }  // a burning object's fire took the tile already
                 if (Fire.CreateFire(lot.LotId, t) != null) { made++; continue; }
-                if (!force || fLot == null || fLoc == null || burst == null) { refused++; continue; }
-                try
-                {
-                    Fire f = fm.CreateFire(lot.LotId, t);  // EA's spread test refused the tile
-                    if (f == null) { forceNull++; continue; }  // the lot is at the game's fire cap
-                    fLot.SetValue(f, lot.LotId);
-                    fLoc.SetValue(f, t);
-                    burst.Invoke(f, null);
-                    made++; forced++;
-                }
-                catch (Exception e)
-                {
-                    forceErr++;
-                    if (err == null) err = (e.InnerException ?? e).GetType().Name + ": " + (e.InnerException ?? e).Message;
-                }
+                if (!force) { refused++; continue; }
+                string e1;
+                Fire f = RfForceFire(fm, lot.LotId, t, out e1);  // EA's spread test refused the tile
+                if (f != null) { made++; forced++; }
+                else if (e1 != null) { forceErr++; if (err == null) err = e1; }
+                else forceNull++;  // the lot is at the game's fire cap
             }
             sRfMade = made; sRfRoom = room; sRfLot = lot.LotId; sRfTiles = tiles;
             bool call = !a.Has("call") || a.Bool("call", true);
@@ -705,7 +743,7 @@ namespace Ts3Agent
             r["had_fire"] = had;
             r["refused"] = refused;
             r["force_null"] = forceNull;
-            r["force_ready"] = fLot != null && fLoc != null && burst != null;
+            r["force_ready"] = RfForceReady;
             r["force_errors"] = forceErr;
             if (err != null) r["force_error"] = err;
             r["fires_on_lot"] = fm.FireCount;

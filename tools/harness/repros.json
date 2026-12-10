@@ -189618,7 +189618,7 @@
     "fix": "ts3fixes FireClip.cs: fireclip / firecliphh, the put-out (extinguish) leg: after such a RemoveFire, a normal place in reach from any room, else a clip walk through furniture and fire footprints (walls kept), else a snap of at most 1.5 m; EA's own put-out then runs",
     "save": "any world with a vacant empty lot (the household is made by the repro)",
     "switches": [],
-    "note": "The extinguish leg of fireclip (PR #1018; the ReactToFire leg is proven by s2575). Setup is proven-closet's fire part (s2575): the 1x1 closet with its door on +z at lot 6,20, the stereo forced onto its one tile (start_room_fire's room anchor), a bookshelf forced onto the door's front tile (lot 6,21), every Sim parked 12 m off, the lot_layout gate ends the job FAIL before any arm when the bookshelf is off its tile or off the floor. Case check (ilspycmd, docs/629 and docs/642): Fire.PlanRouteToExtinguish plans 0.5-2.5 m round the tile in its RoomId only with footprints checked, then 0-2.5 m with the tile ignored, still RoomId only; the closet's one tile is the fire and the stereo, so no goal in the room; RemoveFire tries every other fire of the lot the same way (only this one); FireSource.ReactToFire.PlanToNearestFire is RoomId-only too. Every fallback fails, so RemoveFire ends false: the case (FireClipCheck cases). s2575's off arm had it (cases 5, would 5) but its on arms had reachdoor on, whose doorway ring answered the plan first (cases stayed 5). Here reachdoor, reachprop, reachuse, reachmore are off in every arm, so only fireclip can answer. Each arm also lights the bookshelf's tile (start_fire; s2424's case: a fire spread onto the blocker had no EA plan, s2644: the closet tile alone was put out by EA, cases 0) and orders Ben (household, selected) to put the fire out right after it starts (s2640: unordered, nobody ran a put-out, cases 0); arms off, on, on in one firing; no fire department (s2642: with it the closet fire was put out and no RemoveFire failed); Ben's queue is cleared and the order given three times, 20 s apart (firecliphh is the switch that answers him). FireClipCheck counters are cumulative and the off arm comes first, so any place, clip walk, snap or put-out-after count is from an on arm. Package built --on kFireClip,kFireClipHh (pkg proven-1209-allon).",
+    "note": "The extinguish leg of fireclip (PR #1018; the ReactToFire leg is proven by s2575). Setup is proven-closet's fire part (s2575): the 1x1 closet with its door on +z at lot 6,20, the stereo forced onto its one tile (start_room_fire's room anchor), a bookshelf forced onto the door's front tile (lot 6,21), every Sim parked 12 m off, the lot_layout gate ends the job FAIL before any arm when the bookshelf is off its tile or off the floor. Case check (ilspycmd, docs/629 and docs/642): Fire.PlanRouteToExtinguish plans 0.5-2.5 m round the tile in its RoomId only with footprints checked, then 0-2.5 m with the tile ignored, still RoomId only; the closet's one tile is the fire and the stereo, so no goal in the room; RemoveFire tries every other fire of the lot the same way (only this one); FireSource.ReactToFire.PlanToNearestFire is RoomId-only too. Every fallback fails, so RemoveFire ends false: the case (FireClipCheck cases). s2575's off arm had it (cases 5, would 5) but its on arms had reachdoor on, whose doorway ring answered the plan first (cases stayed 5). Here reachdoor, reachprop, reachuse, reachmore are off in every arm, so only fireclip can answer. Each arm also lights the bookshelf's tile (start_fire; s2424's case: a fire spread onto the blocker had no EA plan, s2644: the closet tile alone was put out by EA, cases 0) and orders Ben (household, selected) to put the fire out right after it starts (s2640: unordered, nobody ran a put-out, cases 0); arms off, on, on in one firing; no fire department (s2642: with it the closet fire was put out and no RemoveFire failed); Ben's queue is cleared and the order given three times, 20 s apart (firecliphh is the switch that answers him). FireClipCheck counters are cumulative and the off arm comes first, so any place, clip walk, snap or put-out-after count is from an on arm. Package built --on kFireClip,kFireClipHh (pkg proven-1209-allon). | s2662/s2664: start_fire force on the bookshelf (s2646 FAIL: the game made no fire on its tile; s2662: forced at x,z failed too, now at the bookshelf's floor position; s2664: that tile burned already when start_fire ran, so start_fire force now answers with the burning fire instead of failing).",
     "expect": "off: cases > 0, would = cases, places/clip walks/snaps 0. on: cases rise (Ben: firecliphh), normal place or clip walks > 0, put out after > 0, errors 0; snaps only unseen for household Sims.",
     "steps": [
       {
@@ -190030,9 +190030,22 @@
           "hours": 12
         },
         "waitS": 2,
-        "optional": true,
         "max": 2000,
-        "note": "sunny for 12 h before each fire: the room has no roof, and rain puts fires out (s2641: all 4 room fires gone 20 s after the start, burned_out_or_other 4)"
+        "note": "sunny for 12 h before each fire: the room has no roof, and rain puts fires out (s2641: all 4 room fires gone 20 s after the start, burned_out_or_other 4)",
+        "until": {
+          "cmd": "weather",
+          "args": {
+            "get": true
+          },
+          "all": [
+            {
+              "path": "weather",
+              "equals": "Sunny"
+            }
+          ],
+          "everyS": 5,
+          "maxS": 120
+        }
       },
       {
         "cmd": "start_room_fire",
@@ -190050,12 +190063,12 @@
       {
         "cmd": "start_fire",
         "args": {
-          "x": 1194.6,
-          "z": 1180.6
+          "object": "@type:Bookshelf",
+          "force": true
         },
         "waitS": 3,
         "max": 2000,
-        "note": "a fire on the bookshelf's tile too, the door's front tile (s2424: the one case fireclip put out was a fire that had spread onto that tile, 'no plan to any tile', a normal place 1.2 m off; s2644: the closet's own tile was put out by EA from the doorway, cases 0)"
+        "note": "a fire on the bookshelf's tile too, the door's front tile (s2424: the one case fireclip put out was a fire that had spread onto that tile, 'no plan to any tile', a normal place 1.2 m off; s2644: the closet's own tile was put out by EA from the doorway, cases 0) force: s2646 the spread test refused the tile (the game made no fire there), so it is lit past the test as start_room_fire force does."
       },
       {
         "cmd": "auto_dialog",
@@ -190223,9 +190236,22 @@
           "hours": 12
         },
         "waitS": 2,
-        "optional": true,
         "max": 2000,
-        "note": "sunny for 12 h before each fire: the room has no roof, and rain puts fires out (s2641: all 4 room fires gone 20 s after the start, burned_out_or_other 4)"
+        "note": "sunny for 12 h before each fire: the room has no roof, and rain puts fires out (s2641: all 4 room fires gone 20 s after the start, burned_out_or_other 4)",
+        "until": {
+          "cmd": "weather",
+          "args": {
+            "get": true
+          },
+          "all": [
+            {
+              "path": "weather",
+              "equals": "Sunny"
+            }
+          ],
+          "everyS": 5,
+          "maxS": 120
+        }
       },
       {
         "cmd": "start_room_fire",
@@ -190243,12 +190269,12 @@
       {
         "cmd": "start_fire",
         "args": {
-          "x": 1194.6,
-          "z": 1180.6
+          "object": "@type:Bookshelf",
+          "force": true
         },
         "waitS": 3,
         "max": 2000,
-        "note": "a fire on the bookshelf's tile too, the door's front tile (s2424: the one case fireclip put out was a fire that had spread onto that tile, 'no plan to any tile', a normal place 1.2 m off; s2644: the closet's own tile was put out by EA from the doorway, cases 0)"
+        "note": "a fire on the bookshelf's tile too, the door's front tile (s2424: the one case fireclip put out was a fire that had spread onto that tile, 'no plan to any tile', a normal place 1.2 m off; s2644: the closet's own tile was put out by EA from the doorway, cases 0) force: s2646 the spread test refused the tile (the game made no fire there), so it is lit past the test as start_room_fire force does."
       },
       {
         "cmd": "auto_dialog",
@@ -190416,9 +190442,22 @@
           "hours": 12
         },
         "waitS": 2,
-        "optional": true,
         "max": 2000,
-        "note": "sunny for 12 h before each fire: the room has no roof, and rain puts fires out (s2641: all 4 room fires gone 20 s after the start, burned_out_or_other 4)"
+        "note": "sunny for 12 h before each fire: the room has no roof, and rain puts fires out (s2641: all 4 room fires gone 20 s after the start, burned_out_or_other 4)",
+        "until": {
+          "cmd": "weather",
+          "args": {
+            "get": true
+          },
+          "all": [
+            {
+              "path": "weather",
+              "equals": "Sunny"
+            }
+          ],
+          "everyS": 5,
+          "maxS": 120
+        }
       },
       {
         "cmd": "start_room_fire",
@@ -190436,12 +190475,12 @@
       {
         "cmd": "start_fire",
         "args": {
-          "x": 1194.6,
-          "z": 1180.6
+          "object": "@type:Bookshelf",
+          "force": true
         },
         "waitS": 3,
         "max": 2000,
-        "note": "a fire on the bookshelf's tile too, the door's front tile (s2424: the one case fireclip put out was a fire that had spread onto that tile, 'no plan to any tile', a normal place 1.2 m off; s2644: the closet's own tile was put out by EA from the doorway, cases 0)"
+        "note": "a fire on the bookshelf's tile too, the door's front tile (s2424: the one case fireclip put out was a fire that had spread onto that tile, 'no plan to any tile', a normal place 1.2 m off; s2644: the closet's own tile was put out by EA from the doorway, cases 0) force: s2646 the spread test refused the tile (the game made no fire there), so it is lit past the test as start_room_fire force does."
       },
       {
         "cmd": "auto_dialog",
