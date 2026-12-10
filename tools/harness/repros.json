@@ -189907,11 +189907,12 @@
           "target": "@label:doorfridge",
           "x": 1194.6,
           "z": 1180.6,
-          "facing": 180
+          "facing": 180,
+          "readd": true
         },
         "max": 400,
         "waitS": 2,
-        "note": "the fridge onto the tile beyond the closet door (lot 6,21 = world 1194.6,1180.6), its back to the door (facing 180 = -z, away from the closet): a fridge's footprint is flush at its back and sides (box_in, docs/686), so no strip is left between it and the door. s2797: the bookshelf there left the doorway reachable (EA put the closet tile out from the doorway in every arm, cases 0)"
+        "note": "the fridge onto the tile beyond the closet door (lot 6,21 = world 1194.6,1180.6), its back to the door (facing 180 = -z, away from the closet): a fridge's footprint is flush at its back and sides (box_in, docs/686), so no strip is left between it and the door. s2797: the bookshelf there left the doorway reachable (EA put the closet tile out from the doorway in every arm, cases 0) readd: out of the world and back, so the planner registers its footprint at the door (s2842: the firefighter still reached the closet)"
       },
       {
         "cmd": "lot_layout",
@@ -189996,17 +189997,25 @@
         "note": "gate control: Ben's plan to the lawn 2 m out from the door (where fireclip's normal place lies) succeeds"
       },
       {
+        "cmd": "doors",
+        "args": {},
+        "waitS": 1,
+        "optional": true,
+        "note": "the closet door's lock type and room sides, read back (s2842: Ben's plan failed with DestinationPortalLocked)"
+      },
+      {
         "cmd": "sim_route_to",
         "args": {
           "sim": "Ben Closet",
           "x": 1194.6,
-          "z": 1181.6
+          "z": 1181.6,
+          "ignore_locks": true
         },
         "waitS": 1,
         "max": 400,
         "mustMatch": "\"plan\":\"Failed",
-        "hollow": "the empty closet is reachable from outside: the fridge does not close the door, EA's own put-out plan would reach a doorway goal (s2797)",
-        "note": "gate: with the closet still empty, Ben's plan to its centre fails (the door's outside is closed by the fridge), else the job ends FAIL before any arm. EA's put-out goals all lie in the closet's room (Fire.PlanRouteToExtinguish), so with this plan failing every one of them is out of reach. Reach fixes are off here (the patches step above), so this is EA's planner"
+        "hollow": "the closet is reachable for a Sim that ignores door locks (the firefighter does: CommonDoor.CanServiceIgnoreLock), so the fridge does not close the door (s2842: Ben failed only with DestinationPortalLocked, the firefighter walked in, cases 0)",
+        "note": "gate: with the closet still empty, a plan to its centre fails for Ben with door locks ignored, as the fire department plans (service Sims pass any lock: s2842 Ben failed with FailedBecauseDestinationPortalLocked, a lock and not the fridge, and the firefighter put the closet fire out with cases 0). EA's put-out goals all lie in the closet's room (Fire.PlanRouteToExtinguish), so with this plan failing every one of them is out of reach. Reach fixes are off here (the patches step above), so this is EA's planner"
       },
       {
         "cmd": "set_transform",
