@@ -188835,7 +188835,7 @@
       {
         "cmd": "sim_visit_lot",
         "args": {
-          "lot": "Hogan's Deep-Fried Diner"
+          "lot": "Deep-Fried Diner"
         },
         "waitS": 5,
         "note": "the active Sim's own visit: the venue becomes the active Sim's lot (EA's getter: local autonomy for its townies)"
