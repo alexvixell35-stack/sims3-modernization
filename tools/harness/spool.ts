@@ -7,7 +7,8 @@
 //   node tools/harness/spool.ts finish <plan.json> [--void <reason>]  verdict per job, its .done marker, the load timings
 //   node tools/harness/spool.ts --self-check
 // The runner around it is tools/harness/spool-run.sh (game.lock, Bin pair check, install, phasesoakr load, restore).
-// Job file (spool/<id>.job.json; format in docs/906 §2): {id, repros | steps, save?, world?, arms?, earlyfix?, minutes,
+// Job file (spool/<id>.job.json; format in docs/906 §2): {id, repros | steps, save?, world? (either one: the job's, a repro's
+// save is ignored; neither: the repros' save, which must exist in the game's Saves folder), arms?, earlyfix?, minutes,
 // verdict?, resultDir?, done?, repo?, fixes?, agent?, native?}.
 // Packing rules: same save (or a job with save "any" joins any load), same world for "any" loads, same fixes / agent / native
 // packages, no earlyfix conflict (a switch on in one job and :false in another), no switch shared between one job's arms and
@@ -31,6 +32,9 @@ const DEF = {
   agent: process.env.SPOOL_AGENT ?? join(RUNS, 'pkg', 'ts3agent.reach-1204d.package'),
 };
 const ANY = 'any';
+// the game's Saves folder (read only: an existence check, nothing is written there)
+const SAVES = process.env.TS3_SAVES ?? join(homedir(), 'Documents', 'The Sims 3 Collection', 'game', 'prefix', 'drive_c', 'users', 'Public', 'Documents', 'Electronic Arts', 'The Sims 3', 'Saves');
+let saveExists = (save: string) => existsSync(join(SAVES, `${save}.sims3`));
 
 type Arm = { name: string; set?: Record<string, boolean> };
 type Verdict = { rule?: 'pass' | 'fix' | 'report'; must?: string[]; mustNot?: string[] };
@@ -55,6 +59,9 @@ export function normalize(j: any, libOf: (repo: string) => any[] = lib): Job {
   if (!!j.repros === !!j.steps) err('give exactly one of repros (repros.json ids) or steps (ts3agent steps)');
   if (!(j.minutes > 0)) err('minutes (the job\'s share of the load, all firings) missing');
   const repo = home(j.repo ?? ROOT);
+  // a job that names its own save or world keeps it: a repro's save only fills in for a job that names neither
+  // (s2851: a job with world Bridgeport / save any took its repros' Baseline-BP, missing on the Deck, and ran nothing)
+  const own = j.save !== undefined || j.world !== undefined;
   let save = j.save ?? ANY;
   if (j.repros) {
     if (!Array.isArray(j.repros) || !j.repros.length) err('repros: a list of ids');
@@ -63,9 +70,11 @@ export function normalize(j: any, libOf: (repo: string) => any[] = lib): Job {
       if (!e) err(`repro ${id} not in ${repo}/tools/harness/repros.json`);
       if (e.loop) err(`repro ${id} has a loop: run it solo (profile-world.ts --repro), repro.ts does not run loops`);
       const s = /pure check|^any world/.test(e.save ?? '') ? ANY : e.save === 'menu' ? err(`repro ${id} needs the main menu`) : e.save;
+      if (own) continue;
       if (s !== ANY && save !== ANY && s !== save) err(`repro ${id} is on save ${s}, the job on ${save}`);
       if (s !== ANY) save = s;
     }
+    if (save !== ANY && !own && !saveExists(save)) err(`repro save ${save}.sims3 is not in ${SAVES}: give the job its own save / world (e.g. save "any", world "Bridgeport.world") or install the save`);
   } else if (!Array.isArray(j.steps) || j.steps.some((s: any) => typeof s?.cmd !== 'string')) err('steps: [{cmd, args?, waitS?, optional?}]');
   const arms: Arm[] = j.arms?.length ? j.arms : [{ name: 'def' }];
   if (arms.length > 2) err('arms: at most two (A,B fire as ABBA)');
@@ -253,6 +262,7 @@ function finish(planFile: string, voidWhy?: string) {
 }
 
 function selfCheck() {
+  saveExists = (sv: string) => sv !== 'Gone';   // fixtures: every save but 'Gone' is installed
   const L: any[] = [
     { id: 'r1', save: 'Baseline-BP', area: [0, 0], steps: [{ cmd: 'x', args: { sim: 'Ann' } }] },
     { id: 'r2', save: 'Baseline-BP', area: [100, 0], steps: [] },
@@ -260,7 +270,7 @@ function selfCheck() {
     { id: 'r4', save: 'Baseline-BP', area: [800, 0], steps: [] },
     { id: 'p1', save: 'any world (pure check)', steps: [] }, { id: 'p2', save: 'any world (pure check)', steps: [] },
     { id: 's1', save: 'Baseline-SV', steps: [] }, { id: 'n1', save: 'Baseline-BP', area: 'services', steps: [] },
-    { id: 'n2', save: 'Baseline-BP', area: 'services', steps: [] }, { id: 'lp', save: 'Baseline-BP', loop: {} },
+    { id: 'n2', save: 'Baseline-BP', area: 'services', steps: [] }, { id: 'lp', save: 'Baseline-BP', loop: {} }, { id: 'g1', save: 'Gone', steps: [] },
   ];
   const lo = () => L, mk = (j: any, at: number) => ({ ...normalize({ minutes: 5, ...j }, lo), at });
   const ids = (l: Load) => l.jobs.map(j => j.id).join(',');
@@ -297,6 +307,10 @@ function selfCheck() {
   const bad = (j: any) => { try { normalize({ minutes: 5, ...j }, lo); return false; } catch { return true; } };
   console.assert(bad({ id: 'h', repros: ['lp'] }) && bad({ id: 'h', repros: ['nope'] }) && bad({ id: 'h' }) && bad({ id: 'h', repros: ['p1'], steps: [] })
     && bad({ id: 'h b', repros: ['p1'] }) && bad({ id: 'h', repros: ['r1', 's1'] }) && bad({ id: 'h', repros: ['p1'], verdict: { rule: 'fix' } }) && bad({ id: 'h', repros: ['p1'], minutes: 0 }), 'bad jobs refused');
+  console.assert(normalize({ id: 'w', repros: ['r1'], save: 'any', world: 'Bridgeport.world', minutes: 1 }, lo).save === ANY
+    && normalize({ id: 'w', repros: ['r1'], world: 'Bridgeport.world', minutes: 1 }, lo).save === ANY
+    && normalize({ id: 'w', repros: ['r1'], minutes: 1 }, lo).save === 'Baseline-BP', 'the job\'s own save / world wins over a repro save');
+  console.assert(bad({ id: 'g', repros: ['g1'] }) && !bad({ id: 'g', repros: ['g1'], save: 'any' }), 'a missing repro save is refused');
   console.assert(normalize({ id: 'k', steps: [{ cmd: 'ping' }], minutes: 1, resultDir: '~/r' }, lo).done === join(homedir(), 'r', 'k.done'), 'default done marker');
   // the repo's own library loads and every repro there that a job could name has a save
   console.assert(lib(ROOT).length > 0, 'repros.json readable');
