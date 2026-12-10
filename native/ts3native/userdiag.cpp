@@ -286,6 +286,7 @@ static DWORD WINAPI UdMemMain(LPVOID) {
     for (;;) {
         MdWorkerPoll();
         WaitForSingleObject(g_udMemEv, 1000);
+        TsFlushRepeats();  // threadstack.cpp: a run of identical thread-start lines ends as one counted line
         for (; g_udMemTail != g_udMemHead; InterlockedIncrement(&g_udMemTail))
             UdMemSample(g_udMemQ[g_udMemTail & 7], g_udMemQEv[g_udMemTail & 7][0] ? g_udMemQEv[g_udMemTail & 7] : NULL);
         if (GetTickCount() - g_udMemLast >= g_udMemPeriodMs) {
