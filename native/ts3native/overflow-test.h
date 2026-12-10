@@ -93,7 +93,12 @@ static void TestOverflowPaths() {
     UdScan s = {};
     UdListBegin(s.names, "test names:");
     UdListBegin(s.scripts, "test scripts:");
-    UdScanPackages(t.base, 0, s);
+    static UdCfg oc;  // the Resource.cfg walker (UdWalk) over the tree: every folder level down to the long entries
+    const char ocfg[] = "PackedFile *.package\r\nPackedFile */*/*.package\r\nPackedFile */*/*/*.package\r\n";
+    UdCfgParse(ocfg, sizeof(ocfg) - 1, oc);
+    assert(oc.n == 1 && !oc.d[0].base[0]);
+    const wchar_t* onames[kUdCfgSegs];
+    UdWalk(oc.d[0], t.base, 0, onames, s);
     assert(s.files == 1 && s.script == 0 && g_pathLong >= long1 + 2);  // normal.package only; long file + long folder skipped
     int files = 0;
     assert(UdTreeBytes(t.base, 0, &files) > 0 && files == 2);  // files are counted by name (no join); the long folder is skipped
@@ -129,7 +134,7 @@ static void TestOverflowPaths() {
     g_s3mmModule = L"ts3n-no-such-s3mm.asi";
     assert(S3mmProbe(bin) == 0);
     g_s3mmModule = mod0;
-    printf("overflow paths ok (PathFmt fit / over by one, Join, UdScanPackages, UdTreeBytes, CrPackages, AdHashTree, MdtWalk, "
+    printf("overflow paths ok (PathFmt fit / over by one, Join, UdWalk, UdTreeBytes, CrPackages, AdHashTree, MdtWalk, "
            "TreeHash, CopyTree, S3mmProbe on 250-300 char paths)\n");
 }
 
