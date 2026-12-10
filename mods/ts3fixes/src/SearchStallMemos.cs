@@ -24,8 +24,8 @@ namespace Ts3Fixes
     // made, destroyed or moved, or the lot table changes (edit town, lot events, build/buy). The native object events
     // (OnObjectPlacedInLot, OnObjectPendingDestruction, OnObjectLotUpdate) drop the named lot's answer, and all answers when
     // the object is a marker; the world stamp drops them all. No world-wide query is ever made: the first version compared
-    // Queries.GetObjects<UnchartedIslandMarker>() on every call, which is a native walk of every world object (not a
-    // per-class map), and cost 4.2 s per all-lots loop in the s2792 soak. A class deriving from the marker (a mod) keeps the
+    // Queries.GetObjects<UnchartedIslandMarker>() on every call: the native walk of the script host's object maps
+    // (docs/125 §4) took 150-480 ms per call there and 4.2 s per all-lots loop in the s2792 soak. A class deriving from the marker (a mod) keeps the
     // memo off.
     //
     // carpoolskipmemo [verified, decompiled CarpoolManager.CarpoolData.DoCarpoolPickupAndDropoff.CheckIfSimShouldSkipCarpool]:
@@ -179,7 +179,7 @@ namespace Ts3Fixes
 
         // No world query here: the memo's own cost per call is one stamp compare and one dictionary lookup, below EA's per-lot
         // count. (The first version compared the world's marker set, Queries.GetObjects<UnchartedIslandMarker>(), on every
-        // call: a native walk of every object in the world, 150-480 ms per call and a 4.2 s hitch per all-lots loop in s2792.)
+        // call: the native object-map walk, 150-480 ms per call and a 4.2 s hitch per all-lots loop in s2792.)
         static bool MlmAnswer(Lot lot, int[] c)
         {
             WmHook();
