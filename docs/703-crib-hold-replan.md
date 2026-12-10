@@ -82,5 +82,7 @@ The Collins soak of s2690 / s2691 (Isla Paradiso, `portallock-ip` steps, `standw
 `cribwait` + `cribwaithh` on: must 8701 >= 1, `standwait: .* cribwait: .* walked on`, and fewer `Replan .*
 NoDestinationSpecified, .* goal 927.4,58.0,1208.0` lines than the off arm (s2691: 62). Crib race (§3.1): 8780 >= 1 with
 8781 = 8780 in the on arm (`cribwait: .*crib emptied by another Sim, walk ended`), and fewer `NoPath .* blocker Sim`
-replans to the crib than the off arm (5). No forced repro yet: no layout step
-places a child in a crib (fix-repro-check EXEMPT names the soak).
+replans to the crib than the off arm (5). Forced repro
+`cribwait-force` (queue `cribwait-force-1210`, not run): a new household with a toddler on a vacant lot, an EA crib,
+EA's Put in Crib, then both adults ordered to Pick Up the child, arms off / on; `CribWaitCheck` gates the child in
+the crib before each arm and reads the counters.

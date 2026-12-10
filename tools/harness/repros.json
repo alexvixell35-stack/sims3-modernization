@@ -188887,5 +188887,292 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
+  },
+  {
+    "id": "cribwait-force",
+    "bug": "taking a child out of a crib: the parent's walk to the crib's routing slot meets the child in the crib as a person on a BlockedByPeople route; the obstacle stand-and-wait replans 'no destination' every cycle until its timeout and the transition (Pick Up, Give Bottle, Tickle) fails; two Sims ordered on one child: the loser waits at the slot of an emptied crib (docs/703 §1, §3.1)",
+    "fix": "ts3fixes cribwait / cribwaithh (CribWait.cs, docs/703 §3): in a blocked obstacle-wait cycle whose replan has no destination and whose destination object holds a baby / toddler, the route ignores those children and replans once (people still on); a Crib.Hold walk to a crib whose Child is null ends at once",
+    "save": "any world with a vacant empty lot (Sunset Valley new game; the household, the crib and the child in it are made by the repro). Switches read at runtime (ShortcutOn); the StandWait cycle hook is installed in every package",
+    "note": "UNVERIFIED (built from code, not run). Case trace (docs/703 §2): Pick Up on a child in a crib runs EA's posture transition Crib.Hold, Run = RouteToSlot(crib, GetRoutingSlotForContainedSim()) with no in-use check; the child sits in InCribPosture at that slot (AllowsRouting false). When the walk meets him, ObstacleEncounteredRouteInterruptAction.PerformAction sets BlockedByPeople and stands and waits; its cycle replans every cycle and a failed replan answers 'keep waiting' (no fallback, unlike the sibling DestinationObstructed action's baby case), so the wait runs to kDefaultStandAndWaitDuration. Crib race: two Pick Up orders on one child; the first takes him (CarryChild), the second walks on to the slot and Hold.Run exits there because Crib.Child is null. Gate: CribWaitCheck child_in_crib true before each arm. If the walk never meets the child as an obstacle (cases 0 and empty_cases 0 in the off arm, no standwait line naming a Crib), the repro is void: the crib then needs a longer approach (the adults sent away first).",
+    "expect": "off arm: standwait line with 'cribwait: 1 held in Crib..., would plan without them' (would >= 1) or 'crib emptied by another Sim, would end the walk' (empty_would >= 1), walked_on 0; on arm: 'cribwait: ... walked on at cycle' (walked_on 8701 >= 1, still_failed 8702 = 0) or 'crib emptied by another Sim, walk ended at cycle' (8781 = 8780 >= 1), errors 0; fewer 'Replan .* NoDestinationSpecified' routefail lines with the crib as goal than the off arm",
+    "steps": [
+      {
+        "cmd": "make_household",
+        "args": {
+          "name": "Crib",
+          "empty_lot": true,
+          "sims": [
+            {
+              "key": "a",
+              "first": "Ada",
+              "last": "Crib",
+              "age": "YoungAdult",
+              "gender": "Female",
+              "traits": []
+            },
+            {
+              "key": "b",
+              "first": "Bo",
+              "last": "Crib",
+              "age": "YoungAdult",
+              "gender": "Male",
+              "traits": []
+            },
+            {
+              "key": "c",
+              "first": "Tod",
+              "last": "Crib",
+              "age": "Toddler",
+              "gender": "Male",
+              "traits": []
+            }
+          ]
+        },
+        "waitS": 5,
+        "note": "Edit Town: two adults and a toddler on a vacant empty lot (CAS makes Toddler and older)"
+      },
+      {
+        "cmd": "switch_household",
+        "args": {
+          "household": "Crib"
+        },
+        "waitS": 30,
+        "note": "Edit Town: Change Active Household"
+      },
+      {
+        "cmd": "clock_hour",
+        "setup": true,
+        "args": {
+          "hour": 11
+        },
+        "waitS": 1,
+        "note": "daylight, Tod awake"
+      },
+      {
+        "cmd": "autonomy",
+        "setup": true,
+        "args": {
+          "sim": "household",
+          "enabled": false
+        },
+        "waitS": 1,
+        "note": "no free will: only the ordered crib interactions run"
+      },
+      {
+        "cmd": "set_motive",
+        "setup": true,
+        "args": {
+          "sim": "household",
+          "motive": "all",
+          "value": 100
+        },
+        "waitS": 1,
+        "note": "full needs: no refusal for mood, Tod not sleepy"
+      },
+      {
+        "cmd": "buy_object",
+        "args": {
+          "type": "Crib",
+          "free": true
+        },
+        "waitS": 5,
+        "note": "one EA crib next to the selected Sim (FindGoodLocationNearby; family inventory = the gate below FAILs)"
+      },
+      {
+        "cmd": "do_interaction",
+        "args": {
+          "sim": "Ada Crib",
+          "target": "@type:Crib",
+          "interaction": "in crib"
+        },
+        "waitS": 40,
+        "note": "Ada: Put Tod in Crib (EA's Crib.PutChildOnLotInCrib: picks him up on the lot and puts him in)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "standwaitlog": true,
+          "cribwait": false,
+          "cribwaithh": false
+        },
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "do_interaction",
+        "args": {
+          "sim": "Bo Crib",
+          "target": "@type:Crib",
+          "interaction": "in crib"
+        },
+        "waitS": 2,
+        "optional": true,
+        "note": "whoever carries Tod puts him back (PutCarriedChildInCrib); the other's try is refused or fails, both harmless"
+      },
+      {
+        "cmd": "do_interaction",
+        "args": {
+          "sim": "Ada Crib",
+          "target": "@type:Crib",
+          "interaction": "in crib"
+        },
+        "waitS": 40,
+        "optional": true,
+        "note": "as above, Ada"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.CribWaitCheck",
+          "args": []
+        },
+        "note": "gate: Tod sits in the crib before the arm (child_in_crib true), else the job FAILs",
+        "waitS": 1,
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Ts3Fixes.Fixes.CribWaitCheck",
+            "args": []
+          },
+          "all": [
+            {
+              "path": "child_in_crib",
+              "equals": true
+            }
+          ],
+          "everyS": 3,
+          "maxS": 60
+        }
+      },
+      {
+        "cmd": "do_interaction",
+        "args": {
+          "sim": "Bo Crib",
+          "target": "Tod Crib",
+          "interaction": "pick up"
+        },
+        "waitS": 1,
+        "note": "Bo's order: Pick Up Tod from the crib (EA posture transition Crib.Hold: RouteToSlot to the crib's routing slot, where Tod is a person on a BlockedByPeople route)"
+      },
+      {
+        "cmd": "do_interaction",
+        "args": {
+          "sim": "Ada Crib",
+          "target": "Tod Crib",
+          "interaction": "pick up"
+        },
+        "waitS": 45,
+        "note": "Ada's order on the same child at once: the crib race (docs/703 §3.1): the loser walks to a crib the winner emptied"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.CribWaitCheck",
+          "args": []
+        },
+        "note": "off: would >= 1 (line 'cribwait: 1 held in Crib..., would plan without them') and/or empty_would >= 1 ('crib emptied by another Sim, would end the walk'), walked_on 0",
+        "waitS": 1
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "standwaitlog": true,
+          "cribwait": true,
+          "cribwaithh": true
+        },
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "do_interaction",
+        "args": {
+          "sim": "Bo Crib",
+          "target": "@type:Crib",
+          "interaction": "in crib"
+        },
+        "waitS": 2,
+        "optional": true,
+        "note": "whoever carries Tod puts him back (PutCarriedChildInCrib); the other's try is refused or fails, both harmless"
+      },
+      {
+        "cmd": "do_interaction",
+        "args": {
+          "sim": "Ada Crib",
+          "target": "@type:Crib",
+          "interaction": "in crib"
+        },
+        "waitS": 40,
+        "optional": true,
+        "note": "as above, Ada"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.CribWaitCheck",
+          "args": []
+        },
+        "note": "gate: Tod sits in the crib before the arm (child_in_crib true), else the job FAILs",
+        "waitS": 1,
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Ts3Fixes.Fixes.CribWaitCheck",
+            "args": []
+          },
+          "all": [
+            {
+              "path": "child_in_crib",
+              "equals": true
+            }
+          ],
+          "everyS": 3,
+          "maxS": 60
+        }
+      },
+      {
+        "cmd": "do_interaction",
+        "args": {
+          "sim": "Bo Crib",
+          "target": "Tod Crib",
+          "interaction": "pick up"
+        },
+        "waitS": 1,
+        "note": "Bo's order: Pick Up Tod from the crib (EA posture transition Crib.Hold: RouteToSlot to the crib's routing slot, where Tod is a person on a BlockedByPeople route)"
+      },
+      {
+        "cmd": "do_interaction",
+        "args": {
+          "sim": "Ada Crib",
+          "target": "Tod Crib",
+          "interaction": "pick up"
+        },
+        "waitS": 45,
+        "note": "Ada's order on the same child at once: the crib race (docs/703 §3.1): the loser walks to a crib the winner emptied"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.CribWaitCheck",
+          "args": []
+        },
+        "note": "on: walked_on >= 1 (line 'cribwait: 1 held in Crib..., walked on at cycle'), empty_ended = empty_cases >= 1 when the race showed, errors 0",
+        "waitS": 1
+      },
+      {
+        "cmd": "patches",
+        "args": {},
+        "waitS": 1,
+        "note": "counters 8700-8706, 8780-8783"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "cribwait": false,
+          "cribwaithh": false
+        }
+      }
+    ]
   }
 ]
