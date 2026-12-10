@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Reflection;
 using Sims3.Gameplay;
+using Sims3.Gameplay.Abstracts;
 using Sims3.Gameplay.Actors;
 using Sims3.Gameplay.Core;
 using Sims3.Gameplay.Objects.Island;
@@ -19,11 +20,13 @@ namespace Ts3Fixes
     // `lot.CountObjects<UnchartedIslandMarker>() != 0`, a native walk of the lot's objects (Query_CountObjectsOnLot ->
     // Query_GetObjectsOnLot_impl). Jetpack.GetValidLot, RealEstateModel, RealEstateManager.PurchaseAdditionalHome, CarUFO,
     // MovingDialog and LotManager's lot lists ask it for every lot in one loop: 6 stall-watch stalls of 150-220 ms on Isla
-    // Paradiso (0558:8100, 0558:9285-9291, 0633). On: the answer per lot id, kept while the world's marker set is the same:
-    // Queries.GetObjects<UnchartedIslandMarker>() (the script host's per-class map, docs/125 §4.1, a few objects) gives the
-    // same ids at the same positions. A lot's count changes only when a marker is made, destroyed or moved, or the lot table
-    // changes (edit town, lot events, build/buy): each of those drops the answers. A class deriving from the marker (a mod)
-    // keeps the memo off (the per-class map may not list it).
+    // Paradiso (0558:8100, 0558:9285-9291, 0633). On: the answer per lot id. A lot's count changes only when a marker is
+    // made, destroyed or moved, or the lot table changes (edit town, lot events, build/buy). The native object events
+    // (OnObjectPlacedInLot, OnObjectPendingDestruction, OnObjectLotUpdate) drop the named lot's answer, and all answers when
+    // the object is a marker; the world stamp drops them all. No world-wide query is ever made: the first version compared
+    // Queries.GetObjects<UnchartedIslandMarker>() on every call, which is a native walk of every world object (not a
+    // per-class map), and cost 4.2 s per all-lots loop in the s2792 soak. A class deriving from the marker (a mod) keeps the
+    // memo off.
     //
     // carpoolskipmemo [verified, decompiled CarpoolManager.CarpoolData.DoCarpoolPickupAndDropoff.CheckIfSimShouldSkipCarpool]:
     // the check never reads its Sim: Terrain.ArePointsConnectedByLand(startLot.Position, destLot.Position) (two closest-waypoint
@@ -34,7 +37,7 @@ namespace Ts3Fixes
     //
     // Counters 8400-8409: carpoolskipmemo 8400 memo answers, 8401 EA calls stored, 8402 riders answered by the Run's first
     // call, 8403 check differences (must stay 0), 8404 errors; markerlotmemo 8405 memo answers, 8406 EA calls stored,
-    // 8407 check differences (must stay 0), 8408 marker set changed (answers dropped), 8409 errors.
+    // 8407 check differences (must stay 0), 8408 marker object events (answers dropped), 8409 errors.
     public static partial class Fixes
     {
         const int kCpmHit = 8400, kCpmStored = 8401, kCpmRun = 8402, kCpmDiff = 8403, kCpmErr = 8404,
@@ -114,19 +117,51 @@ namespace Ts3Fixes
 
         // ---- markerlotmemo ---------------------------------------------------------------------------------------------
         static readonly Dictionary<ulong, bool> sMlm = new Dictionary<ulong, bool>();
-        static ulong[] sMlmIds = new ulong[0];
-        static Vector3[] sMlmPos = new Vector3[0];
         static long sMlmStamp = -1;
         static int sMlmUses, sMlmScanned = -1;
         static bool sMlmOff, sMlmReady;
         static string sMlmForeign;
+        static EventHandler sMlmPlaced, sMlmGone, sMlmMoved;
 
         // ApplyTuned: installed only when the switch is on at load (no swap otherwise)
         static void ApplyMarkerLotMemo()
         {
             if (!Instantiator.kMarkerLotMemo) return;
             sMlmReady = Patch(typeof(UnchartedIslandMarker), "DoesLotHaveUnchartedIslandMarker", new Type[] { typeof(Lot) }, typeof(MlmHook), "HasHook", "HasOrig");
-            if (!sMlmReady) AppliedLog().Add("markerlotmemo: DoesLotHaveUnchartedIslandMarker swap refused (memo never used)");
+            if (!sMlmReady) { AppliedLog().Add("markerlotmemo: DoesLotHaveUnchartedIslandMarker swap refused (memo never used)"); return; }
+            MlmEvents();
+        }
+
+        // The native object events (World.RegisterAllCallbacks registers all three): -= first, the event lists outlive a quit
+        static void MlmEvents()
+        {
+            if (sMlmPlaced == null)
+            {
+                sMlmPlaced = delegate(object o, EventArgs e) { World.OnObjectPlacedInLotEventArgs a = e as World.OnObjectPlacedInLotEventArgs; if (a != null) MlmObjectEvent(a.ObjectId, a.LotId); };
+                sMlmGone = delegate(object o, EventArgs e) { World.OnObjectPendingDestructionEventArgs a = e as World.OnObjectPendingDestructionEventArgs; if (a != null) MlmObjectEvent(a.ObjectId, a.LotId); };
+                sMlmMoved = delegate(object o, EventArgs e) { World.OnObjectLotUpdateEventArgs a = e as World.OnObjectLotUpdateEventArgs; if (a != null) MlmObjectEvent(a.ObjectId, a.LotId); };
+            }
+            World.OnObjectPlacedInLotEventHandler -= sMlmPlaced;
+            World.OnObjectPlacedInLotEventHandler += sMlmPlaced;
+            World.OnObjectPendingDestructionEventHandler -= sMlmGone;
+            World.OnObjectPendingDestructionEventHandler += sMlmGone;
+            World.OnObjectLotUpdateEventHandler -= sMlmMoved;
+            World.OnObjectLotUpdateEventHandler += sMlmMoved;
+        }
+
+        // An object put on, taken off or moved onto a lot: that lot's answer goes; a marker (from anywhere: a move does not
+        // name the lot it left) drops every answer. Constant cost: one dictionary remove and one proxy lookup.
+        static void MlmObjectEvent(ObjectGuid id, ulong lot)
+        {
+            if (sMlm.Count == 0) return;
+            try
+            {
+                sMlm.Remove(lot);
+                GameObject o = GameObject.GetObject(id) ?? GameObject.GetObjectPreInit(id);
+                if (o is UnchartedIslandMarker) { sMlm.Clear(); PatchCounters()[kMlmSetChanged]++; }
+            }
+            catch (ResetException) { throw; }
+            catch (Exception) { sMlm.Clear(); }
         }
 
         public static class MlmHook
@@ -142,11 +177,21 @@ namespace Ts3Fixes
             public static bool HasOrig(Lot lot) { return false; } // receives UnchartedIslandMarker.DoesLotHaveUnchartedIslandMarker
         }
 
+        // No world query here: the memo's own cost per call is one stamp compare and one dictionary lookup, below EA's per-lot
+        // count. (The first version compared the world's marker set, Queries.GetObjects<UnchartedIslandMarker>(), on every
+        // call: a native walk of every object in the world, 150-480 ms per call and a 4.2 s hitch per all-lots loop in s2792.)
         static bool MlmAnswer(Lot lot, int[] c)
         {
             WmHook();
-            if (!WorldMemoMayUse() || MlmForeignClass() != null) return MlmHook.HasOrig(lot);
-            if (!MlmSameSet(c)) return MlmHook.HasOrig(lot);
+            if (!WorldMemoMayUse()) return MlmHook.HasOrig(lot);
+            long stamp = WmStamp();
+            if (stamp != sMlmStamp)
+            {
+                sMlm.Clear();
+                sMlmStamp = stamp;
+                MlmForeignClass();  // only here: GetAssemblies allocates
+            }
+            if (sMlmForeign != null) return MlmHook.HasOrig(lot);
             bool have;
             if (sMlm.TryGetValue(lot.LotId, out have))
             {
@@ -163,30 +208,6 @@ namespace Ts3Fixes
             bool r = MlmHook.HasOrig(lot);
             if (sMlm.Count < 1024) { sMlm[lot.LotId] = r; c[kMlmStored]++; }
             return r;
-        }
-
-        // The world's markers (ids and positions) and the world stamp are what the stored answers were taken with; when they
-        // differ the answers go and the new set is kept. False = the set could not be read (EA's call answers).
-        static bool MlmSameSet(int[] c)
-        {
-            UnchartedIslandMarker[] m = Sims3.Gameplay.Queries.GetObjects<UnchartedIslandMarker>();
-            if (m == null) return false;
-            long stamp = WmStamp();
-            bool same = stamp == sMlmStamp && m.Length == sMlmIds.Length;
-            for (int i = 0; same && i < m.Length; i++)
-                same = m[i] != null && m[i].ObjectId.Value == sMlmIds[i] && m[i].Position == sMlmPos[i];
-            if (same) return true;
-            if (sMlm.Count > 0) c[kMlmSetChanged]++;
-            sMlm.Clear();
-            ulong[] ids = new ulong[m.Length];
-            Vector3[] pos = new Vector3[m.Length];
-            for (int i = 0; i < m.Length; i++)
-            {
-                if (m[i] == null) return false;
-                ids[i] = m[i].ObjectId.Value; pos[i] = m[i].Position;
-            }
-            sMlmIds = ids; sMlmPos = pos; sMlmStamp = stamp;
-            return true;
         }
 
         // A loaded class deriving from UnchartedIslandMarker: memo off (assemblies never unload: same count, same answer)
@@ -217,7 +238,7 @@ namespace Ts3Fixes
                 + ", differences " + c[kCpmDiff] + ", errors " + c[kCpmErr] + ", pairs " + sCpm.Count
                 + "; markerlotmemo " + (ShortcutOn("markerlotmemo") ? "on" : "off") + (sMlmReady ? "" : " (not installed)") + (sMlmOff ? " (off for the session)" : "")
                 + ": memo answers " + c[kMlmHit] + ", EA calls stored " + c[kMlmStored] + ", differences " + c[kMlmDiff]
-                + ", marker set changed " + c[kMlmSetChanged] + ", errors " + c[kMlmErr] + ", lots " + sMlm.Count + ", markers " + sMlmIds.Length;
+                + ", marker events " + c[kMlmSetChanged] + ", errors " + c[kMlmErr] + ", lots " + sMlm.Count;
         }
     }
 }
