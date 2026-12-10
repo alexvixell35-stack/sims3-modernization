@@ -908,7 +908,7 @@ namespace Ts3Agent
         }
 
         // sim_route_to {sim, x, z} or {sim, target, radius?: 1}: plan a route for any Sim to a point or to an object (any
-        // FindTarget form, e.g. "@upstairs" for a plan across levels) or {sim, to: pond|ocean|far}, options?, options2? (go_here only drives the active Sim); a route-failure
+        // FindTarget form, e.g. "@upstairs" for a plan across levels) or {sim, to: pond|ocean|far}, options?, options2?, ignore_locks? (go_here only drives the active Sim); a route-failure
         // trigger for the backoff / route-fail repros (the plan goes through the patched planner). Plans only: walking must
         // run in the Sim's own task, not the agent's. The route is kept as "@route" for reflect_call "@route.Replan".
         static object SimRouteTo(Args a)
@@ -943,15 +943,33 @@ namespace Ts3Agent
             }
             else if (a.Has("to")) { Vector3 tp = RequireRarePoint(s, a.Str("to")); route.PlanToPoint(IsSealed(a) ? tp : WalkableClick(s, tp)); }  // "pond", "ocean", "far"; a lot centre can be a pond or a building (WalkableClick, ControlHandlers); "sealed" stays unreachable
             else
+            // ignore_locks: the plan as a lock-ignoring Sim sees the doors (Sim.SimFlags.IgnoreDoorLocks; CommonDoor.IsAllowedThrough
+            // lets firefighters, police, burglars and the reaper through any lock), so a sealed-room gate holds for them too (s2842)
+            bool ignoreLocks = a.Bool("ignore_locks", false), hadIgnore = s.FlagIsSet(Sim.SimFlags.IgnoreDoorLocks);
+            if (ignoreLocks) s.FlagSet(Sim.SimFlags.IgnoreDoorLocks, true);
+            try
             {
-                Vector3 p = new Vector3((float)a.Double("x"), 0f, (float)a.Double("z"));
-                p.y = World.GetTerrainHeight(p.x, p.z);
-                route.PlanToPoint(p);
+                if (a.Has("target"))
+                {
+                    GameObject t = FindTarget(a, "target");
+                    // a Lot as the destination object aborts the plan (FailedBecausePlannerAborted): plan to its centre point, as go_here does
+                    if (t is Lot) route.PlanToPointRadius(((Lot)t).GetCenterPosition(), (float)a.Double("radius", 1.0));
+                    else route.PlanToPointRadius(t, t.Position, (float)a.Double("radius", 1.0));
+                }
+                else if (a.Has("to")) { Vector3 tp = RequireRarePoint(s, a.Str("to")); route.PlanToPoint(IsSealed(a) ? tp : WalkableClick(s, tp)); }  // "pond", "ocean", "far"; a lot centre can be a pond or a building (WalkableClick, ControlHandlers); "sealed" stays unreachable
+                else
+                {
+                    Vector3 p = new Vector3((float)a.Double("x"), 0f, (float)a.Double("z"));
+                    p.y = World.GetTerrainHeight(p.x, p.z);
+                    route.PlanToPoint(p);
+                }
             }
+            finally { if (ignoreLocks) s.FlagSet(Sim.SimFlags.IgnoreDoorLocks, hadIgnore); }
             sLastRoute = route;
             Dictionary<string, object> r = Util.Obj();
             r["plan"] = route.PlanResult.mType.ToString();
             if (set.Count > 0) r["options"] = set;
+            if (ignoreLocks) r["ignore_locks"] = true;
             return r;
         }
 

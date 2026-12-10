@@ -47,6 +47,9 @@
 #   clipwait clipwaithh clipwaitlog
 #   reachusehh reachuselog
 #   cribwait cribwaithh
+#   reachuse2 reachuse2hh reachuse2log
+#   reachmore reachmorehh
+#   reachdoor reachdoorhh reachprop reachprophh
 #   linewaitlog rhsharehh servingsharehh
 #   showertogetherhh showerpeehh showersharelog
 #   viewlenienthh viewlenientlog
@@ -96,6 +99,8 @@
 # (burnttilefloor moved to default ON at the PR #837 import 2026-12-03: natural play docs/277 §8.4, so no longer listed)
 # autonomy quality PR #575 (import 2026-11-20): fightorphanwait poolnolane autonomyfailcooldown venuepicktime default ON; still off, no verdict (timing only):
 #   venuepickfast
+# built 2026-12-07 (docs/698 census, post/census-1207), default off; live check s2460 Sunset Valley off BROKEN 36/47 lots, on FIXED 47 (no timing verdict yet):
+#   frontdoornull frontdoornullhh
 # built 2026-11-19 (docs/661 lot gameplay, contributor PR), default off, NOT RUN in game (pure checks only: barcloseorphan-check, venueintensity-check):
 # built 2026-11-19 (docs/658 CAS audit, contributor PR), default off, NOT RUN in game (castintreset is an unconfirmed candidate; casoccultlog is log only):
 #   casoccultlog castintreset
@@ -189,3 +194,11 @@
 #   fridgeskip fridgeskiphh rakeskip rakeskiphh
 # choreclip (docs/895 §9), built from code 2026-12-09, not yet run in game, default off until proven:
 #   choreclip chorecliphh
+# docs/629 fireclip firecliphh (post/fireclip-1206), default off, built from code, not yet run in game (forced repro fire-clip / spool s2700-fireclip-force):
+#   fireclip firecliphh
+# sprinkler in a basement (docs/745, built 2026-12-06, proven in game s2431, default off until import): sprinklerbasement off:
+#   sprinklerbasement
+# basement sweep (docs/728), proven in game s2450 2026-12-06, default off until review: randposbasement sprinklersnowshelter off:
+#   randposbasement sprinklersnowshelter
+# basementgreet (docs/748), proven in game s2532 2026-12-09 (hh variant not run), default off until review:
+#   basementgreet basementgreethh

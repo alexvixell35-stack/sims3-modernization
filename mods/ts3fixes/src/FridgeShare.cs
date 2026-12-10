@@ -391,11 +391,9 @@ namespace Ts3Fixes
             Sim a = ii.InstanceActor;
             Route route = a.CreateRoute();
             route.PlanToSlot(f, Slot.RoutingSlot_0);
-            if (!route.PlanResult.Succeeded())
-            {
-                if (playRouteFail) a.PlayRouteFailure();
-                return false;
-            }
+            // the game's early answer for a failed plan, or reachuse2's hand-over to DoRoute's rules (ReachAssist.cs RaWalk: the
+            // same early answer when they keep it; Fridge.RouteToOpen had the same shape)
+            if (!route.PlanResult.Succeeded()) return RaWalk(a, route, playRouteFail);
             route.DoRouteFail = false;  // a walk that ends short (another Sim on the slot) is answered by the caller: beside the slot
             return a.DoRoute(route);
         }

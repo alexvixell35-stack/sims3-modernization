@@ -149,8 +149,13 @@ namespace Ts3Agent
             if (a.Has("z")) pos.z = (float)a.Double("z");
             pos.x += (float)a.Double("dx", 0);
             pos.z += (float)a.Double("dz", 0);
+            // readd: out of the world and back, so the routing footprint is registered fresh at the new place (a blocker the
+            // planner must see; s2842's firefighter still reached the closet behind a moved fridge)
+            bool readd = a.Bool("readd", false) && o.InWorld;
+            if (readd) o.RemoveFromWorld();
             o.SetPosition(pos);
             if (a.Has("facing")) o.SetForward(FacingVector(a.Double("facing")));
+            if (readd) o.AddToWorld();
             return Placed(o);
         }
 
