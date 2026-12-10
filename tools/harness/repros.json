@@ -185703,6 +185703,42 @@
     ]
   },
   {
+    "id": "houseboatwait-check",
+    "bug": "An NPC at a houseboat's helm hangs in Helm.ReturnToPort for ~3 sim-h until our stall watchdog ends it, and the same Sims hang again (IP soaks s2781-s2784: 10 npcstallend Helm+ReturnToPort lines). Houseboat.WaitForSafeToRoute loops until the boat has no own route and the safe-to-move time (pushed to now + 15 sim-min by every Sim near the gangway and by HouseboatJig) has passed; a driver leaves only on ExitReason.Default, which an NPC driver never gets (docs/711)",
+    "fix": "ts3fixes HouseboatWait.cs: houseboatwait (NPC drivers only) and houseboatwaitlog, default off, docs/711",
+    "save": "Isla Paradiso save with NPC houseboats (the IP soak save)",
+    "switches": [
+      "houseboatwait",
+      "houseboatwaitlog"
+    ],
+    "note": "UNVERIFIED (2026-12-10, built from code, not yet run in game). The hook installs at load only: build the package with build-fixes.ts --on houseboatwait --on houseboatwaitlog. Natural case: IP soak 38 min; must: 'houseboatwait: ... npc, Helm+ReturnToPort' line(s) naming the boat state, and no npcstallend Helm+ReturnToPort lines (or fewer, each <= 60 sim-min). Off arm: npcstallend Helm lines as in s2781-s2784.",
+    "expect": "'houseboatwait check (switch on' and 'controls ok=True' and 'verdict: FIXED'; with houseboatwaitlog the long waits print a houseboatwait: line.",
+    "steps": [
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.HouseboatWaitCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "note": "the rule and hook state",
+        "waitS": 2
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.HouseboatWaitCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "note": "counters",
+        "waitS": 2
+      }
+    ]
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",

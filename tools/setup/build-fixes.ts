@@ -980,6 +980,9 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
     <kStandWaitLocked value="True" />
     <kStandWaitLockedHousehold value="True" />
     <kStandWaitLockedCycles value="2" />
+    <kHouseboatWait value="False" />
+    <kHouseboatWaitLog value="False" />
+    <kHouseboatWaitMinutes value="60" />
     <kShareLanes value="True" />
     <kShareLanesHousehold value="False" />
     <kLadderShare value="True" />
