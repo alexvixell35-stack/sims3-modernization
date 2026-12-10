@@ -1108,6 +1108,7 @@ namespace Ts3Fixes
         [Tunable] public static bool kNpcStallEnd = true;              // npcstallend (docs/649): an NPC that kept one interaction instance within 1 m for kNpcStallEndHours gets one EA cancel of it (allowed kinds, busy, outfit waits and the household left alone); also lets outfitwaitend end cleared-cause outfit waits
         [Tunable] public static float kNpcStallEndHours = 3f;          // npcstallend: sim-hours without progress before the cancel (1..1000, else 3)
         [Tunable] public static bool kObjFailMemo = true;              // objfailmemo (docs/650): an NPC whose plans to one object failed (no path / no destination / locked portal) kObjFailMemoFails times within kObjFailMemoWindowHours is refused that object in autonomy for kObjFailMemoHours
+        [Tunable] public static bool kStrandRefail = false;            // strandrefail (StrandRefail.cs): an unseen NPC whose quick no-path plans to 3 goals >= 8 m apart all failed from one spot (first >= 3 s ago) gets the unseen fallback's cut recovery (UfCutRecover, all its gates) once per streak; off = counts only
         [Tunable] public static int kObjFailMemoFails = 2;             // objfailmemo: failed attempts (interaction instances) before the block (1..100, else 2)
         [Tunable] public static float kObjFailMemoWindowHours = 2f;    // objfailmemo: sim-hours from the first counted failure in which the attempts count
         [Tunable] public static float kObjFailMemoHours = 1f;          // objfailmemo: sim-hours a block lasts

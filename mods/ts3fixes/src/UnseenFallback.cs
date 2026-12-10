@@ -1260,6 +1260,7 @@ namespace Ts3Fixes
                 finally { sGvuRoute = null; if (ReferenceEquals(sUfMarked, this)) sUfMarked = null; cut = UfSend(2); sOwProbe.Exit(id, task); }
                 int ms = unchecked(System.Environment.TickCount - t0);
                 if (ms > c[312]) c[312] = ms;
+                if (!cut && kind == 0) SrfPlan(sim, dest, ref r);  // strandrefail (StrandRefail.cs): a quick no-path plan from a spot no goal can be reached from
                 if (!cut || r.mType == RoutePlanResultType.Succeeded) return true;
                 c[306]++;
                 // ts3native KdCutCamRecheck=2 (plandeadline.cpp): the Sim was in view (or no fresh camera / no points) at the first cut,
