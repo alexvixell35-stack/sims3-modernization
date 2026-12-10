@@ -1001,6 +1001,8 @@ namespace Ts3Fixes
         [Tunable] public static bool kPortAskNoHome = false;    // portasknohome (docs/582 B8 §6): ask-to-change-port social test returns false for a Sim with no home lot instead of throwing
         [Tunable] public static bool kLectureBroadcaster = false;    // lecturebroadcaster (docs/582 B8 §7): one great-lecture broadcaster per lecturer instead of one more per lecture
         [Tunable] public static bool kResidentSpawnWalk = false;    // residentspawnwalk (docs/582 B8 §8): resident's NPC-door spawn slot that EA's selected-Sim plan refuses is judged by the room walk with the resident's own rules (elevators, door locks)
+        [Tunable] public static bool kServiceFadeWalk = false;    // servicefadewalk (docs/783 §3): a seen service worker whose ServiceSituation.CleanUp would fade it where it stands walks toward an off-screen road spot (EA's Go Here) before EA's fade; hook installed only when on at load
+        [Tunable] public static bool kVhomeFadeWalk = false;    // vhomefadewalk (docs/783): a townie someone can see whose GoToVirtualHomeInternal route fails walks toward an off-screen road spot (ordinary walk) before EA's fade; hooks installed only when on at load
         [Tunable] public static bool kMidlifeWishSave = false;    // midlifewishsave (docs/582 B8b §1): midlife crisis wish count and update date survive travel export/import
         [Tunable] public static bool kBetrayedNullSim = false;    // betrayednullsim (docs/582 B8b §3): betrayal notice and break-up run when the betrayer is not instantiated
         [Tunable] public static bool kTopicTestNull = false;    // topictestnull (docs/582 B8b §4): conversation topic tests answer instead of throwing for a missing Sim or Athletic skill

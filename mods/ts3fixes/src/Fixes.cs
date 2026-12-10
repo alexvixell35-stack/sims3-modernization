@@ -636,6 +636,8 @@ namespace Ts3Fixes
             ApplyPetArrivePoint();     // docs/656 ยง4.1 (PetArrivePoint.cs), off by default
             ApplyStrayLeave();         // docs/656 ยง4.2 (StrayLeave.cs), off by default
             ApplyWildLotSkip();        // docs/656 ยง8.3 (WildLotSkip.cs; FindGoodLot rides wildhorselot's BEp4WhHook), off by default
+            ApplyVhomeFadeWalk();      // docs/783 (VhomeFadeWalk.cs): vhomefadewalk, off by default; swaps RoutingComponent.RouteToLot, ShellWithDoor.RouteInsideShell and GameObject.FadeOut(bool, bool) only when on at load
+            ApplyServiceFadeWalk();    // docs/783 ง3 (VhomeFadeWalk.cs): servicefadewalk, off by default; swaps ServiceSituation.CleanUp (over serviceshowalarm's swap) only when on at load
             // Last, so its hooks are the outermost of every stacked swap: a hook patched later that answers without calling its
             // original (initstacktrace's OnAddedToQueue) would cut the probe off (docs/684 ๏ฟฝ7; tools/probe-swap-order.ts checks)
             ApplyActDelay();      // ActDelay.cs (docs/684): actdelay probe, pass-through (off)
@@ -1880,7 +1882,12 @@ namespace Ts3Fixes
         // [5120-5123] castfill (CastFill.cs, docs/875; reserved 2026-11-29 after lanewaitspot 5110-5119): fills run by the hook / tiles added / yields / debug-only name builds skipped
         // [5110-5116] lanewaitspot (LaneWaitSpot.cs, docs/686 ง49; 5117-5119 spare): lane waits whose waiting-spot walk had a failed plan / waited where they
         // stood (on) / would (off) / exempt (household without lanewaitspothh) / of the waits in place: got the lane / gave up / errors.
-        const int kCounterSlots = 8912;  // 8890-8909 footprintescape floor pieces / level refresh (2026-12-10); 8870-8877 levelpin (post/platformstrand-1210); 8850-8869 footprintescape (docs/660 ง7); 8830-8839 ghostfootprint (docs/660); 8910-8911 hudselectkeep siblings (2026-12-10, post/hudreset-1210); 8820-8826 hudselectkeep, stalelevellog (2026-12-10, post/hudreset-1210); 8810-8814 houseboathelm, 8740-8759 on other 12-10 branches; covers the maintainer block 6000-6999 (docs/registry.md, 2026-12-05), was 5320; 5220-5227 rhimportcache (#819, docs/692); 5310-5319 dnpsubjzero (#832, docs/695); 5124-5127, 5140-5141 owresethidden (#806, below 5260), 5128-5139 rhexitshare (#805); 5260: followveh 5250-5259 (post/followveh-1202); 4960 from #752 (nextplan 4940-4959); 5110: doorseat 4980-4999, sinkfree 5000-5019 and 5080-5089, seatclash 5020-5039, fridgeshare 5040-5059, mopclaim 5060-5079, familybath 5090-5099, cleandefer 5100-5109 (other branches)
+        const int kCounterSlots = 8912;  // 8710-8719, 8500-8509 vhomefadewalk (post/npcspawnprobe-1209); 8890-8909 footprintescape floor pieces / level refresh (2026-12-10); 8870-8877 levelpin (post/platformstrand-1210); 8850-8869 footprintescape (docs/660 ง7); 8830-8839 ghostfootprint (docs/660); 8910-8911 hudselectkeep siblings (2026-12-10, post/hudreset-1210); 8820-8826 hudselectkeep, stalelevellog (2026-12-10, post/hudreset-1210); 8810-8814 houseboathelm, 8740-8759 on other 12-10 branches; covers the maintainer block 6000-6999 (docs/registry.md, 2026-12-05), was 5320; 5220-5227 rhimportcache (#819, docs/692); 5310-5319 dnpsubjzero (#832, docs/695); 5124-5127, 5140-5141 owresethidden (#806, below 5260), 5128-5139 rhexitshare (#805); 5260: followveh 5250-5259 (post/followveh-1202); 4960 from #752 (nextplan 4940-4959); 5110: doorseat 4980-4999, sinkfree 5000-5019 and 5080-5089, seatclash 5020-5039, fridgeshare 5040-5059, mopclaim 5060-5079, familybath 5090-5099, cleandefer 5100-5109 (other branches)
+        // [8500-8509] vhomefadewalk (VhomeFadeWalk.cs, docs/783; slots given 2026-12-09, branch post/npcspawnprobe-1209): walked off (on) / would (off) /
+        //   unseen, EA's fade / no road spot or walk failed / errors / vhomenodest plans / lines / probe lines naming the placed NPC / resident spot outcome lines / spare.
+        // [8710-8719] vhomefadewalk outer fade + servicefadewalk (VhomeFadeWalk.cs, docs/783 ง3; slots picked 2026-12-09 above every origin post/* branch):
+        //   outer GoToVirtualHome fade: walked off / would / unseen / no spot or walk failed; service CleanUp fade: walked off / would / unseen /
+        //   no spot or Go Here not queued / deferred fades run; errors (both).
         // [5090-5099] familybath (FamilyBath.cs, docs/686 ยง44; reserved 2026-11-27): household members let in / would / joined Sim accepted /
         // modest / not family / door locked by the player / let in on screen / errors / lines / planner asks answered open.
         // [4590-4595] readwalk (ReadWalk.cs, docs/686 ยง22): walks to the sit slot instead of the 3-5 m walk / while the child gets in / would, off /
@@ -2703,6 +2710,8 @@ namespace Ts3Fixes
                 case "portasknohome": return Instantiator.kPortAskNoHome;
                 case "lecturebroadcaster": return Instantiator.kLectureBroadcaster;
                 case "residentspawnwalk": return Instantiator.kResidentSpawnWalk;
+                case "servicefadewalk": return Instantiator.kServiceFadeWalk;  // VhomeFadeWalk.cs (docs/783 ง3): a seen service worker walks off before CleanUp's fade, off
+                case "vhomefadewalk": return Instantiator.kVhomeFadeWalk;  // VhomeFadeWalk.cs (docs/783): a seen townie whose go-home route fails walks toward an off-screen road spot before EA's fade, off
                 case "midlifewishsave": return Instantiator.kMidlifeWishSave;
                 case "innerbeautyonce": return Instantiator.kInnerBeautyOnce;
                 case "betrayednullsim": return Instantiator.kBetrayedNullSim;
