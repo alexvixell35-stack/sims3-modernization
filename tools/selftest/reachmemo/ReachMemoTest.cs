@@ -73,6 +73,12 @@ static class ReachMemoTest
             "puddle: a tie at the third distance not remembered: EA");
         Check(!ReachMemoCore.PicksRemembered(new float[] { 9, 1, 2, 4 }, new bool[] { true, false, true, true }, 4), "puddle: the nearest not remembered: EA");
         Check(!ReachMemoCore.PicksRemembered(new float[] { 1, 2 }, new bool[] { true, true }, 3), "puddle: n past the arrays: EA");
+        for (int m = 0; m < 8; m++)
+            Check(ReachMemoCore.DecideGated(false, (m & 1) != 0, (m & 2) != 0, (m & 4) != 0) == Ea, "dish, no memo: EA plans, mask " + m);
+        int[] dishKept = { 10, 16, 18 };
+        for (int t = 0; t < 19; t++)
+            Check(ReachMemoCore.Remember(t, ReachMemoCore.kMaskDish) == (Array.IndexOf(dishKept, t) >= 0), "dish: type " + t);
+        Check(ReachMemoCore.OnePlan(1) && !ReachMemoCore.OnePlan(0) && !ReachMemoCore.OnePlan(2), "dish: kept only after exactly one plan of the probe");
         // the start key: the smallest room of the portal-linked group
         ReachMemoCore.RoomLinks house = delegate(int r)
         {
@@ -87,17 +93,16 @@ static class ReachMemoTest
             }
         };
         Check(ReachMemoCore.RoomGroup(3, house) == 3 && ReachMemoCore.RoomGroup(7, house) == 3 && ReachMemoCore.RoomGroup(4, house) == 3,
-            "puddle key: rooms 3, 4, 7 share one group (s2794 Collins)");
-        Check(ReachMemoCore.RoomGroup(12, house) == 12, "puddle key: an unlinked room is its own group");
-        Check(ReachMemoCore.RoomGroup(5, null) == 5 && ReachMemoCore.RoomGroup(5, delegate(int r) { return null; }) == 5, "puddle key: no link list: the room");
-        Check(ReachMemoCore.RoomGroup(1000, delegate(int r) { return new int[] { r + 1 }; }) == 1000, "puddle key: an endless chain stops at the cap: the room");
-        Check(ReachMemoCore.RoomGroup(8, delegate(int r) { return new int[] { r, 2, r }; }) == 2, "puddle key: self and repeated links");
-        for (int m = 0; m < 8; m++)
-            Check(ReachMemoCore.DecideGated(false, (m & 1) != 0, (m & 2) != 0, (m & 4) != 0) == Ea, "dish, no memo: EA plans, mask " + m);
-        int[] dishKept = { 10, 16, 18 };
-        for (int t = 0; t < 19; t++)
-            Check(ReachMemoCore.Remember(t, ReachMemoCore.kMaskDish) == (Array.IndexOf(dishKept, t) >= 0), "dish: type " + t);
-        Check(ReachMemoCore.OnePlan(1) && !ReachMemoCore.OnePlan(0) && !ReachMemoCore.OnePlan(2), "dish: kept only after exactly one plan of the probe");
+            "start key: rooms 3, 4, 7 share one group (s2794 Collins)");
+        Check(ReachMemoCore.RoomGroup(12, house) == 12, "start key: an unlinked room is its own group");
+        Check(ReachMemoCore.RoomGroup(5, null) == 5 && ReachMemoCore.RoomGroup(5, delegate(int r) { return null; }) == 5, "start key: no link list: the room");
+        Check(ReachMemoCore.RoomGroup(1000, delegate(int r) { return new int[] { r + 1 }; }) == 1000, "start key: an endless chain stops at the cap: the room");
+        Check(ReachMemoCore.RoomGroup(8, delegate(int r) { return new int[] { r, 2, r }; }) == 2, "start key: self and repeated links");
+        Check(ReachMemoCore.StartGroup(7, true, false, house) == 3, "start key: fire or dish probe from room 7 shares room 3's answer");
+        Check(ReachMemoCore.StartGroup(7, true, true, house) == 7, "start key: a locked door on the lot: the room alone");
+        Check(ReachMemoCore.StartGroup(7, false, false, house) == 7, "start key: off a lot: the room alone");
+        Check(ReachMemoCore.StartGroup(9, true, false, house) == ReachMemoCore.StartGroup(4, true, false, house)
+            && ReachMemoCore.StartGroup(12, true, false, house) != ReachMemoCore.StartGroup(4, true, false, house), "start key: one group one key, another group another");
         Console.WriteLine((sFail == 0 ? "OK" : "FAIL") + " reachmemo: " + (sRun - sFail) + "/" + sRun);
         return sFail == 0 ? 0 : 1;
     }

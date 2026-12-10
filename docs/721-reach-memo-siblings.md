@@ -45,13 +45,19 @@ keeps only its listed result types (planner aborts, Sim-blocked spots and the ge
 - `windowreachmemo` / `windowreachmemohh` (docs/714): unchanged rule (only "no destination"), now on the shared table and
   also dropped on a build / buy change.
 - `reachmemofire` (NPCs) / `reachmemofirehh` (household and selected Sims), tunings `kReachMemoFire`, `kReachMemoFireHh`,
-  `kReachMemoMinutes` (30): `Fire.PlanRouteToExtinguish(Sim)`, key (fire, router, router's room and level), keeps no
+  `kReachMemoMinutes` (30): `Fire.PlanRouteToExtinguish(Sim)`, key (fire, router, router's level and start room group: `RmGroup`), keeps no
   destination, all points obstructed, no path and a locked portal. Stamp part: the set of fires on the lot (a fire is an
   obstacle for its neighbour's ring), so a fire put out or a new one drops the fire answers. Installed after `reachuse`'s
   hook on the same method (chained), so a hit also skips reachuse's extra plan.
 - Counters 8230-8237: [8230] fire plans skipped NPC, [8231] household, [8232] would skip (switch off), [8233] answers
   remembered, [8234] errors, [8235] EA calls, [8236] EA ms, [8237] stale entries dropped (all sites). 8238-8249 spare.
 - Self-check: `node tools/selftest/reachmemo/run.ts` (replaces tools/selftest/windowreachmemo).
+- Start room group (2026-12-10, after the s2794 puddle soak): the fire key held the router's own room, so a Sim that
+  moved between picks (fire reactions run it through the house) made a new key each time, as the puddle key did. Now
+  `RmGroup` (ReachMemo.cs, shared with the dish and puddle keys): the smallest room id of the rooms linked to the router's
+  room by `World.GetConnectedRooms` on its own lot (`ReachMemoCore.RoomGroup` / `StartGroup`), cached per lot and
+  portal-cache version; the room alone off a lot or while any door of the lot is locked. Rooms of one group reach the same
+  goals (Fire scripts set no footprint, so a fire splits no group). Self-check cases added. Not yet run in game.
 
 ## 4. Proof status
 
