@@ -638,6 +638,7 @@ namespace Ts3Fixes
             ApplyAgingScan();          // docs/746 (EaCaches.cs): agingscan, off by default; swaps Household.IsSomeActiveSimAging only when on
             ApplyStartDup();           // docs/746 (EaCaches.cs): startdup, off by default; swaps Stadium.OnStartupRabbitHole and seven OnStartup bodies only when on
             ApplyActiveActorNull();    // docs/746 (EaCaches.cs): activeactornull, off by default; swaps PossiblySpawnZombie, ShouldDoDeathEvent, FishTank feed alarm, PlaceNotificationCall only when on
+            ApplyHudSelectKeep();      // HudSelectKeep.cs: hudselectkeep, off by default; swaps HudModel.OnSelectedSimChanged only when the switch is on at load
             ApplyPetStartleSkip();     // docs/656 §8.1 (PetStartleSkip.cs), off by default
             ApplyPetArrivePoint();     // docs/656 §4.1 (PetArrivePoint.cs), off by default
             ApplyStrayLeave();         // docs/656 §4.2 (StrayLeave.cs), off by default
@@ -1945,7 +1946,7 @@ namespace Ts3Fixes
         // [8730-8734] activeactornull (EaCaches.cs, docs/746): zombie spawns skipped / death-event tests answered / fish tanks fed / notification calls skipped / errors; 8735-8739 spare.
         // [9020-9027] idlebusydefer / carpoolbusydefer (RouteBusyIdle.cs, docs/657 �6): idle alarms skipped / run at the cap / idle household skipped / carpool first checks deferred / ticks slept / at the tick cap / carpool household skipped / errors; 9028-9029 spare.
         // [9080-9081] carpoolactornull (RouteBusyIdle.cs, docs/657): carpool Runs ended as no-riders on a null active Sim / errors in that exit; 9082-9089 spare.
-        const int kCounterSlots = 9090;  // 9080-9089 carpoolactornull (post/routebusyidle-1210); was 9040: 9000-9039 windowfirenull / routefailowner / routebusyidle (post/*-1210 lead items 8, 4, 6); was 8800: 8790-8799 safespotdefer (Fixes.cs SafeSpotDefer, docs/657, post/routebusy-1210); 7000: covers the maintainer block 6000-6999 (docs/registry.md, 2026-12-05), was 5320; 5220-5227 rhimportcache (#819, docs/692); 5310-5319 dnpsubjzero (#832, docs/695); 5124-5127, 5140-5141 owresethidden (#806, below 5260), 5128-5139 rhexitshare (#805); 5260: followveh 5250-5259 (post/followveh-1202); 4960 from #752 (nextplan 4940-4959); 5110: doorseat 4980-4999, sinkfree 5000-5019 and 5080-5089, seatclash 5020-5039, fridgeshare 5040-5059, mopclaim 5060-5079, familybath 5090-5099, cleandefer 5100-5109 (other branches)
+        const int kCounterSlots = 9092;  // 9090-9091 hudselectkeep gameplay listeners (2026-12-10, post/hudreset-1210); 8870-8877 levelpin (post/platformstrand-1210); 8910-8911 hudselectkeep siblings (2026-12-10, post/hudreset-1210); 8820-8826 hudselectkeep, stalelevellog (2026-12-10, post/hudreset-1210); 8810-8814 houseboathelm, 8740-8759 on other 12-10 branches; covers the maintainer block 6000-6999 (docs/registry.md, 2026-12-05), was 5320; 5220-5227 rhimportcache (#819, docs/692); 5310-5319 dnpsubjzero (#832, docs/695); 5124-5127, 5140-5141 owresethidden (#806, below 5260), 5128-5139 rhexitshare (#805); 5260: followveh 5250-5259 (post/followveh-1202); 4960 from #752 (nextplan 4940-4959); 5110: doorseat 4980-4999, sinkfree 5000-5019 and 5080-5089, seatclash 5020-5039, fridgeshare 5040-5059, mopclaim 5060-5079, familybath 5090-5099, cleandefer 5100-5109 (other branches)
         // [5090-5099] familybath (FamilyBath.cs, docs/686 §44; reserved 2026-11-27): household members let in / would / joined Sim accepted /
         // modest / not family / door locked by the player / let in on screen / errors / lines / planner asks answered open.
         // [4590-4595] readwalk (ReadWalk.cs, docs/686 §22): walks to the sit slot instead of the 3-5 m walk / while the child gets in / would, off /
@@ -2322,6 +2323,8 @@ namespace Ts3Fixes
                 case "stuckcheckcap": return Instantiator.kStuckCheckCap;
                 case "owprobeplans": return Instantiator.kOverwatchIgnoreStuckProbes;
                 case "unseenfbstuck": return Instantiator.kUnseenFallbackStuck;
+                case "levelpin": return Instantiator.kLevelPin;  // off (LevelPin.cs, docs/699; needs ts3native [LevelPin])
+                case "levelpinhh": return Instantiator.kLevelPinHousehold;  // off (LevelPin.cs; needs levelpin)
                 case "unseenfbplan": return Instantiator.kUnseenFallbackPlan;
                 case "unseenfbteleport": return Instantiator.kUnseenFallbackTeleport;
                 case "unseenfbghost": return Instantiator.kUnseenFallbackGhost;
@@ -2991,6 +2994,10 @@ namespace Ts3Fixes
                 case "petstartleskip": return Instantiator.kPetStartleSkip;  // off (PetStartleSkip.cs, docs/656 §8.1)
                 case "ghostfootprint": return Instantiator.kGhostFootprint;  // off (GhostFootprint.cs, docs/660)
                 case "ghostfootprinthh": return Instantiator.kGhostFootprintHousehold;  // off (GhostFootprint.cs, docs/660)
+                case "hudselectkeep": return Instantiator.kHudSelectKeep;  // off (HudSelectKeep.cs; hook installed only when on at load)
+                case "stalelevellog": return Instantiator.kStaleLevelLog;  // off, log only (StaleLevel.cs)
+                case "stalelevel": return Instantiator.kStaleLevel;  // off (StaleLevel.cs)
+                case "stalelevelhh": return Instantiator.kStaleLevelHh;  // off (StaleLevel.cs)
                 case "petlonghome": return Instantiator.kPetLongHome;        // off (PetLongHome.cs, docs/656 §8.2)
                 case "petarrivepoint": return Instantiator.kPetArrivePoint;  // off (PetArrivePoint.cs, docs/656 §4.1)
                 case "strayleave": return Instantiator.kStrayLeave;          // off (StrayLeave.cs, docs/656 §4.2)

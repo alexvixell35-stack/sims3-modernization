@@ -1058,6 +1058,10 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
     <kCasPropagateExtra value="True" />
     <kCasDefaultSkin value="True" />
     <kCasOccultLog value="False" />
+    <kHudSelectKeep value="False" />
+    <kStaleLevel value="False" />
+    <kStaleLevelHh value="False" />
+    <kStaleLevelLog value="False" />
     <kCasTintReset value="False" />
     <kElevatorLightRig value="True" />
     <kOptionsNoopApply value="True" />

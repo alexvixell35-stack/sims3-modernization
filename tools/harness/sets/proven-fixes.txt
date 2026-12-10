@@ -109,6 +109,8 @@ reachmemofirehh
 # built 2026-11-19 (docs/661 lot gameplay, contributor PR), default off, NOT RUN in game (pure checks only: barcloseorphan-check, venueintensity-check):
 # built 2026-11-19 (docs/658 CAS audit, contributor PR), default off, NOT RUN in game (castintreset is an unconfirmed candidate; casoccultlog is log only):
 #   casoccultlog castintreset
+# built 2026-12-10 from code (player log 1210c), default off, NOT RUN in game (hudselectkeep: forced repro hudselectkeep-check; stalelevel / stalelevelhh: no forced repro; stalelevellog is log only):
+#   hudselectkeep stalelevel stalelevelhh stalelevellog
 # Dalexlol PR 2026-11-20 (docs/202 §3.10), default off: unseenhouseboatview, a scope-rule change never run in game (unseenfbghost, unseenfbnosync, safespotplanyield are ON by default, natural play only, no off/on verdict):
 #   unseenhouseboatview
 # Dalexlol PRs #503 / #490 (import 2026-11-20), default off by choice (gohomeshell: apartment arrivals, test with LotLevelPastEnd; spawnoffworld: Rodney call):
@@ -229,3 +231,5 @@ reachmemofirehh
 #   idlebusydefer idlebusydeferhh carpoolbusydefer carpoolbusydeferhh
 # carpoolactornull (RouteBusyIdle.cs, docs/657), default off, built 2026-12-10 from code, NOT RUN in game:
 #   carpoolactornull
+# built 2026-12-10 from code (player log 1210c, docs/699), default off, NOT RUN in game; needs ts3native [LevelPin] Enabled=1 (native built by CI):
+#   levelpin levelpinhh
