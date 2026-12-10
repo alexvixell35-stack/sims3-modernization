@@ -1,0 +1,26 @@
+{
+  "note": "cribwait forced repro (docs/703): two adults and a toddler on a vacant lot, an EA crib, Tod put in it; arms off, on in one load: Bo and Ada both ordered to Pick Up Tod (Crib.Hold, the crib race). Package from post/cribreplan-1209 (switches flip at runtime, no --on needed); ts3agent unchanged. New game in Sunset Valley. Run with --no-smoke. NOT RUN YET.",
+  "jobs": [
+    {
+      "id": "cribwait-force",
+      "asi": "tested",
+      "save": "menu",
+      "noiseCheck": false,
+      "nativeRequire": "watchdogs<=0",
+      "logRequire": { "cribwait: .*(walked on at cycle|walk ended at cycle)": 1 },
+      "run": {
+        "profile": {
+          "seed": 12345,
+          "minutes": 10,
+          "loadWorld": "Sunset Valley.world",
+          "repro": "cribwait-force",
+          "noSamplers": true
+        }
+      },
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "timeoutMin": 25
+    }
+  ]
+}
