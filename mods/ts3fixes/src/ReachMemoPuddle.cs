@@ -1,0 +1,169 @@
+using System;
+using System.Collections.Generic;
+using System.Reflection;
+using Sims3.Gameplay.Actors;
+using Sims3.Gameplay.Autonomy;
+using Sims3.Gameplay.Core;
+using Sims3.Gameplay.Interactions;
+using Sims3.SimIFace;
+
+namespace Ts3Fixes
+{
+    // reachmemopuddle / reachmemopuddlehh (tunings kReachMemoPuddle, kReachMemoPuddleHh; default off; docs/721 §7). A site of
+    // the shared reach memo (ReachMemo.cs, rules in ReachMemoCore.cs).
+    // [verified, decompiled] Sim.AutonomousSplashInPuddle: the autonomy test only asks World.HasAnyValidRainPuddlesOnLot; Run
+    // sorts the lot's valid outdoor rain puddles by distance and plans a sync PlanToPoint to the nearest three until one
+    // succeeds, else returns false. A puddle the Sim cannot reach (IP soaks s2781-s2784, Collins: level 2 room 12, which no
+    // room of the Sims connects to) is planned again on every pick: 82+ FailedBecauseNoDestinationSpecified routefails per run.
+    // Fix: Run registers its Sim; RouteBackoffHook.PlanHook reports each plan's goal and final result (RmpNote). After Run,
+    // each puddle whose plan failed with no destination, no path or a locked portal (ReachMemoCore.kMaskPuddle) is kept per
+    // (lot, puddle point, Sim, Sim's room and level) for kReachMemoMinutes. The autonomy test then answers false (EA's own
+    // answer for "nothing to splash in") when every valid puddle of the lot is remembered for that Sim; one not yet planned
+    // keeps EA's answer. Entries drop as the shared memo's do (portal-cache version: build / buy, doors, locks; the Sim in
+    // another room or level is another key; age). Only the autonomous pick is touched (EA's Test refuses the user-directed
+    // case anyway); the splash itself (Terrain.SplashInPuddle) is untouched.
+    // reachmemopuddle: NPCs; reachmemopuddlehh: household and selected Sims, only with reachmemopuddle on (DecideGated).
+    // Installed only when reachmemopuddle is on at load.
+    // Counters: [8756] tests answered false NPC, [8757] household, [8758] would (switch off), [8759] answers remembered,
+    // [8760] errors; stale entries dropped count in [8237] with the other sites.
+    public static partial class Fixes
+    {
+        const int kRmp = 8756;
+
+        sealed class RmpPlan { public Vector3 Goal; public RoutePlanResultType Type; }
+        static readonly Dictionary<Sim, List<RmpPlan>> sRmpProbe = new Dictionary<Sim, List<RmpPlan>>();
+        static readonly Dictionary<ulong, bool> sRmpLots = new Dictionary<ulong, bool>();  // lots that hold a puddle answer (cheap test skip)
+        static string sRmpMissing = "";
+
+        static void ApplyReachMemoPuddle()
+        {
+            if (!Instantiator.kReachMemoPuddle) return;  // reachmemopuddlehh needs reachmemopuddle
+            Type ia = typeof(Sim).GetNestedType("AutonomousSplashInPuddle", BindingFlags.Public | BindingFlags.NonPublic);
+            Type def = ia != null ? ia.GetNestedType("Definition", BindingFlags.Public | BindingFlags.NonPublic) : null;
+            Type[] test = new Type[] { typeof(Sim), typeof(Sim), typeof(bool), typeof(GreyedOutTooltipCallback).MakeByRefType() };
+            sRmpMissing = ia == null ? "Sim+AutonomousSplashInPuddle" : def == null ? "Sim+AutonomousSplashInPuddle+Definition"
+                : ((NotPatchable(ia, "Run", Type.EmptyTypes) ?? "") + " " + (NotPatchable(def, "Test", test) ?? "")).Trim();
+            if (sRmpMissing.Length > 0) { AppliedLog().Add("reachmemopuddle: not patchable: " + sRmpMissing); return; }
+            TunedLog("kReachMemoPuddle", Patch(ia, "Run", Type.EmptyTypes, typeof(RmpRunHook), "RunHook", "RunOrig")
+                & Patch(def, "Test", test, typeof(RmpTestHook), "TestHook", "TestOrig"),
+                "Sim+AutonomousSplashInPuddle.Run, +Definition.Test");
+        }
+
+        // From RouteBackoffHook.PlanHook: goal and final result of a plan routed by sim. Cheap when no Run is open.
+        internal static void RmpNote(Sim sim, Vector3 goal, RoutePlanResult r)
+        {
+            if (sRmpProbe.Count == 0 || sim == null) return;
+            List<RmpPlan> l;
+            if (sRmpProbe.TryGetValue(sim, out l) && l.Count < 8) l.Add(new RmpPlan { Goal = goal, Type = r.mType });
+        }
+
+        static string RmpKey(Lot lot, Vector3 p, Sim actor)
+        {
+            return "p/" + lot.LotId.ToString("X") + "/" + Math.Round(p.x * 2) + "," + Math.Round(p.y * 2) + "," + Math.Round(p.z * 2) + "/" + RmId(actor) + "/" + actor.RoomId + "/" + actor.Level;
+        }
+
+        static void RmpAfter(Sim actor, List<RmpPlan> plans)
+        {
+            Lot lot = actor.LotCurrent;
+            if (lot == null || plans == null) return;
+            long stamp = RmStamp(lot, 0);
+            foreach (RmpPlan p in plans)
+            {
+                if (p.Goal == Vector3.Invalid || !ReachMemoCore.Remember((int)p.Type, ReachMemoCore.kMaskPuddle)) continue;
+                RmPut(RmpKey(lot, p.Goal, actor), p.Goal, stamp, stamp, p.Type);
+                sRmpLots[lot.LotId] = true;
+                PatchCounters()[kRmp + 3]++;
+            }
+        }
+
+        // ReachMemoPuddleCheck result: the counters and hook state (read-only). ReachMemoPuddleCheck lot: the selected Sim's lot's
+        // valid puddles and which are remembered for it.
+        public static object ReachMemoPuddleCheck(string what)
+        {
+            int[] c = PatchCounters();
+            string counters = "reachmemopuddle (switch " + (ShortcutOn("reachmemopuddle") ? "on" : "off") + ", household " + (ShortcutOn("reachmemopuddlehh") ? "on" : "off")
+                + "): tests refused npc " + c[kRmp] + ", household " + c[kRmp + 1] + ", would " + c[kRmp + 2] + ", answers remembered " + c[kRmp + 3] + ", errors " + c[kRmp + 4]
+                + ", lots " + sRmpLots.Count + ", stale dropped (all sites) " + c[kRm + 7] + "; " + (Instantiator.kReachMemoPuddle ? GlMembers(sRmpMissing) : "not installed (off at load)");
+            if (what == "result") return counters;
+            if (what != "lot") return "reachmemopuddle <result|lot>";
+            try
+            {
+                Sim a = Sims3.Gameplay.Core.PlumbBob.SelectedActor;
+                Lot lot = a != null ? a.LotCurrent : null;
+                if (lot == null) return "reachmemopuddle lot: no selected Sim on a lot; " + counters;
+                long stamp = RmStamp(lot, 0);
+                string s = "reachmemopuddle lot: " + a.FullName + " room " + a.RoomId + " level " + a.Level + ":";
+                int n = 0;
+                foreach (Vector3 p in World.GetRainPuddles(lot.LotId))
+                {
+                    if (!Terrain.SplashInPuddle.IsPuddleValid(p, false, true) || n++ >= 12) continue;
+                    RoutePlanResultType t;
+                    s += " " + V(p) + (RmLookup(RmpKey(lot, p, a), p, stamp, stamp, Instantiator.kReachMemoMinutes, out t) ? " (" + t + ")" : " (not remembered)");
+                }
+                return (n == 0 ? s + " no valid puddle" : s) + "; " + counters;
+            }
+            catch (ResetException) { throw; }
+            catch (Exception e) { return "reachmemopuddle lot: " + e.GetType().Name; }
+        }
+
+        // `this` is the game's AutonomousSplashInPuddle.
+        public abstract class RmpRunHook : Interaction<Sim, Sim>
+        {
+            public bool RunHook()
+            {
+                Sim actor = Actor;
+                bool mine = actor != null && !sRmpProbe.ContainsKey(actor);
+                if (mine) sRmpProbe[actor] = new List<RmpPlan>(3);
+                bool ok = false;
+                try { ok = RunOrig(); }
+                finally
+                {
+                    if (mine)
+                    {
+                        List<RmpPlan> l;
+                        sRmpProbe.TryGetValue(actor, out l);
+                        sRmpProbe.Remove(actor);
+                        try { RmpAfter(actor, l); }
+                        catch (ResetException) { throw; }
+                        catch (Exception) { PatchCounters()[kRmp + 4]++; }
+                    }
+                }
+                return ok;
+            }
+            public bool RunOrig() { return false; }  // receives Run's original body
+        }
+
+        // `this` is the game's AutonomousSplashInPuddle.Definition.
+        public class RmpTestHook
+        {
+            public bool TestHook(Sim a, Sim target, bool isAutonomous, ref GreyedOutTooltipCallback greyedOutTooltipCallback)
+            {
+                if (!TestOrig(a, target, isAutonomous, ref greyedOutTooltipCallback)) return false;
+                try
+                {
+                    Lot lot = a.LotCurrent;
+                    if (lot == null || !sRmpLots.ContainsKey(lot.LotId)) return true;
+                    long stamp = RmStamp(lot, 0);
+                    int valid = 0, known = 0;
+                    foreach (Vector3 p in World.GetRainPuddles(lot.LotId))
+                    {
+                        if (!Terrain.SplashInPuddle.IsPuddleValid(p, false, true)) continue;
+                        valid++;
+                        RoutePlanResultType t;
+                        if (RmLookup(RmpKey(lot, p, a), p, stamp, stamp, Instantiator.kReachMemoMinutes, out t)) known++;
+                        else break;  // one puddle EA has not planned (or whose answer is stale): EA's answer
+                    }
+                    if (!ReachMemoCore.AllRemembered(valid, known)) return true;
+                    bool player = IsPlayerSim(a);
+                    int v = ReachMemoCore.DecideGated(true, player, ShortcutOn("reachmemopuddle"), ShortcutOn("reachmemopuddlehh"));
+                    if (v == ReachMemoCore.kSkip) { PatchCounters()[player ? kRmp + 1 : kRmp]++; return false; }
+                    if (v == ReachMemoCore.kWould) PatchCounters()[kRmp + 2]++;
+                }
+                catch (ResetException) { throw; }
+                catch (Exception) { PatchCounters()[kRmp + 4]++; }
+                return true;
+            }
+            public bool TestOrig(Sim a, Sim target, bool isAutonomous, ref GreyedOutTooltipCallback greyedOutTooltipCallback) { return false; }  // receives Test's original body
+        }
+    }
+}

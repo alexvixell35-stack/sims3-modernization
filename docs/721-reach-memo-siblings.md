@@ -160,3 +160,25 @@ keeps only its listed result types (planner aborts, Sim-blocked spots and the ge
   on 1 for the whole phase). sinkfree off in every phase.
 - Proof status: built (Roslyn on Linux against the game DLLs), offline self-check `tools/selftest/reachmemo` 109/109;
   **not yet run in game**.
+
+## 7. `reachmemopuddle` / `reachmemopuddlehh` (`ReachMemoPuddle.cs`, 2026-12-10, `post/memosiblings-1209`)
+
+- Log lead (IP soaks s2781-s2784, Collins): `routefail: ... AutonomousSplashInPuddle target Sim, Plan async FailedBecauseNoDestinationSpecified`
+  82+ times per run (Cristobel 24, Rosemarie 21, Omar 17, Christopher 12, Martina 8); every goal 928.1-929.1,61.0,1208.8-1209.8,
+  level 2 room 12; the strand line says only room 9 connects (s2783 L2554).
+- EA [verified, decompiled `Sim+AutonomousSplashInPuddle`]: Test asks only `World.HasAnyValidRainPuddlesOnLot`; Run sorts the lot's
+  valid outdoor puddles by distance and plans a sync `PlanToPoint` to the nearest three until one works, else returns false. No
+  memory: every autonomous pick plans the same unreachable puddles again.
+- Fix: Run registers its Sim; `RouteBackoffHook.PlanHook` reports each plan's goal and final result (`RmpNote`). After Run, each
+  puddle whose plan failed with no destination, no path or a locked portal (`kMaskPuddle`) is kept per (lot, puddle point
+  rounded to 0.5 m, Sim, Sim's room and level) for `kReachMemoMinutes`. The autonomy test answers false (EA's own "nothing to
+  splash in") only when every valid puddle of the lot is remembered for that Sim (`ReachMemoCore.AllRemembered`); a puddle
+  not yet planned keeps EA's answer. Dropped as the shared memo's entries (portal-cache version, another room or level = another
+  key, age). Only the autonomous pick changes; the splash interaction is untouched. Not kept: all points obstructed.
+- `reachmemopuddle`: NPCs; `reachmemopuddlehh`: household and selected Sims, only with `reachmemopuddle` on (`DecideGated`). The
+  logged case is a household (needs both). Hooks (`Run` stub `RunOrig`, `Definition.Test` stub `TestOrig`) installed only when
+  `reachmemopuddle` is on at load. Counters 8756-8760: refused NPC, refused household, would (off), remembered, errors.
+- Check: `ReachMemoPuddleCheck result|lot`; self-check `tools/selftest/reachmemo` (mask, AllRemembered). Repro `reachmemo-puddle`
+  (natural, Collins IP soak; a forced one needs rain). Open: why a rain puddle forms in room 12 (level 2, `outdoorsOnly` passes:
+  a roofless deck or balcony?), and MopPuddle on the stairs side (`DestinationPortalLocked`, the portal-lock lead) is not this site.
+- Proof status: built from code (Roslyn on Linux against the game DLLs), offline self-check; **not yet run in game**.

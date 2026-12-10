@@ -2,7 +2,8 @@ namespace Ts3Fixes
 {
     // Game-independent rules of the shared reach memo (ReachMemo.cs, docs/721): windowreachmemo / windowreachmemohh
     // (WindowReachMemo.cs, docs/714), reachmemofire / reachmemofirehh and
-    // reachmemodish / reachmemodishhh (ReachMemoDish.cs). Self-check: tools/selftest/reachmemo.
+    // reachmemodish / reachmemodishhh (ReachMemoDish.cs), reachmemopuddle / reachmemopuddlehh (ReachMemoPuddle.cs).
+    // Self-check: tools/selftest/reachmemo.
     public static class ReachMemoCore
     {
         public const int kEa = 0, kWould = 1, kSkip = 2;
@@ -17,6 +18,13 @@ namespace Ts3Fixes
         // points obstructed": a slot in front of a sink is often blocked by a dish, toy or laundry a Sim dropped in live mode,
         // which moves no portal-cache version, so that answer could outlive the blocker.
         public const int kMaskDish = (1 << kNoDestination) | (1 << kNoPath) | (1 << kPortalLocked);
+        // Rain puddle spots (AutonomousSplashInPuddle's PlanToPoint, reachmemopuddle): the same three answers. Not "all points
+        // obstructed": a toy or a Sim's dropped object on the puddle moves no portal-cache version.
+        public const int kMaskPuddle = (1 << kNoDestination) | (1 << kNoPath) | (1 << kPortalLocked);
+
+        // reachmemopuddle's autonomy test: false only when the lot has valid puddles and every one of them is remembered as
+        // out of reach for this Sim (from its room and level). A puddle not yet planned keeps EA's answer.
+        public static bool AllRemembered(int valid, int remembered) { return valid > 0 && remembered >= valid; }
 
         // One verdict per planning call. memoHit: a fresh entry for this target, router and side. probe: the call only
         // probes (no Sim acts on its answer); player: the router is a household or selected Sim acting on its own.

@@ -486,6 +486,8 @@ namespace Ts3Fixes
         [Tunable] public static bool kReachMemoFireHh = false;         // reachmemofirehh (docs/721): the same for household and selected Sims
         [Tunable] public static bool kReachMemoDish = false;           // reachmemodish (docs/721 §6): a sink or dishwasher an NPC's dish clean-up could not route to is not re-planned while the lot's portals stay the same (ReachMemoDish.cs)
         [Tunable] public static bool kReachMemoDishHh = false;         // reachmemodishhh (docs/721 §6): the same for household and selected Sims, only with kReachMemoDish on
+        [Tunable] public static bool kReachMemoPuddle = false;         // reachmemopuddle (docs/721 §7): an NPC's autonomous SplashInPuddle pick is refused while every valid rain puddle of the lot is remembered as out of reach (no destination, no path, locked portal) from its room and level; installed only when on at load
+        [Tunable] public static bool kReachMemoPuddleHh = false;       // reachmemopuddlehh (docs/721 §7): the same for household and selected Sims (acts only with reachmemopuddle)
         [Tunable] public static float kReachMemoMinutes = 30f;         // reach memo (docs/721): sim-minutes an answer is kept (sites without their own tuning)
         [Tunable] public static bool kWildLotSkip = false;             // wildlotskip (docs/656 §8.3): wild horses and NPC animals (raccoon, deer) skip a lot their GoToLot could not reach lately (EA's weights over the rest), and a GoToLot walk past kWildLotSkipWalkHours is cancelled
         [Tunable] public static float kWildLotSkipHours = 6f;          // wildlotskip: sim-hours an (animal, lot) pair stays remembered

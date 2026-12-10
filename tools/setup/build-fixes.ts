@@ -291,6 +291,8 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
     <kReachMemoFireHh value="False" />
     <kReachMemoDish value="False" />
     <kReachMemoDishHh value="False" />
+    <kReachMemoPuddle value="False" />
+    <kReachMemoPuddleHh value="False" />
     <kReachMemoMinutes value="30" />
     <kWildLotSkip value="False" />
     <kWildLotSkipHours value="6" />

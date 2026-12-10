@@ -635,6 +635,7 @@ namespace Ts3Fixes
             ApplyPetArrivePoint();     // docs/656 ยง4.1 (PetArrivePoint.cs), off by default
             ApplyStrayLeave();         // docs/656 ยง4.2 (StrayLeave.cs), off by default
             ApplyReachMemoDish();      // docs/721 ง6 (ReachMemoDish.cs): reachmemodish / reachmemodishhh, off by default; installed only when reachmemodish is on at load; swaps Sink / SinkCounter.CanRouteToSink, Dishwasher.CanRouteToDishwasher
+            ApplyReachMemoPuddle();    // docs/721 7 (ReachMemoPuddle.cs): reachmemopuddle / reachmemopuddlehh, off by default; installed only when reachmemopuddle is on at load; swaps Sim+AutonomousSplashInPuddle.Run and +Definition.Test
             ApplyReachMemo();          // docs/721 (ReachMemo.cs): reachmemofire / reachmemofirehh, off by default; installed only when one is on at load; swaps Fire.PlanRouteToExtinguish after reachuse
             ApplyWindowReachMemo();    // docs/714 (WindowReachMemo.cs): windowreachmemo / windowreachmemohh, off by default; installed only when one is on at load; swaps Windows.PlanRouteToExtinguish, Windows.TestCanBeSetOnFire
             ApplyWildLotSkip();        // docs/656 ยง8.3 (WildLotSkip.cs; FindGoodLot rides wildhorselot's BEp4WhHook), off by default
@@ -1886,7 +1887,7 @@ namespace Ts3Fixes
         //   household, would skip (off), answers remembered, errors, EA calls, EA ms, stale entries dropped (all sites).
         // [8240-8247] reachmemodish(hh) (ReachMemoDish.cs, docs/721 ง6): sink / dishwasher route probes skipped NPC / household,
         //   would skip (off), answers remembered, errors, EA probes, EA ms, failed probes not kept.
-        const int kCounterSlots = 8250;  // 8230-8249 reach memo (docs/721, post/reachmemo-1209); was 8230: 8220-8229 windowreachmemo (docs/714, post/emergencylag-1209); was 7000: covers the maintainer block 6000-6999 (docs/registry.md, 2026-12-05), was 5320; 5220-5227 rhimportcache (#819, docs/692); 5310-5319 dnpsubjzero (#832, docs/695); 5124-5127, 5140-5141 owresethidden (#806, below 5260), 5128-5139 rhexitshare (#805); 5260: followveh 5250-5259 (post/followveh-1202); 4960 from #752 (nextplan 4940-4959); 5110: doorseat 4980-4999, sinkfree 5000-5019 and 5080-5089, seatclash 5020-5039, fridgeshare 5040-5059, mopclaim 5060-5079, familybath 5090-5099, cleandefer 5100-5109 (other branches)
+        const int kCounterSlots = 8761;  // 8740-8760 standwaitdead, houseboatwait, reachmemopuddle (2026-12-10); 8230-8249 reach memo (docs/721, post/reachmemo-1209); was 8230: 8220-8229 windowreachmemo (docs/714, post/emergencylag-1209); was 7000: covers the maintainer block 6000-6999 (docs/registry.md, 2026-12-05), was 5320; 5220-5227 rhimportcache (#819, docs/692); 5310-5319 dnpsubjzero (#832, docs/695); 5124-5127, 5140-5141 owresethidden (#806, below 5260), 5128-5139 rhexitshare (#805); 5260: followveh 5250-5259 (post/followveh-1202); 4960 from #752 (nextplan 4940-4959); 5110: doorseat 4980-4999, sinkfree 5000-5019 and 5080-5089, seatclash 5020-5039, fridgeshare 5040-5059, mopclaim 5060-5079, familybath 5090-5099, cleandefer 5100-5109 (other branches)
         // [5090-5099] familybath (FamilyBath.cs, docs/686 ยง44; reserved 2026-11-27): household members let in / would / joined Sim accepted /
         // modest / not family / door locked by the player / let in on screen / errors / lines / planner asks answered open.
         // [4590-4595] readwalk (ReadWalk.cs, docs/686 ยง22): walks to the sit slot instead of the 3-5 m walk / while the child gets in / would, off /
@@ -2884,6 +2885,8 @@ namespace Ts3Fixes
                 case "reachmemofire": return Instantiator.kReachMemoFire;        // off (ReachMemo.cs, docs/721): fires an NPC could not reach are not re-planned until the lot's portals or fires change
                 case "reachmemodish": return Instantiator.kReachMemoDish;        // off (ReachMemoDish.cs, docs/721 ง6): sinks / dishwashers an NPC's dish clean-up could not route to are not re-planned until the lot's portals change
                 case "reachmemodishhh": return Instantiator.kReachMemoDishHh;    // off (ReachMemoDish.cs, docs/721 ง6): the same for household and selected Sims, only with reachmemodish on
+                case "reachmemopuddle": return Instantiator.kReachMemoPuddle;    // off (ReachMemoPuddle.cs, docs/721 7): autonomous SplashInPuddle to puddles out of reach
+                case "reachmemopuddlehh": return Instantiator.kReachMemoPuddleHh;  // off (ReachMemoPuddle.cs, docs/721 7): the same for household and selected Sims, needs reachmemopuddle
                 case "reachmemofirehh": return Instantiator.kReachMemoFireHh;    // off (ReachMemo.cs, docs/721): the same for household and selected Sims
                 case "windowreachmemohh": return Instantiator.kWindowReachMemoHh;  // off (WindowReachMemo.cs, docs/714): the same for household firefighters
                 case "wildlotskip": return Instantiator.kWildLotSkip;        // off (WildLotSkip.cs, docs/656 ยง8.3)

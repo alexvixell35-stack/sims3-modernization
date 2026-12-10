@@ -185,3 +185,5 @@ reachmemofirehh
 #   reachmemofire
 # reachmemodish (docs/721 §6), built from code 2026-12-09, not yet run in game, default off until proven (repro reachmemo-dish):
 #   reachmemodish reachmemodishhh
+# reachmemopuddle (docs/721 §7), built from code 2026-12-10, not yet run in game, default off until proven (repro reachmemo-puddle):
+#   reachmemopuddle reachmemopuddlehh

@@ -26,6 +26,7 @@ namespace Ts3Fixes
     //   windowreachmemo / windowreachmemohh: Windows.PlanRouteToExtinguish (WindowReachMemo.cs, docs/714).
     //   reachmemofire / reachmemofirehh: Fire.PlanRouteToExtinguish (below).
     //   reachmemodish / reachmemodishhh: Sink / SinkCounter.CanRouteToSink, Dishwasher.CanRouteToDishwasher (ReachMemoDish.cs).
+    //   reachmemopuddle / reachmemopuddlehh: Sim.AutonomousSplashInPuddle (ReachMemoPuddle.cs).
     //
     // reachmemofire / reachmemofirehh (tunings kReachMemoFire, kReachMemoFireHh, kReachMemoMinutes 30; default off).
     // [verified, decompiled] ExtinguishBase.RemoveFire (the extinguish interactions of household Sims and firefighters)
@@ -66,10 +67,16 @@ namespace Ts3Fixes
         // points obstructed) depends on; stampPath: what a path answer (no path, locked portal) depends on (ReachMemoCore.PathType).
         static bool RmLookup(string key, IGameObject target, long stamp, long stampPath, float ttlMinutes, out RoutePlanResultType type)
         {
+            return RmLookup(key, target.Position, stamp, stampPath, ttlMinutes, out type);
+        }
+
+        // The same for a target that is a point (reachmemopuddle: a rain puddle): pos is where it is now.
+        static bool RmLookup(string key, Vector3 pos, long stamp, long stampPath, float ttlMinutes, out RoutePlanResultType type)
+        {
             type = RoutePlanResultType.Unknown;
             RmEntry e;
             if (!sRm.TryGetValue(key, out e)) return false;
-            if (ReachMemoCore.Fresh(SimClock.ElapsedTime(TimeUnit.Minutes), e.Min, ttlMinutes, (e.Pos - target.Position).LengthSqr() < 0.01f,
+            if (ReachMemoCore.Fresh(SimClock.ElapsedTime(TimeUnit.Minutes), e.Min, ttlMinutes, (e.Pos - pos).LengthSqr() < 0.01f,
                 ReachMemoCore.PathType((int)e.Type) ? e.StampPath == stampPath : e.Stamp == stamp))
             {
                 type = e.Type;
@@ -92,8 +99,13 @@ namespace Ts3Fixes
 
         static void RmPut(string key, IGameObject target, long stamp, long stampPath, RoutePlanResultType t)
         {
+            RmPut(key, target.Position, stamp, stampPath, t);
+        }
+
+        static void RmPut(string key, Vector3 pos, long stamp, long stampPath, RoutePlanResultType t)
+        {
             if (sRm.Count >= ReachMemoCore.kMaxEntries) sRm.Clear();
-            sRm[key] = new RmEntry { Min = SimClock.ElapsedTime(TimeUnit.Minutes), Pos = target.Position, Stamp = stamp, StampPath = stampPath, Type = t };
+            sRm[key] = new RmEntry { Min = SimClock.ElapsedTime(TimeUnit.Minutes), Pos = pos, Stamp = stamp, StampPath = stampPath, Type = t };
         }
 
         // EA's failure answer without planning: a fresh route of the router with the remembered result.

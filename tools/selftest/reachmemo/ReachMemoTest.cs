@@ -58,6 +58,13 @@ static class ReachMemoTest
         Check(ReachMemoCore.DecideGated(true, true, true, true) == Skip, "dish, household, base and hh on: skip");
         Check(ReachMemoCore.DecideGated(true, true, false, true) == Would, "dish, household, only hh on: would (gated by the base)");
         Check(ReachMemoCore.DecideGated(true, false, false, true) == Would, "dish, NPC, only hh on: would");
+        // reachmemopuddle (docs/721 §7): the mask and the autonomy test's "every valid puddle remembered"
+        Check(ReachMemoCore.Remember(ReachMemoCore.kNoDestination, ReachMemoCore.kMaskPuddle) && ReachMemoCore.Remember(ReachMemoCore.kNoPath, ReachMemoCore.kMaskPuddle)
+            && ReachMemoCore.Remember(ReachMemoCore.kPortalLocked, ReachMemoCore.kMaskPuddle), "puddle: no destination, no path, locked portal kept");
+        Check(!ReachMemoCore.Remember(ReachMemoCore.kAllObstructed, ReachMemoCore.kMaskPuddle) && !ReachMemoCore.Remember(3, ReachMemoCore.kMaskPuddle)
+            && !ReachMemoCore.Remember(0, ReachMemoCore.kMaskPuddle), "puddle: obstructed (a dropped object), aborted, success not kept");
+        Check(ReachMemoCore.AllRemembered(2, 2) && !ReachMemoCore.AllRemembered(3, 2), "puddle: refused only when every valid puddle is remembered");
+        Check(!ReachMemoCore.AllRemembered(0, 0), "puddle: no valid puddle: EA's answer");
         for (int m = 0; m < 8; m++)
             Check(ReachMemoCore.DecideGated(false, (m & 1) != 0, (m & 2) != 0, (m & 4) != 0) == Ea, "dish, no memo: EA plans, mask " + m);
         int[] dishKept = { 10, 16, 18 };

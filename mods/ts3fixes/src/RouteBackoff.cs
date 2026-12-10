@@ -53,6 +53,7 @@ namespace Ts3Fixes
                 r = LfsAfterPlan(0, Vector3.Invalid, r);  // ladderfootshoo (LadderFoot.cs, docs/183 §9), off by default
                 r = BuAfterPlan(this, 0, r);  // blockeduse's way out (BlockedUse.cs, docs/686 §10), off by default
                 if (sRmdProbe.Count != 0) RmdNote(Follower != null ? Follower.Target as Sims3.Gameplay.Actors.Sim : null, r);  // reachmemodish's probe result (ReachMemoDish.cs)
+                if (sRmpProbe.Count != 0) RmpNote(Follower != null ? Follower.Target as Sims3.Gameplay.Actors.Sim : null, GetApproximateOriginalDestination(), r);  // reachmemopuddle's plan goals (ReachMemoPuddle.cs)
                 return r;
             }
 

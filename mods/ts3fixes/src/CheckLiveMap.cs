@@ -432,6 +432,8 @@ namespace Ts3Fixes
                 case "reachmemodishhh": return EpLive(typeof(RmdHook), 0);
                 case "reachmemofire": return EpLive(typeof(RmFireHook), 0);
                 case "reachmemofirehh": return EpLive(typeof(RmFireHook), 0);
+                case "reachmemopuddle": return EpJoin(EpLive(typeof(RmpRunHook), 0), EpLive(typeof(RmpTestHook), 0));
+                case "reachmemopuddlehh": return EpJoin(EpLive(typeof(RmpRunHook), 0), EpLive(typeof(RmpTestHook), 0));
                 case "reactioncopy": return EpLive(typeof(BRcHook), 1);
                 case "reactiongrumpy": return EpLive(typeof(BRgHook), 1, "sRgType", sRgType, null);
                 case "reaperflow": return EpJoin(EpLive(typeof(RfChessHook), 0), EpLive(typeof(RfVendingHook), 0));
