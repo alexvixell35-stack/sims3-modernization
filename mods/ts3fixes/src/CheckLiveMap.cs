@@ -270,6 +270,7 @@ namespace Ts3Fixes
                 case "houseboatlegmemo": return EpLive(typeof(RouteBackoffHook), 4);
                 case "hovertraintest": return EpJoin(EpJoin(EpLive(typeof(HtRunHook), 1), EpLive(typeof(HtStationHook), 0)), EpLive(typeof(HtTestHook), 1));
                 case "hsgradkeep": return EpJoin(EpLive(typeof(HsGradKeepHook), 0), EpLive(typeof(UniGradKeepHook), 0));
+                case "hudselectkeep": return EpLive(typeof(HskHook), 0);
                 case "hudunsub": return EpLive(typeof(HudUnsubHook), 0);
                 case "iafailmemo": return EpLive(typeof(RouteBackoffHook), 4);
                 case "icecreamdirect": return EpLive(typeof(IceCreamHook), 1);
