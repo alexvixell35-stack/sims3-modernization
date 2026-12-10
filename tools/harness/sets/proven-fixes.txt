@@ -221,3 +221,5 @@ reachmemofirehh
 #   reachmemopuddle reachmemopuddlehh
 # routefailowner / routefailownerhh (RouteFailOwner.cs, docs/660), default off, built 2026-12-10 from code, NOT RUN in game:
 #   routefailowner routefailownerhh
+# agingscan / startdup / activeactornull (docs/746), default off, built 2026-12-09 from code, NOT RUN in game:
+#   agingscan startdup activeactornull

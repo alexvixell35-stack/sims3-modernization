@@ -82,6 +82,7 @@ const LOCAL_ONLY: Record<string, { why: string; needs?: string }> = {
   'tools/selftest/dishpilecap/run.ts': CSC,
   'tools/selftest/npcstallend/run.ts': CSC,
   'tools/selftest/reachmemo/run.ts': CSC,
+  'tools/selftest/eacaches/run.ts': CSC,
   'tools/selftest/objfailmemo/run.ts': CSC,
   'tools/selftest/tendskip/run.ts': CSC,
   'tools/selftest/strandrefail/run.ts': CSC,
