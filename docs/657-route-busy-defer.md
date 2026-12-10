@@ -115,8 +115,12 @@ own snapshot (ini 0 / 1), 8 copies each.
   then EA's check runs. Riders are household as a rule, so a household rider needs the hh switch. carpoolskipmemo
   (post/searchstalls-1209) answers before this hook. Counters 9023-9027.
 - Rule selftest: tools/selftest/routebusyidle. Judge: stall-watch ms of the two callers in an IP soak A/B.
-- Seen while reading the carpool Run (lead, not changed): `lot == Sim.ActiveActor.LotHome` has no null check
-  (`GetInCarpool.Definition`), the activeactornull shape (docs/746).
+- **`carpoolactornull`** (RouteBusyIdle.cs, default off, NOT RUN in game): the carpool Run's `lot == Sim.ActiveActor.LotHome`
+  (building `GetInCarpool.Definition`, after the car reached the start lot) has no null check, the activeactornull shape
+  (docs/746): with no active Sim (last household Sim died) the driver's Run throws and the driver is reset with the car
+  parked. The read sits mid-Run, so the hook does not copy EA's body: a NullReferenceException out of the Run while the
+  active Sim is null ends as EA's own no-riders exit (`DriveOffscreenAndRelease(start lot)`, Run false); otherwise EA's
+  error is unchanged. No hh variant (no active household then). Counters 9080 exits, 9081 errors.
 
 Original leads:
 

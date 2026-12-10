@@ -1455,3 +1455,4 @@ LwSubjectHook.SdHook,ActiveNodeBase.NodeSubject,get_SimDescription,LifetimeWishC
 PrivacyShooHook.InitHook,sPvClear,Init,PrivacyShoo.cs,InitOrig,?,not found in the index: sPvClear::Init,PrivacyShoo,"keep, stub remap (SavedStacks.cs)"
 RbiIdleHook.IdleHook,Sim,RunIdleLogic,RouteBusyIdle.cs,IdleOrig,yes,Sim::RunIdleLogic > CommonDoor+EnterDoor::Test > .. 3 .. > StateMachineClient::RequestState,RouteBusyIdle,"keep, stub remap (SavedStacks.cs)"
 RbiCarpoolHook.SkipHook,t,CheckIfSimShouldSkipCarpool,RouteBusyIdle.cs,SkipOrig,?,not found in the index: t::CheckIfSimShouldSkipCarpool,RouteBusyIdle,"keep, stub remap (SavedStacks.cs)"
+CanRunHook.RunHook,t,Run,RouteBusyIdle.cs,RunOrig,?,not found in the index: t::Run,RouteBusyIdle,"keep, stub remap (SavedStacks.cs)"

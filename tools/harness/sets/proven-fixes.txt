@@ -180,3 +180,5 @@
 #   safespotdefer
 # idlebusydefer / idlebusydeferhh / carpoolbusydefer / carpoolbusydeferhh (RouteBusyIdle.cs, docs/657 §6), default off, built 2026-12-10 from code, NOT RUN in game:
 #   idlebusydefer idlebusydeferhh carpoolbusydefer carpoolbusydeferhh
+# carpoolactornull (RouteBusyIdle.cs, docs/657), default off, built 2026-12-10 from code, NOT RUN in game:
+#   carpoolactornull

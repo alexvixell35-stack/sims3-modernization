@@ -11820,6 +11820,16 @@
       "what": "idlebusydefer / carpoolbusydefer (RouteBusyIdle.cs, docs/657 §6)",
       "at": "2026-12-10T20:00:00.000Z",
       "worktree": "/home/<user>/dev/s3m-routebusyidle"
+    },
+    {
+      "id": "fixes-9080",
+      "kind": "fixes",
+      "from": 9080,
+      "to": 9089,
+      "by": "post/routebusyidle-1210",
+      "what": "carpoolactornull (RouteBusyIdle.cs, docs/657)",
+      "at": "2026-12-10T22:00:00.000Z",
+      "worktree": "/home/<user>/dev/s3m-routebusyidle"
     }
   ]
 }

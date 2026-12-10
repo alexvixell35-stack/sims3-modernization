@@ -191,6 +191,7 @@ namespace Ts3Fixes
         [Tunable] public static bool kIdleBusyDeferHousehold = false;  // idlebusydeferhh (RouteBusyIdle.cs): idlebusydefer for household / selected Sims; needs kIdleBusyDefer
         [Tunable] public static bool kCarpoolBusyDefer = false;  // carpoolbusydefer (RouteBusyIdle.cs, docs/657 §6): the driver's first CheckIfSimShouldSkipCarpool of a Run sleeps up to 8 ticks while ROUTEBUSY; hook swapped only when on
         [Tunable] public static bool kCarpoolBusyDeferHousehold = false;  // carpoolbusydeferhh (RouteBusyIdle.cs): carpoolbusydefer for household riders; needs kCarpoolBusyDefer
+        [Tunable] public static bool kCarpoolActorNull = false;  // carpoolactornull (RouteBusyIdle.cs, docs/657): a NullReferenceException out of the carpool Run while the active Sim is null ends as EA's no-riders exit; hook swapped only when on
         [Tunable] public static bool kAgeUpSwap = false;           // opt-in until verified: an age-up outfit swap EA refuses goes to Everyday or is released, so the age-up task finishes (AgeUpSwap.cs, docs/503)
         [Tunable] public static bool kOutfitWaitPoll = true;      // on by default: an outfit wait not ready after 60 sim-minutes reads its flag once per sim-minute instead of every tick (OutfitWait.cs, issue #115)
         [Tunable] public static bool kOutfitWaitEnd = true;      // outfitwaitend (docs/583 §1): an off-screen NPC's outfit wait EA's loop holds forever (native swap never ready) ends with EA's instant switch after kOutfitWaitEndMinutes
