@@ -29,6 +29,7 @@ export const EXEMPT: Record<string, string> = {
   rakeskiphh: 'household gate of rakeskip (docs/895 §7), same hooks; rule in tools/selftest/tendskip',
   rhimportcache: 'load-time cache during the world-file character import (docs/130): measured by new-game load A/B on Sims University, not a forced live-mode repro',
   rhimportcacheverify: DIAG,
+  castime: DIAG + ' (play tracker CAS enter / ready / exit timing lines, docs/188)',
   lanewaitspot: 'docs/686 §49: stair_trial A/B s716 (docs/871 cases, agent step on post/stairstack-1128, not on main yet); a forced repro needs that step',
   basementgreethh: 'household gate of basementgreet (docs/748): same BgAfter path, only the switch name differs (IsPlayerSim); repro basement-greet drives basementgreet with an NPC, rule BasementSweepCore.DecideGreet in tools/selftest/basementsweep',
   lanewaitspothh: 'household gate of lanewaitspot (docs/686 §49), same stair_trial A/B; rule LaneWaitSpotCore.Decide in tools/selftest/lanewaitspot',
