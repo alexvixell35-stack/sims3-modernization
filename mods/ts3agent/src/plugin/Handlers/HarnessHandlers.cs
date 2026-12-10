@@ -48,6 +48,7 @@ namespace Ts3Agent
             RegisterStoveWall();
             RegisterLayout();
             RegisterForcedRepro();
+            RegisterPuddleMemo();  // PuddleMemoHandlers.cs (reachmemo-puddle-force)
             RegisterPkgAbba();
             RegisterStory();
             RegisterHouseholds();

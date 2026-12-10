@@ -428,6 +428,12 @@ namespace Ts3Fixes
                 case "putdownsurfaceuse": return EpLive(typeof(PduSurfaceHook), 1);
                 case "queueproximity": return EpLive(typeof(SqPlaceHook), 1);
                 case "rainsheltercheap": return EpLive(typeof(RfHook), 1, "sRfNextField", sRfNextField, null, "sRfSchedule", sRfSchedule, 1);
+                case "reachmemodish": return EpLive(typeof(RmdHook), 0);
+                case "reachmemodishhh": return EpLive(typeof(RmdHook), 0);
+                case "reachmemofire": return EpLive(typeof(RmFireHook), 0);
+                case "reachmemofirehh": return EpLive(typeof(RmFireHook), 0);
+                case "reachmemopuddle": return EpJoin(EpLive(typeof(RmpRunHook), 0), EpLive(typeof(RmpTestHook), 0));
+                case "reachmemopuddlehh": return EpJoin(EpLive(typeof(RmpRunHook), 0), EpLive(typeof(RmpTestHook), 0));
                 case "reactioncopy": return EpLive(typeof(BRcHook), 1);
                 case "reactiongrumpy": return EpLive(typeof(BRgHook), 1, "sRgType", sRgType, null);
                 case "reaperflow": return EpJoin(EpLive(typeof(RfChessHook), 0), EpLive(typeof(RfVendingHook), 0));
@@ -675,6 +681,8 @@ namespace Ts3Fixes
                 case "wildherdmother": return EpLive(typeof(WildHerdMotherHook), 0, "sWhMother", sWhMother, typeof(ulong), "sWhMother", sWhMother, null);
                 case "wildhorsegender": return EpLive(typeof(WildHorseGenderHook), 0);
                 case "wildlotskip": return EpJoin(EpLive(typeof(WlsAnimalHook), 2), EpLive(typeof(WlsHerdHook), 1));
+                case "windowreachmemo": return EpLive(typeof(WrmHook), 0);
+                case "windowreachmemohh": return EpLive(typeof(WrmHook), 0);
                 case "wishfeedbackkeep": return EpLive(typeof(W86FeedbackHook), 1);
                 case "wishsubjectgone": return EpLive(typeof(W86MgrHook), 3);
                 case "wishupdatelost": return EpLive(typeof(W86MgrHook), 3);
