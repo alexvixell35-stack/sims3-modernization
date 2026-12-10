@@ -974,16 +974,6 @@ namespace Ts3Agent
             bool ignoreLocks = a.Bool("ignore_locks", false), hadIgnore = s.FlagIsSet(Sim.SimFlags.IgnoreDoorLocks);
             if (ignoreLocks) s.FlagSet(Sim.SimFlags.IgnoreDoorLocks, true);
             try
-            if (a.Has("target"))
-            {
-                GameObject t = FindTarget(a, "target");
-                // a Lot as the destination object aborts the plan (FailedBecausePlannerAborted): plan to its centre point, as go_here does
-                if (t is Lot) route.PlanToPointRadius(((Lot)t).GetCenterPosition(), (float)a.Double("radius", 1.0));
-                else route.PlanToPointRadius(t, t.Position, (float)a.Double("radius", 1.0));
-            }
-            else if (a.Has("near")) { Vector3 np = PlaceNear(a); np.y = World.GetTerrainHeight(np.x, np.z); route.PlanToPoint(np); }  // {near, forward?, right?, from_wall?}: lot-free points
-            else if (a.Has("to")) { Vector3 tp = RequireRarePoint(s, a.Str("to")); route.PlanToPoint(IsSealed(a) ? tp : WalkableClick(s, tp)); }  // "pond", "ocean", "far"; a lot centre can be a pond or a building (WalkableClick, ControlHandlers); "sealed" stays unreachable
-            else
             {
                 if (a.Has("target"))
                 {
