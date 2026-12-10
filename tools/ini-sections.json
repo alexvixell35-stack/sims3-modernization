@@ -104,6 +104,7 @@
  "StallWatch": ["stallwatch.cpp"],
  "UnseenRootMotion": ["unseenanim.cpp", "unseenrm.cpp"],
  "UnseenTable": ["unseentable.cpp"],
+ "LevelPin": ["levelpin.cpp"],
  "UnseenCost": ["unseencost.cpp"],
  "PlanRepeat": ["planrepeat.cpp", "routesnap.cpp", "ts3native.cpp"],
  "MintFuse": ["mintfuse.cpp"],
