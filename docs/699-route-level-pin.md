@@ -56,8 +56,8 @@ no ts3fixes line moved Diego in 1210c (log review 1210c). A move by `Objects_Set
   fails on it; the managed DoRoute end would need an IL change of `RouteHook`, which resets Sims saved mid-route (docs/242
   §2). The script copy (`GameObject.mLevel / mRoomId`) is refreshed by the engine's own callbacks in the same call.
 - Relation to `stalelevel` (post/hudreset-1210): that one acts after a failed NoDestinationSpecified plan with a 1 mm
-  `SetPosition` nudge. With both merged, `stalelevel` should call `LevelPinNative.Refresh` first and keep the nudge as the
-  fallback for a missing native call.
+  `SetPosition` nudge. post/hudreset-1210 merges this branch and calls `LpRefresh` first (the shared helper in LevelPin.cs,
+  also used by footprintescape); the nudge stays as the fallback when the native refresh is missing or left the level wrong.
 - Counters 8870-8877 (registry), log `levelpin: <Sim> at <pos>: engine level L room R, floor level L room R; native <code>,
   now level L room R` (10 a minute), native log `levelpin: object 0x...: route level pin cleared, level -> level` (16 lines).
 - Rule self-check: tools/selftest/levelpin (16 checks). EXEMPT from a forced repro: no script call sets a wrong path level.
@@ -69,13 +69,21 @@ no ts3fixes line moved Diego in 1210c (log review 1210c). A move by `Objects_Set
   the crossing (`EnableFootprint` / `DisableFootprint` in `OnPortalStart`) [verified IL].
 - The four player blocker keys complement to live objects in the save's id space (docs/660 §1), not the Platform seen in
   1209c. Which objects and whether the Sim's spot is a lane exit slot, a route goal or a cut route is not in the logs.
-- footprintescape (docs/660 §7) never ignores a portal object, so a Sim inside a Platform's own footprint is left to the
-  game by design; its log names the owner type, and from post/footprintescape-1210 on it also names how far the Sim stands
-  from his last planned destination (ended there = the goal / slot pick; far = a cut route or a portal exit).
+- 1210c strand B (Diego, 396.4,15.5,262.5): his last route (MaintainObject FireEngine, slot RoutingSlot_4) ended where it was
+  planned, at ground height, and the same blocker key also blocked a spot 9 m away inside room 7: a lot-wide floor piece. His
+  engine level (0) matched the floor; what did not match is the height: the lot's Platforms top out at 15.7 (EA's
+  `World.SnapToFloor` adds 0.1875 m on a Platform) and he stood at 15.5. So he is "inside" the Platform by height, not by
+  level. Whether the route's pin also kept a stale height (`+0x24` / `+0x28`, written by `0xC8A0E0` with the level) is not
+  shown: no line logs the record's heights. levelpin's refresh recomputes them too, so footprintescape asks it first.
+- footprintescape (post/footprintescape-1210, which merges this branch; docs/660 §7.1-§7.3): asks `LpRefresh` first and
+  re-plans when a pin was cleared; then may ignore a floor piece (PlatformPortalComponent; never doors, gates, stairs,
+  ladders, elevators) for a short step to the nearest spot on its top or beside it at EA's floor height on the Sim's level;
+  and counts planned path ends below a Platform's top (the end-point lead). Its log names how far the Sim stands from his
+  last planned destination (ended there = the goal / slot pick; far = a cut route or a portal exit).
 
 ## 5. Proof
 
-Not run in game. Signal that proves (A): on the player's lot (or any foundation house with a -1 > 1 stair, Sims walking
+Not run in game. Strand (B): see docs/660 §7 (repro `footprintescape-platform-check`). Signal that proves (A): on the player's lot (or any foundation house with a -1 > 1 stair, Sims walking
 basement -> ground floor) with `levelpin`, `levelpinhh` and `[LevelPin] Enabled=1`: `levelpin:` lines with engine level -1
 and floor level 1, counter 8873 > 0, 8874 = 0, and no `routefail strand` line with `cached level -1 ... live level 1` after
 them. Off arm: the same walk gives `stalelevellog` / `routefail strand` lines with the stale level.

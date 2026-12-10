@@ -185705,7 +185705,7 @@
   {
     "id": "footprintescape-counter-check",
     "bug": "a Sim standing inside a live object's Sim-blocking footprint (Platform / step piece on the player's lot, or a counter tile) fails every plan NoPath with that object's footprint key as blocker, even to his own spot (docs/660 §1, §7)",
-    "fix": "ts3fixes footprintescape / footprintescapehh (FootprintEscape.cs, docs/660 §7): after the 2-3 s grace and a second no-path plan, a short step route with only that object ignored walks the Sim to the nearest free spot outside its footprint (at most 1.5 m), then EA plans the route again with nothing ignored",
+    "fix": "ts3fixes footprintescape / footprintescapehh (FootprintEscape.cs, docs/660 §7): levelpin's native refresh first (a cleared level pin re-plans at once), then after the 2-3 s grace (none for a Platform) and a second no-path plan, a short step route with only that object ignored walks the Sim to the nearest free spot on his floor height (outside its footprint, or on a Platform's top; at most 1.5 m), then EA plans the route again with nothing ignored",
     "save": "Baseline-BP-Spring (any save whose selected Sim is on his home lot with a kitchen counter or a table on his level)",
     "note": "UNVERIFIED (built from code, not run). Case trace: Terrain.GoHere.RouteActorToDestination plans one radial-range route and hands it to Sim.DoRoute; DoRoute's failed-plan branch is our RouteBlocked chain then EA's route-fail behaviour (no replan, no fallback ring). The setup step teleports the selected Sim (test setup only) onto the counter's position; its answer stuck=true is the gate (inside one of the object's footprints and a plan within 1 m fails). If a save's counter lets the planner start from inside its footprint (stuck false), the repro is void: pick a save with another counter or a table.",
     "expect": "off arm: the Sim stays on the counter (moved_m < 0.3), footprintescape_would >= 1, routefail line names the counter (complemented key or not); on arm: line 'footprintescape: <Sim> inside <Type> ...: steps out to ...', 0.3 <= moved_m <= 1.6 right after the step, footprintescape_escaped >= 1, errors 0",
@@ -185819,6 +185819,141 @@
           ]
         },
         "note": "off: moved_m < 0.3, would >= 1, escaped 0; on: moved_m >= 1, escaped >= 1 (or grace_walked >= 1), errors 0"
+      },
+      {
+        "cmd": "patches",
+        "args": {},
+        "waitS": 1,
+        "note": "footprintescape_* counters"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "footprintescape": false,
+          "footprintescapehh": false
+        }
+      }
+    ]
+  },
+  {
+    "id": "footprintescape-platform-check",
+    "bug": "a household Sim stands inside a Platform's footprint at the floor height under its top (player log 1210c, Diego at 396.4,15.5,262.5 by the 0.2 m step-stairs): every plan, even to his own spot, fails NoPath with the complemented footprint key of a live owner; footprintescape refused every portal object, Platforms included (docs/660 §7.2)",
+    "fix": "ts3fixes footprintescape / footprintescapehh, floor pieces (docs/660 §7.2): a Platform (PlatformPortalComponent) may be ignored for the step; no grace (a clip at a portal); the step goes to the nearest spot on its top or beside it, at the height EA's World.SnapToFloor gives on the Sim's level",
+    "save": "any save whose selected Sim's home lot has a Platform (Build mode floor platform) on the Sim's level within 15 m; the setup gate FAILs the job on lots without one",
+    "note": "UNVERIFIED (built from code, not run). Case trace as footprintescape-counter-check (Terrain.GoHere: one radial-range plan, DoRoute, then our RouteBlocked chain, then EA's route-fail behaviour). The setup step ('platform') teleports the selected Sim (test setup only) to the floor height under the nearest Platform's origin, below its top as in 1210c; its answer stuck=true is the gate (inside the Platform's footprint and no plan within 1 m). If the planner starts him from there anyway (stuck false), the repro is void: the 1210c state needs the Sim below the top inside a Sim-blocking part of the footprint; try another Platform.",
+    "expect": "off arm: moved_m < 0.3, would >= 1, floor_cases 0; on arm: line 'footprintescape: <Sim> inside Platform ...: steps out to ... on its top|beside it', floor_cases >= 1, floor_on_top + floor_beside >= 1, 0.3 <= moved_m <= 1.6, cancelled 0 (no grace), errors 0; with [LevelPin] Enabled=1 pin_* counters show what the refresh did first",
+    "steps": [
+      {
+        "cmd": "patches",
+        "args": {
+          "footprintescape": false,
+          "footprintescapehh": false
+        },
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FootprintEscapeCheck",
+          "args": [
+            "platform"
+          ]
+        },
+        "note": "gate: the selected Sim is put at the floor height under the nearest Platform's origin; stuck must be true (inside its footprint, no plan within 1 m), else the job FAILs before the arm",
+        "waitS": 2,
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Ts3Fixes.Fixes.FootprintEscapeCheck",
+            "args": [
+              "platform"
+            ]
+          },
+          "all": [
+            {
+              "path": "stuck",
+              "equals": true
+            }
+          ],
+          "maxS": 6,
+          "everyS": 2
+        }
+      },
+      {
+        "cmd": "go_here",
+        "args": {
+          "target": "home"
+        },
+        "waitS": 30,
+        "note": "a player's Go Here to a routable point of the home lot (Terrain.GoHere: one plan, then DoRoute; no other fallback)"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FootprintEscapeCheck",
+          "args": [
+            "read"
+          ]
+        },
+        "note": "off: moved_m < 0.3, would >= 1; on: floor_cases >= 1, floor_on_top + floor_beside >= 1 (or pin_replan_walked >= 1), moved_m 0.3-1.6, errors 0"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "footprintescape": true,
+          "footprintescapehh": true
+        },
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FootprintEscapeCheck",
+          "args": [
+            "platform"
+          ]
+        },
+        "note": "gate: the selected Sim is put at the floor height under the nearest Platform's origin; stuck must be true (inside its footprint, no plan within 1 m), else the job FAILs before the arm",
+        "waitS": 2,
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Ts3Fixes.Fixes.FootprintEscapeCheck",
+            "args": [
+              "platform"
+            ]
+          },
+          "all": [
+            {
+              "path": "stuck",
+              "equals": true
+            }
+          ],
+          "maxS": 6,
+          "everyS": 2
+        }
+      },
+      {
+        "cmd": "go_here",
+        "args": {
+          "target": "home"
+        },
+        "waitS": 30,
+        "note": "a player's Go Here to a routable point of the home lot (Terrain.GoHere: one plan, then DoRoute; no other fallback)"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FootprintEscapeCheck",
+          "args": [
+            "read"
+          ]
+        },
+        "note": "off: moved_m < 0.3, would >= 1; on: floor_cases >= 1, floor_on_top + floor_beside >= 1 (or pin_replan_walked >= 1), moved_m 0.3-1.6, errors 0"
       },
       {
         "cmd": "patches",

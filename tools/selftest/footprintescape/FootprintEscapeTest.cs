@@ -32,13 +32,28 @@ static class FootprintEscapeTest
         Check(!FootprintEscapeCore.Kind(true, true, false, true), "no live owner (ghostfootprint's case)");
         Check(!FootprintEscapeCore.Kind(true, true, true, false), "the Sim stands outside the footprint");
 
-        // what may be ignored
-        Check(FootprintEscapeCore.Ignorable(false, false, false, true, false), "a counter or platform");
-        Check(!FootprintEscapeCore.Ignorable(true, false, false, true, false), "never a Sim");
-        Check(!FootprintEscapeCore.Ignorable(false, true, false, true, false), "never a door, stairs or ladder");
-        Check(!FootprintEscapeCore.Ignorable(false, false, true, true, false), "never a crib");
-        Check(!FootprintEscapeCore.Ignorable(false, false, false, false, false), "never an object out of the world");
-        Check(!FootprintEscapeCore.Ignorable(false, false, false, true, true), "never the target");
+        // what may be ignored (isSim, portal, floorPiece, crib, inWorld, isTarget)
+        Check(FootprintEscapeCore.Ignorable(false, false, false, false, true, false), "a counter or decor");
+        Check(FootprintEscapeCore.Ignorable(false, true, true, false, true, false), "a Platform or step piece (floor-piece portal)");
+        Check(!FootprintEscapeCore.Ignorable(true, false, false, false, true, false), "never a Sim");
+        Check(!FootprintEscapeCore.Ignorable(false, true, false, false, true, false), "never a door, gate, stairs, ladder or elevator");
+        Check(!FootprintEscapeCore.Ignorable(false, false, false, true, true, false), "never a crib");
+        Check(!FootprintEscapeCore.Ignorable(false, false, false, false, false, false), "never an object out of the world");
+        Check(!FootprintEscapeCore.Ignorable(false, false, false, false, true, true), "never the target");
+        Check(!FootprintEscapeCore.Ignorable(false, true, true, false, true, true), "never a Platform that is the target");
+
+        // floor pieces: no grace, walkable height, top counts as free, sunk
+        Check(FootprintEscapeCore.GraceMs(true, 2500) == 0 && FootprintEscapeCore.GraceMs(false, 2500) == 2500, "grace only off portals");
+        Check(FootprintEscapeCore.Walkable(15.6875f, 15.5f) && FootprintEscapeCore.Walkable(15.5f, 15.6875f), "one Platform step up or down");
+        Check(!FootprintEscapeCore.Walkable(18.5f, 15.5f) && !FootprintEscapeCore.Walkable(12.5f, 15.5f), "never another level's height");
+        Check(FootprintEscapeCore.Free(false, false, false) && FootprintEscapeCore.Free(false, true, false), "outside the footprint");
+        Check(FootprintEscapeCore.Free(true, true, true), "on a floor piece's top");
+        Check(!FootprintEscapeCore.Free(true, true, false), "inside a floor piece, not on its top");
+        Check(!FootprintEscapeCore.Free(true, false, true), "inside a counter, even on a Platform");
+        Check(FootprintEscapeCore.Sunk(true, 15.6875f, 15.5f), "below a Platform's top (1210c Diego)");
+        Check(!FootprintEscapeCore.Sunk(true, 15.6875f, 15.6875f) && !FootprintEscapeCore.Sunk(false, 15.6875f, 15.5f), "on the top, or no floor piece");
+        Check(FootprintEscapeCore.RefreshReplans(1) && FootprintEscapeCore.RefreshReplans(2), "a cleared level pin re-plans first");
+        Check(!FootprintEscapeCore.RefreshReplans(0) && !FootprintEscapeCore.RefreshReplans(-3) && !FootprintEscapeCore.RefreshReplans(-1), "not pinned or no native: on to the step");
 
         // the walk
         Check(FootprintEscapeCore.Step(true, 0.6f, false, false, false), "a step ending free just outside");

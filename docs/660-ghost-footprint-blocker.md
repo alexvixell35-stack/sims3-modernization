@@ -99,12 +99,58 @@ The §5 lead: a Sim standing inside a live object's Sim-blocking footprint fails
 - **Where the end point came from:** every successful plan (while `footprintescape` is on) records where its path ends; the
   line names the Sim's distance from his last planned end. About 0 m = the route ended where it was planned (EA's goal or slot
   pick put him inside the footprint); far = a route cut short or a portal exit (docs/699 §4).
-- **Never ignored:** Sims, portals (doors, stairs, ladders, Platforms: a `Platform` is a portal object), cribs, objects out of the world, the route's `DestObj` or the running
-  interaction's target. One try per Sim and object per 30 s.
+- **Never ignored:** Sims, cribs, objects out of the world, the route's `DestObj` or the running interaction's target, and
+  every portal object that is not a floor piece (doors, gates, stairs, ladders, elevators, pools, ...). One try per Sim and
+  object per 30 s.
 - **Scope:** `footprintescape` = Sims the player does not control; `footprintescapehh` adds household and selected Sims and
   needs `footprintescape` (`FootprintEscapeCore.Scope`). Off: the case is counted as "would" (no probe plan).
 - **Unlike unstuck** (docs/686 §18): unstuck waits for several failed plans over 2.5+ sim-minutes and passes through all objects
   to a ring; this acts after the 2-3 s grace and ignores only the one object the planner names.
-- Counters 8850-8861 (registry), log `footprintescape: <Sim> inside <Type> 0x<id> [(complemented key)] at <pos>: ...`.
-  Offline: tools/selftest/footprintescape (32 checks). Repro `footprintescape-counter-check` (off/on arms in one job; the setup
-  step puts the selected Sim on the nearest counter or table and gates on `stuck`).
+- Counters 8850-8861 and 8890-8899 (registry), log `footprintescape: <Sim> inside <Type> 0x<id> [(complemented key)] at <pos>
+  [, <m> m below its top] (<last planned end>): ...`. Offline: tools/selftest/footprintescape (45 checks). Repros
+  `footprintescape-counter-check` (setup puts the selected Sim on the nearest counter or table) and
+  `footprintescape-platform-check` (setup puts him at the floor height under the nearest Platform's origin); both run off/on
+  arms in one job and gate on `stuck`.
+
+### 7.1 Level refresh first (2026-12-10, stacked on post/platformstrand-1210)
+
+This branch merges post/platformstrand-1210 (levelpin, docs/699). Before the grace, `FePlan` asks levelpin's native refresh
+(`LpRefresh`, the shared helper in LevelPin.cs; ts3native `[LevelPin] Enabled=1`, Steam 1.67): a route's level pin left on
+the Sim (flag 0x80 of his location record) is cleared and EA's own location refresh recomputes his level, room and heights
+from his position. Nothing moves. Native code 1 / 2 (pin cleared): the route is planned again at once and walked when it
+has a plan (counter 8891). Code 0 (not pinned) or no native (-3, `[LevelPin]` off or an older ts3native): on to the grace
+and step. The refresh needs only `footprintescape` (and `[LevelPin]`), not `levelpin`: levelpin itself acts only when the
+engine level differs from the floor level, and the 1210c strand B Sim's level (0, outside) matched the floor under him.
+
+### 7.2 Floor pieces: Platforms and step pieces (2026-12-10)
+
+- **Which portals:** an object whose `PortalComponent` is EA's `PlatformPortalComponent` (by type, not by name): every
+  `Platform`, including the 0.2 m step pieces built from them. Its portal is a step onto a floor (`Platform.GetUp/GetDown`,
+  `PlatformGetUpDown`), with no lock and no level change, so a clip through its edge is a clip at a portal: allowed at once.
+  Its lanes' `LockRoutingLane` is a crossing reservation, not a player lock. Every other portal class (`Door`, `Stairs`,
+  `Ladder`, elevators, gates, pool ladders, ...) stays never ignored (`FootprintEscapeCore.Ignorable`).
+- **No grace** for a floor piece (`GraceMs`); the re-plan before the step still runs.
+- **Same level, walkable height:** every candidate spot (all objects, not only floor pieces) takes its height from EA's floor
+  query on the Sim's level, `World.SnapToFloor` (the floor of the level found from the spot, plus EA's 0.1875 m when
+  `World.IsOnPlatform`), and is skipped unless it is within 0.25 m (one Platform step) of the Sim's height (counter 8898).
+- **Top or beside:** a spot inside a floor piece's footprint counts as free of it when EA's query says it is on its top
+  (`FootprintEscapeCore.Free`); spots are tried nearest first, so the step goes on top or beside, whichever is nearer and
+  plans. The line says which (`on its top` 8896 / `beside it` 8897).
+- **Sunk:** a Sim whose own spot's EA floor height is more than 0.1 m above him stands below the Platform's top (8895, the
+  line says by how much). 1210c strand B fits: Diego stood at y 15.5 on a lot whose Platforms top out at 15.7.
+- **A route, not a teleport:** the step is a planned `Route` walked through `RouteOrig` (EA's DoRoute), like any other step.
+
+### 7.3 Where the stranding end point comes from (lead, not proven)
+
+- 1210c strand B: Diego's last walk before the strand was `MaintainObject` on the `FireEngine` (cmd 262): one plan,
+  `Succeeded`, 13.9 m, `route ok`, ending 3.3 m from the engine's origin at 396.4,15.5,262.5: the route's own end, i.e.
+  `Sim.RouteToSlotAndCheckInUse(FireEngine, RoutingSlot_4)` (MaintenanceComponent, FireEngine's maintenance data). Every
+  following plan failed NoPath with the key `0x1ABAFF0AAAEB2A0F` (complement `0xE54500F55514D5F0`, a live id in the save's
+  space whose object the log never names). The same key blocked Maya's `PlanFromPoint` inside room 7 at 394.0,15.7,271.4,
+  9 m away, so the owner spans both spots: a floor piece, not the FireEngine.
+- Reading: EA's slot pick put the goal on a slot at ground height under a Platform, and the follower walked him there (the
+  planner may ignore floor pieces for a slot goal; not checked in the native planner). No code change at the source: the slot
+  is the object's own data and the planner is native. Diagnostic instead: while `footprintescape` is on, every successful
+  plan whose end is more than 0.1 m below EA's floor height there (on a Platform) is counted (8899) and logged
+  (`footprintescape: <Sim>: planned path ends at <pos>, <m> m below a Platform's top`). If every plan onto a Platform counts,
+  the planner reports floor heights and the count says nothing; if only slot goals count, the slot pick is the source.
