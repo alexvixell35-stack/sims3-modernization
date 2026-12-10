@@ -22,11 +22,13 @@ namespace Ts3Fixes
     // door rule, the engine's initial lock, a mod) for standwaitlockway (StandWaitLocked.cs), and with routecauselog on one line
     // names the portal (type, id, spot, rooms, door lock, owner, hidden rooms) and every handler's answer. Re-running a handler
     // has one side effect, Sim.OnPortalPathPlan's LockedDoorsDuringPlan.Add, undone here. Only locked answers come here.
-    // Log: at most 3 lines per Sim, portal and room pair, 300 per session, of them 60 for NPCs.
+    // Log: at most 3 lines per Sim, portal and room pair, 300 per session, of them 60 for NPCs. Counters: [8800] portal lines,
+    // [8801] errors.
     public static partial class Fixes
     {
         const int kRcpMax = 300, kRcpNpcMax = 60, kRcpPerKey = 3;
         const int kRcpPrivacy = 1, kRcpOther = 2;  // RcpClassify bits
+        const int kRcpLinesSlot = 8800, kRcpErrSlot = 8801;  // own slots (were routecauselog's 2709 / 2710)
         static readonly Dictionary<string, int> sRcpKeys = new Dictionary<string, int>();
         static int sRcpLines, sRcpNpcLines, sRcpPoll;
         static bool sRcpLog, sRcpWay;
@@ -87,10 +89,10 @@ namespace Ts3Fixes
                 }
                 b.Append(", handlers:").Append(hb.ToString()).Append(" -> ").Append(RcpBitsName(bits));
                 DiagLine(b.ToString());
-                PatchCounters()[2709]++;
+                PatchCounters()[kRcpLinesSlot]++;
             }
             catch (ResetException) { throw; }
-            catch (Exception e) { PatchCounters()[2710]++; if (sRcpLog) DiagLine("routecause portal: error " + e.GetType().Name); }
+            catch (Exception e) { PatchCounters()[kRcpErrSlot]++; if (sRcpLog) DiagLine("routecause portal: error " + e.GetType().Name); }
         }
 
         internal static string RcpBitsName(int bits)

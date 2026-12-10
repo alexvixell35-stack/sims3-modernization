@@ -303,6 +303,21 @@ wait's own plans (first answer at most 2 s before the wait began) when no locked
 any other kind still replaces it. Controls added to `StandWaitLockedCheck run`. The run also lacked `standwaitlockedhh`
 (needed with `standwaitlockwayhh` for household Sims), so the line said `fix off` whatever the rule found; the rerun sets it.
 
+**s2794 (IP soak 12-10, B2) [from the log; the source is inferred]:** Rosemarie waited 21.3 sim-min on SocialInteractionA
+(`end timeout ... lock other: 12 locked cycles, 0 privacy`). Every replan was `Replan sync`, 0-3 ms, `DestinationPortalLocked`,
+with routecause `locked doors 0, privacy in target room 0` and no `routecause portal:` line for that Sim, door and room pair at
+all (so not the per-key cap). Her start is the door's own spot: she stands at 927.4,55.0,1204.5, the position of
+`DoorSingleCountry 0x4FC00534CA4C1E0` (rooms 13/14), and the goal is the target Sim's own position 927.4,55.0,1203.5, 1 m past
+the door in room 14 (an earlier `PlanFromPoint` failed NoPath with that Sim as the blocker). The same shape as s2693 (Omar in
+the doorway). No script callback answered "locked" in this wait, so no handler, privacy situation or player lock is involved;
+the 18 comes from the native goal step [inferred: the goal-room search from a start that sits on the portal, or a goal under a
+Sim in the door's far lane, marks its rejected record +0x30 = 1 without asking script; docs/548 §2 reads that flag as
+"locked portal on the way"]. Not fixed: the source is not proven, and both Sims are household Sims in one social, so any
+change (clip through the door, re-pick the social spot) is a movement change that needs its own repro. Next step: when a
+blocked cycle fails `DestinationPortalLocked` with no locked answer in the wait, the standwait line says `no callback lock`
+and names the nearest portal within 1 m of the start and of the goal; a forced repro is two household Sims chatting across a
+doorway, one on the door's spot.
+
 ## 7b. Waits on an answer no waiting can change (`standwaitdead` / `standwaitdeadhh`, 2026-12-10, `post/portallocked-1209`, built from code, default off, NOT RUN)
 
 **Log lead (IP soaks s2781-s2784).** (a) An unseen townie (VisitCommunityLot) 1 m from its goal: 9 of 10 blocked cycles, 20.8 sim-min, `NoPathToDestination blocker None, end timeout`; each cycle's unseenrelax plan (people and dynamic footprints cleared) failed the same way, and each replan cost 256-384 ms (ten sim-cpu hitches of 274-333 ms). Twelve more unseenrelax lines show the same <= 1 m shape near y ~ 30. (b) A Collins birthday guest (ParticipateInBirthdayCelebration) 13 of 14 cycles, 21.6 sim-min, `NoDestinationSpecified blocker None, end timeout`, 18 routefail lines; a GoHere in the same room the same.
