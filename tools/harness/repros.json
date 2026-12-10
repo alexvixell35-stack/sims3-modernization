@@ -1350,7 +1350,7 @@
           ],
           "everyS": 1,
           "maxS": 60,
-          "hollow": "Wogan never held the boxed strand spot for 25 sim-minutes (moved, routing, queued or not standing; re-stranded each time)"
+          "hollow": "the picked townie never held the boxed strand spot for 25 sim-minutes (moved, routing, queued or not standing; re-stranded each time)"
         }
       },
       {
@@ -188892,12 +188892,12 @@
     "id": "strandrefail-box",
     "bug": "An unseen townie stranded where no goal can be reached (lead 1210c #6, Bret Redman: 90 FailedBecauseNoPathToDestination plans to many goals in one session) fails every plan quickly; only a plan cut at the deadline gets the unseen fallback's recovery, so he stays stuck all day",
     "fix": "ts3fixes strandrefail (StrandRefail.cs, default off): no-path plans to 3 goals >= 8 m apart from one unmoved spot (first >= 3 s ago, within 10 min) send that plan through UfCutRecover with all its gates; off = counts would",
-    "save": "Baseline-BP",
+    "save": "any world: a new Bridgeport game (Bridgeport.world; East Tradewinds Shipping Co. is a world lot)",
     "switches": [
       "strandrefail"
     ],
-    "note": "Forced: Wogan Hemlock (townie, unseen on East Tradewinds Shipping Co.) boxed by strand_box's 8 counters, autonomy off, then 4 Go Here orders 12 m out. Case check (ilspycmd): Terrain.GoHere.RouteActorToDestination calls mRoute.Plan() then Actor.DoRoute (no fallback plan; a failed plan plays the route failure); UfPlanBody marks it (why 0: unseen NPC, off the active and camera lots), UfPre refuses it (caller not a RoutingComponent follower, 336; the goal on his own lot, 333) so the plan runs and fails NoPath out of the box, then SrfPlan notes it. The plan is not cut (an 8-tile region fails at once). EA's own answer (LotManager.RunStuckCheckHelper) runs only at the nightly lot update, so nothing else moves him at 10:00 with watchdogidle and unseenfbstuck off. Arms off and on with unseenfbghost off (plain teleport recovery); a third arm with ghost on (shipped defaults) re-strands him and is information only. Counters read from the patches output (slot8840-8849).",
-    "expect": "setup: sim_where within 1 m after each strand. off: 'strandrefail: Wogan Hemlock, no path to 3 goals from ..., would recover (switch off)', slot8841 >= 1, slot8842 >= 1, slot8843 0, he is still within 1 m of the box. on: a second strandrefail line '... recovered, plan from the new spot Succeeded', slot8841 >= 2, slot8843 >= 1, sim_where shows him out of the box at the third goal; unseenfb 'Wogan Hemlock => route goal (unseenfb, cut plan)'. on-ghost: slot8843 or slot8844 one higher (a refusal line 'ufghost: cut refused, Wogan Hemlock, colour not proven' means ghost-on cannot move a boxed Sim)",
+    "note": "Forced: Wogan Hemlock (townie, unseen on East Tradewinds Shipping Co.) boxed by strand_box's 8 counters, autonomy off, then 4 Go Here orders 12 m out. Case check (ilspycmd): Terrain.GoHere.RouteActorToDestination calls mRoute.Plan() then Actor.DoRoute (no fallback plan; a failed plan plays the route failure); UfPlanBody marks it (why 0: unseen NPC, off the active and camera lots), UfPre refuses it (caller not a RoutingComponent follower, 336; the goal on his own lot, 333) so the plan runs and fails NoPath out of the box, then SrfPlan notes it. The plan is not cut (an 8-tile region fails at once). EA's own answer (LotManager.RunStuckCheckHelper) runs only at the nightly lot update, so nothing else moves him at 10:00 with watchdogidle and unseenfbstuck off. Arms off and on with unseenfbghost off (plain teleport recovery); a third arm with ghost on (shipped defaults) re-strands him and is information only. Counters read from the patches output (slot8840-8849). 2026-12-10 (s2851: save Baseline-BP is missing on the Deck and overrode the job's Bridgeport new game): save any, world Bridgeport, the townie picked at run time (pick_sims) instead of Wogan Hemlock.",
+    "expect": "setup: sim_where within 1 m after each strand. off: 'strandrefail: <picked townie>, no path to 3 goals from ..., would recover (switch off)', slot8841 >= 1, slot8842 >= 1, slot8843 0, he is still within 1 m of the box. on: a second strandrefail line '... recovered, plan from the new spot Succeeded', slot8841 >= 2, slot8843 >= 1, sim_where shows him out of the box at the third goal; unseenfb '<picked townie> => route goal (unseenfb, cut plan)'. on-ghost: slot8843 or slot8844 one higher (a refusal line 'ufghost: cut refused, <picked townie>, colour not proven' means ghost-on cannot move a boxed Sim)",
     "area": [
       389.4,
       1360.1
@@ -188931,9 +188931,22 @@
         }
       },
       {
+        "cmd": "pick_sims",
+        "setup": true,
+        "args": {
+          "age": "youngadult,adult",
+          "count": 1,
+          "townies": true,
+          "noPets": true
+        },
+        "waitS": 1,
+        "mustMatch": "\"count\":[1-9]",
+        "note": "a townie chosen at run time (picked:1 in every later step): a new Bridgeport game does not promise Wogan Hemlock, Baseline-BP's townie (s2851: the save is missing on the Deck)"
+      },
+      {
         "cmd": "autonomy",
         "args": {
-          "sim": "Wogan Hemlock",
+          "sim": "picked:1",
           "enabled": false
         },
         "waitS": 1,
@@ -188954,7 +188967,7 @@
       {
         "cmd": "place_sim",
         "args": {
-          "sim": "Wogan Hemlock",
+          "sim": "picked:1",
           "x": 389.4,
           "z": 1360.1
         },
@@ -188964,14 +188977,14 @@
       {
         "cmd": "cancel_interactions",
         "args": {
-          "sim": "Wogan Hemlock"
+          "sim": "picked:1"
         },
         "waitS": 2
       },
       {
         "cmd": "strand_box",
         "args": {
-          "sim": "Wogan Hemlock",
+          "sim": "picked:1",
           "lot": "East Tradewinds Shipping Co.",
           "tries": 200
         },
@@ -188980,7 +188993,7 @@
         "until": {
           "cmd": "sim_strand",
           "args": {
-            "sim": "Wogan Hemlock",
+            "sim": "picked:1",
             "hold": true
           },
           "all": [
@@ -188995,7 +189008,7 @@
           ],
           "everyS": 1,
           "maxS": 60,
-          "hollow": "Wogan never held the boxed strand spot"
+          "hollow": "the picked townie never held the boxed strand spot"
         },
         "mustMatch": "\"sealed\":true",
         "max": 700
@@ -189003,7 +189016,7 @@
       {
         "cmd": "sim_where",
         "args": {
-          "sim": "Wogan Hemlock",
+          "sim": "picked:1",
           "maxDist": 1,
           "notRouting": true,
           "requireStanding": true
@@ -189014,8 +189027,8 @@
       {
         "cmd": "go_at",
         "args": {
-          "near": "Wogan Hemlock",
-          "sim": "Wogan Hemlock",
+          "near": "picked:1",
+          "sim": "picked:1",
           "forward": 12,
           "right": 0,
           "exact": false
@@ -189027,8 +189040,8 @@
       {
         "cmd": "go_at",
         "args": {
-          "near": "Wogan Hemlock",
-          "sim": "Wogan Hemlock",
+          "near": "picked:1",
+          "sim": "picked:1",
           "forward": -12,
           "right": 0,
           "exact": false
@@ -189040,8 +189053,8 @@
       {
         "cmd": "go_at",
         "args": {
-          "near": "Wogan Hemlock",
-          "sim": "Wogan Hemlock",
+          "near": "picked:1",
+          "sim": "picked:1",
           "forward": 0,
           "right": 12,
           "exact": false
@@ -189053,8 +189066,8 @@
       {
         "cmd": "go_at",
         "args": {
-          "near": "Wogan Hemlock",
-          "sim": "Wogan Hemlock",
+          "near": "picked:1",
+          "sim": "picked:1",
           "forward": 0,
           "right": -12,
           "exact": false
@@ -189066,7 +189079,7 @@
       {
         "cmd": "sim_where",
         "args": {
-          "sim": "Wogan Hemlock",
+          "sim": "picked:1",
           "maxDist": 1
         },
         "waitS": 0,
@@ -189092,8 +189105,8 @@
       {
         "cmd": "go_at",
         "args": {
-          "near": "Wogan Hemlock",
-          "sim": "Wogan Hemlock",
+          "near": "picked:1",
+          "sim": "picked:1",
           "forward": 12,
           "right": 0,
           "exact": false
@@ -189105,8 +189118,8 @@
       {
         "cmd": "go_at",
         "args": {
-          "near": "Wogan Hemlock",
-          "sim": "Wogan Hemlock",
+          "near": "picked:1",
+          "sim": "picked:1",
           "forward": -12,
           "right": 0,
           "exact": false
@@ -189118,8 +189131,8 @@
       {
         "cmd": "go_at",
         "args": {
-          "near": "Wogan Hemlock",
-          "sim": "Wogan Hemlock",
+          "near": "picked:1",
+          "sim": "picked:1",
           "forward": 0,
           "right": 12,
           "exact": false
@@ -189131,8 +189144,8 @@
       {
         "cmd": "go_at",
         "args": {
-          "near": "Wogan Hemlock",
-          "sim": "Wogan Hemlock",
+          "near": "picked:1",
+          "sim": "picked:1",
           "forward": 0,
           "right": -12,
           "exact": false
@@ -189144,7 +189157,7 @@
       {
         "cmd": "sim_where",
         "args": {
-          "sim": "Wogan Hemlock"
+          "sim": "picked:1"
         },
         "waitS": 0,
         "note": "arm on: log only, where the recovery put him (at the third goal, out of the box)"
@@ -189173,7 +189186,7 @@
       {
         "cmd": "place_sim",
         "args": {
-          "sim": "Wogan Hemlock",
+          "sim": "picked:1",
           "x": 389.4,
           "z": 1360.1
         },
@@ -189183,14 +189196,14 @@
       {
         "cmd": "cancel_interactions",
         "args": {
-          "sim": "Wogan Hemlock"
+          "sim": "picked:1"
         },
         "waitS": 2
       },
       {
         "cmd": "strand_box",
         "args": {
-          "sim": "Wogan Hemlock",
+          "sim": "picked:1",
           "lot": "East Tradewinds Shipping Co.",
           "tries": 200
         },
@@ -189199,7 +189212,7 @@
         "until": {
           "cmd": "sim_strand",
           "args": {
-            "sim": "Wogan Hemlock",
+            "sim": "picked:1",
             "hold": true
           },
           "all": [
@@ -189214,7 +189227,7 @@
           ],
           "everyS": 1,
           "maxS": 60,
-          "hollow": "Wogan never held the boxed strand spot"
+          "hollow": "the picked townie never held the boxed strand spot"
         },
         "mustMatch": "\"sealed\":true",
         "max": 700
@@ -189222,7 +189235,7 @@
       {
         "cmd": "sim_where",
         "args": {
-          "sim": "Wogan Hemlock",
+          "sim": "picked:1",
           "maxDist": 1,
           "notRouting": true,
           "requireStanding": true
@@ -189233,8 +189246,8 @@
       {
         "cmd": "go_at",
         "args": {
-          "near": "Wogan Hemlock",
-          "sim": "Wogan Hemlock",
+          "near": "picked:1",
+          "sim": "picked:1",
           "forward": 12,
           "right": 0,
           "exact": false
@@ -189246,8 +189259,8 @@
       {
         "cmd": "go_at",
         "args": {
-          "near": "Wogan Hemlock",
-          "sim": "Wogan Hemlock",
+          "near": "picked:1",
+          "sim": "picked:1",
           "forward": -12,
           "right": 0,
           "exact": false
@@ -189259,8 +189272,8 @@
       {
         "cmd": "go_at",
         "args": {
-          "near": "Wogan Hemlock",
-          "sim": "Wogan Hemlock",
+          "near": "picked:1",
+          "sim": "picked:1",
           "forward": 0,
           "right": 12,
           "exact": false
@@ -189272,8 +189285,8 @@
       {
         "cmd": "go_at",
         "args": {
-          "near": "Wogan Hemlock",
-          "sim": "Wogan Hemlock",
+          "near": "picked:1",
+          "sim": "picked:1",
           "forward": 0,
           "right": -12,
           "exact": false
@@ -189285,7 +189298,7 @@
       {
         "cmd": "sim_where",
         "args": {
-          "sim": "Wogan Hemlock"
+          "sim": "picked:1"
         },
         "waitS": 0,
         "note": "arm on-ghost: log only"
