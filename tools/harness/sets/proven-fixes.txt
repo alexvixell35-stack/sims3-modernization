@@ -53,6 +53,7 @@ reachmemofirehh
 #   reachuse2 reachuse2hh reachuse2log
 #   reachmore reachmorehh
 #   reachdoor reachdoorhh reachprop reachprophh
+#   cribwait cribwaithh
 #   linewaitlog rhsharehh servingsharehh
 #   showertogetherhh showerpeehh showersharelog
 #   viewlenienthh viewlenientlog
