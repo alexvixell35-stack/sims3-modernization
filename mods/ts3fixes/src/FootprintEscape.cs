@@ -226,7 +226,7 @@ namespace Ts3Fixes
         // ReflectCall check (repros footprintescape-counter-check, footprintescape-platform-check). "setup": the selected Sim is
         // put on the objects of his lot (counters and tables first) until one blocks him; "platform": at the floor height under
         // the nearest Platform's origin (below its top, as in the player log 1210c). Both are test teleports, the repro's own setup; the answer says whether
-        // he now stands inside a footprint with no plan within 1 m. "read": where he is, his distance from that spot, the
+        // he now stands inside a footprint with no plan back to where he stood. "read": where he is, his distance from that spot, the
         // counters, the last line.
         static Vector3 sFeTestSpot = Vector3.Invalid;
         static bool FeCounterLike(GameObject o)
@@ -262,7 +262,7 @@ namespace Ts3Fixes
                 });
                 if (cands.Count == 0) { d["error"] = plat ? "no Platform on the Sim's level of his lot" : "no object on the Sim's level of his lot"; return d; }
                 sim.InteractionQueue.CancelAllInteractions();
-                List<object> tried = new List<object>();
+                List<string> tried = new List<string>();
                 for (int i = 0; i < cands.Count && i < 16; i++)
                 {
                     GameObject best = cands[i];
@@ -270,9 +270,13 @@ namespace Ts3Fixes
                     at.y = plat ? best.Position.y : sim.Position.y;  // a Platform sits on the floor: its origin height is below its top
                     sim.SetPosition(at);
                     sFeTestSpot = at;
+                    // the probe goes back to where he stood (routable, outside this footprint): a ring round the object's origin
+                    // lies inside a large footprint, so its NoPath was the goal's, not the start's (s2844: a double bed probed
+                    // stuck, then Go Here walked him 6 m out of it in both arms)
+                    if (FeInside(best, from)) continue;
                     Route p = sim.CreateRoute();
                     p.DoRouteFail = false;
-                    p.PlanToPointRadialRange(at, 0.25f, 1f, RouteDistancePreference.PreferNearestToRouteOrigin, RouteOrientationPreference.NoPreference, 0UL, null);
+                    p.PlanToPoint(from);
                     bool inside = FeInside(best, at), stuck = inside && !p.PlanResult.Succeeded();
                     d["object"] = best.GetType().Name + " 0x" + best.ObjectId.Value.ToString("X");
                     d["inside"] = inside;
@@ -283,7 +287,7 @@ namespace Ts3Fixes
                     tried.Add(best.GetType().Name + (inside ? " inside " : " outside ") + p.PlanResult.mType);
                     if (stuck) break;
                 }
-                d["tried"] = tried;
+                d["tried"] = string.Join("; ", tried.ToArray());  // a List<object> came back as its type name (s2844)
             }
             d["sim"] = sim.FullName;
             d["moved_m"] = sFeTestSpot != Vector3.Invalid ? Math.Round(BuFlat(sim.Position, sFeTestSpot), 2) : -1.0;
