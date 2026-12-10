@@ -27,9 +27,13 @@ static class VhomeFadeWalkTest
         Eq(walks, 1, "exactly one walking input of 32");
         Eq(woulds, 1, "exactly one would input of 32");
         // the walk goal: not a step, not beyond EA's search radius
-        Eq(VhomeFadeWalkCore.GoalOk(1f), false, "goal at the Sim's feet");
-        Eq(VhomeFadeWalkCore.GoalOk(60f), true, "goal 60 m");
-        Eq(VhomeFadeWalkCore.GoalOk(250f), false, "goal past 200 m");
+        Eq(VhomeFadeWalkCore.GoalOk(1f, 200f), false, "goal at the Sim's feet");
+        Eq(VhomeFadeWalkCore.GoalOk(60f, 200f), true, "goal 60 m");
+        Eq(VhomeFadeWalkCore.GoalOk(200.4f, 200f), true, "goal just past the 200 m ask (s2804: the engine answers about the asked distance)");
+        Eq(VhomeFadeWalkCore.GoalOk(31f, 30f), true, "goal just past the 30 m ask");
+        Eq(VhomeFadeWalkCore.GoalOk(60f, 30f), false, "goal far past the 30 m ask");
+        Eq(VhomeFadeWalkCore.GoalOk(300f, 200f), false, "goal far past the 200 m ask");
+        Eq(VhomeFadeWalkCore.kAsks[0] == 30f && VhomeFadeWalkCore.kAsks[1] == 200f, true, "EA's service asks: 30 m, then 200 m");
         // probe labels
         Eq(VhomeFadeWalkCore.ProbeWho("Ann Bee 0x1", "Cy Dee"), "Ann Bee 0x1 (router Cy Dee, its door rights)", "named resident");
         Eq(VhomeFadeWalkCore.ProbeWho(null, "Cy Dee"), "an NPC (router Cy Dee, its door rights)", "unknown NPC");

@@ -64,8 +64,8 @@ Counters 8505 / 8506.
 
 **Fix built: `vhomefadewalk`** (default off, NPCs only; hooks installed only when on at load). When EA's route of a
 GoToVirtualHomeInternal run fails for a Sim someone may see (UfWhy), the Sim first walks (ordinary route, `DoRouteFail`
-off, no teleport) to the road spot EA's own off-screen search gives (`World.FindPlaceOnRoadOffScreen`, footpath, 200 m, as
-`Service` does), then EA's fade runs as before. Unseen Sims, household / selectable Sims and runs where the Sim already stands
+off, no teleport) to the road spot EA's own off-screen search gives (`World.FindPlaceOnRoadOffScreen`, footpath, 30 m then
+200 m, as `Service` does), then EA's fade runs as before. Unseen Sims, household / selectable Sims and runs where the Sim already stands
 on the lot are EA's. Nothing else in `Run` changes. Hooks: `RoutingComponent.RouteToLot(ulong)`,
 `ShellWithDoor.RouteInsideShell(Sim)` (answers unchanged; the step runs only in the same task and for the same Sim as a
 GoToVirtualHomeInternal run, context from `RouteFixes.cs` VirtualHomeHook). Counters: 8500 walked, 8501 would (off), 8502
@@ -76,6 +76,14 @@ the selected Sim with the nearest shell-less lot as virtual home and, test only,
 unplanned (the field failure). Off: gone where it stood; on: walks off, then fades.
 
 **Not changed (siblings).** Moved to §3 (built). `CityHall` ceremony (CityHall.cs:697-698): low, lead.
+
+**Road spot fix (2026-12-10, after s2798 / s2804).** s2804's off arm reported EA's off-screen road spot "yes 200 m"; the on
+arm, with the test Sim 4 m further on, had none, so the walk never started (8503 +1, gone=True, no move). The engine answers
+points about the asked distance away, not inside it, and the old `GoalOk` refused anything past exactly 200 m. Now the search
+follows `Service.GetPositionNearLotCorners`: ask 30 m, then 200 m, take the first answer within 1.25x of the ask (and at least
+4 m away); the "no off-screen road spot" and setup lines say why none was taken (per ask: none, or refused with the first
+distance). Shared by vhomefadewalk, servicefadewalk and the repro setup. Self-check cases added. Built from code, not yet run
+in game; rerun `vhomefadewalk-force`.
 
 ## §3 Sibling fades (built 2026-12-09, NOT RUN)
 

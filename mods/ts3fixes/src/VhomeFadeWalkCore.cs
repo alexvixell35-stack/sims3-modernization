@@ -35,10 +35,14 @@ namespace Ts3Fixes
         public const float kFadeCapMin = 30f;
         public static bool FadeNow(bool walkOver, bool seen, float minutes) { return walkOver || !seen || minutes >= kFadeCapMin; }
 
-        // The road spot EA's own off-screen search gave: used when it lies far enough from the Sim to be worth the walk and
-        // inside the search radius (EA's service code uses the same 200 m).
-        public const float kMinM = 4f, kMaxM = 200f;
-        public static bool GoalOk(float dist) { return dist >= kMinM && dist <= kMaxM; }
+        // The road spot EA's own off-screen search gave. EA's service code (Service.GetPositionNearLotCorners) asks 30 m first,
+        // then 200 m, and takes posResults[0] unchecked. The engine answers points about the asked distance away, not inside
+        // it: s2804 (on arm) found none after the test Sim moved 4 m from a spot the off arm got "200 m" away, because the old
+        // test refused anything past exactly 200 m. Used when it lies far enough from the Sim to be worth the walk and within
+        // kSlack of the asked distance (a point far past the ask is not the answer EA meant).
+        public const float kMinM = 4f, kMaxM = 200f, kSlack = 1.25f;
+        public static readonly float[] kAsks = { 30f, kMaxM };
+        public static bool GoalOk(float dist, float asked) { return dist >= kMinM && dist <= asked * kSlack; }
 
         // Label of an IsPointInLotSafelyRoutable spot probe: who the spot is for. resident: the NPC being placed (null when
         // the EA caller placed nobody we know); router: the selected Sim whose door rights the plan used.

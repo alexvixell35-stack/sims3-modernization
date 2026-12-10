@@ -90,16 +90,27 @@ namespace Ts3Fixes
             catch (Exception) { c[8504]++; }
         }
 
-        // EA's own off-screen road spot for a Sim at start (World.FindPlaceOnRoadOffScreen, 200 m, as EA's service code).
+        // EA's own off-screen road spot for a Sim at start (World.FindPlaceOnRoadOffScreen, 30 m then 200 m, as EA's service
+        // code); the first answer of each ask that GoalOk takes. sVfwNoSpot says why none was taken (for the log line).
+        static string sVfwNoSpot;
         static bool VfwRoadSpot(Vector3 start, out Vector3 spot)
         {
             spot = Vector3.Invalid;
-            Vector3[] pos;
-            Quaternion[] rot;
-            if (!World.FindPlaceOnRoadOffScreen(null, start, FindPlaceOnRoadOption.FootpathOrSidewalk, VhomeFadeWalkCore.kMaxM, out pos, out rot)
-                || pos == null || pos.Length == 0 || !VhomeFadeWalkCore.GoalOk((pos[0] - start).Length())) return false;
-            spot = pos[0];
-            return true;
+            sVfwNoSpot = null;
+            foreach (float ask in VhomeFadeWalkCore.kAsks)
+            {
+                Vector3[] pos;
+                Quaternion[] rot;
+                if (!World.FindPlaceOnRoadOffScreen(null, start, FindPlaceOnRoadOption.FootpathOrSidewalk, ask, out pos, out rot) || pos == null || pos.Length == 0)
+                {
+                    sVfwNoSpot = (sVfwNoSpot != null ? sVfwNoSpot + ", " : "") + ask.ToString("0") + " m: none";
+                    continue;
+                }
+                foreach (Vector3 p in pos)
+                    if (VhomeFadeWalkCore.GoalOk((p - start).Length(), ask)) { spot = p; return true; }
+                sVfwNoSpot = (sVfwNoSpot != null ? sVfwNoSpot + ", " : "") + ask.ToString("0") + " m: " + pos.Length + " refused (first " + (pos[0] - start).Length().ToString("0.0") + " m)";
+            }
+            return false;
         }
 
         // On the Sim's own task (EA's DoRoute refuses another): an ordinary walk toward that spot, then the caller's EA fade.
@@ -107,7 +118,7 @@ namespace Ts3Fixes
         {
             int[] c = PatchCounters();
             Vector3 start = sim.Position, spot;
-            if (!VfwRoadSpot(start, out spot)) { c[failSlot]++; VfwLog(sim, target, "no off-screen road spot, EA fades it here"); return; }
+            if (!VfwRoadSpot(start, out spot)) { c[failSlot]++; VfwLog(sim, target, "no off-screen road spot (" + sVfwNoSpot + "), EA fades it here"); return; }
             Route r = sim.CreateRoute();
             r.DoRouteFail = false;
             r.PlanToPointRadius(spot, 2f);
@@ -467,7 +478,7 @@ namespace Ts3Fixes
                 Vector3 spot;
                 bool road = VfwRoadSpot(s.Position, out spot);
                 return "setup: " + s.FullName + " at " + V(s.Position) + " (" + (s.Position - sel.Position).Length().ToString("0.0") + " m from " + sel.FullName
-                    + "), virtual home " + VfwLotFacts(pick) + " " + best.ToString("0") + " m away, road spot " + (road ? "yes " + (spot - s.Position).Length().ToString("0") + " m" : "no");
+                    + "), virtual home " + VfwLotFacts(pick) + " " + best.ToString("0") + " m away, road spot " + (road ? "yes " + (spot - s.Position).Length().ToString("0") + " m" : "no (" + sVfwNoSpot + ")");
             }
             // s2798: no Sim out of the world passed (every candidate had a home lot, a role or a special household): borrow an ordinary
             // townie already in the world, set next to the selected Sim; restore leaves it in the world (only its virtual home goes back)
@@ -485,7 +496,7 @@ namespace Ts3Fixes
                 Vector3 spot;
                 bool road = VfwRoadSpot(s.Position, out spot);
                 return "setup: " + s.FullName + " (in the world, borrowed) at " + V(s.Position) + " (" + (s.Position - sel.Position).Length().ToString("0.0") + " m from " + sel.FullName
-                    + "), virtual home " + VfwLotFacts(pick) + " " + best.ToString("0") + " m away, road spot " + (road ? "yes " + (spot - s.Position).Length().ToString("0") + " m" : "no");
+                    + "), virtual home " + VfwLotFacts(pick) + " " + best.ToString("0") + " m away, road spot " + (road ? "yes " + (spot - s.Position).Length().ToString("0") + " m" : "no (" + sVfwNoSpot + ")");
             }
             return "error: no townie to place";
         }
