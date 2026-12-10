@@ -96,3 +96,37 @@ line has a `houseboathelm: .*npcstallend cuts it; step: ` line just before it, a
 named step: e.g. `before Run, transition Enter ...` with the helm used by another Sim "not manning"). Mixed steps mean more than one
 cause; 8814 must stay 0.
 
+
+## 7. Exit for an unseen NPC's still helm return (`houseboathelmend`, built 2026-12-10, default off, NOT RUN)
+
+**Logs (IP soak 12-10, s2801/s2802).** `npcstallend` ended `Helm+ReturnToPort` 6 times, each after 3.0-3.3 sim-h (Lincoln
+Porter 4 times in s2802, Gabrielle Arias and JJ Sweeney in s2801); priority CriticalNPCBehavior or NonCriticalNPCBehavior, so
+EA's 3-hour autonomy exit never applies. Neither package carried the §6 step log (no `houseboathelm:` line), so the step is
+still not named by a log.
+
+**What EA's code allows [verified, decompiled].** Inside `ReturnToPort.Run` every wait is bounded except
+`WaitForSafeToRoute` (§3): `Houseboat.ReturnToPort` -> `RouteToSlot` (`LeavePort` returns at once at sea) -> plan ->
+`DoRoute`; the driver's `SimRoutingComponent.DoRoute` `while (true)` leaves on every branch (`MidRouteBePushed` clears
+`mbPushRequested` in its `finally`; the `CheckForFootprintsNearGoals` branch breaks unless a people-blocked replan succeeds and
+the spot clears); `Gangway.EnableDockingFootprint` -> `PushSimsStatic` stops after `TotalSimMinutesToWaitForSimsToBePushed`.
+So a hang of hours outside `WaitForSafeToRoute` is before `Run` (the posture step, §5) [inferred; §6 names it once it runs].
+The repeat is EA's: `NpcMovePortCallback` pushes `ReturnToPort` again at each move-port alarm while the boat stays
+`StationaryAtSea`, and nothing returns the boat in between.
+
+**EA's own way to bring a boat home without a driver [verified].** `Helm.OnRentalEnded` cancels the helm's users
+(`CanceledByScript`) and calls `Houseboat.RequestAutopilotReturnToPort()`, which queues `AutopilotReturnToPort` ->
+`ReturnToPort(null)` on the boat's own one-shot function: the same route and docking code, no driver, no posture step.
+
+**Fix.** npcstallend's pass (it runs when `houseboathelmend` is on, tracking only) asks `HbeTry` for each still head. A
+`Helm.ReturnToPort` of an NPC (not household, not selected; `HouseholdExempt` rule) that stayed the head, within 1 m, for
+`kHouseboatWaitMinutes` (60), while the Sim is unseen (`UfWhy` 0), the boat is not docked, has a port gangway, a working
+helm, no autopilot and no other driver, and no household Sim is on the boat lot: EA's cancel of that instance
+(`CancelInteraction(head, false)`) and `RequestAutopilotReturnToPort()`. The boat drives its route; nobody is placed or
+teleported; a player order is never touched. A Sim on screen is asked again at the next pass. Rule in
+`HouseboatHelmEndCore.cs`; counters 9040-9043; `houseboatwaitlog` adds one `houseboathelmend:` line per end.
+
+**Checks.** `node tools/selftest/houseboathelmend/run.ts` (the logged 3.2 sim-h stall ends; limit edge; player Sim, Sim on
+screen, household Sim aboard, docked / autopiloting / gangway-less / broken-helm / other-driver boats kept). In game:
+`HouseboatWaitCheck run` (repro `houseboatwait-check`) now also checks the rule. Run plan: IP soak A/B, package built with
+`--on houseboathelmend --on houseboatwaitlog`; must on the ON arm: a `houseboathelmend: ... ended (EA cancel); boat ...
+goes to port` line, counter 9040 > 0, and no `npcstallend ... Helm+ReturnToPort ... stuck 3.x sim-h` line; OFF arm as s2802.

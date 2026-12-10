@@ -46,6 +46,7 @@ Source of truth: the comment block above `PatchCounters()` in `mods/ts3fixes/src
 
 | Slots | Owner (file, switch) | Meaning |
 |---|---|---|
+| 9040-9043 | `HouseboatWait.cs` `houseboathelmend` (docs/711 §7, `kCounterSlots` 9080; slots 9040-9079 assigned to this agent 2026-12-10, branch `post/houseboat-1210`) | 9040 helm returns ended (EA cancel + EA autopilot return), 9041 kept (NPC on screen, asked again), 9042 kept (boat not eligible or household Sim aboard), 9043 errors |
 | 8810-8814 | `HouseboatWait.cs` helm step log (docs/711 §6, `kCounterSlots` 8820; assigned by hand 2026-12-10, branch `post/houseboat-1210`), `houseboatwaitlog` | 8810 Helm+ReturnToPort stall lines past kHouseboatWaitMinutes, 8811 lines at npcstallend's cut, 8812 of those before Run, 8813 in Run, 8814 errors |
 | 8752-8755 | `HouseboatWait.cs` (docs/711, `kCounterSlots` 8760; assigned by hand 2026-12-10 (8740-8759 for this wave), branch `post/houseboat-1210`), `houseboatwait`, `houseboatwaitlog` | 8752 driver waits seen, 8753 waits past kHouseboatWaitMinutes, 8754 ended (NPC driver, switch on), 8755 errors |
 | 4904-4908 | `TermLenGuard.cs` / `TermLenGuardCore.cs` (docs/692 §2, `kCounterSlots` 4920; 4900-4903 = `dnpcostlog` on the combo branch, 4909-4919 spare), `termlenguard` | built 2026-11-26, default ON since the 2026-11-27 import (his SU storm: frames >= 300 ms in play 20 to 6, academic script errors 11 to 0, NRaas resets 14 to 0): decay updates guarded (4904) / test adjustments guarded (4905) / skipped-class grants guarded (4906) / would guard, off (4907) / errors (4908) |

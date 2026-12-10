@@ -210,13 +210,63 @@ namespace Ts3Fixes
                 + (object.ReferenceEquals(s.LotCurrent, boatLot) ? ", Sim on board" : ", Sim off board");
         }
 
+        // houseboathelmend (docs/711 §7, default off; rule in HouseboatHelmEndCore.cs). From NpcStallEnd.cs for a Sim whose
+        // head instance kept still. An unseen NPC's Helm.ReturnToPort still for kHouseboatWaitMinutes gets EA's cancel
+        // (CancelInteraction: CanceledByScript, the interaction's own exit) and the boat EA's own driverless return
+        // (Houseboat.RequestAutopilotReturnToPort, as Helm.OnRentalEnded does): the boat drives its route to the port gangway,
+        // nothing is placed. Without it the same NPC hangs about 3 sim-h, npcstallend cuts it, and the next move-port alarm
+        // pushes it again (Lincoln Porter 4 times in s2802). True when the instance was ended. done: no more asking.
+        const int kHbeEnded = 9040, kHbeSkipSeen = 9041, kHbeSkipBoat = 9042, kHbeErrors = 9043;
+
+        static bool HbeTry(Sim s, InteractionInstance head, double hours, ref bool done)
+        {
+            try
+            {
+                Helm.ReturnToPort rtp = head as Helm.ReturnToPort;
+                bool player = rtp != null && (IsPlayerSim(s) || HouseholdExempt(s));
+                double lim = HouseboatHelmEndCore.LimitMinutes(Instantiator.kHouseboatWaitMinutes);
+                int v = HouseboatHelmEndCore.Decide(rtp != null, hours * 60.0, lim, player, false, false, false);
+                if (v == HouseboatHelmEndCore.kWait) return false;
+                // unseen asked as false first: past the limit an NPC's helm return answers kSkipSeen, the only answer worth the boat lookups
+                if (v != HouseboatHelmEndCore.kSkipSeen) { done = true; return false; }  // not a helm return, or a player's Sim
+                Helm helm = rtp.Target;
+                Lot boatLot = helm != null && !helm.HasBeenDestroyed ? helm.LotCurrent : null;
+                Houseboat hb = boatLot != null ? boatLot.GetHouseboat() : null;
+                Sim driver = hb != null ? hb.GetDriver() : null;
+                bool boatOk = HouseboatHelmEndCore.BoatOk(hb != null, hb != null && hb.CurrentStatus == Houseboat.Status.Docked,
+                    hb != null && hb.GetPortGangway() != null, helm != null && helm.Repairable != null && helm.Repairable.Broken,
+                    hb != null && hb.IsAutopiloting, driver != null && !object.ReferenceEquals(driver, s));
+                bool aboard = false;
+                if (boatLot != null)
+                    foreach (Sim o in new List<Sim>(LotManager.Actors))
+                        if (o != null && !o.HasBeenDestroyed && object.ReferenceEquals(o.LotCurrent, boatLot) && (IsPlayerSim(o) || HouseholdExempt(o))) { aboard = true; break; }
+                bool unseen = SafeUfWhy(s) == 0;
+                v = HouseboatHelmEndCore.Decide(true, hours * 60.0, lim, false, unseen, boatOk, aboard);
+                int[] c = PatchCounters();
+                if (v == HouseboatHelmEndCore.kSkipSeen) { c[kHbeSkipSeen]++; return false; }  // asked again next pass: it may go off screen
+                if (v != HouseboatHelmEndCore.kEnd) { c[kHbeSkipBoat]++; done = true; return false; }
+                done = true;
+                s.InteractionQueue.CancelInteraction(head, false);
+                hb.RequestAutopilotReturnToPort();
+                c[kHbeEnded]++;
+                if (ShortcutOn("houseboatwaitlog") && sHbhLines++ < 200)
+                    DiagLine("houseboathelmend: " + s.FullName + " npc, Helm+ReturnToPort still " + hours.ToString("0.0") + " sim-h, ended (EA cancel); boat "
+                        + hb.CurrentStatus + " goes to port on EA's autopilot return");
+                return true;
+            }
+            catch (ResetException) { throw; }
+            catch (Exception) { PatchCounters()[kHbeErrors]++; done = true; return false; }
+        }
+
         // HouseboatWaitCheck run: the rule with controls (read-only). HouseboatWaitCheck result: the counters.
         public static object HouseboatWaitCheck(string what)
         {
             int[] c = PatchCounters();
             string counters = "houseboatwait: waits " + c[kHbwWaits] + ", past " + Instantiator.kHouseboatWaitMinutes + " sim-min " + c[kHbwLong] + ", ended " + c[kHbwEnded]
                 + ", errors " + c[kHbwErrors] + ", open " + sHbw.Count + "; helm stalls logged " + c[kHbhStalled] + ", at npcstallend's cut " + c[kHbhCut]
-                + " (before Run " + c[kHbhBeforeRun] + ", in Run " + c[kHbhInRun] + "), errors " + c[kHbhErrors] + "; " + GlMembers(sHbwMissing) + (sHbwLast.Length > 0 ? "; last: " + sHbwLast : "");
+                + " (before Run " + c[kHbhBeforeRun] + ", in Run " + c[kHbhInRun] + "), errors " + c[kHbhErrors]
+                + "; houseboathelmend " + (ShortcutOn("houseboathelmend") ? "on" : "off") + ": ended " + c[kHbeEnded] + ", kept on screen " + c[kHbeSkipSeen]
+                + ", kept (boat or player aboard) " + c[kHbeSkipBoat] + ", errors " + c[kHbeErrors] + "; " + GlMembers(sHbwMissing) + (sHbwLast.Length > 0 ? "; last: " + sHbwLast : "");
             if (what == "result") return counters;
             if (what != "run") return "houseboatwait <run|result>";
             bool on = ShortcutOn("houseboatwait");
@@ -224,7 +274,13 @@ namespace Ts3Fixes
             bool exitOk = (ExitReason.Default & ExitReason.CanceledByScript) != 0;
             bool ctlMask = (ExitReason.Default & ExitReason.MidRoutePushRequested) == 0;
             bool fixedNow = on && exitOk && sHbwMissing.Length == 0;
-            bool controls = exitOk && ctlMask && Instantiator.kHouseboatWaitMinutes > 0f;
+            // houseboathelmend rule: the logged 3.2 sim-h NPC stall ends; a player's Sim, a Sim on screen and a boat with a player's Sim aboard are kept
+            double lim = HouseboatHelmEndCore.LimitMinutes(Instantiator.kHouseboatWaitMinutes);
+            bool helmRule = HouseboatHelmEndCore.Decide(true, 192, lim, false, true, true, false) == HouseboatHelmEndCore.kEnd
+                && HouseboatHelmEndCore.Decide(true, 192, lim, true, true, true, false) == HouseboatHelmEndCore.kSkipPlayer
+                && HouseboatHelmEndCore.Decide(true, 192, lim, false, false, true, false) == HouseboatHelmEndCore.kSkipSeen
+                && HouseboatHelmEndCore.Decide(true, 192, lim, false, true, true, true) == HouseboatHelmEndCore.kSkipPlayerAboard;
+            bool controls = exitOk && ctlMask && helmRule && Instantiator.kHouseboatWaitMinutes > 0f;
             return "houseboatwait check (switch " + (on ? "on" : "off") + ", log " + (ShortcutOn("houseboatwaitlog") ? "on" : "off") + "): an NPC driver's wait ends after "
                 + Instantiator.kHouseboatWaitMinutes + " sim-min=" + fixedNow + "; control: CanceledByScript is the loop's exit=" + exitOk + ", push bit not=" + ctlMask
                 + "; controls ok=" + controls + "; verdict: " + GlVerdict(on, fixedNow, controls, sHbwMissing.Length == 0 || !on) + "; " + counters;
