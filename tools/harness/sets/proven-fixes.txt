@@ -176,3 +176,5 @@
 #   lanewaitspothh
 # cartrip (docs/693), default off at the 2026-12-03 import, not proven: placement proven in game (SV, BP), no CPU gain (docs/693 §5):
 #   cartrip cartriplog
+# readyowndone (docs/664), default off; A/B soaks s2864/s2865 and s2868/s2869 (Isla Paradiso):
+#   readyowndone

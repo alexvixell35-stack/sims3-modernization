@@ -281,12 +281,17 @@ namespace Ts3Fixes
                 // moving and the READY poll that follows finds it done: the same drain, no wait. Same poll cap. Cost: a job of
                 // another task that starts right after ours delays this task's collect until it ends. Timing only, no Sim
                 // scope (same as jobyield's StepAside). Counters [1275] polls skipped, [1276] waits with one.
-                bool jr = ShortcutOn("jobyieldready"), skipped = false;
+                // readyowndone (docs/664, default off; needs jobyieldready and a ts3native with JOBBUSY op 3): the same ask on this
+                // plan's own route, so ts3native answers "not busy" once this route's job is done (and READY would force no
+                // footprint drain): the task collects its result at once instead of skipping polls while other Sims' jobs run back
+                // to back. Same result, same collect; only the tick moves. An older ts3native answers false (EA's GetOption: bit
+                // 63 has no name), which is jobyieldready off. Counters [6036] asks, [6037] not busy (READY polled), [6038] busy.
+                bool jr = ShortcutOn("jobyieldready"), ro = jr && ShortcutOn("readyowndone"), skipped = false;
                 int t0 = System.Environment.TickCount, i = 0, tp = t0, maxPoll = 0;
                 uint adT0 = SrcNowUs(); // actdelay (ActDelay.cs)
                 for (; ; i++)
                 {
-                    if (jr && sYieldProbe.GetOption2(kJobBusy)) { c[1275]++; skipped = true; }
+                    if (jr && (ro ? ReadyOwnBusy(c) : sYieldProbe.GetOption2(kJobBusy))) { c[1275]++; skipped = true; }
                     else if (GetOption2(kAsyncReady)) break;
                     // shortcut: a fixed cap (~10-20 s real time); past it the plan waits natively and is then made
                     // again synchronously. Upgrade to a time-based cap if long searches ever reach it.
@@ -619,6 +624,14 @@ namespace Ts3Fixes
             }
             const int kStepAsideMaxMs = 10000;
             static readonly Sims3.SimIFace.Route.RouteOption2 kJobBusy = unchecked((Sims3.SimIFace.Route.RouteOption2)0x8500000000000000UL);
+            const ulong kJobBusyReadyOwn = 3;  // docs/664: JOBBUSY op 3, AsyncWait's READY gate on the plan's own route
+            bool ReadyOwnBusy(int[] c)
+            {
+                c[6036]++;
+                bool busy = GetOption2(kJobBusy | (Sims3.SimIFace.Route.RouteOption2)kJobBusyReadyOwn);
+                c[busy ? 6038 : 6037]++;
+                return busy;
+            }
             // docs/163 §10 PROBE mark (ts3native ScProbeMark): bits 63 + 58 + 57, no name; the game and older ts3native answer false
             static readonly Sims3.SimIFace.Route.RouteOption2 kProbe = unchecked((Sims3.SimIFace.Route.RouteOption2)0x8600000000000000UL);
             void AsyncPoint(int i, float f)
