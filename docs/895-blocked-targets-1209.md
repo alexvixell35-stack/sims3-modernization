@@ -298,3 +298,13 @@ and a locked door costs `1e6` through `Portal_IsLocked` whatever the cache holds
   result (16), so the scratch was cleared; not affected. `RhEntry627.AltSlot` plans a new route with the entry slots'
   footprints ignored after the entry plan failed; if that failure was an 18 at the rabbit hole's lane end it reads the
   same stale class (lead, not changed).
+
+**Rerun (clipr1210a/b, 8b939cdf3):** `tendclip-check` on arm `clip=1, kept=0` (walked through the fridge to 0.7 m from the
+plant). The two choreclip repros still kept their case, for a reason in the repro, not the engine: after the probe the
+mop plan got past the goal step (18 -> 16, blocker Wall) and the trash plan still had no goal (10). Both chores plan EA's
+ring from **1 m** round the target, in the target's room (`Terrain.Mopping.RouteToPuddle`: `mfMinRadius = 1`, valid room;
+`TrashPile.CarryRouteToObjectRadius` = 1 through `RouteToObjectRadialRange(pile, 1, -1)`), and tendclip's ring starts at
+0.7 m. With the target on the far tile of a 1 x 2 closet (1.5 m in from the door's wall line), the 1 m ring inside the room
+is only the door's own strip, 0-0.5 m in, under the door frame: no goal a Sim can stand on, with or without the fridge
+(the off arm's `would` was this, not only the closed door). The two repros now build a 1 x 3 closet with the target on its
+far tile (2.5 m in), so the ring reaches the middle tile; the fridge still closes the door. No engine change.

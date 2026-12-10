@@ -186649,6 +186649,7 @@
         "args": {
           "map": [
             "E",
+            "E",
             "E"
           ],
           "house": true,
@@ -186678,7 +186679,7 @@
           "everyS": 3,
           "maxS": 300
         },
-        "note": "a 1x2 closet (room tool, Deck floor, walls, the door on its +z wall at lot 6,8) at lot tiles 6,6..6,7; no object inside (s2796: the Buy tool placed nothing inside the closet, on either tile)"
+        "note": "a 1x3 closet (room tool, Deck floor, walls, the door on its +z wall at lot 6,9) at lot tiles 6,6..6,8; no object inside (s2796: the Buy tool placed nothing inside the closet). 1x3, not 1x2 (clipr1210a/b): EA's ring for this chore starts 1 m from the target in the target's room, so with the target on the far tile of a 1x2 closet the only ring goals lie on the door's own strip (0-0.5 m in from the wall line): trash 10 (every goal rejected), mop 16 (blocker Wall) even with the closer ignored. On the far tile of a 1x3 closet (2.5 m in) the ring reaches the middle tile."
       },
       {
         "cmd": "buy_object",
@@ -186716,7 +186717,7 @@
         "max": 400,
         "mustMatch": "\"room\":0,.*\"on_floor\":true",
         "hollow": "the closer is not flush outside the closet door at floor height",
-        "note": "the fridge's centre 0.4 m out from the door's wall line, its back to the door (footprint flush at the back), re-added so the planner sees it: s2842's placement, which made the plan into the closet fail FailedBecauseDestinationPortalLocked (the door's outer endpoint cell is blocked, docs/686 §7a). s2848/s2849: 0.5 m from the door's Position (itself ~0.5 m out from the wall line) stood 1 m out and closed nothing"
+        "note": "the fridge's centre 0.4 m out from the door's wall line, its back to the door (footprint flush at the back), re-added so the planner sees it: s2842's placement, which made the plan into the closet fail FailedBecauseDestinationPortalLocked (the door's outer endpoint cell is blocked, docs/895 §9a). s2848/s2849: 0.5 m from the door's Position (itself ~0.5 m out from the wall line) stood 1 m out and closed nothing"
       },
       {
         "cmd": "add_trash",
@@ -186724,11 +186725,11 @@
         "args": {
           "near": "@label:layout-door",
           "from_wall": true,
-          "forward": -1.5
+          "forward": -2.5
         },
         "max": 400,
         "waitS": 2,
-        "note": "the trash 1.5 m in from the door's wall line: the closet's far tile centre; room checked",
+        "note": "the trash 2.5 m in from the door's wall line: the closet's far tile centre; room checked",
         "mustMatch": "\"room\":[1-9]",
         "hollow": "the trash is not inside the closet room (the door faces in on this lot?)"
       },
@@ -187023,6 +187024,7 @@
         "args": {
           "map": [
             "E",
+            "E",
             "E"
           ],
           "house": true,
@@ -187052,7 +187054,7 @@
           "everyS": 3,
           "maxS": 300
         },
-        "note": "a 1x2 closet (room tool, Deck floor, walls, the door on its +z wall at lot 6,8) at lot tiles 6,6..6,7; no object inside (s2796: the Buy tool placed nothing inside the closet, on either tile)"
+        "note": "a 1x3 closet (room tool, Deck floor, walls, the door on its +z wall at lot 6,9) at lot tiles 6,6..6,8; no object inside (s2796: the Buy tool placed nothing inside the closet). 1x3, not 1x2 (clipr1210a/b): EA's ring for this chore starts 1 m from the target in the target's room, so with the target on the far tile of a 1x2 closet the only ring goals lie on the door's own strip (0-0.5 m in from the wall line): trash 10 (every goal rejected), mop 16 (blocker Wall) even with the closer ignored. On the far tile of a 1x3 closet (2.5 m in) the ring reaches the middle tile."
       },
       {
         "cmd": "buy_object",
@@ -187090,7 +187092,7 @@
         "max": 400,
         "mustMatch": "\"room\":0,.*\"on_floor\":true",
         "hollow": "the closer is not flush outside the closet door at floor height",
-        "note": "the fridge's centre 0.4 m out from the door's wall line, its back to the door (footprint flush at the back), re-added so the planner sees it: s2842's placement, which made the plan into the closet fail FailedBecauseDestinationPortalLocked (the door's outer endpoint cell is blocked, docs/686 §7a). s2848/s2849: 0.5 m from the door's Position (itself ~0.5 m out from the wall line) stood 1 m out and closed nothing"
+        "note": "the fridge's centre 0.4 m out from the door's wall line, its back to the door (footprint flush at the back), re-added so the planner sees it: s2842's placement, which made the plan into the closet fail FailedBecauseDestinationPortalLocked (the door's outer endpoint cell is blocked, docs/895 §9a). s2848/s2849: 0.5 m from the door's Position (itself ~0.5 m out from the wall line) stood 1 m out and closed nothing"
       },
       {
         "cmd": "add_puddle",
@@ -187098,13 +187100,13 @@
         "args": {
           "near": "@label:layout-door",
           "from_wall": true,
-          "forward": -1.5
+          "forward": -2.5
         },
         "max": 400,
         "waitS": 2,
         "mustMatch": "\"added\":true",
         "hollow": "no puddle on the closet's far tile",
-        "note": "the puddle 1.5 m in from the door's wall line: the closet's far tile centre (a LotFloor tile, Deck floor)"
+        "note": "the puddle 2.5 m in from the door's wall line: the closet's far tile centre (a LotFloor tile, Deck floor)"
       },
       {
         "cmd": "sim_route_to",
@@ -187113,7 +187115,7 @@
           "sim": "Mona Mop",
           "near": "@label:layout-door",
           "from_wall": true,
-          "forward": -1.5
+          "forward": -2.5
         },
         "waitS": 1,
         "mustMatch": "\"plan\":\"Fail",
@@ -187182,7 +187184,7 @@
         "args": {
           "near": "@label:layout-door",
           "from_wall": true,
-          "forward": -1.5,
+          "forward": -2.5,
           "no_add": true,
           "order": "def:moppuddle"
         },
@@ -187251,7 +187253,7 @@
         "args": {
           "near": "@label:layout-door",
           "from_wall": true,
-          "forward": -1.5,
+          "forward": -2.5,
           "no_add": true,
           "order": "def:moppuddle"
         },
