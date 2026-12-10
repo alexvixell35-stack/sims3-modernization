@@ -318,6 +318,14 @@ blocked cycle fails `DestinationPortalLocked` with no locked answer in the wait,
 and names the nearest portal within 1 m of the start and of the goal; a forced repro is two household Sims chatting across a
 doorway, one on the door's spot.
 
+**Forced repro `standwaitlockway-force` (2026-12-10, built, NOT RUN).** A 3x6 house: room C (no fixtures) reachable only
+through bathroom B (toilet), B through hall A; both inner doors are real doors (build_layout map `D`; a wall gap is an archway,
+which no privacy situation locks). [verified, decompiled] `PrivacySituation.OnPortalPathPlan` locks the bathroom only for a
+walk that is autonomous (priority up to Privacy) or non-autonomous below UserDirected, so a player's Go Here is never locked:
+Bo's walk is queued as his own (`go_here autonomous: true`), planned while the toilet is free (gate: plan Succeeded), then Ada
+sits. Off: Bo stands and waits (`lock other (..., standwaitlockway off)`); on: `lock privacy (ToiletSituation of Ada Lockway
+on the way, room R) ... fix on: gave up cycle 2`. Queue `tools/harness/queues/standwaitlockway-force-1210.json`.
+
 ## 7b. Waits on an answer no waiting can change (`standwaitdead` / `standwaitdeadhh`, 2026-12-10, `post/portallocked-1209`, built from code, default off, NOT RUN)
 
 **Log lead (IP soaks s2781-s2784).** (a) An unseen townie (VisitCommunityLot) 1 m from its goal: 9 of 10 blocked cycles, 20.8 sim-min, `NoPathToDestination blocker None, end timeout`; each cycle's unseenrelax plan (people and dynamic footprints cleared) failed the same way, and each replan cost 256-384 ms (ten sim-cpu hitches of 274-333 ms). Twelve more unseenrelax lines show the same <= 1 m shape near y ~ 30. (b) A Collins birthday guest (ParticipateInBirthdayCelebration) 13 of 14 cycles, 21.6 sim-min, `NoDestinationSpecified blocker None, end timeout`, 18 routefail lines; a GoHere in the same room the same.
