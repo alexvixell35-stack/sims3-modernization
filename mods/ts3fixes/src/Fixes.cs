@@ -2390,7 +2390,7 @@ namespace Ts3Fixes
                 case "picnicexit": return Instantiator.kPicnicExit;  // ON (PicnicExit.cs, docs/645 §1)
                 case "poolfailmemo": return Instantiator.kPoolFailMemo;  // ON (PoolFailMemo.cs, docs/645 §2)
                 case "objfailmemo": return Instantiator.kObjFailMemo;  // ON (ObjFailMemo.cs, docs/650)
-                case "strandrefail": return Instantiator.kStrandRefail;  // off (StrandRefail.cs): an unseen NPC whose plans to 3 goals failed with no path from one spot gets the unseen cut recovery
+                case "strandrefail": return Instantiator.kStrandRefail;  // off (StrandRefail.cs): an NPC whose plans to 3 goals failed with no path from one spot gets the unseen cut recovery (unseen) or EA's stuck check armed early (seen)
                 case "owelevidle": return Instantiator.kOwElevIdle;  // ON (OwElevIdle.cs, docs/655)
                 case "socialunlinkend": return Instantiator.kSocialUnlinkEnd;  // ON (SocialUnlinkEnd.cs, docs/650 §3)
                 case "perfjobmissedlistener": return Instantiator.kPerfJobMissedListener;  // ON (PerfJobMissedListener.cs, docs/654 §1)

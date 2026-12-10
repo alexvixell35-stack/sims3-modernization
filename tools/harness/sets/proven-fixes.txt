@@ -214,6 +214,7 @@ reachmemofirehh
 # basementgreet (docs/748), proven in game s2532 2026-12-09 (hh variant not run), default off until review:
 #   basementgreet basementgreethh
 # strandrefail (StrandRefail.cs, lead 1210c #6), built from code 2026-12-10, not yet run in game, default off until proven:
+# strandrefail (StrandRefail.cs, lead 1210c #6; seen arm 2026-12-10, docs/202 §3.11), built from code 2026-12-10, not yet run in game, default off until proven:
 #   strandrefail
 # windowreachmemo (docs/714), built from code 2026-12-09, not yet run in game, default off until proven:
 #   windowreachmemo windowreachmemohh

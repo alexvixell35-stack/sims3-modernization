@@ -1,5 +1,6 @@
 // Offline self-check of strandrefail (mods/ts3fixes/src/StrandRefailCore.cs): a stranded start proven by
-// no-path plans to 3 goals apart from one spot, grace, move and window resets, success clears, bounded table.
+// no-path plans to 3 goals apart from one spot, grace, move and window resets, success clears, bounded table;
+// seen arm (SeenScope, MayArm: one EA stuck-check arming per 180 sim-minutes).
 // Windows (.NET Framework csc), or Linux with TS3_CSC (csc-shim).
 //   node tools/selftest/strandrefail/run.ts
 import { execFileSync, CSC } from '../csc-shim.ts';

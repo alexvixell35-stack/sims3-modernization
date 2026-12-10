@@ -326,6 +326,7 @@ namespace Ts3Agent
             for (int i = 1374; i < 1376 && i < c.Length; i++) r["slot" + i] = c[i]; // autonomyfailcooldown follow-up: search type None not recorded 1374, NPC pianist breaks 1375
             for (int i = 1500; i < 1508 && i < c.Length; i++) r["slot" + i] = c[i]; // commodmapfast 1500-1507 (CommodMapFast.cs, docs/313)
             for (int i = 8840; i < 8850 && i < c.Length; i++) r["slot" + i] = c[i]; // strandrefail 8840-8849 (StrandRefail.cs): noted, strand verdicts, would, recovered, refused, moved, cleared, full, errors, lines
+            for (int i = 6026; i < 6036 && i < c.Length; i++) r["slot" + i] = c[i]; // strandrefail seen arm 6026-6035 (StrandRefail.cs): seen noted, seen verdicts, would, EA check armed, held, not armed, locked-door verdicts, no-way-out verdicts, errors, spare
             if (c.Length > 2019) { r["bridgeguard_dropped"] = c[2016]; r["bridgeguard_seen_off"] = c[2017]; r["bridgeguard_busy"] = c[2018]; r["bridgeguard_errors"] = c[2019]; } // BridgeGuard.cs
             if (c.Length > 835) { r["alarmtime_timed"] = c[826]; r["alarmtime_lines"] = c[827]; r["alarmtime_passes"] = c[828]; r["boatreplan_lines"] = c[829]; r["boatreplan_could"] = c[830]; r["boatreplan_unseen"] = c[831]; r["owreset_lines"] = c[832]; r["hitchcause_capped"] = c[833]; r["boatreplan_seen_ms"] = c[834]; r["boatreplan_unseen_ms"] = c[835]; } // HitchCause.cs, docs/247 §9
             if (c.Length > 866) r["routefaillog_household_plans"] = c[866]; // RouteFailLog.cs RflPlan
