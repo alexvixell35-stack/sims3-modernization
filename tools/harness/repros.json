@@ -192050,7 +192050,7 @@
           "settled": true
         },
         "waitS": 1,
-        "mustMatch": "\"count\":[1-9].*\"settled\":true",
+        "mustMatch": "\"settled\":true.*\"count\":[1-9]|\"count\":[1-9].*\"settled\":true",
         "hollow": "no settled townie (no role, a home lot) to box, or an agent without pick_sims settled",
         "note": "a townie chosen at run time (picked:1 in every later step): a new Bridgeport game does not promise Wogan Hemlock, Baseline-BP's townie (s2851: the save is missing on the Deck). settled (s2873): no assigned role and a home lot; the picked Brigid Steele had no home lot and left the world (GoToVirtualHome packs such Sims) before strand_box, and strandrefail-box's bouncer was moved to his venue by his role"
       },
