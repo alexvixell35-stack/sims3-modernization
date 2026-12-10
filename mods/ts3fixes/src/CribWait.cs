@@ -172,7 +172,7 @@ namespace Ts3Fixes
                     if (k == null || !k.InWorld) continue;
                     cribs++;
                     Sim ch = k.Child;
-                    if (ch != null) { held++; d["child"] = ch.FullName; }
+                    if (ch != null) { held++; d["child"] = ch.FullName; d["in_crib_posture"] = ch.Posture is Crib.InCribPosture; }  // Crib.Hold is offered only through this posture (InCribPosture.PopulateInteractions)
                 }
             int[] c = PatchCounters();
             d["cribs"] = cribs; d["child_in_crib"] = held > 0;
