@@ -180,8 +180,8 @@ namespace Ts3Agent
         }
 
         // remove == false: per level from the ground up, the room tool round the footprint, wall-tool runs on the room grid
-        // lines, the floor tool over the footprint (upper levels get their floor; the ground floor is painted). remove == true:
-        // from the top down, Ctrl-drags of the same floor rectangle, grid lines and the four outer sides.
+        // lines, the floor tool room by room (upper levels get their floor; the ground floor is painted). remove == true:
+        // from the top down, Ctrl-drags of the same room floors, grid lines and the four outer sides.
         static void BuildingPass(Bld b, bool remove, Dictionary<string, object> pc, Dictionary<string, object> r, string label)
         {
             int drags = 0, levelMiss = 0, aimMiss = 0;
@@ -195,10 +195,7 @@ namespace Ts3Agent
                 if (double.IsNaN(pl)) { aimMiss++; continue; }
                 if (remove)
                 {
-                    Tool(2u, b.floor.Product.ProductResourceKey, (int)b.floor.ID);
-                    UserToolUtils.SetUserToolMode(0u);
-                    Drag(b, pl, V(b, 0.5f, 0.5f, L), V(b, b.W - 0.5f, b.D - 0.5f, L), mods);
-                    drags++;
+                    drags += FloorRooms(b, pl, L, mods);
                 }
                 Tool(0u, b.wall.ProductResourceKey, -1);
                 if (!remove)
@@ -220,16 +217,30 @@ namespace Ts3Agent
                 }
                 else
                 {
-                    Tool(2u, b.floor.Product.ProductResourceKey, (int)b.floor.ID);
-                    UserToolUtils.SetUserToolMode(0u);
-                    Drag(b, pl, V(b, 0.5f, 0.5f, L), V(b, b.W - 0.5f, b.D - 0.5f, L), 0u);
-                    drags++;
+                    drags += FloorRooms(b, pl, L, 0u);
                 }
             }
             Tool(4u, new ResourceKey(0uL, 0u, 0u), -1);  // hand tool
             pc[remove ? "remove_drags" : "build_drags"] = drags;
             pc[remove ? "remove_level_misses" : "build_level_misses"] = levelMiss;
             pc[remove ? "remove_aim_misses" : "build_aim_misses"] = aimMiss;
+        }
+
+        // the floor tool, one drag per room of the rx x rz grid: a drag over the whole footprint once the grid walls stand floors
+        // (or, with Ctrl, clears) only the room it starts in (build_layout's s2839 / s2841 floor step, inferred there)
+        static int FloorRooms(Bld b, double pl, int L, uint mods)
+        {
+            Tool(2u, b.floor.Product.ProductResourceKey, (int)b.floor.ID);
+            UserToolUtils.SetUserToolMode(0u);
+            int drags = 0;
+            for (int i = 0; i < b.rx; i++)
+                for (int j = 0; j < b.rz; j++)
+                {
+                    int x1 = i == b.rx - 1 ? b.W : (i + 1) * b.rw, z1 = j == b.rz - 1 ? b.D : (j + 1) * b.rd;
+                    Drag(b, pl, V(b, i * b.rw + 0.5f, j * b.rd + 0.5f, L), V(b, x1 - 0.5f, z1 - 0.5f, L), mods);
+                    drags++;
+                }
+            return drags;
         }
 
         static bool IsCc(Bld b, BuildBuyProduct p) { return (p.CatalogName ?? "").ToLowerInvariant().IndexOf(b.want) >= 0; }
