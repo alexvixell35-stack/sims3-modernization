@@ -579,9 +579,13 @@ namespace Ts3Agent
         // strand_box {sim, lot, tries?: 200} (TEST-ONLY STRESS setup, bp-idle-unroutable v8): a room he cannot walk out of. Picks an
         // open routable 1 m tile of `lot` whose 8 neighbour tiles are free, puts one EA counter (buy subcategory Counters, free of
         // charge, no buy-mode join) on each neighbour tile, checks the game now judges the centre unroutable
-        // (Sim.IsPointInLotSafelyRoutable false) while the centre itself stays a standing spot (Route.IsPointRoutable) and the Sim's
-        // own plans out (12 m along each lot axis) all fail, else removes the ring and tries the next tile. Lot grid, counters square to it. Then stands the Sim there as sim_strand does (same spot record for sim_where
-        // and sim_strand hold). Townies only: refuses household, selected or unknown-scope Sims and the active household's lot.
+        // (Sim.IsPointInLotSafelyRoutable false) and the Sim's own plans out (12 m along each lot axis) all fail, else removes the
+        // ring and tries the next tile. Lot grid, counters square to it. The centre must be a standing spot (Route.IsPointRoutable)
+        // before the ring only: s2857/s2862/s2863 refused 84-97 rings each on East Tradewinds, and the one ring ever kept (s2840)
+        // was the leaky one, so a sealed 1-tile pocket is taken to read unroutable after the ring (centre_after reports it). Then
+        // stands the Sim there as sim_strand does (same spot record for sim_where and sim_strand hold). A refusal names its
+        // reasons (refused: short, still_safe, leaked with the first leak's goal and whether a walk-only plan leaks too, no_goal).
+        // Townies only: refuses household, selected or unknown-scope Sims and the active household's lot.
         // strand_box_end removes every counter it placed (repro cleanup). v7 found the open-ground strand spot left within 30 s
         // by EA's autonomous Move Away (rc1119 2117 cancel answer), so the 60 sim-minute idle rule never judged him.
         static object StrandBox(Args a)
@@ -600,6 +604,9 @@ namespace Ts3Agent
             List<ulong> box = DomainState<List<ulong>>("ts3agent.strandbox");
             Route probe = s.CreateRoute();
             int tries = (int)a.Long("tries", 200), rings = 0;
+            Dictionary<string, int> refused = new Dictionary<string, int>();
+            foreach (string k in new string[] { "short", "still_safe", "leaked", "no_goal" }) refused[k] = 0;
+            string firstLeak = null;
             for (int i = 0; i < tries; i++)
             {
                 Vector3 p = lot.GetRandomPosition(true, true, TerrainType.LotTerrain);
@@ -613,7 +620,7 @@ namespace Ts3Agent
                 ex.y = 0f; ez.y = 0f;
                 p = Plus(Plus(c00, ex, 0.5f), ez, 0.5f);
                 p.y = World.GetTerrainHeight(p.x, p.z);
-                if (LotManager.GetLotAtPoint(p) != lot || !s.IsPointInLotSafelyRoutable(lot, p)) continue;
+                if (LotManager.GetLotAtPoint(p) != lot || !probe.IsPointRoutable(p) || !s.IsPointInLotSafelyRoutable(lot, p)) continue;
                 List<Vector3> ring = new List<Vector3>();
                 List<Vector3> faces = new List<Vector3>();
                 for (int dx = -1; dx <= 1; dx++) for (int dz = -1; dz <= 1; dz++)
@@ -640,12 +647,16 @@ namespace Ts3Agent
                     made.Add(go);
                 }
                 List<object> plansOut = null;
-                if (made.Count == 8 && !s.IsPointInLotSafelyRoutable(lot, p) && s.CreateRoute().IsPointRoutable(p))
+                if (made.Count < 8) refused["short"]++;
+                else if (s.IsPointInLotSafelyRoutable(lot, p)) refused["still_safe"]++;
+                else
                 {
                     s.InteractionQueue.CancelAllInteractions();
                     s.SetPosition(p);
                     if (s.Posture != s.Standing) s.Posture = s.Standing;
-                    plansOut = StrandPlansOut(s, p, ex, ez);
+                    string leak;
+                    plansOut = StrandPlansOut(s, p, ex, ez, out leak);
+                    if (plansOut == null) { refused[leak == null ? "no_goal" : "leaked"]++; if (leak != null && firstLeak == null) firstLeak = leak; }
                 }
                 if (plansOut != null)
                 {
@@ -666,17 +677,30 @@ namespace Ts3Agent
                     r["enclosed"] = true;
                     r["plans_out"] = plansOut;
                     r["sealed"] = true;
+                    r["centre_after"] = s.CreateRoute().IsPointRoutable(p);  // information: a sealed pocket may read unroutable
+                    r["refused"] = RefusedText(refused, firstLeak);
                     return r;
                 }
                 foreach (GameObject go in made) go.Destroy();
             }
-            throw new McpException("strand_box: no enclosable tile on " + lot.Name + " in " + tries + " samples (" + rings + " rings placed and refused)");
+            throw new McpException("strand_box: no enclosable tile on " + lot.Name + " in " + tries + " samples (" + rings + " rings placed and refused: " + RefusedText(refused, firstLeak) + ")");
+        }
+
+        static string RefusedText(Dictionary<string, int> refused, string firstLeak)
+        {
+            List<string> parts = new List<string>();
+            foreach (KeyValuePair<string, int> kv in refused) parts.Add(kv.Key + " " + kv.Value);
+            if (firstLeak != null) parts.Add("first leak " + firstLeak);
+            return string.Join(", ", parts.ToArray());
         }
 
         // the sealed test for strand_box: the Sim's own plans from p to 12 m out along each lot axis (goals the planner can stand
-        // on); null when one succeeds or no goal could be tried, else the plan results (all failed)
-        static List<object> StrandPlansOut(Sim s, Vector3 p, Vector3 ex, Vector3 ez)
+        // on); null when one succeeds or no goal could be tried, else the plan results (all failed). leak: the first goal reached
+        // and whether the same plan with car planning off (EnablePlanningAsCar, set for ChildOrAbove by SetRouteOptions) fails,
+        // so a refusal says whether he would walk out or only drive out; null when nothing leaked.
+        static List<object> StrandPlansOut(Sim s, Vector3 p, Vector3 ex, Vector3 ez, out string leak)
         {
+            leak = null;
             List<object> res = new List<object>();
             Route probe = s.CreateRoute();
             int[][] dirs = { new int[] { 1, 0 }, new int[] { -1, 0 }, new int[] { 0, 1 }, new int[] { 0, -1 } };
@@ -687,7 +711,14 @@ namespace Ts3Agent
                 if (!probe.IsPointRoutable(g)) continue;
                 Route rt = s.CreateRoute();
                 rt.PlanToPoint(g);
-                if (rt.PlanResult.Succeeded()) return null;
+                if (rt.PlanResult.Succeeded())
+                {
+                    Route walk = s.CreateRoute();
+                    walk.SetOption(Route.RouteOption.EnablePlanningAsCar, false);
+                    walk.PlanToPoint(g);
+                    leak = "(" + d[0] + "," + d[1] + ") 12 m, walk-only " + walk.PlanResult.mType;
+                    return null;
+                }
                 res.Add(rt.PlanResult.mType.ToString());
             }
             return res.Count > 0 ? res : null;
