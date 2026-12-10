@@ -81,6 +81,7 @@ const LOCAL_ONLY: Record<string, { why: string; needs?: string }> = {
   'tools/selftest/dishpilecap/run.ts': CSC,
   'tools/selftest/npcstallend/run.ts': CSC,
   'tools/selftest/objfailmemo/run.ts': CSC,
+  'tools/selftest/strandrefail/run.ts': CSC,
   'tools/selftest/owelevidle/run.ts': CSC,
   'tools/selftest/ownbugs/run.ts': CSC,
   'tools/selftest/perfjobmissedlistener/run.ts': CSC,
@@ -101,6 +102,7 @@ const LOCAL_ONLY: Record<string, { why: string; needs?: string }> = {
   'tools/selftest/routerelax/run.ts': CSC,
   'tools/selftest/casdefaultskin/run.ts': CSC,
   'tools/selftest/casoccultlog/run.ts': CSC,
+  'tools/selftest/stalelevel/run.ts': CSC,
   'tools/selftest/caspropagateextra/run.ts': CSC,
   'tools/selftest/caspropagateoutfits/run.ts': CSC,
   'tools/selftest/castintreset/run.ts': CSC,
@@ -212,10 +214,12 @@ const LOCAL_ONLY: Record<string, { why: string; needs?: string }> = {
   'tools/selftest/viewlenient/run.ts': CSC,
   'tools/selftest/socialreach/run.ts': CSC,
   'tools/selftest/unstuck/run.ts': CSC,
+  'tools/selftest/footprintescape/run.ts': CSC,
   'tools/selftest/lanewaitspot/run.ts': CSC,
   'tools/selftest/crowdport/run.ts': CSC,
   'tools/selftest/rhexitshare/run.ts': CSC,
   'tools/selftest/failreplanboat/run.ts': CSC,
+  'tools/selftest/vhomefadewalk/run.ts': CSC,
   'tools/selftest/unseenboatwide/run.ts': CSC,
   'tools/selftest/cleandefer/run.ts': CSC,
   'tools/selftest/seatclash/run.ts': CSC,
@@ -233,6 +237,7 @@ const LOCAL_ONLY: Record<string, { why: string; needs?: string }> = {
   'tools/selftest/doorseat/run.ts': CSC,
   'tools/selftest/nextplan/run.ts': CSC,
   'tools/selftest/hhshared/run.ts': CSC,
+  'tools/selftest/levelpin/run.ts': CSC,
 };
 
 // No self-check, on purpose (the gap stays visible here). A new script needs a self-check or an entry with its reason.

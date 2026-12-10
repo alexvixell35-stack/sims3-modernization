@@ -25,8 +25,13 @@ const MONO ='Mono offload, parked: no Mono game runs allowed now (memory mono-pa
 const DEADSIM = 'opt-in, Dalexlol leak stress (#40, al342-al358)';
 // Switches with no repro on purpose. Dead ends: "dead end: <evidence>"; diagnostics; parked work.
 export const EXEMPT: Record<string, string> = {
+  stalelevel: 'built from code (player log 1210c): the engine pins a Sim\'s level when a route sets it (TS3W FUN_00C8A0E0, flag 0x80) and only a changed position unpins it; no script call reproduces a route leaving the pin on a wrong level, so no forced repro; rule StaleLevelCore.WantsRefresh in tools/selftest/stalelevel, judged by stalelevellog lines in natural play',
+  stalelevelhh: 'household scope of stalelevel (same reason; rule in tools/selftest/stalelevel)',
+  stalelevellog: DIAG + ' (log only: which copy of a Sim\'s level / room is stale on a no-goal plan, and the last build edit near it)',
+  strandrefail: 'unseen-NPC-only recovery (lead 1210c #6): a forced repro needs an NPC stranded off camera with 3 autonomous goals; proof by counters 8841/8842 (would, switch off) and 8843 in a natural soak, rule in tools/selftest/strandrefail',
   rhimportcache: 'load-time cache during the world-file character import (docs/130): measured by new-game load A/B on Sims University, not a forced live-mode repro',
   rhimportcacheverify: DIAG,
+  castime: DIAG + ' (play tracker CAS enter / ready / exit timing lines, docs/188)',
   lanewaitspot: 'docs/686 §49: stair_trial A/B s716 (docs/871 cases, agent step on post/stairstack-1128, not on main yet); a forced repro needs that step',
   lanewaitspothh: 'household gate of lanewaitspot (docs/686 §49), same stair_trial A/B; rule LaneWaitSpotCore.Decide in tools/selftest/lanewaitspot',
   spotwaitattr: DIAG + ' (log and counters only, docs/641: slow lot-edge check waits split frame-bound / job-bound; read in natural play with ufplansplit)',
@@ -34,6 +39,7 @@ export const EXEMPT: Record<string, string> = {
   seatsnaphh: 'household snap gate of seatsnap (docs/686 §47): pure rule DoorSeatCore.HhSnapOk with the four visibility combinations in tools/selftest/doorseat; the forced seat repro doorseat-force is exempt above',
   unseenfbgohere: 'docs/328 §7.5 (2026-11-23): natural-play switch, no forced GoHere visit repro; judged by compat-switchon-1122g-1123 bp-gohere-ab (--ab unseenfbgohere, eligibility log line)',
   standwaitsocial: 'storm proof (docs/686 §30): the Bridgeport computer-chair receiver of storms s543a / s545a / s549a (seed 152), judged by storm replays with standwaitlog; no forced repro yet',
+  servicefadewalk: 'no forced repro yet (docs/783 §3): needs a hired worker whose DriveAwayInServiceCar fails on the lot; judged by the servicefadewalk counters (8714-8718) and vhomefadewalk lines in a soak with a maid / repairman; vhomefadewalk-force covers the shared walk',
   standwaitsocialhh: 'storm proof (docs/686 §30), as standwaitsocial: the household receivers of the same storms',
   spiralshare: 'no forced repro yet: judged by the route storms of docs/686 §8.7 (spiral stair waits of 7-12 sim-min gone); its hooks are the ones sharelanes-check reads',
   spiralsharehh: 'as spiralshare (household scope of the same hooks)',
@@ -144,6 +150,8 @@ export const EXEMPT: Record<string, string> = {
   joyridecostume: 'hitch fix measured by ts3agent aut_census (docs/546 §4): longest GoForJoyride test 618/623 ms off (phase-20261113-2212/-2229), all under ~2 ms on (phase-20261113-2254, 45 tests answered, 0 errors); once per child per save, so no cheap repeatable repro (a fresh child with no ChildImagination outfit is needed each arm)',
   etderefdiag: 'log only, changes nothing (docs/552 §11): names who holds each destroyed object NRaas ErrorTrap cleans up at load; its etderef: lines are the result of any Bridgeport new-game load',
   alarmkilllog: 'log only, changes nothing (docs/546 §7): names a repeating alarm EA removed after its callback threw; nothing to repro but a throwing alarm, and its line is the result',
+  ghostfootprint: 'no repro (docs/660 §5): an orphan entry (owner gone under the key and its complement) has no known in-game recipe; EA drops dead entries at world load (0x639B40) and the player blockers decode to live-owner keys; proof is the decoded routefail blocker text plus ghostfootprint_removed on a natural fail',
+  ghostfootprinthh: 'no repro (docs/660 §5): the household variant of ghostfootprint; same reason',
   petstartleskip: 'no repro yet (docs/656 §4.4, §8.1): needs an NPC pet startled next to a door locked for NPC pets; the case is natural (Bridgeport / Isla Paradiso / Twinbrook sweeps) but no agent step builds it; its petstartleskip: lines and slots 4620-4621 are the measure',
   wildlotskip: 'no repro yet (docs/656 §8.3): needs a wild horse herd or raccoon whose GoToLot lot refuses it (Twinbrook, Appaloosa Plains); natural only, no agent step builds it; its wildlotskip: lines and slots 4626-4630 are the measure',
   failreplanboat: 'no forced repro yet (docs/851 §8): needs an NPC stranded in a boat away from the camera whose Sim route fails through SimRoutingComponent.DoRoute; boat_nopath_repro seats its riders next to the selected Sim (seen, so kept) and plans without DoRoute. Judged by storm counters failreplanboat_* (would / off) and the route candidate split lines (docs/670 §28)',
@@ -202,6 +210,7 @@ export const EXEMPT: Record<string, string> = {
   boatroutenull: 'Dalexlol #564: default off, never fired yet (Boat.RouteBoatToLandOnWayToPosition false); no forced repro',
   unseenfbnosync: 'Dalexlol (docs/202 §3.10): ON (import 2026-11-20); acts only when ts3native refuses the async START of a marked unseen plan (queue state), which no repro can force; natural-play counters only (unseenfbnosync_asked / _recovered)',
   unseenhouseboatview: 'Dalexlol (docs/202 §3.10): default off; a scope-rule change for townies on foreign houseboats (Isla Paradiso), no bug to force; natural-play counters on 31 IP games (unseenhouseboatview_asked / _changed)',
+  safespotdefer: 'docs/657 §2 (post/routebusy-1210): default off; a sleep of up to 8 ticks before SafeSpot\'s first search while the route worker holds +0x918 (timing only, not an EA bug); judged by a paired rewind timing A/B and natural-play counters (safespotdefer_deferred / _ticks / _gaveup / _capped)',
   safespotplanyield: 'Dalexlol (docs/202 §3.10): ON (import 2026-11-20); a one-tick yield after a SafeSpot verdict plan (sim-thread slice split, not an EA bug); natural-play counters only (safespotplanyield_yields / _given_up)',
   overwatchresetgone: 'Dalexlol #564: default off, never fired yet (destroyed Sim with no proxy in SetObjectToReset); no forced repro',
   motivesnohousehold: 'Dalexlol #564: default off, not testable on his PC (Sim with no household); no forced repro',
@@ -260,6 +269,8 @@ export const EXEMPT: Record<string, string> = {
   familybathlog: 'measured by the household storm A/B of docs/686 §44 (8 Sims, one bathroom); no forced repro: the case needs a bath in progress and a second Sim with a bladder need, which the storm gives',
   dnpsubjzero: 'measured by the lwishlog off/on A/B at a Sims University new-game start (docs/695); a shadow lookup every 64th answer counts any disagreement ([5312]); no forced repro: every wish check that reads a non-Sim subject exercises it',
   lwishlog: 'diagnostics only (docs/695): one log line per new wish manager with its cost and the SimDescription.Find calls in it; changes no game state, nothing to repro',
+  levelpin: 'built from code (player log 1210c, docs/699): the route follower pins a Sim\'s engine level to its path\'s level (TS3W 0xC8A0E0, flag 0x80) and nothing unpins it at the route end; no script call sets a wrong path level, so no forced repro; rule LevelPinCore in tools/selftest/levelpin, judged by levelpin lines and counters 8870-8876 on a Platform / foundation-basement lot',
+  levelpinhh: 'household scope of levelpin (same reason; rule in tools/selftest/levelpin)',
 };
 
 // Every ts3fixes switch (a ShortcutOn("x") call or a SwDefault case in mods/ts3fixes/src) must be in the agent's names list,

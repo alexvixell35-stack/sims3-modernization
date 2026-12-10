@@ -798,6 +798,7 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
     <kPaparazziCooldownCheckMinutes value="10" />
     <kPaparazziCooldownHours value="2" />
     <kObjFailMemo value="True" />
+    <kStrandRefail value="False" />
     <kObjFailMemoFails value="2" />
     <kObjFailMemoWindowHours value="2" />
     <kObjFailMemoHours value="1" />
@@ -864,6 +865,8 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
     <kPortAskNoHome value="False" />
     <kLectureBroadcaster value="False" />
     <kResidentSpawnWalk value="False" />
+    <kVhomeFadeWalk value="False" />
+    <kServiceFadeWalk value="False" />
     <kMidlifeWishSave value="False" />
     <kBetrayedNullSim value="False" />
     <kTopicTestNull value="False" />
@@ -957,6 +960,7 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
     <kNearestLotLazyShadow value="False" />
     <kStuckTaskFlag value="True" />
     <kWatchdogBusyDefer value="False" />
+    <kSafeSpotDefer value="False" />
     <kSafeSpotNoSpot value="False" />
     <kFglInBoundHousehold value="False" />
     <kFglInBoundShadow value="False" />
@@ -1011,6 +1015,10 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
     <kCasPropagateExtra value="True" />
     <kCasDefaultSkin value="True" />
     <kCasOccultLog value="False" />
+    <kHudSelectKeep value="False" />
+    <kStaleLevel value="False" />
+    <kStaleLevelHh value="False" />
+    <kStaleLevelLog value="False" />
     <kCasTintReset value="False" />
     <kElevatorLightRig value="True" />
     <kOptionsNoopApply value="True" />

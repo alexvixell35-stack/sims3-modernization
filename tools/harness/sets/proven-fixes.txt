@@ -46,6 +46,7 @@
 #   petrelaxhh petrelaxlog
 #   clipwait clipwaithh clipwaitlog
 #   reachusehh reachuselog
+#   vhomefadewalk servicefadewalk
 #   linewaitlog rhsharehh servingsharehh
 #   showertogetherhh showerpeehh showersharelog
 #   viewlenienthh viewlenientlog
@@ -63,6 +64,10 @@
 #   vacexitreturn vacexport vacimportfix vaclistenernull vacreturnskip vacstoreguard vacteendelete
 # docs/656 pets: petlonghome / petlongvisit ran in s134 / s136, no off/on verdict; the others never exercised:
 #   petstartleskip petarrivepoint strayleave wildlotskip
+# docs/660 ghost footprint blockers: built from code, never run in game:
+#   ghostfootprint ghostfootprinthh
+# docs/660 §7 footprint escape: built from code, never run in game:
+#   footprintescape footprintescapehh
 # unseen boats (docs/687, docs/851 §7-§8, docs/248 §12): unseenboatland / unseenboatgenboat acted in one-arm runs, no off/on verdict; unseenboatwide no recorded pass; failreplanboat never run:
 #   unseenboatland unseenboatwide failreplanboat
 # combo pieces: first in-game check only, not marked proven (docs/551):
@@ -98,6 +103,8 @@
 # built 2026-11-19 (docs/661 lot gameplay, contributor PR), default off, NOT RUN in game (pure checks only: barcloseorphan-check, venueintensity-check):
 # built 2026-11-19 (docs/658 CAS audit, contributor PR), default off, NOT RUN in game (castintreset is an unconfirmed candidate; casoccultlog is log only):
 #   casoccultlog castintreset
+# built 2026-12-10 from code (player log 1210c), default off, NOT RUN in game (hudselectkeep: forced repro hudselectkeep-check; stalelevel / stalelevelhh: no forced repro; stalelevellog is log only):
+#   hudselectkeep stalelevel stalelevelhh stalelevellog
 # Dalexlol PR 2026-11-20 (docs/202 §3.10), default off: unseenhouseboatview, a scope-rule change never run in game (unseenfbghost, unseenfbnosync, safespotplanyield are ON by default, natural play only, no off/on verdict):
 #   unseenhouseboatview
 # Dalexlol PRs #503 / #490 (import 2026-11-20), default off by choice (gohomeshell: apartment arrivals, test with LotLevelPastEnd; spawnoffworld: Rodney call):
@@ -112,6 +119,8 @@
 #   ladderfootshoohh
 # docs/684 (2026-11-20), default off: read-only probe for test runs (ran s223-s226 on the contributor's combo branch), not a fix:
 #   actdelay
+# docs/188 (2026-12-10), default off: read-only CAS enter / ready / exit timing lines of the play tracker, not a fix:
+#   castime
 # docs/686 §7 (2026-11-21, contributor PR post/standwaitlocked-1123), default off, NOT RUN: a stand-and-wait at a privacy-locked room ends after 2 cycles; household behind standwaitlockedhh:
 # EA bug fixes firenre (docs/867) and firecount (docs/868) are ON by default since the 2026-11-23 Dalexlol 645-653 import, so no longer listed
 # contributor PR routerelax (docs/675, 2026-11-23), default off; one storm (s169: fglnonescan 3 fires), parked by the owner's "no per-rule relaxations"
@@ -176,3 +185,9 @@
 #   lanewaitspothh
 # cartrip (docs/693), default off at the 2026-12-03 import, not proven: placement proven in game (SV, BP), no CPU gain (docs/693 §5):
 #   cartrip cartriplog
+# built 2026-12-10 from code (player log 1210c, docs/699), default off, NOT RUN in game; needs ts3native [LevelPin] Enabled=1 (native built by CI):
+#   levelpin levelpinhh
+# post/routebusy-1210 safespotdefer (docs/657 §2): default off, built from code, not run in game (needs the ts3native ROUTEBUSY op):
+#   safespotdefer
+# strandrefail (StrandRefail.cs, lead 1210c #6), built from code 2026-12-10, not yet run in game, default off until proven:
+#   strandrefail

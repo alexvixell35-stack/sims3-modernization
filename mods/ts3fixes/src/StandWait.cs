@@ -195,7 +195,7 @@ namespace Ts3Fixes
         static int SwfBlockers(Sim sim, Route path, RoutePlanResult res, bool hhOn)
         {
             int n = 0;
-            if (res.mBlockerObjectId != 0) n = SwfAdd(sim, GameObject.GetObject(new ObjectGuid(res.mBlockerObjectId)) as Sim, false, n);
+            n = SwfAdd(sim, BlockerOwner(res.mBlockerObjectId) as Sim, false, n);  // the key or its complement (GhostFootprint.cs, docs/660)
             Vector3 dest = path.GetApproximateOriginalDestination();
             if (dest != Vector3.Invalid && dest != Vector3.Origin)
                 foreach (Sim s in Sims3.Gameplay.Queries.GetObjects<Sim>(dest, kSwfDestRadius)) n = SwfAdd(sim, s, true, n);
