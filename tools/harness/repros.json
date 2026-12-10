@@ -6171,16 +6171,7 @@
         "cmd": "tool_drag",
         "args": {
           "tiles": true,
-          "points": [
-            [
-              1,
-              2
-            ],
-            [
-              3,
-              4
-            ]
-          ]
+          "points": [[1.5, 2.5], [3.5, 4.5]]
         },
         "waitS": 5,
         "optional": true,
@@ -6239,16 +6230,7 @@
         "cmd": "tool_drag",
         "args": {
           "tiles": true,
-          "points": [
-            [
-              1,
-              2
-            ],
-            [
-              2,
-              3
-            ]
-          ]
+          "points": [[1.5, 2.5], [2.5, 3.5]]
         },
         "waitS": 5,
         "optional": true,
@@ -6268,12 +6250,7 @@
         "cmd": "tool_drag",
         "args": {
           "tiles": true,
-          "points": [
-            [
-              3,
-              2
-            ]
-          ]
+          "points": [[3.5, 2.5]]
         },
         "waitS": 5,
         "optional": true,
