@@ -68,13 +68,13 @@ namespace Ts3Fixes
                 Household f;
                 try
                 {
-                    m = GameStates.IsPlayFlowState ? -1 : (int)GameStates.GetCurrentSubState();
+                    m = GameStates.IsPlayFlowState ? -1 : InWorldSubStateId();
                     f = Household.ActiveHousehold;
                 }
                 catch (Exception) { m = -2; f = null; }
                 if (first || m != mode || f != family)
                 {
-                    string mn = m == -1 ? "FamilyPicker" : m == -2 ? "?" : ((InWorldState.SubState)m).ToString(), fn = f != null ? f.Name : "none";
+                    string mn = m == -1 ? "FamilyPicker" : m == -2 ? "?" : m == -3 ? "none" : ((InWorldState.SubState)m).ToString(), fn = f != null ? f.Name : "none";
                     if (m != mode) { try { CasTimeMode(first ? null : modeName, mn); } catch (Exception) { } }
                     DiagLine("action: mode " + modeName + " -> " + mn + ", family " + familyName + " -> " + fn + " at +" + (System.Environment.TickCount - t0) / 1000 + " s, holds " + UfHolds().Count + ", ui tasks " + Sims3.UI.UIManager.TaskCount + (sTaskQuiet != 0 ? " (" + sTaskQuiet + " changes in a world not logged)" : "") + (first ? " (task count hook " + sTaskHookState + ")" : ""));
                     mode = m;
@@ -89,6 +89,16 @@ namespace Ts3Fixes
                 if (sCasAt != 0 && sCasReadyAt == 0) { try { CasTimeFrame(); } catch (Exception) { sCasReadyAt = -1; } }
                 Simulator.Sleep(0);
             }
+        }
+
+        // The in-world mode now, as InWorldState reads it (its state machine's current state, InWorldState.CurrentSubState).
+        // Not GameStates.GetCurrentSubState(): that returns ReturnState (the mode to go back to), which is never a CAS mode, so
+        // castime never saw CAS enter. -3 = not in the world or no current substate (no throw).
+        static int InWorldSubStateId()
+        {
+            InWorldSubState s;
+            try { s = GameStates.GetInWorldSubState(); } catch (NullReferenceException) { return -3; }
+            return s != null ? s.StateId : -3;
         }
 
         // CAS timing (switch castime, default off; lines only while the play tracker writes, [UserDiag] on): "play: cas enter",
