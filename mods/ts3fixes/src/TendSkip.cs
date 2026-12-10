@@ -207,13 +207,24 @@ namespace Ts3Fixes
                 if (pr.Succeeded()) return TcAnswer(sim, plantObj, sim.DoRoute(r));  // EA's own walk
                 saved = pr;
                 c[kTcCases]++;
-                string head = BuWho(sim) + " " + sim.FullName + " -> " + plant.GetType().Name + " 0x" + plant.ObjectId.Value.ToString("X") + " (" + pr.mType + ", blocker 0x" + pr.mBlockerObjectId.ToString("X") + ")";
+                // an 18: a door or privacy lock for him keeps EA's failed route at once; an occupied lane end clips (CcPortalLock)
+                List<GameObject> doors;
+                string lockWhy;
+                int k18 = CcPortalLock(sim, pr, plant.LotCurrent, plant.RoomId, out doors, out lockWhy);
+                string head = BuWho(sim) + " " + sim.FullName + " -> " + plant.GetType().Name + " 0x" + plant.ObjectId.Value.ToString("X") + " (" + pr.mType
+                    + (k18 == TendClipCore.kNotPortal ? "" : (k18 == TendClipCore.kLaneEnd ? " lane end: " : " locked: ") + lockWhy) + ", blocker 0x" + pr.mBlockerObjectId.ToString("X") + ")";
+                if (k18 == TendClipCore.kLocked)
+                {
+                    c[kTcKept]++;
+                    TcLine(head + ": kept, a lock holds for him");
+                    return TcAnswer(sim, plantObj, sim.DoRoute(r));
+                }
                 // 1. the grace, then the same plan; 2. only the blocking objects ignored (ChoreClip.cs's engine)
                 Vector3 end;
                 string why;
                 int step = CcPlan(sim, r, saved, plant.Position, plant.LotCurrent,
                     delegate(GameObject o) { return o == plant || o == plantObj || o is Soil || o is Plant && BuFlat(o.Position, plant.Position) < 0.05f; },
-                    kTcNear, TendClipCore.kEndMax, ignored, out end, out why);
+                    kTcNear, TendClipCore.kEndMax, ignored, doors, k18 == TendClipCore.kLaneEnd, out end, out why);
                 if (step == TendClipCore.kGrace)
                 {
                     c[kTcGrace]++;

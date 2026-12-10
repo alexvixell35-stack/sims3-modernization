@@ -133,6 +133,22 @@ namespace Ts3Fixes
             if (graceOk) return kGrace;
             return clipPlanned && endOk ? kClip : kKeep;
         }
+
+        // A failed plan's "destination portal locked" (RoutePlanResultType 18) read for the clip engine (docs/686 §7a,
+        // docs/895 §9a). The planner gives 18 both for a real lock (a door the Sim's door rule refuses: a player-set lock,
+        // a hidden room; a privacy situation that holds for him) and, with no lock at all, when a lane end of a portal on
+        // the way fails the native cell test because a footprint covers it (an object or another Sim standing there).
+        // kNotPortal: not 18. kLocked: a door rule or a privacy lock holds for this Sim; never clipped. kLaneEnd: no lock
+        // holds, so the 18 is an occupied lane end; the engine may ignore the object on it (the cell test skips the route's
+        // ignored objects), never a Sim, the door itself or a wall.
+        public const int kNotPortal = 0, kLaneEnd = 1, kLocked = 2;
+        public const int kPortalLocked = 18;
+
+        public static int PortalLock(int resultType, bool doorLockedForSim, int privacyLocking)
+        {
+            if (resultType != kPortalLocked) return kNotPortal;
+            return doorLockedForSim || privacyLocking > 0 ? kLocked : kLaneEnd;
+        }
     }
 
     // Game-independent rules of choreclip / chorecliphh (ChoreClip.cs, docs/895 §9). Self-check: tools/selftest/tendskip.
@@ -154,6 +170,13 @@ namespace Ts3Fixes
         //   rake     rake a leaf tile (LeafPile.Rake: the slot of the jig the rake placed on the tile)
         //   firepit  any fire pit chore (FirePit.RouteToFireplace: a ring at 1.1 m)
         // Not: plants (tendclip's), fires (reachuse's 4 m reach), other routing slots (blockeduse's).
+        // A failed plan choreclip takes: reachuse's kinds (no destination, places all obstructed, no path, a Sim on the
+        // place) and an 18 that is an occupied lane end (TendClipCore.PortalLock kLaneEnd); a locked 18 stays EA's.
+        public static bool PlanKind(int resultType, int portalLock)
+        {
+            return ReachUseCore.PlanKind(resultType) || (resultType == TendClipCore.kPortalLocked && portalLock == TendClipCore.kLaneEnd);
+        }
+
         public static int Kind(bool slotRoute, bool rakeJig, bool fire, bool floor, bool small, bool plant, bool toy, bool firePit)
         {
             if (rakeJig) return slotRoute ? kRake : kNone;

@@ -79,6 +79,14 @@ static class TendSkipTest
         Check(ChoreClipCore.EndOk(0.3f, 0f, false, false, ChoreClipCore.EndMax(ChoreClipCore.kRake)) && !ChoreClipCore.EndOk(0.8f, 0f, false, false, ChoreClipCore.EndMax(ChoreClipCore.kRake))
             && !ChoreClipCore.EndOk(1f, 0f, false, true, 1.6f) && !ChoreClipCore.EndOk(1f, 1.2f, false, false, 1.6f), "the rake ends on its jig; never in a crib or on another level");
         Check(TendClipCore.EndOk(1f, 0f, false, false) == ChoreClipCore.EndOk(1f, 0f, false, false, TendClipCore.kEndMax), "tendclip's end test is the shared one");
+        // 18 (FailedBecauseDestinationPortalLocked): an occupied lane end may be clipped, a lock for this Sim never (s2854)
+        Check(TendClipCore.PortalLock(16, false, 0) == TendClipCore.kNotPortal && TendClipCore.PortalLock(18, false, 0) == TendClipCore.kLaneEnd, "18 with no lock is an occupied lane end");
+        Check(TendClipCore.PortalLock(18, true, 0) == TendClipCore.kLocked && TendClipCore.PortalLock(18, false, 1) == TendClipCore.kLocked
+            && TendClipCore.PortalLock(18, true, 2) == TendClipCore.kLocked, "a door rule (player lock, hidden room) or a privacy lock keeps the 18");
+        Check(ChoreClipCore.PlanKind(18, TendClipCore.kLaneEnd) && !ChoreClipCore.PlanKind(18, TendClipCore.kLocked) && !ChoreClipCore.PlanKind(18, TendClipCore.kNotPortal),
+            "choreclip takes an 18 only as an occupied lane end");
+        Check(ChoreClipCore.PlanKind(10, TendClipCore.kNotPortal) && ChoreClipCore.PlanKind(14, 0) && ChoreClipCore.PlanKind(16, 0) && ChoreClipCore.PlanKind(17, 0)
+            && !ChoreClipCore.PlanKind(3, 0) && !ChoreClipCore.PlanKind(11, 0), "reachuse's kinds stay; an aborted plan or a missing object stays EA's");
 
         TendSkipCore b = new TendSkipCore();
         for (ulong s = 1; s <= TendSkipCore.kMaxRecs + 5; s++) b.Failed(s, 3, 4);

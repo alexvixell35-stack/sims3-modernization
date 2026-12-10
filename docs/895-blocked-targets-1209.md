@@ -224,3 +224,27 @@ No agent step makes leaf tiles or a fire pit ring yet: the rake and fire pit kin
 (`tools/selftest/tendskip`) and `ChoreClipCheck run`.
 
 Built from code, not yet run in game.
+
+### 9a. An occupied lane end reads "destination portal locked" (2026-12-10, built from code, NOT RUN)
+
+**Evidence (s2854, `tendclip-check` and `choreclip-trash-check`, on arm):** `cases=1, kept=1, clip=0`. The closet's way
+in is closed by a fridge on the door's lane end. Tendclip's plan failed `FailedBecauseDestinationPortalLocked` (18) with
+blocker 0x0 and stayed 18 after the grace and the blocker search (`kept, no plan with the blockers ignored`); choreclip took
+no 18 at all (its plan kinds were reachuse's 10, 14-17).
+
+**Why** (docs/686 §7a, verified bytes): with no script lock, the native goal step still answers 18 when a portal's lane
+end fails the cell test because a footprint covers it. That test skips the route's ignored objects, so ignoring the object on
+the lane end opens the door, but the blocker search looked only within 2.5 m of the target and the planner names no blocker.
+
+**Fix** (no new switch: inside `tendclip` / `choreclip` and their hh switches, all default off). An 18 is read first
+(`CcPortalLock`, rule `TendClipCore.PortalLock`):
+- **locked**, EA's answer kept and never clipped: a door into the place's room that refuses this Sim
+  (`CommonDoor.IsAllowedThrough`: a player-set lock, a hidden room, one way), a door the plan's own door rule refused
+  (`LockedDoorsDuringPlan`), or a privacy situation behind any door of the lot that holds for him (StandWaitLocked's rule);
+- **lane end** otherwise: choreclip takes it as a case (`ChoreClipCore.PlanKind`), and the engine's blocker search first
+  looks within 1.5 m of the doors into the place's room (never a Sim, a door or any portal, at most 3 objects, as before).
+- Other failed plans (s2854's trash plan failed 10, `NoDestinationSpecified`) try the same door candidates last, when
+  nothing within 2.5 m of the place is left to ignore.
+The walk still ends only where the chore is done; walls, doors and locks are never passed. Checks: `tools/selftest/tendskip`
+(18 rules) and `ChoreClipCheck run` controls. Lines: `(... PortalLocked lane end: N door(s) into room R, ...)`, or
+`PortalLocked kept as EA's (<lock>)` / `kept, a lock holds for him`.

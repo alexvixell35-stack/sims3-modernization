@@ -20,6 +20,12 @@ namespace Ts3Fixes
     // stairs / any portal, cribs or the chore's own target; no PassThroughObjects, so walls, locked doors and Sims still
     // block), kept only when it ends within endMax of the place, its level, on no Sim and in no crib; (3) otherwise the route
     // as it was (ignores removed, the failed plan result back). Plans only; the caller walks. No teleport.
+    // A plan that failed "destination portal locked" (18) is read first (CcPortalLock, TendClipCore.PortalLock): a door the
+    // Sim's door rule refuses (a player-set lock, a hidden room) or a privacy situation that holds for him keeps EA's
+    // answer; with no lock the 18 is an occupied lane end (docs/686 §7a: a footprint on a door's lane end fails the native
+    // cell test, which skips the route's ignored objects), so step (2) looks first at objects within kCcLaneNear of the
+    // doors into the place's room (s2854: a fridge on the closet door's lane end, blocker 0x0, kept every time). Other
+    // results try those doors last, when nothing near the place is left to ignore (s2854's trash plan failed 10).
     //
     // choreclip / chorecliphh (docs/895 §9, default off; hh only with choreclip). A player's wish: more chores like the
     // boxed-in plant that a short clip after the grace would fix. [verified, decompiled] These chores walk to a ring or to
@@ -48,6 +54,7 @@ namespace Ts3Fixes
         const int kCcCases = 8660, kCcGrace = 8661, kCcClip = 8662, kCcKept = 8663, kCcWould = 8664, kCcExempt = 8665, kCcStopped = 8666, kCcErrors = 8667,
             kCcCooling = 8668, kCcFloor = 8669, kCcSmall = 8670, kCcRake = 8671, kCcFirePit = 8672;
         const float kCcNear = 2.5f;          // choreclip: objects this close to the place (flat) may be the ones that close it (a door tile 2 m off)
+        const float kCcLaneNear = 1.5f;      // an 18 with no lock: objects this close to a door into the place's room may cover its lane ends
         const float kCcCoolMinutes = 30f;
         const int kCcMaxCool = 256;
         static readonly Dictionary<ulong, long> sCcCool = new Dictionary<ulong, long>();
@@ -73,12 +80,16 @@ namespace Ts3Fixes
                 o.InWorld && !o.InInventory && Math.Abs(o.Position.y - at.y) < 1f, ignored.Contains(o.ObjectId), ignored.Count);
         }
 
-        // the next object to ignore: the planner's blocker, else the object near the place closest to the Sim-place line
-        static GameObject CcNextBlocker(Sim sim, Vector3 at, Lot lot, Predicate<GameObject> isTarget, RoutePlanResult pr, float near, List<ObjectGuid> ignored)
+        // the next object to ignore: the planner's blocker, else the object near the place closest to the Sim-place line, else
+        // the object nearest a door into the place's room (`doors`; tried first when doorsFirst: an 18 that is an occupied lane
+        // end, docs/895 §9a). Null = nothing left.
+        static GameObject CcNextBlocker(Sim sim, Vector3 at, Lot lot, Predicate<GameObject> isTarget, RoutePlanResult pr, float near, List<ObjectGuid> ignored,
+            List<GameObject> doors, bool doorsFirst)
         {
             GameObject named = pr.mBlockerObjectId != 0 ? GameObject.GetObject(new ObjectGuid(pr.mBlockerObjectId)) as GameObject : null;
             if (CcIgnorable(named, at, isTarget, ignored)) return named;
-            GameObject best = null;
+            GameObject best = doorsFirst ? CcNearDoors(lot, isTarget, ignored, doors) : null;
+            if (best != null) return best;
             float bestD = float.MaxValue;
             Vector3 a = sim.Position;
             foreach (GameObject o in Sims3.Gameplay.Queries.GetObjects<GameObject>(at, near))
@@ -87,6 +98,22 @@ namespace Ts3Fixes
                 float d = CcSegDist(o.Position, a, at);
                 if (d < bestD) { bestD = d; best = o; }
             }
+            return best ?? (doorsFirst ? null : CcNearDoors(lot, isTarget, ignored, doors));
+        }
+
+        // the ignorable object nearest one of `doors` (within kCcLaneNear, on the door's level): what may cover its lane ends
+        static GameObject CcNearDoors(Lot lot, Predicate<GameObject> isTarget, List<ObjectGuid> ignored, List<GameObject> doors)
+        {
+            GameObject best = null;
+            float bestD = float.MaxValue;
+            if (doors != null)
+                foreach (GameObject door in doors)
+                    foreach (GameObject o in Sims3.Gameplay.Queries.GetObjects<GameObject>(door.Position, kCcLaneNear))
+                    {
+                        if (!CcIgnorable(o, door.Position, isTarget, ignored) || o.LotCurrent != lot) continue;
+                        float d = BuFlat(o.Position, door.Position);
+                        if (d < bestD) { bestD = d; best = o; }
+                    }
             return best;
         }
 
@@ -121,7 +148,7 @@ namespace Ts3Fixes
         // r's plan failed with `saved`. TendClipCore.kGrace: r planned again after the grace; kClip: r planned with `ignored`
         // ignored (the caller walks, then CcUnignore); kKeep: r as it was, `why` = the reason. Plans only, no walk.
         static int CcPlan(Sim sim, Route r, RoutePlanResult saved, Vector3 at, Lot lot, Predicate<GameObject> isTarget, float near, float endMax,
-            List<ObjectGuid> ignored, out Vector3 end, out string why)
+            List<ObjectGuid> ignored, List<GameObject> doors, bool doorsFirst, out Vector3 end, out string why)
         {
             end = Vector3.Invalid;
             why = "";
@@ -135,14 +162,14 @@ namespace Ts3Fixes
             bool planned = false, endOk = false;
             if (graceOk)
             {
-                GameObject b = CcNextBlocker(sim, at, lot, isTarget, pr, near, ignored);
+                GameObject b = CcNextBlocker(sim, at, lot, isTarget, pr, near, ignored, doors, doorsFirst);
                 while (b != null)
                 {
                     ignored.Add(b.ObjectId);
                     r.AddObjectToIgnoreForRoute(b.ObjectId);
                     pr = r.Plan();
                     if (pr.Succeeded()) { planned = true; break; }
-                    b = CcNextBlocker(sim, at, lot, isTarget, pr, near, ignored);
+                    b = CcNextBlocker(sim, at, lot, isTarget, pr, near, ignored, doors, doorsFirst);
                 }
                 if (planned)
                 {
@@ -158,12 +185,60 @@ namespace Ts3Fixes
             return TendClipCore.kKeep;
         }
 
+        // A plan that failed 18 read for the engine (TendClipCore.PortalLock): kLocked when a door into the place's room
+        // refuses this Sim (CommonDoor.IsAllowedThrough: player-set lock, hidden room, one-way), when the plan's own door
+        // rule refused a door (SimRoutingComponent.LockedDoorsDuringPlan) or when a privacy situation behind any door of
+        // the lot holds for him (StandWaitLocked's rule); else kLaneEnd. doors = the doors into the place's room (any result:
+        // the engine's last candidates, or its first for a lane end).
+        static int CcPortalLock(Sim sim, RoutePlanResult pr, Lot lot, int room, out List<GameObject> doors, out string why)
+        {
+            doors = new List<GameObject>();
+            why = "";
+            if ((int)pr.mType != TendClipCore.kPortalLocked)
+            {
+                if (lot != null && !lot.IsWorldLot)
+                    foreach (Sims3.Gameplay.Abstracts.CommonDoor d in lot.GetObjects<Sims3.Gameplay.Abstracts.CommonDoor>())
+                    {
+                        int[] rc = d != null && !d.HasBeenDestroyed ? d.GetRoomConnections() : null;
+                        if (rc != null && rc.Length >= 2 && (rc[0] == room || rc[1] == room)) doors.Add(d);
+                    }
+                return TendClipCore.kNotPortal;
+            }
+            bool doorLocked = sim.SimRoutingComponent != null && sim.SimRoutingComponent.LockedDoorsDuringPlan.Count > 0;
+            if (doorLocked) why = "a door his door rule refused in the plan";
+            List<int> rooms = new List<int>();
+            InteractionInstance ia = sim.InteractionQueue != null ? (sim.InteractionQueue.GetCurrentInteraction() ?? sim.InteractionQueue.TransitionInteraction) : null;
+            bool gate = ia != null && StandWaitLockedCore.PrivacyLocks(true, ia.Autonomous, (int)ia.GetPriority().Level,
+                (int)InteractionPriorityLevel.Privacy, (int)InteractionPriorityLevel.UserDirected);
+            int all = 0, locking = 0;
+            string who = "";
+            if (lot != null && !lot.IsWorldLot)
+                foreach (Sims3.Gameplay.Abstracts.CommonDoor d in lot.GetObjects<Sims3.Gameplay.Abstracts.CommonDoor>())
+                {
+                    if (d == null || d.HasBeenDestroyed) continue;
+                    int[] rc = d.GetRoomConnections();
+                    if (rc == null || rc.Length < 2) continue;
+                    if (rc[0] == room || rc[1] == room)
+                    {
+                        doors.Add(d);
+                        if (!d.IsAllowedThrough(sim)) { doorLocked = true; if (why.Length == 0) why = d.GetType().Name + " lock " + d.LockType + " refuses him"; }
+                    }
+                    if (lot.HasPrivacySituation)
+                        for (int k = 0; k < 2; k++)
+                            if (!rooms.Contains(rc[k])) { rooms.Add(rc[k]); SwlRoom(sim, lot, rc[k], gate, ref all, ref locking, ref who); }
+                }
+            if (locking > 0 && why.Length == 0) why = "privacy: " + who;
+            int k18 = TendClipCore.PortalLock((int)pr.mType, doorLocked, locking);
+            if (k18 == TendClipCore.kLaneEnd) why = doors.Count + " door(s) into room " + room;
+            return k18;
+        }
+
         // ---- choreclip / chorecliphh ----
 
         sealed class CcCase
         {
             public int Kind; public Vector3 At; public Lot Lot; public GameObject Target, Jig; public RoutePlanResult Saved;
-            public readonly List<ObjectGuid> Ignored = new List<ObjectGuid>(); public string Head;
+            public readonly List<ObjectGuid> Ignored = new List<ObjectGuid>(); public string Head; public List<GameObject> Doors; public bool LaneEnd;
         }
 
         static void CcLine(string s)
@@ -209,7 +284,7 @@ namespace Ts3Fixes
             if (!Instantiator.kChoreClip || sim == null || sim.HasBeenDestroyed || sim.SimDescription == null || r.ExecutionFromNonSimTaskIsSafe) return null;
             RoutePlanResult pr = r.PlanResult;
             InteractionInstance ia = sim.CurrentInteraction;
-            if (ia == null || !ReachUseCore.PlanKind((int)pr.mType) || !BuSimOk(sim)) return null;
+            if (ia == null || !(ReachUseCore.PlanKind((int)pr.mType) || (int)pr.mType == TendClipCore.kPortalLocked) || !BuSimOk(sim)) return null;
             IGameObject t = ia.Target;
             GameObject jig = ia is LeafPile.Rake ? CcJig(ia) : null;
             int ru = RuKindOf(ia);
@@ -233,6 +308,16 @@ namespace Ts3Fixes
             }
             Lot lot = LotManager.GetLotAtPoint(at);
             if (lot == null || lot.IsWorldLot || sim.LotCurrent != lot) return null;
+            List<GameObject> doors;
+            string lockWhy;
+            LotLocation loc = LotLocation.Invalid;
+            World.GetLotLocation(at, ref loc);
+            int k18 = CcPortalLock(sim, pr, lot, loc.mRoom, out doors, out lockWhy);
+            if (!ChoreClipCore.PlanKind((int)pr.mType, k18))
+            {
+                CcLine(BuWho(sim) + " " + sim.FullName + ", " + ia.GetType().Name + ": PortalLocked kept as EA's (" + lockWhy + ")");
+                return null;
+            }
             int[] c = PatchCounters();
             int d = ChoreClipCore.Scope(true, sim.IsHuman, IsPlayerSim(sim), ShortcutOn("choreclip"), ShortcutOn("chorecliphh"));
             if (d == HhSharedCore.kWould) { c[kCcWould]++; return null; }
@@ -242,9 +327,9 @@ namespace Ts3Fixes
             { c[kCcCooling]++; return null; }
             c[kCcCases]++;
             CcCase q = new CcCase();
-            q.Kind = kind; q.At = at; q.Lot = lot; q.Target = t as GameObject; q.Jig = jig; q.Saved = pr;
+            q.Kind = kind; q.At = at; q.Lot = lot; q.Target = t as GameObject; q.Jig = jig; q.Saved = pr; q.Doors = doors; q.LaneEnd = k18 == TendClipCore.kLaneEnd;
             q.Head = BuWho(sim) + " " + sim.FullName + ", " + ia.GetType().Name + " -> " + (t != null ? t.GetType().Name : "?") + " at " + BuAt(at)
-                + " (" + ChoreClipCore.Name(kind) + ", " + pr.mType + ", blocker 0x" + pr.mBlockerObjectId.ToString("X") + (afterWalk ? ", after a walk" : "") + ")";
+                + " (" + ChoreClipCore.Name(kind) + ", " + pr.mType + (k18 == TendClipCore.kLaneEnd ? " lane end: " + lockWhy : "") + ", blocker 0x" + pr.mBlockerObjectId.ToString("X") + (afterWalk ? ", after a walk" : "") + ")";
             return q;
         }
 
@@ -255,7 +340,7 @@ namespace Ts3Fixes
             Vector3 end;
             string why;
             int step = CcPlan(sim, r, q.Saved, q.At, q.Lot, delegate(GameObject o) { return o == target || o == jig || o is Terrain; },
-                kCcNear, ChoreClipCore.EndMax(q.Kind), q.Ignored, out end, out why);
+                kCcNear, ChoreClipCore.EndMax(q.Kind), q.Ignored, q.Doors, q.LaneEnd, out end, out why);
             int[] c = PatchCounters();
             if (step == TendClipCore.kGrace) { c[kCcGrace]++; CcLine(q.Head + ": open after the grace, walks"); }
             else if (step == TendClipCore.kClip)
@@ -302,7 +387,9 @@ namespace Ts3Fixes
                 && ChoreClipCore.Kind(false, false, false, false, false, true, false, false) == ChoreClipCore.kNone
                 && ChoreClipCore.Kind(false, false, true, false, false, false, false, true) == ChoreClipCore.kNone
                 && ChoreClipCore.Scope(true, true, true, false, true) == HhSharedCore.kWould && ChoreClipCore.Scope(true, true, true, true, false) == HhSharedCore.kExempt
-                && ChoreClipCore.EndOk(1f, 0f, false, false, 1.6f) && !ChoreClipCore.EndOk(1f, 0f, false, false, 0.5f) && !ChoreClipCore.EndOk(1f, 0f, true, false, 1.6f);
+                && ChoreClipCore.EndOk(1f, 0f, false, false, 1.6f) && !ChoreClipCore.EndOk(1f, 0f, false, false, 0.5f) && !ChoreClipCore.EndOk(1f, 0f, true, false, 1.6f)
+                && ChoreClipCore.PlanKind(18, TendClipCore.PortalLock(18, false, 0)) && !ChoreClipCore.PlanKind(18, TendClipCore.PortalLock(18, true, 0))
+                && !ChoreClipCore.PlanKind(18, TendClipCore.PortalLock(18, false, 1));
             int d = ChoreClipCore.Scope(true, true, true, ShortcutOn("choreclip"), ShortcutOn("chorecliphh"));
             return "choreclip check: controls ok=" + controls + ", installed=" + Instantiator.kChoreClip + ", household decision " + d
                 + ", verdict: " + (controls && Instantiator.kChoreClip && d == HhSharedCore.kGo ? "FIXED" : "BROKEN");
