@@ -188976,7 +188976,7 @@
           "tries": 200
         },
         "timeoutS": 30,
-        "note": "TEST-ONLY: 8 EA counters round an open tile, the game judges the centre unroutable, he stands there; held 2 polls in a row (re-stranded otherwise)",
+        "note": "TEST-ONLY: 8 EA counters on the lot grid round an open tile, square to it (corners too), the game judges the centre unroutable, he stands there, and setup gate: his own plans 12 m out along each lot axis all fail (sealed true; s2840: the old ring leaked and he walked 13.5 m); held 2 polls in a row (re-stranded otherwise)",
         "until": {
           "cmd": "sim_strand",
           "args": {
@@ -188996,7 +188996,9 @@
           "everyS": 1,
           "maxS": 60,
           "hollow": "Wogan never held the boxed strand spot"
-        }
+        },
+        "mustMatch": "\"sealed\":true",
+        "max": 700
       },
       {
         "cmd": "sim_where",
@@ -189193,7 +189195,7 @@
           "tries": 200
         },
         "timeoutS": 30,
-        "note": "TEST-ONLY: 8 EA counters round an open tile, the game judges the centre unroutable, he stands there; held 2 polls in a row (re-stranded otherwise)",
+        "note": "TEST-ONLY: 8 EA counters on the lot grid round an open tile, square to it (corners too), the game judges the centre unroutable, he stands there, and setup gate: his own plans 12 m out along each lot axis all fail (sealed true; s2840: the old ring leaked and he walked 13.5 m); held 2 polls in a row (re-stranded otherwise)",
         "until": {
           "cmd": "sim_strand",
           "args": {
@@ -189213,7 +189215,9 @@
           "everyS": 1,
           "maxS": 60,
           "hollow": "Wogan never held the boxed strand spot"
-        }
+        },
+        "mustMatch": "\"sealed\":true",
+        "max": 700
       },
       {
         "cmd": "sim_where",
