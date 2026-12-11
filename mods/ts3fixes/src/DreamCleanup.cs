@@ -177,13 +177,13 @@ namespace Ts3Fixes
                 if (sleeping == null || active == null || index == null) return;
                 bool on = ShortcutOn("dreamcleanup");
                 Type listType = sDcRemoval.FieldType.GetGenericArguments()[1];
-                foreach (object o in wasSleeping)
+                foreach (object o in DcWokeCore.Woke(wasSleeping, active, sleeping))  // one set per list, not a List scan per node (docs/896)
                 {
                     ActiveDreamNode n = o as ActiveDreamNode;
                     if (n == null || n.Subject == null || n.NodeInstance == null) continue;
                     int kind = DcFileKind(n.NodeInstance.SubjectType, n.Subject.mType);
                     object key = DcKey(n, kind);
-                    if (key == null || !DcRefile(true, active.Contains(n), sleeping.Contains(n), kind, DcIndexHas(index, key, n))) continue;
+                    if (key == null || !DcRefile(true, true, false, kind, DcIndexHas(index, key, n))) continue;
                     if (!on) { PatchCounters()[2806]++; continue; }
                     DcIndexAdd(index, key, n, listType);
                     PatchCounters()[2805]++;
