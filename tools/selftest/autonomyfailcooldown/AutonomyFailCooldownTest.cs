@@ -136,6 +136,51 @@ static class AutonomyFailCooldownTest
                 Check(row.Cooling(now, L) == cool, "random cooling " + round + "/" + i);
             }
         }
+        // autonomyfailcooldownhh: a household row refuses only with both switches on, and counts apart from NPC rows
+        Check(AfcRow.Verdict(true, false, false) == AfcRow.kRefuse && AfcRow.Verdict(true, false, true) == AfcRow.kRefuse, "NPC row, switch on: refused, hh switch irrelevant");
+        Check(AfcRow.Verdict(false, false, true) == AfcRow.kWould, "NPC row, switch off: would");
+        Check(AfcRow.Verdict(true, true, true) == AfcRow.kWouldHh, "household row, both switches on: never refused (hh variant retired)");
+        Check(AfcRow.Verdict(true, true, false) == AfcRow.kWouldHh && AfcRow.Verdict(false, true, true) == AfcRow.kWouldHh && AfcRow.Verdict(false, true, false) == AfcRow.kWouldHh,
+            "household row, either switch off: not refused");
+        Check(AfcRow.Refused(AfcRow.kRefuse) && AfcRow.Refused(AfcRow.kRefuseHh) && !AfcRow.Refused(AfcRow.kWould) && !AfcRow.Refused(AfcRow.kWouldHh), "only the two refuse verdicts refuse");
+        Check(AfcRow.VerdictCounter(AfcRow.kRefuse) == 1360 && AfcRow.VerdictCounter(AfcRow.kWould) == 1361 && AfcRow.VerdictCounter(AfcRow.kRefuseHh) == 5470
+            && AfcRow.VerdictCounter(AfcRow.kWouldHh) == 5471, "verdict counters: NPC 1360/1361, household 5470/5471");
+        Check(AfcRow.VerdictText(AfcRow.kRefuseHh) == "refused" && AfcRow.VerdictText(AfcRow.kWould) == "would be refused (switch off)"
+            && AfcRow.VerdictText(AfcRow.kWouldHh) == "would be refused (household, switch off)", "verdict text");
+        // immediate offers: the follow-up head's end (EA's Terrain.Mopping.Run returns true after a failed route)
+        Check(AfcRow.FollowUpEnd(false, true, true) == AfcRow.kEndFail && AfcRow.FollowUpEnd(false, false, false) == AfcRow.kEndFail, "follow-up unsucceeded: the usual rules decide");
+        // plan-loops-1204b SV natural: the head's last plan is EA's route-fail turn, which succeeds, so the end takes no plan input
+        Check(AfcRow.FollowUpEnd(true, true, true) == AfcRow.kEndFail, "follow-up 'succeeded' with RouteFailed: a route failure, whatever the last plan did");
+        Check(AfcRow.FollowUpEnd(true, true, false) == AfcRow.kEndNeither, "follow-up 'succeeded' with another exit reason: nothing");
+        Check(AfcRow.FollowUpEnd(true, false, false) == AfcRow.kEndOk, "follow-up succeeded with no exit reason: a success");
+        // the mop chain of plan-loops-1204: two such ends inside the window start the cooldown, as two unsucceeded heads do
+        r = new AfcRow();
+        bool c1 = AfcRow.FollowUpEnd(true, true, true) == AfcRow.kEndFail && r.Fail(0, W, L);
+        bool c2 = AfcRow.FollowUpEnd(true, true, true) == AfcRow.kEndFail && r.Fail(50, W, L);
+        Check(!c1 && c2 && r.Cooling(51, L), "two failed mop runs that EA calls succeeded start the cooldown");
+        // a success between them clears the row, and two ends further apart than the window start nothing
+        r = new AfcRow();
+        r.Fail(0, W, L);
+        if (AfcRow.FollowUpEnd(true, false, false) == AfcRow.kEndOk) r.Ok();
+        Check(!r.Fail(50, W, L), "failed mop run, mopped run, failed mop run: no cooldown");
+        r = new AfcRow();
+        r.Fail(0, W, L);
+        Check(!r.Fail(W + 1, W, L), "two failed mop runs further apart than the window: no cooldown");
+        // household socials (plan-loops-1204b TBPRO): the shared SocialInteractionA.Definition row is never recorded; NPC rows and
+        // every other household row (also a social with a definition class of its own, a pet's PetBegForFood) as before
+        Check(!AfcRow.Records(true, true), "household, shared social row: not recorded");
+        Check(AfcRow.Records(true, false) && AfcRow.Records(false, true) && AfcRow.Records(false, false), "household other row, NPC shared social row, NPC other row: recorded");
+        // autonomyfailcooldownimm off (default): no NPC head enters the immediate-offer rule, so NPCs end as before 2026-12-05
+        // (run.ts checks that this gate is the rule's only entry in AutonomyFailCooldown.cs)
+        for (int m = 0; m < 4; m++)
+            Check(!AfcRow.ImmGate((m & 1) != 0, (m & 2) != 0, false, false), "NPC head, autonomyfailcooldownimm off: never taken (autonomous " + (m & 1) + ", hidden " + (m >> 1) + ")");
+        Check(AfcRow.ImmGate(true, false, false, true) && !AfcRow.ImmGate(false, false, false, true) && !AfcRow.ImmGate(true, true, false, true)
+            && !AfcRow.ImmGate(false, true, false, true), "NPC head, autonomyfailcooldownimm on: taken when autonomous and not Hidden");
+        Check(AfcRow.ImmGate(true, false, true, false) && AfcRow.ImmGate(true, false, true, true) && !AfcRow.ImmGate(false, false, true, true) && !AfcRow.ImmGate(true, true, true, true),
+            "household head: taken whatever autonomyfailcooldownimm says (recorded only with autonomyfailcooldownhh)");
+        // what "as before" is for an NPC's mop head: EA's DeQueue(true) of a recorded pusher's continuation is the pusher row's success
+        Check(AfcRow.Row(true, AfcRow.OwnRow(true, false, true), true, false, true) == AfcRow.kPusher, "NPC, switch off: a 'succeeded' failed MopBurnt of a recorded pusher still ends as that row's success");
+        Check(AfcRow.Row(true, AfcRow.OwnRow(true, false, true), false, false, true) == AfcRow.kNone, "NPC, switch off: a 'succeeded' failed MopBurnt without a pusher still has no row");
         Console.WriteLine(sFail == 0 ? "autonomyfailcooldown self-test: OK" : "autonomyfailcooldown self-test: " + sFail + " FAILED");
         return sFail == 0 ? 0 : 1;
     }

@@ -12,6 +12,8 @@ using Sims3.Gameplay.Roles;
 using Sims3.Gameplay.Services;
 using Sims3.Gameplay.CAS;
 using Sims3.Gameplay.Core;
+using Sims3.Gameplay.EventSystem;
+using Sims3.Gameplay.Situations;
 using Sims3.Gameplay.Utilities;
 using Sims3.SimIFace;
 using Sims3.SimIFace.CAS;
@@ -29,7 +31,8 @@ namespace Ts3Fixes
     // Covered: lock type / owner / one-way room (both SetLockTypeAndOwner overloads), owner lists (SetLockTypeOwnerList,
     // AddToOwnerList, RemoveFromOwnerList), greeting (Household.AddGreetedLotToHousehold / RemoveGreetedLotForHousehold),
     // per-lot portal handlers (Lot.PortalPathPlan add / remove: PrivacySituation and mods, also the 2nd+ handler, which
-    // SetPortalLockStatus does not report; a lot with such a handler is held out of the memo, DoorGenHold), household membership (Household.Add / Remove: SelectedHousehold locks).
+    // SetPortalLockStatus does not report; a lot with such a handler is held out of the memo, DoorGenHold; docs/729: with
+    // ts3native [RouteSnap] DoorHoldRooms only the room a privacy situation's Sim stands in), household membership (Household.Add / Remove: SelectedHousehold locks).
     // Also covered: fire on the lot (FireManager.RegisterFire / UnregisterFire, the OnFire / Torched buffs' OnAddition /
     // OnRemoval: Lot.IsFireOnLot), Sim.SimFlags.IgnoreDoorLocks (Sim.FlagSet with that bit), tomb mummy (OccultManager
     // AddOccultType / RemoveOccultType; its NPC-household half is Household.Add / Remove above), proprietor and every other role
@@ -131,7 +134,7 @@ namespace Ts3Fixes
                 p = new ObjectGuid(portalId).ObjectFromId<GameObject>();
                 Door door = p as Door;
                 if (lot == null || p == null) why = "no lot or portal";
-                else if (!DshLotPure(lot) || !DshWorldPure()) why = "extra handler";
+                else if (!DshLotPureFor(lot, to) || !DshWorldPure()) why = "extra handler";
                 else if (actor == null) why = "router is no Sim";
                 else if (DshWhy(actor) != 0) why = "Sim not ordinary";
                 else if (DshSpecial(p)) why = "special portal";
@@ -141,6 +144,7 @@ namespace Ts3Fixes
             catch (ResetException) { throw; }
             catch (Exception) { why = "error"; }
             try { DiagSend(kDoorGenOp, h, why == null ? (ushort)3 : (ushort)4); } catch (Exception) { }
+            sDgVerdicts[DgWhyIndex(why)]++;
             if (why == null || p == null || sDgSkipNotes >= 40) return;
             try
             {
@@ -160,6 +164,13 @@ namespace Ts3Fixes
             if (!sDoorGenOn) return;
             DoorGenSend(1);
             sDgHeld.Clear();  // native cleared its holds on arm
+            sDgRoomLots.Clear();
+            // docs/729: sub 8 = "room lists on?"; 0 = yes (a ts3native without them answers 1 to every op 36 call)
+            sDgRooms = false;
+            try { sDgRooms = !DiagSend(kDoorGenOp, 0u, 8) && DiagSend(0, 0); } catch (Exception) { sDgRooms = false; }
+            if (sDgRoomListener != null) { EventTracker.RemoveListener(sDgRoomListener); sDgRoomListener = null; }
+            if (sDgRooms) sDgRoomListener = EventTracker.AddListener(EventTypeId.kRoomChanged, DgOnRoomChanged);
+            DiagLine("doorgen: room holds " + (sDgRooms ? "on (ts3native DoorHoldRooms=1): a privacy situation holds its Sim's room, a single-gender door holds no lot" : "off: lots are held whole"));
             foreach (Lot lot in LotManager.AllLots) DoorGenHold(lot);  // privacy situations restored before the switch was read
             AlarmManager.Global.AddAlarmRepeating(10f, TimeUnit.Minutes, DoorGenPoll, 10f, TimeUnit.Minutes, "ts3fixes doorgen mismatch names", AlarmType.NeverPersisted, null);
         }
@@ -175,6 +186,7 @@ namespace Ts3Fixes
                 // shortcut: gender doors placed (or lot types changed) after world load are held up to 10 sim minutes late; hook
                 // door placement if a mismatch ever names one
                 foreach (Lot lot in LotManager.AllLots) DoorGenHold(lot);
+                DgNotesLine();
                 if (!DiagSend(kDoorKeyOp, 0, 0)) return;
                 uint[] w = new uint[11];
                 for (uint b = 0; b < 352; b++) if (DiagSend(kDoorKeyOp, b, 1)) w[b >> 5] |= 1u << (int)(b & 31);
@@ -217,28 +229,157 @@ namespace Ts3Fixes
         // Also held: a non-residential lot with a gender door. DoorSingleGender.IsAllowedThrough stops the other gender there only
         // while Lot.IsOpenVenue(), which reads SimClock: the answer flips at opening and closing time with no input to bump
         // (Banzai Lounge bouncer, doorhunt 2026-11-24). Sent only on a change: each send bumps the native generation.
+        // docs/729 (ts3native [RouteSnap] DoorHoldRooms, asked at the arm: sDgRooms): EA's PrivacySituation.OnPortalPathPlan
+        // returns at once unless args.RoomTo is the room its SyncTarget stands in [verified, decompiled], so a lot whose extra
+        // handlers are all that method holds those rooms only (op 36 hi 9 = start a list for the lot, 10 = a room, 11 = commit);
+        // DgOnRoomChanged follows the Sims. A handler that is not EA's, a situation without a Sim or more than kHoldRoomMax
+        // of them hold the whole lot. With room lists on, a single-gender door holds no lot: its own answers are never vouched
+        // for (DoorGenMemoNote: "own door rule") and no other door's answer reads the clock.
         static FieldInfo sDgLotHandlers;
-        static readonly Dictionary<ulong, bool> sDgHeld = new Dictionary<ulong, bool>();  // lot id -> held state last sent
-        static void DoorGenHold(Lot lot)
+        class DgHold
         {
-            if (!sDoorGenOn || lot == null) return;
-            bool held = false;
+            public Lot lot;
+            public bool whole;
+            public int n;                                                             // rooms held (whole = false)
+            public readonly ushort[] rooms = new ushort[DoorShareCore.kHoldRoomMax];
+            public readonly Sim[] sims = new Sim[DoorShareCore.kHoldRoomMax];         // the Sim each room follows
+            public object list;                                                       // the handler list object this was read from
+        }
+        static readonly Dictionary<ulong, DgHold> sDgHeld = new Dictionary<ulong, DgHold>();  // lot id -> hold state last sent
+        static readonly List<DgHold> sDgRoomLots = new List<DgHold>();  // the states with a room list (few: one per privacy lot)
+        static readonly List<Lot> sDgMoved = new List<Lot>();
+        static bool sDgRooms;
+        static EventListener sDgRoomListener;
+        static readonly ushort[] sDgNewRooms = new ushort[DoorShareCore.kHoldRoomMax];
+        static readonly Sim[] sDgNewSims = new Sim[DoorShareCore.kHoldRoomMax];
+        static int sDgRoomSends, sDgRoomMoves, sDgRoomVouched, sDgRoomRefused, sDgRoomHealed;
+        static readonly int[] sDgVerdicts = new int[9];
+        static readonly string[] sDgWhyNames = { "vouched", "no lot or portal", "extra handler", "router is no Sim", "Sim not ordinary", "special portal", "own door rule", "resort lot", "error" };
+        static int DgWhyIndex(string why)
+        {
+            if (why == null) return 0;
+            for (int i = 1; i < sDgWhyNames.Length; i++) if (sDgWhyNames[i] == why) return i;
+            return sDgWhyNames.Length - 1;
+        }
+
+        // every 10 sim minutes (DoorGenPoll): what the "unlocked" answers of live door asks were, by doorgen's verdict
+        static void DgNotesLine()
+        {
+            string s = "doorgen notes:";
+            for (int i = 0; i < sDgWhyNames.Length; i++) s += (i == 0 ? " " : ", ") + sDgWhyNames[i] + " " + sDgVerdicts[i];
+            DiagLine(s + "; room holds " + (sDgRooms ? "on" : "off") + ": lists sent " + sDgRoomSends + ", Sim room changes followed " + sDgRoomMoves
+                + ", lots with rooms now " + sDgRoomLots.Count + ", asks on such a lot vouched (room not held) " + sDgRoomVouched + ", refused (held room) "
+                + sDgRoomRefused + ", lists found stale at an ask and resent " + sDgRoomHealed);
+        }
+
+        // true = the lot's hold state changed and was sent
+        static bool DoorGenHold(Lot lot)
+        {
+            if (!sDoorGenOn || lot == null) return false;
+            bool whole = false;
+            int n = 0;
+            object list = null;
             try
             {
                 if (sDgLotHandlers == null) sDgLotHandlers = typeof(Lot).GetField("mOnPortalPathPlanHandler", BindingFlags.Instance | BindingFlags.NonPublic);
                 Delegate d = sDgLotHandlers != null ? sDgLotHandlers.GetValue(lot) as Delegate : null;
-                if (sDgLotHandlers == null) held = true;
+                list = d;
+                if (sDgLotHandlers == null) whole = true;
                 else if (d != null)
                     foreach (Delegate h in d.GetInvocationList())
-                        if (h.Method.DeclaringType != typeof(Sim) || h.Method.Name != "OnPortalPathPlan") { held = true; break; }
-                if (!held && !lot.IsResidentialLot) held = lot.GetObjects<DoorSingleGender>().Length > 0;
+                    {
+                        if (h.Method.DeclaringType == typeof(Sim) && h.Method.Name == "OnPortalPathPlan") continue;
+                        PrivacySituation ps = sDgRooms && h.Method.DeclaringType == typeof(PrivacySituation) && h.Method.Name == "OnPortalPathPlan" ? h.Target as PrivacySituation : null;
+                        Sim who = ps != null ? ps.SyncTarget : null;
+                        if (who == null || n == DoorShareCore.kHoldRoomMax) { whole = true; break; }
+                        sDgNewSims[n] = who;
+                        sDgNewRooms[n++] = (ushort)who.RoomId;
+                    }
+                if (!whole && !sDgRooms && !lot.IsResidentialLot) whole = lot.GetObjects<DoorSingleGender>().Length > 0;
             }
             catch (ResetException) { throw; }
-            catch (Exception) { held = true; }
-            bool was;
-            if (sDgHeld.TryGetValue(lot.LotId, out was) && was == held) return;
-            sDgHeld[lot.LotId] = held;
-            try { DiagSend(kDoorGenOp, (uint)lot.LotId, held ? (ushort)1 : (ushort)2); } catch (Exception) { }
+            catch (Exception) { whole = true; }
+            if (whole) n = 0;
+            ulong id = lot.LotId;
+            DgHold st;
+            bool known = sDgHeld.TryGetValue(id, out st);
+            if (!known) { st = new DgHold(); st.lot = lot; sDgHeld[id] = st; }
+            bool same = known && st.whole == whole && DoorShareCore.RoomsSame(st.rooms, st.n, sDgNewRooms, n);
+            bool hadRooms = st.n != 0;
+            st.whole = whole;
+            st.n = n;
+            st.list = list;
+            for (int i = 0; i < st.sims.Length; i++) { st.sims[i] = i < n ? sDgNewSims[i] : null; sDgNewSims[i] = null; if (i < n) st.rooms[i] = sDgNewRooms[i]; }
+            if (hadRooms != (n != 0)) { if (n != 0) sDgRoomLots.Add(st); else sDgRoomLots.Remove(st); }
+            if (same || (sDgRooms && !known && !whole && n == 0)) return false;  // room lists: a lot first seen free has nothing to send
+            try
+            {
+                uint lo = (uint)id;
+                if (whole) DiagSend(kDoorGenOp, lo, 1);
+                else if (n == 0) DiagSend(kDoorGenOp, lo, 2);
+                else
+                {
+                    DiagSend(kDoorGenOp, lo, 9);
+                    for (int i = 0; i < n; i++) DiagSend(kDoorGenOp, st.rooms[i], 10);
+                    DiagSend(kDoorGenOp, lo, 11);
+                    sDgRoomSends++;
+                }
+            }
+            catch (Exception) { }
+            return true;
+        }
+
+        // kRoomChanged (Sim.RoomChanged sends it right after GameObject.mRoomId is written): a Sim a privacy situation follows
+        // changed rooms, so the room its handler answers for moved with it
+        static ListenerAction DgOnRoomChanged(Event e)
+        {
+            try
+            {
+                if (!sDgRooms || sDgRoomLots.Count == 0 || e == null) return ListenerAction.Keep;
+                Sim sim = e.Actor as Sim;
+                if (sim == null) return ListenerAction.Keep;
+                sDgMoved.Clear();
+                for (int i = 0; i < sDgRoomLots.Count; i++)
+                {
+                    DgHold st = sDgRoomLots[i];
+                    for (int k = 0; k < st.n; k++) if (object.ReferenceEquals(st.sims[k], sim)) { sDgMoved.Add(st.lot); break; }
+                }
+                for (int i = 0; i < sDgMoved.Count; i++)
+                    if (DoorGenHold(sDgMoved[i])) { sDgRoomMoves++; DoorGenBumpLot(DoorShareCore.kSrcLotHandler, sDgMoved[i]); }
+                sDgMoved.Clear();
+            }
+            catch (ResetException) { throw; }
+            catch (Exception) { }
+            return ListenerAction.Keep;
+        }
+
+        // DoorGenMemoNote / DshNote, inside a served ask: the lot runs EA's handlers alone and none of its privacy situations
+        // answers for an ask into room to. Read live, not from the list sent: a list found stale (a room change with no event)
+        // is resent and the ask is not vouched for.
+        static bool DgLotRoomFree(Lot lot, int to)
+        {
+            if (!sDgRooms) return false;
+            DgHold st;
+            if (!sDgHeld.TryGetValue(lot.LotId, out st) || st.whole || st.n == 0) return false;
+            if (!object.ReferenceEquals(st.list, sDshLotHandlers.GetValue(lot))) return false;  // the handler list changed since (its hook resends)
+            bool stale = false;
+            for (int i = 0; i < st.n; i++) stale |= st.sims[i] == null || (ushort)st.sims[i].RoomId != st.rooms[i];
+            if (stale)
+            {
+                sDgRoomHealed++;
+                if (DoorGenHold(lot)) DoorGenBumpLot(DoorShareCore.kSrcLotHandler, lot);
+                sDgRoomRefused++;
+                return false;
+            }
+            bool free = !DoorShareCore.RoomHeld(st.rooms, st.n, to);
+            if (free) sDgRoomVouched++; else sDgRoomRefused++;
+            return free;
+        }
+
+        // the game's handler alone, or (docs/729) EA privacy handlers that do not answer for an ask into room to
+        static bool DshLotPureFor(Lot lot, int to)
+        {
+            return DshLotPure(lot) || DgLotRoomFree(lot, to);
         }
 
         // src = DoorShareCore.kSrc* (which input changed), id = the door's object id or the lot id it changed on (0 = neither).
@@ -296,11 +437,36 @@ namespace Ts3Fixes
 
         public class DoorGenHouseholdHook
         {
-            public void GreetHook(Lot lot, ObjectGuid sim) { GreetOrig(lot, sim); DoorGenBump(DoorShareCore.kSrcGreet, 0); }
+            // docs/997 doorbumpdedup (NpcPop.cs): no bump when the call left the greeted state / membership as it was
+            public void GreetHook(Lot lot, ObjectGuid sim)
+            {
+                int l0 = -1, s0 = -1, l1, s1;
+                if (sDoorGenOn && sNpDedupWork) NpGreetState((Household)(object)this, lot, out l0, out s0);
+                GreetOrig(lot, sim);
+                if (!sDoorGenOn) return;
+                if (!sNpDedupWork) { DoorGenBump(DoorShareCore.kSrcGreet, 0); return; }
+                NpGreetState((Household)(object)this, lot, out l1, out s1);
+                if (NpGreetBump(l0, s0, l1, s1)) DoorGenBump(DoorShareCore.kSrcGreet, 0);
+            }
             public void GreetOrig(Lot lot, ObjectGuid sim) { }
-            public void UngreetHook(Lot lot, ObjectGuid sim) { UngreetOrig(lot, sim); DoorGenBump(DoorShareCore.kSrcGreet, 0); }
+            public void UngreetHook(Lot lot, ObjectGuid sim)
+            {
+                int l0 = -1, s0 = -1, l1, s1;
+                if (sDoorGenOn && sNpDedupWork) NpGreetState((Household)(object)this, lot, out l0, out s0);
+                UngreetOrig(lot, sim);
+                if (!sDoorGenOn) return;
+                if (!sNpDedupWork) { DoorGenBump(DoorShareCore.kSrcGreet, 0); return; }
+                NpGreetState((Household)(object)this, lot, out l1, out s1);
+                if (NpGreetBump(l0, s0, l1, s1)) DoorGenBump(DoorShareCore.kSrcGreet, 0);
+            }
             public void UngreetOrig(Lot lot, ObjectGuid sim) { }
-            public void AddHook(SimDescription d) { AddOrig(d); DoorGenBump(DoorShareCore.kSrcHousehold, 0); }
+            public void AddHook(SimDescription d)
+            {
+                bool was = false;
+                if (sDoorGenOn && sNpDedupWork) { try { was = d != null && ((Household)(object)this).Contains(d); } catch (Exception) { was = false; } }
+                AddOrig(d);
+                if (sDoorGenOn && (!sNpDedupWork || NpAddBump(was))) DoorGenBump(DoorShareCore.kSrcHousehold, 0);
+            }
             public void AddOrig(SimDescription d) { }
             public void RemoveHook(SimDescription d) { RemoveOrig(d); DoorGenBump(DoorShareCore.kSrcHousehold, 0); }
             public void RemoveOrig(SimDescription d) { }
@@ -316,17 +482,18 @@ namespace Ts3Fixes
 
         public class DoorGenBuffHook
         {
-            public void AddHook(BuffManager bm, BuffInstance bi, bool travel) { AddOrig(bm, bi, travel); DoorGenBump(DoorShareCore.kSrcFireBuff, 0); }
+            // docs/997 doorbumpdedup: no bump while the lot stays on fire whatever this buff does (NpFireBuffBump)
+            public void AddHook(BuffManager bm, BuffInstance bi, bool travel) { AddOrig(bm, bi, travel); if (sDoorGenOn && (!sNpDedupWork || NpFireBuffBump(bm))) DoorGenBump(DoorShareCore.kSrcFireBuff, 0); }
             public void AddOrig(BuffManager bm, BuffInstance bi, bool travel) { }
-            public void RemHook(BuffManager bm, BuffInstance bi) { RemOrig(bm, bi); DoorGenBump(DoorShareCore.kSrcFireBuff, 0); }
+            public void RemHook(BuffManager bm, BuffInstance bi) { RemOrig(bm, bi); if (sDoorGenOn && (!sNpDedupWork || NpFireBuffBump(bm))) DoorGenBump(DoorShareCore.kSrcFireBuff, 0); }
             public void RemOrig(BuffManager bm, BuffInstance bi) { }
         }
 
         public class DoorGenBuffHook2
         {
-            public void AddHook(BuffManager bm, BuffInstance bi, bool travel) { AddOrig(bm, bi, travel); DoorGenBump(DoorShareCore.kSrcFireBuff, 0); }
+            public void AddHook(BuffManager bm, BuffInstance bi, bool travel) { AddOrig(bm, bi, travel); if (sDoorGenOn && (!sNpDedupWork || NpFireBuffBump(bm))) DoorGenBump(DoorShareCore.kSrcFireBuff, 0); }
             public void AddOrig(BuffManager bm, BuffInstance bi, bool travel) { }
-            public void RemHook(BuffManager bm, BuffInstance bi) { RemOrig(bm, bi); DoorGenBump(DoorShareCore.kSrcFireBuff, 0); }
+            public void RemHook(BuffManager bm, BuffInstance bi) { RemOrig(bm, bi); if (sDoorGenOn && (!sNpDedupWork || NpFireBuffBump(bm))) DoorGenBump(DoorShareCore.kSrcFireBuff, 0); }
             public void RemOrig(BuffManager bm, BuffInstance bi) { }
         }
 
@@ -368,9 +535,22 @@ namespace Ts3Fixes
 
         public class DoorGenOccultHook
         {
-            public bool AddHook(OccultTypes t, bool outfit, bool reward, bool restore, OccultBaseClass o) { bool r = AddOrig(t, outfit, reward, restore, o); DoorGenBump(DoorShareCore.kSrcOccult, 0); return r; }
+            // docs/997 doorbumpdedup: no bump when the occult type mask did not move (NpOccultBump)
+            public bool AddHook(OccultTypes t, bool outfit, bool reward, bool restore, OccultBaseClass o)
+            {
+                OccultTypes b = sDoorGenOn && sNpDedupWork ? NpOccultMask(this) : OccultTypes.None;
+                bool r = AddOrig(t, outfit, reward, restore, o);
+                if (sDoorGenOn && (!sNpDedupWork || NpOccultBump(b, NpOccultMask(this)))) DoorGenBump(DoorShareCore.kSrcOccult, 0);
+                return r;
+            }
             public bool AddOrig(OccultTypes t, bool outfit, bool reward, bool restore, OccultBaseClass o) { return false; }
-            public bool RemHook(OccultTypes t) { bool r = RemOrig(t); DoorGenBump(DoorShareCore.kSrcOccult, 0); return r; }
+            public bool RemHook(OccultTypes t)
+            {
+                OccultTypes b = sDoorGenOn && sNpDedupWork ? NpOccultMask(this) : OccultTypes.None;
+                bool r = RemOrig(t);
+                if (sDoorGenOn && (!sNpDedupWork || NpOccultBump(b, NpOccultMask(this)))) DoorGenBump(DoorShareCore.kSrcOccult, 0);
+                return r;
+            }
             public bool RemOrig(OccultTypes t) { return false; }
         }
 
@@ -407,7 +587,7 @@ namespace Ts3Fixes
 
         public class DoorGenRoleTaskHook
         {
-            public Role FillHook(Role.RoleType t, IRoleGiver g, List<SimDescription> res, List<SimDescription> town) { Role r = FillOrig(t, g, res, town); DoorGenBump(DoorShareCore.kSrcRole, 0); return r; }
+            public Role FillHook(Role.RoleType t, IRoleGiver g, List<SimDescription> res, List<SimDescription> town) { Role r = FillOrig(t, g, res, town); if (sDoorGenOn && (!sNpDedupWork || NpFillBump(r))) DoorGenBump(DoorShareCore.kSrcRole, 0); return r; }
             public Role FillOrig(Role.RoleType t, IRoleGiver g, List<SimDescription> res, List<SimDescription> town) { return null; }
         }
 

@@ -4,6 +4,10 @@
 //   node tools/selftest-all.ts --only '<glob>'  only matching paths (repo-relative, e.g. 'tools/harness/*.ts'); repeatable
 //   node tools/selftest-all.ts --list          print each script's self-check (args, local-only, none) and exit
 //   node tools/selftest-all.ts --self-check    check this runner's own helpers and lists
+//   node tools/selftest-all.ts --changed --base <ref>  only the core set + self-checks whose script or sources/targets changed vs <ref> (default master); full run stays the default for merges/folds
+//   --no-lock                                   do not take the machine-wide lock (CI); --lock-timeout <min>  wait for it at most N min (default 60)
+// Real runs take the machine-wide lock (tools/selftest-lock.ts) so parallel lanes queue instead of flaking each other; each run
+// writes a result stamp <main checkout>/probe-out/selftest/<sha>.json.
 // Compile check, no script code runs: .js/.mjs/.cjs = `node --check <file>`. .ts/.mts/.cts = node:module
 // stripTypeScriptTypes (full TS parse; rejects syntax Node cannot strip, such as enum) then `node --check` on the stripped
 // text in a temp .mjs (.cjs for .cts, or when the module parse fails). Plain `node --check x.ts` is not used: on Node 24 it
@@ -18,19 +22,23 @@ import { stripTypeScriptTypes } from 'node:module';
 import { tmpdir } from 'node:os';
 import { join, matchesGlob, relative, resolve } from 'node:path';
 import { parseArgs } from 'node:util';
+import { execFileSync } from 'node:child_process';
+import { acquireLock, changedFiles, selectChanged, sharedDir, writeStamp } from './selftest-lock.ts';
 
 process.removeAllListeners('warning'); // stripTypeScriptTypes is experimental: its warning is noise here
 const ROOT = resolve(import.meta.dirname, '..');
-const SCAN = ['tools', 'mods'];
+const SCAN = ['tools', 'mods', '.claude/hooks'];
 const EXT = /\.(ts|mts|cts|js|mjs|cjs)$/;
 const SKIP_DIRS = new Set(['node_modules', 'bin', 'obj', 'build', 'out']);
 
 // Self-checks not started with --self-check / --self-test: the args that run them.
 const ARGS: Record<string, string[]> = {
+  '.claude/hooks/orchestrator-guard.ts': ['--self-check'],
   'tools/local-re/run.ts': ['--selftest'],
   'tools/local-re/coverage.ts': ['--selftest'],
   'tools/local-re/score.ts': ['--selftest'],
   'tools/check-docs-code.ts': [],              // own self-check first, then scans docs/
+  'tools/check-log-paths.ts': [],              // own self-check first, then scans native/ts3native Log() lines for raw paths
   'tools/dbpf.ts': [],
   'tools/github/create-issues.ts': ['--dry-run'], // validates labels/milestones/issues.json, no gh call
   'tools/harness/fixes-require.ts': [],
@@ -59,9 +67,11 @@ const LOCAL_ONLY: Record<string, { why: string; needs?: string }> = {
   'tools/binder-bodies.ts': { why: 'game script assemblies', needs: 'game-copy/assemblies/mscorlib.dll' },
   'tools/offload-override-scan.ts': { why: 'game script assemblies', needs: 'game-copy/assemblies/ScriptCore.dll' },
   'tools/mod-method-diff.ts': { why: 'game script assemblies', needs: 'game-copy/assemblies/ScriptCore.dll' },
+  'tools/selftest/eabugs500/run.ts': CSC,
   'tools/offload3-closure.ts': { why: 'managed call graph index', needs: 'game-copy/analysis/callgraph/index.json' },
   'tools/uselist-writers.ts': { why: 'managed call graph index', needs: 'game-copy/analysis/callgraph/index.json' },
   'tools/selftest/autlive/run.ts': CSC,
+  'tools/selftest/career2/run.ts': CSC,
   'tools/selftest/kitbench/run.ts': { why: 'Windows .NET Framework csc + Windows PowerShell (kit benchmark runner)' },
   'tools/selftest/boatroamcap/run.ts': CSC,
   'tools/selftest/doorshare/run.ts': CSC,
@@ -81,31 +91,41 @@ const LOCAL_ONLY: Record<string, { why: string; needs?: string }> = {
   'tools/selftest/dishpilecap/run.ts': CSC,
   'tools/selftest/npcstallend/run.ts': CSC,
   'tools/selftest/objfailmemo/run.ts': CSC,
+  'tools/selftest/kids/run.ts': CSC,
   'tools/selftest/owelevidle/run.ts': CSC,
+  'tools/selftest/owidlehome/run.ts': CSC,
+  'tools/selftest/situwatch/run.ts': CSC,
+  'tools/selftest/contribfix1210/run.ts': CSC,
   'tools/selftest/ownbugs/run.ts': CSC,
   'tools/selftest/perfjobmissedlistener/run.ts': CSC,
   'tools/selftest/paparazzicooldown/run.ts': CSC,
+  'tools/selftest/celebrityfans/run.ts': CSC,
   'tools/selftest/picnicexit/run.ts': CSC,
   'tools/selftest/poolfailmemo/run.ts': CSC,
   'tools/selftest/shuffleboardnpccap/run.ts': CSC,
+  'tools/selftest/sibhits/run.ts': CSC,
   'tools/selftest/socialunlinkend/run.ts': CSC,
   'tools/selftest/trashoutsidefallback/run.ts': CSC,
   'tools/selftest/burglarapt/run.ts': CSC,
   'tools/selftest/firenre/run.ts': CSC,
   'tools/selftest/firecount/run.ts': CSC,
+  'tools/selftest/fireclip/run.ts': CSC,
   'tools/selftest/blanktns/run.ts': CSC,
   'tools/selftest/easpread/run.ts': CSC,
   'tools/selftest/errortrapspread/run.ts': CSC,
   'tools/selftest/switchcache/run.ts': CSC,
   'tools/selftest/eventcost/run.ts': CSC,
   'tools/selftest/routerelax/run.ts': CSC,
+  'tools/selftest/fglfamily/run.ts': CSC,
   'tools/selftest/casdefaultskin/run.ts': CSC,
   'tools/selftest/casoccultlog/run.ts': CSC,
   'tools/selftest/caspropagateextra/run.ts': CSC,
   'tools/selftest/caspropagateoutfits/run.ts': CSC,
   'tools/selftest/castintreset/run.ts': CSC,
   'tools/selftest/elevatorlightrig/run.ts': CSC,
+  'tools/selftest/elevhold/run.ts': CSC,
   'tools/selftest/lotgameplay/run.ts': CSC,
+  'tools/selftest/frontdoornull/run.ts': CSC,
   'tools/selftest/optionsnoopapply/run.ts': CSC,
   'tools/selftest/algosweep/run.ts': CSC,
   'tools/selftest/nearestlot/run.ts': CSC,
@@ -136,15 +156,31 @@ const LOCAL_ONLY: Record<string, { why: string; needs?: string }> = {
   'tools/selftest/buffupdate/run.ts': CSC,
   'tools/selftest/carnoroute/run.ts': CSC,
   'tools/selftest/autonomyfailcooldown/run.ts': CSC,
+  'tools/selftest/routefailflagfix/run.ts': CSC,
   'tools/selftest/dancefloorlistdiag/run.ts': CSC,
   'tools/selftest/autlocalprobe/run.ts': CSC,
   'tools/selftest/autshadowlocal/run.ts': CSC,
   'tools/selftest/npcdriverpool/run.ts': CSC,
+  'tools/selftest/npcpop/run.ts': CSC,
   'tools/selftest/bookcarry/run.ts': CSC,
   'tools/selftest/bookhand/run.ts': CSC,
+  'tools/selftest/boxstallwait/run.ts': CSC,
   'tools/selftest/weddingcleanup/run.ts': CSC,
   'tools/selftest/actdelay/run.ts': CSC,
+  'tools/selftest/modsubclass/run.ts': CSC,
   'tools/selftest/ageupabort/run.ts': CSC,
+  'tools/selftest/cloudedcensus/run.ts': CSC,
+  'tools/selftest/cloudedworldtypes/run.ts': CSC,
+  'tools/selftest/cloudedtimestatue/run.ts': CSC,
+  'tools/selftest/rhlive/run.ts': CSC,
+  'tools/selftest/rhquery/run.ts': CSC,
+  'tools/selftest/maptag/run.ts': CSC,
+  'tools/selftest/rhhousehold/run.ts': CSC,
+  'tools/selftest/unloaddesim/run.ts': CSC,
+  'tools/selftest/cloudedhouseboats/run.ts': CSC,
+  'tools/selftest/cloudedidentity/run.ts': CSC,
+  'tools/selftest/recloud/run.ts': CSC,
+  'tools/selftest/savecomplete/run.ts': CSC,
   'tools/selftest/boatgetoutdiag/run.ts': CSC,
   'tools/selftest/reftable/run.ts': { why: 'Windows csc + game ScriptCore.dll', needs: 'game-copy/assemblies/ScriptCore.dll' },
   'tools/selftest/replandefer/run.ts': CSC,
@@ -164,8 +200,10 @@ const LOCAL_ONLY: Record<string, { why: string; needs?: string }> = {
   'tools/selftest/tripstage/run.ts': CSC,
   'tools/selftest/ageupswap/run.ts': CSC,
   'tools/selftest/bakesale/run.ts': CSC,
+  'tools/selftest/bathtwin/run.ts': CSC,
   'tools/selftest/nullservice/run.ts': CSC,
   'tools/selftest/vacation/run.ts': CSC,
+  'tools/selftest/linestale/run.ts': CSC,
   'tools/selftest/uniformbackup/run.ts': CSC,
   'tools/selftest/convturn/run.ts': CSC,
   'tools/selftest/savecleanup/run.ts': CSC,
@@ -173,6 +211,7 @@ const LOCAL_ONLY: Record<string, { why: string; needs?: string }> = {
   'tools/selftest/menumaven/run.ts': CSC,
   'tools/selftest/minihomelot/run.ts': CSC,
   'tools/selftest/envlistexact/run.ts': CSC,
+  'tools/selftest/epcareer/run.ts': CSC,
   'tools/selftest/compatresolve/run.ts': CSC,
   'tools/selftest/typecache/run.ts': CSC,
   'tools/selftest/unseen/run.ts': CSC,
@@ -186,25 +225,36 @@ const LOCAL_ONLY: Record<string, { why: string; needs?: string }> = {
   'tools/selftest/camsafe/run.ts': CSC,
   'tools/selftest/alibiwalk/run.ts': CSC,
   'tools/selftest/termlenguard/run.ts': CSC,
+  'tools/selftest/stab1205/run.ts': CSC,
   'tools/selftest/cartrip/run.ts': CSC,
   'tools/selftest/elevskip/run.ts': CSC,
   'tools/selftest/elevparked/run.ts': CSC,
   'tools/selftest/poolshare/run.ts': CSC,
+  'tools/selftest/portalask/run.ts': CSC,
   'tools/selftest/standwaitsocial/run.ts': CSC,
+  'tools/selftest/standwaitnodest/run.ts': CSC,
   'tools/selftest/reactoverlay/run.ts': CSC,
   'tools/selftest/sharelanes/run.ts': CSC,
   'tools/selftest/stairflow/run.ts': CSC,
+  'tools/selftest/sprinklerbasement/run.ts': CSC,
+  'tools/selftest/stairstop/run.ts': CSC,
+  'tools/selftest/ladderkeep/run.ts': CSC,
+  'tools/selftest/stairchain/run.ts': CSC,
   'tools/selftest/blockeduse/run.ts': CSC,
   'tools/selftest/makebedboth/run.ts': CSC,
   'tools/selftest/clipwait/run.ts': CSC,
   'tools/selftest/petrelax/run.ts': CSC,
   'tools/selftest/reachuse/run.ts': CSC,
+  'tools/selftest/reachassist/run.ts': CSC,
   'tools/selftest/objshare/run.ts': CSC,
   'tools/selftest/fridgeshare/run.ts': CSC,
   'tools/selftest/woohoosnap/run.ts': CSC,
   'tools/selftest/slotretry/run.ts': CSC,
   'tools/selftest/queuewake/run.ts': CSC,
+  'tools/selftest/autqueue/run.ts': CSC,
   'tools/selftest/partnerpull/run.ts': CSC,
+  'tools/selftest/hourly/run.ts': CSC,
+  'tools/selftest/alarmquit/run.ts': CSC,
   'tools/selftest/privacyshoo/run.ts': CSC,
   'tools/selftest/readwalk/run.ts': CSC,
   'tools/selftest/sinkfree/run.ts': CSC,
@@ -213,12 +263,15 @@ const LOCAL_ONLY: Record<string, { why: string; needs?: string }> = {
   'tools/selftest/socialreach/run.ts': CSC,
   'tools/selftest/unstuck/run.ts': CSC,
   'tools/selftest/lanewaitspot/run.ts': CSC,
+  'tools/selftest/smooth2/run.ts': CSC,
   'tools/selftest/crowdport/run.ts': CSC,
   'tools/selftest/rhexitshare/run.ts': CSC,
   'tools/selftest/failreplanboat/run.ts': CSC,
+  'tools/selftest/vhomefadewalk/run.ts': CSC,
   'tools/selftest/unseenboatwide/run.ts': CSC,
   'tools/selftest/cleandefer/run.ts': CSC,
   'tools/selftest/seatclash/run.ts': CSC,
+  'tools/selftest/inusesweep/run.ts': CSC,
   'tools/selftest/mopclaim/run.ts': CSC,
   'tools/selftest/familybath/run.ts': CSC,
   'tools/selftest/petarrivepoint/run.ts': CSC,
@@ -231,8 +284,15 @@ const LOCAL_ONLY: Record<string, { why: string; needs?: string }> = {
   'tools/selftest/unseenskip/run.ts': CSC,
   'tools/selftest/facilityplan/run.ts': CSC,
   'tools/selftest/doorseat/run.ts': CSC,
+  'tools/selftest/stairnear/run.ts': CSC,
   'tools/selftest/nextplan/run.ts': CSC,
   'tools/selftest/hhshared/run.ts': CSC,
+  'tools/selftest/basementsweep/run.ts': CSC,
+  'tools/selftest/sib1205/run.ts': CSC,
+  'tools/selftest/oldsib1205/run.ts': CSC,
+  'tools/selftest/emptypick2/run.ts': CSC,
+  'tools/selftest/sib3fix1205/run.ts': CSC,
+  'tools/selftest/alarmsib1205/run.ts': CSC,
 };
 
 // No self-check, on purpose (the gap stays visible here). A new script needs a self-check or an entry with its reason.
@@ -248,6 +308,7 @@ const NO_SELF_CHECK: Record<string, string> = {
   'tools/local-re/buildB.ts': 'one-off pilot arm B builder (docs/871); needs graph.json from Ghidra',
   'tools/selftest/csc-shim.ts': 'library imported by the C# self-check runners (they exercise it); no entry point',
   'tools/probe/ep-gate-probe.js': 'Frida script injected into the game; no self-check possible',
+  'tools/imposter-count.ts': 'read-only report over the installed game .world files (docs/382); needs the game install',
   'tools/ai-usage.ts': 'appends the local Claude usage file to docs/ai-usage.md; no logic to test',
   'tools/autonomy-virtual-closure.ts': ONE_OFF,
   'tools/autshadow-cha-lists.ts': ONE_OFF,
@@ -315,7 +376,9 @@ const TIMEOUT_S: Record<string, number> = {
   'tools/tier2-blockers.ts': 180,
   'tools/harness/cleanup.ts': 180, // ~16 s alone: temp git repos and worktrees, 61 s under load
   'tools/worktree-clean.ts': 120, // ~5 s alone: temp repo + junctions
-  'tools/selftest/deadrefs/run.ts': 180, // csc of DeadRefs + the LC-5..7 cores: ~50 s alone, over 60 s with 4 in parallel
+  'tools/harness/propagate.ts': 240, // temp git repos: 73 s alone with chains running
+  'tools/selftest/cloudedcensus/run.ts': 240, // csc build + 69 mutations: 76 s alone with chains running
+  'tools/selftest/deadrefs/run.ts': 360, // csc of DeadRefs + the LC-5..7 cores: ~50 s alone, over 60 s with 4 in parallel
 };
 
 // args that run the self-check, or undefined when the script has none
@@ -407,13 +470,28 @@ function selfCheck() {
 }
 
 async function main() {
-  const { values } = parseArgs({ options: { ci: { type: 'boolean' }, only: { type: 'string', multiple: true }, list: { type: 'boolean' }, 'self-check': { type: 'boolean' } } });
+  const { values } = parseArgs({ options: { ci: { type: 'boolean' }, only: { type: 'string', multiple: true }, list: { type: 'boolean' }, 'self-check': { type: 'boolean' }, changed: { type: 'boolean' }, base: { type: 'string' }, 'no-lock': { type: 'boolean' }, 'lock-timeout': { type: 'string' } } });
   if (values['self-check']) return selfCheck();
   const t0 = Date.now();
   const files: string[] = [];
   for (const d of SCAN) walk(join(ROOT, d), files);
   files.sort();
-  const sel = values.only?.length ? files.filter(f => values.only!.some(g => matchesGlob(f, g))) : files;
+  let sel = values.only?.length ? files.filter(f => values.only!.some(g => matchesGlob(f, g))) : files;
+  const base = values.base ?? 'master';
+  if (values.changed) {
+    const ch = changedFiles(ROOT, base);
+    const cache = new Map<string, string>();
+    // a selftest dir's text is all its files (run.ts + C# / data it checks)
+    const src = (f: string) => {
+      let c = cache.get(f); if (c !== undefined) return c;
+      const m = /^(tools\/selftest\/[^/]+)\/run\.ts$/.exec(f);
+      try { c = m ? readdirSync(join(ROOT, m[1])).map(n => { try { return readFileSync(join(ROOT, m[1], n), 'utf8'); } catch { return ''; } }).join('\n') : readFileSync(join(ROOT, f), 'utf8'); } catch { c = ''; }
+      cache.set(f, c); return c;
+    };
+    const pick = new Set(selectChanged(sel, ch, src));
+    console.log(`--changed vs ${base}: ${ch.length} changed files -> ${pick.size} of ${sel.length} scripts`);
+    sel = sel.filter(f => pick.has(f));
+  }
   const args = new Map(sel.map(f => [f, selfCheckArgs(f, readFileSync(join(ROOT, f), 'utf8'))]));
   const unlisted = sel.filter(f => !args.get(f) && !NO_SELF_CHECK[f]);
   if (values.list) {
@@ -425,6 +503,13 @@ async function main() {
     return;
   }
 
+  let release = () => {};
+  if (!values['no-lock']) {
+    release = await acquireLock({ file: join(sharedDir(ROOT), 'lock'), worktree: ROOT.replaceAll('\\', '/').split('/').pop()!, timeoutMs: Number(values['lock-timeout'] ?? 60) * 60_000 });
+    for (const s of ['SIGINT', 'SIGTERM'] as const) process.on(s, () => { release(); process.exit(130); });
+    process.on('exit', () => release());
+  }
+  const t1 = Date.now();
   TMP = mkdtempSync(join(tmpdir(), 'selftest-all-'));
   const compileErr = await pool(sel, 4, compile);
   rmSync(TMP, { recursive: true, force: true });
@@ -433,6 +518,7 @@ async function main() {
   for (const f of bad) console.log(`  COMPILE FAIL ${f}\n${tail(compileErr[sel.indexOf(f)], 8)}`);
 
   const checks = sel.filter(f => args.get(f));
+  const notPass: string[] = []; // named again in the summary, so a FAIL is never only in the middle of the log
   const counts: Record<string, number> = { PASS: 0, FAIL: 0, TIMEOUT: 0, SKIP: 0 };
   // the heavy checks (TIMEOUT_S: cl / csc builds, timing toys) run one at a time in their own lane beside 3 light workers:
   // all 4 in one pool let both overlap each other and 2 more checks, and under load deadrefs passed 180 s (TIMEOUT) and the
@@ -441,11 +527,11 @@ async function main() {
     const a = args.get(f)!, lo = LOCAL_ONLY[f];
     const skip = lo && (values.ci ? `local-only: ${lo.why}` : lo.needs && !existsSync(join(ROOT, lo.needs)) ? `local-only, no ${lo.needs}` : '');
     if (skip) { counts.SKIP++; console.log(`  SKIP    ${f} (${skip})`); return; }
-    if (bad.includes(f)) { counts.FAIL++; console.log(`  FAIL    ${f} (does not compile)`); return; }
+    if (bad.includes(f)) { counts.FAIL++; notPass.push(`FAIL ${f}`); console.log(`  FAIL    ${f} (does not compile)`); return; }
     const r = await run([join(ROOT, f), ...a], TIMEOUT_S[f] ?? 60);
     // console.assert only prints: count its message as a failure
     const st = r.timedOut ? 'TIMEOUT' : r.code === 0 && !/^Assertion failed/m.test(r.out) ? 'PASS' : 'FAIL';
-    counts[st]++;
+    counts[st]++; if (st !== 'PASS') notPass.push(`${st} ${f}`);
     console.log(`  ${st.padEnd(7)} ${f} ${a.join(' ')} (${(r.ms / 1000).toFixed(1)} s)`);
     if (st !== 'PASS') console.log(tail(r.out));
   };
@@ -453,9 +539,14 @@ async function main() {
   await Promise.all([pool(heavy, 1, check), pool(checks.filter(f => !TIMEOUT_S[f]), 3, check)]);
   const none = sel.filter(f => NO_SELF_CHECK[f]);
   console.log(`self-checks: ${counts.PASS} PASS, ${counts.FAIL} FAIL, ${counts.TIMEOUT} TIMEOUT, ${counts.SKIP} SKIP`);
+  for (const l of notPass.sort()) console.log(`  NOT PASS ${l}`);
   console.log(`without self-check: ${none.length} listed in NO_SELF_CHECK${unlisted.length ? `, ${unlisted.length} UNLISTED (add a self-check or a NO_SELF_CHECK entry):` : ''}`);
   for (const f of unlisted) console.log(`  UNLISTED ${f}`);
-  console.log(`total ${((Date.now() - t0) / 1000).toFixed(1)} s`);
+  console.log(`total ${((Date.now() - t0) / 1000).toFixed(1)} s (own run ${((Date.now() - t1) / 1000).toFixed(1)} s)`);
+  try {
+    const git = (...a: string[]) => execFileSync('git', ['-C', ROOT, ...a], { encoding: 'utf8' }).trim();
+    writeStamp(sharedDir(ROOT), { sha: git('rev-parse', 'HEAD'), branch: git('rev-parse', '--abbrev-ref', 'HEAD'), worktree: ROOT.replaceAll('\\', '/').split('/').pop()!, mode: values.changed ? 'changed' : values.only?.length ? 'only' : 'full', base: values.changed ? base : undefined, dirty: git('status', '--porcelain', '--untracked-files=no') !== '', ci: !!values.ci, pass: counts.PASS, fail: counts.FAIL + bad.length, timeout: counts.TIMEOUT, skip: counts.SKIP, failed: notPass, durationS: Math.round((Date.now() - t1) / 1000), at: new Date().toISOString(), selected: sel.length });
+  } catch { /* no git: no stamp */ }
   if (bad.length || counts.FAIL || counts.TIMEOUT || unlisted.length) process.exit(1);
 }
 

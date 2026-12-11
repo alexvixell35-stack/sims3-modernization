@@ -35,6 +35,15 @@ namespace Ts3Fixes
             return x > y ? x - y : y - x;
         }
 
+        // docs/712 imageshaasync: what ModuleCheck does with the worker's answers. 0 = every hash is in (or none could be had):
+        // check now; 1 = some still running: wait for a later sweep; 2 = still running past capMs: give up (the MVID gate, as
+        // when ImageSha cannot hash). waitedMs wraps with Environment.TickCount (unchecked subtraction), a negative one waits.
+        public static int ShaWait(bool anyPending, int waitedMs, int capMs)
+        {
+            if (!anyPending) return 0;
+            return waitedMs >= 0 && waitedMs >= capMs ? 2 : 1;
+        }
+
         // docs/218 §5 content guard: which loaded game modules are checked builds. names / shas: the modules (sha = lower-case
         // hex SHA-256 of the bytes). Null when a sha is missing (the guard cannot run: MVID gate). Sims3GameplaySystems and
         // Sims3GameplayObjects count only as a pair of one set (G-M1, set = its index, else -1 and neither counts); every

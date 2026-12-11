@@ -59,6 +59,9 @@ namespace Ts3Fixes
             public bool Yielded, Passed, Exempt, On, PushAcceptedLast;
             // StandWaitSocial.cs: failed people-free passes of a social, the cycle it gave up in / would have
             public int SocFails, SocGaveUp, SocWould;
+            // StandWaitNoDest.cs: people-free passes that found no destination (in a row / in all), the cycle it gave up in / would have
+            public int NoDestRun, NoDestPasses, NoDestGaveUp, NoDestWould;
+            public bool NoDestExempt;
             public bool SocExempt;
             public bool SpsCounted;  // ShareLanes.cs: simpass judged this wait past the grace
             // StandWaitLocked.cs: cycles with a locked destination portal / of them a privacy lock / such cycles in a row
@@ -295,9 +298,14 @@ namespace Ts3Fixes
                     else
                     {
                         c[kSwfProbes]++; st.Probes++;
-                        bool ok = false;
+                        bool ok = false, noDest = false;
                         path.SetOption(Route.RouteOption.BlockedByPeople, false);
-                        try { ok = path.Replan().Succeeded(); }
+                        try
+                        {
+                            RoutePlanResult pass = path.Replan();
+                            ok = pass.Succeeded();
+                            noDest = pass.mType == RoutePlanResultType.FailedBecauseNoDestinationSpecified;
+                        }
                         finally { if (!ok) path.SetOption(Route.RouteOption.BlockedByPeople, true); }  // the wait goes on as the game left it
                         if (ok)
                         {
@@ -313,6 +321,8 @@ namespace Ts3Fixes
                         if (on) StandWaitCore.PassFailed(st.Blocked, ref st.NextPass, Instantiator.kStandWaitPassEvery);
                         // docs/686 §30 (StandWaitSocial.cs): a social's spot out of reach without people too ends the wait as the timeout does
                         if (on && SwsPassFailed(st, sim, sim.HasExitReason(ExitReason.CancelExternal | ExitReason.MidRoutePushRequested), c)) return false;
+                        // docs/955 §2 (StandWaitNoDest.cs): no destination even without people, for any other interaction, ends it the same way
+                        if (on && SwnPassFailed(st, sim, noDest, sim.HasExitReason(ExitReason.CancelExternal | ExitReason.MidRoutePushRequested), c)) return false;
                     }
                 }
 
@@ -370,7 +380,7 @@ namespace Ts3Fixes
                     + ", fix " + (st.On ? "on" : st.Exempt ? "exempt" : "off")
                     + (st.On ? ": yield cycle " + st.YieldCycle + ", pushed " + st.Pushed + " in " + st.PushCycles + " cycles, pass cycle " + st.PassCycle + " (" + st.Probes + " plans)"
                              : ": would yield cycle " + st.WouldYield + ", push " + st.WouldPush + ", pass cycle " + st.WouldPass)
-                    + ", timeout cycles left " + left + SwsEnd(st) + SwlEnd(st, kind, left, c)
+                    + ", timeout cycles left " + left + SwsEnd(st) + SwnEnd(st) + SwlEnd(st, kind, left, c)
                     + ", near: " + (st.Who.Length > 0 ? st.Who : "nobody");
                 if (ShortcutOn("standwaitlog") && c[kSwfLines] < Instantiator.kStandWaitLogLines && DiagLine(sSwfLast)) c[kSwfLines]++;
             }

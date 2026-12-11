@@ -1,0 +1,346 @@
+{
+  "note": "clouded-createdetect-1205: docs/370 §49 root creation detector, DIAGNOSTIC run to find creators (not a pass/fail on creates). SV + BP + IP, collect-all; native.clouded-createdetect-1205 + ts3fixes.clouded-createdetect-1205 (--on kCloudedBorn,kCloudedVacant,kCloudedCreateDetect). Each job: game 1 marks the skip list, game 2 loads born with the background fill held, 20 min at speed 3, quit. Read: every ts3fixes: clouded-create: line + lw/clouded/clouded-create-seen.txt. Soft gate: the three summary lines. NOT RUN, correctness only, needs a free machine.",
+  "stopQueueOnFail": false,
+  "agentPackage": "game-copy/ts3agent.package.m1203n",
+  "regexCases": {
+    "^ts3fixes: settings on: (.*, )?kCloudedBorn(, |$)": {
+      "match": [
+        "ts3fixes: settings on: kCastFill, kCloudedBorn, kCloudedVacant",
+        "ts3fixes: settings on: kCloudedBorn"
+      ],
+      "noMatch": [
+        "ts3fixes: settings on: kCloudedBornX"
+      ]
+    },
+    "^ts3fixes: settings on: (.*, )?kCloudedVacant(, |$)": {
+      "match": [
+        "ts3fixes: settings on: kCloudedBorn, kCloudedVacant"
+      ],
+      "noMatch": [
+        "ts3fixes: settings on: kCloudedVacantX, kCloudedBorn"
+      ]
+    },
+    "^OK   clouded: born version 1 Born=1 ": {
+      "match": [
+        "OK   clouded: born version 1 Born=1 Verbose=0: lot vtable +0x24 slot 0x0106528C 0x00C70320 -> born thunk, read back ok"
+      ],
+      "noMatch": [
+        "SKIP clouded: born version 1 Born=0 Verbose=0: off (Born=0)"
+      ]
+    },
+    "^OK   clouded: born helper creators deferred ": {
+      "match": [
+        "OK   clouded: born helper creators deferred (stairs 0xB22B00 x2, pool 0xB6D8F0 x3, platform 0xB57F20 x4): 9 call sites"
+      ],
+      "noMatch": [
+        "SKIP clouded: born helper creators deferred (stairs 0xB22B00 x2, pool 0xB6D8F0 x3, platform 0xB57F20 x4): call at 0x00ACE1F5 is not a call to 0x00B22B00, nothing written"
+      ]
+    },
+    "clouded: born mark-written lots=[1-9]": {
+      "match": [
+        "clouded: born mark-written lots=12 lw/clouded/skip/x.txt"
+      ],
+      "noMatch": [
+        "clouded: born mark-written lots=0 x",
+        "clouded: born mark-fail lots=3 x"
+      ]
+    },
+    "cloudedborn: hold left [1-9]": {
+      "match": [
+        "ts3fixes: cloudedborn: hold left 4"
+      ],
+      "noMatch": [
+        "ts3fixes: cloudedborn: hold left 0"
+      ]
+    },
+    "clouded: native fault": {
+      "match": [
+        "clouded: native fault 0xC0000005 at 0x00000000, step 'x'."
+      ],
+      "noMatch": [
+        "clouded: born list x lots=1"
+      ]
+    },
+    "clouded: fault in": {
+      "match": [
+        "clouded: fault in teardown (0x00AB5130)"
+      ],
+      "noMatch": [
+        "clouded: born list x lots=1"
+      ]
+    },
+    "cloudedborn: .* threw": {
+      "match": [
+        "cloudedborn: step threw NullReferenceException: x"
+      ],
+      "noMatch": [
+        "cloudedborn: status left 0"
+      ]
+    },
+    "clouded: born manifest-fail": {
+      "match": [
+        "clouded: born manifest-fail lots=-1 result=0 clock=0"
+      ],
+      "noMatch": [
+        "clouded: born manifest-written lots=1"
+      ]
+    },
+    "clouded: born mark-fail": {
+      "match": [
+        "clouded: born mark-fail lots=3 x"
+      ],
+      "noMatch": [
+        "clouded: born mark-written lots=3 x"
+      ]
+    },
+    "clouded: born mark-refused": {
+      "match": [
+        "clouded: born mark-refused lot=0x6C11001BA64BDAF0 found=1 source=0 .world=0 src vt 0x00FFD790 (only a first-visit .world load is marked)"
+      ],
+      "noMatch": [
+        "clouded: born mark-written lots=12 x.txt"
+      ]
+    },
+    "^ts3fixes: cloudedborn: foreign lot=": {
+      "match": [
+        "ts3fixes: cloudedborn: foreign lot=0x0908001D21C2C960 objects=1 classes LotPond",
+        "ts3fixes: cloudedborn: foreign lot=0x0908001F397A8970 objects=2 classes WeatherStone"
+      ],
+      "noMatch": [
+        "clouded: born foreign-objects lot=0x0908001D21C2C960 objects=1: stays born",
+        "ts3fixes: cloudedborn: kept lot=0x0908001F397A8970 spawns=1 hidden=1 classes WeatherStone"
+      ]
+    },
+    "clouded: born manifest-read .* world file changed": {
+      "match": [
+        "clouded: born manifest-read lots=3 of 3 (not empty 0, not found 0) world file changed: refill from the current file born.0000000000004de6.txt"
+      ],
+      "noMatch": [
+        "clouded: born manifest-read lots=3 of 3 (not empty 0, not found 0) born.0000000000004de6.txt"
+      ]
+    },
+    "cloudedborn: pagein lot=0x[0-9A-F]{16} why=must-load: tomb room or apartment shell": {
+      "match": [
+        "ts3fixes: cloudedborn: pagein lot=0x0908001D21C2C960 why=must-load: tomb room or apartment shell rc=-7 ms=11.2 objects=-1"
+      ],
+      "noMatch": [
+        "ts3fixes: cloudedborn: pagein lot=0x0908001D21C2C960 why=fill rc=-7 ms=10.5 objects=-1"
+      ]
+    },
+    "^ts3fixes: cloudedborn: household-born lot=0x": {
+      "match": [
+        "ts3fixes: cloudedborn: household-born lot=0x0908001F397A8970 tries=3"
+      ],
+      "noMatch": [
+        "ts3fixes: cloudedborn: pagein lot=0x0908001F397A8970 why=fill rc=0"
+      ]
+    },
+    "^ts3fixes: settings on: (.*, )?kCloudedCreateDetect(, |$)": {
+      "match": [
+        "ts3fixes: settings on: kCloudedBorn, kCloudedCreateDetect, kCloudedVacant",
+        "ts3fixes: settings on: kCloudedCreateDetect"
+      ],
+      "noMatch": [
+        "ts3fixes: settings on: kCloudedCreateDetectX",
+        "ts3fixes: settings on: kCloudedBorn"
+      ]
+    },
+    "^ts3fixes: clouded-create: summary when=world-load-end total=\\d+ keys=\\d+ lots=\\d+ pageins=\\d+ pending=\\d+ dropped=\\d+ top=": {
+      "match": [
+        "ts3fixes: clouded-create: summary when=world-load-end total=0 keys=0 lots=0 pageins=0 pending=3 dropped=0 top=none"
+      ],
+      "noMatch": [
+        "ts3fixes: clouded-create: summary when=10min total=0 keys=0 lots=0 pageins=0 pending=0 dropped=0 top=none"
+      ]
+    },
+    "^ts3fixes: clouded-create: summary when=10min total=\\d+ ": {
+      "match": [
+        "ts3fixes: clouded-create: summary when=10min total=4 keys=2 lots=1 pageins=1 pending=0 dropped=3 top=WeatherStone|A.B|managed x3"
+      ],
+      "noMatch": [
+        "ts3fixes: clouded-create: summary when=quit total=4 keys=2"
+      ]
+    },
+    "^ts3fixes: clouded-create: summary when=quit total=\\d+ ": {
+      "match": [
+        "ts3fixes: clouded-create: summary when=quit total=0 keys=0 lots=0 pageins=0 pending=0 dropped=0 top=none"
+      ],
+      "noMatch": [
+        "ts3fixes: clouded-create: lot=0x000000000000001A class=Quit creator=A path=managed phase=play"
+      ]
+    },
+    "^ts3fixes: clouded-create: seen file off": {
+      "match": [
+        "ts3fixes: clouded-create: seen file off (native has no CloudedNative.Seen)"
+      ],
+      "noMatch": [
+        "ts3fixes: clouded-create: summary when=quit total=0"
+      ]
+    }
+  },
+  "jobs": [
+    {
+      "id": "sv-clouded-createdetect",
+      "note": "docs/370 §49 root creation detector, DIAGNOSTIC (collect-all): game 1 marks, game 2 loads born with the fill held, then 20 min at speed 3. Every clouded-create line is data (class, creator, path); the soft gate is the summary line (world-load end, 10 min, quit), not 0 creates. Census differs lines after a detector page-in are expected (the created object sits beside the layer) and are listed, not forbidden. Household: born lots are never household (mark refuses them; household-born forbidden).",
+      "asi": "game-copy/ts3native.asi.clouded-createdetect-1205",
+      "iniBase": "game-copy/ts3native.ini.clouded-p2-1204",
+      "fixesPackage": "game-copy/ts3fixes.package.clouded-createdetect-1205",
+      "pinReason": "native.clouded-createdetect-1205 ([Clouded] Born default off, set 1 here; adds CloudedNative.Seen) + ts3fixes.clouded-createdetect-1205 (kCloudedBorn, kCloudedVacant, kCloudedCreateDetect True; branch gaps/create-detector-1205)",
+      "releaseDefaults": true,
+      "noiseCheck": false,
+      "save": "menu",
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "timeoutMin": 60,
+      "ini": {
+        "Clouded.Born": 1,
+        "Startup.DxDiagCache": 1,
+        "Clouded.Verbose": 0
+      },
+      "run": {
+        "repro": "clouded-createdetect-sv"
+      },
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kCloudedBorn(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kCloudedVacant(, |$)": 1,
+        "^OK   clouded: born version 1 Born=1 ": 1,
+        "^OK   clouded: born helper creators deferred ": 1,
+        "clouded: born mark-written lots=[1-9]": 1,
+        "cloudedborn: hold left [1-9]": 1,
+        "^ts3fixes: settings on: (.*, )?kCloudedCreateDetect(, |$)": 1,
+        "^ts3fixes: clouded-create: summary when=world-load-end total=\\d+ keys=\\d+ lots=\\d+ pageins=\\d+ pending=\\d+ dropped=\\d+ top=": 1,
+        "^ts3fixes: clouded-create: summary when=10min total=\\d+ ": 1,
+        "^ts3fixes: clouded-create: summary when=quit total=\\d+ ": 1
+      },
+      "logForbid": {
+        "clouded: native fault": 0,
+        "clouded: fault in": 0,
+        "cloudedborn: .* threw": 0,
+        "clouded: born manifest-fail": 0,
+        "clouded: born mark-fail": 0,
+        "[/]Users[/][^<]": 0,
+        "clouded: born mark-refused": 0,
+        "^ts3fixes: cloudedborn: foreign lot=": 0,
+        "clouded: born manifest-read .* world file changed": 0,
+        "cloudedborn: pagein lot=0x[0-9A-F]{16} why=must-load: tomb room or apartment shell": 0,
+        "^ts3fixes: cloudedborn: household-born lot=0x": 0,
+        "^ts3fixes: clouded-create: seen file off": 0
+      },
+      "clearUserDirs": [
+        "ts3native/lw/clouded/skip"
+      ]
+    },
+    {
+      "id": "bp-clouded-createdetect",
+      "note": "docs/370 §49 root creation detector, DIAGNOSTIC (collect-all): game 1 marks, game 2 loads born with the fill held, then 20 min at speed 3. Every clouded-create line is data (class, creator, path); the soft gate is the summary line (world-load end, 10 min, quit), not 0 creates. Census differs lines after a detector page-in are expected (the created object sits beside the layer) and are listed, not forbidden. Household: born lots are never household (mark refuses them; household-born forbidden).",
+      "asi": "game-copy/ts3native.asi.clouded-createdetect-1205",
+      "iniBase": "game-copy/ts3native.ini.clouded-p2-1204",
+      "fixesPackage": "game-copy/ts3fixes.package.clouded-createdetect-1205",
+      "pinReason": "native.clouded-createdetect-1205 ([Clouded] Born default off, set 1 here; adds CloudedNative.Seen) + ts3fixes.clouded-createdetect-1205 (kCloudedBorn, kCloudedVacant, kCloudedCreateDetect True; branch gaps/create-detector-1205)",
+      "releaseDefaults": true,
+      "noiseCheck": false,
+      "save": "menu",
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "timeoutMin": 60,
+      "ini": {
+        "Clouded.Born": 1,
+        "Startup.DxDiagCache": 1,
+        "Clouded.Verbose": 0
+      },
+      "run": {
+        "repro": "clouded-createdetect-bp"
+      },
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kCloudedBorn(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kCloudedVacant(, |$)": 1,
+        "^OK   clouded: born version 1 Born=1 ": 1,
+        "^OK   clouded: born helper creators deferred ": 1,
+        "clouded: born mark-written lots=[1-9]": 1,
+        "cloudedborn: hold left [1-9]": 1,
+        "^ts3fixes: settings on: (.*, )?kCloudedCreateDetect(, |$)": 1,
+        "^ts3fixes: clouded-create: summary when=world-load-end total=\\d+ keys=\\d+ lots=\\d+ pageins=\\d+ pending=\\d+ dropped=\\d+ top=": 1,
+        "^ts3fixes: clouded-create: summary when=10min total=\\d+ ": 1,
+        "^ts3fixes: clouded-create: summary when=quit total=\\d+ ": 1
+      },
+      "logForbid": {
+        "clouded: native fault": 0,
+        "clouded: fault in": 0,
+        "cloudedborn: .* threw": 0,
+        "clouded: born manifest-fail": 0,
+        "clouded: born mark-fail": 0,
+        "[/]Users[/][^<]": 0,
+        "clouded: born mark-refused": 0,
+        "^ts3fixes: cloudedborn: foreign lot=": 0,
+        "clouded: born manifest-read .* world file changed": 0,
+        "cloudedborn: pagein lot=0x[0-9A-F]{16} why=must-load: tomb room or apartment shell": 0,
+        "cloudedborn: replay lot=0x[0-9A-F]{16} step [^ ]+ threw ": 0,
+        "cloudedborn: mark replays world-builder data (unknown|none in world)": 0,
+        "^ts3fixes: cloudedborn: household-born lot=0x": 0,
+        "^ts3fixes: clouded-create: seen file off": 0
+      },
+      "clearUserDirs": [
+        "ts3native/lw/clouded/skip"
+      ]
+    },
+    {
+      "id": "ip-clouded-createdetect",
+      "note": "docs/370 §49 root creation detector, DIAGNOSTIC (collect-all): game 1 marks, game 2 loads born with the fill held, then 20 min at speed 3. Every clouded-create line is data (class, creator, path); the soft gate is the summary line (world-load end, 10 min, quit), not 0 creates. Census differs lines after a detector page-in are expected (the created object sits beside the layer) and are listed, not forbidden. Household: born lots are never household (mark refuses them; household-born forbidden).",
+      "asi": "game-copy/ts3native.asi.clouded-createdetect-1205",
+      "iniBase": "game-copy/ts3native.ini.clouded-p2-1204",
+      "fixesPackage": "game-copy/ts3fixes.package.clouded-createdetect-1205",
+      "pinReason": "native.clouded-createdetect-1205 ([Clouded] Born default off, set 1 here; adds CloudedNative.Seen) + ts3fixes.clouded-createdetect-1205 (kCloudedBorn, kCloudedVacant, kCloudedCreateDetect True; branch gaps/create-detector-1205)",
+      "releaseDefaults": true,
+      "noiseCheck": false,
+      "save": "menu",
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "timeoutMin": 75,
+      "ini": {
+        "Clouded.Born": 1,
+        "Startup.DxDiagCache": 1,
+        "Clouded.Verbose": 0
+      },
+      "run": {
+        "repro": "clouded-createdetect-ip"
+      },
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kCloudedBorn(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kCloudedVacant(, |$)": 1,
+        "^OK   clouded: born version 1 Born=1 ": 1,
+        "^OK   clouded: born helper creators deferred ": 1,
+        "clouded: born mark-written lots=[1-9]": 1,
+        "cloudedborn: hold left [1-9]": 1,
+        "^ts3fixes: settings on: (.*, )?kCloudedCreateDetect(, |$)": 1,
+        "^ts3fixes: clouded-create: summary when=world-load-end total=\\d+ keys=\\d+ lots=\\d+ pageins=\\d+ pending=\\d+ dropped=\\d+ top=": 1,
+        "^ts3fixes: clouded-create: summary when=10min total=\\d+ ": 1,
+        "^ts3fixes: clouded-create: summary when=quit total=\\d+ ": 1
+      },
+      "logForbid": {
+        "clouded: native fault": 0,
+        "clouded: fault in": 0,
+        "cloudedborn: .* threw": 0,
+        "clouded: born manifest-fail": 0,
+        "clouded: born mark-fail": 0,
+        "[/]Users[/][^<]": 0,
+        "clouded: born mark-refused": 0,
+        "^ts3fixes: cloudedborn: foreign lot=": 0,
+        "clouded: born manifest-read .* world file changed": 0,
+        "cloudedborn: pagein lot=0x[0-9A-F]{16} why=must-load: tomb room or apartment shell": 0,
+        "cloudedborn: replay lot=0x[0-9A-F]{16} step [^ ]+ threw ": 0,
+        "cloudedborn: mark replays world-builder data (unknown|none in world)": 0,
+        "^ts3fixes: cloudedborn: household-born lot=0x": 0,
+        "^ts3fixes: clouded-create: seen file off": 0
+      },
+      "clearUserDirs": [
+        "ts3native/lw/clouded/skip"
+      ]
+    }
+  ]
+}

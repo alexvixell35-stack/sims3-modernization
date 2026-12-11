@@ -1,0 +1,14 @@
+rules:
+  - id: kids-flag-wait-no-exit
+    languages: [csharp]
+    severity: WARNING
+    message: >
+      Pure flag wait: the loop only sleeps until a field flips. If the code that clears the field is another
+      Sim's interaction (cleared at the end of its Run, not in Cleanup), a reset or exception there leaves
+      this Sim waiting forever (docs/939).
+    patterns:
+      - pattern: |
+          while ($C) { Simulator.Sleep($T); }
+      - metavariable-regex:
+          metavariable: $C
+          regex: ^!?\(?[A-Za-z_][\w.]*\)?( *(!=|==) *null)?$
