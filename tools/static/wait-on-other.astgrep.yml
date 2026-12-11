@@ -1,0 +1,46 @@
+# waitclip (docs/561) lead inventory: EA code where a Sim stands and waits for ANOTHER Sim. One rule per shape; every hit
+# is a lead to read (the rule finds the shape, not the bug). Rank the hits with tools/static/wait-on-other-rank.py.
+# Run: ast-grep scan --no-ignore vcs --no-ignore parent -r tools/static/wait-on-other.astgrep.yml game-copy/decompiled --json=stream
+id: wait-use-loop
+# shape 1: a loop that sleeps / idles while an object, a slot or a part is in use or reserved by somebody else
+language: csharp
+severity: info
+message: a wait loop on another Sim's use or reservation of an object / slot
+rule:
+  any: [{kind: while_statement}, {kind: do_statement}, {kind: for_statement}]
+  has:
+    stopBy: end
+    kind: invocation_expression
+    regex: '^[\w.]*\b(Sleep|LoopIdle|WaitForExitReason|DoTimedLoop|PlaySoloAnimation)\('
+  regex: '\b(InUse|IsActorUsingMe|UseCount|ActorsUsingMe|SlotReservations|IsReserved|IsSlotReserved|ReservedBy|mReserved\w*|InUseBy|ContainedSim|GetContainedObject|IsBeingUsed|IsOccupied|mOccupant\w*|Occupant)\b'
+---
+id: wait-block-push
+# shape 2: a Sim in the way is asked to move, pushed or routed around (each caller stands or replans when it fails)
+language: csharp
+severity: info
+message: a blocking-Sim answer (push / ask to move / route around)
+rule:
+  kind: invocation_expression
+  regex: '^[\w.]*\b(PushSimsStatic|PushSimsFromFootprint|PushSimsAway|AskToMove|RouteAroundSim|RequestWalkStyle|PushSimsOutOfTheWay|MoveSimsOutOfTheWay|PushSimsFromSlot|PushSimsFromCircle)\('
+---
+id: wait-partner-loop
+# shape 3: a loop that sleeps / idles until a partner, a follower or a group member has arrived or stopped routing
+language: csharp
+severity: info
+message: a wait loop on another Sim's walk (partner / follower / group)
+rule:
+  any: [{kind: while_statement}, {kind: do_statement}, {kind: for_statement}]
+  has:
+    stopBy: end
+    kind: invocation_expression
+    regex: '^[\w.]*\b(Sleep|LoopIdle|WaitForExitReason|DoTimedLoop)\('
+  regex: '\b(IsRouting|mbWaiting\w*|WaitForSynchronizationLevelWithSim|StandAndWait|Rendezvous\w*|WaitForRoutingSim|mFollowers?\w*|Followers|IsInGroupingSituation|mArrived\w*|HasArrived|mIsReady|mReady\w*|IsReady|mWaitingFor\w*|mbIsWaiting|mNumArrived|SimsArrived)\b'
+---
+id: wait-line
+# shape 4: a line / queue object (SimQueue line, behind-slot line, rabbit-hole enter slot)
+language: csharp
+severity: info
+message: a line wait (SimQueue.WaitForTurn / WaitForEnterSlot / LineUp)
+rule:
+  kind: invocation_expression
+  regex: '^[\w.]*\b(WaitForTurn|WaitForEnterSlot|WaitInLine|LineUp|WaitForBarSlot|WaitForRegister|WaitForSlot)\('

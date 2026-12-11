@@ -226755,6 +226755,582 @@
     ]
   },
   {
+    "id": "exitclip-check",
+    "bug": "A Sim that cannot be pushed standing on an object's exit slot holds the Sim leaving it: Shower.WaitToLeaveShower / SpaceSimulator.WaitToLeaveSpaceSimulator poll the slot with no clock and no exit reason after one push; GetOutOfBed and the rocking chair's stand-up give up (docs/891)",
+    "fix": "ts3fixes ExitClip.cs (rules ExitClipCore.cs): exitwaitclip / exitwaitcliphh, exitpushclip / exitpushcliphh (default off, hooks installed only when a base switch is on at load), docs/891",
+    "save": "any world (hook and rule check); natural arm: a household soak (showers, beds)",
+    "note": "UNVERIFIED (2026-12-11, written from code, not yet run). ExitClipCheck reports whether the two hooks are live (only in a package built --on kExitWaitClip or kExitPushClip), runs the rule and shows counters 9230-9249. The forced case is exitclip-shower; beds and the rocking chair are judged by the soak pair waitclip1211-off-ip / waitclip1211-on-ip.",
+    "expect": "package built --on kExitWaitClip,kExitWaitClipHh,kExitPushClip,kExitPushClipHh: 'hooks live True, rule ok'; after household play 'held' / 'cases' count the exits a Sim stood in, errors 0; no exception",
+    "steps": [
+      {
+        "cmd": "patches",
+        "args": {
+          "exitwaitclip": false,
+          "exitwaitcliphh": false,
+          "exitpushclip": false,
+          "exitpushcliphh": false
+        },
+        "note": "off first",
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ExitClipCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "waitS": 1
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "exitwaitclip": true,
+          "exitwaitcliphh": true,
+          "exitpushclip": true,
+          "exitpushcliphh": true
+        },
+        "note": "on",
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ExitClipCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "waitS": 1,
+        "mustMatch": "rule ok"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "ultra"
+        },
+        "waitS": 300,
+        "note": "natural play: showers and beds"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ExitClipCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "waitS": 1,
+        "mustMatch": "errors 0"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "exitwaitclip": false,
+          "exitwaitcliphh": false,
+          "exitpushclip": false,
+          "exitpushcliphh": false
+        },
+        "note": "back to the default",
+        "waitS": 1
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "exitwaitclip": false,
+          "exitwaitcliphh": false,
+          "exitpushclip": false,
+          "exitpushcliphh": false
+        }
+      }
+    ]
+  },
+  {
+    "id": "exitclip-shower",
+    "bug": "Shower.WaitToLeaveShower: one EnableFootprintAndPushSims, then while (IsRoutingSlotObstructed(actor, RoutingSlot_0)) Sleep(5). A Sim running an interaction on the exit slot gets BePushed only queued behind it (priority Zero), so the leaver stands in the shower until that Sim's own action ends (docs/891 §3)",
+    "fix": "ts3fixes ExitClip.cs: exitwaitclip / exitwaitcliphh (default off, hooks installed only when on at load), docs/891",
+    "save": "Sunset Valley new game: the Bunch house (the default active household; BathtubShowerModern). Package built --on kExitWaitClip,kExitWaitClipHh (the hooks are installed at load; the arms flip the switches at run time)",
+    "note": "UNVERIFIED (2026-12-11, written from code, not yet run). Jack and Judy are spouses: the shower's privacy situation lets a partner stay (Shower's OtherSimCanIgnorePrivacy -> CanIgnoreNormalPrivacySituationsWith), any other household member would be shooed out of the room and off the slot. Jack showers on an order; Judy is ordered to the same shower and waits in its line; ExitClipCheck 'stage:Judy Bunch' (test only) stands her on the exit slot as she is; Jack's Hygiene is set to 100. Case trace (docs/891 §8): Judy runs TakeShower (line wait), so PushSimsStatic queues BePushed at Zero behind it and answers false; EA then waits for that BePushed (up to 15 sim-min) and polls the slot; Judy's line wait times out 15 sim-min after she reached the door, so the off arm's hold is about 8-10 s at speed 1: the proof is the counters ([9237] off, [9233] on), not a timing. One exit slot, no other side; Judy cannot take her turn while Jack is in the use list. The staging gate (off by < 0.5 m) fails the job before any proof step when Judy is not on the slot. Beds and the rocking chair are not covered here (soak counters 9240-9242).",
+    "expect": "off: 'wait sites: ... clips 0 ... out of scope >= 1' (EA's exit push found a Sim it could not move), Jack still in TakeShower 6 s after her shower ended. on: 'clips >= 1', one 'exitclip: exit wait ended, BathtubShowerModern, 1 Sim(s) on the exit slot ... household' log line about 2.5 s after the shower ended, Jack out; errors 0",
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 17
+        },
+        "note": "everybody home",
+        "waitS": 1,
+        "max": 300,
+        "setup": true
+      },
+      {
+        "cmd": "autonomy",
+        "args": {
+          "sim": "household",
+          "enabled": false
+        },
+        "note": "nothing but the orders moves the Sims",
+        "waitS": 1,
+        "max": 300,
+        "setup": true
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "note": "speed x1 (1 sim-min a second: the grace is 2.5 s)",
+        "waitS": 2,
+        "max": 300
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ExitClipCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "waitS": 1,
+        "note": "hooks live (package built --on)",
+        "mustMatch": "hooks live True, rule ok",
+        "max": 1500
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "exitwaitclip": false,
+          "exitwaitcliphh": false,
+          "exitpushclip": false,
+          "exitpushcliphh": false,
+          "showertogether": false,
+          "showertogetherhh": false,
+          "facilityplan": false,
+          "facilityplanhh": false,
+          "lineswitch": false,
+          "lineswitchhh": false,
+          "bathroomwait": false
+        },
+        "note": "arm of the test: off (the line fixes off: Judy must stay in Jack's line)",
+        "waitS": 1,
+        "max": 400000
+      },
+      {
+        "cmd": "cancel_interactions",
+        "args": {
+          "sim": "Lisa Bunch"
+        },
+        "note": "queues empty",
+        "waitS": 2,
+        "max": 60,
+        "optional": true
+      },
+      {
+        "cmd": "cancel_interactions",
+        "args": {
+          "sim": "Judy Bunch"
+        },
+        "note": "queues empty",
+        "waitS": 2,
+        "max": 60,
+        "optional": true
+      },
+      {
+        "cmd": "cancel_interactions",
+        "args": {
+          "sim": "Jack Bunch"
+        },
+        "note": "queues empty",
+        "waitS": 2,
+        "max": 60,
+        "optional": true
+      },
+      {
+        "cmd": "cancel_interactions",
+        "args": {
+          "sim": "Ethan Bunch"
+        },
+        "note": "queues empty",
+        "waitS": 2,
+        "max": 60,
+        "optional": true
+      },
+      {
+        "cmd": "cancel_interactions",
+        "args": {
+          "sim": "Darlene Bunch"
+        },
+        "note": "queues empty",
+        "waitS": 2,
+        "max": 60,
+        "optional": true
+      },
+      {
+        "cmd": "cancel_interactions",
+        "args": {
+          "sim": "Arlo Bunch"
+        },
+        "note": "queues empty",
+        "waitS": 2,
+        "max": 60,
+        "optional": true
+      },
+      {
+        "cmd": "mem_mark",
+        "args": {
+          "tag": "exitclip-off"
+        },
+        "note": "log marker",
+        "waitS": 0,
+        "max": 300
+      },
+      {
+        "cmd": "set_motive",
+        "args": {
+          "sim": "Jack Bunch",
+          "motive": "Hygiene",
+          "value": -80
+        },
+        "note": "off: Jack Hygiene -80 (a long shower)",
+        "waitS": 1,
+        "max": 300
+      },
+      {
+        "cmd": "set_motive",
+        "args": {
+          "sim": "Judy Bunch",
+          "motive": "Hygiene",
+          "value": -60
+        },
+        "note": "off: Judy Hygiene -60",
+        "waitS": 1,
+        "max": 300
+      },
+      {
+        "cmd": "do_interaction",
+        "args": {
+          "sim": "Jack Bunch",
+          "target": "@type:BathtubShowerModern",
+          "interaction": "def:TakeShower"
+        },
+        "note": "off: Jack showers",
+        "waitS": 14,
+        "max": 300
+      },
+      {
+        "cmd": "do_interaction",
+        "args": {
+          "sim": "Judy Bunch",
+          "target": "@type:BathtubShowerModern",
+          "interaction": "def:TakeShower"
+        },
+        "note": "off: Judy is ordered to the same shower: she waits in its line (15 sim-min from her arrival)",
+        "waitS": 6,
+        "max": 300
+      },
+      {
+        "cmd": "queues",
+        "args": {},
+        "note": "off: Jack TakeShower running, Judy TakeShower running (the line wait)",
+        "waitS": 1,
+        "max": 800,
+        "optional": true
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ExitClipCheck",
+          "args": [
+            "stage:Judy Bunch"
+          ]
+        },
+        "waitS": 1,
+        "note": "off: TEST ONLY staging: Judy, as she is, onto the shower's exit slot (setup gate: no staged Sim, no case)",
+        "mustMatch": "staged on the exit slot of \\w+, off by 0\\.[0-4]",
+        "max": 600
+      },
+      {
+        "cmd": "set_motive",
+        "args": {
+          "sim": "Jack Bunch",
+          "motive": "Hygiene",
+          "value": 100
+        },
+        "note": "off: Jack's shower ends (DuringShower: Hygiene at max -> Finished); he must now step onto the slot Judy stands on",
+        "waitS": 6,
+        "max": 300
+      },
+      {
+        "cmd": "queues",
+        "args": {},
+        "note": "off: 6 s later: Jack still in TakeShower (off) or out (on)",
+        "waitS": 1,
+        "max": 800,
+        "optional": true
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ExitClipCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "waitS": 1,
+        "note": "off: EA's exit push met a Sim it could not move; no clip",
+        "mustMatch": "wait sites: [^;]*clips 0[^;]*out of scope [1-9]",
+        "max": 1500
+      },
+      {
+        "cmd": "sim_where",
+        "args": {
+          "sim": "Jack Bunch"
+        },
+        "note": "off: where Jack is (12 s later)",
+        "waitS": 12,
+        "max": 300,
+        "optional": true
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "exitwaitclip": true,
+          "exitwaitcliphh": true,
+          "exitpushclip": false,
+          "exitpushcliphh": false,
+          "showertogether": false,
+          "showertogetherhh": false,
+          "facilityplan": false,
+          "facilityplanhh": false,
+          "lineswitch": false,
+          "lineswitchhh": false,
+          "bathroomwait": false
+        },
+        "note": "arm of the test: on (the line fixes off: Judy must stay in Jack's line)",
+        "waitS": 1,
+        "max": 400000
+      },
+      {
+        "cmd": "cancel_interactions",
+        "args": {
+          "sim": "Lisa Bunch"
+        },
+        "note": "queues empty",
+        "waitS": 2,
+        "max": 60,
+        "optional": true
+      },
+      {
+        "cmd": "cancel_interactions",
+        "args": {
+          "sim": "Judy Bunch"
+        },
+        "note": "queues empty",
+        "waitS": 2,
+        "max": 60,
+        "optional": true
+      },
+      {
+        "cmd": "cancel_interactions",
+        "args": {
+          "sim": "Jack Bunch"
+        },
+        "note": "queues empty",
+        "waitS": 2,
+        "max": 60,
+        "optional": true
+      },
+      {
+        "cmd": "cancel_interactions",
+        "args": {
+          "sim": "Ethan Bunch"
+        },
+        "note": "queues empty",
+        "waitS": 2,
+        "max": 60,
+        "optional": true
+      },
+      {
+        "cmd": "cancel_interactions",
+        "args": {
+          "sim": "Darlene Bunch"
+        },
+        "note": "queues empty",
+        "waitS": 2,
+        "max": 60,
+        "optional": true
+      },
+      {
+        "cmd": "cancel_interactions",
+        "args": {
+          "sim": "Arlo Bunch"
+        },
+        "note": "queues empty",
+        "waitS": 2,
+        "max": 60,
+        "optional": true
+      },
+      {
+        "cmd": "mem_mark",
+        "args": {
+          "tag": "exitclip-on"
+        },
+        "note": "log marker",
+        "waitS": 0,
+        "max": 300
+      },
+      {
+        "cmd": "set_motive",
+        "args": {
+          "sim": "Jack Bunch",
+          "motive": "Hygiene",
+          "value": -80
+        },
+        "note": "on: Jack Hygiene -80 (a long shower)",
+        "waitS": 1,
+        "max": 300
+      },
+      {
+        "cmd": "set_motive",
+        "args": {
+          "sim": "Judy Bunch",
+          "motive": "Hygiene",
+          "value": -60
+        },
+        "note": "on: Judy Hygiene -60",
+        "waitS": 1,
+        "max": 300
+      },
+      {
+        "cmd": "do_interaction",
+        "args": {
+          "sim": "Jack Bunch",
+          "target": "@type:BathtubShowerModern",
+          "interaction": "def:TakeShower"
+        },
+        "note": "on: Jack showers",
+        "waitS": 14,
+        "max": 300
+      },
+      {
+        "cmd": "do_interaction",
+        "args": {
+          "sim": "Judy Bunch",
+          "target": "@type:BathtubShowerModern",
+          "interaction": "def:TakeShower"
+        },
+        "note": "on: Judy is ordered to the same shower: she waits in its line (15 sim-min from her arrival)",
+        "waitS": 6,
+        "max": 300
+      },
+      {
+        "cmd": "queues",
+        "args": {},
+        "note": "on: Jack TakeShower running, Judy TakeShower running (the line wait)",
+        "waitS": 1,
+        "max": 800,
+        "optional": true
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ExitClipCheck",
+          "args": [
+            "stage:Judy Bunch"
+          ]
+        },
+        "waitS": 1,
+        "note": "on: TEST ONLY staging: Judy, as she is, onto the shower's exit slot (setup gate: no staged Sim, no case)",
+        "mustMatch": "staged on the exit slot of \\w+, off by 0\\.[0-4]",
+        "max": 600
+      },
+      {
+        "cmd": "set_motive",
+        "args": {
+          "sim": "Jack Bunch",
+          "motive": "Hygiene",
+          "value": 100
+        },
+        "note": "on: Jack's shower ends (DuringShower: Hygiene at max -> Finished); he must now step onto the slot Judy stands on",
+        "waitS": 6,
+        "max": 300
+      },
+      {
+        "cmd": "queues",
+        "args": {},
+        "note": "on: 6 s later: Jack still in TakeShower (off) or out (on)",
+        "waitS": 1,
+        "max": 800,
+        "optional": true
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ExitClipCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "waitS": 1,
+        "note": "on: the exit wait was ended by the rule",
+        "mustMatch": "wait sites: [^;]*clips [1-9]",
+        "max": 1500
+      },
+      {
+        "cmd": "sim_where",
+        "args": {
+          "sim": "Jack Bunch"
+        },
+        "note": "on: where Jack is (12 s later)",
+        "waitS": 12,
+        "max": 300,
+        "optional": true
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "exitwaitclip": false,
+          "exitwaitcliphh": false,
+          "exitpushclip": false,
+          "exitpushcliphh": false
+        },
+        "note": "back to the default",
+        "waitS": 1
+      },
+      {
+        "cmd": "autonomy",
+        "args": {
+          "sim": "household",
+          "enabled": true
+        },
+        "waitS": 1,
+        "max": 300,
+        "optional": true
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "exitwaitclip": false,
+          "exitwaitcliphh": false,
+          "exitpushclip": false,
+          "exitpushcliphh": false
+        }
+      },
+      {
+        "cmd": "autonomy",
+        "args": {
+          "sim": "household",
+          "enabled": true
+        }
+      }
+    ]
+  },
+  {
     "id": "stairchain-check",
     "bug": "Chained straight flights (the next flight's lane start right by the previous flight's exit): our stairflow dropped the start animation after flight 1 only when a plain walk followed; the next portal's DoPortal hook replaced the Sim's record before the game read the flag (docs/877). EA keeps stop-and-face between flights at any angle over kStairFlowDeg.",
     "fix": "ts3fixes StairChain.cs + StairFlow.cs hooks: stairchain (NPCs), stairchainhh (household and selected Sims, acts only with stairchain), default off, docs/877",
