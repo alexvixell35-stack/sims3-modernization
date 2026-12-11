@@ -258,6 +258,32 @@ static void TestAsWorkOver() {
     ts3native_caps.r[CAP_ASSET].hw = capHw;
 }
 
+// docs/731 §5c: dirty-set refusals by event bit and by window (log only)
+static void TestAsDirtyOver() {
+    LONG savedEv[AS_DOV_EV];
+    for (int i = 0; i < AS_DOV_EV; i++) savedEv[i] = g_asDirtyOverEv[i], g_asDirtyOverEv[i] = 0;
+    const LONG sWin = g_asDirtyOverWinRef, sLast = g_asDirtyOverLastRef, sWins = g_asDirtyOverWins, sMax = g_asDirtyOverWinMax,
+        sFr = g_asDirtyOverFramesMax;
+    g_asDirtyOverWinRef = g_asDirtyOverLastRef = g_asDirtyOverWins = g_asDirtyOverWinMax = g_asDirtyOverFramesMax = 0;
+    AsDirtyOverEvNote(1u << 5), AsDirtyOverEvNote(1u << 5), AsDirtyOverEvNote(1u << 8), AsDirtyOverEvNote(1u << 0);
+    assert(g_asDirtyOverEv[5] == 2 && g_asDirtyOverEv[8] == 1 && g_asDirtyOverEv[0] == 1 && g_asDirtyOverEv[1] == 0);
+    assert(g_asDirtyOverWinRef == 4);
+    AsDirtyOverEvNote(0x200);  // no such event bit: a window refusal, no event row
+    assert(g_asDirtyOverWinRef == 5);
+    for (int i = 0; i < AS_DOV_EV; i++) assert(i == 5 || i == 8 || i == 0 ? g_asDirtyOverEv[i] > 0 : g_asDirtyOverEv[i] == 0);
+    g_asDirtyOverLastRef = 5, g_asDirtyOverWinRef = 0;  // what the cut does under the lock
+    AsDirtyOverWinEnd(40);
+    assert(g_asDirtyOverWins == 1 && g_asDirtyOverWinMax == 5 && g_asDirtyOverFramesMax == 40 && !g_asDirtyOverLastRef);
+    AsDirtyOverWinEnd(900);  // a window with no refusal: not counted, its length not kept
+    assert(g_asDirtyOverWins == 1 && g_asDirtyOverFramesMax == 40);
+    g_asDirtyOverLastRef = 2;
+    AsDirtyOverWinEnd(3);
+    assert(g_asDirtyOverWins == 2 && g_asDirtyOverWinMax == 5 && g_asDirtyOverFramesMax == 40);
+    for (int i = 0; i < AS_DOV_EV; i++) g_asDirtyOverEv[i] = savedEv[i];
+    g_asDirtyOverWinRef = sWin, g_asDirtyOverLastRef = sLast, g_asDirtyOverWins = sWins, g_asDirtyOverWinMax = sMax,
+        g_asDirtyOverFramesMax = sFr;
+}
+
 // review r5 F4: the vouch note is one word
 static void TestDmxNoteWord() {
     const uint32_t h = 0x9E3779B1u, y = 0x12345678u;
@@ -281,6 +307,7 @@ static void TestDmxNoteWord() {
 
 static void TestCutPoll() {
     TestAsWorkOver();
+    TestAsDirtyOver();
     TestDmxNoteWord();
     TestCutCellPollRule();
     TestCutCellPollLoop();

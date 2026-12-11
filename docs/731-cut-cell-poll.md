@@ -147,6 +147,37 @@ Proposed, not built: if the next soak shows `dirty` refusals from an ordinary ev
 `work` a larger set type (the other 24 sets stay at 3,072; an `AsSet` is 38 KB) or note lot-wide scene events per lot
 instead of per object.
 
+## 5c. Dirty-set overflow: attribution and DirtyOverFull (2026-12-11, built from code, CI build + selftest only, not run in game)
+
+combo1211f-all-ip (CutKeepBest=1 ini) logged `dirty 1740 (1 cuts)` near sim 16:00 and `dirty 75894 (2 cuts), work 134 (2
+cuts)` by sim midnight; other 1211 loads 0. What the line can and cannot say [verified, autshadow.cpp `AsDirtyObj` /
+`AsSetAdd`]:
+
+- `dirty overflow events 0x1FF` is an OR over the whole session (`g_asDirtyFullEv`), so it cannot name the event of one
+  window; 0x1FF only says every one of the nine object events was refused at some time.
+- A refusal is counted per event, not per object: once the set holds 3,072 ids, every later event on any object not in it
+  is refused again until the cut drains the set. 75,894 refusals in two windows are events on a few thousand objects, or a
+  window that ran long (the cut runs only for a posted autonomy request with the worker idle, `AsSimLeave`).
+- The last refused objects (0x14BC00F637BD7050, 0x14BC00F637BF0590) are ids created late in the session (the first boats of
+  the load are 0x14BC00F637ACxxxx), so the bursts touched new objects; which subsystem made them is not in the log.
+- Already safe: an overflow bumps the epoch, so the next cut refreshes everything. The cost is that cut, plus what the
+  epoch does beyond it: lot-name rows dropped, the object-lot map re-resolved, the worker's job in flight stopped.
+
+Built:
+
+- Minute line `autshadow asSet dirty: DirtyOverFull d (cuts made full c); overflowing windows w, most refusals in one m,
+  longest L frames; refusals by event 4 a, 5 b, 6 c, 0B d, 0C e, 0E f, 12 g, 18 h, 21 i` (always, after the `asSet full:`
+  line, only when that line prints). The next soak names the flooding event and tells a burst (short window, many
+  refusals) from a stalled cut (long window).
+- `[AutShadow] DirtyOverFull=1` (default 0): a dirty overflow marks the window (under the dirty lock) and the next cut is
+  `full`, as a work-set overflow is (§5), instead of bumping the epoch. Lot names move only with lot events, which bump the
+  epoch themselves; the object-lot map takes every event through `AsObjNote` whether the set took it or not; a job in
+  flight already reads rows older than this window's events. Selftest `TestAsDirtyOver` (cutpoll-test.h) covers the
+  counting; the flag path is three lines in `AsDirtyObj` / `AsCut`.
+
+Not built: a larger `dirty` set (an `AsSet` is a fixed 4,096-slot type shared by 26 sets; worth it only if the new line
+shows ordinary windows of 3,000-10,000 objects) and per-lot coalescing of scene events (only if the new line names 0B/0C).
+
 ## 6. Pre-mortem and static review
 
 | # | how it could go wrong | answer |

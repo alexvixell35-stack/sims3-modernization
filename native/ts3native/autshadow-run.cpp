@@ -354,6 +354,7 @@ static void __cdecl AsSimLeave() {
     AsMax(k.batchMax, g_asBatchN);
     k.cutSite = g_asPumpCut ? 2 : 1;
     g_asRunEpoch = g_asEpoch;
+    AsDirtyOverWinEnd(g_asFrame - g_asCutFrame);  // docs/731 §5c (log only): the window this cut closed
     g_asCutFrame = g_asFrame;
     if (g_asMode == 0 || !g_asMRef || !g_asMWork) { k.noWorker++; AsFinish(AS_LAST_NOWORKER); return; }
     if (g_asMode == 3) {  // go-live: the reference is a sampled check only (docs/124 §7.1 VerifyEvery)
@@ -921,6 +922,8 @@ static void AsInstallRun(const wchar_t* ini, bool slotStub) {
     g_asLean = ini ? GetPrivateProfileIntW(L"AutShadow", L"CutLean", 0, ini) : 0;  // docs/122 §14.16
     g_asWorkOverEvery = ini ? (LONG)GetPrivateProfileIntW(L"AutShadow", L"WorkOverFullEvery", 1, ini) : 1;  // docs/731 §5b
     if (g_asWorkOverEvery < 1 || g_asWorkOverEvery > 64) g_asWorkOverEvery = g_asWorkOverEvery < 1 ? 1 : 64;
+    g_asDirtyOverFull = ini && GetPrivateProfileIntW(L"AutShadow", L"DirtyOverFull", 0, ini) != 0;  // docs/731 §5c
+    if (g_asDirtyOverFull) Log("autshadow dirty: DirtyOverFull=1, a dirty-set overflow makes the next cut full (no epoch bump; docs/731 §5c)");
     g_asTierMs = ini ? GetPrivateProfileIntW(L"AutShadow", L"TierMs", 0, ini) : 0;
     if (g_asTierMs < 0 || g_asTierMs > 60000) g_asTierMs = g_asTierMs < 0 ? 0 : 60000;
     k.tierMs = g_asTierMs;

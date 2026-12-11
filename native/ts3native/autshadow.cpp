@@ -1154,6 +1154,36 @@ static void AsCarryNote(AsCarry& c, AsU64 id) {
 }
 static volatile LONG g_asDirtyFullEv;  // event bits of the object events the dirty set refused
 static AsU64 g_asDirtyFullId;          // the last such object
+// docs/731 §5c (2026-12-11 combo1211f-all-ip: "dirty 75894 (2 cuts)", events 0x1FF). g_asDirtyFullEv is an OR over the
+// session and a refusal is counted per event (an object not in a full set is refused at every event until the cut), so the
+// line names neither the event that filled a window nor whether the window was a burst or a long gap between cuts. Log only:
+// refusals by event bit (bit i = kAsObjIds[i]), overflowing windows, the most refusals in one and the longest one in frames.
+// [AutShadow] DirtyOverFull=1 (default 0): a dirty overflow marks its window and the next cut refreshes every row (`full`, as
+// a work-set overflow does, §5) instead of bumping the world epoch. The epoch also dropped the lot-name rows, re-resolved
+// the object-lot map and stopped the worker's job in flight; an object event the set had no room for needs none of them
+// (lot names move only with lot events, which bump the epoch themselves; the object-lot map takes every event through
+// AsObjNote whether the set took it or not; a job in flight already reads rows older than this window's events).
+enum { AS_DOV_EV = 9 };
+static int g_asDirtyOverFull;
+static volatile LONG g_asDirtyOverPend;              // DirtyOverFull=1: this window refused an add (under g_asDirtyLock)
+static volatile LONG g_asDirtyOverEv[AS_DOV_EV];     // refusals by event bit
+static volatile LONG g_asDirtyOverWinRef;            // refusals in the window in progress
+static LONG g_asDirtyOverLastRef;                    // refusals of the window the last cut closed (AsDirtyOverWinEnd)
+static LONG g_asDirtyOverWins, g_asDirtyOverFullCuts, g_asDirtyOverWinMax, g_asDirtyOverFramesMax;
+static void AsDirtyOverEvNote(WORD ev) {
+    InterlockedIncrement(&g_asDirtyOverWinRef);
+    for (int i = 0; i < AS_DOV_EV; i++)
+        if (ev & (1u << i)) InterlockedIncrement(&g_asDirtyOverEv[i]);
+}
+// the cut closed a window (sim thread, after AsCut); frames = sim frames since the cut before
+static void AsDirtyOverWinEnd(LONG frames) {
+    const LONG r = g_asDirtyOverLastRef;
+    g_asDirtyOverLastRef = 0;
+    if (!r) return;
+    g_asDirtyOverWins++;
+    if (r > g_asDirtyOverWinMax) g_asDirtyOverWinMax = r;
+    if (frames > g_asDirtyOverFramesMax) g_asDirtyOverFramesMax = frames;
+}
 // ---- change tracking ----
 // docs/731 §5 (log only): CAP_ASSET is one counter for every AsSet. Which set refused, how often and over how many cuts:
 // the minute line "autshadow asSet full:" (ts3native.cpp MaybeLogCounters). Rows are claimed once, any thread.
@@ -1223,6 +1253,11 @@ static void AsSetFullLog() {
         "WorkOverFullEvery %ld: overflowing cuts not promoted %ld, owners carried to the next cut %ld, not carried %ld",
         all, b, g_asSetFullOther ? ", more sets" : "", g_asWorkOver, g_asDirtyFullEv, (unsigned long long)g_asDirtyFullId,
         g_asWorkOverEvery, g_asWorkOverHeld, g_asWorkOverCarried, g_asWorkOverLost);
+    const volatile LONG* e = g_asDirtyOverEv;
+    Log("autshadow asSet dirty: DirtyOverFull %d (cuts made full %ld); overflowing windows %ld, most refusals in one %ld, longest %ld "
+        "frames; refusals by event 4 %ld, 5 %ld, 6 %ld, 0B %ld, 0C %ld, 0E %ld, 12 %ld, 18 %ld, 21 %ld (docs/731 §5c)",
+        g_asDirtyOverFull, g_asDirtyOverFullCuts, g_asDirtyOverWins, g_asDirtyOverWinMax, g_asDirtyOverFramesMax,
+        e[0], e[1], e[2], e[3], e[4], e[5], e[6], e[7], e[8]);
 }
 // the carried owners into the dirty set (caller holds g_asDirtyLock); a full dirty set is not asked (no refusal is counted
 // for it: the owner waits for the next full cut). Returns the owners carried, *lost = those left out
@@ -1431,6 +1466,7 @@ static void AsDirtyObj(const void* obj, bool gone, WORD ev) {
     const bool grOk = g_asGoneDelta > 0 && g_asLean == 2 && (ev & 2) && id && (!g_mtSimTid || GetCurrentThreadId() == g_mtSimTid) && g_asGdRecFn(obj, id, &gr);
     while (InterlockedExchange(&g_asDirtyLock, 1)) YieldProcessor();
     const bool ok = AsSetAdd(g_as->dirty, id);
+    if (!ok && g_asDirtyOverFull) g_asDirtyOverPend = 1;  // §5c: read and cleared by the cut under the same lock
     if (grOk) {
         if (g_asGdWinN < 256) g_asGdWin[g_asGdWinN++] = gr, ts3native_autshadow.gdRecs++;
         else g_asGdWinOver = true, ts3native_autshadow.gdOver++;
@@ -1439,8 +1475,9 @@ static void AsDirtyObj(const void* obj, bool gone, WORD ev) {
     InterlockedExchange(&g_asDirtyLock, 0);
     if (!ok) {
         ts3native_autshadow.dirtyOverflow++;
-        AsEpochBump();
+        if (!g_asDirtyOverFull) AsEpochBump();  // DirtyOverFull=1: the next cut is full instead (§5c)
         InterlockedOr(&g_asDirtyFullEv, (LONG)ev), g_asDirtyFullId = id;  // docs/731 §5 (log only)
+        AsDirtyOverEvNote(ev);
     }
 }
 // unseen.cpp AsTierOf: a Sim found for classification gets its lot placed at the next cut (tier-1 lots, docs/122 §14.17)
@@ -3094,6 +3131,8 @@ LONG AsCut() {
         if (g_asSimEv > 0) AsSetAdd(g_as->evDirty, g_as->dirty.k[g_as->dirty.at[i]]);
     }
     AsSetClear(g_as->dirty);
+    if (g_asDirtyOverPend) g_asDirtyOverPend = 0, full = true, g_asDirtyOverFullCuts++;  // §5c DirtyOverFull=1
+    g_asDirtyOverLastRef = InterlockedExchange(&g_asDirtyOverWinRef, 0);
     InterlockedExchange(&g_asDirtyLock, 0);
     for (LONG i = 0; i < g_as->always.n; i++) workAdd(g_as->always.k[g_as->always.at[i]]);
     for (LONG i = 0; i < g_as->learnSims.n; i++) workAdd(g_as->learnSims.k[g_as->learnSims.at[i]]);
