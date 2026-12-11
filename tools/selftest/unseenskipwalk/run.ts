@@ -30,7 +30,7 @@ if (!tuned.includes('ApplyUnseenSkipWalk();')) fail('ApplyUnseenSkipWalk must be
 if (!glue.includes('if (sUswInstalled || !Instantiator.kUnseenSkipWalk) return;')) fail('default off must arm nothing');
 if (!plan.includes('if (sUswInstalled && r.mType != RoutePlanResultType.Succeeded && UswPlace(r)) r = UswReplan();')) fail('the pass must sit behind the armed flag and a failed plan');
 if (/Patch\(/.test(glue)) fail('unseenskipwalk must not swap a method of its own');
-const place = glue.slice(glue.indexOf('bool UswPlace('), glue.indexOf('RoutePlanResult UswReplan()'));
+const place = glue.slice(glue.indexOf('static bool UswPlaceFor('), glue.indexOf('static bool UswCascadeDefer('));
 const order = ['IsPlayerSim(sim)) return false;', 'ShortcutOn("unseenskipwalk")', 'UnseenSkipWalkCore.Decide(k)', 'SafeSpot(sim, lot, lot.EntryPoint()', 'UnseenSkipWalkCore.Spot(s)', 'PlaceSim(sim, pos, fwd'];
 let at = -1;
 for (const o of order) { const i = place.indexOf(o); if (i < 0 || i < at) fail('UswPlace order: ' + o); at = i; }
@@ -40,6 +40,23 @@ if (!place.includes('s.Ground = UfOutdoorGround(pos);') || !place.includes('s.Wa
   || !place.includes('TombRoomManager.IsPointInATombOrHiddenRoom(pos)')) fail('spot checks missing (ground, pool, hidden, Sim)');
 if (!place.includes('!IsPlayerSim(sim) && ReferenceEquals(sim.CurrentInteraction, ii)')) fail('the case must be asked again after the spot search');
 if (!place.includes('catch (ResetException) { throw; }')) fail('a reset must pass through');
+// uswcascade (docs/893 §7): default off, armed only with unseenskipwalk and the PlanRouteIntoLot hook, decided at the cascade's end
+if (!inst.includes('[Tunable] public static bool kUswCascade = false;') || !fixes.includes('case "uswcascade": return Instantiator.kUswCascade;')) fail('kUswCascade must exist, default off, wired');
+if (!glue.includes('sUswCascadeArmed = Instantiator.kUswCascade && sE5LotEntryHooked;')) fail('uswcascade must arm at load only with its tuning and the PlanRouteIntoLot hook');
+const ea5 = rd('EaBugs500.cs');
+if (!ea5.includes('else sE5LotEntryHooked = Patch(typeof(Lot), "PlanRouteIntoLot"')) fail('the hook flag must come from the Patch result');
+const lotHook = ea5.slice(ea5.indexOf('public void PlanHook(Route r, bool planToLotAsFallback, Sim actor)'), ea5.indexOf('public void PlanOrig(Route r, bool planToLotAsFallback, Sim actor)'));
+if (!lotHook.includes('ulong uswTask = UswCascadeBegin(actor);') || !lotHook.includes('uswDeferred = UswCascadeTake(uswTask); }') || !lotHook.includes('if (uswDeferred)')
+  || lotHook.indexOf('UswCascadeTake(uswTask)') > lotHook.indexOf('try { UswCascadeEnd(r); }') || lotHook.indexOf('try { UswCascadeEnd(r); }') > lotHook.indexOf('if (atEntry || actor == null) return;'))
+  fail('PlanRouteIntoLot hook: begin, take in the finally, end after it and before lotentrypet\'s early return');
+const wrap = glue.slice(glue.indexOf('bool UswPlace(RoutePlanResult failed)'), glue.indexOf('RoutePlanResult UswReplan()'));
+if (!wrap.includes('if (UswCascadeDefer(failed)) return false;') || wrap.indexOf('UswCascadeDefer') > wrap.indexOf('UswPlaceFor(this, failed)')) fail('Route.Plan side: defer before the decision');
+const cbeg = glue.slice(glue.indexOf('static ulong UswCascadeBegin('), glue.indexOf('static bool UswCascadeTake('));
+if (!cbeg.includes('IsPlayerSim(actor)) return 0;') || !cbeg.includes('if (Simulator.CurrentTask != actor.ObjectId) return 0;') || !cbeg.includes('sUswTasks.ContainsKey(task))) return 0;'))
+  fail('cascade begin: household, other tasks and our own replan stay out');
+const cend = glue.slice(glue.indexOf('static void UswCascadeEnd('), glue.indexOf('public partial class RouteBackoffHook'));
+if (!cend.includes('if (!UswPlaceFor(r, fin)) return;') || !cend.includes('sUswTasks[task] = true;') || !cend.includes('finally { sUswTasks.Remove(task); }')
+  || !cend.includes('sBackoff.Remove(new BackoffKey(') || /catch/.test(cend)) fail('cascade end: same decision, nested mark round the replan, stale backoff dropped, no catch');
 const replan = glue.slice(glue.indexOf('RoutePlanResult UswReplan()'), glue.indexOf('public static object UnseenSkipWalkCheck'));
 if (!replan.includes('sBackoff.Remove(new BackoffKey(proxy.ObjectId.Value, dest))') || !replan.includes('r = PlanBackoff(marked);') || /catch/.test(replan)) fail('replan: stale backoff entry dropped, PlanBackoff with the mark, no catch');
 if (!hh.includes('if (who == null || !ShortcutOn("npcclipgrace")) return HhGraceMin();') || !hh.includes('bool npc = !IsPlayerSim(who);')) fail('npcclipgrace: null Sim and switch off = shared grace; NPC by IsPlayerSim');
@@ -63,6 +80,7 @@ if (!rd('ClipEngine.cs').includes('ms = HhGraceMs(sim);') || !rd('ReachAssist.cs
 const xmlProblem = (t: string): string | null =>
   !t.includes('<kUnseenSkipWalk value="False" />') ? 'kUnseenSkipWalk must ship False'
   : !t.includes('<kNpcClipGrace value="False" />') ? 'kNpcClipGrace must ship False'
+  : !t.includes('<kUswCascade value="False" />') ? 'kUswCascade must ship False'
   : !t.includes('<kNpcClipGraceMinutes value="1" />') ? 'kNpcClipGraceMinutes must ship 1'
   : !t.includes('<kClipGraceMinutes value="2.5" />') ? 'kClipGraceMinutes must stay 2.5' : null;
 const bf = readFileSync(join(ROOT, 'tools', 'setup', 'build-fixes.ts'), 'utf8');
@@ -73,6 +91,7 @@ const xmlMutants: [string, string][] = [
   ['<kNpcClipGraceMinutes value="1" />', '<kNpcClipGraceMinutes value="2.5" />'],
   ['<kClipGraceMinutes value="2.5" />', '<kClipGraceMinutes value="1" />'],
   ['    <kUnseenSkipWalk value="False" />\n', ''],
+  ['<kUswCascade value="False" />', '<kUswCascade value="True" />'],
 ];
 for (const [from, to] of xmlMutants) if (!bf.includes(from) || !xmlProblem(bf.replace(from, to))) fail('tuning XML mutant survived: ' + from + ' -> ' + to);
 console.log(`tuning XML mutations killed ${xmlMutants.length}/${xmlMutants.length}`);
@@ -109,6 +128,15 @@ const mutants: [string, string, string, string][] = [
   ['seen spot taken', 'UnseenSkipWalkCore.cs', 'if (!s.Unseen) return kSpotSeen;', ''],
   ['no spot placed', 'UnseenSkipWalkCore.cs', 'if (!s.Found) return kSpotNone;', ''],
   ['loop counted as lot', 'UnseenSkipWalkCore.cs', 'case kLoop: return kCLoop;', 'case kLoop: return kCLot;'],
+  ['cascade: switch off still defers', 'UnseenSkipWalkCore.cs', 'if (!armed || !inCascade) return kStepOutside;', 'if (!inCascade) return kStepOutside;'],
+  ['cascade: outside defers', 'UnseenSkipWalkCore.cs', 'if (!armed || !inCascade) return kStepOutside;', 'if (!armed) return kStepOutside;'],
+  ['cascade: start side deferred', 'UnseenSkipWalkCore.cs', 'return StartSide(resultType) ? kStepNow : kStepDefer;', 'return kStepDefer;'],
+  ['cascade: everything now', 'UnseenSkipWalkCore.cs', 'return StartSide(resultType) ? kStepNow : kStepDefer;', 'return kStepNow;'],
+  ['cascade: NoPath is start side', 'UnseenSkipWalkCore.cs', 'return resultType >= 4 && resultType <= 8;', 'return resultType >= 4 && resultType <= 16;'],
+  ['cascade: start blocked by a Sim is start side', 'UnseenSkipWalkCore.cs', 'resultType <= 8;', 'resultType <= 9;'],
+  ['cascade: walked end decides', 'UnseenSkipWalkCore.cs', 'return deferred && finalFailed;', 'return deferred;'],
+  ['cascade: undeferred end decides', 'UnseenSkipWalkCore.cs', 'return deferred && finalFailed;', 'return finalFailed;'],
+  ['cascade: slots moved', 'UnseenSkipWalkCore.cs', 'public const int kCascadeSlot = 9540;', 'public const int kCascadeSlot = 9530;'],
   ['household gets the NPC grace', 'HhSharedCore.cs', 'if (!npcOn || !npc || !(npcTunable >= 0f)) return g;', 'if (!npcOn || !(npcTunable >= 0f)) return g;'],
   ['switch off shortens', 'HhSharedCore.cs', 'if (!npcOn || !npc ||', 'if (!npc ||'],
   ['NPC grace can lengthen', 'HhSharedCore.cs', 'return npcTunable < g ? npcTunable : g;', 'return npcTunable;'],

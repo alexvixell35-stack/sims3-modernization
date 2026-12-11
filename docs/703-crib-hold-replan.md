@@ -86,3 +86,14 @@ replans to the crib than the off arm (5). Forced repro
 `cribwait-force` (queue `cribwait-force-1210`, not run): a new household with a toddler on a vacant lot, an EA crib,
 EA's Put in Crib, then both adults ordered to Pick Up the child, arms off / on; `CribWaitCheck` gates the child in
 the crib before each arm and reads the counters.
+
+## 6. Port to the 12-11 combo (fix/leadsC-1211)
+
+- post/cribreplan-1209 was never merged into test/combo-1211 or upstream; its five cribwait commits are cherry-picked
+  onto test/combo-1211 (conflicts only in shared lists: switch names, kCounterSlots, registry, selftest list, the
+  standwait end line, where `CrwEnd` now follows the combo's `SwnEnd`). standwaitdead (docs/686 §7b) already leaves this
+  case alone ("kept (baby or toddler target, cribwait's case)"), so the two do not overlap. Slots kept (8700-8706,
+  8780-8783; free in the combo, `kCounterSlots` now 9550).
+- The selftest gained 11 hand mutants of `CribWaitCore` (all killed).
+- Forced repro `cribwait-force` (gate fixed in cf4dba52a after s2850's empty menu, not re-run): spool job
+  `cribwait1211` held for the runner. Status: built from code, not yet run in game.

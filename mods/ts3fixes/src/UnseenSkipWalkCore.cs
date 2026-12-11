@@ -64,6 +64,32 @@ namespace Ts3Fixes
             return d >= 0 && d < window;  // a clock that ran backwards (a load) does not hold the Sim
         }
 
+        // uswcascade (docs/893 §7): where the decision sits inside EA's Lot.PlanRouteIntoLot, which plans up to four times
+        // in one call (cached entry spot, front-door spot, mailbox, PlanToLotEx) on the same Route from the same start.
+        // A failure of an early step is normal (a stale cached spot, a door locked to this Sim) and the next step may walk;
+        // only a failure that is about the start holds for every later step. Step: kStepOutside = not inside a cascade
+        // (or the switch off): unseenskipwalk decides as before; kStepNow = a start-side failure, decide now and spare the
+        // later steps; kStepDefer = leave it to EA's next step, decide once at the end of the cascade.
+        public const int kStepOutside = 0, kStepNow = 1, kStepDefer = 2;
+
+        // RoutePlanResultType values of the start side (SimIFace: 4 NoStartSpecified, 5 StartObjectNotFound,
+        // 6 StartObjectHasNoSlots, 7 StartObjectHasNoMatchingSlots, 8 StartObjectHasNoUnobstructedSlots). 9 (start blocked
+        // by a Sim) passes when that Sim moves, so it is not one.
+        public static bool StartSide(int resultType) { return resultType >= 4 && resultType <= 8; }
+
+        public static int CascadeStep(bool armed, bool inCascade, int resultType)
+        {
+            if (!armed || !inCascade) return kStepOutside;
+            return StartSide(resultType) ? kStepNow : kStepDefer;
+        }
+
+        // At the end of the cascade: decide only when a step was deferred and EA's last step failed too.
+        public static bool CascadeEnd(bool deferred, bool finalFailed) { return deferred && finalFailed; }
+
+        // uswcascade counter offsets from kCascadeSlot (docs/registry.md 9540-9549)
+        public const int kCascadeSlot = 9540;
+        public const int kCcDeferred = 0, kCcNow = 1, kCcWalked = 2, kCcEnd = 3, kCcPlaced = 4, kCcReplanOk = 5, kCcReplanFail = 6, kCcErrors = 7;
+
         // Spot's answers
         public const int kSpotOk = 0, kSpotNone = 1, kSpotSeen = 2, kSpotBad = 3, kSpotStale = 4;
 
