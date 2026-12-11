@@ -93,6 +93,10 @@ namespace Ts3Fixes
         [Tunable] public static int kUnseenParkStaggerTicks = 16;  // kUnseenPark: a held Sim that became seen passes in its own slot of this many ticks (slots of 4); 1 = no stagger (docs/243 §9)
         [Tunable] public static bool kUnseenParkIdle = false;  // unseenparkidle (docs/897, UnseenParkIdle.cs): an idle NPC nobody can see, on a lot nobody can see, makes no autonomy decision until it is seen or kUnseenParkIdleMinMinutes..MaxMinutes sim-minutes have passed; household, selected and unknown-scope Sims never; armed only when True at load
         [Tunable] public static float kUnseenParkIdleMinMinutes = 30f;  // unseenparkidle: shortest park in sim-minutes (under 1 = no parks)
+        [Tunable] public static bool kSeenLotDirector = false;  // seenlotdirector (docs/898, SeenLotDirector.cs): a community venue in view that holds fewer Sims than EA's own target gets EA's VisitCommunityLot queued on idle NPCs nobody can see (parked ones first); household, selected and unknown-scope Sims never; armed only when True at load
+        [Tunable] public static bool kSeenLotDirectorMeasure = false;  // seenlotdirectormeasure: arms the same scan and counters without directing anyone (the off arm of an A/B)
+        [Tunable] public static float kSeenLotDirectorLotGapMinutes = 10f;  // seenlotdirector: at most one directed visit per lot in this many sim-minutes (floor 2)
+        [Tunable] public static float kSeenLotDirectorGapMinutes = 2f;  // seenlotdirector: at most one directed visit anywhere in this many sim-minutes (floor 1)
         [Tunable] public static float kUnseenParkIdleMaxMinutes = 60f;  // unseenparkidle: longest park; capped at 60 (the approved bound, and EA's one sim-hour auto-satisfy line)
         [Tunable] public static int kUnseenParkMinutes = 30;      // wait for kUnseenPark in sim-minutes; 0 = off, capped at 240
         [Tunable] public static int kUnseenThrottleEvery = 4;      // N for the two Sim throttles above

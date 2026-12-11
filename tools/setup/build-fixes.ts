@@ -102,6 +102,10 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
     <kUnseenParkIdle value="False" />
     <kUnseenParkIdleMinMinutes value="30" />
     <kUnseenParkIdleMaxMinutes value="60" />
+    <kSeenLotDirector value="False" />
+    <kSeenLotDirectorMeasure value="False" />
+    <kSeenLotDirectorLotGapMinutes value="10" />
+    <kSeenLotDirectorGapMinutes value="2" />
     <kUnseenParkMinutes value="30" />
     <kUnseenParkStaggerTicks value="16" />
     <kUnseenThrottleEvery value="4" />

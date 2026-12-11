@@ -185,6 +185,9 @@ namespace Ts3Fixes
             static int sParkBurstN;
             public static void AddHook(Autonomy a)
             {
+                // seenlotdirector (SeenLotDirector.cs, docs/898), armed only when its tuning was on at load: an idle unseen NPC a seen
+                // venue wants gets EA's visit queued and asks for no search (true); anything else goes on below
+                if (sSldArmed && SldGate(a)) return;
                 // unseenparkidle (UnseenParkIdle.cs, docs/897) decides first when it was armed at load: 1 held, 0 through, -1 switch off
                 if (sUpiArmed) { int g = UpiGate(a); if (g > 0) return; if (g == 0) { AddOrig(a); return; } }
                 // IsRunningLocalAutonomy picks the high-LOD queue in Enqueue; DoInteraction has just refreshed it
