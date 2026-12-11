@@ -107,5 +107,40 @@ in game; rerun `vhomefadewalk-force`.
   No spot or Go Here not queued: EA's fade at once. Counters 8714 walked, 8715 would, 8716 unseen, 8717 no spot / not
   queued, 8718 deferred fades, 8719 errors (both sites). Not covered: a save made mid-walk loads a role-less worker (the alarm
   is not saved).
-- Self-check `tools/selftest/vhomefadewalk` (32 inputs + 25 cases). No forced repro for `servicefadewalk` yet
-  (fix-repro-check EXEMPT): it needs a hired worker whose drive-away fails on the lot.
+- Self-check `tools/selftest/vhomefadewalk` (32 inputs + 25 cases).
+- 2026-12-11 correction [verified, decompiled `DriveAwayInServiceCar.Run`]: when the drive-away itself fails (car and
+  `WalkOffLot` both), its `finally` already fades the worker (`FadeOut(false, false)`) and `RemoveFromWorld`s him before
+  `OnRouteFailed` -> `Exit()` reaches CleanUp, so the seen fade of that path is EA's `finally`, not CleanUp, and is not covered.
+  CleanUp's seen fade remains for every other `Exit()` while the worker stands on the lot (`RouteToLot.OnRouteFailed` after
+  its 3 tries, `OnParticipantDeleted`). `SfwDecide` now also
+  needs the worker `InWorld` (standing), so an already-removed worker keeps EA's CleanUp as is.
+- Forced repro `servicefadewalk-force` (2026-12-11; `ServiceFadeWalkForce.cs`, test only): EA's repairman is called
+  to the active home lot (`Repairman.MakeServiceRequest`); the helper calls the situation's `Exit()` (what the failure callbacks
+  call) the first sim-minute he stands on the lot in `Fixing` / `HangAroundBeforeLeaving`. Off: BROKEN (gone, would +1); on:
+  FIXED (walking, moved >= 3 m, walked +1), then EA's deferred fade (8718 +1).
+- 2026-12-11 run sfwforce1211b (VOID): the repairman wait was checked at once (the step's `mustMatch` was checked before
+  its `until`), and vhomefadewalk's on arm really walked (32 m, 8500=1) but was gone at the state read 10 s
+  later. Both helpers now return a `poll` dictionary for the waits and keep the farthest distance moved (sampled every 0.25
+  sim-minute) for the verdicts.
+- 2026-12-11 run sfwforce1211c: EA's removal moved the faded Sim far away, read as 1702.6 m moved; both samplers now stop
+  at a jump of over 100 m in one sample.
+- 2026-12-11 run sfwforce1211d [measured, both repros PASS]: `servicefadewalk-force` off `max moved 0.0 m; walked +0,
+  would +1, errors +0; controls ok=True; verdict: BROKEN`, on `max moved 26.6 m; walked +1, would +0, errors +0;
+  controls ok=True; verdict: FIXED`, then gone with deferred fades 8718=1, errors 8719=0. `vhomefadewalk-force` off
+  `max moved 0.6 m` with would 8501=1; on `max moved 32.2 m` with walked 8500=1, errors 8504=0. The `InWorld` guard
+  above is not reached by either repro (the helper calls `Exit()` while the worker stands on the lot): it is from the
+  code reading only.
+
+### §3.1 `servicefadewalk` InWorld guard (2026-12-11, post/sfwguard-1211): pre-mortem and static review
+
+- What it changes: `SfwDecide` passes `standing = Parent == null && InWorld` where v0.3.4 passed `Parent == null`. A worker
+  that is no longer in the world gets EA's CleanUp unchanged (no Go Here, no deferred-fade alarm, destroy flag left as EA set it).
+- Static review [verified, decompiled `DriveAwayInServiceCar.Run`]: its `finally` fades the worker without destroying him and
+  calls `RemoveFromWorld` when he has no virtual lot home (every EA service worker); a failed drive and walk-off then
+  returns false, and the situation's route-failed callback calls `Exit()` -> CleanUp with that worker out of the world. In
+  v0.3.4 `SfwDecide` saw him as standing (no parent), so with the lot test passing it could clear the destroy flag
+  and queue a Go Here for a Sim that is not in the world. With the guard that case returns EA's path.
+- Pre-mortem: (1) a worker briefly out of the world for another reason at CleanUp (e.g. mid-reset) now gets EA's fade, which
+  is what EA does anyway, so the guard can only give EA's behaviour back, never a new one; (2) the case it guards was not
+  reached in game: neither forced repro fails the drive-away, so the guard is from the code reading only; (3) no effect on the
+  seen-worker walk proven by `servicefadewalk-force` (the worker is in the world there, `InWorld` true).

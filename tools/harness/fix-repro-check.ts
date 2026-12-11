@@ -137,7 +137,6 @@ export const EXEMPT: Record<string, string> = {
   seatsnaphh: 'household snap gate of seatsnap (docs/686 §47): pure rule DoorSeatCore.HhSnapOk with the four visibility combinations in tools/selftest/doorseat; the forced seat repro doorseat-force is exempt above',
   unseenfbgohere: 'docs/328 §7.5 (2026-11-23): natural-play switch, no forced GoHere visit repro; judged by compat-switchon-1122g-1123 bp-gohere-ab (--ab unseenfbgohere, eligibility log line)',
   standwaitsocial: 'storm proof (docs/686 §30): the Bridgeport computer-chair receiver of storms s543a / s545a / s549a (seed 152), judged by storm replays with standwaitlog; no forced repro yet',
-  servicefadewalk: 'no forced repro yet (docs/783 §3): needs a hired worker whose DriveAwayInServiceCar fails on the lot; judged by the servicefadewalk counters (8714-8718) and vhomefadewalk lines in a soak with a maid / repairman; vhomefadewalk-force covers the shared walk',
   standwaitsocialhh: 'storm proof (docs/686 §30), as standwaitsocial: the household receivers of the same storms',
   standwaitnodest: 'built 2026-12-04 from code + logs, not yet run in game (docs/955 §2): judged by standwaitlog lines (no destination: N failed people-free passes) in natural runs; rule in tools/selftest/standwaitnodest',
   standwaitnodesthh: 'household gate of standwaitnodest (docs/955 §2), same hook and rule',
