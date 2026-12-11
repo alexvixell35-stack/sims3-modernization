@@ -2428,9 +2428,9 @@ namespace Ts3Fixes
                 case "standwaitlockway": return Instantiator.kStandWaitLockWay;  // StandWaitLocked.cs + RouteCausePortal.cs (docs/686 7a): privacy locks on the way, default off
                 case "standwaitlockwayhh": return Instantiator.kStandWaitLockWayHousehold;  // standwaitlockway for household and selected Sims too, default off
                 case "standwaitlane": return Instantiator.kStandWaitLane;  // StandWaitLane.cs (docs/686 7c): Sims on the lane ends of a door a stand-and-wait reads locked with no lock answering are pushed, default off
-                case "standwaitlaneclip": return Instantiator.kStandWaitLaneClip && Instantiator.kStandWaitLane;  // StandWaitLane.cs (docs/686 7d): a lane-end wait the pushes did not free clips the waiter through the door, default off
+                case "standwaitlaneclip": return Instantiator.kStandWaitLaneClip;  // StandWaitLane.cs (docs/686 7d): a lane-end wait the pushes did not free clips the waiter through the door, default off
                 case "standwaitlanecliphh": return Instantiator.kStandWaitLaneClipHousehold;  // standwaitlaneclip for household and selected waiters too (acts only with standwaitlaneclip), default off
-                case "standwaitlanesocial": return Instantiator.kStandWaitLaneSocial && Instantiator.kStandWaitLaneClip && Instantiator.kStandWaitLane;  // StandWaitLane.cs (docs/686 7e): the clip also takes a plain social's walk to its waiting partner whose room lies beyond the door, default off
+                case "standwaitlanesocial": return Instantiator.kStandWaitLaneSocial;  // StandWaitLane.cs (docs/686 7e): the clip also takes a plain social's walk to its waiting partner whose room lies beyond the door, default off
                 case "laneidlenudge": return Instantiator.kLaneIdleNudge;  // LaneIdle.cs (docs/686 7f): a Sim idling on a door lane end that a portal-locked plan names steps off it at its next idle, default off
                 case "laneidlenudgehh": return Instantiator.kLaneIdleNudgeHousehold;  // laneidlenudge for household and selected Sims too (acts only with laneidlenudge), default off
                 case "standwaitlanesocialhh": return Instantiator.kStandWaitLaneSocialHousehold;  // standwaitlanesocial for household and selected starters too (acts only with standwaitlanesocial), default off
