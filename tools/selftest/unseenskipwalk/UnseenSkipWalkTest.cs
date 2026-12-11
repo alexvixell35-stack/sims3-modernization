@@ -69,10 +69,11 @@ static class UnseenSkipWalkTest
         k.LotUnseen = true; Check(UnseenSkipWalkCore.Decide(k) == UnseenSkipWalkCore.kLoop, "order: loop last");
 
         // goal
-        Check(UnseenSkipWalkCore.GoalOnLot(true, true, 500f), "a goal on the lot");
-        Check(UnseenSkipWalkCore.GoalOnLot(true, false, 21.6f) && UnseenSkipWalkCore.GoalOnLot(true, false, 64f), "a goal at the lot's edge (mailbox, door)");
-        Check(!UnseenSkipWalkCore.GoalOnLot(true, false, 64.5f), "a goal far from the lot");
-        Check(!UnseenSkipWalkCore.GoalOnLot(false, true, 0f) && !UnseenSkipWalkCore.GoalOnLot(true, false, float.NaN) && !UnseenSkipWalkCore.GoalOnLot(true, false, -1f), "no goal, NaN or negative distance: not the trip");
+        Check(UnseenSkipWalkCore.GoalOnLot(true, true, false, 500f), "a goal on the lot");
+        Check(!UnseenSkipWalkCore.GoalOnLot(true, false, false, 21.6f) && !UnseenSkipWalkCore.GoalOnLot(true, false, false, 0f), "a goal on another real lot inside the circle: not the trip (review 12-11 F3)");
+        Check(UnseenSkipWalkCore.GoalOnLot(true, false, true, 21.6f) && UnseenSkipWalkCore.GoalOnLot(true, false, true, 64f), "a world-lot goal at the lot's edge (mailbox, street)");
+        Check(!UnseenSkipWalkCore.GoalOnLot(true, false, true, 64.5f), "a goal far from the lot");
+        Check(!UnseenSkipWalkCore.GoalOnLot(false, true, true, 0f) && !UnseenSkipWalkCore.GoalOnLot(true, false, true, float.NaN) && !UnseenSkipWalkCore.GoalOnLot(true, false, true, -1f), "no goal, NaN or negative distance: not the trip");
 
         // loop guard
         Check(!UnseenSkipWalkCore.Loop(false, 0, 100, 50), "never placed: no loop");
