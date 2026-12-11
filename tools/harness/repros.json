@@ -227000,6 +227000,2495 @@
     ]
   },
   {
+    "id": "laneidle-force",
+    "bug": "A Sim standing still in an interaction on a door's lane end (here a bedtime story's parent in Bed_ReadToSleep's LoopIdle loop) holds the door shut: the other Sim's plans (the child walking to the bed) fail DestinationPortalLocked with no lock, the game's push is never taken by a Sim in an interaction, and both wait until EA's timeout (IP soak s2852; docs/686 §7f)",
+    "fix": "ts3fixes LaneIdle.cs (rules LaneIdleCore.cs): laneidlenudge (+ laneidlenudgehh for household and selected Sims), default off, read at load: the failed plan marks the lane holders, the marked Sim steps <= 1 m off at its next LoopIdle; docs/686 §7f",
+    "save": "any world: an Isla Paradiso new game (IslaParadiso.world; the Collins household: Rosemarie the parent, Martina the child)",
+    "switches": [
+      "laneidlenudge",
+      "laneidlenudgehh"
+    ],
+    "note": "UNVERIFIED (2026-12-11, written from code, not yet run). Staging and case check as readlane-force (agent give_books, lane_end_stage; the story pushed by LaneIdleCheck force-read: as the parent's own autonomous pick): the parent idles on the bedroom-side lane end of the story bed's door, <= 4.8 m from the bed and off its routing slots, so Bed_ReadToSleep.Run never moves it; the child, 1.5 m beyond the door's other lane end, plans through that door. Every EA fallback fails while the parent stands there: the child's stand-and-wait replans (lane-end cell test, docs/686 §7a), standwaitfix's people-free pass (same test), PushSimsStatic (Bed_ReadToSleep is no IBePushedCanCancel), Door.DoAdditionalLaneChecks (only after a plan that succeeded). Bed_ReadToSleep.Run calls LoopIdle every tick while the child is in its EnterRelaxing transition, so the parent reaches the safe point. readlane is not on this branch; readwalk is off in both arms (its walk to the sit slot would move the parent). Household autonomy off; doors gate privacy_for the child (no ToiletSituation lock). Package built --on kLaneIdleNudge,kLaneIdleNudgeHousehold (the hook reads the switch at load); the off arm is compare mode (would step). A bedroom with two doors may let the child walk round: then the off arm shows no standwait and is VOID.",
+    "expect": "off: 'laneidlenudge: off: would step off: Rosemarie Collins (household, Bed_ReadToSleep ...) on a lane end at ..., blocking Martina Collins'; LaneIdleCheck result marked >= 1, would >= 1, stepped off 0. on: 'laneidlenudge: stepped off: Rosemarie Collins ...', the parent off the lane end (lane_end_stage check on_end false), the child reaches the bed (queues: Bed_BeReadToSleep current), stepped off >= 1, errors 0.",
+    "area": [
+      930,
+      1205
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "laneidlenudge": false,
+          "laneidlenudgehh": false
+        }
+      },
+      {
+        "cmd": "autonomy",
+        "args": {
+          "sim": "household",
+          "enabled": true
+        }
+      }
+    ],
+    "steps": [
+      {
+        "cmd": "switch_household",
+        "args": {
+          "household": "Collins"
+        },
+        "waitS": 30,
+        "optional": true,
+        "note": "the Collins household active (an error when it already is)"
+      },
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 20
+        },
+        "waitS": 1,
+        "setup": true,
+        "note": "evening"
+      },
+      {
+        "cmd": "autonomy",
+        "args": {
+          "sim": "household",
+          "enabled": false
+        },
+        "waitS": 1,
+        "setup": true,
+        "note": "nothing but the orders moves the household (no toilet privacy locks either)"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2
+      },
+      {
+        "cmd": "cancel_interactions",
+        "args": {
+          "sim": "Rosemarie Collins"
+        },
+        "waitS": 2,
+        "optional": true,
+        "note": "off: the story's Sims idle"
+      },
+      {
+        "cmd": "cancel_interactions",
+        "args": {
+          "sim": "Martina Collins"
+        },
+        "waitS": 6,
+        "optional": true,
+        "note": "off: the child out of bed"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "laneidlenudge": false,
+          "laneidlenudgehh": false,
+          "readwalk": false,
+          "readwalklog": true,
+          "standwaitlog": true,
+          "routefaillog": true,
+          "routecauselog": true
+        },
+        "waitS": 1,
+        "note": "arm off: laneidlenudge + hh off (compare mode; the package loaded them on); readwalk off in both arms (it would walk a parent > 5 m away)"
+      },
+      {
+        "cmd": "moodlet",
+        "args": {
+          "sim": "Martina Collins",
+          "action": "add",
+          "moodlet": "Tired"
+        },
+        "waitS": 1,
+        "max": 300,
+        "note": "Read to Sleep needs Sleepy, Tired or Exhausted"
+      },
+      {
+        "cmd": "set_motive",
+        "args": {
+          "sim": "Martina Collins",
+          "motive": "Energy",
+          "value": -60
+        },
+        "waitS": 2,
+        "max": 300
+      },
+      {
+        "cmd": "give_books",
+        "args": {
+          "sim": "Rosemarie Collins"
+        },
+        "waitS": 1,
+        "mustMatch": "\"carried\":[1-9]",
+        "note": "every book of the lot in the parent's inventory: the book pick takes it, Sim_ReadToSleep_GetBook does not walk to a shelf, so the parent stays on its staged spot"
+      },
+      {
+        "cmd": "lane_end_stage",
+        "args": {
+          "parent": "Rosemarie Collins",
+          "child": "Martina Collins",
+          "back": 1.5,
+          "maxBed": 4.8
+        },
+        "waitS": 3,
+        "mustMatch": "\"staged\":true",
+        "max": 1500,
+        "note": "the parent on the bedroom-side lane end of the story bed's door (<= 4.8 m from the bed, off its slots: EA does not move it first), the child 1.5 m beyond the other end, outside the bedroom"
+      },
+      {
+        "cmd": "doors",
+        "args": {
+          "privacy_for": "Martina Collins"
+        },
+        "waitS": 0,
+        "max": 3000,
+        "mustMatch": "\"privacy_locked\":0",
+        "note": "setup gate: no privacy (ToiletSituation) lock on the child's doors (rlr1210off: the timeouts were a ToiletSituation lock, not the lane end)"
+      },
+      {
+        "cmd": "lane_end_stage",
+        "args": {
+          "parent": "Rosemarie Collins",
+          "check": true
+        },
+        "waitS": 0,
+        "mustMatch": "\"on_end\":true",
+        "note": "setup gate: the parent still on the lane end before the story"
+      },
+      {
+        "cmd": "mem_mark",
+        "args": {
+          "tag": "laneidle-off"
+        },
+        "waitS": 0
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.LaneIdleCheck",
+          "args": [
+            "force-read:Rosemarie Collins|Martina Collins"
+          ]
+        },
+        "waitS": 3,
+        "mustMatch": "queued",
+        "note": "the reader's order: EA's Sim_ReadToSleep_PickBook pushed as the parent's own pick (LaneIdlkCheck force, docs/686 §22.6)"
+      },
+      {
+        "cmd": "sim_where",
+        "args": {
+          "sim": "Martina Collins"
+        },
+        "waitS": 8,
+        "max": 300,
+        "optional": true,
+        "note": "off: the child on its way to the bed (0)"
+      },
+      {
+        "cmd": "sim_where",
+        "args": {
+          "sim": "Martina Collins"
+        },
+        "waitS": 8,
+        "max": 300,
+        "optional": true,
+        "note": "off: the child on its way to the bed (1)"
+      },
+      {
+        "cmd": "sim_where",
+        "args": {
+          "sim": "Martina Collins"
+        },
+        "waitS": 8,
+        "max": 300,
+        "optional": true,
+        "note": "off: the child on its way to the bed (2)"
+      },
+      {
+        "cmd": "sim_where",
+        "args": {
+          "sim": "Martina Collins"
+        },
+        "waitS": 8,
+        "max": 300,
+        "optional": true,
+        "note": "off: the child on its way to the bed (3)"
+      },
+      {
+        "cmd": "sim_where",
+        "args": {
+          "sim": "Martina Collins"
+        },
+        "waitS": 8,
+        "max": 300,
+        "optional": true,
+        "note": "off: the child on its way to the bed (4)"
+      },
+      {
+        "cmd": "sim_where",
+        "args": {
+          "sim": "Martina Collins"
+        },
+        "waitS": 8,
+        "max": 300,
+        "optional": true,
+        "note": "off: the child on its way to the bed (5)"
+      },
+      {
+        "cmd": "sim_where",
+        "args": {
+          "sim": "Martina Collins"
+        },
+        "waitS": 8,
+        "max": 300,
+        "optional": true,
+        "note": "off: the child on its way to the bed (6)"
+      },
+      {
+        "cmd": "sim_where",
+        "args": {
+          "sim": "Martina Collins"
+        },
+        "waitS": 8,
+        "max": 300,
+        "optional": true,
+        "note": "off: the child on its way to the bed (7)"
+      },
+      {
+        "cmd": "sim_where",
+        "args": {
+          "sim": "Martina Collins"
+        },
+        "waitS": 8,
+        "max": 300,
+        "optional": true,
+        "note": "off: the child on its way to the bed (8)"
+      },
+      {
+        "cmd": "sim_where",
+        "args": {
+          "sim": "Martina Collins"
+        },
+        "waitS": 8,
+        "max": 300,
+        "optional": true,
+        "note": "off: the child on its way to the bed (9)"
+      },
+      {
+        "cmd": "lane_end_stage",
+        "args": {
+          "parent": "Rosemarie Collins",
+          "check": true
+        },
+        "waitS": 0,
+        "optional": true,
+        "note": "off: the parent on the lane end (off: still; on: stepped off)"
+      },
+      {
+        "cmd": "queues",
+        "args": {},
+        "waitS": 1,
+        "max": 800,
+        "note": "off: the story (child in bed = Bed_BeReadToSleep current)"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.LaneIdleCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "waitS": 1,
+        "max": 1500,
+        "mustMatch": "would [1-9]",
+        "note": "off: laneidlenudge counters (6958-6965): marked >= 1, would >= 1, stepped off 0"
+      },
+      {
+        "cmd": "cancel_interactions",
+        "args": {
+          "sim": "Rosemarie Collins"
+        },
+        "waitS": 2,
+        "optional": true,
+        "note": "on: the story's Sims idle"
+      },
+      {
+        "cmd": "cancel_interactions",
+        "args": {
+          "sim": "Martina Collins"
+        },
+        "waitS": 6,
+        "optional": true,
+        "note": "on: the child out of bed"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "laneidlenudge": true,
+          "laneidlenudgehh": true,
+          "readwalk": false,
+          "readwalklog": true,
+          "standwaitlog": true,
+          "routefaillog": true,
+          "routecauselog": true
+        },
+        "waitS": 1,
+        "note": "arm on: laneidlenudge + laneidlenudgehh on (household parent); readwalk off in both arms (it would walk a parent > 5 m away)"
+      },
+      {
+        "cmd": "moodlet",
+        "args": {
+          "sim": "Martina Collins",
+          "action": "add",
+          "moodlet": "Tired"
+        },
+        "waitS": 1,
+        "max": 300,
+        "note": "Read to Sleep needs Sleepy, Tired or Exhausted"
+      },
+      {
+        "cmd": "set_motive",
+        "args": {
+          "sim": "Martina Collins",
+          "motive": "Energy",
+          "value": -60
+        },
+        "waitS": 2,
+        "max": 300
+      },
+      {
+        "cmd": "give_books",
+        "args": {
+          "sim": "Rosemarie Collins"
+        },
+        "waitS": 1,
+        "mustMatch": "\"carried\":[1-9]",
+        "note": "every book of the lot in the parent's inventory: the book pick takes it, Sim_ReadToSleep_GetBook does not walk to a shelf, so the parent stays on its staged spot"
+      },
+      {
+        "cmd": "lane_end_stage",
+        "args": {
+          "parent": "Rosemarie Collins",
+          "child": "Martina Collins",
+          "back": 1.5,
+          "maxBed": 4.8
+        },
+        "waitS": 3,
+        "mustMatch": "\"staged\":true",
+        "max": 1500,
+        "note": "the parent on the bedroom-side lane end of the story bed's door (<= 4.8 m from the bed, off its slots: EA does not move it first), the child 1.5 m beyond the other end, outside the bedroom"
+      },
+      {
+        "cmd": "doors",
+        "args": {
+          "privacy_for": "Martina Collins"
+        },
+        "waitS": 0,
+        "max": 3000,
+        "mustMatch": "\"privacy_locked\":0",
+        "note": "setup gate: no privacy (ToiletSituation) lock on the child's doors (rlr1210off: the timeouts were a ToiletSituation lock, not the lane end)"
+      },
+      {
+        "cmd": "lane_end_stage",
+        "args": {
+          "parent": "Rosemarie Collins",
+          "check": true
+        },
+        "waitS": 0,
+        "mustMatch": "\"on_end\":true",
+        "note": "setup gate: the parent still on the lane end before the story"
+      },
+      {
+        "cmd": "mem_mark",
+        "args": {
+          "tag": "laneidle-on"
+        },
+        "waitS": 0
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.LaneIdleCheck",
+          "args": [
+            "force-read:Rosemarie Collins|Martina Collins"
+          ]
+        },
+        "waitS": 3,
+        "mustMatch": "queued",
+        "note": "the reader's order: EA's Sim_ReadToSleep_PickBook pushed as the parent's own pick (LaneIdlkCheck force, docs/686 §22.6)"
+      },
+      {
+        "cmd": "sim_where",
+        "args": {
+          "sim": "Martina Collins"
+        },
+        "waitS": 8,
+        "max": 300,
+        "optional": true,
+        "note": "on: the child on its way to the bed (0)"
+      },
+      {
+        "cmd": "sim_where",
+        "args": {
+          "sim": "Martina Collins"
+        },
+        "waitS": 8,
+        "max": 300,
+        "optional": true,
+        "note": "on: the child on its way to the bed (1)"
+      },
+      {
+        "cmd": "sim_where",
+        "args": {
+          "sim": "Martina Collins"
+        },
+        "waitS": 8,
+        "max": 300,
+        "optional": true,
+        "note": "on: the child on its way to the bed (2)"
+      },
+      {
+        "cmd": "sim_where",
+        "args": {
+          "sim": "Martina Collins"
+        },
+        "waitS": 8,
+        "max": 300,
+        "optional": true,
+        "note": "on: the child on its way to the bed (3)"
+      },
+      {
+        "cmd": "sim_where",
+        "args": {
+          "sim": "Martina Collins"
+        },
+        "waitS": 8,
+        "max": 300,
+        "optional": true,
+        "note": "on: the child on its way to the bed (4)"
+      },
+      {
+        "cmd": "sim_where",
+        "args": {
+          "sim": "Martina Collins"
+        },
+        "waitS": 8,
+        "max": 300,
+        "optional": true,
+        "note": "on: the child on its way to the bed (5)"
+      },
+      {
+        "cmd": "sim_where",
+        "args": {
+          "sim": "Martina Collins"
+        },
+        "waitS": 8,
+        "max": 300,
+        "optional": true,
+        "note": "on: the child on its way to the bed (6)"
+      },
+      {
+        "cmd": "sim_where",
+        "args": {
+          "sim": "Martina Collins"
+        },
+        "waitS": 8,
+        "max": 300,
+        "optional": true,
+        "note": "on: the child on its way to the bed (7)"
+      },
+      {
+        "cmd": "sim_where",
+        "args": {
+          "sim": "Martina Collins"
+        },
+        "waitS": 8,
+        "max": 300,
+        "optional": true,
+        "note": "on: the child on its way to the bed (8)"
+      },
+      {
+        "cmd": "sim_where",
+        "args": {
+          "sim": "Martina Collins"
+        },
+        "waitS": 8,
+        "max": 300,
+        "optional": true,
+        "note": "on: the child on its way to the bed (9)"
+      },
+      {
+        "cmd": "lane_end_stage",
+        "args": {
+          "parent": "Rosemarie Collins",
+          "check": true
+        },
+        "waitS": 0,
+        "optional": true,
+        "note": "on: the parent on the lane end (off: still; on: stepped off)"
+      },
+      {
+        "cmd": "queues",
+        "args": {},
+        "waitS": 1,
+        "max": 800,
+        "note": "on: the story (child in bed = Bed_BeReadToSleep current)"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.LaneIdleCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "waitS": 1,
+        "max": 1500,
+        "mustMatch": "stepped off [1-9]",
+        "note": "on: laneidlenudge counters: stepped off >= 1"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.LaneIdleCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "waitS": 1,
+        "max": 1500,
+        "mustMatch": "errors 0",
+        "note": "end: errors 0"
+      }
+    ]
+  },
+  {
+    "id": "posturecastguard-force",
+    "bug": "A wedding guest runs EA's WatchAndReactFromSeat standing (its ITUN option Sitting + IsTarget with the ring receiver as target stands every seated guest up before Run); after the rings Run reads (Actor.Posture as SittingPosture).Part: NullReferenceException, a script error for every guest (docs/719 §2)",
+    "fix": "ts3fixes PostureCastGuard.cs PcgWatchHook: posturecastguard / posturecastguardhh (default off, docs/719 §2)",
+    "save": "any",
+    "note": "NOT RUN as rewritten (2026-12-11c, post/npcloopexit-1209). Needs a package built with `build-fixes.ts --on kPostureCastGuard,kPostureCastGuardHousehold` (hooks swap only when on at load; the arms flip the switch at runtime). pcgforce1211: EA's posture transition SEATED the standing townie before Run (rings: seated=True), against docs/719's reading that no seat satisfies Sitting+IsTarget(a Sim). So: arm probe (EA as is, switch off) reports the posture at Run entry and whether EA throws after the rings: 'SEATED, NOT REACHED' means the wedding-guest case is not reached this way (evidence against the site being reachable), 'BROKEN' means it is. Arms off / on are FORCED: at Run entry the watch hook drops the test townie's posture to Standing (Sim.Posture = null, EA's setter, no animation; test only, the townie is removed after) so Run meets the case the guard covers: off EA throws after the rings (BROKEN), on the guard watches standing (8619 +1, FIXED). The forced arms prove the guard's mechanics, not reachability. hh scope stays rule-only (tools/selftest/npcloopexit, NpcLoopExitCore.Scope). Case check [decompiled WatchAndReactFromSeat.Run]: after the rings EA has no other branch before the cast (DoTimedLoop, EnterStateMachine, SetActor(sit1, Posture.Container), cast). Gates: hooks patched, a townie placed per arm, Run started.",
+    "expect": "probe: posture at Run SittingPosture, thrown=none; verdict: SEATED, NOT REACHED (or BROKEN if EA leaves him standing). forced off: thrown=<an exception>, watched standing +0; verdict: BROKEN. forced on: thrown=none, watched standing +1, exempt +0, errors +0; verdict: FIXED.",
+    "steps": [
+      {
+        "cmd": "patches",
+        "args": {
+          "posturecastguard": false,
+          "posturecastguardhh": false
+        },
+        "note": "both off first",
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PostureCastGuardForce",
+          "args": [
+            "result"
+          ]
+        },
+        "note": "setup gate: the six hooks are in (package built --on kPostureCastGuard)",
+        "max": 2500,
+        "waitS": 1,
+        "mustMatch": "patched True",
+        "setup": true
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "posturecastguard": false,
+          "posturecastguardhh": false
+        },
+        "note": "arm probe",
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PostureCastGuardForce",
+          "args": [
+            "setup"
+          ]
+        },
+        "note": "setup gate: an ordinary townie 3 m in front of the selected Sim (a fresh one per arm)",
+        "max": 2500,
+        "waitS": 3,
+        "mustMatch": "setup: .* m from .*npc=True",
+        "setup": true
+      },
+      {
+        "cmd": "mem_mark",
+        "args": {
+          "tag": "posturecastguard-probe"
+        },
+        "note": "log marker"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PostureCastGuardForce",
+          "args": [
+            "go probe"
+          ]
+        },
+        "note": "probe: EA's WatchAndReactFromSeat queued on the townie, target the selected Sim",
+        "max": 2500,
+        "waitS": 1,
+        "mustMatch": "go: queued=True .*npc=True"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PostureCastGuardForce",
+          "args": [
+            "poll"
+          ]
+        },
+        "note": "probe: wait until EA's Run has started (the hook notes the posture there)",
+        "max": 2500,
+        "waitS": 1,
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Ts3Fixes.Fixes.PostureCastGuardForce",
+            "args": [
+              "poll"
+            ]
+          },
+          "all": [
+            {
+              "path": "ran",
+              "equals": true
+            }
+          ],
+          "everyS": 2,
+          "maxS": 60
+        },
+        "timeoutS": 90
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PostureCastGuardForce",
+          "args": [
+            "rings"
+          ]
+        },
+        "note": "probe: EA's ring signal (ExitReason.Finished)",
+        "max": 2500,
+        "waitS": 1,
+        "mustMatch": "rings: running=True, posture at Run \\w+"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PostureCastGuardForce",
+          "args": [
+            "verdict probe"
+          ]
+        },
+        "note": "probe: EA's own transition; the line says whether Run met the not-seated case",
+        "max": 2500,
+        "waitS": 12,
+        "mustMatch": "verdict: (SEATED, NOT REACHED|BROKEN)"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PostureCastGuardForce",
+          "args": [
+            "restore"
+          ]
+        },
+        "note": "probe: test interaction cancelled, the townie removed",
+        "max": 2500,
+        "waitS": 2
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "posturecastguard": false,
+          "posturecastguardhh": false
+        },
+        "note": "arm off",
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PostureCastGuardForce",
+          "args": [
+            "setup"
+          ]
+        },
+        "note": "setup gate: an ordinary townie 3 m in front of the selected Sim (a fresh one per arm)",
+        "max": 2500,
+        "waitS": 3,
+        "mustMatch": "setup: .* m from .*npc=True",
+        "setup": true
+      },
+      {
+        "cmd": "mem_mark",
+        "args": {
+          "tag": "posturecastguard-off"
+        },
+        "note": "log marker"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PostureCastGuardForce",
+          "args": [
+            "go forced"
+          ]
+        },
+        "note": "off: EA's WatchAndReactFromSeat queued on the townie, target the selected Sim",
+        "max": 2500,
+        "waitS": 1,
+        "mustMatch": "go: queued=True .*npc=True"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PostureCastGuardForce",
+          "args": [
+            "poll"
+          ]
+        },
+        "note": "off: wait until EA's Run has started (the hook notes the posture there)",
+        "max": 2500,
+        "waitS": 1,
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Ts3Fixes.Fixes.PostureCastGuardForce",
+            "args": [
+              "poll"
+            ]
+          },
+          "all": [
+            {
+              "path": "ran",
+              "equals": true
+            }
+          ],
+          "everyS": 2,
+          "maxS": 60
+        },
+        "timeoutS": 90
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PostureCastGuardForce",
+          "args": [
+            "rings"
+          ]
+        },
+        "note": "off: EA's ring signal (ExitReason.Finished)",
+        "max": 2500,
+        "waitS": 1,
+        "mustMatch": "rings: running=True, posture at Run \\w+"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PostureCastGuardForce",
+          "args": [
+            "poll"
+          ]
+        },
+        "note": "off: wait until the interaction is over (EA's throw or the guard's exit)",
+        "max": 2500,
+        "waitS": 1,
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Ts3Fixes.Fixes.PostureCastGuardForce",
+            "args": [
+              "poll"
+            ]
+          },
+          "all": [
+            {
+              "path": "ended",
+              "equals": true
+            }
+          ],
+          "everyS": 2,
+          "maxS": 60
+        },
+        "timeoutS": 90
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PostureCastGuardForce",
+          "args": [
+            "verdict off"
+          ]
+        },
+        "note": "off: the arm's line",
+        "max": 2500,
+        "waitS": 1,
+        "mustMatch": "verdict: BROKEN"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PostureCastGuardForce",
+          "args": [
+            "restore"
+          ]
+        },
+        "note": "off: test interaction cancelled, the townie removed",
+        "max": 2500,
+        "waitS": 2
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "posturecastguard": true,
+          "posturecastguardhh": false
+        },
+        "note": "arm on",
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PostureCastGuardForce",
+          "args": [
+            "setup"
+          ]
+        },
+        "note": "setup gate: an ordinary townie 3 m in front of the selected Sim (a fresh one per arm)",
+        "max": 2500,
+        "waitS": 3,
+        "mustMatch": "setup: .* m from .*npc=True",
+        "setup": true
+      },
+      {
+        "cmd": "mem_mark",
+        "args": {
+          "tag": "posturecastguard-on"
+        },
+        "note": "log marker"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PostureCastGuardForce",
+          "args": [
+            "go forced"
+          ]
+        },
+        "note": "on: EA's WatchAndReactFromSeat queued on the townie, target the selected Sim",
+        "max": 2500,
+        "waitS": 1,
+        "mustMatch": "go: queued=True .*npc=True"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PostureCastGuardForce",
+          "args": [
+            "poll"
+          ]
+        },
+        "note": "on: wait until EA's Run has started (the hook notes the posture there)",
+        "max": 2500,
+        "waitS": 1,
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Ts3Fixes.Fixes.PostureCastGuardForce",
+            "args": [
+              "poll"
+            ]
+          },
+          "all": [
+            {
+              "path": "ran",
+              "equals": true
+            }
+          ],
+          "everyS": 2,
+          "maxS": 60
+        },
+        "timeoutS": 90
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PostureCastGuardForce",
+          "args": [
+            "rings"
+          ]
+        },
+        "note": "on: EA's ring signal (ExitReason.Finished)",
+        "max": 2500,
+        "waitS": 1,
+        "mustMatch": "rings: running=True, posture at Run \\w+"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PostureCastGuardForce",
+          "args": [
+            "poll"
+          ]
+        },
+        "note": "on: wait until the interaction is over (EA's throw or the guard's exit)",
+        "max": 2500,
+        "waitS": 1,
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Ts3Fixes.Fixes.PostureCastGuardForce",
+            "args": [
+              "poll"
+            ]
+          },
+          "all": [
+            {
+              "path": "ended",
+              "equals": true
+            }
+          ],
+          "everyS": 2,
+          "maxS": 60
+        },
+        "timeoutS": 90
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PostureCastGuardForce",
+          "args": [
+            "verdict on"
+          ]
+        },
+        "note": "on: the arm's line",
+        "max": 2500,
+        "waitS": 1,
+        "mustMatch": "verdict: FIXED"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PostureCastGuardForce",
+          "args": [
+            "restore"
+          ]
+        },
+        "note": "on: test interaction cancelled, the townie removed",
+        "max": 2500,
+        "waitS": 2
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "posturecastguard": false,
+          "posturecastguardhh": false
+        },
+        "note": "back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PostureCastGuardForce",
+          "args": [
+            "restore"
+          ]
+        },
+        "note": "test interaction cancelled, the placed townie removed",
+        "max": 2500,
+        "waitS": 1
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "posturecastguard": false,
+          "posturecastguardhh": false
+        }
+      }
+    ]
+  },
+  {
+    "id": "tendskip-check",
+    "bug": "Tend Garden keeps planning to a plant it cannot reach: Plant.TendGarden<T>.Run tries every wrapped chore (harvest, weed, water, fertilize, charge) on its target after the first one's route failed, each with a new plan and the route-fail balloon, before it goes on to the next plant (log 1209c: one boxed-in plant planned 5 times in two runs; docs/895 §1)",
+    "fix": "ts3fixes TendSkip.cs: tendskip (Sims the player does not control), tendskiphh (household and selected Sims, only with tendskip), default off, docs/895 §1",
+    "save": "any world with a vacant lot (an empty lot is bought by make_household)",
+    "note": "UNVERIFIED (2026-12-09, built from code, never run). The hook is installed only when kTendSkip is on at load: run with a package built by build-fixes.ts --on kTendSkip,kTendSkipHh (patches then flips the runtime switches per arm). Case check (docs/895 §1): EA's plant route (Plant.DoPlantRoute) is one radial plan to the soil inside the plant's own room with no fallback; plant0 sits in a 2x2 room closed by four walls (no door), so every chore's plan fails with no path, and our DoRoute rules cannot clip through walls (blockeduse snaps only to routing slots, reachuse needs no wall between). plant0 gets weeds and dry soil, so Tend Garden has two chores on it (weed, water); plant1 stands outside, reachable. The Sim is ordered to Tend Garden on plant0 (the player's pick stays the target and is tried first in both arms). Setup gate: garden_plant must report plant0 in a room other than plant1's. s2699 (2026-12-10): would=0 because a freshly planted plant's soil is Wet, so WaterTest failed and weed was plant0's only chore; TendGarden<T>.Run plans every chore whose test passes (IsChainingPermitted lets RouteFailed through), so the repro now sets plant0.WaterLevel 40 (soil Neutral) for a second chore.",
+    "expect": "off arm: TendSkipCheck result 'would=' >= 1 (the second chore on plant0 would have been skipped) and 'skipped=0'; hh-off phase (tendskip on, tendskiphh off, the selected Sim): 'exempt=' >= 1 and 'skipped=0'; on arm: 'skipped=' >= 1, 'errors=0'; in both arms the run goes on to plant1 (EA's chain). TendSkipCheck run: 'controls ok=True'; off 'verdict: BROKEN', on 'verdict: FIXED'.",
+    "steps": [
+      {
+        "cmd": "make_household",
+        "args": {
+          "name": "Garden",
+          "empty_lot": true,
+          "sims": [
+            {
+              "key": "a",
+              "first": "Gale",
+              "last": "Garden",
+              "age": "YoungAdult",
+              "gender": "Female",
+              "traits": []
+            },
+            {
+              "key": "b",
+              "first": "Bo",
+              "last": "Garden",
+              "age": "YoungAdult",
+              "gender": "Male",
+              "traits": []
+            }
+          ]
+        },
+        "timeoutS": 60,
+        "waitS": 5,
+        "note": "Edit Town: two-Sim household on a vacant empty lot (make_household needs 2..8 humans; only the selected Sim is ordered, autonomy off for both)"
+      },
+      {
+        "cmd": "switch_household",
+        "args": {
+          "household": "Garden"
+        },
+        "timeoutS": 60,
+        "waitS": 30,
+        "note": "Edit Town: Change Active Household"
+      },
+      {
+        "cmd": "clock_hour",
+        "setup": true,
+        "args": {
+          "hour": 11
+        },
+        "waitS": 1,
+        "note": "daylight"
+      },
+      {
+        "cmd": "autonomy",
+        "setup": true,
+        "args": {
+          "sim": "household",
+          "enabled": false
+        },
+        "waitS": 1,
+        "note": "no free will: only the ordered Tend Garden runs"
+      },
+      {
+        "cmd": "set_motive",
+        "setup": true,
+        "args": {
+          "sim": "household",
+          "motive": "all",
+          "value": 100
+        },
+        "waitS": 1,
+        "note": "full needs: new Sims start in a low mood and EA refuses Tend Garden (s2698: Mood is too low!)"
+      },
+      {
+        "cmd": "build_layout",
+        "args": {
+          "map": [
+            "e e e e e e",
+            "e e w w e e",
+            "e w e e w e",
+            "e w e e w e",
+            "e e w w e e",
+            "X e e e e e"
+          ],
+          "house": false,
+          "origin": [
+            4,
+            4
+          ],
+          "margin_top": 0,
+          "roof": false,
+          "lights": 0,
+          "clear_wait_s": 20,
+          "legend": {}
+        },
+        "timeoutS": 30,
+        "waitS": 3,
+        "until": {
+          "cmd": "build_layout",
+          "args": {
+            "result": true
+          },
+          "all": [
+            {
+              "path": "passed",
+              "equals": true
+            }
+          ],
+          "failOn": "error",
+          "everyS": 3,
+          "maxS": 300
+        },
+        "note": "a 2x2 room closed by four walls (game tiles 1..2, lot tiles 5..6 with origin 4,4); X (game tile 0,3) is where the Sim stands. layout-map.ts: size 4x4, runs (1,1)-(1,3) (3,1)-(3,3) (1,1)-(3,1) (1,3)-(3,3), X tile 0,3. tendskip1211 (2026-12-11) was VOID here: a passing Dodge's SocialJigTwoPerson stood at tile 8,3 and the clear refused it; the clear now waits out jigs and in-use objects (clear_wait_s, then cancels their autonomous interactions once and waits again)"
+      },
+      {
+        "cmd": "garden_plant",
+        "setup": true,
+        "args": {
+          "tiles": [
+            [
+              5,
+              5
+            ],
+            [
+              7,
+              7
+            ]
+          ],
+          "seed": "Tomato",
+          "weeds": true,
+          "skill": 3
+        },
+        "waitS": 2,
+        "note": "plant0 inside the closed room, plant1 outside; weeds on both; gardening 3 for the selected Sim (cheat, setup only). Gate: plants[0].room differs from plants[1].room"
+      },
+      {
+        "cmd": "reflect_set",
+        "setup": true,
+        "args": {
+          "path": "@plant0.WaterLevel",
+          "value": 40
+        },
+        "waitS": 1,
+        "note": "soil not wet (Plant.WaterLevel setter -> UpdateSoilDampness: < 80 is not Wet), so WaterTest passes and Tend Garden has a second chore (water) after the weed on plant0. s2699: a new plant's soil was wet, weed was its only chore, EA's loop planned once (would=0): the case needs two chores"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "tendskip": false,
+          "tendskiphh": false
+        },
+        "waitS": 1,
+        "note": "off arm"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.TendSkipCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "max": 1500,
+        "waitS": 1,
+        "note": "off: rule with controls"
+      },
+      {
+        "cmd": "do_interaction",
+        "args": {
+          "target": "@plant0",
+          "interaction": "tend garden"
+        },
+        "waitS": 60,
+        "note": "the player's order on the boxed plant (user-directed)"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.TendSkipCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "max": 1500,
+        "waitS": 1,
+        "note": "off: would >= 1, skipped 0"
+      },
+      {
+        "cmd": "cancel_interactions",
+        "args": {},
+        "waitS": 3,
+        "note": "end the off run"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "tendskip": true,
+          "tendskiphh": false
+        },
+        "waitS": 1,
+        "note": "hh-off phase: tendskip on, tendskiphh off; the ordered Sim is the selected household Sim, so the skip must stay EA's (exempt)"
+      },
+      {
+        "cmd": "set_motive",
+        "setup": true,
+        "args": {
+          "sim": "household",
+          "motive": "all",
+          "value": 100
+        },
+        "waitS": 1,
+        "note": "needs back to full before the next order: the arm before drains them and EA refuses Tend Garden (tendskip1211b: Mood is too low!)"
+      },
+      {
+        "cmd": "do_interaction",
+        "args": {
+          "target": "@plant0",
+          "interaction": "tend garden"
+        },
+        "waitS": 60,
+        "note": "the same order; plant0 still has weeds and dry soil (nobody reached it)"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.TendSkipCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "max": 1500,
+        "waitS": 1,
+        "note": "hh-off: exempt >= 1, skipped still 0"
+      },
+      {
+        "cmd": "cancel_interactions",
+        "args": {},
+        "waitS": 3,
+        "note": "end the hh-off run"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "tendskip": true,
+          "tendskiphh": true
+        },
+        "waitS": 1,
+        "note": "on arm"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.TendSkipCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "max": 1500,
+        "waitS": 1,
+        "note": "on: rule with controls"
+      },
+      {
+        "cmd": "set_motive",
+        "setup": true,
+        "args": {
+          "sim": "household",
+          "motive": "all",
+          "value": 100
+        },
+        "waitS": 1,
+        "note": "needs back to full before the next order: the arm before drains them and EA refuses Tend Garden (tendskip1211b: Mood is too low!)"
+      },
+      {
+        "cmd": "do_interaction",
+        "args": {
+          "target": "@plant0",
+          "interaction": "tend garden"
+        },
+        "waitS": 60,
+        "note": "the same order; plant0 still has weeds and dry soil (nobody reached it)"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.TendSkipCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "max": 1500,
+        "waitS": 1,
+        "note": "on: skipped >= 1, errors 0"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "cancel_interactions",
+        "args": {},
+        "waitS": 1,
+        "note": "stop the run"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "tendskip": false,
+          "tendskiphh": false
+        },
+        "waitS": 1,
+        "note": "default off again"
+      },
+      {
+        "cmd": "autonomy",
+        "args": {
+          "sim": "household",
+          "enabled": true
+        },
+        "waitS": 1,
+        "note": "free will back"
+      }
+    ]
+  },
+  {
+    "id": "tendclip-check",
+    "bug": "A plant boxed in by objects (log 1209c: a fairy floor lamp) cannot be tended: Plant.DoPlantRoute plans one tending ring in the plant's room and fails; blockeduse only handles routing slots and reachuse only walks a normal plan, so the chore ends with the route-fail walk (docs/895 §2)",
+    "fix": "ts3fixes TendSkip.cs: tendclip (Sims the player does not control), tendcliphh (household and selected Sims, only with tendclip), default off, docs/895 §2",
+    "save": "any world with a vacant lot (an empty lot is bought by make_household)",
+    "note": "PROVEN 2026-12-10 (run clipr1210a: off would=1 clip=0, weeds kept; on clip=1 kept=0 errors=0, plant tended). Install: package built by build-fixes.ts --on kTendClip,kTendClipHh (patches then flips the runtime switches per arm). Case check (docs/895 §2): EA's only plan is Plant.DoPlantRoute's ring (from 0.7 m, max radius -1, the plant's room, no outer bound inside it) with no fallback. s2699: the 8-lamp box in the open did not block (the ring reaches past it in the open room), so the plant now stands in a 1x2 closet (walls and a door) whose door's inside front tile holds the lamp (set by put_in_front: the Buy tool refuses a door's front tile); every ring place lies inside the closet, the only way in is closed by the lamp, and tendclip may ignore the lamp, never the walls or door. Gates: build_layout passed, the route gate into the plant's tile fails; off arm would >= 1. s2796: the Buy tool placed nothing inside the walled closet (tile 0,0 too), so the closet is built empty and the lamp is bought outside facing the door, then moved onto the door's outer front tile; targets are placed relative to the lamp. s2803: the lamp's Buy-tool step failed on three lots ('no floor tile': floor picks find nothing on bare ground); the lamp is now made by buy_object and set 1.5 m outside the door facing it (put_in_front outside/face), the same spot and facing. 2026-12-10 (s2848/s2849 hollow: the plan into the closet succeeded on 18 Maywood Lane and 2450 Pinochle Point): the closer stood 1 m out (put_in_front measured 0.5 m from the door's Position, which lies ~0.5 m out from the wall line), so it is now set 0.4 m from the wall line itself (from_wall), back to the door, re-added, as s2842's fridge that gave FailedBecauseDestinationPortalLocked; targets are placed from the wall line too. plant0 at tile 6,6 was already the tile centre (room 1: in s2848 the door's wall line was z 1194.0 and the back wall 1196.0, the plant at 1195.5; the door's Position 1193.5 misled the reading).",
+    "expect": "off arm: TendSkipCheck result 'tendclip: ... would=' >= 1, 'clip=0', @plant0.HasWeeds True; on arm: 'clip=' >= 1 or 'grace=' >= 1, 'errors=0', @plant0.HasWeeds False (tended after the grace). TendSkipCheck run: 'controls ok=True'.",
+    "steps": [
+      {
+        "cmd": "make_household",
+        "args": {
+          "name": "Lamp",
+          "empty_lot": true,
+          "sims": [
+            {
+              "key": "a",
+              "first": "Gale",
+              "last": "Lamp",
+              "age": "YoungAdult",
+              "gender": "Female",
+              "traits": []
+            },
+            {
+              "key": "b",
+              "first": "Bo",
+              "last": "Lamp",
+              "age": "YoungAdult",
+              "gender": "Male",
+              "traits": []
+            }
+          ]
+        },
+        "waitS": 5,
+        "note": "Edit Town: two-Sim household on a vacant empty lot (make_household needs 2..8 humans; only the selected Sim is ordered, autonomy off for both)"
+      },
+      {
+        "cmd": "switch_household",
+        "args": {
+          "household": "Lamp"
+        },
+        "waitS": 30,
+        "note": "Edit Town: Change Active Household"
+      },
+      {
+        "cmd": "clock_hour",
+        "setup": true,
+        "args": {
+          "hour": 11
+        },
+        "waitS": 1,
+        "note": "daylight"
+      },
+      {
+        "cmd": "autonomy",
+        "setup": true,
+        "args": {
+          "sim": "household",
+          "enabled": false
+        },
+        "waitS": 1,
+        "note": "no free will: only the ordered Tend Garden runs"
+      },
+      {
+        "cmd": "set_motive",
+        "setup": true,
+        "args": {
+          "sim": "household",
+          "motive": "all",
+          "value": 100
+        },
+        "waitS": 1,
+        "note": "full needs: new Sims start in a low mood and EA refuses Tend Garden (s2698: Mood is too low!)"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "speed x1 before the build"
+      },
+      {
+        "cmd": "build_layout",
+        "args": {
+          "map": [
+            "E",
+            "E"
+          ],
+          "house": true,
+          "margin": 0,
+          "origin": [
+            6,
+            6
+          ],
+          "roof": false,
+          "lights": 0,
+          "legend": {},
+          "sim_timeout_s": 120
+        },
+        "waitS": 3,
+        "until": {
+          "cmd": "build_layout",
+          "args": {
+            "result": true
+          },
+          "all": [
+            {
+              "path": "passed",
+              "equals": true
+            }
+          ],
+          "failOn": "error",
+          "everyS": 3,
+          "maxS": 300
+        },
+        "note": "a 1x2 closet (room tool, Deck floor, walls, the door on its +z wall at lot 6,8) at lot tiles 6,6..6,7; no object inside (s2796: the Buy tool placed nothing inside the closet, on either tile)"
+      },
+      {
+        "cmd": "buy_object",
+        "args": {
+          "type": "Fridge",
+          "near": "@label:layout-door",
+          "free": true,
+          "must_place": true,
+          "label": "closer"
+        },
+        "waitS": 2,
+        "max": 600,
+        "note": "the closer: a fridge (a full-tile footprint; s2841/s2843's floor lamp was the Sim's nearest lamp, a candle or bollard, and @type:Door the Sim's nearest door), made beside the layout's own door"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 1
+      },
+      {
+        "cmd": "put_in_front",
+        "setup": true,
+        "args": {
+          "target": "@label:closer",
+          "of": "@label:layout-door",
+          "from_wall": true,
+          "forward": 0.4,
+          "outside": true,
+          "back": true,
+          "readd": true
+        },
+        "waitS": 2,
+        "max": 400,
+        "mustMatch": "\"room\":0,.*\"on_floor\":true",
+        "hollow": "the closer is not flush outside the closet door at floor height",
+        "note": "the fridge's centre 0.4 m out from the door's wall line, its back to the door (footprint flush at the back), re-added so the planner sees it: s2842's placement, which made the plan into the closet fail FailedBecauseDestinationPortalLocked (the door's outer endpoint cell is blocked, docs/686 §7a). s2848/s2849: 0.5 m from the door's Position (itself ~0.5 m out from the wall line) stood 1 m out and closed nothing"
+      },
+      {
+        "cmd": "garden_plant",
+        "setup": true,
+        "args": {
+          "tiles": [
+            [
+              6,
+              6
+            ],
+            [
+              11,
+              11
+            ]
+          ],
+          "seed": "Tomato",
+          "weeds": true,
+          "skill": 3
+        },
+        "waitS": 2,
+        "note": "plant0 on the closet's far tile (lot 6,6, room checked: s2843 put it on the wall line, room 0), plant1 open at 11,11; weeds on both",
+        "mustMatch": "\"room\":[1-9]",
+        "hollow": "plant0 is not inside the closet room"
+      },
+      {
+        "cmd": "sim_route_to",
+        "setup": true,
+        "args": {
+          "sim": "Gale Lamp",
+          "target": "@plant0",
+          "radius": 0.45
+        },
+        "waitS": 1,
+        "mustMatch": "\"plan\":\"Fail",
+        "hollow": "the closet is not closed: a plan into it succeeds",
+        "note": "setup gate: a plan to the target's tile (radius 0.45 m keeps it inside the closet tile) must fail, else the lamp left the doorway open and the job ends FAIL before any arm"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "tendskip": false,
+          "tendskiphh": false,
+          "tendclip": false,
+          "tendcliphh": false
+        },
+        "waitS": 1,
+        "note": "off arm (tendskip off in both arms: only tendclip differs)"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.TendSkipCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "max": 1500,
+        "waitS": 1,
+        "note": "off: rules with controls"
+      },
+      {
+        "cmd": "do_interaction",
+        "args": {
+          "target": "@plant0",
+          "interaction": "tend garden"
+        },
+        "waitS": 60,
+        "note": "the player's order on the boxed plant"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.TendSkipCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "max": 1500,
+        "waitS": 1,
+        "note": "off: tendclip would >= 1 (the plant route failed: the case exists), clip 0"
+      },
+      {
+        "cmd": "reflect_get",
+        "args": {
+          "path": "@plant0.HasWeeds"
+        },
+        "waitS": 1,
+        "note": "off: True (nobody reached plant0)"
+      },
+      {
+        "cmd": "cancel_interactions",
+        "args": {},
+        "waitS": 3,
+        "note": "end the off run"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "tendskip": false,
+          "tendskiphh": false,
+          "tendclip": true,
+          "tendcliphh": true
+        },
+        "waitS": 1,
+        "note": "on arm"
+      },
+      {
+        "cmd": "do_interaction",
+        "args": {
+          "target": "@plant0",
+          "interaction": "tend garden"
+        },
+        "waitS": 90,
+        "note": "the same order; after the grace the Sim walks through the blocking lamp(s) to plant0's ring"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.TendSkipCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "max": 1500,
+        "waitS": 1,
+        "note": "on: tendclip clip >= 1 (or grace >= 1), errors 0"
+      },
+      {
+        "cmd": "reflect_get",
+        "args": {
+          "path": "@plant0.HasWeeds"
+        },
+        "waitS": 1,
+        "note": "on: False (plant0 tended)"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "cancel_interactions",
+        "args": {},
+        "waitS": 1,
+        "note": "stop the run"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "tendclip": false,
+          "tendcliphh": false
+        },
+        "waitS": 1,
+        "note": "default off again"
+      },
+      {
+        "cmd": "remove_objects",
+        "args": {},
+        "waitS": 2,
+        "note": "the lamps"
+      },
+      {
+        "cmd": "autonomy",
+        "args": {
+          "sim": "household",
+          "enabled": true
+        },
+        "waitS": 1,
+        "note": "free will back"
+      }
+    ]
+  },
+  {
+    "id": "ungreeted-frontdoor",
+    "bug": "docs/185 §5.2 (player report 0.36.310: paparazzi entering Sims' houses): with asyncroute the own-task START goes out before Route.AboutToPlanCallback, so the job never sees the front doors SimRoutingComponent.AboutToPlanRouteCallback forbids to a Sim not greeted on a residential lot it does not own; the NPC walks in through the front door and Sim.RoomChanged greets it",
+    "fix": "ts3fixes preplancbgreet (RouteBackoff.cs GreetDoorsHere, tuning kPrePlanCallbackGreet, default off): EA's callback before the START only for plans that meet a door ban (not greeted on a residential lot, closed venue, tomb lot); preplancb (every async plan) covers it too",
+    "save": "any world with an active household on a home lot (a new Sunset Valley game does)",
+    "note": "UNVERIFIED (built 2026-12-10 from code, not run). Agent step ungreeted_go_in picks a new ungreeted adult NPC per arm (never one picked before), stands it on outdoor ground of the active household's home, and orders it into a household Sim's room (a household Sim indoors at home, else the selected Sim stood on an indoor floor spot). The push step sets every locked home door to Anybody first (mode restore puts the locks back), so only EA's not-greeted ban keeps the NPC out; with no instantiated candidate (a new game) it instantiates an adult of another household at the outdoor spot. No native_set: [RouteAsync] Mode=1 comes from the job's ts3native.ini. Arm off: inside (the bug); arms preplancbgreet and preplancb: outside (plan fails at the forbidden door). A hollow off arm (outside) means the plan did not run as an async job: check /native asyncCollected.",
+    "steps": [
+      {
+        "cmd": "patches",
+        "args": {
+          "preplancb": false,
+          "preplancbgreet": false
+        },
+        "waitS": 1,
+        "note": "arm off ([RouteAsync] Mode=1 in the job ini: own-task plans run as async jobs)"
+      },
+      {
+        "cmd": "ungreeted_go_in",
+        "args": {
+          "mode": "push"
+        },
+        "waitS": 45,
+        "tally": "push_off",
+        "note": "an ungreeted NPC on the home lot's outdoor ground is ordered (Go Here, own task) to a FindGoodLocation spot in the room of a household Sim, the plan RolePaparazzi.FollowCelebrity.RouteCloseToSim makes"
+      },
+      {
+        "cmd": "ungreeted_go_in",
+        "args": {
+          "mode": "check"
+        },
+        "waitS": 1,
+        "tally": "check_off",
+        "mustMatch": "\"inside\":true",
+        "hollow": "the off arm NPC stayed outside: the plan was not an async job (bug not shown)",
+        "note": "arm off: expect inside, greeted"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "preplancbgreet": true
+        },
+        "waitS": 1,
+        "note": "arm preplancbgreet"
+      },
+      {
+        "cmd": "ungreeted_go_in",
+        "args": {
+          "mode": "push"
+        },
+        "waitS": 45,
+        "tally": "push_greet",
+        "note": "an ungreeted NPC on the home lot's outdoor ground is ordered (Go Here, own task) to a FindGoodLocation spot in the room of a household Sim, the plan RolePaparazzi.FollowCelebrity.RouteCloseToSim makes"
+      },
+      {
+        "cmd": "ungreeted_go_in",
+        "args": {
+          "mode": "check"
+        },
+        "waitS": 1,
+        "tally": "check_greet",
+        "mustMatch": "\"outside\":true",
+        "note": "arm greet: expect outside, not greeted"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "preplancbgreet": false,
+          "preplancb": true
+        },
+        "waitS": 1,
+        "note": "arm preplancb"
+      },
+      {
+        "cmd": "ungreeted_go_in",
+        "args": {
+          "mode": "push"
+        },
+        "waitS": 45,
+        "tally": "push_cb",
+        "note": "an ungreeted NPC on the home lot's outdoor ground is ordered (Go Here, own task) to a FindGoodLocation spot in the room of a household Sim, the plan RolePaparazzi.FollowCelebrity.RouteCloseToSim makes"
+      },
+      {
+        "cmd": "ungreeted_go_in",
+        "args": {
+          "mode": "check"
+        },
+        "waitS": 1,
+        "tally": "check_cb",
+        "mustMatch": "\"outside\":true",
+        "note": "arm cb: expect outside, not greeted"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "preplancb": false
+        },
+        "waitS": 1,
+        "note": "defaults back"
+      },
+      {
+        "cmd": "ungreeted_go_in",
+        "args": {
+          "mode": "restore"
+        },
+        "waitS": 1,
+        "optional": true,
+        "note": "door locks the push steps opened go back"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "preplancb": false,
+          "preplancbgreet": false
+        }
+      },
+      {
+        "cmd": "ungreeted_go_in",
+        "args": {
+          "mode": "restore"
+        }
+      }
+    ],
+    "expect": "no crash; check_off inside=true (and greeted); check_greet and check_cb outside=true, greeted=false; preplancb_precalls grows in the two on arms",
+    "switches": [
+      "preplancbgreet",
+      "preplancb"
+    ],
+    "stepsRequire": "push_off.queued>=1,push_greet.queued>=1,push_cb.queued>=1,check_off.inside>=1,check_greet.outside>=1,check_cb.outside>=1"
+  },
+  {
+    "id": "strandrefail-box",
+    "bug": "An unseen townie stranded where no goal can be reached (lead 1210c #6, Bret Redman: 90 FailedBecauseNoPathToDestination plans to many goals in one session) fails every plan quickly; only a plan cut at the deadline gets the unseen fallback's recovery, so he stays stuck all day",
+    "fix": "ts3fixes strandrefail (StrandRefail.cs, default off): no-path plans to 3 goals >= 8 m apart from one unmoved spot (first >= 3 s ago, within 10 min) send that plan through UfCutRecover with all its gates; off = counts would; seen arm: a seen NPC's verdict (why 4, 5, 6, 8) arms EA's LotManager.RunStuckCheckHelper.Init for him (never moves him itself)",
+    "save": "any world: a new Bridgeport game (Bridgeport.world; East Tradewinds Shipping Co. is a world lot)",
+    "switches": [
+      "strandrefail"
+    ],
+    "note": "Forced: Wogan Hemlock (townie, unseen on East Tradewinds Shipping Co.) boxed by strand_box's 8 counters, autonomy off, then 4 Go Here orders 12 m out. Case check (ilspycmd): Terrain.GoHere.RouteActorToDestination calls mRoute.Plan() then Actor.DoRoute (no fallback plan; a failed plan plays the route failure); UfPlanBody marks it (why 0: unseen NPC, off the active and camera lots), UfPre refuses it (caller not a RoutingComponent follower, 336; the goal on his own lot, 333) so the plan runs and fails NoPath out of the box, then SrfPlan notes it. The plan is not cut (an 8-tile region fails at once). EA's own answer (LotManager.RunStuckCheckHelper) runs only at the nightly lot update, so nothing else moves him at 10:00 with watchdogidle and unseenfbstuck off. Arms off and on with unseenfbghost off (plain teleport recovery); a third arm with ghost on (shipped defaults) re-strands him and is information only. Counters read from the patches output (slot8840-8849). 2026-12-10 (s2851: save Baseline-BP is missing on the Deck and overrode the job's Bridgeport new game): save any, world Bridgeport, the townie picked at run time (pick_sims) instead of Wogan Hemlock. 2026-12-10 seen arm: a fourth arm (on-seen) re-boxes him and keeps the camera on him for 4 more orders: the seen arm's verdict line, no move.",
+    "expect": "setup: sim_where within 1 m after each strand. off: 'strandrefail: <picked townie>, no path to 3 goals from ..., would recover (switch off)', slot8841 >= 1, slot8842 >= 1, slot8843 0, he is still within 1 m of the box. on: a second strandrefail line '... recovered, plan from the new spot Succeeded', slot8841 >= 2, slot8843 >= 1, sim_where shows him out of the box at the third goal; unseenfb '<picked townie> => route goal (unseenfb, cut plan)'. on-ghost: slot8843 or slot8844 one higher (a refusal line 'ufghost: cut refused, <picked townie>, colour not proven' means ghost-on cannot move a boxed Sim). on-seen: a line 'strandrefail: <picked townie> seen (why 4|5|6), no path to 3 goals from ..., room N, doors locked to him 0, way out ..., EA's stuck check ...' (on this world lot 'does not look at him here'), slot6027 >= 1, slot6029 + slot6031 >= 1, slot6034 0, sim_where within 1 m of the box",
+    "area": [
+      389.4,
+      1360.1
+    ],
+    "steps": [
+      {
+        "cmd": "test_env",
+        "args": {
+          "mode": "fixed",
+          "season": "spring",
+          "weather": "sunny",
+          "weather_hours": 12,
+          "hour": 10
+        },
+        "waitS": 3,
+        "note": "10:00, sunny (an umbrella posture or the night's Go Home must not move him), as bp-idle-unroutable",
+        "until": {
+          "cmd": "test_env",
+          "args": {
+            "mode": "read"
+          },
+          "all": [
+            {
+              "path": "weather",
+              "equals": "Sunny"
+            }
+          ],
+          "everyS": 3,
+          "maxS": 90,
+          "hollow": "the weather never turned Sunny (an umbrella posture blocks the idle check)"
+        }
+      },
+      {
+        "cmd": "pick_sims",
+        "setup": true,
+        "args": {
+          "age": "youngadult,adult",
+          "count": 1,
+          "townies": true,
+          "noPets": true,
+          "settled": true
+        },
+        "waitS": 1,
+        "mustMatch": "\"settled\":true.*\"count\":[1-9]|\"count\":[1-9].*\"settled\":true",
+        "hollow": "no settled townie (no role, a home lot) to box, or an agent without pick_sims settled",
+        "note": "a townie chosen at run time (picked:1 in every later step): a new Bridgeport game does not promise Wogan Hemlock, Baseline-BP's townie (s2851: the save is missing on the Deck). settled (s2873): no assigned role and a home lot, so no role job (the velvet-rope bouncer Ricky Bailey was placed on his venue's rope 434 m away by his Watch Door, bouncerplace on) and no virtual-home pack-up moves him off the box"
+      },
+      {
+        "cmd": "autonomy",
+        "args": {
+          "sim": "picked:1",
+          "enabled": false
+        },
+        "waitS": 1,
+        "note": "only the orders move him"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "routefaillog": true,
+          "watchdogidle": false,
+          "unseenfbstuck": false,
+          "strandrefail": false,
+          "unseenfbghost": false
+        },
+        "waitS": 1,
+        "note": "arm off: strandrefail off (counts would); watchdogidle and unseenfbstuck off in every arm so no other fix moves him; unseenfbghost off in arms off and on: with ghost on the cut recovery needs ts3native's flood colours to prove start and goal one component (UfCutProof), which a boxed start may never prove, so the plain unseen teleport (unseenfbteleport, default on) is the recovery these two arms test"
+      },
+      {
+        "cmd": "place_sim",
+        "args": {
+          "sim": "picked:1",
+          "x": 389.4,
+          "z": 1360.1
+        },
+        "waitS": 2,
+        "note": "arm off: East Tradewinds Shipping Co., the lot bp-idle-unroutable strands him on (its runs show his plans there marked unseen: ufplan kind 0 marked Wogan Hemlock own task)"
+      },
+      {
+        "cmd": "cancel_interactions",
+        "args": {
+          "sim": "picked:1"
+        },
+        "waitS": 2
+      },
+      {
+        "cmd": "strand_box",
+        "args": {
+          "sim": "picked:1",
+          "lot": "East Tradewinds Shipping Co.",
+          "tries": 200,
+          "rings": 60
+        },
+        "timeoutS": 30,
+        "note": "TEST-ONLY: 8 EA counters on the lot grid round an open tile, square to it (corners too), the game judges the centre unroutable, he stands there, and setup gate: his own plans 12 m out along each lot axis all fail (sealed true; s2840: the old ring leaked and he walked 13.5 m); held 2 polls in a row (re-stranded otherwise) Deferred check (strandr1210b: 97 of 97 rings read still_safe in one call, the next repro's call sealed at once): a ring not sealed at once stays up and is judged on the next poll, after game frames; up to 60 rings.",
+        "until": {
+          "cmd": "strand_box",
+          "args": {
+            "sim": "picked:1",
+            "lot": "East Tradewinds Shipping Co.",
+            "tries": 200,
+            "rings": 60,
+            "poll": true
+          },
+          "all": [
+            {
+              "path": "sealed",
+              "equals": true
+            }
+          ],
+          "everyS": 1,
+          "maxS": 120,
+          "hollow": "no sealed strand box on the lot in 60 rings (strand_box poll answer names the refusals and live_first)"
+        },
+        "max": 700
+      },
+      {
+        "cmd": "sim_strand",
+        "args": {
+          "sim": "picked:1",
+          "hold": true
+        },
+        "waitS": 0,
+        "note": "he holds the boxed spot 2 polls in a row (re-stranded otherwise)",
+        "until": {
+          "cmd": "sim_strand",
+          "args": {
+            "sim": "picked:1",
+            "hold": true
+          },
+          "all": [
+            {
+              "path": "held",
+              "equals": true
+            },
+            {
+              "path": "streak",
+              "atLeast": 2
+            }
+          ],
+          "everyS": 1,
+          "maxS": 60,
+          "hollow": "the picked townie never held the boxed strand spot"
+        },
+        "max": 400
+      },
+      {
+        "cmd": "sim_where",
+        "args": {
+          "sim": "picked:1",
+          "maxDist": 1,
+          "notRouting": true,
+          "requireStanding": true
+        },
+        "waitS": 0,
+        "note": "setup gate: on the boxed spot, not routing, standing"
+      },
+      {
+        "cmd": "go_at",
+        "args": {
+          "near": "picked:1",
+          "sim": "picked:1",
+          "forward": 12,
+          "right": 0,
+          "exact": false
+        },
+        "waitS": 6,
+        "max": 400,
+        "note": "arm off order 1/4: Go Here 12 m from the box (exact false: a lot point the game calls safely routable, as a player's click). Terrain.GoHere.RouteActorToDestination plans in his own task (Route.Plan, kind 0); its caller is not a RoutingComponent helper, so D (UfPre) refuses it at 336 (or 333, goal on his own lot) and the normal plan runs: a quick FailedBecauseNoPathToDestination from the box. 4 goals at least 17 m apart, 6 s apart: the third failure is >= 3 s after the first (the grace)"
+      },
+      {
+        "cmd": "go_at",
+        "args": {
+          "near": "picked:1",
+          "sim": "picked:1",
+          "forward": -12,
+          "right": 0,
+          "exact": false
+        },
+        "waitS": 6,
+        "max": 400,
+        "note": "arm off order 2/4: Go Here 12 m from the box (exact false: a lot point the game calls safely routable, as a player's click). Terrain.GoHere.RouteActorToDestination plans in his own task (Route.Plan, kind 0); its caller is not a RoutingComponent helper, so D (UfPre) refuses it at 336 (or 333, goal on his own lot) and the normal plan runs: a quick FailedBecauseNoPathToDestination from the box. 4 goals at least 17 m apart, 6 s apart: the third failure is >= 3 s after the first (the grace)"
+      },
+      {
+        "cmd": "go_at",
+        "args": {
+          "near": "picked:1",
+          "sim": "picked:1",
+          "forward": 0,
+          "right": 12,
+          "exact": false
+        },
+        "waitS": 6,
+        "max": 400,
+        "note": "arm off order 3/4: Go Here 12 m from the box (exact false: a lot point the game calls safely routable, as a player's click). Terrain.GoHere.RouteActorToDestination plans in his own task (Route.Plan, kind 0); its caller is not a RoutingComponent helper, so D (UfPre) refuses it at 336 (or 333, goal on his own lot) and the normal plan runs: a quick FailedBecauseNoPathToDestination from the box. 4 goals at least 17 m apart, 6 s apart: the third failure is >= 3 s after the first (the grace)"
+      },
+      {
+        "cmd": "go_at",
+        "args": {
+          "near": "picked:1",
+          "sim": "picked:1",
+          "forward": 0,
+          "right": -12,
+          "exact": false
+        },
+        "waitS": 6,
+        "max": 400,
+        "note": "arm off order 4/4: Go Here 12 m from the box (exact false: a lot point the game calls safely routable, as a player's click). Terrain.GoHere.RouteActorToDestination plans in his own task (Route.Plan, kind 0); its caller is not a RoutingComponent helper, so D (UfPre) refuses it at 336 (or 333, goal on his own lot) and the normal plan runs: a quick FailedBecauseNoPathToDestination from the box. 4 goals at least 17 m apart, 6 s apart: the third failure is >= 3 s after the first (the grace)"
+      },
+      {
+        "cmd": "sim_where",
+        "args": {
+          "sim": "picked:1",
+          "maxDist": 1
+        },
+        "waitS": 0,
+        "note": "arm off: still in the box (the game has no answer; EA's stuck check runs only at the nightly lot update)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "routefaillog": true
+        },
+        "waitS": 1,
+        "note": "arm off: slot8840 noted, slot8841 strand verdicts, slot8842 would (switch off)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "strandrefail": true,
+          "unseenfbghost": false
+        },
+        "waitS": 1,
+        "note": "arm on: strandrefail on (the off arm's verdict ended its streak: a new one needs 3 new failures)"
+      },
+      {
+        "cmd": "go_at",
+        "args": {
+          "near": "picked:1",
+          "sim": "picked:1",
+          "forward": 12,
+          "right": 0,
+          "exact": false
+        },
+        "waitS": 6,
+        "max": 400,
+        "note": "arm on order 1/4: Go Here 12 m from the box (exact false: a lot point the game calls safely routable, as a player's click). Terrain.GoHere.RouteActorToDestination plans in his own task (Route.Plan, kind 0); its caller is not a RoutingComponent helper, so D (UfPre) refuses it at 336 (or 333, goal on his own lot) and the normal plan runs: a quick FailedBecauseNoPathToDestination from the box. 4 goals at least 17 m apart, 6 s apart: the third failure is >= 3 s after the first (the grace)"
+      },
+      {
+        "cmd": "go_at",
+        "args": {
+          "near": "picked:1",
+          "sim": "picked:1",
+          "forward": -12,
+          "right": 0,
+          "exact": false
+        },
+        "waitS": 6,
+        "max": 400,
+        "note": "arm on order 2/4: Go Here 12 m from the box (exact false: a lot point the game calls safely routable, as a player's click). Terrain.GoHere.RouteActorToDestination plans in his own task (Route.Plan, kind 0); its caller is not a RoutingComponent helper, so D (UfPre) refuses it at 336 (or 333, goal on his own lot) and the normal plan runs: a quick FailedBecauseNoPathToDestination from the box. 4 goals at least 17 m apart, 6 s apart: the third failure is >= 3 s after the first (the grace)"
+      },
+      {
+        "cmd": "go_at",
+        "args": {
+          "near": "picked:1",
+          "sim": "picked:1",
+          "forward": 0,
+          "right": 12,
+          "exact": false
+        },
+        "waitS": 6,
+        "max": 400,
+        "note": "arm on order 3/4: Go Here 12 m from the box (exact false: a lot point the game calls safely routable, as a player's click). Terrain.GoHere.RouteActorToDestination plans in his own task (Route.Plan, kind 0); its caller is not a RoutingComponent helper, so D (UfPre) refuses it at 336 (or 333, goal on his own lot) and the normal plan runs: a quick FailedBecauseNoPathToDestination from the box. 4 goals at least 17 m apart, 6 s apart: the third failure is >= 3 s after the first (the grace)"
+      },
+      {
+        "cmd": "go_at",
+        "args": {
+          "near": "picked:1",
+          "sim": "picked:1",
+          "forward": 0,
+          "right": -12,
+          "exact": false
+        },
+        "waitS": 6,
+        "max": 400,
+        "note": "arm on order 4/4: Go Here 12 m from the box (exact false: a lot point the game calls safely routable, as a player's click). Terrain.GoHere.RouteActorToDestination plans in his own task (Route.Plan, kind 0); its caller is not a RoutingComponent helper, so D (UfPre) refuses it at 336 (or 333, goal on his own lot) and the normal plan runs: a quick FailedBecauseNoPathToDestination from the box. 4 goals at least 17 m apart, 6 s apart: the third failure is >= 3 s after the first (the grace)"
+      },
+      {
+        "cmd": "sim_where",
+        "args": {
+          "sim": "picked:1"
+        },
+        "waitS": 0,
+        "note": "arm on: log only, where the recovery put him (at the third goal, out of the box)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "routefaillog": true
+        },
+        "waitS": 1,
+        "note": "arm on: slot8841 rose, slot8843 recovered (slot8844 refused)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "strandrefail": true,
+          "unseenfbghost": true
+        },
+        "waitS": 1,
+        "note": "arm on-ghost (shipped unseen defaults): ghost on, the recovery is UfCutRecover's G3 path with its proofs; information only"
+      },
+      {
+        "cmd": "strand_box_end",
+        "waitS": 2
+      },
+      {
+        "cmd": "place_sim",
+        "args": {
+          "sim": "picked:1",
+          "x": 389.4,
+          "z": 1360.1
+        },
+        "waitS": 2,
+        "note": "arm on-ghost: East Tradewinds Shipping Co., the lot bp-idle-unroutable strands him on (its runs show his plans there marked unseen: ufplan kind 0 marked Wogan Hemlock own task)"
+      },
+      {
+        "cmd": "cancel_interactions",
+        "args": {
+          "sim": "picked:1"
+        },
+        "waitS": 2
+      },
+      {
+        "cmd": "strand_box",
+        "args": {
+          "sim": "picked:1",
+          "lot": "East Tradewinds Shipping Co.",
+          "tries": 200,
+          "rings": 60
+        },
+        "timeoutS": 30,
+        "note": "TEST-ONLY: 8 EA counters on the lot grid round an open tile, square to it (corners too), the game judges the centre unroutable, he stands there, and setup gate: his own plans 12 m out along each lot axis all fail (sealed true; s2840: the old ring leaked and he walked 13.5 m); held 2 polls in a row (re-stranded otherwise) Deferred check (strandr1210b: 97 of 97 rings read still_safe in one call, the next repro's call sealed at once): a ring not sealed at once stays up and is judged on the next poll, after game frames; up to 60 rings.",
+        "until": {
+          "cmd": "strand_box",
+          "args": {
+            "sim": "picked:1",
+            "lot": "East Tradewinds Shipping Co.",
+            "tries": 200,
+            "rings": 60,
+            "poll": true
+          },
+          "all": [
+            {
+              "path": "sealed",
+              "equals": true
+            }
+          ],
+          "everyS": 1,
+          "maxS": 120,
+          "hollow": "no sealed strand box on the lot in 60 rings (strand_box poll answer names the refusals and live_first)"
+        },
+        "max": 700
+      },
+      {
+        "cmd": "sim_strand",
+        "args": {
+          "sim": "picked:1",
+          "hold": true
+        },
+        "waitS": 0,
+        "note": "he holds the boxed spot 2 polls in a row (re-stranded otherwise)",
+        "until": {
+          "cmd": "sim_strand",
+          "args": {
+            "sim": "picked:1",
+            "hold": true
+          },
+          "all": [
+            {
+              "path": "held",
+              "equals": true
+            },
+            {
+              "path": "streak",
+              "atLeast": 2
+            }
+          ],
+          "everyS": 1,
+          "maxS": 60,
+          "hollow": "the picked townie never held the boxed strand spot"
+        },
+        "max": 400
+      },
+      {
+        "cmd": "sim_where",
+        "args": {
+          "sim": "picked:1",
+          "maxDist": 1,
+          "notRouting": true,
+          "requireStanding": true
+        },
+        "waitS": 0,
+        "note": "setup gate: on the boxed spot, not routing, standing"
+      },
+      {
+        "cmd": "go_at",
+        "args": {
+          "near": "picked:1",
+          "sim": "picked:1",
+          "forward": 12,
+          "right": 0,
+          "exact": false
+        },
+        "waitS": 6,
+        "max": 400,
+        "note": "arm on-ghost order 1/4: Go Here 12 m from the box (exact false: a lot point the game calls safely routable, as a player's click). Terrain.GoHere.RouteActorToDestination plans in his own task (Route.Plan, kind 0); its caller is not a RoutingComponent helper, so D (UfPre) refuses it at 336 (or 333, goal on his own lot) and the normal plan runs: a quick FailedBecauseNoPathToDestination from the box. 4 goals at least 17 m apart, 6 s apart: the third failure is >= 3 s after the first (the grace)"
+      },
+      {
+        "cmd": "go_at",
+        "args": {
+          "near": "picked:1",
+          "sim": "picked:1",
+          "forward": -12,
+          "right": 0,
+          "exact": false
+        },
+        "waitS": 6,
+        "max": 400,
+        "note": "arm on-ghost order 2/4: Go Here 12 m from the box (exact false: a lot point the game calls safely routable, as a player's click). Terrain.GoHere.RouteActorToDestination plans in his own task (Route.Plan, kind 0); its caller is not a RoutingComponent helper, so D (UfPre) refuses it at 336 (or 333, goal on his own lot) and the normal plan runs: a quick FailedBecauseNoPathToDestination from the box. 4 goals at least 17 m apart, 6 s apart: the third failure is >= 3 s after the first (the grace)"
+      },
+      {
+        "cmd": "go_at",
+        "args": {
+          "near": "picked:1",
+          "sim": "picked:1",
+          "forward": 0,
+          "right": 12,
+          "exact": false
+        },
+        "waitS": 6,
+        "max": 400,
+        "note": "arm on-ghost order 3/4: Go Here 12 m from the box (exact false: a lot point the game calls safely routable, as a player's click). Terrain.GoHere.RouteActorToDestination plans in his own task (Route.Plan, kind 0); its caller is not a RoutingComponent helper, so D (UfPre) refuses it at 336 (or 333, goal on his own lot) and the normal plan runs: a quick FailedBecauseNoPathToDestination from the box. 4 goals at least 17 m apart, 6 s apart: the third failure is >= 3 s after the first (the grace)"
+      },
+      {
+        "cmd": "go_at",
+        "args": {
+          "near": "picked:1",
+          "sim": "picked:1",
+          "forward": 0,
+          "right": -12,
+          "exact": false
+        },
+        "waitS": 6,
+        "max": 400,
+        "note": "arm on-ghost order 4/4: Go Here 12 m from the box (exact false: a lot point the game calls safely routable, as a player's click). Terrain.GoHere.RouteActorToDestination plans in his own task (Route.Plan, kind 0); its caller is not a RoutingComponent helper, so D (UfPre) refuses it at 336 (or 333, goal on his own lot) and the normal plan runs: a quick FailedBecauseNoPathToDestination from the box. 4 goals at least 17 m apart, 6 s apart: the third failure is >= 3 s after the first (the grace)"
+      },
+      {
+        "cmd": "sim_where",
+        "args": {
+          "sim": "picked:1"
+        },
+        "waitS": 0,
+        "note": "arm on-ghost: log only"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "routefaillog": true
+        },
+        "waitS": 1,
+        "note": "arm on-ghost: slot8843 or slot8844 rose once more"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "strandrefail": true,
+          "unseenfbghost": false
+        },
+        "waitS": 1,
+        "note": "arm on-seen: strandrefail on, the boxed townie kept on screen (seen arm, StrandRefail.cs SrfSeenPlan): his plans count with why 4/5/6 (never 0), the verdict arms EA's own stuck check or, on this world lot, names EA's early return; nothing moves him"
+      },
+      {
+        "cmd": "strand_box_end",
+        "waitS": 2
+      },
+      {
+        "cmd": "place_sim",
+        "args": {
+          "sim": "picked:1",
+          "x": 389.4,
+          "z": 1360.1
+        },
+        "waitS": 2,
+        "note": "arm on-seen: East Tradewinds Shipping Co., the lot bp-idle-unroutable strands him on (its runs show his plans there marked unseen: ufplan kind 0 marked Wogan Hemlock own task)"
+      },
+      {
+        "cmd": "cancel_interactions",
+        "args": {
+          "sim": "picked:1"
+        },
+        "waitS": 2
+      },
+      {
+        "cmd": "strand_box",
+        "args": {
+          "sim": "picked:1",
+          "lot": "East Tradewinds Shipping Co.",
+          "tries": 200,
+          "rings": 60
+        },
+        "timeoutS": 30,
+        "note": "TEST-ONLY: 8 EA counters on the lot grid round an open tile, square to it (corners too), the game judges the centre unroutable, he stands there, and setup gate: his own plans 12 m out along each lot axis all fail (sealed true; s2840: the old ring leaked and he walked 13.5 m); held 2 polls in a row (re-stranded otherwise) Deferred check (strandr1210b: 97 of 97 rings read still_safe in one call, the next repro's call sealed at once): a ring not sealed at once stays up and is judged on the next poll, after game frames; up to 60 rings.",
+        "until": {
+          "cmd": "strand_box",
+          "args": {
+            "sim": "picked:1",
+            "lot": "East Tradewinds Shipping Co.",
+            "tries": 200,
+            "rings": 60,
+            "poll": true
+          },
+          "all": [
+            {
+              "path": "sealed",
+              "equals": true
+            }
+          ],
+          "everyS": 1,
+          "maxS": 120,
+          "hollow": "no sealed strand box on the lot in 60 rings (strand_box poll answer names the refusals and live_first)"
+        },
+        "max": 700
+      },
+      {
+        "cmd": "sim_strand",
+        "args": {
+          "sim": "picked:1",
+          "hold": true
+        },
+        "waitS": 0,
+        "note": "he holds the boxed spot 2 polls in a row (re-stranded otherwise)",
+        "until": {
+          "cmd": "sim_strand",
+          "args": {
+            "sim": "picked:1",
+            "hold": true
+          },
+          "all": [
+            {
+              "path": "held",
+              "equals": true
+            },
+            {
+              "path": "streak",
+              "atLeast": 2
+            }
+          ],
+          "everyS": 1,
+          "maxS": 60,
+          "hollow": "the picked townie never held the boxed strand spot"
+        },
+        "max": 400
+      },
+      {
+        "cmd": "sim_where",
+        "args": {
+          "sim": "picked:1",
+          "maxDist": 1,
+          "notRouting": true,
+          "requireStanding": true
+        },
+        "waitS": 0,
+        "note": "setup gate: on the boxed spot, not routing, standing"
+      },
+      {
+        "cmd": "camera",
+        "args": {
+          "at": "picked:1",
+          "offset": {
+            "x": -4.7,
+            "y": 7.5,
+            "z": 5.5
+          }
+        },
+        "waitS": 2,
+        "note": "arm on-seen: the camera on the boxed townie (5-9 m away, he is on screen: UfWhy kOnScreen or kActiveLot, never unseen); no step moves it again in this arm"
+      },
+      {
+        "cmd": "go_at",
+        "args": {
+          "near": "picked:1",
+          "sim": "picked:1",
+          "forward": 12,
+          "right": 0,
+          "exact": false
+        },
+        "waitS": 6,
+        "max": 400,
+        "note": "arm on-seen order 1/4: Go Here 12 m from the box while he is on screen; the plans are not marked (why != 0), each fails NoPath, UfPlan hands the result to SrfSeenPlan"
+      },
+      {
+        "cmd": "go_at",
+        "args": {
+          "near": "picked:1",
+          "sim": "picked:1",
+          "forward": -12,
+          "right": 0,
+          "exact": false
+        },
+        "waitS": 6,
+        "max": 400,
+        "note": "arm on-seen order 2/4: Go Here 12 m from the box while he is on screen; the plans are not marked (why != 0), each fails NoPath, UfPlan hands the result to SrfSeenPlan"
+      },
+      {
+        "cmd": "go_at",
+        "args": {
+          "near": "picked:1",
+          "sim": "picked:1",
+          "forward": 0,
+          "right": 12,
+          "exact": false
+        },
+        "waitS": 6,
+        "max": 400,
+        "note": "arm on-seen order 3/4: Go Here 12 m from the box while he is on screen; the plans are not marked (why != 0), each fails NoPath, UfPlan hands the result to SrfSeenPlan"
+      },
+      {
+        "cmd": "go_at",
+        "args": {
+          "near": "picked:1",
+          "sim": "picked:1",
+          "forward": 0,
+          "right": -12,
+          "exact": false
+        },
+        "waitS": 6,
+        "max": 400,
+        "note": "arm on-seen order 4/4: Go Here 12 m from the box while he is on screen; the plans are not marked (why != 0), each fails NoPath, UfPlan hands the result to SrfSeenPlan"
+      },
+      {
+        "cmd": "sim_where",
+        "args": {
+          "sim": "picked:1",
+          "maxDist": 1
+        },
+        "waitS": 0,
+        "note": "arm on-seen: still in the box (a seen verdict never moves him; only EA's own stuck check, 20-60 sim-minutes later, may reset him)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "routefaillog": true
+        },
+        "waitS": 1,
+        "note": "arm on-seen: slot6027 seen strand verdicts >= 1, slot6029 armed or slot6031 not armed (East Tradewinds Shipping Co. is a world lot: EA's check plans there only for selectable Sims), slot6034 errors 0"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "strand_box_end"
+      },
+      {
+        "cmd": "autonomy",
+        "args": {
+          "enabled": true
+        }
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "strandrefail": false,
+          "unseenfbghost": true
+        }
+      }
+    ]
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",
@@ -230184,2494 +232673,5 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
-  },
-  {
-    "id": "laneidle-force",
-    "bug": "A Sim standing still in an interaction on a door's lane end (here a bedtime story's parent in Bed_ReadToSleep's LoopIdle loop) holds the door shut: the other Sim's plans (the child walking to the bed) fail DestinationPortalLocked with no lock, the game's push is never taken by a Sim in an interaction, and both wait until EA's timeout (IP soak s2852; docs/686 §7f)",
-    "fix": "ts3fixes LaneIdle.cs (rules LaneIdleCore.cs): laneidlenudge (+ laneidlenudgehh for household and selected Sims), default off, read at load: the failed plan marks the lane holders, the marked Sim steps <= 1 m off at its next LoopIdle; docs/686 §7f",
-    "save": "any world: an Isla Paradiso new game (IslaParadiso.world; the Collins household: Rosemarie the parent, Martina the child)",
-    "switches": [
-      "laneidlenudge",
-      "laneidlenudgehh"
-    ],
-    "note": "UNVERIFIED (2026-12-11, written from code, not yet run). Staging and case check as readlane-force (agent give_books, lane_end_stage; the story pushed by LaneIdleCheck force-read: as the parent's own autonomous pick): the parent idles on the bedroom-side lane end of the story bed's door, <= 4.8 m from the bed and off its routing slots, so Bed_ReadToSleep.Run never moves it; the child, 1.5 m beyond the door's other lane end, plans through that door. Every EA fallback fails while the parent stands there: the child's stand-and-wait replans (lane-end cell test, docs/686 §7a), standwaitfix's people-free pass (same test), PushSimsStatic (Bed_ReadToSleep is no IBePushedCanCancel), Door.DoAdditionalLaneChecks (only after a plan that succeeded). Bed_ReadToSleep.Run calls LoopIdle every tick while the child is in its EnterRelaxing transition, so the parent reaches the safe point. readlane is not on this branch; readwalk is off in both arms (its walk to the sit slot would move the parent). Household autonomy off; doors gate privacy_for the child (no ToiletSituation lock). Package built --on kLaneIdleNudge,kLaneIdleNudgeHousehold (the hook reads the switch at load); the off arm is compare mode (would step). A bedroom with two doors may let the child walk round: then the off arm shows no standwait and is VOID.",
-    "expect": "off: 'laneidlenudge: off: would step off: Rosemarie Collins (household, Bed_ReadToSleep ...) on a lane end at ..., blocking Martina Collins'; LaneIdleCheck result marked >= 1, would >= 1, stepped off 0. on: 'laneidlenudge: stepped off: Rosemarie Collins ...', the parent off the lane end (lane_end_stage check on_end false), the child reaches the bed (queues: Bed_BeReadToSleep current), stepped off >= 1, errors 0.",
-    "area": [
-      930,
-      1205
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "laneidlenudge": false,
-          "laneidlenudgehh": false
-        }
-      },
-      {
-        "cmd": "autonomy",
-        "args": {
-          "sim": "household",
-          "enabled": true
-        }
-      }
-    ],
-    "steps": [
-      {
-        "cmd": "switch_household",
-        "args": {
-          "household": "Collins"
-        },
-        "waitS": 30,
-        "optional": true,
-        "note": "the Collins household active (an error when it already is)"
-      },
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 20
-        },
-        "waitS": 1,
-        "setup": true,
-        "note": "evening"
-      },
-      {
-        "cmd": "autonomy",
-        "args": {
-          "sim": "household",
-          "enabled": false
-        },
-        "waitS": 1,
-        "setup": true,
-        "note": "nothing but the orders moves the household (no toilet privacy locks either)"
-      },
-      {
-        "cmd": "set_speed",
-        "args": {
-          "speed": "normal"
-        },
-        "waitS": 2
-      },
-      {
-        "cmd": "cancel_interactions",
-        "args": {
-          "sim": "Rosemarie Collins"
-        },
-        "waitS": 2,
-        "optional": true,
-        "note": "off: the story's Sims idle"
-      },
-      {
-        "cmd": "cancel_interactions",
-        "args": {
-          "sim": "Martina Collins"
-        },
-        "waitS": 6,
-        "optional": true,
-        "note": "off: the child out of bed"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "laneidlenudge": false,
-          "laneidlenudgehh": false,
-          "readwalk": false,
-          "readwalklog": true,
-          "standwaitlog": true,
-          "routefaillog": true,
-          "routecauselog": true
-        },
-        "waitS": 1,
-        "note": "arm off: laneidlenudge + hh off (compare mode; the package loaded them on); readwalk off in both arms (it would walk a parent > 5 m away)"
-      },
-      {
-        "cmd": "moodlet",
-        "args": {
-          "sim": "Martina Collins",
-          "action": "add",
-          "moodlet": "Tired"
-        },
-        "waitS": 1,
-        "max": 300,
-        "note": "Read to Sleep needs Sleepy, Tired or Exhausted"
-      },
-      {
-        "cmd": "set_motive",
-        "args": {
-          "sim": "Martina Collins",
-          "motive": "Energy",
-          "value": -60
-        },
-        "waitS": 2,
-        "max": 300
-      },
-      {
-        "cmd": "give_books",
-        "args": {
-          "sim": "Rosemarie Collins"
-        },
-        "waitS": 1,
-        "mustMatch": "\"carried\":[1-9]",
-        "note": "every book of the lot in the parent's inventory: the book pick takes it, Sim_ReadToSleep_GetBook does not walk to a shelf, so the parent stays on its staged spot"
-      },
-      {
-        "cmd": "lane_end_stage",
-        "args": {
-          "parent": "Rosemarie Collins",
-          "child": "Martina Collins",
-          "back": 1.5,
-          "maxBed": 4.8
-        },
-        "waitS": 3,
-        "mustMatch": "\"staged\":true",
-        "max": 1500,
-        "note": "the parent on the bedroom-side lane end of the story bed's door (<= 4.8 m from the bed, off its slots: EA does not move it first), the child 1.5 m beyond the other end, outside the bedroom"
-      },
-      {
-        "cmd": "doors",
-        "args": {
-          "privacy_for": "Martina Collins"
-        },
-        "waitS": 0,
-        "max": 3000,
-        "mustMatch": "\"privacy_locked\":0",
-        "note": "setup gate: no privacy (ToiletSituation) lock on the child's doors (rlr1210off: the timeouts were a ToiletSituation lock, not the lane end)"
-      },
-      {
-        "cmd": "lane_end_stage",
-        "args": {
-          "parent": "Rosemarie Collins",
-          "check": true
-        },
-        "waitS": 0,
-        "mustMatch": "\"on_end\":true",
-        "note": "setup gate: the parent still on the lane end before the story"
-      },
-      {
-        "cmd": "mem_mark",
-        "args": {
-          "tag": "laneidle-off"
-        },
-        "waitS": 0
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.LaneIdleCheck",
-          "args": [
-            "force-read:Rosemarie Collins|Martina Collins"
-          ]
-        },
-        "waitS": 3,
-        "mustMatch": "queued",
-        "note": "the reader's order: EA's Sim_ReadToSleep_PickBook pushed as the parent's own pick (LaneIdlkCheck force, docs/686 §22.6)"
-      },
-      {
-        "cmd": "sim_where",
-        "args": {
-          "sim": "Martina Collins"
-        },
-        "waitS": 8,
-        "max": 300,
-        "optional": true,
-        "note": "off: the child on its way to the bed (0)"
-      },
-      {
-        "cmd": "sim_where",
-        "args": {
-          "sim": "Martina Collins"
-        },
-        "waitS": 8,
-        "max": 300,
-        "optional": true,
-        "note": "off: the child on its way to the bed (1)"
-      },
-      {
-        "cmd": "sim_where",
-        "args": {
-          "sim": "Martina Collins"
-        },
-        "waitS": 8,
-        "max": 300,
-        "optional": true,
-        "note": "off: the child on its way to the bed (2)"
-      },
-      {
-        "cmd": "sim_where",
-        "args": {
-          "sim": "Martina Collins"
-        },
-        "waitS": 8,
-        "max": 300,
-        "optional": true,
-        "note": "off: the child on its way to the bed (3)"
-      },
-      {
-        "cmd": "sim_where",
-        "args": {
-          "sim": "Martina Collins"
-        },
-        "waitS": 8,
-        "max": 300,
-        "optional": true,
-        "note": "off: the child on its way to the bed (4)"
-      },
-      {
-        "cmd": "sim_where",
-        "args": {
-          "sim": "Martina Collins"
-        },
-        "waitS": 8,
-        "max": 300,
-        "optional": true,
-        "note": "off: the child on its way to the bed (5)"
-      },
-      {
-        "cmd": "sim_where",
-        "args": {
-          "sim": "Martina Collins"
-        },
-        "waitS": 8,
-        "max": 300,
-        "optional": true,
-        "note": "off: the child on its way to the bed (6)"
-      },
-      {
-        "cmd": "sim_where",
-        "args": {
-          "sim": "Martina Collins"
-        },
-        "waitS": 8,
-        "max": 300,
-        "optional": true,
-        "note": "off: the child on its way to the bed (7)"
-      },
-      {
-        "cmd": "sim_where",
-        "args": {
-          "sim": "Martina Collins"
-        },
-        "waitS": 8,
-        "max": 300,
-        "optional": true,
-        "note": "off: the child on its way to the bed (8)"
-      },
-      {
-        "cmd": "sim_where",
-        "args": {
-          "sim": "Martina Collins"
-        },
-        "waitS": 8,
-        "max": 300,
-        "optional": true,
-        "note": "off: the child on its way to the bed (9)"
-      },
-      {
-        "cmd": "lane_end_stage",
-        "args": {
-          "parent": "Rosemarie Collins",
-          "check": true
-        },
-        "waitS": 0,
-        "optional": true,
-        "note": "off: the parent on the lane end (off: still; on: stepped off)"
-      },
-      {
-        "cmd": "queues",
-        "args": {},
-        "waitS": 1,
-        "max": 800,
-        "note": "off: the story (child in bed = Bed_BeReadToSleep current)"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.LaneIdleCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "waitS": 1,
-        "max": 1500,
-        "mustMatch": "would [1-9]",
-        "note": "off: laneidlenudge counters (6958-6965): marked >= 1, would >= 1, stepped off 0"
-      },
-      {
-        "cmd": "cancel_interactions",
-        "args": {
-          "sim": "Rosemarie Collins"
-        },
-        "waitS": 2,
-        "optional": true,
-        "note": "on: the story's Sims idle"
-      },
-      {
-        "cmd": "cancel_interactions",
-        "args": {
-          "sim": "Martina Collins"
-        },
-        "waitS": 6,
-        "optional": true,
-        "note": "on: the child out of bed"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "laneidlenudge": true,
-          "laneidlenudgehh": true,
-          "readwalk": false,
-          "readwalklog": true,
-          "standwaitlog": true,
-          "routefaillog": true,
-          "routecauselog": true
-        },
-        "waitS": 1,
-        "note": "arm on: laneidlenudge + laneidlenudgehh on (household parent); readwalk off in both arms (it would walk a parent > 5 m away)"
-      },
-      {
-        "cmd": "moodlet",
-        "args": {
-          "sim": "Martina Collins",
-          "action": "add",
-          "moodlet": "Tired"
-        },
-        "waitS": 1,
-        "max": 300,
-        "note": "Read to Sleep needs Sleepy, Tired or Exhausted"
-      },
-      {
-        "cmd": "set_motive",
-        "args": {
-          "sim": "Martina Collins",
-          "motive": "Energy",
-          "value": -60
-        },
-        "waitS": 2,
-        "max": 300
-      },
-      {
-        "cmd": "give_books",
-        "args": {
-          "sim": "Rosemarie Collins"
-        },
-        "waitS": 1,
-        "mustMatch": "\"carried\":[1-9]",
-        "note": "every book of the lot in the parent's inventory: the book pick takes it, Sim_ReadToSleep_GetBook does not walk to a shelf, so the parent stays on its staged spot"
-      },
-      {
-        "cmd": "lane_end_stage",
-        "args": {
-          "parent": "Rosemarie Collins",
-          "child": "Martina Collins",
-          "back": 1.5,
-          "maxBed": 4.8
-        },
-        "waitS": 3,
-        "mustMatch": "\"staged\":true",
-        "max": 1500,
-        "note": "the parent on the bedroom-side lane end of the story bed's door (<= 4.8 m from the bed, off its slots: EA does not move it first), the child 1.5 m beyond the other end, outside the bedroom"
-      },
-      {
-        "cmd": "doors",
-        "args": {
-          "privacy_for": "Martina Collins"
-        },
-        "waitS": 0,
-        "max": 3000,
-        "mustMatch": "\"privacy_locked\":0",
-        "note": "setup gate: no privacy (ToiletSituation) lock on the child's doors (rlr1210off: the timeouts were a ToiletSituation lock, not the lane end)"
-      },
-      {
-        "cmd": "lane_end_stage",
-        "args": {
-          "parent": "Rosemarie Collins",
-          "check": true
-        },
-        "waitS": 0,
-        "mustMatch": "\"on_end\":true",
-        "note": "setup gate: the parent still on the lane end before the story"
-      },
-      {
-        "cmd": "mem_mark",
-        "args": {
-          "tag": "laneidle-on"
-        },
-        "waitS": 0
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.LaneIdleCheck",
-          "args": [
-            "force-read:Rosemarie Collins|Martina Collins"
-          ]
-        },
-        "waitS": 3,
-        "mustMatch": "queued",
-        "note": "the reader's order: EA's Sim_ReadToSleep_PickBook pushed as the parent's own pick (LaneIdlkCheck force, docs/686 §22.6)"
-      },
-      {
-        "cmd": "sim_where",
-        "args": {
-          "sim": "Martina Collins"
-        },
-        "waitS": 8,
-        "max": 300,
-        "optional": true,
-        "note": "on: the child on its way to the bed (0)"
-      },
-      {
-        "cmd": "sim_where",
-        "args": {
-          "sim": "Martina Collins"
-        },
-        "waitS": 8,
-        "max": 300,
-        "optional": true,
-        "note": "on: the child on its way to the bed (1)"
-      },
-      {
-        "cmd": "sim_where",
-        "args": {
-          "sim": "Martina Collins"
-        },
-        "waitS": 8,
-        "max": 300,
-        "optional": true,
-        "note": "on: the child on its way to the bed (2)"
-      },
-      {
-        "cmd": "sim_where",
-        "args": {
-          "sim": "Martina Collins"
-        },
-        "waitS": 8,
-        "max": 300,
-        "optional": true,
-        "note": "on: the child on its way to the bed (3)"
-      },
-      {
-        "cmd": "sim_where",
-        "args": {
-          "sim": "Martina Collins"
-        },
-        "waitS": 8,
-        "max": 300,
-        "optional": true,
-        "note": "on: the child on its way to the bed (4)"
-      },
-      {
-        "cmd": "sim_where",
-        "args": {
-          "sim": "Martina Collins"
-        },
-        "waitS": 8,
-        "max": 300,
-        "optional": true,
-        "note": "on: the child on its way to the bed (5)"
-      },
-      {
-        "cmd": "sim_where",
-        "args": {
-          "sim": "Martina Collins"
-        },
-        "waitS": 8,
-        "max": 300,
-        "optional": true,
-        "note": "on: the child on its way to the bed (6)"
-      },
-      {
-        "cmd": "sim_where",
-        "args": {
-          "sim": "Martina Collins"
-        },
-        "waitS": 8,
-        "max": 300,
-        "optional": true,
-        "note": "on: the child on its way to the bed (7)"
-      },
-      {
-        "cmd": "sim_where",
-        "args": {
-          "sim": "Martina Collins"
-        },
-        "waitS": 8,
-        "max": 300,
-        "optional": true,
-        "note": "on: the child on its way to the bed (8)"
-      },
-      {
-        "cmd": "sim_where",
-        "args": {
-          "sim": "Martina Collins"
-        },
-        "waitS": 8,
-        "max": 300,
-        "optional": true,
-        "note": "on: the child on its way to the bed (9)"
-      },
-      {
-        "cmd": "lane_end_stage",
-        "args": {
-          "parent": "Rosemarie Collins",
-          "check": true
-        },
-        "waitS": 0,
-        "optional": true,
-        "note": "on: the parent on the lane end (off: still; on: stepped off)"
-      },
-      {
-        "cmd": "queues",
-        "args": {},
-        "waitS": 1,
-        "max": 800,
-        "note": "on: the story (child in bed = Bed_BeReadToSleep current)"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.LaneIdleCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "waitS": 1,
-        "max": 1500,
-        "mustMatch": "stepped off [1-9]",
-        "note": "on: laneidlenudge counters: stepped off >= 1"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.LaneIdleCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "waitS": 1,
-        "max": 1500,
-        "mustMatch": "errors 0",
-        "note": "end: errors 0"
-      }
-    ]
-  },
-  {
-    "id": "posturecastguard-force",
-    "bug": "A wedding guest runs EA's WatchAndReactFromSeat standing (its ITUN option Sitting + IsTarget with the ring receiver as target stands every seated guest up before Run); after the rings Run reads (Actor.Posture as SittingPosture).Part: NullReferenceException, a script error for every guest (docs/719 §2)",
-    "fix": "ts3fixes PostureCastGuard.cs PcgWatchHook: posturecastguard / posturecastguardhh (default off, docs/719 §2)",
-    "save": "any",
-    "note": "NOT RUN as rewritten (2026-12-11c, post/npcloopexit-1209). Needs a package built with `build-fixes.ts --on kPostureCastGuard,kPostureCastGuardHousehold` (hooks swap only when on at load; the arms flip the switch at runtime). pcgforce1211: EA's posture transition SEATED the standing townie before Run (rings: seated=True), against docs/719's reading that no seat satisfies Sitting+IsTarget(a Sim). So: arm probe (EA as is, switch off) reports the posture at Run entry and whether EA throws after the rings: 'SEATED, NOT REACHED' means the wedding-guest case is not reached this way (evidence against the site being reachable), 'BROKEN' means it is. Arms off / on are FORCED: at Run entry the watch hook drops the test townie's posture to Standing (Sim.Posture = null, EA's setter, no animation; test only, the townie is removed after) so Run meets the case the guard covers: off EA throws after the rings (BROKEN), on the guard watches standing (8619 +1, FIXED). The forced arms prove the guard's mechanics, not reachability. hh scope stays rule-only (tools/selftest/npcloopexit, NpcLoopExitCore.Scope). Case check [decompiled WatchAndReactFromSeat.Run]: after the rings EA has no other branch before the cast (DoTimedLoop, EnterStateMachine, SetActor(sit1, Posture.Container), cast). Gates: hooks patched, a townie placed per arm, Run started.",
-    "expect": "probe: posture at Run SittingPosture, thrown=none; verdict: SEATED, NOT REACHED (or BROKEN if EA leaves him standing). forced off: thrown=<an exception>, watched standing +0; verdict: BROKEN. forced on: thrown=none, watched standing +1, exempt +0, errors +0; verdict: FIXED.",
-    "steps": [
-      {
-        "cmd": "patches",
-        "args": {
-          "posturecastguard": false,
-          "posturecastguardhh": false
-        },
-        "note": "both off first",
-        "waitS": 1
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.PostureCastGuardForce",
-          "args": [
-            "result"
-          ]
-        },
-        "note": "setup gate: the six hooks are in (package built --on kPostureCastGuard)",
-        "max": 2500,
-        "waitS": 1,
-        "mustMatch": "patched True",
-        "setup": true
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "posturecastguard": false,
-          "posturecastguardhh": false
-        },
-        "note": "arm probe",
-        "waitS": 1
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.PostureCastGuardForce",
-          "args": [
-            "setup"
-          ]
-        },
-        "note": "setup gate: an ordinary townie 3 m in front of the selected Sim (a fresh one per arm)",
-        "max": 2500,
-        "waitS": 3,
-        "mustMatch": "setup: .* m from .*npc=True",
-        "setup": true
-      },
-      {
-        "cmd": "mem_mark",
-        "args": {
-          "tag": "posturecastguard-probe"
-        },
-        "note": "log marker"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.PostureCastGuardForce",
-          "args": [
-            "go probe"
-          ]
-        },
-        "note": "probe: EA's WatchAndReactFromSeat queued on the townie, target the selected Sim",
-        "max": 2500,
-        "waitS": 1,
-        "mustMatch": "go: queued=True .*npc=True"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.PostureCastGuardForce",
-          "args": [
-            "poll"
-          ]
-        },
-        "note": "probe: wait until EA's Run has started (the hook notes the posture there)",
-        "max": 2500,
-        "waitS": 1,
-        "until": {
-          "cmd": "reflect_call",
-          "args": {
-            "path": "Ts3Fixes.Fixes.PostureCastGuardForce",
-            "args": [
-              "poll"
-            ]
-          },
-          "all": [
-            {
-              "path": "ran",
-              "equals": true
-            }
-          ],
-          "everyS": 2,
-          "maxS": 60
-        },
-        "timeoutS": 90
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.PostureCastGuardForce",
-          "args": [
-            "rings"
-          ]
-        },
-        "note": "probe: EA's ring signal (ExitReason.Finished)",
-        "max": 2500,
-        "waitS": 1,
-        "mustMatch": "rings: running=True, posture at Run \\w+"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.PostureCastGuardForce",
-          "args": [
-            "verdict probe"
-          ]
-        },
-        "note": "probe: EA's own transition; the line says whether Run met the not-seated case",
-        "max": 2500,
-        "waitS": 12,
-        "mustMatch": "verdict: (SEATED, NOT REACHED|BROKEN)"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.PostureCastGuardForce",
-          "args": [
-            "restore"
-          ]
-        },
-        "note": "probe: test interaction cancelled, the townie removed",
-        "max": 2500,
-        "waitS": 2
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "posturecastguard": false,
-          "posturecastguardhh": false
-        },
-        "note": "arm off",
-        "waitS": 1
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.PostureCastGuardForce",
-          "args": [
-            "setup"
-          ]
-        },
-        "note": "setup gate: an ordinary townie 3 m in front of the selected Sim (a fresh one per arm)",
-        "max": 2500,
-        "waitS": 3,
-        "mustMatch": "setup: .* m from .*npc=True",
-        "setup": true
-      },
-      {
-        "cmd": "mem_mark",
-        "args": {
-          "tag": "posturecastguard-off"
-        },
-        "note": "log marker"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.PostureCastGuardForce",
-          "args": [
-            "go forced"
-          ]
-        },
-        "note": "off: EA's WatchAndReactFromSeat queued on the townie, target the selected Sim",
-        "max": 2500,
-        "waitS": 1,
-        "mustMatch": "go: queued=True .*npc=True"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.PostureCastGuardForce",
-          "args": [
-            "poll"
-          ]
-        },
-        "note": "off: wait until EA's Run has started (the hook notes the posture there)",
-        "max": 2500,
-        "waitS": 1,
-        "until": {
-          "cmd": "reflect_call",
-          "args": {
-            "path": "Ts3Fixes.Fixes.PostureCastGuardForce",
-            "args": [
-              "poll"
-            ]
-          },
-          "all": [
-            {
-              "path": "ran",
-              "equals": true
-            }
-          ],
-          "everyS": 2,
-          "maxS": 60
-        },
-        "timeoutS": 90
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.PostureCastGuardForce",
-          "args": [
-            "rings"
-          ]
-        },
-        "note": "off: EA's ring signal (ExitReason.Finished)",
-        "max": 2500,
-        "waitS": 1,
-        "mustMatch": "rings: running=True, posture at Run \\w+"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.PostureCastGuardForce",
-          "args": [
-            "poll"
-          ]
-        },
-        "note": "off: wait until the interaction is over (EA's throw or the guard's exit)",
-        "max": 2500,
-        "waitS": 1,
-        "until": {
-          "cmd": "reflect_call",
-          "args": {
-            "path": "Ts3Fixes.Fixes.PostureCastGuardForce",
-            "args": [
-              "poll"
-            ]
-          },
-          "all": [
-            {
-              "path": "ended",
-              "equals": true
-            }
-          ],
-          "everyS": 2,
-          "maxS": 60
-        },
-        "timeoutS": 90
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.PostureCastGuardForce",
-          "args": [
-            "verdict off"
-          ]
-        },
-        "note": "off: the arm's line",
-        "max": 2500,
-        "waitS": 1,
-        "mustMatch": "verdict: BROKEN"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.PostureCastGuardForce",
-          "args": [
-            "restore"
-          ]
-        },
-        "note": "off: test interaction cancelled, the townie removed",
-        "max": 2500,
-        "waitS": 2
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "posturecastguard": true,
-          "posturecastguardhh": false
-        },
-        "note": "arm on",
-        "waitS": 1
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.PostureCastGuardForce",
-          "args": [
-            "setup"
-          ]
-        },
-        "note": "setup gate: an ordinary townie 3 m in front of the selected Sim (a fresh one per arm)",
-        "max": 2500,
-        "waitS": 3,
-        "mustMatch": "setup: .* m from .*npc=True",
-        "setup": true
-      },
-      {
-        "cmd": "mem_mark",
-        "args": {
-          "tag": "posturecastguard-on"
-        },
-        "note": "log marker"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.PostureCastGuardForce",
-          "args": [
-            "go forced"
-          ]
-        },
-        "note": "on: EA's WatchAndReactFromSeat queued on the townie, target the selected Sim",
-        "max": 2500,
-        "waitS": 1,
-        "mustMatch": "go: queued=True .*npc=True"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.PostureCastGuardForce",
-          "args": [
-            "poll"
-          ]
-        },
-        "note": "on: wait until EA's Run has started (the hook notes the posture there)",
-        "max": 2500,
-        "waitS": 1,
-        "until": {
-          "cmd": "reflect_call",
-          "args": {
-            "path": "Ts3Fixes.Fixes.PostureCastGuardForce",
-            "args": [
-              "poll"
-            ]
-          },
-          "all": [
-            {
-              "path": "ran",
-              "equals": true
-            }
-          ],
-          "everyS": 2,
-          "maxS": 60
-        },
-        "timeoutS": 90
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.PostureCastGuardForce",
-          "args": [
-            "rings"
-          ]
-        },
-        "note": "on: EA's ring signal (ExitReason.Finished)",
-        "max": 2500,
-        "waitS": 1,
-        "mustMatch": "rings: running=True, posture at Run \\w+"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.PostureCastGuardForce",
-          "args": [
-            "poll"
-          ]
-        },
-        "note": "on: wait until the interaction is over (EA's throw or the guard's exit)",
-        "max": 2500,
-        "waitS": 1,
-        "until": {
-          "cmd": "reflect_call",
-          "args": {
-            "path": "Ts3Fixes.Fixes.PostureCastGuardForce",
-            "args": [
-              "poll"
-            ]
-          },
-          "all": [
-            {
-              "path": "ended",
-              "equals": true
-            }
-          ],
-          "everyS": 2,
-          "maxS": 60
-        },
-        "timeoutS": 90
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.PostureCastGuardForce",
-          "args": [
-            "verdict on"
-          ]
-        },
-        "note": "on: the arm's line",
-        "max": 2500,
-        "waitS": 1,
-        "mustMatch": "verdict: FIXED"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.PostureCastGuardForce",
-          "args": [
-            "restore"
-          ]
-        },
-        "note": "on: test interaction cancelled, the townie removed",
-        "max": 2500,
-        "waitS": 2
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "posturecastguard": false,
-          "posturecastguardhh": false
-        },
-        "note": "back to the default"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.PostureCastGuardForce",
-          "args": [
-            "restore"
-          ]
-        },
-        "note": "test interaction cancelled, the placed townie removed",
-        "max": 2500,
-        "waitS": 1
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "posturecastguard": false,
-          "posturecastguardhh": false
-        }
-      }
-    ]
-  },
-  {
-    "id": "tendskip-check",
-    "bug": "Tend Garden keeps planning to a plant it cannot reach: Plant.TendGarden<T>.Run tries every wrapped chore (harvest, weed, water, fertilize, charge) on its target after the first one's route failed, each with a new plan and the route-fail balloon, before it goes on to the next plant (log 1209c: one boxed-in plant planned 5 times in two runs; docs/895 §1)",
-    "fix": "ts3fixes TendSkip.cs: tendskip (Sims the player does not control), tendskiphh (household and selected Sims, only with tendskip), default off, docs/895 §1",
-    "save": "any world with a vacant lot (an empty lot is bought by make_household)",
-    "note": "UNVERIFIED (2026-12-09, built from code, never run). The hook is installed only when kTendSkip is on at load: run with a package built by build-fixes.ts --on kTendSkip,kTendSkipHh (patches then flips the runtime switches per arm). Case check (docs/895 §1): EA's plant route (Plant.DoPlantRoute) is one radial plan to the soil inside the plant's own room with no fallback; plant0 sits in a 2x2 room closed by four walls (no door), so every chore's plan fails with no path, and our DoRoute rules cannot clip through walls (blockeduse snaps only to routing slots, reachuse needs no wall between). plant0 gets weeds and dry soil, so Tend Garden has two chores on it (weed, water); plant1 stands outside, reachable. The Sim is ordered to Tend Garden on plant0 (the player's pick stays the target and is tried first in both arms). Setup gate: garden_plant must report plant0 in a room other than plant1's. s2699 (2026-12-10): would=0 because a freshly planted plant's soil is Wet, so WaterTest failed and weed was plant0's only chore; TendGarden<T>.Run plans every chore whose test passes (IsChainingPermitted lets RouteFailed through), so the repro now sets plant0.WaterLevel 40 (soil Neutral) for a second chore.",
-    "expect": "off arm: TendSkipCheck result 'would=' >= 1 (the second chore on plant0 would have been skipped) and 'skipped=0'; hh-off phase (tendskip on, tendskiphh off, the selected Sim): 'exempt=' >= 1 and 'skipped=0'; on arm: 'skipped=' >= 1, 'errors=0'; in both arms the run goes on to plant1 (EA's chain). TendSkipCheck run: 'controls ok=True'; off 'verdict: BROKEN', on 'verdict: FIXED'.",
-    "steps": [
-      {
-        "cmd": "make_household",
-        "args": {
-          "name": "Garden",
-          "empty_lot": true,
-          "sims": [
-            {
-              "key": "a",
-              "first": "Gale",
-              "last": "Garden",
-              "age": "YoungAdult",
-              "gender": "Female",
-              "traits": []
-            },
-            {
-              "key": "b",
-              "first": "Bo",
-              "last": "Garden",
-              "age": "YoungAdult",
-              "gender": "Male",
-              "traits": []
-            }
-          ]
-        },
-        "timeoutS": 60,
-        "waitS": 5,
-        "note": "Edit Town: two-Sim household on a vacant empty lot (make_household needs 2..8 humans; only the selected Sim is ordered, autonomy off for both)"
-      },
-      {
-        "cmd": "switch_household",
-        "args": {
-          "household": "Garden"
-        },
-        "timeoutS": 60,
-        "waitS": 30,
-        "note": "Edit Town: Change Active Household"
-      },
-      {
-        "cmd": "clock_hour",
-        "setup": true,
-        "args": {
-          "hour": 11
-        },
-        "waitS": 1,
-        "note": "daylight"
-      },
-      {
-        "cmd": "autonomy",
-        "setup": true,
-        "args": {
-          "sim": "household",
-          "enabled": false
-        },
-        "waitS": 1,
-        "note": "no free will: only the ordered Tend Garden runs"
-      },
-      {
-        "cmd": "set_motive",
-        "setup": true,
-        "args": {
-          "sim": "household",
-          "motive": "all",
-          "value": 100
-        },
-        "waitS": 1,
-        "note": "full needs: new Sims start in a low mood and EA refuses Tend Garden (s2698: Mood is too low!)"
-      },
-      {
-        "cmd": "build_layout",
-        "args": {
-          "map": [
-            "e e e e e e",
-            "e e w w e e",
-            "e w e e w e",
-            "e w e e w e",
-            "e e w w e e",
-            "X e e e e e"
-          ],
-          "house": false,
-          "origin": [
-            4,
-            4
-          ],
-          "margin_top": 0,
-          "roof": false,
-          "lights": 0,
-          "clear_wait_s": 20,
-          "legend": {}
-        },
-        "timeoutS": 30,
-        "waitS": 3,
-        "until": {
-          "cmd": "build_layout",
-          "args": {
-            "result": true
-          },
-          "all": [
-            {
-              "path": "passed",
-              "equals": true
-            }
-          ],
-          "failOn": "error",
-          "everyS": 3,
-          "maxS": 300
-        },
-        "note": "a 2x2 room closed by four walls (game tiles 1..2, lot tiles 5..6 with origin 4,4); X (game tile 0,3) is where the Sim stands. layout-map.ts: size 4x4, runs (1,1)-(1,3) (3,1)-(3,3) (1,1)-(3,1) (1,3)-(3,3), X tile 0,3. tendskip1211 (2026-12-11) was VOID here: a passing Dodge's SocialJigTwoPerson stood at tile 8,3 and the clear refused it; the clear now waits out jigs and in-use objects (clear_wait_s, then cancels their autonomous interactions once and waits again)"
-      },
-      {
-        "cmd": "garden_plant",
-        "setup": true,
-        "args": {
-          "tiles": [
-            [
-              5,
-              5
-            ],
-            [
-              7,
-              7
-            ]
-          ],
-          "seed": "Tomato",
-          "weeds": true,
-          "skill": 3
-        },
-        "waitS": 2,
-        "note": "plant0 inside the closed room, plant1 outside; weeds on both; gardening 3 for the selected Sim (cheat, setup only). Gate: plants[0].room differs from plants[1].room"
-      },
-      {
-        "cmd": "reflect_set",
-        "setup": true,
-        "args": {
-          "path": "@plant0.WaterLevel",
-          "value": 40
-        },
-        "waitS": 1,
-        "note": "soil not wet (Plant.WaterLevel setter -> UpdateSoilDampness: < 80 is not Wet), so WaterTest passes and Tend Garden has a second chore (water) after the weed on plant0. s2699: a new plant's soil was wet, weed was its only chore, EA's loop planned once (would=0): the case needs two chores"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "tendskip": false,
-          "tendskiphh": false
-        },
-        "waitS": 1,
-        "note": "off arm"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.TendSkipCheck",
-          "args": [
-            "run"
-          ]
-        },
-        "max": 1500,
-        "waitS": 1,
-        "note": "off: rule with controls"
-      },
-      {
-        "cmd": "do_interaction",
-        "args": {
-          "target": "@plant0",
-          "interaction": "tend garden"
-        },
-        "waitS": 60,
-        "note": "the player's order on the boxed plant (user-directed)"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.TendSkipCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "max": 1500,
-        "waitS": 1,
-        "note": "off: would >= 1, skipped 0"
-      },
-      {
-        "cmd": "cancel_interactions",
-        "args": {},
-        "waitS": 3,
-        "note": "end the off run"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "tendskip": true,
-          "tendskiphh": false
-        },
-        "waitS": 1,
-        "note": "hh-off phase: tendskip on, tendskiphh off; the ordered Sim is the selected household Sim, so the skip must stay EA's (exempt)"
-      },
-      {
-        "cmd": "set_motive",
-        "setup": true,
-        "args": {
-          "sim": "household",
-          "motive": "all",
-          "value": 100
-        },
-        "waitS": 1,
-        "note": "needs back to full before the next order: the arm before drains them and EA refuses Tend Garden (tendskip1211b: Mood is too low!)"
-      },
-      {
-        "cmd": "do_interaction",
-        "args": {
-          "target": "@plant0",
-          "interaction": "tend garden"
-        },
-        "waitS": 60,
-        "note": "the same order; plant0 still has weeds and dry soil (nobody reached it)"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.TendSkipCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "max": 1500,
-        "waitS": 1,
-        "note": "hh-off: exempt >= 1, skipped still 0"
-      },
-      {
-        "cmd": "cancel_interactions",
-        "args": {},
-        "waitS": 3,
-        "note": "end the hh-off run"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "tendskip": true,
-          "tendskiphh": true
-        },
-        "waitS": 1,
-        "note": "on arm"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.TendSkipCheck",
-          "args": [
-            "run"
-          ]
-        },
-        "max": 1500,
-        "waitS": 1,
-        "note": "on: rule with controls"
-      },
-      {
-        "cmd": "set_motive",
-        "setup": true,
-        "args": {
-          "sim": "household",
-          "motive": "all",
-          "value": 100
-        },
-        "waitS": 1,
-        "note": "needs back to full before the next order: the arm before drains them and EA refuses Tend Garden (tendskip1211b: Mood is too low!)"
-      },
-      {
-        "cmd": "do_interaction",
-        "args": {
-          "target": "@plant0",
-          "interaction": "tend garden"
-        },
-        "waitS": 60,
-        "note": "the same order; plant0 still has weeds and dry soil (nobody reached it)"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.TendSkipCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "max": 1500,
-        "waitS": 1,
-        "note": "on: skipped >= 1, errors 0"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "cancel_interactions",
-        "args": {},
-        "waitS": 1,
-        "note": "stop the run"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "tendskip": false,
-          "tendskiphh": false
-        },
-        "waitS": 1,
-        "note": "default off again"
-      },
-      {
-        "cmd": "autonomy",
-        "args": {
-          "sim": "household",
-          "enabled": true
-        },
-        "waitS": 1,
-        "note": "free will back"
-      }
-    ]
-  },
-  {
-    "id": "tendclip-check",
-    "bug": "A plant boxed in by objects (log 1209c: a fairy floor lamp) cannot be tended: Plant.DoPlantRoute plans one tending ring in the plant's room and fails; blockeduse only handles routing slots and reachuse only walks a normal plan, so the chore ends with the route-fail walk (docs/895 §2)",
-    "fix": "ts3fixes TendSkip.cs: tendclip (Sims the player does not control), tendcliphh (household and selected Sims, only with tendclip), default off, docs/895 §2",
-    "save": "any world with a vacant lot (an empty lot is bought by make_household)",
-    "note": "PROVEN 2026-12-10 (run clipr1210a: off would=1 clip=0, weeds kept; on clip=1 kept=0 errors=0, plant tended). Install: package built by build-fixes.ts --on kTendClip,kTendClipHh (patches then flips the runtime switches per arm). Case check (docs/895 §2): EA's only plan is Plant.DoPlantRoute's ring (from 0.7 m, max radius -1, the plant's room, no outer bound inside it) with no fallback. s2699: the 8-lamp box in the open did not block (the ring reaches past it in the open room), so the plant now stands in a 1x2 closet (walls and a door) whose door's inside front tile holds the lamp (set by put_in_front: the Buy tool refuses a door's front tile); every ring place lies inside the closet, the only way in is closed by the lamp, and tendclip may ignore the lamp, never the walls or door. Gates: build_layout passed, the route gate into the plant's tile fails; off arm would >= 1. s2796: the Buy tool placed nothing inside the walled closet (tile 0,0 too), so the closet is built empty and the lamp is bought outside facing the door, then moved onto the door's outer front tile; targets are placed relative to the lamp. s2803: the lamp's Buy-tool step failed on three lots ('no floor tile': floor picks find nothing on bare ground); the lamp is now made by buy_object and set 1.5 m outside the door facing it (put_in_front outside/face), the same spot and facing. 2026-12-10 (s2848/s2849 hollow: the plan into the closet succeeded on 18 Maywood Lane and 2450 Pinochle Point): the closer stood 1 m out (put_in_front measured 0.5 m from the door's Position, which lies ~0.5 m out from the wall line), so it is now set 0.4 m from the wall line itself (from_wall), back to the door, re-added, as s2842's fridge that gave FailedBecauseDestinationPortalLocked; targets are placed from the wall line too. plant0 at tile 6,6 was already the tile centre (room 1: in s2848 the door's wall line was z 1194.0 and the back wall 1196.0, the plant at 1195.5; the door's Position 1193.5 misled the reading).",
-    "expect": "off arm: TendSkipCheck result 'tendclip: ... would=' >= 1, 'clip=0', @plant0.HasWeeds True; on arm: 'clip=' >= 1 or 'grace=' >= 1, 'errors=0', @plant0.HasWeeds False (tended after the grace). TendSkipCheck run: 'controls ok=True'.",
-    "steps": [
-      {
-        "cmd": "make_household",
-        "args": {
-          "name": "Lamp",
-          "empty_lot": true,
-          "sims": [
-            {
-              "key": "a",
-              "first": "Gale",
-              "last": "Lamp",
-              "age": "YoungAdult",
-              "gender": "Female",
-              "traits": []
-            },
-            {
-              "key": "b",
-              "first": "Bo",
-              "last": "Lamp",
-              "age": "YoungAdult",
-              "gender": "Male",
-              "traits": []
-            }
-          ]
-        },
-        "waitS": 5,
-        "note": "Edit Town: two-Sim household on a vacant empty lot (make_household needs 2..8 humans; only the selected Sim is ordered, autonomy off for both)"
-      },
-      {
-        "cmd": "switch_household",
-        "args": {
-          "household": "Lamp"
-        },
-        "waitS": 30,
-        "note": "Edit Town: Change Active Household"
-      },
-      {
-        "cmd": "clock_hour",
-        "setup": true,
-        "args": {
-          "hour": 11
-        },
-        "waitS": 1,
-        "note": "daylight"
-      },
-      {
-        "cmd": "autonomy",
-        "setup": true,
-        "args": {
-          "sim": "household",
-          "enabled": false
-        },
-        "waitS": 1,
-        "note": "no free will: only the ordered Tend Garden runs"
-      },
-      {
-        "cmd": "set_motive",
-        "setup": true,
-        "args": {
-          "sim": "household",
-          "motive": "all",
-          "value": 100
-        },
-        "waitS": 1,
-        "note": "full needs: new Sims start in a low mood and EA refuses Tend Garden (s2698: Mood is too low!)"
-      },
-      {
-        "cmd": "set_speed",
-        "args": {
-          "speed": "normal"
-        },
-        "waitS": 2,
-        "note": "speed x1 before the build"
-      },
-      {
-        "cmd": "build_layout",
-        "args": {
-          "map": [
-            "E",
-            "E"
-          ],
-          "house": true,
-          "margin": 0,
-          "origin": [
-            6,
-            6
-          ],
-          "roof": false,
-          "lights": 0,
-          "legend": {},
-          "sim_timeout_s": 120
-        },
-        "waitS": 3,
-        "until": {
-          "cmd": "build_layout",
-          "args": {
-            "result": true
-          },
-          "all": [
-            {
-              "path": "passed",
-              "equals": true
-            }
-          ],
-          "failOn": "error",
-          "everyS": 3,
-          "maxS": 300
-        },
-        "note": "a 1x2 closet (room tool, Deck floor, walls, the door on its +z wall at lot 6,8) at lot tiles 6,6..6,7; no object inside (s2796: the Buy tool placed nothing inside the closet, on either tile)"
-      },
-      {
-        "cmd": "buy_object",
-        "args": {
-          "type": "Fridge",
-          "near": "@label:layout-door",
-          "free": true,
-          "must_place": true,
-          "label": "closer"
-        },
-        "waitS": 2,
-        "max": 600,
-        "note": "the closer: a fridge (a full-tile footprint; s2841/s2843's floor lamp was the Sim's nearest lamp, a candle or bollard, and @type:Door the Sim's nearest door), made beside the layout's own door"
-      },
-      {
-        "cmd": "set_speed",
-        "args": {
-          "speed": "normal"
-        },
-        "waitS": 1
-      },
-      {
-        "cmd": "put_in_front",
-        "setup": true,
-        "args": {
-          "target": "@label:closer",
-          "of": "@label:layout-door",
-          "from_wall": true,
-          "forward": 0.4,
-          "outside": true,
-          "back": true,
-          "readd": true
-        },
-        "waitS": 2,
-        "max": 400,
-        "mustMatch": "\"room\":0,.*\"on_floor\":true",
-        "hollow": "the closer is not flush outside the closet door at floor height",
-        "note": "the fridge's centre 0.4 m out from the door's wall line, its back to the door (footprint flush at the back), re-added so the planner sees it: s2842's placement, which made the plan into the closet fail FailedBecauseDestinationPortalLocked (the door's outer endpoint cell is blocked, docs/686 §7a). s2848/s2849: 0.5 m from the door's Position (itself ~0.5 m out from the wall line) stood 1 m out and closed nothing"
-      },
-      {
-        "cmd": "garden_plant",
-        "setup": true,
-        "args": {
-          "tiles": [
-            [
-              6,
-              6
-            ],
-            [
-              11,
-              11
-            ]
-          ],
-          "seed": "Tomato",
-          "weeds": true,
-          "skill": 3
-        },
-        "waitS": 2,
-        "note": "plant0 on the closet's far tile (lot 6,6, room checked: s2843 put it on the wall line, room 0), plant1 open at 11,11; weeds on both",
-        "mustMatch": "\"room\":[1-9]",
-        "hollow": "plant0 is not inside the closet room"
-      },
-      {
-        "cmd": "sim_route_to",
-        "setup": true,
-        "args": {
-          "sim": "Gale Lamp",
-          "target": "@plant0",
-          "radius": 0.45
-        },
-        "waitS": 1,
-        "mustMatch": "\"plan\":\"Fail",
-        "hollow": "the closet is not closed: a plan into it succeeds",
-        "note": "setup gate: a plan to the target's tile (radius 0.45 m keeps it inside the closet tile) must fail, else the lamp left the doorway open and the job ends FAIL before any arm"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "tendskip": false,
-          "tendskiphh": false,
-          "tendclip": false,
-          "tendcliphh": false
-        },
-        "waitS": 1,
-        "note": "off arm (tendskip off in both arms: only tendclip differs)"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.TendSkipCheck",
-          "args": [
-            "run"
-          ]
-        },
-        "max": 1500,
-        "waitS": 1,
-        "note": "off: rules with controls"
-      },
-      {
-        "cmd": "do_interaction",
-        "args": {
-          "target": "@plant0",
-          "interaction": "tend garden"
-        },
-        "waitS": 60,
-        "note": "the player's order on the boxed plant"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.TendSkipCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "max": 1500,
-        "waitS": 1,
-        "note": "off: tendclip would >= 1 (the plant route failed: the case exists), clip 0"
-      },
-      {
-        "cmd": "reflect_get",
-        "args": {
-          "path": "@plant0.HasWeeds"
-        },
-        "waitS": 1,
-        "note": "off: True (nobody reached plant0)"
-      },
-      {
-        "cmd": "cancel_interactions",
-        "args": {},
-        "waitS": 3,
-        "note": "end the off run"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "tendskip": false,
-          "tendskiphh": false,
-          "tendclip": true,
-          "tendcliphh": true
-        },
-        "waitS": 1,
-        "note": "on arm"
-      },
-      {
-        "cmd": "do_interaction",
-        "args": {
-          "target": "@plant0",
-          "interaction": "tend garden"
-        },
-        "waitS": 90,
-        "note": "the same order; after the grace the Sim walks through the blocking lamp(s) to plant0's ring"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.TendSkipCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "max": 1500,
-        "waitS": 1,
-        "note": "on: tendclip clip >= 1 (or grace >= 1), errors 0"
-      },
-      {
-        "cmd": "reflect_get",
-        "args": {
-          "path": "@plant0.HasWeeds"
-        },
-        "waitS": 1,
-        "note": "on: False (plant0 tended)"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "cancel_interactions",
-        "args": {},
-        "waitS": 1,
-        "note": "stop the run"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "tendclip": false,
-          "tendcliphh": false
-        },
-        "waitS": 1,
-        "note": "default off again"
-      },
-      {
-        "cmd": "remove_objects",
-        "args": {},
-        "waitS": 2,
-        "note": "the lamps"
-      },
-      {
-        "cmd": "autonomy",
-        "args": {
-          "sim": "household",
-          "enabled": true
-        },
-        "waitS": 1,
-        "note": "free will back"
-      }
-    ]
-  },
-  {
-    "id": "ungreeted-frontdoor",
-    "bug": "docs/185 §5.2 (player report 0.36.310: paparazzi entering Sims' houses): with asyncroute the own-task START goes out before Route.AboutToPlanCallback, so the job never sees the front doors SimRoutingComponent.AboutToPlanRouteCallback forbids to a Sim not greeted on a residential lot it does not own; the NPC walks in through the front door and Sim.RoomChanged greets it",
-    "fix": "ts3fixes preplancbgreet (RouteBackoff.cs GreetDoorsHere, tuning kPrePlanCallbackGreet, default off): EA's callback before the START only for plans that meet a door ban (not greeted on a residential lot, closed venue, tomb lot); preplancb (every async plan) covers it too",
-    "save": "any world with an active household on a home lot (a new Sunset Valley game does)",
-    "note": "UNVERIFIED (built 2026-12-10 from code, not run). Agent step ungreeted_go_in picks a new ungreeted adult NPC per arm (never one picked before), stands it on outdoor ground of the active household's home, and orders it into a household Sim's room (a household Sim indoors at home, else the selected Sim stood on an indoor floor spot). The push step sets every locked home door to Anybody first (mode restore puts the locks back), so only EA's not-greeted ban keeps the NPC out; with no instantiated candidate (a new game) it instantiates an adult of another household at the outdoor spot. No native_set: [RouteAsync] Mode=1 comes from the job's ts3native.ini. Arm off: inside (the bug); arms preplancbgreet and preplancb: outside (plan fails at the forbidden door). A hollow off arm (outside) means the plan did not run as an async job: check /native asyncCollected.",
-    "steps": [
-      {
-        "cmd": "patches",
-        "args": {
-          "preplancb": false,
-          "preplancbgreet": false
-        },
-        "waitS": 1,
-        "note": "arm off ([RouteAsync] Mode=1 in the job ini: own-task plans run as async jobs)"
-      },
-      {
-        "cmd": "ungreeted_go_in",
-        "args": {
-          "mode": "push"
-        },
-        "waitS": 45,
-        "tally": "push_off",
-        "note": "an ungreeted NPC on the home lot's outdoor ground is ordered (Go Here, own task) to a FindGoodLocation spot in the room of a household Sim, the plan RolePaparazzi.FollowCelebrity.RouteCloseToSim makes"
-      },
-      {
-        "cmd": "ungreeted_go_in",
-        "args": {
-          "mode": "check"
-        },
-        "waitS": 1,
-        "tally": "check_off",
-        "mustMatch": "\"inside\":true",
-        "hollow": "the off arm NPC stayed outside: the plan was not an async job (bug not shown)",
-        "note": "arm off: expect inside, greeted"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "preplancbgreet": true
-        },
-        "waitS": 1,
-        "note": "arm preplancbgreet"
-      },
-      {
-        "cmd": "ungreeted_go_in",
-        "args": {
-          "mode": "push"
-        },
-        "waitS": 45,
-        "tally": "push_greet",
-        "note": "an ungreeted NPC on the home lot's outdoor ground is ordered (Go Here, own task) to a FindGoodLocation spot in the room of a household Sim, the plan RolePaparazzi.FollowCelebrity.RouteCloseToSim makes"
-      },
-      {
-        "cmd": "ungreeted_go_in",
-        "args": {
-          "mode": "check"
-        },
-        "waitS": 1,
-        "tally": "check_greet",
-        "mustMatch": "\"outside\":true",
-        "note": "arm greet: expect outside, not greeted"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "preplancbgreet": false,
-          "preplancb": true
-        },
-        "waitS": 1,
-        "note": "arm preplancb"
-      },
-      {
-        "cmd": "ungreeted_go_in",
-        "args": {
-          "mode": "push"
-        },
-        "waitS": 45,
-        "tally": "push_cb",
-        "note": "an ungreeted NPC on the home lot's outdoor ground is ordered (Go Here, own task) to a FindGoodLocation spot in the room of a household Sim, the plan RolePaparazzi.FollowCelebrity.RouteCloseToSim makes"
-      },
-      {
-        "cmd": "ungreeted_go_in",
-        "args": {
-          "mode": "check"
-        },
-        "waitS": 1,
-        "tally": "check_cb",
-        "mustMatch": "\"outside\":true",
-        "note": "arm cb: expect outside, not greeted"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "preplancb": false
-        },
-        "waitS": 1,
-        "note": "defaults back"
-      },
-      {
-        "cmd": "ungreeted_go_in",
-        "args": {
-          "mode": "restore"
-        },
-        "waitS": 1,
-        "optional": true,
-        "note": "door locks the push steps opened go back"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "preplancb": false,
-          "preplancbgreet": false
-        }
-      },
-      {
-        "cmd": "ungreeted_go_in",
-        "args": {
-          "mode": "restore"
-        }
-      }
-    ],
-    "expect": "no crash; check_off inside=true (and greeted); check_greet and check_cb outside=true, greeted=false; preplancb_precalls grows in the two on arms",
-    "switches": [
-      "preplancbgreet",
-      "preplancb"
-    ],
-    "stepsRequire": "push_off.queued>=1,push_greet.queued>=1,push_cb.queued>=1,check_off.inside>=1,check_greet.outside>=1,check_cb.outside>=1"
-  },
-  {
-    "id": "strandrefail-box",
-    "bug": "An unseen townie stranded where no goal can be reached (lead 1210c #6, Bret Redman: 90 FailedBecauseNoPathToDestination plans to many goals in one session) fails every plan quickly; only a plan cut at the deadline gets the unseen fallback's recovery, so he stays stuck all day",
-    "fix": "ts3fixes strandrefail (StrandRefail.cs, default off): no-path plans to 3 goals >= 8 m apart from one unmoved spot (first >= 3 s ago, within 10 min) send that plan through UfCutRecover with all its gates; off = counts would; seen arm: a seen NPC's verdict (why 4, 5, 6, 8) arms EA's LotManager.RunStuckCheckHelper.Init for him (never moves him itself)",
-    "save": "any world: a new Bridgeport game (Bridgeport.world; East Tradewinds Shipping Co. is a world lot)",
-    "switches": [
-      "strandrefail"
-    ],
-    "note": "Forced: Wogan Hemlock (townie, unseen on East Tradewinds Shipping Co.) boxed by strand_box's 8 counters, autonomy off, then 4 Go Here orders 12 m out. Case check (ilspycmd): Terrain.GoHere.RouteActorToDestination calls mRoute.Plan() then Actor.DoRoute (no fallback plan; a failed plan plays the route failure); UfPlanBody marks it (why 0: unseen NPC, off the active and camera lots), UfPre refuses it (caller not a RoutingComponent follower, 336; the goal on his own lot, 333) so the plan runs and fails NoPath out of the box, then SrfPlan notes it. The plan is not cut (an 8-tile region fails at once). EA's own answer (LotManager.RunStuckCheckHelper) runs only at the nightly lot update, so nothing else moves him at 10:00 with watchdogidle and unseenfbstuck off. Arms off and on with unseenfbghost off (plain teleport recovery); a third arm with ghost on (shipped defaults) re-strands him and is information only. Counters read from the patches output (slot8840-8849). 2026-12-10 (s2851: save Baseline-BP is missing on the Deck and overrode the job's Bridgeport new game): save any, world Bridgeport, the townie picked at run time (pick_sims) instead of Wogan Hemlock. 2026-12-10 seen arm: a fourth arm (on-seen) re-boxes him and keeps the camera on him for 4 more orders: the seen arm's verdict line, no move.",
-    "expect": "setup: sim_where within 1 m after each strand. off: 'strandrefail: <picked townie>, no path to 3 goals from ..., would recover (switch off)', slot8841 >= 1, slot8842 >= 1, slot8843 0, he is still within 1 m of the box. on: a second strandrefail line '... recovered, plan from the new spot Succeeded', slot8841 >= 2, slot8843 >= 1, sim_where shows him out of the box at the third goal; unseenfb '<picked townie> => route goal (unseenfb, cut plan)'. on-ghost: slot8843 or slot8844 one higher (a refusal line 'ufghost: cut refused, <picked townie>, colour not proven' means ghost-on cannot move a boxed Sim). on-seen: a line 'strandrefail: <picked townie> seen (why 4|5|6), no path to 3 goals from ..., room N, doors locked to him 0, way out ..., EA's stuck check ...' (on this world lot 'does not look at him here'), slot6027 >= 1, slot6029 + slot6031 >= 1, slot6034 0, sim_where within 1 m of the box",
-    "area": [
-      389.4,
-      1360.1
-    ],
-    "steps": [
-      {
-        "cmd": "test_env",
-        "args": {
-          "mode": "fixed",
-          "season": "spring",
-          "weather": "sunny",
-          "weather_hours": 12,
-          "hour": 10
-        },
-        "waitS": 3,
-        "note": "10:00, sunny (an umbrella posture or the night's Go Home must not move him), as bp-idle-unroutable",
-        "until": {
-          "cmd": "test_env",
-          "args": {
-            "mode": "read"
-          },
-          "all": [
-            {
-              "path": "weather",
-              "equals": "Sunny"
-            }
-          ],
-          "everyS": 3,
-          "maxS": 90,
-          "hollow": "the weather never turned Sunny (an umbrella posture blocks the idle check)"
-        }
-      },
-      {
-        "cmd": "pick_sims",
-        "setup": true,
-        "args": {
-          "age": "youngadult,adult",
-          "count": 1,
-          "townies": true,
-          "noPets": true,
-          "settled": true
-        },
-        "waitS": 1,
-        "mustMatch": "\"settled\":true.*\"count\":[1-9]|\"count\":[1-9].*\"settled\":true",
-        "hollow": "no settled townie (no role, a home lot) to box, or an agent without pick_sims settled",
-        "note": "a townie chosen at run time (picked:1 in every later step): a new Bridgeport game does not promise Wogan Hemlock, Baseline-BP's townie (s2851: the save is missing on the Deck). settled (s2873): no assigned role and a home lot, so no role job (the velvet-rope bouncer Ricky Bailey was placed on his venue's rope 434 m away by his Watch Door, bouncerplace on) and no virtual-home pack-up moves him off the box"
-      },
-      {
-        "cmd": "autonomy",
-        "args": {
-          "sim": "picked:1",
-          "enabled": false
-        },
-        "waitS": 1,
-        "note": "only the orders move him"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "routefaillog": true,
-          "watchdogidle": false,
-          "unseenfbstuck": false,
-          "strandrefail": false,
-          "unseenfbghost": false
-        },
-        "waitS": 1,
-        "note": "arm off: strandrefail off (counts would); watchdogidle and unseenfbstuck off in every arm so no other fix moves him; unseenfbghost off in arms off and on: with ghost on the cut recovery needs ts3native's flood colours to prove start and goal one component (UfCutProof), which a boxed start may never prove, so the plain unseen teleport (unseenfbteleport, default on) is the recovery these two arms test"
-      },
-      {
-        "cmd": "place_sim",
-        "args": {
-          "sim": "picked:1",
-          "x": 389.4,
-          "z": 1360.1
-        },
-        "waitS": 2,
-        "note": "arm off: East Tradewinds Shipping Co., the lot bp-idle-unroutable strands him on (its runs show his plans there marked unseen: ufplan kind 0 marked Wogan Hemlock own task)"
-      },
-      {
-        "cmd": "cancel_interactions",
-        "args": {
-          "sim": "picked:1"
-        },
-        "waitS": 2
-      },
-      {
-        "cmd": "strand_box",
-        "args": {
-          "sim": "picked:1",
-          "lot": "East Tradewinds Shipping Co.",
-          "tries": 200,
-          "rings": 60
-        },
-        "timeoutS": 30,
-        "note": "TEST-ONLY: 8 EA counters on the lot grid round an open tile, square to it (corners too), the game judges the centre unroutable, he stands there, and setup gate: his own plans 12 m out along each lot axis all fail (sealed true; s2840: the old ring leaked and he walked 13.5 m); held 2 polls in a row (re-stranded otherwise) Deferred check (strandr1210b: 97 of 97 rings read still_safe in one call, the next repro's call sealed at once): a ring not sealed at once stays up and is judged on the next poll, after game frames; up to 60 rings.",
-        "until": {
-          "cmd": "strand_box",
-          "args": {
-            "sim": "picked:1",
-            "lot": "East Tradewinds Shipping Co.",
-            "tries": 200,
-            "rings": 60,
-            "poll": true
-          },
-          "all": [
-            {
-              "path": "sealed",
-              "equals": true
-            }
-          ],
-          "everyS": 1,
-          "maxS": 120,
-          "hollow": "no sealed strand box on the lot in 60 rings (strand_box poll answer names the refusals and live_first)"
-        },
-        "max": 700
-      },
-      {
-        "cmd": "sim_strand",
-        "args": {
-          "sim": "picked:1",
-          "hold": true
-        },
-        "waitS": 0,
-        "note": "he holds the boxed spot 2 polls in a row (re-stranded otherwise)",
-        "until": {
-          "cmd": "sim_strand",
-          "args": {
-            "sim": "picked:1",
-            "hold": true
-          },
-          "all": [
-            {
-              "path": "held",
-              "equals": true
-            },
-            {
-              "path": "streak",
-              "atLeast": 2
-            }
-          ],
-          "everyS": 1,
-          "maxS": 60,
-          "hollow": "the picked townie never held the boxed strand spot"
-        },
-        "max": 400
-      },
-      {
-        "cmd": "sim_where",
-        "args": {
-          "sim": "picked:1",
-          "maxDist": 1,
-          "notRouting": true,
-          "requireStanding": true
-        },
-        "waitS": 0,
-        "note": "setup gate: on the boxed spot, not routing, standing"
-      },
-      {
-        "cmd": "go_at",
-        "args": {
-          "near": "picked:1",
-          "sim": "picked:1",
-          "forward": 12,
-          "right": 0,
-          "exact": false
-        },
-        "waitS": 6,
-        "max": 400,
-        "note": "arm off order 1/4: Go Here 12 m from the box (exact false: a lot point the game calls safely routable, as a player's click). Terrain.GoHere.RouteActorToDestination plans in his own task (Route.Plan, kind 0); its caller is not a RoutingComponent helper, so D (UfPre) refuses it at 336 (or 333, goal on his own lot) and the normal plan runs: a quick FailedBecauseNoPathToDestination from the box. 4 goals at least 17 m apart, 6 s apart: the third failure is >= 3 s after the first (the grace)"
-      },
-      {
-        "cmd": "go_at",
-        "args": {
-          "near": "picked:1",
-          "sim": "picked:1",
-          "forward": -12,
-          "right": 0,
-          "exact": false
-        },
-        "waitS": 6,
-        "max": 400,
-        "note": "arm off order 2/4: Go Here 12 m from the box (exact false: a lot point the game calls safely routable, as a player's click). Terrain.GoHere.RouteActorToDestination plans in his own task (Route.Plan, kind 0); its caller is not a RoutingComponent helper, so D (UfPre) refuses it at 336 (or 333, goal on his own lot) and the normal plan runs: a quick FailedBecauseNoPathToDestination from the box. 4 goals at least 17 m apart, 6 s apart: the third failure is >= 3 s after the first (the grace)"
-      },
-      {
-        "cmd": "go_at",
-        "args": {
-          "near": "picked:1",
-          "sim": "picked:1",
-          "forward": 0,
-          "right": 12,
-          "exact": false
-        },
-        "waitS": 6,
-        "max": 400,
-        "note": "arm off order 3/4: Go Here 12 m from the box (exact false: a lot point the game calls safely routable, as a player's click). Terrain.GoHere.RouteActorToDestination plans in his own task (Route.Plan, kind 0); its caller is not a RoutingComponent helper, so D (UfPre) refuses it at 336 (or 333, goal on his own lot) and the normal plan runs: a quick FailedBecauseNoPathToDestination from the box. 4 goals at least 17 m apart, 6 s apart: the third failure is >= 3 s after the first (the grace)"
-      },
-      {
-        "cmd": "go_at",
-        "args": {
-          "near": "picked:1",
-          "sim": "picked:1",
-          "forward": 0,
-          "right": -12,
-          "exact": false
-        },
-        "waitS": 6,
-        "max": 400,
-        "note": "arm off order 4/4: Go Here 12 m from the box (exact false: a lot point the game calls safely routable, as a player's click). Terrain.GoHere.RouteActorToDestination plans in his own task (Route.Plan, kind 0); its caller is not a RoutingComponent helper, so D (UfPre) refuses it at 336 (or 333, goal on his own lot) and the normal plan runs: a quick FailedBecauseNoPathToDestination from the box. 4 goals at least 17 m apart, 6 s apart: the third failure is >= 3 s after the first (the grace)"
-      },
-      {
-        "cmd": "sim_where",
-        "args": {
-          "sim": "picked:1",
-          "maxDist": 1
-        },
-        "waitS": 0,
-        "note": "arm off: still in the box (the game has no answer; EA's stuck check runs only at the nightly lot update)"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "routefaillog": true
-        },
-        "waitS": 1,
-        "note": "arm off: slot8840 noted, slot8841 strand verdicts, slot8842 would (switch off)"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "strandrefail": true,
-          "unseenfbghost": false
-        },
-        "waitS": 1,
-        "note": "arm on: strandrefail on (the off arm's verdict ended its streak: a new one needs 3 new failures)"
-      },
-      {
-        "cmd": "go_at",
-        "args": {
-          "near": "picked:1",
-          "sim": "picked:1",
-          "forward": 12,
-          "right": 0,
-          "exact": false
-        },
-        "waitS": 6,
-        "max": 400,
-        "note": "arm on order 1/4: Go Here 12 m from the box (exact false: a lot point the game calls safely routable, as a player's click). Terrain.GoHere.RouteActorToDestination plans in his own task (Route.Plan, kind 0); its caller is not a RoutingComponent helper, so D (UfPre) refuses it at 336 (or 333, goal on his own lot) and the normal plan runs: a quick FailedBecauseNoPathToDestination from the box. 4 goals at least 17 m apart, 6 s apart: the third failure is >= 3 s after the first (the grace)"
-      },
-      {
-        "cmd": "go_at",
-        "args": {
-          "near": "picked:1",
-          "sim": "picked:1",
-          "forward": -12,
-          "right": 0,
-          "exact": false
-        },
-        "waitS": 6,
-        "max": 400,
-        "note": "arm on order 2/4: Go Here 12 m from the box (exact false: a lot point the game calls safely routable, as a player's click). Terrain.GoHere.RouteActorToDestination plans in his own task (Route.Plan, kind 0); its caller is not a RoutingComponent helper, so D (UfPre) refuses it at 336 (or 333, goal on his own lot) and the normal plan runs: a quick FailedBecauseNoPathToDestination from the box. 4 goals at least 17 m apart, 6 s apart: the third failure is >= 3 s after the first (the grace)"
-      },
-      {
-        "cmd": "go_at",
-        "args": {
-          "near": "picked:1",
-          "sim": "picked:1",
-          "forward": 0,
-          "right": 12,
-          "exact": false
-        },
-        "waitS": 6,
-        "max": 400,
-        "note": "arm on order 3/4: Go Here 12 m from the box (exact false: a lot point the game calls safely routable, as a player's click). Terrain.GoHere.RouteActorToDestination plans in his own task (Route.Plan, kind 0); its caller is not a RoutingComponent helper, so D (UfPre) refuses it at 336 (or 333, goal on his own lot) and the normal plan runs: a quick FailedBecauseNoPathToDestination from the box. 4 goals at least 17 m apart, 6 s apart: the third failure is >= 3 s after the first (the grace)"
-      },
-      {
-        "cmd": "go_at",
-        "args": {
-          "near": "picked:1",
-          "sim": "picked:1",
-          "forward": 0,
-          "right": -12,
-          "exact": false
-        },
-        "waitS": 6,
-        "max": 400,
-        "note": "arm on order 4/4: Go Here 12 m from the box (exact false: a lot point the game calls safely routable, as a player's click). Terrain.GoHere.RouteActorToDestination plans in his own task (Route.Plan, kind 0); its caller is not a RoutingComponent helper, so D (UfPre) refuses it at 336 (or 333, goal on his own lot) and the normal plan runs: a quick FailedBecauseNoPathToDestination from the box. 4 goals at least 17 m apart, 6 s apart: the third failure is >= 3 s after the first (the grace)"
-      },
-      {
-        "cmd": "sim_where",
-        "args": {
-          "sim": "picked:1"
-        },
-        "waitS": 0,
-        "note": "arm on: log only, where the recovery put him (at the third goal, out of the box)"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "routefaillog": true
-        },
-        "waitS": 1,
-        "note": "arm on: slot8841 rose, slot8843 recovered (slot8844 refused)"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "strandrefail": true,
-          "unseenfbghost": true
-        },
-        "waitS": 1,
-        "note": "arm on-ghost (shipped unseen defaults): ghost on, the recovery is UfCutRecover's G3 path with its proofs; information only"
-      },
-      {
-        "cmd": "strand_box_end",
-        "waitS": 2
-      },
-      {
-        "cmd": "place_sim",
-        "args": {
-          "sim": "picked:1",
-          "x": 389.4,
-          "z": 1360.1
-        },
-        "waitS": 2,
-        "note": "arm on-ghost: East Tradewinds Shipping Co., the lot bp-idle-unroutable strands him on (its runs show his plans there marked unseen: ufplan kind 0 marked Wogan Hemlock own task)"
-      },
-      {
-        "cmd": "cancel_interactions",
-        "args": {
-          "sim": "picked:1"
-        },
-        "waitS": 2
-      },
-      {
-        "cmd": "strand_box",
-        "args": {
-          "sim": "picked:1",
-          "lot": "East Tradewinds Shipping Co.",
-          "tries": 200,
-          "rings": 60
-        },
-        "timeoutS": 30,
-        "note": "TEST-ONLY: 8 EA counters on the lot grid round an open tile, square to it (corners too), the game judges the centre unroutable, he stands there, and setup gate: his own plans 12 m out along each lot axis all fail (sealed true; s2840: the old ring leaked and he walked 13.5 m); held 2 polls in a row (re-stranded otherwise) Deferred check (strandr1210b: 97 of 97 rings read still_safe in one call, the next repro's call sealed at once): a ring not sealed at once stays up and is judged on the next poll, after game frames; up to 60 rings.",
-        "until": {
-          "cmd": "strand_box",
-          "args": {
-            "sim": "picked:1",
-            "lot": "East Tradewinds Shipping Co.",
-            "tries": 200,
-            "rings": 60,
-            "poll": true
-          },
-          "all": [
-            {
-              "path": "sealed",
-              "equals": true
-            }
-          ],
-          "everyS": 1,
-          "maxS": 120,
-          "hollow": "no sealed strand box on the lot in 60 rings (strand_box poll answer names the refusals and live_first)"
-        },
-        "max": 700
-      },
-      {
-        "cmd": "sim_strand",
-        "args": {
-          "sim": "picked:1",
-          "hold": true
-        },
-        "waitS": 0,
-        "note": "he holds the boxed spot 2 polls in a row (re-stranded otherwise)",
-        "until": {
-          "cmd": "sim_strand",
-          "args": {
-            "sim": "picked:1",
-            "hold": true
-          },
-          "all": [
-            {
-              "path": "held",
-              "equals": true
-            },
-            {
-              "path": "streak",
-              "atLeast": 2
-            }
-          ],
-          "everyS": 1,
-          "maxS": 60,
-          "hollow": "the picked townie never held the boxed strand spot"
-        },
-        "max": 400
-      },
-      {
-        "cmd": "sim_where",
-        "args": {
-          "sim": "picked:1",
-          "maxDist": 1,
-          "notRouting": true,
-          "requireStanding": true
-        },
-        "waitS": 0,
-        "note": "setup gate: on the boxed spot, not routing, standing"
-      },
-      {
-        "cmd": "go_at",
-        "args": {
-          "near": "picked:1",
-          "sim": "picked:1",
-          "forward": 12,
-          "right": 0,
-          "exact": false
-        },
-        "waitS": 6,
-        "max": 400,
-        "note": "arm on-ghost order 1/4: Go Here 12 m from the box (exact false: a lot point the game calls safely routable, as a player's click). Terrain.GoHere.RouteActorToDestination plans in his own task (Route.Plan, kind 0); its caller is not a RoutingComponent helper, so D (UfPre) refuses it at 336 (or 333, goal on his own lot) and the normal plan runs: a quick FailedBecauseNoPathToDestination from the box. 4 goals at least 17 m apart, 6 s apart: the third failure is >= 3 s after the first (the grace)"
-      },
-      {
-        "cmd": "go_at",
-        "args": {
-          "near": "picked:1",
-          "sim": "picked:1",
-          "forward": -12,
-          "right": 0,
-          "exact": false
-        },
-        "waitS": 6,
-        "max": 400,
-        "note": "arm on-ghost order 2/4: Go Here 12 m from the box (exact false: a lot point the game calls safely routable, as a player's click). Terrain.GoHere.RouteActorToDestination plans in his own task (Route.Plan, kind 0); its caller is not a RoutingComponent helper, so D (UfPre) refuses it at 336 (or 333, goal on his own lot) and the normal plan runs: a quick FailedBecauseNoPathToDestination from the box. 4 goals at least 17 m apart, 6 s apart: the third failure is >= 3 s after the first (the grace)"
-      },
-      {
-        "cmd": "go_at",
-        "args": {
-          "near": "picked:1",
-          "sim": "picked:1",
-          "forward": 0,
-          "right": 12,
-          "exact": false
-        },
-        "waitS": 6,
-        "max": 400,
-        "note": "arm on-ghost order 3/4: Go Here 12 m from the box (exact false: a lot point the game calls safely routable, as a player's click). Terrain.GoHere.RouteActorToDestination plans in his own task (Route.Plan, kind 0); its caller is not a RoutingComponent helper, so D (UfPre) refuses it at 336 (or 333, goal on his own lot) and the normal plan runs: a quick FailedBecauseNoPathToDestination from the box. 4 goals at least 17 m apart, 6 s apart: the third failure is >= 3 s after the first (the grace)"
-      },
-      {
-        "cmd": "go_at",
-        "args": {
-          "near": "picked:1",
-          "sim": "picked:1",
-          "forward": 0,
-          "right": -12,
-          "exact": false
-        },
-        "waitS": 6,
-        "max": 400,
-        "note": "arm on-ghost order 4/4: Go Here 12 m from the box (exact false: a lot point the game calls safely routable, as a player's click). Terrain.GoHere.RouteActorToDestination plans in his own task (Route.Plan, kind 0); its caller is not a RoutingComponent helper, so D (UfPre) refuses it at 336 (or 333, goal on his own lot) and the normal plan runs: a quick FailedBecauseNoPathToDestination from the box. 4 goals at least 17 m apart, 6 s apart: the third failure is >= 3 s after the first (the grace)"
-      },
-      {
-        "cmd": "sim_where",
-        "args": {
-          "sim": "picked:1"
-        },
-        "waitS": 0,
-        "note": "arm on-ghost: log only"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "routefaillog": true
-        },
-        "waitS": 1,
-        "note": "arm on-ghost: slot8843 or slot8844 rose once more"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "strandrefail": true,
-          "unseenfbghost": false
-        },
-        "waitS": 1,
-        "note": "arm on-seen: strandrefail on, the boxed townie kept on screen (seen arm, StrandRefail.cs SrfSeenPlan): his plans count with why 4/5/6 (never 0), the verdict arms EA's own stuck check or, on this world lot, names EA's early return; nothing moves him"
-      },
-      {
-        "cmd": "strand_box_end",
-        "waitS": 2
-      },
-      {
-        "cmd": "place_sim",
-        "args": {
-          "sim": "picked:1",
-          "x": 389.4,
-          "z": 1360.1
-        },
-        "waitS": 2,
-        "note": "arm on-seen: East Tradewinds Shipping Co., the lot bp-idle-unroutable strands him on (its runs show his plans there marked unseen: ufplan kind 0 marked Wogan Hemlock own task)"
-      },
-      {
-        "cmd": "cancel_interactions",
-        "args": {
-          "sim": "picked:1"
-        },
-        "waitS": 2
-      },
-      {
-        "cmd": "strand_box",
-        "args": {
-          "sim": "picked:1",
-          "lot": "East Tradewinds Shipping Co.",
-          "tries": 200,
-          "rings": 60
-        },
-        "timeoutS": 30,
-        "note": "TEST-ONLY: 8 EA counters on the lot grid round an open tile, square to it (corners too), the game judges the centre unroutable, he stands there, and setup gate: his own plans 12 m out along each lot axis all fail (sealed true; s2840: the old ring leaked and he walked 13.5 m); held 2 polls in a row (re-stranded otherwise) Deferred check (strandr1210b: 97 of 97 rings read still_safe in one call, the next repro's call sealed at once): a ring not sealed at once stays up and is judged on the next poll, after game frames; up to 60 rings.",
-        "until": {
-          "cmd": "strand_box",
-          "args": {
-            "sim": "picked:1",
-            "lot": "East Tradewinds Shipping Co.",
-            "tries": 200,
-            "rings": 60,
-            "poll": true
-          },
-          "all": [
-            {
-              "path": "sealed",
-              "equals": true
-            }
-          ],
-          "everyS": 1,
-          "maxS": 120,
-          "hollow": "no sealed strand box on the lot in 60 rings (strand_box poll answer names the refusals and live_first)"
-        },
-        "max": 700
-      },
-      {
-        "cmd": "sim_strand",
-        "args": {
-          "sim": "picked:1",
-          "hold": true
-        },
-        "waitS": 0,
-        "note": "he holds the boxed spot 2 polls in a row (re-stranded otherwise)",
-        "until": {
-          "cmd": "sim_strand",
-          "args": {
-            "sim": "picked:1",
-            "hold": true
-          },
-          "all": [
-            {
-              "path": "held",
-              "equals": true
-            },
-            {
-              "path": "streak",
-              "atLeast": 2
-            }
-          ],
-          "everyS": 1,
-          "maxS": 60,
-          "hollow": "the picked townie never held the boxed strand spot"
-        },
-        "max": 400
-      },
-      {
-        "cmd": "sim_where",
-        "args": {
-          "sim": "picked:1",
-          "maxDist": 1,
-          "notRouting": true,
-          "requireStanding": true
-        },
-        "waitS": 0,
-        "note": "setup gate: on the boxed spot, not routing, standing"
-      },
-      {
-        "cmd": "camera",
-        "args": {
-          "at": "picked:1",
-          "offset": {
-            "x": -4.7,
-            "y": 7.5,
-            "z": 5.5
-          }
-        },
-        "waitS": 2,
-        "note": "arm on-seen: the camera on the boxed townie (5-9 m away, he is on screen: UfWhy kOnScreen or kActiveLot, never unseen); no step moves it again in this arm"
-      },
-      {
-        "cmd": "go_at",
-        "args": {
-          "near": "picked:1",
-          "sim": "picked:1",
-          "forward": 12,
-          "right": 0,
-          "exact": false
-        },
-        "waitS": 6,
-        "max": 400,
-        "note": "arm on-seen order 1/4: Go Here 12 m from the box while he is on screen; the plans are not marked (why != 0), each fails NoPath, UfPlan hands the result to SrfSeenPlan"
-      },
-      {
-        "cmd": "go_at",
-        "args": {
-          "near": "picked:1",
-          "sim": "picked:1",
-          "forward": -12,
-          "right": 0,
-          "exact": false
-        },
-        "waitS": 6,
-        "max": 400,
-        "note": "arm on-seen order 2/4: Go Here 12 m from the box while he is on screen; the plans are not marked (why != 0), each fails NoPath, UfPlan hands the result to SrfSeenPlan"
-      },
-      {
-        "cmd": "go_at",
-        "args": {
-          "near": "picked:1",
-          "sim": "picked:1",
-          "forward": 0,
-          "right": 12,
-          "exact": false
-        },
-        "waitS": 6,
-        "max": 400,
-        "note": "arm on-seen order 3/4: Go Here 12 m from the box while he is on screen; the plans are not marked (why != 0), each fails NoPath, UfPlan hands the result to SrfSeenPlan"
-      },
-      {
-        "cmd": "go_at",
-        "args": {
-          "near": "picked:1",
-          "sim": "picked:1",
-          "forward": 0,
-          "right": -12,
-          "exact": false
-        },
-        "waitS": 6,
-        "max": 400,
-        "note": "arm on-seen order 4/4: Go Here 12 m from the box while he is on screen; the plans are not marked (why != 0), each fails NoPath, UfPlan hands the result to SrfSeenPlan"
-      },
-      {
-        "cmd": "sim_where",
-        "args": {
-          "sim": "picked:1",
-          "maxDist": 1
-        },
-        "waitS": 0,
-        "note": "arm on-seen: still in the box (a seen verdict never moves him; only EA's own stuck check, 20-60 sim-minutes later, may reset him)"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "routefaillog": true
-        },
-        "waitS": 1,
-        "note": "arm on-seen: slot6027 seen strand verdicts >= 1, slot6029 armed or slot6031 not armed (East Tradewinds Shipping Co. is a world lot: EA's check plans there only for selectable Sims), slot6034 errors 0"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "strand_box_end"
-      },
-      {
-        "cmd": "autonomy",
-        "args": {
-          "enabled": true
-        }
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "strandrefail": false,
-          "unseenfbghost": true
-        }
-      }
-    ]
   }
 ]

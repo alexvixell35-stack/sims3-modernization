@@ -161,6 +161,8 @@ const LOCAL_ONLY: Record<string, { why: string; needs?: string }> = {
   'tools/selftest/carnoroute/run.ts': CSC,
   'tools/selftest/autonomyfailcooldown/run.ts': CSC,
   'tools/selftest/routefailflagfix/run.ts': CSC,
+  'tools/selftest/dcafterset/run.ts': CSC,  // combo-1211: the branch added the csc self-check without its LOCAL_ONLY row
+  'tools/selftest/routeufoskip/run.ts': CSC,  // combo-1211: as dcafterset
   'tools/selftest/dancefloorlistdiag/run.ts': CSC,
   'tools/selftest/autlocalprobe/run.ts': CSC,
   'tools/selftest/autshadowlocal/run.ts': CSC,
