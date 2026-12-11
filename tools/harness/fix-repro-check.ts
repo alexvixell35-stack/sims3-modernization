@@ -25,6 +25,7 @@ const MONO ='Mono offload, parked: no Mono game runs allowed now (memory mono-pa
 const DEADSIM = 'opt-in, Dalexlol leak stress (#40, al342-al358)';
 // Switches with no repro on purpose. Dead ends: "dead end: <evidence>"; diagnostics; parked work.
 export const EXEMPT: Record<string, string> = {
+  unseenparkidle: 'docs/897: acts only on NPCs nobody can see on lots nobody can see (a forced repro in view cannot show it); judged by the held Isla Paradiso soak A/B unseenpark1211 (counters 6988-6999, unseen low-LOD searches 778-784 on both arms, sim ms/s, hitches, script errors); offline self-check tools/selftest/unseenparkidle (hand mutants)',
   watchdogfailcap: 'PR #584: third route-failing reset refused, pure rule H4Core.WdFailCapRefuses with h4core selftest rows; no forced repro yet',
   watchdogocean: 'PR #584: idle-watchdog ocean-loop skip, judged by Isla Paradiso job counts of [46] resets (13/12/18 before, 0-2 after, local build); no forced repro yet',
   modsubclass: 'needs a third-party mod subclass (NRaas Woohooer EnterRelaxingEx, Shooless UseToiletEx) that no test set installs; offline self-check tools/selftest/modsubclass (docs/948 §2)',

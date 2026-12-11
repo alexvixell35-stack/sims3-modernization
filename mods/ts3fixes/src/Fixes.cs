@@ -610,6 +610,7 @@ namespace Ts3Fixes
             sTunedDone = true;
             AppliedLog().Add("tuned: tuning-gated patches at " + when + (Instantiator.TuningSet ? "" : " (tuning not set: kInstantiator False)"));
             ApplyVenueScore();
+            ApplyUnseenParkIdle();     // docs/897 (UnseenParkIdle.cs): unseenparkidle, off by default; no swap, arms its gate in AutonomyManager.Add's hook only when the tuning is on at load
             ApplyWakePark();
             ApplyUnseenLoopSkipStep();   // docs/632 option (a), after WakePark: its WaitForExitReason hook chains under ours
             ApplyAutLiveB14();
@@ -856,6 +857,9 @@ namespace Ts3Fixes
         // [2030] graduationtable (GraduationTable.cs, docs/508): graduation waiting-loop ticks that found no table.
         // [2035-2036] jazzparam (JazzParam.cs, issue #166 build 21, docs/511): UpdateJazzParameter NullReferenceExceptions with no posture, caught.
         // [778-784] unseenprobe/unseenpark (UnseenThrottle.cs, docs/245): low-LOD refreshes run, us in those runs, gap histogram.
+        // [6988-6999] unseenparkidle (UnseenParkIdle.cs, docs/897): parks started (searches not run at EA's time) / requests held / woken: timed /
+        // Sim seen / lot seen / busy (a pushed interaction ran) / high-LOD or newly exempt / not parked: exempt / needs / sim-minutes held /
+        // household Sims found parked (must stay 0) / errors or table restarts.
         // [818-823] unseenpark (UnseenThrottle.cs, docs/243 §9): held, snap-back, exempt, searches unseen / seen, arrivals; [824] most snap releases in one tick (the stagger working), [825] polls of a seen held Sim deferred to its slot.
         // [836-849] unseenboat (UnseenBoat.cs, docs/248): get-in replans seen by UbCountReplan (switch on or off), of those seen, unseen; shortcuts, no spot, refused route, refused Sim, houseboat teleports, owned boat, candidates (transport or houseboat trips), seen or ended during the gate or wait, refused goal, longest wait (sim-minutes), colours unknown.
         // [948-949] unseenboat no-refusal split (UnseenBoat.cs UbBookReplan, docs/247 §12.11): boat replans booked with no sUbLastWhy entry (the Sim never reached UbTrip, or the 512 clear) / their ms.
@@ -2305,6 +2309,7 @@ namespace Ts3Fixes
                 case "unseenenv": return Instantiator.kUnseenEnvThrottle;
                 case "unseenmotives": return Instantiator.kUnseenMotiveThrottle;
                 case "unseenpark": return Instantiator.kUnseenPark;
+                case "unseenparkidle": return Instantiator.kUnseenParkIdle;                  // off (UnseenParkIdle.cs, docs/897): an idle unseen NPC on an unseen lot waits 30-60 sim-min or until seen before its next autonomy decision
                 case "unseenbroadcast": return Instantiator.kUnseenBroadcastThrottle;
                 case "unseenprobe": return false; // probe switch: test runs only
                 case "wakeprobe": return false; // probe switch: test runs only (WakePark.cs, docs/211)

@@ -91,6 +91,9 @@ namespace Ts3Fixes
         [Tunable] public static bool kUnseenBroadcastThrottle = false; // opt-in until measured: unseen reaction broadcasters pulse one time in kUnseenBroadcastEvery each, instead of the shared 1 in 4 (docs/144)
         [Tunable] public static bool kUnseenPark = false;          // opt-in until measured: an idle unseen low-LOD Sim waits kUnseenParkMinutes after its last autonomy search before the next (docs/243 D1)
         [Tunable] public static int kUnseenParkStaggerTicks = 16;  // kUnseenPark: a held Sim that became seen passes in its own slot of this many ticks (slots of 4); 1 = no stagger (docs/243 §9)
+        [Tunable] public static bool kUnseenParkIdle = false;  // unseenparkidle (docs/897, UnseenParkIdle.cs): an idle NPC nobody can see, on a lot nobody can see, makes no autonomy decision until it is seen or kUnseenParkIdleMinMinutes..MaxMinutes sim-minutes have passed; household, selected and unknown-scope Sims never; armed only when True at load
+        [Tunable] public static float kUnseenParkIdleMinMinutes = 30f;  // unseenparkidle: shortest park in sim-minutes (under 1 = no parks)
+        [Tunable] public static float kUnseenParkIdleMaxMinutes = 60f;  // unseenparkidle: longest park; capped at 60 (the approved bound, and EA's one sim-hour auto-satisfy line)
         [Tunable] public static int kUnseenParkMinutes = 30;      // wait for kUnseenPark in sim-minutes; 0 = off, capped at 240
         [Tunable] public static int kUnseenThrottleEvery = 4;      // N for the two Sim throttles above
         [Tunable] public static int kUnseenBroadcastEvery = 16;    // N for the broadcaster throttle (kBroadcasterThrottle is already 1 in 4)
