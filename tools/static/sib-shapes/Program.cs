@@ -78,6 +78,8 @@ static partial class P
     static int Main(string[] a)
     {
         if (a.Length == 4 && a[0] == "--typed") return Typed(a);
+        bool stuck = a.Length > 2 && a[0] == "--stuck";   // StuckLoops.cs rules only (docs/889)
+        if (stuck) a = a.Skip(1).ToArray();
         if (a.Length < 2) { Console.Error.WriteLine("usage: <out.tsv> <root>..."); return 2; }
         var files = a.Skip(1).SelectMany(r => File.Exists(r) ? new[] { r } : Directory.GetFiles(r, "*.cs", SearchOption.AllDirectories))
             .Where(f => !f.Contains("/obj/") && !f.Contains("/bin/")).ToList();
@@ -97,6 +99,13 @@ static partial class P
             foreach (var m in t.GetRoot().DescendantNodes().OfType<MethodDeclarationSyntax>())
                 if (m.Body != null && Live(m.Body).OfType<InvocationExpressionSyntax>().Any(i => BaseYield(Name(i)))) hs.Add(m.Identifier.Text);
             HelperYield[t.FilePath] = hs;
+        }
+        if (stuck)
+        {
+            StuckShapes(trees, common);
+            File.WriteAllLines(a[0], Hits.Select(h => string.Join("\t", h)));
+            foreach (var grp in Hits.GroupBy(h => h[0])) Console.Error.WriteLine($"{grp.Key}: {grp.Count()}");
+            return 0;
         }
         var simFields = new Dictionary<string, (string file, int line, string owner, string type)>();
         var edges = new List<(string from, string to, string file, int line)>();

@@ -46,6 +46,8 @@ namespace Ts3Fixes
         static FieldInfo sFwOvenSlot, sFwPpIsX, sFwPpSimX, sFwPpCanExit, sFwPpPersonB, sFwTattoo, sFwDjFlag, sFwDjAlarm;
         static Type sFwPingPong, sFwGiveTattoo;
         static bool sFwReady, sFwRunning;
+        static long sFwBeat;
+        static int sFwGen;
         static readonly List<FwEntry> sFwList = new List<FwEntry>();
 
         sealed class FwEntry { public int Site; public InteractionInstance Inst; public Sim Waiter; public long Missing = -1, Held = -1; public int NotCurrent; public bool Done; }
@@ -104,7 +106,13 @@ namespace Ts3Fixes
             e.Site = site; e.Inst = ii; e.Waiter = w;
             sFwList.Add(e);
             PatchCounters()[6865]++;
-            if (!sFwRunning) { sFwRunning = true; Simulator.AddObject(new LoopTask(FwWatch)); }
+            // docs/889 §5: a watcher destroyed with its world never clears sFwRunning; a stale pass clock means it is dead
+            long now = SimClock.CurrentTicks;
+            if (!sFwRunning || WaitBoundCore.WatcherDead(now, sFwBeat, WaitBoundCore.kWatcherLimitTicks))
+            {
+                sFwRunning = true; sFwBeat = now; sFwGen++;
+                Simulator.AddObject(new LoopTask(FwWatch));
+            }
             return e;
         }
         static void FwRemove(FwEntry e) { if (e != null) { e.Done = true; sFwList.Remove(e); } }
@@ -112,12 +120,13 @@ namespace Ts3Fixes
         // one task for every watched interaction; ends when none is left
         static void FwWatch()
         {
+            int gen = sFwGen;
             try
             {
-                while (sFwList.Count > 0)
+                while (sFwList.Count > 0 && gen == sFwGen)
                 {
                     PatchCounters()[6866]++;
-                    long now = SimClock.CurrentTicks, grace = FwGrace();
+                    long now = sFwBeat = SimClock.CurrentTicks, grace = FwGrace();
                     for (int i = sFwList.Count - 1; i >= 0; i--)
                     {
                         FwEntry e = sFwList[i];
@@ -133,7 +142,7 @@ namespace Ts3Fixes
                     Simulator.Sleep(30u);
                 }
             }
-            finally { sFwRunning = false; }
+            finally { if (gen == sFwGen) sFwRunning = false; }
         }
 
         static void FwPass(FwEntry e, long now, long grace)

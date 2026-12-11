@@ -283,6 +283,8 @@
 #   objfailmemohh
 # flagwait / flagwaithh (docs/939 §5), default off, built from code, not yet run in game (hook check flagwait-check; self-check tools/selftest/kids):
 #   flagwaithh
+# waitbound / waitboundhh (docs/889, 2026-12-11, fix/stuckloops-1211), default off, built from code, not yet run in game: jam leave / join waits and the extinguisher outfit wait end when their writer is gone or at the cap; a jammer reset inside the leave wait leaves the jam (self-check tools/selftest/waitbound):
+#   waitbound waitboundhh
 # npcpop (post/npcpop-1204, docs/997), default off, built from code, not yet run in game: no-op DoorGen bumps skipped; SendSimHome null-Sim guard; role / instantiation churn census (log only):
 #   sendhomenullhh npcpopcensus
 # npcpop siblings (post/npcpop-1204, docs/997 §5-§6), default off, built from code, not yet run in game: null-instantiate guard at the roommate / ghost-spawn sites; services task survives one throwing service; null new service NPC answered as "no Sim":
