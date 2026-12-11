@@ -800,11 +800,12 @@ namespace Ts3Fixes
                 try
                 {
                     PatchCounters()[4079]++;
-                    if (sUrxLogged >= 10) return;
-                    sUrxLogged++;
                     IScriptProxy f = Follower;
                     Sims3.Gameplay.Actors.Sim sim = f != null ? f.Target as Sims3.Gameplay.Actors.Sim : null;
                     if (sim == null) return;
+                    if ((m & 2) != 0) SwdUrxFailed(sim.ObjectId.Value, r);  // StandWaitDead.cs: a plan without people failed too
+                    if (sUrxLogged >= 10) return;
+                    sUrxLogged++;
                     Vector3 start = kind >= 2 ? from : sim.Position, goal = GetApproximateOriginalDestination();
                     DiagLine("unseenrelax: relaxed plan failed " + r.mType + " blocker " + r.mBlockerType + ", path " + r.mDistanceTotal.ToString("0.0", System.Globalization.CultureInfo.InvariantCulture) + " m, "
                         + sim.FullName + ", " + kRflKind[kind & 3] + ", cleared " + (((m & 1) != 0 ? "replan " : "") + ((m & 2) != 0 ? "people " : "") + ((m & 4) != 0 ? "dynamic" : "")).TrimEnd() + ", start " + V(start) + ", goal " + V(goal));

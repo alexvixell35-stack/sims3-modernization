@@ -26,5 +26,23 @@ namespace Ts3Fixes
             if (clearSq < kClear * kClear) return kKeepOnRoute;
             return kWalk;
         }
+
+        // readlane (ReadWalk.cs, docs/686 §22.8): what the story's parent does about the lane end it stands on while the
+        // child walks to the bed. `childToBed`: the child's head is the story half and its transition targets a bed (the
+        // game's own condition for the parent's idle loop). `onLaneEnd`: the parent stands within kLaneEnd of a portal
+        // lane end on its floor. `inScope`: the base switch covers this parent (household and selected Sims need the hh
+        // switch too). `on`: readlane is on.
+        public const int kLaneNotYet = 0, kLaneClear = 1, kLaneExempt = 2, kLaneWould = 3, kLaneStep = 4;
+        public const float kLaneEnd = 0.5f;    // the game's radius at doors (DoAdditionalLaneChecks) and routecause's lane-end test (m)
+        public const float kLaneSpot = 1.0f;   // a new spot must lie this far from every lane end (m)
+
+        public static int LaneStep(bool childIn, bool childToBed, bool onLaneEnd, bool on, bool inScope)
+        {
+            if (childIn || !childToBed) return kLaneNotYet;
+            if (!onLaneEnd) return kLaneClear;
+            if (!on) return kLaneWould;
+            if (!inScope) return kLaneExempt;
+            return kLaneStep;
+        }
     }
 }

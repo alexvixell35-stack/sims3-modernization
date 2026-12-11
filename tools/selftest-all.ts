@@ -221,6 +221,8 @@ const LOCAL_ONLY: Record<string, { why: string; needs?: string }> = {
   'tools/selftest/wakepark/run.ts': CSC,
   'tools/selftest/standwait/run.ts': CSC,
   'tools/selftest/standwaitlocked/run.ts': CSC,
+  'tools/selftest/standwaitdead/run.ts': CSC,
+  'tools/selftest/standwaitlane/run.ts': CSC,
   'tools/selftest/strandlog/run.ts': CSC,
   'tools/selftest/camsafe/run.ts': CSC,
   'tools/selftest/alibiwalk/run.ts': CSC,
@@ -466,6 +468,12 @@ function selfCheck() {
   // internal tools stay out of the public repo (.gitattributes export-ignore), so their entries may be missing there
   for (const k of all) ok(existsSync(join(ROOT, k)) || INTERNAL.some(p => k.startsWith(p)), `listed file exists: ${k}`);
   for (const k of Object.keys(ARGS)) ok(!NO_SELF_CHECK[k], `in ARGS and NO_SELF_CHECK: ${k}`);
+  // a selftest runner that compiles with csc (csc-shim) is local-only: CI has no .NET Framework csc
+  const st = join(ROOT, 'tools', 'selftest');
+  for (const d of readdirSync(st)) {
+    const rel = `tools/selftest/${d}/run.ts`;
+    if (existsSync(join(ROOT, rel)) && /\bCSC\b[^\n]*from '\.\.\/csc-shim/.test(readFileSync(join(ROOT, rel), 'utf8'))) ok(!!LOCAL_ONLY[rel], `csc selftest not in LOCAL_ONLY: ${rel}`);
+  }
   console.log('selftest-all self-check ok');
 }
 

@@ -227,6 +227,8 @@ namespace Ts3Fixes
                     DshNote(lotId, routingObjectId, portalObjectId, roomFrom, roomTo);
                 if (sDoorGenOn && r == (uint)PortalLockedCallbackResults.PortalUnlocked)
                     DoorGenMemoNote(lotId, routingObjectId, portalObjectId, roomFrom, roomTo);  // DoorGen.cs, docs/585 §9
+                if (r == (uint)PortalLockedCallbackResults.PortalLocked)
+                    RcpLocked(lotId, routingObjectId, portalObjectId, roomFrom, roomTo, initialLocked);  // RouteCausePortal.cs (routecauselog)
                 return r;
             }
             public static uint CbOrig(ulong lotId, ulong routingObjectId, ulong portalObjectId, short roomFrom, short roomTo, bool initialLocked) { return 0; }

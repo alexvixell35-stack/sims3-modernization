@@ -138,6 +138,18 @@
 #   ladderfootshoohh
 # docs/684 (2026-11-20), default off: read-only probe for test runs (ran s223-s226 on the contributor's combo branch), not a fix:
 #   actdelay
+# docs/686 §7a (2026-12-09, post/portallocked-1209), default off, built from code, not yet run in game as a fix: standwaitlocked also for privacy locks of rooms on the way; household behind standwaitlockwayhh:
+#   standwaitlockway standwaitlockwayhh
+# docs/686 §7c (2026-12-11, fix/lanedeadlock-1211), default off, built from code, not yet run in game: a stand-and-wait whose replan reads a door locked with no lock answering pushes the Sims on the door's lane ends (standwaitfix's push and mutual rule); household behind standwaitlanehh:
+#   standwaitlane standwaitlanehh
+# docs/686 §7d (2026-12-11, fix/lanedeadlock-1211), default off, built from code, not yet run in game: a lane-end wait whose holders the game's push did not move (a Sim in an interaction or a conversation cannot be pushed) clips the waiter through the door portal to a free spot beyond; household waiters behind standwaitlanecliphh:
+#   standwaitlaneclip standwaitlanecliphh
+# docs/686 §7e (2026-12-11, fix/socialdoor-1211), default off, built from code, not yet run in game: a plain social's starter whose waiting partner holds the lane end of the door to the partner's room is clipped through that door (needs standwaitlaneclip); household starters behind standwaitlanesocialhh:
+#   standwaitlanesocial standwaitlanesocialhh
+# docs/686 §7b (2026-12-10, post/portallocked-1209), default off, built from code, not yet run in game: a stand-and-wait on an answer no waiting can change (no destination, no path without a blocker) ends like the timeout; unseen townies clip after the grace; household behind standwaitdeadhh:
+#   standwaitdead standwaitdeadhh
+# docs/686 §22.8 (2026-12-10, post/portallocked-1209), default off, built from code, not yet run in game: a bedtime story's parent idling on a door or stair lane end while the child walks to the bed steps to a free spot of its room (s2852 Collins); household behind readlanehh:
+#   readlane readlanehh
 # docs/686 §7 (2026-11-21, contributor PR post/standwaitlocked-1123), default off, NOT RUN: a stand-and-wait at a privacy-locked room ends after 2 cycles; household behind standwaitlockedhh:
 # EA bug fixes firenre (docs/867) and firecount (docs/868) are ON by default since the 2026-11-23 Dalexlol 645-653 import, so no longer listed
 # contributor PR routerelax (docs/675, 2026-11-23), default off; one storm (s169: fglnonescan 3 fires), parked by the owner's "no per-rule relaxations"

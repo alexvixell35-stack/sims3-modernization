@@ -509,20 +509,35 @@ namespace Ts3Agent
             return done;
         }
 
-        // place_sim {sim, x, z, y?}: stand the Sim at a world position (resets what it was doing, like the game's teleport)
+        // place_sim {sim, x, z, y? | layout_tile: [x, z]}: stand the Sim at a world position, or at the centre of a map tile of
+        // the last build_layout on its floor (resets what it was doing, like the game's teleport). Answer: where it stands,
+        // its room and level, and off_by_m from the asked point (a setup gate reads it: a Sim off its tile proves nothing)
         static object PlaceSim(Args a)
         {
             RequireLive();
             Sim s = Util.FindSim(a, "sim");
             Vector3 p = s.Position;
-            p.x = (float)a.Double("x");
-            p.z = (float)a.Double("z");
-            p.y = a.Has("y") ? (float)a.Double("y") : World.GetTerrainHeight(p.x, p.z);
+            if (a.Has("layout_tile"))
+            {
+                List<object> t = a.List("layout_tile");
+                if (t == null || t.Count != 2) throw new McpException("layout_tile needs [x, z]");
+                p = LayoutTilePoint(Convert.ToInt32(t[0], System.Globalization.CultureInfo.InvariantCulture), Convert.ToInt32(t[1], System.Globalization.CultureInfo.InvariantCulture));
+            }
+            else
+            {
+                p.x = (float)a.Double("x");
+                p.z = (float)a.Double("z");
+                p.y = a.Has("y") ? (float)a.Double("y") : World.GetTerrainHeight(p.x, p.z);
+            }
             s.InteractionQueue.CancelAllInteractions();
             s.SetPosition(p);
             Dictionary<string, object> r = Util.Obj();
             r["sim"] = s.FullName;
             r["lot"] = s.LotCurrent != null ? s.LotCurrent.Name : null;
+            r["at"] = Pos(s.Position);
+            r["room"] = s.RoomId;
+            r["level"] = s.Level;
+            r["off_by_m"] = Math.Round((s.Position - p).Length(), 2);
             return r;
         }
 
@@ -954,6 +969,12 @@ namespace Ts3Agent
                 // a Lot as the destination object aborts the plan (FailedBecausePlannerAborted): plan to its centre point, as go_here does
                 if (t is Lot) route.PlanToPointRadius(((Lot)t).GetCenterPosition(), (float)a.Double("radius", 1.0));
                 else route.PlanToPointRadius(t, t.Position, (float)a.Double("radius", 1.0));
+            }
+            else if (a.Has("layout_tile"))  // [x, z]: a map game tile of the last build_layout, as go_here
+            {
+                List<object> t = a.List("layout_tile");
+                if (t == null || t.Count != 2) throw new McpException("layout_tile needs [x, z]");
+                route.PlanToPoint(LayoutTilePoint(Convert.ToInt32(t[0], System.Globalization.CultureInfo.InvariantCulture), Convert.ToInt32(t[1], System.Globalization.CultureInfo.InvariantCulture)));
             }
             else if (a.Has("to")) { Vector3 tp = RequireRarePoint(s, a.Str("to")); route.PlanToPoint(IsSealed(a) ? tp : WalkableClick(s, tp)); }  // "pond", "ocean", "far"; a lot centre can be a pond or a building (WalkableClick, ControlHandlers); "sealed" stays unreachable
             else

@@ -1311,6 +1311,7 @@ namespace Ts3Fixes
         // [1392-1399] boatroamcap (BoatRoamCap.cs, docs/853 §4): NPC BoatAround runs capped (no roam) / ReturnToShore pushed / returns failed (precheck, push, run or never ran; EA roams) / exempt runs / errors / returns that reached the shore / service, role or AlarmOneShot-task boating logged / caps by night or low motive.
         // [3979-3981] puddlereach (PuddleReach.cs, docs/578 §3): splash tests withheld after a failed run / seen with switch off / errors.
         // [2709-2710] routecauselog (RouteCauseLog.cs, docs/580): lines / dropped by the caps.
+        // [8800-8801] routecause portal (RouteCausePortal.cs, docs/686 �7a): portal lines / errors.
         // [3541-3543] scarepriority (ScarePriority.cs, docs/580 §14): receivers raised / seen with switch off / errors.
         // [3841-3844] groupchatpriority (GroupChatPriority.cs, docs/638 §3): GroupChatB receivers raised / seen with switch off / errors / spare.
         // [2800-2802] sandwichalarm (SandwichAlarm.cs, docs/580 §16): stale handles removed / seen with switch off / errors.
@@ -1966,7 +1967,7 @@ namespace Ts3Fixes
         // [5120-5123] castfill (CastFill.cs, docs/875; reserved 2026-11-29 after lanewaitspot 5110-5119): fills run by the hook / tiles added / yields / debug-only name builds skipped
         // [5110-5116] lanewaitspot (LaneWaitSpot.cs, docs/686 §49; 5117-5119 spare): lane waits whose waiting-spot walk had a failed plan / waited where they
         // stood (on) / would (off) / exempt (household without lanewaitspothh) / of the waits in place: got the lane / gave up / errors.
-        const int kCounterSlots = 8720;  // 8500-8509, 8710-8719 vhomefadewalk / servicefadewalk (#1026); 8130-8135 imageshaasync (#1006); covers the maintainer block 6000-6999 (docs/registry.md, 2026-12-05) and 8110-8116 frontdoornull (#1005), was 5320; 5740-5743 balloondepth (BalloonDepth.cs, #897); 5400-5405 owidlehome (OwIdleHome.cs, #860); 5230-5235 cloudedrecloud (docs/370 21); 5220-5227 rhimportcache (#819, docs/692); 5310-5319 dnpsubjzero (#832, docs/695); 5124-5127, 5140-5141 owresethidden (#806, below 5260), 5128-5139 rhexitshare (#805); 5260: followveh 5250-5259 (post/followveh-1202); 4960 from #752 (nextplan 4940-4959); 5110: doorseat 4980-4999, sinkfree 5000-5019 and 5080-5089, seatclash 5020-5039, fridgeshare 5040-5059, mopclaim 5060-5079, familybath 5090-5099, cleandefer 5100-5109 (other branches)
+        const int kCounterSlots = 8802;  // 8800-8801 routecause portal (RouteCausePortal.cs, post/portallocked-1209; 8790-8799 are post/routebusy-1210's); 8740-8759 standwaitdead, houseboatwait, reachmemopuddle (2026-12-10); 8500-8509, 8710-8719 vhomefadewalk / servicefadewalk (#1026); 8130-8135 imageshaasync (#1006); covers the maintainer block 6000-6999 (docs/registry.md, 2026-12-05) and 8110-8116 frontdoornull (#1005), was 5320; 5740-5743 balloondepth (BalloonDepth.cs, #897); 5400-5405 owidlehome (OwIdleHome.cs, #860); 5230-5235 cloudedrecloud (docs/370 21); 5220-5227 rhimportcache (#819, docs/692); 5310-5319 dnpsubjzero (#832, docs/695); 5124-5127, 5140-5141 owresethidden (#806, below 5260), 5128-5139 rhexitshare (#805); 5260: followveh 5250-5259 (post/followveh-1202); 4960 from #752 (nextplan 4940-4959); 5110: doorseat 4980-4999, sinkfree 5000-5019 and 5080-5089, seatclash 5020-5039, fridgeshare 5040-5059, mopclaim 5060-5079, familybath 5090-5099, cleandefer 5100-5109 (other branches)
         // [8500-8509] vhomefadewalk (VhomeFadeWalk.cs, docs/783; slots given 2026-12-09, branch post/npcspawnprobe-1209): walked off (on) / would (off) /
         //   unseen, EA's fade / no road spot or walk failed / errors / vhomenodest plans / lines / probe lines naming the placed NPC / resident spot outcome lines / spare.
         // [8710-8719] vhomefadewalk outer fade + servicefadewalk (VhomeFadeWalk.cs, docs/783 §3; slots picked 2026-12-09 above every origin post/* branch):
@@ -2643,6 +2644,16 @@ namespace Ts3Fixes
                 case "standwaitfix": return Instantiator.kStandWaitFix;  // StandWait.cs (docs/686): a blocked obstacle stand-and-wait yields to pushes, pushes its blockers, passes when only people block, ON (2026-11-29 decision)
                 case "standwaitlocked": return Instantiator.kStandWaitLocked;  // StandWaitLocked.cs (docs/686 §7): a stand-and-wait at a privacy-locked room ends after kStandWaitLockedCycles cycles, ON (2026-11-28 import)
                 case "standwaitlockedhh": return Instantiator.kStandWaitLockedHousehold;  // StandWaitLocked.cs (docs/686 §7): standwaitlocked for household and selected Sims too, ON (2026-11-28 import)
+                case "standwaitlockway": return Instantiator.kStandWaitLockWay;  // StandWaitLocked.cs + RouteCausePortal.cs (docs/686 7a): privacy locks on the way, default off
+                case "standwaitlockwayhh": return Instantiator.kStandWaitLockWayHousehold;  // standwaitlockway for household and selected Sims too, default off
+                case "standwaitlane": return Instantiator.kStandWaitLane;  // StandWaitLane.cs (docs/686 7c): Sims on the lane ends of a door a stand-and-wait reads locked with no lock answering are pushed, default off
+                case "standwaitlaneclip": return Instantiator.kStandWaitLaneClip && Instantiator.kStandWaitLane;  // StandWaitLane.cs (docs/686 7d): a lane-end wait the pushes did not free clips the waiter through the door, default off
+                case "standwaitlanecliphh": return Instantiator.kStandWaitLaneClipHousehold;  // standwaitlaneclip for household and selected waiters too (acts only with standwaitlaneclip), default off
+                case "standwaitlanesocial": return Instantiator.kStandWaitLaneSocial && Instantiator.kStandWaitLaneClip && Instantiator.kStandWaitLane;  // StandWaitLane.cs (docs/686 7e): the clip also takes a plain social's walk to its waiting partner whose room lies beyond the door, default off
+                case "standwaitlanesocialhh": return Instantiator.kStandWaitLaneSocialHousehold;  // standwaitlanesocial for household and selected starters too (acts only with standwaitlanesocial), default off
+                case "standwaitlanehh": return Instantiator.kStandWaitLaneHousehold;  // standwaitlane for household and selected Sims too (acts only with standwaitlane: StandWaitLane.cs reads it only after the base), default off
+                case "standwaitdead": return Instantiator.kStandWaitDead;  // StandWaitDead.cs (docs/686 7b): waits on an answer no waiting can change end, default off
+                case "standwaitdeadhh": return Instantiator.kStandWaitDeadHousehold;  // standwaitdead for household and selected Sims too, default off
                 case "standwaitfixhh": return Instantiator.kStandWaitFixHousehold;  // StandWait.cs (docs/686): standwaitfix for household and selected Sims too, off
                 case "standwaitsocial": return Instantiator.kStandWaitSocial;  // StandWaitSocial.cs (docs/686 §30): a social half whose spot cannot be reached without people either ends its stand-and-wait after 2 failed passes, NPCs, ON (2026-11-29 decision)
                 case "standwaitsocialhh": return Instantiator.kStandWaitSocialHh;  // StandWaitSocial.cs (docs/686 §30): household and selected Sims too, off
@@ -3257,6 +3268,8 @@ namespace Ts3Fixes
                 case "partnerpullhh": return Instantiator.kPartnerPullHh;  // PartnerPull.cs (docs/686 §21): household and selected Sims too, off
                 case "partnerpulllog": return Instantiator.kPartnerPullLog;  // PartnerPull.cs (docs/686 §21): one line per pull or kept case, off
                 case "readwalk": return Instantiator.kReadWalk;  // ReadWalk.cs (docs/686 §22): a bedtime story's parent walks straight to the sit slot of the child's bed part, every Sim, ON
+                case "readlane": return Instantiator.kReadLane;  // ReadWalk.cs (docs/686 22.8): a bedtime story's parent steps off a lane end while the child walks to the bed, default off
+                case "readlanehh": return Instantiator.kReadLaneHousehold;  // readlane for household and selected parents too, default off
                 case "readwalklog": return Instantiator.kReadWalkLog;  // ReadWalk.cs (docs/686 §22): one line per act, off
                 case "birthroute": return Instantiator.kBirthRoute;
                 case "putdownplace": return Instantiator.kPutDownPlace;

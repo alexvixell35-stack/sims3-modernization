@@ -166316,6 +166316,1335 @@
     ]
   },
   {
+    "id": "standwaitlockway-check",
+    "bug": "A household Sim on its way through a room that goes private (an occupied pass-through bathroom) and then meets an obstacle stands for EA's whole 20 sim-min obstacle stand-and-wait: each replan fails DestinationPortalLocked from PrivacySituation.OnPortalPathPlan of a room on the way, which standwaitlocked (destination / target room only) classes as 'other' (Collins, Isla Paradiso, s2526/s2690/s2691; docs/686 §7a)",
+    "fix": "ts3fixes StandWaitLocked.cs + RouteCausePortal.cs: standwaitlockway (+ standwaitlockwayhh for household and selected Sims), default off, docs/686 §7a",
+    "save": "any world (pure check)",
+    "note": "UNVERIFIED (2026-12-09, offline controls only; in-game ON soak s2692 queued). StandWaitLockedCheck 'run' now also checks the per-plan lock record rule. Natural case: IP save (any), Collins household, s2526 soak steps with standwaitlog + routecauselog.",
+    "expect": "off arm: 'standwaitlockway (switch off' and 'controls ok=True'. on arm: 'standwaitlockway (switch on, household on' and 'controls ok=True'. The verdict word is standwaitlocked's (ON in both arms).",
+    "steps": [
+      {
+        "cmd": "patches",
+        "args": {
+          "standwaitlocked": true,
+          "standwaitlockedhh": true,
+          "standwaitlockway": false,
+          "standwaitlockwayhh": false
+        },
+        "note": "off first",
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.StandWaitLockedCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "note": "off: EA's path",
+        "waitS": 2
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.StandWaitLockedCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "note": "off: counters",
+        "waitS": 2
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "standwaitlocked": true,
+          "standwaitlockedhh": true,
+          "standwaitlockway": true,
+          "standwaitlockwayhh": true
+        },
+        "note": "on",
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.StandWaitLockedCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "note": "on: the fix",
+        "waitS": 2
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.StandWaitLockedCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "note": "on: counters",
+        "waitS": 2
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "standwaitlocked": true,
+          "standwaitlockedhh": true,
+          "standwaitlockway": false,
+          "standwaitlockwayhh": false
+        },
+        "note": "back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "standwaitlockway": false,
+          "standwaitlockwayhh": false
+        }
+      }
+    ]
+  },
+  {
+    "id": "standwaitlockway-force",
+    "bug": "A Sim whose only way runs through a bathroom another Sim is using (EA's privacy lock, PrivacySituation.OnPortalPathPlan) stands the whole stand-and-wait on DestinationPortalLocked: standwaitlocked ends privacy waits only when the private room is the destination or the target's room (docs/686 §7a)",
+    "fix": "ts3fixes StandWaitLocked.cs + RouteCausePortal.cs: standwaitlockway (+ standwaitlockwayhh for household and selected Sims), default off, docs/686 §7a",
+    "save": "any world with a vacant empty lot (the household is made by the repro)",
+    "switches": [],
+    "note": "Forced case for the 12-07 Collins lead (s2690-s2693 were hollow: the soak did not recur). Case check (ilspycmd): PrivacySituation.OnPortalPathPlan locks the bathroom's room (RoomTo = the toilet's room) for a Sim whose current interaction is autonomous at priority <= Privacy, or non-autonomous below UserDirected, unless OtherSimCanIgnorePrivacy (ToiletSituation: a toddler, an imaginary friend's owner, or a romantic partner of the user); a player's own Go Here is UserDirected and never locked, so Bo's walk is queued autonomous (go_here autonomous: true). With the toilet free Bo plans through B (gate); his walk starts before Ada sits, so the lock appears on the way (the soak shape: the same plan from a standstill fails at once, no stand-wait). C has no other way in: outer walls on three sides, B's door on the fourth; the inner doors are real doors (build_layout map D, 2026-12-10) because a wall gap is an archway, which no privacy situation locks. Package built --on kStandWaitLockWay,kStandWaitLockWayHousehold (standwaitlocked + hh default on).",
+    "expect": "gates: three doors, Bo's plan into C Succeeded. off: Bo's standwait line 'lock other (... standwaitlockway off): N locked cycles, 0 privacy, ... kept (not a privacy lock for this Sim)' (the wait runs until Ada leaves or EA's timeout). on: 'lock privacy (ToiletSituation of Ada Lockway on the way, room R): ..., fix on: gave up cycle 2' and Bo's wait ends early; no teleport, no door opened; errors 0.",
+    "steps": [
+      {
+        "cmd": "make_household",
+        "args": {
+          "name": "Lockway",
+          "empty_lot": true,
+          "sims": [
+            {
+              "key": "a",
+              "first": "Ada",
+              "last": "Lockway",
+              "age": "YoungAdult",
+              "gender": "Female",
+              "traits": [
+                "Neat"
+              ]
+            },
+            {
+              "key": "b",
+              "first": "Bo",
+              "last": "Lockway",
+              "age": "YoungAdult",
+              "gender": "Male",
+              "traits": [
+                "Loner"
+              ]
+            }
+          ]
+        },
+        "waitS": 5,
+        "note": "Edit Town: two young adults, no romance (CanIgnoreNormalPrivacySituationsWith is false between them), Ada first, selected"
+      },
+      {
+        "cmd": "switch_household",
+        "args": {
+          "household": "Lockway"
+        },
+        "waitS": 30,
+        "note": "Edit Town: Change Active Household"
+      },
+      {
+        "cmd": "clock_hour",
+        "setup": true,
+        "args": {
+          "hour": 11
+        },
+        "waitS": 1,
+        "note": "daylight"
+      },
+      {
+        "cmd": "autonomy",
+        "setup": true,
+        "args": {
+          "sim": "household",
+          "enabled": false
+        },
+        "waitS": 1,
+        "note": "nothing but the orders moves the Sims"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "speed x1 before the build (its Go Here to X needs a running clock)"
+      },
+      {
+        "cmd": "household_funds",
+        "args": {
+          "household": "Lockway",
+          "set": 20000
+        },
+        "waitS": 1,
+        "note": "funds for the walls, three doors and the toilet"
+      },
+      {
+        "cmd": "build_layout",
+        "args": {
+          "map": [
+            "E E E",
+            "E E E",
+            "w D w",
+            "t E E",
+            "E E E",
+            "w D w",
+            "E E E",
+            "E X E"
+          ],
+          "house": true,
+          "margin": 0,
+          "margin_top": 0,
+          "roof": false,
+          "lights": 0,
+          "legend": {
+            "t": {
+              "name": "toilet",
+              "class": "Toilet",
+              "facing": "S"
+            }
+          },
+          "sim_timeout_s": 120
+        },
+        "waitS": 3,
+        "until": {
+          "cmd": "build_layout",
+          "args": {
+            "result": true
+          },
+          "all": [
+            {
+              "path": "passed",
+              "equals": true
+            }
+          ],
+          "failOn": "error",
+          "everyS": 3,
+          "maxS": 400
+        },
+        "note": "3x6 house: C (rows z0-z1, destination, no fixtures) | door | B (z2-z3, pass-through bathroom, toilet on tile 0,2 facing S) | door | A (z4-z5, house door on the +z wall). C is reachable only through B; both inner doors are real doors (map D, the Build door tool), not archways"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "Build and Buy paused the clock"
+      },
+      {
+        "cmd": "lot_layout",
+        "args": {
+          "query": "door"
+        },
+        "max": 400,
+        "note": "setup gate: three doors on the lot (house door and the two map doors), else the job ends FAIL before any arm",
+        "until": {
+          "cmd": "lot_layout",
+          "args": {
+            "query": "door"
+          },
+          "all": [
+            {
+              "path": "objects.2.position.y",
+              "atLeast": -10000
+            }
+          ],
+          "everyS": 2,
+          "maxS": 6
+        }
+      },
+      {
+        "cmd": "sim_route_to",
+        "args": {
+          "sim": "Bo Lockway",
+          "layout_tile": [
+            1,
+            0
+          ]
+        },
+        "waitS": 1,
+        "max": 400,
+        "mustMatch": "\"plan\":\"Succeeded\"",
+        "hollow": "Bo has no plan into room C with the bathroom free: the doors are missing or blocked, so a locked wait proves nothing",
+        "note": "gate: with the toilet free Bo plans into C (through B)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "routecauselog": true,
+          "standwaitlog": true,
+          "standwaitlocked": true,
+          "standwaitlockedhh": true,
+          "standwaitlockway": false,
+          "standwaitlockwayhh": false
+        },
+        "waitS": 1,
+        "note": "arm off: standwaitlockway + standwaitlockwayhh off; standwaitlocked + hh, routecauselog (keeps the per-Sim lock records), standwaitlog on in every arm"
+      },
+      {
+        "cmd": "mem_mark",
+        "args": {
+          "tag": "standwaitlockway-off"
+        },
+        "note": "log marker"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.StandWaitLockedCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "max": 4000,
+        "waitS": 1,
+        "note": "off before"
+      },
+      {
+        "cmd": "setup_sims",
+        "args": {
+          "sims": [
+            "Bo Lockway"
+          ],
+          "near": "@far",
+          "teleport": true,
+          "autonomy": false,
+          "motives": true,
+          "moodlets": true
+        },
+        "max": 400,
+        "waitS": 2,
+        "note": "Bo to the far end of the lot: his walk to room C is long enough for Ada to sit first"
+      },
+      {
+        "cmd": "setup_sims",
+        "args": {
+          "sims": [
+            "Ada Lockway"
+          ],
+          "near": "@type:Toilet",
+          "teleport": false,
+          "autonomy": false,
+          "motives": true,
+          "moodlets": true
+        },
+        "max": 400,
+        "waitS": 1,
+        "optional": true,
+        "note": "Ada's queue cleared (no teleport: she walks from where she stands)"
+      },
+      {
+        "cmd": "go_here",
+        "args": {
+          "sim": "Bo Lockway",
+          "layout_tile": [
+            1,
+            0
+          ],
+          "exact": true,
+          "autonomous": true
+        },
+        "max": 300,
+        "waitS": 1,
+        "note": "Bo's own walk (Autonomous priority and flag) to room C: PrivacySituation.OnPortalPathPlan locks an occupied bathroom only for such walks, never for a player's order; planned now, before the toilet is in use, so it runs through B"
+      },
+      {
+        "cmd": "do_interaction",
+        "args": {
+          "sim": "Ada Lockway",
+          "target": "@type:Toilet",
+          "interaction": "def:Toilet+UseToilet"
+        },
+        "max": 4000,
+        "waitS": 40,
+        "note": "Ada uses the toilet in B: ToiletSituation locks B's doors for Bo (no romance, not a toddler) while Bo is on the way"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.StandWaitLockedCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "max": 4000,
+        "waitS": 30,
+        "note": "off at 40 s"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.StandWaitLockedCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "max": 4000,
+        "waitS": 1,
+        "note": "off at 70 s: the standwait line of Bo's wait"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "routecauselog": true,
+          "standwaitlog": true,
+          "standwaitlocked": true,
+          "standwaitlockedhh": true,
+          "standwaitlockway": true,
+          "standwaitlockwayhh": true
+        },
+        "waitS": 1,
+        "note": "arm on: standwaitlockway + standwaitlockwayhh on; standwaitlocked + hh, routecauselog (keeps the per-Sim lock records), standwaitlog on in every arm"
+      },
+      {
+        "cmd": "mem_mark",
+        "args": {
+          "tag": "standwaitlockway-on"
+        },
+        "note": "log marker"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.StandWaitLockedCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "max": 4000,
+        "waitS": 1,
+        "note": "on before"
+      },
+      {
+        "cmd": "setup_sims",
+        "args": {
+          "sims": [
+            "Bo Lockway"
+          ],
+          "near": "@far",
+          "teleport": true,
+          "autonomy": false,
+          "motives": true,
+          "moodlets": true
+        },
+        "max": 400,
+        "waitS": 2,
+        "note": "Bo to the far end of the lot: his walk to room C is long enough for Ada to sit first"
+      },
+      {
+        "cmd": "setup_sims",
+        "args": {
+          "sims": [
+            "Ada Lockway"
+          ],
+          "near": "@type:Toilet",
+          "teleport": false,
+          "autonomy": false,
+          "motives": true,
+          "moodlets": true
+        },
+        "max": 400,
+        "waitS": 1,
+        "optional": true,
+        "note": "Ada's queue cleared (no teleport: she walks from where she stands)"
+      },
+      {
+        "cmd": "go_here",
+        "args": {
+          "sim": "Bo Lockway",
+          "layout_tile": [
+            1,
+            0
+          ],
+          "exact": true,
+          "autonomous": true
+        },
+        "max": 300,
+        "waitS": 1,
+        "note": "Bo's own walk (Autonomous priority and flag) to room C: PrivacySituation.OnPortalPathPlan locks an occupied bathroom only for such walks, never for a player's order; planned now, before the toilet is in use, so it runs through B"
+      },
+      {
+        "cmd": "do_interaction",
+        "args": {
+          "sim": "Ada Lockway",
+          "target": "@type:Toilet",
+          "interaction": "def:Toilet+UseToilet"
+        },
+        "max": 4000,
+        "waitS": 40,
+        "note": "Ada uses the toilet in B: ToiletSituation locks B's doors for Bo (no romance, not a toddler) while Bo is on the way"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.StandWaitLockedCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "max": 4000,
+        "waitS": 30,
+        "note": "on at 40 s"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.StandWaitLockedCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "max": 4000,
+        "waitS": 1,
+        "note": "on at 70 s: the standwait line of Bo's wait"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "standwaitlockway": false,
+          "standwaitlockwayhh": false
+        },
+        "note": "default off again",
+        "waitS": 1
+      }
+    ]
+  },
+  {
+    "id": "standwaitlane-force",
+    "bug": "A Sim standing on a lane end of a bathroom door in an interaction (a social, a mirror, plans that keep failing) holds the door shut to a Sim that walked up to the other lane end: the waiter's stand-and-wait replans fail FailedBecauseDestinationPortalLocked with no lock answering for EA's whole 20 sim-min. standwaitlane names the holder and standwaitfix pushes it, but the game's push (PushSimsStatic) drops a Sim in a conversation and a standing Sim whose interaction takes no push, so the holder never moves (docs/686 §7c/§7d; Collins IP soaks phase-20261210-2303 and lnsoak1211: Omar 13 and Rosemarie 9 pushes, 21.1 sim-min each, holders still in the doorway)",
+    "fix": "ts3fixes StandWaitLane.cs (rules StandWaitLaneCore.cs): standwaitlane (+ standwaitlanehh) names the holders of the door at the waiter and at its goal; standwaitlaneclip (+ standwaitlanecliphh) clips the waiter through the door to a free spot beyond after StandWaitLaneCore.kClipAfterCycles held cycles; default off, on top of standwaitfix (+ hh), docs/686 §7c/§7d",
+    "save": "any world with a vacant empty lot (the household is made by the repro)",
+    "switches": [],
+    "note": "Redesigned 2026-12-11 after lnsoak1211 and two HOLLOW runs of the Go Here version: two walks meeting at the door never deadlock live (one gets through, or the stand-and-wait ends in a push the walking Sim takes). The soak's shape is a holder busy in place on a lane end (Cristobel in Omar's social, Martina in her own social whose plans kept failing) and a waiter that planned while the lane was clear. Here: Ina's autonomous Practice Speech at a floor mirror whose user spot is the door's inner lane end (an interaction the game's push cannot cancel: Mirror's PracticeSpeech is no IBePushedCanCancel, and Ina does not route), Oz's autonomous toilet visit ordered right after, from 4 m, so his plan sees both lane ends clear. Case check (ilspycmd): every EA fallback fails while Ina stands there: the stand-and-wait replan with BlockedByPeople, standwaitfix's people-free pass (the lane-end cell test reads standing footprints for every plan, docs/686 §7a), EA's push (PushSimsStatic: BePushed only for a Sim with no interaction or an IBePushedCanCancel one; a mid-route push only for a routing Sim), the door's step-away (Door.DoAdditionalLaneChecks: only after a plan that succeeded, same PushSimsStatic). The only end is Ina stopping or EA's 20 sim-min timeout. Setup gates: doors on the lot, each Sim on its tile, and Ina on a lane end of the door in PracticeSpeech (StandWaitLaneCheck ends:) before the arm's verdict, else HOLLOW. Musts read the 'standwaitlane:' line of StandWaitLaneCheck result (the standwait line is cut at 470 characters in the log). No privacy situation (nobody uses the toilet until Oz is through), no player order (both autonomous). Package built --on kStandWaitLane,kStandWaitLaneHousehold,kStandWaitLaneClip,kStandWaitLaneClipHousehold; every arm sets all switches by patches.",
+    "expect": "gates: two doors, each Sim on its tile, Ina on a lane end in PracticeSpeech. off: standwaitlane line with lane cycles >= 1, holder pushes taken 0 of 0. lane: holder pushes taken 0 of N (N >= 1), clip off: would clip. clip: end clipped through the door (lane ends held), clip clipped cycle 3 to <spot>, plan ok; Oz then uses the toilet; Ina never moved by us; errors 0.",
+    "steps": [
+      {
+        "cmd": "make_household",
+        "args": {
+          "name": "Lanelock",
+          "empty_lot": true,
+          "sims": [
+            {
+              "key": "a",
+              "first": "Ina",
+              "last": "Lanelock",
+              "age": "YoungAdult",
+              "gender": "Female",
+              "traits": [
+                "Neat"
+              ]
+            },
+            {
+              "key": "b",
+              "first": "Oz",
+              "last": "Lanelock",
+              "age": "YoungAdult",
+              "gender": "Male",
+              "traits": [
+                "Loner"
+              ]
+            }
+          ]
+        },
+        "waitS": 5,
+        "timeoutS": 120,
+        "note": "Edit Town: two young adults"
+      },
+      {
+        "cmd": "switch_household",
+        "args": {
+          "household": "Lanelock"
+        },
+        "waitS": 30,
+        "timeoutS": 120,
+        "note": "Edit Town: Change Active Household"
+      },
+      {
+        "cmd": "clock_hour",
+        "setup": true,
+        "args": {
+          "hour": 11
+        },
+        "waitS": 1,
+        "note": "daylight"
+      },
+      {
+        "cmd": "autonomy",
+        "setup": true,
+        "args": {
+          "sim": "household",
+          "enabled": false
+        },
+        "waitS": 1,
+        "note": "nothing but the orders moves the Sims"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "speed x1 before the build (its Go Here to X needs a running clock)"
+      },
+      {
+        "cmd": "household_funds",
+        "args": {
+          "household": "Lanelock",
+          "set": 20000
+        },
+        "waitS": 1,
+        "note": "funds for the walls, two doors, the toilet and the floor mirror"
+      },
+      {
+        "cmd": "build_layout",
+        "args": {
+          "map": [
+            "E m t",
+            "E E E",
+            "w D w",
+            "E E E",
+            "E E E",
+            "E E E",
+            "E E E",
+            "E X E"
+          ],
+          "house": true,
+          "margin": 0,
+          "margin_top": 0,
+          "roof": false,
+          "lights": 0,
+          "legend": {
+            "t": {
+              "name": "toilet",
+              "class": "Toilet",
+              "facing": "S"
+            },
+            "m": {
+              "name": "mirror",
+              "class": "MirrorFloorCountry",
+              "facing": "S"
+            }
+          },
+          "sim_timeout_s": 120
+        },
+        "waitS": 3,
+        "timeoutS": 600,
+        "until": {
+          "cmd": "build_layout",
+          "args": {
+            "result": true
+          },
+          "all": [
+            {
+              "path": "passed",
+              "equals": true
+            }
+          ],
+          "failOn": "error",
+          "everyS": 3,
+          "maxS": 400
+        },
+        "note": "bathroom (tiles z0-z1): floor mirror on tile 1,0 facing S (toward the door), toilet on 2,0 | one real door (map D) between tiles 1,1 and 1,2 | hall z2-z5, house door on the +z wall. A Sim practising a speech at the mirror stands about 0.6 m in front of it, on the door's inner lane end (about 0.7 m from the wall): the soak's holder in the doorway. Tile 0,1 west of it stays free for the clip's side spot."
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "Build and Buy paused the clock"
+      },
+      {
+        "cmd": "lot_layout",
+        "args": {
+          "query": "door"
+        },
+        "max": 400,
+        "note": "setup gate: two doors on the lot (house door and the map door), else the job ends FAIL before any arm",
+        "until": {
+          "cmd": "lot_layout",
+          "args": {
+            "query": "door"
+          },
+          "all": [
+            {
+              "path": "objects.1.position.y",
+              "atLeast": -10000
+            }
+          ],
+          "everyS": 2,
+          "maxS": 6
+        }
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.StandWaitLaneCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "max": 4000,
+        "waitS": 1,
+        "mustMatch": "one pushed=True, held lane clipped=True; .*controls ok=True",
+        "note": "offline rules in game: lane push, clip and their controls"
+      },
+      {
+        "cmd": "patches",
+        "setup": true,
+        "args": {
+          "standwaitfix": true,
+          "standwaitfixhh": true,
+          "standwaitlog": true,
+          "routecauselog": true,
+          "standwaitlane": false,
+          "standwaitlanehh": false,
+          "standwaitlaneclip": false,
+          "standwaitlanecliphh": false
+        },
+        "waitS": 1,
+        "note": "arm off: standwaitlane, standwaitlaneclip (+hh) off; standwaitfix + hh, standwaitlog, routecauselog on in every arm"
+      },
+      {
+        "cmd": "cancel_interactions",
+        "args": {
+          "sim": "Ina Lanelock"
+        },
+        "waitS": 1,
+        "note": "reset: Ina idle"
+      },
+      {
+        "cmd": "cancel_interactions",
+        "args": {
+          "sim": "Oz Lanelock"
+        },
+        "waitS": 2,
+        "note": "reset: Oz idle"
+      },
+      {
+        "cmd": "mem_mark",
+        "args": {
+          "tag": "standwaitlane-off"
+        },
+        "note": "log marker"
+      },
+      {
+        "cmd": "place_sim",
+        "setup": true,
+        "args": {
+          "sim": "Ina Lanelock",
+          "layout_tile": [
+            0,
+            0
+          ]
+        },
+        "max": 400,
+        "waitS": 1,
+        "mustMatch": "\"off_by_m\":0(\\.\\d+)?[,}]",
+        "hollow": "Ina Lanelock is not on her tile: the holder shape proves nothing",
+        "note": "Ina in the bathroom, one tile west of the mirror (setup gate: on her tile)"
+      },
+      {
+        "cmd": "place_sim",
+        "setup": true,
+        "args": {
+          "sim": "Oz Lanelock",
+          "layout_tile": [
+            1,
+            5
+          ]
+        },
+        "max": 400,
+        "waitS": 1,
+        "mustMatch": "\"off_by_m\":0(\\.\\d+)?[,}]",
+        "hollow": "Oz Lanelock is not on his tile: the wait proves nothing",
+        "note": "Oz at the far end of the hall, about 4 m from the door (setup gate: on his tile)"
+      },
+      {
+        "cmd": "do_interaction",
+        "args": {
+          "sim": "Ina Lanelock",
+          "target": "@type:MirrorFloorCountry",
+          "interaction": "def:mirror+practicespeech",
+          "autonomous": true
+        },
+        "max": 400,
+        "waitS": 0,
+        "note": "fire off: Ina's own (autonomous) Practice Speech: she walks 1 m and stands on the inner lane end in an interaction the game's push cannot cancel"
+      },
+      {
+        "cmd": "do_interaction",
+        "args": {
+          "sim": "Oz Lanelock",
+          "target": "@type:Toilet",
+          "interaction": "use",
+          "autonomous": true
+        },
+        "max": 400,
+        "waitS": 4,
+        "note": "fire off: Oz's own toilet visit, planned at once while both lane ends are still clear (the soak's waits formed only after plans that succeeded); he reaches the door after Ina is at the mirror"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.StandWaitLaneCheck",
+          "args": [
+            "ends:Ina Lanelock"
+          ]
+        },
+        "max": 1000,
+        "waitS": 75,
+        "timeoutS": 150,
+        "mustMatch": "PracticeSpeech.*L\\d=[^ ]*Ina",
+        "hollow": "Ina is not on a lane end of the bathroom door while she practises: the holder shape did not form, the arm proves nothing",
+        "note": "setup gate: the holder on a lane end, in her interaction; then 75 s (EA's 20 sim-min wait at speed x1 plus the line)"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.StandWaitLaneCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "max": 4000,
+        "waitS": 1,
+        "timeoutS": 30,
+        "mustMatch": "last: standwaitlane: Oz Lanelock [^:]*: at .*lane cycles [1-9]\\d* .*holder pushes taken 0 of 0, clip (kept|off: would clip|not due).*holders Ina Lanelock",
+        "hollow": "Oz did not stand on the held lane (no standwaitlane line with lane cycles): the other arms prove nothing",
+        "note": "off: counters and the last standwaitlane line"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.StandWaitCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "max": 4000,
+        "waitS": 1,
+        "note": "off: the last standwait line"
+      },
+      {
+        "cmd": "patches",
+        "setup": true,
+        "args": {
+          "standwaitfix": true,
+          "standwaitfixhh": true,
+          "standwaitlog": true,
+          "routecauselog": true,
+          "standwaitlane": true,
+          "standwaitlanehh": true,
+          "standwaitlaneclip": false,
+          "standwaitlanecliphh": false
+        },
+        "waitS": 1,
+        "note": "arm lane: standwaitlane + hh on, standwaitlaneclip off (compare): the pushes are asked and not taken (Ina's interaction takes no push)"
+      },
+      {
+        "cmd": "cancel_interactions",
+        "args": {
+          "sim": "Ina Lanelock"
+        },
+        "waitS": 1,
+        "note": "reset: Ina idle"
+      },
+      {
+        "cmd": "cancel_interactions",
+        "args": {
+          "sim": "Oz Lanelock"
+        },
+        "waitS": 2,
+        "note": "reset: Oz idle"
+      },
+      {
+        "cmd": "mem_mark",
+        "args": {
+          "tag": "standwaitlane-lane"
+        },
+        "note": "log marker"
+      },
+      {
+        "cmd": "place_sim",
+        "setup": true,
+        "args": {
+          "sim": "Ina Lanelock",
+          "layout_tile": [
+            0,
+            0
+          ]
+        },
+        "max": 400,
+        "waitS": 1,
+        "mustMatch": "\"off_by_m\":0(\\.\\d+)?[,}]",
+        "hollow": "Ina Lanelock is not on her tile: the holder shape proves nothing",
+        "note": "Ina in the bathroom, one tile west of the mirror (setup gate: on her tile)"
+      },
+      {
+        "cmd": "place_sim",
+        "setup": true,
+        "args": {
+          "sim": "Oz Lanelock",
+          "layout_tile": [
+            1,
+            5
+          ]
+        },
+        "max": 400,
+        "waitS": 1,
+        "mustMatch": "\"off_by_m\":0(\\.\\d+)?[,}]",
+        "hollow": "Oz Lanelock is not on his tile: the wait proves nothing",
+        "note": "Oz at the far end of the hall, about 4 m from the door (setup gate: on his tile)"
+      },
+      {
+        "cmd": "do_interaction",
+        "args": {
+          "sim": "Ina Lanelock",
+          "target": "@type:MirrorFloorCountry",
+          "interaction": "def:mirror+practicespeech",
+          "autonomous": true
+        },
+        "max": 400,
+        "waitS": 0,
+        "note": "fire lane: Ina's own (autonomous) Practice Speech: she walks 1 m and stands on the inner lane end in an interaction the game's push cannot cancel"
+      },
+      {
+        "cmd": "do_interaction",
+        "args": {
+          "sim": "Oz Lanelock",
+          "target": "@type:Toilet",
+          "interaction": "use",
+          "autonomous": true
+        },
+        "max": 400,
+        "waitS": 4,
+        "note": "fire lane: Oz's own toilet visit, planned at once while both lane ends are still clear (the soak's waits formed only after plans that succeeded); he reaches the door after Ina is at the mirror"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.StandWaitLaneCheck",
+          "args": [
+            "ends:Ina Lanelock"
+          ]
+        },
+        "max": 1000,
+        "waitS": 75,
+        "timeoutS": 150,
+        "mustMatch": "PracticeSpeech.*L\\d=[^ ]*Ina",
+        "hollow": "Ina is not on a lane end of the bathroom door while she practises: the holder shape did not form, the arm proves nothing",
+        "note": "setup gate: the holder on a lane end, in her interaction; then 75 s (EA's 20 sim-min wait at speed x1 plus the line)"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.StandWaitLaneCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "max": 4000,
+        "waitS": 1,
+        "timeoutS": 30,
+        "mustMatch": "last: standwaitlane: Oz Lanelock [^:]*: at .*lane cycles [1-9]\\d* .*holder pushes taken 0 of [1-9]\\d*, clip (off: would clip cycle [1-9]|kept \\().*holders Ina Lanelock",
+        "hollow": "no lane holder was pushed: the wait did not form or the rule did not see it",
+        "note": "lane: counters and the last standwaitlane line"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.StandWaitCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "max": 4000,
+        "waitS": 1,
+        "note": "lane: the last standwait line"
+      },
+      {
+        "cmd": "patches",
+        "setup": true,
+        "args": {
+          "standwaitfix": true,
+          "standwaitfixhh": true,
+          "standwaitlog": true,
+          "routecauselog": true,
+          "standwaitlane": true,
+          "standwaitlanehh": true,
+          "standwaitlaneclip": true,
+          "standwaitlanecliphh": true
+        },
+        "waitS": 1,
+        "note": "arm clip: standwaitlane + hh and standwaitlaneclip + hh on: after the push cycles Oz is set beyond the door and walks on"
+      },
+      {
+        "cmd": "cancel_interactions",
+        "args": {
+          "sim": "Ina Lanelock"
+        },
+        "waitS": 1,
+        "note": "reset: Ina idle"
+      },
+      {
+        "cmd": "cancel_interactions",
+        "args": {
+          "sim": "Oz Lanelock"
+        },
+        "waitS": 2,
+        "note": "reset: Oz idle"
+      },
+      {
+        "cmd": "mem_mark",
+        "args": {
+          "tag": "standwaitlane-clip"
+        },
+        "note": "log marker"
+      },
+      {
+        "cmd": "place_sim",
+        "setup": true,
+        "args": {
+          "sim": "Ina Lanelock",
+          "layout_tile": [
+            0,
+            0
+          ]
+        },
+        "max": 400,
+        "waitS": 1,
+        "mustMatch": "\"off_by_m\":0(\\.\\d+)?[,}]",
+        "hollow": "Ina Lanelock is not on her tile: the holder shape proves nothing",
+        "note": "Ina in the bathroom, one tile west of the mirror (setup gate: on her tile)"
+      },
+      {
+        "cmd": "place_sim",
+        "setup": true,
+        "args": {
+          "sim": "Oz Lanelock",
+          "layout_tile": [
+            1,
+            5
+          ]
+        },
+        "max": 400,
+        "waitS": 1,
+        "mustMatch": "\"off_by_m\":0(\\.\\d+)?[,}]",
+        "hollow": "Oz Lanelock is not on his tile: the wait proves nothing",
+        "note": "Oz at the far end of the hall, about 4 m from the door (setup gate: on his tile)"
+      },
+      {
+        "cmd": "do_interaction",
+        "args": {
+          "sim": "Ina Lanelock",
+          "target": "@type:MirrorFloorCountry",
+          "interaction": "def:mirror+practicespeech",
+          "autonomous": true
+        },
+        "max": 400,
+        "waitS": 0,
+        "note": "fire clip: Ina's own (autonomous) Practice Speech: she walks 1 m and stands on the inner lane end in an interaction the game's push cannot cancel"
+      },
+      {
+        "cmd": "do_interaction",
+        "args": {
+          "sim": "Oz Lanelock",
+          "target": "@type:Toilet",
+          "interaction": "use",
+          "autonomous": true
+        },
+        "max": 400,
+        "waitS": 4,
+        "note": "fire clip: Oz's own toilet visit, planned at once while both lane ends are still clear (the soak's waits formed only after plans that succeeded); he reaches the door after Ina is at the mirror"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.StandWaitLaneCheck",
+          "args": [
+            "ends:Ina Lanelock"
+          ]
+        },
+        "max": 1000,
+        "waitS": 75,
+        "timeoutS": 150,
+        "mustMatch": "PracticeSpeech.*L\\d=[^ ]*Ina",
+        "hollow": "Ina is not on a lane end of the bathroom door while she practises: the holder shape did not form, the arm proves nothing",
+        "note": "setup gate: the holder on a lane end, in her interaction; then 75 s (EA's 20 sim-min wait at speed x1 plus the line)"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.StandWaitLaneCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "max": 4000,
+        "waitS": 1,
+        "timeoutS": 30,
+        "mustMatch": "last: standwaitlane: Oz Lanelock [^:]*: at .*end clipped through the door \\(lane ends held\\).*clip clipped cycle [1-9]\\d* from [-\\d.,]+ to [-\\d.,]+, plan ok; holders Ina Lanelock",
+        "hollow": "no clip: the wait did not form, or a refusal held (see the line's 'kept (...)')",
+        "note": "clip: counters and the last standwaitlane line"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.StandWaitCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "max": 4000,
+        "waitS": 1,
+        "note": "clip: the last standwait line"
+      }
+    ],
+    "regexCases": {
+      "last: standwaitlane: Oz Lanelock [^:]*: at .*lane cycles [1-9]\\d* .*holder pushes taken 0 of 0, clip (kept|off: would clip|not due).*holders Ina Lanelock": {
+        "match": [
+          "standwaitlane (switch off, household off): cycles with lane holders named (standwaitfix decides the push) 0, would 12, holders refused 0, errors 0; standwaitlaneclip (switch off, household off): clipped 0 (no way on from the spot 0), would clip 0, kept 0; last: standwaitlane: Oz Lanelock household, ToiletUse target ToiletCheap: at 10.5,0.1,13.2, goal 11.5,0.1,10.6, end timeout, 20.4 sim-min, door DoorSingleCountry 0x4FC00534D025B50, lane cycles 12 (run 12), holder pushes taken 0 of 0, clip not due; holders Ina Lanelock (PracticeSpeech target MirrorFloorCountry at 10.5,0.1,12.1)"
+        ],
+        "noMatch": [
+          "standwaitlane (switch off, household off): cycles with lane holders named (standwaitfix decides the push) 0, would 0, holders refused 0, errors 0; standwaitlaneclip (switch off, household off): clipped 0 (no way on from the spot 0), would clip 0, kept 0; last: none"
+        ]
+      },
+      "last: standwaitlane: Oz Lanelock [^:]*: at .*lane cycles [1-9]\\d* .*holder pushes taken 0 of [1-9]\\d*, clip (off: would clip cycle [1-9]|kept \\().*holders Ina Lanelock": {
+        "match": [
+          "standwaitlane (switch on, household on): cycles with lane holders named (standwaitfix decides the push) 12, would 0, holders refused 0, errors 0; standwaitlaneclip (switch off, household off): clipped 0 (no way on from the spot 0), would clip 1, kept 0; last: standwaitlane: Oz Lanelock household, ToiletUse target ToiletCheap: at 10.5,0.1,13.2, goal 11.5,0.1,10.6, end timeout, 20.4 sim-min, door DoorSingleCountry 0x4FC00534D025B50, lane cycles 12 (run 12), holder pushes taken 0 of 12, clip off: would clip cycle 3; holders Ina Lanelock (PracticeSpeech target MirrorFloorCountry at 10.5,0.1,12.1)"
+        ],
+        "noMatch": [
+          "last: standwaitlane: Oz Lanelock household, ToiletUse target ToiletCheap: at 10.5,0.1,13.2, goal 11.5,0.1,10.6, end replan ok after push, 3.1 sim-min, door DoorSingleCountry 0x4FC00534D025B50, lane cycles 2 (run 2), holder pushes taken 2 of 2, clip not due; holders Ina Lanelock (none at 10.5,0.1,12.1)"
+        ]
+      },
+      "last: standwaitlane: Oz Lanelock [^:]*: at .*end clipped through the door \\(lane ends held\\).*clip clipped cycle [1-9]\\d* from [-\\d.,]+ to [-\\d.,]+, plan ok; holders Ina Lanelock": {
+        "match": [
+          "standwaitlane (switch on, household on): cycles with lane holders named (standwaitfix decides the push) 3, would 0, holders refused 0, errors 0; standwaitlaneclip (switch on, household on): clipped 1 (no way on from the spot 0), would clip 0, kept 0; last: standwaitlane: Oz Lanelock household, ToiletUse target ToiletCheap: at 11.4,0.1,10.9, goal 11.5,0.1,10.6, end clipped through the door (lane ends held), 4.9 sim-min, door DoorSingleCountry 0x4FC00534D025B50, lane cycles 3 (run 3), holder pushes taken 0 of 2, clip clipped cycle 3 from 10.5,0.1,13.2 to 9.9,0.1,11.8, plan ok; holders Ina Lanelock (PracticeSpeech target MirrorFloorCountry at 10.5,0.1,12.1)"
+        ],
+        "noMatch": [
+          "last: standwaitlane: Oz Lanelock household, ToiletUse target ToiletCheap: at 10.5,0.1,13.2, goal 11.5,0.1,10.6, end timeout, 20.4 sim-min, door DoorSingleCountry 0x4FC00534D025B50, lane cycles 12 (run 12), holder pushes taken 0 of 12, clip kept (no way on from the spot); holders Ina Lanelock (PracticeSpeech target MirrorFloorCountry at 10.5,0.1,12.1)"
+        ]
+      },
+      "PracticeSpeech.*L\\d=[^ ]*Ina": {
+        "match": [
+          "ends: Ina Lanelock (PracticeSpeech target MirrorFloorCountry) at 10.5,0.1,12.1, door DoorSingleCountry 0x4FC00534D025B50 0.8 m: L0=Ina/clear"
+        ],
+        "noMatch": [
+          "ends: Ina Lanelock (PracticeSpeech target MirrorFloorCountry) at 10.5,0.1,11.4, door DoorSingleCountry 0x4FC00534D025B50 1.4 m: L0=clear/clear"
+        ]
+      },
+      "one pushed=True, held lane clipped=True; .*controls ok=True": {
+        "match": [
+          "standwaitlane check: two waiters on each other's lane end, one pushed=True, held lane clipped=True; controls: shape (door lock, callback answer, not a door)=True, holders (privacy, player order, walking)=True, partner off the lane spared=True, no clip (lock, privacy, to holder, far, side, no spot, early, twice)=True; controls ok=True; x"
+        ],
+        "noMatch": [
+          "standwaitlane check: two waiters on each other's lane end, one pushed=True, held lane clipped=False; controls ok=True"
+        ]
+      }
+    }
+  },
+  {
+    "id": "standwaitdead-check",
+    "bug": "The obstacle stand-and-wait keeps a Sim standing for EA's whole 20 sim-min wait on a replan answer no Sim stepping aside can change: FailedBecauseNoDestinationSpecified, or FailedBecauseNoPathToDestination with blocker None after a plan without people failed too (IP soak s2784: unseen townie 1 m from its goal, 9 of 10 cycles, 20.8 sim-min, ten ~300 ms replans; Collins birthday guest 13 of 14 cycles, 21.6 sim-min; docs/686 §7b)",
+    "fix": "ts3fixes StandWaitDead.cs: standwaitdead (+ standwaitdeadhh for household and selected Sims), default off, docs/686 §7b",
+    "save": "any world (pure check)",
+    "note": "UNVERIFIED (2026-12-10, built from code, offline controls only, not yet run in game). Natural case: IP save, Collins household, soak with standwaitlog: count standwait: lines with 'NoPathToDestination blocker None' / 'NoDestinationSpecified' and 'end timeout' (off) vs 'gave up (waiting cannot help)' / 'clipped to the goal' (on).",
+    "expect": "off arm: 'standwaitdead check (switch off' and 'controls ok=True'. on arm: 'standwaitdead check (switch on, household on' and 'verdict: FIXED'. off arm verdict: BROKEN.",
+    "steps": [
+      {
+        "cmd": "patches",
+        "args": {
+          "standwaitdead": false,
+          "standwaitdeadhh": false
+        },
+        "note": "off first",
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.StandWaitDeadCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "note": "off: EA's path",
+        "waitS": 2,
+        "max": 4000
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.StandWaitDeadCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "note": "off: counters",
+        "waitS": 2,
+        "max": 4000
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "standwaitdead": true,
+          "standwaitdeadhh": true
+        },
+        "note": "on",
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.StandWaitDeadCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "note": "on: the fix",
+        "waitS": 2,
+        "max": 4000
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.StandWaitDeadCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "note": "on: counters",
+        "waitS": 2,
+        "max": 4000
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "standwaitdead": false,
+          "standwaitdeadhh": false
+        },
+        "note": "back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "standwaitdead": false,
+          "standwaitdeadhh": false
+        }
+      }
+    ]
+  },
+  {
+    "id": "readlane-check",
+    "bug": "A bedtime story's parent idles on a door's lane end while the child walks to the bed; the child's stand-and-wait replans fail DestinationPortalLocked with no blocker and both wait until the timeout (IP soak s2852: Martina Collins 3 x 21 sim-min, Rosemarie on the bedroom door's lane end; docs/686 §22.8)",
+    "fix": "ts3fixes ReadWalk.cs: readlane (+ readlanehh for household and selected parents), default off, docs/686 §22.8",
+    "save": "any world (pure check)",
+    "note": "UNVERIFIED (2026-12-10, built from code, offline controls only, not yet run in game). No forced repro: the parent's spot is EA's (book fetch, 3-5 m walk). Natural case: IP save, Collins household, soak with readlane, readlanehh, readwalklog, standwaitlog, routecauselog: ON arm must show 'readwalk: readlane stepped off:' and no 'for Bed_BeReadToSleep' standwait line ending 'end timeout'.",
+    "expect": "both arms: 'readwalk check (switch' and 'controls ok' text with the readlane controls true ('control: ... kept=True'); result line names 'readlane (parent on a lane end): cases'. errors 0.",
+    "steps": [
+      {
+        "cmd": "patches",
+        "args": {
+          "readlane": false,
+          "readlanehh": false
+        },
+        "note": "off first",
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ReadWalkCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "note": "off: rules and controls",
+        "waitS": 2
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ReadWalkCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "note": "off: counters",
+        "waitS": 2
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "readlane": true,
+          "readlanehh": true
+        },
+        "note": "on",
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ReadWalkCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "note": "on: rules and controls",
+        "waitS": 2
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ReadWalkCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "note": "on: counters",
+        "waitS": 2
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "readlane": false,
+          "readlanehh": false
+        },
+        "note": "back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "readlane": false,
+          "readlanehh": false
+        }
+      }
+    ]
+  },
+  {
     "id": "cas-skin-probe",
     "bug": "In CAS the body skin (neck, shoulders, back) sometimes shows lighter and greyer than the face, seen in swimwear and in the mirror; a hair change or leaving CAS clears it (docs/658 §3)",
     "fix": "diagnostic first: cas_skin_probe (read only) at each tab. Candidate fix castintreset (CasTintReset.cs, UNCONFIRMED, default off) and casdefaultskin (CasDefaultSkin.cs, default off, logs the picked ramp)",

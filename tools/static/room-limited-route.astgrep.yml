@@ -1,0 +1,9 @@
+# docs/686 §7e sibling shape: a route limited to its target's room (SetValidRooms with the target's RoomId). When the target
+# (a Sim) stands on a lane end of the door into that room, every plan is DestinationPortalLocked and the walker waits EA's
+# 20 sim-min. Run: ast-grep scan --no-ignore vcs --no-ignore parent -r tools/static/room-limited-route.astgrep.yml game-copy/decompiled
+id: room-limited-route
+language: csharp
+severity: info
+message: route limited to a target's room; a target standing on the door's lane end blocks it
+rule:
+  pattern: $R.SetValidRooms($L, new int[1] { $S.RoomId })

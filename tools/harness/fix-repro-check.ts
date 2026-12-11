@@ -106,6 +106,8 @@ export const EXEMPT: Record<string, string> = {
   linestalelog: 'log only (one linestale: line per stale head, docs/686 §29); on in the linestale storm replays',
   watchdogfailcap: 'PR #584: third route-failing reset refused, pure rule H4Core.WdFailCapRefuses with h4core selftest rows; no forced repro yet',
   watchdogocean: 'PR #584: idle-watchdog ocean-loop skip, judged by Isla Paradiso job counts of [46] resets (13/12/18 before, 0-2 after, local build); no forced repro yet',
+  standwaitlanesocial: 'docs/686 §7e: the case needs a social partner standing still in its SocialInteractionB on a door lane end with the starter\'s ring behind that door; a forced setup is not reliable (EA\'s SetupTwoPersonSocial moves a partner it judges InDoorWay to a jig); judged by the Collins IP soak (held job socialdoor1211, lnsoak format), rules in tools/selftest/standwaitlane',
+  standwaitlanesocialhh: 'household gate of standwaitlanesocial (docs/686 §7e), same Collins soak socialdoor1211',
   rhimportcache: 'load-time cache during the world-file character import (docs/130): measured by new-game load A/B on Sims University, not a forced live-mode repro',
   rhimportcacheverify: DIAG,
   alarmquitremove: 'contributor: default off (docs/909 §7): our global alarms removed at world quit, so a starter does not remove a handle of the manager before; checked on a model of the alarm managers (tools/selftest/alarmquit); forced repro pending (two world loads in one process with one more alarm added before the starters)',

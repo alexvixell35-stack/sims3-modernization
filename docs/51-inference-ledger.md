@@ -8395,3 +8395,32 @@ Update 2026-11-29 (Rodney): ErrorTrapSpread is slow by design (a small per-tick 
 |---|---|---|---|---|---|---|---|
 | I-677-1 | 370 §77.2 | A rewind to the snapshot after the born-clouded load puts a swept lot's clouded / paged state back (native lot layer, `CbIndex` skip-list row, ts3fixes statics), so a rewound lot is clouded again and later lots see the snapshot world | rewind restores all writable memory of TS3W (docs/270 §8); lot state lives in process memory | first sweep run with a FAIL lot: `CbIndex` of the rewound lot >= 0, next lot PASS as in a fresh session | CbIndex >= 0 | CbIndex < 0 or the next lot sees the dirt | inferred |
 | I-677-2 | 370 §77.2 | `main_menu` + the repro's born-game load steps in the same session give the same clouded lot set as the job's first load (the mark game's skip lists stay) | the repro already does mark game -> main menu -> born game in one session | `clouded at start` count equal after an in-session reload | equal | differs | inferred |
+
+## 671. Bathroom-door lane-end deadlock (2026-12-11, docs/686 §7c; log + static, built from code, NOT RUN)
+
+| Id | Doc | Claim | Evidence so far | Test | Pass | Fail | Status |
+|---|---|---|---|---|---|---|---|
+| V-671-1 | 686 §7c | standwaitfix was on and named no blocker in the five Collins 20-22 sim-min waits: plan blocker None, holder ~1.4 m away outside the 0.5/0.6 m radii | standwait lines `fix on: yield cycle 0, pushed 0 in 0 cycles`; routecause `L0=<other>/self` (phase-20261210-2303) | - | - | - | verified (log + source) |
+| V-671-2 | 686 §7c | EA's door pushes non-routing Sims within 0.5 m of its lane slots only when a Sim arrives after a plan that succeeded | `Door.DoAdditionalLaneChecks` (ilspycmd) | - | - | - | verified (decompiled) |
+| I-671-3 | 686 §7c | Each pair forms when both plans succeeded with clear lane ends and both Sims reached their ends together; a Sim placed on a lane end first makes the other's first plan fail at once (no wait) | soak lines (waits start after succeeded plans); LadderFoot.cs native note (footprint in routing cells for every plan) | `standwaitlane-force` off arm | off line `standwaitlane off: would push` | the placed pair never waits (repro HOLLOW) | open |
+| I-671-4 | 686 §7c | Naming the lane holders lets standwaitfix's push + mutual rule end the wait with one Sim stepping aside, no teleport | selftest model (one of the pair pushed, it yields) | `standwaitlane-force` on arm | `end yield|replan ok after push ... standwaitlane on: named in N cycles`, errors 0 | the wait still times out, or the pair re-meets every cycle | open |
+
+## 672. Pushes that do not free a held lane; clip through the door (2026-12-11, docs/686 §7d; log + static, built from code, NOT RUN)
+
+| Id | Doc | Claim | Evidence so far | Test | Pass | Fail | Status |
+|---|---|---|---|---|---|---|---|
+| V-672-1 | 686 §7d | In lnsoak1211 the lane holders of the 21.1 sim-min waits (Cristobel, Martina) never left the doorway while standwaitfix pushed them 13 and 9 times | routecause/routefail positions 932.3-932.4,58.0,1202.5 before, during and after the waits | - | - | - | verified (log) |
+| V-672-2 | 686 §7d | `PushSimsStatic` drops a Sim in a conversation and queues no BePushed for a standing Sim in an interaction that is not IBePushedCanCancel; I-671-4's "EA's priority rule decides" does not hold | `RoutingComponent.PushSimsStatic` (ilspycmd); IBePushedCanCancel in 3 game objects | - | - | - | verified (decompiled) |
+| V-672-3 | 686 §7d | Martina's 0 pushes: the lane rule read only the door nearest the waiter (a French door) and not the goal's door | routecause `lane ends at the start DoorFrenchArch2x1 ... 0.5 m`, `lock other ... DoorSingleColonialContemporary ...: Rosemarie`; StandWaitLane.cs before this change | - | - | - | verified (log + source) |
+| I-672-4 | 686 §7d | A busy holder on the inner lane end and a waiter whose plan was made while the lane was clear reproduce the wait; pushes are asked and not taken | soak shape | `standwaitlane-force` off and lane arms | lane arm `holder pushes taken 0 of N` (N >= 1) | the wait does not form (gate HOLLOW) or a push is taken | open |
+| I-672-5 | 686 §7d | Clipping the waiter to a free spot beyond the door after the push cycles ends the wait, no Sim ends on a Sim, no lock or privacy bypassed | selftest (12 hand mutants caught) | `standwaitlane-force` clip arm | `end clipped through the door (lane ends held) ... plan ok` | clip refused (`kept (...)`) or plan failed | open |
+
+## 673. A social's starter and its partner on the lane end (2026-12-11, docs/686 §7e; log + static, built from code, NOT RUN)
+
+| Id | Doc | Claim | Evidence so far | Test | Pass | Fail | Status |
+|---|---|---|---|---|---|---|---|
+| V-673-1 | 686 §7e | A plain social's starter walks to a ring round the partner limited to the partner's room (`SocialRouteA` beyond 5 m or another level, else `RouteSimsToSocial` from the partner's setup), never to the person and never to a jig unless the setup judged the partner's spot bad (`InDoorWay`, wall, object) | `SocialInteraction.SocialRouteA`, `SetupTwoPersonSocial`, `RouteSimsToSocial` (ilspycmd) | - | - | - | verified (decompiled) |
+| V-673-2 | 686 §7e | Native plan result 18 = `FailedBecauseDestinationPortalLocked` | `RoutePlanResultType` order | - | - | - | verified (decompiled) |
+| V-673-3 | 686 §7e | Omar's and Martina's 21.1 / 23.7 sim-min waits: the lane holder was the waiter's own social partner, the ring's room behind the held door | routecause `target Sim ... room 15` / `room 14`, goal = partner's position | - | - | - | verified (log) |
+| I-673-4 | 686 §7e | Clipping the starter into the partner's room ends Omar's shape with the social played | selftest (14 hand mutants caught) | held job socialdoor1211 | `standwaitlanesocial: to the partner's room` and 6048 > 0, the social runs after | `kept (...)` on every case, or the replan fails (6047) | open |
+| I-673-5 | 686 §7e | EA's setup doorway test missed Cristobel or ran before she reached the doorway | goal = her exact spot (PlaceSocial ran) | a `socialreachlog`/setup probe | - | - | open (inferred) |
