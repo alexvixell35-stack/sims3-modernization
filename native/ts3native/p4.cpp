@@ -1620,7 +1620,7 @@ static bool ApplyP4(const wchar_t* ini) {
     if (dot) *dot = 0;
     WCat(path, L"-shadow.jsonl");
     g_p4Jsonl = CreateFileW(path, GENERIC_WRITE, FILE_SHARE_READ, NULL, CREATE_ALWAYS, FILE_ATTRIBUTE_NORMAL, NULL);
-    if (g_p4Jsonl == INVALID_HANDLE_VALUE) Log("FAIL route snapshot P4: cannot open %ls (err %lu); records are counted only", path, GetLastError());
+    if (g_p4Jsonl == INVALID_HANDLE_VALUE) Log("FAIL route snapshot P4: cannot open %ls (err %lu); records are counted only", wcsrchr(path, L'\\') ? wcsrchr(path, L'\\') + 1 : path, GetLastError());
     k.snP4Mode = mode;
     k.snP4Ready = ready | (g_p4Clone ? 16 : 0);
     g_p4On = 1;

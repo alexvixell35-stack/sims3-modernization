@@ -56,7 +56,7 @@ const ROMANTIC = /partner|fianc|spouse|married|romantic/i, ENGAGED = /partner|fi
 // steps that only set the scene: a story needs one non-optional step outside these (rule standin)
 const SETUP = new Set(['set_speed', 'auto_dialog', 'pending_dialogs', 'household_funds', 'cancel_interactions', 'modify_relationship', 'autonomy', 'career', 'restore_outfit']);
 // agent commands that refuse outside live mode (ts3agent RequireLive, docs/171 §14)
-export const LIVE_ONLY = new Set(['make_sim', 'make_occult', 'pregnancy_advance', 'start_fire', 'buy_object', 'sell_object', 'move_object', 'place_object', 'replace_object', 'set_transform', 'place_objects', 'remove_objects', 'spawn_sims', 'kill_sim', 'age_up', 'zombies', 'own_vehicle', 'place_sim']);
+export const LIVE_ONLY = new Set(['make_sim', 'make_occult', 'pregnancy_advance', 'start_fire', 'start_room_fire', 'buy_object', 'sell_object', 'move_object', 'place_object', 'replace_object', 'set_transform', 'place_objects', 'remove_objects', 'spawn_sims', 'kill_sim', 'age_up', 'zombies', 'own_vehicle', 'place_sim']);
 const PREPARABLE = new Set(['object', 'age', 'occult', 'pet', 'season', 'moon']);
 const KNOWN_OBJECTS = new Set(KIND_NAMES.map(norm));
 const band = (a: string) => a === 'Teen' ? 'teen' : YA_UP.includes(a) ? 'adult' : 'young';

@@ -354,6 +354,7 @@ static void __cdecl AsSimLeave() {
     AsMax(k.batchMax, g_asBatchN);
     k.cutSite = g_asPumpCut ? 2 : 1;
     g_asRunEpoch = g_asEpoch;
+    AsDirtyOverWinEnd(g_asFrame - g_asCutFrame);  // docs/731 §5c (log only): the window this cut closed
     g_asCutFrame = g_asFrame;
     if (g_asMode == 0 || !g_asMRef || !g_asMWork) { k.noWorker++; AsFinish(AS_LAST_NOWORKER); return; }
     if (g_asMode == 3) {  // go-live: the reference is a sampled check only (docs/124 §7.1 VerifyEvery)
@@ -449,7 +450,7 @@ typedef LONG(WINAPI* AsBcHashFn)(void*, PUCHAR, ULONG, PUCHAR, ULONG, PUCHAR, UL
 static AsBcHashFn g_asBcHash;
 static void* g_asBcSha;
 static bool g_asBcTried;
-static int __cdecl AsIcImageSha(const u8* image, u8* sha) {
+static bool AsBcReady() {
     if (!g_asBcTried) {
         g_asBcTried = true;
         HMODULE b = LoadLibraryW(L"bcrypt.dll");
@@ -457,15 +458,84 @@ static int __cdecl AsIcImageSha(const u8* image, u8* sha) {
         AsBcHashFn hash = b ? (AsBcHashFn)(void*)GetProcAddress(b, "BCryptHash") : nullptr;
         if (open && hash && open(&g_asBcSha, L"SHA256", nullptr, 0) == 0) g_asBcHash = hash;
     }
-    if (!g_asBcHash || !image || !sha) return 0;
+    return g_asBcHash != nullptr;
+}
+// the SHA-256 of `image`'s raw bytes into out[32]: the bytes hashed, 0 when it cannot (any thread; BCrypt ready first)
+static int AsImageHash(const u8* image, u8* out) {
+    if (!g_asBcHash || !image) return 0;
     __try {
-        if (*(const LONG*)(sha + 8) < 32) return 0;
         const u8* raw = *(const u8* const*)(image + 8);
         const DWORD len = *(const DWORD*)(image + 0xC);
         if (!raw || len < 0x200 || len > (256u << 20) || raw[0] != 'M' || raw[1] != 'Z') return 0;
-        if (g_asBcHash(g_asBcSha, nullptr, 0, (PUCHAR)raw, len, sha + 16, 32) != 0) return 0;
+        if (g_asBcHash(g_asBcSha, nullptr, 0, (PUCHAR)raw, len, out, 32) != 0) return 0;
         return (int)len;
     } __except (EXCEPTION_EXECUTE_HANDLER) { return 0; }
+}
+static int __cdecl AsIcImageSha(const u8* image, u8* sha) {
+    if (!AsBcReady() || !image || !sha) return 0;
+    __try {
+        if (*(const LONG*)(sha + 8) < 32) return 0;
+    } __except (EXCEPTION_EXECUTE_HANDLER) { return 0; }
+    return AsImageHash(image, sha + 16);
+}
+// docs/712 (switch imageshaasync in ts3fixes): the same hash on a worker thread, so the first GuardSweep does not hold
+// the sim thread ~1.2 s (docs/698 §3: 20 runs, 23.6 s). ImageShaAsync(image, sha) queues the image at its first call and
+// answers 0 while the hash runs, then the bytes hashed with sha filled (as ImageSha), or -1 when it cannot (no BCrypt,
+// a full table, a bad image or array). Sim thread calls; one worker hashes the queued images in order and exits when none
+// is left. Mono images of loaded assemblies stay mapped for the process (no AppDomain unload in the game [inferred]), and
+// the read is under __try like ImageSha's. Config(38) = 1 marks the call.
+struct AsShaSlot { const u8* image; volatile LONG state; LONG len; u8 sha[32]; };  // state AS_SHA_*
+enum { AS_SHA_FREE = 0, AS_SHA_QUEUED = 1, AS_SHA_DONE = 2, AS_SHA_FAIL = 3, AS_SHA_SLOTS = 16 };
+static AsShaSlot g_asShaSlot[AS_SHA_SLOTS];
+static volatile LONG g_asShaRunning;
+static DWORD WINAPI AsShaWorker(void*) {
+    SetThreadPriority(GetCurrentThread(), THREAD_PRIORITY_BELOW_NORMAL);
+    for (;;) {
+        bool any = false;
+        for (int i = 0; i < AS_SHA_SLOTS; i++) {
+            AsShaSlot& s = g_asShaSlot[i];
+            if (s.state != AS_SHA_QUEUED) continue;
+            any = true;
+            s.len = AsImageHash(s.image, s.sha);
+            InterlockedExchange(&s.state, s.len > 0 ? AS_SHA_DONE : AS_SHA_FAIL);  // sha and len before the state
+        }
+        if (any) continue;
+        // none queued: stop, then look once more (a queue between the scan and the stop saw Running = 1 and started nothing)
+        InterlockedExchange(&g_asShaRunning, 0);
+        bool late = false;
+        for (int i = 0; i < AS_SHA_SLOTS && !late; i++) late = g_asShaSlot[i].state == AS_SHA_QUEUED;
+        if (!late || InterlockedCompareExchange(&g_asShaRunning, 1, 0) != 0) return 0;
+    }
+}
+static int __cdecl AsIcImageShaAsync(const u8* image, u8* sha) {
+    if (!image || !sha || !AsBcReady()) return -1;
+    __try {
+        if (*(const LONG*)(sha + 8) < 32) return -1;
+    } __except (EXCEPTION_EXECUTE_HANDLER) { return -1; }
+    int slot = -1;
+    for (int i = 0; i < AS_SHA_SLOTS; i++) {
+        AsShaSlot& s = g_asShaSlot[i];
+        if (s.state == AS_SHA_FREE) { if (slot < 0) slot = i; continue; }
+        if (s.image != image) continue;
+        if (s.state == AS_SHA_QUEUED) return 0;
+        if (s.state == AS_SHA_FAIL) return -1;
+        memcpy(sha + 16, s.sha, 32);
+        return s.len;
+    }
+    if (slot < 0) return -1;
+    AsShaSlot& s = g_asShaSlot[slot];
+    s.image = image;
+    InterlockedExchange(&s.state, AS_SHA_QUEUED);
+    if (InterlockedCompareExchange(&g_asShaRunning, 1, 0) == 0) {
+        HANDLE t = CreateThread(nullptr, 64 * 1024, AsShaWorker, nullptr, STACK_SIZE_PARAM_IS_A_RESERVATION, nullptr);
+        if (!t) {
+            InterlockedExchange(&g_asShaRunning, 0);
+            InterlockedExchange(&s.state, AS_SHA_FAIL);
+            return -1;
+        }
+        CloseHandle(t);
+    }
+    return 0;
 }
 static int __cdecl AsIcConfig(int key) {
     switch (key) {
@@ -504,6 +574,7 @@ static int __cdecl AsIcConfig(int key) {
         case 35: return 1;  // P6: ActorScope registered (the Query_CountObjectsInRange row's actor gate; P5 slot rows since 0.36.213)
         case 36: return (g_asT2eBits >> 8) & 1;  // 0.36.213 P5: [AutShadow] Tier2SlotRows in force (ts3fixes autofft2ic slots 23-24)
         case 37: return 1;  // lane L8: DumpCut registered (DumpOnMismatch snapshot dump, docs/122 §5.1)
+        case 38: return 1;  // docs/712: ImageShaAsync registered (the module hash on a worker, ts3fixes imageshaasync)
         default: return AsLgConfig(key);  // 5-10: ledger probe (autledger.cpp)
     }
 }
@@ -825,6 +896,7 @@ static void AsRegisterIcs() {
         {"Ts3Fixes.AutShadowNative::RainArm", (const void*)AsIcRainArm},
         {"Ts3Fixes.AutShadowNative::SearchMark", (const void*)AsIcSearchMark},
         {"Ts3Fixes.AutShadowNative::ImageSha", (const void*)AsIcImageSha},
+        {"Ts3Fixes.AutShadowNative::ImageShaAsync", (const void*)AsIcImageShaAsync},
         {"Ts3Fixes.AutShadowNative::ActorScope", (const void*)AsIcActorScope},
         {"Ts3Fixes.AutShadowNative::DumpCut", (const void*)AsIcDumpCut},
         {"Ts3Fixes.AutShadowNative::IsSimThread", (const void*)AsIcIsSimThread},
@@ -848,6 +920,10 @@ static void AsInstallRun(const wchar_t* ini, bool slotStub) {
     g_asWaitUs = ini ? GetPrivateProfileIntW(L"AutShadow", L"WindowWaitUs", 0, ini) : 0;
     g_asColdIc = ini ? GetPrivateProfileIntW(L"AutShadow", L"ColdIc", 0, ini) : 0;
     g_asLean = ini ? GetPrivateProfileIntW(L"AutShadow", L"CutLean", 0, ini) : 0;  // docs/122 §14.16
+    g_asWorkOverEvery = ini ? (LONG)GetPrivateProfileIntW(L"AutShadow", L"WorkOverFullEvery", 1, ini) : 1;  // docs/731 §5b
+    if (g_asWorkOverEvery < 1 || g_asWorkOverEvery > 64) g_asWorkOverEvery = g_asWorkOverEvery < 1 ? 1 : 64;
+    g_asDirtyOverFull = ini && GetPrivateProfileIntW(L"AutShadow", L"DirtyOverFull", 0, ini) != 0;  // docs/731 §5c
+    if (g_asDirtyOverFull) Log("autshadow dirty: DirtyOverFull=1, a dirty-set overflow makes the next cut full (no epoch bump; docs/731 §5c)");
     g_asTierMs = ini ? GetPrivateProfileIntW(L"AutShadow", L"TierMs", 0, ini) : 0;
     if (g_asTierMs < 0 || g_asTierMs > 60000) g_asTierMs = g_asTierMs < 0 ? 0 : 60000;
     k.tierMs = g_asTierMs;

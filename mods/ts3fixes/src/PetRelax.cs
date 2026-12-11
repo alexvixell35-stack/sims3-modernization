@@ -238,7 +238,7 @@ namespace Ts3Fixes
                 int[] c = PatchCounters();
                 int kept;
                 int d = PetRelaxCore.Pass(on, s.Case, out kept);
-                if (d != PetRelaxCore.kNone) d = ShareLanesCore.Timed(d, PrxGraceServed(sim, s.Sims) || ShlNearPortal(sim, s.Sims), 0f, HhGraceMin());
+                if (d != PetRelaxCore.kNone) d = ShareLanesCore.Timed(d, PrxGraceServed(sim, s.Sims) || ShlNearPortal(sim, s.Sims), 0f, HhGraceMin(sim));
                 if (d == ShareLanesCore.kDefer)
                 {
                     if (action) sPrxDeferred++;
@@ -276,8 +276,8 @@ namespace Ts3Fixes
                 int d = PetRelaxCore.Pass(on, s.Case, out kept);
                 if (d != PetRelaxCore.kNone)
                 {
-                    afterGrace = ShareLanesCore.GraceDue(k.ElapsedMin, HhGraceMin());
-                    if (!afterGrace && ShareLanesCore.Timed(d, PrxGraceServed(sim, seen) || ShlNearPortal(sim, seen), k.ElapsedMin, HhGraceMin()) == ShareLanesCore.kDefer) return false;
+                    afterGrace = ShareLanesCore.GraceDue(k.ElapsedMin, HhGraceMin(sim));
+                    if (!afterGrace && ShareLanesCore.Timed(d, PrxGraceServed(sim, seen) || ShlNearPortal(sim, seen), k.ElapsedMin, HhGraceMin(sim)) == ShareLanesCore.kDefer) return false;
                 }
                 int[] c = PatchCounters();
                 if (d != PetRelaxCore.kGo)
@@ -372,7 +372,7 @@ namespace Ts3Fixes
         {
             sPrxPlanWaits++;
             DateAndTime start = SimClock.CurrentTime();
-            float grace = HhGraceMin();
+            float grace = HhGraceMin(sim);
             uint step = (uint)Math.Max(1L, SimClock.ConvertToTicks(0.5f, TimeUnit.Minutes));
             while (SimClock.ElapsedTime(TimeUnit.Minutes, start) < grace)
             {
@@ -424,7 +424,7 @@ namespace Ts3Fixes
             bool waited = false;
             for (int n = 0; n < kPrxMaxPlanJigs && jig != null; n++)
             {
-                if (!waited && ShareLanesCore.Timed(PetRelaxCore.kGo, ShlNearPortal(sim.LotCurrent, jig.Position), 0f, HhGraceMin()) == ShareLanesCore.kDefer)
+                if (!waited && ShareLanesCore.Timed(PetRelaxCore.kGo, ShlNearPortal(sim.LotCurrent, jig.Position), 0f, HhGraceMin(sim)) == ShareLanesCore.kDefer)
                 {
                     if (!PrxPlanWait(sim)) { sPrxPlanStopped++; return false; }
                     waited = true;

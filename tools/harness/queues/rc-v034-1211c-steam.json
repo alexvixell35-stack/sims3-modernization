@@ -1,0 +1,868 @@
+{
+  "note": "rc-v034-1211c-steam (2026-12-11): v0.3.4 contributor RC Steam set rc-v034-1211c = rc-v034-1211b asi/ini/agent (0.36.338-rc1211b) + ts3fixes from release/v034-rc b5cb5088c (stairflow leak fix d46b04dc, save-reload resend 8f1910a9). Jobs: RC smoke, the 3 strict Users-forbid jobs (bp-s3ss-release-travel with the S3SS LotStreamingOptimizations toggle), and the 3 stair checks Lenovo runs on EA (stairstop, stairchain, stairnear, adapted to the Steam set and saves). independentJobs: a FAIL does not skip the rest. Clouding OFF read back. Steam, Apex latest + RTX Remix bridge. Replaces the waiting rc-v034-pathfix-1211 rerun. Earlier note: rc-v034-pathfix-1211 (2026-12-11): v0.3.4 RC release-blocker rerun on set rc-v034-1211c (0.36.338-rc1211b, [DirWatchGuard] watched path scrubbed in ts3native.log): RC smoke (from rc-v034-smoke-1211), then the 3 release-verify-v034-rc1211 jobs that carry the Users forbid, now strict again; bp-s3ss-release-travel keeps the S3SS LotStreamingOptimizations toggle (106c1ef66). Steam, Apex latest + RTX Remix bridge.",
+  "rewind": "auto",
+  "stopQueueOnFail": false,
+  "agentPackage": "game-copy/ts3agent.package.rc-v034-1211c",
+  "jobs": [
+    {
+      "id": "bp-rc-v034-smoke-1211c",
+      "note": "[RC v0.3.4 Steam smoke, set rc-v034-1211c, 0.36.338-rc1211b, clouding OFF read back] [docs/293: the RC set must load Baseline-BP-Spring with 0 saved-frame repairs (vanilla layout) and no crash] [rc-1119 set smoke, version 0.36.287-rc1118n] [natural play, no cheats] master-1117c (0.36.271-mc1117) smoke, Baseline-BP-Spring: Dalexlol batch switches ON; version, LostRemovalFix, GhostSweep=2 and RemovalFirst=1 read back, 0 script errors.",
+      "asi": "game-copy/ts3native.asi.rc-v034-1211c",
+      "pinReason": "[repinned 2026-12-11 to set rc-v034-1211c (bugfix/rc-dirwatch-path-1211: rc-v034-1211 + [DirWatchGuard] log path scrub, 0.36.338-rc1211b; clouding OFF read back: [Clouded] Born=0, 37 kClouded* False); Users forbid strict again (DirWatchGuard skip of 106c1ef66 removed)] v0.3.4 contributor RC Steam set rc-v034-1211c (release/v034-rc 3e9737bd9 = source 077dfc7d8 of Lenovo's rc-v034-1210; clouding OFF: [Clouded] Born=0, 37 kClouded* False): asi game-copy/ts3native.asi.rc-v034-1211c (0.36.338-rc1211b), ini game-copy/ts3native.ini.rc-v034-1211c, ts3fixes game-copy/ts3fixes.package.rc-v034-1211c, agent game-copy/ts3agent.package.rc-v034-1211c (builds.json) [previous] [repinned 2026-11-19 to release candidate rc-1119b (0.36.295-rc1119b): asi/ini/ts3fixes/agent game-copy/*.rc-1119b] [repinned 2026-11-19 to RC set rc-1119b (master with bugfix/save-ip-portable-1119, 0.36.295-rc1119b): asi/ini/ts3fixes/agent game-copy/*.rc-1119b; docs/293: 5 layout-moving swaps REFUSED by design (visitcar, unseenloopskip low-LOD cap Day/Night, serviceleave Situation.OnReset, timeralarmleak RemoveListenerFromTracker)] [repinned 2026-11-18 to RC set rc-1118n (master 767d87408, 0.36.287-rc1118n): asi/ini/ts3fixes/agent game-copy/*.rc-1118n; the packages built 2636c59e8..74a77401e had every hook swapped twice] [pinned 2026-11-18 to placeholder rc-1119 (v0.3.0 release plan (Sat 11-21), probe-out/release-030-plan.md): asi game-copy/ts3native.asi.rc-1118n + ini game-copy/ts3native.ini.rc-1118n + ts3fixes game-copy/ts3fixes.package.rc-1118n; 0.36.287-rc1118n = the rc ts3native version. Thu 11-19 after the build: replace 0.36.287-rc1118n (logRequire, regexCases) with the real version, register the three files in docs/data/builds.json, then --dry-run.]",
+      "fixesPackage": "game-copy/ts3fixes.package.rc-v034-1211c",
+      "iniBase": "game-copy/ts3native.ini.rc-v034-1211c",
+      "releaseDefaults": true,
+      "noiseCheck": false,
+      "stopQueueOnFail": true,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "logRequire": {
+        "^OK   lost removal fix": 1,
+        "ghost census at world load: GhostSweep=2": 1,
+        "removal first: mode 1": 1,
+        "^ts3native 0\\.36\\.338-rc1211b ": 1,
+        "^OK   saved frame guard": 1,
+        "^SKIP clouded: born version 1 Born=0 Verbose=0 KeepObjects=0: off \\(Born=0\\)$": 1
+      },
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "profile": {
+          "seed": 12345,
+          "noSamplers": true,
+          "minutes": 5
+        }
+      },
+      "timeoutMin": 15,
+      "regexCases": {
+        "^OK   lost removal fix": {
+          "match": [
+            "OK   lost removal fix: queued UpdateObjectLot records keep the lot of the call and always reach the lot map (docs/89 §16)"
+          ],
+          "noMatch": [
+            "SKIP lost removal fix: off"
+          ]
+        },
+        "ghost census at world load: GhostSweep=2": {
+          "match": [
+            "ghost census at world load: GhostSweep=2 (0 off, 1 count only, 2 remove)"
+          ],
+          "noMatch": [
+            "ghost census at world load: GhostSweep=1 (0 off, 1 count only, 2 remove)"
+          ]
+        },
+        "removal first: mode 1": {
+          "match": [
+            "footprint removal first: mode 1 parked 0 capped 0 max ticks 0"
+          ],
+          "noMatch": [
+            "footprint removal first: mode 0 parked 0 capped 0 max ticks 0"
+          ]
+        },
+        "^ts3native 0\\.36\\.338-rc1211b ": {
+          "match": [
+            "ts3native 0.36.338-rc1211b 2026-12-11 14:00:00"
+          ],
+          "noMatch": [
+            "ts3native 0.36.295-rc1119b 2026-11-19 14:10:00",
+            "ts3native 0.36.293-m1119s 2026-11-19 05:01:02",
+            "ts3native 0.36.292-rc1119a 2026-11-19 02:34:18",
+            "ts3native 0.36.338-cc1208x 2026-12-10 12:00:00",
+            "ts3native 0.36.309-m1203 2026-12-03 04:30:00",
+            "ts3native 0.36.339-cc1208x2 2026-12-11 02:00:00"
+          ]
+        },
+        "^OK   saved frame guard": {
+          "match": [
+            "OK   saved frame guard: a saved task frame inside an instruction is repaired or its stack dropped at load ([EaCrashFixes] SavedFrameGuard=1)"
+          ],
+          "noMatch": [
+            "OK   detour saved frame guard (TaskControl_SetTaskContext 0xD84360) at 0x00D84360",
+            "saved frame guard: 561 frames checked at load, 0 repaired, 0 stacks dropped, 0 not walked, 0 boundaries that follow no call (left alone)"
+          ]
+        },
+        "^ea fix: SavedFrameGuard: frame": {
+          "match": [
+            "ea fix: SavedFrameGuard: frame 6 of 10 in MetaRabbitHoleInteraction`2.Run: saved ip word 118 of 210 is inside an instruction (words FFA9 00EA 001B 0079 | 0009 0024 006E 0009), set to the call return at word 117"
+          ],
+          "noMatch": [
+            "saved frame guard: 561 frames checked at load, 0 repaired, 0 stacks dropped, 0 not walked, 0 boundaries that follow no call (left alone)"
+          ]
+        },
+        "^SKIP clouded: born version 1 Born=0 Verbose=0 KeepObjects=0: off \\(Born=0\\)$": {
+          "match": [
+            "SKIP clouded: born version 1 Born=0 Verbose=0 KeepObjects=0: off (Born=0)"
+          ],
+          "noMatch": [
+            "OK   clouded: born version 1 Born=1 Verbose=0 KeepObjects=0: lot vtable +0x24 slot 0x0106528C 0x00C70320 -> born thunk, read back ok",
+            "SKIP clouded: born version 1 Born=1 Verbose=0 KeepObjects=0: needs [SaveWrite] Enabled=1 (the save manifest rides its save hook)"
+          ]
+        },
+        "^OK   clouded: ": {
+          "match": [
+            "OK   clouded: born version 1 Born=1 Verbose=0 KeepObjects=0: lot vtable +0x24 slot 0x0106528C 0x00C70320 -> born thunk, read back ok",
+            "OK   clouded: record skip RecordSkip=1 version 1 (world-file loads only; index lw/clouded/record-index-*.bin)"
+          ],
+          "noMatch": [
+            "SKIP clouded: born version 1 Born=0 Verbose=0 KeepObjects=0: off (Born=0)"
+          ]
+        },
+        "^ts3fixes: settings on: (.*, )?kClouded": {
+          "match": [
+            "ts3fixes: settings on: kCloudedBorn",
+            "ts3fixes: settings on: kBookHand, kCloudedPageIn, kCastFill"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kBookHand, kCastFill",
+            "ts3fixes: settings off: kCloudedBorn"
+          ]
+        }
+      },
+      "scriptErrorsMax": 0,
+      "logForbid": {
+        "^ea fix: SavedFrameGuard: frame": 0,
+        "^OK   clouded: ": 0,
+        "^ts3fixes: settings on: (.*, )?kClouded": 0
+      }
+    },
+    {
+      "id": "bp-s3ss-release-travel-rc1119",
+      "note": "[release-verify-1112e: copy of release-verify-1111 on rc1111d asi/ini + rc1111e package] [release-verify-1111: copy of release-verify-1110-r3 bp-s3ss-release-travel-r3 on pair rc1111] [est 40 min] Release-config float-5 check (Rodney 2026-11-09, release blocker): Baseline-BP travel to France and back x8 with the rc1110c release ini as is (no detectors, no MemDiag) and S3SS 1.6.3 as installed (default, streamingSettings on). PASS = [S3SSCompat] guard on for S3SS 1.6.3, >= 1 stale maintained write corrected, 8 trips, no crash (float-5 or any other).",
+      "asi": "game-copy/ts3native.asi.rc-v034-1211c",
+      "iniBase": "game-copy/ts3native.ini.rc-v034-1211c",
+      "s3ssToml": {
+        "patches.LotStreamingOptimizations.enabled": true
+      },
+      "releaseDefaults": true,
+      "save": "Baseline-BP",
+      "noiseCheck": false,
+      "run": {
+        "script": [
+          "save-matrix.ts",
+          "--travel",
+          "--cases",
+          "travel",
+          "--to",
+          "france",
+          "--trips",
+          "8"
+        ]
+      },
+      "timeoutMin": 60,
+      "pinReason": "[repinned 2026-12-11 to set rc-v034-1211c (bugfix/rc-dirwatch-path-1211: rc-v034-1211 + [DirWatchGuard] log path scrub, 0.36.338-rc1211b; clouding OFF read back: [Clouded] Born=0, 37 kClouded* False); Users forbid strict again (DirWatchGuard skip of 106c1ef66 removed)] v0.3.4 contributor RC Steam set rc-v034-1211c (release/v034-rc 3e9737bd9 = source 077dfc7d8 of Lenovo's rc-v034-1210; clouding OFF: [Clouded] Born=0, 37 kClouded* False): asi game-copy/ts3native.asi.rc-v034-1211c (0.36.338-rc1211b), ini game-copy/ts3native.ini.rc-v034-1211c, ts3fixes game-copy/ts3fixes.package.rc-v034-1211c, agent game-copy/ts3agent.package.rc-v034-1211c (builds.json) [previous] stable v0.3.3 gate set m1203 (0.36.309-m1203, master 92a7d3a70): asi 7c55d66e5563, ini d905e47f58a2, ts3fixes 12fd00ced1da, agent 22696c34c103 [previous] master set m1124b (0.36.303-m1124b, merge/m1124b faeb5436e): asi d03869b4f9bf, ini 0a7cccaceef8, ts3fixes 619a552ed189, agent 891a73c45f1a; + Dalexlol #715 lineswitch, #716 reactoverlay [previous] [repinned 2026-11-19 to release candidate rc-1119b (0.36.295-rc1119b): asi/ini/ts3fixes/agent game-copy/*.rc-1119b] [pinned 2026-11-18 to placeholder rc-1119 (v0.3.0 release plan (Sat 11-21), probe-out/release-030-plan.md): asi game-copy/ts3native.asi.m1124 + ini game-copy/ts3native.ini.m1124 + ts3fixes game-copy/ts3fixes.package.m1124; 0.36.295-rc1119b = the rc ts3native version. Thu 11-19 after the build: replace 0.36.295-rc1119b (logRequire, regexCases) with the real version, register the three files in docs/data/builds.json, then --dry-run.]",
+      "logRequire": {
+        "^s3ss compat: stale write guard on \\(S3SS 1\\.6\\.3": 1,
+        "^s3ss compat: stale maintained write 0x[0-9A-F]{8} -> ": 1,
+        "^ts3native 0\\.36\\.338-rc1211b ": 1
+      },
+      "logForbid": {
+        "^FAIL\\b": 0,
+        "[\\\\/]Users[\\\\/][^<]": 0
+      },
+      "regexCases": {
+        "^s3ss compat: stale write guard on \\(S3SS 1\\.6\\.3": {
+          "match": [
+            "s3ss compat: stale write guard on (S3SS 1.6.3 sha 69ce87ee, known-buggy): SafeReassert call S3SS+0x28CDB retargeted; stale 4-byte heap target -> live WorldManager+0xEC"
+          ],
+          "noMatch": [
+            "s3ss compat: stale write guard stands aside (S3SS 1a2b3c4d not in the known-buggy list)",
+            "s3ss compat: stale write guard off ([S3SSCompat] StaleWriteGuard=0)"
+          ]
+        },
+        "^s3ss compat: stale maintained write 0x[0-9A-F]{8} -> ": {
+          "match": [
+            "s3ss compat: stale maintained write 0x40AC7F7C -> 0x3A1B20EC (value 0x40A00000, size 4); WorldManager 0x3A1B2000; world load #4; stale 1 (redirected 1, skipped 0), calls 9"
+          ],
+          "noMatch": [
+            "s3ss compat: stale write guard on (S3SS 1.6.3 sha 69ce87ee, known-buggy): SafeReassert call S3SS+0x28CDB retargeted"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL cas trim: WriteTrap=1 needs Detect=1 (the save's inventory pass picks the cells): off",
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "OK   cas trim realm shape sites: 5 call sites",
+            "FAILED to open x",
+            "SKIP uaf check: EA heap Free not as expected"
+          ]
+        },
+        "^ts3native 0\\.36\\.338-rc1211b ": {
+          "match": [
+            "ts3native 0.36.338-rc1211b 2026-12-11 14:00:00"
+          ],
+          "noMatch": [
+            "ts3native 0.36.309-m1203 2026-12-03 04:30:00",
+            "ts3native 0.36.308-m1201 2026-11-30 16:40:14",
+            "ts3native 0.36.303-m1124b 2026-11-25 00:30:00",
+            "ts3native 0.36.309-m1203b 2026-12-03 04:30:00",
+            "ts3native 0.36.308-jit1129c 2026-11-29 12:00:00",
+            "ts3native 0.36.338-cc1208x 2026-12-10 12:00:00",
+            "ts3native 0.36.339-cc1208x2 2026-12-11 02:00:00"
+          ]
+        },
+        "[\\\\/]Users[\\\\/][^<]": {
+          "match": [
+            "cas trim: write trap selftest ok; lines in C:\\Users\\<user>\\AppData\\Local\\Temp\\ts3native-castrim-trap-selftest.log",
+            "dir watch guard: watcher 0x2FFCE860 watches \"C:\\Users\\<user>\\Documents\\Electronic Arts\\The Sims 3\\Downloads\\\" (filter flags 0x5, subtree 1); first batch 1 records, status 0x00000000, bytes 52"
+          ],
+          "noMatch": [
+            "ts3native 0.36.236 2026-11-10 01:30:00",
+            "lptrim: on (docs/541): lot message pool 0x011EB590, 60 s after each world load, keeps 16 completely free cores",
+            "dir watch guard: watcher 0x2FFCE860 watches \"<TS3User>\\Downloads\\\" (filter flags 0x5, subtree 1); first batch 1 records, status 0x00000000, bytes 52",
+            "dir watch guard: watcher 0x2FFCE860 watches \"C:\\Users\\<user>\\Documents\\Electronic Arts\\The Sims 3\\Downloads\\\" (filter flags 0x5, subtree 1); first batch 1 records, status 0x00000000, bytes 52"
+          ]
+        }
+      },
+      "fixesPackage": "game-copy/ts3fixes.package.rc-v034-1211c",
+      "rewind": false
+    },
+    {
+      "id": "bp-lptrim-memtravel-x3-rc1119",
+      "note": "[release-verify-1112e: copy of release-verify-1111 on rc1111d asi/ini + rc1111e package] [release-verify-1111: copy of lptrim-fix-1110 bp-lptrim-on-memtravel-x3 on pair rc1111] [est 30 min] Trim=1 arm (SettleSec 15, KeepCores 16), docs/541, Dalexlol PR #313. Baseline-BP, 3 trips to France and back with mem marks (7 world loads). Fix of bp-lptrim-memtravel-x3 (FAIL 11-09: the dwell in a world was 45-54 s on loads #3, #4, #6, shorter than SettleSec 60, and a world quit cancels the pending trim by design (lptrim.cpp:174), so only loads #1, #2, #5 trimmed, 3 < 4). SettleSec 15 fits every dwell (min 45 s; the last world lives about 25 s). Pass: travel PASS, a trim after at least 6 of the 7 world loads, no skip, no FAIL / crash, no new script errors. Gain evidence: big= (largest free block) and free= on each 'diag: mem ... load' line and the gc-after marks; compare with bp-lptrim-off-memtravel-x3 (same trips, Trim=0): node tools/mem-report.ts report --log <job ts3native.log>. Run with --no-smoke. [fix 2026-11-20: on Apex (Bin state apex, every game test since 11-15) with [Compat] ApexStandDown=1 (rc ini) lptrim stands down by design (lptrim.cpp:92, skipped lines capped at 5 per session): the old want \">= 6 trims, no skip\" was from the DXVK era (last real trim PASS: bp-lptrim-memtravel-x3-1113g); now: >= 5 stand-down lines, no trim line, travel PASS]",
+      "asi": "game-copy/ts3native.asi.rc-v034-1211c",
+      "save": "Baseline-BP",
+      "noiseCheck": false,
+      "ini": {
+        "MemDiag.Enabled": 1,
+        "UserDiag.Enabled": 1
+      },
+      "logRequire": {
+        "^diag: mem #\\d+ load ev=(travel,)?world-switch ": 6,
+        "^diag: mem #\\d+ save-start ev=travel-save ": 3,
+        "^diag: mem #\\d+ mark ev=base ": 1,
+        "^diag: mem #\\d+ mark ev=away ": 3,
+        "^diag: mem #\\d+ mark ev=home ": 3,
+        "^diag: mem #\\d+ mark ev=gc-before ": 4,
+        "^diag: mem #\\d+ mark ev=gc-after ": 4,
+        "^diag: memsus #\\d+ mark ev=gc-after ": 4,
+        "^diag: memsus #\\d+ mark ev=away ": 3,
+        "^lptrim: on \\(docs/541\\)": 1,
+        "^lptrim: skipped \\(world load #\\d+\\), pool not read world=\\S+: stood down: Apex Radiance loaded; nothing changed": 5,
+        "^ts3native 0\\.36\\.338-rc1211b ": 1
+      },
+      "logForbid": {
+        "^FAIL\\b": 0,
+        "^diag: mem(sus)? .*=[-\\d.]+! ": 0,
+        "[\\\\/]Users[\\\\/][^<]": 0,
+        "^lptrim: #\\d+ world load #\\d+ ": 0
+      },
+      "run": {
+        "script": [
+          "save-matrix.ts",
+          "--travel",
+          "--cases",
+          "travel",
+          "--to",
+          "france",
+          "--trips",
+          "3",
+          "--mem-marks"
+        ]
+      },
+      "timeoutMin": 60,
+      "pinReason": "[repinned 2026-12-11 to set rc-v034-1211c (bugfix/rc-dirwatch-path-1211: rc-v034-1211 + [DirWatchGuard] log path scrub, 0.36.338-rc1211b; clouding OFF read back: [Clouded] Born=0, 37 kClouded* False); Users forbid strict again (DirWatchGuard skip of 106c1ef66 removed)] v0.3.4 contributor RC Steam set rc-v034-1211c (release/v034-rc 3e9737bd9 = source 077dfc7d8 of Lenovo's rc-v034-1210; clouding OFF: [Clouded] Born=0, 37 kClouded* False): asi game-copy/ts3native.asi.rc-v034-1211c (0.36.338-rc1211b), ini game-copy/ts3native.ini.rc-v034-1211c, ts3fixes game-copy/ts3fixes.package.rc-v034-1211c, agent game-copy/ts3agent.package.rc-v034-1211c (builds.json) [previous] stable v0.3.3 gate set m1203 (0.36.309-m1203, master 92a7d3a70): asi 7c55d66e5563, ini d905e47f58a2, ts3fixes 12fd00ced1da, agent 22696c34c103 [previous] master set m1124b (0.36.303-m1124b, merge/m1124b faeb5436e): asi d03869b4f9bf, ini 0a7cccaceef8, ts3fixes 619a552ed189, agent 891a73c45f1a; + Dalexlol #715 lineswitch, #716 reactoverlay [previous] [repinned 2026-11-19 to release candidate rc-1119b (0.36.295-rc1119b): asi/ini/ts3fixes/agent game-copy/*.rc-1119b] [pinned 2026-11-18 to placeholder rc-1119 (v0.3.0 release plan (Sat 11-21), probe-out/release-030-plan.md): asi game-copy/ts3native.asi.m1124 + ini game-copy/ts3native.ini.m1124 + ts3fixes game-copy/ts3fixes.package.m1124; 0.36.295-rc1119b = the rc ts3native version. Thu 11-19 after the build: replace 0.36.295-rc1119b (logRequire, regexCases) with the real version, register the three files in docs/data/builds.json, then --dry-run.]",
+      "iniBase": "game-copy/ts3native.ini.rc-v034-1211c",
+      "regexCases": {
+        "^diag: mem #\\d+ load ev=(travel,)?world-switch ": {
+          "match": [
+            "diag: mem #9 load ev=travel,world-switch priv=1651 wPriv=1599 wCom=2252 free=1566 big=1501? img=431? map=246 t=162",
+            "diag: mem #3 load ev=world-switch priv=1651 wPriv=1599 t=90"
+          ],
+          "noMatch": [
+            "diag: mem #1 load priv=1594 wPriv=1543 wCom=2167 free=1613 big=1509? img=428? map=220 stkRes=100 t=231"
+          ]
+        },
+        "^diag: mem #\\d+ save-start ev=travel-save ": {
+          "match": [
+            "diag: mem #3 save-start ev=travel-save va 2900 MB"
+          ],
+          "noMatch": [
+            "diag: mem #3 save-end ev=travel-save va 2900 MB"
+          ]
+        },
+        "^diag: mem #\\d+ mark ev=base ": {
+          "match": [
+            "diag: mem #4 mark ev=base priv=1702 wPriv=1650 wCom=2215 free=1617 big=1430? img=428? map=161 stkRes=100 stkCom=10.4? miRes=64.0 miCom=5.9 t=121"
+          ],
+          "noMatch": [
+            "diag: mem #1 load priv=1594 wPriv=1543 wCom=2167 free=1613 big=1509? img=428? map=220 stkRes=100 t=231"
+          ]
+        },
+        "^diag: mem #\\d+ mark ev=away ": {
+          "match": [
+            "diag: mem #10 mark ev=away priv=1670 wPriv=1618 wCom=2223 free=1612 big=1501? t=178"
+          ],
+          "noMatch": [
+            "diag: mem #4 mark ev=base priv=1702 wPriv=1650 wCom=2215 free=1617 big=1430? img=428? map=161 stkRes=100 stkCom=10.4? miRes=64.0 miCom=5.9 t=121"
+          ]
+        },
+        "^diag: mem #\\d+ mark ev=home ": {
+          "match": [
+            "diag: mem #16 mark ev=home priv=1690 wPriv=1638 wCom=2287 free=1563 big=1497? t=262"
+          ],
+          "noMatch": [
+            "diag: mem #4 mark ev=base priv=1702 wPriv=1650 wCom=2215 free=1617 big=1430? img=428? map=161 stkRes=100 stkCom=10.4? miRes=64.0 miCom=5.9 t=121"
+          ]
+        },
+        "^diag: mem #\\d+ mark ev=gc-before ": {
+          "match": [
+            "diag: mem #4 mark ev=gc-before priv=1777 wPriv=1702 wCom=2340 free=1500 big=1374? t=357"
+          ],
+          "noMatch": [
+            "diag: mem #5 mark ev=gc-after priv=1776 wPriv=1702 wCom=2339 free=1501 big=1374? t=358"
+          ]
+        },
+        "^diag: mem #\\d+ mark ev=gc-after ": {
+          "match": [
+            "diag: mem #5 mark ev=gc-after priv=1776 wPriv=1702 wCom=2339 free=1501 big=1374? t=358"
+          ],
+          "noMatch": [
+            "diag: memsus #5 mark ev=gc-after cc=176? ccIcon=4? ppc=2? gcCnt=471 rdMs=0.56 lag=47 t=358"
+          ]
+        },
+        "^diag: memsus #\\d+ mark ev=gc-after ": {
+          "match": [
+            "diag: memsus #5 mark ev=gc-after cc=176? ccIcon=4? ppc=2? gcCnt=471 rdMs=0.56 lag=47 t=358"
+          ],
+          "noMatch": [
+            "diag: mem #5 mark ev=gc-after priv=1776 wPriv=1702 wCom=2339 free=1501 big=1374? t=358"
+          ]
+        },
+        "^diag: memsus #\\d+ mark ev=away ": {
+          "match": [
+            "diag: memsus #10 mark ev=away cc=76? ccIcon=0? ppc=2? gcCnt=390 rdMs=0.35 lag=31 t=178"
+          ],
+          "noMatch": [
+            "diag: mem #10 mark ev=away priv=1670 wPriv=1618 wCom=2223 free=1612 big=1501? t=178"
+          ]
+        },
+        "^lptrim: on \\(docs/541\\)": {
+          "match": [
+            "lptrim: on (docs/541): lot message pool 0x011EB590, 60 s after each world load, keeps 16 completely free cores"
+          ],
+          "noMatch": [
+            "lptrim: #1 world load #1 world=Bridgeport.world cores 265 -> 22, slots 34185 free 34103 (99.8%), completely free 259: freed 243 (8.20 MiB), kept 16; locked 4.85 ms"
+          ]
+        },
+        "^lptrim: #\\d+ world load #\\d+ ": {
+          "match": [
+            "lptrim: #2 world load #2 world=France.world cores 109 -> 52, slots 14061 free 13916 (99.0%), completely free 73: freed 57 (1.92 MiB), kept 16; locked 2.04 ms"
+          ],
+          "noMatch": [
+            "lptrim: skipped (world load #1), pool not read world=Bridgeport.world: stood down: Apex Radiance loaded; nothing changed"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL cas trim: WriteTrap=1 needs Detect=1 (the save's inventory pass picks the cells): off",
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "OK   cas trim realm shape sites: 5 call sites",
+            "FAILED to open x",
+            "SKIP uaf check: EA heap Free not as expected"
+          ]
+        },
+        "^diag: mem(sus)? .*=[-\\d.]+! ": {
+          "match": [
+            "diag: mem #4 mark ev=build-before priv=1749 wPriv=1686 wCom=2231 free=1590 big=1467? img=463? map=106! stkRes=112 t=142"
+          ],
+          "noMatch": [
+            "diag: mem #4 mark ev=base priv=1702 wPriv=1650 wCom=2215 free=1617 big=1430? img=428? map=161 stkRes=100 stkCom=10.4? miRes=64.0 miCom=5.9 t=121"
+          ]
+        },
+        "^lptrim: skipped \\(world load #\\d+\\), pool not read world=\\S+: stood down: Apex Radiance loaded; nothing changed": {
+          "match": [
+            "lptrim: skipped (world load #3), pool not read world=France.world: stood down: Apex Radiance loaded; nothing changed"
+          ],
+          "noMatch": [
+            "lptrim: skipped (world load #2), pool read world=France.world: pool header not as expected; nothing changed"
+          ]
+        },
+        "^ts3native 0\\.36\\.338-rc1211b ": {
+          "match": [
+            "ts3native 0.36.338-rc1211b 2026-12-11 14:00:00"
+          ],
+          "noMatch": [
+            "ts3native 0.36.309-m1203 2026-12-03 04:30:00",
+            "ts3native 0.36.308-m1201 2026-11-30 16:40:14",
+            "ts3native 0.36.303-m1124b 2026-11-25 00:30:00",
+            "ts3native 0.36.309-m1203b 2026-12-03 04:30:00",
+            "ts3native 0.36.308-jit1129c 2026-11-29 12:00:00",
+            "ts3native 0.36.338-cc1208x 2026-12-10 12:00:00",
+            "ts3native 0.36.339-cc1208x2 2026-12-11 02:00:00"
+          ]
+        },
+        "[\\\\/]Users[\\\\/][^<]": {
+          "match": [
+            "cas trim: write trap selftest ok; lines in C:\\Users\\<user>\\AppData\\Local\\Temp\\ts3native-castrim-trap-selftest.log",
+            "dir watch guard: watcher 0x2FFCE860 watches \"C:\\Users\\<user>\\Documents\\Electronic Arts\\The Sims 3\\Downloads\\\" (filter flags 0x5, subtree 1); first batch 1 records, status 0x00000000, bytes 52"
+          ],
+          "noMatch": [
+            "ts3native 0.36.236 2026-11-10 01:30:00",
+            "lptrim: on (docs/541): lot message pool 0x011EB590, 60 s after each world load, keeps 16 completely free cores",
+            "dir watch guard: watcher 0x2FFCE860 watches \"<TS3User>\\Downloads\\\" (filter flags 0x5, subtree 1); first batch 1 records, status 0x00000000, bytes 52",
+            "dir watch guard: watcher 0x2FFCE860 watches \"C:\\Users\\<user>\\Documents\\Electronic Arts\\The Sims 3\\Downloads\\\" (filter flags 0x5, subtree 1); first batch 1 records, status 0x00000000, bytes 52"
+          ]
+        }
+      },
+      "fixesPackage": "game-copy/ts3fixes.package.rc-v034-1211c",
+      "rewind": false
+    },
+    {
+      "id": "bp-dfguard-release-rc1119",
+      "note": "[release-verify-1112e: copy of release-verify-1111 on rc1111d asi/ini + rc1111e package] [release-verify-1111: copy of release-verify-1110-r6 bp-dfguard-release-r6 on pair rc1111] [est 30 min] ~15 min: release ini, dancefloorlistguard on (fixesOn read-back), dancefloorlistdiag on through the repro. Pass (correctness): repro steps pass, dancefloorguard_calls >= 3, >= 3 \"dancefloor list: call #\" lines, 0 new script errors: a DanceFloor \"Collection was modified\" script error now FAILs (no scriptErrorsReport exemption). Findings for docs/253 §6, not failures: dancefloorguard_changes, dancefloordiag_throws / _mismatch / _freed and every \"dancefloor list: GUARD|THROW|MISMATCH\" line. Runs after bp-dancediag-stress, last of the forced repros, so the dancediag repro follow-up (bugfix/dancediag-stall) can land first.",
+      "asi": "game-copy/ts3native.asi.rc-v034-1211c",
+      "pinReason": "[repinned 2026-12-11 to set rc-v034-1211c (bugfix/rc-dirwatch-path-1211: rc-v034-1211 + [DirWatchGuard] log path scrub, 0.36.338-rc1211b; clouding OFF read back: [Clouded] Born=0, 37 kClouded* False); Users forbid strict again (DirWatchGuard skip of 106c1ef66 removed)] v0.3.4 contributor RC Steam set rc-v034-1211c (release/v034-rc 3e9737bd9 = source 077dfc7d8 of Lenovo's rc-v034-1210; clouding OFF: [Clouded] Born=0, 37 kClouded* False): asi game-copy/ts3native.asi.rc-v034-1211c (0.36.338-rc1211b), ini game-copy/ts3native.ini.rc-v034-1211c, ts3fixes game-copy/ts3fixes.package.rc-v034-1211c, agent game-copy/ts3agent.package.rc-v034-1211c (builds.json) [previous] stable v0.3.3 gate set m1203 (0.36.309-m1203, master 92a7d3a70): asi 7c55d66e5563, ini d905e47f58a2, ts3fixes 12fd00ced1da, agent 22696c34c103 [previous] master set m1124b (0.36.303-m1124b, merge/m1124b faeb5436e): asi d03869b4f9bf, ini 0a7cccaceef8, ts3fixes 619a552ed189, agent 891a73c45f1a; + Dalexlol #715 lineswitch, #716 reactoverlay [previous] [repinned 2026-11-19 to release candidate rc-1119b (0.36.295-rc1119b): asi/ini/ts3fixes/agent game-copy/*.rc-1119b] [pinned 2026-11-18 to placeholder rc-1119 (v0.3.0 release plan (Sat 11-21), probe-out/release-030-plan.md): asi game-copy/ts3native.asi.m1124 + ini game-copy/ts3native.ini.m1124 + ts3fixes game-copy/ts3fixes.package.m1124; 0.36.295-rc1119b = the rc ts3native version. Thu 11-19 after the build: replace 0.36.295-rc1119b (logRequire, regexCases) with the real version, register the three files in docs/data/builds.json, then --dry-run.]",
+      "save": "Baseline-BP",
+      "noiseCheck": false,
+      "scriptErrorsMax": 0,
+      "logRequire": {
+        "^ts3fixes: dancefloor list: call #\\d+ ": 3,
+        "^ts3native 0\\.36\\.338-rc1211b ": 1
+      },
+      "logForbid": {
+        "^ts3fixes: dancefloor list: diag off": 0,
+        "^FAIL\\b": 0,
+        "[\\\\/]Users[\\\\/][^<]": 0
+      },
+      "run": {
+        "profile": {
+          "minutes": 15,
+          "seed": 12345,
+          "noSamplers": true,
+          "repro": "dance-together-floor",
+          "fixesOn": "dancefloorlistguard",
+          "fixesRequire": "dancefloorguard_calls>=3"
+        }
+      },
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "timeoutMin": 45,
+      "earlyGates": [
+        {
+          "afterSec": 600,
+          "counter": "fixes:dancefloorguard_calls",
+          "op": ">=",
+          "value": 1,
+          "why": "no guarded FindAndRouteOntoADanceFloorWithFollower call 10 min in: the pair never reached the lot, DanceTogetherA was refused, or the hook / switch is not in"
+        }
+      ],
+      "fixesPackage": "game-copy/ts3fixes.package.rc-v034-1211c",
+      "iniBase": "game-copy/ts3native.ini.rc-v034-1211c",
+      "regexCases": {
+        "^ts3fixes: dancefloor list: call #\\d+ ": {
+          "match": [
+            "ts3fixes: dancefloor list: call #4 floors 0 ver 1 steps 0 result null gc 297->297 0 ms actor Alexy Fresco (household no) follower Matilda Smart (household no) lot Banzai Lounge object StereoCommunity",
+            "ts3fixes: dancefloor list: call #3 floors 1 ver 2 steps 1 result floor DanceFloor3x3#D20F50 gc 296->298 2469 ms actor Matty Crewe (household no) follower William Fangmann (household no) lot Waylon's Haunt object StereoCommunity"
+          ],
+          "noMatch": [
+            "ts3fixes: dancefloor list: diag off, EA member missing (near True, route False, enumerator fields True)",
+            "ts3fixes: play: ui tasks 0 -> 1 by OneShotFunctionTask..ctor < ToMainMenuState.OnEnterNotInWorld < EventHandler.Invoke < World.OnEnterNotInWorld"
+          ]
+        },
+        "^ts3fixes: dancefloor list: diag off": {
+          "match": [
+            "ts3fixes: dancefloor list: diag off, EA member missing (near True, route False, enumerator fields True)"
+          ],
+          "noMatch": [
+            "ts3fixes: dancefloor list: call #4 floors 0 ver 1 steps 0 result null gc 297->297 0 ms actor Alexy Fresco (household no) follower Matilda Smart (household no) lot Banzai Lounge object StereoCommunity",
+            "ts3fixes: dancefloor list: call #3 floors 1 ver 2 steps 1 result floor DanceFloor3x3#D20F50 gc 296->298 2469 ms actor Matty Crewe (household no) follower William Fangmann (household no) lot Waylon's Haunt object StereoCommunity"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL cas trim: WriteTrap=1 needs Detect=1 (the save's inventory pass picks the cells): off",
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "OK   cas trim realm shape sites: 5 call sites",
+            "FAILED to open x",
+            "SKIP uaf check: EA heap Free not as expected"
+          ]
+        },
+        "^ts3native 0\\.36\\.338-rc1211b ": {
+          "match": [
+            "ts3native 0.36.338-rc1211b 2026-12-11 14:00:00"
+          ],
+          "noMatch": [
+            "ts3native 0.36.309-m1203 2026-12-03 04:30:00",
+            "ts3native 0.36.308-m1201 2026-11-30 16:40:14",
+            "ts3native 0.36.303-m1124b 2026-11-25 00:30:00",
+            "ts3native 0.36.309-m1203b 2026-12-03 04:30:00",
+            "ts3native 0.36.308-jit1129c 2026-11-29 12:00:00",
+            "ts3native 0.36.338-cc1208x 2026-12-10 12:00:00",
+            "ts3native 0.36.339-cc1208x2 2026-12-11 02:00:00"
+          ]
+        },
+        "[\\\\/]Users[\\\\/][^<]": {
+          "match": [
+            "cas trim: write trap selftest ok; lines in C:\\Users\\<user>\\AppData\\Local\\Temp\\ts3native-castrim-trap-selftest.log",
+            "dir watch guard: watcher 0x2FFCE860 watches \"C:\\Users\\<user>\\Documents\\Electronic Arts\\The Sims 3\\Downloads\\\" (filter flags 0x5, subtree 1); first batch 1 records, status 0x00000000, bytes 52"
+          ],
+          "noMatch": [
+            "ts3native 0.36.237 2026-11-09 21:00:00",
+            "lptrim: on (docs/541): lot message pool 0x011EB590, 60 s after each world load, keeps 16 completely free cores",
+            "dir watch guard: watcher 0x2FFCE860 watches \"<TS3User>\\Downloads\\\" (filter flags 0x5, subtree 1); first batch 1 records, status 0x00000000, bytes 52",
+            "dir watch guard: watcher 0x2FFCE860 watches \"C:\\Users\\<user>\\Documents\\Electronic Arts\\The Sims 3\\Downloads\\\" (filter flags 0x5, subtree 1); first batch 1 records, status 0x00000000, bytes 52"
+          ]
+        }
+      },
+      "rewind": false
+    },
+    {
+      "id": "bp-onsw-stairstop-check-rc1211c-steam",
+      "note": "[est 4 min] ON-switch check (Steam 1.67 (set rc-v034-1211c), correctness only) for stairstop via repro stairstop-check on Baseline-BP. pure rule check (read-only); 7880-7894 not exported. stairstop: no fired-counter rule: verdict read from the repro jsonl by hand ('rules ok' both arms). Pass: repro steps ok, no fired-counter rule, 0 FAIL lines, 0 script errors, version read-backs. [rc-v034-1211c-steam: copy of the EA queue release-verify-v034-rc1211c-ea job, repinned to the Steam set]",
+      "asi": "game-copy/ts3native.asi.rc-v034-1211c",
+      "iniBase": "game-copy/ts3native.ini.rc-v034-1211c",
+      "fixesPackage": "game-copy/ts3fixes.package.rc-v034-1211c",
+      "pinReason": "[repinned 2026-12-11 to set rc-v034-1211c (bugfix/rc-dirwatch-path-1211: rc-v034-1211 + [DirWatchGuard] log path scrub, 0.36.338-rc1211b; clouding OFF read back: [Clouded] Born=0, 37 kClouded* False); Users forbid strict again (DirWatchGuard skip of 106c1ef66 removed)] v0.3.4 contributor RC Steam set rc-v034-1211c (release/v034-rc 3e9737bd9 = source 077dfc7d8 of Lenovo's rc-v034-1210; clouding OFF: [Clouded] Born=0, 37 kClouded* False): asi game-copy/ts3native.asi.rc-v034-1211c (0.36.338-rc1211b), ini game-copy/ts3native.ini.rc-v034-1211c, ts3fixes game-copy/ts3fixes.package.rc-v034-1211c, agent game-copy/ts3agent.package.rc-v034-1211c (builds.json) [previous] [repinned 2026-11-19 to release candidate rc-1119b (0.36.295-rc1119b): asi/ini/ts3fixes/agent game-copy/*.rc-1119b] [repinned 2026-11-19 to RC set rc-1119b (master with bugfix/save-ip-portable-1119, 0.36.295-rc1119b): asi/ini/ts3fixes/agent game-copy/*.rc-1119b; docs/293: 5 layout-moving swaps REFUSED by design (visitcar, unseenloopskip low-LOD cap Day/Night, serviceleave Situation.OnReset, timeralarmleak RemoveListenerFromTracker)] [repinned 2026-11-18 to RC set rc-1118n (master 767d87408, 0.36.287-rc1118n): asi/ini/ts3fixes/agent game-copy/*.rc-1118n; the packages built 2636c59e8..74a77401e had every hook swapped twice] [pinned 2026-11-18 to placeholder rc-1119 (v0.3.0 release plan (Sat 11-21), probe-out/release-030-plan.md): asi game-copy/ts3native.asi.rc-1118n + ini game-copy/ts3native.ini.rc-1118n + ts3fixes game-copy/ts3fixes.package.rc-1118n; 0.36.287-rc1118n = the rc ts3native version. Thu 11-19 after the build: replace 0.36.287-rc1118n (logRequire, regexCases) with the real version, register the three files in docs/data/builds.json, then --dry-run.]",
+      "save": "Baseline-BP",
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "releaseDefaults": true,
+      "noiseCheck": false,
+      "scriptErrorsMax": 0,
+      "run": {
+        "profile": {
+          "minutes": 2,
+          "seed": 12345,
+          "noSamplers": true,
+          "noProf": true,
+          "repro": "stairstop-check",
+          "fixesReport": "stairstop"
+        }
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3native 0\\.36\\.338-rc1211b ": 1,
+        "^SKIP clouded: born version 1 Born=0 Verbose=0 KeepObjects=0: off \\(Born=0\\)$": 1
+      },
+      "logForbid": {
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3native 0\\.36\\.338-rc1211b ": {
+          "match": [
+            "ts3native 0.36.338-rc1211b 2026-12-11 14:00:00"
+          ],
+          "noMatch": [
+            "ts3native 0.36.295-rc1119b 2026-11-19 14:10:00",
+            "ts3native 0.36.293-m1119s 2026-11-19 05:01:02",
+            "ts3native 0.36.292-rc1119a 2026-11-19 02:34:18",
+            "ts3native 0.36.338-cc1208x 2026-12-10 12:00:00",
+            "ts3native 0.36.309-m1203 2026-12-03 04:30:00",
+            "ts3native 0.36.339-cc1208x2 2026-12-11 02:00:00"
+          ]
+        },
+        "^SKIP clouded: born version 1 Born=0 Verbose=0 KeepObjects=0: off \\(Born=0\\)$": {
+          "match": [
+            "SKIP clouded: born version 1 Born=0 Verbose=0 KeepObjects=0: off (Born=0)"
+          ],
+          "noMatch": [
+            "OK   clouded: born version 1 Born=1 Verbose=0 KeepObjects=0: lot vtable +0x24 slot 0x0106528C 0x00C70320 -> born thunk, read back ok",
+            "SKIP clouded: born version 1 Born=1 Verbose=0 KeepObjects=0: needs [SaveWrite] Enabled=1 (the save manifest rides its save hook)"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL cas trim: WriteTrap=1 needs Detect=1 (the save's inventory pass picks the cells): off",
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "OK   cas trim realm shape sites: 5 call sites",
+            "FAILED to open x",
+            "SKIP uaf check: EA heap Free not as expected"
+          ]
+        }
+      }
+    },
+    {
+      "id": "bp-onsw-stairchain-check-rc1211c-steam",
+      "note": "[est 4 min] ON-switch check (Steam 1.67 (set rc-v034-1211c), correctness only) for stairchain via repro stairchain-check on Baseline-BP. pure rule check (read-only); 7800-7807 not exported. stairchain: no fired-counter rule: verdict read from the repro jsonl by hand ('rules ok' both arms). Pass: repro steps ok, no fired-counter rule, 0 FAIL lines, 0 script errors, version read-backs. [rc-v034-1211c-steam: copy of the EA queue release-verify-v034-rc1211c-ea job, repinned to the Steam set]",
+      "asi": "game-copy/ts3native.asi.rc-v034-1211c",
+      "iniBase": "game-copy/ts3native.ini.rc-v034-1211c",
+      "fixesPackage": "game-copy/ts3fixes.package.rc-v034-1211c",
+      "pinReason": "[repinned 2026-12-11 to set rc-v034-1211c (bugfix/rc-dirwatch-path-1211: rc-v034-1211 + [DirWatchGuard] log path scrub, 0.36.338-rc1211b; clouding OFF read back: [Clouded] Born=0, 37 kClouded* False); Users forbid strict again (DirWatchGuard skip of 106c1ef66 removed)] v0.3.4 contributor RC Steam set rc-v034-1211c (release/v034-rc 3e9737bd9 = source 077dfc7d8 of Lenovo's rc-v034-1210; clouding OFF: [Clouded] Born=0, 37 kClouded* False): asi game-copy/ts3native.asi.rc-v034-1211c (0.36.338-rc1211b), ini game-copy/ts3native.ini.rc-v034-1211c, ts3fixes game-copy/ts3fixes.package.rc-v034-1211c, agent game-copy/ts3agent.package.rc-v034-1211c (builds.json) [previous] [repinned 2026-11-19 to release candidate rc-1119b (0.36.295-rc1119b): asi/ini/ts3fixes/agent game-copy/*.rc-1119b] [repinned 2026-11-19 to RC set rc-1119b (master with bugfix/save-ip-portable-1119, 0.36.295-rc1119b): asi/ini/ts3fixes/agent game-copy/*.rc-1119b; docs/293: 5 layout-moving swaps REFUSED by design (visitcar, unseenloopskip low-LOD cap Day/Night, serviceleave Situation.OnReset, timeralarmleak RemoveListenerFromTracker)] [repinned 2026-11-18 to RC set rc-1118n (master 767d87408, 0.36.287-rc1118n): asi/ini/ts3fixes/agent game-copy/*.rc-1118n; the packages built 2636c59e8..74a77401e had every hook swapped twice] [pinned 2026-11-18 to placeholder rc-1119 (v0.3.0 release plan (Sat 11-21), probe-out/release-030-plan.md): asi game-copy/ts3native.asi.rc-1118n + ini game-copy/ts3native.ini.rc-1118n + ts3fixes game-copy/ts3fixes.package.rc-1118n; 0.36.287-rc1118n = the rc ts3native version. Thu 11-19 after the build: replace 0.36.287-rc1118n (logRequire, regexCases) with the real version, register the three files in docs/data/builds.json, then --dry-run.]",
+      "save": "Baseline-BP",
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "releaseDefaults": true,
+      "noiseCheck": false,
+      "scriptErrorsMax": 0,
+      "run": {
+        "profile": {
+          "minutes": 2,
+          "seed": 12345,
+          "noSamplers": true,
+          "noProf": true,
+          "repro": "stairchain-check",
+          "fixesReport": "stairchain,stairflow"
+        }
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3native 0\\.36\\.338-rc1211b ": 1,
+        "^SKIP clouded: born version 1 Born=0 Verbose=0 KeepObjects=0: off \\(Born=0\\)$": 1
+      },
+      "logForbid": {
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3native 0\\.36\\.338-rc1211b ": {
+          "match": [
+            "ts3native 0.36.338-rc1211b 2026-12-11 14:00:00"
+          ],
+          "noMatch": [
+            "ts3native 0.36.295-rc1119b 2026-11-19 14:10:00",
+            "ts3native 0.36.293-m1119s 2026-11-19 05:01:02",
+            "ts3native 0.36.292-rc1119a 2026-11-19 02:34:18",
+            "ts3native 0.36.338-cc1208x 2026-12-10 12:00:00",
+            "ts3native 0.36.309-m1203 2026-12-03 04:30:00",
+            "ts3native 0.36.339-cc1208x2 2026-12-11 02:00:00"
+          ]
+        },
+        "^SKIP clouded: born version 1 Born=0 Verbose=0 KeepObjects=0: off \\(Born=0\\)$": {
+          "match": [
+            "SKIP clouded: born version 1 Born=0 Verbose=0 KeepObjects=0: off (Born=0)"
+          ],
+          "noMatch": [
+            "OK   clouded: born version 1 Born=1 Verbose=0 KeepObjects=0: lot vtable +0x24 slot 0x0106528C 0x00C70320 -> born thunk, read back ok",
+            "SKIP clouded: born version 1 Born=1 Verbose=0 KeepObjects=0: needs [SaveWrite] Enabled=1 (the save manifest rides its save hook)"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL cas trim: WriteTrap=1 needs Detect=1 (the save's inventory pass picks the cells): off",
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "OK   cas trim realm shape sites: 5 call sites",
+            "FAILED to open x",
+            "SKIP uaf check: EA heap Free not as expected"
+          ]
+        }
+      }
+    },
+    {
+      "id": "bp-onsw-stairnear-check-rc1211c-steam",
+      "note": "[est 4 min] ON-switch check (Steam 1.67 (set rc-v034-1211c), correctness only) for stairadj, stairobjpass, stairreset via repro stairnear-check on Baseline-BP. pure rule check + active lot stair scan; 7760-7779 not exported. stairadj, stairobjpass, stairreset: no fired-counter rule: verdict read from the repro jsonl by hand ('stairnear rules PASS' both arms). Pass: repro steps ok, no fired-counter rule, 0 FAIL lines, 0 script errors, version read-backs. [rc-v034-1211c-steam: copy of the EA queue release-verify-v034-rc1211c-ea job, repinned to the Steam set]",
+      "asi": "game-copy/ts3native.asi.rc-v034-1211c",
+      "iniBase": "game-copy/ts3native.ini.rc-v034-1211c",
+      "fixesPackage": "game-copy/ts3fixes.package.rc-v034-1211c",
+      "pinReason": "[repinned 2026-12-11 to set rc-v034-1211c (bugfix/rc-dirwatch-path-1211: rc-v034-1211 + [DirWatchGuard] log path scrub, 0.36.338-rc1211b; clouding OFF read back: [Clouded] Born=0, 37 kClouded* False); Users forbid strict again (DirWatchGuard skip of 106c1ef66 removed)] v0.3.4 contributor RC Steam set rc-v034-1211c (release/v034-rc 3e9737bd9 = source 077dfc7d8 of Lenovo's rc-v034-1210; clouding OFF: [Clouded] Born=0, 37 kClouded* False): asi game-copy/ts3native.asi.rc-v034-1211c (0.36.338-rc1211b), ini game-copy/ts3native.ini.rc-v034-1211c, ts3fixes game-copy/ts3fixes.package.rc-v034-1211c, agent game-copy/ts3agent.package.rc-v034-1211c (builds.json) [previous] [repinned 2026-11-19 to release candidate rc-1119b (0.36.295-rc1119b): asi/ini/ts3fixes/agent game-copy/*.rc-1119b] [repinned 2026-11-19 to RC set rc-1119b (master with bugfix/save-ip-portable-1119, 0.36.295-rc1119b): asi/ini/ts3fixes/agent game-copy/*.rc-1119b; docs/293: 5 layout-moving swaps REFUSED by design (visitcar, unseenloopskip low-LOD cap Day/Night, serviceleave Situation.OnReset, timeralarmleak RemoveListenerFromTracker)] [repinned 2026-11-18 to RC set rc-1118n (master 767d87408, 0.36.287-rc1118n): asi/ini/ts3fixes/agent game-copy/*.rc-1118n; the packages built 2636c59e8..74a77401e had every hook swapped twice] [pinned 2026-11-18 to placeholder rc-1119 (v0.3.0 release plan (Sat 11-21), probe-out/release-030-plan.md): asi game-copy/ts3native.asi.rc-1118n + ini game-copy/ts3native.ini.rc-1118n + ts3fixes game-copy/ts3fixes.package.rc-1118n; 0.36.287-rc1118n = the rc ts3native version. Thu 11-19 after the build: replace 0.36.287-rc1118n (logRequire, regexCases) with the real version, register the three files in docs/data/builds.json, then --dry-run.]",
+      "save": "Baseline-BP",
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "releaseDefaults": true,
+      "noiseCheck": false,
+      "scriptErrorsMax": 0,
+      "run": {
+        "profile": {
+          "minutes": 2,
+          "seed": 12345,
+          "noSamplers": true,
+          "noProf": true,
+          "repro": "stairnear-check",
+          "fixesReport": "stairadj,stairobjpass,stairreset"
+        }
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3native 0\\.36\\.338-rc1211b ": 1,
+        "^SKIP clouded: born version 1 Born=0 Verbose=0 KeepObjects=0: off \\(Born=0\\)$": 1
+      },
+      "logForbid": {
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3native 0\\.36\\.338-rc1211b ": {
+          "match": [
+            "ts3native 0.36.338-rc1211b 2026-12-11 14:00:00"
+          ],
+          "noMatch": [
+            "ts3native 0.36.295-rc1119b 2026-11-19 14:10:00",
+            "ts3native 0.36.293-m1119s 2026-11-19 05:01:02",
+            "ts3native 0.36.292-rc1119a 2026-11-19 02:34:18",
+            "ts3native 0.36.338-cc1208x 2026-12-10 12:00:00",
+            "ts3native 0.36.309-m1203 2026-12-03 04:30:00",
+            "ts3native 0.36.339-cc1208x2 2026-12-11 02:00:00"
+          ]
+        },
+        "^SKIP clouded: born version 1 Born=0 Verbose=0 KeepObjects=0: off \\(Born=0\\)$": {
+          "match": [
+            "SKIP clouded: born version 1 Born=0 Verbose=0 KeepObjects=0: off (Born=0)"
+          ],
+          "noMatch": [
+            "OK   clouded: born version 1 Born=1 Verbose=0 KeepObjects=0: lot vtable +0x24 slot 0x0106528C 0x00C70320 -> born thunk, read back ok",
+            "SKIP clouded: born version 1 Born=1 Verbose=0 KeepObjects=0: needs [SaveWrite] Enabled=1 (the save manifest rides its save hook)"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL cas trim: WriteTrap=1 needs Detect=1 (the save's inventory pass picks the cells): off",
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "OK   cas trim realm shape sites: 5 call sites",
+            "FAILED to open x",
+            "SKIP uaf check: EA heap Free not as expected"
+          ]
+        }
+      }
+    }
+  ],
+  "regexCases": {
+    "^jit: compiled ": {
+      "match": [
+        "jit: compiled System.Single.IsNaN: 6 positions, 5 native, 1 exits, 357 bytes, lazy body"
+      ],
+      "noMatch": [
+        "jit: refusals by reason (first tick): none; code region 36 of 12288 KB, 19 methods, 0 refused \"code region full\" asking 0 KB"
+      ]
+    },
+    "^jit: refusals by reason \\(first tick\\)": {
+      "match": [
+        "jit: refusals by reason (first tick): none; code region 36 of 12288 KB, 19 methods, 0 refused \"code region full\" asking 0 KB",
+        "jit: refusals by reason (first tick): none; code region 47 of 12288 KB, 19 methods, 0 refused \"code region full\" asking 0 KB"
+      ],
+      "noMatch": [
+        "jit: refusals by reason (save): none; code region 36 of 12288 KB, 19 methods, 0 refused \"code region full\" asking 0 KB"
+      ]
+    },
+    "OK   mono jit \\(docs/527\\): Mode=1, .*VtOps=1, .*NewVt=1, ": {
+      "match": [
+        "OK   mono jit (docs/527): Mode=1, 259 templates (Groups=2047), 117 list rows, VerifyEvery=16, code region 12288 KB (CodeKB), 8192 methods (MaxMethods), Direct=2 (docs/537), Trap=0, VtOps=1, CallExit=0, NewVt=1, Count=0, FastCopy=0"
+      ],
+      "noMatch": [
+        "OK   mono jit (docs/527): Mode=1, 259 templates (Groups=2047), 117 list rows, VerifyEvery=16, code region 12288 KB (CodeKB), 8192 methods (MaxMethods), Direct=2 (docs/537), Trap=0, VtOps=0, CallExit=0, NewVt=0, Count=0"
+      ]
+    },
+    "^OK   mono jit yield bodies \\(docs/537 .{1,2}36(, .{1,2}37)?\\): YieldBodies=1, \\d+ rows; region code only": {
+      "match": [
+        "OK   mono jit yield bodies (docs/537 §36): YieldBodies=1, 10 rows; region code only (calls, rets and yield opcodes exit to EA), no clause bodies, never verified",
+        "OK   mono jit yield bodies (docs/537 §36, §37): YieldBodies=1, 16 rows; region code only (calls, rets and yield opcodes exit to EA), YieldBodiesClauses=1 (6 clause rows: handler bodies stay EA's, runs end at clause boundaries), never verified"
+      ],
+      "noMatch": [
+        "OK   mono jit yield bodies (docs/537 §34): YieldBodies=1, 10 rows; region code only (calls, rets and yield opcodes exit to EA), no clause bodies, never verified"
+      ]
+    },
+    "^OK   mono jit i8 templates \\(docs/537 .{1,2}39\\): I8Tmpl=1, 21 templates": {
+      "match": [
+        "OK   mono jit i8 templates (docs/537 §39): I8Tmpl=1, 21 templates (ldc.i8 and the i8 compare-and-branches, short and long)"
+      ],
+      "noMatch": [
+        "OK   mono jit i8 templates (docs/537 §39): I8Tmpl=1, 0 templates (ldc.i8 and the i8 compare-and-branches, short and long)"
+      ]
+    },
+    "^OK   mono jit yield-body inlining \\(docs/537 .{1,2}39\\): YbInline=1, 4 keys": {
+      "match": [
+        "OK   mono jit yield-body inlining (docs/537 §39): YbInline=1, 4 keys (GameUtils.IsInstalled, Lot.UpdateDoorPrivacy guard, SimClock.get_CurrentTicks bound, List`1.get_Count with Inline=2)"
+      ],
+      "noMatch": [
+        "OK   mono jit yield-body inlining (docs/537 §38): YbInline=1, 4 keys (GameUtils.IsInstalled, Lot.UpdateDoorPrivacy guard, SimClock.get_CurrentTicks bound, List`1.get_Count with Inline=2)"
+      ]
+    },
+    "^jit: LazyRetVt=1: ret\\.vt returns natively.*rows in force$": {
+      "match": [
+        "jit: LazyRetVt=1: ret.vt returns natively from lazy bodies (docs/537 §35); 17 get_Current rows in force"
+      ],
+      "noMatch": [
+        "jit: LazyRetVt=1: ret.vt returns natively from lazy bodies (docs/537 §35); 17 get_Current rows off (need Direct=1, NewVt=1 and VtOps=1)"
+      ]
+    },
+    "^jit: lazy ret\\.vt \\S+ \\(\\d+ bytes\\)": {
+      "match": [
+        "jit: lazy ret.vt System.Collections.Generic.List`1.get_Item (28 bytes)"
+      ],
+      "noMatch": [
+        "jit: lazy ret.vt  (28 bytes)"
+      ]
+    },
+    "jit verify MISMATCH": {
+      "match": [
+        "jit verify MISMATCH Sims3.Gameplay.Core.Lot.Simulate at word 12"
+      ],
+      "noMatch": [
+        "jit verify: 1200 checks, 0 mismatches"
+      ]
+    },
+    "jit: fault": {
+      "match": [
+        "jit: fault at 0x12345678 in Sims3.Gameplay.Core.Lot.Simulate, recovered"
+      ],
+      "noMatch": [
+        "jit: compiled System.Single.IsNaN: 6 positions, 5 native, 1 exits, 357 bytes, lazy body"
+      ]
+    },
+    "jit verify: .* off for the session": {
+      "match": [
+        "jit verify: 3 mismatches, off for the session"
+      ],
+      "noMatch": [
+        "jit verify: 1200 checks, 0 mismatches"
+      ]
+    },
+    "^FAIL mono jit": {
+      "match": [
+        "FAIL mono jit clause lazy: bad table"
+      ],
+      "noMatch": [
+        "OK   mono jit (docs/527): Mode=1, 254 templates (Groups=1023), 117 list rows, VerifyEvery=16, code region 12288 KB (CodeKB), 8192 methods (MaxMethods), Direct=2 (docs/537), Trap=0, VtOps=0, CallExit=0, NewVt=0, Count=0, FastCopy=0, Ldsflda=0, BoundCall=0x3, ClauseLazy=1, RetTeardown=0, FaultRecover=1, YRows=0"
+      ]
+    },
+    "^OK   yield refusal diag \\(docs/537 .{1,2}40\\): EA yield refusals logged": {
+      "match": [
+        "OK   yield refusal diag (docs/537 §40): EA yield refusals logged with cause, depth and records (MaxLines 16), logging only"
+      ],
+      "noMatch": [
+        "SKIP yield refusal diag ([YieldRefuseDiag]): bytes at 0x00E593B7 differ"
+      ]
+    },
+    "Attempting to yield in a non-yielding context": {
+      "match": [
+        "System.NotSupportedException: Attempting to yield in a non-yielding context!"
+      ],
+      "noMatch": [
+        "System.NullReferenceException: Object reference not set to an instance of an object."
+      ]
+    },
+    "^yieldrefuse: .*RunBehavior": {
+      "match": [
+        "yieldrefuse: EA yield refused #1 (thread 27128): cause state+0x148 clear (not a yieldable state); depth (state+0x140) 5, state+0x148 0; in Sims3.SimIFace.StateMachineClient.RequestState ip 0xF5B0DA76; records: [0] fin=0 OrderDrink.RunBehavior [1] fin=0 Sims3.Gameplay.ActorSystems.CarrySystem.PickUpWithoutRouting"
+      ],
+      "noMatch": [
+        "yieldrefuse: EA yield refused #1 (thread 1): cause state+0x148 clear (not a yieldable state); depth (state+0x140) 1, state+0x148 0; in Sims3.Gameplay.Services.Services.Simulate ip 0x37; records: [0] fin=0 ScriptCore.ScriptProxy.Simulate"
+      ]
+    },
+    "StackOverflowException: The maximum stack depth for the interpreter has been exceeded": {
+      "match": [
+        "System.StackOverflowException: The maximum stack depth for the interpreter has been exceeded."
+      ],
+      "noMatch": [
+        "System.NotSupportedException: Attempting to yield in a non-yielding context!"
+      ]
+    },
+    "^ts3native 0\\.36\\.338-rc1211b ": {
+      "match": [
+        "ts3native 0.36.338-rc1211b 2026-12-11 14:00:00"
+      ],
+      "noMatch": [
+        "ts3native 0.36.309-m1203 2026-12-03 04:30:00",
+        "ts3native 0.36.308-m1201 2026-11-30 16:40:14",
+        "ts3native 0.36.303-m1124b 2026-11-25 00:30:00",
+        "ts3native 0.36.309-m1203b 2026-12-03 04:30:00",
+        "ts3native 0.36.308-jit1129c 2026-11-29 12:00:00",
+        "ts3native 0.36.338-cc1208x 2026-12-10 12:00:00",
+        "ts3native 0.36.339-cc1208x2 2026-12-11 02:00:00"
+      ]
+    }
+  },
+  "independentJobs": true
+}

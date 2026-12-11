@@ -29,6 +29,18 @@ namespace Ts3Agent
 
         public static string Id(ObjectGuid g) { return g.Value.ToString(CultureInfo.InvariantCulture); }
 
+        // Selecting a Sim of another household is not a camera move: EA's PlumbBob.DoSelectActor marks that household
+        // protected and makes it the active one (a repro nearly did that on 2026-12-04). Every handler that selects goes
+        // through here first; allow_npc true says the caller means the switch. play_household is the intended way to
+        // change households. tools/harness/select-guard.ts checks that no select call in this mod skips the guard.
+        public static void SelectGuard(Sim s, Args a)
+        {
+            if (s == null || a.Bool("allow_npc", false)) return;
+            if (s.Household == null || s.Household != Household.ActiveHousehold)
+                throw new McpException("refused: that Sim is not in the active household, and selecting it would make its household the "
+                                       + "active one (EA DoSelectActor). Use play_household to switch, or pass allow_npc true if the switch is meant");
+        }
+
         public static Sim ActiveSim()
         {
             Sim s = PlumbBob.SelectedActor;
@@ -42,6 +54,13 @@ namespace Ts3Agent
         // (2026-11-07: three jobs failed on 'not currently in the world (not instantiated)' a few seconds after pick_sims)
         public delegate bool SimFilter(SimDescription sd);  // the game's mscorlib 2.0 has no Func
         public static SimFilter PickFilter;
+        // pick_sims picks are pinned once a step has used them (s2857: place_sim moved picked:1 Brigid Steele, the next step's
+        // lookup found her briefly out of the world and silently swapped in Champ Ward, the previous repro's townie; s2862 swapped
+        // Brigid for Victor Sharpe mid-poll): a pinned pick that left the world is an error naming her, never another Sim. Only a
+        // pick no step has used yet is replaced (the 2026-11-07 case). dance_floor and spawn_horse keep replacing (PickPin false).
+        public static bool PickPin;
+        public static readonly List<int> PickUsed = new List<int>();
+        public static void ResetPicks(bool pin) { Picked.Clear(); PickUsed.Clear(); PickFilter = null; PickPin = pin; }
         public static bool InWorldNow(SimDescription sd) { return sd != null && sd.CreatedSim != null && !sd.CreatedSim.HasBeenDestroyed && sd.CreatedSim.InWorld; }
 
         // Resolve a sim from args[key]: SimDescriptionId (number or numeric string),
@@ -57,10 +76,14 @@ namespace Ts3Agent
                 if (!int.TryParse(q.Substring(7), NumberStyles.Integer, CultureInfo.InvariantCulture, out n) || n < 1 || n > Picked.Count)
                     throw new McpException("no Sim " + q + " (" + Picked.Count + " picked; run pick_sims first)");
                 SimDescription p = SimDescription.Find(Picked[n - 1]);
-                if (!InWorldNow(p) && PickFilter != null)
+                bool pinned = PickPin && PickUsed.Contains(n);
+                if (pinned && (p == null || p.CreatedSim == null || p.CreatedSim.HasBeenDestroyed))
+                    throw new McpException(q + " (" + (p != null ? p.FullName : Id(Picked[n - 1])) + ") left the world after a step used it; not swapped for another Sim");
+                if (!pinned && !InWorldNow(p) && PickFilter != null)
                     foreach (SimDescription c in SimDescription.GetSimDescriptionsInWorld())
                         if (InWorldNow(c) && !Picked.Contains(c.SimDescriptionId) && PickFilter(c)) { Picked[n - 1] = c.SimDescriptionId; p = c; break; }
                 if (p == null) throw new McpException(q + " is no longer in the world");
+                if (PickPin && !PickUsed.Contains(n)) PickUsed.Add(n);
                 return p;
             }
             ulong id;

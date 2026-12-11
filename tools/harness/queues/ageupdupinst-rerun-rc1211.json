@@ -1,0 +1,122 @@
+{
+ "note": "ageupdupinst-rerun-rc1211 (2026-12-11): ageupdupinst-check rerun (open FAIL) on the RC Steam set. [previous] next-release-on-1203 (2026-12-03, written not run): correctness suite on master set m1203m (0.36.311-m1203m, pinned to set m1203n) for the next release. (a) the 10 wave-2 tunings that ship ON untested on the merged set (kCastFill #799, kBridgeGuard #828, kRoundUpGone #829, kFollowVeh and kFollowVehH",
+ "stopQueueOnFail": false,
+ "agentPackage": "game-copy/ts3agent.package.rc-v034-1211",
+ "jobs": [
+  {
+   "id": "bp-ageupdupinst-rerun-rc1211",
+   "note": "[est 20 min] Rerun of the open FAIL ageupdupinst-check (next-release-on-1203 bp-on1203-wave2-checks: \"repro step reflect_call failed: InvalidOp\" in a reused window; final-reverify-1203 PASS on a first window): the repro alone, 10 min, its own load. The repro switches ageupdupinst off/on itself (3 rounds; shipped default off). Pass = every result step passes, 0 script errors.",
+   "asi": "game-copy/ts3native.asi.rc-v034-1211",
+   "iniBase": "game-copy/ts3native.ini.rc-v034-1211",
+   "fixesPackage": "game-copy/ts3fixes.package.rc-v034-1211",
+   "pinReason": "v0.3.4 contributor RC Steam set rc-v034-1211 (release/v034-rc 3e9737bd9 = source 077dfc7d8 of Lenovo's rc-v034-1210; clouding OFF: [Clouded] Born=0, 37 kClouded* False): asi game-copy/ts3native.asi.rc-v034-1211 (0.36.338-rc1210), ini game-copy/ts3native.ini.rc-v034-1211, ts3fixes game-copy/ts3fixes.package.rc-v034-1211, agent game-copy/ts3agent.package.rc-v034-1211 (builds.json) [previous] repinned 2026-12-03 to m1203n (master 51723b1a7): ts3native.asi.m1203n 38fb0c3caa37 and ts3native.ini.m1203n 7c238f17486a (same bytes as m1203m, native unchanged), ts3fixes.package.m1203n be674b3bb48b (+#837 burnttilefloor), ts3agent.package.m1203n (+#838); version read-back stays 0.36.311-m1203m",
+   "releaseDefaults": true,
+   "noiseCheck": false,
+   "save": "Baseline-BP",
+   "gameArgs": [
+    "-disablestoryprogression"
+   ],
+   "scriptErrorsMax": 0,
+   "run": {
+    "profile": {
+     "minutes": 3,
+     "seed": 12345,
+     "noSamplers": true,
+     "noProf": true,
+     "repros": [
+      {
+       "id": "ageupdupinst-check",
+       "minutes": 10
+      }
+     ]
+    }
+   },
+   "timeoutMin": 30,
+   "logRequire": {
+    "^ts3native 0\\.36\\.338-rc1210 ": 1
+   },
+   "logForbid": {
+    "^FAIL\\b": 0,
+    "watchdogasync shadow mismatch:": 0,
+    "^OK   door fast: Mode=2": 0,
+    "^FAIL door fast": 0,
+    "^FAIL( |$)": 0,
+    "[\\/]Users[\\/][^<]": 0
+   },
+   "regexCases": {
+    "^ts3native 0\\.36\\.338-rc1210 ": {
+     "match": [
+      "ts3native 0.36.338-rc1210 2026-12-11 14:00:00"
+     ],
+     "noMatch": [
+      "ts3native 0.36.311-m1203m 2026-12-03 12:00:00",
+      "ts3native 0.36.310-m1203d 2026-12-03 08:00:00",
+      "ts3native 0.36.311-m1203mx 2026-12-03 12:00:00",
+      "ts3native 0.36.311-m1203 2026-12-03 12:00:00",
+      "ts3native 0.36.338-cc1208x 2026-12-10 12:00:00",
+      "ts3native 0.36.309-m1203 2026-12-03 04:30:00",
+      "ts3native 0.36.339-cc1208x2 2026-12-11 02:00:00"
+     ]
+    },
+    "^FAIL\\b": {
+     "match": [
+      "FAIL cas trim: WriteTrap=1 needs Detect=1 (the save's inventory pass picks the cells): off",
+      "FAIL uaf check: ring (err 8)"
+     ],
+     "noMatch": [
+      "OK   cas trim realm shape sites: 5 call sites",
+      "FAILED to open x",
+      "SKIP uaf check: EA heap Free not as expected"
+     ]
+    },
+    "watchdogasync shadow mismatch:": {
+     "match": [
+      "watchdogasync shadow mismatch: Wogan Hemlock A1 True sync False @41.2,-17.85"
+     ],
+     "noMatch": [
+      "watchdogasync shadow: checks 12, mismatches 0"
+     ]
+    },
+    "^OK   door fast: Mode=2": {
+     "match": [
+      "OK   door fast: Mode=2 (answer non-household asks, compare the rest), actor records 10000 ms, needs ts3fixes doormirror (switch dfAnswer +0x6428, --ab doorfast)"
+     ],
+     "noMatch": [
+      "OK   door fast: Mode=1 (shadow: predict, ask and compare), actor records 10000 ms, needs ts3fixes doormirror (switch dfAnswer +0x6428, --ab doorfast)"
+     ]
+    },
+    "^FAIL door fast": {
+     "match": [
+      "FAIL door fast: mismatch rule a"
+     ],
+     "noMatch": [
+      "OK   door fast: Mode=1 (shadow: predict, ask and compare), actor records 10000 ms, needs ts3fixes doormirror (switch dfAnswer +0x6428, --ab doorfast)"
+     ]
+    },
+    "^FAIL( |$)": {
+     "match": [
+      "FAIL cas trim: WriteTrap=1 needs Detect=1",
+      "FAIL uaf check: ring (err 8)"
+     ],
+     "noMatch": [
+      "OK   cas trim realm shape sites: 5 call sites",
+      "FAILED to open x"
+     ]
+    },
+    "[\\/]Users[\\/][^<]": {
+     "match": [
+      "lines in C:/Users/<user>/x.log"
+     ],
+     "noMatch": [
+      "lines in <user>/AppData"
+     ]
+    }
+   },
+   "ini": {
+    "MemDiag.Enabled": 1,
+    "UserDiag.Enabled": 1
+   },
+   "rerunOf": "next-release-on-1203:bp-on1203-wave2-checks"
+  }
+ ]
+}

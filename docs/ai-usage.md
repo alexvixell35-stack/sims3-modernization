@@ -2899,6 +2899,7 @@ Budget per usage window (PLAN.md "Action plan"): lanes G + M 30%, lane H 50%, of
 | 2026-11-29 | 10:51 | 5h -, 7d 80% | G | bp-yb-reload | |
 | 2026-11-29 | 12:44 | 5h -, 7d 81% | G | bp-ybc-on-m1-reload | |
 | 2026-11-29 | 19:12 | 5h -, 7d 87% | G | bp-jit1129c-smoke | |
+| 2026-12-05 | 01:41 | 5h -, 7d 40% | G | sv-recloud-rc1c | |
 | 2026-11-29 | 18:53 | 5h -, 7d 86% | G | ip-hotpaths-correct | |
 | 2026-11-29 | 19:33 | 5h -, 7d 87% | G | ip-hotpaths-natural | |
 | 2026-11-29 | 20:04 | 5h -, 7d 87% | G | merge395 | |
@@ -2927,3 +2928,6 @@ Budget per usage window (PLAN.md "Action plan"): lanes G + M 30%, lane H 50%, of
 | 2026-12-04 | 05:03 | 5h -, 7d 10% | G | sv-fin1203-castfill-rhexit | |
 | 2026-12-04 | 05:29 | 5h -, 7d 10% | G | br-fin1203-owreset | |
 | 2026-12-04 | 05:52 | 5h -, 7d 11% | G | sv-fin1203-burnttilefloor | |
+| 2026-12-05 | 15:11 | 5h -, 7d 66% | G | sv-player-baseline-smoke | |
+| 2026-12-05 | 15:28 | 5h -, 7d 67% | G | sv-player-baseline-smoke | |
+| 2026-12-05 | 19:17 | 5h -, 7d 74% | G | as-clouded-store-census | |

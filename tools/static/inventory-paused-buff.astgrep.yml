@@ -1,0 +1,24 @@
+# inventorybuffsweep (docs/793) sibling rule: a buff added PAUSED (or ref-counted with inventory: true) from an inventory
+# add handler, so only the matching remove event ever lets it time out. A missed remove event (Inventory.RemoveDeadItems,
+# a non-Sim owner, travel) leaves the buff paused for good. Every hit is a lead to read; rows covered are in
+# mods/ts3fixes/src/InvBuffSweep.cs (kIbsRows).
+# Run: ast-grep scan --no-ignore vcs --no-ignore parent -r tools/static/inventory-paused-buff.astgrep.yml game-copy/decompiled --json=stream
+id: inventory-paused-buff-add
+language: csharp
+severity: info
+message: a paused / inventory-counted buff added from an inventory add path
+rule:
+  kind: invocation_expression
+  regex: '\bAddElementPaused\('
+  inside:
+    stopBy: end
+    kind: method_declaration
+    regex: '(OnAddToI(n)?ventory\w*|UpdateBuffCounters|Update\w*BuffCounter|AddInternal)\s*\('
+---
+id: inventory-counted-buff-add
+language: csharp
+severity: info
+message: a buff source keyed on an object id with inventory true (released only by the remove path)
+rule:
+  kind: invocation_expression
+  regex: '\b(AddElementPaused|AddElement)\([^;]*inventory:\s*true'

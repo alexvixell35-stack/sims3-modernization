@@ -84,7 +84,7 @@ namespace Ts3Fixes
         {
             if (part.RoutingSlot == null || part.RoutingSlot.Length == 0) return false;
             Route r = sim.CreateRoute();
-            return r != null && r.PlanToSlot(bed, part.RoutingSlot).Succeeded();
+            return r != null && r.PlanToSlot(part.RouteTarget ?? bed, part.RoutingSlot).Succeeded();  // the part's own walk object (the upper bunk's is its container, docs/723)
         }
 
         // Made first, unmade second: a single bed's parts copy a "made" to the other part.

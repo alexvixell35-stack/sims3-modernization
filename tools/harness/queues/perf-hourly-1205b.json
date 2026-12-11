@@ -1,0 +1,100 @@
+{
+  "note": "perf-hourly-1205b (docs/909 §8; ran 2026-12-05 on the perf branch with worldlotsplit, PASS, docs/909 §9): arm C of perf-hourly-1205 again after the verify fix. Arms A and B passed in perf-hourly-1205 and are not rerun (the cached pass without verify is unchanged). Gates: hpOwcVerifyEndMissed 0 and hpOwcVerifyStale 0 with hpOwcVerifySeen >= 1; hpOwcVerifyMissed is reported, not gated. Read the `outfitwaitsavedcache: verify:` lines: they name the callbacks of the tasks outside the set. Build set game-copy/perf-1205/ (rebuilt; the first run's packages are *.pre-owcfix). Repin to the current set before a game run. Run from the worktree: node tools/harness/queue.ts tools/harness/queues/perf-hourly-1205b.json",
+  "agentPackage": "game-copy/perf-1205/ts3agent.package",
+  "rewind": "auto",
+  "stopQueueOnFail": false,
+  "jobs": [
+    {
+      "id": "bp-perf-hourly-c-verify",
+      "note": "[est 25 min] Arm C again (docs/909 §8): BP 15 min natural play, outfitwaitsavedcache + outfitwaitsavedcacheverify. The cached pass also walks the table and the rule judges the tasks outside its set: none the full rule ends (hpOwcVerifyEndMissed 0), none outside the set two passes in a row (hpOwcVerifyStale 0). hpOwcVerifyMissed is information (ended tasks waiting for the tick's destroy; 52 in the first run). One verify line at least in ts3native.log, no FAULT line.",
+      "asi": "game-copy/perf-1205/ts3native.asi",
+      "iniBase": "game-copy/perf-1205/ts3native.ini",
+      "fixesPackage": "game-copy/perf-1205/ts3fixes.package",
+      "pinReason": "perf-1205 stage after the verify fix (branch perf/hourly-partnerpull-1205, docs/909 §8): ts3fixes.package sha256 7a17bf704426ed6ab2cac3a318fb96f83186f739a7c50be5f271be61863c8bf0 and ts3agent.package 6181e273a8859c95c9e51bab1edc3aec20fff0f0d69ed72f43bb7a6c6ea35fe6 built from the branch; ts3native.asi 127a3a63 and ini as before. The first run's packages are *.pre-owcfix.",
+      "releaseDefaults": true,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "minCounters": 1,
+      "shadowCheck": false,
+      "scriptErrorsMax": 0,
+      "noiseCheck": false,
+      "ini": {
+        "UserDiag.Enabled": 1,
+        "Interp.Depth128": 1
+      },
+      "save": "Baseline-BP-Spring",
+      "timeoutMin": 35,
+      "run": {
+        "profile": {
+          "seed": 12345,
+          "minutes": 15,
+          "noSamplers": true,
+          "fixesOn": "worldlotsplit,alarmtime,outfitwaitsavedcache,outfitwaitsavedcacheverify",
+          "fixesRequire": "wlSplitPasses>=500,wlSplitLines>=10,wlSplitSumBad<=0,wlSplitErrors<=0,wlSplitKeyBad<=0,hpOwcCached>=10,hpOwcVerifySeen>=1,hpOwcVerifyEndMissed<=0,hpOwcVerifyStale<=0,hpSpreadRuns<=0",
+          "fixesReport": "wlSplit,hp"
+        }
+      },
+      "logRequire": {
+        "^ts3fixes: worldlotsplit: [\\d.]+ s, passes [1-9]\\d*, row [\\d.]+ ms \\([\\d.]+ ms/s\\) = sim [\\d.]+ none [\\d.]+ nonobj [\\d.]+ object [\\d.]+ lotless [\\d.]+ roaming [\\d.]+ pulses [\\d.]+ rest -?[\\d.]+; fires sim \\d+ none \\d+ nonobj \\d+ object \\d+ lotless \\d+ roaming \\d+; over \\d+, yielded \\d+ \\(>= [\\d.]+ ms run\\), sum ok$": 10,
+        "^ts3fixes: worldlotsplit none top: [1-9]\\d* keys, [\\d.]+ ms = none ok; \\S+ [\\d.]+ ms \\d+x": 10,
+        "^ts3fixes: hourlypasses: [\\d.]+ ms, longest \\S+ [\\d.]+ ms, ticks 1, day \\d+ hour [\\d.]+$": 10,
+        "^ts3fixes: outfitwaitsavedcache: verify: \\d+ of \\d+ AlarmOneShot tasks not in the cached set of \\d+, full rule ends 0 of them, 0 missed on the pass before too; \\S+": 1
+      },
+      "regexCases": {
+        "^ts3fixes: worldlotsplit: [\\d.]+ s, passes [1-9]\\d*, row [\\d.]+ ms \\([\\d.]+ ms/s\\) = sim [\\d.]+ none [\\d.]+ nonobj [\\d.]+ object [\\d.]+ lotless [\\d.]+ roaming [\\d.]+ pulses [\\d.]+ rest -?[\\d.]+; fires sim \\d+ none \\d+ nonobj \\d+ object \\d+ lotless \\d+ roaming \\d+; over \\d+, yielded \\d+ \\(>= [\\d.]+ ms run\\), sum ok$": {
+          "match": [
+            "ts3fixes: worldlotsplit: 60.0 s, passes 3412, row 1234.5 ms (20.57 ms/s) = sim 300.1 none 100.0 nonobj 200.0 object 50.0 lotless 30.0 roaming 5.0 pulses 400.0 rest 149.4; fires sim 120 none 40 nonobj 80 object 10 lotless 7 roaming 2; over 0, yielded 2 (>= 3.5 ms run), sum ok",
+            "ts3fixes: worldlotsplit: 61.2 s, passes 1, row 0.1 ms (0.00 ms/s) = sim 0.0 none 0.0 nonobj 0.0 object 0.0 lotless 0.0 roaming 0.0 pulses 0.0 rest -0.2; fires sim 0 none 0 nonobj 0 object 0 lotless 0 roaming 0; over 1, yielded 0 (>= 0.0 ms run), sum ok",
+            "ts3fixes: worldlotsplit: 60.0 s, passes 2, row 0.1 ms (0.00 ms/s) = sim 0.0 none 0.0 nonobj 0.0 object 0.0 lotless 0.0 roaming 0.0 pulses 0.0 rest 0.0; fires sim 1 none 1 nonobj 0 object 0 lotless 0 roaming 0; over 0, yielded 1 (>= 0.0 ms run), sum ok"
+          ],
+          "noMatch": [
+            "ts3fixes: worldlotsplit: 60.0 s, passes 0, row 0.0 ms (0.00 ms/s) = sim 0.0 none 0.0 nonobj 0.0 object 0.0 lotless 0.0 roaming 0.0 pulses 0.0 rest 0.0; fires sim 0 none 0 nonobj 0 object 0 lotless 0 roaming 0; over 0, yielded 0 (>= 0.0 ms run), sum ok",
+            "ts3fixes: worldlotsplit: 60.0 s, passes 3412, row 1234.5 ms (20.57 ms/s) = sim 300.1 none 100.0 nonobj 200.0 object 50.0 lotless 30.0 roaming 5.0 pulses 400.0 rest 149.4; fires sim 120 none 40 nonobj 80 object 10 lotless 7 roaming 2; over 0, yielded 2 (>= 3.5 ms run), sum SUMFAIL"
+          ]
+        },
+        "^ts3fixes: worldlotsplit none top: [1-9]\\d* keys, [\\d.]+ ms = none ok; \\S+ [\\d.]+ ms \\d+x": {
+          "match": [
+            "ts3fixes: worldlotsplit none top: 37 keys, 2194.2 ms = none ok; Sims3.Gameplay.Foo.Tick 900.1 ms 7000x; Bar.Run 12.0 ms 3x"
+          ],
+          "noMatch": [
+            "ts3fixes: worldlotsplit none top: 0 keys, 0.0 ms = none ok",
+            "ts3fixes: worldlotsplit none top: 3 keys, 10.0 ms = none KEYFAIL; A.B 5.0 ms 2x"
+          ]
+        },
+        "^ts3fixes: hourlypasses: [\\d.]+ ms, longest \\S+ [\\d.]+ ms, ticks 1, day \\d+ hour [\\d.]+$": {
+          "match": [
+            "ts3fixes: hourlypasses: 21.4 ms, longest OutfitWaitSavedPass 11.9 ms, ticks 1, day 3 hour 14.00"
+          ],
+          "noMatch": [
+            "ts3fixes: hourlypasses: 21.4 ms, longest OutfitWaitSavedPass 11.9 ms, ticks 21, day 3 hour 14.00",
+            "ts3fixes: hourlypass: OutfitWaitSavedPass 12 ms, day 3 hour 14.00"
+          ]
+        },
+        "^ts3fixes: outfitwaitsavedcache: verify: \\d+ of \\d+ AlarmOneShot tasks not in the cached set of \\d+, full rule ends 0 of them, 0 missed on the pass before too; \\S+": {
+          "match": [
+            "ts3fixes: outfitwaitsavedcache: verify: 2 of 3 AlarmOneShot tasks not in the cached set of 1, full rule ends 0 of them, 0 missed on the pass before too; Lot.ChangeSeason Sim.SomeAlarm"
+          ],
+          "noMatch": [
+            "ts3fixes: outfitwaitsavedcache: verify FAULT: 2 of 3 AlarmOneShot tasks not in the cached set of 1, full rule ends 1 of them, 0 missed on the pass before too; MagicalMakeover.ChangeOutfitCB",
+            "ts3fixes: outfitwaitsavedcache: verify: 2 of 3 AlarmOneShot tasks not in the cached set of 1"
+          ]
+        },
+        "^ts3fixes: outfitwaitsavedcache: verify FAULT: ": {
+          "match": [
+            "ts3fixes: outfitwaitsavedcache: verify FAULT: 1 of 3 AlarmOneShot tasks not in the cached set of 2, full rule ends 0 of them, 1 missed on the pass before too; Lot.ChangeSeason"
+          ],
+          "noMatch": [
+            "ts3fixes: outfitwaitsavedcache: verify: 2 of 3 AlarmOneShot tasks not in the cached set of 1, full rule ends 0 of them, 0 missed on the pass before too; Lot.ChangeSeason"
+          ]
+        }
+      },
+      "scriptErrorsReport": [
+        "===== WishVariety (status|wish log)"
+      ],
+      "logForbid": {
+        "^ts3fixes: outfitwaitsavedcache: verify FAULT: ": 0
+      }
+    }
+  ]
+}

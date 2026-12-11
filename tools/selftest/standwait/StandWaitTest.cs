@@ -106,6 +106,19 @@ static class StandWaitTest
         Check(StandWaitCore.TimeoutCyclesLeft(13, 50f, 50f) == 0 && StandWaitCore.TimeoutCyclesLeft(0, 5f, 50f) == 0 && StandWaitCore.TimeoutCyclesLeft(3, 0f, 50f) == 0, "nothing left / no data");
         Check(StandWaitCore.TimeoutCyclesLeft(1, 0.1f, 50f) == 30, "capped at 30");
         Check(StandWaitCore.kEndNames.Length == 7, "a name per end kind");
+        // review r6 F3: one plan of ours per cycle. Hand mutants: MayPlan always true -> 2nd check fails; compares with cycle - 1 -> 1st / 3rd
+        // fail; ClipWaitMayPlan without lockRun -> 6th fails; without MayPlan -> 5th fails.
+        Check(StandWaitCore.MayPlan(0, 1) && StandWaitCore.MayPlan(3, 4), "no plan yet in this cycle: may plan");
+        Check(!StandWaitCore.MayPlan(4, 4), "a plan ran in this cycle: the next rule skips");
+        Check(StandWaitCore.MayPlan(4, 5), "the next cycle: may plan again");
+        Check(StandWaitCore.MayPlan(0, 0), "no cycle counted (state not kept): never blocks");
+        Check(StandWaitCore.ClipWaitMayPlan(3, 4, 0) && !StandWaitCore.ClipWaitMayPlan(4, 4, 0), "clipwait: not in a cycle the lane family planned in");
+        Check(!StandWaitCore.ClipWaitMayPlan(0, 4, 1), "clipwait: no people-free plan while the privacy-lock run lasts");
+        int plans = 0, planned = 0;
+        for (int cyc = 1; cyc <= 5; cyc++)
+            for (int rule = 0; rule < 4; rule++)  // pass plan, dead probe, lane clip, clipwait: all due in every cycle
+                if (StandWaitCore.MayPlan(planned, cyc)) { planned = cyc; plans++; }
+        Check(plans == 5, "four rules due in each of 5 cycles: 5 plans, not 20");
         Check(StandWaitCore.EndKind(3, true, true, true, 1, 60f, 50f, true) == StandWaitCore.kEndGaveUp && StandWaitCore.EndKind(0, false, false, false, 0, 1f, 50f, true) == StandWaitCore.kEndNone, "gave up at a privacy lock: named first, not without a blocked cycle");
     }
 

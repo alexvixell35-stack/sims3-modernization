@@ -280,6 +280,238 @@ this section's `lock privacy (... begun in room N)` tail. A strand is a plan tha
   repeating the same wait every few minutes (same Sim, same goal, 3 or more `gave up` lines in a run would be a retry
   loop to look at).
 
+## 7a. Privacy locks on the way (`standwaitlockway` / `standwaitlockwayhh`, 2026-12-09, `post/portallocked-1209`, default off)
+
+**Log lead (12-07 Isla Paradiso soaks, Collins household).** Household Sims upstairs stood out the whole 20 sim-minute stand-and-wait on `FailedBecauseDestinationPortalLocked` (0633: 145 lines; standwait `end timeout ... lock other: 13 locked cycles, 0 privacy`), while routecause said `locked doors 0`.
+
+**Which portal and why [verified in game, s2690/s2691, same save and steps].** `routecauselog` now also writes a `routecause portal:` line at each locked answer of `LotManager.PortalLockedCallback` (hook already in place: `DoorShareCbHook`), naming the portal and re-running each lot handler alone (`RouteCausePortal.cs`). On the Collins lot every household lock was a `DoorSingleCountry` with lock `Anybody`, door rule `None`, `Sim.OnPortalPathPlan=open`, and a `PrivacySituation.OnPortalPathPlan` (toilet, shower, bath) of a Sim inside that room `=LOCKED`: rooms 15 and 6 upstairs, 13 downstairs (bathrooms). So the lock is EA's privacy rule for an occupied bathroom, as designed. Not ours: ts3native DoorShare / DoorMemo rows only ever carry "unlocked", and all these asks were live. "locked doors 0" is because `LockedDoorsDuringPlan` is filled only by `Sim.OnPortalPathPlan` for a Door it refuses (and cleared by `AboutToPlanCallback` after an async job, docs/185 §5). The engine reports the whole plan as `DestinationPortalLocked` when the only way runs through such a room.
+
+**Gap in §7.** `standwaitlocked` (ON by default) ends a privacy-locked wait after 2 cycles, but only when a privacy situation sits in the destination room or the target Sim's room. Here the private room is on the way (a pass-through bathroom, e.g. 9>15, 4>6, 10>6), so the wait is classed `other` and runs to EA's timeout, while the same route planned from a standstill fails at once.
+
+**Fix.** At each locked answer the handlers' classification is kept per Sim (one plan = answers closer than 500 ms). When a blocked cycle's replan failed `DestinationPortalLocked`, §7's rule found nothing, and the record of that replan (at most 1 s old) holds privacy locks only (no door rule, no engine initial lock, no other handler, no unknown source), `standwaitlockway` treats the cycle as privacy-locked, and §7's own give-up applies (the game's end of a wait that ran out; no teleport, no lock opened). A player-set door lock in the same plan keeps EA's wait; a player's own order is never privacy-locked by EA's rule. Household and selected Sims need `standwaitlockwayhh` as well (with `standwaitlockedhh`). Off: the standwait line says `..., standwaitlockway off` when the rule would have applied (needs `routecauselog` on to keep records).
+
+**Checks.** `StandWaitLockedCheck run` adds controls for the record rule (privacy-only plan counts; old record, door/other lock in the same plan, unknown source kept; next plan starts a new record). Run plan: Collins IP soak (s2526 steps); must: `lock privacy (... on the way, room N): ... fix on: gave up cycle`.
+
+**s2692 (ON arm, first build) [in game]:** HOLLOW. The long waits did not recur in that load (23 Collins DestinationPortalLocked lines against 90 in s2690; one locked wait, 2 cycles, ended by a push and a replan). Records worked (62 household locked answers classed `privacy only`, no errors), but that one wait read `other`: its MopPuddle goal is the 8>13 bathroom doorway, which [inferred] resolves to the Sim's own room, and the first build skipped Sims "in the destination room". That gate is dropped (the record already proves the locks were privacy only); the change is built from code and not yet run.
+
+**s2693 (ON arm, second build) [in game]:** HOLLOW for the rule, and a gap found. Rosemarie's MopPuddle wait (goal in the
+9>15 bathroom, Omar standing in its doorway) read `lock other: 5 locked cycles, 0 privacy`: after the wait's one async replan
+(39 ms) every cycle's replan was sync, 1-2 ms, `DestinationPortalLocked`, and [inferred] asked the callback nothing, so the
+record (at most 1 s old) was always stale. (The `routecause portal:` lines are capped at 3 per Sim, portal and rooms, so
+their absence alone proves nothing; the stale record does.) Fix: `RcpPrivacyInWait` also takes a privacy-only record of this
+wait's own plans (first answer at most 2 s before the wait began) when no locked answer came since; a newer locked answer of
+any other kind still replaces it. Controls added to `StandWaitLockedCheck run`. The run also lacked `standwaitlockedhh`
+(needed with `standwaitlockwayhh` for household Sims), so the line said `fix off` whatever the rule found; the rerun sets it.
+
+**s2794 (IP soak 12-10, B2) [from the log; the source is inferred]:** Rosemarie waited 21.3 sim-min on SocialInteractionA
+(`end timeout ... lock other: 12 locked cycles, 0 privacy`). Every replan was `Replan sync`, 0-3 ms, `DestinationPortalLocked`,
+with routecause `locked doors 0, privacy in target room 0` and no `routecause portal:` line for that Sim, door and room pair at
+all (so not the per-key cap). Her start is the door's own spot: she stands at 927.4,55.0,1204.5, the position of
+`DoorSingleCountry 0x4FC00534CA4C1E0` (rooms 13/14), and the goal is the target Sim's own position 927.4,55.0,1203.5, 1 m past
+the door in room 14 (an earlier `PlanFromPoint` failed NoPath with that Sim as the blocker). The same shape as s2693 (Omar in
+the doorway). No script callback answered "locked" in this wait, so no handler, privacy situation or player lock is involved;
+the 18 comes from the native goal step [inferred: the goal-room search from a start that sits on the portal, or a goal under a
+Sim in the door's far lane, marks its rejected record +0x30 = 1 without asking script; docs/548 §2 reads that flag as
+"locked portal on the way"]. Not fixed: the source is not proven, and both Sims are household Sims in one social, so any
+change (clip through the door, re-pick the social spot) is a movement change that needs its own repro. Next step: when a
+blocked cycle fails `DestinationPortalLocked` with no locked answer in the wait, the standwait line says `no callback lock`
+and names the nearest portal within 1 m of the start and of the goal; a forced repro is two household Sims chatting across a
+doorway, one on the door's spot.
+
+**Native source of a `DestinationPortalLocked` with no callback lock (2026-12-10, Ghidra 12.1.4 + llvm-objdump on the repack, static, NOT RUN).**
+- [verified bytes] The goal step's lot portal search (`Route_GoalStep 0x75C2D0 -> 0x63F490 -> 0x63EC40`) returns -1 ("locked") when it finds no way and *any* edge on the frontier cost >= 1e6 (`0x63EC40`, `bVar4`); the goal step turns -1 into the rejected record's `+0x30 = 1`, i.e. status 18.
+- [verified bytes] An edge through a portal (`PortalEdgeCost 0x634500`) costs 1e6 in three cases: a one-way portal from the wrong side; `Portal_IsLocked` (`0x64F2C0`: native cost/AGS/forbidden list, then the script answer, which overrides them when `lot+0x8F` is set); **or the portal's endpoint on either side fails the cell test `0x6338A0`** (quadtree cell class at the Sim's lane endpoint `0x64E910`; passable only for class < 2 or 0xD, `0x66B090`). The script is asked first and answers "open", so the routecause portal hook (locked answers only) prints nothing: that is exactly the `lock other ... 0 privacy`, `locked doors 0`, no `routecause portal:` shape of s2693/s2794 and the 12-10 Collins waits.
+- [verified bytes] The per-portal answer cache (`0x64F1E0`, hash at ctx `+0x20`) lives in a stack context built by each `0x63EC40` call, so it is not stale across plans; no reservation or lock flag outlives its owner on this path.
+- [inferred, from positions] The failing endpoint is a door's lane spot with a standing Sim on it: the waits stand about 1 m from the Collins doors (932.4,58.0,1202.5; 927.4,55.0,1204.5), Rosemarie on the door spot itself in s2794, Omar in the doorway in s2693. Standing Sims keep a footprint in the lot quadtree (`UpdateSimFootprint 0x833560`); in a plan with `BlockedByPeople` (the stand-and-wait replan) another Sim parked on a lane spot closes that door to every goal-step plan until it moves (the routing Sim's own footprint does not: see the correction below); EA's stand-and-wait only waits for others to move. Confirm by logging the cell class at both endpoints of the door nearest the start when a blocked cycle fails 18 with no locked answer.
+- **Not fixed:** the "lock" has a live owner (a Sim standing there) and no stale state was found, so the brief's stale-lock fix does not apply; the cure is a movement change (step the waiting Sim off the lane spot, which `standwaitfix`'s yield/pass already tries) that needs the forced repro below and a run first.
+- [verified bytes, 2026-12-10 second recheck; corrects the first recheck, which said the test never sees the routing Sim] The endpoint cell test `0x6338A0` (thiscall, `ret 0x10`) copies the search context's `ctx+0x40` into its query (`Q+0x40`), and `ctx+0x40` is not a quadtree but the **routing agent record**: `LotPortalSearch 0x63EC40` stores its own first argument there (`0x63ECE6`), `LotPlanner_GoalRooms 0x63F490` passes its first argument through, and `Route_GoalStep 0x75C2D0` passes its sixth (`[ebp+0x1C]`, both calls `0x75C93C` / `0x75CB40`), which `Route_PlanCommon` builds on its stack at `0x760B58..0x760BC7`: `+0` = `route+0x3C` (agent class), `+0x08/+0x0C` = `route+0x40/+0x44` (the follower's ObjectGuid, docs/143 §5), `+0x28` = `route+0x158` (the route options). All three cell classifiers the class read reaches (`0x66B600 -> 0x66B090 -> 0x6681E0 / 0x668C40 / 0x667DB0`) take `agent = Q+0x40` and, per footprint, (a) skip owners in the options' ignore list `O+0x38` (`0x81C970`, when the routing world `0x836200` exists), (b) skip footprints whose filter (vtable `+0x60`) refuses the agent class, (c) **skip the footprint whose owner id (vtable `+0x84`) equals the agent's `+0x08/+0x0C`, i.e. the routing Sim itself**, and (d) give footprint type `0x14` class 1 (passable) unless the options have `BlockedByPeople | BlockedByDynamicFootprints` (`0x81C880(0x1004)`). So the routing Sim's own footprint never fails its portal endpoint test, and the inline list (`&0x114C900`, capacity 1) is not the ignore list (the ignore lists come from the options). What fails the test in a stand-and-wait replan is **another** Sim's (or a dynamic object's) footprint on a lane end, or a static footprint. No self-ignore fix applies (`[PortalSelfCell]` not built); in s2794 the other Sim at the far end is the social target 1 m past the door [inferred, from positions].
+- **Diagnostic (built, `routecauselog`, no new switch, NOT RUN):** a `routecause:` line for `DestinationPortalLocked` with no locked door now ends `no callback lock; lane ends at the start <portal> <id> <m> m: L0=<a>/<b> ...; at the goal ...`, naming the Sims within 0.5 m of each lane end (`self` = the routing Sim; its own footprint is skipped by the test, so `self` alone does not explain a failed end). The cell class itself is native-only (lead).
+- **Standwait line names the lane holders (2026-12-11, line text only, no switch, built from code, NOT RUN).** rlr1210on (Collins IP, readlane on arm) had five waits of 20-22 sim-min (Rosemarie BrushTeeth and SocialInteractionA, Cristobel SocialInteractionA, Martina EnterSleeping, Christopher MopPuddle) reading `lock other` with no locker. [inferred from the log] Each was this shape, not a stale lock: every locked callback answer for the Collins that run was a live `PrivacySituation.OnPortalPathPlan` of an occupied bathroom (owner inside), the waits' replans got no locked answer at all, and the `routecause:` lines show another household Sim on the far lane end of the bathroom door `DoorSingleCountry 0x4FC00534D025B50` (`L0=Cristobel/self`, `L0=self+Christopher/Omar`, ...): Sims leaving the bathroom and Sims waiting to enter hold each other's lane end. [verified, decompiled] EA's privacy lock is registered and removed with the situation (`PrivacySituation.RegisterCallbacks` / `CleanUp`, `Lot.PortalPathPlan` add/remove), so no lock outlives its owner on that path either. When the record has no privacy answer and the plan locked no door, the `standwait:` line now reads `lock other (no callback lock; on the lane ends of <portal> <id>: <full names>)` (Sims within 0.5 m of a lane end of the portal nearest the Sim and the goal, the routing Sim left out); `no callback lock` is said only when the per-Sim record is kept (`routecauselog` or `standwaitlockway` on). The wait itself is unchanged. `StandWaitLockedCheck run` adds `no callback lock in the wait`.
+
+**Forced repro `standwaitlockway-force` (2026-12-10, built, NOT RUN).** A 3x6 house: room C (no fixtures) reachable only
+through bathroom B (toilet), B through hall A; both inner doors are real doors (build_layout map `D`; a wall gap is an archway,
+which no privacy situation locks). [verified, decompiled] `PrivacySituation.OnPortalPathPlan` locks the bathroom only for a
+walk that is autonomous (priority up to Privacy) or non-autonomous below UserDirected, so a player's Go Here is never locked:
+Bo's walk is queued as his own (`go_here autonomous: true`), planned while the toilet is free (gate: plan Succeeded), then Ada
+sits. Off: Bo stands and waits (`lock other (..., standwaitlockway off)`); on: `lock privacy (ToiletSituation of Ada Lockway
+on the way, room R) ... fix on: gave up cycle 2`. Queue `tools/harness/queues/standwaitlockway-force-1210.json`.
+
+## 7b. Waits on an answer no waiting can change (`standwaitdead` / `standwaitdeadhh`, 2026-12-10, `post/portallocked-1209`, built from code, default off, NOT RUN)
+
+**Log lead (IP soaks s2781-s2784).** (a) An unseen townie (VisitCommunityLot) 1 m from its goal: 9 of 10 blocked cycles, 20.8 sim-min, `NoPathToDestination blocker None, end timeout`; each cycle's unseenrelax plan (people and dynamic footprints cleared) failed the same way, and each replan cost 256-384 ms (ten sim-cpu hitches of 274-333 ms). Twelve more unseenrelax lines show the same <= 1 m shape near y ~ 30. (b) A Collins birthday guest (ParticipateInBirthdayCelebration) 13 of 14 cycles, 21.6 sim-min, `NoDestinationSpecified blocker None, end timeout`, 18 routefail lines; a GoHere in the same room the same.
+
+**What EA does [verified, decompiled; §2].** The obstacle wait replans with "blocked by people" every cycle and, while that fails, answers "keep waiting" until the timeout fails the route. Its purpose is blockers that move (Sims). "No destination" and "no path, no blocker" are not about Sims once a plan without people fails the same way.
+
+**Fix (`StandWaitDead.cs`, rules in `StandWaitDeadCore.cs`).** A blocked cycle whose replan answers `FailedBecauseNoDestinationSpecified`, or `FailedBecauseNoPathToDestination` with blocker None, is dead once a people-free plan in this wait failed with such an answer: unseenrelax's own plan of that replan (record at most 1 s old), standwaitfix's pass plan of the same cycle, or else one people-free plan of ours (once per wait; when it finds a way, the plan is put back with people and the game's wait goes on). After `kStandWaitDeadCycles` (2) dead cycles in a row the wait ends as §7 does: the handler answers "stop" without electing an exit, the route fails the game's way and the interaction takes its own failure branch. A player's order ends the same way, only sooner; nothing is redirected. On a no-path answer (a no-destination answer has no goal to go to) an unseen townie (not household, UfWhy 0, not on screen or near the camera) is instead placed on the goal when the clip grace (`kClipGraceMinutes`) has passed, no Sim stands within 0.5 m of it, no crib is within 1 m and no player-set door lock closes the goal's room; the route is then planned once more from there (else it fails as above). A baby or toddler target, or a crib / high chair target, keeps the game's wait (cribwait's case, docs/703). Household and selected Sims need `standwaitdeadhh` as well (acts only with `standwaitdead`; never clipped). Off: compare mode counts (`would end`, `would plan without people`). Counters 8740-8750.
+
+**Checks (2026-12-10, no game).** `node tools/selftest/standwaitdead/run.ts` (answers, decisions, clip rule, both logged waits modelled: end in cycle 2 instead of 20.8 / 21.6 sim-min; Sim blockers and non-consecutive dead answers keep the wait). In game: `StandWaitDeadCheck run` (repro `standwaitdead-check`). Run plan: Collins IP soak with `standwaitlog`, A/B; must on the ON arm: `dead no path, no blocker: ... (unseenrelax), gave up (waiting cannot help) cycle 2` or `clipped to the goal`; count `end timeout` lines with those answers and the ReplanAsync hitches between them.
+
+## 7c. Lane-end deadlock at a bathroom door (`standwaitlane` / `standwaitlanehh`, 2026-12-11, `fix/lanedeadlock-1211`, built from code, default off, NOT RUN)
+
+**Log lead (Collins IP soak `phase-20261210-2303`, readlane on arm).** Five household waits of 20.5-22.1 sim-min ran to EA's timeout: Rosemarie BrushTeeth (13 of 14 cycles blocked) and SocialInteractionA (12 of 13), Cristobel SocialInteractionA (12 of 13, a late yield in cycle 12), Martina EnterSleeping, Christopher MopPuddle. Every one reads `plan FailedBecauseDestinationPortalLocked blocker None ... fix on: yield cycle 0, pushed 0 in 0 cycles, pass cycle 0 (1-5 plans) ... lock other: N locked cycles, 0 privacy`, and their `routecause:` lines say `no callback lock; lane ends at the start DoorSingleCountry 0x4FC00534D025B50 0.7 m: L0=Cristobel/self` (and the like): another household Sim on the far lane end of the bathroom door.
+
+**Why standwaitfix did not resolve them [from the log + source].**
+- The switch was on: `fix on` on every line (household waiters, so `standwaitfixhh` too).
+- Push: `SwfBlockers` names the plan's blocker (None for a lock answer), Sims within 0.6 m of the goal point and Sims within 0.5 m of the waiter. The holder stands on the door's other lane end, about 1.4 m away and not at the goal: never named, so `pushed 0` and `StandWaitCore.Decide`'s mutual rule (Waiting + NamedMe) never sees the pair. It is two waiters each waiting on the other, neither naming the other.
+- Pass: `SwfCycle`'s people-free replan (`BlockedByPeople` off) ran 1-5 times and failed each time: [verified native, LadderFoot.cs header / §7a] the lane-end point test `0x6338A0` reads the routing cells, where a standing Sim's footprint lies, for every plan with or without people.
+- Yield: needs a push request or a cancel for the waiter; nobody sends one (the other waiter does not name it either). Cristobel's one yield at cycle 12 came from outside [inferred].
+- So no step-off spot is even looked for: standwaitfix only pushes Sims it names and never moves the waiter itself.
+
+**What EA does [verified, decompiled].** `Door.DoAdditionalLaneChecks` (and `NonAnimatedDoor`) pushes the Sims within 0.5 m of the lane's two slots that are not routing (`RoutingComponent.PushSimsStatic`, `PushSimsAwayDistanceMin/Max`), but only for a Sim that arrives at the door after a plan that succeeded. A routing Sim (a waiter) is pushed by `SimRoutingComponent.RequestMidRoutePush` (from `PushSimsStatic`), which sets `MidRoutePushRequested`; standwaitfix's yield answers it with the game's own exit. EA's stand-and-wait handler pushes the Sims its plan names; here the plan names none, so the door's own rule never gets its turn.
+
+**Fix (`StandWaitLane.cs`, rules in `StandWaitLaneCore.cs`).** In a blocked cycle whose replan failed `DestinationPortalLocked`, with no door locked during the plan (`LockedDoorsDuringPlan` empty: a player's door lock or door rule fills it) and no locked callback answer since the wait began (the per-Sim record of `RouteCausePortal.cs`, now also kept when `standwaitlane` is on), and the portal nearest the waiter (else its goal) is a `Door` / `NonAnimatedDoor`, the Sims within the door's 0.5 m of a lane end join the cycle's blockers (`Blocker.Lane`). standwaitfix's own rules then decide: the game's push (`PushSims`, as for any blocker), the game's `IsSimPushable`, the scope rule, and the mutual rule (both waiters name each other from the second cycle: only the outranked one is pushed and yields, the other walks on). A lane holder is pushed even when it is the waiter's social partner (the door's rule spares no partner; without `Lane` the partner rule is unchanged). Never taken: a Sim of a privacy situation (a bathroom in use stays EA's), a Sim on a player's order (never redirected, not even to step aside), a Sim walking through. Nothing teleports; no door or lock is opened; the waiter's own route is never redirected. Needs `standwaitfix` (+ `standwaitfixhh` for household waiters); household and selected Sims as waiter or as holder need `standwaitlanehh`, read only after `standwaitlane` (lane holders are added only with the base on). No hook of its own (it runs in standwaitfix's cycle hook, installed from ApplyTuned). Off: the standwait line names the holders and says `standwaitlane off: would push in N cycles` (with `routecauselog` on). Counters 6040-6043 (`fixes-6040`).
+
+**Pre-mortem (how this could go wrong).**
+- First named cycle: neither waiter has named the other yet, so both may push once; both then yield and step aside, and can meet again. From the next cycle the mutual rule picks one. Watch for repeated `yield` lines on the same pair.
+- The pushed Sim steps aside with EA's push route (`PlanRouteForPush`: its own room, push radii). In a 1-tile bathroom there may be no spot: EA's push then fails and the wait goes on as before (no worse than today).
+- A holder busy in an interaction at the door (brushing teeth at a sink beside it) gets `BePushed` at the waiter's priority: EA's priority rule decides (as at a door arrival). **Wrong (§7d):** `PushSimsStatic` queues no `BePushed` for a Sim in any ordinary interaction or a conversation; such a holder never moves.
+- A real lock not seen by the record (a native-only lock from the cost/AGS list in `Portal_IsLocked 0x64F2C0`) with a Sim on the lane end: we push the Sim, the replan still fails, the wait continues as EA's. Cost: one push.
+- Nearest-portal pick: a door within 2 m of the waiter that is not the one on the way (two doors side by side): the holders of the wrong door are pushed. Bounded to 0.5 m lane ends; the line names the door.
+- Caught exceptions count in `kSwnErrors` (6043); the cycle then runs as without the rule.
+
+**Static review (2026-12-11).** Gating: every action path needs `standwaitlane` and standwaitfix's own `on`; household gates read `standwaitlanehh` only on paths that already passed `standwaitlane`. Loops: lanes capped at 4, ends 2, `SwfAdd` capped at `kSwfMaxBlockers`; no retry. Order: null checks before use (`door` via `is`, `SimRoutingComponent` null counts as a locked door = keep EA's wait). Player order: a waiter's order is never touched (we only push others); holders on an order are refused. Privacy: holders in a privacy situation refused, and any privacy answer in the wait (record) disables the rule; unreadable handler list counts as in privacy. No teleport, no clip, no tuning value changed. Propagation: the same "Sims on a lane end close a portal with no blocker named" shape is covered for ladders by `ladderfootshoo` (LadderFoot.cs) at plan time; doors at plan time (a first plan that fails at once, no stand-and-wait) are not covered here: lead, not built.
+
+**Checks (no game).** `node tools/selftest/standwaitlane/run.ts` (shape, holder answers, the Collins pair modelled: before nothing is pushed; after exactly one of the pair is pushed and yields; partner off the lane, scope and `IsSimPushable` refusals hold); `node tools/selftest/standwait/run.ts` unchanged PASS. In game: `StandWaitLaneCheck run`. Forced repro `standwaitlane-force` (repros.json): a 3x4 house, bathroom and hall joined by one door; Ina and Oz placed one tile behind the two lane ends and sent through back to back as their own walks (placing them on the lane ends makes each first plan fail at once, no wait; see the repro note). Off must show `standwaitlane off: would push`; on must show `end yield|pass|replan ok after push ... standwaitlane on: named in N cycles`. Package built `--on kStandWaitLane,kStandWaitLaneHousehold`.
+
+## 7d. Pushes that do not free the lane; clip through the door (`standwaitlaneclip` / `standwaitlanecliphh`, 2026-12-11, `fix/lanedeadlock-1211`, built from code, default off, NOT RUN)
+
+**Log (IP soak `lnsoak1211`, Collins, standwaitfix + hh, standwaitlane + hh, standwaitdead + hh, standwaitlog on; counters 6040 = 27, 6041 = 0, 6042 = 8, 6043 = 0).** Read from the per-cycle `routecause:` / `routefail:` lines with positions (bathroom door `DoorSingleCountry 0x4FC00534D025B50` at about 932.4, 58.0, 1202.5; its lane ends about 1201.6-1202.0 and 1203.0-1203.4 on z).
+
+| wait | holder named | where the holder was | pushes | end |
+|---|---|---|---|---|
+| Omar SocialInteractionA, at 932.0,58.0,1203.3 | Cristobel (his social target) | 932.3-932.4,58.0,1202.5, the doorway, before (his `PlanFromPoint` blocker Sim at 932.4,58.0,1202.5), during and after (her own plans from 932.3,58.0,1202.5 at the wait's end) | 13 in 12 cycles | timeout 21.1 |
+| Rosemarie GussyUp, at 932.9,58.0,1203.7 | Martina | 932.4,58.0,1202.5, the doorway; her own `SocialInteractionA` plans failed `DestinationPortalLocked` from there (no stand-and-wait: she never routed) | 9 in 9 | timeout 21.1 |
+| Martina SocialInteractionA, at 937.8,55.0,1202.9 | (none by the lane rule) | Rosemarie on the far lane end of `DoorSingleColonialContemporary 0x4FC00533DD168C0`, 3 m on, at Martina's goal side | 0 | timeout 23.7 |
+| Cristobel MopPuddle, at 932.4,58.0,1203.5 | Rosemarie | Rosemarie left the lane end | 1 | replan ok after push |
+
+Answers. (1) The holders never moved: no push was carried out. [verified, decompiled] `RoutingComponent.PushSimsStatic` (standwaitfix's `PushSims(list, false)`) removes a Sim with a `Conversation` (`allowPushOutOfConversation` false), and for a standing Sim queues `BePushed` only when its running (or transition) interaction is null (`Allow`) or an `IBePushedCanCancel` (three objects in the game: BarAdvanced, TanningBooth, Treehouse); every other interaction is `Disallow` (`bForceAllowPushOutOfInteraction` false). Only a routing Sim gets `RequestMidRoutePush`. Cristobel stood in Omar's social; Martina in her own social, planning and failing without routing. `pushed N` counted asks; none was taken (the line did not say). §7c's pre-mortem ("EA's priority rule decides") was wrong: no priority is compared on this path. Even EA's own door rule (`Door.DoAdditionalLaneChecks`) uses the same call (with `allowPushOutOfConversation` true) and would not move them either. (2) No replan failed for another reason: every failing cycle had the same Sim on the same lane end; the one success (Cristobel's) came in the cycle after the holder had left. No sign of the native lane-cell scratch staying stale (tendclip's probe-plan note, docs/895 §2b): busy households search all the time. (3) Martina's 0 pushes: `SwnLaneHolders` read only the door nearest the waiter if it was a door (a French door 0.5 m from her, with Cristobel walking through its lane end: refused as walking, part of 6042 = 8) and never the goal's door where Rosemarie stood. (4) The `standwait:` line is cut at the diag channel's 470 characters (`DiagLine`): the lane part was lost in every soak line, so the soak's musts could not see it.
+
+**Fix (`StandWaitLane.cs`, rules `StandWaitLaneCore.cs`).**
+- Bug fix inside `standwaitlane`: both the door nearest the waiter and the door nearest its goal are read; the named door is the first with a holder taken.
+- Push accounting: after standwaitfix's push, each lane holder counts as taken (a `BePushed` queued or a push running, `SwfPushTaken`, now shared with `PushAcceptedLast`) or not taken.
+- `standwaitlaneclip` (needs `standwaitlane`; household and selected waiters `standwaitlanecliphh` too): after `kClipAfterCycles` (3) blocked cycles in a row with a holder taken (cycles 1-2 pushed it), in the cycle after yield, pass and standwaitdead had their turn and before the push, the waiter is set on a free spot just beyond the door: the far lane end of the lane nearest it, else 0.6 m further in, else 0.3 m in and 0.6 m to either side, else 1 m in (`StandWaitLaneCore.Spot`); the spot must be on the far end's lot and room, with no Sim within 0.5 m (never on a Sim), no crib within 1 m (`SwfCribNear`, now shared with standwaitdead's clip), and routable (`Route.IsPointRoutable`). Then `Route.Replan()`; on success the handler exits "follow the path" as standwaitdead's clip does; on failure the game's wait goes on from beyond the door (`kSwnClipPlanFailed`). Once per wait.
+- Never: a door or a room beyond the player locked against the waiter (`CommonDoor.LockType` / `IsAllowedThrough`, `HhDoorLockedAgainst`); a room beyond with a privacy situation whose owner is inside and which holds for the waiter (`SwlRoom` with the game's `OtherSimCanIgnorePrivacy`); a walk to a Sim standing on the door's lane ends (Omar's social: passing Cristobel does not bring him to her); a waiter more than 2 m from the near lane end (no teleport for a walk); a goal that is not beyond the door (far end not nearer the goal than the near end; no goal = no clip). Holders are never moved by it. A player's order is never redirected: the waiter goes on with its own walk (clipping at portals is allowed at once).
+- Off (or the waiter out of scope): compare mode, `would clip cycle N`; refusals are named (`kept (<reason>)`).
+- A `standwaitlane:` line of its own (with `standwaitlog`, same line cap) carries the waiter, goal, end, door, lane cycles and longest run, holder pushes taken of asked, the clip, and each holder with its interaction and position. `StandWaitLaneCheck result` returns the last one; `ends:<Sim>` names the lane ends of the door nearest a Sim (repro gate).
+- Counters 6044 clipped, 6045 would clip, 6046 kept (once per wait), 6047 clipped but the replan failed (`fixes-6044`).
+
+Of the soak waits this would have changed: Rosemarie GussyUp (1 m from the door, mirror beyond, Martina in the doorway: a spot further in or to the side). Not Omar (walk to the holder: `standwaitsocial`'s case, household exempt there), not Martina (3 m from the door, the near lane end held by Christopher, her target on the far one).
+
+**Pre-mortem.**
+- The spot is beyond the far lane end, inside the room the waiter was going to. A spot that is routable but boxed in (behind a tub) makes the replan fail: counted (6047), the waiter waits there instead of in the doorway; EA's timeout still ends it.
+- A holder that is the waiter's mutual partner (both waiting on each other): standwaitfix's mutual rule acts in cycles 1-2; only if neither moved does the clip come. The clipped one walks on; the other's next replan sees its lane end free.
+- Clip visible on screen: a portal pop, as at stairs and ladders (allowed at portals). No fade (same as standwaitdead's clip in this handler: no yield inside the route callback).
+- Two doors side by side: the lane nearest the waiter is used; the side check (goal beyond) refuses the wrong door.
+- A Sim carrying a child (Christopher's `PutCarriedChildInCrib`) clips with the child; the crib rule only keeps the spot out of a crib.
+- Plan from the spot: `PlanFromPoint` replaces the stand-and-wait route's failed plan with another failed one when it fails; the game's next cycle replans from where the Sim stands, as before. One plan per blocked cycle at most (bounded by EA's cycles).
+- A holder whose own story or task keeps it on the lane end (Omar reading to Martina) is not this rule's: readlane steps the parent off; standwaitlaneclip keeps out when the goal lies on the waiter's side.
+- Caught exceptions count in 6043 (the cycle runs on as without the rule).
+
+**Static review (2026-12-11).** Gating: the clip acts only with `standwaitlaneclip` (which reads `kStandWaitLane` too), the lane rule's `on` for this waiter (standwaitfix + scope + standwaitlanehh) and, for household and selected waiters, `standwaitlanecliphh`. Loops: lanes <= 4, spots 5, once per wait; `LaneRun` resets on any cycle without a taken holder or with a plan that succeeded. Order: door null/destroyed/kind checked before `PortalComponent`; lock and privacy before geometry; the spot search only when every other rule allows; compare mode never plans (no side effect); the plan from the spot comes before the move, so a failed plan moves nobody. Spot rule `SpotOk` (room, Sim, crib, 0.3 m from the start, routable) checked offline with 6 more hand mutants. No new hook (standwaitfix's cycle hook, installed from ApplyTuned). No EA value tuned. Propagation: standwaitdead's crib test now uses the shared `SwfCribNear`; the push-taken test is shared with `PushAcceptedLast`. Same shape elsewhere ("a push asked of a Sim busy in place is silently dropped"): `clipwait` (ClipWait.cs) already treats it as the reason to clip after the grace; listed as a lead for any other caller that counts `PushSims` asks as pushes.
+
+**Checks (no game).** `node tools/selftest/standwaitlane/run.ts`: the clip rules (soak case clips; lock, privacy, walk to holder, reach, side, no spot refuse; due only after the push cycles, once) run against 12 hand mutants (each guard dropped, the order swapped, off-by-one reach, a level goal, twice per wait, one cycle short, no pushes first), all caught; spot geometry. In game: `StandWaitLaneCheck run` (adds the clip and its controls).
+
+**Soak socialdoor1211 (2026-12-11, phase-20261211-0647; this branch under fix/socialdoor-1211).** Two clips fired. The line's `at` is where the waiter stood at the wait's end, so after a clip it equals the spot: that read as "the clip went to the waiter's own place", but the routefail lines show real moves: Christopher BrushTeeth from 932.2,58.0,1203.7 (hall, room 9) to 932.4,58.0,1201.5 (room 15), MopPuddle from 932.8,58.0,1202.1 (room 15) to 932.4,58.0,1203.5 (room 9, plan ok). Two changes: (1) the clip part now says `from <start> to <spot>`, and `StandWaitLaneCore.SpotOk` refuses any spot within `kClipMinMove` (0.3 m) of the waiter (a guard, never seen); (2) BrushTeeth's clip landed in the bathroom but his replan failed `NoPath`, blocker Omar (the same holder, in the doorway, on the sink's way), so he waited on there. The route is now planned from the spot first (`Route.PlanFromPoint`, the game's own call); only when that succeeds is the waiter moved and the handler exits "follow the path", else the wait stays EA's (`kept (no way on from the spot)`, counter 6047, once per wait in 6046). Martina's Bed_BeReadToSleep waits (12.5, 21.3 sim-min, `holder pushes taken 0 of 13, clip kept (goal not beyond the door)`): the holder is Omar idling in Bed_ReadToSleep on the lane end while Martina walks to her bed. That is readlane's case exactly (ReadWalk.cs on test/merged-1210h, docs/686 §22.8: the story's parent idling within 0.5 m of a portal lane end while the child's transition is to the bed steps off to a free spot in its room); readlane was not in that package. The clip rightly refused: her bed is on her side of the door. No extension built.
+
+**Repro `standwaitlane-force` (redesigned).** The Go Here version went HOLLOW twice: two walks meeting at a door do not deadlock live. The soak's shape is a holder busy in place on a lane end and a waiter whose plan was made while the lane was clear. Map: bathroom with a floor mirror (`MirrorFloorCountry`, facing the door) whose user spot is the door's inner lane end, a toilet beside it, a 4-row hall. Per arm: Ina (bathroom, beside the mirror) gets her own Practice Speech, Oz (4 m down the hall) his own toilet visit right after, so his plan sees the lane clear and he arrives after she stands there. Case check: Practice Speech is no `IBePushedCanCancel` and Ina does not route, so EA's push, the door's step-away and standwaitfix's push all leave her; the people-free plan fails on her footprint; only her stopping or EA's 20 sim-min timeout ends the wait. Gates: doors, Sims on their tiles, Ina on a lane end in PracticeSpeech (`ends:`), else HOLLOW. Arms: off (lane cycles, no pushes), lane (pushes asked, taken 0, would clip), clip (`end clipped through the door (lane ends held)`, plan ok). Package `--on kStandWaitLane,kStandWaitLaneHousehold,kStandWaitLaneClip,kStandWaitLaneClipHousehold`.
+
+## 7e. A social's starter and its partner on the lane end (`standwaitlanesocial` / `standwaitlanesocialhh`, 2026-12-11, `fix/socialdoor-1211`, built from code, default off, NOT RUN)
+
+**The two waits §7d did not cover (lnsoak1211, `phase-20261211-0457`).**
+- Omar `SocialInteractionA`, 21.1 sim-min, at 932.0,58.0,1203.3 (hall, room 9): goal 932.4,58.0,1202.5 = his partner Cristobel's position, `target Sim ... room 15` (the bathroom); Cristobel stood in the doorway of `DoorSingleCountry 0x4FC00534D025B50` the whole wait. Every replan `FailedBecauseDestinationPortalLocked`; standwaitsocial: 4 failed people-free passes, `exempt (household)` (standwaitsocialhh off). §7d's clip would keep it: "its walk is to a lane holder".
+- Martina `SocialInteractionA`, 23.7 sim-min, at 937.8,55.0,1202.9 (room 0): goal 934.3,55.0,1202.0 = her partner Rosemarie (room 14), who stood on the far lane end of `DoorSingleColonialContemporary 0x4FC00533DD168C0`; Christopher (his own `PutCarriedChildInCrib` wait) stood on its near lane end. Replans 1-2 ms, all `DestinationPortalLocked`; 5 failed passes, `exempt (household)`.
+- Code 18 [verified, decompiled `RoutePlanResultType`]: the native plan result 18 is `FailedBecauseDestinationPortalLocked` (0 Unknown, 1 Succeeded, ..., 16 NoPathToDestination, 18 DestinationPortalLocked); the `routefail job ... result 18` lines are the same answer. Martina's plans out of the bathroom (lines 9565/9567, `kind foreign`, `nodes 0 in 0 plans`, `door asks 1`) are the plans her partner's task makes for her (`RouteSimsToSocial`, see below) while she stands at 932.4,58.0,1202.5 in the doorway and Rosemarie (GussyUp waiter) stands on the hall lane end: the planner refuses the start portal before it expands a node, so `PlaceSocial` returns false and the social ends with no walk (no route, so no stand-and-wait of her own). That is the GussyUp wait's other half; §7d's clip of Rosemarie is the answer there.
+
+**What EA does [verified, decompiled `Sims3.Gameplay.Socializing.SocialInteraction`].**
+- `BeginSocialInteraction` -> `SocialRouteA` (starter's task): `LockSimB` pushes the partner's `SocialInteractionB`; then only on another level, or farther than `kSocialRouteMinDist` (5 m) from a partner not routing, a walk to a `RadialRangeDestination` ring round the partner with `route.SetValidRooms(partner lot, { partner.RoomId })`; otherwise a turn in place (also when the partner is inside a `PortalAction`).
+- The partner's `ReceiveSocialInteraction` waits for that first step (`mbInitialRoute`), then `SetupTwoPersonSocial`: `Route.IsOkToIdleAtCurrentLocation(partner, radius = mSocialDist / 2)`; `TooCloseToWall/Object` -> a step aside (`Sim.Wander`, the partner's room); `InDoorWay`, wall or object -> a `SocialJigTwoPerson` placed by `GlobalFunctions.FindGoodLocationNearby` (same room, then the starter's spot, then adjacent rooms) and both walk to its slots; else `PlaceSocial` -> `RouteSimsToSocial`: the starter's walk to a ring at the social's distance round the partner, again `SetValidRooms` with the partner's room (on a non-world lot), planned in the partner's task, and a turn for the partner. The starter walks that plan (`actor.DoRoute(mRoute)`) after the partner reached `SyncLevel.Routed`; the partner stands in `SocialInteractionB` until then.
+- So EA's social route never targets the person directly and never picks a jig spot unless the setup judged the partner's spot bad; the ring is always limited to the partner's room. EA's only doorway answer is that one setup test (`InDoorWay` is used nowhere else in the game). Once it passed, nothing re-checks: the partner holding the lane end of the door to its own room makes every replan `DestinationPortalLocked`, and `PushSimsStatic` never moves a Sim in an interaction (§7d). `SimRoutingComponent.DoRoute` with a failed plan fails at once (no replan), so even the jig path cannot help after the fact: the starter's slot plan is made while the partner still holds the lane.
+- Whether the setup test missed Cristobel (the native idle check, radius `mSocialDist / 2`) or she reached the doorway after it ran is not in the log [inferred: the goal is her exact spot, so `PlaceSocial` ran, not the jig].
+
+**Fix (`StandWaitLane.cs` `SwnSocialClip`, rules `StandWaitLaneCore.Social` / `ClipSocial`).** Inside §7d's clip, when its answer is "a walk to a lane holder": if the waiter runs a plain `SocialInteractionA` (exact class, no `SocialJig`), the holder is its target running the `SocialInteractionB` of this social (exact class, target = the waiter), and the partner's `RoomId` (EA's ring room) is the room of the door's far lane end and not of the near one, then passing the door does bring the starter to its goal: the walk-to-holder and goal-side answers are replaced by that room test. Everything else of the clip holds, in order: a door or room beyond locked against the waiter by the player (never bypassed), a privacy situation beyond whose owner is inside (never entered), the 2 m reach from the near lane end (no teleport for a walk), a free spot (no Sim within 0.5 m, no crib within 1 m, routable, same lot and room), once per wait, after `kClipAfterCycles` held cycles. Then `Route.Replan()`: from inside the partner's room the ring needs no portal. The partner is never moved; a player's order is never redirected (the starter goes on with its own walk; clipping at a portal is at once).
+- Switches: `standwaitlanesocial` (needs `standwaitlaneclip`, which needs `standwaitlane`; read through `ShortcutOn`), household and selected starters `standwaitlanesocialhh`, read only after the base; the clip itself still needs `standwaitlanecliphh` for them. No hook of its own: it runs in standwaitfix's cycle hook, installed from ApplyTuned only when standwaitfix is on at load.
+- Off: compare mode, `standwaitlanesocial off: would clip cycle N` on the `standwaitlane:` line; refusals `standwaitlanesocial kept (<reason>)`. Counters 6048 clipped by this rule, 6049 would, 6050 kept (once per wait), 6051 spare (`fixes-6048`); errors in 6043 as the rest of the lane rule.
+
+Of the two soak waits: Omar would be clipped (0.4 m from the hall lane end, Cristobel's room 15 beyond, spots further into the bathroom more than 0.5 m from her). Martina not: 2.5 m from the near lane end (`too far from the door`; a clip from there is a teleport of a walk) and Christopher stands on it. Her wait ends as before by EA's timeout, or earlier by `standwaitsocialhh` (2 failed people-free passes; existing switch, off in the soak) [inferred: the same `exempt (household)` tail on both lines].
+
+**Pre-mortem.**
+- The partner stands on the far lane end, not in the door: every spot within 0.5 m of her is refused; spot 1-4 (0.6-1 m in, or to a side) remain; a 1-tile bathroom may have none: `kept (no free spot beyond)`, EA's wait as before.
+- The ring round her in her room may be cramped (tub, toilet): the replan fails (6047), the starter waits inside the room instead of the hall; EA's timeout still ends it. The partner then stands between him and the hall: his later walks out need her lane end too [inferred; the next social or her own walk frees it].
+- She leaves the lane end in the same cycle (her `SocialInteractionB` ends): the clip has already happened; the replan from beyond still reaches the ring or `ContinueAndFollowPath` follows a plan to where she was. Harmless.
+- A social started by the player (Omar selected, user-directed): the starter's own walk continues through the portal; no redirect. Privacy beyond: refused when it holds for him.
+- NPC starters: `standwaitsocial` (on by default) gives up after 2 failed passes; the clip is due after 3 held cycles, so which comes first depends on when the passes fall. Both end the 20-min wait; the clip keeps the social.
+- Rooms: `Sim.RoomId` of a Sim in a doorway is the room EA used for the ring (the routecause line read room 15 for Cristobel); the near and far ends' rooms come from `World.GetLotLocation`. An unknown room (-1) refuses.
+
+**Static review (2026-12-11).** Gating: acts only after §7d's clip computed `kClipToHolder` and only when `standwaitlanesocial` (and for household/selected starters `standwaitlanesocialhh`) is on; the clip's own `on` (standwaitlaneclip + hh) still decides the act. Loops: none added. Order: null checks (`as`, `HasBeenDestroyed`, `InteractionQueue`) before use; lock and privacy before reach and spot (`ClipSocial` reuses `Clip` with the same order). Exact types only (no subclasses such as pillow fights, pool socials). No tuning value changed; no teleport for a walk (2 m reach); never on a Sim or in a crib (shared `SwnSpot`). Propagation: rule `tools/static/room-limited-route.astgrep.yml` (a route limited to a target's room, `SetValidRooms(lot, { x.RoomId })`) finds 44 sites in the decompiled game; the two social ones are this fix. Those whose target can be a Sim standing still are leads, not built (the rule here reads the social pair only): `PerformanceCareer.cs:1084`, `PhotographableUtil.cs:48`, `OccultImaginaryFriend.cs:109`; the rest target objects, which never stand on a lane end.
+
+**Checks (no game).** `node tools/selftest/standwaitlane/run.ts`: 16 social rule checks (Omar clips; not a starter, a jig, not the partner, the partner's room on the waiter's side, in a third room, a one-room lane, unknown rooms; lock, privacy, reach, no spot) and 14 hand mutants (each guard dropped, unknown room passes, one-room lane passes, wrong order, the walk-to-holder or side test kept), all caught; the §7c/§7d checks unchanged PASS. In game: `StandWaitLaneCheck run` adds `social clip=` and its controls. Held job `socialdoor1211` (Collins IP soak, lnsoak format, package `--on kStandWaitLane,kStandWaitLaneHousehold,kStandWaitLaneClip,kStandWaitLaneClipHousehold,kStandWaitLaneSocial,kStandWaitLaneSocialHousehold`): a natural case shows `standwaitlanesocial: to the partner's room` on a `standwaitlane:` line and 6048 > 0; no forced repro (fix-repro-check EXEMPT with the reason: EA's own setup moves a partner it judges in a doorway, so a placed partner may not hold the lane).
+
+## 7f. Idle Sims on a door's lane end step aside (`laneidlenudge` / `laneidlenudgehh`, 2026-12-11, `fix/laneidle-1211`, built from code, default off, NOT RUN)
+
+**Why one rule.** §7c-§7e and readlane (§22.8, on the merged test branch) each fixed one holder: a story's parent (`Bed_ReadToSleep`), a social's partner, a mirror user. The holder tally of the 12-10/12-11 runs' `standwaitlane:` lines: `Bed_ReadToSleep` 5, walking 3, `ReactionInteraction` 2, `SocialInteractionB` 1, a player's order 1, `Fridge_CleanOutBadFood` 1. Other leads: bathing a large dog, TeachToWalk, woohoo in a small bathroom, Mirror PracticeSpeech. The common shape is a Sim busy in place on a lane end, which the game never moves.
+
+**What EA does [verified, decompiled].**
+- `Door` / `NonAnimatedDoor.DoAdditionalLaneChecks` pushes Sims within 0.5 m of a lane's two slots that are not routing, and only when a Sim arrives at the door after a plan that succeeded. The push is `RoutingComponent.PushSimsStatic`. It drops Sims in a conversation, and it queues `BePushed` only for a Sim with no interaction or an `IBePushedCanCancel` one (§7d).
+- A standing Sim's footprint fails the lane-end cell test of every plan through that door. The answer is `FailedBecauseDestinationPortalLocked` with no callback lock (§7a, [verified bytes]).
+- `Sim.LoopIdle` starts the standing idle loop. EA's in-place waits call it inside their wait loops. `Bed_ReadToSleep.Run` calls it every tick while the child walks to the bed. `Conversation.BeginJoin` calls it every tick, and so do `TeachToWalk`, `SimQueue`, `GoHereWith`, seesaws, bars and stylists. Sibling rule `tools/static/idle-wait-loop.astgrep.yml` finds 32 such loops in 25 files. `SocialInteraction.ReceiveSocialInteraction` (the partner's `SocialInteractionB`) calls it only once, before its `Sleep(0)` wait for the starter.
+- EA has one doorway test, `Route.IsOkToIdleAtCurrentLocation` (`InDoorWay`). Only `SetupTwoPersonSocial` uses it, once (§7e).
+
+**Trigger: the failed plan, not the start.**
+- I chose the alternative trigger. A plan that fails `FailedBecauseDestinationPortalLocked` with no door locked during it (`RclNoDoorLock`) marks the Sims within 0.5 m of a lane end of the doors nearest its start and goal (`RclNearestPortal`, standwaitlane's door test). Sims routing through are not marked (`SwnWalking`).
+- The marked Sim acts at its next `Sim.LoopIdle` on its own task (`LoopIdleHook`, before the idle). That is the safe point.
+- Why this trigger and not "every stationary start on a lane end":
+  - Cheaper. Nothing runs until such a plan fails, which is rare. A start test would scan the lot's portals at every `LoopIdle`, and several wait loops call that every tick.
+  - More robust. A Sim idling in a doorway nobody needs is left alone (immersion). The mark names the blocked Sim, so a social partner waiting for exactly that Sim can step for it.
+- Hooks: two existing ones, `RouteFailLog.RflPlan` (every plan) and the single `Sim.LoopIdle` swap. Each gets one static test, `sLinOn`, read once from `ApplyTuned` at load. Off at load, nothing runs. On at load and switched off later (an A/B arm), it runs in compare mode: "would step" is counted and nobody moves.
+
+**The step (`LaneIdle.cs`, rules `LaneIdleCore.cs`).**
+- The marked Sim walks to a candidate spot:
+  - on rings of 0.6, 0.8 and 0.95 m, the direction away from the lane end first, then 45-degree turns;
+  - in its own lot and room (`World.GetLotLocation`);
+  - at least 0.75 m from every lane end of the lot's portals on that floor (petrelax's `PrxLaneEnds`);
+  - with no other Sim within 0.5 m, no crib within 1 m (`SwfCribNear`), and routable.
+- The plan is `PlanToPoint` with EA's push options (`SetValidRooms` of its room, `DoRouteFail` off), at most 4 plans. A planned walk longer than 1.0 m is refused. Then `Sim.DoRoute`.
+- The interaction goes on and nothing is cancelled. The Sim never teleports, never goes through the door, never ends on a Sim or in a crib.
+- EA's own helpers: `Route.PlanToPoint` / `SetValidRooms` / `Sim.DoRoute` are the parts of the game's push plan. `Sim.Wander` (EA's social bump, 0.35-0.5 m) picks a random point and cannot keep lane ends or cribs out.
+- Not moved:
+  - a mark older than 3 sim-min, or a Sim already 0.5 m off the marked end;
+  - a routing Sim;
+  - the Sim of a privacy situation (`SwnInPrivacy`);
+  - household and selected Sims while `laneidlenudgehh` is off;
+  - a Sim synced (`SynchronizationLevel` Started..Completed) to anyone but the blocked Sim. This leaves jig and social placements and TeachToWalk's adult alone;
+  - a Sim not in `StandingPosture`;
+  - a Sim that stepped in the last 5 sim-min.
+- Player's orders: the step is taken only if it is under 0.5 m and in the same room (0.45 m ring, planned walk < 0.5 m). I chose that over excluding orders: the order is not redirected, only shifted in place.
+- Reported, not moved: a Sim bound to an object slot (mirror, sink, tub, a bed slot) or waiting in a loop with no `LoopIdle` (`ReceiveSocialInteraction`'s wait) never reaches the safe point. When the same Sim is marked again 2 sim-min after the first mark, one `laneidlenudge: no idle point: <Sim> (<interaction>) ...` line is written (6963).
+- Counters 6958 marked, 6959 stepped off, 6960 would (compare mode), 6961 kept by a rule (the line names it), 6962 no spot or walk stopped, 6963 no idle point, 6964 exempt (household), 6965 errors (`fixes-6958`). Lines are capped (20 a minute, 300 a session). `LaneIdleCheck run|result`.
+- Relation to the older rules:
+  - It complements standwaitlane: standwaitlane still names and pushes holders, and the push is still refused by busy Sims.
+  - It does not replace §7d's clip of the waiter.
+  - readlane (§22.8) is the special case of this rule for the story's parent. It stays on its branch, and the two do not stack on one Sim (each steps it off once; the second finds it off the end).
+
+**Pre-mortem.**
+- The holder stands in a 1-tile hall or bathroom. No candidate clears 0.75 m, so it is `kept, no free spot` (6962) and EA's wait goes on. standwaitlaneclip may still clip the waiter.
+- The holder idles on the lane end again (EA's next walk ends there). The 5 sim-min cooldown stops back and forth, and a later failure marks it again.
+- A social partner (`SocialInteractionB`) steps while its starter is already walking to a ring round its old spot. This only happens when the starter is the blocked Sim, whose plan was failing anyway, and its next replan aims at the new spot. A partner synced to a third Sim is never moved.
+- The step itself happens inside `LoopIdle`, so the frame depth grows by `DoRoute`. readlane does the same at the same point (LoopIdleHook keeps the chain to two frames). The walk is not caught, so a reset unwinds the Sim.
+- A mark taken while the holder walks by is not possible (`SwnWalking`). A mark on a Sim that later leaves is dropped by the off-end test.
+- A Sim on a lane end of a door that is not the one in the failed plan (third door) is not marked. Only the start's and goal's doors are read (§7d's lesson).
+- Pets: only a `StandingPosture` Sim steps. Pets whose standing posture is another class are kept (`not standing`).
+
+**Static review (2026-12-11).**
+- Gating: the switches are read at load (`sLinOn`) and again at the step (`laneidlenudge`, `laneidlenudgehh`).
+- Loops: candidate loop bounded (24 candidates, 4 plans), lane loop bounded (4 lanes x 2 ends), mark table capped at 64, step table at 256.
+- Order: null and `HasBeenDestroyed` checks come before use. The task check (`Simulator.CurrentTask`) comes before consuming the mark, so a sync partner's `LoopIdle` call on another task leaves it for the Sim's own.
+- `ResetException` is rethrown. No tuning value is changed and no EA method is replaced.
+- Household: `IsPlayerSim` (household or selected) needs `laneidlenudgehh`.
+- Player locks: the step stays in its room, so it never passes a door. A plan with a door locked during it (`LockedDoorsDuringPlan`) never marks anyone.
+
+**Checks (no game).**
+- `node tools/selftest/laneidle/run.ts`: decide, spot, walk and ring checks, with 18 hand mutants (each guard dropped or loosened), all caught.
+- In game: `LaneIdleCheck run`.
+- Repro `laneidle-force`: readlane-force's staging, the parent in `Bed_ReadToSleep` on the bedroom door's lane end while the child walks to the bed. Arms: off, then `laneidlenudge` + hh. The package is built `--on kLaneIdleNudge,kLaneIdleNudgeHousehold`.
+- Held jobs: `laneidle1211force` and the Collins IP soak `laneidle1211soak`.
+
 ## 8. Sims share stairs, doors and ladders and walk through each other (`sharelanes`, `laddershare`, `simpass`, `angleentry`; 2026-11-21, `feat/sharelanes-1121`, built, default off; storms s444-s495, see §8.7)
 
 A player's wish: Sims may use the same stairs and doors at the same time in both directions and enter stairs and
@@ -538,11 +770,17 @@ In `DoRoute`, for a failed plan whose route has slot destinations on an object, 
 1. Walk up. Unless the Sim stands in the object's room, on its level, within 3 m of a wanted slot, the game's own
    "near the object" plan (1-3 m, the object's room: the plan of its route-fail behaviour) is walked as a normal
    route. No such plan = the object is out of reach (another level, a closed room): the game's behaviour stays.
-2. Clip. The route is planned again with "pass through objects" and "no slot obstruction test"; walls still count. A
-   plan of at most 6 m whose end no Sim stands on is walked; the options are put back afterwards.
-3. Snap. Otherwise the Sim is put on the nearest wanted slot within 4 m (1 m in height) that no Sim stands on, facing
-   as the slot does, and the route answers "arrived" with that slot's hash and place, which is all the callers read.
-   A slot behind a wall (a bed side at the wall) takes this branch: the way round is longer than 6 m or there is none.
+2. Grace, then clip. The Sim first stands the shared grace (2-3 s; a shower is entered at once, a seat has its own)
+   and the route is planned again as the game planned it: a plan that now succeeds is walked. A cancel during the
+   grace ends the rule (no cooldown); the Sim and the object are read again after it. Else the route is planned with
+   "pass through objects" and "no slot obstruction test"; walls still count. A plan of at most 6 m whose end no Sim
+   stands on is walked; the options are put back afterwards. A walk that ends on a Sim that came meanwhile is not an
+   arrival (the game's answer); a walk that stops with no exit reason cools the case.
+3. Snap. Otherwise the Sim is put on the nearest wanted slot within 2 m (1 m in height) in its own room and on its
+   level that no Sim stands on and no crib covers, facing as the slot does, and the route answers "arrived" with that
+   slot's hash and place, which is all the callers read. A slot in another room (behind a wall, a room locked
+   against the Sim, a room with a privacy situation) is never snapped to (2026-12-11, review r2-clip; before: 4 m,
+   any room that was not locked).
 4. Out. The Sim is remembered with the spot it stood on before step 2 or 3. Later, when it plans a route (`Plan` /
    `Replan`), is done with that interaction, sits or lies in nothing and is still at the slot: a plan that succeeds
    ends the entry (it walks). A plan that fails is followed by one plan to the remembered spot; if that fails too the
@@ -564,7 +802,8 @@ stopped / snap out to a found spot / kept: cooling down. Lines `blockeduse: <who
 
 - "No destination" is taken as "every slot refused by an obstruction" from the logs' shape; a plan that answers it for
   another reason costs one walk up and one extra plan, then keeps the game's behaviour and cools down.
-- A snap is a visible jump of up to 4 m; a clip walks through furniture for up to 6 m. The animation that follows
+- A snap is a visible jump of up to 2 m within the room (the way out too, on the Sim's own task only; a spot that
+  fails the snap's end rules leaves the Sim to the game); a clip walks through furniture for up to 6 m. The animation that follows
   plays where the game would play it; with a wall at the slot the Sim stands in or behind the wall for its length.
 - The way out waits for the Sim's next plan. A Sim with nothing to do stands on the closed slot until autonomy or the
   player gives it a route.
@@ -1994,6 +2233,54 @@ With an empty queue, `Sim.DoInteraction` runs `LoopIdle()` and then, with no yie
 `Sleep(kSimLoopSleepTicksWhenAutonomyDisabled = 20)`, `Sleep(kSimLoopSleepTicksWhenInAutonomyQueue = 10)`, or 2
 ticks after adding itself to the autonomy manager's queue. An entry added from another task (the player's click, or
 autonomy's pick) waits for that sleep to end. `LoopIdle` itself can yield: its `PostureIdle` reaches
+## 29. A line head that holds the turn and is not coming (`linestale`; 2026-11-24, `post/linestale-1128`, built, default off, no stale head seen)
+- Rides lineswitch's swap of `SimQueue.WaitForExitReasonOnSim` (§25, `LswExitHook`, on by default since the import) and
+  ShareLanes' `LdsQueueHook.WaitHook` (the turn record); no swap of its own. §27-§28 are on the combo branch.
+- Works with: facilityplan (§36) and lineswitch (§25) act on the waiter first in the same hook (a waiter they move on
+  never reaches this check); slidehang (§37) ends a jungle gym head's `HangOutOn` past EA's `HangOutTimeMax`, which
+  linestale counts as fresh (its action runs), so the two never act on one head; fridgeline's retry (`FglRetry`) asks
+  the line again before the turn is recorded. Player orders are not redirected: a dropped head's queued action asks
+  for the line again when it runs.
+- Lead (s543c, Twinbrook, Racket house): Marigold Racket waited 49.1 sim-min in the FridgeCheap line behind Lolly
+  Racket (12.3 m away, running `Fridge_EatLeftovers`), Dennis Racket 30.4 sim-min behind Marigold.
+- [verified, decompiled SimQueue] The head is `mQueue[0]`, the Sim whose `WaitForTurn` answered true. It has no timeout
+  and leaves only through `RemoveFromQueue`: `GameObject.RemoveFromUseList` (`StandardExit`), `InteractionInstance.Cleanup`
+  → `RemoveFromLine` (only the action's own Target's line, and only when the Sim is not in that object's use list), and
+  explicit calls of some objects (`ServingContainer_CleanUp` for the fridge it used). The waiters time out after the
+  object's `kTimeToWaitInLine` (Fridge 15 sim-min), counted from the end of their own first walk to the waiting spot;
+  `CutAheadOfLowerPrioritySims` never inserts in front of the head.
+- So a head can be stale three ways: its action ended without a removal (another object's line, RemoveFromLine's
+  use-list guard), its action was put back in the queue behind another action, or it is still in the use list after its
+  action and stands away from the object.
+- `linestale` (`LineStale.cs`, `LineStaleCore.cs`, counters 4680-4686, `LineStaleCheck`, no new swap): `LdsQueueHook.WaitHook`
+  records each granted turn (the action, the action running then, the object); each waiter's per-minute check
+  (`LswExitHook`, LineSwitch.cs's swap of `SimQueue.WaitForExitReasonOnSim`) looks at the head. Fresh while either
+  action runs (walking over from any distance, the player's rule) or while it is in the use list within 3 m. After
+  `kLineStaleMinutes` (5) not fresh without a break the head leaves the line through EA's `RemoveFromQueue`; a queued
+  action asks again when it runs. Scope: NPC heads with `linestale`, household / selected heads also with
+  `linestalehh`; `linestalelog` writes one line per case and a "kept, head holds N sim-min and counts as coming" line
+  for any head held 10 sim-min. Selftest `tools/selftest/linestale` (16 checks).
+- Runs (Deck, new games, seed 152, 5 min storms, s541 all-on list + linestale(+hh)+log; r9a-r9d builds):
+
+| run | world | stale heads (would / dropped) | long line waits (≥ 5 sim-min) and their head |
+|---|---|---|---|
+| s545a | Bridgeport | 0 / 0 (87 heads watched) | none |
+| s545c | Twinbrook | 0 / 0 (92 heads) | Max 25.1 behind Bill (`Fridge_EatLeftovers`, 2.9 m) |
+| s547c | Twinbrook | 0 / 0 (80 heads) | Silver 34.1 behind Max: "head holds 34.1 sim-min ... Fridge_EatLeftovers (walking), 5.6 m"; Dennis 24.8 behind Bill (bookshelf, 11.1 m) |
+| s548a | Bridgeport | 0 / 0 | Indie Girl holds the FridgeModerate 10.4 sim-min walking from 12.6 m |
+
+- Cause of the lead [verified for s547c, inferred for s543c]: the head is walking over, slowly. Max Racket is an elder
+  in `HoldingCanePosture`; the house's fridge is reached over the stair foot (room 25, `routefail strand link` lines for
+  the same stairs in s543c). The head's own action runs and routes the whole time, so it is not stale by the player's
+  rule (a Sim walking over keeps its turn; EA's first-come order stays). The waiters pass EA's 15-minute timeout because
+  that clock starts after their own walk to the waiting spot. Nothing to fix in the line; the slow part is the head's
+  walk (cane, stairs), a routing lead, not a line bug.
+- How often: storms s532-s543 (14 phase dirs, `linewait:` lines with ≥ 5 sim-min): 53 long waits, 0 whose head was
+  doing something else at the start of the wait (the hits of a plain name match are `Bookshelf_GetBook` run inline by
+  `Sim_ReadToSleep_GetBook`, `Sit` under `Eat`, and platter lines under the cook's `Fridge_Have`: all heads at work on
+  the object). With linestale watching, 0 stale heads in 4 storms (s545a, s545c, s547c, s548a). Built, default off,
+  NOT PROVEN (no case to prove it on).
+
 `StateMachineClient.RequestState` (swap-stack audit).
 
 ### 23.2 What is built
@@ -2947,6 +3234,51 @@ child walks and climbs in. Only then does it walk to `part.RoutingSlotForSit` (`
   Errors 0 in both loads.
 - r8-rp1's on arms were EA's child-in case (Kit stayed in the bed after the off arm, `setup_sims` said "already there"):
   the repro now moves Kit 4 m away before each later arm.
+
+### 22.8 The story's parent idles on a door's lane end (`readlane` / `readlanehh`, 2026-12-10, `post/portallocked-1209`, built from code, default off, NOT RUN)
+
+**Log (IP soak s2852, fixes off; s2853 on) [verified, logs].** Child Martina Collins stood three times 21.1-21.6 sim-min at
+928.1,58.0,1203.8 (hall, room 9) in `transition EnterRelaxing target BedSingleBrass for Bed_BeReadToSleep`: every
+stand-and-wait replan `Replan sync FailedBecauseDestinationPortalLocked blocker None`, `lock other: 13 locked cycles, 0
+privacy`, `pushed 0`, `pass cycle 0 (5 plans)` (the people-free plans failed too), `end timeout`. routecause names the
+blocker each time: `lane ends at the start DoorSingleCountry 0x4FC00534D025B40 0.7 m: L0=clear/Rosemarie`, i.e. Rosemarie
+(follower 0x374A005429FBA970) within 0.5 m of the bedroom-side lane end of the bedroom door. Martina's own `PlanFromPoint`
+lines in the same waits fail `NoPathToDestination blocker Sim 0x374A005429FBA970 at 927.7,58.0,1202.7` (Rosemarie, the
+same spot all 65 sim-min, no route of hers in between; [inferred] she is the reader: the standwait line is cut before the
+target Sim's name). The same door was closed to Christopher earlier (line 4177,
+`L0=clear/Rosemarie`). s2853's MopPuddle / GussyUp waits at the 9>15 and 13/14 doors are the other shape of §7a (the
+waiting Sim itself or a busy Sim on the lane end), not this one.
+
+**Cause [verified, decompiled `Bed.Bed_ReadToSleep.Run`, `Bed_BeReadToSleep.Run`].** The parent loops `LoopIdle` + `Sleep(0)`
+until the child's `Bed_BeReadToSleep` runs; before that it moves only when farther than 5 m from the bed
+(`RouteToObjectRadialRange(bed, 3, 5)`) or standing on one of the bed's routing slot footprints
+(`World.ObjectFootprintContainsPoint`): EA's intent is a parent out of the child's way. A parent that stopped on a door's
+lane end (3-5 m from a bed is often just inside the bedroom door) is in the way all the same: the goal step's portal edge
+(`0x634500` -> `0x6338A0`, §7a) fails on a standing Sim's footprint, with or without "blocked by people", so the child's
+replans answer status 18 with no blocker, `standwaitfix` finds nobody to push (the parent is 1.2 m away, not at the
+destination), and the parent never moves (its interaction is no `IBePushedCanCancel`, so the game's push would be refused
+anyway, and must not cancel the story). Mutual wait until the timeout fails the child's route; the story starts over.
+
+**Fix (`ReadWalk.cs` `RlTry`, rule `ReadWalkCore.LaneStep`).** In the parent's own idle loop (the `LoopIdle` step readwalk
+already has), once per story and only while the child walks to the bed (EA's own condition for that loop): a parent within
+0.5 m (the door's `DoAdditionalLaneChecks` radius) of any portal lane end on its floor walks to a free spot of its own room
+(the game's push plan rule `SetValidRooms` = its room; petrelax's candidate rings 2-3 m, away from the lane end first,
+shared `PetRelaxCore.Candidate` / `PrxLaneEnds`), at least 1 m from every lane end and off the bed's routing slot
+footprints, planned with `DoRouteFail` off. The story goes on; nothing is pushed, cancelled or teleported, no lock is
+touched, the child's order is not changed. No spot or a failed walk keeps the game's wait. `readlane` covers parents the
+player does not control; household and selected parents need `readlanehh` as well. Off = compare mode (`would step off`).
+Counters 6020-6025; lines with `readwalklog`; `ReadWalkCheck run|result` carries the rule's controls; selftest
+`tools/selftest/readwalk` (15 checks).
+
+**Repro.** A forced repro is not written: the parent's spot is where EA's book fetch and 3-5 m walk leave it, which a
+harness cannot pin to a lane end without moving the parent itself (that would test our placement, not the case). Natural
+case: the Collins IP soak (s2852 steps) with `readlane`, `readlanehh`, `readwalklog`, `standwaitlog`, `routecauselog`;
+must on the ON arm: `readwalk: readlane stepped off: Rosemarie Collins` and no `Bed_BeReadToSleep ... end timeout`
+standwait line. Check repro `readlane-check` (controls only).
+
+**Siblings / leads.** Same shape (an idle Sim parked on a lane end while it waits for the Sim it closes the door to): any
+`LoopIdle` wait on a partner. Not built: no other case in these logs. s2853 cases where the waiting Sim itself stands on the
+lane end (`L0=Martina/self`) belong to `standwaitfix`'s yield/pass (§7a lead).
 
 ## 40. Dishes washed at a free kitchen sink, or joined to a wash instead of EA's sink line (`sinkfree`, `sinkfreehh`, `sinkfreelog`; 2026-11-27, `post/sinkfree-1127`, built, `sinkfree` ON since the 2026-11-28 import (`sinkfreehh`, `sinkfreelog` off), storm A/B s693, forced repro s700-s701)
 

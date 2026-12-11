@@ -156,3 +156,76 @@ No setting turns it off: S3MM 1b20dea reads only `ToggleKey`, `Theme`, `FontSize
 Player advice until then: S3MM's profiler cannot be switched off. Do not use S3MM together with ts3native if you need a stable game; if you do use both, keep ts3native's default `[Compat] S3mmStandDown=1`, do not trust S3MM's profiler numbers, and remove S3MM first if the game crashes at start.
 
 We never install S3MM: `queue.ts` and `turbo-compat.ts` refuse to start when a file matching `/monomodder|s3mm/i` is in `Game\Bin` or its `Plugins`, `asi` or `scripts` folders (`s3mmFiles`, game-exe.ts); `install-fixes.ts` refuses to copy such a file.
+
+## 12. `[Compat] S3mmNarrow` (2026-12-11, branch `fix/s3mmnarrow-1211`, ts3native `0.36.339-s3mmnarrow1211`, built from code, NOT RUN)
+
+Why: with S3MM installed (and our older build) the worst hitch was ~415 ms against ~180 ms without it [measured by the user, one run each, not an A/B]. The full stand-down (§9) switches off three whole modules. This section checks each one against S3MM's patches and adds a default-off switch that keeps what does not overlap.
+
+Source: S3MM `d363c80` (tag `1.3.0-beta`), read in a scratch clone outside the repo; nothing copied. File and line numbers are S3MM's. Addresses are Steam 1.67 (S3MM's fallbacks, `src/core/addresses.cpp:210-269`).
+
+### 12.1 What S3MM patches
+
+| S3MM site | Address | Kind | S3MM file:line |
+|---|---|---|---|
+| image / assembly open and load, name compare, AppDomain raw load, script host LoadImage | `0xE84140`, `0xE84780`, `0xE68290`, `0xE66990`, `0xD78760`, `0xE65BE0`, `0xE84860` | Detours, start thread | `core/assembly_hooks.cpp:365-371` (called `dllmain.cpp:77`) |
+| script heap init, StartupComplete, per-frame task pump | `0xD7F2B0`, `0xEC0EF0`, `0xD7FC60` | Detours, start thread | `core/script_host_hook.cpp:74-76` (`dllmain.cpp:83`) |
+| d3d9 `EndScene`, `Reset` | d3d9 module vtable | Detours | `ui/imgui_manager.cpp:99-100` (`dllmain.cpp:92`) |
+| game window procedure | `GWLP_WNDPROC` subclass | WndProc hook | `ui/imgui_manager.cpp:196` (restore `:126`) |
+| `interp_mono_invoke_with_state` | `0xE59FD0` | Detours, profiler (always on) | `core/mono_profiler.cpp:60`; pattern `addresses.cpp:235` |
+| `mono_lookup_internal_call` | `0xE82680` | Detours, profiler | `core/mono_profiler.cpp:67`; `addresses.cpp:262` |
+| `mono_value_box` | `0xEA3140` | Detours, profiler | `core/mono_profiler.cpp:74`; `addresses.cpp:214` |
+| native-body dispatch (shared with our Satb) | `0xE525C0` | Detours, profiler | `core/mono_profiler.cpp:82`; `addresses.cpp:236` |
+| its virtual variant | `0xE52630` | Detours, profiler | `core/mono_profiler.cpp:91`; `addresses.cpp:237` |
+| Mono profiler globals | `0x1220E2C`, `0x11F45F0`, `0x11F4678` | data writes | `core/mono_profiler.cpp:118-124` (`ui/main_window.cpp:52`) |
+| `mono_raise_exception`, interp exception handler, `g_error` | `0xEA18F0`, `0xE53740`, `0xE46B10` | Detours, Mono ready | `core/exception_hook.cpp:57`, `:71`, `:85` (`dllmain.cpp:41`) |
+| first-chance vectored handler: recovery at `interp_exec_state+0xC3A` = `0xE54AEA` (`mov ecx,[eax]`), rewind to `+0xC2C` = `0xE54ADC`; acts only on EIP inside `0xE53EB0`..`+0x7000`; off when the two byte pairs differ | `0xE54AEA` / `0xE54ADC` | VEH (no breakpoint, no hardware debug registers) | `core/exception_hook.cpp:118`, `:250-271`, guard `:28-35`; offsets `core/exception_hook.h:61-65` |
+| lookup cache: class from name, class get full, vtable, field from name, method from name, class from type | `0xE6FA90`, `0xE6F840`, `0xEA2AD0`, `0xE6F720`, `0xE70330`, `0xE70D50` | Detours, shared_lock per call | `cache/mono_cache.cpp:200-206`, `:230` (`dllmain.cpp:44`) |
+| transform's data-item append | `0xE5BCD0` | Detours, Mono ready | `modding/chain_compiler.cpp:419` (`dllmain.cpp:47`) |
+| RuntimeMethod overwritten in place (0x48 bytes) or `MonoMethod+0x14` replaced | per hooked method | in-place MonoMethod / RuntimeMethod writes | `modding/method_patcher.cpp:41`, `:178-193`; `modding/chain_compiler.cpp:601-624`; unhook `modding/hook_manager.cpp:672-721`, `:2514` |
+| ByRef call sites nopped in a hook's IL (5 bytes) | per hook method IL | IL byte writes | `modding/chain_compiler.cpp:265-297` |
+
+S3MM does not touch the mint jump table `0xE59880` or mint opcode words (its `mint_verifier.cpp` checks a hook's IL, not mint code) [verified by grep]. No `SetWindowsHookEx`; we have no WndProc hook in ts3native [verified by grep].
+
+### 12.2 Our stood-down features against that list
+
+| Ours | Patches / depends on | S3MM site it meets | Class |
+|---|---|---|---|
+| `[Verify]` invokeState probe | entry detour `0xE59FD0` | profiler invoke detour, same function | **true overlap** |
+| `[AutShadow]` Satb (act) | entry detours `0xE525C0`, `0xD89BF0`, `0xD89C60`, `0xD89CD0` (`satb.cpp:1905`); worker's own callvirt tail from `0xE54ABF` (`satb.cpp:587`) | `0xE525C0` same function; the worker's tail covers `0xE54AEA`, so S3MM's recovery never sees a fault there | **true overlap** |
+| `[AutShadow]` worker without Satb | second interpreter thread | runs S3MM's hooks and icalls off the sim thread (§4.5) | indirect (and no gain: the sim waits for it) |
+| `[MonoFast] CallPath` | jump-table entries 0x06, 0x07, 0xEA, 0xEC (`mintcall.cpp:44-45`) | entry 0xEC replaces EA's callvirt handler `0xE549EB` (0x160 bytes), which holds S3MM's recovery site `0xE54AEA`: a bad receiver faults in our code and crashes where S3MM recovers (§4.3) | **true overlap** |
+| `[MonoJit]` Direct (lazy cells keyed by callee RuntimeMethod), Inline / YbInline (callee body copied), BoundCall (bound bodies at guarded sites), CallExit / FastCopy (icalls inlined at call sites) | compiled call sites | S3MM's in-place RuntimeMethod overwrite: compiled callers keep the old callee (§4.4) | **true overlap** |
+| `[MonoJit]` per-word compile (everything else) | jump-table entry 0x1A9; mint words of listed methods; transform detour `0xE643B0` (ilpatch); a VEH | none of S3MM's sites. With the call-site pieces off, every call leaves compiled code through EA's handler (or CallPath's), which reads the callee's RuntimeMethod live, so S3MM's overwrite takes effect; compiled code has no callvirt receiver read (guarded callvirt needs Direct). Both mods act during a transform (`0xE643B0` vs `0xE5BCD0`) and both add a VEH; S3MM's profiler undercounts compiled methods (degraded data, §4.6) | **indirect only** |
+
+### 12.3 How much of the hitch gap each one can explain [inferred]
+
+Gap: ~235 ms on one worst frame. Our own data on what the three save are throughput numbers, not hitch numbers:
+
+- `[MonoJit]`: host-modelled pieces in `docs/data/jit-gains.csv` sum to ~7-9 ms/s (Direct + chains ~2.5, BoundCall 1.4-2.0, Wide ~1.1, ClauseLazy ~0.3; the per-word core has no own number). In game the bundle A/B (jit-bundle-ab2-1114) measured no difference: IP pooled +0.5 ms/s (noise), max frame off 3280 / 391 ms vs on 535 / 1222 ms.
+- `[MonoFast] CallPath`: ~5-10 ms/s, realistic ~8 (docs/139 §8.5, host benches; never timed in game).
+- `[AutShadow]` Satb: net BP -5 to +3, IP -1 to +9 ms/s (docs/124 §16.4), satb6 report ~15 ms/s; it moves one autonomy search's meta scoring (~0.5-1.1 ms a cut, docs/216) off the sim.
+
+Together that is at most ~3% of sim-thread time. A script-bound 415 ms frame would shrink by a few percent to ~15% with all three on, so the stand-down explains roughly **0-60 ms** of the 235 ms: MonoJit 0-30 (per-word core, the part `S3mmNarrow` keeps, 0-15), CallPath 0-20, AutShadow 0-15, `[Verify]` 0 (test probe). The rest is S3MM's own work (profiler detours on every invoke and native-body dispatch, the locked lookup cache, managed-throw logging, mod compile with `csc.exe` at load) and single-run noise (one config gave 391 and 3280 ms max frames). The 3-arm job (`ts3-runs/notes/s3mm-narrow-plan.md` on the test machine, held) measures it.
+
+### 12.4 Built
+
+- `[Compat] S3mmNarrow=0` (default; `s3mm.cpp`, `ts3native.ini`). With 0 nothing changes, the detect line is byte-for-byte the old one.
+- `S3mmNarrow=1` with S3MM found and `S3mmStandDown=1`: detect line `compat: S3MM detected, standing down the overlapping parts only: [MonoJit] call-site pieces, [MonoFast] CallPath, [AutShadow], [Verify] 0xE59FD0 (...; [Compat] S3mmStandDown=1 S3mmNarrow=1, docs/291)`, then five `compat: S3MM narrow: <feature>: kept|stand(s) down (<class>: <reason>)` lines (`kS3mmNarrow`). `ApplyMonoJit` asks `S3mmStandsDownWhole` (false under narrow) instead of `S3mmStandsDown`, and reads Direct, Inline, YbInline, BoundCall, CallExit and FastCopy through `JitSiteSwitch`, which stands each one down with the usual `compat: stood down for S3MM: [MonoJit] <key> not installed` line when it is on. The pieces that need Direct (NewVt, LazyRetVt, ClauseLazy bodies, chains, Trap, CellHash) go inert by themselves. CallPath, AutShadow and `[Verify]` are unchanged (they still stand down). `S3mmStandDown=0` still installs everything.
+- Selftest `TestS3mm` 2b: narrow off = whole stand-down as before; narrow on = `[MonoJit]` not counted, Direct / Inline stood down and counted, an ini-off piece not counted, CallPath / AutShadow still stood down; `S3mmStandDown=0` and no S3MM return the ini values. Runs only in CI (Windows); there is no Linux native test.
+
+### 12.5 Pre-mortem (if `S3mmNarrow=1` goes wrong, why)
+
+1. **A compiled body faults where S3MM would have recovered.** Only the callvirt receiver read at `0xE54AEA` is recovered by S3MM; without Direct no compiled code reads a callvirt receiver. A different bad-pointer fault inside a compiled body was already ours to handle (`FaultRecover`). Low.
+2. **S3MM hooks a method we compiled, and the old body keeps running.** The hook replaces the RuntimeMethod contents (code pointer included) under the same pointer; our compiled code is reached only from the 0x1A9 word in the old mint code, which the interpreter no longer enters for that method. In-flight frames of the old code finish on the old body, as with S3MM alone. Low.
+3. **We compile S3MM's clone of the original** (same IL hash): its calls exit to EA's handler, which reads the live data items, so S3MM's later `CallNext` data-item patches are seen. Harmless [inferred].
+4. **Transform-time interplay** (our `0xE643B0` post-pass and S3MM's `0xE5BCD0` detour in the same transform): we rewrite mint words after EA's transform returns; S3MM only records data-item slots during it. No shared bytes [inferred].
+5. **Gain too small to see.** Likely (12.3): the job may show the gap is mostly S3MM's own cost. Then the switch stays off and the advice to players stays as in §11.
+6. **Retail / EA exe:** `[MonoJit]` installs only on the Steam 1.67 exe (PE stamp check), so narrow changes nothing there.
+
+### 12.6 Static review
+
+- Default path: `g_s3mmNarrow` false makes `S3mmStandsDownWhole` equal `S3mmStandsDown`, and `JitSiteSwitch` is reached only when `[MonoJit]` was not stood down (S3MM absent or `S3mmStandDown=0`), where `S3mmStandsDown` returns false: the ini values, as before [verified by reading; selftest 2b].
+- `JitSiteSwitch` keeps each key's old default (0); `sprintf_s` into 48 bytes with keys of at most 9 characters.
+- Order: `S3mmDetect` runs in DllMain before `ApplyMintCall`, `ApplyMonoJit` and `ApplyAutShadow` (`ts3native.cpp:7166`), unchanged.
+- monohost does not include `monojit.cpp`, so its `S3mmStandsDown` stub needs no sibling.
+- Not done: a CallPath variant that sends receivers below 0x10000 to EA's handler (§6 option) would make CallPath compatible too; it touches the hot callvirt asm and needs a game run first. Lead, not built.

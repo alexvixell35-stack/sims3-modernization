@@ -99,8 +99,8 @@ namespace Ts3Agent
             {
                 Sim was = PlumbBob.SelectedActor;
                 foreach (Sim s in hh.AllActors)
-                    if (s != null && s.IsSelectable && s != was) { try { if (PlumbBob.SelectActor(s)) selected++; } catch (Exception) { } }
-                if (was != null) { try { PlumbBob.SelectActor(was); } catch (Exception) { } }
+                    if (s != null && s.IsSelectable && s != was) { try { Util.SelectGuard(s, a); if (PlumbBob.SelectActor(s)) selected++; } catch (Exception) { } }
+                if (was != null) { try { Util.SelectGuard(was, a); PlumbBob.SelectActor(was); } catch (Exception) { } }
             }
             Dictionary<string, object> r = Util.Obj();
             r["sims"] = sims.Count;

@@ -1,6 +1,5 @@
 using System;
 using System.Reflection;
-using System.Runtime.CompilerServices;
 using Sims3.Gameplay.Actors;
 using Sims3.Gameplay.Interactions;
 using Sims3.Gameplay.Roles;
@@ -31,6 +30,7 @@ namespace Ts3Fixes
     public static partial class Fixes
     {
         static readonly PaparazziCooldownCore sPpc = new PaparazziCooldownCore();
+        static readonly IdentitySerialCore sPpcInst = new IdentitySerialCore();  // the follow token: a serial per instance, not its hash code
         static FieldInfo sPpcLoopTime;
         static int sPpcMinute = -1, sPpcLogged;
 
@@ -95,7 +95,7 @@ namespace Ts3Fixes
             bool eligible = !exitDue && !PpcExempt(pap, celeb) && TownieUnseen(pap, null)
                 && !UcOnScreen(celeb) && FarFromViewers(celeb.Position);
             bool first;
-            int v = sPpc.Callback(pap.ObjectId.Value, RuntimeHelpers.GetHashCode(fc), ld.mLifeTime, eligible, exitDue, stretch, out first);
+            int v = sPpc.Callback(pap.ObjectId.Value, sPpcInst.Of(fc), ld.mLifeTime, eligible, exitDue, stretch, out first);
             if (v != PaparazziCooldownCore.kSkip) return false;
             PatchCounters()[4094]++;
             if (first) PpcLog(pap.FullName + " following " + celeb.FullName + ": both unseen, route checks every " + stretch + " sim-min");

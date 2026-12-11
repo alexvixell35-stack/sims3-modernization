@@ -73,6 +73,7 @@ namespace Ts3Fixes
                 if (!sPrMemo.ContainsKey(id) && sPrMemo.Count >= kPrMax) PrPrune();
                 sPrMemo[id] = new PrMemo { Lot = lot, Puddles = n, At = PrNow() };
             }
+            catch (ResetException) { throw; }
             catch (Exception) { PatchCounters()[3981]++; }
         }
 
@@ -104,6 +105,7 @@ namespace Ts3Fixes
                         else if (!m.Counted) { m.Counted = true; PatchCounters()[3980]++; }
                     }
                 }
+                catch (ResetException) { throw; }
                 catch (Exception) { PatchCounters()[3981]++; }
                 return TestOrig(a, target, isAutonomous, ref greyedOutTooltipCallback);
             }

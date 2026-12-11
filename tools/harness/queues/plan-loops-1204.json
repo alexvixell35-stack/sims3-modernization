@@ -1,0 +1,329 @@
+{
+ "note": "plan-loops-1204 (2026-12-04, written + dry-run, NOT RUN): autonomyfailcooldownhh (AutonomyFailCooldown.cs header \"Household\", fix/plan-loops-1204): the route-failure cooldown also for household, selected and unknown-scope Sims, against the household failing-plan loops of the 12-03/12-04 natural runs (IP pet RunAround, BP pet pool / puddle and RunAround, SV MopBurnt, TB laundry) that feed NRaas Overwatch's stuck check. One build set game-copy/plan-loops-1204/ (ts3fixes + ts3agent from fix/plan-loops-1204; ts3native.asi + ini copied from game-copy/farstack4-1204/, same version 0.36.311-m1203m as main's native). Forced repro first, then 30 min natural play per world with the switch on. est 2 h 55 min.",
+ "rewind": "auto",
+ "stopQueueOnFail": true,
+ "agentPackage": "game-copy/plan-loops-1204/ts3agent.package",
+ "jobs": [
+  {
+   "id": "sv-afc-hh-force",
+   "note": "[est 14 min] afc-hh-force: autonomyfailcooldownhh on, burnttilefloor and mopunreachable off, the failure window 2880 sim-minutes for this repro (AfcHhCheck window, test only), the household's own failing MopBurnt picks, three pushes as a probe. Pass = the household cooldown line in the log, afchh_cooldowns >= 1, afchh_refused >= 1, afchh_errors 0.",
+   "asi": "game-copy/plan-loops-1204/ts3native.asi",
+   "iniBase": "game-copy/plan-loops-1204/ts3native.ini",
+   "fixesPackage": "game-copy/plan-loops-1204/ts3fixes.package",
+   "pinReason": "fix/plan-loops-1204 (main c72e8c62 + autonomyfailcooldownhh), never pushed; ts3native.asi + ini from game-copy/farstack4-1204/ (version 0.36.311-m1203m = main's native)",
+   "releaseDefaults": true,
+   "save": "Baseline-SV-Spring",
+   "gameArgs": [
+    "-disablestoryprogression"
+   ],
+   "minCounters": 1,
+   "shadowCheck": false,
+   "noiseCheck": false,
+   "scriptErrorsMax": 0,
+   "timeoutMin": 30,
+   "ini": {
+    "Interp.Depth128": 1,
+    "EaCrashFixes.FglStaleObject": 1
+   },
+   "run": {
+    "profile": {
+     "seed": 27420,
+     "minutes": 3,
+     "noSamplers": true,
+     "noProf": true,
+     "fixesReport": "afchh_,slot136",
+     "fixesRequire": "afchh_cooldowns>=1,afchh_refused>=1,afchh_errors<1",
+     "repros": [
+      {
+       "id": "afc-hh-force",
+       "minutes": 6
+      }
+     ]
+    }
+   },
+   "earlyGates": [
+    {
+     "afterSec": 120,
+     "counter": "fixes:afchh_errors",
+     "op": "<=",
+     "value": 0,
+     "why": "autonomyfailcooldown errors (must stay 0)"
+    }
+   ],
+   "logRequire": {
+    "^ts3native 0[.]36[.]311-m1203m ": 1,
+    "^ts3fixes: settings on: (.*, )?kAutonomyFailCooldown(, |$)": 1,
+    "^ts3fixes: routefail autonomyfailcooldown: .*: 2 failed routes within 2880 sim-minutes \\(last [A-Za-z]+\\), household, autonomous offers refused for 120 sim-minutes$": 1
+   },
+   "logForbid": {
+    "^FAIL( |$)": 0
+   },
+   "scriptErrorsReport": [
+    "===== WishVariety (status|wish log)"
+   ]
+  },
+  {
+   "id": "sv-plan-loops-natural-30",
+   "note": "[est 40 min] 30 min SV natural play with autonomyfailcooldownhh on (afc-hh-natural). Household loop to watch: MopBurntTiles via MopBurnt (174-620 failed plans per hour and Sim), a pet's RunAround (52-157). Compare the routefail lines per household Sim and interaction and WishVariety's rebuild lines with the 12-03/12-04 natural runs of this save.",
+   "asi": "game-copy/plan-loops-1204/ts3native.asi",
+   "iniBase": "game-copy/plan-loops-1204/ts3native.ini",
+   "fixesPackage": "game-copy/plan-loops-1204/ts3fixes.package",
+   "pinReason": "fix/plan-loops-1204 (main c72e8c62 + autonomyfailcooldownhh), never pushed; ts3native.asi + ini from game-copy/farstack4-1204/ (version 0.36.311-m1203m = main's native)",
+   "releaseDefaults": true,
+   "save": "Baseline-SV-Spring",
+   "gameArgs": [
+    "-disablestoryprogression"
+   ],
+   "minCounters": 1,
+   "shadowCheck": false,
+   "noiseCheck": false,
+   "scriptErrorsMax": 0,
+   "timeoutMin": 45,
+   "ini": {
+    "Interp.Depth128": 1,
+    "EaCrashFixes.FglStaleObject": 1
+   },
+   "run": {
+    "profile": {
+     "seed": 27421,
+     "minutes": 30,
+     "noSamplers": true,
+     "fixesReport": "afchh_,slot136",
+     "fixesOn": "autonomyfailcooldownhh",
+     "fixesRequire": "afchh_errors<1",
+     "repro": "afc-hh-natural"
+    }
+   },
+   "earlyGates": [
+    {
+     "afterSec": 120,
+     "counter": "fixes:afchh_errors",
+     "op": "<=",
+     "value": 0,
+     "why": "autonomyfailcooldown errors (must stay 0)"
+    }
+   ],
+   "logRequire": {
+    "^ts3native 0[.]36[.]311-m1203m ": 1,
+    "^ts3fixes: settings on: (.*, )?kAutonomyFailCooldown(, |$)": 1
+   },
+   "logForbid": {
+    "^FAIL( |$)": 0
+   },
+   "scriptErrorsReport": [
+    "===== WishVariety (status|wish log)"
+   ],
+   "scriptErrorsAllow": [
+    "^Destroyed Object Found: [\\w.]+$",
+    "^SimDescription Removed: ",
+    "^Out of World Object Found \\d+: [\\w.]+$",
+    "^Destroyed: [\\w.]+ \\(ID=0x[0-9a-f]+\\)$"
+   ]
+  },
+  {
+   "id": "bp-plan-loops-natural-30",
+   "note": "[est 40 min] 30 min BP natural play with autonomyfailcooldownhh on (afc-hh-natural). Household loop to watch: a pet's RunAround (151-180), DoggyGetInPool (90-92), DrinkPuddle (71-87), a Sim's GetInPool (88-94); DoggySwimAround (83-96) is not covered. Compare the routefail lines per household Sim and interaction and WishVariety's rebuild lines with the 12-03/12-04 natural runs of this save.",
+   "asi": "game-copy/plan-loops-1204/ts3native.asi",
+   "iniBase": "game-copy/plan-loops-1204/ts3native.ini",
+   "fixesPackage": "game-copy/plan-loops-1204/ts3fixes.package",
+   "pinReason": "fix/plan-loops-1204 (main c72e8c62 + autonomyfailcooldownhh), never pushed; ts3native.asi + ini from game-copy/farstack4-1204/ (version 0.36.311-m1203m = main's native)",
+   "releaseDefaults": true,
+   "save": "Baseline-BP-Spring",
+   "gameArgs": [
+    "-disablestoryprogression"
+   ],
+   "minCounters": 1,
+   "shadowCheck": false,
+   "noiseCheck": false,
+   "scriptErrorsMax": 0,
+   "timeoutMin": 45,
+   "ini": {
+    "Interp.Depth128": 1,
+    "EaCrashFixes.FglStaleObject": 1,
+    "EaCrashFixes.LotLevelPastEnd": 1
+   },
+   "run": {
+    "profile": {
+     "seed": 27422,
+     "minutes": 30,
+     "noSamplers": true,
+     "fixesReport": "afchh_,slot136",
+     "fixesOn": "autonomyfailcooldownhh",
+     "fixesRequire": "afchh_errors<1",
+     "repro": "afc-hh-natural"
+    }
+   },
+   "earlyGates": [
+    {
+     "afterSec": 120,
+     "counter": "fixes:afchh_errors",
+     "op": "<=",
+     "value": 0,
+     "why": "autonomyfailcooldown errors (must stay 0)"
+    }
+   ],
+   "logRequire": {
+    "^ts3native 0[.]36[.]311-m1203m ": 1,
+    "^ts3fixes: settings on: (.*, )?kAutonomyFailCooldown(, |$)": 1
+   },
+   "logForbid": {
+    "^FAIL( |$)": 0
+   },
+   "scriptErrorsReport": [
+    "===== WishVariety (status|wish log)"
+   ],
+   "scriptErrorsAllow": [
+    "^Destroyed Object Found: [\\w.]+$",
+    "^SimDescription Removed: ",
+    "^Out of World Object Found \\d+: [\\w.]+$",
+    "^Destroyed: [\\w.]+ \\(ID=0x[0-9a-f]+\\)$"
+   ]
+  },
+  {
+   "id": "ip-plan-loops-natural-30",
+   "note": "[est 40 min] 30 min IP natural play with autonomyfailcooldownhh on (afc-hh-natural). Household loop to watch: a pet's RunAround (477-570). Compare the routefail lines per household Sim and interaction and WishVariety's rebuild lines with the 12-03/12-04 natural runs of this save.",
+   "asi": "game-copy/plan-loops-1204/ts3native.asi",
+   "iniBase": "game-copy/plan-loops-1204/ts3native.ini",
+   "fixesPackage": "game-copy/plan-loops-1204/ts3fixes.package",
+   "pinReason": "fix/plan-loops-1204 (main c72e8c62 + autonomyfailcooldownhh), never pushed; ts3native.asi + ini from game-copy/farstack4-1204/ (version 0.36.311-m1203m = main's native)",
+   "releaseDefaults": true,
+   "save": "Baseline-IP-Spring",
+   "gameArgs": [
+    "-disablestoryprogression"
+   ],
+   "minCounters": 1,
+   "shadowCheck": false,
+   "noiseCheck": false,
+   "scriptErrorsMax": 0,
+   "timeoutMin": 45,
+   "ini": {
+    "Interp.Depth128": 1,
+    "EaCrashFixes.FglStaleObject": 1
+   },
+   "run": {
+    "profile": {
+     "seed": 27423,
+     "minutes": 30,
+     "noSamplers": true,
+     "fixesReport": "afchh_,slot136",
+     "fixesOn": "autonomyfailcooldownhh",
+     "fixesRequire": "afchh_errors<1",
+     "repro": "afc-hh-natural"
+    }
+   },
+   "earlyGates": [
+    {
+     "afterSec": 120,
+     "counter": "fixes:afchh_errors",
+     "op": "<=",
+     "value": 0,
+     "why": "autonomyfailcooldown errors (must stay 0)"
+    }
+   ],
+   "logRequire": {
+    "^ts3native 0[.]36[.]311-m1203m ": 1,
+    "^ts3fixes: settings on: (.*, )?kAutonomyFailCooldown(, |$)": 1
+   },
+   "logForbid": {
+    "^FAIL( |$)": 0
+   },
+   "scriptErrorsReport": [
+    "===== WishVariety (status|wish log)"
+   ],
+   "scriptErrorsAllow": [
+    "^Destroyed Object Found: [\\w.]+$",
+    "^SimDescription Removed: ",
+    "^Out of World Object Found \\d+: [\\w.]+$",
+    "^Destroyed: [\\w.]+ \\(ID=0x[0-9a-f]+\\)$"
+   ]
+  },
+  {
+   "id": "tbpro-plan-loops-natural-30",
+   "note": "[est 40 min] 30 min TBPRO natural play with autonomyfailcooldownhh on (afc-hh-natural). Household loop to watch: DoLaundry / DryClothesInDryer / GetCleanLaundry (15-49 per Sim, 5 Sims). Compare the routefail lines per household Sim and interaction and WishVariety's rebuild lines with the 12-03/12-04 natural runs of this save.",
+   "asi": "game-copy/plan-loops-1204/ts3native.asi",
+   "iniBase": "game-copy/plan-loops-1204/ts3native.ini",
+   "fixesPackage": "game-copy/plan-loops-1204/ts3fixes.package",
+   "pinReason": "fix/plan-loops-1204 (main c72e8c62 + autonomyfailcooldownhh), never pushed; ts3native.asi + ini from game-copy/farstack4-1204/ (version 0.36.311-m1203m = main's native)",
+   "releaseDefaults": true,
+   "save": "Baseline-TB-Pro-1115",
+   "gameArgs": [
+    "-disablestoryprogression"
+   ],
+   "minCounters": 1,
+   "shadowCheck": false,
+   "noiseCheck": false,
+   "scriptErrorsMax": 0,
+   "timeoutMin": 45,
+   "ini": {
+    "Interp.Depth128": 1,
+    "EaCrashFixes.FglStaleObject": 1
+   },
+   "run": {
+    "profile": {
+     "seed": 27424,
+     "minutes": 30,
+     "noSamplers": true,
+     "fixesReport": "afchh_,slot136",
+     "fixesOn": "autonomyfailcooldownhh",
+     "fixesRequire": "afchh_errors<1",
+     "repro": "afc-hh-natural"
+    }
+   },
+   "earlyGates": [
+    {
+     "afterSec": 120,
+     "counter": "fixes:afchh_errors",
+     "op": "<=",
+     "value": 0,
+     "why": "autonomyfailcooldown errors (must stay 0)"
+    }
+   ],
+   "logRequire": {
+    "^ts3native 0[.]36[.]311-m1203m ": 1,
+    "^ts3fixes: settings on: (.*, )?kAutonomyFailCooldown(, |$)": 1
+   },
+   "logForbid": {
+    "^FAIL( |$)": 0
+   },
+   "scriptErrorsReport": [
+    "===== WishVariety (status|wish log)"
+   ],
+   "scriptErrorsAllow": [
+    "^Destroyed Object Found: [\\w.]+$",
+    "^SimDescription Removed: ",
+    "^Out of World Object Found \\d+: [\\w.]+$",
+    "^Destroyed: [\\w.]+ \\(ID=0x[0-9a-f]+\\)$"
+   ]
+  }
+ ],
+ "regexCases": {
+  "^ts3native 0[.]36[.]311-m1203m ": {
+   "match": [
+    "ts3native 0.36.311-m1203m 2026-12-04 14:00:00"
+   ],
+   "noMatch": [
+    "ts3native 0.36.311-m1203mx 2026-12-04 14:00:00",
+    "ts3native 0.36.306-m1126b 2026-11-26 10:00:00"
+   ]
+  },
+  "^ts3fixes: settings on: (.*, )?kAutonomyFailCooldown(, |$)": {
+   "match": [
+    "ts3fixes: settings on: kGoHomeShortcut, kAutonomyFailCooldown, kShuffleboardBcast",
+    "ts3fixes: settings on: kAutonomyFailCooldown"
+   ],
+   "noMatch": [
+    "ts3fixes: settings on: kAutonomyFailCooldownHh, kShuffleboardBcast"
+   ]
+  },
+  "^ts3fixes: routefail autonomyfailcooldown: .*: 2 failed routes within 2880 sim-minutes \\(last [A-Za-z]+\\), household, autonomous offers refused for 120 sim-minutes$": {
+   "match": [
+    "ts3fixes: routefail autonomyfailcooldown: Sim One, MopBurntTiles via MopBurnt on Sim 0x1F2E3D4C: 2 failed routes within 2880 sim-minutes (last FailedBecauseNoDestinationSpecified), household, autonomous offers refused for 120 sim-minutes"
+   ],
+   "noMatch": [
+    "ts3fixes: routefail autonomyfailcooldown: Sim One, GoHome on Lot 0x1F2E3D4C: 2 failed routes within 60 sim-minutes (last FailedBecauseNoPathToDestination), autonomous offers refused for 120 sim-minutes",
+    "ts3fixes: routefail autonomyfailcooldown: Sim One, MopBurntTiles via MopBurnt on Sim 0x1F2E3D4C: 2 failed routes within 60 sim-minutes (last RouteFailed), household, autonomous offers would be refused (household, switch off) for 120 sim-minutes",
+    "ts3fixes: routefail autonomyfailcooldown: Sim One, MopBurntTiles via MopBurnt on Sim 0x1F2E3D4C: 2 failed routes within 60 sim-minutes (last FailedBecauseNoDestinationSpecified), household, autonomous offers refused for 120 sim-minutes"
+   ]
+  }
+ }
+}

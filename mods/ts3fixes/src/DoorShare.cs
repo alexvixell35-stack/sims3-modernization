@@ -102,7 +102,9 @@ namespace Ts3Fixes
             {
                 bool on = sDoorShareReady && sDoorGenOn && ShortcutOn("doorshare");
                 if (on != sDoorShareOn) { sDoorShareOn = on; sDoorShareNative = false; }  // off: no note goes out from here on
-                if (!on || handle == 0 || proxy == null) return;
+                // r5-doors F3: the class op goes out whenever doorgen is armed, doorshare or not: ts3native's DoorMemoXHh reads
+                // the player-command bit from it and would otherwise serve a player's order from the memo
+                if (!sDoorGenOn || handle == 0 || proxy == null) return;
                 Sim cmdSim = sim != null ? sim : who;  // a vehicle's command is its driver's
                 InteractionInstance ia = ownCheck || cmdSim == null ? null : cmdSim.CurrentInteraction;
                 bool command = ia != null && DshIsPlayerCommand(cmdSim == PlumbBob.SelectedActor || cmdSim.IsSelectable, ia.Autonomous,
@@ -118,7 +120,8 @@ namespace Ts3Fixes
                 }
                 if (command) sDshCommandSent++;
                 sDshClassSent++;
-                sDoorShareNative = DiagSend(kDoorShareClassOp, handle, (ushort)bits);
+                bool native = DiagSend(kDoorShareClassOp, handle, (ushort)bits);
+                if (on) sDoorShareNative = native;
             }
             catch (ResetException) { throw; }
             catch (Exception) { sDshErrors++; }
@@ -162,7 +165,7 @@ namespace Ts3Fixes
             ulong id = lot.LotId;
             object ok;
             if (sDshLotOk.TryGetValue(id, out ok) && object.ReferenceEquals(ok, h)) return true;
-            if (!DshOnly(h, sDshSimHandler)) { sDshLotOk.Remove(id); return false; }
+            if (!DgOnlySimHandler(h)) { sDshLotOk.Remove(id); return false; }  // DoorGen.cs: one handler test for both (docs/899)
             sDshLotOk[id] = h;
             return true;
         }
@@ -182,7 +185,7 @@ namespace Ts3Fixes
         // portals with their own rule in Sim.OnPortalPathPlan (age, posture, traits, the running interaction)
         static bool DshSpecial(GameObject p)
         {
-            return p is FirefighterPole || p is IBoxStall || p is IHorseJump || p is ElevatorDoors || p is DivingBoard || p is Ladder;
+            return p is FirefighterPole || p is IBoxStall || p is IHorseJump || p is ElevatorDoors || p is DivingBoard || p is Ladder || PaOwnRule(p);  // PaOwnRule: portalask (docs/987)
         }
 
         // the ask (lot, routing object, portal object, rooms) was just answered "unlocked" by the game's callback
@@ -196,7 +199,7 @@ namespace Ts3Fixes
                 if (lot == null) return;
                 if (actor == null)  // the router is no Sim: Sim.OnPortalPathPlan did nothing, whatever the portal is
                 {
-                    bool lp = DshLotPure(lot), wp = lp && DshWorldPure();
+                    bool lp = DshLotPureFor(lot, to), wp = lp && DshWorldPure();
                     if (DoorShareCore.KindNoActor(lp, wp) == DoorShareCore.kNone) { sDshNotPure++; return; }
                     sDshNotes++;
                     sDshNoteNoActor++;
@@ -206,7 +209,7 @@ namespace Ts3Fixes
                 if (p == null || DshWhy(actor) != 0) return;
                 bool special = DshSpecial(p);
                 Door door = p as Door;
-                bool lotPure = DshLotPure(lot), worldPure = lotPure && DshWorldPure();
+                bool lotPure = DshLotPureFor(lot, to), worldPure = lotPure && DshWorldPure();
                 int kind = DoorShareCore.Kind(lotPure, worldPure, special, door != null, door != null && DshCommonRule(door.GetType()),
                     door != null && door.LockType == CommonDoor.tLock.Anybody);
                 if (kind == DoorShareCore.kNone) { if (!lotPure || !worldPure) sDshNotPure++; return; }
@@ -227,6 +230,8 @@ namespace Ts3Fixes
                     DshNote(lotId, routingObjectId, portalObjectId, roomFrom, roomTo);
                 if (sDoorGenOn && r == (uint)PortalLockedCallbackResults.PortalUnlocked)
                     DoorGenMemoNote(lotId, routingObjectId, portalObjectId, roomFrom, roomTo);  // DoorGen.cs, docs/585 §9
+                if (r == (uint)PortalLockedCallbackResults.PortalLocked)
+                    RcpLocked(lotId, routingObjectId, portalObjectId, roomFrom, roomTo, initialLocked);  // RouteCausePortal.cs (routecauselog)
                 return r;
             }
             public static uint CbOrig(ulong lotId, ulong routingObjectId, ulong portalObjectId, short roomFrom, short roomTo, bool initialLocked) { return 0; }

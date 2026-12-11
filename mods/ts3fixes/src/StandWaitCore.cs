@@ -26,6 +26,7 @@ namespace Ts3Fixes
             public bool Waiting;      // itself in a run of blocked cycles
             public bool NamedMe;      // ... and the waiter was among the Sims it named in its last blocked cycle
             public bool AtDest;       // within the game's 0.6 m of the waiter's destination point
+            public bool Lane;         // standwaitlane (StandWaitLane.cs): on a lane end of the door the plan calls locked
         }
 
         public struct Decision
@@ -64,7 +65,7 @@ namespace Ts3Fixes
                 if (b[i].AtDest && !b[i].Partner) d.PassAllowed = false;
                 bool mutual = b[i].Waiting && b[i].NamedMe;
                 if (mutual) d.Mutual++;
-                if (b[i].Partner || !b[i].Pushable || !b[i].InScope) continue;
+                if ((b[i].Partner && !b[i].Lane) || !b[i].Pushable || !b[i].InScope) continue;  // the door's lane rule spares no partner
                 if (mutual && Outranks(b[i].Rank, b[i].Id, myRank, myId)) { d.Withheld++; continue; }
                 push[i] = true;
                 d.Pushes++;
@@ -80,6 +81,15 @@ namespace Ts3Fixes
             if (pushAcceptedLast && delays < 1) { delays++; nextPass = blockedCycle + 1; return false; }
             return true;
         }
+
+        // One plan of ours per wait cycle (review r6 F3). EA's handler replans in every cycle; standwaitfix's pass plan,
+        // standwaitdead's probe and clip, the lane clip's plan from its spot and clipwait's people-free plan each note the
+        // cycle they planned in (plannedCycle, 0 = never) and each one skips, to the next cycle, when another already did.
+        public static bool MayPlan(int plannedCycle, int cycle) { return cycle <= 0 || plannedCycle != cycle; }
+
+        // clipwait's people-free plan in the obstacle wait: not in a cycle another rule planned in, and not while the
+        // cycles in a row at a privacy lock run (lockRun: standwaitlocked judged the wait; no Sim-free plan opens it).
+        public static bool ClipWaitMayPlan(int plannedCycle, int cycle, int lockRun) { return lockRun <= 0 && MayPlan(plannedCycle, cycle); }
 
         public static void PassFailed(int blockedCycle, ref int nextPass, int passEvery)
         {

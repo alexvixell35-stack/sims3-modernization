@@ -14,7 +14,7 @@ const LIST = join(import.meta.dirname, 'known-causes.json');
 export const loadCauses = (path = LIST): KnownCause[] => JSON.parse(readFileSync(path, 'utf8')).causes;
 
 // crash-ledger.ts triage line: "  <ISO time>Z  <type>  at 0x<addr> in <module>[+0x<rva>]  stack: ..."
-const CRASH_LINE = /^\s*\S+Z {2}(.+?) {2}at (0x[0-9a-f]+) in ([^\s+]+)(?:\+(0x[0-9a-f]+))? {2}stack:/gim;
+export const CRASH_LINE = /^\s*\S+Z {2}(.+?) {2}at (0x[0-9a-f]+) in ([^\s+]+)(?:\+(0x[0-9a-f]+))? {2}stack:/gim;
 // dump-locks.ts summary (game-alive.ts appends it to the kill dump line): "...; deadlock cycle a>b>a[; ...]; cycle modules: X[, Y]"
 const CYCLE_MODS = /lock waits: \d+ of \d+ threads; deadlock cycle [\d>]+(?:; [^;\r\n]*)*?; cycle modules: ([^;\r\n]+)/g;
 

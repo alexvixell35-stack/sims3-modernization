@@ -1,0 +1,44 @@
+{
+  "note": "Rewind on the player baseline (docs/270 §41, Rodney 12-05): Bin state player-rewind = his stock Apex 4.3.6 Bin (the bridge pair already has rewind mode, patch 0015) + rewindMode = True in Bin\\bridge.conf and Bin\\.trex\\bridge.conf, set by queue.ts after the player record and put back with it at the queue end. Two jobs with one game start on the staged Baseline-SV: a loads fresh and the queue takes the snapshot (rewindRequire snapshot), b must start from a rewind (rewindRequire rewind: row.start = rewind (N ms)). Pass: a, b PASS; queue end line '1 of 1 planned jobs started from a rewind'; then 'player restore: ... (Bin/bridge.conf, Bin/.trex/bridge.conf ...)' and node tools/harness/player-baseline.ts check without a Bin/bridge.conf difference. Correctness only. NOT ARMED. Run: node tools/harness/chain.ts start rewind-player-smoke-1205 tools/harness/queues/rewind-player-smoke-1205.json",
+  "rewind": "auto",
+  "agentPackage": "game-copy/ts3agent.package.clouded-integ-1205",
+  "regexCases": {
+    "^\\[Rewind\\] Park on: ": { "match": ["[Rewind] Park on: the route worker parks in its idle wait when Local\\rewind-ts3n-123 asks"], "noMatch": ["FAIL [Rewind] Park: mapping x (err 5)"] },
+    "^\\[Rewind\\] Offline on: ": { "match": ["[Rewind] Offline on: 12 wininet imports of TS3W.exe turned away, 1 left (InternetCrackUrlA only expected) (no internet session, no wininet pool work for EA online code)"], "noMatch": ["[Rewind] Offline off"] }
+  },
+  "jobs": [
+    {
+      "id": "sv-rewind-player-a",
+      "note": "[est 6 min] fresh start + load, snapshot after the load, 2 min profile at the default speed.",
+      "asi": "game-copy/ts3native.asi.clouded-integ-1205",
+      "iniBase": "game-copy/ts3native.ini.clouded-p2-1204",
+      "fixesPackage": "game-copy/ts3fixes.package.clouded-integ-1205",
+      "pinReason": "the build of player-baseline-smoke-1205 (proven on the player baseline 12-05); has the [Rewind] Park/Offline/PoolPark code",
+      "releaseDefaults": true,
+      "noiseCheck": false,
+      "save": "Baseline-SV",
+      "gameArgs": ["-disablestoryprogression"],
+      "timeoutMin": 30,
+      "ini": { "Clouded.Verbose": 0 },
+      "run": { "profile": { "minutes": 2, "seed": 1205 } },
+      "rewindRequire": "snapshot",
+      "logRequire": { "^\\[Rewind\\] Park on: ": 1, "^\\[Rewind\\] Offline on: ": 1 }
+    },
+    {
+      "id": "sv-rewind-player-b",
+      "note": "[est 3 min] same game start: must start from a rewind to a's snapshot; 2 min profile.",
+      "asi": "game-copy/ts3native.asi.clouded-integ-1205",
+      "iniBase": "game-copy/ts3native.ini.clouded-p2-1204",
+      "fixesPackage": "game-copy/ts3fixes.package.clouded-integ-1205",
+      "pinReason": "the build of player-baseline-smoke-1205 (proven on the player baseline 12-05); has the [Rewind] Park/Offline/PoolPark code",
+      "releaseDefaults": true,
+      "noiseCheck": false,
+      "save": "Baseline-SV",
+      "gameArgs": ["-disablestoryprogression"],
+      "timeoutMin": 30,
+      "ini": { "Clouded.Verbose": 0 },
+      "run": { "profile": { "minutes": 2, "seed": 1205 } },
+      "rewindRequire": "rewind"
+    }
+  ]
+}

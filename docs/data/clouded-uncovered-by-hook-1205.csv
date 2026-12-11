@@ -1,0 +1,692 @@
+class,family,hooks,rule,lots,objects,worlds
+DoorFrenchArch2x1,RoomConnectionObject,H2+H4,script-recreate (replayed) / world-file (self-replaying),42,110,Sunset Valley/China/Egypt/France/IslaParadiso/Twinbrook/Bridgeport/AppaloosaPlains/Starlight Shores
+TrashcanIndoorWithLid,Trashcan,H4,world-file (self-replaying),38,76,Sunset Valley/China/Egypt/France/IslaParadiso/Twinbrook/Bridgeport/AppaloosaPlains/Starlight Shores/Sims University
+BathtubClawfoot,Bathtub,H4,world-file (self-replaying),34,122,Sunset Valley/China/Egypt/France/IslaParadiso/Twinbrook/Bridgeport/AppaloosaPlains/Starlight Shores/Sims University
+BookshelfCountryMed2x1,Bookshelf,H4,world-file (self-replaying),29,75,Sunset Valley/China/Egypt/France/IslaParadiso/Twinbrook/Bridgeport/AppaloosaPlains/Starlight Shores/Sims University
+TreeWillow,Flora,none,"world file is the source, safe",28,111,China/France/Twinbrook/Moonlight Falls/Sims University
+WindowCountry,RoomConnectionObject,H4,world-file (self-replaying),26,49,Sunset Valley/France/IslaParadiso/Twinbrook/Bridgeport/AppaloosaPlains/Starlight Shores/Sims University
+SinkCounterModerate,Sink,H4,world-file (self-replaying),24,37,Sunset Valley/China/Egypt/France/AppaloosaPlains
+LightingTableClubContemporary,LightTableLamp,H2+H4,script-recreate (replayed) / world-file (self-replaying),24,60,Sunset Valley/China/Egypt/France/Twinbrook/AppaloosaPlains
+SinkPedestalExpensive,Sink,H4,world-file (self-replaying),23,77,Sunset Valley/China/France/IslaParadiso/Twinbrook/Bridgeport
+DresserMission,Dresser,H4,world-file (self-replaying),23,94,Sunset Valley/China/Egypt/France/IslaParadiso/Twinbrook/Bridgeport/AppaloosaPlains/Starlight Shores
+TableEndDeckAdiorondack,TableEnd,H4,world-file (self-replaying),22,55,Sunset Valley/China/IslaParadiso/Twinbrook/Bridgeport/AppaloosaPlains/Starlight Shores/Moonlight Falls/Sims University
+DoorDoubleModern2x1,RoomConnectionObject,H2+H4,script-recreate (replayed) / world-file (self-replaying),20,123,Sunset Valley/China/France/IslaParadiso/Twinbrook
+Fireplace+Chimney,Fireplace,H2+H4,script-recreate (replayed) / world-file (self-replaying),20,53,Sunset Valley/Egypt/France/Twinbrook/Bridgeport/AppaloosaPlains/Starlight Shores/Moonlight Falls
+ToiletExpensive,Toilet,H4,world-file (self-replaying),20,62,Sunset Valley/China/Egypt/France/Twinbrook/Bridgeport/AppaloosaPlains
+TableEndDesigner,TableEnd,H4,world-file (self-replaying),20,72,Sunset Valley/China/Egypt/France/IslaParadiso/Twinbrook
+LightingCeilingFrancePendant,LightCeilingLamp,H2+H4,script-recreate (replayed) / world-file (self-replaying),20,36,China/Egypt/France
+LightingTableColonial,LightTableLamp,H2+H4,script-recreate (replayed) / world-file (self-replaying),19,33,Sunset Valley/China/Egypt/France/AppaloosaPlains/Starlight Shores/Sims University
+ChairLivingColonial,MultiSeatObject,H4,world-file (self-replaying),18,55,Sunset Valley/China/Egypt/France/Twinbrook/Bridgeport/Starlight Shores/Moonlight Falls
+TableDiningQuaint,TableDining,H4,world-file (self-replaying),18,36,Sunset Valley/China/France/IslaParadiso/AppaloosaPlains
+TableEndCountry,TableEnd,H4,world-file (self-replaying),18,43,Sunset Valley/China/Egypt/France/IslaParadiso/Twinbrook/AppaloosaPlains/Starlight Shores
+TreeFir,Flora,none,"world file is the source, safe",18,42,China/France/Twinbrook/AppaloosaPlains/Moonlight Falls
+WindowEuroMullion2x1,RoomConnectionObject,H4,world-file (self-replaying),18,51,China/France/Twinbrook/Bridgeport/AppaloosaPlains/Starlight Shores
+SinkPedestalTraditional,Sink,H4,world-file (self-replaying),17,33,Sunset Valley/China/Egypt/France/Twinbrook/Bridgeport/AppaloosaPlains/Starlight Shores/Moonlight Falls
+DeskContemporary,Desk,H4,world-file (self-replaying),17,40,Sunset Valley/China/Egypt/France/IslaParadiso/Twinbrook/AppaloosaPlains
+TableDiningCountryRound,TableDining,H4,world-file (self-replaying),17,37,Sunset Valley/China/France/IslaParadiso/Twinbrook/Bridgeport/Moonlight Falls
+SinkCounterExpensive,Sink,H4,world-file (self-replaying),17,38,Sunset Valley/China/Egypt/France/IslaParadiso/Twinbrook/Bridgeport
+LightingCeilingMission,LightCeilingLamp,H2+H4,script-recreate (replayed) / world-file (self-replaying),16,24,Sunset Valley/China/Egypt/France/IslaParadiso/Twinbrook/AppaloosaPlains/Moonlight Falls
+BookshelfColonial,Bookshelf,H4,world-file (self-replaying),16,61,Sunset Valley/China/Egypt/France/Twinbrook/Starlight Shores
+RugTraditionalSquare5x3,Rug,H4,world-file (self-replaying),16,95,Sunset Valley/China/Egypt/France/Twinbrook/AppaloosaPlains/Starlight Shores
+TableDiningBistro,TableDining,H4,world-file (self-replaying),15,54,Sunset Valley/France/Twinbrook/Starlight Shores/Moonlight Falls
+LightingCeilingLuxury,LightCeilingLamp,H2+H4,script-recreate (replayed) / world-file (self-replaying),15,47,Sunset Valley/Egypt/France/IslaParadiso/Twinbrook/Bridgeport
+DeskMission,Desk,H4,world-file (self-replaying),15,69,Sunset Valley/China/France/Twinbrook/Bridgeport/AppaloosaPlains
+ColumnColonialOne,Column,none,"world file is the source, safe",15,41,Sunset Valley/China/Egypt/France/Twinbrook/Starlight Shores
+DresserMediumCountry,Dresser,H4,world-file (self-replaying),15,56,Sunset Valley/China/Egypt/France/Twinbrook
+TableEndClub,TableEnd,H4,world-file (self-replaying),15,29,Sunset Valley/China/Egypt/France/Twinbrook/Bridgeport/AppaloosaPlains/Moonlight Falls
+RugTraditionalSquare3x2,Rug,H4,world-file (self-replaying),15,25,Sunset Valley/China/Egypt/France/IslaParadiso/Twinbrook/Moonlight Falls
+LightingTableCandleHurricaneModern,LightTableLamp,H2+H4,script-recreate (replayed) / world-file (self-replaying),14,115,Sunset Valley/China/Egypt/France/Twinbrook
+LightingWallSconceClub,LightWallLamp,H2+H4,script-recreate (replayed) / world-file (self-replaying),14,51,Sunset Valley/China/France/Twinbrook/Bridgeport/Moonlight Falls
+BathtubRectangle,Bathtub,H4,world-file (self-replaying),14,41,Sunset Valley/China/France/Twinbrook/AppaloosaPlains
+SofaDesigner,MultiSeatObject,H4,world-file (self-replaying),14,47,Sunset Valley/Egypt/France/IslaParadiso/Twinbrook/Bridgeport
+WindowTraditionalRound,RoomConnectionObject,H4,world-file (self-replaying),14,44,Sunset Valley/China/Egypt/France
+DoorDoubleAsian,RoomConnectionObject,H2+H4,script-recreate (replayed) / world-file (self-replaying),14,52,China
+ChairDiningCountryCushion,ChairDining,H4,world-file (self-replaying),14,48,China/France/IslaParadiso/Twinbrook/Bridgeport/Moonlight Falls
+DeskOfficeModern,Desk,H4,world-file (self-replaying),13,45,Sunset Valley/China/France/Twinbrook
+DresserModern,Dresser,H4,world-file (self-replaying),13,15,Sunset Valley/China/Egypt/France/Bridgeport/AppaloosaPlains
+WindowColonialTallArch2x1,RoomConnectionObject,H4,world-file (self-replaying),13,94,Sunset Valley/Egypt/France/IslaParadiso/Twinbrook/AppaloosaPlains/Starlight Shores
+ChairDiningMission,ChairDining,H4,world-file (self-replaying),13,86,Sunset Valley/China/France/Twinbrook/AppaloosaPlains
+ChairLivingMission,MultiSeatObject,H4,world-file (self-replaying),13,73,Sunset Valley/China/Twinbrook/AppaloosaPlains/Starlight Shores/Moonlight Falls
+TableEndModern,TableEnd,H4,world-file (self-replaying),13,33,Sunset Valley/China/France/Twinbrook/Bridgeport/AppaloosaPlains
+LoveseatMission,MultiSeatObject,H4,world-file (self-replaying),13,81,Sunset Valley/China/Twinbrook/AppaloosaPlains/Moonlight Falls
+LightingWallMission,LightWallLamp,H2+H4,script-recreate (replayed) / world-file (self-replaying),13,55,China/France/Twinbrook/AppaloosaPlains/Moonlight Falls
+WindowColonialTallArch,RoomConnectionObject,H4,world-file (self-replaying),13,114,Egypt/France/Twinbrook/Starlight Shores
+TableDiningOutdoorWood1x1,TableDining,H4,world-file (self-replaying),13,24,IslaParadiso/Twinbrook/Bridgeport/Starlight Shores/Moonlight Falls/Sims University
+WindowIntl,RoomConnectionObject,H4,world-file (self-replaying),12,45,Sunset Valley/IslaParadiso/Twinbrook/Bridgeport/AppaloosaPlains/Moonlight Falls
+LightingWallSignLamp,LightWallLamp,H2+H4,script-recreate (replayed) / world-file (self-replaying),12,34,Sunset Valley/China/Egypt/Twinbrook/AppaloosaPlains/Moonlight Falls
+ChairLivingModern,MultiSeatObject,H4,world-file (self-replaying),12,27,Sunset Valley/Egypt/France/IslaParadiso/Twinbrook/AppaloosaPlains/Moonlight Falls
+WindowMission2x1,RoomConnectionObject,H4,world-file (self-replaying),12,37,Sunset Valley/France/IslaParadiso/Twinbrook/Starlight Shores/Moonlight Falls/Sims University
+TableDiningMission,TableDining,H4,world-file (self-replaying),12,27,Sunset Valley/China/Egypt/France/Twinbrook/Bridgeport/AppaloosaPlains
+TableEndBrass,TableEnd,H4,world-file (self-replaying),12,34,Sunset Valley/China/Egypt/France/Starlight Shores
+BookshelfTraditionalHigh3x1,Bookshelf,H4,world-file (self-replaying),12,90,Sunset Valley/China/Egypt/France/Twinbrook/AppaloosaPlains
+ShowerLoft,Shower,H4,world-file (self-replaying),11,44,Sunset Valley/China/France/IslaParadiso/Twinbrook/Starlight Shores
+LightingWallCandles,LightWallLamp,H2+H4,script-recreate (replayed) / world-file (self-replaying),11,32,Sunset Valley/China/Egypt/France
+ChairLivingCountry,MultiSeatObject,H4,world-file (self-replaying),11,51,Sunset Valley/France/Bridgeport/Moonlight Falls
+LoveseatCountry,MultiSeatObject,H4,world-file (self-replaying),11,39,Sunset Valley/Egypt/France/Twinbrook/Bridgeport
+DoorDoubleContemporary3x1,RoomConnectionObject,H2+H4,script-recreate (replayed) / world-file (self-replaying),11,19,Sunset Valley/Egypt/France/Twinbrook/Bridgeport/AppaloosaPlains/Moonlight Falls
+TableCoffeeMission2x1,TableCoffee,H4,world-file (self-replaying),11,23,Sunset Valley/Egypt/France/IslaParadiso/Twinbrook
+ChairDiningOfficeMission,ChairDining,H4,world-file (self-replaying),11,20,Sunset Valley/France/Twinbrook/AppaloosaPlains/Starlight Shores
+WindowAsianSquare2x1,RoomConnectionObject,H4,world-file (self-replaying),11,40,China
+ColumnAsianFancy,Column,none,"world file is the source, safe",11,48,China
+DoorSingleAsian,RoomConnectionObject,H2+H4,script-recreate (replayed) / world-file (self-replaying),11,44,China
+DoorDoubleEgyptArch2x1,RoomConnectionObject,H2+H4,script-recreate (replayed) / world-file (self-replaying),11,19,China/France
+RugMissionSquare3x2,Rug,H4,world-file (self-replaying),10,40,Sunset Valley/Egypt/France/IslaParadiso/AppaloosaPlains/Moonlight Falls
+LightingFloorLuxury,LightFloorLamp,H2+H4,script-recreate (replayed) / world-file (self-replaying),10,70,Sunset Valley/China/Egypt/France/Bridgeport/AppaloosaPlains
+PlantAgapanthus,Flora,none,"world file is the source, safe",10,37,Sunset Valley/China/France/IslaParadiso/AppaloosaPlains
+TableCoffeeCountryOval2x1,TableCoffee,H4,world-file (self-replaying),10,31,Sunset Valley/France/IslaParadiso/Starlight Shores
+LightingFloorFun,LightFloorLamp,H2+H4,script-recreate (replayed) / world-file (self-replaying),10,53,Sunset Valley/China/France/Twinbrook
+PicnicBlanketPublic,PicnicBlanket,H4,world-file (self-replaying),10,18,Sunset Valley/Twinbrook/Moonlight Falls/Sims University
+RugCountryRound2x2,Rug,H4,world-file (self-replaying),10,22,China/France/IslaParadiso/Twinbrook/AppaloosaPlains/Moonlight Falls
+WindowFrenchArch2x1,RoomConnectionObject,H4,world-file (self-replaying),10,62,Egypt/France
+DoorSingleTraditional2x1,RoomConnectionObject,H2+H4,script-recreate (replayed) / world-file (self-replaying),10,36,France/Twinbrook
+CurtainShutterShort2x1,Curtain,H4,world-file (self-replaying),10,42,France/Twinbrook/AppaloosaPlains
+WashingMachineCheap,WashingMachine,H4,world-file (self-replaying),10,34,Twinbrook
+ToiletModern,Toilet,H4,world-file (self-replaying),9,14,Sunset Valley/China/Egypt/IslaParadiso
+SculptureWallTowelBarWTowels,SculptureWallTowelBarWTowels,none,"world file is the source, safe",9,10,Sunset Valley/China/IslaParadiso/Moonlight Falls/Sims University
+WindowInt3x1,RoomConnectionObject,H4,world-file (self-replaying),9,15,Sunset Valley/Egypt/France/Twinbrook/Bridgeport/Starlight Shores
+ChairDiningOfficeModern,ChairDining,H4,world-file (self-replaying),9,19,Sunset Valley/France/IslaParadiso/Twinbrook/AppaloosaPlains
+SculpturePartitionMission2x1,AbstractArtObject,H4,world-file (self-replaying),9,18,Sunset Valley/China/Starlight Shores
+LoveseatModernSteelFrame,MultiSeatObject,H4,world-file (self-replaying),9,25,Sunset Valley/France/Moonlight Falls
+?product b85,?product b85,unknown,pin until resolved,9,24,Sunset Valley/China/IslaParadiso/Twinbrook/AppaloosaPlains/Sims University
+TableDiningClub,TableDining,H4,world-file (self-replaying),9,17,Sunset Valley/China/France/IslaParadiso/AppaloosaPlains
+LoveseatAdirondack,MultiSeatObject,H4,world-file (self-replaying),9,15,Sunset Valley/China/IslaParadiso/Twinbrook/Moonlight Falls
+WindowCountryFlowerbox,RoomConnectionObject,H4,world-file (self-replaying),9,36,Sunset Valley/France/Twinbrook
+TableCoffeeDesigner,TableCoffee,H4,world-file (self-replaying),9,22,China/France/Moonlight Falls
+Null,Null,none,"world file is the source, safe",9,28,China/France
+WindowAsianGarden,RoomConnectionObject,H4,world-file (self-replaying),9,27,China
+StoveExpensive,StoveExpensive,none,"world file is the source, safe",9,22,China/Egypt/France/Twinbrook/AppaloosaPlains
+TreeMapleChineseSmall,Flora,none,"world file is the source, safe",9,23,China
+CabinetShelfCountrySuite,Cabinetry,H4,world-file (self-replaying),9,64,China/France/Twinbrook/Moonlight Falls
+FirePitCommunity,Fireplace,H2+H4,script-recreate (replayed) / world-file (self-replaying),9,15,China/Egypt/France
+TreeWillowWeeping,Flora,none,"world file is the source, safe",9,12,Twinbrook
+LightingCeilingBulbExposed,LightCeilingLamp,H2+H4,script-recreate (replayed) / world-file (self-replaying),9,15,Twinbrook
+TreeCottonwoodEP07,Flora,none,"world file is the source, safe",9,10,Moonlight Falls
+LightingTableLuxury,LightTableLamp,H2+H4,script-recreate (replayed) / world-file (self-replaying),8,22,Sunset Valley/China/France/Bridgeport/Moonlight Falls
+RugModernSquare2x1,Rug,H4,world-file (self-replaying),8,22,Sunset Valley/IslaParadiso/Moonlight Falls
+PaintingAnimatedCharacters,AbstractArtObject,H4,world-file (self-replaying),8,17,Sunset Valley/China/France/Bridgeport
+BookshelfMission,Bookshelf,H4,world-file (self-replaying),8,35,Sunset Valley/France/IslaParadiso/Twinbrook/AppaloosaPlains/Moonlight Falls
+BookshelfTallLibrary,Bookshelf,H4,world-file (self-replaying),8,16,Sunset Valley/France/Twinbrook/Starlight Shores
+LightingFloorMission,LightFloorLamp,H2+H4,script-recreate (replayed) / world-file (self-replaying),8,17,Sunset Valley/Egypt/Twinbrook/AppaloosaPlains/Moonlight Falls
+TableCoffeeClub1x1,TableCoffee,H4,world-file (self-replaying),8,8,Sunset Valley/France/Twinbrook/Bridgeport/Moonlight Falls/Sims University
+ChairDiningOfficeStandard,ChairDining,H4,world-file (self-replaying),8,11,Sunset Valley/IslaParadiso/Starlight Shores
+LightingWallColonial,LightWallLamp,H2+H4,script-recreate (replayed) / world-file (self-replaying),8,14,Sunset Valley/Egypt/France/Twinbrook/Starlight Shores
+ChairDiningColonial1,ChairDining,H4,world-file (self-replaying),8,15,Sunset Valley/Egypt/France/Starlight Shores/Moonlight Falls
+LightingWallCandlesSculpture,LightWallLamp,H2+H4,script-recreate (replayed) / world-file (self-replaying),8,56,Sunset Valley/China/France/AppaloosaPlains
+TrashCompactor,Trashcan,H4,world-file (self-replaying),8,47,Sunset Valley/China/Egypt/France/Twinbrook/Starlight Shores/Moonlight Falls
+ChairLivingClub,MultiSeatObject,H4,world-file (self-replaying),8,16,Sunset Valley/France/AppaloosaPlains/Moonlight Falls
+ChairDiningClub,ChairDining,H4,world-file (self-replaying),8,20,Sunset Valley/France/AppaloosaPlains/Starlight Shores/Moonlight Falls
+SofaClub,MultiSeatObject,H4,world-file (self-replaying),8,24,Sunset Valley/Egypt/France
+LightingWallAsian,LightWallLamp,H2+H4,script-recreate (replayed) / world-file (self-replaying),8,8,China/France
+ChairDiningAsian,ChairDining,H4,world-file (self-replaying),8,38,China/France
+ChessTable,ChessTable,H4,world-file (self-replaying),8,26,China/Egypt/France/Twinbrook
+WindowFranceShutteredOpen2x1,RoomConnectionObject,H4,world-file (self-replaying),8,15,France
+FishingSpawner7,SpawnerBase,H4+H6,world-file (self-replaying) / spawn-beside,7,13,Sunset Valley/China/France/Twinbrook/AppaloosaPlains
+ChairDiningModern,ChairDining,H4,world-file (self-replaying),7,12,Sunset Valley/France/IslaParadiso/Twinbrook/Bridgeport
+SofaModernSteelFrame,MultiSeatObject,H4,world-file (self-replaying),7,29,Sunset Valley/France/IslaParadiso/Twinbrook/AppaloosaPlains
+SculptureFloorMuseum,AbstractArtObject,H4,world-file (self-replaying),7,36,Sunset Valley/China/Twinbrook/AppaloosaPlains
+LightOutdoorStreet,LightOutdoor,H2+H4,script-recreate (replayed) / world-file (self-replaying),7,41,Sunset Valley/France/Twinbrook/Moonlight Falls
+LightingCeilingColonial,LightCeilingLamp,H2+H4,script-recreate (replayed) / world-file (self-replaying),7,24,Sunset Valley/France/IslaParadiso/Starlight Shores/Moonlight Falls
+TableCoffeeDesigner2x1,TableCoffee,H4,world-file (self-replaying),7,46,Sunset Valley/China/France/AppaloosaPlains
+BathtubValue,Bathtub,H4,world-file (self-replaying),7,8,Sunset Valley/France/IslaParadiso/Twinbrook/Bridgeport
+Telescope,Telescope,H4,world-file (self-replaying),7,24,Sunset Valley/China/France/Twinbrook/AppaloosaPlains
+BathtubShowerModern,Bathtub,H4,world-file (self-replaying),7,12,Sunset Valley/China/France/Bridgeport/AppaloosaPlains
+Guitar,MusicalInstrument,H3+H4,"script-recreate if in the replay list, else pin / world-file (self-replaying)",7,10,Sunset Valley/France/AppaloosaPlains/Moonlight Falls/Sims University
+TableCoffeeDanishModern,TableCoffee,H4,world-file (self-replaying),7,17,Sunset Valley/Egypt/France/IslaParadiso/Bridgeport/AppaloosaPlains/Moonlight Falls
+LoveseatAsian,MultiSeatObject,H4,world-file (self-replaying),7,7,China
+TreeCypressMonterey,Flora,none,"world file is the source, safe",7,16,China/Egypt/France/Starlight Shores
+RugTraditionalSquare4x4,Rug,H4,world-file (self-replaying),7,13,China/France/IslaParadiso/Twinbrook/Bridgeport/AppaloosaPlains
+PlantPeony,Flora,none,"world file is the source, safe",7,9,China/France
+GroundCoverBlueKnoll,Flowerbed,H4,world-file (self-replaying),7,32,France/IslaParadiso/Twinbrook
+CurtainShutterTall2x1,Curtain,H4,world-file (self-replaying),7,46,France/Twinbrook
+PoolLadder,PoolPortalObject,H4,world-file (self-replaying),6,9,Sunset Valley/Twinbrook/AppaloosaPlains/Starlight Shores
+Curtain2TileLoft,Curtain,H4,world-file (self-replaying),6,21,Sunset Valley/China/AppaloosaPlains/Starlight Shores
+WindowCasementMission,RoomConnectionObject,H4,world-file (self-replaying),6,41,Sunset Valley/China/Twinbrook
+FishingSpawner9,SpawnerBase,H4+H6,world-file (self-replaying) / spawn-beside,6,11,Sunset Valley/China/Egypt/Twinbrook
+FishingSpawner6,SpawnerBase,H4+H6,world-file (self-replaying) / spawn-beside,6,9,Sunset Valley/Egypt/Twinbrook/AppaloosaPlains
+DoorDoubleContemporaryArch3x1,RoomConnectionObject,H2+H4,script-recreate (replayed) / world-file (self-replaying),6,11,Sunset Valley/China/AppaloosaPlains/Sims University
+WindowFullContemporary2x1,RoomConnectionObject,H4,world-file (self-replaying),6,25,Sunset Valley/Twinbrook/Bridgeport/AppaloosaPlains
+DresserMediumLuxury,Dresser,H4,world-file (self-replaying),6,12,Sunset Valley/IslaParadiso/Twinbrook
+TableEndColonial2,TableEnd,H4,world-file (self-replaying),6,19,Sunset Valley/France/Starlight Shores/Moonlight Falls
+BarstoolBrasserie,ChairBarStool,H4,world-file (self-replaying),6,47,Sunset Valley/Egypt/France/Twinbrook/Moonlight Falls
+WindowColonialDoubleHung,RoomConnectionObject,H4,world-file (self-replaying),6,61,Sunset Valley/France/Twinbrook
+LightingTableModern,LightTableLamp,H2+H4,script-recreate (replayed) / world-file (self-replaying),6,13,Sunset Valley/Egypt/France/IslaParadiso/Twinbrook
+TreeBamboo,Flora,none,"world file is the source, safe",6,18,Sunset Valley/China/IslaParadiso
+TableCoffeeAsian,TableCoffee,H4,world-file (self-replaying),6,6,China
+TableDiningAsian2x1,TableDining,H4,world-file (self-replaying),6,6,China
+LightingCeilingAsian,LightCeilingLamp,H2+H4,script-recreate (replayed) / world-file (self-replaying),6,6,China
+SculptureFloorPlantAsianBamboo2x1,AbstractArtObject,H4,world-file (self-replaying),6,6,China/France
+PlantChineseLantern,Flora,none,"world file is the source, safe",6,15,China
+PaintingFrance,AbstractArtObject,H4,world-file (self-replaying),6,13,China/France
+LoveseatExpensiveCamelBack,MultiSeatObject,H4,world-file (self-replaying),6,13,Egypt/France/Twinbrook/Starlight Shores/Moonlight Falls
+DeskCountry,Desk,H4,world-file (self-replaying),6,24,France/Twinbrook/AppaloosaPlains
+GroundCoverClover,Flowerbed,H4,world-file (self-replaying),6,19,France/IslaParadiso/Twinbrook/AppaloosaPlains
+TableEndMission,TableEnd,H4,world-file (self-replaying),6,15,France/IslaParadiso/Twinbrook/AppaloosaPlains/Starlight Shores
+LightOutdoorFence,LightOutdoor,H2+H4,script-recreate (replayed) / world-file (self-replaying),6,36,France/Twinbrook/AppaloosaPlains/Starlight Shores/Sims University
+TreeOak,Flora,none,"world file is the source, safe",6,9,Twinbrook/AppaloosaPlains/Starlight Shores
+DryerCheap,Dryer,H4,world-file (self-replaying),6,20,Twinbrook
+TreeBambooSmall,Flora,none,"world file is the source, safe",5,21,Sunset Valley/China
+LightingPoolLight,LightWallLamp,H2+H4,script-recreate (replayed) / world-file (self-replaying),5,6,Sunset Valley/Twinbrook/AppaloosaPlains
+Easel,Easel,H4,world-file (self-replaying),5,8,Sunset Valley/AppaloosaPlains
+?product b87,?product b87,unknown,pin until resolved,5,10,Sunset Valley/France
+ChairDiningColonial2,ChairDining,H4,world-file (self-replaying),5,16,Sunset Valley/China/France
+ClutterTablePaperTowelRoll,ClutterTablePaperTowelRoll,none,"world file is the source, safe",5,14,Sunset Valley/Twinbrook/AppaloosaPlains/Moonlight Falls
+FountainModern,Fountain,H4,world-file (self-replaying),5,13,Sunset Valley/China/IslaParadiso/Bridgeport
+BookshelfModernHigh1x1,Bookshelf,H4,world-file (self-replaying),5,12,Sunset Valley/Egypt/France/IslaParadiso/AppaloosaPlains
+DoorSingletraditionalInside,RoomConnectionObject,H2+H4,script-recreate (replayed) / world-file (self-replaying),5,57,Sunset Valley/France/Twinbrook/Moonlight Falls
+BookshelfModern,Bookshelf,H4,world-file (self-replaying),5,12,Sunset Valley/Bridgeport/AppaloosaPlains
+BookshelfContemporary,Bookshelf,H4,world-file (self-replaying),5,12,Sunset Valley/China/France/Moonlight Falls
+ChairLivingDanishModern,MultiSeatObject,H4,world-file (self-replaying),5,23,Sunset Valley/China/Bridgeport
+ToiletModerate,Toilet,H4,world-file (self-replaying),5,10,Sunset Valley/France/Twinbrook/AppaloosaPlains
+CurtainFloorLengthPuddleValance3x1,Curtain,H4,world-file (self-replaying),5,13,Sunset Valley/France/AppaloosaPlains/Starlight Shores
+WindowBrasserie2x1,RoomConnectionObject,H4,world-file (self-replaying),5,37,Sunset Valley/France
+SculpturePartitionModern2x1,AbstractArtObject,H4,world-file (self-replaying),5,32,Sunset Valley/IslaParadiso/AppaloosaPlains/Starlight Shores/Sims University
+TableEndDanishModern,TableEnd,H4,world-file (self-replaying),5,16,Sunset Valley/Egypt/France/Twinbrook/Bridgeport
+WindowHalfRoundPalladian,RoomConnectionObject,H4,world-file (self-replaying),5,30,Sunset Valley/France/Twinbrook
+FenceIronCemetery_Gate2x1,RoomConnectionObject,H2+H4,script-recreate (replayed) / world-file (self-replaying),5,16,China/France/IslaParadiso/Twinbrook
+SculptureplantIvyBallTopiary,AbstractArtObject,H4,world-file (self-replaying),5,29,China/Egypt/France/IslaParadiso
+LightingFloorAsian,LightFloorLamp,H2+H4,script-recreate (replayed) / world-file (self-replaying),5,8,China
+SculptureWallAsianFans,AbstractArtObject,H4,world-file (self-replaying),5,6,China/France
+GardenGnome,AbstractArtObject,H4,world-file (self-replaying),5,5,China/Moonlight Falls
+TableEndAsian,TableEnd,H4,world-file (self-replaying),5,5,China
+BookshelfAsian2x1,Bookshelf,H4,world-file (self-replaying),5,5,China/France
+ChairLivingAsian,MultiSeatObject,H4,world-file (self-replaying),5,29,China
+LoveseatBenchConcrete,MultiSeatObject,H4,world-file (self-replaying),5,14,China/France/IslaParadiso/Twinbrook
+MirrorFullWallWide,Mirror,H4,world-file (self-replaying),5,18,China/Egypt/Twinbrook/Moonlight Falls
+DoorDoubleAsianGardenArch2x1,RoomConnectionObject,H2+H4,script-recreate (replayed) / world-file (self-replaying),5,11,China
+HayBaleSquare,HayBale,H4,world-file (self-replaying),5,10,China/France/Twinbrook
+MirrorWallFrance,Mirror,H4,world-file (self-replaying),5,5,China/France
+SofaEgypt,MultiSeatObject,H4,world-file (self-replaying),5,7,Egypt/France
+TableCoffeeColonial1,TableCoffee,H4,world-file (self-replaying),5,7,Egypt/France/Moonlight Falls
+DresserMediumColonial,Dresser,H4,world-file (self-replaying),5,6,Egypt/France/Twinbrook/Starlight Shores
+LightingTableMission,LightTableLamp,H2+H4,script-recreate (replayed) / world-file (self-replaying),5,16,France/Twinbrook/AppaloosaPlains/Moonlight Falls
+LightingCeilingFranceChandelier,LightCeilingLamp,H2+H4,script-recreate (replayed) / world-file (self-replaying),5,7,France
+PlantLavender,Flora,none,"world file is the source, safe",5,8,France
+DoorSingleFranceLouver,RoomConnectionObject,H2+H4,script-recreate (replayed) / world-file (self-replaying),5,6,France
+TreeBirch,Flora,none,"world file is the source, safe",5,8,Twinbrook
+PlantSwampCattail,Flora,none,"world file is the source, safe",5,5,Twinbrook
+PlantHuckleberryEP07,Flora,none,"world file is the source, safe",5,11,Moonlight Falls
+TreeMapleEP09,Flora,none,"world file is the source, safe",5,9,Sims University
+TreeMapleFallEP09,Flora,none,"world file is the source, safe",5,9,Sims University
+TreeBuckthornFallEP09,Flora,none,"world file is the source, safe",5,9,Sims University
+LightingWallLuxury,LightWallLamp,H2+H4,script-recreate (replayed) / world-file (self-replaying),4,14,Sunset Valley
+SofaCountry,MultiSeatObject,H4,world-file (self-replaying),4,15,Sunset Valley/France/Bridgeport/Moonlight Falls
+SoilAutoPlantPotato,Soil,H4,world-file (self-replaying),4,5,Sunset Valley/IslaParadiso/Twinbrook/Moonlight Falls
+PlantPansiesPurple,Flora,none,"world file is the source, safe",4,7,Sunset Valley/China
+TableCoffeeMission1x1,TableCoffee,H4,world-file (self-replaying),4,9,Sunset Valley/Twinbrook/AppaloosaPlains/Starlight Shores
+LoveseatDanishModern,MultiSeatObject,H4,world-file (self-replaying),4,10,Sunset Valley/China/Bridgeport
+BookshelfStudentHigh,Bookshelf,H4,world-file (self-replaying),4,26,Sunset Valley/France/Twinbrook/Moonlight Falls
+BarstoolValue,ChairBarStool,H4,world-file (self-replaying),4,16,Sunset Valley/Egypt/Twinbrook
+TableDiningLongVictorian,TableDining,H4,world-file (self-replaying),4,12,Sunset Valley/Egypt/AppaloosaPlains/Starlight Shores
+LightingFloorColonial,LightFloorLamp,H2+H4,script-recreate (replayed) / world-file (self-replaying),4,9,Sunset Valley/China/Egypt/Twinbrook
+ChairLoungeDanishModern,ChairLounge,H4,world-file (self-replaying),4,13,Sunset Valley/China/IslaParadiso/Bridgeport
+Candle,Candle,H4,world-file (self-replaying),4,14,Sunset Valley/AppaloosaPlains/Moonlight Falls
+FishingSpawner10,SpawnerBase,H4+H6,world-file (self-replaying) / spawn-beside,4,5,Sunset Valley/China/Egypt/Twinbrook
+LoveseatClub,MultiSeatObject,H4,world-file (self-replaying),4,7,Sunset Valley/France
+WallClock,WallClock,H4,world-file (self-replaying),4,5,Sunset Valley/IslaParadiso/Moonlight Falls
+BarstoolCountry,ChairBarStool,H4,world-file (self-replaying),4,12,Sunset Valley/France/Moonlight Falls
+Treadmill,Treadmill,H4,world-file (self-replaying),4,9,Sunset Valley/China/IslaParadiso/Twinbrook
+SculptureFigurePark,AbstractArtObject,H4,world-file (self-replaying),4,34,Sunset Valley/Twinbrook/Moonlight Falls/Sims University
+FountainPlaza,Fountain,H4,world-file (self-replaying),4,16,Sunset Valley/Egypt/Twinbrook/Sims University
+LightingOutdoorFranceChateau,LightWallLamp,H2+H4,script-recreate (replayed) / world-file (self-replaying),4,8,China/France
+SculptureFloorAsianBonsaiTable,AbstractArtObject,H4,world-file (self-replaying),4,28,China
+PaintingAsian,AbstractArtObject,H4,world-file (self-replaying),4,4,China
+SculptureAsianDinnerSet,AbstractArtObject,H4,world-file (self-replaying),4,4,China
+SculptureFloorPlantAsianLotus2x1,AbstractArtObject,H4,world-file (self-replaying),4,4,China
+DresserAsian,Dresser,H4,world-file (self-replaying),4,28,China
+FountainAsia2x2,Fountain,H4,world-file (self-replaying),4,7,China
+WindowAsianRectangular,RoomConnectionObject,H4,world-file (self-replaying),4,9,China
+ColumnAsianPlain,Column,none,"world file is the source, safe",4,11,China
+TreeCemetery,Flora,none,"world file is the source, safe",4,8,China/Twinbrook
+TreeCypressMontereySmall,Flora,none,"world file is the source, safe",4,6,China
+TableEndFrance,TableEnd,H4,world-file (self-replaying),4,5,China/France
+PlantHydrangeaPink,Flora,none,"world file is the source, safe",4,10,China/France
+Dumpster,Dumpster,H4,world-file (self-replaying),4,18,China/Twinbrook/Moonlight Falls
+BarContemporary,Bar,H4,world-file (self-replaying),4,24,Egypt/Twinbrook/Moonlight Falls
+LightingTableFranceShadeFrill,LightTableLamp,H2+H4,script-recreate (replayed) / world-file (self-replaying),4,4,Egypt/France
+DresserEgypt,Dresser,H4,world-file (self-replaying),4,4,Egypt/France
+CurtainsTraditional2x1,Curtain,H4,world-file (self-replaying),4,11,Egypt/France/AppaloosaPlains
+SofaColonial1,MultiSeatObject,H4,world-file (self-replaying),4,12,Egypt/France/Moonlight Falls
+TreeAshSmall,Flora,none,"world file is the source, safe",4,7,France
+PlantRoseredWild,Flora,none,"world file is the source, safe",4,29,France
+StereoExpensive,Stereo,H4,world-file (self-replaying),4,6,France/Twinbrook/AppaloosaPlains/Moonlight Falls
+BookshelfTallFrance,Bookshelf,H4,world-file (self-replaying),4,6,France
+DoorDoubleFranceCellar,RoomConnectionObject,H2+H4,script-recreate (replayed) / world-file (self-replaying),4,9,France
+TableDiningFrance2x1,TableDining,H4,world-file (self-replaying),4,8,France
+GroundCoverIcePlant,Flowerbed,H4,world-file (self-replaying),4,16,France/IslaParadiso/Twinbrook/Moonlight Falls
+ScubaBuoy,ScubaBuoy,H2+H4,script-recreate (replayed) / world-file (self-replaying),4,27,IslaParadiso
+?product 98b44a,?product 98b44a,unknown,pin until resolved,4,42,IslaParadiso
+?product 98b4c5,?product 98b4c5,unknown,pin until resolved,4,9,IslaParadiso
+VisualEffectSpawnerFog,VisualEffectSpawner,H2+H4+H6,script-recreate (replayed) / world-file (self-replaying) / spawn-beside,4,47,IslaParadiso
+SculptureFloorTIGiantClam2x2,AbstractArtObject,H4,world-file (self-replaying),4,26,IslaParadiso
+SculptureFloorTISeaFan2x2,AbstractArtObject,H4,world-file (self-replaying),4,19,IslaParadiso
+KelpPlant,KelpPlant,H4,world-file (self-replaying),4,25,IslaParadiso
+Clothesline,Clothesline,H4,world-file (self-replaying),4,8,Twinbrook
+PlantBrambles,Flora,none,"world file is the source, safe",4,8,Twinbrook/Starlight Shores/Sims University
+WindowCountryBay,RoomConnectionObject,H4,world-file (self-replaying),4,9,Twinbrook/Moonlight Falls
+LightingCeilingFederalRound2x2,LightCeilingLamp,H2+H4,script-recreate (replayed) / world-file (self-replaying),4,16,Twinbrook
+LightInvisible,LightInvisible,H2+H4,script-recreate (replayed) / world-file (self-replaying),4,36,Moonlight Falls/Sims University
+TableDiningDanishModern,TableDining,H4,world-file (self-replaying),3,4,Sunset Valley/Egypt
+PaitingNighttimeCityscape,AbstractArtObject,H4,world-file (self-replaying),3,12,Sunset Valley/AppaloosaPlains
+SofaDanishModern,MultiSeatObject,H4,world-file (self-replaying),3,6,Sunset Valley/China/Bridgeport
+FireplaceMantleModern2x1,Fireplace,H2+H4,script-recreate (replayed) / world-file (self-replaying),3,4,Sunset Valley/Egypt/Moonlight Falls
+SinkCounterQuaint,Sink,H4,world-file (self-replaying),3,12,Sunset Valley/AppaloosaPlains
+TableEndLuxury,TableEnd,H4,world-file (self-replaying),3,9,Sunset Valley/IslaParadiso
+DoorSingleMission2x1,RoomConnectionObject,H2+H4,script-recreate (replayed) / world-file (self-replaying),3,3,Sunset Valley/Bridgeport/Starlight Shores
+RugContemporaryHalfRound2x1,Rug,H4,world-file (self-replaying),3,4,Sunset Valley/France/IslaParadiso
+SculptureUmbrellaBeach,AbstractArtObject,H4,world-file (self-replaying),3,4,Sunset Valley/Twinbrook/AppaloosaPlains
+LightingFloorModern,LightFloorLamp,H2+H4,script-recreate (replayed) / world-file (self-replaying),3,4,Sunset Valley/France/IslaParadiso
+ChairLivingFrance,MultiSeatObject,H4,world-file (self-replaying),3,7,China/France
+FishingSpawner24,SpawnerBase,H4+H6,world-file (self-replaying) / spawn-beside,3,41,China/Egypt
+FishingSpawner23,SpawnerBase,H4+H6,world-file (self-replaying) / spawn-beside,3,41,China/Egypt
+SofaMission,MultiSeatObject,H4,world-file (self-replaying),3,6,China/AppaloosaPlains/Moonlight Falls
+TreeCherry,Flora,none,"world file is the source, safe",3,3,China/Egypt/France
+WorkoutBench,WorkoutBench,H4,world-file (self-replaying),3,3,China/IslaParadiso/Twinbrook
+TrainingDummy,TrainingDummy,H4,world-file (self-replaying),3,7,China
+BoardBreaker,BoardBreaker,H4,world-file (self-replaying),3,7,China
+StereoMediocre,Stereo,H4,world-file (self-replaying),3,22,China/Twinbrook/Moonlight Falls
+?product e4c,?product e4c,unknown,pin until resolved,3,3,China/IslaParadiso/Sims University
+DeskTraditional,Desk,H4,world-file (self-replaying),3,6,China/France/Starlight Shores
+SculptureFloorBarrelStack3x1,AbstractArtObject,H4,world-file (self-replaying),3,4,China/France
+SofaOutdoorAdiorndack,MultiSeatObject,H4,world-file (self-replaying),3,20,China/Starlight Shores
+TreePalmCairoSmall,Flora,none,"world file is the source, safe",3,4,Egypt
+TableDiningEgypt2x1,TableDining,H4,world-file (self-replaying),3,9,Egypt/France
+LightingCeilingEgypt,LightCeilingLamp,H2+H4,script-recreate (replayed) / world-file (self-replaying),3,3,Egypt/France
+TreeAsh,Flora,none,"world file is the source, safe",3,6,France
+PlantTopiaryBall3,Flora,none,"world file is the source, safe",3,26,France
+ColumnTraditional,Column,none,"world file is the source, safe",3,5,France/Twinbrook
+DoorDoubleModernArch2x1,RoomConnectionObject,H2+H4,script-recreate (replayed) / world-file (self-replaying),3,6,France
+FenceIronCemetery_Gate,RoomConnectionObject,H2+H4,script-recreate (replayed) / world-file (self-replaying),3,5,France
+PlantLilacYellow,Flora,none,"world file is the source, safe",3,5,France
+ChairDiningFrance,ChairDining,H4,world-file (self-replaying),3,8,France
+SofaColonial2,MultiSeatObject,H4,world-file (self-replaying),3,5,France/Twinbrook/Moonlight Falls
+WindowFranceShutteredClosed2x1,RoomConnectionObject,H4,world-file (self-replaying),3,7,France
+PlantRoseOrange,Flora,none,"world file is the source, safe",3,6,France/AppaloosaPlains
+SculptureUmbrellaTable,AbstractArtObject,H4,world-file (self-replaying),3,12,France/Starlight Shores
+TreasureChestEP10Land,TreasureChestEP10,H2+H4,script-recreate (replayed) / world-file (self-replaying),3,3,IslaParadiso
+SculptureFloorTIStairsBroken4x4,AbstractArtObject,H4,world-file (self-replaying),3,11,IslaParadiso
+SculptureFloorTIBrokenPottery2x2,AbstractArtObject,H4,world-file (self-replaying),3,9,IslaParadiso
+TableCoffeeTICoolers2x1,TableCoffee,H4,world-file (self-replaying),3,4,IslaParadiso
+TreasureChestEP10Water,TreasureChestEP10,H2+H4,script-recreate (replayed) / world-file (self-replaying),3,41,IslaParadiso
+?product 98b317,?product 98b317,unknown,pin until resolved,3,65,IslaParadiso
+UnderwaterCave,UnderwaterCave,H2+H4,script-recreate (replayed) / world-file (self-replaying),3,37,IslaParadiso
+SculptureFloorTIPillarCoral2x2,AbstractArtObject,H4,world-file (self-replaying),3,36,IslaParadiso
+TreeShrub,Flora,none,"world file is the source, safe",3,7,Twinbrook
+TreeBanyan,Flora,none,"world file is the source, safe",3,4,Twinbrook
+PlantSwampRushes02,Flora,none,"world file is the source, safe",3,3,Twinbrook
+LightingWallOutdoorIndustrial,LightWallLamp,H2+H4,script-recreate (replayed) / world-file (self-replaying),3,3,Twinbrook
+AncientPortal,AncientPortal,H4,world-file (self-replaying),3,5,Moonlight Falls
+SoilAutoPlantBumbleleaf,Soil,H4,world-file (self-replaying),3,3,Sims University
+SoilAutoPlantCinnamon,Soil,H4,world-file (self-replaying),3,7,Sims University
+BonFire,BonFire,H4,world-file (self-replaying),3,4,Sims University
+SoilAutoPlantLavender,Soil,H4,world-file (self-replaying),3,6,Sims University
+FishingSpawner8,SpawnerBase,H4+H6,world-file (self-replaying) / spawn-beside,2,4,Sunset Valley/Twinbrook
+RugPoolMosaic,Rug,H4,world-file (self-replaying),2,5,Sunset Valley/Starlight Shores
+WindowRibbonModern3x1,RoomConnectionObject,H4,world-file (self-replaying),2,4,Sunset Valley/IslaParadiso
+?product b86,?product b86,unknown,pin until resolved,2,9,Sunset Valley/China
+?product b89,?product b89,unknown,pin until resolved,2,3,Sunset Valley/China
+PaintingFairytaleFantasy,AbstractArtObject,H4,world-file (self-replaying),2,11,Sunset Valley/AppaloosaPlains
+PaintingNeoclassicalFigure,AbstractArtObject,H4,world-file (self-replaying),2,13,Sunset Valley/Moonlight Falls
+PaintingMission2x1,AbstractArtObject,H4,world-file (self-replaying),2,2,Sunset Valley/AppaloosaPlains
+UberBoxPedestal,AbstractArtObject,H4,world-file (self-replaying),2,5,Sunset Valley/Twinbrook
+PaintingMission,AbstractArtObject,H4,world-file (self-replaying),2,5,Sunset Valley/AppaloosaPlains
+DollHouse,DollHouse,H4,world-file (self-replaying),2,5,Sunset Valley/Twinbrook
+ToyboxThemed,ToyBox,H4,world-file (self-replaying),2,5,Sunset Valley/Twinbrook
+FlagPole,FlagPole,H4,world-file (self-replaying),2,7,Sunset Valley/AppaloosaPlains
+TableDiningModern,TableDining,H4,world-file (self-replaying),2,2,Sunset Valley/France
+PlantDianthusFuchsia,Flora,none,"world file is the source, safe",2,2,Sunset Valley
+PlantFernBoston,Flora,none,"world file is the source, safe",2,2,Sunset Valley
+FenceRiverRock_Gate2x1,RoomConnectionObject,H2+H4,script-recreate (replayed) / world-file (self-replaying),2,2,Sunset Valley/AppaloosaPlains
+FencePicket_Gate2x1,RoomConnectionObject,H2+H4,script-recreate (replayed) / world-file (self-replaying),2,13,Sunset Valley/France
+SculptureplantWallFlowerPot,AbstractArtObject,H4,world-file (self-replaying),2,24,Sunset Valley/IslaParadiso
+WindowBay3x1,RoomConnectionObject,H4,world-file (self-replaying),2,11,Sunset Valley/France
+TreePearSmall,Flora,none,"world file is the source, safe",2,6,Sunset Valley/Sims University
+lightingFenceLampPedimentBalustrade,LightOutdoor,H2+H4,script-recreate (replayed) / world-file (self-replaying),2,10,Sunset Valley/Twinbrook
+RugCountryOval2x1,Rug,H4,world-file (self-replaying),2,41,China/AppaloosaPlains
+SculptureScholarRock1,AbstractArtObject,H4,world-file (self-replaying),2,2,China
+SculptureScholarRock3,AbstractArtObject,H4,world-file (self-replaying),2,3,China
+SculptureScholarRock2,AbstractArtObject,H4,world-file (self-replaying),2,3,China
+FenceDeckAgedWood_Gate2x1,RoomConnectionObject,H2+H4,script-recreate (replayed) / world-file (self-replaying),2,9,China/Twinbrook
+HayBaleStacked,HayBale,H4,world-file (self-replaying),2,4,China/France
+?product 989a25,?product 989a25,unknown,pin until resolved,2,3,China/France
+PostBoxJobBoard,Mailbox,H3+H4,"script-recreate if in the replay list, else pin / world-file (self-replaying)",2,7,China/France
+SculptureWallChildButterflies,AbstractArtObject,H4,world-file (self-replaying),2,2,China
+DoorSingleExteriorCountryArch,RoomConnectionObject,H2+H4,script-recreate (replayed) / world-file (self-replaying),2,7,China/France
+ColumnDanishModern,Column,none,"world file is the source, safe",2,7,China/Twinbrook
+TreeBanana,Flora,none,"world file is the source, safe",2,3,China/Egypt
+WindowFrance3x1,RoomConnectionObject,H4,world-file (self-replaying),2,3,Egypt/France
+DoorDoubleEgypt,RoomConnectionObject,H2+H4,script-recreate (replayed) / world-file (self-replaying),2,17,Egypt
+SculptureWallMask,AbstractArtObject,H4,world-file (self-replaying),2,2,Egypt/IslaParadiso
+WindowRoundHoodSash,RoomConnectionObject,H4,world-file (self-replaying),2,2,Egypt/AppaloosaPlains
+SculptureWallShelfKnickKnacks,AbstractArtObject,H4,world-file (self-replaying),2,2,Egypt/IslaParadiso
+TreeCherrySmall,Flora,none,"world file is the source, safe",2,13,Egypt
+FridgeExpensive,UpdateableCabinetry,H4,world-file (self-replaying),2,4,Egypt/Moonlight Falls
+BathtubModern,Bathtub,H4,world-file (self-replaying),2,17,Egypt/IslaParadiso
+TreeBougainvillea,Flora,none,"world file is the source, safe",2,8,Egypt
+DishwasherExpensive,Dishwasher,H4,world-file (self-replaying),2,3,Egypt/Starlight Shores
+RugContemporaryOval1x1,Rug,H4,world-file (self-replaying),2,11,Egypt/France
+FireplaceMantleColonial3x1,Fireplace,H2+H4,script-recreate (replayed) / world-file (self-replaying),2,3,France
+TableCoffeeEndColonial1,TableCoffee,H4,world-file (self-replaying),2,6,France/Starlight Shores
+FenceBrickWall_Gate2x1,RoomConnectionObject,H2+H4,script-recreate (replayed) / world-file (self-replaying),2,7,France
+DoorDoubleTraditional3x1,RoomConnectionObject,H2+H4,script-recreate (replayed) / world-file (self-replaying),2,3,France/Twinbrook
+FishingSpawner27,SpawnerBase,H4+H6,world-file (self-replaying) / spawn-beside,2,3,France
+SculpturePlanterStreetParis2x1,AbstractArtObject,H4,world-file (self-replaying),2,3,France
+DoorDoubleFranceCatacombs3x1,RoomConnectionObject,H2+H4,script-recreate (replayed) / world-file (self-replaying),2,5,France
+SculptureFloorEgyptLotus,AbstractArtObject,H4,world-file (self-replaying),2,12,France
+SculptureTreeStreetParis,AbstractArtObject,H4,world-file (self-replaying),2,4,France
+ChairLivingTraditional,MultiSeatObject,H4,world-file (self-replaying),2,6,France/Starlight Shores
+SculptureFloorTIHead3x3,AbstractArtObject,H4,world-file (self-replaying),2,2,IslaParadiso
+ScaryCave,UnderwaterCave,H2+H4,script-recreate (replayed) / world-file (self-replaying),2,22,IslaParadiso
+SculptureFloorTIMermaid3x1,AbstractArtObject,H4,world-file (self-replaying),2,8,IslaParadiso
+SculptureFloorTIElkhornCoral3x3,AbstractArtObject,H4,world-file (self-replaying),2,16,IslaParadiso
+SculptureFloorTIArchBroken4x2,AbstractArtObject,H4,world-file (self-replaying),2,11,IslaParadiso
+SculptureFloorTILeatherCoral2x2,AbstractArtObject,H4,world-file (self-replaying),2,12,IslaParadiso
+SculptureFloorTIShipwreck6x4,AbstractArtObject,H4,world-file (self-replaying),2,6,IslaParadiso
+SculptureFloorTIPropeller2x1,AbstractArtObject,H4,world-file (self-replaying),2,6,IslaParadiso
+SculptureFloorTIBottles2x2,AbstractArtObject,H4,world-file (self-replaying),2,14,IslaParadiso
+SculptureFloorEP10GazeboGarden,AbstractArtObject,H4,world-file (self-replaying),2,5,IslaParadiso
+SculptureFloorTIPlanterColeus2x2,AbstractArtObject,H4,world-file (self-replaying),2,2,IslaParadiso
+BarstoolMission,ChairBarStool,H4,world-file (self-replaying),2,6,IslaParadiso/Moonlight Falls
+SculptureWallTrophyShelf,AbstractArtObject,H4,world-file (self-replaying),2,7,IslaParadiso/AppaloosaPlains
+DoorSingleContemporaryArch2x1,RoomConnectionObject,H2+H4,script-recreate (replayed) / world-file (self-replaying),2,3,IslaParadiso/Twinbrook
+PlantSwampRushes,Flora,none,"world file is the source, safe",2,2,Twinbrook
+TreeBirchSmall,Flora,none,"world file is the source, safe",2,10,Twinbrook
+?product d3d,?product d3d,unknown,pin until resolved,2,3,Twinbrook
+PlantHydrangeaWhite,Flora,none,"world file is the source, safe",2,34,Twinbrook
+ChairLivingWicker,MultiSeatObject,H4,world-file (self-replaying),2,2,Twinbrook
+CurtainCellularAccordionColonialArch,Curtain,H4,world-file (self-replaying),2,3,Twinbrook/Starlight Shores
+LightingCeilingIndustrial,LightCeilingLamp,H2+H4,script-recreate (replayed) / world-file (self-replaying),2,3,Twinbrook
+SculptureRoofWeatherVaneRoosterCF,SculptureRoofWeatherVaneRoosterCF,none,"world file is the source, safe",2,2,Twinbrook/Moonlight Falls
+LightingCeilingFlourescent2x1,LightCeilingLamp,H2+H4,script-recreate (replayed) / world-file (self-replaying),2,7,Twinbrook
+CurtainCafe,Curtain,H4,world-file (self-replaying),2,2,Twinbrook/Moonlight Falls
+?product c1f,?product c1f,unknown,pin until resolved,2,4,Bridgeport/AppaloosaPlains
+PlantHeatherPurple,Flora,none,"world file is the source, safe",2,2,AppaloosaPlains
+HitchingPost,HitchingPost,H4,world-file (self-replaying),2,5,AppaloosaPlains
+LightingTableRanch,LightTableLamp,H2+H4,script-recreate (replayed) / world-file (self-replaying),2,4,AppaloosaPlains
+BarbequeGrillGrand,Grill,H4,world-file (self-replaying),2,4,AppaloosaPlains
+WindowSpanColFence2x1,RoomConnectionObject,H4,world-file (self-replaying),2,5,Starlight Shores
+DoorDoubleSpanColArch2x1,RoomConnectionObject,H2+H4,script-recreate (replayed) / world-file (self-replaying),2,7,Starlight Shores
+Platform,Platform,H1+H4,engine-record / world-file (self-replaying),2,6,Starlight Shores/Moonlight Falls
+LevelSkipMarker,RoomMarker,H2+H4,script-recreate (replayed) / world-file (self-replaying),2,16,Moonlight Falls
+WindowVictorianTwoStoryBottom2x1,RoomConnectionObject,H4,world-file (self-replaying),2,2,Moonlight Falls
+WhackASupernatural,WhackASupernatural,H4,world-file (self-replaying),2,6,Moonlight Falls
+?product ceb,?product ceb,unknown,pin until resolved,2,2,Moonlight Falls
+CabinetContemporarySuite,Cabinetry,H4,world-file (self-replaying),2,6,Moonlight Falls/Sims University
+SculptureWallMountedFish,AbstractArtObject,H4,world-file (self-replaying),2,3,Moonlight Falls
+WindowVictorianEP72x1,RoomConnectionObject,H4,world-file (self-replaying),2,3,Moonlight Falls
+WindowVictorianEP7,RoomConnectionObject,H4,world-file (self-replaying),2,3,Moonlight Falls
+SoilAutoPlantKonaBean,Soil,H4,world-file (self-replaying),2,28,Sims University
+?product b88,?product b88,unknown,pin until resolved,1,2,Sunset Valley
+PaintingAnimalGiraffe,AbstractArtObject,H4,world-file (self-replaying),1,8,Sunset Valley
+PaintingPosterPopStar,AbstractArtObject,H4,world-file (self-replaying),1,8,Sunset Valley
+Rabbit,ToyBoxToy,H4,world-file (self-replaying),1,2,Sunset Valley
+ToyPegBox,ToyPegBox,H4,world-file (self-replaying),1,18,Sunset Valley
+Boat,ToyBoxToy,H4,world-file (self-replaying),1,2,Sunset Valley
+Rocket,ToyBoxToy,H4,world-file (self-replaying),1,2,Sunset Valley
+Pony,ToyBoxToy,H4,world-file (self-replaying),1,2,Sunset Valley
+Car,ToyBoxToy,H4,world-file (self-replaying),1,2,Sunset Valley
+ActivityTableTurtle,ActivityTable,H4,world-file (self-replaying),1,4,Sunset Valley
+ToyOven,ToyOven,H4,world-file (self-replaying),1,4,Sunset Valley
+StuffedAnimal,StuffedAnimal,H4,world-file (self-replaying),1,4,Sunset Valley
+ColumnMissionInterior,Column,none,"world file is the source, safe",1,2,Sunset Valley
+DoorSingleMissionArch2x1,RoomConnectionObject,H2+H4,script-recreate (replayed) / world-file (self-replaying),1,1,Sunset Valley
+WindowBayOrielVictorian3x1,RoomConnectionObject,H4,world-file (self-replaying),1,3,Sunset Valley
+FencePedimentBalustrade_Gate2x1,RoomConnectionObject,H2+H4,script-recreate (replayed) / world-file (self-replaying),1,1,Sunset Valley
+VideoGameSystem,VideoGameSystemBase,H4,world-file (self-replaying),1,1,Sunset Valley
+SculpturePlantZincPerennials,AbstractArtObject,H4,world-file (self-replaying),1,1,Sunset Valley
+AlarmClockModern,AlarmClock,H4,world-file (self-replaying),1,1,Sunset Valley
+AlarmClockCheap,AlarmClock,H4,world-file (self-replaying),1,2,Sunset Valley
+RugTraditionalRunner4x1,Rug,H4,world-file (self-replaying),1,10,Sunset Valley
+TreePlumbPurpleSmall,Flora,none,"world file is the source, safe",1,1,Sunset Valley
+PlantEverygreenCylinder,Flora,none,"world file is the source, safe",1,2,Sunset Valley
+PlantWaterlilyChina,Flora,none,"world file is the source, safe",1,2,China
+FishingSpawner20,SpawnerBase,H4+H6,world-file (self-replaying) / spawn-beside,1,38,China
+TreeCypressItalian,Flora,none,"world file is the source, safe",1,5,China
+TreeBambooChinese,Flora,none,"world file is the source, safe",1,3,China
+TreeCypressChinese,Flora,none,"world file is the source, safe",1,1,China
+?product 989a24,?product 989a24,unknown,pin until resolved,1,1,China
+?product 989a27,?product 989a27,unknown,pin until resolved,1,1,China
+?product 989a28,?product 989a28,unknown,pin until resolved,1,1,China
+FishingSpawner22,SpawnerBase,H4+H6,world-file (self-replaying) / spawn-beside,1,5,China
+FishingSpawner25,SpawnerBase,H4+H6,world-file (self-replaying) / spawn-beside,1,1,China
+FishingSpawner12,SpawnerBase,H4+H6,world-file (self-replaying) / spawn-beside,1,1,China
+SoilAutoPlantCherries,Soil,H4,world-file (self-replaying),1,3,China
+FenceAsian_Gate2x1,RoomConnectionObject,H2+H4,script-recreate (replayed) / world-file (self-replaying),1,3,China
+HayBaleRound,HayBale,H4,world-file (self-replaying),1,1,China
+PlantHedgeRound,Flora,none,"world file is the source, safe",1,4,China
+SculptureFloorLionMale2x1,AbstractArtObject,H4,world-file (self-replaying),1,3,China
+LightingOutdoorLanternWaterLily,LightFloorLamp,H2+H4,script-recreate (replayed) / world-file (self-replaying),1,3,China
+StereoCheap,Stereo,H4,world-file (self-replaying),1,1,China
+DoorSingleTransomContemporaryArch,RoomConnectionObject,H2+H4,script-recreate (replayed) / world-file (self-replaying),1,1,China
+TreeElmChineseSmall,Flora,none,"world file is the source, safe",1,1,China
+ChairLivingEgypt,MultiSeatObject,H4,world-file (self-replaying),1,2,China
+DoorSingleModernArch,RoomConnectionObject,H2+H4,script-recreate (replayed) / world-file (self-replaying),1,1,Egypt
+TreePalmCairo,Flora,none,"world file is the source, safe",1,1,Egypt
+TreeOliveSmall,Flora,none,"world file is the source, safe",1,1,Egypt
+WindowEgyptLattice,RoomConnectionObject,H4,world-file (self-replaying),1,1,Egypt
+SculptureFloorEgyptPharaoh,AbstractArtObject,H4,world-file (self-replaying),1,1,Egypt
+SculptureWallEgyptKhopesh,AbstractArtObject,H4,world-file (self-replaying),1,1,Egypt
+CurtainCellularAccordionColonialArch2x1,Curtain,H4,world-file (self-replaying),1,16,Egypt
+DoorSlidingPatioArch2x1,RoomConnectionObject,H2+H4,script-recreate (replayed) / world-file (self-replaying),1,1,Egypt
+FishingSpawner15,SpawnerBase,H4+H6,world-file (self-replaying) / spawn-beside,1,2,Egypt
+FishingSpawner16,SpawnerBase,H4+H6,world-file (self-replaying) / spawn-beside,1,1,Egypt
+TreePalmSago,Flora,none,"world file is the source, safe",1,1,Egypt
+SculptureWallEgyptTapestry,AbstractArtObject,H4,world-file (self-replaying),1,1,France
+SculptureFloorParisPedMale,AbstractArtObject,H4,world-file (self-replaying),1,2,France
+SculptureFloorParisFemale,AbstractArtObject,H4,world-file (self-replaying),1,1,France
+RotatingWallDoor,RoomConnectionObject,H2+H4,script-recreate (replayed) / world-file (self-replaying),1,4,France
+DoorDoubleTraditionalArch3x1,RoomConnectionObject,H2+H4,script-recreate (replayed) / world-file (self-replaying),1,2,France
+SculptureFloorParisPedFemale,AbstractArtObject,H4,world-file (self-replaying),1,2,France
+DoorSingleTraditionalInsideArch,RoomConnectionObject,H2+H4,script-recreate (replayed) / world-file (self-replaying),1,2,France
+PushableStatue,PushableStatue,H2+H4,script-recreate (replayed) / world-file (self-replaying),1,6,France
+SoilAutoPlantGrapesBlue,Soil,H4,world-file (self-replaying),1,4,France
+AncientCoinPile,AncientCoinPile,H2+H4,script-recreate (replayed) / world-file (self-replaying),1,2,France
+NectarMaker,NectarMaker,H4,world-file (self-replaying),1,14,France
+NectarRackCheap,NectarRack,H2+H4,script-recreate (replayed) / world-file (self-replaying),1,14,France
+SoilAutoPlantGrapesMer,Soil,H4,world-file (self-replaying),1,4,France
+TreasureChestFrance,TreasureChest,H2+H4,script-recreate (replayed) / world-file (self-replaying),1,1,France
+PlantBulRushes,Flora,none,"world file is the source, safe",1,1,France
+FountainFranceStatue2x2,Fountain,H4,world-file (self-replaying),1,6,France
+WindowEgyptRustic,RoomConnectionObject,H4,world-file (self-replaying),1,1,France
+FenceWroughtIronGothic_Gate,RoomConnectionObject,H2+H4,script-recreate (replayed) / world-file (self-replaying),1,1,France
+ColumnCountry,Column,none,"world file is the source, safe",1,5,France
+LightingWallEgyptTorch,LightWallLamp,H2+H4,script-recreate (replayed) / world-file (self-replaying),1,1,France
+DoorSingleMissionArch,RoomConnectionObject,H2+H4,script-recreate (replayed) / world-file (self-replaying),1,2,France
+FireplaceMantleFrance2x1,Fireplace,H2+H4,script-recreate (replayed) / world-file (self-replaying),1,1,France
+?product 989a16,?product 989a16,unknown,pin until resolved,1,1,France
+SculptureVaseFranceLargeFlower,AbstractArtObject,H4,world-file (self-replaying),1,2,France
+FenceRedBrickWall_Gate2x1,RoomConnectionObject,H2+H4,script-recreate (replayed) / world-file (self-replaying),1,1,France
+NectarRackExpensive,NectarRack,H2+H4,script-recreate (replayed) / world-file (self-replaying),1,1,France
+TableEndTomb,TableEnd,H4,world-file (self-replaying),1,1,France
+FountainFranceGarden3x3,Fountain,H4,world-file (self-replaying),1,1,France
+TreeOlive,Flora,none,"world file is the source, safe",1,1,France
+SculptureFloorEgyptStreetSign,AbstractArtObject,H4,world-file (self-replaying),1,3,France
+LoveseatBenchParkFrance,MultiSeatObject,H4,world-file (self-replaying),1,10,France
+TreeOakChestnut,Flora,none,"world file is the source, safe",1,1,France
+TreeOakChestnutSmall,Flora,none,"world file is the source, safe",1,1,France
+FenceFieldstone_Gate2x1,RoomConnectionObject,H2+H4,script-recreate (replayed) / world-file (self-replaying),1,9,France
+FenceExteriorFrance_Gate2x1,RoomConnectionObject,H2+H4,script-recreate (replayed) / world-file (self-replaying),1,1,France
+FishingSpawner5,SpawnerBase,H4+H6,world-file (self-replaying) / spawn-beside,1,1,IslaParadiso
+?product e40,?product e40,unknown,pin until resolved,1,1,IslaParadiso
+?product 98b473,?product 98b473,unknown,pin until resolved,1,5,IslaParadiso
+SculptureFloorTITableCoral13x3,AbstractArtObject,H4,world-file (self-replaying),1,9,IslaParadiso
+SculptureFloorTITableCoral23x3,AbstractArtObject,H4,world-file (self-replaying),1,22,IslaParadiso
+SculptureFloorTITravelersPalm2x1,AbstractArtObject,H4,world-file (self-replaying),1,1,IslaParadiso
+LoveseatTIHacienda,MultiSeatObject,H4,world-file (self-replaying),1,1,IslaParadiso
+LightingFloorTILantern2x1,LightFloorLamp,H2+H4,script-recreate (replayed) / world-file (self-replaying),1,1,IslaParadiso
+SculptureRoofTISurf3x1,AbstractArtObject,H4,world-file (self-replaying),1,5,IslaParadiso
+WindowVictorian,RoomConnectionObject,H4,world-file (self-replaying),1,2,IslaParadiso
+GroundCoverMossRose,Flowerbed,H4,world-file (self-replaying),1,2,IslaParadiso
+GroundCoverLithodora,Flowerbed,H4,world-file (self-replaying),1,6,IslaParadiso
+FenceRedwood_Gate,RoomConnectionObject,H2+H4,script-recreate (replayed) / world-file (self-replaying),1,1,IslaParadiso
+WindowTIResortBlinds,RoomConnectionObject,H4,world-file (self-replaying),1,1,IslaParadiso
+DoorDoubleTIResort,RoomConnectionObject,H2+H4,script-recreate (replayed) / world-file (self-replaying),1,3,IslaParadiso
+FountainTIFish3x1,Fountain,H4,world-file (self-replaying),1,3,IslaParadiso
+SculptureFloorTIAwning3x3,AbstractArtObject,H4,world-file (self-replaying),1,4,IslaParadiso
+FirepitTIEco,Fireplace,H2+H4,script-recreate (replayed) / world-file (self-replaying),1,3,IslaParadiso
+LightingFloorTIPaper,LightFloorLamp,H2+H4,script-recreate (replayed) / world-file (self-replaying),1,1,IslaParadiso
+DoorDoubleTIGlass,RoomConnectionObject,H2+H4,script-recreate (replayed) / world-file (self-replaying),1,2,IslaParadiso
+SculptureWallTIRoofTilesTileable,AbstractArtObject,H4,world-file (self-replaying),1,4,IslaParadiso
+WindowTITriple,RoomConnectionObject,H4,world-file (self-replaying),1,4,IslaParadiso
+BarstoolTICurved,ChairBarStool,H4,world-file (self-replaying),1,1,IslaParadiso
+ChairDiningTiPlasticSleek,ChairDining,H4,world-file (self-replaying),1,1,IslaParadiso
+ChairLoungeTIEco,ChairLounge,H4,world-file (self-replaying),1,3,IslaParadiso
+LightingCeilingTIFish5x1,LightCeilingLamp,H2+H4,script-recreate (replayed) / world-file (self-replaying),1,1,IslaParadiso
+RugContemporaryHalfRound1x1,Rug,H4,world-file (self-replaying),1,3,IslaParadiso
+SculptureFloorEP10Fish2x2,AbstractArtObject,H4,world-file (self-replaying),1,1,IslaParadiso
+SculptureFloorTIPlanter3x3,SculptureFloorTIPlanter3x3,none,"world file is the source, safe",1,10,IslaParadiso
+SculptureFloorTIPlanter2x2,AbstractArtObject,H4,world-file (self-replaying),1,1,IslaParadiso
+SculptureHangingStoreSign2,AbstractArtObject,H4,world-file (self-replaying),1,1,Twinbrook
+SculptureWallAwningFGRHalfRound1x1,SculptureWallAwningFGRHalfRound1x1,none,"world file is the source, safe",1,1,Twinbrook
+SculptureWallAwningFGRQuarterEnd2,SculptureWallAwningFGRQuarterEnd2,none,"world file is the source, safe",1,1,Twinbrook
+SculptureWallAwningFGRQuarterEnd1,SculptureWallAwningFGRQuarterEnd1,none,"world file is the source, safe",1,1,Twinbrook
+SculptureWallAwningFGRQuarterEnd3,SculptureWallAwningFGRQuarterEnd3,none,"world file is the source, safe",1,1,Twinbrook
+CurtainBlindVertical,Curtain,H4,world-file (self-replaying),1,1,Twinbrook
+SculptureFloorMermaid2x2,AbstractArtObject,H4,world-file (self-replaying),1,2,Twinbrook
+LightingTableTikiTorch,LightTableLamp,H2+H4,script-recreate (replayed) / world-file (self-replaying),1,3,Twinbrook
+DoorSingleSimple,RoomConnectionObject,H2+H4,script-recreate (replayed) / world-file (self-replaying),1,1,Twinbrook
+WindowTransomFederal2x1,RoomConnectionObject,H4,world-file (self-replaying),1,1,Twinbrook
+PlantSwampPampasGrass,Flora,none,"world file is the source, safe",1,1,Twinbrook
+SculptureFloorTirePile2x2,AbstractArtObject,H4,world-file (self-replaying),1,1,Twinbrook
+TableEndPatio,TableEnd,H4,world-file (self-replaying),1,1,Twinbrook
+DoorSingleWarehouse,RoomConnectionObject,H2+H4,script-recreate (replayed) / world-file (self-replaying),1,1,Twinbrook
+MirrorWallFederal2x1,Mirror,H4,world-file (self-replaying),1,1,Twinbrook
+WindowDoubleHungTall,RoomConnectionObject,H4,world-file (self-replaying),1,1,Twinbrook
+DresserMediumFederal,Dresser,H4,world-file (self-replaying),1,1,Twinbrook
+DoorSingleFederal2x1,RoomConnectionObject,H2+H4,script-recreate (replayed) / world-file (self-replaying),1,1,Twinbrook
+TrampolineLarge,Trampoline,H4,world-file (self-replaying),1,1,Twinbrook
+SculptureRoofVent2x2,SculptureRoofVent2x2,none,"world file is the source, safe",1,3,Twinbrook
+TreeLiveOakMoss,Flora,none,"world file is the source, safe",1,3,Twinbrook
+TreeOakRed,Flora,none,"world file is the source, safe",1,2,Twinbrook
+WindowFederal2x1,RoomConnectionObject,H4,world-file (self-replaying),1,1,Twinbrook
+WindowHalfRoundFederal2x1,RoomConnectionObject,H4,world-file (self-replaying),1,1,Twinbrook
+SculptureFloorLion2x1,AbstractArtObject,H4,world-file (self-replaying),1,1,Twinbrook
+SculptureHangingStoreSign,AbstractArtObject,H4,world-file (self-replaying),1,1,Twinbrook
+LightingFloorFederal,LightFloorLamp,H2+H4,script-recreate (replayed) / world-file (self-replaying),1,1,Twinbrook
+DeskFederal,Desk,H4,world-file (self-replaying),1,1,Twinbrook
+FountainLounge2x2,Fountain,H4,world-file (self-replaying),1,4,Bridgeport
+HotTub4Seated,HotTubBase,H2+H4,script-recreate (replayed) / world-file (self-replaying),1,1,Bridgeport
+?product 98a1a9,?product 98a1a9,unknown,pin until resolved,1,2,Bridgeport
+HotTubGrotto,HotTubBase,H2+H4,script-recreate (replayed) / world-file (self-replaying),1,4,Bridgeport
+CatToyWallDancerFeather,CatToyWallDancer,H4,world-file (self-replaying),1,7,AppaloosaPlains
+ScratchingPost,ScratchingPost,H4,world-file (self-replaying),1,11,AppaloosaPlains
+PetBedSmall,PetBed,H4,world-file (self-replaying),1,7,AppaloosaPlains
+PetBowl,PetBowl,H4,world-file (self-replaying),1,1,AppaloosaPlains
+CatJungleGym,CatJungleGym,H4,world-file (self-replaying),1,2,AppaloosaPlains
+PlantAzaleaRed,Flora,none,"world file is the source, safe",1,1,AppaloosaPlains
+LitterBoxCheap,LitterBox,H4,world-file (self-replaying),1,7,AppaloosaPlains
+CatToyWallDancerBird,CatToyWallDancer,H4,world-file (self-replaying),1,7,AppaloosaPlains
+PetBedLarge,PetBed,H4,world-file (self-replaying),1,11,AppaloosaPlains
+CatCondo,PetBed,H4,world-file (self-replaying),1,1,AppaloosaPlains
+PetToyCrate,PetToyCrate,H4,world-file (self-replaying),1,2,AppaloosaPlains
+KittyBag,KittyBag,H4,world-file (self-replaying),1,8,AppaloosaPlains
+TreeOranamental,Flora,none,"world file is the source, safe",1,2,AppaloosaPlains
+TreeMapleFall,Flora,none,"world file is the source, safe",1,1,AppaloosaPlains
+DogBall,DogBall,H4,world-file (self-replaying),1,4,AppaloosaPlains
+FenceBrickWall_Gate,RoomConnectionObject,H2+H4,script-recreate (replayed) / world-file (self-replaying),1,2,AppaloosaPlains
+FenceRanchX_Gate2x1,RoomConnectionObject,H2+H4,script-recreate (replayed) / world-file (self-replaying),1,3,AppaloosaPlains
+?product 98ab10,?product 98ab10,unknown,pin until resolved,1,1,AppaloosaPlains
+PaintingWallPuppyPoster,AbstractArtObject,H4,world-file (self-replaying),1,8,AppaloosaPlains
+CabinetRanchSuite,Cabinetry,H4,world-file (self-replaying),1,1,AppaloosaPlains
+PaintingSocialBunny,AbstractArtObject,H4,world-file (self-replaying),1,1,AppaloosaPlains
+TableDiningRanch2x1,TableDining,H4,world-file (self-replaying),1,2,AppaloosaPlains
+BookshelfRanchAmericana,Bookshelf,H4,world-file (self-replaying),1,2,AppaloosaPlains
+PaintingRanch2x1,AbstractArtObject,H4,world-file (self-replaying),1,2,AppaloosaPlains
+DresserRanchHorseShoe2x1,Dresser,H4,world-file (self-replaying),1,2,AppaloosaPlains
+StoveRanch,StoveExpensive,none,"world file is the source, safe",1,2,AppaloosaPlains
+ChairDiningDanishModern,ChairDining,H4,world-file (self-replaying),1,1,AppaloosaPlains
+chairLivingRanch,MultiSeatObject,H4,world-file (self-replaying),1,2,AppaloosaPlains
+LightingCeilingRanchKitchen2x1,LightCeilingLamp,H2+H4,script-recreate (replayed) / world-file (self-replaying),1,1,AppaloosaPlains
+LightingWallRanchOutdoor,LightWallLamp,H2+H4,script-recreate (replayed) / world-file (self-replaying),1,2,AppaloosaPlains
+SculptureTableRanchHorseLittle,AbstractArtObject,H4,world-file (self-replaying),1,2,AppaloosaPlains
+CurtainsMission2x1,Curtain,H4,world-file (self-replaying),1,6,AppaloosaPlains
+ChairDiningOfficeRanchAmericana,ChairDining,H4,world-file (self-replaying),1,2,AppaloosaPlains
+ChairDiningRanchMetal,ChairDining,H4,world-file (self-replaying),1,2,AppaloosaPlains
+TableDiningRanch,TableDining,H4,world-file (self-replaying),1,2,AppaloosaPlains
+TableEndPatioRanch,TableEnd,H4,world-file (self-replaying),1,2,AppaloosaPlains
+SculptureFloorRanchHorseAbstract2x1,AbstractArtObject,H4,world-file (self-replaying),1,1,AppaloosaPlains
+SculptureFloorRanchUmbrella3x3,AbstractArtObject,H4,world-file (self-replaying),1,1,AppaloosaPlains
+CurtainsRanchFolded2x1,Curtain,H4,world-file (self-replaying),1,1,AppaloosaPlains
+DeskRanchCart,Desk,H4,world-file (self-replaying),1,1,AppaloosaPlains
+CurtainMission,Curtain,none,"world file is the source, safe",1,1,AppaloosaPlains
+SculptureWallRanchPlates,AbstractArtObject,H4,world-file (self-replaying),1,1,AppaloosaPlains
+LightingFloorGardenPath,LightFloorLamp,H2+H4,script-recreate (replayed) / world-file (self-replaying),1,2,AppaloosaPlains
+FenceRedwood_Gate2x1,RoomConnectionObject,H2+H4,script-recreate (replayed) / world-file (self-replaying),1,2,AppaloosaPlains
+PlantDandelions,Flora,none,"world file is the source, safe",1,3,AppaloosaPlains
+TreeCottonwood,Flora,none,"world file is the source, safe",1,1,AppaloosaPlains
+SculptureHorseRanchSign,AbstractArtObject,H4,world-file (self-replaying),1,1,AppaloosaPlains
+VanityDresserAntique,Dresser,H4,world-file (self-replaying),1,1,Starlight Shores
+treePalmLASago,Flora,none,"world file is the source, safe",1,2,Starlight Shores
+CurtainsLoft,Curtain,H4,world-file (self-replaying),1,1,Starlight Shores
+CabinetTraditionalSuite,Cabinetry,H4,world-file (self-replaying),1,9,Starlight Shores
+TableEndRgncy,TableEnd,H4,world-file (self-replaying),1,5,Starlight Shores
+WindowSpanColBalcony2x1,RoomConnectionObject,H4,world-file (self-replaying),1,4,Starlight Shores
+WindowSpanColArch2x1,RoomConnectionObject,H4,world-file (self-replaying),1,4,Starlight Shores
+SculptureFloorSpanColPlanter2x1,AbstractArtObject,H4,world-file (self-replaying),1,4,Starlight Shores
+WindowBungalow3x1,RoomConnectionObject,H4,world-file (self-replaying),1,1,Starlight Shores
+WindowBungalow,RoomConnectionObject,H4,world-file (self-replaying),1,1,Starlight Shores
+?product 98d22c,?product 98d22c,unknown,pin until resolved,1,1,Moonlight Falls
+?product 98d795,?product 98d795,unknown,pin until resolved,1,2,Moonlight Falls
+MagicMirror,Mirror,H4,world-file (self-replaying),1,4,Moonlight Falls
+ChangingPaintingPortraitCouple,AbstractArtObject,H4,world-file (self-replaying),1,4,Moonlight Falls
+WindowVictorianTwoStoryTop2x1,RoomConnectionObject,H4,world-file (self-replaying),1,1,Moonlight Falls
+SoilAutoPlantWhiteCaps,Soil,H4,world-file (self-replaying),1,3,Moonlight Falls
+SoilAutoPlantGhostChili,Soil,H4,world-file (self-replaying),1,3,Moonlight Falls
+MoonDial,MoonDial,H4,world-file (self-replaying),1,4,Moonlight Falls
+ChangingPaintingOvalFairy,AbstractArtObject,H4,world-file (self-replaying),1,4,Moonlight Falls
+SoilAutoPlantWolfsbane,Soil,H4,world-file (self-replaying),1,1,Moonlight Falls
+FenceTallMetalMesh_Gate,RoomConnectionObject,H2+H4,script-recreate (replayed) / world-file (self-replaying),1,14,Moonlight Falls
+CurtainBlindMiniHorizontal,Curtain,none,"world file is the source, safe",1,2,Moonlight Falls
+SoilAutoPlantRedToadstools,Soil,H4,world-file (self-replaying),1,1,Moonlight Falls
+FairyBungalow,FairyHouse,H4,world-file (self-replaying),1,2,Moonlight Falls
+DoorDoubleFrenchEP72x1,RoomConnectionObject,H2+H4,script-recreate (replayed) / world-file (self-replaying),1,1,Moonlight Falls
+MoodLamp,MoodLamp,H4,world-file (self-replaying),1,3,Moonlight Falls
+FireplaceMantleDarkLux2x1,Fireplace,H2+H4,script-recreate (replayed) / world-file (self-replaying),1,1,Moonlight Falls
+RugDarkLuxNaturalHide3x3,Rug,H4,world-file (self-replaying),1,1,Moonlight Falls
+?product 98d89d,?product 98d89d,unknown,pin until resolved,1,4,Moonlight Falls
+SculptureClutterTableBooksLarge,SculptureClutterTableBooksLarge,none,"world file is the source, safe",1,5,Moonlight Falls
+SculptureTableAntiqueTantalus,AbstractArtObject,H4,world-file (self-replaying),1,4,Moonlight Falls
+SculptureWallGenCanopy3x1,SculptureWallGenCanopy3x1,none,"world file is the source, safe",1,1,Moonlight Falls
+?product daf,?product daf,unknown,pin until resolved,1,1,Moonlight Falls
+RecycleBinOutdoor,RecycleBin,H4,world-file (self-replaying),1,2,Moonlight Falls
+?product 98d7cd,?product 98d7cd,unknown,pin until resolved,1,1,Moonlight Falls
+TheatreSandwichBoard,TheatreSandwichBoard,none,"world file is the source, safe",1,5,Moonlight Falls
+ArcadeClawMachine,ArcadeClawMachine,H4,world-file (self-replaying),1,1,Moonlight Falls
+RockingChairClassic,RockingChair,H4,world-file (self-replaying),1,1,Moonlight Falls
+HotBeverageMachineCeleb,HotBeverageMachine,H4,world-file (self-replaying),1,4,Moonlight Falls
+LightingCeilingAntique,LightCeilingLamp,H2+H4,script-recreate (replayed) / world-file (self-replaying),1,4,Moonlight Falls
+LightingFloorAntique,LightFloorLamp,H2+H4,script-recreate (replayed) / world-file (self-replaying),1,4,Moonlight Falls
+LightingTableAntique,LightTableLamp,H2+H4,script-recreate (replayed) / world-file (self-replaying),1,4,Moonlight Falls
+RefrigeratorAntiqueDeco,UpdateableCabinetry,H4,world-file (self-replaying),1,4,Moonlight Falls
+ShelfWallAntique,ShelfWallAntique,none,"world file is the source, safe",1,4,Moonlight Falls
+TableEndAntique,TableEnd,H4,world-file (self-replaying),1,4,Moonlight Falls
+StereoTowerGenConsole,Stereo,H4,world-file (self-replaying),1,4,Moonlight Falls
+SculptureWallAntiqueShelf2x1,AbstractArtObject,H4,world-file (self-replaying),1,4,Moonlight Falls
+SculptureTableAntiqueBasin,AbstractArtObject,H4,world-file (self-replaying),1,1,Moonlight Falls
+RugModernRound1x1,Rug,H4,world-file (self-replaying),1,1,Moonlight Falls
+BarMission,Bar,H4,world-file (self-replaying),1,3,Moonlight Falls
+CurtainVictorianLong,Curtain,H4,world-file (self-replaying),1,1,Moonlight Falls
+FairyCastle,FairyHouse,H4,world-file (self-replaying),1,3,Moonlight Falls
+SoilAutoPlantMandrake,Soil,H4,world-file (self-replaying),1,3,Moonlight Falls
+SoilAutoPlantTruffles,Soil,H4,world-file (self-replaying),1,1,Moonlight Falls
+CabinetIslandContemporarySuite,Cabinetry,H4,world-file (self-replaying),1,2,Sims University
+SoilAutoPlantGinseng,Soil,H4,world-file (self-replaying),1,2,Sims University
+SoccerBallObject,HackySack,H4,world-file (self-replaying),1,4,Sims University
+Football,PlayCatchObject,H4,world-file (self-replaying),1,2,Sims University
+?product 98dc29,?product 98dc29,unknown,pin until resolved,1,4,Sims University
+?product 98dc2a,?product 98dc2a,unknown,pin until resolved,1,1,Sims University
+SculptureFigureSchool,AbstractArtObject,H4,world-file (self-replaying),1,2,Sims University
+HackySackObject,HackySack,H4,world-file (self-replaying),1,2,Sims University
+FlyingDisc,PlayCatchObject,H4,world-file (self-replaying),1,2,Sims University
+SoilAutoPlantExpensiveBerry,Soil,H4,world-file (self-replaying),1,2,Sims University
+SoilAutoPlantElderSwan,Soil,H4,world-file (self-replaying),1,2,Sims University
+SoilAutoPlantBasil,Soil,H4,world-file (self-replaying),1,1,Sims University
+SoilAutoPlantPeppermint,Soil,H4,world-file (self-replaying),1,1,Sims University
+JuiceKeg,JuiceKeg,H4,world-file (self-replaying),1,1,Sims University
+SoilAutoPlantSweetGrass,Soil,H4,world-file (self-replaying),1,1,Sims University
+ForbiddenFruit,PlantableNonIngredient,H4,world-file (self-replaying),1,2,Sims University
+SoilAutoPlantMauiBean,Soil,H4,world-file (self-replaying),1,2,Sims University
+SoilAutoPlantChamomile,Soil,H4,world-file (self-replaying),1,1,Sims University
+SoilAutoPlantBuzzberry,Soil,H4,world-file (self-replaying),1,1,Sims University
+GroupScienceStation,MultiGameObjectBase,H4,world-file (self-replaying),1,4,Sims University
+FenceTallMetalMesh_Gate2x1,RoomConnectionObject,H2+H4,script-recreate (replayed) / world-file (self-replaying),1,4,Sims University
+SoilAutoPlantBlackBean,Soil,H4,world-file (self-replaying),1,6,Sims University

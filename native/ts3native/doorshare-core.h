@@ -61,6 +61,10 @@ static inline uint32_t DsNoteHash(uint32_t portalLo, uint32_t portalHi, uint32_t
     h = DsMix(h, from & 0xFFFF), h = DsMix(h, to & 0xFFFF);
     return h ? h : 1;
 }
+// The vouch note as one word (review r5 F4): bit 0 = vouched, bits 1-31 = the low 31 bits of the ask's hash; 0 = no note.
+// One store and one load, so a reader can never pair one ask's verdict with another ask's hash.
+static inline uint32_t DsNoteWord(uint32_t hash, bool vouched) { return (hash << 1) | (vouched ? 1u : 0u); }
+static inline bool DsNoteWordVouches(uint32_t word, uint32_t hash) { return word == DsNoteWord(hash, true); }
 static inline uint32_t DsNoteHashKey(const uint32_t* k9) { return DsNoteHash(k9[4], k9[5], k9[2], k9[3], k9[6], k9[7]); }
 // names a door (object id) or a lot (lot id) in a doorgen bump (op 36 lo; DoorShareCore.IdHash). Never 0 or 1.
 static inline uint32_t DsIdHash(uint32_t lo, uint32_t hi) {

@@ -1,4 +1,4 @@
-// TestS3mm ([Compat] S3mmStandDown, s3mm.cpp; Satb act refusal, satb.cpp; docs/291 §6). Included by selftest.cpp. No S3MM
+// TestS3mm ([Compat] S3mmStandDown and S3mmNarrow, s3mm.cpp; Satb act refusal, satb.cpp; docs/291 §6). Included by selftest.cpp. No S3MM
 // binary: a loaded system DLL stands in for the module, an empty file in a temp folder for the ASI on disk, and fake code pages
 // with the game's prologues (one with a foreign jump) stand in for the Satb sites.
 static void TestS3mm() {
@@ -36,7 +36,28 @@ static void TestS3mm() {
     assert(!S3mmStandsDown("[MonoJit]"));
     g_s3mmStandDown = true;
     assert(S3mmStandsDown("[MonoJit]") && S3mmStandsDown("[MonoFast] CallPath") && g_s3mmStood == st0 + 2);
-    g_s3mmFound = f0, g_s3mmStandDown = sd0, g_s3mmStood = st0;
+
+    // 2b. [Compat] S3mmNarrow (docs/291 §12): [MonoJit] stays whole, its call-site pieces and the other modules stand down
+    const bool nw0 = g_s3mmNarrow;
+    wchar_t ini[MAX_PATH];
+    GetTempPathW(MAX_PATH, ini);
+    wcscat_s(ini, L"ts3n-selftest-s3mm.ini");
+    DeleteFileW(ini);
+    WritePrivateProfileStringW(L"MonoJit", L"Direct", L"1", ini);
+    WritePrivateProfileStringW(L"MonoJit", L"Inline", L"2", ini);
+    g_s3mmNarrow = false, g_s3mmStood = st0;
+    assert(S3mmStandsDownWhole("[MonoJit]") && g_s3mmStood == st0 + 1);  // narrow off: as before
+    g_s3mmNarrow = true, g_s3mmStood = st0;
+    assert(!S3mmStandsDownWhole("[MonoJit]") && g_s3mmStood == st0);
+    assert(JitSiteSwitch(ini, L"Direct") == 0 && JitSiteSwitch(ini, L"Inline") == 0 && g_s3mmStood == st0 + 2);
+    assert(JitSiteSwitch(ini, L"BoundCall") == 0 && g_s3mmStood == st0 + 2);  // off in the ini: nothing to stand down, not counted
+    assert(S3mmStandsDown("[MonoFast] CallPath") && S3mmStandsDown("[AutShadow] (worker, Satb)") && g_s3mmStood == st0 + 4);
+    g_s3mmStandDown = false;  // S3mmStandDown=0: everything installs, narrow or not
+    assert(!S3mmStandsDownWhole("[MonoJit]") && JitSiteSwitch(ini, L"Direct") == 1 && JitSiteSwitch(ini, L"Inline") == 2);
+    g_s3mmFound = 0, g_s3mmStandDown = true;  // no S3MM: the ini values
+    assert(!S3mmStandsDownWhole("[MonoJit]") && JitSiteSwitch(ini, L"Direct") == 1 && g_s3mmStood == st0 + 4);
+    DeleteFileW(ini);
+    g_s3mmFound = f0, g_s3mmStandDown = sd0, g_s3mmStood = st0, g_s3mmNarrow = nw0;
 
     // 3. Satb act refusal (docs/291 §4.1): a foreign jump at the binder site = that detour skipped = act refused
     void* const next0 = g_satbBindNext;

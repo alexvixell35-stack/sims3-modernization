@@ -379,13 +379,13 @@ namespace Ts3Fixes
         {
             try
             {
-                float grace = HhGraceMin();
+                float grace = HhGraceMin(actor);
                 bool unseen = !HhSnapSeen(actor, seat.Position);
-                actor.LoopIdle();
                 for (int i = 0; i < 400; i++)
                 {
                     int step = SeatClashCore.PushStep(ScBehindClear(seat, footprint, extension, actor, exceptions), unseen, SimClock.ElapsedTime(TimeUnit.Minutes, t0), grace);
                     if (step != SeatClashCore.kWait) return step;
+                    if (i == 0) actor.LoopIdle();  // EA's one idle before its wait loop, only when there is a wait (review r9 item 3)
                     actor.WaitForExitReason(SimClock.ConvertFromTicks(10u, TimeUnit.Minutes), ExitReason.Canceled | ExitReason.TimedOut);
                     if (actor.HasBeenDestroyed || actor.HasExitReason(ExitReason.Canceled | ExitReason.TimedOut)) return SeatClashCore.kWait;  // EA's answer for a cancelled wait: false
                 }
@@ -421,7 +421,7 @@ namespace Ts3Fixes
                 if (scope != HhSharedCore.kGo)
                 {
                     run.PushFailed = !eaAnswer;
-                    if (scope == HhSharedCore.kWould && (!eaAnswer || minutes > HhGraceMin())) c[kScPushWould]++;
+                    if (scope == HhSharedCore.kWould && (!eaAnswer || minutes > HhGraceMin(actor))) c[kScPushWould]++;
                     if (!eaAnswer || waited) ScLine(ScHead(actor, seat) + ": push wait " + minutes.ToString("0.0") + " sim-min, " + (eaAnswer ? "cleared" : "failed (shrug)"));
                     return;
                 }
