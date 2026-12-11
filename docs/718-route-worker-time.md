@@ -107,6 +107,12 @@ become EA's ordinary no-path route fail (the Sim's interaction fails and autonom
 
 Static review of the diff: with `DrainGap=0` `DgArm` returns at once and `DgHolds` is false, so `WkHeld` is `StpHolds`;
 with `DoorHoldSlots=32` every loop bound is the old one. `StpRelease` still wakes the worker when either hold was set.
+CI (fork run 48768645943, commit 6681863c4) builds with `/W4 /WX` and `selftest.exe` passes: `TestStartPark` case 7 (the
+rule; off = no gap; on = one gap before an unseen route's job, a poll in it drains and ends it; a household job starts at
+once; the hold lapses and a sim wait drops it; real worker) and the DoorHoldSlots case (33 held lots fit in 64 slots, the
+65th overflows, the arm clears). The first run (48768330885) failed on a race in the test itself, not in the code: it read
+the counters when the job was claimed, before the worker reached `DgArm`. `ts3native.asi` sha256 `9131dae5...a6357f`,
+0.36.338-routeworker1211.
 
 ## 7. Test (held, not run)
 
