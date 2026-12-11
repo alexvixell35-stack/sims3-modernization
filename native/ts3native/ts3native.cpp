@@ -3708,8 +3708,8 @@ static void PccLogCounters();  // plancand.cpp (docs/644)
 static void DiscRfLog();  // discourage.cpp (docs/89 §18)
 // docs/183 §7 (jobyield.cpp): [RouteAsync] JobYieldFollowed and the minute line's counts (the sim thread writes them)
 static LONG g_jyFollowed;
-static LONG g_jyParkedN, g_jyBackN, g_jyDropN, g_jyLostN, g_jyActiveN;
-static LONG g_jyOwnAsks, g_jyOwnDone, g_jyOwnDrainDue;  // docs/664 readyowndone (JOBBUSY op 3, jobyield.cpp JyReadyBusy); sim thread only  // records parked / put back / dropped / expired or no slot; asks on a followed route
+static LONG g_jyParkedN, g_jyBackN, g_jyDropN, g_jyLostN, g_jyActiveN;  // records parked / put back / dropped / expired or no slot; asks on a followed route
+static LONG g_jyOwnAsks, g_jyOwnDone, g_jyOwnDrainDue;  // docs/664 readyowndone (JOBBUSY op 3, jobyield.cpp JyReadyBusy); sim thread only
 static void PfLog();      // docs/631 §5 (below)
 static void MaybeLogCounters(ULONGLONG now) {
     LONG64 next = g_nextLog;

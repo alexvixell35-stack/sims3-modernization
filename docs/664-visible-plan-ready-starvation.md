@@ -70,3 +70,26 @@ change).
 Isla Paradiso, the s2852 / s2853 steps, two loads, `ufplansplit` on in both, `readyowndone` off / on, native from this
 branch's CI. Metric: wall ms of `ufplan:` lines with why 3 / 4 / 6, p50 / p95 / max, plus `planwait:` polls; guards:
 `route async:` pump ms and waits, hitch_watch over_200 / over_500, `route jobs ready own:` let-through > 0 in the on arm.
+
+## 6. Pre-mortem
+
+- Built from code, NOT RUN in game; the native part is built by CI only. The gain is inferred from one log (§2): it may be
+  small if most slow visible plans are slow frames or pauses rather than skipped polls.
+- After the earlier collect, EA's plan tail may take `+0x918` while another job holds it (§3 Risk): a pump wait moves from
+  "skipped polls" into "lock wait". Watch `route async:` pump ms in the A/B; if it rises, the switch stays off.
+- A drain-due answer stays busy, so a task can still wait behind a long run of jobs when footprint records age past 250 ms.
+- An older ts3native answers op 3 as false (never busy), which is `jobyieldready` off for that task, not a crash.
+
+## 7. Static review
+
+Read the diff (RouteBackoff.cs AsyncWait, jobyield.cpp `JyReadyBusy`, discourage.cpp `DiscDrainDue`, ts3native.cpp
+GetOptionHook) against §1-3. `DiscDrainDue` is `DiscPoll`'s own force test without the drain; `JyReadyBusy` keeps op 0's
+early outs (not the owner thread, JobYield off, nested invoke, no running task, `CanYield`) and only adds the "own job done,
+same epoch, no drain due" exit; otherwise it serves a pending invoke and answers busy as op 0. The switch read is behind
+`jobyieldready`, so with either off the old path runs unchanged. Tidied a comment the edit had moved onto the wrong line
+(ts3native.cpp `g_jyParkedN`).
+
+Household (gate WARN): the flagged lines are the existing `skipped` poll flag in AsyncWait and the selftest's "deferred" /
+"cap" words in jobyield-test.h. readyowndone is not a cap, skip, throttle or teleport on any Sim: it lets a plan collect
+its own finished job sooner, with the same planner, job and result, so household Sims get the vanilla result with less
+wait (CLAUDE.md: proven-exact speedups stay for controlled Sims). No exemption is needed.
