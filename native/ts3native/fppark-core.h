@@ -18,6 +18,18 @@ struct FpkIn {
     int viewer;     // 0 = a fresh household viewer table and none within its radius, 1 = near one, 2 = no fresh table
 };
 
+// What became of a call FpkPark wanted parked. r = the record rules' answer (< 0 = the call runs now), queued = a record was
+// added for it, own = the object's own deferral switch ([Discourage] DeferPrivateFp / DeferPrivateFpAdd, or the order rule)
+// queues this call without FpPark too. Only FPKD_PARKED is FpPark's doing.
+enum { FPKD_PARKED, FPKD_KEPT, FPKD_OWN, FPKD_NOREC, FPKD_N };
+static int FpkDoneKind(int r, bool queued, bool own) {
+    if (r < 0) return FPKD_KEPT;
+    if (!queued) return FPKD_NOREC;  // answered with no record: the duplicate of a queued remove
+    return own ? FPKD_OWN : FPKD_PARKED;
+}
+// FpPark acts only inside the two private-footprint IC call sites: without them the switch is inert (sites = PfSitesInstall's state)
+static bool FpkSitesOk(int sites) { return sites > 0; }
+
 // FPK_PARK = defer the call. Every unknown counts as seen / household: no job to wait for, no camera, no class, no fresh
 // viewer table, near a household Sim (a household Sim driving the boat is its own viewer at distance 0).
 static int FpkWhy(const FpkIn& s) {

@@ -19,8 +19,8 @@
 #include "fppark-core.h"
 
 static LONG g_fpkWhy[2][FPK_N];  // [0] add, [1] remove: asks by answer (FPK_OFF is not counted)
-static LONG g_fpkParked[2];      // records queued for it
-static LONG g_fpkRefused[2];     // FPK_PARK, but the record rules kept the call (pass-through, flag 0, shape, queue full)
+static LONG g_fpkDone[2][FPKD_N];  // FPK_PARK calls by outcome (FpkDoneKind): parked = a record queued because of FpPark;
+                                   // kept = the record rules ran the call (pass-through, flag 0, shape, queue full, job ended)
 
 static int FpkViewer(const float* p) {
     const bool need = g_utNeedViewers;
@@ -49,15 +49,27 @@ static bool FpkPark(const u8* obj, int rem) {
     if (why != FPK_OFF) g_fpkWhy[rem ? 1 : 0][why]++;
     return why == FPK_PARK;
 }
-// the record rules' answer for a call FpkPark wanted parked (r >= 0 = queued)
-static void FpkDone(int rem, int r) { (r >= 0 ? g_fpkParked : g_fpkRefused)[rem ? 1 : 0]++; }
+// the record rules' answer for a call FpkPark wanted parked
+static void FpkDone(int rem, int r, bool queued, bool own) { g_fpkDone[rem ? 1 : 0][FpkDoneKind(r, queued, own)]++; }
+
+// after InstallDiscourage (review r1 #3): the switch is announced at the ini read, the call sites come with
+// [Discourage] DeferFootprint2 / DeferPrivateFp; without them nothing ever asks FpkPark
+static void FpkSitesCheck() {
+    if (!g_fpkMode || FpkSitesOk(g_pfSitesDone)) return;
+    Log("SKIP FpPark: the private-footprint call sites are not installed (needs [Discourage] DeferFootprint2=1 or 2), FpPark is off");
+    g_fpkMode = 0;
+}
 
 static void FpkLog() {
     if (!g_fpkMode) return;
     const LONG* a = g_fpkWhy[0];
     const LONG* r = g_fpkWhy[1];
-    Log("route fp park: mode %d; parked add %ld remove %ld (kept by the record rules %ld / %ld); not parked add / remove: no job %ld / %ld, "
+    const LONG* da = g_fpkDone[0];
+    const LONG* dr = g_fpkDone[1];
+    Log("route fp park: mode %d; parked add %ld remove %ld (kept by the record rules %ld / %ld; queued by its own deferral switch or the order "
+        "rule %ld / %ld; duplicate, no record %ld / %ld); not parked add / remove: no job %ld / %ld, "
         "visible %ld / %ld, near a household Sim %ld / %ld, no fresh viewer table %ld / %ld, no camera %ld / %ld, no class %ld / %ld",
-        g_fpkMode, g_fpkParked[0], g_fpkParked[1], g_fpkRefused[0], g_fpkRefused[1], a[FPK_NOJOB], r[FPK_NOJOB], a[FPK_VISIBLE], r[FPK_VISIBLE],
+        g_fpkMode, da[FPKD_PARKED], dr[FPKD_PARKED], da[FPKD_KEPT], dr[FPKD_KEPT], da[FPKD_OWN], dr[FPKD_OWN], da[FPKD_NOREC], dr[FPKD_NOREC],
+        a[FPK_NOJOB], r[FPK_NOJOB], a[FPK_VISIBLE], r[FPK_VISIBLE],
         a[FPK_VIEWER], r[FPK_VIEWER], a[FPK_NOVIEW], r[FPK_NOVIEW], a[FPK_NOCAM], r[FPK_NOCAM], a[FPK_NOCLASS], r[FPK_NOCLASS]);
 }

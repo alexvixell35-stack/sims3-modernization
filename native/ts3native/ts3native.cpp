@@ -3712,6 +3712,7 @@ static void DiscRfLog();  // discourage.cpp (docs/89 §18)
 static void StpLog();     // startpark.cpp (docs/717)
 static void DgLog();      // draingap.cpp (docs/718)
 static void FpkLog();     // fppark.cpp (docs/731)
+static void FpkSitesCheck();
 static void Fp2ForcedFmt(char* b, size_t n);  // discourage.cpp (docs/731 §3)
 static void DhLog();      // hostcalls.cpp (docs/729)
 // docs/183 §7 (jobyield.cpp): [RouteAsync] JobYieldFollowed and the minute line's counts (the sim thread writes them)
@@ -7275,6 +7276,7 @@ static void Run(HMODULE self) {
         if (asyncMode >= 0 && worker && keepLog && InstallAsync(asyncMode)) InstallA10(ini);
         InstallRtSites(ini, gate && InstallRouteGate(g_planOrig != NULL));
         InstallDiscourage(ini);
+        FpkSitesCheck();           // docs/731: FpPark without its call sites is switched off and says so
         InstallSteerRO(ini);
         InstallLotFd(ini);
         InstallObstructedRO(ini);

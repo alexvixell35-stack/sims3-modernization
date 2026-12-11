@@ -269,16 +269,13 @@ static void DhLog() {
 // answer follows Lot.IsOpenVenue, i.e. the clock), any other own door rule, special portals, a router that is no Sim, a Sim
 // outside DoorShare's ordinary class, a resort lot and a lot with extra handlers are never kept. No note (an older package):
 // nothing kept, the memo answers nothing.
-static volatile LONG g_dmxNoteHash, g_dmxNoteOk;
-static void DmxNoteClear() { InterlockedExchange(&g_dmxNoteOk, 0), InterlockedExchange(&g_dmxNoteHash, 0); }
-static bool DmxNoted(const DWORD* key) {
-    return g_dmxNoteOk == 1 && (uint32_t)g_dmxNoteHash == DsNoteHashKey((const uint32_t*)key);
-}
+static volatile LONG g_dmxNote;  // DsNoteWord: verdict and hash in one word (two words could be read half-written)
+static void DmxNoteClear() { InterlockedExchange(&g_dmxNote, 0); }
+static bool DmxNoted(const DWORD* key) { return DsNoteWordVouches((uint32_t)g_dmxNote, DsNoteHashKey((const uint32_t*)key)); }
 static u8 DmxScriptOp(DWORD lo, DWORD sub) {  // sim thread (UserDiag); sub = DiagSend's hi
     if (sub == 1 || sub == 2) { DmxHoldSet(lo, sub == 1); return 1; }  // DoorShare: DoorGen.cs sends its lot-handler bump right after
     if (sub == 3 || sub == 4) {
-        InterlockedExchange(&g_dmxNoteOk, sub == 3 ? 1 : 2);
-        InterlockedExchange(&g_dmxNoteHash, (LONG)lo);
+        InterlockedExchange(&g_dmxNote, (LONG)DsNoteWord(lo, sub == 3));
         return 1;
     }
     if (sub >= 5 && sub <= 7) { InterlockedIncrement(&ts3native_doorgen.writers[sub - 5]); return 1; }  // §9 writer hook ran (count only)

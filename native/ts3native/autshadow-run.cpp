@@ -919,6 +919,8 @@ static void AsInstallRun(const wchar_t* ini, bool slotStub) {
     g_asWaitUs = ini ? GetPrivateProfileIntW(L"AutShadow", L"WindowWaitUs", 0, ini) : 0;
     g_asColdIc = ini ? GetPrivateProfileIntW(L"AutShadow", L"ColdIc", 0, ini) : 0;
     g_asLean = ini ? GetPrivateProfileIntW(L"AutShadow", L"CutLean", 0, ini) : 0;  // docs/122 §14.16
+    g_asWorkOverEvery = ini ? (LONG)GetPrivateProfileIntW(L"AutShadow", L"WorkOverFullEvery", 1, ini) : 1;  // docs/731 §5b
+    if (g_asWorkOverEvery < 1 || g_asWorkOverEvery > 64) g_asWorkOverEvery = g_asWorkOverEvery < 1 ? 1 : 64;
     g_asTierMs = ini ? GetPrivateProfileIntW(L"AutShadow", L"TierMs", 0, ini) : 0;
     if (g_asTierMs < 0 || g_asTierMs > 60000) g_asTierMs = g_asTierMs < 0 ? 0 : 60000;
     k.tierMs = g_asTierMs;

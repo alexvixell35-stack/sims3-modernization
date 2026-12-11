@@ -191,3 +191,26 @@ park:`, routefail per plan, `autshadow asSet full:`. One load per arm is a smoke
 - The cut cadence for CandidateCut could take the same poll; left alone until CutCellPoll has run.
 - `FollowerMeetUpAtPoint` plans with ~300 door asks and 16 locked doors are the largest cut jobs: a plan-level look at why
   that search visits so many portals belongs to docs/729.
+
+## 10. Review follow-up (2026-12-11, built from code, CI build + selftest only, not run in game)
+
+- **§2b `[RouteAsync] CutKeepBest=1` (default 0).** A cut at the loop (CutCellPoll or CandidateCut) with a best-so-far node
+  (ebx) leaves by the game's node-cap exit 0x61E7D9 instead of the no-path exit 0x61E59C, so it answers the partial path the
+  game's own early stop answers. State check [verified, Ghidra listing 0x61E500-0x61E7FF]: the stub is entered from 0x61E76E
+  with nothing pushed; the game's own `jnc 0x61E7D9` is at 0x61E775, two instructions on, with only ecx written between.
+  0x61E7D9 reads ebx, `[ebp+1Ch]`, `[ebp+8]` and edi and writes ecx / edx / eax before any read; esp is unchanged after the
+  stub's balanced cdecl call, ebx / esi / edi are callee-saved, the frame is ebp-based. The stub's own `cap:` label has
+  jumped there since docs/644 §8. With no best node 0x61E7D9 falls to 0x61E59C by itself; the C part repeats the test
+  (`CcpCutExit`) so "kept" is exact. Open: what the callers do with a partial path of a cut job (the job is still marked
+  capped: `t_fbCapHit`), to be read in a game run.
+- **§5b `[AutShadow] WorkOverFullEvery=N` (default 1 = as before).** With 2-64 a work-set overflow promotes at most one cut
+  in N to a full refresh; on the cuts between, the refused owners are carried into the next cut's dirty set (first into the
+  work set there). Owners that do not fit the dirty set either wait for the next full cut. Cost: their rows are up to N - 1
+  cuts old, which is the staleness §5 removed, now bounded; so it stays opt-in.
+- **Vouch note** (hostcalls.cpp `g_dmxNote`): verdict and hash in one word (`DsNoteWord`, bit 0 = vouched, 31 hash bits), so
+  a worker can no longer read one ask's verdict with another ask's hash.
+- **Counters.** FpPark without the private-footprint call sites logs `SKIP FpPark` and is switched off. "parked" counts only
+  records FpPark itself caused; calls its own deferral switch or the order rule queue anyway, and duplicate removes answered
+  with no record, have their own numbers. CutCellPoll alone no longer writes CandidateCut's `cutPlans` / `cutCalls` /
+  `cutExempt` (own "alone" numbers on the minute line); exempt is counted once per plan at the loop; the install line names
+  the switch that owns the stub.

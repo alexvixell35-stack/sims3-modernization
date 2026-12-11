@@ -1137,6 +1137,21 @@ static int AsInsert(int idx, const DWORD* key, int n, int flags) {
 }
 
 static volatile LONG g_asWorkOver;     // docs/731 §5: cuts whose work set refused an add (refreshed in full)
+// docs/731 §5b [AutShadow] WorkOverFullEvery=N (default 1 = every overflowing cut is a full refresh, as before): with N 2-64
+// an overflow promotes at most one cut in N to a full refresh. On the cuts between, the owners the work set refused are
+// carried into the next cut's dirty set (added to the work set first there), so they take turns; what does not fit the
+// dirty set either waits for the next full cut, at most N - 1 cuts on. Their rows are one to N - 1 cuts old meanwhile.
+static LONG g_asWorkOverEvery = 1;
+static LONG g_asWorkOverNext;          // the first cut that may be promoted again
+static bool g_asWorkOverAny;           // a full cut was promoted (g_asWorkOverNext is set)
+static volatile LONG g_asWorkOverHeld, g_asWorkOverCarried, g_asWorkOverLost;  // cuts not promoted, owners carried / not carried
+static bool AsWorkOverFull(LONG every, bool any, LONG cut, LONG next) { return every <= 1 || !any || cut - next >= 0; }
+enum { AS_CARRY_MAX = 3072 };
+struct AsCarry { AsU64 id[AS_CARRY_MAX]; LONG n, lost; };
+static void AsCarryNote(AsCarry& c, AsU64 id) {
+    if (c.n < AS_CARRY_MAX) c.id[c.n++] = id;
+    else c.lost++;
+}
 static volatile LONG g_asDirtyFullEv;  // event bits of the object events the dirty set refused
 static AsU64 g_asDirtyFullId;          // the last such object
 // ---- change tracking ----
@@ -1204,8 +1219,24 @@ static void AsSetFullLog() {
     const LONG all = AsSetFullFmt(b, sizeof(b));
     if (!all || all == g_asSetFullSeen) return;
     g_asSetFullSeen = all;
-    Log("autshadow asSet full: %ld adds refused by set: %s%s; work-set overflows promoted to a full cut %ld; dirty overflow events 0x%lX, last object 0x%016llX",
-        all, b, g_asSetFullOther ? ", more sets" : "", g_asWorkOver, g_asDirtyFullEv, (unsigned long long)g_asDirtyFullId);
+    Log("autshadow asSet full: %ld adds refused by set: %s%s; work-set overflows promoted to a full cut %ld; dirty overflow events 0x%lX, last object 0x%016llX; "
+        "WorkOverFullEvery %ld: overflowing cuts not promoted %ld, owners carried to the next cut %ld, not carried %ld",
+        all, b, g_asSetFullOther ? ", more sets" : "", g_asWorkOver, g_asDirtyFullEv, (unsigned long long)g_asDirtyFullId,
+        g_asWorkOverEvery, g_asWorkOverHeld, g_asWorkOverCarried, g_asWorkOverLost);
+}
+// the carried owners into the dirty set (caller holds g_asDirtyLock); a full dirty set is not asked (no refusal is counted
+// for it: the owner waits for the next full cut). Returns the owners carried, *lost = those left out
+static bool AsSetHas(const AsSet& s, AsU64 id);
+static LONG AsCarryFlush(AsCarry& c, AsSet& dirty, LONG* lost) {
+    LONG n = 0;
+    *lost = c.lost;
+    for (LONG i = 0; i < c.n; i++) {
+        if (AsSetHas(dirty, c.id[i])) continue;
+        if (dirty.n < 3072 && AsSetAdd(dirty, c.id[i])) n++;
+        else ++*lost;
+    }
+    c.n = c.lost = 0;
+    return n;
 }
 static void LaAsApply();  // lanea.cpp (included later)
 static void AsSetClear(AsSet& s) {
@@ -3050,14 +3081,22 @@ LONG AsCut() {
     // docs/731 §5: an owner the full work set refuses would count as unchanged and keep its old rows, so such a cut
     // refreshes everything, as the dirty set's own overflow does through the epoch
     bool workOver = false;
+    static AsCarry s_carry;  // the owners this cut's work set refused (docs/731 §5b; the cut runs on one thread)
+    s_carry.n = s_carry.lost = 0;
+    const auto workAdd = [&workOver](AsU64 id) {
+        if (AsSetAdd(g_as->work, id)) return true;
+        workOver = true;
+        AsCarryNote(s_carry, id);
+        return false;
+    };
     for (LONG i = 0; i < g_as->dirty.n; i++) {
-        workOver |= !AsSetAdd(g_as->work, g_as->dirty.k[g_as->dirty.at[i]]);
+        workAdd(g_as->dirty.k[g_as->dirty.at[i]]);
         if (g_asSimEv > 0) AsSetAdd(g_as->evDirty, g_as->dirty.k[g_as->dirty.at[i]]);
     }
     AsSetClear(g_as->dirty);
     InterlockedExchange(&g_asDirtyLock, 0);
-    for (LONG i = 0; i < g_as->always.n; i++) workOver |= !AsSetAdd(g_as->work, g_as->always.k[g_as->always.at[i]]);
-    for (LONG i = 0; i < g_as->learnSims.n; i++) workOver |= !AsSetAdd(g_as->work, g_as->learnSims.k[g_as->learnSims.at[i]]);
+    for (LONG i = 0; i < g_as->always.n; i++) workAdd(g_as->always.k[g_as->always.at[i]]);
+    for (LONG i = 0; i < g_as->learnSims.n; i++) workAdd(g_as->learnSims.k[g_as->learnSims.at[i]]);
     // parent rows in a compact array (docs/122 §14.16), filled by the previous cut's refresh loop (docs/122 §14.19: a
     // separate scan of the ~600 KB table cost tens of us). Rows added since are fresh (parent 0, skipped below as before);
     // rows dropped since stay one cut longer, which only refreshes a child more or marks a Sim's lots for both kinds.
@@ -3068,13 +3107,20 @@ LONG AsCut() {
         for (int j = 0; j < nPar; j++)
             if (AsSetHas(g_as->work, s_par[j].parent) && !AsSetHas(g_as->work, s_par[j].owner)) {
                 // a refused add is no progress: before, a full set re-ran all 64 passes over the same refused children
-                if (AsSetAdd(g_as->work, s_par[j].owner)) added = 1;
-                else workOver = true;
+                if (workAdd(s_par[j].owner)) added = 1;
             }
     }
-    if (workOver) {
+    if (workOver && (full || AsWorkOverFull(g_asWorkOverEvery, g_asWorkOverAny, g_asCut, g_asWorkOverNext))) {
         InterlockedIncrement(&g_asWorkOver);
         full = true;
+        g_asWorkOverAny = true, g_asWorkOverNext = g_asCut + g_asWorkOverEvery;
+    } else if (workOver) {  // held: the refused owners go first in the next cut
+        LONG lost = 0;
+        while (InterlockedExchange(&g_asDirtyLock, 1)) YieldProcessor();
+        const LONG carried = AsCarryFlush(s_carry, g_as->dirty, &lost);
+        InterlockedExchange(&g_asDirtyLock, 0);
+        InterlockedIncrement(&g_asWorkOverHeld);
+        InterlockedExchangeAdd(&g_asWorkOverCarried, carried), InterlockedExchangeAdd(&g_asWorkOverLost, lost);
     }
     // docs/122 §14.15: what a Sim is parented to (seat, bed, vehicle, carrier) gets object rows before the worker asks; the
     // previous cut's parent answers pick them (only which rows exist, never an answer: new rows are refreshed below)

@@ -680,7 +680,7 @@ static void Fp2ForcedFmt(char* b, size_t n) {
 
 // docs/731 [RouteAsync] FpPark (fppark.cpp, included later): true = queue this private-footprint call instead of the flush
 static bool FpkPark(const u8* obj, int rem);
-static void FpkDone(int rem, int r);
+static void FpkDone(int rem, int r, bool queued, bool own);
 static int DiscLastOf(DWORD idLo, DWORD idHi) {  // the object's newest queued record in this world, else -1
     for (int i = g_discCount - 1; i >= 0; i--) {
         const DiscRec& r = g_disc[(g_discHead + i) % kDiscCap];
@@ -883,8 +883,12 @@ static int PfRemoveDefer(u8* world, u8* obj, DWORD flag, bool fpk) {
 static u8 __fastcall PfRemoveSite(void* world, void*, u8* obj, DWORD flag) {
     const bool fpk = FpkPark(obj, 1);  // docs/731 [RouteAsync] FpPark: an unseen object's call behind a running job
     if (ts3native_counters.pfReady || fpk) {
+        // would DeferPrivateFp have queued it without FpPark: its switch, or the order rule (a record of the object is queued)
+        const bool own = fpk && ts3native_counters.pfReady &&
+                         (ts3native_counters.pfMode == 1 || DiscLastOf(*(const DWORD*)(obj + 8), *(const DWORD*)(obj + 0xC)) >= 0);
+        const int n0 = g_discCount;
         const int r = PfRemoveDefer((u8*)world, obj, flag, fpk);
-        if (fpk) FpkDone(1, r);
+        if (fpk) FpkDone(1, r, g_discCount > n0, own);
         if (r >= 0) return (u8)r;
     }
     Fp2FlushFor(obj, FP2F_REMOVE);  // not deferred: the object's older records first (a deferred FromTool could re-insert after this remove)
@@ -973,8 +977,9 @@ static u8 __fastcall PfAddSite(void* world, void*, u8* obj, void* points, DWORD 
     PfAddCounters& a = ts3native_pfadd;
     const bool fpk = FpkPark(obj, 0);  // docs/731 [RouteAsync] FpPark
     if (a.paReady || fpk) {
+        const int n0 = g_discCount;
         const int r = PfAddDefer((u8*)world, obj, (const DWORD*)points, flag, fpk);
-        if (fpk) FpkDone(0, r);
+        if (fpk) FpkDone(0, r, g_discCount > n0, a.paReady && a.paMode == 1);  // paMode 1 queues it without FpPark too
         if (r >= 0) return (u8)r;
     }
     // not deferred: a queued record of the object is flushed first, so the add waits as today
@@ -989,8 +994,9 @@ static u8 __fastcall PfAddSite(void* world, void*, u8* obj, void* points, DWORD 
 }
 
 // the two private-footprint IC call sites, shared by phase 2 (flush) and DeferPrivateFp (defer); patched once
+static int g_pfSitesDone;  // 0 not asked for, 1 patched, -1 failed
 static bool PfSitesInstall() {
-    static int done = 0;  // 1 ok, -1 failed
+    int& done = g_pfSitesDone;
     if (!done) {
         static const CallSite kPf[] = {{PFR_SITE, PFR_FN, (void*)PfRemoveSite}, {PFA_SITE, PFA_FN, (void*)PfAddSite}};
         done = PatchCalls("private footprint sites (docs/89 §12, §14)", kPf, 2) ? 1 : -1;
