@@ -319,6 +319,8 @@
 #   groupwaitbound groupwaitboundhh
 # watchwaitdead / watchwaitdeadhh / watchwaitdeadlog (WatchWaitDead.cs, 2026-12-11, fix/jamstall-1211), default off, built from code, not yet run in game: dead watcher listeners taken off a performer's watcher wait (in npcstallend's pass; self-check tools/selftest/watchwaitdead):
 #   watchwaitdead watchwaitdeadhh watchwaitdeadlog
+# inventorybuffsweep / inventorybuffsweephh (InvBuffSweep.cs, docs/793, 2026-12-11, fix/invbuff-1211), default off, built from code, not yet run in game: buffs EA holds paused for an inventory item (TiberiumNausea, DryingUp, CozyFire, Disgusted, Eggstatic, HereComesTheSun) and the running Seeing Aces of a store LuckyCoin released with EA's own call when the item is gone (self-check tools/selftest/invbuffsweep; held repro inventory-buff-sweep):
+#   inventorybuffsweep inventorybuffsweephh
 # exitwaitclip / exitpushclip (+hh) (docs/888, 2026-12-11, fix/waitclip-1211), default off, built from code, not yet run in game: a Sim on a shower / space simulator / bed / rocking chair exit slot no longer holds the leaver (repro exitclip-shower, hook check exitclip-check; self-check tools/selftest/exitclip):
 #   exitwaitclip exitwaitcliphh exitpushclip exitpushcliphh
 # npcpop (post/npcpop-1204, docs/997), default off, built from code, not yet run in game: no-op DoorGen bumps skipped; SendSimHome null-Sim guard; role / instantiation churn census (log only):

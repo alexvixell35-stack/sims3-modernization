@@ -922,6 +922,8 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
     <kWatchWaitDead value="False" />
     <kWatchWaitDeadHh value="False" />
     <kWatchWaitDeadLog value="False" />
+    <kInventoryBuffSweep value="False" />
+    <kInventoryBuffSweepHh value="False" />
     <kWaitBoundJamMinutes value="20" />
     <kWaitBoundExtinguishMarginMinutes value="15" />
     <kGroupWaitBound value="False" />
