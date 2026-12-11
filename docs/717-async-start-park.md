@@ -99,8 +99,10 @@ meanwhile. The parked Sim starts its plan when that job ends, which is when the 
 
 Static review of the diff: `ArKindStart` is the A10 block moved out unchanged (one dead `!idx` test removed); with
 `StartPark=0` `StpSkip` returns before reading anything, so every path is the old one; `AsyncJob.stp` is set on every slot
-taken. Not compiled locally (no MSVC here): CI builds with `/W4 /WX` and runs `selftest.exe` (`TestStartPark`: the rule,
-off / on / household / StartParkHh, refused START, hold lapse and drop, on the real worker).
+taken. CI (fork run 48762665731, commit ddd94f047) builds with `/W4 /WX` and `selftest.exe` passes `TestStartPark` (the rule; off =
+the poll waits at disc; on = an unseen route's START parks with no wait, READY "not yet", drained by the first poll after
+the job, queued by its own READY; household waits, parks with StartParkHh; a refused START drains with its records kept;
+the hold lapses and a sim wait drops it; real worker). `ts3native.asi` sha256 `0149457b...782d7b`, 0.36.338-asyncstart1211.
 
 ## 6. Test (held, not run)
 
