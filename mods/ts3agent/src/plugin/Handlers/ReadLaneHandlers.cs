@@ -81,6 +81,9 @@ namespace Ts3Agent
                 return r;
             }
             Sim child = Util.FindSim(a, "child");
+            // a Child only (rlf1211c: Martina Collins read as a toddler, EA's pick was CribCheap and the toddler story needs a
+            // BookToddler, so the story never started)
+            if (!child.SimDescription.Child) throw new McpException("lane_end_stage: " + child.FullName + " is " + child.SimDescription.Age + ", not a Child");
             Lot lot = child.LotCurrent;
             if (lot == null || lot.IsWorldLot) throw new McpException("lane_end_stage: " + child.FullName + " is not on a home lot");
             GameObject bed = null;

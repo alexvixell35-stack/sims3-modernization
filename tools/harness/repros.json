@@ -200756,8 +200756,8 @@
       "readlane",
       "readlanehh"
     ],
-    "note": "UNVERIFIED (2026-12-11, written from code, not yet run). Forced: the parent is staged on the lane end, not left to EA's book fetch. Case check (ilspycmd, decompiled Sim.Sim_ReadToSleep_PickBook / FindBooks / Sim_ReadToSleep_GetBook.Run, Bed.Bed_ReadToSleep.Run): the bed is the first IReadToSleepObject of the child's lot passing TestReadToSleep; FindBooks lists the parent's own inventory books first and, per BookId, keeps the nearer copy (the parent's own: distance 0); a book in the parent's inventory means no Bookshelf_GetBook walk (give_books moves every book of the lot there, so the random pick has only carried books); Bed_ReadToSleep then idles where the parent stands unless it is > 5 m from the bed or on the bed's routing slot footprints, both excluded by lane_end_stage (<= 4.8 m, off the slots). The child, 1.5 m beyond the door's other lane end, routes to the bed through that door. The rlr1210 soak pair's off-arm timeouts were a ToiletSituation lock ('lock other (ToiletSituation of Omar ...)'), so this entry gates doors privacy_for the child (privacy_locked 0) with household autonomy off. A bedroom with two doors may let the child walk round: then the off arm shows no standwait and is VOID, not a fix fail. 2026-12-11 rlf1211: staging matched the natural case (lane end 927.4,58.0,1206.5 = s2852/rlr1210 'waits on a lane end at 927.4,58.0,1206.5', DoorSingleCountry, child 1 m beyond), but the parent went to BedSleep (tired at 21:05) and the story never started: the parent's motives are filled first and a queues gate after the force needs ReadToSleep.",
-    "expect": "off: 'readwalk: readlane would step off: Rosemarie Collins (household) waits on a lane end at ... while Martina Collins walks to <bed>', a 'standwait: Martina Collins ... for Bed_BeReadToSleep ... FailedBecauseDestinationPortalLocked blocker None' line, counters would >= 1, stepped off 0. on: 'readwalk: readlane stepped off: Rosemarie Collins ..., now at ...', the child reaches the bed (queues: Bed_BeReadToSleep current), stepped off >= 1, errors 0.",
+    "note": "UNVERIFIED (2026-12-11, written from code, not yet run). Forced: the parent is staged on the lane end, not left to EA's book fetch. Case check (ilspycmd, decompiled Sim.Sim_ReadToSleep_PickBook / FindBooks / Sim_ReadToSleep_GetBook.Run, Bed.Bed_ReadToSleep.Run): the bed is the first IReadToSleepObject of the child's lot passing TestReadToSleep; FindBooks lists the parent's own inventory books first and, per BookId, keeps the nearer copy (the parent's own: distance 0); a book in the parent's inventory means no Bookshelf_GetBook walk (give_books moves every book of the lot there, so the random pick has only carried books); Bed_ReadToSleep then idles where the parent stands unless it is > 5 m from the bed or on the bed's routing slot footprints, both excluded by lane_end_stage (<= 4.8 m, off the slots). The child, 1.5 m beyond the door's other lane end, routes to the bed through that door. The rlr1210 soak pair's off-arm timeouts were a ToiletSituation lock ('lock other (ToiletSituation of Omar ...)'), so this entry gates doors privacy_for the child (privacy_locked 0) with household autonomy off. A bedroom with two doors may let the child walk round: then the off arm shows no standwait and is VOID, not a fix fail. 2026-12-11 rlf1211: staging matched the natural case (lane end 927.4,58.0,1206.5 = s2852/rlr1210 'waits on a lane end at 927.4,58.0,1206.5', DoorSingleCountry, child 1 m beyond), but the parent went to BedSleep (tired at 21:05) and the story never started: the parent's motives are filled first and a queues gate after the force needs ReadToSleep. 2026-12-11 rlf1211c: Martina Collins read as a toddler in this game (EA's pick CribCheap; the toddler story needs a BookToddler), so the child is Cristobel Collins (the natural case 'Rosemarie Collins ... while Cristobel Collins walks to BedSingleBrass', rlr1210off); lane_end_stage refuses a non-Child.",
+    "expect": "off: 'readwalk: readlane would step off: Rosemarie Collins (household) waits on a lane end at ... while Cristobel Collins walks to <bed>', a 'standwait: Cristobel Collins ... for Bed_BeReadToSleep ... FailedBecauseDestinationPortalLocked blocker None' line, counters would >= 1, stepped off 0. on: 'readwalk: readlane stepped off: Rosemarie Collins ..., now at ...', the child reaches the bed (queues: Bed_BeReadToSleep current), stepped off >= 1, errors 0.",
     "area": [
       930,
       1205
@@ -200826,7 +200826,7 @@
       {
         "cmd": "cancel_interactions",
         "args": {
-          "sim": "Martina Collins"
+          "sim": "Cristobel Collins"
         },
         "waitS": 6,
         "optional": true,
@@ -200849,7 +200849,7 @@
       {
         "cmd": "moodlet",
         "args": {
-          "sim": "Martina Collins",
+          "sim": "Cristobel Collins",
           "action": "add",
           "moodlet": "Tired"
         },
@@ -200860,7 +200860,7 @@
       {
         "cmd": "set_motive",
         "args": {
-          "sim": "Martina Collins",
+          "sim": "Cristobel Collins",
           "motive": "Energy",
           "value": -60
         },
@@ -200870,7 +200870,7 @@
       {
         "cmd": "set_motive",
         "args": {
-          "sim": "Martina Collins",
+          "sim": "Cristobel Collins",
           "motive": "Bladder",
           "value": 100
         },
@@ -200881,7 +200881,7 @@
       {
         "cmd": "set_motive",
         "args": {
-          "sim": "Martina Collins",
+          "sim": "Cristobel Collins",
           "motive": "Hunger",
           "value": 100
         },
@@ -200947,7 +200947,7 @@
         "cmd": "lane_end_stage",
         "args": {
           "parent": "Rosemarie Collins",
-          "child": "Martina Collins",
+          "child": "Cristobel Collins",
           "back": 1.5,
           "maxBed": 4.8
         },
@@ -200959,7 +200959,7 @@
       {
         "cmd": "doors",
         "args": {
-          "privacy_for": "Martina Collins"
+          "privacy_for": "Cristobel Collins"
         },
         "waitS": 0,
         "max": 3000,
@@ -200988,7 +200988,7 @@
         "args": {
           "path": "Ts3Fixes.Fixes.ReadWalkCheck",
           "args": [
-            "force:Rosemarie Collins|Martina Collins"
+            "force:Rosemarie Collins|Cristobel Collins"
           ]
         },
         "waitS": 3,
@@ -201014,7 +201014,7 @@
       {
         "cmd": "sim_where",
         "args": {
-          "sim": "Martina Collins"
+          "sim": "Cristobel Collins"
         },
         "waitS": 8,
         "max": 300,
@@ -201024,7 +201024,7 @@
       {
         "cmd": "sim_where",
         "args": {
-          "sim": "Martina Collins"
+          "sim": "Cristobel Collins"
         },
         "waitS": 8,
         "max": 300,
@@ -201034,7 +201034,7 @@
       {
         "cmd": "sim_where",
         "args": {
-          "sim": "Martina Collins"
+          "sim": "Cristobel Collins"
         },
         "waitS": 8,
         "max": 300,
@@ -201044,7 +201044,7 @@
       {
         "cmd": "sim_where",
         "args": {
-          "sim": "Martina Collins"
+          "sim": "Cristobel Collins"
         },
         "waitS": 8,
         "max": 300,
@@ -201054,7 +201054,7 @@
       {
         "cmd": "sim_where",
         "args": {
-          "sim": "Martina Collins"
+          "sim": "Cristobel Collins"
         },
         "waitS": 8,
         "max": 300,
@@ -201064,7 +201064,7 @@
       {
         "cmd": "sim_where",
         "args": {
-          "sim": "Martina Collins"
+          "sim": "Cristobel Collins"
         },
         "waitS": 8,
         "max": 300,
@@ -201074,7 +201074,7 @@
       {
         "cmd": "sim_where",
         "args": {
-          "sim": "Martina Collins"
+          "sim": "Cristobel Collins"
         },
         "waitS": 8,
         "max": 300,
@@ -201084,7 +201084,7 @@
       {
         "cmd": "sim_where",
         "args": {
-          "sim": "Martina Collins"
+          "sim": "Cristobel Collins"
         },
         "waitS": 8,
         "max": 300,
@@ -201094,7 +201094,7 @@
       {
         "cmd": "sim_where",
         "args": {
-          "sim": "Martina Collins"
+          "sim": "Cristobel Collins"
         },
         "waitS": 8,
         "max": 300,
@@ -201104,7 +201104,7 @@
       {
         "cmd": "sim_where",
         "args": {
-          "sim": "Martina Collins"
+          "sim": "Cristobel Collins"
         },
         "waitS": 8,
         "max": 300,
@@ -201153,7 +201153,7 @@
       {
         "cmd": "cancel_interactions",
         "args": {
-          "sim": "Martina Collins"
+          "sim": "Cristobel Collins"
         },
         "waitS": 6,
         "optional": true,
@@ -201176,7 +201176,7 @@
       {
         "cmd": "moodlet",
         "args": {
-          "sim": "Martina Collins",
+          "sim": "Cristobel Collins",
           "action": "add",
           "moodlet": "Tired"
         },
@@ -201187,7 +201187,7 @@
       {
         "cmd": "set_motive",
         "args": {
-          "sim": "Martina Collins",
+          "sim": "Cristobel Collins",
           "motive": "Energy",
           "value": -60
         },
@@ -201197,7 +201197,7 @@
       {
         "cmd": "set_motive",
         "args": {
-          "sim": "Martina Collins",
+          "sim": "Cristobel Collins",
           "motive": "Bladder",
           "value": 100
         },
@@ -201208,7 +201208,7 @@
       {
         "cmd": "set_motive",
         "args": {
-          "sim": "Martina Collins",
+          "sim": "Cristobel Collins",
           "motive": "Hunger",
           "value": 100
         },
@@ -201262,7 +201262,7 @@
         "cmd": "lane_end_stage",
         "args": {
           "parent": "Rosemarie Collins",
-          "child": "Martina Collins",
+          "child": "Cristobel Collins",
           "back": 1.5,
           "maxBed": 4.8
         },
@@ -201274,7 +201274,7 @@
       {
         "cmd": "doors",
         "args": {
-          "privacy_for": "Martina Collins"
+          "privacy_for": "Cristobel Collins"
         },
         "waitS": 0,
         "max": 3000,
@@ -201303,7 +201303,7 @@
         "args": {
           "path": "Ts3Fixes.Fixes.ReadWalkCheck",
           "args": [
-            "force:Rosemarie Collins|Martina Collins"
+            "force:Rosemarie Collins|Cristobel Collins"
           ]
         },
         "waitS": 3,
@@ -201329,7 +201329,7 @@
       {
         "cmd": "sim_where",
         "args": {
-          "sim": "Martina Collins"
+          "sim": "Cristobel Collins"
         },
         "waitS": 8,
         "max": 300,
@@ -201339,7 +201339,7 @@
       {
         "cmd": "sim_where",
         "args": {
-          "sim": "Martina Collins"
+          "sim": "Cristobel Collins"
         },
         "waitS": 8,
         "max": 300,
@@ -201349,7 +201349,7 @@
       {
         "cmd": "sim_where",
         "args": {
-          "sim": "Martina Collins"
+          "sim": "Cristobel Collins"
         },
         "waitS": 8,
         "max": 300,
@@ -201359,7 +201359,7 @@
       {
         "cmd": "sim_where",
         "args": {
-          "sim": "Martina Collins"
+          "sim": "Cristobel Collins"
         },
         "waitS": 8,
         "max": 300,
@@ -201369,7 +201369,7 @@
       {
         "cmd": "sim_where",
         "args": {
-          "sim": "Martina Collins"
+          "sim": "Cristobel Collins"
         },
         "waitS": 8,
         "max": 300,
@@ -201379,7 +201379,7 @@
       {
         "cmd": "sim_where",
         "args": {
-          "sim": "Martina Collins"
+          "sim": "Cristobel Collins"
         },
         "waitS": 8,
         "max": 300,
@@ -201389,7 +201389,7 @@
       {
         "cmd": "sim_where",
         "args": {
-          "sim": "Martina Collins"
+          "sim": "Cristobel Collins"
         },
         "waitS": 8,
         "max": 300,
@@ -201399,7 +201399,7 @@
       {
         "cmd": "sim_where",
         "args": {
-          "sim": "Martina Collins"
+          "sim": "Cristobel Collins"
         },
         "waitS": 8,
         "max": 300,
@@ -201409,7 +201409,7 @@
       {
         "cmd": "sim_where",
         "args": {
-          "sim": "Martina Collins"
+          "sim": "Cristobel Collins"
         },
         "waitS": 8,
         "max": 300,
@@ -201419,7 +201419,7 @@
       {
         "cmd": "sim_where",
         "args": {
-          "sim": "Martina Collins"
+          "sim": "Cristobel Collins"
         },
         "waitS": 8,
         "max": 300,
