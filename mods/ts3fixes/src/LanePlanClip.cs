@@ -423,17 +423,60 @@ namespace Ts3Fixes
             sLpcStGoal = goal;
             if (wet.Count == 0) return "staged false: no puddle beside the far lane end " + V(far) + " of " + best.GetType().Name + ":" + why;
             h.SetForward(wet[0] - far);
-            GameObjectHit hit = new GameObjectHit(GameObjectHitType.LotTerrain);
-            hit.mPoint = wet[0];
-            hit.mId = lotId;
-            InteractionObjectPair iop = new InteractionObjectPair(Terrain.MopPuddle.Singleton, Terrain.Singleton);
-            InteractionInstanceParameters ip = new InteractionInstanceParameters(iop, h, new InteractionPriority(auto ? InteractionPriorityLevel.Autonomous : InteractionPriorityLevel.UserDirected),
-                AutonomySearchType.None, auto ? InteractionFlags.Autonomous : InteractionFlags.UserDirected, hit, null, false);
-            InteractionInstance ia = Terrain.MopPuddle.Singleton.CreateInstanceFromParameters(ref ip);
-            bool queued = ia != null && h.InteractionQueue.Add(ia);
+            string tried;
+            bool queued = LpcMopOrder(h, lotId, wet, far.y, auto, out tried);
             return "staged " + (queued ? "true" : "false") + ": mopper " + h.FullName + " on the far lane end " + V(far) + " of " + best.GetType().Name + " 0x" + best.ObjectId.Value.ToString("X")
-                + ", puddles " + wet.Count + (queued ? ", MopPuddle queued" : ", MopPuddle refused by the queue") + (why.Length > 0 ? " (skipped:" + why + ")" : "")
+                + ", puddles " + wet.Count + (queued ? ", MopPuddle queued" : ", MopPuddle refused") + " (" + tried + ")" + (why.Length > 0 ? " (skipped:" + why + ")" : "")
                 + ", waiter " + w.FullName + " at " + V(wAt) + ", goal " + V(goal);
+        }
+
+        // EA's MopPuddle for h on one of the puddles, the way the player's click orders it: the entry from Terrain's own list
+        // (GetAllInteractionsForActor; a hand-made pair when the list has none), the hit a LotTerrain hit on the tile.
+        // laneplanclip1211 VOID d (2026-12-11): "MopPuddle refused by the queue". [verified, decompiled] InteractionQueue.Add
+        // refuses only when entry.Test() fails (InsertInteraction); TerrainInteraction keeps the Hit in that test
+        // (InteractionGameObjectHit.GetInteractionParameters), and MopPuddle's Definition.Test passes only when
+        // Terrain.MopPuddle.TestMoppingTile(hit) holds: World.GetTerrainType(hit) == LotFloor and World.HasPuddle on the
+        // hit's own tile. World.GetWorldPosition gives the tile's point at a height that need not be the floor's (inferred:
+        // read the reason below), so each puddle is tried at the lane end's floor height first, then at that point. The
+        // definition's Test runs first with a tooltip; every refusal names its result, tooltip and the tile reads.
+        // auto (mopauto, docs/705): the same order as h's own autonomous pick (Autonomous priority and flag), not the player's.
+        static bool LpcMopOrder(Sim h, ulong lotId, List<Vector3> wet, float floorY, bool auto, out string tried)
+        {
+            tried = "";
+            InteractionObjectPair iop = null;
+            List<InteractionObjectPair> all = Terrain.Singleton.GetAllInteractionsForActor(h);
+            if (all != null)
+                foreach (InteractionObjectPair x in all)
+                    if (x != null && x.InteractionDefinition == Terrain.MopPuddle.Singleton) { iop = x; break; }
+            tried = iop != null ? "Terrain's entry" : "hand-made pair (Terrain lists no MopPuddle for " + h.FirstName + ")";
+            if (iop == null) iop = new InteractionObjectPair(Terrain.MopPuddle.Singleton, Terrain.Singleton);
+            foreach (Vector3 c in wet)
+                for (int k = 0; k < 2; k++)
+                {
+                    Vector3 pt = k == 0 ? new Vector3(c.x, floorY, c.z) : c;
+                    if (k == 1 && Math.Abs(c.y - floorY) < 0.01f) continue;
+                    GameObjectHit hit = new GameObjectHit(GameObjectHitType.LotTerrain);
+                    hit.mPoint = pt;
+                    hit.mId = lotId;
+                    InteractionInstanceParameters ip = new InteractionInstanceParameters(iop, h, new InteractionPriority(auto ? InteractionPriorityLevel.Autonomous : InteractionPriorityLevel.UserDirected),
+                        AutonomySearchType.None, auto ? InteractionFlags.Autonomous : InteractionFlags.UserDirected, hit, null, false);
+                    GreyedOutTooltipCallback tip = null;
+                    InteractionTestResult r = iop.InteractionDefinition.Test(ref ip, ref tip);
+                    LotLocation l = LotLocation.Invalid;
+                    ulong id = World.GetLotLocation(pt, ref l);
+                    string tile = "terrain " + World.GetTerrainType(pt) + ", puddle " + (id != 0 && World.HasPuddle(id, l));
+                    if (!IUtil.IsPass(r))
+                    {
+                        string t = "";
+                        if (tip != null) try { t = ": " + tip(); } catch (ResetException) { throw; } catch (Exception) { }
+                        tried += "; " + V(pt) + " test " + r + t + " (" + tile + ")";
+                        continue;
+                    }
+                    InteractionInstance ia = iop.InteractionDefinition.CreateInstanceFromParameters(ref ip);
+                    if (ia != null && h.InteractionQueue.Add(ia)) { tried += "; queued at " + V(pt) + " (" + tile + ")"; return true; }
+                    tried += "; " + V(pt) + " test passed, the queue refused it (" + tile + ")";
+                }
+            return false;
         }
 
         // call: EA's Phone.CallChat (CreateDirectCall) on the phone in a holder's inventory (EA's GrantCellPhone first when it
