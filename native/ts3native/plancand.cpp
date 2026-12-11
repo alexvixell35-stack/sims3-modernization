@@ -270,6 +270,8 @@ static void PccTopFlush() {
 
 // ---- candidate cut ----
 static __declspec(thread) LONGLONG t_pccCutKey;  // t0 of the plan / job whose first cut was logged
+static __declspec(thread) LONGLONG t_pccExKey;   // t0 of the plan / job whose exempt loop poll was counted
+static LONG g_ccpPlans, g_ccpExempt;             // CutCellPoll alone (CandidateCut off): plans cut at the loop, exempt plans
 
 // router scope of the running plan: the sim's session (read at its open) or the worker's job; *worker = the job's
 static LONG PccScopeNow(bool* worker) {
@@ -303,17 +305,24 @@ static bool PccPast(LONG* scope, LONGLONG* t0, bool* worker, LONGLONG* now) {
 }
 
 // past the deadline and a cuttable scope: the plan is marked cut and true is returned (ret = the call named in the log line)
-static bool PccCutNow(int site, DWORD ret, LONG mode) {
+// loop = the cell A* loop's poll (many per plan: exempt is counted once per plan there, as cutPlans is). With CandidateCut
+// off the loop is CutCellPoll's alone and counts in its own numbers (g_ccpPlans / g_ccpExempt / g_ccpCuts), never in
+// CandidateCut's cutPlans / cutCalls / cutExempt.
+static bool PccCutNow(int site, DWORD ret, LONG mode, bool loop = false) {
     PlanCandCounters& c = ts3native_plancand;
+    const bool pollOnly = loop && c.cutMode != 1;
     LONG scope = 0;
     LONGLONG t0 = 0, now = 0;
     bool worker = false;
     const bool past = PccPast(&scope, &t0, &worker, &now);
     const int r = PccRule(mode, true, past, scope);
-    if (r == PCC_EXEMPT) InterlockedIncrement(&c.cutExempt);
+    if (r == PCC_EXEMPT && (!loop || t_pccExKey != t0)) {
+        t_pccExKey = t0;
+        InterlockedIncrement(pollOnly ? &g_ccpExempt : &c.cutExempt);
+    }
     if (r != PCC_CUT) return false;
     if (KdCamHold(now, worker ? &t_fbDeadline : &t_pd.dl)) return false;  // camera recheck (KdCutCamRecheck): held, runs on
-    InterlockedIncrement(&c.cutCalls);
+    if (!pollOnly) InterlockedIncrement(&c.cutCalls);
     if (t_pcc.ph) t_pcc.cuts++;
     // the plan must read as cut where the other exits' cuts are read: a worker job as capped (KindDeadlines backoff, routefail
     // and UnseenFallback recovery, long-job lines: t_fbCapHit, ServeAsync), a sync session in its deadline line (counted with
@@ -326,7 +335,7 @@ static bool PccCutNow(int site, DWORD ret, LONG mode) {
     }
     if (t_pccCutKey == t0) return true;
     t_pccCutKey = t0;
-    InterlockedIncrement(&c.cutPlans);
+    InterlockedIncrement(pollOnly ? &g_ccpPlans : &c.cutPlans);
     if (PccLineOk())
         Log("route candidate cut: %s after %ld ms, scope %s; %s, route %08lX, call 0x%08lX", kPccSites[site].name,
             PccUs(now - t0) / 1000, KdScopeTag(scope), worker ? "worker job" : "sync plan", worker ? g_async.handle : t_pd.handle, ret);
@@ -348,33 +357,49 @@ static bool g_pccCellLoop;
 static volatile LONG g_ccpMode;
 static LONG g_ccpCuts;                           // cuts made at the loop with CutCellPoll on (log line only)
 static __declspec(thread) LONG t_ccpHostSeen;    // t_jobHostUs at this thread's last poll
+// docs/731 §2b [RouteAsync] CutKeepBest (default 0, runtime switch): a cut at the loop with a best-so-far node leaves by the
+// game's node-cap exit 0x61E7D9 (the partial path the node cap answers) instead of the no-path exit 0x61E59C.
+// [verified, Ghidra listing of 0x61E500-0x61E7FF] the stub is entered from 0x61E76E with nothing pushed; the game's own
+// `jnc 0x61E7D9` sits at 0x61E775, two instructions on, with only ecx written in between (dead at 0x61E7D9: it reads ebx,
+// [ebp+1Ch], [ebp+8], edi and writes ecx / edx / eax before any read). esp is as at 0x61E76E after the balanced call, ebx /
+// esi / edi are callee-saved, the frame is ebp-based. So the stub's jump there is the game's own jump, state for state
+// (the stub's `cap:` label has taken it since docs/644 §8).
+static volatile LONG g_ccpKeep;
+static LONG g_ccpKept;                           // cuts that left by the node-cap exit (log line only)
 // eax / ecx / edx and the flags are dead at all three targets (each writes them before a read), so the C call may clobber them
-static int __cdecl PccCellLoopCut(DWORD /*node*/) {  // the popped node (esi), pushed by the stub
+// node = the popped node (esi), best = the best-so-far node (ebx, 0 = none), both pushed by the stub.
+// 0 = go on, 1 = cut to the no-path exit, 2 = cut to the node-cap exit (CcpCutExit)
+static int __cdecl PccCellLoopCut(DWORD /*node*/, DWORD best) {
     const bool ccp = g_ccpMode == 1;
     if (!ccp && ts3native_plancand.cutMode != 1) return 0;
     const LONG host = t_jobHostUs;
     const bool hostSince = ccp && host != t_ccpHostSeen;
     if (!CcpPollDue((uint32_t)++t_pccCellTick, ccp ? kCcpMask : kPccCellMask, hostSince)) return 0;
     t_ccpHostSeen = host;
-    if (!PccCutNow(PCC_CELL, PCC_IN(0x0061E500, 0x26E), 1)) return 0;
+    if (!PccCutNow(PCC_CELL, PCC_IN(0x0061E500, 0x26E), 1, true)) return 0;
     if (ccp) InterlockedIncrement(&g_ccpCuts);
-    return 1;
+    const int to = CcpCutExit(g_ccpKeep == 1, best != 0);
+    if (to == 2) InterlockedIncrement(&g_ccpKept);
+    return to;
 }
 static __declspec(naked) void PccCellLoopStub() {
     __asm {
         mov ecx, dword ptr [esp + 0x18]  // the game's node cap (0xFA00 or 0x40002), esp as at 0x61E76E (jumped here, nothing pushed)
         cmp dword ptr [edi + 0x24], ecx
         jae cap
+        push ebx                         // the best-so-far node (0 = none)
         push esi                         // the node popped this turn (cdecl keeps esi / edi / ebx)
         call PccCellLoopCut
-        add esp, 4
+        add esp, 8
         test eax, eax
-        jnz cut
+        jz back
+        cmp eax, 2
+        je cap                           // CutKeepBest with a best node: the node cap's own exit
+        jmp dword ptr [g_pccCellFail]
+    back:
         jmp dword ptr [g_pccCellBack]
     cap:
         jmp dword ptr [g_pccCellCap]
-    cut:
-        jmp dword ptr [g_pccCellFail]
     }
 }
 static void PccInstallCellLoop() {
@@ -393,8 +418,11 @@ static void PccInstallCellLoop() {
     const LONG rel = (LONG)((uintptr_t)PccCellLoopStub - (at + 5));
     memcpy(j + 1, &rel, 4);
     g_pccCellLoop = Write(p, j, sizeof(j));
-    Log("%s route candidate cut: cell A* loop stub at 0x%08lX (deadline every %s; exit 0x%08lX)", g_pccCellLoop ? "OK  " : "FAIL", at,
-        g_ccpMode ? "4th expansion and after a managed call, CutCellPoll=1" : "32nd expansion", g_pccCellFail);
+    const bool cand = ts3native_plancand.cutMode == 1;
+    Log("%s route candidate cut: cell A* loop stub at 0x%08lX for %s (deadline every %s; exit 0x%08lX%s)", g_pccCellLoop ? "OK  " : "FAIL", at,
+        cand && g_ccpMode ? "CandidateCut=1 and CutCellPoll=1" : cand ? "CandidateCut=1" : "CutCellPoll=1 alone (no helper cuts)",
+        g_ccpMode ? "4th expansion and after a managed call, CutCellPoll=1" : "32nd expansion", g_pccCellFail,
+        g_ccpKeep ? ", CutKeepBest=1: 0x0061E7D9 with a best node" : "");
 }
 
 // ---- hooks: thiscall entries as __fastcall (edx unused, same stack and callee cleanup); EAX passed back whole ----
@@ -561,6 +589,7 @@ static void InstallPlanCand(const wchar_t* ini) {
     const int cut = Clamp(GetPrivateProfileIntW(L"RouteAsync", L"CandidateCut", 0, ini), 0, 1);
     const int wgc = Clamp(GetPrivateProfileIntW(L"RouteAsync", L"WaterGoalCheck", 0, ini), 0, 2);
     const int ccp = GetPrivateProfileIntW(L"RouteAsync", L"CutCellPoll", 0, ini) ? 1 : 0;  // docs/731
+    g_ccpKeep = GetPrivateProfileIntW(L"RouteAsync", L"CutKeepBest", 0, ini) ? 1 : 0;        // docs/731 §2b
     if (!split && !cut && !wgc && !ccp) {
         Log("route candidate cut off (CandidateCut=0, CutCellPoll=0, WaterGoalCheck=0, [RouteJobPhases] CandidateSplit=0)");
         return;
@@ -645,9 +674,9 @@ static void PccLogCounters() {
     const PlanCandCounters& c = ts3native_plancand;
     if (!c.ready) return;
     Log("route candidate: cut mode %ld plans %ld calls %ld exempt %ld; water goal check mode %ld rejects %ld mismatch %ld; split calls %ld long %ld; cell A* loop cut %s; "
-        "cut cell poll mode %ld cuts %ld",
+        "cut cell poll mode %ld cuts %ld, alone (CandidateCut off) plans %ld exempt plans %ld; keep best mode %ld kept %ld",
         c.cutMode, c.cutPlans, c.cutCalls, c.cutExempt, c.wgcMode, c.wgcReject, c.wgcMismatch, g_pccPh, c.splitLong, g_pccCellLoop ? "on" : "off",
-        g_ccpMode, g_ccpCuts);
+        g_ccpMode, g_ccpCuts, g_ccpPlans, g_ccpExempt, g_ccpKeep, g_ccpKept);
     if (!g_pccSplit) return;
     char b[400];
     int at = 0;

@@ -18,6 +18,9 @@ static void TestCutCellPollLoop() {
     if (!g_qpf.QuadPart) QueryPerformanceFrequency(&g_qpf);
     PlanCandCounters& c = ts3native_plancand;
     const PlanCandCounters savedC = c;
+    const LONG savedPlans = g_ccpPlans, savedEx = g_ccpExempt, savedKeep = g_ccpKeep, savedKept = g_ccpKept;
+    const LONGLONG savedCutKey = t_pccCutKey, savedExKey = t_pccExKey;
+    t_pccCutKey = t_pccExKey = 0;
     const LONG savedMode = g_ccpMode, savedCuts = g_ccpCuts, savedUf = t_ufJob, savedScope = t_hcScope, savedHit = t_fbCapHit, savedHost = t_jobHostUs;
     const DWORD savedWk = g_pdWkTid;
     const LONGLONG savedDl = t_fbDeadline, savedT0 = t_jobT0, savedCap = t_jobCapAt;
@@ -33,50 +36,72 @@ static void TestCutCellPollLoop() {
     // 1. both switches off: the stub's C part passes, whatever the deadline says
     g_ccpMode = 0;
     t_pccCellTick = 0;
-    for (int i = 0; i < 64; i++) assert(!PccCellLoopCut(0));
+    for (int i = 0; i < 64; i++) assert(!PccCellLoopCut(0, 0));
     // 2. CutCellPoll on, before the deadline: never a cut
     g_ccpMode = 1;
     t_pccCellTick = 0, t_ccpHostSeen = 0;
-    for (int i = 0; i < 64; i++) assert(!PccCellLoopCut(0));
+    for (int i = 0; i < 64; i++) assert(!PccCellLoopCut(0, 0));
     assert(!t_fbCapHit && !t_jobCapAt);
     // 3. past the deadline, unseen router: the next poll (4th expansion) cuts and marks the job as capped
     t_fbDeadline = PdNow() - 1;
     t_pccCellTick = 0;
     const LONG calls0 = c.cutCalls;
-    assert(!PccCellLoopCut(0));  // expansion 1
-    assert(!PccCellLoopCut(0));  // 2
-    assert(!PccCellLoopCut(0));  // 3
-    assert(PccCellLoopCut(0));   // 4: a poll
-    assert(t_fbCapHit == 1 && t_jobCapAt != 0 && c.cutCalls == calls0 + 1 && g_ccpCuts == savedCuts + 1);
+    assert(!PccCellLoopCut(0, 0));  // expansion 1
+    assert(!PccCellLoopCut(0, 0));  // 2
+    assert(!PccCellLoopCut(0, 0));  // 3
+    assert(PccCellLoopCut(0, 0));   // 4: a poll
+    // CutCellPoll alone counts in its own numbers, never in CandidateCut's (review r1 #5)
+    assert(t_fbCapHit == 1 && t_jobCapAt != 0 && c.cutCalls == calls0 && c.cutPlans == savedC.cutPlans);
+    assert(g_ccpCuts == savedCuts + 1 && g_ccpPlans == savedPlans + 1);
     // 4. a managed call of the job since the last poll: the very next expansion polls (and cuts)
     t_pccCellTick = 0;
-    assert(!PccCellLoopCut(0));  // expansion 1, no host call
+    assert(!PccCellLoopCut(0, 0));  // expansion 1, no host call
     t_jobHostUs += 1300;         // a door ask ran on the sim thread
-    assert(PccCellLoopCut(0));   // expansion 2
-    assert(!PccCellLoopCut(0));  // 3: the host time was seen, back to the cadence
-    assert(PccCellLoopCut(0));   // 4
+    assert(PccCellLoopCut(0, 0));   // expansion 2
+    assert(!PccCellLoopCut(0, 0));  // 3: the host time was seen, back to the cadence
+    assert(PccCellLoopCut(0, 0));   // 4
+    assert(g_ccpPlans == savedPlans + 1);  // the same job: one plan
+    // 4b. CutKeepBest (docs/731 §2b): a cut with a best node leaves by the node-cap exit (2), without one by "no path" (1)
+    assert(CcpCutExit(false, false) == 1 && CcpCutExit(false, true) == 1 && CcpCutExit(true, false) == 1 && CcpCutExit(true, true) == 2);
+    t_pccCellTick = 3;
+    assert(PccCellLoopCut(0, 0x1000) == 1 && g_ccpKept == savedKept);  // switch off
+    g_ccpKeep = 1, t_pccCellTick = 3;
+    assert(PccCellLoopCut(0, 0) == 1 && g_ccpKept == savedKept);       // no best node
+    t_pccCellTick = 3;
+    assert(PccCellLoopCut(0, 0x1000) == 2 && g_ccpKept == savedKept + 1);
+    t_pccCellTick = 0;
+    assert(!PccCellLoopCut(0, 0x1000));  // not a poll: the search goes on, whatever the switch says
+    g_ccpKeep = 0;
     // 5. household (1) and unknown (0) scope: never cut, counted exempt; a seen NPC (3) past its deadline is cut
     const LONG ex0 = c.cutExempt;
     t_hcScope = 1, t_pccCellTick = 0;
-    for (int i = 0; i < 8; i++) assert(!PccCellLoopCut(0));
-    t_hcScope = 0, t_pccCellTick = 0;
-    for (int i = 0; i < 8; i++) assert(!PccCellLoopCut(0));
-    assert(c.cutExempt == ex0 + 4);  // two polls each
+    for (int i = 0; i < 8; i++) assert(!PccCellLoopCut(0, 0));
+    assert(g_ccpExempt == savedEx + 1);  // two polls, one plan: counted once (review r1 #5)
+    t_hcScope = 0, t_pccCellTick = 0, t_jobT0--;  // another job
+    for (int i = 0; i < 8; i++) assert(!PccCellLoopCut(0, 0));
+    assert(g_ccpExempt == savedEx + 2 && c.cutExempt == ex0);  // CandidateCut's own count is untouched with it off
     t_hcScope = 3, t_pccCellTick = 3;
-    assert(PccCellLoopCut(0));
+    assert(PccCellLoopCut(0, 0));
     // 6. not the worker slot (another thread's job, or no deadline): no cut
     t_hcScope = 2, t_pccCellTick = 3;
     g_pdWkTid = 0;
-    assert(!PccCellLoopCut(0));
+    assert(!PccCellLoopCut(0, 0));
     g_pdWkTid = GetCurrentThreadId(), t_fbDeadline = 0, t_pccCellTick = 3;
-    assert(!PccCellLoopCut(0));
+    assert(!PccCellLoopCut(0, 0));
     // 7. CandidateCut alone keeps its 32nd-expansion cadence and ignores managed calls
     g_ccpMode = 0, c.cutMode = 1;
     t_fbDeadline = PdNow() - 1, t_pccCellTick = 0;
     t_jobHostUs += 1300;
-    for (int i = 1; i < 32; i++) assert(!PccCellLoopCut(0));
-    assert(PccCellLoopCut(0));
-    assert(g_ccpCuts == savedCuts + 4);  // steps 3, 4 (two), 5: CandidateCut's own cut is not counted as a poll cut
+    for (int i = 1; i < 32; i++) assert(!PccCellLoopCut(0, 0));
+    assert(PccCellLoopCut(0, 0));
+    assert(g_ccpCuts == savedCuts + 7);  // steps 3, 4 (two), 4b (three), 5: CandidateCut's own cut is not counted as a poll cut
+    assert(c.cutCalls == calls0 + 1 && g_ccpPlans == savedPlans + 2);  // step 7 counts as CandidateCut's; plans: steps 3 and 5
+    // 8. CandidateCut on, exempt scope: its own exempt count, once per plan at the loop
+    t_hcScope = 1, t_pccCellTick = 0, t_jobT0--;
+    for (int i = 0; i < 96; i++) assert(!PccCellLoopCut(0, 0));
+    assert(c.cutExempt == ex0 + 1 && g_ccpExempt == savedEx + 2);
+    g_ccpPlans = savedPlans, g_ccpExempt = savedEx, g_ccpKeep = savedKeep, g_ccpKept = savedKept;
+    t_pccCutKey = savedCutKey, t_pccExKey = savedExKey;
     c = savedC;
     g_ccpMode = savedMode, g_ccpCuts = savedCuts, t_ufJob = savedUf, t_hcScope = savedScope, t_fbCapHit = savedHit, t_jobHostUs = savedHost;
     g_pdWkTid = savedWk, t_fbDeadline = savedDl, t_jobT0 = savedT0, t_jobCapAt = savedCap, t_pd.open = savedOpen;
@@ -124,10 +149,34 @@ static void TestFpPark() {
     memcpy(g_fpkWhy, savedWhy, sizeof(savedWhy));
     // 3. the record rules with the FpPark flag and no job: today's call (-1), nothing queued
     const int disc0 = g_discCount;
-    FpkDone(0, -1), FpkDone(1, 1);
-    assert(g_fpkRefused[0] >= 1 && g_fpkParked[1] >= 1);
-    g_fpkRefused[0]--, g_fpkParked[1]--;
+    // "parked" only for a record FpPark itself caused (review r1 #4)
+    assert(FpkDoneKind(-1, false, false) == FPKD_KEPT && FpkDoneKind(-1, false, true) == FPKD_KEPT);
+    assert(FpkDoneKind(1, false, false) == FPKD_NOREC && FpkDoneKind(1, false, true) == FPKD_NOREC);  // duplicate remove: no record
+    assert(FpkDoneKind(1, true, true) == FPKD_OWN && FpkDoneKind(1, true, false) == FPKD_PARKED);
+    LONG savedDone[2][FPKD_N];
+    memcpy(savedDone, g_fpkDone, sizeof(savedDone));
+    FpkDone(0, -1, false, false), FpkDone(1, 1, true, false), FpkDone(1, 1, false, false), FpkDone(0, 1, true, true);
+    assert(g_fpkDone[0][FPKD_KEPT] == savedDone[0][FPKD_KEPT] + 1 && g_fpkDone[1][FPKD_PARKED] == savedDone[1][FPKD_PARKED] + 1);
+    assert(g_fpkDone[1][FPKD_NOREC] == savedDone[1][FPKD_NOREC] + 1 && g_fpkDone[0][FPKD_OWN] == savedDone[0][FPKD_OWN] + 1);
+    assert(g_fpkDone[0][FPKD_PARKED] == savedDone[0][FPKD_PARKED]);
+    memcpy(g_fpkDone, savedDone, sizeof(savedDone));
     assert(g_discCount == disc0);
+    // 3b. FpPark without its call sites is switched off (review r1 #3)
+    {
+        const int mode0 = g_fpkMode, sites0 = g_pfSitesDone;
+        assert(FpkSitesOk(1) && !FpkSitesOk(0) && !FpkSitesOk(-1));
+        g_fpkMode = 1, g_pfSitesDone = 1;
+        FpkSitesCheck();
+        assert(g_fpkMode == 1);
+        g_pfSitesDone = -1;
+        FpkSitesCheck();
+        assert(g_fpkMode == 0);
+        g_fpkMode = 1, g_pfSitesDone = 0;
+        FpkSitesCheck();
+        assert(g_fpkMode == 0);
+        FpkSitesCheck();  // off: silent
+        g_fpkMode = mode0, g_pfSitesDone = sites0;
+    }
     // 4. forced flushes by caller (log only)
     LONG by[FP2F_N], job[FP2F_N], us[FP2F_N];
     memcpy(by, g_fp2ForcedBy, sizeof(by)), memcpy(job, g_fp2ForcedJob, sizeof(job)), memcpy(us, g_fp2ForcedUs, sizeof(us));
@@ -174,7 +223,65 @@ static void TestAsSetFull() {
     ts3native_caps.r[CAP_ASSET].hw = capHw, ts3native_caps.r[CAP_ASSET].full = capFull, ts3native_caps.r[CAP_ASSET].cap = capCap;
 }
 
+// docs/731 §5b [AutShadow] WorkOverFullEvery: one full cut per N overflowing cuts, the refused owners carried
+static void TestAsWorkOver() {
+    // every 1 (default): each overflowing cut is full
+    for (LONG cut = 0; cut < 8; cut++) assert(AsWorkOverFull(1, true, cut, cut + 100) && AsWorkOverFull(0, false, cut, 0));
+    // every 4: the first overflow is full, then one in four
+    bool any = false;
+    LONG next = 0, fulls = 0;
+    for (LONG cut = 10; cut < 30; cut++)
+        if (AsWorkOverFull(4, any, cut, next)) fulls++, any = true, next = cut + 4;
+    assert(fulls == 5);  // cuts 10, 14, 18, 22, 26
+    assert(AsWorkOverFull(4, true, 0x7FFFFFFF, 0x7FFFFFFE) && !AsWorkOverFull(4, true, 5, 6));
+    // the refused owners go into the dirty set, once each; a full dirty set is not asked and no refusal is counted
+    static AsSet d;
+    static AsCarry c;
+    AsSetFullRow savedRows[AS_SETFULL_ROWS];
+    memcpy(savedRows, g_asSetFull, sizeof(savedRows));
+    const LONG capFull = ts3native_caps.r[CAP_ASSET].full, capHw = ts3native_caps.r[CAP_ASSET].hw;
+    AsSetClear(d);
+    c.n = c.lost = 0;
+    assert(AsSetAdd(d, 9001));
+    AsCarryNote(c, 9001), AsCarryNote(c, 9002), AsCarryNote(c, 9003), AsCarryNote(c, 9002);
+    LONG lost = -1;
+    assert(AsCarryFlush(c, d, &lost) == 2 && !lost && d.n == 3 && AsSetHas(d, 9002) && AsSetHas(d, 9003) && !c.n);
+    for (AsU64 id = 1; d.n < 3072; id++) assert(AsSetAdd(d, id << 24));
+    AsCarryNote(c, 9002), AsCarryNote(c, 9100), AsCarryNote(c, 9101);
+    assert(AsCarryFlush(c, d, &lost) == 0 && lost == 2 && d.n == 3072);  // 9002 is in; two wait for the next full cut
+    for (LONG i = 0; i < AS_CARRY_MAX + 5; i++) AsCarryNote(c, 9002);
+    assert(c.n == AS_CARRY_MAX && c.lost == 5);
+    assert(AsCarryFlush(c, d, &lost) == 0 && lost == 5 && !c.n && !c.lost);
+    assert(ts3native_caps.r[CAP_ASSET].full == capFull);
+    AsSetClear(d);
+    memcpy(g_asSetFull, savedRows, sizeof(savedRows));
+    ts3native_caps.r[CAP_ASSET].hw = capHw;
+}
+
+// review r5 F4: the vouch note is one word
+static void TestDmxNoteWord() {
+    const uint32_t h = 0x9E3779B1u, y = 0x12345678u;
+    assert(DsNoteWordVouches(DsNoteWord(h, true), h) && !DsNoteWordVouches(DsNoteWord(h, false), h));
+    assert(!DsNoteWordVouches(DsNoteWord(y, true), h));  // another ask's vouch
+    assert(!DsNoteWordVouches(DsNoteWord(h + 1, true), h) && !DsNoteWordVouches(DsNoteWord(h ^ 1, true), h));  // the low bit counts
+    assert(!DsNoteWordVouches(0, h) && !DsNoteWordVouches(0, 0) && !DsNoteWordVouches(0, 1));  // cleared: never vouched
+    assert(DsNoteWord(0, true) == 1 && DsNoteWordVouches(1, 0));
+    const LONG saved = g_dmxNote;
+    DWORD key[9] = {1, 2, 3, 4, 5, 6, 7, 8, 9};
+    const DWORD kh = DsNoteHashKey((const uint32_t*)key);
+    DmxNoteClear();
+    assert(!DmxNoted(key));
+    assert(DmxScriptOp(kh, 3) == 1 && DmxNoted(key));   // vouched for this ask
+    assert(DmxScriptOp(kh, 4) == 1 && !DmxNoted(key));  // answered, not vouched
+    assert(DmxScriptOp(kh ^ 0x100, 3) == 1 && !DmxNoted(key));  // a later ask's vouch: one word, so never (its verdict, our hash)
+    DmxNoteClear();
+    assert(!DmxNoted(key));
+    InterlockedExchange(&g_dmxNote, saved);
+}
+
 static void TestCutPoll() {
+    TestAsWorkOver();
+    TestDmxNoteWord();
     TestCutCellPollRule();
     TestCutCellPollLoop();
     TestFpPark();
