@@ -21,14 +21,14 @@ namespace Ts3Fixes
     // (a removal) is seen at the next use. One event = one frame, opened and closed in EventCost's
     // EventTracker.ProcessEvent hook (one patch per method). A call finds its frame by the Event object, not by a stack:
     // ProcessEvent can yield in the manager update it ends with, and another task's events then interleave.
-    // Classes: WishDispatchCore. Counters 6008-6027 (kWdBase + n, names in sWdNames). Check: WishDispatchShadowCheck.
+    // Classes: WishDispatchCore. Counters 9208-9227 (kWdBase + n, names in sWdNames). Check: WishDispatchShadowCheck.
     // shortcut: the order compare covers the actor's own nodes only, not the third-party lists (their order across
     // managers is not defined yet); add it when M1 live fixes that order.
     // shortcut: a listener waiting in EventTracker.mAddList (added inside a nested dispatch of its own list) reads as
     // "lost listener"; split it off if that class ever shows examples.
     public static partial class Fixes
     {
-        const int kWdBase = 6008;
+        const int kWdBase = 9208;
         const int kWdMaxManagers = 256, kWdMaxFrames = 64, kWdMaxExamples = 5;
         static readonly int kSwWishDispatch = SwSlot("wishdispatchshadow");
         static readonly string[] sWdNames = { "events compared", "EA calls", "index calls", "matches", "duplicate call", "late add",

@@ -520,30 +520,30 @@ method: EventCost's `EventTracker.ProcessEvent` hook opens and closes a frame pe
 feedback call. The game's simler90 core differs from EA 1.67 in `ProcessEvent` only by two profile-hook calls around the
 listener call; the three methods read here are otherwise the same.
 
-Classes (counters 6008-6027):
+Classes (counters 9208-9227):
 
 | Slot | Class | Read as |
 |---|---|---|
-| 6008 | events compared | events with an index entry or an EA call |
-| 6009, 6010, 6011 | EA calls, index calls, matches | the totals; M1 parity is 6009 = 6010 = 6011 |
-| 6012 | duplicate call | one node called twice for one event (two listeners) |
-| 6013 | late add | called, active in its manager, and the manager's nodes changed after the event started |
-| 6014, 6015, 6016 | orphan: twin held, no twin, no manager | called, but not in its manager's active nodes (§4 step 0's split) |
-| 6017 | **unexplained**: not in index | called, active, manager unchanged, and still not in the event's index |
-| 6018 | index-only, not listening | not called, and M1 would not call it either: no listener, completed, left the manager during the event, or another target |
-| 6019 | index-only, lost listener | active node whose listener `EventTracker` no longer holds (dropped after a throw) |
-| 6020 | index-only, other actor key | its listener is filed under another actor than the event's |
-| 6021 | **unexplained**: uncalled | registered for this event and actor, and not called |
-| 6022 | order, repeatable re-armed | EA's order differs from add order, and is the same without the repeatable nodes (`Reset` re-adds their listener at the end) |
-| 6023 | **unexplained**: order | any other order difference (own nodes only; third-party order is not compared) |
-| 6024 | errors | exceptions in the shadow |
-| 6025, 6026, 6027 | calls outside a dispatch, index rebuilds, frames dropped | bookkeeping |
+| 9208 | events compared | events with an index entry or an EA call |
+| 9209, 9210, 9211 | EA calls, index calls, matches | the totals; M1 parity is 9209 = 9210 = 9211 |
+| 9212 | duplicate call | one node called twice for one event (two listeners) |
+| 9213 | late add | called, active in its manager, and the manager's nodes changed after the event started |
+| 9214, 9215, 9216 | orphan: twin held, no twin, no manager | called, but not in its manager's active nodes (§4 step 0's split) |
+| 9217 | **unexplained**: not in index | called, active, manager unchanged, and still not in the event's index |
+| 9218 | index-only, not listening | not called, and M1 would not call it either: no listener, completed, left the manager during the event, or another target |
+| 9219 | index-only, lost listener | active node whose listener `EventTracker` no longer holds (dropped after a throw) |
+| 9220 | index-only, other actor key | its listener is filed under another actor than the event's |
+| 9221 | **unexplained**: uncalled | registered for this event and actor, and not called |
+| 9222 | order, repeatable re-armed | EA's order differs from add order, and is the same without the repeatable nodes (`Reset` re-adds their listener at the end) |
+| 9223 | **unexplained**: order | any other order difference (own nodes only; third-party order is not compared) |
+| 9224 | errors | exceptions in the shadow |
+| 9225, 9226, 9227 | calls outside a dispatch, index rebuilds, frames dropped | bookkeeping |
 
 `Ts3Fixes.Fixes.WishDispatchShadowCheck` (reflect_call) answers one line: the switch, the listener totals now (all
 `EventTracker` listeners, wish-node listeners, those whose node is not in its manager's index) against the index now
 (managers, active wish nodes, those with a listener, and the listeners M1 would need: one per manager and event id plus one
 per third-party event id), every counter, up to five examples per class (primitive / event / cause), and the verdict:
-`MATCH` = events compared and 0 in 6017, 6021, 6023 and 6024; `DIFF` = any of those above 0; `NO CASE` = 6008 is 0. The
+`MATCH` = events compared and 0 in 9217, 9221, 9223 and 9224; `DIFF` = any of those above 0; `NO CASE` = 9208 is 0. The
 check also makes every manager that has a listener known to the shared third-party index, so the repro reads it once before
 the run. Repro `wishdispatchshadow-check` (Baseline-BP-Spring, 10 min ultra). Self-check: `node
 tools/selftest/wishengine/run.ts`.
@@ -768,4 +768,4 @@ the update removed reads as "not listening"; a listener waiting in `EventTracker
   zero-check ladders ("Improve at $skill 7..6" = 1) opened for skills she never learned. Narrowed the same day to
   weight-only ranges and ranges whose best end is level 0 (self-check 89/89); the check now counts the ladders as a
   control that must stay 0 both ways. The narrowed build runs in the combined wish queue.
-- 2026-12-11: M1 shadow built (§5.13, `wishdispatchshadow`, counters 6008-6027, build `wish-m1-shadow-1211a`, sha fc6115787b50), NOT RUN.
+- 2026-12-11: M1 shadow built (§5.13, `wishdispatchshadow`, counters 9208-9227, build `wish-m1-shadow-1211a`, sha fc6115787b50), NOT RUN.

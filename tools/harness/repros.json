@@ -185707,7 +185707,7 @@
     "bug": "Each active wish node owns an EventTracker listener for its whole life (docs/924 R1): orphan listeners fire for nodes their manager no longer holds, and a listener dropped after a throw leaves an active node deaf",
     "fix": "ts3fixes WishDispatch.cs wishdispatchshadow (docs/924 §5.13, M1 shadow): compares, per event, the wish nodes EA's listeners called with a per-manager index of active nodes; counts and logs only, nothing changes for any Sim",
     "save": "Baseline-BP-Spring",
-    "expect": "WishDispatchShadowCheck after 10 min: 'verdict: MATCH' (events compared, 0 in the UNEXPLAINED classes 6017, 6021, 6023 and 0 errors 6024; orphans, late adds, lost listeners and repeatable order are named classes), 'verdict: DIFF' (read the examples), 'verdict: NO CASE' (6008 = 0: nothing compared). No BROKEN/FIXED arm: a shadow compare",
+    "expect": "WishDispatchShadowCheck after 10 min: 'verdict: MATCH' (events compared, 0 in the UNEXPLAINED classes 9217, 9221, 9223 and 0 errors 9224; orphans, late adds, lost listeners and repeatable order are named classes), 'verdict: DIFF' (read the examples), 'verdict: NO CASE' (9208 = 0: nothing compared). No BROKEN/FIXED arm: a shadow compare",
     "steps": [
       {
         "cmd": "set_aging",
