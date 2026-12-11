@@ -144,6 +144,28 @@ own lock and greeting rules (not checked here). With `preplancbgreet` on, every 
 The options stay on the route after the late call, so a later replan of the same route sees them; only each route's first
 plan is affected.
 
+**Pre-mortem (preplancbgreet).**
+- Built from code, not run in game: the repro `ungreeted-frontdoor` has not run, so "the paparazzo stops at the front door"
+  is inferred from EA's callback and `preplancb`'s §6.5 order PASS, not seen.
+- The callback runs twice for these plans (before START and EA's own late call). §5.1 already relies on every subscriber
+  being idempotent; a mod that subscribes to `AboutToPlanCallback` with a side effect would see it twice on these plans.
+- Visible change: NPCs that used to walk into ungreeted homes now stop outside. That is EA's behaviour, but players used to
+  the async build may report it as "visitors stuck at the door"; EA's own knock / ring paths decide from there.
+- Cost per async plan with the switch on: `LotCurrent`, `GetLotAtPoint` on the goal, two `IsGreetedOnLot` and tomb checks.
+  Not measured; expected far below the job itself.
+- Only the forbidden-door inputs are restored; the table above (car / boat start, ghost routing, species options, ...) still
+  needs `preplancb`.
+
+**Static review (preplancbgreet).** Read the diff against EA's `SimRoutingComponent.AboutToPlanRouteCallback` and
+`TombRoomManager.AboutToPlanRouteCallback` (decompiled, not committed). `DoorBan` matches EA's three bans; the current-lot
+front-door ban in EA applies only while the Sim is outdoors, `DoorBan` does not check that, so an indoor ungreeted Sim
+(rare: `RoomChanged` greets on entry) takes the pre-call where EA would add nothing; harmless (EA's callback decides, the
+call is idempotent). Closed venue is checked on the current lot only, as EA. `PreCb` keeps the old path byte for byte when
+`preplancbgreet` is off; with it on, the destination is computed once and passed to the callback. Null checks come before
+use (`Follower`, `Target`, `SimDescription`, `LotCurrent`, world lot, invalid / origin goal). No cap, skip, throttle or
+teleport: the switch restores EA's own door rules for every Sim, household included, so no household exemption is needed.
+Mutants: `DoorBan` 12 of 12 killed by `tools/selftest/preplancb`.
+
 ## 6. Repro `route-aboutplan-order`
 
 BP spring save: lock the home door nearest the active Sim for everyone but the household (`@door.SetLockType SelectedHousehold`), send visitor townies on a lot visit into the home (their own task: own START), once with `asyncroute` off and once on. Expected today: off arm, the visitors walk to the locked door and show the door-locked failure; on arm, they fail in place. With `preplancb`: both arms the same. Unlock in cleanup.
