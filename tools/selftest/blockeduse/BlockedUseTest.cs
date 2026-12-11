@@ -123,6 +123,10 @@ static class BlockedUseTest
         Check(HhSharedCore.SnapOutOk(HhSharedCore.kEndFar, false) && HhSharedCore.SnapOutOk(HhSharedCore.kEndRoom, false), "another owner's way out may be longer (its snap in was)");
         Check(HhSharedCore.SnapEnd(true, true, true, 5.5f, 0f, 2f, false, false, false, false) == HhSharedCore.kEndFar, "the spot it came from, 5.5 m away after a clip walk: no snap out");
 
+        // the snap out runs on the Sim's own task only (review 1211 r2-clip #8). Hand mutant "return true" fails the second.
+        Check(HhSharedCore.OwnTask(77UL, 77UL), "the Sim's own task: snap out");
+        Check(!HhSharedCore.OwnTask(78UL, 77UL) && !HhSharedCore.OwnTask(0UL, 77UL) && !HhSharedCore.OwnTask(0UL, 0UL), "another task or none: the entry waits");
+
         Console.WriteLine(sFail == 0 ? "blockeduse selftest: " + sRun + " checks passed" : "blockeduse selftest: " + sFail + " of " + sRun + " FAILED");
         return sFail == 0 ? 0 : 1;
     }
