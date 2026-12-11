@@ -1,0 +1,43 @@
+# docs/882 §3: how an object animation walks to its place, and that a false route ends it. Every hit's route passes
+# SimRoutingComponent.DoRoute (the one choke point: blockeduse's hook, BlockedUse.cs), so a rule there sees its failed plan.
+# The per-interaction form table comes from the Roslyn scan tools/static/route-reach (form slot / point, onfail, PREPLAN rows:
+# routes whose failed plan is answered before DoRoute and that no DoRoute rule sees).
+# Run: ast-grep scan --no-ignore vcs --no-ignore parent -r tools/static/clipanim-routes.astgrep.yml game-copy/decompiled
+id: clipanim-slot-route-fails
+language: csharp
+severity: info
+message: a slot route whose false answer ends the interaction (clipanim's slot acts are on this list)
+rule:
+  any:
+    - pattern: if (!$A.RouteToSlot($$$ARGS)) { return false; }
+    - pattern: if (!$A.RouteToSlotAndCheckInUse($$$ARGS)) { return false; }
+    - pattern: if (!$A.RouteToSlotList($$$ARGS)) { return false; }
+    - pattern: if (!$A.RouteToSlotListAndCheckInUse($$$ARGS)) { return false; }
+---
+id: clipanim-ring-route-fails
+language: csharp
+severity: info
+message: a ring / radius route whose false answer ends the interaction (clipanim's point acts are on this list)
+rule:
+  any:
+    - pattern: if (!$A.RouteToObjectRadius($$$ARGS)) { return false; }
+    - pattern: if (!$A.RouteToObjectRadialRange($$$ARGS)) { return false; }
+    - pattern: if (!$A.RouteToPointRadialRange($$$ARGS)) { return false; }
+    - all:
+        - pattern: if (!$A.DoRoute($R)) { return false; }
+        - follows:
+            pattern: $R.PlanToPointRadialRange($$$ARGS);
+---
+id: clipanim-slot-route-helper
+language: csharp
+severity: info
+message: an object's own route helper that walks to a slot (Sink.RouteToSink, Mirror.Route, VanityDresser.Route); its callers end on false
+rule:
+  any:
+    - pattern: $A.RouteToSlotAndCheckInUse($$$ARGS)
+    - pattern: $A.RouteToSlot($$$ARGS)
+  inside:
+    any:
+      - kind: return_statement
+      - kind: if_statement
+    stopBy: neighbor

@@ -400,6 +400,8 @@ static void DiscDrain(bool force, int site) {
 }
 
 static bool DiscPending() { return g_discCount != 0; }  // records still deferred (docs/134 §2.6 order check)
+// would DiscPoll force a drain now (wait for the running job)? Its test, without the drain (docs/664 readyowndone)
+static bool DiscDrainDue() { return g_discCount && GetTickCount() - g_disc[g_discHead].t >= kDiscMaxAgeMs; }
 
 // docs/205 §2.3e pause gate (Rodney 2026-11-23): RoutingSystem_OnExitBuildBuy 0x835240 (gate site 13, reached only from the
 // script IC IC_RouteManager_OnExitBuildBuy 0x74B6B0, docs/100 §65) rebuilds lot routing from the world as it is. A record
@@ -661,6 +663,24 @@ static void __fastcall UsfHook(u8* world, void* edx, u8* obj, DWORD enable, DWOR
 // Pass-through, order rule, duplicate drop, queue full, destroy and gone-at-apply as design U. Readers that need the fresh
 // footprints of the object get a flush first (fp2Forced): the private-footprint ICs (call sites 0x75465E, 0x75DE1A), D's
 // non-deferred Add/Remove (DiscDrain first), destroy (D-X), save / travel / quit and the START / READY / CANCEL polls.
+// docs/731 §3 (log only): fp2Forced by caller, and the time of those drains (the job wait is most of it)
+enum { FP2F_REMOVE, FP2F_ADD, FP2F_FULL_TOOL, FP2F_FULL_UOL, FP2F_N };
+static LONG g_fp2ForcedBy[FP2F_N], g_fp2ForcedJob[FP2F_N], g_fp2ForcedUs[FP2F_N];
+static void Fp2ForcedNote(int by, bool jobRan, LONG us) {
+    g_fp2ForcedBy[by]++;
+    if (jobRan) g_fp2ForcedJob[by]++;
+    g_fp2ForcedUs[by] += us;
+}
+static void Fp2ForcedFmt(char* b, size_t n) {
+    static const char* const kBy[FP2F_N] = {"remove IC", "add IC", "full FromTool", "full UpdateObjectLot"};
+    int at = 0;
+    for (int i = 0; i < FP2F_N && at >= 0 && (size_t)at < n; i++)
+        at += sprintf_s(b + at, n - at, "%s%s %ld (job ran %ld, %ld ms)", i ? ", " : "", kBy[i], g_fp2ForcedBy[i], g_fp2ForcedJob[i], g_fp2ForcedUs[i] / 1000);
+}
+
+// docs/731 [RouteAsync] FpPark (fppark.cpp, included later): true = queue this private-footprint call instead of the flush
+static bool FpkPark(const u8* obj, int rem);
+static void FpkDone(int rem, int r, bool queued, bool own);
 static int DiscLastOf(DWORD idLo, DWORD idHi) {  // the object's newest queued record in this world, else -1
     for (int i = g_discCount - 1; i >= 0; i--) {
         const DiscRec& r = g_disc[(g_discHead + i) % kDiscCap];
@@ -697,7 +717,13 @@ static void Fp2Hook(int kind, u8* world, u8* obj) {
     if (g_discCount == kDiscCap) {  // as design U: drain unless an Add (World_FireEvent 0x11) is queued
         bool add = false;
         for (int i = 0; i < g_discCount && !add; i++) add = g_disc[(g_discHead + i) % kDiscCap].add;
-        if (!add) DiscDrain(true, DS_FP2);
+        if (!add) {
+            const bool jobRan = g_async.state == A_RUNNING;
+            LARGE_INTEGER t0;
+            QueryPerformanceCounter(&t0);
+            DiscDrain(true, DS_FP2);
+            Fp2ForcedNote(kind == 1 ? FP2F_FULL_TOOL : FP2F_FULL_UOL, jobRan, UsSince(t0));
+        }
         InterlockedIncrement(add ? &k.fp2FullPass : &k.fp2Forced);
         return Fp2Call(kind, world, obj);
     }
@@ -794,11 +820,16 @@ static void __fastcall UofSite(u8* world, void*, u8* obj) {
 }
 
 // flush before a reader that needs the object's fresh footprints (an IC point: managed code is on the stack); true = flushed
-static bool Fp2FlushFor(const u8* obj) {
+// by = FP2F_REMOVE / FP2F_ADD: the IC call site that asked
+static bool Fp2FlushFor(const u8* obj, int by) {
     const DWORD me = GetCurrentThreadId();
     if (!obj || !g_discCount || g_discDraining || me != g_async.owner || ts3native_counters.rgOwnerTid == (LONG)me) return false;
     if (DiscLastOf(*(const DWORD*)(obj + 8), *(const DWORD*)(obj + 0xC)) < 0) return false;
+    const bool jobRan = g_async.state == A_RUNNING;
+    LARGE_INTEGER t0;
+    QueryPerformanceCounter(&t0);
     DiscDrain(true, DS_FP2READ);
+    Fp2ForcedNote(by, jobRan, UsSince(t0));
     InterlockedIncrement(&ts3native_counters.fp2Forced);
     return true;
 }
@@ -808,7 +839,7 @@ static bool Fp2FlushFor(const u8* obj) {
 // simler90's DynamicSimFootprint.set_Enabled, pop the result [verified IL]). Same skeleton as Fp2Hook: pass-through rules, the
 // order rule (an object with any queued record queues in any mode), duplicate drop, queue full, apply at D's drain points and
 // D-X destroy. Returns -1 = not deferred (the caller runs the original), else the IC result.
-static int PfRemoveDefer(u8* world, u8* obj, DWORD flag) {
+static int PfRemoveDefer(u8* world, u8* obj, DWORD flag, bool fpk) {
     Ts3nCounters& k = ts3native_counters;
     const DWORD me = GetCurrentThreadId();
     if (me != g_async.owner || t_snapRun || !obj) return -1;
@@ -822,7 +853,7 @@ static int PfRemoveDefer(u8* world, u8* obj, DWORD flag) {
     }
     const DWORD idLo = *(const DWORD*)(obj + 8), idHi = *(const DWORD*)(obj + 0xC);
     const int last = DiscLastOf(idLo, idHi);
-    if (last < 0 && !(k.pfMode == 1 && running)) return -1;  // today's call
+    if (last < 0 && !((k.pfMode == 1 || fpk) && running)) return -1;  // today's call (fpk: docs/731 FpPark wants this one deferred)
     if (last >= 0) {  // the same remove right behind: the second finds nothing (0x635700 says no, the flag branch is skipped)
         const DiscRec& p = g_disc[(g_discHead + last) % kDiscCap];
         if (p.pf && !p.pfa && p.obj == obj && p.high == flag) { InterlockedIncrement(&k.pfDup); return 1; }
@@ -850,11 +881,17 @@ static int PfRemoveDefer(u8* world, u8* obj, DWORD flag) {
 }
 
 static u8 __fastcall PfRemoveSite(void* world, void*, u8* obj, DWORD flag) {
-    if (ts3native_counters.pfReady) {
-        const int r = PfRemoveDefer((u8*)world, obj, flag);
+    const bool fpk = FpkPark(obj, 1);  // docs/731 [RouteAsync] FpPark: an unseen object's call behind a running job
+    if (ts3native_counters.pfReady || fpk) {
+        // would DeferPrivateFp have queued it without FpPark: its switch, or the order rule (a record of the object is queued)
+        const bool own = fpk && ts3native_counters.pfReady &&
+                         (ts3native_counters.pfMode == 1 || DiscLastOf(*(const DWORD*)(obj + 8), *(const DWORD*)(obj + 0xC)) >= 0);
+        const int n0 = g_discCount;
+        const int r = PfRemoveDefer((u8*)world, obj, flag, fpk);
+        if (fpk) FpkDone(1, r, g_discCount > n0, own);
         if (r >= 0) return (u8)r;
     }
-    Fp2FlushFor(obj);  // not deferred: the object's older records first (a deferred FromTool could re-insert after this remove)
+    Fp2FlushFor(obj, FP2F_REMOVE);  // not deferred: the object's older records first (a deferred FromTool could re-insert after this remove)
     return g_pfRemove(world, NULL, obj, flag);
 }
 // docs/670 §16 ([Discourage] DeferPrivateFpAdd=1, switch pfadd): the IC's 0x831BA0 call (0x75DE1A) on the sim thread while a job
@@ -864,7 +901,7 @@ static u8 __fastcall PfRemoveSite(void* world, void*, u8* obj, DWORD flag) {
 // other path ends in `return 1`. So with a non-zero flag (the script's boat case) the answer is 1 whatever the lot says, and
 // the record is exact in its result; with flag 0 the call is not deferred. Same skeleton as PfRemoveDefer: pass-through
 // rules, order rule, queue full, applied at D's drain points in FIFO order and at D-X destroy. Returns -1 = not deferred.
-static int PfAddDefer(u8* world, u8* obj, const DWORD* points, DWORD flag) {
+static int PfAddDefer(u8* world, u8* obj, const DWORD* points, DWORD flag, bool fpk) {
     Ts3nCounters& k = ts3native_counters;
     PfAddCounters& a = ts3native_pfadd;
     const DWORD me = GetCurrentThreadId();
@@ -872,7 +909,7 @@ static int PfAddDefer(u8* world, u8* obj, const DWORD* points, DWORD flag) {
     InterlockedIncrement(&a.paCalls);
     const bool running = g_async.state == A_RUNNING;
     if (running) InterlockedIncrement(&a.paInJob);
-    if (a.paMode != 1) return -1;
+    if (a.paMode != 1 && !fpk) return -1;  // fpk: docs/731 FpPark wants this one deferred (a job runs)
     if (k.rgOwnerTid == (LONG)me || g_inInvoke || g_discDraining || !DiscWorldOk(world) || (void*)(world + 0x918) != g_rgLock ||
         k.rtClosing) {
         InterlockedIncrement(&a.paPass);
@@ -938,14 +975,17 @@ static void PfaProbeCheck() {
 
 static u8 __fastcall PfAddSite(void* world, void*, u8* obj, void* points, DWORD flag) {
     PfAddCounters& a = ts3native_pfadd;
-    if (a.paReady) {
-        const int r = PfAddDefer((u8*)world, obj, (const DWORD*)points, flag);
+    const bool fpk = FpkPark(obj, 0);  // docs/731 [RouteAsync] FpPark
+    if (a.paReady || fpk) {
+        const int n0 = g_discCount;
+        const int r = PfAddDefer((u8*)world, obj, (const DWORD*)points, flag, fpk);
+        if (fpk) FpkDone(0, r, g_discCount > n0, a.paReady && a.paMode == 1);  // paMode 1 queues it without FpPark too
         if (r >= 0) return (u8)r;
     }
     // not deferred: a queued record of the object is flushed first, so the add waits as today
     LARGE_INTEGER t0 = {};
     QueryPerformanceCounter(&t0);
-    const bool flushed = Fp2FlushFor(obj);
+    const bool flushed = Fp2FlushFor(obj, FP2F_ADD);
     if (flushed && ts3native_counters.pfReady) InterlockedIncrement(&ts3native_counters.pfAddFlush);
     if (flushed && a.paReady) InterlockedExchangeAdd(&a.paWaitUs, UsSince(t0));
     const u8 res = g_pfAdd(world, NULL, obj, points, flag);
@@ -954,8 +994,9 @@ static u8 __fastcall PfAddSite(void* world, void*, u8* obj, void* points, DWORD 
 }
 
 // the two private-footprint IC call sites, shared by phase 2 (flush) and DeferPrivateFp (defer); patched once
+static int g_pfSitesDone;  // 0 not asked for, 1 patched, -1 failed
 static bool PfSitesInstall() {
-    static int done = 0;  // 1 ok, -1 failed
+    int& done = g_pfSitesDone;
     if (!done) {
         static const CallSite kPf[] = {{PFR_SITE, PFR_FN, (void*)PfRemoveSite}, {PFA_SITE, PFA_FN, (void*)PfAddSite}};
         done = PatchCalls("private footprint sites (docs/89 §12, §14)", kPf, 2) ? 1 : -1;

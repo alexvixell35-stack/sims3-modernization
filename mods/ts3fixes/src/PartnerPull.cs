@@ -43,10 +43,16 @@ namespace Ts3Fixes
     // partnerpulllog writes one line per pull and per kept case. The waits are measured either way (first pass that
     // sees one to the first pass that does not), in tenths of a sim-minute, for the off/on A/B.
     // Counters 4582-4589. Check: PartnerPullCheck. No swap (alarm only).
+    //
+    // Cost (docs/358 §16.2, §17): each fire reads the current interaction of every Sim in the world, about 0.15 ms, twice
+    // a sim-minute: 140-165 ms a wall minute at harness speed. partnerpullidle (default off): with no wait open only every
+    // second fire looks (PartnerPullCore.Scan); a pull can come up to 0.5 sim-minute later. [5496] fires idled, [5497]
+    // fires that looked with the switch on.
     public static partial class Fixes
     {
         const int kPpSeen = 4582, kPpWould = 4583, kPpPullRts = 4584, kPpPullSoc = 4585, kPpKeptPlayer = 4586, kPpKeptBusy = 4587,
-            kPpErrors = 4588, kPpRefused = 4589;
+            kPpErrors = 4588, kPpRefused = 4589, kPpIdled = 5496, kPpIdleScans = 5497;
+        static int sPpFire;
         // wait totals (not counter slots: kept here and printed by the check)
         static readonly int[] sPpWaits = new int[2], sPpWaitTenths = new int[2], sPpWaitMax = new int[2];
 
@@ -87,6 +93,10 @@ namespace Ts3Fixes
         static void PpPass()
         {
             if (sPpRtsType == null || !GameStates.IsLiveState) return;
+            bool idle = ShortcutOn("partnerpullidle");
+            sPpFire = (sPpFire + 1) & 0xFFFF;
+            if (!PartnerPullCore.Scan(idle, sPpWait.Count, sPpFire)) { PatchCounters()[kPpIdled]++; return; }
+            if (idle) PatchCounters()[kPpIdleScans]++;
             long now = SimClock.CurrentTicks;
             foreach (PpWait w in sPpWait.Values) w.Seen = false;
             foreach (Sim s in LotManager.Actors)
@@ -186,6 +196,7 @@ namespace Ts3Fixes
                 + ", refused by the game " + c[kPpRefused] + "; errors " + c[kPpErrors] + (sPpLastError.Length > 0 ? " (last: " + sPpLastError + ")" : "")
                 + "; waits measured: read to sleep " + sPpWaits[0] + " (" + (sPpWaitTenths[0] / 10f).ToString("0.0") + " sim-min, max " + (sPpWaitMax[0] / 10f).ToString("0.0")
                 + "), socials " + sPpWaits[1] + " (" + (sPpWaitTenths[1] / 10f).ToString("0.0") + " sim-min, max " + (sPpWaitMax[1] / 10f).ToString("0.0") + "), open " + sPpWait.Count
+                + "; idle (partnerpullidle " + (ShortcutOn("partnerpullidle") ? "on" : "off") + "): fires idled " + c[kPpIdled] + ", looked " + c[kPpIdleScans]
                 + "; " + GlMembers(sPpRtsType == null ? "Bed.Bed_ReadToSleep" : "") + (sPpLast.Length > 0 ? "; last: " + sPpLast : "");
         }
 
@@ -202,7 +213,8 @@ namespace Ts3Fixes
                 && PartnerPullCore.Step(2f, false, true, false, false, false, 0) == PartnerPullCore.kKeepPlayer && PartnerPullCore.Step(2f, true, false, false, false, false, 0) == PartnerPullCore.kKeepPlayer
                 && PartnerPullCore.Step(2f, true, true, true, false, false, 0) == PartnerPullCore.kKeepBusy && PartnerPullCore.Step(2f, true, true, false, false, false, -1) == PartnerPullCore.kKeepRank
                 && PartnerPullCore.Step(2f, true, true, false, true, false, 0) == PartnerPullCore.kKeepTrip && PartnerPullCore.Step(2f, true, true, false, false, true, 0) == PartnerPullCore.kKeepSocial
-                && PartnerPullCore.Exempt(true, false, false) && PartnerPullCore.Exempt(false, true, false);
+                && PartnerPullCore.Exempt(true, false, false) && PartnerPullCore.Exempt(false, true, false)
+                && PartnerPullCore.Scan(false, 0, 1) && PartnerPullCore.Scan(true, 1, 1) && PartnerPullCore.Scan(true, 0, 2) && !PartnerPullCore.Scan(true, 0, 1);
             return "partnerpull check (switch " + (on ? "on" : "off") + (ShortcutOn("partnerpullhh") ? " +hh" : "") + "): an autonomous action of the partner ahead of a linked half is ended after the grace and the half moved up=" + fixedNow
                 + "; control: grace, player's head or queue, lot trip, conversation, busy head, outranking head, household partner or linked Sim kept=" + controls + "; verdict: " + GlVerdict(on, fixedNow, controls, sPpRtsType != null) + "; " + PpCounters();
         }

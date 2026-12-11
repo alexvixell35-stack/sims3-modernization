@@ -352,10 +352,12 @@ namespace Ts3Fixes
                 IScriptProxy f = r.Follower;
                 Sim sim = f != null ? f.Target as Sim : null;
                 if (sNePending.Count > 0) NeLearn(r, f, res);  // npccarexit (UnseenTraffic.cs)
+                if (!ok) VfwNoDest(f, res);  // vhomenodest lines (VhomeFadeWalk.cs, docs/783), logging only; boats' drivers too
                 if (sim == null) return;
                 if (!ok) BtPlanFailed(r, sim, res);  // burnttilefloor: learn MopBurnt tiles EA's planner finds no destination for (BurntTileFloor.cs)
                 if (!ok) SrlReplan(r, sim, kind, res);  // socialreplanlog (SocialReplanLog.cs, docs/577 §2), logging only
                 if (!ok) RclPlan(r, sim, kind, res);  // routecauselog (RouteCauseLog.cs, docs/580), logging only
+                if (!ok && sLinOn) LinPlanFailed(r, sim, res);  // laneidlenudge (LaneIdle.cs, docs/686 §7f): mark idle Sims on the lane ends of a portal-locked plan
                 if (!ok) PfmPlan(sim, res);  // poolfailmemo (PoolFailMemo.cs, docs/645 §2)
                 if (!ok) TofPlan(sim, res);  // trashoutsidefallback (TrashOutsideFallback.cs, docs/646 §2): note no-path plans
                 if (!ok) OfmPlan(sim, res);  // objfailmemo (ObjFailMemo.cs, docs/650): (NPC, object) no-path memo

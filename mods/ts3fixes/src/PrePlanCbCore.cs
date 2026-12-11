@@ -12,6 +12,14 @@ namespace Ts3Fixes
             return kind == 1 ? "Replan" : kind == 3 ? "ReplanFromPoint" : "Plan";
         }
 
+        // preplancbgreet (docs/185 §5.2): does EA's callback put forbidden doors on this plan for this lot? A residential lot the
+        // Sim neither owns nor is greeted on (front doors), a closed venue (current lot only: all doors), a lot with tomb rooms
+        // (tomb doors and stairs). True = take the callback before the START.
+        public static bool DoorBan(bool residential, bool owned, bool greeted, bool closedVenue, bool tombs)
+        {
+            return (residential && !owned && !greeted) || closedVenue || tombs;
+        }
+
         // after the job's wait: the door list the job's door answers filled (null = nothing to keep)
         public static List<T> Snapshot<T>(List<T> live)
         {

@@ -16,6 +16,17 @@ static inline int PccRule(int32_t mode, bool retOk, bool past, int32_t scope) {
     return PccScopeCuttable(scope) ? PCC_CUT : PCC_EXEMPT;
 }
 
+// The cell A* loop stub (0x61E76E): is this expansion a deadline poll? tick = this thread's expansion count (from 1), mask =
+// the cadence (kPccCellMask every 32nd: CandidateCut; kCcpMask every 4th: docs/731 CutCellPoll), hostSince = a managed call
+// of the job ran since the last poll (CutCellPoll only: the sim thread ran a door ask, the largest single step of a search).
+static const uint32_t kPccCellMask = 31, kCcpMask = 3;
+static inline bool CcpPollDue(uint32_t tick, uint32_t mask, bool hostSince) { return hostSince || !(tick & mask); }
+
+// docs/731 §2b [RouteAsync] CutKeepBest: where a cut at the loop leaves the search. 2 = the game's node-cap exit 0x61E7D9 (the
+// path to the best node so far, as the game's own early stop answers), 1 = the no-path exit 0x61E59C. best = the search holds
+// a best-so-far node (ebx). 0x61E7D9 tests ebx itself; the rule repeats it so the count of kept paths is exact.
+static inline int CcpCutExit(bool keepBest, bool best) { return keepBest && best ? 2 : 1; }
+
 static inline bool PccRetIn(uint32_t ret, const uint32_t* rets, int n) {
     for (int i = 0; i < n; i++)
         if (rets[i] && rets[i] == ret) return true;

@@ -12,7 +12,7 @@ namespace Ts3Fixes
         {
             string missing = (typeof(Sims3.Gameplay.Actors.SimRoutingComponent).GetField("LockedDoorsDuringPlan") == null ? "SimRoutingComponent.LockedDoorsDuringPlan" : "");
             int[] c = PatchCounters();
-            string counters = "routecauselog: lines 2709=" + c[2709] + ", dropped 2710=" + c[2710] + "; " + GlMembers(missing);
+            string counters = "routecauselog: lines 2709=" + c[2709] + ", dropped 2710=" + c[2710] + ", portal lines 8800=" + c[8800] + ", portal errors 8801=" + c[8801] + "; " + GlMembers(missing);
             if (what == "result") return counters;
             if (what != "run") return "routecauselog <run|result>";
             bool on = ShortcutOn("routecauselog");

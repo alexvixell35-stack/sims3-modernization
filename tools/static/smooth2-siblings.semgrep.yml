@@ -1,0 +1,23 @@
+# Sibling scan for docs/910 (taxiwarm, shorememo). Run:
+#   semgrep --config tools/static/smooth2-siblings.semgrep.yml --json --metrics=off <decompiled gameplay dir> mods/
+rules:
+  - id: play-time-npc-description-build
+    languages: [csharp]
+    severity: INFO
+    message: >-
+      A new NPC description (genetics + outfits, ~0.5 s per build in docs/890) is built on demand during play.
+      taxiwarm shape: if the caller keeps a pool, it can be filled under the loading screen.
+    pattern-either:
+      - pattern: Service.CreateSimDescription(...)
+      - pattern: Genetics.MakeSim(...)
+      - pattern: SimDescription.CreateSimDescription(...)
+  - id: native-shore-query-at-fixed-spot
+    languages: [csharp]
+    severity: INFO
+    message: >-
+      Native shoreline / water-body search (World_FindPlacesOnShoreline: 300-530 ms frames in docs/910) asked from
+      interaction code with a fixed target position; repeats are what shorememo keeps.
+    pattern-either:
+      - pattern: World.FindPlacesOnShoreline(...)
+      - pattern: World.IsSimNearShoreline(...)
+      - pattern: Route.CreateRouteToNaturalWaterBody(...)

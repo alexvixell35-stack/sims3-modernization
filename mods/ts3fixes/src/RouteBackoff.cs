@@ -51,7 +51,11 @@ namespace Ts3Fixes
                 if (ShortcutOn("boattrip")) { try { r = BtAfter(0, Vector3.Invalid, r, rflT0); } finally { KdRescopeEnd(); } }  // boattrip (BoatTrip.cs) + retryscope (RetryScope.cs)
                 IaNote(0, Vector3.Invalid, r, rflT0);  // after BtAfter: iafailmemo sees the final result (boattrip may turn a failed boat plan into a working one)  // note: start and ms are read after BtAfter
                 r = LfsAfterPlan(0, Vector3.Invalid, r);  // ladderfootshoo (LadderFoot.cs, docs/183 §9), off by default
-                return BuAfterPlan(this, 0, r);  // blockeduse's way out (BlockedUse.cs, docs/686 §10), off by default
+                r = SnrAfterPlan(this, 0, r);  // stairadj (StairNear.cs, docs/876), off by default
+                r = BuAfterPlan(this, 0, r);  // blockeduse's way out (BlockedUse.cs, docs/686 §10), off by default
+                // unseenskipwalk (UnseenSkipWalk.cs, docs/893 §2), armed only when its tuning was on at load: an unseen NPC's failed lot trip plan
+                if (sUswInstalled && r.mType != RoutePlanResultType.Succeeded && UswPlace(r)) r = UswReplan();
+                return r;
             }
 
             // marked: this plan carries unseenfbplan's cut mark (an argument, not a static: UfPre's holds sleep before they plan)
@@ -281,12 +285,17 @@ namespace Ts3Fixes
                 // moving and the READY poll that follows finds it done: the same drain, no wait. Same poll cap. Cost: a job of
                 // another task that starts right after ours delays this task's collect until it ends. Timing only, no Sim
                 // scope (same as jobyield's StepAside). Counters [1275] polls skipped, [1276] waits with one.
-                bool jr = ShortcutOn("jobyieldready"), skipped = false;
+                // readyowndone (docs/664, default off; needs jobyieldready and a ts3native with JOBBUSY op 3): the same ask on this
+                // plan's own route, so ts3native answers "not busy" once this route's job is done (and READY would force no
+                // footprint drain): the task collects its result at once instead of skipping polls while other Sims' jobs run back
+                // to back. Same result, same collect; only the tick moves. An older ts3native answers false (EA's GetOption: bit
+                // 63 has no name), which is jobyieldready off. Counters [6036] asks, [6037] not busy (READY polled), [6038] busy.
+                bool jr = ShortcutOn("jobyieldready"), ro = jr && ShortcutOn("readyowndone"), skipped = false;
                 int t0 = System.Environment.TickCount, i = 0, tp = t0, maxPoll = 0;
                 uint adT0 = SrcNowUs(); // actdelay (ActDelay.cs)
                 for (; ; i++)
                 {
-                    if (jr && sYieldProbe.GetOption2(kJobBusy)) { c[1275]++; skipped = true; }
+                    if (jr && (ro ? ReadyOwnBusy(c) : sYieldProbe.GetOption2(kJobBusy))) { c[1275]++; skipped = true; }
                     else if (GetOption2(kAsyncReady)) break;
                     // shortcut: a fixed cap (~10-20 s real time); past it the plan waits natively and is then made
                     // again synchronously. Upgrade to a time-based cap if long searches ever reach it.
@@ -322,14 +331,59 @@ namespace Ts3Fixes
             // force: routableasync's job takes the pre-call as the watchdog's A1 does (same check, same door / tomb rules)
             bool PreCb(int kind, ref bool pre, bool force)
             {
-                if (pre || !(force || ShortcutOn("preplancb") || WdA1Here() || SpotAsyncHere())) return true;
+                if (pre) return true;
+                Vector3 dest = Vector3.Invalid;
+                bool greet = false;
+                if (!(force || ShortcutOn("preplancb") || WdA1Here() || SpotAsyncHere()))
+                {
+                    if (!ShortcutOn("preplancbgreet")) return true;
+                    dest = PreCbDest(kind);
+                    if (!(greet = GreetDoorsHere(dest))) return true;
+                }
                 pre = true;
                 Sims3.SimIFace.Route.AboutToPlanDelegate cb = Sims3.SimIFace.Route.AboutToPlanCallback;
                 if (cb == null || DestObjectInvalid()) return true;
-                cb(this, PrePlanCbCore.Name(kind), kind == 0 || kind == 2 ? GetApproximateOriginalDestination() : PlanResult.mDestination);
+                cb(this, PrePlanCbCore.Name(kind), greet ? dest : PreCbDest(kind));
                 PatchCounters()[295]++;
                 return true;
             }
+            // the point the original passes: Plan / PlanFromPoint the destination, Replan / ReplanFromPoint the last result's
+            Vector3 PreCbDest(int kind) { return kind == 0 || kind == 2 ? GetApproximateOriginalDestination() : PlanResult.mDestination; }
+
+            // docs/185 §5.2 preplancbgreet (default off): with preplancb off, an async job plans without the forbidden doors EA's
+            // callbacks put on the route: SimRoutingComponent.AboutToPlanRouteCallback bans every front door of a residential lot
+            // the Sim does not own and is not greeted on (current or goal lot) and every door of a closed venue it stands on;
+            // TombRoomManager.AboutToPlanRouteCallback bans tomb doors and stairs of the current and goal lot. A paparazzo's
+            // RouteCloseToSim (FindGoodLocation in the celebrity's room) then walks in through the front door, and Sim.RoomChanged
+            // greets it once inside. This switch takes EA's own callback before the START for exactly those plans (EA's callbacks
+            // decide the rest); everything else keeps preplancb's setting.
+            // The lot, greeting, venue and tomb reads run on the plan path of every Sim route: a throw there must not become a
+            // script error of the routing interaction (review 12-11 M6). An error = no pre-call (as with the switch off).
+            // sGreetErrs counts them (no free registry slot: a static, with the first error's type in the log).
+            internal static int sGreetErrs;
+            bool GreetDoorsHere(Vector3 dest)
+            {
+                try { return GreetDoorsHereBody(dest); }
+                catch (ResetException) { throw; }
+                catch (Exception ex)
+                {
+                    if (sGreetErrs++ == 0) DiagLine("preplancbgreet: error " + ex.GetType().Name + " in the door-ban test, no pre-call for that plan (first of this session)");
+                    return false;
+                }
+            }
+            bool GreetDoorsHereBody(Vector3 dest)
+            {
+                IScriptProxy proxy = Follower;
+                Sims3.Gameplay.Actors.Sim sim = proxy != null ? proxy.Target as Sims3.Gameplay.Actors.Sim : null;
+                if (sim == null || sim.SimDescription == null) return false;
+                Lot cur = sim.LotCurrent;
+                if (cur != null && !cur.IsWorldLot && PrePlanCbCore.DoorBan(cur.IsResidentialLot, cur.IsResidentialOwnedBy(sim), sim.IsGreetedOnLot(cur),
+                    !cur.IsResidentialLot && !cur.IsOpenVenue(), HasTombs(cur))) return true;
+                Lot goal = dest != Vector3.Invalid && dest != Vector3.Origin ? LotManager.GetLotAtPoint(dest) : null;
+                return goal != null && goal != cur && !goal.IsWorldLot
+                    && PrePlanCbCore.DoorBan(goal.IsResidentialLot, goal.IsResidentialOwnedBy(sim), sim.IsGreetedOnLot(goal), false, HasTombs(goal));
+            }
+            static bool HasTombs(Lot lot) { return lot.TombRoomManager != null && lot.TombRoomManager.HasAnyTombRooms(); }
 
             // the original's IsDestObjectInvalid (private; sets the same failed result the original sets right after)
             bool DestObjectInvalid()
@@ -374,6 +428,7 @@ namespace Ts3Fixes
                 IaNote(1, Vector3.Invalid, r, rflT0);
                 if (urx != 0) UrxAfter(urx, 1, Vector3.Invalid, r);
                 r = LfsAfterPlan(1, Vector3.Invalid, r);  // ladderfootshoo (LadderFoot.cs, docs/183 §9), off by default
+                r = SnrAfterPlan(this, 1, r);  // stairadj (StairNear.cs, docs/876), off by default
                 return BuAfterPlan(this, 1, r);  // blockeduse's way out (BlockedUse.cs, docs/686 §10), off by default
             }
             RoutePlanResult ReplanAsync()
@@ -619,6 +674,14 @@ namespace Ts3Fixes
             }
             const int kStepAsideMaxMs = 10000;
             static readonly Sims3.SimIFace.Route.RouteOption2 kJobBusy = unchecked((Sims3.SimIFace.Route.RouteOption2)0x8500000000000000UL);
+            const ulong kJobBusyReadyOwn = 3;  // docs/664: JOBBUSY op 3, AsyncWait's READY gate on the plan's own route
+            bool ReadyOwnBusy(int[] c)
+            {
+                c[6036]++;
+                bool busy = GetOption2(kJobBusy | (Sims3.SimIFace.Route.RouteOption2)kJobBusyReadyOwn);
+                c[busy ? 6038 : 6037]++;
+                return busy;
+            }
             // docs/163 §10 PROBE mark (ts3native ScProbeMark): bits 63 + 58 + 57, no name; the game and older ts3native answer false
             static readonly Sims3.SimIFace.Route.RouteOption2 kProbe = unchecked((Sims3.SimIFace.Route.RouteOption2)0x8600000000000000UL);
             void AsyncPoint(int i, float f)
@@ -798,11 +861,12 @@ namespace Ts3Fixes
                 try
                 {
                     PatchCounters()[4079]++;
-                    if (sUrxLogged >= 10) return;
-                    sUrxLogged++;
                     IScriptProxy f = Follower;
                     Sims3.Gameplay.Actors.Sim sim = f != null ? f.Target as Sims3.Gameplay.Actors.Sim : null;
                     if (sim == null) return;
+                    if ((m & 2) != 0) SwdUrxFailed(sim.ObjectId.Value, r);  // StandWaitDead.cs: a plan without people failed too
+                    if (sUrxLogged >= 10) return;
+                    sUrxLogged++;
                     Vector3 start = kind >= 2 ? from : sim.Position, goal = GetApproximateOriginalDestination();
                     DiagLine("unseenrelax: relaxed plan failed " + r.mType + " blocker " + r.mBlockerType + ", path " + r.mDistanceTotal.ToString("0.0", System.Globalization.CultureInfo.InvariantCulture) + " m, "
                         + sim.FullName + ", " + kRflKind[kind & 3] + ", cleared " + (((m & 1) != 0 ? "replan " : "") + ((m & 2) != 0 ? "people " : "") + ((m & 4) != 0 ? "dynamic" : "")).TrimEnd() + ", start " + V(start) + ", goal " + V(goal));

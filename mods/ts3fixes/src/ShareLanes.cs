@@ -160,12 +160,12 @@ namespace Ts3Fixes
         static int ShlKind(PortalComponent pc)
         {
             Type t = pc.GetType();
-            if (t == typeof(Stairs.StairsPortalComponent)) return ShareLanesCore.kStairs;
-            if (t == typeof(Door.DoorPortalComponent)) return ShareLanesCore.kDoor;
-            if (t == typeof(NonAnimatedDoor.NonAnimatedDoorPortalComponent)) return ShareLanesCore.kGate;
-            if (t == typeof(Ladder.LadderPortalComponent)) return ShareLanesCore.kLadder;
-            if (t == typeof(StaircaseSpiral.StaircaseSpiralPortalComponent)) return ShareLanesCore.kSpiral;
-            if (t == typeof(PoolPortalComponent) && pc.Owner != null && pc.Owner.GetType() == typeof(PoolLadder)) return ShareLanesCore.kPoolLadder;  // poolshare (docs/686 §35)
+            if (TypeIsMod(t, typeof(Stairs.StairsPortalComponent), 5827)) return ShareLanesCore.kStairs;  // modsubclass: a mod subclass too (docs/948 §2.1)
+            if (TypeIsMod(t, typeof(Door.DoorPortalComponent), 5827)) return ShareLanesCore.kDoor;
+            if (TypeIsMod(t, typeof(NonAnimatedDoor.NonAnimatedDoorPortalComponent), 5827)) return ShareLanesCore.kGate;
+            if (TypeIsMod(t, typeof(Ladder.LadderPortalComponent), 5827)) return ShareLanesCore.kLadder;
+            if (TypeIsMod(t, typeof(StaircaseSpiral.StaircaseSpiralPortalComponent), 5827)) return ShareLanesCore.kSpiral;
+            if (t == typeof(PoolPortalComponent) && pc.Owner != null && TypeIsMod(pc.Owner.GetType(), typeof(PoolLadder), 5827)) return ShareLanesCore.kPoolLadder;  // poolshare (docs/686 §35)
             return ShareLanesCore.kOther;
         }
 
@@ -374,17 +374,18 @@ namespace Ts3Fixes
                     Sim a = interaction == null ? null : interaction.InstanceActor;
                     Ladder ladder = a == null ? null : interaction.Target as Ladder;
                     StaircaseSpiral spiral = a == null || ladder != null ? null : interaction.Target as StaircaseSpiral;
-                    bool isLadder = ladder != null && object.ReferenceEquals(ladder.Line, this) && interaction.GetType().Name == "PortalClimb";
+                    bool isLadder = ladder != null && object.ReferenceEquals(ladder.Line, this) && IaNamedMod(interaction, "PortalClimb", 5827);
                     bool isSpiral = spiral != null && object.ReferenceEquals(spiral.SimLine, this) && interaction.GetType().Name == "UseInternal";  // not the railing slide
                     if (isLadder || isSpiral)
                     {
+                        SflLineAsk(a);  // docs/992 (StairFlow.cs): the walk to the lane start is over
                         bool on = ShortcutOn(isSpiral ? "spiralshare" : "laddershare"), hhOn = ShortcutOn(isSpiral ? "spiralsharehh" : "laddersharehh");
                         bool others = true;
                         List<Sim> line = SimsInQueue;  // null while nobody is in the line
                         if (line != null)
                             foreach (Sim o in line) if (o != null && o != a && !ShlScope(o, hhOn)) others = false;
                         int d = ShareLanesCore.LadderLine(on, true, ShlScope(a, hhOn), others);
-                        if (d == ShareLanesCore.kGo) { c[isSpiral ? kSpiLineSkips : kLdsSkips]++; return true; }  // not entered in the line: the game's cleanup finds nothing to remove
+                        if (d == ShareLanesCore.kGo) { c[isSpiral ? kSpiLineSkips : kLdsSkips]++; SflLineGot(a); return true; }  // not entered in the line: the game's cleanup finds nothing to remove
                         if (d == ShareLanesCore.kWould && MemberCount() > 0) c[isSpiral ? kSpiLineWould : kLdsWould]++;  // off: a climb that finds somebody in the line
                         else if (d == ShareLanesCore.kExempt) c[isSpiral ? kSpiLineExempt : kLdsExempt]++;
                     }
@@ -407,6 +408,7 @@ namespace Ts3Fixes
                 bool got;
                 try { got = WaitOrig(interaction, target, behavior, exitReasons, timeoutInMinutes); }
                 finally { if (lsw != null) LswEnd(interaction.InstanceActor, lsw); }
+                if (got && interaction != null) SflLineGot(interaction.InstanceActor);  // docs/992 (StairFlow.cs): no-op unless a ladder / spiral use waits
                 OjsLineWaitEnd(interaction, target, start, length, got, timeoutInMinutes, unsStart, viewStart);
                 // fridgeline (FridgeBusy.cs): after a soft fail made quiet, a clicked action pauses and asks the line again
                 while (!got && FglRetry(interaction, exitReasons))
@@ -417,6 +419,7 @@ namespace Ts3Fixes
                     OjsLineWaitEnd(interaction, target, start, length, got, timeoutInMinutes, unsStart, viewStart);
                 }
                 FglEnd(interaction, got);
+                if (got) LstGranted(this, interaction, target);  // docs/686 §29 (LineStale.cs): who holds the line and through which action
                 if (got && target is Sims3.Gameplay.Objects.Environment.JungleGym) UnsSlideGranted(this, interaction, target);  // docs/686 §37 (UnseenSkip.cs): slidehang
                 return got;
             }
@@ -505,7 +508,7 @@ namespace Ts3Fixes
                 bool kept;
                 int d = ShareLanesCore.Pass(on, ShlScope(sim, scopeAll), sims, others, all, atDest, out kept);
                 bool atGrace = site == kSpsAtGrace;
-                if (d != ShareLanesCore.kNone && !atGrace) d = ShareLanesCore.Timed(d, ShlNearPortal(sim, sSpsSeen), 0f, HhGraceMin());
+                if (d != ShareLanesCore.kNone && !atGrace) d = ShareLanesCore.Timed(d, ShlNearPortal(sim, sSpsSeen), 0f, HhGraceMin(sim));
                 sSpsSeen.Clear();
                 if (d == ShareLanesCore.kDefer)
                 {
@@ -542,7 +545,8 @@ namespace Ts3Fixes
                         FollowRouteAction fa = sSpsAction.GetValue(this) as FollowRouteAction;
                         Route route = fa == null ? null : fa.RouteToBeFollowed;
                         bool counted = false;
-                        if (!PrxPass(sim, route, obstacles, false)) SpsPass(sim, route, obstacles, kSpsAtEvent, ref counted);  // petrelax (PetRelax.cs, §11) first: small pets
+                        if (!StpObst(sim, fa, obstacles) && !PrxPass(sim, route, obstacles, false))  // stairstop (StairStop.cs, docs/697) first: the walk to a stair lane start
+                            SpsPass(sim, route, obstacles, kSpsAtEvent, ref counted);  // petrelax (PetRelax.cs, §11) before simpass: small pets
                     }
                 }
                 catch (ResetException) { throw; }
@@ -576,7 +580,7 @@ namespace Ts3Fixes
             {
                 if (sim == null || path == null || sSwfMissing.Length > 0 || !path.PlanResult.Succeeded()) return true;
                 SwfState st = SwfStateOf(sim, action);
-                if (!ShareLanesCore.GraceDue(SimClock.ElapsedTime(TimeUnit.Minutes, st.Start), HhGraceMin())) return true;
+                if (!ShareLanesCore.GraceDue(SimClock.ElapsedTime(TimeUnit.Minutes, st.Start), HhGraceMin(sim))) return true;
                 if (st.SpsCounted && !ShortcutOn("simpass")) return true;  // compare mode: one judgement per wait
                 ObjectGuid[] obstacles = path.FindObstaclesForSim(sim.Proxy);
                 if (obstacles == null || !SpsPass(sim, path, obstacles, kSpsAtGrace, ref st.SpsCounted)) return true;

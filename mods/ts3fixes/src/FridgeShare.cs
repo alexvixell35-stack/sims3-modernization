@@ -134,7 +134,7 @@ namespace Ts3Fixes
             if (ii is Fridge_Have) return object.ReferenceEquals(ii.Target, f);
             string n = ii.GetType().Name;
             if (n == "Fridge_EatLeftovers") return object.ReferenceEquals(ii.Target, f);
-            return n == "ServingContainer_CleanUp";  // putting leftovers away: its Target is the dish, the Sim is in the fridge's use list
+            return IaNamedMod(ii, "ServingContainer_CleanUp", 5833);  // putting leftovers away (modsubclass: a mod subclass too, docs/948 §2.1): its Target is the dish, the Sim is in the fridge's use list
         }
 
         static bool FrsClean(InteractionInstance ii) { return ii != null && ii.GetType().Name == "Fridge_CleanOutBadFood"; }
@@ -363,7 +363,7 @@ namespace Ts3Fixes
             bool player = HhDirected(hIa);
             bool headGo = HhSharedCore.Scope(true, FrsHumanUser(head), IsPlayerSim(head), on, ShortcutOn("fridgesharehh")) == HhSharedCore.kGo;
             int y = FridgeShareCore.Yield(on && headMine, !on || headGo && FrsScope(w), walks, player, sFrsGaveWay.ContainsKey(head), hDist, OjsMinutes(since),
-                true, wDist, w.IsRouting, HhGraceMin());
+                true, wDist, w.IsRouting, HhGraceMin(head));
             if (y == FridgeShareCore.kNone) return false;
             long key = ((long)head.ObjectId.Value) ^ (since << 1);
             bool first = FrsTell(key);
@@ -391,11 +391,9 @@ namespace Ts3Fixes
             Sim a = ii.InstanceActor;
             Route route = a.CreateRoute();
             route.PlanToSlot(f, Slot.RoutingSlot_0);
-            if (!route.PlanResult.Succeeded())
-            {
-                if (playRouteFail) a.PlayRouteFailure();
-                return false;
-            }
+            // the game's early answer for a failed plan, or reachuse2's hand-over to DoRoute's rules (ReachAssist.cs RaWalk: the
+            // same early answer when they keep it; Fridge.RouteToOpen had the same shape)
+            if (!route.PlanResult.Succeeded()) return RaWalk(a, route, playRouteFail);
             route.DoRouteFail = false;  // a walk that ends short (another Sim on the slot) is answered by the caller: beside the slot
             return a.DoRoute(route);
         }

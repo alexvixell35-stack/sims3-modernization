@@ -98,7 +98,7 @@ namespace Ts3Fixes
                 if (sim.Household == null || HouseholdExempt(sim)) return true;  // household, selected, unknown scope
                 if (UfWhy(sim) != 0 || !TownieUnseen(sim, null)) return true;
                 if (sim.Posture != null && UbCore.WaterPosture(sim.Posture.GetType().Name)) return true;
-                if (sim.CurrentInteraction != null && UbCore.Denied(sim.CurrentInteraction.GetType().FullName)) return true;  // Boat Here, sail, fish, ...
+                if (sim.CurrentInteraction != null && DeniedOrSub(sim.CurrentInteraction.GetType(), UbCore.Denied)) return true;  // Boat Here, sail, fish, ...
                 return UbOwnsBoat(sim);  // its own boat must come along (a generated NPC boat in its inventory: not, with unseenboatgenboat)
             }
         }

@@ -89,6 +89,26 @@ namespace Ts3Fixes
         //  - anything else: no rule of the handler names it; the answer is the planner's initialLocked
         //  - no actor (the routing object is not a Sim: a boat, a car): the handler does nothing at all, so every portal
         //    answers the planner's initialLocked; such a row serves only followers that are no Sim (kNoActorOnly)
+        // docs/729 (ts3native [RouteSnap] DoorHoldRooms): EA's PrivacySituation.OnPortalPathPlan returns at once unless the ask's
+        // RoomTo is the room its Sim (SyncTarget) stands in. rooms = that room for each privacy handler of the lot (low words,
+        // as ts3native keys an ask); null = the lot is held whole (a handler that is not EA's, an unreadable one, too many).
+        public const int kHoldRoomMax = 8;  // ts3native kDhStageMax
+        // does any of the lot's privacy handlers answer for an ask into room roomTo?
+        public static bool RoomHeld(ushort[] rooms, int n, int roomTo)
+        {
+            if (rooms == null) return true;
+            for (int i = 0; i < n; i++) if (rooms[i] == (ushort)roomTo) return true;
+            return false;
+        }
+
+        public static bool RoomsSame(ushort[] a, int an, ushort[] b, int bn)
+        {
+            if (a == null || b == null) return a == b;
+            if (an != bn) return false;
+            for (int i = 0; i < an; i++) if (a[i] != b[i]) return false;
+            return true;
+        }
+
         public static int KindNoActor(bool lotPure, bool worldPure) { return lotPure && worldPure ? kNoActorOnly : kNone; }
 
         public static int Kind(bool lotPure, bool worldPure, bool special, bool isDoor, bool commonRule, bool lockAnybody)

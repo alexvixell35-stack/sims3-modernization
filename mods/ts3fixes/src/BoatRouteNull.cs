@@ -14,6 +14,11 @@ namespace Ts3Fixes
     // it is the only null that method meets after GetOutOfBoat.Run has checked the posture and the boat.]
     // Fix: with a null RoutingComponent the call returns false, EA's own failure result, for every Sim (an exception becomes
     // the result EA chose for a failed plan). Counters [3982] returned false, [3983] seen with the switch off, [3984] errors.
+    // 2026-12-11 (combo1211f-all-ip, switch off): the 7th hit since 12-02, all the same state (NPC driver, destroyed True,
+    // inWorld True), none a regression (no change to this path since v0.3.4). The body calls boat.CreateRoute() a second
+    // time after the two plans, and a plan can yield (jobyield, async plans), so the boat can also be disposed inside the
+    // call: with the switch on, a NullReferenceException out of the body while the Sim's boat has lost its RoutingComponent
+    // is the same failed plan and returns false; any other exception goes on as before.
     public static partial class Fixes
     {
         public class BoatRouteNullHook
@@ -36,7 +41,25 @@ namespace Ts3Fixes
                     }
                 }
                 catch (Exception) { PatchCounters()[3984]++; }
-                return RouteOrig(a, pos);
+                if (!ShortcutOn("boatroutenull")) return RouteOrig(a, pos);
+                try { return RouteOrig(a, pos); }
+                catch (NullReferenceException)
+                {
+                    if (!BrnBoatGone(a)) throw;
+                    PatchCounters()[3982]++;
+                    VlLog("boatroutenull", "boatroutenull: " + (a != null ? a.FullName : "?") + " lost the boat's RoutingComponent during the plan: returned false");
+                    return false;
+                }
+            }
+            // the Sim still sits in a boat that has no RoutingComponent (disposed)
+            static bool BrnBoatGone(Sim a)
+            {
+                try
+                {
+                    Boat b = a != null && a.Posture != null ? a.Posture.Container as Boat : null;
+                    return b != null && b.RoutingComponent == null;
+                }
+                catch (Exception) { return false; }
             }
             public bool RouteOrig(Sim a, Vector3 pos) { return false; } // receives Boat.RouteBoatToLandOnWayToPosition's original body
         }

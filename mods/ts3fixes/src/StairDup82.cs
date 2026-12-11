@@ -147,10 +147,14 @@ namespace Ts3Fixes
                 catch (ResetException) { throw; }
                 catch (Exception) { PatchCounters()[3449]++; }
                 SflStep((object)this as Stairs.StairsPortalComponent, s);  // stairflow / stairtimelog (StairFlow.cs, docs/686 §32): the first step
-                try { return StartOrig(s); }
+                AlarmHandle g = SnrResetArm((object)this as Stairs.StairsPortalComponent, s);  // stairreset (StairNear.cs, docs/876): stairs gone or hidden
+                bool wasActive = s != null && s.IsActiveSim, normal = false;
+                try { bool res = StartOrig(s); normal = true; return res; }
                 finally
                 {
                     if (h != AlarmHandle.kInvalidHandle) { try { AlarmManager.Global.RemoveAlarm(h); } catch (Exception) { } }
+                    SnrResetDisarm(g);
+                    if (!normal) SnrCameraAfter(s, wasActive, false);  // stairreset: camera stair mode left on by a reset in the walk
                 }
             }
             public bool StartOrig(Sim s) { return false; } // receives Stairs+StairsPortalComponent.OnPortalStart

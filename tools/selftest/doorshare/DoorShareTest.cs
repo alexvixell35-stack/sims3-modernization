@@ -50,6 +50,16 @@ static class DoorShareTest
         Check(DoorShareCore.Kind(true, true, true, true, true, true) == DoorShareCore.kNone, "a door that is also one of those");
         Check(DoorShareCore.Kind(false, true, false, true, true, true) == DoorShareCore.kNone, "another handler on the lot (privacy, a mod)");
         Check(DoorShareCore.Kind(true, false, false, false, false, false) == DoorShareCore.kNone, "another callback on event 59");
+        // docs/729 room holds: a privacy situation answers only for asks into its Sim's room (low words, as ts3native keys them)
+        ushort[] rooms = { 4, 0xFFFF, 0, 0, 0, 0, 0, 0 };
+        Check(DoorShareCore.kHoldRoomMax == 8 && rooms.Length == DoorShareCore.kHoldRoomMax, "room list size (ts3native kDhStageMax)");
+        Check(DoorShareCore.RoomHeld(rooms, 2, 4) && DoorShareCore.RoomHeld(rooms, 2, -1) && DoorShareCore.RoomHeld(rooms, 2, 0x10004), "an ask into a listed room is held (16 bits)");
+        Check(!DoorShareCore.RoomHeld(rooms, 2, 5) && !DoorShareCore.RoomHeld(rooms, 2, 0), "an ask into another room is free; entries past n do not count");
+        Check(!DoorShareCore.RoomHeld(rooms, 1, -1) && !DoorShareCore.RoomHeld(rooms, 0, 4), "a shorter list");
+        Check(DoorShareCore.RoomHeld(null, 0, 5), "no list = the whole lot is held");
+        Check(DoorShareCore.RoomsSame(rooms, 2, new ushort[] { 4, 0xFFFF }, 2) && !DoorShareCore.RoomsSame(rooms, 2, new ushort[] { 4, 5 }, 2)
+            && !DoorShareCore.RoomsSame(rooms, 2, rooms, 1) && DoorShareCore.RoomsSame(rooms, 0, new ushort[0], 0)
+            && !DoorShareCore.RoomsSame(null, 0, rooms, 0) && DoorShareCore.RoomsSame(null, 0, null, 0), "a list is resent only when it changed");
         Console.WriteLine(sFails == 0 ? "doorshare selftest: ok" : "doorshare selftest: " + sFails + " FAIL");
         Environment.Exit(sFails == 0 ? 0 : 1);
     }

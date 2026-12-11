@@ -48,6 +48,17 @@ static class LayoutMapTest
         Is(g.W == 2 && g.D == 5 && g.Edges.Count == 4 && g.Runs.Count == 2, "gap: 2 runs");
         Is(!g.WallOn(0, 2, 1), "gap: no wall at row 2");
 
+        // doors: D is a wall edge with a door, interior (x=1 line) or on the outer wall (z=0 line); counts toward a run
+        LayoutPlan dm = LayoutMap.Parse(new string[] { "w D w w w", "e e w e e", "e e D e e", "e e w e e" }, Items());
+        Is(dm.W == 4 && dm.D == 3, "door map size " + dm.W + "x" + dm.D);
+        Is(dm.Doors.Count == 2, "2 doors, got " + dm.Doors.Count);
+        Is(dm.Doors[0][0] == 1 && dm.Doors[0][1] == 0 && dm.Doors[0][2] == 2 && dm.Doors[0][3] == 0, "outer door on z=0, tile edge 1");
+        Is(dm.Doors[1][0] == 2 && dm.Doors[1][1] == 1 && dm.Doors[1][2] == 2 && dm.Doors[1][3] == 2, "interior door on x=2 between tiles 1,1 and 2,1");
+        Is(dm.HasEdge(2, 1, 2, 2) && dm.WallOn(1, 1, 1), "the door edge is a wall edge too (the door tool needs the wall)");
+        Bad(new string[] { "e D e" }, "door tile");
+        Bad(new string[] { "w w w", "e e e", "D e e" }, "door tile");
+        Bad(new string[] { "D w w", "w e e", "w e e" }, "wall corner");
+
         // boundary wall: the line lies on the footprint's edge
         LayoutPlan b = LayoutMap.Parse(new string[] { "w e", "w e" }, Items());
         Is(b.W == 1 && b.D == 2 && b.Runs.Count == 1 && b.Runs[0][0] == 0 && b.Runs[0][2] == 0, "wall on x=0");

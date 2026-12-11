@@ -4,6 +4,7 @@ using System.Reflection;
 using Sims3.Gameplay;
 using Sims3.Gameplay.Abstracts;
 using Sims3.Gameplay.Actors;
+using Sims3.Gameplay.Core;
 using Sims3.Gameplay.Interactions;
 using Sims3.Gameplay.Interfaces;
 using Sims3.Gameplay.ObjectComponents;
@@ -27,16 +28,20 @@ namespace Ts3Fixes
     // no sit slot, or the plan fails (planned with DoRouteFail off: no route-fail balloon; EA then walks as before). One
     // try per story.
     // Scope: one switch for every Sim, household included (user-approved 2026-11-24). Off = compare mode: counted.
-    // readwalklog writes one line per act. Counters 4590-4595. Check: ReadWalkCheck. Swaps: Sim.LoopIdle (its step in LoopIdleHook.cs),
+    // readlane / readlanehh (docs/686 §22.8, default off, RlTry below): a parent idling on a portal lane end steps off it.
+    // readwalklog writes one line per act. Counters 4590-4595, readlane 6020-6025. Check: ReadWalkCheck. Swaps: Sim.LoopIdle (its step in LoopIdleHook.cs),
     // Sim.RouteToObjectRadialRange (both with a stub).
     public static partial class Fixes
     {
         const int kRwWalkFar = 4590, kRwWalkNear = 4591, kRwWould = 4592, kRwKept = 4593, kRwFailed = 4594, kRwErrors = 4595;
+        const int kRlCases = 6020, kRlStepped = 6021, kRlWould = 6022, kRlExempt = 6023, kRlNoSpot = 6024, kRlErrors = 6025;
 
         static readonly Type sRwType = typeof(Bed).GetNestedType("Bed_ReadToSleep", BindingFlags.NonPublic);
         static readonly Type sRwEnterType = typeof(Bed).Assembly.GetType("Sims3.Gameplay.Objects.Beds.EnterRelaxing");
         static readonly FieldInfo sRwEntryPart = sRwEnterType != null ? sRwEnterType.GetField("mEntryPart", kInstAll) : null;
         static readonly Dictionary<ulong, bool> sRwTried = new Dictionary<ulong, bool>();  // Bed_ReadToSleep instance ids with a decision
+        static readonly Dictionary<ulong, bool> sRlTried = new Dictionary<ulong, bool>();  // readlane: the same, for the lane-end test
+        static readonly List<Vector3> sRlEnds = new List<Vector3>();
         static readonly LineCapCore sRwCap = new LineCapCore(20, 60000, 300);
         static readonly string[] kRwWhy = { "", "", "no sit slot", "sit slot on the child's way", "" };
         static string sRwLast = "", sRwLastError = "", sRwMissing = "";
@@ -58,7 +63,7 @@ namespace Ts3Fixes
             if (sRwType != null && me.InteractionQueue != null)
             {
                 InteractionInstance ii = me.InteractionQueue.GetCurrentInteraction();
-                if (ii != null && ii.GetType() == sRwType) RwTry(me, ii, null);
+                if (ii != null && ii.GetType() == sRwType) { RwTry(me, ii, null); RlTry(me, ii); }
             }
         }
 
@@ -142,6 +147,100 @@ namespace Ts3Fixes
             return true;
         }
 
+        // readlane / readlanehh (docs/686 §22.8, default off). [verified, decompiled Bed.Bed_ReadToSleep.Run] While the
+        // child walks to the bed the parent idles where it stands; EA moves it first only when it is farther than 5 m or
+        // stands on one of the bed's routing slot footprints, so that it is not in the child's way. A parent that stopped
+        // on a door's lane end (often where the 3-5 m walk ends, just inside the bedroom door) is in the child's way all
+        // the same: a standing Sim's footprint fails the lane-end cell test of every plan's portal edge (0x634500 ->
+        // 0x6338A0, docs/686 §7a), so the child's stand-and-wait replans answer DestinationPortalLocked with no blocker,
+        // nothing is pushed, and both wait until the timeout fails the child's route (s2852: Martina Collins, 3 x 21
+        // sim-min, Rosemarie on the far lane end of the bedroom door). Fix, once per story, in the parent's own idle loop
+        // (LoopIdle step): a parent within kLaneEnd of a portal lane end on its floor walks to a free spot of its own
+        // room (the game's push plan: same room, rings 2-3 m, away from the lane end first), not near any lane end and
+        // not on the bed's routing slot footprints. The story goes on; nothing is pushed, cancelled or teleported.
+        // A failed plan or walk keeps the game's wait. Household and selected parents need readlanehh as well.
+        static void RlTry(Sim me, InteractionInstance ii)
+        {
+            if (sRlTried.ContainsKey(ii.Id)) return;
+            Sim child = ii.Target as Sim;
+            InteractionInstance link = ii.LinkedInteractionInstance;
+            if (child == null || link == null || child.InteractionQueue == null || Simulator.CurrentTask != me.ObjectId) return;
+            int[] c = PatchCounters();
+            Bed bed;
+            Vector3 p;
+            int step;
+            Lot lot = me.LotCurrent;
+            try
+            {
+                InteractionInstance trans = child.InteractionQueue.TransitionInteraction;
+                bed = trans != null ? trans.Target as Bed : null;
+                bool childToBed = bed != null && child.InteractionQueue.GetHeadInteraction() == link && trans.GetType().Name != "GetOutOfBed";  // EA's own test (the class is internal)
+                bool childIn = child.CurrentInteraction == link;
+                p = me.Position;
+                bool onEnd = false;
+                if (!childIn && childToBed && lot != null && !lot.IsWorldLot)
+                {
+                    PrxLaneEnds(lot, p, sRlEnds);
+                    onEnd = PrxNearEnd(sRlEnds, p.x, p.y, p.z, ReadWalkCore.kLaneEnd) >= 0;
+                }
+                bool on = ShortcutOn("readlane");
+                step = ReadWalkCore.LaneStep(childIn, childToBed, onEnd, on, !IsPlayerSim(me) || ShortcutOn("readlanehh"));
+            }
+            catch (ResetException) { throw; }
+            catch (Exception e) { RlError(e); sRlTried[ii.Id] = true; return; }
+            if (step == ReadWalkCore.kLaneNotYet) return;
+            if (sRlTried.Count >= 256) sRlTried.Clear();
+            sRlTried[ii.Id] = true;
+            if (step == ReadWalkCore.kLaneClear) return;
+            c[kRlCases]++;
+            string who = me.FullName + " (" + ShlWho(me) + ") waits on a lane end at " + V(p) + " while " + child.FullName + " walks to " + bed.GetType().Name;
+            if (step == ReadWalkCore.kLaneWould) { c[kRlWould]++; RwLine("readlane would step off: " + who); return; }
+            if (step == ReadWalkCore.kLaneExempt) { c[kRlExempt]++; RwLine("readlane exempt (household, readlanehh off): " + who); return; }
+            Slot[] bedSlots;
+            try { bedSlots = bed.GetRoutingSlots(); }
+            catch (ResetException) { throw; }
+            catch (Exception e) { RlError(e); return; }
+            // review r6 F11: sRlEnds is shared; the walk below yields and another parent's RlTry may refill it. Own copy from here on.
+            List<Vector3> ends = new List<Vector3>(sRlEnds);
+            Vector3 end = ends[PrxNearEnd(ends, p.x, p.y, p.z, ReadWalkCore.kLaneEnd)];
+            int plans = 0;
+            for (int i = 0; i < PetRelaxCore.kCandidates && plans < kPrxMaxPlans; i++)
+            {
+                float x, z;
+                if (!PetRelaxCore.Candidate(i, p.x, p.z, end.x, end.z, out x, out z) || PrxNearEnd(ends, x, p.y, z, ReadWalkCore.kLaneSpot) >= 0) continue;
+                Vector3 spot = new Vector3(x, p.y, z);
+                if (RlOnBedSlot(bed, bedSlots, spot)) continue;  // EA's own rule: not on the bed's routing slots
+                Route r = me.CreateRoute();
+                if (!r.IsPointRoutable(spot)) continue;
+                r.SetValidRooms(lot.LotId, new int[] { me.RoomId });  // the game's push plan: stay in this room
+                r.DoRouteFail = false;
+                plans++;
+                if (!r.PlanToPoint(spot).Succeeded()) continue;
+                bool ok = me.DoRoute(r);  // no catch round the walk: a reset must unwind the Sim's stack
+                Vector3 now = me.Position;
+                if (!ok || PrxNearEnd(ends, now.x, now.y, now.z, ReadWalkCore.kLaneEnd) >= 0) break;  // stopped on the way: the game's wait as it was
+                c[kRlStepped]++;
+                RwLine("readlane stepped off: " + who + ", now at " + V(now));
+                return;
+            }
+            c[kRlNoSpot]++;
+            RwLine("readlane kept, no free spot or walk (" + plans + " plans): " + who);
+        }
+
+        static bool RlOnBedSlot(Bed bed, Slot[] slots, Vector3 at)
+        {
+            for (int i = 0; slots != null && i < slots.Length; i++)
+                if (World.ObjectFootprintContainsPoint(bed.ObjectId, (uint)slots[i], at)) return true;
+            return false;
+        }
+
+        static void RlError(Exception e)
+        {
+            int n = PatchCounters()[kRlErrors]++;
+            sRwLastError = "readlane: error: " + e.GetType().Name + ": " + e.Message;
+            if (n < 3) DiagLine(sRwLastError);
+        }
+
         static void RwError(Exception e)
         {
             int n = PatchCounters()[kRwErrors]++;
@@ -157,6 +256,8 @@ namespace Ts3Fixes
             return "readwalk: walks to the sit slot: instead of the 3-5 m walk " + c[kRwWalkFar] + ", while the child gets in " + c[kRwWalkNear]
                 + "; off: would " + c[kRwWould] + "; kept (no sit slot, slot on the child's way) " + c[kRwKept] + "; plan or walk failed (the game's walk) " + c[kRwFailed]
                 + "; errors " + c[kRwErrors] + (sRwLastError.Length > 0 ? " (last: " + sRwLastError + ")" : "") + "; " + GlMembers(sRwMissing)
+                + "; readlane (parent on a lane end): cases " + c[kRlCases] + ", stepped off " + c[kRlStepped] + ", would " + c[kRlWould] + ", exempt " + c[kRlExempt]
+                + ", no spot or walk " + c[kRlNoSpot] + ", errors " + c[kRlErrors]
                 + (sRwLast.Length > 0 ? "; last: " + sRwLast : "");
         }
 
@@ -189,7 +290,9 @@ namespace Ts3Fixes
             bool fixedNow = ReadWalkCore.Step(false, true, true, 4f) == ReadWalkCore.kWalk && on;
             bool controls = ReadWalkCore.Step(true, true, true, 4f) == ReadWalkCore.kKeepChildIn && ReadWalkCore.Step(false, false, true, 4f) == ReadWalkCore.kWaitPart
                 && ReadWalkCore.Step(false, true, false, 4f) == ReadWalkCore.kKeepNoSlot && ReadWalkCore.Step(false, true, true, 0.1f) == ReadWalkCore.kKeepOnRoute
-                && ReadWalkCore.SegDistSq(0f, 1f, -1f, 0f, 1f, 0f) == 1f && ReadWalkCore.SegDistSq(3f, 0f, -1f, 0f, 1f, 0f) == 4f;
+                && ReadWalkCore.SegDistSq(0f, 1f, -1f, 0f, 1f, 0f) == 1f && ReadWalkCore.SegDistSq(3f, 0f, -1f, 0f, 1f, 0f) == 4f
+                && ReadWalkCore.LaneStep(false, true, true, true, true) == ReadWalkCore.kLaneStep && ReadWalkCore.LaneStep(true, true, true, true, true) == ReadWalkCore.kLaneNotYet
+                && ReadWalkCore.LaneStep(false, true, false, true, true) == ReadWalkCore.kLaneClear && ReadWalkCore.LaneStep(false, true, true, true, false) == ReadWalkCore.kLaneExempt;
             return "readwalk check (switch " + (on ? "on" : "off") + "): the story's parent walks to the sit slot once the child's part is known=" + fixedNow
                 + "; control: child in bed, part unknown, no slot, slot on the child's way kept=" + controls + "; verdict: " + GlVerdict(on, fixedNow, controls, sRwMissing.Length == 0) + "; " + RwCounters();
         }

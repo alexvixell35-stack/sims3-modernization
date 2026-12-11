@@ -252,7 +252,7 @@ static void WxShadowNote(DWORD walk, DWORD tab, const WjCtx& c, DWORD goal, DWOR
     if (walk == tab) return;
     InterlockedIncrement(&k.wxMismatch);
     if (InterlockedIncrement(&k.wxLines) <= 10)
-        Log("WATER SCAN TABLE MISMATCH: w %lu h %lu goal %lu cell %lu dir %lu flag %lu boxes %d,%d %d,%d -> table %lu, walk %lu (the walk's result is used)",
+        Log("WATER SCAN TABLE MISMATCH: w %lu h %lu goal %lu cell %lu dir %lu flag %lu boxes %d,%d %d,%d -> table %lu, walk %lu (the walk's result is used)",  // log-path: ok dir = step direction
             c.w, c.h, goal, cell, dir, flag & 0xFF, c.o[4], c.o[5], c.o[6], c.o[7], tab, walk);
 }
 
