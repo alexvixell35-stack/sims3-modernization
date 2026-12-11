@@ -533,6 +533,8 @@ namespace Ts3Fixes
                 case "rewardgiver": return EpLive(typeof(RewardGiverHook), 1, "sObjComponents", sObjComponents, null);
                 case "rhentryrelax": return EpLive(typeof(RheEnterHook), 1);
                 case "rhentryrelaxnear": return EpLive(typeof(RheEnterHook), 1);
+                case "rhentryrelaxseen": return EpLive(typeof(RheEnterHook), 1);
+                case "rhentryrelaxseenhh": return EpLive(typeof(RheEnterHook), 1);
                 case "rhexitunseen": return EpLive(typeof(RhxSkipHook), 1);
                 case "rinkexit": return EpLive(typeof(RinkExitHook), 2, "sRxQueue", sRxQueue, null);
                 case "rolenullguard": return EpJoin(EpJoin(EpJoin(EpLive(typeof(BRnDrinkHook), 1), EpLive(typeof(BRnSnackHook), 1)), EpLive(typeof(BRnSocialHook), 1)), EpLive(typeof(BRnWaiterHook), 2));

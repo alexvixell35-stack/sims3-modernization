@@ -232230,6 +232230,581 @@
     ]
   },
   {
+    "id": "laneholderpush-force",
+    "bug": "Lane holders that never reach Sim.LoopIdle (49 EA WaitForExitReason loops: Phone.CallChat.DoChat, Interaction.DoLoop/DoTimedLoop, GroupChatB, WaitToBeTalkedTo ...) or refuse the game's push close a door to every plan. EA's door push forced out of an interaction is taken only at a strictly higher priority (AddNextIfPossible -> HigherPriorityNext), so an autonomous walker never moves an autonomous holder; laneidlenudge only reports 'no idle point' (docs/705)",
+    "fix": "ts3fixes LaneHolderPush.cs (rules LaneHolderPushCore.cs): laneholderpush (+ laneholderpushhh), default off, read at load: at laneidlenudge's no-idle-point report (and after two refused standwaitlane pushes) EA's push is forced out of the interaction one value step above the holder's autonomous priority; never a player's order, privacy, partner of the waiter, a Sim at its object, NPC behaviour priorities; docs/705",
+    "save": "any world with a vacant empty lot (the household is made by the repro)",
+    "switches": [
+      "laneholderpush",
+      "laneholderpushhh"
+    ],
+    "note": "UNVERIFIED (2026-12-11, written from code, not yet run). Staging and case check as laneplanclip-force (docs/704 §2: the caller stays within 0.4 m of the lane end in CallChat, DoChat waits on WaitForExitReason and never idles). Here the waiter's walk is its own autonomous Go Here (LanePlanClipCheck goauto, Autonomous priority), the caller's call is autonomous too: laneidlenudge's inventory push (docs/704 §3) goes at the waiter's priority and EA refuses it (InteractionPriority.CompareTo equal, no HigherPriorityNext); laneplanclip off, so nothing else lets the walk through and the 18 repeats on every attempt. The third attempt comes past LaneIdleCore.kNoIdleMin (2 sim-min, 1 s each at normal speed), where the no-idle-point report hands the caller to laneholderpush. Arms: off (laneholderpush off: compare mode; the caller stays), on (EA's push forced one step above the caller's priority: BePushed walks him off). Package built --on kLaneHolderPush,kLaneIdleNudge (both read at load). laneholderpushhh is never set on: the holder is an NPC (the hh arm adds no case).",
+    "expect": "off: 'laneidlenudge: push refused by EA's priority rule: <NPC> (npc, CallChat ...)', 'laneidlenudge: no idle point: <NPC> ...', 'laneholderpush: off: would push: <NPC> ... (no idle point)', would >= 1, the caller on_end=True. on: 'laneholderpush: pushed (EA's push, forced out of the interaction): <NPC> ...', pushed >= 1, the caller on_end=False. errors 0.",
+    "regexCases": {},
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "laneplanclip": false,
+          "laneplancliphh": false,
+          "laneidlenudge": false,
+          "laneidlenudgehh": false
+        }
+      }
+    ],
+    "steps": [
+      {
+        "cmd": "make_household",
+        "args": {
+          "name": "Lanechat",
+          "empty_lot": true,
+          "sims": [
+            {
+              "key": "a",
+              "first": "Ana",
+              "last": "Lanechat",
+              "age": "YoungAdult",
+              "gender": "Female",
+              "traits": [
+                "Neat"
+              ]
+            },
+            {
+              "key": "b",
+              "first": "Ben",
+              "last": "Lanechat",
+              "age": "YoungAdult",
+              "gender": "Male",
+              "traits": [
+                "Loner"
+              ]
+            }
+          ]
+        },
+        "waitS": 5,
+        "timeoutS": 120,
+        "note": "Edit Town: two young adults (Ben is the waiter)"
+      },
+      {
+        "cmd": "switch_household",
+        "args": {
+          "household": "Lanechat"
+        },
+        "waitS": 30,
+        "timeoutS": 120,
+        "note": "Edit Town: Change Active Household"
+      },
+      {
+        "cmd": "clock_hour",
+        "setup": true,
+        "args": {
+          "hour": 11
+        },
+        "waitS": 1,
+        "note": "daylight"
+      },
+      {
+        "cmd": "autonomy",
+        "setup": true,
+        "args": {
+          "sim": "household",
+          "enabled": false
+        },
+        "waitS": 1,
+        "note": "nothing but the orders moves the household"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2
+      },
+      {
+        "cmd": "household_funds",
+        "args": {
+          "household": "Lanechat",
+          "set": 20000
+        },
+        "waitS": 1,
+        "note": "funds for the walls and two doors"
+      },
+      {
+        "cmd": "build_layout",
+        "args": {
+          "map": [
+            "E E E",
+            "E E E",
+            "w D w",
+            "E E E",
+            "E E E",
+            "E X E"
+          ],
+          "house": true,
+          "margin": 0,
+          "margin_top": 0,
+          "roof": false,
+          "lights": 0,
+          "sim_timeout_s": 120
+        },
+        "waitS": 3,
+        "timeoutS": 600,
+        "until": {
+          "cmd": "build_layout",
+          "args": {
+            "result": true
+          },
+          "all": [
+            {
+              "path": "passed",
+              "equals": true
+            }
+          ],
+          "failOn": "error",
+          "everyS": 3,
+          "maxS": 400
+        },
+        "note": "back room (tiles z0-z1) | one real door (map D) between tiles 1,1 and 1,2 | hall z3-z5, house door on the +z wall. The waiter stands on tile 1,4: the map door is the nearest door"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "Build and Buy paused the clock"
+      },
+      {
+        "cmd": "lot_layout",
+        "args": {
+          "query": "door"
+        },
+        "max": 400,
+        "note": "setup gate: two doors on the lot",
+        "until": {
+          "cmd": "lot_layout",
+          "args": {
+            "query": "door"
+          },
+          "all": [
+            {
+              "path": "objects.1.position.y",
+              "atLeast": -10000
+            }
+          ],
+          "everyS": 2,
+          "maxS": 6
+        }
+      },
+      {
+        "cmd": "spawn_sims",
+        "args": {
+          "count": 1
+        },
+        "waitS": 5,
+        "optional": true,
+        "note": "one instantiated adult NPC at least (the stage takes the nearest one)"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.LaneHolderPushCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "max": 4000,
+        "waitS": 1,
+        "mustMatch": "=True; controls .*=True",
+        "note": "offline rules in game"
+      },
+      {
+        "cmd": "patches",
+        "setup": true,
+        "args": {
+          "laneholderpush": false,
+          "laneholderpushhh": false,
+          "laneidlenudge": true,
+          "laneidlenudgehh": false,
+          "laneplanclip": false,
+          "laneplancliphh": false,
+          "routefaillog": true,
+          "routecauselog": true
+        },
+        "waitS": 1,
+        "note": "off: switches (the package loaded laneholderpush and laneidlenudge on)"
+      },
+      {
+        "cmd": "cancel_interactions",
+        "args": {
+          "sim": "Ben Lanechat"
+        },
+        "waitS": 2,
+        "note": "reset: the waiter idle"
+      },
+      {
+        "cmd": "mem_mark",
+        "args": {
+          "tag": "laneholderpush-off"
+        },
+        "note": "log marker"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.LaneHolderPushCheck",
+          "args": [
+            "reset"
+          ]
+        },
+        "max": 400,
+        "waitS": 0,
+        "mustMatch": "reset: \\d+ marks dropped",
+        "setup": true,
+        "note": "fresh marks for this arm (test-only aid)"
+      },
+      {
+        "cmd": "place_sim",
+        "setup": true,
+        "args": {
+          "sim": "Ben Lanechat",
+          "layout_tile": [
+            1,
+            4
+          ]
+        },
+        "max": 400,
+        "waitS": 1,
+        "mustMatch": "\"off_by_m\":0(\\.\\d+)?[,}]",
+        "hollow": "the waiter is not on its tile",
+        "note": "off: the waiter in the hall"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.LanePlanClipCheck",
+          "args": [
+            "stage:Ben Lanechat"
+          ]
+        },
+        "max": 1500,
+        "waitS": 1,
+        "mustMatch": "staged true",
+        "setup": true,
+        "hollow": "no door, no NPC, or no spot within 0.4 m of a lane end where EA lets a caller stay",
+        "note": "off: the stage (laneplanclip-force's)"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.LanePlanClipCheck",
+          "args": [
+            "call"
+          ]
+        },
+        "max": 1500,
+        "waitS": 4,
+        "mustMatch": "call: CallChat queued",
+        "setup": true,
+        "hollow": "the NPC's phone call was not queued",
+        "note": "off: EA's Phone.CallChat as the NPC's own autonomous pick"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.LanePlanClipCheck",
+          "args": [
+            "where"
+          ]
+        },
+        "max": 1500,
+        "waitS": 0,
+        "mustMatch": "holder .* CallChat on_end=True",
+        "setup": true,
+        "hollow": "the NPC is not within 0.5 m of the lane end in CallChat",
+        "note": "off: setup gate: the caller on the lane end"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.LanePlanClipCheck",
+          "args": [
+            "goauto"
+          ]
+        },
+        "max": 1500,
+        "waitS": 4,
+        "mustMatch": "go: GoHere \\(autonomous\\) queued",
+        "note": "off: the waiter's own autonomous Go Here through the door, attempt 1 (each fails 18 and marks the caller; the third comes past laneidlenudge's 2 sim-min)"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.LanePlanClipCheck",
+          "args": [
+            "goauto"
+          ]
+        },
+        "max": 1500,
+        "waitS": 4,
+        "mustMatch": "go: GoHere \\(autonomous\\) queued",
+        "note": "off: the waiter's own autonomous Go Here through the door, attempt 2 (each fails 18 and marks the caller; the third comes past laneidlenudge's 2 sim-min)"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.LanePlanClipCheck",
+          "args": [
+            "goauto"
+          ]
+        },
+        "max": 1500,
+        "waitS": 4,
+        "mustMatch": "go: GoHere \\(autonomous\\) queued",
+        "note": "off: the waiter's own autonomous Go Here through the door, attempt 3 (each fails 18 and marks the caller; the third comes past laneidlenudge's 2 sim-min)"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.LaneIdleCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "max": 4000,
+        "waitS": 1,
+        "mustMatch": "push refused by EA [1-9]",
+        "hollow": "EA's door push at the waiter's (equal) priority was not refused: not this case",
+        "note": "off: EA's own push at the waiter's priority refused (the bug's half)"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.LaneHolderPushCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "max": 4000,
+        "waitS": 1,
+        "mustMatch": "off: would push [1-9]",
+        "hollow": "no holder reached the no idle point push: not this case",
+        "note": "off: compare mode counted the case"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.LanePlanClipCheck",
+          "args": [
+            "where"
+          ]
+        },
+        "max": 1500,
+        "waitS": 0,
+        "mustMatch": "CallChat on_end=True",
+        "note": "off: the caller still holds the door (the bug)"
+      },
+      {
+        "cmd": "patches",
+        "setup": true,
+        "args": {
+          "laneholderpush": true,
+          "laneholderpushhh": false,
+          "laneidlenudge": true,
+          "laneidlenudgehh": false,
+          "laneplanclip": false,
+          "laneplancliphh": false,
+          "routefaillog": true,
+          "routecauselog": true
+        },
+        "waitS": 1,
+        "note": "on: switches (the package loaded laneholderpush and laneidlenudge on)"
+      },
+      {
+        "cmd": "cancel_interactions",
+        "args": {
+          "sim": "Ben Lanechat"
+        },
+        "waitS": 2,
+        "note": "reset: the waiter idle"
+      },
+      {
+        "cmd": "mem_mark",
+        "args": {
+          "tag": "laneholderpush-on"
+        },
+        "note": "log marker"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.LaneHolderPushCheck",
+          "args": [
+            "reset"
+          ]
+        },
+        "max": 400,
+        "waitS": 0,
+        "mustMatch": "reset: \\d+ marks dropped",
+        "setup": true,
+        "note": "fresh marks for this arm (test-only aid)"
+      },
+      {
+        "cmd": "place_sim",
+        "setup": true,
+        "args": {
+          "sim": "Ben Lanechat",
+          "layout_tile": [
+            1,
+            4
+          ]
+        },
+        "max": 400,
+        "waitS": 1,
+        "mustMatch": "\"off_by_m\":0(\\.\\d+)?[,}]",
+        "hollow": "the waiter is not on its tile",
+        "note": "on: the waiter in the hall"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.LanePlanClipCheck",
+          "args": [
+            "stage:Ben Lanechat"
+          ]
+        },
+        "max": 1500,
+        "waitS": 1,
+        "mustMatch": "staged true",
+        "setup": true,
+        "hollow": "no door, no NPC, or no spot within 0.4 m of a lane end where EA lets a caller stay",
+        "note": "on: the stage (laneplanclip-force's)"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.LanePlanClipCheck",
+          "args": [
+            "call"
+          ]
+        },
+        "max": 1500,
+        "waitS": 4,
+        "mustMatch": "call: CallChat queued",
+        "setup": true,
+        "hollow": "the NPC's phone call was not queued",
+        "note": "on: EA's Phone.CallChat as the NPC's own autonomous pick"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.LanePlanClipCheck",
+          "args": [
+            "where"
+          ]
+        },
+        "max": 1500,
+        "waitS": 0,
+        "mustMatch": "holder .* CallChat on_end=True",
+        "setup": true,
+        "hollow": "the NPC is not within 0.5 m of the lane end in CallChat",
+        "note": "on: setup gate: the caller on the lane end"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.LanePlanClipCheck",
+          "args": [
+            "goauto"
+          ]
+        },
+        "max": 1500,
+        "waitS": 4,
+        "mustMatch": "go: GoHere \\(autonomous\\) queued",
+        "note": "on: the waiter's own autonomous Go Here through the door, attempt 1 (each fails 18 and marks the caller; the third comes past laneidlenudge's 2 sim-min)"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.LanePlanClipCheck",
+          "args": [
+            "goauto"
+          ]
+        },
+        "max": 1500,
+        "waitS": 4,
+        "mustMatch": "go: GoHere \\(autonomous\\) queued",
+        "note": "on: the waiter's own autonomous Go Here through the door, attempt 2 (each fails 18 and marks the caller; the third comes past laneidlenudge's 2 sim-min)"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.LanePlanClipCheck",
+          "args": [
+            "goauto"
+          ]
+        },
+        "max": 1500,
+        "waitS": 4,
+        "mustMatch": "go: GoHere \\(autonomous\\) queued",
+        "note": "on: the waiter's own autonomous Go Here through the door, attempt 3 (each fails 18 and marks the caller; the third comes past laneidlenudge's 2 sim-min)"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.LaneIdleCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "max": 4000,
+        "waitS": 1,
+        "mustMatch": "push refused by EA [1-9]",
+        "hollow": "EA's door push at the waiter's (equal) priority was not refused: not this case",
+        "note": "on: EA's own push at the waiter's priority refused (the bug's half)"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.LaneHolderPushCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "max": 4000,
+        "waitS": 3,
+        "mustMatch": "\\), pushed [1-9]",
+        "note": "on: EA's push forced out of the call, one step above the caller's autonomous priority"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.LanePlanClipCheck",
+          "args": [
+            "where"
+          ]
+        },
+        "max": 1500,
+        "waitS": 0,
+        "mustMatch": "on_end=False",
+        "note": "on: the caller walked off the lane end (EA's BePushed walk)"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.LaneHolderPushCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "max": 4000,
+        "waitS": 1,
+        "mustMatch": "errors 0",
+        "note": "end: laneholderpush errors 0"
+      }
+    ]
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",

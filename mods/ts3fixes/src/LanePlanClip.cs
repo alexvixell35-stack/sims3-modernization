@@ -368,11 +368,14 @@ namespace Ts3Fixes
         }
 
         // go: the staged waiter's Go Here to the goal as the player's order (Terrain.GoHere, UserDirected, the clicked point set).
-        static string LpcGo()
+        // goauto (docs/705 laneholderpush-force): the same walk as the waiter's own autonomous pick (Autonomous priority, the
+        // holder's level: EA's door push at the waiter's priority is refused, the case laneholderpush answers).
+        static string LpcGo(bool auto)
         {
             Sim w = LpcSim(sLpcStWaiter);
             if (w == null || !BuValid(sLpcStGoal)) return "go: stage first";
-            InteractionInstance ii = Terrain.GoHere.GetSingleton(w, sLpcStGoal).CreateInstance(Terrain.Singleton, w, new InteractionPriority(InteractionPriorityLevel.UserDirected), false, true);
+            InteractionInstance ii = Terrain.GoHere.GetSingleton(w, sLpcStGoal).CreateInstance(Terrain.Singleton, w,
+                new InteractionPriority(auto ? InteractionPriorityLevel.Autonomous : InteractionPriorityLevel.UserDirected), auto, true);
             Terrain.GoHere gh = ii as Terrain.GoHere;
             if (gh != null) gh.SetDestination(sLpcStGoal, false);
             FieldInfo f = ii.GetType().GetField("Hit", BindingFlags.Public | BindingFlags.Instance);
@@ -384,7 +387,7 @@ namespace Ts3Fixes
                 hit.mId = at != null ? at.LotId : 0;
                 f.SetValue(ii, hit);
             }
-            return "go: GoHere " + (w.InteractionQueue.Add(ii) ? "queued" : "refused") + " for " + w.FullName + " to " + V(sLpcStGoal);
+            return "go: GoHere" + (auto ? " (autonomous) " : " ") + (w.InteractionQueue.Add(ii) ? "queued" : "refused") + " for " + w.FullName + " to " + V(sLpcStGoal);
         }
 
         // where: the staged Sims now (setup gates and the arm's verdict).
@@ -414,9 +417,10 @@ namespace Ts3Fixes
             if (what == "result") return LpcCounters() + "; last: " + (sLpcLast.Length > 0 ? sLpcLast : "none");
             if (what != null && what.StartsWith("stage:", StringComparison.Ordinal)) return LpcStage(what.Substring(6));
             if (what == "call") return LpcCall();
-            if (what == "go") return LpcGo();
+            if (what == "go") return LpcGo(false);
+            if (what == "goauto") return LpcGo(true);
             if (what == "where") return LpcWhere();
-            if (what != "run") return "laneplanclip <run|result|stage:Waiter Name|call|go|where>";
+            if (what != "run") return "laneplanclip <run|result|stage:Waiter Name|call|go|goauto|where>";
             const int k18 = LanePlanClipCore.kPortalLocked;
             bool bug = LanePlanClipCore.Decide(k18, 1, false, false, true, false, true, false, -1f) == LanePlanClipCore.kGo
                 && LanePlanClipCore.Decide(k18, 1, false, false, true, true, true, true, -1f) == LanePlanClipCore.kGo

@@ -25,6 +25,8 @@ const MONO ='Mono offload, parked: no Mono game runs allowed now (memory mono-pa
 const DEADSIM = 'opt-in, Dalexlol leak stress (#40, al342-al358)';
 // Switches with no repro on purpose. Dead ends: "dead end: <evidence>"; diagnostics; parked work.
 export const EXEMPT: Record<string, string> = {
+  rhentryrelaxseen: 'docs/705 §3: needs an NPC rabbit hole entry route that fails within 2 m of the door; community-lot enter slots cannot be blocked with the Buy tool, so no forced repro (selftest rhentryseen covers the rules)',
+  rhentryrelaxseenhh: 'as rhentryrelaxseen (household variant)',
   workoutexit: 'WorkoutExit.cs: acts only when bench animation switches are asked for faster than real time plays them (hours of workout at high game speed), which a forced repro cannot show in one short load; judged by soaks (counters 9340-9344 and npcstallend \'cancel did not take\' lines with WorkOut Strength heads); offline self-check tools/selftest/workoutexit',
   workoutexithh: 'WorkoutExit.cs: household arm of workoutexit (the same rule and counters)',
   groupwaitbound: 'docs/602: the stuck states need a follower or leader deleted or reset inside a group walk, or EA\'s situation timeout failing (which case is in the logs is not known), so no forced repro; judged by a soak pair on a world with group visits (group npcstallend lines, counters 9320-9331)',
