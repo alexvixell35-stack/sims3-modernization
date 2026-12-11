@@ -104,3 +104,91 @@ Counter 8619. The root is the tuning (target is the ring receiver, not the seat)
 
 8600 let through, 8601 still local, 8602 exempt, 8603 errors; 8604-8610 npcstallend why, 8611 errors; 8612-8616 posture
 guards (eat, newspaper, brain power, seat change, fun exit), 8617 exempt, 8618 errors, 8619 wedding guests watched standing.
+
+## 9. npcstallendlog: npcstallend's cancel step log (log only, default off; built 2026-12-11, NOT RUN)
+
+**Why.** The 12-11 cross-run census (1,303 run logs, 11-15..12-11) counts 716 npcstallend cancels that did not take, in 321
+runs: WorkOut Strength 339, Guitar / Piano / Drums / Bass Jam 377, SocialInteractionB 31. About half of those Sims show no
+later activity in the log. npcstallend ships ON in v0.3.4, so the shipped cut misses its two biggest stall kinds.
+
+**What EA does with the cancel** [verified, decompiled]. `InteractionQueue.CancelInteraction(head, false)` sets
+`Cancelled` / `CancelledReason = CanceledByScript`, then `CancelNthInteraction`:
+- a running head with the head lock held (`mIsHeadInteractionLocked`) or a posture transition open only gets
+  `Sim.AddExitReason(CanceledByScript)`. The running loop must test it.
+- otherwise the instance is removed from the queue (`RemoveInteraction`: `OnRemovedFromQueue`, `Cleanup`, the linked
+  partner cancelled). The running task is not told.
+
+`WorkOut.Run` loops with `DoLoop(ExitReason.Default, WorkOutLoop)` and the Jam play loop uses the same mask.
+`ExitReason.Default` holds `CanceledByScript`. So reading the code alone gives no reason for the instance to stay.
+
+**The log** (`npcstallendlog`, `NpcStallEndLog.cs`; rules `NpcLoopExitCore.CancelPath / LoopSees / StepVerdict /
+KeepToken`). For each npcstallend cancel:
+- **Before and after `CancelInteraction`:** the instance (queued, head, running, Run entered, StandardExit called,
+  Cancelled + reason), the queue (count, head lock read by reflection, open transition, running interaction), the Sim's
+  posture, the Sim's exit reason, and whether a Default-mask loop would see that exit reason.
+- **EA's path:** deferred (exit reason only), removed from the queue, or not queued.
+- **The next 10 sim-minutes** (npcstallend's own "did not take" window), checked every sim-minute: a token whenever
+  something changes (head or `same`, `exiting`, exit reason, posture, routing, moved), at most 12 tokens.
+- **One `npcstallendlog:` line at the end** with the verdict: took by minute N; still the head with the exit reason still
+  set (the running code does not test it); or still the head with the exit reason cleared (something cleared it).
+
+Counters 6933-6940:
+
+| Counter | Meaning |
+|---|---|
+| 6933 | logged |
+| 6934 | deferred |
+| 6935 | removed |
+| 6936 | took |
+| 6937 | stuck, exit reason set |
+| 6938 | stuck, exit reason cleared |
+| 6939 | not queued |
+| 6940 | errors |
+
+Slots 6923-6932 are held for `post/career-1204`: carpoolmisshh 6920-6928 and sureshotkeep 6930-6932 were never reserved.
+6920-6922 also overlap hblegcut-1211.
+
+**Pre-mortem.**
+- **Reflection of the private head lock fails in some build.** The log prints `lock ?` and the path falls back to
+  "removed"; the before/after states still show what happened.
+- **The 1 sim-minute alarm runs with no records.** It removes itself once no records are open, and is cleared at world
+  load.
+- **Many cuts at once.** At most 32 records are open (the oldest is ended "dropped") and at most 200 lines are written.
+- **A record outlives its Sim.** It holds only weak references to the Sim and the instance; a Sim that is gone ends the
+  record.
+- **A log read changes the game.** It cannot: the code makes no writes, pushes nothing and moves nothing. Gameplay is
+  identical with the switch on.
+
+**Static review.**
+- The record is taken in the same pass as the cancel, between `NleWhy` and `CancelInteraction`, so before/after bracket
+  EA's call exactly.
+- The alarm is `NeverPersisted` and named `Ts3Fixes.NpcStallEndLog`.
+- Errors are caught per record (`ResetException` rethrown).
+- No hook is installed, so there is no swap-stack row.
+- Selftest `tools/selftest/npcloopexit` has 16 new checks. 5 hand mutants are each killed:
+  - CancelPath `&&` -> `||`;
+  - CancelPath without `transitionOpen`;
+  - `kExitDefault` without `~`;
+  - StepVerdict `<` -> `<=`;
+  - KeepToken without the cap.
+
+**A/B soak (held, not run).** `spool-hold/nle1211off.job.json` / `nle1211on.job.json`: Isla Paradiso,
+60 min, the lnsoak format. Packages `pkg/npcloopexit-1211/` (run folder):
+- `ts3fixes-nle1211off.package`: `--on kNpcStallEndLog`. npcstallend ON as shipped, npcloopexit off.
+- `ts3fixes-nle1211on.package`: `--on kNpcStallEndLog,kNpcLoopExit`. The UpdateLoop hook installs only when on at load.
+
+Read with `nle1211-sum.py` (in ts3-runs) for both arms:
+- npcstallend stalls of 3 h or more per kind;
+- cancels not taken (the npcstallend line and counter 4104);
+- npcstallendlog verdicts and paths;
+- loop exits by EA's 3 h rule let through (8600; on > 0, off 0);
+- errors 8603 / 8611 / 4103 / 6940 and script errors.
+
+Pass for npcloopexit:
+- on arm: fewer 3 h+ stalls of the stale-flag kinds (WorkOut, Jam, ChatRandom, chess, computer games) than off, and
+  8600 > 0;
+- both arms: 0 errors.
+
+Fix-ledger row (the file is not on this branch's base; add it at the merge):
+`{"at":"2026-12-11","branch":"post/npcloopexit-1209","kind":"diag","scope":"npcstallendlog","note":"docs/719 §9:
+npcstallend cancel step log (log only, default off); soak pair nle1211off/on also proves npcloopexit"}`.

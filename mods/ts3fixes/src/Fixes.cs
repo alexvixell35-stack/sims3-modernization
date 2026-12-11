@@ -2089,6 +2089,7 @@ namespace Ts3Fixes
                 case "castfill": return Instantiator.kCastFill;
                 case "cartrip": return Instantiator.kCarTrip;  // CarTrip.cs (docs/693): an unseen NPC's car drive ended mid-trip at the leg end, EA's get-out follows, off
                 case "cartriplog": return Instantiator.kCarTripLog;  // CarTrip.cs: measure NPC drives, count what cartrip would cut, off
+                case "npcstallendlog": return Instantiator.kNpcStallEndLog;  // NpcStallEndLog.cs (docs/719 §9): npcstallend's cancel step log, off
                 case "npcloopexit": return Instantiator.kNpcLoopExit;  // NpcLoopExit.cs (docs/719): EA's 3 h NPC loop exit reads the current local-autonomy state, off
                 case "posturecastguard": return Instantiator.kPostureCastGuard;  // PostureCastGuard.cs (docs/719): unchecked posture casts take EA's nearest branch, NPCs, off
                 case "posturecastguardhh": return Instantiator.kPostureCastGuardHousehold;  // PostureCastGuard.cs: the same for household and selected Sims, off

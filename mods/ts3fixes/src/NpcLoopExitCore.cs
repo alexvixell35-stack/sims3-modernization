@@ -57,5 +57,37 @@ namespace Ts3Fixes
             if (!caseSeen || !on) return kEa;
             return player && !hh ? kExempt : kGuard;
         }
+
+        // ---- npcstallendlog (docs/719 §9): npcstallend's cancel step log, log only -------------------------------------
+        // EA's InteractionQueue.CancelNthInteraction for a head it cancels: a running head with the head lock held or a
+        // posture transition open only gets the exit reason (deferred: the loop must see it); otherwise the instance is
+        // removed from the queue at once (its Cleanup runs, the running task is not told).
+        internal const int kCancelDeferred = 0, kCancelRemoved = 1, kCancelNotQueued = 2;
+        internal static int CancelPath(bool queued, bool running, bool headLocked, bool transitionOpen)
+        {
+            if (!queued && !running) return kCancelNotQueued;
+            return running && (headLocked || transitionOpen) ? kCancelDeferred : kCancelRemoved;
+        }
+
+        // ExitReason.Default = ~(MaxSkillPointsReached | PlayIdle | ObjectStateChanged | MidRoutePushRequested | Replan): the
+        // mask DoLoop(ExitReason.Default) and WaitForExitReason(.., Default) test. True when a loop with that mask ends on it.
+        internal const int kExitDefault = ~(0x4000 | 0x20000 | 0x40000 | 0x100000 | 0x400000);
+        internal static bool LoopSees(int simExitReason) { return (simExitReason & kExitDefault) != 0; }
+
+        // Verdict after the follow-up minutes: took (the cancelled instance left the head), still there with the exit reason
+        // still set (the running code does not test it), still there with it cleared (something cleared it), or waiting.
+        internal const int kStepWait = 0, kStepTook = 1, kStepStuckSet = 2, kStepStuckCleared = 3;
+        internal static int StepVerdict(bool sameHead, double minutes, double limitMinutes, int simExitReason)
+        {
+            if (!sameHead) return kStepTook;
+            if (minutes < limitMinutes) return kStepWait;
+            return LoopSees(simExitReason) ? kStepStuckSet : kStepStuckCleared;
+        }
+
+        // The minute log keeps a token only when it differs from the last one kept; at most `cap` tokens.
+        internal static bool KeepToken(string last, string now, int kept, int cap)
+        {
+            return kept < cap && now != null && now != last;
+        }
     }
 }

@@ -780,6 +780,7 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
     <kDishPileCapBudget value="20" />
     <kNpcStallEnd value="True" />
     <kNpcStallEndHours value="3" />
+    <kNpcStallEndLog value="False" />
     <kNpcLoopExit value="False" />
     <kPostureCastGuard value="False" />
     <kPostureCastGuardHousehold value="False" />

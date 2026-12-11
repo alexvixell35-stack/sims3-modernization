@@ -37,6 +37,27 @@ static class NpcLoopExitTest
         Check(NpcLoopExitCore.Why(true, true, Auto, Auto, true, false, 4, 3, true, false) == NpcLoopExitCore.kWhyStale, "stale flag (the fix's case)");
         Check(NpcLoopExitCore.WhyName(NpcLoopExitCore.kWhyStale).Contains("stale") && NpcLoopExitCore.WhyName(99) == "?", "names");
 
+        // npcstallendlog (docs/719 §9): EA's CancelNthInteraction path, the Default mask, the follow-up verdict, tokens.
+        // Hand mutants (each makes at least one line below FAIL): CancelPath `&&` -> `||` (a running unlocked head reads as
+        // deferred); dropping `transitionOpen`; kExitDefault without the `~` (CanceledByScript unseen); StepVerdict `<` -> `<=`
+        // (10.0 min still waits); KeepToken without the cap test.
+        Check(NpcLoopExitCore.CancelPath(true, true, true, false) == NpcLoopExitCore.kCancelDeferred, "running head, lock held: deferred");
+        Check(NpcLoopExitCore.CancelPath(true, true, false, true) == NpcLoopExitCore.kCancelDeferred, "running head, transition open: deferred");
+        Check(NpcLoopExitCore.CancelPath(true, true, false, false) == NpcLoopExitCore.kCancelRemoved, "running head, no lock, no transition: removed");
+        Check(NpcLoopExitCore.CancelPath(true, false, true, true) == NpcLoopExitCore.kCancelRemoved, "queued, not running: removed");
+        Check(NpcLoopExitCore.CancelPath(false, false, false, false) == NpcLoopExitCore.kCancelNotQueued, "not queued");
+        Check(NpcLoopExitCore.LoopSees(0x200), "CanceledByScript is in ExitReason.Default");
+        Check(NpcLoopExitCore.LoopSees(0x20) && NpcLoopExitCore.LoopSees(0x40), "UserCanceled, Finished are in Default");
+        Check(!NpcLoopExitCore.LoopSees(0x4000 | 0x20000 | 0x40000 | 0x100000 | 0x400000), "the five bits Default leaves out");
+        Check(!NpcLoopExitCore.LoopSees(0), "no exit reason");
+        Check(NpcLoopExitCore.StepVerdict(false, 1, 10, 0) == NpcLoopExitCore.kStepTook, "head changed: took");
+        Check(NpcLoopExitCore.StepVerdict(true, 9.9, 10, 0x200) == NpcLoopExitCore.kStepWait, "same head before the window: wait");
+        Check(NpcLoopExitCore.StepVerdict(true, 10, 10, 0x200) == NpcLoopExitCore.kStepStuckSet, "same head at 10 min, reason set");
+        Check(NpcLoopExitCore.StepVerdict(true, 10, 10, 0) == NpcLoopExitCore.kStepStuckCleared, "same head at 10 min, reason cleared");
+        Check(NpcLoopExitCore.StepVerdict(true, 10, 10, 0x40000) == NpcLoopExitCore.kStepStuckCleared, "only a bit Default ignores: cleared");
+        Check(NpcLoopExitCore.KeepToken("a", "b", 0, 12) && !NpcLoopExitCore.KeepToken("a", "a", 0, 12), "keep changes only");
+        Check(!NpcLoopExitCore.KeepToken("a", "b", 12, 12) && !NpcLoopExitCore.KeepToken("a", null, 0, 12), "cap, null");
+
         // posturecastguard
         Check(NpcLoopExitCore.SeatCase(true, false), "sitting, not a SittingPosture (pool bar): the cast would be null");
         Check(!NpcLoopExitCore.SeatCase(true, true), "chair: EA");

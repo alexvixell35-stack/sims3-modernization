@@ -178,3 +178,5 @@
 #   cartrip cartriplog
 # npcloopexit / posturecastguard (docs/719), default off, built 2026-12-09 from code, NOT RUN in game:
 #   npcloopexit posturecastguard posturecastguardhh
+# npcstallendlog (docs/719 §9), default off, log only (npcstallend cancel step log), built 2026-12-11, NOT RUN:
+#   npcstallendlog

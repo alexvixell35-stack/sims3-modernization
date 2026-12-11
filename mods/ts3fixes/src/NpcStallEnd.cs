@@ -65,6 +65,7 @@ namespace Ts3Fixes
         static void NpcStallWorldLoad()
         {
             sNse.Clear(); sNseOutfitWait.Clear();
+            NslWorldLoad();
             if (AlarmManager.Global == null) return;
             if (sNseAlarm != AlarmHandle.kInvalidHandle) AlarmManager.Global.RemoveAlarm(sNseAlarm);
             sNseAlarm = AlarmManager.Global.AddAlarmRepeating(10f, TimeUnit.Minutes, delegate { try { NsePass(); } catch (Exception) { PatchCounters()[kNse + 3]++; } },
@@ -120,7 +121,9 @@ namespace Ts3Fixes
                 t.Tried = true;
                 t.Verdict = v;
                 string why = NleWhy(s, head);  // docs/719: why EA's own 3 h exit did not fire (read before the cancel)
+                NslRec step = NslBefore(s, head, def);  // npcstallendlog (docs/719 §9): the cancel's step log, log only
                 s.InteractionQueue.CancelInteraction(head, false);  // EA's cancel: CanceledByScript, the interaction's own exit
+                NslAfter(step, s, head);
                 c[kNse]++;
                 NseLog(s.FullName + " " + def + " stuck " + hours.ToString("0.0") + " sim-h, ended" + why);
                 return;
