@@ -182,7 +182,7 @@ namespace Ts3Fixes
         // portals with their own rule in Sim.OnPortalPathPlan (age, posture, traits, the running interaction)
         static bool DshSpecial(GameObject p)
         {
-            return p is FirefighterPole || p is IBoxStall || p is IHorseJump || p is ElevatorDoors || p is DivingBoard || p is Ladder;
+            return p is FirefighterPole || p is IBoxStall || p is IHorseJump || p is ElevatorDoors || p is DivingBoard || p is Ladder || PaOwnRule(p);  // PaOwnRule: portalask (docs/987)
         }
 
         // the ask (lot, routing object, portal object, rooms) was just answered "unlocked" by the game's callback

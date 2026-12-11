@@ -5,6 +5,7 @@
 // Also builds the TEST-ONLY mod mods/portalplan-test (MonoPatcher [TypePatch] on Lot.OnPortalPathPlan, docs/94 §20 job 17)
 // into build/ts3-portalplan-test.package when MonoPatcher's package is in the installer cache; skipped otherwise.
 import { execFileSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { join, resolve } from 'node:path';
@@ -32,6 +33,8 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
     <kNoRouteFailWalkOffscreen value="True" />
     <kStuckWatchdog value="True" />
     <kStuckWatchdogIdle value="True" />
+    <kStuckWatchdogOcean value="True" />
+    <kStuckWatchdogFailCap value="False" />
     <kRouteFailureBackoff value="True" />
     <kSaveCleanup value="False" />
     <kSnapshotCap value="0" />
@@ -44,6 +47,8 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
     <kPortalAdaptorLeak value="True" />
     <kCasGrid value="False" />
     <kCastFill value="True" />
+    <kCastQuick value="True" />
+    <kCastColorNow value="True" />
     <kSpatialCache value="False" />
     <kRoutableCache value="False" />
     <kStuckCheckBusy value="False" />
@@ -87,6 +92,7 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
     <kTooltipThrottle value="False" />
     <kDoorMirror value="True" />
     <kAutShadow value="False" />
+    <kImageShaAsync value="True" />
     <kReplanDefer value="False" />
     <kReplanSpread value="False" />
     <kUnseenEnvThrottle value="False" />
@@ -174,6 +180,7 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
     <kSafeSpotDedupe value="True" />
     <kWooHooSnap value="True" />
     <kWooHooSnapHousehold value="True" />
+    <kModSubclass value="True" />
     <kWooHooSnapLog value="False" />
     <kPairSnap value="True" />
     <kPairSnapHousehold value="True" />
@@ -181,6 +188,9 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
     <kSlotRetry value="True" />
     <kSlotRetryLog value="False" />
     <kQueueWake value="True" />
+    <kAutQueueHh value="False" />
+    <kAutQueueLog value="False" />
+    <kAutQueueHhRun value="2" />
     <kQueueWakeLog value="False" />
     <kPartnerPull value="True" />
     <kPartnerPullHh value="False" />
@@ -193,6 +203,10 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
     <kLineSwitchPc value="False" />
     <kBookSkipUnseen value="True" />
     <kAlibiWalk value="False" />
+    <kLineStale value="True" />
+    <kLineStaleHh value="False" />
+    <kLineStaleLog value="False" />
+    <kLineStaleMinutes value="5" />
     <kAlibiWalkLog value="False" />
     <kAlibiWalkMinM value="60" />
     <kAlibiWalkTailM value="10" />
@@ -205,6 +219,12 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
     <kLineSwitchMinutes value="2" />
     <kDoorSeat value="True" />
     <kDoorSeatHh value="True" />
+    <kStairAdj value="True" />
+    <kStairAdjHh value="False" />
+    <kStairObjPass value="True" />
+    <kStairObjPassHh value="False" />
+    <kStairReset value="True" />
+    <kStairResetHh value="False" />
     <kSeatReach value="True" />
     <kSeatReachHh value="True" />
     <kSeatSnapHh value="True" />
@@ -271,6 +291,10 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
     <kCleanDeferLog value="False" />
     <kFollowVeh value="True" />
     <kFollowVehHh value="True" />
+    <kWhackWatchNull value="True" />
+    <kErrFirstLog value="False" />
+    <kHorseJumpLoop value="True" />
+    <kHorseJumpLoopHh value="False" />
     <kRhImportCache value="True" />
     <kDnpSubjZero value="True" />
     <kOwResetHidden value="True" />
@@ -284,9 +308,52 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
     <kFamilyBath value="True" />
     <kFamilyBathHh value="True" />
     <kFamilyBathLog value="False" />
+    <kCloudedBorn value="False" />
+    <kCloudedVacant value="False" />
+    <kCloudedVenues value="False" />
+    <kCloudedWorldTypes value="False" />
+    <kCloudedTimeStatue value="False" />
+    <kCloudedCatchUp value="False" />
+    <kCloudedRecloud value="False" />
+    <kCloudedFutureReplays value="False" />
+    <kCloudedHorseJump value="False" />
+    <kCloudedSpawners value="False" />
+    <kCloudedWeatherStone value="False" />
+    <kCloudedShellRecord value="False" />
+    <kCloudedSmallReplays value="False" />
+    <kCloudedSpawnerCatchUp value="False" />
+    <kCloudedDesimStub value="False" />
+    <kCloudedHouseboats value="False" />
+    <kCloudedOwnables value="False" />
+    <kCloudedKeepObjects value="False" />
+    <kCloudedReaderProxy value="False" />
+    <kCloudedRabbitHoleHold value="False" />
+    <kCloudedCreateDetect value="False" />
+    <kCloudedRecordSkip value="False" />
+    <kCloudedStableIds value="False" />
+    <kCloudedSaveComplete value="False" />
+    <kCloudedRabbitHoleLive value="False" />
+    <kCloudedRabbitHoleDeferredQuery value="False" />
+    <kCloudedMapTags value="False" />
+    <kCloudedRabbitHoleHousehold value="False" />
+    <kCloudedTombs value="False" />
+    <kCloudedTombKeys value="False" />
+    <kCloudedTombTreasure value="False" />
+    <kCloudedFestivals value="False" />
+    <kCloudedDiveSites value="False" />
+    <kCloudedBeaches value="False" />
+    <kCloudedBornUrns value="False" />
+    <kCloudedBornScriptState value="False" />
+    <kCloudedCensus value="False" />
     <kWildLotSkip value="False" />
     <kWildLotSkipHours value="6" />
     <kWildLotSkipWalkHours value="8" />
+    <kPortalAsk value="True" />
+    <kPortalAskHousehold value="False" />
+    <kPortalAskLog value="False" />
+    <kBoxStallWait value="True" />
+    <kBoxStallWaitHousehold value="False" />
+    <kBoxStallWaitMinutes value="10" />
     <kUnseenBoatGenBoat value="True" />
     <kPetLongHome value="True" />
     <kPetLongVisit value="True" />
@@ -340,6 +407,9 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
     <kFightOrphanWait value="True" />
     <kPoolNoLane value="True" />
     <kAutonomyFailCooldown value="True" />
+    <kAutonomyFailCooldownHh value="False" />
+    <kAutonomyFailCooldownImm value="False" />
+    <kRouteFailFlagFix value="False" />
     <kVenuePickTime value="True" />
     <kVenuePickFast value="False" />
     <kFireworksFizzle value="True" />
@@ -427,8 +497,18 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
     <kFarObjLight value="False" />
     <kFarObjShadow value="False" />
     <kFarObjPulseProbe value="False" />
+    <kAlarmQuitRemove value="True" />
+    <kOutfitWaitSavedCache value="False" />
+    <kOutfitWaitSavedCacheVerify value="False" />
+    <kHourlySpread value="False" />
+    <kPartnerPullIdle value="False" />
     <kDeadRefConvo value="True" />
     <kTakeARiskGuard value="True" />
+    <kPlaypenFlags value="True" />
+    <kVoodooBindWait value="True" />
+    <kSaunaWooHooPreg value="True" />
+    <kLotEntryPet value="False" />
+    <kHorseLotEntry value="False" />
     <kMiniHomeLot value="True" />
     <kVehParkReserve value="False" />
     <kVehGetInLeak value="False" />
@@ -525,6 +605,10 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
     <kUpgradeFailAlarm value="True" />
     <kRepairTimeCache value="True" />
     <kBurglarIdle value="True" />
+    <kWwagonExit value="False" />
+    <kBurglarReact value="False" />
+    <kCopBreakLeave value="False" />
+    <kTimeTravelLeave value="False" />
     <kBurglarApt value="True" />
     <kGigWaitLeave value="True" />
     <kSculptPose value="True" />
@@ -535,6 +619,9 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
     <kKitArmNotice value="" />
     <kKitArmSwitches value="" />
     <kTrainBoost value="True" />
+    <kFakeMetaSeen value="True" />
+    <kFakeMetaBackoff value="False" />
+    <kPlaceholderUnseen value="False" />
     <kEatOutsideCount value="True" />
     <kQueueProximity value="True" />
     <kSubRouteFail value="True" />
@@ -782,6 +869,7 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
     <kNpcStallEndHours value="3" />
     <kStreetParkingListen value="True" />
     <kOwElevIdle value="True" />
+    <kOwIdleHome value="True" />
     <kSocialUnlinkEnd value="True" />
     <kPerfJobMissedListener value="True" />
     <kPicnicExit value="True" />
@@ -801,8 +889,20 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
     <kObjFailMemoFails value="2" />
     <kObjFailMemoWindowHours value="2" />
     <kObjFailMemoHours value="1" />
+    <kObjFailMemoHh value="False" />
+    <kPenWait value="True" />
+    <kPenWaitHh value="False" />
+    <kPenWaitGraceMinutes value="1" />
+    <kPenWaitCapMinutes value="30" />
+    <kFlagWait value="True" />
+    <kFlagWaitHh value="False" />
+    <kFlagWaitGraceMinutes value="1" />
+    <kFlagWaitCapMinutes value="240" />
+    <kFlagWaitToyOvenMinutes value="10" />
     <kFireNre value="True" />
     <kFireCount value="True" />
+    <kFireClip value="True" />
+    <kFireClipHh value="False" />
     <kBirthdayAgers value="True" />
     <kSneakOutListener value="True" />
     <kPromCarpool value="True" />
@@ -812,6 +912,10 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
     <kHauntedUmbrella value="True" />
     <kPermaZombieMoon value="True" />
     <kSteadyGigMiss value="True" />
+    <kShowStageRelease value="True" />
+    <kShowStageReleaseHh value="False" />
+    <kNpcShowAutonomy value="True" />
+    <kNpcShowAutonomyHh value="False" />
     <kNpcShowStuck value="True" />
     <kGigPullAudience value="True" />
     <kLunacySocials value="True" />
@@ -847,6 +951,10 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
     <kArtSellNoArtist value="True" />
     <kRoyaltyOrphan value="True" />
     <kPromoteShift value="True" />
+    <kBeeperEnd value="True" />
+    <kBeeperEndHousehold value="False" />
+    <kSkipWorkStale value="True" />
+    <kMedAlarmNull value="True" />
     <kGoToWorkStale value="True" />
     <kSocialReplanLog value="False" />
     <kBarOrderLog value="False" />
@@ -864,6 +972,8 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
     <kPortAskNoHome value="False" />
     <kLectureBroadcaster value="False" />
     <kResidentSpawnWalk value="False" />
+    <kVhomeFadeWalk value="True" />
+    <kServiceFadeWalk value="True" />
     <kMidlifeWishSave value="False" />
     <kBetrayedNullSim value="False" />
     <kTopicTestNull value="False" />
@@ -945,15 +1055,53 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
     <kSeasonListener value="True" />
     <kCasFilterGrid value="True" />
     <kUnseenLoopSkipStep value="False" />
+    <kDoorBumpDedup value="True" />
+    <kSendHomeNull value="True" />
+    <kSendHomeNullHousehold value="False" />
+    <kNpcPopCensus value="False" />
+    <kInstNullGuard value="True" />
+    <kServicesLoopGuard value="True" />
+    <kServiceRobotNull value="True" />
     <kDoorGen value="True" />
     <kDoorShare value="False" />
     <kFglInBound value="False" />
     <kFglnOneScan value="True" />
+    <kFglCensus value="False" />
+    <kFglnMemo value="True" />
+    <kFglnMemoHh value="False" />
+    <kFglnAdjRoom value="True" />
+    <kFglnAdjRoomHh value="False" />
+    <kFglnSaneAny value="True" />
+    <kFglnSaneAnyHh value="False" />
+    <kFglSocialMid value="True" />
+    <kFglSocialMidHh value="False" />
+    <kFglRopFloor value="True" />
+    <kFglRopFloorHh value="False" />
     <kFglnNearSpot value="False" />
     <kFglnNearSpotMargin value="4" />
     <kFollowerLastTry value="True" />
     <kMiniRelSet value="True" />
+    <kRandPosBasement value="True" />
+    <kSprinklerSnowShelter value="False" />
     <kNearestLotLazy value="True" />
+    <kPortalBeamGone value="True" />
+    <kWaterJumpGone value="True" />
+    <kWatchFireFail value="True" />
+    <kSibStaleHh value="False" />
+    <kEmptyPick2 value="False" />
+    <kEmptyPick2Hh value="False" />
+    <kGnomeGrabWalk value="False" />
+    <kSnoopLeak value="False" />
+    <kOldSibHh value="False" />
+    <kDisposeBase2 value="False" />
+    <kGypsyFishPick value="False" />
+    <kRelicRegAlarm value="False" />
+    <kCrowdEndAlarm value="False" />
+    <kBowlCosmicAlarm value="False" />
+    <kAlarmTeardown2 value="False" />
+    <kAlarmTeardown2Hh value="False" />
+    <kDisposeBase3 value="False" />
+    <kBeehiveAlarm value="False" />
     <kNearestLotLazyShadow value="False" />
     <kStuckTaskFlag value="True" />
     <kWatchdogBusyDefer value="False" />
@@ -967,6 +1115,15 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
     <kReactOverlayHh value="False" />
     <kReactOverlayLog value="False" />
     <kReactOverlayStaleMs value="2000" />
+    <kHotCallCensus value="False" />
+    <kSafeSpotNoneStop value="False" />
+    <kSafeSpotRadiusOn value="True" />
+    <kSafeSpotRadius value="12" />
+    <kWatchdogActors value="False" />
+    <kHorseshoeActors value="False" />
+    <kCarpetFailMemo value="False" />
+    <kPaparazziRadius value="False" />
+    <kCarpetFailMemoHh value="False" />
     <kReachCache value="False" />
     <kReachCacheHh value="False" />
     <kReachCacheLog value="False" />
@@ -989,8 +1146,44 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
     <kStairFlow value="True" />
     <kStairFlowHousehold value="False" />
     <kStairFlowDeg value="30" />
+    <kStairChain value="True" />
+    <kStairChainHousehold value="False" />
+    <kStairChainLen value="3" />
     <kStairTimeLog value="False" />
+    <kLadderKeep value="True" />
+    <kLadderKeepHousehold value="False" />
+    <kSpiralKeep value="True" />
+    <kSpiralKeepHousehold value="False" />
+    <kLadderKeepMinutes value="10" />
     <kSimPass value="False" />
+    <kStairStop value="True" />
+    <kStairStopHh value="False" />
+    <kStandWaitNoDest value="True" />
+    <kCelebWaitReact value="True" />
+    <kAutographFan value="True" />
+    <kCelebImpress value="True" />
+    <kStandWaitNoDestHh value="False" />
+    <kCelebWaitReactHousehold value="False" />
+    <kAutographFanHousehold value="False" />
+    <kCelebImpressHousehold value="False" />
+    <kShoreMemo value="True" />
+    <kInUseSweep value="True" />
+    <kSitEatChair value="True" />
+    <kNapSeat value="True" />
+    <kTileGuard value="True" />
+    <kTvDiscListen value="True" />
+    <kFryerTarget value="True" />
+    <kLineSwitchAio value="True" />
+    <kWeatherStoneStuck value="True" />
+    <kFertilityBuff value="True" />
+    <kInUseSweepHousehold value="False" />
+    <kSitEatChairHousehold value="False" />
+    <kNapSeatHousehold value="False" />
+    <kTileGuardHousehold value="False" />
+    <kTvDiscListenHh value="False" />
+    <kFryerTargetHh value="False" />
+    <kWeatherStoneStuckHh value="False" />
+    <kFertilityBuffHh value="False" />
     <kSimPassHousehold value="False" />
     <kSimPassMinutes value="3" />
     <kClipGraceMinutes value="2.5" />
@@ -1006,7 +1199,10 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
     <kMakeBedBothHousehold value="False" />
     <kMakeBedBothLog value="False" />
     <kBarCloseOrphan value="True" />
+    <kSprinklerBasement value="True" />
     <kVenueIntensity value="True" />
+    <kFrontDoorNull value="True" />
+    <kFrontDoorNullHh value="False" />
     <kCasPropagateOutfits value="True" />
     <kCasPropagateExtra value="True" />
     <kCasDefaultSkin value="True" />
@@ -1027,6 +1223,9 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
     <kReachUse value="True" />
     <kReachUseHousehold value="False" />
     <kReachUseLog value="False" />
+    <kReachUse2 value="True" />
+    <kReachUse2Household value="False" />
+    <kReachUse2Log value="False" />
     <kLineWaitLog value="False" />
     <kRhShare value="True" />
     <kRhShareHousehold value="False" />
@@ -1064,6 +1263,10 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
     <kElevTripLog value="False" />
     <kElevParked value="True" />
     <kElevParkedHousehold value="False" />
+    <kElevHold value="True" />
+    <kElevHoldHousehold value="False" />
+    <kBathTwin value="True" />
+    <kBathTwinHousehold value="False" />
     <kPoolShare value="False" />
     <kPoolShareHousehold value="False" />
     <kCrowdPort value="True" />
@@ -1187,7 +1390,11 @@ if (onArg > 0) {
     { type: TYPE_XML, group: 0, instance: fnv64(`${ASSEMBLY}.Instantiator`), data: Buffer.from(xml, 'utf8') },
   ]);
   // a value may hold ':' (an NTFS stream name on Windows) or spaces: only the tuning names go in the file name
-  const vOut = join(outDir, `ts3fixes-on-${names.map(n => n.split('=')[0]).join('-')}.package`);
+  // --name <n>: build/<n>.package instead (a long --on list exceeds MAX_PATH)
+  const nameArg = process.argv.indexOf('--name');
+  const onName = names.map(n => n.split('=')[0]).join('-');
+  // Windows MAX_PATH: a long switch list gets a short stable name (the switch list is in the tuning read-back anyway)
+  const vOut = join(outDir, nameArg > 0 && process.argv[nameArg + 1] ? `${process.argv[nameArg + 1]}.package` : `ts3fixes-on-${onName.length > 120 ? names.length + '-' + createHash('sha256').update(onName).digest('hex').slice(0, 8) : onName}.package`);
   writeFileSync(vOut, variant);
   console.log(`built ${vOut} (${variant.length} bytes, ${names.join(', ')})`);
 }

@@ -1,0 +1,232 @@
+{
+ "held|kd cam recheck held, stale snapshot: WatchDoor": {
+  "state": "built",
+  "ref": "registry `bouncermemo`, PR #478",
+  "why": "seed: exact name WatchDoor"
+ },
+ "held|kd cam recheck would hold, in view: GoToVirtualHomeInternal": {
+  "state": "proven",
+  "ref": "registry `vhomewalk` (proven in game), PR #516",
+  "why": "seed: exact name GoToVirtualHomeInternal"
+ },
+ "held|kd cam recheck would hold, stale snapshot: DisposeOutside": {
+  "state": "built",
+  "ref": "registry `trashoutsidefallback`",
+  "why": "seed: exact name DisposeOutside"
+ },
+ "held|unseen walk-time hold: DisposeOutside": {
+  "state": "built",
+  "ref": "registry `trashoutsidefallback`",
+  "why": "seed: exact name DisposeOutside"
+ },
+ "held|unseen walk-time hold: EmptyTrash": {
+  "state": "built",
+  "ref": "registry `trashoutsidefallback`",
+  "why": "seed: exact name EmptyTrash"
+ },
+ "held|unseen walk-time hold: GetInPool": {
+  "state": "built",
+  "ref": "registry `poolnolane`, PR #575",
+  "why": "seed: exact name GetInPool"
+ },
+ "held|unseen walk-time hold: GoToVirtualHomeInternal": {
+  "state": "proven",
+  "ref": "registry `vhomewalk` (proven in game), PR #516",
+  "why": "seed: exact name GoToVirtualHomeInternal"
+ },
+ "reserved|blocked by MiniFridge (WooHoo target Sim)": {
+  "state": "built",
+  "ref": "registry `woohoosnap`, PR #659, PR #713",
+  "why": "seed: exact name WooHoo"
+ },
+ "reserved|blocked by Sim (WooHoo target Sim)": {
+  "state": "built",
+  "ref": "registry `woohoosnap`, PR #659, PR #713",
+  "why": "seed: exact name WooHoo"
+ },
+ "reserved|blocked by SocialJigTwoPerson (WatchTheStars target Sim)": {
+  "state": "built",
+  "ref": "registry `viewlenient`, PR #656",
+  "why": "seed: exact name WatchTheStars"
+ },
+ "reserved|blocked by Stairs (Contemplate target Terrain)": {
+  "state": "built",
+  "ref": "registry `viewlenient`, PR #656",
+  "why": "seed: exact name Contemplate"
+ },
+ "reserved|blocked by TreeKingsvilleBoxwoodEP11 (WatchTheStars target Sim)": {
+  "state": "built",
+  "ref": "registry `viewlenient`, PR #656",
+  "why": "seed: exact name WatchTheStars"
+ },
+ "reserved|DestinationPortalLocked: WooHoo target Sim": {
+  "state": "built",
+  "ref": "registry `woohoosnap`, PR #659, PR #713",
+  "why": "seed: exact name WooHoo"
+ },
+ "rfspam|Contemplate: NoDestinationSpecified": {
+  "state": "built",
+  "ref": "registry `viewlenient`, PR #656",
+  "why": "seed: exact name Contemplate"
+ },
+ "rfspam|EmptyTrash: NoPathToDestination": {
+  "state": "built",
+  "ref": "registry `trashoutsidefallback`",
+  "why": "seed: exact name EmptyTrash"
+ },
+ "rfspam|GetInPool: NoDestinationSpecified": {
+  "state": "built",
+  "ref": "registry `poolnolane`, PR #575",
+  "why": "seed: exact name GetInPool"
+ },
+ "rfspam|ReactToFire: DestinationPortalLocked": {
+  "state": "built",
+  "ref": "registry `petfireplan`, PR #731",
+  "why": "seed: exact name ReactToFire"
+ },
+ "rfspam|ReactToFire: NoDestinationSpecified": {
+  "state": "built",
+  "ref": "registry `petfireplan`, PR #731",
+  "why": "seed: exact name ReactToFire"
+ },
+ "rfspam|ReactToFire: NoPathToDestination": {
+  "state": "built",
+  "ref": "registry `petfireplan`, PR #731",
+  "why": "seed: exact name ReactToFire"
+ },
+ "routefail|Contemplate target Terrain: NoDestinationSpecified": {
+  "state": "built",
+  "ref": "registry `viewlenient`, PR #656",
+  "why": "seed: exact name Contemplate"
+ },
+ "routefail|Contemplate target Terrain: NoPathToDestination": {
+  "state": "built",
+  "ref": "registry `viewlenient`, PR #656",
+  "why": "seed: exact name Contemplate"
+ },
+ "routefail|WatchTheStars target Sim: NoDestinationSpecified": {
+  "state": "built",
+  "ref": "registry `viewlenient`, PR #656",
+  "why": "seed: exact name WatchTheStars"
+ },
+ "routefail|WatchTheStars target Sim: NoPathToDestination": {
+  "state": "built",
+  "ref": "registry `viewlenient`, PR #656",
+  "why": "seed: exact name WatchTheStars"
+ },
+ "routefail|WatchTheStars target Sim: PlannerAborted": {
+  "state": "built",
+  "ref": "registry `viewlenient`, PR #656",
+  "why": "seed: exact name WatchTheStars"
+ },
+ "routefail|WooHoo target Sim: DestinationPortalLocked": {
+  "state": "built",
+  "ref": "registry `woohoosnap`, PR #659, PR #713",
+  "why": "seed: exact name WooHoo"
+ },
+ "routefail|WooHoo target Sim: NoPathToDestination": {
+  "state": "built",
+  "ref": "registry `woohoosnap`, PR #659, PR #713",
+  "why": "seed: exact name WooHoo"
+ },
+ "routejob|Contemplate target Terrain: result 10": {
+  "state": "built",
+  "ref": "registry `viewlenient`, PR #656",
+  "why": "seed: exact name Contemplate"
+ },
+ "routejob|Contemplate target Terrain: result 16": {
+  "state": "built",
+  "ref": "registry `viewlenient`, PR #656",
+  "why": "seed: exact name Contemplate"
+ },
+ "routejob|FollowCelebrity target Sim: result 10": {
+  "state": "built",
+  "ref": "registry `paparazzicooldown`",
+  "why": "seed: exact name FollowCelebrity"
+ },
+ "routejob|FollowCelebrity target Sim: result 16": {
+  "state": "built",
+  "ref": "registry `paparazzicooldown`",
+  "why": "seed: exact name FollowCelebrity"
+ },
+ "routejob|FollowCelebrity target Sim: result 18": {
+  "state": "built",
+  "ref": "registry `paparazzicooldown`",
+  "why": "seed: exact name FollowCelebrity"
+ },
+ "routejob|FollowCelebrity target Sim: result 2": {
+  "state": "built",
+  "ref": "registry `paparazzicooldown`",
+  "why": "seed: exact name FollowCelebrity"
+ },
+ "routejob|GoToVirtualHomeInternal target Lot: result 10": {
+  "state": "proven",
+  "ref": "registry `vhomewalk` (proven in game), PR #516",
+  "why": "seed: exact name GoToVirtualHomeInternal"
+ },
+ "routejob|GoToVirtualHomeInternal target Lot: result 16": {
+  "state": "proven",
+  "ref": "registry `vhomewalk` (proven in game), PR #516",
+  "why": "seed: exact name GoToVirtualHomeInternal"
+ },
+ "routejob|GoToVirtualHomeInternal target Lot: result 18": {
+  "state": "proven",
+  "ref": "registry `vhomewalk` (proven in game), PR #516",
+  "why": "seed: exact name GoToVirtualHomeInternal"
+ },
+ "routejob|GoToVirtualHomeInternal target Lot: result 2": {
+  "state": "proven",
+  "ref": "registry `vhomewalk` (proven in game), PR #516",
+  "why": "seed: exact name GoToVirtualHomeInternal"
+ },
+ "routejob|GoToVirtualHomeInternal target Lot: result 5": {
+  "state": "proven",
+  "ref": "registry `vhomewalk` (proven in game), PR #516",
+  "why": "seed: exact name GoToVirtualHomeInternal"
+ },
+ "routejob|MagicalMakeover target MagicMirror: result 10": {
+  "state": "built",
+  "ref": "registry `outfitwaitsaved`",
+  "why": "seed: exact name MagicalMakeover"
+ },
+ "routejob|WatchTheStars target Sim: result 10": {
+  "state": "built",
+  "ref": "registry `viewlenient`, PR #656",
+  "why": "seed: exact name WatchTheStars"
+ },
+ "routejob|WatchTheStars target Sim: result 16": {
+  "state": "built",
+  "ref": "registry `viewlenient`, PR #656",
+  "why": "seed: exact name WatchTheStars"
+ },
+ "routejob|WooHoo target Sim: result 16": {
+  "state": "built",
+  "ref": "registry `woohoosnap`, PR #659, PR #713",
+  "why": "seed: exact name WooHoo"
+ },
+ "routejob|WooHoo target Sim: result 18": {
+  "state": "built",
+  "ref": "registry `woohoosnap`, PR #659, PR #713",
+  "why": "seed: exact name WooHoo"
+ },
+ "syncwait|GiveAward / partner gone,: exit": {
+  "state": "built",
+  "ref": "registry `ceremonyspot`",
+  "why": "seed: exact name GiveAward"
+ },
+ "syncwait|WatchTheStars / partner ReadBook: timeout": {
+  "state": "built",
+  "ref": "registry `viewlenient`, PR #656",
+  "why": "seed: exact name WatchTheStars"
+ },
+ "syncwait|WatchTheStars / partner WatchTheStars: failed": {
+  "state": "built",
+  "ref": "registry `viewlenient`, PR #656",
+  "why": "seed: exact name WatchTheStars"
+ },
+ "syncwait|WatchTheStars / partner WatchTheStars: timeout": {
+  "state": "built",
+  "ref": "registry `viewlenient`, PR #656",
+  "why": "seed: exact name WatchTheStars"
+ }
+}

@@ -199,7 +199,7 @@ namespace Ts3Fixes
                 return true;
             }
             Bed bed = ia.Target as Bed;
-            if (bed == null || ia.GetType().Name != "EnterRelaxing") return false;
+            if (bed == null || !IaNamedMod(ia, "EnterRelaxing", 5821)) return false;  // modsubclass: also Woohooer EnterRelaxingEx (docs/948 §2)
             partner = WhsQueuedWith(sim, null);
             if (partner != null) return true;
             Lot lot = bed.LotCurrent;

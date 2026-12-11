@@ -22,6 +22,7 @@ import { execFileSync } from 'node:child_process';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { basename, dirname, join, resolve } from 'node:path';
 import { classify, jsonlRowsChecked } from './run-verdict.ts';
+import { sweepRows } from './clouded-sweep.ts';
 
 const HERE = join(import.meta.dirname, '..', '..');
 const mainRoot = (() => { try { return dirname(execFileSync('git', ['rev-parse', '--path-format=absolute', '--git-common-dir'], { windowsHide: true, cwd: HERE, encoding: 'utf8', timeout: 15000 }).trim()); } catch { return HERE; } })();
@@ -30,7 +31,7 @@ const baseRoots = () => [...new Set([process.env.TS3_REPO, HERE, mainRoot, ...wo
 
 export type Kind = 'PASS' | 'FAIL' | 'HOLLOW' | 'VOID' | 'MISMATCH';
 export type SwitchV = { sw: string; kind: Kind; why: string; unclear?: boolean };
-export type JobVerdict = { queue: string; job: string; kind: Kind; suggest: string; switch: string; why: string; unclear?: boolean; voidErr?: boolean; measuring?: boolean; switches: SwitchV[] };
+export type JobVerdict = { queue: string; job: string; kind: Kind; suggest: string; switch: string; why: string; unclear?: boolean; voidErr?: boolean; measuring?: boolean; switches: SwitchV[]; sweep?: string[] };
 export const SUGGEST: Record<Kind, string> = { PASS: 'suggest ON', FAIL: 'suggest OFF', MISMATCH: 'suggest OFF', HOLLOW: 'RERUN', VOID: 'RERUN' };
 const RANK: Kind[] = ['MISMATCH', 'FAIL', 'HOLLOW', 'VOID', 'PASS'];
 
@@ -157,7 +158,10 @@ export function judge(queue: string, row: any, job?: any, log?: string): JobVerd
   const bad = switches.filter(s => s.kind !== 'PASS');
   if (bad.length) return mk(bad.some(s => s.kind === 'FAIL') ? 'FAIL' : 'HOLLOW', bad.map(s => `${s.sw}: ${s.why || s.kind}`).join('; '), { switches, unclear: bad.some(s => s.unclear) });
   const vals = names.map(n => [n, proofValue(n, row)] as const);
-  const missing = vals.filter(([n, v]) => v === undefined && !(natChecked && nat.includes(n))).map(([n]) => n);
+  // the row's fixActivity is a census subset (bookcarry_ended, dancefloorguard_calls absent in release-verify-v034-rc1211): profile-world's own
+  // "PASS: fixes counters <rule>" line (job log or row) already checked the counter change, so it proves the names it lists
+  const fixesOk = new Set([...lines, ...(log ?? '').split('\n')].flatMap(l => /PASS: fixes counters (.*)$/.exec(l)?.[1].split(/[,;]\s*/).map(t => t.replace(/\s*(>=|>|=>|<|<=|=).*$/, '').trim()) ?? []));
+  const missing = vals.filter(([n, v]) => v === undefined && !(natChecked && nat.includes(n)) && !fixesOk.has(n)).map(([n]) => n);
   if (missing.length) return mk('HOLLOW', `proof counters missing from the row: ${missing.join(', ')}`, { switches, unclear: true });
   const still0 = vals.filter(([, v]) => v !== undefined && !(v > 0)).map(([n]) => n); // every proof term must move, not only one
   if (still0.length) return mk('HOLLOW', `proof counters did not move: ${still0.join(', ')}`, { switches });
@@ -224,7 +228,9 @@ export function verdictQueue(name: string, jsonl: string | undefined, qj: any, p
     const def = { ...(byId.get(cur) ?? byId.get(id) ?? {}), id: cur };
     if (r && def.asi === undefined && byId.get(id)?.asi !== undefined) def.asi = byId.get(id).asi;
     if (r) finals.set(cur, r);
-    out.push(judge(name, r, def, r && jsonl ? jobLog(jsonl, name, cur) : undefined));
+    const log = r && jsonl ? jobLog(jsonl, name, cur) : undefined, v = judge(name, r, def, log), sw = log ? sweepRows(log) : [];
+    if (sw.length) v.sweep = sw; // clouded_sweep jobs (clouded-sweep.ts): the per-lot PASS / FAIL / SKIP table
+    out.push(v);
   }
   const shas = new Map<string, Set<string>>(); // one pinned asi path, two shas = rebuilt mid-queue
   for (const r of finals.values()) if (r.asi && r.asiSha) shas.set(String(r.asi), (shas.get(String(r.asi)) ?? new Set()).add(String(r.asiSha)));
@@ -256,6 +262,7 @@ export function render(all: JobVerdict[]): string {
   for (const v of all) {
     out.push(`${v.queue}/${v.job}: ${v.kind} -> ${v.suggest}${v.measuring || v.switches.length > 1 ? '' : ` [${v.switch}]`} ${v.why}`);
     if (v.switches.length > 1) for (const s of v.switches) out.push(`    ${s.sw}: ${s.kind} -> ${SUGGEST[s.kind]}${s.why ? ` (${s.why})` : ''}`);
+    for (const l of v.sweep ?? []) out.push(`    ${l}`);
   }
   out.push(RANK.slice().reverse().map(k => `${all.filter(v => v.kind === k).length} ${k}`).join(', '), `needs agent: ${needsAgent(all) ? 'yes' : 'no'}`);
   return out.join('\n');
@@ -284,6 +291,11 @@ function selfTest() {
   assert.equal(J(zero, prof({ fixesRequire: 'doormirror_builds>=1' })).kind, 'HOLLOW');
   assert.equal(J(zero, prof({ fixesRequire: 'other_x>=1,doormirror_builds>=1' })).kind, 'HOLLOW'); // the named family doormirror never worked, even though other_x moved
   assert.equal(J(zero, prof({ fixesRequire: 'other_x<5000' })).kind, 'PASS'); // upper bound only: not a proof counter
+  // proof counter absent from the row's fixActivity, but profile-world printed its PASS line (bookcarry-crowd-check-rc1119, 12-11)
+  const bc = { verdict: ['PASS: profile 12 min', 'PASS: repro events fired'] }, bcJob = prof({ repro: 'book-carry-check', fixesRequire: 'bookcarry_ended>=1' });
+  assert.equal(J(bc, bcJob, '01:35:15 PASS: fixes counters bookcarry_ended>=1\n').kind, 'PASS');
+  assert.equal(J(bc, bcJob, '01:35:15 PASS: fixes counters other_x>=1\n').kind, 'HOLLOW'); // a PASS line for another counter proves nothing
+  assert.equal(J(bc, bcJob).kind, 'HOLLOW');
   assert.equal(J({ verdict: ['PASS: profile'] }, prof({ repro: 'doorfast' })).kind, 'HOLLOW');
   assert.equal(J({ verdict: ['PASS: profile', 'PASS: repro events fired'] }, prof({ repro: 'doorfast' })).kind, 'PASS');
   // switch families of the job: all-zero work counters (errors do not count) = HOLLOW, even when the queue said PASS
@@ -335,6 +347,7 @@ function selfTest() {
     { pass: false, verdict: ['FAIL: hollow repro: x'] }, { pass: false, error: 'asi missing: x (refused before touching the game)' }]) assert.equal(needsAgent([J(r)]), true, JSON.stringify(r));
   assert.match(render([J({ verdict: ['PASS: a'] })]), /needs agent: no$/);
   assert.doesNotMatch(render([J({ verdict: ['PASS: a'] })]), /-> ON\b/); // suggestions only
+  assert.match(render([{ ...J({ verdict: ['summary: clouded-sweep X: lots 1 PASS 1'] }), sweep: ['0x00000000000000FF PASS census=equal'] }]), /\n {4}0x00000000000000FF PASS census=equal\n/); // clouded_sweep per-lot table
   assert.equal(J({ verdict: ['PASS: a'] }, prof({ ab: 'yieldbodies' })).switch, 'yieldbodies');
   assert.deepEqual(parseMd('x/2026-11-29-queue-doorfast-shadow-ip-1129.md'), { date: '2026-11-29', name: 'doorfast-shadow-ip-1129' });
   assert.deepEqual(parseMd('2026-11-29-queue-jit-yb-correct-1129.ea-laptop.md'), { date: '2026-11-29', name: 'jit-yb-correct-1129' });
