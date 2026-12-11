@@ -1096,6 +1096,12 @@ namespace Ts3Fixes
                 try { WcNurturingSync(ShortcutOn("wishnurturinghh")); }
                 catch (ResetException) { throw; }
                 catch (Exception) { PatchCounters()[5566]++; }
+                try { WcLearnSkillSync(ShortcutOn("wishlearnskillhh")); }
+                catch (ResetException) { throw; }
+                catch (Exception) { PatchCounters()[5612]++; }
+                try { WcNoListSync(ShortcutOn("wishnolisthh")); }
+                catch (ResetException) { throw; }
+                catch (Exception) { PatchCounters()[5615]++; }
             }
         }
 
@@ -1147,10 +1153,185 @@ namespace Ts3Fixes
             return b.ToString().Trim();
         }
 
-        // WishContentLiveCheck: every switch's live path (hooks swapped in, reflection handles usable) and the counters 5520-5540, 5544-5546, 5560-5577, 5589-5598, 5606-5608.
+        // ---- wishlearnskillhh [5610-5612]: 5610 skill zero checks cleared (switch on), 5611 put back (switch off, after an on),
+        // 5612 nodes not found / errors. Ten trait-tree "Learn $skill" wishes (primitive 2707355146: Athletic, Handy,
+        // Charismatic, Artistic x5, Angler, Savvy Sculptor) carry a skill zero check with the range 0..0, which EA's
+        // SkillScoreHelper passes only for a listed skill at level 1 or more. Their own check, LearnSkillCheckFunction, throws
+        // the wish away once the Sim has the skill it teaches at level 1 (SkillManager.IsPlayerVisible). Eight list Handiness
+        // whatever skill they teach; Handy's and Savvy Sculptor's list the skill they teach, so no Sim passes both gates and
+        // those two are never offered (docs/923 §18). Fix: the skill zero check is cleared; the check function still offers
+        // the wish only before the skill is learned. Household-visible.
+        static readonly ulong[] kWcLearnTrees = { 0x4AD07D5FAFC085B3UL, 0xFAD58DC5241BC2D1UL, 0x9BF1F389CFAD814FUL, 0xDBF2101074A577B9UL,
+            0x05AA8CAA71A42B70UL, 0x05AA8CAA71A42B70UL, 0x05AA8CAA71A42B70UL, 0x05AA8CAA71A42B70UL, 0x05AA8CAA71A42B70UL, 0x5806F34294447E64UL };
+        static readonly uint[] kWcLearnNodes = { 1571047158u, 3652729251u, 2245150994u, 948547589u, 97539526u, 1362087763u, 1740182230u,
+            2378619820u, 3385330815u, 1130280721u };  // Savvy Sculptor, Athletic, Handy, Charismatic, Artistic x5, Angler
+        const int kWcZcSkills = 8, kWcZcCareers = 0x10;  // DreamNodeInstance.ZeroCheckExclusionFlags
+        static readonly FieldInfo sWcZeroFlags = typeof(DreamNodeInstance).GetField("mZeroCheckFlags", kWcAll);
+        static bool sWcLearnDone;  // an on-sync changed a node
+
+        static int WcZeroFlags(DreamNodeInstance n) { return Convert.ToInt32(sWcZeroFlags.GetValue(n)); }
+        static void WcSetZeroFlags(DreamNodeInstance n, int v) { sWcZeroFlags.SetValue(n, Enum.ToObject(sWcZeroFlags.FieldType, v)); }
+
+        // Returns nodes changed by this sync.
+        static int WcLearnSkillSync(bool on)
+        {
+            int changed = 0;
+            for (int i = 0; i < kWcLearnNodes.Length; i++)
+            {
+                DreamNodeInstance n = DreamsAndPromisesManager.GetNodeInstance(kWcLearnNodes[i], kWcLearnTrees[i]) as DreamNodeInstance;
+                if (n == null || sWcZeroFlags == null || n.PrimitiveId != 2707355146u) { PatchCounters()[5612]++; continue; }
+                int f = WcZeroFlags(n);
+                int act = WishContentCore.DataAction(on, sWcLearnDone, (f & kWcZcSkills) != 0, (f & kWcZcSkills) == 0);
+                if (act == 0) continue;
+                WcSetZeroFlags(n, act == 1 ? f & ~kWcZcSkills : f | kWcZcSkills);
+                changed++;
+                PatchCounters()[act == 1 ? 5610 : 5611]++;
+            }
+            if (on && changed > 0) sWcLearnDone = true;
+            return changed;
+        }
+
+        // ---- wishnolisthh [5613-5615]: 5613 nodes fixed (switch on), 5614 put back (switch off, after an on), 5615 nodes not
+        // found / errors. Seven wishes score a skill or a career with no list and no inherit, so EA's SkillScore or CareerScore is
+        // always 0: with a zero check the wish is never offered, with only a weight its advertisement stays at its minimum, 0
+        // here, and ScoreChildren drops it (docs/923 §19). Each gets what its own data shows was meant:
+        //   Mixology Advancement "Master $skill" (9..8, zero check): inherit the skill, as the tree's other skill wishes do;
+        //   France Visit "Catch a $fish" (4..4, zero check): list Fishing;
+        //   Couch Potato's and Sickness and Allergies' "Call In Sick" (career 1..1, zero check: a job at level 1 or more): list
+        //     every job (OccupationNames but Undefined);
+        //   Cooking Use's and Cooking Advancement's "Join $career" (Culinary, career weight 100, 10..1): the career weight goes
+        //     to 0 (no list can say "no job or a low level"; EA's JoinACareerCheckFunction already offers it only to a Sim not
+        //     in the career);
+        //   In Band "Do Sweet Move at Gig": the career zero check is cleared. The same 5..10 range sits on its skill zero check
+        //     over the four band instruments, and EA's sweet move needs an instrument at kMinLevelForAvailability 5.
+        // Left as EA: Cooking Advancement's "Null Dream" (a null node, never offered). Household-visible.
+        const int kWcNlInherit = 0, kWcNlFishing = 1, kWcNlAnyJob = 2, kWcNlNoCareerWeight = 3, kWcNlNoCareerZc = 4;
+        static readonly ulong[] kWcNlTrees = { 0x58E5CB2C54A6E515UL, 0xD4E9C9ED28505E05UL, 0x1AF37A00BB46249EUL, 0x673B50C92C5AD97DUL,
+            0x4A5C0BB761B61DB2UL, 0xCF8FF88F3A5B83B1UL, 0xDD1EF34ECF2ACF29UL };
+        static readonly uint[] kWcNlNodes = { 4039344678u, 2125545668u, 3823564927u, 2785119286u, 1812364801u, 542708616u, 3029483594u };
+        static readonly int[] kWcNlKind = { kWcNlInherit, kWcNlFishing, kWcNlAnyJob, kWcNlAnyJob, kWcNlNoCareerWeight, kWcNlNoCareerWeight, kWcNlNoCareerZc };
+        static readonly FieldInfo sWcNiFlags = typeof(DreamNodeInstance).GetField("mFlags", kWcAll);
+        static readonly FieldInfo sWcSkillList = typeof(DreamNodeInstance).GetField("mSkillsList", kWcAll);
+        static readonly FieldInfo sWcCareerList = typeof(DreamNodeInstance).GetField("mCareersList", kWcAll);
+        static readonly FieldInfo sWcCareerWeight = typeof(DreamNodeInstance).GetField("mCareersWeight", kWcAll);
+        static List<Sims3.Gameplay.Skills.SkillNames> sWcFishingList;
+        static List<OccupationNames> sWcAnyJob;
+        static bool sWcNoListDone;  // an on-sync changed a node
+
+        static string WcNoListMissing()
+        {
+            return sWcNiFlags == null || sWcSkillList == null || sWcCareerList == null || sWcCareerWeight == null || sWcZeroFlags == null
+                ? "DreamNodeInstance.mFlags / mSkillsList / mCareersList / mCareersWeight / mZeroCheckFlags" : "";
+        }
+
+        // 1 the node holds EA's value, 2 ours, 0 neither (another mod's: left alone).
+        static int WcNoListState(DreamNodeInstance n, int kind)
+        {
+            switch (kind)
+            {
+                case kWcNlInherit: return (Convert.ToInt32(sWcNiFlags.GetValue(n)) & 8) == 0 ? 1 : 2;  // FlagsField.InheritsSkill
+                case kWcNlFishing: { object l = sWcSkillList.GetValue(n); return l == null ? 1 : (l == (object)sWcFishingList ? 2 : 0); }
+                case kWcNlAnyJob: { object l = sWcCareerList.GetValue(n); return l == null ? 1 : (l == (object)sWcAnyJob ? 2 : 0); }
+                case kWcNlNoCareerWeight: { int w = Convert.ToInt32(sWcCareerWeight.GetValue(n)); return w == 100 ? 1 : (w == 0 ? 2 : 0); }
+                default: return (WcZeroFlags(n) & kWcZcCareers) != 0 ? 1 : 2;
+            }
+        }
+
+        static void WcNoListWrite(DreamNodeInstance n, int kind, bool fix)
+        {
+            switch (kind)
+            {
+                case kWcNlInherit: { int f = Convert.ToInt32(sWcNiFlags.GetValue(n)); sWcNiFlags.SetValue(n, Enum.ToObject(sWcNiFlags.FieldType, fix ? f | 8 : f & ~8)); break; }
+                case kWcNlFishing: sWcSkillList.SetValue(n, fix ? sWcFishingList : null); break;
+                case kWcNlAnyJob: sWcCareerList.SetValue(n, fix ? sWcAnyJob : null); break;
+                case kWcNlNoCareerWeight: sWcCareerWeight.SetValue(n, (byte)(fix ? 0 : 100)); break;
+                default: { int f = WcZeroFlags(n); WcSetZeroFlags(n, fix ? f & ~kWcZcCareers : f | kWcZcCareers); break; }
+            }
+        }
+
+        // Returns nodes changed by this sync.
+        static int WcNoListSync(bool on)
+        {
+            if (WcNoListMissing().Length > 0) { PatchCounters()[5615]++; return 0; }
+            if (sWcFishingList == null) { sWcFishingList = new List<Sims3.Gameplay.Skills.SkillNames>(); sWcFishingList.Add(Sims3.Gameplay.Skills.SkillNames.Fishing); }
+            if (sWcAnyJob == null)
+            {
+                sWcAnyJob = new List<OccupationNames>();
+                foreach (OccupationNames o in Enum.GetValues(typeof(OccupationNames))) if (o != OccupationNames.Undefined) sWcAnyJob.Add(o);
+            }
+            int changed = 0;
+            for (int i = 0; i < kWcNlNodes.Length; i++)
+            {
+                DreamNodeInstance n = DreamsAndPromisesManager.GetNodeInstance(kWcNlNodes[i], kWcNlTrees[i]) as DreamNodeInstance;
+                if (n == null) { PatchCounters()[5615]++; continue; }
+                int st = WcNoListState(n, kWcNlKind[i]);
+                int act = WishContentCore.DataAction(on, sWcNoListDone, st == 1, st == 2);
+                if (act == 0) continue;
+                WcNoListWrite(n, kWcNlKind[i], act == 1);
+                changed++;
+                PatchCounters()[act == 1 ? 5613 : 5614]++;
+            }
+            if (on && changed > 0) sWcNoListDone = true;
+            return changed;
+        }
+
+        // WishLearnSkillCheck: syncs the ten nodes to the switch (the same sync as at world load) and reads their zero checks
+        // back from the instances EA scores. Off: each has the skill zero check (BROKEN). On: none has (FIXED).
+        //   Control: Book Worm's "Write a novel" (1455236455) keeps its Writing zero check (EA's "has the skill", left as EA).
+        public static object WishLearnSkillCheck(string what)
+        {
+            string miss = sWcZeroFlags == null ? "DreamNodeInstance.mZeroCheckFlags" : "";
+            string counters = B582Counters("wishlearnskillhh", 5610, new[] { "skill zero checks cleared", "put back", "not found / errors" }, miss);
+            if (what == "result") return counters;
+            if (what != "run") return "wishlearnskillhh <run|result>";
+            bool on = ShortcutOn("wishlearnskillhh");
+            if (miss.Length > 0) return B582Line("wishlearnskillhh", on, "Learn wishes", false, "members missing", false, miss, counters);
+            int changed = WcLearnSkillSync(on), found = 0, gated = 0;
+            for (int i = 0; i < kWcLearnNodes.Length; i++)
+            {
+                DreamNodeInstance n = DreamsAndPromisesManager.GetNodeInstance(kWcLearnNodes[i], kWcLearnTrees[i]) as DreamNodeInstance;
+                if (n == null) continue;
+                found++;
+                if (n.ZeroSkillsExclusionCheck) gated++;
+            }
+            DreamNodeInstance ctl = DreamsAndPromisesManager.GetNodeInstance(1455236455u, 0x988C11CD92058927UL) as DreamNodeInstance;
+            return B582Line("wishlearnskillhh", on, "trait Learn wishes found " + found + " of " + kWcLearnNodes.Length + ", with the skill zero check "
+                + gated + " (this sync changed " + changed + ")", found == kWcLearnNodes.Length && gated == 0,
+                "Book Worm Write a novel skill zero check " + (ctl == null ? "not found" : ctl.ZeroSkillsExclusionCheck.ToString()),
+                ctl != null && ctl.ZeroSkillsExclusionCheck, miss, counters);
+        }
+
+        // WishNoListCheck: syncs the seven nodes to the switch and reads each back: EA (BROKEN, off) or fixed (FIXED, on).
+        //   Control: Mixology Advancement's "Improve at $skill" (523538591) still inherits its skill (EA's, untouched).
+        public static object WishNoListCheck(string what)
+        {
+            string miss = WcNoListMissing();
+            string counters = B582Counters("wishnolisthh", 5613, new[] { "nodes fixed", "put back", "not found / errors" }, miss);
+            if (what == "result") return counters;
+            if (what != "run") return "wishnolisthh <run|result>";
+            bool on = ShortcutOn("wishnolisthh");
+            if (miss.Length > 0) return B582Line("wishnolisthh", on, "no-list wishes", false, "members missing", false, miss, counters);
+            int changed = WcNoListSync(on), found = 0, ours = 0;
+            System.Text.StringBuilder s = new System.Text.StringBuilder();
+            for (int i = 0; i < kWcNlNodes.Length; i++)
+            {
+                DreamNodeInstance n = DreamsAndPromisesManager.GetNodeInstance(kWcNlNodes[i], kWcNlTrees[i]) as DreamNodeInstance;
+                if (n == null) { s.Append(kWcNlNodes[i]).Append(" not found; "); continue; }
+                found++;
+                int st = WcNoListState(n, kWcNlKind[i]);
+                if (st == 2) ours++;
+                s.Append(kWcNlNodes[i]).Append(st == 1 ? " EA" : st == 2 ? " fixed" : " other").Append("; ");
+            }
+            DreamNodeInstance ctl = DreamsAndPromisesManager.GetNodeInstance(523538591u, 0x58E5CB2C54A6E515UL) as DreamNodeInstance;
+            return B582Line("wishnolisthh", on, "no-list wishes found " + found + " of " + kWcNlNodes.Length + ", fixed " + ours + " (" + s
+                + "this sync changed " + changed + ")", found == kWcNlNodes.Length && ours == kWcNlNodes.Length,
+                "Mixology Improve at $skill inherits " + (ctl == null ? "not found" : ctl.InheritsSkill.ToString()), ctl != null && ctl.InheritsSkill, miss, counters);
+        }
+
+        // WishContentLiveCheck: every switch's live path (hooks swapped in, reflection handles usable) and the counters 5520-5540, 5544-5546, 5560-5577, 5589-5598, 5606-5608, 5610-5615.
         public static object WishContentLiveCheck(string what)
         {
-            string[] names = { "wishlikingempty", "wishfortunebranch", "wishfightwinner", "wishcaninelittle", "wishfashionadvice", "wishgolfrange", "wishlifetimeload", "wishmealsubject", "wishtraitroothh", "wishnurturinghh", "wishphotosalehh", "wishfullmoonhh", "wishpetgatehh", "wishdateroothh", "wishschoolgatehh", "wishpromisedecayhh", "wishgeyserrifthh" };
+            string[] names = { "wishlikingempty", "wishfortunebranch", "wishfightwinner", "wishcaninelittle", "wishfashionadvice", "wishgolfrange", "wishlifetimeload", "wishmealsubject", "wishtraitroothh", "wishnurturinghh", "wishphotosalehh", "wishfullmoonhh", "wishpetgatehh", "wishdateroothh", "wishschoolgatehh", "wishpromisedecayhh", "wishgeyserrifthh", "wishlearnskillhh", "wishnolisthh" };
             System.Text.StringBuilder b = new System.Text.StringBuilder();
             bool ok = true;
             foreach (string n in names)
@@ -1160,11 +1341,12 @@ namespace Ts3Fixes
                 b.Append(n).Append(" (switch ").Append(ShortcutOn(n) ? "on" : "off").Append(live.Length == 0 ? ") live" : ") NOT LIVE: " + live).Append("; ");
             }
             int[] c = PatchCounters();
-            b.Append("counters 5520-5540, 5544-5546, 5560-5577, 5589-5598, 5606-5608:");
+            b.Append("counters 5520-5540, 5544-5546, 5560-5577, 5589-5598, 5606-5608, 5610-5615:");
             for (int i = 5520; i <= 5546; i++) if (i <= 5540 || i >= 5544) b.Append(' ').Append(c[i]);
             for (int i = 5560; i <= 5577; i++) b.Append(' ').Append(c[i]);
             for (int i = 5589; i <= 5598; i++) b.Append(' ').Append(c[i]);
             for (int i = 5606; i <= 5608; i++) b.Append(' ').Append(c[i]);
+            for (int i = 5610; i <= 5615; i++) b.Append(' ').Append(c[i]);
             return (ok ? "wishcontent live: ok; " : "wishcontent live: PROBLEM; ") + b;
         }
 

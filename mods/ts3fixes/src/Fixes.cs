@@ -2661,6 +2661,8 @@ namespace Ts3Fixes
                 case "wishnurturinghh": return Instantiator.kWishNurturingHh;  // docs/923 §10 (WishContent.cs), EA bug fix, household-visible, off
                 case "wishpromisedecayhh": return Instantiator.kWishPromiseDecayHh;  // docs/923 §16 (WishContent.cs), EA bug fix, household rule
                 case "wishgeyserrifthh": return Instantiator.kWishGeyserRiftHh;  // docs/923 §17 (WishContent.cs), EA bug fix, household rule
+                case "wishlearnskillhh": return Instantiator.kWishLearnSkillHh;  // docs/923 §18 (WishContent.cs), EA bug fix, household-visible, off
+                case "wishnolisthh": return Instantiator.kWishNoListHh;  // docs/923 §19 (WishContent.cs), EA bug fix, household-visible, off
                 case "wishschoolgatehh": return Instantiator.kWishSchoolGateHh;  // docs/923 §15 (WishContent.cs), EA bug fix, household rule
                 case "wishdateroothh": return Instantiator.kWishDateRootHh;  // docs/923 §14 (WishContent.cs), EA bug fix, household rule
                 case "wishpetgatehh": return Instantiator.kWishPetGateHh;  // docs/923 §13 (WishContent.cs), EA bug fix, household rule

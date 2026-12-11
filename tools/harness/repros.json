@@ -188915,7 +188915,9 @@
           "wishdateroothh": false,
           "wishschoolgatehh": false,
           "wishpromisedecayhh": false,
-          "wishgeyserrifthh": false
+          "wishgeyserrifthh": false,
+          "wishlearnskillhh": false,
+          "wishnolisthh": false
         },
         "note": "all five off first",
         "waitS": 1
@@ -189035,7 +189037,9 @@
           "wishdateroothh": true,
           "wishschoolgatehh": true,
           "wishpromisedecayhh": true,
-          "wishgeyserrifthh": true
+          "wishgeyserrifthh": true,
+          "wishlearnskillhh": true,
+          "wishnolisthh": true
         },
         "note": "all five on",
         "waitS": 1
@@ -189167,7 +189171,9 @@
           "wishdateroothh": false,
           "wishschoolgatehh": false,
           "wishpromisedecayhh": false,
-          "wishgeyserrifthh": false
+          "wishgeyserrifthh": false,
+          "wishlearnskillhh": false,
+          "wishnolisthh": false
         },
         "note": "off again: the replaced lists are put back at the next scoring"
       },
@@ -189221,7 +189227,9 @@
           "wishdateroothh": true,
           "wishschoolgatehh": true,
           "wishpromisedecayhh": true,
-          "wishgeyserrifthh": true
+          "wishgeyserrifthh": true,
+          "wishlearnskillhh": true,
+          "wishnolisthh": true
         },
         "note": "all five on",
         "waitS": 1
@@ -189258,7 +189266,9 @@
           "wishdateroothh": false,
           "wishschoolgatehh": false,
           "wishpromisedecayhh": false,
-          "wishgeyserrifthh": false
+          "wishgeyserrifthh": false,
+          "wishlearnskillhh": false,
+          "wishnolisthh": false
         },
         "note": "off again: the replaced lists are put back at the next scoring"
       }
@@ -189274,7 +189284,10 @@
           "wishfashionadvice": false,
           "wishgolfrange": false,
           "wishlifetimeload": false,
-          "wishmealsubject": false
+          "wishmealsubject": false,
+          "wishgeyserrifthh": false,
+          "wishlearnskillhh": false,
+          "wishnolisthh": false
         }
       }
     ]
@@ -189382,7 +189395,10 @@
           "wishfashionadvice": false,
           "wishgolfrange": false,
           "wishlifetimeload": false,
-          "wishmealsubject": false
+          "wishmealsubject": false,
+          "wishgeyserrifthh": false,
+          "wishlearnskillhh": false,
+          "wishnolisthh": false
         }
       }
     ]
@@ -189491,7 +189507,10 @@
           "wishfashionadvice": false,
           "wishgolfrange": false,
           "wishlifetimeload": false,
-          "wishmealsubject": false
+          "wishmealsubject": false,
+          "wishgeyserrifthh": false,
+          "wishlearnskillhh": false,
+          "wishnolisthh": false
         }
       }
     ]
@@ -189601,7 +189620,10 @@
           "wishfashionadvice": false,
           "wishgolfrange": false,
           "wishlifetimeload": false,
-          "wishmealsubject": false
+          "wishmealsubject": false,
+          "wishgeyserrifthh": false,
+          "wishlearnskillhh": false,
+          "wishnolisthh": false
         }
       }
     ]
@@ -189632,7 +189654,9 @@
           "wishdateroothh": false,
           "wishschoolgatehh": false,
           "wishgeyserrifthh": false,
-          "wishpromisedecayhh": false
+          "wishpromisedecayhh": false,
+          "wishlearnskillhh": false,
+          "wishnolisthh": false
         },
         "note": "every content switch off"
       },
@@ -189713,7 +189737,284 @@
           "wishgolfrange": false,
           "wishlifetimeload": false,
           "wishmealsubject": false,
-          "wishpromisedecayhh": false
+          "wishpromisedecayhh": false,
+          "wishgeyserrifthh": false,
+          "wishlearnskillhh": false,
+          "wishnolisthh": false
+        }
+      }
+    ]
+  },
+  {
+    "id": "wishlearnskill-check",
+    "bug": "docs/923 §18: ten trait-tree \"Learn $skill\" wishes carry a skill zero check with the range 0..0 (EA: a listed skill at level 1 or more), but their check function throws the wish away once the skill it teaches is at level 1; eight list Handiness whatever they teach, and Handy's and Savvy Sculptor's are never offered",
+    "fix": "ts3fixes WishContent.cs: wishlearnskillhh",
+    "save": "any save with a selected Sim",
+    "expect": "live check ok; WishLearnSkillCheck off 'verdict: BROKEN' (the ten keep the zero check), on 'verdict: FIXED' (none has), off again 'verdict: BROKEN' (EA's data back); errors 0",
+    "steps": [
+      {
+        "cmd": "patches",
+        "args": {
+          "wishlikingempty": false,
+          "wishfortunebranch": false,
+          "wishfightwinner": false,
+          "wishcaninelittle": false,
+          "wishfashionadvice": false,
+          "wishgolfrange": false,
+          "wishlifetimeload": false,
+          "wishmealsubject": false,
+          "wishtraitroothh": false,
+          "wishnurturinghh": false,
+          "wishphotosalehh": false,
+          "wishfullmoonhh": false,
+          "wishpetgatehh": false,
+          "wishdateroothh": false,
+          "wishschoolgatehh": false,
+          "wishgeyserrifthh": false,
+          "wishpromisedecayhh": false,
+          "wishlearnskillhh": false,
+          "wishnolisthh": false
+        },
+        "note": "every content switch off"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.WishContentLiveCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "waitS": 2,
+        "mustMatch": "wishcontent live: ok",
+        "note": "hooks in place (switches off)",
+        "max": 3000
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.WishLearnSkillCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "waitS": 3,
+        "mustMatch": "wishlearnskillhh check \\(switch off\\).*verdict: BROKEN",
+        "note": "off: the ten trait Learn wishes keep the skill zero check",
+        "max": 3000
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "wishlearnskillhh": true
+        },
+        "note": "the switch on"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.WishLearnSkillCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "waitS": 3,
+        "mustMatch": "wishlearnskillhh check \\(switch on\\).*verdict: FIXED",
+        "note": "on: the zero check cleared on all ten",
+        "max": 3000
+      },
+      {
+        "cmd": "game_state",
+        "waitS": 60,
+        "note": "a minute of play with the switch on"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "wishlearnskillhh": false
+        },
+        "note": "the switch off again"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.WishLearnSkillCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "waitS": 3,
+        "mustMatch": "wishlearnskillhh check \\(switch off\\).*verdict: BROKEN",
+        "note": "off again: EA's data put back",
+        "max": 3000
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.WishLearnSkillCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "waitS": 2,
+        "mustMatch": "errors 5612=0",
+        "note": "no errors",
+        "max": 3000
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "wishlikingempty": false,
+          "wishfortunebranch": false,
+          "wishfightwinner": false,
+          "wishcaninelittle": false,
+          "wishfashionadvice": false,
+          "wishgolfrange": false,
+          "wishlifetimeload": false,
+          "wishmealsubject": false,
+          "wishpromisedecayhh": false,
+          "wishgeyserrifthh": false,
+          "wishlearnskillhh": false,
+          "wishnolisthh": false
+        }
+      }
+    ]
+  },
+  {
+    "id": "wishnolist-check",
+    "bug": "docs/923 §19: seven wishes score a skill or a career with no list and no inherit, so EA's score is always 0 and they are never offered (Mixology Master $skill, France Catch a $fish, two Call In Sick, two Join $career, In Band Do Sweet Move at Gig)",
+    "fix": "ts3fixes WishContent.cs: wishnolisthh",
+    "save": "any save with a selected Sim",
+    "expect": "live check ok; WishNoListCheck off 'verdict: BROKEN' (EA's data), on 'verdict: FIXED' (all seven fixed), off again 'verdict: BROKEN' (EA's data back); errors 0",
+    "steps": [
+      {
+        "cmd": "patches",
+        "args": {
+          "wishlikingempty": false,
+          "wishfortunebranch": false,
+          "wishfightwinner": false,
+          "wishcaninelittle": false,
+          "wishfashionadvice": false,
+          "wishgolfrange": false,
+          "wishlifetimeload": false,
+          "wishmealsubject": false,
+          "wishtraitroothh": false,
+          "wishnurturinghh": false,
+          "wishphotosalehh": false,
+          "wishfullmoonhh": false,
+          "wishpetgatehh": false,
+          "wishdateroothh": false,
+          "wishschoolgatehh": false,
+          "wishgeyserrifthh": false,
+          "wishpromisedecayhh": false,
+          "wishlearnskillhh": false,
+          "wishnolisthh": false
+        },
+        "note": "every content switch off"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.WishContentLiveCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "waitS": 2,
+        "mustMatch": "wishcontent live: ok",
+        "note": "hooks in place (switches off)",
+        "max": 3000
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.WishNoListCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "waitS": 3,
+        "mustMatch": "wishnolisthh check \\(switch off\\).*verdict: BROKEN",
+        "note": "off: the seven hold EA's data",
+        "max": 3000
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "wishnolisthh": true
+        },
+        "note": "the switch on"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.WishNoListCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "waitS": 3,
+        "mustMatch": "wishnolisthh check \\(switch on\\).*verdict: FIXED",
+        "note": "on: inherit, list or weight as their data means",
+        "max": 3000
+      },
+      {
+        "cmd": "game_state",
+        "waitS": 60,
+        "note": "a minute of play with the switch on"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "wishnolisthh": false
+        },
+        "note": "the switch off again"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.WishNoListCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "waitS": 3,
+        "mustMatch": "wishnolisthh check \\(switch off\\).*verdict: BROKEN",
+        "note": "off again: EA's data put back",
+        "max": 3000
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.WishNoListCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "waitS": 2,
+        "mustMatch": "errors 5615=0",
+        "note": "no errors",
+        "max": 3000
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "wishlikingempty": false,
+          "wishfortunebranch": false,
+          "wishfightwinner": false,
+          "wishcaninelittle": false,
+          "wishfashionadvice": false,
+          "wishgolfrange": false,
+          "wishlifetimeload": false,
+          "wishmealsubject": false,
+          "wishpromisedecayhh": false,
+          "wishgeyserrifthh": false,
+          "wishlearnskillhh": false,
+          "wishnolisthh": false
         }
       }
     ]

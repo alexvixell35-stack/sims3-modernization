@@ -145,6 +145,15 @@ namespace Ts3Fixes
             return patchedBefore && isFixTrigger ? 2 : 0;
         }
 
+        // wishlearnskillhh, wishnolisthh: what a sync does with one node's field. 0 leave it, 1 write the fix (switch on, the
+        // field still holds EA's value), 2 put EA's value back (switch off, after an on wrote ours). A value that is neither
+        // (another mod's) is left alone.
+        public static int DataAction(bool on, bool changedBefore, bool isEa, bool isFix)
+        {
+            if (on) return isEa ? 1 : 0;
+            return changedBefore && isFix ? 2 : 0;
+        }
+
         // wishschoolgatehh: at the toddler -> child age-up EA sets up the child's wishes before it assigns the school, and a
         // gift event in between runs the first wish update, so school gates are tested with no school and thrown away. With
         // the switch on, a human child with no school gets it just before the wish setup.

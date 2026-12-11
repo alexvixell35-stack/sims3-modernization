@@ -1,4 +1,4 @@
-# 923. Wish content fixes: seventeen EA bugs in single wishes
+# 923. Wish content fixes: nineteen EA bugs in single wishes
 
 Seventeen wishes, or groups of wishes, that EA's own code next to them shows were meant to work otherwise. Each fix is its own
 `ts3fixes` switch, default off, in `mods/ts3fixes/src/WishContent.cs` (rules in `WishContentCore.cs`, offline self-check
@@ -348,6 +348,50 @@ our reading, not yet checked in game. Line numbers are those of an ILSpy export 
   and gets nothing (BROKEN). On: it gets the event and EA's feedback passes (FIXED). Control: a test listener on
   `kExploredGeyserRift` gets the event once either way.
 
+## §18 `wishlearnskillhh`: ten trait "Learn $skill" wishes are gated on the wrong skill (5610-5612)
+
+- **[verified]** `DreamNodeInstance.SkillScoreHelper` scores a listed skill only when `GetSkillLevel` is above 0, and a
+  0..0 range then scores 1: EA's reading of 0..0 is "has the skill at level 1 or more" (the zero check drops a Sim who
+  has none). "Learn $skill" (primitive 2707355146) has its own check, `LearnSkillCheckFunction`: it throws the wish away
+  once `SkillManager.IsPlayerVisible` says the Sim has the skill it teaches, that is at level 1 or more.
+- **[measured, offline scan]** Ten trait-tree "Learn $skill" wishes carry a skill zero check with the range 0..0:
+  - eight list Handiness whatever skill they teach: Athletic (Athletic), Charismatic (Charisma), Artistic (Painting twice,
+    Writing, Guitar twice), Angler (Fishing). Such a wish reaches only a Sim who already knows Handiness;
+  - Handy's lists Handiness and teaches Handiness, and Savvy Sculptor's lists Sculpting and teaches Sculpting. No Sim
+    passes both that gate and the check function, so these two are never offered.
+  Every other 0..0 skill check in the data fits EA's reading ("Write a novel" for Book Worms needs Writing, "Take a photo"
+  in Egypt needs Photography); only these ten contradict their own check function.
+- **Fix:** with the switch on, the ten lose the skill zero check. Their check function still offers each one only before
+  the skill is learned, and their required trait is unchanged. Switch off: nothing is written unless an earlier sync with
+  the switch on did; then the zero check goes back. Synced at world load and at each check run. Household-visible: `hh`.
+- **Check:** `WishLearnSkillCheck` syncs the ten to the switch and reads their zero check back from the instances EA
+  scores (`DreamsAndPromisesManager.GetNodeInstance`). Off: all ten have it (BROKEN). On: none has (FIXED). Control: Book
+  Worm's "Write a novel" keeps its Writing zero check.
+
+## §19 `wishnolisthh`: seven wishes score a skill or career they never name (5613-5615)
+
+- **[verified]** `SkillScore` scores only the listed skills and an inherited one; `CareerScore` only a Sim whose job is
+  in the list or inherited. With neither, the score is always 0. With the zero check, `CalculateWeight` then returns -1;
+  with only a weight, the advertisement stays at `MinAdvertisement`, and `ScoreChildren` keeps only a positive one.
+- **[measured, offline scan]** Seven visible wishes score a skill or career with no list and no inherit, and each one's
+  minimum is 0, so none is ever offered:
+  - Mixology Advancement "Master $skill" (skill 9..8, zero check). The tree's other skill wishes inherit the skill.
+  - France Visit "Catch a $fish" (Crawfish, skill 4..4, zero check), with no skill named.
+  - Couch Potato's and Sickness and Allergies' "Call In Sick" (career 1..1, zero check: a job at level 1 or more). The
+    wish has no check function, so this is its only job gate.
+  - Cooking Use's and Cooking Advancement's "Join $career" (Culinary, career weight 100, range 10..1: "no job or a low
+    level"). A Sim with no job scores 0 in `CareerScore`, so no list could express that range.
+  - In Band "Do Sweet Move at Gig" (career 5..10, zero check). The same 5..10 range sits on its skill zero check over the
+    four band instruments, and EA's sweet move needs an instrument at `kMinLevelForAvailability` 5: the career copy is a
+    stray.
+- **Fix:** with the switch on, each gets what its own data shows was meant. "Master $skill" inherits its skill; "Catch a
+  $fish" lists Fishing; "Call In Sick" lists every job (`OccupationNames` but `Undefined`); "Join $career" loses its career
+  weight, since EA's `JoinACareerCheckFunction` already offers it only to a Sim not in that career; "Do Sweet Move at
+  Gig" loses the career zero check. Switch off: nothing is written unless an earlier sync with the switch on did; then
+  EA's data goes back. Left as EA: Cooking Advancement's "Null Dream" (a null node, never offered). Household-visible: `hh`.
+- **Check:** `WishNoListCheck` syncs the seven to the switch and reads each back. Off: EA's data (BROKEN). On: all seven
+  fixed (FIXED). Control: Mixology Advancement's "Improve at $skill" still inherits its skill.
+
 ## Checked and left out
 
 - The relationship weight reads the parent's subject (`parentNode.Subject.SimDescription`), not the new wish's. A node
@@ -427,6 +471,11 @@ our reading, not yet checked in game. Line numbers are those of an ILSpy export 
   `wish-content-1209g`): PASS in 31.6 min. Live paths ok, no script errors, error counters 0.
 - 2026-12-09: the same soak on Baseline-IP (`wishcontent-soak5ip-1209`): PASS in 31.6 min. Live paths ok, no script
   errors, error counters 0.
+- 2026-12-09: §18 and §19 added, default off; offline self-check 93/93; no hook, so no swap-stack row.
+- 2026-12-11: `wishnolist-1209` (build `wish-content-1209k`): 4/4 PASS, each 2.6 min, on Baseline-BP-Spring and Baseline-IP,
+  verdicts tested by the harness. §18: off BROKEN (10 of 10 Learn wishes keep the skill zero check), on FIXED (0 of 10),
+  off again BROKEN (the ten put back); the Book Worm control keeps its zero check both ways. §19: off BROKEN (7 of 7 left
+  as EA), on FIXED (7 of 7), off again BROKEN; the Mixology control inherits its skill both ways.
 - 2026-12-09: `wishcontent-soak8-1209` (all sixteen switches of §1-§16 on, 90 min ultra with aging on,
   Baseline-BP-Spring, build `wish-content-1209i`, script-error cap 10): PASS in 92 min [measured]. Live paths ok at
   every check, no script errors, error counters 0.

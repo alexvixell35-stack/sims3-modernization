@@ -133,6 +133,14 @@ static class WishContentTest
         Check(WishContentCore.GeyserTriggerAction(false, false, false, true) == 0, "off, never written by us: left alone");
         Check(WishContentCore.GeyserTriggerAction(true, false, false, false) == 0, "on, a trigger neither EA's nor ours: left alone");
 
+        // wishlearnskillhh, wishnolisthh: DataAction(on, changedBefore, isEa, isFix)
+        Check(WishContentCore.DataAction(true, false, true, false) == 1, "on, EA's value: write the fix");
+        Check(WishContentCore.DataAction(true, true, false, true) == 0, "on, already fixed: nothing");
+        Check(WishContentCore.DataAction(false, true, false, true) == 2, "off after an on: EA's value back");
+        Check(WishContentCore.DataAction(false, false, false, true) == 0, "off, never written by us: left alone");
+        Check(WishContentCore.DataAction(false, true, true, false) == 0, "off, EA's value: nothing");
+        Check(WishContentCore.DataAction(true, false, false, false) == 0, "on, another mod's value: left alone");
+
         Console.WriteLine("wishcontent selftest: " + (sRun - sFail) + "/" + sRun + " passed");
         return sFail == 0 ? 0 : 1;
     }
