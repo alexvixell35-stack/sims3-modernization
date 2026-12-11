@@ -169,6 +169,12 @@ namespace Ts3Fixes
                 int vx = FlagWaitCore.Step(heldX, true, runsX, now, grace, capX, ref e.Missing, ref e.Held);
                 if (vx != FlagWaitCore.kOwnerGone && vx != FlagWaitCore.kCap) return true;
                 if (!e.Act) { if (!e.Counted) { e.Counted = true; c[kWb + 6]++; } return true; }
+                // The extinguisher paused OnFire / Torched before its loop and only BeExtinguished.Run's success path ends them
+                // (FirefighterSituation.PutFireOnSimOut; nothing unpauses). With that side gone the release below would leave
+                // the Sim burning for good on a paused buff and thanked for it: EA's own put-out first (review 12-11 r4 #1).
+                if (vx == FlagWaitCore.kOwnerGone && burning != null && !burning.HasBeenDestroyed && burning.BuffManager != null
+                    && Sims3.Gameplay.Services.FirefighterSituation.IsSimOnFire(burning))
+                    Sims3.Gameplay.Services.FirefighterSituation.PutFireOnSimOut(burning);
                 be.OutfitReady = true;
                 c[vx == FlagWaitCore.kOwnerGone ? kWb + 4 : kWb + 5]++;
                 WbLog("extinguish wait ended, " + (vx == FlagWaitCore.kOwnerGone ? "the burning Sim's side is gone" : "cap"));
