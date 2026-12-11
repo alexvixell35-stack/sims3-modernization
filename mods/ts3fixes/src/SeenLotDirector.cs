@@ -60,14 +60,19 @@ namespace Ts3Fixes
             // called from ApplyTuned: the package tuning is set there. Default off: nothing is armed, no listener is added.
             if (sSldArmed || !(Instantiator.kSeenLotDirector || Instantiator.kSeenLotDirectorMeasure)) return;
             World.OnWorldQuitEventHandler += delegate { SldClear(); };
-            World.OnWorldLoadFinishedEventHandler += delegate
-            {
-                SldClear();
-                if (sSldArrive != null) EventTracker.RemoveListener(sSldArrive);
-                sSldArrive = EventTracker.AddListener(EventTypeId.kEventSimMovedToLot, OnSldArrive);
-            };
+            World.OnWorldLoadFinishedEventHandler += delegate { SldClear(); SldListen(); };
+            // review r3 M1: ApplyTuned can run from inside OnWorldLoadFinished itself (tuning not set at app startup); a
+            // delegate added while the event is being raised is not called in that raise, so the first world would get no
+            // listener and every directed visit would end as "no arrival". A world is loaded when the tracker exists.
+            if (EventTracker.Instance != null) SldListen();
             sSldArmed = true;
             AppliedLog().Add("seenlotdirector: armed in AutonomyManager.Add's hook (direct=" + Instantiator.kSeenLotDirector + ", measure=" + Instantiator.kSeenLotDirectorMeasure + ")");
+        }
+
+        static void SldListen()
+        {
+            if (sSldArrive != null && EventTracker.Instance != null) EventTracker.RemoveListener(sSldArrive);
+            sSldArrive = EventTracker.AddListener(EventTypeId.kEventSimMovedToLot, OnSldArrive);
         }
 
         static void SldClear()
