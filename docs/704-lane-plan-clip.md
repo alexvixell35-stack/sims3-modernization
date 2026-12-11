@@ -100,21 +100,26 @@ order keeps its goal: only the way changes. Nothing is cancelled, pushed or tele
 
 - `node tools/selftest/laneplanclip/run.ts`: Decide / Holder / EndOk / After / PrivacyRoom / ToHolder with controls, 28 hand mutants caught.
 - `node tools/selftest/laneidle/run.ts`: AtObject with inventory targets, PushDue, 34 hand mutants caught.
-- In game: `LanePlanClipCheck run|result`, aids `stage:<waiter>`, `call`, `go`, `where` (TEST-ONLY).
-- Repro `laneplanclip-force` (tools/harness/repros.json): a two-room layout, an instantiated NPC set within 0.4 m of a lane
-  end of the inner door on a spot where EA's `Call.CanStayInCurrentLocation` lets a caller stay, with EA's `Phone.CallChat`
-  queued as his own pick (gate: still within 0.5 m of the lane end in CallChat 4 s later; the off arm must show the 18).
-  First run laneplanclip1211 (2026-12-11) was VOID by that gate: set on the lane end itself, the caller was walked 4.2 m off
-  by `MoveToSafePositionBeforeCall` (a cell phone's `ShouldSimMoveBeforeUsing`), and DoChat's loop does the same; so EA
-  already moves callers off spots its idle test refuses, and the player's caller stood where that test passed,
-  (Second run VOID: CallChat refused for Cornelia Goth -> Artie Page while the first load's Judy Bunch queued; EA's
-  `Call.CallDefinition.Test` refuses an autonomous call on the world lot, outside PhoneService's call hours or with no
-  relationship to a Sim `CanCallSim` allows, and `PhoneCell.TestPerPhone` during a fire; the call step now tries the
-  staged holder then the nearest adult NPCs, each with its own callees then any it may call, autonomous then directed,
-  names every refusal and is HOLLOW only when none queues.)
-  the household waiter's Go Here through the door as the player's order. Arms off (would, not reached), clip (clip walks
-  with a player's order, reached), nudge (laneidlenudge's push taken). Package built
-  `--on kLanePlanClip,kLanePlanClipHousehold,kLaneIdleNudge,kLaneIdleNudgeHousehold`.
+- In game: `LanePlanClipCheck run|result`, aids `mop:<waiter>:<holder>`, `stage:<waiter>`, `call`, `go`, `where` (TEST-ONLY).
+- Repro `laneplanclip-force` (tools/harness/repros.json), arms off (would, not reached) and clip (clip walks with a player's
+  order, reached): a two-room layout; Ana (household) set on the far lane end of the inner door, EA's puddles
+  (`PuddleManager.AddPuddle`) on the far room's tiles beside it (0.9-1.3 m, not ahead) and EA's `Terrain.MopPuddle`
+  ordered: the soaks' holder (§7). [verified, decompiled `Terrain.Mopping`] `MopTile` routes to a
+  `RadialRangeDestination` of min 1 m and no max, then `DoTimedLoop(PuddleManager.TimeToMopPuddle = 5 sim-min)` per tile, so
+  a mopper already 1 m or more from each puddle mops them in place. Gate: Ana in MopPuddle within 0.5 m of the lane end 3 s
+  later; the off arm must show the 18. Ben's Go Here goes past the door, not to the puddle or the mopper (§7 `ToHolder`).
+- Repro `laneplanclip-phone` (optional, its own held job): the nudge arm (laneidlenudge's push of an NPC in
+  `Phone.CallChat`). It is HOLLOW where no spot within 0.4 m of a lane end passes `Call.CanStayInCurrentLocation`, and a
+  HOLLOW there does not block `laneplanclip-force`.
+- Why the phone left the main repro: three VOIDs of laneplanclip1211 (2026-12-11), each on another gate.
+  (a) set on the lane end, the caller was walked 4.2 m off by `MoveToSafePositionBeforeCall` (a cell phone's
+  `ShouldSimMoveBeforeUsing`; DoChat's loop does the same). (b) CallChat refused for Cornelia Goth -> Artie Page while the
+  first load's Judy Bunch queued: `Call.CallDefinition.Test` refuses an autonomous call on the world lot, outside
+  PhoneService's call hours or with no relationship to a Sim `CanCallSim` allows, and `PhoneCell.TestPerPhone` during a
+  fire; the call step now tries holders x callees and names every refusal. (c) no spot within 0.4 m of the map door's lane
+  ends passed `CanStayInCurrentLocation` (native `Route.IsOkToIdleAtCurrentLocation`, 0.5 m; what it reads is not read).
+  So EA itself walks a caller off a lane end its idle test refuses; the player's caller stood where that test passed.
+  Package built `--on kLanePlanClip,kLanePlanClipHousehold,kLaneIdleNudge,kLaneIdleNudgeHousehold`.
 - Siblings: `tools/static/exit-reason-wait-loop.astgrep.yml` lists EA loops that stand on `WaitForExitReason` with no
   `LoopIdle` (49 in the decompiled gameplay code, Phone.cs DoChat among them): each is a holder with no idle point that
   only laneplanclip (the waiter) or the forced push (the holder) can resolve. Lead, not changed: standwaitfix's own push

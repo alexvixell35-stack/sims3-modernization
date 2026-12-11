@@ -3,7 +3,9 @@ using System.Collections.Generic;
 using System.Reflection;
 using Sims3.Gameplay.Abstracts;
 using Sims3.Gameplay.Actors;
+using Sims3.Gameplay.Autonomy;
 using Sims3.Gameplay.CAS;
+using Sims3.Gameplay.Controllers;
 using Sims3.Gameplay.Core;
 using Sims3.Gameplay.Interactions;
 using Sims3.Gameplay.ObjectComponents;
@@ -248,7 +250,7 @@ namespace Ts3Fixes
             return off;
         }
 
-        // ---- TEST-ONLY aids for the laneplanclip-force repro (docs/704 §6) ----
+        // ---- TEST-ONLY aids for the laneplanclip-force and laneplanclip-phone repros (docs/704 §6) ----
 
         static ulong sLpcStHolder, sLpcStWaiter;
         static Vector3 sLpcStEnd = Vector3.Invalid, sLpcStGoal = Vector3.Invalid;
@@ -273,17 +275,14 @@ namespace Ts3Fixes
             return Vector3.Invalid;
         }
 
-        // stage:<Waiter Full Name>: on the active household's home lot, the door nearest the waiter with a lane whose ends lie in
-        // two rooms; an instantiated adult NPC (not of the active household) within 0.4 m of a lane end where EA lets a caller
-        // stay, the waiter up to 2 m before the near end, the goal up to 2 m past the far end.
-        static string LpcStage(string waiterName)
+        // The repro's door: on the active household's home lot, the door nearest the waiter with a lane whose ends lie in two
+        // rooms and room on both sides; the waiter's spot up to 2 m before the near end, the goal up to 2 m past the far end.
+        static string LpcStageDoor(Sim w, Route probe, out GameObject best, out Vector3 near, out Vector3 far, out Vector3 wAt, out Vector3 goal)
         {
-            Sim w = LpcFind(waiterName);
+            best = null;
+            near = far = wAt = goal = Vector3.Invalid;
             Lot lot = HhHomeLot();
-            if (w == null || lot == null) return "stage: waiter or home lot not found";
-            Route probe = w.CreateRoute();
-            GameObject best = null;
-            Vector3 near = Vector3.Invalid, far = Vector3.Invalid, wAt = Vector3.Invalid, goal = Vector3.Invalid;
+            if (lot == null) return "stage: home lot not found";
             float bestD = float.MaxValue;
             foreach (CommonDoor d in lot.GetObjects<CommonDoor>())
             {
@@ -302,7 +301,20 @@ namespace Ts3Fixes
                 if (a == Vector3.Invalid || g == Vector3.Invalid || dist >= bestD) continue;
                 bestD = dist; best = d; near = n; far = f; wAt = a; goal = g;
             }
-            if (best == null) return "stage: no door with a lane between two rooms and room on both sides";
+            return best == null ? "stage: no door with a lane between two rooms and room on both sides" : null;
+        }
+
+        // stage:<Waiter Full Name>: the repro's door (LpcStageDoor); an instantiated adult NPC (not of the active household)
+        // within 0.4 m of a lane end where EA lets a caller stay. Phone arm only (laneplanclip-phone).
+        static string LpcStage(string waiterName)
+        {
+            Sim w = LpcFind(waiterName);
+            if (w == null) return "stage: waiter not found";
+            Route probe = w.CreateRoute();
+            GameObject best;
+            Vector3 near, far, wAt, goal;
+            string no = LpcStageDoor(w, probe, out best, out near, out far, out wAt, out goal);
+            if (no != null) return no;
             Sim npc = null;
             float npcD = float.MaxValue;
             foreach (Sim s in Sims3.Gameplay.Queries.GetObjects<Sim>())
@@ -352,6 +364,74 @@ namespace Ts3Fixes
             npc.SetForward((end == far ? near : far) - end);
             return "staged true: holder " + npc.FullName + " at " + V(at) + ", " + LinNear(at, end).ToString("0.00") + " m from the " + (end == far ? "far" : "near") + " lane end "
                 + V(end) + " of " + best.GetType().Name + " 0x" + best.ObjectId.Value.ToString("X") + ", waiter " + w.FullName + " at " + V(wAt) + ", goal " + V(goal);
+        }
+
+        // mop:<Waiter Full Name>:<Holder Full Name>: the repro's door (LpcStageDoor), the holder set on the far lane end and
+        // EA's Terrain.MopPuddle ordered on puddles (PuddleManager.AddPuddle) on the far room's tiles beside the lane end.
+        // laneplanclip1211 VOID c (2026-12-11): no spot within 0.4 m of the lane end passed Call.CanStayInCurrentLocation
+        // (native IsOkToIdleAtCurrentLocation), so a caller there is walked off at once. A mopper is the soaks' holder
+        // (combo1211g, docs/704 §7). [verified, decompiled Terrain.Mopping] MopTile routes to RadialRangeDestination(puddle,
+        // min 1 m, no max), so a mopper already 1 m or more from the puddle stays; CanMopPuddle(ignoreSims: false) wants no
+        // Sim within 0.6 m of the tile centre; each tile is DoTimedLoop(PuddleManager.TimeToMopPuddle = 5 sim-min) in
+        // place, then the closest next puddle. So only tiles 0.9-1.3 m from the lane end and beside it (not ahead, where the
+        // goal lies) get a puddle: the mopper mops them all without a step. The waiter's goal is past the door, not the
+        // puddle or the mopper (mopjam's ToHolder keeps walks to a holder). None of the tiles takes a puddle: staged false.
+        static string LpcStageMop(string names)
+        {
+            int c = names.IndexOf(':');
+            Sim w = c > 0 ? LpcFind(names.Substring(0, c)) : null, h = c > 0 ? LpcFind(names.Substring(c + 1)) : null;
+            if (w == null || h == null || h == w) return "mop: waiter or holder not found";
+            Route probe = w.CreateRoute();
+            GameObject best;
+            Vector3 near, far, wAt, goal;
+            string no = LpcStageDoor(w, probe, out best, out near, out far, out wAt, out goal);
+            if (no != null) return no;
+            LotLocation lf = LotLocation.Invalid;
+            ulong lotId = World.GetLotLocation(far, ref lf);
+            Vector3 ax = far - near;
+            ax.y = 0f;
+            ax.Normalize();
+            Vector3 side = new Vector3(-ax.z, 0f, ax.x);
+            h.InteractionQueue.CancelAllInteractions();
+            w.InteractionQueue.CancelAllInteractions();
+            w.SetPosition(wAt);
+            h.SetPosition(far);
+            List<Vector3> wet = new List<Vector3>();
+            string why = "";
+            float[] off = { 1f, -1f };
+            for (int i = 0; i < off.Length; i++)
+            {
+                Vector3 p = far + side * off[i];
+                LotLocation l = LotLocation.Invalid;
+                ulong id = World.GetLotLocation(p, ref l);
+                Vector3 ctr = Vector3.Zero;
+                if (id != lotId || l == LotLocation.Invalid || l.mRoom != lf.mRoom || l.mLevel != lf.mLevel) { why += " " + V(p) + ": not the far room;"; continue; }
+                World.GetWorldPosition(id, l, ref ctr);
+                Vector3 o = ctr - far;
+                o.y = 0f;
+                float dist = o.Length(), ahead = Math.Abs(o.x * ax.x + o.z * ax.z);
+                if (dist < 0.9f || dist > 1.3f || ahead > 0.6f) { why += " " + V(ctr) + ": " + dist.ToString("0.00") + " m (ahead " + ahead.ToString("0.00") + ");"; continue; }
+                if (!World.HasPuddle(id, l)) PuddleManager.AddPuddle(ctr);
+                if (World.HasPuddle(id, l)) wet.Add(ctr); else why += " " + V(ctr) + ": EA's AddPuddle added none;";
+            }
+            sLpcStHolder = h.ObjectId.Value;
+            sLpcStWaiter = w.ObjectId.Value;
+            sLpcStEnd = far;
+            sLpcStSpot = far;
+            sLpcStGoal = goal;
+            if (wet.Count == 0) return "staged false: no puddle beside the far lane end " + V(far) + " of " + best.GetType().Name + ":" + why;
+            h.SetForward(wet[0] - far);
+            GameObjectHit hit = new GameObjectHit(GameObjectHitType.LotTerrain);
+            hit.mPoint = wet[0];
+            hit.mId = lotId;
+            InteractionObjectPair iop = new InteractionObjectPair(Terrain.MopPuddle.Singleton, Terrain.Singleton);
+            InteractionInstanceParameters ip = new InteractionInstanceParameters(iop, h, new InteractionPriority(InteractionPriorityLevel.UserDirected),
+                AutonomySearchType.None, InteractionFlags.UserDirected, hit, null, false);
+            InteractionInstance ia = Terrain.MopPuddle.Singleton.CreateInstanceFromParameters(ref ip);
+            bool queued = ia != null && h.InteractionQueue.Add(ia);
+            return "staged " + (queued ? "true" : "false") + ": mopper " + h.FullName + " on the far lane end " + V(far) + " of " + best.GetType().Name + " 0x" + best.ObjectId.Value.ToString("X")
+                + ", puddles " + wet.Count + (queued ? ", MopPuddle queued" : ", MopPuddle refused by the queue") + (why.Length > 0 ? " (skipped:" + why + ")" : "")
+                + ", waiter " + w.FullName + " at " + V(wAt) + ", goal " + V(goal);
         }
 
         // call: EA's Phone.CallChat (CreateDirectCall) on the phone in a holder's inventory (EA's GrantCellPhone first when it
@@ -495,15 +575,16 @@ namespace Ts3Fixes
                 + ", errors " + c[kLpcErrors] + (sLpcLastError.Length > 0 ? " (" + sLpcLastError + ")" : "");
         }
 
-        // LanePlanClipCheck run: the rules with controls (read-only). result: counters and the last line. stage:/call/go/where: repro aids.
+        // LanePlanClipCheck run: the rules with controls (read-only). result: counters and the last line. stage:/mop:/call/go/where: repro aids.
         public static object LanePlanClipCheck(string what)
         {
             if (what == "result") return LpcCounters() + "; last: " + (sLpcLast.Length > 0 ? sLpcLast : "none");
             if (what != null && what.StartsWith("stage:", StringComparison.Ordinal)) return LpcStage(what.Substring(6));
+            if (what != null && what.StartsWith("mop:", StringComparison.Ordinal)) return LpcStageMop(what.Substring(4));
             if (what == "call") return LpcCall();
             if (what == "go") return LpcGo();
             if (what == "where") return LpcWhere();
-            if (what != "run") return "laneplanclip <run|result|stage:Waiter Name|call|go|where>";
+            if (what != "run") return "laneplanclip <run|result|stage:Waiter Name|mop:Waiter Name:Holder Name|call|go|where>";
             const int k18 = LanePlanClipCore.kPortalLocked;
             bool bug = LanePlanClipCore.Decide(k18, 1, false, false, true, false, true, false, -1f) == LanePlanClipCore.kGo
                 && LanePlanClipCore.Decide(k18, 1, false, false, true, true, true, true, -1f) == LanePlanClipCore.kGo
