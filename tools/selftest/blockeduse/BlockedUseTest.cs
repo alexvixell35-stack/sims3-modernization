@@ -73,6 +73,26 @@ static class BlockedUseTest
         Check(!BlockedUseCore.NeedGrace(true, true, false), "a seat has its own grace");
         Check(!BlockedUseCore.NeedGrace(true, false, true), "a shower is entered at once");
 
+        // where a snap may end (review 1211 r2-clip #2, #3). One input wrong per line: a hand mutant that drops a test from
+        // HhSharedCore.SnapEnd fails that line; "cap" instead of min(cap, kSnapCap) fails "never past the cap".
+        const int E = HhSharedCore.kEndOk;
+        Check(HhSharedCore.SnapEnd(true, true, true, 1.9f, 0.2f, 2f, false, false, false, false) == E, "same room, 1.9 m: snap");
+        Check(HhSharedCore.SnapEnd(true, true, true, 2f, 1f, 2f, false, false, false, false) == E, "exactly 2 m and 1 m up");
+        Check(HhSharedCore.SnapEnd(false, true, true, 1f, 0f, 2f, false, false, false, false) == HhSharedCore.kEndUnknown, "room not read: refused");
+        Check(HhSharedCore.SnapEnd(true, false, true, 1f, 0f, 2f, false, false, false, false) == HhSharedCore.kEndRoom, "a slot behind a wall, another room");
+        Check(HhSharedCore.SnapEnd(true, true, false, 1f, 0f, 2f, false, false, false, false) == HhSharedCore.kEndLevel, "another level");
+        Check(HhSharedCore.SnapEnd(true, true, true, 1f, -1.1f, 2f, false, false, false, false) == HhSharedCore.kEndLevel, "too far down");
+        Check(HhSharedCore.SnapEnd(true, true, true, 2.1f, 0f, 2f, false, false, false, false) == HhSharedCore.kEndFar, "2.1 m: too far");
+        Check(HhSharedCore.SnapEnd(true, true, true, 2.1f, 0f, 4f, false, false, false, false) == HhSharedCore.kEndFar, "never past the cap, whatever the caller's limit");
+        Check(HhSharedCore.SnapEnd(true, true, true, 1.6f, 0f, 1.5f, false, false, false, false) == HhSharedCore.kEndFar, "a caller's shorter limit holds");
+        Check(HhSharedCore.SnapEnd(true, false, true, 1f, 0f, 2f, true, false, false, false) == HhSharedCore.kEndLocked, "the player's door lock");
+        Check(HhSharedCore.SnapEnd(true, false, true, 1f, 0f, 2f, false, true, false, false) == HhSharedCore.kEndPrivacy, "an occupied privacy situation");
+        Check(HhSharedCore.SnapEnd(true, true, true, 1f, 0f, 2f, false, true, false, false) == HhSharedCore.kEndPrivacy, "privacy refuses on its own, not through the room test");
+        Check(HhSharedCore.SnapEnd(true, true, true, 1f, 0f, 2f, true, false, false, false) == HhSharedCore.kEndLocked, "the lock refuses on its own");
+        Check(HhSharedCore.SnapEnd(true, true, true, 1f, 0f, 2f, false, false, true, false) == HhSharedCore.kEndSim, "a Sim there");
+        Check(HhSharedCore.SnapEnd(true, true, true, 1f, 0f, 2f, false, false, false, true) == HhSharedCore.kEndCrib, "a crib there");
+        Check(BlockedUseCore.PickSlot(new float[] { 2.5f }, new float[] { 0f }, new bool[] { true }, 1, HhSharedCore.kSnapCap, 1f) == -1, "a slot 2.5 m away is no snap slot (was 4 m)");
+
         // out again
         Check(BlockedUseCore.ExitLook(true, false, 0.1f, 0.75f, 10, 1000) == BlockedUseCore.kExitWait, "the interaction still runs");
         Check(BlockedUseCore.ExitLook(false, true, 0.1f, 0.75f, 10, 1000) == BlockedUseCore.kExitWait, "lying in the bed");

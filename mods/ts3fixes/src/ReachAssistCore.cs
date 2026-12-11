@@ -31,7 +31,7 @@ namespace Ts3Fixes
     {
         public const int kTaskOther = 0, kTaskFire = 1, kTaskFood = 2, kTaskKitchen = 3, kTaskCarry = 4;
         public const int kKeep = 0, kGrace = 1, kRepair = 2, kClip = 3, kNear = 4, kSnap = 5;
-        public const float kClipMax = 6f, kMaxDy = 1f, kSnapCap = 2f;
+        public const float kClipMax = 6f, kMaxDy = 1f, kSnapCap = HhSharedCore.kSnapCap;
 
         // The table. Fire: the game's own extinguish ring ends at 2.5 m, reachuse reached 4 m. Kitchen, food, carry: the
         // game's 0.7-1 m use radius plus one tile; slot routes snap 2 m at most (blockeduse's walk up puts the Sim near the
@@ -102,10 +102,10 @@ namespace Ts3Fixes
         }
 
         // The faded snap: same lot and level, within the snap limit (flat), no wall between, not into a locked room, no Sim there.
-        public static bool SnapOk(bool sameLot, float flat, float dy, float snapMax, bool wallBetween, bool lockedRoom, bool simThere)
+        public static bool SnapOk(bool sameLot, float flat, float dy, float snapMax, bool wallBetween, bool endRefused, bool simThere)
         {
             float h = dy < 0f ? -dy : dy;
-            return sameLot && h <= kMaxDy && flat <= SnapLimit(snapMax) && !wallBetween && !lockedRoom && !simThere;
+            return sameLot && h <= kMaxDy && flat <= SnapLimit(snapMax) && !wallBetween && !endRefused && !simThere;
         }
 
         // A plan the game answers before DoRoute (Fridge.RouteToOpen) goes to DoRoute when the Sim is in scope (kGo).
