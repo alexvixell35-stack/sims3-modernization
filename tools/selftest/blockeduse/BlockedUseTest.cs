@@ -66,6 +66,44 @@ static class BlockedUseTest
         Check(BlockedUseCore.Step(true, false, 0f, 6f, false, -1) == BlockedUseCore.kKeep, "nothing in range");
         Check(BlockedUseCore.Step(false, true, 1f, 6f, false, 1) == BlockedUseCore.kKeep, "other level or lot");
 
+        // the grace (review 1211 r2-clip #1). Hand mutants: "return sameLotAndLevel && assisted" (the old rule) fails the first,
+        // "return true" the other three.
+        Check(BlockedUseCore.NeedGrace(true, false, false), "a plain case waits the grace, no policy needed");
+        Check(!BlockedUseCore.NeedGrace(false, false, false), "another lot or level: no grace, the case is kept");
+        Check(!BlockedUseCore.NeedGrace(true, true, false), "a seat has its own grace");
+        Check(!BlockedUseCore.NeedGrace(true, false, true), "a shower is entered at once");
+
+        // where a snap may end (review 1211 r2-clip #2, #3). One input wrong per line: a hand mutant that drops a test from
+        // HhSharedCore.SnapEnd fails that line; "cap" instead of min(cap, kSnapCap) fails "never past the cap".
+        const int E = HhSharedCore.kEndOk;
+        Check(HhSharedCore.SnapEnd(true, true, true, 1.9f, 0.2f, 2f, false, false, false, false) == E, "same room, 1.9 m: snap");
+        Check(HhSharedCore.SnapEnd(true, true, true, 2f, 1f, 2f, false, false, false, false) == E, "exactly 2 m and 1 m up");
+        Check(HhSharedCore.SnapEnd(false, true, true, 1f, 0f, 2f, false, false, false, false) == HhSharedCore.kEndUnknown, "room not read: refused");
+        Check(HhSharedCore.SnapEnd(true, false, true, 1f, 0f, 2f, false, false, false, false) == HhSharedCore.kEndRoom, "a slot behind a wall, another room");
+        Check(HhSharedCore.SnapEnd(true, true, false, 1f, 0f, 2f, false, false, false, false) == HhSharedCore.kEndLevel, "another level");
+        Check(HhSharedCore.SnapEnd(true, true, true, 1f, -1.1f, 2f, false, false, false, false) == HhSharedCore.kEndLevel, "too far down");
+        Check(HhSharedCore.SnapEnd(true, true, true, 2.1f, 0f, 2f, false, false, false, false) == HhSharedCore.kEndFar, "2.1 m: too far");
+        Check(HhSharedCore.SnapEnd(true, true, true, 2.1f, 0f, 4f, false, false, false, false) == HhSharedCore.kEndFar, "never past the cap, whatever the caller's limit");
+        Check(HhSharedCore.SnapEnd(true, true, true, 1.6f, 0f, 1.5f, false, false, false, false) == HhSharedCore.kEndFar, "a caller's shorter limit holds");
+        Check(HhSharedCore.SnapEnd(true, false, true, 1f, 0f, 2f, true, false, false, false) == HhSharedCore.kEndLocked, "the player's door lock");
+        Check(HhSharedCore.SnapEnd(true, false, true, 1f, 0f, 2f, false, true, false, false) == HhSharedCore.kEndPrivacy, "an occupied privacy situation");
+        Check(HhSharedCore.SnapEnd(true, true, true, 1f, 0f, 2f, false, true, false, false) == HhSharedCore.kEndPrivacy, "privacy refuses on its own, not through the room test");
+        Check(HhSharedCore.SnapEnd(true, true, true, 1f, 0f, 2f, true, false, false, false) == HhSharedCore.kEndLocked, "the lock refuses on its own");
+        Check(HhSharedCore.SnapEnd(true, true, true, 1f, 0f, 2f, false, false, true, false) == HhSharedCore.kEndSim, "a Sim there");
+        Check(HhSharedCore.SnapEnd(true, true, true, 1f, 0f, 2f, false, false, false, true) == HhSharedCore.kEndCrib, "a crib there");
+        Check(BlockedUseCore.PickSlot(new float[] { 2.5f }, new float[] { 0f }, new bool[] { true }, 1, HhSharedCore.kSnapCap, 1f) == -1, "a slot 2.5 m away is no snap slot (was 4 m)");
+
+        // no walk ends on a Sim (review 1211 r2-clip #4). Hand mutant "return walked" fails the second.
+        Check(BlockedUseCore.ClipArrived(true, false), "clip walk done, nobody there");
+        Check(!BlockedUseCore.ClipArrived(true, true), "a Sim came to the slot during the clip walk: not an arrival");
+        Check(!BlockedUseCore.ClipArrived(false, false), "a stopped walk");
+
+        // a cancel during the grace stops blockeduse's clip and snap as well (#5)
+        Check(HhSharedCore.GraceCancelled(false, true) && HhSharedCore.GraceCancelled(true, false) && !HhSharedCore.GraceCancelled(false, false), "cancelled during the grace");
+
+        // a stopped clip walk cools the case, a cancelled one does not (#10)
+        Check(HhSharedCore.StoppedCools(false, false, false) && !HhSharedCore.StoppedCools(false, false, true) && !HhSharedCore.StoppedCools(true, false, false), "stopped clip walk: cooldown unless cancelled");
+
         // out again
         Check(BlockedUseCore.ExitLook(true, false, 0.1f, 0.75f, 10, 1000) == BlockedUseCore.kExitWait, "the interaction still runs");
         Check(BlockedUseCore.ExitLook(false, true, 0.1f, 0.75f, 10, 1000) == BlockedUseCore.kExitWait, "lying in the bed");
@@ -77,6 +115,20 @@ static class BlockedUseTest
         Check(!BlockedUseCore.ExitSnap(true, true, false), "the plan succeeded");
         Check(!BlockedUseCore.ExitSnap(false, false, false), "a plan from a named point");
         Check(!BlockedUseCore.ExitSnap(false, true, true), "can walk to where it came from");
+
+        // the snap out's end (review 1211 r2-clip #6). Hand mutant "return true" fails lines 2-4; "ownRules" dropped fails line 3.
+        Check(HhSharedCore.SnapOutOk(HhSharedCore.kEndOk, true) && HhSharedCore.SnapOutOk(HhSharedCore.kEndOk, false), "a spot that passes: put back");
+        Check(!HhSharedCore.SnapOutOk(HhSharedCore.kEndSim, true) && !HhSharedCore.SnapOutOk(HhSharedCore.kEndCrib, true) && !HhSharedCore.SnapOutOk(HhSharedCore.kEndLocked, true)
+            && !HhSharedCore.SnapOutOk(HhSharedCore.kEndPrivacy, true) && !HhSharedCore.SnapOutOk(HhSharedCore.kEndLevel, true) && !HhSharedCore.SnapOutOk(HhSharedCore.kEndUnknown, true), "a Sim, a crib, a lock, privacy, another level: not put back");
+        Check(!HhSharedCore.SnapOutOk(HhSharedCore.kEndFar, true) && !HhSharedCore.SnapOutOk(HhSharedCore.kEndRoom, true), "blockeduse's own way out: 2 m, same room");
+        Check(!HhSharedCore.SnapOutOk(HhSharedCore.kEndSim, false) && !HhSharedCore.SnapOutOk(HhSharedCore.kEndCrib, false) && !HhSharedCore.SnapOutOk(HhSharedCore.kEndLocked, false)
+            && !HhSharedCore.SnapOutOk(HhSharedCore.kEndPrivacy, false), "another owner's way out never ends on a Sim, a crib, or behind a lock or privacy");
+        Check(HhSharedCore.SnapOutOk(HhSharedCore.kEndFar, false) && HhSharedCore.SnapOutOk(HhSharedCore.kEndRoom, false), "another owner's way out may be longer (its snap in was)");
+        Check(HhSharedCore.SnapEnd(true, true, true, 5.5f, 0f, 2f, false, false, false, false) == HhSharedCore.kEndFar, "the spot it came from, 5.5 m away after a clip walk: no snap out");
+
+        // the snap out runs on the Sim's own task only (review 1211 r2-clip #8). Hand mutant "return true" fails the second.
+        Check(HhSharedCore.OwnTask(77UL, 77UL), "the Sim's own task: snap out");
+        Check(!HhSharedCore.OwnTask(78UL, 77UL) && !HhSharedCore.OwnTask(0UL, 77UL) && !HhSharedCore.OwnTask(0UL, 0UL), "another task or none: the entry waits");
 
         Console.WriteLine(sFail == 0 ? "blockeduse selftest: " + sRun + " checks passed" : "blockeduse selftest: " + sFail + " of " + sRun + " FAILED");
         return sFail == 0 ? 0 : 1;

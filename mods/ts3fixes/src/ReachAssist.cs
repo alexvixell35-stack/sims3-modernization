@@ -52,9 +52,11 @@ namespace Ts3Fixes
             public Route Walk;
             public Vector3 At = Vector3.Invalid;
             public string Why = "";
+            public bool Cancelled;  // the Sim was cancelled or destroyed during the grace: answer false, run no other rule, no cooldown
             public bool Tried;  // the case was in scope and the steps ran (kKeep with Tried: the game's answer, and it cools down)
             internal Vector3 Goal; internal ulong LotId; internal ReachPolicy Policy; internal string Head = "";
             internal bool OptSet, OptObjects, OptOverride, OptChecks, OptNear;
+            internal RoutePlanResult Saved;  // the failed plan, given back when a walk of ours ends on a Sim
         }
 
         static readonly Dictionary<ulong, long> sRaCool = new Dictionary<ulong, long>();
@@ -212,6 +214,7 @@ namespace Ts3Fixes
             res.Policy = p;
             if (sim == null || sim.HasBeenDestroyed || sim.SimDescription == null || failed == null || p == null) { res.Why = "no Sim or route"; return res; }
             RoutePlanResult saved = failed.PlanResult;
+            res.Saved = saved;
             if (!BuValid(goal)) goal = failed.GetApproximateOriginalDestination();
             if (!BuValid(goal) && target != null) goal = target.Position;
             res.Goal = goal;
@@ -232,14 +235,33 @@ namespace Ts3Fixes
             res.LotId = lot.LotId;
 
             // 1. the grace
-            if (p.Grace && RaGraceWait(sim, failed, saved)) return RaGo(res, ReachAssistCore.kGrace, failed, c);
+            Vector3 targetAt = target != null ? target.Position : goal;
+            if (p.Grace)
+            {
+                if (RaGraceWait(sim, failed, saved)) return RaGo(res, ReachAssistCore.kGrace, failed, c);
+                // a cancel during the grace stops every policy; no cooldown: the player's next order is a fresh case (review 1211 r2-clip #5, #11)
+                if (HhSharedCore.GraceCancelled(sim.HasBeenDestroyed, !sim.HasBeenDestroyed && sim.HasExitReason()))
+                {
+                    res.Step = ReachAssistCore.kKeep; res.Walk = null; res.Cancelled = true; res.Why = "cancelled during the grace";
+                    c[kRaStopped]++;
+                    RaLine(res.Head + ": kept, " + res.Why);
+                    return res;
+                }
+                // read again after the 2-3 s: a plate that was cleared or carried off must not be walked or snapped to (review 1211 r2-clip #9)
+                GameObject tg = target as GameObject;
+                bool targetOk = tg == null || !tg.HasBeenDestroyed;
+                if (HhSharedCore.GraceStale(BuSimOk(sim) && sim.LotCurrent == lot, targetOk, targetOk && target != null ? BuFlat(targetAt, target.Position) : 0f, kRuGoalSlack))
+                    return RaKeep(sim, res, "the Sim or the target changed during the grace");
+            }
             // 2. the goal repair: slot obstruction and footprints near the goal ignored, a normal walk
             RaSaveOptions(failed, res);
             failed.SetOption(Route.RouteOption.UserOverrideSlotObstruction, true);
             failed.SetOption(Route.RouteOption.DoSlotObstructionChecksUserOverride, false);
             failed.SetOption(Route.RouteOption.CheckForFootprintsNearGoals, false);
             RoutePlanResult pr = failed.Plan();
-            if (ReachAssistCore.Step(p, false, pr.Succeeded(), false, 0f, false, false, false) == ReachAssistCore.kRepair) return RaGo(res, ReachAssistCore.kRepair, failed, c);
+            // the game's own "ended on a Sim" test is off with CheckForFootprintsNearGoals: ours at plan time here, and after the walk in RaFinish
+            bool repairOk = ReachAssistCore.RepairOk(pr.Succeeded(), pr.Succeeded() && BuSimAt(pr.mDestination, sim, sim.LotCurrent));
+            if (ReachAssistCore.Step(p, false, repairOk, false, 0f, false, false, false) == ReachAssistCore.kRepair) return RaGo(res, ReachAssistCore.kRepair, failed, c);
             // 3. the clip walk
             if (p.ClipWalk)
             {
@@ -257,7 +279,8 @@ namespace Ts3Fixes
             failed.PlanResult = saved;
             // 4. the near spot
             int stand;
-            Route near = p.Reach > 0f ? RuNearPlan(sim, goal, p.MinDist, p.Reach, res.LotId, failed.ExecutionFromNonSimTaskIsSafe, RouteOrientationPreference.TowardsObject,
+            bool order = HhPlayerOrder(ia);
+            Route near = ReachAssistCore.NearOk(order, p.Reach) ? RuNearPlan(sim, goal, p.MinDist, p.Reach, res.LotId, failed.ExecutionFromNonSimTaskIsSafe, RouteOrientationPreference.TowardsObject,
                 delegate(Vector3 at) { return RaStand(at, res, p.Reach); }, out stand) : null;
             if (near != null)
             {
@@ -266,17 +289,15 @@ namespace Ts3Fixes
             }
             // 5. the faded snap
             Vector3 from = sim.Position;
-            LotLocation loc = default(LotLocation);
-            World.GetLotLocationAtFloor(goal, ref loc);
-            bool locked = loc.mRoom != sim.RoomId && HhDoorLockedAgainst(sim, sim.LotCurrent, loc.mRoom);
-            bool snapOk = ReachAssistCore.SnapOk(true, BuFlat(from, goal), goal.y - from.y, p.SnapMax, RuWall(res.LotId, from, goal), locked, BuSimAt(goal, sim, sim.LotCurrent));
+            int end = HhSnapEnd(sim, goal, p.SnapMax);  // same room and level, lock, privacy, Sim, crib (review 1211 r2-clip #2, #3, #15)
+            bool snapOk = ReachAssistCore.SnapOk(true, BuFlat(from, goal), goal.y - from.y, p.SnapMax, RuWall(res.LotId, from, goal), end != HhSharedCore.kEndOk, end == HhSharedCore.kEndSim);
             if (ReachAssistCore.Step(p, false, false, false, 0f, false, false, snapOk) == ReachAssistCore.kSnap)
             {
                 res.Step = ReachAssistCore.kSnap; res.At = goal; res.Why = "snap " + BuFlat(from, goal).ToString("0.0") + " m";
                 return res;  // counted in Finish, where it is done
             }
-            return RaKeep(sim, res, "no repaired goal, no clip walk, no near spot within " + p.Reach.ToString("0.0") + " m, no snap (" + BuFlat(from, goal).ToString("0.0") + " m"
-                + (locked ? ", a locked room" : "") + ")");
+            return RaKeep(sim, res, "no repaired goal, no clip walk, " + (order ? "a player's order: no near spot" : "no near spot within " + p.Reach.ToString("0.0") + " m") + ", no snap (" + BuFlat(from, goal).ToString("0.0") + " m"
+                + (end != HhSharedCore.kEndOk ? ", " + kHhEndWhy[end] : "") + ")");
         }
 
         static ReachResult RaGo(ReachResult res, int step, Route walk, int[] c)
@@ -303,7 +324,22 @@ namespace Ts3Fixes
                 RaLine(res.Head + ": " + res.Why + (fade ? ", faded" : ", unseen"));
                 return true;
             }
-            if (!walked) { c[kRaStopped]++; return false; }
+            if (!walked)
+            {
+                c[kRaStopped]++;
+                if (HhSharedCore.StoppedCools(false, false, sim.HasExitReason())) RaCoolSet(sim, res.Goal);  // review 1211 r2-clip #10
+                return false;
+            }
+            // A Sim that came to the end during the walk is stood on: the route gets its failed plan back and the game answers
+            // (its route-fail step leads the Sim away). The grace walk is the game's own plan with its own test.
+            if (ReachAssistCore.EndOnSim(res.Step, BuSimAt(sim.Position, sim, sim.LotCurrent)))
+            {
+                c[kRaStopped]++;
+                RaCoolSet(sim, res.Goal);
+                if (failed != null) failed.PlanResult = res.Saved;
+                RaLine(res.Head + ": kept, the " + RaStepName(res.Step) + " ended on a Sim");
+                return false;
+            }
             if (res.Step == ReachAssistCore.kNear)
             {
                 if (RaStand(sim.Position, res, res.Policy.Reach + kRuArriveSlack) != ReachUseCore.kStandOk)

@@ -74,6 +74,45 @@ static class ReachAssistTest
         Check(!ReachAssistCore.SnapOk(true, 1f, 0f, 1.5f, false, false, true), "a Sim there");
         Check(!ReachAssistCore.SnapOk(false, 1f, 0f, 1.5f, false, false, false), "another lot");
 
+        Check(!ReachAssistCore.SnapOk(true, 1f, 0f, 1.5f, false, HhSharedCore.SnapEnd(true, false, true, 1f, 0f, 1.5f, false, true, false, false) != HhSharedCore.kEndOk, false),
+            "into a room with a privacy situation (review 1211 r2-clip #3; mutant: SnapEnd without the privacy or room test)");
+        Check(!ReachAssistCore.SnapOk(true, 1f, 0f, 1.5f, false, HhSharedCore.SnapEnd(true, false, true, 1f, 0f, 1.5f, false, false, false, false) != HhSharedCore.kEndOk, false),
+            "through an open doorway into another room (#2)");
+        Check(ReachAssistCore.SnapOk(true, 1f, 0f, 1.5f, false, HhSharedCore.SnapEnd(true, true, true, 1f, 0f, 1.5f, false, false, false, false) != HhSharedCore.kEndOk, false),
+            "same room: the snap stays");
+
+        // no walk ends on a Sim (review 1211 r2-clip #4). Hand mutants: RepairOk "return planOk" fails the second; EndOnSim
+        // without kRepair (the old code tested only the clip plan) fails the fourth.
+        Check(ReachAssistCore.RepairOk(true, false), "a repaired goal nobody stands on");
+        Check(!ReachAssistCore.RepairOk(true, true), "a Sim on the repaired goal at plan time: not walked");
+        Check(!ReachAssistCore.RepairOk(false, false), "no repaired plan");
+        Check(ReachAssistCore.EndOnSim(ReachAssistCore.kRepair, true), "the repair walk ended on a Sim");
+        Check(ReachAssistCore.EndOnSim(ReachAssistCore.kClip, true) && ReachAssistCore.EndOnSim(ReachAssistCore.kNear, true), "so did the clip or near walk");
+        Check(!ReachAssistCore.EndOnSim(ReachAssistCore.kClip, false) && !ReachAssistCore.EndOnSim(ReachAssistCore.kGrace, true), "nobody there; the grace walk has the game's own test");
+
+        // a cancel during the grace (review 1211 r2-clip #5, #11). Hand mutant "return simGone" (exit reason ignored, as the
+        // non-strict policies did) fails the first.
+        Check(HhSharedCore.GraceCancelled(false, true), "an exit reason during the grace stops the fix, any policy");
+        Check(HhSharedCore.GraceCancelled(true, false), "a destroyed Sim too");
+        Check(!HhSharedCore.GraceCancelled(false, false), "still blocked, not cancelled: the steps go on");
+
+        // read again after the grace (review 1211 r2-clip #9). Hand mutant "return false" fails lines 2-4.
+        Check(!HhSharedCore.GraceStale(true, true, 0.2f, 1.5f) && !HhSharedCore.GraceStale(true, true, 1.5f, 1.5f), "nothing changed, or the target moved within the goal's slack");
+        Check(HhSharedCore.GraceStale(true, false, 0f, 1.5f), "the target was destroyed during the grace: kept");
+        Check(HhSharedCore.GraceStale(true, true, 1.6f, 1.5f), "the target was carried off: its old place is no goal");
+        Check(HhSharedCore.GraceStale(false, true, 0f, 1.5f), "the Sim left the lot, sat down or went: kept");
+
+        // no near spot for a player's order, any policy (review 1211 r2-clip #7). Hand mutant "return reach > 0f" fails the second.
+        Check(ReachAssistCore.NearOk(false, 1.5f) && ReachAssistCore.NearOk(false, 4f), "a Sim's own pick may end at the near spot");
+        Check(!ReachAssistCore.NearOk(true, 1.5f) && !ReachAssistCore.NearOk(true, 4f), "a player's order never does: kitchen, food, carry, fire");
+        Check(!ReachAssistCore.NearOk(false, 0f), "no reach, no near spot");
+
+        // a stopped walk cools the case, a cancel does not (review 1211 r2-clip #10, #11). Hand mutants: "return false" (the
+        // old code) fails the first, "return !walked" the second.
+        Check(HhSharedCore.StoppedCools(false, false, false), "the walk failed on the way: cooldown");
+        Check(!HhSharedCore.StoppedCools(false, false, true), "the player cancelled the walk: no cooldown, the re-order is a fresh case");
+        Check(!HhSharedCore.StoppedCools(true, false, false) && !HhSharedCore.StoppedCools(false, true, false), "arrived, or the Sim is gone");
+
         // scope (the household switch needs the base switch)
         Check(ReachAssistCore.Scope(true, false, true, false) == HhSharedCore.kGo, "NPC with the base switch");
         Check(ReachAssistCore.Scope(true, true, true, true) == HhSharedCore.kGo, "household with both");
