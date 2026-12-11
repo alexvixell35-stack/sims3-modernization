@@ -143,6 +143,7 @@ namespace Ts3Fixes
                 sNse[id] = new NseTrack { Head = new WeakReference(head), Pos = s.Position, Since = now };
                 return;
             }
+            WwdSim(s, head);  // watchwaitdead (WatchWaitDead.cs): dead watcher listeners off a performer's watcher wait
             double hours = SimClock.ConvertFromTicks(now - t.Since, TimeUnit.Hours);
             if (hours <= limit) return;
             bool exempt = HouseholdExempt(s) || IsPlayerSim(s);  // household rule: unknown scope counts as household

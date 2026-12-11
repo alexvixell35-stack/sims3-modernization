@@ -317,6 +317,8 @@
 #   waitbound waitboundhh
 # groupwaitbound / groupwaitboundhh (docs/602, 2026-12-11, fix/groupwait-1211), default off, built from code, not yet run in game: GoHereWith leader and follower waits bounded with EA's own exits (self-check tools/selftest/groupwait):
 #   groupwaitbound groupwaitboundhh
+# watchwaitdead / watchwaitdeadhh / watchwaitdeadlog (WatchWaitDead.cs, 2026-12-11, fix/jamstall-1211), default off, built from code, not yet run in game: dead watcher listeners taken off a performer's watcher wait (in npcstallend's pass; self-check tools/selftest/watchwaitdead):
+#   watchwaitdead watchwaitdeadhh watchwaitdeadlog
 # exitwaitclip / exitpushclip (+hh) (docs/888, 2026-12-11, fix/waitclip-1211), default off, built from code, not yet run in game: a Sim on a shower / space simulator / bed / rocking chair exit slot no longer holds the leaver (repro exitclip-shower, hook check exitclip-check; self-check tools/selftest/exitclip):
 #   exitwaitclip exitwaitcliphh exitpushclip exitpushcliphh
 # npcpop (post/npcpop-1204, docs/997), default off, built from code, not yet run in game: no-op DoorGen bumps skipped; SendSimHome null-Sim guard; role / instantiation churn census (log only):

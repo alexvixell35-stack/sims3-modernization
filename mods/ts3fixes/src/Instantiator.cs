@@ -1330,6 +1330,9 @@ namespace Ts3Fixes
         [Tunable] public static float kFlagWaitCapMinutes = 240f;      // flagwait: hard ceiling in sim minutes for a held field (1.., else 1)
         [Tunable] public static float kFlagWaitToyOvenMinutes = 10f;   // flagwait: sim minutes a cooked plate may stay in the toy oven after the child entered the exit (the animation takes seconds; 1.., else 1)
         [Tunable] public static bool kWaitBound = false;               // waitbound (docs/889): jam leave / join waits and the extinguisher's outfit wait end when their writer is gone or at the cap; a jammer reset inside the leave wait is taken off the jam (Sims the player does not control); hooks only when on at load
+        [Tunable] public static bool kWatchWaitDead = false;           // watchwaitdead (WatchWaitDead.cs): dead watcher listeners taken off a performer's watcher wait (runs in npcstallend's pass)
+        [Tunable] public static bool kWatchWaitDeadHh = false;         // watchwaitdeadhh: the same for household and selected performers (acts only with watchwaitdead)
+        [Tunable] public static bool kWatchWaitDeadLog = false;        // watchwaitdeadlog: counts and logs what watchwaitdead would remove, changes nothing
         [Tunable] public static bool kWaitBoundHh = false;             // waitboundhh (docs/889): waitbound for household and selected Sims (acts only with waitbound)
         [Tunable] public static float kWaitBoundJamMinutes = 20f;      // waitbound: sim minutes a jam leave / join wait may hold while the jam update could still run (1.., else 1; the update normally comes within one play loop)
         [Tunable] public static float kWaitBoundExtinguishMarginMinutes = 15f;  // waitbound: sim minutes past EA's kTimeToExtinguishSim an extinguisher may wait for the burning Sim's outfit (1.., else 1)
