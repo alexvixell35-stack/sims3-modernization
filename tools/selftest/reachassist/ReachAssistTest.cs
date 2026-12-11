@@ -102,6 +102,11 @@ static class ReachAssistTest
         Check(HhSharedCore.GraceStale(true, true, 1.6f, 1.5f), "the target was carried off: its old place is no goal");
         Check(HhSharedCore.GraceStale(false, true, 0f, 1.5f), "the Sim left the lot, sat down or went: kept");
 
+        // no near spot for a player's order, any policy (review 1211 r2-clip #7). Hand mutant "return reach > 0f" fails the second.
+        Check(ReachAssistCore.NearOk(false, 1.5f) && ReachAssistCore.NearOk(false, 4f), "a Sim's own pick may end at the near spot");
+        Check(!ReachAssistCore.NearOk(true, 1.5f) && !ReachAssistCore.NearOk(true, 4f), "a player's order never does: kitchen, food, carry, fire");
+        Check(!ReachAssistCore.NearOk(false, 0f), "no reach, no near spot");
+
         // scope (the household switch needs the base switch)
         Check(ReachAssistCore.Scope(true, false, true, false) == HhSharedCore.kGo, "NPC with the base switch");
         Check(ReachAssistCore.Scope(true, true, true, true) == HhSharedCore.kGo, "household with both");
