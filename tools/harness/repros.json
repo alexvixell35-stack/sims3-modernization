@@ -226672,6 +226672,89 @@
     ]
   },
   {
+    "id": "waitbound-check",
+    "bug": "Waits with no exit when the writer of the awaited value stops: JamController.RemoveJammer(Sim, true) (Playing / Exited written only by the jam update, which runs from the first listed jammer's play loop; a jammer reset inside the wait stays listed), JamController.AddJammer (two joiners left alone), Sim.ExtinguishSim (OutfitReady after the burning Sim's side ended) (docs/889)",
+    "fix": "ts3fixes WaitBound.cs (rules WaitBoundCore.cs): waitbound / waitboundhh (default off, hooks installed only when waitbound is on at load), docs/889",
+    "save": "any world (hook and rule check); natural arm: an Isla Paradiso or Bridgeport soak (NPC jams at venues and at home)",
+    "note": "UNVERIFIED (2026-12-11, written from code, not yet run). WaitBoundCheck reports whether the three hooks are live (only in a package built --on kWaitBound: the hooks are installed at load), runs the rule and shows the counters. The stuck states need a jammer reset inside RemoveJammer's wait (a window of one play loop), so no forced repro: judged by the soak pair stuckloops1211off / stuckloops1211on (npcstallend 'cancel did not take' Jam lines against the waitbound counters), rules in tools/selftest/waitbound.",
+    "expect": "package built --on kWaitBound,kWaitBoundHh: 'hooks live True, rule ok', 'waitbound on'; after natural play 'watched' rises with jams and no wait is ended where EA's update ran (leave update gone / cap stay 0 in a healthy jam); errors 0; no exception",
+    "steps": [
+      {
+        "cmd": "patches",
+        "args": {
+          "waitbound": false,
+          "waitboundhh": false
+        },
+        "note": "off first",
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.WaitBoundCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "waitS": 1
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "waitbound": true,
+          "waitboundhh": true
+        },
+        "note": "on",
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.WaitBoundCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "waitS": 1
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "ultra"
+        },
+        "waitS": 300,
+        "note": "natural play: showers and kids' toys get watched"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.WaitBoundCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "waitS": 1
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "waitbound": false,
+          "waitboundhh": false
+        },
+        "note": "back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "waitbound": false,
+          "waitboundhh": false
+        }
+      }
+    ]
+  },
+  {
     "id": "stairchain-check",
     "bug": "Chained straight flights (the next flight's lane start right by the previous flight's exit): our stairflow dropped the start animation after flight 1 only when a plain walk followed; the next portal's DoPortal hook replaced the Sim's record before the game read the flag (docs/877). EA keeps stop-and-face between flights at any angle over kStairFlowDeg.",
     "fix": "ts3fixes StairChain.cs + StairFlow.cs hooks: stairchain (NPCs), stairchainhh (household and selected Sims, acts only with stairchain), default off, docs/877",

@@ -95,6 +95,7 @@ const LOCAL_ONLY: Record<string, { why: string; needs?: string }> = {
   'tools/selftest/strandrefail/run.ts': CSC,
   'tools/selftest/tendskip/run.ts': CSC,
   'tools/selftest/kids/run.ts': CSC,
+  'tools/selftest/waitbound/run.ts': CSC,
   'tools/selftest/owelevidle/run.ts': CSC,
   'tools/selftest/owidlehome/run.ts': CSC,
   'tools/selftest/situwatch/run.ts': CSC,
