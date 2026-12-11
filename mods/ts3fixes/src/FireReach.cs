@@ -35,14 +35,15 @@ namespace Ts3Fixes
             Route r = FrRoute(actor, clip);
             RoutePlanResult pr = r.PlanToPointRadialRange(p.Fire.Position, p.Min, p.Max, RouteDistancePreference.PreferNearestToRouteDestination,
                 RouteOrientationPreference.TowardsObject, p.Lot.LotId, room ? new int[] { p.Fire.RoomId } : null);
-            if (pr.Succeeded() && FrPlaceOk(p, fires, pr.mDestination)) return r;
+            if (pr.Succeeded() && FrPlaceOk(p, fires, pr.mDestination) && !(clip && BuSimAt(pr.mDestination, actor, p.Lot))) return r;
             if (!spots) return null;
             List<Vector3> at = FrSpots(actor, p, fires, room);
             for (int i = 0; i < at.Count && i < kFrSpotTries; i++)
             {
                 r = FrRoute(actor, clip);
                 pr = r.PlanToPoint(at[i]);
-                if (pr.Succeeded() && BuFlat(pr.mDestination, at[i]) <= kFrSpotSnapM && FrPlaceOk(p, fires, pr.mDestination)) return r;
+                // a clip plan runs without the game's end test (CheckForFootprintsNearGoals off): no end on a Sim (review 1211 r2-clip #4, sibling)
+                if (pr.Succeeded() && BuFlat(pr.mDestination, at[i]) <= kFrSpotSnapM && FrPlaceOk(p, fires, pr.mDestination) && !(clip && BuSimAt(pr.mDestination, actor, p.Lot))) return r;
             }
             return null;
         }
@@ -155,6 +156,8 @@ namespace Ts3Fixes
             Vector3 to = new Vector3(px, at.y, pz);
             if (LotManager.GetLotAtPoint(to) != p.Lot || !FrPlaceOk(p, fires, to) || RuWall(p.Lot.LotId, at, to)) return null;
             if (HhDoorLockedAgainst(actor, p.Lot, World.GetRoomId(to))) return null;
+            // the end rules of every snap: the Sim's room and level, 2 m, lock, privacy, no Sim, no crib (HhShared.cs; review 1211 r2-clip #2, #3, sibling)
+            if (HhSnapEnd(actor, to, p.SnapMaxM) != HhSharedCore.kEndOk) return null;
             bool seen = HhSnapSeen(actor, to);
             if (seen && p.SnapUnseenOnly) { p.SnapRefusedSeen = true; return null; }
             Vector3 dir = new Vector3(g.x - to.x, 0f, g.z - to.z);
