@@ -34,6 +34,25 @@ namespace Ts3Fixes
         public static bool Directed(bool hasAction, bool autonomous) { return hasAction && !autonomous; }
         public static bool PlayerOrder(bool hasAction, bool autonomous, bool playerSim) { return Directed(hasAction, autonomous) && playerSim; }
 
+        // Where a snap may end (every fix that puts a Sim somewhere without a walk): the Sim's own room and level, at most
+        // kSnapCap metres away, not a room the player locked against it or one with a privacy situation that holds for it,
+        // no Sim and no crib there. A room that cannot be read is refused. Order: the reasons a longer snap of another
+        // owner (woohoosnap's way out) may not waive come first.
+        public const int kEndOk = 0, kEndUnknown = 1, kEndLevel = 2, kEndLocked = 3, kEndPrivacy = 4, kEndSim = 5, kEndCrib = 6, kEndRoom = 7, kEndFar = 8;
+        public const float kSnapCap = 2f, kSnapMaxDy = 1f;
+        public static int SnapEnd(bool roomKnown, bool sameRoom, bool sameLevel, float flat, float dy, float cap, bool lockedRoom, bool privacy, bool simThere, bool crib)
+        {
+            float h = dy < 0f ? -dy : dy;
+            if (!roomKnown) return kEndUnknown;
+            if (!sameLevel || h > kSnapMaxDy) return kEndLevel;
+            if (lockedRoom) return kEndLocked;
+            if (privacy) return kEndPrivacy;
+            if (simThere) return kEndSim;
+            if (crib) return kEndCrib;
+            if (!sameRoom) return kEndRoom;
+            return flat > (cap < kSnapCap ? cap : kSnapCap) ? kEndFar : kEndOk;
+        }
+
         public static bool SnapFade(bool simOnScreen, bool fromNearCamera, bool toNearCamera) { return simOnScreen || fromNearCamera || toNearCamera; }
     }
 }

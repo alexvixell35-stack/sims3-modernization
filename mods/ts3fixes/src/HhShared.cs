@@ -14,6 +14,7 @@ namespace Ts3Fixes
     //   HhHold / HhHolder / HhDrop reservations in nextplan's claim table (NextPlanCore.Hold): a chair walked to, a puddle
     //                              being mopped; every search (nextplan's pick factor) and every fix reads the same table
     //   HhDoorLockedAgainst        the player's door lock: a room whose doors the player locked against a Sim stays closed to it
+    //   HhPrivacyAgainst / HhSnapEnd  EA's privacy in a room; where a snap may end (same room and level, 2 m, lock, privacy, Sim, crib)
     //   HhSnapSeen / HhSnap        a Sim put somewhere without a walk fades out and in when it can be seen (camsafe's
     //                              on-screen answer through UcOnScreen)
     public static partial class Fixes
@@ -72,6 +73,41 @@ namespace Ts3Fixes
                 locked = true;
             }
             return locked;
+        }
+
+        // EA's privacy: a privacy situation whose owner is in the room and that holds for this Sim by the game's rule
+        // (StandWaitLocked.cs SwlRoom). No fix may put a Sim into such a room.
+        static bool HhPrivacyAgainst(Sim sim, Sims3.Gameplay.Core.Lot lot, int roomId)
+        {
+            if (sim == null || lot == null || lot.IsWorldLot || !lot.HasPrivacySituation) return false;
+            int all = 0, locking = 0;
+            string who = "";
+            SwlRoom(sim, lot, roomId, true, ref all, ref locking, ref who);
+            return locking > 0;
+        }
+
+        static readonly string[] kHhEndWhy = { "ok", "its room cannot be read", "another level", "a room locked against the Sim", "a privacy situation in the room", "a Sim there",
+            "a crib there", "another room", "too far" };
+
+        // A crib stands on the spot (a snap or clip never ends in one).
+        static bool HhCribAt(Sims3.Gameplay.Core.Lot lot, Vector3 p)
+        {
+            if (lot == null) return false;
+            foreach (Sims3.Gameplay.Objects.Beds.Crib c in lot.GetObjects<Sims3.Gameplay.Objects.Beds.Crib>())
+                if (c != null && !c.HasBeenDestroyed && BuFlat(c.Position, p) < 0.9f && Math.Abs(c.Position.y - p.y) < 1f) return true;
+            return false;
+        }
+
+        // The end of a snap, read now (HhSharedCore.SnapEnd): kEndOk or why not. cap: the caller's limit, never past kSnapCap.
+        static int HhSnapEnd(Sim sim, Vector3 to, float cap)
+        {
+            Sims3.Gameplay.Core.Lot lot = sim.LotCurrent;
+            LotLocation loc = default(LotLocation);
+            bool known = lot != null && !lot.IsWorldLot && World.GetLotLocationAtFloor(to, ref loc) == lot.LotId;
+            bool same = known && loc.mRoom == sim.RoomId, other = known && !same;
+            Vector3 at = sim.Position;
+            return HhSharedCore.SnapEnd(known, same, known && loc.mLevel == sim.Level, BuFlat(at, to), to.y - at.y, cap,
+                other && HhDoorLockedAgainst(sim, lot, loc.mRoom), other && HhPrivacyAgainst(sim, lot, loc.mRoom), BuSimAt(to, sim, lot), HhCribAt(lot, to));
         }
 
         // the active household's home lot (the repro helpers' lot: the selected Sim may stand on the street)

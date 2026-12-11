@@ -266,17 +266,15 @@ namespace Ts3Fixes
             }
             // 5. the faded snap
             Vector3 from = sim.Position;
-            LotLocation loc = default(LotLocation);
-            World.GetLotLocationAtFloor(goal, ref loc);
-            bool locked = loc.mRoom != sim.RoomId && HhDoorLockedAgainst(sim, sim.LotCurrent, loc.mRoom);
-            bool snapOk = ReachAssistCore.SnapOk(true, BuFlat(from, goal), goal.y - from.y, p.SnapMax, RuWall(res.LotId, from, goal), locked, BuSimAt(goal, sim, sim.LotCurrent));
+            int end = HhSnapEnd(sim, goal, p.SnapMax);  // same room and level, lock, privacy, Sim, crib (review 1211 r2-clip #2, #3, #15)
+            bool snapOk = ReachAssistCore.SnapOk(true, BuFlat(from, goal), goal.y - from.y, p.SnapMax, RuWall(res.LotId, from, goal), end != HhSharedCore.kEndOk, end == HhSharedCore.kEndSim);
             if (ReachAssistCore.Step(p, false, false, false, 0f, false, false, snapOk) == ReachAssistCore.kSnap)
             {
                 res.Step = ReachAssistCore.kSnap; res.At = goal; res.Why = "snap " + BuFlat(from, goal).ToString("0.0") + " m";
                 return res;  // counted in Finish, where it is done
             }
             return RaKeep(sim, res, "no repaired goal, no clip walk, no near spot within " + p.Reach.ToString("0.0") + " m, no snap (" + BuFlat(from, goal).ToString("0.0") + " m"
-                + (locked ? ", a locked room" : "") + ")");
+                + (end != HhSharedCore.kEndOk ? ", " + kHhEndWhy[end] : "") + ")");
         }
 
         static ReachResult RaGo(ReachResult res, int step, Route walk, int[] c)

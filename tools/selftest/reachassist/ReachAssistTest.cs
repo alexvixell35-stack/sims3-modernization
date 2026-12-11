@@ -74,6 +74,13 @@ static class ReachAssistTest
         Check(!ReachAssistCore.SnapOk(true, 1f, 0f, 1.5f, false, false, true), "a Sim there");
         Check(!ReachAssistCore.SnapOk(false, 1f, 0f, 1.5f, false, false, false), "another lot");
 
+        Check(!ReachAssistCore.SnapOk(true, 1f, 0f, 1.5f, false, HhSharedCore.SnapEnd(true, false, true, 1f, 0f, 1.5f, false, true, false, false) != HhSharedCore.kEndOk, false),
+            "into a room with a privacy situation (review 1211 r2-clip #3; mutant: SnapEnd without the privacy or room test)");
+        Check(!ReachAssistCore.SnapOk(true, 1f, 0f, 1.5f, false, HhSharedCore.SnapEnd(true, false, true, 1f, 0f, 1.5f, false, false, false, false) != HhSharedCore.kEndOk, false),
+            "through an open doorway into another room (#2)");
+        Check(ReachAssistCore.SnapOk(true, 1f, 0f, 1.5f, false, HhSharedCore.SnapEnd(true, true, true, 1f, 0f, 1.5f, false, false, false, false) != HhSharedCore.kEndOk, false),
+            "same room: the snap stays");
+
         // scope (the household switch needs the base switch)
         Check(ReachAssistCore.Scope(true, false, true, false) == HhSharedCore.kGo, "NPC with the base switch");
         Check(ReachAssistCore.Scope(true, true, true, true) == HhSharedCore.kGo, "household with both");

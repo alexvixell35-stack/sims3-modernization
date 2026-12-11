@@ -33,7 +33,8 @@ namespace Ts3Fixes
     //      the route is planned again as the game planned it; a plan that now succeeds is walked. Else the route is planned again with the game's options "pass through objects" and "no slot obstruction
     //      test" (walls still count). A plan of at most kBuClipMax metres whose end no Sim stands on is walked.
     //   3. Snap: otherwise the Sim is put on the nearest wanted slot within kBuSnapMax on its level, facing as the slot
-    //      does, and the route answers as arrived at that slot. A slot behind a wall is such a slot.
+    //      does, and the route answers as arrived at that slot. Only a slot in the Sim's own room, not one behind a wall
+    //      (HhSnapEnd: same room and level, no lock, no privacy situation, no Sim, no crib).
     //   4. Out: the Sim is remembered with the spot it came from. When it later plans a route from the slot, is done with
     //      the interaction, sits or lies in nothing, the plan fails and a plan to the spot it came from fails too, it is
     //      put back on that spot and the plan is made again.
@@ -59,7 +60,7 @@ namespace Ts3Fixes
         const float kBuNearMax = 3f;        // the game's outer radius of its "near the object" plan
         const float kBuNearMin = 1f;
         const float kBuClipMax = 6f;        // longest walk through objects, metres
-        const float kBuSnapMax = 4f;        // farthest slot the Sim is put on, metres (flat)
+        const float kBuSnapMax = HhSharedCore.kSnapCap;  // farthest slot the Sim is put on, metres (flat): the cap of every snap
         const float kBuSnapMaxDy = 1f;      // and in height
         const float kBuSimRadius = 0.5f;    // a Sim this close to a slot holds it
         const float kBuLeftDist = 0.75f;    // a remembered Sim farther than this from its slot has walked away
@@ -364,8 +365,10 @@ namespace Ts3Fixes
             }
             BuRestoreOptions(r, k);
             if (step == BlockedUseCore.kSnap && k.Seat && !ShortcutOn("seatsnap")) step = BlockedUseCore.kKeep;  // seatreach without seatsnap: clip only
-            // the player's door lock wins: never a snap into a room whose doors the player locked against this Sim (HhShared.cs, docs/686 §41)
-            if (step == BlockedUseCore.kSnap && s.Obj[pick].RoomId != sim.RoomId && HhDoorLockedAgainst(sim, s.Obj[pick].LotCurrent, s.Obj[pick].RoomId)) step = BlockedUseCore.kKeep;
+            // Every snap ends in the Sim's own room and level within 2 m; the player's door lock and EA's privacy are asked for
+            // the slot's room all the same (HhShared.cs HhSnapEnd, docs/686 §41; review 1211 r2-clip #2, #3).
+            int end = step == BlockedUseCore.kSnap ? HhSnapEnd(sim, s.Pos[pick], kBuSnapMax) : HhSharedCore.kEndOk;
+            if (end != HhSharedCore.kEndOk) step = BlockedUseCore.kKeep;
             if (step == BlockedUseCore.kSnap && k.Seat && IsPlayerSim(sim) && !SrHhSnapOk(sim, s.Pos[pick])) step = BlockedUseCore.kKeep;  // seatsnaphh (DoorSeat.cs): household, selected and unknown-scope Sims snap only when unseen at the Sim and at the seat
             if (step == BlockedUseCore.kSnap)
             {
@@ -392,7 +395,7 @@ namespace Ts3Fixes
             c[kBuNoSlot]++;
             BuCoolSet(sim, obj);
             if (k.Assist != null) RaSlotStep(sim, obj, BlockedUseCore.kKeep, false);
-            BuLine(head + ": kept, " + (here ? "no slot within " + kBuSnapMax + " m (" + s.N + " wanted)" : "the Sim is not on the object's level"));
+            BuLine(head + ": kept, " + (end != HhSharedCore.kEndOk ? "no snap: " + kHhEndWhy[end] : here ? "no slot within " + kBuSnapMax + " m (" + s.N + " wanted)" : "the Sim is not on the object's level"));
             return step;
         }
 
