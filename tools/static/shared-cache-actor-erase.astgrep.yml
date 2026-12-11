@@ -1,0 +1,18 @@
+# docs/892 intolotcache sibling rule: a per-object cache whose value is reset to Invalid right after one actor's plan to it
+# failed (Lot.PlanRouteIntoLot: flag set before the plan, spot reset on that Sim's failure, the flag left set).
+# Run: ast-grep scan --no-ignore vcs --no-ignore parent -r tools/static/shared-cache-actor-erase.astgrep.yml game-copy/decompiled
+id: shared-cache-actor-erase
+language: csharp
+severity: warning
+message: cached value reset to Invalid after one actor's failed plan; check whether a "validated" flag stays set for everyone
+rule:
+  pattern: $VAL = Vector3.Invalid;
+  follows:
+    pattern: if ($R.PlanResult.Succeeded()) { return; }
+    stopBy: neighbor
+  inside:
+    kind: method_declaration
+    stopBy: end
+    has:
+      pattern: $FLAG = true;
+      stopBy: end
