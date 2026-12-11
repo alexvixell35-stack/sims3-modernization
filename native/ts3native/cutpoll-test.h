@@ -263,6 +263,7 @@ static void TestDmxNoteWord() {
     const uint32_t h = 0x9E3779B1u, y = 0x12345678u;
     assert(DsNoteWordVouches(DsNoteWord(h, true), h) && !DsNoteWordVouches(DsNoteWord(h, false), h));
     assert(!DsNoteWordVouches(DsNoteWord(y, true), h));  // another ask's vouch
+    assert(!DsNoteWordVouches(DsNoteWord(h + 1, true), h) && !DsNoteWordVouches(DsNoteWord(h ^ 1, true), h));  // the low bit counts
     assert(!DsNoteWordVouches(0, h) && !DsNoteWordVouches(0, 0) && !DsNoteWordVouches(0, 1));  // cleared: never vouched
     assert(DsNoteWord(0, true) == 1 && DsNoteWordVouches(1, 0));
     const LONG saved = g_dmxNote;
