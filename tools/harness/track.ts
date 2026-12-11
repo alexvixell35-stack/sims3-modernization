@@ -69,7 +69,8 @@ export function descendants(all: Proc[], root: number) {
 }
 
 // classification (exported for the self-check)
-const CHAIN = /([\w.-]*(?:chain-[\w.-]*|mono-loop[\w.-]*|probe-out[\\/]queue[\\/][\w.-]+)\.sh)\b/;
+// backlog/ and backlog/started/: waiters run in place from backlog/, the watchdog's own starts from started/ (idle-watchdog.ts, docs/409)
+const CHAIN = /([\w.-]*(?:chain-[\w.-]*|mono-loop[\w.-]*|probe-out[\\/]queue[\\/](?:backlog[\\/](?:started[\\/])?)?[\w.-]+)\.sh)(?![\w.-])/;
 export function classify(all: Proc[], self = process.pid) {
   // never list or kill ourselves or our ancestors (the calling shell's command line names the chain script too)
   const byPid = new Map(all.map(p => [p.pid, p])), mine = new Set<number>();
@@ -195,11 +196,11 @@ export async function waitChain(e: Env, script: string) {
 // self-check]. bash now opens the .out itself (>>, MSYS append) and every child inherits that handle. TS3_CHAIN names the chain
 // for `track.ts marker`.
 export const chainName = (script: string) => basename(script).replace(/\.(sh|ts)$/, '');
-export function startChain(script: string, outF: string, cwd: string) {
+export function startChain(script: string, outF: string, cwd: string, name = chainName(script)) {
   const git = 'C:\\Program Files\\Git\\bin\\bash.exe'; // not System32 bash.exe (WSL)
   const fwd = (p: string) => p.replace(/\\/g, '/');
   return spawn(existsSync(git) ? git : 'bash', ['-c', 'exec >>"$0" 2>&1 </dev/null; exec bash "$1"', fwd(outF), fwd(script)],
-    { cwd, detached: true, stdio: 'ignore', windowsHide: true, env: { ...process.env, TS3_CHAIN: chainName(script) } });
+    { cwd, detached: true, stdio: 'ignore', windowsHide: true, env: { ...process.env, TS3_CHAIN: name } });
 }
 // a marker: "<UTC time> <text>" appended to probe-out/queue/<chain>.markers (waiters read this file, not the .out)
 export function writeMarker(dir: string, chain: string, text: string, now = new Date()) {
@@ -370,6 +371,8 @@ if (import.meta.main) {
       const c = classify(ps, 0);
       assert.deepEqual(c.chains.map(p => [p.pid, p.script]), [[10, 'chain-mono.sh']], 'outermost chain bash only');
       assert.deepEqual(c.queues.map(p => p.queue), ['mono-x']);
+      assert.deepEqual(classify([{ pid: 90, ppid: 1, name: 'bash.exe', cmd: 'bash C:/r/probe-out/queue/backlog/started/20261211T150000Z-10-night.sh' }, { pid: 91, ppid: 1, name: 'bash.exe', cmd: 'bash probe-out/queue/backlog/10-night.sh.txt' }], 0).chains.map(p => [p.pid, p.script]), [[90, '20261211T150000Z-10-night.sh']], 'watchdog-started backlog chain counts');
+      assert.deepEqual(classify([{ pid: 92, ppid: 1, name: 'bash.exe', cmd: 'bash probe-out/queue/backlog/05-rc-rerun.sh' }], 0).chains.map(p => [p.pid, p.script]), [[92, '05-rc-rerun.sh']], 'waiter run in place from backlog/ counts');
       assert.deepEqual(c.tails.map(t => t.orphan), [true, false]);
       // caller chain: bash 30 (cmd names the script) -> node 31 = self: neither listed
       const caller = [...ps, { pid: 30, ppid: 1, name: 'bash.exe', cmd: 'bash -c "node track.ts switch probe-out/queue/mono-loop.sh"' }, { pid: 31, ppid: 30, name: 'node.exe', cmd: 'node track.ts' }];

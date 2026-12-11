@@ -74,3 +74,6 @@ native/exitdiag/out/
 # scratch
 /.tmp-*
 .claude/.tmp-*
+
+# orchestrator guard override (only the user creates it)
+.claude/orchestrator-off

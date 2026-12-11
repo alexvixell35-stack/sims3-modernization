@@ -811,13 +811,14 @@ static void SrShadow(u8* agent, u8* ids, const void* ign1, DWORD n1, const void*
 // hold) or a tripwire reruns from S2's protocol start (g_qlSeq, g_twEpoch, g_twGen read again by run), after SwitchToThread, at
 // most 4 times within ~1 ms of QPC and only while the job runs; then the game's call as before. A rerun answer is as exact as
 // a first one. State fallbacks are not retried. Shared shape: run() is the caller's clone (gvro.cpp / idlero.cpp may use it).
+static LONG g_srRetryWindowUs = 1000;  // the ~1 ms rerun window (selftest widens it: a loaded machine can preempt past 1 ms)
 template <class F> static int SrRetry(int why, F run) {
     Ts3nCounters& k = ts3native_counters;
     const int site = g_srPhase ? 1 : 0;
     InterlockedIncrement(&k.srrN[site]);
     LARGE_INTEGER t0;
     QueryPerformanceCounter(&t0);
-    for (int i = 0; i < 4 && (why == SR_FB_TRY || why == SR_FB_TRIP) && g_async.state == A_RUNNING && UsSince(t0) < 1000; i++) {
+    for (int i = 0; i < 4 && (why == SR_FB_TRY || why == SR_FB_TRIP) && g_async.state == A_RUNNING && UsSince(t0) < g_srRetryWindowUs; i++) {
         SwitchToThread();
         why = run();
     }

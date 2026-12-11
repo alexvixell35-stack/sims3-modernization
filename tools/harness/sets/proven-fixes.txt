@@ -156,6 +156,18 @@
 #   mopclaimhh mopclaimlog
 # docs/686 §44 familybath + familybathhh (Dalexlol #773) are ON by default since the 2026-11-28 import (storm A/B s703: 8 Sims, 25 min, 0 errors, 0 snaps; Rodney 2026-11-28); changes an EA privacy rule for household members, never past a player lock; the log line stays off:
 #   familybathlog
+# docs/370 P1 cloudedcensus (2026-12-04): clouded-load must-load census at world load, logs only, NOT RUN:
+#   cloudedcensus
+# docs/370 P2 cloudedborn (2026-12-04): born-paged mark and fill, needs ts3native [Clouded] Born=1, NOT RUN (queue clouded-p2-1204):
+#   cloudedborn
+# docs/370 §36 cloudedrecloud (2026-12-05): re-cloud on demand RC1b, harness ops only, needs the ts3native re-cloud calls, NOT RUN (queue recloud-rc1-1204):
+#   cloudedrecloud
+# docs/370 §42 unloaddesim (2026-12-05): Sim-blocked unload stub, de-instantiates non-household Sims, NOT RUN (queue clouded-desim-gapf-1205, not armed):
+#   unloaddesim
+# docs/370 §54 cloudedcatchup (2026-12-05): page-in replays a born lot's own alarms (plants, food spoil, ageing), NOT RUN (queue clouded-catchup-1205, not armed):
+#   cloudedcatchup
+# docs/370 sec. 49 cloudedcreatedetect (2026-12-05): diagnostic detector for clouded lots, needs cloudedborn, NOT RUN (queue clouded-createdetect-1205):
+#   cloudedcreatedetect
 # contributor PR spotwaitattr (docs/641, 2026-11-23): log and counters only, default off, NOT RUN:
 #   spotwaitattr
 # sweep5 2026-11-28: held OFF by Rodney (crash question, 3 of 9 launches) or log only

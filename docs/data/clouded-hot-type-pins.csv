@@ -1,0 +1,89 @@
+type,hottest_site,sites,clouded_must_load,basis
+IRoleGiver,tick-loop,1,not pinned,
+DaylightLight,alarm-repeating,1,not pinned,
+IShowController,alarm-repeating,2,not pinned,
+UnchartedIslandMarker,alarm-repeating,7,not pinned,
+Book,interaction-test,2,not pinned,
+Wildflower,interaction-test,2,not pinned,
+BaseHoloGraphicPlantPedestal,interaction-run,1,not pinned,
+DiveWell,interaction-run,2,not pinned,
+DogDigSpot,interaction-run,1,not pinned,
+FishingSpot,interaction-run,2,not pinned,
+FuturisticWall,interaction-run,2,not pinned,
+ICatPrey,interaction-run,1,not pinned,
+ICauseEffectSpawner,interaction-run,2,not pinned,
+IHologrphicPlantController,interaction-run,1,not pinned,
+IUnderwaterCaveDestination,interaction-run,3,not pinned,
+ImageObject,interaction-run,1,not pinned,
+LightGameObject,interaction-run,3,not pinned,
+LogicGate,interaction-run,1,not pinned,
+Spirit,interaction-run,1,not pinned,
+Wardrobe,interaction-run,1,not pinned,
+GoboLight,alarm-once,4,not pinned,
+IRabbitHolePartnershipDeed,alarm-once,1,not pinned,
+IndustrialOven,alarm-once,1,not pinned,
+LocationHomeDeed,alarm-once,1,not pinned,
+Fire,event,1,not pinned,
+IFallenRock,event,1,not pinned,
+IGem,event,3,not pinned,
+IImaginaryDoll,event,1,not pinned,
+IInsectJig,event,3,not pinned,
+IMetal,event,3,not pinned,
+IStation,event,1,not pinned,
+IWeatherStone,event,1,not pinned,
+ImaginaryDoll,event,2,not pinned,
+LotPond,event,2,not pinned,
+Plant,event,2,not pinned,
+Shell,event,1,not pinned,
+Soil,event,2,not pinned,
+TreasureChestEP10,event,1,not pinned,
+ChemistryLab,helper,1,not pinned,
+IArtPedestal,helper,1,not pinned,
+ICake,helper,1,not pinned,
+IFieldTrippable,helper,1,not pinned,
+IFlagPole,helper,1,not pinned,
+IPartOfCookingProcess,helper,1,not pinned,
+IReactToExtremeCold,helper,2,not pinned,
+IRock,helper,1,not pinned,
+IUserControlledLight,helper,2,not pinned,
+LargeHoloGraphicPlantPedestal,helper,1,not pinned,
+LeftEyeOfHorus,helper,1,not pinned,
+MarineLifeSpawner,helper,2,not pinned,
+MinorPet,helper,2,not pinned,
+PetToy,helper,1,not pinned,
+RightEyeOfHorus,helper,1,not pinned,
+SmallHoloGraphicPlantPedestal,helper,1,not pinned,
+FoodTruck,tick-loop,1,pinned,subclass of a 32-class pin
+IBookstore,tick-loop,2,pinned,subclass of RabbitHole
+IDaySpa,tick-loop,4,pinned,subclass of RabbitHole
+IGrocery,tick-loop,2,pinned,subclass of RabbitHole
+Urnstone,tick-loop,20,pinned,clouded pin class
+IBoat,alarm-repeating,1,pinned,subclass of a 32-class pin
+ICityHall,alarm-repeating,3,pinned,subclass of RabbitHole
+ISchoolRabbitHole,alarm-repeating,7,pinned,subclass of RabbitHole
+Vehicle,alarm-repeating,3,pinned,subclass of a 32-class pin
+Bookstore,interaction-test,4,pinned,subclass of RabbitHole
+CarOwnable,interaction-test,2,pinned,subclass of a 32-class pin
+IHoverTrainStation,interaction-test,2,pinned,subclass of RabbitHole
+RabbitHole,interaction-test,10,pinned,subclass of RabbitHole
+ScienceLab,interaction-test,1,pinned,subclass of RabbitHole
+ShoppingRabbitHole,interaction-test,7,pinned,subclass of RabbitHole
+Subway,interaction-test,9,pinned,subclass of RabbitHole
+CityHall,interaction-run,3,pinned,subclass of RabbitHole
+IBed,interaction-run,1,pinned,subclass of a 32-class pin
+IPoliceStation,interaction-run,5,pinned,subclass of RabbitHole
+Hideout,alarm-once,1,pinned,subclass of RabbitHole
+IStadium,alarm-once,1,pinned,subclass of RabbitHole
+ITheatre,alarm-once,1,pinned,subclass of RabbitHole
+ObjectSpawner,alarm-once,4,pinned,clouded pin class
+ITimePortal,event,2,pinned,clouded pin class
+IceCreamTruck,event,2,pinned,subclass of a 32-class pin
+VelvetRopes,event,4,pinned,clouded pin class
+IMausoleum,helper,4,pinned,subclass of RabbitHole
+Theatre,helper,1,pinned,subclass of RabbitHole
+WorldBuilderDataObject,helper,10,pinned,clouded pin class
+Lot,interaction-test,3,n/a,lots are never skipped
+Sim,interaction-test,31,n/a,Sims are not lot objects
+IGameObject,interaction-run,2,n/a,load-time validators
+T,event,8,n/a,query wrappers
+ITask,helper,2,n/a,"tasks, not lot objects"

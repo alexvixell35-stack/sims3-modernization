@@ -77,6 +77,9 @@ const TARGET_VARS: Record<string, string> = {
 };
 // reviewed in docs/242: hooks that may have no stub
 const kNoStub = new Set<string>();
+// hooks whose OWN body yields while the original does not (the call graph only follows the original): CbSaveFlush drains page-ins with
+// Simulator.Sleep(0) before EA's save runs, on every normal save (docs/370 §53)
+const kHookYields = new Map<string, string>([['CbSaveHook.SaveGameHook', 'hook body: CbSaveFlush > Simulator::Sleep (page-in drain before the save)'], ['CbSaveHook.SaveTravelHook', 'hook body: CbSaveFlush > Simulator::Sleep (page-in drain before the save)']]);
 
 // top-level commas only
 export function splitArgs(s: string): string[] {
@@ -191,6 +194,7 @@ async function recompute(): Promise<void> {
     const was = old.get(`${p.hook}|${p.target}|${p.method}`);
     const rowOf = (yields: string, proof: string): Row => ({ ...p, yields, proof, purpose: was?.purpose || purposeOf(p), action: was?.action || (yields === 'no' ? 'keep' : 'keep, stub remap (SavedStacks.cs)') });
     if (p.target.startsWith('mod')) return rowOf('mod', 'mod target, not in the game index; stub covers it');
+    if (kHookYields.has(p.hook)) return rowOf('yes', kHookYields.get(p.hook)!);
     const hits = byKey(p);
     if (!hits.length) return rowOf('?', `not found in the index: ${p.target}::${p.method}`);
     const hit = hits.find((i) => next.has(i));

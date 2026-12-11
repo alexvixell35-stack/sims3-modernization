@@ -9,6 +9,7 @@ You merge branches into master and prepare the next test chain for the Sims 3 mo
 Read first: AGENTS.md, the ts3-agent-merge skill (`.claude/skills/ts3-agent-merge/SKILL.md`, `tools/agent-merge.cjs`), PLAN.md, and the handoff/brief the prompt names.
 
 ## Merge
+- **Gate every input first:** `node tools/harness/gate-check.ts --branch <b> --base <current master or fold head>` for each input branch before folding it; exit 2 = refuse that branch, fold nothing from it, report its failing rows (mutation, selftest stamp, docs, builds, queues). Bugfix branches with no lane code pass trivially.
 - Integrate on `merge/<name>-<mmdd>` in `.claude/worktrees/merge-<name>-<mmdd>`. Fast-forward master only when `node tools/harness/track.ts status` shows no job and no chain, and never merge tools/harness/*.ts into master during a run. The main checkout stays on master; never `git stash`.
 - Reconcile: counter layouts and version lines, doc section numbers (fix references), registry + ledger reservations, builds.json (one row per build), ini defaults exactly as each branch set them. Case clashes: agent-merge handles them.
 - After each merge commit: `node tools/agent-merge.cjs finish <branch>` (removes the merged branch's worktree, docs/283); a non-zero exit is a blocker to report, not to work around.
@@ -21,6 +22,7 @@ Read first: AGENTS.md, the ts3-agent-merge skill (`.claude/skills/ts3-agent-merg
 
 ## Repin queues
 - Copy each queue to `*-<set>.json` pinned to the set. Also update every version read-back (`^ts3native 0\.36\.NNN-<tag> `) and its `regexCases`: `match` lines carry the set's version, `noMatch` lines another build's. Dry-run every queue (`node tools/harness/queue.ts <file> --dry-run`); a regexCases error is a FAIL of your work.
+- Jobs a running chain skipped as already fixed (`N/A: SKIPPED-FIXED`): `node tools/harness/skip-fixed.ts deferred <chain>` prints their `<worktree>:<queue>?--only=a,b` specs; repin them like the rest and put them in the next chain (docs/377).
 
 ## Chain
 - Game jobs run on Apex latest + RTX Remix bridge only (Bin state `apex` via tools/turbo-compat.ts snapshot -> state -> restore); no plain-DXVK arms (Rodney 2026-11-15).
@@ -36,3 +38,6 @@ Read first: AGENTS.md, the ts3-agent-merge skill (`.claude/skills/ts3-agent-merg
 
 ## Report (under 250 words)
 Merged commits, conflicts resolved, builds + hashes, chain contents + ETA, anything skipped and why.
+
+## Waiting (no process leaks, 2026-12-09)
+Never start background `sleep N` / poll / `tail -f | grep` shells to wait (24 leaked `sleep 299` shells on 12-09). Run the long command itself with run_in_background and wait for its completion notification; at most one bounded wait on your own task. Stop any watcher you started before your final report.

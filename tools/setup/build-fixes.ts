@@ -5,6 +5,7 @@
 // Also builds the TEST-ONLY mod mods/portalplan-test (MonoPatcher [TypePatch] on Lot.OnPortalPathPlan, docs/94 §20 job 17)
 // into build/ts3-portalplan-test.package when MonoPatcher's package is in the installer cache; skipped otherwise.
 import { execFileSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { join, resolve } from 'node:path';
@@ -284,6 +285,43 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
     <kFamilyBath value="True" />
     <kFamilyBathHh value="True" />
     <kFamilyBathLog value="False" />
+    <kCloudedBorn value="False" />
+    <kCloudedVacant value="False" />
+    <kCloudedVenues value="False" />
+    <kCloudedWorldTypes value="False" />
+    <kCloudedTimeStatue value="False" />
+    <kCloudedCatchUp value="False" />
+    <kCloudedRecloud value="False" />
+    <kCloudedFutureReplays value="False" />
+    <kCloudedHorseJump value="False" />
+    <kCloudedSpawners value="False" />
+    <kCloudedWeatherStone value="False" />
+    <kCloudedShellRecord value="False" />
+    <kCloudedSmallReplays value="False" />
+    <kCloudedSpawnerCatchUp value="False" />
+    <kCloudedDesimStub value="False" />
+    <kCloudedHouseboats value="False" />
+    <kCloudedOwnables value="False" />
+    <kCloudedKeepObjects value="False" />
+    <kCloudedReaderProxy value="False" />
+    <kCloudedRabbitHoleHold value="False" />
+    <kCloudedCreateDetect value="False" />
+    <kCloudedRecordSkip value="False" />
+    <kCloudedStableIds value="False" />
+    <kCloudedSaveComplete value="False" />
+    <kCloudedRabbitHoleLive value="False" />
+    <kCloudedRabbitHoleDeferredQuery value="False" />
+    <kCloudedMapTags value="False" />
+    <kCloudedRabbitHoleHousehold value="False" />
+    <kCloudedTombs value="False" />
+    <kCloudedTombKeys value="False" />
+    <kCloudedTombTreasure value="False" />
+    <kCloudedFestivals value="False" />
+    <kCloudedDiveSites value="False" />
+    <kCloudedBeaches value="False" />
+    <kCloudedBornUrns value="False" />
+    <kCloudedBornScriptState value="False" />
+    <kCloudedCensus value="False" />
     <kWildLotSkip value="False" />
     <kWildLotSkipHours value="6" />
     <kWildLotSkipWalkHours value="8" />
@@ -1147,6 +1185,11 @@ const compile = (srcDir: string, out: string, extraRefs: string[] = []) => (lint
     '/nowarn:414,169,649', `/out:${out}`, ...REFS.map(r => `/reference:${refPath(r)}`), ...extraRefs.map(r => `/reference:${r}`),
     // file names relative to cwd: absolute paths from a worktree overflow Windows' 32 K command line
     ...readdirSync(srcDir).filter(f => f.endsWith('.cs'))], { windowsHide: true, stdio: 'inherit', cwd: srcDir }));
+// builds.json tuning (and queue.ts tuningPinMiss) reads this XML only: a default-ON tunable missing here reads as off
+// (far-rh-l1-1210 12-10: kFarCareer / kFarRhL1 absent, repin dry-run refused, pins hand-edited)
+for (const f of readdirSync(src).filter(f => f.endsWith('.cs')))
+  for (const m of readFileSync(join(src, f), 'utf8').matchAll(/\[Tunable\]\s*public static bool (k\w+)\s*=\s*true\s*;/g))
+    if (!TUNING_XML.includes(`<${m[1]} value=`)) throw new Error(`${f}: [Tunable] ${m[1]} = true is not in TUNING_XML: add <${m[1]} value="True" />`);
 compile(src, dll);
 // what only the game's Mono finds: unresolved refs and name-only GetMethod lookups that are ambiguous in the game's
 // assemblies (one in a static initializer killed every fix in r43). Local-only: skipped without game-copy.
@@ -1182,7 +1225,11 @@ if (onArg > 0) {
     { type: TYPE_XML, group: 0, instance: fnv64(`${ASSEMBLY}.Instantiator`), data: Buffer.from(xml, 'utf8') },
   ]);
   // a value may hold ':' (an NTFS stream name on Windows) or spaces: only the tuning names go in the file name
-  const vOut = join(outDir, `ts3fixes-on-${names.map(n => n.split('=')[0]).join('-')}.package`);
+  // --name <n>: build/<n>.package instead (a long --on list exceeds MAX_PATH)
+  const nameArg = process.argv.indexOf('--name');
+  const onName = names.map(n => n.split('=')[0]).join('-');
+  // Windows MAX_PATH: a long switch list gets a short stable name (the switch list is in the tuning read-back anyway)
+  const vOut = join(outDir, nameArg > 0 && process.argv[nameArg + 1] ? `${process.argv[nameArg + 1]}.package` : `ts3fixes-on-${onName.length > 120 ? names.length + '-' + createHash('sha256').update(onName).digest('hex').slice(0, 8) : onName}.package`);
   writeFileSync(vOut, variant);
   console.log(`built ${vOut} (${variant.length} bytes, ${names.join(', ')})`);
 }

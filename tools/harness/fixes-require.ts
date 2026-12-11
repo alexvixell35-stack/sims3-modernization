@@ -134,6 +134,9 @@ export function reproRegexErrors(entries: any[]): string[] {
       if (typeof o.mustMatch === 'string') {
         try { new RegExp(o.mustMatch); res.add(o.mustMatch); } catch (x) { errs.push(`${e.id}: ${o.cmd ?? 'step'} mustMatch: ${(x as Error).message}`); }
       }
+      if (typeof o.matches === 'string') {  // an until condition's regex (repro-loop condMet), same lint and regexCases
+        try { new RegExp(o.matches); res.add(o.matches); } catch (x) { errs.push(`${e.id}: until matches: ${(x as Error).message}`); }
+      }
       for (const [k, v] of Object.entries(o)) if (k !== 'regexCases') walk(v);
     };
     walk(e);
